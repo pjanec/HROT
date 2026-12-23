@@ -906,6 +906,8 @@ public sealed class EntityOrdersAcrossNodesTests : IDisposable
     /// drives its route: the brain (CGF) and the body (SimHost) are on two nodes, the route entity is replicated (MapRoute), and the
     /// body ends near the route's last point. 🔴 Before: the brain waited for a LOCAL trajectory-pool id that only SimHost makes and
     /// that never crosses the wire, so the order never started. The scenario is <c>ua-grenade-or-rifle</c> plus a route and a tank.
+    /// ⚠ <c>CE-3476</c> — under <c>CE-4153</c> S8 a scenario file carries no network ids (the loader assigns them), so a reference in a file is the
+    /// target's GUID (<c>docs/DESIGN_Scenario_Entity_Keys.md</c> S9′); a bare number survives the load pointing at nothing.
     /// </summary>
     [Fact(Timeout = 600_000)]
     public async Task CE2171_AFollowRoute_OnASplitCluster_DrivesTheRoute()
@@ -915,7 +917,6 @@ public sealed class EntityOrdersAcrossNodesTests : IDisposable
         scenario["entities"]!["a4120000-0000-4000-8000-0000000000e1"] = System.Text.Json.Nodes.JsonNode.Parse("""
             {
               "SimTransform": { "Position": [60, -60, 0], "Rotation": [0, 0, 0, 1] },
-              "NetworkIdentity": { "Value": 7800 },
               "TkbIdentity": { "TkbType": 8802 },
               "EntityInfo": { "Name": "Route east" },
               "RoutePlan": { "IsLoop": false, "Waypoints": [
@@ -928,10 +929,9 @@ public sealed class EntityOrdersAcrossNodesTests : IDisposable
             {
               "SimTransform": { "Position": [60, -60, 0], "Rotation": [0, 0, 0, 1] },
               "Health": { "Current": 3000, "Max": 3000 },
-              "NetworkIdentity": { "Value": 7801 },
               "TkbIdentity": { "TkbType": 100 },
               "EntityInfo": { "Name": "Route tank", "ForceId": "Friend" },
-              "Behavior": { "Name": "FollowRoute", "Params": "{\"routeEntityId\":7800,\"Speed\":6}", "Origin": "Superior" }
+              "Behavior": { "Name": "FollowRoute", "Params": "{\"routeEntityId\":\"a4120000-0000-4000-8000-0000000000e1\",\"Speed\":6}", "Origin": "Superior" }
             }
             """);
         File.WriteAllText(Path.Combine(NasScenarioStaging.DirectoryOf(_scenarioId), "scenario.json"), scenario.ToJsonString());

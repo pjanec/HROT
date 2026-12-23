@@ -38,7 +38,7 @@ namespace Hrot.UI.Common.Audio
     {
         /// <summary>⭐ <c>CE-4089</c> — where sound files named by a <c>SoundDto</c> are looked up: the NAS's <c>assets/audio</c>
         /// (<see cref="Fdp.Toolkit.Orchestration.ContentLayout.AudioAssets"/>; a dev start seeds it from the repository). ⛔ Not beside the executable.</summary>
-        public static string AssetFolder => Environment.GetEnvironmentVariable(AudioFolderEnvVar) is { Length: > 0 } over ? over : Fdp.Toolkit.Orchestration.ContentLayout.AudioAssets(Fdp.Toolkit.Orchestration.ContentLayout.NasRoot);
+        public static string AssetFolder => Fdp.Core.EnvVars.Read(Fdp.Core.EnvVars.HrotAudioAssets) is { Length: > 0 } over ? over : Fdp.Toolkit.Orchestration.ContentLayout.AudioAssets(Fdp.Toolkit.Orchestration.ContentLayout.NasRoot);
 
         /// <summary>⭐ R-1065 — overrides <see cref="AssetFolder"/> (the tests' temp folder; never set in a product run).</summary>
         public const string AudioFolderEnvVar = "HROT_AUDIO_ASSETS";

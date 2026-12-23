@@ -187,5 +187,19 @@ namespace Fdp.Core
         public static readonly EnvVar HrotCommanderFormat = new("HROT_COMMANDER_FORMAT", EnvCategory.Switch, "decisions|tools", "decisions", "the answer's shape: one decision object (L-3c) or L-3a's tool calls", "docs/designs/llm-commander/DESIGN_LLM_Commander.md");
         public static readonly EnvVar HrotCommanderLogDir = new("HROT_COMMANDER_LOG_DIR", EnvCategory.Diagnostic, "path", "", "where the model log goes when the host records nothing (a verify run)", "docs/designs/llm-commander/DESIGN_LLM_Commander.md");
         public static readonly EnvVar Fdp001 = new("FDP_001", EnvCategory.Tool, "diagnostic id", "", "NOT an environment variable: the behaviour parameter size analyzer's diagnostic id", "AI_DEV_GUIDE.md");
+        // ⭐ CE-4762 — names that had been read or set without a declaration
+        public static readonly EnvVar HrotRunSeed = new("HROT_RUN_SEED", EnvCategory.Switch, "uint|0xhex", "0", "the run seed mixed into every simulation random draw, 0 = no mix; read by SimRng at boot, set by scripts/c8-ladder.py", "docs/designs/aggregate-units/DESIGN_Stochastic_Units_And_Resolution.md");
+        public static readonly EnvVar HrotMapSupersample = new("HROT_MAP_SUPERSAMPLE", EnvCategory.Switch, "int", "4", "supersampling factor (1..4) of the 2-D map layer cache; read by FrameCache", "");
+        public static readonly EnvVar HrotReliefCell = new("HROT_RELIEF_CELL", EnvCategory.Switch, "float", "10", "finest post spacing in metres the 2-D map relief shades; read by ReliefSource", "");
+        public static readonly EnvVar HrotTraceBehaviorNetids = new("HROT_TRACE_BEHAVIOR_NETIDS", EnvCategory.Diagnostic, "id list or *", "", "log every behaviour change of these network ids; read by the behaviour ingress (BehaviorChangeTrace)", "Blueprint_Issues_Tracker.md");
+        public static readonly EnvVar HrotAudioAssets = new("HROT_AUDIO_ASSETS", EnvCategory.Test, "path", "the NAS assets/audio", "overrides the sound-file folder; set by the Presentation tests, read by AudioLayer in the product", "docs/designs/audio/DESIGN_Procedural_Sound_Models.md");
+        public static readonly EnvVar HrotC8Out = new("HROT_C8_OUT", EnvCategory.Test, "path", "", "C8LadderStochasticTests writes its rows (JSON) here, for scripts/c8-ladder.py", "docs/designs/aggregate-units/DESIGN_Stochastic_Units_And_Resolution.md");
+        public static readonly EnvVar HrotGenPin = new("HROT_GEN_PIN", EnvCategory.Test, "0|1", "0", "PersonOutfitsRail writes the beard pin it computed to /tmp/claude-0/pin.txt", "");
+        public static readonly EnvVar HrotGenThumbSeeds = new("HROT_GEN_THUMB_SEEDS", EnvCategory.Test, "0|1", "0", "PersonOutfitsRail also writes the typical-look seed table the thumbnails use (scripts/thumbnails.py)", "");
+        public static readonly EnvVar HrotHudDump = new("HROT_HUD_DUMP", EnvCategory.Test, "path", "", "the control-unit HUD gizmo tests write their frames as JSON here, for scripts/render-hud-dump.py", "docs/designs/devices/DESIGN_Simulated_Devices.md");
+        public static readonly EnvVar HrotOutfitsRecord = new("HROT_OUTFITS_RECORD", EnvCategory.Test, "0|1", "0", "Map3DTests rewrites the person-dressing baseline instead of comparing", "");
+        public static readonly EnvVar HrotRunPoseTag = new("HROT_RUN_POSE_TAG", EnvCategory.Test, "string", "now", "BodyScaleFrameRail: file-name tag of its running-pose frames", "");
+        public static readonly EnvVar HrotStateDump = new("HROT_STATE_DUMP", EnvCategory.Test, "path", "", "EverySystemStateFieldIsClassifiedTests writes every system field it walks here", "docs/DESIGN_System_State_Inventory.md");
+        public static readonly EnvVar HrotCommit = new("HROT_COMMIT", EnvCategory.Tool, "sha", "git HEAD", "the commit Hrot.Tools.IgExport writes into its ground manifest", "docs/designs/IG/DESIGN_IG_Export_Tool.md");
     }
 }

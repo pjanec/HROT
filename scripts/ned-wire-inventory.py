@@ -7,7 +7,8 @@
   python3 scripts/ned-wire-inventory.py --all        # ALSO the excluded roots (tests, Examples, ExtDeps, experiments)
   python3 scripts/ned-wire-inventory.py --check      # exit 1 if code and the doc's "## Inventory" section disagree (full names),
                                                      # or ANY HROT-owned [DdsTopic] carries an explicit name (AQ107 A: no exceptions),
-                                                     # or two derived topic names collide
+                                                     # or two derived topic names collide. A row marked `⛔ RETIRED` is not stale
+                                                     # (reusing its name fails)
   python3 scripts/ned-wire-inventory.py --skeleton   # draft doc rows (role left as TODO) for every type missing from the doc
 
 Full names are REFLECTION style: `Namespace.Type` and `Namespace.Outer+Nested` for nested types.
@@ -302,8 +303,9 @@ def explicit_name_offenders():
     return [r for r in rows if r["topic"].startswith("(explicit") and not r["file"].startswith(VENDORED_ROOTS)]
 
 
-def doc_inventory_names():
-    """Backticked full names in the FIRST cell of table rows inside the doc's '## Inventory' section."""
+def doc_inventory_names(retired=None):
+    """Backticked full names in the FIRST cell of table rows inside the doc's '## Inventory' section.
+    A name whose row carries `⛔ RETIRED` is also added to `retired`, when a set is passed."""
     if not os.path.exists(DOC):
         return None
     text = open(DOC, encoding="utf-8").read()
@@ -317,6 +319,8 @@ def doc_inventory_names():
             mm = re.match(r"^`([A-Za-z_][\w.+]*)`$", cells[0]) if cells else None
             if mm:
                 names.append(mm.group(1))
+                if retired is not None and "⛔ RETIRED" in line:
+                    retired.add(mm.group(1))
     return names
 
 
@@ -362,18 +366,25 @@ def skeleton_row(r):
 def main(argv):
     rows = collect("--all" in argv)
     if "--check" in argv:
-        doc_names = doc_inventory_names()
+        retired = set()
+        doc_names = doc_inventory_names(retired)
         if doc_names is None:
             print("FAIL: %s does not exist" % os.path.relpath(DOC, REPO))
             return 1
         code_names = [r["full"] for r in rows]
         missing = sorted(set(code_names) - set(doc_names))
-        stale = sorted(set(doc_names) - set(code_names))
+        # ⭐ CE-16011 — the same rule as protocol-doc-check.py: a `⛔ RETIRED` row stays (a retired wire value is never reused), so it is
+        #   not stale; a type that comes back under a retired name is a problem.
+        stale = sorted(set(doc_names) - set(code_names) - retired)
+        reused = sorted(retired & set(code_names))
+        retired -= set(code_names)
         dups = sorted({n for n in doc_names if doc_names.count(n) > 1})
         for n in missing:
             print("MISSING in doc inventory (wire type in code): " + n)
         for n in stale:
             print("STALE in doc inventory (no such wire type in code): " + n)
+        for n in reused:
+            print("RETIRED name REUSED by a wire type in code: " + n)
         for n in dups:
             print("DUPLICATE row in doc inventory: " + n)
         # AQ107 A — the topic name is DERIVED, no exceptions: no HROT-owned type may write one (tests, examples, GizmoMap, experiments
@@ -392,10 +403,11 @@ def main(argv):
         collisions = {t: ns for t, ns in by_topic.items() if len(ns) > 1 and not t.startswith("(")}
         for t, ns in sorted(collisions.items()):
             print("COLLISION: derived topic name %s is the name of %s" % (t, ", ".join(ns)))
-        if missing or stale or dups or bad_topic or collisions:
-            print("FAIL: %d in code, %d in doc inventory rows (%d unique)" % (len(set(code_names)), len(doc_names), len(set(doc_names))))
+        counts = "%d in code, %d in doc inventory rows (%d unique, %d of them retired)" % (len(set(code_names)), len(doc_names), len(set(doc_names)), len(retired))
+        if missing or stale or reused or dups or bad_topic or collisions:
+            print("FAIL: " + counts)
             return 1
-        print("OK: %d wire types in code == %d rows in the doc's Inventory; no HROT-owned [DdsTopic] has an explicit name (vendored SumoSharp excluded), and all derived topic names are unique" % (len(set(code_names)), len(doc_names)))
+        print("OK: %s; every wire type in code has a row, no HROT-owned [DdsTopic] has an explicit name (vendored SumoSharp excluded), and all derived topic names are unique" % counts)
         return 0
     if "--skeleton" in argv:
         have = set(doc_inventory_names() or [])

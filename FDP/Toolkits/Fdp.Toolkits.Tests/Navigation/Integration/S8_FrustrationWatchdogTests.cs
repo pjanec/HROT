@@ -156,6 +156,54 @@ namespace Fdp.Toolkit.Navigation.Tests.Integration
         }
 
         /// <summary>
+        /// ⭐ <c>CE-5049</c> — a HULL turning onto its path gains no path progress, and is not stalled until
+        /// <see cref="NavigationExecutionSystem.TurningExemptionLimitSeconds"/>; on its path, or a person, it fails at CE-2304's 4 s; pinned at no
+        /// speed it fails on the 2 s speed rule whatever its heading (which is why the exemption is safe). Progress never moves here.
+        /// ⚠ The exemption needs the trajectory pool (the path's tangent): a system built without one, as CE-2304's rails build it, exempts nothing.
+        /// ✅ Red-proof: no exemption ⇒ the turning hull fails at 4 s; no cap ⇒ it never fails; no heading test ⇒ the hull on its path survives.
+        /// </summary>
+        [Theory]
+        [InlineData(180f, 2.4f, global::CarKinem.Core.VehicleClass.Tank, NavigationExecutionSystem.TurningExemptionLimitSeconds)]   // turning round
+        [InlineData(0f, 2.4f, global::CarKinem.Core.VehicleClass.Tank, NavigationExecutionSystem.NoProgressLimitSeconds)]           // on its path, getting nowhere
+        [InlineData(180f, 0.4f, global::CarKinem.Core.VehicleClass.Pedestrian, NavigationExecutionSystem.NoProgressLimitSeconds)]   // a person keeps CE-2304's rule
+        [InlineData(180f, 0f, global::CarKinem.Core.VehicleClass.Tank, NavigationExecutionSystem.FrustrationLimitSeconds)]          // pinned
+        public void CE5049_AHullTurningOntoItsPath_IsNotStalled_UntilTheCap(float headingDeg, float speed, global::CarKinem.Core.VehicleClass cls, float failsAfter)
+        {
+            using var repo = new EntityRepository();
+            repo.RegisterComponent<NavigationIntent>();
+            repo.RegisterComponent<NavigationStatus>();
+            repo.RegisterComponent<global::CarKinem.Core.FrustrationTicks>();
+            repo.RegisterComponent<global::CarKinem.Core.NavState>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
+
+            using var pool = new global::CarKinem.Trajectory.TrajectoryPoolManager();
+            int path = pool.RegisterTrajectory(new[] { new Vector3(0f, 0f, 0f), new Vector3(50f, 0f, 0f) });
+
+            var e = repo.CreateEntity();
+            repo.AddComponent(e, new NavigationIntent { Mode = NavigationMode.FollowRoute, IntentId = 1, FinalDestination = new Vector3(50f, 0f, 0f), ArrivalRadius = 0.5f });
+            repo.AddComponent(e, new NavigationStatus());
+            repo.AddComponent(e, new global::CarKinem.Core.FrustrationTicks());
+            repo.AddComponent(e, new global::CarKinem.Core.NavState
+                { Mode = global::CarKinem.Core.KinematicsMode.CustomTrajectory, TrajectoryId = path, TargetSpeed = 3f, ArrivalRadius = 0.5f });
+            repo.AddComponent(e, new global::CarKinem.Core.VehicleParams { Class = cls });
+            repo.AddComponent(e, new SimTransform { Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, headingDeg * MathF.PI / 180f) });
+            repo.AddComponent(e, new SimVelocity { Linear = new Vector3(speed, 0f, 0f) });
+
+            var watchdog = new NavigationExecutionSystem(pool);
+            const float dt = 1f / 60f;
+            float failedAt = -1f;
+            for (int i = 1; i <= 60 * 20 && failedAt < 0f; i++)
+            {
+                watchdog.Execute(repo, dt);
+                if (repo.GetComponent<NavigationStatus>(e).Result == NavigationResult.FailedBlocked) failedAt = i * dt;
+            }
+
+            Assert.InRange(failedAt, failsAfter - 0.1f, failsAfter + 0.1f);
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-2304</c> (N1) — a move RE-SENT to the same point (a new <c>IntentId</c> every half second, as the posted men's brain
         /// did live) is the same move: it keeps its stuck count, so the stalled walker still ends <see cref="NavigationResult.FailedBlocked"/>
         /// (a re-send after that failure starts a new move), and the status answers the newest id. A re-send to a DIFFERENT point is a new move and starts over.
