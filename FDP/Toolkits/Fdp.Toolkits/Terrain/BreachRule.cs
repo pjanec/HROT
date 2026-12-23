@@ -34,7 +34,7 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>The factor a panel's material scales a breach by: √(reference resistance ÷ its resistance), clamped (a wood wall breaks wider, a steel one narrower).</summary>
         public static float MaterialScale(BreachTable table, TerrainMaterial? material)
         {
-            float r = material?.ResistanceMmRhaPerMetre ?? 0f;
+            float r = material?.BreachResistanceMmRhaPerMetre ?? material?.ResistanceMmRhaPerMetre ?? 0f;
             if (r <= 0f) return table.ScaleMax;
             return Math.Clamp(MathF.Sqrt(table.ReferenceResistance / r), table.ScaleMin, table.ScaleMax);
         }

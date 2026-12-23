@@ -1,0 +1,129 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - holes in a vehicle (CE-3755, Vehicles_With_Decks §3c). R-3130: (R) realism rows strict, (F) feature rows.",
+ "runFor": 90,
+ "golden": false,
+ "do": [
+  {
+   "name": "the soldier holds his fire",
+   "at": 0.5,
+   "set": {
+    "who": "Blue Trooper",
+    "component": "Roe",
+    "patch": {
+     "Fire": "HoldFire"
+    }
+   }
+  },
+  {
+   "name": "the rocketeer may fire",
+   "at": 2.8,
+   "set": {
+    "who": "Red Rocketeer",
+    "component": "Roe",
+    "patch": {
+     "Fire": "FireAtWill"
+    }
+   }
+  },
+  {
+   "name": "the rocket at the side",
+   "at": 3,
+   "order": {
+    "who": "Red Rocketeer",
+    "kind": "behavior",
+    "behavior": "FireAtPoint",
+    "params": {
+     "x": 301.0,
+     "y": 692.3,
+     "z": 0.7,
+     "mount": 0,
+     "rounds": 1,
+     "cooldownSeconds": 0.5
+    }
+   }
+  },
+  {
+   "name": "one rocket only",
+   "at": 5,
+   "set": {
+    "who": "Red Rocketeer",
+    "component": "Roe",
+    "patch": {
+     "Fire": "HoldFire"
+    }
+   }
+  },
+  {
+   "name": "the rocketeer may fire his rifle",
+   "at": 19.8,
+   "set": {
+    "who": "Red Rocketeer",
+    "component": "Roe",
+    "patch": {
+     "Fire": "FireAtWill"
+    }
+   }
+  },
+  {
+   "name": "the rifle at the hole",
+   "at": 20,
+   "order": {
+    "who": "Red Rocketeer",
+    "kind": "behavior",
+    "behavior": "FireAtPoint",
+    "params": {
+     "x": 300.82,
+     "y": 692.3,
+     "z": 0.6,
+     "mount": 1,
+     "rounds": 40,
+     "cooldownSeconds": 0.5
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the rocket breaches the craft's plating",
+   "on": "blast",
+   "where": {
+    "buildingBreaches": [
+     "contains",
+     "frame/"
+    ]
+   },
+   "before": 20
+  },
+  {
+   "name": "(F2) rifle fire through the hole hits the soldier inside",
+   "on": "shot",
+   "hit": "Blue Trooper",
+   "by": "Red Rocketeer",
+   "after": 19,
+   "before": 90
+  },
+  {
+   "name": "(R1) the breach is a hole, never a passage through the side",
+   "never": {
+    "on": "blast",
+    "where": {
+     "buildingBreaches": [
+      "contains",
+      "Passage"
+     ]
+    }
+   }
+  },
+  {
+   "name": "(R2) he is unhurt before the rocket",
+   "never": {
+    "on": "field",
+    "who": "Blue Trooper",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 100
+   },
+   "before": 3
+  }
+ ]
+}

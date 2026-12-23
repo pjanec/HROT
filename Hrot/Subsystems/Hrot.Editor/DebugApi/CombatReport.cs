@@ -235,12 +235,14 @@ namespace Hrot.Editor.DebugApi
                     });
                 var doors = new JsonArray();
                 foreach (var k in d.DoorsBreached) doors.Add((JsonNode)k!);
+                var breaches = new JsonArray();   // ⭐ CE-3755 — the walls (and vehicle plating, key frame/<id>) this burst breached
+                foreach (var b in d.BuildingBreaches) breaches.Add((JsonNode)b!);
                 arr.Add(new JsonObject
                 {
                     ["seq"] = d.Seq, ["tick"] = d.Tick, ["shooter"] = Id(d.Shooter), ["struck"] = Id(d.Struck), ["burst"] = V(d.Burst),
                     ["ammo"] = d.Ammo, ["warhead"] = d.Warhead, ["warheadSource"] = d.WarheadSource,
                     ["fragmentRadius"] = d.FragmentRadius, ["blastInjuryRadius"] = d.BlastInjuryRadius,
-                    ["effects"] = effects, ["doorsBreached"] = doors, ["rays"] = rays,
+                    ["effects"] = effects, ["doorsBreached"] = doors, ["buildingBreaches"] = breaches, ["rays"] = rays,
                 });
             }
             return new JsonObject { ["count"] = log.Count, ["returned"] = arr.Count, ["detonations"] = arr };

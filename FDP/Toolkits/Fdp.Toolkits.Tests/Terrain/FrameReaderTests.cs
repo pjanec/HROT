@@ -1,3 +1,4 @@
+using Fdp.ModuleHost.Abstractions;
 using System.Linq;
 using System;
 using System.Collections.Generic;
@@ -866,6 +867,106 @@ namespace Fdp.Toolkit.Terrain.Tests
             var engine = Assert.Single(parts, d => d.HasBodyPart == 1 && d.BodyPart == Fdp.Toolkit.Physics.BodyParts.VehiclePart.Engine);
             Assert.True(engine.Penetration < 30f, $"the engine is struck weakened by the bulkhead: {engine.Penetration} of 30");
             Assert.False(Fdp.Toolkit.Combat.Systems.BallisticsSystem.OpenTopEntry(world, new Vector3(-2.5f, 0f, 1f), to, 60f, 30f, out _), "a round fired from INSIDE the well is not an entry");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3755</c> (Vehicles_With_Decks §3c, B6b) — HOLES IN A VEHICLE, on the landing craft: ① a 125 mm HE outside its side opens a HOLE in the plating,
+        /// narrower than the same charge makes in brick; ② through it sight AND a round pass, beside it the hull is still met; ③ a burst inside the well breaches
+        /// the engine house's bulkhead. 🔴 Red-proofs: breachResistanceMmRhaPerM off the hull ⇒ ① as wide as brick.
+        /// </summary>
+        [Fact]
+        public void CE3755_HeOnALandingCraft_HolesTheSide_NarrowerThanBrick_RoundsPass_AndABurstInsideBreaksTheBulkhead()
+        {
+            var (repo, t, _) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0);
+            using var _r = repo;
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>(); repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
+            repo.RegisterComponent<DoorState>(); repo.RegisterComponent<BuildingDamage>(); repo.RegisterComponent<GroundDamage>(); repo.RegisterComponent<TreeDamage>();
+            repo.RegisterManagedComponent<TerrainObjectKey>();
+            repo.RegisterEvent<Fdp.Toolkit.Combat.Contracts.DetonationNotification>(); repo.RegisterEvent<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>(); repo.RegisterEvent<DoorCommandEvent>();
+            repo.RegisterEvent<BuildingDamageEvent>(); repo.RegisterEvent<CraterEvent>(); repo.RegisterEvent<TreeFellEvent>();
+            repo.RegisterManagedEvent<Fdp.Toolkit.NetworkSpawning.Events.EntityCreationRequest>();
+            const long He = 6055;
+            ((Fdp.Toolkit.Tkb.TkbDatabase)repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>()).Register(
+                new Fdp.Interfaces.TkbTemplate("125mm HE-frag", He) { DisType = new Fdp.Core.DISEntityType { Kind = 2 } });
+            var craft = Entity.Null;
+            foreach (var e in repo.Query().With<FramedBuilding>().Build()) craft = e;
+            repo.AddComponent(craft, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 55 });
+
+            List<BuildingDamageEvent> Burst(Vector3 at)
+            {
+                repo.Bus.Publish(new Fdp.Toolkit.Combat.Contracts.DetonationNotification { Target = Entity.Null, HitX = at.X, HitY = at.Y, HitZ = at.Z, Ammo = He });
+                repo.Bus.SwapBuffers(); new Fdp.Toolkit.Combat.Systems.AreaEffectSystem().Execute(repo, 0.016f); repo.Bus.SwapBuffers();
+                return repo.Bus.Read<BuildingDamageEvent>().ToArray().Where(e => e.FrameId == 55).ToList();
+            }
+
+            // ① outside the port gunwale: one hole, in the plating, narrower than brick
+            var side = Burst(new Vector3(1f, 2.5f, 1.0f));
+            var breach = Assert.Single(side);
+            var brick = BreachFixtures.Panel("brick");
+            Assert.True(BreachRule.TryDecide(t.Breaches, brick, 0, new Vector3(6f, -0.2f, 1.0f), 3.4f, Fdp.Toolkit.Tkb.Domain.FuzeKind.Impact, out var inBrick));
+            Assert.Equal((byte)BreachKind.Hole, breach.Kind);
+            Assert.InRange(breach.To - breach.From, 0.5f, inBrick.Width * 0.7f);
+            Assert.True(breach.To - breach.From < 2f, "a hole in the plating, not the 12 m gunwale");
+
+            // ② the record made: sight and a round pass the hole; beside it the hull is still met
+            var damage = new BuildingDamageSystem();
+            damage.Execute(repo, 0.016f);
+            repo.Bus.SwapBuffers();
+            var asked = Assert.Single(repo.Bus.ReadManaged<Fdp.Toolkit.NetworkSpawning.Events.EntityCreationRequest>().ToArray());
+            var rec = (BuildingDamage)asked.InitialComponents.Single(o => o is BuildingDamage);
+            var made = repo.CreateEntity();
+            repo.AddComponent(made, rec);
+            repo.SetManagedComponent(made, new TerrainObjectKey { Key = "frame/55" });
+            var view = DoorStates.Of(repo, t);
+            var through = (From: new Vector3(1f, 5f, 1.0f), To: new Vector3(1f, 0f, 1.0f));
+            var beside = (From: new Vector3(4f, 5f, 1.0f), To: new Vector3(4f, 0f, 1.0f));
+            Assert.False(t.SegmentBlocked(through.From, through.To, view), "sight passes the hole");
+            Assert.Empty(t.QueryFire(through.From, through.To, view));
+            Assert.True(t.SegmentBlocked(beside.From, beside.To, view));
+            Assert.NotEmpty(t.QueryFire(beside.From, beside.To, view));
+
+            // ③ inside the well, beside the engine house: the bulkhead (x −4.6) breaks too
+            var inside = Burst(new Vector3(-4.2f, 0f, 1.0f));
+            var walls = FramePieces.Of(t.FrameAssets, "lcm-well").Local.Panels;
+            Assert.Contains(inside, e => MathF.Abs(walls[e.Panel].A.X + 4.6f) < 0.01f && MathF.Abs(walls[e.Panel].B.X + 4.6f) < 0.01f);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3755</c> (§3c) — AN HE / HEAT ROUND STOPS ON THE HULL: fired at the landing craft's port side with 300 mm of penetration, it bursts just outside the
+        /// plate (y ≈ 2.4), once. 🔴 Red-proof: the hull stop dropped ⇒ it flies on out the far side and bursts metres away.
+        /// </summary>
+        [Fact]
+        public void CE3755_AnImpactWarheadRound_BurstsOnTheHull_NeverThroughIt()
+        {
+            var (repo, _, _) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0, groundZ: -20f);
+            using var _r = repo;
+            repo.RegisterComponent<SimVelocity>(); repo.RegisterComponent<Fdp.Toolkit.Combat.Components.BallisticProjectile>();
+            repo.RegisterEvent<Fdp.Toolkit.Combat.Contracts.DetonationNotification>();
+            repo.RegisterEvent<Fdp.Toolkit.Physics.RaycastRequestEvent>();
+            var from = new Vector3(1f, 8f, 1.0f);
+            var round = repo.CreateEntity();
+            repo.AddComponent(round, new SimTransform { Position = from, Rotation = Quaternion.Identity });
+            repo.AddComponent(round, new SimVelocity { Linear = new Vector3(0f, -115f, 0f) });
+            repo.AddComponent(round, new Fdp.Toolkit.Combat.Components.BallisticProjectile
+            {
+                PreviousPosition = from, SpawnTick = 1, Ammo = 7, Penetration = 300f, Damage = 400f,
+                Warhead = Fdp.Toolkit.Combat.Components.WarheadRound.Area,
+            });
+            var ballistics = new Fdp.Toolkit.Combat.Systems.BallisticsSystem();
+            var bursts = new List<Fdp.Toolkit.Combat.Contracts.DetonationNotification>();
+            for (uint tick = 2; tick < 40; tick++)
+            {
+                repo.SetSingleton(new GlobalTime { FrameNumber = tick, TimeScale = 1f });
+                if (repo.IsAlive(round)) repo.GetComponentRW<SimTransform>(round).Position += repo.GetComponent<SimVelocity>(round).Linear * (1f / 60f);
+                ballistics.Execute(repo, 1f / 60f);
+                ((EntityCommandBuffer)((ISimulationView)repo).GetCommandBuffer()).Playback(repo);
+                repo.Bus.SwapBuffers();
+                bursts.AddRange(repo.Bus.Read<Fdp.Toolkit.Combat.Contracts.DetonationNotification>().ToArray());
+            }
+            var b = Assert.Single(bursts);
+            Assert.InRange(b.HitY, 2.3f, 2.6f);
         }
 
         /// <summary>
