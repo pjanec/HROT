@@ -10,7 +10,7 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
-⏳ **`2026-12-22`** — [HANDOFF heavy drop](HANDOFF_Coordinator_To_UI_Heavy_Drop.md) CE-13166 (the cargo canopies in `DescentDraw`): the mockup now; the build WAITS on aero's CE-13161 (`DescentKind.CargoDrop`) and its scenario on aero's CE-13160.
+⏳ **`2026-12-22`** — [HANDOFF heavy drop](HANDOFF_Coordinator_To_UI_Heavy_Drop.md) CE-13166 (the cargo canopies in `DescentDraw`): mockup `ed07ff1f9f`; aero's CE-13161 landed (`02e7886b32`) ⇒ the build IN WORK.
 
 ✅ **DONE `2026-12-22`** — CE-13144 CLOSED: the plane's Home runway tab + the pad snap sets it `49c271760f` ([NOTE from behaviors](NOTE_Behaviors_To_Ui_HomeRunway_Built.md)); backend's [NOTE](NOTE_Backend_To_Ui_C130_Door_And_Boat_Families.md) checked. Idle — waiting for a handoff.
 
