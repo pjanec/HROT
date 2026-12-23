@@ -116,6 +116,28 @@ internal readonly ThreadLocal<EntityCommandBuffer> _perThreadCommandBuffer =
 ```
 played back at that same serial point (`:41-47`, *"Call at the sync phase"*), with `:35-37` routing a per-entity phase to **the batch's** buffer, *"merged in batch order"* (N-11 / CE-4473). ⇒ ⭐ **D is a conversion to the house pattern, not a new design** — events are the outlier that kept a shared buffer with an `Interlocked` reservation, while COMMANDS have worked this way all along. It also supplies working answers to the two costs I raised: lazy per-thread allocation (`ThreadLocal` + `trackAllValues`) and a deterministic merge order (batch order, already solved). ⭐ And the merge is simpler than stated above: the drain point is **serial**, so concatenating lanes needs no synchronisation at all.
 
+### ⭐⭐⭐ D's UNIT IS THE **BATCH**, NOT THE THREAD — and that is what keeps determinism
+
+⚠ **Stated as "a buffer per thread" D would be WRONG**, and the repo already says why. `ParallelEntities.cs:9`: *"the same world at every thread count (**fixed batch boundaries, per-batch buffers merged in batch order**)"*; `:324`: *"contiguous batches merged in batch order **= entity order**, whatever the size"*.
+
+⇒ per-THREAD buffers would merge in thread order, and which thread takes which batch varies with the thread count ⇒ 1 / 4 / 8 threads would give different event orders. ⭐ **Per-BATCH buffers with fixed boundaries merge in ENTITY order, identically at any thread count** — which is exactly what `scripts/stepped-hash.py --threads 1,4,8` checks.
+
+⭐ **Commands already do precisely this:** `EntityRepository.View.cs:35-37` — inside a per-entity phase `GetCommandBuffer()` returns **`ParallelReadCheck.CurrentBatch!.Commands`**, NOT the thread-local; `_perThreadCommandBuffer` is only the fallback outside a phase. `ParallelEntities.cs:355`: *"in batch order — every batch's command buffer is played back, then every batch's deferred list is applied"*.
+
+⭐⭐ **And the allocation objection I raised against D dissolves**: `ParallelEntities.cs:69` — *"**0 B once warm**: the arena's pages are reused, grown, never shrunk."* Batch buffers come from that arena, so there is no "types × lanes" memory blow-up to design around — the batch infrastructure already owns pooled storage with a zero-allocation steady state.
+
+**The shape, then:**
+
+| where the publish happens | which buffer |
+|---|---|
+| inside a per-entity phase | ⭐ **this BATCH's** event buffer — plain `count++`, no atomics |
+| serial code (frame steps, module ticks) | the stream's own buffer — single writer |
+| `SwapBuffers()` (kernel frame **step 3**, serial) | concatenate the batch buffers **in batch order** into the read buffer |
+
+**Costs:** `FdpEventBus.Publish` routes to the current batch's event buffer, mirroring `GetCommandBuffer()`; `SwapBuffers` concatenates instead of flipping (one sequential copy into a retained buffer — `GetPendingBytes` at `:207` is unchanged); a per-batch EVENT arena beside the command one.
+
+**Verify before building:** ① that publishes outside a phase really are single-writer per stream — a background thread publishing concurrently would still need its own slot; ② `stepped-hash.py --threads 1,4,8` on a scenario with heavy event traffic; ③ `GC.GetAllocatedBytesForCurrentThread()` across a steady frame = 0.
+
 ⭐⭐⭐ **REVISED LEAN: D, and now with a precedent in the repo to copy.** ⚠ A stays as the fallback only if lanes cost too much memory across every event type, or if a consumer is found to depend on the global order. ⭐ The first step is not a design question any more: read `EntityCommandBuffer`'s per-thread drain and do for `NativeEventStream` what N-11 already did for commands.
 
 ⛔ **SUPERSEDED, kept for the reasoning:** ⭐ **My lean: A** — it is the only one that keeps the hot path free (the engine's whole reason for a lock-free reserve) and removes the window rather than narrowing it. ⚠ **What would flip it:** if `Swap`'s merge turns out to allocate per frame in the steady state, A trades a rare data loss for GC pressure every frame, which the hot-path rule forbids — that must be measured (`GC.GetAllocatedBytesForCurrentThread()` across a steady frame) before A is built.
