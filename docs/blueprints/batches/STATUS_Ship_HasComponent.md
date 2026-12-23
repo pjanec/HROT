@@ -26,11 +26,24 @@ guard-then-read consulted two different worlds: a component another entity gaine
 | 1a | **RED-PROOF**, unmanaged routing removed | yes | — | **3 of 5 RED** incl. the headline | ✅ |
 | 1b | **RED-PROOF**, managed routing removed | yes | — | **the managed rail RED** | ✅ |
 | 5a | `Fdp.Core.Tests`, both checks on | yes | 7 failed / 1420 passed | **5–6 failed / 1426 passed** | ✅ no stable new red |
-| 3 | the ten civilian demos, `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1` | — | **8 of 10 ABORT** (DECISIONS_Drone §1) | ⏳ running | — |
-| 2 | the survey (`HROT_READ_CHECK=2`) — new undeclared existence checks | — | — | ⏳ | — |
+| 2 | the survey (`HROT_READ_CHECK=2`), diffed against the SAME run at the base sha | — | 4 undeclared + 1 cross-write | **GONE: `EffectState`, `Demeanour`** · pre-existing: `AreaEffectCloud`, `LaidDownWeapons` · **NEW: `UnitEntity`, `PersonCarrier`, `KnownCombatantList`, `TargetMechanism`, `MapGraphic`, `PartDamage`** — all 8 declared in `BrainReads` (87 → 95) | ✅ |
+| 3 | the ten civilian demos, all three checks | — | **8 of 10 ABORT** (DECISIONS_Drone §1) | ⭐ **6 of 10 PASS** (0 of 10 before declaring) | ⚠ blocked by `CE-16020`, not by this fix |
+| 5b | `Fdp.Toolkits.Tests` (incl. the 76 `Behavior/` files), checks on | yes | — | **40 failed / 6483 passed**; 4 reds not in the base capture | ⚠ see the attribution below |
 | 4 | `stepped-hash.py --threads 1,4,8` | — | — | ⏳ | — |
-| 5b | `Fdp.Toolkits.Tests` + the behaviour suites, checks on | yes | captured (list in the run log) | ⏳ | — |
 | 6 | the scenario regression (T3, background) + a cluster sample | — | — | ⏳ | — |
+
+### ⭐⭐ Attribution of item 5b's four new reds — **measured, not argued**
+
+⛔ Six lanes were merged between the baseline and this run, so *"new vs the base capture"* conflates ship's change with theirs. ⭐ **Settled by reverting ONLY ship's three files on the merged tree and re-running the four:**
+
+| red | still red without `CE-13176`? | verdict |
+|---|---|---|
+| `S0ComponentTypesRailTests.S0_EverySavedComponentMember_SaysWhatItMeansByItsType` | ✅ yes | ⛔ **not ship's** — another lane's merge |
+| `S0ComponentTypesRailTests.S9Prime_EveryNotAFileReferenceEntry_StillNamesAMember` | ✅ yes | ⛔ not ship's |
+| `S0ComponentTypesRailTests.S9Prime_NoSavedComponentHoldsAnEntityIdUnlessAGuidKeyedTranslatorWritesIt` | ✅ yes | ⛔ not ship's |
+| `ArmamentTests.CE2238_AMark_SurvivesTheMemorysWriteBack_InTheSameFrame` | ⛔ **no — it passes** | ⚠ **ship's, but not a behaviour break** |
+
+⭐ **The last one is `CE-16021`, not a defect in the routing.** The failure is *"Component ID collision: `ChangeCheckPos` and `RadarSignature` both declare `[ComponentId(498)]`"* — a **pre-existing** collision (`EveryFixtureComponentId_IsUnique` is red at the base sha too) that `CE-13176`'s new `BrainReads` declarations resolve EARLIER, turning dormant into fatal. ⛔ Not renumbered here: every id 500–511 is already used inside `Fdp.Toolkits.Tests`, so widening the test range is an R-44 id-allocation decision.
 
 ### ⚠ The baseline is NOT a fixed bar — it CHURNS
 
