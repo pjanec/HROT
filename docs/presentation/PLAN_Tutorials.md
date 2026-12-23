@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-23 (first version — coordinator; R-4434)
-build-state: READY-TO-WALK — two walkers in parallel: queue A (ui), queue B (ship); the queue tables in §2 are the live state
+updated: 2026-12-23 (queue B moved ship → drone, user) · 2026-12-23 (first version — coordinator; R-4434)
+build-state: READY-TO-WALK — two walkers in parallel: queue A (ui), queue B (drone — moved from ship `2026-12-23`, user); the queue tables in §2 are the live state
 current-answer: §2 the two queues (what to walk next, and its state) · §3 the outline of each tutorial · §1 what "done" means
 stale-below: nothing
 known-rot: none
@@ -68,7 +68,7 @@ answer-key folders, takes ids from its own block, and edits only its own table b
 | A2 | **T9 Underground** — §3.3 | `tut-9-underground` | `ug-tunnel-under-river` · `lt-tunnel-shaft-exit` · `lt-placed-ladder` · `lt-ladder-roof` · `ug-fpv-into-dugout` | CE-13169 | 📋 |
 | A3 | **T12 Mines and weather** — §3.4 | `tut-12-mines-and-weather` | `mf-clear-lane-and-cross` · `mf-recon-and-mark` · `mf-strike-and-halt` · `ua-weather-regions` | CE-13170 | 📋 |
 
-### 2b. Queue B — the **ship** lane *(what carries soldiers, and the drones; a finding in the editor goes to ui)*
+### 2b. Queue B — the **drone** lane *(what carries soldiers, and the drones; a finding in the editor goes to ui)*
 
 | order | tutorial | answer key | rests on | tracker | state |
 |---|---|---|---|---|---|
@@ -167,6 +167,6 @@ of Watch). Name the units as a viewer would read them (*Squad 1*, *Drone team*).
 |---|---|
 | finish what was promised before the new (T8a first in B; T3 the moment CE-4992 closes) | the user: *"maybe we haven't even implemented all the tutorials we wanted, so please get back to it"* |
 | queue A = the ground, queue B = carriers and drones | the ground's editor tools (Earthworks, Ladder, Minefield, Weather Region) are ui's to fix; carriers and drones are mostly order and form questions a non-ui walker can measure and file |
-| ship as the second walker | idle since `2026-12-22`; boats and decks are its own ground, so T11's findings land where it works |
+| drone as the second walker | 🔒 the user, `2026-12-23`: *"I need you to use the drone [lane] instead of the ship, please."* M2 is its own ground. ⛔ SUPERSEDED the same day: ship (idle, boats its ground) |
 | M2 before T10 and T11 | every scenario it rests on passes today; the drone war is the newest work and the most asked-about |
 | T6 / T7 left waiting | their vehicle tactics are not built (CE-4993) — a tutorial now would film the gap |
