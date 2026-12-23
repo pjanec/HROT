@@ -102,6 +102,19 @@ Legend: ⏳ not started · 🔄 running · ✅ closed (passes — evidence) · �
 
 ⚠ **The goldens that differ are NOT the t = 0 layout difference CE-3449 describes.** `bc-room-clear`'s first differing snapshot is **t = 10 s** with real behaviour values (`health: golden 50 run 100`, `WeaponPosture.Kind: golden AtEase run Ready`, positions, a different first shooter) ⇒ behaviour moved since the capture, which is expected after the CE-2564…CE-2567 and CE-2563 fixes. Re-capture is still CE-3449's lean, but the *reason* in the row is stale — re-described when the wave is in.
 
+## 2d. ⛔⛔ A METHOD FINDING THAT CHANGES HOW A FLAKY ROW IS JUDGED *(drone, `2026-12-23`)*
+
+🔴 **Repeating the EDITOR-tier regression CANNOT measure a flaky row — six runs are six copies of ONE run.**
+
+📐 Measured: `bc-room-clear` run **6× in fresh processes** (`artifacts/scenario-regression/drone-rep/bcrc-1…6`), every run **PASS 5 / 5** and **bit-identical to the millisecond** — `Rifleman 1 stacks=2.25 · the room is fought for=6.7667 · both insurgents down=60 · the squad bangs out=28.75` in all six.
+⭐ That is BY DESIGN, not luck: [`DESIGN_Scenario_Regression`](../../DESIGN_Scenario_Regression.md) §"a scenario that does not repeat yet" — *"a golden of a run that differs from itself is noise. Proven per scenario: two fresh-process runs must give the same golden"*, enforced by `DirectorIdentityRails` (3 scenarios × 3 runs, a gate).
+
+| ⇒ the consequence for this sweep | |
+|---|---|
+| ⛔ **CE-2341** (*loses all four entry men in about 1 run of 4*) and **CE-13105** (*red 3 / 8*) **cannot be closed OR confirmed by the editor tier at all** | a green there is one sample, however many times it is repeated. ⚠ I nearly closed CE-2341 on *"green twice"* — that would have been a false close |
+| ⭐ the variance those rows describe must come from the **CLUSTER tier** (`TIER=cluster`: `--mode all`, real threads and replication, no golden) — the only tier that is not bit-deterministic | running both there 4× now |
+| ⚠ **a second reading is possible and is NOT ruled out**: the rows were written when the editor tier still varied, and the determinism work since (CE-4043 the per-process string hash, CE-3294 the fresh process per scenario) may have REMOVED the variance — in which case the rows are closable as *no longer reproducible*, but the evidence for that is the cluster tier, not a repeated editor run | ⛔ I will not pick between these two readings without the cluster measurement |
+
 ## 2c. Wave A — ALL 31 IN (evidence at `276235fccd`, the PRE-merge tree; wave B re-runs the passes on the merged tree before anything closes)
 
 **14 PASS** · bc-house-clear 5/5 · bc-house-defended 4/4 · bc-room-clear 5/5 · bl-river-crossing 8/8 · bt-doors 5/5 (golden same) · bt-grenade-posture 4/4 · bt-mortar-roof 6/6 · bt-window-duel 3/3 · cc-battalion 5/5 · df-civilian-ordered 6/6 · farm-under-fire 9/9 · pc-defend-house 13/13 · ua-civ-surrender 5/5 · uc-urban-battle 20/20
