@@ -7,6 +7,7 @@ stale-below: nothing quotable — §7's HISTORY row block records the first-draf
 known-rot: the single GroundZ (§2 `hrot.groundZ`, §3 `TerrainWorld.GroundZ`) is a TEMPORARY simplification (R-248, 2026-10-10) — see DESIGN_Terrain_Height.md. AS-BUILT folded 2026-10-03 (slice steps 0–3): W5/W6/W7/W8/W9/W11 rows carry 'As built' notes; the deviations are W8 (no GroundFollow), W9 (rebase, not resize — §4.4, CE-3018), W11 (folded into CE-3010) and the editor solver (CE-3017).
 known-conflict: docs/DESIGN_Cluster_Load_Phase.md §4.1a and Hrot.Core RoleLoadRequirements give terrain to MuscleGround + NavigationSolver only; §5 here makes the terrain WORLD universal (every ECS node, like the knowledge base) and keeps only the navmesh bake role-derived. RESOLVED 2026-10-03: Cluster_Load_Phase §4.1a and Node_Roles §3.2 updated for the universal world part; INavmeshProvider is Z-up in code (CE-3011) and Navigation_Design_v2_0.md carries a Z-up supersession note.
 related-designs:
+  - designs/naval/DESIGN_Open_Sea_Navigation.md — §9a's first user: the sea as the OUTER GROUND, open-sea ships on the coarse route (S10); its §6 is the measurement behind §9a
   - docs/DESIGN_Map2D_Relief_Background.md — the relief and real-width road layers drawn UNDER TerrainLayer2D; restyles TerrainPlan2D's colours (RB-6)
   - DESIGN_Ground_Patches_And_Road_Blockage.md — reuses §11's woods-area pricing for crater areas (G-9)
   - DESIGN_Map_3D_Mode.md §6ah — the 3-D terrain by chunk and level of detail (CE-3423); §10a here is its 2-D sibling at 5.5 km (CE-4376)
@@ -676,7 +677,7 @@ Y-up provider contract"* · W8 *"move the IG ground-clamp pipeline to SimHost"* 
 | part | today | sparse? |
 |---|---|---|
 | world features (buildings, walls, surfaces, doors) | GeoJSON in local metres (§2) — features may sit anywhere | ✅ already: nothing requires them to be near each other |
-| the ground | ONE height grid (`hrot.heightGrid`, ESRI ASCII, one rectangle) or one flat `groundZ`; outside it the edge holds (`TerrainHeightGrid.cs:45-49`) | ⛔ one rectangle |
+| the ground | ONE height grid (`hrot.heightGrid`, ESRI ASCII, one rectangle) or one flat `groundZ`; outside it the edge holds (`TerrainHeightGrid.cs:153-163`; ⚠ was :45-49, moved) | ⛔ one rectangle |
 | the world's extent | ONE `bounds` rectangle (`hrot.bounds`, §2; or the features' box + 50 m, `TerrainWorldParser.cs:36,263`) | ⛔ one rectangle |
 | the render mesh and the navmesh | built over `BoundsMin`..`BoundsMax` (`TerrainWorldMesh.cs:25,67`) and baked from that mesh (`RecastNavmeshBaker.cs:214`) — tiled at 24 m (Nav v2 §14 P2) | ⛔ cost grows with the ONE rectangle: two insets 50 km apart would bake every empty tile between them |
 | who depends on the model | **55** production files name `TerrainWorld`; **31** read the world through `IWorldQuery` | ⇒ keep ONE `TerrainWorld` model; change what is inside it |
@@ -720,6 +721,146 @@ everything.
 
 ⭐ **Size of the change:** moderate, not a rewrite — `TerrainDefinition` + its parser, `TerrainWorld`'s ground and extent,
 the mesh builder, the navmesh bake loop, the route planner's open-ground leg, and the map's terrain layer drawing per inset.
+
+## 9a. ⭐ THE COARSE WORLD AND ITS INSETS — what §9 needs for a LARGE SEA (and coarse land), measured *(terrain, `2026-12-23`; ✅ S8…S12 APPROVED by the user the same day, R-5073 — "leans approved")*
+
+🔒 User `2026-12-23`: *"large sea is the right way. i think different mechanism needed for large coarse "world" (usually sea) than for high resolution insets (land).
+Likely similar idea could be used for coarse land and high resolution land inset inside. This seems to lead to the existing "terrain zones" idea which is waiting for
+its time"*. ⭐ §9 IS that idea (R-4051, deferred behind SUMO — SUMO is built). This section adds only what §9 did not cover, found by MEASURING a 40 × 40 km sea
+(`opensea`, CE-5090; 📄 [Open-Sea Navigation §6](designs/naval/DESIGN_Open_Sea_Navigation.md)).
+
+| measured `2026-12-23` | § 9 covers it? |
+|---|---|
+| ⛔ the IMPORTER resamples every height grid to 1 m posts over the WHOLE bounds (`HeightStage.cs`, `cols = MaxX − MinX + 1`) ⇒ 40 km: 6.4 GB of floats, out of memory at 10.2 GB (`coast`: 38 s, 974 MB) | ⚠ S2 gives an inset its own grid in `terrain.json`; the IMPORT side is not designed (the UTM-import design names a tiled height store) |
+| ⛔ the collider and perception grids are DENSE, a fixed cell count stretched over the extent (`SpatialGridFit`, 300 × 300 / 200 × 200): 40 km ⇒ ~135 / ~200 m cells; a body off the grid is unhittable except 64 aircraft (CE-2193, CE-10006) | ⛔ not covered (Q95 asks the same for hearing) |
+| ⛔ the boats' navmesh layers bake ALL water (`RecastNavmeshFactory.cs:228`) ⇒ ~3.6 M tiles at 40 km | ⚠ S4 bakes per inset — the boats' layers must follow |
+| ✅ `FrameEntityGrid` (CE-2411) is already sparse (hashed 16 m cells) | — the proven pattern here |
+| between insets: §9 S4 says "straight open-ground legs" | ⚠ a straight leg runs a ship onto an island and a vehicle off a cliff — the coarse ground needs a COARSE ROUTE, not only a leg |
+
+```mermaid
+classDiagram
+  direction LR
+  class TerrainWorld { <<existing, ONE model>> Insets · Outer · GroundHeightAt composes (S3) }
+  class OuterGround { <<CE-4011, §9 S1>> coarse height grid (land heights, sea depths) }
+  class TerrainInset { <<CE-4012, §9 S2>> fine heights · navmesh · features }
+  class CoarseRouteGrid { <<NEW S10>> per mobility class · from OuterGround · open cells }
+  class CoarseRoute { <<NEW S10>> legs · A* where closed · AirRoute smooths }
+  class InsetImport { <<NEW S8>> fine posts per inset · coarse posts outside }
+  class SpatialGrid { <<CHANGES S9>> sparse cells (FrameEntityGrid pattern) }
+  class Navmesh { <<existing, S4 + S11>> per inset, boats' layers inside insets only }
+  TerrainWorld --> OuterGround
+  TerrainWorld --> TerrainInset : 0..n
+  CoarseRouteGrid ..> OuterGround
+  CoarseRoute ..> CoarseRouteGrid
+  InsetImport ..> TerrainInset
+  InsetImport ..> OuterGround
+  Navmesh ..> TerrainInset
+```
+*What it shows that prose hid: the sea is not a special world — it is §9's OUTER GROUND with depths; the open-sea ship's deep-water grid and a coarse land route are
+ONE grid kind per mobility class; and only three engine parts change (the import, the spatial grids, the boats' layers).*
+
+| id | ⭐ lean | rejected — one line each |
+|---|---|---|
+| **S8** the import | the importer writes FINE posts (1 m, today's) per INSET and the OUTER ground at its own coarse cell (the input's, e.g. 20–100 m); a terrain with no `insets` = one inset over its bounds = today's output, unchanged | one fine grid over everything (6.4 GB at 40 km — measured) · a tiled fine store over the whole sea (fine data nobody walks on) |
+| **S9** the spatial grids | ⭐ **user decision (engine-wide):** SPARSE hashed cells at today's 5 m everywhere (the `FrameEntityGrid` pattern) — memory with the bodies, the empty sea costs nothing, the 64-aircraft side list folds in | dense grid stretched over the world (135 m cells — measured) · a dense grid per inset + a sparse outside part (two structures; every query unions them) |
+| **S10** the coarse route | ⭐ ONE `CoarseRouteGrid` per mobility class over the outer ground (a ship's draught + beam = Open-Sea OS-R2; a wheeled / tracked hull: slope and water), and a `CoarseRoute` (legs, A* where a leg is closed, `AirRoute` rounding) — the SAME code for a carrier at sea and a convoy between two land insets | straight legs only (§9 S4 as written: onto islands, off cliffs) · a navmesh over the outer ground (the size problem again) |
+| **S11** water | the boats' navmesh layers are baked only INSIDE insets (and the shore band, Swimmers `BandM`); outside, small craft and ships use S10; the open-sea ship always S10 (Open-Sea OS-R1) | baking all water (3.6 M tiles at 40 km) |
+| **S12** the seam | a unit crossing an inset's edge hands over: S10 route → the inset's navmesh at the entry point (as Swimmers R6 hands a swimmer from the open sea to the band) | two planners racing for one unit |
+
+| the leans rest on | code | design |
+|---|---|---|
+| one model holds insets + outer | ⛔ not built | ✅ §9 S1–S7, R-4051 |
+| the importer's 1 m resample over the bounds | ✅ `HeightStage.cs` (Resample, `cols = MaxX − MinX + 1`, spacing 1.0) | ⚠ UTM import design: a tiled height store |
+| dense stretched grids | ✅ `SpatialGridFit.cs:26-45`, `SpatialHashConstants.cs:10-14` | ✅ §4.4 (CE-3018) |
+| a sparse grid works here | ✅ `FrameEntityGrid.cs` | ✅ CE-2411 |
+| sparse grids cost no more on dense land | ⛔ **not measured** — a hashed lookup per cell vs an array index; measure on `stechovice-battle` before S9 is built | — |
+
+⭐ **Build order (each measured on `opensea` and kept green on every shipped terrain):** ⭐ S10 the coarse route FIRST, over today's single terrain (backend's swimmer S-5 needs it — NOTE_Terrain_To_Backend_One_Coarse_Route; Open-Sea CE-5085 / CE-5086 are it) → CE-4011 the outer ground → CE-4012 insets → S8 the import (then `opensea` imports) → S11 the boats' layers per inset → S9 the sparse grids.
+
+## 9b. ⭐ MEASURED — today's terrain structures, the queries and the zones, against several insets + a coarse world *(terrain, `2026-12-23`; three read-only sweeps, every claim file:line in the sweeps; ✅ Z-D1…Z-D6 APPROVED `2026-12-23` (R-5074; Z-D5: the terrain stays flat, curvature only in far sight queries)*
+
+🔒 User `2026-12-23`: *"measure in more detail how the terrain-relates data structures work now and whether we could have more of them (zones) and what would it change - whether they
+will be isolated, whether EQS/sensor queries work inside them without seeing other zones nor the coarse outer world, how the EQS/sensor queries will work in the outside coarse
+world (where no detailed navmesh and other stuff the EQS is not relying one exist)"*.
+
+**① The structures** (one `TerrainWorld` managed singleton, `TerrainResidency.cs:393-394`; one `INavmeshProvider`, `EngineBackedNavigationModule.cs:86`, keyed by LAYER):
+
+| cost grows with CONTENT (hashed / BVH) — ✅ insets need nothing | cost grows with the BOUNDS (dense) — must become per inset or sparse |
+|---|---|
+| `BepuTerrainIndex`, `BuildingPanelGrid`, footprints, `LoneTrees`, ground bins, `TerrainCoverProvider`, `ColliderIndex` (LOS), `FrameEntityGrid`, the feature lists | the height grid (every 256² tile allocated, `TerrainHeightTiles.cs:55-59`), the ground rectangle and extent, the render chunks (256 m dense array), the navmesh bake extent (the Naval / Ship layers over ALL water, `RecastNavmeshFactory.cs:227-241`), `SpatialGridData` + the perception grid (S9), `TerrainWater` (32 m bins over the water's box), `TerrainWoods`, `SurfaceClassGrid` |
+
+⭐ Precursors already built: `BeyondGround` (CE-4122 — a height function outside the rectangle, the apron draws it) is the outer ground's seed; the navmesh's tile keys
+`(Layer, Ax, Az)` are a dictionary (sparse-capable, assumed); `TerrainHeightTiles` names insets as what it "later fills partly". ⛔ CE-4011 / CE-4012: nothing built.
+
+**② Queries inside an inset** — ✅ they work, and NAVMESH queries are isolated by construction (no path across a gap: `NavmeshReachableTest` rejects, `NavmeshSamplesGenerator`
+returns 0). ⛔ SIGHT, LOUD HEARING and RADAR are NOT isolated — bounded only by range and what blocks the line (`LosStrategies.cs:330-363`, `HearRing`, `RadarPerception.cs:109-158`):
+an observer in inset A sees and hears into inset B and out to sea.
+
+**③ Queries in the coarse world** — what breaks or is silently wrong today:
+
+| | today |
+|---|---|
+| navmesh EQS (`NavmeshReachableTest`, `PathCostScoreTest`, `NavmeshSamplesGenerator`) | every candidate REJECTED (no poly), 0 samples — ⚠ and with NO navmesh at all the reachable test silently PASSES everything (`NavmeshReachableTest.cs:25-26`) |
+| point patterns (`TryStandAt`) and the ground | the height grid's EDGE held (`TerrainHeightGrid.cs:153-163`) — silently wrong out at sea |
+| entity searches, `AccurateLineOfSightTest`, vision targets | a body off the dense grids is not added: unseen, unhittable (except 64 aircraft for rounds, none for vision) |
+| vision cost at sea ranges | the broadphase walks every 50 m cell of the range square (`VisionBroadphase.cs:30`): 30 km ⇒ ~1.4 M lookups per observer (assumed cost) |
+| long sight lines | no earth curvature anywhere (0 hits) ⇒ a 30 km sea line is always clear |
+| water | `TerrainWater.At` is null outside the water polygons' box ⇒ depth 0 |
+
+**④ Zones** (Terrain Zones and Assets §11, AQ71, mgmt-1 §11): one entity type `TerrainZone` (8804) at three depths — geometry, terrain residency, fidelity. BUILT: authoring,
+the footprint hash, `TerrainLoadService`, the 2PC `PrepareZone`/`CommitZone` on every host. FAKED: the tiles (`AnnouncingZoneTileLoader`). NOT BUILT: the terrain swap
+(`CmdSwapZone`), the fidelity reader and every sensor / behaviour consumer (R-4042, DESIGN only). ⛔ No per-zone data by design: residency is keyed by geography,
+membership is geometry. ⚠ R-4042's fallback is worded two ways: the user said the whole terrain falls back to a *"dead zone"*; Z1-b reads *"the whole terrain IS the zone"*.
+
+| id | ⭐ lean | rejected — one line each |
+|---|---|---|
+| **Z-D1** sensor isolation | ⭐ NO hard isolation: sight, hearing and radar stay PHYSICAL (range + occlusion + curvature) across insets and the sea — a sentry on a coastal cliff does see the carrier; insets are separated by DISTANCE, not by a wall in the code | gating sensors by zone (a man at an inset's edge blind to a tank 50 m outside it) |
+| **Z-D2** the coarse world's fidelity | ⭐ the coarse world is COARSE, not DEAD: what is out there is simulated, seen and hit at coarse detail (a ship moves, is seen, can be shot); full detail (navmesh, buildings, the fine EQS) only in insets — resolves R-4042's two wordings: an inset = full, outside = coarse | "outside a zone is dead" (the carrier at sea would not exist) · "the whole terrain is the zone" (a 40 km sea at full detail) |
+| **Z-D3** EQS by domain | ⭐ ONE reachability test answers by where the point is: an inset's navmesh inside, the coarse route grid's open-cell connectivity (S10) outside; point placement uses the composed ground (S3); with no navmesh the test FAILS LOUDLY instead of passing silently | a separate "coarse EQS" set (two vocabularies for one question) |
+| **Z-D4** sensor cost at long range | ⭐ the sparse grid (S9) answers a range query by its OCCUPIED cells, not every cell of the area ⇒ an empty sea costs nothing | a coarser broadphase cell (misses targets in dense land) |
+| **Z-D5** curvature ✅ | ⭐ ONE earth bulge added ALONG the ray in the sight / radar / LOS trace: at fraction t of a ray A→B the ground is raised by t(1−t)·\|AB\|²/2R (with standard refraction) — 70 m of drop at 30 km, a ship hull-down at 20 km. ⭐ Exactly the result of baking a d²/2R sag into the heights (a paraboloid's chord gap depends only on the two points' separation), without moving any coordinate | baking the sag into the height grid (user's question `2026-12-23`): the same sight result, but every height (−31 m at 20 km), every water level (each body is flat at its level, CE-13127), every altitude and the IG export must then carry it · none (every sea line clear) |
+| **Z-D6** water out there | ⭐ the outer ground carries its water level: below it is sea (depth = level − coarse height), so `TerrainWater` answers outside its polygons from the outer ground | authoring a 40 km sea polygon (dense 32 m bins over its whole box) |
+
+## 9c. ⭐ Several zones in the Muscle, and COARSE LAND navigation *(terrain, `2026-12-23`; DESIGN — Z-D7, Z-D8 are leans for the user)*
+
+🔒 User `2026-12-23`: *"What will we do about the multiple zones, leading in changes in storing all the detailed terrain data per zone, and each query needing to route into
+the right zone etc? nowadays there are singletons and assumption there is just detailed world everywhere"* · *"what will we do with the EQS in coarse areas? The stuff should
+keep working, just on coarse level. Does that mean some coarse navmesh on the land (non-sea) areas? The coarse world is still a world with mountains, forests, roads, rivers
+etc … The sea is likely an exception (coarse no-navmesh planner OK there)"*.
+
+**Proven solution for this problem class:** one world with SPARSE / LEVEL-OF-DETAIL storage behind one query surface (streaming open worlds), and HIERARCHICAL path planning —
+a coarse level for the long route, the fine level near the unit (HPA*, hierarchical navmeshes). ⭐ Adopted: it keeps the singletons and the 65 `IWorldQuery` callers; ⛔ per-zone
+world copies rejected (§9 S2).
+
+```mermaid
+graph TD
+  Q[65 IWorldQuery callers - EQS, sensors, movers - UNCHANGED] --> W[TerrainWorld - ONE singleton]
+  W --> G[GroundHeightAt - composes: an inset's fine grid, else the outer coarse grid S3]
+  W --> F[features - location-free lists, hashed indices - UNCHANGED]
+  N[INavmeshProvider - ONE singleton, keyed by layer] --> FI[fine layers - Infantry, Vehicle - tiles ONLY inside insets]
+  N --> CO[COARSE land layers NEW - a separate mesh per layer, large cells, the whole land]
+  N --> SEA[open water - no mesh - the S10 grid]
+  P[RoutePlanner - the ONE planner] --> CO
+  P --> FI
+  P --> SEA
+```
+*What it shows: "which zone" is decided INSIDE three places (the ground's compose, the navmesh provider's layer choice, the planner) — no caller routes anything; the coarse
+land is a navmesh like the fine one, at a coarse cell, so the EQS and the planner keep their API there.*
+
+| id | ⭐ lean | rejected — one line each |
+|---|---|---|
+| **Z-D7** zones in the Muscle | ⭐ ONE world, sparse inside: the singletons stay; the content-sized indices need nothing (§9b ①); the bounds-sized ones become per inset or sparse (the height grid composes, S3; render chunks per inset; the fine navmesh bakes tiles only inside insets; the dense grids sparse, S9; water / woods / surface bins sparse where an area is large). ⇒ the change is in ~8 structures, not in their callers | one `TerrainWorld` / one navmesh per zone + every query routed by zone (all 65 callers change, and a query near an edge must ask two) |
+| **Z-D8** coarse LAND | ⭐ a COARSE NAVMESH per ground layer over the outer land: a separate Detour mesh (one tile size per mesh — `RecastNavmeshBaker.cs:776-780`), baked from the coarse heights with large cells (a design value, measured: ~10–20 m cells, ~0.5–1 km tiles ⇒ ~2–6 k tiles at 40 km) and the coarse features as AREAS — forests priced, rivers and lakes closed except at bridges and fords, slopes by the agent's climb; roads stay the road graph's (`RoadGraphRouter`, already navmesh-independent). The fine mesh exists only inside insets; the planner is TWO-LEVEL: coarse for the long route, fine inside an inset (S12 hand-over); the EQS asks the layer where the point is (Z-D3), so it keeps working at coarse precision | a coarse GRID planner for land (a second vocabulary for slopes, woods, rivers and roads — the navmesh already prices all of them) · one fine navmesh everywhere (the size problem) |
+| **S10 revised** | ⭐ the no-navmesh coarse planner is for OPEN WATER only (open-sea ships, swimmers far out — user: *"The sea is likely an exception"*); coarse land uses Z-D8 | one grid planner for land and sea (land needs areas and links the navmesh already has) |
+
+| the leans rest on | code | design |
+|---|---|---|
+| one navmesh per layer has ONE tile size | ✅ `RecastNavmeshBaker.cs:776-780` | — |
+| layers are a dictionary keyed by layer | ✅ `DotRecastNavmeshProvider.cs:189,290` | ✅ Nav v2 §14 |
+| the content-sized indices need nothing | ✅ §9b ① (the sweep's table, file:line each) | ✅ §9 S2 |
+| roads are planned off the navmesh | ✅ `RoadGraphRouter` via `RoutePlanner` (CE-3128, R-230) | ✅ Nav v2 |
+| a coarse land mesh bakes fast enough | ⛔ **not measured** — the first task of Z-D8 (on `opensea`'s land, then a coarse 40 km land) | — |
+| the EQS gives useful answers at a coarse cell | ⛔ **assumed** — a position is placed to the coarse mesh's precision (~10 m); cover from buildings exists only in insets | — |
 
 ## 10. ⭐ THE 2-D MAP DRAWS THE TERRAIN AS A RETAINED LAYER — `CE-1227` *(ui, `2026-10-20`; build-state: BUILT, see the as-built note; ruling R-1013)*
 

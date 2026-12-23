@@ -287,3 +287,65 @@ teleport — the launch is still integrated per tick at `LaunchAccelMps2`, over 
 bow** and **never above `Top(p)`**.
 
 ⇒ **CE-14012** is this section; **CE-14010** (the deck-relative roll) and **CE-14011** (wind over deck) are what make it land on the right spot.
+
+## 10. ⭐⭐ WILL THE RUNWAY EQS FIND A VEHICLE-CARRIED RUNWAY? *(measured `2026-12-23`; user: "how can the runway EQS queries find out there is vehicle carried runway, will it work?")*
+
+✅ **Yes — and NOT with new machinery. The EQS already answers from a moving frame, and it was built for a sailing ship.**
+
+### 10.1 The precedent, already in the EQS folder
+
+⭐⭐ **`FrameCover` (`Spatial/Eqs/FrameCover.cs`, CE-3627)** offers the cover points of MOVING buildings as EQS results. Its rail is
+`TerrainEqsTests.CE3627_AManAboardASailingShip_IsGivenCoverBehindHerDeckhouse_ThatSailsWithHer`. It makes exactly three moves, and all three are
+what a framed runway needs:
+
+| `FrameCover` does | why a runway needs the same |
+|---|---|
+| reads `DoorStates.Of(repo, world).Frames` **inside the solve** and places each template point by `f.ToWorld(local)` | the deck's thresholds and spots are local constants; only the POSE changes, and it is read live |
+| ⭐ puts the frame's network id **in the answer** (`CoverPoint.FrameId`) | ⇒ the consumer knows the result belongs to a ship, not to the ground |
+| ⭐⭐ `FrameCover.ToLocal(repo, frame, world, ageSeconds)` — *"the point is moved on with the frame before it is taken into it (the answer is a world one; the frame has sailed since)"* | **this is the staleness answer**, already written and already proved |
+
+### 10.2 Where the runway queries read their table — and why that part is easy
+
+```
+EqsRunway.Table(view) => repo.GetSingletonManaged<TerrainWorld>().Runways      Runways.cs:38
+```
+⭐ The table is read **from the solving node's own world, at solve time, every solve**. ⇒ a framed runway appended there with its pose-of-now is
+seen by `RunwayEndsGenerator`, `ParkingSpotsGenerator`, `RunwayUsableTest` and `SpotClearTest` **with no change to any of them**.
+⭐ And the solve happens on the MUSCLE (that is the whole point of AF-15 / R-4431: the brain may not touch terrain), which is the node that owns the
+frame poses. **So the node question is settled: the solver already has what it needs.**
+
+⭐ **Lean: append, do not rebuild.** The generator appends framed runways from the frames (the `FrameCover.Append` shape) rather than making
+`TerrainWorld.Runways` a computed list — the terrain's table stays a baked immutable thing, and nothing allocates per solve (R-2084).
+
+### 10.3 ⛔ The four places it does NOT work yet — each measured, each the same root cause
+
+🔴 **Every one of them identifies a runway by its WORLD POSITION. For a runway that sails, that is wrong by construction.**
+
+| # | where | what breaks on a moving deck | row |
+|---|---|---|---|
+| ① | `RunwayUsableTest.IsEndOf` (`Runways.cs`): `p == EqsRunway.Flat(r.A)` — **exact float equality on a world position** | fragile the moment the position is computed twice from a pose; silently matches nothing, so a closed deck reads as usable | **CE-14014** |
+| ② | ⭐ `ParkingSpotsGenerator`: finds the named runway by **distance from a context point** (`TerrainRunway.MatchDistance`) | 🔴 **the real breakage.** The brain asks `FindRunways`, keeps a threshold, then asks `FindParkingSpots` with it — and **the ship has sailed in between**. At 8 m/s and a 2 s gap that is 16 m; `MatchDistance` is metres | **CE-14015** |
+| ③ | `RunwayUsableTest.Usable` scans `world.Prisms` — the TERRAIN's solids | the carrier's island is a FRAME PIECE, not a terrain prism ⇒ the "is the strip clear?" test is blind on a deck | **CE-14016** |
+| ④ | `SpotClearTest.Steep` reads `w.GroundHeightAt(x ± d, y)` — the **seabed under the deck**, not the deck | passes by luck over flat water; wrongly rejects over a sloping bed near shore. ⚠ It is measuring the wrong surface either way | **CE-14017** |
+
+✅ **And one that already works, free:** `SpotClearTest`'s body check queries the spatial grid in plan and skips bodies more than `OverheadMetres`
+(8 m) above the spot — so **a helicopter parked on the deck already takes its spot**. That is half of slice D for nothing.
+
+### 10.4 ⭐ The fix — ONE move, the one `FrameCover` already made
+
+🔒 **A framed runway is identified by its FRAME, never by where it was.**
+
+- ⭐ `EqsRunway.Result` currently sets **`EntityId = 0`** for every runway result (`Runways.cs:34`), and `−1` is the filters' "dropped" marker.
+  ⇒ **that field is free, and it is exactly where the carrier's id goes.** A terrain runway keeps 0; a deck runway carries the ship.
+- ⇒ ① and ② become **id matches** instead of position matches — strictly more correct for terrain runways too (② can today match the wrong runway
+  when two thresholds are within `MatchDistance`).
+- ⇒ `TryReadPair` hands the frame back with the pair, so the brain's claim, its approach and `ReturnToBase` re-pose from the frame's CURRENT
+  transform — the `FrameCover.ToLocal(..., ageSeconds)` rule, which already exists and is already proved.
+- ⇒ ③ and ④ ask the FRAME's pieces and the DECK's surface (CE-14004's `Surface`) instead of the terrain's prisms and bare ground.
+
+⚠ **Honest limit:** this makes the *query* correct. It does not make a 2-second-old ANSWER correct — it makes it **re-posable**, which is the most
+any cached spatial answer can be. The brain must read a framed result through the helper, never straight out of the answer; a rail pins that
+(`nv-carrier-find`).
+
+⇒ **These four rows land in slice B**, not A — ① and ② are genuine defects of the existing terrain code that a deck merely exposes, so ① is worth
+fixing on its own merits whatever happens to the carrier.
