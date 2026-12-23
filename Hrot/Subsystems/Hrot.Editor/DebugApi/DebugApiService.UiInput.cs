@@ -66,6 +66,29 @@ namespace Hrot.Editor.DebugApi
         {
             if (NoWindow() is { } no) return no;
             if (body is null) return UiFail(400, "A body: {key:'P'} · {keyDown:'Shift'} · {keyUp:'Shift'} · {click:{x,y,button}} · {move:{x,y}} · {wheel:1} · {text:'abc'} · {events:[…]}.");
+            // ⭐ CE-6585 — a WORLD point and the 3-D camera pose (the tutorial walk, R-4434): a person reads the point under the cursor in the status bar and steers the
+            //   camera by eye; an agent cannot, so it names the world point / the pose — the SAME rows (and parser) a scenario's ui do-row has, the SAME handlers they run
+            if (body is JsonObject bo && (bo.ContainsKey("mapClick") || bo.ContainsKey("mapView")))
+            {
+                var problems = new System.Collections.Generic.List<string>();
+                var ui = Hrot.Editor.Director.ChecksJson.UiActionOf(bo, "body", problems);
+                if (ui is null || problems.Count > 0) return UiFail(400, string.Join("; ", problems));
+                return ui.Kind == "mapClick" ? MapClickAt(ui) : MapViewAt(ui);
+            }
+            // ⭐ CE-6585 — a DRAG between two WORLD points (a placement's heading, a gizmo handle): both through the shown map's own projection, then the SAME drag the pixel form queues
+            if (body is JsonObject md && md["mapDrag"] is JsonObject drag)
+            {
+                if (WorldPoint(drag["from"]) is not { } a || WorldPoint(drag["to"]) is not { } b) return UiFail(400, "mapDrag needs {from:[x,y(,z)], to:[x,y(,z)], button?, steps?} (world metres).");
+                if (ViewControl.Of(ShownWorld) is not { } layer) return UiFail(501, "No map canvas draws the shown world (a headless host): a world point has no pixel.");
+                if (!layer.TryWorldToScreen(new Vector2(a.X, a.Y), a.Z, out var pa) || !layer.TryWorldToScreen(new Vector2(b.X, b.Y), b.Z, out var pb))
+                    return UiFail(409, "A mapDrag point is behind the map camera: it has no pixel.");
+                foreach (var px in new[] { pa, pb })
+                    if (ImGuiElements.PanelOver(px) is { } panel) return UiFail(409, $"A mapDrag point is at pixel {px.X:0}, {px.Y:0}, covered by the panel '{panel}'.");
+                var pixels = new JsonObject { ["from"] = new JsonObject { ["x"] = pa.X, ["y"] = pa.Y }, ["to"] = new JsonObject { ["x"] = pb.X, ["y"] = pb.Y } };
+                if (drag["button"] is { } bn) pixels["button"] = bn.DeepClone();
+                if (drag["steps"] is { } st) pixels["steps"] = st.DeepClone();
+                return PostUiInput(new JsonObject { ["drag"] = pixels });
+            }
             var f = WindowInput.Current;
             int queued = 0, delay = 0;
             if (body["events"] is JsonArray events)
@@ -113,7 +136,16 @@ namespace Hrot.Editor.DebugApi
             if (e["wheel"] is JsonValue w && w.TryGetValue<float>(out var notches))
             { f.Enqueue(new SyntheticInput(SyntheticInputKind.Wheel, Wheel: notches, Delay: delay)); queued++; return null; }
             if (e["text"]?.GetValue<string>() is { } text) { f.Type(text, delay); queued += text.Length; return null; }
-            return "An event is one of: key · keyDown · keyUp · click · drag · buttonDown · buttonUp · move · wheel · text.";
+            return "An event is one of: key · keyDown · keyUp · click · drag · buttonDown · buttonUp · move · wheel · text (and, alone, mapClick · mapView · mapDrag).";
+        }
+
+        /// <summary>⭐ CE-6585 — <c>[x, y]</c> or <c>[x, y, z]</c> world metres (no z = the ground the map's projection assumes); null when malformed.</summary>
+        internal static (float X, float Y, float? Z)? WorldPoint(JsonNode? n)
+        {
+            if (n is not JsonArray a || a.Count is not (2 or 3)) return null;
+            var v = new float[a.Count];
+            for (int i = 0; i < a.Count; i++) if (a[i] is not JsonValue jv || !jv.TryGetValue<float>(out v[i]) || !float.IsFinite(v[i])) return null;
+            return (v[0], v[1], a.Count == 3 ? v[2] : null);
         }
 
         private static Vector2? Point(JsonObject o)
