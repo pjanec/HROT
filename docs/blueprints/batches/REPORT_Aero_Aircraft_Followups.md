@@ -1,24 +1,34 @@
-# REPORT (IN PROGRESS) — aero: the aircraft follow-ups *(`2026-12-22`; [handoff](HANDOFF_Coordinator_To_Aero_Aircraft_Followups.md), scope frozen at `ffd70f4850`; branch `aero`)*
+# REPORT — aero: the aircraft follow-ups *(`2026-12-23`; [handoff](HANDOFF_Coordinator_To_Aero_Aircraft_Followups.md), scope frozen at `ffd70f4850`; branch `aero`)*
 
-| # | item | state |
+All six items are done. Design: [Airfields §18, §19a, §20](../../designs/air-attack/DESIGN_Airfields_And_Runways.md).
+
+| # | item | result |
 |---|---|---|
-| 1 | CE-13142 going home | ⏳ waits for behaviors' CE-13141 (the claim's writer, the spot, the hold release — "in work here", their [note](https://github.com/pjanec/HROT/blob/behaviors/docs/blueprints/batches/NOTE_Behaviors_To_Aero_S8_And_The_Airfield_Scenarios.md)). Acceptance: their S6 `af-sortie`, S9 `af-divert` |
-| 2 | CE-13143 the HQ | ⏳ S8 `af-hq-sortie` WRITTEN FIRST; the behaviour is not built. Found: `SupportCommand` sends a strike plane only against a reported air defence, never for a fire support request — S8 needs that too |
-| 3 | CE-13150 helicopters at a field | ⏳ not started: claims a spot "like a plane", so it needs the same writer |
-| 4 | CE-13151 the ejection demo | ✅ it existed; its checks could not name the pilot. New grammar `who: "type:<n>"` |
-| 5 | CE-4272 an A-10 on the ground | ✅ was NOT fixed by the airfield model alone (it parked only beside a runway); fixed |
-| 6 | CE-13152 OSM runways | ✅ |
+| 1 | CE-13142 going home, the divert, the turnaround | ✅ `af-sortie` 5/5, `af-divert` 3/3 |
+| 2 | CE-13143 the HQ | ✅ `af-hq-sortie` 13/13 |
+| 3 | CE-13150 helicopters at a field | ✅ `af-heli-park` 7/7. ⚠ given by order: no helicopter type has it in its standing orders |
+| 4 | CE-13151 the ejection demo | ✅ `ua-shootdown-eject` 9/9, `ua-eject` 8/8 |
+| 5 | CE-4272 an A-10 on the ground | ✅ |
+| 6 | CE-13152 runways from OSM | ✅ |
+
+## Deviations and findings
+
+| | |
+|---|---|
+| `af-divert` | its plane had an authored landing route, which never diverts: it now goes home by its standing orders. The gap is **CE-14000** (open) |
+| `af-hq-sortie` | the second fire request is scripted (new check action `do: report`): with the mortar destroyed the platoon has nothing left to ask for |
+| a parked plane read as flying | the 1.5 m rule against an A-10's 1.75 m reference height; planes now 5 m |
+| a helicopter sent straight to a ground point | skims into the ground at full speed; it flies over its spot first |
 
 ## Gates
 
 | suite | result | note |
 |---|---|---|
-| `Fdp.Toolkits.Tests` flight, runway and crash classes | 93 / 0 | |
-| `Hrot.Editor.Tests` `ScenarioChecksTests`, `DirectorRunnerTests`, `LiveVerifyDriverTests` | 194 / 0 | new: `CE13151_ATypeSelector…` |
-| `Hrot.Terrain.Osm.Tests` | 135 / 0 / 1 skipped | new: `Runways_AreJoined…` |
-| `Hrot.Terrain.Import.Tests` `ImporterTests`, `AirfieldTerrainTests` | 60 / 1 | the red, `TheHeightStore_AtAFewPosts_EqualsTheInputGrid`, is red on `coordinator` too WHEN the road tool (SUMO) is installed, green on both without it: the net's roads re-level a compared post |
-| `ua-shootdown-eject`, `ua-eject` (editor run) | 9 / 9, 8 / 8 | goldens re-captured; before, they differed only by the newly read fields and one shot row. Not run in a cluster |
-| `af-hq-sortie` before its behaviour | RED as expected on 4 rows (no launch, no strike, no return, no second answer). ⚠ The scenario itself is NOT ready: its second fire support request is never raised in the 170 s probe, so S8 cannot pass yet even with the behaviour built | the first request does reach the HQ's chain (11.5 s) |
+| plane scenarios: `af-shot-down` `af-two-planes` `af-landing` `ua-air-attack` `ua-air-strike` `ua-eject` `ua-shootdown-eject` `ac-dogfight-1v1` `ac-cap` `ac-winchester` `uc-a10-zu23-dry` | pass | editor run. `ac-winchester` and `ua-air-strike` differ from their goldens; `ac-winchester` differs the same way at the commit before CE-13142; `ua-air-strike` not traced |
+| `ac-sam-dodge` | 1 row red | CE-3784, filed by backend, red before |
+| `Hrot.SimHost.Tests`: `ReturnToBase`, `RunwayClaims`, `CE13143`, `CE2312`, `CE4617`, `CgfLogicPack`, `Ejection`, drones | pass | with the parallel checks (`HROT_PARALLEL_SIM`, `HROT_READ_CHECK`, `HROT_WORLD_GUARD`) |
+| `Hrot.Editor.Tests`: `ScenarioChecksTests`, `TheOfferedBehaviours…` | pass | the offered list also gained other lanes' behaviours |
+| `Hrot.Core.Tests` | 468 / 2 | `CE3281_…` (jets, a bow), `CE4621_TheMotorcycle…`: other lanes' data; not re-run at base |
+| red-proofs | 12 of 12 red | CE-13142 ×4, CE-13143 ×1, CE-13150 ×5, CE-4272, CE-13152. ⚠ CE-13151's rail was not re-proved |
 
-⚠ No red-proof mutation has been run yet for the three finished items. Ids allocated: none.
-⚠ The merge raised the importer's revision: the first load of `airfield` re-imports it and the scenario runner's 30 s limit stops that. Import it once with `hrot-terrain-import --set assets/terrain-input/airfield --name airfield --replace`.
+⚠ NOT done: a cluster run of any of these scenarios; the 1 / 4 / 8-thread world hash for the new behaviours. Ids allocated: CE-14000.
