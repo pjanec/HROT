@@ -464,6 +464,12 @@ namespace Fdp.Toolkit.Navigation.Tests
             Assert.True(Ask(32, overboard, 0).IsReachable, "ordered into the water");
             Assert.True(Ask(33, new Vector3(0f, 40f, 0f), 1).IsReachable, "ashore");
 
+            // ⭐ CE-3813 — a solver that holds no vehicle poses (a scale-out node) applies the same rule to a marked request
+            _world.DestroyEntity(craft);
+            _world.Tick();
+            Assert.False(Ask(34, overboard, 1).IsReachable, "no frames here: still never overboard");
+            Assert.True(Ask(35, new Vector3(0f, 40f, 0f), 1).IsReachable, "ashore");
+
             // ⭐ who sets it: a man Aboard whose behaviour is his SOP's or a reaction is kept aboard; an order is not
             if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>()) _world.RegisterComponent<Fdp.Toolkit.Terrain.Aboard>();
             if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.BehaviorState>()) _world.RegisterComponent<Fdp.Toolkit.Behavior.Components.BehaviorState>();

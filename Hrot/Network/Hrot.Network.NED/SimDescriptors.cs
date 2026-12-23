@@ -2189,6 +2189,9 @@ namespace Hrot.NED.Descriptors
         /// <summary>⭐ CE-3200 — the vehicle's turn radius (m; 0 = do not round the corners), so a solver on another node rounds them
         /// as the in-process one does (CE-3029, Navigation v2 §5.2b). Appended.</summary>
         public float          TurnRadius;
+        /// <summary>⭐ <c>CE-3813</c> — 1: the mover stands aboard a craft and nobody ordered this move, so the solver never takes him overboard into the water
+        /// (<c>PathfindingRequestEvent.KeepAboard</c>, CE-3812), on whichever node it runs. Appended.</summary>
+        public byte           KeepAboard;
     }
 
     /// <summary>Batched path requests published by a Brain node toward the Navigation Solver.</summary>
