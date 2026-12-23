@@ -99,20 +99,25 @@ namespace Fdp.Toolkit.Terrain
                 float seconds = (_progress.TryGetValue(e.Index, out var p) && p.At == cut.At ? p.Seconds : 0f) + deltaTime;
                 if (seconds < MathF.Max(cut.PushSeconds, 0.1f)) { _progress[e.Index] = (cut.At, seconds); continue; }
                 _progress.Remove(e.Index);
-                if (cut.Target == BladeCutTarget.Wall) CutWall(repo, world, at, f2, width + 2f * MarginMetres, e, tf.Position);
-                else FellTree(repo, world, at, e, f2, new Vector2(tf.Position.X, tf.Position.Y));
+                ContactBreachKind? did = cut.Target == BladeCutTarget.Wall ? CutWall(repo, world, at, f2, width + 2f * MarginMetres, e, tf.Position)
+                                       : FellTree(repo, world, at, e, f2, new Vector2(tf.Position.X, tf.Position.Y)) ? ContactBreachKind.Broke : null;
+                // ⭐⭐ CE-16013 (§7.6, V-17) — the ordered cut raises the SAME event the contact rule does: the crash sound, the dust and AI hearing all read it. 📐 It
+                //   published only the breach record, so a wall came down in silence that a player's or a ramming dozer's identical break announces
+                if (did is { } kind && repo.Bus.IsRegistered<ContactBreachEvent>())
+                    repo.Bus.Publish(new ContactBreachEvent { Vehicle = e, Kind = (byte)kind, X = at.X, Y = at.Y, Z = tf.Position.Z, Progress = 1f });
                 Cuts++;
             }
         }
 
-        private void CutWall(EntityRepository repo, TerrainWorld world, Vector2 at, Vector2 fwd, float width, Entity by, Vector3 hull)
+        /// <summary>The cut; what it did (a building's wall opened = <see cref="ContactBreachKind.Bumped"/>, a free wall broken = <see cref="ContactBreachKind.Broke"/>), or null.</summary>
+        private ContactBreachKind? CutWall(EntityRepository repo, TerrainWorld world, Vector2 at, Vector2 fwd, float width, Entity by, Vector3 hull)
         {
-            if (!repo.Bus.IsRegistered<BuildingDamageEvent>()) return;
+            if (!repo.Bus.IsRegistered<BuildingDamageEvent>()) return null;
             int panel = NearestPanel(world, at, ReachMetres, _near);
-            if (panel < 0) return;
+            if (panel < 0) return null;
             var p = world.Panels[panel];
             float len = p.Length;
-            if (len <= 1e-3f) return;
+            if (len <= 1e-3f) return null;
             var dir = (p.B - p.A) / len;
             float along = Math.Clamp(Vector2.Dot(at - p.A, dir), 0f, len);
             // ⭐ CE-4629 ② — the ONE multi-panel cut (ContactBreach.CutAlong, R-5008): a stepped wall's pieces are ≤ 2 m (CE-5015), so a one-panel clamp left a gap
@@ -120,20 +125,22 @@ namespace Fdp.Toolkit.Terrain
             _cut.Clear();
             global::CarKinem.Controllers.ContactBreach.CutAlong(world, panel, along, width, by, _cut, buildings: true, source: hull, cause: BreachCause.Blade);   // ⭐ CE-11051 — the hull is the "blast point"
             foreach (var ev in _cut) repo.Bus.Publish(ev);
+            return _cut.Count == 0 ? null : p.Building >= 0 ? ContactBreachKind.Bumped : ContactBreachKind.Broke;
         }
 
-        private void FellTree(EntityRepository repo, TerrainWorld world, Vector2 at, Entity by, Vector2 fwd, Vector2 hullCentre)
+        private bool FellTree(EntityRepository repo, TerrainWorld world, Vector2 at, Entity by, Vector2 fwd, Vector2 hullCentre)
         {
-            if (!repo.Bus.IsRegistered<TreeFellEvent>()) return;
+            if (!repo.Bus.IsRegistered<TreeFellEvent>()) return false;
             _near.Clear();
             LoneTrees.Near(world, at, ReachMetres + 1f, _near);
             int best = -1; float bestD = float.MaxValue;
             foreach (int i in _near) { var c = (world.Prisms[i].Min + world.Prisms[i].Max) * 0.5f; float d = Vector2.Distance(c, at); if (d < bestD) { bestD = d; best = i; } }
-            if (best < 0) return;
+            if (best < 0) return false;
             var key = TreeDamages.KeyOf(world.Prisms[best]);
             // ⭐ CE-11110 — a blade pushes the crown along the hull's heading (it is held at the trunk for PushSeconds, so its velocity is ~0); no heading ⇒ hull → trunk
             float yaw = TreeDamages.YawOf(fwd, TreeDamages.CentreOf(key) - hullCentre);
             repo.Bus.Publish(new TreeFellEvent { X = key.X, Y = key.Y, By = by, FallYaw = yaw, At = Fdp.Toolkit.Time.SimClock.TotalTimeOf(repo) });
+            return true;
         }
 
         /// <summary>The wall panel nearest <paramref name="at"/> within <paramref name="radius"/> (its centre line), or −1. Shared with the brain's resolver.</summary>
