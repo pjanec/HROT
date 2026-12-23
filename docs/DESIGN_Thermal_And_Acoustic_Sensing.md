@@ -1196,6 +1196,7 @@ mount, the FPV drone's warhead, a static obstacle car) and SUMO traffic, kept si
 | HMMWV | wheeled, 100 m | — (its M2 is a weapon system with its own report, BR-14) | the technicals' figure | — |
 | UH-60, AH-64 | **Rotor, 3 km** | AH-64: its Hydra-70 as the ATGM's (800 m, burst 800 m, Launcher) | below the detector figure for heavy military helicopters | Sandia passive detector: ~1 km small civil → ~5 km heavy military ([INMM](https://resources.inmm.org/node/37016)) |
 | F-16, A-10, C-130 | **Rotor class, 15 km** ⚠ | A-10: the GAU-8 as the autocannon figure (1.5 km); its burst **10 km** (a Mk-82) | the low end of a jet's 15–25 km; the larger of its two bursts | ⚠ a non-authoritative guide ([sky-lens](https://sky-lens.com/guide/sound-propagation)); a 1 000 kg bomb heard ~10 km, a 250 kg one 2.5 km ([Times of Israel](https://www.timesofisrael.com/unexploded-1000-kilogram-wwii-bomb-is-detonated-in-england/)) — ⚠ news reports |
+| F-16, MiG-29 *(`CE-3481`)* | as the jets above | guns and missile launches **3 km**, HeavyWeapon, family HeavyMg; no burst figure | STARTER: above a 7.62 RWS (2 km), far below a tank gun (12 km); a rotary 20 mm reads as a heavy automatic | ⚠ no source |
 | persons 200–211 | footsteps, 25 m | the rifle's 400 m; an LMG (M249, PKM) 600 m | the urban catalogue's CE-2106 figures | CE-2106 |
 | security (CE-3223) | footsteps (as before) | baton launcher 200 m (the pistol's); a stun / gas grenade's burst **400 m** | a flash-bang is as loud as a rifle shot or louder | ⚠ an estimate, no source |
 

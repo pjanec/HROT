@@ -1268,7 +1268,10 @@ namespace Hrot.Map.Common.Tests
                 if (a is not { MovingAudibleRange: > 0f } || a.MovingClass == SoundSourceClass.Unknown) silent.Add($"{t.Name} ({t.TkbType}) moves unheard");
                 // a mount that is not a weapon (a flare dispenser) or makes no report: the HANDS (a throw, CE-3248 — a Grenade mount with no round)
                 var mounts = t.GetDescriptor<WeaponSuiteDto>()?.Mounts
-                    .Where(m => m.Category != WeaponCategory.Countermeasure && !(m.Category == WeaponCategory.Grenade && m.AmmoGuid == 0)).ToList();
+                    .Where(m => m.Category != WeaponCategory.Countermeasure && !(m.Category == WeaponCategory.Grenade && m.AmmoGuid == 0))
+                    // ⭐ CE-3481 — a SILENT munition makes no report and no burst by design (BW-9 / R-3100; a user ruling:
+                    //   docs/designs/weapons/DESIGN_Bows_And_Crossbows.md) — arrows, bolts, the thrown hatchet. Only those are exempt.
+                    .Where(m => !Fdp.Toolkit.Combat.Munitions.IsSilent(db, unchecked((long)m.AmmoGuid))).ToList();
                 // a SHOT is a report; a thrown grenade, a dropped bomb or a warhead (the FPV drone IS its round) is heard when it bursts
                 bool Shot(WeaponMountDto m) => m.Category is not (WeaponCategory.Grenade or WeaponCategory.Bomb or WeaponCategory.Unknown);
                 if (mounts?.Any(Shot) == true && (a is not { FiringAudibleRange: > 0f } || a.FiringClass == SoundSourceClass.Unknown))

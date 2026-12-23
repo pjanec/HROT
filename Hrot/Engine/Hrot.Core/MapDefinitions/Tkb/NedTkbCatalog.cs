@@ -821,6 +821,9 @@ namespace Hrot.Map.Definitions.Tkb
         private static readonly Report RifleReport    = new(1500f, SoundSourceClass.SmallArms, Family: SoundFamily.Rifle);     // the urban rifle's
         private static readonly Report PistolReport   = new(800f,  SoundSourceClass.SmallArms, Family: SoundFamily.Rifle);
         private static readonly Report MgReport       = new(2000f, SoundSourceClass.SmallArms, Family: SoundFamily.Rifle);     // a 7.62 mm RWS
+        // ⭐ CE-3481 — a fighter's guns and missile launches. STARTER value, no source: above the 7.62 RWS (2 km), far below a tank gun (12 km);
+        //   family HeavyMg — a rotary 20 mm reads as a heavy automatic, not as a field gun (AaGun is the ZU-23's). No burst figure yet.
+        private static readonly Report AircraftGunReport = new(3000f, SoundSourceClass.HeavyWeapon, Family: SoundFamily.HeavyMg);
         /// <summary>
         /// ⭐ CE-3284 (Q95 B1, R-3024) — the tubes and guns at their REAL carry (BR-14's 1.5–5 km starter figures superseded): the low end of
         /// the 1B19 sound-ranging bands (mortars ≤ 81 mm 4–5 km, ≤ 120 mm 6–8 km, howitzers ≤ 105 mm 12–15 km) and the handoff's 15–20 km for a
@@ -2121,8 +2124,8 @@ namespace Hrot.Map.Definitions.Tkb
                    .WithSignatures(TkbEntityTypes.Heli_UH60_DroneCarrier, Heard(RotorRange, SoundSourceClass.Rotor))   // ⭐ CE-13090
                    .WithSignatures(TkbEntityTypes.Heli_AH64, Heard(RotorRange, SoundSourceClass.Rotor, AtgmReport))
                    .WithSignatures(TkbEntityTypes.Heli_AH64Flame, Heard(RotorRange, SoundSourceClass.Rotor, AtgmReport))   // ⭐ CE-3490 BA-9 — the same airframe and pod
-                   .WithSignatures(TkbEntityTypes.Jet_F16, Heard(JetRange, SoundSourceClass.Rotor))
-                   .WithSignatures(TkbEntityTypes.Jet_MiG29, Heard(JetRange, SoundSourceClass.Rotor))   // ⭐ CE-10000 (AC-7)
+                   .WithSignatures(TkbEntityTypes.Jet_F16, Heard(JetRange, SoundSourceClass.Rotor, AircraftGunReport))   // ⭐ CE-3481
+                   .WithSignatures(TkbEntityTypes.Jet_MiG29, Heard(JetRange, SoundSourceClass.Rotor, AircraftGunReport))   // ⭐ CE-10000 (AC-7) · CE-3481
                    .WithSignatures(TkbEntityTypes.Cargo_C130, Heard(JetRange, SoundSourceClass.Rotor))
                    .WithSignatures(TkbEntityTypes.Jet_AttackA10, Heard(JetRange, SoundSourceClass.Rotor, CannonReport with { Burst = BombBurstRange }))
                    .WithSignatures(TkbEntityTypes.Jet_AttackA10Napalm, Heard(JetRange, SoundSourceClass.Rotor, CannonReport with { Burst = BombBurstRange }))   // ⭐ CE-3487 — the same airframe
