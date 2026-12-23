@@ -1,4 +1,5 @@
 using System;
+using Fdp.Toolkit.Terrain;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using CarKinem.Formation;
@@ -124,8 +125,51 @@ namespace Hrot.AI.Behaviors.Brains
             int lead = PickLead(in p, ref ws.March, in ctx);
             if (lead < 0) return PlayStart.Fail;
             for (int i = 0; i < ctx.Roster.Count; i++) partition[i] = new MemberPartitionInput(1f, 0f);
+            if (SendOut(in p, ref ws.March, in ctx)) { ws.March.LeadPlusOne = 0; return PlayStart.Go; }   // ⭐ CE-13017 — out of the trench first, together
             TakeLead(ref ws, in ctx, lead, 0f, in p);
             return PlayStart.Go;
+        }
+
+        /// <summary>⭐ <c>CE-13017</c> — how far past his fighting position (m, flat) a man is sent when the march begins: over the lip, onto the ground beside it.</summary>
+        public const float OutMetres = 2.5f;
+        /// <summary>⭐ <c>CE-13017</c> — the march waits this long at most (s) for its men to be out of their fighting positions before it takes its lead.</summary>
+        public const float OutSeconds = 12f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13017</c> (R-4406; 📄 Trench Fighting — leaving is a SQUAD act) — when a march begins, every man of it standing in a fighting position is sent OUT
+        /// over its lip toward the objective (the lip that faces it: <see cref="FightingPositionOccupant.LipFacing"/> or its opposite), <see cref="OutMetres"/> onto the
+        /// ground beside it — all on the same frame, so the squad leaves together; the lead is taken (and the slots given) once none is still in one, or after
+        /// <see cref="OutSeconds"/>. The orders go out through <see cref="OrderFor"/> (the runner issues every member's order after <c>Start</c>). 📐 front-trench-exit: the wedge, oriented by the lead's first steps EAST along the trench, gave the men in their bays slots on
+        /// the trench floor and behind it — their paths ran along the one-man-wide floor, blocked by their mates; four were still in their bays at 125 s.
+        /// ⛔ Not a climb on a BLOCKED move (tried and dropped: it sent a man out over the lip under fire) — only at the order, toward where the order goes.
+        /// The man's own move may climb: <c>AdvanceTo</c> lets a man in a hole climb (CE-13040). True when anyone was sent.
+        /// </summary>
+        private static bool SendOut(in SquadMarchParams p, ref MarchMemory march, in SquadPlayContext ctx)
+        {
+            var w = ctx.World;
+            if (!w.IsComponentTypeRegistered<FightingPositionOccupant>()) return false;
+            ushort mask = 0;
+            for (int i = 0; i < ctx.Roster.Count && i < 16; i++)
+                if (ctx.Live(i, out var m) && w.HasComponent<FightingPositionOccupant>(m) && w.GetComponentRO<FightingPositionOccupant>(m).LipFacing.LengthSquared() > 1e-6f)
+                    mask |= (ushort)(1 << i);
+            march.OutMask = mask;   // the orders themselves go out through OrderFor, the runner's one issue path
+            return mask != 0;
+        }
+
+        /// <summary>⭐ <c>CE-13017</c> — where a man in a fighting position climbs out to: <see cref="OutMetres"/> past it over the lip that faces the objective.</summary>
+        public static Vector3 OutPoint(Vector3 objective, in FightingPositionOccupant hole)
+        {
+            var dir = Vector2.Normalize(hole.LipFacing);
+            if (dir.X * (objective.X - hole.At.X) + dir.Y * (objective.Y - hole.At.Y) < 0f) dir = -dir;   // the lip toward the objective
+            return new Vector3(hole.At.X + dir.X * OutMetres, hole.At.Y + dir.Y * OutMetres, hole.At.Z + hole.Depth);
+        }
+
+        /// <summary>⭐ <c>CE-13017</c> — a man the march sent out (<see cref="MarchMemory.OutMask"/>) still stands in a fighting position.</summary>
+        private static bool AnyStillIn(ref MarchMemory march, in SquadPlayContext ctx)
+        {
+            for (int i = 0; i < ctx.Roster.Count && i < 16; i++)
+                if ((march.OutMask & (1 << i)) != 0 && ctx.Live(i, out var m) && ctx.World.HasComponent<FightingPositionOccupant>(m)) return true;
+            return false;
         }
 
         public void Update(ref SquadMarchParams p, ref SquadPlayState ws, in SquadPlayContext ctx)
@@ -133,6 +177,11 @@ namespace Hrot.AI.Behaviors.Brains
             if (p.DangerAreas != 0) WatchRoute(in p, in ws, in ctx);
             ref var march = ref ws.March;
             float t = (float)(ctx.Now - ws.StartedAt);
+            if (march.OutMask != 0)
+            {
+                if (t < OutSeconds && AnyStillIn(ref march, in ctx)) return;   // ⭐ CE-13017 — the squad climbs out together, then marches
+                march.OutMask = 0;
+            }
             int lead = march.LeadPlusOne - 1;
             if (lead < 0 || !ctx.Live(lead, out _))
             {
@@ -253,6 +302,14 @@ namespace Hrot.AI.Behaviors.Brains
             float t = (float)(ctx.Now - ws.StartedAt);
             ws.March.Best[member] = float.MaxValue;
             ws.March.ProgressAt[member] = t;
+            if (ws.March.OutMask != 0)
+            {
+                // ⭐ CE-13017 — out of the trench first: a man in a fighting position climbs out over the lip; the others wait for him
+                if (member < 16 && (ws.March.OutMask & (1 << member)) != 0 && ctx.Live(member, out var inHole) && ctx.World.HasComponent<FightingPositionOccupant>(inHole))
+                    return new MemberOrder { Kind = MemberOrderKind.AdvanceTo, Point = OutPoint(p.Objective, ctx.World.GetComponentRO<FightingPositionOccupant>(inHole)),
+                                             Speed = p.Speed, ArrivalRadius = 1f, RoleId = SquadMarchManeuver.RoleFollower };
+                return new MemberOrder { Kind = MemberOrderKind.Hold, Speed = p.Speed, RoleId = SquadMarchManeuver.RoleFollower };
+            }
             int lead = ws.March.LeadPlusOne - 1;
             if (member == lead)
                 return ws.March.LeadHalted != 0
