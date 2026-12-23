@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-23 (revision 2 — the review's B1–B4 / M1–M9 resolved; user: "accept the leans, revise the design")
-build-state: READY-TO-BUILD (S-0 first: the tile-cache spike decides S-3)
-current-answer: §1 (revision 2, after the review), §3 the diagrams, §5 the tasks — §6 the review and how each finding is resolved
+build-state: DESIGN (the second review §7: three blockers; two decisions wait on the user)
+current-answer: §7 the SECOND review (read first) — then §1 rev 2, §3, §5; §6 the first review
 stale-below: § HISTORY at the end (revision 1 — superseded by the review)
 known-rot: none
 known-conflict: DESIGN_Water_And_Boats.md §9d (CE-3736 "the splice") — this design REPLACES the splice for the near-shore band; until built, §9d is the as-built
@@ -222,6 +222,36 @@ in the code (`TerrainWater.cs:40-45`, `RecastNavmeshBaker.cs:76`; `CarKinematics
 | M8 | "the shore" undefined: a sea clipped at the map edge would grow a band along the border | — | shore = polygon edges that border LAND only |
 | M9 | missing scenarios: the archipelago, a man overboard reaching shore, a steep bank, "an unordered man does not swim"; S-4's "faster" is a timing row, not realism (R-3130) | — | add them as realism rows |
 | m1–m3 | the 20,000-expansion cap may end a 600 m crossing in open water (unmeasured) · the gap rule names "a superior's order" with no field (only `OrderedOffDeck`) · no claim table, an INVENTORY that missed CE-4695 / the obstacle bake / EQS / placement / `WithLinks`, `CarKinematicsSystem` not in the class diagram, the module diagram without registrar / phase / nodes, a Debug-build estimate | | fold in the next revision |
+
+## 7. Second independent review `2026-12-23` (revision 2) — ⛔ buildable after fixes; B3 is NOT resolved
+
+A fresh reviewer re-checked revision 2. The lead re-checked the decisive claim in the code: `OrderedOffDeck` is 1 for EVERY Superior / Operator-origin
+behaviour (`MoveToExecutor.cs:89-92`) — every mission-plan move — and its own doc says only "may leave its deck" (`NavigationComponents.cs:348-354`).
+
+| first-review finding | verdict on rev 2 | why |
+|---|---|---|
+| B1 shallows | PARTLY | depth areas cannot be stamped as convex volumes (`RecastNavmeshBaker.cs:464-468`; minefields needed triangle clipping, `NavDoorways.cs:187-235`); "one area per span" vs a beach minefield (`:158`) |
+| B2 bank step | PARTLY | only the climb OUT is specified, not the way IN off a steep bank; link spacing / flag unstated; the `Climb` flag is closed to men without `ClimbModifier` (`ClimbLinks.cs:11`) |
+| **B3 who may swim** | **NOT** | `OrderedOffDeck` ≠ "ordered to swim": mission-plan platoons would swim rivers (Water_And_Boats §5 :268 says ordered TO SWIM) |
+| B4 entry step | PARTLY | a new `TraversalKind` collides with `OffMeshLinkDetectionSystem.cs:102-106`; `NavWaypoint.SurfaceType.Water` exists (`NavigationComponents.cs:209`); shallow entry needs the pass too |
+| M1 / M2 / M3 | PARTLY | the obstacle pipeline collects static obstacles, makes ONE world for nav + sight + cover + drawing (`TerrainResidency.cs:719-734`); `DtTileCache` mutates in place (against R-218) ⇒ copy-on-write likely, and its whole-mesh assembly is not in §4①'s 30 ms; the stuck ⇒ re-plan rule was dropped |
+| M4, M5, M8, m1 | RESOLVED (M4 inherits B3's wrong flag) | |
+| M6, M7, M9, m3 | PARTLY | per-layer geometry uncosted, seed tiles miss for all touched tiles; band-edge oscillation; scenarios without `expect` rows, no beach-boarding regression; module diagram without registrars / phases |
+| m2 | NOT | the same wrong flag |
+
+| new | severity | finding | fix (⭐ = the user decides) |
+|---|---|---|---|
+| N1 | **blocker** | the swim permission rides the wrong signal (B3) | ⭐ a new intent bit **`MaySwim`**, set ONLY by an explicit swim / ford order, an embark onto a vessel in water, or a goal in the water — never derived from the order's origin; `nv-unordered-no-swim` also covers a MISSION-PLAN move (takes the bridge) |
+| N2 | **blocker** | the SWEPT carve eats an LCM's bow-ramp approach (the swath runs ahead of the bow); a kit box carves the ramp's foot | carve the hull's WALLS (the frame's pieces) minus its openings, never the hull being boarded (the goal's frame), sweep aft and abeam only |
+| N3 | **blocker** | the open-sea hull detour never lets a man reach the hull he is ordered to board (the ladder is ON it) | the goal's hull is excluded from the detour and the carve; a rail: re-boarding via the ladder |
+| N4 | major | a moving hull changes the obstacle signature every frame ⇒ the pipeline re-bakes the WHOLE world every 2 s (`StaticObstacleBake.cs:106, :256-259`), on the wall clock in live mode (R-244); "derived from replicated poses" is not deterministic | ⭐ the navmesh carve gets its OWN sim-time loop (quantised poses at k·20 s), sharing the obstacle COLLECTION code — not the pipeline's world bake |
+| N5 | major | S-1 alone regresses ordered moves (the walker refuses the entry until S-4) | S-4 merged into S-1 |
+| N6 | major | an SOP-origin embark to a boat in the band becomes unreachable (today the splice serves any goal in water, `PathfindingSolverSystem.cs:275`) | a goal in water sets `MaySwim` (N1); CE-3801's `nv-board-speedboat` in the regression set |
+| N7 | major | R6 oscillates at the band's eroded edge | "inside" = a snap within the search extents, plus an inner margin |
+| N8 | major | R6's hull set undefined — `FramePoses` holds only framed vehicles (`FramedBuildings.cs:304-313`) | name the source: every vessel's body box (TKB size + pose), not only frames |
+| N9 | major | `_linkFlags` is one value each `With*` overwrites (`NavDoorways.cs:556-569`) — a climber who may swim needs water + Climb + Ladder | water as its own include field; shore links their own flag, opened by `WithWater` |
+| N10 | major | "READY" overstated: S-3 / S-5 hang on `NavmeshCut` | per-task state: S-0, S-2, S-4 ready after N1 / N5; S-3, S-5 DESIGN until S-0 reports (S-0 also covers mixed fine/coarse tiles and seed tiles) |
+| N11–N14 | minor | the prices are not "the gait's speeds" (walk 1.5 / wade 1.0 / swim 0.7 ⇒ ×1 / ×1.5 / ×2.1) — say ×3 is a deliberate deterrent or derive it · `BandWaterSource` should BE `WaterTileTriangles(world, 0)` clipped to the band (shared with amphibians, Motion_Domains §5l) · a flat surface below a raised bed unmeasured · Buried_And_Moving does not link back | fold in revision 3 |
 
 ## ⛔ HISTORY — revision 1 (superseded by the review; do not quote)
 

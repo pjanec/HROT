@@ -475,6 +475,27 @@ namespace Hrot.SimHost.Tests
             Assert.True(withOverlay <= without, $"a steady frame with a live overlay allocated {withOverlay} B per 100 frames, the plain one {without} B");
         }
         /// <summary>
+        /// ⭐⭐ <c>CE-6589</c> — A NEW, EMPTY SCENARIO BAKES THE OLD ONE'S EARTHWORKS OUT: a world holding a block (an earthwork is the same overlay path) is baked, then the world is
+        /// replaced by an empty one on the same terrain — the residency keeps its bake, so the system must bake once more, and the terrain holds only the base. 📌 ui's tutorial walk:
+        /// the zig-zag trench of the last scenario stayed. 🔴 Red-proof: the reset back to <c>EmptySignature</c> ⇒ no second bake, the block's houses stay.
+        /// </summary>
+        [Fact]
+        public void CE6589_AnEmptyNewWorld_BakesTheLastWorldsChangesOut()
+        {
+            var sys = Editor();
+            var block = Block(250f, 250f);
+            RunUntilBaked(sys, 1);
+            Assert.True(_world.GetSingletonManaged<TerrainWorld>()!.Buildings.Count > 1);
+
+            _world.DestroyEntity(block);
+            Fdp.Toolkit.Replication.Services.WorldEpoch.Advance(_world);
+            RunUntilBaked(sys, 2);
+            var baked = _world.GetSingletonManaged<TerrainWorld>()!;
+            Assert.Equal("B", Assert.Single(baked.Buildings).Label);
+            Assert.DoesNotContain(baked.Surfaces, s => s.Type == TerrainSurfaceType.Forest);
+        }
+
+        /// <summary>
         /// ⭐⭐ CE-5039 (docs/DESIGN_Cluster_Load_Phase.md §11.10d) — THE RUN WAITS FOR THE SCENARIO'S TERRAIN: the scenario load's readiness predicate (the one the run gate, the loading
         /// screen and the HTTP load "done" all follow) stays false while the editor's live overlay holds a block the terrain has not baked, and turns true on the bake's commit. A world with
         /// no blocks, and a host with no live overlay (every host but the editor), resolve at once — those loads are not delayed. 🔴 Red-proof: drop condition ⑤ from

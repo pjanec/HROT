@@ -6,6 +6,7 @@ current-answer: ⭐ §7.6a stage D + §7.6b AS BUILT (terrain, the lifts and the
 stale-below: nothing yet
 known-conflict: ../../blueprints/batches/NOTE_Coordinator_To_Backend_Side_Dugout_Earth_Lid.md — leans to an EARTH LID (a slab over a carve) and asked that terrain holes wait for the user; the user decided for the ground exception (§0, R-3131), so the lid is rejected (§2)
 related-designs:
+  - ../naval/DESIGN_Swimmers_On_The_Navmesh.md — OWNS how a swimmer finds his way round a vehicle in the water (slow hulls carved into the infantry mesh, a hull detour at sea)
   - ../vehicle-tactics/DESIGN_Vehicle_Collisions.md — OWNS a vehicle against a vehicle; generalises §7.10a's put-back (FrameContacts) to every HROT hull
   - ../airborne/DESIGN_Airborne_Insertion.md — §10 AB-7: a paratrooper stick leaves over the C-130's rear ramp
   - ../naval/DESIGN_Fighting_Aboard.md — uses frames for a bus and a gunboat's deck; proves §7.4b's open item (walking a path on a turning frame)

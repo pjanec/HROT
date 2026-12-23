@@ -156,3 +156,8 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - ✅ CE-3799 (allocation rails' window), CE-3810 (the watchdog + the user's "Crawl to it." — nv-deck-cover R4 passes), CE-3811 (mb-c130-board: the para doors), CE-3801 (a man climbs onto the ramp's lip from deep water, `nv-board-from-deep-water`), CE-3812 (a man aboard stays aboard), CE-3725 / CE-3732 / CE-3760 / CE-3764 / CE-3627.
 - ⏭ next: CE-3813 (the keep-aboard flag on the scale-out wire), CE-3734 (the split-cluster crossing stance, intermittent), CE-3800 (parked: needs a craft-aware swim rule).
 
+### `2026-12-23` evening — new from the lanes
+- ⏭ with the worker: CE-16020 (KnownCombatantList written across entities in the brain phase — ship's note), CE-6589 (a new scenario keeps the last one's earthworks — ui's note).
+- ⏭ queued: CE-6598 (a tunnel from a trench opens under its boards — ui), the aircraft carrier (type, DIS reply, flight deck as a moving building — unreal-ig), ten new vehicle types + DIS reply (unreal-ig).
+- ⏸ the swimmer design (rev 2) waits on the user: a second review or S-0.
+
