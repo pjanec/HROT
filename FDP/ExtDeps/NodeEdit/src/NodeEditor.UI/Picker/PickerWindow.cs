@@ -798,14 +798,24 @@ public sealed class PickerWindow
     /// any other row. Empty when the picker is closed.
     /// </summary>
     /// <summary>⭐ CE-4359 — the Tree layout's rows as last drawn (a rail's measurement): folders by their last path segment, leaves by name, each with its depth. Empty when closed.</summary>
+    /// <summary>⭐ CE-18003 — the label <c>TreeRow.Draw</c> gives a folder row's tree node (shared by every tree in the app).</summary>
+    public const string TreeRowActivateLabel = "##row";
+
+    /// <summary>⭐ CE-18003 — the label the Tree layout gives an entry row's selectable.</summary>
+    public const string EntryRowActivateLabel = "##sel";
+
     internal IReadOnlyList<PickerTreeRow> TreeRows()
     {
         var rows = new List<PickerTreeRow>(_state.VisualRows.Count);
         if (!_isOpen) return rows;
         foreach (var r in _state.VisualRows)
         {
-            if (r.IsFolder) { int slash = r.FolderPath.LastIndexOf('/'); rows.Add(new PickerTreeRow(true, slash < 0 ? r.FolderPath : r.FolderPath.Substring(slash + 1), r.Depth)); }
-            else if (r.FilteredIndex >= 0 && r.FilteredIndex < _state.Filtered.Count) rows.Add(new PickerTreeRow(false, _state.Filtered[r.FilteredIndex].Entry.Name, r.Depth));
+            // ⭐⭐ CE-18003 — each row also carries HOW TO ACTIVATE IT: the ImGui PushID scope the row is drawn inside, and the widget's
+            //   own label. ⛔ Neither is the display label: a folder is PushID(fullPath) + TreeNodeEx("##row") (TreeRow.Draw), an entry is
+            //   PushID(entry.Id) + Selectable("##sel") below. A walker had to read this file to learn that; now it does not.
+            //   ⚠ Two strings, never a list: this runs per frame while a picker is open and must not allocate per row (R-2084).
+            if (r.IsFolder) { int slash = r.FolderPath.LastIndexOf('/'); rows.Add(new PickerTreeRow(true, slash < 0 ? r.FolderPath : r.FolderPath.Substring(slash + 1), r.Depth, r.FolderPath, TreeRowActivateLabel)); }
+            else if (r.FilteredIndex >= 0 && r.FilteredIndex < _state.Filtered.Count) rows.Add(new PickerTreeRow(false, _state.Filtered[r.FilteredIndex].Entry.Name, r.Depth, _state.Filtered[r.FilteredIndex].Entry.Id, EntryRowActivateLabel));
         }
         return rows;
     }
@@ -969,4 +979,14 @@ file sealed class DefaultPickerTheme : IEditorTheme
 }
 
 /// <summary>⭐ CE-4359 — one row of the Tree layout as last drawn.</summary>
-public readonly record struct PickerTreeRow(bool IsFolder, string Label, int Depth);
+/// <summary>
+/// ⭐ CE-4359 — one row of the Tree layout as last drawn. ⭐⭐ CE-18003 adds the two strings that say how to CLICK it
+/// (docs/DESIGN_Simulated_User_Input.md §7.2a): the ImGui <c>PushID</c> scope the row lives in and the widget's own label, so an
+/// agent composes the activate path <c>window / scope / label</c> without reading engine source.
+/// </summary>
+/// <param name="IsFolder">A folder row rather than a pickable entry.</param>
+/// <param name="Label">⭐ What a PERSON reads — ⛔ never the widget's id.</param>
+/// <param name="Depth">Indent level, 0 at the root.</param>
+/// <param name="ActivateScope">⭐ The <c>PushID</c> scope: a folder's FULL PATH, an entry's ID.</param>
+/// <param name="ActivateLabel">⭐ The widget's label: <c>##row</c> for a folder, <c>##sel</c> for an entry.</param>
+public readonly record struct PickerTreeRow(bool IsFolder, string Label, int Depth, string ActivateScope, string ActivateLabel);

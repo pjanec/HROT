@@ -83,6 +83,54 @@ public sealed class ImGuiElementsTests
         finally { ImGui.DestroyContext(ctx); }
     }
 
+    // ── CE-18003 (§7.2a) — a scope that CONTAINS a slash: segments express it, a path cannot ───────
+    // 📌 Found walking T8a: a picker FOLDER row is PushID(fullPath) + TreeNodeEx("##row"), and a nested
+    //    folder's path is "A/B" — which Resolve(string) splits into two scopes, hashing something else.
+
+    [Fact]
+    public void CE18003_AScopeContainingASlash_IsOneScopeInSegments_AndTheStringFormCannotSayIt()
+    {
+        var ctx = ImGui.CreateContext();
+        ImGui.SetCurrentContext(ctx);
+        try
+        {
+            var io = ImGui.GetIO();
+            io.DisplaySize = new Vector2(1024, 768);
+            io.DeltaTime = 1f / 60f;
+            io.Fonts.AddFontDefault(); io.Fonts.Build();
+
+            int hits = 0;
+            for (int frame = 0; frame < 3; frame++)
+            {
+                ImGui.NewFrame();
+                ImGui.Begin("Picker###picker");
+                ImGui.PushID("A/B");                       // ⭐ exactly what a nested picker folder does
+                if (ImGui.Button("##row")) hits++;
+                ImGui.PopID();
+                ImGui.End();
+                ImGui.Render();
+
+                if (frame == 1)
+                {
+                    // ⛔ the string form: split on '/' ⇒ scopes "A" then "B" ⇒ a DIFFERENT id, so nothing is activated
+                    var (byPath, _) = ImGuiElements.Resolve("Picker###picker/A/B/##row");
+                    // ⭐ the segment form: "A/B" stays ONE scope, as PushID hashed it
+                    var (bySegments, segError) = ImGuiElements.Resolve(
+                        new[] { "Picker###picker", "A/B", "##row" });
+
+                    Assert.True(bySegments.HasValue, segError);
+                    Assert.True(byPath.HasValue);
+                    Assert.NotEqual(byPath!.Value.Id, bySegments!.Value.Id);   // 🔴 the whole defect, in one line
+
+                    ImGuiElements.Activate(new[] { "Picker###picker", "A/B", "##row" });
+                }
+            }
+
+            Assert.Equal(1, hits);   // ⭐ the segment form really pressed it
+        }
+        finally { ImGui.DestroyContext(ctx); }
+    }
+
     // ── CE-18000 (docs/DESIGN_Simulated_User_Input.md §7.2a) — the miss NAMES the open windows ──────
     // 📌 Found walking tutorial T8a: `focus {"window":"New Scenario"}` 404'd for five frames while the picker
     //    was open as `New Scenario##picker`, and the only way to learn the `##picker` suffix was to read

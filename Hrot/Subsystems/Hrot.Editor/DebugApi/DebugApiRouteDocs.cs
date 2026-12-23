@@ -3246,7 +3246,10 @@ namespace Hrot.Editor.DebugApi
             Summary: "Activates an ImGui widget by its ID PATH (CE-1994 §7.2): the window's title, then PushID scopes (#3 for an integer) and child windows, then the label — ImGui activates it on the next frame (a button pressed, a checkbox toggled, a tree node opened, a text field put into editing).",
             Returns: "{ path, window, id, frame, note }; 404 no such window.",
             Hint:    "Example: activate_imgui({path:'Properties/Apply'})",
-            Params: new RouteParam[] { new("path", "string", true, "'Window/…/Label' — labels with ## / ### as written in the code (body)") },
+            Params: new RouteParam[] {
+                new("path", "string", false, "'Window/…/Label' — labels with ## / ### as written in the code (body)"),
+                new("segments", "array", false, "⭐ CE-18003 — the same path ALREADY SEPARATED: [window, scope…, label]. Use this when a PushID scope contains '/' (a picker folder's full path), which 'path' cannot express because it splits on '/'. GET /panels/asset_picker publishes a row's windowName / activateScope / activateLabel ready for it (body)"),
+            },
             Notes: new[] { "Drives the REAL UI path (the hit test, ImGui's capture, the key routing, the device encoder, the A→S hop) — exactly as a person; the window may be hidden (HROT_HIDDEN_WINDOW=1 or xvfb-run) and a person may use it at the same time.", "The answer means QUEUED: the effect lands on the next frame(s) — poll the state you expect (GET /ui/hud, the entity, the panel). 501 on a headless host (no window frame loop).", "Unverified: a widget not drawn on the next frame (a clipped list row, a closed header) is not activated, and an unknown LABEL cannot be detected — only an unknown window. GET /panels names the panels." },
             ExampleArgsJson: "{\"path\":\"Properties/Apply\"}",
             ExampleGist: "press a panel button by its label"),

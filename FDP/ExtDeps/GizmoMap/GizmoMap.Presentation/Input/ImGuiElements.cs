@@ -135,15 +135,26 @@ public static unsafe class ImGuiElements
     }
 
     /// <summary>Resolves <paramref name="path"/> to its window and item id, or says why not.</summary>
+    /// <remarks>⚠ CE-18003: the path is SPLIT ON <c>/</c>, so an id that CONTAINS a slash (a picker folder's full path, <c>"A/B"</c>)
+    /// cannot be written here — <c>PushID</c> hashes the whole string, this reads it as two scopes. ⭐ Use
+    /// <see cref="Resolve(IReadOnlyList{string})"/> for those: the caller gives the segments already separated.</remarks>
     public static (Resolved? Resolved, string? Error) Resolve(string path)
+        => Resolve(path.Split('/'));
+
+    /// <summary>
+    /// ⭐⭐ CE-18003 (docs/DESIGN_Simulated_User_Input.md §7.2a) — resolves ALREADY-SEPARATED segments: the window, then each
+    /// <c>PushID</c> scope or child window, then the label.
+    /// <para>⭐ Unambiguous by construction: a segment may contain <c>/</c>, which the string form cannot express. The picker panel
+    /// publishes exactly these (<c>windowName</c>, a row's <c>activateScope</c>, its <c>activateLabel</c>).</para>
+    /// </summary>
+    public static (Resolved? Resolved, string? Error) Resolve(IReadOnlyList<string> segments)
     {
         if (ImGui.GetCurrentContext() == IntPtr.Zero) return (null, "No ImGui context (a headless host).");
-        var segments = path.Split('/');
-        if (segments.Length < 2) return (null, "A path is 'Window/…/Label' — at least a window and a label.");
+        if (segments is null || segments.Count < 2) return (null, "A path is 'Window/…/Label' — at least a window and a label.");
         string window = segments[0];
         if (!WindowExists(window)) return (null, WindowMiss(window));
         uint seed = Hash(window, 0);
-        for (int i = 1; i < segments.Length - 1; i++)
+        for (int i = 1; i < segments.Count - 1; i++)
         {
             var s = segments[i];
             if (s.Length > 1 && s[0] == '#' && int.TryParse(s.AsSpan(1), out int n)) { seed = Hash(n, seed); continue; }
@@ -152,13 +163,17 @@ public static unsafe class ImGuiElements
             if (WindowExists(child)) { window = child; seed = Hash(child, 0); continue; }
             seed = id;                             // a PushID(string) scope
         }
-        return (new Resolved(window, Hash(segments[^1], seed)), null);
+        return (new Resolved(window, Hash(segments[segments.Count - 1], seed)), null);
     }
 
     /// <summary>Activates the widget at <paramref name="path"/> on the next frame (and focuses its window).</summary>
     public static (Resolved? Resolved, string? Error) Activate(string path)
+        => Activate(path.Split('/'));
+
+    /// <summary>⭐ CE-18003 — activates the widget named by already-separated <paramref name="segments"/> (a segment may contain <c>/</c>).</summary>
+    public static (Resolved? Resolved, string? Error) Activate(IReadOnlyList<string> segments)
     {
-        var (r, error) = Resolve(path);
+        var (r, error) = Resolve(segments);
         if (r is not { } ok) return (null, error);
         Focus(ok.Window);
         igActivateItemByID(ok.Id);

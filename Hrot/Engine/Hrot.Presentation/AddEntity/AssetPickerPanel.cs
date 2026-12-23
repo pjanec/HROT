@@ -42,17 +42,21 @@ public static class AssetPickerPanel
         }
 
         var rows = new List<AssetPickerRow>();
-        foreach (var r in pickers.TreeRows()) rows.Add(new AssetPickerRow(r.IsFolder, r.Label, r.Depth));
+        foreach (var r in pickers.TreeRows()) rows.Add(new AssetPickerRow(r.IsFolder, r.Label, r.Depth, r.ActivateScope, r.ActivateLabel));
         PanelSnapshot.Register(new AssetPickerPanelViewModel(
             PanelIdLiteral, PanelKindLiteral, true, name, pickers.OpenTitle, pickers.ListedCount, pickers.ShowHidden, rows));
     }
 }
 
-/// <summary>⭐ CE-18002 — one row of the picker's tree as a person sees it: a folder or a leaf, its label, its depth.</summary>
+/// <summary>⭐ CE-18002 / CE-18003 — one row of the picker's tree as a person sees it, AND how a machine clicks it.</summary>
 /// <param name="IsFolder">A folder row (its chevron opens it) rather than a pickable entry.</param>
-/// <param name="Label">⭐ The label to put in a <c>/ui/imgui/activate</c> path — ⛔ the whole point of the panel.</param>
+/// <param name="Label">⭐ What a PERSON reads. ⛔⛔ NOT the widget's id — activating this string does nothing (measured, CE-18003).</param>
 /// <param name="Depth">Indent level in the tree, 0 at the root.</param>
-public readonly record struct AssetPickerRow(bool IsFolder, string Label, int Depth);
+/// <param name="ActivateScope">⭐⭐ The ImGui <c>PushID</c> scope: a folder's full path, an entry's id.</param>
+/// <param name="ActivateLabel">⭐⭐ The widget's own label (<c>##row</c> / <c>##sel</c>). ⇒ click the row with
+/// <c>POST /ui/imgui/activate {segments:[windowName, activateScope, activateLabel]}</c> — ⚠ <c>segments</c>, not <c>path</c>, because a
+/// scope may contain <c>/</c> and the path grammar splits on it.</param>
+public readonly record struct AssetPickerRow(bool IsFolder, string Label, int Depth, string ActivateScope, string ActivateLabel);
 
 /// <summary>⭐⭐ CE-18002 — what the open picker is showing, as data.</summary>
 /// <param name="PanelId">The declared literal <c>asset_picker</c> (one picker is open at a time per host).</param>
