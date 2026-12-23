@@ -93,6 +93,8 @@ state: TODO / IN PROGRESS / ✅ CLOSED (still valid? no — evidence) / 🔧 FIX
 
 ## 4. Notes sent / received
 - **sent** `NOTE_Ship_To_UnrealIg_Verify_Frame_Five_Logs.md` — CE-4853's last open half needs two log lines from a Windows host
+- **sent** `NOTE_Ship_To_Terrain_Blade_Cut_Is_Silent.md` — CE-16013, the ordered blade cut raises no `ContactBreachEvent`
+- **sent** `NOTE_Ship_To_Ui_Window_Rows_Fail_By_Construction.md` — CE-6542, three rows that can never pass, and the two ways to fix the scenario
 
 ## 4a. Ids allocated
 - **`CE-16013`** — the ordered blade cut (`BladeCut.cs:121-136`) raises no `ContactBreachEvent`, so a dozer cutting a wall under orders makes no crash, no dust and no AI hears it; against `DESIGN_Vehicle_Breaching.md` §7.6 / V-17. Found while disproving CE-6541's premise.
