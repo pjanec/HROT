@@ -84,7 +84,7 @@ The behaviour is realistic and user-ruled ⇒ **the rows move, never the behavio
 
 ✅ **DECIDED `2026-12-23` by the user — A: measure the hit→damage path FIRST, then tune.** 🔒 User: *"Yes to all three"*. ⛔ The order binds: no number is changed until the measurement says whether the loss is penetration, body part or damage.
 
-**Status: ✅ ANSWERED — in progress.**
+**Status: ✅ DONE — and the measurement says DO NOT TUNE.** 📐 `PenetrationChance` returns **1** for an unarmoured target and a man declares **0 armour** on every body zone ⇒ the arrow's 4 mm penetration never matters and each applied hit does its **full 45**. My own "penetration is blocked by armour" hypothesis is **refuted**. The numbers then show ~4 of 6 recorded hits changing no Health while 2 apply exactly 45 ⇒ **the loss is in hit RESOLUTION, not in the munition**. Tuning would have masked it. No number changed; handed to the hit model's owner.
 
 ### What I measured (probe checks, written → run → restored; `git status` clean)
 
