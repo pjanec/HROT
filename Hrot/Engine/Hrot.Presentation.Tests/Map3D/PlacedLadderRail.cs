@@ -102,6 +102,11 @@ public sealed class PlacedLadderRail
         var p = ladder.InitialTransform!.Value.Position;
         Assert.True(MathF.Abs(p.X - 10f) < 1e-3f, $"on the east wall line of the placed house, not {p}");
         Assert.Equal(Fdp.Toolkit.NetworkSpawning.SpawnHeight.OnGround, ladder.SpawnHeight);
+        // the pick hit the ROOF (z 8, inside the footprint): aimed from above ⇒ the ladder stands OUTSIDE, its climber facing west toward the wall — measured live: it stood inside
+        Assert.True(Vector3.Transform(Vector3.UnitX, ladder.InitialTransform.Value.Rotation).X < -0.99f, "from above: outside, facing the wall (west)");
+        var ghost = LadderBirth.Ghost(new TerrainSnap(), walls, new Vector3(9.4f, 4.5f, 8f));
+        Assert.True(ghost is { } g && MathF.Abs(MathF.Abs(g.Yaw) - MathF.PI) < 1e-3f, $"the ghost agrees with the click: {ghost}");
+        Assert.False(LadderBirth.FromAbove(walls!, new Vector3(8.5f, 4f, 0.2f)));   // a ground-floor click inside stays inside (the existing rule)
     }
 
     /// <summary>

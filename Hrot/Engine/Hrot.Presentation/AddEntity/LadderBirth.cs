@@ -19,14 +19,18 @@ public static class LadderBirth
     public const float ReachM = 3f;
 
     /// <summary>The snapped place and the climber's heading (rad, counter-clockwise from +X) for a click at <paramref name="click"/>; false when no wall lies within <see cref="ReachM"/>.</summary>
-    public static bool Snap(TerrainSnap snap, Vector2 click, out Vector2 onWall, out float yaw)
+    public static bool Snap(TerrainSnap snap, Vector2 click, out Vector2 onWall, out float yaw) => Snap(snap, click, false, out onWall, out yaw);
+
+    /// <summary>⭐ CE-6596 — as <see cref="Snap(TerrainSnap, Vector2, out Vector2, out float)"/>; <paramref name="fromOutside"/> = the click was aimed at the wall from ABOVE (its 3-D pick hit a roof
+    /// or an upper floor — <see cref="FromAbove"/>), so the ladder stands outside whatever side of the line the hit fell on.</summary>
+    public static bool Snap(TerrainSnap snap, Vector2 click, bool fromOutside, out Vector2 onWall, out float yaw)
     {
         onWall = click; yaw = 0f;
         var hit = snap.Snap(click, ReachM);
         if (hit.Kind != SnapKind.Wall) return false;
         onWall = hit.Point;
         var toWall = hit.Point - click;
-        if (toWall.LengthSquared() < 0.05f * 0.05f)   // on the line: from outside, toward the interior (counter-clockwise footprint ⇒ left of A→B)
+        if (fromOutside || toWall.LengthSquared() < 0.05f * 0.05f)   // on the line (or aimed from above): from outside, toward the interior (counter-clockwise footprint ⇒ left of A→B)
         {
             var d = hit.B - hit.A;
             toWall = new Vector2(-d.Y, d.X);
@@ -44,12 +48,26 @@ public static class LadderBirth
         return Snap(snap, cursor, out var at, out float yaw) ? (at, yaw) : null;
     }
 
+    /// <summary>⭐ CE-6596 — the ghost from a 3-D cursor: the same rule as the click's, a cursor above the ground (a roof) included (<see cref="FromAbove"/>).</summary>
+    public static (Vector2 At, float Yaw)? Ghost(TerrainSnap snap, TerrainWorld? baseWorld, Vector3 cursor)
+    {
+        if (baseWorld is null) return null;
+        snap.Prepare(baseWorld, (IReadOnlyList<RoadCorridor>?)null);
+        var xy = new Vector2(cursor.X, cursor.Y);
+        return Snap(snap, xy, FromAbove(baseWorld, cursor), out var at, out float yaw) ? (at, yaw) : null;
+    }
+
+    /// <summary>⭐ CE-6596 — was the 3-D pick ABOVE the ground there (more than 1.5 m over the bare ground: a roof, an upper floor)? A 2-D click (z 0) never is.
+    /// 📐 Measured walking T9: a click on a house's east wall from above hit its roof, inside the footprint ⇒ the ladder stood INSIDE the house, facing out.</summary>
+    public static bool FromAbove(TerrainWorld world, Vector3 pick)
+        => pick.Z != 0f && pick.Z - ((world.BareHeight ?? world.Height)?.Sample(pick.X, pick.Y) ?? world.GroundZ) > 1.5f;
+
     /// <summary>Snaps the ladder <paramref name="cmd"/> places (a Ladder type; any other is untouched) to the wall nearest its click in <paramref name="baseWorld"/>.</summary>
     public static void BornAt(TerrainSnap snap, TerrainWorld? baseWorld, ref SpawnEntityCommand cmd)
     {
         if (cmd.TkbType != (Fdp.Core.TkbTypeId)TkbEntityTypes.Obstacle_Ladder || cmd.InitialTransform is not { } t || baseWorld is null) return;
         snap.Prepare(baseWorld, (IReadOnlyList<RoadCorridor>?)null);
-        if (!Snap(snap, new Vector2(t.Position.X, t.Position.Y), out var onWall, out float yaw)) return;
+        if (!Snap(snap, new Vector2(t.Position.X, t.Position.Y), FromAbove(baseWorld, t.Position), out var onWall, out float yaw)) return;
         t.Position = new Vector3(onWall.X, onWall.Y, t.Position.Z);
         t.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw);
         cmd.InitialTransform = t;
