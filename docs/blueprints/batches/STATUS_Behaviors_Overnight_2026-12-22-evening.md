@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-22
+updated: 2026-12-23
 current-answer: the table
 -->
 # STATUS behaviors — evening 2026-12-22
@@ -9,9 +9,19 @@ current-answer: the table
 |---|---|
 | CE-13141 the plane's airfield use | ✅ take-off half `2b35bb5e7b`, landing half `38ff475a54` (design §14b, 5 rails red-proved); S7 ✅ S10 ✅, S6 / S9 wait on aero's going home; [note to aero](NOTE_Behaviors_To_Aero_CE13141_Built.md). ⏳ the spot claim waits on aero's CE-13142 |
 | CE-13017 trench exit | the blocked-no-progress give-up `2a5e38fdf6` (the climb-on-blocked variant dropped: it sent a man out under fire). front-trench-exit unchanged (1)(3)(4) |
-| ⚠ front-trench-occupy (3) | RED at 81.5 s. 📐 A/B: red without the blocked change AND without the AdvanceTo climb (`129c5ba584`) ⇒ neither. 📐 probe: the A Rifleman starts 24 m south of the trench (616, 76) and NEVER reaches it — his decision flips option 3 ↔ 6 (CombatPosture ↔ CoverSearch) about every 5 s, each flip a few metres to a cover point on the open ground (627, 77); at 83 s he starts across and is crouched in sight > 5 s. Passed at 10:40 (`61d67656c1`) ⇒ bisect over the 67 first-parent commits running (scratch worktree) · 📐 BISECT (first-parent, 61d67656c1..25df00ca13): first bad = `33cf9d1ce5` (behaviors merged into coordinator) — its behaviour code is this lane's CE-13017 work: `1e46de7651` (the march lead NearEnough), `dc08466f0e` (climb on unreachable), `129c5ba584` (AdvanceTo MayClimb — A/B'd: not it). A/B of NearEnough next |
+| front-trench-occupy (3) | ⭐ ROOT CAUSE FOUND: bisect ⇒ `33cf9d1ce5` (this lane's CE-13017 merge); A/B ×4 ⇒ NOT the blocked give-up, NOT AdvanceTo MayClimb, NOT NearEnough — **it is `dc08466f0e`, the climb on an unreachable move, for ANY man** (with it off: every row passes). Narrowed to a man IN a fighting position (the climb-out it was for); rails 608/608.  · 📐 re-runs with the narrowing (`f971e13ba7`): ✅ **front-trench-occupy PASSES every row** · ✅ front-trench-move 5/5 · front-trench-exit: ✅ (4) leaves together NOW PASSES, (2) ✅, ❌ (1) 6 in positions by 80 s, ❌ (3) 6 out within 45 s |
 | lift ride review (terrain) | answered `ed63ccec4b` |
 | canopy handoff | CE-13157 queued; ⛔ CE-13158 brain half WITHDRAWN → CE-13163 ([STEER](STEER_Coordinator_To_Aero_Behaviors_CE13158_Absorbed.md)) — nothing of it was started here |
 | heavy drop handoff (CE-13163 squad half, CE-13164, CE-13165) | queued after the running work; depends on aero (C-130, cargo rig, release) and aero's scenario `ab-c130-heavy-drop-raid` |
-| ⚠ CE-13111 / CE-13112 the raid boat wave | DECISION NEEDED — [W&B §10.11](../../designs/naval/DESIGN_Water_And_Boats.md): D-1 how the platoon's Lift reaches the ship (lean: the ship is the landing force's support HQ in the ORBAT, the request goes up the built staff route); D-2 the created men's names (lean: `CarriedLoad` carries them). Parked until answered |
+| CE-13111 / CE-13112 the raid boat wave | ✅ first slice BUILT (`c8aec79b70` + the beach exit). ⭐ **`sr-ship-raid-quiet` PASSES every row**: F1 2 RHIBs at 0.25 s · F2 both beached at 63 s · F3 all 18 men on dry ground at 96 s · R1 nobody swims · F4. The first run had F3 red: the men stood in the shallows — fixed by R-4's beach exit (the squads sent 40 m inland). ⏳ the other raid scenarios (items 7–11), the landing table, the launch rate |
 | 21:40 wake-up | merged coordinator, backend, ui, unreal-ig, aero → `4e7acacf8b`, no conflicts. ⭐ aero CLOSED CE-13142 (going home) ⇒ S6 af-sortie / S9 af-divert to re-run after the bisect frees the build; backend: the Paratrooper is ram-air (CE-12043) — steering the ram-air jumpers is behaviors' next (Airborne §10, CE-13157 path) |
+| CE-13157 CanopyTeamFlight | ✅ BUILT `1eb9e1d369` (the stick play in route mode; rail red-proved). ab-haho-team / ab-halo-team runs next |
+| CE-13164 / CE-13165 heavy drop, the ground plan | ✅ BUILT `0441d8f11c` (Airborne §11.14): `AirborneJump`; a squad play on a platoon HQ PASSED DOWN to its squads (the one relay, `RelayPlay`); AssembleAfterDrop `vehicles` + the de-rig wait; SquadEmbark `vehicles` by fire team, a driver and a gunner each; PlatoonConvoy rides a squad's second vehicle; the scenario drives a route entity (cross-lane, aero's scenario). Rails `CE13164_*`/`CE13165_*` 4/4, six mutants all red; neighbours 522/522 with the parallel checks. ⏳ The scenario's air half was red at 59.5 s (the C-130 below stall, Alpha 9 lost) — aero's `91ec010705` fixes it; re-run after the merge |
+| CE-13157 canopy team | ab-haho-team / ab-halo-team red: the men passed waypoint 1 only. ⭐ aero found and fixed the cause (`SquadRide` held the team flight back the whole flight; rail `CE13157_ATeamFlight_GivenWithItsScenario_IsNotHeldBackByTheRide`) — merged `5ac71b43a6`, re-run |
+| R8300 red (this lane's) | `CompanyDefend` refused the neutral Defend's `MaxRange` since CE-2585 `d6edd7d65c` — accepted now (unused at the company echelon, like Left / Right) |
+| CE-13157 S4 re-run | ✅ every feature row of ab-haho-team passes after aero's SquadRide fix; ⏳ only the 15 m spacing rows — the per-man route offset asked of aero ([note](NOTE_Behaviors_To_Aero_Canopy_Stack_Offset.md)) |
+| heavy drop, live | `19f31dd113`: the probe found the `vehicles` GUIDs unresolved (a `[JsonIgnore]` hid them from the load's reference walk) — fixed + rail; F4 reworded (the Landed phase lasts 2 s). Re-run in flight |
+| ⭐ heavy drop DONE | `ab-c130-heavy-drop-raid` PASSES every row (1057 s run): F4 194 s · F5 266 / 301 s · F6 301 s · F7 424 / 426 s · F8 427 s · F9 549 s. CE-13164 / CE-13165 closed |
+| ⭐ CE-13157 DONE | ab-haho-team PASS (497 s) · ab-halo-team PASS (274 s) · ua-airborne-drop PASS — on the merged tree |
+| CE-13120 / CE-13121 the gunboat | ✅ built `628c1f7a79` (SupportAsset.Gunboat, BoatSupportByFire, FindGunboatStation + OnWaterTest); rail red-proved; `sr-call-for-fire` written, to run |
+

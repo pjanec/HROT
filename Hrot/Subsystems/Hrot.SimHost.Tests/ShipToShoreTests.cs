@@ -53,6 +53,7 @@ namespace Hrot.SimHost.Tests
             _w.RegisterManagedComponent<PendingStrikeGroups>();
             _w.Bus.RegisterManaged<EntityCreationRequest>();
             _w.Bus.RegisterManaged<AssignBehaviorEvent>();
+            _w.Bus.RegisterManaged<AssignTacticalIntentEvent>();
             _w.Bus.Register<CmdAssignSubordinate>();
             var db = new Fdp.Toolkit.Tkb.TkbDatabase();
             var squad = new Fdp.Interfaces.TkbTemplate("TestSquad", SquadType);
@@ -188,8 +189,8 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
-        /// ⭐ <c>CE-13112</c> (A5) — the landing force asks ONCE (a Lift up its chain, at the lane), not again within the re-ask time, and is done (Success) only when no
-        /// squad is stowed and every squad has its men, none aboard a boat. 🔴 Red-proof: Success without the men check ⇒ done before anyone exists.
+        /// ⭐ <c>CE-13112</c> (A5, R-4) — the landing force asks ONCE (a Lift up its chain, at the lane), not again within the re-ask time; a squad out of its boat is
+        /// sent INLAND to its beach exit (40 m past the lane along the run-in); done only when every squad is there. 🔴 Red-proof: no move inland ⇒ never sent, never done.
         /// </summary>
         [Fact]
         public void CE13112_TheLandingAsksOnce_AndIsDoneWhenEverySquadIsOutOfItsBoat()
@@ -198,6 +199,7 @@ namespace Hrot.SimHost.Tests
             var ship = Ship();
             var raid1 = Squad("Raid 1", 8201, ship);
             var platoon = Platoon(raid1);
+            _w.AddComponent(platoon, new UnitSubordinate { Commander = ship });
             var p = new AmphibiousAssaultParams { Lane = Lane, GiveUpSeconds = 600f };
             var s = new AmphibiousAssaultState();
             Assert.Equal(Fbt.NodeStatus.Running, AmphibiousAssaultBehavior.Run(ref p, ref s, platoon, _w));
@@ -209,11 +211,20 @@ namespace Hrot.SimHost.Tests
             // launched: the marker gone, but no man exists yet ⇒ not done
             _w.RemoveComponent<StowedAboard>(raid1);
             Assert.Equal(Fbt.NodeStatus.Running, AmphibiousAssaultBehavior.Run(ref p, ref s, platoon, _w));
-            // a man of it exists, on foot ⇒ done
+            // a man of it exists, on foot at the waterline ⇒ sent INLAND to the beach exit (R-4), not done yet
             var man = _w.CreateEntity();
+            _w.AddComponent(man, new SimTransform { Position = Lane, Rotation = Quaternion.Identity });
             var roster = _w.GetComponentRO<UnitRoster>(raid1);
             UnitRoster.Add(ref roster, man);
             _w.SetComponent(raid1, roster);
+            _w.Bus.SwapBuffers(); _w.Bus.SwapBuffers();
+            Assert.Equal(Fbt.NodeStatus.Running, AmphibiousAssaultBehavior.Run(ref p, ref s, platoon, _w));
+            _w.Bus.SwapBuffers();
+            var sent = _w.Bus.ReadManaged<AssignTacticalIntentEvent>().ToArray();
+            Assert.Single(sent);
+            Assert.Equal(raid1, sent[0].Entity);
+            // at the exit — 40 m past the lane along the run-in, ship → lane (+Y here) ⇒ done
+            _w.GetComponentRW<SimTransform>(man).Position = Lane + new Vector3(0f, AmphibiousAssaultBehavior.ExitMetres, 0f);
             Assert.Equal(Fbt.NodeStatus.Success, AmphibiousAssaultBehavior.Run(ref p, ref s, platoon, _w));
         }
     }

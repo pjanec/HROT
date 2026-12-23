@@ -685,7 +685,9 @@ namespace Fdp.Toolkit.Terrain.Tests
             var pieces = FramePieces.Of(Assets(), "c130-hold");
             var local = pieces.Local;
             Assert.True(pieces.PathsAboard);
-            Assert.Empty(local.Doors);   // ⭐ CE-3785 — no door in the rear wall any more: the hold's rear is OPEN in the layout, the aircraft's shaped RAMP (its pose) closes it
+            // ⭐ CE-3785 — no door in the rear wall: the hold's rear is OPEN in the layout, the aircraft's shaped RAMP (its pose) closes it. ⭐ CE-13159 — its only doors are the two PARA DOORS, one in each side wall, shut
+            Assert.Equal(2, local.Doors.Count);
+            Assert.All(local.Doors, d => Assert.True(MathF.Abs(MathF.Abs(d.Center.Y) - 1.6f) < 0.01f && d.Center.X > -5.1f && d.Initial == TerrainDoorState.Closed, $"{d.Key} at {d.Center}"));
             float hold = local.SurfaceZ(-4f, 0.5f, -1.15f, null);
             float deck = local.SurfaceZ(8f, 0.5f, -0.05f, null);
             Assert.InRange(hold, -1.7f, -1.6f);     // the hold's floor, 1.65 m under the aircraft's centre of gravity (frameZ)
@@ -764,7 +766,8 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(3, c130.Panels.Count);   // ⭐ CE-12042 — one storey: two sides and the front; ⭐ CE-3785 — the rear is open (the shaped ramp closes it)
             Assert.All(c130.Panels, p => Assert.True(p.Merged, $"hull wall {p.Rank} merged"));
             Assert.Contains(c130.Panels, p => p.A == new System.Numerics.Vector2(-5.6f, -1.6f));   // the vehicle's own frame
-            Assert.DoesNotContain(c130.Panels.SelectMany(p => p.Openings), o => o.Kind == "door");   // ⭐ CE-3785 — no frame door: the ramp is VehicleOpenings' (slot 1)
+            // ⭐ CE-3785 — no frame door at the rear: the ramp is VehicleOpenings' (slot 1). ⭐ CE-13159 — the two para doors in the side walls are the only ones
+            Assert.Equal(new[] { "para_left", "para_right" }, c130.Panels.SelectMany(p => p.Openings).Where(o => o.Kind == "door").Select(o => o.DoorId).OrderBy(d => d, StringComparer.Ordinal));
             Assert.Contains(c130.Walkables, w => w.Kind == "ramp" && !w.Merged);   // the stairs: drawn by the client
             Assert.Contains(c130.Walkables, w => w.Kind == "slab" && !w.Merged && w.Vertices.All(v => MathF.Abs(v.Z + 1.65f) < 0.01f));   // the cargo floor
             Assert.Contains(c130.Walkables, w => w.Kind == "slab" && !w.Merged && w.Vertices.All(v => MathF.Abs(v.Z + 0.55f) < 0.01f));   // the flight-deck platform

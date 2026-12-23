@@ -319,6 +319,7 @@ namespace Hrot.NED.Descriptors
         // ⭐ CE-13110 (docs/designs/naval/DESIGN_Water_And_Boats.md §10.10; 278 measured free on every origin branch 2026-12-22) — the ship a stowed squad's men are aboard (StowedAboard),
         //   the Brain group → every node: the commander's feed and the strength colour are read on other nodes than the squad's brain.
         dtStowedAboard                = 278,
+        dtCargoRig                    = 279,   // ⭐ CE-13161 — a vehicle rigged for an airdrop, the node that moves it → every node
         // etc., all known descriptor types here
     }
 

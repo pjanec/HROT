@@ -373,6 +373,8 @@ namespace Hrot.Editor.Director
         public JsonObject? Malfunction { get; init; }
         /// <summary>⭐ CE-3494 F3 — resume the unit's held (or halted) mission plan — the <c>POST /missions/{id}/resume</c> service.</summary>
         public bool Resume { get; init; }
+        /// <summary>⭐ CE-13143 — the unit REPORTS to its superior as its staff would (the <c>POST /entities/{id}/reports</c> body: kind, subtype, at …).</summary>
+        public JsonObject? Report { get; init; }
         /// <summary>⭐ CE-11061 — REVIVE the unit (the Unit form's Revive, <c>POST /entities/{id}/revive</c>): back in the fight, through the edit framework.</summary>
         public bool Revive { get; init; }
         /// <summary>⭐ S1e-2 — a trainee's action at a station (possess · control · view · pause) instead of a world edit.</summary>
@@ -572,11 +574,11 @@ namespace Hrot.Editor.Director
                     var where = $"do[{i}]";
                     if (da[i] is not JsonObject a) { problems.Add($"{where} is not an object"); continue; }
                     foreach (var (k, _) in a)
-                        if (k is not ("name" or "at" or "atPausedFrame" or "after" or "frames" or "set" or "order" or "resume" or "revive" or "possess" or "control" or "view" or "pause" or "click" or "body" or "training" or "clock" or "replica" or "episode" or "ui" or "malfunction")) problems.Add($"{where}: unknown key '{k}'");
+                        if (k is not ("name" or "at" or "atPausedFrame" or "after" or "frames" or "set" or "order" or "resume" or "revive" or "possess" or "control" or "view" or "pause" or "click" or "body" or "training" or "clock" or "replica" or "episode" or "ui" or "malfunction" or "report")) problems.Add($"{where}: unknown key '{k}'");
                     int kinds = (a["set"] is null ? 0 : 1) + (a["order"] is null ? 0 : 1) + (a["resume"] is null ? 0 : 1) + (a["revive"] is null ? 0 : 1)
                               + (a["possess"] is null ? 0 : 1) + (a["control"] is null ? 0 : 1) + (a["view"] is null ? 0 : 1) + (a["pause"] is null ? 0 : 1)
-                              + (a["click"] is null ? 0 : 1) + (a["body"] is null ? 0 : 1) + (a["training"] is null ? 0 : 1) + (a["clock"] is null ? 0 : 1) + (a["replica"] is null ? 0 : 1) + (a["episode"] is null ? 0 : 1) + (a["ui"] is null ? 0 : 1) + (a["malfunction"] is null ? 0 : 1);
-                    if (kinds != 1) { problems.Add($"{where}: exactly one of set, order, resume, revive, possess, control, view, pause, click, body, training, clock, replica, episode, ui, malfunction"); continue; }
+                              + (a["click"] is null ? 0 : 1) + (a["body"] is null ? 0 : 1) + (a["training"] is null ? 0 : 1) + (a["clock"] is null ? 0 : 1) + (a["replica"] is null ? 0 : 1) + (a["episode"] is null ? 0 : 1) + (a["ui"] is null ? 0 : 1) + (a["malfunction"] is null ? 0 : 1) + (a["report"] is null ? 0 : 1);
+                    if (kinds != 1) { problems.Add($"{where}: exactly one of set, order, resume, revive, possess, control, view, pause, click, body, training, clock, replica, episode, ui, malfunction, report"); continue; }
                     // ⭐ S1e-2 — on the n-th paused frame of a pause, instead of at a time (a pause itself starts at a time)
                     int? atPaused = null;
                     if (a["atPausedFrame"] is { } apf)
@@ -652,6 +654,15 @@ namespace Hrot.Editor.Director
                     {
                         if (MalfunctionActionOf(a["malfunction"]!, where, problems) is not { } mal) continue;
                         Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Who = mal.Who, Malfunction = mal.Body });
+                        continue;
+                    }
+                    if (a["report"] is not null)   // ⭐ CE-13143 — {"report": {who, kind, subtype?, at?, …}}: the unit's staff reports to its superior (the POST /entities/{id}/reports body)
+                    {
+                        if (a["report"] is not JsonObject rep || rep["who"] is null || rep["kind"] is null)
+                        { problems.Add($"{where}: report is {{who, kind, …}} — a POST /entities/{{id}}/reports body"); continue; }
+                        var said = (JsonObject)rep.DeepClone();
+                        said.Remove("who");
+                        Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Who = rep["who"]!.ToString(), Report = said });
                         continue;
                     }
                     if (a["resume"] is not null)

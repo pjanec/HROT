@@ -18,7 +18,7 @@ namespace Hrot.AI.Behaviors.Brains
     /// platoon / company (a physical command unit over stochastic or physical children) given an order no echelon play of its own fulfils (Move,
     /// BreakContact — a stochastic platoon's March / Dash run as Move, X2-J) passes the SAME order on, by KIND (<see cref="CommandOrders.Order"/>,
     /// the routing table resolves it for each child at the child's own resolution), with the SAME params (its start record's JSON), to every child
-    /// in its roster; the play ends when every child has finished it. ⭐ One implementation (<see cref="Relay"/>) for every kind and echelon; the
+    /// in its roster; the play ends when every child has finished it. ⭐ One implementation (<see cref="Relay(string, ref RelayState, Entity, EntityRepository)"/>) for every kind and echelon; the
     /// registered plays differ only in the neutral DTO they read (R-8300) and the kind they fulfil (X2C2).
     /// </summary>
     public static class UnitRelayBehaviors
@@ -78,7 +78,13 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>Order every child in the roster <paramref name="kind"/> with the unit's own order params (once; again only if another run
         /// replaced it); Success once every child was given it and none still runs it — ⭐ CE-4685: a child given it but not yet running it is
         /// still busy (<see cref="StartGraceSeconds"/>). 0 B in the steady state (an index loop, no new string).</summary>
-        public static NodeStatus Relay(string kind, ref RelayState ws, Entity self, EntityRepository world)
+        public static NodeStatus Relay(string kind, ref RelayState ws, Entity self, EntityRepository world) => Relay(kind, play: false, ref ws, self, world);
+
+        /// <summary>⭐ <c>CE-13165</c> (Airborne §11.14) — <see cref="Relay(string, ref RelayState, Entity, EntityRepository)"/> for a CONCRETE play: every child is
+        /// <see cref="CommandOrders.Assign"/>ed <paramref name="behaviour"/> by name with the unit's own params — a squad play given to a platoon HQ, passed down to its squads.</summary>
+        public static NodeStatus RelayPlay(string behaviour, ref RelayState ws, Entity self, EntityRepository world) => Relay(behaviour, play: true, ref ws, self, world);
+
+        private static NodeStatus Relay(string name, bool play, ref RelayState ws, Entity self, EntityRepository world)
         {
             if (!world.HasComponent<UnitRoster>(self)) return NodeStatus.Running;
             int n = world.GetComponentRO<UnitRoster>(self).Count;
@@ -98,7 +104,8 @@ namespace Hrot.AI.Behaviors.Brains
                     continue;
                 }
                 json ??= OwnJson(world, self);
-                CommandOrders.Order(world, self, member, kind, json);
+                if (play) CommandOrders.Assign(world, self, member, name, json);
+                else CommandOrders.Order(world, self, member, name, json);
                 ws.Orders++;
                 ws.Started &= ~bit;
                 ws.OrderedAt = now;

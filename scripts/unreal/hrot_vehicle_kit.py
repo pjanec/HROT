@@ -97,6 +97,8 @@ def main(JOB):
                     pv = (tp_[0] + gx * math.cos(a_) - gy * math.sin(a_), tp_[1] + gx * math.sin(a_) + gy * math.cos(a_), pv[2])
             loc = (loc[0] - pv[0], loc[1] - pv[1], loc[2] - pv[2])
         p.set_editor_property("parent", getattr(unreal.HrotVehicleParent, par))
+        if par in ("MAIN_ROTOR", "TAIL_ROTOR"):   # U-50: a rotor part keeps its HULL-space transform - the vehicle actor places it about the hub itself
+            p.set_editor_property("transform", T(loc, list(m.get("rot", (0, 0, 0))))); parts.append(p); log(f"{sm.get_name():20} {par} (hull space)"); continue
         if "aimSeat" in m:   # CE-12010 / U-39: a gun part its gunner seat aims (pivot in the part MESH's coordinates; its barrel = the mesh +Y)
             p.set_editor_property("aim_seat", int(m["aimSeat"]))
             p.set_editor_property("aim_pivot", unreal.Vector(*m.get("aimPivot", (0, 0, 0))))
@@ -125,6 +127,10 @@ def main(JOB):
     if kit is None: raise RuntimeError("cannot create or load " + path)
     kit.set_editor_property("parts", parts)
     kit.set_editor_property("turret_pivot", T(JOB.get("turret", (0, 0, 0))))
+    for key, prop, rate in (("mainRotor", "main_rotor_pivot", "main_rotor_rate"), ("tailRotor", "tail_rotor_pivot", "tail_rotor_rate")):   # U-50
+        if JOB.get(key):
+            kit.set_editor_property(prop, T(JOB[key]["loc"], JOB[key].get("rot", (0, 0, 0)))); kit.set_editor_property(rate, float(JOB[key].get("rate", 430 if key == "mainRotor" else 1500)))
+    if JOB.get("rotorRadius"): kit.set_editor_property("rotor_radius", float(JOB["rotorRadius"]))
     g = gp - tp
     if JOB.get("turretTurn"):   # U-39: the trunnion turned with the turret (above)
         a_ = math.radians(float(JOB["turretTurn"])); g = unreal.Vector(g.x * math.cos(a_) - g.y * math.sin(a_), g.x * math.sin(a_) + g.y * math.cos(a_), g.z)

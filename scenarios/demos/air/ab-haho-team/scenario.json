@@ -1,0 +1,412 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "airfield",
+    "description": "What: a four-man team leaves a UH-60 at 3 000 m, opens high and glides 4.5 km in a stack behind its leader, one route for all (S4, CE-13157: CanopyTeamFlight sends the stick out and gives each man his place). Judge: every man passes every waypoint, nobody comes within 15 m of another in the air, all land at the landing point, 15 m apart, and assemble.",
+    "world": {
+      "WeatherConditions": {
+        "GroundTemperatureC": 15,
+        "LapseRateKPerKm": 6.5,
+        "SeaLevelPressureHpa": 1013.25,
+        "RelativeHumidity": 0.6,
+        "WindCount": 1,
+        "CloudCount": 0,
+        "VisibilityM": 20000,
+        "FogTopM": 0,
+        "FogVisibilityM": 200,
+        "Precipitation": 0,
+        "PrecipitationMmPerHour": 0,
+        "FeatherM": 0,
+        "WindAltitudeM": [
+          -1000,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindFromDeg": [
+          270,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindSpeedMps": [
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindGustMps": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "CloudBaseM": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "CloudThicknessM": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "CloudOctas": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "CloudKind": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "entities": {
+    "ab000004-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          300,
+          700,
+          3100
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 404
+      },
+      "EntityInfo": {
+        "Name": "UH-60 (doors off)",
+        "ForceId": "Friend"
+      },
+      "SimVelocity": {
+        "Linear": [
+          35.0,
+          0.0,
+          0
+        ]
+      },
+      "Health": {
+        "Current": 800,
+        "Max": 800
+      },
+      "Behavior": {
+        "Name": "FollowRoute",
+        "Params": {
+          "routeEntityId": "ab000004-0000-4000-8000-000000000002",
+          "Speed": 35
+        },
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 4,
+        "Passengers": [
+          "ab000004-0000-4000-8000-000000000010",
+          "ab000004-0000-4000-8000-000000000011",
+          "ab000004-0000-4000-8000-000000000012",
+          "ab000004-0000-4000-8000-000000000013"
+        ],
+        "Seats": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    "ab000004-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          600.0,
+          700.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Flight route",
+        "ForceId": "Friend"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": 600.0,
+            "Y": 700.0,
+            "Z": 0,
+            "TargetSpeed": 35,
+            "HeightAgl": 3000
+          },
+          {
+            "X": 2800.0,
+            "Y": 700.0,
+            "Z": 0,
+            "TargetSpeed": 35,
+            "HeightAgl": 3000
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "ab000004-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          900,
+          700,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Canopy route",
+        "ForceId": "Friend"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": 900,
+            "Y": 700,
+            "Z": 0,
+            "TargetSpeed": 0,
+            "HeightAgl": 0
+          },
+          {
+            "X": 2400,
+            "Y": 400,
+            "Z": 0,
+            "TargetSpeed": 0,
+            "HeightAgl": 0
+          },
+          {
+            "X": 3900,
+            "Y": 700,
+            "Z": 0,
+            "TargetSpeed": 0,
+            "HeightAgl": 0
+          },
+          {
+            "X": 4500,
+            "Y": 700,
+            "Z": 0,
+            "TargetSpeed": 0,
+            "HeightAgl": 0,
+            "Kind": "Ground"
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "ab000004-0000-4000-8000-0000000000c0": {
+      "SimTransform": {
+        "Position": [
+          300,
+          700,
+          3100
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 302
+      },
+      "EntityInfo": {
+        "Name": "SF team",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "CanopyTeamFlight",
+        "Params": {
+          "routeEntityId": "ab000004-0000-4000-8000-000000000003"
+        },
+        "Origin": "Superior"
+      }
+    },
+    "ab000004-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          300,
+          700,
+          3100
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 205
+      },
+      "EntityInfo": {
+        "Name": "Operator 1",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "ab000004-0000-4000-8000-000000000001",
+        "Seat": 0
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "ab000004-0000-4000-8000-0000000000c0",
+        "Designation": "SquadLeader"
+      }
+    },
+    "ab000004-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          300,
+          700,
+          3100
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 205
+      },
+      "EntityInfo": {
+        "Name": "Operator 2",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "ab000004-0000-4000-8000-000000000001",
+        "Seat": 1
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "ab000004-0000-4000-8000-0000000000c0",
+        "Designation": "Wingman"
+      }
+    },
+    "ab000004-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          300,
+          700,
+          3100
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 205
+      },
+      "EntityInfo": {
+        "Name": "Operator 3",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "ab000004-0000-4000-8000-000000000001",
+        "Seat": 2
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "ab000004-0000-4000-8000-0000000000c0",
+        "Designation": "Wingman"
+      }
+    },
+    "ab000004-0000-4000-8000-000000000013": {
+      "SimTransform": {
+        "Position": [
+          300,
+          700,
+          3100
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 205
+      },
+      "EntityInfo": {
+        "Name": "Operator 4",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "ab000004-0000-4000-8000-000000000001",
+        "Seat": 3
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "ab000004-0000-4000-8000-0000000000c0",
+        "Designation": "Wingman"
+      }
+    }
+  }
+}

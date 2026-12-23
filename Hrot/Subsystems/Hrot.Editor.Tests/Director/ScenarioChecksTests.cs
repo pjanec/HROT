@@ -330,6 +330,21 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("order is {who, kind", StringComparison.Ordinal));
     }
 
+    /// <summary>⭐ CE-13143 — <c>do</c> makes a unit REPORT to its superior (the body of <c>POST /entities/{id}/reports</c>), through the world's own service. 🔴 Red-proof: the report branch removed from <c>ApplyDue</c> ⇒ no call.</summary>
+    [Fact]
+    public void CE13143_ADoMakesAUnitReport()
+    {
+        var c = Parse("""{"runFor":10,"do":[{"name":"asks","at":2,"report":{"who":"Tank","kind":"Request","subtype":"FireSupport"}}],"expect":[{"name":"alive","on":"health","who":"Tank","atEnd":true}]}""", out var problems);
+        Assert.Empty(problems);
+        var w = new FakeWorld().Unit("Tank", 7, 100, 0);
+        var v = new ScenarioVerification(c, null, false, w, 0);
+        v.ApplyDue(2);
+        Assert.Equal(new[] { "report 7 {\"kind\":\"Request\",\"subtype\":\"FireSupport\"}" }, w.Calls);
+        Assert.Equal(2, v.Book.TimeOf(new AtExpr(0, "asks")));
+        Parse("""{"runFor":1,"do":[{"at":1,"report":{"who":"Tank"}}]}""", out var bad);
+        Assert.Contains(bad, p => p.Contains("report is {who, kind", StringComparison.Ordinal));
+    }
+
     /// <summary>⭐ CE-2511 (DESIGN_Scenario_Macros §17.2) — <c>"variant": N</c> names the run variant a LIVE run loads; it needs <c>"live": true</c> and a whole number ≥ 0.</summary>
     [Fact]
     public void CE2511_AVariantNamesTheLiveRunsVariant_AndBelongsToALiveRunOnly()
@@ -2367,6 +2382,7 @@ public sealed class ScenarioChecksTests
         public readonly List<string> Calls = new();
         public string? Order(int networkId, JsonObject order) { Calls.Add($"order {networkId} {order.ToJsonString()}"); return null; }
         public string? ResumePlan(int networkId) { Calls.Add($"resume {networkId}"); return null; }
+        public string? Report(int networkId, JsonObject body) { Calls.Add($"report {networkId} {body.ToJsonString()}"); return null; }
         // ⭐ CE-2504 — the instructor's malfunction request and the outcome log it is answered in
         public readonly Dictionary<Guid, (string Status, string Reason)> Outcomes = new();
         public readonly List<Guid> Requests = new();

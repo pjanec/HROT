@@ -23,6 +23,8 @@ namespace Fdp.Toolkit.Behavior.Events
         public byte AnchorIndex;
         /// <summary>⭐ H-1 (D-18) — his landing point (<see cref="DisembarkEntityCommand.Target"/>; zero = none). APPENDED.</summary>
         public System.Numerics.Vector3 Target;
+        /// <summary>⭐ CE-13162 — the sim time (s) a load was released at (0 = now): it is that far down the hold when this arrives. APPENDED.</summary>
+        public double RaisedAt;
         /// <summary>Set by the interaction ingress: this command came off the network.</summary>
         public bool IsRemote;
     }

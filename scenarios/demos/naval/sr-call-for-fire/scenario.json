@@ -1,0 +1,659 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "coast",
+    "description": "What: a squad ashore calls for fire and the GUNBOAT answers from the water (DESIGN_Small_Boat_Raids \u00a78 sr-call-for-fire; \u00a77a SR-7 / SR-8; CE-13120 / CE-13121 \u2014 written FIRST). On coast, 'Blue Platoon' (PlatoonDefend) holds the beach at (300, 790) with 'Blue Squad 1'; 'Blue HQ' (SupportCommand, no helicopter) owns 'Blue Swift' (TKB 124, its two crewed guns), lying at sea at (700, 350). An insurgent mortar cell sits inland at (300, 1080) with a spotter at (330, 960) calling its fire on the squad. Judge: the mortar fires; the squad's staff report it, the platoon REQUESTs fire support, the HQ answers with the Swift (BoatSupportByFire); the Swift goes to a station ON THE WATER 300\u20131 000 m from the mortar and its guns fire on it; it never lies still 90 s while it supports; nobody of Blue is hit by the Swift. Fail: the Swift is never ordered, goes ashore, or fires on its own side."
+  },
+  "entities": {
+    "5c0f0000-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          300,
+          300,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 305
+      },
+      "EntityInfo": {
+        "Name": "Blue HQ",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "SupportCommand",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          300,
+          790,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 305
+      },
+      "EntityInfo": {
+        "Name": "Blue Platoon",
+        "ForceId": "Friend"
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "5c0f0000-0000-4000-8000-000000000010",
+        "Designation": "Wingman"
+      },
+      "Behavior": {
+        "Name": "PlatoonDefend",
+        "Params": {
+          "Position": [
+            300,
+            790,
+            0
+          ],
+          "Left": 300,
+          "Right": 60,
+          "MaxRange": 600,
+          "Speed": 2
+        },
+        "Origin": "Superior"
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          298,
+          790,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 302
+      },
+      "EntityInfo": {
+        "Name": "Blue Squad 1",
+        "ForceId": "Friend"
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "5c0f0000-0000-4000-8000-000000000011",
+        "Designation": "Wingman"
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000013": {
+      "SimTransform": {
+        "Position": [
+          295.6,
+          790,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Blue Squad 1 Leader",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "5c0f0000-0000-4000-8000-000000000012",
+        "Designation": "SquadLeader"
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000014": {
+      "SimTransform": {
+        "Position": [
+          297.2,
+          790,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Blue Squad 1 Rifleman 1",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "5c0f0000-0000-4000-8000-000000000012",
+        "Designation": "MachineGunner"
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000015": {
+      "SimTransform": {
+        "Position": [
+          298.8,
+          790,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Blue Squad 1 Rifleman 2",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "5c0f0000-0000-4000-8000-000000000012",
+        "Designation": "Wingman"
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000016": {
+      "SimTransform": {
+        "Position": [
+          300.4,
+          790,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Blue Squad 1 Rifleman 3",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "5c0f0000-0000-4000-8000-000000000012",
+        "Designation": "Wingman"
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000022": {
+      "SimTransform": {
+        "Position": [
+          300,
+          1080,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 304
+      },
+      "EntityInfo": {
+        "Name": "Insurgent Mortar",
+        "ForceId": "Hostile"
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000023": {
+      "SimTransform": {
+        "Position": [
+          295,
+          1080,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 610
+      },
+      "EntityInfo": {
+        "Name": "Mortar Tube 1",
+        "ForceId": "Hostile"
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000024": {
+      "SimTransform": {
+        "Position": [
+          293,
+          1080,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2003
+      },
+      "EntityInfo": {
+        "Name": "Mortar Man 1",
+        "ForceId": "Hostile"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "5c0f0000-0000-4000-8000-000000000022",
+        "Designation": "SquadLeader"
+      },
+      "Behavior": {
+        "Name": "ManWeapon",
+        "Params": {
+          "weapon": "5c0f0000-0000-4000-8000-000000000023"
+        },
+        "Origin": "Superior"
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000025": {
+      "SimTransform": {
+        "Position": [
+          305,
+          1080,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 610
+      },
+      "EntityInfo": {
+        "Name": "Mortar Tube 2",
+        "ForceId": "Hostile"
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000026": {
+      "SimTransform": {
+        "Position": [
+          303,
+          1080,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2003
+      },
+      "EntityInfo": {
+        "Name": "Mortar Man 2",
+        "ForceId": "Hostile"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "5c0f0000-0000-4000-8000-000000000022",
+        "Designation": "Wingman"
+      },
+      "Behavior": {
+        "Name": "ManWeapon",
+        "Params": {
+          "weapon": "5c0f0000-0000-4000-8000-000000000025"
+        },
+        "Origin": "Superior"
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000027": {
+      "SimTransform": {
+        "Position": [
+          299,
+          1074,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2003
+      },
+      "EntityInfo": {
+        "Name": "Mortar Ammo Bearer",
+        "ForceId": "Hostile"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Behavior": {
+        "Name": "CombatPosture",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000028": {
+      "SimTransform": {
+        "Position": [
+          330,
+          960,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2003
+      },
+      "EntityInfo": {
+        "Name": "Spotter",
+        "ForceId": "Neutral"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Behavior": {
+        "Name": "SpotForFire",
+        "Params": {
+          "Battery": "5c0f0000-0000-4000-8000-000000000022",
+          "Rounds": 2
+        },
+        "Origin": "Superior"
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000040": {
+      "SimTransform": {
+        "Position": [
+          700,
+          350,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 124
+      },
+      "EntityInfo": {
+        "Name": "Blue Swift",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 700,
+        "Max": 700
+      },
+      "SeatPresetsFilled": {
+        "Filled": 1
+      },
+      "PassengerBuffer": {
+        "Count": 5,
+        "Passengers": [
+          "5c0f0000-0000-4000-8000-000000000041",
+          "5c0f0000-0000-4000-8000-000000000042",
+          "5c0f0000-0000-4000-8000-000000000043",
+          "5c0f0000-0000-4000-8000-000000000044",
+          "5c0f0000-0000-4000-8000-000000000045"
+        ],
+        "Seats": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "5c0f0000-0000-4000-8000-000000000010",
+        "Designation": "Wingman"
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000041": {
+      "SimTransform": {
+        "Position": [
+          704.6,
+          350.0,
+          1.5
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Coxswain",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "5c0f0000-0000-4000-8000-000000000040",
+        "Seat": 0
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000042": {
+      "SimTransform": {
+        "Position": [
+          702.7,
+          350.0,
+          3.8
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Tub Gunner",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "5c0f0000-0000-4000-8000-000000000040",
+        "Seat": 1
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000043": {
+      "SimTransform": {
+        "Position": [
+          695.6,
+          350.0,
+          1.9
+        ],
+        "Rotation": [
+          0,
+          0,
+          -1.0,
+          0.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Aft Gunner",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "5c0f0000-0000-4000-8000-000000000040",
+        "Seat": 2
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000044": {
+      "SimTransform": {
+        "Position": [
+          703.3,
+          350.0,
+          3.6
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 600
+      },
+      "EntityInfo": {
+        "Name": "Blue Tub Gun",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "5c0f0000-0000-4000-8000-000000000040",
+        "Seat": 3
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000045": {
+      "SimTransform": {
+        "Position": [
+          695.1,
+          350.0,
+          1.8
+        ],
+        "Rotation": [
+          0,
+          0,
+          -1.0,
+          0.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 600
+      },
+      "EntityInfo": {
+        "Name": "Blue Aft Gun",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "5c0f0000-0000-4000-8000-000000000040",
+        "Seat": 4
+      }
+    }
+  }
+}

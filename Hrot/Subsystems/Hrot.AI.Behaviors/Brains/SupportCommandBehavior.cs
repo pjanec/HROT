@@ -17,7 +17,8 @@ namespace Hrot.AI.Behaviors.Brains
 {
     /// <summary>⭐ <c>CE-2312</c> (HQ-6) — what an HQ's asset is, for the answers.</summary>
     public enum SupportAsset : byte { None = 0, AttackHelicopter = 1, StrikePlane = 2, Battery = 3, GroundUnit = 4, /** ⭐ CE-2442 D-2 — a unit with a TKB 116 clearer */ Engineers = 5,
-        /** ⭐ CE-13023 (Drone_War §7 / §14 DW-26) — a DRONE HQ: a drone team (a unit whose roster holds a drone) or a type carrying Gen.DroneHq (the post) */ DroneHq = 6 }
+        /** ⭐ CE-13023 (Drone_War §7 / §14 DW-26) — a DRONE HQ: a drone team (a unit whose roster holds a drone) or a type carrying Gen.DroneHq (the post) */ DroneHq = 6,
+        /** ⭐ CE-13120 (Small Boat Raids §7a, SR-7) — a boat with a gun: its own mount, or a weapon on one of its stations (the Swift's crewed guns) */ Gunboat = 7 }
 
     /// <summary>⭐ <c>CE-2312</c> (HQ-6) — the HQ's task: how near an air defence counts, and how long a reported one stays a threat.</summary>
     [StructLayout(LayoutKind.Sequential)]
@@ -128,8 +129,10 @@ namespace Hrot.AI.Behaviors.Brains
                 else
                 {
                     var heli = smoke ? Entity.Null : Free(world, self, SupportAsset.AttackHelicopter, Entity.Null);   // ⭐ CE-7025 — smoke is the guns' only
+                    // ⭐ CE-13120 (SR-7) — a free gunboat next: direct fire from the water, on call offshore
+                    var gunboat = heli.IsNull && !smoke ? Free(world, self, SupportAsset.Gunboat, Entity.Null) : Entity.Null;
                     // ⭐ CE-13023 (DW-26) — a drone HQ next, before the battery: ACCEPTED now, struck after the kill chain's delay (one pending at a time)
-                    bool drone = heli.IsNull && !smoke && ws.DronePending == 0 && !Free(world, self, SupportAsset.DroneHq, Entity.Null).IsNull;
+                    bool drone = heli.IsNull && gunboat.IsNull && !smoke && ws.DronePending == 0 && !Free(world, self, SupportAsset.DroneHq, Entity.Null).IsNull;
                     if (drone)
                     {
                         ws.DronePending = 1;
@@ -138,10 +141,13 @@ namespace Hrot.AI.Behaviors.Brains
                         CommandPictureOps.Answered(world, self, fire);
                         ws.Answered++;
                     }
-                    var battery = heli.IsNull && !drone ? Free(world, self, SupportAsset.Battery, Entity.Null) : Entity.Null;
+                    var battery = heli.IsNull && gunboat.IsNull && !drone ? Free(world, self, SupportAsset.Battery, Entity.Null) : Entity.Null;
                     // ⭐ CE-13143 (Airfields §12b R-4, S8) — with nothing nearer free, a strike plane bombs the point (never for smoke)
-                    var plane = heli.IsNull && !drone && battery.IsNull && !smoke ? Free(world, self, SupportAsset.StrikePlane, Entity.Null) : Entity.Null;
-                    if (!heli.IsNull)
+                    var plane = heli.IsNull && gunboat.IsNull && !drone && battery.IsNull && !smoke ? Free(world, self, SupportAsset.StrikePlane, Entity.Null) : Entity.Null;
+                    if (!gunboat.IsNull)
+                        CommandOrders.Assign(world, self, gunboat, BehaviorNames.BoatSupportByFire,
+                            JsonSerializer.Serialize(new BoatSupportByFireParamsJsonDto { Target = point }, json), newOrder: true);
+                    else if (!heli.IsNull)
                         CommandOrders.Assign(world, self, heli, BehaviorNames.AirArmedSearch,
                             JsonSerializer.Serialize(new AirArmedSearchOrder { Location = point }, json), newOrder: true);
                     else if (!battery.IsNull)
@@ -155,7 +161,7 @@ namespace Hrot.AI.Behaviors.Brains
                             newOrder: true);
                     else if (!plane.IsNull)
                         CommandOrders.Order(world, self, plane, nameof(OrderKind.Strike), JsonSerializer.Serialize(new StrikeOrder { Location = point }, json), newOrder: true);
-                    if (!heli.IsNull || !battery.IsNull || !plane.IsNull)
+                    if (!heli.IsNull || !gunboat.IsNull || !battery.IsNull || !plane.IsNull)
                     {
                         CommandPictureOps.Answered(world, self, fire);
                         ws.Answered++;
@@ -439,10 +445,24 @@ namespace Hrot.AI.Behaviors.Brains
                 return world.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(a)
                        && world.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(a).TkbType == Hrot.Map.Common.TkbEntityTypes.Unit_ArtilleryBattery
                     ? SupportAsset.Battery : SupportAsset.GroundUnit;
+            if (IsGunboat(world, a)) return SupportAsset.Gunboat;   // ⭐ CE-13120 — before the mount test: a Swift's guns are on its stations, not its own
             if (CombatTkb.MountOf(world, a, 0) == null) return SupportAsset.None;
             var loco = Fdp.Toolkit.Motion.Locomotions.Of(world, a);
             return loco == Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft ? SupportAsset.AttackHelicopter
                  : loco == Fdp.Toolkit.Tkb.Domain.LocomotionClass.FixedWing ? SupportAsset.StrikePlane : SupportAsset.None;
+        }
+
+        /// <summary>⭐ <c>CE-13120</c> (SR-7) — a boat (<see cref="Fdp.Toolkit.Motion.MotionDomain.Naval"/>) with a gun of its own, or a weapon standing in one of its STATIONS.</summary>
+        public static bool IsGunboat(EntityRepository world, Entity a)
+        {
+            if (Fdp.Toolkit.Motion.Locomotions.DomainOf(Fdp.Toolkit.Motion.Locomotions.Of(world, a)) != Fdp.Toolkit.Motion.MotionDomain.Naval) return false;
+            if (CombatTkb.MountOf(world, a, 0) != null) return true;
+            if (!world.IsComponentTypeRegistered<CarrierStations>() || !world.HasComponent<CarrierStations>(a) || !world.HasComponent<PassengerBuffer>(a)) return false;
+            ref readonly var stations = ref world.GetComponentRO<CarrierStations>(a);
+            ref readonly var held = ref world.GetComponentRO<PassengerBuffer>(a);
+            for (int i = 0; i < PassengerBuffer.Capacity; i++)
+                if (stations.IsStation(i) && (stations.StowedMask & (1 << i)) == 0 && !held.Passengers[i].IsNull) return true;   // a stowed station is carried, not fired from
+            return false;
         }
 
         /// <summary>A fresh enemy element counts as the threat for a company's line this long after it was seen (s).</summary>

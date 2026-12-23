@@ -3217,6 +3217,93 @@ public sealed class Map3DFrameRail
     }
 
     /// <summary>
+    /// ⭐ CE-13166 (Airborne §11.10, mockup cargo-canopies.svg) — a HMMWV on a cargo drop in a REAL frame, at three phases: opening, open, and touched down (the canopies collapsing behind it), plus a landed,
+    /// still rigged one with no descent (the platform only) and one freed (nothing). Extraction (Exit) shows the platform, no canopy. The canopies are drawn whatever the screen band; a steady frame allocates
+    /// no more than the same frame without them. 🔴 Red-proof: <c>DrawCargoDrop</c> not called ⇒ no canopy. Shots <c>ce13166-cargo-*.png</c>.
+    /// </summary>
+    [SkippableFact]
+    public void CE13166_ACargoDrop_ThreeCanopies_AtEveryPhase()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        string shots = Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } d ? d : Path.Combine(Path.GetTempPath(), "hrot-map3d");
+        Directory.CreateDirectory(shots);
+        var terrain = Map3DTests.TestTown();
+        var world = Map3DTests.WorldWith(terrain);
+        world.RegisterComponent<SimTransform>();
+        world.RegisterComponent<TkbIdentity>();
+        world.RegisterComponent<Fdp.Toolkit.Motion.Descent>();
+        world.RegisterComponent<Fdp.Toolkit.Motion.CargoRig>();
+        var tkb = Map3DTests.BuiltIn();
+        world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(tkb);
+        const double Now = 100.0;
+        world.SetSingletonUnmanaged(new GlobalTime { TotalTime = Now });
+        var query = WorldQuery.Of(world)!;
+        var spot = FindOpenGround(terrain, query);
+        float ground = query.GroundHeightAt(spot.X, spot.Y);
+        Entity Load(float dx, float up, Fdp.Toolkit.Motion.DescentPhase? phase, double since, float touchdown = 0f, float deRigged = 0f)
+        {
+            var e = world.CreateEntity();
+            world.AddComponent(e, new SimTransform { Position = new Vector3(spot.X + dx, spot.Y, ground + up), Rotation = Quaternion.Identity });
+            world.AddComponent(e, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Truck_HMMWV) });
+            world.AddComponent(e, new Fdp.Toolkit.Motion.CargoRig { TouchdownMps = touchdown, DeRigged01 = deRigged });
+            if (phase is { } p)
+                world.AddComponent(e, new Fdp.Toolkit.Motion.Descent { Kind = Fdp.Toolkit.Motion.DescentKind.CargoDrop, Phase = p, PhaseSince = (SimInstant)(Now - since), Canopy = Fdp.Toolkit.Motion.CanopyKind.Round });
+            return e;
+        }
+        var opening = Load(-60f, 40f, Fdp.Toolkit.Motion.DescentPhase.Deploying, 2.0);
+        var open = Load(0f, 40f, Fdp.Toolkit.Motion.DescentPhase.Canopy, 3.0);
+        var down = Load(60f, 0f, Fdp.Toolkit.Motion.DescentPhase.Landed, 0.6, touchdown: 8f);
+        var rigged = Load(-22f, 0f, null, 0, touchdown: 8f);
+        var freed = Load(22f, 0f, null, 0, touchdown: 8f, deRigged: 1f);
+
+        using var frame = UiFrameHarness.Begin(1280, 800);
+        LitShader.Reset();
+        var canvas = new MapCanvas(input: null);
+        var two = new MapCamera();
+        canvas.Camera = two;
+        var bodies = new EntityBodyLayer3D(() => world, () => tkb);
+        var sw = new MapViewSwitch(canvas, two);
+        sw.Camera3D.GroundHeight = (x, y) => query.GroundHeightAt(x, y);
+        canvas.AddLayer(new TerrainLayer3D(() => WorldQuery.RenderGeometryOf(world)));
+        canvas.AddLayer(bodies);
+        sw.Set(true, animate: false);
+        sw.Camera3D.Pose = new CameraPose(new Vector3(spot.X, spot.Y, ground + 32f), 175f, -MathF.PI / 2f, -0.04f);   // from the south, level: all five
+        frame.Step(canvas.Draw);
+        frame.Step(canvas.Draw);
+        frame.Screenshot(Path.Combine(shots, "ce13166-cargo-phases.png"));
+        Assert.Equal(9, bodies.CargoCanopiesDrawn);                // three each: opening, open, collapsing
+        Assert.Equal(4, bodies.CargoPlatformsDrawn);               // those three + the landed one still rigged; not the freed one
+
+        sw.Camera3D.Pose = new CameraPose(new Vector3(spot.X, spot.Y, ground + 52f), 72f, -MathF.PI / 2f, -0.02f);   // the open one alone, as the mockup's side view
+        frame.Step(canvas.Draw);
+        frame.Screenshot(Path.Combine(shots, "ce13166-cargo-open.png"));
+        sw.Camera3D.Pose = new CameraPose(new Vector3(spot.X + 42f, spot.Y, ground + 4f), 45f, -MathF.PI / 2f, -0.35f);
+        frame.Step(canvas.Draw);
+        frame.Screenshot(Path.Combine(shots, "ce13166-cargo-landed.png"));
+
+        // Exit (on its rollers down the hold): the platform, no canopy
+        sw.Camera3D.Pose = new CameraPose(new Vector3(spot.X, spot.Y, ground + 32f), 175f, -MathF.PI / 2f, -0.04f);
+        world.SetComponent(open, new Fdp.Toolkit.Motion.Descent { Kind = Fdp.Toolkit.Motion.DescentKind.CargoDrop, Phase = Fdp.Toolkit.Motion.DescentPhase.Exit, PhaseSince = (SimInstant)(Now - 0.5), Canopy = Fdp.Toolkit.Motion.CanopyKind.Round });
+        frame.Step(canvas.Draw);
+        Assert.Equal(6, bodies.CargoCanopiesDrawn);
+        Assert.Equal(4, bodies.CargoPlatformsDrawn);
+
+        long Steady()
+        {
+            for (int i = 0; i < 3; i++) frame.Step(canvas.Draw);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 20; i++) frame.Step(canvas.Draw);
+            return (GC.GetAllocatedBytesForCurrentThread() - before) / 20;
+        }
+        long with = Steady();
+        foreach (var e in new[] { opening, open, down }) world.RemoveComponent<Fdp.Toolkit.Motion.Descent>(e);
+        foreach (var e in new[] { rigged, down, opening, open, freed }) world.RemoveComponent<Fdp.Toolkit.Motion.CargoRig>(e);
+        long without = Steady();
+        Assert.Equal((0, 0), (bodies.CargoCanopiesDrawn, bodies.CargoPlatformsDrawn));
+        Assert.True(with - without < 64, $"the cargo drawing allocates nothing per steady frame: {with} B with, {without} B without");
+    }
+
+    /// <summary>
     /// ⭐ CE-1119 (docs/DESIGN_Map_3D_Mode.md §6w) — airborne: a doors-off UH-60 hovering 12 m up, ROPING, two SF men on its ropes; a stick of
     /// paratroopers in every phase (the exit tuck, a free-fall arch, a canopy opening, round canopies — one banked —, a ram-air wing banked
     /// in a spiral, the flare, the landing roll, sitting up landed). Then the hold ends: the ropes are cut and lie where they fell, and a man

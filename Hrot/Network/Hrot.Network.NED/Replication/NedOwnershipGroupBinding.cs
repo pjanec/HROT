@@ -208,6 +208,7 @@ public static class NedOwnershipGroupBinding
         map.RegisterMapping((long)EDescriptorType.dtHitMarks, GlobalComponentIds.HitMarks);       // ⭐ CE-3210 — where rounds struck
         map.RegisterMapping((long)EDescriptorType.dtTargetMechanism, GlobalComponentIds.TargetMechanism);   // ⭐ CE-11088 — a pop-up target's changing state
         map.RegisterMapping((long)EDescriptorType.dtDescent, GlobalComponentIds.Descent);          // ⭐ airborne B-1 — a man coming down
+        map.RegisterMapping((long)EDescriptorType.dtCargoRig, GlobalComponentIds.CargoRig);        // ⭐ CE-13161 — a dropped vehicle's rig (Muscle group)
         // ⭐ CE-4153 — no group: the entity's creator keeps its stable scenario key (the dtObstacleShape shape); the mapping makes it INGRESSIBLE.
         map.RegisterMapping((long)EDescriptorType.dtEntityGuid, GlobalComponentIds.EntityGuid);
         // ⭐ macros S3a ③ — no group, as dtEntityGuid: the instance's creator keeps its macro instance, expansion verdict and origin stamps.

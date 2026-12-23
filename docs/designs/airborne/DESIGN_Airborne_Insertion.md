@@ -856,6 +856,110 @@ distance between two entities over time (S4, S5 — an `apart` cue); the heading
 | **T5** | AB-5: `CanopyTeamFlight` (the stack offsets, the landing spots, then `AssembleAfterDrop`) | S4 | behaviors (or aero with behaviors' review) |
 | **T6** | AB-7: the `Drop` hold for planes in `FixedWingModel`; the stick over the C-130's rear ramp | S6 | aero (the plane) + behaviors (the ramp exit in `SquadAirborneExit`) |
 
+### 10.9 How a ram-air canopy is flown *(`aero` lane, CE-13154 / CE-13155 / CE-13156, `2026-12-22`; build-state: BUILDING)*
+
+📐 **INVENTORY** (grep; the graph was not indexed this session, so "none" is grep-only): `ParachuteModel.Guide` (one point; spiral, straight final) · `AirPath` + `AirFollower` + `AirMotionSystem.EnsurePath` (the aircraft's compiled route and its follower) · `Disembark` with `exit: 2` (a man told to jump) · `FollowRoute` (writes `RouteEntityId`) · the check cues `near`, `close`, `far`, `heading`, `bearing`, `field` — no new cue was needed. ⇒ new: `CanopyFlight`, the arithmetic.
+
+⭐ **The one idea: solve the landing in the AIR, not over the ground.** During the time his height lasts, the air he flies in moves by wind × time. Seen from that air the landing point is a fixed point, and the question is always the same: the distance left to fly against the distance the height gives. A headwind stronger than the canopy, far too much height and too little are the same comparison.
+
+```mermaid
+classDiagram
+  class ParachuteModel { <<existing, grows>> the route's legs · the pull · reports }
+  class CanopyFlight { <<NEW, pure>> LegSeconds · Heading · Land }
+  class AirMotionSystem { <<existing, grows>> CanopyPath - the route as drawn }
+  class AirPath { <<existing>> Points, S }
+  class AirFollower { <<existing, grows>> NextStop · Cut }
+  class NavigationStatus { <<existing>> Following · RouteCut NEW · Landed }
+  class WeatherField { <<existing>> WindAt }
+  AirMotionSystem --> AirPath : once per order
+  ParachuteModel --> AirPath
+  ParachuteModel --> AirFollower
+  ParachuteModel --> CanopyFlight
+  ParachuteModel --> WeatherField : here, half way down, the ground
+  ParachuteModel --> NavigationStatus
+```
+*What it shows: a canopy's route is an aircraft's route — the same component and follower, compiled without rounding.*
+
+```mermaid
+stateDiagram-v2
+  [*] --> FreeFall
+  FreeFall --> Route : at the pull height, or earlier when falling on would cost him the route
+  Route --> Route : a waypoint within 50 m - the next leg
+  Route --> Cut : the legs left take longer than his height lasts
+  Route --> Spiral : at the landing point, too high
+  Cut --> Spiral
+  Cut --> Pattern
+  Spiral --> Pattern : the pattern just fits
+  Pattern --> Flare : downwind from 300 m, base from 130 m, final from 80 m
+  Flare --> [*]
+```
+
+| decision | reason |
+|---|---|
+| a HAHO jump is not a setting: he pulls while the route still has 30 % of its time to spare | one rule gives both: a long route opens him high, a short one lets him fall to 1 100 m (HALO) |
+| the pattern is planned at 30 % brakes | room to fly faster and slower, so height errors are trimmed, not turned away |
+| in still air he lands facing east | any fixed direction will do; one that follows him around would never settle |
+| killed under the canopy ⇒ nobody steers | he comes down at the canopy's own sink where it takes him (S7) |
+| `ParachuteModel.Of` merges a type's figures once | it built a new record for every jumper every frame (also §11.8 D) |
+| ⛔ rejected: keep the ground-frame glide solution and add a pattern to it | it has no answer for a wind faster than the canopy, and circling in a wind drifted him off his point |
+
+### 10.10 CE-13157 `CanopyTeamFlight` — how it is built *(behaviors `2026-12-23`; build-state: READY-TO-BUILD; AB-5 approved, the mechanics are behaviors' call)*
+
+📐 **INVENTORY** (`2026-12-23`, grep — the graph predates aero's §10.9): `SquadAirborneExit{Behavior,Play,Maneuver,Params}` (`Brains/AirborneDrillBehaviors.cs:351-584`: the
+stick planned on a `Drop` leg, one man per release point, `Disembark` JumpOut with his landing point, then the ring at the rally), `AssembleAfterDrop` (`:586`),
+`ReleasePoint.For` (`Motion/DescentModels.cs:145`), `FollowRoute` + `FollowRouteParamsJsonDto { routeEntityId: EntityLink }` (`CgfNodes.cs:719`), `MemberOrderKind`
+(`SquadManeuverRunner.cs:37-64` — Hold … Stay, no route), aero's §10.9 (a man whose intent is `FollowRoute` flies it under canopy; the LAST waypoint is his landing point;
+`RouteCut`; `Landed` + `Arrived`). The scenarios: `ab-haho-team` (S4), `ab-halo-team` (S5) — the order `CanopyTeamFlight { routeEntityId }` on the TEAM, given while aboard.
+
+```mermaid
+classDiagram
+  class CanopyTeamFlight { <<NEW behaviour, InfantrySquad>> routeEntityId ; runs the SquadAirborneExit play in ROUTE mode }
+  class SquadAirborneExitPlay { <<existing play>> + route mode: no Drop leg, the stick released for the route's FIRST waypoint }
+  class SquadAirborneExitParams { <<existing>> + RouteNid, RouteFirst, RouteLast }
+  class MemberOrderKind { <<existing enum>> + FollowRoute appended }
+  class SquadManeuverRunner { <<existing>> issues FollowRoute as the man's FollowRoute behaviour }
+  class FollowRoute { <<existing behaviour>> the man's intent FollowRoute, the route's id }
+  class ParachuteModel { <<aero, §10.9>> flies the route under canopy }
+  class ReleasePoint { <<existing>> For(first waypoint) }
+  CanopyTeamFlight --> SquadAirborneExitPlay : the same play
+  SquadAirborneExitPlay --> SquadAirborneExitParams
+  SquadAirborneExitPlay ..> ReleasePoint : aimed at the first waypoint (AB-8)
+  SquadAirborneExitPlay ..> MemberOrderKind : FollowRoute once under canopy
+  SquadManeuverRunner ..> FollowRoute
+  FollowRoute ..> ParachuteModel : the man's NavigationIntent
+```
+*What the picture shows: no second jumpmaster — the TEAM flight is the stick play in a ROUTE mode (ruling 9: one implementation of "the stick leaves"); the only new
+pieces are the mode, one member-order kind and the behaviour name.*
+
+```mermaid
+sequenceDiagram
+  participant T as the team - CanopyTeamFlight (the stick play, route mode)
+  participant H as the UH-60 - its own route
+  participant M as each man
+  participant P as his ParachuteModel (aero)
+  T->>T: plan: the leg = the aircraft's track now, each release point aimed at the route's FIRST waypoint
+  loop one man per interval, at his release point
+    T->>M: Disembark JumpOut
+  end
+  M->>P: free fall, then the canopy (aero: opens by itself)
+  T->>M: FollowRoute - the canopy route (once he is coming down)
+  P->>P: leg by leg, RouteCut if short, the landing point = the LAST waypoint
+  P-->>T: Landed
+  T->>M: his spot in the ring round the LAST waypoint (the play's own assembling)
+```
+
+| rule | value | why |
+|---|---|---|
+| the team's spacing *(aero, `2026-12-23`; ⛔ supersedes "the exit interval on one route", whose first flight brought every pair within 15 m)* | **the stack, planned in the air:** the man after opens 45 m higher (`ParachuteModel.StackHeight`) and flies the WHOLE route in his own lane 30 m to the side (`LaneMetres`, `ParachuteModel.Lane`: his jump aim lies beside the first waypoint, on `CanopyFlight.PatternSide`) | nobody looks at anybody (AB-5): equal canopies sink alike, so the height stays. The lanes help on the straight legs and give each his own landing spot; in the circle over the point only the height does |
+| what had to be equal for that | a team reckons its opening from the first waypoint, not from each man's place; the circle is flown at 0.3 turn and at the pattern's own brakes | 📐 else: the later man is farther on, opens lower, ends level · a steep unbraked circle sinks 4.9 m/s against the pattern's 3.9, so the man above caught up with the first to join the pattern |
+| measured | 6 jumps (high / low opening, 5 winds) × 3 gaps (1, 2, 3 s) at 35 m/s, and 1 s at 67 m/s: never under 20 m | rail `CE13157_ATeamOnOneRoute_StaysApart` |
+| against AB-5's numbers (R-4432) | above the man ahead: yes, 45 m, not 15 (a man joining the pattern loses some of it) · 30 m BEHIND: not flown, 30 m beside · spots 30 m apart, not 15 | the user's call |
+| the landing points | the last waypoint shifted by the same offset; then the ring round the last waypoint, on foot | own spots 30 m apart |
+| given while riding *(aero, `2026-12-23`)* | `SquadSopConditions.Riding` is false while the squad's task, running or paused, is `CanopyTeamFlight` | first flight: the SOP's `SquadRide` paused the order from the first instant and nobody jumped |
+| given with the scenario *(aero, `2026-12-23`)* | waits up to 5 s for its route and for a man aboard | both arrive after the order's first tick, and the play fails for good without a carrier |
+| the release | `ReleasePoint.For(the FIRST waypoint)` for every man, the leg the aircraft's track at plan time (AB-8) | the stick play's own law |
+| ⛔ parallel | the play writes its own state; each man's FollowRoute is an ORDER | the parallel rule |
+
 ## 11. Heavy drop and the full cycle — a C-130 drops two Humvees and a squad, which drives off and clears a house *(`2026-12-22`)*
 
 🔒 **User, `2026-12-22`:** *"Is C-130 capable of dropping a vehicle with its own parachute? … I would like to create a scenario where a flying C-130 drops
@@ -1024,7 +1128,7 @@ sequenceDiagram
 | **CE-13165** | H6 — the plan on a body-less platoon HQ above squad Alpha; boarding by fire team with the driver / gunner roles and a give-up; the drive by the built `PlatoonConvoy` | F6–F9, R3 | behaviors |
 | **CE-13166** | H7 — the cargo canopies drawn: the editor (`DescentDraw`) and the IG (`CargoDrop` on the wire) | a frame rail; a NOTE back from unreal-ig | ui + unreal-ig |
 
-### 11.10 CE-13166 (H7), the editor half — what `DescentDraw` draws for a `CargoDrop` *(ui `2026-12-22`; mockup only — the build waits on CE-13161)*
+### 11.10 CE-13166 (H7), the editor half — what `DescentDraw` draws for a `CargoDrop` *(ui; ✅ BUILT `2026-12-23` — as built below)*
 
 📄 Mockup: [`cargo-canopies.svg`](cargo-canopies.svg) (`scripts/gen-cargo-canopies-mockup.py`).
 
@@ -1037,3 +1141,172 @@ sequenceDiagram
 | platform | 5.6 × 2.8 × 0.35 m under a HMMWV (4.6 × 2.2 m), with its honeycomb; sized from the carried vehicle's box, so a larger load gets a larger one |
 | skirt height | 20 m above the deck |
 | phases | as the personnel canopy: they grow from streamers while deploying, and collapse onto the ground behind the platform on landing |
+
+**As built** (`DescentDraw.CargoCanopies` / `CargoPlatform` pure; `EntityBodyLayer3D.DrawCargoDrop` places them):
+
+| descent / rig | drawn |
+|---|---|
+| `Exit` (on its rollers down the hold) | the platform only — the canopies are packed |
+| `Deploying` | the three grow from streamers over `CargoDrop.OpenSeconds` (4 s) |
+| `Canopy` | open, as the table above |
+| `Landed` | they collapse behind the platform over 1.2 s, the lines and confluence coming down with them; gone when the descent is removed (`LandingSeconds` 2 s) |
+| no descent, `CargoRig` touched down and not freed | the platform stays under it |
+| freed (`DeRigged01` 1), or never dropped | nothing |
+| `CargoRig.FailedCanopies` | the last N stay streamers |
+
+⭐ Drawn before the screen-size band, so the canopies show when the vehicle is a few pixels; 0 B per steady frame. Rails: `Map3DFrameRail.CE13166_ACargoDrop_…` (red-proved), `Map3DTests.CE13166_CargoCanopies_…`.
+
+### 11.11 CE-13159 (H0) — the C-130 flies *(`aero`, `2026-12-22`; build-state: BUILT, rail `CE13159_…`)*
+
+| point | as built | why |
+|---|---|---|
+| flight | fixed wing: stall 50, cruise 150, bank 30°, climb 9 m/s, Vr 58, approach 65; the run-in's 67 m/s is 1.3 × its stall | public figures, rounded; ⚠ a mid-weight aircraft's runs |
+| brain | `PlaneSop` (Airfields §19), the dispenser its only mount | it goes home like the other planes |
+| seats | the twelve backend declared (CE-3622), now with PLACES: four along the left wall ahead of the platforms, eight on the flight-deck platform | 📐 two HMMWVs (4.6 m each) fill the hold from x −5.6 to 4.1 of its 6.5: the men cannot get past them, so the vehicles MUST leave first (R-3's order) |
+| para doors | the hold template's openings 2 (left) and 3 (right), middle x −4.55, 0.9 m wide, 2.1 m high; exits `RopeAnchors` 0 / 1 just outside them | ⚠ PROVISIONAL. The NOTE's x −7.9 was for the hold before CE-12042: the hinge is now at x −5.6, so −7.9 is behind the aircraft's floor. unreal-ig's measurements replace it |
+| ⛔ the doors have NO seat role | the NOTE asked for `Passenger` | a role opens its door for everyone who boards or leaves; parked, the sill is 1 m up. The drop opens them (CE-13163) |
+
+### 11.12 CE-13161 (H2) — the cargo descent and `CargoRig` *(`aero`, `2026-12-23`; build-state: BUILT, rails `CE13161_…`)*
+
+```mermaid
+classDiagram
+  class CargoRig { <<NEW component, recorded, saved, dtCargoRig 279>> sink · rating · failed canopies · de-rig time and progress · touchdown speed }
+  class CargoDrop { <<NEW>> Start · the extraction, the canopies, the touchdown }
+  class CargoRigSystem { <<NEW, on the motion node>> two men within 5 m free it }
+  class Descent { <<existing, grows>> Kind CargoDrop }
+  class ParachuteModel { <<existing>> hands a CargoDrop over }
+  class CarKinematicsSystem { <<existing, grows>> a rigged vehicle stands still }
+  ParachuteModel --> CargoDrop
+  CargoDrop --> Descent
+  CargoDrop --> CargoRig : the touchdown
+  CargoRigSystem --> CargoRig : the progress
+  CarKinematicsSystem ..> CargoRig
+```
+*What it shows: one component with one writer, the node that moves the vehicle; the brains only read it.*
+
+```mermaid
+stateDiagram-v2
+  [*] --> Exit : released - its place in the hold is remembered
+  Exit --> Deploying : clear of the ramp's lip, or its aircraft is gone
+  Deploying --> Canopy : 4 s
+  Canopy --> Landed : 8 m/s under three canopies
+  Landed --> Rigged : 2 s - a vehicle again, but it cannot move
+  Rigged --> Free : two men beside it for its de-rig time
+```
+
+| decision | reason |
+|---|---|
+| the de-rig runs on the motion node, not in the vehicle's brain (⛔ §11.8 B6) | one writer for the whole component and no message between brain and motion; ⇒ behaviors' CE-13164 only waits for `DeRigged01` = 1 |
+| above the platform's 8.5 m/s: at least half its health (it will not drive), all of it at 1.5 × | A7 asked for a named rule |
+| two canopies sink at 9.8 m/s, one at 13.9, none at 60 | the drag is the canopies' area; R1 can fail (C) |
+| a load's place in the hold is kept in `Descent.Target` | a load means to land nowhere; measured each frame against a moving aircraft it slipped out in 0.1 s (the rail's first run) |
+| ⚠ component ids: `CargoRig` took 501; only 504, 509 and 510 are left of 512 | the next lanes need a bigger table: for the coordinator |
+
+### 11.13 CE-13162 / CE-13163 (H3, H4) — the hold, the release, the drop run *(`aero`, `2026-12-23`; build-state: BUILDING; rails `AirDropTests`, `CE13161_…`)*
+
+```mermaid
+classDiagram
+  class AirDrop { <<NEW behaviour of the CargoPlane class>> the run · the dispatcher over the manifest }
+  class LocomotionMoveTo { <<existing>> dropRun: true }
+  class NavigationMode { <<existing, grows>> DropRun 11 }
+  class FixedWingModel { <<existing, grows>> flies it as a point, reports Dropping }
+  class ReleasePoint { <<existing>> one formula for every load }
+  class Embarkation { <<existing, grows>> ExitIntoDescent with the time it was raised }
+  class StartDescentCommand { <<existing, grows>> RaisedAt }
+  class CargoDrop { <<existing>> Release - out of the hold }
+  class DisembarkEntityCommand { <<existing>> JumpOut by a para door }
+  class VehicleOpenings { <<existing>> the ramp and the doors asked open }
+  AirDrop --> LocomotionMoveTo
+  LocomotionMoveTo --> NavigationMode
+  NavigationMode --> FixedWingModel
+  AirDrop --> ReleasePoint
+  AirDrop --> Embarkation : a vehicle - ExitKind.RollOut
+  AirDrop --> DisembarkEntityCommand : a man
+  AirDrop --> VehicleOpenings
+  Embarkation --> StartDescentCommand : when another node owns its position
+  Embarkation --> CargoDrop
+```
+*What it shows: no new message. A vehicle leaves by the road a jumper's descent already takes, a man by the road a dismount takes.*
+
+```mermaid
+sequenceDiagram
+  participant A as AirDrop - the C-130's brain
+  participant P as after the brains' phase
+  participant O as the owner of the load's position
+  A->>A: to the start of the run, or straight on when already on its line
+  A->>P: 8 s before the first release - ramp and doors asked open
+  loop the manifest
+    A->>A: past this load's release point, and the gap has passed
+    A->>P: release it
+    P->>O: a vehicle - RollOut, raised at this time
+    O->>O: no longer Aboard, CargoDrop from its place in the hold
+    P->>O: a man - JumpOut, his landing point
+  end
+  A->>A: empty - done
+```
+
+| decision | reason |
+|---|---|
+| no new `ReleaseCargo` message (⛔ §11.8 A5) | `StartDescentCommand` already goes to the owner of a body's position; it gained `RaisedAt`, so a late order finds the load that far down the hold |
+| off its line by more than 100 m at the first release point ⇒ round again, three runs at most | B3 |
+| the men land on a 30 m ring round the point (golden-angle places) | any number spread evenly; their canopies fly them there |
+| a layout door opens on a MOVING aircraft | the rule "no door opens on a moving vehicle" was for the bus; these are jump doors |
+| a rigged vehicle still marks itself `Aboard` while it is held | held still by an early exit it never joined the hold, and the aircraft would have left it in the air |
+| ⚠ NOT built: the ramp opening to LEVEL in flight | it turns to its one lowered angle (down to the ground); drawing only |
+| `SquadAirborneExit` does not start for a plane (`CarrierDropping`) | R-2. First flight: it took the aircraft's course for its drop leg and sent all nine men out at once |
+| the dispatcher waits up to 5 s for a rigged vehicle standing in its hold to be `Aboard` | its own first step marks it. First flight: both were crossed off at the first instant |
+| a plane whose drop run ended reports `Idle` | the phase `Dropping` stood on and kept everything keyed on it active |
+
+### 11.14 CE-13164 / CE-13165 (H5, H6) — the platoon's ground plan *(`behaviors`, `2026-12-23`; build-state: BUILT — `ab-c130-heavy-drop-raid` passes every row)*
+
+⭐ INVENTORY *(queries run `2026-12-23`)*: `search_code` `AirborneJump` → only the scenario and a name, no behaviour · `grep` `[Behavior(BehaviorNames.SquadEmbark|SquadDismount|ClearBuilding` → `Classes = InfantrySquad`, all three plays of `SquadManeuverRunner.Tick`, whose roster is the commander's OWN (a platoon HQ's members are squads) · `UnitRelayBehaviors.Relay` (CE-8307) → ⭐ the one relay: an order passed on to every child, done when none still runs it · `PlatoonConvoyBehavior.RiddenVehicle` → ONE vehicle per squad · `PlatoonConvoyParamsJsonDto` → a `Route` entity only (the scenario's `Destination` was not a field) · `CargoRigSystem` (aero, CE-13161) → the de-rig is BUILT on the vehicle's side · `EmbarkNodeParams.Role` (CE-2176) → the seat role exists, the `Embark` DTO did not carry it.
+
+```mermaid
+classDiagram
+  class AirborneJump { <<NEW>> waits: every man under the unit down, out of any carrier }
+  class SquadManeuverRunner { <<existing, grows>> TickOrPassDown }
+  class UnitRelayBehaviors { <<existing, grows>> Relay by kind · RelayPlay by name }
+  class AssembleAfterDrop { <<existing, grows>> Vehicles - a ring round each, done when none is rigged }
+  class SquadEmbark { <<existing, grows>> Vehicles - one per fire team, a driver and a gunner each }
+  class Embark { <<existing, grows>> Role }
+  class SquadDismount { <<existing>> }
+  class ClearBuilding { <<existing>> }
+  class PlatoonConvoy { <<existing, grows>> every vehicle a squad rides }
+  class CargoRigSystem { <<existing, aero>> }
+  SquadManeuverRunner --> UnitRelayBehaviors : a unit over units
+  AssembleAfterDrop --> SquadManeuverRunner
+  SquadEmbark --> SquadManeuverRunner
+  SquadDismount --> SquadManeuverRunner
+  ClearBuilding --> SquadManeuverRunner
+  SquadEmbark --> Embark : Role
+  AssembleAfterDrop ..> CargoRigSystem : reads CargoRig
+```
+*What it shows: one new behaviour; every other step is an existing play that a platoon HQ passes down to its squads through the existing relay.*
+
+```mermaid
+sequenceDiagram
+  participant H as Raid Platoon (HQ, the plan)
+  participant S as squad Alpha
+  participant V as HMMWV 1 / 2
+  H->>H: AirborneJump - waits until all nine are down
+  H->>S: AssembleAfterDrop {Vehicles} (passed down)
+  S->>S: men round the vehicles as each lands
+  V->>V: CargoRigSystem - two men beside it, 30 s
+  S-->>H: done - all at their spots, none rigged
+  H->>S: SquadEmbark {Vehicles} (passed down)
+  S->>V: leader + first team -> HMMWV 1, the rest -> HMMWV 2, a driver and a gunner each
+  H->>V: PlatoonConvoy - the column to the route's end
+  H->>S: SquadDismount, then ClearBuilding (passed down)
+```
+
+| decision | reason |
+|---|---|
+| ⭐ a squad play given to a unit whose live roster is all units is PASSED DOWN: the same play, by name, with the same params, to every child, through `UnitRelayBehaviors` (one relay, CE-8307); done when no child still runs it | the plan sits on the HQ (R-1), the plays are squad plays; ⛔ not a second copy of each play at platoon level. Opt-in per play (`TickOrPassDown`): AssembleAfterDrop, SquadEmbark, SquadDismount, ClearBuilding — ⛔ never every play: platoon plays use the runner with squads as members on purpose |
+| `AirborneJump` only waits (B2); a give-up after its time (0 ⇒ 900 s) | the manifest on the aircraft is the one source of who jumps |
+| AssembleAfterDrop `Vehicles`: man i rallies round vehicle i mod n (4 m ring), sent there once he and it are both down; done when everyone holds his spot AND no vehicle is still rigged | B6: the de-rig is the vehicle's own step; the squad only has to stand beside it |
+| SquadEmbark `Vehicles`: the roster split in contiguous groups, one per vehicle (a composed squad's order is leader, A team, B team ⇒ by fire team, A3); in each group the first man who is not the leader takes the driver's seat, the next the gunner's | A3; the leader never drives. Done when every man is aboard ONE of them; the existing time limit is the give-up |
+| the scenario drives a ROUTE (a route entity DZ → dismount point) | the built `PlatoonConvoy` reads only a route (§11.8 R-1 withdrew a new mounted move) |
+| `PlatoonConvoy` orders every vehicle a squad rides | one squad in two HMMWVs; ⛔ before, only the first was recorded and the second stayed |
+| ⛔ the new `vehicles` fields carry NO `[JsonIgnore]` | 📌 first live run: a `WhenWritingNull` ignore (to keep old JSON byte-identical) hid them from the scenario load's reference walk (`EntityRefRemap` skips an ignored member) — the GUIDs stayed unresolved, Alpha found no vehicle, rallied at its own centre and failed the boarding at once. Rail `CE13165_TheNamedVehicles_…` |
+| F4 judged on the ground, not on `Descent.Phase == Landed` | that phase lasts the 2 s after each landing, so all nine are never in it at once over a minute of landings (checks.json, cross-lane) |
+| measured live (probe, `2026-12-23`): `AirborneJump` ends at ~205 s with all nine down within 60 m of the point; the pass-down reaches Alpha with the HQ's params | the men leave ≥ 8 s after the platforms (~540 m on) and their canopies fly back to the ring |

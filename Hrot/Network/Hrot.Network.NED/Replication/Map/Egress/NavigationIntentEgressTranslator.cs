@@ -215,6 +215,7 @@ namespace Hrot.Map.Common.Replication.Egress
             EcsNavMode.AirCombat     => ENavigationMode.NAV_AIR_COMBAT,   // ⭐ CE-10000 (AC-2, RV-6) — mode 8 crosses the wire
             EcsNavMode.FlyIndoors        => ENavigationMode.NAV_INDOOR,       // ⭐ CE-13076 (DW-16) — mode 9 crosses the wire
             EcsNavMode.Land          => ENavigationMode.NAV_LAND,         // ⭐ CE-13137 — mode 10 crosses the wire
+            EcsNavMode.DropRun       => ENavigationMode.NAV_DROP_RUN,     // ⭐ CE-13163
             _                        => ENavigationMode.NAV_NONE,
         };
     }

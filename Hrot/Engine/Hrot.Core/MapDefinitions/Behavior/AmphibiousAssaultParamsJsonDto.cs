@@ -32,4 +32,14 @@ namespace Hrot.Map.Definitions.Behavior
         [JsonPropertyName("Home")]
         public Vector3 Home;
     }
+
+    /// <summary>⭐ <c>CE-13157</c> (Airborne §10.10) — the contract of <c>CanopyTeamFlight</c>: the canopy route the team flies (its last waypoint is the landing point).</summary>
+    [ParamsDto]
+    public struct CanopyTeamFlightParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.CanopyTeamFlight;
+
+        [JsonPropertyName("routeEntityId")]
+        public Fdp.Toolkit.Replication.EntityLink RouteEntityId;
+    }
 }
