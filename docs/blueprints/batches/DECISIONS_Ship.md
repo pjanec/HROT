@@ -9,32 +9,29 @@ related-designs:
 -->
 # DECISIONS — ship
 
-## `CE-518` — **MEASURED: halving the test thread count nearly HALVES peak memory, and the run stops aborting.** Is the wall-clock worth it? · `2026-12-23` · ⏳ OPEN, needs a decision
+## `CE-518` — **the thread count stops the ABORT but does not give a usable suite.** Measured; my first lean was wrong · `2026-12-23` · ⏳ OPEN, needs a decision
 
-**The row's own named next step** was *"set `MaxParallelThreads` 2 as a measured experiment (cost vs. OOM count over ≥ 3 runs)"*. It had never been run. It has now — twice, with the machine to itself and RSS sampled every 5 s.
+**The row's own named next step** was *"set `MaxParallelThreads` 2 as a measured experiment (cost vs. OOM count over ≥ 3 runs)"*. It had never been run. It has now — three runs, RSS sampled every 5 s.
 
-| | `MaxParallelThreads = 4` (today's setting, `AssemblyInfo.cs:8`) | `MaxParallelThreads = 2` |
-|---|---|---|
-| **peak `dotnet` RSS** | 🔴 **11.5 GiB** | ⭐ **6.5 GiB** |
-| outcome | **`Test Run Aborted`** after 426 tests (24 failed / 399 passed / 3 skipped) in **38 m 37 s** | ⭐ **no abort** — still running when a 45-minute budget cut it off |
-| the limit it runs against | the shell's cgroup memory limit, **14.3 GB** | the same |
+| run | setting | peak RSS (clean) | outcome |
+|---|---|---|---|
+| baseline | `= 4` (today, `AssemblyInfo.cs:8`) | 🔴 **11.5 GiB** | **`Test Run Aborted`** after **426 tests** (24 failed / 399 passed / 3 skipped) in **38 m 37 s** |
+| experiment 1 | `= 2` | **6.5 GiB** | no abort; cut off by a 45-minute budget |
+| experiment 2 | `= 2` | **9.0 GiB** | no abort; **ran the full 100-minute budget and still had not finished** |
 
-⇒ ⭐⭐ **the abort is memory, and the thread count is the lever.** At 4 threads the suite reaches 11.5 of 14.3 GiB and dies; at 2 it sits at 6.5 and keeps going. ⭐ It also explains why the abort point MOVES: it aborted at **158** tests earlier the same night while a worker was building alongside, and at **426** with the box free.
+⇒ ⭐ **Two findings, and the second one kills the obvious fix.**
+1. ✅ **The abort is memory, and the thread count does prevent it.** At 4 threads the suite reaches 11.5 of the shell's 14.3 GB cgroup limit and dies — twice tonight, at **158** tests with a worker building alongside and at **426** with the box free. At 2 threads it did not abort in either run.
+2. ⛔ **But at 2 threads the suite does not FINISH either** — 100 minutes was not enough, against 38 for the aborting run. ⇒ **option A below trades a suite that dies at 38 minutes for one that is still going at 100.** That is not the win the first version of this entry claimed.
 
 | option | cost | what it gives |
 |---|---|---|
-| **A — `MaxParallelThreads = 2`** (a one-line change at `AssemblyInfo.cs:8`, whose comment already says 4 is there to limit simultaneous DDS participants) | wall-clock: the suite did not finish 426 tests in 45 min at 2 threads, where 4 reached 426 in 38 m before dying | ⭐ a suite that COMPLETES. Today it never does, so its "pass" is meaningless and `CE-4006`'s rotating reds follow from it |
-| **B — leave 4 and raise the memory limit** | an environment change, not a repo one; and it is not ours to set in CI | the suite as fast as it is, if the host can carry ~12 GiB |
-| **C — find the hog** | the row already measured per-class peaks (`TimeControl` 1.5 GiB · `SimTimeSync` 1.3) and says the 9 GB hog is **not** among them alone | the real fix, and the most work |
+| ⛔ **A — `MaxParallelThreads = 2`** (one line) | 🔴 **> 100 min and still unfinished**, measured | stops the abort; ⛔ does not give a suite anyone will run |
+| **B — more memory for the host that runs it** | an environment change, not a repo one | the suite as fast as it is today, IF the host can carry ~12 GiB |
+| ⭐ **C — find what holds the memory** | the real work. The row already has per-class peaks (`TimeControl` 1.5 GiB · `SimTimeSync` 1.3) and says the 9 GB hog is **not** among them alone ⇒ it is accumulation ACROSS tests, not one fixture | a suite that both finishes and fits |
 
-⭐ **My lean: A now, C eventually.** A suite that aborts proves nothing, and three of this sweep's rows (`CE-518`, `CE-4006`, `CE-1046`) are the same disease wearing different names. ⚠ **What would flip it:** if CI already runs this suite on a host with far more memory, A buys nothing there and only costs time.
+⭐⭐ **Revised lean: C, with B as the stop-gap.** ⚠ **I previously leaned A and the third run refuted it** — A was reasoned from "the abort stops" without measuring whether anything useful happens instead. ⭐ The strongest clue for C is already in the data: one of the baseline's 24 reds is **`TheHarnessReleasesEveryWorldTests.A_full_harness_round_trip_leaves_no_world_behind`** — a *worlds-not-released* rail, red in the very run that exhausts memory. ⇒ **start there.**
 
-⛔ **Honest limits of this measurement:** ONE run each, not the ≥ 3 the row asks for; the 2-thread run was cut off by MY budget, so *"it would have finished"* is **unproven** — only *"it had not aborted by 45 minutes"* is measured.
-
-⚠⚠ **AND THE PEAK IS NOISY — a third run says so.** A second 2-thread run (100-minute budget) reached **9.0 GiB**, not 6.5.
-
-⛔⛔ **A METHOD ERROR, OWNED: the first reading of that third run said 12.0 GiB, and 12.0 was MINE, not the suite's.** 📐 Its sampler shows the run climb to 9.0 GiB by 05:17 and sit **flat at 9.0 for 32 minutes**, then climb to 10.4 and 12.0 **from 05:49** — exactly when this lane started building `Hrot.ClusterRunner.Tests` and running filtered tests on the same box. ⇒ **the clean figure for that run is 9.0**, and anything above it is contamination. ⚠ The irony is the point: **this is `CE-518`'s own disease** — the suite's memory, and its abort point, move with whatever else is on the machine (158 tests under load vs 426 free). A memory measurement must have the box to itself, and this one briefly did not. ⇒ the three figures are **11.5 (t=4) · 6.5 (t=2) · 9.0 (t=2)**, so *"halving the threads halves the memory"* is **too strong a claim from this data**: 2 threads is lower than 4 in both runs, but the spread within one setting (6.5 → 9.0) is most of the gap between settings. ⭐ This is exactly why the row asked for **≥ 3 runs per setting**, and why the earlier version of this entry overstated it. ⛔ **Do not decide on the two-run table alone** — the honest summary is *"2 threads looks lower and did not abort in either run; the effect size is not yet measured."* The run's own outcome goes in `STATUS_Ship_Bug_Sweep.md` §2 when it lands.
-
+⛔ **Limits of this measurement, said plainly:** one clean run at 4 threads and two at 2; the row asked for ≥ 3 per setting. ⚠ And a method error of mine: the third run's *first* reported peak, 12.0 GiB, was **contamination** — its sampler shows it flat at 9.0 for 32 minutes, then climbing from 05:49 when this lane started building `Hrot.ClusterRunner.Tests` on the same box. The clean figure is 9.0. ⭐ **That is `CE-518`'s own disease in miniature**: the suite's memory and its abort point move with whatever else is running, so the measurement needs the box to itself — and briefly did not.
 
 ## Should a second run in one process see the same trainee ids as the first? · `2026-12-23` · ⏳ OPEN, needs a decision (the training lane's owner)
 
