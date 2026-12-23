@@ -49,3 +49,46 @@ The table would live in `GlobalComponentIds.cs`'s header, beside the ids. ⛔ Ex
 
 ---
 _backend lane, 2026-10-19_
+
+---
+
+## ⭐⭐ ADDENDUM (ship, `2026-12-23`) — the TEST-FIXTURE half of the problem, measured
+
+🔒 **User:** *"I agree we should add the rail preventing mixing the production components with the purely test ones as then there is full id range available for purely testing ones. no widening of id space is desired."*
+
+📐 **Measured across every test assembly:**
+
+| | |
+|---|---|
+| distinct `[ComponentId(n)]` values declared in TEST assemblies | **200** |
+| of those, already duplicating a PRODUCTION id | ⛔ **~170** |
+| production ids in use (of the 512-bit mask) | **478** ⇒ only ~**34** free |
+
+⇒ ⛔⛔ **`CE-16021` and `CE-3509` are not two bad apples — collision is the NORM.** ⭐ Almost none of them fail because `ComponentTypeRegistry` (`ComponentType.cs:101-103`, process-wide static) throws only when **both** types are RESOLVED in one process, and resolution is LAZY. **Dormant by luck, not by design.**
+
+⇒ ⛔ **The obvious rail does not work:** *"a fixture may not use a production id"* goes red on ~170 fixtures at once, and ~34 free slots cannot rehouse them.
+
+### ⭐ What the two rails we HAVE actually check — and the gap
+
+| rail | checks | ⛔ does NOT check |
+|---|---|---|
+| `TestComponentIdUniquenessTests.EveryFixtureComponentId_IsUnique` | fixtures against **each other, within ONE assembly** | fixtures against **production** |
+| `…EveryGlobalComponentId_IsUnique` | production constants against **each other** | anything in a test assembly |
+
+⇒ ⭐ **nothing checks fixture-vs-production. That is the hole `CE-16021` fell through.**
+
+### ⭐⭐⭐ The shape that answers *"how do we know which is which?"* — **by DECLARATION, never by inference**
+
+⚠ Whether a fixture and a production type co-resolve depends on the execution path (📌 `CE-13176`'s `BrainReads.Declare()` pulled `RadarSignature` into a test that had never touched it), so it is **not statically decidable**. ⇒ do not try to infer *"is this a production-oriented test?"* — **have the author say it:**
+
+| the author writes | meaning | the id |
+|---|---|---|
+| `[TestComponentId]` *(no number)* | a PURE fixture: never persisted, never on the wire, lives only in this test process | **assigned dynamically at registration, from 511 DOWNWARD** |
+| `[ComponentId(n)]` in a test assembly | ⛔ a defect, unless on a short declared exemption list with a reason | — |
+| the production type itself | a test that genuinely needs production semantics | its own id, unchanged |
+
+⭐ **Then the rail is trivially static and needs no judgement:** *no type in a test assembly declares `[ComponentId(n)]`, except the exemption list.* ⭐ And the budget becomes explicit and LOUD: production grows from 0 up, fixtures from 511 down; they meet only when one process genuinely needs more than 512 live types, which **throws by name** instead of colliding silently.
+
+⚠ **The cost to weigh, stated honestly:** the registry demands explicit ids *"to ensure deterministic IDs when multiple binaries are merged into one process"* — ⭐ that reason does **not** apply to a pure fixture (nothing persists it or puts it on the wire), so the exception is narrow by construction, ⛔ but it IS an exception to a deliberate rule and belongs to backend / the user, not to one lane.
+
+_ship lane, 2026-12-23 — measurement and a lean; the decision is backend's and the user's._
