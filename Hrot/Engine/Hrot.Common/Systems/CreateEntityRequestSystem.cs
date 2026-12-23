@@ -354,6 +354,7 @@ namespace Hrot.Common.Systems
                 var seatPresets = Hrot.Common.EntityCreation.SeatPresets.ToFill(parentTemplate, allComponents);
                 // ⭐ CE-13108 — the carried load's men take the host's free passenger seats, as more presets (subordinated at 4c)
                 HashSet<int>? loadSeats = null;
+                Dictionary<int, string>? loadNames = null;
                 if (carriedLoad != null && carriedLoad.Men.Count > 0)
                 {
                     var load = Hrot.Common.EntityCreation.SeatPresets.LoadSeats(parentTemplate, carriedLoad, seatPresets, out int notPlaced);
@@ -361,6 +362,13 @@ namespace Hrot.Common.Systems
                         FdpLog<CreateEntityRequestSystem>.Warn($"[CreateEntityRequest] {pending.TkbType}: {notPlaced} of the carried load's {carriedLoad.Men.Count} men have no free passenger seat — not created.");
                     loadSeats = new HashSet<int>();
                     foreach (var (s, _) in load) loadSeats.Add(s);
+                    // ⭐ CE-13111 (W&B §10.11 D-2) — the load's men by name, in load order (LoadSeats keeps the men's order)
+                    if (carriedLoad.Names != null)
+                    {
+                        loadNames = new Dictionary<int, string>();
+                        for (int m = 0; m < load.Count && m < carriedLoad.Names.Count; m++)
+                            if (!string.IsNullOrEmpty(carriedLoad.Names[m])) loadNames[load[m].Item1] = carriedLoad.Names[m];
+                    }
                     seatPresets.AddRange(load);
                 }
                 if (seatPresets.Count > 0)
@@ -472,7 +480,7 @@ namespace Hrot.Common.Systems
                             ulong presetDis = presetTemplate?.DisType.Value ?? 0UL;
                             var presetComponents = new List<object>
                             {
-                                new Fdp.Core.EntityInfo { Name = presetTemplate?.Name ?? $"preset-{seat}", ForceId = force },
+                                new Fdp.Core.EntityInfo { Name = loadNames != null && loadNames.TryGetValue(seat, out var loadName) ? loadName : presetTemplate?.Name ?? $"preset-{seat}", ForceId = force },
                                 new Fdp.Toolkit.Behavior.Components.PresetSeatIntent { HostNetworkId = pending.NetworkId, Seat = (byte)seat },
                             };
                             // ⭐ CE-11104 (DESIGN_Player_Join D-9; user, 2026-12-12: "yes, build both") — the CREW of a PLAYABLE vehicle is playable: a PERSON created for a seat of a vehicle that carries Playable is created WITH

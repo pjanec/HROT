@@ -60,6 +60,13 @@ namespace Hrot.Map.Definitions.Behavior
         /// list), its operator flies the armed drones at the reported posts (DESIGN_Assault_Under_Fire §9.6).</summary>
         public const string DroneTeam = "DroneTeam";
 
+        /// <summary>⭐ CE-13112 (W&amp;B §10.11) — a landing force's top commander lands its STOWED squads: one <c>Lift</c> request up the chain to its ship, then
+        /// Running until every squad is out of its boat (Failure after the give-up time).</summary>
+        public const string AmphibiousAssault = "AmphibiousAssault";
+
+        /// <summary>⭐ CE-13111 (W&amp;B §10.11) — a ship's boat WAVE (a group unit created with its boats): each boat to the lane, home once its squad is out.</summary>
+        public const string BoatWave = "BoatWave";
+
         /// <summary>⭐ CE-2123 — go to a point firing at the top threat, no posture decision: a superior's MOVE order (DESIGN_Squad_Tactics §3.6).</summary>
         public const string AdvanceTo = "AdvanceTo";
 

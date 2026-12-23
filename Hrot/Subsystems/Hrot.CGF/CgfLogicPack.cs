@@ -372,6 +372,7 @@ namespace Hrot.CGF
             simList.Add(new Hrot.AI.Behaviors.Brains.DroneStrikeGroupSystem(gateOnAuthority));
             simList.Add(new Hrot.AI.Behaviors.Brains.UseJammerSystem(gateOnAuthority));   // ⭐ CE-13053 (Trench_Fighting §6) — a soldier's hand jammer: on when a drone attacks, off 20 s after the last air contact (serial: R-5)   // ⭐ CE-13088 (Drone_War §14.10) — a drone HQ's strike groups: assign, take back, dissolve
             simList.Add(new Hrot.AI.Behaviors.Brains.AirfieldUseSystem(gateOnAuthority));   // ⭐ CE-13141 (Airfields §14b) — a plane's runway: the end, the claim, the hold released when it holds the runway (serial, two passes)
+            simList.Add(new Hrot.AI.Behaviors.Brains.ShipToShoreSystem(gateOnAuthority));   // ⭐ CE-13111 (W&B §10.11) — a ship answers its Lifts (a boat wave) and takes its empty boats back (serial)
             // ⭐ CE-2372 (AQ105 B, R-2080) — the squad calls whose moment happens in engine code: a new contact, a throw, a reload, a man down.
             simList.Add(new Hrot.AI.Behaviors.Brains.CalloutSystem(gateOnAuthority));
             simList.Add(_routeContextSystem);
