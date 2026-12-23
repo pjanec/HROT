@@ -122,6 +122,11 @@ public sealed class GroundFeatureDetailsViewTests
         Assert.Equal(90f, GroundFeatureDetailsView.HeadingOfBearing(270f));
         Assert.Equal(0f, GroundFeatureDetailsView.BearingOf(0f));
         Assert.Equal(180f, GroundFeatureDetailsView.BearingOf(180f));
+
+        // ⭐ CE-6592 — the bunker's Earth row names its own roof (it read "under ≥ 1 m of earth", against its 0.7 m roof); the buried kinds keep their cover
+        Assert.DoesNotContain("1 m of earth", GroundFeatureDetailsView.EarthOf("bunker"));
+        Assert.Contains("roof", GroundFeatureDetailsView.EarthOf("bunker"));
+        Assert.Equal("under ≥ 1 m of earth", GroundFeatureDetailsView.EarthOf("side-dugout"));
     }
 
     /// <summary>
