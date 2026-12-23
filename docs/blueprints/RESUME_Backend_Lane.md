@@ -2,7 +2,7 @@
 state: LIVE
 updated: 2026-12-23
 current-answer: §1 START HERE, then §2 the queue
-stale-below: nothing
+stale-below: nothing — ⛔ the PREVIOUS resume doc (updated 2026-11-11, 671 lines: terrain authoring 1+2, scenario presets, checkpoint / dry-run restore, the struct editor, replay review — all finished programmes) was replaced on 2026-12-23; read it in git: `git show ee9602faac~1:docs/blueprints/RESUME_Backend_Lane.md`
 related-designs:
   - ../designs/naval/DESIGN_Swimmers_On_The_Navmesh.md — the NEXT work (revision 3; S-0 first)
   - ../designs/motion-models/DESIGN_Motion_Domains.md — §5l amphibians (CE-3815), designed, not broken into items
