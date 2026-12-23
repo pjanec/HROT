@@ -485,8 +485,17 @@ and a burst inside breaches the inner walls in reach. Added:
 | `/combat/detonations` rows carry **`buildingBreaches`** ⇒ the breach cue is `on: blast, where: {buildingBreaches: [contains, "frame/"]}` | no new cue kind |
 
 ✅ Rails `FrameReaderTests.CE3755_…` (two); scenario `nv-lcm-he-hole`. ⚠ **Effect on others:** rockets now burst on every vehicle with a layout (bus, truck, train,
-ship, C-130) — `bus-firefight-moving` F5 reworded (the casualties are the RPGs', the window hit no longer happens in that run). ⚠ Not modelled: a shaped charge's
-jet after the burst, and a warhead round's direct armour hit on a layout vehicle (the vehicle takes the blast only).
+ship, C-130) — `bus-firefight-moving` F5 reworded (the casualties are the RPGs', the window hit no longer happens in that run). ⛔ SUPERSEDED for a SHAPED charge by CE-3798 (below); an HE round's direct armour hit stays unmodelled (the vehicle takes its blast only).
+
+⭐ **CE-3798 — the shaped charge's jet** *(backend `2026-12-23`)*: a HEAT round stopped on a hull publishes ONE notification ON the vehicle at the burst — the direct
+hit (judged against the face's `…Ce` armour, as on a tank) and the burst. The jet's penetration is the round's own (`BallisticProjectile.Penetration`; `WarheadDto`
+states none). Past that face's CE armour it goes on along the travel to the parts inside (`InnerParts.Walk`, weakened by inner walls). An HE round keeps only its burst.
+⭐ **CE-3802 — one warhead, one burst:** a part met INSIDE is marked `HasBodyPart = OnInnerPart` (2, on the existing byte: no layout, wire or recording change) and
+every reader that makes a BURST effect of a notification skips it by the one test `DetonationNotification.IsInnerPart`: area effect, napalm, sound, shelled areas,
+burst memory, the aggregate sink, traffic panic, and the drawn explosion (live 3-D and the film through `EffectRules`, the player's 2-D explosion). Kept per part:
+damage, the combat report, aimed-shot / target / archery records, and the wire (`HasBodyPart` = 2 travels, so remote nodes skip alike). ⚠ An image generator
+outside this repo draws from the wire and must skip value 2 itself — not verified.
+✅ Rails `FrameReaderTests.CE3798_…`, `BodyPartDamageTests.CE3791_…` (its CE-3802 row).
 
 ### 5l AS BUILT — CE-3768, inside a moving frame *(backend `2026-12-23`)*
 

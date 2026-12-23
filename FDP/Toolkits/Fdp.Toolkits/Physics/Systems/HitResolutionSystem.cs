@@ -243,7 +243,7 @@ namespace Fdp.Toolkit.Physics.Systems
                     Shooter = hit.IgnoreEntity, Round = round, Target = hit.HitEntity,
                     HitX = hits[i].At.X, HitY = hits[i].At.Y, HitZ = hits[i].At.Z,
                     Penetration = hits[i].Penetration, Damage = hits[i].Damage, Ammo = ammo,
-                    OriginalShooter = originalShooter, HasBodyPart = 1, BodyPart = hits[i].Part, Face = (byte)hits[i].Face,
+                    OriginalShooter = originalShooter, HasBodyPart = DetonationNotification.OnInnerPart, BodyPart = hits[i].Part, Face = (byte)hits[i].Face,
                     RequestId = requestId, BurstIndex = burstIndex,
                 });
         }

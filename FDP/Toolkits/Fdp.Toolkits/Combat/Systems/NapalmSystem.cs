@@ -47,7 +47,7 @@ namespace Fdp.Toolkit.Combat.Systems
             for (int i = 0; i < events.Length; i++)
             {
                 ref readonly var evt = ref events[i];
-                if (evt.IsRemote || evt.Ammo == 0) continue;
+                if (evt.IsRemote || evt.Ammo == 0 || evt.IsInnerPart) continue;   // ⭐ CE-3802
                 if (CombatTkb.WarheadOf(repo, evt.Ammo) is not { Kind: Fdp.Toolkit.Tkb.Domain.WarheadKind.Incendiary, AreaLengthM: > 0f, AreaWidthM: > 0f } w) continue;
                 var at = new Vector3(evt.HitX, evt.HitY, evt.HitZ);
                 var axis = Axis(evt.TravelX, evt.TravelY);

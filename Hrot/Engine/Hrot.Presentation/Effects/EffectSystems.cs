@@ -191,6 +191,7 @@ public sealed class EffectSpawnSystem : IEcsModuleSystem
         {
             foreach (ref readonly var hit in view.ReadEvents<DetonationNotification>())
             {
+                if (hit.IsInnerPart) continue;   // ⭐ CE-3802 — no bang, explosion or hit record of its own: the hull hit carries them
                 var point = new Vector3(hit.HitX, hit.HitY, hit.HitZ);
                 // ⭐ CE-1215 (§8j H-1, H-2) — a round that met someone: the first-person hit marker and damage arc read it
                 if (hit.Target != Entity.Null && RecordsHits)   // ⭐ CE-4148 — nothing recorded while every HUD reader of it is off

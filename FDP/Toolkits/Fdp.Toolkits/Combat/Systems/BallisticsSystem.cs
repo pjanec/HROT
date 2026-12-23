@@ -192,7 +192,10 @@ namespace Fdp.Toolkit.Combat.Systems
                     if ((proj.Warhead & WarheadRound.Area) != 0 && (proj.Warhead & (WarheadRound.Spent | WarheadRound.TimeFuze)) == 0
                         && currentTick - proj.StoppedTick >= CombatConstants.ContactHitWaitTicks)
                     {
-                        BurstWhereStopped(repo, in proj, repo.GetComponent<SimTransform>(entity).Position, shot, currentTick, entity);
+                        var burstAt = repo.GetComponent<SimTransform>(entity).Position;
+                        if (!proj.JetTarget.IsNull && repo.IsAlive(proj.JetTarget) && terrain != null)
+                            BurstOnHullWithJet(repo, cmd, terrain, in proj, burstAt, shot, currentTick, entity);
+                        else BurstWhereStopped(repo, in proj, burstAt, shot, currentTick, entity);
                         if (!BeginVenting(ref proj)) repo.DestroyEntity(entity); else NoteLying(repo, entity);   // ⭐ CE-3236 (B-14, VC-1) — a canister vents where it lies (⭐ CE-4649: and counts as lying)
                         continue;
                     }
@@ -304,7 +307,15 @@ namespace Fdp.Toolkit.Combat.Systems
                     {
                         float length = System.Numerics.Vector3.Distance(proj.PreviousPosition, tf.Position);
                         float atHull = length > 1e-4f ? System.Numerics.Vector3.Distance(proj.PreviousPosition, hulls[0].At) / length : 0f;
-                        if (!stopped || atHull < stopT) { stopped = true; stopT = atHull; }
+                        if (!stopped || atHull <= stopT + 1e-4f)
+                        {
+                            stopped = true; stopT = atHull;
+                            // ⭐⭐ CE-3798 — a SHAPED charge sends its jet on: remember the hull, and the round as it ARRIVED at the plate (its own penetration is the jet's)
+                            if (CombatTkb.PenetratorOf(repo, proj.Ammo) != Penetrator.Kinetic)
+                            {
+                                proj.JetTarget = hulls[0].Body; proj.FrontDamage = hulls[0].Damage; proj.FrontPenetration = hulls[0].Penetration;
+                            }
+                        }
                     }
                     if (hulls.Count > 0 && (proj.TerrainFlags & 4) == 0 && (proj.Warhead & WarheadRound.Area) == 0)
                     {
@@ -562,7 +573,7 @@ namespace Fdp.Toolkit.Combat.Systems
                     Shooter = proj.Shooter, Round = round, Target = h.Body,
                     HitX = hits[i].At.X, HitY = hits[i].At.Y, HitZ = hits[i].At.Z,
                     Penetration = hits[i].Penetration, Damage = hits[i].Damage, Ammo = proj.Ammo,
-                    HasBodyPart = 1, BodyPart = hits[i].Part, Face = (byte)hits[i].Face,
+                    HasBodyPart = DetonationNotification.OnInnerPart, BodyPart = hits[i].Part, Face = (byte)hits[i].Face,
                     OriginalShooter = proj.OriginalShooter, RequestId = proj.RequestId, BurstIndex = proj.BurstIndex,
                 });
         }
@@ -695,6 +706,38 @@ namespace Fdp.Toolkit.Combat.Systems
             });
             if (shot != null) ShotLog.End(shot, ShotOutcome.Detonated, tick, at);
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3798</c> (Vehicles_With_Decks §3c) — a SHAPED charge that burst on a vehicle's hull: ONE notification, ON the vehicle, at the burst (so it is both the
+        /// direct hit — judged against the face's <c>…Ce</c> armour by the damage step, as on a tank — and the burst), then the JET: through that face's CE armour and on
+        /// along the round's travel to the parts inside (the one walk, weakened by the inner walls). The part hits are not bursts (CE-3802).
+        /// </summary>
+        private static void BurstOnHullWithJet(EntityRepository repo, Fdp.Interfaces.IEntityCommandBuffer cmd, Fdp.Toolkit.World.IWorldQuery terrain,
+                                               in BallisticProjectile proj, System.Numerics.Vector3 burst, ShotRecord? shot, uint tick, Entity round)
+        {
+            System.Numerics.Vector3 plate = proj.PreviousPosition;
+            var travel = plate - burst;
+            if (travel.LengthSquared() < 1e-10f) { BurstWhereStopped(repo, in proj, burst, shot, tick, round); return; }
+            var dir = System.Numerics.Vector3.Normalize(travel);
+            repo.Bus.Publish(new DetonationNotification
+            {
+                Shooter = proj.Shooter, Target = proj.JetTarget, HitX = burst.X, HitY = burst.Y, HitZ = burst.Z, Ammo = proj.Ammo, Round = round,
+                Penetration = proj.FrontPenetration, Damage = proj.FrontDamage, OriginalShooter = proj.OriginalShooter,
+                RequestId = proj.RequestId, BurstIndex = proj.BurstIndex, TravelX = dir.X, TravelY = dir.Y, TravelZ = dir.Z,
+            });
+            if (shot != null) ShotLog.End(shot, ShotOutcome.Detonated, tick, burst);
+            if (!repo.HasComponent<SimTransform>(proj.JetTarget)) return;
+            var facing = ArmorModel.FacingOfArrival(repo.GetComponentRO<SimTransform>(proj.JetTarget), dir);
+            float armour = ArmorModel.ArmourFor(CombatTkb.PlatformOf(repo, proj.JetTarget), facing, CombatTkb.PenetratorOf(repo, proj.Ammo))
+                           * LethalityScales.Armour(repo);
+            float damage = proj.FrontDamage, penetration = proj.FrontPenetration;
+            if (!TerrainPenetration.Cross(armour, ref damage, ref penetration)) return;   // the plate stopped the jet
+            var past = new BodyHit(proj.JetTarget, plate + dir * JetPastPlateM, damage, penetration);
+            StrikeInnerParts(repo, cmd, terrain, in past, dir, round, in proj);
+        }
+
+        /// <summary>The jet is followed from this far past the face it struck (m): past the plate, whose armour is already paid.</summary>
+        private const float JetPastPlateM = 0.3f;
 
         /// <summary>⭐ <c>CE-2203</c> — the delayed impact burst of a round waiting at <paramref name="burst"/> (its stop point is its
         /// <c>PreviousPosition</c>, the burst stands off it back along the flight): the travel is the flight's, toward the stop point.</summary>
