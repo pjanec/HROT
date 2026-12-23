@@ -269,7 +269,7 @@ namespace Fdp.Toolkit.Motion
         /// <summary>A free fall's terminal speed (belly), m/s; how fast he tracks across while falling.</summary>
         public const float FreeFallMps = 55f, TrackMps = 15f;
         /// <summary>The spiral: the turn it is flown at, and how far from the point it may drift before turning back.</summary>
-        public const float SpiralTurn = 0.7f, SpiralRadiusM = 60f;
+        public const float SpiralTurn = 0.3f, SpiralRadiusM = 60f;
         /// <summary>A round canopy's slip toward the point (m/s); the height it starts its landing roll (m).</summary>
         public const float RoundSlipMps = 1.5f, RoundLandingM = 1f;
         public const float BankLagSeconds = 0.5f, FlareSeconds = 1f;
@@ -333,7 +333,9 @@ namespace Fdp.Toolkit.Motion
             // ⭐ CE-13154 (AB-1) — a route flown under canopy: its last waypoint is the landing point, the ones before it are flown through
             var route = intent.Mode == NavigationMode.FollowRoute && intent.RouteEntityId != 0 ? RotorcraftModel.PathOf(in f) : null;
             if (route != null && (route.IntentId != intent.IntentId || route.Points.IsDefaultOrEmpty)) route = null;
-            if (route != null) { target = route.Points[^1]; hasTarget = true; }
+            bool team = false;
+            var lane = route != null ? Lane(d.Target, route, out team) : Vector2.Zero;
+            if (route != null) { target = route.Points[^1] + new Vector3(lane, 0f); hasTarget = true; }
 
             switch (d.Phase)
             {
@@ -373,14 +375,16 @@ namespace Fdp.Toolkit.Motion
                     var track = Vector2.Zero;
                     if (hasTarget)
                     {
-                        var toward = route != null ? route.Points[0] : target;   // ⭐ CE-13156 (AB-6) — toward the route's FIRST waypoint
+                        var toward = route != null ? route.Points[0] + new Vector3(lane, 0f) : target;   // ⭐ CE-13156 (AB-6) — toward the route's FIRST waypoint
                         var to = new Vector2(toward.X - pos.X, toward.Y - pos.Y);
                         if (to.LengthSquared() > 1f) track = Vector2.Normalize(to) * MathF.Min(TrackMps, to.Length() / 4f);
                     }
                     var h = Approach(new Vector2(v.X, v.Y), track + wind, 3f * dt);
                     Step(ref f, new Vector3(h, vz), dt, surface, ref d, now);
                     // ⭐ CE-13154 — he pulls at his height, or as soon as falling on would cost him his route (a HAHO jump is one whose route needs the height)
-                    if (pos.Z - surface <= p.PullHeightM || route != null && RouteSeconds(route, 0, pos, wind, p) * PullEarlyShare >= SecondsLeft(pos.Z - surface - OpeningLossM, p)) DescentRules.SetPhase(ref d, DescentPhase.Deploying, now);
+                    float open = pos.Z - surface - StackHeight(lane, wind);
+                    if (open <= p.PullHeightM || // (a team reckons from the first waypoint, all alike: from his own place, the man who left later is farther on, opens lower and ends level with the man before)
+                        route != null && RouteSeconds(route, 0, team ? route.Points[0] + new Vector3(lane, 0f) : pos, lane, wind, p) * PullEarlyShare >= SecondsLeft(open - OpeningLossM, p)) DescentRules.SetPhase(ref d, DescentPhase.Deploying, now);
                     return;
                 }
                 case DescentPhase.Deploying:
@@ -411,7 +415,7 @@ namespace Fdp.Toolkit.Motion
                 if (height <= p.FlareHeightM) DescentRules.SetPhase(ref d, DescentPhase.Flare, now);
                 (u, b) = d.Phase == DescentPhase.Flare
                     ? (0f, MathF.Min(1f, (float)(now - d.PhaseSince) / FlareSeconds))
-                    : route != null ? FlyRoute(ref f, in intent, route, pos, psi, height, wind, p)
+                    : route != null ? FlyRoute(ref f, in intent, route, lane, pos, psi, height, wind, p)
                     : Guide(world, pos, psi, target, hasTarget, height, wind, p);
             }
             else
@@ -449,10 +453,30 @@ namespace Fdp.Toolkit.Motion
 
         private static float SecondsLeft(float height, ParachuteDto p) => MathF.Max(0f, height) / CanopyFlight.Sink(p, 0f);
 
-        /// <summary>The time the route from waypoint <paramref name="next"/> on takes from here, unbraked (∞: a leg the wind does not allow).</summary>
-        private static float RouteSeconds(AirPath route, int next, Vector3 pos, Vector2 wind, ParachuteDto p)
+        /// <summary>An aim point within this of the route's first waypoint is his place beside it (m); farther off it is something else (a man alone: his landing point).</summary>
+        public const float LaneReachM = 200f;
+
+        /// <summary>⭐ CE-13157 — his LANE in a team on one route: he jumped for a point beside the first waypoint (<see cref="Descent.Target"/>), and flies the whole route shifted by that much, down to his own landing spot. All fly one shape, so nobody converges.</summary>
+        private static Vector2 Lane(Vector3 aim, AirPath route, out bool team)
         {
-            float t = 0f; var from = new Vector2(pos.X, pos.Y);
+            team = false;
+            if (aim == Vector3.Zero) return Vector2.Zero;
+            var off = new Vector2(aim.X - route.Points[0].X, aim.Y - route.Points[0].Y);
+            team = off.LengthSquared() <= LaneReachM * LaneReachM;
+            return team ? off : Vector2.Zero;
+        }
+
+        /// <summary>
+        /// ⭐ CE-13157 (AB-5, the stack) — how much higher he opens than the middle of his team (m): the later a man's place, the farther out his lane lies on the landing pattern's side (<see cref="CanopyFlight.PatternSide"/>), and the higher he opens. Equal canopies sink alike, so
+        /// the height stays between them where the lanes do not help (a circle is wider than a lane). 📐 Before, each opened where his own route needed it: two men level all the way down.
+        /// </summary>
+        private static float StackHeight(Vector2 lane, Vector2 wind) => Vector2.Dot(lane, CanopyFlight.PatternSide(wind)) * StackPerLaneMetre;
+        public const float StackPerLaneMetre = 1.5f;
+
+        /// <summary>The time the route from waypoint <paramref name="next"/> on takes from here, unbraked (∞: a leg the wind does not allow).</summary>
+        private static float RouteSeconds(AirPath route, int next, Vector3 pos, Vector2 lane, Vector2 wind, ParachuteDto p)
+        {
+            float t = 0f; var from = new Vector2(pos.X, pos.Y) - lane;   // (his route shifted = himself shifted back)
             for (int i = next; i < route.Points.Length; i++)
             {
                 var to = new Vector2(route.Points[i].X, route.Points[i].Y);
@@ -463,18 +487,18 @@ namespace Fdp.Toolkit.Motion
         }
 
         /// <summary>⭐⭐ CE-13154 (AB-1, AB-2) — leg by leg; the moment the rest of the route takes longer than his height lasts, the remaining waypoints are dropped and he goes for the landing point.</summary>
-        private static (float U, float B) FlyRoute(ref MotionFrame f, in NavigationIntent intent, AirPath route, Vector3 pos, float psi, float height, Vector2 wind, ParachuteDto p)
+        private static (float U, float B) FlyRoute(ref MotionFrame f, in NavigationIntent intent, AirPath route, Vector2 lane, Vector3 pos, float psi, float height, Vector2 wind, ParachuteDto p)
         {
             ref var fol = ref AirFollowers.Of(ref f);
             int last = route.Points.Length - 1;
             int i = Math.Clamp(fol.NextStop, 0, last);
-            var at = new Vector2(pos.X, pos.Y);
+            var at = new Vector2(pos.X, pos.Y) - lane;
             while (i < last && Vector2.Distance(at, new Vector2(route.Points[i].X, route.Points[i].Y)) <= CanopyFlight.PassM) i++;
-            if (i < last && RouteSeconds(route, i, pos, wind, p) > SecondsLeft(height, p) * CanopyFlight.UsableShare) { i = last; fol.Cut = true; }
+            if (i < last && RouteSeconds(route, i, pos, lane, wind, p) > SecondsLeft(height, p) * CanopyFlight.UsableShare) { i = last; fol.Cut = true; }
             fol.NextStop = i;
             fol.Progress = i > 0 ? route.S[i - 1] : 0f;
             RotorcraftModel.Report(ref f, in intent, NavigationResult.InProgress, fol.Cut ? NavigationPhase.RouteCut : NavigationPhase.Following, fol.Progress);
-            if (i == last) return Guide(f.World, pos, psi, route.Points[last], true, height, wind, p);
+            if (i == last) return Guide(f.World, pos, psi, route.Points[last] + new Vector3(lane, 0f), true, height, wind, p);
             var leg = new Vector2(route.Points[i].X, route.Points[i].Y) - at;
             return (CanopyFlight.Steer(CanopyFlight.Heading(leg, wind, p.ForwardMps), psi), 0f);
         }

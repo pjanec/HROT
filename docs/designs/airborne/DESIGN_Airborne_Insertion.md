@@ -950,8 +950,11 @@ sequenceDiagram
 
 | rule | value | why |
 |---|---|---|
-| the stack's spacing | the EXIT interval (one man per second at the aircraft's ~35 m/s ⇒ ~35 m apart along the track), kept by equal canopies on one route | AB-5 asked for 30 m behind / 15 m above per place; ⏳ an offset ON the route is aero's to add (their note) — the scenario's 15 m row judges whether the exit spacing alone holds |
-| the landing points | the route's last waypoint for all; the ring round it after landing (the play's assembling) | ⏳ own spots 15 m apart need the per-man offset (aero) |
+| the team's spacing *(aero, `2026-12-23`; ⛔ supersedes "the exit interval on one route", whose first flight brought every pair within 15 m)* | **the stack, planned in the air:** the man after opens 45 m higher (`ParachuteModel.StackHeight`) and flies the WHOLE route in his own lane 30 m to the side (`LaneMetres`, `ParachuteModel.Lane`: his jump aim lies beside the first waypoint, on `CanopyFlight.PatternSide`) | nobody looks at anybody (AB-5): equal canopies sink alike, so the height stays. The lanes help on the straight legs and give each his own landing spot; in the circle over the point only the height does |
+| what had to be equal for that | a team reckons its opening from the first waypoint, not from each man's place; the circle is flown at 0.3 turn and at the pattern's own brakes | 📐 else: the later man is farther on, opens lower, ends level · a steep unbraked circle sinks 4.9 m/s against the pattern's 3.9, so the man above caught up with the first to join the pattern |
+| measured | 6 jumps (high / low opening, 5 winds) × 3 gaps (1, 2, 3 s) at 35 m/s, and 1 s at 67 m/s: never under 20 m | rail `CE13157_ATeamOnOneRoute_StaysApart` |
+| against AB-5's numbers (R-4432) | above the man ahead: yes, 45 m, not 15 (a man joining the pattern loses some of it) · 30 m BEHIND: not flown, 30 m beside · spots 30 m apart, not 15 | the user's call |
+| the landing points | the last waypoint shifted by the same offset; then the ring round the last waypoint, on foot | own spots 30 m apart |
 | given while riding *(aero, `2026-12-23`)* | `SquadSopConditions.Riding` is false while the squad's task, running or paused, is `CanopyTeamFlight` | first flight: the SOP's `SquadRide` paused the order from the first instant and nobody jumped |
 | given with the scenario *(aero, `2026-12-23`)* | waits up to 5 s for its route and for a man aboard | both arrive after the order's first tick, and the play fails for good without a carrier |
 | the release | `ReleasePoint.For(the FIRST waypoint)` for every man, the leg the aircraft's track at plan time (AB-8) | the stick play's own law |

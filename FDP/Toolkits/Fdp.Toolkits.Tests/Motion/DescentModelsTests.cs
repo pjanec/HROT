@@ -397,6 +397,63 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(1000, 0)) <= 20f, $"landed at {at}");
         }
 
+        /// <summary>⭐ <c>CE-13157</c> — a man of a team jumped for a point beside the first waypoint: he keeps that offset to the end and lands beside the landing point; an aim point far from the route's start is no lane. 🔴 Red-proof: no lane ⇒ he lands ON the point.</summary>
+        [Theory, InlineData(400f, 45f, 45f), InlineData(1500f, 0f, 0f)]
+        public void CE13157_AManOfATeam_FliesTheRouteInHisLane(float aimX, float aimY, float landsAtY)
+        {
+            var man = RouteJumper(1500f, new(400, 0, 0), new(1500, 0, 0));
+            _w.GetComponentRW<Descent>(man).Target = new Vector3(aimX, aimY, 0f);
+            for (int i = 0; i < 30 * 700 && _w.GetComponent<Descent>(man).Phase != DescentPhase.Landed; i++) Step(1f / 30f);
+            var at = (Vector3)_w.GetComponent<SimTransform>(man).Position;
+            Assert.Equal(DescentPhase.Landed, _w.GetComponent<Descent>(man).Phase);
+            Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(1500, landsAtY)) <= 15f, $"landed at {at}");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13157</c> — a team of four on one route, out of a level aircraft (35 m/s) one after the other, each in his lane: no two within 15 m of each other from the first gap of 20 m until the first is down — in the free fall, at the opening, round the
+        /// waypoints and circling over the landing point. What keeps them apart where the lanes do not (a circle is wider than a lane) is HEIGHT: equal canopies sink alike, so the exit gap stays a height gap. 🔴 Red-proof: one second between the men ⇒ closer (measured in both scenarios).
+        /// </summary>
+        [Theory]
+        [InlineData("high opening", 3000f, 300f, 3f, 0f), InlineData("high opening", 3000f, 300f, 0f, 4f), InlineData("high opening", 3000f, 300f, 0f, 0f)]
+        [InlineData("low opening", 4000f, 1500f, 3f, 0f), InlineData("low opening", 4000f, 1500f, 0f, -5f), InlineData("low opening", 4000f, 1500f, -4f, 3f)]
+        public void CE13157_ATeamOnOneRoute_StaysApart(string jump, float height, float from, float windX, float windY)
+        {
+            const float gap = 1f, fly = 35f;
+            var wind = new Vector2(windX, windY);
+            Weather(WeatherConditions.SteadyWind(wind));
+            var side = CanopyFlight.PatternSide(wind);
+            Vector3[] way = jump == "high opening" ? new Vector3[] { new(900, 0, 0), new(2400, -300, 0), new(3900, 0, 0), new(4500, 0, 0) } : new Vector3[] { new(2000, 0, 0), new(2500, 0, 0) };
+            _air = new AirMotionSystem { RouteSource = new OneRoute { Points = way } };
+            _w.RegisterComponent<NavigationStatus>();
+            var men = new System.Collections.Generic.List<Entity>();
+            var apart = new bool[4, 4];
+            float least = float.MaxValue; string where = "";
+            for (int i = 0; i < 30 * 900; i++)
+            {
+                float t = i / 30f;
+                if (men.Count < 4 && t >= men.Count * gap)
+                {
+                    var m = Body(new Vector3(from + fly * t, 0, height), new Descent { Kind = DescentKind.FreeFall, Phase = DescentPhase.Exit, Canopy = CanopyKind.RamAir, Target = way[0] + new Vector3(side * ((men.Count - 1.5f) * 30f), 0) }, new Vector3(35, 0, 0));
+                    _w.SetComponent(m, new NavigationIntent { Mode = NavigationMode.FollowRoute, IntentId = 7, RouteEntityId = 50 });
+                    _w.AddComponent(m, new NavigationStatus());
+                    men.Add(m);
+                }
+                Step(1f / 30f);
+                bool down = false;
+                foreach (var m in men) down |= !_w.HasComponent<Descent>(m) || _w.GetComponent<Descent>(m).Phase == DescentPhase.Landed;
+                if (down) break;
+                for (int a = 0; a < men.Count; a++)
+                    for (int b = a + 1; b < men.Count; b++)
+                    {
+                        float d = Vector3.Distance(_w.GetComponent<SimTransform>(men[a]).Position, _w.GetComponent<SimTransform>(men[b]).Position);
+                        if (d > 20f) apart[a, b] = true;
+                        if (apart[a, b] && d < least) { least = d; where = $"men {a + 1} and {b + 1} at {t:0} s, {((Vector3)_w.GetComponent<SimTransform>(men[a]).Position).Z:0} m up"; }
+                    }
+            }
+            Assert.Equal(4, men.Count);
+            Assert.True(least >= 15f, $"{jump}, wind {windX} {windY}: {least:0.0} m - {where}");
+        }
+
         /// <summary>⭐ <c>CE-13154</c> (S7) — a man killed under his canopy is not steered: he comes down where it takes him, at its own sink. 🔴 Red-proof: the check dropped ⇒ a dead man lands on his point.</summary>
         [Fact]
         public void CE13154_AKilledJumper_IsNoLongerSteered()
@@ -517,7 +574,9 @@ namespace Fdp.Toolkit.Tests.Motion
 
             float sinkSpiral = (t0.Position.Z - t1.Position.Z) / dt;
             float sinkStraight = (z0s - _w.GetComponent<SimTransform>(straight).Position.Z) / dt;
-            Assert.True(sinkSpiral > sinkStraight + 0.5f, $"spiral {sinkSpiral} m/s vs straight {sinkStraight} m/s");
+            // ⭐ CE-13157 — the circle is flown at the pattern's brakes and a gentle turn (one sink rate down to the ground): against a straight glide at the SAME brakes the bank still costs height
+            float sinkBraked = sinkStraight * CanopyFlight.Sink(ParachuteModel.Defaults(CanopyKind.RamAir), CanopyFlight.PlanBrakes) / CanopyFlight.Sink(ParachuteModel.Defaults(CanopyKind.RamAir), 0f);
+            Assert.True(sinkSpiral > sinkBraked + 0.1f, $"spiral {sinkSpiral} m/s vs straight at its brakes {sinkBraked} m/s");
         }
     }
 }
