@@ -64,7 +64,15 @@ namespace Fdp.Toolkit.Motion
         [field: Fdp.Core.WorldDerived("diagnostic counter")]
         public long Spent { get; private set; }
 
+        /// <summary>⭐ CE-13162 — each flyer asks the terrain as itself (<see cref="Fdp.Toolkit.Terrain.TerrainWorld.Asker"/>): its own layout is no wall in its way. 📐 On a cluster the C-130's first long step reached through its own hold's walls: destroyed at 0 s, everyone aboard with it.</summary>
         public void Execute(ISimulationView view, float deltaTime)
+        {
+            var before = Fdp.Toolkit.Terrain.TerrainWorld.Asker;
+            try { Pass(view, deltaTime); }
+            finally { Fdp.Toolkit.Terrain.TerrainWorld.Asker = before; }
+        }
+
+        private void Pass(ISimulationView view, float deltaTime)
         {
             if (view is not EntityRepository repo || !repo.IsComponentTypeRegistered<FlightState>()) return;   // ⭐ CE-3293 S5 (R-3036 rule 8) — no hand pause gate: [TickMode(WhenTimeAdvances)] keeps this system off a frame that does not advance
             // ⭐ CE-3580 — last pass's bursts: the drone was its own warhead — it is gone now
@@ -85,6 +93,7 @@ namespace Fdp.Toolkit.Motion
             var flyers = repo.Query().With<FlightState>().With<FlightParams>().With<SimTransform>().WithOwned<SimTransform>().With<SimVelocity>().Build();
             foreach (var d in flyers)
             {
+                Fdp.Toolkit.Terrain.TerrainWorld.Asker = d;
                 // ⭐ CE-13135 (DESIGN_Airfields_And_Runways §12a A8, §16c) — a PLANE on the ground still meets bodies while it rolls faster than a taxi (taxiing, it stops for them); the strip and the pads
                 //   under it are no crash site, in any phase — every other ground and obstacle is
                 bool plane = Locomotions.Of(repo, d) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.FixedWing;

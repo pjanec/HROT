@@ -1253,6 +1253,7 @@ sequenceDiagram
 | a layout door opens on a MOVING aircraft | the rule "no door opens on a moving vehicle" was for the bus; these are jump doors |
 | a rigged vehicle still marks itself `Aboard` while it is held | held still by an early exit it never joined the hold, and the aircraft would have left it in the air |
 | ⚠ NOT built: the ramp opening to LEVEL in flight | it turns to its one lowered angle (down to the ground); drawing only |
+| an aircraft with a layout asks the terrain as itself (`TerrainWorld.Asker`, in `AirMotionSystem` and `DroneImpactSystem`) | its walls are terrain to everyone else: one step longer than its hold reached through them and destroyed it. Seen only on a cluster, whose first step is long; the editor steps 1.1 m |
 | `SquadAirborneExit` does not start for a plane (`CarrierDropping`) | R-2. First flight: it took the aircraft's course for its drop leg and sent all nine men out at once |
 | the dispatcher waits up to 5 s for a rigged vehicle standing in its hold to be `Aboard` | its own first step marks it. First flight: both were crossed off at the first instant |
 | a plane whose drop run ended reports `Idle` | the phase `Dropping` stood on and kept everything keyed on it active |
