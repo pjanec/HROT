@@ -42,7 +42,8 @@ namespace Fdp.Toolkit.Terrain
             var specs = SpecsOf(geojson);
             if (specs.Count == 0) return world;
             var parts = new List<JsonObject>();
-            foreach (var s in specs) parts.AddRange(OverlayExpansion.Feature(s, world, assets, recipeRoots));
+            var trenches = OverlayExpansion.TrenchesOf(specs);   // ⭐ CE-6598
+            foreach (var s in specs) parts.AddRange(OverlayExpansion.Feature(s, world, assets, recipeRoots, trenches: trenches));
             OverlayExpansion.SortByLabel(parts);
             string doc = OverlayExpansion.WorldDocument(world, parts).ToJsonString();
             var overlay = TerrainWorldParser.Parse(doc, world.Name, assets, world.Height);

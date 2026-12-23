@@ -39,13 +39,12 @@ public static class HomeRunwayOps
         if (!Applies(w, e)) return false;
         var before = Read(w, e);
         if (before.RunwayA == value.RunwayA && before.RunwayB == value.RunwayB) return false;
-        EditSteps.Begin(w, "Set home runway");
-        try
+        EditSteps.Run(w, e, "Set home runway", (sim, x) =>   // ⭐ CE-6599 — on the owning world (lost on the threaded editor before)
         {
-            if (w.HasComponent<HomeRunway>(e)) w.GetComponentRW<HomeRunway>(e) = value;
-            else w.AddComponent(e, value);
-        }
-        finally { EditSteps.End(w); }
+            if (!sim.IsComponentTypeRegistered<HomeRunway>()) return;
+            if (sim.HasComponent<HomeRunway>(x)) sim.GetComponentRW<HomeRunway>(x) = value;
+            else sim.AddComponent(x, value);
+        });
         return true;
     }
 

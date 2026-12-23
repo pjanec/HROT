@@ -278,6 +278,58 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-13123</c> (📄 docs/designs/naval/DESIGN_Small_Boat_Raids.md §7a, SR-10) — the firing pass's ends from the water that sees the target: A the answer nearest
+        /// the boat, B the one farthest from A (a rejected answer is skipped); a run shorter than <see cref="BoatSupportByFireBehavior.PassMinMetres"/> is no pass.
+        /// 🔴 Red-proof: A taken as the FIRST answer (not the nearest by measure) ⇒ A is (-150, -60).
+        /// </summary>
+        [Fact]
+        public void CE13123_AFiringPass_RunsFromTheWaterNearestTheBoat_ToTheFarEnd_NeverAShortRun()
+        {
+            var here = new Vector2(0f, -300f);
+            Span<Fdp.Toolkit.Spatial.Eqs.EqsResult> spots = stackalloc Fdp.Toolkit.Spatial.Eqs.EqsResult[]
+            {
+                new() { PositionX = -150f, PositionY = -60f },
+                new() { PositionX = 0f,    PositionY = -80f },
+                new() { PositionX = 900f,  PositionY = -300f, EntityId = -1L },   // rejected: never an end
+                new() { PositionX = 160f,  PositionY = -60f },          // farthest from A ⇒ B
+                new() { PositionX = -120f, PositionY = -250f },         // nearest the boat (130 m) ⇒ A
+            };
+            Assert.True(BoatSupportByFireBehavior.PickPass(spots, here, out var a, out var b));
+            Assert.Equal(new Vector3(-120f, -250f, 0f), a);                  // ★ the nearest of the four live answers
+            Assert.Equal(new Vector3(160f, -60f, 0f), b);                    // ★ the far end of the run from A
+            Span<Fdp.Toolkit.Spatial.Eqs.EqsResult> tight = stackalloc Fdp.Toolkit.Spatial.Eqs.EqsResult[]
+            {
+                new() { PositionX = 0f, PositionY = -80f }, new() { PositionX = 40f, PositionY = -80f },
+            };
+            Assert.False(BoatSupportByFireBehavior.PickPass(tight, here, out a, out b));   // ★ 40 m is no pass
+            Assert.Equal(Vector3.Zero, a);
+            Assert.False(BoatSupportByFireBehavior.PickPass(ReadOnlySpan<Fdp.Toolkit.Spatial.Eqs.EqsResult>.Empty, here, out _, out _));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13123</c> (SR-10) — the pass's legs: A first, then B, a turn-out off B, A, a turn-out off A, round again; each turn-out lies 20 m off its end, square to
+        /// the run, AWAY from the target (📐 <c>sr-gun-run</c>: turning the short way at the cove's closed end put the boat on the beach). 🔴 Red-proof: the side test
+        /// dropped ⇒ the turn-out off B lies toward the target.
+        /// </summary>
+        [Fact]
+        public void CE13123_APassTurnsOutAwayFromTheTarget_AtEachEnd()
+        {
+            var a = new Vector3(1817f, 764f, 0f);
+            var b = new Vector3(1665f, 793f, 0f);
+            var target = new Vector3(1700f, 813f, 3.1f);   // north of the run, ashore
+            Assert.Equal(a, BoatSupportByFireBehavior.LegTarget(0, a, b, target, out bool t0)); Assert.False(t0);
+            Assert.Equal(b, BoatSupportByFireBehavior.LegTarget(1, a, b, target, out bool t1)); Assert.False(t1);
+            var offB = BoatSupportByFireBehavior.LegTarget(2, a, b, target, out bool t2);
+            Assert.True(t2);
+            Assert.Equal(BoatSupportByFireBehavior.TurnOutMetres, Vector2.Distance(new Vector2(offB.X, offB.Y), new Vector2(b.X, b.Y)), 2);
+            Assert.True(offB.Y < b.Y - 15f);                                                   // ★ to seaward (south), away from the gunner
+            Assert.Equal(a, BoatSupportByFireBehavior.LegTarget(3, a, b, target, out _));
+            var offA = BoatSupportByFireBehavior.LegTarget(4, a, b, target, out bool t4);
+            Assert.True(t4 && offA.Y < a.Y - 15f);                                             // ★ off A too
+            Assert.Equal(b, BoatSupportByFireBehavior.LegTarget(5, a, b, target, out _));      // round again
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-13111</c> (NV-18, R-6) — an EMPTY boat back at its ship's launch point on its way home goes back into the stock and is removed; one just launched
         /// there (its move is to the lane) is not; a damaged one is not. 🔴 Red-proof: the "on its way home" test dropped ⇒ the just-launched boat is taken back.
         /// </summary>

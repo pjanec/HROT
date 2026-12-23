@@ -54,6 +54,40 @@ public sealed class MinefieldOpsTests
         var rec = w.CreateEntity(); w.AddComponent(rec, s);
     }
 
+    /// <summary>
+    /// ⭐⭐ CE-6599 (found walking tutorial T12) — on the THREADED editor the form writes on the UI world A; the field lives on the simulation world S. 📐 Measured live: a minefield's
+    /// Type and Spacing set in its Details snapped back (the write landed on A and the next staging pull put S's value back). ⇒ <c>EditSteps.Run</c>: the edit is run on S (A untouched
+    /// until the pull) as ONE step S's recorder takes. 🔴 Red-proof (compiles): <c>EditSteps.Run</c> writing <c>world</c> directly ⇒ S keeps Mixed ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE6599_Threaded_AMinefieldFormEdit_LandsOnTheSimWorld_AsOneStep()
+    {
+        var (s, es, rec) = World();   // S: the simulation world, its recorder installed (EditorSubsystem.WireWorldUndo N-7)
+        var a = new EntityRepository();   // A: the UI copy — NO recorder (its steps are forwarded to S)
+        a.RegisterComponent<SimTransform>(); a.RegisterComponent<Minefield>(); a.RegisterComponent<MinefieldStrikes>(); a.RegisterComponent<EntityGuid>();
+        a.RegisterManagedComponent<EditablePolyline>();
+        var e = a.CreateEntity();
+        a.AddComponent(e, new SimTransform { Position = new Vector3(1000f, 2000f, 0f), Rotation = Quaternion.Identity });
+        a.AddComponent(e, MinefieldOps.Default());
+        a.SetManagedComponent(e, new EditablePolyline { Points = new List<Vector2>(Outline) });
+        Assert.Equal(e, es);   // the same handle in both, as the staged node mirrors S into A
+        var jobs = new Fdp.Core.Threading.SimJobQueue();
+        a.SetSingletonManaged(new Fdp.Core.Threading.SimLink(jobs, s));
+        try
+        {
+            Assert.True(MinefieldOps.SetType(a, e, MineType.AntiTank));
+            Assert.True(MinefieldOps.SetSpacing(a, e, 4f));
+            Assert.Equal(MineType.Mixed, s.GetComponentRO<Minefield>(es).Type);   // posted, not yet run
+            jobs.Drain(s);
+            Assert.True(jobs.Faults == 0, $"fault: {jobs.LastFault}");
+            Assert.Equal(MineType.AntiTank, s.GetComponentRO<Minefield>(es).Type);
+            Assert.Equal(4f, s.GetComponentRO<Minefield>(es).SpacingM);
+            Assert.Equal(MineType.Mixed, a.GetComponentRO<Minefield>(e).Type);   // A is the copy: it follows at the pull
+            Assert.Equal(new[] { "begin Set minefield type", "end", "begin Set minefield spacing", "end" }, rec.Log);   // the steps reach S's recorder, in order
+        }
+        finally { a.Dispose(); s.Dispose(); }
+    }
+
     [Fact]
     public void EveryEdit_IsOneUndoStep_AndNothingChangedIsNoStep()
     {

@@ -48,12 +48,7 @@ public static class TerrainFeatureOps
     /// posted to the sim thread when threaded, now otherwise). 📐 Measured live on the threaded editor: a typed heading, a depth, a material written straight into the presentation world was put back by the next
     /// staging pull — every terrain Details edit was lost. Every op of this class and of <see cref="GroundFeatureOps"/> writes through here.
     /// </summary>
-    internal static void Write(EntityRepository world, Entity e, string label, Action<EntityRepository, Entity> write)
-    {
-        EditSteps.Begin(world, label);
-        try { Fdp.Core.Threading.SimJobs.Run(world, sim => { if (sim.IsAlive(e)) write(sim, e); }, label); }
-        finally { EditSteps.End(world); }
-    }
+    internal static void Write(EntityRepository world, Entity e, string label, Action<EntityRepository, Entity> write) => EditSteps.Run(world, e, label, write);   // ⭐ CE-6599 — the shared form write
 
     /// <summary>
     /// ⭐ CE-5017 (docs/DESIGN_Terrain_Editor_UX.md §5 TE-9) — <paramref name="op"/> over every one of <paramref name="entities"/> as ONE edit step (the per-entity ops' own steps nest inside —

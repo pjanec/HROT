@@ -261,6 +261,17 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Single(_hits, h => h.HitEntity == b && h.Source == a);
             Assert.Equal(1, _carry.Contacts.VehicleStops);
 
+            // ⭐ a car SUMO drives (NavState in Traffic mode) is SUMO's: driven into another, it is never put back (va-dozer-breach-wall)
+            var sumo = Jeep(new Vector3(30f, 30f, 0f));
+            var parked = Jeep(new Vector3(36f, 30f, 0f));
+            _w.RegisterComponent<global::CarKinem.Core.NavState>();
+            _w.AddComponent(sumo, new global::CarKinem.Core.NavState { Mode = global::CarKinem.Core.KinematicsMode.Traffic });
+            Assert.True(FrameContacts.SumoDrives(_w, sumo), "SUMO drives it");
+            Tick();
+            _w.SetComponent(sumo, new SimTransform { Position = new Vector3(32.5f, 30f, 0f), Rotation = Quaternion.Identity });
+            Tick();
+            Assert.Equal(32.5f, At(sumo).X, 3);
+
             var c = Jeep(new Vector3(50f, 20f, 0f));
             var d = Jeep(new Vector3(52f, 20f, 0f));   // spawned overlapping
             Tick();
