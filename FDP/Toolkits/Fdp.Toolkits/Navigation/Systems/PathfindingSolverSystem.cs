@@ -239,6 +239,12 @@ namespace Fdp.Toolkit.Navigation.Systems
         /// <summary>⭐ CE-3753 — how far above the still water a VEHICLE's start must be to stand on a deck over it (m); at the surface or below it is in the water.</summary>
         private const float DeckClearanceM = 0.1f;
 
+        /// <summary>⭐ CE-3800 — how far above the still water a man still counts as IN it (m): a swimmer rides the waves; higher he stands on a bridge or a deck.</summary>
+        private const float SwimZAboveLevelM = 1.5f;
+
+        /// <summary>⭐ CE-3800 — the spacing of the "is the whole straight line water?" samples (m).</summary>
+        private const float SwimLineStepM = 1f;
+
         // ── Ground: navmesh, road graph, or the splice — one planner ─────────────────────
 
         private Fdp.Toolkit.Terrain.TerrainWorld? _terrain;
@@ -269,6 +275,25 @@ namespace Fdp.Toolkit.Navigation.Systems
                 // an END in the water: only a man walks / swims in (ordered to swim, or to board a boat) — a vehicle never drives into the water
                 if (NavLayerSelection.IsPerson((uint)req.NavLayerMask) && water.Contains(new Vector2(end.X, end.Y)) && _navmesh.ProjectNear(end, BankSearchM, out var inBank, mask)) { end = inBank; swimIn = true; }
             }
+            // ⭐⭐ CE-3800 — WATER TO WATER, SWIM STRAIGHT: when both ends are in the water, the straight line between them never crosses land and it is no
+            //   further than the bank legs he would swim anyway (no bank found: BankSearchM), he does not go by the bank — along a hull to its ramp.
+            if (NavLayerSelection.IsPerson((uint)req.NavLayerMask) && req.BackendForce != NavigationBackend.NavRoadGraph
+                && SwimsStraight(req.Start, req.End, swimOut || swimIn ? LegM(req.Start, start) + LegM(req.End, end) : BankSearchM, out float straight))
+            {
+                _trajectoryPool.RegisterTrajectoryWithKey(new[] { req.Start, req.End }, handle, null);
+                return new PathfindingResultEvent
+                {
+                    RequestId            = req.RequestId,
+                    IsReachable          = true,
+                    TotalDistanceMeters  = straight,
+                    RouteHandle          = handle,
+                    SourceNodeId         = req.SourceNodeId,
+                    NavmeshVersionAtPlan = (int)_navmesh!.QueryVersion(),
+                    PrimaryBackend       = NavigationBackend.Navmesh,
+                    FailureReason        = NavigationFailureReason.NoFailure,
+                    TileSequenceAtPlan   = tileSequence,
+                };
+            }
             var query = new RouteQuery(start, end, req.RoadUse, req.BackendForce, mask);
             var backend = _planner.Plan(in query, in _activeRoadNetwork, _navmesh, _doors, out float distance);
             if (backend == null)
@@ -294,8 +319,8 @@ namespace Fdp.Toolkit.Navigation.Systems
             int head = swimOut ? 1 : 0, tail = swimIn ? 1 : 0;
             var positions = new Vector3[points.Count + head + tail];
             for (int k = 0; k < points.Count; k++) positions[k + head] = points[k];
-            if (swimOut) { positions[0] = req.Start; distance += Vector2.Distance(new Vector2(req.Start.X, req.Start.Y), new Vector2(start.X, start.Y)); }
-            if (swimIn) { positions[^1] = req.End; distance += Vector2.Distance(new Vector2(req.End.X, req.End.Y), new Vector2(end.X, end.Y)); }
+            if (swimOut) { positions[0] = req.Start; distance += LegM(req.Start, start); }
+            if (swimIn) { positions[^1] = req.End; distance += LegM(req.End, end); }
             if (traversals != null && head + tail > 0)
             {
                 var widened = new byte[positions.Length];   // the water legs are walked (swum): Walk = 0
@@ -316,6 +341,22 @@ namespace Fdp.Toolkit.Navigation.Systems
                 FailureReason        = NavigationFailureReason.NoFailure,
                 TileSequenceAtPlan   = backend == NavigationBackend.NavRoadGraph ? 0u : tileSequence,
             };
+        }
+
+        private static float LegM(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.X, a.Y), new Vector2(b.X, b.Y));
+
+        /// <summary>⭐ CE-3800 — both ends in the water (neither up on a bridge or deck over it), no further apart than <paramref name="reach"/>, and water all the way. 0 B.</summary>
+        private bool SwimsStraight(Vector3 from, Vector3 to, float reach, out float distance)
+        {
+            distance = LegM(from, to);
+            if (_navmesh == null || _terrain == null || distance > reach || Fdp.Toolkit.Terrain.TerrainWater.Of(_terrain) is not { Any: true } water) return false;
+            var a = new Vector2(from.X, from.Y); var b = new Vector2(to.X, to.Y);
+            if (!water.Contains(a) || !water.Contains(b)) return false;
+            if (from.Z > water.LevelAt(_terrain, a) + SwimZAboveLevelM || to.Z > water.LevelAt(_terrain, b) + SwimZAboveLevelM) return false;
+            int n = (int)MathF.Ceiling(distance / SwimLineStepM);
+            for (int i = 1; i < n; i++)
+                if (!water.Contains(Vector2.Lerp(a, b, (float)i / n))) return false;
+            return true;
         }
 
         /// <summary>⭐ CE-3620 (E2) — the navmeshes of moving buildings' templates (null: none composed — a path aboard is then the straight traced walk).</summary>
