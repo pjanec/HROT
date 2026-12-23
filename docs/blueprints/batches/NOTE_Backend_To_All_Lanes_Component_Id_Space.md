@@ -92,3 +92,27 @@ _backend lane, 2026-10-19_
 ⚠ **The cost to weigh, stated honestly:** the registry demands explicit ids *"to ensure deterministic IDs when multiple binaries are merged into one process"* — ⭐ that reason does **not** apply to a pure fixture (nothing persists it or puts it on the wire), so the exception is narrow by construction, ⛔ but it IS an exception to a deliberate rule and belongs to backend / the user, not to one lane.
 
 _ship lane, 2026-12-23 — measurement and a lean; the decision is backend's and the user's._
+
+### ⛔⛔ CORRECTION (ship, `2026-12-23`) — **they do NOT "happily work": they detonate as FLAKY TESTS**
+
+🔒 **User:** *"why just few detonated and all the rest happily worked for months?"* ⇒ the question caught a gloss of mine. I had called the 165 *"dormant by luck"*. ⚠ **The truth is worse**, and the codebase already documents it.
+
+📄 **`FDP/Toolkits/Fdp.Toolkits.Tests/ReplayBrowser/Audit/RegistryAuditTests.cs:9-16`**, written by whoever chased it:
+
+> *"290 was 200, and 200 **WAS THE SUITE'S LONG-RUNNING INTERMITTENT FAILURE** (trap ㉗). `ScenarioComponentIds.ScenarioIgnoreTag` also declares `[ComponentId(200)]`… Whichever type registers first wins and the second throws, so the failure **moved with xUnit's collection order and NEVER reproduced in isolation** — only one of the two registers there. **It cost ~6 red runs across a session** before the raw assertion text was finally captured."*
+
+⭐ And `TestComponentIdUniquenessTests`' own header names three more: *"`CheckpointIOWorkerTests`, `LifeCycleSchemaTests` and the benchmarks **look flaky** (ids 205, 240, 200)"* — that suite exists (CE-2045) **because of this**.
+
+| ⭐ why most of the 165 stay quiet | |
+|---|---|
+| **① one PROCESS per test assembly** | a fixture can only meet the production types THAT assembly pulls in |
+| **② resolution is LAZY even within an assembly** | a production type registers when something first touches it; most are never touched there |
+| **③ when they DO meet, TEST ORDER decides which registers second** | ⇒ it presents as an **intermittent red that does not reproduce in isolation** — ⛔ not as a clean failure |
+
+⇒ ⭐⭐ **`CE-16021` was the LUCKY case** — deterministic and self-naming, because `BrainReads.Declare()` resolves `RadarSignature` unconditionally. ⛔ The unlucky ones are already being paid for, in flake-chasing.
+
+⭐ **And a fixture id ROTS**: `AuditCompA` has been moved **three times** — 200 → 290 → 506 — each time production claimed the id underneath it. Its own comment: *"The 'reserved for this file' comment above was TRUE WHEN WRITTEN and rotted."*
+
+⇒ 🔒 **The case for the rail is therefore NOT *"one day it will break loudly"*. It is *"we are already paying, in the most expensive currency there is — flaky reds that do not reproduce"*, and every hand-reserved fixture id is a claim that rots the next time production grows.**
+
+📐 Recount with comment lines excluded: **199 real fixture ids, 165 colliding with a production id** (the earlier "200 / ~170" counted comments too).
