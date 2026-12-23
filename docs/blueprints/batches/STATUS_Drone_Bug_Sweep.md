@@ -38,8 +38,8 @@ Legend: ⏳ not started · 🔄 running · ✅ closed (passes — evidence) · �
 | 5 | CE-4630 | bt-doors (--mode all) | ⏳ | already "NOT REPRODUCED" |
 | 6 | CE-4665 | pc-corridor-fight / uc-urban-battle | ⏳ | already "STILL NOT REPRODUCED" |
 | 7 | CE-2160 | Roe-authoring scenario, cluster crash | ⏳ | |
-| 8 | CE-2341 | bc-room-clear | ⏳ | |
-| 9 | CE-3477 | bc-room-clear | ⏳ | |
+| 8 | CE-2341 | bc-room-clear | 🔄 | green twice, but the row is **1 in 4** ⇒ repeats queued; ⛔ not closable on two greens either |
+| 9 | CE-3477 | bc-room-clear | ✅ | **CLOSED** — 5/5 incl. *both insurgents are down*, twice |
 | 10 | CE-2260 | BC-4 grenade before entry | ⏳ | live-blocked on backend |
 | 11 | CE-2360 | AQ102 I-4 | ⏳ | |
 | 12 | CE-2436 | cc-battalion | ⏳ | |
@@ -47,9 +47,9 @@ Legend: ⏳ not started · 🔄 running · ✅ closed (passes — evidence) · �
 | 14 | CE-2464 | ua-squad-danger-crossing-hold + 2 | ⏳ | |
 | 15 | CE-2497 | uf-corner-fight | ⏳ | |
 | 16 | CE-3449 | bt-grenade-posture / bt-mortar-roof / df-civilian-ordered / bc-house-clear | ⏳ | |
-| 17 | CE-3478 | bt-doors | ⏳ | |
-| 18 | CE-3479 | bt-window-duel | ⏳ | |
-| 19 | CE-5036 | bt-doors (same row as 17) | ⏳ | |
+| 17 | CE-3478 | bt-doors | ✅ | **CLOSED** — 5/5, golden same, twice (pre-merge + merged) |
+| 18 | CE-3479 | bt-window-duel | ✅ | **CLOSED** — 3/3, twice |
+| 19 | CE-5036 | bt-doors | ✅ | **CLOSED** — same measurement as CE-3478 |
 | 20 | CE-3514 | dv-rifle-window | ⏳ | |
 | 21 | CE-3552 | tr-episode-death-continue | ⏳ | |
 | 22 | CE-3554 | bulldozer-armour | ⏳ | |
@@ -60,7 +60,7 @@ Legend: ⏳ not started · 🔄 running · ✅ closed (passes — evidence) · �
 | 27 | CE-8334 | `AimAndFireExecutorTests.CE2166_*` | 🔨 | **FIXED `de42a8021f`** — the weapon phase declares the target `SimTransform` it reads; gate in §2b; design folded into `DESIGN_Parallel_Simulation` §18.2a |
 | 28 | CE-8338 | fc-debrief-c6 | ⛔ | **SKIP (handoff rule ⑤)** — the row itself says *"⭐ ui's — the station session"* and the acceptance is a committed-RED ui scenario. Left for ui; said here, not worked |
 | 29 | CE-8342 | ac-sam-dodge-route | ⏳ | |
-| 30 | CE-2533 | farm-under-fire | ⏳ | |
+| 30 | CE-2533 | farm-under-fire | ✅ | **CLOSED** — 9/9, twice |
 | 31 | CE-2543 | ts-house-defenders | ⏳ | |
 | 32 | CE-2546 | fc-debrief-c6 (split) | ⏳ | |
 | 33 | CE-2547 | truck row, split | ⏳ | |
