@@ -120,6 +120,18 @@ namespace Hrot.SimHost.Tests
             for (int i = 2; i < 5; i++) Assert.InRange(new Vector2(_out[i].Land.X, _out[i].Land.Y).Length(), AirDropBehavior.RingM - 1, AirDropBehavior.RingM + 1);
         }
 
+        /// <summary>A stick alone lands in a row about the point, one second of flight apart. 🔴 Red-proof: the row begun at the point ⇒ its middle 67 m past it.</summary>
+        [Fact]
+        public void AStickAlone_LandsInARowAboutThePoint()
+        {
+            var p = Order(20); var s = default(AirDropState); var status = NodeStatus.Running;
+            _out.Add(default); _out.Add(default);                                                // (the door check counts two vehicles first)
+            for (int i = 0; i < 1000 && status == NodeStatus.Running; i++) status = Tick(ref p, ref s);
+            _out.RemoveRange(0, 2);
+            Assert.Equal((NodeStatus.Success, 3), (status, _out.Count));
+            for (int i = 0; i < 3; i++) Assert.InRange(_out[i].Land.X, (i - 1) * 67 - AirDropBehavior.RingM - 1, (i - 1) * 67 + AirDropBehavior.RingM + 1);
+        }
+
         /// <summary>Off its line at the release point nothing leaves and it goes round, at most three runs, then fails with its loads still aboard. A dead man stays aboard. 🔴 Red-proof: the line not checked ⇒ a drop 400 m aside.</summary>
         [Fact]
         public void OffItsLine_NothingLeaves_AndItGoesRound()

@@ -195,16 +195,32 @@ namespace Hrot.AI.Behaviors.Brains
             var point = new Vector2(p.Point.X, p.Point.Y);
             float spacing = p.Speed * (float)p.Gap;
             int nth = vehicle ? ws.Vehicles : ws.Men;
-            int of = vehicle ? Vehicles(world, in p) : 0;
+            int of = vehicle ? Vehicles(world, in p) : ws.Vehicles > 0 ? 0 : ws.Men + MenAboard(world, self, in p, ws.Item);
             float ring = 2f * MathF.PI * nth * 0.382f;   // the golden angle: any number of men spread evenly
             bool after = !vehicle && ws.Vehicles > 0;
-            land = vehicle ? point + ws.Dir * ((nth - 0.5f * (of - 1)) * spacing) : point + new Vector2(MathF.Cos(ring), MathF.Sin(ring)) * RingM + (after ? Vector2.Zero : ws.Dir * (nth * spacing));
+            land = vehicle ? point + ws.Dir * ((nth - 0.5f * (of - 1)) * spacing) : point + new Vector2(MathF.Cos(ring), MathF.Sin(ring)) * RingM + (after ? Vector2.Zero : ws.Dir * ((nth - 0.5f * (of - 1)) * spacing));
             if (after) return float.MinValue;
             var wind = Fdp.Toolkit.Weather.WeatherField.WindAt(world, p.Point + new Vector3(0f, 0f, 0.5f * height));
             var chute = vehicle
                 ? new ParachuteDto { Canopy = CanopyKind.Round, SinkMps = world.GetComponentRO<CargoRig>(load).Sink, OpenSeconds = CargoDrop.OpenSeconds }
                 : ParachuteModel.Of(world, load, CanopyKind.NoCanopy);
             return Vector2.Dot(ReleasePoint.For(land, height, chute, wind, v) - point, ws.Dir);
+        }
+
+        /// <summary>The living men still aboard of the manifest's items from <paramref name="item"/> on.</summary>
+        private static int MenAboard(EntityRepository world, Entity self, in AirDropParams p, int item)
+        {
+            int n = 0;
+            for (; item < p.Count; item++)
+            {
+                var e = new EntityRef(p.Manifest[item]).Resolve(world);
+                if (e.IsNull || !world.IsAlive(e)) continue;
+                if (!world.HasComponent<UnitRoster>(e)) { if (SeatIn(world, e, self) >= 0) n++; continue; }
+                var roster = world.GetComponentRO<UnitRoster>(e);
+                for (int i = 0; i < roster.Count && i < UnitRoster.Capacity; i++)
+                    if (SeatIn(world, roster.SubordinateEntities[i], self) >= 0 && Injury.IsInTheFight(world, roster.SubordinateEntities[i])) n++;
+            }
+            return n;
         }
 
         private static int Vehicles(EntityRepository world, in AirDropParams p)
