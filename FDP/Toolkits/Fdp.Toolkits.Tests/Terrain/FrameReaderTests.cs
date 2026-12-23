@@ -276,6 +276,28 @@ namespace Fdp.Toolkit.Terrain.Tests
             return (repo, t, DoorStates.Of(repo, t));
         }
 
+        /// <summary>⭐⭐ <c>CE-13162</c> — an aircraft with a LAYOUT does not fly into its own walls, however long the step (0.25 s at 67 m/s = 17 m, longer than its hold). 🔴 Red-proof: the crash rule not asking as itself ⇒ the C-130 is destroyed (measured: a cluster's first step, `ab-c130-static-line`).</summary>
+        [Theory, InlineData(1f / 60f), InlineData(0.25f)]
+        public void CE13162_AnAircraftDoesNotCrashIntoItsOwnHold(float dt)
+        {
+            var (repo, _, _) = Hold(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0);
+            using var __ = repo;
+            repo.RegisterComponent<SimVelocity>(); repo.RegisterComponent<Fdp.Toolkit.Motion.FlightParams>(); repo.RegisterComponent<Fdp.Toolkit.Motion.FlightState>(); repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+            repo.RegisterEvent<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>(); repo.RegisterEvent<Fdp.Toolkit.Combat.Contracts.DetonationNotification>();
+            Entity plane = default;
+            foreach (var e in repo.Query().With<FramedBuilding>().Build()) plane = e;
+            repo.GetComponentRW<SimTransform>(plane).Position = new Vector3(0f, 0f, 400f);
+            repo.AddComponent(plane, new SimVelocity { Linear = new Vector3(67f, 0f, 0f) });
+            repo.AddComponent(plane, Fdp.Toolkit.Motion.FlightParams.From(new Fdp.Toolkit.Tkb.Domain.FlightParamsDto()));
+            repo.AddComponent(plane, new Fdp.Toolkit.Motion.FlightState { Airborne = 1 });
+            repo.AddComponent(plane, new Fdp.Toolkit.Combat.Components.Health { Current = 900, Max = 900 });
+            repo.SetAuthority<SimTransform>(plane, true);
+            new Fdp.Toolkit.Motion.DroneImpactSystem().Execute(repo, dt);
+            repo.Bus.SwapBuffers();
+            Assert.Equal(0, repo.Bus.Read<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>().Length);
+            Assert.Equal(1, repo.GetComponentRO<Fdp.Toolkit.Motion.FlightState>(plane).Airborne);
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-3785</c> — a RAMP THAT OPENS AFT (the ramp's <c>FacingDegrees</c> 180): the C-130's rear ramp UP closes the hold's open rear (a line out of the hold at chest height
         /// is blocked); DOWN it is a floor sloping AFT to the ground — a point on it stands on its slope between the hold floor (−1.65) and the ground (−2.7), aboard the aircraft; its lip
