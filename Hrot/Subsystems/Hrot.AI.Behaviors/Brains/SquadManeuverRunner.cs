@@ -114,6 +114,8 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-2275</c> D-2a (PC-14) — <see cref="MemberOrderKind.Watch"/>: his post set (the post is <see cref="Point"/>); he takes
         /// cover only on it. Unset ⇒ anywhere.</summary>
         public MemberPost Post;
+        /// <summary>⭐ <c>CE-13165</c> (Airborne §11.14) — an <see cref="MemberOrderKind.Embark"/>'s seat: Passenger (0), Driver, Gunner.</summary>
+        public Fdp.Toolkit.Behavior.Components.SeatRole Seat;
     }
 
     /// <summary>⭐ <c>CE-2275</c> D-2a (PC-14, DA-40) — a man's post set beyond the post itself: his alternate, how far round the post counts
@@ -208,6 +210,8 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-2537</c> — the members this issue sent MOVING (bit per roster slot), those whose point was a cover pick, and those
         /// the runner has since told to HOLD on arrival (<see cref="SquadManeuverRunner.HoldTheArrived"/>).</summary>
         public ushort MovedMask, CoverMask, ArrivedHeld;
+        /// <summary>⭐ <c>CE-13165</c> (Airborne §11.14) — the relay's memory when the play was passed down to the unit's squads (<see cref="SquadManeuverRunner.TickOrPassDown"/>); zero otherwise.</summary>
+        public UnitRelayBehaviors.RelayState Relay;
     }
 
     /// <summary>
@@ -404,6 +408,33 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>A gap this long between two ticks means the task was paused and resumed (s).</summary>
         public const double ResumeGapSeconds = 0.5;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13165</c> (📄 docs/designs/airborne/DESIGN_Airborne_Insertion.md §11.14) — <see cref="Tick{TPlay, TParams}"/> for a squad play that may be given to a
+        /// unit ABOVE squads (a platoon HQ carrying the plan, §11.8 R-1): when every live member of <paramref name="self"/> is itself a unit, the play is passed down —
+        /// <paramref name="behaviour"/>, by name, with the same params, to each of them (<see cref="UnitRelayBehaviors.RelayPlay"/>, the one relay) — and done when none still
+        /// runs it. ⛔ Opt-in per play: platoon plays use the runner with squads as members on purpose.
+        /// </summary>
+        public static NodeStatus TickOrPassDown<TPlay, TParams>(string behaviour, ref TParams p, ref SquadPlayState ws, Entity self, EntityRepository world)
+            where TPlay : struct, ISquadPlay<TParams>
+            where TParams : unmanaged
+            => OverUnits(world, self) ? UnitRelayBehaviors.RelayPlay(behaviour, ref ws.Relay, self, world) : Tick<TPlay, TParams>(ref p, ref ws, self, world);
+
+        /// <summary>True when <paramref name="self"/> has a live member and every live one is a unit (a platoon HQ over its squads).</summary>
+        public static bool OverUnits(EntityRepository world, Entity self)
+        {
+            if (!world.HasComponent<UnitRoster>(self)) return false;
+            var roster = world.GetComponentRO<UnitRoster>(self);
+            bool any = false;
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var m = roster.SubordinateEntities[i];
+                if (m.IsNull || !world.IsAlive(m)) continue;
+                if (!IsUnit(world, m)) return false;
+                any = true;
+            }
+            return any;
+        }
 
         public static NodeStatus Tick<TPlay, TParams>(ref TParams p, ref SquadPlayState ws, Entity self, EntityRepository world)
             where TPlay : struct, ISquadPlay<TParams>
@@ -615,7 +646,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (order.Kind is MemberOrderKind.Hold or MemberOrderKind.Watch) Hold(ctx.World, ctx.Commander, m, point, order.Speed, in order.Post, here: order.Kind == MemberOrderKind.Hold,
                                                                                           skyWatch: IsSkyWatcher(in ctx, i));
                 else if (order.Kind == MemberOrderKind.Disembark) Dismount(ctx.World, ctx.Commander, m, in order);
-                else if (order.Kind == MemberOrderKind.Embark) Board(ctx.World, ctx.Commander, m, order.Target, order.Speed);
+                else if (order.Kind == MemberOrderKind.Embark) Board(ctx.World, ctx.Commander, m, order.Target, order.Speed, order.Seat);
                 else if (order.Kind == MemberOrderKind.Suppress) Suppress(ctx.World, ctx.Commander, m, order.Target, order.Point, at, order.Speed);
                 else if (order.Kind == MemberOrderKind.CarryCasualty) Carry(ctx.World, ctx.Commander, m, order.Target, order.Point, at, order.Speed, order.Keep != 0);
                 else if (order.Kind == MemberOrderKind.FireAtPoint) Fire(ctx.World, ctx.Commander, m, in order, at);
@@ -789,7 +820,8 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-2173</c> slice 3 (B10) — BOARD <paramref name="vehicle"/>: a soldier gets the library <c>Embark</c>, or
         /// <c>LoadCasualty</c> while he carries somebody (he seats the man, then boards — never boards carrying him, which would nest the
         /// man inside him); a member that is a UNIT gets the squad <c>SquadEmbark</c>.</summary>
-        public static void Board(EntityRepository world, Entity commander, Entity member, Entity vehicle, float speed)
+        public static void Board(EntityRepository world, Entity commander, Entity member, Entity vehicle, float speed,
+                                 Fdp.Toolkit.Behavior.Components.SeatRole seat = Fdp.Toolkit.Behavior.Components.SeatRole.Passenger)
         {
             var target = Fdp.Toolkit.Replication.EntityRef.Of(world, vehicle);
             if (IsUnit(world, member))
@@ -810,7 +842,7 @@ namespace Hrot.AI.Behaviors.Brains
             }
             Publish(world, commander, member, BehaviorNames.Embark, JsonSerializer.Serialize(new EmbarkParamsJsonDto
             {
-                Vehicle = target, Speed = speed,
+                Vehicle = target, Speed = speed, Role = seat,
             }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed));
         }
 

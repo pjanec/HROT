@@ -16,14 +16,23 @@ namespace Hrot.AI.Behaviors.Brains
 {
     /// <summary>⭐ <c>CE-2173</c> slice 3 (B10) — a squad boarding (resolved from <see cref="SquadEmbarkParamsJsonDto"/>).</summary>
     [StructLayout(LayoutKind.Sequential)]
-    public struct SquadEmbarkParams
+    public unsafe struct SquadEmbarkParams
     {
+        /// <summary>⭐ <c>CE-13165</c> (Airborne §11.14) — how many vehicles beyond <see cref="Vehicle"/> are named (several ⇒ the squad splits by fire team).</summary>
+        public const int MaxVehicles = 4;
         /// <summary>The vehicle to board.</summary>
         public Entity Vehicle;
         /// <summary>Failure when somebody is still out after this long (s).</summary>
         public SimDuration TimeoutSeconds;
         /// <summary>Walking speed to the vehicle (m/s); 0 ⇒ the Embark node's default.</summary>
         public float Speed;
+        /// <summary>⭐ <c>CE-13165</c> — the vehicles, when several are named (<see cref="Entity.PackedValue"/>; <see cref="Vehicle"/> is the first); 0 = one vehicle.</summary>
+        public fixed ulong Vehicles[MaxVehicles];
+        public byte VehicleCount;
+
+        /// <summary>The vehicle <paramref name="i"/> of the named ones (the one vehicle when none are).</summary>
+        public Entity VehicleAt(int i) => VehicleCount == 0 ? Vehicle : new Entity(Vehicles[i]);
+        public int Count => VehicleCount == 0 ? 1 : VehicleCount;
     }
 
     /// <summary>
@@ -53,6 +62,18 @@ namespace Hrot.AI.Behaviors.Brains
                 TimeoutSeconds = authored.TimeoutSeconds > 0f ? authored.TimeoutSeconds : DefaultTimeoutSeconds,
                 Speed = authored.Speed,
             };
+            if (authored.Vehicles is { Length: > 0 } named)   // ⭐ CE-13165 — several vehicles
+                unsafe
+                {
+                    int n = 0;
+                    for (int i = 0; i < named.Length && n < SquadEmbarkParams.MaxVehicles; i++)
+                    {
+                        var v = named[i].Ref.Resolve(world);
+                        if (!v.IsNull) block.Order.Vehicles[n++] = v.PackedValue;
+                    }
+                    block.Order.VehicleCount = (byte)n;
+                    if (n > 0) block.Order.Vehicle = new Entity(block.Order.Vehicles[0]);
+                }
             block.State = default;
         }
 
@@ -63,7 +84,7 @@ namespace Hrot.AI.Behaviors.Brains
                 .StatefulAction(bb => bb.Order, bb => bb.State, Run);
 
         public static NodeStatus Run(ref SquadEmbarkParams p, ref SquadPlayState ws, Entity self, EntityRepository world)
-            => SquadManeuverRunner.Tick<SquadEmbarkPlay, SquadEmbarkParams>(ref p, ref ws, self, world);
+            => SquadManeuverRunner.TickOrPassDown<SquadEmbarkPlay, SquadEmbarkParams>(BehaviorNames.SquadEmbark, ref p, ref ws, self, world);   // ⭐ CE-13165 — on a platoon HQ: passed down
 
         /// <summary>True when <paramref name="member"/> is aboard <paramref name="vehicle"/> and carries nobody — for a member that is a
         /// UNIT, when every live one of ITS members is (a platoon's squad rides as soldiers).</summary>
@@ -83,6 +104,36 @@ namespace Hrot.AI.Behaviors.Brains
             if (!Embarkation.LoadOf(world, member).IsNull) return false;   // still carrying a man: he is seated first
             return world.IsComponentTypeRegistered<IsEmbarkedTag>() && world.HasComponent<IsEmbarkedTag>(member)
                 && world.GetComponentRO<IsEmbarkedTag>(member).VehicleEntity == vehicle;
+        }
+
+        /// <summary>⭐ <c>CE-13165</c> — the vehicle of <paramref name="p"/>'s that roster slot <paramref name="member"/> of <paramref name="count"/> boards: the roster split in
+        /// contiguous groups, one per vehicle (a composed squad's order is leader, A team, B team ⇒ by fire team).</summary>
+        public static int GroupOf(int member, int count, int vehicles) => vehicles <= 1 || count <= 0 ? 0 : Math.Min(vehicles - 1, member * vehicles / count);
+
+        /// <summary>⭐ <c>CE-13165</c> — the seat roster slot <paramref name="member"/> takes in its group: the first man of the group who is not the leader drives,
+        /// the next mans the gun, the rest ride. Only when several vehicles are named — one vehicle keeps a plain boarding.</summary>
+        public static Fdp.Toolkit.Behavior.Components.SeatRole SeatOf(in SquadPlayContext ctx, int member, int vehicles)
+        {
+            if (vehicles <= 1) return Fdp.Toolkit.Behavior.Components.SeatRole.Passenger;
+            int count = ctx.Roster.Count, group = GroupOf(member, count, vehicles), rank = 0;
+            for (int i = 0; i < member; i++)
+                if (GroupOf(i, count, vehicles) == group && !IsLeader(ctx, i)) rank++;
+            if (IsLeader(ctx, member)) return Fdp.Toolkit.Behavior.Components.SeatRole.Passenger;
+            return rank == 0 ? Fdp.Toolkit.Behavior.Components.SeatRole.Driver
+                 : rank == 1 ? Fdp.Toolkit.Behavior.Components.SeatRole.Gunner
+                 : Fdp.Toolkit.Behavior.Components.SeatRole.Passenger;
+        }
+
+        private static bool IsLeader(in SquadPlayContext ctx, int member)
+            => member < ctx.Roster.Count && (TacticalDesignation)ctx.Roster.TacticalDesignations[member] == TacticalDesignation.SquadLeader;
+
+        /// <summary>⭐ <c>CE-13165</c> — every live member is aboard the vehicle of his group.</summary>
+        public static bool AllAboardTheirs(in SquadPlayContext ctx, in SquadEmbarkParams p)
+        {
+            int n = p.Count;
+            for (int i = 0; i < ctx.Roster.Count; i++)
+                if (!AboardIt(ctx.World, ctx.Roster.SubordinateEntities[i], p.VehicleAt(GroupOf(i, ctx.Roster.Count, n)))) return false;
+            return true;
         }
 
         /// <summary>True when every member of <paramref name="commander"/>'s roster is <see cref="AboardIt"/>.</summary>
@@ -110,7 +161,8 @@ namespace Hrot.AI.Behaviors.Brains
         public PlayStart Start(ref SquadEmbarkParams p, ref SquadPlayState ws, in SquadPlayContext ctx, Span<MemberPartitionInput> partition)
         {
             for (int i = 0; i < ctx.Roster.Count; i++) partition[i] = new MemberPartitionInput(1f, 0f);
-            if (!ctx.World.IsAlive(p.Vehicle) || !ctx.World.HasComponent<PassengerBuffer>(p.Vehicle)) return PlayStart.Fail;
+            for (int v = 0; v < p.Count; v++)
+                if (!ctx.World.IsAlive(p.VehicleAt(v)) || !ctx.World.HasComponent<PassengerBuffer>(p.VehicleAt(v))) return PlayStart.Fail;
             return SquadManeuverRunner.AnyLive(in ctx) ? PlayStart.Go : PlayStart.Fail;
         }
 
@@ -118,8 +170,9 @@ namespace Hrot.AI.Behaviors.Brains
 
         public NodeStatus Outcome(ref SquadEmbarkParams p, ref SquadPlayState ws, in SquadPlayContext ctx)
         {
-            if (!ctx.World.IsAlive(p.Vehicle) || !SquadManeuverRunner.AnyLive(in ctx)) return NodeStatus.Failure;
-            if (SquadEmbarkBehavior.AllAboard(ctx.World, ctx.Commander, p.Vehicle)) return NodeStatus.Success;
+            for (int v = 0; v < p.Count; v++) if (!ctx.World.IsAlive(p.VehicleAt(v))) return NodeStatus.Failure;
+            if (!SquadManeuverRunner.AnyLive(in ctx)) return NodeStatus.Failure;
+            if (SquadEmbarkBehavior.AllAboardTheirs(in ctx, in p)) return NodeStatus.Success;
             if (p.TimeoutSeconds > 0f && ctx.Now - ws.StartedAt >= p.TimeoutSeconds) return NodeStatus.Failure;
             return NodeStatus.Running;
         }
@@ -138,7 +191,8 @@ namespace Hrot.AI.Behaviors.Brains
             bool loading = !SquadManeuverRunner.IsUnit(ctx.World, m) && !Embarkation.LoadOf(ctx.World, m).IsNull;
             return new MemberOrder
             {
-                Kind = MemberOrderKind.Embark, Target = p.Vehicle, Speed = p.Speed,
+                Kind = MemberOrderKind.Embark, Target = p.VehicleAt(SquadEmbarkBehavior.GroupOf(member, ctx.Roster.Count, p.Count)), Speed = p.Speed,
+                Seat = SquadEmbarkBehavior.SeatOf(in ctx, member, p.Count),   // ⭐ CE-13165 — a driver and a gunner in each
                 RoleId = loading ? SquadEmbarkManeuver.RoleLoading : SquadEmbarkManeuver.RoleBoarding,
             };
         }

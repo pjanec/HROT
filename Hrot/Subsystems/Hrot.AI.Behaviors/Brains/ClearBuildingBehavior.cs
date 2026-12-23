@@ -134,7 +134,7 @@ namespace Hrot.AI.Behaviors.Brains
                 .StatefulAction(bb => bb.Order, bb => bb.State, Run);
 
         public static NodeStatus Run(ref ClearBuildingParams p, ref SquadPlayState ws, Entity self, EntityRepository world)
-            => SquadManeuverRunner.Tick<ClearBuildingPlay, ClearBuildingParams>(ref p, ref ws, self, world);
+            => SquadManeuverRunner.TickOrPassDown<ClearBuildingPlay, ClearBuildingParams>(BehaviorNames.ClearBuilding, ref p, ref ws, self, world);   // ⭐ CE-13165 — on a platoon HQ: passed down
 
         /// <summary>Leaving the node: the survey goes.</summary>
         [BTreeDeactivator("Hrot.AI.Behaviors.Brains.ClearBuildingBehavior.Run")]

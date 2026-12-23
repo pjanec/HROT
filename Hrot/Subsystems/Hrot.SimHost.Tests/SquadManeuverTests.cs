@@ -8468,6 +8468,166 @@ namespace Hrot.SimHost.Tests
             Assert.All(s.Members, m => Assert.InRange(Vector2.Distance(new Vector2(s.At(m).X, s.At(m).Y), new Vector2(last.X, last.Y)), 0f, 12f));   // ★ assembled at the landing point
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13164</c> (Airborne §11.14, §11.8 B2) — <c>AirborneJump</c> orders nobody and WAITS: Running while a man is still aboard or coming down,
+        /// Success once every living man under the unit is down. 🔴 Red-proof: counting a man still aboard as down ⇒ Success at once ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13164_AirborneJump_OrdersNobody_WaitsUntilEveryManIsDown()
+        {
+            var s = new Squad(members: 3);
+            Descents(s);
+            var plane = Carrier(s, new Vector3(0f, 0f, 400f), 0, 1);
+            s.Repo.AddComponent(s.Members[2], new Fdp.Toolkit.Motion.Descent { Kind = Fdp.Toolkit.Motion.DescentKind.StaticLine, Phase = Fdp.Toolkit.Motion.DescentPhase.Canopy });
+            s.Order("{}", BehaviorNames.AirborneJump);
+            Assert.Null(RunUntilFinished(s, 10));
+            Assert.Empty(s.Orders.Where(o => s.Members.Contains(o.Entity)));                          // ★ nobody is ordered: the manifest jumps them
+            Embarkation.Disembark(s.Repo, s.Members[0], plane);
+            Embarkation.Disembark(s.Repo, s.Members[1], plane);
+            Assert.Null(RunUntilFinished(s, 5));                                                     // ★ one still under his canopy
+            s.Repo.RemoveComponent<Fdp.Toolkit.Motion.Descent>(s.Members[2]);
+            Assert.Equal(Fbt.NodeStatus.Success, RunUntilFinished(s, 5));
+        }
+
+        private static Entity DroppedVehicle(Squad s, Vector3 at, int networkId, bool comingDown)
+        {
+            if (!s.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Motion.CargoRig>()) s.Repo.RegisterComponent<Fdp.Toolkit.Motion.CargoRig>();
+            var v = s.Repo.CreateEntity();
+            s.Repo.AddComponent(v, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            s.Repo.AddComponent(v, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = networkId });
+            s.Repo.AddComponent(v, new Fdp.Toolkit.Motion.CargoRig { DeRigSeconds = 30f });
+            if (comingDown) s.Repo.AddComponent(v, new Fdp.Toolkit.Motion.Descent { Kind = Fdp.Toolkit.Motion.DescentKind.CargoDrop, Phase = Fdp.Toolkit.Motion.DescentPhase.Canopy });
+            return v;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13164</c> (Airborne §11.14, §11.8 B6) — <c>AssembleAfterDrop</c> with <c>vehicles</c>: man i rallies round vehicle i mod n, within the de-rig's reach,
+        /// once that vehicle is down (a man of a vehicle still coming down waits); everyone at his spot is NOT done while a vehicle is still rigged — done when both are free.
+        /// 🔴 Red-proofs: ① the rig not waited for ⇒ Success with both still lashed ⇒ red; ② every man to the first vehicle ⇒ nobody beside the second ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13164_AssembleAfterDrop_RalliesRoundEachVehicle_AndWaitsForTheDeRig()
+        {
+            var s = new Squad(members: 4);
+            Descents(s);
+            var v1 = DroppedVehicle(s, new Vector3(100f, 0f, 0f), 13164, comingDown: false);
+            var v2 = DroppedVehicle(s, new Vector3(160f, 0f, 0f), 13165, comingDown: true);
+            s.Order("{\"vehicles\":[13164,13165],\"timeoutSeconds\":600}", BehaviorNames.AssembleAfterDrop);
+            Ticks(s, 4);
+            var last = s.Orders.Where(o => o.IntentId == BehaviorNames.CombatPosture).GroupBy(o => o.Entity).ToDictionary(g => g.Key, g => g.Last());
+            foreach (int i in new[] { 0, 2 })
+                Assert.InRange(Vector2.Distance(Flat2(ObjectiveOf(last[s.Members[i]])), new Vector2(100f, 0f)), 0f, Fdp.Toolkit.Motion.CargoRigSystem.ReachM);   // ★ round vehicle 1
+            Assert.False(last.ContainsKey(s.Members[1]) || last.ContainsKey(s.Members[3]));                                                                     // ★ vehicle 2 still coming down
+            s.Repo.RemoveComponent<Fdp.Toolkit.Motion.Descent>(v2);
+            Ticks(s, 3);
+            last = s.Orders.Where(o => o.IntentId == BehaviorNames.CombatPosture).GroupBy(o => o.Entity).ToDictionary(g => g.Key, g => g.Last());
+            foreach (int i in new[] { 1, 3 })
+                Assert.InRange(Vector2.Distance(Flat2(ObjectiveOf(last[s.Members[i]])), new Vector2(160f, 0f)), 0f, Fdp.Toolkit.Motion.CargoRigSystem.ReachM);   // ★ round vehicle 2
+            foreach (var m in s.Members) s.Teleport(m, ObjectiveOf(last[m]));
+            Assert.Null(RunUntilFinished(s, 10));                                                                                                                // ★ both still rigged
+            s.Repo.GetComponentRW<Fdp.Toolkit.Motion.CargoRig>(v1).DeRigged01 = 1f;
+            s.Repo.GetComponentRW<Fdp.Toolkit.Motion.CargoRig>(v2).DeRigged01 = 1f;
+            Assert.Equal(Fbt.NodeStatus.Success, RunUntilFinished(s, 10));
+        }
+
+        private static Vector2 Flat2(Vector3 v) => new(v.X, v.Y);
+
+        private static Entity CrewedVehicle(Squad s, Vector3 at, int networkId)
+        {
+            var v = ConvoyVehicle(s, at, networkId, 0);
+            var seats = new CarrierSeats { SeatCount = 5 };
+            seats.Roles[0] = SeatRole.Driver; seats.Roles[1] = SeatRole.Gunner;
+            for (int i = 2; i < 5; i++) seats.Roles[i] = SeatRole.Passenger;
+            s.Repo.AddComponent(v, seats);
+            return v;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13165</c> (Airborne §11.14, §11.8 A3) — <c>SquadEmbark</c> with <c>vehicles</c>: the squad splits in roster order, one group per vehicle (leader and the
+        /// first team → the first, the rest → the second); in each group the first man who is not the leader DRIVES and the next mans the GUN; done when every man is aboard
+        /// his own. 🔴 Red-proofs: ① every man to the first vehicle ⇒ red; ② no seat role ⇒ nobody drives ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13165_SquadEmbark_SeveralVehicles_SplitsByFireTeam_ADriverAndAGunnerInEach()
+        {
+            var s = new Squad(members: 5);
+            s.Repo.GetComponentRW<UnitRoster>(s.Commander).TacticalDesignations[0] = (ushort)TacticalDesignation.SquadLeader;
+            var h1 = CrewedVehicle(s, new Vector3(20f, 0f, 0f), 13171);
+            var h2 = CrewedVehicle(s, new Vector3(30f, 0f, 0f), 13172);
+            s.Order("{\"vehicles\":[13171,13172],\"timeoutSeconds\":180}", BehaviorNames.SquadEmbark);
+            Ticks(s, 4);
+            var last = s.Orders.Where(o => o.IntentId == BehaviorNames.Embark).GroupBy(o => o.Entity).ToDictionary(g => g.Key, g => g.Last());
+            Assert.Equal(5, last.Count);
+            for (int i = 0; i < 3; i++) Assert.Contains("13171", last[s.Members[i]].JsonParams);   // ★ leader + the first team → HMMWV 1
+            for (int i = 3; i < 5; i++) Assert.Contains("13172", last[s.Members[i]].JsonParams);   // ★ the rest → HMMWV 2
+            Assert.DoesNotContain("role", last[s.Members[0]].JsonParams);                          // ★ the leader never drives
+            Assert.Contains("\"role\":\"Driver\"", last[s.Members[1]].JsonParams);                  // ★ a driver …
+            Assert.Contains("\"role\":\"Gunner\"", last[s.Members[2]].JsonParams);                  //   … and a gunner in each
+            Assert.Contains("\"role\":\"Driver\"", last[s.Members[3]].JsonParams);
+            Assert.Contains("\"role\":\"Gunner\"", last[s.Members[4]].JsonParams);
+            for (int i = 0; i < 3; i++) Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(s.Repo, s.Members[i], h1));
+            Assert.Null(RunUntilFinished(s, 5));                                                     // ★ two still out
+            for (int i = 3; i < 5; i++) Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(s.Repo, s.Members[i], h2));
+            Assert.Equal(Fbt.NodeStatus.Success, RunUntilFinished(s, 5));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13165</c> (Airborne §11.14) — a squad play given to a unit over UNITS (a platoon HQ carrying the plan, §11.8 R-1) is PASSED DOWN: the same play, by
+        /// name, with the same params, to every squad (the one relay, CE-8307). 🔴 Red-proof: <c>TickOrPassDown</c> → <c>Tick</c> ⇒ the HQ boards its squads as men ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13165_ASquadPlayOnAPlatoonHq_IsPassedDownToEverySquad_SameParams()
+        {
+            var p = new Platoon(squads: 2);
+            foreach (var m in p.S.Members) p.S.Repo.AddComponent(m, new UnitEntity());
+            ConvoyVehicle(p.S, new Vector3(20f, 0f, 0f), 13173, 4);
+            const string json = "{\"vehicle\":13173,\"timeoutSeconds\":180}";
+            p.S.Order(json, BehaviorNames.SquadEmbark);
+            p.Ticks(6);
+            var held = SubordinateOrders.Of(p.S.Repo, p.S.Commander);
+            Assert.NotNull(held);
+            Assert.Equal(2, held!.Orders.Count);
+            foreach (var e in held.Orders)
+            {
+                Assert.Contains(e.Member, p.S.Members);
+                Assert.Equal(BehaviorNames.SquadEmbark, e.Behavior);                                 // ★ the play itself, by name
+                Assert.Equal(json, e.Json);                                                          // ★ the same params
+            }
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13157</c> (aero) — the order as a SCENARIO gives it: the squad has its SOP, and its men are seated and its route arrives after the order's first tick. It waits for them, the SOP's "all aboard ⇒ ride" does not hold it back, and the first man leaves.
+        /// 🔴 Red-proofs: no wait ⇒ the task fails at once · Riding ignoring the task ⇒ SquadRide for the whole flight (measured: <c>ab-haho-team</c>).
+        /// </summary>
+        [Fact]
+        public void CE13157_ATeamFlight_GivenWithItsScenario_IsNotHeldBackByTheRide()
+        {
+            var s = new Squad(members: 4);
+            Descents(s);
+            s.Order("{\"routeEntityId\":11582}", BehaviorNames.CanopyTeamFlight);
+            s.StartSop("BasicSquadSop");
+            for (int i = 0; i < 10; i++) s.Tick();
+            Assert.Equal(BehaviorNames.CanopyTeamFlight, s.TaskName);
+            var heli = AirCarrier(s, new Vector3(0f, 0f, 3000f), NavigationPhase.Following, 11581, 0, 1, 2, 3);
+            s.Repo.AddComponent(heli, new SimVelocity { Linear = new Vector3(35f, 0f, 0f) });
+            try { s.Repo.RegisterManagedComponent<Hrot.Map.Common.Components.RoutePlan>(); } catch (System.InvalidOperationException) { }
+            var route = s.Repo.CreateEntity();
+            s.Repo.AddComponent(route, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 11582 });
+            s.Repo.SetManagedComponent(route, new Hrot.Map.Common.Components.RoutePlan
+            {
+                Waypoints = new[] { new Hrot.Map.Common.Components.RouteWaypoint { Position = new Vector3(200f, 0f, 0f) }, new Hrot.Map.Common.Components.RouteWaypoint { Position = new Vector3(2000f, 0f, 0f) } },
+            });
+            bool left = false;
+            for (int i = 0; i < 700 && !left; i++)
+            {
+                s.Repo.GetComponentRW<SimTransform>(heli).Position.X += 35f * 0.016f;
+                s.Tick();
+                Assert.NotEqual(BehaviorNames.SquadRide, s.TaskName);
+                left = s.Orders.Any(o => o.IntentId == BehaviorNames.Disembark);
+            }
+            Assert.True(left);
+        }
+
         /// <summary>⭐ CE-1118 H-1 (D-22) — AssembleAfterDrop: a man still coming down gets nothing; every man down takes his spot round the
         /// rally point; Success when all hold them.</summary>
         [Fact]
