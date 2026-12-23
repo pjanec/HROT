@@ -150,6 +150,8 @@ state: TODO / IN PROGRESS / ✅ CLOSED (still valid? no — evidence) / 🔧 FIX
 | 17 | `~EverySystemStateFieldIsClassifiedTests` (CE-4772, the probe) | ✅ | **2 passed / 1 failed** (was 1 / 2) — exactly the 12 false rows gone |
 | 18 | `~EntityOrdersAcrossNodesTests` (CE-3476) | ✅ | **12 / 0** (the run still aborts — that is CE-518) |
 | 19 | `~CgfRecordingIntegrationTests` (CE-3489) | ✅ | **3 / 0**, on the real data root AND on an empty one |
+| 20 | `~UniqueBuildingsTests` (CE-5038) | ✅ | **4 / 0** (was 2 / 2) |
+| 21 | re-ran 19 · 20 · 17 together at the final head, after the last lane merge | ✅ | **4 / 0** · **3 / 0** · **2 passed / 1 failed** — the one left is `EveryField…IsClassified`'s 60 unclassified fields, triaged in `CE-16015` and deliberately not marked |
 
 **417 tests, 0 failed, across 10 suites.** Working tree clean after every run; no golden moved; no new skip.
 
