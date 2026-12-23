@@ -62,6 +62,9 @@ namespace Fdp.Toolkit.Terrain
             _world = repo.HasSingletonManaged<TerrainWorld>() ? repo.GetSingletonManaged<TerrainWorld>() : null;   // ⭐ CE-3737 — the muscle's water (read only where a position is owned)
             _water = _world != null ? TerrainWater.Of(_world) : null;
             bool aboard = _query != null;
+            double now = repo.SimulationTime;
+            // ⓪ ⭐ CE-3610 (C6, §7.10a) — a moving building that moved INTO an HROT vehicle is put back where it stood (it stops) and both take impact damage — before any rider is placed
+            _contacts.HoldAgainstVehicles(repo, deltaTime, now);
 
             // ① ⭐ CE-3719 — every SEAT of a vehicle that stands in no frame: its movers already ran this frame, so the seat is where the vehicle IS
             if (_seated != null)
@@ -76,9 +79,12 @@ namespace Fdp.Toolkit.Terrain
             if (aboard)
             {
                 for (int d = 0; d < MaxDepth; d++) _byDepth[d].Clear();
+                bool seats = _seated != null;
                 foreach (var e in _query!)
                 {
                     if (!Fdp.Toolkit.Behavior.Embarkation.OwnsPosition(repo, e)) continue;
+                    // ⭐ CE-3610 ③ — a thing that rested on a deck and was then picked up (a load, a charge — embarked again): its SEAT carries it; the deck's mark goes
+                    if (seats && repo.HasComponent<IsEmbarkedTag>(e)) { repo.RemoveComponent<Aboard>(e); continue; }
                     _byDepth[DepthOf(repo, e) - 1].Add(e);
                 }
                 bool stance = repo.IsComponentTypeRegistered<global::Hrot.MuscleCharacter.Animation.Components.StanceStatus>();
@@ -102,7 +108,18 @@ namespace Fdp.Toolkit.Terrain
                     Fdp.Toolkit.Behavior.Systems.EmbarkedStateSystem.AssistantPose(repo, carrier, in c, out var pos, out var rot);
                     Write(repo, man, pos, rot, carrier);
                 }
+
+            // ④ ⭐ CE-3610 (C6, §7.10a) — a man a moving building drifted into is put outside it, or crushed when there is no room; then every frame's pose is remembered
+            _contacts.PushOutBodies(repo, now);
+            _contacts.Remember(repo);
         }
+
+        /// <summary>⭐ CE-3610 — what a moving building does to what stands in its way (vehicles: it stops; men: pushed out or crushed).</summary>
+        [Fdp.Core.WorldDerived("the contacts' last poses and hits; rebuilt from the world")]
+        private readonly FrameContacts _contacts = new();
+
+        /// <summary>⭐ CE-3610 — the contacts (rails).</summary>
+        public FrameContacts Contacts => _contacts;
 
         private EntityQuery? _assisting;
         [Fdp.Core.FrameScratch("set at the top of every run")]

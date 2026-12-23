@@ -64,6 +64,7 @@ namespace Fdp.Toolkit.Combat.Systems
         /// </summary>
         public void NoteLying(EntityRepository repo, Entity round)
         {
+            Fdp.Toolkit.Terrain.RestAboard.Mark(repo, round);   // ⭐ CE-3610 ③ — landed on a moving deck: it rides with it (the carry), never left in the air behind
             if (_lyingCount == LyingCap)
             {
                 int w = 0;
