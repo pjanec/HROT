@@ -1108,7 +1108,8 @@ namespace Hrot.Map.Common.Tests
         /// <summary>
         /// ⭐⭐ <c>CE-4621</c> MC-1 (docs/designs/vehicle-tactics/DESIGN_Motorcycle.md §2a — the ids fixed for BOTH lanes) — the MOTORCYCLE is type 115,
         /// DIS 1.1.*.80.1, class <c>"Motorcycle"</c> (ui's 3-D family key); seat 0 the rider (Driver), seat 1 the pillion with a firing arc that
-        /// wraps through the rear (30°…330°), both exposed; its OWN off-road factors (open 0.6 · scrub 0.45 · forest 0.3); SUMO drives it as a
+        /// wraps through the rear (30°…330°), both exposed; the two rider seats are followed by the cargo
+        /// PANNIER (<c>CE-4621</c> IM-2, R-3088: a stowed, concealed cargo station, so a parked bomb's charge can ride the bike); its OWN off-road factors (open 0.6 · scrub 0.45 · forest 0.3); SUMO drives it as a
         /// <c>motorcycle</c> with weight 0 (registered, never spawned by SUMO).
         /// </summary>
         [Fact]
@@ -1121,7 +1122,9 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal("Motorcycle", Hrot.Core.Tkb.EntityClassTable.Default.MostSpecific(bike.DisType)!.Name);
 
             var seats = bike.GetDescriptor<CarrierDefDto>()!.Seats;
-            Assert.Equal(2, seats.Count);
+            Assert.Equal(3, seats.Count);
+            Assert.Equal((Fdp.Toolkit.Behavior.Components.SeatRole.Station, MountKinds.Cargo, true, true, false),
+                         (seats[2].Role, seats[2].Accepts, seats[2].Stowed, seats[2].Concealed, seats[2].Exposed == true));   // the pannier
             Assert.Equal((Fdp.Toolkit.Behavior.Components.SeatRole.Driver, true, true), (seats[0].Role, seats[0].Exposed == true, seats[0].FiresStoppedOnly));
             Assert.Equal((Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, true, 30f, 330f),
                          (seats[1].Role, seats[1].Exposed == true, seats[1].TraverseMinDeg, seats[1].TraverseMaxDeg));
