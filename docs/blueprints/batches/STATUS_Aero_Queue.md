@@ -10,7 +10,7 @@ related-designs:
 -->
 # STATUS — aero's queue
 
-Self-wake-up: ✅ hourly, `aero self-wake-up` *(user, `2026-12-22`)*. Merged: coordinator, behaviors, ui, terrain *(all current at 23:43)*.
+Self-wake-up: ⏸ PAUSED by the user `2026-12-23` (`aero self-wake-up`, kept, not deleted). Merged: coordinator, behaviors, ui, terrain *(all current at 23:43)*.
 
 **idle — waiting for a handoff** *(`2026-12-23` 10:05 UTC)*. All rows done. Open and mine to raise: CE-14000 an authored landing route never diverts · CE-14001 cluster sampling · CE-14002 air defence on a cluster · CE-14003 a run that rarely does not repeat.
 

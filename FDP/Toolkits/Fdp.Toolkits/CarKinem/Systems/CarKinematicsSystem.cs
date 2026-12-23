@@ -1131,11 +1131,11 @@ namespace CarKinem.Systems
             for (int i = 0; i < _frames!.Count; i++)
             {
                 ref readonly var f = ref _frames[i];
-                if (f.RampDown == 0 || f.RampSin < 0.2f || !f.BoxHolds(at, RampClimbReachM)) continue;
+                if (f.RampDown == 0 || f.RampSin < 0.2f || !f.BoxHolds(at, 2f)) continue;
                 float lip = f.RampLength * f.RampSin, half = f.RampWidth * 0.5f;
                 var me = f.ToLocal(at);
                 float along = f.RampAlong(me), side = f.RampSide(me);
-                if (along > lip + Fdp.Toolkit.Navigation.LinkTraversals.StartReachM || along < lip - RampClimbReachM || MathF.Abs(side) > half + 0.3f) continue;
+                if (along > lip + Fdp.Toolkit.Navigation.LinkTraversals.StartReachM || along < lip - RampClimbUnderM || MathF.Abs(side) > half) continue;   // from in FRONT of the lip: from under the slab the climb would rise through it
                 var goal = f.ToLocal(new Vector3(target, at.Z));
                 if (f.RampAlong(goal) >= along - 0.2f || f.RampAlong(goal) > lip || MathF.Abs(f.RampSide(goal)) > half + 0.5f) continue;   // his way does not lead up it
                 if (f.RampFloorAt(me, out float on) && MathF.Abs(me.Z - on) <= AboardFloorTolerance * 3f) continue;   // already on it (a climb just ended: he walks on)
@@ -1153,8 +1153,8 @@ namespace CarKinem.Systems
             return false;
         }
 
-        /// <summary>⭐ CE-3801 — how far in from a ramp's lip (and from its sides) a man climbing onto it ends (m); how far in under the lip he may start (m); and the height over the water above which he is dry (m).</summary>
-        public const float RampClimbInM = 0.45f, RampClimbReachM = 2.0f, RampClimbDryM = 0.3f;
+        /// <summary>⭐ CE-3801 — how far in from a ramp's lip (and from its sides) a man climbing onto it ends (m); how far in under the lip he may start (m — beyond it the climb would rise through the slab); and the height over the water above which he is dry (m).</summary>
+        public const float RampClimbInM = 0.45f, RampClimbUnderM = 0.15f, RampClimbDryM = 0.3f;
 
         /// <summary>⭐ CE-3762 — true when the floor at <paramref name="z"/> lies more than <see cref="Fdp.Toolkit.Terrain.Swim.DeepM"/> under the water's surface here.</summary>
         private bool Submerged(Vector2 at, float z)
@@ -1328,6 +1328,9 @@ namespace CarKinem.Systems
             if (done)
             {
                 EndClimb(repo, entity, c.Kind, success: true);
+                // ⭐ CE-3801 — a climb onto a frame's floor: aboard the SAME tick it ends (else for one tick he is neither climbing nor aboard, and an idle ramp closes under him)
+                if (c.Kind == Fdp.Toolkit.Navigation.TraversalKind.OverSide && _aboard && _frames != null)
+                    MarkAboard(repo, entity, tf.Position, MathF.Atan2(facing.Y, facing.X));
                 if (nav.Mode == KinematicsMode.CustomTrajectory && nav.TrajectoryId == c.TrajectoryId && nav.ProgressS < c.ProgressAtEnd)
                 {
                     nav.ProgressS = c.ProgressAtEnd;   // A3 — the same move goes on from the link's far end

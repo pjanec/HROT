@@ -175,14 +175,17 @@ namespace Fdp.Toolkit.Terrain.Tests
             var spatial = new global::CarKinem.Systems.SpatialHashSystem();
             var kin = new global::CarKinem.Systems.CarKinematicsSystem(pool);
             const float dt = 1f / 60f;
-            bool climbed = false, inSlab = false;
+            bool climbed = false, inSlab = false, wasClimbing = false;
             var log = new System.Text.StringBuilder();
             for (int i = 0; i < 60 * 25; i++)
             {
                 repo.Tick();
                 spatial.Execute(repo, dt); kin.Execute(repo, dt);
                 var p = repo.GetComponent<SimTransform>(man).Position.AsVector3;
-                climbed |= repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(man);
+                bool climbing = repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(man);
+                if (wasClimbing && !climbing) Assert.True(repo.HasComponent<Aboard>(man), "the climb ended and he is not aboard the same tick (an idle ramp would close under him)");
+                wasClimbing = climbing;
+                climbed |= climbing;
                 // the ramp: from the hinge (7.54, 0.27) 2.6 m out at 95 deg from up; through it = under its top face while over it, off the deck
                 float s = (p.X - 7.54f) / MathF.Sin(95f * MathF.PI / 180f);
                 if (s > 0.1f && s < 2.5f && MathF.Abs(p.Y) < 1.6f && !repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(man))

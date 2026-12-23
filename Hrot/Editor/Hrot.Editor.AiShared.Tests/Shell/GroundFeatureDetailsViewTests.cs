@@ -112,6 +112,7 @@ public sealed class GroundFeatureDetailsViewTests
     [InlineData("underground-post", GroundFeatureDetailsView.FormShape.Underground, true)]
     [InlineData("underground-post-zigzag", GroundFeatureDetailsView.FormShape.Underground, true)]
     [InlineData("buried-room", GroundFeatureDetailsView.FormShape.Underground, true)]
+    [InlineData("bunker", GroundFeatureDetailsView.FormShape.Underground, true)]   // ⭐ CE-6588 — it got the shaping form (the M1 walk)
     public void CE3715_EveryTemplate_GetsItsForm_NoBuriedKindANormalGroundPatch(string template, GroundFeatureDetailsView.FormShape shape, bool point)
     {
         Assert.Equal(shape, GroundFeatureDetailsView.ShapeOf(template));
