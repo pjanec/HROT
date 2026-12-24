@@ -26,25 +26,24 @@ namespace Fdp.Toolkit.Replay.Tests
         {
             string path = Path.Combine(_dir, "r.fdp");
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Pos>();
+            repo.RegisterComponent<SimTransform>();
             var e = repo.CreateEntity();
-            repo.AddComponent(e, new Pos { X = 0 });
+            repo.AddComponent(e, new SimTransform { Position = new WorldPoint(0, 0f, 0f) });
             using var rec = new AsyncRecorder(path);
             uint prev = 0;
             for (int f = 0; f < Frames; f++)
             {
                 repo.Tick();
-                repo.GetComponentRW<Pos>(e).X = f;
+                repo.GetComponentRW<SimTransform>(e).Position.X = f;
                 if (f == 0) rec.CaptureKeyframe(repo, WallOf(f), blocking: true);
                 else rec.CaptureFrame(repo, prev, WallOf(f), blocking: true);
                 prev = repo.GlobalVersion;
             }
             return path;
         }
+        // ⭐ CE-16024 — the PRODUCTION SimTransform, not a fixture.
 
-        [ComponentId(503)] public struct Pos { public float X; }
-
-        private static EntityRepository World() { var r = new EntityRepository(); r.RegisterComponent<Pos>(); return r; }
+        private static EntityRepository World() { var r = new EntityRepository(); r.RegisterComponent<SimTransform>(); return r; }
 
         [Fact]
         public void A_OneXOverNSeconds_AppliesTheFramesWhoseTimeIsAtMostTheClock_AndNoMore()
