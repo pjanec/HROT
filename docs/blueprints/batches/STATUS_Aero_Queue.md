@@ -361,3 +361,12 @@ moment — `ContextPoint1` appears **exactly once in the file**, no repoint, no 
 ~350 m move her deck spots fall past the edge ⇒ no spot ⇒ no claim ⇒ ui's "asks again forever".
 ⛔⛔ **NOT PROVED. It is a code reading, and five accounts on this row were wrong today, each feeling this solid. NO CODE until a rail red-proves it** — the rail,
 the fix and the gate are all named in §64.
+
+## `2026-12-24` (late) — ⚠ CE-14032: the repoint is real, red-proved, and does NOT fix the row
+
+✅ The rail passes: anchored where she WAS after a 350 m sail her declared spots are out of reach (0); re-pointed at her current threshold she offers them — the
+anchor is the only difference. `Choose` now re-points via `EqsChildSensor.Refresh`, the sibling node's own pattern.
+🔴 **The scenario did not move**: the identical table comes back (DX1 no claim, F1/F2 red). ⇒ **a real defect fixed, NOT ui's.** The code is kept (red-proved in
+isolation, adopts an existing pattern) but **does not close the row**.
+⭐ **Next, and no new hypothesis first**: ① is `Choose` entered at all (brain trace)? ② does the repoint fire? ③ **does the sensor ever ANSWER
+(`EqsCognitiveBuffer.IsReady`)?** ⚠ ③ has never been checked and would present exactly as ui described — *"it asks again forever."*

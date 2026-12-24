@@ -2313,3 +2313,31 @@ at least this solid. ⇒ **no code until a rail red-proves it.**
 | **the rail** | `RunwayQueryTests`-style: a framed runway, the ship **moves 350 m**, the ask made the way `Choose` makes it — anchored at the **ORIGINAL** `RunwayA`, `SearchRadius = 500` ⇒ **expect NO spots**; then with the anchor refreshed ⇒ **expect her spots** |
 | **the fix, if it holds** | adopt the sibling's pattern: when `ws.RunwayA` has moved more than some metres, `EqsChildSensor.Refresh(world, child, in config)` and clear the answer — ⛔ **not a second mechanism; the one that already exists** |
 | **the gate** | `nv-carrier-heli-plan-authored-return` goes GREEN, and ui's T19 landing take unblocks |
+
+## 65. ⚠⚠ CE-14032 — **the repoint is REAL and it does NOT fix ui's case** *(`2026-12-24`, aero)*
+
+### 65.1 Both halves, measured
+
+| ✅ the mechanism is real | 🔴 and it is not the cause |
+|---|---|
+| **`CE14032_AParkingAskAnchoredWhereSheWas_VersusWhereSheIs` PASSES**: anchored at her ORIGINAL threshold after a 350 m sail her declared spots are **out of reach (0)**; re-pointed at her current one she **offers them**. Same call, same radius — **only the anchor differs** | **The scenario did not move at all.** With the repoint built (`EqsChildSensor.Refresh`, the sibling's pattern), `nv-carrier-heli-plan-authored-return` returns **the identical table**: `DX1` still no claim, `F1`/`F2` still red |
+
+⇒ 🔒 **A real defect, fixed — and NOT the one ui reported.**
+
+### 65.2 ⚠ Why the code is KEPT rather than reverted
+
+⭐ §43 and §50's rule is *"a change that moves nothing measurable is unproven ⇒ revert it"*. ⚠ **This one is different and the difference is the rail**: the
+mechanism is **red-proved in isolation** (0 spots vs her spots, decided by the anchor alone), and it adopts the **sibling node's existing pattern** rather than
+inventing one. ⛔ **But it must not be mistaken for a fix of `CE-14032`** — the tracker and this section say so plainly.
+
+### 65.3 ⭐ What the next session must find out FIRST
+
+⛔ **Do not propose another cause.** 🔒 **Find out whether `Choose` is reached at all, and whether the repoint fires**:
+
+| ⭐ the question | ⭐ how |
+|---|---|
+| is `Choose` even entered? | the brain trace (`POST /trace/observe` → `GET /entities/{id}/trace`) names the active node |
+| does the repoint fire? | `PointsAt` is false once her threshold moves > 30 m — ⚠ but if `ws.RunwayA` itself is not what the sensor was pointed at, it never fires |
+| does the sensor ANSWER? | `EqsCognitiveBuffer.IsReady` on the child — ⛔ if it never readies, `Choose` returns `Running` for ever and no spot is ever considered |
+
+⚠ **That last row is the one I have never checked**, and it would present exactly as ui described: *"it asks again forever."*

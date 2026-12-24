@@ -257,6 +257,45 @@ namespace Fdp.Toolkit.Spatial.Tests.Eqs
             Assert.Equal(firstX + 300f, later[0].PositionX, 0);
         }
 
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-14032</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §64) — THE FALSIFIABLE RAIL for the named candidate:
+        /// <c>ReturnToBaseBehavior.Choose</c> points its <c>FindParkingSpots</c> child sensor ONCE (<c>ContextPoint1 = ws.RunwayA</c>, set only when the child
+        /// does not exist) and NEVER re-points it, while the sibling <c>EqsTacticsNodes</c> calls <c>EqsChildSensor.Refresh</c> when its target moves.
+        /// <para>⭐ Measured on the live case: the helicopter DOES follow her to her current position (its own handle is re-anchored per tick), yet it holds
+        /// NO claim after 400 s. ⇒ the question is whether an ask anchored at her ORIGINAL threshold still finds her spots once she has sailed.</para>
+        /// ⚠ This rail asserts the CLAIM, so a green means the candidate stands and a red KILLS it. Either way it is a measurement, not an opinion.
+        /// </summary>
+        [Fact]
+        public void CE14032_AParkingAskAnchoredWhereSheWas_VersusWhereSheIs()
+        {
+            string terrainFolder = System.IO.Path.Combine(
+                Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range");
+            using var repo = new EntityRepository();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<DoorState>();
+            repo.RegisterManagedComponent<TerrainObjectKey>();
+            repo.RegisterComponent<FramedBuilding>();
+            repo.SetSingletonManaged(new TerrainWorld { BoundsMin = new(-500, -500), BoundsMax = new(6000, 6000), Prisms = Array.Empty<TerrainPrism>(),
+                                                        Runways = Array.Empty<TerrainRunway>(), SourceFolder = terrainFolder });
+            var ship = repo.CreateEntity();
+            repo.AddComponent(ship, new FramedBuilding { Template = new FixedString32("cvn65-flight-deck") });
+            repo.AddComponent(ship, new SimTransform { Position = new Vector3(5000f, 5000f, 0f), Rotation = Quaternion.Identity });
+
+            var pointedAt = new Vector3(4840f, 5000f, 19.54f);          // her threshold WHEN the sensor was created
+
+            repo.GetComponentRW<SimTransform>(ship).Position = new Vector3(5350f, 5000f, 0f);   // ⭐ she sails 350 m, as in ui's walk
+            var overHer = new Vector3(5350f, 5000f, 60f);               // ⭐ and the helicopter FOLLOWS her (measured: DX4)
+
+            // ⭐ the ask Choose actually makes: the ORIGINAL anchor, SearchRadius 500
+            var stale = Ask(repo, FindParkingSpots.Build(null!), overHer, 500f, runway: pointedAt);
+            // ⭐ the ask it would make if the sensor were RE-POINTED, as the sibling node does
+            var fresh = Ask(repo, FindParkingSpots.Build(null!), overHer, 500f, runway: new Vector3(5190f, 5000f, 19.54f));
+
+            Assert.True(fresh.Length > 0, "re-pointed at her CURRENT threshold she must offer her declared spots");
+            Assert.True(stale.Length == 0,
+                $"THE CLAIM: anchored where she WAS, her spots are out of reach. stale={stale.Length} fresh={fresh.Length}");
+        }
+
         [Fact]
         public void TheTemplateIds_AreTheCanonicalOnes()
         {
