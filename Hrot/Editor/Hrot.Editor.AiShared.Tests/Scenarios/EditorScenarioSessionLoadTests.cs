@@ -665,6 +665,30 @@ public sealed class EditorScenarioSessionLoadTests
     }
 
     /// <summary>
+    /// ⭐ <c>CE-6607</c> (ui; tutorial T13) — New from a recipe: the session opens the SEED, saves AS the new name at once (the open's <c>then</c>), and only THEN hears the
+    /// master's broadcast of the seed's load — the rename stands (📐 live: the session was named back to the recipe, so Save would have overwritten it). A later NEW
+    /// load still names the session. 🔴 Red-proof (compiles): the rename not remembered ⇒ the broadcast names it back to the seed ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE6607_ASaveAsBeforeTheLoadsBroadcast_KeepsTheNewName()
+    {
+        var bus = new FdpEventBus();
+        var session = NewSession(bus);
+        void Broadcast(Guid id, string? scenario)
+        {
+            bus.PublishManaged(new ClusterStateUpdateEvent { CurrentState = ClusterState.OperatingEdit, LastLoadRequestId = id, LastLoadScenario = scenario });
+            bus.SwapBuffers(); ViewOf(bus).Update(); session.Update();
+        }
+        Broadcast(Guid.NewGuid(), "harbour");
+        Assert.Equal("harbour", session.LoadedScenarioName);
+        session.SaveAs("tutorials/new-one");                                      // New from a recipe: saved AS the new name before the seed's broadcast …
+        Broadcast(Guid.NewGuid(), "harbour");                                     // … which arrives now, under the load's own (new) request id
+        Assert.Equal("tutorials/new-one", session.LoadedScenarioName);
+        Broadcast(Guid.NewGuid(), "hill-attack");                                 // a later load still names the session
+        Assert.Equal("hill-attack", session.LoadedScenarioName);
+    }
+
+    /// <summary>
     /// ⭐⭐ <c>CE-4857</c> — the session's scenario NAME follows the master's broadcast of ANY load (HTTP <c>/scenario/load/live</c> has its own sequence with no <c>beforeLoad</c>; so do the command line, the training flow, another node):
     /// a new request id ⇒ <c>LoadedScenarioName</c> = that scenario (and the history restarts); the SAME request id again ⇒ no change (a Save-As rename stands); a clear ⇒ null and stays null; a later request ⇒ its scenario.
     /// 🔴 Red-proof: drop <c>HearTheClustersLoad()</c> from <c>Update</c> ⇒ the first assert reads null.

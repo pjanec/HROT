@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — top-level, ✅ APPROVED by the user 2026-11-06 with Q4 revised and Q5 yes (R-4135); the building lanes (ui for the picker, backend for the blank create) detail it (R-4123)
-updated: 2026-11-06 (✅ approved — R-4135: Q4 revised = updating a recipe is a plain Save As over its name, the ONE Save-As dialog offers Replace for every kind; Q5 = terrain thumbnails in git) · 2026-11-06 (first version — coordinator; editing-UX design queue item 7: E12 / D19)
+updated: 2026-12-24 (CE-6607 — New from a recipe keeps the new name over the seed load's broadcast) · 2026-11-06 (✅ approved — R-4135: Q4 revised = updating a recipe is a plain Save As over its name, the ONE Save-As dialog offers Replace for every kind; Q5 = terrain thumbnails in git) · 2026-11-06 (first version — coordinator; editing-UX design queue item 7: E12 / D19)
 current-answer: §2 the model · §3 stages · §4 questions with leans
 stale-below: nothing
 known-rot: none
@@ -214,3 +214,12 @@ Rails: `ClusterMasterNewScenarioTests` (order in one frame, refusals, the wire o
 | **Q4** | updating a recipe | ✏ **REVISED by the user:** a plain Save As over the recipe's name — the one Save-As dialog offers *Replace?* for every kind | a recipe-specific *Replace recipe* option — unnecessary (user) · never overwrite (today) — every edit forks *name (2)* |
 | **Q5** | terrain previews in the picker | ✅ **yes** (user: *"Terrain thumbnails is for sure another good and desired exception from the no pictures in Git rule"*) — `assets/terrain/<name>/preview.jpg`, small JPEG, by the thumbnail script (N6) | text only |
 | **Q6** | the HTTP route | **yes, `POST /scenario/new`**, through the same service, so the AI debug API can create both kinds | none: tests and agents could not create a scenario |
+
+## CE-6607 — New from a recipe keeps its NEW name *(ui, `2026-12-24`, found walking tutorial T13; build-state: BUILT)*
+
+📌 Live: *New scenario ▸ From a recipe ▸ basic-desert ▸ `tutorials/tut-13-build` ▸ Create* wrote the new file, but the File menu then read
+*Save Scenario 'recipes/scenarios/basic-desert'* — a plain Save would have overwritten the recipe. ⭐ The save-as runs as the seed's open goes out
+(the door's `then`); the master's broadcast of that load arrived AFTER and `HearTheClustersLoad` named the session back to the seed. Now
+`EditorScenarioSession.SaveAs` remembers the name it renamed away from, and the first broadcast of that same load leaves the rename standing (a new
+load or a clear forgets it). Rail `EditorScenarioSessionLoadTests.CE6607_ASaveAsBeforeTheLoadsBroadcast_KeepsTheNewName` (red-proved).
+

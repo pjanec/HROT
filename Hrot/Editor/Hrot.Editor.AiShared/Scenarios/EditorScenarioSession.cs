@@ -142,6 +142,7 @@ public sealed class EditorScenarioSession : IScenarioSession, IRunScenarioContro
                 // An authoring load starts the editor's world on a blank slate (WorldResetEvent + SoftClear); a live
                 // load is cleared on every node by the world boundary (CE-2101), as before.
                 if (load.TargetState == ClusterState.OperatingEdit) ClearWorld();
+                _renamedFrom = null;   // ⭐ CE-6607 — a new load: an earlier save-as rename no longer waits for its load's broadcast
                 _loadedScenarioName = load.ScenarioId;   // ⭐ CE-4857 — names the PENDING load at once (the menu, the title, Save read it before the master answers); the cluster's broadcast (Update) confirms it and covers every OTHER sender
                 Opened?.Invoke();   // ⭐ B-14 — a load (to edit, or Live) starts a new history
             });
@@ -201,10 +202,18 @@ public sealed class EditorScenarioSession : IScenarioSession, IRunScenarioContro
         if (view is null || view.LastLoadRequestId == _heardLoadRequest) return;
         _heardLoadRequest = view.LastLoadRequestId;
         if (view.LastLoadScenario is not { Length: > 0 } name) return;
+        // ⭐ CE-6607 (ui; found walking tutorial T13) — New from a recipe saves AS the new name as soon as the seed's open WENT OUT, before the master broadcasts that
+        //   load: the broadcast, heard after, named the session back to the RECIPE (📐 live: the File menu read "Save Scenario 'recipes/scenarios/basic-desert'" — a
+        //   plain Save would have overwritten the recipe). The broadcast of the load the rename followed leaves the rename standing.
+        if (_renamedFrom is not null && string.Equals(name, _renamedFrom, StringComparison.Ordinal)) { _renamedFrom = null; return; }
+        _renamedFrom = null;
         bool changed = !string.Equals(_loadedScenarioName, name, StringComparison.Ordinal);
         _loadedScenarioName = name;
         if (changed) Opened?.Invoke();
     }
+
+    /// <summary>⭐ CE-6607 — the name a save-as renamed AWAY from while its load's broadcast was still to come (null = none waiting).</summary>
+    private string? _renamedFrom;
 
     private Guid _heardReplayExercise;   // ⭐ CE-4875 — the last replayed exercise this session took its name from
 
@@ -239,6 +248,7 @@ public sealed class EditorScenarioSession : IScenarioSession, IRunScenarioContro
     {
         _fileService?.NewScenario(_world!);   // a world-less host (CE-1439) has no local world to wipe
         _loadedScenarioName = null;
+        _renamedFrom = null;   // ⭐ CE-6607
         _alertManager.OnScenarioCleared();
         Opened?.Invoke();
     }
@@ -420,6 +430,7 @@ public sealed class EditorScenarioSession : IScenarioSession, IRunScenarioContro
         if (VariantSaveRefusal is not null) return;   // ⭐ CE-3394 — under a new name it would lose the absent entities just the same
         PublishScenarioSave(scenarioName);
         CopyTakes(_loadedScenarioName, scenarioName);
+        if (!string.Equals(_loadedScenarioName, scenarioName, StringComparison.Ordinal)) _renamedFrom = _loadedScenarioName;   // ⭐ CE-6607
         _loadedScenarioName = scenarioName;
         Saved?.Invoke();
     }
