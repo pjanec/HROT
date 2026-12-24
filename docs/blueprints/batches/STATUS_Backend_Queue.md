@@ -227,3 +227,9 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 ### `2026-12-24 09:13` wake-up
 - FYI from coordinator: **R-4438 / CE-6614** — the DRONE lane clips the ground mesh at water polygons (`AddGroundCell`, the CE-3599 clip) and will NOTE backend before touching `BandWater.cs` / `ShoreLinks.cs`. Told the fording worker: V-2 stays out of the ground cut, notes drone what it stamps where, merges drone if it touches those files.
 - 🔧 vehicles in water V-0… in progress (no push yet).
+
+### `2026-12-24 11:xx` V-1 + V-3 (partial) done; fording held on CE-3839
+- ⛔ **V-0 (CE-3839)**: the coast ford is unreachable — the importer cuts every bank 1 : 1 (~42°, `WaterBedCarver.BankSlope`), vehicles climb 20°; the bed in the mesh works (the beach 0.5–2.5 m). ❓ to the user: shallow bodies' banks 1 : 3 (lean yes; terrain's importer). Filed **CE-3840** (drone's bank-cut merge: coast bake 11 → 168 s) + NOTE to drone.
+- ✅ **V-1 DONE** (CE-3841): `Gen.Locomotion` fording depth / speed afloat / tracks; per-type values one line each (`VehicleFordingDepths.cs`).
+- ✅ **V-3 partial** (CE-3842): `WaterCrossing` rule; the band on every vehicle request from `Locomotion`; vehicle water closed by default (EQS / placement / cover never in it); the composed filter cache; the solver passes a vehicle's ford order.
+- ⏸ V-2 / V-4 / V-6 / the vf-* scenarios wait for CE-3839. 🔧 NEXT: **CE-3734** (worker).
