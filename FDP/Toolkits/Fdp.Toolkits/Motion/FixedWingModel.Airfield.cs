@@ -204,8 +204,16 @@ namespace Fdp.Toolkit.Motion
                 float left = end == 0 ? r.Length - l.X : l.X;
                 float yaw = Yaw(r.Heading(end)), off = MathF.Abs(Wrap(yaw - RotorcraftModel.YawOf(f.Transform.Rotation)));
                 bool lined = MathF.Abs(l.Y) < 1.5f && off < 0.05f;
-                if (lined && left < p.TakeOffRun * 1.05f) { s.Stage = FieldStage.Taxi; s.Leg = 3; }
-                else if (lined && !Airfields.Busy(f.World, f.Self, r, orLanding: false)) { s.Stage = FieldStage.Roll; phase = NavigationPhase.TakingOff; }
+                // ⭐⭐ CE-14010 (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §25, §38) — "is enough runway LEFT?" is about PHYSICAL deck. On an
+                //   ASSISTED strip (a catapult: TakeOffRunAvailable > Length) the aircraft does not need the type's full run of steel — it needs her
+                //   length. ⛔ Without this a jet needing 1 500 m on a 310 m deck backtracks and taxis for ever and never rolls.
+                // ⭐⭐ CE-14010 (§38) — on an ASSISTED strip there is NO backtrack test: CE-14012's length rule has ALREADY decided she can launch this
+                //   type, and the roll reaches Vr within her deck by construction (RollAccelOn). ⛔ Measured: min(TakeOffRun, Length) * 1.05 is
+                //   SELF-DEFEATING on a deck — 310 m * 1.05 = 325 m can never be "left" once the aircraft has lined up 20 m in, so a jet taxied back
+                //   and forth for ever and never rolled. 🔒 The acceptance decision belongs to the length rule, not to the roll's sanity check.
+                bool assisted = r.TakeOffRunAvailable > r.Length;
+                if (!assisted && lined && left < p.TakeOffRun * 1.05f) { s.Stage = FieldStage.Taxi; s.Leg = 3; }
+                else if (lined && !Airfields.Busy(f.World, f.Self, r, orLanding: false)) { s.Stage = FieldStage.Roll; phase = NavigationPhase.TakingOff; }   // ⭐ CE-14010 — an assisted strip reaches HERE instead
                 Taxi(ref f, ref s, r, new Vector2(start, 0f), new Vector2(end == 0 ? r.Length : 0f, 0f), lined ? 0f : CornerMps, in p, dt);
                 Report(ref f, in intent, NavigationResult.InProgress, phase, 0f);
                 return;
@@ -237,6 +245,29 @@ namespace Fdp.Toolkit.Motion
         }
 
         /// <summary>The take-off roll: constant acceleration to Vr on the centreline, the nose coming up over its last tenth; a body on the strip ahead breaks it off while slow.</summary>
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-14010</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §25, §38) — the ground roll's acceleration on THIS strip.
+        /// <para>🔒 Ashore it is the type's own (<c>Vr² / 2·TakeOffRun</c>). On an ASSISTED strip — a catapult, where
+        /// <see cref="TerrainRunway.TakeOffRunAvailable"/> exceeds her physical <see cref="TerrainRunway.Length"/> — it is what reaches Vr within the
+        /// deck she actually has, which is what <i>"airborne by the bow"</i> means.</para>
+        /// ⛔⛔ §9.3's sign was INVERTED and §24.1 cheered it for the wrong reason: <c>RollAccel</c> falls as the run GROWS, so feeding the
+        /// catapult's 1 800 m in would make a jet accelerate more GENTLY and roll off the bow at taxi speed. ⭐ The ACCEPTANCE rule uses the run
+        /// AVAILABLE (CE-14012); the PHYSICS uses the PHYSICAL distance. ⭐ <c>Max</c>, so an assist only ever ADDS.
+        /// </summary>
+        /// <summary>⭐ <c>CE-14010</c> — the share of an assisted strip's roll within which the aircraft must reach Vr: the margin that keeps it off
+        /// the bow. ⛔ 1.0 was measured and it put the jet in the water.</summary>
+        public const float CatapultShare = 0.6f;
+
+        private static float RollAccelOn(TerrainRunway r, in FlightParams p, float vr)
+        {
+            if (r.TakeOffRunAvailable <= r.Length) return p.RollAccel;
+            // ⛔ MEASURED: sizing the acceleration to reach Vr at the END of the deck leaves NO margin, and the jet went into the sea at t 30 s
+            //    (the roll starts a little after the threshold, and the integrator is per-tick). ⭐ A real catapult has it flying well before the bow:
+            //    reach Vr within CatapultShare of the deck.
+            float roll = MathF.Max(1f, (r.Length - LineUpM) * CatapultShare);
+            return MathF.Max(p.RollAccel, vr * vr / (2f * roll));
+        }
+
         private static void Roll(ref MotionFrame f, ref FieldProcedure s, TerrainRunway r, int end, in NavigationIntent intent, in FlightParams p, float dt)
         {
             float vr = p.VrMps;
@@ -247,7 +278,7 @@ namespace Fdp.Toolkit.Motion
                 s.Speed = MathF.Max(0f, s.Speed - p.Braking * dt);
                 if (s.Speed <= CornerMps) s.Stage = FieldStage.LineUp;
             }
-            else s.Speed = MathF.Min(s.Speed + p.RollAccel * dt, Top(in p));
+            else s.Speed = MathF.Min(s.Speed + RollAccelOn(r, in p, vr) * dt, Top(in p));
             float pitch = 0f;
             if (s.Speed > 0.9f * vr) pitch = MathF.Min(s.Pitch + 6f * Deg * dt, 8f * Deg);
             s.Pitch = (Angle)pitch;

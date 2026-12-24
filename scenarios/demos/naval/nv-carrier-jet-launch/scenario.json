@@ -1,0 +1,85 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "coast",
+  "description": "What: the carrier (CVN-65, type 139) lies STOPPED at (1250, 220) on coast's deep sea. An A-10 (405) stands at the WESTERN end of her flight deck facing east, with a HomeRunway naming her deck, and at 5 s is ordered to fly to a point 4 km east at 600 m. Her deck is 310 m of steel and an A-10 needs 950 m, so she is only usable because CE-14012 lets her DECLARE a 1800 m take-off run (her catapult) and CE-14010 makes the ROLL reach flying speed within the steel she actually has. Judge: it gets AIRBORNE (F1) and climbs (F2). The realism row is R1 - it NEVER touches the water: a jet that rolls off her bow at taxi speed, which is what feeding the catapult's 1800 m into the acceleration would have produced (the inverted sign, section 25.2), goes straight into the sea."
+ },
+ "entities": {
+  "c1303818-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     1250.0,
+     220.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 139
+   },
+   "EntityInfo": {
+    "Name": "Carrier",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 60000,
+    "Max": 60000
+   }
+  },
+  "c1314004-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     1110.0,
+     220.0,
+     19.54
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 405
+   },
+   "EntityInfo": {
+    "Name": "Jet",
+    "ForceId": "Friend"
+   },
+   "SimVelocity": {
+    "Linear": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Health": {
+    "Current": 2000,
+    "Max": 2000
+   },
+   "HomeRunway": {
+    "RunwayA": [
+     1090.0,
+     220.0,
+     19.54
+    ],
+    "RunwayB": [
+     1400.0,
+     220.0,
+     19.54
+    ]
+   }
+  }
+ }
+}
