@@ -1423,3 +1423,32 @@ red-proof was run *before* the commit, which is the habit those three paid for.
 
 **Gates:** rail `TerrainAssetLoadStateTests.CE14022_AnEditedSourceTemplate_BeatsAStaleStagedCopy` — the edit beats the staged copy, and an explicitly
 named root still wins. 🔴 **Red-proved:** the source entry dropped ⇒ **1 failed / 0 passed**. ✅ **71 / 71** neighbouring suites.
+
+## 41. 🔴 CE-14029 — A FIXED WING FINDS HER AND HOLDS OVERHEAD; IT NEVER LANDS *(`2026-12-24`, aero; found by the round trip)*
+
+🔒 **The user's question, `2026-12-24`:** *"can an aircraft be born on the ship's deck and then take off from it and then return to it?"*
+
+| the leg | measured |
+|---|---|
+| **born on her deck** | ✅ it starts parked on her |
+| **takes off** | ✅ airborne off her bow, **3 km east at t 45 s**, never touches the water |
+| **returns to her** | ✅ **it comes back and is OVER her** (X < 1500 at t 600) — ⭐ so the **SAVED `HomeRunway` found her**, which is the decision §1 was about |
+| **lands on her** | 🔴 **NO** — it stays **above 100 m** and never descends. It holds overhead for 500 s |
+
+### 41.1 What is ruled OUT
+
+⭐ `Airfields.LongEnoughToLand` **passes**: her declared `LandingRunAvailable` is 1 800 m against an A-10's `AimM + 750`. ⇒ the refusal gate at
+`FixedWingModel.Airfield.cs:169` is **not** what stops it, and CE-14012 is not at fault. ⇒ the blocker is in the **approach / descent**, after
+acceptance.
+
+⚠ **Suspected, NOT measured:** the rollout is the catapult's mirror and has no equivalent of CE-14010 — `Braking = Approach² / (2 · LandingRun)`
+uses the **type's** 750 m, which on 310 m of deck would overrun. ⛔ That is a second gap at most; it cannot be what holds the aircraft at 100 m,
+because it never commits to the descent at all.
+
+### 41.2 ⭐ What this settles about the open decision
+
+🔒 **The saved `HomeRunway` is NOT the problem** — the aircraft found her after a 7-km round trip from a home authored once at her start. ⇒ the
+`DECISIONS_Aero` §1 question is **even smaller than §27.3 made it**: nothing measured so far needs a saved home to name a ship.
+
+⛔ **The scenario is committed RED on purpose**, pinning CE-14029 with its probe rows, because a reproducing case is worth more than a tidy suite.
+⭐ The rotary-wing recovery (§33, §37) lands on her correctly — so this is the **fixed wing's approach**, not carriers.
