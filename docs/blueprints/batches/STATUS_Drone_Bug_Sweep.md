@@ -10,7 +10,24 @@ related-designs:
   - ../../DESIGN_Scenario_Regression.md — the tier rules folded in
   - ../../DESIGN_Parallel_Simulation.md — §18.2a, the CE-8334 as-built
 -->
-# STATUS — drone lane, the old-bug sweep — **ALL 46 ROWS REACHED · idle, waiting for a handoff**
+# STATUS — drone lane — **the old-bug sweep is COMPLETE; now on `CE-6614` (the bank cut), coordinator's handoff**
+
+## IN PROGRESS — `CE-6614` the ground is cut at the water's edge (R-4438), handoff frozen at `10f61ce009`
+
+| | |
+|---|---|
+| ⭐ **built and pushed** | `848e94b2f9` — water is one more volume CE-3599's clip cuts by, with no floor and no ceiling; water left `_cutPolys` in the same change (ONE rule, ruling 9). The volumes are local to the mesh build, never `world.Buried` |
+| ⭐ **gates** | terrain suites **116 / 116**; the new rail `Mesh_ACellTheShorelineCrosses_KeepsExactlyItsDryPart` **red-proved 2 failed / 0 passed** with the cut reverted; `GroundBinsEqualityTests` CE-4363 reworked (its oracle held the old centre rule; its quad pairing drifts at a clipped cell) |
+| 🔴 **the handoff's "Done when `tut-13` R1 green" CANNOT be met** | R1 is **bit-for-bit unchanged** (351.5 s, same man). 📐 **basic-desert's grid is `1.00 m`, not the 10 m the handoff states** (its own `.heights` header: 601 × 601 over 600 m) ⇒ the centre rule errs by ≤ 0.5 m, the leader is **1.9 m** in, and his cell is wet-centred so it was dropped **before** this change. 📄 [NOTE to coordinator + ui](NOTE_Drone_To_Coordinator_And_Ui_CE6614_T13_Premise.md) |
+| ⚠ **the band no longer meets the bank** | measured, **backend's file, not edited** (R-4436): a crossed cell gives an OVERLAP (wet centre) or a **GAP** (dry centre — no ground, no band water). test-town's pond at its real 2 m cell: 127 crossed cells, ≈ 55 m² each. 📄 [NOTE to backend](NOTE_Drone_To_Backend_Bank_Cut_Band_Mismatch.md) |
+| ⭐ **designs folded** | `DESIGN_Terrain_World` §4.5 · `DESIGN_Swimmers_On_The_Navmesh` §1b |
+| ✅ **the bridge set is CLEAN — no regression** | `bl-assault-crossing` **6 / 6** · `ug-tunnel-under-river` **2 / 2** (the riverside one) · `bl-floating-bridge` **6 / 7**, which is ⭐ **exactly the state the handoff named before I started** (*"already 6/7 before you — ui's CE-6615 regression, being bisected; do not chase it"*), failing row *Tank 2 is across* · `tut-13-bridging` 4 / 5, R1 unchanged (above) |
+| ⏳ **running** | the 41 naval / swimmer scenarios, in the background |
+| ⚠ **gate note** | `design-digest.py --check` exits 1, **pre-existing** — proved at `848e94b2f9~1`, and neither of my files is among its 54 complaints |
+
+---
+
+# The old-bug sweep (CLOSED) — **ALL 46 ROWS REACHED**
 
 **Handoff**: [HANDOFF_Coordinator_To_Drone_Bug_Sweep](HANDOFF_Coordinator_To_Drone_Bug_Sweep.md), frozen at `6c4cbb7ec9` + `e76e738e1a`. **Branch** `drone`. **Ids** `CE-15000`–`CE-15999`; next free **`CE-15004`**.
 **Self-wake-up** `trig_01M9uuyi8oJ1wSZxQmxzXVv4`, hourly — ⛔ never delete (R-4292).

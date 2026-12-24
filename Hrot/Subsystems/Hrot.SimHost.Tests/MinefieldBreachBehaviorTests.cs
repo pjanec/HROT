@@ -72,8 +72,28 @@ namespace Hrot.SimHost.Tests
             }
             repo.GetComponentRW<SimTransform>(w.Man).Position = new Vector3(179.5f, 0f, 0f);
             for (int i = 0; i < 3; i++) w.Tick();
+            // ⭐⭐ CE-6603 (user-approved 2026-12-24) — not done at the end: ① on past it, tool on, to the exit point (out of the field, clear of the far edge)
+            Assert.Null(w.Finished);
+            Assert.Equal(1, Tool().Active);
+            Assert.Equal(0f, Move(repo, w.Man).Destination.Y, 2);
+            Assert.InRange(Move(repo, w.Man).Destination.X, 180f, 180f + ClearLaneBehavior.ExitMetres + 0.01f);
+            repo.GetComponentRW<SimTransform>(w.Man).Position = new Vector3(180f + ClearLaneBehavior.ExitMetres, 0f, 0f);
+            for (int i = 0; i < 3; i++) w.Tick();
+            // ② back down the lane in its own track, tool still on, at the tool's pace — the proofing pass
+            Assert.Null(w.Finished);
+            Assert.Equal(1, Tool().Active);
+            Assert.Equal(180f + ClearLaneBehavior.ExitMetres - ClearLaneBehavior.LegMetres, Move(repo, w.Man).Destination.X, 1);
+            Assert.Equal(ClearLaneBehavior.DefaultPace, Move(repo, w.Man).Speed, 2);
+            repo.GetComponentRW<SimTransform>(w.Man).Position = new Vector3(100.5f, 0f, 0f);
+            for (int i = 0; i < 3; i++) w.Tick();
+            // ③ off the axis on the near side, tool off; done once there
+            Assert.Null(w.Finished);
+            Assert.Equal(0, Tool().Active);
+            var aside = Move(repo, w.Man).Destination;
+            Assert.Equal(ClearLaneBehavior.AsideMetres, MathF.Abs(aside.Y), 1);
+            repo.GetComponentRW<SimTransform>(w.Man).Position = aside;
+            for (int i = 0; i < 3; i++) w.Tick();
             Assert.Equal(NodeStatus.Success, w.Finished);
-            Assert.Equal(0, Tool().Active);                                                          // off at the end
         }
 
         private static (StationWeaponBehaviorTests.World W, Entity[] Units) Commander(int n, int vehicles = 0)

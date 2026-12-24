@@ -123,7 +123,10 @@ namespace Fdp.Toolkit.Motion
         /// <summary>A flying body lower than this over a strip is on it (m).</summary>
         public const float LowM = 10f;
 
-        public static IReadOnlyList<TerrainRunway> Table(IWorldQuery? world) => world is TerrainWorldQuery q ? q.World.Runways : Array.Empty<TerrainRunway>();
+        /// <summary>⭐⭐ <c>CE-14008</c> (§21) — the terrain's runways PLUS the view's FRAMED ones (a carrier's flight deck), posed where their ships are now. ⭐ A view with no deck gets the terrain's own list, unchanged and free.</summary>
+        public static IReadOnlyList<TerrainRunway> Table(IWorldQuery? world)
+            => world is not TerrainWorldQuery q ? Array.Empty<TerrainRunway>()
+               : q.Doors?.Frames is { } frames ? frames.RunwaysWith(q.World.Runways) : q.World.Runways;
 
         /// <summary>⭐ CE-13144 — the ONE length rules (§16c refusals), asked by the muscle and by the editor's warnings.</summary>
         /// <summary>
@@ -142,10 +145,12 @@ namespace Fdp.Toolkit.Motion
             return MathF.Abs(along) > FixedWingModel.CalmMps;
         }
 
-        public static bool LongEnoughToTakeOff(TerrainRunway r, in FlightParams p) => r.Length >= p.TakeOffRun;
+        /// <summary>⭐ <c>CE-14012</c> (§9) — against the run the strip MAKES AVAILABLE, which ashore is its own length and on a deck is what her catapult is worth.</summary>
+        public static bool LongEnoughToTakeOff(TerrainRunway r, in FlightParams p) => r.TakeOffRunAvailable >= p.TakeOffRun;
         /// <summary>The aim point inside the threshold plus the landing run.</summary>
         public static float LandingNeed(in FlightParams p) => FixedWingModel.AimM + p.LandingRun;
-        public static bool LongEnoughToLand(TerrainRunway r, in FlightParams p) => r.Length >= LandingNeed(in p);
+        /// <summary>⭐ <c>CE-14012</c> (§9) — against the run available for a landing: ashore the strip, on a deck what her wire is worth.</summary>
+        public static bool LongEnoughToLand(TerrainRunway r, in FlightParams p) => r.LandingRunAvailable >= LandingNeed(in p);
 
         /// <summary>The runway whose strip or pads are nearest to <paramref name="p"/> within <paramref name="within"/> m, else −1.</summary>
         public static int Near(IReadOnlyList<TerrainRunway> table, Vector2 p, float within)

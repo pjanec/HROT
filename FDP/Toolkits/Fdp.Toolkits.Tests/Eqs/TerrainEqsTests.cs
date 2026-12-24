@@ -688,6 +688,40 @@ namespace Fdp.Toolkit.Spatial.Eqs.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-6595</c> (user-approved `2026-12-24`) — the cover template's PER-THREAT mode: hidden from all gains the weight, each enemy that sees
+        /// the point costs <see cref="ThreatExposureTest.CoverPerThreatPenalty"/>, and a DEAD enemy sees nothing. Same wall: the south point is seen by
+        /// the east threat only (−3), the open point by both (−6); with the east man dead the south point is hidden from every one still in the fight (+3).
+        /// 🔴 Red-proofs: the shared form (Weight × share) ⇒ 1.5 / 0; the in-the-fight check dropped ⇒ the dead man still costs the south point.
+        /// </summary>
+        [Fact]
+        public unsafe void CE6595_ThreatExposure_PerThreat_EachSeeingEnemyStillInTheFightCosts_ADeadOneSeesNothing()
+        {
+            _repo.SetSingletonManaged(WallWorld());
+            var self = At(10, 0);
+            var north = At(10, 30);
+            var east = At(40, 5);
+            var contacts = new SensorContactList();
+            SensorContactList.UpdateSighting(ref contacts, (long)north.PackedValue, 1);
+            SensorContactList.UpdateSighting(ref contacts, (long)east.PackedValue, 1);
+            contacts.State[0] = (byte)SensorContactState.Acquired;
+            contacts.State[1] = (byte)SensorContactState.Acquired;
+            _repo.AddComponent(self, contacts);
+            var sensor = new EqsSensor { ContextSlot0 = self };
+            var test = new ThreatExposureTest { Weight = ThreatExposureTest.HideFromAllWeight, PerThreatPenalty = ThreatExposureTest.CoverPerThreatPenalty };
+
+            var c = new[] { Point(10, 8), Point(10, 40) };
+            test.ExecuteBatch(Entity.Null, ref sensor, _repo, c);
+            Assert.Equal(-3f, c[0].Score, 3);   // ★ one enemy sees it: costs more than nearness (≤ 2) can buy back
+            Assert.Equal(-6f, c[1].Score, 3);   // two see it
+
+            if (!_repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>()) _repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+            _repo.AddComponent(east, new Fdp.Toolkit.Combat.Components.Health { Current = 0f, Max = 100f });
+            var d = new[] { Point(10, 8) };
+            test.ExecuteBatch(Entity.Null, ref sensor, _repo, d);
+            Assert.Equal(ThreatExposureTest.HideFromAllWeight, d[0].Score, 3);   // ★ the east man is dead: hidden from every enemy still in the fight
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-3136</c> P-4 (peek-and-fire D6) — the known threats come from the unit's PERCEPTION SENSOR CHILDREN (where
         /// <c>CE-3038</c> moved the lists): the unit carries no list of its own, one child sensor holds the north threat, another the
         /// east one — and both hold the east one, which counts once. Same geometry as the unit-level test ⇒ the same 0.5.

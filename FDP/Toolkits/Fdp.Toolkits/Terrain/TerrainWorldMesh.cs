@@ -12,7 +12,7 @@ namespace Fdp.Toolkit.Terrain
     /// source swizzles it to Recast's Y-up INSIDE the Recast implementation (W7).
     /// <list type="bullet">
     ///   <item><b>Ground</b> — a grid of quads over the world bounds at <see cref="TerrainWorld.GroundZ"/>, minus the
-    ///     cells whose centre lies inside a building/wall footprint or a water area.</item>
+    ///     cells whose centre lies inside a building/wall footprint; a cell a WATER area crosses is cut at its edge (CE-6614), not dropped.</item>
     ///   <item><b>Prisms</b> — the roof (walkable when reachable) and the side walls (vertical, so they block).</item>
     ///   <item><b>Slabs and ramps</b> — their own triangles at their own Z: garage decks and the ramps between them.</item>
     /// </list>
@@ -368,7 +368,8 @@ namespace Fdp.Toolkit.Terrain
             }
         }
 
-        /// <summary>One ground cell's two triangles (unless a solid or water covers its centre) — the ONE place a ground cell is made.</summary>
+        /// <summary>One ground cell's two triangles — the ONE place a ground cell is made. A solid over its CENTRE drops the cell; a buried volume or
+        /// WATER (CE-6614) CLIPS it, so the dry part of a cell a shoreline crosses is kept.</summary>
         private static void AddGroundCell(TerrainWorld world, Vector2 min, Vector2 max, float cell, int ix, int iy, GroundBins excl,
                                           List<Vector3> v, List<int> t, List<TerrainTriangleTag>? g)
         {
@@ -442,11 +443,25 @@ namespace Fdp.Toolkit.Terrain
 
             public GroundBins(TerrainWorld world)
             {
-                _volumes = new BuriedVolume[world.Buried.Count];
+                // ⭐⭐ CE-6614 (R-4438) — a WATER area is one more volume this cuts the ground by, with NO floor and NO ceiling: the ground is cut at the
+                //   water's EDGE, not dropped by the cell whose centre is wet. Before, AddGroundCell dropped a whole cell whose CENTRE was under water
+                //   (water sat in _cutPolys), so with a height grid — whose cells ARE the ground's cells (CE-1034 H1, basic-desert 10 m) — a plain move
+                //   walked men up to half a cell INTO a river (tut-13 T13: a squad leader 1.9 m into the water, his squad waiting ~20 s) and lost up to
+                //   half a cell of dry far bank. ⛔ NO second mechanism (ruling 9): the cut is CE-3599's, water is simply a volume of unbounded height,
+                //   so SubtractBand removes exactly the wet part of each triangle and keeps the dry remainder.
+                // ⚠ These volumes are LOCAL to the mesh build and are NEVER added to world.Buried — a BuriedVolume there means "the earth does not count
+                //   here" (TerrainWorld.InEarth), which would read a river as air underground.
+                // 📐 Measured 2026-12-24: every shipped world has at most ONE water surface, so the linear scan in CutsCell costs ~1 comparison per cell
+                //   (the volumes stay "a short list"). If a world ever carries many, bin them as _cutPolys are binned (CE-4363) — not needed today.
+                var waters = new List<BuriedVolume>();
+                foreach (var s0 in world.Surfaces)
+                    if (s0.Type == TerrainSurfaceType.Water && s0.Polygon is { Length: >= 3 })
+                        waters.Add(BuriedVolume.Make((Vector2[])s0.Polygon.Clone(), NoFloorZ, NoCeilingZ, -1, "water", 0));
+                _volumes = new BuriedVolume[world.Buried.Count + waters.Count];
                 _volumeTris = new Vector2[_volumes.Length][][];
                 for (int i = 0; i < _volumes.Length; i++)
                 {
-                    _volumes[i] = world.Buried[i];
+                    _volumes[i] = i < world.Buried.Count ? world.Buried[i] : waters[i - world.Buried.Count];
                     var f = _volumes[i].Footprint; var idx = PolygonMath.Triangulate(f);
                     var tris = new Vector2[idx.Length / 3][];
                     for (int k = 0; k < tris.Length; k++)
@@ -461,7 +476,7 @@ namespace Fdp.Toolkit.Terrain
                     if (prism.Panel < 0 && !prism.DrawnByEntity && !Overhead(world, prism)) _cutPolys.Add((prism.Min, prism.Max, prism.Footprint));   // ⭐ CE-4656 — no hole under a self-drawn entity
                 foreach (var s in world.Surfaces)
                 {
-                    if (s.Type == TerrainSurfaceType.Water) _cutPolys.Add((s.Min, s.Max, s.Polygon));
+                    if (s.Type == TerrainSurfaceType.Water) { /* ⭐ CE-6614 — cut at its edge above, never dropped by the centre */ }
                     else if (s.Type == TerrainSurfaceType.Forest) _forestPolys.Add((s.Min, s.Max, s.Polygon));
                     else if (s.Type == TerrainSurfaceType.Paved) _pavedPolys.Add((s.Min, s.Max, s.Polygon));
                 }
@@ -596,6 +611,10 @@ namespace Fdp.Toolkit.Terrain
                 var high = ClipBy(inside, pt => pt.Z - ceiling);    // over the ceiling: kept
                 if (high.Count >= 3) into.Add(high);
             }
+
+            /// <summary>⭐ CE-6614 — a water volume's floor and ceiling: finite sentinels far outside any terrain's height, so SubtractBand keeps
+            /// NOTHING of a wet piece (no ±infinity, which would put a NaN through the clip's edge interpolation).</summary>
+            private const float NoFloorZ = -1e6f, NoCeilingZ = 1e6f;
 
             /// <summary>Twice the smallest fan triangle area kept (m²): a clip's sliver below it (0.5 cm²) is no surface.</summary>
             private const float MinFanArea2 = 1e-4f;

@@ -1,5 +1,5 @@
 {
-  "$comment": "CE-3818 (docs/designs/naval/DESIGN_Vehicles_With_Decks.md \u00a75j; NOTE_UnrealIg_To_Backend_Carrier_Deck) - the FLIGHT DECK of the aircraft carrier (TKB 139, USS Enterprise CVN-65), carried by the ship (Gen.DeckLayout -> FramedBuilding). One storey: its floor is the flight deck at frameZ 19.54 m over the water line, the outline the IG's polygon (33 points, ~1.5 m), with NO rail - the floor and its navmesh end at the edge. The ISLAND is four solid walls round its deck footprint up to z +50 with a lid (inside not modelled). Lifts are flush and fixed, so they are part of the floor. Every piece merged (the IG's model draws it). pathsAboard: men aboard get paths on its own navmesh. Frame: x forward, y left, origin mid-length on the centre line at the WATER LINE. CE-14009: the deck declares its RUNWAY in the frame's own coordinates - a 310 m strip down the centre line (x -160..150, y 0), 30 m wide, at frameZ. It clears the ISLAND, which stands to starboard at y about -27, x -60..-28. A framed runway is a STRIP ONLY: it inherits no pad and no parking spot (CE-14021), because the land-airfield pads reach 65 m from the strip's edge where this deck's half-width is 42.3 m. Deck parking is CE-14013 (deck spotting).",
+  "$comment": "CE-3818 (docs/designs/naval/DESIGN_Vehicles_With_Decks.md \u00a75j; NOTE_UnrealIg_To_Backend_Carrier_Deck) - the FLIGHT DECK of the aircraft carrier (TKB 139, USS Enterprise CVN-65), carried by the ship (Gen.DeckLayout -> FramedBuilding). One storey: its floor is the flight deck at frameZ 19.54 m over the water line, the outline the IG's polygon (33 points, ~1.5 m), with NO rail - the floor and its navmesh end at the edge. The ISLAND is four solid walls round its deck footprint up to z +50 with a lid (inside not modelled). Lifts are flush and fixed, so they are part of the floor. Every piece merged (the IG's model draws it). pathsAboard: men aboard get paths on its own navmesh. Frame: x forward, y left, origin mid-length on the centre line at the WATER LINE. CE-14009: the deck declares its RUNWAY in the frame's own coordinates - a 310 m strip down the centre line (x -160..150, y 0), 30 m wide, at frameZ. It clears the ISLAND, which stands to starboard at y about -27, x -60..-28. A framed runway is a STRIP ONLY: it inherits no pad and no parking spot (CE-14021), because the land-airfield pads reach 65 m from the strip's edge where this deck's half-width is 42.3 m. Deck parking is CE-14013 (deck spotting). CE-14012 (the LENGTH RULE, R-14001): takeOffRun / landingRun are what her CATAPULT and ARRESTOR WIRE are worth in runway - 1800 m each - so the ONE acceptance rule accepts the types she can really operate and refuses the rest, with no wire or catapult simulated and no second set of numbers for decks.",
   "name": "cvn65-flight-deck",
   "material": "steel-plate",
   "frameZ": 19.54,
@@ -364,6 +364,8 @@
       150.0,
       0.0
     ],
-    "width": 30.0
+    "width": 30.0,
+    "takeOffRun": 1800.0,
+    "landingRun": 1800.0
   }
 }

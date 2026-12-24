@@ -37,6 +37,7 @@ related-designs:
 | 1.5 | 🖥 | the same again at an EMPTY spot ▸ search *Infantry Squad* ▸ *Place on map* ▸ click at (620,185) | The squad that will ride — and its nine men come with it. | ✅ ⚠ right-click too near a placed unit and you get THAT unit's menu instead, with no *Add Entity* |
 | 1.6 | 🖥 | right-click the carrier ▸ *Select* ▸ **Details ▸ Crew & cargo** | A carrier has seats; a squad does not. | ✅ — the answer to ① |
 | 1.7 | 🖥 | **Seats ▸ *Put aboard…*** ▸ then **click the squad on the map** | Put the squad aboard: press *Put aboard…*, then pick the squad on the map. | ✅ — `PassengerBuffer` 0 → 1 |
+| 1.8 | 🖥 | right-click open ground ▸ *Add Entity ▸ Map Graphics… ▸ **Route*** ▸ *Place on map* ▸ click each waypoint up Avenue E ▸ **Enter** | Draw the road it will take, and press Enter to finish. | ✅ — a route entity (TKB 8802) with its waypoints. ⚠ the FIRST click after *Place on map* can be eaten — click one more than you need |
 
 ## 3. Weak spots — what a person would stumble on
 
@@ -52,6 +53,7 @@ related-designs:
 scope (it is the entry's **GUID**, not its name). ⛔ `POST /ui/imgui/activate` only HASHES a label, so a wrong one answers **ok** and does nothing.
 ⭐ **An ImGui TAB ignores a nav activation** — click its published rect (CE-18010).
 ⭐⭐ **A chip inside a widget has no label you can hash** — `GET /ui/probe` names it (`list.add` is *Put aboard…*) and gives its rect (CE-18012).
+⭐ **A drawn shape is finished with ENTER** — a right-click only opens the gizmo's menu and commits nothing (`PointSequenceGizmo`'s header).
 ⛔ **`POST /ui/imgui/type` APPENDS to a text box; it does not replace it** — a second search on the same box searches for both strings
 glued together (CE-18014). Re-open the picker, or type once and check `listedCount`.
 ⭐⭐⭐ **When a surface does not answer, READ WHAT IT ASKS FOR.** *Put aboard…* ignored every click until the code showed it takes a UNIT —

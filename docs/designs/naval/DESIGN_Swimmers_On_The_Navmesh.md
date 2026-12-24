@@ -76,6 +76,20 @@ usually because they fell down from a ship or the ship sank. And then they basic
 | the obstacle bake is whole-world, wall-clock live | ✅ `StaticObstacleBake.cs:84, :106, :256-259`, `TerrainResidency.cs:719-734` | ✅ R-244 |
 | copy-on-write is cheap enough for a 20 s refresh | ✅ S-0 (§4 ①): bake of the touched tiles 8–26 ms thread, assembly 4–5 ms; ⚠ today's path re-makes EVERY unchanged tile from cache bytes (1.1–1.3 s) — S-3 reuses the previous mesh's tile data instead | ✅ R-218 (copy-on-write, one immutable snapshot) |
 
+## 1b. ⭐⭐ `CE-6614` (R-4438) — **THE GROUND IS NOW CUT AT THE WATER'S EDGE, so §1 R1's "no gap" no longer follows from the centre rule** *(drone, `2026-12-24`, as built at `848e94b2f9`)*
+
+⛔ **§1 R1 / §4 ② rest on a sentence that has MOVED.** `BandWater`'s contract — *"it fills EXACTLY the ground cells the water cut out of the ground mesh, so bank and water meet with no gap"* — was true while water dropped **whole** ground cells by their centre. ⭐ **It no longer does**: `TerrainWorldMesh.AddGroundCell` now CLIPS a cell at the water polygon (CE-3599's clip, water as a volume of unbounded height), keeping a crossed cell's dry part.
+
+| at a cell a shoreline crosses | the band (unchanged: whole cell, by its CENTRE — `BandWater.cs:172-173`) | the ground (after the cut) | |
+|---|---|---|---|
+| wet centre | fills the whole cell | keeps its dry part | ⚠ **OVERLAP** |
+| dry centre | fills nothing | removes its wet part | 🔴 **GAP** — no ground and no band water |
+
+📐 Measured on `test-town`'s pond (3365 m², its real 2 m cell): **127 crossed cells, ≈ 55 m² gap, ≈ 55 m² overlap**; at a 10 m cell, 278 / 216 m². ⭐ Every shipped height grid is **1.00 m**, so today's figures are at the small end — ⚠ but a gap is a HOLE in the infantry layer, at the bank.
+
+⇒ ⛔ **Not fixed here — it is backend's file** (R-4436): 📄 [NOTE_Drone_To_Backend_Bank_Cut_Band_Mismatch.md](../../blueprints/batches/NOTE_Drone_To_Backend_Bank_Cut_Band_Mismatch.md) carries the measurement and drone's lean (the band takes a cell when ANY of it is wet, and its water triangles are clipped by the same CE-3599 clip, so the contract holds by construction). ⚠ Open and unmeasured: the depth classes are merged RECTANGLES of cells, which clipping the geometry does not fix.
+
+
 ## 2. INVENTORY *(`2026-12-23`)*
 
 📐 `scripts/cbm.sh search_graph` (re-indexed `2026-12-23`): `PathfindingSolverSystem` 39 nodes · `DoorAwareQueryFilter` 11 · `HullClearance` 13 — ⛔ but `^Swim$` **0** and

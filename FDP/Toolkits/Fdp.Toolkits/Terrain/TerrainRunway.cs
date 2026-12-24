@@ -46,14 +46,28 @@ namespace Fdp.Toolkit.Terrain
         public int SpotsPerPad { get; private set; }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-14012</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §9, R-14001) — THE LENGTH RULE: the run this strip MAKES
+        /// AVAILABLE for a take-off (m), which ashore is simply its <see cref="Length"/>. A carrier declares far more than she has: her CATAPULT is
+        /// worth that much deck. ⭐ So the ONE acceptance rule (<c>Airfields.LongEnoughToTakeOff</c>) needs no second set of numbers for decks, and
+        /// the aircraft type is untouched — the same jet needs 1 800 m ashore and launches from 310 m afloat, because the RUNWAY said so.
+        /// 🔒 User, <c>2026-12-23</c>: <i>"could be a simplification, does not need to be high fidelity"</i>.
+        /// </summary>
+        public float TakeOffRunAvailable { get; private set; }
+
+        /// <summary>⭐⭐ <c>CE-14012</c> — the same for a landing: ashore its <see cref="Length"/>, on a deck what her ARRESTOR WIRE is worth.</summary>
+        public float LandingRunAvailable { get; private set; }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-14008</c> (§18) — a runway that BELONGS TO A MOVING BUILDING: <paramref name="localA"/> / <paramref name="localB"/> are its
         /// thresholds in <paramref name="frame"/>'s coordinates, and <see cref="Repose"/> puts them in the world once a tick.
         /// ⭐ It is otherwise an ordinary <see cref="TerrainRunway"/> — every consumer (the EQS generators, the claim, <c>ReturnToBase</c>, the
         /// length rules, the editor's warnings) keeps taking one and needs no change (SA-R5).
         /// </summary>
-        public TerrainRunway(string label, Entity frame, Vector3 localA, Vector3 localB, float width)
+        public TerrainRunway(string label, Entity frame, Vector3 localA, Vector3 localB, float width, float takeOffRun = 0f, float landingRun = 0f)
             : this(label, localA, localB, width)
         {
+            if (takeOffRun > 0f) TakeOffRunAvailable = takeOffRun;
+            if (landingRun > 0f) LandingRunAvailable = landingRun;
             Frame = frame;
             _localA = localA; _localB = localB;
             // ⭐⭐ CE-14021 (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §18.6) — A FRAMED RUNWAY DECLARES A STRIP AND NOTHING ELSE.
@@ -98,6 +112,7 @@ namespace Fdp.Toolkit.Terrain
             PadSide = new Vector2(Along.Y, -Along.X);
             PadRun = MathF.Min(PadLength, Length * 0.5f);
             SpotsPerPad = (int)MathF.Floor(PadRun / SpotPitch);
+            TakeOffRunAvailable = Length; LandingRunAvailable = Length;   // ⭐ CE-14012 — ashore, the run available IS the strip
         }
 
         public float HalfWidth => Width * 0.5f;
