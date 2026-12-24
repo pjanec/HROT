@@ -46,24 +46,23 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 
 ⭐⭐ **Lead for editor question ① (*where does Put aboard live?*): the map's right-click menu carries `Embark…`.** ⚠ **Not yet an answer** — it was measured on a TERRAIN object (the entity at that point has `TerrainObjectKey` / `DoorState` / `ScenarioIgnoreTag`), not on a carrier or a squad, and **every item read `enabled: true` on it**, `Embark…` included. ⛔ Two things to settle before this goes in a tutorial: whether `Embark…` is offered on the SQUAD or on the CARRIER, and whether a terrain door should really offer *Embark…*, *Rotate* and *Add rule about this unit…* at all (a candidate defect, ⛔ not filed until measured on a real unit).
 
-## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24` 02:5x)*
+## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24` 03:4x)*
 
-**T8a — the Build is nearly done, UI only:** the scenario on `demo-city` · the carrier and the squad **with its nine men**, placed the
-person's way · **the squad ABOARD** (`PassengerBuffer` 1) · all four editor questions answered and written up.
+**T8a — questions ①②③④ ALL ANSWERED and written up** ([the tutorial](../../presentation/tutorials/TUTORIAL_T8a_APC_Dropoff.md) §1).
+**Build, UI only:** scenario on `demo-city` · carrier + squad **with its nine men** (the person's gesture) · **the squad ABOARD**.
 
-⛔ **Stopped at the carrier's ROUTE (CE-18014).** *right-click ▸ Add Entity ▸ Map Graphics…* opens the **Add Map Graphic** picker, which
-reports `listedCount 12` and **`rows: []`** — CE-18002 publishes TREE rows only and this picker is not a tree ⇒ the entries are invisible.
-⚠ And the search cannot stand in: **`/ui/imgui/type` APPENDS** (`route` then `Route` searches `routeRoute`), and nothing publishes the box's
-text. ⭐ Lean, in order: publish the search TEXT · publish non-tree rows · give `type` a `replace`.
-
-⭐ **Before building that, check the cheaper route (R-129, read first):** the *Hold* may not need a Route graphic at all — the waypoint
-editor (`GET /panels/editor_waypoint_editor`) edits a SELECTED route vertex, and the carrier's **Orders ▸ Move** task may create the
-waypoints itself. ⇒ try Orders ▸ + Add task ▸ Move before adding a Route map graphic.
+⏳ **Remaining for the KEY: the carrier's route with a *Hold: Unload* stop.** Two facts READ tonight, neither guessed:
+① a route is a **`RoutePlan` component ON THE UNIT** — `Waypoints[{X,Y,Z,TargetSpeed,HeightAgl}]`, as `uc-convoy-hit` stores it — ⛔ **not** a
+*Route* map graphic (so CE-18014's non-tree picker may not be on the path at all);
+② the unit menu's **Designate ▸ Set route…** is `Modes = ActionModes.Running` (`MapMenuActions.cs:56-67`) ⇒ ⛔ **it is not offered in
+Planning mode**, which is why the carrier's menu did not show it.
+⭐ **Next read (before any clicking):** how a route is authored at PLAN time — start at the **Orders tab's task params** (the **Convoy** order
+has a `Route` field with `road_graphs` presets) and at whatever writes `RoutePlan` in the editor. ⚠ If plan-time route authoring turns out to
+be missing from the UI, that is a REAL user-facing finding for this lane — file it, do not work around it.
 
 **Owed rails:** the CE-18004 row/button rects, the CE-18012 probe route — both need the frame harness.
 
-**NEXT:** ① the route (read first, then CE-18014 if needed) · ② the squad's order + the carrier's withdrawal leg · ③ Preview, then the key
-(`checks.json` + golden + `scenario-regression.sh`) · ④ the owed rails · ⑤ B2 (M2).
+**NEXT:** ① the plan-time route read above · ② the squad's order + the carrier's withdrawal leg · ③ Preview, then the key · ④ the owed rails · ⑤ B2 (M2).
 
 ## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
 
