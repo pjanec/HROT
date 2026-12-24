@@ -1,0 +1,83 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - a man walks from an inset out onto the outer and back through a portal (DESIGN_Sparse_Terrain_Build \u00a77 sp-walk-out-of-the-village, CE-5097).",
+  "runFor": 1800,
+  "golden": false,
+  "do": [
+    {
+      "name": "out of the village",
+      "at": 2,
+      "order": {
+        "who": "Walker",
+        "kind": "behavior",
+        "behavior": "MoveToLocation",
+        "params": {
+          "arrivalRadius": 5,
+          "target": [
+            6000,
+            3600,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "name": "back to the village",
+      "at": 900,
+      "order": {
+        "who": "Walker",
+        "kind": "behavior",
+        "behavior": "MoveToLocation",
+        "params": {
+          "arrivalRadius": 5,
+          "target": [
+            7000,
+            4000,
+            0
+          ]
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "(F1) he reaches (6000, 3600) on the outer within 6 m and 1.5 m of its ground (z 121.2)",
+      "on": "near",
+      "who": "Walker",
+      "point": [
+        6000,
+        3600,
+        121.16
+      ],
+      "within": 6,
+      "dz": 1.5,
+      "before": 880
+    },
+    {
+      "name": "(F2) he is back at the village centre (7000, 4000) within 6 m and 1.5 m of its ground (z 74.0)",
+      "on": "near",
+      "who": "Walker",
+      "point": [
+        7000,
+        4000,
+        74.0
+      ],
+      "within": 6,
+      "dz": 1.5,
+      "after": 900,
+      "before": 1780
+    },
+    {
+      "name": "(R) his move never fails",
+      "never": {
+        "on": "field",
+        "who": "Walker",
+        "path": "NavigationStatus.Result",
+        "op": "in",
+        "value": [
+          "FailedBlocked",
+          "FailedUnreachable"
+        ]
+      }
+    }
+  ]
+}
