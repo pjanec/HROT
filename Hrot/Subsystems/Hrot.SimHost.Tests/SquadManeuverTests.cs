@@ -404,6 +404,30 @@ namespace Hrot.SimHost.Tests
             Assert.All(followers, m => Assert.Contains((last[m].Objective.X, last[m].Objective.Y), bays));
         }
 
+        // ⭐ CE-6617 (tutorial T13's realism row R1) — a wedge crossing a 4 m bridge: a follower's slot beside the deck is in the river. A slot in
+        //   the water while the objective is dry files the man on the lead's trail at once (the deck), never a "goal in the water" that lets him
+        //   wade (MoveToExecutor.MaySwimOf ③); an objective IN the water keeps the shape (a ford is what was ordered).
+        //   🔴 Red-proof (compiles): in SquadMarchPlay.ConsiderWater return false before setting FileUntil ⇒ the slot stays the wedge offset ⇒ red.
+        [Fact]
+        public void CE6617_AWedgeSlotInTheRiver_FilesTheManOnTheLeadsTrail_UnlessTheObjectiveIsInTheWater()
+        {
+            var p = new SquadMarchParams { Shape = SquadMarchManeuver.ShapeWedge, Spacing = 5f, Objective = new Vector3(80, 108, 0) };
+            var march = default(MarchMemory);
+            march.Trail.Reset(new Vector3(80, 40, 0));
+            for (float y = 42; y <= 64; y += 2) march.Trail.Record(new Vector3(80, y, 0));   // the lead walked north onto the deck
+            var lead = new Vector3(80, 64, 0); var member = new Vector3(84, 58, 0); var north = Vector2.UnitY;
+
+            Assert.True(SquadMarchPlay.Slot(in p, ref march, lead, member, north, 0, 1, 100f, out var wedge));
+            Assert.NotEqual(80f, wedge.X, 1);                                                   // a wedge slot: off the lead's line (beside the deck)
+
+            Assert.False(SquadMarchPlay.ConsiderWater(ref march, 1, 100f, slotWet: true, objectiveWet: true));   // a ford: the shape holds
+            Assert.False(SquadMarchPlay.ConsiderWater(ref march, 1, 100f, slotWet: false, objectiveWet: false)); // dry: the shape holds
+            Assert.True(SquadMarchPlay.ConsiderWater(ref march, 1, 100f, slotWet: true, objectiveWet: false));   // the river beside the deck: files
+            Assert.True(SquadMarchPlay.Slot(in p, ref march, lead, member, north, 0, 1, 100.1f, out var filed));
+            Assert.Equal(80f, filed.X, 1);                                                      // on the lead's trail — the deck
+            Assert.Equal(64f - p.Spacing, filed.Y, 1);                                          // one spacing behind him
+        }
+
         [Fact]
         public void CE507_BoundingOverwatch_OneElementMovesWhileTheOtherCovers_ThenTheyLeapfrog_ToTheObjective()
         {
