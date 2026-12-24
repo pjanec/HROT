@@ -104,12 +104,12 @@ and one needing a **collection AND a number** *(`string[] Items` + `int Gold`)*.
 
 | | |
 |---|---|
-| **converted and green** | **96 fixtures**, 32 commits |
+| **converted and green** | **98 fixtures**, 33 commits |
 | **ids returned to production** | **34** — the 32 before, plus `220, 221`. ⛔⛔ **But see the correction below: returning one usually frees NOTHING** |
 | 🔴 **the id space** | **FULL.** Measured `2026-12-24` (multi-declarator-aware scan): **484** production constants, **ONE** free id in `0..511` — `280`, and `CE-16025` has spent it. ⚠ The header's *"~38 free, ~5/week ⇒ ~8 weeks"* is VOID |
 | 🔴 **what a fixture usually is** | **squatting on a LIVE production id** — **188 sites across 135 ids** — dormant only because that assembly never loads the one declaring the production type. 📌 `220`/`221` were `AnimationChannel`/`LookAtChannel`. ⇒ the payoff is **removing a latent collision**, not headroom (design §6a) |
-| **declarations left** | **192** in 83 files |
-| **projects at ZERO** | `Hrot.SimHost.Tests`, `Hrot.ClusterRunner.Tests`, ⭐ **`Fdp.ModuleHost.Tests`** *(`2026-12-24`: 25 fixtures, 270/270 green)* |
+| **declarations left** | **190** in 82 files |
+| **projects at ZERO** | `Hrot.SimHost.Tests`, `Hrot.ClusterRunner.Tests`, `Hrot.SimHost.Integration.Tests` *(already — its only grep hit is a COMMENT)*, ⭐ **`Fdp.ModuleHost.Tests`** *(25 fixtures, 270/270)*, ⭐ **`Fdp.Network.Cyclone.Tests`** *(112/112)* |
 | **the rail** | ⭐ `scripts/test-component-ids-check.py` — **red-proved**, ratchets against a per-file baseline; re-baseline after each conversion |
 | **the magic number** | ⭐ gone: `mask.SetBit(297)` → `ComponentTypeRegistry.GetId(typeof(HarnessVelocity))` (R-16000) |
 
@@ -151,6 +151,7 @@ and one needing a **collection AND a number** *(`string[] Items` + `int Gold`)*.
 
 | | |
 |---|---|
+| ⛔⛔ **RUN THE VETTER PER PROJECT, FIRST** | 📌 `2026-12-24`: I converted `ScenarioSaveLoadTests` without it and re-hit the design's **own declared §4b exception** — one red, one revert. ⭐ `python3 scripts/test-component-vet.py <project>` flags it (`scen`) in seconds |
 | ⭐ **ids** | ⛔ `CE-16024` / `CE-16025` are **ship's** (`CE-16000`–`16999`). A new lane files its OWN rows from its own block and links back here — ⛔ never renumber these |
 | ⭐ **the branch** | all of it is on **`ship`**. Merge `ship` first (`git merge origin/ship`), then work on your lane's branch |
 | ⭐ **the rail travels with you** | `scripts/test-component-ids-check.py` + `docs/blueprints/batches/.test-component-ids-baseline.json`. ⭐ After each conversion: `python3 scripts/test-component-ids-check.py --baseline` and commit the baseline WITH the code |

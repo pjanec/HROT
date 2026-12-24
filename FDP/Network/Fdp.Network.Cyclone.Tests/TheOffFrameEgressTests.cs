@@ -21,8 +21,9 @@ namespace Fdp.Network.Cyclone.Tests;
 /// </summary>
 public sealed class TheOffFrameEgressTests
 {
-    [ComponentId(461)]   // a test-local id (GlobalComponentIds: 461 is left free in production for test structs)
-    public struct OffFramePos { public int V; }
+    // ⭐ CE-16024 — the PRODUCTION SimTransform, not a fixture. ⚠ The comment that stood here claimed
+    //   "461 is left free in production for test structs"; that is NO LONGER TRUE — production gives 461
+    //   to GlobalComponentIds.StationMode, so the fixture was squatting on a live id.
 
     /// <summary>A shared, thread-safe log of what went "on the wire", in order.</summary>
     private sealed class Wire
@@ -56,9 +57,9 @@ public sealed class TheOffFrameEgressTests
         {
             if (ScanDelayMs > 0) Thread.Sleep(ScanDelayMs);
             if (offFrame) { OffFrameScans++; if (Environment.CurrentManagedThreadId != MainThread) ScansOnAnotherThread++; }
-            foreach (var e in view.Query().With<OffFramePos>().With<NetworkIdentity>().Build())
+            foreach (var e in view.Query().With<SimTransform>().With<NetworkIdentity>().Build())
             {
-                _wire.Add($"state {view.GetComponentRO<NetworkIdentity>(e).Value}@{view.Tick}={view.GetComponentRO<OffFramePos>(e).V}");
+                _wire.Add($"state {view.GetComponentRO<NetworkIdentity>(e).Value}@{view.Tick}={view.GetComponentRO<SimTransform>(e).Position.X}");
                 SentSampleCount++;
             }
         }
@@ -96,14 +97,14 @@ public sealed class TheOffFrameEgressTests
             Launch = new EgressPipelineLaunchSystem(workers);
             State = new StateTranslator(Wire);
             for (int i = 0; i < extraStates; i++) Extra.Add(new StateTranslator(new Wire()));
-            World.RegisterComponent<OffFramePos>();
+            World.RegisterComponent<SimTransform>();
             World.RegisterComponent<NetworkIdentity>();
             World.RegisterComponent<NetworkAuthority>();
             World.RegisterEvent<Fdp.Toolkit.Lifecycle.Events.DestructionOrder>();
             for (int i = 0; i < units; i++)
             {
                 var e = World.CreateEntity();
-                World.AddComponent(e, new OffFramePos { V = 0 });
+                World.AddComponent(e, new SimTransform { Position = new WorldPoint(0, 0f, 0f) });
                 World.AddComponent(e, new NetworkIdentity(100 + i));
                 World.AddComponent(e, new NetworkAuthority(LocalNode, LocalNode));
                 Units.Add(e);
@@ -132,7 +133,7 @@ public sealed class TheOffFrameEgressTests
             World.Tick();
             World.Bus.SwapBuffers();   // as the kernel: last frame's events go, this frame's become readable
             for (int i = 0; i < Units.Count; i++)
-                if (World.IsAlive(Units[i])) World.GetComponentRW<OffFramePos>(Units[i]).V = (int)World.SimulationTick * 10 + i;
+                if (World.IsAlive(Units[i])) World.GetComponentRW<SimTransform>(Units[i]).Position.X = (int)World.SimulationTick * 10 + i;
             beforeExport?.Invoke();
             Scheduler.ExecutePhase(SystemPhase.Export, World, 0.016f);
         }

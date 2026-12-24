@@ -199,6 +199,19 @@ flowchart TD
 
 ⇒ ⭐⭐ **A scenario round-trip test needs a component that is SAVED but carries NO scenario meaning — and that may not exist in production, because a saved production component exists precisely to carry scenario meaning.**
 
+### ⛔⛔ `2026-12-24` — **THE STATED CAUSE IS NOT THE CAUSE. The exception is BROADER, and better founded**
+
+📌 **Re-measured by converting this same test again, deliberately to `SimVelocity` instead of `SimTransform`**
+*(precisely to step around the "special-cased by name" mechanism above)*. ⇒ 🔴 **it failed identically —
+`Expected: 3, Actual: 0`.**
+
+| ⭐ what that settles | |
+|---|---|
+| ⛔ **the recorded mechanism does NOT explain the failure** | `SimVelocity` is named nowhere in `ScenarioVariants` / `MacroValidator` / `PresetInPlace` / `ScenarioProblems`, and it fails the same way ⇒ *"the scenario layer special-cases `SimTransform` by name"* is a TRUE fact that is NOT this failure's cause |
+| ⭐⭐ **the EXCEPTION is stronger than its stated reason** | it is not *"`SimTransform` is unlucky"* — ⭐ **no production component tried so far round-trips here**, which is exactly what the ruling below claims |
+| ⚠ **the real mechanism is NOT pinned, and this says so rather than inventing one** | the 3 → 0 happens at **LOAD**, not save: the save path THROWS for an entity without `EntityGuid` (`ScenarioSerializer.cs:189-196`), so it is not silently dropping there. ⛔ Whoever next needs this must measure the load path; ⛔ do not quote a cause from this section |
+| ⭐ the cost of re-learning it | one conversion, one red, one revert — ⭐ and it would have been ZERO had the vetting script been run on the project first (`scen` flags this file) |
+
 ### ⭐ The ruling this adds
 
 > **Scenario round-trip / save-load tests are a DECLARED EXCEPTION CATEGORY**: they may keep a fixture, because the thing they test is "an arbitrary saved component survives", and production has no arbitrary saved component.

@@ -33,7 +33,10 @@ public sealed class EntityInspectorPanelDumpsItsSelectionTests : IDisposable
         PanelSnapshot.CaptureEnabled = false;
     }
 
-    [ComponentId(9001)]
+    // ⭐ CE-16024 — NO [ComponentId]. This type is a TYPE TOKEN for a fake IInspectableSession: it never
+    //   enters an EntityRepository, so it never needed an id. ⚠ The id it carried was 9001, which is
+    //   OUTSIDE the 512-bit space — see CE-16026: nothing bound-checks it, and BitMask512.SetBit would
+    //   silently do nothing for it.
     private struct FakeTag { public int Value; }
 
     private sealed class FakeSession : IInspectableSession
