@@ -94,6 +94,44 @@ namespace Fdp.Toolkit.Spatial.Tests.Eqs
             Assert.Equal(One.A.X, la.X, 0);
         }
 
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14016</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §22) — A CLOSED DECK IS NOW CLOSED. <c>RunwayUsableTest</c> used
+        /// to loop <c>world.Runways</c> — the TERRAIN's list — so a FRAMED runway was never examined at all and a blocked deck would still have been
+        /// answered. It now loops the SAME table the generator answered from.
+        /// 🔴 Red-proof: the loop put back to <c>world.Runways</c> ⇒ the blocked deck is answered ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE14016_ASolidOnACarriersDeck_ClosesHerStrip()
+        {
+            string terrainFolder = System.IO.Path.Combine(
+                Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range");
+
+            static EntityRepository Ship(string folder, params TerrainPrism[] solids)
+            {
+                var repo = new EntityRepository();
+                repo.RegisterComponent<SimTransform>();
+                repo.RegisterComponent<DoorState>();
+                repo.RegisterManagedComponent<TerrainObjectKey>();
+                repo.RegisterComponent<FramedBuilding>();
+                repo.SetSingletonManaged(new TerrainWorld { BoundsMin = new(-500, -500), BoundsMax = new(6000, 6000), Prisms = solids,
+                                                            Runways = Array.Empty<TerrainRunway>(), SourceFolder = folder });
+                var ship = repo.CreateEntity();
+                repo.AddComponent(ship, new FramedBuilding { Template = new FixedString32("cvn65-flight-deck") });
+                repo.AddComponent(ship, new SimTransform { Position = new Vector3(5000f, 5000f, 0f), Rotation = Quaternion.Identity });
+                return repo;
+            }
+
+            // ⭐ clear: her deck answers
+            using (var clear = Ship(terrainFolder))
+                Assert.True(EqsRunway.TryReadPair(Ask(clear, FindRunways.Build(null!), new Vector3(5000f, 5000f, 20f), 2000f), 0, out _, out _),
+                            "a clear deck must answer");
+
+            // ⛔ blocked: something solid stands on her strip, rising above it ⇒ she is no longer offered
+            using (var blocked = Ship(terrainFolder, Solid(5000f, 5000f, 12f, top: 25f)))
+                Assert.Empty(Ask(blocked, FindRunways.Build(null!), new Vector3(5000f, 5000f, 20f), 2000f));
+        }
+
         [Fact]
         public void TheTemplateIds_AreTheCanonicalOnes()
         {

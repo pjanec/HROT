@@ -101,9 +101,13 @@ namespace Fdp.Toolkit.Spatial.Eqs
         {
             if (view is not EntityRepository repo || !repo.HasSingletonManaged<TerrainWorld>()) return;
             var world = repo.GetSingletonManaged<TerrainWorld>()!;
-            for (int k = 0; k < world.Runways.Count; k++)
+            // ⭐⭐ CE-14016 (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §22) — the SAME table the generator answered from, so a FRAMED
+            //   runway (a carrier's deck) is checked too. ⛔ Before, this looped `world.Runways` — the TERRAIN's list — so a framed runway was
+            //   never examined at all and a CLOSED deck strip would still have been answered.
+            var table = EqsRunway.Table(view) ?? world.Runways;
+            for (int k = 0; k < table.Count; k++)
             {
-                var r = world.Runways[k];
+                var r = table[k];
                 bool named = false;
                 for (int i = 0; i < candidates.Length && !named; i++) named = candidates[i].EntityId != -1L && IsEndOf(r, candidates[i]);
                 if (!named || Usable(world, r)) continue;

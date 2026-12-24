@@ -854,3 +854,30 @@ declared no runway.
 ⇒ ⭐ the rail now sets `SourceFolder`, which is what makes `FrameAssets` search the source tree's `assets/buildings` first — the reason
 `FrameReaderTests` (CE-14009's own rail) passed while this one failed. ⚠ **The trap is general:** edit a shared building template, and anything
 resolving through the NAS root keeps the old one until the staging is refreshed. Filed as **CE-14022**.
+
+## 22. AS-BUILT — CE-14016, and a CORRECTION to CE-14014's framing *(`2026-12-24`, aero)*
+
+### 22.1 CE-14016 — a closed deck is now closed
+
+🔴 `RunwayUsableTest.ExecuteBatch` looped **`world.Runways`** — the TERRAIN's list. A framed runway is not in it, so **a deck was never examined at
+all** and a blocked strip would still have been offered. ⇒ it now loops the **same table the generator answered from** (`EqsRunway.Table`).
+
+**Gates:** rail `RunwayQueryTests.CE14016_ASolidOnACarriersDeck_ClosesHerStrip` — a clear deck answers; a solid standing on her strip and rising
+above it leaves the answer EMPTY. ✅ **99 / 99** across the six suites. 🔴 **Red-proved:** the loop put back to `world.Runways` ⇒ **1 failed /
+5 passed**.
+
+⚠ **What this does NOT yet cover:** `Usable` scans `world.Prisms`, the TERRAIN's solids. The carrier's own ISLAND is a **frame piece**, so it still
+does not close anything — it happens not to matter, because the declared strip is on the centre line and the island is at y ≈ −27 (CE-14009), but a
+layout whose strip crossed its own structure would not be caught. ⭐ Named here rather than left implicit.
+
+### 22.2 ⛔ CE-14014's "fragile exact equality" is WEAKER than §10.3 claimed — measured
+
+§10.3 ① said `RunwayUsableTest.IsEndOf`'s `p == EqsRunway.Flat(r.A)` *"matches nothing the moment the threshold is computed twice from a pose."*
+📐 **Measured, that does not happen in a solve:** `RunwayEndsGenerator` emits `table[i].A` and the usable test now reads `table[k].A` — **the same
+posed object, in the same solve, so the floats are identical by construction.** And `FramePoses` refills only when a stamp moved, which does not
+happen between a generator and its filters.
+
+⇒ 🔒 **CE-14014 is a LATENT fragility, not a live defect.** It would bite only if a future caller re-derived a threshold rather than reading the
+table's object. ⚠ That lowers its priority and it should lower the weight given to it in
+[`DECISIONS_Aero.md`](../../blueprints/batches/DECISIONS_Aero.md) §1 — ⭐ **CE-14015 (a world-position handle to a thing that MOVES, held ACROSS
+solves) remains the real one**, and it is still the asker's problem, which is what the §1 lean already says.

@@ -12,7 +12,7 @@ related-designs:
 
 ## 1. `CE-14014` / `CE-14015` — a runway EQS answer cannot say WHICH runway it is, and `EqsResult` is full. Overload a field, widen the struct, or fix it on the asker's side?
 
-**Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-24`. The defects are VERIFIED; this is only about which fix.**
+**Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-24`. ⚠ AMENDED the same day — see "What later measurement changed" below: CE-14014 turned out to be LATENT, so this decision is now really about CE-14015 alone.**
 
 ### The defects (both real, both pre-existing in the terrain code — a deck merely exposes them)
 
@@ -51,3 +51,15 @@ for one solve. ⛔ I will not take B silently — overloading a named field is p
 
 **Not blocked by this:** `CE-14016` (the usable test blind on a deck) and `CE-14017` (`SpotClearTest.Steep` measuring the seabed under a deck) are
 independent and are being built.
+
+---
+
+## ⚠ What later measurement changed *(`2026-12-24`, after the framed runway was built)*
+
+📐 **CE-14014 is LATENT, not live.** `RunwayEndsGenerator` emits `table[i].A` and `RunwayUsableTest` now reads `table[k].A` — **the same posed
+object in the same solve**, so the exact-equality match holds by construction; `FramePoses` refills only when a stamp moved, which does not happen
+between a generator and its filters. ⇒ the "fragile" framing in Shipboard Aviation §10.3 ① overstated it (now corrected there, §22.2).
+
+⇒ 🔒 **This decision is now about CE-14015 alone** — a world-position handle to a thing that MOVES, held **across** solves. ⭐ That strengthens the
+lean for **A**: the fix belongs on the asker's side, and no answer-side id would cure a handle held across a tick anyway. ⛔ It also removes most of
+the argument for **B** and **C**, since the cost they were buying (a reliable in-answer identity) now has only one claimant.
