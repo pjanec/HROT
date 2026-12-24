@@ -52,7 +52,7 @@ namespace Fdp.Toolkit.Terrain
         /// vertices) on <paramref name="groundOf"/> — the BASE terrain's relief it is merged onto — instead of the flat <c>groundZ</c>. 📐 Measured: without it a fence
         /// drawn on a 50 m hill baked at base 0, under the ground. The result's <see cref="TerrainWorld.Height"/> stays the document's own (null): the merge keeps the base's.
         /// </summary>
-        public static TerrainWorld Parse(string geojson, string? name, TerrainAssets? assets, TerrainHeightGrid? groundOf) => Parse(geojson, name, assets, groundOf, carveOwnGround: false);
+        public static TerrainWorld Parse(string geojson, string? name, TerrainAssets? assets, TerrainWorld? groundOf) => Parse(geojson, name, assets, groundOf, carveOwnGround: false);
 
         /// <summary>
         /// ⭐ <c>CE-11122</c> (R-11028) — as above; with <paramref name="carveOwnGround"/> the world's OWN <c>ground</c> features (ditch / foxhole / raise / lower / level) are applied to its height grid as the world is built — by the
@@ -60,7 +60,7 @@ namespace Fdp.Toolkit.Terrain
         /// corridor, leaves the world's buildings as islands, and the touched corridors are re-levelled). ONLY the BASE load path (<see cref="TerrainFolderWorld.ReadWorld"/>) passes it: an overlay's shapes are carved by the merge, once,
         /// onto the (already carved) base — the merge never re-applies the base's. No shapes ⇒ the grid is exactly the one read.
         /// </summary>
-        public static TerrainWorld Parse(string geojson, string? name, TerrainAssets? assets, TerrainHeightGrid? groundOf, bool carveOwnGround)
+        public static TerrainWorld Parse(string geojson, string? name, TerrainAssets? assets, TerrainWorld? groundOf, bool carveOwnGround)
         {
             assets ??= TerrainAssets.None;
             var materials = assets.Materials;
@@ -106,7 +106,7 @@ namespace Fdp.Toolkit.Terrain
                 }
             }
             // ⭐ TH-C — a piece with no explicit baseZ stands on the LOWEST ground under it (no gap on the downhill side)
-            var ground = grid ?? groundOf;   // ⭐ CE-5014 — an overlay stands on its base's relief
+            var ground = ParseGround.Of(grid, groundOf);   // ⭐ CE-5014 — an overlay stands on its base's relief; ⭐ CE-5094 — the base's COMPOSED ground (its insets)
             float GroundUnder(IReadOnlyList<Vector2> polygon) => ground?.LowestUnder(polygon) ?? groundZ;
             var buried = new List<BuriedVolume>();   // ⭐ CE-3593 — the storeys of the buried buildings that reach under the ground
             float GroundAlong(IReadOnlyList<Vector2> line) => ground?.LowestAlong(line) ?? groundZ;
@@ -252,7 +252,7 @@ namespace Fdp.Toolkit.Terrain
                             if (len > WallStepLength)
                             {
                                 float lo = float.PositiveInfinity, hi = float.NegativeInfinity;
-                                int samples = Math.Max(2, (int)MathF.Ceiling(len / ground.CellSize) + 1);
+                                int samples = Math.Max(2, (int)MathF.Ceiling(len / ground.CellAt(a.X, a.Y)) + 1);
                                 for (int k = 0; k < samples; k++) { var q = Vector2.Lerp(a, c, k / (float)(samples - 1)); float z = ground.Sample(q.X, q.Y); lo = MathF.Min(lo, z); hi = MathF.Max(hi, z); }
                                 if (hi - lo > WallStepTolerance) pieces = (int)MathF.Ceiling(len / WallStepLength);
                             }
@@ -763,5 +763,25 @@ namespace Fdp.Toolkit.Terrain
                     $"Terrain world {where}: expected a number, got '{node.ToJsonString()}'.", ex);
             }
         }
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-5094</c> (sparse terrain B3 ①) — the ground a document's pieces stand on while it is parsed: its OWN grid, or its base terrain's composed ground (the
+    /// inset under a piece, the outer between) — or none (the document's flat <c>groundZ</c>).
+    /// </summary>
+    internal sealed class ParseGround
+    {
+        private readonly TerrainHeightGrid? _grid;
+        private readonly TerrainWorld? _world;
+        private ParseGround(TerrainHeightGrid? grid, TerrainWorld? world) { _grid = grid; _world = world; }
+
+        public static ParseGround? Of(TerrainHeightGrid? own, TerrainWorld? @base)
+            => own != null ? new ParseGround(own, null)
+             : @base != null && (@base.Insets.Count > 0 || @base.Outer != null) ? new ParseGround(null, @base) : null;
+
+        public float Sample(float x, float y) => _grid?.Sample(x, y) ?? (_world!.InsetAt(x, y) is { } i ? i.Height.Sample(x, y) : _world.GroundHeightAt(x, y));
+        public float LowestUnder(System.Collections.Generic.IReadOnlyList<System.Numerics.Vector2> polygon) => _grid?.LowestUnder(polygon) ?? _world!.LowestGroundUnder(polygon);
+        public float LowestAlong(System.Collections.Generic.IReadOnlyList<System.Numerics.Vector2> line) => _grid?.LowestAlong(line) ?? _world!.LowestGroundAlong(line);
+        public float CellAt(float x, float y) => _grid?.CellSize ?? _world!.FineCellAt(x, y);
     }
 }

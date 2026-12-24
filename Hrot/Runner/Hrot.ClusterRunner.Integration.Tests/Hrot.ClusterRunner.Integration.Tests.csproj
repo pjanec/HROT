@@ -75,4 +75,7 @@
     <Compile Remove="DebugApiServiceTests.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\..\..\FDP\TestShared\TerrainTestGrid.cs" Link="Shared\TerrainTestGrid.cs" />   <!-- CE-5094: the rails' one-grid read of a terrain -->
+  </ItemGroup>
 </Project>

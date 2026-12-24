@@ -308,8 +308,7 @@ namespace Fdp.Toolkit.Terrain
                 BoundsMin = min,
                 BoundsMax = max,
                 GroundZ   = terrain.GroundZ,
-                Height    = craters != null && terrain.SimHeight is { } bare ? craters.Bake(bare) : terrain.Height,   // ⭐ CE-1034 H1; ⭐ CE-4591 — the craters baked in (a cache)
-                BareHeight = craters != null ? terrain.SimHeight : terrain.BareHeight,
+                Insets    = craters != null ? BakeCraters(terrain.Insets, craters) : terrain.Insets,   // ⭐ CE-1034 H1; ⭐ CE-4591 — the craters baked in (a cache); ⭐ CE-5094 — every inset
                 HeightCraters = craters,
                 Buried = terrain.Buried,   // ⭐ CE-3593
                 Prisms    = prisms,
@@ -366,6 +365,13 @@ namespace Fdp.Toolkit.Terrain
         {
             known = library.TryGet(name, out var m);
             return known ? m : library.Get("concrete", "obstacle fallback");
+        }
+        /// <summary>⭐ <c>CE-5094</c> — each inset's grid with <paramref name="craters"/> baked into its BARE ground (the cache), the bare kept beside it.</summary>
+        private static IReadOnlyList<TerrainInset> BakeCraters(IReadOnlyList<TerrainInset> insets, CraterTable craters)
+        {
+            var list = new TerrainInset[insets.Count];
+            for (int i = 0; i < list.Length; i++) { var bare = insets[i].SimHeight; list[i] = insets[i].With(craters.Bake(bare), bare); }
+            return list;
         }
     }
 }

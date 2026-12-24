@@ -149,7 +149,7 @@ namespace Fdp.Toolkit.Terrain
         {
             var (gmin, gmax, _, _, _) = RegionIndex.For(world).Layout;
             var min = gmin; var max = gmax;
-            zLo = world.Height?.MinZ ?? world.GroundZ; zHi = world.Height?.MaxZ ?? world.GroundZ;
+            (zLo, zHi) = world.GroundZRange();   // ⭐ CE-5094 — over every inset
             foreach (var p in world.Prisms)
             {
                 if (IsVolumeEffect(p)) continue;
@@ -213,8 +213,12 @@ namespace Fdp.Toolkit.Terrain
             var max = world.BoundsMax;
             // ⭐ CE-1034 H1 — with a height grid the cells ARE the grid's cells (origin and size), so the triangles here, the navmesh
             //   baked from them and TerrainWorld.GroundHeightAt describe one surface; without one, the flat cells as before.
-            if (world.Height is { } grid)
+            var insets = world.Insets;
+            if (insets.Count > 1 || (insets.Count == 1 && !insets[0].Whole))
+                throw new NotSupportedException($"Terrain '{world.Name}': the ground mesh of a terrain with insets is laid per inset — sparse terrain B3 step 3 (CE-5094), not built yet.");
+            if (insets.Count == 1)
             {
+                var grid = insets[0].Height;
                 cell = grid.CellSize;
                 min = new Vector2(MathF.Floor((min.X - grid.Origin.X) / cell) * cell + grid.Origin.X,
                                   MathF.Floor((min.Y - grid.Origin.Y) / cell) * cell + grid.Origin.Y);

@@ -375,11 +375,11 @@ namespace Fdp.Toolkit.Terrain.Tests
                 House("p", 20f, 4f, pad: true) + "," + House("n", 60f, 12f, pad: false) + "]}", "slope");
             Assert.True(o.Buildings[0].Pad); Assert.False(o.Buildings[1].Pad);
             var m = TerrainWorldMerge.Merge(b, o);
-            Assert.NotSame(b.Height, m.Height);
-            Assert.InRange(m.Height!.Sample(28f, 46f), 3.99f, 4.01f);             // the pad house's uphill corner: on its pad (natural 5.6)
-            Assert.InRange(b.Height!.Sample(28f, 46f), 5.59f, 5.61f);             // the base is unchanged
-            Assert.InRange(m.Height.Sample(68f, 46f), 13.59f, 13.61f);            // the house with no pad: untouched slope
-            Assert.Equal(TerrainWorldMerge.PadHeights(b.Height, o)!.Sample(24f, 43f), m.Height.Sample(24f, 43f));   // the same answer every merge
+            Assert.NotSame(b.Grid(), m.Grid());
+            Assert.InRange(m.Grid()!.Sample(28f, 46f), 3.99f, 4.01f);             // the pad house's uphill corner: on its pad (natural 5.6)
+            Assert.InRange(b.Grid()!.Sample(28f, 46f), 5.59f, 5.61f);             // the base is unchanged
+            Assert.InRange(m.Grid().Sample(68f, 46f), 13.59f, 13.61f);            // the house with no pad: untouched slope
+            Assert.Equal(TerrainWorldMerge.PadHeights(b.Grid(), o)!.Sample(24f, 43f), m.Grid().Sample(24f, 43f));   // the same answer every merge
         }
     
 
@@ -440,15 +440,15 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(2, b.Buildings.Count);
             var parts = FeatureExpander.OfKind(TerrainFeature.Edit, "e1", "remove", 0f, 0f, 0u, new Vector2(24f, 43f), Array.Empty<Vector2>(), b, new TerrainAssets(), Array.Empty<string?>(), target: "B");
             Assert.Equal(2, parts.Count);                                                                 // the remove and the levelled ground
-            var overlay = TerrainWorldParser.Parse(OverlayExpansion.WorldDocument(b, parts).ToJsonString(), "slope", new TerrainAssets(), b.Height);
+            var overlay = TerrainWorldParser.Parse(OverlayExpansion.WorldDocument(b, parts).ToJsonString(), "slope", new TerrainAssets(), b);
             Assert.Equal(new[] { "B" }, overlay.RemovedBuildings);
 
             var m = TerrainWorldMerge.Merge(b, overlay);
             Assert.Equal("C", Assert.Single(m.Buildings).Label);
-            Assert.InRange(m.Height!.Sample(24f, 43f), 3.99f, 4.01f);   // the footprint's middle: its floor (natural 4.8)
-            Assert.InRange(m.Height.Sample(27.5f, 45.5f), 3.99f, 4.01f); // its uphill corner (natural 5.5)
-            Assert.InRange(m.Height.Sample(50f, 10f), 9.99f, 10.01f);    // away from it: the slope as it was
-            Assert.InRange(b.Height!.Sample(24f, 43f), 4.79f, 4.81f);    // the base is unchanged
+            Assert.InRange(m.Grid()!.Sample(24f, 43f), 3.99f, 4.01f);   // the footprint's middle: its floor (natural 4.8)
+            Assert.InRange(m.Grid().Sample(27.5f, 45.5f), 3.99f, 4.01f); // its uphill corner (natural 5.5)
+            Assert.InRange(m.Grid().Sample(50f, 10f), 9.99f, 10.01f);    // away from it: the slope as it was
+            Assert.InRange(b.Grid()!.Sample(24f, 43f), 4.79f, 4.81f);    // the base is unchanged
         }
 
         // ── ⭐ CE-4592 (P-5; docs/DESIGN_Ground_Patches_And_Road_Blockage.md §4a G-14, G-18, V-28) — authored ground shapes ─────────────────────────────
@@ -502,7 +502,7 @@ namespace Fdp.Toolkit.Terrain.Tests
         public void CE1963_OnATerrainWithNoHeightGrid_ADitchIsCarved_AndARaiseRaises(float groundZ)
         {
             var bare = new TerrainWorld { Name = "flat-no-grid", BoundsMin = new Vector2(-100f), BoundsMax = new Vector2(100f), GroundZ = groundZ };
-            Assert.Null(bare.Height);
+            Assert.Null(bare.Grid());
             var merged = TerrainWorldMerge.Merge(bare, ShapeOverlay(
                 Ditch("d", "ditch", 0f, 1, Vector2.Zero, 0f, new Vector2(-20f, 0f), new Vector2(20f, 0f)),
                 Ground("r", "raise", 2f, 2, Square(0f, 50f, 10f))));
@@ -600,7 +600,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             int n = 201;
             var flat = new TerrainWorld { Name = "flat", BoundsMin = new Vector2(-100f), BoundsMax = new Vector2(100f), Height = new TerrainHeightGrid(new Vector2(-100f), 1f, n, n, new float[n * n]) };
             var feat = FeatureExpander.OfKind(TerrainFeature.Ground, "b", "berm", 0f, 3f, 1, Vector2.Zero, new[] { new Vector2(-30f, 20f), new Vector2(30f, 20f) }, flat, new TerrainAssets(), Array.Empty<string?>());
-            var merged = TerrainWorldMerge.Merge(flat, TerrainWorldParser.Parse(OverlayExpansion.WorldDocument(flat, feat).ToJsonString(), "o", new TerrainAssets(), flat.Height));
+            var merged = TerrainWorldMerge.Merge(flat, TerrainWorldParser.Parse(OverlayExpansion.WorldDocument(flat, feat).ToJsonString(), "o", new TerrainAssets(), flat));
             var nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { Layers = Fdp.Toolkit.Navigation.NavLayerMask.Vehicle, TileCache = null }.Build(merged)!;
             uint mask = (uint)Fdp.Toolkit.Navigation.NavLayerMask.Vehicle;
             var crest = new Vector3(15f, 20f, merged.GroundHeightAt(15f, 20f));
@@ -621,15 +621,15 @@ namespace Fdp.Toolkit.Terrain.Tests
         [Fact]
         public void CE5014_AnOverlaysFenceAndTree_StandOnTheBasesRelief_NotAtZero()
         {
-            var flatWall = TerrainWorldParser.Parse(OverlayExpansion.WorldDocument(FlatBase(), FeatureExpander.OfKind(TerrainFeature.Wall, "w", "", 0f, 0f, 1, Vector2.Zero, new[] { new Vector2(-20, 0), new Vector2(20, 0), new Vector2(20, 20) }, FlatBase(), new TerrainAssets(), Array.Empty<string?>())).ToJsonString(), "flat", new TerrainAssets(), FlatBase().Height);
+            var flatWall = TerrainWorldParser.Parse(OverlayExpansion.WorldDocument(FlatBase(), FeatureExpander.OfKind(TerrainFeature.Wall, "w", "", 0f, 0f, 1, Vector2.Zero, new[] { new Vector2(-20, 0), new Vector2(20, 0), new Vector2(20, 20) }, FlatBase(), new TerrainAssets(), Array.Empty<string?>())).ToJsonString(), "flat", new TerrainAssets(), FlatBase());
             Assert.Equal(2, flatWall.Panels.Count);                                         // flat ground: a panel per segment, as before
             int n = 201; var h = new float[n * n];
             for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) h[y * n + x] = 50f + 0.2f * (x - 100);   // a slope: 50 m at x = 0, rising east
             var hill = new TerrainWorld { Name = "hill", BoundsMin = new Vector2(-100f), BoundsMax = new Vector2(100f), Height = new TerrainHeightGrid(new Vector2(-100f), 1f, n, n, h) };
             var parts = FeatureExpander.OfKind(TerrainFeature.Fence, "f", "", 0f, 0f, 1, Vector2.Zero, new[] { new Vector2(-20, 5), new Vector2(20, 5) }, hill, new TerrainAssets(), Array.Empty<string?>())
                 .Concat(FeatureExpander.OfKind(TerrainFeature.Tree, "t", "", 0f, 0f, 2, new Vector2(30f, 30f), Array.Empty<Vector2>(), hill, new TerrainAssets(), Array.Empty<string?>())).ToList();
-            var overlay = TerrainWorldParser.Parse(OverlayExpansion.WorldDocument(hill, parts).ToJsonString(), "hill", new TerrainAssets(), hill.Height);
-            Assert.Null(overlay.Height);                                                   // the overlay keeps no relief of its own: the merge keeps the base's
+            var overlay = TerrainWorldParser.Parse(OverlayExpansion.WorldDocument(hill, parts).ToJsonString(), "hill", new TerrainAssets(), hill);
+            Assert.Null(overlay.Grid());                                                   // the overlay keeps no relief of its own: the merge keeps the base's
             var merged = TerrainWorldMerge.Merge(hill, overlay);
             var fence = merged.Panels.Where(p => p.Label == "f/0").ToList();
             Assert.Equal(new Vector2(-20, 5), fence[0].A);                                 // where it was drawn, end to end
@@ -639,7 +639,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(20, fence.Count);
             for (int i = 0; i < fence.Count; i++)
             {
-                Assert.Equal(hill.Height!.LowestAlong(new[] { fence[i].A, fence[i].B }), fence[i].BaseZ, 3);
+                Assert.Equal(hill.Grid()!.LowestAlong(new[] { fence[i].A, fence[i].B }), fence[i].BaseZ, 3);
                 Assert.Equal(1.6f, fence[i].TopZ - fence[i].BaseZ, 3);
                 if (i > 0) Assert.Equal(fence[i - 1].B, fence[i].A);
             }
@@ -772,7 +772,7 @@ namespace Fdp.Toolkit.Terrain.Tests
         private static TerrainWorld ScenarioMerged(TerrainWorld @base, params System.Text.Json.Nodes.JsonObject[] features)
         {
             string doc = OverlayExpansion.WorldDocument(@base, features).ToJsonString();
-            var overlay = TerrainWorldParser.Parse(doc, @base.Name, new TerrainAssets(), @base.Height);
+            var overlay = TerrainWorldParser.Parse(doc, @base.Name, new TerrainAssets(), @base);
             overlay.AttachOverlayJson(doc);   // as the compiled overlay's reader and the live overlay do
             return TerrainWorldMerge.Merge(@base, overlay);
         }
@@ -842,14 +842,14 @@ namespace Fdp.Toolkit.Terrain.Tests
                     for (int c = 0; c < p.Columns; c++)
                     {
                         float x = p.OriginX + c * p.Cell, y = p.OriginY + r * p.Cell;
-                        Assert.Equal(merged.Height!.Sample(x, y), p.Heights[r * p.Columns + c], 4);
+                        Assert.Equal(merged.Grid()!.Sample(x, y), p.Heights[r * p.Columns + c], 4);
                         Assert.Equal(GroundPatches.SoilOf(merged, x, y), p.Soil[r * p.Columns + c]);
                     }
             Assert.Equal((byte)255, GroundPatches.SoilOf(merged, -10f, -10f));       // inside the lowered area
             Assert.Equal((byte)255, GroundPatches.SoilOf(merged, -65f, 70f));        // on the ditch
             Assert.Equal((byte)0, GroundPatches.SoilOf(merged, 70f, 70f));           // inside the RAISED area: not dug
             Assert.Equal((byte)0, GroundPatches.SoilOf(merged, 90f, -90f));          // untouched ground
-            Assert.InRange(merged.Height!.Sample(-10f, -10f), -1.51f, -1.49f);       // (and it is the lowered height that is sent)
+            Assert.InRange(merged.Grid()!.Sample(-10f, -10f), -1.51f, -1.49f);       // (and it is the lowered height that is sent)
             Assert.Empty(ScenarioTerrain.HeightPatches(b));                          // no overlay: no patches
         }
 
@@ -1003,7 +1003,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             var flat = DugoutTestWorld.Flat(ground);
             var parts = FeatureExpander.OfKind(TerrainFeature.Ground, "bk", DitchPresets.Bunker, headingDeg, 0f, 1, at, new[] { Vector2.Zero }, flat, assets, Array.Empty<string?>());
             string doc = OverlayExpansion.WorldDocument(flat, parts).ToJsonString();
-            var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat.Height);
+            var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat);
             overlay.AttachOverlayJson(doc);
             return (TerrainWorldMerge.Merge(flat, overlay), parts);
         }
@@ -1076,7 +1076,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             var dug = FeatureExpander.OfKind(TerrainFeature.Ground, "sd", DitchPresets.SideDugout, headingDeg, 0f, 1, Vector2.Zero, new[] { Vector2.Zero }, flat, assets, Array.Empty<string?>());
             Assert.Equal(7, dug.Count);   // six stepped boxes and the room: ⛔ no levelled ground, no boards, no thin roof (CE-3590 v1)
             string doc = OverlayExpansion.WorldDocument(flat, trench.Concat(dug).ToList()).ToJsonString();
-            var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat.Height);
+            var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat);
             overlay.AttachOverlayJson(doc);
             return TerrainWorldMerge.Merge(flat, overlay);
         }
@@ -1171,7 +1171,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             var trench = FeatureExpander.OfKind(TerrainFeature.Ground, "tr", "ditch", 0f, 0f, 3, at - along * 20f, new[] { at - along * 20f, at + along * 20f }, flat, assets, Array.Empty<string?>());
             var dug = FeatureExpander.OfKind(TerrainFeature.Ground, "sd", DitchPresets.SideDugout, headingDeg, 0f, 1, at, new[] { at }, flat, assets, Array.Empty<string?>());
             string doc = OverlayExpansion.WorldDocument(flat, trench.Concat(dug).ToList()).ToJsonString();
-            var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat.Height);
+            var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat);
             overlay.AttachOverlayJson(doc);
             var w = TerrainWorldMerge.Merge(flat, overlay);
             Assert.Equal(7, w.Buried.Count);

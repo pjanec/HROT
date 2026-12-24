@@ -4512,7 +4512,7 @@ namespace CarKinem.Tests.Systems
             var trench = Fdp.Toolkit.Terrain.FeatureExpander.OfKind(Fdp.Toolkit.Terrain.TerrainFeature.Ground, "tr", "ditch", 0f, 0f, 3, new Vector2(-30, 0), new[] { new Vector2(-30, 0), new Vector2(30, 0) }, flat, assets, Array.Empty<string?>());
             var bunker = Fdp.Toolkit.Terrain.FeatureExpander.OfKind(Fdp.Toolkit.Terrain.TerrainFeature.Ground, "bk", Fdp.Toolkit.Terrain.DitchPresets.Bunker, 180f, 0f, 1, new Vector2(0, 2.7f), new[] { Vector2.Zero }, flat, assets, Array.Empty<string?>());
             string doc = Fdp.Toolkit.Terrain.OverlayExpansion.WorldDocument(flat, trench.Concat(bunker).ToList()).ToJsonString();
-            var ov = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(doc, flat.Name, assets, flat.Height); ov.AttachOverlayJson(doc);
+            var ov = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(doc, flat.Name, assets, flat); ov.AttachOverlayJson(doc);
             var world = Fdp.Toolkit.Terrain.TerrainWorldMerge.Merge(flat, ov);
             var (repo, e) = ManualWorld(VehicleClass.Pedestrian, null);
             repo.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();

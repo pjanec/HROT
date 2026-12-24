@@ -104,7 +104,7 @@ namespace Fdp.Toolkit.Terrain
                 float trim = TerrainBuildingExpander.MouthLength + MouthRamp(width + CorridorWallThickness, headroom);
                 var a = points[i] + d * (i == 0 ? MathF.Min(trim, segLen * 0.5f) : 0f);
                 var b = points[i + 1] - d * (i + 2 == points.Count ? MathF.Min(trim, segLen * 0.5f) : 0f);
-                lowest = MathF.Min(lowest, baseWorld.Height?.LowestUnder(new[] { a - n, b - n, b + n, a + n }) ?? baseWorld.GroundZ);
+                lowest = MathF.Min(lowest, baseWorld.LowestGroundUnder(new[] { a - n, b - n, b + n, a + n }));
             }
             float cover = pad > 0f ? pad : TerrainBuildingExpander.MinEarthCover;
             float ceiling = lowest - cover, floor = Round(ceiling - headroom);
@@ -301,7 +301,7 @@ namespace Fdp.Toolkit.Terrain
             for (int i = 0; i < local.Length; i++) footprint[i] = origin + R(local[i]);
             float total = 0f, last = 0f;
             if (template["storeys"] is JsonArray sts) foreach (var st in sts) { last = st?["height"]?.GetValue<float>() ?? 0f; total += last; }
-            float lowest = baseWorld.Height?.LowestUnder(footprint) ?? baseWorld.GroundZ;
+            float lowest = baseWorld.LowestGroundUnder(footprint);
             float baseZ = Round(lowest - (pad > 0f ? pad : TerrainBuildingExpander.MinEarthCover) - total), upperFloor = Round(baseZ + total - last);
             var parts = new List<JsonObject>
             {

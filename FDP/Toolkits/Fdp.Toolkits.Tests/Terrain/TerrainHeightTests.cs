@@ -32,7 +32,7 @@ namespace Fdp.Toolkit.Terrain.Tests
         public void H1_TheGround_FollowsTheGrid_AndSurfacesAndLevelsStandOnIt()
         {
             var w = SlopeFixture.World();
-            Assert.NotNull(w.Height);
+            Assert.NotNull(w.Grid());
             foreach (var (x, y) in new[] { (0f, 0f), (55f, 37f), (120f, 199f), (199f, 5f) })
             {
                 float g = SlopeFixture.Rise * y;
@@ -81,7 +81,7 @@ namespace Fdp.Toolkit.Terrain.Tests
 
             TerrainWorldMesh.Build(w, out var gv, out _);
             float minX = gv.Min(p => p.X), maxX = gv.Max(p => p.X), minY = gv.Min(p => p.Y), maxY = gv.Max(p => p.Y);
-            Assert.True(minX >= w.BoundsMin.X - 1e-3f || w.Height != null, "the navmesh soup stays on the terrain");
+            Assert.True(minX >= w.BoundsMin.X - 1e-3f || w.Grid() != null, "the navmesh soup stays on the terrain");
             Assert.True(av.Min(p => p.X) <= minX - 499f && av.Max(p => p.Y) >= maxY + 499f, "the apron reaches its extent");
             // ⭐ no crack: every ground vertex on the ground's outer edge is also an apron vertex, and every apron vertex on that edge is a ground vertex
             static (int, int, int) Key(Vector3 p) => ((int)MathF.Round(p.X * 100f), (int)MathF.Round(p.Y * 100f), (int)MathF.Round(p.Z * 100f));
@@ -125,7 +125,7 @@ namespace Fdp.Toolkit.Terrain.Tests
                 var flat = SlopeFixture.World();
                 for (float t = 0f; t <= 200f; t += 25f)   // on the rectangle's four edges: the edge height, exactly
                     foreach (var (x, y) in new[] { (t, 0f), (t, 200f), (0f, t), (200f, t) })
-                        Assert.Equal(flat.Height!.Sample(x, y), w.GroundHeightAt(x, y), 4);
+                        Assert.Equal(flat.Grid()!.Sample(x, y), w.GroundHeightAt(x, y), 4);
                 foreach (var (x, y) in new[] { (0f, 0f), (55f, 37f), (199f, 5f), (100f, 100f) })   // inside: the grid
                     Assert.Equal(SlopeFixture.Rise * y, w.GroundHeightAt(x, y), 4);
                 // 1 m out: still within a hair of the edge (the ramp is smooth from zero)
@@ -145,7 +145,7 @@ namespace Fdp.Toolkit.Terrain.Tests
                 float x = 100f + 2000f * MathF.Cos(r), y = 100f + 2000f * MathF.Sin(r);
                 float z = w.GroundHeightAt(x, y);
                 zs.Add(z);
-                float edge = w.Height!.Sample(Math.Clamp(x, 0f, 200f), Math.Clamp(y, 0f, 200f));
+                float edge = w.Grid()!.Sample(Math.Clamp(x, 0f, 200f), Math.Clamp(y, 0f, 200f));
                 Assert.InRange(MathF.Abs(z - edge), 0f, BeyondGround.HillAmplitude + 1e-3f);
             }
             // ⭐ on a FLAT terrain (so the edge contributes nothing) the ring's whole spread is the hills
@@ -340,7 +340,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             // relief is drawn: the apron's heights wander from the level they start at (the edge / the field), by more than 3 m somewhere
             if (!withSumo)   // (with the SUMO plane the heights vary by the plane itself; the 2 km ring rail pins the hills there too)
             {
-                float E(Vector3 p) => w.Height!.Sample(Math.Clamp(p.X, 0f, 200f), Math.Clamp(p.Y, 0f, 200f));
+                float E(Vector3 p) => w.Grid()!.Sample(Math.Clamp(p.X, 0f, 200f), Math.Clamp(p.Y, 0f, 200f));
                 Assert.True(av.Max(p => p.Z - E(p)) - av.Min(p => p.Z - E(p)) > 3f);
             }
 
@@ -385,7 +385,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Contains(v, p => p.Z > 15f);                                        // the high end is really high
 
             var flat = TerrainWorldParser.Parse("""{ "type": "FeatureCollection", "hrot": { "schemaVersion": 1, "bounds": [0, 0, 40, 40], "groundZ": 1.5 }, "features": [] }""");
-            Assert.Null(flat.Height);
+            Assert.Null(flat.Grid());
             TerrainWorldMesh.Build(flat, out var fv, out _, cellSize: 2f);
             Assert.All(fv, p => Assert.Equal(1.5f, p.Z));
             Assert.Equal(1.5f, flat.GroundHeightAt(10f, 10f));
@@ -708,7 +708,7 @@ namespace Fdp.Toolkit.Terrain.Tests
         public void H5d_HighwayRest_LoadsOnItsGrid_WithTheOverpassOverTheHighway_AndNoWarnings()
         {
             var w = HighwayRest();
-            Assert.NotNull(w.Height);                                   // a real grid, not the flat bed (R-248)
+            Assert.NotNull(w.Grid());                                   // a real grid, not the flat bed (R-248)
             Assert.Empty(w.Warnings);                                   // both ramps within the vehicles' 20°
             Assert.Equal(3, w.Walkables.Count);                         // the deck and two ramps
             float g = w.GroundHeightAt(200f, 150f);
@@ -779,7 +779,7 @@ namespace Fdp.Toolkit.Terrain.Tests
         public void H4_BasicDesert_HasItsRidgeAndWadi_AndThePlainUnderEverythingThatStoodOnItIsUnchanged()
         {
             var w = BasicDesert();
-            Assert.NotNull(w.Height);
+            Assert.NotNull(w.Grid());
             Assert.Empty(w.Warnings);
             Assert.Equal(10f, w.GroundHeightAt(275f, 210f), 1);      // the crest
             Assert.Equal(-3f, w.GroundHeightAt(520f, 400f), 1);      // the wadi's bed
@@ -843,12 +843,12 @@ namespace Fdp.Toolkit.Terrain.Tests
             float G(float x, float y) => w.GroundHeightAt(x, y);
             var north = new Vector3(275f, 270f, G(275f, 270f) + 1.8f);
             var south = new Vector3(275f, 150f, G(275f, 150f) + 1.8f);
-            Assert.True(w.Height!.Crosses(north, south), "the ridge must hide one side from the other");
-            Assert.False(w.Height.Crosses(new Vector3(275f, 160f, 12f), new Vector3(275f, 260f, 12f)), "a line over the crest is clear");
+            Assert.True(w.Grid()!.Crosses(north, south), "the ridge must hide one side from the other");
+            Assert.False(w.Grid().Crosses(new Vector3(275f, 160f, 12f), new Vector3(275f, 260f, 12f)), "a line over the crest is clear");
 
             var bradley = new Vector3(100f, 520f, 2.5f);
-            Assert.False(w.Height.Crosses(bradley, new Vector3(100f, 220f, 1.6f)), "U5: the Bradley to the insurgent");
-            Assert.False(w.Height.Crosses(bradley, new Vector3(480f, 160f, 2.2f)), "U5: the Bradley to the T-72");
+            Assert.False(w.Grid().Crosses(bradley, new Vector3(100f, 220f, 1.6f)), "U5: the Bradley to the insurgent");
+            Assert.False(w.Grid().Crosses(bradley, new Vector3(480f, 160f, 2.2f)), "U5: the Bradley to the T-72");
         }
 
         /// <summary>
@@ -886,5 +886,90 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.All(planner.Points, p => Assert.Equal(w.GroundHeightAt(p.X, p.Y), p.Z, 1));
             Assert.Contains(planner.Points, p => p.X > 510f && p.X < 530f && p.Z < -2f);
         }
-    }
+    
+        // ── ⭐⭐ CE-5094 (sparse terrain B3 ①, DESIGN_Sparse_Terrain_Build §2, §2.1) — INSETS ───────────────────────────────────────────────────────────────────
+
+        /// <summary>A 200 × 200 m inset of 2 m cells at <paramref name="x0"/>: flat at <paramref name="z"/>, plus <paramref name="ridgeZ"/> on a 20 m band at its centre.</summary>
+        private static TerrainInset Inset(string name, float x0, float z, float ridgeZ = 0f)
+        {
+            int n = 101; var h = new float[n * n];
+            for (int r = 0; r < n; r++) for (int c = 0; c < n; c++) { float x = x0 + c * 2f; h[r * n + c] = z + (MathF.Abs(x - (x0 + 100f)) <= 10f ? ridgeZ : 0f); }
+            return new TerrainInset { Name = name, Min = new Vector2(x0, 0f), Max = new Vector2(x0 + 200f, 200f), Height = new TerrainHeightGrid(new Vector2(x0, 0f), 2f, n, n, h) };
+        }
+
+        /// <summary>Two insets 800 m apart (village at z 10, farm at z 30 with a 50 m ridge across it) on a flat outer at 0 (20 m cells ⇒ a 20 m seam).</summary>
+        private static TerrainWorld TwoInsets()
+        {
+            var w = new TerrainWorld { Name = "two", BoundsMin = new Vector2(-1000f, -1000f), BoundsMax = new Vector2(2200f, 1200f), Insets = new[] { Inset("village", 0f, 10f), Inset("farm", 1000f, 30f, ridgeZ: 50f) } };
+            int cols = 161, rows = 111;
+            w.AttachOuter(new OuterGround(new TerrainHeightGrid(new Vector2(-1000f, -1000f), 20f, cols, rows, new float[cols * rows])));
+            return w;
+        }
+
+        /// <summary>
+        /// ⭐ CE-5094 — each inset answers its OWN ground (exactly its grid, nothing blends inside); between them the outer; within one outer cell of an inset's edge the
+        /// seam blends that inset's edge into the outer, with no step. 🔴 Red-proof: the composed ground reading only the first inset ⇒ the farm reads the outer (0).
+        /// </summary>
+        [Fact]
+        public void Insets_EachAnswersItsOwnGround_TheOuterLiesBetween_AndTheSeamBlends()
+        {
+            var w = TwoInsets();
+            Assert.Equal(2, w.Insets.Count);
+            Assert.Equal(10f, w.GroundHeightAt(100f, 100f), 3);
+            Assert.Equal(30f, w.GroundHeightAt(1050f, 100f), 3);
+            Assert.Equal(80f, w.GroundHeightAt(1100f, 100f), 3);       // the farm's ridge
+            Assert.Equal(0f, w.GroundHeightAt(600f, 100f), 3);         // between: the outer
+            Assert.Equal(5f, w.GroundHeightAt(210f, 100f), 2);         // half a seam off the village: halfway to the outer
+            Assert.Equal(10f, w.GroundHeightAt(200.01f, 100f), 1);     // no step at the edge
+            Assert.Equal("farm", w.InsetAt(1100f, 50f)!.Name);
+            Assert.Null(w.InsetAt(600f, 50f));
+            Assert.Equal(30f, w.LowestGroundUnder(new[] { new Vector2(1010f, 10f), new Vector2(1030f, 10f), new Vector2(1030f, 30f) }), 3);
+            Assert.Equal(0f, w.LowestGroundUnder(new[] { new Vector2(500f, 10f), new Vector2(520f, 10f), new Vector2(520f, 30f) }), 3);
+            Assert.Equal((10f, 80f), w.GroundZRange());
+            Assert.Equal(2f, w.FinestCell(5f));
+        }
+
+        /// <summary>
+        /// ⭐ CE-5094 — the sight trace walks every inset it crosses: the farm's ridge hides a man beyond it from an eye in the village, 1 km away across the outer; short of
+        /// the ridge the line is clear. 🔴 Red-proof: the composed trace tracing only the first inset ⇒ the ridge is never seen.
+        /// </summary>
+        [Fact]
+        public void Insets_ARidgeInTheSecondInset_BlocksSight_FromTheFirst()
+        {
+            var w = TwoInsets();
+            var eye = new Vector3(100f, 100f, 40f);
+            Assert.True(w.GroundCrosses(eye, new Vector3(1180f, 100f, 40f), null), "the farm's 80 m ridge stands between");
+            Assert.False(w.GroundCrosses(eye, new Vector3(1050f, 100f, 40f), null), "short of the ridge the line is clear");
+            Assert.True(w.SegmentBlocked(eye, new Vector3(1180f, 100f, 40f)));
+        }
+
+        /// <summary>
+        /// ⭐ CE-5094 — a terrain built from ONE <c>Height</c> has ONE whole-terrain inset whose rectangle is its world's ground rectangle — and a copier that widens the
+        /// bounds widens it (the obstacle bake with a deck past the edge). Given BOTH a <c>Height</c> and <c>Insets</c>, the world refuses. Every copier forwards the insets.
+        /// </summary>
+        [Fact]
+        public void Insets_OneGridIsOneWholeInset_RehomedByEveryCopier_AndBothInputsAreRefused()
+        {
+            var w = SlopeFixture.World();
+            var only = Assert.Single(w.Insets);
+            Assert.True(only.Whole);
+            Assert.Equal(w.GroundRect.Min, only.Min);
+            Assert.Equal(w.GroundRect.Max, only.Max);
+            Assert.Same(only, w.InsetAt(-5000f, -5000f));              // it answers for every point, as the one grid always did
+            var wide = new TerrainWorld { Name = "wide", BoundsMin = w.BoundsMin - new Vector2(50f), BoundsMax = w.BoundsMax + new Vector2(50f), Insets = w.Insets };
+            Assert.Same(only.Height, Assert.Single(wide.Insets).Height);
+            Assert.Equal(wide.GroundRect.Max, wide.Insets[0].Max);       // re-homed to the new world's rectangle
+            Assert.Throws<InvalidOperationException>(() => new TerrainWorld { Name = "both", Height = only.Height, Insets = w.Insets }.Insets);
+
+            var two = TwoInsets();
+            var removed = TerrainWorldMerge.Without(two, new[] { "nothing" });
+            Assert.Same(two.Insets[1].Height, removed.Insets[1].Height);
+            var derived = TerrainObstacles.With(two, Array.Empty<TerrainPrism>(), null);
+            Assert.Equal(2, derived.Insets.Count);
+            Assert.Same(two.Insets[0].Height, derived.Insets[0].Height);
+            var merged = TerrainWorldMerge.Merge(two, TerrainWorldParser.Parse("""{ "type": "FeatureCollection", "hrot": { "schemaVersion": 1, "bounds": [0, 0, 200, 200], "groundZ": 0 }, "features": [] }"""));
+            Assert.Equal(new[] { "village", "farm" }, merged.Insets.Select(i => i.Name).ToArray());
+            Assert.Equal(80f, merged.GroundHeightAt(1100f, 100f), 3);
+        }
+}
 }

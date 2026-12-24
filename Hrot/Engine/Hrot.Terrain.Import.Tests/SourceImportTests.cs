@@ -54,7 +54,7 @@ public sealed class SourceImportTests : IDisposable
         for (int i = 0; i < 5; i++) Assert.Equal(def, catalog.ResolveDefinition("mini"));
         Assert.Equal(1, _imports);
         Assert.Equal(Sha(set), Recorded(def!));                       // terrain.json records the input's manifest sha256
-        Assert.NotNull(Env.Load(Path.GetDirectoryName(def)!, "mini").Height);   // and it LOADS through the real parsers
+        Assert.NotNull(Env.Load(Path.GetDirectoryName(def)!, "mini").Grid());   // and it LOADS through the real parsers
         Assert.Empty(Directory.GetDirectories(TerrainRoot, "*.import-*"));
     }
 

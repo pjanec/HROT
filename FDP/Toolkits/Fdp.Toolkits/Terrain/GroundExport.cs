@@ -30,7 +30,7 @@ namespace Fdp.Toolkit.Terrain
 
         /// <summary>The cell the core is laid at: the finest of <paramref name="cell"/> and the terrain's own height cell (a flat terrain has none, so <paramref name="cell"/>).</summary>
         public static float CoreCellOf(TerrainWorld world, float cell)
-            => world.Height is { } grid ? MathF.Min(cell, grid.CellSize) : cell;
+            => world.FinestCell(cell);   // ⭐ CE-5094 — the finest inset's cell
 
         /// <summary>
         /// The CORE: the terrain's bounds (<see cref="TerrainWorld.BoundsMin"/>..<see cref="TerrainWorld.BoundsMax"/>) on a grid of <see cref="CoreCellOf"/> — column c, row r (row 0 = south) at

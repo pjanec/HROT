@@ -893,3 +893,15 @@ Every file is already named in §2.1's inventory, or in review 2b's list folded 
 | review of B8b | the 2048² collider grid (≈ 17 MB native) was never freed | ⭐ `SpatialHashSystem` is `IDisposable`; `GroundKinematicsModule.Dispose` frees it |
 | — | the crater trace's plain pieces walked the one grid | ✅ B2 ②b: `TerrainWorld.BareCrosses`, the composed walk over the bare ground (rail: a crater on the outer does not hide the ridge behind it) |
 | — | the world file could not name its outer | ✅ B2 ③: `hrot.outer.heightGrid` (a `.heights` store) parsed and attached |
+
+**B3 ① — the insets (CE-5094), as built `2026-12-24`:**
+
+| what | as built | ⚠ deviation from §2 / §17, and why |
+|---|---|---|
+| `TerrainInset` | `Name`, `Min`/`Max`, `Height` (the cache), `BareHeight`, `Whole`; `SimHeight`, `InRect`, `DistanceTo`, `With` | ⚠ **no `HeightCraters` on the inset**: the craters a bake lays in are ONE table for the whole world (`TerrainWorld.HeightCraters`, public as before) — the inset carries only grids |
+| `TerrainWorld.Insets` | given at construction (`Insets = …`), or the ONE `Whole` inset built from `Height`; a `Whole` inset is RE-HOMED to its world's ground rectangle on every copy (a copier that widens the bounds widens it) | — |
+| `Height` / `BareHeight` | ⚠ **`{ private get; init; }`, not `[Obsolete(error)]`** — `Obsolete` cannot target the getter alone, and `Height = …` is set at 370 sites (142 files, mostly rails): a private getter makes the COMPILER list every reader while every construction stays. `SimHeight` is gone (the inset's). Both inputs and `Insets` together throw | the sweep's purpose (the compiler enumerates every reader) is kept |
+| the readers | 30 in `Fdp.Toolkits`, 12 in the navigation layer, 2 in `Hrot.Core`, 11 in `Hrot.Presentation` (ui-lane files): point reads → the composed functions (`LowestGroundUnder`, `LowestGroundAlong`, `FineCellAt`, `FinestCell`, `GroundZRange`, `InsetAt`, `InsetUnder`); per-shape reads → the inset under the shape; copiers → `Insets = world.Insets`; the merge reshapes EVERY inset; the obstacle bake bakes craters into every inset; the parser's base ground is the base WORLD (`ParseGround`) | — |
+| one-grid-by-nature steps | the saved `heightGrid` rewrite (`TerrainBake`), the SUMO net re-elevation (`OverlayCompiler`): `OneGridOrFlat(step)` — ⛔ a terrain with insets THROWS (its stores are per inset, B4) | never its first inset |
+| ⏳ waiting for later B3 steps | the ground MESH layout throws for a terrain with insets (B3 ③); the 2-D relief draws none for one (B3 ⑤, ui) | loud / visible, never one inset as if it were the whole |
+| rails | `TerrainHeightTests.Insets_*` ×3 (each red-proved: the ground reading the first inset only; the trace walking the first inset only); the rails' one-grid read `FDP/TestShared/TerrainTestGrid.cs` (`Grid()` throws on insets) | — |

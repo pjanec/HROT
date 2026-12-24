@@ -453,7 +453,7 @@ public sealed class TerrainDrawPanel
     {
         var pts = src.Points;
         var ctx = src.Context;
-        if (o.IsGround && o.LevelDefault is null && pts.Count > 0 && ctx?.Base.Height is { } grid) o.LevelDefault = MathF.Round(grid.Sample(pts[0].X, pts[0].Y) * 10f) / 10f;
+        if (o.IsGround && o.LevelDefault is null && pts.Count > 0 && ctx?.Base.InsetAt(pts[0].X, pts[0].Y)?.Height is { } grid) o.LevelDefault = MathF.Round(grid.Sample(pts[0].X, pts[0].Y) * 10f) / 10f;   // ⭐ CE-5094 — the inset under the click
         string title = $"{o.KindName} — " + (pts.Count == 0 ? "click to start" : "click to add a point");
         Title(o.IsDitch && o.Template != "berm" ? "earth/dig" : "earth/mound", title);
         ImGui.Spacing();

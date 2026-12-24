@@ -480,7 +480,7 @@ namespace Fdp.Toolkit.Terrain.Tests
         public void CE11111_ACraterIsDugSoil_BowlFull_RimFading_BeyondNone_AndTheMeshTagsIt()
         {
             var flat = Flat();
-            var bare = new TerrainWorld { Name = flat.Name, BoundsMin = new Vector2(-200f), BoundsMax = new Vector2(200f), Height = flat.Height };   // with bounds: the ground mesh needs a rectangle
+            var bare = new TerrainWorld { Name = flat.Name, BoundsMin = new Vector2(-200f), BoundsMax = new Vector2(200f), Height = flat.Grid() };   // with bounds: the ground mesh needs a rectangle
             var repo = World(bare);
             var crater = Big(20f, 20f);
             Record(repo, crater);
@@ -510,11 +510,11 @@ namespace Fdp.Toolkit.Terrain.Tests
         {
             var flat = Flat();
             var ditch = new GroundShape(GroundShapeMode.Lower, new[] { new Vector2(0, 0), new Vector2(40, 0), new Vector2(40, 40), new Vector2(0, 40) }, 1f, 0, "low");
-            var bare = new TerrainWorld { Name = flat.Name, Height = flat.Height, OverlayWorld = new TerrainWorld { Name = "overlay", GroundShapes = new[] { ditch } } };
+            var bare = new TerrainWorld { Name = flat.Name, Height = flat.Grid(), OverlayWorld = new TerrainWorld { Name = "overlay", GroundShapes = new[] { ditch } } };
             var repo = World(bare);
             Record(repo, Big(20f, 20f));
             var baked = TerrainObstacles.With(bare, Array.Empty<TerrainPrism>(), null, CraterTable.Of(repo));
-            Assert.True(baked.Height!.Sample(20f, 20f) < baked.SimHeight!.Sample(20f, 20f) - 0.5f);   // the bake did lay the bowl into Height
+            Assert.True(baked.Grid()!.Sample(20f, 20f) < baked.Bare()!.Sample(20f, 20f) - 0.5f);   // the bake did lay the bowl into Height
             var patches = ScenarioTerrain.HeightPatches(baked);
             Assert.NotEmpty(patches);
             bool sawCentre = false;
@@ -523,7 +523,7 @@ namespace Fdp.Toolkit.Terrain.Tests
                     for (int c = 0; c < p.Columns; c++)
                     {
                         float x = p.OriginX + c * p.Cell, y = p.OriginY + r * p.Cell;
-                        Assert.Equal(baked.SimHeight!.Sample(x, y), p.Heights[r * p.Columns + c], 4);
+                        Assert.Equal(baked.Bare()!.Sample(x, y), p.Heights[r * p.Columns + c], 4);
                         if (MathF.Abs(x - 20f) < 0.01f && MathF.Abs(y - 20f) < 0.01f) { sawCentre = true; Assert.Equal((byte)255, p.Soil[r * p.Columns + c]); }
                     }
             Assert.True(sawCentre);

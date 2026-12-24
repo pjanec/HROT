@@ -53,9 +53,9 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.NotEmpty(built);
 
             // the reference: the same cells (TerrainWorldMesh.GroundLayout, re-stated), each kept unless the plain scan cuts its centre
-            float cell = w.Height?.CellSize ?? DefaultCell(w, built.Count);
+            float cell = w.Grid()?.CellSize ?? DefaultCell(w, built.Count);
             var min = w.BoundsMin; var max = w.BoundsMax;
-            if (w.Height is { } g)
+            if (w.Grid() is { } g)
                 min = new Vector2(System.MathF.Floor((min.X - g.Origin.X) / cell) * cell + g.Origin.X,
                                   System.MathF.Floor((min.Y - g.Origin.Y) / cell) * cell + g.Origin.Y);
             int nx = System.Math.Max(1, (int)System.MathF.Ceiling((max.X - min.X) / cell));
@@ -175,7 +175,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             var assets = BuriedTestWorld.Assets();
             var parts = FeatureExpander.OfKind(TerrainFeature.Ground, "up", FeatureExpander.UndergroundPostTemplate, 90f, 0f, 1, new Vector2(x, y), new[] { new Vector2(x, y) }, flat, assets, Array.Empty<string?>());
             string doc = OverlayExpansion.WorldDocument(flat, parts).ToJsonString();
-            var ov = TerrainWorldParser.Parse(doc, flat.Name, assets, flat.Height); ov.AttachOverlayJson(doc);
+            var ov = TerrainWorldParser.Parse(doc, flat.Name, assets, flat); ov.AttachOverlayJson(doc);
             var w = TerrainWorldMerge.Merge(flat, ov);
             TerrainWorldMesh.Build(w, out var verts, out var idx);
             int inside = 0; var what = new System.Text.StringBuilder();

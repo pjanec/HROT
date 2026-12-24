@@ -41,7 +41,7 @@ public class ImporterTests : IDisposable
         Assert.NotEmpty(world.Doors);
         Assert.Equal(rep.Stairs + rep.EntranceSteps, world.Walkables.Count(w => w.Kind == TerrainWalkableKind.Ramp));   // ⭐ CE-5056 ④ — a stair or an entrance step
         Assert.Contains(world.Surfaces, s => s.Type == TerrainSurfaceType.Forest);
-        Assert.NotNull(world.Height);
+        Assert.NotNull(world.Grid());
         Assert.Equal(new Vector2(0, 0), world.BoundsMin); Assert.Equal(new Vector2((float)(input.Manifest.MaxX - input.Manifest.MinX), (float)(input.Manifest.MaxY - input.Manifest.MinY)), world.BoundsMax);
     }
 
@@ -134,11 +134,11 @@ public class ImporterTests : IDisposable
             if (world.Buildings.Any(b => b.Footprint.Length > 2 && BreachRule.DistanceToFootprint(b.Footprint, new Vector2((float)x, (float)y)) < 5f)) continue;
             // ⭐ CE-13092 — the water's BED is carved under a water polygon: those posts are the bed rails' (WaterBedImportTests) to check
             if (Fdp.Toolkit.Terrain.TerrainWater.Of(world).Contains(new Vector2((float)x, (float)y))) continue;
-            Assert.Equal(z[r * info.Cols + c], world.Height!.Sample((float)x, (float)y), 2);
+            Assert.Equal(z[r * info.Cols + c], world.Grid()!.Sample((float)x, (float)y), 2);
             compared++;
         }
         Assert.True(compared >= 3, $"only {compared} sample posts lie clear of every pad");
-        Assert.Equal(1f, world.Height!.CellSize);
+        Assert.Equal(1f, world.Grid()!.CellSize);
     }
 
     // ---- CE-4403 (P-1; docs/DESIGN_Ground_Patches_And_Road_Blockage.md §4 G-2…G-4, §9.2 V-16) — house pads at import
@@ -155,7 +155,7 @@ public class ImporterTests : IDisposable
         var mini = new MiniSet { Ground = (x, y) => (float)(10 + 0.2 * x) };
         mini.Buildings.Add(MiniSet.Rect("h1", 0, 0, 8, 6, baseZ: 10));   // base 10 = the ground at x 0 (the low side)
         var (_, world, rep) = await Import(mini);
-        var g = world.Height!;
+        var g = world.Grid()!;
         float L(double x, double y) => g.Sample((float)(x - mini.MinX), (float)(y - mini.MinY));
         Assert.Equal(1, rep.Pads);
         Assert.True(rep.PadPostsCut > 0);
@@ -181,7 +181,7 @@ public class ImporterTests : IDisposable
         var mini = new MiniSet { Ground = (x, y) => (float)(10 + 0.5 * x) };
         mini.Buildings.Add(MiniSet.Rect("h1", 0, 0, 10, 6, baseZ: 10));
         var (_, world, rep) = await Import(mini);
-        var g = world.Height!;
+        var g = world.Grid()!;
         float L(double x, double y) => g.Sample((float)(x - mini.MinX), (float)(y - mini.MinY));
         Assert.Equal(1, rep.PadsWidened);
         Assert.InRange(L(10, 3), 12 - 0.02, 12 + 0.02);       // natural 15, cut 3 m (capped) ⇒ 12
@@ -217,7 +217,7 @@ public class ImporterTests : IDisposable
     {
         var mini = new MiniSet { Ground = (x, y) => (float)(10 + 0.1 * y), Net = true, NetXml = TwoLaneNet };
         var (folder, world, rep) = await Import(mini);
-        var g = world.Height!;
+        var g = world.Grid()!;
         float L(double x, double y) => g.Sample((float)(x - mini.MinX), (float)(y - mini.MinY));
         Assert.Equal(1, rep.RoadCorridors);
         Assert.True(rep.RoadPostsLevelled > 0);
@@ -245,7 +245,7 @@ public class ImporterTests : IDisposable
     {
         var mini = new MiniSet { Ground = (x, y) => (float)(10 + 0.3 * y), Net = true, NetXml = TwoWayNet };
         var (_, world, rep) = await Import(mini);
-        var g = world.Height!;
+        var g = world.Grid()!;
         float L(double x, double y) => g.Sample((float)(x - mini.MinX), (float)(y - mini.MinY));
         Assert.Equal(1, rep.RoadCorridors);
         Assert.InRange(L(0, 4.0) - L(0, -4.0), -0.02, 0.02);           // level across both carriageways and the shoulders
@@ -283,7 +283,7 @@ public class ImporterTests : IDisposable
         var mini = new MiniSet { Ground = Dip, Net = true, NetXml = BridgeNet(OneCrossing) };
         var (folder, world, rep) = await Import(mini);
         float Deck(double x) => world.DeckSurfaceAt((float)(x - mini.MinX), (float)(0 - mini.MinY), null);
-        float L(double x) => world.Height!.Sample((float)(x - mini.MinX), (float)(0 - mini.MinY));
+        float L(double x) => world.Grid()!.Sample((float)(x - mini.MinX), (float)(0 - mini.MinY));
         Assert.Equal(1, rep.Bridges);
         Assert.InRange(L(0), 3.5f, 4.5f);                                            // the dip is still there under the bridge (no corridor levelled it)
         foreach (var x in new[] { -17.0, -10, 0, 10, 17 })
@@ -313,7 +313,7 @@ public class ImporterTests : IDisposable
         var mini = new MiniSet { Ground = Dip, Net = true, NetXml = BridgeNet(bent), Water = new List<AreaFeature> { river } };
         var (_, world, rep) = await Import(mini, "wet");
         float Deck(double x) => world.DeckSurfaceAt((float)(x - mini.MinX), (float)(0 - mini.MinY), null);
-        float L(double x) => world.Height!.Sample((float)(x - mini.MinX), (float)(0 - mini.MinY));
+        float L(double x) => world.Grid()!.Sample((float)(x - mini.MinX), (float)(0 - mini.MinY));
         Assert.Equal(1, rep.Bridges);
         Assert.True(L(0) < 3.0f, $"the river's bed is carved under the bridge (ground {L(0):F2})");
         foreach (var x in new[] { -17.0, -10, -6, -3, 0, 3, 6, 10, 17 })
@@ -417,7 +417,7 @@ public class ImporterTests : IDisposable
         var mini = new MiniSet { Ground = Dip, Net = true, NetXml = BridgeNet(split) };
         var (folder, world, rep) = await Import(mini);
         Assert.Equal(1, rep.Bridges);
-        float L(double x) => world.Height!.Sample((float)(x - mini.MinX), (float)(0 - mini.MinY));
+        float L(double x) => world.Grid()!.Sample((float)(x - mini.MinX), (float)(0 - mini.MinY));
         Assert.InRange(world.DeckSurfaceAt((float)(-1 - mini.MinX), (float)(0 - mini.MinY), null) - world.DeckSurfaceAt((float)(1 - mini.MinX), (float)(0 - mini.MinY), null), -0.05f, 0.05f);
         var m = System.Xml.Linq.XDocument.Load(Directory.GetFiles(folder, "*.net.xml").Single()).Descendants("junction").Single(j => (string?)j.Attribute("id") == "m");
         Assert.InRange(float.Parse((string)m.Attribute("z")!, System.Globalization.CultureInfo.InvariantCulture) - L(-30), -0.1f, 0.1f);   // the junction ON the bridge is on the deck
@@ -440,7 +440,7 @@ public class ImporterTests : IDisposable
         bool Crosses(TerrainWorld w, MiniSet m)
         {
             var nav = new RecastNavmeshFactory { Layers = NavLayerMask.Infantry | NavLayerMask.Vehicle, TileCache = null }.Build(w)!;
-            Vector3 At(double x) { float lx = (float)(x - m.MinX), ly = (float)(0 - m.MinY); return new Vector3(lx, ly, w.Height!.Sample(lx, ly)); }
+            Vector3 At(double x) { float lx = (float)(x - m.MinX), ly = (float)(0 - m.MinY); return new Vector3(lx, ly, w.Grid()!.Sample(lx, ly)); }
             return nav.PathExists(At(-60), At(60), (uint)NavLayerMask.Vehicle);
         }
         var mini = new MiniSet { Ground = Dip, Net = true, NetXml = BridgeNet(OneCrossing) };
@@ -470,7 +470,7 @@ public class ImporterTests : IDisposable
         var mini = new MiniSet { Ground = Profile, Net = true, NetXml = net };
         var (folder, world, rep) = await Import(mini);
         float Deck(double x, double y) => world.DeckSurfaceAt((float)(x - mini.MinX), (float)(y - mini.MinY), null);
-        float G(double x, double y) => world.Height!.Sample((float)(x - mini.MinX), (float)(y - mini.MinY));
+        float G(double x, double y) => world.Grid()!.Sample((float)(x - mini.MinX), (float)(y - mini.MinY));
         Assert.True(rep.Bridges >= 1, "the dip is bridged");
         for (double x = -68; x <= 68; x += 1)
             if (!float.IsNaN(Deck(x, 0))) Assert.True(Deck(x, 0) >= G(x, 0) - 0.15f, $"the deck at x {x} runs {G(x, 0) - Deck(x, 0):F2} m under the ground");
@@ -500,7 +500,7 @@ public class ImporterTests : IDisposable
         Assert.Equal(1, imp.LastReport!.Bridges);
         var b = Assert.Single(world.Buildings, bd => bd.Label.StartsWith("osm-bridge/", StringComparison.Ordinal));
         Assert.Equal("osm-bridge/bridge", b.Label);
-        float bank = world.Height!.Sample(30, 100);                                   // terrain-local: the set spans −100..100
+        float bank = world.Grid()!.Sample(30, 100);                                   // terrain-local: the set spans −100..100
         foreach (var x in new[] { 85f, 100f, 115f })
             Assert.InRange(world.DeckSurfaceAt(x, 100, null) - bank, -0.1f, 0.1f);
         foreach (var (x, _, z) in NetPoints(folder).Where(p => MathF.Abs(p.X) <= 12))
@@ -519,7 +519,7 @@ public class ImporterTests : IDisposable
         mini.Buildings.Add(MiniSet.Rect("on", -60, -2, -52, 6, baseZ: 3.8 + 10 - 0.2));                // straddles the road
         mini.Buildings.Add(MiniSet.Rect("by", 40, 6, 48, 14, baseZ: 10 + 0.1 * 6 + 0.1 * 40));        // beside it, uphill
         var (_, world, rep) = await Import(mini);
-        var g = world.Height!;
+        var g = world.Grid()!;
         float L(double x, double y) => g.Sample((float)(x - mini.MinX), (float)(y - mini.MinY));
         Assert.True(rep.RoadPostsUnderHouses > 0, "the house on the road is reported");
         Assert.Contains(rep.Warnings, w => w.Contains("inside a house footprint"));
@@ -539,7 +539,7 @@ public class ImporterTests : IDisposable
         string Net(string param) => TwoLaneNet.Replace("</edge>", param + "</edge>");
         var bridge = new MiniSet { Ground = Valley, Net = true, NetXml = Net("<param key=\"bridge\" value=\"yes\"/>") };
         var (_, wb, rb) = await Import(bridge);
-        float Lb(double x, double y) => wb.Height!.Sample((float)(x - bridge.MinX), (float)(y - bridge.MinY));
+        float Lb(double x, double y) => wb.Grid()!.Sample((float)(x - bridge.MinX), (float)(y - bridge.MinY));
         Assert.Equal(0, rb.RoadCorridors);
         Assert.Contains(rb.Warnings, w => w.Contains("bridge or a tunnel"));
         Assert.InRange(Lb(0, 0), 5.97, 6.03);                            // the valley floor under the bridge
@@ -548,7 +548,7 @@ public class ImporterTests : IDisposable
         var road = new MiniSet { Ground = Valley, Net = true, NetXml = TwoLaneNet };
         var (_, wr, rr) = await Import(road, "road");
         Assert.Equal(1, rr.RoadCorridors);
-        Assert.True(wr.Height!.Sample((float)(0 - road.MinX), (float)(0 - road.MinY)) > 6.5f, "an ordinary road fills toward its smoothed profile");
+        Assert.True(wr.Grid()!.Sample((float)(0 - road.MinX), (float)(0 - road.MinY)) > 6.5f, "an ordinary road fills toward its smoothed profile");
     }
 
     // ---- openings
@@ -909,13 +909,13 @@ public class ImporterTests : IDisposable
         string def = Path.Combine(folder, "terrain.json");
         var loaded = TerrainFolderWorld.ReadWorld(def, TerrainDefinitionParser.Parse(File.ReadAllText(def)), "mini")!;
         float natural(float x) => 10 + 0.01f * (x - 100);
-        Assert.Equal(natural(80) - DitchPresets.VDepth, loaded.Height!.Sample(80, 105), 0.05f);  // the trench's V on its line …
+        Assert.Equal(natural(80) - DitchPresets.VDepth, loaded.Grid()!.Sample(80, 105), 0.05f);  // the trench's V on its line …
         Assert.Equal(natural(80) - 1.5f, loaded.SurfaceZ(80, 105, natural(80) + 2.8f), 0.05f);    // … and its board floor, 1.5 m under the natural ground
         Assert.Equal(natural(70) - 1.5f, loaded.SurfaceZ(70, 141, natural(70) + 2.8f), 0.05f);    // the foxhole's board
         // ⭐ CE-12024 — a DUGOUT line is the dugout feature: a foxhole with its thin roof (VT-6, material "branches", the camouflage roof an IG draws)
         Assert.Contains(ScenarioTerrain.PartsOf(loaded), p => p.Material == "branches");
-        Assert.Equal(natural(160) + 2f, loaded.Height!.Sample(160, 160), 0.05f);
-        Assert.Equal(natural(100) - 2f, loaded.Height!.Sample(100, 40), 0.05f);                  // the anti-tank ditch stays the banked strip
+        Assert.Equal(natural(160) + 2f, loaded.Grid()!.Sample(160, 160), 0.05f);
+        Assert.Equal(natural(100) - 2f, loaded.Grid()!.Sample(100, 40), 0.05f);                  // the anti-tank ditch stays the banked strip
     }
 
     /// <summary>

@@ -87,10 +87,10 @@ namespace Fdp.Toolkit.Terrain.Tests
             const string worldText = "{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[0,0,600,600],\"groundZ\":0,\"heightGrid\":\"relief.height.asc\"},\"features\":[]}";
             var ascAssets = new TerrainAssets { ReadFile = f => f == "relief.height.asc" ? asc.ToString() : null };
             var fromAsc = TerrainWorldParser.Parse(worldText, "relief", ascAssets);
-            Assert.NotNull(fromAsc.Height);
+            Assert.NotNull(fromAsc.Grid());
 
             using var store = new MemoryStream();
-            fromAsc.Height!.WriteStore(store);
+            fromAsc.Grid()!.WriteStore(store);
             byte[] bytes = store.ToArray();
             var storeAssets = new TerrainAssets { OpenFile = f => f == "relief.heights" ? new MemoryStream(bytes) : null };
             string storeWorld = worldText.Replace("relief.height.asc", "relief.heights");
@@ -106,7 +106,7 @@ namespace Fdp.Toolkit.Terrain.Tests
                 var a = new Vector3(x, y, fromAsc.GroundHeightAt(x, y) + 1.7f);
                 float x2 = lo.X + (float)rng.NextDouble() * (hi.X - lo.X), y2 = lo.Y + (float)rng.NextDouble() * (hi.Y - lo.Y);
                 var b = new Vector3(x2, y2, fromAsc.GroundHeightAt(x2, y2) + 1.7f);
-                Assert.Equal(fromAsc.Height.Crosses(a, b), fromStore.Height!.Crosses(a, b));
+                Assert.Equal(fromAsc.Grid().Crosses(a, b), fromStore.Grid()!.Crosses(a, b));
             }
         }
 

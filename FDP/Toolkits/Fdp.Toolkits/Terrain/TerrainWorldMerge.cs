@@ -117,9 +117,9 @@ namespace Fdp.Toolkit.Terrain
             var result = new TerrainWorld
             {
                 Name = world.Name, SourceFolder = world.SourceFolder, SeedFolders = world.SeedFolders, BoundsMin = world.BoundsMin, BoundsMax = world.BoundsMax,
-                GroundZ = world.GroundZ, Height = world.Height, Warnings = warnings, Prisms = prisms, Walkables = walkables, Surfaces = world.Surfaces,
+                GroundZ = world.GroundZ, Insets = world.Insets, Warnings = warnings, Prisms = prisms, Walkables = walkables, Surfaces = world.Surfaces,
                 GroundShapes = world.GroundShapes, Runways = world.Runways, Panels = panels, Buildings = buildings, Doors = doors, Materials = world.Materials, Breaches = world.Breaches, Solids = world.Solids,
-                BakedCollapsed = baked, RoadCorridors = world.RoadCorridors, BareHeight = world.BareHeight, HeightCraters = world.HeightCraters,
+                BakedCollapsed = baked, RoadCorridors = world.RoadCorridors, HeightCraters = world.HeightCraters,
                 BakedPassages = world.BakedPassages, Minefields = world.Minefields, Buried = RemapBuried(world.Buried, B),   // ⭐ CE-3593 — a removed building's volumes go with it
             };
             if (world.Beyond is { } beyond) result.AttachBeyond(beyond);
@@ -140,6 +140,22 @@ namespace Fdp.Toolkit.Terrain
 
         /// <summary>⭐ CE-1963 — the grid a flat terrain's ground shapes are carved into: the world's bounds at <see cref="TerrainWorld.GroundZ"/>, 1 m cells (coarser on a world
         /// wider than 2 km, ≤ 2049 posts a side); with no bounds, the shapes' box + 50 m. Outside it the ground is <c>GroundZ</c> as before (the grid's untouched edge).</summary>
+        /// <summary>
+        /// ⭐ <c>CE-5094</c> — the merged ground: each inset of <paramref name="base"/> with the overlay's shapes, pads and corridors applied (its bare grid and baked craters
+        /// dropped, as the merge always did); a FLAT base gets ONE grid the shapes can carve (⭐ CE-1963 / CE-1964: ⛔ was GroundShapes.Apply(null, …) ⇒ null, so every
+        /// ditch, raise, lower and level vanished there silently — R-248).
+        /// </summary>
+        private static IReadOnlyList<TerrainInset> MergedInsets(TerrainWorld @base, TerrainWorld overlay, IReadOnlyList<GroundShape> shapes, List<Vector2[]>? islands)
+        {
+            TerrainHeightGrid? Reshape(TerrainHeightGrid? g) => RoadCorridors.Relevel(PadHeights(GroundShapes.Apply(g, shapes, islands), overlay), overlay.RoadCorridors, islands);
+            var ins = @base.Insets;
+            if (ins.Count == 0)
+                return Reshape(shapes.Count > 0 ? FlatGrid(@base, shapes) : null) is { } g ? new[] { new TerrainInset { Whole = true, Height = g } } : Array.Empty<TerrainInset>();
+            var list = new TerrainInset[ins.Count];
+            for (int i = 0; i < list.Length; i++) list[i] = ins[i].With(Reshape(ins[i].Height) ?? ins[i].Height, null);
+            return list;
+        }
+
         public static TerrainHeightGrid FlatGrid(TerrainWorld @base, IReadOnlyList<GroundShape> shapes) => FlatGrid(@base.BoundsMin, @base.BoundsMax, @base.GroundZ, shapes);
 
         /// <summary>⭐ CE-11122 — as above from the bounds and <c>GroundZ</c> themselves (a world still being parsed has no <see cref="TerrainWorld"/> yet).</summary>
@@ -256,7 +272,7 @@ namespace Fdp.Toolkit.Terrain
                 GroundZ = @base.GroundZ,
                 // ⭐ CE-1963 / CE-1964 — a FLAT terrain (no height grid, only GroundZ: bt-range, the test ranges) gets a flat grid the shapes can carve: ⛔ was
                 //   GroundShapes.Apply(null, …) ⇒ null, so every ditch, raise, lower and level vanished there silently (R-248: never count on the ground being flat)
-                Height = RoadCorridors.Relevel(PadHeights(GroundShapes.Apply(@base.Height ?? (shapes.Count > 0 ? FlatGrid(@base, shapes) : null), shapes, islands), overlay), overlay.RoadCorridors, islands),   // ⭐ CE-4592 (G-18, G-24) — shapes, pads on the shaped ground, then the touched road corridors re-levelled
+                Insets = MergedInsets(@base, overlay, shapes, islands),   // ⭐ CE-4592 (G-18, G-24) — shapes, pads, corridors; ⭐ CE-5094 — on every inset (a flat base: one grid, below)
                 Warnings = warnings,
                 Prisms = prisms,
                 Walkables = walkables,
