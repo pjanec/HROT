@@ -1217,6 +1217,25 @@ namespace CarKinem.Systems
         /// ⭐⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R4) — is the leg of his path he is stepping on marked <see cref="Fdp.Toolkit.Navigation.SurfaceType.Water"/>
         /// (the planner's mark: the leg enters or runs in water)? Reads his own trajectory in the pool; allocation-free.
         /// </summary>
+        /// <summary>
+        /// ⭐ CE-3857 (VW-10) — an amphibian's z afloat at (x, y): the water line (<see cref="Fdp.Toolkit.Motion.HullFloat.Place"/> over its length and beam) less its float depth, when that
+        /// is ABOVE the bed (the water deeper than its float depth); false on the bed. <paramref name="waterSpeed"/> = its speed afloat. Allocation-free.
+        /// </summary>
+        private bool AfloatZ(EntityRepository repo, Entity entity, in VehicleParams hull, Vector2 at, Vector2 fwd, out float z, out float waterSpeed)
+        {
+            z = 0f; waterSpeed = Fdp.Toolkit.Motion.Locomotions.DefaultWaterSpeedMps;
+            float floatDepth = Fdp.Toolkit.Motion.Locomotions.FordingDepthM(repo, entity);
+            if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>() && repo.HasComponent<Fdp.Toolkit.Motion.Locomotion>(entity))
+            {
+                ref readonly var l = ref repo.GetComponentRO<Fdp.Toolkit.Motion.Locomotion>(entity);
+                waterSpeed = Fdp.Toolkit.Motion.Locomotions.WaterSpeedOf(l.Class, l.WaterSpeedMps);
+            }
+            float yaw = MathF.Atan2(fwd.Y, fwd.X);
+            if (!Fdp.Toolkit.Motion.HullFloat.Place(_terrainWorld!, _sea, at.X, at.Y, yaw, hull.Length, hull.Width, _seaTime, out float line, out _, out _)) return false;
+            z = line - floatDepth;
+            return z > _terrainWorld!.GroundHeightAt(at.X, at.Y) + 1e-3f;
+        }
+
         private bool OnWaterLeg(in NavState nav)
         {
             if (!_trajectoryPool.TryGetTrajectory(nav.TrajectoryId, out var traj)) return false;   // as TryBeginClimb: the path he follows, whatever drives his step
@@ -1590,6 +1609,25 @@ namespace CarKinem.Systems
                 state.Speed = MathF.Min(state.Speed, Fdp.Toolkit.Terrain.Swim.SpeedMps);
                 float surface = Fdp.Toolkit.Terrain.WaterSurface.HeightAt(_terrainWorld!, _sea, pos2D.X, pos2D.Y, _seaTime);
                 if (!float.IsNaN(surface)) { z = surface; swimming = 1; }
+            }
+            // ⭐⭐ CE-3857 (📄 docs/designs/naval/DESIGN_Vehicles_In_Water.md VW-10, A-2) — AN AMPHIBIAN AFLOAT: where the water over the bed is deeper than its float depth it rides the
+            //   surface — z = the water line (HullFloat.Place: bow, stern, port, starboard — the waves too) less its float depth — at no more than its water speed; shallower it drives on
+            //   the bed as any hull. Continuous by construction: at the float depth the water line less the float depth IS the bed. Its plan is the vehicle layer's (band 7), never NavalMotionModel.
+            else if (!person && _water is { Any: true } floatWater && !inVolume && floatWater.Contains(pos2D) && _terrainWorld != null
+                     && Fdp.Toolkit.Motion.Locomotions.Of(repo, entity) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.Amphibious
+                     && AfloatZ(repo, entity, in hull, pos2D, fwd2D, out float afloatZ, out float waterSpeed))
+            {
+                var here = new Vector2(tf.Position.X, tf.Position.Y);
+                var step = pos2D - here;
+                float most = waterSpeed * dt;
+                if (step.LengthSquared() > most * most)
+                {
+                    pos2D = here + step * (most / step.Length());
+                    planar = Vector2.Normalize(step) * waterSpeed;
+                    AfloatZ(repo, entity, in hull, pos2D, fwd2D, out afloatZ, out _);
+                }
+                if (MathF.Abs(state.Speed) > waterSpeed) state.Speed = MathF.CopySign(waterSpeed, state.Speed);
+                z = afloatZ;
             }
             // ⭐ CE-13095 — and in water up to his depth he WADES (user: out of a boat onto a beach, or swimming in, he stands up and wades): on the bed, slowed
             else if (person && onBed && _water is { Any: true } wadeWater && Fdp.Toolkit.Terrain.Swim.Wading(_terrainWorld!, wadeWater, pos2D))
