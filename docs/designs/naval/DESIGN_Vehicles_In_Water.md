@@ -485,3 +485,12 @@ water's triangles clipped by the same clip) — ⛔ never a third edge of their 
 | the `coast` TEST ford (synthetic, no road) | its water body gets an authored gentler bank (a per-body bank slope in the test input) so V-2 … V-4 and the vf-* scenarios have a place to test | **V-0b** (new): the per-body authored bank slope in the importer (`WaterBedCarver.BankSlope` → the body's own value, the constant the default; a cross-lane edit to terrain's importer, said in the commit + a note) and `CoastSynth`'s ford body set to 1 : 3 |
 
 ⇒ V-2 … V-4 proceed on that basis; `vf-truck-ford-ordered` runs at the coast ford (V-0b), `vf-convoy-takes-bridge` unchanged, `vf-hmmwv-too-deep` at the deep reach, `vf-tank-brook-car-round` waits on V-5's brooks.
+
+### 13a. V-0b as built (`CE-3846`, `2026-12-24`)
+
+`CoastSynth`'s ford body authors `Bank = 1/3` through terrain's per-body seam (CE-5105, `AreaFeature.Bank` → `WaterBed.BankOf` default) — ⚠ a cross-lane edit to terrain's synth (and its committed
+input set `assets/terrain-input/coast/water/water.geojson` + the manifest's hash); no second seam. 📐 Re-measured (V-0 probe on the production bake, `VehicleWater` on): the ford's bank now falls
+1.20 · 1.16 · 0.83 · 0.49 · 0.16 · −0.17 · −0.48 · −0.60 m per metre (1 : 3); the vehicle layer crosses it at y 885 / 895 / 905 in **81.0 / 81.4 / 82.2 m** for a direct 80 m (before: 940–970 m
+via the estuary); the deep reaches keep their cut bank (y 700: 252 m, y 1100: 427 m — round by the ford or the estuary). Rail `CoastTerrainTests.CE3846_*` (red-proved). `WaterCrossing.StreamKind`
+is now `WaterBed.Stream` (terrain's constant). ⚠ The coast vehicle bake took 179 s here (CE-3840, drone's ground cut — the slowdown stands).
+
