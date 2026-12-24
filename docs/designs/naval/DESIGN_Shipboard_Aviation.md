@@ -782,3 +782,23 @@ still works, and **a terrain runway keeps its pads unchanged** (the point being 
 suites. 🔴 **Red-proved:** the two zeroing lines removed ⇒ **1 failed / 8 passed**, only the new rail.
 
 ⭐ **This unblocks CE-14009** — the deck template may now declare its runway without shipping parking in the sea.
+
+## 19. AS-BUILT — CE-14009, the deck layout declares its runway *(`2026-12-24`, aero)*
+
+⭐ `FramePieces.Runway` — a `FrameRunwayDef(Label, LocalA, LocalB, Width)` parsed from the template's optional top-level `runway`
+(`{"a":[x,y], "b":[x,y], "width":m}`), at the template's `frameZ`. ⭐ Built beside `PathsAboard`, whose opt-in shape it copies exactly (CE-3620) —
+⛔ no new asset kind, no new descriptor, no wire value, as SA-R6 promised.
+
+| | as built |
+|---|---|
+| **the carrier** | a **310 m** centre-line strip, **30 m** wide, at **+19.54** — `a [-160, 0]`, `b [150, 0]`. It clears her ISLAND, which stands to starboard at y ≈ −27, x −60…−28 (CE-3818's rail probes exactly there) |
+| **the ONE length / width rule, as ashore** | the parse REFUSES a declaration under `TerrainRunway.MinLength` (300 m) or `MinWidth` (10 m) and answers null — the same numbers a field is held to, not a second set |
+| ⛔ **a local definition, not a runway** | the template is shared by every instance of it, so the POSED `TerrainRunway` belongs to a frame and a view (§18.5), never to the template. ⭐ This is what keeps the per-thread correction of §18.5 possible at all |
+| ⭐ **every other template** | declares none and gets null — railed, so the field cannot leak into ordinary buildings |
+
+**Gates:** rail `FrameReaderTests.CE14009_TheCarriersDeck_DeclaresItsRunway_AndAPlainTemplateDoesNot` — the thresholds, the width, the 310 m length,
+the island clearance, and `frame-platform` answering null. ✅ **48 / 48** across `FrameReaderTests` + `TerrainRunwayTests`. 🔴 **Red-proved:** the
+`runway` object removed from the asset ⇒ **1 failed / 0 passed**.
+
+⏭ **What remains for slice B:** §18.5's `Fill`-side posing (per view, per thread — never the shared world), then `Airfields.Table` /
+`EqsRunway.Table` answering terrain ∪ framed, then the EQS rows (CE-14014…CE-14017) which only then become red-provable.

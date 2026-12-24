@@ -1,358 +1,369 @@
 {
- "$comment": "CE-3818 (docs/designs/naval/DESIGN_Vehicles_With_Decks.md \u00a75j; NOTE_UnrealIg_To_Backend_Carrier_Deck) - the FLIGHT DECK of the aircraft carrier (TKB 139, USS Enterprise CVN-65), carried by the ship (Gen.DeckLayout -> FramedBuilding). One storey: its floor is the flight deck at frameZ 19.54 m over the water line, the outline the IG's polygon (33 points, ~1.5 m), with NO rail - the floor and its navmesh end at the edge. The ISLAND is four solid walls round its deck footprint up to z +50 with a lid (inside not modelled). Lifts are flush and fixed, so they are part of the floor. Every piece merged (the IG's model draws it). pathsAboard: men aboard get paths on its own navmesh. Frame: x forward, y left, origin mid-length on the centre line at the WATER LINE.",
- "name": "cvn65-flight-deck",
- "material": "steel-plate",
- "frameZ": 19.54,
- "pathsAboard": true,
- "footprint": [
-  [
-   -171.1,
-   16.0
-  ],
-  [
-   -168.1,
-   20.0
-  ],
-  [
-   -149.0,
-   20.7
-  ],
-  [
-   -148.2,
-   30.0
-  ],
-  [
-   -130.6,
-   29.5
-  ],
-  [
-   -126.5,
-   41.5
-  ],
-  [
-   -120.9,
-   41.1
-  ],
-  [
-   -118.8,
-   37.0
-  ],
-  [
-   8.8,
-   37.5
-  ],
-  [
-   28.1,
-   42.3
-  ],
-  [
-   30.0,
-   37.6
-  ],
-  [
-   55.8,
-   39.6
-  ],
-  [
-   63.0,
-   22.1
-  ],
-  [
-   115.2,
-   19.5
-  ],
-  [
-   127.1,
-   14.7
-  ],
-  [
-   145.4,
-   16.8
-  ],
-  [
-   157.4,
-   12.2
-  ],
-  [
-   158.8,
-   -2.8
-  ],
-  [
-   157.0,
-   -14.6
-  ],
-  [
-   152.6,
-   -11.1
-  ],
-  [
-   74.9,
-   -18.2
-  ],
-  [
-   50.2,
-   -38.9
-  ],
-  [
-   -22.6,
-   -37.3
-  ],
-  [
-   -42.3,
-   -42.3
-  ],
-  [
-   -43.4,
-   -37.6
-  ],
-  [
-   -51.7,
-   -37.4
-  ],
-  [
-   -62.7,
-   -41.2
-  ],
-  [
-   -68.7,
-   -37.5
-  ],
-  [
-   -93.8,
-   -37.6
-  ],
-  [
-   -95.6,
-   -32.1
-  ],
-  [
-   -122.8,
-   -34.2
-  ],
-  [
-   -125.2,
-   -22.1
-  ],
-  [
-   -166.4,
-   -28.0
-  ]
- ],
- "storeys": [
-  {
-   "height": 30.46,
-   "floorMerged": true,
-   "floor": [
+  "$comment": "CE-3818 (docs/designs/naval/DESIGN_Vehicles_With_Decks.md \u00a75j; NOTE_UnrealIg_To_Backend_Carrier_Deck) - the FLIGHT DECK of the aircraft carrier (TKB 139, USS Enterprise CVN-65), carried by the ship (Gen.DeckLayout -> FramedBuilding). One storey: its floor is the flight deck at frameZ 19.54 m over the water line, the outline the IG's polygon (33 points, ~1.5 m), with NO rail - the floor and its navmesh end at the edge. The ISLAND is four solid walls round its deck footprint up to z +50 with a lid (inside not modelled). Lifts are flush and fixed, so they are part of the floor. Every piece merged (the IG's model draws it). pathsAboard: men aboard get paths on its own navmesh. Frame: x forward, y left, origin mid-length on the centre line at the WATER LINE. CE-14009: the deck declares its RUNWAY in the frame's own coordinates - a 310 m strip down the centre line (x -160..150, y 0), 30 m wide, at frameZ. It clears the ISLAND, which stands to starboard at y about -27, x -60..-28. A framed runway is a STRIP ONLY: it inherits no pad and no parking spot (CE-14021), because the land-airfield pads reach 65 m from the strip's edge where this deck's half-width is 42.3 m. Deck parking is CE-14013 (deck spotting).",
+  "name": "cvn65-flight-deck",
+  "material": "steel-plate",
+  "frameZ": 19.54,
+  "pathsAboard": true,
+  "footprint": [
     [
-     [
       -171.1,
       16.0
-     ],
-     [
+    ],
+    [
       -168.1,
       20.0
-     ],
-     [
+    ],
+    [
       -149.0,
       20.7
-     ],
-     [
+    ],
+    [
       -148.2,
       30.0
-     ],
-     [
+    ],
+    [
       -130.6,
       29.5
-     ],
-     [
+    ],
+    [
       -126.5,
       41.5
-     ],
-     [
+    ],
+    [
       -120.9,
       41.1
-     ],
-     [
+    ],
+    [
       -118.8,
       37.0
-     ],
-     [
+    ],
+    [
       8.8,
       37.5
-     ],
-     [
+    ],
+    [
       28.1,
       42.3
-     ],
-     [
+    ],
+    [
       30.0,
       37.6
-     ],
-     [
+    ],
+    [
       55.8,
       39.6
-     ],
-     [
+    ],
+    [
       63.0,
       22.1
-     ],
-     [
+    ],
+    [
       115.2,
       19.5
-     ],
-     [
+    ],
+    [
       127.1,
       14.7
-     ],
-     [
+    ],
+    [
       145.4,
       16.8
-     ],
-     [
+    ],
+    [
       157.4,
       12.2
-     ],
-     [
+    ],
+    [
       158.8,
       -2.8
-     ],
-     [
+    ],
+    [
       157.0,
       -14.6
-     ],
-     [
+    ],
+    [
       152.6,
       -11.1
-     ],
-     [
+    ],
+    [
       74.9,
       -18.2
-     ],
-     [
+    ],
+    [
       50.2,
       -38.9
-     ],
-     [
+    ],
+    [
       -22.6,
       -37.3
-     ],
-     [
+    ],
+    [
       -42.3,
       -42.3
-     ],
-     [
+    ],
+    [
       -43.4,
       -37.6
-     ],
-     [
+    ],
+    [
       -51.7,
       -37.4
-     ],
-     [
+    ],
+    [
       -62.7,
       -41.2
-     ],
-     [
+    ],
+    [
       -68.7,
       -37.5
-     ],
-     [
+    ],
+    [
       -93.8,
       -37.6
-     ],
-     [
+    ],
+    [
       -95.6,
       -32.1
-     ],
-     [
+    ],
+    [
       -122.8,
       -34.2
-     ],
-     [
+    ],
+    [
       -125.2,
       -22.1
-     ],
-     [
+    ],
+    [
       -166.4,
       -28.0
-     ]
     ]
-   ],
-   "walls": [
+  ],
+  "storeys": [
     {
-     "from": [
-      -51.3,
-      -34.0
-     ],
-     "to": [
-      -36.6,
-      -34.0
-     ],
-     "thickness": 0.4,
-     "material": "steel-plate",
-     "merged": true
-    },
-    {
-     "from": [
-      -36.6,
-      -34.0
-     ],
-     "to": [
-      -36.6,
-      -20.8
-     ],
-     "thickness": 0.4,
-     "material": "steel-plate",
-     "merged": true
-    },
-    {
-     "from": [
-      -36.6,
-      -20.8
-     ],
-     "to": [
-      -51.3,
-      -20.8
-     ],
-     "thickness": 0.4,
-     "material": "steel-plate",
-     "merged": true
-    },
-    {
-     "from": [
-      -51.3,
-      -20.8
-     ],
-     "to": [
-      -51.3,
-      -34.0
-     ],
-     "thickness": 0.4,
-     "material": "steel-plate",
-     "merged": true
+      "height": 30.46,
+      "floorMerged": true,
+      "floor": [
+        [
+          [
+            -171.1,
+            16.0
+          ],
+          [
+            -168.1,
+            20.0
+          ],
+          [
+            -149.0,
+            20.7
+          ],
+          [
+            -148.2,
+            30.0
+          ],
+          [
+            -130.6,
+            29.5
+          ],
+          [
+            -126.5,
+            41.5
+          ],
+          [
+            -120.9,
+            41.1
+          ],
+          [
+            -118.8,
+            37.0
+          ],
+          [
+            8.8,
+            37.5
+          ],
+          [
+            28.1,
+            42.3
+          ],
+          [
+            30.0,
+            37.6
+          ],
+          [
+            55.8,
+            39.6
+          ],
+          [
+            63.0,
+            22.1
+          ],
+          [
+            115.2,
+            19.5
+          ],
+          [
+            127.1,
+            14.7
+          ],
+          [
+            145.4,
+            16.8
+          ],
+          [
+            157.4,
+            12.2
+          ],
+          [
+            158.8,
+            -2.8
+          ],
+          [
+            157.0,
+            -14.6
+          ],
+          [
+            152.6,
+            -11.1
+          ],
+          [
+            74.9,
+            -18.2
+          ],
+          [
+            50.2,
+            -38.9
+          ],
+          [
+            -22.6,
+            -37.3
+          ],
+          [
+            -42.3,
+            -42.3
+          ],
+          [
+            -43.4,
+            -37.6
+          ],
+          [
+            -51.7,
+            -37.4
+          ],
+          [
+            -62.7,
+            -41.2
+          ],
+          [
+            -68.7,
+            -37.5
+          ],
+          [
+            -93.8,
+            -37.6
+          ],
+          [
+            -95.6,
+            -32.1
+          ],
+          [
+            -122.8,
+            -34.2
+          ],
+          [
+            -125.2,
+            -22.1
+          ],
+          [
+            -166.4,
+            -28.0
+          ]
+        ]
+      ],
+      "walls": [
+        {
+          "from": [
+            -51.3,
+            -34.0
+          ],
+          "to": [
+            -36.6,
+            -34.0
+          ],
+          "thickness": 0.4,
+          "material": "steel-plate",
+          "merged": true
+        },
+        {
+          "from": [
+            -36.6,
+            -34.0
+          ],
+          "to": [
+            -36.6,
+            -20.8
+          ],
+          "thickness": 0.4,
+          "material": "steel-plate",
+          "merged": true
+        },
+        {
+          "from": [
+            -36.6,
+            -20.8
+          ],
+          "to": [
+            -51.3,
+            -20.8
+          ],
+          "thickness": 0.4,
+          "material": "steel-plate",
+          "merged": true
+        },
+        {
+          "from": [
+            -51.3,
+            -20.8
+          ],
+          "to": [
+            -51.3,
+            -34.0
+          ],
+          "thickness": 0.4,
+          "material": "steel-plate",
+          "merged": true
+        }
+      ]
     }
-   ]
+  ],
+  "roof": [
+    [
+      [
+        -51.3,
+        -34.0
+      ],
+      [
+        -36.6,
+        -34.0
+      ],
+      [
+        -36.6,
+        -20.8
+      ],
+      [
+        -51.3,
+        -20.8
+      ]
+    ]
+  ],
+  "roofMerged": true,
+  "runway": {
+    "a": [
+      -160.0,
+      0.0
+    ],
+    "b": [
+      150.0,
+      0.0
+    ],
+    "width": 30.0
   }
- ],
- "roof": [
-  [
-   [
-    -51.3,
-    -34.0
-   ],
-   [
-    -36.6,
-    -34.0
-   ],
-   [
-    -36.6,
-    -20.8
-   ],
-   [
-    -51.3,
-    -20.8
-   ]
-  ]
- ],
- "roofMerged": true
 }
