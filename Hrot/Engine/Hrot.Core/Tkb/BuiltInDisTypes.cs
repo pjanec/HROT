@@ -29,6 +29,7 @@ namespace Hrot.Core.Tkb
         {
             [TkbEntityTypes.Tank_M1Abrams] = D(1, 1, 225, 1, 1, 3, 0),   // M1 Abrams — SISO M1A2
             [TkbEntityTypes.IFV_Bradley] = D(1, 1, 225, 2, 1, 1, 0),   // M2 Bradley IFV — SISO M2A2 Bradley IFV
+            [TkbEntityTypes.Amphibian_AAV7A1] = D(1, 1, 225, 2, 4, 1, 0),   // ⭐ CE-3856 — AAV7A1 (SISO armored fighting vehicle 2.4: the amphibious assault vehicle) — the tracked AFV body family
             [TkbEntityTypes.Truck_HMMWV] = D(1, 1, 225, 6, 1, 18, 0),   // HMMWV (M2, crewed) — SISO M1025 Armament Carrier w/ M2
             [TkbEntityTypes.Ugv_Gun] = D(1, 1, 0, 50, 200, 0, 0),        // Gun robot — HROT land Unmanned · 200 = gun robot (R-4421, CE-13067)
             [TkbEntityTypes.Ugv_Kamikaze] = D(1, 1, 0, 50, 201, 0, 0),   // Kamikaze robot — HROT land Unmanned · 201 = kamikaze robot (R-4421, CE-13067)

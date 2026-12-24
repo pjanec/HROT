@@ -600,6 +600,26 @@ namespace Hrot.Map.Common.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-3856</c> (DESIGN_Vehicles_In_Water A-1) — THE AAV7A1: an AMPHIBIOUS type on TRACKS (the fact apart from the class), afloat at 3.6 m/s, its float depth the class's
+        /// 1.1 m, a tracked hull's kinematics preset, 12 seats, its DIS type. 🔴 Red-proofs: <c>WithPhysics</c> drops <c>Tracks</c> ⇒ 0; <c>Amphibious</c> mapped to Wheeled ⇒ the class.
+        /// </summary>
+        [Fact]
+        public void CE3856_TheAav7_IsAnAmphibianOnTracks()
+        {
+            var db = BuildDatabase();
+            var t = db.GetByType(TkbEntityTypes.Amphibian_AAV7A1);
+            Assert.NotNull(t);
+            var loco = t!.GetDescriptor<LocomotionDto>()!;
+            Assert.Equal(LocomotionClass.Amphibious, loco.Class);
+            Assert.Equal((byte)1, loco.Tracks);
+            Assert.Equal(3.6f, loco.WaterSpeedMps, 3);
+            Assert.Equal(1.1f, Fdp.Toolkit.Motion.Locomotions.FordingDepthOf(loco.Class, loco.FordingDepthM), 3);   // ⭐ VW-4 — a floater's figure is its float depth
+            Assert.Equal(12, t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.CarrierDefDto>()!.Seats.Count);   // the passenger list's maximum (a spawn refuses more)
+            Assert.Equal(CarKinem.Core.VehicleClass.Tank, NedTkbBuilder.MapMobility(TerrainMobility.Amphibious));
+            Assert.Null(Fdp.Toolkit.Motion.MotionModelTable.Model(LocomotionClass.Amphibious));   // ⭐ VW-10 — CarKinematics moves it
+        }
+
+        /// <summary>
         /// ⭐ B8 (M6) / CE-2168 — a NED ground type states its hull SIZE (Body.Geometry, ground-centred) and its locomotion class; a person
         /// does not get a hull. 📐 Without the height every NED hull had collider height 0: no M1 height band, and the blast rule took a
         /// tank for a person (hill-attack-close stalled on HEAT-MP, measured 2026-10-14). Air / naval mobility is not ground physics: it

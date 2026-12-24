@@ -133,13 +133,14 @@ namespace Hrot.Core.Tkb
                 }
             if (h.Count >= UnitHoldings.Capacity) return;
             db.TryGetByType(type, out var t);
-            var loco = t?.GetDescriptor<LocomotionDto>()?.Class ?? LocomotionClass.Unknown;
+            var locoDto = t?.GetDescriptor<LocomotionDto>();
+            var loco = locoDto?.Class ?? LocomotionClass.Unknown;
             bool vehicle = loco is LocomotionClass.Wheeled or LocomotionClass.Tracked or LocomotionClass.Amphibious or LocomotionClass.Rotorcraft or LocomotionClass.FixedWing;
             h.Items[h.Count++] = new UnitHolding
             {
                 Type = type, Count = 1, Operational = 1, Ammo = (uint)Math.Max(0, basic),
                 Kind = vehicle ? HoldingKind.Vehicle : HoldingKind.Weapon,
-                Mobility = loco == LocomotionClass.Tracked ? HoldingMobility.Tracked : vehicle ? HoldingMobility.Wheeled : HoldingMobility.NoMobility,
+                Mobility = loco == LocomotionClass.Tracked || locoDto?.Tracks > 0 ? HoldingMobility.Tracked : vehicle ? HoldingMobility.Wheeled : HoldingMobility.NoMobility,   // ⭐ CE-3856 (VW-11a) — the running gear
             };
         }
 

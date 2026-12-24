@@ -324,7 +324,7 @@ namespace CarKinem.Systems
             // ⭐ CE-4369 (L-7, R-4190 Q-T2) — a TRACKED hull in a wood crawls: its top speed is capped (the path cost keeps it out unless
             //   the wood is the way; a wheeled one never plans in). Density first: the class rule runs only inside a wood.
             else if (_woods != null && _woods.DensityAt(tf.Position.X, tf.Position.Y) > 0f
-                     && Fdp.Toolkit.Motion.Locomotions.Of(repo, entity) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.Tracked)
+                     && Fdp.Toolkit.Motion.Locomotions.HasTracks(repo, entity))   // ⭐ CE-3856 (VW-11a) — the running gear
             {
                 @params.MaxSpeedFwd = @params.MaxSpeedFwd > 0f
                     ? MathF.Min(@params.MaxSpeedFwd, Fdp.Toolkit.Terrain.TerrainWoods.TrackedSpeedCap) : Fdp.Toolkit.Terrain.TerrainWoods.TrackedSpeedCap;
