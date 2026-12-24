@@ -2270,3 +2270,46 @@ the thing that already works.**
 ⭐ Measure the **spot pick** in ui's case: `FindParkingSpots` near the deck, and `SpotClearTest` / `Taken` against her **declared** `DeckSpots` (CE-14013) at her
 CURRENT pose. ⚠ **`CE-14023` already made a runway with no spots fail to swallow the match** — ⭐ so the first question is whether her deck's spots are being
 OFFERED at all once she has moved. ⛔ Still no code until that is measured.
+
+## 64. ⭐⭐⭐ CE-14032 — **the parking sensor is POINTED ONCE AND NEVER RE-POINTED.** A named candidate, not yet proved *(`2026-12-24`, aero)*
+
+### 64.1 What the code says
+
+```csharp
+// ReturnToBaseBehavior.Choose
+var child = EqsChildSensor.Find(world, self, SpotSite, ws.Diverts);
+if (child.IsNull)                                   // ⛔ ONLY when it does not exist yet
+    EqsChildSensor.Ensure(world, self, SpotSite, new EqsSensor {
+        BlueprintId = FindParkingSpots.BlueprintId, SearchRadius = 500f,
+        ContextPoint1 = ws.RunwayA, …               // ⛔ the anchor, FROZEN at creation
+    }, ws.Diverts);
+```
+
+🔒 **`ContextPoint1` appears EXACTLY ONCE in the whole file.** ⛔ There is no repoint and no `Refresh`.
+
+⭐⭐ **And the sibling node does it properly** (`EqsTacticsNodes.cs:544-556`):
+```csharp
+repoint = Moved(new ThreatAim(ws.Threat, ws.HeardId, ws.HeardPoint), in threat);
+if (repoint) { EqsChildSensor.Refresh(world, child, in config); ws.LastAnswerTick = 0; }
+```
+⇒ 🔒 **`EqsChildSensor.Refresh` already exists and is under-adopted** — the seam law's exact shape, for the N-th time on this repo.
+
+### 64.2 ⭐ Why it fits EVERY measurement
+
+| measured | explained |
+|---|---|
+| `DX4` the helicopter **follows her** to her current position | ⭐ `ws.RunwayA` IS re-anchored every tick (CE-14024/14025) — **the aircraft's aim is fine** |
+| `DX1` it holds **no claim** after 400 s | ⛔ the SENSOR still searches around where she WAS; with `SearchRadius = 500` and a ~350 m move her declared deck spots fall at or past the edge ⇒ **no free spot** |
+| ui: *"`Choose` gets no free spot… it asks again forever"* | ⭐ exactly this: `ws.Since` resets, it re-asks, and the sensor is never re-pointed |
+| aero's API-ordered case is DIFFERENT | ⭐ there no behaviour runs at all, so `Choose` is never entered |
+
+### 64.3 ⛔ NOT PROVED — and today is why I am saying so
+
+⚠ **This is a code reading plus a consistent story. It is NOT a measurement.** 🔒 **Five causal accounts on this row have already been wrong today**, and each felt
+at least this solid. ⇒ **no code until a rail red-proves it.**
+
+| ⭐ the proof, named | |
+|---|---|
+| **the rail** | `RunwayQueryTests`-style: a framed runway, the ship **moves 350 m**, the ask made the way `Choose` makes it — anchored at the **ORIGINAL** `RunwayA`, `SearchRadius = 500` ⇒ **expect NO spots**; then with the anchor refreshed ⇒ **expect her spots** |
+| **the fix, if it holds** | adopt the sibling's pattern: when `ws.RunwayA` has moved more than some metres, `EqsChildSensor.Refresh(world, child, in config)` and clear the answer — ⛔ **not a second mechanism; the one that already exists** |
+| **the gate** | `nv-carrier-heli-plan-authored-return` goes GREEN, and ui's T19 landing take unblocks |

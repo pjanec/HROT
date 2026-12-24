@@ -351,3 +351,13 @@ measured tonight was on its own one.
 ⚠⚠ **§59's kills are revived**: it buried the re-anchor and the spot-query hypotheses because *the brain never runs* — but in ui's case it does, so both are
 **candidates again (not conclusions)**. The kill used evidence from the wrong case.
 ⭐ **Next**: ui's case with the brain trace armed, or `expect` rows on the runway handle — which reaches its failure first, the runway lookup or the spot pick?
+
+## `2026-12-24` (late) — ⭐⭐ CE-14032: the candidate is NAMED — the parking sensor is never re-pointed
+
+🔒 `ReturnToBaseBehavior.Choose` creates its `FindParkingSpots` child sensor **only when it does not exist**, with `ContextPoint1 = ws.RunwayA` frozen at that
+moment — `ContextPoint1` appears **exactly once in the file**, no repoint, no `Refresh`. ⭐ The sibling `EqsTacticsNodes` has the proper pattern
+(`repoint = Moved(...)` ⇒ `EqsChildSensor.Refresh`): **the seam exists and is under-adopted.**
+⭐ It fits every measurement — the aircraft follows her (its own handle IS re-anchored per tick) while the SENSOR searches where she was; at radius 500 after a
+~350 m move her deck spots fall past the edge ⇒ no spot ⇒ no claim ⇒ ui's "asks again forever".
+⛔⛔ **NOT PROVED. It is a code reading, and five accounts on this row were wrong today, each feeling this solid. NO CODE until a rail red-proves it** — the rail,
+the fix and the gate are all named in §64.
