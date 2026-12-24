@@ -237,7 +237,7 @@ namespace Fdp.Toolkit.Navigation.Systems
         }
 
         /// <summary>⭐ CE-3753 — how far above the still water a VEHICLE's start must be to stand on a deck over it (m); at the surface or below it is in the water.</summary>
-        private const float DeckClearanceM = 0.1f;
+        private const float DeckClearanceM = Fdp.Toolkit.Terrain.Swim.DeckClearanceM;   // ⭐ CE-3824 — the one value (Swim.InTheWater)
 
         // ── Ground: navmesh, road graph, or the splice — one planner ─────────────────────
 
@@ -261,6 +261,9 @@ namespace Fdp.Toolkit.Navigation.Systems
             //   cells, so the route is planned from the BANK nearest his start (he swims or wades straight to it) and to the bank nearest an end in the water (he
             //   walks in from it — ordered to swim, or to board a boat); the water legs are prepended / appended. The swim rule (Swim) does the rest.
             uint mask = req.NavLayerMask != 0 ? (uint)req.NavLayerMask : 0xFFFFFFFFu;
+            // ⭐⭐ CE-3824 (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R3) — a PERSON's move that MAY SWIM plans with the shore band's water OPEN (its own include on the
+            //   filter); every other request keeps it closed — a mission-plan move takes the bridge. ⭐ The bank splice below still projects with the water CLOSED (it looks for the BANK).
+            uint planMask = req.MaySwim != 0 && NavLayerSelection.IsPerson(mask) ? mask | NavLayerSelection.WaterModifier : mask;
             Vector3 start = req.Start, end = req.End;
             bool swimIn = false, swimOut = false;
             // ⭐ CE-3743 — "a man" by the request's mask (NavLayerSelection.IsPerson), as production builds it: 📐 the MobilityProfile gate never fired live (no writer)
@@ -269,12 +272,22 @@ namespace Fdp.Toolkit.Navigation.Systems
                 // ⭐ CE-3753 (Vehicles_With_Decks H-12 — "a jeep drives the same two legs") — a START in the water is a man swimming OR anything standing on a deck
                 //   over it (a jeep in a landing craft's well): planned from the bank, the leg to it prepended. A boat never asks this planner (its intent is direct).
                 var at = new Vector2(start.X, start.Y);
-                if (water.Contains(at) && (NavLayerSelection.IsPerson((uint)req.NavLayerMask) || start.Z > water.LevelAt(_terrain, at) + DeckClearanceM)   // a vehicle: only ON a deck above it — it never swims
+                // ⭐ CE-3824 — a man standing on a DECK over the water plans as before the band existed: by the bank leg when his move may leave the deck, ⛔ never with the water open
+                //   (the band's surface lies a hand's breadth under a beached craft's deck: a start snapped onto it walked a man off the deck through its wall — nv-board-and-stand)
+                bool onDeck = water.Contains(at) && OnDeckOverWater(water, start);
+                if (onDeck) planMask = mask;
+                // ⭐⭐ CE-3831 (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R7, S-6) — THE SPLICE IS RETIRED INSIDE THE SHORE BAND: a man IN the band's water, or a goal in
+                //   it, is planned on the infantry mesh (the band's water is in it — the search picks his landing, a quay by its shore link, a ramp's lip round a cut hull); a move that
+                //   may not swim simply finds no way into the water (KeepAboard, a mission-plan move). The bank leg (CE-3736) stays for anything standing on a DECK over the water (a
+                //   jeep in a landing craft's well — CE-3753 — or a man whose move may leave the deck) and for water OUTSIDE the band, until S-5 (§8) plans the open sea.
+                //   ⛔ SUPERSEDED: S-2's start half and S-3's end half (CE-3826, CE-3829), which kept the splice for a start / end in the band that the mesh did not reach.
+                if (water.Contains(at) && StartsOverWater(in req, water, start) && (onDeck || !InBand(mask, start))
                     && _navmesh.ProjectNear(start, BankSearchM, out var outBank, mask)) { start = outBank; swimOut = true; }
-                // an END in the water: only a man walks / swims in (ordered to swim, or to board a boat) — a vehicle never drives into the water
-                if (NavLayerSelection.IsPerson((uint)req.NavLayerMask) && water.Contains(new Vector2(end.X, end.Y)) && _navmesh.ProjectNear(end, BankSearchM, out var inBank, mask)) { end = inBank; swimIn = true; }
+                // an END in the water: only a man walks / swims in (ordered to swim, or to board a boat) — a vehicle never drives into the water; inside the band: the mesh
+                if (NavLayerSelection.IsPerson((uint)req.NavLayerMask) && water.Contains(new Vector2(end.X, end.Y)) && !InBand(mask, end)
+                    && _navmesh.ProjectNear(end, BankSearchM, out var inBank, mask)) { end = inBank; swimIn = true; }
             }
-            var query = new RouteQuery(start, end, req.RoadUse, req.BackendForce, mask);
+            var query = new RouteQuery(start, end, req.RoadUse, req.BackendForce, planMask);
             var backend = _planner.Plan(in query, in _activeRoadNetwork, _navmesh, _doors, out float distance);
             if (backend == null)
             {
@@ -307,7 +320,7 @@ namespace Fdp.Toolkit.Navigation.Systems
                 System.Array.Copy(traversals, 0, widened, head, traversals.Length);
                 traversals = widened;
             }
-            _trajectoryPool.RegisterTrajectoryWithKey(positions, handle, traversals);
+            _trajectoryPool.RegisterTrajectoryWithKey(positions, handle, traversals, WaterLegs(positions));   // ⭐ CE-3824 (R4) — each leg's surface: Water where it enters or runs in water
 
             return new PathfindingResultEvent
             {
@@ -322,6 +335,60 @@ namespace Fdp.Toolkit.Navigation.Systems
                 TileSequenceAtPlan   = backend == NavigationBackend.NavRoadGraph ? 0u : tileSequence,
             };
         }
+
+        /// <summary>⭐ CE-3826 — how near (m) a swimmer's start must lie to the band's water mesh for him to be planned on it (the design's <c>BandSnapM</c>, §8.2 ①).</summary>
+        public const float OnBandSnapM = 2f;
+
+        /// <summary>⭐ CE-3824 — the step along a leg (m) at which <see cref="WaterLegs"/> looks for water.</summary>
+        public const float WaterSampleM = 1f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R4, §9 T5) — THE WATER MARK: per waypoint, the surface of the leg from it to the next —
+        /// <see cref="SurfaceType.Water"/> when any point of the leg (both ends, and every <see cref="WaterSampleM"/> between) is under water, shallow, wading or swimming; null when no leg is (the
+        /// common case: no allocation beyond the path's own). The walker's entry rule passes a step on a leg marked Water (a ford, an island hop). ⛔ Not a <c>TraversalKind</c>.
+        /// </summary>
+        private byte[]? WaterLegs(Vector3[] positions)
+        {
+            if (_terrain == null || Fdp.Toolkit.Terrain.TerrainWater.Of(_terrain) is not { Any: true } water) return null;
+            byte[]? marks = null;
+            for (int i = 0; i + 1 < positions.Length; i++)
+            {
+                var a = new Vector2(positions[i].X, positions[i].Y); var b = new Vector2(positions[i + 1].X, positions[i + 1].Y);
+                float len = Vector2.Distance(a, b);
+                int n = Math.Clamp((int)MathF.Ceiling(len / WaterSampleM), 1, 4096);
+                for (int k = 0; k <= n; k++)
+                {
+                    if (!water.Contains(Vector2.Lerp(a, b, (float)k / n))) continue;
+                    (marks ??= new byte[positions.Length])[i] = (byte)SurfaceType.Water;
+                    break;
+                }
+            }
+            return marks;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §9 T2) — does a request whose start lies over water start with the water's bank leg (the CE-3736 splice)?
+        /// A PERSON: when he is IN the water — no higher than its level + <see cref="DeckClearanceM"/> and on no craft's floor (<see cref="Fdp.Toolkit.Terrain.Swim.InTheWater"/>; ⛔ the 2-D test walked a
+        /// man standing on a deck over the open sea overboard) — or when he stands on a deck over it and his move may leave the deck (<see cref="PathfindingRequestEvent.KeepAboard"/> 0: ordered,
+        /// or not aboard — the CE-3753 deck rule, so a beached craft's men still go ashore). A man kept aboard on a deck: never. A VEHICLE: only ON a deck above it (it never swims, CE-3753).
+        /// </summary>
+        private bool StartsOverWater(in PathfindingRequestEvent req, Fdp.Toolkit.Terrain.TerrainWater water, Vector3 start)
+        {
+            bool onDeck = OnDeckOverWater(water, start);
+            if (!NavLayerSelection.IsPerson((uint)req.NavLayerMask)) return onDeck;
+            return !onDeck || req.KeepAboard == 0;
+        }
+
+        /// <summary>⭐⭐ CE-3831 (R7) — does <paramref name="p"/> lie on the SHORE BAND's water (a person's mask: the band's water is in the infantry mesh within <see cref="OnBandSnapM"/>)? Asked with the
+        /// water OPEN whatever the move may do: it tells WHERE the band is, never whether he may enter it (the plan's own mask says that).</summary>
+        private bool InBand(uint mask, Vector3 p)
+            => NavLayerSelection.IsPerson(mask) && _navmesh!.ProjectNear(p, OnBandSnapM, out var q, mask | NavLayerSelection.WaterModifier)
+               && Vector2.Distance(new Vector2(q.X, q.Y), new Vector2(p.X, p.Y)) <= OnBandSnapM;
+
+        /// <summary>⭐ CE-3824 (§9 T2) — <paramref name="start"/> (over water) stands on a deck: above the still level + <see cref="DeckClearanceM"/>, or on a moving building's floor.</summary>
+        private bool OnDeckOverWater(Fdp.Toolkit.Terrain.TerrainWater water, Vector3 start)
+            => start.Z > water.LevelAt(_terrain!, new Vector2(start.X, start.Y)) + DeckClearanceM
+               || (_doors?.Frames is { Count: > 0 } decks && Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(decks, start, FrameFloorToleranceM) >= 0);
 
         /// <summary>⭐ CE-3620 (E2) — the navmeshes of moving buildings' templates (null: none composed — a path aboard is then the straight traced walk).</summary>
         public IFrameNavmeshes? FrameNavmeshes { get; set; }

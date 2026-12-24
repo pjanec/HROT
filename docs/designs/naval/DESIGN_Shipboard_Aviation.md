@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-23
-build-state: DESIGN — measured (§2); nothing built; ✅ all three decisions ANSWERED by the user 2026-12-23 (§6, R-14001): both kinds, a simplified short deck (§9 the length rule), aero owns it
+build-state: SLICE A BUILT (CE-14004…CE-14007, §11/§12/§14/§15 — CE-3819 closed); B, C, D are DESIGN. Measured (§2); ✅ all three decisions ANSWERED by the user 2026-12-23 (§6, R-14001): both kinds, a simplified short deck (§9 the length rule), aero owns it
 current-answer: §3 the rules · §4 the diagrams · §5 the slices · §6 the answered decisions · §9 the length rule · §7 the scenarios
 stale-below: nothing
 known-rot: none
@@ -226,7 +226,7 @@ from the air phase, which is exactly the shape the per-entity rule governs: it w
 | `CarrySystem` needs no change | ✅ `CarrySystem.cs` `[UpdateAfter(AirMotionSystem)]`, `[UpdateAfter(DescentLandingSystem)]`; its summary names "the air bodies, a landing" | ✅ Buried & Moving §7.3 / §7.9 (by depth, after every mover) — it was DESIGNED for this |
 | a deck cannot be a terrain runway | ✅ `Airfields.cs:126` reads `q.World.Runways`; Airfields §16a: `FeatureExpander` grades the ground under the strip | ✅ Airfields §13 (R-4431): the runway *stays* a terrain feature — so a deck runway must be a different owner, not a terrain feature |
 | `FlightGround` is the one "on the ground" rule, with 8 callers | ✅ `scripts/find.sh FlightGround` | ✅ its own summary, CE-2436 AU-5: *"the ONE answer"* |
-| a parked aircraft would otherwise be an air contact | ⛔ **inferred** from `AirContacts.cs:23` (`IsAir` = not `OnTheGround`) — ⚠ not run on a deck yet | ⛔ searched Air Operations, Airfields, Vehicles With Decks: none found. **This is SA-R2's whole reason and it is the one row to measure first in slice A** |
+| a parked aircraft would otherwise be an air contact | ✅ **MEASURED `2026-12-23`, and it is NARROWER than this row claimed — see §11** | ⛔ searched Air Operations, Airfields, Vehicles With Decks: none found. ✅ Now railed: `FlightGroundTests.CE14005_*` |
 | the ship's velocity is available to `Airfields.IntoWind` | ⛔ **not measured** — `IntoWind` takes `EntityRepository` and two points (`Airfields.cs:134`), so the ship entity must be reachable there | ⛔ none found. Load-bearing only for C, not for A or B |
 
 🔒 **No ⛔-assumed row is load-bearing for slice A.** The two assumed rows decide SA-R2's urgency and C's shape, and both are named as the first thing
@@ -287,3 +287,462 @@ teleport — the launch is still integrated per tick at `LaunchAccelMps2`, over 
 bow** and **never above `Top(p)`**.
 
 ⇒ **CE-14012** is this section; **CE-14010** (the deck-relative roll) and **CE-14011** (wind over deck) are what make it land on the right spot.
+
+## 10. ⭐⭐ WILL THE RUNWAY EQS FIND A VEHICLE-CARRIED RUNWAY? *(measured `2026-12-23`; user: "how can the runway EQS queries find out there is vehicle carried runway, will it work?")*
+
+✅ **Yes — and NOT with new machinery. The EQS already answers from a moving frame, and it was built for a sailing ship.**
+
+### 10.1 The precedent, already in the EQS folder
+
+⭐⭐ **`FrameCover` (`Spatial/Eqs/FrameCover.cs`, CE-3627)** offers the cover points of MOVING buildings as EQS results. Its rail is
+`TerrainEqsTests.CE3627_AManAboardASailingShip_IsGivenCoverBehindHerDeckhouse_ThatSailsWithHer`. It makes exactly three moves, and all three are
+what a framed runway needs:
+
+| `FrameCover` does | why a runway needs the same |
+|---|---|
+| reads `DoorStates.Of(repo, world).Frames` **inside the solve** and places each template point by `f.ToWorld(local)` | the deck's thresholds and spots are local constants; only the POSE changes, and it is read live |
+| ⭐ puts the frame's network id **in the answer** (`CoverPoint.FrameId`) | ⇒ the consumer knows the result belongs to a ship, not to the ground |
+| ⭐⭐ `FrameCover.ToLocal(repo, frame, world, ageSeconds)` — *"the point is moved on with the frame before it is taken into it (the answer is a world one; the frame has sailed since)"* | **this is the staleness answer**, already written and already proved |
+
+### 10.2 Where the runway queries read their table — and why that part is easy
+
+```
+EqsRunway.Table(view) => repo.GetSingletonManaged<TerrainWorld>().Runways      Runways.cs:38
+```
+⭐ The table is read **from the solving node's own world, at solve time, every solve**. ⇒ a framed runway appended there with its pose-of-now is
+seen by `RunwayEndsGenerator`, `ParkingSpotsGenerator`, `RunwayUsableTest` and `SpotClearTest` **with no change to any of them**.
+⭐ And the solve happens on the MUSCLE (that is the whole point of AF-15 / R-4431: the brain may not touch terrain), which is the node that owns the
+frame poses. **So the node question is settled: the solver already has what it needs.**
+
+⭐ **Lean: append, do not rebuild.** The generator appends framed runways from the frames (the `FrameCover.Append` shape) rather than making
+`TerrainWorld.Runways` a computed list — the terrain's table stays a baked immutable thing, and nothing allocates per solve (R-2084).
+
+### 10.3 ⛔ The four places it does NOT work yet — each measured, each the same root cause
+
+🔴 **Every one of them identifies a runway by its WORLD POSITION. For a runway that sails, that is wrong by construction.**
+
+| # | where | what breaks on a moving deck | row |
+|---|---|---|---|
+| ① | `RunwayUsableTest.IsEndOf` (`Runways.cs`): `p == EqsRunway.Flat(r.A)` — **exact float equality on a world position** | fragile the moment the position is computed twice from a pose; silently matches nothing, so a closed deck reads as usable | **CE-14014** |
+| ② | ⭐ `ParkingSpotsGenerator`: finds the named runway by **distance from a context point** (`TerrainRunway.MatchDistance`) | 🔴 **the real breakage.** The brain asks `FindRunways`, keeps a threshold, then asks `FindParkingSpots` with it — and **the ship has sailed in between**. At 8 m/s and a 2 s gap that is 16 m; `MatchDistance` is metres | **CE-14015** |
+| ③ | `RunwayUsableTest.Usable` scans `world.Prisms` — the TERRAIN's solids | the carrier's island is a FRAME PIECE, not a terrain prism ⇒ the "is the strip clear?" test is blind on a deck | **CE-14016** |
+| ④ | `SpotClearTest.Steep` reads `w.GroundHeightAt(x ± d, y)` — the **seabed under the deck**, not the deck | passes by luck over flat water; wrongly rejects over a sloping bed near shore. ⚠ It is measuring the wrong surface either way | **CE-14017** |
+
+✅ **And one that already works, free:** `SpotClearTest`'s body check queries the spatial grid in plan and skips bodies more than `OverheadMetres`
+(8 m) above the spot — so **a helicopter parked on the deck already takes its spot**. That is half of slice D for nothing.
+
+### 10.4 ⭐ The fix — ONE move, the one `FrameCover` already made
+
+🔒 **A framed runway is identified by its FRAME, never by where it was.**
+
+- ⛔⛔ **SUPERSEDED `2026-12-24` — THIS WAS WRONG, and measuring before building is what caught it.** The draft said *"`EqsRunway.Result` sets
+  `EntityId = 0` … that field is free, and it is exactly where the carrier's id goes."* 📐 **It is not free:** `AliveFilterTest.cs:29` does
+  `new Entity((ulong)candidate.EntityId)` and `FactionFilterTest.cs:32` the same — **0 is the documented *"positional candidate, not an entity"*
+  value** and the runway templates depend on it. ⛔ And there is no spare field: `EqsResult` is pinned at **32 bytes** and its last two padding
+  bytes are already spent (`Stance` CE-3135, `Kind` CE-3158, `SignatureToken` CE-3283 — *"the struct's LAST two padding bytes … the layout rails
+  pin it"*).
+  ⇒ 🔒 **the identity question is a DECISION with real blast radius and is recorded, with a lean and its three options, in
+  [`DECISIONS_Aero.md`](../../blueprints/batches/DECISIONS_Aero.md) §1 — not guessed here.** ⭐ The lean is a TOLERANT match (which fixes
+  CE-14014 on its own merits) plus fixing CE-14015 on the ASKER's side, because a world-position handle to a thing that moves is wrong however it
+  is carried.
+- ⇒ ① becomes a **tolerant** match instead of exact float equality — strictly more correct for terrain runways too; ② is the asker's to fix
+  (② can today match the wrong runway when two thresholds are within `MatchDistance`, which no answer-side id would cure either).
+- ⇒ `TryReadPair` hands the frame back with the pair, so the brain's claim, its approach and `ReturnToBase` re-pose from the frame's CURRENT
+  transform — the `FrameCover.ToLocal(..., ageSeconds)` rule, which already exists and is already proved.
+- ⇒ ③ and ④ ask the FRAME's pieces and the DECK's surface (CE-14004's `Surface`) instead of the terrain's prisms and bare ground.
+
+⚠ **Honest limit:** this makes the *query* correct. It does not make a 2-second-old ANSWER correct — it makes it **re-posable**, which is the most
+any cached spatial answer can be. The brain must read a framed result through the helper, never straight out of the answer; a rail pins that
+(`nv-carrier-find`).
+
+⇒ **These four rows land in slice B**, not A — ① and ② are genuine defects of the existing terrain code that a deck merely exposes, so ① is worth
+fixing on its own merits whatever happens to the carrier.
+
+## 11. AS-BUILT — CE-14005, and what the measurement CORRECTED *(`2026-12-23`, aero)*
+
+⭐⭐ **The measurement made the claim narrower and more useful than §3 SA-R2 assumed.** SA-R2 said "a parked aircraft on a deck is an air contact".
+📐 Measured against `FlightGround.OnTheGround`, which is true when **either** the model put it down (`Airborne == 0`) **or** it is within
+`GroundClearanceM` of the ground and still:
+
+| the airframe | before | why |
+|---|---|---|
+| one its own model LANDED on the deck (`TouchDown` → `SetAirborne(…, 0)`) | ✅ already fine | the `Airborne == 0` arm answers first and never looks at a height |
+| ⭐ one PLACED on the deck — a scenario, the editor, a spawn | 🔴 **flying, 6 m up** | it reads `Airborne` **1** (the translator's default; *"only a flying order lands them"*, CE-2436's own comment) and the height arm asked the BARE TERRAIN |
+
+⇒ 🔒 **The defect is the PLACED case only — which is exactly CE-3819's** (*"a UH-60 **placed** on the carrier's flight deck"*) and exactly what the
+`nv-carrier-deck` scenario does. ⭐ That is worth writing down because it also says **why the bug was never seen at an airfield**: on the ground the
+two arms agree, and only a deck separates them.
+
+### 11.1 The fix
+
+⭐ **One line.** `FlightGround.OnTheGround` asks `world.SurfaceZ(at.X, at.Y, at.Z)` instead of `world.GroundHeightAt(at.X, at.Y)`.
+⭐⭐ **No plumbing was needed: the query it already held could answer.** `WorldQuery.Of` returns a `TerrainWorldQuery` whose `Doors` carry the
+frame poses (`TerrainWorldQuery.cs:68` → `World.SurfaceZ(x, y, zHint, Doors)`), so the deck was one call away the whole time. ⛔ The function asked
+was wrong; nothing was missing.
+
+### 11.2 Measured on the way — two things worth keeping
+
+1. ⭐ **`frame-platform`'s deck IS the frame's origin** (local z 0 — `FramedBuildings` `baseZ: 0`, as Vehicles With Decks S2 records). The rail's own
+   fixture guard caught this: a first draft asserted the deck was *above* the frame origin and failed with *"was 6"*. ⚠ A deck layout's floor is at
+   z 0 unless the template lifts it — **which is S2's open point for a boat whose origin is its water line**, and it will bite slice B's framed
+   runway the same way.
+2. ⚠ **A behaviour change outside the carrier, stated so nobody is surprised:** a flyer resting on a **roof** is now "on the ground" too, so it is no
+   longer an air contact. That is the same question answered consistently (and `AirMotionSystem:222` already uses `HighestSurface` for rope holds),
+   but it is a change, and the gate below is what says whether anything relied on the old answer.
+
+### 11.3 Gates
+
+| gate | command | result |
+|---|---|---|
+| the new rail | `dotnet test … --filter FullyQualifiedName~FlightGroundTests` *(`--no-build`)* | **2 / 2 passed** (CE-14005's new one + CE-2436's existing one) |
+| 🔴 red-proof | the one line reverted to `GroundHeightAt`, file touched, test project rebuilt | **CE-14005 RED, CE-2436 still green** — the mutation reddens exactly the new claim and nothing else |
+| the touched project | `dotnet test FDP/Toolkits/Fdp.Toolkits.Tests --no-build` | **see §12.4 — one run covers CE-14005 and CE-14004** |
+
+⚠ **The fresh VM had never restored `Fdp.Toolkits.Tests`** (`project.assets.json` missing) — the third stale-binary trap, hit and handled before any
+test was believed.
+
+## 12. AS-BUILT — CE-14004, and the two fixture lessons *(`2026-12-23`, aero)*
+
+### 12.1 It was FIVE sites, not the three §3 SA-R1 implied — and the missed one was the worst
+
+| site | what it decides | §3 named it? |
+|---|---|---|
+| `RotorcraftModel` landing detect — *"is this destination on the ground?"* | whether the landing branch runs at all | ✅ |
+| the two resting-pose fallbacks (point move, route `Landing` stage) | where it sets down with no body geometry | ✅ |
+| `RestOn`'s probe (`terrain?.GroundHeightAt` → `SurfaceZ`, with the body's own z as the hint — every contact point of one airframe rests on the same deck it is over) | where it sets down WITH geometry (the real case) | ⚠ implied |
+| 🔴 **the TAKE-OFF climb — `top = f.Ground(pos) + HoverHeightM`** | the height it climbs to before flying | ⛔ **missed** |
+
+⭐ **The missed one is the worse bug:** a helicopter leaving a carrier's deck computed hover height from the SEA — **below the deck it was standing
+on** — so `Position.Z < top` was already false and **it never climbed at all**. ⇒ the design's "three readers" count was wrong; the rail asserts both
+halves (climb away from the deck, then land back on it).
+
+### 12.2 `MotionFrame.Surface` — and why `Ground` stays
+
+`Surface(x, y, zHint) => Terrain?.SurfaceZ(x, y, zHint)`: the highest surface at or below the hint (`SurfaceZCore`'s `reach = zHint + StepHeight`) —
+a deck, a roof or the ground. ⛔ `Ground` keeps every cruise and terrain-following use: a flyer at 2 km does not care what is on a deck, and this
+costs more (R-2084). **The split is by QUESTION, not by caller.**
+
+### 12.3 ⭐⭐ Two fixture lessons, both worth keeping — neither was a production defect
+
+1. 🔴 **A test flyer with no TKB template can never take off again.** `StaysDown` (`RotorcraftModel.cs:610`) returns true for a body that is down
+   **and** has no `BodyGeometry` — a wreck. My first rail used the plain `Drone()` helper, landed fine, and then sat on the deck for ever; I read the
+   take-off path three times before instrumenting the rail, which answered it in one run. ⇒ ⭐ **the existing `Heli()` helper** (with real UH-60 gear
+   contacts) is the fixture for anything about taking off, and `B7_ARouteFromTheGround_TakesOff_FliesAndLands_OnItsGear` is the shape to copy.
+   ⭐ Also found: **`StaysDown` ALREADY uses `SurfaceZ`** — *"the ground, a deck, a roof"* (CE-3579). Another sibling that had solved this before the
+   aircraft path did.
+2. 🔴 **The 10 × 6 m `frame-platform` is smaller than the helicopter.** Resting on it, the tail wheel (6.2 m behind the reference point) hangs over
+   the side and the pose sat the body at **6.42** where the deck was 6.0 + 1.75 gear. ⚠ **That is correct behaviour on a wrong fixture** — and it is
+   a real cue for slice D: an airframe whose contacts are not all on the deck sits wrong, which is what deck spotting is for.
+   ⇒ the rail uses the **real `cvn65-flight-deck`** (342 × 85 m, floor +19.54), the same asset CE-3818 measures.
+
+### 12.4 Gates
+
+| gate | command | result |
+|---|---|---|
+| the feature's suites (T-1) | `--filter RotorcraftModelTests\|FlightGroundTests` *(`--no-build`)* | **34 / 34 passed** |
+| 🔴 red-proof ① take-off | `top`'s `f.Surface` → `f.Ground`, touched, rebuilt | **1 failed / 31 passed** — only CE-14004 |
+| 🔴 red-proof ② landing detect | `groundAtDest`'s `f.Surface` → `f.Ground` | **1 failed / 31 passed** — only CE-14004 |
+| 🔴 red-proof ③ resting pose | `RestOn`'s `SurfaceZ` → `GroundHeightAt` | **1 failed / 31 passed** — only CE-14004 |
+| the touched project | `dotnet test FDP/Toolkits/Fdp.Toolkits.Tests --no-build` | **42 failed / 6502 passed / 2 skipped of 6546**, 7 m 56 s — ⭐ **delta against the base: ZERO** |
+
+#### 12.4a The 42 reds, confirmed pre-existing against base `9c10debc` *(and how, because the first attempt was not a fair test)*
+
+📐 **Method.** The three touched production files were reverted to the base commit, the TEST project rebuilt (and `touch`ed — the fourth
+stale-binary trap), and the eleven failing classes re-run. ⇒ **40 of them fail at the base too.**
+
+| class | n | |
+|---|---|---|
+| `EngagementFigureSystemTests` | 19 | pre-existing |
+| `S0IdTypesRailTests` · `S0ComponentTypesRailTests` · `S0WalkerTests` · `S0AuthoredTypesRailTests` | 12 | pre-existing (one shows a `Component ID collision: CachedSpeedComponent and TraineeOf both declare [ComponentId(294)]` — cross-test registry pollution) |
+| `TransientMasterBuilderTests` · `BinaryMergerTests` *(ReplayBrowser.Federation)* | 6 | pre-existing |
+| `SquadCoordinationSystemTests` · `ContentLayoutTests` | 2 | pre-existing |
+| ⚠ `ThreatEvaluationParallelRailTests.P1_ThreatEvaluation_Parallel_EqualsSerial_At1_2_4_8Threads` | 1 | **pre-existing — and it is a caller of `FlightGround.OnTheGround`, so it was the one to check hardest.** Red at the base, red after, green ALONE under either |
+| ⚠ `MissionDirectorSystemTests.MissionDirector_DoesNotAdvance_WhenHealthAboveThreshold` | 1 | **the only name that differed** — red in the full suite with my change, absent from the base's isolated run |
+
+🔴 **The last row was not a fair comparison and nearly became a false "mine".** The base list came from an ISOLATED run of eleven classes; the
+after list from the FULL suite. ⇒ measured both ways: it passes **alone at the base** and **alone with the change**, and fails only in a full-suite
+run. **A suite-order flake, not a regression.** ⚠ Same shape as the `ComponentId(294)` collision above — this project has cross-test registry
+pollution, which is what makes a bare pass/fail count useless here.
+
+⇒ 🔒 **The checkable claim: no test fails because of CE-14004 or CE-14005.** ⛔ What this does NOT say: that the 42 are harmless, or that the
+flakes are understood. They are neither mine nor fixed.
+
+⚠ **A process note worth recording:** the first full-suite run was piped through `tail -20`, so its 43 failures were counted and their NAMES were
+thrown away — a run that cannot be compared against a base is a run that has to be done again. ⇒ **capture the whole log, filter afterwards.**
+
+## 13. CE-14006 — the shared `Aboard` marker: the design point measured BEFORE writing it *(`2026-12-23`)*
+
+⭐ SA-R3 says "the same `FloorFrameAt` call `MarkAboard` makes". 📐 Measured, that is **not quite enough**, and the reason is a number:
+
+| | |
+|---|---|
+| `CarKinematicsSystem.AboardFloorTolerance` | **0.05 m** — *"the floor tolerance of a man's step"* (`:1476`) |
+| a helicopter's reference point above its deck | **1.75 m** — the UH-60's gear (`RotorcraftModelTests.RestZ`) |
+
+⇒ 🔴 **probing `FloorFrameAt(frames, aircraftPosition, 0.05f)` would never find the deck**: the aircraft's own position is 1.75 m above it. A man's
+feet ARE his position; an aircraft's are its gear. ⇒ ⭐ **the marker is given the point the body RESTS on, not the body's position** — for a walker
+that is unchanged, for an aircraft it is its lowest ground contact (`BodyGeometryDto.GroundContacts`, which `RestOn` already reads).
+⛔ Do NOT widen the tolerance instead: 1.75 m of slack would make a man aboard a deck he is standing well above.
+
+### 13.1 What is already right, and needs nothing
+
+| ⭐ | |
+|---|---|
+| **a carrier that carries its own layout is already excluded** | `TerrainWorld.FloorFrameAt` skips a frame whose entity is the ASKER (`Skipped`, CE-3753 H-5), and `AirMotionSystem.Step` already sets `TerrainWorld.Asker = e` (CE-13162 — *"its own hold's floor is no ground under it"*). ⇒ the C-130-carrying-its-own-hold case the decks design flagged as S4 is handled for aircraft **by code that already runs** |
+| **the carry** | `CarrySystem` is unchanged — it already runs after `AirMotionSystem` and places by depth, so a jeep in a helicopter on a carrier works by construction |
+| **the write is parallel-legal** | the marker writes `Aboard` on the body's OWN entity, and `AirMotionSystem.Execute` is a serial loop in `PostSimulation` (no `BatchContext`) ⇒ the structural add goes straight to the world, exactly `CarKinematicsSystem`'s serial arm. ⭐ The shared helper still takes an optional `BatchContext?` so the parallel arm is there when a caller has one |
+
+### 13.2 Where it is called
+
+⭐ **In `AirMotionSystem.Step`, after the model runs — ONE place, so every air model gets it** (rotorcraft AND fixed wing) rather than each model
+remembering to. That is the "make hosts agree BY CONSTRUCTION" rule, and it is why slice C's fixed wing will need no marker work of its own.
+
+## 14. AS-BUILT — CE-14006, and **CE-3819 is closed** *(`2026-12-24`, aero)*
+
+⭐⭐⭐ **A parked helicopter now rides a sailing carrier.** That was the whole of CE-3819, and slice A's point.
+
+### 14.1 What was built
+
+| | |
+|---|---|
+| ⭐ **`Fdp.Toolkit.Terrain.AboardMarking.Mark`** — NEW, and the ONLY new type in slice A | `CarKinematicsSystem.MarkAboard`'s body lifted out whole. ⛔ Not a copy: the walker's step now CALLS it, so there is one marker for a man on a deck and an aircraft on a deck (ruling 9) |
+| ⭐ **`AirMotionSystem.Step` calls it after the model** | ONE place, so rotorcraft AND fixed wing get it by construction — ⇒ slice C needs no marker work of its own. ⭐ It sits INSIDE the `TerrainWorld.Asker` scope the step already opens (CE-13162), so a carrier never boards its own deck for free |
+| ⛔ **`CarrySystem`: untouched** | exactly as §3 SA-R3 predicted — it already ran after `AirMotionSystem` and already placed by depth |
+
+### 14.2 ⭐ §13's correction, made simpler by CE-14004
+
+§13 said the marker must be given the point the body RESTS on (an aircraft's reference point is 1.75 m above the deck against a 5 cm floor
+tolerance), and proposed reading `BodyGeometryDto.GroundContacts` for it. 📐 **CE-14004's surface reader made that unnecessary:** the body is probed
+at `SurfaceZ(x, y, z)` — the deck under it — and `FlightGround.OnTheGround` has *just* established the body is within `GroundClearanceM` of that
+surface. ⇒ **the surface IS what it rests on, and no body geometry is needed at all.** ⭐ Worth recording as the general shape: the earlier row of a
+slice often removes work from the later one, which is an argument for the slice ORDER, not just its content.
+
+### 14.3 Gates
+
+| gate | command | result |
+|---|---|---|
+| the rail | `--filter CE14006_` | ✅ **1 / 1** — `CarrySystemTests.CE14006_AParkedHelicopterOnASailingCarrier_IsAboardIt_AndRidesIt`: aboard the ship, within **1 cm** of her deck spot every frame for 2 s at 8 m/s, carried 16 m |
+| 🔴 red-proof | the `MarkAboard` call removed from `AirMotionSystem.Step`, touched, rebuilt | ✅ **1 failed / 0 passed** — no marker, no ride |
+| every frame / carry / flight suite | `--filter CarrySystemTests\|FrameRiderTests\|FrameReaderTests\|FramedBuildingTests\|RotorcraftModelTests\|FlightGroundTests\|FrameContactTests` | ✅ **114 / 114** — ⭐ the walker path is unharmed by sharing the marker, which is the risk this row carried |
+
+⚠ **A fixture note:** `Locomotion` lives in `Fdp.Toolkit.Motion`, not `Fdp.Toolkit.Tkb.Domain` (only `LocomotionClass` is in the latter) — the
+compiler caught it, but it is the kind of thing that reads as right.
+
+### 14.4 What slice A does NOT yet do
+
+⛔ **CE-14007** (the hold releases on a deck) is still open: a helicopter that LANDS on a carrier under an Unload hold has not been proved to let its
+passengers out. ⛔ And the scenario rows of §7 (`nv-carrier-heli-ride` and friends) are not written — the rails prove the mechanism, R-4277 still
+wants the scenarios before the feature counts as working.
+
+## 15. AS-BUILT — CE-14007, and SLICE A IS COMPLETE *(`2026-12-24`, aero)*
+
+### 15.1 The fix, and what it is NOT
+
+`AirHolds.OnTheGround` (`Hrot.AI.Behaviors`) ends in a height fallback that asked `GroundHeightAt`; it now asks `SurfaceZ(p.X, p.Y, p.Z)` — the
+third and last of the three readers §2 named, and the only one outside `Fdp.Toolkits`.
+
+⚠ **Narrower than SA-R4 implied, for the same reason CE-14005 was** (§11): the arms ABOVE the fallback answer first —
+`Landed` / `Unloading` / `Loading` ⇒ down, `TakingOff` / `Landing` / `Roping` / `Dropping` ⇒ flying. ⇒ a helicopter whose own model LANDED on the
+deck already released its hold. **The broken case is the phase-less one** — placed, or idling after an order that set no phase — which is CE-3819's
+case again. ⭐ Three rows now, same shape: *the deck only breaks the paths that fall through to a height.*
+
+### 15.2 Gates
+
+| gate | command | result |
+|---|---|---|
+| the rail + its neighbour | `--filter CE14007_\|CE13115_` *(`Hrot.SimHost.Tests`, `--no-build`)* | ✅ **2 / 2** |
+| 🔴 red-proof | `SurfaceZ` → `GroundHeightAt`, touched, rebuilt | ✅ **1 failed / 0 passed** |
+| the owning suite | `--filter SquadManeuverTests` | ✅ **499 / 500**, 1 m 19 s — and the delta against base AirHolds is **+1 green, my own rail** |
+
+⭐ **The one red, checked properly rather than waved through:** `ST0_TheStochasticReaders_Allocate_ZeroBytes` — an ALLOCATION rail, which is exactly
+the kind my change could plausibly have caused (`SurfaceZ` does more work than `GroundHeightAt`; R-2084). 📐 Measured three ways: it passes ALONE
+with the change · its body never names `AirHolds` / `OnTheGround` / `SurfaceZ` · and with `AirHolds.cs` reverted to base the suite is **498 / 500 —
+`ST0` STILL RED**, with my own rail the second. ⇒ **pre-existing and suite-order sensitive**, the same shape as `CE-15001` (two allocation rails red
+under load) and `CE-5023`. ⛔ Not cleared by inference: the base run is the evidence.
+
+⚠ **`Hrot.SimHost.Tests` had never been restored on this VM either** — the third stale-binary trap, hit a second time, on a second project. ⭐ It is
+worth expecting once per project per fresh VM rather than once per VM.
+
+### 15.3 ⭐ Slice A complete — what a carrier can now do, and what it still cannot
+
+| ✅ now | |
+|---|---|
+| an airframe standing on a deck is ON THE GROUND to every one of `FlightGround`'s 8 callers | CE-14005 |
+| it is no longer an AIR CONTACT to its own side | CE-14005 |
+| a helicopter LANDS on a moving deck, and CLIMBS from it | CE-14004 |
+| a parked aircraft is `Aboard` and RIDES the ship | CE-14006 — **closes CE-3819** |
+| its hold releases on the deck, so passengers get out | CE-14007 |
+
+| ⛔ still not | |
+|---|---|
+| **the §7 scenarios** | R-4277: the rails prove the mechanism; the SCENARIOS are what make the feature count as working. ⭐ This is the next thing to do, before slice B |
+| the EQS finding a deck as a runway | slice B (CE-14008, CE-14009) + the four world-position defects (CE-14014…CE-14017) |
+| a fixed wing recovering or launching | slice C |
+| aircraft as obstacles on the deck | slice D (CE-14013) — ⭐ half-free already, §10.3 |
+
+## 16. ⭐⭐⭐ THE SCENARIO FOUND WHAT THE RAIL COULD NOT — CE-14018 *(`2026-12-24`, aero)*
+
+🔒 **This is R-4277's whole argument, measured on this feature.** CE-14006's rail was green, red-proved, and joined by 114 green neighbours.
+The scenario `nv-carrier-heli-ride` then failed **3 of its 5 rows** on the first run.
+
+### 16.1 What was actually wrong
+
+📐 Measured LIVE over the debug API, with the world running: the helicopter **is** `Aboard` while the carrier is stopped
+(`Aboard: {Frame: 1000, Local: [40, 10, 19.54]}`), and **loses it the moment she sails**. After 30 s under way: carrier **x 1316.1**,
+helicopter **x 1323.8** — their 40 m offset down to **7.7 m**, `Aboard` gone. It was being carried about half the frames.
+
+🔴 **The cause, exactly:** the marker asked `FlightGround.OnTheGround`, whose last clause is *"and does not move"* — **against the WORLD**
+(`StillMps` 0.5 m/s). A helicopter CARRIED by a ship making 4 m/s **is** moving at 4 m/s. ⇒ un-marked → not carried → falls behind → slows →
+still → re-marked → carried → … **a feedback oscillation.**
+
+### 16.2 The rule that fixes it — and the one that does NOT
+
+⛔ **A velocity-RELATIVE test looks right and fails**, measured: `RotorcraftModel.Hover` **zeroes a parked body's velocity every frame**, so the
+body always reads 0 against the ship's 4 and the oscillation returns. ⇒ 🔒 **the body's velocity is bookkeeping; its HEIGHT over the deck is the
+physical fact.**
+
+⭐⭐ **STILLNESS TO BEGIN, PROXIMITY TO STAY.** It BECOMES aboard when its model put it down (`Airborne` 0) or it is within
+`GroundClearanceM` of the floor **and still in the world**; it STAYS aboard while it is within that height of the **SAME** frame, however fast
+she is going. ⭐ The entry test still guards the case stillness was for: a helicopter **skimming** a deck at 10 m/s never becomes aboard, so it
+never sticks. ⭐ And taking off un-boards it by height, with no extra code.
+
+### 16.3 ⭐ Why the rail was blind, and what it now does
+
+The rail moved the frame **by hand** and left the carried body's velocity at **zero** — so the world-stillness clause looked satisfied. In the
+product `CarrySystem` copies the carrier's velocity onto what it carries (`CarrySystem.cs:196`), which is what made the clause bite.
+⇒ ⭐ **fixed in place (T-1 ③), not routed around:** the rail now gives the ship a real `SimVelocity`, lets the carry copy it, and asserts
+`Aboard` **on every one of the 120 frames**, not just at the end.
+
+### 16.4 Gates
+
+| gate | result |
+|---|---|
+| the frame / carry / flight suites | ✅ **59 / 59** with the strengthened rail |
+| ⭐⭐ **the scenario** `scripts/scenario-regression.sh nv-carrier-heli-ride` | ✅ **PASS, 5 / 5 rows**, 66 s — F1 aboard at the end · F2 within 1 m of its deck spot · F3 she sailed > 250 m · F4 it was CARRIED past x 1500 (the defect left it at 1290) · R1 never below the deck |
+
+### 16.5 Two process lessons worth more than the fix
+
+1. ⭐⭐ **A green rail plus a red scenario is the NORMAL state of a new feature here, not a surprise.** Three of five rows red, after four rows
+   of green rails. ⛔ Do not report a feature as working on rails alone (R-4277).
+2. ⚠ **I guessed twice before measuring** — `SimVelocity` missing, then frames missing — and both guesses cost a ~10 minute scenario run.
+   The debug API answered it in one pass once the world was actually RUNNING. ⭐ And the first HTTP probe was itself worthless because the
+   cluster **boots paused** (`simTime 0`, runbook §2.2) — ⇒ **check `simTime` is advancing before believing any live read.**
+
+## 17. SLICE A'S SCENARIOS — all three PASS *(`2026-12-24`, aero)*
+
+| scenario | rows | what it proves |
+|---|---|---|
+| `nv-carrier-heli-ride` | ✅ **5 / 5** | a PARKED helicopter is `Aboard` and is CARRIED 250+ m by a sailing carrier (CE-14006, closes CE-3819; found CE-14018) |
+| `nv-carrier-heli-land` | ✅ **4 / 4** | it LANDS on her deck (stopped — SA-R10's easy case first), within 5 m of the ordered point, model-down, never below the deck (CE-14004) |
+| `nv-carrier-heli-launch` | ✅ **4 / 4** | it TAKES OFF from her deck while she is under way, climbs past 100 m, stops being aboard, never drops below her deck (CE-14004, CE-14018) |
+
+### 17.1 ⛔ CE-14020 — a GROUND move ordered on an AIRCRAFT flies it into the sea
+
+🔴 The launch scenario failed its first run — *not* an engine defect in slice A, but a trap I walked into and a scenario author will too.
+📐 Measured LIVE: ordered `MoveToLocation` (the GROUND move) to `[1290, 530, 170]`, the helicopter left the deck and **descended to z 0 — the sea** —
+then flew to the target's x, y **at sea level** and reported ARRIVED. Its ordered height was discarded: a ground move resolves its destination to the
+SURFACE, which over deep water is 0.
+
+⭐ **The aircraft's own move is `AirPlatformMove`** (120 m AGL by design). 📐 Same point, same helicopter: 0 → 36 → 85 → **116.9 m**, arrived.
+⇒ the scenarios use it, and the trap is filed as **CE-14020** rather than worked around silently.
+
+### 17.2 ⭐ What the three scenarios cost, and what they bought
+
+⭐⭐ **Two defects and a trap, none of which the rails could see:**
+**CE-14018** (the carried aircraft oscillated off its deck — a green rail, 114 green neighbours) · **CE-14020** (a ground move on an aircraft) ·
+and **CE-14019** (a scenario run deletes a committed terrain preview), found only because the tree was checked after a run.
+⚠ Against that: **four scenario runs were spent on my own guesses** before I measured anything (a missing `SimVelocity`, then frames, then an
+order kind). 🔒 **The debug API answered each in one pass once the world was RUNNING** — and the first attempt to use it was worthless because the
+cluster **boots paused** (`simTime 0`). ⇒ ⭐ **measure first, and check `simTime` is advancing before believing a live read.**
+
+## 18. CE-14008 — HOW the framed runway is built, measured before building it *(`2026-12-24`, aero)*
+
+⭐ §3 SA-R5 promised *"nothing downstream changes: `FindRunways`, `FindParkingSpots`, the claim, `ReturnToBase` and the editor's warnings all take
+a `TerrainRunway` and keep taking one."* 📐 **Two measurements decide how that can be kept.**
+
+### 18.1 The two facts
+
+| # | measured | consequence |
+|---|---|---|
+| **①** | `TerrainRunway` is an **immutable class**: *"Built once with the world and immutable; **every member is allocation-free**"*. `A`, `B`, `Width` are get-only and `Length`, `Along`, `PadSide`, `PadRun`, `SpotsPerPad` are all derived **in the constructor** | a runway whose thresholds move each tick cannot be the same object unless something re-poses it |
+| **②** | 🔴 **`Airfields.Table` is called ON THE HOT PATH** — `FixedWingModel.Airfield.cs:43` and `AirMotionSystem.cs:225`, inside the motion step, **every frame per air body** | ⛔ **constructing a posed `TerrainRunway` per call is forbidden** (R-2084: nothing per-frame per-entity that need not be). That is the obvious implementation, and it is wrong |
+
+### 18.2 ⭐ The lean: ONE instance per framed runway, RE-POSED once a tick in the serial pre-pass
+
+- `TerrainRunway` keeps its **local** `a`/`b` and gains an internal `Repose(in FramePose)` that recomputes only the **pose-dependent** members —
+  `A`, `B`, `Along`, `PadSide`. ⭐ `Length`, `PadRun` and `SpotsPerPad` are **pose-invariant for a rigid frame** and stay exactly as built.
+- It is reposed **once per tick per framed runway**, in the serial pre-pass that already builds `FramePoses` — ⛔ never per asker.
+- `TerrainWorld.Runways` / `Airfields.Table` then answer terrain runways ∪ the framed ones, already posed.
+
+| ✅ this buys | |
+|---|---|
+| **zero steady-state allocation** | one long-lived object per framed runway; `Repose` writes fields |
+| **consumers genuinely unchanged** | they still receive a `TerrainRunway` whose `A`/`B` are world points — SA-R5's promise kept, not weakened |
+| **immutability where it mattered** | it was immutable so that readers could trust it mid-solve; reposing in a serial pre-pass, before any reader runs, preserves exactly that |
+
+⛔ **Rejected:** a fresh `TerrainRunway` per call (②: hot path) · a `(local, pose)` pair returned to consumers (breaks SA-R5 — every consumer would
+transform) · making `Airfields.Table` allocate a combined list per call (same hot-path objection; the combined list is built once a tick too).
+
+⚠ **To measure when building:** whether anything caches a `TerrainRunway` reference ACROSS ticks and would see it move under it. The readers found
+so far all take it within one solve, but `HomeRunway` stores a NAME (`HomeRunwayDetailsView.cs:74` looks it up each draw), which is the right shape
+— confirm there is no stored reference before relying on this.
+
+### 18.3 Why this is written down before any code
+
+🔒 The first draft of §10.4 was WRONG about `EqsResult.EntityId` and got as far as the design before measuring caught it
+([`DECISIONS_Aero.md`](../../blueprints/batches/DECISIONS_Aero.md) §1). ⭐ The same half-hour of measurement here turned *"give `TerrainRunway` a
+frame"* — which reads as a one-line change — into a hot-path constraint and a re-pose pass. ⇒ **the INVENTORY-before-design rule earning its keep
+twice in one night.**
+
+### 18.4 AS-BUILT — the re-pose, first piece *(`2026-12-24`)*
+
+⭐ **Built exactly to §18.2, and the measurement §18.3 asked for was done first:** ⛔ nothing on the sim side stores a `TerrainRunway` across
+ticks — `HomeRunwayOps.Find` looks one up **by name** each call (the shape §18.2 predicted), `RunwayChecks.RunwayOf` returns one per call, and the
+only holder of a reference, the editor's `RunwayParking.ParkSpot`, is transient to a placement gesture. ⇒ the re-pose is safe.
+
+| | as built |
+|---|---|
+| **the framed constructor** | `TerrainRunway(label, frame, localA, localB, width)` — stores the frame and the LOCAL thresholds, and otherwise builds exactly as a terrain runway does |
+| **`Repose(in FramePose)`** | writes `A`, `B`, `Along`, `PadSide` only. ⛔ `Length`, `PadRun`, `SpotsPerPad`, `Width` are left alone — invariant under a rigid frame, so they never drift |
+| **a terrain runway** | `Frame` is `Entity.Null` and `Repose` **does nothing** — railed, so a stray call can never move the field |
+| ⭐ **every derived member** | `ToLocal`, `At`, `HeightAt`, `OnStrip`, `OnPad`, `Spot`, `Threshold`, `Heading` all read `A`/`Along`/`PadSide`, so they are correct again with **no further work** — which is what keeps SA-R5's "consumers unchanged" promise literal |
+
+**Gates:** rail `TerrainRunwayTests.CE14008_AFramedRunway_FollowsItsShip_AndItsInvariantsDoNot` — the ship sails 400 m and turns 90°, the thresholds
+and the bearing follow, the invariants do not, `At(10, 20)` lands where she now is, her old centreline is no longer on the strip, and a terrain
+runway ignores a `Repose`. ✅ **36 / 36** across `TerrainRunwayTests`, `RunwayQueryTests`, `RunwayChecksTests`, `RunwayProcedureTests`.
+🔴 **Red-proved:** the bearing recompute dropped from `Repose` ⇒ **1 failed / 7 passed**, only the new rail.
+
+⚠ **A stale binary nearly reported this green:** the first build of the rail FAILED (`Assert.Equal` has no precision overload for `Vector3`) and
+`dotnet test --no-build` then ran the PREVIOUS dll and printed **"Passed! 7"**. ⇒ ⭐ **read the build's error count before believing a test line** —
+the fourth stale-binary trap wearing a new coat.
+
+⏭ **Still to build for CE-14008:** the once-a-tick re-pose pass beside `FramePoses`, and `Airfields.Table` / `EqsRunway.Table` answering terrain ∪
+framed. ⛔ Neither is started; the piece above is self-contained and changes no behaviour for a terrain runway.
+
+## 18.5 ⛔ §18.2 WAS PARTLY WRONG — there is no serial pre-pass, and a shared mutable runway would be RACED *(`2026-12-24`, measured)*
+
+§18.2 said the framed runway is *"re-posed once a tick in the serial pre-pass that already builds `FramePoses`."* 📐 **Measured: no such pass
+exists, and the shape that does exist breaks the plan in a worse way.**
+
+| # | measured | consequence |
+|---|---|---|
+| **①** | `FramePoses.Of` is **lazy and CACHED, per view PER THREAD** — `[ThreadStatic] Slot[] t_slots`, `SlotsPerThread = 4`, refilled only when a stamp moves (`SimTransform`, `FramedBuilding`, openings, doors). It is called from READERS (`TerrainObjects.Of`, `FrameContacts`), not from a pre-pass | ⭐ there is a natural re-pose moment — inside `Fill`, i.e. exactly when a pose changed, with no per-asker cost. §18.2's *when* is right; its *where* was invented |
+| **②** | 🔴 **those tables are PER THREAD** | ⛔ a framed `TerrainRunway` living in the shared `TerrainWorld.Runways` and reposed from a per-thread table is **written by several threads at once** — a data race, and exactly what the parallel rule exists to stop. ⛔ **The first piece I built is safe only because nothing calls `Repose` yet** |
+
+### ⭐ The revised lean: the posed runway lives in the PER-VIEW TABLE, not in the world
+
+- a framed runway's **local** definition belongs to the deck layout (CE-14009) and is shared and immutable;
+- the **posed instance** is created and reposed inside `FramePoses.Fill`, so there is **one per table** — per view per thread — and no two threads
+  ever touch the same object;
+- `Airfields.Table` / `EqsRunway.Table` answer **terrain ∪ that table's framed ones**, with the combined list built in `Fill` too, so the hot path
+  (②'s objection in §18.1) still allocates nothing per call.
+
+⚠ **What this costs:** a framed runway object per thread per view instead of one. For a handful of carriers that is nothing; for a fleet it is worth
+measuring. ⛔ Not a reason to share one and lock — the per-entity parallel rule is explicit that a lock around per-entity work is the wrong answer.
+
+### 🔒 Why this is recorded instead of built
+
+This is the **third** design claim of mine that measurement has overturned tonight — after `EqsResult.EntityId` *"is free"* and *"CE-14014/16/17 are
+independent"*. ⭐ The piece already pushed (the framed constructor and `Repose`) stands: it is self-contained, railed, red-proved, and changes
+nothing for a terrain runway. ⛔ **The wiring does not, and building it on a premise I have just disproved is how the earlier two got as far as they
+did.** ⇒ next session starts from this section, not from §18.2.

@@ -425,6 +425,10 @@ of it.
 - **People and water:** a man out of his depth swims (slowly, no weapon), wades where he can stand; a landing craft carries a squad standing in its well,
   beaches and lets it out over the ramp; the squad fights from the well; a squad under fire stays in a boat that is still afloat. ▶ `nv-deck-ride` ✅ ·
   `nv-landing-craft-beach-standing` ✅ · `nv-well-firefight` ✅ · ⚠ `nv-landing-craft-jeep` (a jeep driving off the ramp stalls at its foot)
+- **Swimmers on the navmesh — the shore band** (backend, CE-3824, S-1 of [DESIGN_Swimmers_On_The_Navmesh](designs/naval/DESIGN_Swimmers_On_The_Navmesh.md)): the water within 300 m of a
+  shore is in the infantry mesh, by depth (shallow / wade / swim, priced by the gait), and a path may cross it only when the move MAY SWIM — a ford order, a boarding in the water, a
+  goal in the water, a man already in it; a mission-plan move takes the bridge. ▶ `nv-unordered-no-swim` ✅ · `nv-archipelago` ✅ (coast's closest case: the river's deep reach at the
+  lagoon channel — the lagoon's island is not reachable: CE-3827); a swimmer climbs out onto a steep bank or a quay by a SHORE LINK, an ordered man drops in off it (S-2, CE-3826) ▶ `nv-quay-climb` ✅; a slow vessel (< 1 m/s) is CUT from the swimmers' mesh every 20 s of sim time, the same on every node — a swimmer goes ROUND a landing craft to its ramp and climbs aboard, never through it, never by the bank (S-3, CE-3829) ▶ `nv-swim-round-the-hull` ✅
 - 🚧 **Ship to shore and small-boat raids** (behaviors, ship): the landing force's commander plans waves (by time or on call), beach lanes and an exit
   line; a small ship answers as a support asset and creates the boats with their squads beside it — no soldiers stored on board; a gunboat covers the
   landing from the water, shifts its fire as the boats close, makes firing passes and drives through an ambush. ▶ `sr-ship-raid-quiet` ✅ ·

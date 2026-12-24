@@ -83,6 +83,82 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(carry >= 0 && m >= 0 && m < carry, $"{mover} must run before the carry: {string.Join(", ", order)}");
         }
 
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-14006</c> / closes <c>CE-3819</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §3 SA-R3) — A PARKED AIRCRAFT RIDES
+        /// A SAILING CARRIER. 📐 The defect, measured by backend on the real scenario: *"a UH-60 placed on the carrier's flight deck stayed at its
+        /// world point (x 1290, y 220, z ≈ 21) while the ship sailed away — hanging in the air"*, because NOTHING in the air path wrote
+        /// <see cref="Aboard"/> — only the walk / drive step and the put-down systems did.
+        /// <para>⭐ The airframe is PLACED (<c>Airborne</c> 1, the translator's default — "only a flying order lands them"), which is the case the
+        /// scenario uses and the only one that was broken: one its own model LANDED was always marked down by <c>FlightState</c>.</para>
+        /// 🔴 Red-proof: the <c>MarkAboard</c> call removed from <c>AirMotionSystem.Step</c> ⇒ no <c>Aboard</c>, the helicopter is left behind.
+        /// </summary>
+        [Fact]
+        public void CE14006_AParkedHelicopterOnASailingCarrier_IsAboardIt_AndRidesIt()
+        {
+            using var repo = Repo();
+            repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+            repo.RegisterComponent<Fdp.Toolkit.Motion.FlightState>();
+            repo.RegisterComponent<Fdp.Toolkit.Navigation.NavigationIntent>();
+            repo.RegisterComponent<Fdp.Toolkit.Navigation.NavigationStatus>();
+            repo.RegisterComponent<Fdp.Toolkit.Motion.FlightParams>();
+            repo.RegisterComponent<DoorState>();
+            repo.RegisterManagedComponent<TerrainObjectKey>();
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f });
+            var terrain = Flat();
+            repo.SetSingletonManaged(terrain);
+
+            // the REAL carrier deck (cvn65-flight-deck, floor +19.54 — CE-3818's measurement), under way
+            const float DeckZ = 19.54f;
+            var ship = repo.CreateEntity();
+            repo.AddComponent(ship, new FramedBuilding { Template = new FixedString32("cvn65-flight-deck") });
+            repo.AddComponent(ship, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            repo.AddComponent(ship, new NetworkIdentity { Value = 7777 });
+            repo.AddComponent(ship, new SimVelocity());   // ⭐ CE-14018 — she carries a real velocity, so the marker's stillness test is the RELATIVE one
+
+            var heli = repo.CreateEntity();
+            repo.AddComponent(heli, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
+            repo.AddComponent(heli, new Fdp.Toolkit.Motion.FlightState { Airborne = 1 });   // PLACED, never flown — CE-3819's case
+            repo.AddComponent(heli, Fdp.Toolkit.Motion.FlightParams.From(new Fdp.Toolkit.Tkb.Domain.FlightParamsDto()));
+            repo.AddComponent(heli, new Fdp.Toolkit.Navigation.NavigationIntent());
+            repo.AddComponent(heli, new Fdp.Toolkit.Navigation.NavigationStatus());
+            repo.AddComponent(heli, new SimTransform { Position = new Vector3(40f, 10f, DeckZ), Rotation = Quaternion.Identity });
+            repo.SetAuthority<SimTransform>(heli, true);
+            repo.AddComponent(heli, new SimVelocity());
+
+            var air = new Fdp.Toolkit.Motion.AirMotionSystem();
+            var carry = new CarrySystem();
+            const float dt = 1f / 60f;
+
+            air.Execute(repo, dt); carry.Execute(repo, dt);
+            Assert.True(repo.HasComponent<Aboard>(heli), "a helicopter standing on the carrier's deck must be aboard her");
+            Assert.Equal(ship, repo.GetComponent<Aboard>(heli).Frame.Resolve(repo));
+            var spot = repo.GetComponent<Aboard>(heli).Local;
+
+            // ── she sails 8 m/s for 2 s; the helicopter must go with her, not hang in the air ──
+            var v = new Vector3(8f, 0f, 0f);
+            for (int i = 0; i < 120; i++)
+            {
+                repo.Tick();
+                air.Execute(repo, dt);
+                var st = repo.GetComponent<SimTransform>(ship);
+                st.Position = st.Position.AsVector3 + v * dt;
+                repo.SetComponent(ship, st);
+                // ⭐⭐ CE-14018 — SHE CARRIES A REAL VELOCITY, and CarrySystem copies it onto what she carries (CarrySystem.cs:196). That is what
+                //   this rail was blind to: with the body's velocity left at zero, FlightGround.OnTheGround's stillness test (against the WORLD,
+                //   0.5 m/s) looked satisfied. In the product it is not — a helicopter carried at 8 m/s IS moving at 8 m/s — so the marker
+                //   un-marked it the moment she got under way and re-marked it once it had fallen behind: it was carried about half the frames.
+                repo.SetComponent(ship, new SimVelocity { Linear = v });
+                carry.Execute(repo, dt);
+                var want = Posed(repo, ship, spot);
+                var got = repo.GetComponent<SimTransform>(heli).Position.AsVector3;
+                Assert.True(Vector3.Distance(want, got) < 0.01f, $"frame {i}: {Vector3.Distance(want, got) * 100f:0.0} cm off her deck");
+                Assert.True(repo.HasComponent<Aboard>(heli), $"frame {i}: she is under way and it stopped being aboard — the CE-14018 oscillation");
+            }
+            Assert.True(repo.HasComponent<Aboard>(heli));
+            Assert.True(repo.GetComponent<SimTransform>(heli).Position.AsVector3.X > 55f, "she carried her 16 m; the old defect left the helicopter at x 40");
+        }
+
         /// <summary>
         /// ⭐ C4 ② (design §7.3) — a man STANDING on a frame moving at 70 m/s stays within 1 cm of his spot on its deck, every frame, with the real walker's
         /// step in the loop (his own step re-reads his place each tick, C3): frame start — he walks (stands), the frame moves, the carry puts him back on

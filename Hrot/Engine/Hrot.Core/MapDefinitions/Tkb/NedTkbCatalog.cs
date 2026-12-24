@@ -2471,6 +2471,9 @@ namespace Hrot.Map.Definitions.Tkb
             };
             static SeatDto Seat(Fdp.Toolkit.Behavior.Components.SeatRole role, float x, float y, float z, Fdp.Toolkit.Tkb.Domain.SeatPose pose, float facing = 0f, long startWith = 0L)
                 => new() { Role = role, X = x, Y = -y, Z = z, Pose = pose, FacingDegrees = facing, StartWith = startWith };
+            // ⭐ CE-13178 — the same, for a note that already gives y to the LEFT (the small-boats note)
+            static SeatDto AtPort(Fdp.Toolkit.Behavior.Components.SeatRole role, float x, float yLeft, float z, Fdp.Toolkit.Tkb.Domain.SeatPose pose, long startWith = 0L)
+                => Seat(role, x, -yLeft, z, pose, startWith: startWith);
 
             // ── the SWIFT boat (PCF Mk I): 15.4 × 4.5, draft 1.25, mast top 7.35; a twin .50 in the tub over the pilot house (seat 1's), a .50 aft (seat 2's) ──
             builder.DefineVehicle(TkbEntityTypes.Boat_Swift, "Swift boat (PCF)")
@@ -2542,11 +2545,11 @@ namespace Hrot.Map.Definitions.Tkb
 
             // ── the LANDING CRAFT (LCM): 16.1 × 4.9, draft 1.45, tower 3.6; a coxswain and troops standing in the well; a BOW RAMP (an opening) ──
             var lcm = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Open };
-            lcm.Seats.Add(Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, -5.97f, 0f, 2.65f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, startWith: TkbEntityTypes.Infantry_Rifleman));
+            lcm.Seats.Add(Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, -5.97f, 0f, 1.70f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, startWith: TkbEntityTypes.Infantry_Rifleman));
             foreach (float x in new[] { 5.13f, 3.63f, 2.13f })
                 foreach (float y in new[] { -1.2f, -0.4f, 0.4f, 1.2f })
                     if (lcm.Seats.Count < Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity)
-                        lcm.Seats.Add(Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, x, y, 1.22f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand));
+                        lcm.Seats.Add(Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, x, y, 0.27f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand));   // ⭐ CE-13178: a Stand seat is the FEET (CarrierDefDto SeatPose.Stand) — the IG note's hips 1.22 / 2.65 − 0.95
             builder.DefineVehicle(TkbEntityTypes.Boat_LandingCraft, "Landing craft (LCM)")
                 .WithVisual(TkbEntityTypes.Boat_LandingCraft, v => { v.SymbolCode = "SFSPCL---------"; v.ColorHex = "#626B66"; v.ShowLabel = true; })
                 .WithHull(TkbEntityTypes.Boat_LandingCraft, new Fdp.Toolkit.Tkb.Domain.HullParamsDto { MaxSpeedMps = 5f, TurnRateDeg = 8f, AccelMps2 = 0.5f, DraughtM = 1.45f })   // ⚠ design values (CE-13094 part 2)
@@ -2600,22 +2603,23 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithBehavior(TkbEntityTypes.Boat_Speed)
                 .WithDisType(TkbEntityTypes.Boat_Speed, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Boat_Speed));
 
-            // ── ⭐ CE-13118 (Small_Boat_Raids SR-2) the ASSAULT RHIB: 11.0 × 3.4, draught 0.6, console top 2.6; a coxswain at the console, a bow 7.62 mm MG worked by the gunner's
-            //    seat, 9 troops on the tubes (one squad) — ⚠ design values; the IG's kit is CE-13119 (unreal-ig) ──
+            // ── ⭐ CE-13118 (Small_Boat_Raids SR-2) the ASSAULT RHIB, moved to the real US Navy 7 m boat by CE-13178 (NOTE_UnrealIg_To_Backend_Small_Boats §①, the IG's
+            //    DA_Boat_RHIB7): 7.87 × 2.68, draught 0.4, mast top 2.08; a coxswain behind the console, a bow 7.62 mm MG worked by the gunner's seat, 9 troops (one squad).
+            //    The note's y is HROT's (left), hence AtPort ──
             var rhib = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Open };
-            rhib.Seats.Add(Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, -1.2f, 0f, 0.55f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, startWith: TkbEntityTypes.Infantry_Rifleman));   // 0 the coxswain
-            rhib.Seats.Add(Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Gunner, 3.9f, 0f, 0.6f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, startWith: TkbEntityTypes.Infantry_MachineGunnerPkm));   // 1 the bow gunner
-            // 2 the bow MG, aimed by seat 1: ±120° from the bow
+            rhib.Seats.Add(AtPort(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, -1.25f, 0f, 0.13f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, startWith: TkbEntityTypes.Infantry_Rifleman));   // 0 the coxswain
+            rhib.Seats.Add(AtPort(Fdp.Toolkit.Behavior.Components.SeatRole.Gunner, 2.05f, 0f, 0.13f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, startWith: TkbEntityTypes.Infantry_MachineGunnerPkm));   // 1 the bow gunner
+            // 2 the bow MG's mount point, aimed by seat 1: ±120° from the bow (⭐ no seat is inside the arc: the nearest, the men at x 1.6, bear ±138°)
             rhib.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = Fdp.Toolkit.Tkb.Domain.MountKinds.Pintle, OperatedBy = 1, NeedsGunner = true, GunnerFires = true,   // ⭐ CE-13148
-                                         StartWith = TkbEntityTypes.WeaponSystem_PintleMg, X = 4.4f, Y = 0f, Z = 1.25f, TraverseMinDeg = -120f, TraverseMaxDeg = 120f });
-            foreach (float x in new[] { 2.4f, 1.2f, 0.0f, -2.4f })   // the troops astride the tubes, both sides
-                foreach (float y in new[] { 1.25f, -1.25f })
-                    if (rhib.Seats.Count < 11) rhib.Seats.Add(Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, x, y, 0.55f, Fdp.Toolkit.Tkb.Domain.SeatPose.Sit));
-            rhib.Seats.Add(Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, -3.6f, 0f, 0.55f, Fdp.Toolkit.Tkb.Domain.SeatPose.Sit));   // the ninth, at the stern
+                                         StartWith = TkbEntityTypes.WeaponSystem_PintleMg, X = 2.70f, Y = 0f, Z = 1.05f, TraverseMinDeg = -120f, TraverseMaxDeg = 120f });
+            foreach (float x in new[] { 1.60f, 0.60f, -0.40f, -1.40f })   // 3 … 10 the troops astride the tubes, port then starboard
+                foreach (float y in new[] { 1.00f, -1.00f })
+                    rhib.Seats.Add(AtPort(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, x, y, 0.95f, Fdp.Toolkit.Tkb.Domain.SeatPose.Sit));
+            rhib.Seats.Add(AtPort(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, -2.35f, 0f, 0.80f, Fdp.Toolkit.Tkb.Domain.SeatPose.Sit));   // 11 the ninth, on the engine box
             builder.DefineVehicle(TkbEntityTypes.Boat_AssaultRhib, "Assault RHIB")
                 .WithVisual(TkbEntityTypes.Boat_AssaultRhib, v => { v.SymbolCode = "SFSPCU---------"; v.ColorHex = "#3C4148"; v.ShowLabel = true; })
-                .WithHull(TkbEntityTypes.Boat_AssaultRhib, new Fdp.Toolkit.Tkb.Domain.HullParamsDto { MaxSpeedMps = 25f, TurnRateDeg = 30f, AccelMps2 = 3f, DraughtM = 0.6f })   // ⚠ design values (SR-2)
-                .WithBodyGeometry(TkbEntityTypes.Boat_AssaultRhib, Hull(11.0f, 3.4f, 0.6f, 2.6f))
+                .WithHull(TkbEntityTypes.Boat_AssaultRhib, new Fdp.Toolkit.Tkb.Domain.HullParamsDto { MaxSpeedMps = 17f, TurnRateDeg = 35f, AccelMps2 = 3f, DraughtM = 0.4f })   // ⚠ design values (CE-13178: a real 7 m RHIB makes 30-35 kn)
+                .WithBodyGeometry(TkbEntityTypes.Boat_AssaultRhib, Hull(7.87f, 2.68f, 0.4f, 2.08f))
                 .WithCombat(TkbEntityTypes.Boat_AssaultRhib, c =>
                 {
                     c.ArmorFront = 2; c.ArmorSide = 2; c.ArmorRear = 2; c.ArmorTop = 0;   // ⚠ design: a GRP hull and rubber tubes
@@ -2626,6 +2630,61 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithFaction(TkbEntityTypes.Boat_AssaultRhib, 1)
                 .WithBehavior(TkbEntityTypes.Boat_AssaultRhib)
                 .WithDisType(TkbEntityTypes.Boat_AssaultRhib, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Boat_AssaultRhib));
+
+            // ── ⭐⭐ CE-13178 (NOTE_UnrealIg_To_Backend_Small_Boats §②) the three SMALL INFLATABLES, unarmed: sizes, water lines and seats are the IG's kits
+            //    (DA_Boat_Inflatable / _AssaultBoat / _Zodiac), y to the LEFT. ⚠ DESIGN values, not sourced: speeds (rescue ~8, CRRC ~10, fast RIB ~20 m/s),
+            //    turn, acceleration, health, sensor range, faction (the rescue boat neutral) ──
+            const Fdp.Toolkit.Behavior.Components.SeatRole Helm = Fdp.Toolkit.Behavior.Components.SeatRole.Driver;
+            void SmallBoat(long type, string name, string color, byte faction, Fdp.Toolkit.Tkb.Domain.HullParamsDto hull,
+                float length, float beam, float draft, float top, float eye, (float X, float Y, float Z)[] seats, int standingHelm = -1)
+            {
+                var carrier = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Open };
+                for (int i = 0; i < seats.Length; i++)
+                    carrier.Seats.Add(AtPort(i == 0 ? Helm : Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, seats[i].X, seats[i].Y, seats[i].Z,
+                        i == standingHelm ? Fdp.Toolkit.Tkb.Domain.SeatPose.Stand : Fdp.Toolkit.Tkb.Domain.SeatPose.Sit));
+                builder.DefineVehicle(type, name)
+                    .WithVisual(type, v => { v.SymbolCode = "SFSPCU---------"; v.ColorHex = color; v.ShowLabel = true; })
+                    .WithHull(type, hull)
+                    .WithBodyGeometry(type, Hull(length, beam, draft, top))
+                    .WithCombat(type, c =>
+                    {
+                        c.ArmorFront = 1; c.ArmorSide = 1; c.ArmorRear = 1; c.ArmorTop = 0;   // ⚠ design: rubber tubes
+                        c.MaxHealth = 150; c.BlastSusceptibility = 1f; c.EyeHeight = eye; c.SensorRange = 1500;
+                    })
+                    .WithCarrier(type, carrier)
+                    .WithSignatures(type, Heard(400f, SoundSourceClass.WheeledEngine))
+                    .WithFaction(type, faction)
+                    .WithBehavior(type)
+                    .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
+            }
+
+            SmallBoat(TkbEntityTypes.Boat_RescueInflatable, "Rescue inflatable", "#B3322C", 3,
+                new() { MaxSpeedMps = 8f, TurnRateDeg = 30f, AccelMps2 = 2f, DraughtM = 0.18f },
+                4.90f, 2.42f, 0.18f, 0.98f, 1.2f, new[]
+                {
+                    (-1.35f, -0.93f, 0.55f), (-1.35f, 0.93f, 0.55f),     // 0 the helmsman by the tiller, 1 across from him
+                    (-0.62f, 0.35f, 0.32f), (-0.62f, -0.35f, 0.32f),     // the aft thwart
+                    (0.75f, 0.35f, 0.32f), (0.75f, -0.35f, 0.32f),       // the forward thwart
+                    (0.05f, 0.93f, 0.55f), (0.05f, -0.93f, 0.55f),       // the tubes amidships
+                });
+            SmallBoat(TkbEntityTypes.Boat_Crrc, "Combat rubber raiding craft (CRRC)", "#3A3E42", 1,
+                new() { MaxSpeedMps = 10f, TurnRateDeg = 35f, AccelMps2 = 2.5f, DraughtM = 0.27f },
+                4.02f, 1.80f, 0.27f, 0.58f, 1.0f, new[]
+                {
+                    (-1.25f, -0.68f, 0.41f), (-1.25f, 0.68f, 0.41f),     // 0 the coxswain by the outboard
+                    (-0.40f, 0.68f, 0.41f), (-0.40f, -0.68f, 0.41f),
+                    (0.45f, 0.68f, 0.41f), (0.45f, -0.68f, 0.41f),
+                    (1.25f, 0.62f, 0.45f), (1.25f, -0.62f, 0.45f),       // forward, where the tubes close in
+                });
+            SmallBoat(TkbEntityTypes.Boat_FastRib, "Fast RIB", "#4A4F55", 1,
+                new() { MaxSpeedMps = 20f, TurnRateDeg = 35f, AccelMps2 = 3.5f, DraughtM = 0.20f },
+                4.66f, 1.68f, 0.20f, 1.18f, 1.6f, new[]
+                {
+                    (-0.95f, 0f, 0.05f),                                 // 0 the driver, standing behind the console — a Stand seat is his FEET (CarrierDefDto SeatPose.Stand): the note's hips 1.00 − 0.95 = the floor
+                    (0.20f, 0f, 0.60f), (0.75f, 0f, 0.60f),              // the jockey seats
+                    (-1.45f, 0.25f, 0.44f), (-1.45f, -0.25f, 0.44f),     // the stern bench
+                    (1.40f, 0.62f, 0.57f), (1.40f, -0.62f, 0.57f),       // the tubes forward
+                }, standingHelm: 0);
 
             // ── ⭐⭐ CE-3818 the AIRCRAFT CARRIER (USS Enterprise, CVN-65; NOTE_UnrealIg_To_Backend_Carrier_Deck): 342.3 × 43.3 at the water line, draught 11.0, the hull up to the
             //    flight deck at +19.54 — the body a round meets (the island, mast and overhanging deck are not in it; the island stands on the deck as template walls). A bridge

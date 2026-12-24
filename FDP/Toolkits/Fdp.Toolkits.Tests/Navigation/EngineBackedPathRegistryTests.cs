@@ -63,6 +63,25 @@ namespace Fdp.Toolkit.Navigation.Tests
             Assert.Equal(10, summary.RouteHandle);
         }
 
+        /// <summary>⭐⭐ <c>CE-3824</c> (DESIGN_Swimmers_On_The_Navmesh §9 T5) — THE WATER MARK REACHES THE WALKER'S WAYPOINT: a leg registered with <c>Surface</c> Water reads back as
+        /// <see cref="SurfaceType.Water"/> through every copy the registry makes (the whole path, a slice, the replan-aware read). 🔴 Red-proof: the registry's <c>Generic</c> hard-code back ⇒ red.</summary>
+        [Fact]
+        public void CE3824_TheWaterMark_ReachesTheWaypoint()
+        {
+            _pool.RegisterTrajectoryWithKey(new[] { new Vector3(0f, 0f, 0f), new Vector3(0f, 10f, 0f), new Vector3(0f, 30f, 0f) }, 21, null, new byte[] { (byte)SurfaceType.Water, 0, 0 });
+            _registry.Register(21, 2);
+            var buf = new NavWaypoint[4];
+            Assert.True(_registry.TryGetWaypoints(21, buf.AsSpan(), out int n));
+            Assert.Equal(3, n);
+            Assert.Equal(SurfaceType.Water, buf[0].Surface);
+            Assert.Equal(SurfaceType.Generic, buf[1].Surface);
+            Assert.True(_registry.TryGetWaypointsSlice(21, 0, 2, buf.AsSpan(), out int m) && m == 2);
+            Assert.Equal(SurfaceType.Water, buf[0].Surface);
+            Assert.True(_registry.TryGetWaypoints(21, 2, buf.AsSpan(), out _));
+            Assert.Equal(SurfaceType.Water, buf[0].Surface);
+            Assert.Equal(TraversalKind.Walk, buf[0].Traversal);   // ⛔ not a crossing kind
+        }
+
         [Fact]
         public void TryGetWaypoints_PositionsMatchTrajectory()
         {

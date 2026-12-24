@@ -168,3 +168,32 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 
 ### `2026-12-23` new session — S-0
 - ✅ CE-3822 swimmer S-0: the tile cache rejected (API: one cell size, mutates its mesh, solid-box obstacles, own pipeline); copy-on-write at the mesh level chosen — bake 8–26 ms, assembly 4–5 ms, two nodes identical; today's path 3.7 s / 1 GB per refresh (CE-3823 boats' layers 2.4 s; unchanged tiles re-made from bytes 1.1–1.3 s). Design §4 ①; S-3 READY. Next: S-1.
+
+### `2026-12-23 23:13` wake-up 1
+- the swimmer area is DESIGNED end to end (S-5 §8 + the third review §9, `cce16e66ce`); the open-water steering is shared with terrain's open-sea ships (notes to terrain sent).
+- new for backend: `NOTE_UnrealIg_To_Backend_Small_Boats.md` (unreal-ig) — the Assault RHIB (TKB 131) to the real 7.87 × 2.68 m model + seats, and three small inflatables ⇒ queued after S-1 (catalog work, no other lane has started it).
+- ⏳ IN PROGRESS: **S-1** (the band's water in the infantry mesh + `MaySwim` + the `Surface` plumbing + the entry pass, together).
+
+### `2026-12-24 01:13` wake-up 3
+- ✅ **S-1 DONE** (CE-3824, `c23409325e` `04f7d04194` `02bfb4cd76`): band water in the infantry mesh by depth, `MaySwim` (DDS), the `Surface = Water` mark through the pool to the walker, the deck rule; `nv-unordered-no-swim` + `nv-archipelago` PASS; 7 boat regressions PASS; 600 m crossing = 970 expansions. Filed CE-3825 (committed terrains' prebuilt tiles miss in the band). Reviewed: the diff (MaySwim from what was ordered; the walker's water-leg check 0 B).
+- ✅ small boats closed — the coordinator built them (CE-13178, `77f95a2a13`, `0ccc839a7a`); dropped from my queue.
+- terrain's sparse-terrain seams answered (note + Swimmers §8.2 ⑩ ⑪); vehicle fords (D3) → DECISIONS with a lean. S-5 now waits on terrain's B1 (`WaterRoute`).
+- ⏳ NEXT: **S-2** (shore links).
+
+### `2026-12-24 03:xx` S-2 done
+- ✅ **S-2 DONE** (CE-3826, `cc04086534` … `520f9edb12`): `ShoreLinks` climb-out / drop-in pairs every 5 m where the edge step is > 0.5 m and the land ≤ 2.5 m above the water, flag `Shore` opened by `WithWater()`, crossed as `OverSide`; a swimmer already on the band is planned on the mesh (R7's start half, pulled forward; the bank route kept near vessels until S-3). `nv-quay-climb` PASS; 9 boat / swim scenarios PASS; coast 1 044 links, bake cost not measurable. Filed CE-3827 (terrain: the lagoon island is part of the carved bed, no water edge — unreachable). Two calls in DECISIONS (CE-3826).
+- ⏳ NEXT: **CE-3823** (the factory re-bakes the boats' layers on every bake, regardless of `Layers`).
+
+### `2026-12-24` CE-3823 done
+- ✅ **CE-3823 DONE** (`59e3cbf9a4`): boats' layers baked only when `Layers` asks (default now all four; every production caller unchanged; `RecastFrameNavmeshes` infantry-only), and reused on a dirty rebuild. Coast, a 60 × 10 m hull per rebuild: infantry-only 0.62–0.89 s / ~50 MB (was 3.7 s / ~1 GB). Filed **CE-3828**: the VEHICLE layer's dirty rebuild costs ~1.5 s / ~670 MB (13× infantry), cause unknown.
+- ⏳ NEXT: **S-3** (the hull carve — its own copy-on-write path reusing the previous snapshot's tiles; target < 100 ms per refresh).
+
+### `2026-12-24` S-3 built (review open)
+- 🟡 **S-3 BUILT** (CE-3829, `3d32d4fda1`): `HullCarveSystem` (own sim-time loop, last published sample ≤ k·20 − 2 s, quantised, walls minus openings, swept aft / abeam) + `NavmeshCut` (copy-on-write of the infantry layer; untouched tiles copied, detail + BV shared; a new provider swapped). Coast: median ~39 ms / refresh (7 of 8 under 100 ms), 30–35 MB per refresh (filed **CE-3830**), 0 B on query threads, old snapshot byte-identical. `nv-swim-round-the-hull` PASS + 10 regressions; stepped-hash 1/4/8 equal. Seven calls in DECISIONS (CE-3829).
+- ⚠ review: 21 Fdp.Toolkits.Tests reds not yet checked against base (type-audit lists among them) + the owner's loopback fall-back — sent back to the worker; then **S-6** (CE-3831).
+
+### `2026-12-24` S-3 accepted, S-6 done
+- ✅ **S-3 ACCEPTED** (CE-3829): 20 of the 21 suite reds red at base `63b7a21985`; the 21st is a pre-existing id clash (filed **CE-3832**: a test fixture on production id 495). The loopback gap fixed (`389284de18`): the owner's `NetworkTransform` holds the sample exactly as sent ⇒ the cut is identical with loopback on or off (rail in `AQ107D_*`).
+- ✅ **S-6 DONE** (CE-3831, `6c1c606cdd`): the bank splice retired inside the band (`PathfindingSolverSystem.InBand`); kept for anything on a deck over the water and outside the band; 12 scenarios PASS. One call in DECISIONS (a man on a deck keeps the bank route too).
+- ⏸ **S-5 waits on terrain's B1** (`WaterRoute`, Swimmers §8.2 ⑩) — not built with a planner of its own.
+- ⏳ NEXT: **CE-3817** (air-defence vehicles' body-part profile) → CE-3830 (the carve's 35 MB per refresh) → CE-3828 (the vehicle layer's 1.5 s rebuild) → CE-3734.

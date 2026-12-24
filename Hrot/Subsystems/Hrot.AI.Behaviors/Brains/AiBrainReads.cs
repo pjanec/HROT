@@ -47,8 +47,8 @@ namespace Hrot.AI.Behaviors.Brains
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Scenario.MacroExpansionStatus>();       // InsertMacro — the expansion's state
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Scenario.RefKey>();                     // MemberEvaluation.Names — a member's key
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Terrain.Minefield>();               // ⭐ CE-4624 MS-B2 — a recon reads the field's parameters (nobody writes them in the phase)
-            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.Lean>();   // ⭐ CE-6606 (ui; found walking tutorial T9, R-4436) — a diving FPV aims at its TARGET's lean (AirAttackNodes.Dive → AimPoint.Middle → Leans.Of);
-            //   each man writes his own Lean in the phase, so the target's is served from the tick-start view (a one-tick lag in the aim). 📐 tut-9-underground under HROT_READ_CHECK=1: an unhandled throw at 33 s
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.Lean>();                     // ⭐ CE-2601 ① (behaviors) + CE-6606 (ui, tutorial T9) — a drone scores a target's lean (DroneTargets.Score) and a diving FPV aims at it (AirAttackNodes.Dive → AimPoint.Middle → Leans.Of); each man writes his own in the phase ⇒ a tick-start read
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Navigation.NavigationIntent>();     // ⭐ CE-2601 ② — a stick reads its carrier's drop leg (AirborneDrill.DropLeg); the carrier writes its own ⇒ a tick-start read
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Navigation.NavigationStatus>();      // ⭐ CE-2439 — a commander reads a member's route state (hill attack); nobody writes it in the phase
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Perception.Components.TargetMemory>();  // ⭐ CE-4621 MC-4 — a dash bike's lookout reads its riders' memory (last tick)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.SkillAmplifier>();        // SetSkillAmplifier — the verdict's read of the amplifier

@@ -945,6 +945,7 @@ namespace CarKinem.Systems
             //   bent by avoidance, every step was held there and he stood at speed 3 for the rest of the run.
             Vector2? keptPlanar = null;
             if (person && dt > 0f && bent
+                && !(_aboard && repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(entity))   // ⭐ CE-3824 — the WORLD mesh is not the floor of a man aboard a moving building (the band's water and rim lie under a beached craft's deck); its walls are traced (CE-3607)
                 && repo.HasSingletonManaged<Fdp.Toolkit.Navigation.INavmeshProvider>())
             {
                 var navmesh = repo.GetSingletonManaged<Fdp.Toolkit.Navigation.INavmeshProvider>()!;
@@ -1205,6 +1206,26 @@ namespace CarKinem.Systems
         /// <c>ClimbModifier</c>), 0 ⇒ his own default: every walker check during a move asks with the move's own mask, never a per-entity default.</summary>
         private static uint MoveMask(EntityRepository repo, Entity e)
             => repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.NavigationIntent>() && repo.HasComponent<Fdp.Toolkit.Navigation.NavigationIntent>(e) ? repo.GetComponentRO<Fdp.Toolkit.Navigation.NavigationIntent>(e).LayerMask : 0u;
+
+        /// <summary>⭐ CE-3824 — how far ahead of / behind his progress (m) a leg marked Water still counts as the one he is stepping on (the walker's progress lags his body a little).</summary>
+        private const float WaterLegReachM = 2f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R4) — is the leg of his path he is stepping on marked <see cref="Fdp.Toolkit.Navigation.SurfaceType.Water"/>
+        /// (the planner's mark: the leg enters or runs in water)? Reads his own trajectory in the pool; allocation-free.
+        /// </summary>
+        private bool OnWaterLeg(in NavState nav)
+        {
+            if (!_trajectoryPool.TryGetTrajectory(nav.TrajectoryId, out var traj)) return false;   // as TryBeginClimb: the path he follows, whatever drives his step
+            var wps = traj.Waypoints;
+            for (int i = 0; i + 1 < wps.Length; i++)
+            {
+                if (wps[i + 1].CumulativeDistance < nav.ProgressS - WaterLegReachM) continue;
+                if (wps[i].CumulativeDistance > nav.ProgressS + WaterLegReachM) break;
+                if (wps[i].Surface == (byte)Fdp.Toolkit.Navigation.SurfaceType.Water) return true;
+            }
+            return false;
+        }
 
         /// <summary>
         /// ⭐ <c>CE-13062</c> (A1) — his path's next CLIMB mark is within <see cref="Fdp.Toolkit.Navigation.LinkTraversals.StartReachM"/>: the climb
@@ -1482,21 +1503,9 @@ namespace CarKinem.Systems
         /// </summary>
         private void MarkAboard(EntityRepository repo, Entity entity, Vector3 at, float yaw)
         {
-            int i = _frames == null ? -1 : Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(_frames, at, AboardFloorTolerance);
-            bool has = repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(entity);
-            if (i < 0)
-            {
-                if (!has) return;
-                if (t_ctx is { } c0) c0.Commands.RemoveComponent<Fdp.Toolkit.Terrain.Aboard>(entity); else repo.RemoveComponent<Fdp.Toolkit.Terrain.Aboard>(entity);
-                return;
-            }
-            ref readonly var f = ref _frames![i];
-            float local = yaw - f.Yaw;
-            local = MathF.IEEERemainder(local, 2f * MathF.PI);
-            var value = new Fdp.Toolkit.Terrain.Aboard { Frame = Fdp.Toolkit.Replication.EntityRef.Of(repo, f.Entity), Local = f.ToLocal(at), LocalYaw = local };
-            if (has) repo.SetComponent(entity, value);
-            else if (t_ctx is { } c) c.Commands.AddComponent(entity, in value);
-            else repo.AddComponent(entity, value);
+            // ⭐ CE-14006 — the ONE marker, shared with the air step (Fdp.Toolkit.Terrain.AboardMarking): a walker's feet ARE his position,
+            //   so he is probed where he stands. ⛔ Not a second copy: an aircraft on a carrier's deck must be marked by this same rule.
+            Fdp.Toolkit.Terrain.AboardMarking.Mark(repo, entity, _frames, at, yaw, AboardFloorTolerance, t_ctx);
         }
 
         /// <summary>⭐ CE-4040 / CE-3796 — the door funnel's aim (world XY) for a man at <paramref name="at"/> in reach of a door on his path (the terrain's, or a
@@ -1631,7 +1640,8 @@ namespace CarKinem.Systems
             {
                 var from = new Vector2(tf.Position.X, tf.Position.Y);
                 // ⭐ CE-3736 (§9d BW-3) — except a MAN whose move ENDS in the water: ordered to swim, or to board a boat — he wades in (the swim rule takes over)
-                bool ordered = person && water.Contains(new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y));
+                // ⭐⭐ CE-3824 (DESIGN_Swimmers_On_The_Navmesh §1 R4) — or a man whose PATH is marked to enter the water here (a ford, an island hop: the leg he walks is marked Water by the planner)
+                bool ordered = person && (water.Contains(new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y)) || OnWaterLeg(in nav));
                 if (!ordered && water.Contains(pos2D) && !water.Contains(from)
                     && (swimming != 0 || z <= _terrainWorld.GroundHeightAt(pos2D.X, pos2D.Y) + HumanGait.OnFloorTolerance)   // ⭐ CE-3736 — a step that would make him SWIM counts too: his z is the surface then, not the bed (without it a man pushed off a deck into deep water swam away — CE-4695's case)
                     && !_terrainWorld.InVolume(new Vector3(pos2D.X, pos2D.Y, z)))   // ⭐ CE-3593 (A3) — a man inside a buried volume (a tunnel under the river) is under it, not wading into it

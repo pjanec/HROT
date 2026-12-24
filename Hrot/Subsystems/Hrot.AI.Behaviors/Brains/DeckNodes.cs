@@ -69,7 +69,8 @@ namespace Hrot.AI.Behaviors.Brains
                 {
                     if (p.Walking != 1) p.Walks = 0;
                     if (p.Walks >= EmbarkNodes.MaxWalks) { p.Walking = 0; p.Walks = 0; return NodeStatus.Failure; }
-                    if (!LocomotionMoveTo.Issue(world, self, foot, speed, ArriveM, onSurface: true, source: MoveSource.Embark)) return NodeStatus.Failure;
+                    if (!LocomotionMoveTo.Issue(world, self, foot, speed, ArriveM, onSurface: true, source: MoveSource.Embark,
+                                                layerMask: Embarkation.BoardingWaterMask(world, vehicle))) return NodeStatus.Failure;   // ⭐ CE-3824 (R3 ②)
                     p.Walking = 1; p.WalkTo = foot; p.Walks++;
                     return NodeStatus.Running;
                 }

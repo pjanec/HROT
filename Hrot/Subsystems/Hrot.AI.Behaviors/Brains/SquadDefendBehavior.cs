@@ -712,7 +712,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// so "all within 4 m in the same frame" held for no frame in 4½ minutes while every man was at his post.</summary>
         private static unsafe void Manned(ref SquadDefendParams p, in SquadPlayContext ctx)
         {
-            if (p.Posts.ReportedSet != 0) return;
+            // ⭐ CE-2604 — Reached is kept up after Set too: DA-38 (Displace) and CE-7007 (ShootAndMove) read it for a man moved after Set
             bool all = true;
             for (int i = 0; i < ctx.Roster.Count && i < DefencePosts.Capacity; i++)
             {
@@ -720,7 +720,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (Vector3.Distance(ctx.At(m), p.Posts.Point(p.Posts.PostOf[i])) <= PostRadius) p.Posts.Reached[i] = 1;
                 all &= p.Posts.Reached[i] != 0;
             }
-            if (!all) return;
+            if (!all || p.Posts.ReportedSet != 0) return;
             p.Posts.ReportedSet = 1;
             Report(in ctx, p.Position, ProgressKind.Set);
         }
@@ -737,6 +737,10 @@ namespace Hrot.AI.Behaviors.Brains
                 if (last <= p.Posts.LastSense[i]) continue;
                 p.Posts.LastSense[i] = last;
                 if (ctx.Now - p.Posts.MovedAt[i] < DisplacedGraceSeconds) continue;   // ⭐ CE-2304 (DA-56) — still moving to it
+                // ⭐ CE-2604 (DA-56) — …and until he has REACHED it: rounds at a man still crossing to his post say nothing of the post. 📐 tut-m1-ground:
+                //   the approach under fire (drops, bounds — CE-13015) takes 30–45 s, so the 10 s grace ran out on the way and a wounded man was sent to
+                //   four posts in 80 s, restarting his move in the open each time
+                if (p.Posts.Reached[i] == 0) continue;
                 int alternate = AlternateOf(ref p, in ctx, i);
                 if (alternate < 0) continue;
                 p.Posts.PostOf[i] = (byte)alternate;

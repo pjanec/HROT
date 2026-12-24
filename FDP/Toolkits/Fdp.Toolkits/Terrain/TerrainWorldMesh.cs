@@ -207,6 +207,10 @@ namespace Fdp.Toolkit.Terrain
 
         /// <summary>The ground grid's layout: its corner, its far corner, its cell and its cell counts — the ONE rule <see cref="AddGround"/> lays the
         /// ground out by and <see cref="BuildApron"/> meets its edge by (same edge vertices ⇒ no crack between them).</summary>
+        /// <summary>⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R1) — the ground grid exactly as the ground mesh lays it (origin, extent, cell, counts): the shore
+        /// band's water fills the very cells the water cut out of the ground, so the two meet with no gap and no overlap.</summary>
+        public static (Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny) GroundCells(TerrainWorld world) => GroundLayout(world, DefaultCellSize(world));
+
         private static (Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny) GroundLayout(TerrainWorld world, float cell)
         {
             var min = world.BoundsMin;

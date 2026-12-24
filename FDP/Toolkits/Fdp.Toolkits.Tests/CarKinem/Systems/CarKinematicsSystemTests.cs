@@ -1763,6 +1763,82 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3826</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R2) — A SWIMMER CLIMBS OUT ONTO THE QUAY BY THE SHORE LINK: his path from mid-river to the 1.65 m quay top
+        /// (planned on the real mesh, its link waypoint marked <see cref="Fdp.Toolkit.Navigation.TraversalKind.OverSide"/>) is walked — he swims to the link, climbs out over it (the OverSide
+        /// crossing, hands busy), and walks on to the top. 🔴 Red-proof: OverSide not a man's crossing ⇒ he stays in the water at the wall.
+        /// </summary>
+        [Fact]
+        public void CE3826_ASwimmerClimbsOutOntoTheQuay_ByTheShoreLink()
+        {
+            var (world, nav) = Fdp.Toolkits.Tests.Navigation.Recast.NavalLayerTests.Quay();
+            var wp = new Fdp.Toolkit.Navigation.NavWaypoint[128];
+            int n = nav.PlanPath(new Vector3(8.5f, 0.5f, -0.15f), new Vector3(30.5f, 0.5f, 1.5f), wp, (uint)Fdp.Toolkit.Navigation.NavLayerMask.Infantry
+                | Fdp.Toolkit.Navigation.NavLayerSelection.LadderModifier | Fdp.Toolkit.Navigation.NavLayerSelection.WaterModifier);
+            Assert.True(n >= 2);
+            var route = new Vector3[n]; var kinds = new byte[n];
+            for (int i = 0; i < n; i++) { route[i] = wp[i].Position; kinds[i] = (byte)wp[i].Traversal; }
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 2f, startSpeed: 0f, facing: SimMath.FacingEast, vehicle: VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            void Reg<T>() where T : unmanaged { if (!repo.IsComponentTypeRegistered<T>()) repo.RegisterComponent<T>(); }
+            Reg<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(); Reg<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(); Reg<Fdp.Toolkit.Navigation.LinkTraversal>();
+            if (!repo.Bus.IsRegistered<Fdp.Toolkit.Navigation.OffMeshTraversalEndedEvent>()) repo.RegisterEvent<Fdp.Toolkit.Navigation.OffMeshTraversalEndedEvent>();
+            if (!repo.Bus.IsRegistered<Fdp.Toolkit.Navigation.OffMeshTraversalStartedEvent>()) repo.RegisterEvent<Fdp.Toolkit.Navigation.OffMeshTraversalStartedEvent>();
+            repo.AddComponent(e, new Hrot.MuscleCharacter.Animation.Components.StanceStatus());
+            repo.AddComponent(e, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
+            pool.RegisterTrajectoryWithKey(route, 9, kinds);
+            ref var tf0 = ref repo.GetComponentRW<SimTransform>(e);
+            tf0.Position = route[0];
+            ref var nav0 = ref repo.GetComponentRW<NavState>(e);
+            nav0.TrajectoryId = 9;
+            nav0.FinalDestination = route[^1];
+            nav0.ArrivalRadius = 0.5f;
+            repo.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            repo.SetSingletonManaged(world);
+            var spatial = new SpatialHashSystem();
+            var kin     = new CarKinematicsSystem(pool);
+            bool climbed = false;
+            for (int i = 0; i < 60 * 60; i++)
+            {
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                climbed |= repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(e) && repo.GetComponent<Fdp.Toolkit.Navigation.LinkTraversal>(e).Kind == Fdp.Toolkit.Navigation.TraversalKind.OverSide;
+            }
+            var at = repo.GetComponent<SimTransform>(e).Position;
+            Assert.True(climbed, "he climbed out over the shore link");
+            Assert.True(at.X > 29f && MathF.Abs(at.Z - 1.5f) < 0.3f, $"on the quay top, at ({at.X:F1}, {at.Y:F1}, {at.Z:F2})");
+            pool.Dispose();
+            repo.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R4) — A LEG MARKED WATER IS WADED: the same man as CE-4695's, sent across the same river (y 10–20) to dry
+        /// land beyond it, whose path marks the leg into it <c>Surface</c> Water (a ford order's path) walks in, crosses and comes out at the far side; an unmarked path still stops at the bank
+        /// (CE-4695's own rail). 🔴 Red-proof: <c>OnWaterLeg</c> ⇒ false ⇒ he stops at the bank.
+        /// </summary>
+        [Fact]
+        public void CE3824_ALegMarkedWater_IsWaded_AcrossTheRiver()
+        {
+            var world = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-50,-50,50,50],"groundZ":0},"features":[""" +
+                """{"type":"Feature","properties":{"kind":"surface","surface":"water"},"geometry":{"type":"Polygon","coordinates":[[[-20,10],[20,10],[20,20],[-20,20],[-20,10]]]}}]}""", "river");
+            var route = new[] { new Vector3(0f, 0f, 0f), new Vector3(0f, 30f, 0f) };
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 2f, startSpeed: 0f, facing: SimMath.FromYaw(MathF.PI / 2f), vehicle: VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            pool.RegisterTrajectoryWithKey(route, 9, null, new byte[] { (byte)Fdp.Toolkit.Navigation.SurfaceType.Water, 0 });
+            ref var tf0 = ref repo.GetComponentRW<SimTransform>(e);
+            tf0.Position = route[0];
+            ref var nav0 = ref repo.GetComponentRW<NavState>(e);
+            nav0.TrajectoryId = 9;
+            nav0.FinalDestination = route[^1];
+            nav0.ArrivalRadius = 0.5f;
+            repo.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            repo.SetSingletonManaged(world);
+            var spatial = new SpatialHashSystem();
+            var kin     = new CarKinematicsSystem(pool);
+            for (int i = 0; i < 40 * 60; i++) { spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); }
+            float y = repo.GetComponent<SimTransform>(e).Position.Y;
+            Assert.True(y > 29f, $"waded the river to y {y:F2}");
+            pool.Dispose();
+            repo.Dispose();
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13095</c> (📄 docs/designs/naval/DESIGN_Water_And_Boats.md §5, §9c; NV-1) — A MAN OUT OF HIS DEPTH SWIMS: put in a sea 2 m deep (level 2 over ground 0,
         /// y 0…20) and sent north to dry land, he swims at no more than 0.7 m/s ON the surface (z 2) with his stance marked Swimming and his hands busy (no fire), then
         /// stands up in the 0.9 m shallows and WADES (on the bed, ≤ 1 m/s, unmarked — user: "he should stand up when the depth allows for it and be wading"), then walks out onto the land. 🔴 Red-proofs: the swim rule dropped ⇒ he walks the bed at 2 m/s; the flag never written ⇒ no Swimming.

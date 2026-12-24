@@ -3963,6 +3963,33 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-2604</c> (DA-56) — a man still CROSSING to his post is not moved on by the fire he crosses: past the grace, three rounds at him
+        /// 11 m short of it send nothing; once he has reached it, three more move him to his alternate. 📐 <c>tut-m1-ground</c>: a wounded man's
+        /// approach under fire took longer than the grace and he was given four posts in 80 s. ✅ Red-proof: the reached check dropped ⇒ the
+        /// rounds on the way send him on.
+        /// </summary>
+        [Fact]
+        public void CE2604_AManStillCrossingToHisPost_IsNotMovedOnByTheFireHeCrosses_OnlyOnceHeHoldsIt()
+        {
+            var s = new Squad(members: 3);
+            var first = PostedAndRunning(s);
+            RoundAt(s, first); RoundAt(s, first);
+            s.Teleport(first, new Vector3(0, 20, 0));   // ⚠ off his post first: the fixture's alternate (0,9) is 4 m from (0,5) — within PostRadius, so he would count as there at once
+            RoundAt(s, first);
+            Assert.Equal(new Vector3(0, 9, 0), s.LastOrders()[first].Objective);   // DA-38: displaced to (0,9) — he is 11 m short of it
+
+            for (int i = 0; i < (int)(SquadDefendPlay.DisplacedGraceSeconds / 0.016f) + 5; i++) s.Tick();
+            s.Orders.Clear();
+            RoundAt(s, first); RoundAt(s, first); RoundAt(s, first);
+            Assert.False(s.LastOrders().TryGetValue(first, out var sent) && sent.Objective != new Vector3(0, 9, 0), "past the grace, still crossing: he keeps his post");   // ★
+
+            s.Teleport(first, new Vector3(0, 9, 0));
+            s.Tick();
+            RoundAt(s, first); RoundAt(s, first); RoundAt(s, first);
+            Assert.Equal(new Vector3(0, 5, 0), s.LastOrders()[first].Objective);   // holding it now: untenable ⇒ the alternate
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-2275</c> D-2c (DA-21, DA-43) — a seen enemy 25 m behind the posts, outside every man's arc, FLANKS them: the man with the
         /// free point takes it as his alternate and his arc now faces the enemy; PROGRESS Displacing; the same enemy never turns him twice;
         /// an enemy out beyond 50 m flanks nobody. ✅ Red-proofs: the arc test dropped ⇒ a man turns at a contact in front; the once-per-
@@ -8290,6 +8317,50 @@ namespace Hrot.SimHost.Tests
 
             SetPhase(s, heli, NavigationPhase.Following);
             Assert.False(AirHolds.ShouldRelease(s.Repo, heli, 2179));                                // flying: nothing to release
+        }
+
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14007</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §3 SA-R4) — A HELICOPTER DOWN ON A CARRIER'S FLIGHT DECK IS ON
+        /// THE GROUND, so its Unload hold releases and its passengers get out. 📐 The defect: the height fallback asked
+        /// <c>GroundHeightAt</c> — the BARE TERRAIN — so an airframe on a deck 19.54 m up read as flying and the hold never released; its squad
+        /// stayed aboard for ever. That is <c>CE-2207</c>'s shape ("a helicopter's stop waited for its crew"), one deck higher.
+        /// ⚠ The phase arms above answer first, so one its own model LANDED was already fine — this is the PLACED / phase-less case, as CE-3819.
+        /// 🔴 Red-proof: <c>SurfaceZ</c> put back to <c>GroundHeightAt</c> ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE14007_AHelicopterOnACarriersDeck_IsOnTheGround_SoItsHoldCanRelease()
+        {
+            var s = new Squad(members: 1);
+            if (!s.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>()) s.Repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+            if (!s.Repo.IsComponentTypeRegistered<NavigationStatus>()) s.Repo.RegisterComponent<NavigationStatus>();
+            if (!s.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.DoorState>()) s.Repo.RegisterComponent<Fdp.Toolkit.Terrain.DoorState>();
+            if (!s.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FramedBuilding>()) s.Repo.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
+            s.Repo.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>();
+
+            var assets = Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(System.IO.Path.Combine(
+                Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range"));
+            var terrain = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(
+                """{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-500,-500,500,500],"groundZ":0},"features":[]}""", "ce14007", assets);
+            s.Repo.SetSingletonManaged(terrain);
+
+            const float DeckZ = 19.54f;   // cvn65-flight-deck's floor (CE-3818)
+            var ship = s.Repo.CreateEntity();
+            s.Repo.AddComponent(ship, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("cvn65-flight-deck") });
+            s.Repo.AddComponent(ship, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+
+            var heli = s.Repo.CreateEntity();
+            s.Repo.AddComponent(heli, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
+            s.Repo.AddComponent(heli, new NavigationStatus { Phase = NavigationPhase.Idle });   // no phase to answer for it: the height decides
+            s.Repo.AddComponent(heli, new SimTransform { Position = new Vector3(40f, 10f, DeckZ), Rotation = Quaternion.Identity });
+            Assert.True(AirHolds.OnTheGround(s.Repo, heli), "down on the carrier's deck");
+
+            s.Repo.GetComponentRW<SimTransform>(heli).Position = new Vector3(40f, 10f, DeckZ + 50f);
+            Assert.False(AirHolds.OnTheGround(s.Repo, heli), "50 m over her deck it is flying");
+
+            // and off the ship's side it is over the sea, not over a deck
+            s.Repo.GetComponentRW<SimTransform>(heli).Position = new Vector3(40f, 300f, DeckZ);
+            Assert.False(AirHolds.OnTheGround(s.Repo, heli), "beside the ship there is no deck under it");
         }
 
         /// <summary>⭐ <c>CE-13115</c> (Water &amp; Boats §10.9 A1) — a BOAT afloat is not "on the ground", so the SOP's under-fire dismount keeps its squad

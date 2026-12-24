@@ -172,6 +172,9 @@ public sealed class TerrainResidency
     /// <summary>The navmesh this residency publishes into, when attached.</summary>
     public Fdp.Toolkit.Navigation.SwitchableNavmeshProvider? Navmesh => _navmesh;
 
+    /// <summary>⭐ CE-3829 (Swimmers R5) — the node's navmesh factory as a hull CARVER (null when it cannot carve, or before <see cref="AttachNavmesh"/>): <see cref="HullCarveSystem"/> cuts slow vessels through it.</summary>
+    public Fdp.Toolkit.Navigation.INavmeshCarver? NavmeshCarver => _navmeshFactory as Fdp.Toolkit.Navigation.INavmeshCarver;
+
     /// <summary>
     /// ⭐⭐ <b>The I/O half — safe off the main thread, touches no ECS.</b>
     ///
