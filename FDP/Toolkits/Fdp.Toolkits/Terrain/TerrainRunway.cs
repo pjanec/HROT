@@ -42,8 +42,8 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>The thresholds in the FRAME's coordinates (a framed runway only); <see cref="Repose"/> turns them into <see cref="A"/> / <see cref="B"/>.</summary>
         private readonly Vector3 _localA, _localB;
         /// <summary>This runway's pad length: <see cref="PadLength"/>, or half a short strip.</summary>
-        public float PadRun { get; }
-        public int SpotsPerPad { get; }
+        public float PadRun { get; private set; }
+        public int SpotsPerPad { get; private set; }
 
         /// <summary>
         /// ⭐⭐ <c>CE-14008</c> (§18) — a runway that BELONGS TO A MOVING BUILDING: <paramref name="localA"/> / <paramref name="localB"/> are its
@@ -56,6 +56,14 @@ namespace Fdp.Toolkit.Terrain
         {
             Frame = frame;
             _localA = localA; _localB = localB;
+            // ⭐⭐ CE-14021 (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §18.6) — A FRAMED RUNWAY DECLARES A STRIP AND NOTHING ELSE.
+            //   📐 The pads are land-airfield sized (PadDepth 65 m from the strip's edge, a spot 45 m out) and lie RIGHT of A→B. A carrier's deck
+            //   is 330 × 85 m — half-width 42.3 m — with her ISLAND on that same side, so an inherited pad hangs 23 m over the water, its near end
+            //   runs through the island, and every parking spot sits IN THE SEA. ⇒ no pad, no spot: FindParkingSpots answers nothing for a framed
+            //   runway BY CONSTRUCTION, and deck parking is CE-14013's (deck spotting) — a different problem with different numbers, not these
+            //   pads with a smaller offset.
+            PadRun = 0f;
+            SpotsPerPad = 0;
         }
 
         /// <summary>

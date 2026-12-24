@@ -770,3 +770,15 @@ CE-14015 and CE-14017 is meaningless on a deck until this is settled. ⭐ The RU
 ⭐ Writing `"runway": {...}` into the deck template was two lines away. 📐 One measurement of the footprint against `PadDepth` showed it would have
 shipped an asset whose derived parking is **40 m off the ship's side** — the kind of thing that looks right in a diff and is found later by a
 scenario. ⇒ filed as **CE-14021**, and CE-14009 waits on its answer.
+
+### 18.6a AS-BUILT — CE-14021 *(`2026-12-24`)*
+
+⭐ The framed constructor forces **`PadRun = 0`, `SpotsPerPad = 0`**. ⇒ `ParkingSpotsGenerator`'s emit loop (`k < r.SpotsPerPad`) produces nothing
+and `OnPad` / `PadOf` answer nothing, so **`FindParkingSpots` answers nothing for a framed runway BY CONSTRUCTION** — not by a filter that could be
+forgotten. ⛔ The STRIP is untouched: `Length`, `OnStrip`, `At`, `Heading`, the length rules and the claim all work exactly as ashore.
+
+**Gates:** rail `TerrainRunwayTests.CE14021_AFramedRunway_OffersNoPadOrSpot_AndTheFieldKeepsIts` — the deck reports no pad and no spot, her strip
+still works, and **a terrain runway keeps its pads unchanged** (the point being that nothing ashore moves). ✅ **37 / 37** across the four runway
+suites. 🔴 **Red-proved:** the two zeroing lines removed ⇒ **1 failed / 8 passed**, only the new rail.
+
+⭐ **This unblocks CE-14009** — the deck template may now declare its runway without shipping parking in the sea.
