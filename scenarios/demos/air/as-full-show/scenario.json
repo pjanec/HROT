@@ -1053,7 +1053,7 @@
         "TkbType": 419
       },
       "EntityInfo": {
-        "Name": "Pan 1",
+        "Name": "Pan 1 jet",
         "ForceId": "Neutral"
       },
       "SimVelocity": {
@@ -1096,7 +1096,7 @@
         "TkbType": 419
       },
       "EntityInfo": {
-        "Name": "Pan 2",
+        "Name": "Pan 2 jet",
         "ForceId": "Neutral"
       },
       "SimVelocity": {
@@ -1139,7 +1139,7 @@
         "TkbType": 419
       },
       "EntityInfo": {
-        "Name": "Pan 3",
+        "Name": "Pan 3 jet",
         "ForceId": "Neutral"
       },
       "SimVelocity": {
@@ -1182,7 +1182,7 @@
         "TkbType": 419
       },
       "EntityInfo": {
-        "Name": "Pan 4",
+        "Name": "Pan 4 jet",
         "ForceId": "Neutral"
       },
       "SimVelocity": {
@@ -1225,7 +1225,7 @@
         "TkbType": 419
       },
       "EntityInfo": {
-        "Name": "Pan 5",
+        "Name": "Pan 5 jet",
         "ForceId": "Neutral"
       },
       "SimVelocity": {

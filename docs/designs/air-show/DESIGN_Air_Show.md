@@ -2,8 +2,8 @@
 state: LIVE
 build-state: BUILDING
 updated: 2026-12-24
-current-answer: §2 the approach · §5 the decisions (approved, R-19000)
-stale-below: none
+current-answer: §2 the approach · §5 the decisions (approved, R-19000) · §6 as built: how to write a display
+stale-below: §6 "Changed while building" lists what §2 planned otherwise (its diagrams are corrected)
 related-designs:
   - ../air-attack/DESIGN_Air_Operations.md — OWNS an aircraft's route: waypoints, stops, the path it is compiled into (§5); this adds figures and smoke to a waypoint
   - ../air-attack/DESIGN_Air_Combat.md — OWNS the 3-D fighter integrator (`Steer3D`) and the ground-avoidance reflex; not used to fly a display figure (§3)
@@ -59,34 +59,45 @@ graph TD
 
 ```mermaid
 classDiagram
-  class RouteWaypoint { <<existing, grows>> Figure ; FigureSizeM ; Smoke Keep-Off-On ; SmokeRgba }
-  class AirPath { <<existing, unchanged>> the level route }
-  class FigurePath { <<NEW, immutable>> points, up-vector, speed, by true 3-D length }
-  class DisplaySlot { <<NEW component>> offset right-back-up ; StartAt }
-  class DisplaySmoke { <<NEW component, any entity>> On ; Rgba ; Since }
-  class SmokeRequestEvent { <<NEW event, as LightsRequestEvent>> }
-  class AirDisplay { <<NEW behaviour>> Route ; Formation ; per-aircraft routes }
-  class FighterLimits { <<existing>> g, stall, roll rate }
-  RouteWaypoint ..> FigurePath : compiled by DisplayFigures
-  FigurePath ..> FighterLimits : refused when it breaks them
-  AirDisplay --> DisplaySlot : one per aircraft
-  DisplaySlot ..> FigurePath : flown beside it
-  SmokeRequestEvent --> DisplaySmoke
+  class RouteWaypoint { <<existing, grown>> Figure ; FigureSizeM ; FigureAngleDeg ; Smoke Keep-Off-On ; SmokeRgba }
+  class AirPath { <<existing, grown>> Points ; Speed ; new Noses ; new Ups ; new Smoke ; new LeadIn ; new StartAt }
+  class DisplayFigures { <<NEW>> Compile ; LeadIn ; Sample }
+  class FixedWingModel { <<existing, grown>> FlyDisplay ; FlyIn }
+  class DisplaySlot { <<NEW component, 254, brain>> BackM ; LeftM ; UpM ; StartAt }
+  class DisplaySmoke { <<NEW component, 253, motion node>> On ; Rgba ; OwnRgba ; Since }
+  class DisplaySmokeRequestEvent { <<NEW event 5020, interaction 17>> }
+  class DisplaySmokeSystem { <<NEW>> applies requests }
+  class DisplaySmokeLayer { <<NEW, every map host>> remembered trails }
+  class AirDisplay { <<NEW behaviour, the flight>> Routes ; Formation ; Spacing }
+  class FlyDisplay { <<NEW behaviour, an aircraft>> Route ; place ; StartAt }
+  RouteWaypoint ..> DisplayFigures
+  DisplayFigures --> AirPath : refused when it breaks the type's g, stall or floor
+  FixedWingModel --> AirPath
+  AirDisplay --> FlyDisplay : orders one per aircraft
+  FlyDisplay --> DisplaySlot : writes its own
+  FixedWingModel --> DisplaySlot : reads
+  FixedWingModel --> DisplaySmoke : switches
+  DisplaySmokeRequestEvent --> DisplaySmokeSystem
+  DisplaySmokeSystem --> DisplaySmoke
+  DisplaySmokeLayer --> DisplaySmoke : reads
 ```
 
 ```mermaid
 sequenceDiagram
   participant P as MissionPlan (the programme)
   participant L as AirDisplay (the flight's brain)
-  participant A as each aircraft (motion node)
+  participant B as FlyDisplay (an aircraft's brain)
+  participant A as FixedWingModel (motion node)
   participant S as DisplaySmoke
-  P->>L: next item - route, formation
-  L->>A: this route, your slot, be at its first figure at T
-  A->>A: joins, trims its speed on the way in to be there at T
-  A->>A: flies the same path, shifted by its slot
-  A->>S: at a waypoint - on, its colour
-  A->>S: at a later waypoint - off
-  A-->>L: route done
+  P->>L: next item - routes, formation
+  L->>L: T = when the farthest aircraft can be at its first waypoint
+  L->>B: this route, your place, start at T
+  B->>A: DisplaySlot + follow the route
+  A->>A: flies in to its place, as long and as fast as it takes to be there at T
+  A->>A: from T on the same line for all, by the clock
+  A->>S: at a waypoint - on, its colour / off
+  A-->>B: route done
+  B-->>L: finished
   L-->>P: item done, the next one starts
 ```
 
@@ -143,3 +154,31 @@ burst · half heart. ⏳ Later: the stall turn (it nearly stops in the air) and 
 | **AS-4** | who switches the smoke at a waypoint? | ⭐ the motion node, on crossing it: a round trip through the brain would come late and at a different moment for each aircraft. (The note leaned to the brain's side, as for lights) |
 | **AS-5** | after a jump in a replay, the trail starts fresh at that moment | ⭐ accept for now: HROT and Unreal then behave alike |
 | **AS-6** | who builds it? | ⭐ this lane builds the type, the figures, the smoke and the show (S-1, S-2, S-3, S-6); the gateway lane builds S-4 and S-5 |
+
+## 6. As built *(`2026-12-24`, slices 1-3)*
+
+**A waypoint's figure** starts at the waypoint, in the direction the aircraft arrives in, and leaves it flying level (in the saved scenario: `"Figure"`, `"FigureSizeM"`, `"FigureAngleDeg"`, `"Smoke": "On" / "Off"`, `"SmokeColor": "#RRGGBB"`).
+
+| `Figure` | size means (0 = by speed) | leaves | height gained |
+|---|---|---|---|
+| `AileronRoll`, `Inverted`, `KnifeEdge` (angle's sign = side) | length | onward | 0 |
+| `BarrelRoll` | its height | onward | 0 |
+| `Loop` | height | onward | 0 |
+| `Immelmann` | height | back | + size |
+| `SplitS` | height | back | − size |
+| `HalfCuban` | the circle's height | back | 0 |
+| `Burst` (angle = the direction, 0 = back, 90 = to the right) | the first circle's height | by angle | about + 1.05 × size |
+| `HalfHeart` | the heart's height | onward; smoke off at the notch | small, + |
+
+**To write a display:** the flight (type 307, *Aircraft Flight*) with the aircraft under it; on it a mission plan of `AirDisplay` items, each ending when the behaviour finishes; one route per item, or one per aircraft. Example: `scripts/gen-airshow-scenarios.py`. Start each route 1.5 km or more from where the last one ended: a jet needs that to turn round.
+
+| rule | value | why |
+|---|---|---|
+| speed in a figure | the engine only makes up for drag, height is paid in speed; airbrakes 5 m/s² above the leg's speed | a real display loop is slow at the top |
+| refused | over the type's `MaxG`, under −3.5 g, under the stall speed, under 30 m over the ground | the log names the place and the number; the route is then flown without figures |
+| joining | speed within a fifth of the display's; spare time is flown off straight before turning in | everybody is in place at the same second |
+| the two crossing | start times are equal and routes mirrored, so they meet | no aircraft watches another |
+
+**Changed while building** (from §2 as approved): the 3-D line lives in `AirPath` (no separate `FigurePath`), so a route has one compiled form · an aircraft's place is written by its own brain (`FlyDisplay`): a brain writes only its own entity · timing is a common start plus mirrored routes, not a meeting point on the way.
+
+⏳ **Not built:** slice 4 (choosing figures in the editor; until then they are written in the scenario file) and slice 5 (the gateway, another lane) · smoke does not drift with the wind · after a jump in a replay the trail starts anew (AS-5).

@@ -63,7 +63,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (p.Count == 0 || !world.HasComponent<UnitRoster>(self)) return NodeStatus.Failure;
             var roster = world.GetComponentRO<UnitRoster>(self);
             int n = Math.Min(roster.Count, MaxAircraft);
-            double now = HitModel.Now(world);
+            double now = DescentRules.Now(world);
             switch (s.Stage)
             {
                 case 0:   // the aircraft report in one by one: wait until no more come, and the routes are here
@@ -149,7 +149,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static NodeStatus Fly(ref FlyDisplayParams p, ref FlyDisplayState s, Entity self, EntityRepository world)
         {
             if (p.Route <= 0 || !world.HasComponent<LocomotionChannel>(self)) return NodeStatus.Failure;
-            double now = HitModel.Now(world);
+            double now = DescentRules.Now(world);
             if (s.Stage == 0)
             {
                 world.SetComponent(self, p.Slot);

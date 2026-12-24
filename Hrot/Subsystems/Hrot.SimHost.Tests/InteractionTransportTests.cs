@@ -866,5 +866,43 @@ namespace Hrot.SimHost.Tests
             new InteractionEgressTranslator(ownersWriter, ownerMap).ScanAndPublish(owner);
             Assert.Empty(ownersWriter.Written);
         }
+
+        /// <summary>⭐ <c>CE-19001</c> (docs/designs/air-show/DESIGN_Air_Show.md) — a display-smoke switch raised on a node that does not move the aircraft crosses as its union case and is applied where the aircraft is moved; the state itself crosses both ways unchanged, a formation place too.
+        /// 🔴 Red-proof: <c>DisplaySmoke</c> left out of <c>InteractionCodecs.All</c> ⇒ nothing is written.</summary>
+        [Fact]
+        public void CE19001_ASmokeSwitch_CrossesToTheNodeThatMovesTheAircraft()
+        {
+            static EntityRepository Node()
+            {
+                var w = new EntityRepository();
+                w.RegisterEvent<Fdp.Toolkit.Motion.DisplaySmokeRequestEvent>();
+                w.RegisterComponent<NetworkAuthority>(); w.RegisterComponent<Fdp.Toolkit.Combat.Components.SimTransform>(); w.RegisterComponent<Fdp.Toolkit.Motion.DisplaySmoke>();
+                return w;
+            }
+            using var station = Node(); using var mover = Node();
+            var stationMap = new NetworkEntityMap(); var moverMap = new NetworkEntityMap();
+            Entity replica = station.CreateEntity(), jet = mover.CreateEntity();
+            station.AddComponent(replica, new Fdp.Toolkit.Combat.Components.SimTransform()); station.AddComponent(replica, new NetworkAuthority(primaryOwnerId: 2, localNodeId: 1));
+            mover.AddComponent(jet, new Fdp.Toolkit.Combat.Components.SimTransform()); mover.SetAuthority<Fdp.Toolkit.Combat.Components.SimTransform>(jet, true);
+            mover.AddComponent(jet, new Fdp.Toolkit.Motion.DisplaySmoke { OwnRgba = 0x009246FF });
+            stationMap.Register(840, replica); moverMap.Register(840, jet);
+
+            var writer = new CapturingWriter<EntityInteractionRequest>();
+            Assert.True(Fdp.Toolkit.Motion.DisplaySmoke.Request(station, replica, on: true, rgba: 0));
+            station.Bus.SwapBuffers();
+            new InteractionEgressTranslator(writer, stationMap).ScanAndPublish(station);
+            var sent = Assert.Single(writer.Written);
+            Assert.Equal((EInteractionKind.DisplaySmoke, 840L, (byte)1), (sent.Payload.Kind, sent.TargetId, sent.Payload.DisplaySmoke.On));
+            using (var cmd = new EntityCommandBuffer()) { new InteractionIngressTranslator(participant: null, moverMap).ProcessSample(in sent, cmd); cmd.Playback(mover); }
+            mover.Bus.SwapBuffers();
+            new Fdp.Toolkit.Motion.DisplaySmokeSystem().Execute(mover, 0.02f);
+            var state = mover.GetComponent<Fdp.Toolkit.Motion.DisplaySmoke>(jet);
+            Assert.Equal(((byte)1, 0x009246FFu), (state.On, state.Rgba));   // no colour named: its own
+
+            state.Since = 12.5;
+            Assert.Equal(state, Hrot.Map.Common.Replication.Ingress.EntityDisplaySmokeIngressTranslator.Component(Hrot.Map.Common.Replication.Egress.EntityDisplaySmokeEgressTranslator.Sample(840, in state)));
+            var slot = new Fdp.Toolkit.Motion.DisplaySlot { BackM = 16, LeftM = -16, UpM = 2, StartAt = 99.5 };
+            Assert.Equal(slot, Hrot.Map.Common.Replication.Ingress.EntityDisplaySlotIngressTranslator.Component(Hrot.Map.Common.Replication.Egress.EntityDisplaySlotEgressTranslator.Sample(840, in slot)));
+        }
     }
 }

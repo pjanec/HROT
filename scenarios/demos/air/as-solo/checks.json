@@ -1,6 +1,6 @@
 {
   "$doc": "docs/designs/air-show/DESIGN_Air_Show.md; CE-19000 / 19001 / 19003. Realism rows strict (R-3130).",
-  "runFor": 260,
+  "runFor": 285,
   "golden": false,
   "expect": [
     {
@@ -362,7 +362,7 @@
         }
       ],
       "after": "F the barrel roll in green",
-      "before": 260
+      "before": 285
     },
     {
       "name": "R no smoke before the show",
