@@ -36,6 +36,7 @@ namespace Fdp.Toolkit.Navigation
                 BackendForce    = (NavigationBackend)intent.BackendForce,
                 RoadUse         = ResolveRoadUse(repo, entity, intent.RoadUse),
                 KeepAboard      = !aboard && KeptAboard(repo, entity, in intent) ? (byte)1 : (byte)0,   // ⭐ CE-3812
+                MaySwim         = intent.MaySwim != 0 || (!aboard && InTheWaterNow(repo, entity, from)) ? (byte)1 : (byte)0,   // ⭐⭐ CE-3824 (R3 ①–③ the brain's, ④ here)
                 RouteHandle     = intent.RouteHandle,
                 NavLayerMask    = (int)NavLayerSelection.For(repo, entity, intent.LayerMask),
                 TurnRadius      = TurnRadiusOf(repo, entity),   // ⭐ CE-3029 (§5.2b C2)
@@ -48,6 +49,17 @@ namespace Fdp.Toolkit.Navigation
         private static bool KeptAboard(EntityRepository repo, Entity entity, in NavigationIntent intent)
             => intent.OrderedOffDeck == 0
                && repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>() && repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(entity);
+
+        /// <summary>⭐⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R3 ④, §9 T2) — a PERSON in the water NOW (under a water polygon, no higher than its level + the
+        /// deck clearance — <see cref="Fdp.Toolkit.Terrain.Swim.InTheWater"/>) and not aboard a craft: his path may swim, whatever the order (he is already in it).</summary>
+        private static bool InTheWaterNow(EntityRepository repo, Entity entity, Vector3 from)
+        {
+            if (!repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() || repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is not { } terrain) return false;
+            if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>() && repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(entity)) return false;
+            if (Fdp.Toolkit.Motion.Locomotions.Of(repo, entity) != Fdp.Toolkit.Tkb.Domain.LocomotionClass.Pedestrian) return false;   // a person (the ONE locomotion rule)
+            var water = Fdp.Toolkit.Terrain.TerrainWater.Of(terrain);
+            return water.Any && Fdp.Toolkit.Terrain.Swim.InTheWater(terrain, water, from);
+        }
 
         /// <summary>
         /// ⭐⭐ <c>CE-2581</c> — the mover's current move waits for <paramref name="requestId"/>: recorded on its <see cref="NavigationApplied"/>, so an

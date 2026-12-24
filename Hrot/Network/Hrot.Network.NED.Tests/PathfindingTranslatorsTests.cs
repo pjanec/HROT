@@ -138,6 +138,55 @@ namespace Hrot.Network.NED.Tests
             results.Results.Dispose();
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3824</c> (DESIGN_Swimmers_On_The_Navmesh §1 R3, §9 T5) — THE SWIM PERMISSION AND THE WATER MARK CROSS THE WIRE: a request's <c>MaySwim</c> reaches the remote solver, and a
+        /// route's Water marks (each leg's <c>Surface</c>) arrive on the moving node on the same waypoints; a route with none carries none. 🔴 Red-proofs: either field not encoded ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3824_MaySwimAndTheWaterMarks_CrossTheWire()
+        {
+            var geo = Geo();
+            var reqOut = new PathRequestBrainEgressTranslator(participant: null, new NetworkEntityMap(), geo, BrainNode);
+            var reqIn = new PathRequestSolverIngressTranslator(participant: null, new NetworkEntityMap(), geo);
+            var sent = new PathfindingRequestEvent { RequestId = 43, SourceNodeId = (Fdp.Core.NodeId)(BrainNode), Start = new Vector3(1f, 2f, 0f), End = new Vector3(40f, 2f, 0f),
+                                                     NavLayerMask = (int)NavLayerMask.Infantry, MaySwim = 1 };
+            var reqBatch = reqOut.BuildBatch(new[] { sent });
+            using (var solverRepo = new EntityRepository())
+            {
+                solverRepo.RegisterEvent<PathfindingRequestEvent>();
+                var view = (ISimulationView)solverRepo;
+                var cmd = view.GetCommandBuffer();
+                reqIn.ProcessBatch(reqBatch!.Value, cmd, view);
+                ((EntityCommandBuffer)cmd).Playback(solverRepo);
+                solverRepo.Bus.SwapBuffers();
+                Assert.Equal((byte)1, Assert.Single(view.ReadEvents<PathfindingRequestEvent>().ToArray()).MaySwim);
+            }
+
+            using var solverPool = new TrajectoryPoolManager();
+            var ford = new[] { new Vector3(-40f, 0f, 0f), new Vector3(-15f, 0f, 0f), new Vector3(15f, 0f, 0f), new Vector3(40f, 0f, 0f) };
+            var wet = new byte[] { 0, (byte)SurfaceType.Water, 0, 0 };
+            solverPool.RegisterTrajectoryWithKey(ford, 1, null, wet);
+            solverPool.RegisterTrajectoryWithKey(new[] { new Vector3(0f, 0f, 0f), new Vector3(50f, 0f, 0f) }, 2);
+            var egress = new PathResponseSolverEgressTranslator(participant: null, new NetworkEntityMap(), geo, solverPool);
+            var batch = Assert.Single(egress.BuildBatches(new[]
+            {
+                new PathfindingResultEvent { RequestId = 31, IsReachable = true, RouteHandle = 1, SourceNodeId = (Fdp.Core.NodeId)(BrainNode) },
+                new PathfindingResultEvent { RequestId = 32, IsReachable = true, RouteHandle = 2, SourceNodeId = (Fdp.Core.NodeId)(BrainNode) },
+            }));
+            using var repo = new EntityRepository();
+            repo.SetSingleton(new PathfindingBatchData { Results = new NativeArray<PathResult>(PathfindingBatchData.DefaultCapacity, Allocator.Persistent) });
+            using var brainPool = new TrajectoryPoolManager();
+            new PathResponseBrainIngressTranslator(participant: null, new NetworkEntityMap(), geo, brainPool, BrainNode).ProcessBatch(batch, repo);
+            ref var results = ref repo.GetSingleton<PathfindingBatchData>();
+            AssertRoute(brainPool, results.Results[31], ford);
+            Assert.True(brainPool.TryGetTrajectory(results.Results[31].RouteHandle, out var got));
+            for (int i = 0; i < wet.Length; i++) Assert.Equal(wet[i], got.Waypoints[i].Surface);
+            for (int i = 0; i < wet.Length; i++) Assert.Equal(0, got.Waypoints[i].Traversal);   // ⛔ the mark is never a crossing kind
+            Assert.True(brainPool.TryGetTrajectory(results.Results[32].RouteHandle, out var plain));
+            for (int i = 0; i < plain.Waypoints.Length; i++) Assert.Equal(0, plain.Waypoints[i].Surface);
+            results.Results.Dispose();
+        }
+
         private static void AssertRoute(TrajectoryPoolManager pool, PathResult result, Vector3[] planned)
         {
             Assert.True(result.IsReachable);

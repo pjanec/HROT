@@ -82,6 +82,10 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory
     /// beside the small craft's. 0 ⇒ no Ship layer.</summary>
     public float ShipDraughtM { get; init; } = Fdp.Toolkit.Navigation.NavalClasses.ShipDraughtM;
 
+    /// <summary>⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R1) — bake the shore band's water into the infantry layer (default on). Off only for a rail
+    /// that measures the world without it.</summary>
+    public bool BandWater { get; init; } = true;
+
     /// <summary>The tile edge (m) — <see cref="RecastNavmeshBaker.DefaultTileMetres"/>.</summary>
     public float TileMetres { get; init; } = RecastNavmeshBaker.DefaultTileMetres;
 
@@ -205,18 +209,22 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory
             TileMetres = TileMetres, Cache = TileCache, Seed = seed, Progress = Progress, Cancel = Cancel,
             Previous = same ? _previousKeys : null, Dirty = same ? dirty : null,
             JumpLinkList = JumpAndClimbLinks(world),   // ⭐ CE-4623 AB-6 — the low free walls' jump links (excluded by every filter but a jumper's) + ⭐ CE-13037 (V-2) the climb links over earthwork edges (excluded unless the mover is allowed to climb)
+            // ⭐⭐ CE-3824 (DESIGN_Swimmers_On_The_Navmesh §1 R1) — the shore band's water: a second source of the INFANTRY layer only (vehicles never see it)
+            InfantryExtra = (Layers & NavLayerMask.Infantry) != 0 && BandWater ? Recast.BandWater.Source(world) : null,
         };
         // ⭐ CE-4369 (L-7) — the woods first, the doorways after (a doorway's area wins where both overlap); the provider gets the doorways only
         var woods = NavDoorways.Woods(world);
         var craters = NavDoorways.Craters(world);   // ⭐ CE-4591 (D-2) — after the woods (a crater in a wood is a crater), before the doorways
         var ditches = NavDoorways.Ditches(world);   // ⭐ CE-4593 (G-28) — a ditch is the same area
         if (ditches.Count > 0) { var both = new List<NavDoorways.Volume>(craters.Count + ditches.Count); both.AddRange(craters); both.AddRange(ditches); craters = both; }
-        var mines = NavDoorways.Minefields(world, woods, craters);   // ⭐ CE-4624 MS-T3 (MR-3) — AFTER the woods and craters (composites keep their rules), before the doorways
+        // ⭐⭐ CE-3824 (R1) — the band water's depth classes (shallow / wade / swim), after the craters, before the minefields (a field under water is a composite)
+        var band = (Layers & NavLayerMask.Infantry) != 0 && BandWater ? Recast.BandWater.Volumes(world) : Array.Empty<NavDoorways.Volume>();
+        var mines = NavDoorways.Minefields(world, woods, craters, band);   // ⭐ CE-4624 MS-T3 (MR-3) — AFTER the woods and craters (composites keep their rules), before the doorways
         IReadOnlyList<NavDoorways.Volume> volumes = doorways;
-        if (woods.Count > 0 || craters.Count > 0 || mines.Count > 0)
+        if (woods.Count > 0 || craters.Count > 0 || band.Count > 0 || mines.Count > 0)
         {
-            var all = new List<NavDoorways.Volume>(woods.Count + craters.Count + mines.Count + doorways.Count);
-            all.AddRange(woods); all.AddRange(craters); all.AddRange(mines); all.AddRange(doorways);
+            var all = new List<NavDoorways.Volume>(woods.Count + craters.Count + band.Count + mines.Count + doorways.Count);
+            all.AddRange(woods); all.AddRange(craters); all.AddRange(band); all.AddRange(mines); all.AddRange(doorways);
             volumes = all;
         }
         var meshes = baker.Bake(source, Layers & ~(NavLayerMask.Naval | NavLayerMask.Ship), volumes, FineAreas(world));

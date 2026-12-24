@@ -139,7 +139,7 @@ namespace Fdp.Toolkit.Navigation.EngineBacked
                         // Sim and NavWaypoint are both engine space (Z-up) — no swizzle (W7 / CE-3011).
                         Position  = new Vector3(tw.Position.X, tw.Position.Y, tw.Position.Z),
                         Traversal = (TraversalKind)tw.Traversal,   // ⭐ 5d-3 — the planner's mark (was forced to Walk)
-                        Surface   = SurfaceType.Generic,
+                        Surface   = (SurfaceType)tw.Surface,   // ⭐ CE-3824 (T5) — the planner's mark (was forced to Generic)
                     };
                 }
                 return true;
@@ -201,7 +201,7 @@ namespace Fdp.Toolkit.Navigation.EngineBacked
                     // Sim and NavWaypoint are both engine space (Z-up) — no swizzle (W7 / CE-3011).
                     Position  = new Vector3(tw.Position.X, tw.Position.Y, tw.Position.Z),
                     Traversal = (TraversalKind)tw.Traversal,   // ⭐ 5d-3 — the planner's mark (was forced to Walk)
-                    Surface   = SurfaceType.Generic,
+                    Surface   = (SurfaceType)tw.Surface,   // ⭐ CE-3824 (T5)
                 };
             }
         }
