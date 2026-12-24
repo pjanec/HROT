@@ -72,6 +72,35 @@ namespace Fdp.Toolkit.Terrain.Tests
             Near(new Vector3(0, 0, 0), fixedOne.A);
         }
 
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14021</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §18.6) — A FRAMED RUNWAY OFFERS NO PAD AND NO SPOT, so
+        /// <c>FindParkingSpots</c> answers nothing for it BY CONSTRUCTION. 📐 Why: the pads are land-airfield sized (<c>PadDepth</c> 65 m from the
+        /// strip's edge, a spot <c>SpotOffset</c> 45 m out) and lie RIGHT of A→B, while the carrier's deck is 330 × 85 m — half-width 42.3 m —
+        /// with her ISLAND on that same side. An inherited pad would hang 23 m over the water and every spot would sit IN THE SEA.
+        /// ⭐ Deck parking is CE-14013's (deck spotting): a different problem with different numbers, not these pads with a smaller offset.
+        /// ⛔ A runway of the TERRAIN keeps its pads exactly as before — the point of the rail is that this changes nothing ashore.
+        /// 🔴 Red-proof: the two zeroing lines removed ⇒ the framed runway reports pads and spots ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE14021_AFramedRunway_OffersNoPadOrSpot_AndTheFieldKeepsIts()
+        {
+            var ship = new Entity(9, 1);
+            var deck = new TerrainRunway("deck", ship, new Vector3(-160f, 0f, 19.54f), new Vector3(150f, 0f, 19.54f), 30f);
+            Assert.Equal(0f, deck.PadRun, 3);
+            Assert.Equal(0, deck.SpotsPerPad);
+            Assert.Equal(310f, deck.Length, 2);                      // the STRIP is untouched — only the pads go
+            deck.Repose(Pose(new Vector3(1000f, 500f, 0f), 0f));
+            Assert.False(deck.OnPad(new Vector2(1000f, 480f)));      // nothing is "on a pad" of hers
+            Assert.Equal(-1, deck.PadOf(new Vector2(1000f, 480f)));
+            Assert.True(deck.OnStrip(new Vector2(1000f, 500f)));     // ⭐ and the strip still works
+
+            // ⛔ ashore, nothing changed
+            var field = new TerrainRunway("field", new Vector3(0, 0, 0), new Vector3(1800f, 0f, 0f), 45f);
+            Assert.Equal(TerrainRunway.PadLength, field.PadRun, 3);
+            Assert.True(field.SpotsPerPad > 0);
+        }
+
         private static void Near(Vector3 want, Vector3 got, float tol = 0.01f)
             => Assert.True(Vector3.Distance(want, got) <= tol, $"want {want}, got {got}");
         private static void Near(Vector2 want, Vector2 got, float tol = 0.001f)
