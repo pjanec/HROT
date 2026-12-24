@@ -18,8 +18,9 @@ namespace Hrot.Editor.Director
             if (w is null || !w.IsComponentTypeRegistered<NetworkIdentity>()) return list;
             foreach (var e in w.Query().With<EntityInfo>().With<NetworkIdentity>().Build())
             {
-                var name = w.GetComponentRO<EntityInfo>(e).Name.ToString();
-                if (name.Length > 0) list.Add((w.GetComponentRO<NetworkIdentity>(e).Value, name));
+                int net = w.GetComponentRO<NetworkIdentity>(e).Value;
+                var name = Hrot.UI.Common.Map3D.Director.WorldUnits.NameOf(w, e, net);   // ⭐ CE-6613 — the ONE name (an editor-made rule by its title)
+                if (name.Length > 0) list.Add((net, name));
             }
             return list;
         }
