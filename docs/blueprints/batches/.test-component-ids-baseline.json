@@ -17,7 +17,6 @@
  "FDP/Engine/Fdp.Core.Tests/EntityCommandBufferTests.cs": 2,
  "FDP/Engine/Fdp.Core.Tests/EntityComplexityPerformanceTests.cs": 5,
  "FDP/Engine/Fdp.Core.Tests/EntityLifecycleSeekingTests.cs": 2,
- "FDP/Engine/Fdp.Core.Tests/EntityRepositoryAsViewTests.cs": 1,
  "FDP/Engine/Fdp.Core.Tests/EntityRepositorySyncTests.cs": 4,
  "FDP/Engine/Fdp.Core.Tests/EntityRepositoryTests.cs": 1,
  "FDP/Engine/Fdp.Core.Tests/FixedStringTests.cs": 1,
