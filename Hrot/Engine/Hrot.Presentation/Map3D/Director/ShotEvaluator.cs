@@ -81,8 +81,9 @@ public sealed class WorldUnits : IShotWorld
         foreach (var e in world.Query().With<EntityInfo>().With<NetworkIdentity>().Build())
         {
             var name = world.GetComponentRO<EntityInfo>(e).Name.ToString();
-            if (name.Length == 0) continue;
             int net = world.GetComponentRO<NetworkIdentity>(e).Value;
+            if (name.Length == 0) name = RuleTitleOf(world, e, net);   // ⭐ CE-6613 — a rule made in the editor is named by its title (the Rules list's fallback, reversed)
+            if (name.Length == 0) continue;
             map.TryAdd(name, net);
             if (!all.TryGetValue(name, out var list)) all[name] = list = new List<int>(1);
             list.Add(net);
@@ -90,6 +91,15 @@ public sealed class WorldUnits : IShotWorld
         _byName = map;
         _allByName = all;
         _indexed = world;
+    }
+
+    /// <summary>⭐ CE-6613 (ui; found writing tutorial T13's answer key) — a RULE the editor made carries its title in its params (<c>common.title</c>) and an EMPTY
+    /// entity name, so a check / a shot naming it (<i>"Bridge laid"</i>) found nothing (<c>no unit named 'Bridge laid'</c>). Its title is its name here — the ONE
+    /// parse the Rules list uses (<c>RuleSentence.ParamsOf</c> + <c>AuthoredRules.Parse</c>). Cold: on an index build only. "" when it is no rule.</summary>
+    private static string RuleTitleOf(EntityRepository world, Entity e, int net)
+    {
+        if (Hrot.UI.Common.Rules.RuleSentence.ParamsOf(world, e) is not { } p) return "";
+        return Hrot.UI.Common.Rules.AuthoredRules.Parse(world, e, net, p.Name, p.Json)?.Status.Title.ToString() ?? "";
     }
 }
 
