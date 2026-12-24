@@ -55,6 +55,7 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 | **B3 T10** | ⭐ **BOTH HALVES WALKED** — `Hold: Unload` (the landing) AND `Hold: Drop` + `Height 400 m` (the drop), through the UI, saved and persisted. ⏳ left: boarding (CE-18033, drone's) and the squad's post-landing order. ⚠ **assault half WALKED** — scenario, Black Hawk, squad, route, and **`Hold: Unload` set through the UI** (`scenarios/tutorials/tut-10-air-assault`, 16 entities). ⏳ left: boarding (CE-18032), the squad's order, and the drop half (`Hold: Drop` at 400 m AGL — same control) |
 | **B3b T10b** | 📋 coordinator's handoff (CE-13184). ⚠ Its model is **UNJUDGEABLE on a cold VM** — aero confirmed: `airfield` takes **~220 s** to import and the verify kills a load after 30 s of no progress, so the run is **VOID, not failed** |
 | **B4 T11** | 📋 after T10 |
+| ⭐ **NEXT, and it is mine** | **CE-18034** — a task's fields publish no rects, so a walk can add a `Move` but not give it a destination. ⭐ The seam is **`ComponentEditDrawer`** (shared StructEdit, 20 call sites) — ⛔ **not** `FormView`, as I first wrote. ⇒ instrument it behind a `CaptureLayout`-style flag and verify by setting a Move's destination until `TaskCount` is 1 |
 
 ⭐ **CE-18019 / CE-18029 is FIXED and verified in a real walk** — the raw-input arm sent a `DragUpdate` on ANY pointer move (no button, no capture test), so moving the pointer across the Waypoint Editor dragged the waypoint under it. Now requires a held button.
 
