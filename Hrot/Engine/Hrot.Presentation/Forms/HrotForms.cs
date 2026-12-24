@@ -819,6 +819,7 @@ public static class HrotForms
                 RemoveLabel = "Take off",
                 Remove = (w, it) => TakeOff(w, it.Item),   // ⭐ CE-18022 — a unit takes its men off
                 AddLabel = "Put aboard...",
+                ListLabel = "From the ORBAT...",   // ⭐ CE-18022 — a UNIT has no body to click, so naming it from the list is the ONLY way to put a whole squad aboard
                 Add = PutAboard,
             },
             // ⭐ SD-S5e (D-173 ②) — the vehicle's DEVICE STATIONS: what is mounted on them (DeviceEquip.KitOf), Take away; Mount device… opens the ONE type picker on Devices
