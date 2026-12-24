@@ -86,7 +86,7 @@ public sealed class CoastTerrainTests : IDisposable
     /// ⭐⭐ <c>CE-5105</c> (§3c) — the coast's BROOK, on the COMMITTED set (it holds the road net; the generator writes one only with netconvert): the set's brook
     /// is the generator's; it imports as <c>stream</c> reaches, each ≤ 8 m wide and ≤ 0.75 m deep (a brook, design VW-7), water on both sides of the tertiary
     /// road and none on it. 🔴 Red-proof: <c>BrookCulverts.Cut</c> a no-op ⇒ water on the road ⇒ red.
-    /// ⭐ And ≥ 90 % of its length off the road holds water ≥ 0.1 m deep (🔴 a brook laid straight down the slope ⇒ dry reaches ⇒ red).
+    /// ⭐ And ≥ 90 % of its length off the road holds water ≥ 0.1 m deep (🔴 <c>BrookReaches.ReachMetres</c> 60 ⇒ long dry reaches ⇒ red).
     /// </summary>
     [Fact]
     public async Task CE5105_TheCoastsBrook_ImportsAsShallowStreamReaches_AndStopsAtTheRoad()
