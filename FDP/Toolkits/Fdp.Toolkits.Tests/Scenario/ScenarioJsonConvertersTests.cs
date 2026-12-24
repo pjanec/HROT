@@ -8,7 +8,16 @@ using Fdp.Core.Serialization.Converters;
 using Xunit;
 
 // ── Test-only components with System.Numerics fields ────────────────────────
-// IDs 230-231 reserved for this test file.
+// ⛔⛔ CE-16024 — THE SimTransform BELOW IS *NOT* Fdp.Core.SimTransform, AND IT STAYS A FIXTURE.
+//   Why it stays: this file tests the JSON converters for System.Numerics field types, and
+//   production's SimTransform carries WorldPoint / WorldRotation, not Vector3 / Quaternion.
+//   Measured 2026-12-24: NO production component anywhere in Fdp.Core or Fdp.Toolkits has a
+//   Quaternion field, so there is nothing to borrow — the FIELD TYPES are the subject.
+//   ⚠⚠ But the NAME is a trap, and it is worth knowing about: a repo-wide regex on \bSimTransform\b
+//   — exactly the kind this programme's conversions use — would silently rewrite this file into
+//   nonsense. Anyone converting fixtures must scope their edits to a file list the COMPILER produced,
+//   never to a repo-wide name match. ⚠ "IDs 230-231 reserved for this test file" is also no longer
+//   true: 230 is production's Velocity.
 
 namespace Fdp.Toolkit.Scenario.Tests
 {
@@ -20,12 +29,10 @@ namespace Fdp.Toolkit.Scenario.Tests
         public Quaternion Rotation;
     }
 
-    [StructLayout(LayoutKind.Sequential)]
-    [ComponentId(511)]
-    public struct Velocity2D
-    {
-        public Vector2 Linear;
-    }
+    // ⭐ CE-16024 — Velocity2D (511) DELETED, not converted: nothing in the repo referenced it, not even
+    //   this file, and a search of docs/ and .dev/ found no design record claiming it (R-129's
+    //   "genuinely dead" arm). The third dead fixture this programme has found, after StringComponent
+    //   and Fdp.Tests.Velocity.
 
     // ── Converter unit tests ──────────────────────────────────────────────────
 

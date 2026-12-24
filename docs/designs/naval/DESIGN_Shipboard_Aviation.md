@@ -2021,3 +2021,295 @@ the handle converges — ⛔ **but an aircraft that is AWAY stops asking, she mo
 
 ⚠ **What I have NOT established:** whether `AirfieldUse.RunwayOf` then falls back to the EQS (which would find her deck at her new position) — ui saw *"`Choose` gets no
 free spot"*, which is a SPOT failure, not obviously a runway failure. ⇒ **measure which of the two fails before building.**
+
+## 58. ⛔⛔ CE-14032 MEASURED — **both hypotheses were WRONG, mine and ui's; the helicopter has NO BRAIN** *(`2026-12-24`, aero)*
+
+### 58.1 What the instrument said
+
+```
+helo 1001  ship 1000
+t= 25.9 … 46.9   x 1234 → 1843   air=1  phase=Following      ← it flies its ordered move
+t= 52.2          x 1860.7        air=1  phase=Completed      ← and then just SITS there, airborne
+=== HELO BRAIN ===   {"hasBrain": false, "note": "No BehaviorState on this entity."}
+=== HELO TRACE ===   {"tier": "none", "note": "Entity has no BehaviorState."}
+ship at end: x 1594  (she moved her 350 m)
+```
+
+| ⛔ hypothesis | verdict |
+|---|---|
+| **mine (§57.3)**: `ReAnchor`'s 5 m match is stale after she moves 350 m | 🔴 **WRONG — not reached.** `ReturnToBase` never runs at all |
+| **ui's**: the spot query / `Taken` uses spots posed where she WAS | 🔴 **WRONG for THIS run** — `Choose` never runs either |
+
+⇒ 🔒 **The aircraft completes its ordered move and has no behaviour left to run.** ⭐ The measurement cost one scripted run; **both hypotheses had survived a day of
+reasoning.**
+
+### 58.2 ⚠⚠ AND IT MEANS MY "REPRODUCTION" IS NOT YET ui's BUG
+
+⛔ **I must retract half of §57.** ⭐ ui's walk authored a PLAN through the editor (*Wait → Move → Return to base*) — a **mission plan, and therefore a brain**.
+⛔ **My scenario ordered over the API instead, and its helicopter has no `BehaviorState` at all.** ⇒ the two end the same way — *"it never comes home"* — ⛔ **but
+not demonstrably by the same mechanism.**
+
+🔒 **So `nv-carrier-heli-returns-after-she-moved` pins A defect. It is not established to pin ui's.**
+
+### 58.3 ⭐⭐ What it DID find, and it is sharper than what I was looking for
+
+📐 **The jet round trip (§51) returns home UNPROMPTED with no brain either** — that path is the **MOTION model**: `FixedWingModel` + `HomeRunway` enter `Landing`
+when a move `Completed`. ⭐ **This helicopter, in the same situation, does not.**
+
+⇒ 🔒 **The crisp question, which neither hypothesis would have reached: why does a FIXED WING go home when its move completes and a ROTORCRAFT does not?**
+⭐ `FixedWingModel.Airfield.cs` holds the whole field procedure; ⚠ whether `RotorcraftModel` has any equivalent *"my move is done, my home is a deck"* path is
+**the next thing to measure** — and it is a far better question than the one I started with.
+
+### 58.4 The lesson, and it is today's third of the same kind
+
+⛔ I filed a tracker row, a design section and a NOTE to another lane naming a cause — **§27's re-anchor** — that **the first measurement did not even reach**.
+⭐ I had marked it *"hypothesis, not yet measured"*, which is why this costs a correction and not a wrong build. ⇒ 🔒 **the marking is what made it cheap; the
+guess is still what made it necessary.**
+
+## 59. ⛔⛔⛔ CE-14032 — **FOUR hypotheses dead, including §58's. I am STOPPING the guessing and recording the state** *(`2026-12-24`, aero)*
+
+### 59.1 The measurement that killed §58, one hour after I wrote it
+
+```
+nv-carrier-plane-recovers-underway  (GREEN - it recovers aboard her)   z=122.2  hasBrain: False  Aboard: False
+nv-carrier-heli-returns-after-she-moved (RED)                          z= 19.5  hasBrain: False  Aboard: True
+```
+
+🔒 **The GREEN scenario's helicopter has NO BRAIN EITHER, and it lands aboard her perfectly.** ⇒ ⛔ *"no `BehaviorState`"* **cannot be the cause**, and §58's
+account — *"it has no brain, so `ReturnToBase` never runs"* — is **WRONG as an explanation of the difference**.
+
+### 59.2 ⛔ The scoreboard on this ONE row, in one day
+
+| # | hypothesis | killed by |
+|---|---|---|
+| 1 | **mine**: `ReAnchor`'s 5 m match goes stale after she moves 350 m | the brain probe — never reached |
+| 2 | **ui's**: the spot query / `Taken` uses spots posed where she WAS | the same probe — never reached |
+| 3 | **mine (§58.3)**: a fixed wing goes home via `FixedWingModel` + `HomeRunway`, a rotorcraft has no such path | ⛔ **`HomeRunway` appears in NEITHER motion model** — only in the brains and the UI |
+| 4 | **mine (§58.1)**: this helicopter has no `BehaviorState`, so nothing runs | ⛔ **the GREEN one has none either** |
+
+### 59.3 ⚠ And a flaw in my OWN measurements, stated plainly
+
+⛔ **I sampled the two scenarios at different times** — the red one at **t 52**, the green one at **t ≈ 8**. ⭐ A `BehaviorState` could be created later, so
+*"hasBrain false at t 8"* is **not** *"never has a brain"*. ⇒ **row 4 is killed as an EXPLANATION, but the green scenario's brain state over time is NOT established.**
+
+### 59.4 🔒 What is actually KNOWN, and what the next session should do
+
+| ✅ measured | |
+|---|---|
+| the red scenario's helo reaches **`phase=Completed`, airborne, at t 52** and stays there | |
+| it is **`Aboard: True`** at spawn (parked on her deck); the green one is **`Aboard: False`** (airborne) | ⭐ **the one measured difference left standing** |
+| `HomeRunway` is read **only** by `ReturnToBaseBehavior`, `AirfieldUse` and the UI | ⛔ never by a motion model |
+
+⭐ **The next step is a COMPARISON, not another hypothesis**: sample BOTH scenarios on the SAME clock (t 10, 30, 60, 120, 200) for `hasBrain`, `Aboard`,
+`phase` and position. ⛔ Do not touch code until that table exists.
+
+### 59.5 The honest summary
+
+⚠ **Four causal accounts in one day on one row, every one of them confident, every one of them wrong.** ⭐ What kept the cost to corrections rather than wrong
+builds: each was written down as a hypothesis, each was cheap to kill, and **no code was changed on any of them.** ⛔ What it cost anyway: a wrong NOTE to another
+lane (corrected), and a design section I had to overturn an hour later.
+
+## 60. ⭐⭐⭐ THE COMPARISON TABLE — **and it convicts MY OWN feature test** *(`2026-12-24`, aero)*
+
+### 60.1 Both scenarios, one clock, no hypothesis
+
+```
+nv-carrier-plane-recovers-underway   (GREEN - "the under-way recovery")
+     t        x        z  air        phase  brain  Aboard
+  10.6   1171.4   104.01    1    Following  False   False
+  31.3   1210.0    19.54    0       Landed  False    True     ← LANDED at t 31
+ 281.5   1210.0    19.54    0       Landed  False    True     ← and sits there
+
+nv-carrier-heli-returns-after-she-moved   (RED)
+  20.9   1180.7    19.54    1    TakingOff  False    True
+  60.4   1860.3    95.00    1    Completed  False   False     ← move done
+ 282.0   1860.3    95.00    1    Completed  False   False     ← and sits there, AIRBORNE
+```
+
+### 60.2 ⛔⛔ What it convicts — **my own scenario does not test what its name says**
+
+🔒 **The GREEN helicopter never "recovers" at all.** It starts **airborne 200 m from her**, flies its INITIAL navigation intent, and **lands at t 31** — while she
+has barely moved. ⛔ **There is no sortie, no return, and no brain.** ⇒ **`nv-carrier-plane-recovers-underway` tests *"an aircraft lands on a deck"*, not
+*"an aircraft RECOVERS onto a ship under way"*.**
+
+⚠⚠ **And I told ui the opposite** — *"the under-way recovery is tested again"* — in a NOTE, today. ⭐ **Corrected in that note.** 🔒 `R-4277` says a feature works
+when its scenarios pass; ⛔ **a scenario that passes while testing something weaker than its name is worse than no scenario**, because it buys false confidence —
+and it bought mine.
+
+### 60.3 ⭐ What is now solidly known
+
+| | |
+|---|---|
+| ✅ **an aircraft with no brain that COMPLETES a move just sits** — airborne, forever | both scenarios, every sample |
+| ✅ **neither helicopter scenario exercises a return-to-base at all** | the green one lands off its initial intent; the red one never starts one |
+| ✅ **the JET round trip (§51) DOES fly a full sortie and recover** — launch, 3 km out, back, down on her deck at t 269.9 | its own trace |
+| ⛔ **why the jet comes home and these do not is STILL OPEN** | ⚠ and I will not guess it a fifth time |
+
+### 60.4 The next measurement, named precisely
+
+⭐ Run the **same table** against `nv-carrier-jet-round-trip` — the one case that demonstrably returns. ⭐ Its `brain` / `Aboard` / `phase` columns at the moment
+its outbound move completes are the whole question: **something there starts a recovery, and in the helicopter cases nothing does.** ⛔ No code until that row exists.
+
+### 60.5 ⛔ The jet row is NOT measured — the probe went VOID, and the instrument is the problem
+
+📐 Attempted twice. ⛔ **`t` stayed at `0.0` for every sample** — the sim never advanced, so the run says **nothing** about the jet:
+
+```
+jet 1001 | the ONE case that demonstrably returns
+   0.0   1110.0    19.54    1         Idle  False   False     ← and 14 more identical samples
+```
+
+⚠ **Four failures on this hand-rolled probe in one evening**: an HTTP **409** on the load, the wrong entity key (`data` is a LIST), the wrong order params
+(`Location`/`Speed`, not `target`/`speed`), and now a **sim that never started**.
+
+| ⭐ the lesson for the next session | |
+|---|---|
+| ⭐⭐⭐ **`scripts/scenario-regression.sh` already does all of this correctly** — load, wait for the gate, play, replay the `do` rows in SIM time, judge | ⛔ my probe re-implements it badly, and every defect in it costs a 6-minute cycle |
+| ⭐⭐ **so put the question in the SCENARIO, not in a probe** | ⭐ an `expect` row with `after`/`never` can ask *"is it still airborne at t 200?"* as well as any sampler, and the harness guarantees the run actually RAN (`steps`, `simEnd`) |
+| ⚠ **the one thing the harness cannot give is `hasBrain`** | ⭐ that is the only reason to reach for the API at all — and `GET /entities/{id}/brain` works fine; it was everything AROUND it that failed |
+
+⇒ 🔒 **`CE-14032`'s next step is unchanged and still unmeasured**: the jet's `brain` / `Aboard` / `phase` at the moment its outbound move completes.
+⛔ **Nothing about the jet may be asserted from this evening's runs.**
+
+## 61. ✅ CE-14032 — **the question answered, through the HARNESS, in one run** *(`2026-12-24`, aero)*
+
+### 61.1 The measurement the probe could not get
+
+⭐ Asked as an `expect` row in **both** scenarios, so the harness ran it and proved the runs RAN:
+
+```
+PROBE  it has a RUNNING BEHAVIOUR at the end  (BehaviorState.ActiveBehaviorHash != 0)
+  nv-carrier-jet-round-trip              ✅ PASS   ← and this is the one that RECOVERS onto her
+  nv-carrier-heli-returns-after-she-moved ⛔ FAIL   ← and this is the one that never comes home
+```
+
+⇒ 🔒 **The aircraft that returns has a running behaviour; the one that does not, has none.** ⭐ Measured in **one** run after **four** hand-rolled probes failed —
+exactly the lesson §60.5 drew.
+
+### 61.2 ⚠ This REHABILITATES §58 — and shows why §59 killed it wrongly
+
+⛔ §58 said *"the helo has no brain, so nothing runs"*; ⛔ §59 killed it because **the GREEN `-underway` helo has no brain either and lands fine.**
+🔴 **That kill was invalid, and §60 is why**: the green helo **never returns at all** — it lands off its INITIAL intent. ⇒ I compared the red case against a
+scenario that **does not do the thing in question**, and drew a conclusion from it.
+
+| ⭐ the real shape, consistent with every measurement so far | |
+|---|---|
+| **recovers onto her** ⇔ **has a running behaviour** | the jet |
+| **no running behaviour** ⇔ **never recovers** | both helicopters (the green one only LANDS, off its initial intent) |
+
+⚠ **Stated as a correlation over three cases, not a proven cause** — ⛔ I have been wrong four times on this row by calling a correlation a mechanism.
+
+### 61.3 ⭐ The next question, now sharp
+
+🔒 **Why does the jet get a running behaviour and the helicopter not?** ⭐ Both are spawned from `scenario.json`; ⚠ **the helicopter even carries a `Behavior` key
+and the jet does not** — so the obvious reading is backwards, and that is where to look first.
+
+## 62. ✅ TWO DEFECTS, SEPARATED — **ui's is now reproduced by machine, and the hypotheses I buried are back** *(`2026-12-24`, aero)*
+
+### 62.1 ui built the faithful case; aero ran it long
+
+⭐ ui's [NOTE](../../blueprints/batches/NOTE_Ui_To_Aero_The_Plan_Authored_Version_Exists.md): their walk already exists as **`scenarios/tutorials/tut-19-the-carrier`**,
+with the return authored as a **PLAN step** — so the brain runs it. ⭐ Copied to **`nv-carrier-heli-plan-authored-return`** (their key untouched) and run to
+**t 420**, as they invited:
+
+```
+PASS  PROBE it HAS a running behaviour at the end     ← ReturnToBase IS running
+FAIL  (F1) it is back ABOARD her at the end
+FAIL  (F2) its model has put it down                  ← still AIRBORNE after 420 s
+```
+
+### 62.2 🔒 The two defects, now cleanly separated
+
+| | aero's `…-returns-after-she-moved` | **ui's** `…-plan-authored-return` |
+|---|---|---|
+| the return is | an **API order** | a **PLAN step** |
+| a running behaviour at the end | ⛔ **none** | ✅ **yes — `ReturnToBase`** |
+| what fails | it completes its move and **sits** | **`ReturnToBase` runs for 420 s and never lands** |
+
+⇒ ⭐ **They are different defects.** ⛔ Everything I measured for most of tonight was on MINE, while ui's note was about THEIRS.
+
+### 62.3 ⚠⚠ AND THIS REVIVES THE HYPOTHESES §59 BURIED
+
+🔒 **§59 killed my re-anchor story and ui's spot-query story because *"the brain never runs, so neither is reached."*** ⭐ **In ui's case the brain DOES run** ⇒
+`RunwayOf`, `ReAnchor`, `Choose` and the spot query **are all reached**. ⛔ **Both hypotheses are candidates again** — ⚠ **not conclusions; I am not re-asserting
+either.** 🔒 What killed them was evidence from the WRONG CASE, which is the same error as §59's own.
+
+### 62.4 ⭐ The next measurement, on the case that now has a brain
+
+⭐ Run ui's case with the brain trace armed (`POST /trace/observe`, then `GET /entities/{id}/trace`) **or** add `expect` rows for the runway handle, and see which
+of the two reaches its failure: **the runway lookup** (my §27 re-anchor) or **the spot pick** (ui's `Choose`). ⛔ No code until that is measured.
+
+## 63. ⭐⭐⭐ CE-14032 NARROWED — **it FOLLOWS her and never CLAIMS. ui's instinct was right; mine was not** *(`2026-12-24`, aero)*
+
+### 63.1 The discriminator, asked through the harness
+
+```
+DX3  she really sailed north (y > 400)                       ✅ PASS
+DX4  the HELO followed her north (y > 400)                   ✅ PASS   ← it TRACKS her
+DX1  does it hold a runway claim at all? (RunwaySince > 0)   ⛔ FAIL   ← NO CLAIM
+DX2  is the claimed runway at her CURRENT y?                 ⛔ FAIL   (no claim ⇒ nothing to place)
+PROBE  a running behaviour at the end (ReturnToBase)         ✅ PASS
+```
+
+### 63.2 🔒 What that settles
+
+| | |
+|---|---|
+| ⛔ **MY re-anchor story is NOT supported** | 🔒 **`DX4`: the helicopter follows her to her CURRENT position.** ⛔ A stale 5 m handle would have left it circling where she WAS — it does not. ⇒ the handle is good enough to bring it over her |
+| ⭐ **ui's instinct is the one standing** | they wrote *"`Choose` gets no free spot"*. 📐 **It holds NO claim at all** (`RunwaySince == 0`) while hovering over her with `ReturnToBase` running ⇒ **the failure is at or before the CLAIM, and the spot pick is the live candidate** |
+| ⚠ **stated honestly** | `DX1` is an **end-state** sample: it could in principle have claimed earlier and released. ⛔ But it hovered for **400 s** with no claim at the end, which is the shape ui described |
+
+### 63.3 ⭐ Why the harness got this and four probes did not
+
+🔒 **Every one of DX1–DX4 is one `expect` line.** ⭐ `CoverClaim` is a COMPONENT — `RunwaySince`, `RunwayA`, `RunwayB`, `RunwayFrame` are all readable by a field
+row — so *"does it hold a claim, and where?"* needed **no probe, no trace, no API**. ⇒ ⭐⭐ **the question I spent four failed probes on was always expressible in
+the thing that already works.**
+
+### 63.4 The next step, on the live candidate
+
+⭐ Measure the **spot pick** in ui's case: `FindParkingSpots` near the deck, and `SpotClearTest` / `Taken` against her **declared** `DeckSpots` (CE-14013) at her
+CURRENT pose. ⚠ **`CE-14023` already made a runway with no spots fail to swallow the match** — ⭐ so the first question is whether her deck's spots are being
+OFFERED at all once she has moved. ⛔ Still no code until that is measured.
+
+## 64. ⭐⭐⭐ CE-14032 — **the parking sensor is POINTED ONCE AND NEVER RE-POINTED.** A named candidate, not yet proved *(`2026-12-24`, aero)*
+
+### 64.1 What the code says
+
+```csharp
+// ReturnToBaseBehavior.Choose
+var child = EqsChildSensor.Find(world, self, SpotSite, ws.Diverts);
+if (child.IsNull)                                   // ⛔ ONLY when it does not exist yet
+    EqsChildSensor.Ensure(world, self, SpotSite, new EqsSensor {
+        BlueprintId = FindParkingSpots.BlueprintId, SearchRadius = 500f,
+        ContextPoint1 = ws.RunwayA, …               // ⛔ the anchor, FROZEN at creation
+    }, ws.Diverts);
+```
+
+🔒 **`ContextPoint1` appears EXACTLY ONCE in the whole file.** ⛔ There is no repoint and no `Refresh`.
+
+⭐⭐ **And the sibling node does it properly** (`EqsTacticsNodes.cs:544-556`):
+```csharp
+repoint = Moved(new ThreatAim(ws.Threat, ws.HeardId, ws.HeardPoint), in threat);
+if (repoint) { EqsChildSensor.Refresh(world, child, in config); ws.LastAnswerTick = 0; }
+```
+⇒ 🔒 **`EqsChildSensor.Refresh` already exists and is under-adopted** — the seam law's exact shape, for the N-th time on this repo.
+
+### 64.2 ⭐ Why it fits EVERY measurement
+
+| measured | explained |
+|---|---|
+| `DX4` the helicopter **follows her** to her current position | ⭐ `ws.RunwayA` IS re-anchored every tick (CE-14024/14025) — **the aircraft's aim is fine** |
+| `DX1` it holds **no claim** after 400 s | ⛔ the SENSOR still searches around where she WAS; with `SearchRadius = 500` and a ~350 m move her declared deck spots fall at or past the edge ⇒ **no free spot** |
+| ui: *"`Choose` gets no free spot… it asks again forever"* | ⭐ exactly this: `ws.Since` resets, it re-asks, and the sensor is never re-pointed |
+| aero's API-ordered case is DIFFERENT | ⭐ there no behaviour runs at all, so `Choose` is never entered |
+
+### 64.3 ⛔ NOT PROVED — and today is why I am saying so
+
+⚠ **This is a code reading plus a consistent story. It is NOT a measurement.** 🔒 **Five causal accounts on this row have already been wrong today**, and each felt
+at least this solid. ⇒ **no code until a rail red-proves it.**
+
+| ⭐ the proof, named | |
+|---|---|
+| **the rail** | `RunwayQueryTests`-style: a framed runway, the ship **moves 350 m**, the ask made the way `Choose` makes it — anchored at the **ORIGINAL** `RunwayA`, `SearchRadius = 500` ⇒ **expect NO spots**; then with the anchor refreshed ⇒ **expect her spots** |
+| **the fix, if it holds** | adopt the sibling's pattern: when `ws.RunwayA` has moved more than some metres, `EqsChildSensor.Refresh(world, child, in config)` and clear the answer — ⛔ **not a second mechanism; the one that already exists** |
+| **the gate** | `nv-carrier-heli-plan-authored-return` goes GREEN, and ui's T19 landing take unblocks |

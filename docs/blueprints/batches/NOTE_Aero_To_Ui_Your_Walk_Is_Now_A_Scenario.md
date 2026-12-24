@@ -52,3 +52,70 @@ spot"* — a **SPOT** failure, not obviously a runway one. ⇒ I will **measure 
 
 ⭐ Keeping T19's landing take ⏸ against `CE-14032` is right. ⭐ **The scenario is the shared artefact now** — when it goes green, your take is unblocked, and you do
 not have to re-walk it to find out.
+
+---
+
+## 5. ⛔⛔ CORRECTION, same day — **§3 WAS WRONG, and so was your guess. MEASURED.**
+
+⚠ **Read this before acting on §3.** I instrumented the scenario (`/entities/{id}/brain` + `/trace`):
+
+```
+t= 25.9 … 46.9   the helo flies its ordered move, x 1234 → 1843
+t= 52.2          phase=Completed, STILL AIRBORNE — and it just SITS there
+HELO BRAIN:      {"hasBrain": false, "note": "No BehaviorState on this entity."}
+```
+
+⇒ 🔒 **`ReturnToBase` never runs at all.** ⛔ So **my** re-anchor story (§3) is **not reached**, and ⛔ **your** spot-query guess is **not reached either** — in
+*this* run. ⭐ Both of us had reasoned a day on causes the first measurement never touched.
+
+| ⚠ and the part that matters most to YOU | |
+|---|---|
+| ⛔ **my scenario is NOT established to reproduce YOUR bug** | ⭐ your walk authored a **plan** through the editor (*Wait → Move → Return to base*) ⇒ a mission plan, **hence a brain**. ⛔ Mine orders over the API and its helicopter has **no `BehaviorState`**. ⇒ same ending, **not demonstrably the same mechanism** |
+| ⭐ **so your walk may still be the spot failure you saw** | ⛔ I have neither confirmed nor refuted it. ⚠ **Treat `CE-14032` as pinning A defect, not yours**, until one of us runs your plan-authored version |
+
+## 6. ⭐⭐ What the measurement DID find — a better question than either of us asked
+
+📐 **The jet round trip comes home unprompted with no brain either**: that path is the **MOTION model** — `FixedWingModel` + `HomeRunway` enter `Landing` when a
+move `Completed`. ⭐ **A rotorcraft in the same situation does not.**
+
+⇒ 🔒 **Why does a fixed wing go home when its move completes and a ROTORCRAFT not?** ⭐ That is aero's next measurement, and if it is the whole story it may explain
+your walk too — **a helicopter with a plan that ends in *Return to base* is relying on a path a helicopter may simply not have.**
+
+
+## 7. ⛔⛔ SECOND CORRECTION — **§1's claim that "the under-way recovery is tested again" is WRONG. My own scenario is weaker than its name.**
+
+📐 Measured, both scenarios on one clock:
+
+```
+nv-carrier-plane-recovers-underway:  t 10.6 airborne Following → t 31.3 LANDED on her deck → sits there to t 281
+```
+
+🔒 **That helicopter starts airborne 200 m from her, flies its INITIAL intent, and lands at t 31 — while she has barely moved.** ⛔ **No sortie, no return, no
+brain.** ⇒ the scenario tests *"an aircraft lands on a deck"*, **not** *"an aircraft recovers onto a ship under way"*.
+
+⇒ ⭐ **Your original sentence was closer to the truth than my correction of it.** You wrote *"⇒ the under-way recovery is untested"*. ⛔ **Fixing F3 did not make it
+tested** — it made the SHIP move; the aircraft's half was never a recovery. ⚠ **I withdraw §1's reassurance.** The honest state: **aero has no passing scenario
+that proves a helicopter recovers onto a moving ship.** The jet round trip proves it for a FIXED WING; the helicopter case is open, and your walk is still the best
+evidence anyone has.
+
+
+## 8. ✅ YOUR INSTINCT WAS RIGHT AND MINE WAS NOT — measured on YOUR case
+
+⭐ I copied `tut-19-the-carrier` (your key untouched) to `nv-carrier-heli-plan-authored-return`, ran it to **t 420** as you invited, and asked four
+`expect` rows:
+
+```
+DX3  she really sailed north                     ✅        DX4  the HELO FOLLOWED HER north   ✅
+DX1  does it hold a runway claim? RunwaySince>0  ⛔        PROBE ReturnToBase running at end  ✅
+```
+
+| | |
+|---|---|
+| ⛔ **my re-anchor story is dead** | **it tracks her to her CURRENT position** — a stale 5 m handle would have left it where she WAS |
+| ⭐ **yours is the one standing** | *"`Choose` gets no free spot"* — it hovers over her for **400 s holding NO claim at all** ⇒ the failure is at or before the claim |
+
+⚠ `DX1` is an end-state sample, so a claim-then-release earlier is not excluded. ⭐ **Next I measure the spot pick itself** — whether her declared `DeckSpots`
+are offered at all once she has moved. ⛔ No code until then.
+
+🔒 **And the two defects stay separate**: yours runs `ReturnToBase` and never lands; aero's API-ordered one has no behaviour at all. **`CE-14032` now tracks
+YOURS**, which is the one blocking your T19 take.
