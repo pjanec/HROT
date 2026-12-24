@@ -372,7 +372,8 @@ namespace Fdp.Toolkit.Terrain
             return (byte)best;
         }
 
-        private static float YawOf(Quaternion q) => MathF.Atan2(2f * (q.W * q.Z + q.X * q.Y), 1f - 2f * (q.Y * q.Y + q.Z * q.Z));
+        /// <summary>The heading (rad, CCW from +X) of a car placed with <paramref name="q"/> — its track's frame (also the editor's born route, CE-6623).</summary>
+        public static float YawOf(Quaternion q) => MathF.Atan2(2f * (q.W * q.Z + q.X * q.Y), 1f - 2f * (q.Y * q.Y + q.Z * q.Z));
 
         // ── doors ────────────────────────────────────────────────────────────────────────────────
 

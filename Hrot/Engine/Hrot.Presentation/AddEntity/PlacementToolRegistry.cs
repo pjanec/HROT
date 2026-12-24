@@ -61,6 +61,10 @@ public static class PlacementToolRegistry
         new MapGraphicInfo((Fdp.Core.TkbTypeId)(TkbEntityTypes.AirArena),            "Air Arena",    PlacementToolKind.Point, "_airarena"),
         // ⭐ CE-3723 (ui half, NOTE_Backend_To_Ui_Placed_Ladders ①) — a PLACED LADDER (8827): the point tool; the commit snaps it to the wall nearest the click, facing it (LadderBirth). Side-less: an obstacle.
         new MapGraphicInfo((Fdp.Core.TkbTypeId)(TkbEntityTypes.Obstacle_Ladder),     "Ladder",       PlacementToolKind.Point, "_point"),
+        // ⭐ CE-6621 (moving rooms §7.13 TE-1; found walking T17) — a LIFT CAR (8880) and a TRAIN CAR (8881): side-less cars on a track, the ladder's shape (their types carry no
+        //   TkbMasterDto, so the side-bearing list never showed them). A train car is born with its route (TrackBirth); a lift car's stops are FOUND (§7.6a TR-2).
+        new MapGraphicInfo((Fdp.Core.TkbTypeId)(TkbEntityTypes.LiftCar),             "Lift car",     PlacementToolKind.Point, "_point"),
+        new MapGraphicInfo((Fdp.Core.TkbTypeId)(TkbEntityTypes.TrainCar),            "Train car",    PlacementToolKind.Point, "_point"),
         new MapGraphicInfo((Fdp.Core.TkbTypeId)(TkbEntityTypes.TacGraphic_FireLine), "Fire Line",    PlacementToolKind.None,  "_fireline",
                            DisabledReason: "No placement tool yet."),
     };

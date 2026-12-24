@@ -152,3 +152,23 @@ my earlier `Z < 30` could not tell her deck from the sea, so "descends to deck h
 ⛔ **My braking hypothesis was wrong and is REVERTED**: the arrestor-wire mirror of CE-14010 left the water contact at the SAME frame ⇒ it never reaches her
 deck to roll out. That rollout gap is real for later, recorded, but it is not this row.
 ⭐ **Next: the trajectory**, not a third hypothesis — x/z over t 150–230 through the debug HTTP API, which an `atEnd` probe cannot give.
+
+## `2026-12-24` — CE-14029: the trajectory, watched live — it flies a 5.5 km LAND CIRCUIT around a 310 m deck
+
+⭐ The third move, as committed: watch it fly, over the debug HTTP API with the orders issued by hand.
+📐 The pattern reaches **x ≈ −4230**, 5.5 km west of a ship at x 1250, for a strip 310 m long. The phase is `Landing` throughout — it never cruised to the
+ordered point 4 km east — and the descent is a constant −4.1 m/s from 245 m, about 3°, so the glide itself looks right.
+⇒ **The problem is the CIRCUIT**, not the flare, the rollout or a height reference — the three things I guessed, two of which §43 already killed.
+⚠ Measured no further: the trace does not show which term sizes the pattern, and I am not guessing a fourth time. The next step is `PlanJoin`'s radius.
+⭐ **Two API gotchas worth keeping**: `POST /scenario/load/live` does NOT replay a scenario's `do` rows (they are the regression harness's — issue them with
+`POST /entities/{id}/order`), and a `POST` with no body answers **411 Length Required** (send `-d '{}'`).
+
+## `2026-12-24` — ⚠ CORRECTION: my own order confounded the trajectory trace
+
+🔴 §44 read the live trace as "it circles, descends part-way and goes round again". **The second lap was MINE**: at dt 86 I issued `ReturnToBase`
+mid-approach, and the aircraft had been descending steadily and CONVERGING on her from dt 62.9. The "goes round again" was the recovery from my own order.
+⇒ **"the problem is the circuit" is NOT established.** This is the same shape this lane has now recorded four times for rails — asserting the outcome without
+checking what produced it — done here to a live trace.
+✅ **Uncontaminated and standing:** the pattern's far turn is 5.5 km west of her for a 310 m strip · the phase is `Landing` from the first sample · the
+descent is ≈3° and converging · `radius = p.TurnRadius` sizes the pattern (read at `:159`). The regression evidence also stands on its own: water at t 219.
+⭐ **Next, stated so it cannot be confounded again:** order the launch and send NOTHING; watch to touchdown or to the water.

@@ -129,6 +129,8 @@ public class TheFourRoutingTablesAgreeTests
         // ⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-175) — a device's pairings: the other entity's network id per slot
         ("Device.Link.*",                  AttributeIds.DeviceLink,                    "{\"Device\":{\"Link\":{\"0\":1}}}"),
         ("Device.Controls.*",              AttributeIds.DeviceControls,                "{\"Device\":{\"Controls\":{\"0\":1}}}"),
+        // ⭐ CE-6624 (moving rooms §7.13) — a train car's coupling: the car in front's network id
+        ("Track.CoupleTo",                 AttributeIds.TrackCoupleTo,                 "{\"Track\":{\"CoupleTo\":1}}"),
     };
 
     public static IEnumerable<object[]> VocabularyCases()
@@ -173,7 +175,8 @@ public class TheFourRoutingTablesAgreeTests
                            "\"Proficiency\":0.8,\"Temperament\":{\"RiskAcceptance\":0.7,\"Obedience\":0.6,\"Nerve\":0.5,\"Resolve\":0.4}," +
                            "\"Weather\":{\"GroundTemperatureC\":21.5,\"LapseRateKPerKm\":6.0,\"SeaLevelPressureHpa\":1008.0,\"RelativeHumidity\":0.4,\"VisibilityM\":9000.0,\"FogTopM\":300.0,\"FogVisibilityM\":150.0,\"Precipitation\":2,\"PrecipitationMmPerHour\":4.0,\"FeatherM\":500.0},\"Aggregate\":{\"Resolution\":3,\"Pin\":1,\"Echelon\":1,\"Formation\":2,\"Posture\":1,\"Prepared\":2,\"Width\":200.0,\"Depth\":80.0,\"Heading\":45.0}," +
                            "\"World\":{\"FibreOpticShare\":0.4}," +   // ⭐ CE-13022 (FS-5)
-                           "\"Device\":{\"Link\":{\"0\":1},\"Controls\":{\"0\":1}}}";
+                           "\"Device\":{\"Link\":{\"0\":1},\"Controls\":{\"0\":1}}," +
+                           "\"Track\":{\"CoupleTo\":1}}";   // ⭐ CE-6624
 
         var emitter = Emit(AttributeCompilerFactory.BuildEdgeCompiler(), all);
 
@@ -340,6 +343,40 @@ public class TheFourRoutingTablesAgreeTests
         interpreter.Apply(ctx, new[] { new EntityAttributeChange { AttributeId = AttributeIds.WorldFibreOpticShare, Value = AttributeValue.FromDouble(written) } });
         Assert.True(repo.HasComponent<Fdp.Toolkit.Motion.FibreOpticShare>(e), "the handler adds the component");
         Assert.Equal(stored, repo.GetComponentRO<Fdp.Toolkit.Motion.FibreOpticShare>(e).Share, 4);
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-6624</c> (moving rooms §7.13 TE-4, TE-5) — <i>Couple behind…</i>: the binary handler ADDS <c>TrackCoupling</c> on the owner, naming the car in front (by its network id)
+    /// with <c>Behind</c> = the two cars' distance there; the reader answers that id; a car behind itself and a non-train target are refused (nothing added).
+    /// 🔴 Red-proof (compiles): <c>c.Behind</c> written as 0 ⇒ the gap is lost ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE6624_CoupleTo_AddsTheCoupling_TheGapMeasuredWhereTheCarsStand()
+    {
+        var (repo, car) = OwnedEntity();   // a train car (OwnedEntity gives it a path Track)
+        repo.GetComponentRW<SimTransform>(car).Position = new Fdp.Core.WorldPoint(595.4f, 140f, -2.5f);
+        repo.AddComponent(car, new NetworkIdentity(41));
+        var front = repo.CreateEntity();
+        repo.AddComponent(front, new SimTransform { Position = new Fdp.Core.WorldPoint(604f, 140f, -2.5f) });
+        repo.AddComponent(front, new Fdp.Toolkit.Terrain.Track { Kind = Fdp.Toolkit.Terrain.TrackKind.Path, Speed = 8f });
+        repo.AddComponent(front, new NetworkIdentity(42));
+        var man = repo.CreateEntity();
+        repo.AddComponent(man, new NetworkIdentity(43));
+
+        var interpreter = AttributeCompilerFactory.BuildBinaryInterpreter();
+        var ctx = interpreter.CreateContext(EcsPatchContext.Create(repo, car));
+        ctx.Repo = repo; ctx.Entity = car;
+        interpreter.Apply(ctx, new[] { new EntityAttributeChange { AttributeId = AttributeIds.TrackCoupleTo, Value = AttributeValue.FromLong(43) } });
+        Assert.False(repo.HasComponent<Fdp.Toolkit.Terrain.TrackCoupling>(car), "not behind a man");
+        interpreter.Apply(ctx, new[] { new EntityAttributeChange { AttributeId = AttributeIds.TrackCoupleTo, Value = AttributeValue.FromLong(41) } });
+        Assert.False(repo.HasComponent<Fdp.Toolkit.Terrain.TrackCoupling>(car), "not behind itself");
+        interpreter.Apply(ctx, new[] { new EntityAttributeChange { AttributeId = AttributeIds.TrackCoupleTo, Value = AttributeValue.FromLong(42) } });
+        Assert.True(repo.HasComponent<Fdp.Toolkit.Terrain.TrackCoupling>(car));
+        var c = repo.GetComponentRO<Fdp.Toolkit.Terrain.TrackCoupling>(car);
+        Assert.Equal(front, c.Leader);
+        Assert.Equal(8.6f, c.Behind, 3);
+        Assert.True(AttributeReaders.TryRead(repo, car, AttributeIds.TrackCoupleTo, 0, out var v));
+        Assert.Equal(42L, v.LongValue);
     }
 
     [Theory]
@@ -548,6 +585,7 @@ public class TheFourRoutingTablesAgreeTests
         // ⭐ SD-S5e — like Weapon.AimTarget, a creation request cannot pair a LIVE entity: consumed and ignored (reads 0 = none); the binary handler applies it
         ("Device.Link.*", 0, "{\"Device\":{\"Link\":{\"0\":1}}}", Want.Long, 0, ""),
         ("Device.Controls.*", 0, "{\"Device\":{\"Controls\":{\"0\":1}}}", Want.Long, 0, ""),
+        ("Track.CoupleTo", 0, "{\"Track\":{\"CoupleTo\":1}}", Want.Long, 0, ""),   // ⭐ CE-6624 — a live reference: the JSON route consumes it; an uncoupled car reads 0
     };
 
     public static IEnumerable<object[]> ReadBackCases() => ReadBack.Select(r => new object[] { r.Path });
@@ -682,6 +720,7 @@ public class TheFourRoutingTablesAgreeTests
             "Playable.Side", "Playable.SlotName", "SpawnArea.Side", "Stance", "Weapon.Posture", "Weapon.AimTarget", "Weapon.HeldItem", "Damage.MobilityKill", "Weather.Precipitation",
             "Aggregate.Resolution", "Aggregate.Pin", "Aggregate.Echelon", "Aggregate.Formation", "Aggregate.Posture", "Aggregate.Prepared",   // ⭐ CE-8015 — codes
             "Device.Link.*", "Device.Controls.*",   // ⭐ SD-S5e — references (network ids)
+            "Track.CoupleTo",                       // ⭐ CE-6624 — a reference (the car in front's network id)
             "Malfunction.Op", "Malfunction.Kind", "Malfunction.RowId", "Malfunction.Severity", "Malfunction.Expected", "Malfunction.Source", "Malfunction.Seq",   // ⭐ CE-2503 — codes; a severity is in its kind's own unit
         };
         foreach (var d in AttributeVocabulary.All)
@@ -770,6 +809,11 @@ public class TheFourRoutingTablesAgreeTests
         // ⭐ SD-S5e — the entity is a DEVICE (its pairings' two attributes), and network id 1 is one too (a link joins two devices)
         AddOwned(repo, e, default(Fdp.Toolkit.Behavior.Devices.DeviceInfo));
         repo.AddComponent(aimedAt, default(Fdp.Toolkit.Behavior.Devices.DeviceInfo));
+        // ⭐ CE-6624 — the entity is a TRAIN CAR and so is network id 1 (with a position: the coupling measures the gap), so Track.CoupleTo = 1 couples
+        AddOwned(repo, e, new Fdp.Toolkit.Terrain.Track { Kind = Fdp.Toolkit.Terrain.TrackKind.Path, Speed = 8f });
+        repo.AddComponent(aimedAt, new Fdp.Toolkit.Terrain.Track { Kind = Fdp.Toolkit.Terrain.TrackKind.Path, Speed = 8f });
+        repo.AddComponent(aimedAt, new SimTransform { Position = new Fdp.Core.WorldPoint(10f, 0f, 0f) });
+        if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.TrackCoupling>()) repo.RegisterComponent<Fdp.Toolkit.Terrain.TrackCoupling>();
         repo.SetManagedComponent(e, new Fdp.Toolkit.ScenarioRules.RuleEdit());   // ⭐ rules ② — a live edit's three attributes (managed, replaced whole)
         repo.SetAuthority(e, ManagedComponentType<Fdp.Toolkit.ScenarioRules.RuleEdit>.ID, true);
         return (repo, e);

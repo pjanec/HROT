@@ -499,7 +499,9 @@ namespace Fdp.Toolkit.Terrain
             private Vector2[] _waterTriMin = Array.Empty<Vector2>(), _waterTriMax = Array.Empty<Vector2>();
             private List<int>?[]? _waterBins;                                                                      // bin → the triangles whose box touches it
             [ThreadStatic] private static List<int>? _waterNear;                                                   // the per-call candidate list (bake time, one per thread)
-            private int[]? _waterStamp; private int _waterGen;
+            // ⭐ CE-3849 (backend, cross-lane) — the dedupe stamps are PER THREAD: one GroundBins is shared by the parallel tile gather, and instance stamps raced
+            //   (a triangle stamped by another thread's call was skipped ⇒ the ground cut differed run to run: tile keys of two identical bakes disagreed)
+            [ThreadStatic] private static int[]? _waterStamp; [ThreadStatic] private static int _waterGen;
             private readonly BuriedVolume[] _volumes;   // ⭐ CE-3599 — the buried volumes (a short list: a cell asks by its box)
             private readonly Vector2[][][] _volumeTris;   // each volume's footprint triangulated, every triangle counter-clockwise
 
@@ -589,8 +591,8 @@ namespace Fdp.Toolkit.Terrain
                 into.Clear();
                 if (_waterBins == null) return 0;
                 int cx0 = Col(x0), cx1 = Col(x1), ry0 = Row(y0), ry1 = Row(y1);
-                _waterStamp ??= new int[_waterTris.Length];
-                unchecked { _waterGen++; }
+                if (_waterStamp == null || _waterStamp.Length < _waterTris.Length) _waterStamp = new int[Math.Max(_waterTris.Length, 2 * (_waterStamp?.Length ?? 0))];
+                unchecked { if (++_waterGen == 0) { Array.Clear(_waterStamp); _waterGen = 1; } }   // per thread, across every GroundBins: a stamp equals the gen only if THIS call set it
                 for (int y = ry0; y <= ry1; y++)
                     for (int x = cx0; x <= cx1; x++)
                     {

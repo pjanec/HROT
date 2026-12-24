@@ -24,7 +24,7 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>⭐ MF-9 / MR-11 / CE-6603 — with NO known field: the clearer lines up behind the start (one planned move, the 12-23 build), drives LEGS of ≤ 3 m
-        /// to the mouth, lines up again when knocked off the axis, switches the tool ON at the start (the marker added), cuts the lane at the TOOL's pace on ExitMetres
+        /// to the mouth, lines up again when off the axis AT the mouth, switches the tool ON at the start (the marker added), cuts the lane at the TOOL's pace on ExitMetres
         /// past its end, switches OFF and parks AsideMetres off the axis there — no proofing pass (the field's far edge is unknown). ✅ Red-proofs: no re-line ⇒ red;
         /// the lane at the driving speed ⇒ red; the tool left on ⇒ red.</summary>
         [Fact]
@@ -44,7 +44,10 @@ namespace Hrot.SimHost.Tests
             At(app, 0f);
             Assert.Equal(app + ClearLaneBehavior.LegMetres, Dest().X, 1);      // legs to the mouth
             Assert.Equal(ClearLaneBehavior.DefaultSpeed, Move(repo, w.Man).Speed, 2);
-            At(92f, 6f);                                                       // knocked 6 m off the axis ⇒ lines up again
+            At(92f, 6f);                                                       // knocked 6 m off the axis before the mouth ⇒ steers back onto it
+            Assert.Equal(0f, Dest().Y, 2);
+            Assert.True(Dest().X > 92f);
+            At(99f, 6f);                                                       // still off it AT the mouth ⇒ lines up again
             Assert.Equal(app, Dest().X, 1);
             At(app, 0f); At(99f, 0f);
             Assert.Equal(1, Tool().Active);                                    // ON at the mouth, the ordered tool and swath
@@ -106,6 +109,46 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(ClearLaneBehavior.AsideMetres, MathF.Abs(Dest().Y), 1);
             At(Dest().X, Dest().Y);
             Assert.Equal(NodeStatus.Success, w.Finished);
+        }
+
+        /// <summary>⭐⭐ CE-6603 (`2026-12-24`, measured: the clearer ORBITED its lining-up point 340 s — 1.5 m arrival and 3 m legs inside a ~7.5 m turning circle,
+        /// and the re-line before the mouth sent it round again) — a clearer with vehicle params lines up by its OWN turning radius: the lining-up point ApproachTurns
+        /// radii back, reached within one radius; on the axis it steers LookaheadTurns radii ahead; knocked off before the mouth it steers back (no re-line); off the
+        /// axis AT the mouth it lines up again, at most MaxReLines times, then Failure. ✅ Red-proofs: 1.5 m arrival ⇒ red; the re-line before the mouth ⇒ red;
+        /// no cap ⇒ red.</summary>
+        [Fact]
+        public void CE6603_ClearLane_LinesUpByItsTurningRadius_NeverOrbits_ReLinesAtTheMouthAtMostTwice()
+        {
+            var w = new StationWeaponBehaviorTests.World();
+            var repo = w.Repo;
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.MineClearing>()) repo.RegisterComponent<Fdp.Toolkit.Terrain.MineClearing>();
+            if (!repo.IsComponentTypeRegistered<global::CarKinem.Core.VehicleParams>()) repo.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+            var vp = global::CarKinem.Core.VehiclePresets.GetPreset(global::CarKinem.Core.VehicleClass.Tank);
+            vp.Length = 9f; vp.WheelBase = 5.4f;                               // the clearer as the TKB builds it (9 m ⇒ wheelbase 0.6 × length)
+            repo.AddComponent(w.Man, vp);
+            float r = ClearLaneBehavior.TurnRadiusOf(repo, w.Man, ClearLaneBehavior.DefaultSpeed);
+            Assert.InRange(r, 7f, 8f);
+            void At(float x, float y) { repo.GetComponentRW<SimTransform>(w.Man).Position = new Vector3(x, y, 0f); for (int i = 0; i < 3; i++) w.Tick(); }
+            Vector3 Dest() => Move(repo, w.Man).Destination;
+            w.Start(BehaviorNames.ClearLane, "{\"Start\":[100,0,0],\"End\":[180,0,0],\"Width\":5,\"Tool\":2}");
+            for (int i = 0; i < 3; i++) w.Tick();
+            float app = 100f - ClearLaneBehavior.ApproachTurns * r;
+            Assert.Equal(app, Dest().X, 1);                                    // ★ lined up ApproachTurns radii back
+            At(app + 0.8f * r, 0.5f * r);                                      // ★ within a turning radius of it: reached (1.5 m would orbit)
+            Assert.Equal(app + 0.8f * r + ClearLaneBehavior.LookaheadTurns * r, Dest().X, 1);   // ★ steers a look-ahead on the axis
+            Assert.Equal(0f, Dest().Y, 2);
+            At(90f, 6f);                                                       // ★ off the axis before the mouth: steers back, no re-line
+            Assert.Equal(90f + ClearLaneBehavior.LookaheadTurns * r, Dest().X, 1);
+            for (int n = 0; n < ClearLaneBehavior.MaxReLines; n++)
+            {
+                At(99f, 6f);                                                   // off the axis AT the mouth ⇒ lines up again
+                Assert.Equal(app, Dest().X, 1);
+                Assert.Null(w.Finished);
+                At(app, 0f);
+            }
+            At(99f, 6f);                                                       // ★ once more ⇒ Failure, never a loop
+            Assert.Equal(NodeStatus.Failure, w.Finished);
+            Assert.Equal(0, repo.HasComponent<Fdp.Toolkit.Terrain.MineClearing>(w.Man) ? repo.GetComponentRO<Fdp.Toolkit.Terrain.MineClearing>(w.Man).Active : 0);
         }
 
         /// <summary>⭐ CE-6603 — no 0.5 m of progress for <see cref="ClearLaneBehavior.StuckSeconds"/> ⇒ Failure: a clearer never stands for ever (📐 the editor probe:
