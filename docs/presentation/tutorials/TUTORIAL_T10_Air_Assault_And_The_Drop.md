@@ -20,7 +20,8 @@ related-designs:
 
 ## 2 · ⭐⭐ INVENTORY — **read from the model scenarios before writing a take** *(the rule: enumerate, do not assume)*
 
-⭐ Graph/text queries run: `search_code "Hold"` over `scenarios/`, and both models read end to end.
+⭐ **Queries run** *(the checkable artefact)*: `search_graph {"name_pattern":".*AirDrop.*","label":"Class"}` → **total 5** (`AirDropBehavior` `Hrot/Subsystems/Hrot.AI.Behaviors/Brains/AirDropBehavior.cs:59-303`, `AirDropParams` `:28-37`, + 3 map-definition types) · `search_graph {"name_pattern":".*Parachute.*|.*Canopy.*","label":"Class"}` → **total 6** (`Fdp.Toolkits.Motion.CanopyFlight` `FDP/Toolkits/Fdp.Toolkits/Motion/CanopyFlight.cs:12-116`, `Map3D.DescentDraw.CanopyPiece`, …) · plus `search_code "Hold"` over `scenarios/`, and both models read end to end.
+⇒ ⭐ **the drop is ONE behaviour (`AirDropBehavior`) with ONE params type**, and the canopy is a shared FDP motion model — ⛔ nothing for a tutorial to add or duplicate; the teaching is entirely in the WAYPOINT.
 
 | model | what it actually contains |
 |---|---|
