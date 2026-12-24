@@ -111,12 +111,12 @@
    "atEnd": true
   },
   {
-   "name": "PROBE Z<30 (it is at deck height)",
+   "name": "PROBE Z>10 (ON HER DECK at 19.54, not in the sea at 0 - the old Z<30 could not tell them apart)",
    "on": "field",
    "who": "Jet",
    "path": "SimTransform.Position.2",
-   "op": "<",
-   "value": 30.0,
+   "op": ">",
+   "value": 10.0,
    "atEnd": true
   }
  ]

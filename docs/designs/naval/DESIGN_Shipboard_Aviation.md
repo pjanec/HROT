@@ -1487,3 +1487,35 @@ terrain — where CE-14004 added `f.Surface` for exactly this family; ⚠ but th
 is a lead and not a diagnosis.
 
 ⇒ **CE-14029 stays open with its half fixed and the scenario still RED**, pinning the water touch.
+
+## 43. CE-14029 — the approach flies it INTO THE SEA; my braking hypothesis was WRONG *(`2026-12-24`, aero)*
+
+### 43.1 What the sharpened probe settled
+
+⚠ My `Z < 30` probe **could not tell her deck (19.54) from the sea (0)** — so *"it descends to deck height"* in §42.2 was a reading my own rail did
+not support. ⭐ Replaced with `Z > 10`: it **FAILS**. ⇒ **the aircraft ends IN THE WATER**, and `F3` *"its model put it down"* was it settling on the
+**sea**, not on her.
+
+### 43.2 🔴 The hypothesis I built on it, and why it is dead
+
+📐 I reasoned that it touched down correctly and **rolled off her bow**, because `Braking = Approach² / (2 · LandingRun)` sizes the deceleration for
+the type's **750 m** against her **310 m** — the exact mirror of CE-14010's catapult. ⭐ I built `BrakingOn` and ran it.
+
+⛔ **The water contact stayed at t 219.25 s — the SAME timestamp, to the frame.** ⇒ the change touched nothing on this path: **it never reaches her
+deck to roll out at all.** 🔒 The hypothesis was plausible, symmetric, and wrong.
+
+⇒ ⭐ **The change was REVERTED.** It is correct by reasoning and **proven by nothing**, and shipping an unproven motion-model change is what §38 only
+avoided because a scenario proved it. ⚠ It stays recorded here as a **real future gap** — once the approach lands her, a 750 m rollout on 310 m of
+deck will overrun — but it is **not** CE-14029.
+
+### 43.3 Where CE-14029 actually stands
+
+| leg | |
+|---|---|
+| born on her deck · takes off · returns over her | ✅ |
+| **holds overhead for ever** | ✅ **FIXED** (§42, the ship is not an obstacle on her own deck) — and that fix is proven: it now descends |
+| **the approach** | 🔴 it descends **into the sea at t 219 s** and never touches her deck. ⛔ Cause **not identified**; the glide path is deck-referenced (`r.HeightAt`), so the obvious suspect is already right |
+
+⭐ **The next measurement is the trajectory, not another hypothesis:** the run's x/z over time between t 150 and t 230 — which the debug HTTP API
+can read live (`RUNBOOK_Cluster_Debugging_Over_Http.md`) where an `atEnd` probe cannot. ⛔ I have now spent two guesses on this; the third move is
+to watch it fly.
