@@ -90,6 +90,8 @@ public sealed class FormAttributeInstaller : IBinaryAttributeInstaller<EntityAtt
 
         // ⭐ CE-13022 (FS-5) — the fibre share: the handler ADDS the component on the World Environment when absent (Ensure), then writes Share clamped 0..1
         builder.RegisterHandler(AttributeIds.WorldFibreOpticShare, (ctx, r) => FormAttributes.WriteFibreShare(ctx, FormAttributes.AsDouble(r.Value)));
+        // ⭐ CE-6624 (moving rooms §7.13 TE-4) — couple a train car behind the car in front: the handler ADDS TrackCoupling (Ensure), Behind measured here
+        builder.RegisterHandler(AttributeIds.TrackCoupleTo, (ctx, r) => FormAttributes.WriteTrackCouple(ctx, (long)FormAttributes.AsDouble(r.Value)));
 
         foreach (ushort id in WeatherIds)
         {

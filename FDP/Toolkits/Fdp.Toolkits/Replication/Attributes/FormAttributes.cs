@@ -219,6 +219,50 @@ public static class FormAttributes
         return true;
     }
 
+    /// <summary>
+    /// ⭐ <c>CE-6624</c> (docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.13 TE-4, TE-5) — couples this train car behind the car <paramref name="networkId"/>
+    /// names: adds <see cref="Fdp.Toolkit.Terrain.TrackCoupling"/> (this node must hold the car's authority) with <c>Behind</c> = the two cars' distance NOW (where the author put
+    /// them). Refused, with the reason: not a path car · the car in front not a path car · itself · a loop (the chain from the car in front reaches this car) · 0 (uncouple = remove).
+    /// </summary>
+    public static void WriteTrackCouple(BinaryPatchContext ctx, long networkId)
+    {
+        var repo = ctx.Repo;
+        if (repo == null) return;
+        var car = ctx.Entity;
+        if (!IsPathCar(repo, car)) { ctx.Refusal = "only a train car couples"; return; }
+        if (networkId == 0) { ctx.Refusal = "0 names no car (uncouple removes the coupling)"; return; }
+        var front = networkId is > 0 and <= int.MaxValue ? Fdp.Toolkit.Replication.Services.NetworkIdResolver.FindEntityByNetworkId(repo, (int)networkId) : Entity.Null;
+        if (front.IsNull || !repo.IsAlive(front)) { ctx.Refusal = $"network id {networkId} names nothing alive on this node"; return; }
+        if (front == car) { ctx.Refusal = "a car cannot couple behind itself"; return; }
+        if (!IsPathCar(repo, front)) { ctx.Refusal = "it couples only behind another train car"; return; }
+        if (CouplingReaches(repo, front, car)) { ctx.Refusal = "that would close a loop of cars"; return; }
+        if (!repo.HasComponent<Fdp.Core.SimTransform>(car) || !repo.HasComponent<Fdp.Core.SimTransform>(front)) { ctx.Refusal = "a car without a position"; return; }
+        var a = repo.GetComponentRO<Fdp.Core.SimTransform>(car).Position.AsVector3;
+        var b = repo.GetComponentRO<Fdp.Core.SimTransform>(front).Position.AsVector3;
+        if (!Ensure<Fdp.Toolkit.Terrain.TrackCoupling>(ctx, repo, car)) { ctx.Refusal = "this node may not write the car's coupling"; return; }
+        ref var c = ref ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Terrain.TrackCoupling>();
+        c.Leader = front;
+        c.Behind = System.Numerics.Vector2.Distance(new System.Numerics.Vector2(a.X, a.Y), new System.Numerics.Vector2(b.X, b.Y));
+    }
+
+    /// <summary>A car on a PATH track (a train car).</summary>
+    public static bool IsPathCar(EntityRepository repo, Entity e)
+        => repo.IsAlive(e) && repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Track>() && repo.HasComponent<Fdp.Toolkit.Terrain.Track>(e)
+           && repo.GetComponentRO<Fdp.Toolkit.Terrain.Track>(e).Kind == Fdp.Toolkit.Terrain.TrackKind.Path;
+
+    /// <summary>Does the coupling chain from <paramref name="from"/> (its car in front, that car's, … at most 8) reach <paramref name="target"/>?</summary>
+    public static bool CouplingReaches(EntityRepository repo, Entity from, Entity target)
+    {
+        if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.TrackCoupling>()) return false;
+        var e = from;
+        for (int d = 0; d < 8 && repo.IsAlive(e) && repo.HasComponent<Fdp.Toolkit.Terrain.TrackCoupling>(e); d++)
+        {
+            e = repo.GetComponentRO<Fdp.Toolkit.Terrain.TrackCoupling>(e).Leader;
+            if (e == target) return true;
+        }
+        return false;
+    }
+
     /// <summary>⭐ CE-13022 (FS-5) — writes the World Environment's <see cref="Fdp.Toolkit.Motion.FibreOpticShare"/>: adds it when absent (this node must hold the entity's authority), clamps 0..1.</summary>
     public static void WriteFibreShare(BinaryPatchContext ctx, double share)
     {

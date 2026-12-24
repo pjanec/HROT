@@ -168,6 +168,36 @@ public sealed class EntityTypeCatalogTests
         }
     }
 
+    /// <summary>⭐ CE-6621 (moving rooms §7.13 TE-1; found walking T17) — a lift car and a train car are listed: side-less Map Graphics with the point tool (the ladder's shape).
+    /// 🔴 Red-proof (compiles): drop the two PlacementToolRegistry rows ⇒ neither is in the catalogue (their types carry no TkbMasterDto) ⇒ Assert.Single fails.</summary>
+    [Fact]
+    public void CE6621_ALiftCarAndATrainCar_AreListed_SideLess_WithThePointTool()
+    {
+        var c = EntityTypeCatalog.Build(BuiltIn(), gallery: ShippedGallery());
+        foreach (long t in new[] { TkbEntityTypes.LiftCar, TkbEntityTypes.TrainCar })
+        {
+            var e = Of(c, t);
+            Assert.False(e.HasSide);
+            Assert.Equal(PlacementToolKind.Point, e.Tool);
+        }
+    }
+
+    /// <summary>⭐ CE-6622 (moving rooms §7.13 TE-2) — a building template a TKB type wears as its cabin (lift-cabin, the Lift Car's) is not offered in Buildings; an ordinary house is.
+    /// 🔴 Red-proof (compiles): the filter's condition made always-true (<c>t.Kind != TerrainPickKind.House || true</c>) ⇒ "Lift cabin" listed ⇒ red.</summary>
+    [Fact]
+    public void CE6622_ACarsCabinTemplate_IsNotABuildingToPlace()
+    {
+        var none = Array.Empty<(string Label, string Value)>();
+        var picks = new[]
+        {
+            new TerrainPick(TerrainPickKind.House, "lift-cabin", "Lift cabin", "Buildings", null, "", none),
+            new TerrainPick(TerrainPickKind.House, "lift-house", "Lift house", "Buildings", null, "", none),
+        };
+        var c = EntityTypeCatalog.Build(BuiltIn(), terrain: picks);
+        Assert.DoesNotContain(c, e => e.Terrain is { Id: "lift-cabin" });
+        Assert.Contains(c, e => e.Terrain is { Id: "lift-house" });
+    }
+
     [Fact]
     public void CE4142_GL1_MapGraphics_GoToTheirToolsGroup()
     {
