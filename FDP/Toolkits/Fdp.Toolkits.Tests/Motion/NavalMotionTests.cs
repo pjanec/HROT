@@ -592,5 +592,25 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.True(crossings <= 2, $"it crossed its leg {crossings} times — weaving");
             Assert.True(worst < 3f * 43.3f, $"it strayed {worst:0} m off its leg");
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-5092</c> (found with <c>nv-carrier-deck</c>) — a DEEP hull ordered to a point that floats it (15 m deep, 300 m from the island's centre) but whose
+        /// 50 m cell the grid closes (its shallow samples, the erosion) still gets there: the route's last leg runs straight from the snapped cell to the point.
+        /// 🔴 Red-proof: a snapped end refused for deep hulls too ⇒ FailedUnreachable, it never moves.
+        /// </summary>
+        [Fact]
+        public void CE5092_ADeepHull_ReachesAFloatingGoal_TheGridClosesForItsCoarseness()
+        {
+            OpenSeaWorld();
+            var ship = Boat(new Vector3(0f, -1800f, 0f));
+            _w.SetComponent(ship, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)DeepType });
+            var goal = new Vector3(300f, -300f, 0f);
+            Assert.True(NavalMotionModel.Floats(_w.GetSingletonManaged<TerrainWorld>(), goal.X, goal.Y, 11f), "the goal itself floats the hull");
+            var (result, end, _) = Sail(ship, goal, 11f, 30 * 600);
+            Assert.Equal(NavigationResult.Arrived, result);
+            // it stops where its BOW still floats: its last leg points at the island, so the end comes back up to half its length (the bow's room)
+            float off = Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(goal.X, goal.Y));
+            Assert.True(off <= 0.5f * 120f + NavalMotionModel.DefaultArrivalRadiusM + 1f, $"it stopped {off:0} m from the goal");
+        }
 }
 }

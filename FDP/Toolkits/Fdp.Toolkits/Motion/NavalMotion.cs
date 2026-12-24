@@ -521,7 +521,7 @@ namespace Fdp.Toolkit.Motion
             // ⚠ no navmesh at all and not deep: NO plan, as before CE-5092 (the hull steers straight at its point — a terrain without a bake, the rails' small seas)
             if (navmesh == null && !deep) return;
             var path = (deep || navmesh == null ? null : Plan(world, navmesh, buf, scratch, wps, at, goal, layer, length, p.TurnRateDeg))
-                       ?? PlanOnOpenWater(world, waterScratch, waterPoints, wps, at, goal, p.DraughtM, 0.5f * beam, p.TurnRateDeg, p.MaxSpeedMps, 0.5f * length)   // the berth: half the beam (§11.1) — ⛔ half the LENGTH was tried: 4 eroded cells closed coast's 2 km sea to the carrier (nv-carrier-deck)
+                       ?? PlanOnOpenWater(world, waterScratch, waterPoints, wps, at, goal, p.DraughtM, 0.5f * beam, p.TurnRateDeg, p.MaxSpeedMps, 0.5f * length, snappedEndOk: deep)   // the berth: half the beam (§11.1) — ⛔ half the LENGTH was tried: 4 eroded cells closed coast's 2 km sea to the carrier (nv-carrier-deck)
                        ?? new AirPath();
             if (!table) repo.RegisterManagedComponent<AirPath>();
             repo.SetManagedComponent(e, path with { IntentId = intent.IntentId, Goal = goal });
@@ -551,7 +551,7 @@ namespace Fdp.Toolkit.Motion
         /// ⚠ without the navmesh's room shift (open water has no navmesh — the grid's erosion by the clearance is the margin; B6 retires the difference).
         /// </summary>
         internal static AirPath? PlanOnOpenWater(TerrainWorld world, WaterRouteScratch scratch, List<Vector2> points, List<NavRouteWaypoint> wps,
-                                                 Vector3 at, Vector3 goal, float draughtM, float clearanceM, float turnRateDeg, float cruiseMps, float halfLengthM = 0f)
+                                                 Vector3 at, Vector3 goal, float draughtM, float clearanceM, float turnRateDeg, float cruiseMps, float halfLengthM = 0f, bool snappedEndOk = false)
         {
             var grid = TerrainWaterGrid.Of(world);
             if (!WaterRoute.Plan(grid, new Vector2(at.X, at.Y), new Vector2(goal.X, goal.Y), draughtM, clearanceM, scratch, points)) return null;
@@ -560,8 +560,15 @@ namespace Fdp.Toolkit.Motion
             if (float.IsNaN(z)) z = at.Z;
             // the route's end: the goal itself when the snapped end is within its cell — ⭐ else NO route (found with sr-gun-run): a goal snapped up to three cells
             //   away is a DIFFERENT point; the hull would "arrive" outside the cove it was sent into and its behaviour would read success. Unreachable stays loud.
-            if (Vector2.Distance(points[^1], new Vector2(goal.X, goal.Y)) >= TerrainWaterGrid.CellM) return null;
-            points[^1] = new Vector2(goal.X, goal.Y);
+            //   ⭐ a DEEP hull (the open-water route is its only planner) is not refused for the grid's coarseness (found with nv-carrier-deck): when the goal itself
+            //   floats the hull (its true depth), the route ends with a straight last leg from the snapped cell to it
+            var goal2 = new Vector2(goal.X, goal.Y);
+            if (Vector2.Distance(points[^1], goal2) >= TerrainWaterGrid.CellM)
+            {
+                if (!snappedEndOk || !NavalMotionModel.Floats(world, goal.X, goal.Y, draughtM)) return null;
+                points.Add(goal2);
+            }
+            else points[^1] = goal2;
             // ⭐ the BOW's room at the end (found with the carrier): a long hull stopping at its point puts its bow half a length further along its last leg — the
             //   end comes back along that leg until the bow there lies on water deep enough for the draught (it stops short of the shallows, as a ship does)
             if (points.Count >= 2 && halfLengthM > 0f)
