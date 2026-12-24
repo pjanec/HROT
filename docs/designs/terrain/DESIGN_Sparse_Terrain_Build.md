@@ -666,7 +666,7 @@ That is a safety rule, not a performance one, and the grown grid keeps it: it al
 |---|---|---|---|
 | **Z1** | the coarse bake (`spikes/Z1CoarseBake`) | §16: DotRecast settings, crossing links, the steep cut, street areas | ✅ **HOLDS, with 4 refinements** (§19.1) |
 | **Z2** | the transition (`spikes/Z2Transition`) | portals exist on each ring; a joined fine → coarse route | ✅ **HOLDS** — the one-to-many portal choice is MANDATORY (§19.2) |
-| Z3 | the terrain format | how many readers the single-grid members have (the `[Obsolete(error)]` sweep, measured by the compiler) | ⏳ next |
+| **Z3** | the single-grid READERS (the B3 sweep, measured by the compiler) | how big is the conversion | ✅ **BOUNDED** — 70 production sites in 27 files (§19.3) |
 | Z4 | the composed ground and trace | random rays vs brute force, seam continuity, shipped bit-identity | ⏳ |
 | Z5 | the inset-only fine bake | ≈ 10 s for 8 km; the baker accepts a tile list | ⏳ |
 | Z6 | EQS on the outer | cover candidates, sampling, reachable | ⏳ |
@@ -724,3 +724,21 @@ That is a safety rule, not a performance one, and the grown grid keeps it: it al
 | fine bake over inset ⊕ ring | the village's 1.44 km²: 2 500 tiles in 12.4 s (8 cores); the ring adds 44 % to a 1 km inset |
 
 **Verdict:** the transition of §11.2 stands. ⏳ Not tested here: a vehicle DRIVING the joined trajectory (that needs the engine's follower). It belongs to B6's scenarios (`sp-walk-out-of-the-village`, `sp-village-to-farm`), which now carry it explicitly.
+
+### 19.3 Z3 — the single-grid readers, measured by the compiler `2026-12-24`
+
+**Method:** `[Obsolete]` on `TerrainWorld.Height`, `SimHeight` and `BareGroundHeightAt`, then a full `HROT.sln` build with warnings kept as warnings (`-p:TreatWarningsAsErrors=false`). A first try with the repo's warnings-as-errors stopped at `Fdp.Toolkits` and hid every project downstream of it. The file was restored and nothing was committed.
+
+| | sites | files |
+|---|---|---|
+| ⭐ **production** (no production project suppresses CS0618) | **70** — `Height` 74 / `SimHeight` 6 / `BareGroundHeightAt` 10 across prod + tests | **27**, in 6 projects: `Fdp.Toolkits` 39 · `Fdp.Toolkits.Navigation.Recast` 15 · `Hrot.Presentation` 11 · `Hrot.Core` 2 · `Hrot.Editor.AiShared` 2 · `Hrot.Terrain.Random` 1 |
+| tests | ≥ 20 (`Hrot.Terrain.Import.Tests`) — ⚠ a FLOOR: `Fdp.Toolkits.Tests`, `Fdp.Core.Tests`, `Fdp.ModuleHost.Tests`, `Hrot.SimHost(.Integration).Tests` suppress CS0618 | — |
+
+**The heaviest files** (sites):
+- `TerrainWorld.cs` 8 — its own composed functions;
+- `NavDoorways.cs` 7;
+- 4 sites each: `ReliefLayer2D.cs`, `GroundEffect.cs`, `TerrainWorldMerge.cs`, `StaticObstacles.cs`, `GroundPatches.cs`, `GroundDamage.cs`, `TerrainBake.cs`, `OverlayCompiler.cs`.
+
+Every file is already named in §2.1's inventory, or in review 2b's list folded there. ⇒ The sweep found NO unknown reader.
+
+**Verdict:** B3 ① (the `[Obsolete(error)]` sweep) is one batch of ~70 mechanical-to-moderate edits, concentrated in the terrain toolkit. The compiler enumerates every one, so nothing can be missed. ⚠ The test sites hide behind `NoWarn` 0618 in five test projects, so B3 ① builds those with the suppression lifted for `Z3SWEEP` only. ⚠ Not counted here: the 15 files reading the BOUNDS (`BoundsMin` / `BoundsMax` / `GroundRect`, §2.1). They are B3's second sweep, by the same method.
