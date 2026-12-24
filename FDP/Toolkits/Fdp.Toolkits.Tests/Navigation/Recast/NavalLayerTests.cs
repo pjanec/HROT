@@ -346,13 +346,19 @@ namespace Fdp.Toolkits.Tests.Navigation.Recast
         }
 
         /// <summary>
-        /// ⭐ <c>CE-3826</c> (R2) — NO SHORE LINK WHERE THE BANK IS WALKED: the gentle river (banks 0.15 m above the water) has none; the quay river has them on its steep east edge only, a pair every
+        /// ⭐ <c>CE-3826</c> (R2) — NO SHORE LINK WHERE THE BANK IS WALKED: the gentle river (banks 0.15 m above the water) and a 1 : 25 beach (0.4 m at its edge) have none; the quay river has them on its steep east edge only, a pair every
         /// <see cref="ShoreLinks.SpacingM"/> (out up, in down). 🔴 Red-proof: the step test dropped ⇒ the gentle banks get links.
         /// </summary>
         [Fact]
         public void CE3826_NoShoreLinks_OnAGentleBank_PairsOnTheQuay()
         {
             Assert.Empty(ShoreLinks.For(River().World));   // ⚠ its islet is inside the polygon (the carved bed's rim): no polygon edge, no link — see design §1a (S-2)
+            // a BEACH as coast's: the land 0.4 m over the sea at its edge, rising 1 : 25 inland; the sea's bed 1 : 40 — walked out of, no link
+            const int N = 161; var o = new Vector2(-80f); var z = new float[N * N];
+            for (int r = 0; r < N; r++) for (int c = 0; c < N; c++) { float x = o.X + c; z[r * N + c] = x < 0f ? x / 40f : 0.4f + x / 25f; }
+            var sea = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"water\":\"sea\",\"level\":0,\"label\":\"sea 0\"},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[-80,-80],[0,-80],[0,80],[-80,80],[-80,-80]]]}}]}", "beach");
+            var beach = new TerrainWorld { Name = "beach", BoundsMin = o, BoundsMax = o + new Vector2(N - 1), Height = new TerrainHeightGrid(o, 1f, N, N, z), Surfaces = sea.Surfaces };
+            Assert.Empty(ShoreLinks.For(beach));
             var links = ShoreLinks.For(Quay().World);
             Assert.NotEmpty(links);
             Assert.True(links.Count % 2 == 0, "pairs");

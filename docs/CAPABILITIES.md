@@ -428,7 +428,7 @@ of it.
 - **Swimmers on the navmesh — the shore band** (backend, CE-3824, S-1 of [DESIGN_Swimmers_On_The_Navmesh](designs/naval/DESIGN_Swimmers_On_The_Navmesh.md)): the water within 300 m of a
   shore is in the infantry mesh, by depth (shallow / wade / swim, priced by the gait), and a path may cross it only when the move MAY SWIM — a ford order, a boarding in the water, a
   goal in the water, a man already in it; a mission-plan move takes the bridge. ▶ `nv-unordered-no-swim` ✅ · `nv-archipelago` ✅ (coast's closest case: the river's deep reach at the
-  lagoon channel — the lagoon's island waits on S-2's shore links)
+  lagoon channel — the lagoon's island is not reachable: CE-3827); a swimmer climbs out onto a steep bank or a quay by a SHORE LINK, an ordered man drops in off it (S-2, CE-3826) ▶ `nv-quay-climb` ✅
 - 🚧 **Ship to shore and small-boat raids** (behaviors, ship): the landing force's commander plans waves (by time or on call), beach lanes and an exit
   line; a small ship answers as a support asset and creates the boats with their squads beside it — no soldiers stored on board; a gunboat covers the
   landing from the water, shifts its fire as the boats close, makes firing passes and drives through an ambush. ▶ `sr-ship-raid-quiet` ✅ ·
