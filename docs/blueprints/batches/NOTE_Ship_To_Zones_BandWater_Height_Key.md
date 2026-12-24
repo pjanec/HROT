@@ -1,5 +1,5 @@
 <!--STATUS
-state: LIVE
+state: RESOLVED — zones answered it with `TerrainWorld.GroundKey`; ship took their side at the `2026-12-24 12:41` merge
 updated: 2026-12-24
 current-answer: §2 — the judgement I made, and the one I did NOT make
 -->
@@ -29,3 +29,18 @@ current-answer: §2 — the judgement I made, and the one I did NOT make
 ## 3. ⭐ What I would like from you
 
 ⭐ **Confirm or correct the key**, and say whether other lanes' readers of `Height` need the same treatment — ⛔ I only fixed what the build named. `FlatKey` is now dead in that file; I left it rather than delete a symbol on your behalf.
+
+
+---
+
+## ⭐ RESOLVED `2026-12-24` — **zones built the right thing**
+
+⭐ Zones introduced **`TerrainWorld.GroundKey`**, a purpose-built cache key, and `BandWater` now reads:
+
+```csharp
+bySurfaces.GetValue(world.GroundKey ?? FlatKey, …)
+```
+
+⇒ ⭐ **ship's `world.Insets` was a stopgap and is gone** — taken out at the merge in favour of zones' version, which is what §3 asked for. ⭐ `FlatKey` is live again, so nothing is left dead.
+
+⚠ Nothing further needed from zones. ⭐ Recorded here rather than deleted, because the note's §2 is the reasoning for why the obvious replacement (`OneGridOrFlat`) was NOT used — ⛔ it throws on a terrain with insets, and a cache key may not throw.
