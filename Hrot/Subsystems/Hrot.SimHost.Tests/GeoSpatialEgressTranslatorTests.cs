@@ -244,6 +244,13 @@ namespace Hrot.SimHost.Tests
             Assert.True(dot >= 1f - 1e-6f, $"rotation dot {dot:R}");
             Assert.Equal(linear,  replica.GetComponent<NetworkVelocity>(ghost).Value);
             Assert.Equal(angular, replica.GetComponent<Fdp.Core.SimVelocity>(ghost).Angular);
+
+            // ⭐⭐ CE-3829 (Swimmers §9 T4) — the OWNER's shadow holds the sample AS SENT, byte for byte what the replica holds — so a node with the DDS loopback OFF has the same
+            //   last published sample as one with it on (the hull carve cuts from it). 🔴 Red-proof: the shadow given the live rotation (not the wire's decoding) ⇒ red.
+            var mine = repo.GetComponent<NetworkTransform>(hull); var theirs = replica.GetComponent<NetworkTransform>(ghost);
+            Assert.Equal(theirs.LastPosition, mine.LastPosition);
+            Assert.Equal(theirs.LastRotation, mine.LastRotation);
+            Assert.Equal(theirs.SimStamp, mine.SimStamp);
         }
 
         /// <summary>

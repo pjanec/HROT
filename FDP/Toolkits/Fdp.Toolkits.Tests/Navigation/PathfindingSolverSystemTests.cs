@@ -526,6 +526,38 @@ namespace Fdp.Toolkit.Navigation.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3831</c> (S-6, R7) — INSIDE THE SHORE BAND THE SPLICE IS GONE: in the river (all of it the band's water), a man in it whose move may NOT swim is no longer led to the bank —
+        /// he finds no way (a man in the water may always swim, so this asks only what the splice used to do); the same move that may swim lands by the mesh. From land to a goal in the river, a
+        /// move that may not swim — a kept man (<c>KeepAboard</c>) — finds NO path into the water (⛔ the end splice gave it one: to the bank, then the water leg); one that may swim does.
+        /// The splice outside the band and for a jeep on a deck: <c>CE3736_*</c>. 🔴 Red-proofs: the start's band test dropped ⇒ spliced, reachable; the end's ⇒ the kept man's path into the water.
+        /// </summary>
+        [Fact]
+        public void CE3831_InsideTheBand_TheSpliceIsGone_AMoveThatMayNotSwim_FindsNoWayIntoTheWater()
+        {
+            var (terrain, nav) = Fdp.Toolkits.Tests.Navigation.Recast.NavalLayerTests.River();
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            _world.SetSingletonManaged(terrain);
+            var pool = new TrajectoryPoolManager();
+            var solver = new PathfindingSolverSystem(default, pool, nav);
+            const int Person = (int)NavLayerMask.Infantry | (int)NavLayerSelection.LadderModifier;
+            PathResult Ask(int id, Vector3 from, Vector3 to, byte maySwim, byte keep = 0)
+            {
+                var req = new PathfindingRequestEvent { RequestId = ((long)id << 32) | 1, Start = from, End = to, NavLayerMask = Person, MaySwim = maySwim, KeepAboard = keep };
+                _world.Bus.Publish(req);
+                return RunSolverPipeline(solver, req.RequestId);
+            }
+            var inRiver = new Vector3(0.5f, 0.5f, -0.15f); var ashore = new Vector3(60.5f, 0.5f, 0f);
+            Assert.False(Ask(71, inRiver, ashore, 0).IsReachable, "in the band's water, no bank leg any more");
+            Assert.True(Ask(72, inRiver, ashore, 1).IsReachable, "… he lands by the mesh");
+            Assert.False(Ask(73, ashore, inRiver, 0, keep: 1).IsReachable, "a kept man: no path into the water");
+            Assert.False(Ask(75, ashore, inRiver, 0).IsReachable, "nor any move that may not swim (a mission plan)");
+            var swim = Ask(74, ashore, inRiver, 1);
+            Assert.True(swim.IsReachable, "one that may swim: into the water by the mesh");
+            Assert.True(pool.TryGetTrajectory(swim.RouteHandle, out var t));
+            Assert.True(Vector2.Distance(new Vector2(t.Waypoints[^1].Position.X, t.Waypoints[^1].Position.Y), new Vector2(0.5f, 0.5f)) < 1f, "to his goal in the water");
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3824</c> (§9 T2) — A MAN ON A DECK OVER THE WATER IS NEVER WALKED OVERBOARD: standing on a deck (0.5 m over the sea), kept aboard (nobody ordered the move), his move ashore
         /// is NOT planned through the bank — unreachable, he stays; a move he may make off the deck (ordered: <c>KeepAboard</c> 0) and a man IN the water (at the surface) still are.
         /// 🔴 Red-proof: the 2-D "in the water" test back ⇒ the kept man is spliced overboard.

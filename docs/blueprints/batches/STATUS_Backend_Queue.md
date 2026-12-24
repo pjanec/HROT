@@ -191,3 +191,9 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 ### `2026-12-24` S-3 built (review open)
 - 🟡 **S-3 BUILT** (CE-3829, `3d32d4fda1`): `HullCarveSystem` (own sim-time loop, last published sample ≤ k·20 − 2 s, quantised, walls minus openings, swept aft / abeam) + `NavmeshCut` (copy-on-write of the infantry layer; untouched tiles copied, detail + BV shared; a new provider swapped). Coast: median ~39 ms / refresh (7 of 8 under 100 ms), 30–35 MB per refresh (filed **CE-3830**), 0 B on query threads, old snapshot byte-identical. `nv-swim-round-the-hull` PASS + 10 regressions; stepped-hash 1/4/8 equal. Seven calls in DECISIONS (CE-3829).
 - ⚠ review: 21 Fdp.Toolkits.Tests reds not yet checked against base (type-audit lists among them) + the owner's loopback fall-back — sent back to the worker; then **S-6** (CE-3831).
+
+### `2026-12-24` S-3 accepted, S-6 done
+- ✅ **S-3 ACCEPTED** (CE-3829): 20 of the 21 suite reds red at base `63b7a21985`; the 21st is a pre-existing id clash (filed **CE-3832**: a test fixture on production id 495). The loopback gap fixed (`389284de18`): the owner's `NetworkTransform` holds the sample exactly as sent ⇒ the cut is identical with loopback on or off (rail in `AQ107D_*`).
+- ✅ **S-6 DONE** (CE-3831, `6c1c606cdd`): the bank splice retired inside the band (`PathfindingSolverSystem.InBand`); kept for anything on a deck over the water and outside the band; 12 scenarios PASS. One call in DECISIONS (a man on a deck keeps the bank route too).
+- ⏸ **S-5 waits on terrain's B1** (`WaterRoute`, Swimmers §8.2 ⑩) — not built with a planner of its own.
+- ⏳ NEXT: **CE-3817** (air-defence vehicles' body-part profile) → CE-3830 (the carve's 35 MB per refresh) → CE-3828 (the vehicle layer's 1.5 s rebuild) → CE-3734.
