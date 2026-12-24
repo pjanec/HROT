@@ -38,7 +38,7 @@ public sealed class RoadPolylineCache
 
     private bool IsCurrent(in RoadNetworkBlob n, Fdp.Toolkit.Terrain.TerrainWorld? t)
         => _valid && _segAddr == n.Segments.Address && _nodeAddr == n.Nodes.Address && _segCount == n.Segments.Length && _nodeCount == n.Nodes.Length
-           && ReferenceEquals(_terrain, t) && ReferenceEquals(_terrainHeight, t?.Height);
+           && ReferenceEquals(_terrain, t) && ReferenceEquals(_terrainHeight, t?.Insets);   // ⭐ CE-5094 — the ground's identity: its insets
 
     /// <summary>Draws <paramref name="network"/> on <paramref name="terrain"/> from the cache (rebuilt first when the net or the terrain changed).</summary>
     public void Draw(in RoadNetworkBlob network, IDebugDrawBuilder draw, Fdp.Toolkit.Terrain.TerrainWorld? terrain)
@@ -118,6 +118,6 @@ public sealed class RoadPolylineCache
         }
         for (int i = 0; i < nc; i++) _nodes[i] = RoadNetworkGizmo.On(terrain, n.Nodes[i].Position);
         _segAddr = n.Segments.Address; _nodeAddr = n.Nodes.Address; _segCount = sc; _nodeCount = nc;
-        _terrain = terrain; _terrainHeight = terrain?.Height; _valid = true;
+        _terrain = terrain; _terrainHeight = terrain?.Insets; _valid = true;
     }
 }

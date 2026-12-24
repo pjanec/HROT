@@ -125,13 +125,16 @@ namespace Fdp.Toolkit.Terrain
         public static void BuildRegion(TerrainWorld world, Vector2 min, Vector2 max, List<Vector3> v, List<int> t)
         {
             var ix = RegionIndex.For(world);
-            // ground: the cells whose square overlaps the rectangle (one cell of slack: the caller's test decides)
-            var (gmin, gmax, cell, nx, ny) = ix.Layout;
-            int ix0 = Math.Max(0, (int)MathF.Floor((min.X - gmin.X) / cell) - 1), ix1 = Math.Min(nx - 1, (int)MathF.Floor((max.X - gmin.X) / cell) + 1);
-            int iy0 = Math.Max(0, (int)MathF.Floor((min.Y - gmin.Y) / cell) - 1), iy1 = Math.Min(ny - 1, (int)MathF.Floor((max.Y - gmin.Y) / cell) + 1);
-            for (int iy = iy0; iy <= iy1; iy++)
-                for (int jx = ix0; jx <= ix1; jx++)
-                    AddGroundCell(world, gmin, gmax, cell, jx, iy, ix.Bins, v, t, null);
+            // ground: the cells whose square overlaps the rectangle (one cell of slack: the caller's test decides) — ⭐ CE-5094 (B3 ③) of EACH ground layout (one per inset)
+            foreach (var (gmin, gmax, cell, nx, ny) in ix.Layouts)
+            {
+                if (max.X < gmin.X - cell || min.X > gmax.X + cell || max.Y < gmin.Y - cell || min.Y > gmax.Y + cell) continue;
+                int ix0 = Math.Max(0, (int)MathF.Floor((min.X - gmin.X) / cell) - 1), ix1 = Math.Min(nx - 1, (int)MathF.Floor((max.X - gmin.X) / cell) + 1);
+                int iy0 = Math.Max(0, (int)MathF.Floor((min.Y - gmin.Y) / cell) - 1), iy1 = Math.Min(ny - 1, (int)MathF.Floor((max.Y - gmin.Y) / cell) + 1);
+                for (int iy = iy0; iy <= iy1; iy++)
+                    for (int jx = ix0; jx <= ix1; jx++)
+                        AddGroundCell(world, gmin, gmax, cell, jx, iy, ix.Bins, v, t, null);
+            }
             foreach (int k in ix.Pieces(ix.Prisms, min, max))
             {
                 var prism = world.Prisms[k];
@@ -147,9 +150,10 @@ namespace Fdp.Toolkit.Terrain
         /// </summary>
         public static (Vector2 Min, Vector2 Max) SoupExtent(TerrainWorld world, out float zLo, out float zHi, out bool any)
         {
-            var (gmin, gmax, _, _, _) = RegionIndex.For(world).Layout;
-            var min = gmin; var max = gmax;
-            zLo = world.Height?.MinZ ?? world.GroundZ; zHi = world.Height?.MaxZ ?? world.GroundZ;
+            var layouts = RegionIndex.For(world).Layouts;
+            var min = layouts[0].Min; var max = layouts[0].Max;
+            for (int i = 1; i < layouts.Count; i++) { min = Vector2.Min(min, layouts[i].Min); max = Vector2.Max(max, layouts[i].Max); }   // ⭐ CE-5094 — every inset's
+            (zLo, zHi) = world.GroundZRange();   // ⭐ CE-5094 — over every inset
             foreach (var p in world.Prisms)
             {
                 if (IsVolumeEffect(p)) continue;
@@ -172,13 +176,21 @@ namespace Fdp.Toolkit.Terrain
             private static readonly ConditionalWeakTable<TerrainWorld, RegionIndex> Memo = new();
             public static RegionIndex For(TerrainWorld world) => Memo.GetValue(world, w => new RegionIndex(w));
 
-            public readonly (Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny) Layout;
+            /// <summary>⭐ CE-5094 (B3 ③) — the ground layouts: ONE for a one-grid or flat terrain (<see cref="GroundLayout"/>), else one per inset ⊕ its ring.</summary>
+            public readonly IReadOnlyList<(Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny)> Layouts;
+            private readonly bool _oneLayout;
+            private readonly string? _name;
+
+            /// <summary>The ONE layout of a terrain with no insets (the 3-D chunks lay theirs on it). ⏳ A terrain with insets: its chunks are laid per inset — B3 step 5 (CE-5103).</summary>
+            public (Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny) Layout
+                => _oneLayout ? Layouts[0] : throw new NotSupportedException($"Terrain '{_name}': the 3-D chunks of a terrain with insets are laid per inset — sparse terrain B3 step 5 (CE-5103), not built yet.");
             public readonly GroundBins Bins;
             public readonly Dictionary<(int, int), List<int>> Prisms = new(), Walkables = new();
 
             private RegionIndex(TerrainWorld world)
             {
-                Layout = GroundLayout(world, DefaultCellSize(world));
+                Layouts = GroundLayouts(world, DefaultCellSize(world));
+                _oneLayout = world.Insets is { Count: 0 } || world.Insets[0].Whole; _name = world.Name;
                 Bins = new GroundBins(world);
                 for (int k = 0; k < world.Prisms.Count; k++) File(Prisms, world.Prisms[k].Min, world.Prisms[k].Max, k);
                 for (int k = 0; k < world.Walkables.Count; k++) File(Walkables, world.Walkables[k].Min, world.Walkables[k].Max, k);
@@ -205,6 +217,46 @@ namespace Fdp.Toolkit.Terrain
             }
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-5094</c> (sparse terrain B3 ③, §2.1) — the ground layouts the navmesh soup lays: a terrain with no insets of its own (one grid, or flat) has exactly
+        /// <see cref="GroundLayout"/>'s one; a terrain with insets has one PER INSET, on its grid's cells, widened by its RING (<see cref="InsetRingMetres"/>: the
+        /// outer's seam — the band where the inset's edge blends into the outer). Every vertex is <see cref="TerrainWorld.GroundHeightAt(float, float)"/> — inside an
+        /// inset its grid's post, in the ring the blend. ⛔ Never a layout over the union: the outer is the coarse bake's (B5), so the tiles between insets get no
+        /// fine ground and the bake skips them.
+        /// </summary>
+        internal static IReadOnlyList<(Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny)> GroundLayouts(TerrainWorld world, float cell)
+        {
+            var insets = world.Insets;
+            if (insets.Count == 0 || insets[0].Whole) return new[] { GroundLayout(world, cell) };
+            float ring = InsetRingMetres(world);
+            var list = new (Vector2, Vector2, float, int, int)[insets.Count];
+            for (int i = 0; i < insets.Count; i++)
+            {
+                var s = insets[i]; float c = s.Cell; var o = s.Height.Origin;
+                var min = new Vector2(MathF.Floor((s.Min.X - ring - o.X) / c) * c + o.X, MathF.Floor((s.Min.Y - ring - o.Y) / c) * c + o.Y);
+                var max = s.Max + new Vector2(ring);
+                list[i] = (min, max, c, Math.Max(1, (int)MathF.Ceiling((max.X - min.X) / c)), Math.Max(1, (int)MathF.Ceiling((max.Y - min.Y) / c)));
+            }
+            return list;
+        }
+
+        /// <summary>⭐ CE-5094 — the ring an inset's fine ground reaches past its edge: the outer's seam (one outer cell), or none without an outer.</summary>
+        public static float InsetRingMetres(TerrainWorld world) => world.Outer?.SeamM ?? 0f;
+
+        /// <summary>
+        /// ⭐ <c>CE-5094</c> (B3 ②) — the rectangles the FINE bake visits for a terrain with insets (each inset ⊕ its ring), or null for a terrain with none (the bake
+        /// visits its whole window, as always).
+        /// </summary>
+        public static IReadOnlyList<(Vector2 Min, Vector2 Max)>? FineRegions(TerrainWorld world)
+        {
+            var layouts = RegionIndex.For(world).Layouts;
+            var insets = world.Insets;
+            if (insets.Count == 0 || insets[0].Whole) return null;
+            var list = new (Vector2, Vector2)[layouts.Count];
+            for (int i = 0; i < layouts.Count; i++) list[i] = (layouts[i].Min, layouts[i].Max);
+            return list;
+        }
+
         /// <summary>The ground grid's layout: its corner, its far corner, its cell and its cell counts — the ONE rule <see cref="AddGround"/> lays the
         /// ground out by and <see cref="BuildApron"/> meets its edge by (same edge vertices ⇒ no crack between them).</summary>
         /// <summary>⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R1) — the ground grid exactly as the ground mesh lays it (origin, extent, cell, counts): the shore
@@ -217,8 +269,12 @@ namespace Fdp.Toolkit.Terrain
             var max = world.BoundsMax;
             // ⭐ CE-1034 H1 — with a height grid the cells ARE the grid's cells (origin and size), so the triangles here, the navmesh
             //   baked from them and TerrainWorld.GroundHeightAt describe one surface; without one, the flat cells as before.
-            if (world.Height is { } grid)
+            var insets = world.Insets;
+            if (insets.Count > 1 || (insets.Count == 1 && !insets[0].Whole))
+                throw new NotSupportedException($"Terrain '{world.Name}': the ground mesh of a terrain with insets is laid per inset — sparse terrain B3 step 3 (CE-5094), not built yet.");
+            if (insets.Count == 1)
             {
+                var grid = insets[0].Height;
                 cell = grid.CellSize;
                 min = new Vector2(MathF.Floor((min.X - grid.Origin.X) / cell) * cell + grid.Origin.X,
                                   MathF.Floor((min.Y - grid.Origin.Y) / cell) * cell + grid.Origin.Y);

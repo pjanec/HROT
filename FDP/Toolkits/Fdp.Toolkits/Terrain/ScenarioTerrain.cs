@@ -164,14 +164,16 @@ namespace Fdp.Toolkit.Terrain
         public static IReadOnlyList<ScenarioHeightPatch> HeightPatches(TerrainWorld merged)
         {
             var list = new List<ScenarioHeightPatch>();
-            var grid = merged.SimHeight;   // ⭐ CE-11112 — the ground WITHOUT baked craters: a crater travels only as GroundDamage, never twice (Unreal's question, 2026-12-13)
             var overlay = merged.OverlayWorld;
-            if (grid == null || overlay == null || ReferenceEquals(overlay, merged.FeatureWorld) || overlay.GroundShapes.Count == 0) return list;   // ⭐ CE-11128 — a base terrain's own carved ground is in its export, never a patch
+            if (merged.Insets.Count == 0 || overlay == null || ReferenceEquals(overlay, merged.FeatureWorld) || overlay.GroundShapes.Count == 0) return list;   // ⭐ CE-11128 — a base terrain's own carved ground is in its export, never a patch
             var shapes = new List<GroundShape>(overlay.GroundShapes);
             shapes.Sort((a, b) => a.Order != b.Order ? a.Order.CompareTo(b.Order) : string.CompareOrdinal(a.Label, b.Label));
-            float cell = grid.CellSize; var origin = grid.Origin;
             foreach (var s in shapes)
             {
+                // ⭐ CE-11112 — the ground WITHOUT baked craters (a crater travels only as GroundDamage, never twice); ⭐ CE-5094 — the grid of the inset the shape carves
+                if (merged.InsetUnder(s.Polygon) is not { } inset) continue;
+                var grid = inset.SimHeight;
+                float cell = grid.CellSize; var origin = grid.Origin;
                 var (min, max) = GroundShapes.Box(s.Polygon);
                 float skirt = GroundShapes.SkirtOf(s, grid);
                 int c0 = Math.Max(0, (int)MathF.Floor((min.X - skirt - origin.X) / cell)), r0 = Math.Max(0, (int)MathF.Floor((min.Y - skirt - origin.Y) / cell));

@@ -45,25 +45,25 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Single(w.GroundShapes);                               // still named for the navmesh / soil
             Assert.Equal(5f - 1.5f, w.GroundHeightAt(20f, 20f), 3);      // the centre: ground - depth
             Assert.Equal(5f, w.GroundHeightAt(60f, 60f), 3);             // away from it: unchanged
-            Assert.NotNull(w.Height);                                    // a flat terrain got the carve grid (1 m)
-            Assert.Equal(1f, w.Height!.CellSize);
+            Assert.NotNull(w.Grid());                                    // a flat terrain got the carve grid (1 m)
+            Assert.Equal(1f, w.Grid()!.CellSize);
         }
 
         [Fact]
         public void ATerrainWithNoShapes_LoadsTheGridItAlwaysDid()
         {
             var w = Load(Folder(string.Empty));
-            Assert.Null(w.Height);                                       // flat, no shapes: still no grid (the same as before)
+            Assert.Null(w.Grid());                                       // flat, no shapes: still no grid (the same as before)
             Assert.Equal(5f, w.GroundHeightAt(20f, 20f));
             var plain = TerrainWorldParser.Parse(World(string.Empty), "carve", TerrainAssets.None, null, carveOwnGround: false);
-            Assert.Null(plain.Height);
+            Assert.Null(plain.Grid());
         }
 
         [Fact]
         public void ABaseFoxhole_AndAnOverlaysDitch_AreEachCarvedOnce()
         {
             var @base = Load(Folder(Hole));
-            var overlay = TerrainWorldParser.Parse(World(OverlayHole), "carve/overlay", TerrainAssets.None, @base.Height);
+            var overlay = TerrainWorldParser.Parse(World(OverlayHole), "carve/overlay", TerrainAssets.None, @base);
             var merged = TerrainWorldMerge.Merge(@base, overlay);
             Assert.Equal(5f - 1.5f, merged.GroundHeightAt(20f, 20f), 3);   // the base's hole: once (a second cut would be 2.0 deep or more)
             Assert.Equal(5f - 1.0f, merged.GroundHeightAt(50f, 50f), 3);   // the overlay's: once, on top
@@ -74,7 +74,7 @@ namespace Fdp.Toolkit.Terrain.Tests
         public void TheBaseGround_IsTheSameWhetherOrNotAnOverlayIsMergedOnTop_WhereTheOverlayDoesNotReach()
         {
             var @base = Load(Folder(Hole));
-            var merged = TerrainWorldMerge.Merge(@base, TerrainWorldParser.Parse(World(OverlayHole), "carve/overlay", TerrainAssets.None, @base.Height));
+            var merged = TerrainWorldMerge.Merge(@base, TerrainWorldParser.Parse(World(OverlayHole), "carve/overlay", TerrainAssets.None, @base));
             for (float x = 10f; x <= 30f; x += 0.5f)
                 for (float y = 10f; y <= 30f; y += 0.5f)
                     Assert.Equal(@base.GroundHeightAt(x, y), merged.GroundHeightAt(x, y));
@@ -192,7 +192,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             // a scenario merged on top: its own wall AND the base's boards
             string wall = "{\"type\":\"Feature\",\"properties\":{\"kind\":\"wall\",\"label\":\"sc/0\",\"height\":2,\"thickness\":0.3,\"material\":\"brick\"},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[10,70],[30,70]]}}";
             string doc = "{\"type\":\"FeatureCollection\",\"features\":[" + wall + "]}";
-            var overlay = TerrainWorldParser.Parse(doc, "carve", new TerrainAssets(), w.Height);
+            var overlay = TerrainWorldParser.Parse(doc, "carve", new TerrainAssets(), w);
             overlay.AttachOverlayJson(doc);
             var merged = TerrainWorldMerge.Merge(w, overlay);
             var both = ScenarioTerrain.PartsOf(merged);

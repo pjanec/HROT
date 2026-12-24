@@ -28,7 +28,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             var assets = BuriedTestWorld.Assets();
             var parts = FeatureExpander.OfKind(TerrainFeature.Ground, "tn", template, 0f, pad, 1, new Vector2(-10f, 0f), new[] { new Vector2(-10f, 0f), new Vector2(x1, 0f) }, flat, assets, Array.Empty<string?>());
             string doc = OverlayExpansion.WorldDocument(flat, parts).ToJsonString();
-            var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat.Height);
+            var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat);
             overlay.AttachOverlayJson(doc);
             return TerrainWorldMerge.Merge(flat, overlay);
         }
@@ -102,7 +102,7 @@ namespace Fdp.Toolkit.Terrain.Tests
                 parts.AddRange(FeatureExpander.OfKind(TerrainFeature.Ground, key, "lower", 0f, 3.1f, 1, new Vector2(x0, -4f), new[] { new Vector2(x0, -4f), new Vector2(x0 + 10f, -4f), new Vector2(x0 + 10f, 4f), new Vector2(x0, 4f) }, flat, assets, Array.Empty<string?>()));
             parts.AddRange(FeatureExpander.OfKind(TerrainFeature.Ground, "tn", "tunnel-infantry-open", 0f, 0f, 1, new Vector2(-15f, 0f), new[] { new Vector2(-15f, 0f), new Vector2(15f, 0f) }, flat, assets, Array.Empty<string?>()));
             string doc = OverlayExpansion.WorldDocument(flat, parts).ToJsonString();
-            var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat.Height);
+            var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat);
             overlay.AttachOverlayJson(doc);
             var w = TerrainWorldMerge.Merge(flat, overlay);
             var v = Assert.Single(w.Buried);
@@ -138,7 +138,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             foreach (var s in specs) parts.AddRange(OverlayExpansion.Feature(s, flat, assets, Array.Empty<string?>(), trenches: trenches));
             OverlayExpansion.SortByLabel(parts);
             string doc = OverlayExpansion.WorldDocument(flat, parts).ToJsonString();
-            var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat.Height);
+            var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat);
             overlay.AttachOverlayJson(doc);
             var w = TerrainWorldMerge.Merge(flat, overlay);
 
@@ -168,7 +168,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             var assets = BuriedTestWorld.Assets();
             var parts = FeatureExpander.OfKind(TerrainFeature.Ground, "tn", "tunnel-infantry", 0f, 0f, 1, new Vector2(-10f, 0f), new[] { new Vector2(-10f, 0f), bend, end }, flat, assets, Array.Empty<string?>());
             string doc = OverlayExpansion.WorldDocument(flat, parts).ToJsonString();
-            var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat.Height);
+            var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat);
             overlay.AttachOverlayJson(doc);
             var w = TerrainWorldMerge.Merge(flat, overlay);
             float floor = w.Buried[0].FloorZ;

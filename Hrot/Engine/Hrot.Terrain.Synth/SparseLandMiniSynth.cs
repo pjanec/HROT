@@ -46,7 +46,7 @@ public static class SparseLandMiniSynth
         if (Math.Abs(y) < PassHalfWidth) ridge = Math.Min(ridge, PassTop);
         if (Math.Abs(y - NotchY) < NotchHalf) ridge = Math.Min(ridge, PassTop);
         h += ridge;
-        if (x >= CliffMinX && x <= CliffMaxX && y < CliffY) h -= CliffDrop * Math.Clamp((CliffY - y) / 2.0, 0, 1);   // the step, over 2 m
+        if (x >= CliffMinX && x <= CliffMaxX && y < CliffY) h -= CliffDrop * Math.Clamp((CliffY - y) / 2.0, 0, 1) * Math.Clamp((x - CliffMinX) / 200.0, 0, 1) * Math.Clamp((CliffMaxX - x) / 200.0, 0, 1);   // the step, over 2 m; ⭐ Z1 — it tapers out over 200 m at both ends, so the cliff can be walked ROUND (it was a closed pit)
         // the inset's low hill
         double ix = (InsetMinX + InsetMaxX) / 2, iy = (InsetMinY + InsetMaxY) / 2;
         double q = Math.Sqrt((x - ix) * (x - ix) + (y - iy) * (y - iy)) / 450;

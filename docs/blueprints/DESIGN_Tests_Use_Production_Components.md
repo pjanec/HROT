@@ -198,6 +198,29 @@ read as *"the name is inside a string"*. 📌 It also flagged `AuditCompA`, whos
 
 ⚠⚠ **This is the THIRD estimate of the same number** (248 → 199 → 79 → 173). ⭐ The lesson is not *"measure more"* — each estimate WAS measured. ⛔ **It is that a heuristic standing in for the real question needs its own red-proof**: I never checked that my "name in a string" test said yes only when the name was in a string. ⭐⭐ **A classifier is code, and untested code is wrong in the direction that flatters the plan** — here it made the job look smaller, which is why it went unexamined.
 
+## 4j. ⛔ THE OTHER THREE SUBJECTS — **the id's VALUE, the ATTRIBUTE, the SIZE** *(measured `2026-12-24`)*
+
+⭐ §4a/§4h ask what the test COMPOSES. ⚠ Three more families turn on what the fixture IS:
+
+| the subject | 2600 | ⛔ why a production component cannot stand in |
+|---|---|---|
+| ⭐⭐ **the id's NUMERIC VALUE** | `EntityRepositoryTests.Comp350` — `AddComponent_SetsHotMaskBit_TypeId350` | the test asserts which side of the HOT/COLD mask boundary the id falls on. ⭐ **The test name carries the number**, which is the tell |
+| ⭐⭐ **an ATTRIBUTE** | `OnDemandProviderTests.TransientPos` — `[DataPolicy(Transient)]`, test `AcquireView_ExcludesTransientComponents`; `TwoWorldsTests` sim-only / ui-only | the POLICY is the subject; a production type has the policy production needs, not the one the test needs |
+| ⭐ **the SIZE** | `Block4096` / `Block16384`, `Tiny6`, `SmallStore` / `LargeStore`, `Small` / `MediumComponent` | a `fixed byte[4096]` IS the test. ⭐ The tell is in the NAME |
+
+⭐⭐ **The vetting, complete — six checks before any edit:**
+
+| # | check | § |
+|---|---|---|
+| 1 | `grep -rlw <Name>` — one file, or convert them all together | 4f |
+| 2 | the test composes NO world with systems | 4a |
+| 3 | nothing does `Register(typeof(T))` in a process-wide registry | 4h |
+| 4 | not a scenario save / load round-trip | 4b |
+| 5 | the name is not in a STRING LITERAL, and no `sizeof` / benchmark | 4i |
+| 6 | ⭐ **the fixture's ID VALUE, ATTRIBUTES and SIZE are not the subject** — read the TEST NAMES | **4j** |
+
+⚠ Check 6 is the one a script cannot do: ⛔ `Comp350` passes 1–5 and still must keep its id.
+
 ## 5. The rail
 
 ```
