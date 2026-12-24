@@ -64,7 +64,7 @@ namespace Fdp.Toolkit.Navigation
                 // ⭐⭐ CE-3848 (📄 docs/designs/naval/DESIGN_Vehicles_In_Water.md VW-5 ④) — a VEHICLE in the water now (its ground cell is water to the bake: WaterCells, on the bed — not on a deck
                 //   or a bridge over it) may plan through it: it is already in, and the way out may be the water (a truck put in a ford, one whose bank closed behind it)
                 return Fdp.Toolkit.Terrain.TerrainWater.Of(terrain).Any && from.Z <= terrain.GroundHeightAt(from.X, from.Y) + VehicleOnBedM
-                       && Fdp.Toolkit.Terrain.WaterCells.IsWaterCell(terrain, new Vector2(from.X, from.Y));
+                       && Fdp.Toolkit.Terrain.WaterCells.IsWetAt(terrain, new Vector2(from.X, from.Y), from.Z, out _);   // a WATER cell over him — never a rim (the dry bank top)
             if (Fdp.Toolkit.Motion.Locomotions.Of(repo, entity) != Fdp.Toolkit.Tkb.Domain.LocomotionClass.Pedestrian) return false;   // a person (the ONE locomotion rule)
             var water = Fdp.Toolkit.Terrain.TerrainWater.Of(terrain);
             return water.Any && Fdp.Toolkit.Terrain.Swim.InTheWater(terrain, water, from);
