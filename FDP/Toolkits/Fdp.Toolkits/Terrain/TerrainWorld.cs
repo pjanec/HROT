@@ -1104,7 +1104,7 @@ namespace Fdp.Toolkit.Terrain
         {
             if (doors?.Craters is { } craters && !craters.Misses(from, to)) return craters.GroundCrosses(this, from, to, wholeCrest: false, out _, out _);
             var grid = doors != null ? SimHeight : Height;   // ⭐ CE-4591 — a view's truth is the bare ground + ITS craters; no view reads the cache
-            if (_outer != null) return GroundCrossesOuter(from, to, doors, grid, _outer, wholeCrest: false, out _, out _);   // ⭐ CE-5093 (B2 ②)
+            if (_outer != null) return GroundCrossesOuter(from, to, doors, grid, _outer, wholeCrest: false, bare: false, out _, out _);   // ⭐ CE-5093 (B2 ②)
             return grid != null && grid.Crosses(from, to);
         }
 
@@ -1113,7 +1113,7 @@ namespace Fdp.Toolkit.Terrain
             if (doors?.Craters is { } craters && !craters.Misses(from, to)) return craters.GroundCrosses(this, from, to, wholeCrest: true, out t, out crest);
             t = 1f; crest = float.NegativeInfinity;
             var grid = doors != null ? SimHeight : Height;
-            if (_outer != null) return GroundCrossesOuter(from, to, doors, grid, _outer, wholeCrest: true, out t, out crest);   // ⭐ CE-5093 (B2 ②)
+            if (_outer != null) return GroundCrossesOuter(from, to, doors, grid, _outer, wholeCrest: true, bare: false, out t, out crest);   // ⭐ CE-5093 (B2 ②)
             return grid != null && grid.Crosses(from, to, out t, out crest);
         }
 
@@ -1125,10 +1125,10 @@ namespace Fdp.Toolkit.Terrain
         /// ⛔ today's <c>Crosses</c> per grid alone would miss a hill entered exactly at a grid's edge: an end under the ground is its malformed query).
         /// An END under the ground stays the malformed query it always was (no crossing). No allocation.
         /// </summary>
-        private bool GroundCrossesOuter(Vector3 from, Vector3 to, DoorStates? doors, TerrainHeightGrid? grid, OuterGround outer, bool wholeCrest, out float tHit, out float crest)
+        private bool GroundCrossesOuter(Vector3 from, Vector3 to, DoorStates? doors, TerrainHeightGrid? grid, OuterGround outer, bool wholeCrest, bool bare, out float tHit, out float crest)
         {
             tHit = 1f; crest = float.NegativeInfinity;
-            if (Under(from, doors) || Under(to, doors)) return false;
+            if (Under(from, doors, bare) || Under(to, doors, bare)) return false;
             Span<float> ts = stackalloc float[16];
             int n = 0;
             ts[n++] = 0f; ts[n++] = 1f;
@@ -1146,14 +1146,14 @@ namespace Fdp.Toolkit.Terrain
                 float ta = ts[i], tb = ts[i + 1];
                 if (tb - ta < 1e-6f) continue;
                 var pa = Vector3.Lerp(from, to, ta); var pb = Vector3.Lerp(from, to, tb);
-                if (ta > 0f && Under(pa, doors)) { tHit = ta; crest = GroundHeightAt(pa.X, pa.Y, doors); return true; }   // the joint rule
+                if (ta > 0f && Under(pa, doors, bare)) { tHit = ta; crest = Ground(pa.X, pa.Y, doors, bare); return true; }   // the joint rule
                 var mid = Vector3.Lerp(pa, pb, 0.5f);
                 float t = 1f, c = float.NegativeInfinity;
                 bool hit;
                 if (r.Valid && mid.X >= r.MinX && mid.X <= r.MaxX && mid.Y >= r.MinY && mid.Y <= r.MaxY)
                     hit = grid != null && (wholeCrest ? grid.Crosses(pa, pb, out t, out c) : grid.Crosses(pa, pb));
                 else if (r.Valid && MathF.Max(MathF.Max(r.MinX - mid.X, mid.X - r.MaxX), MathF.Max(r.MinY - mid.Y, mid.Y - r.MaxY)) < seam)
-                    hit = SeamCrosses(pa, pb, doors, out t, out c);
+                    hit = SeamCrosses(pa, pb, doors, bare, out t, out c);
                 else if (outer.Covers(mid.X, mid.Y))
                     hit = wholeCrest ? outer.Grid.Crosses(pa, pb, out t, out c) : outer.Grid.Crosses(pa, pb);
                 else continue;   // past the outer: untraced
@@ -1162,10 +1162,23 @@ namespace Fdp.Toolkit.Terrain
             return false;
         }
 
-        private bool Under(Vector3 p, DoorStates? doors) => p.Z < GroundHeightAt(p.X, p.Y, doors) - TerrainHeightGrid.EndTolerance;
+        private bool Under(Vector3 p, DoorStates? doors, bool bare) => p.Z < Ground(p.X, p.Y, doors, bare) - TerrainHeightGrid.EndTolerance;
+        private float Ground(float x, float y, DoorStates? doors, bool bare) => bare ? BareGroundHeightAt(x, y) : GroundHeightAt(x, y, doors);
+
+        /// <summary>
+        /// ⭐ <c>CE-5093</c> (B2 ②b) — the trace over the BARE ground (no crater, the bake's cache excluded): the crater trace's plain pieces ask this. With an outer it is the
+        /// composed walk over the bare ground; without one it is <see cref="SimHeight"/>'s own walk, exactly as before.
+        /// </summary>
+        internal bool BareCrosses(Vector3 a, Vector3 b, bool wholeCrest, out float t, out float crest)
+        {
+            t = 1f; crest = float.NegativeInfinity;
+            if (_outer != null) return GroundCrossesOuter(a, b, null, SimHeight, _outer, wholeCrest, bare: true, out t, out crest);
+            var grid = SimHeight;
+            return grid != null && (wholeCrest ? grid.Crosses(a, b, out t, out crest) : grid.Crosses(a, b));
+        }
 
         /// <summary>⭐ CE-5093 — the seam band's piece: marched every metre against the composed ground (≤ one outer cell ⇒ ≤ ~30 samples).</summary>
-        private bool SeamCrosses(Vector3 a, Vector3 b, DoorStates? doors, out float t, out float crest)
+        private bool SeamCrosses(Vector3 a, Vector3 b, DoorStates? doors, bool bare, out float t, out float crest)
         {
             t = 1f; crest = float.NegativeInfinity;
             float len = MathF.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Y - a.Y) * (b.Y - a.Y));
@@ -1174,7 +1187,7 @@ namespace Fdp.Toolkit.Terrain
             {
                 float u = i / (float)steps;
                 var q = Vector3.Lerp(a, b, u);
-                float g = GroundHeightAt(q.X, q.Y, doors);
+                float g = Ground(q.X, q.Y, doors, bare);
                 crest = MathF.Max(crest, g);
                 if (q.Z < g - TerrainHeightGrid.EndTolerance) { t = u; return true; }
             }

@@ -552,5 +552,28 @@ namespace Fdp.Toolkit.Terrain.Tests
             var doors = DoorStates.Of(repo, buried);
             Assert.False(buried.SegmentBlocked(above, inRoom, doors), "③ the crater broke into the room: sight from straight above is clear");
         }
+
+        /// <summary>
+        /// ⭐ CE-5093 (sparse terrain B2 ②b) — a CRATER out on the OUTER ground, between an observer and a 60 m ridge further out: the line passes over the crater,
+        /// so the crater trace answers — and it still sees the RIDGE (its plain pieces walk the composed bare ground). 🔴 Red-proof: the plain pieces on the one
+        /// grid ⇒ the ridge on the outer is never seen past a crater.
+        /// </summary>
+        [Fact]
+        public void ACraterOnTheOuterGround_DoesNotHideTheRidgeBehindIt()
+        {
+            int n = 201;
+            var terrain = new TerrainWorld { Name = "inset", BoundsMin = new Vector2(-200f, -200f), BoundsMax = new Vector2(200f, 200f), Height = new TerrainHeightGrid(new Vector2(-200f, -200f), 2f, n, n, new float[n * n]) };
+            int m = 101; var z = new float[m * m];
+            for (int r = 0; r < m; r++) for (int c = 0; c < m; c++) { float x = -1000f + c * 20f; z[r * m + c] = x >= -520f && x <= -480f ? 60f : 0f; }
+            terrain.AttachOuter(new OuterGround(new TerrainHeightGrid(new Vector2(-1000f, -1000f), 20f, m, m, z)));
+            var repo = World(terrain);
+            Record(repo, Big(-300f, 0f));
+            var doors = DoorStates.Of(repo, terrain);
+            Assert.NotNull(doors.Craters);
+            var eye = new Vector3(0f, 0f, 30f); var far = new Vector3(-800f, 0f, 30f); var near = new Vector3(-400f, 0f, 30f);
+            Assert.False(doors.Craters!.Misses(eye, far));                      // the line passes over the crater: the crater trace answers
+            Assert.True(terrain.GroundCrosses(eye, far, doors), "the ridge at x −500 must block, crater or not");
+            Assert.False(terrain.GroundCrosses(eye, near, doors), "short of the ridge the line is clear");
+        }
 }
 }

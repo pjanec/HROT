@@ -406,10 +406,10 @@ namespace Fdp.Toolkit.Terrain
                         hit = true; t = s; crest = MathF.Max(crest, world.BareGroundHeightAt(q.X, q.Y));
                         if (!wholeCrest) return true;
                     }
-                    if (grid != null)
+                    if (grid != null || world.Outer != null)
                     {
                         float tt = 1f, cc = float.NegativeInfinity;
-                        bool crossed = wholeCrest ? grid.Crosses(p, q, out tt, out cc) : grid.Crosses(p, q);
+                        bool crossed = world.BareCrosses(p, q, wholeCrest, out tt, out cc);   // ⭐ CE-5093 (B2 ②b) — the composed bare ground when the world has an outer; else the grid, as before
                         if (crossed)
                         {
                             if (!hit) { hit = true; t = cur + (s - cur) * tt; if (!wholeCrest) return true; }
