@@ -1,4 +1,5 @@
 using Xunit;
+using Fdp.Toolkit.Combat.Components;
 using Fdp.Core;
 using System;
 
@@ -262,7 +263,7 @@ namespace Fdp.Tests
             var entity = repo.CreateEntity();
             repo.AddComponent(entity, new Position { X = 1, Y = 2, Z = 3 });
             repo.AddComponent(entity, new Velocity { X = 0.1f, Y = 0.2f, Z = 0.3f });
-            repo.AddComponent(entity, new Health { Value = 100 });
+            repo.AddComponent(entity, new Health { Current = 100 });
             
             Assert.True(repo.HasComponent<Position>(entity));
             Assert.True(repo.HasComponent<Velocity>(entity));
@@ -389,7 +390,7 @@ namespace Fdp.Tests
             {
                 entities[i] = repo.CreateEntity();
                 repo.AddComponent(entities[i], new Position { X = i, Y = i * 2, Z = i * 3 });
-                repo.AddComponent(entities[i], new Health { Value = i });
+                repo.AddComponent(entities[i], new Health { Current = i });
             }
             
             Assert.Equal(entityCount, repo.EntityCount);
@@ -399,7 +400,7 @@ namespace Fdp.Tests
             {
                 Assert.True(repo.IsAlive(entities[i]));
                 Assert.Equal(i, repo.GetComponentRW<Position>(entities[i]).X);
-                Assert.Equal(i, repo.GetComponentRW<Health>(entities[i]).Value);
+                Assert.Equal(i, repo.GetComponentRW<Health>(entities[i]).Current);
             }
             
             // Destroy half

@@ -299,7 +299,7 @@ namespace Fdp.Tests
                 if (targetRepo.IsAlive(wave2[i]))
                 {
                     var health = targetRepo.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(wave2[i]);
-                    Assert.Equal(50, health.Current);
+                    Assert.Equal(50f, health.Current);
                 }
             }
         }

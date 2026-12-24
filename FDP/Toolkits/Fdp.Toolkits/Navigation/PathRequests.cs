@@ -50,12 +50,21 @@ namespace Fdp.Toolkit.Navigation
             => intent.OrderedOffDeck == 0
                && repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>() && repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(entity);
 
+        /// <summary>⭐ CE-3848 — how far over the ground (m) a vehicle may stand and still be ON the bed (a deck, a bridge over the water is higher).</summary>
+        private const float VehicleOnBedM = 0.5f;
+
         /// <summary>⭐⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R3 ④, §9 T2) — a PERSON in the water NOW (under a water polygon, no higher than its level + the
-        /// deck clearance — <see cref="Fdp.Toolkit.Terrain.Swim.InTheWater"/>) and not aboard a craft: his path may swim, whatever the order (he is already in it).</summary>
+        /// deck clearance — <see cref="Fdp.Toolkit.Terrain.Swim.InTheWater"/>) and not aboard a craft: his path may swim, whatever the order (he is already in it). ⭐ CE-3848 — and a VEHICLE on the bed of a water cell (VW-5 ④).
+        /// ⚠ The cell rule's band and caches are built by the navmesh bake at load (BandWater / VehicleWater) — never first here, mid-tick.</summary>
         private static bool InTheWaterNow(EntityRepository repo, Entity entity, Vector3 from)
         {
             if (!repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() || repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is not { } terrain) return false;
             if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>() && repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(entity)) return false;
+            if (Fdp.Toolkit.Motion.Locomotions.IsVehicle(repo, entity))
+                // ⭐⭐ CE-3848 (📄 docs/designs/naval/DESIGN_Vehicles_In_Water.md VW-5 ④) — a VEHICLE in the water now (its ground cell is water to the bake: WaterCells, on the bed — not on a deck
+                //   or a bridge over it) may plan through it: it is already in, and the way out may be the water (a truck put in a ford, one whose bank closed behind it)
+                return Fdp.Toolkit.Terrain.TerrainWater.Of(terrain).Any && from.Z <= terrain.GroundHeightAt(from.X, from.Y) + VehicleOnBedM
+                       && Fdp.Toolkit.Terrain.WaterCells.IsWaterCell(terrain, new Vector2(from.X, from.Y));
             if (Fdp.Toolkit.Motion.Locomotions.Of(repo, entity) != Fdp.Toolkit.Tkb.Domain.LocomotionClass.Pedestrian) return false;   // a person (the ONE locomotion rule)
             var water = Fdp.Toolkit.Terrain.TerrainWater.Of(terrain);
             return water.Any && Fdp.Toolkit.Terrain.Swim.InTheWater(terrain, water, from);

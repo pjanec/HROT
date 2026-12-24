@@ -49,3 +49,12 @@ designed change.
 marked, and this row waits.
 
 **DECIDED `2026-12-24` (user, via coordinator: *"let's use ui and tutorial lanes, ship is busy, drone is idle"* → *"ok"*): option A — *Put aboard…* on a unit embarks its MEN (R-4440). ⭐ Built by the DRONE lane ([handoff](HANDOFF_Coordinator_To_Drone_Squad_Put_Aboard.md)), not by tutorial — keep walking T10 / T11; re-walk T8a's take when drone's NOTE arrives.**
+
+### ⛔ D-1 — a correction to my own measurement *(`2026-12-24`)*
+
+📐 I wrote above that the carrier's buffer holds *"the SQUAD entity"*. **Wrong**, found by drone and verified here: the passenger guid
+resolves to **`Infantry Squad 1 Leader`, a MAN**. ⇒ the *Put aboard…* map pick landed on the leader, not the unit, and he alone boarded.
+⭐ The decision (option A — a unit's men embark) is unaffected and drone has built it; ⚠ but the symptom a person sees is *"one man rode,
+eight walked"*, not *"a unit sat in the buffer"*, and **if a map pick on a squad still resolves to a man, drone's unit-arm never runs in
+this flow.** That is now a question to drone, not an assumption.
+

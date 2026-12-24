@@ -59,12 +59,20 @@ namespace Fdp.Toolkit.Terrain
         {
             if (string.IsNullOrWhiteSpace(terrainFolder)) throw new ArgumentException("A terrain folder is required.", nameof(terrainFolder));
             string shared = sharedBuildingsRoot ?? DefaultSharedBuildingsRoot;
+            // ⭐⭐ CE-14022 (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §40) — IN A CHECKOUT THE EDITED TEMPLATE WINS OVER A STAGED COPY.
+            //   📐 A scenario run stages shared assets into the NAS root, and DefaultSharedBuildingsRoot resolves THAT — so after one run an edited
+            //   `assets/buildings/x.building.json` was shadowed by a stale untracked copy and a correct rail failed for no visible reason.
+            //   ⭐ ContentLayout.TryFindSourceTree() answers null in PRODUCTION (it wants the marker AND assets/), so this changes nothing there;
+            //   ⛔ and an explicitly passed sharedBuildingsRoot still wins, because a caller that named a root meant it.
+            string? sourceShared = sharedBuildingsRoot is null && ContentLayout.TryFindSourceTree() is { } sourceTree
+                ? ContentLayout.BuildingAssets(sourceTree) : null;
             string? FindTemplate(string name)
             {
                 if (name.IndexOfAny(new[] { '/', '\\' }) >= 0 || name.Contains(".."))
                     throw new ArgumentException($"Building template name '{name}' may not contain a path.");
-                foreach (var dir in new[] { Path.Combine(terrainFolder, BuildingsFolderName), RecipesSibling(terrainFolder), shared })
+                foreach (var dir in new[] { Path.Combine(terrainFolder, BuildingsFolderName), RecipesSibling(terrainFolder), sourceShared, shared })
                 {
+                    if (dir is null) continue;   // ⭐ CE-14022 — no source tree (production): the NAS root as before
                     var path = Path.Combine(dir, name + TemplateSuffix);
                     if (File.Exists(path)) return path;
                 }

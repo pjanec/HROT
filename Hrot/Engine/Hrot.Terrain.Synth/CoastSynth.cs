@@ -96,9 +96,8 @@ public static class CoastSynth
 
     /// <summary>
     /// ⭐ <c>CE-5105</c> — the brook's centreline, upstream first (input frame): from just north of the tertiary road, over it at a slant (west of the beach lane
-    /// at x −800), then an S down the western beach slope to just short of the sea. 📐 Laid so that it HOLDS WATER: a reach has one still level and a 1 : 3 bank
-    /// cuts it only ~0.85 m over a 5 m brook, so a reach may drop about 0.5 m (2.5 %) — straight down this slope is 4 % (10 % north of the road), so it goes
-    /// across it at about 60°. West of the landing beach (x −700) throughout.
+    /// at x −800), then an S down the western beach slope to just short of the sea. 📐 Laid gently so that it HOLDS WATER (a reach has one still level): straight down this slope is 4 % (10 % north of the road), and it goes across it
+    /// at about 60°. West of the landing beach (x −700) throughout.
     /// </summary>
     public static (double X, double Y)[] BrookLine() => new (double, double)[]
     {

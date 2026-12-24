@@ -152,7 +152,7 @@ public sealed class WaterBedImportTests : IDisposable
         Assert.Contains(cut, b => ReferenceEquals(b.Ring, river.Ring));
         Assert.All(parts, p => Assert.True(p.Ring.All(v => v.Y <= 16.001 || v.Y >= 23.999), "a part reaches into the road"));
         var posts = Enumerable.Repeat(10f, 41 * 41).ToArray();
-        WaterBedCarver.Carve(posts, 41, 41, parts, null, rep);
+        WaterBedCarver.Carve(new PostGrid(posts, 41, 41), parts, null, rep);
         for (int y = 17; y <= 23; y++)
             for (int x = 0; x <= 40; x++) Assert.Equal(10f, posts[y * 41 + x]);
         Assert.True(posts[9 * 41 + 20] < 9.9f && posts[31 * 41 + 20] < 9.9f, "the brook is carved on both sides");

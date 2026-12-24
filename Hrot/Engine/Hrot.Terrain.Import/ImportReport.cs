@@ -80,6 +80,25 @@ public sealed class ImportReport
     public int NavmeshFiles { get; set; }
     public long NavmeshBytes { get; set; }
 
+    /// <summary>⭐ CE-5095 — a sparse import: its insets, and what no inset holds (buildings: not written, a built-up area later, G9; bridge decks: laid on the outer, D8).</summary>
+    public int Insets { get; set; }
+    public int BuildingsOutsideInsets { get; set; }
+    public int BridgesOutsideInsets { get; set; }
+
+    /// <summary>⭐ CE-5095 — takes in what the ground stages counted over ONE fine grid: posts and per-inset things add up; world-wide things every grid sees
+    /// (the roads, the water bodies) count once.</summary>
+    internal void Absorb(ImportReport grid)
+    {
+        RoadCorridors = Math.Max(RoadCorridors, grid.RoadCorridors); RoadJunctions = Math.Max(RoadJunctions, grid.RoadJunctions);
+        RoadPostsLevelled += grid.RoadPostsLevelled; RoadPostsKeptNatural += grid.RoadPostsKeptNatural; RoadPostsUnderHouses += grid.RoadPostsUnderHouses;
+        Pads += grid.Pads; PadPostsCut += grid.PadPostsCut; PadsWidened += grid.PadsWidened; EntranceSteps += grid.EntranceSteps;
+        WaterBodies = Math.Max(WaterBodies, grid.WaterBodies); WaterPostsCarved += grid.WaterPostsCarved;
+        WaterBodiesMerged = Math.Max(WaterBodiesMerged, grid.WaterBodiesMerged);
+        WaterOverlapsKept = Math.Max(WaterOverlapsKept, grid.WaterOverlapsKept); WaterOverlapsSplit = Math.Max(WaterOverlapsSplit, grid.WaterOverlapsSplit);
+        var said = new HashSet<string>(Warnings, StringComparer.Ordinal);
+        Warnings.AddRange(grid.Warnings.Where(w => !said.Contains(w)));
+    }
+
     public long OutputBytes { get; set; }
     public double TotalSeconds => StageSeconds.Values.Sum();
 }
@@ -90,6 +109,8 @@ public static class ImportReportText
     {
         var inv = System.Globalization.CultureInfo.InvariantCulture;
         w.WriteLine(string.Create(inv, $"terrain '{r.TerrainName}': heights {r.HeightCols} x {r.HeightRows} posts at 1 m ({r.HeightPostsFilled} NODATA filled)"));
+        if (r.Insets > 0)
+            w.WriteLine(string.Create(inv, $"sparse: {r.Insets} insets, the heights above are the outer's; {r.BuildingsOutsideInsets} buildings outside every inset not written, {r.BridgesOutsideInsets} bridges laid on the outer"));
         w.WriteLine(string.Create(inv, $"buildings: {r.BuildingsEnterable} enterable, {r.BuildingsSolid} solid ({r.SolidBecauseNoStair} for want of a stair), {r.RoofCaps} roof caps, {r.EntranceSteps} entrance steps, {r.SharedWallsMerged} shared walls merged, {r.Stairs} stairs ({r.StairsSwitchBack} switch-back)"));
         w.WriteLine(string.Create(inv, $"openings: {r.OpeningsPlaced} placed, {r.OpeningsDropped} dropped (off wall {r.OpeningsDroppedOffWall}, party wall {r.OpeningsDroppedOnPartyWall}, overlap {r.OpeningsDroppedOverlap}, other {r.OpeningsDroppedOther}); {r.UnassignedSkipped} unassigned points ignored"));
         w.WriteLine(string.Create(inv, $"vegetation: {r.WoodsPolygons} wood polygons + {r.WoodsFromPoints} clustered from points, {r.LoneTrees} lone trees, {r.WaterAreas} water areas ({r.WaterBodies} beds carved, {r.WaterPostsCarved} posts — CE-13092; {r.WaterBodiesMerged} merged into an overlapping one, {r.WaterOverlapsSplit} overlaps split (one level) — CE-5069; {r.BrookCulverts} stream bodies cut by a road — CE-5105), {r.Walls} walls, {r.ScrubSkipped} scrub skipped, {r.GroundFeatures} earthworks"));

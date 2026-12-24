@@ -1,4 +1,5 @@
 using System;
+using Fdp.Toolkit.Combat.Components;
 using System.Linq;
 using System.IO;
 using Xunit;
@@ -678,7 +679,7 @@ namespace Fdp.Tests
             var entity = recordRepo.CreateEntity();
             recordRepo.AddComponent(entity, new Position { X = 10, Y = 20, Z = 30 });
             recordRepo.AddComponent(entity, new Velocity { X = 1, Y = 2, Z = 3 });
-            recordRepo.AddComponent(entity, new Health { Value = 100 });
+            recordRepo.AddComponent(entity, new Health { Current = 100 });
             
             // Act - Record
             using (var recorder = new AsyncRecorder(_testFilePath))
@@ -709,7 +710,7 @@ namespace Fdp.Tests
             
             Assert.Equal(10f, pos.X);
             Assert.Equal(1f, vel.X);
-            Assert.Equal(100, hp.Value);
+            Assert.Equal(100f, hp.Current);
         }
         
         [Fact]

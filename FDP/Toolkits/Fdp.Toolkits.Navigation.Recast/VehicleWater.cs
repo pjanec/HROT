@@ -17,6 +17,9 @@ namespace Fdp.Toolkit.Navigation.Recast;
 /// </summary>
 public static class VehicleWater
 {
+    /// <summary>The ground key of a world with no height data (<see cref="TerrainWorld.GroundKey"/> null) — as <c>BandWater</c>'s.</summary>
+    private static readonly object FlatGroundKey = new();
+
     /// <summary>How far below the bed / above max(bed, level) a vehicle-water volume reaches (m).</summary>
     public const float BelowBedM = 0.3f, AboveM = 0.5f;
 
@@ -34,7 +37,7 @@ public static class VehicleWater
     public static IReadOnlyList<NavDoorways.Volume> Volumes(TerrainWorld world)
     {
         var bySurfaces = VolumeCache.GetValue(world.Surfaces, _ => new ConditionalWeakTable<object, Dictionary<long, IReadOnlyList<NavDoorways.Volume>>>());
-        var byHeight = bySurfaces.GetValue((object)world.Insets, _ => new Dictionary<long, IReadOnlyList<NavDoorways.Volume>>());
+        var byHeight = bySurfaces.GetValue(world.GroundKey ?? FlatGroundKey, _ => new Dictionary<long, IReadOnlyList<NavDoorways.Volume>>());
         long key = SolidsSignature(world);
         lock (byHeight)
         {

@@ -1402,3 +1402,256 @@ ground move ordered on an aircraft"*, which reads as the order path and is wrong
 | the fix is a **loud failure**, not routing | a ground move node given an aircraft should FAIL, not fly it into the sea — silence is what made this cost an hour |
 | ⛔ where it does NOT belong | the order→behaviour routing, which R-278 already settled and which works |
 | ⚠ why it is not built here | that guard sits in a behaviour used by everything that walks or drives; its blast radius is the whole order set, and nothing in the carrier work depends on it |
+
+## 40. AS-BUILT — CE-14022, a staged copy no longer shadows the edited template *(`2026-12-24`, aero)*
+
+📐 `TerrainAssets.ForFolder` searched `<terrain>/buildings` → `RecipesSibling` → the **NAS shared root**, and a scenario run stages the shared assets
+into that root. ⇒ after one run an edited `assets/buildings/*.building.json` was shadowed by a stale untracked copy, and a correct rail failed for no
+visible reason.
+
+⭐ **Fixed by putting the SOURCE TREE's `assets/buildings` ahead of the NAS root** — only when `ContentLayout.TryFindSourceTree()` answers, which it
+does not in production (it wants the marker **and** `assets/`), and only when the caller did not name a root, because a caller that named one meant it.
+
+### 40.1 ⚠ The rail did not bite at first — the FOURTH this session, caught BEFORE committing
+
+🔴 My first version used the repo's own `bt-range` terrain folder. 📐 For a folder **inside** the checkout, `RecipesSibling` already finds the source
+copy — so it passed whatever the fix did. ⭐ The measured failure came through the **NAS `shared`** entry, so the rail now uses a terrain folder
+**outside** the tree, where that entry is the only one that can answer.
+
+⇒ 🔒 Same mechanism as §23.2, §27.2 and §36.2: **I asserted the outcome and not the path that produces it.** ⭐ The difference this time is that the
+red-proof was run *before* the commit, which is the habit those three paid for.
+
+**Gates:** rail `TerrainAssetLoadStateTests.CE14022_AnEditedSourceTemplate_BeatsAStaleStagedCopy` — the edit beats the staged copy, and an explicitly
+named root still wins. 🔴 **Red-proved:** the source entry dropped ⇒ **1 failed / 0 passed**. ✅ **71 / 71** neighbouring suites.
+
+## 41. 🔴 CE-14029 — A FIXED WING FINDS HER AND HOLDS OVERHEAD; IT NEVER LANDS *(`2026-12-24`, aero; found by the round trip)*
+
+🔒 **The user's question, `2026-12-24`:** *"can an aircraft be born on the ship's deck and then take off from it and then return to it?"*
+
+| the leg | measured |
+|---|---|
+| **born on her deck** | ✅ it starts parked on her |
+| **takes off** | ✅ airborne off her bow, **3 km east at t 45 s**, never touches the water |
+| **returns to her** | ✅ **it comes back and is OVER her** (X < 1500 at t 600) — ⭐ so the **SAVED `HomeRunway` found her**, which is the decision §1 was about |
+| **lands on her** | 🔴 **NO** — it stays **above 100 m** and never descends. It holds overhead for 500 s |
+
+### 41.1 What is ruled OUT
+
+⭐ `Airfields.LongEnoughToLand` **passes**: her declared `LandingRunAvailable` is 1 800 m against an A-10's `AimM + 750`. ⇒ the refusal gate at
+`FixedWingModel.Airfield.cs:169` is **not** what stops it, and CE-14012 is not at fault. ⇒ the blocker is in the **approach / descent**, after
+acceptance.
+
+⚠ **Suspected, NOT measured:** the rollout is the catapult's mirror and has no equivalent of CE-14010 — `Braking = Approach² / (2 · LandingRun)`
+uses the **type's** 750 m, which on 310 m of deck would overrun. ⛔ That is a second gap at most; it cannot be what holds the aircraft at 100 m,
+because it never commits to the descent at all.
+
+### 41.2 ⭐ What this settles about the open decision
+
+🔒 **The saved `HomeRunway` is NOT the problem** — the aircraft found her after a 7-km round trip from a home authored once at her start. ⇒ the
+`DECISIONS_Aero` §1 question is **even smaller than §27.3 made it**: nothing measured so far needs a saved home to name a ship.
+
+⛔ **The scenario is committed RED on purpose**, pinning CE-14029 with its probe rows, because a reproducing case is worth more than a tidy suite.
+⭐ The rotary-wing recovery (§33, §37) lands on her correctly — so this is the **fixed wing's approach**, not carriers.
+
+## 42. CE-14029 — HALF FOUND AND FIXED: a ship is not an obstacle on her own flight deck *(`2026-12-24`, aero)*
+
+### 42.1 Why a returning jet held overhead for ever
+
+📐 `Airfields.Busy` walks the bodies and skips one only when it is **high above the strip** or **rides with** the asker:
+
+```
+if (MathF.Abs(l.Y) > r.HalfWidth + b.Radius || … || b.At.Z - r.HeightAt(p) > LowM) continue;
+if (!Riding.RidesWith(repo, self, b.E)) return true;
+```
+
+⛔ **The carrier fails both escapes on her own deck.** Her hull sits ON the strip — it runs down her centreline — and **BELOW** it (she is at z 0, her
+deck at 19.54), so `b.At.Z - r.HeightAt(p)` is **negative** and the height escape never fires. ⇒ `RidesWith` decides, and **an aircraft in the air
+does not ride with her** ⇒ her deck read as **permanently BUSY** and a returning jet sat in the circuit `AwaitingClearance` for 500 s.
+
+⭐⭐ **The asymmetry that hid it:** ON her deck the aircraft **does** ride with her, so `RidesWith` is true and a **TAKE-OFF cleared normally** —
+which is why §38 passed and nothing suggested the landing was blocked.
+
+⭐ **Fixed:** `Busy` skips the frame the runway belongs to. ⛔ Anything **else** aboard her — a parked aircraft — still makes her busy, which is the
+point of the test. ⭐ Land runways are untouched **by construction**: `r.Frame` is null there (**165 / 165** rails).
+
+### 42.2 ⚠ What it bought, and what is STILL RED
+
+| before | after |
+|---|---|
+| held above 100 m, never descended | ✅ **descends to the circuit, to deck height, and its model PUTS IT DOWN** |
+| | 🔴 but it **touches the water at t 219 s** on the way in, and does not end aboard her |
+
+⛔ **I did not guess at the rest.** The glide path is referenced to `r.HeightAt(…)`, which for a framed runway IS her deck, so the obvious suspect is
+already correct. ⭐ One candidate remains **unmeasured**: `FixedWingModel.Airfield.cs:109` settles a stopped aircraft against `f.Ground` — the bare
+terrain — where CE-14004 added `f.Surface` for exactly this family; ⚠ but that is a *settle-when-stopped* helper, not the approach trajectory, so it
+is a lead and not a diagnosis.
+
+⇒ **CE-14029 stays open with its half fixed and the scenario still RED**, pinning the water touch.
+
+## 43. CE-14029 — the approach flies it INTO THE SEA; my braking hypothesis was WRONG *(`2026-12-24`, aero)*
+
+### 43.1 What the sharpened probe settled
+
+⚠ My `Z < 30` probe **could not tell her deck (19.54) from the sea (0)** — so *"it descends to deck height"* in §42.2 was a reading my own rail did
+not support. ⭐ Replaced with `Z > 10`: it **FAILS**. ⇒ **the aircraft ends IN THE WATER**, and `F3` *"its model put it down"* was it settling on the
+**sea**, not on her.
+
+### 43.2 🔴 The hypothesis I built on it, and why it is dead
+
+📐 I reasoned that it touched down correctly and **rolled off her bow**, because `Braking = Approach² / (2 · LandingRun)` sizes the deceleration for
+the type's **750 m** against her **310 m** — the exact mirror of CE-14010's catapult. ⭐ I built `BrakingOn` and ran it.
+
+⛔ **The water contact stayed at t 219.25 s — the SAME timestamp, to the frame.** ⇒ the change touched nothing on this path: **it never reaches her
+deck to roll out at all.** 🔒 The hypothesis was plausible, symmetric, and wrong.
+
+⇒ ⭐ **The change was REVERTED.** It is correct by reasoning and **proven by nothing**, and shipping an unproven motion-model change is what §38 only
+avoided because a scenario proved it. ⚠ It stays recorded here as a **real future gap** — once the approach lands her, a 750 m rollout on 310 m of
+deck will overrun — but it is **not** CE-14029.
+
+### 43.3 Where CE-14029 actually stands
+
+| leg | |
+|---|---|
+| born on her deck · takes off · returns over her | ✅ |
+| **holds overhead for ever** | ✅ **FIXED** (§42, the ship is not an obstacle on her own deck) — and that fix is proven: it now descends |
+| **the approach** | 🔴 it descends **into the sea at t 219 s** and never touches her deck. ⛔ Cause **not identified**; the glide path is deck-referenced (`r.HeightAt`), so the obvious suspect is already right |
+
+⭐ **The next measurement is the trajectory, not another hypothesis:** the run's x/z over time between t 150 and t 230 — which the debug HTTP API
+can read live (`RUNBOOK_Cluster_Debugging_Over_Http.md`) where an `atEnd` probe cannot. ⛔ I have now spent two guesses on this; the third move is
+to watch it fly.
+
+## 44. CE-14029 — THE TRAJECTORY, WATCHED LIVE: it flies a 5.5 km LAND CIRCUIT around a 310 m deck *(`2026-12-24`, aero)*
+
+⭐ **The third move, as §43.3 committed: watch it fly.** `--mode all` under the debug HTTP API, orders issued by hand, the jet sampled every 2 s.
+
+### 44.1 What the trace shows
+
+```
+dt=  0.1  x=   136   z=216  air=1  vs= +9.8  Landing     ← already LANDING, and heading WEST
+dt= 39.8  x= -4231   z=245  air=1  vs=  0.0  Landing     ← 5.5 km WEST of her, the circuit's far turn
+dt= 62.9  x= -2804   z=239  air=1  vs= -4.1  Landing     ← a long, constant descent begins
+dt= 86.0  x= -1004   z=145  air=1  vs= -4.1  Landing
+dt=144.7  x= -4230   z=245  air=1  vs=  0.0  Landing     ← and round again
+```
+
+| 📐 measured | |
+|---|---|
+| the circuit reaches **x ≈ −4 230** | ⭐ **5.5 km west of a ship at x 1 250**, for a strip **310 m** long |
+| the phase is **`Landing` throughout** | ⛔ it never cruised to the ordered point 4 km EAST — it went west and began a pattern |
+| the descent is a **constant −4.1 m/s** from 245 m | ⭐ about a 3° slope at its groundspeed: the glide itself looks right |
+
+### 44.2 ⇒ The problem is the CIRCUIT, not the flare
+
+🔒 **The aircraft is flying a LAND AIRFIELD's pattern around a carrier.** ⭐ That reframes CE-14029 completely: ⛔ it is not a flare, a rollout or a
+height reference — all three were my earlier guesses, and §43 already killed two of them. ⭐ A pattern kilometres wide, flown over open water with
+long descending legs, is what puts the aircraft at sea level short of a deck that is 310 m long.
+
+⚠ **Stated as measured and no further:** the trace shows the circuit's size, its phase and its descent rate. It does **not** yet show which term
+sizes the pattern (`PlanJoin`'s `radius`), nor that shrinking it would land her. ⛔ I am not guessing a fourth time.
+
+### 44.3 ⭐ Two gotchas this cost, worth more than the hour
+
+| | |
+|---|---|
+| ⛔ **`POST /scenario/load/live` does NOT replay a scenario's `do` rows** | they belong to the regression harness's `checks.json`. A live load gives you the world and **nothing happens**: my first watch sat at `Idle` for 500 s of sim. ⇒ issue the orders yourself with `POST /entities/{id}/order` |
+| ⛔ **`POST` with no body answers `HTTP 411 Length Required`** | send `-d '{}'` even when the route takes nothing |
+
+## 45. ⚠ CORRECTION to §44 — my own order confounded the trace *(`2026-12-24`, aero)*
+
+⛔ **§44 read the trace as *"it circles, descends part-way, and goes round again"*. The second lap was MINE.** 📐 The timeline:
+
+| | |
+|---|---|
+| dt 62.9 → 86.0 | ⭐ it was **descending steadily**, −4.1 m/s, 239 m → 145 m, closing on her from the west |
+| **dt 86** | 🔴 **I issued `ReturnToBase`** — mid-approach |
+| dt 88 → 102 | it **climbs again** (+15.2 m/s) and re-enters the pattern |
+| dt 107 → 144 | the "and round again" §44 cited |
+
+⇒ 🔒 **"It orbits instead of converging" is NOT established** — I interrupted an approach and then read the recovery from my own interruption as
+the defect. ⚠ Exactly the shape this design has recorded four times for rails: **asserting the outcome without checking what produced it.** Here it
+was a live trace instead of a rail, and I did it again.
+
+### 45.1 What SURVIVES from §44, measured and uncontaminated
+
+| ✅ stands | |
+|---|---|
+| the circuit reaches **x ≈ −4 230** — **5.5 km** west of her, for a **310 m** strip | the orders I sent do not change where the pattern's far turn lies |
+| the phase is **`Landing`** from the first sample | before any order of mine |
+| the descent is a **constant −4.1 m/s**, ≈ 3° | and it was **converging on her**, not failing to |
+| `radius = p.TurnRadius` (`:159`) — **the aircraft's own turn radius sizes the pattern** | read, not inferred |
+
+⛔ **What is NOT established:** that the circuit is too big to work, that it loops, or that the pattern is why the regression run ends in the sea.
+⭐ The regression evidence stands on its own: water at t 219, ends in the sea.
+
+### 45.2 The next measurement, stated so it cannot be confounded again
+
+⭐ **Order the launch and then send NOTHING.** Watch to touchdown or to the water. ⛔ No mid-flight orders — the aircraft already entered `Landing`
+unprompted, so it needs no help to show what it does.
+
+## 46. CE-14029 — A FIXED WING **CAN** RECOVER ONTO HER; the approach DIPS INTO THE WATER *(`2026-12-24`, aero)*
+
+### 46.1 The uncontaminated run: launch order only, nothing after
+
+```
+t=  2.3  x=1111  z=19.54  air=0  Taxiing      ← on her deck
+t= 19.1  x=1136  z=19.54  air=0  TakingOff
+t= 23.3  x=1330  z=19.54  air=1  TakingOff    ← rolling her 310 m
+t= 25.4  x=1492  z=36.98  air=1  TakingOff    ← AIRBORNE past her bow
+t= 33.8  …                       Following    ← flies the ordered move
+t= 94.9  …                       Completed
+t= 97.0  …                       Landing      ← ⭐ it begins the recovery BY ITSELF
+t=269.9  x=1162  y=220  z=19.54  air=0  Taxiing   ← ⭐⭐ DOWN ON HER DECK
+```
+
+🔒 **So a fixed wing CAN launch from a 310 m deck and recover onto it.** ⭐ And it needs no order to come home: once its move `Completed` it entered
+`Landing` unprompted, because its `HomeRunway` is her deck.
+
+### 46.2 ⚠ And immediately, the limit of that reading
+
+⛔ **Between `dt 132` and `t 269.9` I HAVE NO SAMPLES** — a `head -60` closed my watcher's pipe and killed it, and the second watcher attached when
+the aircraft was already down. ⇒ **I cannot say the live run did not also dip into the water on the way in.** ⚠ I nearly reported *"it lands
+cleanly"*; the regression says `z < 1` at **t 227**, and my own trace cannot contradict it.
+
+### 46.3 What the two runs together DO establish
+
+| ✅ | |
+|---|---|
+| the deck launch works end to end | taxi → roll → airborne past the bow |
+| the aircraft recovers **unprompted** | `Completed` → `Landing`, no order |
+| **it can finish on her deck** | `z 19.54, air=0` — not a hover, not the sea |
+| 🔴 **the approach dips to/below the water** | the regression's realism row breaks at t 219–227 in every run |
+| ⛔ removing the scenario's `ReturnToBase` at 90 s | **did NOT change the verdict** (t 219 → t 227). It was a real interruption (§45) but it is **not the cause** |
+
+⇒ ⭐ **CE-14029 is no longer "a fixed wing never lands on a carrier".** It is **"the approach dips into the water"** — a realism defect on the way
+in, which sometimes still ends on her deck and sometimes does not.
+
+## 47. 🔴 CE-14029, MEASURED EXACTLY — the FLARE is land-sized: she is crossed 11 m high and the jet lands 137 m past her bow *(`2026-12-24`, aero)*
+
+⭐ Sampled continuously to a file, launch order only, nothing after. Her deck spans **x 1090 → 1400** at **z 19.54**:
+
+```
+t=215.3  x=1051  z=37.29  vs=-4.1   ← approaching her stern threshold, a clean 3° glide
+t=216.9  x=1174  z=30.87  vs=-4.1   ← OVER her deck, still 11.3 m ABOVE it
+t=218.5  x=1297  z=24.96  vs=-2.6   ← the FLARE begins, over her deck, 5.4 m above it
+t=220.1  x=1419  z=22.48  vs=-0.9   ← PAST HER BOW (1400), still 2.9 m above deck height
+t=221.7  x=1537  z=-11.37 air=0     ← *** DOWN IN THE WATER, 137 m past her bow ***
+```
+
+| 📐 what this settles | |
+|---|---|
+| ✅ the **glide is right** | a constant −4.1 m/s ≈ 3°, dead on her centreline (`y = 220.0` to the decimetre) — ⛔ not a height-reference bug, not the circuit |
+| 🔴 **the FLARE is land-sized** | it bleeds −4.1 → −2.6 → −0.9 m/s over a distance that needs **300 m+** to settle. Her whole deck from the threshold IS 310 m |
+| 🔴 **the touchdown zone is beyond her** | it crosses her stern threshold **11.3 m high**, is still **2.9 m up at the bow**, and puts down **137 m past** her |
+
+⇒ 🔒 **An aircraft must be flown ONTO a deck, not flared over it.** A land flare floats the aircraft the length of her deck and then some; a
+carrier approach holds the glide to touchdown. ⭐ That is the defect, and it is now a number: **cross her threshold ~11 m too high and float 137 m
+too far.**
+
+⚠ **Earlier in the same configuration a run DID end on her deck** (§46, t 269.9, x 1162, z 19.54). ⛔ So the outcome VARIES between runs; this trace
+is one run, measured exactly. ⇒ the fix must make the touchdown land **on** her every time, not more often.
+
+### 47.1 Why this was worth four wrong guesses
+
+📌 The rollout, the Busy gate, the height reference and the circuit were all plausible, and three of the four were wrong. ⭐ **The trace named the
+defect in one run** — and it is none of them. 🔒 The lesson this lane keeps paying for: **when a behaviour is wrong, watch the behaviour**; reading
+the code that produces it ranks the suspects, it does not choose between them.

@@ -11,6 +11,20 @@ related-designs:
 
 ⭐ **Pick this up from ANY lane and ANY branch.** Nothing here is ship-specific except the ids already allocated.
 
+## 0. 🔴 THE DISEASE, CAUGHT IN THE ACT *(`2026-12-24`)*
+
+⭐⭐⭐ **This programme's premise stopped being theoretical.** `Fdp.Toolkits.Tests`' `ChangeCheckPos` declared
+`[ComponentId(498)]` — the id production gives **`RadarSignature`**. It threw, with the exact message §1 predicts:
+
+```
+InvalidOperationException: Component ID collision: ChangeCheckPos and RadarSignature both declare [ComponentId(498)]
+  ComponentTypeRegistry.GetOrRegisterManaged -> ParallelReadCheck.DeclareUnmanaged -> BrainReads.Declare
+```
+
+⚠ **And it is INVISIBLE in the suite's usual order** — two clean full runs (6662 tests) never showed it. It surfaced
+only when a memory-pressured run perturbed the order. ⇒ 🔒 **that is the "sits for months, detonates as a flaky red
+in an unrelated suite" failure, observed.** ⭐ Fixed by converting the fixture (`SimTransform` / `GhostStateTracker`).
+
 ## 1. ⭐ What the user asked for, and why
 
 > 🔒 **User, `2026-12-23`, verbatim:** *"do we even need a test-only components? cant we use the production ones so the problems goes away completely?"*
@@ -90,17 +104,56 @@ and one needing a **collection AND a number** *(`string[] Items` + `int Gold`)*.
 
 | | |
 |---|---|
-| **converted and green** | **72 fixtures**, 29 commits |
+| **converted and green** | **104 fixtures**, 36 commits |
 | **ids returned to production** | **34** — the 32 before, plus `220, 221`. ⛔⛔ **But see the correction below: returning one usually frees NOTHING** |
 | 🔴 **the id space** | **FULL.** Measured `2026-12-24` (multi-declarator-aware scan): **484** production constants, **ONE** free id in `0..511` — `280`, and `CE-16025` has spent it. ⚠ The header's *"~38 free, ~5/week ⇒ ~8 weeks"* is VOID |
 | 🔴 **what a fixture usually is** | **squatting on a LIVE production id** — **188 sites across 135 ids** — dormant only because that assembly never loads the one declaring the production type. 📌 `220`/`221` were `AnimationChannel`/`LookAtChannel`. ⇒ the payoff is **removing a latent collision**, not headroom (design §6a) |
-| **declarations left** | **216** in 97 files |
-| **projects at ZERO** | `Hrot.SimHost.Tests`, `Hrot.ClusterRunner.Tests`, ⭐ **`Fdp.ModuleHost.Tests`** *(`2026-12-24`: 25 fixtures, 270/270 green)* |
+| **declarations left** | **184** in 82 files |
+| **projects at ZERO** | `Hrot.SimHost.Tests`, `Hrot.ClusterRunner.Tests`, `Hrot.SimHost.Integration.Tests` *(already — its only grep hit is a COMMENT)*, ⭐ **`Fdp.ModuleHost.Tests`** *(25 fixtures, 270/270)*, ⭐ **`Fdp.Network.Cyclone.Tests`** *(112/112)* |
 | **the rail** | ⭐ `scripts/test-component-ids-check.py` — **red-proved**, ratchets against a per-file baseline; re-baseline after each conversion |
 | **the magic number** | ⭐ gone: `mask.SetBit(297)` → `ComponentTypeRegistry.GetId(typeof(HarnessVelocity))` (R-16000) |
 
 📐 **The population** *(corrected measurement, §4i)*: **173 mechanical · 31 identity-dependent · 39 save/load · 1 registry.**
 ⚠ **I estimated this number wrong three times** (248 → 199 → 79 → 173). ⭐ The lesson: **a classifier is code, and untested classifier code errs in the direction that flatters the plan.** ⇒ red-proof the heuristic, not just the rail.
+
+## 4a. 📐 WHAT THE REMAINDER ACTUALLY IS *(measured `2026-12-24`, not estimated)*
+
+⛔ **"187 declarations left" reads as 187 units of work. It is not.** 📐 Classified by file against the exception
+reasons already measured:
+
+| | |
+|---|---|
+| ⭐ **declared EXCEPTIONS, each with a measured reason** | **78** |
+| ⭐ **still to judge** | **110** |
+
+### ⭐ The exception reasons, by weight
+
+| n | why it is irreducible |
+|---|---|
+| 18 | **PERF / BENCHMARK** — the SIZE or the shape is the subject |
+| 8 | the **POLICY attribute** is the subject *(`DataPolicyTests`)* |
+| 7 | the **ID machinery** is the subject *(`ComponentIdAttributeTests`)* |
+| 6 | the **FIELD LAYOUT** is the subject *(one-field / two-field / swapped — `FlightRecorderSchemaTests`)* |
+| 5 | the **`DataPolicy` attribute** (sim-only / ui-only) is the subject *(`TwoWorldsTests`)* |
+| 4 | the **id VALUE** is the subject — the 470/480 high-id slots *(`SingletonTests`)* |
+| 4 | **MUTATES the process-wide registry's flags** for the type *(`ComponentTypeRegistryPolicyTests`)* |
+| 4 + 2 | **scenario / file-ops round-trip** *(§4b)* |
+| 3 | the **SIZE** is the subject — 12 / 128 / 256 B = 1 / 2 / 4 parts *(`MultiPartTests`)* |
+| 2 each | registry machinery · **in-place mutation via `GetComponentRW`** · the 460/461 mask slots · in-place mutation of a mutable class · `fixed byte[4096]`/`[16384]` · PADDING and mixed layout |
+| 1 each | a type-keyed registry claims the production type *(§4h)* · a type **nothing has registered before** · `IValueCopy`/`SnapshotViaClone` · two that watch a probe path **as a STRING** |
+
+### ⭐⭐ The 110 still to judge — **where they actually are**
+
+| n | file | note |
+|---|---|---|
+| 13 | ⭐⭐ **`TestComponents.cs`** | 🔴 **the next real hub, and a batch of its OWN — like queue ①.** Shared wrappers (`IntComponent`, `FloatComponent`, `StringComponent`, `Position`, `Velocity`, `Health`) used across many files; ⚠ its `Health { int Value }` **shadows production's `Health { float Current, Max }`** and is NOT a drop-in |
+| 6 | `RecorderDeltaLogicTests` | the `Tiny4` / `ChargeTimer` family — ⚠ check 6: several are SIZE fixtures |
+| 5 | `PerEntityRuleTests` | |
+| 4 each | `WorldKeyframesTests` · `FdpRecordingHarness` *(the Toolkits hub — 4 fixtures used across many files)* · `FdpAutoSerializerFixedBufferTests` *(⚠ fixed-buffer layout — likely §4j)* · `MockTestTypes` | |
+| 3 each | `GizmosSystemTests` · `PredicateCompilerLevelTests` · `DeterministicSimulationTests` · `FlightRecorderTests` · `AccessTraceOffTests` · `SubTickSnapshotRecorderTests` | |
+
+⛔⛔ **Re-run this classification rather than trusting the numbers above** — it is a few seconds and the tree moves:
+`python3 scripts/test-component-vet.py <project>` per project, then read the test NAMES for check 6.
 
 ## 5. ⭐ THE QUEUE
 
@@ -108,8 +161,8 @@ and one needing a **collection AND a number** *(`string[] Items` + `int Gold`)*.
 |---|---|---|
 | ✅ | ~~① **`RecorderDeltaLogicTests` `Position`/`Velocity` (220, 221)**~~ — **DONE `2026-12-24`** (`e2bea06f5b`) | ⚠ it was **SEVEN** consumers, not five — `EntityRepositoryDisposeTests` and `RecorderLivenessOnceTests` use the qualified name, which no alias grep finds. ⭐ Gates: 25/27 combined, the whole project attributed, **both switched-off rails run WITH their switches on**. 🔴 New hazard, now design §4l: `EntityCensusTests` matched rows by `EndsWith("+" + name)` — the NESTED-type separator — so a top-level production component matched nothing and every count read **0**; red-proved (`Expected 3, Actual 0`), and it is a `SkippableFact`, so no default run would have shown it |
 | ① | the rest of `Fdp.Core.Tests` | ⭐ a **vetting script** now does checks 1–5 mechanically: `python3 scripts/test-component-vet.py FDP/Engine/Fdp.Core.Tests` — it prints CLEAN vs NEEDS JUDGEMENT per fixture. ⚠ It CANNOT do check 6 (is the id / attribute / size the SUBJECT?) — that still needs the test names read |
-| ③ | ✅ ~~`Fdp.ModuleHost.Tests`~~ **DONE** · `Hrot.Diagnostics.Breakpoints.Tests` (20) | ⚠ the breakpoint fixtures watch a FIELD PATH by name; production `Health.Current` matches `TestHealth.Current`, but `int`→`float` churns every assertion |
-| ④ | `Fdp.Toolkits.Tests` (46) · `Hrot.Blueprints.Tests` (14) | ⚠ **only 7 of 49 pass vetting** — 40 are blocked by a watched string path. The thinnest seam in the repo |
+| ③ | ✅ ~~`Fdp.ModuleHost.Tests`~~ **DONE** · `Hrot.Diagnostics.Breakpoints.Tests` **20 → 10** *(the `PropertyPath` fear was overstated — see §3)* | ✅ **measured `2026-12-24`: the fear was overstated.** `PropertyPath` is a PLAIN STRING in the test, so it moves with the field (`"Value"` → `"Current"`); and `int`→`float` churned almost nothing, because the assertions were already written `100f`. ⛔ **But the string is the trap**: a missed `PropertyPath` throws `'Value' is not a member of type 'Health'` AT RUN TIME, not at compile time — 5 reds, all caught by the suite. ⭐ Rewrite every `PropertyPath` FROM its `ComponentType`, never by a blanket string replace |
+| ④ | `Fdp.Toolkits.Tests` **52 → 47** · `Hrot.Blueprints.Tests` (15) | 🔴 **THE "40 BLOCKED BY A WATCHED STRING PATH" ESTIMATE IS WRONG — re-measured `2026-12-24`.** ⭐ A watched path is a PLAIN STRING in the test and moves with the field, as the breakpoints project just proved (20 → 10). ⛔ What it really is: a string gets NO compiler check, so a missed one throws **at run time** — rewrite each path FROM its `ComponentType`, never by a blanket replace. ⚠ The vetter's `scen` flag here is coarse (it matches `Scenario\|SaveHandler\|JsonSerializer` anywhere in the FILE), so most `scen` rows are NOT save/load round-trips — open them |
 | ✅ | ~~⑤ **`CE-16025`**~~ — **DONE `2026-12-24`**: `ValueCopyTests+Frame` 501 → **280**, the uniqueness rail is green | ⛔ it spent the last free id. ⭐ Measured why no borrow was possible: `Frame` needs a MANAGED component implementing `IValueCopy<T>`; production's only one is `Hrot.Traffic.TrafficFrame`, unreachable from `Fdp.Core.Tests` |
 
 ## 6. ⚠ THE EXCEPTIONS — **named, with the reason each is irreducible**
@@ -129,14 +182,16 @@ and one needing a **collection AND a number** *(`string[] Items` + `int Gold`)*.
 | `EntityAwareRendererTests.SampleComponent` | §4h — production's own renderer claims the type |
 | `TheReviewTimelineTracksTests` · `TheFileReviewTests` | watch `"ReplicaProbe.X"` **as a string** ⇒ conversion makes it a nested path |
 | ⛔ ~~`EqSquad` · `GameConfig` · `GlobalSettings`~~ | 🔴 **WRONG, and REMOVED `2026-12-24`.** `EqSquad` is converted (→ `SopStartRecord`). See the borrowable-shape table in §3 — ⭐ the real limit is the **SHAPE**, not the field count |
-| `ManagedComponentPlaybackTests.PlayerInfo` | ⭐ the test takes `GetComponentRW` and **mutates the managed object IN PLACE** (`Name =`, `Score =`); production records are `init`-only ⇒ conversion erases the path under test. Same shape as `MmcBag` |
+| `ManagedComponentPlaybackTests.PlayerInfo` · `LifeCycleSchemaTests.CompA` | ⭐ the test takes `GetComponentRW` and **mutates the managed object IN PLACE** (`Name =`, `Score =`); production records are `init`-only ⇒ conversion erases the path under test. Same shape as `MmcBag` |
 | `ManagedComponentPlaybackTests.InventoryData` | needs a **`string[]` AND a number** — no production managed record has that shape (§3's table) |
 | `MultiPartTests` `Small`/`Medium`/`LargeComponent` | §4j — the SIZE is the subject (12 / 128 / 256 bytes = 1 / 2 / 4 parts) |
+| ⭐⭐ `TestComponents.NoRecordTestComponent` — **and every test like it** | 🔴 **A NEW, GENERAL EXCEPTION REASON (`2026-12-24`): a test that passes a `policyOverride` to `RegisterComponent<T>` must OWN the type.** 📐 `EntityRepository.cs:863-905` resolves the override and calls `ComponentTypeRegistry.SetSnapshotable / SetRecordable / SetSaveable / SetNeedsClone` — **static, keyed by type id**, so the flags outlive the repository and apply to every later test in the process. ⇒ overriding a PRODUCTION component's policy poisons it for the rest of the run (📄 `CE-16027`, a live instance) |
 
 ## 7. ⭐ Continuing from ANOTHER LANE
 
 | | |
 |---|---|
+| ⛔⛔ **RUN THE VETTER PER PROJECT, FIRST** | 📌 `2026-12-24`: I converted `ScenarioSaveLoadTests` without it and re-hit the design's **own declared §4b exception** — one red, one revert. ⭐ `python3 scripts/test-component-vet.py <project>` flags it (`scen`) in seconds |
 | ⭐ **ids** | ⛔ `CE-16024` / `CE-16025` are **ship's** (`CE-16000`–`16999`). A new lane files its OWN rows from its own block and links back here — ⛔ never renumber these |
 | ⭐ **the branch** | all of it is on **`ship`**. Merge `ship` first (`git merge origin/ship`), then work on your lane's branch |
 | ⭐ **the rail travels with you** | `scripts/test-component-ids-check.py` + `docs/blueprints/batches/.test-component-ids-baseline.json`. ⭐ After each conversion: `python3 scripts/test-component-ids-check.py --baseline` and commit the baseline WITH the code |
