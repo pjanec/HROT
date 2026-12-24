@@ -1,0 +1,91 @@
+// ⭐ zones spike Z4 — §15.1's composed ground and sight trace on sparse-land-mini's village inset + a 20 m outer with the ring BAKED in (§12).
+// (C1) the composed ground is continuous across the inset edge and the ring; (C2) the composed trace (ray split at the inset edge, each piece on its grid,
+// the joint rule at piece boundaries) agrees with a brute-force march; (C3) the naive per-grid trace misses; (C4) cost, 0 B.
+using System.Diagnostics;
+using System.Numerics;
+using Fdp.Toolkit.Terrain;
+using L = Hrot.Tools.TerrainSynth.SparseLandMiniSynth;
+
+const float Half = 4000, OuterCell = 20, RingM = 100, SeamM = OuterCell;
+float ix0 = (float)L.InsetMinX, iy0 = (float)L.InsetMinY, ix1 = (float)L.InsetMaxX, iy1 = (float)L.InsetMaxY;
+// the inset: 1 m posts, exact
+int fc = (int)(ix1 - ix0) + 1, fr = (int)(iy1 - iy0) + 1; var fz = new float[fc * fr];
+Parallel.For(0, fr, r => { for (int c = 0; c < fc; c++) fz[r * fc + c] = L.Height(ix0 + c, iy0 + r); });
+var fine = new TerrainHeightGrid(new Vector2(ix0, iy0), 1f, fc, fr, fz);
+// the outer: 20 m posts — under the inset point samples of the fine grid, in the ring lerp(fine source, box-mean source, t), beyond the box mean (§12)
+float Dist(float x, float y) { float dx = MathF.Max(0, MathF.Max(ix0 - x, x - ix1)), dy = MathF.Max(0, MathF.Max(iy0 - y, y - iy1)); return MathF.Sqrt(dx * dx + dy * dy); }
+int oc = (int)(2 * Half / OuterCell) + 1; var oz = new float[oc * oc];
+Parallel.For(0, oc, r => { for (int c = 0; c < oc; c++) { float x = -Half + c * OuterCell, y = -Half + r * OuterCell;
+    double s = 0; int n = 0; for (double dy = -10; dy <= 10; dy += 2) for (double dx = -10; dx <= 10; dx += 2) { s += L.Height(x + dx, y + dy); n++; } float box = (float)(s / n);
+    float d = Dist(x, y); float exact = L.Height(x, y);
+    oz[r * oc + c] = d == 0 ? exact : d < RingM ? exact + (box - exact) * (d / RingM) : box; } });
+var outer = new TerrainHeightGrid(new Vector2(-Half, -Half), OuterCell, oc, oc, oz);
+bool InInset(float x, float y) => x >= ix0 && x <= ix1 && y >= iy0 && y <= iy1;
+float Ground(float x, float y)   // §2.1: the inset inside; one SEAM cell lerps the inset (clamped) into the outer; the outer beyond
+{
+    if (InInset(x, y)) return fine.Sample(x, y);
+    float d = Dist(x, y);
+    if (d < SeamM) { float t = d / SeamM; return fine.Sample(Math.Clamp(x, ix0, ix1), Math.Clamp(y, iy0, iy1)) * (1 - t) + outer.Sample(x, y) * t; }
+    return outer.Sample(x, y);
+}
+
+// C1 — continuity along 2 000 lines crossing the inset edge, sampled every 0.1 m
+var rng = new Random(5091); float maxStep = 0, maxStepRing = 0;
+for (int k = 0; k < 2000; k++)
+{
+    float y = iy0 + (float)rng.NextDouble() * (iy1 - iy0); float prev = Ground(ix0 - 150, y);
+    for (float x = ix0 - 150 + 0.1f; x <= ix0 + 30; x += 0.1f) { float g = Ground(x, y); float st = MathF.Abs(g - prev); if (x > ix0 - 2 && x < ix0 + 2) maxStep = MathF.Max(maxStep, st); else maxStepRing = MathF.Max(maxStepRing, st); prev = g; }
+}
+Console.WriteLine($"C1 continuity: max height step per 0.1 m — at the inset edge {maxStep:F3} m, elsewhere on the line (seam + ring + outer) {maxStepRing:F3} m");
+
+// the composed trace (§15.1, prototype): split the XY shadow at the inset rect; each piece on its grid; the joint rule at the boundaries
+bool Under(Vector3 p) => p.Z < Ground(p.X, p.Y) - TerrainHeightGrid.EndTolerance;
+bool PieceCrosses(TerrainHeightGrid g, Vector3 a, Vector3 b) => !Under(a) && !Under(b) && g.Crosses(a, b);
+bool SeamCrosses(Vector3 a, Vector3 b) { float len = Vector2.Distance(new(a.X, a.Y), new(b.X, b.Y)); int n = Math.Max(1, (int)MathF.Ceiling(len)); for (int i = 1; i < n; i++) if (Under(Vector3.Lerp(a, b, i / (float)n))) return true; return false; }
+bool Composed(Vector3 a, Vector3 b)
+{
+    if (Under(a) || Under(b)) return false;   // a malformed ray, as today
+    Span<float> ts = stackalloc float[16]; int nt = 0; ts[nt++] = 0; ts[nt++] = 1;
+    // the parameters where the XY shadow crosses the inset rect and the seam band's outer edge
+    void Edges(float x0, float y0, float x1, float y1) { float dx = b.X - a.X, dy = b.Y - a.Y;
+        foreach (var (v, lo, hi, isX) in new[] { (x0, y0, y1, true), (x1, y0, y1, true), (y0, x0, x1, false), (y1, x0, x1, false) })
+        { float den = isX ? dx : dy; if (MathF.Abs(den) < 1e-6f) continue; float t = (v - (isX ? a.X : a.Y)) / den; if (t <= 0 || t >= 1) continue; float o = isX ? a.Y + t * dy : a.X + t * dx; if (o >= lo && o <= hi && nt < ts.Length) ts[nt++] = t; } }
+    Edges(ix0, iy0, ix1, iy1); Edges(ix0 - SeamM, iy0 - SeamM, ix1 + SeamM, iy1 + SeamM);
+    ts.Slice(0, nt).Sort();
+    for (int i = 0; i + 1 < nt; i++)
+    {
+        Vector3 p = Vector3.Lerp(a, b, ts[i]), q = Vector3.Lerp(a, b, ts[i + 1]);
+        if (i > 0 && Under(p)) return true;   // the joint rule
+        var mid = Vector3.Lerp(p, q, 0.5f);
+        bool hit = InInset(mid.X, mid.Y) ? PieceCrosses(fine, p, q) : Dist(mid.X, mid.Y) < SeamM ? SeamCrosses(p, q) : PieceCrosses(outer, p, q);
+        if (hit) return true;
+    }
+    return false;
+}
+bool Naive(Vector3 a, Vector3 b) => fine.Crosses(a, b) || outer.Crosses(a, b);   // "walk each grid with today's Crosses"
+bool Brute(Vector3 a, Vector3 b) { if (Under(a) || Under(b)) return false; float len = Vector3.Distance(a, b); int n = Math.Max(2, (int)MathF.Ceiling(len / 0.25f)); for (int i = 1; i < n; i++) if (Under(Vector3.Lerp(a, b, i / (float)n))) return true; return false; }
+
+// C2 / C3 — 20 000 rays from eyes 2 m up, 50 m – 3 km, most crossing the inset edge
+int agreeC = 0, agreeN = 0, blocked = 0, total = 0; int cBlockMiss = 0, cFalseBlock = 0, nMiss = 0, nFalse = 0;
+var rays = new List<(Vector3, Vector3)>();
+for (int k = 0; k < 20000; k++)
+{
+    float ax = ix0 - 400 + (float)rng.NextDouble() * 1800, ay = iy0 - 400 + (float)rng.NextDouble() * 1800;
+    float ang = (float)(rng.NextDouble() * Math.PI * 2), len = 50 + (float)rng.NextDouble() * 2950;
+    float bx = ax + len * MathF.Cos(ang), by = ay + len * MathF.Sin(ang);
+    var A = new Vector3(ax, ay, Ground(ax, ay) + 2); var B = new Vector3(bx, by, Ground(bx, by) + 2); rays.Add((A, B));
+}
+foreach (var (A, B) in rays)
+{
+    bool br = Brute(A, B), co = Composed(A, B), na = Naive(A, B); total++; if (br) blocked++;
+    if (co == br) agreeC++; else if (br) cBlockMiss++; else cFalseBlock++;
+    if (na == br) agreeN++; else if (br) nMiss++; else nFalse++;
+}
+Console.WriteLine($"C2 composed trace vs brute force: {agreeC}/{total} agree ({100.0 * agreeC / total:F2} %), {blocked} blocked; misses {cBlockMiss}, false blocks {cFalseBlock}");
+Console.WriteLine($"C3 naive per-grid trace vs brute force: {agreeN}/{total} agree ({100.0 * agreeN / total:F2} %); misses {nMiss}, false blocks {nFalse}");
+
+// C4 — cost and allocation of the composed trace
+for (int w = 0; w < 2; w++) foreach (var (A, B) in rays) Composed(A, B);
+long a0 = GC.GetAllocatedBytesForCurrentThread(); var sw = Stopwatch.StartNew(); foreach (var (A, B) in rays) Composed(A, B); sw.Stop(); long a1 = GC.GetAllocatedBytesForCurrentThread();
+var sw2 = Stopwatch.StartNew(); foreach (var (A, B) in rays) outer.Crosses(A, B); sw2.Stop();
+Console.WriteLine($"C4 composed: {sw.Elapsed.TotalMilliseconds * 1000 / rays.Count:F1} µs per ray (one grid alone: {sw2.Elapsed.TotalMilliseconds * 1000 / rays.Count:F1} µs), {(a1 - a0) / rays.Count} B per ray");
