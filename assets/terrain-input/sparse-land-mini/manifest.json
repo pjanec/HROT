@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 2,
+  "name": "sparse-land-mini",
+  "frame": {
+    "utm": {
+      "zone": 33,
+      "hemisphere": "N",
+      "e0": 500000,
+      "n0": 5550000
+    }
+  },
+  "axes": "x east, y north, z up (absolute); headings compass degrees, 0 = north, clockwise",
+  "bounds": [
+    -4000,
+    -4000,
+    4000,
+    4000
+  ],
+  "sumoAnchor": [
+    0,
+    0
+  ],
+  "layout": {
+    "outer": {
+      "bounds": [
+        -4000,
+        -4000,
+        4000,
+        4000
+      ],
+      "cellM": 20,
+      "heights": "outer/heights"
+    },
+    "ringM": 100,
+    "insets": [
+      {
+        "name": "village",
+        "bounds": [
+          2500,
+          -500,
+          3500,
+          500
+        ],
+        "cellM": 1,
+        "heights": "insets/village/heights"
+      },
+      {
+        "name": "farm",
+        "bounds": [
+          -1500,
+          900,
+          -1000,
+          1400
+        ],
+        "cellM": 1,
+        "heights": "insets/farm/heights"
+      }
+    ]
+  },
+  "generator": {
+    "name": "sparse-land-mini",
+    "design": "docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md \u00A76"
+  },
+  "files": {
+    "buildings/buildings.geojson": {
+      "sha256": "a0e21365d52460c6b5ccf2f06c4cfad0990872f15a1e4800eccbae1d828d15c4",
+      "bytes": 4885,
+      "features": 19
+    },
+    "buildings/unassigned.geojson": {
+      "sha256": "40c4f12562d56f517a54822c0d60ac6bffcd08b0c015b9c133f80d020c83172e",
+      "bytes": 199,
+      "features": 0
+    },
+    "insets/farm/heights/heights.f32": {
+      "sha256": "80fc4f14f2a0e43101c2d68b8f458ef6dede28f04677d7f4cd5307dcd4dd6589",
+      "bytes": 1965604,
+      "rows": 701,
+      "cols": 701
+    },
+    "insets/farm/heights/heights.hdr": {
+      "sha256": "057a975cc94feb02349468055a56e91a92ae4a0c5eca89f98cf933c60e767135",
+      "bytes": 181
+    },
+    "insets/farm/heights/heights.json": {
+      "sha256": "b98c2a5d4319f78ec3404a6096da4bfd1b7e8d7683b16352d05a5265b5e69bf5",
+      "bytes": 367
+    },
+    "insets/village/heights/heights.f32": {
+      "sha256": "56a260f22b92c85a3ff367b8f89753e96c48452269ea6350c542c070c101f42f",
+      "bytes": 5769604,
+      "rows": 1201,
+      "cols": 1201
+    },
+    "insets/village/heights/heights.hdr": {
+      "sha256": "e66c1594db19ec52d1df7665424f7093bf3a44c44dcbe2781545b23b7516871a",
+      "bytes": 181
+    },
+    "insets/village/heights/heights.json": {
+      "sha256": "c2369bedfd5f166f1b0f7de1069cc9147f64de3014fc7761915f85b460023215",
+      "bytes": 368
+    },
+    "outer/heights/heights.f32": {
+      "sha256": "e4900469399b1e527bfd5bc4461aa9276b2ba90e2d886e2de9ce334fb70fff76",
+      "bytes": 643204,
+      "rows": 401,
+      "cols": 401
+    },
+    "outer/heights/heights.hdr": {
+      "sha256": "a8a8036fb6a98c2e2a620dd3e3ca69bd4bcf4b2639de2ff11b3262d1309f1f66",
+      "bytes": 183
+    },
+    "outer/heights/heights.json": {
+      "sha256": "aaaf7a5f3b8530f680def6041d7f3ac3cf6c9f6187fa56de6add0a558dd111da",
+      "bytes": 370
+    },
+    "roads/roads.edg.xml": {
+      "sha256": "2e6dda267d2cf77380b6369d8decae84e9bb243b77586c76e30953442da5e62c",
+      "bytes": 1773
+    },
+    "roads/roads.net.xml": {
+      "sha256": "cf8051596abadf6fe4ca79576b0642bb7227c6c4ab73edc9d39c3eecca868ae5",
+      "bytes": 29060
+    },
+    "roads/roads.nod.xml": {
+      "sha256": "826cf61738ddeb5af140d8b0c8a565bff391f7ba2b15c4b5667075ffccd4c6ab",
+      "bytes": 699
+    },
+    "roads/roads.typ.xml": {
+      "sha256": "37b193a05467ec985dc7070cc3ef97e1175ca6441a2322c98869c66f8af273f2",
+      "bytes": 687
+    },
+    "trees/trees.csv": {
+      "sha256": "b57ff3beefb16fcdee4a605a79d94d3b353b6958380d258e64d3be195d60f161",
+      "bytes": 13,
+      "rows": 0
+    },
+    "vegetation/woods.geojson": {
+      "sha256": "3ebfe19f99f3edee13495a39aeec71b42efc54305a3a2c49306a2b6da988566d",
+      "bytes": 378,
+      "features": 1
+    },
+    "walls/walls.geojson": {
+      "sha256": "507ae38e11f5897a0c9fafe5e5d84f2ee8aa7825388cfcaf010adef3e0ceacaf",
+      "bytes": 213,
+      "features": 0
+    },
+    "water/water.geojson": {
+      "sha256": "41f81d7791238d148fb96e0c036d0c553a6c4f7a048bceb7fc4bf0e9c8ec5e26",
+      "bytes": 18008,
+      "features": 3
+    }
+  }
+}

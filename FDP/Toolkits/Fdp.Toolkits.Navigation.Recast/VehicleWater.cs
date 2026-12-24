@@ -84,11 +84,19 @@ public static class VehicleWater
         if (band.Empty) return Array.Empty<NavDoorways.Volume>();
         var water = TerrainWater.Of(world);
         _ = WaterBodies.Of(world);   // built here, at the bake (VW-7: never lazily mid-tick)
-        var (min, max, cell, nx, ny) = TerrainWorldMesh.GroundCells(world);
         var solids = WaterCells.SolidsIn(world, band.Min, band.Max);
+        var list = new List<NavDoorways.Volume>();
+        foreach (var part in WaterCells.Parts(world)) VolumesOf(world, water, band, solids, part, list);   // ⭐ CE-5096 (zones) — part by part
+        return list;
+    }
+
+    private static void VolumesOf(TerrainWorld world, TerrainWater water, ShoreBand band, List<TerrainPrism> solids,
+                                  (Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny) part, List<NavDoorways.Volume> list)
+    {
+        var (min, max, cell, nx, ny) = part;
         int ix0 = Math.Max(0, (int)MathF.Floor((band.Min.X - min.X) / cell)), ix1 = Math.Min(nx - 1, (int)MathF.Floor((band.Max.X - min.X) / cell));
         int iy0 = Math.Max(0, (int)MathF.Floor((band.Min.Y - min.Y) / cell)), iy1 = Math.Min(ny - 1, (int)MathF.Floor((band.Max.Y - min.Y) / cell));
-        var list = new List<NavDoorways.Volume>();
+        if (ix0 > ix1 || iy0 > iy1) return;
         var open = new Dictionary<(int C0, int C1, int Area), (int Row0, float Lo, float Hi)>();
         var seen = new Dictionary<(int C0, int C1, int Area), (float Lo, float Hi)>();
         void Close((int C0, int C1, int Area) k, int row0, int row1, float lo, float hi)
@@ -126,7 +134,6 @@ public static class VehicleWater
             foreach (var (k, span) in seen)
                 open[k] = open.TryGetValue(k, out var o) ? (o.Row0, MathF.Min(o.Lo, span.Lo), MathF.Max(o.Hi, span.Hi)) : (iy, span.Lo, span.Hi);
         }
-        return list;
     }
 
     /// <summary>The band's bed as triangles (the vehicle layer's second source), on the ground mesh's own cells: the ground's quad at the bed's heights.</summary>
@@ -148,7 +155,13 @@ public static class VehicleWater
         public void Gather(float x0, float z0, float x1, float z1, List<float> verts, List<int> indices)
         {
             if (x1 < _band.Min.X || x0 > _band.Max.X || z1 < _band.Min.Y || z0 > _band.Max.Y) return;
-            var (min, max, cell, nx, ny) = TerrainWorldMesh.GroundCells(_world);
+            var parts = WaterCells.Parts(_world);   // ⭐ CE-5096 (zones) — part by part
+            for (int i = 0; i < parts.Length; i++) Gather(parts[i], x0, z0, x1, z1, verts, indices);
+        }
+
+        private void Gather((Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny) part, float x0, float z0, float x1, float z1, List<float> verts, List<int> indices)
+        {
+            var (min, max, cell, nx, ny) = part;
             int ix0 = Math.Max(0, (int)MathF.Floor((x0 - min.X) / cell)), ix1 = Math.Min(nx - 1, (int)MathF.Floor((x1 - min.X) / cell));
             int iy0 = Math.Max(0, (int)MathF.Floor((z0 - min.Y) / cell)), iy1 = Math.Min(ny - 1, (int)MathF.Floor((z1 - min.Y) / cell));
             if (ix0 > ix1 || iy0 > iy1) return;

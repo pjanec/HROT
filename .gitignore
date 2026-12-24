@@ -138,6 +138,9 @@ assets/terrain-input/*
 !assets/terrain-input/airfield/
 # ⭐ CE-5091 (sparse terrain B0, DESIGN_Sparse_Terrain_Build §6) — the light 4 km SEA for the open-water route (hrot-terrain-synth --preset sparse-sea-tiny, 10 m posts, ~0.7 MB), committed on purpose
 !assets/terrain-input/sparse-sea-tiny/
+# ⭐ CE-5091 / CE-5095 (sparse terrain B0 ②, DESIGN_Sparse_Terrain_Build §6) — the 8 km SPARSE LAND terrain as ONE set with a layout (two 1 m insets + a 20 m outer;
+#   hrot-terrain-synth --preset sparse-land-mini, ~8 MB, ~4 MB compressed), committed on purpose (user 2026-12-24) so sparse scenarios import it on first use
+!assets/terrain-input/sparse-land-mini/
 
 # R-1065 — generated sounds (and their sidecar keys) are written here on first use; never audio in git
 assets/audio/*.wav

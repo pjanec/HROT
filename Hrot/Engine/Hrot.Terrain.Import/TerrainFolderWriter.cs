@@ -33,7 +33,8 @@ internal static class TerrainFolderWriter
                                   IReadOnlyList<(string Structure, IReadOnlyList<Fdp.Toolkit.Terrain.DeckGeometry.Part> Parts)>? bridges = null,
                                   IReadOnlyList<GroundFeature>? ground = null,
                                   IReadOnlyList<(string Structure, IReadOnlyList<Fdp.Toolkit.Terrain.DeckGeometry.Pier> Piers)>? piers = null,
-                                  SparseGround? sparse = null)
+                                  SparseGround? sparse = null,
+                                  IReadOnlyList<IReadOnlyList<(double X, double Y)>>? builtUp = null)
     {
         using var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16);
         using var w = new Utf8JsonWriter(fs, new JsonWriterOptions { Indented = false });
@@ -89,6 +90,8 @@ internal static class TerrainFolderWriter
             w.WriteEndObject();
         }
 
+        foreach (var ring in builtUp ?? Array.Empty<IReadOnlyList<(double X, double Y)>>())   // ⭐ CE-5096 — the outer's built-up areas (a sparse terrain)
+            Feature(() => w.WriteString("kind", "builtup"), "Polygon", () => Ring(ring));
         int i = 0;
         foreach (var body in water)
             Feature(() =>
