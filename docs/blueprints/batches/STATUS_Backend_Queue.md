@@ -223,3 +223,7 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 ### `2026-12-24 10:xx` CE-3833 done; vehicles in water building
 - ✅ **CE-3833 DONE** (`cf263f97fe`): `Sensors` effect + `Sensor` part; the Radar zone on the air-defence profiles; `RadarEmissions.Radiates` now needs the radar unwounded ⇒ a shot-out radar stops radiating (sensor, RWR, DF all lose it). `ad-radar-hit` 4/4, `sam-site` 7/7. Note to ui (radar boxes). Filed CE-3838 (StructEdit circular-field test red at base).
 - 🔧 IN PROGRESS: **vehicles in water** — V-0 → V-1 → V-2 → V-3 → V-6 → V-4 (ids from CE-3839), with the vf-* scenarios.
+
+### `2026-12-24 09:13` wake-up
+- FYI from coordinator: **R-4438 / CE-6614** — the DRONE lane clips the ground mesh at water polygons (`AddGroundCell`, the CE-3599 clip) and will NOTE backend before touching `BandWater.cs` / `ShoreLinks.cs`. Told the fording worker: V-2 stays out of the ground cut, notes drone what it stamps where, merges drone if it touches those files.
+- 🔧 vehicles in water V-0… in progress (no push yet).

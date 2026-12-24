@@ -63,3 +63,16 @@ between a generator and its filters. ⇒ the "fragile" framing in Shipboard Avia
 ⇒ 🔒 **This decision is now about CE-14015 alone** — a world-position handle to a thing that MOVES, held **across** solves. ⭐ That strengthens the
 lean for **A**: the fix belongs on the asker's side, and no answer-side id would cure a handle held across a tick anyway. ⛔ It also removes most of
 the argument for **B** and **C**, since the cost they were buying (a reliable in-answer identity) now has only one claimant.
+
+---
+
+## ⭐⭐ `2026-12-24` — a FEATURE now depends on this decision
+
+📐 **CE-14011 (wind over deck) is half-blocked by it.** `Airfields.IntoWind`'s four call sites split: the motion node has the `TerrainRunway` and
+could read `r.Frame`, but **the brain** (`ReturnToBaseBehavior.cs:234`, `AirfieldUse.cs:152`) has only the thresholds **from an EQS answer** — and an
+answer does not say which frame a threshold belongs to. ⛔ The brain NAMES the end through the claim, so the motion node's half alone would change
+nothing for a carrier.
+
+⇒ 🔒 **This is no longer only about correctness in the abstract: a carrier cannot launch into her own deck wind until an EQS answer can say whose
+deck a threshold is.** ⭐ The lean is unchanged (**A** — the asker's side), and A covers it: the brain can re-ask in one solve, or hold the frame id
+in its own blackboard, since it is the brain that keeps the handle across ticks in the first place.
