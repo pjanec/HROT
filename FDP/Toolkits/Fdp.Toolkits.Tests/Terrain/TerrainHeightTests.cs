@@ -257,6 +257,67 @@ namespace Fdp.Toolkit.Terrain.Tests
             }
         }
 
+        /// <summary>The slope terrain inside an outer whose ground carries a 60 m RIDGE (x −320…−280) west of it and rolling hills elsewhere.</summary>
+        private static TerrainWorld WithRidgedOuter()
+        {
+            var w = SlopeFixture.World();
+            int n = 111; var z = new float[n * n];
+            for (int r = 0; r < n; r++) for (int c = 0; c < n; c++)
+            {
+                float x = -1000f + c * 20f, y = -1000f + r * 20f;
+                z[r * n + c] = 10f + 8f * MathF.Sin(x / 180f) * MathF.Cos(y / 230f) + (x >= -320f && x <= -280f ? 60f : 0f);
+            }
+            w.AttachOuter(new OuterGround(new TerrainHeightGrid(new Vector2(-1000f, -1000f), 20f, n, n, z)));
+            return w;
+        }
+
+        /// <summary>
+        /// ⭐ CE-5093 (B2 ②, §15.1) — a RIDGE out on the outer ground blocks a line of sight from inside the terrain; the same ray short of the ridge is clear.
+        /// Without an outer the ridge does not exist and the ray is clear — the trace's old one-grid answer. 🔴 Red-proof: no composed trace (the fine grid
+        /// alone) ⇒ the ridge is never seen.
+        /// </summary>
+        [Fact]
+        public void Outer_ARidgeOnTheOuterGround_BlocksSight()
+        {
+            var w = WithRidgedOuter();
+            Vector3 Eye(TerrainWorld world, float x, float y) => new(x, y, world.GroundHeightAt(x, y) + 30f);   // 30 m up: clear of the rolling ground, not of the 70 m ridge
+            Assert.True(w.GroundCrosses(Eye(w, 100f, 100f), Eye(w, -600f, 100f), null), "the 60 m ridge at x −300 must block");
+            Assert.False(w.GroundCrosses(Eye(w, 100f, 100f), Eye(w, -150f, 100f), null), "short of the ridge the line is clear");
+            Assert.True(w.GroundCrosses(Eye(w, 100f, 100f), Eye(w, -600f, 100f), null, out float t, out float crest));
+            Assert.InRange(t, 0f, 1f); Assert.True(crest > 60f, $"the crest is the ridge's ({crest:0.0})");
+            var plain = SlopeFixture.World();
+            Assert.False(plain.GroundCrosses(Eye(plain, 100f, 100f), Eye(plain, -600f, 100f), null), "no outer: the old one-grid trace");
+        }
+
+        /// <summary>⭐ CE-5093 — the composed trace against a brute-force 0.25 m march over the composed ground (5 000 rays on the outer and across the
+        /// rectangle, eyes 2 m up): it never MISSES ground the march finds, and a false block is only a graze (≤ 5 cm, the grid's triangles vs the
+        /// march's bilinear surface — Z4). And it allocates nothing.</summary>
+        [Fact]
+        public void Outer_TheComposedTrace_NeverMissesTheGround_AndAllocatesNothing()
+        {
+            var w = WithRidgedOuter();
+            var rng = new Random(5093);
+            bool Under(Vector3 p) => p.Z < w.GroundHeightAt(p.X, p.Y) - TerrainHeightGrid.EndTolerance;
+            int misses = 0; float worstGraze = 0f; var rays = new System.Collections.Generic.List<(Vector3, Vector3)>();
+            for (int k = 0; k < 5000; k++)
+            {
+                float ax = -700f + (float)rng.NextDouble() * 1100f, ay = -700f + (float)rng.NextDouble() * 1100f, bx = -700f + (float)rng.NextDouble() * 1100f, by = -700f + (float)rng.NextDouble() * 1100f;
+                var a = new Vector3(ax, ay, w.GroundHeightAt(ax, ay) + 2f); var b = new Vector3(bx, by, w.GroundHeightAt(bx, by) + 2f);
+                rays.Add((a, b));
+                int steps = Math.Max(2, (int)(Vector3.Distance(a, b) / 0.25f)); bool brute = false; float clear = float.MaxValue;
+                for (int i = 1; i < steps; i++) { var q = Vector3.Lerp(a, b, i / (float)steps); clear = MathF.Min(clear, q.Z - w.GroundHeightAt(q.X, q.Y)); if (Under(q)) brute = true; }
+                bool traced = w.GroundCrosses(a, b, null);
+                if (brute && !traced) misses++;
+                if (traced && !brute) worstGraze = MathF.Max(worstGraze, MathF.Abs(clear));
+            }
+            Assert.Equal(0, misses);
+            Assert.True(worstGraze <= 0.05f, $"a false block {worstGraze:0.000} m clear of the ground — not a graze");
+            foreach (var (a, b) in rays) w.GroundCrosses(a, b, null);
+            long a0 = GC.GetAllocatedBytesForCurrentThread();
+            foreach (var (a, b) in rays) { w.GroundCrosses(a, b, null); w.GroundCrosses(a, b, null, out _, out _); }
+            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - a0);
+        }
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]

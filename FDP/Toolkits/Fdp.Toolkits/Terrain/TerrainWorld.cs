@@ -1104,6 +1104,7 @@ namespace Fdp.Toolkit.Terrain
         {
             if (doors?.Craters is { } craters && !craters.Misses(from, to)) return craters.GroundCrosses(this, from, to, wholeCrest: false, out _, out _);
             var grid = doors != null ? SimHeight : Height;   // ⭐ CE-4591 — a view's truth is the bare ground + ITS craters; no view reads the cache
+            if (_outer != null) return GroundCrossesOuter(from, to, doors, grid, _outer, wholeCrest: false, out _, out _);   // ⭐ CE-5093 (B2 ②)
             return grid != null && grid.Crosses(from, to);
         }
 
@@ -1112,7 +1113,94 @@ namespace Fdp.Toolkit.Terrain
             if (doors?.Craters is { } craters && !craters.Misses(from, to)) return craters.GroundCrosses(this, from, to, wholeCrest: true, out t, out crest);
             t = 1f; crest = float.NegativeInfinity;
             var grid = doors != null ? SimHeight : Height;
+            if (_outer != null) return GroundCrossesOuter(from, to, doors, grid, _outer, wholeCrest: true, out t, out crest);   // ⭐ CE-5093 (B2 ②)
             return grid != null && grid.Crosses(from, to, out t, out crest);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5093</c> (sparse terrain B2 ②, docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §15.1; spike Z4: 0 misses against a brute-force march) — the
+        /// ground trace over the COMPOSED ground: the ray's shadow is split where it crosses the fine rectangle, the seam band (one outer cell) and the outer's own
+        /// rectangle; each piece is traced on ITS ground — the fine grid inside, a 1 m march in the seam (so the trace and <see cref="InEarth"/> agree there), the
+        /// outer grid beyond, nothing past the outer (beyond is scenery, untraced); a piece BOUNDARY under the ground is a crossing there (the joint rule —
+        /// ⛔ today's <c>Crosses</c> per grid alone would miss a hill entered exactly at a grid's edge: an end under the ground is its malformed query).
+        /// An END under the ground stays the malformed query it always was (no crossing). No allocation.
+        /// </summary>
+        private bool GroundCrossesOuter(Vector3 from, Vector3 to, DoorStates? doors, TerrainHeightGrid? grid, OuterGround outer, bool wholeCrest, out float tHit, out float crest)
+        {
+            tHit = 1f; crest = float.NegativeInfinity;
+            if (Under(from, doors) || Under(to, doors)) return false;
+            Span<float> ts = stackalloc float[16];
+            int n = 0;
+            ts[n++] = 0f; ts[n++] = 1f;
+            var r = Rect;
+            float seam = outer.SeamM;
+            if (r.Valid)
+            {
+                Cuts(from, to, r.MinX, r.MinY, r.MaxX, r.MaxY, ts, ref n);
+                Cuts(from, to, r.MinX - seam, r.MinY - seam, r.MaxX + seam, r.MaxY + seam, ts, ref n);
+            }
+            Cuts(from, to, outer.Min.X, outer.Min.Y, outer.Max.X, outer.Max.Y, ts, ref n);
+            for (int i = 1; i < n; i++) { float v = ts[i]; int k = i - 1; while (k >= 0 && ts[k] > v) { ts[k + 1] = ts[k]; k--; } ts[k + 1] = v; }   // insertion sort: deterministic
+            for (int i = 0; i + 1 < n; i++)
+            {
+                float ta = ts[i], tb = ts[i + 1];
+                if (tb - ta < 1e-6f) continue;
+                var pa = Vector3.Lerp(from, to, ta); var pb = Vector3.Lerp(from, to, tb);
+                if (ta > 0f && Under(pa, doors)) { tHit = ta; crest = GroundHeightAt(pa.X, pa.Y, doors); return true; }   // the joint rule
+                var mid = Vector3.Lerp(pa, pb, 0.5f);
+                float t = 1f, c = float.NegativeInfinity;
+                bool hit;
+                if (r.Valid && mid.X >= r.MinX && mid.X <= r.MaxX && mid.Y >= r.MinY && mid.Y <= r.MaxY)
+                    hit = grid != null && (wholeCrest ? grid.Crosses(pa, pb, out t, out c) : grid.Crosses(pa, pb));
+                else if (r.Valid && MathF.Max(MathF.Max(r.MinX - mid.X, mid.X - r.MaxX), MathF.Max(r.MinY - mid.Y, mid.Y - r.MaxY)) < seam)
+                    hit = SeamCrosses(pa, pb, doors, out t, out c);
+                else if (outer.Covers(mid.X, mid.Y))
+                    hit = wholeCrest ? outer.Grid.Crosses(pa, pb, out t, out c) : outer.Grid.Crosses(pa, pb);
+                else continue;   // past the outer: untraced
+                if (hit) { if (wholeCrest) { tHit = ta + (tb - ta) * t; crest = c; } return true; }
+            }
+            return false;
+        }
+
+        private bool Under(Vector3 p, DoorStates? doors) => p.Z < GroundHeightAt(p.X, p.Y, doors) - TerrainHeightGrid.EndTolerance;
+
+        /// <summary>⭐ CE-5093 — the seam band's piece: marched every metre against the composed ground (≤ one outer cell ⇒ ≤ ~30 samples).</summary>
+        private bool SeamCrosses(Vector3 a, Vector3 b, DoorStates? doors, out float t, out float crest)
+        {
+            t = 1f; crest = float.NegativeInfinity;
+            float len = MathF.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Y - a.Y) * (b.Y - a.Y));
+            int steps = Math.Max(1, (int)MathF.Ceiling(len));
+            for (int i = 1; i < steps; i++)
+            {
+                float u = i / (float)steps;
+                var q = Vector3.Lerp(a, b, u);
+                float g = GroundHeightAt(q.X, q.Y, doors);
+                crest = MathF.Max(crest, g);
+                if (q.Z < g - TerrainHeightGrid.EndTolerance) { t = u; return true; }
+            }
+            return false;
+        }
+
+        /// <summary>⭐ CE-5093 — the parameters (0..1) where the segment's shadow crosses the edges of a rectangle, appended to <paramref name="ts"/>.</summary>
+        private static void Cuts(Vector3 a, Vector3 b, float x0, float y0, float x1, float y1, Span<float> ts, ref int n)
+        {
+            float dx = b.X - a.X, dy = b.Y - a.Y;
+            if (MathF.Abs(dx) > 1e-6f)
+            {
+                for (int e = 0; e < 2; e++)
+                {
+                    float x = e == 0 ? x0 : x1, t = (x - a.X) / dx;
+                    if (t > 0f && t < 1f && n < ts.Length) { float y = a.Y + t * dy; if (y >= y0 && y <= y1) ts[n++] = t; }
+                }
+            }
+            if (MathF.Abs(dy) > 1e-6f)
+            {
+                for (int e = 0; e < 2; e++)
+                {
+                    float y = e == 0 ? y0 : y1, t = (y - a.Y) / dy;
+                    if (t > 0f && t < 1f && n < ts.Length) { float x = a.X + t * dx; if (x >= x0 && x <= x1) ts[n++] = t; }
+                }
+            }
         }
 
         // ── ⭐⭐ CE-3593 (underground stage A, DESIGN_Buried_Buildings_And_Moving_Rooms §4) — the ground rule: earth is solid everywhere EXCEPT inside a buried volume ───────────────
