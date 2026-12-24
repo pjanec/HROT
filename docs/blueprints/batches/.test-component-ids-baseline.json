@@ -52,7 +52,7 @@
  "FDP/Toolkits/Fdp.Toolkits.Tests/Scenario/DataPolicySaveContextMeasurement.cs": 1,
  "FDP/Toolkits/Fdp.Toolkits.Tests/Scenario/FdpAutoSerializerFixedBufferTests.cs": 4,
  "FDP/Toolkits/Fdp.Toolkits.Tests/Scenario/NonFiniteNumbersTests.cs": 1,
- "FDP/Toolkits/Fdp.Toolkits.Tests/Scenario/ScenarioJsonConvertersTests.cs": 2,
+ "FDP/Toolkits/Fdp.Toolkits.Tests/Scenario/ScenarioJsonConvertersTests.cs": 1,
  "FDP/Toolkits/Fdp.Toolkits.Tests/Scenario/TestComponents.cs": 6,
  "FDP/Toolkits/Fdp.Toolkits.Tests/Scenario/VariantFormsTests.cs": 1,
  "FDP/Toolkits/Fdp.Toolkits.Tests/ScenarioRules/Actions/ActionTestKit.cs": 1,
