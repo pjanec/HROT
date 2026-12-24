@@ -174,8 +174,7 @@ namespace Fdp.Tests
         [ComponentId(144)]
         struct TransientData { public int Val; }
 
-        [ComponentId(145)]
-        struct PersistentData { public int Val; }
+        // ⭐ CE-16024 — the PRODUCTION SimTransform, not a fixture.
 
         [Fact]
         public void SyncFrom_Default_ExcludesTransient()
@@ -184,17 +183,17 @@ namespace Fdp.Tests
              using var dest = new EntityRepository();
              
              source.RegisterComponent<TransientData>(); // Marked as Transient via Attribute
-             source.RegisterComponent<PersistentData>();
+             source.RegisterComponent<SimTransform>();
              
              var e = source.CreateEntity();
              source.AddComponent(e, new TransientData { Val=1 });
-             source.AddComponent(e, new PersistentData { Val=2 });
+             source.AddComponent(e, new SimTransform { Position = new WorldPoint(2, 0f, 0f) });
              
              dest.SyncFrom(source);
              
              var destE = new Entity(e.Index, e.Generation);
              Assert.False(dest.HasComponent<TransientData>(destE));
-             Assert.True(dest.HasComponent<PersistentData>(destE));
+             Assert.True(dest.HasComponent<SimTransform>(destE));
         }
 
         [Fact]
@@ -246,16 +245,16 @@ namespace Fdp.Tests
              using var source = new EntityRepository();
              using var dest = new EntityRepository();
              
-             source.RegisterComponent<PersistentData>();
+             source.RegisterComponent<SimTransform>();
              
              var e = source.CreateEntity();
-             source.AddComponent(e, new PersistentData { Val=2 });
+             source.AddComponent(e, new SimTransform { Position = new WorldPoint(2, 0f, 0f) });
              
              // Sync with excludeTypes
-             dest.SyncFrom(source, excludeTypes: new Type[] { typeof(PersistentData) });
+             dest.SyncFrom(source, excludeTypes: new Type[] { typeof(SimTransform) });
              
              var destE = new Entity(e.Index, e.Generation);
-             Assert.False(dest.HasComponent<PersistentData>(destE));
+             Assert.False(dest.HasComponent<SimTransform>(destE));
         }
     }
 }

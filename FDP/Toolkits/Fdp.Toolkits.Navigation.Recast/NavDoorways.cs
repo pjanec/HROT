@@ -42,7 +42,7 @@ public static class NavDoorways
     public static IReadOnlyList<Volume> Woods(TerrainWorld world)
     {
         var list = new List<Volume>();
-        float lo = (world.Height?.MinZ ?? world.GroundZ) - 2f, hi = (world.Height?.MaxZ ?? world.GroundZ) + 2f;
+        var (zMin, zMax) = world.GroundZRange(); float lo = zMin - 2f, hi = zMax + 2f;   // ⭐ CE-5094 — every inset
         foreach (var s in world.Surfaces)
         {
             if (s.Type != TerrainSurfaceType.Forest) continue;
@@ -247,7 +247,7 @@ public static class NavDoorways
     public static IReadOnlyList<Volume> Minefields(TerrainWorld world, IReadOnlyList<Volume> woods, IReadOnlyList<Volume> craters, IReadOnlyList<Volume> water)
     {
         if (world.Minefields.Count == 0) return Array.Empty<Volume>();
-        float lo = (world.Height?.MinZ ?? world.GroundZ) - 2f, hi = (world.Height?.MaxZ ?? world.GroundZ) + 2f;
+        var (zMin, zMax) = world.GroundZRange(); float lo = zMin - 2f, hi = zMax + 2f;   // ⭐ CE-5094 — every inset
         var list = new List<Volume>();
         var woodTris = TrianglesOf(woods);
         var craterTris = TrianglesOf(craters);

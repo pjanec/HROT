@@ -76,7 +76,7 @@ namespace Fdp.Toolkit.Terrain
         {
             var craters = Doors?.Craters;
             float off = craters?.Offset(x, y) ?? 0f;
-            if (off == 0f && (World.BareHeight == null || Doors == null)) return surface;   // nothing baked to undo, nothing to add
+            if (off == 0f && (!World.HasBareGround || Doors == null)) return surface;   // nothing baked to undo, nothing to add
             float ground = World.GroundHeightAt(x, y);   // the ground as the world holds it (a baked crater included)
             return MathF.Abs(surface - ground) < 1e-3f ? World.BareGroundHeightAt(x, y) + off : surface;
         }

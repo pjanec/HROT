@@ -22,7 +22,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             var assets = Assets();
             var parts = FeatureExpander.OfKind(TerrainFeature.Ground, "br", DitchPresets.BuriedRoom, 0f, depth, 1, new Vector2(0f, 0.5f), new[] { Vector2.Zero }, flat, assets, Array.Empty<string?>());
             string doc = OverlayExpansion.WorldDocument(flat, parts).ToJsonString();
-            var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat.Height);
+            var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat);
             overlay.AttachOverlayJson(doc);
             return (TerrainWorldMerge.Merge(flat, overlay), flat);
         }

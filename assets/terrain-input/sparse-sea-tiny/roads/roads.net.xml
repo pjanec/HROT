@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<net version="1.20" junctionCornerDetail="5" limitTurnSpeed="5.50" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/net_file.xsd">
+
+    <location netOffset="0.00,0.00" convBoundary="-1500.00,1800.00,1500.00,1800.00" origBoundary="-1500.00,1800.00,1500.00,1800.00" projParameter="!"/>
+
+    <type id="highway.tertiary" priority="9" numLanes="2" speed="19.00" width="6.50"/>
+
+    <edge id=":n0_0" function="internal">
+        <lane id=":n0_0_0" index="0" speed="5.20" length="9.49" width="6.50" shape="-1500.00,1803.25 -1502.44,1801.62 -1503.25,1800.00 -1502.44,1798.38 -1500.00,1796.75"/>
+    </edge>
+    <edge id=":n1_0" function="internal">
+        <lane id=":n1_0_0" index="0" speed="5.20" length="9.49" width="6.50" shape="1500.00,1796.75 1502.44,1798.38 1503.25,1800.00 1502.44,1801.62 1500.00,1803.25"/>
+    </edge>
+
+    <edge id="e0" from="n0" to="n1" priority="9" type="highway.tertiary">
+        <lane id="e0_0" index="0" speed="19.00" length="3000.00" width="6.50" shape="-1500.00,1790.25 1500.00,1790.25"/>
+        <lane id="e0_1" index="1" speed="19.00" length="3000.00" width="6.50" shape="-1500.00,1796.75 1500.00,1796.75"/>
+    </edge>
+    <edge id="e0-r" from="n1" to="n0" priority="9" type="highway.tertiary">
+        <lane id="e0-r_0" index="0" speed="19.00" length="3000.00" width="6.50" shape="1500.00,1809.75 -1500.00,1809.75"/>
+        <lane id="e0-r_1" index="1" speed="19.00" length="3000.00" width="6.50" shape="1500.00,1803.25 -1500.00,1803.25"/>
+    </edge>
+
+    <junction id="n0" type="priority" x="-1500.00" y="1800.00" incLanes="e0-r_0 e0-r_1" intLanes=":n0_0_0" shape="-1500.00,1800.00 -1500.00,1813.00 -1500.00,1800.00">
+        <request index="0" response="0" foes="0" cont="0"/>
+    </junction>
+    <junction id="n1" type="priority" x="1500.00" y="1800.00" incLanes="e0_0 e0_1" intLanes=":n1_0_0" shape="1500.00,1800.00 1500.00,1787.00 1500.00,1800.00">
+        <request index="0" response="0" foes="0" cont="0"/>
+    </junction>
+
+    <connection from="e0" to="e0-r" fromLane="1" toLane="1" via=":n1_0_0" dir="t" state="M"/>
+    <connection from="e0-r" to="e0" fromLane="1" toLane="1" via=":n0_0_0" dir="t" state="M"/>
+
+    <connection from=":n0_0" to="e0" fromLane="0" toLane="1" dir="t" state="M"/>
+    <connection from=":n1_0" to="e0-r" fromLane="0" toLane="1" dir="t" state="M"/>
+
+</net>

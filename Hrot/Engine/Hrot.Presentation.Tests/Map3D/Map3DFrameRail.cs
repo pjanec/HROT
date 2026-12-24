@@ -1301,7 +1301,7 @@ public sealed class Map3DFrameRail
         Directory.CreateDirectory(shots);
 
         var terrain = Map3DTests.HighwayRest();
-        Assert.NotNull(terrain.Height);
+        Assert.NotNull(Fdp.Toolkit.Terrain.TerrainTestGrid.Grid(terrain));
         var world = Map3DTests.WorldWith(terrain);
         world.RegisterComponent<SimTransform>();
         world.RegisterComponent<TkbIdentity>();

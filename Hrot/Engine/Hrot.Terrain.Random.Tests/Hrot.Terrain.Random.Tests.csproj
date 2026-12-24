@@ -26,4 +26,7 @@
     <!-- the opt-in budget rail loads the imported terrain through the node's own residency (R-4192) -->
     <ProjectReference Include="..\Hrot.Core\Hrot.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\..\FDP\TestShared\TerrainTestGrid.cs" Link="Shared\TerrainTestGrid.cs" />   <!-- CE-5094: the rails' one-grid read of a terrain -->
+  </ItemGroup>
 </Project>

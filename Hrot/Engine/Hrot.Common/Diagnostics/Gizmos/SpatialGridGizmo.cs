@@ -20,6 +20,8 @@ namespace Hrot.Common.Diagnostics.Gizmos
         private static readonly Rgba32 GridColor  = new Rgba32(100, 100, 100, 128);
         private static readonly Rgba32 CountColor = new Rgba32(255, 255, 0, 255);
 
+        private int[] _occupied = new int[64];   // ⭐ CE-5099 — grown, never shrunk
+
         public SpatialGridGizmo(GizmoSettingsRegistry settings)
         {
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
@@ -70,26 +72,28 @@ namespace Hrot.Common.Diagnostics.Gizmos
                 ref readonly var grid = ref data.Grid;
 
                 // Count entities per cell by walking each cell's linked-list chain.
-                for (int cy = 0; cy < grid.Height; cy++)
+                // ⭐ CE-5099 — only the occupied cells: the grid may be 2048 × 2048 cells.
+                int touched = grid.TouchedCount;
+                if (_occupied.Length < touched) _occupied = new int[Math.Max(_occupied.Length * 2, touched)];
+                int cells = grid.CopyOccupiedCells(_occupied);
+                int width = grid.Width;
+                for (int i = 0; i < cells; i++)
                 {
-                    for (int cx = 0; cx < grid.Width; cx++)
+                    int cellIdx = _occupied[i];
+                    int slot    = grid.GridHead[cellIdx];
+                    int count   = 0;
+                    while (slot >= 0 && slot < grid.EntityCount)
                     {
-                        int cellIdx = cy * grid.Width + cx;
-                        int slot    = grid.GridHead[cellIdx];
-                        int count   = 0;
-                        while (slot >= 0 && slot < grid.EntityCount)
-                        {
-                            count++;
-                            slot = grid.GridNext[slot];
-                        }
-                        if (count == 0) continue;
-
-                        float labelX = grid.OriginX + (cx + 0.5f) * grid.CellSize;
-                        float labelY = grid.OriginY + (cy + 0.5f) * grid.CellSize;
-
-                        // FixedString32 supports at most 31 chars; a cell count fits easily.
-                        draw.DrawText(labelX, labelY, new Fdp.Core.FixedString32($"{count}"), CountColor, layer: DebugTraceLayers.SpatialGrid);
+                        count++;
+                        slot = grid.GridNext[slot];
                     }
+                    if (count == 0) continue;
+
+                    float labelX = grid.OriginX + (cellIdx % width + 0.5f) * grid.CellSize;
+                    float labelY = grid.OriginY + (cellIdx / width + 0.5f) * grid.CellSize;
+
+                    // FixedString32 supports at most 31 chars; a cell count fits easily.
+                    draw.DrawText(labelX, labelY, new Fdp.Core.FixedString32($"{count}"), CountColor, layer: DebugTraceLayers.SpatialGrid);
                 }
             }
         }

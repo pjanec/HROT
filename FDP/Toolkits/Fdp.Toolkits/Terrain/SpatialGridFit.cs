@@ -4,15 +4,16 @@ using Fdp.Core;
 
 namespace Fdp.Toolkit.Terrain
 {
-    /// <summary>A spatial grid's placement: bottom-left origin and cell edge length (metres).</summary>
-    public readonly record struct GridGeometry(float OriginX, float OriginY, float CellSize);
+    /// <summary>A spatial grid's placement: bottom-left origin, cell edge length (metres) and used cell count (CE-5099).</summary>
+    public readonly record struct GridGeometry(float OriginX, float OriginY, float CellSize, int Width, int Height);
 
     /// <summary>
-    /// ⭐ <b>W9 / CE-3018 — where a fixed-count spatial grid sits so it covers the terrain</b>
+    /// ⭐ <b>W9 / CE-3018 — where a spatial grid sits so it covers the terrain</b>
     /// (docs/DESIGN_Terrain_World.md §4.4).
     /// <para>⭐ Coverage is the grid's default extent, widened on each side the terrain leaves (by a margin), so a terrain
-    /// that already fits changes nothing (same origin, same cell) and coverage never shrinks below today's. ⚠ A larger terrain
-    /// coarsens the cells (cell count is fixed): queries cost more, they are never wrong.</para>
+    /// that already fits changes nothing (same origin, same cell) and coverage never shrinks below today's. ⭐ CE-5099 (R-5076): a larger
+    /// terrain uses MORE CELLS at the base size, up to the grid's allocated maximum; only past that do the cells coarsen
+    /// (queries cost more, they are never wrong).</para>
     /// </summary>
     public static class SpatialGridFit
     {
@@ -24,13 +25,16 @@ namespace Fdp.Toolkit.Terrain
         public const float Margin = 250f;
 
         /// <param name="defaultOrigin">The grid's composition-time origin.</param>
-        /// <param name="width">Cell count along X (fixed).</param>
-        /// <param name="height">Cell count along Y (fixed).</param>
+        /// <param name="width">The grid's composition-time cell count along X.</param>
+        /// <param name="height">The grid's composition-time cell count along Y.</param>
         /// <param name="baseCellSize">The composition-time cell size — never made finer.</param>
         /// <param name="world">The resident terrain; null ⇒ the default placement.</param>
-        public static GridGeometry For(Vector2 defaultOrigin, int width, int height, float baseCellSize, TerrainWorld? world)
+        /// <param name="maxWidth">The allocated cell count along X (<c>SpatialHashGrid.MaxWidth</c>).</param>
+        /// <param name="maxHeight">The allocated cell count along Y.</param>
+        public static GridGeometry For(Vector2 defaultOrigin, int width, int height, float baseCellSize, TerrainWorld? world,
+            int maxWidth, int maxHeight)
         {
-            var dflt = new GridGeometry(defaultOrigin.X, defaultOrigin.Y, baseCellSize);
+            var dflt = new GridGeometry(defaultOrigin.X, defaultOrigin.Y, baseCellSize, width, height);
             // ⚠ A terrain with no world file publishes an EMPTY world (zero bounds) — that is "no terrain", not a 0×0 one.
             if (world == null || !Covered(world, out var lo, out var hi))
                 return dflt;
@@ -47,12 +51,14 @@ namespace Fdp.Toolkit.Terrain
             if (min == defaultOrigin && max == defaultMax) return dflt;
 
             var span = max - min;
-            float cell = MathF.Max(baseCellSize, MathF.Max(span.X / width, span.Y / height));
+            float cell = MathF.Max(span.X / maxWidth, span.Y / maxHeight);
             // ⚠ A cell size computed as span/count can land a hair short of max through float rounding; nudge it up 0.01%
-            //   so the far edge maps inside the last cell.
-            cell *= 1.0001f;
-            return new GridGeometry(min.X, min.Y, cell);
+            //   so the far edge maps inside the last cell. A terrain that fits at the base size keeps exactly the base size.
+            cell = cell > baseCellSize ? cell * 1.0001f : baseCellSize;
+            return new GridGeometry(min.X, min.Y, cell, Used(span.X, cell, maxWidth), Used(span.Y, cell, maxHeight));
         }
+
+        private static int Used(float span, float cell, int max) => Math.Clamp((int)MathF.Ceiling(span / cell), 1, max);
 
         /// <summary>
         /// ⭐⭐ <c>CE-1959</c> (the user, `2026-11-17`: "SUMO cars ignore hits") — what the grids must COVER: the terrain's bounds AND the footprint of the
