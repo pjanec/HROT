@@ -853,4 +853,15 @@ Every file is already named in §2.1's inventory, or in review 2b's list folded 
 | Z7 the grid size | D9 | ✅ | cap 2048²; the touched-cell clear and the occupied walk ship WITH the growth |
 | Z8 the water portal | a boat leaves the inset | ✅ | every qualifying ring cell is a portal (no run merging) |
 
-⇒ **No premise failed.** Every spike either confirmed the design or tightened it. The design is ready for the rework on `zones`, starting with §17's step 1.
+⇒ **No premise failed.** Every spike either confirmed the design or tightened it. (Z9, below, measured a gap found while BUILDING B1 — CE-5104.) The design is ready for the rework on `zones`, starting with §17's step 1.
+
+### 19.10 Z9 — the sea carve against real bathymetry (CE-5104), measured `2026-12-24`
+
+**Found building B1 ②:** `sparse-sea-tiny` imported with its island INSIDE the sea polygon lost the island (+15 m → −30 m) and its 3 m shoal (→ −25 m). The cause is CE-13092's carver, which treats every post inside a SEA as wet (`WaterBedCarver.cs:168`) and lowers it to a bed profile by its distance to land. Z9 (`spikes/Z9SeaBathymetry`) measured what that does to the committed seas:
+
+| input set | its sea's posts | today's carve |
+|---|---|---|
+| `coast` | 369 909: **98.7 % already a seabed** (0.5–25 m deep), 1.3 % at the surface, 83 above the level | lowers **4.3 %** of the seabed posts (the near-shore SHELF), by 5.6 m on average and up to 11.5 m; 95.7 % kept as the DEM has them |
+| `sparse-sea-tiny` | 100 % seabed (3–40 m) | erased the island and the shoal while they sat inside the polygon |
+
+**CE-5104's lean, now with its blast radius:** in a sea, a post above the level is an ISLAND and is never carved, and a post already deeper than level − 0.5 m is BATHYMETRY and is kept. Only posts the DEM shows at the surface get the bed profile. On `coast` that changes exactly the 4.3 %: its beach shelves become as shallow as the DEM says. ⇒ The fix's gate is the naval BEACH scenarios (`nav-beach`, `nv-wade-ashore`, `nv-landing-craft-*`, `nv-speedboat-to-beach`), which were tuned on the carved shelf. It ships as its own batch (B7), with the water design's owner told (a NOTE).
