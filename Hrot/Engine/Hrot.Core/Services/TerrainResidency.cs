@@ -313,6 +313,16 @@ public sealed class TerrainResidency
                   + (staged.Navmesh == null ? " — nothing walkable." : "."));
             }
 
+            // ⭐ CE-5092 (sparse terrain B1, DESIGN_Sparse_Terrain_Build §11.1, §4) — the open-water route's depth grid, built HERE (off-thread, where the navmesh is
+            //   built — the node that plans boats) rather than on a boat's first order in the naval phase; a terrain with no water builds none
+            if (_navmeshFactory != null && Fdp.Toolkit.Terrain.TerrainWater.Of(staged.World).Any)
+            {
+                var swWater = System.Diagnostics.Stopwatch.StartNew();
+                var grid = Fdp.Toolkit.Terrain.TerrainWaterGrid.Of(staged.World);
+                FdpLog<TerrainResidency>.Info(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                    $"[Terrain] open-water grid for '{terrainName}': {grid.Cols} × {grid.Rows} cells of {grid.CellM:0} m in {swWater.ElapsedMilliseconds} ms (CE-5092)."));
+            }
+
             // ⭐ EQS §19 — the cover database is derived from the same world, off-thread like the bake.
             Fdp.Core.LoadProgress.Report();
             staged.Cover = Fdp.Toolkit.Spatial.Eqs.TerrainCoverProvider.Build(staged.World);
