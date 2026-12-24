@@ -2238,3 +2238,35 @@ either.** 🔒 What killed them was evidence from the WRONG CASE, which is the s
 
 ⭐ Run ui's case with the brain trace armed (`POST /trace/observe`, then `GET /entities/{id}/trace`) **or** add `expect` rows for the runway handle, and see which
 of the two reaches its failure: **the runway lookup** (my §27 re-anchor) or **the spot pick** (ui's `Choose`). ⛔ No code until that is measured.
+
+## 63. ⭐⭐⭐ CE-14032 NARROWED — **it FOLLOWS her and never CLAIMS. ui's instinct was right; mine was not** *(`2026-12-24`, aero)*
+
+### 63.1 The discriminator, asked through the harness
+
+```
+DX3  she really sailed north (y > 400)                       ✅ PASS
+DX4  the HELO followed her north (y > 400)                   ✅ PASS   ← it TRACKS her
+DX1  does it hold a runway claim at all? (RunwaySince > 0)   ⛔ FAIL   ← NO CLAIM
+DX2  is the claimed runway at her CURRENT y?                 ⛔ FAIL   (no claim ⇒ nothing to place)
+PROBE  a running behaviour at the end (ReturnToBase)         ✅ PASS
+```
+
+### 63.2 🔒 What that settles
+
+| | |
+|---|---|
+| ⛔ **MY re-anchor story is NOT supported** | 🔒 **`DX4`: the helicopter follows her to her CURRENT position.** ⛔ A stale 5 m handle would have left it circling where she WAS — it does not. ⇒ the handle is good enough to bring it over her |
+| ⭐ **ui's instinct is the one standing** | they wrote *"`Choose` gets no free spot"*. 📐 **It holds NO claim at all** (`RunwaySince == 0`) while hovering over her with `ReturnToBase` running ⇒ **the failure is at or before the CLAIM, and the spot pick is the live candidate** |
+| ⚠ **stated honestly** | `DX1` is an **end-state** sample: it could in principle have claimed earlier and released. ⛔ But it hovered for **400 s** with no claim at the end, which is the shape ui described |
+
+### 63.3 ⭐ Why the harness got this and four probes did not
+
+🔒 **Every one of DX1–DX4 is one `expect` line.** ⭐ `CoverClaim` is a COMPONENT — `RunwaySince`, `RunwayA`, `RunwayB`, `RunwayFrame` are all readable by a field
+row — so *"does it hold a claim, and where?"* needed **no probe, no trace, no API**. ⇒ ⭐⭐ **the question I spent four failed probes on was always expressible in
+the thing that already works.**
+
+### 63.4 The next step, on the live candidate
+
+⭐ Measure the **spot pick** in ui's case: `FindParkingSpots` near the deck, and `SpotClearTest` / `Taken` against her **declared** `DeckSpots` (CE-14013) at her
+CURRENT pose. ⚠ **`CE-14023` already made a runway with no spots fail to swallow the match** — ⭐ so the first question is whether her deck's spots are being
+OFFERED at all once she has moved. ⛔ Still no code until that is measured.

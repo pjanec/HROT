@@ -35,6 +35,42 @@
    "op": ">",
    "value": 1.0,
    "never": false
+  },
+  {
+   "name": "DX1 does it HOLD a runway claim at all? (CoverClaim.RunwaySince > 0)",
+   "on": "field",
+   "who": "Helo",
+   "path": "CoverClaim.RunwaySince",
+   "op": ">",
+   "value": 0,
+   "atEnd": true
+  },
+  {
+   "name": "DX2 is the claimed runway at her CURRENT y (she sails north past 400), not her start 220?",
+   "on": "field",
+   "who": "Helo",
+   "path": "CoverClaim.RunwayA.1",
+   "op": ">",
+   "value": 400.0,
+   "atEnd": true
+  },
+  {
+   "name": "DX3 where SHE is at the end (y > 400 = she really sailed north)",
+   "on": "field",
+   "who": "Carrier",
+   "path": "SimTransform.Position.1",
+   "op": ">",
+   "value": 400.0,
+   "atEnd": true
+  },
+  {
+   "name": "DX4 where the HELO is at the end (y > 400 = it followed her north)",
+   "on": "field",
+   "who": "Helo",
+   "path": "SimTransform.Position.1",
+   "op": ">",
+   "value": 400.0,
+   "atEnd": true
   }
  ]
 }
