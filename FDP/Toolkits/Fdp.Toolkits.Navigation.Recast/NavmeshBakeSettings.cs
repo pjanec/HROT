@@ -39,6 +39,9 @@ public sealed record NavmeshBakeSettings
             Vehicle = Flat(d.Vehicle) with { MaxSlope = 20f, MaxStepHeight = 3.6f },
             Naval = Flat(d.Naval), Ship = Flat(d.Ship), Air = Flat(d.Air),
             MaxPath = 4096, LinkRadiusMetres = 15f,
+            // ⭐ CE-5096 — Recast counts this in whole cells: the default 12 m is ONE 10 m cell, so it split every contour edge (📐 land-mini: 5 154 / 6 539 polygons
+            //   infantry / vehicle, against 714 / 884 at 100 m and a bake 3× faster)
+            EdgeMaxLength = 100f,
             LinkLayers = NavLayerMask.Infantry | NavLayerMask.Vehicle | NavLayerMask.Naval | NavLayerMask.Ship | NavLayerMask.Air,
         };
     }

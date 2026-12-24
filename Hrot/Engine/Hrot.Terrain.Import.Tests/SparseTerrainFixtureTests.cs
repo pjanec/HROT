@@ -429,7 +429,7 @@ public sealed class SparseTerrainFixtureTests
     /// <summary>
     /// ⭐ §16 "The soup" through the bake — the outer mesh has no polygon over an inset's interior and none over water (the river is crossed by its roads' links
     /// alone: the rail below).
-    /// 🔴 Red-proof: the water cut dropped from the outer soup ⇒ polygons in the river.
+    /// 🔴 Red-proofs: the water cut dropped from the outer soup ⇒ polygons in the river; the outer's edge length at 12 m ⇒ over 1 500 polygons.
     /// </summary>
     [Fact]
     public async System.Threading.Tasks.Task CE5096_TheOuterMesh_HasNothingOverAnInsetOrWater()
@@ -448,7 +448,7 @@ public sealed class SparseTerrainFixtureTests
                 if (w.Insets.Any(s => c.X > s.Min.X + 20f && c.X < s.Max.X - 20f && c.Y > s.Min.Y + 20f && c.Y < s.Max.Y - 20f)) inInset++;
                 if (water.Contains(c)) inWater++;
             }
-            Assert.True(mesh.PolyCount > 100);
+            Assert.InRange(mesh.PolyCount, 100, 1500);   // ⭐ the top: the recipe's long edges (at the fine recipe's 12 m: 5 154 / 6 539)
             Assert.Equal((0, 0), (inInset, inWater));
         }
         // the river at y 1000 (input −3000) and one point each side of it

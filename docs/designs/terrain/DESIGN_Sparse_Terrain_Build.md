@@ -559,6 +559,7 @@ That is a safety rule, not a performance one, and the grown grid keeps it: it al
 | slope / climb | 46° / cs·tan = 10.4 m, plus the STEEP mask (below) | 20° / 3.6 m, plus a vehicle-closed 20–46° area |
 | links | on, radius 15 m (≈ 1.5 cs) | on, 15 m |
 | `MaxPath` | 4 096 (§11.2) | same |
+| edge length | **100 m** (counted in whole cells: 12 m = one cell, 7× the polygons — B5 ③ measurement) | same |
 
 **The soup** — `OuterTileTriangles : ITileTriangles`, a sibling of `TerrainTileTriangles` (`TileTriangles.cs:93`), built by `TerrainWorldMesh.BuildOuterRegion`:
 - the outer posts at their own cell (the ring already baked in);
@@ -1043,5 +1044,5 @@ surface is the same. Coast's bake is dominated by something else (still 159 s) �
 - ⏳ **The narrow pass has no link** — nothing cuts it (no water): men walk it, vehicles cannot until B4 ⑤'s steep cut. ⏳ A scenario overlay's own roads are not
   read; a blown bridge's link stays open until B5 ⑤.
 - ⭐ **Tuning finding:** `EdgeMaxLength` is counted in whole cells — 12 m at 10 m cells splits every edge. Measured on land-mini: 12 → 5 154 / 6 539 polygons
-  (infantry / vehicle), **100 → 714 / 884** (Z1's 792 / 917) and a 3× faster bake; 1 200 → 214 / 215. Not changed.
+  (infantry / vehicle), **100 → 714 / 884** (Z1's 792 / 917) and a 3× faster bake; 1 200 → 214 / 215. ✅ `NavmeshBakeSettings.Outer.EdgeMaxLength` = 100 m now.
 - Rails: `CrossingLinksTests`, `SparseTerrainFixtureTests.CE5096_TheOutersBridge_IsCrossedOnItsDeck`, `…_TheNarrowPass_WaitsForTheSteepCut`.
