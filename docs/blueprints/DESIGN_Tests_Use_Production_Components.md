@@ -2,8 +2,8 @@
 state: LIVE
 updated: 2026-12-24
 build-state: READY-TO-BUILD
-current-answer: §2 the rule, §4 the conversion
-stale-below: nothing
+current-answer: §2 the rule, §4 the conversion, §6a the id-space correction
+stale-below: §1's "38 free" and §6's "headroom grows" rows — both SUPERSEDED by §6a
 known-rot: none
 related-designs:
   - batches/NOTE_Backend_To_All_Lanes_Component_Id_Space.md — the id space, the measurements, and ship's RETRACTED [TestComponentId] proposal
@@ -20,7 +20,7 @@ related-designs:
 |---|---|
 | `ComponentTypeRegistry` is **process-wide static** (`ComponentType.cs:101-103`) and throws when a SECOND type claims an id | a test assembly always loads production assemblies ⇒ one namespace, not two |
 | test assemblies declare **294 `[ComponentId(n)]`**, **165 of 199 distinct ids duplicate a production id** | — |
-| production holds **474 of 512**; **38 free**, growing ~5/week | all 474 allocated in ONE file, `GlobalComponentIds.cs` (the per-toolkit `*ComponentIds` classes only ALIAS them) |
+| ⛔ ~~production holds **474 of 512**; **38 free**~~ — 🔴 **SUPERSEDED by §6a: 484 constants, ONE free id, now spent** | all 474 allocated in ONE file, `GlobalComponentIds.cs` (the per-toolkit `*ComponentIds` classes only ALIAS them) |
 | it fires only when BOTH types RESOLVE, and test ORDER decides which is second | ⇒ **an intermittent red that does not reproduce in isolation** — `RegistryAuditTests.cs:9-16`: id 200 was *"the suite's long-running intermittent failure"*, ~6 red runs in one session; `TestComponentIdUniquenessTests` exists because three more suites "looked flaky" at 205/240/200 |
 | and a fixture id **ROTS** | `AuditCompA` moved 200 → 290 → 506 as production claimed each one |
 
@@ -360,7 +360,56 @@ no  ^\s*\[ComponentId\(   in any test assembly, except the declared exception li
 | ⛔⛔ **A converted test can pass for the WRONG REASON** | a fixture is inert; a production type may be read or written by a real system in an integration test. The test stays GREEN while no longer testing what it did — ⭐ and green is exactly what a conversion sweep looks for |
 | ⭐ the control | convert ONE project at a time; where a test is more than a unit test, **red-prove it after conversion** (break the thing it tests, see it fail) |
 | ⚠ shape assumptions | a production type's size/layout differs — a chunk-packing or serialisation test may silently measure something else. That is what the 46 `DataPolicy`/`StructLayout` cases are |
-| ⭐ ids FREED by the conversion | ~165 ids stop being claimed by tests ⇒ production's headroom grows. ⛔ Nothing else changes about exhaustion — see the note's addendum |
+| ⛔⛔ ids FREED by the conversion | 🔴 **SUPERSEDED — see §6a.** Measured: a fixture is usually SQUATTING on a LIVE production id, so converting it frees NO slot. Genuinely free in `0..511`: **one**, now spent |
+
+## 4l. ⛔⛔⛔ A CENSUS / TRACE ROW IS MATCHED BY **TYPE NAME**, AND A FIXTURE IS **NESTED** *(measured `2026-12-24`)*
+
+📌 **Found converting `RecorderDeltaLogicTests.Position` (CE-16024 ①).** `EntityCensusTests` selected its rows with
+`type.EndsWith("+" + name)`. ⭐ **`+` is the CLR's NESTED-TYPE separator**: a fixture declared inside a test class is
+`Fdp.Tests.RecorderDeltaLogicTests+Position`, a production component is the top-level `Fdp.Core.SimTransform`.
+⇒ after conversion the predicate matched **nothing** and every count read **0**.
+
+| ⚠ why this is worse than §4b/§4e | |
+|---|---|
+| ⛔⛔ the rail that would catch it is **`SkippableFact`** (`HROT_ENTITY_CENSUS=1`) | ⇒ **no default run shows it.** The §4k advice *"run the whole project"* is NOT enough here |
+| ⭐ the same shape, benign, next door | `AccessTraceOffTests.CountOf` used a bare `EndsWith(name)` ⇒ only the string LITERALS had to change |
+| ⭐ the fix | match the last segment after **either** separator (`LastIndexOfAny('.', '+')`), never `"+" + name` |
+| ⭐ red-proof (run) | restoring `EndsWith("+" + name)` ⇒ `Expected 3, Actual 0` |
+
+⇒ ⭐⭐ **Added to §3's checks: a test that selects a component by its TYPE NAME at runtime — a census, an access trace,
+a schema dump, a diff view — must be run WITH ITS SWITCH ON before and after the conversion.** ⛔ A green default run is
+not evidence for these.
+
+## 6a. ⛔⛔⛔ CORRECTION — **the id space is FULL, and "freeing" an id mostly does not** *(measured `2026-12-24`)*
+
+⚠⚠ **§1 and §6's last row say production holds 474 of 512 with "38 free, growing ~5/week", and that the conversion
+grows production's headroom by ~165. 🔴 BOTH ARE WRONG, and the second is the load-bearing one.**
+
+📐 **Measured over the whole repo** *(`[ComponentId(n)]` literals + every `GlobalComponentIds` constant, the scan made
+**multi-declarator aware** — `public const int Minefield = 318, MinefieldStrikes = 319, MinefieldKnowledge = 323;` is one
+line declaring THREE ids, and a naive `const int \w+ = (\d+)` regex sees only the first)*:
+
+| | |
+|---|---|
+| production constants in `GlobalComponentIds` | **484** |
+| ⛔⛔ **ids genuinely free in `0..511`** | 🔴 **ONE — 280**, and `CE-16025` has now spent it |
+| test declarations sitting on an id production **already owns** | 🔴 **188 sites across 135 ids** |
+
+⇒ ⭐⭐⭐ **A test fixture is not usually holding a SPARE id. It is usually SQUATTING on a LIVE production id** — dormant
+only because that test assembly never loads the assembly that declares the production type.
+📌 The case: `RecorderDeltaLogicTests.Position`/`.Velocity` sat on **220 / 221** = `GlobalComponentIds.AnimationChannel`
+/ `LookAtChannel` (`Hrot.MuscleCharacter.Animation/Components/ReplicatedComponents.cs:28,:74`), pinned by
+`Phase0ContractsTests.cs:68`.
+
+| ⭐ what this CHANGES about the design | |
+|---|---|
+| ⛔ the benefit is **NOT headroom** | converting a fixture usually frees **no slot at all** |
+| ⭐⭐⭐ the benefit is **removing a latent, order-dependent collision** | which is what §1 said the disease was — ⭐ the design is RIGHT, its stated payoff was wrong |
+| ⛔⛔ **the ~8-week exhaustion estimate is void** | the space is **already full**; the next production component needs a freed id, and only a conversion of a SQUATTING fixture that production has NOT yet claimed yields one |
+| ⚠ the user's ruling against widening `BitMask512` now BINDS HARDER | ⭐ this is a fact for the user, not a decision for a lane |
+
+⛔ **PRIOR STATE SUPERSEDED:** §1's *"production holds 474 of 512; 38 free"* and §6's *"~165 ids stop being claimed by
+tests ⇒ production's headroom grows."* Both measured wrong; corrected here.
 
 ## 7. What stays true
 
