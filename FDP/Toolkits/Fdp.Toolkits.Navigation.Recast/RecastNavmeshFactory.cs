@@ -55,7 +55,7 @@ public sealed class TerrainWorldGeometrySource : ISceneGeometrySource
 /// from <see cref="TileCache"/> when their inputs are unchanged — a second load bakes nothing, and <see cref="Rebake"/> after a
 /// geometry change bakes only the tiles it touched.</para>
 /// </summary>
-public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory
+public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshCarver
 {
     /// <summary>⭐ CE-13037 (V-2) — the jump links and the climb links, in one list (one off-mesh machinery, two flags).</summary>
     private static List<Fdp.Toolkit.Navigation.JumpLinks.Link> JumpAndClimbLinks(Fdp.Toolkit.Terrain.TerrainWorld world, bool shore = false)
@@ -172,6 +172,28 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory
         }
     }
 
+    private (TerrainWorld World, InfantryInputs Inputs)? _lastInputs;
+
+    // ── ⭐⭐ CE-3829 (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R5, §4 ①) — the hull carve ─────────────────────────────────
+
+    /// <inheritdoc/>
+    public INavmeshProvider? Carve(INavmeshProvider basis, TerrainWorld world, IReadOnlyList<HullCut> cuts, IReadOnlyList<HullCut> previous, out CarveStats stats)
+    {
+        stats = default;
+        if (basis is not DotRecastNavmeshProvider from || from.MeshOf(NavLayerMask.Infantry) is not { } mesh || (Layers & NavLayerMask.Infantry) == 0) return null;
+        InfantryInputs inputs;
+        lock (_bakeGate)
+        {
+            if (_lastInputs is { } li && ReferenceEquals(li.World, world)) inputs = li.Inputs;
+            else { inputs = InfantryInputsFor(world); _lastInputs = (world, inputs); }
+        }
+        return NavmeshCut.Carve(this, from, mesh, world, inputs.Source, inputs.Doorways, inputs.Volumes, inputs.Links, inputs.Extra, inputs.Fine,
+            NavmeshCut.InBand(world, cuts), NavmeshCut.InBand(world, previous), out stats);
+    }
+
+    /// <inheritdoc/>
+    public void Published(INavmeshProvider carved) => (carved as DotRecastNavmeshProvider)?.RegisterUnderFire();
+
     private readonly object _bakeGate = new();   // ⭐ CE-4427 R-6 — one bake at a time on this factory
     private IReadOnlyDictionary<long, ulong> _lastTileKeys = new Dictionary<long, ulong>();
 
@@ -189,16 +211,47 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory
         IReadOnlyDictionary<long, ulong> TileKeys, IReadOnlyDictionary<(NavLayerMask Layer, int Ax, int Az), NavTileKey> Keys, RecastNavmeshBaker.BakeStats Stats);
 
     /// <summary>Called under <see cref="_bakeGate"/> only.</summary>
-    private BakeOutput BakeMeshes(TerrainWorld world, IReadOnlyList<(Vector2 Min, Vector2 Max)>? dirty)
+    /// <summary>⭐ CE-3829 — what the ground layers are baked FROM, for one world: the per-tile source, the doorways (the provider maps them), every area volume in its marking order, the
+    /// off-mesh links, the infantry's second source (the band's water) and the fine areas. ONE builder for the full bake and the hull carve (never two lists that drift).</summary>
+    private sealed record InfantryInputs(TerrainTileTriangles Source, IReadOnlyList<NavDoorways.Volume> Doorways, IReadOnlyList<NavDoorways.Volume> Volumes,
+        List<Fdp.Toolkit.Navigation.JumpLinks.Link> Links, ITileTriangles? Extra, IReadOnlyList<RecastNavmeshBaker.Area> Fine);
+
+    private InfantryInputs InfantryInputsFor(TerrainWorld world)
     {
-        IReadOnlyList<NavDoorways.Volume> doorways = Array.Empty<NavDoorways.Volume>();
         // ⭐ CE-4366 (L-4) — per TILE from the terrain (TerrainTileTriangles): the whole soup is never built here (scale-1 at 1 m: 61 M
         //   triangles, 7 GB peak); each tile gets exactly the triangles the whole-soup bake gave it
         var source = new TerrainTileTriangles(world);
         // ⭐ Stage 5c — the doorways become their own polygons, judged at query time by the door's live state (§3j "5c").
         Fdp.Core.LoadProgress.Report();   // ⭐ CE-2417 — between the bake's stages (docs/DESIGN_Cluster_Load_Phase.md §12)
-        doorways = NavDoorways.For(world);
+        var doorways = NavDoorways.For(world);
         Fdp.Core.LoadProgress.Report();
+        // ⭐ CE-4623 AB-6 — the low free walls' jump links (excluded by every filter but a jumper's) + ⭐ CE-13037 (V-2) the climb links over earthwork edges (excluded unless the mover is allowed to climb)
+        var links = JumpAndClimbLinks(world, shore: (Layers & NavLayerMask.Infantry) != 0 && BandWater && ShoreLinkBake);
+        // ⭐⭐ CE-3824 (DESIGN_Swimmers_On_The_Navmesh §1 R1) — the shore band's water: a second source of the INFANTRY layer only (vehicles never see it)
+        var extra = (Layers & NavLayerMask.Infantry) != 0 && BandWater ? Recast.BandWater.Source(world) : null;
+        // ⭐ CE-4369 (L-7) — the woods first, the doorways after (a doorway's area wins where both overlap); the provider gets the doorways only
+        var woods = NavDoorways.Woods(world);
+        var craters = NavDoorways.Craters(world);   // ⭐ CE-4591 (D-2) — after the woods (a crater in a wood is a crater), before the doorways
+        var ditches = NavDoorways.Ditches(world);   // ⭐ CE-4593 (G-28) — a ditch is the same area
+        if (ditches.Count > 0) { var both = new List<NavDoorways.Volume>(craters.Count + ditches.Count); both.AddRange(craters); both.AddRange(ditches); craters = both; }
+        // ⭐⭐ CE-3824 (R1) — the band water's depth classes (shallow / wade / swim), after the craters, before the minefields (a field under water is a composite)
+        var band = (Layers & NavLayerMask.Infantry) != 0 && BandWater ? Recast.BandWater.Volumes(world) : Array.Empty<NavDoorways.Volume>();
+        var mines = NavDoorways.Minefields(world, woods, craters, band);   // ⭐ CE-4624 MS-T3 (MR-3) — AFTER the woods and craters (composites keep their rules), before the doorways
+        IReadOnlyList<NavDoorways.Volume> volumes = doorways;
+        if (woods.Count > 0 || craters.Count > 0 || band.Count > 0 || mines.Count > 0)
+        {
+            var all = new List<NavDoorways.Volume>(woods.Count + craters.Count + band.Count + mines.Count + doorways.Count);
+            all.AddRange(woods); all.AddRange(craters); all.AddRange(band); all.AddRange(mines); all.AddRange(doorways);
+            volumes = all;
+        }
+        return new InfantryInputs(source, doorways, volumes, links, extra, FineAreas(world));
+    }
+
+    private BakeOutput BakeMeshes(TerrainWorld world, IReadOnlyList<(Vector2 Min, Vector2 Max)>? dirty)
+    {
+        var inputs = InfantryInputsFor(world);
+        _lastInputs = (world, inputs);   // ⭐ CE-3829 — the hull carve re-bakes its tiles from the same inputs
+        var source = inputs.Source; var doorways = inputs.Doorways; var volumes = inputs.Volumes;
         // ⭐ CE-4393 (UTM §12.1 N-1) — the tiles the importer baked into the terrain folder, read only, before this machine's own folder
         NavTileCache? seed = null;
         if (TileCache != null)
@@ -218,26 +271,9 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory
         {
             TileMetres = TileMetres, Cache = TileCache, Seed = seed, Progress = Progress, Cancel = Cancel,
             Previous = same ? _previousKeys : null, Dirty = same ? dirty : null,
-            JumpLinkList = JumpAndClimbLinks(world, shore: (Layers & NavLayerMask.Infantry) != 0 && BandWater && ShoreLinkBake),   // ⭐ CE-4623 AB-6 — the low free walls' jump links (excluded by every filter but a jumper's) + ⭐ CE-13037 (V-2) the climb links over earthwork edges (excluded unless the mover is allowed to climb)
-            // ⭐⭐ CE-3824 (DESIGN_Swimmers_On_The_Navmesh §1 R1) — the shore band's water: a second source of the INFANTRY layer only (vehicles never see it)
-            InfantryExtra = (Layers & NavLayerMask.Infantry) != 0 && BandWater ? Recast.BandWater.Source(world) : null,
+            JumpLinkList = inputs.Links, InfantryExtra = inputs.Extra,
         };
-        // ⭐ CE-4369 (L-7) — the woods first, the doorways after (a doorway's area wins where both overlap); the provider gets the doorways only
-        var woods = NavDoorways.Woods(world);
-        var craters = NavDoorways.Craters(world);   // ⭐ CE-4591 (D-2) — after the woods (a crater in a wood is a crater), before the doorways
-        var ditches = NavDoorways.Ditches(world);   // ⭐ CE-4593 (G-28) — a ditch is the same area
-        if (ditches.Count > 0) { var both = new List<NavDoorways.Volume>(craters.Count + ditches.Count); both.AddRange(craters); both.AddRange(ditches); craters = both; }
-        // ⭐⭐ CE-3824 (R1) — the band water's depth classes (shallow / wade / swim), after the craters, before the minefields (a field under water is a composite)
-        var band = (Layers & NavLayerMask.Infantry) != 0 && BandWater ? Recast.BandWater.Volumes(world) : Array.Empty<NavDoorways.Volume>();
-        var mines = NavDoorways.Minefields(world, woods, craters, band);   // ⭐ CE-4624 MS-T3 (MR-3) — AFTER the woods and craters (composites keep their rules), before the doorways
-        IReadOnlyList<NavDoorways.Volume> volumes = doorways;
-        if (woods.Count > 0 || craters.Count > 0 || band.Count > 0 || mines.Count > 0)
-        {
-            var all = new List<NavDoorways.Volume>(woods.Count + craters.Count + band.Count + mines.Count + doorways.Count);
-            all.AddRange(woods); all.AddRange(craters); all.AddRange(band); all.AddRange(mines); all.AddRange(doorways);
-            volumes = all;
-        }
-        var meshes = baker.Bake(source, Layers & ~(NavLayerMask.Naval | NavLayerMask.Ship), volumes, FineAreas(world));
+        var meshes = baker.Bake(source, Layers & ~(NavLayerMask.Naval | NavLayerMask.Ship), volumes, inputs.Fine);
         LastStats = baker.LastStats;
         var tileKeys = baker.LastTileKeys; var keys = baker.LastKeys;
         // ⭐⭐ CE-13092 (NV-8) — the boats' layer, from the water's surface (never the ground, which cuts the water out)

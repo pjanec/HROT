@@ -187,3 +187,7 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 ### `2026-12-24` CE-3823 done
 - ✅ **CE-3823 DONE** (`59e3cbf9a4`): boats' layers baked only when `Layers` asks (default now all four; every production caller unchanged; `RecastFrameNavmeshes` infantry-only), and reused on a dirty rebuild. Coast, a 60 × 10 m hull per rebuild: infantry-only 0.62–0.89 s / ~50 MB (was 3.7 s / ~1 GB). Filed **CE-3828**: the VEHICLE layer's dirty rebuild costs ~1.5 s / ~670 MB (13× infantry), cause unknown.
 - ⏳ NEXT: **S-3** (the hull carve — its own copy-on-write path reusing the previous snapshot's tiles; target < 100 ms per refresh).
+
+### `2026-12-24` S-3 built (review open)
+- 🟡 **S-3 BUILT** (CE-3829, `3d32d4fda1`): `HullCarveSystem` (own sim-time loop, last published sample ≤ k·20 − 2 s, quantised, walls minus openings, swept aft / abeam) + `NavmeshCut` (copy-on-write of the infantry layer; untouched tiles copied, detail + BV shared; a new provider swapped). Coast: median ~39 ms / refresh (7 of 8 under 100 ms), 30–35 MB per refresh (filed **CE-3830**), 0 B on query threads, old snapshot byte-identical. `nv-swim-round-the-hull` PASS + 10 regressions; stepped-hash 1/4/8 equal. Seven calls in DECISIONS (CE-3829).
+- ⚠ review: 21 Fdp.Toolkits.Tests reds not yet checked against base (type-audit lists among them) + the owner's loopback fall-back — sent back to the worker; then **S-6** (CE-3831).
