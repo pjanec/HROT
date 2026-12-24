@@ -98,11 +98,17 @@ namespace Fdp.Toolkit.Navigation.Executors
         /// move's mask; ③ a goal IN the water (the terrain's water polygons, <see cref="Fdp.Toolkit.Terrain.TerrainWater"/>). ④ (he is in the water now) is <c>PathRequests</c>' — his
         /// position is the planner's to read.
         /// </summary>
+        /// <summary>⭐ CE-3824 — how far (m, vertically) a goal may lie from a craft's floor and still be ON it (a 2-D order's goal is at 0: the frame's box decides then).</summary>
+        private const float DeckGoalToleranceM = 1.5f;
+
         public static byte MaySwimOf(EntityRepository world, in MoveToParams p)
         {
             if (NavLayerSelection.MaySwim(p.LayerMask)) return 1;
-            return world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() && world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is { } terrain
-                   && Fdp.Toolkit.Terrain.TerrainWater.Of(terrain).Contains(new System.Numerics.Vector2(p.Destination.X, p.Destination.Y)) ? (byte)1 : (byte)0;
+            if (!world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() || world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is not { } terrain) return 0;
+            if (!Fdp.Toolkit.Terrain.TerrainWater.Of(terrain).Contains(new System.Numerics.Vector2(p.Destination.X, p.Destination.Y))) return 0;
+            // ⛔ a goal on a DECK over the water is not in the water (a stand spot aboard, a place behind a craft's seats)
+            return Fdp.Toolkit.Terrain.DoorStates.Of(world)?.Frames is { Count: > 0 } decks
+                   && Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(decks, p.Destination, DeckGoalToleranceM) >= 0 ? (byte)0 : (byte)1;
         }
 
         /// <summary>⭐ CE-3733 — the man's own authored default mask (<see cref="NavAgentProfile.PreferredLayerMask"/>), or 0 (the planner decides, NavLayerSelection.ForMover).</summary>

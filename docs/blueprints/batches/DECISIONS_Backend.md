@@ -5,12 +5,21 @@ related-designs:
 -->
 # DECISIONS — backend (newest at the top)
 
+## D3 (terrain's question) — should a VEHICLE ever cross a ford, and through which mechanism? · `2026-12-24` · ⏳ **OPEN — the user decides; nothing is blocked** (asked in `NOTE_Terrain_To_Backend_Sparse_Terrain_Seams.md`)
+
+| | |
+|---|---|
+| today | the vehicle layer has NO water (swimmer R3, built in CE-3824); amphibians are designed separately (Motion_Domains §5l, CE-3815: one mesh over ground + water, the water a priced area) |
+| ⭐ lean | **A — yes, a vehicle fords water no deeper than its TKB fording depth, only when ORDERED to ford** (the same `MaySwim` permission, read as "may enter water"), and as an AREA on the vehicle layer, not a link: the band's `ShallowArea` / `WadeArea` up to the type's depth, priced by its wading speed. Built WITH CE-3815 (the same water source and the same area machinery), not as a separate mechanism |
+| B | never — a truck takes a bridge or stays; only amphibians enter water |
+| what changes the lean | if fording vehicles are not wanted in any scenario yet, B costs nothing now and A stays the design for later |
+
 ## CE-3824 — swimmer S-1: four calls the build had to make · `2026-12-24` · ⏳ **TAKEN on the lean — say if any should change** (none blocks; each is folded into DESIGN_Swimmers_On_The_Navmesh §1a)
 
 | # | the question | ⭐ lean taken | the alternative |
 |---|---|---|---|
 | ① | T2: a man on a DECK over the water (z above the level + 0.1 m) whose move ends ashore — splice him through the bank or not? | **not for a KEPT man** (nobody ordered the move: `KeepAboard` 1) — he stays (unreachable), never walked off the deck into the sea; **yes for a move that may leave the deck** (ordered / not aboard) — the CE-3753 deck rule, so a beached craft's ordered men still go ashore. ⛔ Supersedes CE-3812's rail line *"ashore, kept aboard: reachable"* (it crossed 18 m of 2 m deep sea — exactly the T2 defect) | never splice a man on a deck (the literal T2 text): every ordered disembark from a beached craft without a frame path would become unreachable — a regression with no design for the replacement yet (§8.2 ① "goes by his frame" has no planner for one end aboard) |
-| ② | R1 "depth > 0": what is a cell inside a water polygon whose bed lies at or above the level? | **GROUND, if the body's bed is carved somewhere** (every carved bank has such a rim — 📐 without it the water never joined the bank: a one-cell gap); **cut, as before, if the body has no carved bed at all** (water drawn on flat ground: `FeatureKindsTests.Water_IsImpassable`, the O2 overlay rail, uncarved imports) | all such cells ground: every uncarved river becomes dry land (5 terrain rails red, men walk across rivers on flat terrains); all cut: no carved river joins its banks |
+| ② | R1 "depth > 0": what is a cell inside a water polygon whose bed lies at or above the level? | **baked at the bed's OWN height (never a water surface under it) and stamped `ShallowArea` — CLOSED to a move that may not swim, open to one that may — where the body's bed is carved somewhere** (every carved bank has such a rim: 📐 without it the water never joined the bank, a one-cell gap); **cut, as before, if the body has no carved bed at all** (water drawn on flat ground: `FeatureKindsTests.Water_IsImpassable`, the O2 overlay rail, uncarved imports). ⛔ First built as plain ground open to all: 📐 `nv-board-and-stand` red (the deck's standers pulled off a beached craft; A/B'd: band off ⇒ pass, rim off ⇒ R1/R2 pass) — closed, every cell under a water polygon stays what it was for a man who may not swim | all such cells open ground: the regression above; all cut: no carved river joins its banks |
 | ③ | R3 ① "an explicit SWIM / FORD order" — no such order exists | **a flag on the move**: MoveToLocation's `ford` (in the DTO's padding) puts `NavLayerSelection.WaterModifier` on the move's mask (the `ClimbModifier` precedent); the brain folds the bit into `NavigationIntent.MaySwim` | a new `Ford` behaviour (catalog, names, tree, resolver) for what is one bit of an existing move |
 | ④ | `nv-archipelago` on `coast` | **the closest case**: coast's lagoon island is NOT reachable from its water (measured: no path, 13 631 expansions — its banks need S-2's shore links), so the scenario fords the river's deep reach where the lagoon channel joins it; a mission-plan walker beside him takes a scenario bridge | wait for S-2 |
 

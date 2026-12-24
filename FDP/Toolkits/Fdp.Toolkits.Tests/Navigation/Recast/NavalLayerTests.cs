@@ -201,17 +201,19 @@ namespace Fdp.Toolkits.Tests.Navigation.Recast
             Assert.True(nav.IsWalkable(new Vector3(80f, 0f, 0f), (uint)NavLayerMask.Vehicle), "the land as before");
         }
 
-        /// <summary>⭐⭐ <c>CE-3824</c> (R1, §7 N13; TerrainWater.DepthAt) — A BED ABOVE THE LEVEL IS GROUND: the islet (0.3 m over the level, inside the water polygon of a carved river) is plain
-        /// walkable ground, open to every man — never a water area, and no water surface is baked beneath it (a flat surface under a raised bed would be a phantom floor); and water drawn on
-        /// FLAT ground (no carved bed anywhere) stays cut, as before. 🔴 Red-proofs: the depth test ≥ 0 ⇒ a water polygon under the islet; the carved test dropped ⇒ the flat river is walkable.</summary>
+        /// <summary>⭐⭐ <c>CE-3824</c> (R1, §7 N13; TerrainWater.DepthAt) — A BED ABOVE THE LEVEL IS GROUND, NEVER A WATER SURFACE: the islet (0.3 m over the level, inside the water polygon of a
+        /// carved river) is baked at its OWN height (no flat water surface beneath it — a phantom floor), stamped <see cref="NavDoorways.ShallowArea"/>: closed to a man who may not swim (as every
+        /// cell under a water polygon was before), open to one who may (a ford reaches the bank across such a rim); and water drawn on FLAT ground (no carved bed anywhere) stays cut, as before.
+        /// 🔴 Red-proofs: the rim baked as water at the level ⇒ a polygon under the islet; the carved test dropped ⇒ the flat river is walkable.</summary>
         [Fact]
         public void CE3824_ABedAboveTheLevel_IsGround_NeverWater()
         {
             var (world, nav) = River();
             var islet = new Vector2(0.5f, 53.5f);
             Assert.Equal(0f, TerrainWater.Of(world).DepthAt(world, islet));
-            Assert.Equal(NavDoorways.GroundArea, AreaAt(nav, new Vector3(islet, 0.3f), maxDz: 0.35f));   // ground AT the bed's height (a voxel of it)
-            Assert.True(nav.IsWalkable(new Vector3(islet, 0.3f), Man), "the islet is ground — open to a man who may not swim");
+            Assert.Equal(NavDoorways.ShallowArea, AreaAt(nav, new Vector3(islet, 0.3f), maxDz: 0.35f));   // AT the bed's height (a voxel of it), walked as the shallows
+            Assert.False(nav.IsWalkable(new Vector3(islet, 0.3f), Man), "closed to a man who may not swim, as before the band");
+            Assert.True(nav.IsWalkable(new Vector3(islet, 0.3f), Swimmer), "open to one who may");
             Assert.Equal(-1, AreaAt(nav, new Vector3(islet, -0.15f), maxDz: 0.2f));              // nothing at the level under it
             Assert.Equal(NavDoorways.SwimArea, AreaAt(nav, new Vector3(0.5f, 40.5f, -0.15f)));   // the water round it is
             var flat = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[0,0,60,60],\"groundZ\":0},\"features\":[{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\"},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[0,20],[60,20],[60,40],[0,40],[0,20]]]}}]}", "flat");
