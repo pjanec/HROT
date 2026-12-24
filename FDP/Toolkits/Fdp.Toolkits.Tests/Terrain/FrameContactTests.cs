@@ -161,6 +161,21 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(1, _carry.Contacts.Crushed);
         }
 
+        /// <summary>⭐⭐ CE-2606 — a man ALREADY inside the frame's box when it first runs (no passenger list, no embark tag: 📐 the C-130's paratroopers on the run's first
+        /// tick, before the load boarded them — all nine were crushed at t 0) is not run over: only a NEW contact counts, the frame moving INTO him. 🔴 Red-proof: the
+        /// new-contact check dropped ⇒ he is crushed.</summary>
+        [Fact]
+        public void CE2606_AManAlreadyInsideTheFrame_IsNotCrushed_OnlyAFrameMovingIntoHimCounts()
+        {
+            var man = Man(new Vector3(5f, 3f, 0f));   // inside the box from the start (it spans 0 … 10)
+            Tick();
+            Tick();
+            MoveFrameTo(0.5f);                        // it moves on a little: he is still inside where it stood
+            Tick();
+            Assert.DoesNotContain(_hits, h => h.HitEntity == man);
+            Assert.Equal(0, _carry.Contacts.Pushed + _carry.Contacts.Crushed);
+        }
+
         /// <summary>⭐ CE-2606 — a PASSENGER of the frame (in its passenger list — a paratrooper in a C-130's hold) is never pushed or crushed, even before his embark tag is
         /// set (📐 ab-c130-heavy-drop-raid: all nine crushed at t 0, before the tag). 🔴 Red-proof: the list check dropped ⇒ he is crushed.</summary>
         [Fact]
