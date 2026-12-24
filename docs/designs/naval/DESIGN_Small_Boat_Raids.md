@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none
 related-designs:
+  - DESIGN_Harbour_Raid_And_Ship_Defence.md — OWNS the raid by sea DRONES on a harbour, and its guard (DESIGN, 2026-12-24)
   - ../undersea/DESIGN_Undersea_Warfare.md — OWNS the same raid put ashore from a submarine; attack boats without a crew (DESIGN, 2026-12-24)
   - ../vehicle-tactics/DESIGN_Road_Convoy.md — the column follow (C-4) that the river column reuses (§6, boats)
   - DESIGN_Fighting_Aboard.md — the boat-versus-BOAT duel (this design's SR-10 / SR-11 are boat-versus-shore)
