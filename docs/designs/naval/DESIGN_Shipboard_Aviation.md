@@ -935,3 +935,40 @@ what makes the refusal meaningful rather than a special case.
 ⇒ ⭐ if the roll takes the RUNWAY's available run instead of the type's, the catapult acceleration **falls out of the existing formula** — no
 substituted constant, no new physics. ⚠ Unmeasured: whether `FixedWingModel.Airfield`'s roll reads `p.TakeOffRun` directly (it does at `:207` for
 the "lined up" check) and what else that number drives. ⇒ **the first thing to measure when CE-14010 starts**, not an assumption to build on.
+
+## 25. CE-14010 — measured to two sites, and §9.3's SIGN was inverted *(`2026-12-24`, aero; plan, not built)*
+
+### 25.1 The measurement §24.1 asked for
+
+| site | what it does | what a deck needs |
+|---|---|---|
+| `FixedWingModel.Airfield.cs:250` | `s.Speed = min(s.Speed + p.RollAccel·dt, Top(p))` — the ground roll, at the **TYPE's** acceleration | the **catapult's** acceleration |
+| `:207` | `if (lined && left < p.TakeOffRun * 1.05f) { backtrack and taxi }` — "is enough runway left?" against the **TYPE's** run | on a 310 m deck with a 1 500 m type this is ALWAYS true ⇒ 🔴 **a jet would taxi back and forth for ever and never roll** |
+| `r.Length` at `:140 :198 :204 :348 :446 :487 :538` | the PHYSICAL strip — geometry, lining up, the threshold, the slope | ⭐ correct as they are; a deck's physical length is exactly what they want |
+
+### 25.2 🔴 §9.3's sign was INVERTED, and the existing formula already says so
+
+§9.3 proposed *"a `LaunchAccelMps2` sized so the aircraft reaches flying speed by the bow"*, and §24.1 cheered that `RollAccel = Vr² / (2 ×
+TakeOffRun)` would make it fall out of the run. 📐 **It falls out of the wrong number:** a LARGER run gives a SMALLER acceleration. Feeding the
+catapult's 1 800 m in would make the aircraft accelerate **more gently** and roll off the bow at taxi speed.
+
+⇒ 🔒 **The correct reading: the ACCEPTANCE rule uses the run AVAILABLE (CE-14012, built); the PHYSICS uses the PHYSICAL distance.** On an assisted
+strip the roll's acceleration is `Vr² / (2 × the physical roll distance)` — which is what *"airborne by the bow"* means, and it is the same formula
+with `r.Length` where the type's run would be.
+
+### 25.3 The plan — two bounded edits, both with `r` already in scope
+
+```
+assisted := r.TakeOffRunAvailable > r.Length
+:250   accel := assisted ? max(p.RollAccel, vr² / (2 · (r.Length − LineUpM))) : p.RollAccel     // the catapult only ever ADDS
+:207   need  := assisted ? min(p.TakeOffRun, r.Length) : p.TakeOffRun                           // a deck needs its own length, not the type's
+```
+⚠ **To rail:** a fixed-wing take-off from a framed runway — `RunwayProcedureTests`' fixture, which is heavier than anything used so far in this
+programme. ⭐ The realism row is **airborne before the bow** and **never above `Top(p)`** (§9.4).
+
+### 25.4 🔒 Why this is recorded and NOT built in this session
+
+⛔ This is the **fixed-wing motion model**, and a wrong acceleration is both sim-critical and subtle — it would look like flight. ⚠ The session has
+run ~12 hours, the rail needs the heaviest fixture in the programme, and §25.2 is the **fifth** time measurement has reversed one of my own
+structural claims tonight. ⇒ ⭐ the measurement IS this row's work for now: the next session starts from two named lines and a corrected sign, not
+from a sketch. ⛔ Landing an unprovable acceleration at the end of a long session is exactly the trade this design keeps arguing against.
