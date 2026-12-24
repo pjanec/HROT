@@ -1,0 +1,54 @@
+using System.Collections.Generic;
+using Hrot.Map.Common;
+
+namespace Hrot.Map.Definitions.Tkb
+{
+    /// <summary>
+    /// ⭐ <c>CE-3841</c> (📄 docs/designs/naval/DESIGN_Vehicles_In_Water.md VW-4, §4 ③) — THE ONE TABLE of the shipped types' unprepared fording depths (m): public figures,
+    /// one line per type, so a changed figure (the user's VW-4 answer, DECISIONS_Backend) is a one-line data edit. <see cref="NedTkbBuilder.WithPhysics"/> writes the figure
+    /// into the type's <c>Gen.Locomotion</c>; a type not listed takes its class default (<c>Locomotions.FordingDepthOf</c>: wheeled 0.3, tracked 1.0).
+    /// ⏳ Values to confirm (VW-4). The band a figure falls into is the planner's business (<c>WaterCrossing.BandOf</c>, rounded DOWN to a band top), never this table's.
+    /// </summary>
+    public static class VehicleFordingDepths
+    {
+        private static readonly Dictionary<long, float> Depths = new()
+        {
+            [TkbEntityTypes.Motorcycle] = 0.3f,
+            [TkbEntityTypes.Ugv_Gun] = 0.3f,
+            [TkbEntityTypes.Ugv_Kamikaze] = 0.3f,
+            [TkbEntityTypes.Pickup_Toyota] = 0.7f,
+            [TkbEntityTypes.Technical_Hmg] = 0.7f,
+            [TkbEntityTypes.Technical_Atgm] = 0.7f,
+            [TkbEntityTypes.Technical_Dshk] = 0.7f,
+            [TkbEntityTypes.Technical_Minigun] = 0.7f,
+            [TkbEntityTypes.Technical_Zu23] = 0.7f,
+            [TkbEntityTypes.Truck_HMMWV] = 0.76f,
+            [TkbEntityTypes.Truck_HMMWV_NoCrew] = 0.76f,
+            [TkbEntityTypes.Truck_HMMWV_Observer] = 0.76f,
+            [TkbEntityTypes.Truck_HMMWV_Rws] = 0.76f,
+            [TkbEntityTypes.Truck_HMMWV_Cabin] = 0.76f,
+            [TkbEntityTypes.Truck_HMMWV_CabinRws] = 0.76f,
+            [TkbEntityTypes.Ew_DroneJammer] = 0.76f,        // a HMMWV
+            [TkbEntityTypes.Truck_DroneLauncher] = 0.76f,   // a HMMWV
+            [TkbEntityTypes.Afv_Jaguar] = 1.2f,
+            [TkbEntityTypes.AirDefence_PatriotTruck] = 1.2f,
+            [TkbEntityTypes.Tank_M1Abrams] = 1.2f,
+            [TkbEntityTypes.Tank_Leopard2] = 1.2f,
+            [TkbEntityTypes.Tank_T72] = 1.2f,
+            [TkbEntityTypes.Tank_FlameM67] = 1.2f,
+            [TkbEntityTypes.Tank_T62A] = 1.4f,
+            [TkbEntityTypes.IFV_Bradley] = 1.07f,
+            [TkbEntityTypes.Sph_M109] = 1.07f,
+            [TkbEntityTypes.Engineer_Bulldozer] = 1.0f,
+            [TkbEntityTypes.Engineer_AssaultBridgeLayer] = 1.2f,
+            [TkbEntityTypes.Engineer_FloatingBridge] = 1.2f,
+            [TkbEntityTypes.Engineer_MineClearer] = 1.2f,   // an M1 hull (M1150) — not in §4 ③; its chassis's figure
+        };
+
+        /// <summary>The type's authored fording depth (m); 0 when the table has none (⇒ the class default).</summary>
+        public static float Of(long tkbType) => Depths.TryGetValue(tkbType, out float d) ? d : 0f;
+
+        /// <summary>Every listed type (a rail reads it).</summary>
+        public static IReadOnlyDictionary<long, float> All => Depths;
+    }
+}
