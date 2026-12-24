@@ -1358,3 +1358,47 @@ moved, the only thing left to test WAS the movement.
 
 ⇒ 🔒 **R-4277 restated from this programme's own evidence: a feature is not done when its rails are green. It is done when its scenarios pass —
 and the cheap moored case first (SA-R10) is what makes the expensive moving one pass at once.**
+
+## 38. AS-BUILT — CE-14010, and a jet launches from 310 m of steel *(`2026-12-24`, aero)*
+
+✅ **`nv-carrier-jet-launch` 3 / 3** — an A-10, which needs **950 m** ashore, launches from her **310 m** deck, climbs away, and **never touches the
+water**. ⭐ That last row is the realism cue: a jet that rolls off her bow below flying speed goes into the sea, which is exactly what the wrong
+sign would have produced.
+
+| site | as built |
+|---|---|
+| `RollAccelOn` | ashore the type's own `RollAccel`; on an **assisted** strip, what reaches Vr within `CatapultShare` of her deck. `Max`, so an assist only ever ADDS |
+| the backtrack test (`:207`) | **skipped** on an assisted strip — the length rule (CE-14012) has already decided she can launch this type |
+
+### 38.1 🔴 The scenario corrected the design TWICE, after §25 had already corrected it once
+
+| what I built | what the run said |
+|---|---|
+| §25.3's `need = min(TakeOffRun, Length)` with the existing `× 1.05` | ⛔ **self-defeating**: 310 × 1.05 = 325 m can never be *left* once the aircraft lines up 20 m in ⇒ it **taxied back and forth for ever and never rolled** (probes: it crept east and stayed at deck height) |
+| reach Vr by the **end** of the deck | ⛔ **no margin** ⇒ it rolled and went **into the water at t 30 s**. ⭐ A real catapult has it flying well before the bow ⇒ `CatapultShare = 0.6` |
+
+⇒ 🔒 **Three corrections to one row, and only the first came from reading code.** §25 caught the inverted sign by measuring; the scenario caught both
+of the others, and neither was visible in a rail. ⚠ This is the row I deferred at hour 12 for being *"sim-critical and subtle"* — it was, and what
+made it safe was not more care in reading but **a scenario whose realism row is `never touches the water`.**
+
+**Gates:** `nv-carrier-jet-launch` 3/3 · **156 / 156** rails — ⭐ the LAND take-off is untouched, because the assisted branch fires only when a strip
+declares more run than it has.
+
+## 39. CE-14020 REFRAMED — the ORDER path is correct; this is an AUTHORING trap *(`2026-12-24`, aero; measured, not fixed)*
+
+📐 **`DESIGN_Air_Operations.md` §7 already rules it** — *"Move (point) → `AirPlatformMove`: fly there at the type's cruise height"* (R-278) — and
+§981-984 records that **this exact defect was found and fixed once before**: *"before it an aircraft's Move resolved to `PlatformMove`, which moves
+ON THE SURFACE — a helicopter flew down to the ground point."*
+
+📐 **And the routing exists in code:** behaviours declare `Fulfils = nameof(OrderKind.Move)` with `Classes` through the
+`ResolutionRoutingTable`, so an aircraft given a **Move ORDER** gets `AirPlatformMove` by class.
+
+⇒ 🔒 **The engine is not wrong here. My scenario named a BEHAVIOUR directly** (`kind: "behavior", behavior: "MoveToLocation"`), which bypasses order
+routing altogether — so CE-14020 is **a trap in the scenario-authoring surface, not a defect in the order path.** ⚠ My original row called it *"a
+ground move ordered on an aircraft"*, which reads as the order path and is wrong.
+
+| ⭐ what the row should now buy | |
+|---|---|
+| the fix is a **loud failure**, not routing | a ground move node given an aircraft should FAIL, not fly it into the sea — silence is what made this cost an hour |
+| ⛔ where it does NOT belong | the order→behaviour routing, which R-278 already settled and which works |
+| ⚠ why it is not built here | that guard sits in a behaviour used by everything that walks or drives; its blast radius is the whole order set, and nothing in the carrier work depends on it |

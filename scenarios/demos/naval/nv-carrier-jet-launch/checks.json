@@ -1,0 +1,55 @@
+{
+ "$doc": "docs/designs/naval/DESIGN_Shipboard_Aviation.md section 38 - an A-10 launches from a carrier's 310 m deck. CE-14012 declares her catapult as an 1800 m take-off run AVAILABLE (acceptance); CE-14010 makes the ROLL reach Vr within her PHYSICAL deck (physics). R-3130: (R) realism strict, (F) feature.",
+ "runFor": 120,
+ "golden": false,
+ "do": [
+  {
+   "name": "it is launched",
+   "at": 5,
+   "order": {
+    "who": "Jet",
+    "kind": "behavior",
+    "behavior": "AirPlatformMove",
+    "params": {
+     "target": [
+      5200.0,
+      220.0,
+      600.0
+     ],
+     "speed": 180,
+     "arrivalRadius": 50
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) it is airborne at the end",
+   "on": "field",
+   "who": "Jet",
+   "path": "FlightState.Airborne",
+   "op": "==",
+   "value": 1,
+   "atEnd": true
+  },
+  {
+   "name": "(F2) it climbed well above her deck",
+   "on": "field",
+   "who": "Jet",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 120.0,
+   "atEnd": true
+  },
+  {
+   "name": "(R1) it NEVER touches the water - a jet rolling off her bow at taxi speed goes into the sea",
+   "never": {
+    "on": "field",
+    "who": "Jet",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 1.0
+   }
+  }
+ ]
+}
