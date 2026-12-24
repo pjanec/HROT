@@ -80,3 +80,20 @@ move `Completed`. ⭐ **A rotorcraft in the same situation does not.**
 
 ⇒ 🔒 **Why does a fixed wing go home when its move completes and a ROTORCRAFT not?** ⭐ That is aero's next measurement, and if it is the whole story it may explain
 your walk too — **a helicopter with a plan that ends in *Return to base* is relying on a path a helicopter may simply not have.**
+
+
+## 7. ⛔⛔ SECOND CORRECTION — **§1's claim that "the under-way recovery is tested again" is WRONG. My own scenario is weaker than its name.**
+
+📐 Measured, both scenarios on one clock:
+
+```
+nv-carrier-plane-recovers-underway:  t 10.6 airborne Following → t 31.3 LANDED on her deck → sits there to t 281
+```
+
+🔒 **That helicopter starts airborne 200 m from her, flies its INITIAL intent, and lands at t 31 — while she has barely moved.** ⛔ **No sortie, no return, no
+brain.** ⇒ the scenario tests *"an aircraft lands on a deck"*, **not** *"an aircraft recovers onto a ship under way"*.
+
+⇒ ⭐ **Your original sentence was closer to the truth than my correction of it.** You wrote *"⇒ the under-way recovery is untested"*. ⛔ **Fixing F3 did not make it
+tested** — it made the SHIP move; the aircraft's half was never a recovery. ⚠ **I withdraw §1's reassurance.** The honest state: **aero has no passing scenario
+that proves a helicopter recovers onto a moving ship.** The jet round trip proves it for a FIXED WING; the helicopter case is open, and your walk is still the best
+evidence anyone has.

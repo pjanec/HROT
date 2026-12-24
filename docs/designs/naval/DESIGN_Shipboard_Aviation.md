@@ -2108,3 +2108,65 @@ account — *"it has no brain, so `ReturnToBase` never runs"* — is **WRONG as 
 ⚠ **Four causal accounts in one day on one row, every one of them confident, every one of them wrong.** ⭐ What kept the cost to corrections rather than wrong
 builds: each was written down as a hypothesis, each was cheap to kill, and **no code was changed on any of them.** ⛔ What it cost anyway: a wrong NOTE to another
 lane (corrected), and a design section I had to overturn an hour later.
+
+## 60. ⭐⭐⭐ THE COMPARISON TABLE — **and it convicts MY OWN feature test** *(`2026-12-24`, aero)*
+
+### 60.1 Both scenarios, one clock, no hypothesis
+
+```
+nv-carrier-plane-recovers-underway   (GREEN - "the under-way recovery")
+     t        x        z  air        phase  brain  Aboard
+  10.6   1171.4   104.01    1    Following  False   False
+  31.3   1210.0    19.54    0       Landed  False    True     ← LANDED at t 31
+ 281.5   1210.0    19.54    0       Landed  False    True     ← and sits there
+
+nv-carrier-heli-returns-after-she-moved   (RED)
+  20.9   1180.7    19.54    1    TakingOff  False    True
+  60.4   1860.3    95.00    1    Completed  False   False     ← move done
+ 282.0   1860.3    95.00    1    Completed  False   False     ← and sits there, AIRBORNE
+```
+
+### 60.2 ⛔⛔ What it convicts — **my own scenario does not test what its name says**
+
+🔒 **The GREEN helicopter never "recovers" at all.** It starts **airborne 200 m from her**, flies its INITIAL navigation intent, and **lands at t 31** — while she
+has barely moved. ⛔ **There is no sortie, no return, and no brain.** ⇒ **`nv-carrier-plane-recovers-underway` tests *"an aircraft lands on a deck"*, not
+*"an aircraft RECOVERS onto a ship under way"*.**
+
+⚠⚠ **And I told ui the opposite** — *"the under-way recovery is tested again"* — in a NOTE, today. ⭐ **Corrected in that note.** 🔒 `R-4277` says a feature works
+when its scenarios pass; ⛔ **a scenario that passes while testing something weaker than its name is worse than no scenario**, because it buys false confidence —
+and it bought mine.
+
+### 60.3 ⭐ What is now solidly known
+
+| | |
+|---|---|
+| ✅ **an aircraft with no brain that COMPLETES a move just sits** — airborne, forever | both scenarios, every sample |
+| ✅ **neither helicopter scenario exercises a return-to-base at all** | the green one lands off its initial intent; the red one never starts one |
+| ✅ **the JET round trip (§51) DOES fly a full sortie and recover** — launch, 3 km out, back, down on her deck at t 269.9 | its own trace |
+| ⛔ **why the jet comes home and these do not is STILL OPEN** | ⚠ and I will not guess it a fifth time |
+
+### 60.4 The next measurement, named precisely
+
+⭐ Run the **same table** against `nv-carrier-jet-round-trip` — the one case that demonstrably returns. ⭐ Its `brain` / `Aboard` / `phase` columns at the moment
+its outbound move completes are the whole question: **something there starts a recovery, and in the helicopter cases nothing does.** ⛔ No code until that row exists.
+
+### 60.5 ⛔ The jet row is NOT measured — the probe went VOID, and the instrument is the problem
+
+📐 Attempted twice. ⛔ **`t` stayed at `0.0` for every sample** — the sim never advanced, so the run says **nothing** about the jet:
+
+```
+jet 1001 | the ONE case that demonstrably returns
+   0.0   1110.0    19.54    1         Idle  False   False     ← and 14 more identical samples
+```
+
+⚠ **Four failures on this hand-rolled probe in one evening**: an HTTP **409** on the load, the wrong entity key (`data` is a LIST), the wrong order params
+(`Location`/`Speed`, not `target`/`speed`), and now a **sim that never started**.
+
+| ⭐ the lesson for the next session | |
+|---|---|
+| ⭐⭐⭐ **`scripts/scenario-regression.sh` already does all of this correctly** — load, wait for the gate, play, replay the `do` rows in SIM time, judge | ⛔ my probe re-implements it badly, and every defect in it costs a 6-minute cycle |
+| ⭐⭐ **so put the question in the SCENARIO, not in a probe** | ⭐ an `expect` row with `after`/`never` can ask *"is it still airborne at t 200?"* as well as any sampler, and the harness guarantees the run actually RAN (`steps`, `simEnd`) |
+| ⚠ **the one thing the harness cannot give is `hasBrain`** | ⭐ that is the only reason to reach for the API at all — and `GET /entities/{id}/brain` works fine; it was everything AROUND it that failed |
+
+⇒ 🔒 **`CE-14032`'s next step is unchanged and still unmeasured**: the jet's `brain` / `Aboard` / `phase` at the moment its outbound move completes.
+⛔ **Nothing about the jet may be asserted from this evening's runs.**
