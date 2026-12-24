@@ -256,7 +256,7 @@ namespace Fdp.Toolkit.Motion
             {
                 var tf = repo.GetComponentRO<SimTransform>(e);
                 bool slot = repo.IsComponentTypeRegistered<DisplaySlot>() && repo.HasComponent<DisplaySlot>(e);   // a formation flies ONE line: it begins at the first waypoint, not at each aircraft
-                display = DisplayFigures.Compile(slot && _waypoints[0].HeightAgl <= 0f ? _waypoints[0].Position : tf.Position, System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitX, tf.Rotation), _waypoints, loop, in p,
+                display = DisplayFigures.Compile(slot ? null : (System.Numerics.Vector3)tf.Position, System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitX, tf.Rotation), _waypoints, loop, in p,
                     terrain == null ? null : terrain.GroundHeightAt, out string why);
                 if (display == null) Fdp.Core.Logging.FdpLog<AirMotionSystem>.Warn("[AIR] route {0}: its figures are not flown - {1}", intent.RouteEntityId, why);
             }

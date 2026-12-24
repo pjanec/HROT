@@ -48,7 +48,7 @@ namespace Fdp.Toolkit.Tests.Motion
         [InlineData(RouteFigure.BarrelRoll, 0f, 0f, 0f, 1f)]
         [InlineData(RouteFigure.Loop, 1000f, 0f, 0f, 1f)]
         [InlineData(RouteFigure.Immelmann, 1000f, 0f, 1000f, -1f)]
-        [InlineData(RouteFigure.SplitS, 1300f, 0f, -1300f, -1f)]
+        [InlineData(RouteFigure.SplitS, 1400f, 0f, -1400f, -1f)]
         [InlineData(RouteFigure.HalfCuban, 1000f, 0f, 0f, -1f)]
         [InlineData(RouteFigure.KnifeEdge, 0f, -1f, 0f, 1f)]
         [InlineData(RouteFigure.Inverted, 0f, 0f, 0f, 1f)]
@@ -104,6 +104,34 @@ namespace Fdp.Toolkit.Tests.Motion
         {
             Assert.Null(Line(out string why, Wp(0, 0, height), Wp(3000, 0, height, figure, size), Wp(9000, 0, height)));
             Assert.Contains(says, why);
+        }
+
+        /// <summary>Every air-show scenario's routes can be flown by the MB-339 as they are written (over ground at 100 m). 🔴 Red-proof: a loop of 600 m in one ⇒ refused, with its g.</summary>
+        [Fact]
+        public void CE19000_TheAirShowScenarios_CanBeFlown()
+        {
+            var dir = new System.IO.DirectoryInfo(AppContext.BaseDirectory);
+            while (dir != null && !System.IO.Directory.Exists(System.IO.Path.Combine(dir.FullName, "scenarios", "demos", "air"))) dir = dir.Parent;
+            var mb339 = FlightParams.From(new FlightParamsDto { MaxSpeedMps = 245f, CruiseSpeedMps = 165f, StallSpeedMps = 42f, MaxBankDeg = 60f, ClimbMps = 33f, HoverHeightM = 300f, AccelMps2 = 4f, MaxG = 7.3f, RollRateDeg = 200f });
+            int routes = 0;
+            foreach (string folder in System.IO.Directory.GetDirectories(System.IO.Path.Combine(dir!.FullName, "scenarios", "demos", "air"), "as-*"))
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(folder, "scenario.json")));
+                foreach (var e in doc.RootElement.GetProperty("entities").EnumerateObject())
+                {
+                    if (!e.Value.TryGetProperty("RoutePlan", out var plan)) continue;
+                    var way = new List<NavRouteWaypoint>();
+                    foreach (var w in plan.GetProperty("Waypoints").EnumerateArray())
+                    {
+                        float F(string n) => w.TryGetProperty(n, out var v) ? v.GetSingle() : 0f;
+                        way.Add(new NavRouteWaypoint(new Vector3(F("X"), F("Y"), F("Z")), F("TargetSpeed"), RouteWaypointKind.Pass, F("HeightAgl"), RouteHold.None, 0f, 0)
+                            { Figure = w.TryGetProperty("Figure", out var f) ? Enum.Parse<RouteFigure>(f.GetString()!) : default, FigureSizeM = F("FigureSizeM"), FigureAngleDeg = F("FigureAngleDeg") });
+                    }
+                    Assert.True(DisplayFigures.Compile(null, Vector3.UnitX, way, false, in mb339, static (_, _) => 100f, out string why) != null, $"{System.IO.Path.GetFileName(folder)}: {why}");
+                    routes++;
+                }
+            }
+            Assert.True(routes > 0);
         }
 
         private Entity Plane(Vector3 at, DisplaySlot? slot = null, uint own = 0)

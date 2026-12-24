@@ -48,15 +48,15 @@ namespace Fdp.Toolkit.Motion
             return false;
         }
 
-        /// <summary>The line of <paramref name="waypoints"/>, flown from <paramref name="from"/> (heading <paramref name="nose"/>; joined by a turn when it is not at the first waypoint). Null with <paramref name="why"/> when it cannot be flown.</summary>
-        public static AirPath? Compile(Vector3 from, Vector3 nose, IReadOnlyList<NavRouteWaypoint> waypoints, bool loop, in FlightParams p, Func<float, float, float>? ground, out string why)
+        /// <summary>The line of <paramref name="waypoints"/>, flown from <paramref name="start"/> (heading <paramref name="nose"/>; joined by a turn when it is not at the first waypoint; null = the line begins at the first waypoint). Null with <paramref name="why"/> when it cannot be flown.</summary>
+        public static AirPath? Compile(Vector3? start, Vector3 nose, IReadOnlyList<NavRouteWaypoint> waypoints, bool loop, in FlightParams p, Func<float, float, float>? ground, out string why)
         {
             why = "";
             ground ??= static (_, _) => 0f;
             int n = waypoints.Count;
             if (n < 2) { why = "a display route needs at least two waypoints"; return null; }
             var at = new Vector3[n];
-            for (int i = 0; i < n; i++) { var w = waypoints[i]; at[i] = w.HeightAgl > 0f ? w.Position with { Z = ground(w.Position.X, w.Position.Y) + w.HeightAgl } : w.Position; }
+            for (int i = 0; i < n; i++) { var w = waypoints[i]; float under = ground(w.Position.X, w.Position.Y); at[i] = w.HeightAgl > 0f ? w.Position with { Z = under + w.HeightAgl } : w.Position.Z > under + 0.5f ? w.Position : w.Position with { Z = under + (p.HoverHeightM > 0f ? p.HoverHeightM : 300f) }; }
 
             var line = new Line();
             var smoke = new List<AirSmokeSwitch>();
@@ -68,7 +68,7 @@ namespace Fdp.Toolkit.Motion
             Vector2 Head(int i) => waypoints[i].Figure != RouteFigure.None && (i > 0 || loop) ? Dir(at[(i + n - 1) % n], at[i]) : i < n - 1 ? Dir(at[i], at[i + 1]) : loop ? Dir(at[i], at[0]) : Dir(at[i - 1], at[i]);
 
             var pos = at[0]; var head = Head(0);
-            var flat = new Vector2(nose.X, nose.Y);
+            var from = start ?? pos; var flat = start == null ? head : new Vector2(nose.X, nose.Y);
             line.Add(from, new Vector3(flat.LengthSquared() > 1e-6f ? Vector2.Normalize(flat) : head, 0f), Vector3.UnitZ);
             legSpeed.Add((0f, V(0)));
             if (Vector2.Distance(Xy(from), Xy(at[0])) > StepM) Leg(line, at[0], head, TurnRadius(V(0)), V(0));
