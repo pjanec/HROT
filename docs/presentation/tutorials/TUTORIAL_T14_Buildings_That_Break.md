@@ -50,4 +50,4 @@ Walked through the editor UI only (`POST /ui/input` with `mapClick` / `mapView`)
 ## 3. The answer keys
 
 `scenarios/tutorials/tut-14-buildings-that-break` — W1–W4 the window (gw-shoot-the-window's rows), B1–B3 the breach (bd-destruction act (a)),
-R1–R2 realism: neither breacher is beside the charge before it bursts.
+R1–R2 realism: neither breacher is beside the charge before it bursts. ⭐ **PASS 9/9** (`scripts/scenario-regression.sh`, 40 s: the pane breaks at 0.35 s, the charge bursts at 4.45 s, both men inside at 23.3 s).
