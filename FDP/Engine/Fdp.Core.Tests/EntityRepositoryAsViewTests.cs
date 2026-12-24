@@ -8,8 +8,6 @@ namespace Fdp.Tests
 {
     public class EntityRepositoryAsViewTests
     {
-        [ComponentId(190)]
-        public struct TestPosition { public float X, Y; }
         [ComponentId(191)]
         public record TestManagedData { public string Name { get; set; } = string.Empty; }
 
@@ -42,18 +40,18 @@ namespace Fdp.Tests
         public void GetComponentRO_WorksThroughInterface()
         {
              using var repo = new EntityRepository();
-             repo.RegisterUnmanagedComponent<TestPosition>();
+             repo.RegisterUnmanagedComponent<SimTransform>();
              var e = repo.CreateEntity();
              
-             var pos = new TestPosition { X = 10, Y = 20 };
+             var pos = new SimTransform { Position = new WorldPoint(10f, 20f, 0f) };
              // Call internal method directly (accessible via InternalsVisibleTo)
              repo.AddUnmanagedComponent(e, pos);
              
              var view = (ISimulationView)repo;
-             ref readonly var p = ref view.GetComponentRO<TestPosition>(e);
+             ref readonly var p = ref view.GetComponentRO<SimTransform>(e);
              
-             Assert.Equal(10, p.X);
-             Assert.Equal(20, p.Y);
+             Assert.Equal(10, p.Position.X);
+             Assert.Equal(20, p.Position.Y);
         }
         
         [Fact]
