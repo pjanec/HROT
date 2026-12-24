@@ -26,7 +26,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             var assets = BuriedTestWorld.Assets();
             var parts = FeatureExpander.OfKind(TerrainFeature.Ground, "up", template, 90f, pad, 1, at, new[] { at }, flat, assets, Array.Empty<string?>());
             string doc = OverlayExpansion.WorldDocument(flat, parts).ToJsonString();
-            var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat.Height);
+            var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat);
             overlay.AttachOverlayJson(doc);
             return TerrainWorldMerge.Merge(flat, overlay);
         }
@@ -121,7 +121,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             var parts = FeatureExpander.OfKind(TerrainFeature.Ground, "up", template, 90f, 0f, 1, Vector2.Zero, new[] { Vector2.Zero }, flat, assets, Array.Empty<string?>()).ToList();
             parts.AddRange(FeatureExpander.OfKind(TerrainFeature.Ground, "hill", "raise", 0f, 3f, 1, new Vector2(-10, 25), new[] { new Vector2(-10, 25), new Vector2(10, 25), new Vector2(10, 35), new Vector2(-10, 35) }, flat, assets, Array.Empty<string?>()));
             string doc = OverlayExpansion.WorldDocument(flat, parts).ToJsonString();
-            var ov = TerrainWorldParser.Parse(doc, flat.Name, assets, flat.Height); ov.AttachOverlayJson(doc);
+            var ov = TerrainWorldParser.Parse(doc, flat.Name, assets, flat); ov.AttachOverlayJson(doc);
             var w = TerrainWorldMerge.Merge(flat, ov);
             var eye = new Vector3(0f, 30f, w.GroundHeightAt(0f, 30f) + 1.6f);
             var shaft = Assert.Single(w.Buried, v => v.Building == Index(w, "/entrance"));

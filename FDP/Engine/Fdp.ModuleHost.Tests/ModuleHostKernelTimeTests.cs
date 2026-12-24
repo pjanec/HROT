@@ -166,7 +166,8 @@ namespace Fdp.ModuleHost.Tests
             public long TimelineEpoch { get; set; }
         }
 
-        [ComponentId(107)] private struct StepProbe { public int Value; }
+        // ⭐ CE-16024 — the PRODUCTION SimTransform, not a fixture (bare repository, no systems,
+        //   no type-keyed registry; see DESIGN_Tests_Use_Production_Components §4a).
 
         /// <summary>A 10 Hz background module that records the sim time of each run and, after <see cref="SleepMs"/>, writes
         /// its run count into the probe entity through its command buffer (applied at harvest).</summary>
@@ -186,7 +187,7 @@ namespace Fdp.ModuleHost.Tests
                 lock (RunAt) RunAt.Add(repo.HasSingletonUnmanaged<GlobalTime>() ? repo.GetSingletonUnmanaged<GlobalTime>().TotalTime : -1);
                 if (SleepMs > 0) System.Threading.Thread.Sleep(SleepMs);
                 int n = System.Threading.Interlocked.Increment(ref _runs);
-                if (!Probe.IsNull) view.GetCommandBuffer().SetComponent(Probe, new StepProbe { Value = n });
+                if (!Probe.IsNull) view.GetCommandBuffer().SetComponent(Probe, new SimTransform { Position = new WorldPoint(n, 0f, 0f) });
             }
         }
 
@@ -194,10 +195,10 @@ namespace Fdp.ModuleHost.Tests
         {
             var world = new EntityRepository();
             world.RegisterComponent<GlobalTime>();
-            world.RegisterComponent<StepProbe>();
+            world.RegisterComponent<SimTransform>();
             world.SetSingletonUnmanaged(new GlobalTime());
             var probe = world.CreateEntity();
-            world.AddComponent(probe, new StepProbe());
+            world.AddComponent(probe, new SimTransform());
             var kernel = new ModuleHostKernel(world, new EventAccumulator());
             var clock = new ScriptedClock();
             var module = new SlotModule { SleepMs = sleepMs, Probe = probe };
@@ -248,9 +249,9 @@ namespace Fdp.ModuleHost.Tests
             Step(kernel, clock, 1f / 60f);                  // step 1: dispatched
             System.Threading.Thread.Sleep(200);             // the job is long finished
             for (int p = 0; p < 5; p++) Step(kernel, clock, 0f);
-            Assert.Equal(0, world.GetComponentRO<StepProbe>(module.Probe).Value);   // ⛔ held over the pause
+            Assert.Equal(0, world.GetComponentRO<SimTransform>(module.Probe).Position.X);   // ⛔ held over the pause
             Step(kernel, clock, 1f / 60f);                  // step 2: harvested
-            Assert.Equal(1, world.GetComponentRO<StepProbe>(module.Probe).Value);
+            Assert.Equal(1, world.GetComponentRO<SimTransform>(module.Probe).Position.X);
             kernel.Dispose(); world.Dispose();
         }
 
@@ -263,7 +264,7 @@ namespace Fdp.ModuleHost.Tests
             var (kernel, world, clock, module) = SteppedKernel(sleepMs: 150);
             Step(kernel, clock, 1f / 60f);                  // step 1: dispatched, still running
             Step(kernel, clock, 1f / 60f);                  // step 2: waits for it
-            Assert.Equal(1, world.GetComponentRO<StepProbe>(module.Probe).Value);
+            Assert.Equal(1, world.GetComponentRO<SimTransform>(module.Probe).Position.X);
             kernel.Dispose(); world.Dispose();
         }
 
@@ -291,7 +292,7 @@ namespace Fdp.ModuleHost.Tests
             thread.Start();
             Assert.True(thread.Join(TimeSpan.FromSeconds(10)), "the step deadlocked on the caller's synchronisation context");
             Assert.Null(failure);
-            Assert.Equal(1, world.GetComponentRO<StepProbe>(module.Probe).Value);
+            Assert.Equal(1, world.GetComponentRO<SimTransform>(module.Probe).Position.X);
             kernel.Dispose(); world.Dispose();
         }
 
@@ -311,11 +312,11 @@ namespace Fdp.ModuleHost.Tests
             var (kernel, world, clock, module) = SteppedKernel(sleepMs: 100);
             for (int i = 0; i < 6; i++) Step(kernel, clock, 1f / 60f);   // runs dispatched on the old timeline
             clock.Total = 0; clock.Frame = 0;                          // the snap (a load)
-            int before = world.GetComponentRO<StepProbe>(module.Probe).Value;
+            float before = world.GetComponentRO<SimTransform>(module.Probe).Position.X;
             System.Threading.Thread.Sleep(250);
             Step(kernel, clock, 0f);                                   // the new timeline begins (paused)
             Step(kernel, clock, 1f / 60f);                             // first step: the old job harvested — and discarded
-            Assert.Equal(before, world.GetComponentRO<StepProbe>(module.Probe).Value);
+            Assert.Equal(before, world.GetComponentRO<SimTransform>(module.Probe).Position.X);
             kernel.Dispose(); world.Dispose();
         }
 
@@ -329,12 +330,12 @@ namespace Fdp.ModuleHost.Tests
         {
             var (kernel, world, clock, module) = SteppedKernel(sleepMs: 100);
             for (int i = 0; i < 6; i++) Step(kernel, clock, 1f / 60f);   // runs dispatched on the old timeline
-            int before = world.GetComponentRO<StepProbe>(module.Probe).Value;
+            float before = world.GetComponentRO<SimTransform>(module.Probe).Position.X;
             kernel.ResumeAfterRestore(new FdpEventBus(), slotsRan: true);  // the world was put back — no clock snap
             System.Threading.Thread.Sleep(250);
             Step(kernel, clock, 0f);                                   // a paused frame
             Step(kernel, clock, 1f / 60f);                             // first step: the old job harvested — and discarded
-            Assert.Equal(before, world.GetComponentRO<StepProbe>(module.Probe).Value);
+            Assert.Equal(before, world.GetComponentRO<SimTransform>(module.Probe).Position.X);
             kernel.Dispose(); world.Dispose();
         }
 

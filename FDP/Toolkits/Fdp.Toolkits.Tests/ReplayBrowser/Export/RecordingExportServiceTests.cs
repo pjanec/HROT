@@ -1106,7 +1106,9 @@ namespace Fdp.Toolkit.ReplayBrowser.Export
             public BitMask512 GetConsumedComponentsMask()
             {
                 var mask = new BitMask512();
-                mask.SetBit(297); // HarnessVelocity component ID (renumbered from 203 → 297, see FdpRecordingHarness.cs)
+                // ⭐ CE-16024 / R-16000 — the id comes from the TYPE, never a literal. The comment this
+                //   replaced recorded a renumbering (203 → 297), which is exactly what a magic number costs.
+                mask.SetBit(ComponentTypeRegistry.GetId(typeof(HarnessVelocity)));
                 return mask;
             }
 

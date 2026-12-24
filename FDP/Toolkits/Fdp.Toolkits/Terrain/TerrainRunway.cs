@@ -63,9 +63,11 @@ namespace Fdp.Toolkit.Terrain
         /// ⭐ It is otherwise an ordinary <see cref="TerrainRunway"/> — every consumer (the EQS generators, the claim, <c>ReturnToBase</c>, the
         /// length rules, the editor's warnings) keeps taking one and needs no change (SA-R5).
         /// </summary>
-        public TerrainRunway(string label, Entity frame, Vector3 localA, Vector3 localB, float width, float takeOffRun = 0f, float landingRun = 0f)
+        public TerrainRunway(string label, Entity frame, Vector3 localA, Vector3 localB, float width, float takeOffRun = 0f, float landingRun = 0f,
+                             Vector3[]? localSpots = null)
             : this(label, localA, localB, width)
         {
+            if (localSpots is { Length: > 0 }) { _localSpots = localSpots; _deckSpots = new Vector3[localSpots.Length]; }
             if (takeOffRun > 0f) TakeOffRunAvailable = takeOffRun;
             if (landingRun > 0f) LandingRunAvailable = landingRun;
             Frame = frame;
@@ -92,9 +94,17 @@ namespace Fdp.Toolkit.Terrain
         /// a reader still sees one unchanging runway for the whole of its solve.</para>
         /// <para>⚠ A runway of the TERRAIN (<see cref="Frame"/> null) is never reposed; calling this on one does nothing.</para>
         /// </summary>
+        /// <summary>⭐⭐ <c>CE-14013</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §31) — her PARKING SPOTS, posed where she lies now; empty
+        /// for a land runway, which uses its pads instead. ⛔ A framed runway has no pads (CE-14021), so these are a deck's ONLY parking.</summary>
+        public System.ReadOnlySpan<Vector3> DeckSpots => _deckSpots is null ? default : _deckSpots.AsSpan(0, _deckSpots.Length);
+        private readonly Vector3[]? _localSpots;
+        private readonly Vector3[]? _deckSpots;
+
         public void Repose(in FramePose pose)
         {
             if (Frame.IsNull) return;
+            if (_localSpots is { } ls && _deckSpots is { } ds)
+                for (int i = 0; i < ls.Length; i++) ds[i] = pose.ToWorld(ls[i]);   // ⭐ R-2084: in place, no allocation per fill
             A = pose.ToWorld(_localA);
             B = pose.ToWorld(_localB);
             var d = new Vector2(B.X - A.X, B.Y - A.Y);

@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-24 (V-0 MEASURED — CE-3839: the plan does NOT work as written on coast; §12) · 2026-12-24 (revision 2 — the independent review's 13 findings resolved in place, §11) · 2026-12-24 (first version — backend; CE-3837 vehicle fording + CE-3815 amphibians, one design; R-3132)
-build-state: ⛔ HELD AT V-0 (CE-3839, §12) — coast's river banks are cut 1 : 1 by the importer (`WaterBedCarver.BankSlope`), so NO bank joins the land to the bed on the vehicle layer except the beach / estuary; V-2 does not start until the bank question (DECISIONS_Backend CE-3839) is answered. Before: READY-TO-BUILD — all 13 review findings resolved (§11); tasks in §9 (ids allocated when built), V-0 (a measurement) FIRST and it gates V-2; three questions for the user in DECISIONS_Backend.md (VW-6a, VW-13, VW-4 values) — the design proceeds on the leans
+build-state: (V-0 resolved §13, `2026-12-24`) ⛔ HELD AT V-0 (CE-3839, §12) — coast's river banks are cut 1 : 1 by the importer (`WaterBedCarver.BankSlope`), so NO bank joins the land to the bed on the vehicle layer except the beach / estuary; V-2 does not start until the bank question (DECISIONS_Backend CE-3839) is answered. Before: READY-TO-BUILD — all 13 review findings resolved (§11); tasks in §9 (ids allocated when built), V-0 (a measurement) FIRST and it gates V-2; three questions for the user in DECISIONS_Backend.md (VW-6a, VW-13, VW-4 values) — the design proceeds on the leans
 current-answer: ⭐ §12 (V-0's verdict — read FIRST) · §1 (the rules VW-1…VW-14) · §3 (the diagrams) · §4 (the design values) · §9 (the tasks and their scenarios) · §11 (the review, resolved)
 stale-below: nothing
 known-rot: none
@@ -341,7 +341,7 @@ flat) · water drawn on flat, uncarved ground — cut, impassable to every vehic
 | **V-3** ⚠ PART BUILT CE-3842 (§9b) | backend | `NavLayerSelection.For` band bits from `Locomotion` · `IsVehicleWater` closed in the base `PassFilter`, `WithFording` (Opens + CostOf) · `FilterFor` on the composed key · solver `planMask` + `InBand` by layer · `PathRequests` ④ for a vehicle · `MaySwimOf` ③ people and floaters | unordered truck: no path across the ford river, a path across a brook; ordered: through the ford; the band bits present on a node with no `VehicleParams`; a tracked + woods + band + order mask keeps all four in its filter; EQS / placement / cover / the default filter never open 16–35; a truck's goal in water does not open a ford; 0 B per warm query |
 | **V-6** | backend | VW-13: measure the road graph at a road ford; judge its water edges by `WaterCrossing` (per the user's answer) — ⭐ BEFORE V-4 | an unordered car on a road-ford river: routed round; a tank: per the answer |
 | **V-4** | backend | the hull step (VW-9 ① entry, ② every step, VW-14 the cell predicate), speed caps | a truck steps in on a Water leg, never past a 1.4 m cell; a truck placed at 1.6 m drives shallower, never deeper; speed ≤ 2 m/s at 0.9 m; a car crosses a brook too narrow for a cell; 0 B per steady frame; read-check clean |
-| **V-5** | terrain | VW-7a: streams as water (`stream`, 3 m, 1 : 3, 0.5 m) + a brook on coast (5 m wide, 0.4 m, crossing the west tertiary road under a small bridge) | (terrain's rails) the brook imports, `IsBrook` true, the river false |
+| **V-5** ⭐ BUILDING CE-5105 — [DESIGN_Water_And_Boats §3c](DESIGN_Water_And_Boats.md) (brooks as ~20 m reaches, one still level each; banks 1 : 3; a brook never crosses an on-ground road) | terrain | VW-7a: streams as water (`stream`, 3 m, 1 : 3, 0.5 m) + a brook on coast (5 m wide, 0.4 m, crossing the west tertiary road under a small bridge) | (terrain's rails) the brook imports, `IsBrook` true, the river false |
 | **V-7** | terrain | B5 ⑥ / Z-D8 call `WaterCrossing` (NOTE_Backend_To_Terrain_Ford_Rule) | (terrain's) the outer mesh fords the same reach the fine one does |
 | **A-1** | backend | the first amphibious type, **AAV7A1** (`Amphibious`, `Tracks`, float 1.1 m, 3.6 m/s, beam 3.3 m); `TerrainMobility` gains `Amphibious` (`SimVehicleDef.cs:3`, mapped in `NedTkbBuilder.cs:190-195`); `MotionModelTable` row → null; `Locomotions.HasTracks`; VW-11a's sites: `PossessionStation.cs:1783`, `FollowCameraDriver.cs:204`, `SoundSources.cs:626`, `SoundEmissionSystem.cs:195`, `CarKinematicsSystem.cs:326`, `NavLayerSelection.cs:140`, `FrameContacts.cs:186`, `ContactBreach.cs:223`, `StochasticUnitFill.cs:137`, `DirectorDrafts.cs:40`, `PlayableBirth.cs:26` (each: running gear ⇒ `HasTracks`, ground vehicle ⇒ + Amphibious) | it spawns, is possessable with the tracked scheme, sounds and breaches as tracked; its path crosses the deep reach in ONE query, entering and leaving at gentle banks |
 | **A-2** | backend | the afloat regime (VW-10, §5) | with sea state 0 its z = level − 1.1 ± 0.05; no z jump > 0.1 m at the switch; 0 B per frame |
@@ -448,3 +448,18 @@ CE-3599 clip), no longer by whole cells' centres. ⇒ VW-14's sentence *"the cel
 describe one edge: drone measured a half-cell gap / overlap at every shoreline cell ([NOTE_Drone_To_Backend_Bank_Cut_Band_Mismatch](../../blueprints/batches/NOTE_Drone_To_Backend_Bank_Cut_Band_Mismatch.md)).
 When V-2 resumes, `VehicleWater` and `WaterCrossing.IsWaterCell` take whatever edge the band adopts in answer to that NOTE (lean there: any-wet cells, the
 water's triangles clipped by the same clip) — ⛔ never a third edge of their own; backend sends drone a NOTE then (coordinator, `2026-12-24`).
+
+## 13. V-0 resolved — no global bank change *(user, `2026-12-24`, CE-3839)*
+
+> 🔒 *"i am still not convinced. bigger rives arent fordable everywhere - only where they are truly shallow, which is usually where some road features are. small brooks are not deep so they should not need cutting. so where that cutting really help?"* · *"agreed, record it and continue fording. and tell terrain lane to check for brook imports."*
+
+⛔ **SUPERSEDES §12's lean** (cut every shallow body's bank 1 : 3). Where a vehicle fords, and how it gets in:
+
+| water | how a vehicle gets in | task |
+|---|---|---|
+| a big river | only where it is truly shallow — in real data, where a ROAD crosses: the road's posts are kept uncarved (`WaterBedCarver.cs` `roadLock`) and its corridor levelled at import | **V-6** routes the road graph through them (and measures that the kept road surface is drivable at the ford's depth) |
+| a brook | carved as a shallow channel with drivable banks BY THE STREAM IMPORT (terrain lane, V-5) — never by changing the river carve | V-5 (terrain); `NOTE_Backend_To_Terrain_Brook_Import.md` |
+| off-road on a big river | ⛔ not fordable unless the terrain data says it is shallow there with a gentle bank (realistic) | — |
+| the `coast` TEST ford (synthetic, no road) | its water body gets an authored gentler bank (a per-body bank slope in the test input) so V-2 … V-4 and the vf-* scenarios have a place to test | **V-0b** (new): the per-body authored bank slope in the importer (`WaterBedCarver.BankSlope` → the body's own value, the constant the default; a cross-lane edit to terrain's importer, said in the commit + a note) and `CoastSynth`'s ford body set to 1 : 3 |
+
+⇒ V-2 … V-4 proceed on that basis; `vf-truck-ford-ordered` runs at the coast ford (V-0b), `vf-convoy-takes-bridge` unchanged, `vf-hmmwv-too-deep` at the deep reach, `vf-tank-brook-car-round` waits on V-5's brooks.
