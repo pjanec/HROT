@@ -52,6 +52,11 @@ namespace Hrot.Editor.DebugApi
                 ["navActive"] = io.NavActive,
                 ["anyPopupOpen"] = ImGuiNET.ImGui.IsPopupOpen("", ImGuiNET.ImGuiPopupFlags.AnyPopupId | ImGuiNET.ImGuiPopupFlags.AnyPopupLevel),
                 ["hoveredWindow"] = ImGuiNET.ImGui.IsWindowHovered(ImGuiNET.ImGuiHoveredFlags.AnyWindow),
+                // ⭐⭐ CE-18020 — is the pointer over an ITEM, or merely over a window? 📌 The distinction CE-18018 turned on: a control can be
+                //   drawn, have a published rectangle, and still not hit-test (it was clipped). `hoveredWindow` says only that SOME window is
+                //   under the pointer; this says whether anything CLICKABLE is.
+                ["anyItemHovered"] = ImGuiNET.ImGui.IsAnyItemHovered(),
+                ["anyItemActive"] = ImGuiNET.ImGui.IsAnyItemActive(),
             };
 
             return UiOk(new JsonObject
