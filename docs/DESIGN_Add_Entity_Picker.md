@@ -1090,6 +1090,40 @@ T-72` with an icon. *Map Graphics… → Area* ⇒ the area tool is armed, no si
 | ✅ live walk `2026-12-13` (editor under Xvfb, `test-move`) | *Add Entity ▸ Friendly… ▸ Units ▸ Infantry Squad*: switch ON ⇒ the ORBAT (`GET /panels/editor_shared_orbat`, chevron opened) shows *Infantry Squad 1* with **9 men** — Leader, A / B Team Leader, Automatic Rifleman, Grenadier, Rifleman each; the switch OFF (a second squad) ⇒ *Infantry Squad 2*, no chevron, +1 entity; the switch stayed OFF for the next open (session memory); `POST /scenario/save` + `POST /scenario/load/edit` ⇒ 49 entities again, the same 9 men, **no duplicate names**. Side-by-side with the mockup: the Men text and the switch row (checkbox, label, blue info mark, own row above *Place on map*) match; the picker's own button order is unchanged (R-4393) |
 | rails | `AddEntityActionTests.CE4953_W1_*` (the mark reaches the armed point tool ON, not OFF, not for a type that cannot have men; offered for a squad, not for a person / tank / child-blueprint platoon; the Men fact follows the switch) · `WithItsMenSwitchFrameRail` (the real gallery under Xvfb: the switch row measured — own row, left edge, one frame high, the info mark on the same row — squad only; ON/OFF → *Place on map* → the armed JSON) |
 
+### 2k.2a The men choice grows a third option — *as one unit* *(ui, `2026-12-24`; CE-6628, found walking tutorial T18 CE-13182, R-4436; build-state: BUILT)*
+
+📐 **The gap:** an author could not place a platoon as ONE aggregate (stochastic) unit. *with its men* OFF placed an empty unit with no
+`AggregateUnit`, and the Unit tab's Resolution section (DESIGN_Stochastic_Unit_UI UI-1) is shown only for a unit that already carries one; the
+live write cannot add it (`EcsPatchContext.GetUnmanagedComponent` is `GetComponentRW` — it throws on a missing component). **The creation patch
+can** (`ListPatchContext` starts from a default), so the place to decide it is the placement.
+
+**INVENTORY** (grep `WithItsMenSwitch`, `MembersBirth`, `AggregateUnit`, `StochasticUnitFill`, `Aggregate.Resolution`; graph unavailable — grep
+only, coverage not checked): the switch has ONE owner (`AddEntityAction.WithItsMen`) and ONE consumer (`Place` → `PlacementToolRegistry.Arm`);
+a stochastic unit needs only `AggregateUnit { Resolution = Stochastic }` at birth — `StochasticUnitFillSystem` fills `UnitSlotTable` /
+`UnitHoldings` / the echelon from the TKB composite on the sim side (`StochasticUnitFill.cs:259-290`).
+
+```mermaid
+classDiagram
+  class WithItsMenSwitch { +Mode : MenMode ⭐ +On (Mode == WithMen) +AsOneUnit ⭐ +FactFor(comp, tkb) ⭐ +AsOneText ⭐ +DrawFooter : three radio buttons ⭐ }
+  class MenMode { <<enum>> WithMen · AsOneUnit · Empty }
+  class AddEntityAction { Place → Arm(…, withMembers, asOneUnit ⭐) }
+  class PlacementToolRegistry { +Arm(spawn, type, side, withMembers, asOneUnit ⭐) +AsOneUnitJson(side) ⭐ }
+  class StochasticUnitFillSystem { existing — fills the slots from the composite }
+  WithItsMenSwitch --> MenMode
+  AddEntityAction --> WithItsMenSwitch
+  AddEntityAction ..> PlacementToolRegistry
+  PlacementToolRegistry ..> StochasticUnitFillSystem : "Aggregate.Resolution = 3 at birth ⇒ filled on the sim"
+```
+
+| ⭐ | as built |
+|---|---|
+| the choice | three radio buttons on the switch's own row: **with its men** (default; the mark, as §2k.2) · **as one unit** · **empty** (§2k.2's OFF); remembered per session; each says what it places on hover, ⓘ shows all three. Mockup updated: `docs/UX/with-its-men-visual.svg` |
+| as one unit | `PlacementToolRegistry.AsOneUnitJson(side)` = `{Affiliation, "Aggregate.Resolution": 3}` — the attribute the Unit tab's Resolution row writes, applied by the creation patch; never the men mark |
+| the Men fact | *27 - as one stochastic unit; it splits into its sub-units near the enemy* (a squad: *… into its men …*) |
+| the Echelon row | `UnitFacts.EchelonText` reads the TKB composite while the stored echelon is still 0 (the fill runs in the sim, not in Edit) — a platoon said *Squad* |
+| live `2026-12-24` | *Add Entity ▸ Infantry Platoon ▸ as one unit* ⇒ `AggregateUnit.Resolution = Stochastic`; the Unit tab shows the Resolution section; in Preview the fill gave 27 slots and the platoon split into `Blue Platoon/1..3` and then their men with a Red squad 550 m off (T18) |
+| rails | `AddEntityActionTests.CE13182_AsOneUnit_*` · `CE13182_AnUnfilledUnitsEchelon_*` (both red-proved) · `WithItsMenSwitchFrameRail` (the real gallery: *empty* places it alone, *as one unit* carries the resolution) |
+
 ### 2k.3 A unit of UNITS — *with its men* recurses (platoon → squads → men) *(ui, `2026-12-15`; CE-4980, walk 6 S-2, R-4397; build-state: BUILT)*
 
 📐 **The defect (handoff, editor at `40082d3754`):** *Infantry Platoon* placed *with its men* gave **4 entities** — the platoon and 3 squads,
