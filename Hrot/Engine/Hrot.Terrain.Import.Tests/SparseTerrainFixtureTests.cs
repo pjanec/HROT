@@ -507,4 +507,20 @@ public sealed class SparseTerrainFixtureTests
         Assert.True(nav.PathExists(west, east, (uint)NavLayerMask.Infantry));
         _out.WriteLine($"notch: infantry {nav.PathCost(west, east, (uint)NavLayerMask.Infantry):0} m, vehicle {nav.PathCost(west, east, (uint)NavLayerMask.Vehicle):0} m ({nav.PathExists(west, east, (uint)NavLayerMask.Vehicle)})");
     }
+
+    /// <summary>
+    /// ⭐ B5 ④ on the imported land-mini — the hamlet's houses (outside every inset, so not written) arrive as a BUILT-UP area: a vehicle keeps to the hamlet's
+    /// street, a man walks between the houses.
+    /// 🔴 Red-proof: the importer writing no built-up areas.
+    /// </summary>
+    [Fact]
+    public async System.Threading.Tasks.Task CE5096_TheHamlet_IsBuiltUp_ItsStreetOpenToVehicles()
+    {
+        var (w, _, nav) = await Imported();
+        Assert.InRange(w.Outer!.BuiltUp!.Count, 1, 4);
+        float x = (float)(SparseLandMiniSynth.HamletX + SparseLandMiniSynth.Half), y = (float)(SparseLandMiniSynth.HamletY + SparseLandMiniSynth.Half);
+        Assert.True(nav.IsWalkable(At(w, x, y), (uint)NavLayerMask.Vehicle), "the street");
+        Assert.False(nav.IsWalkable(At(w, x + 35, y), (uint)NavLayerMask.Vehicle), "between the houses, no wheels");
+        Assert.True(nav.IsWalkable(At(w, x + 35, y), (uint)NavLayerMask.Infantry), "a man may");
+    }
 }

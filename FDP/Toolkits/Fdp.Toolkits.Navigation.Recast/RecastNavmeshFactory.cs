@@ -368,7 +368,7 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
         var links = new List<JumpLinks.Link>(crossings.Count);
         foreach (var c in crossings) links.Add(c.Link);
         var baker = new RecastNavmeshBaker { Settings = OuterSettings, Cache = TileCache, Seed = seed, Cancel = Cancel, JumpLinkList = links };
-        var meshes = baker.Bake(new OuterTileTriangles(world), land);
+        var meshes = baker.Bake(new OuterTileTriangles(world), land, NavDoorways.OuterAreas(world, OuterSettings.CoarseCellSize));   // ⭐ CE-5096 (B5 ④)
         LastOuterStats = baker.LastStats;
         var st = baker.LastStats;
         Fdp.Core.Logging.FdpLog<RecastNavmeshFactory>.Info(string.Create(System.Globalization.CultureInfo.InvariantCulture,

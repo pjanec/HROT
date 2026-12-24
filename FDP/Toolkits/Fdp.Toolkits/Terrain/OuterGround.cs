@@ -29,6 +29,19 @@ namespace Fdp.Toolkit.Terrain
                 throw new InvalidOperationException("The roads of this outer ground are already attached (set once).");
         }
 
+        private System.Collections.Generic.IReadOnlyList<Vector2[]>? _builtUp;
+
+        /// <summary>⭐ <c>CE-5096</c> (B5 ④, G9) — the BUILT-UP areas out on the outer (rings; the buildings no inset holds): the coarse mesh closes them to wheels
+        /// off the streets. Null = none. The world file's <c>builtup</c> features.</summary>
+        public System.Collections.Generic.IReadOnlyList<Vector2[]>? BuiltUp => _builtUp;
+
+        /// <summary>Set ONCE, before the world is published (by the parser).</summary>
+        public void AttachBuiltUp(System.Collections.Generic.IReadOnlyList<Vector2[]> areas)
+        {
+            if (System.Threading.Interlocked.CompareExchange(ref _builtUp, areas ?? throw new ArgumentNullException(nameof(areas)), null) != null)
+                throw new InvalidOperationException("The built-up areas of this outer ground are already attached (set once).");
+        }
+
         /// <summary>The seam's width (m): one outer cell outside the fine rectangle.</summary>
         public float SeamM => Grid.CellSize;
 

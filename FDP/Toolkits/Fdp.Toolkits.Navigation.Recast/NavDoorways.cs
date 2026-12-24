@@ -34,6 +34,65 @@ public static class NavDoorways
         return map;
     }
 
+    /// <summary>⭐ <c>CE-5096</c> (B5 ④, G9) — the area of a BUILT-UP block on the outer mesh: the filter prices it as a wood (infantry a little, a tracked vehicle
+    /// a lot) and closes it to a wheeled vehicle. ⛔ Not 9 as first designed (the shallows took it); 16…35 are the vehicles' water.</summary>
+    public const int BuiltUpArea = 36;
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-5096</c> (sparse terrain B5 ④, §16 "Areas") — the outer mesh's area volumes, in marking order (Recast keeps the last): the WOODS, the BUILT-UP areas,
+    /// then the STREETS — every road's corridor, reaching one outer cell each side of its line, reopened as plain ground, so a town is closed to wheels between
+    /// its houses and open along its streets. A road is stamped only where it can meet a wood or a town.
+    /// </summary>
+    public static IReadOnlyList<Volume> OuterAreas(TerrainWorld world, float cell)
+    {
+        if (world.Outer is not { } outer) return Array.Empty<Volume>();
+        float lo = outer.Grid.MinZ - 2f, hi = outer.Grid.MaxZ + 2f;
+        var list = new List<Volume>(Woods(world, lo, hi));
+        foreach (var ring in outer.BuiltUp ?? Array.Empty<Vector2[]>())
+        {
+            var t = PolygonMath.Triangulate(ring);
+            for (int i = 0; i + 2 < t.Length; i += 3)
+            {
+                Vector2 a = ring[t[i]], b = ring[t[i + 1]], c = ring[t[i + 2]];
+                list.Add(new Volume(-1, new[] { a.X, lo, a.Y, b.X, lo, b.Y, c.X, lo, c.Y }, lo, hi) { Area = BuiltUpArea });
+            }
+        }
+        if (list.Count == 0 || outer.Roads == null) return list;
+        var boxes = new (Vector2 Min, Vector2 Max)[list.Count];
+        for (int i = 0; i < boxes.Length; i++)
+        {
+            var v = list[i].Verts;
+            Vector2 mn = new(float.MaxValue), mx = new(float.MinValue);
+            for (int k = 0; k + 2 < v.Length; k += 3) { var p = new Vector2(v[k], v[k + 2]); mn = Vector2.Min(mn, p); mx = Vector2.Max(mx, p); }
+            boxes[i] = (mn, mx);
+        }
+        float half = cell;
+        foreach (var road in outer.Roads)
+        {
+            int from = 0;
+            for (int i = 1; i < road.Length; i++)
+            {
+                // the straight run from road[from]: it goes on while the next point stays on it
+                if (i + 1 < road.Length)
+                {
+                    var run = Vector2.Normalize(road[i] - road[from]); var next = Vector2.Normalize(road[i + 1] - road[i]);
+                    if (Vector2.Dot(run, next) > 0.9999f) continue;
+                }
+                Vector2 a = road[from], b = road[i];
+                from = i;
+                if (a == b) continue;
+                Vector2 lower = Vector2.Min(a, b) - new Vector2(half), upper = Vector2.Max(a, b) + new Vector2(half);
+                bool near = false;
+                foreach (var (mn, mx) in boxes) if (lower.X <= mx.X && upper.X >= mn.X && lower.Y <= mx.Y && upper.Y >= mn.Y) { near = true; break; }
+                if (!near) continue;
+                var d = Vector2.Normalize(b - a) * half; var n = new Vector2(-d.Y, d.X);
+                Vector2 p0 = a - d + n, p1 = b + d + n, p2 = b + d - n, p3 = a - d - n;
+                list.Add(new Volume(-1, new[] { p0.X, lo, p0.Y, p1.X, lo, p1.Y, p2.X, lo, p2.Y, p3.X, lo, p3.Y }, lo, hi) { Area = GroundArea });
+            }
+        }
+        return list;
+    }
+
     /// <summary>The Recast area id of a doorway's polygons (the ordinary walkable area is 63).</summary>
     public const int DoorArea = 2;
 
@@ -60,8 +119,14 @@ public static class NavDoorways
     /// coordinates, spanning the ground's whole height range: the bake marks their spans <see cref="WoodsArea"/>.</summary>
     public static IReadOnlyList<Volume> Woods(TerrainWorld world)
     {
+        var (zMin, zMax) = world.GroundZRange();   // ⭐ CE-5094 — every inset
+        return Woods(world, zMin - 2f, zMax + 2f);
+    }
+
+    /// <summary>⭐ <c>CE-5096</c> — the woods' volumes between <paramref name="lo"/> and <paramref name="hi"/> (the outer mesh's own height range).</summary>
+    public static IReadOnlyList<Volume> Woods(TerrainWorld world, float lo, float hi)
+    {
         var list = new List<Volume>();
-        var (zMin, zMax) = world.GroundZRange(); float lo = zMin - 2f, hi = zMax + 2f;   // ⭐ CE-5094 — every inset
         foreach (var s in world.Surfaces)
         {
             if (s.Type != TerrainSurfaceType.Forest) continue;
@@ -814,6 +879,7 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
         if (!_water && NavDoorways.IsWater(poly.GetArea())) return false;   // ⭐⭐ CE-3824 (R3) — the band's water is closed unless the move MAY SWIM
         if (NavDoorways.IsVehicleWater(poly.GetArea()) && (_fordBand == 0 || !Fdp.Toolkit.Navigation.WaterCrossing.Opens(poly.GetArea(), _fordBand, _water))) return false;   // ⭐⭐ CE-3842 (VW-6b) — closed but to a fording filter, which opens it by band and order
         if (NavDoorways.IsWoods(poly.GetArea()) && _woodsCost <= 0f) return false;   // ⭐ CE-4369 — a wheeled vehicle never enters a wood (Q-T1); ⭐ CE-4624 — a minefield over a wood is still a wood
+        if (poly.GetArea() == NavDoorways.BuiltUpArea && _woodsCost <= 0f) return false;   // ⭐ CE-5096 (G9) — a wheeled vehicle keeps to a town's streets
         if (NavDoorways.IsCrater(poly.GetArea()) && !_canOpenDoors) return false;   // ⭐ CE-4591 (D-2) — no vehicle drives through a crater; infantry crosses; ⭐ CE-4624 — nor through a mined one
         if (!_doorPolys.TryGetValue(refs, out int door)) return true;
         if (!_canOpenDoors) return false;                                   // N2 — a vehicle never uses a doorway
@@ -830,7 +896,7 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
         //   Detour charges pa → pb, the chord; the rest of the road is added. Never less than the chord, so the heuristic stays admissible
         if (CrossingLengths != null && curPoly.GetPolyType() == DtPolyTypes.DT_POLYTYPE_OFFMESH_CONNECTION && CrossingLengths.TryGetValue(curRef, out float road))
             cost += MathF.Max(0f, road - RcVec3f.Distance(pa, pb));
-        if (NavDoorways.IsWoods(curPoly.GetArea()) && _woodsCost > 0f) cost *= _woodsCost;   // ⭐ CE-4369 — a wood priced per mover
+        if ((NavDoorways.IsWoods(curPoly.GetArea()) || curPoly.GetArea() == NavDoorways.BuiltUpArea) && _woodsCost > 0f) cost *= _woodsCost;   // ⭐ CE-4369 — a wood priced per mover; ⭐ CE-5096 — and a town
         if (curPoly.GetArea() == NavDoorways.HullArea) cost *= HullBoardCostFactor;   // ⭐ CE-3829 — only a boarding query passes one (PassFilter)
         cost *= NavDoorways.WaterCostFactor(curPoly.GetArea());   // ⭐ CE-3824 R1a — wading / swimming priced by the gait (≥ 1: the heuristic stays admissible)
         if (_fordBand != 0) cost *= Fdp.Toolkit.Navigation.WaterCrossing.CostOf(curPoly.GetArea(), _fordBand);   // ⭐ CE-3842 (VW-8) — a ford / brook / deep reach priced by the vehicle's band (≥ 1); 1 elsewhere

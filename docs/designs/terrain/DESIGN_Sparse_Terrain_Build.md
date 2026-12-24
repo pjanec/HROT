@@ -1047,3 +1047,14 @@ surface is the same. Coast's bake is dominated by something else (still 159 s) �
 - ⭐ **Tuning finding:** `EdgeMaxLength` is counted in whole cells — 12 m at 10 m cells splits every edge. Measured on land-mini: 12 → 5 154 / 6 539 polygons
   (infantry / vehicle), **100 → 714 / 884** (Z1's 792 / 917) and a 3× faster bake; 1 200 → 214 / 215. ✅ `NavmeshBakeSettings.Outer.EdgeMaxLength` = 100 m now.
 - Rails: `CrossingLinksTests`, `SparseTerrainFixtureTests.CE5096_TheOutersBridge_IsCrossedOnItsDeck`, `…_TheNarrowPass_WaitsForTheSteepCut`.
+
+**B5 ④ as-built `2026-12-24` (CE-5096) — areas on the outer** (`NavDoorways.OuterAreas`, stamped in this order: woods → built-up → streets).
+- **Built-up:** the importer unites the buildings no inset holds, footprints grown 25 m, and writes `builtup` features; the parser hangs them on `OuterGround.BuiltUp`
+  (not a surface: nothing else reads them — the 2-D plan does not draw them yet). Area id **36** (§16's 9 is the shallows). Priced like a wood: infantry 1.5×,
+  tracked 4×, wheeled closed. Dense terrains are unchanged (byte-identical, 9 sets).
+- **Streets:** each straight run of the road graph, one outer cell (10 m) each side, stamped as plain ground, only where it can meet a wood or a town.
+- ⚠ **A man's 1.5× hardly turns him on open ground.** Detour prices a leg between polygon-edge midpoints, and the coarse mesh's open polygons are hundreds of metres
+  across: 📐 a 500 × 40 m wood with a detour 1 % longer than the crossing was still crossed (at every edge length tried, 12 … 100 m). A 4× price (tracked) does
+  re-route; wheels are closed outright. A tile size smaller than 1 200 m would bound polygons, but Detour links only to adjacent tiles (the crossing links).
+- ⏳ The steep 20–46° band closed to vehicles waits for B4 ⑤'s store.
+- Rails: `OuterAreasTests`, `SparseTerrainFixtureTests.CE5096_TheHamlet_IsBuiltUp_ItsStreetOpenToVehicles`.
