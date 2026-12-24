@@ -75,7 +75,7 @@ def write(name, description, entities, checks):
 
 def solo():
     scn = 0x501
-    way = [wp(-1600, 500),
+    way = [wp(-1600, 500),   # 3 km ahead of where it starts: on a cluster its orders take seconds to reach it, and a first waypoint already passed costs a full circle
            wp(CROWD, 500, figure="Loop", size=1000, smoke=True, color=WHITE),
            wp(5000, 500, figure="AileronRoll", smoke=True, color=RED),
            wp(7500, 500, figure="HalfCuban", size=1000, smoke=True, color=GREEN),
@@ -90,25 +90,25 @@ def solo():
            wp(-2000, 500)]
     def coloured(what, c, lo, hi, *more, before):
         return {"name": f"F {what}", **field("Solo", "DisplaySmoke.Rgba", "==", rgba(c), also=[also("DisplaySmoke.On", "==", 1), also(X, ">", lo), also(X, "<", hi), *more]), "before": before}
-    checks = {"$doc": "docs/designs/air-show/DESIGN_Air_Show.md; CE-19000 / 19001 / 19003. Realism rows strict (R-3130).", "runFor": 285, "golden": False, "expect": [
+    checks = {"$doc": "docs/designs/air-show/DESIGN_Air_Show.md; CE-19000 / 19001 / 19003. Realism rows strict (R-3130).", "runFor": 330, "golden": False, "expect": [
         {"name": "F the LOOP: upside down 1 000 m above its entry, over the crowd, in white smoke",
-         **field("Solo", Z, ">", 1480, also=[*OVER, also(X, ">", CROWD - 150), also(X, "<", CROWD + 150), also("DisplaySmoke.On", "==", 1), also("DisplaySmoke.Rgba", "==", rgba(WHITE))]), "before": 60},
-        coloured("the aileron roll in red", RED, 5000, 5600, before=80),
-        coloured("the half Cuban eight in green, high", GREEN, 5000, 8100, also(Z, ">", 1300), before=110),
-        {"name": "F smoke off for the knife edge", **field("Solo", "DisplaySmoke.On", "==", 0, also=[also(X, ">", 3000), also(X, "<", 3700), also("SimVelocity.Linear.0", "<", -100)]), "before": 140},
-        {"name": "F on EDGE: a wing straight up, level flight", **field("Solo", "SimVelocity.Linear.2", "<", 5, also=[also("SimVelocity.Linear.2", ">", -5), also(X, ">", 3000), also(X, "<", 3700), also("SimVelocity.Linear.0", "<", -100), *ON_EDGE]), "before": 140},
-        coloured("the half loop with a roll out on top, in red, away to the east", RED, -700, 1600, also(Z, ">", 1450), also("SimVelocity.Linear.0", ">", 40), before=170),
-        {"name": "F INVERTED level flight over the crowd", **field("Solo", Z, ">", 1880, also=[*[{**o, "value": o["value"]} for o in OVER], also(X, ">", 3000), also(X, "<", 3900)]), "before": 200},
-        coloured("the split-S down to 500 m over the field, in white, heading west", WHITE, CROWD, 6000, also(Z, "<", 620), also("SimVelocity.Linear.0", "<", -100), before=235),
-        coloured("the barrel roll in green", GREEN, 2000, CROWD + 400, also("SimVelocity.Linear.0", "<", -80), before=250),
-        {"name": "F the smoke is off at the end", **field("Solo", "DisplaySmoke.On", "==", 0, also=[also(X, "<", 0), also("SimVelocity.Linear.0", "<", -80)]), "after": "F the barrel roll in green", "before": 285},
+         **field("Solo", Z, ">", 1480, also=[*OVER, also(X, ">", CROWD - 150), also(X, "<", CROWD + 150), also("DisplaySmoke.On", "==", 1), also("DisplaySmoke.Rgba", "==", rgba(WHITE))]), "before": 105},
+        coloured("the aileron roll in red", RED, 5000, 5600, before=125),
+        coloured("the half Cuban eight in green, high", GREEN, 5000, 8100, also(Z, ">", 1300), before=155),
+        {"name": "F smoke off for the knife edge", **field("Solo", "DisplaySmoke.On", "==", 0, also=[also(X, ">", 3000), also(X, "<", 3700), also("SimVelocity.Linear.0", "<", -100)]), "before": 185},
+        {"name": "F on EDGE: a wing straight up, level flight", **field("Solo", "SimVelocity.Linear.2", "<", 5, also=[also("SimVelocity.Linear.2", ">", -5), also(X, ">", 3000), also(X, "<", 3700), also("SimVelocity.Linear.0", "<", -100), *ON_EDGE]), "before": 185},
+        coloured("the half loop with a roll out on top, in red, away to the east", RED, -700, 1600, also(Z, ">", 1450), also("SimVelocity.Linear.0", ">", 40), before=215),
+        {"name": "F INVERTED level flight over the crowd", **field("Solo", Z, ">", 1880, also=[*[{**o, "value": o["value"]} for o in OVER], also(X, ">", 3000), also(X, "<", 3900)]), "before": 245},
+        coloured("the split-S down to 500 m over the field, in white, heading west", WHITE, CROWD, 6000, also(Z, "<", 620), also("SimVelocity.Linear.0", "<", -100), before=280),
+        coloured("the barrel roll in green", GREEN, 2000, CROWD + 400, also("SimVelocity.Linear.0", "<", -80), before=295),
+        {"name": "F the smoke is off at the end", **field("Solo", "DisplaySmoke.On", "==", 0, also=[also(X, "<", 0), also("SimVelocity.Linear.0", "<", -80)]), "after": "F the barrel roll in green", "before": 330},
         {"name": "R no smoke before the show", "never": field("Solo", "DisplaySmoke.On", "==", 1, also=[also(X, "<", -1100), also("SimVelocity.Linear.0", ">", 0)])},
         {"name": "R it never flies slower than it can", "never": field("Solo", "FlightState.Airborne", "==", 0)},
         *realism("Solo")]}
     write("as-solo", "What: ONE MB-339 of the display team flies a programme along a drawn route whose waypoints name the figures and the smoke: a loop over the crowd (white), an aileron roll (red), a half Cuban eight (green), a pass on edge, a half loop with a "
           "roll out on top (red), a pass upside down, a split-S down (white) and a barrel roll (green). Judge: every figure is where the route puts it and looks like itself - nose along its flight, wings turning smoothly, slower at the top than at the bottom; the smoke "
           "changes colour at the waypoints and is off between; never under 100 m, never lost.",
-          {gid(scn, 1): jet("Solo", (-1600, Y, 500), gid(scn, 2)), gid(scn, 2): route("Solo programme", way)}, checks)
+          {gid(scn, 1): jet("Solo", (-4600, Y, 500), gid(scn, 2)), gid(scn, 2): route("Solo programme", way)}, checks)
 
 
 def flight(scn, name, items):

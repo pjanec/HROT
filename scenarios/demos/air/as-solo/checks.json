@@ -1,6 +1,6 @@
 {
   "$doc": "docs/designs/air-show/DESIGN_Air_Show.md; CE-19000 / 19001 / 19003. Realism rows strict (R-3130).",
-  "runFor": 285,
+  "runFor": 330,
   "golden": false,
   "expect": [
     {
@@ -52,7 +52,7 @@
           "value": 4294967295
         }
       ],
-      "before": 60
+      "before": 105
     },
     {
       "name": "F the aileron roll in red",
@@ -78,7 +78,7 @@
           "value": 5600
         }
       ],
-      "before": 80
+      "before": 125
     },
     {
       "name": "F the half Cuban eight in green, high",
@@ -109,7 +109,7 @@
           "value": 1300
         }
       ],
-      "before": 110
+      "before": 155
     },
     {
       "name": "F smoke off for the knife edge",
@@ -135,7 +135,7 @@
           "value": -100
         }
       ],
-      "before": 140
+      "before": 185
     },
     {
       "name": "F on EDGE: a wing straight up, level flight",
@@ -196,7 +196,7 @@
           "value": 0.8
         }
       ],
-      "before": 140
+      "before": 185
     },
     {
       "name": "F the half loop with a roll out on top, in red, away to the east",
@@ -232,7 +232,7 @@
           "value": 40
         }
       ],
-      "before": 170
+      "before": 215
     },
     {
       "name": "F INVERTED level flight over the crowd",
@@ -273,7 +273,7 @@
           "value": 3900
         }
       ],
-      "before": 200
+      "before": 245
     },
     {
       "name": "F the split-S down to 500 m over the field, in white, heading west",
@@ -309,7 +309,7 @@
           "value": -100
         }
       ],
-      "before": 235
+      "before": 280
     },
     {
       "name": "F the barrel roll in green",
@@ -340,7 +340,7 @@
           "value": -80
         }
       ],
-      "before": 250
+      "before": 295
     },
     {
       "name": "F the smoke is off at the end",
@@ -362,7 +362,7 @@
         }
       ],
       "after": "F the barrel roll in green",
-      "before": 285
+      "before": 330
     },
     {
       "name": "R no smoke before the show",
