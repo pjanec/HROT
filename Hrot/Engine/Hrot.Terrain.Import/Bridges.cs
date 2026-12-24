@@ -254,7 +254,7 @@ public static class Bridges
         return l;
     }
 
-    private static Vector2 PointAt(Vector2[] line, float s)
+    internal static Vector2 PointAt(Vector2[] line, float s)
     {
         for (int i = 0; i + 1 < line.Length; i++)
         {

@@ -24,6 +24,13 @@ namespace Fdp.Toolkit.Navigation
         /// closed to every filter but one that MAY SWIM (<see cref="NavLayerSelection.WaterModifier"/> — <c>DoorAwareQueryFilter.WithWater</c> opens it with the water). Reserved now so the
         /// filter's water include already covers it.</summary>
         public const int Shore = 32;
+        /// <summary>⭐ <c>CE-5096</c> (sparse terrain B5 ③) — an off-mesh CROSSING link of the outer mesh (a road over a cut that a deck carries, or over a dry cut: <see cref="CrossingLinks"/>): OPEN to every
+        /// filter (no mask may lose a bridge) and walked as ground (<see cref="TraversalKind.Walk"/>). ⛔ Not 32 as first designed: that bit is the shore link's.</summary>
+        public const int Cross = 64;
+        /// <summary>⭐ <c>CE-5096</c> (§16 "Fords") — a crossing link over WATER with no deck: a road through it. GATED: closed to every filter of every layer until
+        /// D3 (backend's swim / ford capability, R-3132: "fordable for vehicles capable of that") opens it per mover (<c>DoorAwareQueryFilter.WithFords</c>).
+        /// Walked as ground, as <see cref="Cross"/>.</summary>
+        public const int Ford = 128;
     }
 
     /// <summary>

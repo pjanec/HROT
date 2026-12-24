@@ -36,30 +36,40 @@ internal static class WaterBedCarver
     /// <summary>Posts this far (m) from the polygon's edge are its INTERIOR: the sample that tells how high the wet ground stands above the level.</summary>
     public const float InteriorMetres = 25f;
 
-    public static List<WorldWater> Carve(float[] posts, int cols, int rows, IReadOnlyList<WorldWater> water, bool[]? roadLock, ImportReport rep)
+    public static List<WorldWater> Carve(PostGrid posts, IReadOnlyList<WorldWater> water, bool[]? roadLock, ImportReport rep)
     {
-        var merged = Merge(water, rep);
-        var ground = new TerrainHeightGrid(Vector2.Zero, 1f, cols, rows, posts);   // the final dry ground (it reads the array the carve then lowers)
-        var levels = new List<WorldWater>(merged.Count);
-        foreach (var body in merged) levels.Add(body with { Level = LevelOf(body, ground) });   // ALL levels first: a carve never moves another body's bank
-        // ⭐ CE-5069 — one water, one level: the members of a group take the level of its largest (the first member Merge emits)
-        for (int i = 0; i < levels.Count; i++)
-            if (levels[i].Group >= 0 && !float.IsFinite(merged[i].Level))
-                levels[i] = levels[i] with { Level = levels.First(l => l.Group == levels[i].Group).Level };
+        var ground = posts.Sampler();   // the final dry ground, before the carve (a copy)
+        var levels = Levelled(water, ground.Sample, rep);   // ALL levels first: a carve never moves another body's bank
         // ⭐ CE-13127 (§9g) — every post inside ANY water: where two bodies share an edge (a river's mouth on the sea, a channel into a lake) the water goes ON
         //   — the distance to the shore and the 1 : 1 limit at the edge are measured to the LAND, never to the neighbour's water (📐 coast: a 0.7 m bar
         //   between a 2.5 m channel and a 3 m river, 1.3 m at the river's mouth — no boat path left the sea)
-        var anyWater = new bool[(long)cols * rows];
+        var anyWater = new bool[(long)posts.Cols * posts.Rows];
         foreach (var body in levels)
             if (body.Ring.Count >= 3 && float.IsFinite(body.Level))
-                Fill(body.Ring, 0, cols - 1, 0, rows - 1, (r, c) => anyWater[(long)r * cols + c] = true);
+                Fill(posts, body.Ring, 0, posts.Cols - 1, 0, posts.Rows - 1, (r, c) => anyWater[posts.Index(c, r)] = true);
         for (int b = 0; b < levels.Count; b++)
         {
             var body = levels[b];
             if (body.Ring.Count < 3 || !float.IsFinite(body.Level)) continue;
-            rep.WaterPostsCarved += CarveOne(posts, cols, rows, body, roadLock, anyWater, b, levels.Count);
+            rep.WaterPostsCarved += CarveOne(posts, body, roadLock, anyWater, b, levels.Count);
         }
         rep.WaterBodies = levels.Count;
+        return levels;
+    }
+
+    /// <summary>
+    /// ⭐ One body per water (<see cref="Merge"/>), each with its still level taken from <paramref name="ground"/>. A body that already has its level keeps it, so
+    /// <see cref="Carve"/> over another grid gives the same water (<c>CE-5095</c>: a sparse import takes the levels once, for all its grids).
+    /// </summary>
+    internal static List<WorldWater> Levelled(IReadOnlyList<WorldWater> water, Func<float, float, float> ground, ImportReport rep)
+    {
+        var merged = Merge(water, rep);
+        var levels = new List<WorldWater>(merged.Count);
+        foreach (var body in merged) levels.Add(body with { Level = LevelOf(body, ground) });
+        // ⭐ CE-5069 — one water, one level: the members of a group take the level of its largest (the first member Merge emits)
+        for (int i = 0; i < levels.Count; i++)
+            if (levels[i].Group >= 0 && !float.IsFinite(merged[i].Level))
+                levels[i] = levels[i] with { Level = levels.First(l => l.Group == levels[i].Group).Level };
         return levels;
     }
 
@@ -113,13 +123,13 @@ internal static class WaterBedCarver
     }
 
     /// <summary>The still level: an authored one, else the sea at 0 m, else the lowest bank (the ring's vertices on the ground) − 0.15 m.</summary>
-    internal static float LevelOf(WorldWater body, TerrainHeightGrid ground)
+    internal static float LevelOf(WorldWater body, Func<float, float, float> ground)
     {
         if (float.IsFinite(body.Level)) return body.Level;
         if (body.Kind == WaterBed.Sea) return 0f;
         if (body.Ring.Count < 3) return float.NaN;
         float level = float.MaxValue;
-        foreach (var (x, y) in body.Ring) level = MathF.Min(level, ground.Sample((float)x, (float)y));
+        foreach (var (x, y) in body.Ring) level = MathF.Min(level, ground((float)x, (float)y));
         return level - TerrainWater.BelowBank;
     }
 
@@ -137,42 +147,43 @@ internal static class WaterBedCarver
         return Math.Clamp(t, 0.5f, 2f);
     }
 
-    private static int CarveOne(float[] posts, int cols, int rows, WorldWater body, bool[]? roadLock, bool[] anyWater, int index, int count)
+    private static int CarveOne(PostGrid posts, WorldWater body, bool[]? roadLock, bool[] anyWater, int index, int count)
     {
         var ring = body.Ring;
         double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
         foreach (var (x, y) in ring) { minX = Math.Min(minX, x); minY = Math.Min(minY, y); maxX = Math.Max(maxX, x); maxY = Math.Max(maxY, y); }
         // the box one post wider, so the shore (the first post outside) is inside it
-        int c0 = Math.Max(0, (int)Math.Floor(minX) - 1), c1 = Math.Min(cols - 1, (int)Math.Ceiling(maxX) + 1);
-        int r0 = Math.Max(0, (int)Math.Floor(minY) - 1), r1 = Math.Min(rows - 1, (int)Math.Ceiling(maxY) + 1);
+        var (c0, r0, c1, r1) = posts.Covering(minX, minY, maxX, maxY, margin: 1);
+        var z = posts.Z;
+        float cell = posts.CellSize;   // the chamfers count posts; the distances are metres
         if (c0 > c1 || r0 > r1) return 0;
         int w = c1 - c0 + 1, h = r1 - r0 + 1;
         long cells = (long)w * h;
-        long Post(long i) => (long)(r0 + i / w) * cols + (c0 + i % w);
+        long Post(long i) => posts.Index((int)(c0 + i % w), (int)(r0 + i / w));
 
         // ① inside the polygon, by scanline (even-odd)
         var inside = new bool[cells];
-        Fill(ring, c0, c1, r0, r1, (r, c) => inside[(long)(r - r0) * w + (c - c0)] = true);
+        Fill(posts, ring, c0, c1, r0, r1, (r, c) => inside[(long)(r - r0) * w + (c - c0)] = true);
         // ⭐ CE-13127 — a post of ANOTHER body: the water goes on there (counted as wet for the distances below)
         bool Other(long i) => !inside[i] && anyWater[Post(i)];
 
         // ② the distance to the LAND (outside every water — CE-13127) ⇒ its interior ⇒ the wet threshold ⇒ which posts are WET (the rest inside are bank)
-        var (edge, edgeHeight) = Chamfer(w, h, i => inside[i] || Other(i), i => posts[Post(i)]);
+        var (edge, edgeHeight) = Chamfer(w, h, cell, i => inside[i] || Other(i), i => z[Post(i)]);
         var interior = new List<float>(); var all = new List<float>();
         for (long i = 0; i < cells; i++)
         {
             if (!inside[i]) continue;
-            float above = posts[Post(i)] - body.Level;
+            float above = z[Post(i)] - body.Level;
             all.Add(above);
             if (edge[i] >= InteriorMetres) interior.Add(above);
         }
         float wetAbove = body.Kind == WaterBed.Sea ? float.PositiveInfinity : WetThreshold(interior, all);   // the sea's level is authored: every post inside is sea
         var wet = new bool[cells];
-        for (long i = 0; i < cells; i++) wet[i] = inside[i] && posts[Post(i)] - body.Level <= wetAbove;
+        for (long i = 0; i < cells; i++) wet[i] = inside[i] && z[Post(i)] - body.Level <= wetAbove;
 
         // ③ the bed: each wet post at level − depth(distance to the bank or the edge); ④ the bank near the water cut to a 1 : 1 slope up from the waterline
-        var (shore, _) = Chamfer(w, h, i => wet[i] || Other(i), null);
-        var (fromWater, _) = Chamfer(w, h, i => !(wet[i] || Other(i)), null);   // a bank post's distance to the nearest WET post (⛔ not to the polygon's edge: that would cut a new wall there)
+        var (shore, _) = Chamfer(w, h, cell, i => wet[i] || Other(i), null);
+        var (fromWater, _) = Chamfer(w, h, cell, i => !(wet[i] || Other(i)), null);   // a bank post's distance to the nearest WET post (⛔ not to the polygon's edge: that would cut a new wall there)
         // ⭐ CE-5105 (§3c) — the body's bank: the steepest the ground is cut up from the waterline, and may fall from the polygon's EDGE into the water
         float bank = float.IsFinite(body.Bank) && body.Bank > 0f ? body.Bank : WaterBed.BankOf(body.Kind);
         int carved = 0;
@@ -188,26 +199,26 @@ internal static class WaterBedCarver
             // ⭐ CE-5069 — never steeper than the bank (1 : 1) down from the ground just outside the polygon (the outside is never carved): no step at the polygon's edge
             //   (📐 Štěchovice's hill lakes: their level sits at the lowest rim, the rest of the rim up to 2 m higher — a 1–2 m step where the wet posts met it)
             if (body.Kind != WaterBed.Sea) target = MathF.Max(target, edgeHeight![i] - bank * edge[i]);
-            if (target < posts[post]) { posts[post] = target; carved++; }
+            if (target < z[post]) { z[post] = target; carved++; }
         }
         return carved;
     }
 
     /// <summary>
-    /// A two-pass chamfer (1, √2): each cell where <paramref name="member"/> holds gets its distance (m) to the nearest cell where it does not (others 0) — and,
+    /// A two-pass chamfer (1, √2 posts of <paramref name="cell"/> metres): each cell where <paramref name="member"/> holds gets its distance (m) to the nearest cell where it does not (others 0) — and,
     /// when <paramref name="value"/> is given, that nearest cell's value carried along (null otherwise).
     /// </summary>
-    /// <summary>The posts (row, col) inside <paramref name="ring"/> within the box, by scanline: per row the ring's crossings, filled between pairs (even-odd).</summary>
-    private static void Fill(IReadOnlyList<(double X, double Y)> ring, int c0, int c1, int r0, int r1, Action<int, int> post)
+    /// <summary>The posts (row, col) inside <paramref name="ring"/> (terrain-local) within the box of posts, by scanline: per row the ring's crossings, filled between pairs (even-odd).</summary>
+    private static void Fill(PostGrid posts, IReadOnlyList<(double X, double Y)> ring, int c0, int c1, int r0, int r1, Action<int, int> post)
     {
         double minY = double.MaxValue, maxY = double.MinValue;
         foreach (var (_, y) in ring) { minY = Math.Min(minY, y); maxY = Math.Max(maxY, y); }
-        r0 = Math.Max(r0, (int)Math.Floor(minY)); r1 = Math.Min(r1, (int)Math.Ceiling(maxY));
+        r0 = Math.Max(r0, (int)Math.Floor(posts.RowOf(minY))); r1 = Math.Min(r1, (int)Math.Ceiling(posts.RowOf(maxY)));
         var xs = new List<double>(16);
         for (int r = r0; r <= r1; r++)
         {
             xs.Clear();
-            double py = r;
+            double py = posts.YOf(r);
             for (int i = 0, j = ring.Count - 1; i < ring.Count; j = i++)
             {
                 var (xi, yi) = ring[i]; var (xj, yj) = ring[j];
@@ -216,15 +227,15 @@ internal static class WaterBedCarver
             xs.Sort();
             for (int k = 0; k + 1 < xs.Count; k += 2)
             {
-                int a = Math.Max(c0, (int)Math.Ceiling(xs[k])), z = Math.Min(c1, (int)Math.Floor(xs[k + 1]));
+                int a = Math.Max(c0, (int)Math.Ceiling(posts.ColumnOf(xs[k]))), z = Math.Min(c1, (int)Math.Floor(posts.ColumnOf(xs[k + 1])));
                 for (int c = a; c <= z; c++) post(r, c);
             }
         }
     }
 
-    private static (float[] Distance, float[]? Source) Chamfer(int w, int h, Func<long, bool> member, Func<long, float>? value)
+    private static (float[] Distance, float[]? Source) Chamfer(int w, int h, float cell, Func<long, bool> member, Func<long, float>? value)
     {
-        const float D1 = 1f, D2 = 1.41421356f;
+        float D1 = cell, D2 = 1.41421356f * cell;
         var d = new float[(long)w * h];
         float[]? src = value == null ? null : new float[d.Length];
         for (long i = 0; i < d.Length; i++)

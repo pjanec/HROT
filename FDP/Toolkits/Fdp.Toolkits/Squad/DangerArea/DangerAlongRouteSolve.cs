@@ -74,7 +74,7 @@ namespace Fdp.Toolkit.Squad.DangerArea
             if (navmesh == null && !RoadGraphRouter.HasRoads(graph) && gasCount == 0 && knowledge.RecordCount == 0 && knowledge.MarkedCount == 0 && !sight.HasSide(sidePlus1)) return 0;
 
             var query = new RouteQuery(start, end, roadUse, NavigationBackend.Auto, layer);
-            Span<Vector3> route = stackalloc Vector3[RoutePlanner.MaxNavWaypoints * 3];
+            Span<Vector3> route = stackalloc Vector3[RoutePlanner.MaxNavWaypoints];
             int points;
             if (planner.Plan(in query, in graph, navmesh, doorStates, out _) != null)
             {

@@ -593,6 +593,50 @@ namespace Fdp.Toolkits.Tests.Navigation.Recast
         }
 
         /// <summary>
+        /// ⭐ <c>CE-5096</c> (sparse terrain B5 ②, §11.2 neighbours) — a world with an OUTER ground: its two meshes are versioned and re-baked apart (a dirty
+        /// rebuild keeps the outer mesh, a full one bakes it again; either mesh replaced moves the version) and a hull carve cuts the fine mesh and keeps the outer.
+        /// 🔴 Red-proofs: the outer baked on every dirty rebuild; the version of the fine mesh alone; the carve refusing the domain provider.
+        /// </summary>
+        [Fact]
+        public void CE5096_TheFineAndTheOuterMesh_AreRebakedAndCarvedApart()
+        {
+            var world = RiverWithBed();
+            world.AttachOuter(new OuterGround(new TerrainHeightGrid(new Vector2(-1200f), 20f, 121, 121, new float[121 * 121])));
+            var factory = new RecastNavmeshFactory { TileCache = new NavTileCache(), Layers = NavLayerMask.Infantry | NavLayerMask.Vehicle, NavalDraughtM = 0f, ShipDraughtM = 0f };
+            var nav = Assert.IsType<DomainNavmeshProvider>(factory.Build(world));
+            Assert.True(nav.Outer!.TryGetNavMesh(NavLayerMask.Infantry, out var coarse));
+
+            var dirtied = Assert.IsType<DomainNavmeshProvider>(factory.Build(world, new[] { (new Vector2(-10f), new Vector2(10f)) }));
+            Assert.True(dirtied.Outer!.TryGetNavMesh(NavLayerMask.Infantry, out var kept));
+            Assert.Same(coarse, kept);
+            var full = Assert.IsType<DomainNavmeshProvider>(factory.Build(world));
+            Assert.True(full.Outer!.TryGetNavMesh(NavLayerMask.Infantry, out var again));
+            Assert.NotSame(coarse, again);
+            Assert.NotEmpty(factory.LastOuterKeys);
+
+            uint v0 = nav.QueryVersion();
+            Assert.True(factory.Rebake(nav.Fine!, world));
+            uint v1 = nav.QueryVersion();
+            Assert.NotEqual(v0, v1);
+            nav.Outer.Rebake(new System.Collections.Generic.Dictionary<NavLayerMask, DotRecast.Detour.DtNavMesh> { [NavLayerMask.Infantry] = coarse! });
+            Assert.NotEqual(v1, nav.QueryVersion());
+
+            // ⭐ the routing adds no allocation: a warm path, batch of costs and projection out on the outer and in the inset (R-2084)
+            var far = new Vector3(600f, 600f, 0f); var farther = new Vector3(900f, 700f, 0f); var near = new Vector3(60f, 0f, 0f); var nearer = new Vector3(100f, 40f, 0f);
+            var path = new NavWaypoint[64]; var to = new[] { farther, near }; var costs = new float[2];
+            Assert.True(full.PlanPath(far, farther, path) > 0 && full.PlanPath(near, nearer, path) > 0, "both meshes answer");
+            void Ask() { full.PlanPath(far, farther, path); full.PlanPath(near, nearer, path); full.PathCosts(far, to, costs, 2000f, 0xFFFFFFFF, null); full.ProjectToNavmesh(far, out _); full.IsWalkable(near); }
+            Ask(); Ask();
+            long b0 = GC.GetAllocatedBytesForCurrentThread();
+            Ask();
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - b0);
+
+            var carved = Assert.IsType<DomainNavmeshProvider>(factory.Carve(full, world, Lcm(new Vector2(0f, 100f)), Array.Empty<HullCut>(), out var st));
+            Assert.True(st.TilesRebaked > 0 && carved.Fine!.HullPolyCount(NavLayerMask.Infantry) > 0, "the fine mesh is cut");
+            Assert.Same(full.Outer, carved.Outer);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3829</c> (R-2084) — A CARVED MESH PLANS WITH NO ALLOCATION: on a query thread, a warm swimmer's path round the hull and a boarding one (a goal on its wall) allocate 0 B.
         /// 🔴 Red-proof: the boarding filter made per query (a fresh working copy) ⇒ bytes allocated.
         /// </summary>

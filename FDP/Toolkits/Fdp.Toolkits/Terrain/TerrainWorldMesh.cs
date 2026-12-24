@@ -263,6 +263,12 @@ namespace Fdp.Toolkit.Terrain
         /// band's water fills the very cells the water cut out of the ground, so the two meet with no gap and no overlap.</summary>
         public static (Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny) GroundCells(TerrainWorld world) => GroundLayout(world, DefaultCellSize(world));
 
+        /// <summary>
+        /// ⭐ <c>CE-5096</c> — the ground cells of the FINE mesh, part by part: <see cref="GroundCells"/> alone for a one-grid or flat terrain, else one layout per
+        /// inset (⊕ its ring). A reader that fills the fine ground's cells (the band water, the shore links) walks these.
+        /// </summary>
+        public static IReadOnlyList<(Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny)> FineGroundCells(TerrainWorld world) => GroundLayouts(world, DefaultCellSize(world));
+
         private static (Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny) GroundLayout(TerrainWorld world, float cell)
         {
             var min = world.BoundsMin;
@@ -504,6 +510,7 @@ namespace Fdp.Toolkit.Terrain
             [ThreadStatic] private static int[]? _waterStamp; [ThreadStatic] private static int _waterGen;
             private readonly BuriedVolume[] _volumes;   // ⭐ CE-3599 — the buried volumes (a short list: a cell asks by its box)
             private readonly Vector2[][][] _volumeTris;   // each volume's footprint triangulated, every triangle counter-clockwise
+            private readonly (Vector2 Min, Vector2 Max)[][] _volumeTriBoxes;   // ⭐ CE-5096 — each footprint triangle's box (AddClipped skips the ones that miss a piece)
 
             public GroundBins(TerrainWorld world)
             {
@@ -515,6 +522,7 @@ namespace Fdp.Toolkit.Terrain
                 //   are filed individually, and a cell subtracts only the few whose box it meets.
                 _volumes = new BuriedVolume[world.Buried.Count];
                 _volumeTris = new Vector2[_volumes.Length][][];
+                _volumeTriBoxes = new (Vector2, Vector2)[_volumes.Length][];
                 for (int i = 0; i < _volumes.Length; i++)
                 {
                     _volumes[i] = world.Buried[i];
@@ -526,6 +534,9 @@ namespace Fdp.Toolkit.Terrain
                         tris[k] = ((b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X)) >= 0f ? new[] { a, b, c } : new[] { a, c, b };
                     }
                     _volumeTris[i] = tris;
+                    var bx = new (Vector2, Vector2)[tris.Length];
+                    for (int k = 0; k < tris.Length; k++) bx[k] = (Vector2.Min(tris[k][0], Vector2.Min(tris[k][1], tris[k][2])), Vector2.Max(tris[k][0], Vector2.Max(tris[k][1], tris[k][2])));
+                    _volumeTriBoxes[i] = bx;
                 }
                 _soil = GroundSoil.Of(world);   // ⭐ CE-11111 — null when nothing is dug: no cost per cell
                 foreach (var prism in world.Prisms)
@@ -658,7 +669,9 @@ namespace Fdp.Toolkit.Terrain
             /// <summary>⭐ CE-3599 — does a buried volume's box overlap the cell (x0, y0)–(x1, y1)? No volumes ⇒ false at the cost of one comparison.</summary>
             public bool CutsCell(float x0, float y0, float x1, float y1)
             {
-                for (int i = 0; i < _volumes.Length; i++)
+                // ⭐ CE-5096 (zones: a water BOX admitted every cell of a meandering river) — merged into drone's binned lookup (CE-3840) below, which asks the water
+                //   per footprint triangle, never by the body's box; the buried volumes (a short list) keep their box test.
+                for (int i = 0; i < _volumes.Length; i++)   // merge (backend): drone's binned water is not in _volumes, so every entry is a buried volume
                     if (x1 > _volumes[i].Min.X && x0 < _volumes[i].Max.X && y1 > _volumes[i].Min.Y && y0 < _volumes[i].Max.Y) return true;
                 // ⭐ CE-6614 / CE-3840 — water, asked of the BINNED triangles: a cell far from the shore touches none, whatever the sea's box
                 return WaterTrianglesNear(x0, y0, x1, y1, _waterNear ??= new List<int>()) > 0;
@@ -682,8 +695,15 @@ namespace Fdp.Toolkit.Terrain
                         if (max.X <= vol.Min.X || min.X >= vol.Max.X || max.Y <= vol.Min.Y || min.Y >= vol.Max.Y) { next.Add(piece); continue; }
                         // the footprint's triangles are disjoint: subtract each in turn from what is left of the piece
                         var rest = new List<List<Vector3>> { piece };
-                        foreach (var tri in _volumeTris[vi])
+                        var boxes = _volumeTriBoxes[vi];
+                        var tris = _volumeTris[vi];
+                        for (int ti = 0; ti < tris.Length; ti++)
                         {
+                            // ⭐ CE-5096 (measured: a river tile's gather 333 ms, a dry tile's 1-2 ms) — a footprint triangle whose box misses the piece removes NOTHING:
+                            //   skip it. Subtracting it anyway split the piece along its edge lines for nothing, hundreds of times per cell along a long river.
+                            var (bmn, bmx) = boxes[ti];
+                            if (bmx.X <= min.X || bmn.X >= max.X || bmx.Y <= min.Y || bmn.Y >= max.Y) continue;
+                            var tri = tris[ti];
                             var after = new List<List<Vector3>>();
                             foreach (var r in rest) SubtractBand(r, tri, vol.FloorZ, vol.CeilingZ, after);
                             rest = after;

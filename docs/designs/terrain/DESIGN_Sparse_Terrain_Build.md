@@ -456,7 +456,7 @@ New `InputSetChecks`:
 |---|---|---|---|
 | Map3D | `TerrainChunkLayout` / `TerrainChunks3D` = ONE dense grid (`TerrainChunks3D.cs:71-80`) | `ITerrainChunkedGeometry` exposes a LIST of chunk sets: one per inset at its cell, one for the outer at its cell (20 m ⇒ `CellsPerChunk` 13). Outer chunks skip cells under rect ⊕ collar. Each inset's collar is the apron collar (`ApronLatticeOf(…, c: outer cell)`), and `BuildOutside` moves beyond the outer | `TerrainWorldMesh(.Chunks)`, `TerrainWorldQuery`: terrain · `TerrainChunks3D`, `TerrainLayer3D`: ui |
 | 2-D relief | `ReliefSource.From(terrain.Height)`, one texture | a list (rect, source): the outer first, each inset over it, contours traced per source. The ring is in the outer store, so contours do not jump | ui |
-| IG export | `GroundExport` dense over the bounds | one core per inset, plus `outer.heights` at its cell with posts inside any collar skipped (generalise `IsSkipped`), and the band beyond the outer · `ground.json` schemaVersion 2: `parts: [{name, kind: inset/outer/band, file, origin, cell, cols, rows}]` | `GroundExport`: terrain · the `ground.json` reader: unreal-ig (a NOTE) |
+| IG export | `GroundExport` dense over the bounds | one core per inset, plus `outer.heights` at its cell with posts inside any collar skipped (generalise `IsSkipped`), and the band beyond the outer · `ground.json` schemaVersion 2: `parts: [{name, kind: inset/outer/band, file, origin, cell, cols, rows, over, collar}]` — ⭐ FROZEN `2026-12-24` with unreal-ig's two fields (NOTE_UnrealIg_To_Terrain_Ground_Json_V2_Answer, branch `unreal-ig-zones`): `over` = the part it is drawn over, `collar` = `[minX, minY, maxX, maxY]` on the `over` part's lattice (`ApronLatticeOf`'s rule: the rect + 20 m, out to that lattice) — the skipped-post ranges become optional; the input set guarantees an inset's corner on its own lattice and the outer's cell a whole multiple of the inset's (`InputSetChecks`) | `GroundExport`: terrain · the `ground.json` reader: unreal-ig (a NOTE) |
 | editor ground tools | `ctx.Base.Height` | `GroundEffect.CoarseGridWarning(InsetAt(p)?.Cell ?? outer.Cell)` (exists, G-37): D2's refusal shows AT THE CURSOR while drawing | ui |
 
 ## 14. Load and the cluster *(B3)*
@@ -559,6 +559,7 @@ That is a safety rule, not a performance one, and the grown grid keeps it: it al
 | slope / climb | 46° / cs·tan = 10.4 m, plus the STEEP mask (below) | 20° / 3.6 m, plus a vehicle-closed 20–46° area |
 | links | on, radius 15 m (≈ 1.5 cs) | on, 15 m |
 | `MaxPath` | 4 096 (§11.2) | same |
+| edge length | **100 m** (counted in whole cells: 12 m = one cell, 7× the polygons — B5 ③ measurement) | same |
 
 **The soup** — `OuterTileTriangles : ITileTriangles`, a sibling of `TerrainTileTriangles` (`TileTriangles.cs:93`), built by `TerrainWorldMesh.BuildOuterRegion`:
 - the outer posts at their own cell (the ring already baked in);
@@ -938,3 +939,188 @@ bounds (an inset's ⊕ `ringM`) · rings apart (touching is apart) · ≤ 64 M p
 set (outer 20 m, `village` and `farm` 1 m over bounds ⊕ 100 m, features once). ⛔ SUPERSEDED (§6): its `--part inset|outer|farm` parts and `insets.json` are removed —
 only the CLI called them. `sparse-sea-mini` still writes parts and its own `insets.json`. ⏳ The IMPORTER does not import a layout set yet (B4 ③): it passes the checks
 and then fails on the missing top-level `heights/`. Rails: `InputSetTests` (`ALayoutManifest_…`, `SparseLandMini_IsOneSet_…`, `ABrokenLayout_IsNamed`).
+
+**B4 ② as-built `2026-12-24` (CE-5095) — `PostGrid`, no behaviour change.** `Hrot.Terrain.Import/PostGrid.cs`: `Z`, `Cols`, `Rows`, `OriginX`, `OriginY`,
+`Cell` (terrain-local metres); `Index`, `ColumnOf` / `RowOf`, `XOf` / `YOf`, `Nearest`, `Covering(box, margin)`, `Sampler()` (⭐ a snapshot copy of the posts).
+`HeightStage.Resample` returns one (origin 0, cell 1); `HeightStage.Write`, `Corridors.Apply`, `Pads.Apply` and `WaterBedCarver.Carve` take it; the carver's
+chamfer distances are metres (step = cell). `EntranceSteps`, `Bridges`, `PierPlan` read a ground function and `BrookCulverts` works on polygons — none
+addresses posts. ⚠ For ③: `WetThreshold`'s "≥ 20 interior posts" is still a post COUNT (coarser cells sample fewer), and `Resample` still resamples the
+manifest bounds at 1 m. Proof: 9 input sets (synth, OSM fixture, the committed `front-line`, `village-street`, `coast`, `airfield`, `vltava-reach`,
+`te-osm-bridge`, `Stechovice`) import byte-identical before and after. Rails: `PostGridTests`.
+
+**B4 ③④ as-built `2026-12-24` (CE-5095) — the importer takes a LAYOUT set.**
+
+```mermaid
+graph TD
+  I["TerrainImporter.Import (one per set)"] -->|no layout| D["DenseGround: 1 grid"]
+  I -->|layout| S["SparseGroundOf: a grid per inset, bounds + ringM"]
+  D --> G["GroundStages: per grid corridors → pads → entrance steps → bridge plan,<br/>then brook cut + one level per body, then the water bed per grid"]
+  S --> G
+  S --> IS["inset store = grid cropped to the bounds"]
+  S --> O["outer store: carved inset under it, ring lerp, outer source; water carve, ring and road posts locked"]
+  S --> C["Composed: ground-only v2 world → TerrainWorldParser → GroundHeightAt"]
+  C --> R["common: deck parts, piers, net re-elevation, world file, terrain.json, navmesh prefill"]
+  D --> R
+```
+*Caption: one stage sequence, two callers; everything after the ground is one path.*
+
+- Terrain-local = the OUTER bounds' south-west corner (equal to the manifest's bounds in land-mini). Water levels are taken once, from the first inset (ring included)
+  that covers each ring vertex, else the outer source. `ImportReport` gains `Insets`, `BuildingsOutsideInsets`, `BridgesOutsideInsets`. The dense path's output is
+  byte-identical (the same 9 sets), so `TerrainImporter.Revision` is unchanged.
+- A source finer than half the cell is box-meaned (`HeightStage.Resample`).
+- **Decks outside every inset are laid (D8, R-5077):** planned by `Bridges.Plan` on the COMPOSED ground (the ground-only v2 world), where no inset's plan already
+  covers the deck's middle; parts, piers and the net's lanes exactly as the dense path's. `BridgesOutsideInsets` = the decks laid on the outer (informational).
+- **A road on the outer (§15):** `Corridors.Apply` runs on the outer `PostGrid` first (the same rule, at the coarse cell); the inset ⊕ ring posts are then taken
+  from the fine grids. ⚠ Its profile reads the NEAREST outer post, so on a coarse grid it is the outer source smoothed along the road — with a box-meaned source a
+  narrow cut is already averaged away, and this does not bring it back.
+- ⏳ **Open:** B4 ⑤ (the
+  `steepest` byte) and ⑦ (the coastal sea polygon); `WetThreshold`'s 20-post interior is a count, so a narrow river on the outer takes the median rule.
+- ⚠ Each inset's corridors read heights clamped at its ring edge; the outer 30 m of a ring can differ from a dense import.
+
+Rails: `SparseTerrainFixtureTests` (land-mini imports, its river bridge a deck with the net's lanes on it; the village store equals a dense import of the village,
+30 m in from the edge; the outer's posts, a levelled road among them; net and deck).
+
+**B5 ① as-built `2026-12-24` (CE-5096) — `NavmeshBakeSettings`** (`FDP/Toolkits/Fdp.Toolkits.Navigation.Recast/NavmeshBakeSettings.cs`): one record of every recipe
+constant; `Default` = the shipped recipe. `RecastNavmeshBaker.Settings` / `RecastNavmeshFactory.Settings` (the hull carve takes the factory's); `TileMetres` is now
+read-only on both (the settings'). `DotRecastNavmeshProvider.MaxPath` comes from the settings (was a constant). ⭐ The key: the default adds nothing to the tile hash,
+so every cached tile keeps its key (checked on 7 shipped terrains, coast's water layers included); any other record is appended to the hash WHOLE. ⛔ So a changed
+DEFAULT needs a `BakeFormat` bump. ⚠ Not settings: the polygon's 6 vertices (the tile cache's format), the `Walk` flag, the walkable area id; the factory's `Layers`,
+draughts and band-water / shore-link switches and the volume and link BUILDERS (inputs: the key holds what they produce); `MaxStraight` / `MaxWaypoints` (query
+buffers — B6, with the outer's waypoint cap). Rails: `TileSourceEqualityTests.CE5096_*`.
+
+**B5 ② + B6 ① point routing as-built `2026-12-24` (CE-5096) — the outer bake and the DOMAIN provider.**
+
+```mermaid
+graph TD
+  H["hosts: CGF, SimHost, Editor, ImportCli, NavmeshPrefill"] -->|new RecastNavmeshFactory| F["RecastNavmeshFactory.Build"]
+  F -->|no outer| P["DotRecastNavmeshProvider (as before)"]
+  F -->|world.Outer| D["DomainNavmeshProvider"]
+  D --> Fi["Fine: insets ⊕ rings (+ water layers)"]
+  D --> Ou["Outer: OuterTileTriangles, NavmeshBakeSettings.Outer, Infantry + Vehicle"]
+  S["SwitchableNavmeshProvider"] --> D
+```
+*Caption: composition inside the one factory every host already constructs.* ⛔ SUPERSEDES §2's and §11.2's separate `DomainNavmeshFactory`: the factory returns the
+domain provider itself, so no host can lack it.
+
+- **Routing** (`DomainNavmeshProvider`): inset / ring / outer as §11.2, ring = `InsetRingMetres`. A path needs both ends on one mesh (same inset, or both outer /
+  ring); ⏳ across meshes = NO PATH until the portals (B6 ②). Masks with no land layer (boats) go to the fine provider (water layers unchanged, B7).
+- ⭐ **Every outer answer checks its HORIZONTAL snap distance** (2 m, or `ProjectNear`'s radius): Detour's nearest-polygon search accepts any polygon whose bounding
+  box meets the search box — 📐 land-mini: 901 of 1 029 river-centre points read walkable with no polygon over the river. Outer points take `GroundHeightAt`.
+- **Versions**: `QueryVersion` = fine + outer. Tile versions: `INavmeshTileKeys.Coarse` and `INavmeshTileVersions.CoarseTileMetres` / `CoarseTileVersion` (one
+  sequence); `CrossesChangedTile` asks both grids. `HasMeshAt` is on `INavmeshProvider` (default yes).
+- **The outer is baked on a full build only**; a dirty rebuild keeps it. Its under-fire cost builders take (domain, layer) slots. A hull carve cuts the fine mesh and
+  carries the outer. Outer provider: `MaxPath` 4 096, the same cap on corners, a truncated corner list reports incomplete.
+- **Measured on land-mini**: outer 98 layer-tiles, 4–5 s (4 cores), 5 154 infantry / 6 539 vehicle polygons (Z1 measured ~800 / 900: `EdgeMaxLength` 12 m still
+  splits contour edges every cell — a tuning item).
+- ⛔ **Found and fixed (a B3 gap):** `BandWater` and `ShoreLinks` read the single-layout `GroundCells`, so a sparse terrain with water in an inset threw at bake
+  (the importer's prefill too). They walk `TerrainWorldMesh.FineGroundCells` (one per inset ⊕ ring) now.
+- ⏳ **Open:** portals (B6 ②); crossing links (B5 ③ — the river and the bridge are closed on the outer); outer decks and the steep cut in the soup; the fine bake
+  of an imported land-mini takes ~75 s (gather time: the per-cell water cut against long river polygons).
+- Rails: `SparseTerrainFixtureTests.CE5096_*`, `NavalLayerTests.CE5096_*`, `BuildingNavTests.CE5096_*`.
+
+**B5 ② review finding — the fine soup's water cut (`2026-12-24`, measured):** the worker found the imported `sparse-land-mini`'s FINE bake at ~75 s. Measured cause:
+`GroundBins.CutsCell` sent every ground cell inside a water polygon's BOUNDING BOX through `AddClipped`'s polygon clip — a meandering river's box (land-mini ≈ 600 m × 8 km)
+covers the whole farm inset, and the brooks' many reaches (CE-5105) multiply it; the comment beside it assumed "at most ONE water surface". Fix: a water volume cuts a
+cell only where its polygon OVERLAPS the cell (`TerrainWater.Overlaps`, binned — the same test the outer soup uses); buried volumes keep their box test.
+
+| bake (fine) | box cut | overlap cut |
+|---|---|---|
+| imported land-mini | 80.0 s (gather 494 s thread) | ⭐ 15.6 s (gather 38 s) |
+| test-town | 1.1 s | 0.9 s — ⭐ the same navmesh (0 of 574 tiles differ); only its tile keys change (the snapshot row re-keyed) |
+| coast | 176 s | 159 s — 23 of 8 967 tiles differ (14 932 vs 14 935 polygons): Recast rasterising the same surface split differently at the water's edge |
+
+⚠ Deliberate deviation from §17's "every shipped terrain's navmesh tile keys unchanged": terrains with water re-key once (their cached tiles rebake once); the walkable
+surface is the same. Coast's bake is dominated by something else (still 159 s) — not chased here.
+
+**B5 ③ as-built `2026-12-24` (CE-5096) — crossing links.** `CrossingLinks` (`FDP/Toolkits/Fdp.Toolkits/Navigation/CrossingLinks.cs`), baked into the outer mesh by
+`RecastNavmeshFactory` (`CrossingLinkBake`, default on) on both land layers, radius 15 m, user id 5 000 000 +.
+- **The road graph** travels with `OuterGround` (`Roads`, set once) — `TerrainFolderWorld.ReadWorld` attaches it, so a load and the importer's prefill bake the same
+  links and keys, and every world copy keeps it (⇒ no new factory hand-off). Chains run through the two-segment nodes, so an edge split at its shape points is one road.
+- **A link** = a run over cut outer cells, from the last open road sample (≤ 5 m apart) to the first after it. No link for a run that leaves the outer, enters an
+  inset, or meets a junction before the road is open again.
+- ⚠ **`NavPolyFlags.Cross` = 64**, not 32 (the shore link took 32 after §16 was written; Ford would be 128). Open to every filter, walked (`TraversalKind.Walk`).
+- **Driven along the road:** the path carries the road's points between the link's ends (deck heights, else ground), and its cost is the road's length (`PlanPath`,
+  `PathCost`, `PathCosts`). ✅ The A* prices the link by its road too: the filter adds (road − chord) as it leaves the link, from a link → length map built beside the
+  mesh (`NavDoorways.CrossingPolys`, the door pattern). The outer provider now puts its own corners on the ground (`HeightAt`).
+- ⏳ **The narrow pass has no link** — nothing cuts it (no water): men walk it, vehicles cannot until B4 ⑤'s steep cut. ⏳ A scenario overlay's own roads are not
+  read; a blown bridge's link stays open until B5 ⑤.
+- ⭐ **Tuning finding:** `EdgeMaxLength` is counted in whole cells — 12 m at 10 m cells splits every edge. Measured on land-mini: 12 → 5 154 / 6 539 polygons
+  (infantry / vehicle), **100 → 714 / 884** (Z1's 792 / 917) and a 3× faster bake; 1 200 → 214 / 215. ✅ `NavmeshBakeSettings.Outer.EdgeMaxLength` = 100 m now.
+- Rails: `CrossingLinksTests`, `SparseTerrainFixtureTests.CE5096_TheOutersBridge_IsCrossedOnItsDeck`, `…_TheNarrowPass_WaitsForTheSteepCut`.
+
+**B5 ④ as-built `2026-12-24` (CE-5096) — areas on the outer** (`NavDoorways.OuterAreas`, stamped in this order: woods → built-up → streets).
+- **Built-up:** the importer unites the buildings no inset holds, footprints grown 25 m, and writes `builtup` features; the parser hangs them on `OuterGround.BuiltUp`
+  (not a surface: nothing else reads them — the 2-D plan does not draw them yet). Area id **36** (§16's 9 is the shallows). Priced like a wood: infantry 1.5×,
+  tracked 4×, wheeled closed. Dense terrains are unchanged (byte-identical, 9 sets).
+- **Streets:** each straight run of the road graph, one outer cell (10 m) each side, stamped as plain ground, only where it can meet a wood or a town.
+- ⚠ **A man's 1.5× hardly turns him on open ground.** Detour prices a leg between polygon-edge midpoints, and the coarse mesh's open polygons are hundreds of metres
+  across: 📐 a 500 × 40 m wood with a detour 1 % longer than the crossing was still crossed (at every edge length tried, 12 … 100 m). A 4× price (tracked) does
+  re-route; wheels are closed outright. A tile size smaller than 1 200 m would bound polygons, but Detour links only to adjacent tiles (the crossing links).
+- ⏳ The steep 20–46° band closed to vehicles waits for B4 ⑤'s store.
+- Rails: `OuterAreasTests`, `SparseTerrainFixtureTests.CE5096_TheHamlet_IsBuiltUp_ItsStreetOpenToVehicles`.
+
+**B5 ⑤ as-built `2026-12-24` (CE-5096) — a blown crossing is closed LIVE.** The door pattern, with no new state: the closed set is DERIVED from the view's
+collapsed structures (`DoorStates.Damage`), read by `DoorAwareQueryFilter.PassFilter` at query time.
+
+| what | as built |
+|---|---|
+| link ↔ deck | `CrossingLinks.Chains` keeps each point's road segment; `For` gives each `Crossing` the keys of the bridge rows (`terrain.json` `bridges[]`, CE-11075) one of whose segments its run is over — no geometry |
+| the rows' way to the bake | `TerrainFolderWorld.ReadWorld` → `OuterGround.AttachRoads(chains, definition.Bridges)` |
+| closed | a collapsed structure whose label is one of the link's keys (`BuildingDamageTable.AnyCollapsedLabelled`, the match `BridgeClosureSystem` makes) |
+| `DoorStates.Of` | the damage table is now built for a world with buildings and no panel too (a deck has none) |
+| `QueryVersion` | moves with the collapse's own rebake and publish (`CommitObstacles` → `SwitchableNavmeshProvider.Publish`; the outer is reused) — ⚠ not on the collapse's own tick: a query passing the doors is closed at once, the version follows the bake |
+| movers | ⚠ no new re-plan: `BridgeClosureSystem` already re-plans a vehicle whose trajectory runs over a dropped segment, and the link is driven along those segments. ⛔ Nothing replans on `QueryVersion` |
+
+- ⚠ A query with no doors (`null`) sees the bridge standing, as it sees doors as authored.
+- ⚠ A deck row lists EVERY segment of its SUMO edges: a second crossing on the same edge closes with it (the road net drops those segments already).
+- ⚠ A man ON FOOT crossing the link is re-planned only as far as `BridgeClosureSystem` sees him (`NavState` with a custom trajectory).
+- Rails: `CrossingLinksTests.CE5096_ACrossing_IsClosedByItsOwnBridge_Only`, `SparseTerrainFixtureTests.CE5096_ABlownOuterBridge_ClosesItsCrossingLink_AndItsTruckReplans`, `CrossingLinksTests.CE5096_AWaterCrossingWithNoDeck_IsAGatedFord`.
+
+**Decided by the user `2026-12-24` (R-5078):** woods on the OUTER mesh keep their 1.5× infantry price even though it barely re-routes a man there (coarse polygons are
+hundreds of metres across, so a detour 1 % longer still loses to the wood) — 🔒 *"leave it as is"*. The outer is for travel; fighting in woods is the fine insets'.
+Tracked vehicles (4×) re-route and wheels are closed, as built.
+
+**§16 "Fords" as-built `2026-12-24` (CE-5096).** A crossing run over WATER that no deck carries (no deck walkable under any of its samples, no bridge row) is a
+**`NavPolyFlags.Ford` (128)** link; every other is `Cross`. Walked as ground; in the filter's gated set, so CLOSED to every layer, men included.
+
+- ⏳ **D3's seam:** `DoorAwareQueryFilter.WithFords()` — nothing calls it. The fine meshes' own water capabilities (`WithWater` for a man who `MaySwim`, `WithFording(band)`
+  for a vehicle, VW-6b) do NOT open it; wiring one is D3 (R-3132).
+- A ford link's flag is in its tile's cache key (a tile cached with the link open is not served).
+- With the ford closed, a blown bridge on `land-mini` leaves no way over: `PathExists` false, cost max. ⚠ `PlanPath` still answers a PARTIAL path to the near bank (the
+  provider's contract for any unreachable goal), and `RoutePlanner` takes it — so a mover does not yet report "no route" for it.
+
+**Fine soup speed, second water finding (`2026-12-24`, measured):** a tile gathered on `sparse-land-mini`'s river took **333 ms** against 1–2 ms dry — `AddClipped`
+subtracted EVERY footprint triangle of the river polygon from every piece (no per-triangle box test), splitting pieces along far-away triangles' edge lines. Each
+footprint triangle now carries its box; one that misses the piece is skipped (it removes nothing). River tile 333 → 58 ms; **coast's fine bake 85 → 44 s** (44 of
+8 967 tiles rasterise differently — the same surface, fewer splits); test-town's navmesh identical (0 of 574), its key snapshot re-keyed again.
+⏳ Not fixed: a WARM load still gathers every tile to key it — land-mini's 2 518 fine tiles cost ~40 s of thread time (16 ms per tile in the parallel load against
+1–2 ms alone: contention, plausibly allocation / GC in the gather) — the next sparse speed item. A whole-cell-under-water shortcut was tried and dropped (no gain,
+and it changed one sliver).
+
+**B6 ② as-built `2026-12-24` (CE-5097) — ring portals.** `DomainNavmeshProvider.Portals.cs` (the same class; no other type, no second factory).
+
+```mermaid
+graph TD
+  Q["PathExists / PathCost / PlanPath / PathCosts"] --> J{"ends on one mesh, line clear of insets?"}
+  J -->|yes| M["that mesh (as B6 ①)"]
+  J -->|no| S["choose portals: PathCosts one-to-many"]
+  S --> L["2 or 3 legs: PlanPathCore on fine / outer, joined"]
+  L --> C["per-thread LAST route (PathCost then PlanPath = one plan)"]
+```
+*Caption: joining is a layer over the two meshes' own queries; nothing is stored on a mover.*
+
+| what | as built | ⚠ deviation from §11.2, and why |
+|---|---|---|
+| portals | built in the provider's constructor (every publish, carve included): road chains × the ring's middle rectangle + every 100 m along it; fine `ProjectNear` ≤ one outer cell, then outer; sorted by (x, y); per inset and land layer; a ring with none ⇒ `PortalWarnings` + log | a portal keeps BOTH snapped points (≤ 10 m apart): the coarse polygon's point is not the fine one's |
+| one portal | 2 one-to-many searches + 2 legs = 4 searches | — |
+| inset → inset · through an inset | costs from both ends, then the middle mesh searched from the likeliest exit (fixes the entry) and from that entry (fixes the exit): 4 one-to-many + 3 legs (through: plus the direct outer plan) | ⚠ §8's "≤ 4 path searches" holds for one portal only; the choice of a PAIR is near-best, not exhaustive |
+| PARTIAL | legs to the portal nearest by cost + straight line, then the last mesh's partial | — |
+| `PathCost` | the joined route's own length | — |
+| `PathCosts` | targets behind one ring: one search from the start over its portals, then one per distinct likeliest portal (≤ 8) over all targets; inset → inset one by one | ⚠ costs run up to ~8 % above `PathCost` (the search tree over huge coarse polygons); an outer target whose line crosses an inset keeps the ROUND cost |
+| caps | a route ≤ 8 192 waypoints; a short caller span gets the route's head; `RoutePlanner.MaxNavWaypoints` 128 → 1 024 (a field, no stack buffer) | — |
+
+- ⚠ **Measured: a TRUCK does not cross the ridge on the outer mesh** — 📐 land-mini, (6300,4000) → (5800,4000) has no vehicle path, though the wide pass is there: its
+  flanks are 30° across 26 m at 20 m posts, and only the road's own row of posts is levelled. Village → farm is found for men; a truck crosses it on the ROAD graph
+  (`RoutePlanner`) or from west of the ridge. Same family as the notch (B4 ⑤'s store).
+- ⚠ Two ends in ONE inset whose fine mesh is split (the bridge outside the inset) are not joined through the outer.
+- Rail: `SparseTerrainFixtureTests.CE5097_RoutesBetweenAnInsetAndTheOuter_GoThroughThePortals` (0 B warm).
