@@ -104,4 +104,56 @@ public sealed class OuterAreasTests
         Assert.True(walled.PathExists(new Vector3(-150f, 0f, 0f), new Vector3(150f, 0f, 0f), Man));
         Assert.Equal(150f, Charge(walled, NavDoorways.BuiltUpArea), 2);
     }
+
+    /// <summary>A flat outer with a 200 m block of 30° cells round the origin and a 60 m strip of 60° cells at x 200…260 (both y ±100), with or without a road along y 0.</summary>
+    private static (TerrainWorld World, DomainNavmeshProvider Nav) Steep(bool road)
+    {
+        var degrees = new byte[60 * 60];
+        for (int r = 25; r < 35; r++)
+        {
+            for (int c = 25; c < 35; c++) degrees[r * 60 + c] = 30;
+            for (int c = 40; c < 43; c++) degrees[r * 60 + c] = 60;
+        }
+        var w = new TerrainWorld { Name = "steep", BoundsMin = new Vector2(700f), BoundsMax = new Vector2(710f) };
+        var outer = new OuterGround(new TerrainHeightGrid(new Vector2(-600f), 20f, 61, 61, new float[61 * 61]));
+        outer.AttachSteep(new TerrainSteepGrid(new Vector2(-600f), 20f, 60, 60, degrees));
+        if (road)
+        {
+            var roads = new global::CarKinem.Road.RoadNetworkBuilder();
+            Vector2 a = new(-400, 0), b = new(400, 0);
+            roads.AddNode(a); roads.AddNode(b);
+            roads.AddSegment(a, b - a, b, b - a, 14f, 3.5f, 1, 0, 1);
+            var blob = roads.Build(50f, 40, 40);
+            try { outer.AttachRoads(CrossingLinks.Chains(in blob)); }
+            finally { blob.Dispose(); }
+        }
+        w.AttachOuter(outer);
+        return (w, Assert.IsType<DomainNavmeshProvider>(new RecastNavmeshFactory
+        {
+            TileCache = null, Layers = NavLayerMask.Infantry | NavLayerMask.Vehicle, NavalDraughtM = 0f, ShipDraughtM = 0f, BandWater = false,
+        }.Build(w)));
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-5095</c> / <c>CE-5096</c> — the steep store on the outer mesh, over FLAT posts (the store alone decides): a 20–46° cell is closed to vehicles and
+    /// plain ground to a man; a cell over 46° is cut for all; a road over either keeps them open ALONG it (the crossing link).
+    /// 🔴 Red-proofs: the band volumes left out; SteepArea open to vehicles; the cut ignoring the store; no crossing over the steep band.
+    /// </summary>
+    [Fact]
+    public void CE5095_SteepCells_CloseTheOuter_AndTheRoadKeepsThemOpen()
+    {
+        var (_, open) = Steep(road: false);
+        Vector3 band = new(0f, 60f, 0f), cliff = new(230f, 60f, 0f);
+        Assert.False(open.IsWalkable(band, Truck), "no vehicle on the flank");
+        Assert.True(open.IsWalkable(band, Man), "a man walks it");
+        Assert.False(open.IsWalkable(cliff, Man) || open.IsWalkable(cliff, Truck), "the cliff is cut");
+        Assert.True(Swing(open, -300f, 150f, Truck) > 90f, "a vehicle goes round the band");
+        Assert.InRange(Swing(open, -300f, 150f, Man), 0f, 15f);
+        Assert.True(Swing(open, 150f, 300f, Man) > 90f, "a man goes round the cliff");
+
+        var (w, nav) = Steep(road: true);
+        Assert.Equal(2, CrossingLinks.For(w, w.Outer!.Roads!, null).Count);   // the band's run and the cliff's
+        Assert.False(nav.IsWalkable(band, Truck));
+        foreach (uint mask in new[] { Man, Truck }) Assert.InRange(Swing(nav, -300f, 350f, mask), 0f, 15f);
+    }
 }

@@ -25,6 +25,10 @@
     "design": "docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md \u00A76"
   },
   "files": {
+    ".gitattributes": {
+      "sha256": "d2eec0f545bd003662acc2864b01c756e3b75632c20dda6369c98a8a444bf5b8",
+      "bytes": 90
+    },
     "buildings/buildings.geojson": {
       "sha256": "40c4f12562d56f517a54822c0d60ac6bffcd08b0c015b9c133f80d020c83172e",
       "bytes": 199,
@@ -76,9 +80,9 @@
       "features": 0
     },
     "water/water.geojson": {
-      "sha256": "a0f88495a1d09fe7b59bb860d2807e10c6de30d231c9408f071f58cad0739125",
-      "bytes": 867,
-      "features": 4
+      "sha256": "d63bdf2a29614ea80074345a69a3e25c96825b385e8c6bb87e17fdc4b15b8697",
+      "bytes": 369,
+      "features": 1
     }
   }
 }

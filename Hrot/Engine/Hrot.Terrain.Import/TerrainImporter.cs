@@ -28,7 +28,9 @@ public sealed partial class TerrainImporter : ITerrainImporter
         return new Fdp.Toolkit.Terrain.OverlayBridge(d.Id, true, segs.ToArray(), edges);
     }
 
-    public const int Revision = 11;   // ⭐ CE-5070 — 11: the bridges' PIERS (concrete prisms, as data or the shared default)
+    public const int Revision = 13;   // ⭐ CE-5104 — 13: a sea keeps its islands and bathymetry (only the surface posts are carved; an island is cut out of the polygon)
+    // 12: ⭐ CE-5095 — 12: a sparse terrain's steepest-slope store (<name>.outer.steep, hrot.outer.steep)
+    // ⭐ CE-5070 — 11: the bridges' PIERS (concrete prisms, as data or the shared default)
     // ⭐ CE-13127 — 10: across an edge two water bodies share the water goes on (the bed is measured to the LAND — no bar at a river mouth)
     // ⭐ CE-12038 — 9: a deck part's `above` is measured on the carved (stored) ground, so a deck over water no longer sags
     // ⭐ CE-5069 — 8: the bed carves only the WET posts (the bank inside OSM's area stays, cut to 1 : 1 at the waterline) and overlapping water bodies are one
