@@ -1,4 +1,7 @@
 using System;
+using Fdp.Toolkit.Spatial.Eqs;
+using Fdp.Toolkit.Combat.Components;
+using Fdp.Toolkit.Perception.Signatures;
 using System.Collections.Generic;
 using Fdp.Core;
 using Fdp.Core.Jobs;
@@ -25,13 +28,15 @@ public sealed class PerEntityRuleTests
     private readonly ITestOutputHelper _out;
     public PerEntityRuleTests(ITestOutputHelper output) => _out = output;
 
-    [ComponentId(508)] private struct Val { public long V; }
-    [ComponentId(509)] private struct Tag { public int From; }
-    [ComponentId(510)] private struct Doomed { public int X; }
+    // ⭐ CE-16024 — PRODUCTION components, not fixtures: AcousticCursor (long LastPlace — the long
+    //   matters, the determinism string appends it), WeaponState (int Ammo, negatives included) and
+    //   EqsContextPoints (int Count). ⭐⭐ These three ids were genuinely TEST-ONLY, so converting them
+    //   RETURNS 508 / 509 / 510 to the space — the lever CE-16028 names, not just a collision removed.
+    //   ⛔ Blob (479) below STAYS: its `fixed byte[2048]` SIZE is the subject.
     [EventId(9511)] private struct Ping { public int From; }
     [EventId(9512)] private struct Unregistered { public int From; }
 
-    /// <summary>Each entity reads its LEFT neighbour's <see cref="Val"/> (another entity, declared) and writes its own = neighbour + own index.
+    /// <summary>Each entity reads its LEFT neighbour's <see cref="AcousticCursor"/> (another entity, declared) and writes its own = neighbour + own index.
     /// Read live, a neighbour in an earlier slot of the same batch has already moved on ⇒ the answer would depend on the batching.</summary>
     private struct RingJob : IEntityBatchJob
     {
@@ -41,9 +46,9 @@ public sealed class PerEntityRuleTests
         public void Execute(Entity e, int index, BatchContext ctx)
         {
             var left = Ring[(index + N - 1) % N];
-            long l = Repo.GetComponentRO<Val>(left).V;
+            long l = Repo.GetComponentRO<AcousticCursor>(left).LastPlace;
             for (int k = 0; k < 50; k++) l = unchecked(l * 31 + k);   // some work, so batches overlap
-            Repo.GetComponentRW<Val>(e).V = l + index;
+            Repo.GetComponentRW<AcousticCursor>(e).LastPlace = l + index;
         }
         public void ApplyDeferred(EntityRepository repo, in Deferred d) { }
     }
@@ -55,11 +60,11 @@ public sealed class PerEntityRuleTests
         public void Execute(Entity e, int index, BatchContext ctx)
         {
             Repo.Bus.Publish(new Ping { From = e.Index });
-            if (index % 3 == 0) Repo.AddComponent(e, new Tag { From = index });      // own, absent ⇒ a structural add: deferred
-            if (index % 5 == 0) Repo.RemoveComponent<Doomed>(e);                      // deferred
-            if (index % 7 == 0) { var made = Repo.CreateEntity(); Repo.AddComponent(made, new Tag { From = -index }); }   // placeholder + its add
+            if (index % 3 == 0) Repo.AddComponent(e, new WeaponState { Ammo = index });      // own, absent ⇒ a structural add: deferred
+            if (index % 5 == 0) Repo.RemoveComponent<EqsContextPoints>(e);                      // deferred
+            if (index % 7 == 0) { var made = Repo.CreateEntity(); Repo.AddComponent(made, new WeaponState { Ammo = -index }); }   // placeholder + its add
             if (index == 1) Repo.DestroyEntity(e);                                     // deferred
-            if (Repo.HasComponent<Tag>(e)) throw new InvalidOperationException("the add was applied inside the phase");
+            if (Repo.HasComponent<WeaponState>(e)) throw new InvalidOperationException("the add was applied inside the phase");
         }
         public void ApplyDeferred(EntityRepository repo, in Deferred d) { }
     }
@@ -70,7 +75,7 @@ public sealed class PerEntityRuleTests
         public EntityRepository Repo;
         public void Execute(Entity e, int index, BatchContext ctx)
         {
-            if (!Repo.HasComponent<Tag>(e)) { Repo.AddComponent(e, new Tag { From = index }); Repo.SetAuthority<Tag>(e, true); }
+            if (!Repo.HasComponent<WeaponState>(e)) { Repo.AddComponent(e, new WeaponState { Ammo = index }); Repo.SetAuthority<WeaponState>(e, true); }
         }
         public void ApplyDeferred(EntityRepository repo, in Deferred d) { }
     }
@@ -89,22 +94,22 @@ public sealed class PerEntityRuleTests
         ParallelEntities.Run(w, list, list.Length, new AddWithAuthorityJob { Repo = w });
         for (int i = 0; i < list.Length; i++)
         {
-            Assert.True(w.HasComponent<Tag>(list[i]));
-            Assert.True(w.HasAuthority<Tag>(list[i]));
+            Assert.True(w.HasComponent<WeaponState>(list[i]));
+            Assert.True(w.HasAuthority<WeaponState>(list[i]));
         }
     }
 
     private static EntityRepository World(int n, out Entity[] list)
     {
         var w = new EntityRepository();
-        w.RegisterComponent<Val>(); w.RegisterComponent<Tag>(); w.RegisterComponent<Doomed>();
+        w.RegisterComponent<AcousticCursor>(); w.RegisterComponent<WeaponState>(); w.RegisterComponent<EqsContextPoints>();
         w.Bus.Register<Ping>();
         list = new Entity[n];
         for (int i = 0; i < n; i++)
         {
             var e = w.CreateEntity();
-            w.AddComponent(e, new Val { V = i * 7 + 1 });
-            w.AddComponent(e, new Doomed { X = i });
+            w.AddComponent(e, new AcousticCursor { LastPlace = i * 7 + 1 });
+            w.AddComponent(e, new EqsContextPoints { Count = i });
             list[i] = e;
         }
         return w;
@@ -114,11 +119,11 @@ public sealed class PerEntityRuleTests
     {
         FdpWorkerPool.Resize(threads);
         using var w = World(n, out var list);
-        ParallelReadCheck.DeclareUnmanaged<Val>();
+        ParallelReadCheck.DeclareUnmanaged<AcousticCursor>();
         w.CaptureLastTick();   // the kernel takes it before the Simulation phase; here the test does
         ParallelEntities.Run(w, list, n, new RingJob { Repo = w, Ring = list, N = n });
         var sb = new System.Text.StringBuilder();
-        for (int i = 0; i < n; i++) sb.Append(w.GetComponentRO<Val>(list[i]).V).Append(',');
+        for (int i = 0; i < n; i++) sb.Append(w.GetComponentRO<AcousticCursor>(list[i]).LastPlace).Append(',');
         return sb.ToString();
     }
 
@@ -152,9 +157,9 @@ public sealed class PerEntityRuleTests
         var ev = new System.Text.StringBuilder();
         foreach (var p in w.Bus.Read<Ping>()) ev.Append(p.From).Append(',');
         var st = new System.Text.StringBuilder();
-        foreach (var e in w.Query().With<Tag>().Build()) st.Append(e.Index).Append('=').Append(w.GetComponentRO<Tag>(e).From).Append(',');
+        foreach (var e in w.Query().With<WeaponState>().Build()) st.Append(e.Index).Append('=').Append(w.GetComponentRO<WeaponState>(e).Ammo).Append(',');
         st.Append('|');
-        for (int i = 0; i < n; i++) st.Append(w.IsAlive(list[i]) ? (w.HasComponent<Doomed>(list[i]) ? 'D' : 'r') : 'x');
+        for (int i = 0; i < n; i++) st.Append(w.IsAlive(list[i]) ? (w.HasComponent<EqsContextPoints>(list[i]) ? 'D' : 'r') : 'x');
         return (ev.ToString(), st.ToString());
     }
 
@@ -170,19 +175,19 @@ public sealed class PerEntityRuleTests
             Assert.Equal(expectEvents.ToString(), one.Events);
             Assert.Contains("=-7,", one.State);       // a created entity got its component
             Assert.Equal('x', one.State[one.State.IndexOf('|') + 2]);   // entity 1 destroyed
-            Assert.Equal('r', one.State[one.State.IndexOf('|') + 1]);   // entity 0: Doomed removed (0 % 5 == 0)
+            Assert.Equal('r', one.State[one.State.IndexOf('|') + 1]);   // entity 0: EqsContextPoints removed (0 % 5 == 0)
             foreach (int t in new[] { 2, 4, 8 }) Assert.Equal(one, StructuralAt(t));
         }
         finally { FdpWorkerPool.Resize(FdpWorkerPool.Budget()); }
     }
 
-    /// <summary>Reads its left neighbour's <see cref="Doomed"/> (nobody writes it in the phase) — declared STABLE by the job (N-11, D-6).</summary>
+    /// <summary>Reads its left neighbour's <see cref="EqsContextPoints"/> (nobody writes it in the phase) — declared STABLE by the job (N-11, D-6).</summary>
     private struct StableJob : IEntityBatchJob, IStableReads
     {
         public EntityRepository Repo; public Entity[] Ring; public int N;
-        public void DeclareStableReads(PhaseReadSet reads) => reads.Unmanaged<Doomed>();
+        public void DeclareStableReads(PhaseReadSet reads) => reads.Unmanaged<EqsContextPoints>();
         public void Execute(Entity e, int index, BatchContext ctx)
-            => Repo.GetComponentRW<Val>(e).V = Repo.GetComponentRO<Doomed>(Ring[(index + N - 1) % N]).X;
+            => Repo.GetComponentRW<AcousticCursor>(e).LastPlace = Repo.GetComponentRO<EqsContextPoints>(Ring[(index + N - 1) % N]).Count;
         public void ApplyDeferred(EntityRepository repo, in Deferred d) { }
     }
 
@@ -191,7 +196,7 @@ public sealed class PerEntityRuleTests
     {
         public EntityRepository Repo; public Entity[] Ring; public int N;
         public void Execute(Entity e, int index, BatchContext ctx)
-            => Repo.GetComponentRW<Val>(e).V = Repo.GetComponentRO<Doomed>(Ring[(index + N - 1) % N]).X;
+            => Repo.GetComponentRW<AcousticCursor>(e).LastPlace = Repo.GetComponentRO<EqsContextPoints>(Ring[(index + N - 1) % N]).Count;
         public void ApplyDeferred(EntityRepository repo, in Deferred d) { }
     }
 
@@ -207,13 +212,13 @@ public sealed class PerEntityRuleTests
             FdpWorkerPool.Resize(2);
             using var w = World(256, out var list);
             ParallelEntities.Run(w, list, list.Length, new StableJob { Repo = w, Ring = list, N = list.Length });
-            Assert.Equal((long)(list.Length - 1), w.GetComponentRO<Val>(list[0]).V);   // the left neighbour of 0 is the last: X = its index
+            Assert.Equal((long)(list.Length - 1), w.GetComponentRO<AcousticCursor>(list[0]).LastPlace);   // the left neighbour of 0 is the last: X = its index
             Assert.ThrowsAny<Exception>(() => ParallelEntities.Run(w, list, list.Length, new UndeclaredJob { Repo = w, Ring = list, N = list.Length }));
         }
         finally { FdpWorkerPool.Resize(FdpWorkerPool.Budget()); }
     }
 
-    /// <summary>A "squad" job: every 4th entity leads the next three — it owns them (F-11), writes each one's <see cref="Val"/> through the
+    /// <summary>A "squad" job: every 4th entity leads the next three — it owns them (F-11), writes each one's <see cref="AcousticCursor"/> through the
     /// upsert a squad's step uses (<c>AddComponent</c> on a present component) and reads it back.</summary>
     private struct SquadLikeJob : IEntityBatchJob
     {
@@ -225,10 +230,10 @@ public sealed class PerEntityRuleTests
             long seen = 0;
             for (int k = 1; k <= 3; k++)
             {
-                Repo.AddComponent(All[at + k], new Val { V = index * 10 + k });   // an upsert of a member's present component
-                seen += Repo.GetComponentRO<Val>(All[at + k]).V;                 // owned ⇒ the write is already there
+                Repo.AddComponent(All[at + k], new AcousticCursor { LastPlace = index * 10 + k });   // an upsert of a member's present component
+                seen += Repo.GetComponentRO<AcousticCursor>(All[at + k]).LastPlace;                 // owned ⇒ the write is already there
             }
-            Repo.GetComponentRW<Val>(e).V = seen;
+            Repo.GetComponentRW<AcousticCursor>(e).LastPlace = seen;
         }
         public void ApplyDeferred(EntityRepository repo, in Deferred d) { }
     }
@@ -241,7 +246,7 @@ public sealed class PerEntityRuleTests
         for (int i = 0; i < leaders.Length; i++) leaders[i] = all[i * 4];
         ParallelEntities.Run(w, leaders, leaders.Length, new SquadLikeJob { Repo = w, All = all, Own = own });
         var sb = new System.Text.StringBuilder();
-        for (int i = 0; i < all.Length; i++) sb.Append(w.GetComponentRO<Val>(all[i]).V).Append(',');
+        for (int i = 0; i < all.Length; i++) sb.Append(w.GetComponentRO<AcousticCursor>(all[i]).LastPlace).Append(',');
         return sb.ToString();
     }
 
@@ -301,12 +306,12 @@ public sealed class PerEntityRuleTests
             FdpWorkerPool.Resize(1);
             ParallelReadCheck.ClearDeclarations();
             using var w = World(64, out var list);
-            for (int i = 0; i < list.Length; i++) w.AddComponent(list[i], new Tag { From = i });
-            ParallelReadCheck.DeclareUnmanaged<Val>();
-            w.CaptureLastTick();                                          // this tick's view — without Tag
-            ParallelReadCheck.DeclareUnmanaged<Tag>();                    // declared after it (as movement does on its first frame)
+            for (int i = 0; i < list.Length; i++) w.AddComponent(list[i], new WeaponState { Ammo = i });
+            ParallelReadCheck.DeclareUnmanaged<AcousticCursor>();
+            w.CaptureLastTick();                                          // this tick's view — without WeaponState
+            ParallelReadCheck.DeclareUnmanaged<WeaponState>();                    // declared after it (as movement does on its first frame)
             ParallelEntities.Run(w, list, list.Length, new LeftTagJob { Repo = w, List = list });
-            for (int i = 1; i < list.Length; i++) Assert.Equal(i - 1, w.GetComponentRO<Val>(list[i]).V);   // the left one's tick-start Tag
+            for (int i = 1; i < list.Length; i++) Assert.Equal(i - 1, w.GetComponentRO<AcousticCursor>(list[i]).LastPlace);   // the left one's tick-start WeaponState
         }
         finally { FdpWorkerPool.Resize(FdpWorkerPool.Budget()); ParallelReadCheck.ClearDeclarations(); }
     }
@@ -324,20 +329,20 @@ public sealed class PerEntityRuleTests
             FdpWorkerPool.Resize(1);
             ParallelReadCheck.ClearDeclarations();
             using var w = World(64, out var list);
-            for (int i = 0; i < list.Length; i++) w.AddComponent(list[i], new Tag { From = 0 });
-            ParallelReadCheck.DeclareUnmanaged<Val>();
-            ParallelReadCheck.DeclareUnmanaged<Tag>();
+            for (int i = 0; i < list.Length; i++) w.AddComponent(list[i], new WeaponState { Ammo = 0 });
+            ParallelReadCheck.DeclareUnmanaged<AcousticCursor>();
+            ParallelReadCheck.DeclareUnmanaged<WeaponState>();
 
             w.Tick();
-            for (int i = 0; i < list.Length; i++) w.GetComponentRW<Tag>(list[i]).From = 1;   // a serial system ahead of the phase — this version
+            for (int i = 0; i < list.Length; i++) w.GetComponentRW<WeaponState>(list[i]).Ammo = 1;   // a serial system ahead of the phase — this version
             w.CaptureLastTick();                                                            // the kernel's capture
-            ParallelEntities.Run(w, list, list.Length, new LeftTagJob { Repo = w, List = list });   // writes Tag = 1000 + i — the same version
-            for (int i = 1; i < list.Length; i++) Assert.Equal(1, w.GetComponentRO<Val>(list[i]).V);
+            ParallelEntities.Run(w, list, list.Length, new LeftTagJob { Repo = w, List = list });   // writes WeaponState = 1000 + i — the same version
+            for (int i = 1; i < list.Length; i++) Assert.Equal(1, w.GetComponentRO<AcousticCursor>(list[i]).LastPlace);
 
             w.Tick();
             w.CaptureLastTick();
             ParallelEntities.Run(w, list, list.Length, new LeftTagJob { Repo = w, List = list });
-            for (int i = 1; i < list.Length; i++) Assert.Equal(1000 + i - 1, w.GetComponentRO<Val>(list[i]).V);   // last tick's phase write
+            for (int i = 1; i < list.Length; i++) Assert.Equal(1000 + i - 1, w.GetComponentRO<AcousticCursor>(list[i]).LastPlace);   // last tick's phase write
         }
         finally { FdpWorkerPool.Resize(FdpWorkerPool.Budget()); ParallelReadCheck.ClearDeclarations(); }
     }
@@ -347,8 +352,8 @@ public sealed class PerEntityRuleTests
         public EntityRepository Repo; public Entity[] List;
         public void Execute(Entity e, int index, BatchContext ctx)
         {
-            Repo.GetComponentRW<Tag>(e).From = 1000 + index;                                   // its own: written in the phase
-            if (index > 0) Repo.GetComponentRW<Val>(e).V = Repo.GetComponentRO<Tag>(List[index - 1]).From;   // the left one's
+            Repo.GetComponentRW<WeaponState>(e).Ammo = 1000 + index;                                   // its own: written in the phase
+            if (index > 0) Repo.GetComponentRW<AcousticCursor>(e).LastPlace = Repo.GetComponentRO<WeaponState>(List[index - 1]).Ammo;   // the left one's
         }
         public void ApplyDeferred(EntityRepository repo, in Deferred d) { }
     }
@@ -380,11 +385,11 @@ public sealed class PerEntityRuleTests
             claimed[i] = w.CreateEntity();                                        // the weapon system the owner controls
             parts[i] = w.CreateEntity();                                          // … and its turret part
             w.AddComponent(parts[i], new Fdp.Tests.EntityCensusTests.CensusPart { ParentEntity = claimed[i] });
-            w.AddComponent(parts[i], new Val { V = -1 });
+            w.AddComponent(parts[i], new AcousticCursor { LastPlace = -1 });
         }
         ParallelEntities.Run(w, owners, owners.Length, new ClaimedPartJob { Repo = w, Claimed = claimed, Parts = parts });
         var sb = new System.Text.StringBuilder();
-        for (int i = 0; i < owners.Length; i++) sb.Append(w.GetComponentRO<Val>(owners[i]).V).Append(',');
+        for (int i = 0; i < owners.Length; i++) sb.Append(w.GetComponentRO<AcousticCursor>(owners[i]).LastPlace).Append(',');
         return sb.ToString();
     }
 
@@ -394,8 +399,8 @@ public sealed class PerEntityRuleTests
         public void Execute(Entity e, int index, BatchContext ctx)
         {
             ParallelReadCheck.OwnAlso(Claimed[index]);
-            Repo.AddComponent(Parts[index], new Val { V = index + 7 });          // an upsert of the claimed entity's part
-            Repo.GetComponentRW<Val>(e).V = Repo.GetComponentRO<Val>(Parts[index]).V;   // owned ⇒ already there
+            Repo.AddComponent(Parts[index], new AcousticCursor { LastPlace = index + 7 });          // an upsert of the claimed entity's part
+            Repo.GetComponentRW<AcousticCursor>(e).LastPlace = Repo.GetComponentRO<AcousticCursor>(Parts[index]).LastPlace;   // owned ⇒ already there
         }
         public void ApplyDeferred(EntityRepository repo, in Deferred d) { }
     }
@@ -430,7 +435,7 @@ public sealed class PerEntityRuleTests
                 using var w = World(300, out var owners);
                 ParallelEntities.Run(w, owners, owners.Length, new PendingAddJob { Repo = w });
                 long sum = 0;
-                foreach (var e in owners) sum += w.HasComponent<Tag>(e) ? w.GetComponentRO<Tag>(e).From : 0;
+                foreach (var e in owners) sum += w.HasComponent<WeaponState>(e) ? w.GetComponentRO<WeaponState>(e).Ammo : 0;
                 Assert.Equal(300L * 3, sum);
             }
         }
@@ -444,9 +449,9 @@ public sealed class PerEntityRuleTests
         {
             for (int k = 0; k < 3; k++)
             {
-                if (Repo.HasComponent<Tag>(e)) { Repo.GetComponentRW<Tag>(e).From++; continue; }
-                var fresh = Repo.TryGetOwnPendingAdd<Tag>(e, out var pending) ? pending : default;
-                fresh.From++;
+                if (Repo.HasComponent<WeaponState>(e)) { Repo.GetComponentRW<WeaponState>(e).Ammo++; continue; }
+                var fresh = Repo.TryGetOwnPendingAdd<WeaponState>(e, out var pending) ? pending : default;
+                fresh.Ammo++;
                 Repo.AddComponent(e, fresh);                                     // deferred: the pending add the next call builds on
             }
         }
@@ -489,14 +494,14 @@ public sealed class PerEntityRuleTests
         {
             FdpWorkerPool.Resize(2);
             using var w = World(256, out var list);
-            ParallelReadCheck.DeclareUnmanaged<Val>();
+            ParallelReadCheck.DeclareUnmanaged<AcousticCursor>();
             w.CaptureLastTick();                                                    // last tick's view
             w.Tick();                                                               // a new tick …
-            for (int i = 0; i < list.Length; i++) w.GetComponentRW<Val>(list[i]).V = 1000 + i;   // … whose rows changed before the phase
+            for (int i = 0; i < list.Length; i++) w.GetComponentRW<AcousticCursor>(list[i]).LastPlace = 1000 + i;   // … whose rows changed before the phase
             ParallelEntities.Run(w, list, list.Length, new RingJob { Repo = w, Ring = list, N = list.Length });
             long l = 1000 + (list.Length - 1);                                     // entity 0 reads its left neighbour (the last) at the NEW value
             for (int k = 0; k < 50; k++) l = unchecked(l * 31 + k);
-            Assert.Equal(l + 0, w.GetComponentRO<Val>(list[0]).V);
+            Assert.Equal(l + 0, w.GetComponentRO<AcousticCursor>(list[0]).LastPlace);
         }
         finally { FdpWorkerPool.Resize(FdpWorkerPool.Budget()); }
     }
@@ -508,7 +513,7 @@ public sealed class PerEntityRuleTests
         {
             FdpWorkerPool.Resize(4);
             using var w = World(3000, out var list);
-            ParallelReadCheck.DeclareUnmanaged<Val>();
+            ParallelReadCheck.DeclareUnmanaged<AcousticCursor>();
             var job = new RingJob { Repo = w, Ring = list, N = list.Length };
             for (int i = 0; i < 30; i++) { w.CaptureLastTick(); ParallelEntities.Run(w, list, list.Length, job); }
             long before = GC.GetAllocatedBytesForCurrentThread();
@@ -611,20 +616,20 @@ public sealed class PerEntityRuleTests
         public void Execute(Entity e, int index, BatchContext ctx)
         {
             var other = Ring[(index + N - 1) % N];
-            Repo.GetComponentRW<Val>(e).V = Repo.HasComponent<Tag>(other) ? Repo.GetComponentRO<Tag>(other).From : -1L;
+            Repo.GetComponentRW<AcousticCursor>(e).LastPlace = Repo.HasComponent<WeaponState>(other) ? Repo.GetComponentRO<WeaponState>(other).Ammo : -1L;
         }
         public void ApplyDeferred(EntityRepository repo, in Deferred d) { }
     }
 
-    /// <summary>The same guard, with <see cref="Tag"/> declared STABLE by the job ⇒ both halves are served LIVE (N-11).</summary>
+    /// <summary>The same guard, with <see cref="WeaponState"/> declared STABLE by the job ⇒ both halves are served LIVE (N-11).</summary>
     private struct StableGuardJob : IEntityBatchJob, IStableReads
     {
         public EntityRepository Repo; public Entity[] Ring; public int N;
-        public void DeclareStableReads(PhaseReadSet reads) => reads.Unmanaged<Tag>();
+        public void DeclareStableReads(PhaseReadSet reads) => reads.Unmanaged<WeaponState>();
         public void Execute(Entity e, int index, BatchContext ctx)
         {
             var other = Ring[(index + N - 1) % N];
-            Repo.GetComponentRW<Val>(e).V = Repo.HasComponent<Tag>(other) ? Repo.GetComponentRO<Tag>(other).From : -1L;
+            Repo.GetComponentRW<AcousticCursor>(e).LastPlace = Repo.HasComponent<WeaponState>(other) ? Repo.GetComponentRO<WeaponState>(other).Ammo : -1L;
         }
         public void ApplyDeferred(EntityRepository repo, in Deferred d) { }
     }
@@ -634,7 +639,7 @@ public sealed class PerEntityRuleTests
     {
         public EntityRepository Repo; public Entity[] Ring; public int N;
         public void Execute(Entity e, int index, BatchContext ctx)
-            => Repo.GetComponentRW<Val>(e).V = Repo.HasComponent<Tag>(Ring[(index + N - 1) % N]) ? 1L : 0L;
+            => Repo.GetComponentRW<AcousticCursor>(e).LastPlace = Repo.HasComponent<WeaponState>(Ring[(index + N - 1) % N]) ? 1L : 0L;
         public void ApplyDeferred(EntityRepository repo, in Deferred d) { }
     }
 
@@ -645,7 +650,7 @@ public sealed class PerEntityRuleTests
         public void Execute(Entity e, int index, BatchContext ctx)
         {
             var other = Ring[(index + N - 1) % N];
-            Repo.GetComponentRW<Val>(e).V = Repo.HasComponent<Tally>(other) ? 1L : -1L;   // the GUARD is what the routing changed
+            Repo.GetComponentRW<AcousticCursor>(e).LastPlace = Repo.HasComponent<Tally>(other) ? 1L : -1L;   // the GUARD is what the routing changed
         }
         public void ApplyDeferred(EntityRepository repo, in Deferred d) { }
     }
@@ -664,13 +669,13 @@ public sealed class PerEntityRuleTests
             FdpWorkerPool.Resize(4);
             const int n = 64;
             using var w = World(n, out var list);
-            ParallelReadCheck.DeclareUnmanaged<Tag>();
-            w.CaptureLastTick();                                                     // nobody has Tag at the tick start
-            for (int i = 0; i < n; i++) w.AddComponent(list[i], new Tag { From = i });   // gained DURING the tick, serially
+            ParallelReadCheck.DeclareUnmanaged<WeaponState>();
+            w.CaptureLastTick();                                                     // nobody has WeaponState at the tick start
+            for (int i = 0; i < n; i++) w.AddComponent(list[i], new WeaponState { Ammo = i });   // gained DURING the tick, serially
 
             ParallelEntities.Run(w, list, n, new GuardThenReadJob { Repo = w, Ring = list, N = n });   // must not throw
 
-            for (int i = 0; i < n; i++) Assert.Equal(-1L, w.GetComponentRO<Val>(list[i]).V);
+            for (int i = 0; i < n; i++) Assert.Equal(-1L, w.GetComponentRO<AcousticCursor>(list[i]).LastPlace);
         }
         finally { ParallelReadCheck.ClearDeclarations(); FdpWorkerPool.Resize(FdpWorkerPool.Budget()); }
     }
@@ -688,12 +693,12 @@ public sealed class PerEntityRuleTests
             const int n = 64;
             using var w = World(n, out var list);
             w.CaptureLastTick();
-            for (int i = 0; i < n; i++) w.AddComponent(list[i], new Tag { From = i });
+            for (int i = 0; i < n; i++) w.AddComponent(list[i], new WeaponState { Ammo = i });
 
             ParallelEntities.Run(w, list, n, new StableGuardJob { Repo = w, Ring = list, N = n });
 
             for (int i = 0; i < n; i++)
-                Assert.Equal((long)((i + n - 1) % n), w.GetComponentRO<Val>(list[i]).V);   // the LIVE value of the left neighbour
+                Assert.Equal((long)((i + n - 1) % n), w.GetComponentRO<AcousticCursor>(list[i]).LastPlace);   // the LIVE value of the left neighbour
         }
         finally { ParallelReadCheck.ClearDeclarations(); FdpWorkerPool.Resize(FdpWorkerPool.Budget()); }
     }
@@ -711,7 +716,7 @@ public sealed class PerEntityRuleTests
             const int n = 32;
             using var w = World(n, out var list);
             w.CaptureLastTick();
-            for (int i = 0; i < n; i++) w.AddComponent(list[i], new Tag { From = i });
+            for (int i = 0; i < n; i++) w.AddComponent(list[i], new WeaponState { Ammo = i });
 
             Assert.ThrowsAny<Exception>(() =>
                 ParallelEntities.Run(w, list, n, new UndeclaredHasJob { Repo = w, Ring = list, N = n }));
@@ -737,7 +742,7 @@ public sealed class PerEntityRuleTests
 
             ParallelEntities.Run(w, list, n, new ManagedGuardThenReadJob { Repo = w, Ring = list, N = n });
 
-            for (int i = 0; i < n; i++) Assert.Equal(-1L, w.GetComponentRO<Val>(list[i]).V);
+            for (int i = 0; i < n; i++) Assert.Equal(-1L, w.GetComponentRO<AcousticCursor>(list[i]).LastPlace);
         }
         finally { ParallelReadCheck.ClearDeclarations(); FdpWorkerPool.Resize(FdpWorkerPool.Budget()); }
     }
@@ -753,9 +758,9 @@ public sealed class PerEntityRuleTests
             FdpWorkerPool.Resize(4);
             const int n = 256;
             using var w = World(n, out var list);
-            ParallelReadCheck.DeclareUnmanaged<Tag>();
+            ParallelReadCheck.DeclareUnmanaged<WeaponState>();
             w.CaptureLastTick();
-            for (int i = 0; i < n; i++) w.AddComponent(list[i], new Tag { From = i });
+            for (int i = 0; i < n; i++) w.AddComponent(list[i], new WeaponState { Ammo = i });
 
             var job = new GuardThenReadJob { Repo = w, Ring = list, N = n };
             for (int warm = 0; warm < 3; warm++) ParallelEntities.Run(w, list, n, job);   // warm the pools
