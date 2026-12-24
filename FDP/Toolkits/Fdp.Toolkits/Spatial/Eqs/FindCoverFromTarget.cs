@@ -34,9 +34,11 @@ namespace Fdp.Toolkit.Spatial.Eqs
             ScoreCheap     = new IEqsTest[] { new DistanceScoreTest() },
             ScoreExpensive = new IEqsTest[]
             {
-                // ⭐ AQ88 C (R-265) — hidden from every known threat outweighs distance + path cost
-                los == null ? new ThreatExposureTest { Weight = ThreatExposureTest.HideFromAllWeight }
-                            : new ThreatExposureTest(los) { Weight = ThreatExposureTest.HideFromAllWeight },
+                // ⭐ AQ88 C (R-265) — hidden from every known threat outweighs distance + path cost; ⭐ CE-6595 (user-approved 2026-12-24) — PER threat:
+                //   hidden from all wins, then hidden from the most (each seeing enemy still in the fight costs more than nearness buys). 📐 front-trench-occupy:
+                //   a man hid 24 m behind the trench in the sight of a squad 250 m off — hidden only from his target
+                los == null ? new ThreatExposureTest { Weight = ThreatExposureTest.HideFromAllWeight, PerThreatPenalty = ThreatExposureTest.CoverPerThreatPenalty }
+                            : new ThreatExposureTest(los) { Weight = ThreatExposureTest.HideFromAllWeight, PerThreatPenalty = ThreatExposureTest.CoverPerThreatPenalty },
                 new PathCostScoreTest(),
             },
             MaxCandidates  = 32,

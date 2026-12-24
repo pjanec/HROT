@@ -62,7 +62,26 @@ namespace Hrot.AI.Behaviors.Brains
             var d = new Vector3(p.End.X - p.Start.X, p.End.Y - p.Start.Y, 0f);
             return d.LengthSquared() < 1e-6f ? p.Start : p.Start - Vector3.Normalize(d) * ApproachMetres;
         }
-        public const byte ToStart = 0, Clearing = 1;
+        public const byte ToStart = 0, Clearing = 1, Exiting = 2, Proofing = 3, Aside = 4;
+        /// <summary>⭐ <c>CE-6603</c> ① (user-approved `2026-12-24`) — at the lane's end the clearer drives on, the tool on, this far (m) past it along the axis: out of the
+        /// field, clear of the lane's far edge, room to turn. 📐 T12: it stopped IN the lane exit and the follow-on truck rammed it there.</summary>
+        public const float ExitMetres = 20f;
+        /// <summary>⭐ <c>CE-6603</c> ② — back on the near side after its proofing pass it steps this far (m) off the lane's axis, so the lane is free.</summary>
+        public const float AsideMetres = 15f;
+        /// <summary>The point <see cref="ExitMetres"/> past the lane's end on its axis.</summary>
+        public static Vector3 ExitPoint(in ClearLaneParams p)
+        {
+            var d = new Vector3(p.End.X - p.Start.X, p.End.Y - p.Start.Y, 0f);
+            return d.LengthSquared() < 1e-6f ? p.End : p.End + Vector3.Normalize(d) * ExitMetres;
+        }
+        /// <summary>The parking point: <see cref="AsideMetres"/> square to the axis from the lining-up point (left of the way in).</summary>
+        public static Vector3 AsidePoint(in ClearLaneParams p)
+        {
+            var d = new Vector2(p.End.X - p.Start.X, p.End.Y - p.Start.Y);
+            if (d.LengthSquared() < 1e-6f) return Approach(in p);
+            var u = Vector2.Normalize(d);
+            return Approach(in p) + new Vector3(-u.Y, u.X, 0f) * AsideMetres;
+        }
         /// <summary>⭐ <c>CE-6603</c> — on the lane's axis the clearer drives in LEGS this long (m), the next given when the one in hand is <see cref="LegNextMetres"/>
         /// from its end: a leg this short cannot be routed round the field. 📐 <c>mf-clear-lane-and-cross</c>: the field KNOWN and priced very high (MS-T3), the
         /// 15 m planned move from the lining-up point to the mouth swung south round the field and into it at its edge (a mine, 1500 → 337); the lane itself
@@ -198,12 +217,40 @@ namespace Hrot.AI.Behaviors.Brains
                     return Legs(ref s, world, self, Approach(in p), p.Start, here, p.Speed, StartRadius * 0.5f, source) ? NodeStatus.Running : NodeStatus.Failure;
                 }
             }
-            if (Flat(here, p.End) <= EndRadius)
+            // ⭐⭐ CE-6603 (user-approved `2026-12-24`) — the lane is not done at its end: ① out past the far edge (tool on), ② back down it in its own track
+            //   with the tool on — the PROOFING pass (MR-15: the flail leaves a seeded ~2 %, a second pass takes most of the rest), ③ off the axis on the
+            //   near side, tool off. The convoy holds for as long as this runs (BreachWorks reads ClearLane). 📐 T12: it stopped in the lane exit, a flail
+            //   survivor went off under the first truck in the cleared lane
+            if (s.Phase == Clearing && Flat(here, p.End) <= EndRadius) { s.Phase = Exiting; s.Issued = 0; }
+            if (s.Phase == Exiting)
             {
-                LocomotionMoveTo.Stop(world, self);
+                var exit = ExitPoint(in p);
+                if (Flat(here, exit) > EndRadius)
+                    return Legs(ref s, world, self, p.End, exit, here, p.Pace, EndRadius * 0.5f, source) ? NodeStatus.Running : NodeStatus.Failure;
+                s.Phase = Proofing; s.Issued = 0;
+            }
+            if (s.Phase == Proofing)
+            {
+                if (Flat(here, p.Start) > EndRadius)
+                    return Legs(ref s, world, self, ExitPoint(in p), p.Start, here, p.Pace, EndRadius * 0.5f, source) ? NodeStatus.Running : NodeStatus.Failure;
                 ClearerEquipment.SetActive(world, self, false);
                 s.ToolOn = 0;
-                return NodeStatus.Success;
+                s.Phase = Aside; s.Issued = 0;
+            }
+            if (s.Phase == Aside)
+            {
+                var aside = AsidePoint(in p);
+                if (Flat(here, aside) <= StartRadius)
+                {
+                    LocomotionMoveTo.Stop(world, self);
+                    return NodeStatus.Success;
+                }
+                if (s.Issued == 0)
+                {
+                    if (!LocomotionMoveTo.Issue(world, self, aside, p.Speed, StartRadius * 0.5f, MoveGait.Keep, source: source)) return NodeStatus.Failure;
+                    s.Issued = 1;
+                }
+                return NodeStatus.Running;
             }
             // ⭐ CE-6603 — the lane at the tool's pace, by legs on its axis (a known field would route a planned move round it)
             return Legs(ref s, world, self, p.Start, p.End, here, p.Pace, EndRadius * 0.5f, source) ? NodeStatus.Running : NodeStatus.Failure;
