@@ -643,6 +643,8 @@ namespace Hrot.Editor
         internal Hrot.UI.Common.RunMode.RunModeChoice? RunChoiceForTest => _timeTransport?.RunChoice;
         /// <summary>⭐ CE-6590 — the logic the New Scenario service opens through (a rail asserts it is the UI's: its door is the one the drawn run choice binds).</summary>
         internal IEditorLogic? NewScenarioLogic { get; private set; }
+        /// <summary>⭐ CE-6592 — the shell command behind <i>Edit ▸ Delete</i>.</summary>
+        internal const string EditDeleteId = "edit.delete-selection";
         /// <summary>⭐ CE-4102 — the host's ONE time transport (what the choice and the toolbar read: mode, recording flag, active exercise), for the end-to-end armed-mode rail.</summary>
         internal Hrot.UI.Common.Adapters.ClusterTimeTransportAdapter? TimeTransportForTest => _timeTransport;
         /// <summary>⭐ CE-4101 — the host's scenario session (the GUARDED surface every caller holds), for the constructed-host door rails.</summary>
@@ -5814,6 +5816,11 @@ namespace Hrot.Editor
                 if (windowManager.ShellCommands.Get(Hrot.Editor.AiShared.Documents.EditUndoCommands.HistoryId) != null)   // ⭐ U5 — right under Redo
                     MenuCommandAdapter.Register(windowManager.GlobalMenu, windowManager.ShellCommands, Hrot.Editor.AiShared.Documents.EditUndoCommands.HistoryId, "Edit/History…");
             }
+            // ⭐ CE-6592 (found re-measuring CE-6611) — Edit ▸ Delete: the selection's ONE delete (SelectionInteractionSystem.DeleteSelected, the map key's path), reachable wherever the
+            //   keyboard is (an entity selected in the ORBAT tree had no Delete at all). ⛔ No key bound here: the map's own Delete (raw input) stays the key, so one press never deletes twice.
+            MenuCommandAdapter.RegisterAction(windowManager.GlobalMenu, windowManager.ShellCommands, EditDeleteId, "Edit/Delete",
+                () => _editorMapInteraction?.SelectionInteraction.DeleteSelected("Edit.Delete"),
+                enabled: () => _editorMapInteraction?.Selection.SelectedEntities.Count > 0);
 
             // ─────────────────────────────────────────────────────────────────────────
 
