@@ -52,6 +52,8 @@ related-designs:
 scope (it is the entry's **GUID**, not its name). ⛔ `POST /ui/imgui/activate` only HASHES a label, so a wrong one answers **ok** and does nothing.
 ⭐ **An ImGui TAB ignores a nav activation** — click its published rect (CE-18010).
 ⭐⭐ **A chip inside a widget has no label you can hash** — `GET /ui/probe` names it (`list.add` is *Put aboard…*) and gives its rect (CE-18012).
+⛔ **`POST /ui/imgui/type` APPENDS to a text box; it does not replace it** — a second search on the same box searches for both strings
+glued together (CE-18014). Re-open the picker, or type once and check `listedCount`.
 ⭐⭐⭐ **When a surface does not answer, READ WHAT IT ASKS FOR.** *Put aboard…* ignored every click until the code showed it takes a UNIT —
 it is a MAP PICK. Four labels and three gestures were guessed wrong here at 10–20 minutes each; the one read cost two and was right.
 ⛔ **A bodiless `POST /panels/{id}/focus` is HTTP 411** and the window never opens.
