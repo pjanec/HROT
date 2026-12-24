@@ -439,10 +439,13 @@ namespace Fdp.Toolkit.Terrain
                 if (!st.InField || st.Field != hullIn)
                 {
                     EndLane(repo, st);
-                    st.InField = true; st.Field = hullIn; st.Entry = to; st.Width = width;
+                    st.InField = true; st.Field = hullIn; st.Entry = to; st.Exit = to; st.Width = width;
                     st.SidePlus1 = repo.IsComponentTypeRegistered<EntityInfo>() && repo.HasComponent<EntityInfo>(clearer) ? (byte)((int)repo.GetComponentRO<EntityInfo>(clearer).ForceId + 1) : (byte)0;
                 }
-                st.Exit = to;
+                // ⭐ CE-6603 (behaviors, cross-lane) — the lane runs from the entry to the FARTHEST point the hull reached in the field, not its last one: a clearer
+                //   that turns back inside the field (its proofing pass, user-approved 2026-12-24) leaves by its entry. 📐 mf-clear-lane-and-cross: the lane end
+                //   lay inside Field D, the clearer turned there and came back out at its mouth ⇒ entry ≈ exit ⇒ under MinLaneMetres ⇒ no lane recorded
+                if (Vector2.DistanceSquared(st.Entry, to) > Vector2.DistanceSquared(st.Entry, st.Exit)) st.Exit = to;
             }
             if (workCache == null) return;
             bool flail = mc.Tool == MineClearingTool.Flail;

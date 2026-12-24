@@ -101,6 +101,38 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(field.SpotsPerPad > 0);
         }
 
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-14012</c> / R-14001 (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §9) — THE LENGTH RULE. A carrier's deck is 310 m,
+        /// and a jet needs far more; her CATAPULT and ARRESTOR WIRE are declared as the run she MAKES AVAILABLE (1 800 m), so the ONE acceptance
+        /// rule accepts the types she can really operate and refuses the rest — with no wire and no catapult simulated, and no second set of
+        /// numbers for decks. ⭐ The aircraft type is untouched: the same jet needs 1 800 m ashore and launches from 310 m afloat, because the
+        /// RUNWAY said so. 🔒 User, <c>2026-12-23</c>: <i>"could be a simplification, does not need to be high fidelity"</i>.
+        /// 🔴 Red-proof: the rules put back to <c>r.Length</c> ⇒ the deck refuses the jet ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE14012_ACarriersDeck_AcceptsAJetItsLengthWouldRefuse_AndStillRefusesATransport()
+        {
+            var deck = new TerrainRunway("deck", new Entity(5, 1), new Vector3(-160f, 0f, 19.54f), new Vector3(150f, 0f, 19.54f), 30f,
+                                         takeOffRun: 1800f, landingRun: 1800f);
+            Assert.Equal(310f, deck.Length, 1);                       // her STEEL is 310 m …
+            Assert.Equal(1800f, deck.TakeOffRunAvailable, 1);         // … and her catapult is worth 1800
+
+            var jet = Fdp.Toolkit.Motion.FlightParams.From(new Fdp.Toolkit.Tkb.Domain.FlightParamsDto { TakeOffRunM = 1500f, LandingRunM = 1200f });
+            Assert.True(Fdp.Toolkit.Motion.Airfields.LongEnoughToTakeOff(deck, in jet), "her catapult must accept a jet her steel could not");
+            Assert.True(Fdp.Toolkit.Motion.Airfields.LongEnoughToLand(deck, in jet));
+
+            // ⛔ and she still refuses what she genuinely cannot operate — that refusal is where the realism lives
+            var transport = Fdp.Toolkit.Motion.FlightParams.From(new Fdp.Toolkit.Tkb.Domain.FlightParamsDto { TakeOffRunM = 2400f, LandingRunM = 2000f });
+            Assert.False(Fdp.Toolkit.Motion.Airfields.LongEnoughToTakeOff(deck, in transport));
+
+            // ⛔ ashore nothing changed: the run available IS the strip
+            var field = new TerrainRunway("field", new Vector3(0, 0, 0), new Vector3(1800f, 0f, 0f), 45f);
+            Assert.Equal(field.Length, field.TakeOffRunAvailable, 1);
+            Assert.True(Fdp.Toolkit.Motion.Airfields.LongEnoughToTakeOff(field, in jet));
+            Assert.False(Fdp.Toolkit.Motion.Airfields.LongEnoughToTakeOff(field, in transport));
+        }
+
         private static void Near(Vector3 want, Vector3 got, float tol = 0.01f)
             => Assert.True(Vector3.Distance(want, got) <= tol, $"want {want}, got {got}");
         private static void Near(Vector2 want, Vector2 got, float tol = 0.001f)

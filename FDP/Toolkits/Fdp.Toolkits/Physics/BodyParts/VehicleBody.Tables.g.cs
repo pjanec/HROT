@@ -302,7 +302,7 @@ namespace Fdp.Toolkit.Physics.BodyParts
                 new(0, KitShape.Box, new(0.4175824f, 0.45000002f, 0.59523815f), new(0.13186814f, 0.014285714f, 0.14285715f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
                 new(0, KitShape.Box, new(0.4175824f, -0.45000002f, 0.59523815f), new(0.13186814f, 0.014285714f, 0.14285715f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
                 new(0, KitShape.Box, new(0.49670327f, 0f, 0.34523812f), new(0.013186812f, 0.89285713f, 0.071428575f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
-                new(0, KitShape.Box, new(0.39010987f, 0f, 0.7261905f), new(0.05494505f, 0.17857143f, 0.071428575f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
+                new(8, KitShape.Box, new(0.39010987f, 0f, 0.7261905f), new(0.05494505f, 0.17857143f, 0.071428575f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Sensor
                 new(1, KitShape.Box, new(-0.16483516f, 0f, 0.4404762f), new(0.26373628f, 0.7857143f, 0.071428575f), KitAxis.Z, 0f, 0f, KitRole.Turret),   // Turret
                 new(1, KitShape.Box, new(-0.16483516f, 0f, 0.5f), new(0.1098901f, 0.42857146f, 0.059523813f), KitAxis.Z, 0f, 0f, KitRole.Turret),   // Turret
                 new(2, KitShape.Box, new(-0.005494513f, 0.11785715f, 0.6904762f), new(0.38461536f, 0.19642858f, 0.13095239f), KitAxis.Z, 0f, 0f, KitRole.Gun),   // Gun
@@ -320,8 +320,8 @@ namespace Fdp.Toolkit.Physics.BodyParts
                 new(2, KitShape.Box, new(-0.19780219f, 0f, 0.61904764f), new(0.016483517f, 0.5f, 0.33333334f), KitAxis.Z, 0f, 0f, KitRole.Gun),   // Gun
                 new(2, KitShape.Box, new(-0.08791208f, 0f, 0.61904764f), new(0.02197802f, 0.47857144f, 0.31904763f), KitAxis.Z, 0f, 0f, KitRole.Gun),   // Gun
                 new(2, KitShape.Box, new(0.08791208f, 0f, 0.61904764f), new(0.02197802f, 0.47857144f, 0.31904763f), KitAxis.Z, 0f, 0f, KitRole.Gun),   // Gun
-                new(0, KitShape.Cylinder, new(0.27472526f, 0f, 0.60714287f), new(0.038461536f, 0f, 0.40476194f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
-                new(0, KitShape.Box, new(0.27472526f, 0f, 0.8214286f), new(0.05494505f, 0.17857143f, 0.028571429f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
+                new(8, KitShape.Cylinder, new(0.27472526f, 0f, 0.60714287f), new(0.038461536f, 0f, 0.40476194f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Sensor
+                new(8, KitShape.Box, new(0.27472526f, 0f, 0.8214286f), new(0.05494505f, 0.17857143f, 0.028571429f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Sensor
             }),
         };
     }

@@ -58,7 +58,13 @@ public class VehicleBodyParityTests
     };
 
     private static byte IdOf(VisualFamily family, int i, KitPart p)
-        => AircraftIds.TryGetValue(family, out var ids) ? ids[i] : NavalIds.TryGetValue(family, out var naval) ? naval[i] : IdOf(p);
+        => AircraftIds.TryGetValue(family, out var ids) ? ids[i] : NavalIds.TryGetValue(family, out var naval) ? naval[i]
+         : family == VisualFamily.AirDefenceVehicle && IsSensor(p) ? VehiclePart.Sensor : IdOf(p);
+
+    /// <summary>⭐ <c>CE-3833</c> — an air-defence vehicle's SENSOR parts (ui's <c>ShapeKit.AirDefenceVehicle</c>): the hull parts above the cab's roof line that are not glass — the radar
+    /// mast (1.7 → 3.4 m), its rotary joint (3.45 m) and the optical sensor on the cab roof (3.05 m). The spinning antenna itself is a <c>RadarAntenna</c> part (drawn, not hit:
+    /// NOTE_Backend_To_Ui_Radar_Part.md).</summary>
+    private static bool IsSensor(KitPart p) => p.Role == PartRole.Hull && p.Colour != ColourRole.Glass && p.Centre.Z > 0.58f;
 
     private static void CheckAircraftIds(VisualFamily family, KitPart[] drawn)
     {
@@ -117,9 +123,10 @@ public class VehicleBodyParityTests
             var look = EntityBodyLayer3D.Resolve(t);
             Span<BodyBox> boxes = stackalloc BodyBox[VehicleBody.MaxBoxes];
             int n = VehicleBody.Pose(shape, look.Size, 0f, 0f, boxes);
-            int turret = 0, gun = 0;
-            for (int i = 0; i < n; i++) { if (boxes[i].Part == VehiclePart.Turret) turret++; if (boxes[i].Part == VehiclePart.Gun) gun++; }
+            int turret = 0, gun = 0, sensor = 0;
+            for (int i = 0; i < n; i++) { if (boxes[i].Part == VehiclePart.Turret) turret++; if (boxes[i].Part == VehiclePart.Gun) gun++; if (boxes[i].Part == VehiclePart.Sensor) sensor++; }
             Assert.True(turret > 0 && gun > 0, $"{t.Name}: the launcher (turret {turret}, canisters {gun})");
+            Assert.True(sensor >= 2, $"{t.Name}: the radar's hit boxes — the mast and its joint (CE-3833; {sensor})");
         }
     }
 

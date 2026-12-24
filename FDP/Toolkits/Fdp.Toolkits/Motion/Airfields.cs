@@ -145,10 +145,12 @@ namespace Fdp.Toolkit.Motion
             return MathF.Abs(along) > FixedWingModel.CalmMps;
         }
 
-        public static bool LongEnoughToTakeOff(TerrainRunway r, in FlightParams p) => r.Length >= p.TakeOffRun;
+        /// <summary>⭐ <c>CE-14012</c> (§9) — against the run the strip MAKES AVAILABLE, which ashore is its own length and on a deck is what her catapult is worth.</summary>
+        public static bool LongEnoughToTakeOff(TerrainRunway r, in FlightParams p) => r.TakeOffRunAvailable >= p.TakeOffRun;
         /// <summary>The aim point inside the threshold plus the landing run.</summary>
         public static float LandingNeed(in FlightParams p) => FixedWingModel.AimM + p.LandingRun;
-        public static bool LongEnoughToLand(TerrainRunway r, in FlightParams p) => r.Length >= LandingNeed(in p);
+        /// <summary>⭐ <c>CE-14012</c> (§9) — against the run available for a landing: ashore the strip, on a deck what her wire is worth.</summary>
+        public static bool LongEnoughToLand(TerrainRunway r, in FlightParams p) => r.LandingRunAvailable >= LandingNeed(in p);
 
         /// <summary>The runway whose strip or pads are nearest to <paramref name="p"/> within <paramref name="within"/> m, else −1.</summary>
         public static int Near(IReadOnlyList<TerrainRunway> table, Vector2 p, float within)
