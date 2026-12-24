@@ -227,3 +227,87 @@ generic spot 45 m — both over her side. ⭐ Next is a **READ** of `TaxiIn`'s l
 ✅ **F1 aboard her · F2 on one of her DECLARED spots IN HER FRAME · F3 · end z on her deck — all now PASS** (all were failing). 193/193 rails.
 🔴 **One transient left:** R1 at t 225.75, ~9 s after touchdown, after which it recovers and parks correctly. ⚠ The obvious cause (the `SurfaceZ` hint) was
 tried and **reverted** — same frame, unproven. Needs the trace between t 216 and t 226.
+
+## `2026-12-24` — ✅✅ CE-14029 CLOSED: THE FULL CARRIER ROUND TRIP IS GREEN
+
+```
+PASS (F1) back aboard the carrier · PASS (F2) on one of her DECLARED spots, IN HER FRAME · PASS (F3) model put it down
+PASS (R1) NEVER touches the water · PASS (R2) stops ON her deck, not past her bow or astern
+```
+🔒 **Born on her deck → launches off her bow → flies its mission → recovers onto her UNPROMPTED → stops on her deck → parks on her declared spot.**
+⭐ The last defect, from a full-rate trace: touchdown x 1140.9 z 19.54 → rolled out to x 1401.1 (her bow is 1400) → x 1409.7 z −23.25. **260 m of rollout on
+259 m of deck.** Fixed with `BrakingOn`, her arrestor wire — **the change I built and REVERTED at §43**, where the revert was RIGHT because the aircraft was
+still landing 137 m past her bow and nothing could prove it. ⇒ **a fix can be unprovable until an earlier one lands.**
+⭐ Five fixes on this row; four were invisible to every rail and **none** was found by reading code. The trace found every one.
+
+## `2026-12-24` — 🔴 CE-14030: a REGRESSION I introduced — an aircraft recovering onto a ship STOPS HER
+
+⚠ Found by re-running the carrier suite after CE-14029 — exactly why R-4277 says to run it.
+✅ `nv-carrier-jet-round-trip` · ✅ `nv-carrier-plane-recovers` (moored) · ✅ `nv-carrier-heli-ride` (**she sails 250 m** with a helicopter parked aboard)
+🔴 `nv-carrier-plane-recovers-underway`: every AIRCRAFT row passes — it recovers onto her and parks on a declared spot — but **F3 fails: she never steams.**
+Probes: her x is not even > 1260 from a start of 1250.
+⛔ NOT "framed ships cannot move" (the green control proves otherwise) · NOT an exception (clean log, full 10801 steps) · NOT the scenario (order intact).
+⇒ **The green control and the red case differ by ONE thing: the aircraft is running `ReturnToBase` onto her.**
+⭐ Suspects, all mine and all per-tick: **CE-14024 slice 2** (`RunwayOf` every tick → `DoorStates.Of` → a `FramePoses` build in the brain phase) · **CE-14025**
+(a `GetComponentRW` write to `HomeRunway` every tick) · **CE-14008** (`Repose` mutates the shared posed runway).
+⛔ Filed, not fixed: too long a session to start a new per-tick frame-table investigation, and four of my last five hypotheses on the neighbouring row were
+wrong. The next session gets a tight bisect target instead: three named commits, a green control and a red case differing by one behaviour.
+
+## `2026-12-24` — ✅ CE-14030 RESOLVED: it was NEVER my regression
+
+🔒 Her ordered goal was **x 2100**. Terrain/backend's **CE-5092** open-water grid for `coast` is **40 × 40 cells of 50 m = 2000 m**, and a ship of ≥ 100 m now
+plans an open-water route that must end AT its goal or there is no route. ⇒ a **310 m** carrier ordered **100 m beyond the grid** never moves.
+⭐ Goal **2100 → 1900** ⇒ `nv-carrier-plane-recovers-underway` is **5/5**, nothing else changed.
+
+⛔ **I had filed it as "a regression I introduced" and named three suspects, all mine, all wrong.** The bisects — CE-14024 slice 2 off, CE-14025 off, CE-14026 off
+(that one flipped F1 red, proving the switch worked) — each left her still stopped. ⇒ three eliminations bought more than three hypotheses, because each was a fact
+whichever way it came out. The answer came from **reading the commit range**, which was full of other lanes' work including a ship-movement rewrite.
+⭐ **The habits:** "I changed things and something broke" is a hypothesis, not a diagnosis · on a lane that merges others, read the range before blaming your own diff ·
+a green CONTROL (`nv-carrier-heli-ride`, goal inside the grid) is worth more than a suspect list.
+📌 **CE-14031 filed to terrain/backend**: the route refusal is SILENT in a scenario log, so it presents as "the ship ignores her order".
+
+### The carrier suite, all green
+`nv-carrier-heli-ride` · `nv-carrier-heli-land` · `nv-carrier-heli-launch` · `nv-carrier-plane-recovers` · `nv-carrier-plane-recovers-underway` · `nv-carrier-jet-launch` · `nv-carrier-jet-round-trip`
+
+## `2026-12-24` — ⚠ CE-14019 corrected: "reproduced" was too strong
+
+✅ The observation is real — twice, `git status` showed the committed `assets/terrain/coast/preview.jpg` deleted, restored with `git checkout --`.
+⛔ The trigger I named ("a scenario run deletes it") is **not supported**. Four probes today, all negative:
+① `scenario-regression.sh nv-carrier-heli-land` (coast) · ② the same with `assets/terrain/coast/` READ-ONLY — survives, the run still PASSES, nothing complains ·
+③ hand-driven `--mode all` + `POST /scenario/load/live` + kill · ④ the same + `POST /scenario/save` (ok:true).
+⇒ downgraded to **observed twice, trigger unknown**, with the four negatives recorded so nobody repeats them.
+🔒 **The lesson, for the second time today:** "it happened while I was doing X" is not "X does it". I wrote a mechanism into a tracker row from a correlation —
+exactly as I wrote "a regression I introduced" into CE-14030 — and both were corrected by the cheapest experiment: **try to make it happen on purpose.**
+⭐ A row claiming a TRIGGER names the command that reproduces it; if you cannot write that command, the row says *observed*, not *reproduced*.
+
+## `2026-12-24` — ⭐ CE-14020: INVENTORY done, TWO fixes killed before building
+
+⭐ The seam: **`Hrot.Core/Tkb/BehaviorFit.cs`** (`Fits`/`FitsAnyClass`/`ClassesOf`) with **ONE production adopter** (`ScenarioMissionService.cs:150`, the editor's offer
+list); `DebugApiService.Orders.cs:123-127` checks a behaviour name **EXISTS** and never that it **FITS**.
+⛔ **(a) refuse a misfit at the order path — DEAD:** `MoveToLocation` **declares `AirPlatform`** (`CgfNodes.cs:713`) ⇒ `Fits` returns true, the check is inert.
+⛔ **(b) drop `AirPlatform` from its Classes — DEAD:** deliberate and golden-backed (`DESIGN_Orders_Params_Entity_Classes.md:2761` *"the golden showed them vanish without
+it"*; :2778 the 7 aircraft types keep it) ⇒ it would revert a measured decision. **R-129 caught this one before any code moved.**
+⇒ ⭐ **LEAN (c):** resolve by class **at the attach** to `AirPlatformMove` — which is what `R-273` / `AQ90 A1` already say an ORDER does (*the receiver picks*); the
+by-name path is the single place that bypasses it. Keeps all 124 rows working; a refusal would break the aircraft ones.
+⛔ Not built — blast radius **124 `MoveToLocation` rows across 60 scenarios**; gates on the naval + air suites and a re-read (never a blind regenerate) of
+`TheOfferedBehavioursFitTheEntityTests`'s golden.
+
+## `2026-12-24` — ✅ DECISION §1 answered by the user: **"Leave as built"**
+
+⇒ a saved `HomeRunway` may name a ship and nothing special is done about it (option A, my lean). The home is re-anchored every tick against her live pose, so the saved
+value is a hint and never a stale truth — which is why it found her across a full 7 km sortie.
+⇒ **`CE-14011` (wind over deck) is UNBLOCKED** and is the next row.
+
+## `2026-12-24` — ✅ CE-14011 BUILT: wind over the deck
+
+🔒 **The apparent wind over a deck is the true wind minus her own velocity.** Steaming into the wind lengthens the vector, which is what a carrier turning into
+the wind buys her aircraft. Ashore (frame null) the arithmetic is bit-for-bit unchanged.
+⭐ **The half-block had already dissolved**: `CE-14024`'s `Airfields.Resolve` finds the live runway *and its Frame* from exactly the two endpoints a brain caller
+holds. No signature change, no new plumbing. ⚠ Nobody re-checked the blocker when the thing that dissolved it was built — it was found by reading the row against
+today's code.
+⭐⭐ **Two entry points, one rule** (`IntoWindOver`): the motion node gets a `TerrainRunway` overload because it already held `r` and asks every frame (R-2084);
+the brain keeps the endpoint overload.
+**Gates:** 195/195 land rails · 12/12 claim rails · 0 build errors · `nv-carrier-jet-launch` PASS · `nv-carrier-heli-launch` PASS · red-proof: drop the
+`SimVelocity` term ⇒ the carrier rail RED, the ashore rail still green.
+⚠ **A stale binary printed `Failed: 0, Passed: 21` with 12 build errors** (the weather's fixed-size buffers need `unsafe`). Printing the error count beside the
+test count is what caught it.

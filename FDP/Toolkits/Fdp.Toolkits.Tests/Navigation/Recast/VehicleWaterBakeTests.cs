@@ -160,5 +160,19 @@ namespace Fdp.Toolkits.Tests.Navigation.Recast
             Assert.False(b2.IsBrook(At2(-95f, 50f)), "the ten-reach 10 m river reads as one 10 m body");
             Assert.True(b2.IsBrook(At2(52.5f, 50f)), "the 5 m shallow body is a brook");
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-3852</c> — A WATER CELL IS AS DEEP AS ITS DEEPEST CORNER: on the river bank (bed falling 0 → −1.05 m over y 10…13, level −0.15) the cell y 12…13 is 0.73 m deep at its centre
+        /// and 0.90 m at its deep edge — it is a 1.0 m ford (band 4), not a 0.75 m one, so a 0.76 m HMMWV is not planned along its deep edge. 🔴 Red-proof: the centre's depth ⇒ band 3.
+        /// </summary>
+        [Fact]
+        public void CE3852_AWaterCell_IsAsDeepAsItsDeepestCorner()
+        {
+            var w = global::CarKinem.Tests.Systems.VehicleFordingStepTests.River();
+            var (min, max, cell, _, _) = TerrainWorldMesh.GroundCells(w);
+            int ix = (int)MathF.Floor((0.5f - min.X) / cell), iy = (int)MathF.Floor((12.5f - min.Y) / cell);
+            int area = VehicleWater.AreaOfCell(w, TerrainWater.Of(w), ShoreBand.Of(w), new List<TerrainPrism>(), min, max, cell, ix, iy, out _, out _);
+            Assert.Equal(WaterCrossing.Ford1Area + 3, area);
+        }
     }
 }

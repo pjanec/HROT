@@ -50,7 +50,7 @@ public sealed class RecastNavmeshBaker
     /// <summary>
     /// Per-layer bake parameters passed to DotRecast <see cref="RcConfig"/>.
     /// </summary>
-    public readonly struct LayerParams
+    public readonly record struct LayerParams
     {
         /// <summary>Horizontal radius of the agent capsule (metres).</summary>
         public float AgentRadius { get; init; }
@@ -64,60 +64,6 @@ public sealed class RecastNavmeshBaker
         /// <summary>Minimum agent standing height (metres).</summary>
         public float AgentHeight { get; init; }
     }
-
-    // Design §10.1 values.
-    private static readonly LayerParams InfantryParams = new()
-    {
-        AgentRadius   = 0.3f,
-        // ⭐ CE-13003 (MF-1a SL-4; 📄 docs/DESIGN_Terrain_Height.md §10) — THE people limit, the gait's own (45°), + 1°: Recast keeps a triangle only when
-        //   STRICTLY flatter, and house-3f's upper flight is exactly 45°. ⛔ SUPERSEDED 60° (§10.1): men planned over ground no walker climbs.
-        MaxSlope      = global::CarKinem.Controllers.HumanGait.MaxSlopeDegrees + 1f,
-        MaxStepHeight = 0.4f,
-        AgentHeight   = 1.8f,
-    };
-
-    // ⭐ CE-3027 (user-approved 2026-10-03): the Vehicle layer is baked at the widest vehicle class's hull half-width
-    //   (Bradley, 3.6 m wide ⇒ 1.8 m). ⛔ SUPERSEDED: 1.5 m (§10.1) — narrower than the hull, so planned paths let a
-    //   tank's side scrape building corners.
-    private static readonly LayerParams VehicleParams = new()
-    {
-        AgentRadius   = 1.8f,
-        // ⭐ CE-13005 (MF-1 B-2 VG-1; user 2026-12-17: one layer for every vehicle) — the wheeled grade, read from the one grade table
-        MaxSlope      = global::CarKinem.Controllers.VehicleGrade.WheeledLayerDegrees,
-        // ⭐ CE-1048 (user-approved 2026-10-11) — at least ONE voxel (CellHeight 0.2 m): Recast's climb is floor(step / cell), and on
-        //   relief neighbouring spans sit one voxel apart, so a step below a voxel filtered EVERY span on a slope as a ledge — the
-        //   Vehicle layer was empty on any hill. 0.3 m covers a 20° slope over a 0.3 m cell (0.11 m) and a curb.
-        //   ⛔ SUPERSEDED: 0.1 m (§10.1). 📄 docs/DESIGN_Terrain_Height.md §3.4.
-        MaxStepHeight = 0.3f,
-        AgentHeight   = 2.0f,
-    };
-
-    // ⭐⭐ CE-13128 / CE-13127 (DESIGN_Water_And_Boats §9g NB-3, NB-4) — the boats' classes: eroded by half the class's widest beam (the bank margin by
-    //   construction), and a step of NavalClasses.BodyStepM where two water bodies meet at different levels (a river's reaches; a dam still blocks).
-    //   ⛔ SUPERSEDED: radius 1.0 m, step 0.05 m (one 1 m class, CE-13092)
-    private static readonly LayerParams NavalParams = new()
-    {
-        AgentRadius   = Fdp.Toolkit.Navigation.NavalClasses.SmallCraftClearanceM,
-        MaxSlope      = 5f,
-        MaxStepHeight = Fdp.Toolkit.Navigation.NavalClasses.BodyStepM,
-        AgentHeight   = 2.0f,
-    };
-
-    private static readonly LayerParams ShipParams = new()
-    {
-        AgentRadius   = Fdp.Toolkit.Navigation.NavalClasses.ShipClearanceM,
-        MaxSlope      = 5f,
-        MaxStepHeight = Fdp.Toolkit.Navigation.NavalClasses.BodyStepM,
-        AgentHeight   = 2.0f,
-    };
-
-    private static readonly LayerParams AirParams = new()
-    {
-        AgentRadius   = 2.0f,
-        MaxSlope      = 90f,
-        MaxStepHeight = 0.5f,
-        AgentHeight   = 2.0f,
-    };
 
     // ── Tiling (CE-3111 / CE-1029 / R-218 P2) ────────────────────────────────
 
@@ -196,8 +142,11 @@ public sealed class RecastNavmeshBaker
     public readonly record struct BakeStats(int Tiles, int FineTiles, int Baked, int FromCache, long Milliseconds,
         long GatherMs = 0, long HashMs = 0, long CacheMs = 0, long BakeMs = 0, long ParallelMs = 0, long AssembleMs = 0, int Reused = 0, int Gathered = 0, int Visited = 0);   // ⭐ CE-3828 — Gathered: tiles whose triangles were gathered (not reused)
 
-    /// <summary>The tile edge (m); must be a multiple of both cell sizes.</summary>
-    public float TileMetres { get; init; } = DefaultTileMetres;
+    /// <summary>⭐ <c>CE-5096</c> — the recipe: every constant this bake reads (<see cref="NavmeshBakeSettings.Default"/>: the shipped terrains').</summary>
+    public NavmeshBakeSettings Settings { get; init; } = NavmeshBakeSettings.Default;
+
+    /// <summary>The tile edge (m) — the settings'.</summary>
+    public float TileMetres => Settings.TileMetres;
 
     /// <summary>The tile cache; null ⇒ every tile is baked.</summary>
     public NavTileCache? Cache { get; init; }
@@ -302,7 +251,7 @@ public sealed class RecastNavmeshBaker
         if (indices == null) throw new ArgumentNullException(nameof(indices));
         if (verts.Length % 3 != 0) throw new ArgumentException("verts length must be a multiple of 3.", nameof(verts));
         if (indices.Length % 3 != 0) throw new ArgumentException("indices length must be a multiple of 3.", nameof(indices));
-        CheckTileMetres(TileMetres);
+        CheckTileMetres(Settings);
 
         return Bake(new ArrayTileTriangles(verts, indices, TileMetres), layerMask, doorways, fineAreas);
     }
@@ -319,7 +268,7 @@ public sealed class RecastNavmeshBaker
         IReadOnlyList<Area>? fineAreas = null)
     {
         if (source == null) throw new ArgumentNullException(nameof(source));
-        CheckTileMetres(TileMetres);
+        CheckTileMetres(Settings);
         var sw = Stopwatch.StartNew();
 
         var layers = new List<NavLayerMask>();
@@ -337,9 +286,9 @@ public sealed class RecastNavmeshBaker
         float margin = 0f;
         foreach (var layer in layers)
         {
-            var p = GetParams(layer);
-            margin = Math.Max(margin, RcConfig.CalcBorder(p.AgentRadius, CoarseCellSize) * CoarseCellSize);
-            margin = Math.Max(margin, RcConfig.CalcBorder(p.AgentRadius, FineCellSize) * FineCellSize);
+            var p = Settings.For(layer);
+            margin = Math.Max(margin, RcConfig.CalcBorder(p.AgentRadius, Settings.CoarseCellSize) * Settings.CoarseCellSize);
+            margin = Math.Max(margin, RcConfig.CalcBorder(p.AgentRadius, Settings.FineCellSize) * Settings.FineCellSize);
         }
         var volumes = doorways ?? Array.Empty<NavDoorways.Volume>();
         // ⭐ CE-4623 AB-6 — the jump links FILED by the tile of their start (a connection is stored by the tile that holds its start)
@@ -357,7 +306,8 @@ public sealed class RecastNavmeshBaker
         // ⭐ CE-4369 (L-7) — each volume's box once, and the volumes FILED BY TILE (in their own order, so a tile's list — and its hash — is
         //   the one the plain scan gave). 📐 scale-1 with its woods: ≈ 24 000 volumes × 106 260 tiles scanned per load made the WARM load's
         //   navmesh step 80 s (every tile from the cache).
-        float pad = margin + 3f;
+        float pad = margin + Settings.VolumeReachMetres;
+        byte[] settingsKey = Settings.KeyBytes();   // ⭐ CE-5096 — once per bake; empty for the default
         var volumeBox = new (float X0, float Z0, float X1, float Z1)[volumes.Count];
         var volumesByTile = new List<int>?[tilesX * tilesZ];
         for (int vi = 0; vi < volumes.Count; vi++)
@@ -389,7 +339,7 @@ public sealed class RecastNavmeshBaker
         var allKeys = new System.Collections.Concurrent.ConcurrentDictionary<(NavLayerMask, int, int), NavTileKey>();
         int reused = 0, gathered = 0;
         // ⭐ O-7 A — a tile is "clean" when its widest reach (the gather margin, the doorway/hash margin, the fine-area margin) meets no dirty rectangle
-        float reach = Math.Max(margin + 3f, FineMarginMetres);
+        float reach = Math.Max(margin + Settings.VolumeReachMetres, Settings.FineMarginMetres);
         bool useDirty = Dirty != null && Previous != null && Cache != null;
         // ⭐⭐ CE-5094 (sparse terrain B3 ②, §19.5) — a source in a few separate places (a terrain's insets) names them: only the tiles that meet one (grown by the
         //   gather margin) are visited — the 8 km land-mini bakes its two insets' ~3 400 tiles, not the 62 500 between them. Null: every tile of the window, as always.
@@ -427,7 +377,7 @@ public sealed class RecastNavmeshBaker
 
         bool VolumeMeetsOnly(float x0, float z0, float x1, float z1)
         {
-            float r = Math.Max(margin + 3f, FineMarginMetres) + TileMetres;   // a tile the volume can reach, and that tile's own reach
+            float r = Math.Max(margin + Settings.VolumeReachMetres, Settings.FineMarginMetres) + TileMetres;   // a tile the volume can reach, and that tile's own reach
             foreach (var (mn, mx) in OnlyWhere!)
                 if (mn.X - r <= x1 && mx.X + r >= x0 && mn.Y - r <= z1 && mx.Y + r >= z0) return true;
             return false;
@@ -526,7 +476,7 @@ public sealed class RecastNavmeshBaker
             var tileVolumes = new List<NavDoorways.Volume>();
             // ⭐ Buildings Stage 5c — each doorway's spans get their own area (the mesh is baked with every door OPEN; the query filter
             //   judges those polygons by the door's live state, §3j "5c"). Only the volumes that can reach this tile (+ the hash's 3 m).
-            float px = margin + 3f;
+            float px = margin + Settings.VolumeReachMetres;
             float x0 = ax * TileMetres - px, z0 = az * TileMetres - px, x1 = (ax + 1) * TileMetres + px, z1 = (az + 1) * TileMetres + px;
             if (volumesByTile[ti] is { } filed)
                 foreach (int vi in filed)
@@ -564,16 +514,16 @@ public sealed class RecastNavmeshBaker
                 }
                 bool fine = layer == NavLayerMask.Infantry && fineAreas != null && TouchesAny(fineAreas, ax, az);
                 fineOf[ti, li] = fine;
-                var p = GetParams(layer);
-                float cs = fine ? FineCellSize : CoarseCellSize;
+                var p = Settings.For(layer);
+                float cs = fine ? Settings.FineCellSize : Settings.CoarseCellSize;
                 TileYRange(lv, lidx, p, out float yMin, out float yMax);
-                List<JumpLinks.Link>? tileLinks = null;   // ⭐ CE-4623 AB-6 — the infantry layer only
-                if (layer == NavLayerMask.Infantry && linksByTile != null) linksByTile.TryGetValue(((long)ax << 32) | (uint)az, out tileLinks);
+                List<JumpLinks.Link>? tileLinks = null;   // ⭐ CE-4623 AB-6 — the layers the settings give links (by default the infantry's only)
+                if ((Settings.LinkLayers & layer) != 0 && linksByTile != null) linksByTile.TryGetValue(((long)ax << 32) | (uint)az, out tileLinks);
                 NavTileKey key = default;
                 if (Cache != null)
                 {
                     long h0 = System.Diagnostics.Stopwatch.GetTimestamp();
-                    key = new NavTileKey(layer, ax, az, HashTile(lv, lidx, layerVolumes, layer, p, cs, ax, az, yMin, yMax, tileLinks));
+                    key = new NavTileKey(layer, ax, az, HashTile(lv, lidx, layerVolumes, layer, p, cs, ax, az, yMin, yMax, settingsKey, tileLinks));
                     Interlocked.Add(ref tHash, System.Diagnostics.Stopwatch.GetTimestamp() - h0);
                     ulong kh = 1469598103934665603UL ^ (ulong)(int)layer;   // ⭐ CE-4391 — the tile's identity for P3-a, folded over its layers (xor: order-free)
                     foreach (char ch in key.Hash) { kh ^= ch; kh *= 1099511628211UL; }
@@ -634,7 +584,7 @@ public sealed class RecastNavmeshBaker
         long assembleStart = System.Diagnostics.Stopwatch.GetTimestamp();
         foreach (var layer in layers)
         {
-            var p = GetParams(layer);
+            var p = Settings.For(layer);
             var mesh = Assemble(layer, work, tileArray);
             if (mesh != null)
             {
@@ -687,17 +637,18 @@ public sealed class RecastNavmeshBaker
         return indices.Length > 0;
     }
 
-    private static void CheckTileMetres(float t)
+    private static void CheckTileMetres(NavmeshBakeSettings s)
     {
         static bool Multiple(float t, float cs) => MathF.Abs(t / cs - MathF.Round(t / cs)) < 1e-3f;
-        if (t <= 0f || !Multiple(t, CoarseCellSize) || !Multiple(t, FineCellSize))
-            throw new ArgumentException($"TileMetres {t} must be a positive multiple of {CoarseCellSize} and {FineCellSize}.");
+        float t = s.TileMetres;
+        if (t <= 0f || !Multiple(t, s.CoarseCellSize) || !Multiple(t, s.FineCellSize))
+            throw new ArgumentException(FormattableString.Invariant($"TileMetres {t} must be a positive multiple of {s.CoarseCellSize} and {s.FineCellSize}."));
     }
 
     private bool TouchesAny(IReadOnlyList<Area> areas, int ax, int az)
     {
-        float x0 = ax * TileMetres - FineMarginMetres, z0 = az * TileMetres - FineMarginMetres;
-        float x1 = (ax + 1) * TileMetres + FineMarginMetres, z1 = (az + 1) * TileMetres + FineMarginMetres;
+        float x0 = ax * TileMetres - Settings.FineMarginMetres, z0 = az * TileMetres - Settings.FineMarginMetres;
+        float x1 = (ax + 1) * TileMetres + Settings.FineMarginMetres, z1 = (az + 1) * TileMetres + Settings.FineMarginMetres;
         foreach (var a in areas)
             if (a.MinX < x1 && a.MaxX > x0 && a.MinZ < z1 && a.MaxZ > z0) return true;
         return false;
@@ -705,10 +656,10 @@ public sealed class RecastNavmeshBaker
 
     /// <summary>
     /// The tile's vertical extent: its own triangles, padded (below for the ground voxels, above by the agent height so open spans
-    /// pass the walkable-height test), SNAPPED to the <see cref="CellHeight"/> lattice — so neighbouring tiles quantise heights the
+    /// pass the walkable-height test), SNAPPED to the cell-height lattice — so neighbouring tiles quantise heights the
     /// same way, and the extent depends on the tile's geometry only (never on a far-away hill: the cache key stays local).
     /// </summary>
-    private static void TileYRange(float[] v, int[] idx, LayerParams p, out float yMin, out float yMax)
+    private void TileYRange(float[] v, int[] idx, LayerParams p, out float yMin, out float yMax)
     {
         float lo = float.MaxValue, hi = float.MinValue;
         for (int t = 0; t + 2 < idx.Length; t += 3)
@@ -717,8 +668,9 @@ public sealed class RecastNavmeshBaker
                 float y = v[idx[t + k] * 3 + 1];
                 lo = MathF.Min(lo, y); hi = MathF.Max(hi, y);
             }
-        yMin = MathF.Floor((lo - 0.5f) / CellHeight) * CellHeight;
-        yMax = MathF.Ceiling((hi + p.AgentHeight + 0.5f) / CellHeight) * CellHeight;
+        float ch = Settings.CellHeight, pad = Settings.HeightPadMetres;
+        yMin = MathF.Floor((lo - pad) / ch) * ch;
+        yMax = MathF.Ceiling((hi + p.AgentHeight + pad) / ch) * ch;
     }
 
     /// <summary>
@@ -726,7 +678,7 @@ public sealed class RecastNavmeshBaker
     /// place and vertical extent, its triangles and the doorway volumes over it. Equal key ⇔ the same tile.
     /// </summary>
     private string HashTile(float[] v, int[] idx, List<NavDoorways.Volume> volumes, NavLayerMask layer, LayerParams p,
-        float cs, int ax, int az, float yMin, float yMax, List<JumpLinks.Link>? links = null)
+        float cs, int ax, int az, float yMin, float yMax, byte[] settingsKey, List<JumpLinks.Link>? links = null)
     {
         // ⭐ CE-4366 — the same byte stream as before (so every cached tile keeps its key), built in one buffer and hashed ONCE: four bytes
         //   per interop call made hashing the warm load's biggest cost (scale-1: 105 800 tiles)
@@ -738,7 +690,7 @@ public sealed class RecastNavmeshBaker
         void I(int n) { Grow(); BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(at), n); at += 4; }
 
         I(BakeFormat); I((int)layer); I(ax); I(az);
-        F(TileMetres); F(cs); F(CellHeight); F(yMin); F(yMax);
+        F(TileMetres); F(cs); F(Settings.CellHeight); F(yMin); F(yMax);
         F(p.AgentRadius); F(p.AgentHeight); F(p.MaxSlope); F(p.MaxStepHeight);
         I(idx.Length / 3);
         for (int t = 0; t + 2 < idx.Length; t += 3)
@@ -747,7 +699,8 @@ public sealed class RecastNavmeshBaker
                 int b = idx[t + k] * 3;
                 F(v[b]); F(v[b + 1]); F(v[b + 2]);
             }
-        float x0 = ax * TileMetres - 3f, z0 = az * TileMetres - 3f, x1 = (ax + 1) * TileMetres + 3f, z1 = (az + 1) * TileMetres + 3f;
+        float r = Settings.VolumeReachMetres;
+        float x0 = ax * TileMetres - r, z0 = az * TileMetres - r, x1 = (ax + 1) * TileMetres + r, z1 = (az + 1) * TileMetres + r;
         foreach (var vol in volumes)
         {
             float vx0 = float.MaxValue, vz0 = float.MaxValue, vx1 = float.MinValue, vz1 = float.MinValue;
@@ -763,8 +716,13 @@ public sealed class RecastNavmeshBaker
         if (links != null)   // ⭐ CE-4623 AB-6 — only a tile WITH links carries them in its key (the stream above is unchanged for every other tile)
         {
             I(0x4B4E4C4A); I(links.Count);
-            foreach (var l in links) { F(l.X0); F(l.Y0); F(l.Z0); F(l.X1); F(l.Y1); F(l.Z1); I(l.UserId); }
-            F(JumpLinks.RadiusM);
+            foreach (var l in links) { F(l.X0); F(l.Y0); F(l.Z0); F(l.X1); F(l.Y1); F(l.Z1); I(l.UserId); if (l.Flag == NavPolyFlags.Ford) { I(l.Flag); I(l.Area); } }   // ⭐ CE-5096 — a ford's gate is in the tile: a tile cached with the link open must not be served
+            F(Settings.LinkRadiusMetres);
+        }
+        if (settingsKey.Length > 0)   // ⭐ CE-5096 — a recipe other than the default is in the key WHOLE (the default adds nothing: its keys are unchanged)
+        {
+            while (at + settingsKey.Length > bytes.Length) Array.Resize(ref bytes, bytes.Length * 2);
+            settingsKey.CopyTo(bytes, at); at += settingsKey.Length;
         }
         return Convert.ToHexString(SHA256.HashData(bytes.AsSpan(0, at)), 0, 12);
     }
@@ -781,16 +739,8 @@ public sealed class RecastNavmeshBaker
 
     // ── Per-layer params lookup ──────────────────────────────────────────────
 
-    /// <summary>Returns the design-specified params for the given single-bit layer.</summary>
-    public static LayerParams GetParams(NavLayerMask layer) => layer switch
-    {
-        NavLayerMask.Infantry => InfantryParams,
-        NavLayerMask.Vehicle  => VehicleParams,
-        NavLayerMask.Naval    => NavalParams,
-        NavLayerMask.Ship     => ShipParams,
-        NavLayerMask.Air      => AirParams,
-        _                     => InfantryParams, // fallback
-    };
+    /// <summary>The DEFAULT recipe's params for the given single-bit layer (a bake reads its own <see cref="Settings"/>).</summary>
+    public static LayerParams GetParams(NavLayerMask layer) => NavmeshBakeSettings.Default.For(layer);
 
     // ── One tile ─────────────────────────────────────────────────────────────
 
@@ -810,9 +760,7 @@ public sealed class RecastNavmeshBaker
     private DtMeshData? BakeTile(IRcInputGeomProvider geom, LayerParams p, float cs, int ax, int az, float yMin, float yMax, List<JumpLinks.Link>? links = null)
     {
         int tileCells = (int)MathF.Round(TileMetres / cs);
-        // ⭐ Region thresholds in SQUARE METRES (the pre-tiling bake's 2 / 10 cells at 0.3 m), so a fine tile drops the same
-        //   islands a coarse one does. edgeMaxLen and the detail sampling are in metres already.
-        const float MinRegionM2 = 2 * 2 * CoarseCellSize * CoarseCellSize, MergeRegionM2 = 10 * 10 * CoarseCellSize * CoarseCellSize;
+        var s = Settings;   // edgeMaxLen and the detail sampling are in metres already
         var cfg = new RcConfig(
             useTiles:          true,
             tileSizeX:         tileCells,
@@ -823,23 +771,23 @@ public sealed class RecastNavmeshBaker
             //   seam lost its whole lower part in the south tile at origin y 67.15 / 67.20 (x 30), so no route reached the first floor. Monotone keeps it at all
             //   123 alignments tested (BuildingNavTests.CE3709_*), the navigation and terrain suites unchanged (1173 / 1175, the 2 reds are CE-3706), the bake faster.
             //   Tried and rejected: minRegionArea 0, a border + 8 voxels, a tighter contour error (0.5), the layers partition — none kept the strip.
-            partition:         RcPartition.MONOTONE,
+            partition:         s.Partition,
             cellSize:          cs,
-            cellHeight:        CellHeight,
+            cellHeight:        s.CellHeight,
             agentMaxSlope:     p.MaxSlope,
             agentHeight:       p.AgentHeight,
             agentRadius:       p.AgentRadius,
             agentMaxClimb:     p.MaxStepHeight,
-            minRegionArea:     MinRegionM2,
-            mergeRegionArea:   MergeRegionM2,
-            edgeMaxLen:        12f,
-            edgeMaxError:      1.3f,
+            minRegionArea:     s.MinRegionM2,
+            mergeRegionArea:   s.MergeRegionM2,
+            edgeMaxLen:        s.EdgeMaxLength,
+            edgeMaxError:      s.EdgeMaxError,
             vertsPerPoly:      6,
-            detailSampleDist:  6f,
-            detailSampleMaxError: 1f,
-            filterLowHangingObstacles: true,
-            filterLedgeSpans:          false,   // disabled: flat terrain edges are valid
-            filterWalkableLowHeightSpans: true,
+            detailSampleDist:  s.DetailSampleDistance,
+            detailSampleMaxError: s.DetailSampleMaxError,
+            filterLowHangingObstacles: s.FilterLowHangingObstacles,
+            filterLedgeSpans:          s.FilterLedgeSpans,
+            filterWalkableLowHeightSpans: s.FilterWalkableLowHeightSpans,
             walkableAreaMod:   new RcAreaModification(RcAreaModification.RC_AREA_FLAGS_MASK),
             buildMeshDetail:   true);
 
@@ -876,7 +824,7 @@ public sealed class RecastNavmeshBaker
                 var l = links[i];
                 verts[i * 6 + 0] = l.X0; verts[i * 6 + 1] = l.Y0; verts[i * 6 + 2] = l.Z0;
                 verts[i * 6 + 3] = l.X1; verts[i * 6 + 4] = l.Y1; verts[i * 6 + 5] = l.Z1;
-                rad[i] = JumpLinks.RadiusM; lf[i] = l.Flag; la[i] = 63;   // Recast's walkable area (RC_WALKABLE_AREA)
+                rad[i] = s.LinkRadiusMetres; lf[i] = l.Flag; la[i] = l.Area;   // Recast's walkable area (RC_WALKABLE_AREA); ⭐ CE-3853 — a ford link's depth band
                 ld[i] = l.OneWay ? 0 : 1; lu[i] = l.UserId;   // ⭐ CE-3742 — a climb's out and in are two one-way links
             }
             @params.offMeshConVerts = verts; @params.offMeshConRad = rad; @params.offMeshConFlags = lf; @params.offMeshConAreas = la;

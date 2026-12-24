@@ -205,8 +205,6 @@ namespace Hrot.Editor.Director
         public CheckCue Cue { get; init; } = new();
         public bool Never { get; init; }
         public bool AtEnd { get; init; }
-        /// <summary>⭐ <c>CE-19004</c> (acro) — the row compares fast units with EACH OTHER, so it needs all their positions at one instant. The cluster tier reads each unit in a request of its own while they move (two jets 32 m apart at 150 m/s read as 9 m): there the verdict is <c>skipped</c>.</summary>
-        public bool OneInstant { get; init; }
         public AtExpr? After { get; init; }
         public AtExpr? Before { get; init; }
         /// <summary>⭐ Judged only when this anchor / action / expectation happened in the run; else the verdict is <c>skipped</c> (ok, no time) —
@@ -704,11 +702,11 @@ namespace Hrot.Editor.Director
                     bool atEnd = e["atEnd"] is JsonValue ev && ev.TryGetValue<bool>(out var ae) && ae;
                     CheckCue cue = never
                         ? ParseCue((JsonObject)e["never"]!, where + " never", problems, Array.Empty<string>())
-                        : ParseCue(e, where, problems, new[] { "name", "after", "before", "atEnd", "never", "if", "unless", "atPausedFrame", "oneInstant" });
+                        : ParseCue(e, where, problems, new[] { "name", "after", "before", "atEnd", "never", "if", "unless", "atPausedFrame" });
                     if (never)
                     {
                         foreach (var (k, _) in e)
-                            if (k is not ("name" or "never" or "after" or "before" or "if" or "unless" or "while" or "oneInstant")) problems.Add($"{where}: unknown key '{k}' beside never");
+                            if (k is not ("name" or "never" or "after" or "before" or "if" or "unless" or "while")) problems.Add($"{where}: unknown key '{k}' beside never");
                         if (e["while"] is { } gate)   // ⭐ CE-13146 — a never row's while sits beside never (or inside it, not both)
                         {
                             if (cue.While != null) problems.Add($"{where}: while is beside never or inside it, not both");
@@ -731,9 +729,7 @@ namespace Hrot.Editor.Director
                         If = e["if"]?.ToString(),
                         Unless = e["unless"]?.ToString(),
                         AtPausedFrame = atPausedFrame,
-                        OneInstant = e["oneInstant"] is JsonValue oi && oi.TryGetValue<bool>(out var one) && one,
                     });
-                    if (e["oneInstant"] is { } oin && !(oin is JsonValue oiv && oiv.TryGetValue<bool>(out _))) problems.Add($"{where}: oneInstant is true or false");
                     if (e["if"] != null && e["unless"] != null) problems.Add($"{where}: if and unless together");
                 }
 

@@ -1,4 +1,5 @@
 using System.Numerics;
+using Fdp.Toolkit.Combat.Components;
 using Fdp.Core;
 using Fdp.ModuleHost.Abstractions;
 using Fdp.Toolkit.ReplayBrowser.Search;
@@ -30,21 +31,21 @@ file struct TestPosition2D
 public sealed class StageMutationSizeTests
 {
     /// <summary>
-    /// Verifies that the staged size equals Unsafe.SizeOf&lt;TestHealth&gt;().
+    /// Verifies that the staged size equals Unsafe.SizeOf&lt;Health&gt;().
     /// </summary>
     [Fact]
     public void StageMutation_SimpleStruct_SizeMatchesUnsafeSizeOf()
     {
         ComponentTypeRegistry.Clear();
         var (manager, liveRepo, _, _) = ManagerFactory.Create();
-        liveRepo.RegisterComponent<TestHealth>();
+        liveRepo.RegisterComponent<Health>();
 
         var entity = liveRepo.CreateEntity();
-        var value  = new TestHealth { Current = 42 };
-        manager.StageMutation(entity, typeof(TestHealth), value);
+        var value  = new Health { Current = 42 };
+        manager.StageMutation(entity, typeof(Health), value);
 
         var mutation = manager.PendingMutationsQueue.Peek();
-        int expected = System.Runtime.CompilerServices.Unsafe.SizeOf<TestHealth>();
+        int expected = System.Runtime.CompilerServices.Unsafe.SizeOf<Health>();
         Assert.Equal(expected, mutation.SizeBytes);
     }
 
@@ -58,17 +59,17 @@ public sealed class StageMutationSizeTests
     {
         ComponentTypeRegistry.Clear();
         var (manager, liveRepo, _, _) = ManagerFactory.Create();
-        liveRepo.RegisterComponent<TestHealth>();
+        liveRepo.RegisterComponent<Health>();
 
         var entity = liveRepo.CreateEntity();
-        manager.StageMutation(entity, typeof(TestHealth), new TestHealth { Current = 10 });
+        manager.StageMutation(entity, typeof(Health), new Health { Current = 10 });
 
         var mutation = manager.PendingMutationsQueue.Peek();
         // The stored size must equal Unsafe.SizeOf<T>() (CLR managed / chunk stride),
         // NOT Marshal.SizeOf<T>() (interop layout -- may differ for fixed-buffer components).
-        int clrSize = System.Runtime.CompilerServices.Unsafe.SizeOf<TestHealth>();
+        int clrSize = System.Runtime.CompilerServices.Unsafe.SizeOf<Health>();
         Assert.Equal(clrSize, mutation.SizeBytes);
-        // For TestHealth (simple int field), both sizes happen to be equal.
+        // For Health (simple int field), both sizes happen to be equal.
         // For fixed-buffer components like BTreeTraceWorkingMemory1024, they would differ.
     }
 }
@@ -240,11 +241,11 @@ public sealed class LifecycleNetworkIdTests
         var liveRepo = new EntityRepository();
         var manager  = CreateManager(liveRepo);
 
-        liveRepo.RegisterComponent<TestHealth>();
+        liveRepo.RegisterComponent<Health>();
         liveRepo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
 
         var entity = liveRepo.CreateEntity();
-        liveRepo.AddComponent(entity, new TestHealth { Current = 10 });
+        liveRepo.AddComponent(entity, new Health { Current = 10 });
         liveRepo.AddComponent(entity, new Fdp.Toolkit.Replication.Components.NetworkIdentity(42));
 
         int hits = 0;
@@ -273,11 +274,11 @@ public sealed class LifecycleNetworkIdTests
         var liveRepo = new EntityRepository();
         var manager  = CreateManager(liveRepo);
 
-        liveRepo.RegisterComponent<TestHealth>();
+        liveRepo.RegisterComponent<Health>();
         liveRepo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
 
         var entity = liveRepo.CreateEntity();
-        liveRepo.AddComponent(entity, new TestHealth { Current = 10 });
+        liveRepo.AddComponent(entity, new Health { Current = 10 });
         liveRepo.AddComponent(entity, new Fdp.Toolkit.Replication.Components.NetworkIdentity(7));
 
         int hits = 0;

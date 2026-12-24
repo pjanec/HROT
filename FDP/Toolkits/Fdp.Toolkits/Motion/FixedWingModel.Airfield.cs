@@ -192,7 +192,7 @@ namespace Fdp.Toolkit.Motion
         }
 
         /// <summary>The end whose landing and take-off run INTO the wind; false when the wind along the runway is calm (<see cref="CalmMps"/>). ⭐ CE-13141 — the ONE rule, shared with the brain's choice (<see cref="Airfields.IntoWind"/>).</summary>
-        private static bool IntoWind(in MotionFrame f, TerrainRunway r, out int end) => Airfields.IntoWind(f.World, r.A, r.B, out end);
+        private static bool IntoWind(in MotionFrame f, TerrainRunway r, out int end) => Airfields.IntoWind(f.World, r, out end);   // ⭐ CE-14011 — the runway overload: her own wind, and no table walk per frame
 
         // ── the departure ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -265,6 +265,22 @@ namespace Fdp.Toolkit.Motion
         /// <summary>⭐ <c>CE-14010</c> — the share of an assisted strip's roll within which the aircraft must reach Vr: the margin that keeps it off
         /// the bow. ⛔ 1.0 was measured and it put the jet in the water.</summary>
         public const float CatapultShare = 0.6f;
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-14029</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §51) — the braking on THIS strip: her ARRESTOR WIRE, the exact
+        /// mirror of <see cref="RollAccelOn"/>'s catapult.
+        /// <para>🔒 Ashore it is the type's own (<c>Approach² / 2·LandingRun</c>). ⛔ On a deck that is sized for **750 m** of runway and she has
+        /// **310** — measured: it touched down correctly at x 1141, rolled out at deck height to **x 1401**, and at x 1409.7 — PAST her bow at 1400 —
+        /// fell to **z −23.25**. 260 m of rollout on 259 m of remaining deck.</para>
+        /// ⚠ **This change was built and REVERTED once (§43)**, when the aircraft was still landing 137 m PAST her bow and so never reached a
+        /// rollout at all: the revert was right THEN and the change is right NOW, because §48 put the wheels on her deck first.
+        /// </summary>
+        private static float BrakingOn(TerrainRunway r, in FlightParams p)
+        {
+            if (r.LandingRunAvailable <= r.Length) return p.Braking;
+            float roll = MathF.Max(1f, (r.Length - AimOn(r)) * CatapultShare);
+            return MathF.Max(p.Braking, p.ApproachMps * p.ApproachMps / (2f * roll));
+        }
 
         private static float RollAccelOn(TerrainRunway r, in FlightParams p, float vr)
         {
@@ -438,7 +454,7 @@ namespace Fdp.Toolkit.Motion
         private static void Rollout(ref MotionFrame f, ref FieldProcedure s, TerrainRunway r, int end, in NavigationIntent intent, in FlightParams p, float dt)
         {
             s.Pitch = (Angle)Ease(s.Pitch, 0f, 4f * Deg * dt);
-            s.Speed = MathF.Max(0f, s.Speed - p.Braking * dt);
+            s.Speed = MathF.Max(0f, s.Speed - BrakingOn(r, in p) * dt);   // ⭐ CE-14029 (§51) — her wire: stop on the deck she HAS
             Straighten(ref f, ref s, r, end, r.ToLocal(new Vector2(f.Transform.Position.X, f.Transform.Position.Y)), dt);
             if (s.Speed <= CornerMps)
             {

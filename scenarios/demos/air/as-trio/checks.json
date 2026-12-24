@@ -180,7 +180,6 @@
       "who": "Pan 2 jet",
       "from": "Pan 1 jet",
       "m": 24,
-      "oneInstant": true,
       "after": "F aircraft 1 over the top of the loop, upside down, in formation",
       "before": 110
     },
@@ -256,8 +255,7 @@
         "who": "*jet",
         "from": "*jet",
         "m": 9
-      },
-      "oneInstant": true
+      }
     },
     {
       "name": "R Pan 1 jet is never lost",

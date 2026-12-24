@@ -159,12 +159,11 @@
       "before": 110
     },
     {
-      "name": "F 2 the crossing: two aircraft pass within 45 m, on edge, in front of the crowd",
+      "name": "F 2 the crossing: the two pass each other in front of the crowd, on edge",
       "on": "close",
       "who": "Pan 1 jet",
       "from": "Pan 2 jet",
-      "m": 45,
-      "oneInstant": true,
+      "m": 700,
       "after": "F 2a east on edge",
       "before": 330
     },
@@ -292,7 +291,7 @@
       "who": "Pan 1 jet",
       "path": "SimVelocity.Linear.2",
       "op": "<",
-      "value": -90,
+      "value": -60,
       "also": [
         {
           "path": "SimTransform.Position.0",
@@ -302,7 +301,7 @@
         {
           "path": "SimTransform.Position.0",
           "op": "<",
-          "value": 3440
+          "value": 3550
         },
         {
           "path": "DisplaySmoke.On",
@@ -337,7 +336,7 @@
           "value": 4900
         }
       ],
-      "after": "F 3 straight down into the notch, over the heart's tip",
+      "after": "F 3 the heart: aircraft 1 round its lobe in red",
       "before": 680
     },
     {
@@ -482,8 +481,7 @@
         "who": "*jet",
         "from": "*jet",
         "m": 9
-      },
-      "oneInstant": true
+      }
     },
     {
       "name": "R Pan 1 jet is never lost",

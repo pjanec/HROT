@@ -7,8 +7,13 @@ using Xunit;
 
 namespace Fdp.Toolkits.Tests.Replay
 {
-    [ComponentId(502)]   // ⭐ CE-4664 — was 493, now GroundHeatMarks in production (a process-wide registry refuses two types on one id)
-    internal struct KeyframeTestPos { public float X; }
+    // ⭐ CE-16024 — the PRODUCTION SimTransform, not a fixture. ⚠ The three fixtures BELOW stay, and the
+    //   reason is specific: this suite ASSERTS EACH COMPONENT'S OWN POLICY
+    //   (ComponentTypeRegistry.IsRecordable(...) at the end of the file). Borrowing a production
+    //   component there would couple the test to production's policy CHOICES — it would go red if
+    //   someone later made that component recordable, for a reason nothing to do with keyframes.
+    //   ⇒ "the policy is the subject" is irreducible HERE even though production has components with
+    //   each policy, because the test asserts the policy rather than merely needing it.
 
     /// <summary>A content singleton: never world state (D7).</summary>
     [ComponentId(252)]   // ⭐ CE-3832 — was 494, production TerrainBlock (a process-wide registry refuses two types on one id); 252 is production-FREE (ComponentIdCatalogueTests) and no other fixture of this suite uses it
@@ -33,7 +38,7 @@ namespace Fdp.Toolkits.Tests.Replay
         private static EntityRepository NewWorld()
         {
             var repo = new EntityRepository();
-            repo.RegisterComponent<KeyframeTestPos>();
+            repo.RegisterComponent<SimTransform>();
             return repo;
         }
 
@@ -47,11 +52,11 @@ namespace Fdp.Toolkits.Tests.Replay
         {
             using var repo = new EntityRepository();
             repo.RegisterComponent<Fdp.Toolkit.Time.Lifespan>();
-            repo.RegisterComponent<KeyframeTestPos>();
+            repo.RegisterComponent<SimTransform>();
             repo.Tick();
             var before = WorldKeyframes.Capture(repo);                       // 28.6 s: no decal yet
             var decal = repo.CreateEntity();
-            repo.SetComponent(decal, Fdp.Toolkit.Time.Lifespan.Starting(32.6, 120f)); repo.SetComponent(decal, new KeyframeTestPos { X = 1f });
+            repo.SetComponent(decal, Fdp.Toolkit.Time.Lifespan.Starting(32.6, 120f)); repo.SetComponent(decal, new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
             repo.Tick();
             var after = WorldKeyframes.Capture(repo);                        // 42.7 s: the decal is there
 
@@ -69,16 +74,16 @@ namespace Fdp.Toolkits.Tests.Replay
         public void Apply_PutsTheCapturedWorldBack_InPlace()
         {
             using var repo = NewWorld();
-            var a = repo.CreateEntity(); repo.SetComponent(a, new KeyframeTestPos { X = 1f });
-            var b = repo.CreateEntity(); repo.SetComponent(b, new KeyframeTestPos { X = 2f });
+            var a = repo.CreateEntity(); repo.SetComponent(a, new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
+            var b = repo.CreateEntity(); repo.SetComponent(b, new SimTransform { Position = new WorldPoint(2f, 0f, 0f) });
             repo.Tick();
 
             var kf = WorldKeyframes.Capture(repo);
 
             repo.Tick();
-            repo.SetComponent(a, new KeyframeTestPos { X = 99f });
+            repo.SetComponent(a, new SimTransform { Position = new WorldPoint(99f, 0f, 0f) });
             repo.DestroyEntity(b);
-            var c = repo.CreateEntity(); repo.SetComponent(c, new KeyframeTestPos { X = 3f });
+            var c = repo.CreateEntity(); repo.SetComponent(c, new SimTransform { Position = new WorldPoint(3f, 0f, 0f) });
 
             WorldKeyframes.Apply(repo, kf);
 
@@ -86,8 +91,8 @@ namespace Fdp.Toolkits.Tests.Replay
             Assert.True(repo.IsAlive(a));
             Assert.True(repo.IsAlive(b));              // destroyed during the run, back with its handle
             Assert.False(repo.IsAlive(c));             // created during the run, gone
-            Assert.Equal(1f, repo.GetComponent<KeyframeTestPos>(a).X);
-            Assert.Equal(2f, repo.GetComponent<KeyframeTestPos>(b).X);
+            Assert.Equal(1f, repo.GetComponent<SimTransform>(a).Position.X);
+            Assert.Equal(2f, repo.GetComponent<SimTransform>(b).Position.X);
         }
 
         /// <summary>⭐ D8 — versions only grow: a version that went BACK would make every change-since check skip the restore.</summary>
@@ -95,7 +100,7 @@ namespace Fdp.Toolkits.Tests.Replay
         public void Apply_NeverMovesTheVersionBack()
         {
             using var repo = NewWorld();
-            repo.SetComponent(repo.CreateEntity(), new KeyframeTestPos { X = 1f });
+            repo.SetComponent(repo.CreateEntity(), new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
             repo.Tick();
             var kf = WorldKeyframes.Capture(repo);
             for (int i = 0; i < 10; i++) repo.Tick();

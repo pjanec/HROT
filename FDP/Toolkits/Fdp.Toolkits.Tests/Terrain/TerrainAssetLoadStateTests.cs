@@ -26,8 +26,8 @@ public sealed class TerrainAssetLoadStateTests
 {
     /// <summary>Control component: no policy ⇒ saveable AND recordable. Without it, an assertion that
     /// the marker is absent could be satisfied by everything being absent.</summary>
-    [ComponentId(501)]   // ⭐ the test-only range: 232 is LaserSpot, registered in this suite
-    private struct PlainMarkerControl { public float X; }
+    // ⭐ CE-16024 — the PRODUCTION SimTransform, not a fixture. ⚠ The JSON assertion below names the
+    //   type as a STRING LITERAL, so it moves with the type: "SimTransform" -> "SimTransform".
 
     // ── B2: the marker is in NEITHER output ──────────────────────────────────────────────
 
@@ -37,10 +37,10 @@ public sealed class TerrainAssetLoadStateTests
         ComponentTypeRegistry.Clear();
         using var repo = new EntityRepository();
         repo.RegisterComponent<TerrainAssetLoadState>();   // [DataPolicy(NoScenario | NoReplay)]
-        repo.RegisterComponent<PlainMarkerControl>();      // no policy → both
+        repo.RegisterComponent<SimTransform>();      // no policy → both
 
         int markerId = ComponentTypeRegistry.GetId(typeof(TerrainAssetLoadState));
-        int plainId  = ComponentTypeRegistry.GetId(typeof(PlainMarkerControl));
+        int plainId  = ComponentTypeRegistry.GetId(typeof(SimTransform));
 
         var saveable   = repo.GetSaveableMask();     // scenario JSON   (NoScenario excluded)
         var recordable = repo.GetRecordableMask();   // .fdp recording  (NoReplay  excluded)
@@ -63,10 +63,10 @@ public sealed class TerrainAssetLoadStateTests
         ComponentTypeRegistry.Clear();
         using var repo = new EntityRepository();
         repo.RegisterComponent<TerrainAssetLoadState>();
-        repo.RegisterComponent<PlainMarkerControl>();
+        repo.RegisterComponent<SimTransform>();
 
         var e = repo.CreateEntity();
-        repo.SetComponent(e, new PlainMarkerControl { X = 1f });
+        repo.SetComponent(e, new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
         repo.AddComponent(e, new TerrainAssetLoadState
         {
             Phase      = LoadPhase.Loaded,
@@ -77,7 +77,7 @@ public sealed class TerrainAssetLoadStateTests
                        .Serialize(repo, new ScenarioHeader("Hrot.Scenario"))
                        .ToJsonString();
 
-        Assert.Contains("PlainMarkerControl", json);
+        Assert.Contains("SimTransform", json);
         Assert.DoesNotContain("TerrainAssetLoadState", json);
     }
 
