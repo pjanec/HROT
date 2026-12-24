@@ -1,4 +1,5 @@
 using System;
+using Fdp.Toolkit.Replication.Components;
 using Fdp.Core;
 using Fdp.Toolkit.Orchestration;
 using Fdp.Toolkit.Orchestration.Handlers;
@@ -7,13 +8,15 @@ using Xunit;
 
 namespace Fdp.Toolkits.Tests.Replay
 {
-    [ComponentId(498)]
-    internal struct ChangeCheckPos { public float X; }
-
-    /// <summary>A runtime-only type: it churns while paused (a cache, a bookkeeping counter) and is not world state.</summary>
-    [ComponentId(499)]
-    [DataPolicy(DataPolicy.Transient)]
-    internal struct ChangeCheckChurn { public int Counter; }
+// ⭐⭐ CE-16024 — PRODUCTION components, not fixtures, and this file is the one that PROVED why.
+//   `SimTransform` declared [ComponentId(498)] — the id production gives `RadarSignature`. The
+//   registry is process-wide and resolution is LAZY, so the duplicate sat here harmlessly in the
+//   suite's usual order and threw the moment the order shifted:
+//     InvalidOperationException: Component ID collision: SimTransform and RadarSignature both
+//     declare [ComponentId(498)]   (ParallelReadCheck.DeclareUnmanaged -> BrainReads.Declare)
+//   Now: SimTransform for the world-state one, and GhostStateTracker for the churning one —
+//   production declares IT [DataPolicy(Transient)], so "a runtime-only type that churns while
+//   paused and is not world state" is still exactly what the test uses.
 
     /// <summary>
     /// ⭐⭐ <c>CE-4093</c> (AQ108 D20) — the node's whole-world change check, <see cref="WorldChangeCheck"/>: a hash of the world's keyframe CONTENT
@@ -25,8 +28,8 @@ namespace Fdp.Toolkits.Tests.Replay
         private static EntityRepository NewWorld()
         {
             var repo = new EntityRepository();
-            repo.RegisterComponent<ChangeCheckPos>();
-            repo.RegisterComponent<ChangeCheckChurn>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<GhostStateTracker>();
             return repo;
         }
 
@@ -37,7 +40,7 @@ namespace Fdp.Toolkits.Tests.Replay
         public void TheHash_IgnoresTheKeyframeHeader_TwoCapturesOfOneWorldAtDifferentTicksAndWallClocksHashEqual()
         {
             using var repo = NewWorld();
-            var e = repo.CreateEntity(); repo.SetComponent(e, new ChangeCheckPos { X = 1f });
+            var e = repo.CreateEntity(); repo.SetComponent(e, new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
             repo.Tick();
 
             var a = WorldKeyframes.Capture(repo, WorldChangeCheck.DefaultOptions, wallClockTicks: 111);
@@ -55,19 +58,19 @@ namespace Fdp.Toolkits.Tests.Replay
         public void AnEdit_IsChanged_AndARebaselineMakesItUnchangedAgain()
         {
             using var repo = NewWorld();
-            var e = repo.CreateEntity(); repo.SetComponent(e, new ChangeCheckPos { X = 1f });
+            var e = repo.CreateEntity(); repo.SetComponent(e, new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
             var check = new WorldChangeCheck();
             check.TakeBaseline(repo);
             for (int i = 0; i < 10; i++) repo.Tick();
             Assert.False(check.HasChanged(repo), "ticking is not a change");
 
-            repo.SetComponent(e, new ChangeCheckPos { X = 2f });       // the user moves a unit
+            repo.SetComponent(e, new SimTransform { Position = new WorldPoint(2f, 0f, 0f) });       // the user moves a unit
             Assert.True(check.HasChanged(repo));
 
             check.TakeBaseline(repo);                                   // the save round completed
             Assert.False(check.HasChanged(repo));
 
-            repo.SetComponent(e, new ChangeCheckPos { X = 1f });       // and back
+            repo.SetComponent(e, new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });       // and back
             Assert.True(check.HasChanged(repo), "any difference from the saved world counts, even the original value");
         }
 
@@ -79,20 +82,20 @@ namespace Fdp.Toolkits.Tests.Replay
         {
             using var repo = NewWorld();
             repo.RegisterComponent<Fdp.Toolkit.Scenario.ScenarioIgnoreTag>();
-            var authored = repo.CreateEntity(); repo.SetComponent(authored, new ChangeCheckPos { X = 1f });
+            var authored = repo.CreateEntity(); repo.SetComponent(authored, new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
             var check = new WorldChangeCheck();
             check.TakeBaseline(repo);
 
             for (int i = 0; i < 5; i++)                                  // the run spawns traffic cars
             {
                 var car = repo.CreateEntity();
-                repo.SetComponent(car, new ChangeCheckPos { X = 10f + i });
+                repo.SetComponent(car, new SimTransform { Position = new WorldPoint(10f + i, 0f, 0f) });
                 repo.AddComponent(car, new Fdp.Toolkit.Scenario.ScenarioIgnoreTag());
             }
             repo.Tick();
             Assert.False(check.HasChanged(repo), "run-spawned, never-saved entities do not dirty the scenario");
 
-            var moved = repo.CreateEntity(); repo.SetComponent(moved, new ChangeCheckPos { X = 5f });   // an authored one
+            var moved = repo.CreateEntity(); repo.SetComponent(moved, new SimTransform { Position = new WorldPoint(5f, 0f, 0f) });   // an authored one
             Assert.True(check.HasChanged(repo), "an untagged addition is still a change");
         }
 
@@ -101,11 +104,11 @@ namespace Fdp.Toolkits.Tests.Replay
         public void AddingOrDestroyingAnEntity_IsChanged()
         {
             using var repo = NewWorld();
-            var e = repo.CreateEntity(); repo.SetComponent(e, new ChangeCheckPos { X = 1f });
+            var e = repo.CreateEntity(); repo.SetComponent(e, new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
             var check = new WorldChangeCheck();
             check.TakeBaseline(repo);
 
-            var extra = repo.CreateEntity(); repo.SetComponent(extra, new ChangeCheckPos { X = 5f });
+            var extra = repo.CreateEntity(); repo.SetComponent(extra, new SimTransform { Position = new WorldPoint(5f, 0f, 0f) });
             Assert.True(check.HasChanged(repo));
             repo.DestroyEntity(extra);
             repo.DestroyEntity(e);
@@ -135,19 +138,19 @@ namespace Fdp.Toolkits.Tests.Replay
         {
             using var repo = NewWorld();
             var e = repo.CreateEntity();
-            repo.SetComponent(e, new ChangeCheckPos { X = 1f });
-            repo.SetComponent(e, new ChangeCheckChurn { Counter = 0 });
+            repo.SetComponent(e, new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
+            repo.SetComponent(e, new GhostStateTracker { FirstSeenFrame = (uint)(0) });
             var check = new WorldChangeCheck();
             check.TakeBaseline(repo);
 
             for (int i = 1; i <= 20; i++)
             {
                 repo.Tick();
-                repo.SetComponent(e, new ChangeCheckChurn { Counter = i });   // a system writing while paused
+                repo.SetComponent(e, new GhostStateTracker { FirstSeenFrame = (uint)(i) });   // a system writing while paused
             }
             Assert.False(check.HasChanged(repo));
 
-            repo.SetComponent(e, new ChangeCheckPos { X = 9f });
+            repo.SetComponent(e, new SimTransform { Position = new WorldPoint(9f, 0f, 0f) });
             Assert.True(check.HasChanged(repo));
         }
 
@@ -161,18 +164,18 @@ namespace Fdp.Toolkits.Tests.Replay
         public void TouchingARuntimeOnlyComponent_StampsTheEntitysLastChangeTick_ButIsNotAChange()
         {
             using var repo = NewWorld();
-            var e = repo.CreateEntity(); repo.SetComponent(e, new ChangeCheckPos { X = 1f });
-            var other = repo.CreateEntity(); repo.SetComponent(other, new ChangeCheckPos { X = 2f });
+            var e = repo.CreateEntity(); repo.SetComponent(e, new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
+            var other = repo.CreateEntity(); repo.SetComponent(other, new SimTransform { Position = new WorldPoint(2f, 0f, 0f) });
             repo.Tick();
             var check = new WorldChangeCheck();
             var before = WorldKeyframes.Capture(repo, WorldChangeCheck.DefaultOptions);
             check.TakeBaseline(repo);
 
             for (int i = 0; i < 3; i++) repo.Tick();
-            repo.SetComponent(e, new ChangeCheckChurn { Counter = 1 });       // adds a Transient component (what a selection does)
-            repo.SetComponent(e, new ChangeCheckChurn { Counter = 2 });
-            repo.RemoveComponent<ChangeCheckChurn>(e);
-            repo.SetComponent(e, new ChangeCheckChurn { Counter = 3 });
+            repo.SetComponent(e, new GhostStateTracker { FirstSeenFrame = (uint)(1) });       // adds a Transient component (what a selection does)
+            repo.SetComponent(e, new GhostStateTracker { FirstSeenFrame = (uint)(2) });
+            repo.RemoveComponent<GhostStateTracker>(e);
+            repo.SetComponent(e, new GhostStateTracker { FirstSeenFrame = (uint)(3) });
 
             var after = WorldKeyframes.Capture(repo, WorldChangeCheck.DefaultOptions);
             Assert.NotEqual(before.Bytes.AsSpan(21).ToArray(), after.Bytes.AsSpan(21).ToArray());   // the BYTES moved (the stamped tick) …
@@ -191,7 +194,7 @@ namespace Fdp.Toolkits.Tests.Replay
         public void ASettling_BaselinesTheFirstWorldThatStopsMoving()
         {
             using var repo = NewWorld();
-            var e = repo.CreateEntity(); repo.SetComponent(e, new ChangeCheckPos { X = 1f });
+            var e = repo.CreateEntity(); repo.SetComponent(e, new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
             var check = new WorldChangeCheck();
             Assert.False(check.SettleStep(repo));                    // nothing settling ⇒ a no-op
             check.TakeBaseline(repo);
@@ -200,7 +203,7 @@ namespace Fdp.Toolkits.Tests.Replay
             Assert.False(check.HasBaseline);
 
             Assert.False(check.SettleStep(repo));                    // frame 1: the first hash
-            repo.SetComponent(e, new ChangeCheckPos { X = 2f });     // the first frame's one-time initialisation moved the world
+            repo.SetComponent(e, new SimTransform { Position = new WorldPoint(2f, 0f, 0f) });     // the first frame's one-time initialisation moved the world
             Assert.False(check.SettleStep(repo));                    // frame 2: moved ⇒ still settling
             Assert.False(check.HasBaseline);
             Assert.True(check.SettleStep(repo));                     // frame 3: the same as frame 2 ⇒ THIS is the baseline
@@ -209,7 +212,7 @@ namespace Fdp.Toolkits.Tests.Replay
             Assert.False(check.GaveUpSettling);
             Assert.Equal(3, check.SettledAfterFrames);
             Assert.False(check.HasChanged(repo));                    // the initialised world is the baseline …
-            repo.SetComponent(e, new ChangeCheckPos { X = 3f });
+            repo.SetComponent(e, new SimTransform { Position = new WorldPoint(3f, 0f, 0f) });
             Assert.True(check.HasChanged(repo));                     // … and an edit after it counts
         }
 
@@ -218,11 +221,11 @@ namespace Fdp.Toolkits.Tests.Replay
         public void ASettling_GivesUpAtTheCap_AndSaysSo()
         {
             using var repo = NewWorld();
-            var e = repo.CreateEntity(); repo.SetComponent(e, new ChangeCheckPos { X = 0f });
+            var e = repo.CreateEntity(); repo.SetComponent(e, new SimTransform { Position = new WorldPoint(0f, 0f, 0f) });
             var check = new WorldChangeCheck();
             check.BeginSettling();
             int frames = 0;
-            while (!check.SettleStep(repo, maxFrames: 5)) { frames++; repo.SetComponent(e, new ChangeCheckPos { X = frames }); }
+            while (!check.SettleStep(repo, maxFrames: 5)) { frames++; repo.SetComponent(e, new SimTransform { Position = new WorldPoint(frames, 0f, 0f) }); }
 
             Assert.True(check.HasBaseline);
             Assert.True(check.GaveUpSettling);
@@ -263,7 +266,7 @@ namespace Fdp.Toolkits.Tests.Replay
         public async System.Threading.Tasks.Task TheHandler_AnswersNoBaseline_Unchanged_Changed()
         {
             using var repo = NewWorld();
-            var e = repo.CreateEntity(); repo.SetComponent(e, new ChangeCheckPos { X = 1f });
+            var e = repo.CreateEntity(); repo.SetComponent(e, new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
             var check = new WorldChangeCheck();
             var handler = new WorldChangeCheckHandler(check, repo);
 
@@ -275,7 +278,7 @@ namespace Fdp.Toolkits.Tests.Replay
             check.TakeBaseline(repo);
             repo.Tick();
             Assert.Equal("unchanged", await handler.PrepareAsync(Check(), default));
-            repo.SetComponent(e, new ChangeCheckPos { X = 2f });
+            repo.SetComponent(e, new SimTransform { Position = new WorldPoint(2f, 0f, 0f) });
             Assert.Equal("changed", await handler.PrepareAsync(Check(), default));
             check.TakeBaseline(repo);
             Assert.Equal("unchanged", await handler.PrepareAsync(Check(), default));
@@ -304,7 +307,7 @@ namespace Fdp.Toolkits.Tests.Replay
         public void TheSaveWrapper_ForwardsEverything_AndRebaselinesAtCommit_AndRefusesWhatItWouldDrop()
         {
             using var repo = NewWorld();
-            repo.SetComponent(repo.CreateEntity(), new ChangeCheckPos { X = 1f });
+            repo.SetComponent(repo.CreateEntity(), new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
             var check = new WorldChangeCheck();
             var inner = new Save();
             var wrapper = new BaselineAfterSaveHandler(inner, check, repo);

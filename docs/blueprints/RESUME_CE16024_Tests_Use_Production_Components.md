@@ -11,6 +11,20 @@ related-designs:
 
 ⭐ **Pick this up from ANY lane and ANY branch.** Nothing here is ship-specific except the ids already allocated.
 
+## 0. 🔴 THE DISEASE, CAUGHT IN THE ACT *(`2026-12-24`)*
+
+⭐⭐⭐ **This programme's premise stopped being theoretical.** `Fdp.Toolkits.Tests`' `ChangeCheckPos` declared
+`[ComponentId(498)]` — the id production gives **`RadarSignature`**. It threw, with the exact message §1 predicts:
+
+```
+InvalidOperationException: Component ID collision: ChangeCheckPos and RadarSignature both declare [ComponentId(498)]
+  ComponentTypeRegistry.GetOrRegisterManaged -> ParallelReadCheck.DeclareUnmanaged -> BrainReads.Declare
+```
+
+⚠ **And it is INVISIBLE in the suite's usual order** — two clean full runs (6662 tests) never showed it. It surfaced
+only when a memory-pressured run perturbed the order. ⇒ 🔒 **that is the "sits for months, detonates as a flaky red
+in an unrelated suite" failure, observed.** ⭐ Fixed by converting the fixture (`SimTransform` / `GhostStateTracker`).
+
 ## 1. ⭐ What the user asked for, and why
 
 > 🔒 **User, `2026-12-23`, verbatim:** *"do we even need a test-only components? cant we use the production ones so the problems goes away completely?"*
@@ -90,11 +104,11 @@ and one needing a **collection AND a number** *(`string[] Items` + `int Gold`)*.
 
 | | |
 |---|---|
-| **converted and green** | **87 fixtures**, 31 commits |
+| **converted and green** | **96 fixtures**, 32 commits |
 | **ids returned to production** | **34** — the 32 before, plus `220, 221`. ⛔⛔ **But see the correction below: returning one usually frees NOTHING** |
 | 🔴 **the id space** | **FULL.** Measured `2026-12-24` (multi-declarator-aware scan): **484** production constants, **ONE** free id in `0..511` — `280`, and `CE-16025` has spent it. ⚠ The header's *"~38 free, ~5/week ⇒ ~8 weeks"* is VOID |
 | 🔴 **what a fixture usually is** | **squatting on a LIVE production id** — **188 sites across 135 ids** — dormant only because that assembly never loads the one declaring the production type. 📌 `220`/`221` were `AnimationChannel`/`LookAtChannel`. ⇒ the payoff is **removing a latent collision**, not headroom (design §6a) |
-| **declarations left** | **201** in 87 files |
+| **declarations left** | **192** in 83 files |
 | **projects at ZERO** | `Hrot.SimHost.Tests`, `Hrot.ClusterRunner.Tests`, ⭐ **`Fdp.ModuleHost.Tests`** *(`2026-12-24`: 25 fixtures, 270/270 green)* |
 | **the rail** | ⭐ `scripts/test-component-ids-check.py` — **red-proved**, ratchets against a per-file baseline; re-baseline after each conversion |
 | **the magic number** | ⭐ gone: `mask.SetBit(297)` → `ComponentTypeRegistry.GetId(typeof(HarnessVelocity))` (R-16000) |
