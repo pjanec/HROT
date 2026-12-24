@@ -941,7 +941,7 @@ namespace Hrot.Map.Common.Tests
         }
 
         /// <summary>
-        /// ⭐⭐ <c>CE-13118</c> / <c>CE-13116</c> (Small_Boat_Raids SR-2, SR-4) — the RAID's two craft: the ASSAULT RHIB (a surface platform, its own DIS, locomotion Surface, ~25 m/s, draught 0.6
+        /// ⭐⭐ <c>CE-13118</c> / <c>CE-13116</c> (Small_Boat_Raids SR-2, SR-4) — the RAID's two craft: the ASSAULT RHIB (a surface platform, its own DIS, locomotion Surface, ~17 m/s, draught 0.4
         /// as its body's) carries a coxswain, a bow GUNNER whose seat works a CREWED 7.62 mm pintle MG (<c>WeaponSystem_PintleMg</c>: NeedsOperator, a machine gun) and NINE troop seats — one squad —
         /// within the passenger buffer; the SMALL SHIP is ~60 m with a 3 m draught. 🔴 Red-proof: a troop seat dropped ⇒ 8.
         /// </summary>
@@ -963,7 +963,10 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal(all.Length, all.Select(b => db.GetByType(b)!.DisType).Distinct().Count());
 
             var rhib = db.GetByType(TkbEntityTypes.Boat_AssaultRhib)!;
-            Assert.Equal(25f, rhib.GetDescriptor<HullParamsDto>()!.MaxSpeedMps);
+            Assert.Equal(17f, rhib.GetDescriptor<HullParamsDto>()!.MaxSpeedMps);
+            var box = rhib.GetDescriptor<BodyGeometryDto>()!;   // ⭐ CE-13178 — the real 7 m RHIB
+            Assert.Equal((7.87f, 2.68f), (box.Length, box.Width));
+            Assert.Equal(2.48f, box.Height, 3);
             var seats = rhib.GetDescriptor<CarrierDefDto>()!.Seats;
             Assert.Equal(9, seats.Count(x => x.Role == Fdp.Toolkit.Behavior.Components.SeatRole.Passenger));
             Assert.Single(seats, x => x.Role == Fdp.Toolkit.Behavior.Components.SeatRole.Driver);
@@ -977,6 +980,35 @@ namespace Hrot.Map.Common.Tests
             var ship = db.GetByType(TkbEntityTypes.Ship_Small)!.GetDescriptor<BodyGeometryDto>()!;
             Assert.Equal(60f, ship.Length);
             Assert.Equal(3.0f, db.GetByType(TkbEntityTypes.Ship_Small)!.GetDescriptor<HullParamsDto>()!.DraughtM);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13178</c> (NOTE_UnrealIg_To_Backend_Small_Boats) — the three small inflatables: each a surface platform with its own DIS, the note's box and water line, its
+        /// seat count with one helm, no weapons; and the Assault RHIB's seats moved in the SAME order (port is +y). 🔴 Red-proof: a DIS row removed or shared ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(TkbEntityTypes.Boat_RescueInflatable, "1.3.0.101.3.0.0", 4.90f, 2.42f, 0.18f, 0.98f, 8)]
+        [InlineData(TkbEntityTypes.Boat_Crrc, "1.3.225.65.2.0.0", 4.02f, 1.80f, 0.27f, 0.58f, 8)]
+        [InlineData(TkbEntityTypes.Boat_FastRib, "1.3.225.65.200.0.0", 4.66f, 1.68f, 0.20f, 1.18f, 7)]
+        public void CE13178_TheSmallBoats_AsTheIgKitsDescribeThem(long type, string dis, float length, float beam, float draft, float top, int seats)
+        {
+            var t = BuildDatabase().GetByType(type)!;
+            Assert.Equal(dis, t.DisType.ToString());
+            Assert.Equal(LocomotionClass.Surface, t.GetDescriptor<LocomotionDto>()!.Class);
+            var g = t.GetDescriptor<BodyGeometryDto>()!;
+            Assert.Equal((length, beam), (g.Length, g.Width));
+            Assert.Equal(draft, g.Height * 0.5f - g.BodyCentreZ, 3);
+            Assert.Equal(top, g.Height * 0.5f + g.BodyCentreZ, 3);
+            Assert.Equal(draft, t.GetDescriptor<HullParamsDto>()!.DraughtM, 3);
+            var c = t.GetDescriptor<CarrierDefDto>()!.Seats;
+            Assert.Equal(seats, c.Count);
+            Assert.Single(c, x => x.Role == Fdp.Toolkit.Behavior.Components.SeatRole.Driver);
+            Assert.Empty(t.GetDescriptor<WeaponSuiteDto>()?.Mounts ?? new());
+
+            var rhib = BuildDatabase().GetByType(TkbEntityTypes.Boat_AssaultRhib)!.GetDescriptor<CarrierDefDto>()!.Seats;
+            Assert.Equal(12, rhib.Count);
+            Assert.Equal((1.60f, 1.00f, 1.60f, -1.00f), (rhib[3].X, rhib[3].Y, rhib[4].X, rhib[4].Y));
+            Assert.Equal((2.70f, 1.05f, -2.35f), (rhib[2].X, rhib[2].Z, rhib[11].X));
         }
 
         /// <summary>

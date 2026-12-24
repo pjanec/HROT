@@ -449,6 +449,9 @@ public sealed class Map3DTests
     [InlineData(TkbEntityTypes.Boat_LandingCraft, VisualFamily.LandingCraft)]
     [InlineData(TkbEntityTypes.Boat_Speed, VisualFamily.Motorboat)]
     [InlineData(TkbEntityTypes.Boat_AssaultRhib, VisualFamily.AssaultRhib)]   // ⭐ CE-6579
+    [InlineData(TkbEntityTypes.Boat_RescueInflatable, VisualFamily.AssaultRhib)]   // ⭐ CE-13178
+    [InlineData(TkbEntityTypes.Boat_Crrc, VisualFamily.AssaultRhib)]
+    [InlineData(TkbEntityTypes.Boat_FastRib, VisualFamily.AssaultRhib)]
     [InlineData(TkbEntityTypes.Ship_Small, VisualFamily.SmallShip)]
     [InlineData(TkbEntityTypes.Ugv_Gun, VisualFamily.Ugv)]
     [InlineData(TkbEntityTypes.Ugv_Kamikaze, VisualFamily.Ugv)]
@@ -736,7 +739,7 @@ public sealed class Map3DTests
                         var now = VisualFamilies.Of(new TkbTemplate("sweep", 9999) { DisType = d });
                         if (now == VisualFamily.BridgeLayer && d.Kind == 1 && d.Domain == 1 && d.Category == 9) continue;   // ⭐ CE-6502 — 1.1.*.9.3 is the assault bridge layer's own family now, on purpose
                         if (now == VisualFamily.Ugv && d.Kind == 1 && d.Domain == 1 && d.Category == 50) continue;   // ⭐ CE-3781 — the combat robots (1.1.*.50) have their own family now, on purpose
-                        if (now is VisualFamily.PatrolCraft or VisualFamily.CombatBoat or VisualFamily.LandingCraft or VisualFamily.Motorboat or VisualFamily.AssaultRhib or VisualFamily.SmallShip && d.Kind == 1 && d.Domain == 3 && d.Category is 7 or 11 or 84 or 18 or 16 or 1) continue;   // ⭐ CE-3781 — the boats (1.3.*.7 / .11 / .84) and the raid's (.18 the Assault RHIB, .16 the small ship — CE-6579), likewise
+                        if (now is VisualFamily.PatrolCraft or VisualFamily.CombatBoat or VisualFamily.LandingCraft or VisualFamily.Motorboat or VisualFamily.AssaultRhib or VisualFamily.SmallShip && d.Kind == 1 && d.Domain == 3 && d.Category is 7 or 11 or 84 or 18 or 16 or 1 or 65 or 101) continue;   // ⭐ CE-3781 — the boats (1.3.*.7 / .11 / .84) and the raid's (.18 the Assault RHIB, .16 the small ship — CE-6579), likewise
                         if (now == VisualFamily.Jet && d.Kind == 1 && d.Domain == 2 && d.Category == 85) continue;   // ⭐ CE-3816 — the civil light aircraft (SISO air 85, the Cessna) are drawn as the nearest family, on purpose
                         if (now != OldFamily(d)) moved.Add($"{d}: {OldFamily(d)} -> {now}");
                     }
