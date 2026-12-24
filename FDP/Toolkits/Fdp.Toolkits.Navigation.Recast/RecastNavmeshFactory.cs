@@ -93,6 +93,10 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
     /// <summary>⭐ <c>CE-3826</c> (Swimmers R2) — bake the shore links on the band's steep edges (default on, with <see cref="BandWater"/>). Off only for a rail that measures the bake without them.</summary>
     public bool ShoreLinkBake { get; init; } = true;
 
+    /// <summary>⭐⭐ <c>CE-3844</c> (📄 docs/designs/naval/DESIGN_Vehicles_In_Water.md VW-2, VW-3) — the vehicle layer gets the band's carved BED (<see cref="Recast.VehicleWater.Source"/>) and its water areas
+    /// (fords, deep water, brooks — closed unless a fording filter opens them). Off = the vehicle layer has no water (before CE-3844; a rail compares).</summary>
+    public bool VehicleWater { get; init; } = true;
+
     /// <summary>The tile edge (m) — <see cref="RecastNavmeshBaker.DefaultTileMetres"/>.</summary>
     public float TileMetres { get; init; } = RecastNavmeshBaker.DefaultTileMetres;
 
@@ -214,7 +218,11 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
     /// <summary>⭐ CE-3829 — what the ground layers are baked FROM, for one world: the per-tile source, the doorways (the provider maps them), every area volume in its marking order, the
     /// off-mesh links, the infantry's second source (the band's water) and the fine areas. ONE builder for the full bake and the hull carve (never two lists that drift).</summary>
     private sealed record InfantryInputs(TerrainTileTriangles Source, IReadOnlyList<NavDoorways.Volume> Doorways, IReadOnlyList<NavDoorways.Volume> Volumes,
-        List<Fdp.Toolkit.Navigation.JumpLinks.Link> Links, ITileTriangles? Extra, IReadOnlyList<RecastNavmeshBaker.Area> Fine);
+        List<Fdp.Toolkit.Navigation.JumpLinks.Link> Links, ITileTriangles? Extra, IReadOnlyList<RecastNavmeshBaker.Area> Fine)
+    {
+        /// <summary>⭐ CE-3844 — the vehicle layer's second source (the band's bed); null = none.</summary>
+        public ITileTriangles? VehicleExtra { get; init; }
+    }
 
     private InfantryInputs InfantryInputsFor(TerrainWorld world)
     {
@@ -243,16 +251,23 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
         Fdp.Core.LoadProgress.Report();
         var band = (Layers & NavLayerMask.Infantry) != 0 && BandWater ? Recast.BandWater.Volumes(world) : Array.Empty<NavDoorways.Volume>();
         Fdp.Core.LoadProgress.Report();
-        var mines = NavDoorways.Minefields(world, woods, craters, band);   // ⭐ CE-4624 MS-T3 (MR-3) — AFTER the woods and craters (composites keep their rules), before the doorways
+        // ⭐⭐ CE-3844 (VW-2, VW-3) — the vehicle layer's water: the band's bed (a second source) and its areas by depth, marking the vehicle layer only — BEFORE the minefields (a mined ford is a composite)
+        bool vehicleWater = (Layers & NavLayerMask.Vehicle) != 0 && BandWater && VehicleWater;
+        var vehicleExtra = vehicleWater ? Recast.VehicleWater.Source(world) : null;
+        var fords = vehicleWater ? Recast.VehicleWater.Volumes(world) : Array.Empty<NavDoorways.Volume>();
+        Fdp.Core.LoadProgress.Report();
+        IReadOnlyList<NavDoorways.Volume> waters = band;
+        if (fords.Count > 0) { var both = new List<NavDoorways.Volume>(band.Count + fords.Count); both.AddRange(band); both.AddRange(fords); waters = both; }
+        var mines = NavDoorways.Minefields(world, woods, craters, waters);   // ⭐ CE-4624 MS-T3 (MR-3) — AFTER the woods and craters (composites keep their rules), before the doorways
         Fdp.Core.LoadProgress.Report();
         IReadOnlyList<NavDoorways.Volume> volumes = doorways;
-        if (woods.Count > 0 || craters.Count > 0 || band.Count > 0 || mines.Count > 0)
+        if (woods.Count > 0 || craters.Count > 0 || waters.Count > 0 || mines.Count > 0)
         {
-            var all = new List<NavDoorways.Volume>(woods.Count + craters.Count + band.Count + mines.Count + doorways.Count);
-            all.AddRange(woods); all.AddRange(craters); all.AddRange(band); all.AddRange(mines); all.AddRange(doorways);
+            var all = new List<NavDoorways.Volume>(woods.Count + craters.Count + waters.Count + mines.Count + doorways.Count);
+            all.AddRange(woods); all.AddRange(craters); all.AddRange(waters); all.AddRange(mines); all.AddRange(doorways);
             volumes = all;
         }
-        return new InfantryInputs(source, doorways, volumes, links, extra, FineAreas(world));
+        return new InfantryInputs(source, doorways, volumes, links, extra, FineAreas(world)) { VehicleExtra = vehicleExtra };
     }
 
     private BakeOutput BakeMeshes(TerrainWorld world, IReadOnlyList<(Vector2 Min, Vector2 Max)>? dirty)
@@ -280,7 +295,7 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
         {
             TileMetres = TileMetres, Cache = TileCache, Seed = seed, Progress = Progress, Cancel = Cancel,
             Previous = same ? _previousKeys : null, Dirty = same ? dirty : null,
-            JumpLinkList = inputs.Links, InfantryExtra = inputs.Extra,
+            JumpLinkList = inputs.Links, InfantryExtra = inputs.Extra, VehicleExtra = inputs.VehicleExtra,   // ⭐ CE-3844
         };
         var meshes = baker.Bake(source, Layers & ~(NavLayerMask.Naval | NavLayerMask.Ship), volumes, inputs.Fine);
         LastStats = baker.LastStats;

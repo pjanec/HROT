@@ -346,7 +346,7 @@ namespace Fdp.Toolkit.Terrain
             var origin = at - new Vector2(mid.X * c - mid.Y * s, mid.X * s + mid.Y * c);
             var footprint = new Vector2[local.Length];
             for (int i = 0; i < local.Length; i++) footprint[i] = origin + new Vector2(local[i].X * c - local[i].Y * s, local[i].X * s + local[i].Y * c);
-            float ground = baseWorld.Height?.LowestUnder(footprint) ?? baseWorld.GroundZ;
+            float ground = baseWorld.LowestGroundUnder(footprint);   // ⭐ CE-5094
             float baseZ = Round(ground - (pad > 0f ? pad : DitchPresets.BuriedDepth));
             var building = Feature(new JsonObject { ["kind"] = "building", ["template"] = DitchPresets.BunkerTemplate, ["rotation"] = Round(rot), ["label"] = key + "/0", ["name"] = "",
                                                     ["baseZ"] = baseZ, ["buried"] = true },
@@ -383,7 +383,7 @@ namespace Fdp.Toolkit.Terrain
             var origin = at - new Vector2(mid.X * c - mid.Y * s, mid.X * s + mid.Y * c);
             var footprint = new Vector2[local.Length];
             for (int i = 0; i < local.Length; i++) footprint[i] = origin + new Vector2(local[i].X * c - local[i].Y * s, local[i].X * s + local[i].Y * c);
-            float ground = baseWorld.Height?.LowestUnder(footprint) ?? baseWorld.GroundZ;
+            float ground = baseWorld.LowestGroundUnder(footprint);   // ⭐ CE-5094
             float baseZ = Round(ground - (pad > 0f ? pad : DitchPresets.BoardDepth));
             var building = Feature(new JsonObject { ["kind"] = "building", ["template"] = DitchPresets.BunkerTemplate, ["rotation"] = Round(rot), ["label"] = key + "/0", ["name"] = "",
                                                     ["baseZ"] = baseZ, ["pad"] = baseZ },

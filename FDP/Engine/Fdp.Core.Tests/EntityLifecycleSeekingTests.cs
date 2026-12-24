@@ -29,8 +29,6 @@ namespace Fdp.Tests
             try { File.Delete(_testFilePath); } catch {}
         }
 
-        [ComponentId(215)]
-        public struct Position { public float X, Y, Z; }
         
         [MessagePackObject]
         [ComponentId(216)]
@@ -302,7 +300,7 @@ namespace Fdp.Tests
         {
             // Realistic test: Multiple entities with overlapping but different lifecycles
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             Entity knight, archer, mage;
             
@@ -314,19 +312,19 @@ namespace Fdp.Tests
                 // Frame 1: Knight spawns
                 repo.Tick();
                 knight = repo.CreateEntity();
-                repo.AddComponent(knight, new Position { X = 1, Y = 0, Z = 0 });
+                repo.AddComponent(knight, new SimTransform { Position = new WorldPoint((float)(1), (float)(0), (float)(0)) });
                 recorder.CaptureFrame(repo, repo.GlobalVersion - 1, DateTime.UtcNow.Ticks, blocking: true);
                 
                 // Frame 2: Archer spawns
                 repo.Tick();
                 archer = repo.CreateEntity();
-                repo.AddComponent(archer, new Position { X = 2, Y = 0, Z = 0 });
+                repo.AddComponent(archer, new SimTransform { Position = new WorldPoint((float)(2), (float)(0), (float)(0)) });
                 recorder.CaptureFrame(repo, repo.GlobalVersion - 1, DateTime.UtcNow.Ticks, blocking: true);
                 
                 // Frame 3: Both move
                 repo.Tick();
-                repo.SetUnmanagedComponent(knight, new Position { X = 1, Y = 1, Z = 0 });
-                repo.SetUnmanagedComponent(archer, new Position { X = 2, Y = 1, Z = 0 });
+                repo.SetUnmanagedComponent(knight, new SimTransform { Position = new WorldPoint((float)(1), (float)(1), (float)(0)) });
+                repo.SetUnmanagedComponent(archer, new SimTransform { Position = new WorldPoint((float)(2), (float)(1), (float)(0)) });
                 recorder.CaptureFrame(repo, repo.GlobalVersion - 1, DateTime.UtcNow.Ticks, blocking: true);
                 
                 // Frame 4: Knight dies
@@ -337,19 +335,19 @@ namespace Fdp.Tests
                 // Frame 5: Mage spawns (reuses knight's slot)
                 repo.Tick();
                 mage = repo.CreateEntity();
-                repo.AddComponent(mage, new Position { X = 3, Y = 0, Z = 0 });
+                repo.AddComponent(mage, new SimTransform { Position = new WorldPoint((float)(3), (float)(0), (float)(0)) });
                 recorder.CaptureKeyframe(repo, DateTime.UtcNow.Ticks, blocking: true);
                 
                 // Frame 6: Archer and Mage move
                 repo.Tick();
-                repo.SetUnmanagedComponent(archer, new Position { X = 2, Y = 2, Z = 0 });
-                repo.SetUnmanagedComponent(mage, new Position { X = 3, Y = 1, Z = 0 });
+                repo.SetUnmanagedComponent(archer, new SimTransform { Position = new WorldPoint((float)(2), (float)(2), (float)(0)) });
+                repo.SetUnmanagedComponent(mage, new SimTransform { Position = new WorldPoint((float)(3), (float)(1), (float)(0)) });
                 recorder.CaptureFrame(repo, repo.GlobalVersion - 1, DateTime.UtcNow.Ticks, blocking: true);
             }
             
             using var controller = new PlaybackController(_testFilePath);
             using var targetRepo = new EntityRepository();
-            targetRepo.RegisterComponent<Position>();
+            targetRepo.RegisterComponent<SimTransform>();
             
             // Frame 1: Only knight
             controller.SeekToFrame(targetRepo, 1);
@@ -367,8 +365,8 @@ namespace Fdp.Tests
             
             // Frame 3: Both alive and moved
             controller.SeekToFrame(targetRepo, 3);
-            Assert.Equal(1f, targetRepo.GetComponentRO<Position>(knight).Y);
-            Assert.Equal(1f, targetRepo.GetComponentRO<Position>(archer).Y);
+            Assert.Equal(1f, targetRepo.GetComponentRO<SimTransform>(knight).Position.Y);
+            Assert.Equal(1f, targetRepo.GetComponentRO<SimTransform>(archer).Position.Y);
             
             // Frame 4: Knight dead, archer alive
             controller.SeekToFrame(targetRepo, 4);
@@ -386,8 +384,8 @@ namespace Fdp.Tests
             
             // Frame 6: Archer and mage moved
             controller.SeekToFrame(targetRepo, 6);
-            Assert.Equal(2f, targetRepo.GetComponentRO<Position>(archer).Y);
-            Assert.Equal(1f, targetRepo.GetComponentRO<Position>(mage).Y);
+            Assert.Equal(2f, targetRepo.GetComponentRO<SimTransform>(archer).Position.Y);
+            Assert.Equal(1f, targetRepo.GetComponentRO<SimTransform>(mage).Position.Y);
             
             // Seek backwards to validate state integrity
             controller.SeekToFrame(targetRepo, 3);

@@ -31,7 +31,8 @@ namespace Fdp.Tests
             [Key(1)] public int Count { get; init; }
         }
 
-        [ComponentId(477)] public struct EqPos { public float X; }
+        // ⭐ CE-16024 — the PRODUCTION SimTransform, not a fixture (bare repository, no systems,
+        //   no type-keyed registry, no policy attribute under test).
 
         private const int N = 64, Frames = 120;
 
@@ -40,13 +41,13 @@ namespace Fdp.Tests
         {
             using var live = new EntityRepository();
             live.RegisterComponent<EqSquad>();
-            live.RegisterComponent<EqPos>();
+            live.RegisterComponent<SimTransform>();
             var ents = new Entity[N];
             for (int i = 0; i < N; i++)
             {
                 ents[i] = live.CreateEntity();
                 live.AddManagedComponent(ents[i], new EqSquad { Name = "s" + i, Count = 0 });
-                live.AddComponent(ents[i], new EqPos { X = i });
+                live.AddComponent(ents[i], new SimTransform { Position = new WorldPoint(i, 0f, 0f) });
             }
 
             var recorder = new RecorderSystem();
@@ -77,7 +78,7 @@ namespace Fdp.Tests
                     sum += a.Count + b.Count + (c?.Count ?? 0);
                     if (i % 3 == 0 && f % 7 == 0)
                         live.SetManagedComponent(ents[i], a with { Count = a.Count + 1, Name = "s" + i + "@" + f });   // replaced whole
-                    live.GetComponentRW<EqPos>(ents[i]).X = f * 1000 + i;
+                    live.GetComponentRW<SimTransform>(ents[i]).Position.X = f * 1000 + i;
                 }
                 Assert.True(sum >= 0);
                 recorder.RecordDeltaFrame(live, prev, w, 0L);
@@ -89,7 +90,7 @@ namespace Fdp.Tests
 
             using var replay = new EntityRepository();
             replay.RegisterComponent<EqSquad>();
-            replay.RegisterComponent<EqPos>();
+            replay.RegisterComponent<SimTransform>();
             var playback = new PlaybackSystem();
             var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             for (int f = 0; f < frames.Count; f++)
@@ -115,7 +116,7 @@ namespace Fdp.Tests
             foreach (var e in ents)
             {
                 var s = repo.GetComponentRO<EqSquad>(e);
-                sb.Append(s.Name).Append(':').Append(s.Count).Append(':').Append(repo.GetComponentRO<EqPos>(e).X).Append(';');
+                sb.Append(s.Name).Append(':').Append(s.Count).Append(':').Append(repo.GetComponentRO<SimTransform>(e).Position.X).Append(';');
             }
             return sb.ToString();
         }

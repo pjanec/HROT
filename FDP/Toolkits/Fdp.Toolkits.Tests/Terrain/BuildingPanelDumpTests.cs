@@ -214,7 +214,7 @@ namespace Fdp.Toolkit.Terrain.Tests
         private static TerrainWorld Merged(TerrainWorld flat, System.Collections.Generic.IEnumerable<JsonObject> parts, TerrainAssets assets)
         {
             string doc = OverlayExpansion.WorldDocument(flat, parts.ToList()).ToJsonString();
-            var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat.Height);
+            var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat);
             overlay.AttachOverlayJson(doc);
             return TerrainWorldMerge.Merge(flat, overlay);
         }
@@ -258,7 +258,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             var assets = BuriedTestWorld.Assets();
             var flat = Flat();
             string baseDoc = OverlayExpansion.WorldDocument(flat, new System.Collections.Generic.List<JsonObject> { House("h", 5f, 5f, 30f) }).ToJsonString();
-            var baseWorld = TerrainWorldParser.Parse(baseDoc, "rec", assets, flat.Height);
+            var baseWorld = TerrainWorldParser.Parse(baseDoc, "rec", assets, flat);
             var merged = Merged(flat, new[] { House("h", 5f, 5f, 30f) }, assets);
 
             var dump = JsonNode.Parse(BuildingPanelDump.ToJson(merged))!["buildings"]!.AsArray();

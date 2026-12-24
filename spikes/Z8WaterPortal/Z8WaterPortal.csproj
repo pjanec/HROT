@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- ⭐ zones spike Z8 (docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §19) — THROWAWAY: tests the outer-bake premises of §11.1 water route + CE-5102 water portal on sparse-sea-mini. Not in any solution. -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><Optimize>true</Optimize><InvariantGlobalization>true</InvariantGlobalization></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="DotRecast.Recast" Version="2026.1.3" />
+    <PackageReference Include="DotRecast.Detour" Version="2026.1.3" />
+    <ProjectReference Include="../../Hrot/Engine/Hrot.Terrain.Synth/Hrot.Terrain.Synth.csproj" />
+  </ItemGroup>
+</Project>

@@ -4,6 +4,7 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using DotRecast.Core.Numerics;
 using Fdp.Toolkit.Terrain;
+using static Fdp.Toolkit.Terrain.WaterCells;
 
 namespace Fdp.Toolkit.Navigation.Recast;
 
@@ -22,10 +23,10 @@ namespace Fdp.Toolkit.Navigation.Recast;
 public static class BandWater
 {
     /// <summary>⭐ §4 ② — the band's width (m) from a shore (a soldier without his pack swims a few hundred metres; a channel up to 600 m is crossed in one search).</summary>
-    public const float BandM = 300f;
+    public const float BandM = ShoreBand.BandM;   // ⭐ CE-3844 — the band's own (WaterCells.cs)
 
     /// <summary>The cell (m) of the shore-distance field: the band's edge is this coarse (the field is exact distance between cell centres).</summary>
-    public const float FieldCellM = 4f;
+    public const float FieldCellM = ShoreBand.FieldCellM;
 
     /// <summary>How far below / above the still level an area volume reaches (m): the water's own spans and nothing else (the bank is cut out of these cells).</summary>
     public const float VolumeHalfHeightM = 0.5f;
@@ -52,7 +53,7 @@ public static class BandWater
         // ⛔ keyed on the TERRAIN's solids only (a signature of the prisms that are not dynamic obstacles): an obstacle bake's derived world (a new prism list every rebake) hits
         //   the same entry, and its obstacles never cut the band (R5 — the carve is S-3's own loop, never the obstacle bake's)
         var bySurfaces = VolumeCache.GetValue(world.Surfaces, _ => new ConditionalWeakTable<object, Dictionary<long, IReadOnlyList<NavDoorways.Volume>>>());
-        var byHeight = bySurfaces.GetValue((object?)world.Height ?? FlatKey, _ => new Dictionary<long, IReadOnlyList<NavDoorways.Volume>>());
+        var byHeight = bySurfaces.GetValue((object)world.Insets, _ => new Dictionary<long, IReadOnlyList<NavDoorways.Volume>>());
         long key = SolidsSignature(world);
         lock (byHeight)
         {
@@ -65,9 +66,6 @@ public static class BandWater
 
     private static readonly object FlatKey = new();
     private static readonly ConditionalWeakTable<IReadOnlyList<TerrainSurface>, ConditionalWeakTable<object, Dictionary<long, IReadOnlyList<NavDoorways.Volume>>>> VolumeCache = new();
-
-    /// <summary>A dynamic obstacle's prism (the obstacle bake's, <see cref="TerrainObstacles.LabelPrefix"/>) — never a solid of the band (R5: a vessel is cut by S-3's own loop).</summary>
-    private static bool IsObstacle(TerrainPrism p) => p.Label != null && p.Label.StartsWith(TerrainObstacles.LabelPrefix, StringComparison.Ordinal);
 
     /// <summary>The identity of the world's terrain solids (its prisms that are not dynamic obstacles), order-sensitive.</summary>
     private static long SolidsSignature(TerrainWorld world)
@@ -102,7 +100,7 @@ public static class BandWater
             float x0 = min.X + k.C0 * cell, x1 = MathF.Min(min.X + (k.C1 + 1) * cell, max.X);
             float y0 = min.Y + row0 * cell, y1 = MathF.Min(min.Y + (row1 + 1) * cell, max.Y);
             float lo = k.Level - VolumeHalfHeightM, hi = k.Level + VolumeHalfHeightM;
-            list.Add(new NavDoorways.Volume(-1, new[] { x0, k.Level, y0, x1, k.Level, y0, x1, k.Level, y1, x0, k.Level, y1 }, lo, hi) { Area = k.Area });
+            list.Add(new NavDoorways.Volume(-1, new[] { x0, k.Level, y0, x1, k.Level, y0, x1, k.Level, y1, x0, k.Level, y1 }, lo, hi) { Area = k.Area, Layers = Fdp.Toolkit.Navigation.NavLayerMask.Infantry });   // ⭐ CE-3844 (VW-3) — the infantry layer's water only
         }
         var rowSolids = new List<TerrainPrism>();
         for (int iy = iy0; iy <= iy1 + 1; iy++)
@@ -154,31 +152,6 @@ public static class BandWater
         return water.At(p) != null && water.DepthAt(world, p) > 0f;
     }
 
-    /// <summary>What one ground cell of the band holds.</summary>
-    private enum Cell : byte { None, Water, Rim }
-
-    /// <summary>
-    /// One ground cell of the band (its centre in a water polygon, inside the band, not under a solid standing out of the water): <see cref="Cell.Water"/> where the bed lies below the
-    /// level (its body's level and the depth at its centre); <see cref="Cell.Rim"/> where the bed lies at or above it in a body whose bed IS carved (<see cref="Carved"/>) — the dry rim
-    /// and islets of a carved bed are GROUND (TerrainWater.DepthAt is 0 there), and they join the bank to the water; ⛔ never a water surface under them. A body with no carved bed at all
-    /// (water drawn on flat ground — no depth anywhere) stays as the ground mesh left it: cut, impassable.
-    /// </summary>
-    private static Cell CellOf(TerrainWorld world, TerrainWater water, ShoreBand band, List<TerrainPrism> solids, Vector2 min, Vector2 max, float cell, int ix, int iy,
-                               out float level, out float depth)
-    {
-        level = 0f; depth = 0f;
-        float x0 = min.X + ix * cell, y0 = min.Y + iy * cell;
-        float x1 = MathF.Min(x0 + cell, max.X), y1 = MathF.Min(y0 + cell, max.Y);
-        var centre = new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f);
-        if (!band.Contains(centre) || water.At(centre) is not { } body) return Cell.None;   // the band first: one array read
-        level = TerrainWater.LevelOf(world, body);
-        if (!float.IsFinite(level)) return Cell.None;
-        if (WaterTileTriangles.UnderSolid(solids, x0, y0, x1, y1, level)) return Cell.None;
-        depth = level - TerrainWater.BedAt(world, centre);
-        if (depth > 0f) return Cell.Water;
-        return Carved(world, body) ? Cell.Rim : Cell.None;
-    }
-
     /// <summary>
     /// ⭐ CE-3824 — a RIM cell's area volume: <see cref="NavDoorways.ShallowArea"/> over the cell's own bed heights (± 0.3 m) — the dry rim of a carved bed is walked like the shallows (×1),
     /// and ⛔ like every cell under a water polygon before the band existed it stays CLOSED to a move that may not swim (an unordered man, a kept man aboard a beached craft never steps
@@ -190,41 +163,7 @@ public static class BandWater
         float x1 = MathF.Min(x0 + cell, max.X), y1 = MathF.Min(y0 + cell, max.Y);
         float h00 = world.GroundHeightAt(x0, y0), h10 = world.GroundHeightAt(x1, y0), h11 = world.GroundHeightAt(x1, y1), h01 = world.GroundHeightAt(x0, y1);
         float lo = MathF.Min(MathF.Min(h00, h10), MathF.Min(h11, h01)) - 0.3f, hi = MathF.Max(MathF.Max(h00, h10), MathF.Max(h11, h01)) + 0.3f;
-        return new NavDoorways.Volume(-1, new[] { x0, lo, y0, x1, lo, y0, x1, lo, y1, x0, lo, y1 }, lo, hi) { Area = NavDoorways.ShallowArea };
-    }
-
-    /// <summary>⭐ CE-3824 — does <paramref name="body"/> have a carved bed (somewhere under it the ground lies below its level, sampled on the ground's cells)? Kept per (surfaces, height grid).</summary>
-    private static bool Carved(TerrainWorld world, TerrainSurface body)
-    {
-        var bySurfaces = CarvedCache.GetValue(world.Surfaces, _ => new ConditionalWeakTable<object, ConditionalWeakTable<TerrainSurface, object>>());
-        var byHeight = bySurfaces.GetValue((object?)world.Height ?? FlatKey, _ => new ConditionalWeakTable<TerrainSurface, object>());
-        return (bool)byHeight.GetValue(body, b => IsCarved(world, b));
-    }
-
-    private static readonly ConditionalWeakTable<IReadOnlyList<TerrainSurface>, ConditionalWeakTable<object, ConditionalWeakTable<TerrainSurface, object>>> CarvedCache = new();
-
-    private static object IsCarved(TerrainWorld world, TerrainSurface body)
-    {
-        float level = TerrainWater.LevelOf(world, body);
-        if (!float.IsFinite(level)) return false;
-        var (min, max, cell, nx, ny) = TerrainWorldMesh.GroundCells(world);
-        int ix0 = Math.Max(0, (int)MathF.Floor((body.Min.X - min.X) / cell)), ix1 = Math.Min(nx - 1, (int)MathF.Floor((body.Max.X - min.X) / cell));
-        int iy0 = Math.Max(0, (int)MathF.Floor((body.Min.Y - min.Y) / cell)), iy1 = Math.Min(ny - 1, (int)MathF.Floor((body.Max.Y - min.Y) / cell));
-        for (int iy = iy0; iy <= iy1; iy++)
-            for (int ix = ix0; ix <= ix1; ix++)
-            {
-                var c = new Vector2(min.X + (ix + 0.5f) * cell, min.Y + (iy + 0.5f) * cell);
-                if (level - TerrainWater.BedAt(world, c) > 0f && PolygonMath.Contains(body.Polygon, c)) return true;
-            }
-        return false;
-    }
-
-    private static List<TerrainPrism> SolidsIn(TerrainWorld world, Vector2 a, Vector2 b)
-    {
-        var solids = new List<TerrainPrism>();
-        foreach (var pr in world.Prisms)
-            if (pr.Footprint.Length >= 3 && !IsObstacle(pr) && pr.Max.X >= a.X && pr.Min.X <= b.X && pr.Max.Y >= a.Y && pr.Min.Y <= b.Y) solids.Add(pr);
-        return solids;
+        return new NavDoorways.Volume(-1, new[] { x0, lo, y0, x1, lo, y0, x1, lo, y1, x0, lo, y1 }, lo, hi) { Area = NavDoorways.ShallowArea, Layers = Fdp.Toolkit.Navigation.NavLayerMask.Infantry };   // ⭐ CE-3844 (VW-3)
     }
 
     /// <summary>The band's water as triangles (the infantry layer's second source), on the ground mesh's own cells.</summary>
@@ -278,118 +217,6 @@ public static class BandWater
                     indices.Add(b); indices.Add(b + 2); indices.Add(b + 1);
                     indices.Add(b); indices.Add(b + 3); indices.Add(b + 2);
                 }
-        }
-    }
-
-    /// <summary>
-    /// ⭐ CE-3824 (R1) — WHERE the band lies: the exact distance (between <see cref="FieldCellM"/> cell centres) from every LAND cell — a cell inside the world's bounds whose
-    /// centre is under no water — over the water's box grown by <see cref="BandM"/>. ⛔ The map's edge is never a shore: outside the world's bounds there is no cell, so nothing seeds
-    /// from it. Built once per surface list (as <see cref="TerrainWater"/>); a query allocates nothing.
-    /// </summary>
-    public sealed class ShoreBand
-    {
-        private static readonly ConditionalWeakTable<IReadOnlyList<TerrainSurface>, ShoreBand> Cache = new();
-
-        /// <summary>The band of <paramref name="world"/>'s water (built on first ask, shared by every world with the same surfaces).</summary>
-        public static ShoreBand Of(TerrainWorld world) => Cache.GetValue(world.Surfaces, _ => new ShoreBand(world));
-
-        private readonly Vector2 _origin;
-        private readonly int _nx, _ny;
-        private readonly float[] _distance;   // m from the nearest land cell centre; +∞ when none within reach
-
-        /// <summary>The field's box (engine x, y): the water's box grown by the band, inside the world.</summary>
-        public Vector2 Min { get; }
-        public Vector2 Max { get; }
-        /// <summary>True when the world has no water (or no land): no band.</summary>
-        public bool Empty { get; }
-
-        private ShoreBand(TerrainWorld world)
-        {
-            var water = TerrainWater.Of(world);
-            _distance = Array.Empty<float>();
-            if (!water.Any) { Empty = true; return; }
-            float wx0 = float.MaxValue, wy0 = float.MaxValue, wx1 = float.MinValue, wy1 = float.MinValue;
-            foreach (var s in world.Surfaces)
-            {
-                if (s.Type != TerrainSurfaceType.Water || s.Polygon.Length < 3) continue;
-                wx0 = MathF.Min(wx0, s.Min.X); wy0 = MathF.Min(wy0, s.Min.Y); wx1 = MathF.Max(wx1, s.Max.X); wy1 = MathF.Max(wy1, s.Max.Y);
-            }
-            var lo = Vector2.Max(new Vector2(wx0 - BandM, wy0 - BandM), world.BoundsMin);
-            var hi = Vector2.Min(new Vector2(wx1 + BandM, wy1 + BandM), world.BoundsMax);
-            if (lo.X >= hi.X || lo.Y >= hi.Y) { Empty = true; return; }
-            _origin = lo;
-            _nx = Math.Max(1, (int)MathF.Ceiling((hi.X - lo.X) / FieldCellM));
-            _ny = Math.Max(1, (int)MathF.Ceiling((hi.Y - lo.Y) / FieldCellM));
-            Min = lo; Max = hi;
-            // squared distance (in cells²) by the exact separable transform (Felzenszwalb & Huttenlocher): 0 on land, "far" elsewhere
-            const double Far = 1e12;
-            var f = new double[_nx * _ny];
-            bool anyLand = false;
-            for (int y = 0; y < _ny; y++)
-            {
-                Fdp.Core.LoadProgress.Report();   // ⭐ CE-2603 — per row (a water lookup per cell): a load must report within the 5 s heartbeat
-                for (int x = 0; x < _nx; x++)
-                {
-                    var c = new Vector2(lo.X + (x + 0.5f) * FieldCellM, lo.Y + (y + 0.5f) * FieldCellM);
-                    bool land = c.X <= world.BoundsMax.X && c.Y <= world.BoundsMax.Y && !water.Contains(c);
-                    f[y * _nx + x] = land ? 0d : Far;
-                    anyLand |= land;
-                }
-            }
-            if (!anyLand) { Empty = true; return; }
-            int n = Math.Max(_nx, _ny);
-            var line = new double[n]; var outLine = new double[n]; var v = new int[n]; var z = new double[n + 1];
-            for (int x = 0; x < _nx; x++)
-            {
-                for (int y = 0; y < _ny; y++) line[y] = f[y * _nx + x];
-                Edt1D(line, _ny, outLine, v, z);
-                for (int y = 0; y < _ny; y++) f[y * _nx + x] = outLine[y];
-            }
-            for (int y = 0; y < _ny; y++)
-            {
-                for (int x = 0; x < _nx; x++) line[x] = f[y * _nx + x];
-                Edt1D(line, _nx, outLine, v, z);
-                for (int x = 0; x < _nx; x++) f[y * _nx + x] = outLine[x];
-            }
-            _distance = new float[_nx * _ny];
-            for (int i = 0; i < f.Length; i++) _distance[i] = f[i] >= Far * 0.5 ? float.PositiveInfinity : (float)(Math.Sqrt(f[i]) * FieldCellM);
-        }
-
-        /// <summary>The distance (m) from <paramref name="p"/>'s field cell to the nearest shore; +∞ outside the field.</summary>
-        public float ShoreDistance(Vector2 p)
-        {
-            if (Empty) return float.PositiveInfinity;
-            int x = (int)MathF.Floor((p.X - _origin.X) / FieldCellM), y = (int)MathF.Floor((p.Y - _origin.Y) / FieldCellM);
-            if (x < 0 || y < 0 || x >= _nx || y >= _ny) return float.PositiveInfinity;
-            return _distance[y * _nx + x];
-        }
-
-        /// <summary>Is <paramref name="p"/> within <see cref="BandM"/> of a shore?</summary>
-        public bool Contains(Vector2 p) => ShoreDistance(p) <= BandM;
-
-        /// <summary>The 1-D squared-distance transform of <paramref name="f"/> (length <paramref name="n"/>) into <paramref name="d"/> — the lower envelope of parabolas.</summary>
-        private static void Edt1D(double[] f, int n, double[] d, int[] v, double[] z)
-        {
-            int k = 0;
-            v[0] = 0; z[0] = double.NegativeInfinity; z[1] = double.PositiveInfinity;
-            for (int q = 1; q < n; q++)
-            {
-                double s = ((f[q] + (double)q * q) - (f[v[k]] + (double)v[k] * v[k])) / (2.0 * q - 2.0 * v[k]);
-                while (s <= z[k])
-                {
-                    k--;
-                    s = ((f[q] + (double)q * q) - (f[v[k]] + (double)v[k] * v[k])) / (2.0 * q - 2.0 * v[k]);
-                }
-                k++;
-                v[k] = q; z[k] = s; z[k + 1] = double.PositiveInfinity;
-            }
-            k = 0;
-            for (int q = 0; q < n; q++)
-            {
-                while (z[k + 1] < q) k++;
-                double dq = q - v[k];
-                d[q] = dq * dq + f[v[k]];
-            }
         }
     }
 }

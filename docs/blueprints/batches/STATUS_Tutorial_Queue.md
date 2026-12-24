@@ -46,23 +46,26 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 
 ⭐⭐ **Lead for editor question ① (*where does Put aboard live?*): the map's right-click menu carries `Embark…`.** ⚠ **Not yet an answer** — it was measured on a TERRAIN object (the entity at that point has `TerrainObjectKey` / `DoorState` / `ScenarioIgnoreTag`), not on a carrier or a squad, and **every item read `enabled: true` on it**, `Embark…` included. ⛔ Two things to settle before this goes in a tutorial: whether `Embark…` is offered on the SQUAD or on the CARRIER, and whether a terrain door should really offer *Embark…*, *Rotate* and *Add rule about this unit…* at all (a candidate defect, ⛔ not filed until measured on a real unit).
 
-## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24` 07:0x)*
+## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24`, after "ok go ahead")*
 
-**T8a — questions ①②③④ ALL ANSWERED and written up.** Build, UI only: scenario · carrier + squad **with nine men** · **squad ABOARD**.
-⭐ The harness (`/tmp/claude-0/s/102689367994/scratchpad/walk-setup.sh`) rebuilds ALL of that in one command.
+**T8a, UI only, ALL rebuilt by ONE command** (`walk-setup.sh`): scenario · carrier · squad **with nine men** · **aboard** · **the route** (1519).
 
-**CE-18014 COMPLETE** (`aadbfbae`): a picker publishes `searchText`, `layout`, **`listed`** (every entry, any layout, with its id) and —
-new — each **GRID tile's RECT**; `/ui/imgui/type` takes `replace:true`. ⇒ Route's tile is 436,424–596,554 and clicking it chooses Route.
+⭐ **Decided with coordinator (their steer + CE-18019): T8a does NOT use the route's `Hold: Unload`** — every Hold edit displaces the waypoint
+it edits. Take 1.9 is ⏳ re-shoot. ⇒ the drop is taught by **the carrier's Move + the squad's own next order**.
 
-⛔ **NEXT AND LAST on the route: CE-18015 — *Place on map* for a Route places nothing.** Three map clicks after it leave no route entity,
-the picker closed, the spawner silent and `/ui/probe` empty ⇒ **nothing was armed**, so a POLYLINE wants a different gesture than a
-single-point entity. ⭐ **Settle it by READING** (the habit that paid all night): `ScenarioToolRegistrations.cs:108` (the *Edit Route* tool,
-`ShowOnToolbar: true`), `EditablePolyline` and `VertexEditGizmo` — then drive what they ask for. ⛔ Do not guess the gesture.
+⛔⛔ **BUT the squad's order cannot be authored yet — and `Disembark` is not the answer:** 📐 the squad's map menu has **no order items at all**
+(Planning mode), `/orders?entityId=1509` offers only **Attack · BreakContact · Defend · Hold · Move**, and **`SquadDismount` is a COMMANDER's
+order to a unit member, not a player order** (R-272: *"a unit never boards — its soldiers do"*). ⇒ the path is **Details ▸ Orders ▸ Add**, which
+is **CE-18020**.
 
-**Owed rails:** CE-18004 rects · CE-18012 probe · CE-18014 — all need the frame harness.
+**CE-18020 part 1 is BUILT and paid at once:** `/ui/probe` now ages every slot (`frame`, `ageFrames`, `currentFrame`), because `KitProbe` never
+cleared one. 📐 A fresh editor lists **no slots**; after *Details ▸ Orders* it reads `list.add` **age 0** beside `entityField.chip` **age 71**.
+⇒ the chip I had been clicking for an hour was a LEFTOVER. ⏳ **Still open:** the genuinely-fresh `list.add` opens no popup ⇒ staleness is ruled
+out; the remaining candidate is **the CE-18018 shape** (drawn, but the click does not reach it).
 
-**AFTER the route:** the squad's order · the carrier's withdrawal leg (a second *Move*, CE-18011) · Preview · the key (`checks.json` +
-golden + `scenario-regression.sh`) · the owed rails · then B2 (M2).
+⭐ **NEXT:** ① give `scenario_details` the same MINIMUM-SIZE treatment as CE-18018 and re-measure the Add chip · ② if it opens: the squad's *Move*,
+the carrier's *Move* to the drop point, the withdrawal leg · ③ Preview · ④ the key · ⑤ the owed rails · ⑥ B2 (M2).
+⚠ **New in my queue from coordinator: T16 *Fighting aboard* (CE-13180), reserve R6 — AFTER T11.**
 
 ## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
 

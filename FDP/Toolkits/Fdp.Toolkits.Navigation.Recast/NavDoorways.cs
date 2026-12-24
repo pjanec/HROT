@@ -29,6 +29,13 @@ public static class NavDoorways
     {
         /// <summary>⭐ CE-4369 — the area the volume marks (<see cref="DoorArea"/> for a doorway, <see cref="WoodsArea"/> for a wood).</summary>
         public int Area { get; init; } = DoorArea;
+
+        /// <summary>⭐⭐ <c>CE-3844</c> (📄 docs/designs/naval/DESIGN_Vehicles_In_Water.md VW-3) — the layers the volume marks; 0 = EVERY layer (every volume before CE-3844). The shore band's
+        /// water marks the infantry layer only, the vehicle layer's water the vehicle layer only: the baker files each tile's volumes per layer (its list, its geometry, its key).</summary>
+        public Fdp.Toolkit.Navigation.NavLayerMask Layers { get; init; }
+
+        /// <summary>⭐ CE-3844 — does the volume mark <paramref name="layer"/>?</summary>
+        public bool Marks(Fdp.Toolkit.Navigation.NavLayerMask layer) => Layers == 0 || (Layers & layer) != 0;
     }
 
     /// <summary>
@@ -42,7 +49,7 @@ public static class NavDoorways
     public static IReadOnlyList<Volume> Woods(TerrainWorld world)
     {
         var list = new List<Volume>();
-        float lo = (world.Height?.MinZ ?? world.GroundZ) - 2f, hi = (world.Height?.MaxZ ?? world.GroundZ) + 2f;
+        var (zMin, zMax) = world.GroundZRange(); float lo = zMin - 2f, hi = zMax + 2f;   // ⭐ CE-5094 — every inset
         foreach (var s in world.Surfaces)
         {
             if (s.Type != TerrainSurfaceType.Forest) continue;
@@ -231,7 +238,13 @@ public static class NavDoorways
     public const float SwimCostFactor = 2.1f;
 
     /// <summary>⭐ CE-3824 — the minefield composite of a water area (a field laid under water keeps the water's depth class).</summary>
-    public static int MinefieldOver(int waterArea) => waterArea switch { ShallowArea => MinefieldShallowArea, WadeArea => MinefieldWadeArea, SwimArea => MinefieldSwimArea, _ => MinefieldArea };
+    public static int MinefieldOver(int waterArea) => waterArea switch
+    {
+        ShallowArea => MinefieldShallowArea, WadeArea => MinefieldWadeArea, SwimArea => MinefieldSwimArea,
+        _ when Fdp.Toolkit.Navigation.WaterCrossing.IsVehicleWater(waterArea) && !Fdp.Toolkit.Navigation.WaterCrossing.IsMinefield(waterArea)
+            => waterArea + Fdp.Toolkit.Navigation.WaterCrossing.MinefieldOffset,   // ⭐ CE-3844 (VW-3) — a mined ford / brook / deep reach (26…35)
+        _ => MinefieldArea,
+    };
 
     /// <summary>
     /// ⭐ <c>CE-4624</c> MS-T3 — the minefields of <paramref name="world"/> as convex volumes in RECAST coordinates, to be stamped AFTER <paramref name="woods"/> and <paramref name="craters"/> and before the doorways:
@@ -247,7 +260,7 @@ public static class NavDoorways
     public static IReadOnlyList<Volume> Minefields(TerrainWorld world, IReadOnlyList<Volume> woods, IReadOnlyList<Volume> craters, IReadOnlyList<Volume> water)
     {
         if (world.Minefields.Count == 0) return Array.Empty<Volume>();
-        float lo = (world.Height?.MinZ ?? world.GroundZ) - 2f, hi = (world.Height?.MaxZ ?? world.GroundZ) + 2f;
+        var (zMin, zMax) = world.GroundZRange(); float lo = zMin - 2f, hi = zMax + 2f;   // ⭐ CE-5094 — every inset
         var list = new List<Volume>();
         var woodTris = TrianglesOf(woods);
         var craterTris = TrianglesOf(craters);
@@ -271,7 +284,7 @@ public static class NavDoorways
                 foreach (var c in craterTris) if (Clip(tri, c) is { } p) list.Add(Vol(p, lo, hi, MinefieldCraterArea));
         for (int f = 0; f < fieldTris.Length; f++)   // ⭐ CE-3824 — a field under water stays water (its depth class), mined
             foreach (var tri in fieldTris[f])
-                for (int w = 0; w < waterTris.Count; w++) if (Clip(tri, waterTris[w]) is { } p) list.Add(Vol(p, water[w].MinY, water[w].MaxY, MinefieldOver(water[w].Area)));
+                for (int w = 0; w < waterTris.Count; w++) if (Clip(tri, waterTris[w]) is { } p) list.Add(Vol(p, water[w].MinY, water[w].MaxY, MinefieldOver(water[w].Area)) with { Layers = water[w].Layers });   // ⭐ CE-3844 — on the water's own layer
         for (int f = 0; f < fieldTris.Length; f++)
             foreach (var lane in world.Minefields[f].Lanes)
             {
@@ -283,7 +296,7 @@ public static class NavDoorways
                     list.Add(Vol(piece, lo, hi, GroundArea));
                     foreach (var w in woodTris) if (Clip(piece, w) is { } p) list.Add(Vol(p, lo, hi, WoodsArea));
                     foreach (var c in craterTris) if (Clip(piece, c) is { } p) list.Add(Vol(p, lo, hi, CraterArea));
-                    for (int w = 0; w < waterTris.Count; w++) if (Clip(piece, waterTris[w]) is { } p) list.Add(Vol(p, water[w].MinY, water[w].MaxY, water[w].Area));   // ⭐ CE-3824 — a lane through water is water
+                    for (int w = 0; w < waterTris.Count; w++) if (Clip(piece, waterTris[w]) is { } p) list.Add(Vol(p, water[w].MinY, water[w].MaxY, water[w].Area) with { Layers = water[w].Layers });   // ⭐ CE-3824 — a lane through water is water (⭐ CE-3844 — on its own layer)
                 }
             }
         return list;

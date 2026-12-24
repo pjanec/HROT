@@ -117,7 +117,8 @@ namespace CarKinem.Tests.Systems
             sys.Execute(repo, 0.016f);
             Assert.Equal(1, Hits());
             Assert.Equal(dflt.OriginX, sys.Geometry.OriginX);          // only the side the terrain leaves moved
-            Assert.True(sys.Geometry.CellSize > dflt.CellSize);
+            Assert.Equal(dflt.CellSize, sys.Geometry.CellSize);       // ⭐ CE-5099 — more cells, not coarser ones
+            Assert.True(sys.Geometry.Width > dflt.Width);
             repo.Dispose();
         }
 
@@ -243,5 +244,21 @@ namespace CarKinem.Tests.Systems
             Assert.DoesNotContain(round, found);
             repo.Dispose();
         }
-    }
+    
+        /// <summary>⭐ CE-5099 — the grown collider grid (≈ 17 MB at its cap, native memory with no finalizer) is FREED when its module is disposed; disposing twice is
+        /// harmless. 🔴 Red-proof: the module not disposing its systems ⇒ the system stays undisposed (17 MB leaked per world).</summary>
+        [Fact]
+        public void CE5099_TheModuleFreesItsColliderGrid()
+        {
+            var module = new Fdp.Toolkit.CarKinem.Modules.GroundKinematicsModule();
+            SpatialHashSystem? spatial = null;
+            foreach (var sys in module.SimulationSystems) if (sys is SpatialHashSystem s) spatial = s;
+            Assert.NotNull(spatial);
+            Assert.False(spatial!.IsDisposed);
+            module.Dispose();
+            Assert.True(spatial.IsDisposed);
+            module.Dispose();
+            spatial.Dispose();
+        }
+}
 }

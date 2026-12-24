@@ -239,3 +239,8 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - terrain answered within the hour: **CE-5105 brooks** (Water_And_Boats §3c, BUILDING) — streams as ~20 m reaches with 1 : 3 banks, a per-body bank seam in the carver (`WaterBed.BankOf`, `Bank`) that backend's V-0b REUSES (⛔ backend builds no second seam), water kind `stream`, a coast brook (x −900, 5 m, 0.4 m). ⇒ V-0b waits on that seam; `WaterCrossing` keys a brook on kind Stream (2A/P only as the fallback).
 - 🔧 worker: CE-3734 in progress → then V-2 / V-6 (test fixtures until CE-5105 lands) → V-0b → V-4.
 - `zones` is building CE-5092 (`WaterRoute`) — S-5 unblocks when it lands.
+
+### `2026-12-24 13:13` wake-up
+- ✅ **CE-3734 FIXED** (`77877847d9`, `2f5db8f1f5`): a big walker step (the split SimHost's ~5 Hz) now still begins the climb at its mark — the trench crossing is seen low on the cluster tier; folded into DESIGN_Link_Traversal §5. Filed **CE-3843** (cluster `lt-trench-jump-in` R2 1 of 3 after the fix — another big-dt step, lead unmeasured).
+- ✅ terrain BUILT brooks (CE-5105, `8e6a9ee318` `f3b7d77d69`; `NOTE_Terrain_To_Backend_Brooks_Built.md`): kind `stream`, 1 : 3 banks, per-body `Bank` field (author `Bank = 1/3` on the coast ford for V-0b — ⛔ no second mechanism), a coast brook (5 m, 0.4 m), roads stay dry over brooks (`BrookCulverts`); CE-5106 (a brook on a slope partly dry).
+- 🔧 worker: V-2 → V-6 → V-0b (merge terrain first) → V-4, then the vf-* scenarios incl. `vf-tank-brook-car-round` on coast.

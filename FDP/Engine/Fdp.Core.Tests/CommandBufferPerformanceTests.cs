@@ -20,13 +20,13 @@ namespace Fdp.Tests
         {
             // Arrange
             var repo = new EntityRepository();
-            repo.GetTable<TestComponent>(allowCreate: true);
+            repo.GetTable<SimTransform>(allowCreate: true);
             
             const int entityCount = 5000;
             for (int i = 0; i < entityCount; i++)
             {
                 var e = repo.CreateEntity();
-                repo.AddComponent(e, new TestComponent { Value = i });
+                repo.AddComponent(e, new SimTransform());
             }
             
             var cmd = new EntityCommandBuffer(entityCount * 32);
@@ -34,7 +34,7 @@ namespace Fdp.Tests
             // Record commands
             for (int i = 0; i < entityCount; i++)
             {
-                cmd.SetComponent(new Entity(i,1), new TestComponent { Value = i + 1 });
+                cmd.SetComponent(new Entity(i,1), new SimTransform());
             }
             
             // Warmup
@@ -57,10 +57,5 @@ namespace Fdp.Tests
             //    $"Playback too slow: {sw.Elapsed.TotalMilliseconds:F2}ms (target: < 1.0ms)");
         }
         
-        [ComponentId(143)]
-        struct TestComponent
-        {
-            public int Value;
-        }
     }
 }

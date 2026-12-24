@@ -33,6 +33,19 @@ related-designs:
 
 # DESIGN — scenario regression: does every scenario still run as it used to?
 
+### ⛔⛔ CONCURRENCY VOIDS A RUN — **on the EDITOR tier too, not only the cluster** *(drone, measured `2026-12-24`)*
+
+📌 Two scenario processes at once on this VM ⇒ one of them comes back **`status: failed`, `steps: 0`, `sim 0 s`** after a long wall time, with `runProblems: "the preview did not start"`. 📐 Measured: `nv-wade-ashore` ran beside the 41-scenario naval sweep and returned **0 / 0 after 243.5 s wall**; the three run beside it that did start were healthy (`nv-quay-climb` 3/3 at 7201 steps, `nv-swim-round-the-hull` 4/4 at 9001, `nv-unordered-no-swim` 3/3 at 12001).
+
+⚠ **An earlier note recorded this for the CLUSTER tier only** (`JOBS=2` ⇒ *"never reached OperatingLive"*). ⇒ ⭐ it is the harness, not the tier: **run scenarios one at a time**, and when wall-clock matters, split the LIST across runs that do not overlap in time rather than running two at once.
+
+| ⭐ the checkable habit | |
+|---|---|
+| ⭐⭐⭐ **read `steps` before reading the verdicts** | a real run has thousands (7 k–12 k above); **`steps: 0` is a VOID run, never a failing scenario** — ⛔ reporting it as a red is the mistake this guards |
+| ⭐⭐ **a void run is DISCARDED and re-run, not reported** | ⛔ and never counted in a gate table |
+| ⚠ `0 / 0 verdicts` has the same shape as a scenario whose checks did not load | ⭐ `steps` tells them apart |
+
+
 ## 0. The user's rulings (R-4065, R-4066)
 
 🔒 **User, `2026-10-22`:** *"a system that checks whether the scenarios are still running as they used to run before … based on

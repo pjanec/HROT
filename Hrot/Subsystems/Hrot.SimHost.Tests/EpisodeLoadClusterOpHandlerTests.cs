@@ -26,7 +26,7 @@ namespace Hrot.SimHost.Tests
         {
             _tempRoot   = Path.Combine(Path.GetTempPath(), "episode_handler_" + Guid.NewGuid().ToString("N"));
             _repo       = new EntityRepository();
-            _repo.RegisterComponent<EpisodeTagForTest>();
+            _repo.RegisterComponent<SimTransform>();
             _repo.RegisterComponent<EpisodeTag>();
             _serializer = new ScenarioSerializerBuilder("Hrot.SimHost").Build();
         }
@@ -187,9 +187,5 @@ namespace Hrot.SimHost.Tests
         }
     }
 
-    [ComponentId(508)]   // ⭐ 508 (the test-only 500-511 range, no other fixture): 497 became RadarEmission in production and collided by test order (2026-11-30). Was 497; was 220 = AnimationChannel: collided once SimHost tests registered the animation components (CE-2121 merge). 497: free, test-only, below the 512-bit mask.
-    internal struct EpisodeTagForTest
-    {
-        public float X;
-    }
+    // ⭐ CE-16024 — the PRODUCTION SimTransform, not a fixture (bare repository, no systems).
 }

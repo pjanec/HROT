@@ -34,6 +34,24 @@ public sealed class PickerRecentTests : IDisposable
         return state;
     }
 
+    // ⭐ CE-6618 (tutorials T14 / M3) — while searching, a RECENT item that only has the query's letters in order never outranks one the query
+    //   names: `recon` put a recent Mine Clearer above Recon drone. Recency still orders WITHIN a strength (two strong matches: the recent one first).
+    //   🔴 Red-proof (compiles): in PickerState.Refilter's sort, make `searching` false ⇒ the recent Mine Clearer comes first ⇒ red.
+    [Fact]
+    public void CE6618_A_recent_weak_match_never_outranks_a_strong_one_while_searching()
+    {
+        var recent = RecentStore.Load(FilePath);
+        recent.Push("entity", "Mine Clearer (engineer tank)");
+        recent.Push("entity", "Recon pod");
+        var state = StateWith(recent, "entity", E("Mine Clearer (engineer tank)", category: "Ground vehicles/Armored Utility Vehicle"), E("Recon drone", category: "Aircraft"), E("Recon pod", category: "Aircraft"));
+
+        state.SearchText = "recon";
+        state.Refilter();
+
+        state.Filtered.Select(f => f.Entry.Name).Should().Equal(new[] { "Recon pod", "Recon drone", "Mine Clearer (engineer tank)" },
+            "the two Recon entries name the query (the recent one first); the Mine Clearer only spells it in order");
+    }
+
     // ── the store: persisted, per kind ───────────────────────────────────────
 
     [Fact]

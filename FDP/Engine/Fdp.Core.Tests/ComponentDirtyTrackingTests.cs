@@ -9,46 +9,45 @@ namespace Fdp.Tests
 {
     public class ComponentDirtyTrackingTests
     {
-        [ComponentId(248)]
-        struct Position { public int X; }
+        // ⭐ CE-16024 — the PRODUCTION SimTransform, not a fixture.
 
         [Fact]
         public void NativeChunkTable_HasChanges_DetectsWrite()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             uint validPriorVersion = 0;
             
             // No changes yet
-            Assert.False(repo.HasComponentChanged(typeof(Position), validPriorVersion));
+            Assert.False(repo.HasComponentChanged(typeof(SimTransform), validPriorVersion));
             
             // Write component
             var entity = repo.CreateEntity();
-            repo.SetComponent(entity, new Position { X = 1 });
+            repo.SetComponent(entity, new SimTransform { Position = new WorldPoint(1, 0f, 0f) });
             
             // Should detect change
-            Assert.True(repo.HasComponentChanged(typeof(Position), validPriorVersion));
+            Assert.True(repo.HasComponentChanged(typeof(SimTransform), validPriorVersion));
             
             // Advance tick
             repo.Tick(); // GlobalVersion becomes 2
             uint nextTick = repo.GlobalVersion;
             
             // Should not detect change since nextTick (future)
-            Assert.False(repo.HasComponentChanged(typeof(Position), nextTick));
+            Assert.False(repo.HasComponentChanged(typeof(SimTransform), nextTick));
         }
 
         [Fact]
         public void EntityRepository_HasComponentChanged_DetectsTableChanges()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             repo.Tick(); // GlobalVersion -> 2
             
             uint tick1 = repo.GlobalVersion;
             
             var entity = repo.CreateEntity();
-            repo.SetComponent(entity, new Position { X = 1 }); // Updates with version 2
+            repo.SetComponent(entity, new SimTransform { Position = new WorldPoint(1, 0f, 0f) }); // Updates with version 2
             
             repo.Tick(); // GlobalVersion -> 3
             uint tick2 = repo.GlobalVersion;
@@ -70,28 +69,28 @@ namespace Fdp.Tests
             // Check changes since LastRun (1).
             // 2 > 1 -> True.
             
-            Assert.True(repo.HasComponentChanged(typeof(Position), tick1 - 1));
-            Assert.False(repo.HasComponentChanged(typeof(Position), tick2));
-            Assert.False(repo.HasComponentChanged(typeof(Position), tick2));
+            Assert.True(repo.HasComponentChanged(typeof(SimTransform), tick1 - 1));
+            Assert.False(repo.HasComponentChanged(typeof(SimTransform), tick2));
+            Assert.False(repo.HasComponentChanged(typeof(SimTransform), tick2));
         }
 
         [Fact]
         public void HasComponentChanged_EntityDeleted_DoesNotCrash()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             uint beforeWrite = repo.GlobalVersion;
             repo.SetGlobalVersion(beforeWrite + 1); // Advance version so writes are detected
             
             var entity = repo.CreateEntity();
-            repo.SetComponent(entity, new Position { X = 1 });
+            repo.SetComponent(entity, new SimTransform { Position = new WorldPoint(1, 0f, 0f) });
             
             // Delete entity (chunk version still updated)
             repo.DestroyEntity(entity);
             
             // Should still report change (chunk was modified)
-            Assert.True(repo.HasComponentChanged(typeof(Position), beforeWrite));
+            Assert.True(repo.HasComponentChanged(typeof(SimTransform), beforeWrite));
         }
 
         [Fact]
@@ -106,10 +105,10 @@ namespace Fdp.Tests
             // HasChanges iterates _totalChunks.
             
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             var field = typeof(EntityRepository).GetField("_componentTables", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             var tables = (System.Collections.Generic.Dictionary<Type, IComponentTable>)field!.GetValue(repo)!;
-            var wrapper = (ComponentTable<Position>)tables[typeof(Position)];
+            var wrapper = (ComponentTable<SimTransform>)tables[typeof(SimTransform)];
             var table = wrapper.GetChunkTable();
             
             //  Measure: HasChanges() scan time
@@ -137,11 +136,11 @@ namespace Fdp.Tests
         public async Task ComponentDirtyTracking_ConcurrentScanPerformance()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             var field = typeof(EntityRepository).GetField("_componentTables", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             var tables = (System.Collections.Generic.Dictionary<Type, IComponentTable>)field!.GetValue(repo)!;
-            var wrapper = (ComponentTable<Position>)tables[typeof(Position)];
+            var wrapper = (ComponentTable<SimTransform>)tables[typeof(SimTransform)];
             var table = wrapper.GetChunkTable();
             
             // Pre-allocate chunks
