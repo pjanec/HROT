@@ -123,7 +123,10 @@ namespace Fdp.Toolkit.Motion
         /// <summary>A flying body lower than this over a strip is on it (m).</summary>
         public const float LowM = 10f;
 
-        public static IReadOnlyList<TerrainRunway> Table(IWorldQuery? world) => world is TerrainWorldQuery q ? q.World.Runways : Array.Empty<TerrainRunway>();
+        /// <summary>⭐⭐ <c>CE-14008</c> (§21) — the terrain's runways PLUS the view's FRAMED ones (a carrier's flight deck), posed where their ships are now. ⭐ A view with no deck gets the terrain's own list, unchanged and free.</summary>
+        public static IReadOnlyList<TerrainRunway> Table(IWorldQuery? world)
+            => world is not TerrainWorldQuery q ? Array.Empty<TerrainRunway>()
+               : q.Doors?.Frames is { } frames ? frames.RunwaysWith(q.World.Runways) : q.World.Runways;
 
         /// <summary>⭐ CE-13144 — the ONE length rules (§16c refusals), asked by the muscle and by the editor's warnings.</summary>
         /// <summary>

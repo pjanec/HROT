@@ -35,8 +35,13 @@ namespace Fdp.Toolkit.Spatial.Eqs
             => new() { EntityId = 0, PositionX = p.X, PositionY = p.Y, PositionZ = p.Z, Flags = flag, FlagsMeaningful = meaningful, Score = score };
 
         /// <summary>The runways' table of the solving node (null = no terrain).</summary>
+        /// <summary>The runways of the solving node (null = no terrain). ⭐⭐ <c>CE-14008</c> (§21) — the terrain's PLUS this view's FRAMED ones (a carrier's deck), posed where their ships are now, so <c>FindRunways</c> and the claim find a deck with no change of their own.</summary>
         internal static IReadOnlyList<TerrainRunway>? Table(ISimulationView view)
-            => view is EntityRepository repo && repo.HasSingletonManaged<TerrainWorld>() ? repo.GetSingletonManaged<TerrainWorld>()!.Runways : null;
+        {
+            if (view is not EntityRepository repo || !repo.HasSingletonManaged<TerrainWorld>()) return null;
+            var world = repo.GetSingletonManaged<TerrainWorld>()!;
+            return DoorStates.Of(view, world).Frames is { } frames ? frames.RunwaysWith(world.Runways) : world.Runways;
+        }
 
         internal static Vector2 Flat(Vector3 v) => new(v.X, v.Y);
 
