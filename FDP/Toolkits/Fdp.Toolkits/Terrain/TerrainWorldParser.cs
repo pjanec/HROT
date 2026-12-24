@@ -122,6 +122,8 @@ namespace Fdp.Toolkit.Terrain
                         ?? throw new ArgumentException($"Terrain world hrot.outer.steep: '{file}' was not found beside the world file.", nameof(geojson));
                     outer.AttachSteep(TerrainSteepGrid.ReadStore(store, file));
                 }
+                if (outerMeta["seaLevel"] is JsonNode seaNode)   // ⭐ CE-5098 (B7 ①) — the sea round the insets: hrot.outer.seaLevel = metres
+                    outer.AttachSea(ReadFloat(seaNode, "hrot.outer.seaLevel"));
             }
             TerrainInset[]? insets = null;
             if (meta?["insets"] is JsonNode insetsNode)

@@ -438,6 +438,7 @@ namespace Fdp.Toolkit.Terrain
             float x0 = min.X + (ix * cell), y0 = min.Y + (iy * cell);
             float x1 = MathF.Min(x0 + cell, max.X), y1 = MathF.Min(y0 + cell, max.Y);
             if (excl.Excluded(new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f))) return;
+            if (excl.Drowns(x0, y0, x1, y1)) return;   // ⭐ CE-5098 — wholly under one water polygon: nothing to clip, nothing kept
 
             var p00 = new Vector3(x0, y0, world.GroundHeightAt(x0, y0)); var p10 = new Vector3(x1, y0, world.GroundHeightAt(x1, y0));
             var p11 = new Vector3(x1, y1, world.GroundHeightAt(x1, y1)); var p01 = new Vector3(x0, y1, world.GroundHeightAt(x0, y1));
@@ -617,8 +618,11 @@ namespace Fdp.Toolkit.Terrain
                 //   box admitted but the polygon does not touch clipped to itself, so the soup is the same.
                 for (int i = 0; i < _buriedCount; i++)
                     if (x1 > _volumes[i].Min.X && x0 < _volumes[i].Max.X && y1 > _volumes[i].Min.Y && y0 < _volumes[i].Max.Y) return true;
-                return _volumes.Length > _buriedCount && _water.Overlaps(new Vector2(x0, y0), new Vector2(x1, y1));
+                return _water.Overlaps(new Vector2(x0, y0), new Vector2(x1, y1));   // ⭐ CE-5098 — the polygons or the outer sea
             }
+
+            /// <summary>⭐ CE-5098 — see <see cref="TerrainWater.Drowns"/>.</summary>
+            public bool Drowns(float x0, float y0, float x1, float y1) => _water.Drowns(new Vector2(x0, y0), new Vector2(x1, y1));
 
             private readonly int _buriedCount;
 
@@ -659,7 +663,7 @@ namespace Fdp.Toolkit.Terrain
                 }
                 foreach (var raw in pieces)
                 {
-                    var piece = Merged(raw);   // ⭐ CE-3714 — corners a clip left within 1 mm of each other are ONE corner (float noise at hundreds of metres)
+                    var piece = AboveSea(Merged(raw));   // ⭐ CE-3714 — near-equal corners merged · ⭐ CE-5098 — the outer sea has no polygon: its wet part is what lies below its level
                     if (piece.Count < 3) continue;
                     float area = 0f; for (int i = 1; i + 1 < piece.Count; i++) area += (piece[i].X - piece[0].X) * (piece[i + 1].Y - piece[0].Y) - (piece[i + 1].X - piece[0].X) * (piece[i].Y - piece[0].Y);
                     if (MathF.Abs(area) < 1e-6f) continue;
@@ -673,6 +677,13 @@ namespace Fdp.Toolkit.Terrain
                         t.Add(b0); t.Add(b0 + i); t.Add(b0 + i + 1); g?.Add(tag);
                     }
                 }
+            }
+
+            private List<Vector3> AboveSea(List<Vector3> piece)
+            {
+                var min = new Vector2(float.MaxValue); var max = new Vector2(float.MinValue);
+                foreach (var q in piece) { min = Vector2.Min(min, new Vector2(q.X, q.Y)); max = Vector2.Max(max, new Vector2(q.X, q.Y)); }
+                return piece.Count >= 3 && _water.SeaOverlaps(min, max, out float level) ? ClipBy(piece, pt => pt.Z - level) : piece;
             }
 
             /// <summary>Appends to <paramref name="into"/> what remains of the convex 3-D polygon <paramref name="p"/> after removing (the counter-clockwise 2-D triangle <paramref name="tri"/> ∩ the band floor ≤ z ≤ ceiling).</summary>
