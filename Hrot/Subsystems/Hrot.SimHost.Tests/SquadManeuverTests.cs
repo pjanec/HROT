@@ -137,6 +137,7 @@ namespace Hrot.SimHost.Tests
                 AnswerSurvey(SquadDefendPlay.FrameSite, FrameSurvey);
                 AnswerSurvey(SquadDefendPlay.CoverageSite, CoverageSurvey);
                 AnswerHoles();
+                AnswerWorks();
             }
 
             /// <summary>⭐ <c>CE-13015</c> (DA-107) — the answer the defence's fighting-position ask gets at once (standing in for SimHost's solve):
@@ -144,6 +145,22 @@ namespace Hrot.SimHost.Tests
             public Vector3[]? Holes = Array.Empty<Vector3>();
             /// <summary>⭐ <c>CE-13015</c> — when set, the hole answer is computed from the ASKER's position (overrides <see cref="Holes"/>' points).</summary>
             public Func<Vector3, Vector3[]>? HolesNear;
+
+            /// <summary>⭐ <c>CE-6605</c> (R-4437) — the answer the march's works ask gets at once (standing in for SimHost's FindFightingPosition at the objective):
+            /// none by default (the objective is not in the works ⇒ over the top, as ruled); null = never answered (the ask's give-up).</summary>
+            public Vector3[]? WorksHoles = Array.Empty<Vector3>();
+
+            private void AnswerWorks()
+            {
+                if (WorksHoles == null) return;
+                var child = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(Repo, Commander, SquadMarchPlay.WorksSite);
+                if (child.IsNull || !Repo.IsAlive(child) || !Repo.HasComponent<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(child)
+                    || Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(child).IsReady) return;
+                var buf = new Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer { Count = WorksHoles.Length, LastUpdateTick = 7 };
+                for (int i = 0; i < WorksHoles.Length; i++)
+                    buf.GetSpanRW()[i] = new Fdp.Toolkit.Spatial.Eqs.EqsResult { PositionX = WorksHoles[i].X, PositionY = WorksHoles[i].Y, PositionZ = WorksHoles[i].Z, Score = 1f };
+                Repo.SetComponent(child, buf);
+            }
 
             private void AnswerHoles()
             {
@@ -324,8 +341,9 @@ namespace Hrot.SimHost.Tests
             Vector3 at0 = s.At(s.Members[0]), at1 = s.At(s.Members[1]);
             s.Repo.AddComponent(s.Members[0], new Fdp.Toolkit.Terrain.FightingPositionOccupant { At = at0, LipFacing = new Vector2(0f, -1f), Depth = 1f });   // faces away: the other lip
             s.Repo.AddComponent(s.Members[1], new Fdp.Toolkit.Terrain.FightingPositionOccupant { At = at1, LipFacing = new Vector2(0f, 1f), Depth = 1f });
+            s.WorksHoles = new[] { at0, at1 };   // ⭐ CE-6605 — the works ask answers the bays round the ASKER (📐 front-trench-exit), none at the objective
             s.Order("{\"Objective\":[0,100,0],\"Shape\":1,\"MaxLagMetres\":50}", BehaviorNames.SquadMarch);
-            for (int i = 0; i < 3; i++) s.Tick();
+            for (int i = 0; i < 6; i++) s.Tick();   // ⭐ CE-6605 — the works ask is answered first (no bay at the objective ⇒ over the top, as ruled)
             var o = s.LastOrders();
             Assert.Equal(BehaviorNames.AdvanceTo, o[s.Members[0]].Intent);
             Assert.Equal(at0.Y + SquadMarchPlay.OutMetres, o[s.Members[0]].Objective.Y, 1);   // over the NORTH lip, toward the objective
@@ -336,6 +354,51 @@ namespace Hrot.SimHost.Tests
             s.Repo.RemoveComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>(s.Members[1]);
             for (int i = 0; i < 3; i++) s.Tick();
             Assert.Equal(BehaviorNames.AdvanceTo, s.LastOrders()[s.Members[2]].Intent);   // out of the trench: the march takes its lead and gives the slots
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-6605</c> (R-4437, found walking tutorial T9) — a march from a trench to an objective IN THE WORKS (a bay at it — the works ask's answer) does not
+        /// climb out: the lead walks there KEPT TO THE WORKS while the others wait in their bays (no out-over-the-lip orders), and once his way stands they follow in
+        /// file, kept to the works too. 🔴 Red-proofs (compile): the works ask's answer ignored (always over the top) ⇒ the bay men get out orders ⇒ red; the
+        /// probe's <c>KeepToWorks</c> dropped ⇒ the lead's order may climb ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE6605_AMarchFromATrenchToATrenchReachedThroughTheWorks_StaysInAndFiles()
+        {
+            var s = new Squad(members: 3);
+            if (!s.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>()) s.Repo.RegisterComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>();
+            Vector3 at0 = s.At(s.Members[0]), at1 = s.At(s.Members[1]);
+            s.Repo.AddComponent(s.Members[0], new Fdp.Toolkit.Terrain.FightingPositionOccupant { At = at0, LipFacing = new Vector2(0f, 1f), Depth = 1.5f });
+            s.Repo.AddComponent(s.Members[1], new Fdp.Toolkit.Terrain.FightingPositionOccupant { At = at1, LipFacing = new Vector2(0f, 1f), Depth = 1.5f });
+            s.WorksHoles = new[] { new Vector3(0f, 100f, 0f), new Vector3(2.5f, 100f, 0f), new Vector3(-2.5f, 100f, 0f) };   // the far trench's bays at the objective: it is in the works
+            s.Order("{\"Objective\":[0,100,0],\"Shape\":1,\"MaxLagMetres\":50}", BehaviorNames.SquadMarch);
+            for (int i = 0; i < 6; i++) s.Tick();
+            var o = s.LastOrders();
+            var keep = new Dictionary<Entity, byte>();
+            foreach (var e in s.Orders)
+                if (e.IntentId == BehaviorNames.AdvanceTo)
+                    keep[e.Entity] = System.Text.Json.JsonSerializer.Deserialize<AdvanceToParamsJsonDto>(e.JsonParams, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed).KeepToWorks;
+            var leads = s.Members.Where(m => o.TryGetValue(m, out var x) && x.Intent == BehaviorNames.AdvanceTo).ToList();
+            Assert.Single(leads);                                                      // only the lead moves — no one is sent out over the lip
+            Assert.Equal(100f, o[leads[0]].Objective.Y, 1);                            // straight for the objective …
+            Assert.Equal(1, keep[leads[0]]);                                           // … kept to the works
+            Assert.All(s.Members.Where(m => m != leads[0]), m => Assert.Equal(BehaviorNames.CombatPosture, o[m].Intent));   // the others wait in their bays
+            foreach (var m in s.Members) s.Teleport(m, s.At(m) + new Vector3(0f, m == leads[0] ? 8f : 0f, 0f));   // the lead walks on: a trail to file on
+            for (int i = 0; i < (int)(SquadMarchPlay.WorksProbeSeconds / 0.016f) + 20; i++) s.Tick();
+            keep.Clear();
+            foreach (var e in s.Orders)
+                if (e.IntentId == BehaviorNames.AdvanceTo)
+                    keep[e.Entity] = System.Text.Json.JsonSerializer.Deserialize<AdvanceToParamsJsonDto>(e.JsonParams, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed).KeepToWorks;
+            Assert.True(keep.Count >= 2, $"the others follow once the way stands ({keep.Count} moving)");
+            Assert.All(keep.Values, k => Assert.Equal(1, k));                          // every move kept to the works
+            // the lead reaches the far trench ⇒ each follower takes one of ITS bays (📐 T9: strung back in the tunnel on the trail, 3 of 9 past its end)
+            s.Teleport(leads[0], new Vector3(0f, 100f, 0f));
+            for (int i = 0; i < 40; i++) s.Tick();
+            var last = s.LastOrders();
+            var bays = s.WorksHoles.Select(b => (b.X, b.Y)).ToHashSet();
+            var followers = s.Members.Where(m => m != leads[0] && last.TryGetValue(m, out var x) && x.Intent == BehaviorNames.AdvanceTo).ToList();
+            Assert.NotEmpty(followers);
+            Assert.All(followers, m => Assert.Contains((last[m].Objective.X, last[m].Objective.Y), bays));
         }
 
         [Fact]

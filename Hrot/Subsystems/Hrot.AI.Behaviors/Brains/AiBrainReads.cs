@@ -47,7 +47,7 @@ namespace Hrot.AI.Behaviors.Brains
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Scenario.MacroExpansionStatus>();       // InsertMacro — the expansion's state
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Scenario.RefKey>();                     // MemberEvaluation.Names — a member's key
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Terrain.Minefield>();               // ⭐ CE-4624 MS-B2 — a recon reads the field's parameters (nobody writes them in the phase)
-            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.Lean>();                     // ⭐ CE-2601 ① — a drone scores a target's lean (DroneTargets.Score); each man writes his own in the phase ⇒ a tick-start read
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.Lean>();                     // ⭐ CE-2601 ① (behaviors) + CE-6606 (ui, tutorial T9) — a drone scores a target's lean (DroneTargets.Score) and a diving FPV aims at it (AirAttackNodes.Dive → AimPoint.Middle → Leans.Of); each man writes his own in the phase ⇒ a tick-start read
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Navigation.NavigationIntent>();     // ⭐ CE-2601 ② — a stick reads its carrier's drop leg (AirborneDrill.DropLeg); the carrier writes its own ⇒ a tick-start read
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Navigation.NavigationStatus>();      // ⭐ CE-2439 — a commander reads a member's route state (hill attack); nobody writes it in the phase
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Perception.Components.TargetMemory>();  // ⭐ CE-4621 MC-4 — a dash bike's lookout reads its riders' memory (last tick)

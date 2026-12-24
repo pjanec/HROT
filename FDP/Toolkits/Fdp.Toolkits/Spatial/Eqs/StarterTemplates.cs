@@ -83,6 +83,26 @@ namespace Fdp.Toolkit.Spatial.Eqs
         };
     }
 
+    /// <summary>⭐⭐ <c>CE-6605</c> (R-4437) — the fighting positions AT A POINT (slot-1 point, within SearchRadius of it) that the SELF reaches WITHOUT CLIMBING
+    /// (<see cref="PathCostScoreTest"/> with <c>MayClimb = false</c>: unreachable dropped). A squad leaving a trench asks it at its objective: an answer means the
+    /// objective is in the works and the way there keeps to them ⇒ it marches in file along the works; none ⇒ over the top (R-4406). The brain never reads the
+    /// terrain (R-4405) — the SimHost solver answers, as <see cref="FindFightingPosition"/>.</summary>
+    [EqsTemplate(AssetId)]
+    public static class FindFightingPositionAtPoint
+    {
+        public const string AssetId = "24f4724d-52fd-4249-8320-8c9b4bd4f6c2";
+        public const uint BlueprintId = 0xD49974EBu;   // EqsTemplateRegistry.BlueprintIdOf(AssetId)
+
+        public static EqsQueryTemplate Build(IEqsTemplateBuilder b) => new EqsQueryTemplate
+        {
+            BlueprintId    = BlueprintId,
+            Generator      = new CoverPointsGenerator { Kind = CoverKind.FightingPosition, FreeOnly = true, AroundPoint1 = true },
+            ScoreCheap     = new IEqsTest[] { new DistanceScoreTest() },
+            ScoreExpensive = new IEqsTest[] { new PathCostScoreTest { MayClimb = false } },   // reached along the works, no climb
+            MaxCandidates  = 16,
+        };
+    }
+
     /// <summary>⭐ <c>CE-2275</c> D-1 (DA-34) — a squad's defensive window POSTS: the window firing positions of every storey near the self
     /// (the man standing at the defended position) whose eye at the point's stance sees the engagement area's point (slot 1, a point),
     /// nearer scoring more. The squad play picks one per man from the answer (3-D spacing) and keeps the rest as alternates.
