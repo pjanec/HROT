@@ -746,3 +746,27 @@ This is the **third** design claim of mine that measurement has overturned tonig
 independent"*. ⭐ The piece already pushed (the framed constructor and `Repose`) stands: it is self-contained, railed, red-proved, and changes
 nothing for a terrain runway. ⛔ **The wiring does not, and building it on a premise I have just disproved is how the earlier two got as far as they
 did.** ⇒ next session starts from this section, not from §18.2.
+
+## 18.6 ⛔ A FRAMED RUNWAY CANNOT USE THE GENERIC PADS — measured before writing the template field *(`2026-12-24`)*
+
+📐 **The carrier's deck** (`cvn65-flight-deck.building.json`): footprint **x −171.1 … 158.8, y −42.3 … 42.3** — about **330 × 85 m** — with the
+ISLAND at **y ≈ −27, x −60 … −28** (CE-3818's rail probes exactly there).
+📐 **`TerrainRunway`'s pads** are sized for a land airfield: `PadLength 160`, **`PadDepth 65`**, `SpotOffset 45`, `SpotPitch 25`, and they lie
+**RIGHT of A→B** — for a centreline strip A(−160, 0) → B(150, 0) that is the **−Y** side.
+
+| 🔴 what that gives on a deck | |
+|---|---|
+| **the pads fall in the sea** | the deck's half-width is **42.3 m**; a pad reaches **65 m** from the strip's edge, and a parking spot sits **45 m** out. Both are over the side |
+| **and on the island** | the −Y side is where the island stands, so the near end of the pad runs through it |
+
+⇒ 🔒 **A framed runway declares a STRIP and nothing else. Its generic pads and spots must be suppressed, not inherited.** Deck parking is
+**CE-14013**'s (deck spotting), which is a different problem with different numbers — not `TerrainRunway`'s pads with a smaller offset.
+
+⚠ **And this reaches further than CE-14009:** `FindParkingSpots` on a framed runway would answer spots **in the water**, so the parking half of
+CE-14015 and CE-14017 is meaningless on a deck until this is settled. ⭐ The RUNWAY half (`FindRunways`, the claim, the length rules) is unaffected.
+
+### Why this stopped the build rather than being coded round
+
+⭐ Writing `"runway": {...}` into the deck template was two lines away. 📐 One measurement of the footprint against `PadDepth` showed it would have
+shipped an asset whose derived parking is **40 m off the ship's side** — the kind of thing that looks right in a diff and is found later by a
+scenario. ⇒ filed as **CE-14021**, and CE-14009 waits on its answer.
