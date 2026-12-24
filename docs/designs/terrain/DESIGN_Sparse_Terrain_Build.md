@@ -252,7 +252,7 @@ and the outer bake are built only where the navmesh is built (§4.1a of the load
 | terrain | layout | measured `2026-12-24` |
 |---|---|---|
 | **`sparse-land-mini`** | 8 × 8 km outer (20 m): hills, a 30° ridge with ONE pass, a river with ONE road bridge and ONE ford (0.6 m), a woods band; inset `village` 1 × 1 km (1 m) east of the ridge; inset `farm` 0.5 × 0.5 km ACROSS the river (⛔ SUPERSEDED `--part farm`: one set with a layout, §20 B4 ①) · ⭐ pass 4: a 12 m cliff (y −3500), a 16 m narrow pass with a road (y 2600), an outer hamlet of 10 houses, 8 village houses + one straddling the village's west edge (`Buildings()`); every part writes the river · measured: the farm part imports in **8.8 s, 259 MB, 882 navmesh tiles**, its 3 river reaches read (6 bed posts carved — the generator already sets the bed) | inset part: imports in **8.6 s, 411 MB peak**, 3 528 navmesh tiles · ⭐ the whole 8 km through TODAY's importer (1 m posts over the bounds): **480 s, 4.0 GB peak, 223 112 navmesh tiles, 329 MB written** — the baseline sparse terrain must beat · ⭐ **the same import WITHOUT the navmesh: 8.6 s, 2.5 GB** ⇒ ⭐⭐ **98 % of today's cost is the dense FINE BAKE over the whole bounds, not the 1 m posts** — B3's tile-list bake is the item that pays, B4's coarse posts the one that bounds memory · the bridge: the synth's road network now writes `bridge=yes` + `layer=1` on the crossing edge (`RoadEdge.Bridge`, `SumoWriter`, rail `Plain_BridgeSegment_CarriesTheBridgeParams`) ⇒ the importer decks it (1 bridge, 1 pier) |
-| **`sparse-sea-mini`** | 20 × 20 km sea (50 m), a 3 km coast with a 65 m BLUFF at (1200, 8150) (sentry B, `sp-hull-down`); inset `harbour` 1.5 × 1 km (1 m: basin 15 m, quay, beach); an island and a 3 m shoal on the line from the south | inset 5.9 MB, outer 0.7 MB generated |
+| **`sparse-sea-mini`** | 20 × 20 km sea (50 m), a 3 km coast with a 65 m BLUFF at (1200, 8150) (sentry B, `sp-hull-down`); inset `harbour` 1.5 × 1 km (1 m: basin 15 m, quay, beach); an island and a 3 m shoal on the line from the south | ⭐ ONE set with a layout, committed (`assets/terrain-input/sparse-sea-mini/`, 8.8 MB; ⛔ `--part` and `insets.json` are gone) |
 | **`sparse-sea-tiny`** | 4 × 4 km, ONE authored sea polygon, a coast at the north, an island (r 250 m) + a 3 m shoal on the line from the south (`SparseSeaTinySynth`) | generated, 16 MB (2 m posts); for B1 before B2–B4 exist |
 | `opensea` (CE-5090) | 40 km — the SCALE re-check after B4 | out of memory today |
 
@@ -937,7 +937,7 @@ such a set is `schemaVersion` 2 (a dense set stays 1; a layout without 2, or 2 w
 bounds (an inset's ⊕ `ringM`) · rings apart (touching is apart) · ≤ 64 M posts · names unique, non-empty — and, added to §12's list, a grid's cell equals the layout's
 `cellM` (two producers of one fact). ⛔ The posts limit is checked on layout sets only, so no dense set changes. `SparseLandMiniSynth.Write(dir, log)` writes ONE complete
 set (outer 20 m, `village` and `farm` 1 m over bounds ⊕ 100 m, features once). ⛔ SUPERSEDED (§6): its `--part inset|outer|farm` parts and `insets.json` are removed —
-only the CLI called them. `sparse-sea-mini` still writes parts and its own `insets.json`. ⏳ The IMPORTER does not import a layout set yet (B4 ③): it passes the checks
+only the CLI called them. ⛔ SUPERSEDED: `sparse-sea-mini` wrote parts and its own `insets.json`; it is one layout set now (see the end of this document). ⏳ The IMPORTER does not import a layout set yet (B4 ③): it passes the checks
 and then fails on the missing top-level `heights/`. Rails: `InputSetTests` (`ALayoutManifest_…`, `SparseLandMini_IsOneSet_…`, `ABrokenLayout_IsNamed`).
 
 **B4 ② as-built `2026-12-24` (CE-5095) — `PostGrid`, no behaviour change.** `Hrot.Terrain.Import/PostGrid.cs`: `Z`, `Cols`, `Rows`, `OriginX`, `OriginY`,
@@ -1171,4 +1171,16 @@ graph TD
 - ⚠ A DEM whose sea SURFACE stands above the authored level reads as land. Watch a real coast's first import.
 - ⚠ The naval beach scenarios were tuned on `coast`'s carved shelf: they are this change's gate.
 - Rails: `WaterBedImportTests.CE5104_ASea_KeepsItsIslandAndBathymetry_AndShelvesOnlyTheSurface`, `…CE5104_TheSparseSeaTiny_KeepsItsIslandAndShoal`.
+
+**`sparse-sea-mini` as one set, as built `2026-12-24`** (CE-5091, CE-5098). `SparseSeaMiniSynth.Layout()`: the `harbour` inset (1 m) in a 20 km outer (50 m), ring 100 m;
+one sea over the whole map less the coast, the island and shoal inside it (CE-5104). Rail: `SparseTerrainFixtureTests.CE5098_TheSparseSeaMini_IsOneSet_AndImports`.
+
+| 📐 measured (4 cores) | |
+|---|---|
+| the set | 8.8 MB (inset heights 8.2 MB, outer 0.6 MB) |
+| import without the navmesh | 1 s; 7.2 MB written; the loader parses it in 0.1 s |
+| navmesh, land layers + outer (`NavalDraughtM` = `ShipDraughtM` = 0) | 22 s (5 678 fine tiles; outer 18 tiles) |
+| ⚠ navmesh as a load or the prefill bakes it (with the boats' layers) | **not finished in 30 min** (stopped): over 150 000 tile files, 1.2 GB — the `Naval` / `Ship` layers cover all 400 km² of sea |
+
+⇒ ⛔ **Do not load `sparse-sea-mini` in a scenario until B7 ② (boats' layers inside insets only) is built.** It is the measured case for that step.
 

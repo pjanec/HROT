@@ -774,6 +774,42 @@ public sealed class SparseTerrainFixtureTests
     }
 
     /// <summary>
+    /// ⭐ <c>CE-5091</c> / <c>CE-5098</c> — <c>sparse-sea-mini</c> as ONE set with a layout: the format checks pass, the committed input set is what the generator writes,
+    /// and it imports: the harbour inset and the 20 km outer, one sea (the island and the coast outside it, the island standing, the shoal at 3 m), the basin 15 m deep,
+    /// the bluff on the coast. Input → local: + 10 000.
+    /// </summary>
+    [Fact]
+    public async System.Threading.Tasks.Task CE5098_TheSparseSeaMini_IsOneSet_AndImports()
+    {
+        using var env = new Env();
+        string set = Path.Combine(env.Root, "sea-set");
+        Assert.Empty(SparseSeaMiniSynth.Write(set, TextWriter.Null));
+        var layout = InputSetReader.Open(set).Manifest.Layout!;
+        Assert.Equal("harbour", Assert.Single(layout.Insets).Name);
+        Assert.Equal((100d, 50d, 1d), (layout.RingM, layout.Outer.CellM, layout.Insets[0].CellM));
+        string committed = Path.Combine(Netconvert.RepoRoot()!, "assets", "terrain-input", SparseSeaMiniSynth.Name);
+        foreach (string file in new[] { "manifest.json", "water/water.geojson", "outer/heights/heights.f32", "insets/harbour/heights/heights.f32" })
+            Assert.True(File.ReadAllBytes(Path.Combine(set, file)).AsSpan().SequenceEqual(File.ReadAllBytes(Path.Combine(committed, file))), $"the committed set's {file}");
+
+        var importer = env.Importer();
+        string folder = await importer.ImportAsync(committed, "sea-mini", false, null, default);
+        var w = Env.Load(folder, "sea-mini");
+        const float Half = (float)SparseSeaMiniSynth.Half;
+        Assert.Equal(new Vector2(2 * Half), w.Outer!.Max - w.Outer.Min);
+        Assert.Equal("harbour", Assert.Single(w.Insets).Name);
+        var water = TerrainWater.Of(w);
+        var island = new Vector2(Half, Half);
+        Assert.False(water.Contains(island), "the island is land");
+        Assert.InRange(w.GroundHeightAt(island.X, island.Y), (float)SparseSeaMiniSynth.IslandTop - 1f, (float)SparseSeaMiniSynth.IslandTop + 0.5f);
+        Assert.InRange(water.DepthAt(w, new Vector2(Half, Half + (float)SparseSeaMiniSynth.ShoalCentre.Y)), 2.5f, 3.5f);
+        Assert.InRange(water.DepthAt(w, new Vector2(Half, Half + 8100)), 14.5f, 15.5f);   // the harbour basin
+        var bluff = new Vector2(Half + (float)SparseSeaMiniSynth.Bluff.X, Half + (float)SparseSeaMiniSynth.Bluff.Y);
+        Assert.False(water.Contains(bluff));
+        Assert.True(w.GroundHeightAt(bluff.X, bluff.Y) > 55f, $"the bluff {w.GroundHeightAt(bluff.X, bluff.Y):0.0}");
+        Assert.InRange(importer.LastReport!.SeaIslands, 1, 3);   // the island (and the shore posts on the coast edge of the ring)
+    }
+
+    /// <summary>
     /// ⭐⭐ <c>CE-5095</c> / <c>CE-5096</c> — the steep store on land-mini: the ridge's 30° flanks are the vehicles' band, so the road over the PASS (and the narrow
     /// pass) gets a crossing link and a truck drives it ALONG THE ROAD; off the road no vehicle stands on a flank; a man walks both.
     /// 🔴 Red-proofs: the store not written; the crossing rule ignoring the steep band.
