@@ -44,6 +44,7 @@ related-designs:
 | 1.12 | 🖥 | **Add task ▸ Move**, expand it ▸ **Pick on the map** ▸ click past the drop | The APC's withdrawal leg. | ✅ — `Order.Move.Location = [652, 340, 0]` |
 | 1.13 | 🖥 | **ORBAT ▸ click *Infantry Squad 1*** (it is ABOARD, so the map cannot select it) ▸ *Orders ▸ Add task ▸ **Move*** ▸ pick the objective ▸ *Apply* | The squad's own job once it is down. | ✅ — `Order.Move.Location = [700, 250, 0]`. ⚠ an embarked unit has NO map presence: a map click selects the carrier and Alt-click does not cycle to it — the ORBAT is the only way in (CE-18021 published its row rects so a walker can click it) |
 | 1.14 | 🖥 | **File ▸ Save Scenario** | Keep it. | ✅ — the saved `scenario.json` carries both plans |
+| 1.15 | 🖥 | on the carrier's FIRST task, open its ***then*** (under the task's row) and set the hand-over | Say WHEN the APC stops following the route and withdraws. | ⏳ — 🔴 **without this the plan NEVER advances**: measured, the APC drives to the route's end (652, 318) and sits there the whole run with `CurrentTask 0/2`. ⚠ A task with no *then* is where the plan stops, and nothing on screen says so |
 
 ## 3. Weak spots — what a person would stumble on
 
@@ -61,6 +62,7 @@ scope (it is the entry's **GUID**, not its name). ⛔ `POST /ui/imgui/activate` 
 ⭐⭐ **A chip inside a widget has no label you can hash** — `GET /ui/probe` names it (`list.add` is *Put aboard…*) and gives its rect (CE-18012).
 🔴 **A click inside a panel can still reach the MAP while a gizmo is armed** — CE-18019 moved a waypoint that way. Check what you edited.
 ⭐ **A control you cannot hover may be CLIPPED, not missing** — the window is too small; a clipped ImGui item keeps its rectangle but does not hit-test.
+🔴 **A task with NO *then* is where the plan stops** — the unit finishes it and waits for ever (`CurrentTask` never advances). Set a *then* on every task but the last.
 ⭐ **An *Add task* chip opens the TASK PICKER WINDOW, not a popup** — it publishes at `/panels/asset_picker`; watching for an ImGui popup is what cost this walk three sessions.
 ⭐ **An entity field's chip opens a small menu** — choose *Pick on the map* BEFORE clicking the map.
 ⭐ **A drawn shape is finished with ENTER** — a right-click only opens the gizmo's menu and commits nothing (`PointSequenceGizmo`'s header).
