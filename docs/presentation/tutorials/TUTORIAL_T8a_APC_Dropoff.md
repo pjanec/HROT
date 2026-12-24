@@ -13,6 +13,9 @@ related-designs:
 
 **Stage:** `demo-city`, the street of `uc-convoy-hit` (Avenue E, x ≈ 652). **Answer key:** `tut-8a-apc-dropoff`.
 ⭐ Walked through the UI only (`/ui/input`, `/ui/imgui/*`), every coordinate read from a published panel — ⛔ never a hard-coded pixel.
+⭐⭐ **Entities are added the way a person does it** — *right-click the ground ▸ Add Entity ▸ Friendly…* — the gesture `ui` walks (their
+[NOTE](../../blueprints/batches/NOTE_Ui_To_Tutorial_Placement_Gesture_Answer.md)), reachable over HTTP since their CE-6592 ⑤ fix.
+⛔ **Not** through the Entity Spawner window: that is a debug panel, and it places a squad with **no men** where this gesture brings all nine.
 
 ## 1. The four editor questions — what the walk measured
 
@@ -29,9 +32,9 @@ related-designs:
 |---|---|---|---|---|
 | 1.1 | 🖥 | *File ▸ New Scenario…* ▸ **Blank, on a terrain** (click its chevron) ▸ `demo-city` ▸ OK ▸ name `tut-8a-apc-dropoff` ▸ Create | Every scenario starts on a terrain. | ✅ |
 | 1.2 | 🖥 | the terrain loads — several seconds, the editor shows nothing until it is in | Give it a moment: a city is a lot of ground. | ⚠ slow enough to read as a hang (§4) |
-| 1.3 | 🖥 | *View ▸ Windows ▸ Scenario ▸ Entity Spawner* ▸ **Choose entity type…** ▸ search *Bradley* ▸ **M2 Bradley IFV** ▸ OK | Pick what to place, then click the map. | ✅ |
-| 1.4 | 🖥 | click Avenue E at (652,120) — the carrier appears | The carrier, on the street it will drive up. | ✅ ⚠ a click can land with no effect and no message (§4) |
-| 1.5 | 🖥 | the same again ▸ search *Infantry Squad* ▸ OK ▸ click beside it | The squad that will ride in it. | ✅ |
+| 1.3 | 🖥 | *View ▸ 2-D / 3-D Map* ▸ the 2-D map, framed on the street | Author from above: it is a street plan. | ✅ ⚠ never from the 3-D map — a right-click there opens nothing (§4) |
+| 1.4 | 🖥 | **right-click open ground ▸ Add Entity ▸ Friendly…** ▸ search *Bradley* ▸ **M2 Bradley IFV** ▸ *Place on map* ▸ click the street at (652,140) | Right-click the ground to add anything. | ✅ |
+| 1.5 | 🖥 | the same again at an EMPTY spot ▸ search *Infantry Squad* ▸ *Place on map* ▸ click at (620,185) | The squad that will ride — and its nine men come with it. | ✅ ⚠ right-click too near a placed unit and you get THAT unit's menu instead, with no *Add Entity* |
 | 1.6 | 🖥 | right-click the carrier ▸ *Select* ▸ **Details ▸ Crew & cargo** | A carrier has seats; a squad does not. | ✅ — the answer to ① |
 | 1.7 | 🖥 | *Seats ▸ Put aboard…* ▸ pick the squad | Put the squad aboard. | ⏳ the form's own widgets are not yet drivable (§4) |
 
