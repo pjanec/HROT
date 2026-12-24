@@ -43,10 +43,22 @@ Walked through the editor UI only (`POST /ui/input`, the map menu routes), from 
 | CE-6609 | P1 | a rule's *Order* step had no field for the order's own settings — *Move* with nowhere to go | ui | ✅ fixed (`a75a7dd2`) |
 | CE-6610 | P1 | a long thin area (the river) closed as a triangle on its fourth corner | ui | ✅ fixed (`0dbf5a7f`) |
 | CE-6611 | P2 | a drawn terrain area cannot be picked on the map (inside, edge or corner; 2-D or 3-D) even with the Terrain strip open; the ORBAT tree selects it but offers no Delete | ui | ⏳ open |
+| CE-6613 | P2 | a rule made in the editor could not be named by a check (`who: "Bridge laid"` — its title is not its entity name; the verify cast kept its own name copy) | ui | ✅ fixed (`06131d72`, `df60cf48`, `b8e7e14c`) |
+| CE-6614 | P1 ⭐ realism | men walk up to 5 m INTO the river while waiting to cross: the ground mesh drops a water cell only when its centre is wet, and the cells are the 10 m height grid's | ui | ⏸ cause measured; the fix moves every water scenario's mesh — asked in [DECISIONS_Ui](../../blueprints/batches/DECISIONS_Ui.md) |
 | CE-6612 | P1 | the scenario with that Order step was REFUSED at load (`ArgsRef -1` beside `params`) — my own CE-6609 regression | ui | ✅ fixed (`a9a7957b`) |
 | CE-6592 | P3 | the rule's *who* starts blank though it was opened with *Add rule about this unit…* · the *Add a step* picker lists raw names (`Action_AdvanceCursor`, `DemoCounterNodes`) · *Save All (nothing changed)* right after an Apply | ui | ⏳ recorded |
 
 ## 3. The answer key — `scenarios/tutorials/tut-13-bridging`
 
 Saved from the editor (*Save Scenario As* `tutorials/tut-13-bridging`), copied into git with its `checks.json` (runFor 520).
-`scripts/scenario-regression.sh tut-13-bridging`: see the row below (filled in by the run).
+`scripts/scenario-regression.sh tut-13-bridging` at `b8e7e14c` (368 s wall, threaded + parallel sim):
+
+| row | kind | result |
+|---|---|---|
+| (F1) the rule *Bridge laid* fired | outcome | ✅ (after CE-6613) |
+| (F2) the layer laid its span | outcome | ✅ |
+| (F3) ≥ 8 of Squad 1 on the far bank | outcome | ✅ |
+| (F4) ≥ 8 of Squad 2 on the far bank | outcome | ✅ |
+| (R1) nobody wades the river | ⭐ realism | ⛔ 351.5 s — Squad 2's men wait inside the river's edge ([CE-6614](../../blueprints/Blueprint_Issues_Tracker.md), asked) |
+
+⏳ **The floating-bridge half** (outline: engineers build a floating bridge; a column crosses) is not walked: its model `bl-floating-bridge` is RED at the start (6 / 7 — Tank 2 never reaches the far bank; 7 / 7 at CE-4693's close) — a regression to chase before that half is built.
