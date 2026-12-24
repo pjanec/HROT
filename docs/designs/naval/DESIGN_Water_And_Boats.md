@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-24 (§3c brooks — streams as reaches with drivable banks, CE-5105: DESIGN, terrain) · 2026-12-22 (§9g boats find their way — paths, draught classes, beaching: DESIGN, terrain) · 2026-12-22 (§10 ship to shore as a landing plan — NV-15…NV-23 approved, R-4428; tests first, §10.6a)
-build-state: §3c BUILT (CE-5105, terrain — §3c.1 as built) · §10 READY-TO-BUILD (CE-13107…CE-13114, the scenarios FIRST — CE-13113); W1 BUILT (terrain, §3a / §3b); W2 part 1 BUILT (backend, §9a: the four boat TYPES); W2 part 2 BUILT (backend, §9b: the boats move and float — HullState / the Naval path not yet); W3 part 1 BUILT (backend, §9c: swimming and wading) — NV-1…NV-14 APPROVED by the user's answers (R-4426); tasks CE-13092…CE-13104 filed (§9); W1 (the bed, the surface function, the test terrain `coast`) → the TERRAIN lane (user `2026-12-20`); not dispatched beyond the handoffs named there
+build-state: §3c BUILT (CE-5105 + CE-5106, terrain — §3c.1 / §3c.2 as built) · §10 READY-TO-BUILD (CE-13107…CE-13114, the scenarios FIRST — CE-13113); W1 BUILT (terrain, §3a / §3b); W2 part 1 BUILT (backend, §9a: the four boat TYPES); W2 part 2 BUILT (backend, §9b: the boats move and float — HullState / the Naval path not yet); W3 part 1 BUILT (backend, §9c: swimming and wading) — NV-1…NV-14 APPROVED by the user's answers (R-4426); tasks CE-13092…CE-13104 filed (§9); W1 (the bed, the surface function, the test terrain `coast`) → the TERRAIN lane (user `2026-12-20`); not dispatched beyond the handoffs named there
 current-answer: ⭐ §10 ship to shore as a LANDING PLAN (NV-15…NV-23, supersedes NV-12) — ⭐ §10.9 the review's corrections OVERRIDE §10.1–§10.7 where they differ; R-1…R-7 accepted · the RAID scale is built first: DESIGN_Small_Boat_Raids.md · §9d the approved plan for boarding from / leaving to the water (CE-3735…CE-3739) · §9c swimming and wading as built (CE-13095) · §9b the as-built motion (CE-13094 part 2) · §2 the picture (classes, modules) · §3 decisions · §4 the water surface and the hull · §5 swimming · §6 sinking · §7 the landing craft and ship to shore · §8 scenarios · §9 stages and tasks
 stale-below: nothing
 known-rot: NV-12 (boats carried aboard and lowered) and §7's "Ship to shore" paragraph are SUPERSEDED by §10 NV-15 (user 2026-12-22): boats are created beside the ship; the lowering is a later realism step
@@ -305,8 +305,8 @@ graph TD
 
 | decision | value | why |
 |---|---|---|
-| **B-1** a brook is a chain of **reaches**, ~20 m, each its own water body | `BrookReaches.ReachMetres = 20` | one body = one still level; a reach on a slope s drops 20·s — fully WET while that stays within the narrow-body wet threshold (median + 0.5 m ⇒ ≤ ~1 m, slopes to ~5 %). VW-7 measures width and depth over the touching group, so the split is invisible to the brook test |
-| **B-2** reaches meet on a SHARED butt edge, cut on a segment ≥ the width from any vertex | — | an overlap > 1 m² would make `Merge` union them back into one level (CE-5069); a shared edge keeps them apart and CE-13127 lets the water continue across it |
+| **B-1** a brook is a chain of **reaches**, each its own water body — ⛔ ~~20 m~~ ⭐ **7 m** (CE-5106, measured §3c.2) | `BrookReaches.ReachMetres = 7` | one body = one still level; a reach on a slope s drops 20·s — fully WET while that stays within the narrow-body wet threshold (median + 0.5 m ⇒ ≤ ~1 m, slopes to ~5 %). VW-7 measures width and depth over the touching group, so the split is invisible to the brook test |
+| **B-2** reaches meet on a SHARED edge: cut on a segment ≥ the width from any vertex (square to it), ⭐ or (CE-5106) ON a vertex along its bisector where the mitre is not clamped — cuts ≥ the width apart | — | an overlap > 1 m² would make `Merge` union them back into one level (CE-5069); a shared edge keeps them apart and CE-13127 lets the water continue across it |
 | **B-3** kind `stream`: default 0.5 m deep, bed 1 : 3; bank 1 : 3 | `WaterBed.Defaults` / `BankOf` | VW-7a's values; 1 : 3 ≈ 18°, a fording-capable vehicle's grade. Every other kind keeps 1 : 1 (CE-3839: the river banks stay) |
 | **B-4** an AUTHORED bank per body (`bank` in the input set) | `AreaFeature.Bank`, `WorldWater.Bank` | the one seam V-0b needs for the coast ford — built once, here |
 | **B-5** a brook never crosses a road: the on-ground road corridors are cut out of every stream body | `BrookCulverts.Cut` | OSM rarely tags the culvert at a crossing; a brook polygon over a road would make every car route along it a ford (VW-13). A road on a bridge (OffGround) is not cut — the brook runs under it |
@@ -337,11 +337,33 @@ culvert piece dropped, a ditch 1.5 m; the carver: a stream body's bank never ste
 | `BrookCulverts.Cut` + `Corridors.Outlines` | ✅ on-ground corridors grown by half the lanes + the shoulder + 0.5 m, round ends; `ImportReport.BrookCulverts` counts the cut bodies |
 | the coast brook | ⚠ RE-ROUTED: the straight line at x −900 held water on only 66 % (its middle falls 11–13 %). ⭐ `CoastSynth.BrookLine()`: 340 m, 5 m wide, 0.4 m deep, 17 reaches — from (−800, −126) just north of the road, across it at a slant near x −840 (the ground north of the road falls 10–12 %: no straight-south line works), an S down the western beach slope to (−968, −213) and back, ending at (−848, the shore + 10 m); every point at x ≤ −800, clear of the landing beach (x −700). 📐 water over 93.7 % of its length off the road (269 / 287 m), the largest 20 m drop 0.66 m, never rising downstream. ⚠ only ~30 m of it lies north of the road |
 
-⛔ **B-1's "~5 %" was too optimistic — measured.** A reach has ONE still level (its lowest ring vertex − 0.15 m), and a 5 m brook's banks cut only ~0.85 m deep at 1 : 3 — so a reach stays wet only while it drops ≲ 0.5 m: **≲ 2.5 % at 20 m reaches**. Routes that met the design's own "≤ 0.8 m per 20 m" held water on only 75–89 %. ⇒ on hilly OSM terrain (Štěchovice's side valleys) an imported brook is a carved channel with water in its flatter stretches. The lever is the reach length (CE-5106).
+⛔ **B-1's "~5 %" was too optimistic — measured** *(at 20 m reaches; ⭐ fixed by §3c.2)*. A reach has ONE still level (its lowest ring vertex − 0.15 m), and a 5 m brook's banks cut only ~0.85 m deep at 1 : 3 — so a reach stays wet only while it drops ≲ 0.5 m: **≲ 2.5 % at 20 m reaches**. Routes that met the design's own "≤ 0.8 m per 20 m" held water on only 75–89 %. ⇒ on hilly OSM terrain (Štěchovice's side valleys) an imported brook is a carved channel with water in its flatter stretches. The lever is the reach length (CE-5106).
 
 **Rails** *(all red-proved by one mutation each)* — `BrookReachesTests` (lengths, the leftover rule, shared cut edges, no overlap, cuts off the vertices) · `AreaRulesTests.CE5105_*` (stream → reaches, a tunnel dropped, a ditch 1.5 m, a width tag) · `WaterBedImportTests.CE5105_*` (a stream's banks ≤ 1 : 3, a river's still 1 : 1, an authored bank wins, a stream across a road split and the road posts dry) · `CoastTerrainTests` (the brook imports as `stream`, ≤ 8 m wide away from its bends, ≤ 0.75 m deep, ≥ 90 % wet off the road, water both sides of the road, none on it, clear of x −700).
 **Gates** — `Hrot.Terrain.InputSet.Tests` 22/0/0 · `Hrot.Terrain.Osm.Tests` 136/0/1 · `Hrot.Terrain.Import.Tests` 118/0/0 · `Hrot.Tools.TerrainSynth.Tests` 88/0/0 · `Fdp.Toolkits.Tests` `~Terrain` 968/2/0 — both reds (`CE11120_…("Stechovice")`, `CE3754_ABusWindow_…`) red on the base `c37e3275b1` in a clean worktree.
 **Not done** — `Stechovice`, `front-line`, `village-street` keep their input sets until their OSM import is re-run (Overpass); a densely-digitised OSM stream (nodes closer than twice its width) gets long reaches, so more of it is dry — not measured on real data.
+
+### 3c.2 ✅ AS BUILT `2026-12-24` (CE-5106, `1949e9899b`) — 7 m reaches, cuts on gentle vertices
+
+📐 **Measured** on coast through the real importer (a 5 m brook, off the road band, carved water ≥ 0.1 m; Overpass was not reachable here, so the
+hillside test line stands in for Štěchovice's side valleys):
+
+| route | 20 m | 10 m | 9 m | 8 m | ⭐ 7 m |
+|---|---|---|---|---|---|
+| the old straight line, x −900 (up to 13 %) — wet · bodies | 65.6 % · 21 | 83.7 % · 41 | 86.5 % · 45 | 90.6 % · 50 | **95.2 % · 58** |
+| `BrookLine()` (the coast brook) — wet · bodies | 93.4 % · 16 | 95.1 % · 30 | 95.1 % · 33 | 97.2 % · 37 | **96.9 % · 42** |
+
+Import time unchanged (0.38–0.49 s at every length). ⇒ ⭐ **7 m**: the shortest of the lengths that keeps the 13 % hillside line ≥ 85 % wet — a reach
+holds water to ~7 % — at ~2.8× the bodies of 20 m (water lookups are spatially binned). ⭐ **Vertex cuts**: a densely-digitised OSM line (a node
+every 2 m) used to get no cut at all (a mid-segment cut needs a segment ≥ twice the width); it is now cut on its vertices along the bisector — both
+reaches take the mitre points, so they share the edge exactly; a sharp vertex (a clamped mitre) is never cut on.
+**Rails** — `BrookReachesTests`: a 2 m-node line is cut into reaches; vertex-cut reaches share their edge, no overlap; a sharp vertex is never cut —
+red with the vertex cuts removed. OSM counts moved with the length (a 200 m stream 10 → 29 reaches). `CoastTerrainTests`' ≥ 90 % rail: at 7 m even the
+old route passes, so its red-proof is now a 60 m reach (178 / 287 m). **Gates** — InputSet 34/0/0 · Osm 136/0/1 · Import 125/1/0 (the red,
+`SparseTerrainFixtureTests.CE5095_TheLandMiniSet_…` "1 bridge, got 0", is red on the base `6b4b0c784a` in a clean worktree — likely no netconvert
+on this machine, not verified) · TerrainSynth 88/0/0. Coast's input set regenerated: only `water.geojson` + manifest; the 7 non-stream bodies
+identical, the brook 17 → 47 reaches.
+**Still open** — the real Štěchovice measurement (needs Overpass); a brook steeper than ~7 % still has dry patches.
 
 ## 4. The water surface and the hull
 

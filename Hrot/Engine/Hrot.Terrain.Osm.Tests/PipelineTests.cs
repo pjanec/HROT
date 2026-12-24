@@ -24,7 +24,7 @@ public class PreviewTests
         Assert.Equal(4, preview.Buildings.Count(b => !b.Enterable));
         Assert.Equal(6, preview.Counts.LoneTrees);
         Assert.InRange(preview.Counts.EstimatedTrees, 180, 182);       // 6 + 15 200 m² × 115 / ha
-        Assert.Equal(5, preview.Counts.Walls); Assert.Equal(8, preview.Counts.WaterAreas);   // the river, the lake and ⭐ CE-5105 the stream's six reaches
+        Assert.Equal(5, preview.Counts.Walls); Assert.Equal(18, preview.Counts.WaterAreas);   // the river, the lake and ⭐ CE-5105 the stream's sixteen reaches
         Assert.InRange(preview.Counts.RoadKm, 1.4, 1.5);   // 598 + 360 + ~497 m of residential streets
         Assert.Contains(preview.Warnings, w => w.Contains("SOLID"));
         Assert.Contains(preview.Warnings, w => w.Contains("shared walls"));
@@ -185,7 +185,7 @@ public class WriteTests
             Assert.Equal(2, set.ReadAreas(InputSetLayout.Woods).Count());
             Assert.Single(set.ReadAreas(InputSetLayout.Scrub));
             Assert.Equal(2, set.ReadAreas(InputSetLayout.Water).Count(a => a.Kind != "stream"));
-            Assert.Equal(6, set.ReadAreas(InputSetLayout.Water).Count(a => a.Kind == "stream"));   // ⭐ CE-5105
+            Assert.Equal(16, set.ReadAreas(InputSetLayout.Water).Count(a => a.Kind == "stream"));   // ⭐ CE-5105
             Assert.Equal(5, set.ReadWalls().Count());
             Assert.Equal(6, set.ReadTrees().Count);
             Assert.Equal(4, set.ReadBuildings().Count(b => !b.Enterable));
