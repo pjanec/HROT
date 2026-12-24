@@ -7,6 +7,7 @@ stale-below: nothing.
 known-rot: none.
 known-conflict: DESIGN_FPV_Drone.md §2 draws FpvAttackNodes as its own behaviour — SUPERSEDED by B5 (the FPV attack is AirAttack's Dive profile); its Muscle half stands.
 related-designs:
+  - ../air-show/DESIGN_Air_Show.md — OWNS the air show: aerobatic figures on a route waypoint, a display team in slots, coloured smoke (proposed, `2026-12-24`)
   - ../naval/DESIGN_Open_Sea_Navigation.md — open-sea ships follow the SAME route entity (RoutePlan) and smoother (AirRoute.Compile); adds RouteWaypointKind.Moor beside Ground
   - ../airborne/DESIGN_Airborne_Insertion.md — §10 a parachute canopy flies this route (AB-1) and the C-130 gets the Drop hold for planes (AB-7)
   - DESIGN_Airfields_And_Runways.md — OWNS runways, take-off / landing for PLANES, the simple uncontrolled field, parking and runway claims, return to base (lifts B9 once built)

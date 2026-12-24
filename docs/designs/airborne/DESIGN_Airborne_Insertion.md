@@ -8,6 +8,7 @@ known-rot: §10 AB-7 (the plane Drop hold) conflicts with §11 HD-7 — §11.8 R
 known-conflict: DESIGN_Map_3D_Mode.md §6m C-4 rejects "a jump in the simulation" — this design keeps that for a short hop (≤ 3 m) and
   SIMULATES a rope or parachute descent (D-8); the ui lane amends §6m when slice 1 lands.
 related-designs:
+  - ../air-show/DESIGN_Air_Show.md — OWNS the air show: aerobatic figures on a route waypoint, a display team in slots, coloured smoke (proposed, `2026-12-24`)
   - ../naval/DESIGN_Water_And_Boats.md — §10 the same shape on water: the plan on the top commander, the insertion as its first task (R-4428)
   - ../air-attack/DESIGN_Air_Operations.md — §5 OWNS the route a canopy now flies (AB-1); §6a the fixed-wing model the C-130 drop hold extends (AB-7)
   - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7.4c the C-130's hold and rear ramp the stick leaves over (AB-7)

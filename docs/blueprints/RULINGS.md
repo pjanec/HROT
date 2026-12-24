@@ -124,6 +124,7 @@ note: every quote is verified verbatim by scripts/rulings-check.py; a rotted quo
 | `unreal-ig` *(added `2026-11-24` by unreal-ig)* | **`R-12000` – `R-12999`** | `R-12000` *(none yet)* |
 | `aero` *(added `2026-12-22` by aero; airfields and runways)* | **`R-14000` – `R-14999`** | `R-14002` *(R-14001 shipboard aviation: both kinds, a simplified short deck, aero owns it; R-14000 a parachute team's spacing as built)* |
 | `drone` *(added `2026-12-22` by drone; the drone-war scenarios)* | **`R-15000` – `R-15999`** | `R-15001` *(R-15000 the hand jammer goes on for an FPV closing inside 150 m, `2026-12-22`)* |
+| `acro` *(added `2026-12-24` by acro; the air show)* | **`R-19000` – `R-19999`** | `R-19000` *(none yet)* |
 | *a new lane* | the next free thousand: the SAME thousand as its `CE-` block in the tracker's "ID blocks" table; **add its row here first** | |
 | `ship` *(added `2026-12-22` by ship; fighting aboard)* | **`R-16000` – `R-16999`** | `R-16001` *(`R-16000` taken: component ids by symbolic constant only)* |
 | `unsafe` *(added `2026-12-22` by unsafe; the remaining drone-war regression scenarios; measured: no `CE-17xxx` / `R-17xxx` anywhere in `docs/`, `.dev/`, `scenarios/`)* | **`R-17000` – `R-17999`** | `R-17000` *(none yet)* |
