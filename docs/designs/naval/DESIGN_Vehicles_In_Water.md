@@ -525,3 +525,14 @@ Rails `PathfindingSolverSystemTests.CE3848_*` (2, red-proved ×5).
 | `vf-convoy-takes-bridge` | ⚠ R1 (realism: no truck fords unordered) ✅ · F1 (outcome) ❌ — ⚠ **pre-existing, `CE-3850`**: the same red at the pre-V-4 base (`7634a88398`, clean worktree); traced: a truck at 6 m/s overshoots the 90° corner at the bridge's end by ~30 m and stalls on dry ground, never on the deck |
 
 ⏳ The `land is water … deeper` cue (§10 ⚠) is not in the grammar yet — the rows use `land is water for` and position fields. ⏳ `vf-tank-brook-car-round` (coast's brook, CE-5105) and `vf-road-ford` not built.
+
+### 13d. Brooks, road fords and the outer mesh (`CE-3851` … `CE-3855`, `2026-12-24`)
+
+| item | as built / measured |
+|---|---|
+| ⭐ load time (CE-3851) | coast per layer, pre-cut → now: Infantry 11.8 → 53.7 s · Vehicle 11.8 → 68.2 s (80.8 s with V-2's bed) · both 21.8 → 119.7 s. The growth is drone's water cut (gather ×24…×86; the sea's ear-clip slivers overlap ×40); V-2's share +12.6 s (+25 % tiles: the bed). Lean sent to drone; ⏳ target ≤ ~15 s per layer once their cut classifies before clipping |
+| a water cell's depth (CE-3852) | `VehicleWater.AreaOfCell` reads the cell's DEEPEST corner — a narrow body at an angle to the cells no longer reads as shallow gaps |
+| `vf-tank-brook-car-round` (CE-3852) | ⚠ red on its timing rows at terrain's 1 : 3 stream banks: the banks rasterise at 19.8–21° (over the layer's 20°) and erode the 5 m brook; at 1 : 5 every row passes. ⏳ CE-3854 — terrain's / the user's decision (lean: 1 : 5 + CE-5106's shorter reaches). The motorcycle (0.3 m) may legitimately cross: each reach shoals to < 0.3 m at its upstream end |
+| `vf-road-ford` | coast has no road ford (its only road over water is the brook's culvert) ⇒ the authored cases are the rails `RoadFordTests.CE3845_*` (fine) and `CrossingLinksTests.CE3853_*` (outer) |
+| ⭐ outer Ford links (CE-3853, R-3134) | a Ford link's area = `WaterCrossing.AreaOf(RoadWater.DeepestAlong(path))`; `PassFilter` opens a Ford poly only by `OpensRoadFordArea` (VW-13: band, no order); the composed filter of a banded vehicle adds `WithFords`. The outer gate equals the fine road ford at every depth (rail) |
+
