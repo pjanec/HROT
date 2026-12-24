@@ -75,7 +75,10 @@ public static class VehicleWater
         hi = MathF.Max(bedHi, level) + AboveM;   // a rim higher than level + 0.5 is still covered (review #5)
         var body = water.At(new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f));
         bool brook = WaterBodies.Of(world).IsBrook(body);
-        return WaterCrossing.AreaOf(kind == WaterCells.Cell.Rim ? 0f : depth, brook);   // a rim cell is band 1 of its kind
+        // ⭐ CE-3852 — a WATER cell is as deep as its DEEPEST corner, not its centre: a narrow body laid at an angle to the 1 m cells (coast's 5 m brook) has rows whose
+        //   centres all miss its deep middle, and a shallower band read there would open gaps a vehicle too shallow for the water could be planned through
+        float deepest = kind == WaterCells.Cell.Rim ? 0f : MathF.Max(depth, level - bedLo);
+        return WaterCrossing.AreaOf(deepest, brook);   // a rim cell is band 1 of its kind
     }
 
     private static IReadOnlyList<NavDoorways.Volume> Build(TerrainWorld world)
