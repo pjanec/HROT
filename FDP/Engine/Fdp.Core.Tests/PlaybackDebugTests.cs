@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using System.IO;
 using Xunit;
 using Fdp.Core;
@@ -70,7 +71,7 @@ namespace Fdp.Tests
             
             using var controller = new PlaybackController(_testFilePath);
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             // Act: Test the problematic scenario
             controller.SeekToTick(repo, 10);
@@ -88,9 +89,9 @@ namespace Fdp.Tests
             
             // This currently fails - getting X=5 instead of X=8
             // The issue is that deltas 6, 7, 8 are not being applied
-            Assert.Equal(8f, position.X); // Currently fails
-            Assert.Equal(16f, position.Y);
-            Assert.Equal(24f, position.Z);
+            Assert.Equal(8f, position.Position.X); // Currently fails
+            Assert.Equal(16f, position.Position.Y);
+            Assert.Equal(24f, position.Position.Z);
         }
         
         private RecordingLog CreateTestRecordingWithLogging(int frameCount, int keyframeInterval)
@@ -98,10 +99,10 @@ namespace Fdp.Tests
             var log = new RecordingLog();
             
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             var entity = repo.CreateEntity();
-            repo.AddComponent(entity, new Position { X = 0, Y = 0, Z = 0 });
+            repo.AddComponent(entity, new SimTransform { Position = new WorldPoint(0f, 0f, 0f) });
             
             using var recorder = new AsyncRecorder(_testFilePath);
             uint prevTick = 0; // Initialize for delta recording
@@ -113,16 +114,16 @@ namespace Fdp.Tests
                 uint currentTick = repo.GlobalVersion;
                 
                 // NOW modify position - will be tagged with currentTick
-                ref var pos = ref repo.GetComponentRW<Position>(entity);
-                pos.X = frame;
-                pos.Y = frame * 2;
-                pos.Z = frame * 3;
+                ref var pos = ref repo.GetComponentRW<SimTransform>(entity);
+                pos.Position.X = frame;
+                pos.Position.Y = frame * 2;
+                pos.Position.Z = frame * 3;
                 
                 var frameInfo = new FrameInfo
                 {
                     FrameIndex = frame,
                     GlobalVersion = currentTick,
-                    Position = new Position { X = pos.X, Y = pos.Y, Z = pos.Z },
+                    Position = new SimTransform { Position = pos.Position },
                     PrevTick = prevTick
                 };
                 
@@ -179,7 +180,7 @@ namespace Fdp.Tests
             
             // Test seeking to tick 10 (should be frame 8)
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             controller.SeekToTick(repo, 10);
             
@@ -190,14 +191,14 @@ namespace Fdp.Tests
             return results;
         }
         
-        private Position GetEntityPosition(EntityRepository repo)
+        private SimTransform GetEntityPosition(EntityRepository repo)
         {
-            var result = new Position { X = -999, Y = -999, Z = -999 };
+            var result = new SimTransform { Position = new WorldPoint(-999f, -999f, -999f) };
             
-            var query = repo.Query().With<Position>().Build();
+            var query = repo.Query().With<SimTransform>().Build();
             foreach (var e in query)
             {
-                ref readonly var pos = ref repo.GetComponentRO<Position>(e);
+                ref readonly var pos = ref repo.GetComponentRO<SimTransform>(e);
                 result = pos;
             }
             
@@ -214,7 +215,7 @@ namespace Fdp.Tests
             foreach (var frame in recordingLog.Frames)
             {
                 report.AppendLine($"  Frame {frame.FrameIndex}: GlobalVersion={frame.GlobalVersion}, " +
-                    $"Position=({frame.Position.X}, {frame.Position.Y}, {frame.Position.Z}), " +
+                    $"Position=({frame.Position.Position.X}, {frame.Position.Position.Y}, {frame.Position.Position.Z}), " +
                     $"Type={frame.IsKeyframe}, PrevTick={frame.PrevTick}");
             }
             report.AppendLine();
@@ -234,17 +235,17 @@ namespace Fdp.Tests
             report.AppendLine("SEEK TEST RESULTS:");
             report.AppendLine($"  Target: Seek to tick {seekResults.TargetTick}");
             report.AppendLine($"  Result: Frame {seekResults.ResultingFrame}");
-            report.AppendLine($"  Position: ({seekResults.ResultingPosition.X}, " +
-                $"{seekResults.ResultingPosition.Y}, {seekResults.ResultingPosition.Z})");
+            report.AppendLine($"  Position: ({seekResults.ResultingPosition.Position.X}, " +
+                $"{seekResults.ResultingPosition.Position.Y}, {seekResults.ResultingPosition.Position.Z})");
             report.AppendLine();
             
             report.AppendLine("ANALYSIS:");
             report.AppendLine($"  Expected frame for tick {seekResults.TargetTick}: 8");
             report.AppendLine($"  Actual frame: {seekResults.ResultingFrame}");
             report.AppendLine($"  Expected position X: 8 (from frame 8)");
-            report.AppendLine($"  Actual position X: {seekResults.ResultingPosition.X}");
+            report.AppendLine($"  Actual position X: {seekResults.ResultingPosition.Position.X}");
             
-            if (seekResults.ResultingPosition.X == 5f)
+            if (seekResults.ResultingPosition.Position.X == 5f)
             {
                 report.AppendLine("  >> ISSUE DETECTED: Only keyframe (frame 5) was applied!");
                 report.AppendLine("  >> Deltas (frames 6, 7, 8) were not applied during seek.");
@@ -264,7 +265,7 @@ namespace Fdp.Tests
     {
         public int FrameIndex { get; set; }
         public uint GlobalVersion { get; set; }
-        public Position Position { get; set; }
+        public SimTransform Position { get; set; }
         public uint PrevTick { get; set; }
         public bool IsKeyframe { get; set; }
     }
@@ -288,6 +289,6 @@ namespace Fdp.Tests
     {
         public ulong TargetTick { get; set; }
         public int ResultingFrame { get; set; }
-        public Position ResultingPosition { get; set; }
+        public SimTransform ResultingPosition { get; set; }
     }
 }

@@ -1655,3 +1655,103 @@ is one run, measured exactly. ⇒ the fix must make the touchdown land **on** he
 📌 The rollout, the Busy gate, the height reference and the circuit were all plausible, and three of the four were wrong. ⭐ **The trace named the
 defect in one run** — and it is none of them. 🔒 The lesson this lane keeps paying for: **when a behaviour is wrong, watch the behaviour**; reading
 the code that produces it ranks the suspects, it does not choose between them.
+
+## 48. ✅ AS-BUILT — CE-14029: an aircraft is flown ONTO a deck, and it lands on her *(`2026-12-24`, aero)*
+
+| | as built |
+|---|---|
+| `AimOn(r)` | how far past the threshold the glide aims: ashore `AimM` (**300 m**); on an **assisted** strip a quarter of her deck, floored at 20 m. ⛔ 300 m on a **310 m** deck aimed 10 m short of her bow |
+| the flare | ⛔ **none on an assisted strip** — `flare = !assisted && …`. A deck is flown onto, not floated over |
+
+### 48.1 🔴 Proven by the trace, not by the suite
+
+⚠ The scenario's verdict barely moved (water t 227 → 225.5), and on that alone I would have called the change dead — as I did the braking one
+(§43). ⭐ **The live trace says otherwise, exactly as predicted:**
+
+```
+BEFORE          t=215.3 x=1051 z=37.29   …  t=220.1 x=1419 z=22.48  …  t=221.7 x=1537 z=-11.37  air=0   ← 137 m past her bow, in the water
+AFTER           t=215.2 x=1024 z=26.91   …  t=216.8 x=1149 z=19.54  air=0                                ← ON HER DECK
+                                                      MIN z = 19.54 — it NEVER went below deck height
+```
+
+⭐ Touchdown **59 m past her stern threshold**, inside her 1090→1400 deck, at **exactly** deck height; and at x 1024 it is **10 m lower** than
+before, which is the smaller aim arriving. ⇒ 🔒 **the landing is FIXED and the trace proves it.** ✅ **165 / 165** land rails — the deck branch fires
+only when a strip declares more run than it has.
+
+### 48.2 ⚠ What still fails, and why it is a DIFFERENT defect
+
+⛔ The regression still breaks its realism row at **t 225.5** — **after** the touchdown this trace shows at t 216.8. ⇒ ⭐ **the aircraft lands on her
+and then something puts it in the water**, which fits `F3` (*put down*) passing while `F1` (*aboard her*) fails. ⭐ **The suspect is the TAXI-IN**:
+after the rollout it taxis to a parking spot, and a land-sized taxi on a 310 m deck can drive off her.
+
+⚠ **Not measured** — my sampler stops at `air=0`. ⇒ the next step is to sample **past** touchdown.
+
+### 48.3 🔒 The lesson, since it reverses §43's rule
+
+📌 §43 reverted a change because the scenario verdict did not move. ⭐ Here the verdict **also** did not move, and the change was **right** — the
+trace showed it. ⇒ **a scenario's pass/fail is not the only evidence; when a fix targets a measured quantity, measure THAT quantity.** ⛔ Had I
+applied §43's rule mechanically I would have reverted a correct fix.
+
+## 49. 🔴 CE-14029, the REMAINDER MEASURED — it lands on her, then TAXIS OFF HER SIDE *(`2026-12-24`, aero)*
+
+⭐ **Measured with the tool that works.** The live sampler failed three times on startup friction, so the question went to the regression's own
+`atEnd` probes instead — one run, no API:
+
+| probe on the END state | |
+|---|---|
+| `x > 1400` (past her bow) | ⛔ no |
+| `x < 1090` (astern of her) | ⛔ no |
+| ⇒ **x is INSIDE her 1090 → 1400 deck** | ✅ it is alongside her, not beyond either end |
+| **`y < 175`** | ✅ **YES** — her hull spans **y 177.7 → 262.3**, so it is **off her PORT side** |
+| `z > 10` | ⛔ no — **it is in the sea** |
+
+⇒ 🔒 **It lands on her deck (§48), rolls out, and the TAXI-IN drives it off her port side into the water** — exactly the suspect §48.2 named, now a
+measurement rather than a guess. ⭐ It fits every row: `F3` *put down* passes (it did land), `F1` *aboard her* fails (it is in the sea beside her),
+and the realism row breaks at **t 225.5**, nine seconds after the **t 216.8** touchdown — the length of a short taxi.
+
+### 49.1 The suspect, named but NOT measured
+
+⚠ `TaxiIn` routes to a parking spot through the runway's **lane**: `lane = r.HalfWidth + TerrainRunway.LaneOffset` — **15 + 17.5 = 32.5 m** off her
+centreline, which is still on her (y 187.5). ⛔ But a land **pad** reaches `PadDepth` **65 m** and a generic spot sits **45 m** out — both over her
+side, which is why CE-14021 suppressed her pads and CE-14013 gave her declared spots at **±26 m**. ⇒ **the taxi may still route through land-sized
+lane or pad geometry to reach a deck spot.** ⭐ That is the next thing to read — and it is a READ, not a run: `TaxiIn`'s legs against a framed
+runway.
+
+### 49.2 ⭐ Two lessons this row has now paid for twice
+
+| | |
+|---|---|
+| ⭐ **when the instrument keeps failing, change the instrument** | three live runs died on startup; one regression run with `atEnd` probes answered it |
+| ⭐ **probe the END STATE in three axes, not one** | `z` alone said *"in the water"* and I guessed twice; `x` **and** `y` **and** `z` together said *"alongside her, off the port side"*, which is the answer |
+
+## 50. ✅ AS-BUILT — CE-14029: a jet PARKS ON HER DECK. One transient dip remains *(`2026-12-24`, aero)*
+
+### 50.1 Two fixes, both from the §49 measurement
+
+| | |
+|---|---|
+| **the rollout's spot picker** | 🔴 For a framed runway `OnPad` is **false everywhere** (CE-14021 removed her pads), so it fell through to `r.Spot(end, 0)` — the LAND pad, **`SpotOffset` = 45 m** off her centreline — and the retry loop is `i < 2 * SpotsPerPad` = `i < 0` and **never ran**. ⇒ it taxied to **y = 220 − 45 = 175**, and her hull ends at **177.7**. 📐 The measured end was **y < 175**: an exact match. ⭐ Now a deck picks from `r.DeckSpots`, the table CE-14013 already gave the EQS |
+| **`Rest`'s height** | 🔴 `float z = f.Ground(…)` unless `OnPaved` — and her declared spots sit **26 m** off the centreline, **outside** her 30 m strip, with no pads. ⇒ it rested on the **SEA**. ⭐ Now `f.Surface(…)` — the CE-14004 accessor, added for exactly this |
+
+### 50.2 The verdict moved, and this time the suite shows it
+
+| row | before | after |
+|---|---|---|
+| **F1** back **aboard the carrier** | ⛔ | ✅ |
+| **F2** on one of her **DECLARED spots, IN HER FRAME** | ⛔ | ✅ |
+| **F3** its model put it down | ✅ | ✅ |
+| end `z > 10` (her deck, not the sea) | ⛔ | ✅ |
+| **R1** never touches the water | ⛔ t 225.5 | 🔴 **still ⛔ t 225.75** |
+
+⇒ 🔒 **A fixed wing is born on her deck, launches off her bow, flies its mission, recovers onto her, taxis, and PARKS ON ONE OF HER DECLARED SPOTS,
+measured in her frame.** ✅ **193 / 193** rails.
+
+### 50.3 🔴 What is left: ONE transient dip
+
+⛔ `R1` breaks at **t 225.75**, ~9 s after the **t 216.8** touchdown, and the aircraft then recovers and parks correctly. ⇒ a **momentary** drop
+below z 1 at the rollout→taxi handover, not a final state.
+
+⚠ **I tried the obvious cause and it was not it:** giving `Rest` the runway's own height as the `SurfaceZ` hint instead of the aircraft's current z
+left the water contact **at the same frame, t 225.75** ⇒ **reverted**, unproven, exactly as §43's braking change was. ⭐ The remaining suspect is a
+frame where something other than `Rest` writes the position — `Rollout`'s own `Straighten`/`OnLine` — and finding it needs the trace **between t 216
+and t 226**, which no `atEnd` probe can give.

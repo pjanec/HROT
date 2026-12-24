@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none
 related-designs:
+  - ../air-show/DESIGN_Air_Show.md — OWNS the air show: aerobatic figures on a route waypoint, a display team in slots, coloured smoke (proposed, `2026-12-24`)
   - ../vehicle-tactics/DESIGN_Vehicle_Collisions.md — adds DestructionKind.Crushed (a car a tank drove over: drawn flat)
   - ../sensor-view/DESIGN_Sensor_View.md — the sensor views show the lit lamps (seen, never lighting)
   - ../weapons/DESIGN_Flame_Weapons.md — the flame jet (one new EffectVisualDto kind) and burning ground through §7a's effect rules

@@ -930,6 +930,7 @@ namespace Hrot.Map.Common.Tests
         [InlineData(TkbEntityTypes.Heli_MH6, "1.2.225.25.4.1.0", 8.5f, 8.2f, 3.3f, 6, "Flare / chaff dispenser")]
         [InlineData(TkbEntityTypes.Heli_RAH66, "1.2.225.20.4.0.0", 15.3f, 11.9f, 4.3f, 0, "20mm_XM301_chin,Hydra-70 pod,Flare / chaff dispenser")]
         [InlineData(TkbEntityTypes.Plane_Cessna172, "1.2.225.85.11.1.0", 8.28f, 10.31f, 3.08f, 3, "")]
+        [InlineData(TkbEntityTypes.Jet_MB339, "1.2.106.40.200.0.0", 10.97f, 10.86f, 3.99f, 0, "")]   // ⭐ CE-19003
         public void CE3816_TheIgModelVehicles_ExistWithTheirDisSizeSeatsAndWeapons(long type, string dis, float length, float width, float height, int seats, string weapons)
         {
             var t = BuildDatabase().GetByType(type)!;

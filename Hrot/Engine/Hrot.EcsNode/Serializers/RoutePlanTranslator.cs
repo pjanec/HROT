@@ -41,6 +41,16 @@ namespace Hrot.SimHost.Serializers
         // RoutePlan holds value data only (waypoints + loop flag); no entity handles to resolve.
         public bool IsExtractionSafe => true;
 
+        /// <summary>⭐ CE-19000 — 0xRRGGBBAA as "#RRGGBB", or "#RRGGBBAA" when it is not opaque.</summary>
+        public static string ColorText(uint rgba) => (rgba & 0xFF) == 0xFF ? "#" + (rgba >> 8).ToString("X6", System.Globalization.CultureInfo.InvariantCulture) : "#" + rgba.ToString("X8", System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>The colour of <paramref name="text"/> ("#RRGGBB" or "#RRGGBBAA"); 0 when it is none.</summary>
+        public static uint ParseColor(string? text)
+        {
+            if (text is not { Length: 7 or 9 } || text[0] != '#' || !uint.TryParse(text.AsSpan(1), System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out uint v)) return 0;
+            return text.Length == 7 ? v << 8 | 0xFF : v;
+        }
+
         public BitMask512 GetConsumedComponentsMask()
         {
             var mask = new BitMask512();
@@ -84,6 +94,13 @@ namespace Hrot.SimHost.Serializers
                     if (wp.Hold != Fdp.Toolkit.Navigation.RouteHold.None) node["Hold"] = wp.Hold.ToString();
                     if (wp.HoldSeconds != 0f) node["HoldSeconds"] = (float)wp.HoldSeconds;
                     if (!wp.HoldUnit.IsNone) node["HoldUnit"] = !wp.HoldUnit.Spec.IsNone ? wp.HoldUnit.Spec.ToString() : (System.Text.Json.Nodes.JsonNode)wp.HoldUnit.Ref.NetworkId;   // a file holds the GUID only, never the live id   // S9': GUID form when authored
+
+                    // ⭐ CE-19000 — a display route's fields, only when set; the colour as "#RRGGBB" (or "#RRGGBBAA")
+                    if (wp.Figure != Fdp.Toolkit.Navigation.RouteFigure.None) node["Figure"] = wp.Figure.ToString();
+                    if (wp.FigureSizeM != 0f) node["FigureSizeM"] = wp.FigureSizeM;
+                    if (wp.FigureAngleDeg != 0f) node["FigureAngleDeg"] = wp.FigureAngleDeg;
+                    if (wp.Smoke != Fdp.Toolkit.Navigation.RouteSmoke.Keep) node["Smoke"] = wp.Smoke.ToString();
+                    if (wp.SmokeRgba != 0) node["SmokeColor"] = ColorText(wp.SmokeRgba);
 
                     waypoints.Add(node);
                 }
@@ -133,6 +150,11 @@ namespace Hrot.SimHost.Serializers
                             Hold          = System.Enum.TryParse<Fdp.Toolkit.Navigation.RouteHold>(wpObj["Hold"]?.GetValue<string>(), true, out var hold) ? hold : default,
                             HoldSeconds   = wpObj["HoldSeconds"]?.GetValue<float>() ?? 0f,
                             HoldUnit      = wpObj["HoldUnit"] is { } hu ? System.Text.Json.JsonSerializer.Deserialize<Fdp.Toolkit.Replication.EntityLink>(hu, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed) : default,
+                            Figure        = System.Enum.TryParse<Fdp.Toolkit.Navigation.RouteFigure>(wpObj["Figure"]?.GetValue<string>(), true, out var figure) ? figure : default,   // ⭐ CE-19000
+                            FigureSizeM   = wpObj["FigureSizeM"]?.GetValue<float>() ?? 0f,
+                            FigureAngleDeg = wpObj["FigureAngleDeg"]?.GetValue<float>() ?? 0f,
+                            Smoke         = System.Enum.TryParse<Fdp.Toolkit.Navigation.RouteSmoke>(wpObj["Smoke"]?.GetValue<string>(), true, out var smoke) ? smoke : default,
+                            SmokeRgba     = ParseColor(wpObj["SmokeColor"]?.GetValue<string>()),
                         });
                     }
                 });

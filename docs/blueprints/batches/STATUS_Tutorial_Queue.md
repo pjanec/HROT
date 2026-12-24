@@ -46,26 +46,24 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 
 ⭐⭐ **Lead for editor question ① (*where does Put aboard live?*): the map's right-click menu carries `Embark…`.** ⚠ **Not yet an answer** — it was measured on a TERRAIN object (the entity at that point has `TerrainObjectKey` / `DoorState` / `ScenarioIgnoreTag`), not on a carrier or a squad, and **every item read `enabled: true` on it**, `Embark…` included. ⛔ Two things to settle before this goes in a tutorial: whether `Embark…` is offered on the SQUAD or on the CARRIER, and whether a terrain door should really offer *Embark…*, *Rotate* and *Add rule about this unit…* at all (a candidate defect, ⛔ not filed until measured on a real unit).
 
-## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24`, following coordinator's handoff)*
+## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24` evening)*
 
-⭐⭐ **Coordinator's instruction, taken:** D-1 is DECIDED (option A — *Put aboard…* on a unit embarks its MEN, **R-4440**), **CE-18022 is
-DRONE's to build**, and this lane **keeps walking**; T8a's *Put aboard* take is re-walked when drone's NOTE arrives.
+| row | state |
+|---|---|
+| **B1 T8a** | ⏸ **4/6 — both red rows are now OTHER LANES'.** A1: *Put aboard…* boards ONE MAN (the map pick never hands drone's unit-arm a unit — measured 2→3, not 2→6; NOTE sent). A5: **CE-18027** — `FollowRoute` never reports done, so the withdrawal never starts (NOTE sent to behaviors). ⛔ Nothing left here that I can fix |
+| **B2 M2** | ✅ **DONE** — walked UI-only, key **5/5** (`20261224-163607`). The failing row became the lesson: with the fibre share at 0 the post's own recon flies into the jammer's 400 m bubble and comes down 389 m short |
+| **B3 T10** | ⭐ **NEXT** — air assault and the drop; models `ua-air-assault` · `ua-airborne-drop` · `ab-c130-heavy-drop-raid` |
+| **B4 T11** | 📋 unblocked by backend; after B3 |
+| reserve **T16** | 📋 after T11 (coordinator's handoff) |
 
-**B1 T8a — ⏸ 4/6, waiting on drone.** Walked UI-only (takes 1.1–1.15); scenario + `checks.json` committed.
-✅ A2 the APC drives its route (6.6 s) · ✅ A4 the squad reaches its objective (118.5 s, on foot) · ✅ A3 / R1 (⚠ vacuous while nobody rides)
-❌ **A1** the squad rides inside — **drone's CE-18022** · ❌ **A5** the APC withdraws — ⭐ **MINE and diagnosed**: every task has
-`triggers: []`, so the plan never leaves task 0 (the APC parks at the route's end, 652 318). ⇒ ⭐ **the *then* is folded into the SAME
-re-walk as drone's NOTE** — one rebuild, not two.
+⚠⚠ **TWO WRONG CAUSES I PUBLISHED TODAY, both corrected — read before diagnosing anything:**
+① *"the carrier's buffer holds the SQUAD entity"* — it held the squad's **Leader**; I never resolved the guid (drone caught it).
+② *"T8a's plan stalls because no *then* was authored"* — an empty condition **is** *when done* (`ResolveTrigger`, CE-4298); the plan
+stalls because the BEHAVIOUR never finishes. ⇒ ⭐ **read the code that RESOLVES a thing before publishing a cause for it.**
 
-⭐ **NOW: B2 — M2 The drone kill chain** (CE-13172, PLAN §3.6, key `tut-m2-kill-chain`). Models to check green first (PLAN §1):
-`front-seen-then-struck` · `front-team-post` · `front-recon-orbit` · `front-radio-vs-jammer` · `front-fibre-vs-jammer`.
-⚠ **B4 T11 is UNBLOCKED** (backend built CE-3737 / CE-3739 / the swimmer band) — it comes after B3.
-
-⚠ **The walker's kit, all proven this session** (in `/tmp/claude-0/s/102689367994/scratchpad/walk-setup.sh`): a drawn shape ends with
-**ENTER** · *Add task* opens the **TaskPicker WINDOW** (`/panels/asset_picker`), not a popup · an entity chip opens a menu — choose
-**Pick on the map** first · `/ui/imgui/activate` works on a plain **Button**, ⛔ not on an InvisibleButton or Selectable · `/ui/probe`
-slots carry **`ageFrames`** — a stale slot is not on screen · an **embarked unit** is reachable only through the **ORBAT** (CE-18021) ·
-a window that opens too small **clips** its controls and they ignore clicks (CE-18018).
+⭐ **A pattern worth one build, not three:** a kit **combo** cannot be set by a walker — `ImGui.Combo` draws its popup internally so the
+items have no rectangles, and the keyboard does not commit. Hit on the Hold combo, the Add-task popup and the *then* combo. ⭐ CE-18016
+already proved the fix (`BeginCombo`/`Selectable` + per-item rects) on one of them.
 
 ## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
 

@@ -1,5 +1,6 @@
 AdvanceTo | hostedInput=Hrot.Map.Definitions.Behavior.AdvanceToParamsJsonDto | inputBytes=88
 AirArmedSearch | hostedInput=Hrot.AI.Behaviors.Orders.AirArmedSearchOrder | inputBytes=408
+AirDisplay | hostedInput=- | inputBytes=64
 AirPlatformAttack | hostedInput=Hrot.AI.Behaviors.Orders.AttackOrder | inputBytes=336
 AirPlatformMove | hostedInput=Hrot.AI.Behaviors.Orders.MoveOrder | inputBytes=24
 AirPlatformStrike | hostedInput=Hrot.AI.Behaviors.Orders.StrikeOrder | inputBytes=336
@@ -91,6 +92,7 @@ FiringPosition | hostedInput=- | inputBytes=0
 Flank | hostedInput=- | inputBytes=0
 FloatingBridgeEngineerLayBridge | hostedInput=Hrot.AI.Behaviors.Orders.LayBridgeOrder | inputBytes=68
 FloatingBridgeEngineerRecoverBridge | hostedInput=Hrot.AI.Behaviors.Orders.RecoverBridgeOrder | inputBytes=68
+FlyDisplay | hostedInput=Hrot.Map.Definitions.Behavior.FlyDisplayParamsJsonDto | inputBytes=56
 FollowRoute | hostedInput=- | inputBytes=16
 GreyZoneDash | hostedInput=- | inputBytes=120
 HitRatio | hostedInput=- | inputBytes=608

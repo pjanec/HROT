@@ -689,6 +689,24 @@ namespace Fdp.Toolkit.Navigation.Tests
             Assert.Equal((byte)1, PathRequests.FromIntent(_world, truck, in ashore, new Vector3(0f, 16f, -1.05f)).MaySwim);   // ④ on the bed in the ford
             Assert.Equal((byte)0, PathRequests.FromIntent(_world, truck, in ashore, new Vector3(0f, 16f, 0.2f)).MaySwim);     // over it (a bridge): not
             Assert.Equal((byte)0, PathRequests.FromIntent(_world, truck, in ashore, new Vector3(0f, 5f, 0f)).MaySwim);        // on the bank: not
+            Assert.Equal((byte)0, PathRequests.FromIntent(_world, truck, in ashore, new Vector3(0f, 10.2f, -0.07f)).MaySwim); // on the bank's top inside the polygon, over the level (a rim / dry cell): not (📌 vf-convoy-takes-bridge)
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3848</c> — THE WATER MARK IS FOR A LEG DOWN IN THE WATER, NOT OVER IT: across the river (y 10…43, level −0.15) a leg on the bed is marked Water, a leg on a bridge's deck
+        /// (z 1.2) is not — and a leg that ends on the water's surface (a swimmer's) still is. 📌 vf-convoy-takes-bridge: the deck leg was marked, and a truck that drifted off the bridge's foot took it
+        /// as a ford order. 🔴 Red-proof: the height test dropped ⇒ the deck leg is marked.
+        /// </summary>
+        [Fact]
+        public void CE3848_TheWaterMark_IsForALegDownInTheWater_NotOverItOnADeck()
+        {
+            var river = global::CarKinem.Tests.Systems.VehicleFordingStepTests.River();
+            var bed = PathfindingSolverSystem.WaterLegs(river, new[] { new Vector3(0f, 0f, 0f), new Vector3(0f, 25f, -1.7f), new Vector3(0f, 50f, 0f) });
+            Assert.True(bed != null && bed[0] == (byte)SurfaceType.Water && bed[1] == (byte)SurfaceType.Water, "the bed's legs are marked");
+            var deck = PathfindingSolverSystem.WaterLegs(river, new[] { new Vector3(0f, 0f, 1.2f), new Vector3(0f, 50f, 1.2f) });
+            Assert.True(deck == null || deck[0] != (byte)SurfaceType.Water, "the deck's leg is not");
+            var swim = PathfindingSolverSystem.WaterLegs(river, new[] { new Vector3(0f, 0f, 0f), new Vector3(0f, 25f, -0.15f) });
+            Assert.True(swim != null && swim[0] == (byte)SurfaceType.Water, "a leg ending on the surface is");
         }
 
         /// <summary>

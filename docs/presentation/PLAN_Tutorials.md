@@ -73,7 +73,7 @@ answer-key folders, takes ids from its own block, and edits only its own table b
 | order | tutorial | answer key | rests on | tracker | state |
 |---|---|---|---|---|---|
 | B1 | **T8a The APC drop-off** — §3.5 | `tut-8a-apc-dropoff` | `uc-convoy-hit` ✅ | CE-13171 | ⏸ **4/6, waiting on drone's CE-18022** (`2026-12-24`, tutorial) — walked UI-only, takes 1.1–1.15, key committed. ❌ A1 the squad rides: *Put aboard…* embarks the UNIT and the men walk ⇒ **drone builds it** (D-1 / R-4440). ❌ A5: my own missing *then* on task 1 — folded into the SAME re-walk when drone's NOTE arrives, so the scenario is rebuilt once |
-| B2 | **M2 The drone kill chain** — §3.6 | `tut-m2-kill-chain` | `front-seen-then-struck` · `front-team-post` · `front-recon-orbit` · `front-radio-vs-jammer` · `front-fibre-vs-jammer` ✅ | CE-13172 | 📋 |
+| B2 | **M2 The drone kill chain** — §3.6 | `tut-m2-kill-chain` | `front-seen-then-struck` · `front-team-post` · `front-recon-orbit` · `front-radio-vs-jammer` · `front-fibre-vs-jammer` ✅ | CE-13172 | ✅ **DONE `2026-12-24`** (tutorial) — walked UI-only, takes 2.1–2.8, key **5/5**; findings CE-18024 (P2, no UI for a post's drone stock) · CE-18025 (P1, no UI path for a hand jammer on a man) |
 | B3 | **T10 Air assault and the drop** — §3.7 (absorbs T8b) | `tut-10-air-assault-drop` | `ua-air-assault` · `ua-airborne-drop` · `ab-c130-heavy-drop-raid` | CE-13173 | 📋 |
 | B4 | **T11 From the sea** — §3.8 | `tut-11-from-the-sea` | `nv-speedboat-to-beach` · `nv-wade-ashore` | CE-13174 | 📋 ⭐ UNBLOCKED `2026-12-24` — backend built CE-3737, three of CE-3739 and the swimmer band (S-1…S-6); verify `nv-speedboat-to-beach` / `nv-wade-ashore` green at the start |
 
@@ -100,7 +100,7 @@ key `tut-<id>-<name>`. ⚠ The model scenarios are where the stage is copied fro
 | R5 | **T15 The sortie** | a runway drawn as a terrain feature, an HQ sends a sortie, it diverts and lands | `af-hq-sortie` · `af-divert` | tutorial | — |
 | R6 | **T16 Fighting aboard** | a gunboat's two guns on two targets, men walking its deck, a river ambush | `gb-two-guns-two-targets` · `gb-deck-walk` · `sr-river-ambush` | tutorial | 📮 → **tutorial** (after T11) `2026-12-24`, CE-13180 ([handoff](../blueprints/batches/HANDOFF_Coordinator_To_Tutorial_Tutorial_T16_Fighting_Aboard.md)) — moved from ship (R-4439) |
 | R7 | **T17 Moving rooms** | a lift and a train that carry men; boarding and riding | `mb-lift-ride` · `mb-train` | ui | ✅ ui `2026-12-24` (taken per the T14 handoff) — [takes](tutorials/TUTORIAL_T17_Moving_Rooms.md), key `tut-17-moving-rooms` 12/12; gaps CE-6621…CE-6625 fixed, CE-6626 filed |
-| R8 | **T18 One unit, many squads** | a platoon placed as one aggregate unit that splits into squads and merges back | `agg-platoon-splits-into-squads` · `agg-merge-back` | either | — |
+| R8 | **T18 One unit, many squads** | a platoon placed as one aggregate unit that splits into squads and merges back | `agg-platoon-splits-into-squads` · `agg-merge-back` | either | 📮 → **ui** `2026-12-24` 17:10, CE-13182 ([handoff](../blueprints/batches/HANDOFF_Coordinator_To_Ui_Tutorial_T18_One_Unit_Many_Squads.md)) — ui's queue done |
 
 ### 2d. Done
 

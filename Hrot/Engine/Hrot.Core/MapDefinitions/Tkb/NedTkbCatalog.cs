@@ -1942,6 +1942,26 @@ namespace Hrot.Map.Definitions.Tkb
                 })
                 .AsLandUnit(TkbEntityTypes.Unit_InfantryCompany, Hrot.Core.Tkb.UnitArm.Infantry, UnitedStates);
 
+            // ⭐ CE-19004 (docs/designs/air-show/DESIGN_Air_Show.md) — an aircraft flight: a body-less commander over aircraft of any type (a display team; authored beside it). Its work is its task.
+            builder
+                .DefineVehicle(TkbEntityTypes.Unit_AircraftFlight, "Aircraft Flight")
+                .WithVisual(TkbEntityTypes.Unit_AircraftFlight, v =>
+                {
+                    v.IconName = "infantry_squad";
+                    v.SymbolCode = "SFGPUCVF--C----";
+                    v.ColorHex = "#0000FF";
+                    v.Scale = 1.5f;
+                })
+                .WithFaction(TkbEntityTypes.Unit_AircraftFlight, 3)
+                .WithBehavior(TkbEntityTypes.Unit_AircraftFlight)
+                .AsComposite(TkbEntityTypes.Unit_AircraftFlight, comp =>
+                {
+                    comp.Subordinates.Add(new TkbChildSlot { TkbType = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Jet_MB339), Count = 3, Designation = TacticalDesignation.Wingman });
+                    comp.Echelon = "Section";
+                    comp.AutoCreateChildren = false;
+                })
+                .WithDisType(TkbEntityTypes.Unit_AircraftFlight, Hrot.Core.Tkb.UnitDis.Air(Hrot.Core.Tkb.UnitEchelon.Section, UnitedStates));
+
             // Tank Platoon (Auto-Spawning)
             builder
                 .DefineVehicle(TkbEntityTypes.Unit_TankPlatoon_Auto, "Tank Platoon (Auto Spawn)")
@@ -3091,6 +3111,27 @@ namespace Hrot.Map.Definitions.Tkb
                 })
                 .WithSignatures(TkbEntityTypes.Plane_Cessna172, Heard(RotorRange, SoundSourceClass.Rotor))
                 .WithRadarCrossSection(TkbEntityTypes.Plane_Cessna172, 2f);
+
+            // ⭐ CE-19003 — the MB-339 PAN, the display team's jet trainer (neutral, no weapon): the real aircraft's box; public figures, rounded (top 898 km/h, stall 149 km/h, +8 g structural — a display flies to 7.3)
+            var mb339 = OnGround(10.97f, 10.86f, 3.99f);
+            mb339.GroundContacts.Add(Wheel("nose",        3.2f,  0f,   0f, 0.22f, 0.5f, retractable: true));
+            mb339.GroundContacts.Add(Wheel("main left",  -0.7f,  1.2f, 0f, 0.27f, 0.6f, retractable: true));
+            mb339.GroundContacts.Add(Wheel("main right", -0.7f, -1.2f, 0f, 0.27f, 0.6f, retractable: true));
+            DefineAircraft(builder, TkbEntityTypes.Jet_MB339, "MB-339 PAN", "SNAPMF---------", "#1F4FA8",
+                Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Jet_MB339), mb339);
+            builder
+                .WithFaction(TkbEntityTypes.Jet_MB339, 3)
+                .WithCombat(TkbEntityTypes.Jet_MB339, c => { c.MaxHealth = 250; c.BlastSusceptibility = 0.9f; c.EyeHeight = 2.6f; c.SensorRange = 5000; })
+                .WithBehavior(TkbEntityTypes.Jet_MB339, Hrot.Map.Definitions.Behavior.BehaviorNames.PlaneSop)
+                .WithFlight(TkbEntityTypes.Jet_MB339, Fdp.Toolkit.Tkb.Domain.LocomotionClass.FixedWing, new FlightParamsDto
+                {
+                    MaxSpeedMps = 245f, CruiseSpeedMps = 165f, StallSpeedMps = 42f, MaxBankDeg = 60f, ClimbMps = 33f, TurnRateDeg = 20f,
+                    EnduranceSeconds = 7200f, ContactRadiusM = 1.5f, BodyRadiusM = 1.5f, BodyHeightM = 4f, HoverHeightM = 300f,
+                    AccelMps2 = 4f, MaxG = 7.3f, CornerSpeedMps = 115f, DragK = 0.12f, RollRateDeg = 200f,
+                    RotateSpeedMps = 50f, ApproachSpeedMps = 56f, GlideDeg = 3f, TakeOffRunM = 500f, LandingRunM = 420f, TaxiSpeedMps = 7f, TurnaroundSeconds = 900f,
+                })
+                .WithSignatures(TkbEntityTypes.Jet_MB339, Heard(JetRange, SoundSourceClass.Rotor))
+                .WithRadarCrossSection(TkbEntityTypes.Jet_MB339, 3f);
         }
 
         /// <summary>⭐ CE-1041 — an aircraft: master, visual, DIS, faction and its body geometry — no car kinematics, no brain.</summary>

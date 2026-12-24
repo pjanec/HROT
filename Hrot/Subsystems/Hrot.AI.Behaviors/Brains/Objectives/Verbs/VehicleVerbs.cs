@@ -46,6 +46,23 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
         }
     }
 
+    /// <summary>⭐ <c>CE-19001</c> — <c>SetDisplaySmoke</c>'s params: the entity, on or off, the colour ("#RRGGBB"; empty = its own).</summary>
+    public struct SetDisplaySmokeParams : IActionArgsCheck
+    {
+        public EntityLink Target;
+        public bool On;
+        public FixedString32 Color;
+        public SetDisplaySmokeParams() { Target = default; On = true; Color = default; }
+
+        public readonly string? Check(JsonObject args)
+        {
+            foreach (var (k, v) in args)
+                if (string.Equals(k, "color", StringComparison.OrdinalIgnoreCase) && v is JsonValue jv && jv.TryGetValue<string>(out var c) && c.Length > 0 && ScenarioVerbs.SmokeColour(c) == 0)
+                    return $"color '{c}' is not \"#RRGGBB\"";
+            return null;
+        }
+    }
+
     public static partial class ScenarioVerbs
     {
         // ═══════════════════════════════════════ HeadOut / SetVehicleLights (CE-4670, VA-3 / VA-4) ═══════════════════════════════════════
@@ -92,5 +109,21 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
             RuleAfterPhase.Run(world, self, w => VehicleRequests.SwitchLights(w, vehicle, discipline, self));
             return NodeStatus.Success;
         }
+
+        /// <summary>⭐ <c>CE-19001</c> (📄 docs/designs/air-show/DESIGN_Air_Show.md) — ASKS the node that moves the target to switch its coloured display smoke (<see cref="Fdp.Toolkit.Motion.DisplaySmoke.Request"/>). Instant: Success once asked. Failure: no such target, or no colour.</summary>
+        [SharedAiAction]
+        public static NodeStatus SetDisplaySmoke(ref SetDisplaySmokeParams p, ref VerbNoState s, Entity self, EntityRepository world)
+        {
+            var e = p.Target.Ref.Resolve(world);
+            if (e.IsNull || !world.IsAlive(e)) return Fail(world, self, "target not found");
+            string text = p.Color.ToString(); uint rgba = SmokeColour(text); bool on = p.On;
+            if (text.Length > 0 && rgba == 0) return Fail(world, self, $"color '{text}' is not #RRGGBB");
+            RuleAfterPhase.Run(world, self, w => Fdp.Toolkit.Motion.DisplaySmoke.Request(w, e, on, rgba, self));
+            return NodeStatus.Success;
+        }
+
+        /// <summary>"#RRGGBB" as 0xRRGGBBFF; 0 when it is none.</summary>
+        internal static uint SmokeColour(string text)
+            => text.Length == 7 && text[0] == '#' && uint.TryParse(text.AsSpan(1), System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out uint v) ? v << 8 | 0xFF : 0;
     }
 }

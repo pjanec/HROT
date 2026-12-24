@@ -25,17 +25,10 @@ namespace Fdp.Tests
     [ComponentId(240)]
     public struct NoRecordTestComponent { public int Value; }
 
-    [ComponentId(166)]
-    public struct Position
-    {
-        public float X, Y, Z;
-    }
-
-    [ComponentId(167)]
-    public struct Velocity
-    {
-        public float X, Y, Z;
-    }
+    // ⭐ CE-16024 — the shared Position (166) / Velocity (167) fixtures are GONE: their users take the
+    //   PRODUCTION SimTransform / SimVelocity. ⚠ Several test classes declare their OWN nested Position
+    //   or Velocity with a different id — those are untouched, and the COMPILER is what tells the two
+    //   apart (a name sweep cannot: "Position" alone matches 61 files, nearly all `stream.Position`).
 
     // ⭐ CE-16024 — the Health fixture (168) is GONE: its users take the PRODUCTION
     //   Fdp.Toolkit.Combat.Components.Health (float Current / Max). ⚠ This also removes a SHADOW —

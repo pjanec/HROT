@@ -26,6 +26,14 @@ namespace Fdp.Toolkit.Motion
         /// <summary>The flare begins with the wheels this high (m); it sinks no slower than this (m/s).</summary>
         public const float FlareM = 6f, FlareSinkMps = 0.8f;
 
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-14029</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §47, §48) — the share of an ASSISTED strip's length the glide aims
+        /// past its threshold: a carrier's wires, not a runway's 300 m <see cref="AimM"/>.
+        /// 🔒 Measured: with the land aim and the land flare, a jet crossed a 310 m deck's threshold **11.3 m high**, flared over her, was still
+        /// 2.9 m up at her bow and touched down **137 m PAST her, in the water**.
+        /// </summary>
+        public const float DeckAimShare = 0.25f;
+
         // ── the ground roll: a corner's speed, the taxi's acceleration and brakes, the nose wheel's rate, the aim ahead on the line ──
         private const float CornerMps = 3f, TaxiAccel = 1f, TaxiBrake = 2.5f, TurnRateDeg = 25f, PivotRateDeg = 15f, LookM = 10f, CornerM = 7f;
         /// <summary>The line-up point past the threshold; the steepest climb-out and descent (rise over run); half an attack plane's length and span (m).</summary>
@@ -323,9 +331,15 @@ namespace Fdp.Toolkit.Motion
         // ── the arrival ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
         private static Vector2 Gate(TerrainRunway r, int end) { var t = r.Threshold(end); return new Vector2(t.X, t.Y) - r.Heading(end) * GateM; }
+        /// <summary>⭐ <c>CE-14029</c> — how far past the threshold the glide aims ON THIS STRIP. Ashore <see cref="AimM"/>; on an ASSISTED strip
+        /// (a deck with wires — <c>LandingRunAvailable</c> exceeds her physical length) a quarter of her deck, so the touchdown is ON her and not
+        /// beyond her bow. ⭐ The mirror of <c>RollAccelOn</c>'s catapult.</summary>
+        private static float AimOn(TerrainRunway r)
+            => r.LandingRunAvailable > r.Length ? MathF.Min(AimM, MathF.Max(20f, (r.Length - LineUpM) * DeckAimShare)) : AimM;
+
         private static float GlideZ(TerrainRunway r, int end, float beforeThreshold, in FlightParams p)
-            => r.HeightAt(AimOf(r, end)) + MathF.Tan(p.Glide * Deg) * (beforeThreshold + AimM);
-        private static Vector2 AimOf(TerrainRunway r, int end) { var t = r.Threshold(end); return new Vector2(t.X, t.Y) + r.Heading(end) * AimM; }
+            => r.HeightAt(AimOf(r, end)) + MathF.Tan(p.Glide * Deg) * (beforeThreshold + AimOn(r));
+        private static Vector2 AimOf(TerrainRunway r, int end) { var t = r.Threshold(end); return new Vector2(t.X, t.Y) + r.Heading(end) * AimOn(r); }
 
         private static float PlanJoin(in MotionFrame f, TerrainRunway r, int end, float radius, out FieldProcedure join)
         {
@@ -378,7 +392,11 @@ namespace Fdp.Toolkit.Motion
             var at = OnLine(ref f, r, end, s.Speed * dt, dt);
             float along = r.ToLocal(at).X, before = end == 0 ? -along : along - r.Length;   // metres to the threshold (negative = past it)
             float ground = before > 0f ? rz : r.HeightAt(at), wheels = zWas - gear - ground;
-            bool flare = wheels < FlareM && before < AimM;
+            // ⭐⭐⭐ CE-14029 (§48) — ON A DECK THERE IS NO FLARE: an aircraft is flown ONTO it, not floated over it. 📐 Measured: the land flare
+            //   bleeds -4.1 → -2.6 → -0.9 m/s over a distance needing 300 m+ to settle, and her WHOLE deck from the threshold is 310 m, so it
+            //   touched down 137 m past her bow. ⭐ Holding the glide puts the wheels on at the aim point, which AimOn keeps inside her.
+            bool assisted = r.LandingRunAvailable > r.Length;
+            bool flare = !assisted && wheels < FlareM && before < AimOn(r);
             float zPath = GlideZ(r, end, before, in p), sinkMost = DescentSlope * s.Speed, z;
             if (flare)
             {
@@ -426,7 +444,22 @@ namespace Fdp.Toolkit.Motion
             {
                 s.Stage = FieldStage.TaxiIn; s.Leg = 0;
                 Vector3 spot = s.Spot; var q = new Vector2(spot.X, spot.Y);
-                if (!r.OnPad(q) || Airfields.Taken(f.World, f.Self, spot))
+                var deck = r.DeckSpots;
+                if (deck.Length > 0)
+                {
+                    // ⭐⭐⭐ CE-14029 (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §50) — A DECK PARKS ON THE SPOTS SHE DECLARES.
+                    //   🔴 Measured: a framed runway has NO pads (CE-14021), so OnPad is false for every point and this fell through to
+                    //   r.Spot(end, 0) — the LAND pad geometry, SpotOffset = 45 m off the centreline — while the loop below is `i < 2 * 0` and never
+                    //   ran. The aircraft landed on her, then taxied to y = 220 - 45 = 175, over her side and into the sea; her hull ends at 177.7.
+                    //   ⭐ CE-14013 gave her DeckSpots and taught the EQS to offer them; this teaches the MOTION MODEL to park on them.
+                    if (!InDeck(deck, q) || Airfields.Taken(f.World, f.Self, spot))
+                    {
+                        spot = deck[0];
+                        for (int i = 0; i < deck.Length; i++)
+                            if (!Airfields.Taken(f.World, f.Self, deck[i])) { spot = deck[i]; break; }
+                    }
+                }
+                else if (!r.OnPad(q) || Airfields.Taken(f.World, f.Self, spot))
                 {
                     spot = r.Spot(end, 0);
                     for (int i = 0; i < 2 * r.SpotsPerPad; i++)
@@ -442,6 +475,16 @@ namespace Fdp.Toolkit.Motion
         }
 
         /// <summary>Along the strip to abreast of its spot, straight across into it, then round to face the strip again: parked.</summary>
+        /// <summary>⭐ <c>CE-14029</c> — is this point one of the deck's DECLARED spots (within half a spot's pitch)? The deck's answer to
+        /// <c>TerrainRunway.OnPad</c>, which a framed runway can never satisfy because it has no pads (CE-14021).</summary>
+        private static bool InDeck(System.ReadOnlySpan<Vector3> deck, Vector2 q)
+        {
+            const float near2 = 12f * 12f;
+            for (int i = 0; i < deck.Length; i++)
+                if (Vector2.DistanceSquared(new Vector2(deck[i].X, deck[i].Y), q) <= near2) return true;
+            return false;
+        }
+
         private static void TaxiIn(ref MotionFrame f, ref FieldProcedure s, TerrainRunway r, in NavigationIntent intent, in FlightParams p, float dt)
         {
             var at = new Vector2(f.Transform.Position.X, f.Transform.Position.Y);
@@ -511,7 +554,11 @@ namespace Fdp.Toolkit.Motion
         /// <summary>Sets the body on its wheels at <paramref name="p"/>: on the runway's plane where it is paved, else on the ground.</summary>
         private static void Rest(ref MotionFrame f, TerrainRunway? r, Vector2 p, float yaw, float gear, float noseUp = 0f)
         {
-            float z = f.Ground(p.X, p.Y), pitch = 0f, roll = 0f;
+            // ⭐⭐⭐ CE-14029 (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §50) — THE SURFACE UNDER IT, her deck included, not the bare terrain.
+            //   🔴 Measured: her declared spots sit 26 m off the centreline, OUTSIDE her 30 m strip, and a framed runway has no pads (CE-14021), so
+            //   OnPaved is FALSE there and this rested the aircraft on f.Ground — the SEA. It landed on her, taxied to her spot, and fell through her
+            //   deck to z 0. ⭐ Exactly the CE-14004 / CE-14005 family, and f.Surface was added for it; ashore it answers the same terrain as before.
+            float z = f.Surface(p.X, p.Y, f.Transform.Position.Z), pitch = 0f, roll = 0f;
             if (r != null && r.OnPaved(p, 1f))
             {
                 z = r.HeightAt(p);
