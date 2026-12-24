@@ -11,7 +11,7 @@ related-designs:
 Found walking tutorial T19 (the carrier, CE-13183). **What changed** (ui `SpawnLevels.Apply` in `Fdp.Toolkits/NetworkSpawning/SpawnLevelRequest.cs`,
 the one birth-level place): an `OnLevel` level-0 birth (Add Entity's default) is born on the highest of — the ground · the water's surface
 (`TerrainWater.LevelAt`) · the highest floor of a framed building whose box holds the point (read from the frame's own world, the frame table from
-`FramePoses.Of(world, …)` so it works in Edit, where no tick fills `Doors.Frames`). An explicit level and `AboveLevel` are untouched.
+`FramePoses.Of(world, …)` so it works in Edit, where no tick fills `Doors.Frames`). `AboveLevel` level 0 (an aircraft placed airborne) is measured from the same surface — 30 m over the sea or her deck, not over the bed. An explicit level is untouched.
 
 **Why:** a ship placed on the sea was born on the sea bed (z −25) and drawn submerged in Edit; a UH-60 placed on her deck was born under her,
 never boarded, and was left behind when she sailed. Live after the change: carrier z 0, UH-60 at 19.54 on her deck.
