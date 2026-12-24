@@ -109,6 +109,26 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("if names 'nope'"));
     }
 
+    /// <summary>⭐ CE-19004 (acro) — <c>oneInstant</c>: a row comparing units with each other is not judged where their positions are read one after another (the cluster tier: no repository); the same row without it is, and breaks. 🔴 Red-proof: the skip left out ⇒ the first verdict is a FAIL.</summary>
+    [Fact]
+    public void CE19004_OneInstant_IsNotJudgedOnTheClusterTier()
+    {
+        const string json = """
+            { "runFor": 10, "expect": [{"name": "apart", "never": {"on": "close", "who": "*jet", "from": "*jet", "m": 9}, "oneInstant": true},
+                                       {"name": "apart, judged anyway", "never": {"on": "close", "who": "*jet", "from": "*jet", "m": 9}}] }
+            """;
+        var checks = Parse(json, out var problems);
+        Assert.Empty(problems);
+        var w = new FakeWorld().Unit("1 jet", 1, 0, 0).Unit("2 jet", 2, 5, 0);
+        w.Comps[1] = new JsonObject { ["SimTransform"] = new JsonObject { ["Position"] = new JsonArray(0, 0, 0) } }; w.Comps[2] = new JsonObject { ["SimTransform"] = new JsonObject { ["Position"] = new JsonArray(5, 0, 0) } };   // as a cluster node's dump writes them
+        Assert.Null(((IVerifyWorld)w).World);
+        var book = new ConditionBook(checks, w, 0);
+        book.Observe(0); book.Finish(10);
+        Assert.Equal(new[] { (true, "skipped"), (false, "never") }, book.Verdicts().Select(v => (v.Ok, v.Kind)));
+        Parse(json.Replace("true}", "3}"), out var bad);
+        Assert.Contains(bad, p => p.Contains("oneInstant is true or false"));
+    }
+
     /// <summary>
     /// ⭐ <c>CE-4693</c> <c>unless</c> — the mirror of <c>if</c>: the row is judged only when the named event did NOT happen, else <c>skipped</c>. Two outcomes
     /// keyed on one event (📌 <c>bl-river-crossing</c>: no charge ⇒ the bridge held; the charge ⇒ the fall). 🔴 Red-proof: drop the <c>Unless</c> term in

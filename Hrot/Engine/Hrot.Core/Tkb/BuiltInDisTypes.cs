@@ -82,6 +82,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Heli_MH6] = D(1, 2, 225, 25, 4, 1, 0),   // MH-6 Little Bird — SISO Special operations · MD 500/530 · MH-6
             [TkbEntityTypes.Heli_RAH66] = D(1, 2, 225, 20, 4, 0, 0),   // RAH-66 Comanche — SISO Attack helicopter · RAH-66
             [TkbEntityTypes.Plane_Cessna172] = D(1, 2, 225, 85, 11, 1, 0),   // Cessna 172 — SISO Civilian fixed wing small · single piston · Cessna 172 Skyhawk
+            [TkbEntityTypes.Jet_MB339] = D(1, 2, 106, 40, 200, 0, 0),   // MB-339 PAN — HROT Italy · Trainer · 200 = MB-339 (SISO's own row not looked up: the v37 file is not in the repo)
             [TkbEntityTypes.Heli_UH60] = D(1, 2, 225, 21, 2, 1, 0),   // UH-60A Black Hawk — SISO UH-60A Blackhawk
             [TkbEntityTypes.Jet_F16] = D(1, 2, 225, 1, 3, 3, 0),   // F-16C Fighting Falcon — SISO F-16C
             [TkbEntityTypes.Cargo_C130] = D(1, 2, 225, 4, 1, 23, 0),   // C-130H Hercules — SISO C-130H

@@ -74,6 +74,8 @@ namespace Hrot.SimHost.Tests
                 w.Add(new RouteWaypoint { Position = new Vector3(500f, 0f, 0f), HeightAgl = 60f });
                 w.Add(new RouteWaypoint { Position = new Vector3(900f, 200f, 0f), Kind = Fdp.Toolkit.Navigation.RouteWaypointKind.Ground,
                                           Hold = Fdp.Toolkit.Navigation.RouteHold.Seconds, HoldSeconds = 12.5f });
+                // ⭐ CE-19000 — an aerobatic figure and smoke
+                w.Add(new RouteWaypoint { Position = new Vector3(1200f, 0f, 500f), Figure = Fdp.Toolkit.Navigation.RouteFigure.Burst, FigureSizeM = 900f, FigureAngleDeg = -72f, Smoke = Fdp.Toolkit.Navigation.RouteSmoke.On, SmokeRgba = 0x009246FF });
             });
             var (_, fresh) = RoundTrip(plan);
             using (fresh)
@@ -84,6 +86,8 @@ namespace Hrot.SimHost.Tests
                 Assert.Equal((Fdp.Toolkit.Navigation.RouteWaypointKind.Pass, 60f, Fdp.Toolkit.Navigation.RouteHold.None, true),
                              (w[1].Kind, w[1].HeightAgl, w[1].Hold, w[1].HoldUnit.IsNone));
                 Assert.Equal((Fdp.Toolkit.Navigation.RouteHold.Seconds, 12.5f), (w[2].Hold, (float)(w[2].HoldSeconds)));
+                Assert.Equal((Fdp.Toolkit.Navigation.RouteFigure.Burst, 900f, -72f, Fdp.Toolkit.Navigation.RouteSmoke.On, 0x009246FFu), (w[3].Figure, w[3].FigureSizeM, w[3].FigureAngleDeg, w[3].Smoke, w[3].SmokeRgba));
+                Assert.Equal((Fdp.Toolkit.Navigation.RouteFigure.None, Fdp.Toolkit.Navigation.RouteSmoke.Keep), (w[1].Figure, w[1].Smoke));
             }
         }
 

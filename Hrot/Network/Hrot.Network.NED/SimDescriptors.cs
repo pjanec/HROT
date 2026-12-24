@@ -2610,6 +2610,41 @@ namespace Hrot.NED.Descriptors
         public byte FailedCanopies;
     }
 
+    // ⭐ CE-19001 (docs/designs/air-show/DESIGN_Air_Show.md) — an entity's coloured DISPLAY SMOKE (DisplaySmoke), the MUSCLE group's: the node that moves an aircraft switches it where it crosses a waypoint; every other node and the IG draw the trail. A picture only. On change; TransientLocal, so a late joiner has it. Ordinal 280.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityDisplaySmoke
+    {
+        [DdsKey]
+        public int EntityId;
+        // 1 = emitting.
+        public byte On;
+        // The colour now, 0xRRGGBBAA.
+        public uint Rgba;
+        // The entity's own colour, for a switch that names none.
+        public uint OwnRgba;
+        // Sim time (s) of the last change.
+        public double Since;
+    }
+
+    // ⭐ CE-19004 — an aircraft's place in a display formation (DisplaySlot), the BRAIN group's: how far behind along the shared line, to the left and above in the line's own frame (m). On change. Ordinal 281.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityDisplaySlot
+    {
+        [DdsKey]
+        public int EntityId;
+        public float BackM;
+        public float LeftM;
+        public float UpM;
+        // Sim time (s) the leader is at the first waypoint; 0 = at once.
+        public double StartAt;
+        // Metres higher while joining, another for each aircraft.
+        public float JoinUpM;
+    }
+
     /// <summary>⭐ CE-2510 — one row of <see cref="EntityMalfunctionReactions"/>, field for field the judge's 40-byte <c>MalfunctionReaction</c>.</summary>
     [DdsStruct]
     public partial struct DdsMalfunctionReaction
