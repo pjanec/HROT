@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-build-state: DESIGN
+build-state: BUILDING
 updated: 2026-12-24
-current-answer: §2 the approach · §5 the questions for the user (nothing is approved yet)
+current-answer: §2 the approach · §5 the decisions (approved, R-19000)
 stale-below: none
 related-designs:
   - ../air-attack/DESIGN_Air_Operations.md — OWNS an aircraft's route: waypoints, stops, the path it is compiled into (§5); this adds figures and smoke to a waypoint
@@ -93,7 +93,7 @@ sequenceDiagram
 | part | how | why |
 |---|---|---|
 | a figure | a choice on a waypoint: it starts there and ends heading for the next one; built once into an exact 3-D line with the wings' direction at every point | it can be drawn on the map before it is flown, timed, and flown the same every time |
-| its honesty | speed follows height gained and lost; a figure over the type's g, under its stall speed or under the safe height is refused when it is authored | exact must not mean impossible. A real loop is egg-shaped, tighter at the top where the aircraft is slow; so is this one |
+| its honesty | speed follows height gained and lost; a figure over the type's g, under its stall speed or under the safe height is refused when it is authored | exact must not mean impossible. A display loop is ROUND, so the g changes round it: about 5 at the bottom, near 0 over the top (⛔ corrected: this said "egg-shaped", which is how a loop flown at constant g looks) |
 | formation | every aircraft flies the SAME line, shifted by its slot and rolled with it | nobody chases a leader; spacing holds through a loop by construction |
 | crossings and splits | separate routes, one common time: each aircraft adjusts its speed on the way in to arrive on the second | an opposing pass works only if both are on time |
 | safety | the smallest distance between any two aircraft is computed for the whole programme before it is flown | the check the parachute team's rail does |
@@ -131,9 +131,11 @@ burst · half heart. ⏳ Later: the stall turn (it nearly stops in the air) and 
 | 4 | picking figures and smoke on a waypoint in the editor, the figure drawn as you choose (a mockup first) | a frame test |
 | 5 | the gateway: smoke out and in (S-4, S-5) | the gateway's lane |
 
-## 5. Questions for the user
+## 5. Decisions ✅ *(R-19000)*
 
-| # | question | lean |
+🔒 **User, `2026-12-24`, on the proposal with every lean below:** *"perfect, with demo scenario please"*.
+
+| # | question | decided |
 |---|---|---|
 | **AS-1** | exact figures, or free flying by the fighter steering? | ⭐ exact, checked against the aircraft's limits |
 | **AS-2** | how many aircraft? | ⭐ three first, five for the full show |
