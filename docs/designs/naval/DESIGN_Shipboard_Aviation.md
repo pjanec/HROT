@@ -1452,3 +1452,38 @@ because it never commits to the descent at all.
 
 ⛔ **The scenario is committed RED on purpose**, pinning CE-14029 with its probe rows, because a reproducing case is worth more than a tidy suite.
 ⭐ The rotary-wing recovery (§33, §37) lands on her correctly — so this is the **fixed wing's approach**, not carriers.
+
+## 42. CE-14029 — HALF FOUND AND FIXED: a ship is not an obstacle on her own flight deck *(`2026-12-24`, aero)*
+
+### 42.1 Why a returning jet held overhead for ever
+
+📐 `Airfields.Busy` walks the bodies and skips one only when it is **high above the strip** or **rides with** the asker:
+
+```
+if (MathF.Abs(l.Y) > r.HalfWidth + b.Radius || … || b.At.Z - r.HeightAt(p) > LowM) continue;
+if (!Riding.RidesWith(repo, self, b.E)) return true;
+```
+
+⛔ **The carrier fails both escapes on her own deck.** Her hull sits ON the strip — it runs down her centreline — and **BELOW** it (she is at z 0, her
+deck at 19.54), so `b.At.Z - r.HeightAt(p)` is **negative** and the height escape never fires. ⇒ `RidesWith` decides, and **an aircraft in the air
+does not ride with her** ⇒ her deck read as **permanently BUSY** and a returning jet sat in the circuit `AwaitingClearance` for 500 s.
+
+⭐⭐ **The asymmetry that hid it:** ON her deck the aircraft **does** ride with her, so `RidesWith` is true and a **TAKE-OFF cleared normally** —
+which is why §38 passed and nothing suggested the landing was blocked.
+
+⭐ **Fixed:** `Busy` skips the frame the runway belongs to. ⛔ Anything **else** aboard her — a parked aircraft — still makes her busy, which is the
+point of the test. ⭐ Land runways are untouched **by construction**: `r.Frame` is null there (**165 / 165** rails).
+
+### 42.2 ⚠ What it bought, and what is STILL RED
+
+| before | after |
+|---|---|
+| held above 100 m, never descended | ✅ **descends to the circuit, to deck height, and its model PUTS IT DOWN** |
+| | 🔴 but it **touches the water at t 219 s** on the way in, and does not end aboard her |
+
+⛔ **I did not guess at the rest.** The glide path is referenced to `r.HeightAt(…)`, which for a framed runway IS her deck, so the obvious suspect is
+already correct. ⭐ One candidate remains **unmeasured**: `FixedWingModel.Airfield.cs:109` settles a stopped aircraft against `f.Ground` — the bare
+terrain — where CE-14004 added `f.Surface` for exactly this family; ⚠ but that is a *settle-when-stopped* helper, not the approach trajectory, so it
+is a lead and not a diagnosis.
+
+⇒ **CE-14029 stays open with its half fixed and the scenario still RED**, pinning the water touch.
