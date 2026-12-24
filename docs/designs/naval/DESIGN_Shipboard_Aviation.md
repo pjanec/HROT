@@ -802,3 +802,23 @@ the island clearance, and `frame-platform` answering null. ✅ **48 / 48** acros
 
 ⏭ **What remains for slice B:** §18.5's `Fill`-side posing (per view, per thread — never the shared world), then `Airfields.Table` /
 `EqsRunway.Table` answering terrain ∪ framed, then the EQS rows (CE-14014…CE-14017) which only then become red-provable.
+
+## 20. AS-BUILT — the posing pass, built to §18.5's CORRECTED plan *(`2026-12-24`, aero)*
+
+⭐ `FramePose.Runway` — the POSED `TerrainRunway` of a frame whose layout declares one, **in the per-view per-thread table**, made inside
+`FramePoses.Fill` and re-posed on every refill.
+
+| | as built, and why it is this way |
+|---|---|
+| ⭐⭐ **in the table, not in `TerrainWorld.Runways`** | §18.5's correction: those tables are `[ThreadStatic]`, so one shared mutable runway re-posed from several of them would be **written by several threads at once** |
+| ⭐⭐ **the SAME object while the slot keeps the entity** | `Fill` already reuses `p.Pieces` that way; the runway follows it. ⇒ **a refill allocates no runway**, which is what the hot path needs (`Airfields.Table` is read every frame per air body) — ⭐ pinned by `Assert.Same(r0, r1)` across a move |
+| ⭐ **re-posed exactly when a pose changed** | `Fill` runs only when a stamp moved (§18.5 ①), so this is §18.2's *"once a tick"* with the *where* corrected |
+| ⛔ **a frame that declares none gets null** | railed with `frame-platform` beside the carrier in one table |
+
+**Gates:** rail `FrameReaderTests.CE14008_TheCarriersRunway_IsPosedInTheTable_AndFollowsHer` — her strip starts at world x 840…1150 at z 19.54, she
+sails 400 m and turns 90°, the thresholds follow to (1400, 340) … (1400, 650), her new centreline is on the strip and her old one is not, the
+runway object is the SAME instance, and it carries CE-14021's zero pads. ✅ **69 / 69** across `FrameReaderTests`, `TerrainRunwayTests`,
+`CarrySystemTests`. 🔴 **Red-proved:** the `Repose` call dropped from `Fill` ⇒ **1 failed / 39 passed**, only the new rail.
+
+⏭ **One piece left before the EQS rows:** `Airfields.Table` / `EqsRunway.Table` answering terrain ∪ the view's framed runways. ⚠ Both are on the
+hot path, so the combined list must be built in `Fill` too — ⛔ never per call.

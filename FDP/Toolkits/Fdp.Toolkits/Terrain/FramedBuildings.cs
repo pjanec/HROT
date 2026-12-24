@@ -245,6 +245,15 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>The template's pieces.</summary>
         public FramePieces Pieces;
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-14008</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §18.5) — the POSED runway of a frame whose layout declares one
+        /// (<see cref="FramePieces.Runway"/>, CE-14009); null for every other frame. ⭐ It lives HERE, in the per-view per-thread table, and NOT in
+        /// the shared <c>TerrainWorld.Runways</c>: those tables are <c>[ThreadStatic]</c>, so one shared mutable runway reposed from several of them
+        /// would be written by several threads at once. ⭐ Made once (while the table keeps this entity) and re-posed on every refill — i.e. exactly
+        /// when a pose changed, never per asker, so the hot path (<c>Airfields.Table</c>, read every frame per air body) allocates nothing.
+        /// </summary>
+        public TerrainRunway? Runway;
+
         /// <summary>The frame's heading (rad, counter-clockwise from the world's +X): where its +X points, level.</summary>
         public readonly float Yaw { get { var x = Vector3.Transform(Vector3.UnitX, Rotation); return MathF.Atan2(x.Y, x.X); } }
 
@@ -504,6 +513,13 @@ namespace Fdp.Toolkit.Terrain
                 Quaternion q = tr.Rotation;
                 p.Rotation = q.LengthSquared() > 1e-12f ? Quaternion.Normalize(q) : Quaternion.Identity;   // an unset rotation is level
                 p.Inverse = Quaternion.Conjugate(p.Rotation);
+                // ⭐⭐ CE-14008 (§18.5) — the framed runway: made once while this slot keeps this entity, re-posed on every refill
+                if (pieces.Runway is { } def)
+                {
+                    if (p.Runway is not { } made || made.Frame != e) p.Runway = new TerrainRunway(def.Label, e, def.LocalA, def.LocalB, def.Width);
+                    p.Runway!.Repose(in p);
+                }
+                else p.Runway = null;
                 PoseRamp(ref p, view, e, ref table._moving);
                 PoseArmour(ref p, view, e);
                 if (pieces.Local.Doors.Count > 0 || pieces.Local.Panels.Count > 0) table._doored = true;
