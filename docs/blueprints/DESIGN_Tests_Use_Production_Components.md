@@ -76,6 +76,31 @@ flowchart TD
 
 ⇒ ⭐ **The split is checkable by grep** (`new EntityRepository()` vs composing a kernel/node), so the mechanical majority can be done autonomously and the rest surfaced as a named list.
 
+## 4b. ⛔⛔ MEASURED EXCEPTION — **a SCENARIO ROUND-TRIP test may genuinely need a fixture**
+
+📌 **Found converting `ScenarioSaveLoadTests.RoundTrip_SimHost_EntitiesMatchAfterLoad` (`2026-12-24`), and it FAILED LOUDLY — `Expected: 3, Actual: 0`.**
+
+⚠ **My earlier justification was the WRONG QUESTION.** §4 said *"the serializer does not special-case `[BirthCritical]` / `[PerInstanceValue]`"* — measured, and true. ⛔ But the scenario layer special-cases `SimTransform` **BY NAME**: `ComponentJsonPath.FindKey(entity, "SimTransform")` (`ScenarioVariants.cs:213`, `Macros/MacroValidator.cs:214`), `PresetInPlace.cs:70`, `ScenarioProblems.cs:78`. ⇒ an entity whose only component is `SimTransform` does not round-trip the way a plain saved component does.
+
+⇒ ⛔⛔ **`SimTransform` is NOT a universal test vehicle.** It passed in `EditLoadClusterOpHandlerTests` and `EpisodeInjectionTests` (different load paths) and FAILED here — **unpredictable is the worst property a default can have.**
+
+### ⚠ And the search for areplacement found the real constraint
+
+| candidate | why not |
+|---|---|
+| `CoverClaim`, `WeaponAmmo` | `[DataPolicy(NoScenario)]` — **not saved to scenarios at all**, so nothing round-trips |
+| `SimTransform` | saved, but **special-cased by name** by the scenario layer |
+
+⇒ ⭐⭐ **A scenario round-trip test needs a component that is SAVED but carries NO scenario meaning — and that may not exist in production, because a saved production component exists precisely to carry scenario meaning.**
+
+### ⭐ The ruling this adds
+
+> **Scenario round-trip / save-load tests are a DECLARED EXCEPTION CATEGORY**: they may keep a fixture, because the thing they test is "an arbitrary saved component survives", and production has no arbitrary saved component.
+
+⭐ Their ids are allocated in `GlobalComponentIds.cs` like any other (the one-file rule), on the exception list, with the reason in the row. ⛔ They are NOT silently converted.
+
+📐 **State at this point:** `ScenarioSaveLoadTests` **reverted and left as a fixture**; `EditLoadClusterOpHandlerTests`, `ReferencePreviewHandlerTests`, `EpisodeLoadClusterOpHandlerTests`, `EpisodeInjectionTests` converted and green.
+
 ## 5. The rail
 
 ```
