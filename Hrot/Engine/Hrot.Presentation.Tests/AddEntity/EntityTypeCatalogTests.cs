@@ -150,6 +150,24 @@ public sealed class EntityTypeCatalogTests
         Assert.DoesNotContain(c, e => e.Group == GalleryGroups.OtherName && e.HasSide);   // the built-in TKB leaves nothing over
     }
 
+    // ⭐ CE-6616 (tutorial T14) — a WEAPON SYSTEM is listed in Add Entity, in the Weapon systems group: the explosive charge a man then carries
+    //   (Carries ▸ Add), the HMG, the mortar (DIS category 10) and the towed howitzer (5) — they were hidden "until the ui lane draws the class"
+    //   and the drawings exist (WeaponKits). 🔴 Red-proof (compiles): put `.HiddenFromPalette(type)` back in NedTkbCatalog.WeaponSystemType ⇒ no entry.
+    [Fact]
+    public void CE6616_AWeaponSystem_IsListedInAddEntity_UnderWeaponSystems()
+    {
+        var c = EntityTypeCatalog.Build(BuiltIn(), gallery: ShippedGallery());
+
+        foreach (long t in new[] { TkbEntityTypes.WeaponSystem_ExplosiveCharge, TkbEntityTypes.WeaponSystem_M2Hmg, TkbEntityTypes.WeaponSystem_Javelin,
+                                   TkbEntityTypes.WeaponSystem_Mortar81, TkbEntityTypes.WeaponSystem_Howitzer105 })
+        {
+            var e = Of(c, t);
+            Assert.Equal("Weapon systems", e.Group);
+            Assert.True(e.HasSide);                       // placed for a side, like a unit
+            Assert.Equal(PlacementToolKind.Point, e.Tool);
+        }
+    }
+
     [Fact]
     public void CE4142_GL1_MapGraphics_GoToTheirToolsGroup()
     {

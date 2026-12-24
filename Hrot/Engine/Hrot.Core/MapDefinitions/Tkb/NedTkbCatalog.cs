@@ -696,10 +696,10 @@ namespace Hrot.Map.Definitions.Tkb
                     c.Weapons.Add(weapon);
                 })
                 .WithWeaponSystem(type, ws)
-                .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type))   // ⭐ R-1067 — its BuiltInDisTypes row (guns 42, launchers 43, a mortar 10, a towed gun 5)
-                // ⭐ hidden from the Add Entity picker until the ui lane draws the class (WS-5: the stowed / deployed drawings and its
-                //   picker entries — a weapon has no 3-D family yet, Map3D S1). It is created by presets and scenarios meanwhile.
-                .HiddenFromPalette(type);
+                .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));   // ⭐ R-1067 — its BuiltInDisTypes row (guns 42, launchers 43, a mortar 10, a towed gun 5)
+                // ⭐ CE-6616 (tutorial T14) — LISTED in Add Entity (the Weapon systems group): it was hidden "until the ui lane draws the class"
+                //   (WS-5), and the drawings exist (WeaponKits: the charge, the HMG, the launchers …), so a person can place one — an explosive
+                //   charge at a man's feet, then Carries ▸ Add — exactly as scenarios do.
             if (report.Range > 0f)
                 builder.WithSignatures(type, new SignaturesDto { Acoustic = new AcousticSignatureDto
                     { FiringAudibleRange = report.Range, FiringClass = report.Class, DetonationAudibleRange = report.Burst,   // ⭐ CE-3278 — and its burst
