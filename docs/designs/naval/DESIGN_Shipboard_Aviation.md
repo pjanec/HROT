@@ -1655,3 +1655,39 @@ is one run, measured exactly. ⇒ the fix must make the touchdown land **on** he
 📌 The rollout, the Busy gate, the height reference and the circuit were all plausible, and three of the four were wrong. ⭐ **The trace named the
 defect in one run** — and it is none of them. 🔒 The lesson this lane keeps paying for: **when a behaviour is wrong, watch the behaviour**; reading
 the code that produces it ranks the suspects, it does not choose between them.
+
+## 48. ✅ AS-BUILT — CE-14029: an aircraft is flown ONTO a deck, and it lands on her *(`2026-12-24`, aero)*
+
+| | as built |
+|---|---|
+| `AimOn(r)` | how far past the threshold the glide aims: ashore `AimM` (**300 m**); on an **assisted** strip a quarter of her deck, floored at 20 m. ⛔ 300 m on a **310 m** deck aimed 10 m short of her bow |
+| the flare | ⛔ **none on an assisted strip** — `flare = !assisted && …`. A deck is flown onto, not floated over |
+
+### 48.1 🔴 Proven by the trace, not by the suite
+
+⚠ The scenario's verdict barely moved (water t 227 → 225.5), and on that alone I would have called the change dead — as I did the braking one
+(§43). ⭐ **The live trace says otherwise, exactly as predicted:**
+
+```
+BEFORE          t=215.3 x=1051 z=37.29   …  t=220.1 x=1419 z=22.48  …  t=221.7 x=1537 z=-11.37  air=0   ← 137 m past her bow, in the water
+AFTER           t=215.2 x=1024 z=26.91   …  t=216.8 x=1149 z=19.54  air=0                                ← ON HER DECK
+                                                      MIN z = 19.54 — it NEVER went below deck height
+```
+
+⭐ Touchdown **59 m past her stern threshold**, inside her 1090→1400 deck, at **exactly** deck height; and at x 1024 it is **10 m lower** than
+before, which is the smaller aim arriving. ⇒ 🔒 **the landing is FIXED and the trace proves it.** ✅ **165 / 165** land rails — the deck branch fires
+only when a strip declares more run than it has.
+
+### 48.2 ⚠ What still fails, and why it is a DIFFERENT defect
+
+⛔ The regression still breaks its realism row at **t 225.5** — **after** the touchdown this trace shows at t 216.8. ⇒ ⭐ **the aircraft lands on her
+and then something puts it in the water**, which fits `F3` (*put down*) passing while `F1` (*aboard her*) fails. ⭐ **The suspect is the TAXI-IN**:
+after the rollout it taxis to a parking spot, and a land-sized taxi on a 310 m deck can drive off her.
+
+⚠ **Not measured** — my sampler stops at `air=0`. ⇒ the next step is to sample **past** touchdown.
+
+### 48.3 🔒 The lesson, since it reverses §43's rule
+
+📌 §43 reverted a change because the scenario verdict did not move. ⭐ Here the verdict **also** did not move, and the change was **right** — the
+trace showed it. ⇒ **a scenario's pass/fail is not the only evidence; when a fix targets a measured quantity, measure THAT quantity.** ⛔ Had I
+applied §43's rule mechanically I would have reverted a correct fix.
