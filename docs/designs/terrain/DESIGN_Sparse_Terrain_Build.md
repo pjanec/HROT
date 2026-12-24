@@ -1151,3 +1151,11 @@ graph TD
 - Rails: `OuterAreasTests.CE5095_SteepCells_CloseTheOuter_AndTheRoadKeepsThemOpen`, `SparseTerrainFixtureTests.CE5095_TheRidge_IsCrossedByTrucksOnlyByItsRoads`,
   `…CE5095_TheCliff_IsMarkedAndCut_WhenTheSourceSeesIt`.
 
+**B6 ② fix `2026-12-24` (CE-5097) — a man coming in from the outer was held at the ring's outer edge** (`sp-walk-out-of-the-village`: FailedBlocked at x 6480).
+- 📐 Measured in an in-process editor: the fine mesh stops an agent radius (0.3 m) inside the ring's outer edge, and its 2 m search box still reaches the points
+  there; `ProjectToNavmesh` was fine-first, so it answered a snap 0.25–0.3 m off and never asked the outer. The walker's on-mesh guard
+  (`ManualMotion.KeepOnNavmesh`, tolerance 0.05 m; armed whenever avoidance changes his step — a lone man's own speed clamp is enough) then held him, and a
+  move with no replan fails after ~2 s.
+- ✅ As built: `DomainNavmeshProvider.ProjectToNavmesh` / `ProjectNear` in a ring take the NEARER of the two snaps. ⛔ Supersedes "in a ring: fine, then outer" (§11.2).
+- Rail: `SparseTerrainFixtureTests.CE5097_AManWalksFromTheOuterIntoTheVillage` (the whole navigation pipeline; the man needs a collider, or the guard never arms).
+

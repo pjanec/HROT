@@ -696,6 +696,84 @@ public sealed class SparseTerrainFixtureTests
     }
 
     /// <summary>
+    /// ⭐⭐ <c>CE-5097</c> — a MAN walks the planned route from the outer INTO the village: the bridge, the solver, the walker and the watchdog as a host runs them,
+    /// with the navmesh published so the walker's on-mesh guard works. He arrives. 📌 The defect (sp-walk-out-of-the-village): the fine mesh stops 0.3 m inside the
+    /// ring's outer edge, its search box still reached the points there and answered a snap 0.25 m off, the outer was never asked — the guard held him at x 6480
+    /// and the move ended FailedBlocked. Also: no point just inside any ring edge reads off the mesh while the outer has ground there.
+    /// 🔴 Red-proof: the fine mesh's snap taken first in a ring.
+    /// </summary>
+    [Fact]
+    public async System.Threading.Tasks.Task CE5097_AManWalksFromTheOuterIntoTheVillage()
+    {
+        var (w, _, nav) = await Imported();
+        const uint Man = (uint)NavLayerMask.Infantry;
+
+        // just inside a ring's outer edge, all round both insets: on the mesh
+        float ring = TerrainWorldMesh.InsetRingMetres(w);
+        foreach (var s in w.Insets)
+        {
+            var min = s.Min - new Vector2(ring - 0.1f); var max = s.Max + new Vector2(ring - 0.1f);
+            for (float x = min.X + 30f; x < max.X - 30f; x += 7f)
+            {
+                var p = At(w, x, min.Y);
+                if (!nav.Outer!.IsWalkable(p, Man) || TerrainWater.Of(w).Contains(new Vector2(p.X, p.Y))) continue;
+                Assert.True(nav.ProjectToNavmesh(p, out var on, Man), $"{p}");
+                Assert.InRange(Vector2.Distance(new(on.X, on.Y), new(p.X, p.Y)), 0f, 0.05f);
+            }
+        }
+
+        using var repo = new EntityRepository();
+        repo.RegisterComponent<CarKinem.Core.NavState>(); repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<SimVelocity>();
+        repo.RegisterComponent<CarKinem.Core.VehicleState>(); repo.RegisterComponent<CarKinem.Core.VehicleParams>(); repo.RegisterComponent<global::CarKinem.Spatial.SpatialGridData>();
+        repo.RegisterComponent<NavigationIntent>(); repo.RegisterComponent<NavigationApplied>(); repo.RegisterComponent<NavigationStatus>(); repo.RegisterComponent<global::CarKinem.Core.FrustrationTicks>();
+        repo.RegisterComponent<NavigationCorridorMuscle>(); repo.RegisterComponent<DoorState>(); repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>(); repo.RegisterComponent<global::CarKinem.Core.DoorPassage>(); repo.RegisterManagedComponent<TerrainObjectKey>();
+        repo.RegisterEvent<DoorCommandEvent>(); repo.RegisterEvent<PathfindingRequestEvent>(); repo.RegisterEvent<PathfindingResultEvent>(); repo.RegisterEvent<PathReplannedEvent>();
+        repo.RegisterEvent<NavigationPathDetailsResponseEvent>(); repo.RegisterEvent<MoveCompletedEvent>(); repo.RegisterEvent<MoveStartedEvent>(); repo.RegisterEvent<MoveBlockedEvent>(); repo.RegisterEvent<WaypointReachedEvent>();
+        repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1f });
+        repo.RegisterManagedComponent<TerrainWorld>(); repo.SetSingletonManaged(w);
+        repo.RegisterManagedComponent<INavmeshProvider>(); repo.SetSingletonManaged<INavmeshProvider>(nav);
+        using var results = new Fdp.Core.Collections.NativeArray<PathResult>(PathfindingBatchData.DefaultCapacity, Fdp.Core.Collections.Allocator.Persistent);
+        repo.SetSingleton(new PathfindingBatchData { Results = results });
+        using var pool = new CarKinem.Trajectory.TrajectoryPoolManager();
+        var bridge = new Fdp.Toolkit.Navigation.Systems.NavigationIntentBridgeSystem(pool, null);
+        var solver = new Fdp.Toolkit.Navigation.Systems.PathfindingSolverSystem(default, pool, nav, null);
+        var response = new Fdp.Toolkit.Navigation.EngineBacked.EngineBackedPathResponseSystem(new Fdp.Toolkit.Navigation.EngineBacked.EngineBackedPathRegistry(pool));
+        var spatial = new CarKinem.Systems.SpatialHashSystem();
+        var walk = new CarKinem.Systems.CarKinematicsSystem(pool);
+        var watch = new CarKinem.Systems.NavigationExecutionSystem();
+
+        var start = At(w, 6000.43f, 3600.75f);
+        var man = repo.CreateEntity();
+        repo.AddComponent(man, new CarKinem.Core.VehicleState());
+        repo.AddComponent(man, new SimTransform { Position = start, Rotation = Quaternion.Identity });
+        repo.SetAuthority<SimTransform>(man, true);
+        repo.AddComponent(man, new SimVelocity());
+        // ⭐ a body in the collider grid, as a unit has: his own collider makes avoidance run (and clamp his speed), which is what arms the on-mesh guard
+        repo.AddComponent(man, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 0.3f });
+        repo.AddComponent(man, CarKinem.Core.VehiclePresets.GetPreset(CarKinem.Core.VehicleClass.Pedestrian));
+        repo.AddComponent(man, new CarKinem.Core.NavState());
+        repo.AddComponent(man, new NavigationIntent());
+        repo.AddComponent(man, new NavigationStatus());
+        repo.AddComponent(man, new global::CarKinem.Core.FrustrationTicks());
+
+        const float Dt = 1f / 60f;
+        var status = NavigationResult.InProgress;
+        for (int i = 0; i < 60 * 240 && (i < 10 || status == NavigationResult.InProgress); i++)
+        {
+            repo.Tick();
+            if (i == 0)   // as MoveToLocation writes it: to the surface, fast, no replan
+                repo.SetComponent(man, new NavigationIntent { Mode = NavigationMode.PathToPoint, FinalDestination = new Vector3(7000, 4000, 0), ArrivalRadius = 5f,
+                    IntentId = 1, TargetSpeed = 15f, LayerMask = Man, Flags = (byte)NavigationConstants.FlagDestinationOnSurface });
+            bridge.Execute(repo, Dt); repo.Bus.SwapBuffers();
+            solver.Execute(repo, Dt); repo.FlushCommandBuffers(); repo.Bus.SwapBuffers();
+            response.Execute(repo, Dt); spatial.Execute(repo, Dt); walk.Execute(repo, Dt); watch.Execute(repo, Dt); repo.Bus.SwapBuffers();
+            status = repo.GetComponent<NavigationStatus>(man).Result;
+        }
+        var at = repo.GetComponent<SimTransform>(man).Position;
+        Assert.True(status == NavigationResult.Arrived, $"{status} at {at.X:0.00}, {at.Y:0.00}");
+    }
+
+    /// <summary>
     /// ⭐⭐ <c>CE-5095</c> / <c>CE-5096</c> — the steep store on land-mini: the ridge's 30° flanks are the vehicles' band, so the road over the PASS (and the narrow
     /// pass) gets a crossing link and a truck drives it ALONG THE ROAD; off the road no vehicle stands on a flank; a man walks both.
     /// 🔴 Red-proofs: the store not written; the crossing rule ignoring the steep band.
