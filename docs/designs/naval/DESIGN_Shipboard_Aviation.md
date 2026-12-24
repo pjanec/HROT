@@ -2489,3 +2489,39 @@ calls `Generate` directly.** 🔒 **It does NOT prove the live pipeline ever sol
 
 🔒 **That is the loop working**: a wrong account now costs one run and a paragraph, instead of a day and a wrong NOTE to another lane. ⛔ **Nothing has been built on
 any of the eight.**
+
+## 70. ✅ THE CONTROL — **the whole `ReturnToBase` pipeline WORKS ashore. The defect is specific to a DECK** *(`2026-12-24`, aero)*
+
+### 70.1 The control, found by T-1 rather than invented
+
+⭐ `scripts/find.sh` on `ReturnToBase` turned up the feature's own coverage — **this is what T-1 is for**, and I should have run it eight accounts ago:
+
+```
+ReturnToBaseTests                     12 / 12  PASS
+af-heli-park  (a LAND airfield)       PASS
+     F Dustoff 1 lands on the first free spot    (t 67.75 s)
+     F Dustoff 2 lands on the next one           (t 68.25 s)
+     R the parked A-10 is not touched · R never stands on the strip · R never lost
+```
+
+### 70.2 🔒 What it settles
+
+| | |
+|---|---|
+| ⛔ **candidate (a) is DEAD** — *"the parking sensor never answers"* | ⭐ **ashore it answers within ~68 s and TWO helicopters claim spots** through the identical `Choose` ⇒ `EqsChildSensor` ⇒ `FindParkingSpots` path. The brain-local child sensor pipeline **works** |
+| ⭐⭐ **the defect is SPECIFIC TO A FRAMED RUNWAY** | 🔒 same behaviour, same node, same template, same component — **a deck fails where a field succeeds** |
+| ⚠ **and it is not the template either** | 📐 my rail drives `Generate` **and both filter passes** against a moved deck and gets her spots ⇒ **template + filters are fine in isolation** |
+
+### 70.3 ⭐ So the question is now as small as it has been
+
+🔒 **What differs between the LIVE land ask (works) and the LIVE deck ask (never answers or never yields)?** ⭐ Both run the same node; the differences are
+exactly: **the runway is framed**, **the ship moves**, and **the spots are `DeckSpots` rather than generated pads**.
+
+⛔ **I am not naming a ninth account.** ⭐ The next step is a comparison in the same shape that has worked all evening: **run `af-heli-park` and the deck scenario
+with the same probes** (`DX5` "does it EVER claim", plus the behaviour probe) and diff the two tables. ⭐ One of the three differences will show.
+
+### 70.4 ⚠ The lesson, and it is an uncomfortable one
+
+📌 **`af-heli-park` existed the whole time.** 🔒 **T-1 — *"every feature has its own rails; FIND and RUN them FIRST"* — would have given me this control before the
+first hypothesis.** ⛔ Instead I ran eight accounts, four hand-rolled probes and a scratch build to arrive at a narrowing that **one existing green scenario
+delivers in 112 seconds.**
