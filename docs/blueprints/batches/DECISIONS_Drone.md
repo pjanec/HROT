@@ -11,6 +11,22 @@ related-designs:
 -->
 # DECISIONS — drone lane (newest first)
 
+## 7. `CE-18033` — a fire TEAM is not an entity, so *From the ORBAT…* cannot name one. Offer a team ROW, or change the tutorial?
+
+**Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-24`; the cause is verified, so this is only about which fix.**
+
+📐 **Measured in `tut-8a`:** every man's `UnitSubordinate.CommanderGuid` is the SQUAD; the team is a FIELD (`Designation: "TeamLeader"`, `FireTeam: "A"`). ⇒ ⛔ **there is no `A Team` entity**, the list is right to omit it, and ⚠ **drone's own earlier lean (*"the take wants A Team, the fan-out walks into it"*) was WRONG** — this roster is flat, so that recursion never applies. The tutorial lane's walk caught it.
+
+| option | | |
+|---|---|---|
+| ⭐⭐ **A (lean): offer the fire TEAM as a named row** in the entity list, resolved by `UnitSubordinate.FireTeam` | ⭐ no new entities, no model change — the data already marks it and `SquadManeuverRunner.TeamOf` already reads that field; the embark seam stays ONE (a selector, not a second path) | ⚠ a non-entity row in an entity list; worth a ruling-9 look first |
+| ⭐ **B: the tutorial uses a carrier that fits the squad** | ⭐ no code | ⛔ changes the tutorial's vehicle |
+| ⚠ **C: name four MEN one at a time** | ⭐ works today | ⛔ teaches the slow gesture the ORBAT path exists to replace |
+| ⛔ **D: make teams real entities** | — | ⛔ a model change for a tutorial's sake |
+
+⭐ **On A, drone builds it** (team row + collect by `FireTeam`, rails, red-proof: four men not nine, and a short carrier still refuses). ⭐ On B/C nothing is needed from drone.
+📄 [NOTE to the tutorial lane](NOTE_Drone_To_Tutorial_CE18033_Teams_Are_Not_Entities.md)
+
 ## 6. `CE-18022` — the map pick hands the form a MAN, so the unit fan-out never runs from the UI. How should a person name a UNIT?
 
 ✅ **DECIDED `2026-12-24` by the user — option ③, and drone builds it.** 🔒 User: *"let the unit be named from the orbat, implemrnt it yourself"* ⇒ ⭐ the person names the UNIT from the ORBAT; ⛔ **② (resolving a picked man up to his unit) is NOT taken** — it would make one click board nine and lose single-man boarding. ⚠ The ORBAT is ui's surface and drone was told to build it anyway: ⭐ cross-lane edit, named in the commit (lane protocol).
