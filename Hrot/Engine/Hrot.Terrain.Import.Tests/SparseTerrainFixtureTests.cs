@@ -410,7 +410,7 @@ public sealed class SparseTerrainFixtureTests
         var costs = new float[3];
         nav.PathCosts(a, new[] { b, village, out1 }, costs, 5000f, Man, null);
         Assert.InRange(costs[0], 2000f, 2600f);
-        Assert.True(costs[1] < 5000f, "into the village");
+        Assert.InRange(costs[1], 4000f, 5600f);   // into the village (the batch costs ~11 % over PathCost here)
         Assert.InRange(costs[2], 1000f, 2000f);
 
         // samples out on the outer: spread over the whole disc, on the ground
@@ -630,10 +630,9 @@ public sealed class SparseTerrainFixtureTests
         Assert.Contains(there, OverTheBridge);
         Assert.InRange(far, 4300f, 6200f);
         Planned(farm, village, Man, out _);
-        // ⚠ a truck does not cross the ridge on the outer mesh (B5: the pass's flanks at 20 m posts) — its crossing is asked from west of it
-        Vector3 west2 = At(w, 5000, 4000);
-        Planned(west2, farm, Truck, out var drive);
+        Planned(village, farm, Truck, out var drive);
         Assert.Contains(drive, OverTheBridge);
+        Vector3 west2 = At(w, 5000, 4000);
 
         // outer to outer across the village: through it, shorter than round it
         Vector3 before = At(w, 6000, 4000), after = At(w, 8000, 4000);
@@ -697,19 +696,68 @@ public sealed class SparseTerrainFixtureTests
     }
 
     /// <summary>
-    /// ⭐ B5 ③ — the narrow PASS (the 16 m notch in the 30° ridge): its road crosses no water, so the outer cuts nothing there and it has NO link; men walk it
-    /// (46°), vehicles cannot yet (20 m posts give the notch no flat cell). ⏳ The steep cut (B4 ⑤'s <c>steepest</c> byte) makes it a link, and then this rail
-    /// flips for the vehicle.
+    /// ⭐⭐ <c>CE-5095</c> / <c>CE-5096</c> — the steep store on land-mini: the ridge's 30° flanks are the vehicles' band, so the road over the PASS (and the narrow
+    /// pass) gets a crossing link and a truck drives it ALONG THE ROAD; off the road no vehicle stands on a flank; a man walks both.
+    /// 🔴 Red-proofs: the store not written; the crossing rule ignoring the steep band.
     /// </summary>
     [Fact]
-    public async System.Threading.Tasks.Task CE5096_TheNarrowPass_WaitsForTheSteepCut()
+    public async System.Threading.Tasks.Task CE5095_TheRidge_IsCrossedByTrucksOnlyByItsRoads()
     {
         var (w, _, nav) = await Imported();
-        float y = (float)(SparseLandMiniSynth.NotchY + SparseLandMiniSynth.Half), rx = (float)(SparseLandMiniSynth.RidgeX + SparseLandMiniSynth.Half);
-        Vector3 west = At(w, rx - 500, y), east = At(w, rx + 500, y);
-        Assert.DoesNotContain(CrossingLinks.For(w, w.Outer!.Roads!, w.Outer.Bridges), c => c.Path.Any(p => MathF.Abs(p.Y - y) < 1f && MathF.Abs(p.X - rx) < 300f));
-        Assert.True(nav.PathExists(west, east, (uint)NavLayerMask.Infantry));
-        _out.WriteLine($"notch: infantry {nav.PathCost(west, east, (uint)NavLayerMask.Infantry):0} m, vehicle {nav.PathCost(west, east, (uint)NavLayerMask.Vehicle):0} m ({nav.PathExists(west, east, (uint)NavLayerMask.Vehicle)})");
+        const uint Man = (uint)NavLayerMask.Infantry, Truck = (uint)NavLayerMask.Vehicle;
+        float rx = (float)(SparseLandMiniSynth.RidgeX + SparseLandMiniSynth.Half);   // the ridge's line, local
+        var steep = w.Outer!.Steep!;
+        int At1(float v) => (int)MathF.Floor((v - steep.Origin.X) / steep.CellSize);
+        Assert.InRange(steep[At1(rx + 100), At1(5500)], 25, 35);   // a flank (30°)
+
+        // the failing case: a truck from 6300 to 5800 goes through the pass, along the road
+        Vector3 east = At(w, 6300, 4000), top = At(w, 5800, 4000);
+        var path = new NavWaypoint[512];
+        foreach (uint mask in new[] { Truck, Man })
+        {
+            Assert.True(nav.PathExists(east, top, mask), $"through the pass ({mask})");
+            Assert.InRange(nav.PathCost(east, top, mask), 495f, 560f);
+            int n = nav.PlanPath(east, top, path, mask);
+            Assert.All(path.Take(n), p => Assert.InRange(p.Position.Y, 3985f, 4015f));
+        }
+        Vector3 flank = At(w, 5830, 4100);
+        Assert.False(nav.IsWalkable(flank, Truck), "no vehicle on the flank off the road");
+        Assert.True(nav.IsWalkable(flank, Man));
+
+        // the narrow pass: a link on its road, a truck through it
+        float y = (float)(SparseLandMiniSynth.NotchY + SparseLandMiniSynth.Half);
+        Vector3 w2 = At(w, rx - 500, y), e2 = At(w, rx + 500, y);
+        Assert.Contains(CrossingLinks.For(w, w.Outer!.Roads!, w.Outer.Bridges), c => c.Path.Any(p => MathF.Abs(p.Y - y) < 1f && MathF.Abs(p.X - rx) < 300f));
+        foreach (uint mask in new[] { Truck, Man }) Assert.True(nav.PathExists(w2, e2, mask), $"the narrow pass ({mask})");
+        Assert.InRange(nav.PathCost(w2, e2, Truck), 990f, 1080f);
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-5095</c> (§17 B4 ⑤'s gate) — the 12 m cliff: with the outer heights sampled at 10 m the store marks its cells over 46° and the outer mesh cuts them
+    /// (the 20 m posts alone show 31°, which the committed set's 20 m source also does: the vehicles' band, a man walks it).
+    /// 🔴 Red-proofs: the source read at the posts' resolution; the cut ignoring the store.
+    /// </summary>
+    [Fact]
+    public async System.Threading.Tasks.Task CE5095_TheCliff_IsMarkedAndCut_WhenTheSourceSeesIt()
+    {
+        using var env = new Env();
+        string set = Path.Combine(env.Root, "set");
+        Assert.Empty(SparseLandMiniSynth.Write(set, TextWriter.Null, outerSourceCellM: 10));
+        string folder = await env.Importer().ImportAsync(set, "land-mini", false, null, default);
+        Assert.True(File.Exists(Path.Combine(folder, "land-mini.outer.steep")));
+        Assert.Contains("land-mini.outer.steep", File.ReadAllText(Path.Combine(folder, "land-mini.world.geojson")));
+        var w = Env.Load(folder, "land-mini");
+        var steep = w.Outer!.Steep!;
+        // the cliff runs along y = CliffY, tapering over 200 m at both ends
+        int row = (int)MathF.Floor(((float)(SparseLandMiniSynth.CliffY + SparseLandMiniSynth.Half) - 5f - steep.Origin.Y) / steep.CellSize);
+        int cells = 0;
+        for (float x = (float)(SparseLandMiniSynth.CliffMinX + SparseLandMiniSynth.Half) + 220f; x < SparseLandMiniSynth.CliffMaxX + SparseLandMiniSynth.Half - 220; x += 20f, cells++)
+        {
+            int c = (int)MathF.Floor((x - steep.Origin.X) / steep.CellSize);
+            Assert.True(steep[c, row] > TerrainSteepGrid.InfantryCutDegrees, $"the cliff at x {x}: {steep[c, row]}°");
+            Assert.True(TerrainWorldMesh.OuterCellCut(w, c, row), "cut");
+        }
+        Assert.True(cells > 60);
     }
 
     /// <summary>

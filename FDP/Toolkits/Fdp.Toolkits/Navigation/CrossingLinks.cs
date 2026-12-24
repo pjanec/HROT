@@ -103,7 +103,9 @@ namespace Fdp.Toolkit.Navigation
                     int c = (int)MathF.Floor((p.X - g.Origin.X) / cell), r = (int)MathF.Floor((p.Y - g.Origin.Y) / cell);
                     bool away = c < 0 || r < 0 || c >= g.Cols - 1 || r >= g.Rows - 1 || InAnInset(world, p);
                     if (away) { open = -1; run = false; wet = false; continue; }
-                    if (TerrainWorldMesh.OuterCellCut(world, c, r))
+                    // ⭐ CE-5095 — a cell steeper than a vehicle's limit is closed to vehicles whatever its posts say: the road over it needs a link too
+                    //   (measured: the pass road at 20 m posts is over 20° and no area stamp brings a dropped span back)
+                    if (TerrainWorldMesh.OuterCellCut(world, c, r) || (outer.Steep is { } steep && steep[c, r] > TerrainSteepGrid.VehicleLimitDegrees))
                     {
                         run = open >= 0;
                         var corner = g.Origin + new Vector2(c * cell, r * cell);

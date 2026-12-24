@@ -185,9 +185,17 @@ public sealed partial class TerrainImporter
         rep.Absorb(part);
         string outerFile = $"{job.Name}.outer{TerrainHeightGrid.StoreSuffix}";
         HeightStage.Write(outer, Path.Combine(job.Folder, outerFile), rep);   // last: the report's height posts are the outer's
+        // ⑤ the steepest source slope per outer cell: the carved fine grids under the insets and their rings, the outer's source (at its own resolution) elsewhere
+        string? steepFile = null;
+        if (SteepStage.Measure(job.Set, layout.Outer.Heights, grids.Select(g => g.Posts).ToList(), outer, job.SwX, job.SwY, job.Cancel) is { } steep)
+        {
+            steepFile = $"{job.Name}.outer{TerrainSteepGrid.StoreSuffix}";
+            using var store = File.Create(Path.Combine(job.Folder, steepFile));
+            steep.WriteStore(store);
+        }
         job.Stage("outer");
 
-        var sparse = new SparseGround(layout.RingM, outerFile, stores);
+        var sparse = new SparseGround(layout.RingM, outerFile, stores, steepFile);
         var stored = Composed(job, sparse);
         // ⭐ D8 (R-5077) — a deck no inset holds is BUILT too: planned on the composed ground (a deck the insets' plans already laid covers this one's middle)
         if (job.Net is string net)

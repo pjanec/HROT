@@ -1119,8 +1119,35 @@ graph TD
 | `PathCosts` | targets behind one ring: one search from the start over its portals, then one per distinct likeliest portal (≤ 8) over all targets; inset → inset one by one | ⚠ costs run up to ~8 % above `PathCost` (the search tree over huge coarse polygons); an outer target whose line crosses an inset keeps the ROUND cost |
 | caps | a route ≤ 8 192 waypoints; a short caller span gets the route's head; `RoutePlanner.MaxNavWaypoints` 128 → 1 024 (a field, no stack buffer) | — |
 
-- ⚠ **Measured: a TRUCK does not cross the ridge on the outer mesh** — 📐 land-mini, (6300,4000) → (5800,4000) has no vehicle path, though the wide pass is there: its
-  flanks are 30° across 26 m at 20 m posts, and only the road's own row of posts is levelled. Village → farm is found for men; a truck crosses it on the ROAD graph
-  (`RoutePlanner`) or from west of the ridge. Same family as the notch (B4 ⑤'s store).
+- ✅ SUPERSEDED the same day by "B4 ⑤" below: a truck crosses the ridge along its roads.
 - ⚠ Two ends in ONE inset whose fine mesh is split (the bridge outside the inset) are not joined through the outer.
 - Rail: `SparseTerrainFixtureTests.CE5097_RoutesBetweenAnInsetAndTheOuter_GoThroughThePortals` (0 B warm).
+
+**B4 ⑤ + the §16 steep rules, as-built `2026-12-24` (CE-5095, CE-5096).**
+
+```mermaid
+graph TD
+  Src["carved fine grids (insets ⊕ rings) + the outer's SOURCE heights"] --> M["SteepStage (importer)"]
+  M -->|"only if a cell is over 20°"| F["&lt;n&gt;.outer.steep · hrot.outer.steep"]
+  F --> P["TerrainWorldParser → OuterGround.Steep (TerrainSteepGrid)"]
+  P --> C["OuterCellCut: over 46° cut"]
+  P --> A["OuterAreas: 20–46° = SteepArea (37), before the streets"]
+  P --> X["CrossingLinks.For: cut OR over 20° ⇒ the road gets a link"]
+  A --> Q["DoorAwareQueryFilter: SteepArea closed to vehicles"]
+```
+*Caption: one store, three readers; the thresholds are `TerrainSteepGrid`'s two constants, which the outer bake recipe uses too.*
+
+| what | as built | ⚠ deviation, and why |
+|---|---|---|
+| the store | one byte per OUTER cell (whole degrees, saturating 90), header `HRTP`; a sample quad counts for every cell it covers, the steeper of its two triangles | written ONLY when a cell is over 20° (a flat or sea terrain's files are unchanged); importer revision 12 |
+| the source | the carved fine grid where an inset ⊕ ring has one, else the outer input's own samples at THEIR resolution | ⚠ `InputSetChecks` demanded the outer heights' cell = the layout's `cellM`; it now allows FINER (§12's own box-mean rule needs it) |
+| vehicles | the band area AND a crossing link wherever a road is over a 20°+ cell | ⭐ measured: the area alone leaves the pass road closed — the 20 m posts are over 20° there, and stamping an area never brings a dropped span back |
+| the cliff | 📐 `sparse-land-mini`'s outer SOURCE is 20 m: the 12 m cliff reads 31° (vehicles closed, men walk it). From a 10 m source it reads over 46° and is cut | the committed set is unchanged; the cliff rail imports a 10 m-source set (`SparseLandMiniSynth.Write(…, outerSourceCellM: 10)`) |
+
+- ⚠ A byte is the MAXIMUM over the cell: on real 1 m data a single ditch or kerb closes its 20 m ring cell to vehicles (over 46°, to everyone). Watch the first real
+  import; a percentile is the fallback.
+- ⚠ A road over steep ground gets no link when its run meets a junction before open ground (the crossing rule's existing limit).
+- ✅ Land-mini: a truck goes (6300,4000) → (5800,4000) through the pass along the road; the narrow pass has its link; village → farm works for trucks.
+- Rails: `OuterAreasTests.CE5095_SteepCells_CloseTheOuter_AndTheRoadKeepsThemOpen`, `SparseTerrainFixtureTests.CE5095_TheRidge_IsCrossedByTrucksOnlyByItsRoads`,
+  `…CE5095_TheCliff_IsMarkedAndCut_WhenTheSourceSeesIt`.
+
