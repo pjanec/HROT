@@ -6,13 +6,12 @@ namespace Hrot.Tools.TerrainSynth;
 /// ⭐ <c>CE-5091</c> (docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §6, stage B0) — the LIGHT land test terrain for sparse terrain: an 8 × 8 km COARSE land
 /// (rolling hills, a north–south RIDGE with ONE pass, a river with ONE road BRIDGE and ONE FORD, a woods band) and ONE 1 × 1 km fine INSET east of the ridge (a crossroads
 /// on a low hill). A convoy from the west edge must cross the river (bridge or ford) and the ridge (the pass) to reach the inset — every stage B2–B6 has a situation here.
-/// ⭐ Until the importer knows insets (B4) the set is written in TWO parts: <c>--part inset</c> (the inset's 1 km at 1 m — imports today) and <c>--part outer</c> (the whole
-/// 8 km at 20 m — the coarse measurements); <c>insets.json</c> beside them names the future layout.
+/// ⭐ CE-5095 (B4 ①) — written as ONE input set with a manifest <c>layout</c> (§12): the outer's 8 km at 20 m, each inset ⊕ <see cref="RingM"/> at 1 m, the features once.
 /// </summary>
 public static class SparseLandMiniSynth
 {
     public const string Name = "sparse-land-mini";
-    public const double Half = 4000, OuterCell = 20, InsetCell = 1;
+    public const double Half = 4000, OuterCell = 20, InsetCell = 1, RingM = 100;
     /// <summary>The inset (input frame).</summary>
     public const double InsetMinX = 2500, InsetMinY = -500, InsetMaxX = 3500, InsetMaxY = 500;
     /// <summary>⭐ the SECOND inset — B3's two insets, B6's inset-to-inset route; ⭐ pass 4: placed ACROSS the river, so the river crosses its edges and its ring
@@ -46,7 +45,7 @@ public static class SparseLandMiniSynth
         if (Math.Abs(y) < PassHalfWidth) ridge = Math.Min(ridge, PassTop);
         if (Math.Abs(y - NotchY) < NotchHalf) ridge = Math.Min(ridge, PassTop);
         h += ridge;
-        if (x >= CliffMinX && x <= CliffMaxX && y < CliffY) h -= CliffDrop * Math.Clamp((CliffY - y) / 2.0, 0, 1);   // the step, over 2 m
+        if (x >= CliffMinX && x <= CliffMaxX && y < CliffY) h -= CliffDrop * Math.Clamp((CliffY - y) / 2.0, 0, 1) * Math.Clamp((x - CliffMinX) / 200.0, 0, 1) * Math.Clamp((CliffMaxX - x) / 200.0, 0, 1);   // the step, over 2 m; ⭐ Z1 — it tapers out over 200 m at both ends, so the cliff can be walked ROUND (it was a closed pit)
         // the inset's low hill
         double ix = (InsetMinX + InsetMaxX) / 2, iy = (InsetMinY + InsetMaxY) / 2;
         double q = Math.Sqrt((x - ix) * (x - ix) + (y - iy) * (y - iy)) / 450;
@@ -105,41 +104,50 @@ public static class SparseLandMiniSynth
         return list;
     }
 
-    /// <summary>Writes one part (<c>inset</c> or <c>outer</c>) to <paramref name="dir"/>, and <c>insets.json</c> naming the future layout.</summary>
-    public static IReadOnlyList<string> Write(string dir, TextWriter log, string part)
+    /// <summary>The set's layout: the outer and the two insets.</summary>
+    public static SetLayout Layout() => new(
+        new LayoutPart(-Half, -Half, Half, Half, OuterCell, InputSetLayout.OuterHeights), RingM,
+        new[]
+        {
+            new LayoutInset("village", InsetMinX, InsetMinY, InsetMaxX, InsetMaxY, InsetCell, InputSetLayout.InsetHeights("village")),
+            new LayoutInset("farm", FarmMinX, FarmMinY, FarmMaxX, FarmMaxY, InsetCell, InputSetLayout.InsetHeights("farm")),
+        });
+
+    // one grid of the ground, north row first: the part's bounds widened by ring
+    private static void WriteHeights(string dir, LayoutPart p, double ring, UtmFrame frame)
+    {
+        double minX = p.MinX - ring, minY = p.MinY - ring, cell = p.CellM;
+        int cols = (int)Math.Round((p.MaxX + ring - minX) / cell) + 1, rows = (int)Math.Round((p.MaxY + ring - minY) / cell) + 1;
+        using var hw = new HeightsWriter(Path.Combine(dir, p.Heights), new HeightsInfo(minX, minY, cell, cols, rows, frame));
+        var row = new float[cols];
+        for (int r = 0; r < rows; r++)
+        {
+            double y = minY + (rows - 1 - r) * cell;
+            for (int c = 0; c < cols; c++) row[c] = Height(minX + c * cell, y);
+            hw.WriteRow(row);
+        }
+    }
+
+    /// <summary>Writes the whole sparse set to <paramref name="dir"/> and returns the format checks' findings.</summary>
+    public static IReadOnlyList<string> Write(string dir, TextWriter log)
     {
         Directory.CreateDirectory(dir);
-        bool farm = part == "farm", inset = part == "inset" || farm;
-        double minX = farm ? FarmMinX : inset ? InsetMinX : -Half, minY = farm ? FarmMinY : inset ? InsetMinY : -Half, maxX = farm ? FarmMaxX : inset ? InsetMaxX : Half, maxY = farm ? FarmMaxY : inset ? InsetMaxY : Half, cell = inset ? InsetCell : OuterCell;
         var frame = new UtmFrame(33, false, 500000, 5550000);
-        int cols = (int)Math.Round((maxX - minX) / cell) + 1, rows = (int)Math.Round((maxY - minY) / cell) + 1;
-        using (var hw = new HeightsWriter(Path.Combine(dir, "heights"), new HeightsInfo(minX, minY, cell, cols, rows, frame)))
-        {
-            var row = new float[cols];
-            for (int r = 0; r < rows; r++)
-            {
-                double y = minY + (rows - 1 - r) * cell;
-                for (int c = 0; c < cols; c++) row[c] = Height(minX + c * cell, y);
-                hw.WriteRow(row);
-            }
-        }
-        GeoJsonWriter.WriteBuildings(Path.Combine(dir, InputSetLayout.Buildings),
-            Buildings().Where(b => !inset || b.Footprint.All(p => p.X >= minX && p.X <= maxX && p.Y >= minY && p.Y <= maxY)).ToList());   // an inset part keeps only what lies wholly inside it
+        var layout = Layout();
+        WriteHeights(dir, layout.Outer, 0, frame);
+        foreach (var inset in layout.Insets) WriteHeights(dir, inset, layout.RingM, frame);
+        GeoJsonWriter.WriteBuildings(Path.Combine(dir, InputSetLayout.Buildings), Buildings());
         GeoJsonWriter.WriteUnassigned(Path.Combine(dir, InputSetLayout.Unassigned), new List<Opening>());
         TreesCsv.Write(Path.Combine(dir, InputSetLayout.Trees), new List<(double, double, double)>());
         GeoJsonWriter.WriteWalls(Path.Combine(dir, InputSetLayout.Walls), new List<WallFeature>(), "none");
-        GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Water), Water());   // ⭐ pass 4 — every part: the farm inset straddles the river
-        if (!inset) GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Woods), Woods());
-        var roads = Roads().Select(r => (r.Class, (IReadOnlyList<(double X, double Y)>)r.Points.Where(p => !inset || (p.X >= minX && p.X <= maxX && p.Y >= minY && p.Y <= maxY)).ToList()))
-                           .Where(r => r.Item2.Count >= 2).ToList();
-        var net = RoadNetwork.FromPolylines(SynthProfile.Tiny, roads, (a, b) => a.Y == BridgeY && b.Y == BridgeY && Math.Abs(a.X - (RiverX(BridgeY) - 200)) < 1 && Math.Abs(b.X - (RiverX(BridgeY) + 200)) < 1);   // the river crossing is the bridge
+        GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Water), Water());
+        GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Woods), Woods());
+        var net = RoadNetwork.FromPolylines(SynthProfile.Tiny, Roads(), (a, b) => a.Y == BridgeY && b.Y == BridgeY && Math.Abs(a.X - (RiverX(BridgeY) - 200)) < 1 && Math.Abs(b.X - (RiverX(BridgeY) + 200)) < 1);   // the river crossing is the bridge
         string rd = Path.Combine(dir, "roads");
         SumoWriter.WritePlain(net, rd);
         SumoWriter.TryNetconvert(rd, log);
-        Manifest.Write(dir, new ManifestHead(Name + (farm ? "-farm" : inset ? "-inset" : "-outer"), frame, minX, minY, maxX, maxY), "generator",
-            w => { w.WriteString("name", Name); w.WriteString("part", part); w.WriteString("design", "docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §6"); });
-        File.WriteAllText(Path.Combine(dir, "insets.json"), System.FormattableString.Invariant(
-            $"{{ \"outer\": {{ \"bounds\": [{-Half}, {-Half}, {Half}, {Half}], \"cellM\": {OuterCell} }}, \"insets\": [ {{ \"name\": \"village\", \"bounds\": [{InsetMinX}, {InsetMinY}, {InsetMaxX}, {InsetMaxY}], \"cellM\": {InsetCell} }}, {{ \"name\": \"farm\", \"bounds\": [{FarmMinX}, {FarmMinY}, {FarmMaxX}, {FarmMaxY}], \"cellM\": {InsetCell} }} ] }}\n"));
+        Manifest.Write(dir, new ManifestHead(Name, frame, -Half, -Half, Half, Half) { Layout = layout }, "generator",
+            w => { w.WriteString("name", Name); w.WriteString("design", "docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §6"); });
         return InputSetChecks.Check(dir);
     }
 }

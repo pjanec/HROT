@@ -28,13 +28,9 @@ namespace Hrot.Editor.DebugApi
                     },
                 },
                 // The perception grid (sight queries) — the grid this key always described; CE-3018 places it over the terrain.
-                ["spatialGrid"]  = GridJson(Fdp.Toolkit.Terrain.TerrainGridCoverage.PerceptionGrid(terrain),
-                                            Fdp.Toolkit.Perception.PerceptionConstants.LocalGridWidth,
-                                            Fdp.Toolkit.Perception.PerceptionConstants.LocalGridHeight),
+                ["spatialGrid"]  = GridJson(Fdp.Toolkit.Terrain.TerrainGridCoverage.PerceptionGrid(terrain)),
                 // The collider (vehicle avoidance) grid — rebased the same way.
-                ["colliderGrid"] = GridJson(Fdp.Toolkit.Terrain.TerrainGridCoverage.ColliderGrid(terrain),
-                                            global::CarKinem.Spatial.SpatialHashConstants.GridWidth,
-                                            global::CarKinem.Spatial.SpatialHashConstants.GridHeight),
+                ["colliderGrid"] = GridJson(Fdp.Toolkit.Terrain.TerrainGridCoverage.ColliderGrid(terrain)),
                 // ⭐ CE-3075 — an unloaded terrain leaves an EMPTY, unnamed world (flat ground): report it as no terrain.
                 ["terrain"] = terrain == null || string.IsNullOrEmpty(terrain.Name) ? JsonValue.Create<object?>(null) : new JsonObject
                 {
@@ -53,19 +49,19 @@ namespace Hrot.Editor.DebugApi
             };
         }
 
-        private static JsonObject GridJson(Fdp.Toolkit.Terrain.GridGeometry g, int width, int height) => new()
+        private static JsonObject GridJson(Fdp.Toolkit.Terrain.GridGeometry g) => new()
         {
             ["cellSize"] = g.CellSize,
             ["originX"]  = g.OriginX,
             ["originY"]  = g.OriginY,
-            ["width"]    = width,
-            ["height"]   = height,
+            ["width"]    = g.Width,
+            ["height"]   = g.Height,
             ["extent"]   = new JsonObject
             {
                 ["minX"] = g.OriginX,
-                ["maxX"] = g.OriginX + width * g.CellSize,
+                ["maxX"] = g.OriginX + g.Width * g.CellSize,
                 ["minY"] = g.OriginY,
-                ["maxY"] = g.OriginY + height * g.CellSize,
+                ["maxY"] = g.OriginY + g.Height * g.CellSize,
             },
         };
 

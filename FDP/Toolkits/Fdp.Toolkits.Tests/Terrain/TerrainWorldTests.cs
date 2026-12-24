@@ -260,6 +260,55 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(GroundAt(120, 20));     // under the deck: the garage's ground floor
         }
 
+        // ── CE-6614 (R-4438): the ground is cut at the WATER'S EDGE, never dropped by the cell whose centre is wet ──────
+
+        /// <summary>A 20 m world on a 2 m grid whose water edge runs at <paramref name="waterTop"/> — THROUGH the row of cells y 10..12, never along a cell boundary.</summary>
+        private static (Vector3[] V, int[] I) ShoreMesh(string waterTop)
+        {
+            string world = """
+            {
+              "type": "FeatureCollection",
+              "hrot": { "schemaVersion": 1, "bounds": [0, 0, 20, 20], "groundZ": 0 },
+              "features": [
+                { "type": "Feature", "properties": { "kind": "surface", "surface": "water" },
+                  "geometry": { "type": "Polygon", "coordinates": [[[0,0],[20,0],[20,TOP],[0,TOP],[0,0]]] } }
+              ]
+            }
+            """.Replace("TOP", waterTop, StringComparison.Ordinal);
+            TerrainWorldMesh.Build(TerrainWorldParser.Parse(world), out var v, out var i, cellSize: 2f);
+            return (v, i);
+        }
+
+        private static bool GroundAtIn(Vector3[] v, int[] idx, float x, float y)
+        {
+            for (int t = 0; t < idx.Length; t += 3)
+            {
+                var a = v[idx[t]]; var b = v[idx[t + 1]]; var c = v[idx[t + 2]];
+                if (a.Z != 0f || b.Z != 0f || c.Z != 0f) continue;
+                if (PolygonMath.HeightOnTriangle(x, y, a, b, c) is not null) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-6614 — a cell the shoreline CROSSES keeps exactly its DRY part, in BOTH directions. Before the cut, AddGroundCell asked only whether the
+        /// cell's CENTRE was wet: a mostly-wet cell was dropped whole (losing dry bank) and a mostly-dry one was kept whole (laying walkable ground OVER the
+        /// water — which is how tut-13's squad leader came to stand 1.9 m inside a river while waiting for the bridge).
+        /// </summary>
+        [Theory]
+        // water's edge at 11.5 ⇒ the cell row y 10..12 has a WET centre (y = 11): its dry strip 11.5..12 must survive
+        [InlineData("11.5", 11.8f, true, 11.2f, false)]
+        // water's edge at 10.5 ⇒ the same row has a DRY centre: its wet strip 10..10.5 must be gone
+        [InlineData("10.5", 11.0f, true, 10.2f, false)]
+        public void Mesh_ACellTheShorelineCrosses_KeepsExactlyItsDryPart(string waterTop, float dryY, bool dryExpected, float wetY, bool wetExpected)
+        {
+            var (v, idx) = ShoreMesh(waterTop);
+            Assert.Equal(dryExpected, GroundAtIn(v, idx, 5f, dryY));   // the dry side of the edge: ground
+            Assert.Equal(wetExpected, GroundAtIn(v, idx, 5f, wetY));   // the wet side of the same cell: none
+            Assert.True(GroundAtIn(v, idx, 5f, 19f));                  // far from the water, untouched
+            Assert.False(GroundAtIn(v, idx, 5f, 1f));                  // deep in the water, untouched
+        }
+
         [Fact]
         public void Mesh_CarriesTheRoof_TheDeck_AndTheRamp()
         {
@@ -290,17 +339,40 @@ namespace Fdp.Toolkit.Terrain.Tests
         {
             var world = TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[0,0,800,800]},"features":[]}""");
             var alone = TerrainGridCoverage.ColliderGrid(world);
-            Assert.True(alone.OriginY + 300 * alone.CellSize < 1200f, "the terrain alone: the collider grid ends near the terrain + its margin (850 in the live run; 1050 with CE-4694's 250 m margin) — far short of the net's 4400");
+            Assert.True(alone.OriginY + alone.Height * alone.CellSize < 1200f, "the terrain alone: the collider grid ends near the terrain + its margin (850 in the live run; 1050 with CE-4694's 250 m margin) — far short of the net's 4400");
             world.AttachBeyond(new BeyondGround((_, _) => 0f, new[] { new Vector2(-1500f, -1500f), new Vector2(3000f, -1500f), new Vector2(3000f, 4400f), new Vector2(-1500f, 4400f) }));
-            foreach (var (g, cells) in new[] { (TerrainGridCoverage.ColliderGrid(world), SpatialHashConstantsWidth()), (TerrainGridCoverage.PerceptionGrid(world), 200) })
+            foreach (var g in new[] { TerrainGridCoverage.ColliderGrid(world), TerrainGridCoverage.PerceptionGrid(world) })
             {
                 Assert.True(g.OriginX <= -1500f && g.OriginY <= -1500f, $"origin ({g.OriginX}, {g.OriginY})");
-                Assert.True(g.OriginY + cells * g.CellSize >= 4400f, $"the grid ends at y {g.OriginY + cells * g.CellSize:F0}, short of the net's 4400");
+                Assert.True(g.OriginY + g.Height * g.CellSize >= 4400f, $"the grid ends at y {g.OriginY + g.Height * g.CellSize:F0}, short of the net's 4400");
             }
             Assert.Empty(TerrainGridCoverage.Problems(world));
         }
 
-        private static int SpatialHashConstantsWidth() => global::CarKinem.Spatial.SpatialHashConstants.GridHeight;
+
+        /// <summary>
+        /// ⭐ CE-5099 (R-5076, sparse terrain §15.3) — the grids GROW with the terrain: an 8 km one keeps the 5 m cells by using more of them, a 40 km
+        /// one caps at 2048 cells a side (≈ 20 m, was 133 m), a small one is unchanged. 🔴 Red-proof: fit on the composition count ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(8_000, 5f, 5f)]
+        [InlineData(40_000, 19f, 20.5f)]
+        public void CE5099_TheGrids_GrowWithTheTerrain_BeforeTheirCellsDo(int side, float minCell, float maxCell)
+        {
+            var world = TerrainWorldParser.Parse(
+                $$"""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[0,0,{{side}},{{side}}]},"features":[]}""");
+            Assert.Empty(TerrainGridCoverage.Problems(world));
+            foreach (var g in new[] { TerrainGridCoverage.ColliderGrid(world), TerrainGridCoverage.PerceptionGrid(world) })
+            {
+                Assert.InRange(g.CellSize, minCell, maxCell);
+                Assert.InRange(g.Width, side / maxCell, global::CarKinem.Spatial.SpatialHashConstants.MaxGridSide);
+                Assert.InRange(g.Height, side / maxCell, global::CarKinem.Spatial.SpatialHashConstants.MaxGridSide);
+                Assert.True(g.OriginX + g.Width * g.CellSize >= side && g.OriginY + g.Height * g.CellSize >= side);
+            }
+            Assert.Equal((300, 300, 5f), Shape(TerrainGridCoverage.ColliderGrid(Parse())));
+            Assert.Equal((200, 200, 5f), Shape(TerrainGridCoverage.PerceptionGrid(Parse())));
+            static (int, int, float) Shape(GridGeometry g) => (g.Width, g.Height, g.CellSize);
+        }
 
         /// <summary>
         /// W9 / CE-3018 — the grids are FITTED to the world. ⛔ The expectation changed deliberately: this rail used to
@@ -319,7 +391,7 @@ namespace Fdp.Toolkit.Terrain.Tests
                 """{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-100,0,1200,500]},"features":[]}""");
             Assert.Empty(TerrainGridCoverage.Problems(big));                       // was 2 before CE-3018
             var p = TerrainGridCoverage.PerceptionGrid(big);
-            Assert.True(p.OriginX <= -100f && p.OriginX + 200 * p.CellSize >= 1200f);
+            Assert.True(p.OriginX <= -100f && p.OriginX + p.Width * p.CellSize >= 1200f);
             Assert.Equal(0f, p.OriginY);                                           // the side it does not leave stays put
             Assert.Contains("perception grid origin", TerrainGridCoverage.Describe(big));
 

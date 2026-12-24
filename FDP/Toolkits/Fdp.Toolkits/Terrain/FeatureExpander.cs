@@ -172,7 +172,7 @@ namespace Fdp.Toolkit.Terrain
         }
 
         /// <summary>The overlay world has no height grid of its own, so a house carries its base height explicitly: the lowest ground of the BASE under its footprint (TH-C's rule, evaluated on the base).</summary>
-        private static float BaseZ(TerrainWorld baseWorld, Vector2[] footprint) => Round(baseWorld.Height?.LowestUnder(footprint) ?? baseWorld.GroundZ);
+        private static float BaseZ(TerrainWorld baseWorld, Vector2[] footprint) => Round(baseWorld.LowestGroundUnder(footprint));
 
         private static JsonObject Feature(JsonObject props, JsonObject geometry) => new() { ["type"] = "Feature", ["properties"] = props, ["geometry"] = geometry };
 

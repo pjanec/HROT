@@ -37,6 +37,19 @@ namespace Fdp.Toolkit.Combat.Components
         /// <summary>⭐ <c>CE-13140</c> (AF-18) — the runway, NAMED by its two threshold points in canonical order (<see cref="RunwayClaimKey"/>): two brains
         /// given the same runway get the same key.</summary>
         public Vector3 RunwayA, RunwayB;
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-14024</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §28) — the SHIP this runway belongs to, or null ashore.
+        /// <para>🔒 When it is set, <see cref="RunwayA"/>/<see cref="RunwayB"/> and <see cref="Hide"/> are <b>FRAME-LOCAL</b>, so the handle does not
+        /// rot as she sails: two brains that named her deck minutes apart hold the SAME local pair and resolve to the same world ends. ⛔ The old
+        /// world-point key is a 5 m tolerance on something that never moves — a carrier leaves it in 0.63 s at 8 m/s.</para>
+        /// <para>⭐ Legal here, and ONLY here, because this component is <see cref="DataPolicy.NoScenario"/>: <c>Aboard</c>'s header gives the rule —
+        /// a frame link is a id that a load reallocates, so a SAVED component (<c>HomeRunway</c>) may not carry one.</para>
+        /// ⭐⭐ A PLAIN <see cref="Entity"/>, deliberately — ⛔ not the <c>EntityRef</c> that <c>Aboard</c> uses. 📐 <c>EntityRef</c> is a NETWORK id,
+        /// and it exists so <c>Aboard</c> can cross the wire (<c>dtAboard</c>); this component is measured NOT replicated — no descriptor, no
+        /// translator — so a network id would buy nothing and COST the resolve: measured, <c>EntityRef.Of(...).Resolve(...)</c> returns null for a
+        /// ship that has no network id, which is every ship in a test world and any entity not yet replicated.
+        /// </summary>
+        public Entity RunwayFrame;
     }
 
     /// <summary>⭐ <c>CE-13140</c> (AF-13) — what a <see cref="CoverClaim"/> is for.</summary>

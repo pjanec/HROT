@@ -1,4 +1,5 @@
 using Clipper2Lib;
+using Fdp.Toolkit.Terrain;
 using Hrot.Terrain.InputSet;
 
 namespace Hrot.Terrain.Osm;
@@ -116,10 +117,15 @@ public static class BarrierRules
     }
 }
 
-/// <summary>⭐ §5.6 / F-5: water polygons as they are; <c>waterway=river|canal</c> LINES buffered by <c>width</c>, else 10 / 8 m; streams and ditches are no water.</summary>
+/// <summary>⭐ §5.6 / F-5: water polygons as they are; <c>waterway=river|canal</c> LINES buffered by <c>width</c>, else 10 / 8 m. ⭐ CE-5105
+/// (DESIGN_Water_And_Boats §3c): <c>stream|ditch|drain</c> LINES are brooks — <c>width</c>, else 3 / 1.5 / 1.5 m — cut into reaches, each its own <c>stream</c>
+/// area (never unioned); a tunnelled piece is underground and is no water.</summary>
 public static class WaterRules
 {
     public const double MinPart = 12;
+    /// <summary>A brook reach's ring is at least this large, m².</summary>
+    public const double MinReachPart = 4;
+    public const double StreamWidth = 3, DitchWidth = 1.5;
 
     public static List<AreaDraft> Apply(OsmModel model, AreaBounds bounds, ref int filledHoles)
     {
@@ -154,6 +160,26 @@ public static class WaterRules
             foreach (var part in Polygons.ToParts(Polygons.Union(rings), bounds, MinPart, ref filledHoles))
                 result.Add(new AreaDraft(Polygons.Simplify(part, 0.25), kind, null));
         }
+        Brooks(asm, bounds, result, ref filledHoles);
         return result;
+    }
+
+    /// <summary>⭐ CE-5105 (§3c B-1, B-6) — the brook lines, clipped to the bounds and cut into reaches; each reach its OWN area (its own still level).</summary>
+    private static void Brooks(GeometryAssembler asm, AreaBounds bounds, List<AreaDraft> into, ref int filledHoles)
+    {
+        foreach (var line in asm.Lines(t => (OsmTags.Is(t, "waterway", "stream") || OsmTags.Is(t, "waterway", "ditch") || OsmTags.Is(t, "waterway", "drain"))
+                                            && OsmTags.Get(t, "tunnel") is null or "no"))
+        {
+            double width = BuildingRules.ParseNumber(OsmTags.Get(line.Tags, "width")) is double w && w > 0 ? w
+                         : line.Tags["waterway"] == "stream" ? StreamWidth : DitchWidth;
+            foreach (var piece in Polygons.ClipLines(line.Points, bounds.MinX, bounds.MinY, bounds.MaxX, bounds.MaxY))
+                foreach (var reach in BrookReaches.Split(piece.Select(p => (p.x, p.y)).ToList(), width))
+                {
+                    var ring = Polygons.Ccw(new PathD(reach.Take(reach.Count - 1).Select(p => new PointD(p.X, p.Y))));
+                    // the union of the ONE ring removes a self-intersection at a sharp bend; the bounds clip trims the half width past the edge
+                    foreach (var part in Polygons.ToParts(Polygons.Union(new[] { ring }), bounds, MinReachPart, ref filledHoles))
+                        into.Add(new AreaDraft(part, WaterBed.Stream, null));
+                }
+        }
     }
 }

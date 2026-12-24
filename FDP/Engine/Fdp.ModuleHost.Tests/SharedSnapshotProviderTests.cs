@@ -14,8 +14,7 @@ namespace Fdp.ModuleHost.Tests
         private struct Position { public float X, Y; }
         [ComponentId(86)]
         private struct Velocity { public float X, Y; }
-        [ComponentId(87)]
-        private struct TransientState { public int Temp; } // Not registered in mask
+        // ⭐ CE-16024 — the PRODUCTION SimTransform, not a fixture.
 
         private EntityRepository _liveWorld;
         private EventAccumulator _eventAccum;
@@ -31,7 +30,7 @@ namespace Fdp.ModuleHost.Tests
             // Setup default mask with Position
             _liveWorld.RegisterComponent<Position>();
             _liveWorld.RegisterComponent<Velocity>();
-            _liveWorld.RegisterComponent<TransientState>();
+            _liveWorld.RegisterComponent<SimTransform>();
             
             _unionMask.SetBit(ComponentType<Position>.ID);
             
@@ -42,7 +41,7 @@ namespace Fdp.ModuleHost.Tests
         {
             repo.RegisterComponent<Position>();
             repo.RegisterComponent<Velocity>();
-            repo.RegisterComponent<TransientState>();
+            repo.RegisterComponent<SimTransform>();
         }
 
         private SharedSnapshotProvider CreateProvider(SnapshotPool? pool = null)
@@ -119,7 +118,7 @@ namespace Fdp.ModuleHost.Tests
             var e = _liveWorld.CreateEntity();
             _liveWorld.AddComponent(e, new Position { X = 1, Y = 2 });
             _liveWorld.AddComponent(e, new Velocity { X = 3, Y = 4 });
-            _liveWorld.AddComponent(e, new TransientState { Temp = 99 }); // Should NOT sync if not in mask
+            _liveWorld.AddComponent(e, new SimTransform { Position = new WorldPoint(99f, 0f, 0f) }); // Should NOT sync if not in mask
             
             using var provider = new SharedSnapshotProvider(_liveWorld, _eventAccum, mask, _pool);
             var view = provider.AcquireView() as EntityRepository;
@@ -128,10 +127,10 @@ namespace Fdp.ModuleHost.Tests
             Assert.True(view.HasComponent<Position>(e));
             Assert.True(view.HasComponent<Velocity>(e));
             
-            // TransientState validation: if mask excludes it, it should not be there?
+            // SimTransform validation: if mask excludes it, it should not be there?
             // Actually EntityRepository.SyncFrom only syncs what is in mask?
             // Assuming SyncFrom implementation obeys mask.
-            Assert.False(view.HasComponent<TransientState>(e));
+            Assert.False(view.HasComponent<SimTransform>(e));
         }
 
         [Fact]

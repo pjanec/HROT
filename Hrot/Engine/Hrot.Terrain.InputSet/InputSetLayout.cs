@@ -4,9 +4,15 @@ namespace Hrot.Terrain.InputSet;
 public static class InputSetLayout
 {
     public const string Manifest = "manifest.json";
-    public const string HeightsF32 = "heights/heights.f32";
-    public const string HeightsHdr = "heights/heights.hdr";
-    public const string HeightsJson = "heights/heights.json";
+    /// <summary>The height files' names, the same in every heights directory.</summary>
+    public const string HeightsF32Name = "heights.f32", HeightsHdrName = "heights.hdr", HeightsJsonName = "heights.json";
+    /// <summary>The heights directory of a DENSE set (no manifest <c>layout</c>).</summary>
+    public const string HeightsDir = "heights";
+    public const string HeightsF32 = HeightsDir + "/" + HeightsF32Name;
+    public const string HeightsHdr = HeightsDir + "/" + HeightsHdrName;
+    public const string HeightsJson = HeightsDir + "/" + HeightsJsonName;
+    /// <summary>⭐ CE-5095 — the outer's heights directory of a sparse set.</summary>
+    public const string OuterHeights = "outer/heights";
     public const string Buildings = "buildings/buildings.geojson";
     public const string Unassigned = "buildings/unassigned.geojson";
     public const string Trees = "trees/trees.csv";
@@ -28,4 +34,25 @@ public static class InputSetLayout
 
     public static readonly string[] Required = { Manifest, HeightsF32, HeightsHdr, HeightsJson, Buildings, Unassigned, Trees, Walls };
     public static readonly string[] Optional = { RoadsNet, Water, Scrub, Woods, Ground };
+
+    /// <summary>⭐ CE-5095 — an inset's heights directory of a sparse set.</summary>
+    public static string InsetHeights(string name) => "insets/" + name + "/" + HeightsDir;
+
+    /// <summary>The three height files under a heights directory (relative to the set).</summary>
+    public static (string F32, string Hdr, string Json) HeightFiles(string heightsDir)
+        => (heightsDir + "/" + HeightsF32Name, heightsDir + "/" + HeightsHdrName, heightsDir + "/" + HeightsJsonName);
+
+    /// <summary>The files this set must have: with a <c>layout</c>, each part's height files in place of the top-level <c>heights/</c>.</summary>
+    public static IReadOnlyList<string> RequiredFor(ManifestInfo m)
+    {
+        if (m.Layout is null) return Required;
+        var list = new List<string>(Required);
+        list.RemoveAll(r => r == HeightsF32 || r == HeightsHdr || r == HeightsJson);
+        foreach (var part in m.Layout.Insets.Prepend<LayoutPart>(m.Layout.Outer))
+        {
+            var (f32, hdr, json) = HeightFiles(part.Heights);
+            list.Add(f32); list.Add(hdr); list.Add(json);
+        }
+        return list;
+    }
 }

@@ -315,5 +315,176 @@ namespace CarKinem.Tests.Spatial
             Assert.Throws<ArgumentOutOfRangeException>(() => grid.Rebase(0f, 0f, 0f));
             grid.Dispose();
         }
+
+        // ── CE-5099 — the grown dense grid (docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §15.3, R-5076) ──
+
+        /// <summary>⭐ CE-5099 — the collider grid as the system allocates it: 300×300 used, room for 2048×2048.</summary>
+        private static SpatialHashGrid CreateGrown(float cell = 5f, int maxEntities = 10_000) =>
+            SpatialHashGrid.Create(300, 300, cell, maxEntities, Allocator.Persistent, maxSide: SpatialHashConstants.MaxGridSide);
+
+        private static Vector2[] Scatter(Random random, int count, float extent)
+        {
+            var at = new Vector2[count];
+            for (int i = 0; i < count; i++)   // most of them crowded into one square kilometre, the rest anywhere
+                at[i] = i % 7 == 0
+                    ? new Vector2(random.NextSingle() * extent, random.NextSingle() * extent)
+                    : new Vector2(2000f + random.NextSingle() * 1000f, 2000f + random.NextSingle() * 1000f);
+            return at;
+        }
+
+        /// <summary>⭐ CE-5099 — a rebase sizes the USED cells inside the one allocation: same memory, and a copy taken before reads the new size.</summary>
+        [Fact]
+        public void CE5099_Rebase_NeverReallocates_AndAnEarlierCopyReadsTheUsedSize()
+        {
+            var grid = CreateGrown();
+            var copy = grid;
+            nint head = grid.GridHead.Address, geometry = grid.Geometry.Address;
+            int length = grid.GridHead.Length;
+            Assert.Equal(SpatialHashConstants.MaxGridSide * SpatialHashConstants.MaxGridSide, length);
+            Assert.Equal((300, 300), (copy.Width, copy.Height));
+
+            grid.Rebase(-100f, -200f, 20f, 2048, 1500);
+
+            Assert.Equal((head, geometry, length), (grid.GridHead.Address, grid.Geometry.Address, grid.GridHead.Length));
+            Assert.Equal((2048, 1500, 20f), (copy.Width, copy.Height, copy.CellSize));
+            var e = new Entity(1, 1);
+            Assert.True(copy.Add(e, new Vector2(30_000f, 20_000f)));   // past the 300 × 300 the copy was made with
+            Span<(Entity entity, Vector2 pos)> hits = stackalloc (Entity, Vector2)[4];
+            Assert.Equal(1, grid.QueryNeighbors(new Vector2(30_000f, 20_000f), 1f, hits));
+            Assert.Throws<ArgumentOutOfRangeException>(() => grid.Rebase(0f, 0f, 5f, 2049, 10));
+            grid.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐ CE-5099 — Clear costs the touched cells, not the grid (spike Z7: 4.2 M heads = 2.5 ms a frame). 🔴 Red-proof: Clear resets nothing ⇒ red.
+        /// The poked head on a never-touched cell shows Clear did not sweep the whole grid.
+        /// </summary>
+        [Fact]
+        public void CE5099_Clear_ResetsOnlyTheTouchedCells()
+        {
+            var grid = CreateGrown();
+            grid.Rebase(0f, 0f, 5f, 2048, 2048);
+            var at = Scatter(new Random(1), 3500, 10_000f);
+            for (int i = 0; i < at.Length; i++) Assert.True(grid.Add(new Entity(i + 1, 1), at[i]));
+            Assert.InRange(grid.TouchedCount, 1, at.Length);
+
+            int untouched = grid.GridHead.Length - 1;
+            Assert.Equal(-1, grid.GridHead[untouched]);
+            grid.GridHead[untouched] = 7;
+            grid.Clear();
+            Assert.Equal(7, grid.GridHead[untouched]);   // not swept
+            grid.GridHead[untouched] = -1;
+
+            Assert.Equal(0, grid.TouchedCount);
+            for (int c = 0; c < grid.GridHead.Length; c++)
+                if (grid.GridHead[c] != -1) Assert.Fail($"cell {c} still has head {grid.GridHead[c]} after Clear");
+            grid.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐ CE-5099 — the wide-query path (walk the touched cells) answers exactly what the box walk answers, in the same ORDER, including when the
+        /// output is too small. 🔴 Red-proof: the touched walk returns nothing ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE5099_TheWideQueryWalk_GivesTheBoxWalksResults()
+        {
+            var grid = CreateGrown();
+            grid.Rebase(0f, 0f, 5f, 2048, 2048);
+            var random = new Random(2);
+            var at = Scatter(random, 3000, 10_000f);
+            for (int i = 0; i < at.Length; i++) grid.Add(new Entity(i + 1, 1), at[i]);
+            for (int i = 0; i < at.Length; i += 3)   // moves: emptied cells stay listed, some cells are listed and refilled
+            {
+                Assert.True(grid.Remove(new Entity(i + 1, 1), at[i]));
+                at[i] += new Vector2(random.NextSingle() * 20f, random.NextSingle() * 20f);
+                grid.Add(new Entity(i + 1, 1), at[i]);
+            }
+            var box = grid;
+            box.ForceBoxWalk = true;
+
+            var wide = new (Entity entity, Vector2 pos)[4096];
+            var dense = new (Entity entity, Vector2 pos)[4096];
+            int found = 0;
+            for (int q = 0; q < 60; q++)
+            {
+                var centre = new Vector2(1000f + random.NextSingle() * 3000f, 1000f + random.NextSingle() * 3000f);
+                float radius = q % 3 == 0 ? 2000f : q % 3 == 1 ? 300f : 30f;
+                int capacity = q % 10 == 9 ? 17 : wide.Length;
+
+                int n = grid.QueryNeighbors(centre, radius, wide.AsSpan(0, capacity));
+                Assert.Equal(box.QueryNeighbors(centre, radius, dense.AsSpan(0, capacity)), n);
+                Assert.Equal(dense.AsSpan(0, n).ToArray(), wide.AsSpan(0, n).ToArray());
+                if (capacity == wide.Length)   // and it is the right set
+                    Assert.Equal(System.Linq.Enumerable.Count(at, p => Vector2.DistanceSquared(p, centre) <= radius * radius), n);
+                found += n;
+
+                var to = centre + new Vector2(radius, radius * 0.5f);
+                int s = grid.QuerySegment(centre, to, 2f, wide.AsSpan(0, capacity), out bool full);
+                Assert.Equal(box.QuerySegment(centre, to, 2f, dense.AsSpan(0, capacity), out bool denseFull), s);
+                Assert.Equal(denseFull, full);
+                Assert.Equal(dense.AsSpan(0, s).ToArray(), wide.AsSpan(0, s).ToArray());
+                found += s;
+            }
+            Assert.True(found > 10_000, $"only {found} hits: the fixture proves nothing");
+            grid.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐ CE-5099 — the touched list is bounded by its capacity (min(cells, 2 × entities)) and by the bodies (2 × live + 1024): a grid that is never
+        /// cleared while its bodies keep moving compacts the emptied cells away. 🔴 Red-proof: no compaction ⇒ overflow / a list that only grows.
+        /// </summary>
+        [Theory]
+        [InlineData(8, 16)]          // the capacity bound
+        [InlineData(10_000, 1040)]   // the bodies' bound, far under the capacity
+        public void CE5099_MovingForever_WithoutAClear_KeepsTheTouchedListBounded(int maxEntities, int bound)
+        {
+            var grid = CreateGrown(maxEntities: maxEntities);
+            grid.Rebase(0f, 0f, 5f, 2048, 2048);
+            var at = new Vector2[8];
+            for (int i = 0; i < 8; i++) grid.Add(new Entity(i + 1, 1), at[i] = new Vector2(2f, 2f + 10f * i));
+            for (int step = 0; step < 200; step++)
+                for (int i = 0; i < 8; i++)
+                {
+                    Assert.True(grid.Remove(new Entity(i + 1, 1), at[i]));
+                    at[i].X += 5f;
+                    Assert.True(grid.Add(new Entity(i + 1, 1), at[i]));
+                }
+            Assert.InRange(grid.TouchedCount, 8, bound);
+            Span<(Entity entity, Vector2 pos)> hits = stackalloc (Entity, Vector2)[16];
+            Assert.Equal(8, grid.QueryNeighbors(new Vector2(502f, 40f), 5000f, hits));
+            grid.Clear();
+            for (int c = 0; c < 2048 * 20; c++) Assert.Equal(-1, grid.GridHead[c]);
+            grid.Dispose();
+        }
+
+        /// <summary>⭐ CE-5099 — a steady frame (Clear, refill, box and wide queries) allocates nothing.</summary>
+        [Fact]
+        public void CE5099_ASteadyFrame_AllocatesNothing()
+        {
+            var grid = CreateGrown();
+            grid.Rebase(0f, 0f, 5f, 2048, 2048);
+            var at = Scatter(new Random(3), 3500, 10_000f);
+            var found = new (Entity entity, Vector2 pos)[4096];
+            var cells = new int[10_000];
+            var entities = new Entity[at.Length];
+            for (int i = 0; i < at.Length; i++) entities[i] = new Entity(i + 1, 1);
+
+            void Frame()
+            {
+                grid.Clear();
+                for (int i = 0; i < at.Length; i++) grid.Add(entities[i], at[i]);
+                grid.QueryNeighbors(new Vector2(2500f, 2500f), 20f, found);
+                grid.QueryNeighbors(new Vector2(2500f, 2500f), 2000f, found);
+                grid.QuerySegment(new Vector2(2000f, 2000f), new Vector2(2200f, 2100f), 0.5f, found, out _);
+                grid.QuerySegment(new Vector2(0f, 0f), new Vector2(9000f, 9000f), 0.5f, found, out _);
+                grid.CopyOccupiedCells(cells);
+            }
+
+            Frame(); Frame();
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int f = 0; f < 10; f++) Frame();
+            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+            grid.Dispose();
+        }
     }
 }

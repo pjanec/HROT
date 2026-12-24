@@ -4,9 +4,10 @@ updated: 2026-12-23 (revision 3 — the second review resolved; user: "yes, writ
 build-state: PER TASK (§5) — S-0 ✅ DONE (2026-12-23, verdict §4 ①: COPY-ON-WRITE at the mesh level; the tile cache rejected); S-1 ✅ BUILT (2026-12-24, CE-3824 — §1a); S-2 ✅ BUILT (2026-12-24, CE-3826 — §1a); S-3 ✅ BUILT (2026-12-24, CE-3829 — §1a, §4 ①); S-6 ✅ BUILT (2026-12-24, CE-3831 — §1a); S-5 (open sea) READY (§8, third review §9 resolved)
 current-answer: §1 (REVISION 3) + §1a (S-1 / S-2 / S-3 / S-6 as built), §3, §5 — §6 / §7 the two reviews and how each finding is resolved
 stale-below: § HISTORY at the end (revisions 1 and 2 — superseded by the reviews)
-known-rot: none
+known-rot: R3 / §1a "vehicles never see it" (the vehicle layer has no water) — SUPERSEDED for the vehicle layer by DESIGN_Vehicles_In_Water.md VW-2 (2026-12-24, R-3132); the infantry rules are unchanged
 known-conflict: DESIGN_Water_And_Boats.md §9d (CE-3736 "the splice") — this design REPLACES the splice for the near-shore band; until built, §9d is the as-built
 related-designs:
+  - DESIGN_Vehicles_In_Water.md — OWNS the VEHICLE layer's water (fords, brooks, amphibians — CE-3837, CE-3815): the band's BED on the vehicle mesh, `MaySwim` read as "may enter water", the `Water` mark and the entry rule reused for hulls
   - ../terrain/DESIGN_Sparse_Terrain_Build.md — terrain's sparse terrain: §11.1 `WaterRoute` plans S-5's open-sea leg, §11.2 the domain provider answers the boats' and swimmers' queries at sea; `WaterGrid.Open` is `OpenWaterSteer`'s open-water predicate
   - DESIGN_Open_Sea_Navigation.md — terrain's: open-sea SHIPS (deeper than the Ship class) off the navmesh, a deep-water grid, berths as route waypoints; its OS-R8 calls THIS design's open-water detour (§8.2 ④, owner backend) — one steering for swimmers and ships
   - ../motion-models/DESIGN_Motion_Domains.md — §5l applies THIS principle to amphibious vehicles (one mesh over ground + water, the water a priced area)
@@ -74,6 +75,20 @@ usually because they fell down from a ship or the ship sank. And then they basic
 | `SurfaceType.Water` exists on a waypoint | ✅ `NavigationComponents.cs:197-209` | ⛔ none |
 | the obstacle bake is whole-world, wall-clock live | ✅ `StaticObstacleBake.cs:84, :106, :256-259`, `TerrainResidency.cs:719-734` | ✅ R-244 |
 | copy-on-write is cheap enough for a 20 s refresh | ✅ S-0 (§4 ①): bake of the touched tiles 8–26 ms thread, assembly 4–5 ms; ⚠ today's path re-makes EVERY unchanged tile from cache bytes (1.1–1.3 s) — S-3 reuses the previous mesh's tile data instead | ✅ R-218 (copy-on-write, one immutable snapshot) |
+
+## 1b. ⭐⭐ `CE-6614` (R-4438) — **THE GROUND IS NOW CUT AT THE WATER'S EDGE, so §1 R1's "no gap" no longer follows from the centre rule** *(drone, `2026-12-24`, as built at `848e94b2f9`)*
+
+⛔ **§1 R1 / §4 ② rest on a sentence that has MOVED.** `BandWater`'s contract — *"it fills EXACTLY the ground cells the water cut out of the ground mesh, so bank and water meet with no gap"* — was true while water dropped **whole** ground cells by their centre. ⭐ **It no longer does**: `TerrainWorldMesh.AddGroundCell` now CLIPS a cell at the water polygon (CE-3599's clip, water as a volume of unbounded height), keeping a crossed cell's dry part.
+
+| at a cell a shoreline crosses | the band (unchanged: whole cell, by its CENTRE — `BandWater.cs:172-173`) | the ground (after the cut) | |
+|---|---|---|---|
+| wet centre | fills the whole cell | keeps its dry part | ⚠ **OVERLAP** |
+| dry centre | fills nothing | removes its wet part | 🔴 **GAP** — no ground and no band water |
+
+📐 Measured on `test-town`'s pond (3365 m², its real 2 m cell): **127 crossed cells, ≈ 55 m² gap, ≈ 55 m² overlap**; at a 10 m cell, 278 / 216 m². ⭐ Every shipped height grid is **1.00 m**, so today's figures are at the small end — ⚠ but a gap is a HOLE in the infantry layer, at the bank.
+
+⇒ ⛔ **Not fixed here — it is backend's file** (R-4436): 📄 [NOTE_Drone_To_Backend_Bank_Cut_Band_Mismatch.md](../../blueprints/batches/NOTE_Drone_To_Backend_Bank_Cut_Band_Mismatch.md) carries the measurement and drone's lean (the band takes a cell when ANY of it is wet, and its water triangles are clipped by the same CE-3599 clip, so the contract holds by construction). ⚠ Open and unmeasured: the depth classes are merged RECTANGLES of cells, which clipping the geometry does not fix.
+
 
 ## 2. INVENTORY *(`2026-12-23`)*
 

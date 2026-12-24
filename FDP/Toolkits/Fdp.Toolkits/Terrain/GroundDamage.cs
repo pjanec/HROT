@@ -368,7 +368,7 @@ namespace Fdp.Toolkit.Terrain
         public bool GroundCrosses(TerrainWorld world, Vector3 a, Vector3 b, bool wholeCrest, out float t, out float crest)
         {
             t = 1f; crest = float.NegativeInfinity;
-            var grid = world.SimHeight;   // the bare grid: the baked craters are the cache, these are the truth
+            bool hasGround = world.Insets.Count > 0 || world.Outer != null;   // ⭐ CE-5094 — the bare ground (the baked craters are the cache, these are the truth)
             if (a.Z < GroundHeightAt(world, a.X, a.Y) - TerrainHeightGrid.EndTolerance || b.Z < GroundHeightAt(world, b.X, b.Y) - TerrainHeightGrid.EndTolerance) return false;
             var d = b - a;
             float length = d.Length();
@@ -406,10 +406,10 @@ namespace Fdp.Toolkit.Terrain
                         hit = true; t = s; crest = MathF.Max(crest, world.BareGroundHeightAt(q.X, q.Y));
                         if (!wholeCrest) return true;
                     }
-                    if (grid != null)
+                    if (hasGround)
                     {
                         float tt = 1f, cc = float.NegativeInfinity;
-                        bool crossed = wholeCrest ? grid.Crosses(p, q, out tt, out cc) : grid.Crosses(p, q);
+                        bool crossed = world.BareCrosses(p, q, wholeCrest, out tt, out cc);   // ⭐ CE-5093 (B2 ②b) — the composed bare ground when the world has an outer; else the grid, as before
                         if (crossed)
                         {
                             if (!hit) { hit = true; t = cur + (s - cur) * tt; if (!wholeCrest) return true; }

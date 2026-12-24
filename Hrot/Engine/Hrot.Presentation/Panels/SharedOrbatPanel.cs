@@ -15,10 +15,22 @@ namespace Hrot.UI.Common.Panels;
 /// <c>docs/projects/Hrot/Engine/Hrot.UI.Common.md</c> names as the example of the intended sharing that
 /// never actually happened at the assembly level. ⭐ <see cref="Nodes"/> is dumped as-is — already a
 /// flat, delegate-free DTO.</summary>
+/// <summary>
+/// ⭐⭐ CE-18021 (docs/DESIGN_Simulated_User_Input.md §7.2a) — one ORBAT row AS DRAWN, with the rectangle a click lands on.
+/// <para>📌 Why it matters beyond tidiness: a unit that is ABOARD a vehicle has no map presence, so it cannot be selected by a map click
+/// and Alt-click does not cycle to it (measured on T8a's squad) — ⭐ <b>the ORBAT is the only way to reach it</b>, and until now the panel
+/// published every row's NAME but never where it is, so an agent could see the squad and not click it.</para>
+/// <para>⭐ The rectangles already EXISTED — <c>DrawnRows</c> has recorded them for the frame rails since CE-4213 (*"not a model
+/// projection"*). ⛔ This adds no recording and no cost: it publishes what the rails already see (the seam law — the capability was
+/// built and under-adopted).</para>
+/// </summary>
+public readonly record struct OrbatDrawnRowViewModel(string Text, int Depth, bool IsGroup, float X, float Y, float X2, float Y2);
+
 public sealed record SharedOrbatPanelViewModel(
     string PanelId, string PanelKind, string FilterText,
     IReadOnlyList<int> ExpandedNodeIds, IReadOnlyList<OrbatNodeViewModel> Nodes,
-    string Relation = "Command") : IPanelViewModel
+    string Relation = "Command",
+    IReadOnlyList<OrbatDrawnRowViewModel>? Rows = null) : IPanelViewModel
 {
     /// <inheritdoc/>
     public JsonNode Dump() => PanelDump.Of(this);
@@ -111,7 +123,14 @@ public sealed class SharedOrbatPanel
     {
         data.Relation = Relation;
         var nodes = data.GetVisibleNodes(_filterText, _expandedNodes);
-        return new SharedOrbatPanelViewModel(panelId, panelKind, _filterText, _expandedNodes.ToList(), nodes, Relation.ToString());
+        // ⭐ CE-18021 — publish the rows the last frame actually drew, with their rectangles (an embarked unit is reachable ONLY here)
+        var rows = new List<OrbatDrawnRowViewModel>(_drawn.Count);
+        for (int i = 0; i < _drawn.Count; i++)
+        {
+            var d = _drawn[i];
+            rows.Add(new OrbatDrawnRowViewModel(d.Text, d.Depth, d.IsGroup, d.Min.X, d.Min.Y, d.Max.X, d.Max.Y));
+        }
+        return new SharedOrbatPanelViewModel(panelId, panelKind, _filterText, _expandedNodes.ToList(), nodes, Relation.ToString(), rows);
     }
 
     // ── Render ────────────────────────────────────────────────────────────────

@@ -5,7 +5,11 @@ namespace Hrot.Terrain.InputSet;
 
 /// <summary>What the manifest says.</summary>
 public sealed record ManifestInfo(int SchemaVersion, string Name, UtmFrame Frame, double MinX, double MinY, double MaxX, double MaxY,
-                                  double AnchorX, double AnchorY, IReadOnlyDictionary<string, (string Sha256, long Bytes)> Files);
+                                  double AnchorX, double AnchorY, IReadOnlyDictionary<string, (string Sha256, long Bytes)> Files)
+{
+    /// <summary>⭐ CE-5095 — the sparse set's layout (schemaVersion 2); null on a dense set.</summary>
+    public SetLayout? Layout { get; init; }
+}
 
 /// <summary>
 /// ⭐ THE reader of an input set (docs/DESIGN_Terrain_Import_UTM.md §10) — the importer and every tool read through it, never the files directly.
@@ -25,7 +29,9 @@ public sealed class InputSetReader
         using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
         var r = doc.RootElement;
         int schema = r.GetProperty("schemaVersion").GetInt32();
-        if (schema != 1) throw new InvalidDataException($"{path}: schemaVersion {schema} — this reader knows 1");
+        if (schema is < 1 or > 2) throw new InvalidDataException($"{path}: schemaVersion {schema} — this reader knows 1 and 2");
+        bool hasLayout = r.TryGetProperty("layout", out var layout);
+        if (hasLayout != (schema == 2)) throw new InvalidDataException($"{path}: schemaVersion {schema} {(hasLayout ? "may not carry" : "needs")} a layout");
         var b = r.GetProperty("bounds");
         var anchor = r.TryGetProperty("sumoAnchor", out var a) ? (a[0].GetDouble(), a[1].GetDouble()) : (0.0, 0.0);
         var files = new Dictionary<string, (string, long)>(StringComparer.Ordinal);
@@ -33,8 +39,26 @@ public sealed class InputSetReader
             foreach (var f in fl.EnumerateObject())
                 files[f.Name] = (f.Value.GetProperty("sha256").GetString() ?? "", f.Value.GetProperty("bytes").GetInt64());
         var m = new ManifestInfo(schema, r.GetProperty("name").GetString() ?? "", ReadFrame(r, path),
-                                 b[0].GetDouble(), b[1].GetDouble(), b[2].GetDouble(), b[3].GetDouble(), anchor.Item1, anchor.Item2, files);
+                                 b[0].GetDouble(), b[1].GetDouble(), b[2].GetDouble(), b[3].GetDouble(), anchor.Item1, anchor.Item2, files)
+        { Layout = hasLayout ? ReadLayout(layout) : null };
         return new InputSetReader(folder, m);
+    }
+
+    private static SetLayout ReadLayout(JsonElement l)
+    {
+        static (double, double, double, double, double, string) Part(JsonElement p)
+        {
+            var b = p.GetProperty("bounds");
+            return (b[0].GetDouble(), b[1].GetDouble(), b[2].GetDouble(), b[3].GetDouble(), p.GetProperty("cellM").GetDouble(), p.GetProperty("heights").GetString() ?? "");
+        }
+        var (x0, y0, x1, y1, cell, heights) = Part(l.GetProperty("outer"));
+        var insets = new List<LayoutInset>();
+        foreach (var i in l.GetProperty("insets").EnumerateArray())
+        {
+            var p = Part(i);
+            insets.Add(new LayoutInset(i.GetProperty("name").GetString() ?? "", p.Item1, p.Item2, p.Item3, p.Item4, p.Item5, p.Item6));
+        }
+        return new SetLayout(new LayoutPart(x0, y0, x1, y1, cell, heights), l.GetProperty("ringM").GetDouble(), insets);
     }
 
     internal static UtmFrame ReadFrame(JsonElement root, string where)
@@ -48,6 +72,7 @@ public sealed class InputSetReader
     public string PathOf(string relative) => Path.Combine(Folder, relative);
     public bool Has(string relative) => File.Exists(PathOf(relative));
 
+    /// <summary>The top-level grid of a dense set (a sparse set has none — see <see cref="ManifestInfo.Layout"/>).</summary>
     public HeightsInfo Heights => HeightsGrid.ReadInfo(Folder);
     /// <summary>Null when the set has no <c>roads.net.xml</c> (written only with netconvert).</summary>
     public string? RoadsNet => Has(InputSetLayout.RoadsNet) ? PathOf(InputSetLayout.RoadsNet) : null;
@@ -131,8 +156,8 @@ public sealed class InputSetReader
             list.Add(new AreaFeature(Ring(f.GetProperty("geometry").GetProperty("coordinates")[0]), Str(p, "kind"),
                                      p.TryGetProperty("density", out var d) ? d.GetDouble() : null, Str(p, "look"))   // ⭐ CE-12023 — the look mark
             {
-                // ⭐ CE-13092 — a water body's authored depth / bank slope / still level
-                Depth = Num(p, "depth"), Slope = Num(p, "slope"), Level = Num(p, "level"),
+                // ⭐ CE-13092 — a water body's authored depth / bed slope / still level; ⭐ CE-5105 its bank slope
+                Depth = Num(p, "depth"), Slope = Num(p, "slope"), Level = Num(p, "level"), Bank = Num(p, "bank"),
             });
         }
         return list;

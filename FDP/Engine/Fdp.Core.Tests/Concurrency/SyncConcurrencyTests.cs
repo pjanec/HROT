@@ -6,8 +6,6 @@ namespace Fdp.Tests.Concurrency
 {
     public class SyncConcurrencyTests
     {
-        [ComponentId(244)]
-        struct Pos { public float X; }
         
         [Fact]
         public void ConcurrentSyncFrom_NoCorruption()
@@ -16,15 +14,15 @@ namespace Fdp.Tests.Concurrency
             using var dest1 = new EntityRepository();
             using var dest2 = new EntityRepository();
             
-            source.RegisterComponent<Pos>();
-            dest1.RegisterComponent<Pos>();
-            dest2.RegisterComponent<Pos>();
+            source.RegisterComponent<SimTransform>();
+            dest1.RegisterComponent<SimTransform>();
+            dest2.RegisterComponent<SimTransform>();
             
             // Create 1000 entities in source
             for (int i = 0; i < 1000; i++)
             {
                 var e = source.CreateEntity();
-                source.AddComponent(e, new Pos { X = i });
+                source.AddComponent(e, new SimTransform { Position = new WorldPoint(i, 0f, 0f) });
             }
             
             // Concurrent sync from two threads
@@ -41,8 +39,8 @@ namespace Fdp.Tests.Concurrency
             for (int i = 0; i < 100; i += 10)
             {
                 var e = new Entity(i, 1);
-                Assert.Equal(i, dest1.GetComponentRO<Pos>(e).X);
-                Assert.Equal(i, dest2.GetComponentRO<Pos>(e).X);
+                Assert.Equal(i, dest1.GetComponentRO<SimTransform>(e).Position.X);
+                Assert.Equal(i, dest2.GetComponentRO<SimTransform>(e).Position.X);
             }
         }
         

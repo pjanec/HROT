@@ -14,11 +14,8 @@ namespace Hrot.SimHost.Tests
     // EpisodeTestPos/215 precedent (EpisodeInjectionTests). A TEST component lives at the top of the
     // id space (MAX_COMPONENT_TYPES = 512), away from anything production grows into.
 
-    [ComponentId(507)]
-    internal struct PreviewTestPos
-    {
-        public float X, Y, Z;
-    }
+    // ⭐ CE-16024 — the PRODUCTION SimTransform, not a fixture: a bare `new EntityRepository()` registers no
+    //   systems, so nothing can act on it (DESIGN_Tests_Use_Production_Components §4a).
 
     /// <summary>
     /// Tests for <see cref="ReferencePreviewHandler"/> — THE dry-run handler (CGF1-S0309 success conditions).
@@ -33,7 +30,7 @@ namespace Hrot.SimHost.Tests
         public ReferencePreviewHandlerTests()
         {
             _liveRepo = new EntityRepository();
-            _liveRepo.RegisterComponent<PreviewTestPos>();
+            _liveRepo.RegisterComponent<SimTransform>();
         }
 
         public void Dispose() => _liveRepo.Dispose();
@@ -82,7 +79,7 @@ namespace Hrot.SimHost.Tests
             var maybe = _liveRepo.CreateEntity();
             _liveRepo.AddComponent(maybe, new Fdp.Toolkit.Scenario.EntityGuid(guid));
             _liveRepo.SetManagedComponent(maybe, new Fdp.Toolkit.Scenario.VariantForms { Variant = 0, Presence = 0.5 });
-            _liveRepo.SetComponent(maybe, new PreviewTestPos { X = 7f });
+            _liveRepo.SetComponent(maybe, new SimTransform { Position = new WorldPoint(7f, 0f, 0f) });
             int v = 1;   // a variant whose roll REMOVES it — found with the load's own decision
             while (Fdp.Toolkit.Scenario.ScenarioVariants.IsPresent(v, Guid.Empty, guid.ToString(), 0.5)) v++;
 
@@ -102,7 +99,7 @@ namespace Hrot.SimHost.Tests
             handler.Commit(exit, _liveRepo);
             Entity back = TheOneWithAGuid(_liveRepo);
             Assert.True(_liveRepo.IsAlive(back));                                      // the rewind brings it back …
-            Assert.Equal(7f, _liveRepo.GetComponent<PreviewTestPos>(back).X);
+            Assert.Equal(7f, _liveRepo.GetComponent<SimTransform>(back).Position.X);
             var forms = ((Fdp.ModuleHost.Abstractions.ISimulationView)_liveRepo).GetManagedComponentRO<Fdp.Toolkit.Scenario.VariantForms>(back);
             Assert.NotNull(forms);                                                     // … with its authored forms (NoReplay)
             Assert.Equal(0, forms!.Variant);
@@ -123,10 +120,10 @@ namespace Hrot.SimHost.Tests
             var maybe = _liveRepo.CreateEntity();                                       // authored with a 50 % presence
             _liveRepo.AddComponent(maybe, new Fdp.Toolkit.Scenario.EntityGuid(guid));
             _liveRepo.SetManagedComponent(maybe, new Fdp.Toolkit.Scenario.VariantForms { Variant = 0, Presence = 0.5 });
-            _liveRepo.SetComponent(maybe, new PreviewTestPos { X = 7f });
+            _liveRepo.SetComponent(maybe, new SimTransform { Position = new WorldPoint(7f, 0f, 0f) });
             var kept = _liveRepo.CreateEntity();                                        // an entity the user added since the last save (unsaved)
-            _liveRepo.SetComponent(kept, new PreviewTestPos { X = 100f });
-            _liveRepo.SetComponent(maybe, new PreviewTestPos { X = 9f });               // … and moved the first one (unsaved)
+            _liveRepo.SetComponent(kept, new SimTransform { Position = new WorldPoint(100f, 0f, 0f) });
+            _liveRepo.SetComponent(maybe, new SimTransform { Position = new WorldPoint(9f, 0f, 0f) });               // … and moved the first one (unsaved)
             int v = 1;
             while (Fdp.Toolkit.Scenario.ScenarioVariants.IsPresent(v, Guid.Empty, guid.ToString(), 0.5)) v++;
 
@@ -141,21 +138,21 @@ namespace Hrot.SimHost.Tests
             handler.Commit(enter, _liveRepo);
             Assert.False(_liveRepo.IsAlive(maybe));                                      // the preset's change is in the Preview's world …
             Assert.True(_liveRepo.IsAlive(kept));                                        // … on top of the unsaved edit (the added entity is there)
-            Assert.Equal(100f, _liveRepo.GetComponent<PreviewTestPos>(kept).X);
+            Assert.Equal(100f, _liveRepo.GetComponent<SimTransform>(kept).Position.X);
             Assert.NotEqual(editEntities, _liveRepo.EntityCount);                        // the Preview's world differs from the edit world
 
             var exit = MakePrepareStateCmd(ClusterState.UnloadingPreview);
             await handler.PrepareAsync(exit, default);
             handler.Commit(exit, _liveRepo);
             Assert.Equal(editEntities, _liveRepo.EntityCount);                           // ■: the edit world is whole again …
-            Assert.Equal(9f, _liveRepo.GetComponent<PreviewTestPos>(TheOneWithAGuid(_liveRepo)).X);   // … with the unsaved move …
+            Assert.Equal(9f, _liveRepo.GetComponent<SimTransform>(TheOneWithAGuid(_liveRepo)).Position.X);   // … with the unsaved move …
             Assert.Equal(1, CountWithX(_liveRepo, 100f));                                // … and the unsaved addition
         }
 
         private static int CountWithX(EntityRepository repo, float x)
         {
             int n = 0;
-            foreach (var e in repo.Query().With<PreviewTestPos>().Build()) if (repo.GetComponent<PreviewTestPos>(e).X == x) n++;
+            foreach (var e in repo.Query().With<SimTransform>().Build()) if (repo.GetComponent<SimTransform>(e).Position.X == x) n++;
             return n;
         }
 
@@ -184,7 +181,7 @@ namespace Hrot.SimHost.Tests
             for (int i = 0; i < 4; i++)
             {
                 entities[i] = _liveRepo.CreateEntity();
-                _liveRepo.SetComponent(entities[i], new PreviewTestPos { X = i + 1f, Y = i + 2f, Z = i + 3f });
+                _liveRepo.SetComponent(entities[i], new SimTransform { Position = new WorldPoint(i + 1f, i + 2f, i + 3f) });
             }
             Assert.Equal(4, _liveRepo.EntityCount);
 
@@ -198,15 +195,15 @@ namespace Hrot.SimHost.Tests
             //   putting it back. Mutate every entity, rewind, and the four captured values return.
             Assert.NotNull(handler.TestHook_Keyframe);
             Assert.True(handler.TestHook_Keyframe!.SizeBytes > 0);
-            for (int i = 0; i < 4; i++) _liveRepo.SetComponent(entities[i], new PreviewTestPos { X = -1f, Y = -1f, Z = -1f });
+            for (int i = 0; i < 4; i++) _liveRepo.SetComponent(entities[i], new SimTransform { Position = new WorldPoint(-1f, -1f, -1f) });
 
             var unload = MakePrepareStateCmd(ClusterState.UnloadingPreview);
             await handler.PrepareAsync(unload, default);
             handler.Commit(unload, _liveRepo);
 
             Assert.Equal(4, _liveRepo.EntityCount);  // §CGF1-S0309: EntityCount == 4 at the capture
-            Assert.True(_liveRepo.HasComponent<PreviewTestPos>(entities[0]));
-            var snapPos = _liveRepo.GetComponent<PreviewTestPos>(entities[0]);
+            Assert.True(_liveRepo.HasComponent<SimTransform>(entities[0]));
+            var snapPos = _liveRepo.GetComponent<SimTransform>(entities[0]).Position;
             Assert.Equal(1f, snapPos.X);
             Assert.Equal(2f, snapPos.Y);
             Assert.Equal(3f, snapPos.Z);
@@ -231,7 +228,7 @@ namespace Hrot.SimHost.Tests
             for (int i = 0; i < 4; i++)
             {
                 entities[i] = _liveRepo.CreateEntity();
-                _liveRepo.SetComponent(entities[i], new PreviewTestPos { X = i * 10f, Y = i * 20f, Z = i * 30f });
+                _liveRepo.SetComponent(entities[i], new SimTransform { Position = new WorldPoint(i * 10f, i * 20f, i * 30f) });
             }
             Assert.Equal(4, _liveRepo.EntityCount);
 
@@ -246,7 +243,7 @@ namespace Hrot.SimHost.Tests
             _liveRepo.Tick();
 
             // 4. Mutate an existing entity's component during the dry-run session.
-            _liveRepo.SetComponent(entities[0], new PreviewTestPos { X = 99f, Y = 99f, Z = 99f });
+            _liveRepo.SetComponent(entities[0], new SimTransform { Position = new WorldPoint(99f, 99f, 99f) });
 
             // 5. Spawn an extra (5th) entity during the dry-run session.
             _liveRepo.CreateEntity();
@@ -261,7 +258,7 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(4, _liveRepo.EntityCount);
 
             // 8. Mutated component must be reverted to its original value.
-            var pos = _liveRepo.GetComponent<PreviewTestPos>(entities[0]);
+            var pos = _liveRepo.GetComponent<SimTransform>(entities[0]).Position;
             Assert.Equal(0f, pos.X);
             Assert.Equal(0f, pos.Y);
             Assert.Equal(0f, pos.Z);
@@ -349,7 +346,7 @@ namespace Hrot.SimHost.Tests
         public async Task UnloadingPreview_WithNullSnap_LogsWarningAndReturns()
         {
             var e = _liveRepo.CreateEntity();
-            _liveRepo.SetComponent(e, new PreviewTestPos { X = 5f, Y = 5f, Z = 5f });
+            _liveRepo.SetComponent(e, new SimTransform { Position = new WorldPoint(5f, 5f, 5f) });
 
             var handler   = new ReferencePreviewHandler(_liveRepo);
             var unloadCmd = MakePrepareStateCmd(ClusterState.UnloadingPreview);
@@ -364,7 +361,7 @@ namespace Hrot.SimHost.Tests
             Assert.Null(ex);
 
             // Live repo must be unchanged.
-            var pos = _liveRepo.GetComponent<PreviewTestPos>(e);
+            var pos = _liveRepo.GetComponent<SimTransform>(e).Position;
             Assert.Equal(5f, pos.X);
         }
 
@@ -379,19 +376,19 @@ namespace Hrot.SimHost.Tests
         public void LocalEntryPoints_CaptureAndRewind()
         {
             var e = _liveRepo.CreateEntity();
-            _liveRepo.SetComponent(e, new PreviewTestPos { X = 1f });
+            _liveRepo.SetComponent(e, new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
             var handler = new ReferencePreviewHandler(_liveRepo);
 
             handler.TriggerLoadingPreview();
             Assert.True(handler.HasSnapshot);
             _liveRepo.Tick();
-            _liveRepo.SetComponent(e, new PreviewTestPos { X = 42f });
+            _liveRepo.SetComponent(e, new SimTransform { Position = new WorldPoint(42f, 0f, 0f) });
             _liveRepo.CreateEntity();
 
             handler.TriggerUnloadingPreview();
             Assert.False(handler.HasSnapshot);
             Assert.Equal(1, _liveRepo.EntityCount);
-            Assert.Equal(1f, _liveRepo.GetComponent<PreviewTestPos>(e).X);
+            Assert.Equal(1f, _liveRepo.GetComponent<SimTransform>(e).Position.X);
         }
 
         /// <summary>
@@ -402,19 +399,19 @@ namespace Hrot.SimHost.Tests
         public async Task SecondCapture_WhileHeld_KeepsTheFirst()
         {
             var e = _liveRepo.CreateEntity();
-            _liveRepo.SetComponent(e, new PreviewTestPos { X = 1f });
+            _liveRepo.SetComponent(e, new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
             var handler = new ReferencePreviewHandler(_liveRepo);
 
             handler.TriggerLoadingPreview();               // the toolbar's Play
             _liveRepo.Tick();
-            _liveRepo.SetComponent(e, new PreviewTestPos { X = 7f });
+            _liveRepo.SetComponent(e, new SimTransform { Position = new WorldPoint(7f, 0f, 0f) });
 
             var load = MakePrepareStateCmd(ClusterState.LoadingPreview);   // then the master's Preview
             await handler.PrepareAsync(load, default);
             handler.Commit(load, _liveRepo);
 
             handler.TriggerUnloadingPreview();
-            Assert.Equal(1f, _liveRepo.GetComponent<PreviewTestPos>(e).X);
+            Assert.Equal(1f, _liveRepo.GetComponent<SimTransform>(e).Position.X);
         }
     }
 }

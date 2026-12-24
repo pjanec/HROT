@@ -12,18 +12,27 @@ namespace Fdp.Toolkit.Terrain
     {
         /// <summary>The kinds a water body is (<c>water</c> in the world file; the input set's <c>kind</c>).</summary>
         public const string River = "river", Lake = "lake", Pond = "pond", Sea = "sea";
+        /// <summary>⭐ <c>CE-5105</c> (§3c) — a brook (a stream / ditch / drain): a narrow, shallow, drivable water imported as short reaches.</summary>
+        public const string Stream = "stream";
+        /// <summary>The bank's cut slope (rise per metre from the waterline) of every kind that names none of its own.</summary>
+        public const float DefaultBank = 1f;
 
         /// <summary>
         /// A kind's default deepest depth (m) and bank slope (depth per metre from the shore): a river 1 : 3 to 3 m, a lake 1 : 8 to 8 m, a pond 1 : 3 to
-        /// 1.5 m, the sea 1 : 40 (a beach) to 30 m; an unknown kind is a river.
+        /// 1.5 m, the sea 1 : 40 (a beach) to 30 m, ⭐ CE-5105 a stream (brook) 1 : 3 to 0.5 m; an unknown kind is a river.
         /// </summary>
         public static (float MaxDepth, float Slope) Defaults(string? kind) => kind switch
         {
             Lake => (8f, 1f / 8f),
             Pond => (1.5f, 1f / 3f),
             Sea => (30f, 1f / 40f),
+            Stream => (0.5f, 1f / 3f),
             _ => (3f, 1f / 3f),
         };
+
+        /// <summary>⭐ <c>CE-5105</c> (§3c B-3) — a kind's bank slope (rise per metre from the waterline): a stream's banks are 1 : 3 (≈ 18°, a fording
+        /// vehicle's grade), every other kind keeps 1 : 1.</summary>
+        public static float BankOf(string? kind) => kind == Stream ? 1f / 3f : DefaultBank;
 
         /// <summary>The depth (m, ≥ 0) <paramref name="distanceToShore"/> metres in from the shore; an authored <paramref name="maxDepth"/> /
         /// <paramref name="slope"/> (NaN ⇒ the kind's default) wins.</summary>
@@ -46,6 +55,6 @@ namespace Fdp.Toolkit.Terrain
             return Known(first) ? first : null;
         }
 
-        private static bool Known(string? k) => k is River or Lake or Pond or Sea;
+        private static bool Known(string? k) => k is River or Lake or Pond or Sea or Stream;
     }
 }

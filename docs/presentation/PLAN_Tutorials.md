@@ -75,7 +75,7 @@ answer-key folders, takes ids from its own block, and edits only its own table b
 | B1 | **T8a The APC drop-off** — §3.5 | `tut-8a-apc-dropoff` | `uc-convoy-hit` ✅ | CE-13171 | 🔨 started `2026-12-23` (tutorial) |
 | B2 | **M2 The drone kill chain** — §3.6 | `tut-m2-kill-chain` | `front-seen-then-struck` · `front-team-post` · `front-recon-orbit` · `front-radio-vs-jammer` · `front-fibre-vs-jammer` ✅ | CE-13172 | 📋 |
 | B3 | **T10 Air assault and the drop** — §3.7 (absorbs T8b) | `tut-10-air-assault-drop` | `ua-air-assault` · `ua-airborne-drop` · `ab-c130-heavy-drop-raid` | CE-13173 | 📋 |
-| B4 | **T11 From the sea** — §3.8 | `tut-11-from-the-sea` | `nv-speedboat-to-beach` · `nv-wade-ashore` | CE-13174 | ⏳ backend BUILT CE-3737 (aboard from the water) and three of CE-3739's four beach scenarios `2026-12-21` — verify those two scenarios green when B4 is reached |
+| B4 | **T11 From the sea** — §3.8 | `tut-11-from-the-sea` | `nv-speedboat-to-beach` · `nv-wade-ashore` | CE-13174 | 📋 ⭐ UNBLOCKED `2026-12-24` — backend built CE-3737, three of CE-3739 and the swimmer band (S-1…S-6); verify `nv-speedboat-to-beach` / `nv-wade-ashore` green at the start |
 
 ### 2c. Waiting — taken by whichever walker is free first
 
@@ -87,18 +87,18 @@ answer-key folders, takes ids from its own block, and edits only its own table b
 
 ### 2e. Reserve — handed out by the coordinator's hourly check when a walker goes idle *(user, `2026-12-23`: "giving them more tutorial work if they finish and go idle")*
 
-⭐ When a walker's queue is empty, the coordinator dispatches the next reserve row that fits its theme (ui: the ground, buildings and their tools ·
+⭐⭐ **Only the two walkers get tutorials — ui and tutorial** (R-4439, user: *"ship lane is doing test component id cleanup, tutorial stuff should go to ui and tutoral lanes"*). ⭐ When a walker's queue is empty, the coordinator dispatches the next reserve row that fits its theme (ui: the ground, buildings and their tools ·
 tutorial: what moves, flies and floats), else simply the next row — a HANDOFF naming the row, a tracker id from the coordinator's block, an answer
 key `tut-<id>-<name>`. ⚠ The model scenarios are where the stage is copied from; their state is checked by the walker at the start (§1).
 
 | order | tutorial | teaches (edited in the UI) | model scenarios | theme | dispatched |
 |---|---|---|---|---|---|
-| R1 | **M3 Soldiers vs drones in a trench** | the drone threat placed over a defended trench; the sky-watcher and the MG gunner; who may fire at what | `front-hold-fire` · `front-trench-assault-under-drone` · `front-jammer-burst` | tutorial | — |
+| R1 | **M3 Soldiers vs drones in a trench** | the drone threat placed over a defended trench; the sky-watcher and the MG gunner; who may fire at what | `front-hold-fire` · `front-trench-assault-under-drone` · `front-jammer-burst` | tutorial | 🔨 **ui** `2026-12-24`, CE-13181 ([handoff](../blueprints/batches/HANDOFF_Coordinator_To_Ui_Tutorial_M3_Soldiers_Vs_Drones.md)) — moved from drone (R-4439) |
 | R2 | **T13 Bridging** | an AVLB lays a bridge over a ditch; engineers build a floating bridge; a column crosses | `bl-assault-crossing` · `bl-floating-bridge` | ui | 📮 → ui `2026-12-23` 23:10, CE-13177 ([handoff](../blueprints/batches/HANDOFF_Coordinator_To_Ui_Tutorial_T13_Bridging.md)) · 🔨 ui started `2026-12-24` — assault half walked, key `tut-13-bridging` 4/5 (R1 realism red on CE-6614, asked); floating half waits on `bl-floating-bridge` red 6/7 ([takes](tutorials/TUTORIAL_T13_Bridging.md)) |
 | R3 | **T5 Vehicle duel** *(House Defence §1)* | a Bradley and an ATGM technical placed in the streets; shoot and scoot with no order | `ua-tank-corner` · `ua-technical-scoot` (first walk measures CE-2232) | tutorial | — |
-| R4 | **T14 Buildings that break** | a window shot out, a wall breached, a tank through a garage | `gw-shoot-the-window` · `bd-destruction` · `sc-tank-through-garage` | ui | 📮 → ui `2026-12-24`, CE-13179 ([handoff](../blueprints/batches/HANDOFF_Coordinator_To_Ui_Tutorial_T14_Buildings_That_Break.md)) |
+| R4 | **T14 Buildings that break** | a window shot out, a wall breached, a tank through a garage | `gw-shoot-the-window` · `bd-destruction` · `sc-tank-through-garage` | ui | ✅ ui `2026-12-24`, CE-13179 ([handoff](../blueprints/batches/HANDOFF_Coordinator_To_Ui_Tutorial_T14_Buildings_That_Break.md)) — [takes](tutorials/TUTORIAL_T14_Buildings_That_Break.md); keys `tut-14-buildings-that-break` 9/9 + `tut-14b-tank-through-garage` 4/4; gap CE-6616 fixed |
 | R5 | **T15 The sortie** | a runway drawn as a terrain feature, an HQ sends a sortie, it diverts and lands | `af-hq-sortie` · `af-divert` | tutorial | — |
-| R6 | **T16 Fighting aboard** | a gunboat's two guns on two targets, men walking its deck, a river ambush | `gb-two-guns-two-targets` · `gb-deck-walk` · `sr-river-ambush` | tutorial | — |
+| R6 | **T16 Fighting aboard** | a gunboat's two guns on two targets, men walking its deck, a river ambush | `gb-two-guns-two-targets` · `gb-deck-walk` · `sr-river-ambush` | tutorial | 📮 → **tutorial** (after T11) `2026-12-24`, CE-13180 ([handoff](../blueprints/batches/HANDOFF_Coordinator_To_Tutorial_Tutorial_T16_Fighting_Aboard.md)) — moved from ship (R-4439) |
 | R7 | **T17 Moving rooms** | a lift and a train that carry men; boarding and riding | `mb-lift-ride` · `mb-train` | ui | — |
 | R8 | **T18 One unit, many squads** | a platoon placed as one aggregate unit that splits into squads and merges back | `agg-platoon-splits-into-squads` · `agg-merge-back` | either | — |
 

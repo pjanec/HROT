@@ -12,12 +12,9 @@ namespace Fdp.ModuleHost.Tests
 {
     public class ComponentMaskTests
     {
-        [ComponentId(98)]
-        struct TestComponent1 { public int Value; }
-        [ComponentId(99)]
-        struct TestComponent2 { public float Data; }
-        [ComponentId(101)]
-        struct TestComponent3 { public byte Flag; }
+        // ⭐ CE-16024 — PRODUCTION components (SimTransform / SimVelocity / EpisodeTag), not fixtures:
+        //   a bare `new EntityRepository()`, no systems and no type-keyed registry, and this test needs
+        //   three DISTINCT types to set and clear mask bits (DESIGN_Tests_Use_Production_Components §4a).
         
         [TickMode(TickPolicy.EveryFrame)]
         class ModuleWithDeps : IEcsModule
@@ -27,8 +24,8 @@ namespace Fdp.ModuleHost.Tests
             
             public IEnumerable<Type> GetRequiredComponents()
             {
-                yield return typeof(TestComponent1);
-                yield return typeof(TestComponent2);
+                yield return typeof(SimTransform);
+                yield return typeof(SimVelocity);
             }
             
             public void Tick(ISimulationView view, float deltaTime) { }
@@ -53,8 +50,8 @@ namespace Fdp.ModuleHost.Tests
             
             public IEnumerable<Type> GetRequiredComponents()
             {
-                yield return typeof(TestComponent2);
-                yield return typeof(TestComponent3);
+                yield return typeof(SimVelocity);
+                yield return typeof(EpisodeTag);
             }
             
             public void Tick(ISimulationView view, float deltaTime) { }
@@ -65,9 +62,9 @@ namespace Fdp.ModuleHost.Tests
         {
             // Setup
             var repo = new EntityRepository();
-            repo.RegisterComponent<TestComponent1>();
-            repo.RegisterComponent<TestComponent2>();
-            repo.RegisterComponent<TestComponent3>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<EpisodeTag>();
             
             var eventAccum = new EventAccumulator();
             using var kernel = new ModuleHostKernel(repo, eventAccum);
@@ -79,10 +76,10 @@ namespace Fdp.ModuleHost.Tests
             // Get mask via reflection
             var mask = GetModuleMask(kernel, module);
             
-            // Assert: Only TestComponent1 and TestComponent2 bits set
-            int id1 = ComponentTypeRegistry.GetId(typeof(TestComponent1));
-            int id2 = ComponentTypeRegistry.GetId(typeof(TestComponent2));
-            int id3 = ComponentTypeRegistry.GetId(typeof(TestComponent3));
+            // Assert: Only SimTransform and SimVelocity bits set
+            int id1 = ComponentTypeRegistry.GetId(typeof(SimTransform));
+            int id2 = ComponentTypeRegistry.GetId(typeof(SimVelocity));
+            int id3 = ComponentTypeRegistry.GetId(typeof(EpisodeTag));
             
             Assert.True(mask.IsSet(id1));
             Assert.True(mask.IsSet(id2));
@@ -93,7 +90,7 @@ namespace Fdp.ModuleHost.Tests
         public void ComponentMask_ModuleWithNoDeps_ReturnsFullMask()
         {
             var repo = new EntityRepository();
-            repo.RegisterComponent<TestComponent1>();
+            repo.RegisterComponent<SimTransform>();
             
             var eventAccum = new EventAccumulator();
             using var kernel = new ModuleHostKernel(repo, eventAccum);
@@ -115,9 +112,9 @@ namespace Fdp.ModuleHost.Tests
         public void ComponentMask_ConvoyWithMixedDeps_UsesUnionMask()
         {
             var repo = new EntityRepository();
-            repo.RegisterComponent<TestComponent1>();
-            repo.RegisterComponent<TestComponent2>();
-            repo.RegisterComponent<TestComponent3>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<EpisodeTag>();
             
             var eventAccum = new EventAccumulator();
             using var kernel = new ModuleHostKernel(repo, eventAccum);

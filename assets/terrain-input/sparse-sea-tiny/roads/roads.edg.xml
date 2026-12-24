@@ -1,0 +1,4 @@
+<edges>
+    <edge id="e0" from="n0" to="n1" type="highway.tertiary"/>
+    <edge id="e0-r" from="n1" to="n0" type="highway.tertiary"/>
+</edges>

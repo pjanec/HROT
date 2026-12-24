@@ -214,3 +214,33 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - **Done tonight:** S-1 (CE-3824), S-2 (CE-3826), CE-3823, S-3 (CE-3829), S-6 (CE-3831), CE-3817, CE-3828, CE-3830, CE-3832, CE-3835. Filed: CE-3825, CE-3827 (terrain), CE-3833, CE-3834, CE-3836.
 - **Not buildable now:** S-5 waits on terrain's B1 (`WaterRoute`, Swimmers §8.2 ⑩) · CE-3815 waits for the user's breakdown · CE-3734 needs a multi-process cluster investigation · CE-3825 means regenerating and committing every water terrain's navtile packs (the importer's, to agree first) · CE-3833 needs a "sensors" damage effect + a radar part in ui's kit (a cross-lane design) · CE-3834 is inside DotRecast · D3 (vehicle fords) waits for the user's decision in DECISIONS_Backend.md.
 - **idle — waiting for a handoff** (the hourly wake-up keeps checking the lanes; S-5 starts when terrain's B1 lands).
+
+### `2026-12-24 09:xx` vehicles in water designed
+- ✅ **DESIGN_Vehicles_In_Water.md READY-TO-BUILD** (`2c4a5f3185` → `556c14b6f8`; CE-3837 fording R-3132 + CE-3815 amphibians, broken into V-0…V-7 / A-1…A-4 with six scenarios); independent review: 13 findings (6 blocking) all folded (§11). Note to terrain with the `WaterCrossing` signature (their B5 ⑥ / Z-D8).
+- ❓ for the user (DECISIONS): VW-6a amphibian swims deep water unordered (lean yes) · VW-13 road fords unordered (lean yes) · VW-4 per-type fording depths (lean: the published values).
+- 🔧 IN PROGRESS: CE-3833 radar sensor damage (worker). ⏳ NEXT: V-0 (measure the coast ford's banks on the vehicle mesh) → V-1 → V-2 → V-3 → V-6 → V-4.
+
+### `2026-12-24 10:xx` CE-3833 done; vehicles in water building
+- ✅ **CE-3833 DONE** (`cf263f97fe`): `Sensors` effect + `Sensor` part; the Radar zone on the air-defence profiles; `RadarEmissions.Radiates` now needs the radar unwounded ⇒ a shot-out radar stops radiating (sensor, RWR, DF all lose it). `ad-radar-hit` 4/4, `sam-site` 7/7. Note to ui (radar boxes). Filed CE-3838 (StructEdit circular-field test red at base).
+- 🔧 IN PROGRESS: **vehicles in water** — V-0 → V-1 → V-2 → V-3 → V-6 → V-4 (ids from CE-3839), with the vf-* scenarios.
+
+### `2026-12-24 09:13` wake-up
+- FYI from coordinator: **R-4438 / CE-6614** — the DRONE lane clips the ground mesh at water polygons (`AddGroundCell`, the CE-3599 clip) and will NOTE backend before touching `BandWater.cs` / `ShoreLinks.cs`. Told the fording worker: V-2 stays out of the ground cut, notes drone what it stamps where, merges drone if it touches those files.
+- 🔧 vehicles in water V-0… in progress (no push yet).
+
+### `2026-12-24 11:xx` V-1 + V-3 (partial) done; fording held on CE-3839
+- ⛔ **V-0 (CE-3839)**: the coast ford is unreachable — the importer cuts every bank 1 : 1 (~42°, `WaterBedCarver.BankSlope`), vehicles climb 20°; the bed in the mesh works (the beach 0.5–2.5 m). ❓ to the user: shallow bodies' banks 1 : 3 (lean yes; terrain's importer). Filed **CE-3840** (drone's bank-cut merge: coast bake 11 → 168 s) + NOTE to drone.
+- ✅ **V-1 DONE** (CE-3841): `Gen.Locomotion` fording depth / speed afloat / tracks; per-type values one line each (`VehicleFordingDepths.cs`).
+- ✅ **V-3 partial** (CE-3842): `WaterCrossing` rule; the band on every vehicle request from `Locomotion`; vehicle water closed by default (EQS / placement / cover never in it); the composed filter cache; the solver passes a vehicle's ford order.
+- ⏸ V-2 / V-4 / V-6 / the vf-* scenarios wait for CE-3839. 🔧 NEXT: **CE-3734** (worker).
+
+### `2026-12-24 12:13` wake-up
+- ✅ CE-3839 DECIDED by the user (`3f45149c09`): no global bank change; road fords via the kept road surface (V-6); brooks carved drivable by the stream import (V-5); the coast test ford gets an authored gentler bank (V-0b). Note to the `terrain` lane (not `zones`).
+- terrain answered within the hour: **CE-5105 brooks** (Water_And_Boats §3c, BUILDING) — streams as ~20 m reaches with 1 : 3 banks, a per-body bank seam in the carver (`WaterBed.BankOf`, `Bank`) that backend's V-0b REUSES (⛔ backend builds no second seam), water kind `stream`, a coast brook (x −900, 5 m, 0.4 m). ⇒ V-0b waits on that seam; `WaterCrossing` keys a brook on kind Stream (2A/P only as the fallback).
+- 🔧 worker: CE-3734 in progress → then V-2 / V-6 (test fixtures until CE-5105 lands) → V-0b → V-4.
+- `zones` is building CE-5092 (`WaterRoute`) — S-5 unblocks when it lands.
+
+### `2026-12-24 13:13` wake-up
+- ✅ **CE-3734 FIXED** (`77877847d9`, `2f5db8f1f5`): a big walker step (the split SimHost's ~5 Hz) now still begins the climb at its mark — the trench crossing is seen low on the cluster tier; folded into DESIGN_Link_Traversal §5. Filed **CE-3843** (cluster `lt-trench-jump-in` R2 1 of 3 after the fix — another big-dt step, lead unmeasured).
+- ✅ terrain BUILT brooks (CE-5105, `8e6a9ee318` `f3b7d77d69`; `NOTE_Terrain_To_Backend_Brooks_Built.md`): kind `stream`, 1 : 3 banks, per-body `Bank` field (author `Bank = 1/3` on the coast ford for V-0b — ⛔ no second mechanism), a coast brook (5 m, 0.4 m), roads stay dry over brooks (`BrookCulverts`); CE-5106 (a brook on a slope partly dry).
+- 🔧 worker: V-2 → V-6 → V-0b (merge terrain first) → V-4, then the vf-* scenarios incl. `vf-tank-brook-car-round` on coast.

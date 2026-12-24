@@ -10,7 +10,26 @@ related-designs:
   - ../../DESIGN_Scenario_Regression.md — the tier rules folded in
   - ../../DESIGN_Parallel_Simulation.md — §18.2a, the CE-8334 as-built
 -->
-# STATUS — drone lane, the old-bug sweep — **ALL 46 ROWS REACHED · idle, waiting for a handoff**
+# STATUS — drone lane — **the old-bug sweep is COMPLETE; now on `CE-6614` (the bank cut), coordinator's handoff**
+
+## ✅ DONE — `CE-6614` the ground is cut at the water's edge (R-4438), built at `848e94b2f9`
+
+| | |
+|---|---|
+| ⭐ **the cut** | water is one more volume CE-3599's clip cuts by, no floor and no ceiling; water left `_cutPolys` in the same change (ONE rule, ruling 9); the volumes never enter `world.Buried` |
+| ⭐ **rails** | the new shoreline rail **red-proved 2 failed / 0 passed**; CE-4363 reworked (area per cell, not quad pairing); terrain suites **116 / 116** |
+| ⭐ **gates — no regression** | bridges `bl-assault-crossing` 6/6 · `ug-tunnel-under-river` 2/2 · `bl-floating-bridge` 6/7 (the pre-existing CE-6615 state the handoff named) · naval + swimmers **36 / 38**, every shore-contact one green |
+| ⭐ **the 2 naval reds are PRE-EXISTING** | `sr-raid-opposed` 10/11 and `sr-ship-raid-quiet` 5/6, both *(F2) both RHIBs beached* — **A/B proved** in a clean worktree at `85b04765fd`: identical counts AND identical step totals (25 201 / 24 001) with and without the cut |
+| 🔴 **what it does NOT do** | `tut-13` R1 unchanged (351.5 s, same man). **basic-desert's grid is 1.00 m, not 10 m** ⇒ the centre rule errs by ≤ 0.5 m while the leader is 1.9 m in, on a cell dropped before this change. 📄 [NOTE to coordinator + ui](NOTE_Drone_To_Coordinator_And_Ui_CE6614_T13_Premise.md) — R1 needs a new diagnosis |
+| ⚠ **handed to backend, not edited** | the band still takes a whole cell by its centre ⇒ a GAP or an OVERLAP at every crossed cell (≈ 55 m² each on test-town's pond). 📄 [NOTE to backend](NOTE_Drone_To_Backend_Bank_Cut_Band_Mismatch.md) |
+| ⚠ **harness finding** | concurrency voids a run on the **editor** tier too (`steps: 0`, *"the preview did not start"*) — folded into `DESIGN_Scenario_Regression`; **read `steps` before the verdicts** |
+
+**idle — waiting for a handoff.**
+
+
+---
+
+# The old-bug sweep (CLOSED) — **ALL 46 ROWS REACHED**
 
 **Handoff**: [HANDOFF_Coordinator_To_Drone_Bug_Sweep](HANDOFF_Coordinator_To_Drone_Bug_Sweep.md), frozen at `6c4cbb7ec9` + `e76e738e1a`. **Branch** `drone`. **Ids** `CE-15000`–`CE-15999`; next free **`CE-15004`**.
 **Self-wake-up** `trig_01M9uuyi8oJ1wSZxQmxzXVv4`, hourly — ⛔ never delete (R-4292).

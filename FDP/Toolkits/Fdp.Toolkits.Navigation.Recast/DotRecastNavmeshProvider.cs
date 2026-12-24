@@ -142,13 +142,19 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
             // ⭐ CE-4623 AB-6 — a JUMPER (always on the infantry layer, never tracked, no woods factor): the filter that includes the jump links
             // ⭐ CE-3721 — the link families the mask OPENS (Jump for a jumper, Climb for a man allowed to climb — CE-13037 —, Ladder for every person): one filter per combination
             int links = NavLayerSelection.LinkFlagsOf(layerMask);
-            if (NavLayerSelection.MaySwim(layerMask)) links |= WaterBit;   // ⭐⭐ CE-3824 (R3) — the move MAY SWIM: the band's water opens (its own include, composed with the links)
-            if (links != 0)
-            {
-                var linked = Volatile.Read(ref _byLinks[links]) ?? MakeLinksFilter(links);
-                return doors == null ? linked : _workingByLinks[links]!.Value!.JudgeBy(doors, side);
-            }
+            bool water = NavLayerSelection.MaySwim(layerMask);   // ⭐⭐ CE-3824 (R3) — the move MAY SWIM: the band's water opens (its own include, composed with the links)
+            int band = NavLayerSelection.BandOf(layerMask);      // ⭐⭐ CE-3842 (VW-5) — a vehicle's water band
             uint q = (layerMask & NavLayerSelection.WoodsFactorMask) >> NavLayerSelection.WoodsFactorShift;
+            if (links != 0 || water || band != 0)
+            {
+                // ⭐⭐ CE-3842 (DESIGN_Vehicles_In_Water VW-6c) — ONE filter per COMPOSED key (link families × water × band × tracked × woods factor), so a vehicle's band, its order, its
+                //   woods factor and its tracked modifier all reach one filter. ⛔ SUPERSEDED: a links / water mask took Filter.WithLinks — the plain filter — and dropped the woods
+                //   factor and the tracked rule the moment an order or a band was added. Lock-free on first ask (the woods-factor shape); allocation-free after.
+                int key = ComposedKey(links, water, band, (layerMask & NavLayerSelection.TrackedModifier) != 0, q);
+                var cache = Volatile.Read(ref _composed);
+                var composed = cache?.Filters[key] ?? MakeComposedFilter(key, links, water, band, (layerMask & NavLayerSelection.TrackedModifier) != 0, q, layerMask);
+                return doors == null ? composed : Volatile.Read(ref _composed)!.Working[key]!.Value!.JudgeBy(doors, side);
+            }
             if (q == 0)
             {
                 if (doors == null) return (layerMask & NavLayerSelection.TrackedModifier) != 0 ? TrackedFilter : Filter;
@@ -167,6 +173,38 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
             int links = NavLayerSelection.LinkFlagsOf(layerMask) | WaterBit;
             if (Volatile.Read(ref _byLinks[links]) == null) MakeLinksFilter(links);
             return _workingByLinks[links]!.Value!.JudgeBy(doors, NavLayerSelection.SidePlus1Of(layerMask)).BoardHull(hull);
+        }
+
+        // ⭐⭐ CE-3842 (VW-6c) — the composed filters: key = links (Jump 2 · Climb 4 · Ladder 8 · Lift 16, shifted down one) | water << 4 | band << 5 | tracked << 8 | woods factor << 9 — 8 192 slots,
+        //   the arrays made on the first composed ask (most layer states — every hull-carve snapshot — never need one)
+        // ⚠ ONE object holding both arrays, published by one CompareExchange: two separately published arrays let a second maker see the first and not the second (📐 an NRE in
+        //   RecastNavmeshFactoryTests.P1, queries racing a rebake)
+        private sealed class ComposedCache
+        {
+            public readonly DoorAwareQueryFilter?[] Filters = new DoorAwareQueryFilter?[ComposedSlots];
+            public readonly ThreadLocal<DoorAwareQueryFilter>?[] Working = new ThreadLocal<DoorAwareQueryFilter>?[ComposedSlots];
+        }
+        private ComposedCache? _composed;
+        private const int ComposedSlots = 1 << 13;
+
+        /// <summary>⭐ CE-3842 (VW-6c) — the composed cache key of a mask's parts.</summary>
+        internal static int ComposedKey(int links, bool water, int band, bool tracked, uint woodsFactor)
+            => ((links >> 1) & 0xF) | (water ? 1 << 4 : 0) | ((band & 0x7) << 5) | (tracked ? 1 << 8 : 0) | (int)((woodsFactor & 0xF) << 9);
+
+        // ⚠ its own method (no closure in FilterFor — CE-3427's 0 B rail)
+        private DoorAwareQueryFilter MakeComposedFilter(int key, int links, bool water, int band, bool tracked, uint q, uint layerMask)
+        {
+            var cache = Volatile.Read(ref _composed);
+            if (cache == null) { Interlocked.CompareExchange(ref _composed, new ComposedCache(), null); cache = Volatile.Read(ref _composed)!; }
+            // the woods first (a type's authored factor wins over the tracked rule, as FilterFor's plain path), then the link families, the water, the band
+            var made = q != 0 ? Filter.WithWoodsCost(NavLayerSelection.WoodsCostOf(layerMask)) : tracked ? TrackedFilter : Filter;
+            if (links != 0) made = made.WithLinks(links);
+            if (water) made = made.WithWater();
+            if (band != 0) made = made.WithFording(band);
+            // ⚠ the working copy FIRST, then the shared filter: a reader that sees the shared one always finds its working copy (two racing makers build the same filter)
+            var built = made;
+            Interlocked.CompareExchange(ref cache.Working[key], new ThreadLocal<DoorAwareQueryFilter>(() => built.WorkingCopy()), null);
+            return Interlocked.CompareExchange(ref cache.Filters[key], made, null) ?? made;
         }
 
         // ⚠ its own method: a lambda capturing a local of FilterFor would allocate its closure on EVERY call (C# hoists it to the method scope) —

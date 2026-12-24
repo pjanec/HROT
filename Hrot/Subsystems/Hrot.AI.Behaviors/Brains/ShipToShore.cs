@@ -280,7 +280,7 @@ namespace Hrot.AI.Behaviors.Brains
 
         [Behavior(BehaviorNames.BoatWave, Classes = new[] { "Unit" }, Params = typeof(BoatWaveParamsJsonDto), Categories = BehaviorCategory.Commander,
             Description = "A ship's boat wave: each boat to the beach, home once its squad is out (given by the ship).")]
-        [BTreeDefinition(BehaviorNames.BoatWave, Curated = true, Group = "Library/Naval", ParamsType = typeof(Blackboard))]
+        [BTreeDefinition(BehaviorNames.BoatWave, Curated = true, Group = "Library/Weapons and vehicles" /* ⭐ CE-6619 (ui, cross-lane): boats are vehicles — no Naval root folder (CE-6548, R-4184 Q-P4) */, ParamsType = typeof(Blackboard))]
         public static BTreeBuilder<Blackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<Blackboard, BTreeContext>()
                 .StatefulAction(bb => bb.Wave, bb => bb.State, Run);
@@ -376,7 +376,7 @@ namespace Hrot.AI.Behaviors.Brains
 
         [Behavior(BehaviorNames.AmphibiousAssault, Classes = new[] { "Unit" }, Params = typeof(AmphibiousAssaultParamsJsonDto), Categories = BehaviorCategory.Commander,
             Description = "The landing force lands its stowed squads: boats asked of its ship, done when every squad is out of its boat.")]
-        [BTreeDefinition(BehaviorNames.AmphibiousAssault, Curated = true, Group = "Library/Naval", ParamsType = typeof(Blackboard))]
+        [BTreeDefinition(BehaviorNames.AmphibiousAssault, Curated = true, Group = "Library/Weapons and vehicles" /* ⭐ CE-6619 (ui, cross-lane): boats are vehicles — no Naval root folder (CE-6548, R-4184 Q-P4) */, ParamsType = typeof(Blackboard))]
         public static BTreeBuilder<Blackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<Blackboard, BTreeContext>()
                 .StatefulAction(bb => bb.Landing, bb => bb.State, Run);

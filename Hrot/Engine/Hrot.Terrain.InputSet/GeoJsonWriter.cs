@@ -100,6 +100,7 @@ public static class GeoJsonWriter
                 if (a.Depth is double dp) w.WriteNumber("depth", dp);   // ⭐ CE-13092 — a water body's authored depth / slope / still level
                 if (a.Slope is double sl) w.WriteNumber("slope", sl);
                 if (a.Level is double lv) w.WriteNumber("level", lv);
+                if (a.Bank is double bk) w.WriteNumber("bank", bk);   // ⭐ CE-5105 — an authored bank slope
                 w.WriteEndObject();
                 w.WriteEndObject();
             }

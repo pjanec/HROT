@@ -137,9 +137,11 @@ namespace Fdp.Toolkit.Perception.Radar
         }
 
         /// <summary>⭐ <c>CE-4617</c> (found by <c>sam-site</c>: a SAM destroyed while tracking kept "radiating") — THE one rule every consumer reads
-        /// (the radar sensor, the warning receiver, the direction finding): on, and its vehicle still in the fight.</summary>
+        /// (the radar sensor, the warning receiver, the direction finding): on, and its vehicle still in the fight.
+        /// <para>⭐ <c>CE-3833</c> — and its RADAR not shot out: a hit past the threshold of its profile's <c>Sensors</c> zone (the mast) silences it for good, as an engine hit stops it
+        /// (<see cref="Fdp.Toolkit.Physics.BodyParts.Wounds"/>, from the replicated and saved <c>PartDamage</c>).</para></summary>
         public static bool Radiates(ISimulationView view, Entity unit, in RadarEmission e)
-            => e.IsOn && Fdp.Toolkit.Combat.Injury.IsInTheFight(view, unit);
+            => e.IsOn && Fdp.Toolkit.Combat.Injury.IsInTheFight(view, unit) && !Fdp.Toolkit.Physics.BodyParts.Wounds.Has(view, unit, Fdp.Toolkit.Tkb.Domain.WoundEffect.Sensors);
 
         /// <summary>
         /// The owner sets its radar's state. ⭐ Writes only when something changed (the chunk version — and so the recorder and the

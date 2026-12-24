@@ -94,6 +94,169 @@ namespace Fdp.Toolkit.Spatial.Tests.Eqs
             Assert.Equal(One.A.X, la.X, 0);
         }
 
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14016</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §22) — A CLOSED DECK IS NOW CLOSED. <c>RunwayUsableTest</c> used
+        /// to loop <c>world.Runways</c> — the TERRAIN's list — so a FRAMED runway was never examined at all and a blocked deck would still have been
+        /// answered. It now loops the SAME table the generator answered from.
+        /// 🔴 Red-proof: the loop put back to <c>world.Runways</c> ⇒ the blocked deck is answered ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE14016_ASolidOnACarriersDeck_ClosesHerStrip()
+        {
+            string terrainFolder = System.IO.Path.Combine(
+                Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range");
+
+            static EntityRepository Ship(string folder, params TerrainPrism[] solids)
+            {
+                var repo = new EntityRepository();
+                repo.RegisterComponent<SimTransform>();
+                repo.RegisterComponent<DoorState>();
+                repo.RegisterManagedComponent<TerrainObjectKey>();
+                repo.RegisterComponent<FramedBuilding>();
+                repo.SetSingletonManaged(new TerrainWorld { BoundsMin = new(-500, -500), BoundsMax = new(6000, 6000), Prisms = solids,
+                                                            Runways = Array.Empty<TerrainRunway>(), SourceFolder = folder });
+                var ship = repo.CreateEntity();
+                repo.AddComponent(ship, new FramedBuilding { Template = new FixedString32("cvn65-flight-deck") });
+                repo.AddComponent(ship, new SimTransform { Position = new Vector3(5000f, 5000f, 0f), Rotation = Quaternion.Identity });
+                return repo;
+            }
+
+            // ⭐ clear: her deck answers
+            using (var clear = Ship(terrainFolder))
+                Assert.True(EqsRunway.TryReadPair(Ask(clear, FindRunways.Build(null!), new Vector3(5000f, 5000f, 20f), 2000f), 0, out _, out _),
+                            "a clear deck must answer");
+
+            // ⛔ blocked: something solid stands on her strip, rising above it ⇒ she is no longer offered
+            using (var blocked = Ship(terrainFolder, Solid(5000f, 5000f, 12f, top: 25f)))
+                Assert.Empty(Ask(blocked, FindRunways.Build(null!), new Vector3(5000f, 5000f, 20f), 2000f));
+        }
+
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14023</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §23) — A RUNWAY WITH NO SPOTS MAY NOT SWALLOW THE MATCH.
+        /// <c>ParkingSpotsGenerator</c> Emit-then-BREAKs on the first threshold within <c>MatchDistance</c>, so a spotless runway sharing that
+        /// point answered NOTHING and stopped the one with spots being considered.
+        /// <para>⚠ Stated honestly: for a CARRIER this is LATENT, not live — <c>RunwaysWith</c> puts the terrain's runways FIRST, so a deck is
+        /// never matched before a field. 📐 Measured: my first rail used a deck and stayed green with the guard removed, proving nothing. It is
+        /// live for any SPOTLESS runway earlier in the table, which is what this rail uses and what the guard is for.</para>
+        /// 🔴 Red-proof: the <c>SpotsPerPad == 0</c> guard removed ⇒ the spotted runway's spots are lost ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE14023_ASpotlessRunway_DoesNotHideASpottedOnesSpots()
+        {
+            // a stub of a strip: PadRun = Length/2 = 20 m, under one SpotPitch, so it has NO spots - and it shares One's threshold
+            var stub = new TerrainRunway("stub", One.A, new Vector3(One.A.X + 40f, One.A.Y, One.A.Z), 45f);
+            Assert.Equal(0, stub.SpotsPerPad);   // the fixture itself, not the claim
+
+            using var repo = new EntityRepository();
+            repo.RegisterComponent<SimTransform>();
+            repo.SetSingletonManaged(new TerrainWorld { BoundsMin = new(-500, -500), BoundsMax = new(3000, 3500),
+                                                        Prisms = Array.Empty<TerrainPrism>(), Runways = new[] { stub, One } });
+
+            var spots = Ask(repo, FindParkingSpots.Build(null!), new Vector3(One.A.X, One.A.Y, 0f), 3000f, runway: One.A);
+            Assert.NotEmpty(spots);   // ⭐ One's spots still come back, though the stub matched first
+        }
+
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-14015</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §27) — A HANDLE TO A SAILING DECK IS RE-ANCHORED ONTO HER
+        /// CURRENT POSE. 🔒 A runway's identity across this system is its two world endpoints within 5 m, which is a key sized for something that
+        /// never moves: a carrier leaves it in 0.63 s at 8 m/s. ⛔ Asking the EQS again does not cure it — every answer is a different point, so
+        /// planes that asked a second apart would believe they are on different runways and both claim her.
+        /// ⭐ What it buys: a handle re-read EVERY TICK is refreshed onto her current ends, in the caller's own order (a claim and a named end
+        /// depend on that order), so every plane converges on the same posed object.
+        /// <para>⛔⛔ AND WHAT IT DOES NOT: it is a TOLERANT MATCH, so it can only refresh a handle that is still within
+        /// <see cref="TerrainRunway.MatchDistance"/> — 0.5 m at 30 kn and 30 Hz, fine; but a handle held across the 2 s EQS ask→answer gap is 16 m
+        /// out and names NOTHING. 📐 This rail asserts BOTH, because the second half is the measured limit of the stopgap and the whole argument
+        /// for the frame-relative form (§27.3) — my first version of it moved her 60 m and failed, which is how the limit was found.</para>
+        /// 🔴 Red-proof: ReAnchor's write-back removed ⇒ the handle still reads 4840 ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE14015_AHandleToASailingDeck_IsReAnchoredOntoHerCurrentPose()
+        {
+            string terrainFolder = System.IO.Path.Combine(
+                Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range");
+            using var repo = new EntityRepository();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<DoorState>();
+            repo.RegisterManagedComponent<TerrainObjectKey>();
+            repo.RegisterComponent<FramedBuilding>();
+            repo.SetSingletonManaged(new TerrainWorld { BoundsMin = new(-500, -500), BoundsMax = new(6000, 6000), Prisms = Array.Empty<TerrainPrism>(),
+                                                        Runways = new[] { One }, SourceFolder = terrainFolder });
+            var ship = repo.CreateEntity();
+            repo.AddComponent(ship, new FramedBuilding { Template = new FixedString32("cvn65-flight-deck") });
+            repo.AddComponent(ship, new SimTransform { Position = new Vector3(5000f, 5000f, 0f), Rotation = Quaternion.Identity });
+
+            var t0 = EqsRunway.Table(repo);                        // she is posed where she lies
+            Assert.Equal(2, t0!.Count);
+            var a = new Vector3(4840f, 5000f, 19.54f);             // the handle a brain would have kept: her bow threshold
+            var b = new Vector3(5150f, 5000f, 19.54f);
+
+            // ⭐ ONE TICK on at 30 kn: 0.5 m, well inside the 5 m key
+            repo.GetComponentRW<SimTransform>(ship).Position = new Vector3(5000.5f, 5000f, 0f);
+            Assert.True(Fdp.Toolkit.Motion.Airfields.ReAnchor(repo, ref a, ref b), "a handle re-read every tick must still name her");
+            Assert.Equal(4840.5f, a.X, 1);                         // today's ends, not yesterday's
+            Assert.Equal(5150.5f, b.X, 1);
+            Assert.True(a.X < b.X, "the caller's order is kept - its claim and its named end depend on it");
+
+            // ⛔⛔ THE MEASURED LIMIT: a handle held across the 2 s ask→answer gap is 16 m out, and a TOLERANT MATCH cannot recover it.
+            //    Only the frame-relative form (§27.3) can. This is asserted so nobody reads the stopgap as a cure.
+            repo.GetComponentRW<SimTransform>(ship).Position = new Vector3(5060f, 5000f, 0f);
+            Assert.False(Fdp.Toolkit.Motion.Airfields.ReAnchor(repo, ref a, ref b), "60 m on, the pair names NOTHING - the stopgap's limit");
+
+            // ⛔ and a handle to nothing stays untouched, rather than snapping to the nearest runway
+            var astray = new Vector3(100f, 4000f, 0f); var astray2 = new Vector3(400f, 4000f, 0f);
+            Assert.False(Fdp.Toolkit.Motion.Airfields.ReAnchor(repo, ref astray, ref astray2));
+            Assert.Equal(100f, astray.X, 0);
+        }
+
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-14013</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §31) — A CARRIER OFFERS HER OWN PARKING SPOTS, AND THEY RIDE HER.
+        /// ⛔ CE-14021 suppressed a framed runway's generic pads, because a land airfield's reach 65 m from the strip and a carrier's half-width is
+        /// 42.3 m — they would have been in the sea. ⇒ a deck DECLARES its spots instead, and these are her only parking.
+        /// ⭐ Every declared spot was MEASURED inside her real footprint with a 9 m margin before it was written into the asset — the check CE-14021
+        /// exists to enforce.
+        /// 🔴 Red-proof: Emit's deck branch removed ⇒ she answers nothing ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE14013_ACarrier_OffersHerOwnParkingSpots_AndTheyRideHer()
+        {
+            string terrainFolder = System.IO.Path.Combine(
+                Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range");
+            using var repo = new EntityRepository();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<DoorState>();
+            repo.RegisterManagedComponent<TerrainObjectKey>();
+            repo.RegisterComponent<FramedBuilding>();
+            repo.SetSingletonManaged(new TerrainWorld { BoundsMin = new(-500, -500), BoundsMax = new(6000, 6000), Prisms = Array.Empty<TerrainPrism>(),
+                                                        Runways = Array.Empty<TerrainRunway>(), SourceFolder = terrainFolder });
+            var ship = repo.CreateEntity();
+            repo.AddComponent(ship, new FramedBuilding { Template = new FixedString32("cvn65-flight-deck") });
+            repo.AddComponent(ship, new SimTransform { Position = new Vector3(5000f, 5000f, 0f), Rotation = Quaternion.Identity });
+
+            var table = EqsRunway.Table(repo);
+            Assert.Equal(1, table!.Count);
+            Assert.Equal(8, table[0].DeckSpots.Length);                 // what her template declares
+            Assert.Equal(0, table[0].SpotsPerPad);                      // ⛔ and still NO generic pads (CE-14021)
+
+            var spots = Ask(repo, FindParkingSpots.Build(null!), new Vector3(5000f, 5000f, 20f), 1000f, runway: new Vector3(4840f, 5000f, 19.54f));
+            Assert.NotEmpty(spots);                                     // ⭐ she answers - before CE-14013 a deck had NO parking at all
+            foreach (var r in spots)
+            {
+                Assert.True(MathF.Abs(r.PositionX - 5000f) <= 171f, "a spot must be ON her, not in the sea");
+                Assert.True(MathF.Abs(r.PositionY - 5000f) <= 43f, "a spot must be ON her, not over her side");
+            }
+            float firstX = spots[0].PositionX;
+
+            // ⭐ she steams 300 m: her spots come with her
+            repo.GetComponentRW<SimTransform>(ship).Position = new Vector3(5300f, 5000f, 0f);
+            var later = Ask(repo, FindParkingSpots.Build(null!), new Vector3(5300f, 5000f, 20f), 1000f, runway: new Vector3(5140f, 5000f, 19.54f));
+            Assert.NotEmpty(later);
+            Assert.Equal(firstX + 300f, later[0].PositionX, 0);
+        }
+
         [Fact]
         public void TheTemplateIds_AreTheCanonicalOnes()
         {

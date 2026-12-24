@@ -12,7 +12,7 @@ namespace Fdp.Toolkit.Terrain
     /// source swizzles it to Recast's Y-up INSIDE the Recast implementation (W7).
     /// <list type="bullet">
     ///   <item><b>Ground</b> — a grid of quads over the world bounds at <see cref="TerrainWorld.GroundZ"/>, minus the
-    ///     cells whose centre lies inside a building/wall footprint or a water area.</item>
+    ///     cells whose centre lies inside a building/wall footprint; a cell a WATER area crosses is cut at its edge (CE-6614), not dropped.</item>
     ///   <item><b>Prisms</b> — the roof (walkable when reachable) and the side walls (vertical, so they block).</item>
     ///   <item><b>Slabs and ramps</b> — their own triangles at their own Z: garage decks and the ramps between them.</item>
     /// </list>
@@ -125,13 +125,16 @@ namespace Fdp.Toolkit.Terrain
         public static void BuildRegion(TerrainWorld world, Vector2 min, Vector2 max, List<Vector3> v, List<int> t)
         {
             var ix = RegionIndex.For(world);
-            // ground: the cells whose square overlaps the rectangle (one cell of slack: the caller's test decides)
-            var (gmin, gmax, cell, nx, ny) = ix.Layout;
-            int ix0 = Math.Max(0, (int)MathF.Floor((min.X - gmin.X) / cell) - 1), ix1 = Math.Min(nx - 1, (int)MathF.Floor((max.X - gmin.X) / cell) + 1);
-            int iy0 = Math.Max(0, (int)MathF.Floor((min.Y - gmin.Y) / cell) - 1), iy1 = Math.Min(ny - 1, (int)MathF.Floor((max.Y - gmin.Y) / cell) + 1);
-            for (int iy = iy0; iy <= iy1; iy++)
-                for (int jx = ix0; jx <= ix1; jx++)
-                    AddGroundCell(world, gmin, gmax, cell, jx, iy, ix.Bins, v, t, null);
+            // ground: the cells whose square overlaps the rectangle (one cell of slack: the caller's test decides) — ⭐ CE-5094 (B3 ③) of EACH ground layout (one per inset)
+            foreach (var (gmin, gmax, cell, nx, ny) in ix.Layouts)
+            {
+                if (max.X < gmin.X - cell || min.X > gmax.X + cell || max.Y < gmin.Y - cell || min.Y > gmax.Y + cell) continue;
+                int ix0 = Math.Max(0, (int)MathF.Floor((min.X - gmin.X) / cell) - 1), ix1 = Math.Min(nx - 1, (int)MathF.Floor((max.X - gmin.X) / cell) + 1);
+                int iy0 = Math.Max(0, (int)MathF.Floor((min.Y - gmin.Y) / cell) - 1), iy1 = Math.Min(ny - 1, (int)MathF.Floor((max.Y - gmin.Y) / cell) + 1);
+                for (int iy = iy0; iy <= iy1; iy++)
+                    for (int jx = ix0; jx <= ix1; jx++)
+                        AddGroundCell(world, gmin, gmax, cell, jx, iy, ix.Bins, v, t, null);
+            }
             foreach (int k in ix.Pieces(ix.Prisms, min, max))
             {
                 var prism = world.Prisms[k];
@@ -147,9 +150,10 @@ namespace Fdp.Toolkit.Terrain
         /// </summary>
         public static (Vector2 Min, Vector2 Max) SoupExtent(TerrainWorld world, out float zLo, out float zHi, out bool any)
         {
-            var (gmin, gmax, _, _, _) = RegionIndex.For(world).Layout;
-            var min = gmin; var max = gmax;
-            zLo = world.Height?.MinZ ?? world.GroundZ; zHi = world.Height?.MaxZ ?? world.GroundZ;
+            var layouts = RegionIndex.For(world).Layouts;
+            var min = layouts[0].Min; var max = layouts[0].Max;
+            for (int i = 1; i < layouts.Count; i++) { min = Vector2.Min(min, layouts[i].Min); max = Vector2.Max(max, layouts[i].Max); }   // ⭐ CE-5094 — every inset's
+            (zLo, zHi) = world.GroundZRange();   // ⭐ CE-5094 — over every inset
             foreach (var p in world.Prisms)
             {
                 if (IsVolumeEffect(p)) continue;
@@ -172,13 +176,21 @@ namespace Fdp.Toolkit.Terrain
             private static readonly ConditionalWeakTable<TerrainWorld, RegionIndex> Memo = new();
             public static RegionIndex For(TerrainWorld world) => Memo.GetValue(world, w => new RegionIndex(w));
 
-            public readonly (Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny) Layout;
+            /// <summary>⭐ CE-5094 (B3 ③) — the ground layouts: ONE for a one-grid or flat terrain (<see cref="GroundLayout"/>), else one per inset ⊕ its ring.</summary>
+            public readonly IReadOnlyList<(Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny)> Layouts;
+            private readonly bool _oneLayout;
+            private readonly string? _name;
+
+            /// <summary>The ONE layout of a terrain with no insets (the 3-D chunks lay theirs on it). ⏳ A terrain with insets: its chunks are laid per inset — B3 step 5 (CE-5103).</summary>
+            public (Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny) Layout
+                => _oneLayout ? Layouts[0] : throw new NotSupportedException($"Terrain '{_name}': the 3-D chunks of a terrain with insets are laid per inset — sparse terrain B3 step 5 (CE-5103), not built yet.");
             public readonly GroundBins Bins;
             public readonly Dictionary<(int, int), List<int>> Prisms = new(), Walkables = new();
 
             private RegionIndex(TerrainWorld world)
             {
-                Layout = GroundLayout(world, DefaultCellSize(world));
+                Layouts = GroundLayouts(world, DefaultCellSize(world));
+                _oneLayout = world.Insets is { Count: 0 } || world.Insets[0].Whole; _name = world.Name;
                 Bins = new GroundBins(world);
                 for (int k = 0; k < world.Prisms.Count; k++) File(Prisms, world.Prisms[k].Min, world.Prisms[k].Max, k);
                 for (int k = 0; k < world.Walkables.Count; k++) File(Walkables, world.Walkables[k].Min, world.Walkables[k].Max, k);
@@ -205,6 +217,46 @@ namespace Fdp.Toolkit.Terrain
             }
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-5094</c> (sparse terrain B3 ③, §2.1) — the ground layouts the navmesh soup lays: a terrain with no insets of its own (one grid, or flat) has exactly
+        /// <see cref="GroundLayout"/>'s one; a terrain with insets has one PER INSET, on its grid's cells, widened by its RING (<see cref="InsetRingMetres"/>: the
+        /// outer's seam — the band where the inset's edge blends into the outer). Every vertex is <see cref="TerrainWorld.GroundHeightAt(float, float)"/> — inside an
+        /// inset its grid's post, in the ring the blend. ⛔ Never a layout over the union: the outer is the coarse bake's (B5), so the tiles between insets get no
+        /// fine ground and the bake skips them.
+        /// </summary>
+        internal static IReadOnlyList<(Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny)> GroundLayouts(TerrainWorld world, float cell)
+        {
+            var insets = world.Insets;
+            if (insets.Count == 0 || insets[0].Whole) return new[] { GroundLayout(world, cell) };
+            float ring = InsetRingMetres(world);
+            var list = new (Vector2, Vector2, float, int, int)[insets.Count];
+            for (int i = 0; i < insets.Count; i++)
+            {
+                var s = insets[i]; float c = s.Cell; var o = s.Height.Origin;
+                var min = new Vector2(MathF.Floor((s.Min.X - ring - o.X) / c) * c + o.X, MathF.Floor((s.Min.Y - ring - o.Y) / c) * c + o.Y);
+                var max = s.Max + new Vector2(ring);
+                list[i] = (min, max, c, Math.Max(1, (int)MathF.Ceiling((max.X - min.X) / c)), Math.Max(1, (int)MathF.Ceiling((max.Y - min.Y) / c)));
+            }
+            return list;
+        }
+
+        /// <summary>⭐ CE-5094 — the ring an inset's fine ground reaches past its edge: the outer's seam (one outer cell), or none without an outer.</summary>
+        public static float InsetRingMetres(TerrainWorld world) => world.Outer?.SeamM ?? 0f;
+
+        /// <summary>
+        /// ⭐ <c>CE-5094</c> (B3 ②) — the rectangles the FINE bake visits for a terrain with insets (each inset ⊕ its ring), or null for a terrain with none (the bake
+        /// visits its whole window, as always).
+        /// </summary>
+        public static IReadOnlyList<(Vector2 Min, Vector2 Max)>? FineRegions(TerrainWorld world)
+        {
+            var layouts = RegionIndex.For(world).Layouts;
+            var insets = world.Insets;
+            if (insets.Count == 0 || insets[0].Whole) return null;
+            var list = new (Vector2, Vector2)[layouts.Count];
+            for (int i = 0; i < layouts.Count; i++) list[i] = (layouts[i].Min, layouts[i].Max);
+            return list;
+        }
+
         /// <summary>The ground grid's layout: its corner, its far corner, its cell and its cell counts — the ONE rule <see cref="AddGround"/> lays the
         /// ground out by and <see cref="BuildApron"/> meets its edge by (same edge vertices ⇒ no crack between them).</summary>
         /// <summary>⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R1) — the ground grid exactly as the ground mesh lays it (origin, extent, cell, counts): the shore
@@ -217,8 +269,12 @@ namespace Fdp.Toolkit.Terrain
             var max = world.BoundsMax;
             // ⭐ CE-1034 H1 — with a height grid the cells ARE the grid's cells (origin and size), so the triangles here, the navmesh
             //   baked from them and TerrainWorld.GroundHeightAt describe one surface; without one, the flat cells as before.
-            if (world.Height is { } grid)
+            var insets = world.Insets;
+            if (insets.Count > 1 || (insets.Count == 1 && !insets[0].Whole))
+                throw new NotSupportedException($"Terrain '{world.Name}': the ground mesh of a terrain with insets is laid per inset — sparse terrain B3 step 3 (CE-5094), not built yet.");
+            if (insets.Count == 1)
             {
+                var grid = insets[0].Height;
                 cell = grid.CellSize;
                 min = new Vector2(MathF.Floor((min.X - grid.Origin.X) / cell) * cell + grid.Origin.X,
                                   MathF.Floor((min.Y - grid.Origin.Y) / cell) * cell + grid.Origin.Y);
@@ -368,7 +424,8 @@ namespace Fdp.Toolkit.Terrain
             }
         }
 
-        /// <summary>One ground cell's two triangles (unless a solid or water covers its centre) — the ONE place a ground cell is made.</summary>
+        /// <summary>One ground cell's two triangles — the ONE place a ground cell is made. A solid over its CENTRE drops the cell; a buried volume or
+        /// WATER (CE-6614) CLIPS it, so the dry part of a cell a shoreline crosses is kept.</summary>
         private static void AddGroundCell(TerrainWorld world, Vector2 min, Vector2 max, float cell, int ix, int iy, GroundBins excl,
                                           List<Vector3> v, List<int> t, List<TerrainTriangleTag>? g)
         {
@@ -442,11 +499,25 @@ namespace Fdp.Toolkit.Terrain
 
             public GroundBins(TerrainWorld world)
             {
-                _volumes = new BuriedVolume[world.Buried.Count];
+                // ⭐⭐ CE-6614 (R-4438) — a WATER area is one more volume this cuts the ground by, with NO floor and NO ceiling: the ground is cut at the
+                //   water's EDGE, not dropped by the cell whose centre is wet. Before, AddGroundCell dropped a whole cell whose CENTRE was under water
+                //   (water sat in _cutPolys), so with a height grid — whose cells ARE the ground's cells (CE-1034 H1, basic-desert 10 m) — a plain move
+                //   walked men up to half a cell INTO a river (tut-13 T13: a squad leader 1.9 m into the water, his squad waiting ~20 s) and lost up to
+                //   half a cell of dry far bank. ⛔ NO second mechanism (ruling 9): the cut is CE-3599's, water is simply a volume of unbounded height,
+                //   so SubtractBand removes exactly the wet part of each triangle and keeps the dry remainder.
+                // ⚠ These volumes are LOCAL to the mesh build and are NEVER added to world.Buried — a BuriedVolume there means "the earth does not count
+                //   here" (TerrainWorld.InEarth), which would read a river as air underground.
+                // 📐 Measured 2026-12-24: every shipped world has at most ONE water surface, so the linear scan in CutsCell costs ~1 comparison per cell
+                //   (the volumes stay "a short list"). If a world ever carries many, bin them as _cutPolys are binned (CE-4363) — not needed today.
+                var waters = new List<BuriedVolume>();
+                foreach (var s0 in world.Surfaces)
+                    if (s0.Type == TerrainSurfaceType.Water && s0.Polygon is { Length: >= 3 })
+                        waters.Add(BuriedVolume.Make((Vector2[])s0.Polygon.Clone(), NoFloorZ, NoCeilingZ, -1, "water", 0));
+                _volumes = new BuriedVolume[world.Buried.Count + waters.Count];
                 _volumeTris = new Vector2[_volumes.Length][][];
                 for (int i = 0; i < _volumes.Length; i++)
                 {
-                    _volumes[i] = world.Buried[i];
+                    _volumes[i] = i < world.Buried.Count ? world.Buried[i] : waters[i - world.Buried.Count];
                     var f = _volumes[i].Footprint; var idx = PolygonMath.Triangulate(f);
                     var tris = new Vector2[idx.Length / 3][];
                     for (int k = 0; k < tris.Length; k++)
@@ -461,7 +532,7 @@ namespace Fdp.Toolkit.Terrain
                     if (prism.Panel < 0 && !prism.DrawnByEntity && !Overhead(world, prism)) _cutPolys.Add((prism.Min, prism.Max, prism.Footprint));   // ⭐ CE-4656 — no hole under a self-drawn entity
                 foreach (var s in world.Surfaces)
                 {
-                    if (s.Type == TerrainSurfaceType.Water) _cutPolys.Add((s.Min, s.Max, s.Polygon));
+                    if (s.Type == TerrainSurfaceType.Water) { /* ⭐ CE-6614 — cut at its edge above, never dropped by the centre */ }
                     else if (s.Type == TerrainSurfaceType.Forest) _forestPolys.Add((s.Min, s.Max, s.Polygon));
                     else if (s.Type == TerrainSurfaceType.Paved) _pavedPolys.Add((s.Min, s.Max, s.Polygon));
                 }
@@ -596,6 +667,10 @@ namespace Fdp.Toolkit.Terrain
                 var high = ClipBy(inside, pt => pt.Z - ceiling);    // over the ceiling: kept
                 if (high.Count >= 3) into.Add(high);
             }
+
+            /// <summary>⭐ CE-6614 — a water volume's floor and ceiling: finite sentinels far outside any terrain's height, so SubtractBand keeps
+            /// NOTHING of a wet piece (no ±infinity, which would put a NaN through the clip's edge interpolation).</summary>
+            private const float NoFloorZ = -1e6f, NoCeilingZ = 1e6f;
 
             /// <summary>Twice the smallest fan triangle area kept (m²): a clip's sliver below it (0.5 cm²) is no surface.</summary>
             private const float MinFanArea2 = 1e-4f;

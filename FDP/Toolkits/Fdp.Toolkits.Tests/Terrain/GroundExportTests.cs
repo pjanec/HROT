@@ -35,7 +35,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             for (int r = 0; r < n; r++) for (int c = 0; c < n; c++) z[r * n + c] = 3f * MathF.Sin(c * 0.3f) * MathF.Cos(r * 0.2f);
             var coarse = new TerrainWorld { Name = "coarse", BoundsMin = Vector2.Zero, BoundsMax = new Vector2(600f, 600f), Height = new TerrainHeightGrid(Vector2.Zero, 10f, n, n, z) };
             AssertCoreIsTheWorldsGround(coarse, 601);
-            Assert.Equal(1f, Desert.Value.Height!.CellSize);           // the shipped basic-desert is stored at 1 m
+            Assert.Equal(1f, Desert.Value.Grid()!.CellSize);           // the shipped basic-desert is stored at 1 m
             AssertCoreIsTheWorldsGround(Desert.Value, 601);
             // a terrain stored FINER than the request keeps its own cell
             Assert.Equal(0.5f, GroundExport.CoreCellOf(new TerrainWorld { Height = new TerrainHeightGrid(Vector2.Zero, 0.5f, 3, 3, new float[9]) }, 1f));

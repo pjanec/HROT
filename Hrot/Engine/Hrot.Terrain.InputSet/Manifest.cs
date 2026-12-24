@@ -22,7 +22,7 @@ public static class Manifest
         using (var w = new Utf8JsonWriter(ms, new JsonWriterOptions { Indented = true }))
         {
             w.WriteStartObject();
-            w.WriteNumber("schemaVersion", 1);
+            w.WriteNumber("schemaVersion", head.Layout is null ? 1 : 2);
             w.WriteString("name", head.Name);
             WriteFrame(w, head.Frame);
             w.WriteString("axes", "x east, y north, z up (absolute); headings compass degrees, 0 = north, clockwise");
@@ -32,6 +32,7 @@ public static class Manifest
             w.WriteStartArray("sumoAnchor");
             WriteNum(w, head.AnchorX); WriteNum(w, head.AnchorY);
             w.WriteEndArray();
+            if (head.Layout is { } layout) WriteLayout(w, layout);
             w.WriteStartObject(sectionName);
             section(w);
             w.WriteEndObject();
@@ -50,6 +51,31 @@ public static class Manifest
         }
         string text = Encoding.UTF8.GetString(ms.ToArray()).Replace("\r\n", "\n") + "\n";
         File.WriteAllText(Path.Combine(outDir, InputSetLayout.Manifest), text, new UTF8Encoding(false));
+    }
+
+    private static void WriteLayout(Utf8JsonWriter w, SetLayout l)
+    {
+        void Part(LayoutPart p)
+        {
+            w.WriteStartArray("bounds");
+            WriteNum(w, p.MinX); WriteNum(w, p.MinY); WriteNum(w, p.MaxX); WriteNum(w, p.MaxY);
+            w.WriteEndArray();
+            w.WritePropertyName("cellM"); WriteNum(w, p.CellM);
+            w.WriteString("heights", p.Heights);
+        }
+        w.WriteStartObject("layout");
+        w.WriteStartObject("outer"); Part(l.Outer); w.WriteEndObject();
+        w.WritePropertyName("ringM"); WriteNum(w, l.RingM);
+        w.WriteStartArray("insets");
+        foreach (var i in l.Insets)
+        {
+            w.WriteStartObject();
+            w.WriteString("name", i.Name);
+            Part(i);
+            w.WriteEndObject();
+        }
+        w.WriteEndArray();
+        w.WriteEndObject();
     }
 
     internal static void WriteFrame(Utf8JsonWriter w, UtmFrame f)
@@ -78,9 +104,9 @@ public static class Manifest
 
     private static void WriteCounts(Utf8JsonWriter w, string outDir, string full, string rel)
     {
-        if (rel == InputSetLayout.HeightsF32)
+        if (rel.EndsWith("/" + InputSetLayout.HeightsF32Name, StringComparison.Ordinal))
         {
-            var info = HeightsGrid.ReadInfo(outDir);
+            var info = HeightsGrid.ReadInfo(outDir, rel[..rel.LastIndexOf('/')]);
             w.WriteNumber("rows", (long)info.Rows);
             w.WriteNumber("cols", (long)info.Cols);
         }

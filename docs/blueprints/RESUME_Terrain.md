@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-16
+updated: 2026-12-24 (CE-5105 brooks built; CE-5106 deferred)
 current-answer: §1 — the task in flight, the last green sha, what is next
 stale-below: §3 is the dated log (history)
 related-designs:
@@ -21,7 +21,7 @@ related-designs:
 | order | B-1 → P-0 → B-2 → P-1 → P-2 → B-3 → P-3 → P-4 → B-6 → B-4 → B-5 → P-5 → P-6 ([handoff §2](batches/HANDOFF_Coordinator_To_Terrain.md)) |
 | done | **B-1** (CE-4598), **CE-6014** (found by B-1), **P-0** (CE-4596), **B-2** (CE-4599), **P-1** (CE-4403, 🟡), **P-2** (CE-4590), **B-3 core** (CE-4600), **P-3** (CE-4597), **P-4** (CE-4591, ✅ every item incl. V-11 decal, V-12 strand, stepped hash), **B-6** (CE-4603), **B-4** (CE-4601), **B-5** (CE-4602), **P-5 parts 1 + 2a** (CE-4592, 🟡 2b open), **P-6 part 1** (CE-4593, 🟡) |
 | last green | `dd028cc93` (the batch gate: every red pre-existing) — see STATUS §3 |
-| next | every task has a first build. Left: **CE-5002 part 2** (the first bake's start and commit, ~21 ms each once per session — profile first) · **CE-5000 part 3** (BuildingDamageTable on the shared cache — reverted, a stale table in one test order, cause not found) · **D-4** (Architect Question 112 awaits the user: versions by hash) · **CE-4402** (needs the scale terrains re-imported — their input sets are not in this checkout) · **V-29**'s behaviour half is the behaviors lane's (R-5031, handoff) |
+| next | ⏸ **deferred, recorded for later (user `2026-12-24`):** CE-5106 — brooks on slopes import mostly dry (lean: 10 m reaches, measured on a fresh Štěchovice OSM import; CE-5105 brooks are BUILT, DESIGN_Water_And_Boats §3c.1). every task has a first build. Left: **CE-5002 part 2** (the first bake's start and commit, ~21 ms each once per session — profile first) · **CE-5000 part 3** (BuildingDamageTable on the shared cache — reverted, a stale table in one test order, cause not found) · **D-4** (Architect Question 112 awaits the user: versions by hash) · **CE-4402** (needs the scale terrains re-imported — their input sets are not in this checkout) · **V-29**'s behaviour half is the behaviors lane's (R-5031, handoff) |
 | open | B-3b (V-17 feedback consumers), P-1's V-15/D-4/CE-4402 |
 | open from P-1 | V-15, D-4, CE-4402 (re-import) — see STATUS |
 | open from P-0 | stepped-hash run 1/4/8: equal (bt-mortar-roof, roadblock-blast; STATUS §3) |

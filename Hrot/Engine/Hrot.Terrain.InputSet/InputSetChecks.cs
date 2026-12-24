@@ -11,18 +11,23 @@ public static class InputSetChecks
     public static IReadOnlyList<string> Check(string folder)
     {
         var problems = new List<string>();
-        foreach (var rel in InputSetLayout.Required)
+        InputSetReader? opened = null;
+        string? broken = null;
+        if (File.Exists(Path.Combine(folder, InputSetLayout.Manifest)))
+            try { opened = InputSetReader.Open(folder); }
+            catch (Exception e) when (e is InvalidDataException or System.Text.Json.JsonException or KeyNotFoundException) { broken = "manifest: " + e.Message; }
+        if (broken != null) return new[] { broken };
+
+        var required = opened == null ? InputSetLayout.Required : InputSetLayout.RequiredFor(opened.Manifest);   // which heights files depends on the manifest's layout
+        foreach (var rel in required)
             if (!File.Exists(Path.Combine(folder, rel))) problems.Add($"missing {rel}");
         if (problems.Count > 0) return problems;
 
-        InputSetReader set;
-        try { set = InputSetReader.Open(folder); }
-        catch (Exception e) when (e is InvalidDataException or System.Text.Json.JsonException or KeyNotFoundException) { return new[] { "manifest: " + e.Message }; }
-
+        var set = opened!;
         var m = set.Manifest;
         if (!(m.MinX < m.MaxX && m.MinY < m.MaxY)) problems.Add("manifest: bounds are empty or inverted");
         if (m.Frame.Zone < 1 || m.Frame.Zone > 60) problems.Add($"manifest: UTM zone {m.Frame.Zone} is not 1…60");
-        foreach (var rel in InputSetLayout.Required.Concat(InputSetLayout.Optional))
+        foreach (var rel in required.Concat(InputSetLayout.Optional))
         {
             if (rel == InputSetLayout.Manifest || !set.Has(rel)) continue;
             if (!m.Files.TryGetValue(rel, out var f)) { problems.Add($"manifest: {rel} is not listed"); continue; }
@@ -30,15 +35,8 @@ public static class InputSetChecks
             else if (!string.Equals(f.Sha256, Manifest.Sha256(set.PathOf(rel)), StringComparison.OrdinalIgnoreCase)) problems.Add($"manifest: {rel} sha256 differs");
         }
 
-        try
-        {
-            var h = set.Heights;
-            long expected = (long)h.Cols * h.Rows * 4, actual = new FileInfo(set.PathOf(InputSetLayout.HeightsF32)).Length;
-            if (expected != actual) problems.Add($"heights: heights.f32 is {actual} bytes, cols × rows × 4 = {expected}");
-            if (h.CellSize <= 0) problems.Add("heights: cellSize must be positive");
-            if (h.Frame != m.Frame) problems.Add("heights: the frame differs from the manifest's");
-        }
-        catch (Exception e) when (e is InvalidDataException or System.Text.Json.JsonException or KeyNotFoundException) { problems.Add("heights: " + e.Message); }
+        if (m.Layout is { } layout) CheckLayout(problems, set, layout);
+        else CheckHeights(problems, set, InputSetLayout.HeightsDir, "heights");
 
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var b in set.ReadBuildings())
@@ -87,6 +85,60 @@ public static class InputSetChecks
         catch (InvalidDataException e) { problems.Add(e.Message); }
         try { set.ReadTrees(); } catch (FormatException e) { problems.Add("trees: " + e.Message); } catch (InvalidDataException e) { problems.Add("trees: " + e.Message); }
         return problems;
+    }
+
+    /// <summary>⭐ CE-5095 — the most posts one heights file of a SPARSE set may hold: the importer reads a whole source grid into one array.</summary>
+    public const long MaxPosts = 64L * 1024 * 1024;
+
+    // one heights grid: its size agrees with its description, a positive cell, the manifest's frame
+    private static HeightsInfo? CheckHeights(List<string> problems, InputSetReader set, string dir, string who)
+    {
+        try
+        {
+            var h = HeightsGrid.ReadInfo(set.Folder, dir);
+            long expected = (long)h.Cols * h.Rows * 4, actual = new FileInfo(set.PathOf(InputSetLayout.HeightFiles(dir).F32)).Length;
+            if (expected != actual) problems.Add($"{who}: heights.f32 is {actual} bytes, cols × rows × 4 = {expected}");
+            if (h.CellSize <= 0) problems.Add($"{who}: cellSize must be positive");
+            if (h.Frame != set.Manifest.Frame) problems.Add($"{who}: the frame differs from the manifest's");
+            return h;
+        }
+        catch (Exception e) when (e is InvalidDataException or System.Text.Json.JsonException or KeyNotFoundException) { problems.Add($"{who}: " + e.Message); return null; }
+    }
+
+    // ⭐ CE-5095 (DESIGN_Sparse_Terrain_Build §12) — a sparse set's layout
+    private static void CheckLayout(List<string> problems, InputSetReader set, SetLayout l)
+    {
+        const double Eps = 1e-6;
+        void Part(LayoutPart p, double ring, string who)
+        {
+            if (CheckHeights(problems, set, p.Heights, who) is not { } h) return;
+            if ((long)h.Cols * h.Rows > MaxPosts) problems.Add($"{who}: {h.Cols} × {h.Rows} posts is more than {MaxPosts}");
+            if (Math.Abs(h.CellSize - p.CellM) > Eps) problems.Add($"{who}: the heights cell {InputSetReader.F(h.CellSize)} differs from the layout's cellM {InputSetReader.F(p.CellM)}");
+            if (h.OriginX > p.MinX - ring + Eps || h.OriginY > p.MinY - ring + Eps
+                || h.OriginX + (h.Cols - 1) * h.CellSize < p.MaxX + ring - Eps || h.OriginY + (h.Rows - 1) * h.CellSize < p.MaxY + ring - Eps)
+                problems.Add($"{who}: the heights do not cover its bounds{(ring > 0 ? " and ring" : "")}");
+        }
+
+        Part(l.Outer, 0, "layout outer");
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        for (int i = 0; i < l.Insets.Count; i++)
+        {
+            var a = l.Insets[i];
+            string who = $"layout inset '{a.Name}'";
+            if (string.IsNullOrEmpty(a.Name)) problems.Add("layout: an inset has no name");
+            else if (!names.Add(a.Name)) problems.Add($"{who}: duplicate name");
+            if (!(a.MinX < a.MaxX && a.MinY < a.MaxY)) problems.Add($"{who}: bounds are empty or inverted");
+            if (a.MinX < l.Outer.MinX || a.MinY < l.Outer.MinY || a.MaxX > l.Outer.MaxX || a.MaxY > l.Outer.MaxY)
+                problems.Add($"{who}: not inside the outer");
+            for (int j = 0; j < i; j++)
+            {
+                var b = l.Insets[j];
+                // two bounds ⊕ ringM overlap when the gap between the bounds is under 2 × ringM on both axes (rings that only touch are apart)
+                if (a.MinX - b.MaxX < 2 * l.RingM && b.MinX - a.MaxX < 2 * l.RingM && a.MinY - b.MaxY < 2 * l.RingM && b.MinY - a.MaxY < 2 * l.RingM)
+                    problems.Add($"{who}: its ring overlaps inset '{b.Name}' (merge them)");
+            }
+            Part(a, l.RingM, who);
+        }
     }
 
     /// <summary>⭐ CE-12020 — the <c>ground</c> modes the world parser reads (<c>GroundShapes.ModeOf</c>, Fdp.Toolkits — not referenced from this format library).</summary>

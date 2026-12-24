@@ -89,7 +89,7 @@ namespace Hrot.AI.Behaviors.Brains
 
         [Behavior(BehaviorNames.BoatSupportByFire, Classes = new[] { "SurfacePlatform" }, Params = typeof(BoatSupportByFireParamsJsonDto), Categories = BehaviorCategory.AllMilitary,
             Description = "A gunboat supports by fire from a station on the water that sees the target; it moves to a new one every minute or when hit.")]
-        [BTreeDefinition(BehaviorNames.BoatSupportByFire, Curated = true, Group = "Library/Naval", ParamsType = typeof(Blackboard))]
+        [BTreeDefinition(BehaviorNames.BoatSupportByFire, Curated = true, Group = "Library/Weapons and vehicles" /* ⭐ CE-6619 (ui, cross-lane): boats are vehicles — no Naval root folder (CE-6548, R-4184 Q-P4) */, ParamsType = typeof(Blackboard))]
         public static BTreeBuilder<Blackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<Blackboard, BTreeContext>()
                 .StatefulAction(bb => bb.Order, bb => bb.State, Run);

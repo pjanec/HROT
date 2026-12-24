@@ -237,7 +237,7 @@ public sealed class TerrainFeatureGizmoTests : IDisposable
             "{\"type\":\"Feature\",\"properties\":{\"kind\":\"building\",\"label\":\"B\",\"building\":{\"footprint\":[[0,0],[10,0],[10,8],[0,8]],\"storeys\":[{\"height\":3,\"walls\":[{\"from\":[0,0],\"to\":[10,0],\"openings\":[{\"kind\":\"door\",\"at\":5,\"width\":1,\"doorId\":\"front\"}]},{\"from\":[10,0],\"to\":[10,8]},{\"from\":[10,8],\"to\":[0,8]},{\"from\":[0,8],\"to\":[0,0]}]}]}},\"geometry\":{\"type\":\"Point\",\"coordinates\":[20,20]}}]}",
             "range");
         var parts = FeatureExpander.OfKind(TerrainFeature.Edit, "e1", "remove", 0f, 0f, 0u, new Vector2(25f, 24f), Array.Empty<Vector2>(), @base, new TerrainAssets(), Array.Empty<string?>(), target: "B");
-        var overlay = TerrainWorldParser.Parse(OverlayExpansion.WorldDocument(@base, parts).ToJsonString(), "range", new TerrainAssets(), @base.Height);
+        var overlay = TerrainWorldParser.Parse(OverlayExpansion.WorldDocument(@base, parts).ToJsonString(), "range", new TerrainAssets(), @base);
         var merged = TerrainWorldMerge.Merge(@base, overlay);
         var gone = Assert.Single(merged.Removed);
         Assert.Equal("B", gone.Label); Assert.Equal(1, gone.Doors); Assert.Equal(4, gone.Footprint.Length);

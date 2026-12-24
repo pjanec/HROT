@@ -1,9 +1,35 @@
 <!--STATUS
-state: LIVE · updated: 2026-12-21 · current-answer: the newest entry at the top
+state: LIVE · updated: 2026-12-24 · current-answer: the newest entry at the top
 related-designs:
   - PROTOCOL_Autonomous_Lanes.md §3 — decisions are skipped, never guessed; the coordinator answers here (DECIDED <date>: …)
 -->
 # DECISIONS — backend (newest at the top)
+
+## CE-3839 — vehicles in water V-0: the river banks are 1 : 1 cliffs to a vehicle · `2026-12-24` · ⛔ **OPEN — V-2…V-4 HELD until answered** ([DESIGN_Vehicles_In_Water](../../designs/naval/DESIGN_Vehicles_In_Water.md) §12)
+
+📐 Measured (V-0): with VW-2's bed in the vehicle mesh, coast's river bed IS drivable — but no bank joins it to the land: the importer cuts every bank above the
+waterline at **1 : 1** (`WaterBedCarver.BankSlope`, CE-5069), ~42–45° against the wheeled grade of 20°. Every west → east crossing from y 620 to 1300 is reached only by
+driving down to the estuary and back up the bed (967 m for an 80 m crossing at the ford). The beach (ground meeting the water at the level) works at every depth.
+
+| the question | ⭐ lean | what changes the lean |
+|---|---|---|
+| how does a vehicle get from the bank to a ford's bed? | **the importer cuts the bank of a SHALLOW body (≤ 1.5 m, the deepest ford band) at 1 : 3** (18.4°, under the 20° grade) instead of 1 : 1 — cut, never raised (CE-5069); deep reaches keep the cut bank; an authored per-body `bankSlope` overrides. Owner: the importer (terrain, Water_And_Boats §3a). Coast re-imports (goldens near the ford move) | if a ford should be a PLACE (a graded approach only where a road or an author says), not every shallow reach — then the slope is authored per body / per stretch and coast's ford reach gets it explicitly |
+| — rejected | building V-2 anyway (coast's ford unreachable, every `vf-*` F row fails) · relaxing the vehicle grade at banks (the step refuses the climb anyway) · ford links down the bank · grading the bank in the vehicle bake only (the planner and the step would disagree about the ground) | |
+
+## CE-3837 + CE-3815 — vehicles in water (fords, brooks, amphibians): three questions · `2026-12-24` · ⏳ **OPEN — the design proceeds on the leans; say if any should change** ([DESIGN_Vehicles_In_Water](../../designs/naval/DESIGN_Vehicles_In_Water.md) §10)
+
+| # | the question | ⭐ lean | what changes the lean |
+|---|---|---|---|
+| VW-6a | an AMPHIBIAN (e.g. the AAV7) in deep water — may it swim WITHOUT an order? | **yes**: swimming is what it is built for; deep water is priced ×3, so a bridge nearby still wins | if amphibious convoys should keep to bridges unless ordered — deep water then joins the ford rule (order needed) |
+| VW-13 | a ROAD ford (a road built through the water, its posts kept by the importer) — crossed WITHOUT an order by a type deep enough? | **yes, as a brook**: it is the road's own crossing | if every water crossing should stay an order — the road graph then closes it unless ordered |
+| VW-4 | the fording depths (unprepared): motorcycle / car / UGV 0.3 · pickup / technicals 0.7 · HMMWV 0.76 · Bradley / M109 1.07 · Jaguar, Patriot truck, M1, Leopard 2, T-72, M67 1.2 · T-62A 1.4 · bulldozer 1.0 · bridge layers 1.2; AAV7 (new) floats from 1.1 m, 3.6 m/s afloat | **as listed** (public figures, rounded down to the band tops 0.3 / 0.5 / 0.75 / 1.0 / 1.2 / 1.5) | any type you know differently; snorkels / deep-fording kits are not modelled |
+
+## CE-3833 — the radar's Sensors effect: two calls · `2026-12-24` · ⏳ **TAKEN on the lean — say if either should change** (hit-location §20)
+
+| the question | ⭐ lean taken | the alternative |
+|---|---|---|
+| does a shot-out radar stop DETECTING only, or stop RADIATING? | **radiating** — the one rule every radar consumer reads (`RadarEmissions.Radiates`) gains the condition, so the sensor, the aircraft's warning and the direction finding all lose it together (a broken radar emits nothing) | a separate "detects" flag on the sensor alone: the aircraft would still be warned by a radar that sees nothing — two truths that drift |
+| the numbers (×0.5, Sensors at 48) and the hit boxes (mast, joint, cab-roof sensor — the drawn kit's) | **starter numbers**, like every HL-11 value; the boxes follow the drawn kit (parity), the spinning antenna asked of ui | a measured value: none exists |
 
 ## CE-3831 — swimmer S-6: one call · `2026-12-24` · ⏳ **TAKEN on the lean — say if it should change** (folded into DESIGN_Swimmers_On_The_Navmesh §1a)
 
@@ -23,7 +49,25 @@ related-designs:
 | ⑥ | S-2's "bank route kept near vessels" (`NearAFrame` in the solver) | **removed** — hulls are cut now; `NearAFrame` stays for the walker's head-height trace | keep it: the swimmer beside a craft keeps going ashore and back (`nv-swim-round-the-hull` R1) |
 | ⑦ | `nv-swim-round-the-hull` swam ROUND the cut hull to the ramp, then 55 m on to the beach and back: his goal (the ramp's lip) is in the water, and the END splice (CE-3736, kept for S-6) sent him to the bank first | **R7 brought forward for the END as S-2 did for the start**: an end on the band's water mesh (within 2 m, the water open — a move that may swim) is planned on the mesh; the splice stays for a move that may not swim (`KeepAboard`, a mission-plan move) and outside the band; S-6 keeps the vehicle / deck cases and their rails. 📐 then PASS 4/4 (aboard by the ramp at 60.5 s) | leave it to S-6 and lengthen the run: the scenario passes only by swimming to the beach and back — the unrealistic detour this design exists to remove |
 
-## D3 (terrain's question) — should a VEHICLE ever cross a ford, and through which mechanism? · `2026-12-24` · ⏳ **OPEN — the user decides; nothing is blocked** (asked in `NOTE_Terrain_To_Backend_Sparse_Terrain_Seams.md`)
+## CE-3839 — the coast ford is unreachable (banks cut 1 : 1): change the importer's bank cut? · `2026-12-24` · ✅ **DECIDED `2026-12-24` by the user: NO global bank change**
+🔒 *"i am still not convinced. bigger rives arent fordable everywhere - only where they are truly shallow, which is usually where some road features are. small brooks are not deep so they should not need cutting. so where that cutting really help?"* → backend's revised lean → *"agreed, record it and continue fording. and tell terrain lane to check for brook imports."*
+
+| | decided |
+|---|---|
+| river banks | ⛔ unchanged — the importer keeps its 1 : 1 cut; a big river is fordable only where it is truly shallow, which is where roads cross |
+| road fords | the road's surface through the water is already kept uncarved (`WaterBedCarver` `roadLock`, "a ford: the road is kept") — V-6 makes the road graph route vehicles through them |
+| brooks | carved drivable FROM THE START by terrain's stream import (V-5, the `terrain` lane — not `zones`), a brook carve, not the river carve |
+| the `coast` test ford | the ONE test water body gets an authored gentler bank (or a track through it) in the test terrain's input, so the fording scenarios have a place — no real terrain changes |
+
+## `2026-12-24` — four answers from the user · ✅ **DECIDED**
+| row | answer |
+|---|---|
+| CE-3815 + CE-3837 | *"i do not want to break amphibian to tasks myself, do it please"* ⇒ backend designs amphibians and vehicle fording together and breaks them into tasks |
+| CE-3833 | *"yes to radar sensor damage"* ⇒ a "sensors" damage effect + a radar part (ui) |
+| CE-3834 | *"accept the ship carve memory"* ⇒ ~34 MB per 20 s carve refresh accepted |
+| S-5 / coarse world | *"check terrain's lane coarse world design for the open sea planner (and coarse world in general)"* ⇒ read and folded (see the swimmer design) |
+
+## D3 (terrain's question) — should a VEHICLE ever cross a ford, and through which mechanism? · `2026-12-24` · ✅ **DECIDED `2026-12-24` by the user: A, widened** — *"trucks can ford if ordered. same with tanks and other vehicles allowing fording. smaller stuff like brooks shoudl be fordable for vehicles capable of that."* ⇒ any vehicle whose type can ford (trucks, tanks, …) crosses water up to its fording depth WHEN ORDERED; a BROOK (small water) it can ford is crossed without an order; built as CE-3837 (R-3132) (asked in `NOTE_Terrain_To_Backend_Sparse_Terrain_Seams.md`)
 
 | | |
 |---|---|

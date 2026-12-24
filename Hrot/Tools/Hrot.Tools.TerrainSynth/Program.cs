@@ -14,9 +14,9 @@ public static class Program
             // ⭐ CE-5090 — the open-sea measurement terrain; --cell M sets its height grid's cell (default 20 m)
             int ci = Array.IndexOf(args, "--cell");
             double cell = ci >= 0 && ci + 1 < args.Length ? double.Parse(args[ci + 1], System.Globalization.CultureInfo.InvariantCulture) : OpenSeaSynth.DefaultCell;
-            int pi = Array.IndexOf(args, "--part");   // ⭐ CE-5091 — sparse-land-mini's part: inset (default) or outer
+            int pi = Array.IndexOf(args, "--part");   // ⭐ CE-5091 — sparse-sea-mini's part: inset (default) or outer
             string part = pi >= 0 && pi + 1 < args.Length ? args[pi + 1] : "inset";
-            var problems = name == SparseLandMiniSynth.Name ? SparseLandMiniSynth.Write(dir, Console.Out, part)
+            var problems = name == SparseLandMiniSynth.Name ? SparseLandMiniSynth.Write(dir, Console.Out)
                          : name == SparseSeaMiniSynth.Name ? SparseSeaMiniSynth.Write(dir, Console.Out, part)
                          : name == SparseSeaTinySynth.Name ? SparseSeaTinySynth.Write(dir, Console.Out)
                          : name == AirfieldSynth.Name ? AirfieldSynth.Write(dir, Console.Out)

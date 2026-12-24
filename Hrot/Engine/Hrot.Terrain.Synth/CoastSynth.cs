@@ -15,6 +15,7 @@ namespace Hrot.Tools.TerrainSynth;
 /// ⭐ CE-13127 its channel runs on 3 m deep through the beach (an estuary);</item>
 /// <item>⭐ CE-13126 (§9g NB-8) — a LAGOON east of the river's deep reach (an ISLAND in it), joined to the reach by a 2.5 m CHANNEL — sea → river → lake
 /// for a boat; and a TARN on the hill east, joined to nothing (unreachable by water);</item>
+/// <item>⭐ CE-5105 — a BROOK in the west: across the road (a culvert: the road stays dry), then an S down to just short of the beach;</item>
 /// <item>a little ROAD behind the beach (and a lane down to it), a lane to the quay; lone trees on the hills.</item>
 /// </list>
 /// Pure and deterministic: no random stream, no input. ⭐ Every number the rails check is a constant here.
@@ -34,6 +35,8 @@ public static class CoastSynth
     public const double RiverHalfWidth = 15;
     /// <summary>The ford: the river between these y (input frame) is <see cref="FordDepth"/> deep.</summary>
     public const double FordFromY = -120, FordToY = -90, FordDepth = 0.6;
+    /// <summary>⭐ CE-3846 (V-0b) — the ford's authored bank cut slope (rise per metre from the waterline): 1 : 3.</summary>
+    public const double FordBank = 1.0 / 3;
     /// <summary>The quay: its wall runs along y = <see cref="QuayY"/> between these x; the apron is <see cref="QuayApron"/> m up, the water at its foot <see cref="QuayFoot"/> m deep.</summary>
     public const double QuayFromX = 450, QuayToX = 600, QuayY = -180, QuayApron = 2.0, QuayFoot = 4.5;
     /// <summary>The ladder spot on the quay wall (input frame): the top at the apron, facing the water (south).</summary>
@@ -86,6 +89,22 @@ public static class CoastSynth
         return bed + (CoveTop - bed) * Math.Clamp(inside / 6.0, 0, 1);
     }
     public const double TarnRadius = 45, TarnDepth = 3, TarnSlope = 1.0 / 3;
+    /// <summary>⭐ CE-5105 — the brook's width and depth (m).</summary>
+    public const double BrookWidth = 5, BrookDepth = 0.4;
+    /// <summary>⭐ CE-5105 — the brook ends this far short of the shore (m).</summary>
+    public const double BrookShortOfShore = 10;
+
+    /// <summary>
+    /// ⭐ <c>CE-5105</c> — the brook's centreline, upstream first (input frame): from just north of the tertiary road, over it at a slant (west of the beach lane
+    /// at x −800), then an S down the western beach slope to just short of the sea. 📐 Laid so that it HOLDS WATER: a reach has one still level and a 1 : 3 bank
+    /// cuts it only ~0.85 m over a 5 m brook, so a reach may drop about 0.5 m (2.5 %) — straight down this slope is 4 % (10 % north of the road), so it goes
+    /// across it at about 60°. West of the landing beach (x −700) throughout.
+    /// </summary>
+    public static (double X, double Y)[] BrookLine() => new (double, double)[]
+    {
+        (-800, -126), (-822, -131), (-836, -140), (-852, -158), (-880, -173), (-910, -183), (-938, -191), (-960, -201), (-968, -213), (-960, -225),
+        (-938, -235), (-910, -245), (-882, -256), (-858, -269), (-848, ShoreY(-848) + BrookShortOfShore),
+    };
 
     /// <summary>The shoreline's y at x: the beach (west), the rocky shore (east), the quay's straight wall, blended between x 0 and 200.</summary>
     public static double ShoreY(double x)
@@ -156,7 +175,9 @@ public static class CoastSynth
         {
             new(SeaRing(), "sea") { Level = SeaLevel },
             new(Reach(mouth, FordFromY, atTheSea: true), "river") { Level = RiverLevel },
-            new(Reach(FordFromY, FordToY), "river") { Level = RiverLevel, Depth = FordDepth },
+            // ⭐ CE-3846 (DESIGN_Vehicles_In_Water §13 V-0b) — the TEST ford's banks authored at 1 : 3 (18.4°, under the 20° wheeled grade) through terrain's per-body bank (CE-5105): a place a
+            //   vehicle gets in for V-2 … V-4 and the vf-* scenarios (a real big river fords where a road crosses — V-6)
+            new(Reach(FordFromY, FordToY), "river") { Level = RiverLevel, Depth = FordDepth, Bank = FordBank },
             new(Reach(FordToY, MaxY), "river") { Level = RiverLevel },
             // ⭐ CE-13126 — the channel SHARES its edges with the deep reach (its west-bank vertices) and with the lagoon (the chord): touching, never
             //   overlapping, so each keeps its own kind and depth (overlapping bodies merge into the largest, CE-5069)
@@ -164,6 +185,10 @@ public static class CoastSynth
             new(Lagoon(), "lake") { Level = RiverLevel, Depth = LagoonDepth, Slope = LagoonSlope },
             new(Tarn(), "lake") { Level = TarnFloor - 0.15, Depth = TarnDepth, Slope = TarnSlope },
         };
+        // ⭐ CE-5105 (§3c) — the BROOK, along <see cref="BrookLine"/>, as reaches (no authored level — each takes its own from the ground, so it follows
+        //   the slope down)
+        foreach (var ring in BrookReaches.Split(BrookLine(), BrookWidth))
+            list.Add(new AreaFeature(ring, "stream") { Depth = BrookDepth });
         return list;
     }
 

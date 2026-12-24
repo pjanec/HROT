@@ -174,6 +174,7 @@ namespace Fdp.Toolkit.Navigation.Systems
             _doors = Fdp.Toolkit.Terrain.DoorStates.Of(view);
             _terrain = view is EntityRepository terrainRepo && terrainRepo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() ? terrainRepo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() : null;
             _planner.World = Fdp.Toolkit.World.WorldQuery.Of(view);   // ⭐ CE-1034 H3 — road legs and access points on the real ground
+            _planner.Terrain = _terrain;   // ⭐ CE-3845 (VW-13) — the water the road segments cross
 
             // ⭐⭐ CE-11076 ② — the run's own wall budget (ModuleRunContext, half the host's timeout; 0 on a stepped frame = answer all): the
             //   requests carried from the last run first, then this run's, in order; once the budget is spent the rest is CARRIED to the next run,
@@ -263,7 +264,9 @@ namespace Fdp.Toolkit.Navigation.Systems
             uint mask = req.NavLayerMask != 0 ? (uint)req.NavLayerMask : 0xFFFFFFFFu;
             // ⭐⭐ CE-3824 (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R3) — a PERSON's move that MAY SWIM plans with the shore band's water OPEN (its own include on the
             //   filter); every other request keeps it closed — a mission-plan move takes the bridge. ⭐ The bank splice below still projects with the water CLOSED (it looks for the BANK).
-            uint planMask = req.MaySwim != 0 && NavLayerSelection.IsPerson(mask) ? mask | NavLayerSelection.WaterModifier : mask;
+            // ⭐⭐ CE-3842 (📄 docs/designs/naval/DESIGN_Vehicles_In_Water.md VW-5a) — and a VEHICLE's ordered move (its mask carries a water band): the order reaches its filter, which opens a ford
+            //   its band allows (WaterCrossing.Opens). ⛔ Before, a vehicle's MaySwim was dropped here and a ford order never reached the filter.
+            uint planMask = req.MaySwim != 0 && (NavLayerSelection.IsPerson(mask) || NavLayerSelection.BandOf(mask) != 0) ? mask | NavLayerSelection.WaterModifier : mask;
             Vector3 start = req.Start, end = req.End;
             bool swimIn = false, swimOut = false;
             // ⭐ CE-3743 — "a man" by the request's mask (NavLayerSelection.IsPerson), as production builds it: 📐 the MobilityProfile gate never fired live (no writer)
@@ -301,7 +304,7 @@ namespace Fdp.Toolkit.Navigation.Systems
             // ⭐⭐ CE-3029 / R-3006 (§5.2b) — a vehicle's corners are rounded for its turn radius, here at the one choke point every
             //   ground path passes (NOT inside RoutePlanner: the danger solve plans on it too, §5.2a D7).
             if (req.TurnRadius > 0f
-                && CornerRounding.Round(points, traversals, req.TurnRadius, _navmesh, query.LayerMask, _roundedPoints, _roundedTraversals) > 0)
+                && CornerRounding.Round(points, traversals, req.TurnRadius, _navmesh, query.LayerMask & ~NavLayerSelection.WaterModifier, _roundedPoints, _roundedTraversals) > 0)   // ⭐ CE-3842 (VW-6b) — rounding never opens vehicle water
             {
                 points = _roundedPoints;
                 traversals = traversals != null ? _roundedTraversals.ToArray() : null;
@@ -382,8 +385,15 @@ namespace Fdp.Toolkit.Navigation.Systems
         /// <summary>⭐⭐ CE-3831 (R7) — does <paramref name="p"/> lie on the SHORE BAND's water (a person's mask: the band's water is in the infantry mesh within <see cref="OnBandSnapM"/>)? Asked with the
         /// water OPEN whatever the move may do: it tells WHERE the band is, never whether he may enter it (the plan's own mask says that).</summary>
         private bool InBand(uint mask, Vector3 p)
-            => NavLayerSelection.IsPerson(mask) && _navmesh!.ProjectNear(p, OnBandSnapM, out var q, mask | NavLayerSelection.WaterModifier)
+            => (NavLayerSelection.IsPerson(mask) || NavLayerSelection.BandOf(mask) != 0)
+               && _navmesh!.ProjectNear(p, OnBandSnapM, out var q, BandProbeMask(mask))
                && Vector2.Distance(new Vector2(q.X, q.Y), new Vector2(p.X, p.Y)) <= OnBandSnapM;
+
+        /// <summary>⭐ CE-3842 (VW-5a) — the mask that asks WHERE the band's water is on the layer <paramref name="mask"/> names: a person's with the water open; a vehicle's with EVERY vehicle-water
+        /// area open (the floater's band, <see cref="WaterCrossing.Floats"/>, and the order) — it tells where the water mesh is, never whether this mover may enter it.</summary>
+        internal static uint BandProbeMask(uint mask)
+            => NavLayerSelection.IsPerson(mask) ? mask | NavLayerSelection.WaterModifier
+             : (mask & ~NavLayerSelection.BandMask) | NavLayerSelection.BandBits(WaterCrossing.Floats) | NavLayerSelection.WaterModifier;
 
         /// <summary>⭐ CE-3824 (§9 T2) — <paramref name="start"/> (over water) stands on a deck: above the still level + <see cref="DeckClearanceM"/>, or on a moving building's floor.</summary>
         private bool OnDeckOverWater(Fdp.Toolkit.Terrain.TerrainWater water, Vector3 start)

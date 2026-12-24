@@ -10,6 +10,11 @@ namespace CarKinem.Spatial
         public const int GridWidth  = 300;
         /// <summary>Grid cell count along Y axis. Height × CellSizeMeters = Y coverage.</summary>
         public const int GridHeight = 300;
+        /// <summary>
+        /// ⭐ CE-5099 (R-5076, spike Z7) — the cells per side both spatial grids ALLOCATE (the collider and the perception grid): a terrain uses as
+        /// many as it needs at <see cref="CellSizeMeters"/> and coarsens only past this (5 m up to ~10 km, ~20 m at 40 km). 16 MB per grid.
+        /// </summary>
+        public const int MaxGridSide = 2048;
         /// <summary>Cell edge length in meters.</summary>
         public const float CellSizeMeters = 5.0f;
         /// <summary>

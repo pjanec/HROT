@@ -325,6 +325,12 @@ references `StanceStatus`'s assembly or composes the stance runtime — folded i
 
 ### 4.4 W9 — the spatial grids follow the terrain (`CE-3018`, as built `2026-10-03`)
 
+⭐⭐ **AS BUILT `2026-12-24` (`zones` branch, `CE-5099`, R-5076) — THE GRIDS GROW.** Both grids allocate once at 2048 × 2048 cells
+(`SpatialHashConstants.MaxGridSide`); the USED width / height sit in the shared `Geometry` beside origin and cell; a bigger terrain uses more 5 m
+cells and coarsens only past 10 km. `Clear` resets the touched cells only. Owner: [DESIGN_Sparse_Terrain_Build §15.3 and §20](designs/terrain/DESIGN_Sparse_Terrain_Build.md).
+⛔ SUPERSEDED below: *"the cell count stays fixed"*, *"a big terrain coarsens cells"* (only past the cap now), and the CE-1959 note's 16 m / 24 m
+cells on demo-city (5 m now).
+
 ⭐ **CE-1959 (`terrain` lane, `2026-11-17`) — the grids cover the GROUND ATTACHED BEYOND the terrain too:** `SpatialGridFit.Covered` = the bounds ∪ the
 footprint of `TerrainWorld.Beyond` (the SUMO net, attached by `SumoNetTerrainLoader` before the grids are fitted). ⛔ Was the bounds alone: on demo-city
 (bounds 800 m, its net to ~4.4 km) every body on the net past 850 m was outside the collider grid — no round could meet it (📐 live: 90 of 90 rounds at SUMO
@@ -343,21 +349,24 @@ classDiagram
   class SpatialHashGrid {
     <<struct>>
     +NativeArray GridHead / GridNext / GridValues / Positions
-    +NativeArray~float~ Geometry  [cell, originX, originY]
-    +int Width / Height  (fixed)
+    +NativeArray~float~ Geometry  [cell, originX, originY, width, height]
+    +int Width / Height  used, read Geometry (CE-5099)
+    +int MaxWidth / MaxHeight  allocated
     +CellSize / OriginX / OriginY  read Geometry
-    +Rebase(originX, originY, cellSize)
+    +Rebase(originX, originY, cellSize, width, height)
     +Add(entity, position) bool  false = not placed (CE-2193)
   }
   class SpatialGridFit {
     <<static>>
-    +For(defaultMin, defaultMax, width, height, baseCell, world)$ GridGeometry
+    +For(defaultOrigin, width, height, baseCell, world, maxWidth, maxHeight)$ GridGeometry
   }
   class GridGeometry {
     <<record struct>>
     +float OriginX
     +float OriginY
     +float CellSize
+    +int Width
+    +int Height
   }
   class SpatialHashSystem {
     -TerrainWorld lastWorld
@@ -408,8 +417,8 @@ CE-3428); a separate air grid (a second index for ≤ a few dozen bodies). Groun
 
 *What the picture shows that the prose hid:* **each grid is rebased only by its own writer, on its own thread** —
 `SpatialHashSystem` (main) for the collider grid, `LocalGridBuilderSystem` (perception module) for the perception grid —
-so the rebase adds no cross-thread write. **Nothing is reallocated**: the cell COUNT and the entity capacity stay fixed;
-only origin and cell size move, and they live in shared native memory (`Geometry`) so every value copy of the struct
+so the rebase adds no cross-thread write. **Nothing is reallocated**: the ALLOCATED cell count and the entity capacity stay fixed;
+only origin, cell size and the used cell count (CE-5099) move, and they live in shared native memory (`Geometry`) so every value copy of the struct
 (the broadphase's, the `SpatialGridData` singleton's, a background snapshot's) sees the new geometry with no re-plumbing.
 
 ```mermaid
@@ -435,7 +444,7 @@ sequenceDiagram
 | ⭐ decision | why |
 |---|---|
 | **rebase, never reallocate** | a reallocation frees memory a background snapshot (`SyncSingletonById(SpatialGridData)`) or the broadphase's copy may still read — the use-after-free `RoadNetworkHolder` had to solve with leases. Same-size arrays make every index still in range |
-| **coverage = UNION(today's default extent, terrain bounds + margin)**; cell = max(base cell, union span ÷ cell count) | ⛔ never shrinks what is covered today, so a terrain that fits changes NOTHING (same origin, same cell). A big terrain coarsens cells — query cost grows, correctness does not |
+| **coverage = UNION(today's default extent, terrain bounds + margin)**; cell = max(base cell, union span ÷ MAX cell count), used count = ⌈span ÷ cell⌉ (CE-5099) | ⛔ never shrinks what is covered today, so a terrain that fits changes NOTHING (same origin, same cell). A big terrain coarsens cells — query cost grows, correctness does not |
 | **each owner PULLS the world** | the collider system already requires the live repo; the perception builder gets the world by `Func` exactly as `TerrainWorldLosStrategy` does (`TerrainWorldSource.Live`, one source for both) |
 | **`CognitiveSpatialModule.ForTerrainHost(world)`** | the three production sites (SimHost, editor, Stride) built the module identically; one factory makes "forgot the terrain source" unrepresentable (`AX-012`) |
 
@@ -459,6 +468,17 @@ fit clears the set) on both the full rebuild and the incremental (moving) path. 
 
 
 ⭐ **Off the grids (`2026-10-20`, [Q95](blueprints/Architect_Question_95_Sound_Signatures_And_Lossless_Hearing.md) B2, approved):** a unit standing outside the fitted grids — a battery 20 km off the high-resolution terrain — **is HEARD, not seen, and does not collide.** Its loud sounds reach every listener by distance alone (the ring, [Sensing §8.3](DESIGN_Thermal_And_Acoustic_Sensing.md)); vision and collision walk the grids and never find it (`LocalGridBuilderSystem` warns *"outside the perception grid"*). Off-terrain units are guns that do not move; a unit that must be SEEN far away (an aircraft at 6 km) is another question.
+
+## 4.5 ⭐⭐ `CE-6614` (R-4438) — **the ground mesh is CUT AT THE WATER'S EDGE, never dropped by a wet cell centre** *(drone, `2026-12-24`)*
+
+⛔ **Was:** `AddGroundCell` kept or dropped a WHOLE cell by whether its CENTRE lay in a water polygon (water sat in `GroundBins._cutPolys`). ⇒ up to half a cell of dry bank was lost, and up to half a cell of ground was laid OVER the water.
+⭐ **Now:** a water area is simply **one more volume the CE-3599 clip cuts by**, with no floor and no ceiling (`NoFloorZ`/`NoCeilingZ`), so `SubtractBand` removes exactly the wet part of each triangle and keeps the dry remainder. ⛔ **No second mechanism** (ruling 9): water left `_cutPolys` in the same change, so there is ONE rule, not two. ⚠ These volumes are LOCAL to the mesh build and never enter `world.Buried` — a `BuriedVolume` there means *"the earth does not count here"* (`TerrainWorld.InEarth`), which would read a river as air underground.
+
+📐 **Cost, measured `2026-12-24`:** every shipped world carries at most ONE water surface, so `CutsCell`'s linear scan costs ~1 comparison per cell. If a world ever carries many, bin them as `_cutPolys` are (CE-4363).
+📐 **Magnitude, measured the same day:** every shipped height grid is **1.00 m** (`basic-desert`, `city-battle`, `air-range`, `highway-rest`, `village-street` — from their `.heights` headers), and a terrain with no grid uses `DefaultCellSize` = `max(2, size/256)` (test-town: 2 m). ⇒ the old centre rule erred by **≤ 0.5–1 m**. ⛔ **This corrects the "basic-desert 10 m" figure** quoted in CE-6614's row and its handoff.
+
+⭐ Rail: `TerrainWorldTests.Mesh_ACellTheShorelineCrosses_KeepsExactlyItsDryPart` (both directions, red-proved 2/0). ⚠ `GroundBinsEqualityTests` CE-4363 was reworked in the same change: its oracle restated the old centre rule and it paired triangles two at a time, which drifts at the first clipped cell; it now measures ground AREA per cell and classifies cells all-dry / all-wet / shoreline-crossed.
+⚠ **The band it must meet is backend's** — §1b of [DESIGN_Swimmers_On_The_Navmesh](designs/naval/DESIGN_Swimmers_On_The_Navmesh.md).
 
 ## 5. MODULE RELATIONSHIPS — who loads, who registers, who ticks
 

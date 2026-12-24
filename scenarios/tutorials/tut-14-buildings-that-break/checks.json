@@ -1,0 +1,20 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T14_Buildings_That_Break.md — the answer key of tutorial T14 (CE-13179), built in the UI only. Two acts on bt-range: a window shot out (gw-shoot-the-window's rows) and a wall breached by a carried charge (bd-destruction's act (a)). The tank through a garage is the second key, tut-14b-tank-through-garage (solid-yard). Golden off until a measured run shows it repeats.",
+  "runFor": 60,
+  "golden": false,
+  "anchors": {
+    "first": { "on": "shot", "n": 1 }
+  },
+  "expect": [
+    { "name": "W1 the pane is whole before the first shot", "on": "window", "is": "intact", "before": "first", "building": "bt-range/House A", "point": [110, 103.6], "within": 1 },
+    { "name": "W2 Rifleman 2 fires", "on": "shot", "by": "Rifleman 2" },
+    { "name": "W3 the pane breaks", "on": "window", "is": "broken", "building": "bt-range/House A", "point": [110, 103.6], "within": 1 },
+    { "name": "W4 the Window Man never fires (hold fire)", "never": { "on": "shot", "by": "Window Man" } },
+    { "name": "B1 the charge bursts", "on": "blast", "by": "Charge Man" },
+    { "name": "B2 Breach 1 walks in through the gap", "on": "near", "who": "Breach 1", "point": [103, 104], "within": 1.5, "after": "B1 the charge bursts" },
+    { "name": "B3 Breach 2 walks in through the gap", "on": "near", "who": "Breach 2", "point": [103, 104], "within": 1.5, "after": "B1 the charge bursts" },
+    { "name": "R1 Breach 1 is never beside the charge before it bursts (he holds back, CE-13179 take 14.8)", "never": { "on": "near", "who": "Breach 1", "point": [99.45, 104], "within": 5 }, "before": "B1 the charge bursts" },
+    { "name": "R2 Breach 2 is never beside the charge before it bursts", "never": { "on": "near", "who": "Breach 2", "point": [99.45, 104], "within": 5 }, "before": "B1 the charge bursts" }
+  ],
+  "sampleEvery": 0.05
+}
