@@ -13,6 +13,13 @@ related-designs:
 | VW-13 | a ROAD ford (a road built through the water, its posts kept by the importer) — crossed WITHOUT an order by a type deep enough? | **yes, as a brook**: it is the road's own crossing | if every water crossing should stay an order — the road graph then closes it unless ordered |
 | VW-4 | the fording depths (unprepared): motorcycle / car / UGV 0.3 · pickup / technicals 0.7 · HMMWV 0.76 · Bradley / M109 1.07 · Jaguar, Patriot truck, M1, Leopard 2, T-72, M67 1.2 · T-62A 1.4 · bulldozer 1.0 · bridge layers 1.2; AAV7 (new) floats from 1.1 m, 3.6 m/s afloat | **as listed** (public figures, rounded down to the band tops 0.3 / 0.5 / 0.75 / 1.0 / 1.2 / 1.5) | any type you know differently; snorkels / deep-fording kits are not modelled |
 
+## CE-3833 — the radar's Sensors effect: two calls · `2026-12-24` · ⏳ **TAKEN on the lean — say if either should change** (hit-location §20)
+
+| the question | ⭐ lean taken | the alternative |
+|---|---|---|
+| does a shot-out radar stop DETECTING only, or stop RADIATING? | **radiating** — the one rule every radar consumer reads (`RadarEmissions.Radiates`) gains the condition, so the sensor, the aircraft's warning and the direction finding all lose it together (a broken radar emits nothing) | a separate "detects" flag on the sensor alone: the aircraft would still be warned by a radar that sees nothing — two truths that drift |
+| the numbers (×0.5, Sensors at 48) and the hit boxes (mast, joint, cab-roof sensor — the drawn kit's) | **starter numbers**, like every HL-11 value; the boxes follow the drawn kit (parity), the spinning antenna asked of ui | a measured value: none exists |
+
 ## CE-3831 — swimmer S-6: one call · `2026-12-24` · ⏳ **TAKEN on the lean — say if it should change** (folded into DESIGN_Swimmers_On_The_Navmesh §1a)
 
 | the question | ⭐ lean taken | the alternative |

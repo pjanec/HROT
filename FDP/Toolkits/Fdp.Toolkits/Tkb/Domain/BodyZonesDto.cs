@@ -21,6 +21,10 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// <summary>⭐ <c>CE-3215</c> (§12 S2c-5, HL-7 / R-263 "destroyed") — a part whose loss ends the body: <c>Health</c> to 0 (an
         /// aircraft's engine or tail ⇒ the crash, CE-2184).</summary>
         Catastrophic = 5,
+        /// <summary>⭐ <c>CE-3833</c> (hit-location §20, user `2026-12-24`: "yes to radar sensor damage") — a vehicle's RADAR (its mast, its antenna's joint, a roof
+        /// sensor): the sensor kill — the radar stops radiating, so it detects nothing (the radar sensor, the warning receivers, the direction finding all read
+        /// <c>RadarEmissions.Radiates</c>). Appended (a byte in a TKB override).</summary>
+        Sensors = 6,
     }
 
     /// <summary>

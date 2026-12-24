@@ -33,7 +33,16 @@ internal sealed class FixedBufferBinding : IContainerOps
     }
 
     public object? GetBoxed() => null; // fixed buffer is treated as a container, not a single value
-    public void SetBoxed(object? value) => throw new NotSupportedException("Cannot set a fixed buffer directly.");
+    /// <summary>⭐ CE-3833 (HROT) — the whole buffer at once, from its BYTES (its <see cref="ValueType"/>, <c>byte[]</c>; JSON: base64), exactly <c>Count × element size</c> long —
+    /// a scripted scenario sets a part-damage table this way. Anything else is refused, as before.</summary>
+    public void SetBoxed(object? value)
+    {
+        if (value is not byte[] bytes || bytes.Length != Count * _elementSize)
+            throw new NotSupportedException($"A fixed buffer is set whole from {Count * _elementSize} bytes (base64 in JSON).");
+        if (!_buffer.TryGetRootSpan(out var root)) throw new ObjectDisposedException(nameof(NativeStructEditBuffer));
+        bytes.CopyTo(root.Slice(_baseOffset, bytes.Length));
+        _buffer.MarkDirty();
+    }
 
     public bool TryGetSpan(out Span<byte> bytes)
     {
