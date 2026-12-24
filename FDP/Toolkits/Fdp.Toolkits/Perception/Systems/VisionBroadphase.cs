@@ -38,6 +38,21 @@ namespace Fdp.Toolkit.Perception.Systems
         private readonly Stack<List<(Entity, Vector2, ForceId)>> _pool = new();
         private readonly List<(float DistSq, Entity Target)> _passed = new();
 
+        /// <summary>
+        /// ⭐ <c>CE-5101</c> (sparse terrain B8a, docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §15.3, spike Z7 §19.7) — the OCCUPIED coarse cells,
+        /// sorted ROW-MAJOR (y, then x) by <see cref="RowKey"/>, rebuilt with the index. A query whose box holds more cells than are occupied walks THIS
+        /// list instead of the box: 🔴 a 30 km observer over an empty sea walked 360 000 cells (7.7 ms, §9d M-3). Row-major is the box walk's own order,
+        /// so the candidates come out in the SAME order either way (no golden moves). Grown, never shrunk (no steady-state allocation).
+        /// </summary>
+        private long[] _rows = new long[64];
+        private int _rowCount;
+
+        /// <summary>⭐ CE-5101 — a test seam: force the box walk (to prove the two walks give identical results).</summary>
+        internal bool ForceBoxWalk { get; set; }
+
+        /// <summary>The row-major sort key of a coarse cell: y in the high word, x biased so a signed x sorts as unsigned.</summary>
+        private static long RowKey(int x, int y) => ((long)y << 32) | (uint)(x ^ int.MinValue);
+
         /// <summary>⭐ CE-3146 — how many <see cref="Rebuild"/>s have seen a malformed chain; rate-limits the warning.</summary>
         private int _malformedRebuilds;
 
@@ -69,11 +84,30 @@ namespace Fdp.Toolkit.Perception.Systems
             Vector2 forward = Vector2.Normalize(new Vector2(fwd3D.X, fwd3D.Y));
 
             float rangeSq = range * range;
+            var obsForce = obsInfo.ForceId;   // ⭐ CE-5101 — a plain copy: the shared Visit below cannot capture a ref local
 
             long t0 = Fdp.Toolkit.Diagnostics.QueryTimings.Begin();   // ⭐ CE-3427 — the walk's time and its counts
             int cellsWalked = 0, cellsFilled = 0, entries = 0;
             int x0 = Cell(obsPos2D.X - range), x1 = Cell(obsPos2D.X + range);
             int y0 = Cell(obsPos2D.Y - range), y1 = Cell(obsPos2D.Y + range);
+            long boxCells = (long)(x1 - x0 + 1) * (y1 - y0 + 1);
+            if (!ForceBoxWalk && boxCells > _rowCount)
+            {
+                // ⭐ CE-5101 — the occupied walk: from the first occupied cell at or after (x0, y0), row-major, to the last at or before (x1, y1)
+                long lo = RowKey(x0, y0), hi = RowKey(x1, y1);
+                int i = LowerBound(_rows, _rowCount, lo);
+                for (; i < _rowCount && _rows[i] <= hi; i++)
+                {
+                    cellsWalked++;
+                    int cx = (int)((uint)_rows[i] ^ unchecked((uint)int.MinValue)), cy = (int)(_rows[i] >> 32);
+                    if (cx < x0 || cx > x1) continue;   // the same row, outside the box's columns
+                    if (!_coarse.TryGetValue(Key(cx, cy), out var cell)) continue;
+                    cellsFilled++;
+                    entries += cell.Count;
+                    Visit(cell);
+                }
+            }
+            else
             for (int cy = y0; cy <= y1; cy++)
             {
                 for (int cx = x0; cx <= x1; cx++)
@@ -82,13 +116,19 @@ namespace Fdp.Toolkit.Perception.Systems
                     if (!_coarse.TryGetValue(Key(cx, cy), out var cell)) continue;
                     cellsFilled++;
                     entries += cell.Count;
+                    Visit(cell);
+                }
+            }
+
+            void Visit(List<(Entity Entity, Vector2 Pos, ForceId Force)> cell)
+            {
                     foreach (var (target, targetPos2D, targetForce) in cell)
                     {
                         if (target.Index == observer.Index) continue; // skip self
 
                         // Same-force exclusion — allies are invisible to the broadphase. (Liveness and the
                         // EntityInfo requirement were applied ONCE per entity when the index was built.)
-                        if (targetForce == obsInfo.ForceId) continue;
+                        if (targetForce == obsForce) continue;
 
                         // Distance — the same inclusive test the fine grid's QueryNeighbors applied.
                         float distSq = Vector2.DistanceSquared(obsPos2D, targetPos2D);
@@ -107,7 +147,6 @@ namespace Fdp.Toolkit.Perception.Systems
 
                         _passed.Add((distSq, target));
                     }
-                }
             }
 
             Fdp.Toolkit.Diagnostics.QueryTimings.End(S_Select, t0);
@@ -133,6 +172,7 @@ namespace Fdp.Toolkit.Perception.Systems
         {
             foreach (var list in _coarse.Values) { list.Clear(); _pool.Push(list); }
             _coarse.Clear();
+            _rowCount = 0;
             if (!grid.GridHead.IsCreated) return;
 
             int cells = grid.Width * grid.Height;
@@ -209,13 +249,24 @@ namespace Fdp.Toolkit.Perception.Systems
                     {
                         list = _pool.Count > 0 ? _pool.Pop() : new List<(Entity, Vector2, ForceId)>(8);
                         _coarse[key] = list;
+                        if (_rowCount == _rows.Length) Array.Resize(ref _rows, _rows.Length * 2);   // ⭐ CE-5101 — grown, never shrunk
+                        _rows[_rowCount++] = RowKey(Cell(pos.X), Cell(pos.Y));
                     }
                     list.Add((entity, pos, force));
                 }
             }
+            Array.Sort(_rows, 0, _rowCount);   // ⭐ CE-5101 — row-major (no allocation: introsort on a long[])
         }
 
         private static int Cell(float v) => (int)MathF.Floor(v / CoarseCellSize);
+
+        /// <summary>⭐ CE-5101 — the first index whose key is ≥ <paramref name="key"/> in the sorted prefix of <paramref name="a"/>.</summary>
+        private static int LowerBound(long[] a, int n, long key)
+        {
+            int lo = 0, hi = n;
+            while (lo < hi) { int mid = (lo + hi) >> 1; if (a[mid] < key) lo = mid + 1; else hi = mid; }
+            return lo;
+        }
         private static long Key(int x, int y) => ((long)x << 32) | (uint)y;
     }
 

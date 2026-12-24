@@ -584,5 +584,103 @@ namespace Fdp.Toolkit.Perception.Tests
             Assert.Equal(new[] { left }, Selected(world, grid, observer).ToArray());
             grid.Dispose();
         }
-    }
+    
+        /// <summary>⭐ CE-5101 (sparse terrain B8a, docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §15.3) — a 40 km world (today's 300² grid stretched to 133 m cells) with a
+        /// crowd of 300 in one square km and 100 scattered: for observers at every range from 300 m to 30 km, the OCCUPIED walk selects exactly the
+        /// box walk's candidates, in the same order (row-major both) — no golden can move.</summary>
+        [Fact]
+        public void CE5101_OccupiedWalk_SelectsExactlyWhatTheBoxWalkSelects_InTheSameOrder()
+        {
+            var (world, grid, observers) = WideWorld(seed: 5101);
+            var occupied = new VisionBroadphase(); occupied.Rebuild(world, grid);
+            var box = new VisionBroadphase { ForceBoxWalk = true }; box.Rebuild(world, grid);
+            int compared = 0, underCap = 0;
+            foreach (var (obs, range) in observers)
+            {
+                var a = occupied.Select(world, obs, range, -1f).ToArray();
+                var b = box.Select(world, obs, range, -1f).ToArray();
+                Assert.Equal(b, a);
+                if (a.Length > 1 && a.Length < VisionBroadphase.MaxCandidatesPerObserver) underCap++;
+                compared += a.Length;
+            }
+            Assert.True(compared > 100, $"the scene must actually select something ({compared})");
+            Assert.True(underCap >= 2, $"at least two observers must compare in WALK order, under the cap ({underCap})");
+            grid.Dispose();
+        }
+
+        /// <summary>⭐ CE-5101 — a 30 km observer over a sparse world: the occupied walk costs well under 0.2 ms (the box walk visits 1.44 M coarse cells),
+        /// and a steady-state Select allocates nothing (CLAUDE.md, hot path).</summary>
+        [Fact]
+        public void CE5101_A30kmQuery_IsFast_AndAllocatesNothing()
+        {
+            var (world, grid, observers) = WideWorld(seed: 7);
+            var bp = new VisionBroadphase(); bp.Rebuild(world, grid);
+            var (obs, _) = observers[0];
+            for (int w = 0; w < 50; w++) bp.Select(world, obs, 30000f, -1f);
+            var sw = System.Diagnostics.Stopwatch.StartNew();   // ⚠ before the counter: the Stopwatch object itself is an allocation
+            long a0 = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 200; i++) bp.Select(world, obs, 30000f, -1f);
+            sw.Stop();
+            long a1 = GC.GetAllocatedBytesForCurrentThread();
+            var boxBp = new VisionBroadphase { ForceBoxWalk = true }; boxBp.Rebuild(world, grid);
+            for (int w = 0; w < 5; w++) boxBp.Select(world, obs, 30000f, -1f);
+            long b0 = GC.GetAllocatedBytesForCurrentThread(); for (int i = 0; i < 200; i++) boxBp.Select(world, obs, 30000f, -1f); long b1 = GC.GetAllocatedBytesForCurrentThread();
+            Assert.True(a1 - a0 == 0, $"the occupied walk allocated {(a1 - a0) / 200} B per Select (the box walk on the same query: {(b1 - b0) / 200} B)");
+            double ms = sw.Elapsed.TotalMilliseconds / 200;
+            Assert.True(ms < 0.2, $"a 30 km Select took {ms:F3} ms (the box walk: ~7.7 ms, §9d M-3)");
+            grid.Dispose();
+        }
+
+        private static (Fdp.Core.EntityRepository World, SpatialHashGrid Grid, System.Collections.Generic.List<(Entity, float)> Observers) WideWorld(int seed)
+        {
+            var world = PerceptionTestWorldFactory.Create();
+            // ⭐ today's real shape: the fixed 300² grid STRETCHED over 40 km (133 m cells) — one fine cell's bodies fall in several coarse rows, so the
+            //   rebuild meets coarse cells OUT of row-major order (a grid with the coarse cell's own 50 m would hide a missing sort)
+            var grid = SpatialHashGrid.Create(300, 300, 40000f / 300f, 1000, Allocator.Persistent, -20000f, -20000f);
+            grid.Clear();
+            var rng = new Random(seed);
+            void Put(float x, float y, ForceId force)
+            {
+                var e = world.CreateEntity();
+                world.AddComponent(e, new SimTransform { Position = new Vector3(x, y, 0f), Rotation = Quaternion.Identity });
+                world.AddComponent(e, new EntityInfo { ForceId = force });
+                grid.Add(e, new Vector2(x, y));
+            }
+            for (int i = 0; i < 300; i++) Put(3000f + (float)rng.NextDouble() * 1000f, -2000f + (float)rng.NextDouble() * 1000f, i % 2 == 0 ? ForceId.Hostile : ForceId.Friend);
+            for (int i = 0; i < 100; i++) Put(-19000f + (float)rng.NextDouble() * 38000f, -19000f + (float)rng.NextDouble() * 38000f, ForceId.Hostile);
+            var observers = new System.Collections.Generic.List<(Entity, float)>();
+            foreach (var range in new[] { 30000f, 300f, 800f, 2000f, 5000f, 12000f })
+            {
+                var o = world.CreateEntity();
+                float ox = 3500f + (float)rng.NextDouble() * 200f, oy = -1500f + (float)rng.NextDouble() * 200f;
+                world.AddComponent(o, new SimTransform { Position = new Vector3(ox, oy, 0f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, (float)rng.NextDouble() * 6f) });
+                world.AddComponent(o, new EntityInfo { ForceId = ForceId.Friend });
+                world.AddComponent(o, new PerceptionReceptor { VisionRange = range, HearingRange = 50f, FieldOfViewCos = -1f });
+                world.AddComponent(o, new TargetMemory());
+                observers.Add((o, range));
+            }
+            // ⭐ and observers FAR from the crowd, whose candidates stay under MaxCandidatesPerObserver: Select keeps them in WALK order (over the cap it
+            //   re-sorts by distance, which would hide an order defect)
+            foreach (var range in new[] { 3000f, 6000f, 9000f, 12000f })
+            {
+                var o = world.CreateEntity();
+                world.AddComponent(o, new SimTransform { Position = new Vector3(-15000f, 15000f, 0f), Rotation = Quaternion.Identity });
+                world.AddComponent(o, new EntityInfo { ForceId = ForceId.Friend });
+                world.AddComponent(o, new PerceptionReceptor { VisionRange = range, HearingRange = 50f, FieldOfViewCos = -1f });
+                world.AddComponent(o, new TargetMemory());
+                observers.Add((o, range));
+            }
+            {   // ⭐ the case a missing SORT breaks: two enemies in ONE 133 m fine row — the left one in a HIGHER coarse row (y 120 → row 2) than the right
+                //   one (y 10 → row 0), so the rebuild's fine-row walk meets row 2 before row 0. Row-major is row 0 first; an observer sees only these two.
+                Put(-500f, 120f, ForceId.Hostile); Put(500f, 10f, ForceId.Hostile);
+                var o = world.CreateEntity();
+                world.AddComponent(o, new SimTransform { Position = new Vector3(0f, 60f, 0f), Rotation = Quaternion.Identity });
+                world.AddComponent(o, new EntityInfo { ForceId = ForceId.Friend });
+                world.AddComponent(o, new PerceptionReceptor { VisionRange = 1000f, HearingRange = 50f, FieldOfViewCos = -1f });
+                world.AddComponent(o, new TargetMemory());
+                observers.Add((o, 1000f));
+            }
+            return (world, grid, observers);
+        }
+}
 }
