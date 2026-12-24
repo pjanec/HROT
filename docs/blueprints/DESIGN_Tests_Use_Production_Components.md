@@ -128,6 +128,22 @@ flowchart TD
 
 ⇒ ⭐ **The idea still stands; the sweep does not.** ⛔ There is no 294-file mechanical pass. There is a 79-fixture mechanical pass, then 162 judgements, then 46 exceptions.
 
+## 4e. ⛔⛔ THE CONVERSION'S OWN FAILURE MODE — **a dropped initialiser compiles fine** *(measured `2026-12-24`)*
+
+📌 A generic converter that replaces the fixture with a FIXED constructor expression —
+
+```
+new TestPosition { X = 10, Y = 20 }   ->   new SimTransform()        ⛔ the values are GONE
+```
+
+— **compiles cleanly** and the test then reads back `0`. 📐 Caught by `EntityRepositoryAsViewTests.GetComponentRO_WorksThroughInterface` (*Expected 10, Actual 0*) and two `SyncConcurrencyTests` rows.
+
+| ⭐ the rule for the sweep | |
+|---|---|
+| ⭐⭐ **MAP the initialiser, never drop it** | `{ X = a, Y = b }` → `{ Position = new WorldPoint(a, b, 0f) }` |
+| ⛔ **the compiler is NOT the safety net here** | the three failure modes so far: a mangled initialiser (compiler caught), an orphaned `[StructLayout]` (compiler caught), and **a dropped value (only the TEST caught it)** |
+| ⭐ ⇒ **every converted class runs its own suite before the commit** | a build-only check would have shipped silent zeroes |
+
 ## 5. The rail
 
 ```
