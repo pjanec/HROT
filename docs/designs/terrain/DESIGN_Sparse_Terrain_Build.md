@@ -922,3 +922,10 @@ loudly); `insets` excludes a top-level `heightGrid`; a name used twice fails. A 
 insets + outer); the terrain's own ground shapes carve each inset (`CarveInsets`). Rail `HeightStoreTests.CE5094_AWorldFileNamesItsInsets_AndLoadsAsASparseTerrain`
 (red-proved: the parser not reading `hrot.insets`). ⏳ The IMPORTER side (the layout, the per-inset pipeline, the outer store) is B4 proper; the fixtures (B0 ②) can now
 be written by the generator directly.
+
+**B0 ② fixture + the B3 ② gate, measured `2026-12-24`:** `Hrot.Terrain.Import.Tests/SparseTerrainFixtureTests` writes `sparse-land-mini` as a sparse terrain straight from
+`SparseLandMiniSynth.Height` (village + farm at 1 m, the 8 km outer at 20 m, `hrot.insets` + `hrot.outer`, `ringM` 100) — generated per run, ⛔ not committed (≈ 6 MB of stores).
+⭐⭐ **The production factory (`RecastNavmeshFactory.Build`) bakes its fine navmesh over 2 512 tiles in 6.5 s — against the 470–480 s dense bake of the same 8 km (§6, Z5)**;
+the village and the farm are walkable, the outer between has no fine mesh (the coarse bake's, B5). The tile count is the rail's gate; the time is reported (an outcome on
+a shared VM). Its ground rail: exact at every inset and outer post, within 0.5 m in the seam (the outer grid's own interpolation of the hills).
+⚠ The red-proof of the bake rail is the tile-source rail's (`CE5094_TwoInsets4kmApart`, the same mechanism) — re-proving it here would bake the dense 8 km window (~480 s), out of proportion (CLAUDE.md "proof is proportionate to risk").
