@@ -2,6 +2,7 @@ using System.Numerics;
 using Fdp.Toolkit.Navigation;
 using Fdp.Toolkit.Navigation.Recast;
 using Fdp.Toolkit.Terrain;
+using Hrot.Terrain.InputSet;
 using Hrot.Tools.TerrainSynth;
 using Xunit;
 
@@ -79,6 +80,64 @@ public sealed class CoastTerrainTests : IDisposable
         var bank = L(CoastSynth.RiverX(-200) - CoastSynth.RiverHalfWidth - 10, -200);
         Assert.False(water.Contains(bank));
         Assert.True(w.GroundHeightAt(bank.X, bank.Y) > 0.5f);
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-5105</c> (§3c) — the coast's BROOK, on the COMMITTED set (it holds the road net; the generator writes one only with netconvert): the set's brook
+    /// is the generator's; it imports as <c>stream</c> reaches, each ≤ 8 m wide and ≤ 0.75 m deep (a brook, design VW-7), water on both sides of the tertiary
+    /// road and none on it. 🔴 Red-proof: <c>BrookCulverts.Cut</c> a no-op ⇒ water on the road ⇒ red.
+    /// </summary>
+    [Fact]
+    public async Task CE5105_TheCoastsBrook_ImportsAsShallowStreamReaches_AndStopsAtTheRoad()
+    {
+        string set = Path.Combine(Netconvert.RepoRoot()!, "assets", "terrain-input", "coast");
+        var written = InputSetReader.Open(set).ReadAreas(InputSetLayout.Water).Where(a => a.Kind == "stream").ToList();
+        var authored = CoastSynth.Water().Where(a => a.Kind == "stream").ToList();
+        Assert.Equal(authored.Count, written.Count);
+        Assert.All(written, a => Assert.Equal(CoastSynth.BrookDepth, a.Depth));
+        for (int i = 0; i < authored.Count; i++)
+            for (int k = 0; k < authored[i].Ring.Count; k++)
+            {
+                Assert.Equal(authored[i].Ring[k].X, written[i].Ring[k].X, 6);
+                Assert.Equal(authored[i].Ring[k].Y, written[i].Ring[k].Y, 6);
+            }
+
+        string folder = await new TerrainImporter(_env.Terrains, _env.Scenarios).ImportAsync(set, "coast", false, null, default);
+        string def = Path.Combine(folder, "terrain.json");
+        var w = TerrainFolderWorld.ReadWorld(def, TerrainFolderWorld.ReadDefinition(def), "coast")!;
+        var water = TerrainWater.Of(w);
+        var reaches = w.Surfaces.Where(s => s.Type == TerrainSurfaceType.Water && s.WaterKind == WaterBed.Stream).ToList();
+        Assert.True(reaches.Count >= authored.Count, $"{reaches.Count} reaches of {authored.Count}");
+
+        // across the line, every metre of its length: the water's width and depth
+        float deepest = 0;
+        int wet = 0, samples = 0;
+        var dry = new List<double>();   // the metres of the line in no water body
+        for (double y = CoastSynth.ShoreY(CoastSynth.BrookX) + 11; y < CoastSynth.BrookTopY; y += 1)
+        {
+            int width = 0;
+            for (double x = CoastSynth.BrookX - 8; x <= CoastSynth.BrookX + 8; x += 0.5)
+            {
+                var p = L(x, y);
+                if (!water.Contains(p)) continue;
+                width++;
+                deepest = MathF.Max(deepest, water.DepthAt(w, p));
+            }
+            Assert.True(width * 0.5 <= 8, $"the brook at y {y:0} is {width * 0.5} m wide");
+            samples++;
+            if (!water.Contains(L(CoastSynth.BrookX, y))) dry.Add(y);
+            if (water.DepthAt(w, L(CoastSynth.BrookX, y)) > 0.1f) wet++;
+        }
+        Assert.InRange(deepest, 0.2f, 0.75f);
+        // only the road's own band is out of water: two carriageways of 2 x 6.5 m about y -150, the shoulder and the margin
+        Assert.InRange(dry.Count, 20, 32);
+        Assert.All(dry, y => Assert.InRange(y, -166, -134));
+        // how much of the line holds water: a reach on a steep stretch is a dry channel at its upper end (§3c, known limit)
+        Assert.True(wet > samples / 4, $"only {wet} of {samples} m are wet");
+
+        // the tertiary road at y -150: dry ground on it, the brook on both sides
+        Assert.False(water.Contains(L(CoastSynth.BrookX, -150)), "water on the road");
+        Assert.True(water.Contains(L(CoastSynth.BrookX, -130)) && water.Contains(L(CoastSynth.BrookX, -170)), "the brook stops short of the road on one side");
     }
 
     /// <summary>

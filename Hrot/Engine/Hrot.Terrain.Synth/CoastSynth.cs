@@ -15,6 +15,7 @@ namespace Hrot.Tools.TerrainSynth;
 /// ⭐ CE-13127 its channel runs on 3 m deep through the beach (an estuary);</item>
 /// <item>⭐ CE-13126 (§9g NB-8) — a LAGOON east of the river's deep reach (an ISLAND in it), joined to the reach by a 2.5 m CHANNEL — sea → river → lake
 /// for a boat; and a TARN on the hill east, joined to nothing (unreachable by water);</item>
+/// <item>⭐ CE-5105 — a BROOK in the far west, down the slope to the beach, across the road (a culvert: the road stays dry);</item>
 /// <item>a little ROAD behind the beach (and a lane down to it), a lane to the quay; lone trees on the hills.</item>
 /// </list>
 /// Pure and deterministic: no random stream, no input. ⭐ Every number the rails check is a constant here.
@@ -86,6 +87,9 @@ public static class CoastSynth
         return bed + (CoveTop - bed) * Math.Clamp(inside / 6.0, 0, 1);
     }
     public const double TarnRadius = 45, TarnDepth = 3, TarnSlope = 1.0 / 3;
+    /// <summary>⭐ CE-5105 — the brook: a straight line down the western slope (west of the landing beach at x −700), <see cref="BrookWidth"/> m wide and
+    /// <see cref="BrookDepth"/> m deep, from <see cref="BrookTopY"/> to <see cref="BrookShortOfShore"/> m short of the shore (input frame).</summary>
+    public const double BrookX = -900, BrookTopY = 150, BrookShortOfShore = 10, BrookWidth = 5, BrookDepth = 0.4;
 
     /// <summary>The shoreline's y at x: the beach (west), the rocky shore (east), the quay's straight wall, blended between x 0 and 200.</summary>
     public static double ShoreY(double x)
@@ -164,6 +168,10 @@ public static class CoastSynth
             new(Lagoon(), "lake") { Level = RiverLevel, Depth = LagoonDepth, Slope = LagoonSlope },
             new(Tarn(), "lake") { Level = TarnFloor - 0.15, Depth = TarnDepth, Slope = TarnSlope },
         };
+        // ⭐ CE-5105 (§3c) — the BROOK: down the west slope to just short of the beach's shore, across the tertiary road, as reaches (no authored level —
+        //   each takes its own from the ground, so it follows the slope down)
+        foreach (var ring in BrookReaches.Split(new[] { (BrookX, BrookTopY), (BrookX, ShoreY(BrookX) + BrookShortOfShore) }, BrookWidth))
+            list.Add(new AreaFeature(ring, "stream") { Depth = BrookDepth });
         return list;
     }
 
