@@ -1242,3 +1242,63 @@ deck, land on it, and still be on its spot while she keeps sailing.
 | ⚠ the cluster boots **PAUSED** | `POST /sim/play` first; a read at `simTime 0` measures nothing (§16.5) |
 | ⚠ a scenario run has **deleted a committed terrain preview** before | CE-14019 — check `git status` after the run, restore rather than commit the deletion |
 | ⭐ SA-R10 says **prove the MOORED case first** | a failure there is a different bug; only then let her sail |
+
+## 34. CE-14026 — THE SCENARIO FOUND IT: a parked aircraft was never ABOARD her *(`2026-12-24`, aero)*
+
+🔒 **This is R-4277's whole argument, in one row.** Every rail was green; `nv-carrier-plane-recovers` went **red on its first run** — and what it
+found was not in anything a rail was asking.
+
+### 34.1 What the run said, and how it was narrowed
+
+| | |
+|---|---|
+| first run | ⛔ **(F1) not aboard her**, ✅ (F4) its model put it down, ✅ (R1) never below her deck |
+| ⭐ probe rows, bisecting the final position | X 1200–1380 · Z < 25 · Y > 240 ⇒ **it was standing ON her deck, on a +26 declared spot** — CE-14013 worked |
+| ⭐ gear probes | Z ≥ 20.6 and < 21.6 ⇒ **1.1–2.1 m above her 19.54 m deck** — a UH-60 on its undercarriage |
+| 🔴 the cause | `AirMotionSystem.Parked` gated on `FlightGround.GroundClearanceM` = **1 m**. ⇒ `agl ≈ 1.75 > 1` ⇒ never `Parked` ⇒ **`Aboard` never marked**: an aircraft standing on a carrier **did not ride her** |
+
+### 34.2 The fix, and why 5 m is safe
+
+⭐ `FlightGround.GearClearanceM = 5f`, used by the Aboard gate. 🔒 **An airframe's reference point does not sit on the surface — it rides on the
+gear**, and CE-13143 had already measured this for the fixed wing (A-10 1.75, C-130 ≈ 4) and given `AirHolds.PlaneOnTheGroundMetres` the same 5 m.
+⚠ **The rotorcraft half was missed then**: `AirHolds` still gives a rotorcraft only 1.5 m, which is **below the 1.75 m measured here**.
+⭐ 5 m is safe because `Parked` ALSO requires the model to have put it down, or stillness, or that it is already aboard this frame.
+
+**Gates:** ✅ `nv-carrier-plane-recovers` **4 / 4** · **155 / 155** my toolkit rails (the clearance change broke nothing).
+
+### 34.3 ⚠ Filed, not fixed — two things this measurement implies
+
+| | |
+|---|---|
+| **CE-14027** | `FlightGround.OnTheGround` still uses the **1 m** clearance, so by the same arithmetic a UH-60 parked on a deck reads as **NOT on the ground** — which is what CE-14005 set out to fix and what makes a parked aircraft an AIR CONTACT. ⚠ Its rail passes because the rail places the airframe within 1 m; the real one rests at 1.75 |
+| **CE-14028** | `AirHolds` gives a **rotorcraft 1.5 m** and a fixed wing 5 m — two clearances for one question, in a second place. ⭐ Unify on `FlightGround.GearClearanceM` (ruling 9) |
+
+⛔ Both are beyond what this scenario measured, so they are rows with the measurement attached, not edits made at the end of a long session.
+
+## 35. CE-14027 CONFIRMED — and the OBVIOUS FIX is REFUTED *(`2026-12-24`, aero)*
+
+### 35.1 It is real, but not for the reason I filed it
+
+⛔ My filing said *"by the same arithmetic as CE-14026"*. 📐 **That skipped a branch:** `FlightGround.OnTheGround`'s FIRST arm is `Airborne == 0`,
+which answers **true** for an aircraft whose model put it down — so the aircraft the scenario landed is fine. ⚠ The same error shape CLAUDE.md
+records for `CE-147`: *read the branch, not the arithmetic above it*.
+
+⭐ **It is nevertheless real, for the arm that IS reached:** a **PLACED** airframe reads `Airborne = 1` (the translator's default, CE-3819), so it
+falls through to the height test — and a real one rests **on its gear**, 1.75 m for a UH-60, where the clearance is **1 m**. ⇒ it reads as airborne,
+`AirContacts.IsAir` makes it an air contact, **and its own side's air defence can be cued at a helicopter parked on a carrier** — which is exactly
+the bug CE-14005 set out to kill.
+
+📐 **CE-14005's rail passes only because it places the airframe at `z = deck` — agl 0.** ⇒ the 1 m clearance is never stressed by it.
+
+### 35.2 🔴 Why the obvious fix is WRONG — measured
+
+⛔ **Do NOT give that arm `GearClearanceM` (5 m).** 📐 `LocomotionClass.Rotorcraft` is documented as *"A helicopter, **a quadcopter**"* — **one class
+for both**. ⇒ a drone **hovering still at 4 m** would read as **on the ground** and stop being an air contact: **air defence would go blind to
+hovering drones.** 🔒 That is a worse defect than the one being fixed, and it would have shipped as a one-line change.
+
+### 35.3 ⭐ The direction that is actually right
+
+⭐ The arm needs the airframe's **OWN resting height**, not a constant — the motion model already derives one from gear geometry
+(`RotorcraftModel.RestOn`, `BodyGeometry`), which is why the landed aircraft sits at 1.75 and a quadcopter would sit at ~0.
+⇒ **CE-14027 stays OPEN with this measurement attached**, and ⛔ **CE-14028's "unify on one constant" is withdrawn by the same finding** — the
+question is not which constant, it is that a constant cannot answer it.

@@ -16,6 +16,15 @@ namespace Fdp.Toolkit.Motion
     public static class FlightGround
     {
         public const float GroundClearanceM = 1f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14026</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §34) — the clearance for an AIRCRAFT resting on its GEAR (m).
+        /// 🔒 An airframe's reference point does NOT sit on the surface: it rides on the undercarriage — <c>CE-13143</c> measured A-10 1.75,
+        /// C-130 ≈ 4, and the carrier scenario measured a UH-60 at 1.1–2.1 m above her deck. ⛔ <see cref="GroundClearanceM"/>'s 1 m is below ALL of
+        /// them, so an aircraft genuinely standing on a deck read as off it.
+        /// ⭐ Same value as <c>AirHolds.PlaneOnTheGroundMetres</c>, which learned this for the fixed wing in CE-13143; this is the rotorcraft half.
+        /// </summary>
+        public const float GearClearanceM = 5f;
         public const float StillMps = 0.5f;
 
         public static bool OnTheGround(EntityRepository repo, Entity e)
