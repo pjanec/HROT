@@ -420,3 +420,8 @@ grade is the hull's physics; the step's `VehicleMaxClimbSlope` would refuse the 
 bank drives where no truck can) · grading the bank in the vehicle bake only (the planner and the step would disagree about the ground — VW-14's
 "one predicate" generalised).
 
+⚠ **A second premise moved the same day — CE-6614 (R-4438, drone):** the ground mesh is now cut EXACTLY at the water polygon (`TerrainWorldMesh`, the
+CE-3599 clip), no longer by whole cells' centres. ⇒ VW-14's sentence *"the cell the bake cut and refilled"* and VW-2's *"the band's cells"* no longer
+describe one edge: drone measured a half-cell gap / overlap at every shoreline cell ([NOTE_Drone_To_Backend_Bank_Cut_Band_Mismatch](../../blueprints/batches/NOTE_Drone_To_Backend_Bank_Cut_Band_Mismatch.md)).
+When V-2 resumes, `VehicleWater` and `WaterCrossing.IsWaterCell` take whatever edge the band adopts in answer to that NOTE (lean there: any-wet cells, the
+water's triangles clipped by the same clip) — ⛔ never a third edge of their own; backend sends drone a NOTE then (coordinator, `2026-12-24`).
