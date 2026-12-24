@@ -46,22 +46,24 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 
 ⭐⭐ **Lead for editor question ① (*where does Put aboard live?*): the map's right-click menu carries `Embark…`.** ⚠ **Not yet an answer** — it was measured on a TERRAIN object (the entity at that point has `TerrainObjectKey` / `DoorState` / `ScenarioIgnoreTag`), not on a carrier or a squad, and **every item read `enabled: true` on it**, `Embark…` included. ⛔ Two things to settle before this goes in a tutorial: whether `Embark…` is offered on the SQUAD or on the CARRIER, and whether a terrain door should really offer *Embark…*, *Rotate* and *Add rule about this unit…* at all (a candidate defect, ⛔ not filed until measured on a real unit).
 
-## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24` 01:0x)*
+## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24` 02:5x)*
 
-**T8a: all four editor questions ANSWERED and written up** ([the tutorial](../../presentation/tutorials/TUTORIAL_T8a_APC_Dropoff.md) §1).
-**Placement is walked the PERSON's way** — ui answered my note and fixed CE-6592 ⑤, so *right-click ▸ Add Entity ▸ Friendly…* is drivable;
-the gesture brings the squad's **nine men**, which the Entity Spawner did not. CE-18008 closed.
+**T8a — the Build is nearly done, UI only:** the scenario on `demo-city` · the carrier and the squad **with its nine men**, placed the
+person's way · **the squad ABOARD** (`PassengerBuffer` 1) · all four editor questions answered and written up.
 
-⛔ **BLOCKED: CE-18013 — the squad cannot be put aboard, so T8a's answer key cannot be built.** Everything else for the key is in place.
-⭐ `GET /ui/probe` (CE-18012, new) finds the *Put aboard…* chip and clicking it raises an entity field, but `PassengerBuffer` stays empty.
-⭐ **Next read, not a guess:** the Seats list's `Add = PutAboard` in `HrotForms.cs` (~797) — it is a PICK, so it probably wants the host's
-pick context and may be waiting for a MAP CLICK on the squad rather than a dialog. ⚠ Four labels and three gestures were guessed wrong on this
-walk; read the pick's definition first.
+⛔ **Stopped at the carrier's ROUTE (CE-18014).** *right-click ▸ Add Entity ▸ Map Graphics…* opens the **Add Map Graphic** picker, which
+reports `listedCount 12` and **`rows: []`** — CE-18002 publishes TREE rows only and this picker is not a tree ⇒ the entries are invisible.
+⚠ And the search cannot stand in: **`/ui/imgui/type` APPENDS** (`route` then `Route` searches `routeRoute`), and nothing publishes the box's
+text. ⭐ Lean, in order: publish the search TEXT · publish non-tree rows · give `type` a `replace`.
 
-**Owed rails** (both need the frame harness, neither can be a headless rail): the CE-18004 row/button rects, the CE-18012 probe route.
+⭐ **Before building that, check the cheaper route (R-129, read first):** the *Hold* may not need a Route graphic at all — the waypoint
+editor (`GET /panels/editor_waypoint_editor`) edits a SELECTED route vertex, and the carrier's **Orders ▸ Move** task may create the
+waypoints itself. ⇒ try Orders ▸ + Add task ▸ Move before adding a Route map graphic.
 
-**NEXT, in order:** ① CE-18013 (it unblocks T8a's key) · ② the key: `checks.json` + golden + `scenario-regression.sh` ·
-③ the owed rails · ④ B2 (M2, the drone kill chain) · ⑤ B4/T11 re-check.
+**Owed rails:** the CE-18004 row/button rects, the CE-18012 probe route — both need the frame harness.
+
+**NEXT:** ① the route (read first, then CE-18014 if needed) · ② the squad's order + the carrier's withdrawal leg · ③ Preview, then the key
+(`checks.json` + golden + `scenario-regression.sh`) · ④ the owed rails · ⑤ B2 (M2).
 
 ## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
 
