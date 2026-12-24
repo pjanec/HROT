@@ -1,8 +1,9 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Numerics;
 using CarKinem.Road;
 using DotRecast.Detour;
+using Fdp.Core;
 using Fdp.Toolkit.Navigation;
 using Fdp.Toolkit.Terrain;
 using Xunit;
@@ -20,18 +21,18 @@ public sealed class CrossingLinksTests
     private static TerrainWorld World() => World(30, 600, Road);
 
     /// <summary>A river of half-width <paramref name="half"/> from y −600 (the outer's edge) to <paramref name="top"/>, and one road of straight pieces.</summary>
-    private static TerrainWorld World(int half, int top, Vector2[] line)
+    private static TerrainWorld World(int half, int top, Vector2[] line, OverlayBridge[]? bridges = null, string[]? structures = null)
     {
         string ring = FormattableString.Invariant($"[[{-half},-600],[{half},-600],[{half},{top}],[{-half},{top}],[{-half},-600]]");
         var surfaces = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"water\":\"river\",\"level\":-0.5,\"label\":\"river 0\"},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[" + ring + "]}}]}", "river").Surfaces;
-        var w = new TerrainWorld { Name = "crossing", BoundsMin = new Vector2(600f), BoundsMax = new Vector2(610f), Surfaces = surfaces };
+        var w = new TerrainWorld { Name = "crossing", Buildings = (structures ?? Array.Empty<string>()).Select(k => new TerrainBuilding { Label = k }).ToArray(), BoundsMin = new Vector2(600f), BoundsMax = new Vector2(610f), Surfaces = surfaces };
         w.AttachOuter(new OuterGround(new TerrainHeightGrid(new Vector2(-600f), 20f, 61, 61, new float[61 * 61])));
         var roads = new RoadNetworkBuilder();
         foreach (var p in line) roads.AddNode(p);
         for (int i = 0; i + 1 < line.Length; i++)
             roads.AddSegment(line[i], line[i + 1] - line[i], line[i + 1], line[i + 1] - line[i], 14f, 3.5f, 1, i, i + 1);
         var blob = roads.Build(50f, 40, 40);
-        try { w.Outer!.AttachRoads(CrossingLinks.Chains(in blob)); }
+        try { w.Outer!.AttachRoads(CrossingLinks.Chains(in blob), bridges); }
         finally { blob.Dispose(); }
         return w;
     }
@@ -52,7 +53,7 @@ public sealed class CrossingLinksTests
     {
         var w = World();
         var chain = Assert.Single(w.Outer!.Roads!);
-        var crossing = Assert.Single(CrossingLinks.For(w, w.Outer.Roads!));
+        var crossing = Assert.Single(CrossingLinks.For(w, w.Outer.Roads!, w.Outer.Bridges));
         Assert.True(crossing.Path[0].X < -30f && crossing.Path[^1].X > 30f, "from bank to bank");
         Assert.True(crossing.Length > Vector3.Distance(crossing.Path[0], crossing.Path[^1]) + 30f, "the road is longer than the chord");
 
@@ -128,7 +129,7 @@ public sealed class CrossingLinksTests
     {
         var line = new Vector2[] { new(-200, 0), new(-170, 0), new(0, -470), new(170, 0), new(200, 0) };
         var w = World(150, 140, line);
-        var crossing = Assert.Single(CrossingLinks.For(w, w.Outer!.Roads!));
+        var crossing = Assert.Single(CrossingLinks.For(w, w.Outer!.Roads!, w.Outer.Bridges));
         float chord = Vector3.Distance(crossing.Path[0], crossing.Path[^1]);
         Assert.True(crossing.Length > 750f && chord < 400f, $"road {crossing.Length:0} m, chord {chord:0} m");
         var nav = Bake(w);
@@ -140,6 +141,34 @@ public sealed class CrossingLinksTests
             int n = nav.PlanPath(from, to, path, mask);
             Assert.True(n >= 2 && path.Take(n).Max(p => p.Position.Y) > 130f && path.Take(n).Min(p => p.Position.Y) > -20f, $"round the river's end, by land ({mask})");
             Assert.InRange(nav.PathCost(from, to, mask), 580f, 720f);
+        }
+    }
+
+    /// <summary>
+    /// ⭐⭐ B5 ⑤ — a crossing carries the bridges one of whose road segments its run is over (no geometry); its link is closed in a view where one of THOSE
+    /// structures has collapsed — also in a world with no wall panel at all — and by no other collapse.
+    /// 🔴 Red-proofs: every row attached to every crossing; the view table built only for a world with panels; the filter ignoring the collapse.
+    /// </summary>
+    [Fact]
+    public void CE5096_ACrossing_IsClosedByItsOwnBridge_Only()
+    {
+        var rows = new[] { new OverlayBridge("here", true, new[] { 3 }, Array.Empty<string>()), new OverlayBridge("elsewhere", true, new[] { 0, 5 }, Array.Empty<string>()) };
+        var w = World(30, 600, Road, rows, new[] { "here", "elsewhere" });
+        Assert.Empty(w.Panels);
+        Assert.Equal("here", Assert.Single(Assert.Single(CrossingLinks.For(w, w.Outer!.Roads!, w.Outer.Bridges)).Bridges));
+
+        var nav = Bake(w);
+        var from = new Vector3(-150f, 0f, 0f); var to = new Vector3(150f, 0f, 0f);
+        const uint Man = (uint)NavLayerMask.Infantry;
+
+        foreach (var (structure, open) in new[] { (1, true), (0, false) })
+        {
+            using var repo = new EntityRepository();
+            repo.RegisterComponent<BuildingDamage>();
+            var e = repo.CreateEntity();
+            repo.AddComponent(e, new BuildingDamage { Building = structure, Collapsed = 1 });
+            var doors = DoorStates.Of(repo, w);
+            Assert.Equal(open, nav.PathExists(from, to, Man, doors));
         }
     }
 }

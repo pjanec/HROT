@@ -20,14 +20,18 @@ namespace Fdp.Toolkit.Navigation
         /// <summary>The widest spacing of the samples along a road (m).</summary>
         public const float SampleM = 5f;
 
-        /// <summary>One crossing: its link (Recast space) and the road between its ends (engine space, both ends included, heights on the deck or the ground).</summary>
-        public sealed record Crossing(JumpLinks.Link Link, Vector3[] Path, float Length);
+        /// <summary>One crossing: its link (Recast space), the road between its ends (engine space, both ends included, heights on the deck or the ground) and the
+        /// <see cref="OverlayBridge.Key"/> of every bridge that carries a road segment of that run (empty: nothing to fall — a ford, a pass).</summary>
+        public sealed record Crossing(JumpLinks.Link Link, Vector3[] Path, float Length, string[] Bridges);
+
+        /// <summary>One road chain: its polyline and, per point, the road segment the edge ending there belongs to (point 0: the first segment).</summary>
+        public sealed record RoadChain(Vector2[] Line, int[] Segment);
 
         /// <summary>
         /// The road graph as polylines: maximal chains through the nodes that join exactly two segments (a road between junctions, however many shape points it has),
         /// each segment sampled every <see cref="SampleM"/> at most. In segment order, so the same graph gives the same chains.
         /// </summary>
-        public static List<Vector2[]> Chains(in RoadNetworkBlob roads)
+        public static List<RoadChain> Chains(in RoadNetworkBlob roads)
         {
             int count = roads.Segments.Length;
             var at = new Dictionary<int, List<int>>();
@@ -40,7 +44,7 @@ namespace Fdp.Toolkit.Navigation
                     list.Add(s);
                 }
             }
-            var chains = new List<Vector2[]>();
+            var chains = new List<RoadChain>();
             var used = new bool[count];
             for (int first = 0; first < count; first++)
             {
@@ -53,6 +57,7 @@ namespace Fdp.Toolkit.Navigation
                     cur = prev; node = Other(roads.Segments[prev], node);
                 }
                 var line = new List<Vector2>();
+                var of = new List<int>();
                 while (true)
                 {
                     used[cur] = true;
@@ -60,14 +65,17 @@ namespace Fdp.Toolkit.Navigation
                     bool forward = seg.StartNodeIndex == node;
                     int n = Math.Max(1, (int)MathF.Ceiling(seg.Length / SampleM));
                     for (int k = line.Count == 0 ? 0 : 1; k <= n; k++)
+                    {
                         line.Add(RoadGraphNavigator.EvaluateHermite(forward ? (float)k / n : 1f - (float)k / n, seg.P0, seg.T0, seg.P1, seg.T1));
+                        of.Add(cur);
+                    }
                     node = Other(seg, node);
                     if (at[node].Count != 2) break;
                     int next = at[node][0] == cur ? at[node][1] : at[node][0];
                     if (used[next]) break;
                     cur = next;
                 }
-                chains.Add(line.ToArray());
+                chains.Add(new RoadChain(line.ToArray(), of.ToArray()));
             }
             return chains;
         }
@@ -76,14 +84,15 @@ namespace Fdp.Toolkit.Navigation
 
         /// <summary>
         /// Every crossing of <paramref name="world"/>'s outer along <paramref name="chains"/> (<see cref="Chains"/>). A run that leaves the outer, enters an inset (the
-        /// fine mesh's own ground) or reaches a junction before the road is open again gets no link.
+        /// fine mesh's own ground) or reaches a junction before the road is open again gets no link. <paramref name="bridges"/>: the terrain's bridge rows, whose
+        /// <see cref="OverlayBridge.Segments"/> index the same road graph as the chains (null = no bridge is known).
         /// </summary>
-        public static List<Crossing> For(TerrainWorld world, IReadOnlyList<Vector2[]> chains)
+        public static List<Crossing> For(TerrainWorld world, IReadOnlyList<RoadChain> chains, IReadOnlyList<OverlayBridge>? bridges)
         {
             var list = new List<Crossing>();
             if (world.Outer is not { } outer) return list;
             var g = outer.Grid; float cell = g.CellSize;
-            foreach (var chain in chains)
+            foreach (var (chain, segmentOf) in chains)
             {
                 int open = -1; bool run = false;
                 for (int i = 0; i < chain.Length; i++)
@@ -105,13 +114,25 @@ namespace Fdp.Toolkit.Navigation
                             if (k > 0) length += Vector3.Distance(path[k - 1], path[k]);
                         }
                         Vector3 a = path[0], b = path[^1];
-                        list.Add(new Crossing(new JumpLinks.Link(a.X, a.Z, a.Y, b.X, b.Z, b.Y, FirstUserId + list.Count, NavPolyFlags.Cross), path, length));
+                        list.Add(new Crossing(new JumpLinks.Link(a.X, a.Z, a.Y, b.X, b.Z, b.Y, FirstUserId + list.Count, NavPolyFlags.Cross), path, length,
+                            CarriedBy(bridges, segmentOf, open + 1, i)));
                         run = false;
                     }
                     open = i;
                 }
             }
             return list;
+        }
+
+        /// <summary>The keys of the bridges one of whose road segments is among <paramref name="segmentOf"/>[<paramref name="from"/>..<paramref name="to"/>].</summary>
+        private static string[] CarriedBy(IReadOnlyList<OverlayBridge>? bridges, int[] segmentOf, int from, int to)
+        {
+            if (bridges == null || bridges.Count == 0) return Array.Empty<string>();
+            var keys = new List<string>();
+            foreach (var b in bridges)
+                for (int k = from; k <= to; k++)
+                    if (Array.IndexOf(b.Segments, segmentOf[k]) >= 0) { keys.Add(b.Key); break; }
+            return keys.ToArray();
         }
 
         private static bool InAnInset(TerrainWorld world, Vector2 p)

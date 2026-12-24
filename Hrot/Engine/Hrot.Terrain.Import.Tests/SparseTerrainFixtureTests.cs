@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using Fdp.Core;
 using Fdp.Toolkit.Navigation;
 using Fdp.Toolkit.Navigation.Recast;
 using Fdp.Toolkit.Terrain;
@@ -493,6 +494,96 @@ public sealed class SparseTerrainFixtureTests
     }
 
     /// <summary>
+    /// ⭐⭐ B5 ⑤ (§16 "A blown bridge") on the imported land-mini — the bridge's deck collapses: no query goes over it any more (men and vehicles:
+    /// the filter closes the crossing link, the mesh unchanged), the SAME view without the collapse still crosses; the one BridgeClosureSystem drops the road's
+    /// segments and re-plans the truck whose route runs over the bridge; and a rebake of the collapsed world keeps
+    /// the link closed and moves the navmesh's query version.
+    /// 🔴 Red-proofs: the filter ignoring the collapse; the folder read not handing the bridge rows to the outer.
+    /// </summary>
+    [Fact]
+    public async System.Threading.Tasks.Task CE5096_ABlownOuterBridge_ClosesItsCrossingLink_AndItsTruckReplans()
+    {
+        using var env = new Env();
+        string set = Path.Combine(env.Root, "set");
+        Assert.Empty(SparseLandMiniSynth.Write(set, TextWriter.Null));
+        string def = Path.Combine(await env.Importer().ImportAsync(set, "land-mini", false, null, default), "terrain.json");
+        var definition = TerrainFolderWorld.ReadDefinition(def);
+        var w = TerrainFolderWorld.ReadWorld(def, definition, "land-mini")!;
+        var factory = new RecastNavmeshFactory { TileCache = new NavTileCache() };
+        var nav = Assert.IsType<DomainNavmeshProvider>(factory.Build(w));
+        var published = new SwitchableNavmeshProvider();
+        published.Publish(nav);
+
+        var bridge = Assert.Single(definition.Bridges);
+        var crossing = Assert.Single(CrossingLinks.For(w, w.Outer!.Roads!, w.Outer.Bridges), c => c.Bridges.Length > 0);
+        Assert.Equal(bridge.Key, Assert.Single(crossing.Bridges));
+        int structure = w.Buildings.ToList().FindIndex(b => b.Label == bridge.Key);
+        Assert.True(structure >= 0);
+
+        float x = (float)(SparseLandMiniSynth.RiverX(SparseLandMiniSynth.BridgeY) + SparseLandMiniSynth.Half), y = (float)(SparseLandMiniSynth.BridgeY + SparseLandMiniSynth.Half);
+        Vector3 west = At(w, x - 300, y), east = At(w, x + 300, y);
+        const uint Man = (uint)NavLayerMask.Infantry, Truck = (uint)NavLayerMask.Vehicle;
+
+        using var repo = new EntityRepository();
+        using var holder = new CarKinem.Road.RoadNetworkHolder();
+        using var pool = new CarKinem.Trajectory.TrajectoryPoolManager();
+        repo.RegisterManagedComponent<TerrainWorld>(); repo.SetSingletonManaged(w);
+        repo.RegisterManagedComponent<TerrainDefinition>(); definition.ResolvedBridges = new TerrainBridges(definition.Bridges); repo.SetSingletonManaged(definition);
+        repo.RegisterManagedComponent<CarKinem.Road.RoadNetworkHolder>(); repo.SetSingletonManaged(holder);
+        holder.Publish(CarKinem.Road.RoadNetworkLoader.LoadFromJson(Path.Combine(Path.GetDirectoryName(def)!, definition.RoadNetworks[0])));
+        repo.RegisterComponent<BuildingDamage>(); repo.RegisterManagedComponent<TerrainObjectKey>();
+        repo.RegisterComponent<NavigationIntent>(); repo.RegisterComponent<NavigationStatus>(); repo.RegisterComponent<CarKinem.Core.NavState>(); repo.RegisterComponent<SimTransform>();
+
+        var path = new NavWaypoint[256];
+        int n = published.PlanPath(west, east, path, Truck, DoorStates.Of(repo, w));
+        Assert.True(n >= 2);
+        var route = path.Take(n).Select(p => new Vector3(p.Position.X, p.Position.Y, p.Position.Z)).ToArray();
+        pool.RegisterTrajectoryWithKey(route, 7001);
+        var truck = repo.CreateEntity();
+        repo.AddComponent(truck, new NavigationIntent { Mode = NavigationMode.PathToPoint, IntentId = 1, FinalDestination = east });
+        repo.AddComponent(truck, new NavigationStatus { IntentId = 1, Result = NavigationResult.InProgress });
+        repo.AddComponent(truck, new CarKinem.Core.NavState { Mode = CarKinem.Core.KinematicsMode.CustomTrajectory, TrajectoryId = 7001 });
+        repo.AddComponent(truck, new SimTransform { Position = west });
+
+        var closure = new Hrot.Traffic.BridgeClosureSystem(runtime: null, () => pool);
+        closure.Execute(repo, 0.1f);
+        Assert.Equal((0, 0), (closure.Fallen, closure.Replans));
+        uint version = published.QueryVersion();
+
+        var fallen = repo.CreateEntity();
+        repo.AddComponent(fallen, new BuildingDamage { Building = structure, Collapsed = 1 });
+        repo.SetManagedComponent(fallen, new TerrainObjectKey { Key = BuildingDamages.KeyOf(w, structure) });
+        closure.Execute(repo, 0.1f);
+        Assert.Equal((1, 1), (closure.Fallen, closure.Replans));
+
+        var doors = DoorStates.Of(repo, w);
+        float ford = (float)(SparseLandMiniSynth.FordY + SparseLandMiniSynth.Half);
+        bool OverTheDeck(int count) => path.Take(count).Any(p => MathF.Abs(p.Position.X - x) < SparseLandMiniSynth.RiverHalf && MathF.Abs(p.Position.Y - y) < 20f);
+        // ⚠ the synth's FORD (2 km north) has a plain crossing link of its own: with the bridge gone that is the one way left
+        foreach (uint mask in new[] { Man, Truck, Truck | NavLayerSelection.TrackedModifier, Man | NavLayerSelection.JumpModifier })
+        {
+            int k = published.PlanPath(west, east, path, mask, doors);
+            Assert.True(k >= 2 && !OverTheDeck(k), $"never over the fallen bridge ({mask})");
+            Assert.Contains(path.Take(k), p => MathF.Abs(p.Position.Y - ford) < 1f);
+            Assert.True(published.PathCost(west, east, mask, doors) > 4000f, "round by the ford, not over the 600 m bridge road");
+            Assert.True(OverTheDeck(published.PlanPath(west, east, path, mask, null)), $"the mesh is as baked ({mask})");
+        }
+        // …and between the bridge's two banks with no way round in reach there is no route: the link alone is gone
+        Vector3 bank = At(w, x - 40, y), farBank = At(w, x + 40, y);
+        Assert.True(published.PathCost(bank, farBank, Truck, null) < 200f);
+        Assert.True(published.PathCost(bank, farBank, Truck, doors) > 4000f);
+
+        // the collapse's rebake (StaticObstacleBakeSystem → CommitObstacles) publishes a provider over the collapsed world: the outer is reused, still closed
+        var damage = doors.Damage!;
+        var after = TerrainObstacles.With(w, Array.Empty<TerrainPrism>(), damage);
+        published.Publish(factory.Build(after, new[] { (new Vector2(x - 50, y - 50), new Vector2(x + 50, y + 50)) }));
+        Assert.NotEqual(version, published.QueryVersion());
+        repo.SetSingletonManaged(after);
+        int left = published.PlanPath(west, east, path, Truck, DoorStates.Of(repo, after));
+        Assert.True(left >= 2 && !OverTheDeck(left), "the rebaked world: still closed");
+    }
+
+    /// <summary>
     /// ⭐ B5 ③ — the narrow PASS (the 16 m notch in the 30° ridge): its road crosses no water, so the outer cuts nothing there and it has NO link; men walk it
     /// (46°), vehicles cannot yet (20 m posts give the notch no flat cell). ⏳ The steep cut (B4 ⑤'s <c>steepest</c> byte) makes it a link, and then this rail
     /// flips for the vehicle.
@@ -503,7 +594,7 @@ public sealed class SparseTerrainFixtureTests
         var (w, _, nav) = await Imported();
         float y = (float)(SparseLandMiniSynth.NotchY + SparseLandMiniSynth.Half), rx = (float)(SparseLandMiniSynth.RidgeX + SparseLandMiniSynth.Half);
         Vector3 west = At(w, rx - 500, y), east = At(w, rx + 500, y);
-        Assert.DoesNotContain(CrossingLinks.For(w, w.Outer!.Roads!), c => c.Path.Any(p => MathF.Abs(p.Y - y) < 1f && MathF.Abs(p.X - rx) < 300f));
+        Assert.DoesNotContain(CrossingLinks.For(w, w.Outer!.Roads!, w.Outer.Bridges), c => c.Path.Any(p => MathF.Abs(p.Y - y) < 1f && MathF.Abs(p.X - rx) < 300f));
         Assert.True(nav.PathExists(west, east, (uint)NavLayerMask.Infantry));
         _out.WriteLine($"notch: infantry {nav.PathCost(west, east, (uint)NavLayerMask.Infantry):0} m, vehicle {nav.PathCost(west, east, (uint)NavLayerMask.Vehicle):0} m ({nav.PathExists(west, east, (uint)NavLayerMask.Vehicle)})");
     }

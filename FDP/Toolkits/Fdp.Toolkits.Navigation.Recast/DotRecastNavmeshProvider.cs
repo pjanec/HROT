@@ -468,7 +468,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
                 doorPolys, DoorStates.Authored(world), canOpenDoors: kv.Key == NavLayerMask.Infantry,
                 NavDoorways.MinefieldPolys(kv.Value, world),   // ⭐ CE-4624 MS-T3 — the minefield polygons → (field, cells, lane), priced per side
                 NavDoorways.CountArea(kv.Value, NavDoorways.TrenchArea))   // ⭐ CE-13016 (TR-3) — trenches ⇒ infantry prices them below 1 and scales its heuristic
-            { CrossingLengths = crossings == null ? null : NavDoorways.CrossingPolys(kv.Value, crossings) });
+            { CrossingMap = crossings == null ? null : NavDoorways.CrossingPolys(kv.Value, crossings) });
             // ⭐ CE-2468 UF-5 (K4) — the mesh's route cost under fire, built per side by the serial sight pass (UnderFireSight), keyed by this layer's door-poly map
             Fdp.Toolkit.Terrain.UnderFireSight.RegisterCostBuilder(world, domain == null ? kv.Key : (domain, kv.Key), new UnderFirePolyMap(kv.Value, doorPolys));   // ⭐ CE-5096 — (domain, layer)
         }

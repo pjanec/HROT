@@ -38,7 +38,7 @@ namespace Fdp.Toolkit.Terrain
                 if (File.Exists(roadPath))
                 {
                     var blob = global::CarKinem.Road.RoadNetworkLoader.LoadFromJson(roadPath);
-                    try { outer.AttachRoads(Fdp.Toolkit.Navigation.CrossingLinks.Chains(in blob)); }
+                    try { outer.AttachRoads(Fdp.Toolkit.Navigation.CrossingLinks.Chains(in blob), definition.Bridges); }
                     finally { blob.Dispose(); }
                 }
             }

@@ -24,7 +24,7 @@ public sealed class OuterAreasTests
         var w = new TerrainWorld { Name = "areas", BoundsMin = new Vector2(700f), BoundsMax = new Vector2(710f), Surfaces = surfaces };
         var outer = new OuterGround(new TerrainHeightGrid(new Vector2(-600f), 20f, 61, 61, new float[61 * 61]));
         if (builtUp != null) outer.AttachBuiltUp(new[] { builtUp });
-        if (road) outer.AttachRoads(new[] { new Vector2[] { new(-400, 0), new(-200, 0), new(0, 0), new(200, 0), new(400, 0) } });
+        if (road) outer.AttachRoads(new[] { new CrossingLinks.RoadChain(new Vector2[] { new(-400, 0), new(-200, 0), new(0, 0), new(200, 0), new(400, 0) }, new int[5]) });
         w.AttachOuter(outer);
         return Assert.IsType<DomainNavmeshProvider>(new RecastNavmeshFactory
         {

@@ -364,7 +364,7 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
         if (world.Outer is not { } ground || land == 0) { _outer = null; return null; }
         if (dirty != null && _outer != null && ReferenceEquals(_outer.Ground, ground)) return _outer;
         // ⭐ CE-5096 (B5 ③) — the roads' crossings over the cut cells, built from the roads the world's folder gave its outer
-        IReadOnlyList<CrossingLinks.Crossing> crossings = CrossingLinkBake && ground.Roads is { } roads ? CrossingLinks.For(world, roads) : Array.Empty<CrossingLinks.Crossing>();
+        IReadOnlyList<CrossingLinks.Crossing> crossings = CrossingLinkBake && ground.Roads is { } roads ? CrossingLinks.For(world, roads, ground.Bridges) : Array.Empty<CrossingLinks.Crossing>();
         var links = new List<JumpLinks.Link>(crossings.Count);
         foreach (var c in crossings) links.Add(c.Link);
         var baker = new RecastNavmeshBaker { Settings = OuterSettings, Cache = TileCache, Seed = seed, Cancel = Cancel, JumpLinkList = links };

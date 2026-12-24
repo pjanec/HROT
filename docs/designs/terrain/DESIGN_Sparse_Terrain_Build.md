@@ -1058,3 +1058,22 @@ surface is the same. Coast's bake is dominated by something else (still 159 s) �
   re-route; wheels are closed outright. A tile size smaller than 1 200 m would bound polygons, but Detour links only to adjacent tiles (the crossing links).
 - ⏳ The steep 20–46° band closed to vehicles waits for B4 ⑤'s store.
 - Rails: `OuterAreasTests`, `SparseTerrainFixtureTests.CE5096_TheHamlet_IsBuiltUp_ItsStreetOpenToVehicles`.
+
+**B5 ⑤ as-built `2026-12-24` (CE-5096) — a blown crossing is closed LIVE.** The door pattern, with no new state: the closed set is DERIVED from the view's
+collapsed structures (`DoorStates.Damage`), read by `DoorAwareQueryFilter.PassFilter` at query time.
+
+| what | as built |
+|---|---|
+| link ↔ deck | `CrossingLinks.Chains` keeps each point's road segment; `For` gives each `Crossing` the keys of the bridge rows (`terrain.json` `bridges[]`, CE-11075) one of whose segments its run is over — no geometry |
+| the rows' way to the bake | `TerrainFolderWorld.ReadWorld` → `OuterGround.AttachRoads(chains, definition.Bridges)` |
+| closed | a collapsed structure whose label is one of the link's keys (`BuildingDamageTable.AnyCollapsedLabelled`, the match `BridgeClosureSystem` makes) |
+| `DoorStates.Of` | the damage table is now built for a world with buildings and no panel too (a deck has none) |
+| `QueryVersion` | moves with the collapse's own rebake and publish (`CommitObstacles` → `SwitchableNavmeshProvider.Publish`; the outer is reused) — ⚠ not on the collapse's own tick: a query passing the doors is closed at once, the version follows the bake |
+| movers | ⚠ no new re-plan: `BridgeClosureSystem` already re-plans a vehicle whose trajectory runs over a dropped segment, and the link is driven along those segments. ⛔ Nothing replans on `QueryVersion` |
+
+- ⚠ A query with no doors (`null`) sees the bridge standing, as it sees doors as authored.
+- ⚠ A deck row lists EVERY segment of its SUMO edges: a second crossing on the same edge closes with it (the road net drops those segments already).
+- ⚠ **The FORD already has a plain `Cross` link** (the link rule classifies nothing): open to every filter, wheels included. So on `land-mini` a blown bridge re-routes by
+  the ford, 2 km north, and is not "no route". The gated `Ford` family (above, D3) is not built — user's / backend's call.
+- ⚠ A man ON FOOT crossing the link is re-planned only as far as `BridgeClosureSystem` sees him (`NavState` with a custom trajectory).
+- Rails: `CrossingLinksTests.CE5096_ACrossing_IsClosedByItsOwnBridge_Only`, `SparseTerrainFixtureTests.CE5096_ABlownOuterBridge_ClosesItsCrossingLink_AndItsTruckReplans`.
