@@ -413,6 +413,9 @@ namespace Fdp.Toolkit.Terrain
                     ref readonly var f = ref poses[i];
                     if (f.Pieces == null || f.Pieces.Max.X <= f.Pieces.Min.X || !InBand(in f, p)) continue;
                     if (TerrainWorld.FloorFrameAt(poses, p, 0.35f) == i) continue;   // he stands on its floor: his next step makes him a rider
+                    // ⭐ CE-2606 (behaviors, cross-lane) — a PASSENGER of this frame (in its own list) is carried, never pushed or crushed: 📐 the C-130's nine
+                    //   paratroopers in ab-c130-heavy-drop-raid were all crushed at t 0 — on the first tick their IsEmbarkedTag is not yet there, the list already is
+                    if (Fdp.Toolkit.Behavior.Embarkation.IsAboard(repo, m, f.Entity)) continue;
                     Box(f.Pieces, f.Position, f.Rotation, out var c, out var u, out float hx, out float hy, out float z0, out float z1);
                     if (p.Z > z1 || p.Z + BodyHeightM < z0) continue;   // above it or wholly under it
                     var v = new Vector2(-u.Y, u.X);

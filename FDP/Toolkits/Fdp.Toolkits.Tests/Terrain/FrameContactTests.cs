@@ -161,6 +161,24 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(1, _carry.Contacts.Crushed);
         }
 
+        /// <summary>⭐ CE-2606 — a PASSENGER of the frame (in its passenger list — a paratrooper in a C-130's hold) is never pushed or crushed, even before his embark tag is
+        /// set (📐 ab-c130-heavy-drop-raid: all nine crushed at t 0, before the tag). 🔴 Red-proof: the list check dropped ⇒ he is crushed.</summary>
+        [Fact]
+        public void CE2606_APassengerOfTheFrame_IsNeverCrushed_EvenBeforeHisTag()
+        {
+            var man = Man(new Vector3(10.5f, 3f, 0f));
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PassengerBuffer>()) _w.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            var buffer = new Fdp.Toolkit.Behavior.Components.PassengerBuffer { Count = 1 };
+            buffer.Passengers[0] = man;
+            _w.AddComponent(_frame, buffer);
+            Tick();
+            MoveFrameTo(3.0f);   // as CE3610_AManWithNoRoom_IsCrushed: 2.8 m inside — a stander here is crushed
+            Tick();
+            Tick();
+            Assert.DoesNotContain(_hits, h => h.HitEntity == man);
+            Assert.Equal(0, _carry.Contacts.Pushed + _carry.Contacts.Crushed);
+        }
+
         /// <summary>⭐ ② — a man RIDING the frame (Aboard) is never pushed: the carry places him — even off its floor (on a ledge 1 m over the deck, where the "standing on its floor" test
         /// cannot save him). 🔴 Red-proof: riders not excluded ⇒ he is thrown out of the box (📐 the first version stood him ON the deck and stayed green with the exclusion removed).</summary>
         [Fact]
