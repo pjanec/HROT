@@ -134,4 +134,100 @@ public class TileSourceEqualityTests
         Assert.True(village > 50 && farm > 50, $"village {village}, farm {farm} tiles");
         Assert.Equal(0, between);
     }
+
+    // ── ⭐⭐ CE-5096 (sparse terrain B5 ①) — the bake recipe is one record, NavmeshBakeSettings ──────────────────────────────
+
+    private static (RecastNavmeshFactory Factory, INavmeshProvider? Provider) Bake(TerrainWorld w, NavmeshBakeSettings settings)
+    {
+        var factory = new RecastNavmeshFactory { TileCache = new NavTileCache(), Settings = settings };
+        var provider = factory.Build(w);
+        return (factory, provider);
+    }
+
+    private static string KeysDigest(RecastNavmeshFactory f)
+        => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.ASCII.GetBytes(string.Join("\n",
+            f.LastKeys.Values.Select(k => FormattableString.Invariant($"{(int)k.Layer},{k.TileX},{k.TileZ},{k.Hash}")).OrderBy(x => x, StringComparer.Ordinal)))));
+
+    /// <summary>
+    /// ⭐ The default recipe's tile keys are the ones every cache already holds: the numbers below were taken from the bake BEFORE the settings record existed.
+    /// ⚠ A deliberate edit of one of these terrains, or a <see cref="RecastNavmeshBaker.BakeFormat"/> bump, changes them — update the row then.
+    /// 🔴 Red-proof: the default's bytes folded into the key too.
+    /// </summary>
+    [Theory]
+    [InlineData("test-town", 610, "8FC8CDD033BA0E90EFA061FACC1D71BF84C56316A31B488C8E8C958A159067C8")]
+    [InlineData("bt-range", 162, "151790B8C35795218986F596DC39AF0CAC857EDC8DD22C2007C008BBC552C6B2")]
+    [InlineData("cqb-village", 280, "D5EE4C0E4D6DA74D3C68957BCA1F7909797B555F55AF46791D38533EA4A9B976")]
+    public void CE5096_TheDefaultRecipe_KeepsEveryTileKey(string terrain, int tiles, string digest)
+    {
+        var (f, _) = Bake(Load(terrain), new NavmeshBakeSettings());   // an explicitly built default is the default
+        Assert.Equal(tiles, f.LastKeys.Count);
+        Assert.Equal(digest, KeysDigest(f));
+    }
+
+    /// <summary>
+    /// ⭐ Any other recipe keys every baked tile differently, so no cache answers it with another recipe's mesh — and EVERY property of the record is in that key.
+    /// 🔴 Red-proof: the settings left out of the tile hash; a property left out of Encode.
+    /// </summary>
+    [Fact]
+    public void CE5096_AnotherRecipe_KeysEveryTileDifferently()
+    {
+        var w = Load("bt-range");
+        var (a, _) = Bake(w, NavmeshBakeSettings.Default);
+        // ⭐ a change that leaves the soup, the cells and the agents alone: only the record itself tells the two apart
+        var (b, _) = Bake(w, NavmeshBakeSettings.Default with { EdgeMaxError = 1.4f });
+        Assert.Equal(a.LastKeys.Keys.OrderBy(k => k), b.LastKeys.Keys.OrderBy(k => k));
+        foreach (var (k, key) in a.LastKeys)
+            if (key.Hash != RecastNavmeshBaker.EmptyLayerHash) Assert.NotEqual(key.Hash, b.LastKeys[k].Hash);
+        Assert.Equal(0, b.LastStats.FromCache);
+
+        foreach (var p in typeof(NavmeshBakeSettings).GetProperties().Where(p => p.SetMethod != null))
+        {
+            var changed = NavmeshBakeSettings.Default with { };
+            object value = p.GetValue(changed)!;
+            p.SetValue(changed, value switch
+            {
+                float v => v + 1f,
+                int v => v + 1,
+                bool v => !v,
+                NavLayerMask v => v | NavLayerMask.Vehicle,
+                DotRecast.Recast.RcPartition => DotRecast.Recast.RcPartition.LAYERS,
+                RecastNavmeshBaker.LayerParams v => v with { AgentRadius = v.AgentRadius + 1f },
+                _ => throw new InvalidOperationException($"teach this rail the type of {p.Name}"),
+            });
+            Assert.True(!changed.Encode().AsSpan().SequenceEqual(NavmeshBakeSettings.Default.Encode()), $"{p.Name} is not in the key");
+        }
+    }
+
+    /// <summary>
+    /// ⭐ The bake READS the record: a 48 m tile bakes 48 m tiles, the provider answers with the settings' tile and path cap, and a tile that is not a multiple
+    /// of the settings' cells is refused.
+    /// 🔴 Red-proof: the baker on its constant tile; the factory not handing the provider the cap.
+    /// </summary>
+    [Fact]
+    public void CE5096_TheBakeReadsTheSettings()
+    {
+        var w = new TerrainWorld { Name = "flat", BoundsMin = new System.Numerics.Vector2(0f, 0f), BoundsMax = new System.Numerics.Vector2(192f, 24f),
+                                   Insets = new[] { new TerrainInset { Name = "a", Min = new System.Numerics.Vector2(0f, 0f), Max = new System.Numerics.Vector2(192f, 24f),
+                                       Height = new TerrainHeightGrid(new System.Numerics.Vector2(0f, 0f), 1f, 193, 25, Enumerable.Repeat(5f, 193 * 25).ToArray()) } } };
+        var settings = NavmeshBakeSettings.Default with { TileMetres = 48f, MaxPath = 2 };
+        var (f, provider) = Bake(w, settings);
+        Assert.Equal(48f, Assert.IsType<DotRecastNavmeshProvider>(provider).TileMetres);
+        var baker = new RecastNavmeshBaker { Settings = settings };
+        var mesh = baker.Bake(new TerrainTileTriangles(w), NavLayerMask.Infantry)[NavLayerMask.Infantry];
+        foreach (var t in Tiles(mesh).Values) Assert.True(t.header.bmax.X - t.header.bmin.X <= 48.01f);
+        Assert.Contains(Tiles(mesh).Values, t => t.header.bmax.X - t.header.bmin.X > 30f);
+
+        // a corridor capped at 2 polygons stops short; the default's reaches the goal
+        var from = new System.Numerics.Vector3(4f, 12f, 5f); var to = new System.Numerics.Vector3(188f, 12f, 5f);
+        Span<NavWaypoint> path = stackalloc NavWaypoint[64];
+        var (_, whole) = Bake(w, settings with { MaxPath = 256 });
+        int n = whole!.PlanPath(from, to, path);
+        Assert.True(n > 0 && System.Numerics.Vector3.Distance(path[n - 1].Position, to) < 2f, "the default cap reaches the goal");
+        n = provider.PlanPath(from, to, path);
+        Assert.True(n > 0 && path[n - 1].Position.X < 120f, "a cap of 2 polygons of 48 m tiles stops short");
+
+        var bad = Assert.Throws<ArgumentException>(() => new RecastNavmeshBaker { Settings = NavmeshBakeSettings.Default with { CoarseCellSize = 0.35f } }
+            .Bake(new TerrainTileTriangles(w), NavLayerMask.Infantry));
+        Assert.Contains("0.35", bad.Message);
+    }
 }

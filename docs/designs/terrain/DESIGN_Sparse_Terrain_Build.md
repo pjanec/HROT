@@ -978,3 +978,11 @@ graph TD
 
 Rails: `SparseTerrainFixtureTests` (land-mini imports, its river bridge a deck with the net's lanes on it; the village store equals a dense import of the village,
 30 m in from the edge; the outer's posts, a levelled road among them; net and deck).
+
+**B5 ① as-built `2026-12-24` (CE-5096) — `NavmeshBakeSettings`** (`FDP/Toolkits/Fdp.Toolkits.Navigation.Recast/NavmeshBakeSettings.cs`): one record of every recipe
+constant; `Default` = the shipped recipe. `RecastNavmeshBaker.Settings` / `RecastNavmeshFactory.Settings` (the hull carve takes the factory's); `TileMetres` is now
+read-only on both (the settings'). `DotRecastNavmeshProvider.MaxPath` comes from the settings (was a constant). ⭐ The key: the default adds nothing to the tile hash,
+so every cached tile keeps its key (checked on 7 shipped terrains, coast's water layers included); any other record is appended to the hash WHOLE. ⛔ So a changed
+DEFAULT needs a `BakeFormat` bump. ⚠ Not settings: the polygon's 6 vertices (the tile cache's format), the `Walk` flag, the walkable area id; the factory's `Layers`,
+draughts and band-water / shore-link switches and the volume and link BUILDERS (inputs: the key holds what they produce); `MaxStraight` / `MaxWaypoints` (query
+buffers — B6, with the outer's waypoint cap). Rails: `TileSourceEqualityTests.CE5096_*`.

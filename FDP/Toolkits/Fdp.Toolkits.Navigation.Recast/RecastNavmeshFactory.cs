@@ -93,8 +93,11 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
     /// <summary>⭐ <c>CE-3826</c> (Swimmers R2) — bake the shore links on the band's steep edges (default on, with <see cref="BandWater"/>). Off only for a rail that measures the bake without them.</summary>
     public bool ShoreLinkBake { get; init; } = true;
 
-    /// <summary>The tile edge (m) — <see cref="RecastNavmeshBaker.DefaultTileMetres"/>.</summary>
-    public float TileMetres { get; init; } = RecastNavmeshBaker.DefaultTileMetres;
+    /// <summary>⭐ <c>CE-5096</c> — the recipe every mesh of this factory bakes with (cells, tile, agents, links, path cap); it is in every tile's cache key.</summary>
+    public NavmeshBakeSettings Settings { get; init; } = NavmeshBakeSettings.Default;
+
+    /// <summary>The tile edge (m) — the settings'.</summary>
+    public float TileMetres => Settings.TileMetres;
 
     /// <summary>
     /// The tile cache (default: the process-wide <see cref="NavTileCache.Default"/> — memory + this machine's folder). Null ⇒ every
@@ -148,7 +151,7 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
             if (previousSerial != null && previousSerial.Value != BakeSerial) dirty = null;   // the key map is not the caller's committed bake's: full bake
             var o = BakeMeshes(world, dirty);
             var provider = o.Meshes == null || o.Meshes.Count == 0 ? null
-                : new DotRecastNavmeshProvider(o.Meshes, world, o.Doorways) { TileMetres = TileMetres, TileKeys = o.TileKeys };
+                : new DotRecastNavmeshProvider(o.Meshes, world, o.Doorways) { TileMetres = TileMetres, MaxPath = Settings.MaxPath, TileKeys = o.TileKeys };
             return new BuildResult(provider, o.Serial, o.Keys, o.Stats);
         }
     }
@@ -252,7 +255,7 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
             all.AddRange(woods); all.AddRange(craters); all.AddRange(band); all.AddRange(mines); all.AddRange(doorways);
             volumes = all;
         }
-        return new InfantryInputs(source, doorways, volumes, links, extra, FineAreas(world));
+        return new InfantryInputs(source, doorways, volumes, links, extra, FineAreas(world, Settings.DoorFineHalfMetres));
     }
 
     private BakeOutput BakeMeshes(TerrainWorld world, IReadOnlyList<(Vector2 Min, Vector2 Max)>? dirty)
@@ -278,7 +281,7 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
         bool same = _previousKeys != null && _previousFor == (world.BoundsMin, world.BoundsMax, Layers, TileMetres);
         var baker = new RecastNavmeshBaker
         {
-            TileMetres = TileMetres, Cache = TileCache, Seed = seed, Progress = Progress, Cancel = Cancel,
+            Settings = Settings, Cache = TileCache, Seed = seed, Progress = Progress, Cancel = Cancel,
             Previous = same ? _previousKeys : null, Dirty = same ? dirty : null,
             JumpLinkList = inputs.Links, InfantryExtra = inputs.Extra,
         };
@@ -294,7 +297,7 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
                 if (draught <= 0f || (Layers & layer) == 0) continue;   // ⭐ CE-3823 — only a layer this factory was asked for
                 // ⭐ CE-3823 — the infantry layer's O-7 A reuse for the water layers too: a tile outside every dirty rectangle is taken by its previous key (the same cache bytes a full bake
                 //   would hit, since its inputs did not change); the previous keys are this factory's own map, which already folds every layer
-                var naval = new RecastNavmeshBaker { TileMetres = TileMetres, Cache = TileCache, Seed = seed, Cancel = Cancel, Previous = same ? _previousKeys : null, Dirty = same ? dirty : null };
+                var naval = new RecastNavmeshBaker { Settings = Settings, Cache = TileCache, Seed = seed, Cancel = Cancel, Previous = same ? _previousKeys : null, Dirty = same ? dirty : null };
                 var wet = naval.Bake(new WaterTileTriangles(world, draught), layer);
                 waterStats[layer] = naval.LastStats;
                 if (wet.TryGetValue(layer, out var navalMesh)) meshes[layer] = navalMesh;
@@ -320,7 +323,9 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
     /// ⭐ CE-3111 — where infantry bakes fine: every building's footprint box (doors, interior walls, stairs — the places a 0.3 m
     /// cell cannot resolve) and every doorway (a door may stand in a wall outside any building). RECAST x/z = engine x/y.
     /// </summary>
-    public static IReadOnlyList<RecastNavmeshBaker.Area> FineAreas(TerrainWorld world)
+    public static IReadOnlyList<RecastNavmeshBaker.Area> FineAreas(TerrainWorld world) => FineAreas(world, NavmeshBakeSettings.Default.DoorFineHalfMetres);
+
+    private static IReadOnlyList<RecastNavmeshBaker.Area> FineAreas(TerrainWorld world, float doorHalf)
     {
         var areas = new List<RecastNavmeshBaker.Area>(world.Buildings.Count + world.Doors.Count);
         foreach (var b in world.Buildings)
@@ -331,7 +336,7 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
             areas.Add(new RecastNavmeshBaker.Area(x0, y0, x1, y1));
         }
         foreach (var d in world.Doors)
-            areas.Add(new RecastNavmeshBaker.Area(d.Center.X - 1f, d.Center.Y - 1f, d.Center.X + 1f, d.Center.Y + 1f));
+            areas.Add(new RecastNavmeshBaker.Area(d.Center.X - doorHalf, d.Center.Y - doorHalf, d.Center.X + doorHalf, d.Center.Y + doorHalf));
         // ⭐ CE-4599 (B-2, V-10) — every baked PASSAGE breach: a gap in a garden wall stands outside any building box and would bake at the coarse cell
         foreach (var (min, max) in world.BakedPassages)
             areas.Add(new RecastNavmeshBaker.Area(min.X, min.Y, max.X, max.Y));

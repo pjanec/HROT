@@ -258,7 +258,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
 
     // ⭐ R-220 — per-THREAD scratch for the path queries (two background modules query one provider, CE-2122): a per-tick query
     //   allocates nothing. Never handed out — each is filled and read within one call on its own thread.
-    private const int MaxPath = 256, MaxStraight = 256, MaxWaypoints = 256, MaxPolys = 128;
+    private const int MaxStraight = 256, MaxWaypoints = 256, MaxPolys = 128;
     [ThreadStatic] private static long[]? t_polyPath;
     [ThreadStatic] private static DtStraightPath[]? t_straight;
     [ThreadStatic] private static NavWaypoint[]? t_waypoints;
@@ -339,6 +339,12 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
     /// </summary>
     public DotRecastNavmeshProvider() { }
 
+    /// <summary>⭐ <c>CE-5096</c> — the longest corridor (polygons) a path query returns: its mesh's recipe's (<see cref="NavmeshBakeSettings.MaxPath"/>).</summary>
+    public int MaxPath { get; init; } = NavmeshBakeSettings.Default.MaxPath;
+
+    // ⭐ R-220 — per-thread scratch, grown to the largest provider's cap on this thread
+    private long[] CorridorBuffer() => t_polyPath is { } b && b.Length >= MaxPath ? b : (t_polyPath = new long[MaxPath]);
+
     /// <summary>
     /// Constructs a provider from a pre-baked set of navmeshes (one per layer bit).
     /// </summary>
@@ -379,6 +385,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
         layers[layer] = new LayerState(mesh, filter);
         _snapshot = new Snapshot(layers, unchecked(old.Version + 1));
         TileMetres = from.TileMetres;
+        MaxPath = from.MaxPath;
         TileKeys = tileKeys;
         _carved = (layer, doorPolys, world);
     }
@@ -690,7 +697,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
 
         var search  = t_search ??= new CircleSearch(MaxCirclePolys);   // ⭐ CE-3427 — reused per thread: no garbage per query
         var goals   = t_goals is { } gl && gl.Length >= to.Length ? gl : (t_goals = new long[Math.Max(64, to.Length)]);
-        var corridor = t_polyPath ??= new long[MaxPath];             // ⭐ R-220 — the same per-thread scratch PlanPath uses
+        var corridor = CorridorBuffer();             // ⭐ R-220 — the same per-thread scratch PlanPath uses
         var straight = t_straight ??= new DtStraightPath[MaxStraight];
         int open = to.Length;
         bool overflow = false;
@@ -817,7 +824,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
         complete = false;
         if (waypoints.Length < 2) return 0;
 
-        var polyPathBuf = t_polyPath ??= new long[MaxPath];             // ⭐ R-220 — per-thread scratch
+        var polyPathBuf = CorridorBuffer();             // ⭐ R-220 — per-thread scratch
         var straightBuf = t_straight ??= new DtStraightPath[MaxStraight];
 
         // Try each matching layer; use the first that finds a complete path.
