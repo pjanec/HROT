@@ -1983,3 +1983,41 @@ the very trap CLAUDE.md names. ⭐ The compiling mutation then reddened exactly 
 |---|---|
 | ⛔ **a first-use terrain import RACES the harness's 30 s no-progress timeout** | 📐 `airfield` takes **~220 s** to import; `scripts/scenario-regression.sh` kills the load after **30 s with 0 steps**, so the run is VOID and the import never completes — **every** retry restarts it. ⭐ Warm it out of band first (a `--mode all` live load has no such timeout). ⇒ **this is why `ab-c130-heavy-drop-raid` could not be judged on this VM** |
 | ⛔ **a killed import leaves ~250 MB of `<name>.import-<guid>` litter** | 📐 two abandoned dirs, **495 MB**, from my two killed runs — removed by hand. ⭐ `ImporterTests` already asserts no leftovers on the HAPPY path; nothing cleans up after a kill |
+
+## 57. 🔴 CE-14032 — **a helicopter never comes home to a carrier that MOVED while it was away** *(`2026-12-24`, aero; ui's walk, reproduced by machine)*
+
+### 57.1 Reproduced, from ui's note
+
+⭐ `nv-carrier-heli-returns-after-she-moved` — ui walked this in the editor ([`NOTE_Ui_To_Aero_…`](../../blueprints/batches/NOTE_Ui_To_Aero_Helo_Recovery_Underway_Never_Lands.md));
+this is the same thing as a **machine-checked scenario**, committed RED to pin it:
+
+```
+PASS  (F1) she really moved - at least 250 m        (Order.Move, as in ui's walk)
+PASS  PROBE the helo really left her                (t 42.5 s)
+FAIL  (F2) it is back ABOARD her at the end
+FAIL  (F3) its model has put it down                ← still AIRBORNE at t 300
+```
+
+### 57.2 ⚠ Why my green `-underway` scenario did NOT catch it
+
+| | `nv-carrier-plane-recovers-underway` ✅ | this one 🔴 |
+|---|---|---|
+| the aircraft | starts **AIRBORNE** | **parked on her deck**, launches |
+| the ship | **steams continuously** while it recovers | **moves 350 m and STOPS** |
+
+⇒ 🔒 **the recovering aircraft was never AWAY while she moved a long way.** ⭐ That is the gap, and ui found it by walking the product.
+
+### 57.3 ⭐⭐ The leading cause — **named in §27 of this very design, a day before it bit**
+
+⚠ **Hypothesis, not yet measured** — stated so nobody builds on it unchecked:
+
+> §27: *"It holds while the deck moves less than `TerrainRunway.MatchDistance` between two reads — 0.5 m at 30 kn and 30 Hz."*
+
+⭐ `Airfields.ReAnchor` works by `Resolve`, which matches a saved pair to a live runway **within 5 m**. ⇒ while an aircraft asks EVERY TICK the deck has barely moved and
+the handle converges — ⛔ **but an aircraft that is AWAY stops asking, she moves 350 m, and the saved pair now matches NOTHING.**
+
+⭐⭐ **And §27.3 already names the cure**: *"the cure is to hold the handle frame-relative, as `Aboard` does."* ⭐ `CE-14024` did exactly that **for CLAIMS**
+(`CoverClaim.RunwayFrame`) — ⛔ **`HomeRunway` is still two WORLD points.** ⇒ the fix is to finish the job the design already specified.
+
+⚠ **What I have NOT established:** whether `AirfieldUse.RunwayOf` then falls back to the EQS (which would find her deck at her new position) — ui saw *"`Choose` gets no
+free spot"*, which is a SPOT failure, not obviously a runway failure. ⇒ **measure which of the two fails before building.**
