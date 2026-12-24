@@ -88,9 +88,7 @@ public sealed class FdpPanelWindowsDumpTheirModelsTests : IDisposable
     // ── FdpEntityWatchWindow (only host of EntityWatchPanel) ─────────────────────────────────────
 
     // ⭐ CE-3171 — a TEST-ONLY id. It was 350, which is GlobalComponentIds.CoverClaim: any earlier test that registered
-    //   CoverClaim in this process made RegisterComponent<WatchTag> throw "Component ID collision" (order-dependent red).
-    [ComponentId(510)]
-    private struct WatchTag { public int Value; }
+    //   CoverClaim in this process made RegisterComponent<SimTransform> throw "Component ID collision" (order-dependent red).
 
     [Fact]
     public void EntityWatchWindow_DeclaresInstrumentedBeforeDraw_AndDumpsComponentNamesWhenCaptureOn()
@@ -98,9 +96,9 @@ public sealed class FdpPanelWindowsDumpTheirModelsTests : IDisposable
         Assert.DoesNotContain("hrot_entity_watch_test", PanelSnapshot.RegisteredPanels);   // ⛔ anti-vacuity
 
         using var repo = new EntityRepository();
-        repo.RegisterComponent<WatchTag>();
+        repo.RegisterComponent<SimTransform>();
         var entity = repo.CreateEntity();
-        repo.SetComponent(entity, new WatchTag { Value = 1 });
+        repo.SetComponent(entity, new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
         var adapter = new RepositoryAdapter(repo);
         var window = new FdpEntityWatchWindow(
             "hrot_entity_watch_test", "Watch", "test-perspective",
@@ -118,7 +116,7 @@ public sealed class FdpPanelWindowsDumpTheirModelsTests : IDisposable
         Assert.Equal(FdpEntityWatchWindow.Kind, vm.PanelKind);
         var dump = vm.Dump();
         Assert.True(dump["entityAlive"]!.GetValue<bool>());
-        Assert.Contains(dump["componentTypeNames"]!.AsArray(), n => n!.GetValue<string>() == nameof(WatchTag));
+        Assert.Contains(dump["componentTypeNames"]!.AsArray(), n => n!.GetValue<string>() == nameof(SimTransform));
     }
 
     [Fact]

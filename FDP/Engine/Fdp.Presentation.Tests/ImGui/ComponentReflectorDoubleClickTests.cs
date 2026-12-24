@@ -82,8 +82,6 @@ public class ComponentReflectorDoubleClickTests
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    [ComponentId(251)]
-    private struct DummyComponent { public int X; }
 
     private static Entity MakeEntity(int index = 3, int generation = 2)
     {
@@ -114,18 +112,18 @@ public class ComponentReflectorDoubleClickTests
         var fakeService = new FakeEditService();
         var reflector   = new ComponentReflector(fakeService);
         var wm          = MakeWindowManager();
-        var session     = new WritableSession(typeof(DummyComponent), new DummyComponent { X = 1 }, readOnly: true);
-        var data        = new DummyComponent { X = 1 };
+        var session     = new WritableSession(typeof(SimTransform), new SimTransform { Position = new WorldPoint(1f, 0f, 0f) }, readOnly: true);
+        var data        = new SimTransform { Position = new WorldPoint(1f, 0f, 0f) };
         var entity      = MakeEntity();
 
         reflector.EditWindowManager  = wm;
         reflector.EditSessionGetter  = () => session;
 
-        reflector.TryOpenEditWindow(session, entity, typeof(DummyComponent), data,
+        reflector.TryOpenEditWindow(session, entity, typeof(SimTransform), data,
             headerDoubleClicked: true, doubleClickedPath: null);
 
         // No window should have been registered because session is read-only.
-        string expectedId = $"cedit_{entity.Index}_{entity.Generation}_{typeof(DummyComponent).FullName}";
+        string expectedId = $"cedit_{entity.Index}_{entity.Generation}_{typeof(SimTransform).FullName}";
         Assert.False(wm.TryGetWindow(expectedId, out _),
             "RegisterWindow must not be called for read-only sessions.");
         Assert.Equal(0, fakeService.OpenCallCount);
@@ -142,8 +140,8 @@ public class ComponentReflectorDoubleClickTests
     {
         var fakeService = new FakeEditService();
         var reflector   = new ComponentReflector(fakeService);
-        var session     = new WritableSession(typeof(DummyComponent), new DummyComponent { X = 1 });
-        var data        = new DummyComponent { X = 1 };
+        var session     = new WritableSession(typeof(SimTransform), new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
+        var data        = new SimTransform { Position = new WorldPoint(1f, 0f, 0f) };
         var entity      = MakeEntity();
 
         // EditWindowManager intentionally left null.
@@ -151,7 +149,7 @@ public class ComponentReflectorDoubleClickTests
 
         // Must not throw.
         var ex = Record.Exception(() =>
-            reflector.TryOpenEditWindow(session, entity, typeof(DummyComponent), data,
+            reflector.TryOpenEditWindow(session, entity, typeof(SimTransform), data,
                 headerDoubleClicked: true, doubleClickedPath: null));
 
         Assert.Null(ex);
@@ -169,17 +167,17 @@ public class ComponentReflectorDoubleClickTests
         var fakeService = new FakeEditService();
         var reflector   = new ComponentReflector(fakeService);
         var wm          = MakeWindowManager();
-        var session     = new WritableSession(typeof(DummyComponent), new DummyComponent { X = 1 });
-        var data        = new DummyComponent { X = 1 };
+        var session     = new WritableSession(typeof(SimTransform), new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
+        var data        = new SimTransform { Position = new WorldPoint(1f, 0f, 0f) };
         var entity      = MakeEntity();
 
         reflector.EditWindowManager = wm;
         reflector.EditSessionGetter = () => session;
 
-        reflector.TryOpenEditWindow(session, entity, typeof(DummyComponent), data,
+        reflector.TryOpenEditWindow(session, entity, typeof(SimTransform), data,
             headerDoubleClicked: true, doubleClickedPath: null);
 
-        string expectedId = $"cedit_{entity.Index}_{entity.Generation}_{typeof(DummyComponent).FullName}";
+        string expectedId = $"cedit_{entity.Index}_{entity.Generation}_{typeof(SimTransform).FullName}";
         Assert.True(wm.TryGetWindow(expectedId, out _),
             "RegisterWindow must be called when headerDoubleClicked is true.");
         Assert.Equal(1, fakeService.OpenCallCount);
@@ -197,21 +195,21 @@ public class ComponentReflectorDoubleClickTests
         var fakeService = new FakeEditService();
         var reflector   = new ComponentReflector(fakeService);
         var wm          = MakeWindowManager();
-        var session     = new WritableSession(typeof(DummyComponent), new DummyComponent { X = 1 });
-        var data        = new DummyComponent { X = 1 };
+        var session     = new WritableSession(typeof(SimTransform), new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
+        var data        = new SimTransform { Position = new WorldPoint(1f, 0f, 0f) };
         var entity      = MakeEntity();
 
         reflector.EditWindowManager = wm;
         reflector.EditSessionGetter = () => session;
 
         // First double-click: registers the window.
-        reflector.TryOpenEditWindow(session, entity, typeof(DummyComponent), data,
+        reflector.TryOpenEditWindow(session, entity, typeof(SimTransform), data,
             headerDoubleClicked: true, doubleClickedPath: null);
 
         int openAfterFirst = fakeService.OpenCallCount; // should be 1
 
         // Second double-click: window already exists → FocusWindow path.
-        reflector.TryOpenEditWindow(session, entity, typeof(DummyComponent), data,
+        reflector.TryOpenEditWindow(session, entity, typeof(SimTransform), data,
             headerDoubleClicked: true, doubleClickedPath: null);
 
         // _editService.Open must NOT be called again (FocusWindow, not RegisterWindow).
@@ -229,7 +227,7 @@ public class ComponentReflectorDoubleClickTests
     public void WindowId_DeterministicFormat_UsesFullName()
     {
         // Use a type with a known FullName that includes a namespace.
-        Type type = typeof(DummyComponent);
+        Type type = typeof(SimTransform);
 
         // Build entity with specific Index and Generation by creating entities in a repo.
         // We control the entity values directly by reading what repo returns.
@@ -244,12 +242,12 @@ public class ComponentReflectorDoubleClickTests
         var fakeService = new FakeEditService();
         var reflector   = new ComponentReflector(fakeService);
         var wm          = MakeWindowManager();
-        var session     = new WritableSession(type, new DummyComponent { X = 1 });
+        var session     = new WritableSession(type, new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
 
         reflector.EditWindowManager = wm;
         reflector.EditSessionGetter = () => session;
 
-        reflector.TryOpenEditWindow(session, e, type, new DummyComponent { X = 1 },
+        reflector.TryOpenEditWindow(session, e, type, new SimTransform { Position = new WorldPoint(1f, 0f, 0f) },
             headerDoubleClicked: true, doubleClickedPath: null);
 
         Assert.True(wm.TryGetWindow(expectedId, out _),
@@ -270,14 +268,14 @@ public class ComponentReflectorDoubleClickTests
         var fakeService = new FakeEditService();
         var reflector   = new ComponentReflector(fakeService);
         var wm          = MakeWindowManager();
-        var session     = new WritableSession(typeof(DummyComponent), new DummyComponent { X = 1 });
-        var data        = new DummyComponent { X = 1 };
+        var session     = new WritableSession(typeof(SimTransform), new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
+        var data        = new SimTransform { Position = new WorldPoint(1f, 0f, 0f) };
         var entity      = MakeEntity();
 
         reflector.EditWindowManager = wm;
         reflector.EditSessionGetter = () => session;
 
-        reflector.TryOpenEditWindow(session, entity, typeof(DummyComponent), data,
+        reflector.TryOpenEditWindow(session, entity, typeof(SimTransform), data,
             headerDoubleClicked: false, doubleClickedPath: fieldPath);
 
         Assert.Equal(1, fakeService.OpenCallCount);
