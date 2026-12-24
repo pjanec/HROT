@@ -162,6 +162,8 @@ public sealed class OrdersTab : IDetailsViewInstance
     public void Draw(DetailsContext context, string idScope)
     {
         ThenRects.Clear();   // ⭐ CE-18027 — rebuilt from the 'then' combos this frame actually draws
+        // ⭐ CE-18034 — measure the open task's own fields too, so a walk can give a Move its destination.
+        Hrot.Presentation.Behavior.BehaviorParamsForm.CaptureLayout = true;
         if (context.Entities.Count != 1 || _world() is not { } w) return;
         var entity = context.Entities[0];
         if (!w.IsAlive(entity) || !w.HasComponent<NetworkIdentity>(entity)) return;

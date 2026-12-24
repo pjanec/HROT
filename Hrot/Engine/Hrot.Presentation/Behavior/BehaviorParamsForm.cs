@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Text.Json;
 using Fdp.Presentation.Editing;
@@ -23,6 +24,16 @@ namespace Hrot.Presentation.Behavior;
 /// </summary>
 public static class BehaviorParamsForm
 {
+    /// <summary>⭐ CE-18034 — a host sets this to have the next <see cref="DrawFields"/> record its fields' labels and rectangles
+    /// in <see cref="LastFieldRects"/>; a mission task's fields are drawn here, not through <c>FormView</c>.</summary>
+    public static bool CaptureLayout { get; set; }
+    /// <summary>⭐ CE-18034 — the fields of the last measured pass (label, min, max); empty until one runs.</summary>
+    public static IReadOnlyList<(string Label, System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> LastFieldRects { get; private set; }
+        = System.Array.Empty<(string, System.Numerics.Vector2, System.Numerics.Vector2)>();
+    /// <summary>⭐ CE-18034 — a host drops the last pass's rects, so a form that did NOT draw them cannot publish them.</summary>
+    public static void ClearLastFieldRects()
+        => LastFieldRects = System.Array.Empty<(string, System.Numerics.Vector2, System.Numerics.Vector2)>();
+
     /// <summary>
     /// The params type of the behaviour <paramref name="name"/>: the node's registry first (it also knows a blueprint
     /// behaviour's generated <c>Params</c>), else the declared contract (<see cref="ParamsDtoRegistry.Default"/>); null when
@@ -77,6 +88,9 @@ public static class BehaviorParamsForm
         // ⭐ CE-4218 — the value leaf of a property match (RE-3) and the Type combo are STANDARD types now (CE-3378, N-1): no per-frame dictionary. ⭐ `only` = a tab's fields (RuleTabs): the root's fields by name, the rest of the document untouched
         // ⭐ CE-4220 — `types`: a host's own cells (the rule editor's do-list drawer holds the step sessions, so it lives across frames), an overlay it built ONCE on TypeCatalogue.Standard; it wins for its type
         var drawer = DrawerOf(session, picks, binds, types, services);
+        // ⭐ CE-18034 — when a host asked to measure this pass, record each field's label and rectangle.
+        drawer.CaptureLayout = CaptureLayout;
+        if (CaptureLayout) { drawer.ClearFieldRects(); LastFieldRects = drawer.FieldRects; }
         // ⭐ CE-4955 (LC-27) — units, one-line help, "default" for an unset number, the "A or B" labels and the fields this unit has no use for (ParamFieldNotes)
         var holder = Drawers.GetOrCreateValue(session);
         holder.Notes ??= new ParamFieldNotes();

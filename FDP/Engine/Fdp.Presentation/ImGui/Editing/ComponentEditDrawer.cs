@@ -135,6 +135,15 @@ public sealed partial class ComponentEditDrawer
     /// Zero-based index of this node within <paramref name="parentContainer"/>.
     /// -1 when the node is not an array element.
     /// </param>
+    /// <summary>⭐ CE-18034 — record each drawn field's LABEL and control rectangle in <see cref="FieldRects"/>, so an agent can
+    /// fill a form in (a mission task's fields come through here, not through <c>FormView</c>). Off by default.</summary>
+    public bool CaptureLayout { get; set; }
+    private readonly List<(string Label, System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> _fieldRects = new();
+    /// <summary>The last pass's field controls, in draw order (only while <see cref="CaptureLayout"/>).</summary>
+    public IReadOnlyList<(string Label, System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> FieldRects => _fieldRects;
+    /// <summary>⭐ CE-18034 — the host clears this before a pass it wants to measure.</summary>
+    public void ClearFieldRects() => _fieldRects.Clear();
+
     public void DrawEditNode(
         EditNode node,
         IContainerBinding? parentContainer = null,
@@ -399,6 +408,14 @@ public sealed partial class ComponentEditDrawer
         bool changed = DrawValueControl(node, inputWidth, (canDelete ? 30f : 0f) + buttonReserve + (changedFromDefault && !ro ? ImGuiApi.GetFrameHeight() + 8f : 0f), changedFromDefault, ro, in bind);
 
         NumberInput.ZeroReads = null;
+        // ⭐⭐ CE-18034 — WHERE this field's control is, by the LABEL a person reads. 📌 Measured: a mission task's fields
+        //   (a Move's destination) are drawn through here, not through `FormView`, so CE-18026 / CE-18032 never reached them
+        //   and a walk could add a task but never fill it in. ⭐ Opt-in, like `FormView.CaptureLayout`: off, this costs a
+        //   bool test per row and allocates nothing.
+        if (CaptureLayout)
+            _fieldRects.Add((
+                _rowLabel ?? (_rowOwner != null ? Notes!.Label(_rowOwner, node.Name) : null) ?? LabelOf(node),
+                ImGuiApi.GetItemRectMin(), ImGuiApi.GetItemRectMax()));
         if (help != null && ImGuiApi.IsItemHovered()) ImGuiApi.SetTooltip(help);
         // ⭐ N-4 — ↺: write the default back (ONE Set ⇒ one undo step where the host has undo)
         if (changedFromDefault && !ro && NodeEditor.Core.Widgets.RowMarks.ResetButton("##reset")) ResetToDefault(node);
