@@ -63,7 +63,7 @@ classDiagram
   class AirPath { <<existing, grown>> Points ; Speed ; new Noses ; new Ups ; new Smoke ; new LeadIn ; new StartAt }
   class DisplayFigures { <<NEW>> Compile ; LeadIn ; Sample }
   class FixedWingModel { <<existing, grown>> FlyDisplay ; FlyIn }
-  class DisplaySlot { <<NEW component, 254, brain>> BackM ; LeftM ; UpM ; StartAt }
+  class DisplaySlot { <<NEW component, 254, brain>> BackM ; LeftM ; UpM ; StartAt ; JoinUpM }
   class DisplaySmoke { <<NEW component, 253, motion node>> On ; Rgba ; OwnRgba ; Since }
   class DisplaySmokeRequestEvent { <<NEW event 5020, interaction 17>> }
   class DisplaySmokeSystem { <<NEW>> applies requests }
@@ -107,7 +107,7 @@ sequenceDiagram
 | its honesty | speed follows height gained and lost; a figure over the type's g, under its stall speed or under the safe height is refused when it is authored | exact must not mean impossible. A display loop is ROUND, so the g changes round it: about 5 at the bottom, near 0 over the top (⛔ corrected: this said "egg-shaped", which is how a loop flown at constant g looks) |
 | formation | every aircraft flies the SAME line, shifted by its slot and rolled with it | nobody chases a leader; spacing holds through a loop by construction |
 | crossings and splits | separate routes, one common time: each aircraft adjusts its speed on the way in to arrive on the second | an opposing pass works only if both are on time |
-| safety | the smallest distance between any two aircraft is computed for the whole programme before it is flown | the check the parachute team's rail does |
+| safety | the smallest distance between any two aircraft is computed for the whole programme (a rail, §6) | the check the parachute team's rail does |
 | smoke | generic: on, colour, since when; one nozzle; purely visual | ⛔ not a cloud: it must not blind units on the ground, and 45 s of it is about 7 km long |
 
 ## 3. The proven solution, and what was rejected
@@ -176,8 +176,11 @@ burst · half heart. ⏳ Later: the stall turn (it nearly stops in the air) and 
 |---|---|---|
 | speed in a figure | the engine only makes up for drag, height is paid in speed; airbrakes 5 m/s² above the leg's speed | a real display loop is slow at the top |
 | refused | over the type's `MaxG`, under −3.5 g, under the stall speed, under 30 m over the ground | the log names the place and the number; the route is then flown without figures |
-| joining | speed within a fifth of the display's; spare time is flown off straight before turning in | everybody is in place at the same second |
+| joining | at least 6 s straight on, the turn, 10 s straight in; spare time goes into the first straight; speed within a fifth of the display's | everybody is in place at the same second |
+| changing places | each aircraft joins 20 m higher than the one before it: up on the first straight, down on the last | ⛔ found by `as-trio`: without it two collided between a V and a line |
 | the two crossing | start times are equal and routes mirrored, so they meet | no aircraft watches another |
+
+**The safety check** of §2 is a rail, not something the program does while running: `AirDisplayTests.CE19005_TheWholeShow…` flies every show in the scenario files, commander and all, in seconds and fails on two aircraft within 9 m. A display drawn by hand in a new scenario is checked by its own `close` row.
 
 **Changed while building** (from §2 as approved): the 3-D line lives in `AirPath` (no separate `FigurePath`), so a route has one compiled form · an aircraft's place is written by its own brain (`FlyDisplay`): a brain writes only its own entity · timing is a common start plus mirrored routes, not a meeting point on the way.
 
