@@ -341,3 +341,13 @@ all**, it only lands off its initial intent, so I compared against a scenario th
 ⭐ **The shape (a correlation over three cases, NOT a proven mechanism): recovers ⇔ has a running behaviour.**
 🔒 **Next: why does the jet get one and the helicopter not?** The helicopter carries a `Behavior` key in its scenario entity and the jet does not, so the obvious
 reading is backwards — look there first.
+
+## `2026-12-24` (late) — ⭐ CE-14032: TWO defects separated, ui's reproduced, and §59's kills revived
+
+⭐ ui pointed out their walk already exists as `scenarios/tutorials/tut-19-the-carrier` with the return as a PLAN step. Copied to
+**`nv-carrier-heli-plan-authored-return`** (their key untouched), run to t 420: **ReturnToBase IS running at the end**, and it is **still airborne, never aboard**.
+🔒 **Two different defects**: aero's API-ordered case has **no behaviour at all** and sits; ui's **runs `ReturnToBase` for 420 s and never lands**. Everything aero
+measured tonight was on its own one.
+⚠⚠ **§59's kills are revived**: it buried the re-anchor and the spot-query hypotheses because *the brain never runs* — but in ui's case it does, so both are
+**candidates again (not conclusions)**. The kill used evidence from the wrong case.
+⭐ **Next**: ui's case with the brain trace armed, or `expect` rows on the runway handle — which reaches its failure first, the runway lookup or the spot pick?

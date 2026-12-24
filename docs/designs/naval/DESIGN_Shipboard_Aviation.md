@@ -2203,3 +2203,38 @@ scenario that **does not do the thing in question**, and drew a conclusion from 
 
 🔒 **Why does the jet get a running behaviour and the helicopter not?** ⭐ Both are spawned from `scenario.json`; ⚠ **the helicopter even carries a `Behavior` key
 and the jet does not** — so the obvious reading is backwards, and that is where to look first.
+
+## 62. ✅ TWO DEFECTS, SEPARATED — **ui's is now reproduced by machine, and the hypotheses I buried are back** *(`2026-12-24`, aero)*
+
+### 62.1 ui built the faithful case; aero ran it long
+
+⭐ ui's [NOTE](../../blueprints/batches/NOTE_Ui_To_Aero_The_Plan_Authored_Version_Exists.md): their walk already exists as **`scenarios/tutorials/tut-19-the-carrier`**,
+with the return authored as a **PLAN step** — so the brain runs it. ⭐ Copied to **`nv-carrier-heli-plan-authored-return`** (their key untouched) and run to
+**t 420**, as they invited:
+
+```
+PASS  PROBE it HAS a running behaviour at the end     ← ReturnToBase IS running
+FAIL  (F1) it is back ABOARD her at the end
+FAIL  (F2) its model has put it down                  ← still AIRBORNE after 420 s
+```
+
+### 62.2 🔒 The two defects, now cleanly separated
+
+| | aero's `…-returns-after-she-moved` | **ui's** `…-plan-authored-return` |
+|---|---|---|
+| the return is | an **API order** | a **PLAN step** |
+| a running behaviour at the end | ⛔ **none** | ✅ **yes — `ReturnToBase`** |
+| what fails | it completes its move and **sits** | **`ReturnToBase` runs for 420 s and never lands** |
+
+⇒ ⭐ **They are different defects.** ⛔ Everything I measured for most of tonight was on MINE, while ui's note was about THEIRS.
+
+### 62.3 ⚠⚠ AND THIS REVIVES THE HYPOTHESES §59 BURIED
+
+🔒 **§59 killed my re-anchor story and ui's spot-query story because *"the brain never runs, so neither is reached."*** ⭐ **In ui's case the brain DOES run** ⇒
+`RunwayOf`, `ReAnchor`, `Choose` and the spot query **are all reached**. ⛔ **Both hypotheses are candidates again** — ⚠ **not conclusions; I am not re-asserting
+either.** 🔒 What killed them was evidence from the WRONG CASE, which is the same error as §59's own.
+
+### 62.4 ⭐ The next measurement, on the case that now has a brain
+
+⭐ Run ui's case with the brain trace armed (`POST /trace/observe`, then `GET /entities/{id}/trace`) **or** add `expect` rows for the runway handle, and see which
+of the two reaches its failure: **the runway lookup** (my §27 re-anchor) or **the spot pick** (ui's `Choose`). ⛔ No code until that is measured.

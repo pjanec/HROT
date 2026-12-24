@@ -1,0 +1,40 @@
+{
+ "$doc": "ui's tut-19 walk, COPIED (their answer key is untouched) and run LONG, as they invited: 'lengthen runFor to watch the full recovery' (NOTE_Ui_To_Aero_The_Plan_Authored_Version_Exists). The helicopter's return is a PLAN step authored in the Orders tab, so its BRAIN runs ReturnToBase - unlike aero's API-ordered nv-carrier-heli-returns-after-she-moved, where no behaviour runs at all. These are TWO different defects and this one is ui's. R-3130.",
+ "runFor": 420,
+ "expect": [
+  {
+   "name": "PROBE it HAS a running behaviour at the end (ui saw doing:ReturnToBase for 100 s+)",
+   "on": "field",
+   "who": "Helo",
+   "path": "BehaviorState.ActiveBehaviorHash",
+   "op": "!=",
+   "value": 0,
+   "atEnd": true
+  },
+  {
+   "name": "(F1) it is back ABOARD her at the end",
+   "on": "aboard",
+   "who": "Helo",
+   "of": "Carrier",
+   "atEnd": true
+  },
+  {
+   "name": "(F2) its model has put it down",
+   "on": "field",
+   "who": "Helo",
+   "path": "FlightState.Airborne",
+   "op": "==",
+   "value": 0,
+   "atEnd": true
+  },
+  {
+   "name": "(R1) it is never below her deck",
+   "on": "field",
+   "who": "Helo",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 1.0,
+   "never": false
+  }
+ ]
+}
