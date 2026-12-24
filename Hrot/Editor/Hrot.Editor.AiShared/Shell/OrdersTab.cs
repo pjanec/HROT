@@ -161,6 +161,7 @@ public sealed class OrdersTab : IDetailsViewInstance
 
     public void Draw(DetailsContext context, string idScope)
     {
+        ThenRects.Clear();   // ⭐ CE-18027 — rebuilt from the 'then' combos this frame actually draws
         if (context.Entities.Count != 1 || _world() is not { } w) return;
         var entity = context.Entities[0];
         if (!w.IsAlive(entity) || !w.HasComponent<NetworkIdentity>(entity)) return;
@@ -396,6 +397,12 @@ public sealed class OrdersTab : IDetailsViewInstance
 
     // ⭐ P-8 8b (§5.6, mission-plan-detail-visual.svg A) — the picker in the mockup's order: the plain presets, then a phase / a unit's task / a rule,
     //   then Advanced condition… and New rule…. A phase and a rule store the SAME condition (the trigger fired); which one shows is the target's phase.
+    /// <summary>
+    /// ⭐⭐ CE-18027 — each task's <i>then</i> combo as last drawn: the preset it reads and the rectangle a click lands on.
+    /// <para>⭐ Rebuilt every frame by <c>Draw</c>; the Details panel publishes it so an agent can set a hand-over the way a person does.</para>
+    /// </summary>
+    public static readonly List<(string Preset, System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> ThenRects = new();
+
     private enum ThenItem { WhenDone, After, UnderFire, StrengthBelow, PhaseBegins, UnitFinishesTask, RuleFires, Advanced, NewRule }
     private static readonly string[] ThenLabels = { "when done", "after", "when under fire", "when strength below", "when a phase begins", "when a unit finishes a task", "when a rule fires", "an advanced condition", "New rule..." };
 
@@ -453,7 +460,13 @@ public sealed class OrdersTab : IDetailsViewInstance
         bool changed = false;
         ImGui.SetNextItemWidth(190);
         int sel = (int)shown;
-        if (ImGui.Combo("then", ref sel, ThenLabels, ThenLabels.Length) && sel != (int)shown)
+        bool thenChanged = ImGui.Combo("then", ref sel, ThenLabels, ThenLabels.Length);
+        // ⭐⭐ CE-18027 — WHERE the 'then' combo is, and what it currently reads. 📌 A task with no 'then' is where a plan STOPS
+        //   (measured on T8a: the APC finished its route and sat at (652,318) for the whole run, CurrentTask 0/2), so this is the
+        //   control that decides whether a plan runs at all — and nothing published it. ⛔ `/ui/imgui/activate` does not work on a
+        //   combo (CE-18020), so a walker needs the rectangle to click.
+        ThenRects.Add((ThenLabels[sel], ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));
+        if (thenChanged && sel != (int)shown)
         {
             var item = (ThenItem)sel;
             switch (item)

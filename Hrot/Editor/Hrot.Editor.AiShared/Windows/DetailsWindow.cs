@@ -720,6 +720,15 @@ public sealed class DetailsWindow
 
     private IReadOnlyList<DetailsFieldRect>? FieldRectsOf(in DetailsViewSelector.Choice choice)
     {
+        // ⭐ CE-18027 — the Orders view is not a FORM: publish its tasks' 'then' combos here, under the same `fields` list.
+        if (choice.View != null && Hrot.Editor.AiShared.Shell.OrdersTab.ThenRects.Count > 0)
+        {
+            _fieldRects.Clear();
+            var tr = Hrot.Editor.AiShared.Shell.OrdersTab.ThenRects;
+            for (int i = 0; i < tr.Count; i++)
+                _fieldRects.Add(new DetailsFieldRect("then: " + tr[i].Preset, tr[i].Min.X, tr[i].Min.Y, tr[i].Max.X, tr[i].Max.Y));
+            return _fieldRects.ToArray();
+        }
         if (choice.View == null || !_instances.TryGetValue(choice.View.Id, out var inst) || inst is not Hrot.Editor.AiShared.Shell.FormDetailsView fv) return null;
         fv.View.CaptureLayout = true;   // ⭐ from the next frame; the rails' own flag, now on for the shown form
         var decl = fv.Form;
