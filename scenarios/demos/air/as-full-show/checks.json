@@ -164,6 +164,7 @@
       "who": "Pan 1 jet",
       "from": "Pan 2 jet",
       "m": 45,
+      "oneInstant": true,
       "after": "F 2a east on edge",
       "before": 330
     },
@@ -481,7 +482,8 @@
         "who": "*jet",
         "from": "*jet",
         "m": 9
-      }
+      },
+      "oneInstant": true
     },
     {
       "name": "R Pan 1 jet is never lost",
