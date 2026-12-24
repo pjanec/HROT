@@ -80,9 +80,9 @@
       "features": 0
     },
     "water/water.geojson": {
-      "sha256": "9c64ec1926571084b18084d7bbba28e9407da858c97979de7410af2c37c31399",
-      "bytes": 23388,
-      "features": 24
+      "sha256": "84e8682349864a1ad7c0bd875b51f2c0f1f7aa80bd461fc0b204c51376debd9d",
+      "bytes": 31875,
+      "features": 54
     }
   }
 }

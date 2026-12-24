@@ -2,8 +2,8 @@
 state: LIVE
 updated: 2026-12-24
 build-state: READY-TO-BUILD
-current-answer: §2 the rule, §4 the conversion
-stale-below: nothing
+current-answer: §2 the rule, §4 the conversion, §6a the id-space correction
+stale-below: §1's "38 free" and §6's "headroom grows" rows — both SUPERSEDED by §6a
 known-rot: none
 related-designs:
   - batches/NOTE_Backend_To_All_Lanes_Component_Id_Space.md — the id space, the measurements, and ship's RETRACTED [TestComponentId] proposal
@@ -20,9 +20,115 @@ related-designs:
 |---|---|
 | `ComponentTypeRegistry` is **process-wide static** (`ComponentType.cs:101-103`) and throws when a SECOND type claims an id | a test assembly always loads production assemblies ⇒ one namespace, not two |
 | test assemblies declare **294 `[ComponentId(n)]`**, **165 of 199 distinct ids duplicate a production id** | — |
-| production holds **474 of 512**; **38 free**, growing ~5/week | all 474 allocated in ONE file, `GlobalComponentIds.cs` (the per-toolkit `*ComponentIds` classes only ALIAS them) |
+| ⛔ ~~production holds **474 of 512**; **38 free**~~ — 🔴 **SUPERSEDED by §6a: 484 constants, ONE free id, now spent** | all 474 allocated in ONE file, `GlobalComponentIds.cs` (the per-toolkit `*ComponentIds` classes only ALIAS them) |
 | it fires only when BOTH types RESOLVE, and test ORDER decides which is second | ⇒ **an intermittent red that does not reproduce in isolation** — `RegistryAuditTests.cs:9-16`: id 200 was *"the suite's long-running intermittent failure"*, ~6 red runs in one session; `TestComponentIdUniquenessTests` exists because three more suites "looked flaky" at 205/240/200 |
 | and a fixture id **ROTS** | `AuditCompA` moved 200 → 290 → 506 as production claimed each one |
+
+## 1a. INVENTORY *(the enumeration this design rests on)*
+
+⭐ **The queries actually run** — ⚠ `check_index_coverage` is NOT available through the CLI, so coverage could not be checked:
+
+```bash
+scripts/cbm.sh search_graph '{"name_pattern":".*ComponentId.*","label":"Class"}'
+scripts/cbm.sh search_code  '{"pattern":"ComponentId","limit":500}'
+grep -rn -E '^\s*\[ComponentId\([0-9]+\)' --include=*.cs   # production AND tests, counted separately
+roslyn_find_references  Position | Velocity | IntComponent | Health   (Fdp.Core.Tests)
+```
+
+| what | total | how it was counted |
+|---|---|---|
+| ⭐ **production component-id constants** | **474** | `GlobalComponentIds` — the ONE file the user's rule requires |
+| ⛔ **free ids left** | **~38** | 512 − 474; burn ≈ 5/week ⇒ **~8 weeks** |
+| ⛔ **fixture declarations in test projects** | **199** at the start, **167** now | the `grep` above, test projects only |
+| ⛔ **fixtures colliding with a production id** | **165 of 199 distinct** | the collision the registry throws on |
+| ⭐ **per-toolkit `*ComponentIds` classes** | **alias only** (`public const int Foo = GlobalComponentIds.Foo;`) | ⇒ the one-file rule DOES hold; an earlier claim that it did not was wrong |
+| ⭐ **Roslyn: `Position` / `Velocity` / `Health`** | **not one type each** — ~20 class-scoped declarations | grep had conflated distinct nested types |
+
+⇒ ⭐ **The design changes NO production type and adds none** — it only stops tests minting ids. ⛔ So there is no new class to draw; the sequence below is the procedure, which is where the risk actually lives.
+
+### The substitution map — **what a converter may borrow, and with which fields**
+
+```mermaid
+classDiagram
+    class ComponentTypeRegistry {
+        <<process-wide static>>
+        +GetId(Type) int
+        +Register(Type, int)
+        ⛔ throws "Component ID collision"
+    }
+    class SimTransform {
+        <<unmanaged>>
+        +WorldPoint Position
+    }
+    class SimVelocity {
+        <<unmanaged>>
+        +Vector3 Linear
+    }
+    class EpisodeTag {
+        <<unmanaged, presence only>>
+    }
+    class GlobalTime {
+        <<unmanaged singleton>>
+        +double TotalTime
+        +float DeltaTime
+        +long FrameNumber
+    }
+    class Health {
+        <<unmanaged>>
+        +float Current
+        +float Max
+    }
+    class DeviceParams {
+        <<managed record>>
+        +string Json
+        DataPolicy NoScenario : recorded AND replayed
+    }
+    class SimLink {
+        <<managed, UNUSABLE>>
+        DataPolicy Transient|NodeLocal : never recorded
+    }
+    class PendingStrikeGroups {
+        <<managed, UNUSABLE>>
+        DataPolicy NoReplay
+    }
+    ComponentTypeRegistry <|.. SimTransform : one id each
+    ComponentTypeRegistry <|.. SimVelocity
+    ComponentTypeRegistry <|.. EpisodeTag
+    ComponentTypeRegistry <|.. GlobalTime
+    ComponentTypeRegistry <|.. Health
+    ComponentTypeRegistry <|.. DeviceParams
+    ComponentTypeRegistry <|.. SimLink
+    ComponentTypeRegistry <|.. PendingStrikeGroups
+```
+
+*What the picture shows that the prose hid: the managed choice is decided by **DataPolicy, not by fields** — `SimLink` and `PendingStrikeGroups` have the right shape and are still unusable, because a recording test asserts exactly what their policy forbids. And every box already exists: this design draws **no new class**, which is the point.*
+
+### The conversion procedure
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Dev as the lane
+    participant Vet as the six checks
+    participant Cmp as the compiler
+    participant T as the test suite
+    Dev->>Vet: grep -rlw AND using-alias search
+    Vet-->>Dev: every file that uses the fixture
+    Dev->>Vet: bare repo? registry? save/load? string literal? id/attr/size the subject?
+    Vet-->>Dev: CONVERT, or KEEP with a reason
+    Dev->>Dev: map the initialiser (never drop it)
+    Dev->>Cmp: build the TEST project
+    Cmp-->>Dev: paths, orphaned attributes, shared uses
+    Dev->>T: the touched class
+    T-->>Dev: values, policies, registry claims
+    Dev->>T: the WHOLE project
+    T-->>Dev: allocation rails, cross-class effects
+    Dev->>T: git stash, rebuild, rerun
+    T-->>Dev: is the red MINE or the base's?
+    Dev->>Dev: re-baseline the rail, commit with the gate
+```
+
+*What the picture shows that the prose hid: the compiler is only ONE of four gates, and the last one — attribution against the base — is the only thing that distinguishes a red I caused from one I inherited.*
 
 ## 2. ⭐⭐⭐ The rule
 
@@ -92,6 +198,19 @@ flowchart TD
 | `SimTransform` | saved, but **special-cased by name** by the scenario layer |
 
 ⇒ ⭐⭐ **A scenario round-trip test needs a component that is SAVED but carries NO scenario meaning — and that may not exist in production, because a saved production component exists precisely to carry scenario meaning.**
+
+### ⛔⛔ `2026-12-24` — **THE STATED CAUSE IS NOT THE CAUSE. The exception is BROADER, and better founded**
+
+📌 **Re-measured by converting this same test again, deliberately to `SimVelocity` instead of `SimTransform`**
+*(precisely to step around the "special-cased by name" mechanism above)*. ⇒ 🔴 **it failed identically —
+`Expected: 3, Actual: 0`.**
+
+| ⭐ what that settles | |
+|---|---|
+| ⛔ **the recorded mechanism does NOT explain the failure** | `SimVelocity` is named nowhere in `ScenarioVariants` / `MacroValidator` / `PresetInPlace` / `ScenarioProblems`, and it fails the same way ⇒ *"the scenario layer special-cases `SimTransform` by name"* is a TRUE fact that is NOT this failure's cause |
+| ⭐⭐ **the EXCEPTION is stronger than its stated reason** | it is not *"`SimTransform` is unlucky"* — ⭐ **no production component tried so far round-trips here**, which is exactly what the ruling below claims |
+| ⚠ **the real mechanism is NOT pinned, and this says so rather than inventing one** | the 3 → 0 happens at **LOAD**, not save: the save path THROWS for an entity without `EntityGuid` (`ScenarioSerializer.cs:189-196`), so it is not silently dropping there. ⛔ Whoever next needs this must measure the load path; ⛔ do not quote a cause from this section |
+| ⭐ the cost of re-learning it | one conversion, one red, one revert — ⭐ and it would have been ZERO had the vetting script been run on the project first (`scen` flags this file) |
 
 ### ⭐ The ruling this adds
 
@@ -254,7 +373,56 @@ no  ^\s*\[ComponentId\(   in any test assembly, except the declared exception li
 | ⛔⛔ **A converted test can pass for the WRONG REASON** | a fixture is inert; a production type may be read or written by a real system in an integration test. The test stays GREEN while no longer testing what it did — ⭐ and green is exactly what a conversion sweep looks for |
 | ⭐ the control | convert ONE project at a time; where a test is more than a unit test, **red-prove it after conversion** (break the thing it tests, see it fail) |
 | ⚠ shape assumptions | a production type's size/layout differs — a chunk-packing or serialisation test may silently measure something else. That is what the 46 `DataPolicy`/`StructLayout` cases are |
-| ⭐ ids FREED by the conversion | ~165 ids stop being claimed by tests ⇒ production's headroom grows. ⛔ Nothing else changes about exhaustion — see the note's addendum |
+| ⛔⛔ ids FREED by the conversion | 🔴 **SUPERSEDED — see §6a.** Measured: a fixture is usually SQUATTING on a LIVE production id, so converting it frees NO slot. Genuinely free in `0..511`: **one**, now spent |
+
+## 4l. ⛔⛔⛔ A CENSUS / TRACE ROW IS MATCHED BY **TYPE NAME**, AND A FIXTURE IS **NESTED** *(measured `2026-12-24`)*
+
+📌 **Found converting `RecorderDeltaLogicTests.Position` (CE-16024 ①).** `EntityCensusTests` selected its rows with
+`type.EndsWith("+" + name)`. ⭐ **`+` is the CLR's NESTED-TYPE separator**: a fixture declared inside a test class is
+`Fdp.Tests.RecorderDeltaLogicTests+Position`, a production component is the top-level `Fdp.Core.SimTransform`.
+⇒ after conversion the predicate matched **nothing** and every count read **0**.
+
+| ⚠ why this is worse than §4b/§4e | |
+|---|---|
+| ⛔⛔ the rail that would catch it is **`SkippableFact`** (`HROT_ENTITY_CENSUS=1`) | ⇒ **no default run shows it.** The §4k advice *"run the whole project"* is NOT enough here |
+| ⭐ the same shape, benign, next door | `AccessTraceOffTests.CountOf` used a bare `EndsWith(name)` ⇒ only the string LITERALS had to change |
+| ⭐ the fix | match the last segment after **either** separator (`LastIndexOfAny('.', '+')`), never `"+" + name` |
+| ⭐ red-proof (run) | restoring `EndsWith("+" + name)` ⇒ `Expected 3, Actual 0` |
+
+⇒ ⭐⭐ **Added to §3's checks: a test that selects a component by its TYPE NAME at runtime — a census, an access trace,
+a schema dump, a diff view — must be run WITH ITS SWITCH ON before and after the conversion.** ⛔ A green default run is
+not evidence for these.
+
+## 6a. ⛔⛔⛔ CORRECTION — **the id space is FULL, and "freeing" an id mostly does not** *(measured `2026-12-24`)*
+
+⚠⚠ **§1 and §6's last row say production holds 474 of 512 with "38 free, growing ~5/week", and that the conversion
+grows production's headroom by ~165. 🔴 BOTH ARE WRONG, and the second is the load-bearing one.**
+
+📐 **Measured over the whole repo** *(`[ComponentId(n)]` literals + every `GlobalComponentIds` constant, the scan made
+**multi-declarator aware** — `public const int Minefield = 318, MinefieldStrikes = 319, MinefieldKnowledge = 323;` is one
+line declaring THREE ids, and a naive `const int \w+ = (\d+)` regex sees only the first)*:
+
+| | |
+|---|---|
+| production constants in `GlobalComponentIds` | **484** |
+| ⛔⛔ **ids genuinely free in `0..511`** | 🔴 **ONE — 280**, and `CE-16025` has now spent it |
+| test declarations sitting on an id production **already owns** | 🔴 **188 sites across 135 ids** |
+
+⇒ ⭐⭐⭐ **A test fixture is not usually holding a SPARE id. It is usually SQUATTING on a LIVE production id** — dormant
+only because that test assembly never loads the assembly that declares the production type.
+📌 The case: `RecorderDeltaLogicTests.Position`/`.Velocity` sat on **220 / 221** = `GlobalComponentIds.AnimationChannel`
+/ `LookAtChannel` (`Hrot.MuscleCharacter.Animation/Components/ReplicatedComponents.cs:28,:74`), pinned by
+`Phase0ContractsTests.cs:68`.
+
+| ⭐ what this CHANGES about the design | |
+|---|---|
+| ⛔ the benefit is **NOT headroom** | converting a fixture usually frees **no slot at all** |
+| ⭐⭐⭐ the benefit is **removing a latent, order-dependent collision** | which is what §1 said the disease was — ⭐ the design is RIGHT, its stated payoff was wrong |
+| ⛔⛔ **the ~8-week exhaustion estimate is void** | the space is **already full**; the next production component needs a freed id, and only a conversion of a SQUATTING fixture that production has NOT yet claimed yields one |
+| ⚠ the user's ruling against widening `BitMask512` now BINDS HARDER | ⭐ this is a fact for the user, not a decision for a lane |
+
+⛔ **PRIOR STATE SUPERSEDED:** §1's *"production holds 474 of 512; 38 free"* and §6's *"~165 ids stop being claimed by
+tests ⇒ production's headroom grows."* Both measured wrong; corrected here.
 
 ## 7. What stays true
 

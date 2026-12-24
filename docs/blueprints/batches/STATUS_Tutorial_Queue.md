@@ -46,26 +46,38 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 
 ⭐⭐ **Lead for editor question ① (*where does Put aboard live?*): the map's right-click menu carries `Embark…`.** ⚠ **Not yet an answer** — it was measured on a TERRAIN object (the entity at that point has `TerrainObjectKey` / `DoorState` / `ScenarioIgnoreTag`), not on a carrier or a squad, and **every item read `enabled: true` on it**, `Embark…` included. ⛔ Two things to settle before this goes in a tutorial: whether `Embark…` is offered on the SQUAD or on the CARRIER, and whether a terrain door should really offer *Embark…*, *Rotate* and *Add rule about this unit…* at all (a candidate defect, ⛔ not filed until measured on a real unit).
 
-## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24`, after "ok go ahead")*
+## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24` evening)*
 
-**T8a, UI only, ALL rebuilt by ONE command** (`walk-setup.sh`): scenario · carrier · squad **with nine men** · **aboard** · **the route** (1519).
+| row | state |
+|---|---|
+| **B1 T8a** | ⏸ **4/6 — both red rows are now OTHER LANES'.** A1: *Put aboard…* boards ONE MAN (the map pick never hands drone's unit-arm a unit — measured 2→3, not 2→6; NOTE sent). A5: **CE-18027** — `FollowRoute` never reports done, so the withdrawal never starts (NOTE sent to behaviors). ⛔ Nothing left here that I can fix |
+| **B2 M2** | ✅ **DONE** — walked UI-only, key **5/5** (`20261224-163607`). The failing row became the lesson: with the fibre share at 0 the post's own recon flies into the jammer's 400 m bubble and comes down 389 m short |
+| **B3 T10** | ⭐ **IN PROGRESS** — models checked: `ua-air-assault` ✅ · `ua-airborne-drop` ✅ (the stick assembles) · ⚠ **`ab-c130-heavy-drop-raid` failed to load for me** (*"made no progress for 30 s"*) — ⭐ **coordinator's handoff explains it and I should have asked before reporting it as a failing model: its terrain `airfield` IMPORTS ON FIRST USE on a cold VM and the verify gives up at 30 s.** ⇒ warm it (open the scenario in the editor once) before trusting a red. Being warmed and re-run now. ⚠ Its build needs **a route with `Hold: Unload`** (the model's insertion route has exactly that) ⇒ **blocked by CE-18019 until CE-18029 is verified** |
+| ✅ **CE-18029 / CE-18019 FIXED** | **the real cause: the raw-input arm sent a `DragUpdate` on ANY pointer move — no button held, no capture test** — so moving the pointer across the Waypoint Editor dragged the waypoint under it. ⭐ Fixed by requiring a held button. Verified on the real gestures: `Hold: Unload` leaves the waypoint at (652,200) ✅ · a map drag still moves it to (700,230) ✅. ⇒ **T8a's and T10's *Hold* steps are UNBLOCKED** |
+| ✅ **CE-18030 was MY OWN MESS** | the "dead editor" was a **modal the harness left open** — ImGui captured the mouse everywhere, so every map right-click was refused. ⭐ Use **`/tmp/claude-0/s/102689367994/scratchpad/launch-plain.sh`**: it loads with `POST /scenario/load/edit` and never opens the picker. ⚠ Remnant: `GET /panels` lists nothing while panels answer by id (**CE-18031**, P3) |
+| ⏳ **CE-18029** | **the CE-18019 fix is BUILT AND UNVERIFIED.** ⛔ Do not trust it: I never saw a waypoint stay put. ⭐ **Cannot be verified until CE-18030 is fixed** — then: relaunch, reach the Waypoint Editor, set a Hold, check the position is unchanged — **and** check a map drag crossing a panel still works (the regression the fix could cause) |
+| **B3b T10b** | 📋 **NEW, from coordinator** (`99276efdb4`) — *The heavy-drop raid* (CE-13184): a C-130 with two HMMWVs in its hold and a nine-man stick; the drop order, then the stick frees the vehicles, mounts, drives and clears a house. ⭐ Right AFTER T10 |
+| **B4 T11** | 📋 unblocked by backend; after B3b |
+| reserve **T16** | 📋 after T11 (coordinator's handoff) |
 
-⭐ **Decided with coordinator (their steer + CE-18019): T8a does NOT use the route's `Hold: Unload`** — every Hold edit displaces the waypoint
-it edits. Take 1.9 is ⏳ re-shoot. ⇒ the drop is taught by **the carrier's Move + the squad's own next order**.
+⭐⭐⭐ **DRIVING THE ROUTE EDITOR — the order matters and cost me an hour:** ① `POST /selection {"entity": <route>}` — ⛔ **the body key is `entity`, not `entityIds`**; ② only THEN does `POST /ui/map/menu {"unit": <route>}` offer **`Edit Route`** (unselected, the route's menu does not open at all); ③ `POST /ui/map/menu/choose {"item":"Edit Route"}`; ④ `mapClick` the waypoint ⇒ the panel publishes `hasSelection: true`, `selectedVertexIndex`, and `##speed` `##kind` `##height` `##hold`.
+⛔⛔ **AND: `POST /ui/map/menu` takes `{unit: networkId}` — `GET /ui/map/menu` is what LISTS the items.** 📌 I passed `{at:[x,y,0]}`, got HTTP 400, and my one-liner printed `items: []` — I read that as *"the menu is empty"* **three times** and nearly filed it as a product bug. ⭐⭐ **Print the `error` field; never let a failed call render as an empty collection.**
 
-⛔⛔ **BUT the squad's order cannot be authored yet — and `Disembark` is not the answer:** 📐 the squad's map menu has **no order items at all**
-(Planning mode), `/orders?entityId=1509` offers only **Attack · BreakContact · Defend · Hold · Move**, and **`SquadDismount` is a COMMANDER's
-order to a unit member, not a player order** (R-272: *"a unit never boards — its soldiers do"*). ⇒ the path is **Details ▸ Orders ▸ Add**, which
-is **CE-18020**.
+⭐⭐⭐ **WHEN TWO HYPOTHESES HAVE FAILED, INSTRUMENT — do not reason a third.** 📌 CE-18029 cost ~2 h and three wrong fixes (a press-time capture flag · the previous frame's capture · a geometric `PanelOver` test). ⭐ **One `Console.WriteLine` on both candidate paths found it in one run**: two `OnDragUpdate … capture=True` with **no release through the block I had guarded** ⇒ I had been fixing the wrong arm the whole time.
+⚠ **And beware a guard that is ALWAYS TRUE here:** `WantCaptureMouse` reads **true everywhere** on this editor (the hovered window over the map is not the dock-space host) ⇒ any `!isMouseCaptured` guard silently blocks everything, and a test that "passes" because nothing works at all looks exactly like a fix.
 
-**CE-18020 part 1 is BUILT and paid at once:** `/ui/probe` now ages every slot (`frame`, `ageFrames`, `currentFrame`), because `KitProbe` never
-cleared one. 📐 A fresh editor lists **no slots**; after *Details ▸ Orders* it reads `list.add` **age 0** beside `entityField.chip` **age 71**.
-⇒ the chip I had been clicking for an hour was a LEFTOVER. ⏳ **Still open:** the genuinely-fresh `list.add` opens no popup ⇒ staleness is ruled
-out; the remaining candidate is **the CE-18018 shape** (drawn, but the click does not reach it).
+⚠⚠ **FOUR WRONG CAUSES I PUBLISHED TODAY, both corrected — read before diagnosing anything:**
+① *"the carrier's buffer holds the SQUAD entity"* — it held the squad's **Leader**; I never resolved the guid (drone caught it).
+② *"T8a's plan stalls because no *then* was authored"* — an empty condition **is** *when done* (`ResolveTrigger`, CE-4298); the plan
+stalls because the BEHAVIOUR never finishes. ③ *"the editor publishes no panels, nothing can be driven"* (P1) — it was a **modal my own
+harness left open**, and panels answered by id the whole time. ④ *"CE-18029 verified"* — I had tested a control that opens no popup,
+not the gesture in the bug report; the bug was live and I had to reopen it. ⇒ ⭐ **read the code that RESOLVES a thing before publishing a cause for it.**
 
-⭐ **NEXT:** ① give `scenario_details` the same MINIMUM-SIZE treatment as CE-18018 and re-measure the Add chip · ② if it opens: the squad's *Move*,
-the carrier's *Move* to the drop point, the withdrawal leg · ③ Preview · ④ the key · ⑤ the owed rails · ⑥ B2 (M2).
-⚠ **New in my queue from coordinator: T16 *Fighting aboard* (CE-13180), reserve R6 — AFTER T11.**
+⚠ **Harness state cost most of this stretch and is worth knowing:** the editor loads `tut-8a-apc-dropoff` from the **repo's `scenarios/`**, not only `data/` — clearing the data copies gives an EMPTY scenario and then *"No editor-command dispatcher is reachable"*. ⭐ Restore `data/shared/scenarios/tut-8a-apc-dropoff` from the committed copy before relaunching. ⭐⭐ **And do NOT drive the load through the picker as the harness does** — ⛔ it reported *"scenario: None"* and left the cluster Idle on the **Start** perspective (where a perspective switch is refused: *"'Scenario' cannot be selected until a scenario or recording is open"*). ⭐ **`POST /scenario/load/edit {"name":…}` loads it in one call**, then `POST /perspective {"name":"Scenario"}` — ⚠ the body key is `name`, not `perspective`. ⚠ After a relaunch the editor can come up with entities loaded but **no panels published** — nothing can be driven then; relaunch again.
+
+⭐ **A pattern worth one build, not three:** a kit **combo** cannot be set by a walker — `ImGui.Combo` draws its popup internally so the
+items have no rectangles, and the keyboard does not commit. Hit on the Hold combo, the Add-task popup and the *then* combo. ⭐ CE-18016
+already proved the fix (`BeginCombo`/`Selectable` + per-item rects) on one of them.
 
 ## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
 

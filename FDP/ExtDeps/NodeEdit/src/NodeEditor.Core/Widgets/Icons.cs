@@ -196,6 +196,8 @@ public static class Icons
             case "graphic/point": icon = new("\uf3c5", IconPalette.Teal); return true;   // LocationDot
             case "graphic/airarena": icon = new("\uf072", IconPalette.Teal); return true;   // Plane
             case "graphic/ladder": icon = new("\uf5c5", IconPalette.Orange); return true;   // LadderWater (a placed ladder: CE-3723)
+            case "graphic/liftcar": icon = new("\ue16d", IconPalette.Teal); return true;   // Elevator (a lift car: CE-6621, moving rooms §7.13)
+            case "graphic/traincar": icon = new("\uf238", IconPalette.Orange); return true;   // Train (a train car: CE-6621)
             case "graphic/fireline": icon = new("\uf06d", IconPalette.Red); return true;   // Fire
             case "gallery/device": icon = new("\uf2db", IconPalette.Blue); return true;   // Microchip
             case "terrain/block": icon = new("\uf64f", IconPalette.Orange); return true;   // City

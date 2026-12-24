@@ -316,6 +316,9 @@ namespace Hrot.Core.Tkb
             yield return C("InfantryPlatoon", "Infantry Platoon", "11.1.*.1.4");
             yield return C("InfantryCompany", "Infantry Company", "11.1.*.1.5");
             yield return C("TankPlatoon", "Tank Platoon", "11.1.*.2.4");
+            yield return C("AirUnit", "Air", "11.2");   // ⭐ CE-19004
+            yield return C("AircraftUnit", "Aircraft", "11.2.*.1");
+            yield return C("AircraftFlight", "Aircraft Flight", "11.2.*.1.3");
         }
     }
 
@@ -326,6 +329,7 @@ namespace Hrot.Core.Tkb
     public static class CountryTable
     {
         public const ushort France = 71;
+        public const ushort Italy = 106;   // ⭐ CE-19003
         public const ushort Germany = 78;
         public const ushort Russia = 222;
         public const ushort UnitedKingdom = 224;
@@ -335,7 +339,7 @@ namespace Hrot.Core.Tkb
 
         private static readonly Dictionary<ushort, string> s_names = new()
         {
-            [France] = "France", [Germany] = "Germany", [Russia] = "Russia",
+            [France] = "France", [Germany] = "Germany", [Italy] = "Italy", [Russia] = "Russia",
             [UnitedKingdom] = "United Kingdom", [UnitedStates] = "United States",
             [Afghanistan] = "Afghanistan", [Iraq] = "Iraq", [Israel] = "Israel", [Sweden] = "Sweden",
         };

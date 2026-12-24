@@ -24,16 +24,40 @@ namespace Fdp.Toolkit.Terrain
             level = 0f; depth = 0f;
             var band = ShoreBand.Of(world);
             if (band.Empty) return Cell.None;
-            var (min, max, cell, nx, ny) = TerrainWorldMesh.GroundCells(world);
-            int ix = (int)MathF.Floor((p.X - min.X) / cell), iy = (int)MathF.Floor((p.Y - min.Y) / cell);
-            if (ix < 0 || iy < 0 || ix >= nx || iy >= ny) return Cell.None;
-            float x0 = min.X + ix * cell, y0 = min.Y + iy * cell;
-            var solids = SolidsIn(world, new Vector2(x0, y0), new Vector2(x0 + cell, y0 + cell));
-            return CellOf(world, TerrainWater.Of(world), band, solids, min, max, cell, ix, iy, out level, out depth);
+            // ⭐ CE-5096 (merged from zones) — the fine ground part by part (a sparse terrain: one per inset ⊕ ring); the part holding p
+            var parts = Parts(world);
+            for (int i = 0; i < parts.Length; i++)
+            {
+                var (min, max, cell, nx, ny) = parts[i];
+                int ix = (int)MathF.Floor((p.X - min.X) / cell), iy = (int)MathF.Floor((p.Y - min.Y) / cell);
+                if (ix < 0 || iy < 0 || ix >= nx || iy >= ny) continue;
+                // ⭐ CE-3847 — allocation-free (the vehicle's step asks every tick): the world's prisms scanned in place, the obstacles skipped (never a solid of the band — R5)
+                return CellOf(world, TerrainWater.Of(world), band, world.Prisms, min, max, cell, ix, iy, out level, out depth, skipObstacles: true);
+            }
+            return Cell.None;
         }
+
+        /// <summary>⭐ CE-5096 — <see cref="TerrainWorldMesh.FineGroundCells"/>, kept per ground (the step asks it every tick: no allocation on a hit).</summary>
+        public static (Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny)[] Parts(TerrainWorld world)
+            => PartsCache.TryGetValue(world.GroundKey ?? world.Surfaces, out var hit) ? hit : BuildParts(world);
+
+        private static (Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny)[] BuildParts(TerrainWorld world)
+            => PartsCache.GetValue(world.GroundKey ?? world.Surfaces, _ => System.Linq.Enumerable.ToArray(TerrainWorldMesh.FineGroundCells(world)));
+
+        private static readonly ConditionalWeakTable<object, (Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny)[]> PartsCache = new();
+
 
         /// <summary>⭐ CE-3844 (VW-14) — is <paramref name="p"/> water to a vehicle: its ground cell is band water or a carved bed's rim (<see cref="CellAt"/>)?</summary>
         public static bool IsWaterCell(TerrainWorld world, Vector2 p) => CellAt(world, p, out _, out _) != Cell.None;
+
+        /// <summary>⭐ CE-3848 — is a body at <paramref name="p"/>, height <paramref name="z"/>, IN the water: a WATER cell (never a rim — the dry top of a carved bank) whose surface is over
+        /// it. <paramref name="depth"/> = the cell's depth. 📌 vf-convoy-takes-bridge: a truck on a rim cell at a bridge's foot read as "in the water", planned a ford and drove into the river.</summary>
+        public static bool IsWetAt(TerrainWorld world, Vector2 p, float z, out float depth)
+        {
+            bool wet = CellAt(world, p, out float level, out depth) == Cell.Water && z < level;
+            if (!wet) depth = 0f;
+            return wet;
+        }
 
     /// <summary>
     /// One ground cell of the band (its centre in a water polygon, inside the band, not under a solid standing out of the water): <see cref="Cell.Water"/> where the bed lies below the
@@ -43,6 +67,11 @@ namespace Fdp.Toolkit.Terrain
     /// </summary>
     public static Cell CellOf(TerrainWorld world, TerrainWater water, ShoreBand band, List<TerrainPrism> solids, Vector2 min, Vector2 max, float cell, int ix, int iy,
                                out float level, out float depth)
+        => CellOf(world, water, band, (IReadOnlyList<TerrainPrism>)solids, min, max, cell, ix, iy, out level, out depth, skipObstacles: false);
+
+    /// <summary>⭐ CE-3847 — the same over any prism list; <paramref name="skipObstacles"/>: the list is the world's own (unfiltered) — obstacles and degenerate footprints are skipped in place.</summary>
+    public static Cell CellOf(TerrainWorld world, TerrainWater water, ShoreBand band, IReadOnlyList<TerrainPrism> solids, Vector2 min, Vector2 max, float cell, int ix, int iy,
+                               out float level, out float depth, bool skipObstacles)
     {
         level = 0f; depth = 0f;
         float x0 = min.X + ix * cell, y0 = min.Y + iy * cell;
@@ -51,7 +80,7 @@ namespace Fdp.Toolkit.Terrain
         if (!band.Contains(centre) || water.At(centre) is not { } body) return Cell.None;   // the band first: one array read
         level = TerrainWater.LevelOf(world, body);
         if (!float.IsFinite(level)) return Cell.None;
-        if (UnderSolid(solids, x0, y0, x1, y1, level)) return Cell.None;
+        if (UnderSolid(solids, x0, y0, x1, y1, level, skipObstacles)) return Cell.None;
         depth = level - TerrainWater.BedAt(world, centre);
         if (depth > 0f) return Cell.Water;
         return Carved(world, body) ? Cell.Rim : Cell.None;
@@ -61,25 +90,34 @@ namespace Fdp.Toolkit.Terrain
     public static bool Carved(TerrainWorld world, TerrainSurface body)
     {
         var bySurfaces = CarvedCache.GetValue(world.Surfaces, _ => new ConditionalWeakTable<object, ConditionalWeakTable<TerrainSurface, object>>());
-        var byHeight = bySurfaces.GetValue((object)world.Insets, _ => new ConditionalWeakTable<TerrainSurface, object>());
-        return (bool)byHeight.GetValue(body, b => IsCarved(world, b));
+        var byHeight = bySurfaces.GetValue(world.GroundKey ?? FlatGroundKey, _ => new ConditionalWeakTable<TerrainSurface, object>());   // ⭐ terrain: keyed on the GROUND (a copy that changed nothing hits)
+        if (byHeight.TryGetValue(body, out var known)) return (bool)known;   // ⭐ CE-3847 — no closure on a hit (the step asks every tick)
+        return CarvedMiss(world, body, byHeight);
     }
 
+    // ⚠ its own method: a lambda capturing a parameter of Carved would allocate its display class on every call, hit or miss
+    private static bool CarvedMiss(TerrainWorld world, TerrainSurface body, ConditionalWeakTable<TerrainSurface, object> byHeight)
+        => (bool)byHeight.GetValue(body, b => IsCarved(world, b));
+
     private static readonly ConditionalWeakTable<IReadOnlyList<TerrainSurface>, ConditionalWeakTable<object, ConditionalWeakTable<TerrainSurface, object>>> CarvedCache = new();
+    /// <summary>The ground key of a world with no height data (<see cref="TerrainWorld.GroundKey"/> null) — flat worlds share it, as <c>BandWater</c>'s.</summary>
+    private static readonly object FlatGroundKey = new();
 
     private static object IsCarved(TerrainWorld world, TerrainSurface body)
     {
         float level = TerrainWater.LevelOf(world, body);
         if (!float.IsFinite(level)) return false;
-        var (min, max, cell, nx, ny) = TerrainWorldMesh.GroundCells(world);
-        int ix0 = Math.Max(0, (int)MathF.Floor((body.Min.X - min.X) / cell)), ix1 = Math.Min(nx - 1, (int)MathF.Floor((body.Max.X - min.X) / cell));
-        int iy0 = Math.Max(0, (int)MathF.Floor((body.Min.Y - min.Y) / cell)), iy1 = Math.Min(ny - 1, (int)MathF.Floor((body.Max.Y - min.Y) / cell));
-        for (int iy = iy0; iy <= iy1; iy++)
-            for (int ix = ix0; ix <= ix1; ix++)
-            {
-                var c = new Vector2(min.X + (ix + 0.5f) * cell, min.Y + (iy + 0.5f) * cell);
-                if (level - TerrainWater.BedAt(world, c) > 0f && PolygonMath.Contains(body.Polygon, c)) return true;
-            }
+        foreach (var (min, max, cell, nx, ny) in Parts(world))   // ⭐ CE-5096 (zones) — part by part
+        {
+            int ix0 = Math.Max(0, (int)MathF.Floor((body.Min.X - min.X) / cell)), ix1 = Math.Min(nx - 1, (int)MathF.Floor((body.Max.X - min.X) / cell));
+            int iy0 = Math.Max(0, (int)MathF.Floor((body.Min.Y - min.Y) / cell)), iy1 = Math.Min(ny - 1, (int)MathF.Floor((body.Max.Y - min.Y) / cell));
+            for (int iy = iy0; iy <= iy1; iy++)
+                for (int ix = ix0; ix <= ix1; ix++)
+                {
+                    var c = new Vector2(min.X + (ix + 0.5f) * cell, min.Y + (iy + 0.5f) * cell);
+                    if (level - TerrainWater.BedAt(world, c) > 0f && PolygonMath.Contains(body.Polygon, c)) return true;
+                }
+        }
         return false;
     }
 
@@ -96,11 +134,16 @@ namespace Fdp.Toolkit.Terrain
 
     /// <summary>⭐ CE-5071 — whether a solid standing out of the water (its foot below the level, its top above it) overlaps the cell [ax, bx] × [ay, by] — a footprint
     /// corner in the cell, a cell corner in the footprint, or an edge crossing it (a 1.4 m pier is narrower than the 2 m cell: a centre test would miss it).</summary>
-    public static bool UnderSolid(List<TerrainPrism> solids, float ax, float ay, float bx, float by, float level)
+    public static bool UnderSolid(List<TerrainPrism> solids, float ax, float ay, float bx, float by, float level) => UnderSolid(solids, ax, ay, bx, by, level, false);
+
+    /// <summary>⭐ CE-3847 — the same over any list, indexed (allocation-free); <paramref name="skipObstacles"/> skips dynamic obstacles and degenerate footprints in place.</summary>
+    public static bool UnderSolid(IReadOnlyList<TerrainPrism> solids, float ax, float ay, float bx, float by, float level, bool skipObstacles)
     {
-        foreach (var pr in solids)
+        for (int si = 0; si < solids.Count; si++)
         {
+            var pr = solids[si];
             if (pr.TopZ <= level || pr.BaseZ >= level || pr.Max.X < ax || pr.Min.X > bx || pr.Max.Y < ay || pr.Min.Y > by) continue;
+            if (skipObstacles && (pr.Footprint.Length < 3 || IsObstacle(pr))) continue;
             var fp = pr.Footprint;
             foreach (var v in fp) if (v.X >= ax && v.X <= bx && v.Y >= ay && v.Y <= by) return true;
             if (Inside(fp, new Vector2(ax, ay)) || Inside(fp, new Vector2(bx, ay)) || Inside(fp, new Vector2(bx, by)) || Inside(fp, new Vector2(ax, by))) return true;
@@ -146,7 +189,9 @@ namespace Fdp.Toolkit.Terrain
         public const float FieldCellM = 4f;
 
         /// <summary>The band of <paramref name="world"/>'s water (built on first ask, shared by every world with the same surfaces).</summary>
-        public static ShoreBand Of(TerrainWorld world) => Cache.GetValue(world.Surfaces, _ => new ShoreBand(world));
+        public static ShoreBand Of(TerrainWorld world) => Cache.TryGetValue(world.Surfaces, out var hit) ? hit : Build(world);   // ⭐ CE-3847 — no closure on a hit (the lambda lives in Build: a capture in this method would allocate its display class on EVERY call)
+
+        private static ShoreBand Build(TerrainWorld world) => Cache.GetValue(world.Surfaces, _ => new ShoreBand(world));
 
         private readonly Vector2 _origin;
         private readonly int _nx, _ny;

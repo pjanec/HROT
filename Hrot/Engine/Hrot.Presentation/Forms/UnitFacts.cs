@@ -112,7 +112,28 @@ public static class UnitFacts
     public static FixedString64 EchelonText(EntityRepository w, Entity e)
     {
         int ech = w.GetComponentRO<Fdp.Toolkit.Aggregate.AggregateUnit>(e).Echelon;
+        if (ech == 0) ech = TypeEchelon(w, e);   // ⭐ CE-13182 — 0 is also "not filled yet" (the fill runs in the sim, not in Edit): read the TKB composite's own echelon
         return ech >= 0 && ech < Echelons.Length ? Echelons[ech] : default;
+    }
+
+    private static readonly Dictionary<long, int> TypeEchelons = new();
+
+    /// <summary>⭐ CE-13182 (found walking T18: a platoon placed as one unit read "Squad" in Edit) — the echelon the TKB composite declares, the fill's own rule
+    /// (<c>StochasticUnitFill.EchelonOf</c>); cached per type (it lower-cases a string — HOT PATH, R-2084). 0 when the type or the TKB is unknown.</summary>
+    private static int TypeEchelon(EntityRepository w, Entity e)
+    {
+        if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.TkbIdentity>() || !w.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(e)
+            || !w.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>()) return 0;
+        long type = (long)w.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(e).TkbType;
+        lock (TypeEchelons)
+        {
+            if (TypeEchelons.TryGetValue(type, out int cached)) return cached;
+            var db = w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>();
+            int ech = db != null && db.TryGetByType(type, out var t) && t?.GetDescriptor<Hrot.Map.Definitions.Tkb.TkbCompositionDef>() is { } comp
+                ? Hrot.Core.Tkb.StochasticUnitFill.EchelonOf(comp.Echelon) : 0;
+            TypeEchelons[type] = ech;
+            return ech;
+        }
     }
 
     /// <summary>The note after the resolution toggles: an UNSET resolution reads as physical.</summary>

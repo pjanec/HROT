@@ -210,6 +210,15 @@ namespace Hrot.AI.Behaviors.Brains
                 r.LastPos = at;
                 return;
             }
+            // ⭐ CE-2605 — riding a moving room (a train car, a lift, a ferry's deck: Aboard), no shift: the step is planned on the ground's mesh, which does
+            //   not know the frame (CE-5074), so it can lead out through an open door. 📐 ui's T17: a rider with no order stepped 1.9 m out of a stopped
+            //   car at 9.2 s and was left on the platform. His idle gestures go on (a man in a train may smoke); only the step is held.
+            if (world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>() && world.HasComponent<Fdp.Toolkit.Terrain.Aboard>(self))
+            {
+                r.NextAt = (SimInstant)(now + HeldRecheckSeconds);
+                r.LastPos = at;
+                return;
+            }
             var to = underFire ? UnderFire.Scoot(world, self, at, at, r.Moves, r.StillSince) : Shift(self, at, r.Anchor, prone, r.Moves, now, nervous);
             if (Flat(to - r.Anchor).Length() > TetherMetres) to = r.Anchor + Clamp(Flat(to - r.Anchor), TetherMetres);
             // ⭐ AQ103 C (step 3) — in cover, the step stays behind it: along to the nearest OTHER cover point within a step (facing the

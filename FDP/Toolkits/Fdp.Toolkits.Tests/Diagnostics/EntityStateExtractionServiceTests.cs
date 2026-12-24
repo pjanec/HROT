@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using Fdp.Toolkit.Combat.Components;
 using System.Linq;
 using System.Runtime.InteropServices;
 using Fdp.Core;
@@ -14,15 +15,10 @@ namespace Fdp.Toolkit.Diagnostics.Tests
     /// </summary>
     public sealed class EntityStateExtractionServiceTests : IDisposable
     {
-        // ── Test-only components (IDs 220-221 reserved for this test class) ──
-
-        [StructLayout(LayoutKind.Sequential)]
-        [ComponentId(220)]
-        private struct TestPosition { public float X; public float Y; }
-
-        [StructLayout(LayoutKind.Sequential)]
-        [ComponentId(221)]
-        private struct TestHealth { public int Max; }
+        // ⭐ CE-16024 — PRODUCTION components, not fixtures: SimTransform and Health. ⚠ 220 / 221 were
+        //   GlobalComponentIds.AnimationChannel / LookAtChannel — LIVE production ids this suite was
+        //   squatting on ("IDs 220-221 reserved for this test class" was no longer true). ⭐ The
+        //   assertions use nameof(), so they follow the type, and production Health keeps `Max`.
 
         // ── Fixture ───────────────────────────────────────────────────────────
 
@@ -33,8 +29,8 @@ namespace Fdp.Toolkit.Diagnostics.Tests
             ComponentTypeRegistry.Clear();
             _repo = new EntityRepository();
             _repo.RegisterComponent<NetworkIdentity>();
-            _repo.RegisterComponent<TestPosition>();
-            _repo.RegisterComponent<TestHealth>();
+            _repo.RegisterComponent<SimTransform>();
+            _repo.RegisterComponent<Health>();
         }
 
         public void Dispose() => _repo.Dispose();
@@ -43,8 +39,8 @@ namespace Fdp.Toolkit.Diagnostics.Tests
 
         private Entity CreateLiveEntity(
             int?         networkId = null,
-            TestPosition? pos       = null,
-            TestHealth?   hp        = null)
+            SimTransform? pos       = null,
+            Health?   hp        = null)
         {
             var e = _repo.CreateEntity();
             if (networkId.HasValue)
@@ -76,8 +72,8 @@ namespace Fdp.Toolkit.Diagnostics.Tests
         [Fact]
         public void CE4966_ABrokenEntity_IsListedWithItsError_TheRestAsUsual()
         {
-            CreateLiveEntity(networkId: 1, pos: new TestPosition { X = 1f });
-            var broken = CreateLiveEntity(networkId: 2, pos: new TestPosition { X = 2f });
+            CreateLiveEntity(networkId: 1, pos: new SimTransform { Position = new WorldPoint(1f, 0, 0f) });
+            var broken = CreateLiveEntity(networkId: 2, pos: new SimTransform { Position = new WorldPoint(2f, 0, 0f) });
             var serializer = new Fdp.Toolkit.Scenario.ScenarioSerializerBuilder("test").RegisterTranslator(new ThrowsFor(broken)).Build();
             var svc = new EntityStateExtractionService(_repo, serializer: serializer);
 
@@ -86,7 +82,7 @@ namespace Fdp.Toolkit.Diagnostics.Tests
             Assert.Equal(2, result.Count);
             var bad = result.Single(d => d.NetworkId == 2);
             Assert.Contains("missing MissionPlanQueue", bad.Error);
-            Assert.True(bad.Components.ContainsKey(nameof(TestPosition)));   // what reflection could read
+            Assert.True(bad.Components.ContainsKey(nameof(SimTransform)));   // what reflection could read
             Assert.Null(result.Single(d => d.NetworkId == 1).Error);
         }
 
@@ -147,8 +143,8 @@ namespace Fdp.Toolkit.Diagnostics.Tests
         {
             CreateLiveEntity(
                 networkId: 42,
-                pos: new TestPosition { X = 1, Y = 2 },
-                hp:  new TestHealth   { Max = 100 });
+                pos: new SimTransform { Position = new WorldPoint(1, 2, 0f) },
+                hp:  new Health { Max = 100 });
 
             var svc    = new EntityStateExtractionService(_repo);
             var result = svc.ExtractEntities();
@@ -156,8 +152,8 @@ namespace Fdp.Toolkit.Diagnostics.Tests
             Assert.Single(result);
             var dto = result[0];
             Assert.Equal(42L, dto.NetworkId);
-            Assert.True(dto.Components.ContainsKey(nameof(TestPosition)), "TestPosition should be in Components");
-            Assert.True(dto.Components.ContainsKey(nameof(TestHealth)),   "TestHealth should be in Components");
+            Assert.True(dto.Components.ContainsKey(nameof(SimTransform)), "SimTransform should be in Components");
+            Assert.True(dto.Components.ContainsKey(nameof(Health)),   "Health should be in Components");
         }
 
         [Fact]

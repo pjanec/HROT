@@ -209,6 +209,7 @@ namespace Fdp.Toolkit.Terrain
                 if (Height != null || BareHeight != null)
                     throw new InvalidOperationException($"Terrain '{Name}': give its ground as Insets OR as Height (+ BareHeight), not both (CE-5094).");
                 list = new TerrainInset[_insetsIn.Count];
+                bool same = _insetsIn is TerrainInset[];
                 for (int i = 0; i < list.Length; i++)
                 {
                     var s = _insetsIn[i] ?? throw new InvalidOperationException($"Terrain '{Name}': inset {i} is null.");
@@ -218,8 +219,10 @@ namespace Fdp.Toolkit.Terrain
                         if (_insetsIn.Count != 1) throw new InvalidOperationException($"Terrain '{Name}': a whole-terrain inset stands alone (CE-5094).");
                         s = Rehome(s);
                     }
+                    same &= ReferenceEquals(s, _insetsIn[i]);
                     list[i] = s;
                 }
+                if (same) list = (TerrainInset[])_insetsIn;   // ⭐ a copy that changed nothing keeps the SAME list: caches keyed on the ground (GroundKey) still hit
             }
             else if (Height is { } h)
                 list = new[] { Rehome(new TerrainInset { Whole = true, Height = h, BareHeight = BareHeight }) };
@@ -235,8 +238,15 @@ namespace Fdp.Toolkit.Terrain
         private TerrainInset Rehome(TerrainInset s)
         {
             var r = Rect;
-            return r.Valid ? s.Rehomed(new Vector2(r.MinX, r.MinY), new Vector2(r.MaxX, r.MaxY)) : s.Rehomed(s.Height.Origin, s.Height.Max);
+            Vector2 min = r.Valid ? new Vector2(r.MinX, r.MinY) : s.Height.Origin, max = r.Valid ? new Vector2(r.MaxX, r.MaxY) : s.Height.Max;
+            return s.Min == min && s.Max == max ? s : s.Rehomed(min, max);
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-5094</c> — the ground's IDENTITY for a cache keyed on it (it changes exactly when a grid changes): a one-grid terrain's grid (what <c>Height</c> was),
+        /// a terrain with insets its inset list (a copy that changed nothing keeps the same list), null for a flat terrain.
+        /// </summary>
+        public object? GroundKey => Insets switch { { Count: 0 } => null, { Count: 1 } one when one[0].Whole => one[0].Height, var many => many };
 
         /// <summary>The grid the ground rectangle snaps to: <see cref="Height"/>, or a given whole-terrain inset's.</summary>
         private TerrainHeightGrid? LegacyGrid => Height ?? (_insetsIn is { Count: 1 } l && l[0] is { Whole: true } w ? w.Height : null);

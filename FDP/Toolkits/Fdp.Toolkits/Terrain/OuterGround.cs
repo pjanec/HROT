@@ -16,6 +16,38 @@ namespace Fdp.Toolkit.Terrain
 
         public OuterGround(TerrainHeightGrid grid) => Grid = grid ?? throw new ArgumentNullException(nameof(grid));
 
+        private System.Collections.Generic.IReadOnlyList<Fdp.Toolkit.Navigation.CrossingLinks.RoadChain>? _roads;
+
+        /// <summary>⭐ <c>CE-5096</c> (B5 ③) — the terrain's road graph as polylines (<c>CrossingLinks.Chains</c>), for the outer mesh's crossing links; null = none
+        /// given. It travels with this object, so every copy of the world keeps it.</summary>
+        public System.Collections.Generic.IReadOnlyList<Fdp.Toolkit.Navigation.CrossingLinks.RoadChain>? Roads => _roads;
+
+        /// <summary>⭐ <c>CE-5096</c> (B5 ⑤) — the terrain's bridge rows (<c>terrain.json</c>), whose road segments are those of <see cref="Roads"/>: a crossing
+        /// link a fallen one carries is closed.</summary>
+        public System.Collections.Generic.IReadOnlyList<OverlayBridge>? Bridges { get; private set; }
+
+        /// <summary>Set ONCE, before the world is published (by the folder read).</summary>
+        public void AttachRoads(System.Collections.Generic.IReadOnlyList<Fdp.Toolkit.Navigation.CrossingLinks.RoadChain> roads,
+                                System.Collections.Generic.IReadOnlyList<OverlayBridge>? bridges = null)
+        {
+            if (System.Threading.Interlocked.CompareExchange(ref _roads, roads ?? throw new ArgumentNullException(nameof(roads)), null) != null)
+                throw new InvalidOperationException("The roads of this outer ground are already attached (set once).");
+            Bridges = bridges;
+        }
+
+        private System.Collections.Generic.IReadOnlyList<Vector2[]>? _builtUp;
+
+        /// <summary>⭐ <c>CE-5096</c> (B5 ④, G9) — the BUILT-UP areas out on the outer (rings; the buildings no inset holds): the coarse mesh closes them to wheels
+        /// off the streets. Null = none. The world file's <c>builtup</c> features.</summary>
+        public System.Collections.Generic.IReadOnlyList<Vector2[]>? BuiltUp => _builtUp;
+
+        /// <summary>Set ONCE, before the world is published (by the parser).</summary>
+        public void AttachBuiltUp(System.Collections.Generic.IReadOnlyList<Vector2[]> areas)
+        {
+            if (System.Threading.Interlocked.CompareExchange(ref _builtUp, areas ?? throw new ArgumentNullException(nameof(areas)), null) != null)
+                throw new InvalidOperationException("The built-up areas of this outer ground are already attached (set once).");
+        }
+
         /// <summary>The seam's width (m): one outer cell outside the fine rectangle.</summary>
         public float SeamM => Grid.CellSize;
 

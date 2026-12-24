@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using Xunit;
 using Fdp.Core;
 
@@ -73,99 +74,99 @@ namespace Fdp.Tests
         public void AddComponent_RecordsAndPlaysback()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             using var ecb = new EntityCommandBuffer();
             
             var entity = repo.CreateEntity();
             
             // Record add
-            ecb.AddComponent(entity, new Position { X = 10, Y = 20, Z = 30 });
+            ecb.AddComponent(entity, new SimTransform { Position = new WorldPoint(10f, 20f, 30f) });
             
-            Assert.False(repo.HasUnmanagedComponent<Position>(entity)); // Not added yet
+            Assert.False(repo.HasUnmanagedComponent<SimTransform>(entity)); // Not added yet
             
             // Playback
             ecb.Playback(repo);
             
-            Assert.True(repo.HasUnmanagedComponent<Position>(entity)); // Now added
-            ref readonly var pos = ref repo.GetComponentRO<Position>(entity);
-            Assert.Equal(10f, pos.X);
-            Assert.Equal(20f, pos.Y);
-            Assert.Equal(30f, pos.Z);
+            Assert.True(repo.HasUnmanagedComponent<SimTransform>(entity)); // Now added
+            ref readonly var pos = ref repo.GetComponentRO<SimTransform>(entity);
+            Assert.Equal(10f, pos.Position.X);
+            Assert.Equal(20f, pos.Position.Y);
+            Assert.Equal(30f, pos.Position.Z);
         }
         
         [Fact]
         public void SetComponent_RecordsAndPlaysback()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             using var ecb = new EntityCommandBuffer();
             
             var entity = repo.CreateEntity();
-            repo.AddComponent(entity, new Position { X = 1, Y = 2, Z = 3 });
+            repo.AddComponent(entity, new SimTransform { Position = new WorldPoint(1f, 2f, 3f) });
             
             // Record set
-            ecb.SetComponent(entity, new Position { X = 100, Y = 200, Z = 300 });
+            ecb.SetComponent(entity, new SimTransform { Position = new WorldPoint(100f, 200f, 300f) });
             
-            ref readonly var oldPos = ref repo.GetComponentRO<Position>(entity);
-            Assert.Equal(1f, oldPos.X); // Still old value
+            ref readonly var oldPos = ref repo.GetComponentRO<SimTransform>(entity);
+            Assert.Equal(1f, oldPos.Position.X); // Still old value
             
             // Playback
             ecb.Playback(repo);
             
-            ref readonly var newPos = ref repo.GetComponentRO<Position>(entity);
-            Assert.Equal(100f, newPos.X);
-            Assert.Equal(200f, newPos.Y);
-            Assert.Equal(300f, newPos.Z);
+            ref readonly var newPos = ref repo.GetComponentRO<SimTransform>(entity);
+            Assert.Equal(100f, newPos.Position.X);
+            Assert.Equal(200f, newPos.Position.Y);
+            Assert.Equal(300f, newPos.Position.Z);
         }
         
         [Fact]
         public void RemoveComponent_RecordsAndPlaysback()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             using var ecb = new EntityCommandBuffer();
             
             var entity = repo.CreateEntity();
-            repo.AddComponent(entity, new Position { X = 10, Y = 20, Z = 30 });
+            repo.AddComponent(entity, new SimTransform { Position = new WorldPoint(10f, 20f, 30f) });
             
             // Record remove
-            ecb.RemoveComponent<Position>(entity);
+            ecb.RemoveComponent<SimTransform>(entity);
             
-            Assert.True(repo.HasUnmanagedComponent<Position>(entity)); // Still has it
+            Assert.True(repo.HasUnmanagedComponent<SimTransform>(entity)); // Still has it
             
             // Playback
             ecb.Playback(repo);
             
-            Assert.False(repo.HasUnmanagedComponent<Position>(entity)); // Now removed
+            Assert.False(repo.HasUnmanagedComponent<SimTransform>(entity)); // Now removed
         }
         
         [Fact]
         public void MultipleOperations_PlaybackInOrder()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             
             using var ecb = new EntityCommandBuffer();
             
             // Record complex sequence
             var e1 = repo.CreateEntity();
-            ecb.AddComponent(e1, new Position { X = 1, Y = 2, Z = 3 });
-            ecb.AddComponent(e1, new Velocity { X = 10, Y = 20, Z = 30 });
+            ecb.AddComponent(e1, new SimTransform { Position = new WorldPoint(1f, 2f, 3f) });
+            ecb.AddComponent(e1, new SimVelocity { Linear = new Vector3(10f, 20f, 30f) });
             
             var e2 = repo.CreateEntity();
-            ecb.AddComponent(e2, new Position { X = 100, Y = 200, Z = 300 });
+            ecb.AddComponent(e2, new SimTransform { Position = new WorldPoint(100f, 200f, 300f) });
             ecb.DestroyEntity(e2);
             
             // Playback
             ecb.Playback(repo);
             
             // E1 should have both components
-            Assert.True(repo.HasUnmanagedComponent<Position>(e1));
-            Assert.True(repo.HasUnmanagedComponent<Velocity>(e1));
+            Assert.True(repo.HasUnmanagedComponent<SimTransform>(e1));
+            Assert.True(repo.HasUnmanagedComponent<SimVelocity>(e1));
             
             // E2 should be destroyed
             Assert.False(repo.IsAlive(e2));
@@ -212,13 +213,13 @@ namespace Fdp.Tests
         public void CreateEntity_WithPlaceholder_RemapsOnPlayback()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             using var ecb = new EntityCommandBuffer();
             
             // Create entity via ECB (returns placeholder)
             Entity placeholder = ecb.CreateEntity();
-            ecb.AddComponent(placeholder, new Position { X = 42, Y = 0, Z = 0 });
+            ecb.AddComponent(placeholder, new SimTransform { Position = new WorldPoint(42f, 0f, 0f) });
             
             // Placeholder has negative index
             Assert.True(placeholder.Index < 0);
@@ -227,11 +228,11 @@ namespace Fdp.Tests
             ecb.Playback(repo);
             
             // A real entity should be created with the component
-            var realEntity = repo.Query().With<Position>().Build().FirstOrNull();
+            var realEntity = repo.Query().With<SimTransform>().Build().FirstOrNull();
             Assert.False(realEntity.IsNull);
             
-            ref readonly var pos = ref repo.GetComponentRO<Position>(realEntity);
-            Assert.Equal(42f, pos.X);
+            ref readonly var pos = ref repo.GetComponentRO<SimTransform>(realEntity);
+            Assert.Equal(42f, pos.Position.X);
         }
         
         [Fact]
@@ -242,7 +243,7 @@ namespace Fdp.Tests
             // Playback MUST be done on the main thread
             
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             using var ecb1 = new EntityCommandBuffer();
             using var ecb2 = new EntityCommandBuffer();
@@ -270,7 +271,7 @@ namespace Fdp.Tests
         public void LargeBuffer_HandlesResize()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             using var ecb = new EntityCommandBuffer(initialCapacity: 64); // Start small
             
@@ -278,7 +279,7 @@ namespace Fdp.Tests
             for (int i = 0; i < 1000; i++)
             {
                 var e = new Entity(i, 1); // Fake entity
-                ecb.AddComponent(e, new Position { X = i, Y = i * 2, Z = i * 3 });
+                ecb.AddComponent(e, new SimTransform { Position = new WorldPoint(i, (float)(i * 2), (float)(i * 3)) });
             }
             
             Assert.True(ecb.Size > 64); // Buffer resized

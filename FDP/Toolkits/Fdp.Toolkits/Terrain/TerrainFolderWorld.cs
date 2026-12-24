@@ -30,6 +30,18 @@ namespace Fdp.Toolkit.Terrain
             string text = Fdp.Core.ProgressStream.ReadAllText(worldPath);
             var assets = TerrainAssets.ForFolder(folder);
             var world = TerrainWorldParser.Parse(text, terrainName, assets, groundOf: null, carveOwnGround: true);   // ⭐ CE-11122 (R-11028) — the terrain's own ground shapes carved
+            // ⭐ CE-5096 (B5 ③) — a sparse terrain's roads travel with its outer ground: the outer mesh's crossing links follow them. Read here, the one folder → world
+            //   step, so a load and the importer's prefill bake the same links (and so the same tile keys)
+            if (world.Outer is { } outer && definition.RoadNetworks.Count > 0)
+            {
+                string roadPath = Path.GetFullPath(Path.Combine(folder, definition.RoadNetworks[0]));
+                if (File.Exists(roadPath))
+                {
+                    var blob = global::CarKinem.Road.RoadNetworkLoader.LoadFromJson(roadPath);
+                    try { outer.AttachRoads(Fdp.Toolkit.Navigation.CrossingLinks.Chains(in blob), definition.Bridges); }
+                    finally { blob.Dispose(); }
+                }
+            }
             return BaseFeatures.Expand(world, text, assets, TerrainRecipe.RootsFor(folder));   // ⭐ CE-13038 (V-3, VT-8) — its declared features (a trench, a bridge …) expanded here, nothing stored
         }
 

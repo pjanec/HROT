@@ -1,4 +1,7 @@
 using System;
+using Fdp.Toolkit.Behavior.Devices;
+using Fdp.Toolkit.Combat.Components;
+using Fdp.Toolkit.Spatial.Eqs;
 using System.Reflection;
 using Fdp.Core;
 using Fdp.Core.Internal;
@@ -14,25 +17,19 @@ namespace Fdp.Core.Tests
     /// </summary>
     public class PureReadsTests
     {
-        [ComponentId(481)]
-        public sealed class PureManaged { public int Value; }
-
-        [ComponentId(482)]
-        public struct PureUnmanaged { public int Value; }
-
-        [ComponentId(483)]
-        public struct PureSingleton { public int Value; }
-
+        // ⭐ CE-16024 — PRODUCTION components, not fixtures: the managed record DeviceParams and the
+        //   unmanaged WeaponState / EqsContextPoints. Nothing here MUTATES the managed object (the
+        //   GetComponentRW site only reads it), so an init-only record is faithful.
         /// <summary>A world with one managed + one unmanaged component, advanced two ticks so a stamp with the current version is distinguishable.</summary>
         private static (EntityRepository Repo, Entity E, uint Baseline) Make()
         {
             var repo = new EntityRepository();
-            repo.RegisterManagedComponent<PureManaged>();
-            repo.RegisterComponent<PureUnmanaged>();
+            repo.RegisterManagedComponent<DeviceParams>();
+            repo.RegisterComponent<WeaponState>();
             var e = repo.CreateEntity();
-            repo.SetManagedComponent(e, new PureManaged { Value = 7 });
-            repo.AddComponent(e, new PureUnmanaged { Value = 9 });
-            repo.SetSingletonUnmanaged(new PureSingleton { Value = 5 });
+            repo.SetManagedComponent(e, new DeviceParams { Json = "7" });
+            repo.AddComponent(e, new WeaponState { Ammo = 9 });
+            repo.SetSingletonUnmanaged(new EqsContextPoints { Count = 5 });
             repo.Tick();
             repo.Tick();
             return (repo, e, repo.GlobalVersion - 1);   // a stamp with the CURRENT GlobalVersion is > Baseline; nothing earlier is
@@ -41,7 +38,7 @@ namespace Fdp.Core.Tests
         private static uint SingletonVersion(EntityRepository repo)
         {
             var arr = (Array)typeof(EntityRepository).GetField("_singletons", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(repo)!;
-            var table = (ComponentTable<PureSingleton>)arr.GetValue(ComponentType<PureSingleton>.ID)!;
+            var table = (ComponentTable<EqsContextPoints>)arr.GetValue(ComponentType<EqsContextPoints>.ID)!;
             return table.GetVersionForEntity(0);
         }
 
@@ -53,9 +50,9 @@ namespace Fdp.Core.Tests
             {
                 for (int i = 0; i < 1000; i++)
                 {
-                    Assert.Equal(7, UnsafeShim.GetManagedROPure<PureManaged>(repo, e).Value);
+                    Assert.Equal("7", UnsafeShim.GetManagedROPure<DeviceParams>(repo, e).Json);
                 }
-                Assert.False(repo.HasComponentChanged(typeof(PureManaged), baseline));
+                Assert.False(repo.HasComponentChanged(typeof(DeviceParams), baseline));
             }
         }
 
@@ -65,9 +62,9 @@ namespace Fdp.Core.Tests
             var (repo, e, baseline) = Make();
             using (repo)
             {
-                Assert.False(repo.HasComponentChanged(typeof(PureManaged), baseline));
-                _ = repo.GetComponentRW<PureManaged>(e).Value;   // the path GetComponent takes when the switch is OFF
-                Assert.True(repo.HasComponentChanged(typeof(PureManaged), baseline));
+                Assert.False(repo.HasComponentChanged(typeof(DeviceParams), baseline));
+                _ = repo.GetComponentRW<DeviceParams>(e).Json;   // the path GetComponent takes when the switch is OFF
+                Assert.True(repo.HasComponentChanged(typeof(DeviceParams), baseline));
             }
         }
 
@@ -78,8 +75,8 @@ namespace Fdp.Core.Tests
             var (repo, e, baseline) = Make();
             using (repo)
             {
-                _ = repo.GetComponent<PureManaged>(e);
-                Assert.True(repo.HasComponentChanged(typeof(PureManaged), baseline));
+                _ = repo.GetComponent<DeviceParams>(e);
+                Assert.True(repo.HasComponentChanged(typeof(DeviceParams), baseline));
             }
         }
 
@@ -90,12 +87,12 @@ namespace Fdp.Core.Tests
             var (repo, e, baseline) = Make();
             using (repo)
             {
-                _ = repo.GetComponent<PureManaged>(e);
-                _ = repo.GetComponentRO<PureManaged>(e);
-                repo.TryGetComponent<PureManaged>(e, out _);
-                repo.TryGetComponent<PureUnmanaged>(e, out _);
-                Assert.False(repo.HasComponentChanged(typeof(PureManaged), baseline));
-                Assert.False(repo.HasComponentChanged(typeof(PureUnmanaged), baseline));
+                _ = repo.GetComponent<DeviceParams>(e);
+                _ = repo.GetComponentRO<DeviceParams>(e);
+                repo.TryGetComponent<DeviceParams>(e, out _);
+                repo.TryGetComponent<WeaponState>(e, out _);
+                Assert.False(repo.HasComponentChanged(typeof(DeviceParams), baseline));
+                Assert.False(repo.HasComponentChanged(typeof(WeaponState), baseline));
             }
         }
 
@@ -107,14 +104,14 @@ namespace Fdp.Core.Tests
             {
                 for (int i = 0; i < 1000; i++)
                 {
-                    Assert.True(repo.TryGetComponentPure<PureManaged>(e, out var m));
-                    Assert.Equal(7, m.Value);
-                    Assert.True(repo.TryGetComponentPure<PureUnmanaged>(e, out var u));
-                    Assert.Equal(9, u.Value);
+                    Assert.True(repo.TryGetComponentPure<DeviceParams>(e, out var m));
+                    Assert.Equal("7", m.Json);
+                    Assert.True(repo.TryGetComponentPure<WeaponState>(e, out var u));
+                    Assert.Equal(9, u.Ammo);
                 }
-                Assert.False(repo.HasComponentChanged(typeof(PureManaged), baseline));
-                Assert.False(repo.HasComponentChanged(typeof(PureUnmanaged), baseline));
-                Assert.False(repo.TryGetComponentPure<PureManaged>(repo.CreateEntity(), out _));
+                Assert.False(repo.HasComponentChanged(typeof(DeviceParams), baseline));
+                Assert.False(repo.HasComponentChanged(typeof(WeaponState), baseline));
+                Assert.False(repo.TryGetComponentPure<DeviceParams>(repo.CreateEntity(), out _));
             }
         }
 
@@ -125,8 +122,8 @@ namespace Fdp.Core.Tests
             var (repo, e, baseline) = Make();
             using (repo)
             {
-                repo.TryGetComponent<PureUnmanaged>(e, out _);
-                Assert.True(repo.HasComponentChanged(typeof(PureUnmanaged), baseline));
+                repo.TryGetComponent<WeaponState>(e, out _);
+                Assert.True(repo.HasComponentChanged(typeof(WeaponState), baseline));
             }
         }
 
@@ -138,7 +135,7 @@ namespace Fdp.Core.Tests
             {
                 uint before = SingletonVersion(repo);
                 for (int i = 0; i < 1000; i++)
-                    Assert.Equal(5, repo.GetSingletonUnmanagedRO<PureSingleton>().Value);
+                    Assert.Equal(5, repo.GetSingletonUnmanagedRO<EqsContextPoints>().Count);
                 Assert.Equal(before, SingletonVersion(repo));
             }
         }
@@ -147,9 +144,9 @@ namespace Fdp.Core.Tests
         public void PureManagedRead_OfAnUnallocatedChunk_AllocatesNothing_AndYieldsNull()
         {
             using var repo = new EntityRepository();
-            repo.RegisterManagedComponent<PureManaged>();
+            repo.RegisterManagedComponent<DeviceParams>();
             var e = repo.CreateEntity();   // no managed component ever set: the chunk is not allocated
-            Assert.Null(UnsafeShim.GetManagedROPure<PureManaged>(repo, e));
+            Assert.Null(UnsafeShim.GetManagedROPure<DeviceParams>(repo, e));
         }
 
         [Fact]
@@ -163,9 +160,9 @@ namespace Fdp.Core.Tests
                 {
                     for (int i = 0; i < 10_000; i++)
                     {
-                        sink += UnsafeShim.GetManagedROPure<PureManaged>(repo, e).Value;
-                        repo.TryGetComponentPure<PureUnmanaged>(e, out var u); sink += u.Value;
-                        sink += repo.GetSingletonUnmanagedRO<PureSingleton>().Value;
+                        sink += UnsafeShim.GetManagedROPure<DeviceParams>(repo, e).Json.Length;
+                        repo.TryGetComponentPure<WeaponState>(e, out var u); sink += u.Ammo;
+                        sink += repo.GetSingletonUnmanagedRO<EqsContextPoints>().Count;
                     }
                 }
                 Loop();   // warm: JIT, delegate binding

@@ -29,7 +29,14 @@ public static class HomeRunwayOps
     /// <summary>Does <paramref name="e"/>'s type take off and land on a runway, in a world that can hold a home runway?</summary>
     public static bool Applies(EntityRepository w, Entity e)
         => w.IsAlive(e) && w.IsComponentTypeRegistered<HomeRunway>()
-           && Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(w, e, out var t) && RunwayChecks.UsesRunway(t, out _);
+           && Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(w, e, out var t)
+           && (RunwayChecks.UsesRunway(t, out _)
+               || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.LocomotionDto>() is { Class: Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });   // ⭐ CE-6630 — a helicopter too: Return to base fits it and needs a home (found walking T19)
+
+    /// <summary>⭐ CE-6630 (found walking tutorial T19) — the runways a home can name: the terrain's AND the framed ones (a carrier's flight deck, CE-14008), posed where
+    /// their ships are now — the same list the air step and EQS read (<c>FramePoses.RunwaysWith</c>). The terrain's own list when there is no deck.</summary>
+    public static IReadOnlyList<TerrainRunway> Runways(EntityRepository w, TerrainWorld terrain)
+        => Fdp.Toolkit.Terrain.FramePoses.Of(w, terrain.FrameAssets).RunwaysWith(terrain.Runways);
 
     public static HomeRunway Read(EntityRepository w, Entity e) => w.HasComponent<HomeRunway>(e) ? w.GetComponentRO<HomeRunway>(e) : default;
 
@@ -49,10 +56,10 @@ public static class HomeRunwayOps
     }
 
     /// <summary>The runway <paramref name="home"/> names among the terrain's, or null.</summary>
-    public static TerrainRunway? Find(TerrainWorld? terrain, in HomeRunway home)
+    public static TerrainRunway? Find(TerrainWorld? terrain, in HomeRunway home, EntityRepository? w = null)
     {
         if (terrain is null || !home.IsSet) return null;
-        var runways = terrain.Runways;
+        var runways = w is null ? terrain.Runways : Runways(w, terrain);   // ⭐ CE-6630 — a deck's runway too
         for (int i = 0; i < runways.Count; i++)
             if (runways[i].Matches(new Vector2(home.RunwayA.X, home.RunwayA.Y), new Vector2(home.RunwayB.X, home.RunwayB.Y))) return runways[i];
         return null;

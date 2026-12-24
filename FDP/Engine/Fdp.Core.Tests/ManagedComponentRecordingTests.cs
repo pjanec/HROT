@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using Xunit;
 using Fdp.Core;
+using Fdp.Toolkit.Behavior.Devices;
 using Fdp.Core.FlightRecorder;
 using MessagePack;
 
@@ -21,17 +22,10 @@ namespace Fdp.Tests
             try { File.Delete(_testFilePath); } catch {}
         }
 
-        // Test class for managed component
-        [MessagePackObject]
-        [ComponentId(229)]
-        public record SquadName
-        {
-            [Key(0)]
-            public string? Name { get; set; }
-        }
-
-        [ComponentId(254)]
-        public struct CE2397Pos { public float X; }
+        // ⭐ CE-16024 — PRODUCTION components, not fixtures: the managed one is DeviceParams (one
+        //   init-only string, [DataPolicy(NoScenario)] ⇒ RECORDED), the unmanaged one is SimTransform.
+        //   ⚠ This is an ALLOCATION rail (CE-2397): the substituted types are wider, so it was re-run
+        //   and the per-frame budget still holds. Name → Json, X → Position.X.
 
         /// <summary>⭐ CE-2397 — a delta that changes managed AND unmanaged components records with almost no garbage — also the first
         /// delta after a keyframe — and plays back the same values. ✅ Red-proof: a new T?[16384] per managed chunk again (or dropping the
@@ -40,17 +34,17 @@ namespace Fdp.Tests
         public void CE2397_ADeltaAfterAKeyframe_AllocatesAlmostNothing_AndPlaysBack()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<SquadName>();
-            repo.RegisterComponent<CE2397Pos>();
+            repo.RegisterComponent<DeviceParams>();
+            repo.RegisterComponent<SimTransform>();
             var ents = new Entity[40];
             for (int i = 0; i < ents.Length; i++)
             {
                 ents[i] = repo.CreateEntity();
-                repo.AddManagedComponent(ents[i], new SquadName { Name = "n" + i });
-                repo.AddComponent(ents[i], new CE2397Pos { X = i });
+                repo.AddManagedComponent(ents[i], new DeviceParams { Json = "n" + i });
+                repo.AddComponent(ents[i], new SimTransform { Position = new WorldPoint(i, 0f, 0f) });
             }
-            var names = new SquadName[ents.Length];
-            for (int i = 0; i < names.Length; i++) names[i] = new SquadName { Name = "m" + i };   // built before any measuring
+            var names = new DeviceParams[ents.Length];
+            for (int i = 0; i < names.Length; i++) names[i] = new DeviceParams { Json = "m" + i };   // built before any measuring
 
             var recorder = new Fdp.Core.FlightRecorder.RecorderSystem();
             var frames = new System.Collections.Generic.List<byte[]>();
@@ -69,7 +63,7 @@ namespace Fdp.Tests
                 for (int i = 0; i < ents.Length; i++)
                 {
                     repo.SetManagedComponent(ents[i], names[i]);
-                    repo.GetComponentRW<CE2397Pos>(ents[i]).X = 100 * round + i;
+                    repo.GetComponentRW<SimTransform>(ents[i]).Position.X = 100 * round + i;
                 }
                 long before = GC.GetAllocatedBytesForCurrentThread();
                 recorder.RecordDeltaFrame(repo, prev, w, 0L);
@@ -79,8 +73,8 @@ namespace Fdp.Tests
             Assert.True(allocated < 16 * 1024, $"a steady delta after a keyframe allocated {allocated / 1024} KB");
 
             using var replay = new EntityRepository();
-            replay.RegisterComponent<SquadName>();
-            replay.RegisterComponent<CE2397Pos>();
+            replay.RegisterComponent<DeviceParams>();
+            replay.RegisterComponent<SimTransform>();
             var playback = new Fdp.Core.FlightRecorder.PlaybackSystem();
             foreach (var f in frames.GetRange(frames.Count - 2, 2))
             {
@@ -89,8 +83,8 @@ namespace Fdp.Tests
             }
             for (int i = 0; i < ents.Length; i++)
             {
-                Assert.Equal("m" + i, replay.GetComponentRO<SquadName>(ents[i]).Name);
-                Assert.Equal(200f + i, replay.GetComponentRO<CE2397Pos>(ents[i]).X);
+                Assert.Equal("m" + i, replay.GetComponentRO<DeviceParams>(ents[i]).Json);
+                Assert.Equal(200f + i, replay.GetComponentRO<SimTransform>(ents[i]).Position.X);
             }
         }
 
@@ -99,7 +93,7 @@ namespace Fdp.Tests
         {
             // Arrange
             using var repo = new EntityRepository();
-            repo.RegisterComponent<SquadName>();
+            repo.RegisterComponent<DeviceParams>();
             
             var e = repo.CreateEntity();
             
@@ -110,14 +104,14 @@ namespace Fdp.Tests
                 repo.Tick();
                 
                 // Then add component
-                repo.AddManagedComponent(e, new SquadName { Name = "Alpha" });
+                repo.AddManagedComponent(e, new DeviceParams { Json = "Alpha" });
                 
                 recorder.CaptureKeyframe(repo, DateTime.UtcNow.Ticks, blocking: true);
             }
             
             // Replay
             using var replayRepo = new EntityRepository();
-            replayRepo.RegisterComponent<SquadName>();
+            replayRepo.RegisterComponent<DeviceParams>();
             
             using (var reader = new RecordingReader(_testFilePath))
             {
@@ -125,10 +119,10 @@ namespace Fdp.Tests
             }
             
             // Assert
-            Assert.True(replayRepo.HasManagedComponent<SquadName>(e), "Managed component should be restored");
-            var comp = replayRepo.GetComponentRO<SquadName>(e);
+            Assert.True(replayRepo.HasManagedComponent<DeviceParams>(e), "Managed component should be restored");
+            var comp = replayRepo.GetComponentRO<DeviceParams>(e);
             Assert.NotNull(comp);
-            Assert.Equal("Alpha", comp.Name);
+            Assert.Equal("Alpha", comp.Json);
         }
     }
 }

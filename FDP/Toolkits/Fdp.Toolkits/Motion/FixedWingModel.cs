@@ -69,6 +69,7 @@ namespace Fdp.Toolkit.Motion
                 var path = PathOf(f);
                 if (path != null && path.IntentId == intent.IntentId && path.Points.Length > 0)
                 {
+                    if (path.IsDisplay) { FlyDisplay(ref f, in intent, in p, path, dt); return; }   // ⭐ CE-19000 — a line checked against the ground when it was built: no recovery reflex takes the stick in a loop
                     // ⭐ CE-10001 (AC-4) — GCAS in route mode: the floor from the leg's height; while it holds the stick the route's place
                     //   still advances (so the path is rejoined about where the recovery left it)
                     ref var fol = ref AirFollowers.Of(ref f);

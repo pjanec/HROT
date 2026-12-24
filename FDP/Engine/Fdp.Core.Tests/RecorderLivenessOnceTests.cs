@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Numerics;
 using Fdp.Core;
 using Fdp.Core.FlightRecorder;
 using Xunit;
@@ -15,7 +16,7 @@ namespace Fdp.Tests
     /// </summary>
     public class RecorderLivenessOnceTests
     {
-        // the recorder suite's own components (RecorderDeltaLogicTests: [ComponentId] 220 / 221)
+        // ⭐ CE-16024 — the production components (SimTransform / SimVelocity), not fixtures
 
         private static List<byte[]> Record(bool once)
         {
@@ -24,16 +25,16 @@ namespace Fdp.Tests
             try
             {
                 using var repo = new EntityRepository();
-                repo.RegisterComponent<RecorderDeltaLogicTests.Position>();
-                repo.RegisterComponent<RecorderDeltaLogicTests.Velocity>();
+                repo.RegisterComponent<SimTransform>();
+                repo.RegisterComponent<SimVelocity>();
                 var recorder = new RecorderSystem { MinRecordableId = 10, EntityFilter = e => e.Index % 7 != 0 };
                 var rng = new Random(2416);
                 var live = new List<Entity>();
                 for (int i = 0; i < 400; i++)
                 {
                     var e = repo.CreateEntity();
-                    repo.AddComponent(e, new RecorderDeltaLogicTests.Position { X = i, Y = i * 0.5f });
-                    if (i % 3 == 0) repo.AddComponent(e, new RecorderDeltaLogicTests.Velocity { VX = i });
+                    repo.AddComponent(e, new SimTransform { Position = new WorldPoint(i, i * 0.5f, 0f) });
+                    if (i % 3 == 0) repo.AddComponent(e, new SimVelocity { Linear = new Vector3(i, 0f, 0f) });
                     live.Add(e);
                 }
                 var frames = new List<byte[]>();
@@ -41,9 +42,9 @@ namespace Fdp.Tests
                 for (int f = 0; f < 12; f++)
                 {
                     repo.Tick();
-                    for (int k = 0; k < 30; k++) repo.GetComponentRW<RecorderDeltaLogicTests.Position>(live[rng.Next(live.Count)]).X += 1;
+                    for (int k = 0; k < 30; k++) repo.GetComponentRW<SimTransform>(live[rng.Next(live.Count)]).Position.X += 1;
                     for (int k = 0; k < 5 && live.Count > 0; k++) { int j = rng.Next(live.Count); repo.DestroyEntity(live[j]); live.RemoveAt(j); }
-                    for (int k = 0; k < 4; k++) { var e = repo.CreateEntity(); repo.AddComponent(e, new RecorderDeltaLogicTests.Position { X = -k }); live.Add(e); }
+                    for (int k = 0; k < 4; k++) { var e = repo.CreateEntity(); repo.AddComponent(e, new SimTransform { Position = new WorldPoint(-k, 0f, 0f) }); live.Add(e); }
                     using var ms = new MemoryStream();
                     using (var w = new BinaryWriter(ms, System.Text.Encoding.UTF8, leaveOpen: true))
                     {

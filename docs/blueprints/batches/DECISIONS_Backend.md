@@ -16,7 +16,7 @@ driving down to the estuary and back up the bed (967 m for an 80 m crossing at t
 | how does a vehicle get from the bank to a ford's bed? | **the importer cuts the bank of a SHALLOW body (≤ 1.5 m, the deepest ford band) at 1 : 3** (18.4°, under the 20° grade) instead of 1 : 1 — cut, never raised (CE-5069); deep reaches keep the cut bank; an authored per-body `bankSlope` overrides. Owner: the importer (terrain, Water_And_Boats §3a). Coast re-imports (goldens near the ford move) | if a ford should be a PLACE (a graded approach only where a road or an author says), not every shallow reach — then the slope is authored per body / per stretch and coast's ford reach gets it explicitly |
 | — rejected | building V-2 anyway (coast's ford unreachable, every `vf-*` F row fails) · relaxing the vehicle grade at banks (the step refuses the climb anyway) · ford links down the bank · grading the bank in the vehicle bake only (the planner and the step would disagree about the ground) | |
 
-## CE-3837 + CE-3815 — vehicles in water (fords, brooks, amphibians): three questions · `2026-12-24` · ⏳ **OPEN — the design proceeds on the leans; say if any should change** ([DESIGN_Vehicles_In_Water](../../designs/naval/DESIGN_Vehicles_In_Water.md) §10)
+## CE-3837 + CE-3815 — vehicles in water (fords, brooks, amphibians): three questions · `2026-12-24` · ✅ **DECIDED `2026-12-24` by the user: all three leans** (*"yes to your leans"*): VW-6a an amphibian swims deep water without an order · VW-13 a capable vehicle uses a road ford without an order (as a brook) · VW-4 the per-type fording depths below ([DESIGN_Vehicles_In_Water](../../designs/naval/DESIGN_Vehicles_In_Water.md) §10)
 
 | # | the question | ⭐ lean | what changes the lean |
 |---|---|---|---|

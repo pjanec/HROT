@@ -25,6 +25,9 @@ public sealed class FormDetailsView : IDetailsViewInstance
     /// <summary>The one view (rails, the panel probe).</summary>
     public FormView View => _view;
 
+    /// <summary>⭐ CE-18026 — the form this view draws, so the panel can name each field it publishes a rectangle for.</summary>
+    public FormDecl Form => _form;
+
     /// <summary>§2.4 — the ONE editable rule: not on a recording (the run state, or a world replaying).</summary>
     public static bool Editable(VariableRunState mode, EntityRepository world)
         => mode != VariableRunState.Replay && !Fdp.Toolkit.Replay.ReplayState.IsActive(world);

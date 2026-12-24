@@ -1,0 +1,70 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - docs/designs/naval/DESIGN_Vehicles_In_Water.md section 10 (CE-3852; R-3132/R-3133: a brook is crossed without an order by a type deep enough). R-3130: realism rows strict.",
+ "runFor": 180,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) the tank reaches (92, 800) within 6 m before 60 s",
+   "on": "near",
+   "who": "Tank",
+   "point": [
+    92,
+    800
+   ],
+   "within": 6,
+   "before": 60
+  },
+  {
+   "name": "(F2) the pickup reaches (100, 800) within 6 m before 60 s",
+   "on": "near",
+   "who": "Pickup",
+   "point": [
+    100,
+    800
+   ],
+   "within": 6,
+   "before": 60
+  },
+  {
+   "name": "(F3) the tank is in the brook on the way (it crosses, it does not go round)",
+   "on": "land",
+   "who": "Tank",
+   "is": "water"
+  },
+  {
+   "name": "(F4) the pickup is in the brook on the way",
+   "on": "land",
+   "who": "Pickup",
+   "is": "water"
+  },
+  {
+   "name": "(R1) no vehicle stands in the brook 15 s on end (stuck in it)",
+   "never": {
+    "on": "land",
+    "who": "Tank",
+    "is": "water",
+    "for": 15
+   }
+  },
+  {
+   "name": "(R2) the pickup never stands in the brook 15 s on end",
+   "never": {
+    "on": "land",
+    "who": "Pickup",
+    "is": "water",
+    "for": 15
+   }
+  },
+  {
+   "name": "(F5) the motorcycle reaches (108, 800) within 8 m before 170 s - across where the brook is no deeper than its 0.3 m, or round",
+   "on": "near",
+   "who": "Motorcycle",
+   "point": [
+    108,
+    800
+   ],
+   "within": 8,
+   "before": 170
+  }
+ ]
+}

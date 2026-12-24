@@ -42,6 +42,8 @@ namespace Hrot.NED.Messages
         OpeningRequest  = 15,
         // ⭐ CE-4670 (VA-3, §6b) — a station's light switch (target = the vehicle, actor = who switched; applied by the dtVehicleLights owner).
         LightsRequest   = 16,
+        // ⭐ CE-19001 (docs/designs/air-show/DESIGN_Air_Show.md) — switch an entity's coloured display smoke (target = the entity, actor = who switched; applied by the node that moves it)
+        DisplaySmoke    = 17,
     }
 
     /// <summary>⭐ The <see cref="EInteractionKind.Door"/> case: what the actor does to the door.</summary>
@@ -242,6 +244,15 @@ namespace Hrot.NED.Messages
         public byte Discipline;
     }
 
+    /// <summary>⭐ CE-19001 — the <see cref="EInteractionKind.DisplaySmoke"/> case: on or off, and the colour (0xRRGGBBAA; 0 = the entity's own).</summary>
+    [DdsStruct]
+    [DdsIdlFile("hrot-sim-msgs")]
+    public partial struct DisplaySmokeInteractionPayload
+    {
+        public byte On;
+        public uint Rgba;
+    }
+
     /// <summary>⭐ CE-3235 — the <see cref="EInteractionKind.PickUpGrant"/> case (target = the man): what he now holds.</summary>
     [DdsStruct]
     [DdsIdlFile("hrot-sim-msgs")]
@@ -324,6 +335,9 @@ namespace Hrot.NED.Messages
 
         [DdsCase(EInteractionKind.LightsRequest)]
         public LightsRequestInteractionPayload LightsRequest;   // ⭐ CE-4670 (VA-3)
+
+        [DdsCase(EInteractionKind.DisplaySmoke)]
+        public DisplaySmokeInteractionPayload DisplaySmoke;   // ⭐ CE-19001
     }
 
     /// <summary>

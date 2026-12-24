@@ -1,6 +1,7 @@
 // File: ModuleHost.Tests/Integration/FdpIntegrationExample.cs
 using System;
 using Fdp.Core;
+using System.Numerics;
 using Fdp.ModuleHost;
 using Fdp.ModuleHost.Abstractions;
 using Xunit;
@@ -13,6 +14,7 @@ namespace Fdp.ModuleHost.Tests.Integration
     /// </summary>
     public class FdpIntegrationExample
     {
+        // ⭐ CE-16024 — PRODUCTION components, not fixtures (SimTransform / SimVelocity).
         [Fact]
         public void ExampleSimulationLoop()
         {
@@ -24,15 +26,15 @@ namespace Fdp.ModuleHost.Tests.Integration
             using var liveWorld = new EntityRepository();
             
             // Register components
-            liveWorld.RegisterComponent<Position>();
-            liveWorld.RegisterComponent<Velocity>();
+            liveWorld.RegisterComponent<SimTransform>();
+            liveWorld.RegisterComponent<SimVelocity>();
             
             // Create entities
             for (int i = 0; i < 100; i++)
             {
                 var e = liveWorld.CreateEntity();
-                liveWorld.AddComponent(e, new Position { X = i, Y = 0 });
-                liveWorld.AddComponent(e, new Velocity { X = 1, Y = 0 });
+                liveWorld.AddComponent(e, new SimTransform { Position = new WorldPoint(i, 0, 0f) });
+                liveWorld.AddComponent(e, new SimVelocity { Linear = new Vector3(1, 0, 0f) });
             }
             
             // Create event accumulator
@@ -104,21 +106,21 @@ namespace Fdp.ModuleHost.Tests.Integration
         {
             // Example: Move all entities
             var query = world.Query()
-                .With<Position>()
-                .With<Velocity>()
+                .With<SimTransform>()
+                .With<SimVelocity>()
                 .Build();
             
             world.Query()
-                .With<Position>()
-                .With<Velocity>()
+                .With<SimTransform>()
+                .With<SimVelocity>()
                 .Build()
                 .ForEach(entity => 
                 {
-                    ref var pos = ref world.GetComponentRW<Position>(entity);
-                    ref readonly var vel = ref world.GetComponentRO<Velocity>(entity);
+                    ref var pos = ref world.GetComponentRW<SimTransform>(entity);
+                    ref readonly var vel = ref world.GetComponentRO<SimVelocity>(entity);
                     
-                    pos.X += (int)(vel.X * deltaTime); // Cast to int since struct uses int
-                    pos.Y += (int)(vel.Y * deltaTime);
+                    pos.Position.X += vel.Linear.X * deltaTime;
+                    pos.Position.Y += vel.Linear.Y * deltaTime;
                 });
         }
     }
@@ -168,9 +170,5 @@ namespace Fdp.ModuleHost.Tests.Integration
         }
     }
     
-    [ComponentId(91)]
-    struct Position { public int X, Y; }
-    [ComponentId(92)]
-    struct Velocity { public int X, Y; }
 }
 

@@ -75,11 +75,23 @@ public sealed class WithItsMenSwitchFrameRail
         Assert.True(action.Open(GlobalActionIds.AddEntityFriendly)); Step(8);
         Act(P + "/##picker_split_left/##gallery_groups/##grp_Units/Units");
         Act(Tiles + TkbEntityTypes.Unit_InfantrySquad + "/##tile");
-        Act(P + "/with its men##withItsMen");
+        Act(P + "/" + WithItsMenSwitch.EmptyId);   // ⭐ CE-13182 — the three choices: EMPTY places it alone
         Assert.False(men.On);
         Act(P + "/Place on map##act_place");
         Assert.DoesNotContain("$members", Assert.Single(spawn.Calls));
         Assert.True(men.On == false, "the switch is remembered for the session");
+
+        // ⭐ CE-13182 (found walking T18) — AS ONE UNIT ⇒ one stochastic unit: the placement carries Aggregate.Resolution = Stochastic, never the men mark
+        spawn.Calls.Clear();
+        Assert.True(action.Open(GlobalActionIds.AddEntityFriendly)); Step(8);
+        Act(P + "/##picker_split_left/##gallery_groups/##grp_Units/Units");
+        Act(Tiles + TkbEntityTypes.Unit_InfantrySquad + "/##tile");
+        Act(P + "/" + WithItsMenSwitch.AsOneUnitId);
+        Assert.True(men.AsOneUnit);
+        Act(P + "/Place on map##act_place");
+        var one = Assert.Single(spawn.Calls);
+        Assert.Contains("\"Aggregate.Resolution\":3", one);
+        Assert.DoesNotContain("$members", one);
 
         // a type with child blueprints, and a person: no switch
         men.On = true;

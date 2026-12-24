@@ -16,7 +16,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-WHAT="${1:-all}"
+# ⭐⭐ CE-18023 (tutorial, 2026-12-24) — names may be given SPACE-separated as well as comma-separated.
+#   📌 Why: every tutorial gate in the docs is written `scenario-regression.sh a b c` (PLAN_Tutorials §1 and three handoffs),
+#   and with only "${1}" read that silently ran scenario `a` ALONE and reported "1 of 1 pass" — a green gate that tested a third
+#   of what it named. ⇒ accept both forms rather than correct four documents and hope (CLAUDE.md: make it right BY CONSTRUCTION).
+if [[ $# -gt 1 ]]; then WHAT="$(IFS=,; echo "$*")"; else WHAT="${1:-all}"; fi
 OUT="${OUT:-artifacts/scenario-regression/$(date -u +%Y%m%d-%H%M%S)}"
 RUNNER=Hrot/Runner/Hrot.ClusterRunner/bin/Debug/net8.0/Hrot.ClusterRunner.dll
 
@@ -57,6 +61,8 @@ for f in sorted(glob.glob(os.path.join(out, "shard-*", "*.json"))):
     except Exception: continue
     for s in d.get("scenarios", []):
         bad = [v["name"] for v in s.get("verdicts", []) if not v.get("ok")]
+        # CE-19004 (acro) - a scenario that never ran (refused checks, a load that hung) has no verdicts: without this the merge counted it as a pass
+        if not d.get("passed", True) and not bad: bad = s.get("runProblems") or [f"did not pass: {s.get('status')}"]
         rows.append({"scenario": os.path.basename(f)[:-5], "ok": not bad, "failing": bad})
 json.dump({"scenarios": rows, "pass": sum(r["ok"] for r in rows), "total": len(rows)}, open(os.path.join(out, "summary.json"), "w"), indent=1)
 print(f"[Verify] {sum(r['ok'] for r in rows)} of {len(rows)} pass (JOBS shards merged); failing: " + ", ".join(r["scenario"] for r in rows if not r["ok"]))

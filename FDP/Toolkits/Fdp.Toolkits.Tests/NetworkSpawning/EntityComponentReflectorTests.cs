@@ -1,4 +1,6 @@
 using System;
+using Fdp.Toolkit.Combat.Components;
+using Fdp.Toolkit.Behavior.Devices;
 using System.Collections.Generic;
 using Xunit;
 using Fdp.Core;
@@ -6,18 +8,9 @@ using Fdp.Toolkit.NetworkSpawning;
 
 namespace Fdp.Toolkit.NetworkSpawning.Tests
 {
-    // Simple test components
-    [ComponentId(239)]
-    public struct TestComponentA
-    {
-        public int Value;
-    }
-
-    [ComponentId(240)]
-    public class TestComponentB
-    {
-        public string Name;
-    }
+    // ⭐ CE-16024 — PRODUCTION components, not fixtures: WeaponState (int Ammo, so the exact ints
+    //   survive) and the managed record DeviceParams (one init-only string). The tests only construct
+    //   and read, so an immutable record is a faithful substitute for the old mutable class.
 
     public class EntityComponentReflectorTests
     {
@@ -26,16 +19,16 @@ namespace Fdp.Toolkit.NetworkSpawning.Tests
         {
             // Arrange
             using var world = new EntityRepository();
-            world.RegisterComponent<TestComponentA>();
+            world.RegisterComponent<WeaponState>();
             var entity = world.CreateEntity();
-            var comp = new TestComponentA { Value = 42 };
+            var comp = new WeaponState { Ammo = 42 };
 
             // Act
             EntityComponentReflector.SetComponent(world, entity, comp);
 
             // Assert
-            Assert.True(world.HasComponent<TestComponentA>(entity));
-            Assert.Equal(42, world.GetComponent<TestComponentA>(entity).Value);
+            Assert.True(world.HasComponent<WeaponState>(entity));
+            Assert.Equal(42, world.GetComponent<WeaponState>(entity).Ammo);
         }
 
         [Fact]
@@ -43,15 +36,15 @@ namespace Fdp.Toolkit.NetworkSpawning.Tests
         {
             // Arrange
             using var world = new EntityRepository();
-            world.RegisterComponent<TestComponentA>();
+            world.RegisterComponent<WeaponState>();
             var entity = world.CreateEntity();
-            world.AddComponent(entity, new TestComponentA { Value = 1 });
+            world.AddComponent(entity, new WeaponState { Ammo = 1 });
 
             // Act
-            EntityComponentReflector.SetComponent(world, entity, new TestComponentA { Value = 99 });
+            EntityComponentReflector.SetComponent(world, entity, new WeaponState { Ammo = 99 });
 
             // Assert
-            Assert.Equal(99, world.GetComponent<TestComponentA>(entity).Value);
+            Assert.Equal(99, world.GetComponent<WeaponState>(entity).Ammo);
         }
 
         [Fact]
@@ -71,13 +64,13 @@ namespace Fdp.Toolkit.NetworkSpawning.Tests
         {
             // Arrange
             using var world = new EntityRepository();
-            world.RegisterComponent<TestComponentA>();
-            world.RegisterComponent<TestComponentB>();
+            world.RegisterComponent<WeaponState>();
+            world.RegisterComponent<DeviceParams>();
             var entity = world.CreateEntity();
             var items = new List<object>
             {
-                new TestComponentA { Value = 10 },
-                new TestComponentB { Name  = "alpha" }
+                new WeaponState { Ammo = 10 },
+                new DeviceParams { Json = "alpha" }
             };
 
             // Act
@@ -85,8 +78,8 @@ namespace Fdp.Toolkit.NetworkSpawning.Tests
                 EntityComponentReflector.SetComponent(world, entity, c);
 
             // Assert
-            Assert.Equal(10,      world.GetComponent<TestComponentA>(entity).Value);
-            Assert.Equal("alpha", world.GetComponent<TestComponentB>(entity).Name);
+            Assert.Equal(10,      world.GetComponent<WeaponState>(entity).Ammo);
+            Assert.Equal("alpha", world.GetComponent<DeviceParams>(entity).Json);
         }
     }
 }

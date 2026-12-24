@@ -39,6 +39,12 @@ related-designs:
 | 1.7 | 🖥 | **Seats ▸ *Put aboard…*** ▸ then **click the squad on the map** | Put the squad aboard: press *Put aboard…*, then pick the squad on the map. | ✅ — `PassengerBuffer` 0 → 1 |
 | 1.8 | 🖥 | right-click open ground ▸ *Add Entity ▸ Map Graphics… ▸ **Route*** ▸ *Place on map* ▸ click each waypoint up Avenue E ▸ **Enter** | Draw the road it will take, and press Enter to finish. | ✅ — a route entity (TKB 8802) with its waypoints. ⚠ the FIRST click after *Place on map* can be eaten — click one more than you need |
 | 1.9 | ⏳ | **RE-SHOOT WHEN CE-18019 LANDS.** right-click the route's **waypoint** ▸ *Edit Route* ▸ click the waypoint ▸ *Waypoint Editor ▸ Hold = Unload* | Mark the stop where the squad gets out. | ⏳ — the Hold DOES set (CE-18018 made the form reachable), 🔴 **but the same click MOVES the waypoint** (CE-18019, measured to the pixel) ⇒ **T8a uses the squad's own *Dismount* order instead**, which PLAN §3.5 allows and which a person can do today |
+| 1.10 | 🖥 | select the carrier ▸ **Details ▸ Orders ▸ Add task** ▸ **Follow route** ▸ *Add* ▸ **Apply** | Tell the APC to drive the road you drew. | ✅ — `MissionPlanQueue.TaskCount` 0 → 1 |
+| 1.11 | 🖥 | expand that task ▸ its **entity chip** ▸ **Pick on the map** ▸ click a **waypoint** of the route | Say WHICH route. | ✅ — `FollowRoute.routeEntityId = {NetworkId: 1519}`. ⚠ the chip opens a small menu first (*Pick on the map · By key · Clear · Search*) — a map click without choosing *Pick on the map* does nothing |
+| 1.12 | 🖥 | **Add task ▸ Move**, expand it ▸ **Pick on the map** ▸ click past the drop | The APC's withdrawal leg. | ✅ — `Order.Move.Location = [652, 340, 0]` |
+| 1.13 | 🖥 | **ORBAT ▸ click *Infantry Squad 1*** (it is ABOARD, so the map cannot select it) ▸ *Orders ▸ Add task ▸ **Move*** ▸ pick the objective ▸ *Apply* | The squad's own job once it is down. | ✅ — `Order.Move.Location = [700, 250, 0]`. ⚠ an embarked unit has NO map presence: a map click selects the carrier and Alt-click does not cycle to it — the ORBAT is the only way in (CE-18021 published its row rects so a walker can click it) |
+| 1.14 | 🖥 | **File ▸ Save Scenario** | Keep it. | ✅ — the saved `scenario.json` carries both plans |
+| 1.15 | ⛔ | ~~on the carrier's FIRST task, set its *then*~~ — **WITHDRAWN: there was nothing to set.** | — | 🔴 **I had this wrong.** The *then* already reads **`when done`**, and an empty trigger list IS that: `ResolveTrigger` — *"no condition = when done"* (CE-4298). ⇒ the hand-over was authored all along; what actually happens is that **`FollowRoute` never reports done**, so the APC stops at its route's end (652, 318) with `CurrentTask 0/2` for the whole run — **CE-18027**, a behaviour row, not an authoring step |
 
 ## 3. Weak spots — what a person would stumble on
 
@@ -56,6 +62,9 @@ scope (it is the entry's **GUID**, not its name). ⛔ `POST /ui/imgui/activate` 
 ⭐⭐ **A chip inside a widget has no label you can hash** — `GET /ui/probe` names it (`list.add` is *Put aboard…*) and gives its rect (CE-18012).
 🔴 **A click inside a panel can still reach the MAP while a gizmo is armed** — CE-18019 moved a waypoint that way. Check what you edited.
 ⭐ **A control you cannot hover may be CLIPPED, not missing** — the window is too small; a clipped ImGui item keeps its rectangle but does not hit-test.
+⚠ **A task with no explicit *then* is NOT missing one** — an empty condition means *when done* (`ResolveTrigger`, CE-4298), and the UI shows it. ⛔ I first read a stalled plan as "the *then* is missing"; it was not. If a plan stops, ask whether the BEHAVIOUR reports done (CE-18027).
+⭐ **An *Add task* chip opens the TASK PICKER WINDOW, not a popup** — it publishes at `/panels/asset_picker`; watching for an ImGui popup is what cost this walk three sessions.
+⭐ **An entity field's chip opens a small menu** — choose *Pick on the map* BEFORE clicking the map.
 ⭐ **A drawn shape is finished with ENTER** — a right-click only opens the gizmo's menu and commits nothing (`PointSequenceGizmo`'s header).
 ⛔ **`POST /ui/imgui/type` APPENDS to a text box; it does not replace it** — a second search on the same box searches for both strings
 glued together (CE-18014). Re-open the picker, or type once and check `listedCount`.

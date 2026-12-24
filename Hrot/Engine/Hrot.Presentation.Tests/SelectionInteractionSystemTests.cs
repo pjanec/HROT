@@ -543,6 +543,21 @@ public class SelectionInteractionSystemTests
             commands[0].NetworkId);
     }
 
+    /// <summary>⭐ CE-6592 (found re-measuring CE-6611) — <i>Edit ▸ Delete</i>'s path, <c>DeleteSelected</c>, deletes the selection WITHOUT a map key (the ORBAT tree holds the keyboard
+    /// then), exactly as the key does; nothing selected ⇒ nothing deleted, 0 returned. 🔴 Red-proof (compiles): <c>DeleteSelected</c> returning before the delete ⇒ no command ⇒ red.</summary>
+    [Fact]
+    public void CE6592_DeleteSelected_DeletesTheSelection_WithNoKey()
+    {
+        var other = CreateSelectableEntity();
+        Assert.Equal(0, _system.DeleteSelected("Edit.Delete"));
+        Assert.Empty(DestroyedNetIds());
+        var entity = CreateSelectableEntity();
+        _world.SetComponent(entity, new SelectionState { IsSelected = true, IsPrimarySelection = true });
+        Assert.Equal(1, _system.DeleteSelected("Edit.Delete"));
+        Assert.Equal(new[] { Net(entity) }, DestroyedNetIds());
+        Assert.True(_world.IsAlive(other));
+    }
+
     /// <summary>⭐ CE-4976 (walk 5) — a squad, selected, with two men under it (its <c>UnitRoster</c>); the question a Delete asks is captured.</summary>
     private (Entity Squad, Entity M1, Entity M2, List<SelectionInteractionSystem.DeleteQuestion> Asked) SquadWithTwoMen()
     {

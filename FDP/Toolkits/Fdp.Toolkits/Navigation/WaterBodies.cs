@@ -21,7 +21,9 @@ namespace Fdp.Toolkit.Navigation
         private readonly HashSet<TerrainSurface> _brooks = new(ReferenceEqualityComparer.Instance);
 
         /// <summary>The table of <paramref name="world"/>'s water (built on first ask, shared by every world with the same surfaces — ask at load / bake / the serial pre-pass).</summary>
-        public static WaterBodies Of(TerrainWorld world) => Cache.GetValue(world.Surfaces, _ => new WaterBodies(world));
+        public static WaterBodies Of(TerrainWorld world) => Cache.TryGetValue(world.Surfaces, out var hit) ? hit : Build(world);   // no closure on a hit (the capture lives in Build)
+
+        private static WaterBodies Build(TerrainWorld world) => Cache.GetValue(world.Surfaces, _ => new WaterBodies(world));
 
         /// <summary>Is <paramref name="body"/> a brook?</summary>
         public bool IsBrook(TerrainSurface? body) => body != null && _brooks.Contains(body);
@@ -68,17 +70,19 @@ namespace Fdp.Toolkit.Navigation
         {
             float level = TerrainWater.LevelOf(world, body);
             if (!float.IsFinite(level)) return 0f;
-            var (min, max, cell, nx, ny) = TerrainWorldMesh.GroundCells(world);
-            int ix0 = Math.Max(0, (int)MathF.Floor((body.Min.X - min.X) / cell)), ix1 = Math.Min(nx - 1, (int)MathF.Floor((body.Max.X - min.X) / cell));
-            int iy0 = Math.Max(0, (int)MathF.Floor((body.Min.Y - min.Y) / cell)), iy1 = Math.Min(ny - 1, (int)MathF.Floor((body.Max.Y - min.Y) / cell));
             float deepest = 0f;
-            for (int iy = iy0; iy <= iy1; iy++)
-                for (int ix = ix0; ix <= ix1; ix++)
-                {
-                    var c = new Vector2(min.X + (ix + 0.5f) * cell, min.Y + (iy + 0.5f) * cell);
-                    if (!PolygonMath.Contains(body.Polygon, c)) continue;
-                    deepest = MathF.Max(deepest, level - world.GroundHeightAt(c.X, c.Y));
-                }
+            foreach (var (min, max, cell, nx, ny) in Fdp.Toolkit.Terrain.WaterCells.Parts(world))   // ⭐ CE-5096 (zones) — part by part
+            {
+                int ix0 = Math.Max(0, (int)MathF.Floor((body.Min.X - min.X) / cell)), ix1 = Math.Min(nx - 1, (int)MathF.Floor((body.Max.X - min.X) / cell));
+                int iy0 = Math.Max(0, (int)MathF.Floor((body.Min.Y - min.Y) / cell)), iy1 = Math.Min(ny - 1, (int)MathF.Floor((body.Max.Y - min.Y) / cell));
+                for (int iy = iy0; iy <= iy1; iy++)
+                    for (int ix = ix0; ix <= ix1; ix++)
+                    {
+                        var c = new Vector2(min.X + (ix + 0.5f) * cell, min.Y + (iy + 0.5f) * cell);
+                        if (!PolygonMath.Contains(body.Polygon, c)) continue;
+                        deepest = MathF.Max(deepest, level - world.GroundHeightAt(c.X, c.Y));
+                    }
+            }
             return deepest;
         }
 

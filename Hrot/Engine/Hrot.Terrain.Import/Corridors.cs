@@ -14,14 +14,10 @@ namespace Hrot.Terrain.Import;
 /// </summary>
 internal static class Corridors
 {
-    public static bool[] Apply(float[] z, int cols, int rows, string netPath, double ax, double ay, IReadOnlyList<BuiltBuilding> built, ImportReport rep)
+    public static bool[] Apply(PostGrid posts, string netPath, double ax, double ay, IReadOnlyList<BuiltBuilding> built, ImportReport rep)
     {
-        var natural = z;   // read before levelling: the junction heights are the natural ground there
-        float Ground(Vector2 p)
-        {
-            int c = Math.Clamp((int)MathF.Round(p.X), 0, cols - 1), r = Math.Clamp((int)MathF.Round(p.Y), 0, rows - 1);
-            return natural[(long)r * cols + c];
-        }
+        // every read is done before Level changes the posts: the junction heights are the natural ground there
+        float Ground(Vector2 p) => posts.Nearest(p.X, p.Y);
         var (edges, junctions) = Read(netPath, ax, ay);
         var junctionAt = junctions.ToDictionary(j => j.Id, j => j.At);
         var corridors = new List<RoadCorridor>(edges.Count);
@@ -49,10 +45,7 @@ internal static class Corridors
         var flat = junctions.Where(j => j.Shape.Length >= 3).Select(j => (j.Shape, Ground(j.At))).ToList();
         var houses = built.Where(b => b.Ring.Count >= 3).Select(b => b.Ring.Select(p => new Vector2((float)p.X, (float)p.Y)).ToArray()).ToList();
         var cr = new CorridorReport();
-        // levelled IN PLACE: copy first so the junction heights above keep reading the natural ground
-        var copy = (float[])z.Clone();
-        natural = copy;
-        var locked = RoadCorridors.Level(z, cols, rows, Vector2.Zero, 1f, corridors, flat, houses, cr);
+        var locked = RoadCorridors.Level(posts.Z, posts.Cols, posts.Rows, posts.Origin, posts.CellSize, corridors, flat, houses, cr);
         rep.RoadCorridors = cr.Corridors; rep.RoadJunctions = cr.Junctions; rep.RoadPostsLevelled = cr.PostsLevelled;
         rep.RoadPostsKeptNatural = cr.PostsKeptNatural; rep.RoadPostsUnderHouses = cr.PostsUnderHouses;
         if (offGround > 0)

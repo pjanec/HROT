@@ -1,4 +1,6 @@
 using System;
+using Fdp.Toolkit.Perception.Components;
+using Fdp.Toolkit.Combat.Components;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -14,14 +16,10 @@ namespace Hrot.Diagnostics.Breakpoints.Tests;
 
 // ---- Test-only components (file-scoped to avoid ID conflicts) ---------------
 
-[ComponentId(240)]
-file struct E2EHealthComp { public int Value; }
+// ⭐ CE-16024 — PRODUCTION components, not fixtures: Health (Current) · WeaponState (Ammo) ·
+// ActiveSensorTracks (Count). Each watched PropertyPath moves with its field.
 
-[ComponentId(241)]
-file struct E2EAmmoComp { public int Count; }
 
-[ComponentId(242)]
-file struct E2ERecorderComp { public int Data; }
 
 // =============================================================================
 // UBP-INT1 + INT2 + INT3 — Integration Tests
@@ -45,9 +43,9 @@ public sealed class IntegrationTests
         ComponentTypeRegistry.Clear();
 
         var liveRepo = new EntityRepository();
-        liveRepo.RegisterComponent<E2EHealthComp>();
+        liveRepo.RegisterComponent<Health>();
         var preTickSnapshot = new EntityRepository();
-        preTickSnapshot.RegisterComponent<E2EHealthComp>();
+        preTickSnapshot.RegisterComponent<Health>();
 
         var tc               = new MockDebugTimeController();
         var snapshotProvider = new DebugSnapshotProvider(preTickSnapshot);
@@ -60,24 +58,24 @@ public sealed class IntegrationTests
         mgr.AddBreakpoint(
             new PropertyMatchDto
             {
-                ComponentType = typeof(E2EHealthComp),
-                PropertyPath  = "Value",
+                ComponentType = typeof(Health),
+                PropertyPath  = "Current",
                 Predicate     = new NumericPredicateDto { MaxValue = 9.999 },
             },
             displayName: "E2E-HealthBP");
 
         // Create entity with Health = 20 (above threshold)
         var entity = liveRepo.CreateEntity();
-        liveRepo.AddComponent(entity, new E2EHealthComp { Value = 20 });
+        liveRepo.AddComponent(entity, new Health { Current = 20 });
 
         // ── Pre-tick snapshot (gate is open because breakpoint is enabled) ──────
         snapshotProvider.Execute(liveRepo, 0.016f);  // captures Health = 20
-        Assert.Equal(20, preTickSnapshot.GetComponent<E2EHealthComp>(entity).Value);
+        Assert.Equal(20, preTickSnapshot.GetComponent<Health>(entity).Current);
 
         // ── Advance version + mutate to trigger breakpoint ──────────────────────
         liveRepo.Tick();
-        ref var h = ref liveRepo.GetComponentRW<E2EHealthComp>(entity);
-        h.Value = 5; // < 10 → triggers predicate
+        ref var h = ref liveRepo.GetComponentRW<Health>(entity);
+        h.Current = 5; // < 10 → triggers predicate
 
         // ── Run system → fires OnHit → pause ────────────────────────────────────
         system.Execute(liveRepo, 0.016f);
@@ -85,15 +83,15 @@ public sealed class IntegrationTests
         // ── Assert: paused; ActiveView shows pre-tick state (Health = 20) ────────
         Assert.True(mgr.IsPaused);
         var snapshot = (EntityRepository)mgr.ActiveView;
-        Assert.Equal(20, snapshot.GetComponent<E2EHealthComp>(entity).Value);
+        Assert.Equal(20, snapshot.GetComponent<Health>(entity).Current);
 
         // Live repo was rewound to pre-tick (Health = 20)
-        Assert.Equal(20, liveRepo.GetComponent<E2EHealthComp>(entity).Value);
+        Assert.Equal(20, liveRepo.GetComponent<Health>(entity).Current);
 
         // ── Step → unpauses, restores post-tick (Health = 5) ────────────────────
         mgr.RequestStep();
         Assert.False(mgr.IsPaused);
-        Assert.Equal(5, liveRepo.GetComponent<E2EHealthComp>(entity).Value);
+        Assert.Equal(5, liveRepo.GetComponent<Health>(entity).Current);
     }
 
     /// <summary>
@@ -106,11 +104,11 @@ public sealed class IntegrationTests
         ComponentTypeRegistry.Clear();
 
         var liveRepo = new EntityRepository();
-        liveRepo.RegisterComponent<E2EHealthComp>();
-        liveRepo.RegisterComponent<E2EAmmoComp>();
+        liveRepo.RegisterComponent<Health>();
+        liveRepo.RegisterComponent<WeaponState>();
         var preTickSnapshot = new EntityRepository();
-        preTickSnapshot.RegisterComponent<E2EHealthComp>();
-        preTickSnapshot.RegisterComponent<E2EAmmoComp>();
+        preTickSnapshot.RegisterComponent<Health>();
+        preTickSnapshot.RegisterComponent<WeaponState>();
 
         var tc               = new MockDebugTimeController();
         var snapshotProvider = new DebugSnapshotProvider(preTickSnapshot);
@@ -128,14 +126,14 @@ public sealed class IntegrationTests
                 {
                     new PropertyMatchDto
                     {
-                        ComponentType = typeof(E2EHealthComp),
-                        PropertyPath  = "Value",
+                        ComponentType = typeof(Health),
+                        PropertyPath  = "Current",
                         Predicate     = new NumericPredicateDto { MaxValue = 9.999 },
                     },
                     new PropertyMatchDto
                     {
-                        ComponentType = typeof(E2EAmmoComp),
-                        PropertyPath  = "Count",
+                        ComponentType = typeof(WeaponState),
+                        PropertyPath  = "Ammo",
                         Predicate     = new NumericPredicateDto { MinValue = -0.001, MaxValue = 0.001 },
                     },
                 },
@@ -143,8 +141,8 @@ public sealed class IntegrationTests
             displayName: "CompoundBP");
 
         var entity = liveRepo.CreateEntity();
-        liveRepo.AddComponent(entity, new E2EHealthComp { Value = 20 });
-        liveRepo.AddComponent(entity, new E2EAmmoComp { Count = 5 });
+        liveRepo.AddComponent(entity, new Health { Current = 20 });
+        liveRepo.AddComponent(entity, new WeaponState { Ammo = 5 });
 
         // ── Tick 1: Health=20, Ammo=5 → both conditions false → no hit ──────────
         snapshotProvider.Execute(liveRepo, 0.016f);
@@ -155,14 +153,14 @@ public sealed class IntegrationTests
         // ── Tick 2: Health=5, Ammo=5 → only health condition met → no hit ───────
         snapshotProvider.Execute(liveRepo, 0.016f);
         liveRepo.Tick();
-        liveRepo.GetComponentRW<E2EHealthComp>(entity).Value = 5;
+        liveRepo.GetComponentRW<Health>(entity).Current = 5;
         system.Execute(liveRepo, 0.016f);
         Assert.False(mgr.IsPaused);
 
         // ── Tick 3: Health=5 (still), Ammo=0 → both conditions met → HIT ────────
         snapshotProvider.Execute(liveRepo, 0.016f);
         liveRepo.Tick();
-        liveRepo.GetComponentRW<E2EAmmoComp>(entity).Count = 0;
+        liveRepo.GetComponentRW<WeaponState>(entity).Ammo = 0;
         system.Execute(liveRepo, 0.016f);
         Assert.True(mgr.IsPaused);
     }
@@ -177,9 +175,9 @@ public sealed class IntegrationTests
         ComponentTypeRegistry.Clear();
 
         var liveRepo = new EntityRepository();
-        liveRepo.RegisterComponent<E2EHealthComp>();
+        liveRepo.RegisterComponent<Health>();
         var preTickSnapshot = new EntityRepository();
-        preTickSnapshot.RegisterComponent<E2EHealthComp>();
+        preTickSnapshot.RegisterComponent<Health>();
 
         var tc               = new MockDebugTimeController();
         var snapshotProvider = new DebugSnapshotProvider(preTickSnapshot);
@@ -191,23 +189,23 @@ public sealed class IntegrationTests
         mgr.AddBreakpoint(
             new PropertyMatchDto
             {
-                ComponentType = typeof(E2EHealthComp),
-                PropertyPath  = "Value",
+                ComponentType = typeof(Health),
+                PropertyPath  = "Current",
                 Predicate     = new NumericPredicateDto { MaxValue = 9.999 },
             });
 
         var entity = liveRepo.CreateEntity();
-        liveRepo.AddComponent(entity, new E2EHealthComp { Value = 20 });
+        liveRepo.AddComponent(entity, new Health { Current = 20 });
 
         // Trigger breakpoint to reach paused state
         snapshotProvider.Execute(liveRepo, 0.016f);
         liveRepo.Tick();
-        liveRepo.GetComponentRW<E2EHealthComp>(entity).Value = 5;
+        liveRepo.GetComponentRW<Health>(entity).Current = 5;
         system.Execute(liveRepo, 0.016f);
         Assert.True(mgr.IsPaused);
 
         // Stage mutation: Health = 1000
-        mgr.StageMutation(entity, typeof(E2EHealthComp), new E2EHealthComp { Value = 1000 });
+        mgr.StageMutation(entity, typeof(Health), new Health { Current = 1000 });
         Assert.Equal(1, mgr.PendingMutationsCount);
 
         // ⭐⭐ W5: Step RESTORES post-tick and advances time; it no longer drains. The drain is the
@@ -226,7 +224,7 @@ public sealed class IntegrationTests
         ecb.Playback(liveRepo);
 
         // Assert: deferred mutation applied
-        Assert.Equal(1000, liveRepo.GetComponent<E2EHealthComp>(entity).Value);
+        Assert.Equal(1000, liveRepo.GetComponent<Health>(entity).Current);
     }
 
     // =========================================================================
@@ -247,9 +245,9 @@ public sealed class IntegrationTests
         ComponentTypeRegistry.Clear();
 
         var liveRepo         = new EntityRepository();
-        liveRepo.RegisterComponent<E2EHealthComp>();
+        liveRepo.RegisterComponent<Health>();
         var preTickSnapshot  = new EntityRepository();
-        preTickSnapshot.RegisterComponent<E2EHealthComp>();
+        preTickSnapshot.RegisterComponent<Health>();
         var tc               = new MockDebugTimeController();
         var snapshotProvider = new DebugSnapshotProvider(preTickSnapshot);
         var mgr              = new DataBreakpointManager(
@@ -260,7 +258,7 @@ public sealed class IntegrationTests
         for (int i = 0; i < 1000; i++)
         {
             var e = liveRepo.CreateEntity();
-            liveRepo.AddComponent(e, new E2EHealthComp { Value = 20 });
+            liveRepo.AddComponent(e, new Health { Current = 20 });
         }
 
         // No breakpoints registered → gate closed
@@ -291,9 +289,9 @@ public sealed class IntegrationTests
         ComponentTypeRegistry.Clear();
 
         var liveRepo         = new EntityRepository();
-        liveRepo.RegisterComponent<E2EHealthComp>();
+        liveRepo.RegisterComponent<Health>();
         var preTickSnapshot  = new EntityRepository();
-        preTickSnapshot.RegisterComponent<E2EHealthComp>();
+        preTickSnapshot.RegisterComponent<Health>();
         var tc               = new MockDebugTimeController();
         var snapshotProvider = new DebugSnapshotProvider(preTickSnapshot);
         var compiler         = new PredicateCompiler(new ComponentEditServiceBuilder().Build());
@@ -304,8 +302,8 @@ public sealed class IntegrationTests
         mgr.AddBreakpoint(
             new PropertyMatchDto
             {
-                ComponentType = typeof(E2EHealthComp),
-                PropertyPath  = "Value",
+                ComponentType = typeof(Health),
+                PropertyPath  = "Current",
                 Predicate     = new NumericPredicateDto { MaxValue = 9.999 },
             });
 
@@ -313,7 +311,7 @@ public sealed class IntegrationTests
         for (int i = 0; i < 1000; i++)
         {
             var e = liveRepo.CreateEntity();
-            liveRepo.AddComponent(e, new E2EHealthComp { Value = 20 });
+            liveRepo.AddComponent(e, new Health { Current = 20 });
         }
 
         var sw = Stopwatch.StartNew();
@@ -348,9 +346,9 @@ public sealed class IntegrationTests
         {
             // ── Arrange ─────────────────────────────────────────────────────────────
             var liveRepo = new EntityRepository();
-            liveRepo.RegisterComponent<E2ERecorderComp>();
+            liveRepo.RegisterComponent<ActiveSensorTracks>();
             var preTickSnapshot = new EntityRepository();
-            preTickSnapshot.RegisterComponent<E2ERecorderComp>();
+            preTickSnapshot.RegisterComponent<ActiveSensorTracks>();
 
             var tc               = new MockDebugTimeController();
             var snapshotProvider = new DebugSnapshotProvider(preTickSnapshot);
@@ -374,14 +372,14 @@ public sealed class IntegrationTests
 
             // Create entity with Data = 10 (above threshold, no breakpoint yet)
             var entity = liveRepo.CreateEntity();
-            liveRepo.AddComponent(entity, new E2ERecorderComp { Data = 10 });
+            liveRepo.AddComponent(entity, new ActiveSensorTracks { Count = 10 });
 
             // Register breakpoint: Data < 5
             mgr.AddBreakpoint(
                 new PropertyMatchDto
                 {
-                    ComponentType = typeof(E2ERecorderComp),
-                    PropertyPath  = "Data",
+                    ComponentType = typeof(ActiveSensorTracks),
+                    PropertyPath  = "Count",
                     Predicate     = new NumericPredicateDto { MaxValue = 4.999 },
                 });
 
@@ -399,7 +397,7 @@ public sealed class IntegrationTests
             // ── Tick 2: trigger breakpoint, pause ────────────────────────────────
             snapshotProvider.Execute(liveRepo, 0.016f);
             liveRepo.Tick();
-            liveRepo.GetComponentRW<E2ERecorderComp>(entity).Data = 3; // < 5 → fires
+            liveRepo.GetComponentRW<ActiveSensorTracks>(entity).Count = 3; // < 5 → fires
             bpSystem.Execute(liveRepo, 0.016f);
             Assert.True(mgr.IsPaused);
             // Recorder does NOT capture while paused (kernel stops calling it in real engine).

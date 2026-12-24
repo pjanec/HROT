@@ -341,7 +341,7 @@ flat) · water drawn on flat, uncarved ground — cut, impassable to every vehic
 | **V-3** ⚠ PART BUILT CE-3842 (§9b) | backend | `NavLayerSelection.For` band bits from `Locomotion` · `IsVehicleWater` closed in the base `PassFilter`, `WithFording` (Opens + CostOf) · `FilterFor` on the composed key · solver `planMask` + `InBand` by layer · `PathRequests` ④ for a vehicle · `MaySwimOf` ③ people and floaters | unordered truck: no path across the ford river, a path across a brook; ordered: through the ford; the band bits present on a node with no `VehicleParams`; a tracked + woods + band + order mask keeps all four in its filter; EQS / placement / cover / the default filter never open 16–35; a truck's goal in water does not open a ford; 0 B per warm query |
 | **V-6** ✅ CE-3845 (§9d) | backend | VW-13: measure the road graph at a road ford; judge its water edges by `WaterCrossing` (per the user's answer) — ⭐ BEFORE V-4 | an unordered car on a road-ford river: routed round; a tank: per the answer |
 | **V-4** | backend | the hull step (VW-9 ① entry, ② every step, VW-14 the cell predicate), speed caps | a truck steps in on a Water leg, never past a 1.4 m cell; a truck placed at 1.6 m drives shallower, never deeper; speed ≤ 2 m/s at 0.9 m; a car crosses a brook too narrow for a cell; 0 B per steady frame; read-check clean |
-| **V-5** ✅ BUILT CE-5105 `2026-12-24` (as built: §3c.1 there — ⚠ a 20 m reach stays wet only to ~2.5 %, CE-5106) — [DESIGN_Water_And_Boats §3c](DESIGN_Water_And_Boats.md) (brooks as ~20 m reaches, one still level each; banks 1 : 3; a brook never crosses an on-ground road) | terrain | VW-7a: streams as water (`stream`, 3 m, 1 : 3, 0.5 m) + a brook on coast (5 m wide, 0.4 m, crossing the west tertiary road under a small bridge) | (terrain's rails) the brook imports, `IsBrook` true, the river false |
+| **V-5** ✅ BUILT CE-5105 `2026-12-24` (as built: §3c.1 / §3c.2 there — 7 m reaches, wet to ~7 %, CE-5106) — [DESIGN_Water_And_Boats §3c](DESIGN_Water_And_Boats.md) (brooks as ~20 m reaches, one still level each; banks 1 : 3; a brook never crosses an on-ground road) | terrain | VW-7a: streams as water (`stream`, 3 m, 1 : 3, 0.5 m) + a brook on coast (5 m wide, 0.4 m, crossing the west tertiary road under a small bridge) | (terrain's rails) the brook imports, `IsBrook` true, the river false |
 | **V-7** | terrain | B5 ⑥ / Z-D8 call `WaterCrossing` (NOTE_Backend_To_Terrain_Ford_Rule) | (terrain's) the outer mesh fords the same reach the fine one does |
 | **A-1** | backend | the first amphibious type, **AAV7A1** (`Amphibious`, `Tracks`, float 1.1 m, 3.6 m/s, beam 3.3 m); `TerrainMobility` gains `Amphibious` (`SimVehicleDef.cs:3`, mapped in `NedTkbBuilder.cs:190-195`); `MotionModelTable` row → null; `Locomotions.HasTracks`; VW-11a's sites: `PossessionStation.cs:1783`, `FollowCameraDriver.cs:204`, `SoundSources.cs:626`, `SoundEmissionSystem.cs:195`, `CarKinematicsSystem.cs:326`, `NavLayerSelection.cs:140`, `FrameContacts.cs:186`, `ContactBreach.cs:223`, `StochasticUnitFill.cs:137`, `DirectorDrafts.cs:40`, `PlayableBirth.cs:26` (each: running gear ⇒ `HasTracks`, ground vehicle ⇒ + Amphibious) | it spawns, is possessable with the tracked scheme, sounds and breaches as tracked; its path crosses the deep reach in ONE query, entering and leaving at gentle banks |
 | **A-2** | backend | the afloat regime (VW-10, §5) | with sea state 0 its z = level − 1.1 ± 0.05; no z jump > 0.1 m at the switch; 0 B per frame |
@@ -493,4 +493,46 @@ input set `assets/terrain-input/coast/water/water.geojson` + the manifest's hash
 1.20 · 1.16 · 0.83 · 0.49 · 0.16 · −0.17 · −0.48 · −0.60 m per metre (1 : 3); the vehicle layer crosses it at y 885 / 895 / 905 in **81.0 / 81.4 / 82.2 m** for a direct 80 m (before: 940–970 m
 via the estuary); the deep reaches keep their cut bank (y 700: 252 m, y 1100: 427 m — round by the ford or the estuary). Rail `CoastTerrainTests.CE3846_*` (red-proved). `WaterCrossing.StreamKind`
 is now `WaterBed.Stream` (terrain's constant). ⚠ The coast vehicle bake took 179 s here (CE-3840, drone's ground cut — the slowdown stands).
+
+### 13b. V-4 as built (`CE-3847`, `2026-12-24`) — the vehicle's step in water
+
+| rule (VW-9 / VW-14) | as built in `CarKinematicsSystem.FinishMove` |
+|---|---|
+| ⭐ which ground is water | `WaterCells.CellAt` — the bake's own cell rule (band water + a carved bed's rim), ⛔ never the polygon. A carved body with NO cell under the step (a brook narrower than a cell) is plain ground, as the mesh has it; uncarved water keeps CE-4695's polygon rule |
+| ① entry (dry cell → water cell) | only on a leg marked `Surface` Water (the planner opened a ford: VW-6 order or a road ford) or into a brook (`WaterBodies.IsBrook`), and only where the depth ≤ its fording depth; a floater (Amphibious) always |
+| ② every step inside | never into a cell deeper than max(its fording depth, the depth where it is) — so a vehicle put too deep drives shallower, never deeper; a floater: no limit |
+| ③ speed in water | ≤ `WaterCrossing.ShallowWaterSpeedMps` 4 m/s up to half its fording depth, ≤ `DeepWaterSpeedMps` 2 m/s deeper (both the step and `state.Speed`); a floater: unchanged (its float speed is V-5) |
+| ⭐ hot path / parallel | `CellAt` reads `world.Prisms` in place (obstacles skipped there) — 📐 0 B over 30 steady fording frames; `ShoreBand` / `WaterBodies` are built when the system picks the terrain up (serial), never lazily in the parallel step. ⚠ 📌 found on the way: a `ConditionalWeakTable.GetValue(key, _ => … captured …)` in a method allocates its closure on EVERY call, hit or miss — the miss paths now live in their own methods |
+
+Rails `VehicleFordingStepTests` (4, red-proved ×5). ⏳ Not in V-4: PathRequests ④ (a vehicle IN water asks a water-aware plan) and MaySwimOf ③ — the rest of V-3.
+
+### 13c. The rest of V-3 as built (`CE-3848`, `2026-12-24`) — the vehicle's permission, and what "in the water" means
+
+| rule | as built |
+|---|---|
+| ③ a goal IN the water | `MoveToExecutor.MaySwimOf(world, entity, p)`: opens the water for a person and a floater (`Amphibious`) only — a vehicle's goal in the river is NOT an order (VW-5). A body with no class keeps the old rule |
+| ④ in the water now | `PathRequests.InTheWaterNow` grows a vehicle arm: `Locomotions.IsVehicle`, on the bed (≤ 0.5 m over the ground) and **`WaterCells.IsWetAt`** under it ⇒ `MaySwim` 1 |
+| ⭐ ONE wet rule | `WaterCells.IsWetAt(world, p, z)` — a WATER cell (⛔ never a rim: the dry top of a carved bank) whose surface is over the body. The step (§13b) and ④ share it. 📌 found by `vf-convoy-takes-bridge`: ④ read any cell of the bake, so a truck on a rim cell at a bridge's foot "was in the water", planned a ford and drove in |
+| ⭐ the water MARK | `PathfindingSolverSystem.WaterLegs` marks a leg Water only where it runs no higher than the level + `WaterLegClearanceM` (0.5 m) — ⛔ SUPERSEDED: the 2-D mark (any point in the polygon). 📌 the bridge's deck leg was marked, and a truck drifting off the bridge's foot took it as a ford order. A swimmer's surface path is still marked |
+| ⭐ the polygon rule (CE-4695) for vehicles | a vehicle passes it only on a Water-marked leg (as a person on a ford); the cell-less exception (§13b) is for BROOKS only — ⛔ SUPERSEDED "any carved body": a river's dry rim keeps the rule |
+
+Rails `PathfindingSolverSystemTests.CE3848_*` (2, red-proved ×5).
+
+| scenario (§10) | verdict |
+|---|---|
+| `vf-truck-ford-ordered` (`scenarios/demos/vehicles-in-water/`) | ✅ across the ford in ~17 s (the estuary is ~950 m) |
+| `vf-hmmwv-too-deep` | ✅ round by the ford in ~113 s, never into the deep reach |
+| `vf-convoy-takes-bridge` | ⚠ R1 (realism: no truck fords unordered) ✅ · F1 (outcome) ❌ — ⚠ **pre-existing, `CE-3850`**: the same red at the pre-V-4 base (`7634a88398`, clean worktree); traced: a truck at 6 m/s overshoots the 90° corner at the bridge's end by ~30 m and stalls on dry ground, never on the deck |
+
+⏳ The `land is water … deeper` cue (§10 ⚠) is not in the grammar yet — the rows use `land is water for` and position fields. ⏳ `vf-tank-brook-car-round` (coast's brook, CE-5105) and `vf-road-ford` not built.
+
+### 13d. Brooks, road fords and the outer mesh (`CE-3851` … `CE-3855`, `2026-12-24`)
+
+| item | as built / measured |
+|---|---|
+| ⭐ load time (CE-3851) | coast per layer, pre-cut → now: Infantry 11.8 → 53.7 s · Vehicle 11.8 → 68.2 s (80.8 s with V-2's bed) · both 21.8 → 119.7 s. The growth is drone's water cut (gather ×24…×86; the sea's ear-clip slivers overlap ×40); V-2's share +12.6 s (+25 % tiles: the bed). Lean sent to drone; ⏳ target ≤ ~15 s per layer once their cut classifies before clipping |
+| a water cell's depth (CE-3852) | `VehicleWater.AreaOfCell` reads the cell's DEEPEST corner — a narrow body at an angle to the cells no longer reads as shallow gaps |
+| `vf-tank-brook-car-round` (CE-3852) | ⚠ red on its timing rows at terrain's 1 : 3 stream banks: the banks rasterise at 19.8–21° (over the layer's 20°) and erode the 5 m brook; at 1 : 5 every row passes. ⏳ CE-3854 — terrain's / the user's decision (lean: 1 : 5 + CE-5106's shorter reaches). The motorcycle (0.3 m) may legitimately cross: each reach shoals to < 0.3 m at its upstream end |
+| `vf-road-ford` | coast has no road ford (its only road over water is the brook's culvert) ⇒ the authored cases are the rails `RoadFordTests.CE3845_*` (fine) and `CrossingLinksTests.CE3853_*` (outer) |
+| ⭐ outer Ford links (CE-3853, R-3134) | a Ford link's area = `WaterCrossing.AreaOf(RoadWater.DeepestAlong(path))`; `PassFilter` opens a Ford poly only by `OpensRoadFordArea` (VW-13: band, no order); the composed filter of a banded vehicle adds `WithFords`. The outer gate equals the fine road ford at every depth (rail) |
 

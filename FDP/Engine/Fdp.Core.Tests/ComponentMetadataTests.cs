@@ -1,4 +1,5 @@
 using Xunit;
+using System.Numerics;
 using Fdp.Core;
 using System;
 
@@ -131,17 +132,17 @@ namespace Fdp.Tests
         public void EntityRepository_SetPartDescriptor_Works()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             var entity = repo.CreateEntity();
-            repo.AddComponent(entity, new Position { X = 1, Y = 2, Z = 3 });
+            repo.AddComponent(entity, new SimTransform { Position = new WorldPoint(1f, 2f, 3f) });
             
             var desc = PartDescriptor.Empty();
             desc.SetPart(0);
             
-            repo.SetPartDescriptor<Position>(entity, desc);
+            repo.SetPartDescriptor<SimTransform>(entity, desc);
             
-            var retrieved = repo.GetPartDescriptor<Position>(entity);
+            var retrieved = repo.GetPartDescriptor<SimTransform>(entity);
             Assert.True(retrieved.HasPart(0));
             Assert.False(retrieved.HasPart(1));
         }
@@ -150,13 +151,13 @@ namespace Fdp.Tests
         public void EntityRepository_GetPartDescriptor_DefaultIsAll()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             var entity = repo.CreateEntity();
-            repo.AddComponent(entity, new Position { X = 1, Y = 2, Z = 3 });
+            repo.AddComponent(entity, new SimTransform { Position = new WorldPoint(1f, 2f, 3f) });
             
             // Never set, should return All
-            var desc = repo.GetPartDescriptor<Position>(entity);
+            var desc = repo.GetPartDescriptor<SimTransform>(entity);
             
             Assert.True(desc.HasPart(0));
             Assert.True(desc.HasPart(1));
@@ -167,17 +168,17 @@ namespace Fdp.Tests
         public void EntityRepository_HasPart_Works()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             var entity = repo.CreateEntity();
-            repo.AddComponent(entity, new Position { X = 1, Y = 2, Z = 3 });
+            repo.AddComponent(entity, new SimTransform { Position = new WorldPoint(1f, 2f, 3f) });
             
             var desc = PartDescriptor.Empty();
             desc.SetPart(0);
-            repo.SetPartDescriptor<Position>(entity, desc);
+            repo.SetPartDescriptor<SimTransform>(entity, desc);
             
-            Assert.True(repo.HasPart<Position>(entity, 0));
-            Assert.False(repo.HasPart<Position>(entity, 1));
+            Assert.True(repo.HasPart<SimTransform>(entity, 0));
+            Assert.False(repo.HasPart<SimTransform>(entity, 1));
         }
         
         [Fact]
@@ -232,17 +233,17 @@ namespace Fdp.Tests
         public void SetPartDescriptor_DeadEntity_Throws()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             var entity = repo.CreateEntity();
-            repo.AddComponent(entity, new Position { X = 1, Y = 2, Z = 3 });
+            repo.AddComponent(entity, new SimTransform { Position = new WorldPoint(1f, 2f, 3f) });
             repo.DestroyEntity(entity);
             
             var desc = PartDescriptor.Empty();
             
             Assert.Throws<InvalidOperationException>(() =>
             {
-                repo.SetPartDescriptor<Position>(entity, desc);
+                repo.SetPartDescriptor<SimTransform>(entity, desc);
             });
         }
         
@@ -250,7 +251,7 @@ namespace Fdp.Tests
         public void SetPartDescriptor_NoComponent_Throws()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             var entity = repo.CreateEntity();
             
@@ -258,7 +259,7 @@ namespace Fdp.Tests
             
             Assert.Throws<InvalidOperationException>(() =>
             {
-                repo.SetPartDescriptor<Position>(entity, desc);
+                repo.SetPartDescriptor<SimTransform>(entity, desc);
             });
         }
         #endif

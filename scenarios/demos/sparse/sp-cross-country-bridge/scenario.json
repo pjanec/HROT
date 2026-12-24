@@ -1,0 +1,40 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "sparse-land-mini",
+    "description": "What: On sparse-land-mini (8 km, two fine insets in a coarse 20 m outer, DESIGN_Sparse_Terrain_Build \u00a76), an M1 tank stands on the OUTER ground west of the river (1700, 4000) and at 2 s is ordered across to (3200, 4000) on the east bank. Between them runs the river (\u2248 30 m wide, 4 m deep at x \u2248 2500); its only crossings are the road BRIDGE at (2500, 4000) and a ford 2 km north. The route is planned on the OUTER navmesh, where the river's cells are cut and the bridge is a CROSSING LINK driven along the road over the deck (B5 \u2461\u2462). Judge: (F1) it reaches the east bank within 15 m; (F2) its move reports Arrived; (R1) its move never fails; (R2) it crosses BY THE BRIDGE \u2014 within 30 m of (2500, 4000) on its way. CE-5096 (B5)."
+  },
+  "entities": {
+    "5bb30000-0000-4000-8000-000000000101": {
+      "SimTransform": {
+        "Position": [
+          1700,
+          4000,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 100
+      },
+      "EntityInfo": {
+        "Name": "Blue Tank",
+        "ForceId": "Friend"
+      }
+    }
+  }
+}

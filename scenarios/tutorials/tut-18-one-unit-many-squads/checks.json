@@ -1,0 +1,133 @@
+{
+  "$doc": "T18 One unit, many squads (CE-13182). The split / merge are the default resolution bands (split inside 600 m, merge past 800 m after 30 s quiet). Realism rows: the order survives the split and the merge, the squads deploy, no merge inside 800 m. Timing rows are wide bands (R-3130).",
+  "runFor": 300,
+  "golden": {
+    "every": 15
+  },
+  "anchors": {
+    "split": {
+      "on": "field",
+      "who": "Blue Platoon",
+      "path": "AggregateUnit.Resolution",
+      "op": "==",
+      "value": "Physical"
+    }
+  },
+  "expect": [
+    {
+      "name": "S1 contact: the platoon placed as one unit splits (the patrol 550 m off)",
+      "on": "field",
+      "who": "Blue Platoon",
+      "path": "AggregateUnit.Resolution",
+      "op": "==",
+      "value": "Physical",
+      "before": 15
+    },
+    {
+      "name": "S2 ONE level: its roster is its 3 squads, never 27 men",
+      "on": "field",
+      "who": "Blue Platoon",
+      "path": "UnitRoster.Count",
+      "op": "==",
+      "value": 3,
+      "after": "split",
+      "before": "split+5"
+    },
+    {
+      "name": "S3 the order survives the split: Defend re-resolves to PlatoonDefend",
+      "on": "task",
+      "who": "Blue Platoon",
+      "is": "PlatoonDefend",
+      "after": "split",
+      "before": "split+5"
+    },
+    {
+      "name": "S4 the squads deploy: Blue Platoon/1 runs SquadDefend",
+      "on": "task",
+      "who": "Blue Platoon/1",
+      "is": "SquadDefend",
+      "after": "split",
+      "before": "split+15"
+    },
+    {
+      "name": "S5 ... and Blue Platoon/3 too",
+      "on": "task",
+      "who": "Blue Platoon/3",
+      "is": "SquadDefend",
+      "after": "split",
+      "before": "split+15"
+    },
+    {
+      "name": "S6 the cascade: squad 1 splits into its men (Blue Platoon/1/1 stands)",
+      "on": "field",
+      "who": "Blue Platoon/1/1",
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 0,
+      "after": "split",
+      "before": "split+20"
+    },
+    {
+      "name": "M1 merged back: the patrol past 800 m and 30 s quiet - one stochastic unit again",
+      "on": "field",
+      "who": "Blue Platoon",
+      "path": "AggregateUnit.Resolution",
+      "op": "==",
+      "value": "Stochastic",
+      "after": 120,
+      "before": 290
+    },
+    {
+      "name": "M2 F-23: never merged while the patrol is inside the 800 m merge line",
+      "never": {
+        "on": "near",
+        "who": "*Red Patrol",
+        "point": [
+          300,
+          300
+        ],
+        "within": 800
+      },
+      "after": "M1 merged back: the patrol past 800 m and 30 s quiet - one stochastic unit again"
+    },
+    {
+      "name": "M3 the order survives the merge: it runs StochasticUnitDefend",
+      "on": "task",
+      "who": "Blue Platoon",
+      "is": "StochasticUnitDefend",
+      "after": "M1 merged back: the patrol past 800 m and 30 s quiet - one stochastic unit again",
+      "before": "M1 merged back: the patrol past 800 m and 30 s quiet - one stochastic unit again+5"
+    },
+    {
+      "name": "M4 ... and never PlatoonDefend again",
+      "never": {
+        "on": "task",
+        "who": "Blue Platoon",
+        "is": "PlatoonDefend"
+      },
+      "after": "M1 merged back: the patrol past 800 m and 30 s quiet - one stochastic unit again+5"
+    },
+    {
+      "name": "M5 the round trip loses and invents no man: 27 up at the end",
+      "on": "field",
+      "who": "Blue Platoon",
+      "path": "UnitSlotTable.Slots.*.Health",
+      "op": ">=",
+      "value": 0.5,
+      "where": {
+        "CompositeSlot": [
+          ">",
+          0
+        ]
+      },
+      "elements": 27,
+      "atEnd": true
+    }
+  ],
+  "later": [
+    "Blue Platoon/1",
+    "Blue Platoon/2",
+    "Blue Platoon/3",
+    "Blue Platoon/1/1"
+  ]
+}

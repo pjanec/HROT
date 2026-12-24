@@ -117,7 +117,7 @@ namespace Fdp.Toolkit.Terrain
         {
             for (int d = 0; d < 4 && repo.HasComponent<TrackCoupling>(car); d++)
             {
-                var up = repo.GetComponentRO<TrackCoupling>(car).Leader;
+                var up = TrackCoupling.LeaderOf(repo, repo.GetComponentRO<TrackCoupling>(car));
                 if (!repo.IsAlive(up)) break;
                 car = up;
             }
@@ -291,15 +291,16 @@ namespace Fdp.Toolkit.Terrain
         private void StepTrailer(EntityRepository repo, Entity car, int pass)
         {
             ref readonly var link = ref repo.GetComponentRO<TrackCoupling>(car);
-            var leader = link.Leader;
+            var leader = TrackCoupling.LeaderOf(repo, link);
             if (!repo.IsAlive(leader) || !repo.HasComponent<TrackState>(leader) || !repo.HasComponent<Track>(leader)) return;
             var root = leader;
             float behind = link.Behind;
             for (int d = 0; d < 4 && repo.HasComponent<TrackCoupling>(root); d++)   // the route is the FIRST car's
             {
                 ref readonly var up = ref repo.GetComponentRO<TrackCoupling>(root);
-                if (!repo.IsAlive(up.Leader)) return;
-                behind += up.Behind; root = up.Leader;
+                var upLeader = TrackCoupling.LeaderOf(repo, up);
+                if (!repo.IsAlive(upLeader)) return;
+                behind += up.Behind; root = upLeader;
             }
             if (!_plans.TryGetValue(root, out var plan) || plan.Stops.Length == 0 || !repo.HasComponent<TrackState>(root)) return;
             var lead = repo.GetComponentRO<TrackState>(root);
@@ -372,7 +373,8 @@ namespace Fdp.Toolkit.Terrain
             return (byte)best;
         }
 
-        private static float YawOf(Quaternion q) => MathF.Atan2(2f * (q.W * q.Z + q.X * q.Y), 1f - 2f * (q.Y * q.Y + q.Z * q.Z));
+        /// <summary>The heading (rad, CCW from +X) of a car placed with <paramref name="q"/> — its track's frame (also the editor's born route, CE-6623).</summary>
+        public static float YawOf(Quaternion q) => MathF.Atan2(2f * (q.W * q.Z + q.X * q.Y), 1f - 2f * (q.Y * q.Y + q.Z * q.Z));
 
         // ── doors ────────────────────────────────────────────────────────────────────────────────
 
