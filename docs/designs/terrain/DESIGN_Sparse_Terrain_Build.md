@@ -665,8 +665,8 @@ That is a safety rule, not a performance one, and the grown grid keeps it: it al
 | # | spike | premise | status |
 |---|---|---|---|
 | **Z1** | the coarse bake (`spikes/Z1CoarseBake`) | §16: DotRecast settings, crossing links, the steep cut, street areas | ✅ **HOLDS, with 4 refinements** (§19.1) |
-| Z2 | the transition | portals exist on each ring; a vehicle drives a joined fine → coarse route | ⏳ next |
-| Z3 | the terrain format | a hand-made two-inset terrain loads; what breaks | ⏳ |
+| **Z2** | the transition (`spikes/Z2Transition`) | portals exist on each ring; a joined fine → coarse route | ✅ **HOLDS** — the one-to-many portal choice is MANDATORY (§19.2) |
+| Z3 | the terrain format | how many readers the single-grid members have (the `[Obsolete(error)]` sweep, measured by the compiler) | ⏳ next |
 | Z4 | the composed ground and trace | random rays vs brute force, seam continuity, shipped bit-identity | ⏳ |
 | Z5 | the inset-only fine bake | ≈ 10 s for 8 km; the baker accepts a tile list | ⏳ |
 | Z6 | EQS on the outer | cover candidates, sampling, reachable | ⏳ |
@@ -705,3 +705,22 @@ That is a safety rule, not a performance one, and the grown grid keeps it: it al
 5. Fixture fix: the cliff was a closed PIT (stepped on three sides), so "go round" could not exist. It now tapers out over 200 m at both ends (`SparseLandMiniSynth`).
 
 **Verdict:** the outer bake of §16 stands. The changes are: crossing links follow their road's geometry, every z comes from the ground, and the bake-time estimate is corrected.
+
+### 19.2 Z2 — the transition, measured `2026-12-24` on `sparse-land-mini`
+
+**Setup:**
+- The coarse vehicle mesh, built as in Z1, with each inset's interior cut out.
+- FINE vehicle meshes over inset ⊕ 100 m ring, at the baker's real `VehicleParams`: 1 m posts, 0.3 m cells, 24 m tiles, radius 1.8 m. Houses and the river are cut.
+- Portals by §11.2's rule: road crossings, plus samples every 100 m on the ring's middle line that snap onto both meshes within one outer cell.
+
+| premise | result |
+|---|---|
+| T1 portals exist | ✅ village ring **45** (1 road + 44 sampled), farm ring **24** (0 road — none crosses it); **0** candidates rejected |
+| T2 outer → inset joins | ✅ from (2000, −800): 1 294 m for 1 281 m straight · from the east: 1 208 m for 1 204 m |
+| T3 the cheapest COMPLETE portal when the goal is cut off | ✅ the farm's goal east of the river: all 24 portals complete on the outer leg, only the 12 east ones on the fine leg ⇒ the route goes round by the bridge (2 197 m); a goal west of the river takes a west portal (795 m) |
+| T4 inset → outer → inset | ✅ village crossroads → farm: 5 738 m |
+| T5 a re-plan from inside the ring is stateless | ✅ a point 40 m out lies on both meshes; the fine mesh plans it straight (599 m) |
+| T6 cost | ⚠ trying every portal: 48–90 searches, **65–143 ms per cross-domain route** (≈ 1.5 ms per search) — ⛔ unaffordable at 10 Hz with many units ⇒ §11.2's two one-to-many searches (the provider's `PathCosts` single-search machinery, CE-3279) are **MANDATORY**, not an optimisation; with them a cross-domain route costs ≈ 2 searches + 2 legs |
+| fine bake over inset ⊕ ring | the village's 1.44 km²: 2 500 tiles in 12.4 s (8 cores); the ring adds 44 % to a 1 km inset |
+
+**Verdict:** the transition of §11.2 stands. ⏳ Not tested here: a vehicle DRIVING the joined trajectory (that needs the engine's follower). It belongs to B6's scenarios (`sp-walk-out-of-the-village`, `sp-village-to-farm`), which now carry it explicitly.
