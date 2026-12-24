@@ -783,6 +783,17 @@ side's hidden part is sunk 30 m below the lowest post so no trace (men, vehicles
 Measured on city-battle: core 1652 × 1652 at 1 m, band 253 × 253 at 40 m to 4 km (`sumo-field`); probes collar −40 m 2.006, ring −20 m 2.003,
 band −100 m 2.639 — continuous; the foxhole at (620, 60) −1.0 m with soil 1.0 as before. ⚠ `ground.json` `commit` reads `unknown` from a git
 worktree (`.git` is a file there) — told HROT.
+⭐ **U-29 v2 — sparse terrains: `ground.json` schemaVersion 2 as PARTS** *(`2026-12-24`, the READER only, branch `unreal-ig-zones`; terrain's
+[NOTE_Terrain_To_UnrealIG_Ground_Json_V2](../../blueprints/batches/NOTE_Terrain_To_UnrealIG_Ground_Json_V2.md), answered in
+[NOTE_UnrealIg_To_Terrain_Ground_Json_V2_Answer](../../blueprints/batches/NOTE_UnrealIg_To_Terrain_Ground_Json_V2_Answer.md))*: the picture above
+repeats per level — each inset over the outer, the outer over the band. `terrain-to-unreal.py` `grow_to_collar` is v1's zip, shared (v1 output
+byte-identical on coast, vltava-reach, basic-desert); `ground_parts_v2` grows every part drawn over another to its collar and sinks the posts inside
+every collar drawn over it. 📐 Measured on `sparse-land-mini` (a stand-in for the v2 exporter, built from the zones input set): step on each collar
+line 0.00 cm (village, farm over the outer; the outer over the band); a sunk part never rises above the part drawn over it.
+⏳ Not built: ① `main()` / `hrot_look.py` still build ONE core + the band — the outer keeps its collar AND has a hole per inset, so the clip
+material needs several hole rectangles (or a hole mask on the outer's lattice); ② the look inputs (cover, trees, buildings) are made on the core's
+grid — over a 40 km outer they need their own resolution; ③ `UHrotGroundChange` binds the FINEST landscape — with several insets it must bind the
+inset under the change.
 ⛔ **What the U-29 rebuild LOST, found `2026-12-22`** (user, live on Štěchovice: a shot building collapsed in HROT kept standing; a HEAT hole drawn as a
 wall-size dark patch; "cars crossing the river fly above the road"; "the river water surface is flat"): the levels were built from exports in a scratch
 folder, and three things the look build did not make itself never came along — ① **the building index**: the client reads `<project>/Data/<terrain>/

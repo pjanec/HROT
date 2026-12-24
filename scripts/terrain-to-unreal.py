@@ -628,24 +628,20 @@ def bilinear(z, x0, y0, cell, x, y):
     return ((z[j, i] * (1 - tx) + z[j, i + 1] * tx) * (1 - ty) + (z[j + 1, i] * (1 - tx) + z[j + 1, i + 1] * tx) * ty)
 
 
-def ground_parts(gdir):
-    """the core grown to the COLLAR rectangle (HROT's apron rule: the band starts on the collar's lattice lines), the band with the collar's
-    inside sunk. Core posts: the terrain's own inside its bounds; in the ring between the bounds and the collar each post zips the core's edge
-    point (straight out) to the band on the collar line, as HROT's collar strip does - so the core's edge and the band's inner edge are the
-    same line with the same heights: no crack, no step. Returns (core z, x0, y0, cell), (band z, x0, y0, cell), collar (x0, y0, x1, y1) m."""
-    with open(os.path.join(gdir, "ground.json"), encoding="utf-8") as f:
-        g = json.load(f)
-    cz, cx0, cy0, cell = read_heights(os.path.join(gdir, g["core"]["file"]))
-    bz, bx0, by0, bcell = read_heights(os.path.join(gdir, g["band"]["file"]))
-    b = g["band"]; X0, Y0, X1, Y1 = b["collarMinX"], b["collarMinY"], b["collarMaxX"], b["collarMaxY"]
-    ex0, ey0 = cx0, cy0; ex1 = cx0 + (cz.shape[1] - 1) * cell; ey1 = cy0 + (cz.shape[0] - 1) * cell   # the core's own extent
+def grow_to_collar(cz, cx0, cy0, cell, over, collar):
+    """a fine part grown to its COLLAR rectangle (HROT's apron rule: the coarse part it is drawn over starts on the collar's lattice lines).
+    Posts: the part's own inside its extent; in the ring between its extent and the collar each post zips the part's edge point (straight out)
+    to the coarse part on the collar line, as HROT's collar strip does - so the fine part's edge and the coarse part's inner edge are the same
+    line with the same heights: no crack, no step. over = (z, x0, y0, cell) of the coarse part; collar = (x0, y0, x1, y1) m."""
+    X0, Y0, X1, Y1 = collar
+    ex0, ey0 = cx0, cy0; ex1 = cx0 + (cz.shape[1] - 1) * cell; ey1 = cy0 + (cz.shape[0] - 1) * cell   # the part's own extent
     n0 = int(round((cx0 - X0) / cell)); m0 = int(round((cy0 - Y0) / cell))
-    if abs(X0 + n0 * cell - cx0) > 1e-6 or abs(Y0 + m0 * cell - cy0) > 1e-6: raise SystemExit("the collar is not on the core's grid")
+    if abs(X0 + n0 * cell - cx0) > 1e-6 or abs(Y0 + m0 * cell - cy0) > 1e-6: raise SystemExit("the collar is not on the part's grid")
     cols = int(round((X1 - X0) / cell)) + 1; rows = int(round((Y1 - Y0) / cell)) + 1
     xs = X0 + np.arange(cols) * cell; ys = Y0 + np.arange(rows) * cell
     gx, gy = np.meshgrid(xs, ys)
     qx = np.clip(gx, ex0, ex1); qy = np.clip(gy, ey0, ey1)
-    z = bilinear(cz, cx0, cy0, cell, qx, qy).astype(np.float64)   # inside: the core itself (posts on posts)
+    z = bilinear(cz, cx0, cy0, cell, qx, qy).astype(np.float64)   # inside: the part itself (posts on posts)
     dx = gx - qx; dy = gy - qy
     ring = (dx != 0) | (dy != 0)
     with np.errstate(divide="ignore", invalid="ignore"):
@@ -653,16 +649,70 @@ def ground_parts(gdir):
         sy = np.where(dy > 0, (Y1 - qy) / dy, np.where(dy < 0, (Y0 - qy) / dy, np.inf))
     s_ = np.minimum(sx, sy)   # q + d·s is on the collar
     s_ = np.where(ring, s_, 1.0)
-    edge = bilinear(bz, bx0, by0, bcell, qx + dx * s_, qy + dy * s_)
-    z = np.where(ring, z + (edge - z) / s_, z)
+    oz, ox0, oy0, ocell = over
+    edge = bilinear(oz, ox0, oy0, ocell, qx + dx * s_, qy + dy * s_)
+    return np.where(ring, z + (edge - z) / s_, z)
+
+
+def ground_parts(gdir):
+    """v1 (one core + the band): the core grown to the collar (grow_to_collar), the band with the collar's inside sunk.
+    Returns (core z, x0, y0, cell), (band z, x0, y0, cell), collar (x0, y0, x1, y1) m."""
+    with open(os.path.join(gdir, "ground.json"), encoding="utf-8") as f:
+        g = json.load(f)
+    if g.get("schemaVersion", 1) != 1: raise SystemExit(f"ground.json schemaVersion {g.get('schemaVersion')}: use ground_parts_v2")
+    cz, cx0, cy0, cell = read_heights(os.path.join(gdir, g["core"]["file"]))
+    bz, bx0, by0, bcell = read_heights(os.path.join(gdir, g["band"]["file"]))
+    b = g["band"]; X0, Y0, X1, Y1 = b["collarMinX"], b["collarMinY"], b["collarMaxX"], b["collarMaxY"]
+    z = grow_to_collar(cz, cx0, cy0, cell, (bz, bx0, by0, bcell), (X0, Y0, X1, Y1))
     # the band: its posts strictly inside the collar sunk (the core is drawn there)
     bz = bz.astype(np.float64).copy()
     bi0, bi1 = b["skippedColumns"]; bj0, bj1 = b["skippedRows"]
     low = min(float(z.min()), float(bz.min())) - PIT
     bz[bj0:bj1 + 1, bi0:bi1 + 1] = low
-    log_ = f"ground: core {cz.shape[1]} x {cz.shape[0]} at {cell} m grown to the collar {cols} x {rows}; band {bz.shape[1]} x {bz.shape[0]} at {bcell} m ({b['beyond']})"
-    print(log_)
+    print(f"ground: core {cz.shape[1]} x {cz.shape[0]} at {cell} m grown to the collar {z.shape[1]} x {z.shape[0]}; band {bz.shape[1]} x {bz.shape[0]} at {bcell} m ({b['beyond']})")
     return (z.astype(np.float32), X0, Y0, cell), (bz.astype(np.float32), bx0, by0, bcell), (X0, Y0, X1, Y1), low
+
+
+def ground_parts_v2(gdir):
+    """v2 (sparse terrain, NOTE_Terrain_To_UnrealIG_Ground_Json_V2): a list of PARTS, each drawn over the coarser one it names (`over`) - an inset
+    over the outer, the outer over the band. Every part that is drawn over another is grown to its collar (grow_to_collar, zipped to that
+    part's own surface); every part's posts strictly inside a collar drawn over it are sunk. Returns [{name, kind, z, x0, y0, cell,
+    keep: collar | None (the part keeps the inside), holes: [collar] (the parts drawn over it keep those)}], coarsest first, and the pit."""
+    with open(os.path.join(gdir, "ground.json"), encoding="utf-8") as f:
+        g = json.load(f)
+    if g.get("schemaVersion") != 2: raise SystemExit(f"ground.json schemaVersion {g.get('schemaVersion')}: not v2")
+    raw = {}
+    for p in g["parts"]:
+        z, x0, y0, cell = read_heights(os.path.join(gdir, p["file"]))
+        if (z.shape[1], z.shape[0]) != (p["cols"], p["rows"]) or abs(x0 - p["origin"][0]) > 1e-6 or abs(y0 - p["origin"][1]) > 1e-6 or abs(cell - p["cell"]) > 1e-9:
+            raise SystemExit(f"ground.json part {p['name']}: the file's grid differs from the entry")
+        raw[p["name"]] = (z, x0, y0, cell)
+    out = {}
+    for p in g["parts"]:
+        z, x0, y0, cell = raw[p["name"]]
+        if p.get("over"):
+            if p["over"] not in raw: raise SystemExit(f"ground.json part {p['name']}: over an unknown part {p['over']}")
+            col = tuple(p["collar"])
+            out[p["name"]] = {"name": p["name"], "kind": p["kind"], "z": grow_to_collar(z, x0, y0, cell, raw[p["over"]], col),
+                              "x0": col[0], "y0": col[1], "cell": cell, "keep": col, "holes": []}
+        else:
+            out[p["name"]] = {"name": p["name"], "kind": p["kind"], "z": z.astype(np.float64).copy(), "x0": x0, "y0": y0, "cell": cell, "keep": None, "holes": []}
+    low = min(float(q["z"].min()) for q in out.values()) - PIT
+    for p in g["parts"]:
+        if not p.get("over"): continue
+        q = out[p["over"]]; X0, Y0, X1, Y1 = p["collar"]; c = q["cell"]
+        i0 = int(round((X0 - q["x0"]) / c)) + 1; i1 = int(round((X1 - q["x0"]) / c)) - 1
+        j0 = int(round((Y0 - q["y0"]) / c)) + 1; j1 = int(round((Y1 - q["y0"]) / c)) - 1
+        if abs(q["x0"] + (i0 - 1) * c - X0) > 1e-6 or abs(q["y0"] + (j0 - 1) * c - Y0) > 1e-6:
+            raise SystemExit(f"ground.json part {p['name']}: its collar is not on {p['over']}'s lattice")
+        q["z"][max(j0, 0):j1 + 1, max(i0, 0):i1 + 1] = low
+        q["holes"].append(tuple(p["collar"]))
+    order = sorted(out.values(), key=lambda q: -q["cell"])
+    for q in order:
+        q["z"] = q["z"].astype(np.float32)
+        print(f"ground v2: {q['kind']} {q['name']} {q['z'].shape[1]} x {q['z'].shape[0]} at {q['cell']:g} m" + (f", grown to its collar {q['keep']}" if q["keep"] else "")
+              + (f", {len(q['holes'])} hole(s)" if q["holes"] else ""))
+    return order, low
 
 
 def landscape_of(z, x0, y0, cell, comp, out, fname, pad_low=None):
