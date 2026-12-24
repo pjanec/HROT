@@ -264,7 +264,8 @@ namespace Hrot.Editor.DebugApi
             var items = new JsonArray();
             foreach (var i in menu.OpenItems)
                 items.Add(new JsonObject { ["label"] = i.Label, ["action"] = i.ActionId, ["enabled"] = i.Enabled,
-                    ["x"] = i.Min.X, ["y"] = i.Min.Y, ["w"] = i.Max.X - i.Min.X, ["h"] = i.Max.Y - i.Min.Y });
+                    ["x"] = i.Min.X, ["y"] = i.Min.Y, ["w"] = i.Max.X - i.Min.X, ["h"] = i.Max.Y - i.Min.Y,
+                    ["submenu"] = i.Submenu });   // ⭐ CE-6592 ⑤ — a header (Add Entity ▸): choose it to open its items, then GET again
             return UiOk(new JsonObject { ["open"] = true, ["items"] = items });
         }
 

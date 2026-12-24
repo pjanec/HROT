@@ -32,7 +32,7 @@ namespace GizmoMap.Presentation
         private readonly List<MenuItemInfo> _drawing = new(), _shown = new();
 
         /// <summary>⭐ CE-1994 — one item the open menu drew this frame: its label (unpadded), action id, enabled, and its rectangle in window pixels.</summary>
-        public readonly record struct MenuItemInfo(string Label, int ActionId, bool Enabled, System.Numerics.Vector2 Min, System.Numerics.Vector2 Max);
+        public readonly record struct MenuItemInfo(string Label, int ActionId, bool Enabled, System.Numerics.Vector2 Min, System.Numerics.Vector2 Max, bool Submenu = false);   // ⭐ CE-6592 ⑤ — Submenu: a header (Add Entity ▸), ActionId −1
 
         /// <summary>⭐ CE-1994 (docs/DESIGN_Simulated_User_Input.md §10) — whether the menu is open, and the leaf items it drew on its last frame (the <c>/ui/map/menu</c>
         /// routes list and click them — a machine-readable menu, never a picture).</summary>
@@ -159,6 +159,10 @@ namespace GizmoMap.Presentation
                 && children.ValueKind == JsonValueKind.Array)
             {
                 bool open = MenuIconRenderer.BeginMenu(label, enabled, IconResolver, iconKey, p0, gutter);   // ⭐ CE-1027
+                // ⭐ CE-6592 ⑤ (ui; found walking tutorial M1, asked by the tutorial lane) — the SUBMENU HEADER is a drawn item too (Add Entity ▸): ⛔ only leaves were
+                //   recorded, so GET /ui/map/menu listed the empty-ground menu as just "Measurement Tool" and an agent could not reach Add Entity ▸ Friendly…. Recorded
+                //   with ActionId −1 and Submenu; its rectangle is the header's (BeginMenu is the last item); clicking / hovering it opens the children, which record as usual.
+                _drawing.Add(new MenuItemInfo(rawLabel, -1, enabled, ImGui.GetItemRectMin(), ImGui.GetItemRectMax(), Submenu: true));
                 if (open)
                 {
                     bool childReserve = (IconResolver != null || MenuIconRenderer.GlyphResolver != null) && LevelHasIcon(children);
