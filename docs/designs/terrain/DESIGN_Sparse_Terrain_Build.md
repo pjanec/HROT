@@ -878,3 +878,14 @@ Every file is already named in §2.1's inventory, or in review 2b's list folded 
 | **CE-5104** | filed, not built | ⭐ **NEW, found building B1**: a sea polygon's carve erases islands and shoals; Z9 measured the fix's blast radius (§19.10). `sparse-sea-tiny` draws its sea round the island |
 | **B2 ①** CE-5093 | `OuterGround` attached once; `GroundHeightAt`: the fine grid inside, ONE outer cell of seam blending the edge, the outer beyond, `BeyondGround` past it; forwarded by merge, removal and obstacle derive | ✅ §2.1 / §15.1. ⏳ the parser's `hrot.outer` and the B0 fixture store (B2 ③) are next |
 | **B2 ②** CE-5093 | `GroundCrossesOuter`: the split at the rectangle, the seam band and the outer's edge; per-piece grids; the joint rule; the seam marched at 1 m; untraced past the outer; 0 B | ✅ §15.1, as Z4 prototyped. ⏳ **not yet composed**: the CRATER trace's plain pieces and the BURIED splitter still call the one grid (`GroundDamage.cs:412`; `GroundCrossesBuried` calls `GroundCrossesCore`, so it IS composed through it) ⇒ craters on the outer are B2 ②b |
+
+**Later deviations (folded `2026-12-24`, each found by a scenario):**
+
+| found by | the defect | the rule now |
+|---|---|---|
+| `nv-carrier-deck` red | a berth of HALF THE LENGTH (171 m ⇒ 4 eroded cells) closed `coast`'s 2 km sea to the carrier | the berth is **half the beam** (§11.1, as designed) |
+| the no-weave rail | at half the beam, the 342 m hull grounded its BOW at its own goal | ⭐ **the bow's room**: the route's end comes back along its last leg until the bow (half a length ahead) floats |
+| behaviors' `sr-gun-run` red | the open-water FALLBACK snapped an unreachable cove point up to three cells away; the Swift "arrived" outside the cove | ⭐ **an open-water route ends AT its goal (within one cell), else there is no route** — unreachable stays loud |
+| `nav-ship-too-deep` red | the turning-circle carrot reached a landing craft too (36 m circle ⇒ its 16.5 m cap) and it cut the river's bends | ⭐ **the turning-circle carrot is for ships ≥ 100 m** (`NavalMotionModel.LongHullM`); small craft keep the short carrot |
+| — | the crater trace's plain pieces walked the one grid | ✅ B2 ②b: `TerrainWorld.BareCrosses`, the composed walk over the bare ground (rail: a crater on the outer does not hide the ridge behind it) |
+| — | the world file could not name its outer | ✅ B2 ③: `hrot.outer.heightGrid` (a `.heights` store) parsed and attached |
