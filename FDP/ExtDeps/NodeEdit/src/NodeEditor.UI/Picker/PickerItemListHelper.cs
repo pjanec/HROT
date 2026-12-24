@@ -16,6 +16,7 @@ internal static class PickerItemListHelper
 
     public static void DrawItems(PickerState state, IPickerRenderContext ctx, bool singleColumn)
     {
+        state.TileRects.Clear();   // ⭐ CE-18033 — rebuilt from the rows this frame actually draws (as GridLayout does)
         if (state.Filtered.Count == 0)
         {
             ImGui.TextColored(ctx.Theme.TextMuted, "(no results)");
@@ -188,6 +189,16 @@ internal static class PickerItemListHelper
         bool clicked = ImGui.Selectable("##sel", false,
             ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowDoubleClick,
             size);
+
+        // ⭐⭐ CE-18033 — WHERE the row is, so an agent can click it as a person does. 📌 Measured: the entity chooser
+        //   ("Choose an entity", 519 rows) published every entry with `0,0,0,0` and no tree rows, so a walk could read the
+        //   list and reach nothing in it. ⭐ `GridLayout` already records its tiles this way (CE-18014) and `TreeLayout`
+        //   publishes its own rows — this is the LIST layouts' missing third case, and they all come through here.
+        {
+            var rowMin = ImGui.GetItemRectMin();
+            var rowMax = ImGui.GetItemRectMax();
+            state.TileRects.Add((re.Entry.Id, new Vector4(rowMin.X, rowMin.Y, rowMax.X, rowMax.Y)));
+        }
 
         // Architecturally critical: ImGui.Selectable natively triggers on Space/Enter presses. 
         // We must strictly filter this out so keyboard events don't falsely execute mouse-click 
