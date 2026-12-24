@@ -94,7 +94,7 @@ key `tut-<id>-<name>`. ⚠ The model scenarios are where the stage is copied fro
 | order | tutorial | teaches (edited in the UI) | model scenarios | theme | dispatched |
 |---|---|---|---|---|---|
 | R1 | **M3 Soldiers vs drones in a trench** | the drone threat placed over a defended trench; the sky-watcher and the MG gunner; who may fire at what | `front-hold-fire` · `front-trench-assault-under-drone` · `front-jammer-burst` | tutorial | — |
-| R2 | **T13 Bridging** | an AVLB lays a bridge over a ditch; engineers build a floating bridge; a column crosses | `bl-assault-crossing` · `bl-floating-bridge` | ui | 📮 → ui `2026-12-23` 23:10, CE-13177 ([handoff](../blueprints/batches/HANDOFF_Coordinator_To_Ui_Tutorial_T13_Bridging.md)) |
+| R2 | **T13 Bridging** | an AVLB lays a bridge over a ditch; engineers build a floating bridge; a column crosses | `bl-assault-crossing` · `bl-floating-bridge` | ui | 📮 → ui `2026-12-23` 23:10, CE-13177 ([handoff](../blueprints/batches/HANDOFF_Coordinator_To_Ui_Tutorial_T13_Bridging.md)) · 🔨 ui started `2026-12-24` |
 | R3 | **T5 Vehicle duel** *(House Defence §1)* | a Bradley and an ATGM technical placed in the streets; shoot and scoot with no order | `ua-tank-corner` · `ua-technical-scoot` (first walk measures CE-2232) | tutorial | — |
 | R4 | **T14 Buildings that break** | a window shot out, a wall breached, a tank through a garage | `gw-shoot-the-window` · `bd-destruction` · `sc-tank-through-garage` | ui | — |
 | R5 | **T15 The sortie** | a runway drawn as a terrain feature, an HQ sends a sortie, it diverts and lands | `af-hq-sortie` · `af-divert` | tutorial | — |
