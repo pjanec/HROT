@@ -79,6 +79,9 @@ namespace Fdp.Toolkit.Navigation
         /// <summary>How close (m, horizontally) to a link's mark a walker begins the crossing.</summary>
         public const float StartReachM = 0.6f;
 
+        /// <summary>⭐ <c>CE-3734</c> — a crossing's mark is begun from beyond <see cref="StartReachM"/> (a big step) only when it lies within this height of him (m): the mark's own level, never the far end's.</summary>
+        public const float StartLevelM = 0.75f;
+
         /// <summary>On a ladder, where the rungs stand between the link's two ends (a share of the way from the LOWER end): its bottom point is out in front of the wall, its top point in over the roof.</summary>
         public const float RungShare = 0.35f;
 
