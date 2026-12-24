@@ -83,6 +83,25 @@ namespace Fdp.Toolkit.Spatial.Eqs
         };
     }
 
+    /// <summary>⭐ <c>CE-2604</c> — the FREE fighting positions round a POINT (slot-1 point, within SearchRadius of it), NEAREST THE POINT first, the self still the one the
+    /// path test starts from (he climbs in). A squad posting men in a long trench asks it at an END of the bays it has already given out: the answer is the next bays
+    /// along, not the ones nearest a man standing behind the stretch already taken (<see cref="FindFightingPosition"/> ranks round the asker, and an answer holds 16).</summary>
+    [EqsTemplate(AssetId)]
+    public static class FindFightingPositionNearPoint
+    {
+        public const string AssetId = "5e2b7c41-9a3d-4f18-b6e2-26040c13f0a1";
+        public const uint BlueprintId = 0xDC90029Fu;   // EqsTemplateRegistry.BlueprintIdOf(AssetId)
+
+        public static EqsQueryTemplate Build(IEqsTemplateBuilder b) => new EqsQueryTemplate
+        {
+            BlueprintId    = BlueprintId,
+            Generator      = new CoverPointsGenerator { Kind = CoverKind.FightingPosition, FreeOnly = true, AroundPoint1 = true },
+            ScoreCheap     = new IEqsTest[] { new DistanceScoreTest { FromSlot = 1 } },
+            ScoreExpensive = new IEqsTest[] { new PathCostScoreTest { MayClimb = true } },
+            MaxCandidates  = 32,
+        };
+    }
+
     /// <summary>⭐⭐ <c>CE-6605</c> (R-4437) — the fighting positions AT A POINT (slot-1 point, within SearchRadius of it) that the SELF reaches WITHOUT CLIMBING
     /// (<see cref="PathCostScoreTest"/> with <c>MayClimb = false</c>: unreachable dropped). A squad leaving a trench asks it at its objective: an answer means the
     /// objective is in the works and the way there keeps to them ⇒ it marches in file along the works; none ⇒ over the top (R-4406). The brain never reads the
