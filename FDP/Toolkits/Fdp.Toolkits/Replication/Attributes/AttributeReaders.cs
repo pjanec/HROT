@@ -253,6 +253,16 @@ public static class AttributeReaders
         });
         I<WeaponPosture>(AttributeIds.WeaponHeldItem, static c => (int)c.HeldItem);
 
+        // ── ⭐ CE-6624 — a train car's coupling: the car in front's network id (0 = not coupled); only a car (Track) answers ──
+        t[AttributeIds.TrackCoupleTo] = (EntityRepository r, Entity e, int slot, out AttributeValue v) =>
+        {
+            v = default;
+            if (!Has<Fdp.Toolkit.Terrain.Track>(r, e)) return false;
+            v = AttributeValue.FromLong(Has<Fdp.Toolkit.Terrain.TrackCoupling>(r, e)
+                ? Fdp.Toolkit.Replication.Services.NetworkIdResolver.RuntimeNetworkIdOf(r, r.GetComponentRO<Fdp.Toolkit.Terrain.TrackCoupling>(e).Leader) : 0);
+            return true;
+        };
+
         // ── ⭐ SD-S5e — a device's pairings: the network id each slot names (0 = none); a device with no pairing yet reads 0 in every slot ──
         t[AttributeIds.DeviceLink] = (EntityRepository r, Entity e, int slot, out AttributeValue v) =>
         {

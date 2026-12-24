@@ -342,10 +342,27 @@ public static class HrotForms
                 Has = (w, e) => w.IsComponentTypeRegistered<TkbIdentity>() && w.HasComponent<TkbIdentity>(e),
                 ReadNumber = (w, e) => (long)w.GetComponentRO<TkbIdentity>(e).TkbType,
             },
+            // ⭐ CE-6624 (moving rooms §7.13 TE-6) — a CAR on a track (a lift car, a train car): what it is, read-only (from its type and its coupling); its Coupled behind list is below
+            new FormField { Label = "Kind", Section = "Track", Kind = FieldKind.Text, Has = TrackCars.Is, ReadText = TrackCars.KindText },
+            new FormField { Label = "Speed", Kind = FieldKind.Text, Has = TrackCars.Is, ReadText = TrackCars.SpeedText },
+            new FormField { Label = "Route", Kind = FieldKind.Text, Has = TrackCars.IsPath, ReadText = TrackCars.RouteText },
         }, DamageFields),
         // ⭐ U-24 / S5 — Aboard: the vehicle and seat he rides in, Take off; Board… picks a vehicle — the ONE embark path (EmbarkOrders), as Crew & cargo
         Lists = new[]
         {
+            // ⭐ CE-6624 (moving rooms §7.13 TE-4, TE-5) — COUPLED BEHIND: the car in front of a train car, how far behind. Couple behind… → the ONE attribute (Track.CoupleTo, applied
+            //   on the owner, Behind measured there — WYSIWYG); Uncouple → remove the coupling. Refusals: itself · not a train car · a loop · already coupled.
+            new FormList
+            {
+                Label = "Coupled behind",
+                Has = TrackCars.IsPath,
+                Fill = TrackCars.FillCoupled,
+                Footer = (w, e) => TrackCars.IsCoupled(w, e) ? null : "leads — runs its own route",
+                RemoveLabel = "Uncouple",
+                Remove = (w, it) => TrackCars.Uncouple(w, it.Item),
+                AddLabel = "Couple behind...",
+                Add = TrackCars.CoupleBehind,
+            },
             new FormList
             {
                 Label = "Aboard", RowLabels = RoleWords,
@@ -476,14 +493,14 @@ public static class HrotForms
     }
 
     /// <summary>⭐ CE-4973 (LC-47) — a soldier's rows (his weapon, what is in hand, aboard, carried, carries, second man) are not a UNIT's (a squad, a platoon: <see cref="UnitFacts.IsUnit"/>).</summary>
-    private static bool IsMan(EntityRepository w, Entity e) => !UnitFacts.IsUnit(w, e) && !IsGraphic(w, e);
+    private static bool IsMan(EntityRepository w, Entity e) => !UnitFacts.IsUnit(w, e) && !IsGraphic(w, e) && !TrackCars.Is(w, e);   // ⭐ CE-6624 — a car is not a soldier
 
     /// <summary>⭐ CE-6592 ⑨ (ui; found walking tutorial T12) — a MAP GRAPHIC (a route, an area, a minefield, a weather region — <see cref="Fdp.Toolkit.Perception.MapGraphic"/>,
     /// the ONE marker <see cref="Fdp.Toolkit.Perception.PhysicalPresence.IsHidden"/> reads) is not an actor: it boards nothing, knows nothing, answers to no commander, is not
     /// playable. 📌 A weather region's Unit tab offered Board…, Knows about, Commander…, Carried by… — every actor row.</summary>
     private static bool IsGraphic(EntityRepository w, Entity e) => Hrot.Presentation.Forms.EntityFacts.IsMapGraphic(w, e);
 
-    private static bool IsActor(EntityRepository w, Entity e) => !IsGraphic(w, e);
+    private static bool IsActor(EntityRepository w, Entity e) => !IsGraphic(w, e) && !TrackCars.Is(w, e);   // ⭐ CE-6624 (moving rooms §7.13 TE-6) — nor is a car on a track
 
     private static bool IsPersonCarrier(EntityRepository w, Entity v)
         => w.IsAlive(v) && w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PersonCarrier>() && w.HasComponent<Fdp.Toolkit.Behavior.Components.PersonCarrier>(v);
