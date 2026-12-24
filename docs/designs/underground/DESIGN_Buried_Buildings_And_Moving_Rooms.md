@@ -6,6 +6,7 @@ current-answer: ⭐ §7.6a stage D + §7.6b AS BUILT (terrain, the lifts and the
 stale-below: nothing yet
 known-conflict: ../../blueprints/batches/NOTE_Coordinator_To_Backend_Side_Dugout_Earth_Lid.md — leans to an EARTH LID (a slab over a carve) and asked that terrain holes wait for the user; the user decided for the ground exception (§0, R-3131), so the lid is rejected (§2)
 related-designs:
+  - ../undersea/DESIGN_Undersea_Warfare.md — OWNS a moving building under water: dry inside, a ladder climbed while it moves (DESIGN, 2026-12-24)
   - ../../blueprints/Architect_Question_103_Idle_Life.md — OWNS idle life (the restless step); it holds the step while a man is Aboard a frame (CE-2605)
   - ../../DESIGN_Add_Entity_Picker.md — OWNS the picker's groups and Map Graphics; §7.13 here adds the two cars to it and drops the cabin templates from Buildings
   - ../naval/DESIGN_Swimmers_On_The_Navmesh.md — OWNS how a swimmer finds his way round a vehicle in the water (slow hulls carved into the infantry mesh, a hull detour at sea)

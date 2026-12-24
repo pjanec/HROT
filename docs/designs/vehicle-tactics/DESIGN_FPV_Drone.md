@@ -7,6 +7,7 @@ stale-below: nothing.
 known-rot: none (the first draft's PointMassFlightSystem and Stride registration are in §HISTORY).
 known-conflict: none. ⚠ §2's FpvAttackNodes / FpvAttackParams / FpvAttackState are SUPERSEDED by B5 (R-2015): the drone's attack is AirAttack's Dive profile (DESIGN_Air_Operations.md §7); the phases and DroneTargetDecision carry over.
 related-designs:
+  - ../undersea/DESIGN_Undersea_Warfare.md — OWNS the same "body that is its warhead" under water: a torpedo, an attack drone (DESIGN, 2026-12-24)
   - ../modern-front/DESIGN_Drone_War_Behaviours.md — §14 (R-4423): the dive gains a bearing, an aim part and an arrival time; DroneAttackPlan chooses them (DW-19)
   - ../modern-front/DESIGN_Trench_Fighting.md — trench fighting: TrenchClear / TrenchDefend, the hand-held jammer and direction finding
   - ../../DESIGN_Ground_Patches_And_Road_Blockage.md — §4c-3 the netted road (CE-13021): a terrain net the FPV's impact arm is caught by (`IWorldQuery.FlyerCaught`)
