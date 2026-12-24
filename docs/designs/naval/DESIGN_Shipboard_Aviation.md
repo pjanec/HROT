@@ -1149,3 +1149,18 @@ cannot do** (§27.2). 🔴 **Red-proved:** the posing removed ⇒ **1 failed / 0
 `INVENTORY`); ⭐ this design is in neither list.
 
 ⏭ **Slice 2** (`ReturnToBaseState` the same) and **slice 3** (CE-14013 deck spotting) remain.
+
+## 30. AS-BUILT — CE-14024 slice 2 (the RTB handle) *(`2026-12-24`, aero)*
+
+📐 `ReturnToBaseBehavior` sets `ws.RunwayA/B` **once per sortie** (`:82`, when `ws.Since == Zero`) from `Home`, which reads the **saved**
+`HomeRunway` directly. ⇒ on a carrier that pair is stale within a second and stays so for the whole flight.
+
+⭐ **Built as a per-tick refresh through the ONE funnel** — `AirfieldUse.RunwayOf`, which gives the exact posed ends of a framed **claim** (slice 1)
+and re-anchors a **saved** home — with `ReAnchor` as the fallback before anything is claimed. ⛔ **No second handle convention in the blackboard**,
+and the now-redundant re-anchor in `Choose` is removed.
+
+| ⚠ what is PROVEN, and what is NOT | |
+|---|---|
+| ✅ the mechanism | slice 1's rail proves `RunwayOf` returns a framed claim's **current** ends |
+| ✅ no regression | **23 / 23** `ReturnToBaseTests` + `RunwayClaimsTests` |
+| ⛔ **end-to-end on a carrier: NOT yet proven** | 📐 `ReturnToBaseTests`' fixture has **no `TerrainWorld`**, and a real RTB-to-deck needs a **parking spot on her** — which does not exist until **CE-14013** (CE-14021 suppressed a deck's generic pads). ⇒ the proof is slice 3's rail and scenario, **a genuine dependency, not a deferral of convenience** |

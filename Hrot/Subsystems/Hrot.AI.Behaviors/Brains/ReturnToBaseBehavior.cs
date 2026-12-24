@@ -82,6 +82,11 @@ namespace Hrot.AI.Behaviors.Brains
                 if (!Home(world, self, out ws.RunwayA, out ws.RunwayB)) return NodeStatus.Failure;
                 ws.Since = (SimInstant)Math.Max(now, 1e-3);
             }
+            // ⭐⭐ CE-14024 slice 2 (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §30) — this pair is set ONCE per sortie and then held for the
+            //   whole flight, so on a carrier it is stale within a second. ⇒ refresh it EVERY TICK through the ONE funnel, which gives the exact
+            //   posed ends of a framed CLAIM (slice 1) and re-anchors a SAVED HomeRunway. ⛔ No second handle convention in the blackboard.
+            if (AirfieldUse.RunwayOf(world, self, at, out var liveA, out var liveB)) { ws.RunwayA = liveA; ws.RunwayB = liveB; }
+            else Airfields.ReAnchor(world, ref ws.RunwayA, ref ws.RunwayB);   // nothing claimed yet: the saved pair, onto today's pose
             switch (ws.Stage)
             {
                 case 0: return Choose(ref ws, self, world, now);
@@ -97,7 +102,6 @@ namespace Hrot.AI.Behaviors.Brains
         private static NodeStatus Choose(ref ReturnToBaseState ws, Entity self, EntityRepository world, double now)
         {
             var spot = Vector3.Zero;
-            Airfields.ReAnchor(world, ref ws.RunwayA, ref ws.RunwayB);   // ⭐ CE-14015 (§27) — the parking ask carries a point; on a sailing deck it must be TODAY's
             var child = EqsChildSensor.Find(world, self, SpotSite, ws.Diverts);
             if (child.IsNull)
                 EqsChildSensor.Ensure(world, self, SpotSite, new EqsSensor
