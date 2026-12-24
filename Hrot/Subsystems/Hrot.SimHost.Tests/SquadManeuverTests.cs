@@ -171,8 +171,11 @@ namespace Hrot.SimHost.Tests
                 var answer = Holes;
                 if (HolesNear != null)   // ⭐ CE-13015 — the solver's answer depends on who asks (slot 0): the bays nearest him
                 {
-                    var asker = Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(child).ContextSlot0;
-                    answer = HolesNear(Repo.HasComponent<SimTransform>(asker) ? (Vector3)Repo.GetComponentRO<SimTransform>(asker).Position : default);
+                    ref readonly var q = ref Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(child);
+                    var asker = q.ContextSlot0;
+                    answer = q.BlueprintId == Fdp.Toolkit.Spatial.Eqs.FindFightingPositionNearPoint.BlueprintId
+                        ? HolesNear(q.ContextPoint1)   // ⭐ CE-2604 — asked at a point: the bays nearest it
+                        : HolesNear(Repo.HasComponent<SimTransform>(asker) ? (Vector3)Repo.GetComponentRO<SimTransform>(asker).Position : default);
                 }
                 var buf = new Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer { Count = answer.Length, LastUpdateTick = 7 };
                 for (int i = 0; i < answer.Length; i++)
