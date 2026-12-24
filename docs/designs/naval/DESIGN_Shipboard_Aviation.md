@@ -1164,3 +1164,81 @@ and the now-redundant re-anchor in `Choose` is removed.
 | ✅ the mechanism | slice 1's rail proves `RunwayOf` returns a framed claim's **current** ends |
 | ✅ no regression | **23 / 23** `ReturnToBaseTests` + `RunwayClaimsTests` |
 | ⛔ **end-to-end on a carrier: NOT yet proven** | 📐 `ReturnToBaseTests`' fixture has **no `TerrainWorld`**, and a real RTB-to-deck needs a **parking spot on her** — which does not exist until **CE-14013** (CE-14021 suppressed a deck's generic pads). ⇒ the proof is slice 3's rail and scenario, **a genuine dependency, not a deferral of convenience** |
+
+## 31. AS-BUILT — CE-14013, deck spotting *(`2026-12-24`, aero)*
+
+⛔ Since CE-14021 suppressed a framed runway's generic pads, **a carrier had no parking at all**. ⭐ She declares it instead, in the same object that
+already declares her strip (CE-14009/CE-14012):
+
+```json
+"runway": { "a": [-160,0], "b": [150,0], "width": 30, "takeOffRun": 1800, "landingRun": 1800,
+            "spots": [[-115,26], [-90,26], [-65,26], [-40,26], [-85,-26], [-60,-26], [-35,-26], [-10,-26]] }
+```
+
+| | as built |
+|---|---|
+| `FrameRunwayDef.Spots` → `TerrainRunway.DeckSpots` | local, posed in `Repose` **in place** (R-2084: no allocation per fill) |
+| `ParkingSpotsGenerator.Emit` | a deck's declared spots when it has them, else the land pads — ⛔ never pads with a smaller offset (§18.6) |
+| `HasSpots` | CE-14023's two guards now ask THIS, so a DECK is no longer skipped as "spotless" while a spotless runway still cannot swallow the match |
+
+### 31.1 ⭐ The spots were MEASURED into her footprint, not eyeballed
+
+📐 Each of the eight was checked **inside her real 33-point footprint with a 9 m margin**, clear of the 30 m strip, before it was written to the
+asset — the very check CE-14021 exists to force. 📌 My first guesses (`-120,26` and the three at `y = -28` forward of the island) came back
+**outside her deck** and were replaced; eyeballing would have shipped four spots in the sea.
+
+### 31.2 🔴 The first red-proof was INVALID, and the error count caught it
+
+⛔ I mutated the deck branch to `if (false)`, and the test printed **PASS** — but the build had reported **2 errors** (the mutation made a local
+unused), so it ran a **stale binary**. ⚠ That is the first stale-binary trap, and it printed exactly like a real result. ⭐ Caught only because the
+command prints the build's error count beside every run. ⇒ redone with a mutation that COMPILES (`deck.Length > 99`): **0 build errors, 1 failed /
+0 passed.**
+
+**Gates:** rail `RunwayQueryTests.CE14013_ACarrier_OffersHerOwnParkingSpots_AndTheyRideHer` — she declares 8 spots and still **0** generic pads,
+`FindParkingSpots` answers her, every answer is **on her hull** (±171 m × ±43 m), and after she steams 300 m they have come with her. ✅ **137 / 137**
+mine, **526 / 526** brain.
+
+⏭ **What slice 3 does NOT yet have: the SCENARIO** (R-4277) — an aircraft that flies home to a sailing carrier and parks. ⭐ That is also slice 2's
+missing end-to-end proof (§30), and it is now UNBLOCKED, because her deck finally offers a spot to park on.
+
+## 32. CE-14025 — a carrier-based aircraft's HOME must TRACK her *(`2026-12-24`, aero)*
+
+⭐⭐ **Found by writing TOWARD the scenario, before running it.** `HomeRunway` is SAVED, so by §28.2 it may not name a frame and holds WORLD points.
+📐 `AirfieldUse.RunwayOf` re-anchored **a local copy** and returned it, leaving the stored pair at the **authored** position for ever. ⇒ the moment
+she passed the 5 m key the match failed, and **her aircraft would have gone home to where she WAS** — a silent, total failure of carrier basing that
+every rail so far would have missed, because they all start with a claim or a stationary ship.
+
+⭐ **Fixed by writing the re-anchored pair BACK**, every tick. Each tick's step is centimetres, so the key is never outrun. ⭐ Parallel-safe: it
+writes the aircraft's **own** component (R-4212).
+
+**Gates:** rail `RunwayClaimsTests.CE14025_ACarrierBasedAircraft_HasAHomeThatTracksHer` — she steams 300 m **a tick at a time**, the funnel never
+loses her, and the stored home ends up at her current ends. 🔴 **Red-proved:** the write-back removed ⇒ **1 failed / 0 passed** (0 build errors).
+✅ **527 / 527** brain.
+
+⚠ **An UNIDENTIFIED transient, reported not dismissed:** one run of the brain suites showed **1 failed / 526** and three later runs showed
+**527 / 527**. 🔴 I lost the test's name to a count-only grep — **the third time this session**. ⇒ ⭐ the habit that keeps failing is grepping for the
+SUMMARY instead of the failure; a run that may fail must capture the name in the same command.
+
+## 33. THE SCENARIO THAT IS OWED — `nv-carrier-plane-recovers`, specified UPFRONT *(R-4277)*
+
+⭐ Written before it is built, as R-4277 requires, so the next session starts from rows rather than from a sketch. ⚠ It is the R-4277 proof for
+**CE-14013**, **CE-14024 slices 1–3** and **CE-14025** together, and it is slice 2's missing end-to-end proof (§30).
+
+**What happens:** a carrier steams on a steady course. An aircraft airborne nearby is ordered home. It must find HER (not where she was), claim her
+deck, land on it, and still be on its spot while she keeps sailing.
+
+| row | kind (R-3130) | the cue |
+|---|---|---|
+| **R1** | ⭐ REALISM, strict | it never descends below her deck (`SimTransform.Position.2 >= 19.0`, `never`) — the CE-14004 cue |
+| **R2** | ⭐ REALISM, strict | it is never `Aboard` a frame that is NOT her — it does not land on the sea or on another ship |
+| **F1** | feature | it ends `Aboard` her (`on: aboard`, `of: Carrier`, `how: standing`), `atEnd` |
+| **F2** | feature | it ends within a few metres of one of her DECLARED spots — in HER frame (`in: Carrier`), not world, which is the whole point of CE-14013 |
+| **F3** | feature | she has MOVED at least 150 m between the order and the end (`SimTransform.Position.0`), so the recovery was onto a SAILING deck — ⛔ without this row the whole scenario could pass against a moored ship (SA-R10) |
+| **F4** | feature | its `HomeRunway` at the end names her CURRENT ends, not the authored ones — the CE-14025 cue |
+
+| ⚠ what to expect when it is first run, from this programme's record | |
+|---|---|
+| ⛔ **do not order the aircraft with `MoveToLocation`** | CE-14020: that is the GROUND move and resolves an aircraft's destination to the SURFACE — measured live, it flew to z 0, the sea. Use the aircraft's own move / the RTB behaviour |
+| ⚠ the cluster boots **PAUSED** | `POST /sim/play` first; a read at `simTime 0` measures nothing (§16.5) |
+| ⚠ a scenario run has **deleted a committed terrain preview** before | CE-14019 — check `git status` after the run, restore rather than commit the deletion |
+| ⭐ SA-R10 says **prove the MOORED case first** | a failure there is a different bug; only then let her sail |

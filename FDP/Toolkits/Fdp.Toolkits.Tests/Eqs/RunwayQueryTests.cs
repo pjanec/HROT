@@ -211,6 +211,52 @@ namespace Fdp.Toolkit.Spatial.Tests.Eqs
             Assert.Equal(100f, astray.X, 0);
         }
 
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-14013</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §31) — A CARRIER OFFERS HER OWN PARKING SPOTS, AND THEY RIDE HER.
+        /// ⛔ CE-14021 suppressed a framed runway's generic pads, because a land airfield's reach 65 m from the strip and a carrier's half-width is
+        /// 42.3 m — they would have been in the sea. ⇒ a deck DECLARES its spots instead, and these are her only parking.
+        /// ⭐ Every declared spot was MEASURED inside her real footprint with a 9 m margin before it was written into the asset — the check CE-14021
+        /// exists to enforce.
+        /// 🔴 Red-proof: Emit's deck branch removed ⇒ she answers nothing ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE14013_ACarrier_OffersHerOwnParkingSpots_AndTheyRideHer()
+        {
+            string terrainFolder = System.IO.Path.Combine(
+                Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range");
+            using var repo = new EntityRepository();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<DoorState>();
+            repo.RegisterManagedComponent<TerrainObjectKey>();
+            repo.RegisterComponent<FramedBuilding>();
+            repo.SetSingletonManaged(new TerrainWorld { BoundsMin = new(-500, -500), BoundsMax = new(6000, 6000), Prisms = Array.Empty<TerrainPrism>(),
+                                                        Runways = Array.Empty<TerrainRunway>(), SourceFolder = terrainFolder });
+            var ship = repo.CreateEntity();
+            repo.AddComponent(ship, new FramedBuilding { Template = new FixedString32("cvn65-flight-deck") });
+            repo.AddComponent(ship, new SimTransform { Position = new Vector3(5000f, 5000f, 0f), Rotation = Quaternion.Identity });
+
+            var table = EqsRunway.Table(repo);
+            Assert.Equal(1, table!.Count);
+            Assert.Equal(8, table[0].DeckSpots.Length);                 // what her template declares
+            Assert.Equal(0, table[0].SpotsPerPad);                      // ⛔ and still NO generic pads (CE-14021)
+
+            var spots = Ask(repo, FindParkingSpots.Build(null!), new Vector3(5000f, 5000f, 20f), 1000f, runway: new Vector3(4840f, 5000f, 19.54f));
+            Assert.NotEmpty(spots);                                     // ⭐ she answers - before CE-14013 a deck had NO parking at all
+            foreach (var r in spots)
+            {
+                Assert.True(MathF.Abs(r.PositionX - 5000f) <= 171f, "a spot must be ON her, not in the sea");
+                Assert.True(MathF.Abs(r.PositionY - 5000f) <= 43f, "a spot must be ON her, not over her side");
+            }
+            float firstX = spots[0].PositionX;
+
+            // ⭐ she steams 300 m: her spots come with her
+            repo.GetComponentRW<SimTransform>(ship).Position = new Vector3(5300f, 5000f, 0f);
+            var later = Ask(repo, FindParkingSpots.Build(null!), new Vector3(5300f, 5000f, 20f), 1000f, runway: new Vector3(5140f, 5000f, 19.54f));
+            Assert.NotEmpty(later);
+            Assert.Equal(firstX + 300f, later[0].PositionX, 0);
+        }
+
         [Fact]
         public void TheTemplateIds_AreTheCanonicalOnes()
         {
