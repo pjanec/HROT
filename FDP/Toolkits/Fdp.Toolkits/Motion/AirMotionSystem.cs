@@ -137,7 +137,10 @@ namespace Fdp.Toolkit.Motion
         /// </summary>
         private static bool Parked(EntityRepository repo, Entity e, in Fdp.Toolkit.Terrain.FramePose frame, float agl)
         {
-            if (agl > FlightGround.GroundClearanceM) return false;   // too high off this floor: not on it, and no longer on it
+            // ⭐⭐ CE-14026 (§34) — the GEAR clearance, not the 1 m ground one: measured, a UH-60 rests 1.1-2.1 m above a carrier's deck, so the
+            //   old gate said "too high" for an aircraft that was standing on her and it was NEVER marked Aboard - it did not ride her at all.
+            //   ⭐ Safe at 5 m because Parked ALSO requires the model to have put it down, or stillness, or that it is already aboard this frame.
+            if (agl > FlightGround.GearClearanceM) return false;   // too high off this floor: not on it, and no longer on it
             if (repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(e)
                 && repo.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(e).Frame.Resolve(repo) == frame.Entity) return true;   // ⭐ it STAYS
             if (repo.IsComponentTypeRegistered<FlightState>() && repo.HasComponent<FlightState>(e)
