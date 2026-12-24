@@ -112,3 +112,15 @@ aircraft ever land on the carrier which is a moving vehicle carrying a 'portable
 ⭐ It passed FIRST TIME, which is SA-R10 paying off rather than luck: the MOORED case had already found and fixed CE-14026, so by the time the deck moved the
 only thing left to test was the movement.
 ⏭ Next: CE-14010 (the deck-relative roll, measured to two lines in §25) and CE-14011 (blocked on `DECISIONS_Aero` §1) — the FIXED-WING half; the rotary half is done.
+
+## `2026-12-24` — ⭐⭐⭐ CE-14010 BUILT: a jet launches from 310 m of steel
+
+✅ **`nv-carrier-jet-launch` 3/3** — an A-10 needing 950 m ashore launches from her 310 m deck, climbs away, and NEVER touches the water (the realism row:
+a jet rolling off her bow below flying speed goes into the sea).
+🔴 **The scenario corrected the design TWICE more**, after §25 had already caught the inverted sign by measuring: `min(run, length) × 1.05` is SELF-DEFEATING
+on a deck (325 m can never be left once it lines up 20 m in ⇒ it taxied for ever and never rolled), and reaching Vr at the END of the deck leaves NO margin
+(it went into the sea at t 30 s) ⇒ `CatapultShare = 0.6`.
+⚠ This is the row I deferred at hour 12 as "sim-critical and subtle". It was — and what made it safe was not more care in reading but a scenario whose realism
+row is `never touches the water`.
+✅ 156/156 rails; the LAND take-off is untouched (the assisted branch fires only when a strip declares more run than it has).
+⏭ Remaining: CE-14011 (wind over deck), half-blocked on `DECISIONS_Aero` §1.
