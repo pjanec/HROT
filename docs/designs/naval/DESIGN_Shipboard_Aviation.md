@@ -439,3 +439,30 @@ costs more (R-2084). **The split is by QUESTION, not by caller.**
 
 ⚠ **A process note worth recording:** the first full-suite run was piped through `tail -20`, so its 43 failures were counted and their NAMES were
 thrown away — a run that cannot be compared against a base is a run that has to be done again. ⇒ **capture the whole log, filter afterwards.**
+
+## 13. CE-14006 — the shared `Aboard` marker: the design point measured BEFORE writing it *(`2026-12-23`)*
+
+⭐ SA-R3 says "the same `FloorFrameAt` call `MarkAboard` makes". 📐 Measured, that is **not quite enough**, and the reason is a number:
+
+| | |
+|---|---|
+| `CarKinematicsSystem.AboardFloorTolerance` | **0.05 m** — *"the floor tolerance of a man's step"* (`:1476`) |
+| a helicopter's reference point above its deck | **1.75 m** — the UH-60's gear (`RotorcraftModelTests.RestZ`) |
+
+⇒ 🔴 **probing `FloorFrameAt(frames, aircraftPosition, 0.05f)` would never find the deck**: the aircraft's own position is 1.75 m above it. A man's
+feet ARE his position; an aircraft's are its gear. ⇒ ⭐ **the marker is given the point the body RESTS on, not the body's position** — for a walker
+that is unchanged, for an aircraft it is its lowest ground contact (`BodyGeometryDto.GroundContacts`, which `RestOn` already reads).
+⛔ Do NOT widen the tolerance instead: 1.75 m of slack would make a man aboard a deck he is standing well above.
+
+### 13.1 What is already right, and needs nothing
+
+| ⭐ | |
+|---|---|
+| **a carrier that carries its own layout is already excluded** | `TerrainWorld.FloorFrameAt` skips a frame whose entity is the ASKER (`Skipped`, CE-3753 H-5), and `AirMotionSystem.Step` already sets `TerrainWorld.Asker = e` (CE-13162 — *"its own hold's floor is no ground under it"*). ⇒ the C-130-carrying-its-own-hold case the decks design flagged as S4 is handled for aircraft **by code that already runs** |
+| **the carry** | `CarrySystem` is unchanged — it already runs after `AirMotionSystem` and places by depth, so a jeep in a helicopter on a carrier works by construction |
+| **the write is parallel-legal** | the marker writes `Aboard` on the body's OWN entity, and `AirMotionSystem.Execute` is a serial loop in `PostSimulation` (no `BatchContext`) ⇒ the structural add goes straight to the world, exactly `CarKinematicsSystem`'s serial arm. ⭐ The shared helper still takes an optional `BatchContext?` so the parallel arm is there when a caller has one |
+
+### 13.2 Where it is called
+
+⭐ **In `AirMotionSystem.Step`, after the model runs — ONE place, so every air model gets it** (rotorcraft AND fixed wing) rather than each model
+remembering to. That is the "make hosts agree BY CONSTRUCTION" rule, and it is why slice C's fixed wing will need no marker work of its own.
