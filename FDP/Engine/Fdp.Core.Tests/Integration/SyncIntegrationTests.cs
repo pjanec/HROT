@@ -6,10 +6,6 @@ namespace Fdp.Tests.Integration
 {
     public class SyncIntegrationTests
     {
-        [ComponentId(237)]
-        struct Position { public float X, Y; }
-        [ComponentId(238)]
-        struct Velocity { public float X, Y; }
         [ComponentId(239)]
         record Identity(string Callsign);
 
@@ -20,20 +16,20 @@ namespace Fdp.Tests.Integration
              using var live = new EntityRepository();
              using var replica = new EntityRepository();
              
-             live.RegisterComponent<Position>();
-             live.RegisterComponent<Velocity>();
+             live.RegisterComponent<SimTransform>();
+             live.RegisterComponent<SimVelocity>();
              live.RegisterManagedComponent<Identity>();
              
-             replica.RegisterComponent<Position>();
-             replica.RegisterComponent<Velocity>();
+             replica.RegisterComponent<SimTransform>();
+             replica.RegisterComponent<SimVelocity>();
              replica.RegisterManagedComponent<Identity>();
              
              // Create 1000 entities in live
              for (int i = 0; i < 1000; i++)
              {
                  var e = live.CreateEntity();
-                 live.AddComponent(e, new Position { X = i, Y = i * 2 });
-                 live.AddComponent(e, new Velocity { X = 1, Y = 1 });
+                 live.AddComponent(e, new SimTransform { Position = new WorldPoint((float)(i), (float)(i * 2), (float)(0f)) });
+                 live.AddComponent(e, new SimVelocity { Linear = new System.Numerics.Vector3((float)(1), (float)(1), (float)(0f)) });
                  live.AddComponent(e, new Identity($"Unit_{i}"));
              }
              
@@ -48,10 +44,10 @@ namespace Fdp.Tests.Integration
                  
                  Assert.True(replica.IsAlive(replicaEntity));
                  
-                 var livePos = live.GetComponentRO<Position>(liveEntity);
-                 var replicaPos = replica.GetComponentRO<Position>(replicaEntity);
-                 Assert.Equal(livePos.X, replicaPos.X);
-                 Assert.Equal(livePos.Y, replicaPos.Y);
+                 var livePos = live.GetComponentRO<SimTransform>(liveEntity);
+                 var replicaPos = replica.GetComponentRO<SimTransform>(replicaEntity);
+                 Assert.Equal(livePos.Position.X, replicaPos.Position.X);
+                 Assert.Equal(livePos.Position.Y, replicaPos.Position.Y);
                  
                  var liveIdentity = live.GetManagedComponentRO<Identity>(liveEntity);
                  var replicaIdentity = replica.GetManagedComponentRO<Identity>(replicaEntity);
@@ -69,30 +65,30 @@ namespace Fdp.Tests.Integration
              using var live = new EntityRepository();
              using var snapshot = new EntityRepository(); // SoD
              
-             live.RegisterComponent<Position>();
-             live.RegisterComponent<Velocity>();
+             live.RegisterComponent<SimTransform>();
+             live.RegisterComponent<SimVelocity>();
              
-             snapshot.RegisterComponent<Position>();
-             snapshot.RegisterComponent<Velocity>();
+             snapshot.RegisterComponent<SimTransform>();
+             snapshot.RegisterComponent<SimVelocity>();
              
              var entity = live.CreateEntity();
-             live.AddComponent(entity, new Position { X=10 });
-             live.AddComponent(entity, new Velocity { X=5 });
+             live.AddComponent(entity, new SimTransform { Position = new WorldPoint((float)(10), (float)(0f), (float)(0f)) });
+             live.AddComponent(entity, new SimVelocity { Linear = new System.Numerics.Vector3((float)(5), (float)(0f), (float)(0f)) });
              
              var mask = new BitMask512();
-             mask.SetBit(ComponentType<Position>.ID);
+             mask.SetBit(ComponentType<SimTransform>.ID);
              
              snapshot.SyncFrom(live, mask);
              
-             // Verify: Only Position copied, Velocity NOT copied
+             // Verify: Only SimTransform copied, SimVelocity NOT copied
              // Reconstruct entity ID
              var snapEntity = new Entity(entity.Index, entity.Generation);
              
-             Assert.True(snapshot.HasComponent<Position>(snapEntity));
-             Assert.False(snapshot.HasComponent<Velocity>(snapEntity));
+             Assert.True(snapshot.HasComponent<SimTransform>(snapEntity));
+             Assert.False(snapshot.HasComponent<SimVelocity>(snapEntity));
              
              // Check data
-             Assert.Equal(10f, snapshot.GetComponentRO<Position>(snapEntity).X);
+             Assert.Equal(10f, snapshot.GetComponentRO<SimTransform>(snapEntity).Position.X);
          }
     }
 }
