@@ -109,24 +109,21 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("if names 'nope'"));
     }
 
-    /// <summary>⭐ CE-19004 (acro) — <c>oneInstant</c>: a row comparing units with each other is not judged where their positions are read one after another (the cluster tier: no repository); the same row without it is, and breaks. 🔴 Red-proof: the skip left out ⇒ the first verdict is a FAIL.</summary>
+    /// <summary>⭐ CE-19004 (acro) — a distance between units is read from the positions of ONE moment when the host has them, not from each unit's own dump, taken while they move. 🔴 Red-proof: <c>PositionNow</c> not asked ⇒ the dumps' 5 m breaks the row.</summary>
     [Fact]
-    public void CE19004_OneInstant_IsNotJudgedOnTheClusterTier()
+    public void CE19004_ADistance_IsOfOneMoment()
     {
-        const string json = """
-            { "runFor": 10, "expect": [{"name": "apart", "never": {"on": "close", "who": "*jet", "from": "*jet", "m": 9}, "oneInstant": true},
-                                       {"name": "apart, judged anyway", "never": {"on": "close", "who": "*jet", "from": "*jet", "m": 9}}] }
-            """;
-        var checks = Parse(json, out var problems);
+        var checks = Parse("""{ "runFor": 10, "expect": [{"name": "apart", "never": {"on": "close", "who": "*jet", "from": "*jet", "m": 9}}] }""", out var problems);
         Assert.Empty(problems);
-        var w = new FakeWorld().Unit("1 jet", 1, 0, 0).Unit("2 jet", 2, 5, 0);
-        w.Comps[1] = new JsonObject { ["SimTransform"] = new JsonObject { ["Position"] = new JsonArray(0, 0, 0) } }; w.Comps[2] = new JsonObject { ["SimTransform"] = new JsonObject { ["Position"] = new JsonArray(5, 0, 0) } };   // as a cluster node's dump writes them
-        Assert.Null(((IVerifyWorld)w).World);
-        var book = new ConditionBook(checks, w, 0);
-        book.Observe(0); book.Finish(10);
-        Assert.Equal(new[] { (true, "skipped"), (false, "never") }, book.Verdicts().Select(v => (v.Ok, v.Kind)));
-        Parse(json.Replace("true}", "3}"), out var bad);
-        Assert.Contains(bad, p => p.Contains("oneInstant is true or false"));
+        foreach (bool together in new[] { true, false })
+        {
+            var w = new FakeWorld().Unit("1 jet", 1, 0, 0).Unit("2 jet", 2, 5, 0);
+            for (int id = 1; id <= 2; id++) w.Comps[id] = new JsonObject { ["SimTransform"] = new JsonObject { ["Position"] = new JsonArray(5 * id, 0, 0) } };
+            if (together) { w.Now[1] = new(0, 0, 0); w.Now[2] = new(32, 0, 0); }
+            var book = new ConditionBook(checks, w, 0);
+            book.Observe(0); book.Finish(10);
+            Assert.Equal(together, book.Verdicts().Single().Ok);
+        }
     }
 
     /// <summary>
@@ -2469,6 +2466,9 @@ public sealed class ScenarioChecksTests
             texts.AddRange(t);
             return t.Count;
         }
+
+        public readonly Dictionary<int, System.Numerics.Vector3> Now = new();
+        public System.Numerics.Vector3? PositionNow(int id) => Now.TryGetValue(id, out var at) ? at : null;
 
         public FakeWorld Unit(string name, int id, double health, double x)
         {
