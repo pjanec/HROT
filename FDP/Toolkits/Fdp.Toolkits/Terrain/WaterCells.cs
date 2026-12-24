@@ -61,11 +61,13 @@ namespace Fdp.Toolkit.Terrain
         return Carved(world, body) ? Cell.Rim : Cell.None;
     }
 
+    private static readonly object CarvedFlatKey = new();
+
     /// <summary>⭐ CE-3824 — does <paramref name="body"/> have a carved bed (somewhere under it the ground lies below its level, sampled on the ground's cells)? Kept per (surfaces, height grid).</summary>
     public static bool Carved(TerrainWorld world, TerrainSurface body)
     {
         var bySurfaces = CarvedCache.GetValue(world.Surfaces, _ => new ConditionalWeakTable<object, ConditionalWeakTable<TerrainSurface, object>>());
-        var byHeight = bySurfaces.GetValue((object)world.Insets, _ => new ConditionalWeakTable<TerrainSurface, object>());
+        var byHeight = bySurfaces.GetValue(world.GroundKey ?? CarvedFlatKey, _ => new ConditionalWeakTable<TerrainSurface, object>());   // ⭐ terrain: keyed on the GROUND (a copy that changed nothing hits)
         if (byHeight.TryGetValue(body, out var known)) return (bool)known;   // ⭐ CE-3847 — no closure on a hit (the step asks every tick)
         return CarvedMiss(world, body, byHeight);
     }

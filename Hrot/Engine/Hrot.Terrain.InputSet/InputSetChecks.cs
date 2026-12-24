@@ -138,6 +138,13 @@ public static class InputSetChecks
                     problems.Add($"{who}: its ring overlaps inset '{b.Name}' (merge them)");
             }
             Part(a, l.RingM, who);
+            // ⭐ unreal-ig's ground.json v2 answer (NOTE_UnrealIg_To_Terrain_Ground_Json_V2_Answer): the IG grows an inset to its collar post by post, so the inset's
+            //   corner lies on its own lattice in the outer's frame, and the outer's cell is a whole multiple of the inset's — then the collar is on both lattices
+            static bool Whole(double v) => Math.Abs(v - Math.Round(v)) < 1e-6;
+            if (a.CellM > 0 && !(Whole((a.MinX - l.Outer.MinX) / a.CellM) && Whole((a.MinY - l.Outer.MinY) / a.CellM)))
+                problems.Add($"{who}: its corner is not on its own {InputSetReader.F(a.CellM)} m lattice (counted from the outer's corner)");
+            if (a.CellM > 0 && !Whole(l.Outer.CellM / a.CellM))
+                problems.Add($"{who}: the outer's cell {InputSetReader.F(l.Outer.CellM)} m is not a whole multiple of its cell {InputSetReader.F(a.CellM)} m");
         }
     }
 

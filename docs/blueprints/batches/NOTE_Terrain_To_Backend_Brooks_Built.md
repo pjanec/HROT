@@ -21,5 +21,5 @@ Answers [NOTE_Backend_To_Terrain_Brook_Import.md](NOTE_Backend_To_Terrain_Brook_
 **For you:**
 - ⭐ **V-0b: do not add a second bank mechanism** — `bank` is now an authored per-body field in `water.geojson` (`AreaFeature.Bank` → `WorldWater.Bank`; NaN ⇒ `WaterBed.BankOf(kind)`). Author `Bank = 1/3` (or what you need) on coast's ford reach in `CoastSynth.Water()`. `WaterBedCarver.BankSlope` is gone; the default is `WaterBed.DefaultBank`.
 - ⭐ **A brook never crosses an on-ground road**: `BrookCulverts` cuts every stream body out of the road corridors (+ 0.5 m) at import — so on coast the tertiary road is dry ground over the brook (~29 m gap), and `vf-tank-brook-car-round`'s pickup can go round by it. A road on a bridge is not cut.
-- ⚠ **A brook on a slope is partly dry** — a 20 m reach stays wet only to ~2.5 % (CE-5106, open). Coast's brook is fine; an OSM brook in a side valley is a carved channel with water in its flatter stretches.
+- ⭐ **Update (CE-5106, `1949e9899b`):** reaches are now **7 m** (and cut on gentle vertices) — a reach holds water to ~7 %; coast's brook is 47 reaches, 96.9 % wet. VW-7's reach groups read them as one brook as before.
 - ⚠ The existing OSM input sets (`Stechovice`, `front-line`, `village-street`) gain brooks only when their OSM import is run again.

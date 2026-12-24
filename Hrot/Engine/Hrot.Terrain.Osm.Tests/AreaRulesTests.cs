@@ -162,7 +162,7 @@ public class AreaRulesTests
         var water = WaterRules.Apply(mb.Model, ModelBuilder.Bounds, ref f);
         var brooks = water.Where(w => w.Kind == "stream").ToList();
         double WidthAt(double y) => brooks.Where(b => Math.Abs(b.Ring.Average(p => p.y) - y) < 5).Select(b => b.Ring.Max(p => p.y) - b.Ring.Min(p => p.y)).Distinct().Single();
-        Assert.Equal(10, brooks.Count(b => Math.Abs(b.Ring.Average(p => p.y)) < 5));     // 200 m of stream: ten reaches, not one union
+        Assert.Equal(29, brooks.Count(b => Math.Abs(b.Ring.Average(p => p.y)) < 5));     // 200 m of stream: 29 reaches of ~7 m, not one union
         Assert.Equal(3.0, WidthAt(0), 3);
         Assert.Equal(1.5, WidthAt(40), 3);
         Assert.Equal(4.0, WidthAt(80), 3);

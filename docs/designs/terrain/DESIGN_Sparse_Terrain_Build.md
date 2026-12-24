@@ -456,7 +456,7 @@ New `InputSetChecks`:
 |---|---|---|---|
 | Map3D | `TerrainChunkLayout` / `TerrainChunks3D` = ONE dense grid (`TerrainChunks3D.cs:71-80`) | `ITerrainChunkedGeometry` exposes a LIST of chunk sets: one per inset at its cell, one for the outer at its cell (20 m ⇒ `CellsPerChunk` 13). Outer chunks skip cells under rect ⊕ collar. Each inset's collar is the apron collar (`ApronLatticeOf(…, c: outer cell)`), and `BuildOutside` moves beyond the outer | `TerrainWorldMesh(.Chunks)`, `TerrainWorldQuery`: terrain · `TerrainChunks3D`, `TerrainLayer3D`: ui |
 | 2-D relief | `ReliefSource.From(terrain.Height)`, one texture | a list (rect, source): the outer first, each inset over it, contours traced per source. The ring is in the outer store, so contours do not jump | ui |
-| IG export | `GroundExport` dense over the bounds | one core per inset, plus `outer.heights` at its cell with posts inside any collar skipped (generalise `IsSkipped`), and the band beyond the outer · `ground.json` schemaVersion 2: `parts: [{name, kind: inset/outer/band, file, origin, cell, cols, rows}]` | `GroundExport`: terrain · the `ground.json` reader: unreal-ig (a NOTE) |
+| IG export | `GroundExport` dense over the bounds | one core per inset, plus `outer.heights` at its cell with posts inside any collar skipped (generalise `IsSkipped`), and the band beyond the outer · `ground.json` schemaVersion 2: `parts: [{name, kind: inset/outer/band, file, origin, cell, cols, rows, over, collar}]` — ⭐ FROZEN `2026-12-24` with unreal-ig's two fields (NOTE_UnrealIg_To_Terrain_Ground_Json_V2_Answer, branch `unreal-ig-zones`): `over` = the part it is drawn over, `collar` = `[minX, minY, maxX, maxY]` on the `over` part's lattice (`ApronLatticeOf`'s rule: the rect + 20 m, out to that lattice) — the skipped-post ranges become optional; the input set guarantees an inset's corner on its own lattice and the outer's cell a whole multiple of the inset's (`InputSetChecks`) | `GroundExport`: terrain · the `ground.json` reader: unreal-ig (a NOTE) |
 | editor ground tools | `ctx.Base.Height` | `GroundEffect.CoarseGridWarning(InsetAt(p)?.Cell ?? outer.Cell)` (exists, G-37): D2's refusal shows AT THE CURSOR while drawing | ui |
 
 ## 14. Load and the cluster *(B3)*
@@ -938,3 +938,43 @@ bounds (an inset's ⊕ `ringM`) · rings apart (touching is apart) · ≤ 64 M p
 set (outer 20 m, `village` and `farm` 1 m over bounds ⊕ 100 m, features once). ⛔ SUPERSEDED (§6): its `--part inset|outer|farm` parts and `insets.json` are removed —
 only the CLI called them. `sparse-sea-mini` still writes parts and its own `insets.json`. ⏳ The IMPORTER does not import a layout set yet (B4 ③): it passes the checks
 and then fails on the missing top-level `heights/`. Rails: `InputSetTests` (`ALayoutManifest_…`, `SparseLandMini_IsOneSet_…`, `ABrokenLayout_IsNamed`).
+
+**B4 ② as-built `2026-12-24` (CE-5095) — `PostGrid`, no behaviour change.** `Hrot.Terrain.Import/PostGrid.cs`: `Z`, `Cols`, `Rows`, `OriginX`, `OriginY`,
+`Cell` (terrain-local metres); `Index`, `ColumnOf` / `RowOf`, `XOf` / `YOf`, `Nearest`, `Covering(box, margin)`, `Sampler()` (⭐ a snapshot copy of the posts).
+`HeightStage.Resample` returns one (origin 0, cell 1); `HeightStage.Write`, `Corridors.Apply`, `Pads.Apply` and `WaterBedCarver.Carve` take it; the carver's
+chamfer distances are metres (step = cell). `EntranceSteps`, `Bridges`, `PierPlan` read a ground function and `BrookCulverts` works on polygons — none
+addresses posts. ⚠ For ③: `WetThreshold`'s "≥ 20 interior posts" is still a post COUNT (coarser cells sample fewer), and `Resample` still resamples the
+manifest bounds at 1 m. Proof: 9 input sets (synth, OSM fixture, the committed `front-line`, `village-street`, `coast`, `airfield`, `vltava-reach`,
+`te-osm-bridge`, `Stechovice`) import byte-identical before and after. Rails: `PostGridTests`.
+
+**B4 ③④ as-built `2026-12-24` (CE-5095) — the importer takes a LAYOUT set.**
+
+```mermaid
+graph TD
+  I["TerrainImporter.Import (one per set)"] -->|no layout| D["DenseGround: 1 grid"]
+  I -->|layout| S["SparseGroundOf: a grid per inset, bounds + ringM"]
+  D --> G["GroundStages: per grid corridors → pads → entrance steps → bridge plan,<br/>then brook cut + one level per body, then the water bed per grid"]
+  S --> G
+  S --> IS["inset store = grid cropped to the bounds"]
+  S --> O["outer store: carved inset under it, ring lerp, outer source; water carve, ring and road posts locked"]
+  S --> C["Composed: ground-only v2 world → TerrainWorldParser → GroundHeightAt"]
+  C --> R["common: deck parts, piers, net re-elevation, world file, terrain.json, navmesh prefill"]
+  D --> R
+```
+*Caption: one stage sequence, two callers; everything after the ground is one path.*
+
+- Terrain-local = the OUTER bounds' south-west corner (equal to the manifest's bounds in land-mini). Water levels are taken once, from the first inset (ring included)
+  that covers each ring vertex, else the outer source. `ImportReport` gains `Insets`, `BuildingsOutsideInsets`, `BridgesOutsideInsets`. The dense path's output is
+  byte-identical (the same 9 sets), so `TerrainImporter.Revision` is unchanged.
+- A source finer than half the cell is box-meaned (`HeightStage.Resample`).
+- **Decks outside every inset are laid (D8, R-5077):** planned by `Bridges.Plan` on the COMPOSED ground (the ground-only v2 world), where no inset's plan already
+  covers the deck's middle; parts, piers and the net's lanes exactly as the dense path's. `BridgesOutsideInsets` = the decks laid on the outer (informational).
+- **A road on the outer (§15):** `Corridors.Apply` runs on the outer `PostGrid` first (the same rule, at the coarse cell); the inset ⊕ ring posts are then taken
+  from the fine grids. ⚠ Its profile reads the NEAREST outer post, so on a coarse grid it is the outer source smoothed along the road — with a box-meaned source a
+  narrow cut is already averaged away, and this does not bring it back.
+- ⏳ **Open:** B4 ⑤ (the
+  `steepest` byte) and ⑦ (the coastal sea polygon); `WetThreshold`'s 20-post interior is a count, so a narrow river on the outer takes the median rule.
+- ⚠ Each inset's corridors read heights clamped at its ring edge; the outer 30 m of a ring can differ from a dense import.
+
+Rails: `SparseTerrainFixtureTests` (land-mini imports, its river bridge a deck with the net's lanes on it; the village store equals a dense import of the village,
+30 m in from the edge; the outer's posts, a levelled road among them; net and deck).
