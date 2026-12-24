@@ -34,7 +34,11 @@ Walked through the editor UI only (`POST /ui/input` with `mapClick` / `mapView`)
 | 14.10 | 🖥 | *File ▸ Save Scenario As…* ▸ folder *tutorials* ▸ `tut-14-buildings-that-break` ▸ Save | The answer key. | ✅ (the dialog opened at the root, not in `tutorials/` — §2) |
 | 14.11 | 🎬 | ▶ Preview: the riflemen fire, the pane breaks, the Window Man falls; the charge bursts at the wall; 15 s later both men walk in through the gap | The glass breaks · the wall opens · they go in. | ✅ live: both breachers at (103, 104) inside House A by 25 s |
 
-*The tank through a garage (`solid-yard`) is the second key, walked next.*
+| 14.12 | 🖥 | Start ▸ *New scenario…* ▸ *Blank, on a terrain* ▸ `solid-yard` ▸ name `tutorials/tut-14b-tank-through-garage` ▸ Create | A yard with a garage and a shed. | ✅ |
+| 14.13 | 🖥 | right-click (140, 130) ▸ *Add Entity ▸ Friendly…* ▸ search *M1* ▸ *M1 Abrams* ▸ *Place on map* ▸ **drag** from (140, 130) eastwards; again *Pickup (Toyota)* dragged east from (140, 150) | A tank, and a pickup beside it — both facing the yard. | ✅ — ⚠ placed with a plain click both face NORTH (the default heading); ordered east, the pickup's turn carried it round the shed's edge and the key's G3 failed. The drag sets the heading |
+| 14.14 | 🖥 | the tank ▸ *Orders ▸ + Add task ▸ Ram target* ▸ *At* X 185, Y 130 ▸ *Speed* 6 ▸ Apply; the pickup the same to (185, 150) | Both drive straight on — whatever is in the way. | ✅ (⚠ *At* is three bare number fields with no *Pick Map* — §2) |
+| 14.15 | 🖥 | *Save* | The second answer key. | ✅ |
+| 14.16 | 🎬 | ▶ Preview: the tank meets Garage T1, the garage collapses, the tank drives on through the heap; the pickup meets Shed T2 and is held — the shed stands | A tank goes through; a car does not. | ✅ live: the tank at x 184 by 15 s, the pickup held at the shed |
 
 ## 2. What the walk found
 
@@ -46,8 +50,12 @@ Walked through the editor UI only (`POST /ui/input` with `mapClick` / `mapView`)
 | P3 | a scenario made with *New scenario* is not in *Recent* (neither `tut-13-bridging-build` nor `tut-14-build`) | noted |
 | P3 | reopened from `tutorials/`, the scenario is titled `tut-14-build` and *Save As* opens at the root | noted |
 | P3 | the scenario stays *dirty* right after Save | noted (cf. CE-6592) |
+| P3 | *Ram target*'s *At* is drawn as three bare number fields (X, Y, Z) with no *Pick Map* — every other place field has one | noted |
 
 ## 3. The answer keys
 
 `scenarios/tutorials/tut-14-buildings-that-break` — W1–W4 the window (gw-shoot-the-window's rows), B1–B3 the breach (bd-destruction act (a)),
 R1–R2 realism: neither breacher is beside the charge before it bursts. ⭐ **PASS 9/9** (`scripts/scenario-regression.sh`, 40 s: the pane breaks at 0.35 s, the charge bursts at 4.45 s, both men inside at 23.3 s).
+
+`scenarios/tutorials/tut-14b-tank-through-garage` — G1 Garage T1 collapses, G2 the tank ends past it, G3 the pickup never passes Shed T2, G4 the shed
+stands (sc-tank-through-garage's tank and car lanes). ⭐ **PASS 4/4** (35 s: the garage collapses at 4.05 s, the tank past it at 7.6 s).
