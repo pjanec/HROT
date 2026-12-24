@@ -905,3 +905,13 @@ Every file is already named in §2.1's inventory, or in review 2b's list folded 
 | one-grid-by-nature steps | the saved `heightGrid` rewrite (`TerrainBake`), the SUMO net re-elevation (`OverlayCompiler`): `OneGridOrFlat(step)` — ⛔ a terrain with insets THROWS (its stores are per inset, B4) | never its first inset |
 | ⏳ waiting for later B3 steps | the ground MESH layout throws for a terrain with insets (B3 ③); the 2-D relief draws none for one (B3 ⑤, ui) | loud / visible, never one inset as if it were the whole |
 | rails | `TerrainHeightTests.Insets_*` ×3 (each red-proved: the ground reading the first inset only; the trace walking the first inset only); the rails' one-grid read `FDP/TestShared/TerrainTestGrid.cs` (`Grid()` throws on insets) | — |
+
+**B3 ② + the soup part of ③ — the fine bake over a tile LIST (CE-5094), as built `2026-12-24`:**
+
+| what | as built | ⚠ deviation, and why |
+|---|---|---|
+| the soup's ground | `TerrainWorldMesh.GroundLayouts`: one layout for a one-grid / flat terrain (exactly `GroundLayout`), else ONE PER INSET on its grid's cells, widened by its ring (`InsetRingMetres` = the outer's seam); vertices are the composed `GroundHeightAt` | ⚠ the ring is the runtime SEAM (one outer cell), not §2.1's ≈ 100 m import ring — the wider ring is baked into the OUTER store (B4) and belongs to the coarse bake (B5) |
+| the tile list | `ITileTriangles.Regions` (default null) — `TerrainTileTriangles` names each inset ⊕ ring plus every prism / walkable box; the baker visits only the tiles meeting one (row-major, the window's own order); `BakeStats.Visited` | ⚠ §19.5 proposed the baker TAKE a region list; the SOURCE names its regions instead, so every bake of a world gets it by construction (no caller to forget it) |
+| rail | `TileSourceEqualityTests.CE5094_TwoInsets4kmApart_TheFineBakeVisitsOnlyTheirTiles` — two 240 m insets 4 km apart: ≤ 2 × 14² tiles visited (the window: ≈ 11 900), a mesh in each inset, none between; bake < 1 s (red-proved: the baker ignoring the regions) | ⏳ the §17 gate "the 8 km bake 480 s → ≈ 10 s" is measured on `sparse-land-mini` once B4 writes its outer store |
+| unchanged | one-grid terrains: `TileSourceEqualityTests` (byte-for-byte on 5 shipped terrains) + navmesh / mesh / merge suites 275/275 | — |
+| ⏳ still one-layout | the 3-D chunks (`RegionIndex.Layout` throws for a terrain with insets) and the whole-soup `Build` / apron — B3 step 5 (CE-5103) | loud |

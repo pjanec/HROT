@@ -165,9 +165,10 @@ public sealed class RecastNavmeshBaker
     /// <param name="BakeMs">THREAD time baking the tiles that missed (Recast + <c>Cache.Put</c>).</param>
     /// <param name="ParallelMs">WALL time of the parallel tile section.</param>
     /// <param name="AssembleMs">WALL time of the serial assembly (the <c>AddTile</c> loop) over every layer.</param>
+    /// <param name="Visited">⭐ CE-5094 (B3 ②) — the tiles the bake VISITED (the whole window, or only those meeting the source's regions).</param>
     /// <param name="Reused">⭐ O-7 A — layer-tiles taken from <see cref="Previous"/>'s key outside every <see cref="Dirty"/> rectangle: no gather, no hash (not counted in <c>FromCache</c>).</param>
     public readonly record struct BakeStats(int Tiles, int FineTiles, int Baked, int FromCache, long Milliseconds,
-        long GatherMs = 0, long HashMs = 0, long CacheMs = 0, long BakeMs = 0, long ParallelMs = 0, long AssembleMs = 0, int Reused = 0);
+        long GatherMs = 0, long HashMs = 0, long CacheMs = 0, long BakeMs = 0, long ParallelMs = 0, long AssembleMs = 0, int Reused = 0, int Visited = 0);
 
     /// <summary>The tile edge (m); must be a multiple of both cell sizes.</summary>
     public float TileMetres { get; init; } = DefaultTileMetres;
@@ -361,14 +362,32 @@ public sealed class RecastNavmeshBaker
         // ⭐ O-7 A — a tile is "clean" when its widest reach (the gather margin, the doorway/hash margin, the fine-area margin) meets no dirty rectangle
         float reach = Math.Max(margin + 3f, FineMarginMetres);
         bool useDirty = Dirty != null && Previous != null && Cache != null;
-        int tileCount = tilesX * tilesZ, tilesDone = 0;
+        // ⭐⭐ CE-5094 (sparse terrain B3 ②, §19.5) — a source in a few separate places (a terrain's insets) names them: only the tiles that meet one (grown by the
+        //   gather margin) are visited — the 8 km land-mini bakes its two insets' ~3 400 tiles, not the 62 500 between them. Null: every tile of the window, as always.
+        int[]? visit = null;
+        if (source.Regions is { } regions)
+        {
+            var mark = new bool[tilesX * tilesZ];
+            int n = 0;
+            foreach (var (rx0, rz0, rx1, rz1) in regions)
+            {
+                int bx0 = Math.Max(0, (int)MathF.Floor((rx0 - margin) / TileMetres) - firstX), bx1 = Math.Min(tilesX - 1, (int)MathF.Floor((rx1 + margin) / TileMetres) - firstX);
+                int bz0 = Math.Max(0, (int)MathF.Floor((rz0 - margin) / TileMetres) - firstZ), bz1 = Math.Min(tilesZ - 1, (int)MathF.Floor((rz1 + margin) / TileMetres) - firstZ);
+                for (int bz = bz0; bz <= bz1; bz++)
+                    for (int bx = bx0; bx <= bx1; bx++)
+                        if (!mark[bz * tilesX + bx]) { mark[bz * tilesX + bx] = true; n++; }
+            }
+            visit = new int[n];
+            for (int ti = 0, k = 0; ti < mark.Length; ti++) if (mark[ti]) visit[k++] = ti;   // row-major: the same order as the whole window's
+        }
+        int tileCount = visit?.Length ?? tilesX * tilesZ, tilesDone = 0;
         var parallel = new ParallelOptions { CancellationToken = Cancel };
         // ⭐ O-7 — where the time of a bake goes: thread-time per stage (Stopwatch ticks, Interlocked), the parallel section's and the assembly's wall time. Allocation-free.
         long tGather = 0, tHash = 0, tCache = 0, tBake = 0;
         long parallelStart = System.Diagnostics.Stopwatch.GetTimestamp();
-        Parallel.For(0, tileCount, parallel, ti =>
+        Parallel.For(0, tileCount, parallel, i =>
         {
-            try { BakeOneTile(ti); }
+            try { BakeOneTile(visit?[i] ?? i); }
             finally
             {
                 int done = Interlocked.Increment(ref tilesDone);
@@ -502,7 +521,7 @@ public sealed class RecastNavmeshBaker
         }
         static long Ms(long ticks) => ticks * 1000L / System.Diagnostics.Stopwatch.Frequency;
         LastStats = new BakeStats(work.Count, fineCount, nBaked, fromCache, sw.ElapsedMilliseconds,
-            Ms(tGather), Ms(tHash), Ms(tCache), Ms(tBake), Ms(parallelTicks), Ms(System.Diagnostics.Stopwatch.GetTimestamp() - assembleStart), reused);
+            Ms(tGather), Ms(tHash), Ms(tCache), Ms(tBake), Ms(parallelTicks), Ms(System.Diagnostics.Stopwatch.GetTimestamp() - assembleStart), reused, tileCount);
         LastTileKeys = tileKeys;
         LastKeys = allKeys;
         return result;
