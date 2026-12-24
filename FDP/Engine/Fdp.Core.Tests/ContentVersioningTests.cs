@@ -12,7 +12,7 @@ namespace Fdp.Core.Tests;
 [Collection("ContentVersioning")]
 public sealed class ContentVersioningTests
 {
-    [ComponentId(505)] private struct Cv { public int V; }
+    [ComponentId(505)] private struct SimTransform { public int V; }
 
     [Fact]
     public void AWriteThatChangesNothing_KeepsThePreviousVersion_ARealChangeStamps()
@@ -22,21 +22,21 @@ public sealed class ContentVersioningTests
         try
         {
             using var w = new EntityRepository();
-            w.RegisterComponent<Cv>();
+            w.RegisterComponent<SimTransform>();
             var e = w.CreateEntity();
-            w.AddComponent(e, new Cv { V = 1 });
-            var table = w.GetComponentTable<Cv>();
+            w.AddComponent(e, new SimTransform());
+            var table = w.GetComponentTable<SimTransform>();
 
-            w.Tick(); w.GetComponentRW<Cv>(e).V = 2; ContentVersioning.EndFrame(w);   // a real change: stamped, shadow taken
+            w.Tick(); w.GetComponentRW<SimTransform>(e).V = 2; ContentVersioning.EndFrame(w);   // a real change: stamped, shadow taken
             uint changedAt = table.GetVersionForEntity(e.Index);
             Assert.Equal(w.GlobalVersion, changedAt);
 
-            w.Tick(); w.GetComponentRW<Cv>(e).V = 2; ContentVersioning.EndFrame(w);   // the same bytes written
+            w.Tick(); w.GetComponentRW<SimTransform>(e).V = 2; ContentVersioning.EndFrame(w);   // the same bytes written
             Assert.Equal(changedAt, table.GetVersionForEntity(e.Index));
             Assert.False(table.HasChanges(changedAt));
             Assert.Equal(1, ContentVersioning.LastReverted);
 
-            w.Tick(); w.GetComponentRW<Cv>(e).V = 3; ContentVersioning.EndFrame(w);   // a real change again
+            w.Tick(); w.GetComponentRW<SimTransform>(e).V = 3; ContentVersioning.EndFrame(w);   // a real change again
             Assert.Equal(w.GlobalVersion, table.GetVersionForEntity(e.Index));
             Assert.True(table.HasChanges(changedAt));
         }

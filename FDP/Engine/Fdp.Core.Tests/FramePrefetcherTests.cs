@@ -15,7 +15,7 @@ namespace Fdp.Tests
     /// </summary>
     public class FramePrefetcherTests : IDisposable
     {
-        [ComponentId(506)] public struct PfPos { public float X, Y, Z; }
+        // ⭐ CE-16024 — the PRODUCTION SimTransform, not a fixture (bare repository, no systems).
 
         [MessagePackObject, ComponentId(507)]
         public record PfInfo
@@ -39,12 +39,12 @@ namespace Fdp.Tests
         {
             var rnd = new Random(1234);
             using var repo = new EntityRepository();
-            repo.RegisterComponent<PfPos>();
+            repo.RegisterComponent<SimTransform>();
             repo.RegisterComponent<PfInfo>();
             for (int i = 0; i < 400; i++)
             {
                 var e = repo.CreateEntity();
-                repo.AddComponent(e, new PfPos { X = i });
+                repo.AddComponent(e, new SimTransform { Position = new WorldPoint(i, 0f, 0f) });
                 if (i % 7 == 0) repo.AddManagedComponent(e, new PfInfo { Name = "n" + i, Score = i });
                 _entities.Add(e);
             }
@@ -58,8 +58,8 @@ namespace Fdp.Tests
                 for (int k = 0; k < 40; k++)
                 {
                     var e = _entities[rnd.Next(_entities.Count)];
-                    if (!repo.IsAlive(e) || !repo.HasComponent<PfPos>(e)) continue;
-                    repo.GetComponentRW<PfPos>(e) = new PfPos { X = f, Y = rnd.Next(1000), Z = k };
+                    if (!repo.IsAlive(e) || !repo.HasComponent<SimTransform>(e)) continue;
+                    repo.GetComponentRW<SimTransform>(e) = new SimTransform { Position = new WorldPoint(f, rnd.Next(1000), k) };
                 }
                 for (int k = 0; k < 4; k++)
                 {
@@ -71,7 +71,7 @@ namespace Fdp.Tests
                 if (f % 4 == 2)
                 {
                     var e = repo.CreateEntity();
-                    repo.AddComponent(e, new PfPos { X = -f });
+                    repo.AddComponent(e, new SimTransform { Position = new WorldPoint(-f, 0f, 0f) });
                     repo.AddManagedComponent(e, new PfInfo { Name = "new" + f });
                     _entities.Add(e);
                 }
@@ -89,7 +89,7 @@ namespace Fdp.Tests
             foreach (var e in _entities)
             {
                 if (!repo.IsAlive(e)) { sb.Append('x'); continue; }
-                if (repo.HasComponent<PfPos>(e)) { var p = repo.GetComponentRO<PfPos>(e); sb.Append(p.X).Append(',').Append(p.Y).Append(',').Append(p.Z); }
+                if (repo.HasComponent<SimTransform>(e)) { var p = repo.GetComponentRO<SimTransform>(e); sb.Append(p.Position.X).Append(',').Append(p.Position.Y).Append(',').Append(p.Position.Z); }
                 if (repo.HasManagedComponent<PfInfo>(e)) { var i = repo.GetComponentRO<PfInfo>(e); sb.Append(i.Name).Append('=').Append(i.Score); }
                 sb.Append(';');
             }
@@ -99,7 +99,7 @@ namespace Fdp.Tests
         private static EntityRepository NewWorld()
         {
             var r = new EntityRepository();
-            r.RegisterComponent<PfPos>();
+            r.RegisterComponent<SimTransform>();
             r.RegisterComponent<PfInfo>();
             return r;
         }
