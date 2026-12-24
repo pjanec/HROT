@@ -172,3 +172,14 @@ checking what produced it — done here to a live trace.
 ✅ **Uncontaminated and standing:** the pattern's far turn is 5.5 km west of her for a 310 m strip · the phase is `Landing` from the first sample · the
 descent is ≈3° and converging · `radius = p.TurnRadius` sizes the pattern (read at `:159`). The regression evidence also stands on its own: water at t 219.
 ⭐ **Next, stated so it cannot be confounded again:** order the launch and send NOTHING; watch to touchdown or to the water.
+
+## `2026-12-24` — CE-14029 REFRAMED by a clean run: a fixed wing CAN recover onto her; the APPROACH dips into the water
+
+⭐⭐ **Launch order only, nothing after:** taxi on her deck → roll her 310 m → **airborne past her bow** → flies the move → `Completed` → enters `Landing`
+**unprompted** (its HomeRunway is her deck) → **DOWN ON HER DECK at t 269.9, z 19.54, air=0.**
+🔒 So a fixed wing CAN launch from a 310 m deck and recover onto it, and it needs no order to come home.
+⚠ **The limit of that reading, stated:** I have NO samples between dt 132 and t 269.9 — a `head -60` closed my watcher's pipe — so I cannot say that run did
+not also dip. The regression breaks `z < 1` at t 219–227 every time.
+⛔ Removing the scenario's `ReturnToBase` at 90 s did NOT change the verdict (219 → 227). It was a real interruption (§45) but not the cause.
+⇒ **CE-14029 is now "the approach dips into the water", not "it never lands."** Next: sample the approach CONTINUOUSLY from t 150 to touchdown — never
+through a pipe that can close.
