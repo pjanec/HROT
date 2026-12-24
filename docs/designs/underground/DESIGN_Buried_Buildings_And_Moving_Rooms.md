@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-24
-build-state: ⭐ §7.13 editor authoring READY-TO-BUILD (ui, 2026-12-24, CE-6621…6624) · STAGE D BUILT (terrain 2026-12-22, CE-3613…3618 — §7.6b AS BUILT; CE-3610 C6 open) · C5 slice 1 BUILT (2026-12-22, CE-3609 — a frame's doors, §7.5a AS BUILT) · STAGE A BUILT (backend, 2026-12-19, CE-3593…3600; §4.1 AS BUILT) · STAGE B BUILT (2026-12-20; B1 §3.1, B2 §6.1, B3 §6.2 AS BUILT; §8.1 the record for clients BUILT) · STAGE C BUILDING (C1 §7.1a, C2 §7.1b, C3 §7.2b, C4 §7.3a AS BUILT) · stages D–E DESIGN
+build-state: ⭐ §7.13 editor authoring BUILT (ui, 2026-12-24, CE-6621…6624) · STAGE D BUILT (terrain 2026-12-22, CE-3613…3618 — §7.6b AS BUILT; CE-3610 C6 open) · C5 slice 1 BUILT (2026-12-22, CE-3609 — a frame's doors, §7.5a AS BUILT) · STAGE A BUILT (backend, 2026-12-19, CE-3593…3600; §4.1 AS BUILT) · STAGE B BUILT (2026-12-20; B1 §3.1, B2 §6.1, B3 §6.2 AS BUILT; §8.1 the record for clients BUILT) · STAGE C BUILDING (C1 §7.1a, C2 §7.1b, C3 §7.2b, C4 §7.3a AS BUILT) · stages D–E DESIGN
 current-answer: ⭐ §7.6a stage D + §7.6b AS BUILT (terrain, the lifts and the train) · §0 (decisions) · §3 + §3.1 (the model, the tunnel as built) · §4 (the ground rule) · §6.1 (the side dugout as built — §6's heights are SUPERSEDED) · §7 (moving buildings and their riders) · §2a (the open points, measured) · §9 → the PLAN (stages, tasks, scenarios)
 stale-below: nothing yet
 known-conflict: ../../blueprints/batches/NOTE_Coordinator_To_Backend_Side_Dugout_Earth_Lid.md — leans to an EARTH LID (a slab over a carve) and asked that terrain holes wait for the user; the user decided for the ground exception (§0, R-3131), so the lid is rejected (§2)
@@ -1149,7 +1149,7 @@ deck by the deckhouse and stays — 📐 the gunwale and hull there hide him, so
 ⚠ Not covered: the reflex's prone crawl aboard is still a world `MoveTo` (re-planned in the frame by the solver, not re-aimed as she sails); a craft that does not opt into
 `pathsAboard` gives points but no path to them; the man ashore reaches an interior point only by the ramp (no frame path from outside).
 
-### 7.13 Authoring in the editor — a lift car, a train, its route and its couplings *(ui, `2026-12-24`; CE-6621…CE-6624; build-state: READY-TO-BUILD)*
+### 7.13 Authoring in the editor — a lift car, a train, its route and its couplings *(ui, `2026-12-24`; CE-6621…CE-6624; build-state: BUILT `2026-12-24` — as-built at the end of this section)*
 
 📌 **Found walking tutorial T17** (PLAN_Tutorials R7, `mb-lift-ride` / `mb-train`): stage D (§7.6a) built the cars, but an author could place
 neither — so the moving rooms existed only in hand-written scenarios. Mockup (R-4143): [`mockups/moving-rooms-editor.svg`](mockups/moving-rooms-editor.svg)
@@ -1231,6 +1231,15 @@ graph TD
 | **TE-4** *Couple behind…* on the TRAILING car names the car in front; `Behind` = their distance when coupled | WYSIWYG — the author places car 2 where it should ride; one attribute, the `DeviceLink` shape | typing the gap (a number nobody knows) |
 | **TE-5** refusals: itself · not a path car · a loop (the chain from the car in front reaches this car) · already coupled (Uncouple first) | the mover follows a chain of at most 4 (`TrackMotionSystem.cs:118`) | — |
 | **TE-6** a car (`Track`) shows the Track section and no actor rows | CE-6592 ⑨'s rule, one predicate | — |
+
+**As built** (`2026-12-24`, ui): ⭐ the diagrams hold. TE-1 `PlacementToolRegistry.Graphics` rows *Lift car* / *Train car* · TE-2 the cabin filter in
+`EntityTypeCatalog.Build` (the TKB's `DeckLayoutDto.Template` set) · TE-3 `TrackBirth` (`Hrot.Presentation/AddEntity`), called by `ArmPlacement`;
+`TrackMotionSystem.YawOf` made public so the born route and the track share ONE heading rule · TE-4/5 `TrackCars` (`Hrot.Presentation/Forms`) +
+`AttributeIds.TrackCoupleTo` (503) routed through the vocabulary (BrainLocal, the device-link shape), the JSON route (consumed, as `Weapon.AimTarget`),
+`AttributeReaders` and `FormAttributes.WriteTrackCouple` (refusals said at once by the form, again on the owner) · TE-6 `IsActor` / `IsMan` exclude a car.
+**Deviation:** the route row says *"N stations — Edit Shape on the toolbar drags them"* rather than offering its own button (the toolbar tool already
+works on the selection). Rails: `EntityTypeCatalogTests.CE6621_*` / `CE6622_*`, `TrackBirthTests.CE6623_*`, `TheUnitFormDrawsTests.CE6624_*`,
+`TheFourRoutingTablesAgreeTests.CE6624_*` (+ the attribute in all four tables' rails) — each red-proved.
 
 ⏳ **Not here:** a lift car does not snap into a shaft (the template marks none — an author places it at the shaft's middle by eye, in 3-D); filed
 with the walk's P3 items.

@@ -138,6 +138,8 @@ public static class AttributeVocabulary
         //   carries them (scenario-authored, resolved by the load walker) ⇒ BrainLocal. The handler ADDS the component when the device has none yet.
         new("Device.Link.*",                  AttributeIds.DeviceLink,                    AttributeValueKind.CsInt64,   typeof(Fdp.Toolkit.Behavior.Devices.DeviceLinks), BrainLocal: true),
         new("Device.Controls.*",              AttributeIds.DeviceControls,                AttributeValueKind.CsInt64,   typeof(Fdp.Toolkit.Behavior.Devices.ControlledEntities), BrainLocal: true),
+        // ⭐ CE-6624 (moving rooms §7.13) — a train car's coupling names a LIVE car (a network id); scenario-authored, no translator ⇒ BrainLocal, as the device links
+        new("Track.CoupleTo",                 AttributeIds.TrackCoupleTo,                 AttributeValueKind.CsInt64,   typeof(Fdp.Toolkit.Terrain.TrackCoupling), BrainLocal: true),
     };
 
     /// <summary>
