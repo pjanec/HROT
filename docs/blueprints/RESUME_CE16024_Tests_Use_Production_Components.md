@@ -90,11 +90,11 @@ and one needing a **collection AND a number** *(`string[] Items` + `int Gold`)*.
 
 | | |
 |---|---|
-| **converted and green** | **82 fixtures**, 30 commits |
+| **converted and green** | **87 fixtures**, 31 commits |
 | **ids returned to production** | **34** — the 32 before, plus `220, 221`. ⛔⛔ **But see the correction below: returning one usually frees NOTHING** |
 | 🔴 **the id space** | **FULL.** Measured `2026-12-24` (multi-declarator-aware scan): **484** production constants, **ONE** free id in `0..511` — `280`, and `CE-16025` has spent it. ⚠ The header's *"~38 free, ~5/week ⇒ ~8 weeks"* is VOID |
 | 🔴 **what a fixture usually is** | **squatting on a LIVE production id** — **188 sites across 135 ids** — dormant only because that assembly never loads the one declaring the production type. 📌 `220`/`221` were `AnimationChannel`/`LookAtChannel`. ⇒ the payoff is **removing a latent collision**, not headroom (design §6a) |
-| **declarations left** | **206** in 91 files |
+| **declarations left** | **201** in 87 files |
 | **projects at ZERO** | `Hrot.SimHost.Tests`, `Hrot.ClusterRunner.Tests`, ⭐ **`Fdp.ModuleHost.Tests`** *(`2026-12-24`: 25 fixtures, 270/270 green)* |
 | **the rail** | ⭐ `scripts/test-component-ids-check.py` — **red-proved**, ratchets against a per-file baseline; re-baseline after each conversion |
 | **the magic number** | ⭐ gone: `mask.SetBit(297)` → `ComponentTypeRegistry.GetId(typeof(HarnessVelocity))` (R-16000) |
@@ -109,7 +109,7 @@ and one needing a **collection AND a number** *(`string[] Items` + `int Gold`)*.
 | ✅ | ~~① **`RecorderDeltaLogicTests` `Position`/`Velocity` (220, 221)**~~ — **DONE `2026-12-24`** (`e2bea06f5b`) | ⚠ it was **SEVEN** consumers, not five — `EntityRepositoryDisposeTests` and `RecorderLivenessOnceTests` use the qualified name, which no alias grep finds. ⭐ Gates: 25/27 combined, the whole project attributed, **both switched-off rails run WITH their switches on**. 🔴 New hazard, now design §4l: `EntityCensusTests` matched rows by `EndsWith("+" + name)` — the NESTED-type separator — so a top-level production component matched nothing and every count read **0**; red-proved (`Expected 3, Actual 0`), and it is a `SkippableFact`, so no default run would have shown it |
 | ① | the rest of `Fdp.Core.Tests` | ⭐ a **vetting script** now does checks 1–5 mechanically: `python3 scripts/test-component-vet.py FDP/Engine/Fdp.Core.Tests` — it prints CLEAN vs NEEDS JUDGEMENT per fixture. ⚠ It CANNOT do check 6 (is the id / attribute / size the SUBJECT?) — that still needs the test names read |
 | ③ | ✅ ~~`Fdp.ModuleHost.Tests`~~ **DONE** · `Hrot.Diagnostics.Breakpoints.Tests` **20 → 10** *(the `PropertyPath` fear was overstated — see §3)* | ✅ **measured `2026-12-24`: the fear was overstated.** `PropertyPath` is a PLAIN STRING in the test, so it moves with the field (`"Value"` → `"Current"`); and `int`→`float` churned almost nothing, because the assertions were already written `100f`. ⛔ **But the string is the trap**: a missed `PropertyPath` throws `'Value' is not a member of type 'Health'` AT RUN TIME, not at compile time — 5 reds, all caught by the suite. ⭐ Rewrite every `PropertyPath` FROM its `ComponentType`, never by a blanket string replace |
-| ④ | `Fdp.Toolkits.Tests` (46) · `Hrot.Blueprints.Tests` (14) | ⚠ **only 7 of 49 pass vetting** — 40 are blocked by a watched string path. The thinnest seam in the repo |
+| ④ | `Fdp.Toolkits.Tests` **52 → 47** · `Hrot.Blueprints.Tests` (15) | 🔴 **THE "40 BLOCKED BY A WATCHED STRING PATH" ESTIMATE IS WRONG — re-measured `2026-12-24`.** ⭐ A watched path is a PLAIN STRING in the test and moves with the field, as the breakpoints project just proved (20 → 10). ⛔ What it really is: a string gets NO compiler check, so a missed one throws **at run time** — rewrite each path FROM its `ComponentType`, never by a blanket replace. ⚠ The vetter's `scen` flag here is coarse (it matches `Scenario\|SaveHandler\|JsonSerializer` anywhere in the FILE), so most `scen` rows are NOT save/load round-trips — open them |
 | ✅ | ~~⑤ **`CE-16025`**~~ — **DONE `2026-12-24`**: `ValueCopyTests+Frame` 501 → **280**, the uniqueness rail is green | ⛔ it spent the last free id. ⭐ Measured why no borrow was possible: `Frame` needs a MANAGED component implementing `IValueCopy<T>`; production's only one is `Hrot.Traffic.TrafficFrame`, unreachable from `Fdp.Core.Tests` |
 
 ## 6. ⚠ THE EXCEPTIONS — **named, with the reason each is irreducible**
