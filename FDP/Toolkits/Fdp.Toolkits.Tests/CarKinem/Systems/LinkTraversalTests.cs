@@ -159,6 +159,52 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
+        /// ⭐ <c>CE-3734</c> — A BIG STEP STILL BEGINS THE CLIMB AT THE LINK: the split cluster's SimHost steps the walker at ~5 Hz with 1 s hitches; with 1 s ticks the man still crosses by the
+        /// climb (one Started), never STANDING above the boards and below the ground off the crossing (lt-trench-climb-out R1), and gets there. 🔴 Red-proof: the step's reach ignored (the old
+        /// 0.6 m test alone) ⇒ the step carries him past the link start and he walks up the V's side standing.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE3734_ABigStep_StillBeginsTheClimbAtTheLink(bool goingIn) => BigSteps(goingIn, hitchEvery: 1);
+
+        /// <summary>
+        /// ⭐ <c>CE-3734</c> — THE CLUSTER'S RHYTHM: 0.2 s steps with a 1 s hitch every fifth — one climb (⛔ never a second one begun from the top: the far end lies within a big step of the
+        /// mark he has just crossed — 📐 measured, he re-began it every second on the cluster) and he reaches the goal. 🔴 Red-proof: the "still ahead / at his level" test dropped ⇒ a second Started.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE3734_TheClustersRhythm_OneClimb_AndHeGetsThere(bool goingIn) => BigSteps(goingIn, hitchEvery: 5, toTheGoal: true);
+
+        private static void BigSteps(bool goingIn, int hitchEvery, bool toTheGoal = false)
+        {
+            var from = goingIn ? new Vector3(0f, 5f, 0f) : new Vector3(0f, 0f, Boards);
+            var to = goingIn ? new Vector3(3f, 0f, Boards) : new Vector3(3f, 5f, 0f);
+            using var w = Walk(from, to, Climbing);
+            bool arrived = false;
+            for (int i = 0; i < 200; i++)
+            {
+                float dt = i % hitchEvery == 0 ? 1f : 0.2f;
+                w.Repo.Tick();
+                w.Spatial.Execute(w.Repo, dt);
+                w.Kin.Execute(w.Repo, dt);
+                w.Repo.Bus.SwapBuffers();
+                foreach (var s in w.Repo.Bus.Read<OffMeshTraversalStartedEvent>()) w.Started.Add(s);
+                var p = At(w);
+                var stance = w.Repo.GetComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(w.Man).CurrentStance;
+                if (!w.Repo.HasComponent<LinkTraversal>(w.Man) && stance == Fdp.Toolkit.Tkb.Domain.StanceId.Standing)
+                    Assert.False(p.Z > Boards + 0.3f && p.Z < -0.3f, $"tick {i}: standing on the trench's side at {p}");
+                bool there = toTheGoal ? Vector2.Distance(new Vector2(p.X, p.Y), new Vector2(to.X, to.Y)) < 1f && MathF.Abs(p.Z - to.Z) < 0.3f
+                    : goingIn ? MathF.Abs(p.Z - Boards) < 0.15f && MathF.Abs(p.Y) < 0.5f : !w.Repo.HasComponent<LinkTraversal>(w.Man) && p.Z > -0.15f && p.Y > 1.2f;   // out: on the ground past the lip
+                if (there && !arrived) { arrived = true; if (!toTheGoal) break; }
+            }
+            Assert.True(arrived, $"he never got {(goingIn ? "onto the boards" : "out onto the ground")}: at {At(w)}");
+            Assert.Single(w.Started);
+            Assert.Equal(TraversalKind.Climb, w.Started[0].TraversalKind);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13062</c> / <c>CE-3726</c> (V-trench VT-12; DESIGN_Link_Traversal LT-9) — THE PLAYER CLIMBS OUT: an operator's man on the boards at the foot of an upward climb link,
         /// facing it, holding Space (<c>ManualDrive.Vertical</c> 1 — ui's CE-13063) crosses by the SAME climb the AI's path uses (one Started, low on it) and stands on the ground beside the
         /// trench; the link was found by <c>ClimbReach.TryFindUp</c> (the HUD's rule). Without Space, or facing along the trench, he stays on the boards. 🔴 Red-proof: the operator's
