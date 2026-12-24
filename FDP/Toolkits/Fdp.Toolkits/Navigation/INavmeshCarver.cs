@@ -14,8 +14,6 @@ namespace Fdp.Toolkit.Navigation
     /// <summary>⭐ CE-3829 — one carve's measurements (diagnostics, the §4 ① rail).</summary>
     public readonly record struct CarveStats(int TilesRebaked, int TilesCopied, long BakeMs, long AssembleMs, long TotalMs)
     {
-        /// <summary>⭐ CE-3830 — the untouched tiles far from every change, shared with the previous mesh (not copied).</summary>
-        public int TilesShared { get; init; }
         /// <summary>⭐ CE-3830 — bytes allocated by the touched tiles' bake, the mesh's assembly (copies + <c>AddTile</c>) and the provider (its maps and filters); every thread, approximate.</summary>
         public long BakeBytes { get; init; }
         /// <inheritdoc cref="BakeBytes"/>

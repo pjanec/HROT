@@ -549,21 +549,31 @@ namespace Fdp.Toolkits.Tests.Navigation.Recast
             carver.Carve(first, world, Lcm(new Vector2(0f, 60f)), Lcm(new Vector2(0f, 100f)), out _);
             Assert.Equal(before, MeshHash(nav));
             Assert.Equal(NavDoorways.SwimArea, AreaAt(nav, new Vector3(0f, 92.2f, -0.15f)));   // the base still answers as it did
-            // ⭐ CE-3830 — the new mesh SHARES the base's far tiles (data, polygons, vertices) — never a tile within one tile of the hull's (its border links and snapped link ends can change);
-            //   the hash above proves the shared bytes stayed the same
+            // ⭐⭐ CE-3830 — STRUCTURAL: the new mesh holds NO object Detour writes that the base holds — no DtMeshData, header, DtPoly, vertex array or off-mesh connection array
+            //   (AddTile's ConnectIntLinks sets every firstLink to −1 and rebuilds it link by link, so a shared tile would be torn for a query reading the base meanwhile, whatever
+            //   its final values); the detail mesh and the BV tree (read-only to Detour) are the only references the two meshes share
             Assert.True(nav.TryGetNavMesh(NavLayerMask.Infantry, out var baseMesh)); Assert.True(first.TryGetNavMesh(NavLayerMask.Infantry, out var newMesh));
-            var mine = new System.Collections.Generic.HashSet<object>(ReferenceEqualityComparer.Instance);
+            var writable = new System.Collections.Generic.HashSet<object>(ReferenceEqualityComparer.Instance);
+            var readOnly = new System.Collections.Generic.HashSet<object>(ReferenceEqualityComparer.Instance);
             for (int t = 0; t < baseMesh!.GetMaxTiles(); t++)
-                if (baseMesh.GetTile(t)?.data is { header: not null } d) mine.Add(d);
-            int sharedTiles = 0;
-            for (int t = 0; t < newMesh!.GetMaxTiles(); t++)
-                if (newMesh.GetTile(t)?.data is { header: not null } d && mine.Contains(d))
+                if (baseMesh.GetTile(t)?.data is { header: not null } d)
                 {
-                    sharedTiles++;
-                    bool nearHull = d.header.x >= -2 && d.header.x <= 1 && d.header.y >= 2 && d.header.y <= 5;   // the hull's tiles (x −1…0, y 3…4) and their ring
-                    Assert.False(nearHull, $"tile ({d.header.x}, {d.header.y}) next to the hull is shared — it must be a copy");
+                    writable.Add(d); writable.Add(d.header); writable.Add(d.verts); if (d.offMeshCons != null) { writable.Add(d.offMeshCons); foreach (var c in d.offMeshCons) writable.Add(c); }
+                    foreach (var p in d.polys) { writable.Add(p); writable.Add(p.verts); writable.Add(p.neis); }
+                    if (d.detailMeshes != null) readOnly.Add(d.detailMeshes);
+                    if (d.bvTree != null) readOnly.Add(d.bvTree);
                 }
-            Assert.True(sharedTiles > 0, "the far tiles are shared, not copied");
+            int shared = 0, sharedReadOnly = 0;
+            for (int t = 0; t < newMesh!.GetMaxTiles(); t++)
+                if (newMesh.GetTile(t)?.data is { header: not null } d)
+                {
+                    if (writable.Contains(d) || writable.Contains(d.header) || writable.Contains(d.verts) || (d.offMeshCons != null && writable.Contains(d.offMeshCons))) shared++;
+                    if (d.offMeshCons != null) foreach (var c in d.offMeshCons) if (writable.Contains(c)) shared++;
+                    foreach (var p in d.polys) if (writable.Contains(p) || writable.Contains(p.verts) || writable.Contains(p.neis)) shared++;
+                    if (d.detailMeshes != null && readOnly.Contains(d.detailMeshes)) sharedReadOnly++;
+                }
+            Assert.Equal(0, shared);
+            Assert.True(sharedReadOnly > 0, "the untouched tiles' detail meshes are shared (read-only), so the copy is the cheap one");
         }
 
         /// <summary>
