@@ -160,13 +160,21 @@ namespace Fdp.Toolkit.Spatial.Eqs
                 const float d2 = TerrainRunway.MatchDistance * TerrainRunway.MatchDistance;
                 var q = EqsRunway.Flat(named);
                 for (int i = 0; i < table.Count; i++)
+                {
+                    // ⭐⭐ CE-14023 (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §23) — a runway with NO SPOTS may not SWALLOW the match.
+                    //   A framed runway has none by design (CE-14021: a deck's land-sized pads would hang over her side), and this loop used to
+                    //   Emit-then-break on the first threshold within MatchDistance — so a deck lying near a field's threshold would answer
+                    //   nothing AND stop the field being considered.
+                    if (table[i].SpotsPerPad == 0) continue;
                     if (Vector2.DistanceSquared(EqsRunway.Flat(table[i].A), q) <= d2 || Vector2.DistanceSquared(EqsRunway.Flat(table[i].B), q) <= d2) { Emit(table[i], candidates, ref n); break; }
+                }
                 return n;
             }
             for (int rank = 0; n < candidates.Length; rank++)
             {
                 int i = EqsRunway.Nearest(table, EqsRunway.Flat(anchor), sensor.SearchRadius, rank);
                 if (i < 0) break;
+                if (table[i].SpotsPerPad == 0) continue;   // ⭐ CE-14023 — a deck offers no spot; it does not stop the next runway being offered
                 Emit(table[i], candidates, ref n);
             }
             return n;

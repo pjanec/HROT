@@ -132,6 +132,32 @@ namespace Fdp.Toolkit.Spatial.Tests.Eqs
                 Assert.Empty(Ask(blocked, FindRunways.Build(null!), new Vector3(5000f, 5000f, 20f), 2000f));
         }
 
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14023</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §23) — A RUNWAY WITH NO SPOTS MAY NOT SWALLOW THE MATCH.
+        /// <c>ParkingSpotsGenerator</c> Emit-then-BREAKs on the first threshold within <c>MatchDistance</c>, so a spotless runway sharing that
+        /// point answered NOTHING and stopped the one with spots being considered.
+        /// <para>⚠ Stated honestly: for a CARRIER this is LATENT, not live — <c>RunwaysWith</c> puts the terrain's runways FIRST, so a deck is
+        /// never matched before a field. 📐 Measured: my first rail used a deck and stayed green with the guard removed, proving nothing. It is
+        /// live for any SPOTLESS runway earlier in the table, which is what this rail uses and what the guard is for.</para>
+        /// 🔴 Red-proof: the <c>SpotsPerPad == 0</c> guard removed ⇒ the spotted runway's spots are lost ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE14023_ASpotlessRunway_DoesNotHideASpottedOnesSpots()
+        {
+            // a stub of a strip: PadRun = Length/2 = 20 m, under one SpotPitch, so it has NO spots - and it shares One's threshold
+            var stub = new TerrainRunway("stub", One.A, new Vector3(One.A.X + 40f, One.A.Y, One.A.Z), 45f);
+            Assert.Equal(0, stub.SpotsPerPad);   // the fixture itself, not the claim
+
+            using var repo = new EntityRepository();
+            repo.RegisterComponent<SimTransform>();
+            repo.SetSingletonManaged(new TerrainWorld { BoundsMin = new(-500, -500), BoundsMax = new(3000, 3500),
+                                                        Prisms = Array.Empty<TerrainPrism>(), Runways = new[] { stub, One } });
+
+            var spots = Ask(repo, FindParkingSpots.Build(null!), new Vector3(One.A.X, One.A.Y, 0f), 3000f, runway: One.A);
+            Assert.NotEmpty(spots);   // ⭐ One's spots still come back, though the stub matched first
+        }
+
         [Fact]
         public void TheTemplateIds_AreTheCanonicalOnes()
         {
