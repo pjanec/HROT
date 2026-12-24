@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -23,15 +23,15 @@ public enum NavDomain : byte
 /// Made by <see cref="RecastNavmeshFactory"/> for a world with an outer — every host that builds a navmesh gets it by construction.
 /// <list type="bullet">
 /// <item>A position query asks the point's mesh; in a ring the fine one first, then the outer.</item>
-/// <item>A path query needs both ends on ONE mesh (the same inset, or both outside every inset's interior). ⏳ Ends on different meshes answer NO PATH until the ring
-/// portals (B6 ②) — never one mesh's partial answer to another's question.</item>
+/// <item>A path query with both ends on ONE mesh (the same inset, or both outside every inset's interior) is that mesh's. Ends on different meshes are joined
+/// through the ring PORTALS (B6 ②, the other half of this class).</item>
 /// <item>Every point the outer mesh returns takes its height from the ground: the coarse mesh is metres off at a cliff edge (§19.1). A crossing link's road points
 /// stand on their deck (<see cref="CrossingLinks"/>).</item>
 /// <item>A mask with no land layer (a boat's) asks the fine provider, which holds the water layers as before (B7 moves them).</item>
 /// </list>
 /// <para>⚠ Path and position queries allocate nothing once warm (per-thread scratch), as the providers it wraps.</para>
 /// </summary>
-public sealed class DomainNavmeshProvider : INavmeshProvider, INavmeshDebugGeometry, INavmeshTileKeys
+public sealed partial class DomainNavmeshProvider : INavmeshProvider, INavmeshDebugGeometry, INavmeshTileKeys
 {
     private const uint Land = (uint)(NavLayerMask.Infantry | NavLayerMask.Vehicle);
     /// <summary>The widest spacing of the outer's sample lattice (m).</summary>
@@ -50,6 +50,7 @@ public sealed class DomainNavmeshProvider : INavmeshProvider, INavmeshDebugGeome
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _ring = TerrainWorldMesh.InsetRingMetres(world);
         Fine = fine; Outer = outer;
+        BuildPortals();
     }
 
     // ── the domain of a point ────────────────────────────────────────────────────────────────
@@ -205,6 +206,7 @@ public sealed class DomainNavmeshProvider : INavmeshProvider, INavmeshDebugGeome
 
     public bool PathExists(Vector3 from, Vector3 to, uint layerMask, DoorStates? doors)
     {
+        if (Joins(from, to, layerMask)) { Joined(from, to, layerMask, doors, out bool whole); return whole; }
         Pick(from, to, layerMask, out var first, out var second);
         return first != null && (first.PathExists(from, to, layerMask, doors) || (second != null && second.PathExists(from, to, layerMask, doors)));
     }
@@ -213,6 +215,11 @@ public sealed class DomainNavmeshProvider : INavmeshProvider, INavmeshDebugGeome
 
     public float PathCost(Vector3 from, Vector3 to, uint layerMask, DoorStates? doors)
     {
+        if (Joins(from, to, layerMask))
+        {
+            var route = Joined(from, to, layerMask, doors, out bool whole);
+            return whole ? Length(route) : float.MaxValue;
+        }
         Pick(from, to, layerMask, out var first, out var second);
         if (first == null) return float.MaxValue;
         float cost = first.PathCost(from, to, layerMask, doors);
@@ -246,13 +253,21 @@ public sealed class DomainNavmeshProvider : INavmeshProvider, INavmeshDebugGeome
             searched += Math.Max(0, mesh.PathCosts(from, t_to.AsSpan(0, n), t_cost!.AsSpan(0, n), reach, layerMask, doors));
             for (int i = 0; i < n; i++) costs[t_index![i]] = t_cost![i];
         }
-        return searched;
+        return searched + JoinedCosts(from, to, costs, reach, layerMask, doors);
     }
 
     public int PlanPath(Vector3 from, Vector3 to, Span<NavWaypoint> waypoints, uint layerMask = 0xFFFFFFFF) => PlanPath(from, to, waypoints, layerMask, null);
 
     public int PlanPath(Vector3 from, Vector3 to, Span<NavWaypoint> waypoints, uint layerMask, DoorStates? doors)
     {
+        if (Joins(from, to, layerMask))
+        {
+            var route = Joined(from, to, layerMask, doors, out _);   // truncated by a short span: the caller's own business, as on one mesh
+            if (waypoints.Length < 2) return 0;
+            int k = Math.Min(route.Length, waypoints.Length);
+            route[..k].CopyTo(waypoints);
+            return k;
+        }
         Pick(from, to, layerMask, out var first, out var second);
         if (first == null) return 0;
         int n = first.PlanPathCore(from, to, waypoints, layerMask, doors, out bool complete);

@@ -1096,3 +1096,31 @@ footprint triangle now carries its box; one that misses the piece is skipped (it
 ⏳ Not fixed: a WARM load still gathers every tile to key it — land-mini's 2 518 fine tiles cost ~40 s of thread time (16 ms per tile in the parallel load against
 1–2 ms alone: contention, plausibly allocation / GC in the gather) — the next sparse speed item. A whole-cell-under-water shortcut was tried and dropped (no gain,
 and it changed one sliver).
+
+**B6 ② as-built `2026-12-24` (CE-5097) — ring portals.** `DomainNavmeshProvider.Portals.cs` (the same class; no other type, no second factory).
+
+```mermaid
+graph TD
+  Q["PathExists / PathCost / PlanPath / PathCosts"] --> J{"ends on one mesh, line clear of insets?"}
+  J -->|yes| M["that mesh (as B6 ①)"]
+  J -->|no| S["choose portals: PathCosts one-to-many"]
+  S --> L["2 or 3 legs: PlanPathCore on fine / outer, joined"]
+  L --> C["per-thread LAST route (PathCost then PlanPath = one plan)"]
+```
+*Caption: joining is a layer over the two meshes' own queries; nothing is stored on a mover.*
+
+| what | as built | ⚠ deviation from §11.2, and why |
+|---|---|---|
+| portals | built in the provider's constructor (every publish, carve included): road chains × the ring's middle rectangle + every 100 m along it; fine `ProjectNear` ≤ one outer cell, then outer; sorted by (x, y); per inset and land layer; a ring with none ⇒ `PortalWarnings` + log | a portal keeps BOTH snapped points (≤ 10 m apart): the coarse polygon's point is not the fine one's |
+| one portal | 2 one-to-many searches + 2 legs = 4 searches | — |
+| inset → inset · through an inset | costs from both ends, then the middle mesh searched from the likeliest exit (fixes the entry) and from that entry (fixes the exit): 4 one-to-many + 3 legs (through: plus the direct outer plan) | ⚠ §8's "≤ 4 path searches" holds for one portal only; the choice of a PAIR is near-best, not exhaustive |
+| PARTIAL | legs to the portal nearest by cost + straight line, then the last mesh's partial | — |
+| `PathCost` | the joined route's own length | — |
+| `PathCosts` | targets behind one ring: one search from the start over its portals, then one per distinct likeliest portal (≤ 8) over all targets; inset → inset one by one | ⚠ costs run up to ~8 % above `PathCost` (the search tree over huge coarse polygons); an outer target whose line crosses an inset keeps the ROUND cost |
+| caps | a route ≤ 8 192 waypoints; a short caller span gets the route's head; `RoutePlanner.MaxNavWaypoints` 128 → 1 024 (a field, no stack buffer) | — |
+
+- ⚠ **Measured: a TRUCK does not cross the ridge on the outer mesh** — 📐 land-mini, (6300,4000) → (5800,4000) has no vehicle path, though the wide pass is there: its
+  flanks are 30° across 26 m at 20 m posts, and only the road's own row of posts is levelled. Village → farm is found for men; a truck crosses it on the ROAD graph
+  (`RoutePlanner`) or from west of the ridge. Same family as the notch (B4 ⑤'s store).
+- ⚠ Two ends in ONE inset whose fine mesh is split (the bridge outside the inset) are not joined through the outer.
+- Rail: `SparseTerrainFixtureTests.CE5097_RoutesBetweenAnInsetAndTheOuter_GoThroughThePortals` (0 B warm).

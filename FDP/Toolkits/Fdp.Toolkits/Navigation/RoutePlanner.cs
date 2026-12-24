@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Numerics;
 using CarKinem.Road;
@@ -54,7 +54,8 @@ namespace Fdp.Toolkit.Navigation
             => (mask & (uint)NavLayerMask.Vehicle) != 0 && (mask & (uint)NavLayerMask.Infantry) == 0;
 
         /// <summary>Waypoints a single navmesh leg may produce.</summary>
-        public const int MaxNavWaypoints = 128;
+        public const int MaxNavWaypoints = 1024;   // ⭐ CE-5097 — a route joined through a ring portal is two or three legs (was 128)
+        private readonly NavWaypoint[] _leg = new NavWaypoint[MaxNavWaypoints];
 
         private readonly RoadGraphRouter _router = new();
         private readonly List<Vector3> _points = new();
@@ -209,10 +210,9 @@ namespace Fdp.Toolkit.Navigation
             return Finish(out distance, backend);
         }
 
-        private unsafe bool AppendNavmesh(INavmeshProvider navmesh, Vector3 from, Vector3 to, uint layerMask, Fdp.Toolkit.Terrain.DoorStates? doors)
+        private bool AppendNavmesh(INavmeshProvider navmesh, Vector3 from, Vector3 to, uint layerMask, Fdp.Toolkit.Terrain.DoorStates? doors)
         {
-            var buf = stackalloc NavWaypoint[MaxNavWaypoints];
-            var span = new Span<NavWaypoint>(buf, MaxNavWaypoints);
+            var span = _leg.AsSpan();
             int count = navmesh.PlanPath(from, to, span, layerMask, doors);
             if (count < 2) return false;
             for (int k = 0; k < count; k++)
