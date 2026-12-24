@@ -68,7 +68,7 @@ namespace Fdp.Toolkits.Tests.Navigation.Recast
         [Fact]
         public void CE13128_TwoDraughtClasses_TheShipsLayerOnlyWhereItIsDeepEnough()
         {
-            var nav = Assert.IsType<DotRecastNavmeshProvider>(new RecastNavmeshFactory { TileCache = null, Layers = NavLayerMask.Naval }.Build(TerrainWorldParser.Parse(RiverAndLake)));
+            var nav = Assert.IsType<DotRecastNavmeshProvider>(new RecastNavmeshFactory { TileCache = null, Layers = NavLayerMask.Naval | NavLayerMask.Ship }.Build(TerrainWorldParser.Parse(RiverAndLake)));   // ⭐ CE-3823 — both asked for (the ships' layer is no longer baked unasked)
             uint small = (uint)NavLayerMask.Naval, ship = (uint)NavLayerMask.Ship;
             Assert.True(nav.IsWalkable(new Vector3(15, 150, 2), small), "the 2 m river carries the small craft");
             Assert.False(nav.IsWalkable(new Vector3(15, 150, 2), ship), "the 2 m river carries no ship");
@@ -369,6 +369,48 @@ namespace Fdp.Toolkits.Tests.Navigation.Recast
                 Assert.True(MathF.Max(l.X0, l.X1) > 15f, $"a link off the quay edge at x {l.X0:0.0}");
             }
             _out?.WriteLine($"CE-3826 quay river: {links.Count} shore links");
+        }
+
+        // ── ⭐⭐ CE-3823 (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §4 ① "where the 3.7 s goes") — the boats' layers: asked for, and reused like the infantry's ──────────
+
+        /// <summary>⭐⭐ <c>CE-3823</c> — A FACTORY ASKED FOR INFANTRY BAKES NO BOAT LAYER: on the river world a factory with <c>Layers = Infantry</c> has no Naval and no Ship mesh and baked no water
+        /// layer; the default factory (all four layers, every production host) still bakes both. 🔴 Red-proof: the water loop's <c>Layers</c> test dropped ⇒ the infantry factory bakes boats.</summary>
+        [Fact]
+        public void CE3823_AFactoryAskedForInfantry_BakesNoBoatLayer()
+        {
+            var world = TerrainWorldParser.Parse(RiverAndLake);
+            var infantry = new RecastNavmeshFactory { TileCache = null, Layers = NavLayerMask.Infantry };
+            var nav = Assert.IsType<DotRecastNavmeshProvider>(infantry.Build(world));
+            Assert.False(nav.TryGetNavMesh(NavLayerMask.Naval, out _), "no small craft's layer");
+            Assert.False(nav.TryGetNavMesh(NavLayerMask.Ship, out _), "no ships' layer");
+            Assert.Empty(infantry.LastWaterStats);
+            var all = Assert.IsType<DotRecastNavmeshProvider>(new RecastNavmeshFactory { TileCache = null }.Build(world));
+            Assert.True(all.TryGetNavMesh(NavLayerMask.Naval, out _) && all.TryGetNavMesh(NavLayerMask.Ship, out _), "the default factory bakes both");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3823</c> — A DIRTY REBUILD RE-BAKES ONLY THE TOUCHED WATER TILES, AND ITS KEYS ARE A FULL BAKE'S: rebuilt with one 10 m dirty rectangle in the lake, the Naval and Ship bakers take
+        /// every tile outside its reach by its previous key (<c>Reused</c>), and every layer's tile-key map equals a fresh factory's full bake of the same world. 🔴 Red-proof: the water bakers built
+        /// without <c>Previous</c> / <c>Dirty</c> ⇒ nothing reused.
+        /// </summary>
+        [Fact]
+        public void CE3823_ADirtyRebuild_ReBakesOnlyTheTouchedWaterTiles_ItsKeysAFullBakes()
+        {
+            var world = TerrainWorldParser.Parse(RiverAndLake);
+            var cache = new NavTileCache();
+            var factory = new RecastNavmeshFactory { TileCache = cache };
+            factory.Build(world);
+            factory.Build(world, new[] { (new Vector2(10f, 400f), new Vector2(20f, 410f)) });
+            foreach (var layer in new[] { NavLayerMask.Naval, NavLayerMask.Ship })
+            {
+                var st = factory.LastWaterStats[layer];
+                _out?.WriteLine($"CE-3823 {layer}: {st.Tiles} tiles, {st.Reused} reused, {st.Baked} baked, {st.FromCache} from the cache");
+                Assert.True(st.Reused > 0 && st.Reused >= st.Tiles - 16, $"{layer}: only the touched tiles re-made ({st.Reused} of {st.Tiles} reused)");
+            }
+            var fresh = new RecastNavmeshFactory { TileCache = new NavTileCache() };
+            fresh.Build(world);
+            Assert.Equal(fresh.LastKeys.Count, factory.LastKeys.Count);
+            foreach (var (k, v) in fresh.LastKeys) Assert.Equal(v, factory.LastKeys[k]);
         }
 }
 }
