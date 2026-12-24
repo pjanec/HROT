@@ -537,13 +537,17 @@ namespace Fdp.Tests
         {
             using var repo = new EntityRepository();
 
-            // Register IntComponent (ID 164) with the default policy, which is recordable.
-            repo.RegisterComponent<IntComponent>();
+            // Register the production WeaponState with the default policy, which is recordable.
+            repo.RegisterComponent<WeaponState>();
 
             var mask = repo.GetRecordableMask();
 
-            // Bit 164 must be set because IntComponent is recordable.
-            Assert.True(mask.IsSet(164), "Recordable component bit 164 must be set in the recordable mask");
+            // ⭐ R-16000 — the bit is the component's id, taken from the registry, NEVER a literal.
+            //   (This assertion used to hard-code 164 — the id of the IntComponent fixture that used to
+            //   stand here — so it broke the moment the fixture was replaced. A magic number is what
+            //   R-16000 forbids; the fix is the registry lookup, not a new literal.)
+            int bit = ComponentType<WeaponState>.ID;
+            Assert.True(mask.IsSet(bit), $"Recordable component bit {bit} must be set in the recordable mask");
             // The mask is BitMask512 — also confirm it is not empty.
             Assert.False(mask.IsEmpty());
         }
