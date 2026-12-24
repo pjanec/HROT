@@ -183,3 +183,13 @@ not also dip. The regression breaks `z < 1` at t 219–227 every time.
 ⛔ Removing the scenario's `ReturnToBase` at 90 s did NOT change the verdict (219 → 227). It was a real interruption (§45) but not the cause.
 ⇒ **CE-14029 is now "the approach dips into the water", not "it never lands."** Next: sample the approach CONTINUOUSLY from t 150 to touchdown — never
 through a pipe that can close.
+
+## `2026-12-24` — 🔴 CE-14029 MEASURED EXACTLY: the FLARE is land-sized
+
+⭐ Sampled continuously to a file (launch order only). Her deck is **x 1090 → 1400 at z 19.54**:
+`t=215.3 x=1051 z=37.3 vs=-4.1` → `t=216.9 x=1174 z=30.9` (over her deck, **11.3 m above it**) → `t=218.5 x=1297 z=25.0 vs=-2.6` (**flare begins**) →
+`t=220.1 x=1419 z=22.5 vs=-0.9` (**past her bow, still 2.9 m up**) → `t=221.7 x=1537 z=-11.37 air=0` (**DOWN IN THE WATER, 137 m past her**).
+✅ The glide is RIGHT: a constant −4.1 m/s ≈ 3°, dead on her centreline to the decimetre.
+🔴 **The FLARE is land-sized**: it bleeds −4.1 → −2.6 → −0.9 over a distance needing 300 m+ to settle, and her whole deck from the threshold IS 310 m.
+⇒ **An aircraft must be flown ONTO a deck, not flared over it.** Not the circuit, not a height reference, not the rollout, not the Busy gate — the four I guessed.
+⚠ One earlier run in the same configuration DID end on her deck (§46), so the outcome VARIES; a fix must land it on her EVERY time.
