@@ -360,6 +360,9 @@ public sealed class RecastNavmeshBaker
                 vz0 = MathF.Min(vz0, d.Verts[k + 2]); vz1 = MathF.Max(vz1, d.Verts[k + 2]);
             }
             volumeBox[vi] = (vx0, vz0, vx1, vz1);
+            // ⭐ CE-3830 — a carve refresh (OnlyWhere) files only the volumes that can reach one of its tiles: 📐 coast's band volumes filed over the whole world were most of a
+            //   refresh's 21 MB, for 8 tiles
+            if (OnlyWhere != null && !VolumeMeetsOnly(vx0 - pad, vz0 - pad, vx1 + pad, vz1 + pad)) continue;
             int bx0 = Math.Max(0, (int)MathF.Floor((vx0 - pad) / TileMetres) - 1 - firstX), bx1 = Math.Min(tilesX - 1, (int)MathF.Floor((vx1 + pad) / TileMetres) + 1 - firstX);
             int bz0 = Math.Max(0, (int)MathF.Floor((vz0 - pad) / TileMetres) - 1 - firstZ), bz1 = Math.Min(tilesZ - 1, (int)MathF.Floor((vz1 + pad) / TileMetres) + 1 - firstZ);
             for (int bz = bz0; bz <= bz1; bz++)
@@ -393,6 +396,14 @@ public sealed class RecastNavmeshBaker
                 if (Progress != null && (done % 256 == 0 || done == tileCount)) Progress(done, tileCount);
             }
         });
+
+        bool VolumeMeetsOnly(float x0, float z0, float x1, float z1)
+        {
+            float r = Math.Max(margin + 3f, FineMarginMetres) + TileMetres;   // a tile the volume can reach, and that tile's own reach
+            foreach (var (mn, mx) in OnlyWhere!)
+                if (mn.X - r <= x1 && mx.X + r >= x0 && mn.Y - r <= z1 && mx.Y + r >= z0) return true;
+            return false;
+        }
 
         bool MeetsAny(IReadOnlyList<(System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> rects, int ax, int az, float r)
         {

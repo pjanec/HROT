@@ -467,9 +467,11 @@ namespace Fdp.Toolkits.Tests.Navigation.Recast
                 var tile = mesh.GetTile(t);
                 if (tile?.data?.header == null) continue;
                 var d = tile.data;
-                Mix(d.header.x); Mix(d.header.y); Mix(d.header.polyCount);
+                Mix(d.header.x); Mix(d.header.y); Mix(d.header.polyCount); Mix(d.header.vertCount); Mix(d.header.offMeshConCount); Mix(d.header.maxLinkCount);
+                Mix(BitConverter.SingleToInt32Bits(d.header.bmin.X)); Mix(BitConverter.SingleToInt32Bits(d.header.bmax.Y));
                 foreach (float f in d.verts) Mix(BitConverter.SingleToInt32Bits(f));
                 foreach (var p in d.polys) { Mix(p.firstLink); Mix(p.flags); Mix(p.areaAndtype); Mix(p.vertCount); foreach (int v in p.verts) Mix(v); foreach (int v in p.neis) Mix(v); }
+                if (d.offMeshCons != null) foreach (var c in d.offMeshCons) { Mix(c.poly); Mix(c.flags); Mix(c.side); Mix(c.userId); Mix(BitConverter.SingleToInt32Bits(c.rad)); }
                 if (d.offMeshCons != null) foreach (var c in d.offMeshCons) foreach (var q in c.pos) { Mix(BitConverter.SingleToInt32Bits(q.X)); Mix(BitConverter.SingleToInt32Bits(q.Y)); Mix(BitConverter.SingleToInt32Bits(q.Z)); }
                 if (tile.links != null) foreach (var l in tile.links) if (l != null) { Mix(l.refs); Mix(l.next); Mix(l.edge); Mix(l.side); }
             }
@@ -547,19 +549,21 @@ namespace Fdp.Toolkits.Tests.Navigation.Recast
             carver.Carve(first, world, Lcm(new Vector2(0f, 60f)), Lcm(new Vector2(0f, 100f)), out _);
             Assert.Equal(before, MeshHash(nav));
             Assert.Equal(NavDoorways.SwimArea, AreaAt(nav, new Vector3(0f, 92.2f, -0.15f)));   // the base still answers as it did
-            // … and the new mesh holds NO object Detour writes that the base holds (polygons, vertices: AddTile writes them; the detail mesh and the BV tree are shared, read-only)
+            // ⭐ CE-3830 — the new mesh SHARES the base's far tiles (data, polygons, vertices) — never a tile within one tile of the hull's (its border links and snapped link ends can change);
+            //   the hash above proves the shared bytes stayed the same
             Assert.True(nav.TryGetNavMesh(NavLayerMask.Infantry, out var baseMesh)); Assert.True(first.TryGetNavMesh(NavLayerMask.Infantry, out var newMesh));
             var mine = new System.Collections.Generic.HashSet<object>(ReferenceEqualityComparer.Instance);
             for (int t = 0; t < baseMesh!.GetMaxTiles(); t++)
-                if (baseMesh.GetTile(t)?.data is { header: not null } d) { mine.Add(d); mine.Add(d.verts); mine.Add(d.header); foreach (var p in d.polys) mine.Add(p); }
-            int shared = 0;
+                if (baseMesh.GetTile(t)?.data is { header: not null } d) mine.Add(d);
+            int sharedTiles = 0;
             for (int t = 0; t < newMesh!.GetMaxTiles(); t++)
-                if (newMesh.GetTile(t)?.data is { header: not null } d)
+                if (newMesh.GetTile(t)?.data is { header: not null } d && mine.Contains(d))
                 {
-                    if (mine.Contains(d) || mine.Contains(d.verts) || mine.Contains(d.header)) shared++;
-                    foreach (var p in d.polys) if (mine.Contains(p)) shared++;
+                    sharedTiles++;
+                    bool nearHull = d.header.x >= -2 && d.header.x <= 1 && d.header.y >= 2 && d.header.y <= 5;   // the hull's tiles (x −1…0, y 3…4) and their ring
+                    Assert.False(nearHull, $"tile ({d.header.x}, {d.header.y}) next to the hull is shared — it must be a copy");
                 }
-            Assert.Equal(0, shared);
+            Assert.True(sharedTiles > 0, "the far tiles are shared, not copied");
         }
 
         /// <summary>

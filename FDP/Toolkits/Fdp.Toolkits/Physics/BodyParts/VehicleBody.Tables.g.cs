@@ -284,6 +284,45 @@ namespace Fdp.Toolkit.Physics.BodyParts
                 new(0, KitShape.Box, new(0.122727305f, -0.48846155f, 0.7428571f), new(0.17272727f, 0.01923077f, 0.022857143f), KitAxis.Z, -28f, 0f, KitRole.Hull),   // Hull
                 new(0, KitShape.Box, new(-0.12727273f, 0f, 0.9485714f), new(0.6181818f, 0.923077f, 0.017142856f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
             }),
+            new("AirDefenceVehicle", new(9.1f, 2.8f, 4.2f), new(-0.16483516f, 0f), new(-0.12087912f, 0.61904764f), new VehicleKitPart[]
+            {
+                new(3, KitShape.Cylinder, new(0.36263734f, 0.39285716f, 0.14285715f), new(0f, 0.17857143f, 0.2857143f), KitAxis.Y, 0f, 0f, KitRole.Hull),   // RunningGearL
+                new(4, KitShape.Cylinder, new(0.36263734f, -0.39285716f, 0.14285715f), new(0f, 0.17857143f, 0.2857143f), KitAxis.Y, 0f, 0f, KitRole.Hull),   // RunningGearR
+                new(3, KitShape.Cylinder, new(0.21428572f, 0.39285716f, 0.14285715f), new(0f, 0.17857143f, 0.2857143f), KitAxis.Y, 0f, 0f, KitRole.Hull),   // RunningGearL
+                new(4, KitShape.Cylinder, new(0.21428572f, -0.39285716f, 0.14285715f), new(0f, 0.17857143f, 0.2857143f), KitAxis.Y, 0f, 0f, KitRole.Hull),   // RunningGearR
+                new(3, KitShape.Cylinder, new(-0.19780219f, 0.39285716f, 0.14285715f), new(0f, 0.17857143f, 0.2857143f), KitAxis.Y, 0f, 0f, KitRole.Hull),   // RunningGearL
+                new(4, KitShape.Cylinder, new(-0.19780219f, -0.39285716f, 0.14285715f), new(0f, 0.17857143f, 0.2857143f), KitAxis.Y, 0f, 0f, KitRole.Hull),   // RunningGearR
+                new(3, KitShape.Cylinder, new(-0.34615386f, 0.39285716f, 0.14285715f), new(0f, 0.17857143f, 0.2857143f), KitAxis.Y, 0f, 0f, KitRole.Hull),   // RunningGearL
+                new(4, KitShape.Cylinder, new(-0.34615386f, -0.39285716f, 0.14285715f), new(0f, 0.17857143f, 0.2857143f), KitAxis.Y, 0f, 0f, KitRole.Hull),   // RunningGearR
+                new(0, KitShape.Box, new(0f, 0f, 0.25f), new(0.96703297f, 0.75f, 0.11904763f), KitAxis.Z, 0f, 0f, KitRole.Hull, EngineBox: true),   // Hull
+                new(0, KitShape.Box, new(-0.093406595f, 0f, 0.35714287f), new(0.81318676f, 0.9285714f, 0.095238104f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
+                new(0, KitShape.Box, new(-0.49670327f, 0f, 0.2857143f), new(0.013186812f, 0.7857143f, 0.095238104f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
+                new(0, KitShape.Box, new(0.40659338f, 0f, 0.5f), new(0.19780219f, 0.89285713f, 0.38095242f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
+                new(0, KitShape.Box, new(0.5076923f, 0f, 0.59523815f), new(0.004395604f, 0.75f, 0.16666667f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
+                new(0, KitShape.Box, new(0.4175824f, 0.45000002f, 0.59523815f), new(0.13186814f, 0.014285714f, 0.14285715f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
+                new(0, KitShape.Box, new(0.4175824f, -0.45000002f, 0.59523815f), new(0.13186814f, 0.014285714f, 0.14285715f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
+                new(0, KitShape.Box, new(0.49670327f, 0f, 0.34523812f), new(0.013186812f, 0.89285713f, 0.071428575f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
+                new(0, KitShape.Box, new(0.39010987f, 0f, 0.7261905f), new(0.05494505f, 0.17857143f, 0.071428575f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
+                new(1, KitShape.Box, new(-0.16483516f, 0f, 0.4404762f), new(0.26373628f, 0.7857143f, 0.071428575f), KitAxis.Z, 0f, 0f, KitRole.Turret),   // Turret
+                new(1, KitShape.Box, new(-0.16483516f, 0f, 0.5f), new(0.1098901f, 0.42857146f, 0.059523813f), KitAxis.Z, 0f, 0f, KitRole.Turret),   // Turret
+                new(2, KitShape.Box, new(-0.005494513f, 0.11785715f, 0.6904762f), new(0.38461536f, 0.19642858f, 0.13095239f), KitAxis.Z, 0f, 0f, KitRole.Gun),   // Gun
+                new(2, KitShape.Box, new(0.18956043f, 0.11785715f, 0.6904762f), new(0.005494505f, 0.17857143f, 0.11904763f), KitAxis.Z, 0f, 0f, KitRole.Gun),   // Gun
+                new(2, KitShape.Box, new(0.1854945f, 0.11785715f, 0.6904762f), new(0.0027472526f, 0.16428572f, 0.10952382f), KitAxis.Z, 0f, 0f, KitRole.Gun),   // Gun
+                new(2, KitShape.Box, new(-0.005494513f, -0.11785715f, 0.6904762f), new(0.38461536f, 0.19642858f, 0.13095239f), KitAxis.Z, 0f, 0f, KitRole.Gun),   // Gun
+                new(2, KitShape.Box, new(0.18956043f, -0.11785715f, 0.6904762f), new(0.005494505f, 0.17857143f, 0.11904763f), KitAxis.Z, 0f, 0f, KitRole.Gun),   // Gun
+                new(2, KitShape.Box, new(0.1854945f, -0.11785715f, 0.6904762f), new(0.0027472526f, 0.16428572f, 0.10952382f), KitAxis.Z, 0f, 0f, KitRole.Gun),   // Gun
+                new(2, KitShape.Box, new(-0.005494513f, 0.11785715f, 0.54761904f), new(0.38461536f, 0.19642858f, 0.13095239f), KitAxis.Z, 0f, 0f, KitRole.Gun),   // Gun
+                new(2, KitShape.Box, new(0.18956043f, 0.11785715f, 0.54761904f), new(0.005494505f, 0.17857143f, 0.11904763f), KitAxis.Z, 0f, 0f, KitRole.Gun),   // Gun
+                new(2, KitShape.Box, new(0.1854945f, 0.11785715f, 0.54761904f), new(0.0027472526f, 0.16428572f, 0.10952382f), KitAxis.Z, 0f, 0f, KitRole.Gun),   // Gun
+                new(2, KitShape.Box, new(-0.005494513f, -0.11785715f, 0.54761904f), new(0.38461536f, 0.19642858f, 0.13095239f), KitAxis.Z, 0f, 0f, KitRole.Gun),   // Gun
+                new(2, KitShape.Box, new(0.18956043f, -0.11785715f, 0.54761904f), new(0.005494505f, 0.17857143f, 0.11904763f), KitAxis.Z, 0f, 0f, KitRole.Gun),   // Gun
+                new(2, KitShape.Box, new(0.1854945f, -0.11785715f, 0.54761904f), new(0.0027472526f, 0.16428572f, 0.10952382f), KitAxis.Z, 0f, 0f, KitRole.Gun),   // Gun
+                new(2, KitShape.Box, new(-0.19780219f, 0f, 0.61904764f), new(0.016483517f, 0.5f, 0.33333334f), KitAxis.Z, 0f, 0f, KitRole.Gun),   // Gun
+                new(2, KitShape.Box, new(-0.08791208f, 0f, 0.61904764f), new(0.02197802f, 0.47857144f, 0.31904763f), KitAxis.Z, 0f, 0f, KitRole.Gun),   // Gun
+                new(2, KitShape.Box, new(0.08791208f, 0f, 0.61904764f), new(0.02197802f, 0.47857144f, 0.31904763f), KitAxis.Z, 0f, 0f, KitRole.Gun),   // Gun
+                new(0, KitShape.Cylinder, new(0.27472526f, 0f, 0.60714287f), new(0.038461536f, 0f, 0.40476194f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
+                new(0, KitShape.Box, new(0.27472526f, 0f, 0.8214286f), new(0.05494505f, 0.17857143f, 0.028571429f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
+            }),
         };
     }
 }
