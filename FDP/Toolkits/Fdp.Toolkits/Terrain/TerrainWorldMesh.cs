@@ -502,6 +502,7 @@ namespace Fdp.Toolkit.Terrain
             private readonly GroundSoil? _soil;
             private readonly BuriedVolume[] _volumes;   // ⭐ CE-3599 — the buried volumes (a short list: a cell asks by its box)
             private readonly Vector2[][][] _volumeTris;   // each volume's footprint triangulated, every triangle counter-clockwise
+            private readonly (Vector2 Min, Vector2 Max)[][] _volumeTriBoxes;   // ⭐ CE-5096 — each footprint triangle's box (AddClipped skips the ones that miss a piece)
 
             public GroundBins(TerrainWorld world)
             {
@@ -522,6 +523,7 @@ namespace Fdp.Toolkit.Terrain
                 _buriedCount = world.Buried.Count;
                 _volumes = new BuriedVolume[world.Buried.Count + waters.Count];
                 _volumeTris = new Vector2[_volumes.Length][][];
+                _volumeTriBoxes = new (Vector2, Vector2)[_volumes.Length][];
                 for (int i = 0; i < _volumes.Length; i++)
                 {
                     _volumes[i] = i < world.Buried.Count ? world.Buried[i] : waters[i - world.Buried.Count];
@@ -533,6 +535,9 @@ namespace Fdp.Toolkit.Terrain
                         tris[k] = ((b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X)) >= 0f ? new[] { a, b, c } : new[] { a, c, b };
                     }
                     _volumeTris[i] = tris;
+                    var bx = new (Vector2, Vector2)[tris.Length];
+                    for (int k = 0; k < tris.Length; k++) bx[k] = (Vector2.Min(tris[k][0], Vector2.Min(tris[k][1], tris[k][2])), Vector2.Max(tris[k][0], Vector2.Max(tris[k][1], tris[k][2])));
+                    _volumeTriBoxes[i] = bx;
                 }
                 _soil = GroundSoil.Of(world);   // ⭐ CE-11111 — null when nothing is dug: no cost per cell
                 foreach (var prism in world.Prisms)
@@ -635,8 +640,15 @@ namespace Fdp.Toolkit.Terrain
                         if (max.X <= vol.Min.X || min.X >= vol.Max.X || max.Y <= vol.Min.Y || min.Y >= vol.Max.Y) { next.Add(piece); continue; }
                         // the footprint's triangles are disjoint: subtract each in turn from what is left of the piece
                         var rest = new List<List<Vector3>> { piece };
-                        foreach (var tri in _volumeTris[vi])
+                        var boxes = _volumeTriBoxes[vi];
+                        var tris = _volumeTris[vi];
+                        for (int ti = 0; ti < tris.Length; ti++)
                         {
+                            // ⭐ CE-5096 (measured: a river tile's gather 333 ms, a dry tile's 1-2 ms) — a footprint triangle whose box misses the piece removes NOTHING:
+                            //   skip it. Subtracting it anyway split the piece along its edge lines for nothing, hundreds of times per cell along a long river.
+                            var (bmn, bmx) = boxes[ti];
+                            if (bmx.X <= min.X || bmn.X >= max.X || bmx.Y <= min.Y || bmn.Y >= max.Y) continue;
+                            var tri = tris[ti];
                             var after = new List<List<Vector3>>();
                             foreach (var r in rest) SubtractBand(r, tri, vol.FloorZ, vol.CeilingZ, after);
                             rest = after;

@@ -1088,3 +1088,11 @@ Tracked vehicles (4×) re-route and wheels are closed, as built.
 - A ford link's flag is in its tile's cache key (a tile cached with the link open is not served).
 - With the ford closed, a blown bridge on `land-mini` leaves no way over: `PathExists` false, cost max. ⚠ `PlanPath` still answers a PARTIAL path to the near bank (the
   provider's contract for any unreachable goal), and `RoutePlanner` takes it — so a mover does not yet report "no route" for it.
+
+**Fine soup speed, second water finding (`2026-12-24`, measured):** a tile gathered on `sparse-land-mini`'s river took **333 ms** against 1–2 ms dry — `AddClipped`
+subtracted EVERY footprint triangle of the river polygon from every piece (no per-triangle box test), splitting pieces along far-away triangles' edge lines. Each
+footprint triangle now carries its box; one that misses the piece is skipped (it removes nothing). River tile 333 → 58 ms; **coast's fine bake 85 → 44 s** (44 of
+8 967 tiles rasterise differently — the same surface, fewer splits); test-town's navmesh identical (0 of 574), its key snapshot re-keyed again.
+⏳ Not fixed: a WARM load still gathers every tile to key it — land-mini's 2 518 fine tiles cost ~40 s of thread time (16 ms per tile in the parallel load against
+1–2 ms alone: contention, plausibly allocation / GC in the gather) — the next sparse speed item. A whole-cell-under-water shortcut was tried and dropped (no gain,
+and it changed one sliver).

@@ -155,7 +155,7 @@ public class TileSourceEqualityTests
     /// 🔴 Red-proof: the default's bytes folded into the key too.
     /// </summary>
     [Theory]
-    [InlineData("test-town", 610, "36A6C841DCDCF630B15985764DBAADF5852504F541C8EFE0CC768A79295C04D2")]   // ⭐ re-keyed `2026-12-24` (CE-5096): water cuts a ground cell by POLYGON overlap, not the pond's box — the same navmesh (0 of 574 tiles differ), new keys
+    [InlineData("test-town", 610, "36DE0F00D8F9E4645AB87FFBCC06CB5FEFE3D69068991EF1079D66C49908CEEF")]   // ⭐ re-keyed twice `2026-12-24` (CE-5096): water cuts a cell by POLYGON overlap, and a footprint triangle that misses a piece is skipped — the same navmesh both times (0 of 574 tiles differ), new keys
     [InlineData("bt-range", 162, "151790B8C35795218986F596DC39AF0CAC857EDC8DD22C2007C008BBC552C6B2")]
     [InlineData("cqb-village", 280, "D5EE4C0E4D6DA74D3C68957BCA1F7909797B555F55AF46791D38533EA4A9B976")]
     public void CE5096_TheDefaultRecipe_KeepsEveryTileKey(string terrain, int tiles, string digest)
