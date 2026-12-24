@@ -1,0 +1,83 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 \u2014 a helicopter takes off FROM a sailing carrier's deck (CE-14004, CE-14018). R-3130: (R) realism rows strict, (F) feature rows. NOTE: the launch uses AirPlatformMove, the AIRCRAFT's move. MoveToLocation is the GROUND move and resolves an aircraft's destination to the SURFACE \u2014 measured live: the helicopter flew to the target's x,y at z 0, the sea (CE-14020).",
+ "runFor": 120,
+ "golden": false,
+ "do": [
+  {
+   "name": "the carrier sails",
+   "at": 2,
+   "order": {
+    "who": "Carrier",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      1600.0,
+      220.0,
+      0
+     ],
+     "speed": 4,
+     "arrivalRadius": 20
+    }
+   }
+  },
+  {
+   "name": "the helicopter launches",
+   "at": 20,
+   "order": {
+    "who": "Helo",
+    "kind": "behavior",
+    "behavior": "AirPlatformMove",
+    "params": {
+     "Location": [
+      1290.0,
+      800.0,
+      170.0
+     ],
+     "Speed": 30,
+     "ArrivalRadius": 15
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) it is airborne at the end",
+   "on": "field",
+   "who": "Helo",
+   "path": "FlightState.Airborne",
+   "op": "==",
+   "value": 1,
+   "atEnd": true
+  },
+  {
+   "name": "(F2) it climbed more than 100 m up",
+   "on": "field",
+   "who": "Helo",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 100.0,
+   "atEnd": true
+  },
+  {
+   "name": "(F3) it is no longer aboard her",
+   "never": {
+    "on": "aboard",
+    "who": "Helo",
+    "of": "Carrier",
+    "how": "standing"
+   },
+   "after": 60
+  },
+  {
+   "name": "(R1) it never goes below her deck",
+   "never": {
+    "on": "field",
+    "who": "Helo",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 19.0
+   }
+  }
+ ]
+}
