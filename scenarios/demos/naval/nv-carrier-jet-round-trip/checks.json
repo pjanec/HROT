@@ -86,6 +86,15 @@
    "within": 175.0,
    "dz": 6.0,
    "atEnd": true
+  },
+  {
+   "name": "PROBE CE-14032 it has a RUNNING BEHAVIOUR at the end (BehaviorState.ActiveBehaviorHash != 0)",
+   "on": "field",
+   "who": "Jet",
+   "path": "BehaviorState.ActiveBehaviorHash",
+   "op": "!=",
+   "value": 0,
+   "atEnd": true
   }
  ]
 }

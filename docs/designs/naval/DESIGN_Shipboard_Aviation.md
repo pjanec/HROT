@@ -2170,3 +2170,36 @@ jet 1001 | the ONE case that demonstrably returns
 
 ⇒ 🔒 **`CE-14032`'s next step is unchanged and still unmeasured**: the jet's `brain` / `Aboard` / `phase` at the moment its outbound move completes.
 ⛔ **Nothing about the jet may be asserted from this evening's runs.**
+
+## 61. ✅ CE-14032 — **the question answered, through the HARNESS, in one run** *(`2026-12-24`, aero)*
+
+### 61.1 The measurement the probe could not get
+
+⭐ Asked as an `expect` row in **both** scenarios, so the harness ran it and proved the runs RAN:
+
+```
+PROBE  it has a RUNNING BEHAVIOUR at the end  (BehaviorState.ActiveBehaviorHash != 0)
+  nv-carrier-jet-round-trip              ✅ PASS   ← and this is the one that RECOVERS onto her
+  nv-carrier-heli-returns-after-she-moved ⛔ FAIL   ← and this is the one that never comes home
+```
+
+⇒ 🔒 **The aircraft that returns has a running behaviour; the one that does not, has none.** ⭐ Measured in **one** run after **four** hand-rolled probes failed —
+exactly the lesson §60.5 drew.
+
+### 61.2 ⚠ This REHABILITATES §58 — and shows why §59 killed it wrongly
+
+⛔ §58 said *"the helo has no brain, so nothing runs"*; ⛔ §59 killed it because **the GREEN `-underway` helo has no brain either and lands fine.**
+🔴 **That kill was invalid, and §60 is why**: the green helo **never returns at all** — it lands off its INITIAL intent. ⇒ I compared the red case against a
+scenario that **does not do the thing in question**, and drew a conclusion from it.
+
+| ⭐ the real shape, consistent with every measurement so far | |
+|---|---|
+| **recovers onto her** ⇔ **has a running behaviour** | the jet |
+| **no running behaviour** ⇔ **never recovers** | both helicopters (the green one only LANDS, off its initial intent) |
+
+⚠ **Stated as a correlation over three cases, not a proven cause** — ⛔ I have been wrong four times on this row by calling a correlation a mechanism.
+
+### 61.3 ⭐ The next question, now sharp
+
+🔒 **Why does the jet get a running behaviour and the helicopter not?** ⭐ Both are spawned from `scenario.json`; ⚠ **the helicopter even carries a `Behavior` key
+and the jet does not** — so the obvious reading is backwards, and that is where to look first.
