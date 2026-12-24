@@ -233,3 +233,9 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - ✅ **V-1 DONE** (CE-3841): `Gen.Locomotion` fording depth / speed afloat / tracks; per-type values one line each (`VehicleFordingDepths.cs`).
 - ✅ **V-3 partial** (CE-3842): `WaterCrossing` rule; the band on every vehicle request from `Locomotion`; vehicle water closed by default (EQS / placement / cover never in it); the composed filter cache; the solver passes a vehicle's ford order.
 - ⏸ V-2 / V-4 / V-6 / the vf-* scenarios wait for CE-3839. 🔧 NEXT: **CE-3734** (worker).
+
+### `2026-12-24 12:13` wake-up
+- ✅ CE-3839 DECIDED by the user (`3f45149c09`): no global bank change; road fords via the kept road surface (V-6); brooks carved drivable by the stream import (V-5); the coast test ford gets an authored gentler bank (V-0b). Note to the `terrain` lane (not `zones`).
+- terrain answered within the hour: **CE-5105 brooks** (Water_And_Boats §3c, BUILDING) — streams as ~20 m reaches with 1 : 3 banks, a per-body bank seam in the carver (`WaterBed.BankOf`, `Bank`) that backend's V-0b REUSES (⛔ backend builds no second seam), water kind `stream`, a coast brook (x −900, 5 m, 0.4 m). ⇒ V-0b waits on that seam; `WaterCrossing` keys a brook on kind Stream (2A/P only as the fallback).
+- 🔧 worker: CE-3734 in progress → then V-2 / V-6 (test fixtures until CE-5105 lands) → V-0b → V-4.
+- `zones` is building CE-5092 (`WaterRoute`) — S-5 unblocks when it lands.
