@@ -137,10 +137,13 @@ public sealed partial class TerrainImporter : ITerrainImporter
             Stage("pads"); progress?.Report(new ImportProgress("levelling", 0.6));
             // ⭐⭐ CE-13092 (NV-6, DESIGN_Water_And_Boats §3a) — the water BED carved into the final ground: each body's still level taken once (before the carve),
             //   every post inside lowered to level − depth(distance to the shore); a road post (a ford) kept. After this the bed IS the ground.
-            var water = WaterBedCarver.Carve(posts, postCols, postRows, set.ReadAreas(InputSetLayout.Water).Select(a => new WorldWater(
+            var bodies = set.ReadAreas(InputSetLayout.Water).Select(a => new WorldWater(
                     a.Ring.Take(a.Ring.Count - 1).Select(p => (Math.Round(p.X - swX, 3), Math.Round(p.Y - swY, 3))).ToList(), a.Kind,
-                    a.Level is double lv ? (float)lv : float.NaN, a.Depth is double dp ? (float)dp : float.NaN, a.Slope is double sl ? (float)sl : float.NaN)).ToList(),
-                roadLock, rep);
+                    a.Level is double lv ? (float)lv : float.NaN, a.Depth is double dp ? (float)dp : float.NaN, a.Slope is double sl ? (float)sl : float.NaN)
+                    { Bank = a.Bank is double bk ? (float)bk : float.NaN }).ToList();
+            // ⭐⭐ CE-5105 (§3c B-5) — a brook never crosses a road: the on-ground road corridors are cut out of every stream body (the culvert OSM rarely tags)
+            if (set.RoadsNet is string culvertNet) bodies = BrookCulverts.Cut(bodies, Corridors.Outlines(culvertNet, ax, ay), rep);
+            var water = WaterBedCarver.Carve(posts, postCols, postRows, bodies, roadLock, rep);
             Stage("water"); progress?.Report(new ImportProgress("levelling", 0.7));
             // ⭐⭐ CE-12038 (DESIGN_Terrain_OSM_Bridges §2) — each deck part's height ABOVE THE GROUND is measured on the ground as STORED (after the bed is carved):
             //   the world keeps ground + above, so a part measured before the carve sank by the bed's depth over the water (the deck sagged mid-river). The deck's own

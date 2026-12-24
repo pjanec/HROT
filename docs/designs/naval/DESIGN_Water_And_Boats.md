@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-24 (§3c brooks — streams as reaches with drivable banks, CE-5105: DESIGN, terrain) · 2026-12-22 (§9g boats find their way — paths, draught classes, beaching: DESIGN, terrain) · 2026-12-22 (§10 ship to shore as a landing plan — NV-15…NV-23 approved, R-4428; tests first, §10.6a)
-build-state: §3c BUILDING (CE-5105, terrain) · §10 READY-TO-BUILD (CE-13107…CE-13114, the scenarios FIRST — CE-13113); W1 BUILT (terrain, §3a / §3b); W2 part 1 BUILT (backend, §9a: the four boat TYPES); W2 part 2 BUILT (backend, §9b: the boats move and float — HullState / the Naval path not yet); W3 part 1 BUILT (backend, §9c: swimming and wading) — NV-1…NV-14 APPROVED by the user's answers (R-4426); tasks CE-13092…CE-13104 filed (§9); W1 (the bed, the surface function, the test terrain `coast`) → the TERRAIN lane (user `2026-12-20`); not dispatched beyond the handoffs named there
+build-state: §3c BUILT (CE-5105, terrain — §3c.1 as built) · §10 READY-TO-BUILD (CE-13107…CE-13114, the scenarios FIRST — CE-13113); W1 BUILT (terrain, §3a / §3b); W2 part 1 BUILT (backend, §9a: the four boat TYPES); W2 part 2 BUILT (backend, §9b: the boats move and float — HullState / the Naval path not yet); W3 part 1 BUILT (backend, §9c: swimming and wading) — NV-1…NV-14 APPROVED by the user's answers (R-4426); tasks CE-13092…CE-13104 filed (§9); W1 (the bed, the surface function, the test terrain `coast`) → the TERRAIN lane (user `2026-12-20`); not dispatched beyond the handoffs named there
 current-answer: ⭐ §10 ship to shore as a LANDING PLAN (NV-15…NV-23, supersedes NV-12) — ⭐ §10.9 the review's corrections OVERRIDE §10.1–§10.7 where they differ; R-1…R-7 accepted · the RAID scale is built first: DESIGN_Small_Boat_Raids.md · §9d the approved plan for boarding from / leaving to the water (CE-3735…CE-3739) · §9c swimming and wading as built (CE-13095) · §9b the as-built motion (CE-13094 part 2) · §2 the picture (classes, modules) · §3 decisions · §4 the water surface and the hull · §5 swimming · §6 sinking · §7 the landing craft and ship to shore · §8 scenarios · §9 stages and tasks
 stale-below: nothing
 known-rot: NV-12 (boats carried aboard and lowered) and §7's "Ship to shore" paragraph are SUPERSEDED by §10 NV-15 (user 2026-12-22): boats are created beside the ship; the lowering is a later realism step
@@ -229,7 +229,7 @@ is synthetic; the generator is the source (`hrot-terrain-synth --preset coast --
 🔒 User, `2026-12-24` (R-3132): *"smaller stuff like brooks shoudl be fordable for vehicles capable of that."* · (CE-3839) *"agreed, record it and
 continue fording. and tell terrain lane to check for brook imports."* · the ask: [NOTE_Backend_To_Terrain_Brook_Import](../../blueprints/batches/NOTE_Backend_To_Terrain_Brook_Import.md).
 
-**INVENTORY** *(grep `2026-12-24`; ⏳ the graph queries are added below once the index is up — ⚠ `check_index_coverage` is not available through the CLI)*
+**INVENTORY** *(grep + graph `2026-12-24` — ⚠ `check_index_coverage` is not available through the CLI, so absence claims are "not found by these queries + grep")*
 
 | query | found |
 |---|---|
@@ -239,6 +239,8 @@ continue fording. and tell terrain lane to check for brook imports."* · the ask
 | grep `Corridors` | the importer's road corridors (`Hrot.Terrain.Import/Corridors.cs`): every on-ground net edge → a corridor (half the lanes + the shoulder); OffGround (a bridge / tunnel) skipped; `roadLock` keeps a road post out of the carve |
 | the coast | `CoastSynth.Water()` (`Hrot.Terrain.Synth/CoastSynth.cs:152`) authors its bodies; the tertiary road at y −150 from x −990 to −580 (`:297`); landing scenarios use the beach at x −700 |
 | backend's V-0b (an authored per-body bank in the carver) | ⏳ NOT built (`3f45149c09` only decided it) ⇒ this section builds that ONE seam; V-0b then authors a value |
+| graph `search_graph name_pattern .*(Water\|Brook\|Culvert\|Corridor).* label Class` (36, production subset) | `WaterRules` · `WaterBed` · `WaterBedCarver` / `WorldWater` · `TerrainWater` · `WaterSurface` · `WaterField` (synth) · `WaterCrossing` (backend V-1, the rule half) · `BandWater` / `WaterTileTriangles` (Recast) · `Corridors` / `RoadCorridor(s)` / `CorridorReport` · `OnWaterTest`, `WaterFallSystem` — ⭐ no brook / stream / culvert mechanism existed (`BrookReaches`, `BrookCulverts` in the list are this build's) |
+| graph `search_code waterway` (27 matches) | `WaterRules.Apply` / `Brooks`, `OverpassSource.BuildQuery` (fetches `waterway`) and tests only |
 
 ```mermaid
 classDiagram
@@ -323,6 +325,23 @@ when their OSM import is run again.
 culvert piece dropped, a ditch 1.5 m; the carver: a stream body's bank never steeper than 1 : 3, a river's still 1 : 1, an authored bank wins;
 `BrookCulverts`: a stream across a road is split, the road posts dry; `CoastTerrainTests`: coast's brook imports as `stream` reaches, ≤ 8 m wide and
 ≤ 0.75 m deep (VW-7), water both sides of the road and none on it.
+
+### 3c.1 ✅ AS BUILT `2026-12-24` (CE-5105, `8e6a9ee318` + `f3b7d77d69`) — what matched and what the build measured
+
+| design | as built |
+|---|---|
+| `BrookReaches` (InputSet, pure) | ✅ as drawn: cuts ≥ the width from any vertex and ≥ the width apart, butt ends shared, mitres clamped at 2 half-widths, a leftover < 10 m joins the reach before |
+| `WaterRules` | ✅ `stream` 3 m, `ditch` / `drain` 1.5 m (`width` wins), `tunnel` ≠ `no` dropped; each reach cleaned by a one-ring union, ≥ 4 m², NEVER unioned with another (the OSM fixture's stream now makes 6 reaches — two `PipelineTests` counts moved 2 → 8 for exactly that) |
+| `WaterBed.Stream`, `BankOf` | ✅; ⚠ deviation: `WaterBedCarver.BankSlope` is gone — the one default is `WaterBed.DefaultBank` (1), the same value for every other kind |
+| `WorldWater.Bank`, `AreaFeature.Bank` (`bank` in `water.geojson`) | ✅ the seam backend's V-0b authors for the coast ford |
+| `BrookCulverts.Cut` + `Corridors.Outlines` | ✅ on-ground corridors grown by half the lanes + the shoulder + 0.5 m, round ends; `ImportReport.BrookCulverts` counts the cut bodies |
+| the coast brook | ⚠ RE-ROUTED: the straight line at x −900 held water on only 66 % (its middle falls 11–13 %). ⭐ `CoastSynth.BrookLine()`: 340 m, 5 m wide, 0.4 m deep, 17 reaches — from (−800, −126) just north of the road, across it at a slant near x −840 (the ground north of the road falls 10–12 %: no straight-south line works), an S down the western beach slope to (−968, −213) and back, ending at (−848, the shore + 10 m); every point at x ≤ −800, clear of the landing beach (x −700). 📐 water over 93.7 % of its length off the road (269 / 287 m), the largest 20 m drop 0.66 m, never rising downstream. ⚠ only ~30 m of it lies north of the road |
+
+⛔ **B-1's "~5 %" was too optimistic — measured.** A reach has ONE still level (its lowest ring vertex − 0.15 m), and a 5 m brook's banks cut only ~0.85 m deep at 1 : 3 — so a reach stays wet only while it drops ≲ 0.5 m: **≲ 2.5 % at 20 m reaches**. Routes that met the design's own "≤ 0.8 m per 20 m" held water on only 75–89 %. ⇒ on hilly OSM terrain (Štěchovice's side valleys) an imported brook is a carved channel with water in its flatter stretches. The lever is the reach length (CE-5106).
+
+**Rails** *(all red-proved by one mutation each)* — `BrookReachesTests` (lengths, the leftover rule, shared cut edges, no overlap, cuts off the vertices) · `AreaRulesTests.CE5105_*` (stream → reaches, a tunnel dropped, a ditch 1.5 m, a width tag) · `WaterBedImportTests.CE5105_*` (a stream's banks ≤ 1 : 3, a river's still 1 : 1, an authored bank wins, a stream across a road split and the road posts dry) · `CoastTerrainTests` (the brook imports as `stream`, ≤ 8 m wide away from its bends, ≤ 0.75 m deep, ≥ 90 % wet off the road, water both sides of the road, none on it, clear of x −700).
+**Gates** — `Hrot.Terrain.InputSet.Tests` 22/0/0 · `Hrot.Terrain.Osm.Tests` 136/0/1 · `Hrot.Terrain.Import.Tests` 118/0/0 · `Hrot.Tools.TerrainSynth.Tests` 88/0/0 · `Fdp.Toolkits.Tests` `~Terrain` 968/2/0 — both reds (`CE11120_…("Stechovice")`, `CE3754_ABusWindow_…`) red on the base `c37e3275b1` in a clean worktree.
+**Not done** — `Stechovice`, `front-line`, `village-street` keep their input sets until their OSM import is re-run (Overpass); a densely-digitised OSM stream (nodes closer than twice its width) gets long reaches, so more of it is dry — not measured on real data.
 
 ## 4. The water surface and the hull
 
