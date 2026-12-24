@@ -57,6 +57,8 @@ namespace Fdp.Toolkit.Motion
         public const float DefaultArrivalRadiusM = 12f;
         /// <summary>The rudder bites fully from this speed (m/s); below it the turn rate falls with speed.</summary>
         public const float FullRudderMps = 2f;
+        /// <summary>⭐ CE-5092 — a hull at least this long (m) is a SHIP whose pursuit reaches its turning circle (the carrot); shorter hulls keep the short carrot.</summary>
+        public const float LongHullM = 100f;
         /// <summary>The hull's length and beam when the type states no body.</summary>
         public const float DefaultLengthM = 8f, DefaultBeamM = 3f;
 
@@ -231,8 +233,11 @@ namespace Fdp.Toolkit.Motion
             // ⭐ CE-5092 (found with the carrier, sp-deep-hull-round-the-island) — and at least the hull's TURNING RADIUS at its speed (v / ω), still within the
             //   three-quarters: a pursuit whose carrot is nearer than the circle the hull can turn OVERSHOOTS and weaves (📐 the 342 m carrier at 1.2°/s: ±150 m
             //   either side of a straight leg, its bow grounding on the island's flank). A small boat's cap (¾ of 8 m) is unchanged by it.
+            //   ⚠ for SHIPS only (≥ LongHullM): a landing craft's 36 m circle took its carrot to its 16.5 m cap and it cut inside the river's bends
+            //   (nav-ship-too-deep red) — the small craft's short carrot is what keeps it in a narrow channel
             float omegaLook = MathF.Max(1f, p.TurnRateDeg) * MathF.PI / 180f;
-            float look = MathF.Max(4f, MathF.Min(0.75f * length, MathF.Max(MathF.Abs(speed) * 1f, MathF.Abs(speed) / omegaLook)));
+            float circle = length >= LongHullM ? MathF.Abs(speed) / omegaLook : 0f;
+            float look = MathF.Max(4f, MathF.Min(0.75f * length, MathF.Max(MathF.Abs(speed) * 1f, circle)));
             var carrot = AirRoute.Sample(path, fol.Progress + look).Point;
             float course = MathF.Atan2(carrot.Y - at.Y, carrot.X - at.X);
             float off = MathF.Abs(MathF.IEEERemainder(course - yaw, 2f * MathF.PI));
