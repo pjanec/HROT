@@ -107,6 +107,7 @@ namespace Hrot.Map.Common.Replication.Ingress
                 RouteEntityId    = msg.RouteEntityId,   // ⭐ CE-2171
                 RunwayEnd        = Hrot.Map.Common.Replication.Utils.EnuWire.FromWire(msg.RunwayEnd),   // ⭐ CE-13136
                 OrderedOffDeck   = msg.OrderedOffDeck,   // ⭐ CE-3814
+                MaySwim          = msg.MaySwim,          // ⭐ CE-3824
             };
 
         /// <summary>No egress for this translator.</summary>

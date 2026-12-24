@@ -2006,6 +2006,8 @@ namespace Hrot.NED.Descriptors
         public Vec3d RunwayEnd;
         /// <summary>⭐ CE-3814 (APPENDED) — 1 = this move was ordered by a superior / operator: a man aboard a craft may leave its deck for the water. 0 = keep aboard.</summary>
         public byte OrderedOffDeck;
+        /// <summary>⭐ CE-3824 (APPENDED) — 1 = this move MAY SWIM (DESIGN_Swimmers_On_The_Navmesh R3): an explicit swim / ford order, an embark onto a vessel in the water, or a goal in the water. 0 = the water stays closed.</summary>
+        public byte MaySwim;
     }
 
     /// <summary>
@@ -2194,6 +2196,8 @@ namespace Hrot.NED.Descriptors
         /// <summary>⭐ <c>CE-3813</c> — 1: the mover stands aboard a craft and nobody ordered this move, so the solver never takes him overboard into the water
         /// (<c>PathfindingRequestEvent.KeepAboard</c>, CE-3812), on whichever node it runs. Appended.</summary>
         public byte           KeepAboard;
+        /// <summary>⭐ <c>CE-3824</c> — 1: the move MAY SWIM (<c>PathfindingRequestEvent.MaySwim</c>): the solver opens the shore band's water to it, on whichever node it runs. Appended.</summary>
+        public byte           MaySwim;
     }
 
     /// <summary>Batched path requests published by a Brain node toward the Navigation Solver.</summary>
@@ -2218,6 +2222,9 @@ namespace Hrot.NED.Descriptors
         /// <summary>⭐ CE-3729 — per waypoint, how it is passed (<c>TraversalKind</c>: 0 Walk · 2 Climb · 5 Ladder …), parallel to <see cref="CoarseWaypoints"/>; null / empty = all Walk.
         /// ⛔ Before: positions only — on a split cluster the walker never saw a climb or a ladder on its route and never crossed one.</summary>
         [DdsManaged] public List<short> Traversals;
+        /// <summary>⭐ <c>CE-3824</c> (DESIGN_Swimmers_On_The_Navmesh §9 T5) — per waypoint, the surface of its leg (<c>SurfaceType</c>: 3 Water — the leg enters or runs in water), parallel to
+        /// <see cref="CoarseWaypoints"/>; null / empty = all Generic. Appended: a ford's Water mark reaches the walker on a split cluster too.</summary>
+        [DdsManaged] public List<short> Surfaces;
     }
 
     /// <summary>Batched path results returned by the Navigation Solver to the requesting node.</summary>

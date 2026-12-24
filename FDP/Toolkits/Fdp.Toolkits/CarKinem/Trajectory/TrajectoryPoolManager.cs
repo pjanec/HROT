@@ -69,6 +69,11 @@ namespace CarKinem.Trajectory
         public int RegisterTrajectory(Vector3[] positions, byte[]? traversals)
             => Register(null, positions, null, false, TrajectoryInterpolation.Linear, null, traversals);
 
+        /// <summary>⭐ <c>CE-3824</c> (DESIGN_Swimmers_On_The_Navmesh §9 T5) — as <see cref="RegisterTrajectory(Vector3[], byte[])"/>, with each leg's SURFACE (<c>SurfaceType</c> as a byte; null = all Generic):
+        /// a path from another node keeps its Water marks, so the walker's entry rule passes a ford there too.</summary>
+        public int RegisterTrajectory(Vector3[] positions, byte[]? traversals, byte[]? surfaces)
+            => Register(null, positions, null, false, TrajectoryInterpolation.Linear, null, traversals, surfaces);
+
         private int Register(
             int? at,
             Vector3[] positions,
@@ -76,7 +81,8 @@ namespace CarKinem.Trajectory
             bool looped,
             TrajectoryInterpolation interpolation,
             Vector2[]? tangents,
-            byte[]? traversals = null)
+            byte[]? traversals = null,
+            byte[]? surfaces = null)
         {
             if (positions == null || positions.Length < 2)
                 throw new ArgumentException("Trajectory must have at least 2 waypoints", nameof(positions));
@@ -142,6 +148,7 @@ namespace CarKinem.Trajectory
                         DesiredSpeed = speeds?[i] ?? 10.0f,
                         CumulativeDistance = cumulativeDistance,
                         Traversal = traversals != null && i < traversals.Length ? traversals[i] : (byte)0,   // ⭐ CE-3729
+                        Surface   = surfaces != null && i < surfaces.Length ? surfaces[i] : (byte)0,         // ⭐ CE-3824
                     };
                 }
                 
@@ -192,7 +199,8 @@ namespace CarKinem.Trajectory
             => RegisterTrajectoryWithKey(Lift(positions), key);
 
         /// <param name="traversals">⭐ 5d-3 — per waypoint, how it is passed (<c>TraversalKind</c> as a byte); null = all Walk.</param>
-        public void RegisterTrajectoryWithKey(Vector3[] positions, int key, byte[]? traversals = null)
+        /// <param name="surfaces">⭐ CE-3824 — per waypoint, the SURFACE of its leg (<c>SurfaceType</c> as a byte: 3 Water); null = all Generic.</param>
+        public void RegisterTrajectoryWithKey(Vector3[] positions, int key, byte[]? traversals = null, byte[]? surfaces = null)
         {
             if (positions == null || positions.Length < 2)
                 throw new ArgumentException("Trajectory must have at least 2 waypoints", nameof(positions));
@@ -223,6 +231,7 @@ namespace CarKinem.Trajectory
                         DesiredSpeed       = 10.0f,
                         CumulativeDistance = cumulativeDistance,
                         Traversal          = traversals != null && i < traversals.Length ? traversals[i] : (byte)0,
+                        Surface            = surfaces != null && i < surfaces.Length ? surfaces[i] : (byte)0,   // ⭐ CE-3824
                     };
                 }
 

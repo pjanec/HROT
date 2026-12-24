@@ -56,6 +56,18 @@ namespace Fdp.Toolkit.Navigation
         /// </summary>
         public const uint LadderModifier = 1u << 20;
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R3) — a MODIFIER bit (21): the move MAY SWIM — its filter opens the shore band's water areas
+        /// (shallow, wade, swim) and the shore links (<see cref="NavPolyFlags.Shore"/>); every other filter keeps them closed, so a mission-plan platoon takes the bridge and an EQS / placement /
+        /// cover point is never in the water. ⭐ The permission itself is <see cref="NavigationIntent.MaySwim"/> (written by the brain, replicated) and <see cref="PathfindingRequestEvent.MaySwim"/>;
+        /// a C# node ORDERS a swim / ford, or an embark onto a vessel in the water, by putting this bit on its move's layer mask (the <see cref="ClimbModifier"/> precedent) — the brain turns it into
+        /// the intent's bit; the solver puts it back on its query mask. Like the other modifiers, no mesh carries it.
+        /// </summary>
+        public const uint WaterModifier = 1u << 21;
+
+        /// <summary>⭐ <c>CE-3824</c> — does <paramref name="mask"/> open the water (<see cref="WaterModifier"/>)?</summary>
+        public static bool MaySwim(uint mask) => (mask & WaterModifier) != 0;
+
         /// <summary>⭐ <c>CE-3721</c> — the off-mesh link families <paramref name="mask"/> opens (<see cref="NavPolyFlags"/> Jump / Climb / Ladder bits).</summary>
         public static int LinkFlagsOf(uint mask)
             => ((mask & JumpModifier) != 0 ? NavPolyFlags.Jump : 0) | ((mask & ClimbModifier) != 0 ? NavPolyFlags.Climb : 0) | ((mask & LadderModifier) != 0 ? NavPolyFlags.Ladder | NavPolyFlags.Lift : 0);   // ⭐ CE-3615 — a man takes a lift as he takes a ladder

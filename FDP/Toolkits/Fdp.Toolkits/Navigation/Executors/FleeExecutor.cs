@@ -130,6 +130,7 @@ namespace Fdp.Toolkit.Navigation.Executors
             intent.IntentId++;
             intent.Mode             = NavigationMode.DirectPoint;
             intent.OrderedOffDeck   = 0;   // ⭐ CE-3814 — fleeing is nobody's order to swim
+            intent.MaySwim          = 0;   // ⭐ CE-3824 — nor a permission to swim (a man already in the water still is: PathRequests)
             // Flee is planar; carry the entity's current altitude as the destination Z (P3D-302).
             var fleePoint = myPos + awayVec * p.SafeDistance;
             intent.FinalDestination = new Vector3(fleePoint.X, fleePoint.Y, myTf.Position.Z);

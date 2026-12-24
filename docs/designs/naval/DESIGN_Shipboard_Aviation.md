@@ -388,7 +388,103 @@ was wrong; nothing was missing.
 |---|---|---|
 | the new rail | `dotnet test … --filter FullyQualifiedName~FlightGroundTests` *(`--no-build`)* | **2 / 2 passed** (CE-14005's new one + CE-2436's existing one) |
 | 🔴 red-proof | the one line reverted to `GroundHeightAt`, file touched, test project rebuilt | **CE-14005 RED, CE-2436 still green** — the mutation reddens exactly the new claim and nothing else |
-| the touched project | `dotnet test FDP/Toolkits/Fdp.Toolkits.Tests --no-build` | *(below — run after the restore the fresh VM needed)* |
+| the touched project | `dotnet test FDP/Toolkits/Fdp.Toolkits.Tests --no-build` | **see §12.4 — one run covers CE-14005 and CE-14004** |
 
 ⚠ **The fresh VM had never restored `Fdp.Toolkits.Tests`** (`project.assets.json` missing) — the third stale-binary trap, hit and handled before any
 test was believed.
+
+## 12. AS-BUILT — CE-14004, and the two fixture lessons *(`2026-12-23`, aero)*
+
+### 12.1 It was FIVE sites, not the three §3 SA-R1 implied — and the missed one was the worst
+
+| site | what it decides | §3 named it? |
+|---|---|---|
+| `RotorcraftModel` landing detect — *"is this destination on the ground?"* | whether the landing branch runs at all | ✅ |
+| the two resting-pose fallbacks (point move, route `Landing` stage) | where it sets down with no body geometry | ✅ |
+| `RestOn`'s probe (`terrain?.GroundHeightAt` → `SurfaceZ`, with the body's own z as the hint — every contact point of one airframe rests on the same deck it is over) | where it sets down WITH geometry (the real case) | ⚠ implied |
+| 🔴 **the TAKE-OFF climb — `top = f.Ground(pos) + HoverHeightM`** | the height it climbs to before flying | ⛔ **missed** |
+
+⭐ **The missed one is the worse bug:** a helicopter leaving a carrier's deck computed hover height from the SEA — **below the deck it was standing
+on** — so `Position.Z < top` was already false and **it never climbed at all**. ⇒ the design's "three readers" count was wrong; the rail asserts both
+halves (climb away from the deck, then land back on it).
+
+### 12.2 `MotionFrame.Surface` — and why `Ground` stays
+
+`Surface(x, y, zHint) => Terrain?.SurfaceZ(x, y, zHint)`: the highest surface at or below the hint (`SurfaceZCore`'s `reach = zHint + StepHeight`) —
+a deck, a roof or the ground. ⛔ `Ground` keeps every cruise and terrain-following use: a flyer at 2 km does not care what is on a deck, and this
+costs more (R-2084). **The split is by QUESTION, not by caller.**
+
+### 12.3 ⭐⭐ Two fixture lessons, both worth keeping — neither was a production defect
+
+1. 🔴 **A test flyer with no TKB template can never take off again.** `StaysDown` (`RotorcraftModel.cs:610`) returns true for a body that is down
+   **and** has no `BodyGeometry` — a wreck. My first rail used the plain `Drone()` helper, landed fine, and then sat on the deck for ever; I read the
+   take-off path three times before instrumenting the rail, which answered it in one run. ⇒ ⭐ **the existing `Heli()` helper** (with real UH-60 gear
+   contacts) is the fixture for anything about taking off, and `B7_ARouteFromTheGround_TakesOff_FliesAndLands_OnItsGear` is the shape to copy.
+   ⭐ Also found: **`StaysDown` ALREADY uses `SurfaceZ`** — *"the ground, a deck, a roof"* (CE-3579). Another sibling that had solved this before the
+   aircraft path did.
+2. 🔴 **The 10 × 6 m `frame-platform` is smaller than the helicopter.** Resting on it, the tail wheel (6.2 m behind the reference point) hangs over
+   the side and the pose sat the body at **6.42** where the deck was 6.0 + 1.75 gear. ⚠ **That is correct behaviour on a wrong fixture** — and it is
+   a real cue for slice D: an airframe whose contacts are not all on the deck sits wrong, which is what deck spotting is for.
+   ⇒ the rail uses the **real `cvn65-flight-deck`** (342 × 85 m, floor +19.54), the same asset CE-3818 measures.
+
+### 12.4 Gates
+
+| gate | command | result |
+|---|---|---|
+| the feature's suites (T-1) | `--filter RotorcraftModelTests\|FlightGroundTests` *(`--no-build`)* | **34 / 34 passed** |
+| 🔴 red-proof ① take-off | `top`'s `f.Surface` → `f.Ground`, touched, rebuilt | **1 failed / 31 passed** — only CE-14004 |
+| 🔴 red-proof ② landing detect | `groundAtDest`'s `f.Surface` → `f.Ground` | **1 failed / 31 passed** — only CE-14004 |
+| 🔴 red-proof ③ resting pose | `RestOn`'s `SurfaceZ` → `GroundHeightAt` | **1 failed / 31 passed** — only CE-14004 |
+| the touched project | `dotnet test FDP/Toolkits/Fdp.Toolkits.Tests --no-build` | **42 failed / 6502 passed / 2 skipped of 6546**, 7 m 56 s — ⭐ **delta against the base: ZERO** |
+
+#### 12.4a The 42 reds, confirmed pre-existing against base `9c10debc` *(and how, because the first attempt was not a fair test)*
+
+📐 **Method.** The three touched production files were reverted to the base commit, the TEST project rebuilt (and `touch`ed — the fourth
+stale-binary trap), and the eleven failing classes re-run. ⇒ **40 of them fail at the base too.**
+
+| class | n | |
+|---|---|---|
+| `EngagementFigureSystemTests` | 19 | pre-existing |
+| `S0IdTypesRailTests` · `S0ComponentTypesRailTests` · `S0WalkerTests` · `S0AuthoredTypesRailTests` | 12 | pre-existing (one shows a `Component ID collision: CachedSpeedComponent and TraineeOf both declare [ComponentId(294)]` — cross-test registry pollution) |
+| `TransientMasterBuilderTests` · `BinaryMergerTests` *(ReplayBrowser.Federation)* | 6 | pre-existing |
+| `SquadCoordinationSystemTests` · `ContentLayoutTests` | 2 | pre-existing |
+| ⚠ `ThreatEvaluationParallelRailTests.P1_ThreatEvaluation_Parallel_EqualsSerial_At1_2_4_8Threads` | 1 | **pre-existing — and it is a caller of `FlightGround.OnTheGround`, so it was the one to check hardest.** Red at the base, red after, green ALONE under either |
+| ⚠ `MissionDirectorSystemTests.MissionDirector_DoesNotAdvance_WhenHealthAboveThreshold` | 1 | **the only name that differed** — red in the full suite with my change, absent from the base's isolated run |
+
+🔴 **The last row was not a fair comparison and nearly became a false "mine".** The base list came from an ISOLATED run of eleven classes; the
+after list from the FULL suite. ⇒ measured both ways: it passes **alone at the base** and **alone with the change**, and fails only in a full-suite
+run. **A suite-order flake, not a regression.** ⚠ Same shape as the `ComponentId(294)` collision above — this project has cross-test registry
+pollution, which is what makes a bare pass/fail count useless here.
+
+⇒ 🔒 **The checkable claim: no test fails because of CE-14004 or CE-14005.** ⛔ What this does NOT say: that the 42 are harmless, or that the
+flakes are understood. They are neither mine nor fixed.
+
+⚠ **A process note worth recording:** the first full-suite run was piped through `tail -20`, so its 43 failures were counted and their NAMES were
+thrown away — a run that cannot be compared against a base is a run that has to be done again. ⇒ **capture the whole log, filter afterwards.**
+
+## 13. CE-14006 — the shared `Aboard` marker: the design point measured BEFORE writing it *(`2026-12-23`)*
+
+⭐ SA-R3 says "the same `FloorFrameAt` call `MarkAboard` makes". 📐 Measured, that is **not quite enough**, and the reason is a number:
+
+| | |
+|---|---|
+| `CarKinematicsSystem.AboardFloorTolerance` | **0.05 m** — *"the floor tolerance of a man's step"* (`:1476`) |
+| a helicopter's reference point above its deck | **1.75 m** — the UH-60's gear (`RotorcraftModelTests.RestZ`) |
+
+⇒ 🔴 **probing `FloorFrameAt(frames, aircraftPosition, 0.05f)` would never find the deck**: the aircraft's own position is 1.75 m above it. A man's
+feet ARE his position; an aircraft's are its gear. ⇒ ⭐ **the marker is given the point the body RESTS on, not the body's position** — for a walker
+that is unchanged, for an aircraft it is its lowest ground contact (`BodyGeometryDto.GroundContacts`, which `RestOn` already reads).
+⛔ Do NOT widen the tolerance instead: 1.75 m of slack would make a man aboard a deck he is standing well above.
+
+### 13.1 What is already right, and needs nothing
+
+| ⭐ | |
+|---|---|
+| **a carrier that carries its own layout is already excluded** | `TerrainWorld.FloorFrameAt` skips a frame whose entity is the ASKER (`Skipped`, CE-3753 H-5), and `AirMotionSystem.Step` already sets `TerrainWorld.Asker = e` (CE-13162 — *"its own hold's floor is no ground under it"*). ⇒ the C-130-carrying-its-own-hold case the decks design flagged as S4 is handled for aircraft **by code that already runs** |
+| **the carry** | `CarrySystem` is unchanged — it already runs after `AirMotionSystem` and places by depth, so a jeep in a helicopter on a carrier works by construction |
+| **the write is parallel-legal** | the marker writes `Aboard` on the body's OWN entity, and `AirMotionSystem.Execute` is a serial loop in `PostSimulation` (no `BatchContext`) ⇒ the structural add goes straight to the world, exactly `CarKinematicsSystem`'s serial arm. ⭐ The shared helper still takes an optional `BatchContext?` so the parallel arm is there when a caller has one |
+
+### 13.2 Where it is called
+
+⭐ **In `AirMotionSystem.Step`, after the model runs — ONE place, so every air model gets it** (rotorcraft AND fixed wing) rather than each model
+remembering to. That is the "make hosts agree BY CONSTRUCTION" rule, and it is why slice C's fixed wing will need no marker work of its own.

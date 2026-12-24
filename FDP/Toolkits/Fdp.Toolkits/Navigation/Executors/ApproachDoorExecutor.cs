@@ -45,6 +45,7 @@ namespace Fdp.Toolkit.Navigation.Executors
             intent.ArrivalRadius    = p.ArrivalRadius;
             intent.ReverseAllowed   = 0;
             intent.OrderedOffDeck   = MoveToExecutor.OrderedOffDeckOf(world, entity);   // ⭐ CE-3814 — never left over from an earlier move
+            intent.MaySwim          = 0;   // ⭐ CE-3824 — a door is never in the water; never left over from an earlier move
             intent.Flags            = 0;
             intent.MaxReplans       = 0;
             intent.RouteHandle      = 0;

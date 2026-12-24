@@ -134,7 +134,8 @@ namespace Hrot.AI.Behaviors.Brains
                     if (p.Walks >= MaxWalks) { p.Walks = 0; return NodeStatus.Failure; }   // walked MaxWalks times, still out of reach
                     // ⭐ WS-6 — the walk ended (arrived short, or failed) and the unit is out of reach: walk again (below)
                 }
-                if (!LocomotionMoveTo.Issue(world, self, point, p.Speed > 0f ? p.Speed : DefaultSpeed, 0.5f, source: MoveSource.Embark))
+                if (!LocomotionMoveTo.Issue(world, self, point, p.Speed > 0f ? p.Speed : DefaultSpeed, 0.5f, source: MoveSource.Embark,
+                                            layerMask: Embarkation.BoardingWaterMask(world, vehicle)))   // ⭐ CE-3824 (R3 ②) — a vessel in the water: the walk may swim to it
                 {
                     Fdp.Core.Logging.FdpLog<EmbarkNodesLog>.Warn($"Embark: the entity has no LocomotionChannel. (entity {self.Index})");
                     return NodeStatus.Failure;
