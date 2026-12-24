@@ -353,7 +353,7 @@ public static class HrotForms
                 Fill = FillAboard,
                 Footer = (w, e) => IsAboard(w, e) ? null : "not aboard",
                 RemoveLabel = "Take off",
-                Remove = (w, it) => Hrot.Common.Orders.EmbarkOrders.Disembark(w, it.Item),
+                Remove = (w, it) => TakeOff(w, it.Item),   // ⭐ CE-18022 — a unit takes its men off
                 AddLabel = "Board...",
                 Add = (w, unit, vehicle) => IsAboard(w, unit) ? "already aboard — take him off first" : PutAboard(w, vehicle, unit),
             },
@@ -800,7 +800,7 @@ public static class HrotForms
                 Fill = FillSeats,
                 Footer = FreeSeatsText,
                 RemoveLabel = "Take off",
-                Remove = (w, it) => Hrot.Common.Orders.EmbarkOrders.Disembark(w, it.Item),
+                Remove = (w, it) => TakeOff(w, it.Item),   // ⭐ CE-18022 — a unit takes its men off
                 AddLabel = "Put aboard...",
                 Add = PutAboard,
             },
@@ -863,11 +863,74 @@ public static class HrotForms
         return FreeWords[Math.Min(free, FreeWords.Length - 1)];
     }
 
+    /// <summary>
+    /// ⭐⭐ <c>CE-18022</c> (R-4440, D-1 option A) — <i>Put aboard…</i> on a UNIT puts its MEN aboard, never the unit entity.
+    /// ⛔ **Was:** the squad entity itself went into the carrier's <see cref="Fdp.Toolkit.Behavior.Components.PassengerBuffer"/> (and it saved), so at run time the nine men
+    /// stayed on the ground and walked — the squad rode on paper only (tut-8a: 118.5 s on foot, the APC at the drop at 6.6 s).
+    /// ⭐ <c>R-272</c> is the rule it broke: <i>"a unit never boards — its soldiers do"</i> (<c>SquadManeuverRunner.Dismount</c>), which the DISMOUNT side already obeyed.
+    /// ⭐ The fan-out goes through the ONE embark seam (<see cref="Hrot.Common.Orders.EmbarkOrders.Embark"/>) — ⛔ no second path (ruling 9).
+    /// ⚠ Seats are checked FIRST and the whole thing is refused with the count when they are short — ⛔ never a silent partial embark.
+    /// </summary>
     private static string? PutAboard(EntityRepository w, Entity vehicle, Entity unit)
     {
         if (unit == vehicle) return "a vehicle cannot board itself";
+        if (IsUnitEntity(w, unit))
+        {
+            var all = new List<Entity>();
+            CollectMen(w, unit, all, 0);
+            var men = new List<Entity>();
+            foreach (var m in all) if (Hrot.Common.Orders.EmbarkOrders.CanOffer(w, m)) men.Add(m);   // ⭐ those that can still board (one already aboard is simply left)
+            if (men.Count == 0) return all.Count == 0 ? "no men to put aboard" : "its men cannot be put aboard (already aboard?)";
+            int free = FreeSeatsOf(w, vehicle);
+            if (men.Count > free) return $"{men.Count} men, {free} free seat{(free == 1 ? "" : "s")}";
+            foreach (var man in men) Hrot.Common.Orders.EmbarkOrders.Embark(w, man, vehicle);
+            return null;
+        }
         if (!Hrot.Common.Orders.EmbarkOrders.CanOffer(w, unit)) return "this cannot be put aboard (already aboard, a vehicle or a weapon)";
         return Hrot.Common.Orders.EmbarkOrders.Embark(w, unit, vehicle) ? null : "not sent";
+    }
+
+    /// <summary>⭐ CE-18022 — <i>Take off</i> on a UNIT takes its MEN off (the reverse of <see cref="PutAboard"/>); on anything else, that one passenger.</summary>
+    private static bool TakeOff(EntityRepository w, Entity who)
+    {
+        if (!IsUnitEntity(w, who)) return Hrot.Common.Orders.EmbarkOrders.Disembark(w, who);
+        var men = new List<Entity>();
+        CollectMen(w, who, men, 0);
+        bool any = false;
+        foreach (var man in men)
+            if (Hrot.Common.Orders.EmbarkOrders.IsAboard(w, man)) any |= Hrot.Common.Orders.EmbarkOrders.Disembark(w, man);
+        return any;
+    }
+
+    /// <summary>⭐ CE-18022 — a body-less commander with a roster (<see cref="Fdp.Toolkit.Squad.CombatEffective.IsUnit"/>, the ONE copy of that test).</summary>
+    private static bool IsUnitEntity(EntityRepository w, Entity e) => Fdp.Toolkit.Squad.CombatEffective.IsUnit(w, e);
+
+    /// <summary>
+    /// ⭐ CE-18022 — the MEN under <paramref name="unit"/>, depth-first: a member that is itself a unit is walked into (R-272 again — only soldiers board),
+    /// a dead one is skipped. ⚠ The CALLER filters: <see cref="PutAboard"/> takes those that <c>CanOffer</c>, <see cref="TakeOff"/> those that are aboard —
+    /// ⛔ never the same test, since a man already aboard is precisely not offerable. ⚠ Depth is capped like the roster walks in `CombatEffective`.
+    /// </summary>
+    private static void CollectMen(EntityRepository w, Entity unit, List<Entity> into, int depth)
+    {
+        if (depth > 4 || !w.IsComponentTypeRegistered<Fdp.Core.CommandHierarchy.UnitRoster>() || !w.HasComponent<Fdp.Core.CommandHierarchy.UnitRoster>(unit)) return;
+        ref readonly var roster = ref w.GetComponentRO<Fdp.Core.CommandHierarchy.UnitRoster>(unit);
+        for (int i = 0; i < roster.Count; i++)
+        {
+            var m = roster.SubordinateEntities[i];
+            if (m.IsNull || !w.IsAlive(m)) continue;
+            if (IsUnitEntity(w, m)) { CollectMen(w, m, into, depth + 1); continue; }
+            if (!into.Contains(m)) into.Add(m);   // ⚠ no filter here: boarding wants CanOffer, taking off wants IsAboard — they are OPPOSITE (a man aboard is not "offerable")
+        }
+    }
+
+    /// <summary>⭐ CE-18022 — the carrier's free seats (the count <see cref="FreeSeatsText"/> words).</summary>
+    private static int FreeSeatsOf(EntityRepository w, Entity e)
+    {
+        if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PassengerBuffer>() || !w.HasComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(e)) return 0;
+        ref readonly var buf = ref w.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(e);
+        int seats = SeatCountOf(w, e), free = 0;
+        for (int i = 0; i < seats; i++) if (buf.Passengers[i].IsNull) free++;
+        return free;
     }
 
     /// <summary>
