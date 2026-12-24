@@ -1237,9 +1237,11 @@ graph TD
 `TrackMotionSystem.YawOf` made public so the born route and the track share ONE heading rule · TE-4/5 `TrackCars` (`Hrot.Presentation/Forms`) +
 `AttributeIds.TrackCoupleTo` (503) routed through the vocabulary (BrainLocal, the device-link shape), the JSON route (consumed, as `Weapon.AimTarget`),
 `AttributeReaders` and `FormAttributes.WriteTrackCouple` (refusals said at once by the form, again on the owner) · TE-6 `IsActor` / `IsMan` exclude a car.
-**Deviation:** the route row says *"N stations — Edit Shape on the toolbar drags them"* rather than offering its own button (the toolbar tool already
+**Deviations:** the two cars land in the gallery's *Areas & routes* group (as the Ladder — the point-tool graphics' group), not a group named *Map Graphics*; the route row says *"N stations — Edit Shape on the toolbar drags them"* rather than offering its own button (the toolbar tool already
 works on the selection). Rails: `EntityTypeCatalogTests.CE6621_*` / `CE6622_*`, `TrackBirthTests.CE6623_*`, `TheUnitFormDrawsTests.CE6624_*`,
 `TheFourRoutingTablesAgreeTests.CE6624_*` (+ the attribute in all four tables' rails) — each red-proved.
+
+⭐ **CE-6625 (found running the key):** `TrackCoupling.Leader` is now an `EntityLink` (R-184), read through `TrackCoupling.LeaderOf` — the plain `Entity` resolved in the cluster load's scratch world, so a reloaded train's trailing car stood still. File format unchanged (a GUID). Walked: [TUTORIAL_T17](../../presentation/tutorials/TUTORIAL_T17_Moving_Rooms.md), key `tut-17-moving-rooms` 12/12.
 
 ⏳ **Not here:** a lift car does not snap into a shaft (the template marks none — an author places it at the shaft's middle by eye, in 3-D); filed
 with the walk's P3 items.
