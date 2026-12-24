@@ -35,7 +35,9 @@ public:
 	void AddPuff(const FVector& At, float Size0, float Size1, float Life, float Brightness = 0.8f);
 	/** a puff of a given colour (base colour, lit) - a collapsing building's dust in the colour of its walls (2026-12-15); `Rise` cm/s, `Opacity` its peak, `Hold` the share of its life it stays at the peak before thinning; a negative `Rise` sinks it, no lower than `FloorZ` (world cm); `Velocity` (cm/s) a throw slowed by `Drag` (1/s) - it travels Velocity / Drag; `Delay` s before it appears */
 	void AddPuffTinted(const FVector& At, float Size0, float Size1, float Life, const FLinearColor& Color, float Rise = 25.f, float Opacity = 1.f, float Hold = 0.f, float FloorZ = -1e9f,
-		const FVector& Velocity = FVector::ZeroVector, float Drag = 1.f, float Delay = 0.f);
+		const FVector& Velocity = FVector::ZeroVector, float Drag = 1.f, float Delay = 0.f, int32 Tag = 0);
+	/** every live puff added with this (non-zero) Tag goes at once - a display smoke's trail after a replay seek (CE-11136) */
+	void RemovePuffs(int32 Tag);
 	/** U-45 a SPLASH where a round or a blast meets WATER (HROT's surface Water): spray thrown up that falls back to the water at `At.Z`, and a low ring
 	 *  of mist spreading on it - puffs like every other, so it costs what a dust puff costs. `SizeM` = HROT's effect size (m across; a rifle round ~0.3). */
 	UFUNCTION(BlueprintCallable, Category = "HROT|Shots") void AddSplash(const FVector& At, float SizeM);
@@ -93,7 +95,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Shots") float BlastRange = 0.f;   // 0 = no limit: a blast is seen from any distance (user, 2026-11-23)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Shots") int32 MaxLights = 4;
 	/** trail puffs alive at most (the oldest go first) — each is 3 crossed cards */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Shots") int32 MaxPuffs = 6000;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Shots") int32 MaxPuffs = 14000;   // CE-11136: an air show's five 45 s trails (~1100 puffs each) beside the battle's smoke
 	/** cm/s; 0 = no delay */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Shots") float SpeedOfSound = 34300.f;
 	/** sounds further than this are not played at all (cm) */
@@ -141,7 +143,7 @@ private:
 	TArray<FTracer> Tracers;
 	struct FDash { FVector From, To; float Strength; };
 	TArray<FDash> Dashes;
-	struct FPuff { FVector At; float Born, Life, Size0, Size1, Seed; FLinearColor Color; float Rise = 25.f, Peak = 1.f, Hold = 0.f, FloorZ = -1e9f; FVector Vel = FVector::ZeroVector; float Drag = 1.f; };
+	struct FPuff { FVector At; float Born, Life, Size0, Size1, Seed; FLinearColor Color; float Rise = 25.f, Peak = 1.f, Hold = 0.f, FloorZ = -1e9f; FVector Vel = FVector::ZeroVector; float Drag = 1.f; int32 Tag = 0; };
 	TArray<FPuff> Puffs;
 	struct FPendingSound { TWeakObjectPtr<USoundBase> Sound; TWeakObjectPtr<USoundAttenuation> Att; TWeakObjectPtr<USoundConcurrency> Con; FVector At; float When, Volume, Pitch, Asked; int32 Handle = 0; };
 	struct FHeld { TWeakObjectPtr<class UAudioComponent> C; float Delay = 0.f; float FadeAt = -1.f, FadeSeconds = 0.f; float Born = 0.f; };

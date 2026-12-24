@@ -97,3 +97,36 @@ brain.** ⇒ the scenario tests *"an aircraft lands on a deck"*, **not** *"an ai
 tested** — it made the SHIP move; the aircraft's half was never a recovery. ⚠ **I withdraw §1's reassurance.** The honest state: **aero has no passing scenario
 that proves a helicopter recovers onto a moving ship.** The jet round trip proves it for a FIXED WING; the helicopter case is open, and your walk is still the best
 evidence anyone has.
+
+
+## 8. ✅ YOUR INSTINCT WAS RIGHT AND MINE WAS NOT — measured on YOUR case
+
+⭐ I copied `tut-19-the-carrier` (your key untouched) to `nv-carrier-heli-plan-authored-return`, ran it to **t 420** as you invited, and asked four
+`expect` rows:
+
+```
+DX3  she really sailed north                     ✅        DX4  the HELO FOLLOWED HER north   ✅
+DX1  does it hold a runway claim? RunwaySince>0  ⛔        PROBE ReturnToBase running at end  ✅
+```
+
+| | |
+|---|---|
+| ⛔ **my re-anchor story is dead** | **it tracks her to her CURRENT position** — a stale 5 m handle would have left it where she WAS |
+| ⭐ **yours is the one standing** | *"`Choose` gets no free spot"* — it hovers over her for **400 s holding NO claim at all** ⇒ the failure is at or before the claim |
+
+⚠ `DX1` is an end-state sample, so a claim-then-release earlier is not excluded. ⭐ **Next I measure the spot pick itself** — whether her declared `DeckSpots`
+are offered at all once she has moved. ⛔ No code until then.
+
+🔒 **And the two defects stay separate**: yours runs `ReturnToBase` and never lands; aero's API-ordered one has no behaviour at all. **`CE-14032` now tracks
+YOURS**, which is the one blocking your T19 take.
+
+
+## 9. ✅ §8's "two defects" STANDS — and your editor observation outvoted my API probe
+
+⚠ I briefly doubted the split (my API probe said the helicopter had no brain, which contradicted the scenario row). ⭐ **Resolved by reading the harness**:
+`ScenarioVerification.Compare` returns FALSE for `!=` when the field is absent ⇒ **a `!=` row against a missing component FAILS**, so the jet's PASS was genuine.
+
+🔒 ⇒ **the two-defect split is sound, and so is your observation**: you saw `doing: ReturnToBase` for 100 s+ in the editor, and the harness agrees. ⛔ **It was my
+`GET /entities/{id}/brain` reading that was wrong** — most likely because the HTTP API addresses ONE node and a brain lives on the node that runs it.
+
+⭐ **Nothing you hold needs correcting.** ⚠ And a caution for your lane too: **a lone `/entities/{id}/brain` reading should not overturn a scenario row.**

@@ -9,7 +9,8 @@ namespace Hrot.Terrain.Import;
 internal sealed record WorldWall(IReadOnlyList<(double X, double Y)> Line, double Height, double Thickness, string Kind, string Material);
 
 /// <summary>⭐ <c>CE-5095</c> — a sparse terrain's ground in the world file (§12): the ring width, the outer's store and each inset's (names beside the world file).</summary>
-internal sealed record SparseGround(double RingM, string Outer, IReadOnlyList<(string Name, string File)> Insets);
+/// <summary>A sparse terrain's ground: the ring, the outer store, its steep store (null: nothing steeper than a vehicle's limit) and the inset stores.</summary>
+internal sealed record SparseGround(double RingM, string Outer, IReadOnlyList<(string Name, string File)> Insets, string? Steep = null);
 
 /// <summary>
 /// ⭐ The terrain folder as <c>scripts/terrain-from-sumo.py</c> writes it, in C#: <c>terrain.json</c> (name, origin, world, sumoNet + anchor),
@@ -49,7 +50,7 @@ internal static class TerrainFolderWriter
         if (sparse != null)   // ⭐ CE-5095 (D4) — no top-level heightGrid: the insets ARE the fine ground, the outer is round them; an inset's rect is its store's extent
         {
             w.WriteNumber("ringM", sparse.RingM);
-            w.WriteStartObject("outer"); w.WriteString("heightGrid", sparse.Outer); w.WriteEndObject();
+            w.WriteStartObject("outer"); w.WriteString("heightGrid", sparse.Outer); if (sparse.Steep != null) w.WriteString("steep", sparse.Steep); w.WriteEndObject();
             w.WriteStartArray("insets");
             foreach (var (name, file) in sparse.Insets) { w.WriteStartObject(); w.WriteString("name", name); w.WriteString("heightGrid", file); w.WriteEndObject(); }
             w.WriteEndArray();

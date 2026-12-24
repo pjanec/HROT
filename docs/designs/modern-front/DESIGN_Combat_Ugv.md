@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none
 related-designs:
+  - ../naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md — OWNS the crewless vehicle on WATER (DESIGN, 2026-12-24)
   - DESIGN_Drone_War_Behaviours.md — OWNS the kill chain (§7), DroneRecon / DroneFpvHunt (§5), DroneTargets' priority (DW-4) and the drone team post (R-4409) — §7 here EXTENDS them with the robot as a target, never a second chain
   - DESIGN_Trench_Fighting.md — the trench a robot post covers; the direction finding a jammer pays for (§6, R-4415) — the same rule prices a robot's control link
   - ../vehicle-tactics/DESIGN_FPV_Drone.md — OWNS the drone airframe, jamming (§5a, DroneJamming) and the operator (§5b); the remote link a robot shares

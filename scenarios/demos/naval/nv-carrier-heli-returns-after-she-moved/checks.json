@@ -74,6 +74,15 @@
    "op": ">",
    "value": 1.0,
    "never": false
+  },
+  {
+   "name": "PROBE CE-14032 it has a RUNNING BEHAVIOUR at the end (BehaviorState.ActiveBehaviorHash != 0)",
+   "on": "field",
+   "who": "Helo",
+   "path": "BehaviorState.ActiveBehaviorHash",
+   "op": "!=",
+   "value": 0,
+   "atEnd": true
   }
  ]
 }

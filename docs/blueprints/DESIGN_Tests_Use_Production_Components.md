@@ -395,6 +395,18 @@ not evidence for these.
 
 ## 6a. ⛔⛔⛔ CORRECTION — **the id space is FULL, and "freeing" an id mostly does not** *(measured `2026-12-24`)*
 
+> 🔒 **USER RULING, `2026-12-24` (`R-16001`):** *"bitmask will not widen."*
+> ⇒ ⛔ every answer to component-id pressure must fit inside `0..511`. ⭐ The levers that remain are **conversion**
+> (this design), **reclaiming a test-only id**, and an **id policy** for the irreducible fixtures (`CE-16028`).
+
+⭐⭐ **AND A CORRECTION TO THIS SECTION'S OWN HEADLINE** *(measured `2026-12-24`, later the same day)*: *"freeing an id mostly
+does not"* is **half right, and the half it gets wrong is the actionable half**. ⇒ 📐 the two populations behave differently:
+
+| converting a fixture whose id is… | frees a slot? |
+|---|---|
+| ⛔ **also a PRODUCTION id** *(100 ids, 125 declarations)* | **no** — production already owns it. ⭐ What it removes is the **latent collision**, which is the disease §1 names |
+| ⭐ **TEST-ONLY** *(23 ids, 42 declarations)* | ✅ **yes, a real slot.** 📐 Proof: free ids in `0..511` went **1 → 4** this session (`18`, `19`, `506`, `507`) purely by converting test-only-id fixtures |
+
 ⚠⚠ **§1 and §6's last row say production holds 474 of 512 with "38 free, growing ~5/week", and that the conversion
 grows production's headroom by ~165. 🔴 BOTH ARE WRONG, and the second is the load-bearing one.**
 

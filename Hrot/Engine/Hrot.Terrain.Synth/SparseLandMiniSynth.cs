@@ -129,12 +129,14 @@ public static class SparseLandMiniSynth
     }
 
     /// <summary>Writes the whole sparse set to <paramref name="dir"/> and returns the format checks' findings.</summary>
-    public static IReadOnlyList<string> Write(string dir, TextWriter log)
+    /// <param name="outerSourceCellM">The outer HEIGHT SOURCE's cell (the outer posts stay <see cref="OuterCell"/>). ⭐ CE-5095 — finer than the posts lets the
+    /// importer's steep store see the 12 m cliff (at 20 m the source is a 31° step, at 10 m 50°).</param>
+    public static IReadOnlyList<string> Write(string dir, TextWriter log, double outerSourceCellM = OuterCell)
     {
         Directory.CreateDirectory(dir);
         var frame = new UtmFrame(33, false, 500000, 5550000);
         var layout = Layout();
-        WriteHeights(dir, layout.Outer, 0, frame);
+        WriteHeights(dir, layout.Outer with { CellM = outerSourceCellM }, 0, frame);
         foreach (var inset in layout.Insets) WriteHeights(dir, inset, layout.RingM, frame);
         GeoJsonWriter.WriteBuildings(Path.Combine(dir, InputSetLayout.Buildings), Buildings());
         GeoJsonWriter.WriteUnassigned(Path.Combine(dir, InputSetLayout.Unassigned), new List<Opening>());
