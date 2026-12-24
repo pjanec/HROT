@@ -536,3 +536,14 @@ Rails `PathfindingSolverSystemTests.CE3848_*` (2, red-proved ×5).
 | `vf-road-ford` | coast has no road ford (its only road over water is the brook's culvert) ⇒ the authored cases are the rails `RoadFordTests.CE3845_*` (fine) and `CrossingLinksTests.CE3853_*` (outer) |
 | ⭐ outer Ford links (CE-3853, R-3134) | a Ford link's area = `WaterCrossing.AreaOf(RoadWater.DeepestAlong(path))`; `PassFilter` opens a Ford poly only by `OpensRoadFordArea` (VW-13: band, no order); the composed filter of a banded vehicle adds `WithFords`. The outer gate equals the fine road ford at every depth (rail) |
 
+### 13e. CE-3850 as built — a truck's turn onto a bridge (`2026-12-24`)
+
+| half | as built | where |
+|---|---|---|
+| (a) the path | ① a run of interior Walk vertices each ≤ 3 m from the last (≤ 8 m in all) is ONE corner where the leg in meets the leg out (📐 Detour put the bridge foot's corner as steps of 1.2 and 1.7 m, so C5 clamped every arc flat); ② a leg whose other end is not rounded lends an arc 90 % of its length (C5's half is for two arcs sharing a leg); ③ a turn ≥ 60° onto a straight ≥ 2 R long whose C3 tail (R·tan(θ/2)) would run > 12 m along it is laid on the APPROACH side, ending ON the straight's axis at its start, heading along it — the turn starts earlier (the deck's end is a hard constraint); only where every arc sample has room, else C3 as before. A short tail (Bradley 3.8 m, R 10 m) keeps C3's outward shift and its clearance | `CornerRounding.Round` / `Collapse` / `TryEarlyTurn` |
+| (b) the speed | the turns AHEAD: the path read every 1 m over the hull's stopping distance (+ 8 m), each 4 m window's heading change → r, v_turn = √(MaxLatAccel · r) (≥ 2 m/s), braking at MaxDecel: v ≤ √(v_turn² + 2·d·s). There was no look-ahead curvature limit — only the steer the hull already had (`BicycleModel.MaxCorneringSpeed`), the same relation read now | `CarKinematicsSystem.TurnAheadSpeed` (custom trajectories, vehicles) |
+
+| the water mark | `WaterLegClearanceM` 0.5 → **1.0 m** (CE-3848's "below the level + 0.5"): a ford's bed leg's navmesh chord rode 0.6 m over the level, so the merged corner left it unmarked and the ordered truck stopped at the bank (vf-truck-ford-ordered). ⛔ Tried "or within 1.5 m of the bed": a deck's end over the shallow bank read wet and a truck crowded off it was let into the river | `PathfindingSolverSystem.WaterLegs` |
+
+📐 The Patriot truck's radius is 21.6 m (wheelbase 9.12 m, steer 0.4 rad). Rails `PathfindingSolverBackendSelectionTests.CE3850_*`, `VehicleFordingStepTests.CE3850_*` (red-proved ×3). `vf-convoy-takes-bridge` ✅ (all three across in 148 s).
+

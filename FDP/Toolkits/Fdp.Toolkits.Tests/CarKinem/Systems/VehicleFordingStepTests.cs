@@ -132,5 +132,43 @@ namespace CarKinem.Tests.Systems
             long dry = Frames(0f, 50f, water: false), wet = Frames(0f, 50f, water: true);   // the same drive over the same bed, with and without the water
             Assert.True(wet <= dry + 256, $"fording frames allocate {wet} B, dry ones {dry} B");   // the margin: another test's thread may allocate meanwhile
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3850</c> (R-3130: a truck slows for a sharp turn) — on dry ground, a truck sent at 8 m/s down a path that turns 90° slows BEFORE the corner to the speed its turn allows
+        /// (√(a_lat · r), read ahead — <c>TurnAheadSpeed</c>) and is back up to speed on the straight after it. 🔴 Red-proof: the look-ahead limit dropped ⇒ it reaches the corner at 8 m/s.
+        /// </summary>
+        [Fact]
+        public void CE3850_ATruck_SlowsForASharpTurnAhead()
+        {
+            var r = new EntityRepository();
+            r.RegisterComponent<VehicleState>(); r.RegisterComponent<SimTransform>(); r.RegisterComponent<SimVelocity>(); r.RegisterComponent<VehicleParams>();
+            r.RegisterComponent<NavState>(); r.RegisterComponent<SpatialGridData>();
+            r.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f });
+            using var pool = new TrajectoryPoolManager();
+            var pts = new[] { new Vector3(0, 120, 0), new Vector3(0, 0, 0), new Vector3(150, 0, 0) };
+            pool.RegisterTrajectoryWithKey(pts, 9);
+            var e = r.CreateEntity();
+            r.AddComponent(e, new VehicleState { Speed = 8f });
+            r.AddComponent(e, new SimTransform { Position = pts[0], Rotation = SimMath.FromYaw(-MathF.PI / 2f) });
+            r.SetAuthority<SimTransform>(e, true);
+            r.AddComponent(e, new SimVelocity());
+            r.AddComponent(e, VehiclePresets.GetPreset(VehicleClass.Truck));
+            r.AddComponent(e, new NavState { Mode = KinematicsMode.CustomTrajectory, TrajectoryId = 9, TargetSpeed = 8f, ArrivalRadius = 3f, FinalDestination = pts[2] });
+            var kin = new CarKinematicsSystem(pool); var sp = new SpatialHashSystem();
+            float atCorner = 0f, nearest = float.MaxValue, before = 0f, after = 0f;
+            for (int i = 0; i < 40 * 60; i++)
+            {
+                sp.Execute(r, 1f / 60f); kin.Execute(r, 1f / 60f);
+                var p = r.GetComponent<SimTransform>(e).Position; float v = MathF.Abs(r.GetComponent<VehicleState>(e).Speed);
+                if (p.Y > 60f) before = MathF.Max(before, v);
+                float d = new Vector2(p.X, p.Y).Length();
+                if (d < nearest) { nearest = d; atCorner = v; }   // its speed where it passes the corner
+                if (p.X > 80f && p.X < 120f) after = MathF.Max(after, v);
+            }
+            Assert.True(before > 7.5f, $"cruising at {before:0.0} m/s before the turn");
+            Assert.True(atCorner <= 5f, $"{atCorner:0.0} m/s at the corner (its turn allows ~3.5; the speed controller lags ~1 m/s)");
+            Assert.True(after > 7.5f, $"back to {after:0.0} m/s after it");
+            r.Dispose();
+        }
     }
 }
