@@ -145,6 +145,12 @@ namespace Fdp.Toolkit.Navigation
             return DeepWaterArea;
         }
 
+        /// <summary>⭐ VW-9 — a vehicle's speed in water (m/s): up to half its fording depth, and deeper.</summary>
+        public const float ShallowWaterSpeedMps = 4f, DeepWaterSpeedMps = 2f;
+
+        /// <summary>⭐ VW-9 — the speed cap of a vehicle of <paramref name="fordingDepthM"/> in water <paramref name="depth"/> deep (m; ≤ 0 = a dry rim — the shallow cap).</summary>
+        public static float SpeedCapMps(float depth, float fordingDepthM) => depth <= fordingDepthM * 0.5f + 1e-4f ? ShallowWaterSpeedMps : DeepWaterSpeedMps;
+
         /// <summary>The float depth used to price a floater's water (m) — the amphibian class default.</summary>
         public const float FloatDepthM = Fdp.Toolkit.Motion.Locomotions.AmphibiousFloatDepthM;
     }

@@ -3,6 +3,7 @@ using System.IO;
 using System.Collections.Generic;
 using Xunit;
 using Fdp.Core;
+using Fdp.Toolkit.Perception.Components;
 using Fdp.Core.FlightRecorder;
 using MessagePack;
 
@@ -28,17 +29,11 @@ namespace Fdp.Tests
         }
 
         // ⭐ CE-16024 — the PRODUCTION Fdp.Toolkit.Combat.Health, not a fixture that SHADOWED its name.
-        
-        [MessagePackObject]
-        [ComponentId(208)]
-        public record UnitData
-        {
-            [Key(0)]
-            public string UnitType { get; set; } = string.Empty;
-            
-            [Key(1)]
-            public int Level { get; set; }
-        }
+        // ⭐ CE-16024 — the PRODUCTION managed record SensorConfigPayload (Kind / Json, both init-only
+        //   strings) replaces the fixture that used to stand here. Its DataPolicy is NoPreview|NoScenario,
+        //   so it IS recorded and replayed — which is what these seek/playback tests need. ⚠ The old
+        //   `UnitType` became `Kind`; the old `Level` int was never asserted and is carried in `Json`.
+        //   ⭐ Precedent in this very file: it already reads the production Fdp.Toolkit.Combat Health.
 
         [Fact]
         public void DynamicEntities_CreateAndDestroy_TrackedCorrectly()
@@ -196,7 +191,7 @@ namespace Fdp.Tests
             // Realistic scenario: Spawn 3 waves, destroy some, with keyframes
             using var repo = new EntityRepository();
             repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
-            repo.RegisterComponent<UnitData>();
+            repo.RegisterComponent<SensorConfigPayload>();
             
             var wave1 = new List<Entity>();
             var wave2 = new List<Entity>();
@@ -215,7 +210,7 @@ namespace Fdp.Tests
                     repo.Tick();
                     var unit = repo.CreateEntity();
                     repo.AddComponent(unit, new Fdp.Toolkit.Combat.Components.Health { Current = 100 });
-                    repo.AddManagedComponent(unit, new UnitData { UnitType = "Infantry", Level = 1 });
+                    repo.AddManagedComponent(unit, new SensorConfigPayload { Kind = "Infantry", Json = "1" });
                     wave1.Add(unit);
                     
                     if (i % 5 == 0) // Keyframes at 5, 10
@@ -247,7 +242,7 @@ namespace Fdp.Tests
                     repo.Tick();
                     var unit = repo.CreateEntity();
                     repo.AddComponent(unit, new Fdp.Toolkit.Combat.Components.Health { Current = 80 });
-                    repo.AddManagedComponent(unit, new UnitData { UnitType = "Cavalry", Level = 2 });
+                    repo.AddManagedComponent(unit, new SensorConfigPayload { Kind = "Cavalry", Json = "2" });
                     wave2.Add(unit);
                     
                     if (i % 5 == 0)
@@ -280,7 +275,7 @@ namespace Fdp.Tests
             using var controller = new PlaybackController(_testFilePath);
             using var targetRepo = new EntityRepository();
             targetRepo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
-            targetRepo.RegisterComponent<UnitData>();
+            targetRepo.RegisterComponent<SensorConfigPayload>();
             
             // Seek to frame 10: Should have 10 wave 1 units
             controller.SeekToFrame(targetRepo, 10);
@@ -450,7 +445,7 @@ namespace Fdp.Tests
             // Realistic scenario: Spawn entire armies, destroy entire armies
             using var repo = new EntityRepository();
             repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
-            repo.RegisterComponent<UnitData>();
+            repo.RegisterComponent<SensorConfigPayload>();
             
             using (var recorder = new AsyncRecorder(_testFilePath))
             {
@@ -465,7 +460,7 @@ namespace Fdp.Tests
                 {
                     var unit = repo.CreateEntity();
                     repo.AddComponent(unit, new Fdp.Toolkit.Combat.Components.Health { Current = 100 });
-                    repo.AddManagedComponent(unit, new UnitData { UnitType = "Soldier", Level = i % 10 });
+                    repo.AddManagedComponent(unit, new SensorConfigPayload { Kind = "Soldier", Json = (i % 10).ToString(System.Globalization.CultureInfo.InvariantCulture) });
                     army.Add(unit);
                 }
                 recorder.CaptureFrame(repo, prevTick, DateTime.UtcNow.Ticks, blocking: true);
@@ -486,7 +481,7 @@ namespace Fdp.Tests
                 {
                     var unit = repo.CreateEntity();
                     repo.AddComponent(unit, new Fdp.Toolkit.Combat.Components.Health { Current = 120 });
-                    repo.AddManagedComponent(unit, new UnitData { UnitType = "Elite", Level = 5 });
+                    repo.AddManagedComponent(unit, new SensorConfigPayload { Kind = "Elite", Json = "5" });
                 }
                 recorder.CaptureFrame(repo, prevTick, DateTime.UtcNow.Ticks, blocking: true);
             }
@@ -494,7 +489,7 @@ namespace Fdp.Tests
             // Playback
             using var targetRepo = new EntityRepository();
             targetRepo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
-            targetRepo.RegisterComponent<UnitData>();
+            targetRepo.RegisterComponent<SensorConfigPayload>();
             
             using var reader = new RecordingReader(_testFilePath);
             
@@ -522,8 +517,8 @@ namespace Fdp.Tests
             {
                 if (repo.IsAlive(entity))
                 {
-                    var unitData = repo.GetComponentRO<UnitData>(entity);
-                    Assert.Equal(expectedType, unitData.UnitType);
+                    var unitData = repo.GetComponentRO<SensorConfigPayload>(entity);
+                    Assert.Equal(expectedType, unitData.Kind);
                     
                     var health = repo.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(entity);
                     Assert.Equal(expectedHealth, health.Current);

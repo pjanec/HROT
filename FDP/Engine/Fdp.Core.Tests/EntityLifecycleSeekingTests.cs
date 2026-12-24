@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using Xunit;
 using Fdp.Core;
+using Fdp.Toolkit.Behavior.Devices;
 using Fdp.Core.FlightRecorder;
 using MessagePack;
 
@@ -28,15 +29,9 @@ namespace Fdp.Tests
         {
             try { File.Delete(_testFilePath); } catch {}
         }
-
-        
-        [MessagePackObject]
-        [ComponentId(216)]
-        public record UnitName
-        {
-            [Key(0)]
-            public string Name { get; set; } = string.Empty;
-        }
+        // ⭐ CE-16024 — the PRODUCTION managed record DeviceParams (one init-only string) replaces the
+        //   fixture that used to stand here. [DataPolicy(NoScenario)] ⇒ it IS recorded and replayed,
+        //   which these seek tests need. ⚠ The old `Name` became `Json`.
 
         [Fact]
         public void SeekToFrames_BeforeEntityExists()
@@ -170,7 +165,7 @@ namespace Fdp.Tests
             // THE KEY TEST: Seek through the complete lifecycle of slot reuse
             using var repo = new EntityRepository();
             repo.RegisterComponent<IntComponent>();
-            repo.RegisterComponent<UnitName>();
+            repo.RegisterComponent<DeviceParams>();
             
             Entity firstGen, secondGen, thirdGen;
             
@@ -183,7 +178,7 @@ namespace Fdp.Tests
                 repo.Tick(); // Frame 1
                 firstGen = repo.CreateEntity();
                 repo.AddComponent(firstGen, new IntComponent { Value = 100 });
-                repo.AddManagedComponent(firstGen, new UnitName { Name = "FirstGen" });
+                repo.AddManagedComponent(firstGen, new DeviceParams { Json = "FirstGen" });
                 recorder.CaptureFrame(repo, repo.GlobalVersion - 1, DateTime.UtcNow.Ticks, blocking: true);
                 
                 repo.Tick(); // Frame 2
@@ -198,7 +193,7 @@ namespace Fdp.Tests
                 repo.Tick(); // Frame 4
                 secondGen = repo.CreateEntity();
                 repo.AddComponent(secondGen, new IntComponent { Value = 300 });
-                repo.AddManagedComponent(secondGen, new UnitName { Name = "SecondGen" });
+                repo.AddManagedComponent(secondGen, new DeviceParams { Json = "SecondGen" });
                 recorder.CaptureKeyframe(repo, DateTime.UtcNow.Ticks, blocking: true);
                 
                 repo.Tick(); // Frame 5
@@ -213,7 +208,7 @@ namespace Fdp.Tests
                 repo.Tick(); // Frame 7
                 thirdGen = repo.CreateEntity();
                 repo.AddComponent(thirdGen, new IntComponent { Value = 500 });
-                repo.AddManagedComponent(thirdGen, new UnitName { Name = "ThirdGen" });
+                repo.AddManagedComponent(thirdGen, new DeviceParams { Json = "ThirdGen" });
                 recorder.CaptureFrame(repo, repo.GlobalVersion - 1, DateTime.UtcNow.Ticks, blocking: true);
             }
             
@@ -226,7 +221,7 @@ namespace Fdp.Tests
             using var controller = new PlaybackController(_testFilePath);
             using var targetRepo = new EntityRepository();
             targetRepo.RegisterComponent<IntComponent>();
-            targetRepo.RegisterComponent<UnitName>();
+            targetRepo.RegisterComponent<DeviceParams>();
             
             // Frame 0: Nothing exists
             controller.SeekToFrame(targetRepo, 0);
@@ -242,7 +237,7 @@ namespace Fdp.Tests
             Assert.False(targetRepo.IsAlive(secondGen));
             Assert.False(targetRepo.IsAlive(thirdGen));
             Assert.Equal(100, targetRepo.GetComponentRO<IntComponent>(firstGen).Value);
-            Assert.Equal("FirstGen", targetRepo.GetComponentRO<UnitName>(firstGen).Name);
+            Assert.Equal("FirstGen", targetRepo.GetComponentRO<DeviceParams>(firstGen).Json);
             
             // Frame 2: FirstGen modified
             controller.SeekToFrame(targetRepo, 2);
@@ -261,7 +256,7 @@ namespace Fdp.Tests
             Assert.False(targetRepo.IsAlive(firstGen)); // OLD gen still dead
             Assert.True(targetRepo.IsAlive(secondGen)); // NEW gen alive
             Assert.Equal(300, targetRepo.GetComponentRO<IntComponent>(secondGen).Value);
-            Assert.Equal("SecondGen", targetRepo.GetComponentRO<UnitName>(secondGen).Name);
+            Assert.Equal("SecondGen", targetRepo.GetComponentRO<DeviceParams>(secondGen).Json);
             
             // Frame 5: SecondGen modified
             controller.SeekToFrame(targetRepo, 5);
@@ -282,7 +277,7 @@ namespace Fdp.Tests
             Assert.False(targetRepo.IsAlive(secondGen));
             Assert.True(targetRepo.IsAlive(thirdGen));
             Assert.Equal(500, targetRepo.GetComponentRO<IntComponent>(thirdGen).Value);
-            Assert.Equal("ThirdGen", targetRepo.GetComponentRO<UnitName>(thirdGen).Name);
+            Assert.Equal("ThirdGen", targetRepo.GetComponentRO<DeviceParams>(thirdGen).Json);
             
             // Seek backward through critical points
             controller.SeekToFrame(targetRepo, 5); // SecondGen alive

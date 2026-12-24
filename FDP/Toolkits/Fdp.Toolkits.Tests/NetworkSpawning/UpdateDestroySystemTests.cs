@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Numerics;
 using Fdp.Core;
 using Fdp.Interfaces;
 using Fdp.Toolkit.Tkb;
@@ -25,13 +26,7 @@ namespace Fdp.Toolkit.NetworkSpawning.Tests
 
         private const long DefaultTkbType = 42L;
         private const int  LocalNodeId    = 1;
-
-        [ComponentId(243)]
-        private struct TestPositionComponent
-        {
-            public float X;
-            public float Y;
-        }
+        // ⭐ CE-16024 — the PRODUCTION SimTransform, not a fixture. X/Y → Position.X/Y.
 
         private static EntityRepository CreateWorld()
         {
@@ -41,7 +36,7 @@ namespace Fdp.Toolkit.NetworkSpawning.Tests
             repo.RegisterComponent<TkbIdentity>();
             repo.RegisterComponent<GhostStateTracker>();
             repo.RegisterComponent<PendingNetworkAck>();
-            repo.RegisterComponent<TestPositionComponent>();
+            repo.RegisterComponent<SimTransform>();
             // ELM commands publish these events — register so command buffer playback works
             repo.RegisterEvent<ConstructionOrder>();
             repo.RegisterEvent<DestructionOrder>();
@@ -63,11 +58,11 @@ namespace Fdp.Toolkit.NetworkSpawning.Tests
             NetworkEntityMap networkMap, StubIdAllocator idAllocator) =>
             new NetworkSpawningSystem(tkb, elm, networkMap, idAllocator, LocalNodeId);
 
-        /// <summary>Creates an entity, registers it in the map, adds a TestPositionComponent.</summary>
+        /// <summary>Creates an entity, registers it in the map, adds a SimTransform.</summary>
         private static Entity PrepareEntity(EntityRepository repo, NetworkEntityMap map, int netId)
         {
             var e = repo.CreateEntity();
-            repo.AddComponent(e, new TestPositionComponent { X = 0f, Y = 0f });
+            repo.AddComponent(e, new SimTransform { Position = new WorldPoint(0f, 0f, 0f) });
             map.Register(netId, e);
             return e;
         }
@@ -101,14 +96,14 @@ namespace Fdp.Toolkit.NetworkSpawning.Tests
                 NetworkId = 10,
                 ComponentsToUpdate = new List<object>
                 {
-                    new TestPositionComponent { X = 9.0f, Y = 5.5f }
+                    new SimTransform { Position = new WorldPoint(9.0f, 5.5f, 0f) }
                 }
             });
             RunExecute(repo, system);
 
-            var pos = repo.GetComponent<TestPositionComponent>(entity);
-            Assert.Equal(9.0f, pos.X);
-            Assert.Equal(5.5f, pos.Y);
+            var pos = repo.GetComponent<SimTransform>(entity);
+            Assert.Equal(9.0f, pos.Position.X);
+            Assert.Equal(5.5f, pos.Position.Y);
         }
 
         [Fact]
@@ -124,7 +119,7 @@ namespace Fdp.Toolkit.NetworkSpawning.Tests
             repo.Bus.PublishManaged(new UpdateEntityCommand
             {
                 NetworkId = 999,   // not registered
-                ComponentsToUpdate = new List<object> { new TestPositionComponent { X = 1f } }
+                ComponentsToUpdate = new List<object> { new SimTransform { Position = new WorldPoint(1f, 0f, 0f) } }
             });
 
             var exception = Record.Exception(() => RunExecute(repo, system));

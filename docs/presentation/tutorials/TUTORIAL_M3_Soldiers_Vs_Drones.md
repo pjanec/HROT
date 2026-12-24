@@ -40,6 +40,7 @@ CE-13057 / the under-fire move, not M3's).
 |---|---|---|
 | [CE-6618](../../blueprints/Blueprint_Issues_Tracker.md) | the pickers' search put a RECENT weak match first: *recon* → *Mine Clearer* above *Recon drone*; *Convoy* above *Drone recon*; `tut-14b` → `tut-14-build` | ✅ fixed `9a866ca31` (a weak match never outranks a strong one while searching) |
 | [CE-6619](../../blueprints/Blueprint_Issues_Tracker.md) | (found by the picker rails) the boat tasks opened a *Naval* root folder in the task picker | ✅ fixed `9a866ca31` (filed under *Weapons and vehicles*) |
+| [CE-6620](../../blueprints/Blueprint_Issues_Tracker.md) | the sky watcher's jammer stayed on for good while the recon drone circled overhead (its OFF rule waited for no air contact at all) | ✅ fixed `2a4f97759` — off 20 s after the last THREATENING drone |
 | P3 | *Fibre-optic drones (%)* shows a fraction (1.00), not a percent; a slider drag did not reach 0 | noted |
 | P3 | opening a scenario offers to recover an old autosave of it (15:45, hours before) | noted |
 | P3 | a freshly created, unedited scenario asks *unsaved changes?* when another is opened | noted (cf. T14 §2) |
@@ -47,3 +48,4 @@ CE-13057 / the under-fire move, not M3's).
 ## 3. The answer key
 
 `scenarios/tutorials/tut-m3-soldiers-vs-drones` — D1–D3 the drones (front-hold-fire), J0–J4 the sky watcher's jammer (front-jammer-burst).
+⭐ **PASS 7/7** (`scripts/scenario-regression.sh`, 427 s: the recon drone over the trench at 0.45 s, the watcher posted at 15.2 s, the jammer ON at 78.05 s, the FPV never within 25 m, OFF at 98.05 s). The models stay green after CE-6620: `front-jammer-burst` 5/5, `front-hold-fire` 9/9.

@@ -2,6 +2,7 @@ using System;
 using System.Reflection;
 using System.Threading;
 using Fdp.Core;
+using System.Numerics;
 using Fdp.ModuleHost.Providers;
 using Xunit;
 
@@ -14,21 +15,23 @@ namespace Fdp.ModuleHost.Tests
     /// </summary>
     public class SnapshotRecycleTests
     {
+        // ⭐ CE-16024 — PRODUCTION components, not fixtures (SimTransform / SimVelocity).
+        //   Nothing here reads a component NAME or asserts a literal id: the id is taken through
+        //   ComponentType<T>.ID / ComponentTypeRegistry.GetId, which is R-16000's own pattern and
+        //   works the same for a production type.
         // ⭐ CE-4657 — was 487 / 488, now HeatSource / FireState in production (this project references the toolkit); 500 / 501 are R-44's
         //   test-only range, unused in this project.
-        [ComponentId(500)] struct RPos { public int X; }
-        [ComponentId(501)] struct RVel { public int X; }
 
         private static (EntityRepository live, Entity e, BitMask512 mask) World()
         {
             var live = new EntityRepository();
-            live.RegisterComponent<RPos>();
-            live.RegisterComponent<RVel>();
+            live.RegisterComponent<SimTransform>();
+            live.RegisterComponent<SimVelocity>();
             var e = live.CreateEntity();
-            live.AddComponent(e, new RPos { X = 1 });
-            live.AddComponent(e, new RVel { X = 2 });
+            live.AddComponent(e, new SimTransform { Position = new WorldPoint(1, 0f, 0f) });
+            live.AddComponent(e, new SimVelocity { Linear = new Vector3(2, 0f, 0f) });
             var mask = new BitMask512();
-            mask.SetBit(ComponentType<RPos>.ID);
+            mask.SetBit(ComponentType<SimTransform>.ID);
             return (live, e, mask);
         }
 
@@ -44,13 +47,13 @@ namespace Fdp.ModuleHost.Tests
             using var provider = new OnDemandProvider(live, new EventAccumulator(), mask, null, 1);
 
             var view = (EntityRepository)provider.AcquireView();
-            Assert.Equal(1, view.GetComponentRO<RPos>(e).X);
-            view.GetComponentRW<RPos>(e).X = 99;   // the module writes its view
+            Assert.Equal(1f, view.GetComponentRO<SimTransform>(e).Position.X);
+            view.GetComponentRW<SimTransform>(e).Position.X = 99;   // the module writes its view
             provider.ReleaseView(view);
 
             var again = (EntityRepository)provider.AcquireView();
             Assert.Same(view, again);              // the same pooled world …
-            Assert.Equal(1, again.GetComponentRO<RPos>(e).X);   // … showing the live row, not the module's write
+            Assert.Equal(1f, again.GetComponentRO<SimTransform>(e).Position.X);   // … showing the live row, not the module's write
             provider.ReleaseView(again);
         }
 
@@ -68,9 +71,9 @@ namespace Fdp.ModuleHost.Tests
             Assert.Equal(before, view.MemoryFootprint().Native);   // nothing decommitted
 
             live.Tick();
-            live.GetComponentRW<RPos>(e).X = 5;
+            live.GetComponentRW<SimTransform>(e).Position.X = 5;
             var again = (EntityRepository)provider.AcquireView();
-            Assert.Equal(5, again.GetComponentRO<RPos>(e).X);
+            Assert.Equal(5f, again.GetComponentRO<SimTransform>(e).Position.X);
             provider.ReleaseView(again);
         }
 
@@ -84,8 +87,8 @@ namespace Fdp.ModuleHost.Tests
             using var provider = new OnDemandProvider(live, new EventAccumulator(), mask, null, 1);
 
             var view = (EntityRepository)provider.AcquireView();
-            view.RegisterComponent<RVel>();
-            view.AddComponent(e, new RVel { X = 7 });   // the module adds a row of a type outside its mask
+            view.RegisterComponent<SimVelocity>();
+            view.AddComponent(e, new SimVelocity { Linear = new Vector3(7, 0f, 0f) });   // the module adds a row of a type outside its mask
             Assert.True(view.MemoryFootprint().Native > 0);
             provider.ReleaseView(view);
 
@@ -93,7 +96,7 @@ namespace Fdp.ModuleHost.Tests
             var again = (EntityRepository)provider.AcquireView();
             Assert.False(again.IsAlive(e));
             Assert.Equal(0, again.EntityCount);
-            Assert.False(again.HasComponent<RVel>(e));
+            Assert.False(again.HasComponent<SimVelocity>(e));
             provider.ReleaseView(again);
         }
 
@@ -107,21 +110,21 @@ namespace Fdp.ModuleHost.Tests
         {
             var (live, e, mask) = World();
             using var _ = live;
-            uint v1 = live.GlobalVersion;                         // RPos written at v1
+            uint v1 = live.GlobalVersion;                         // SimTransform written at v1
             live.Tick();
             var other = live.CreateEntity();
-            live.AddComponent(other, new RVel { X = 3 });        // something else moves the clock on
+            live.AddComponent(other, new SimVelocity { Linear = new Vector3(3, 0f, 0f) });        // something else moves the clock on
             using var provider = new OnDemandProvider(live, new EventAccumulator(), mask, null, 1);
 
             var view = (EntityRepository)provider.AcquireView();
-            Assert.Equal(1, view.GetComponentRO<RPos>(e).X);
+            Assert.Equal(1f, view.GetComponentRO<SimTransform>(e).Position.X);
             provider.ReleaseView(view);
 
             live.ResetGlobalVersion(v1);                          // the clock set back …
-            live.GetComponentRW<RPos>(e).X = 42;                  // … and the chunk rewritten at the SAME version the snapshot holds
+            live.GetComponentRW<SimTransform>(e).Position.X = 42;                  // … and the chunk rewritten at the SAME version the snapshot holds
             live.ResetGlobalVersion(v1 + 5);
             var again = (EntityRepository)provider.AcquireView();
-            Assert.Equal(42, again.GetComponentRO<RPos>(e).X);
+            Assert.Equal(42f, again.GetComponentRO<SimTransform>(e).Position.X);
             provider.ReleaseView(again);
         }
 
@@ -132,15 +135,15 @@ namespace Fdp.ModuleHost.Tests
         {
             var (live, e, mask) = World();
             using var _ = live;
-            live.Tick();                                          // RPos was written BEFORE the version the snapshot syncs at
+            live.Tick();                                          // SimTransform was written BEFORE the version the snapshot syncs at
             using var provider = new OnDemandProvider(live, new EventAccumulator(), mask, null, 1);
             var view = (EntityRepository)provider.AcquireView();
             provider.ReleaseView(view);
             // behind the version stamp's back (a test seam: no writer does this) — a skipped chunk keeps it, a copied one loses it
-            unsafe { ((RPos*)view.GetTable<RPos>(false).GetRawPointer(e.Index))->X = 77; }
+            unsafe { ((SimTransform*)view.GetTable<SimTransform>(false).GetRawPointer(e.Index))->Position.X = 77; }
             live.Tick();
             var again = (EntityRepository)provider.AcquireView();
-            Assert.Equal(77, again.GetComponentRO<RPos>(e).X);
+            Assert.Equal(77f, again.GetComponentRO<SimTransform>(e).Position.X);
             provider.ReleaseView(again);
         }
 
@@ -151,7 +154,7 @@ namespace Fdp.ModuleHost.Tests
         [Fact]
         public void M4_NeedsCloneAnswersWhileTheRegistryIsLocked()
         {
-            int id = ComponentType<RPos>.ID;
+            int id = ComponentType<SimTransform>.ID;
             var lockObj = typeof(ComponentTypeRegistry).GetField("_lock", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
             using var held = new ManualResetEventSlim(false);
             using var release = new ManualResetEventSlim(false);

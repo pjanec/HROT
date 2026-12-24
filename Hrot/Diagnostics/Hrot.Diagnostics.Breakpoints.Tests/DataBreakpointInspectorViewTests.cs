@@ -1,4 +1,5 @@
 using Fdp.Core;
+using Fdp.Toolkit.Combat.Components;
 using Fdp.ModuleHost.Abstractions;
 using Hrot.Blueprints.Core.Debug;
 using Hrot.Diagnostics.Breakpoints;
@@ -27,17 +28,17 @@ public sealed class DataBreakpointInspectorViewTests
 
         var liveRepo        = new EntityRepository();
         var preTickSnapshot = new EntityRepository();
-        liveRepo.RegisterComponent<TestHealthP3>();
-        preTickSnapshot.RegisterComponent<TestHealthP3>();
+        liveRepo.RegisterComponent<Health>();
+        preTickSnapshot.RegisterComponent<Health>();
 
         var entity = liveRepo.CreateEntity();
-        liveRepo.AddComponent(entity, new TestHealthP3 { Value = 100f });
+        liveRepo.AddComponent(entity, new Health { Current = 100f });
         preTickSnapshot.SyncFrom(liveRepo);
 
         // Advance global version so GetComponentRW detects the dirty chunk.
         liveRepo.Tick();
-        ref var h = ref liveRepo.GetComponentRW<TestHealthP3>(entity);
-        h.Value = 50f;
+        ref var h = ref liveRepo.GetComponentRW<Health>(entity);
+        h.Current = 50f;
 
         var tc               = new MockDebugTimeController();
         var snapshotProvider = new DebugSnapshotProvider(preTickSnapshot);
@@ -66,8 +67,8 @@ public sealed class DataBreakpointInspectorViewTests
 
         Assert.True(manager.IsPaused);
         var view = manager.ActiveView;
-        ref readonly var comp = ref view.GetComponentRO<TestHealthP3>(entity);
-        Assert.Equal(100f, comp.Value);
+        ref readonly var comp = ref view.GetComponentRO<Health>(entity);
+        Assert.Equal(100f, comp.Current);
     }
 
     /// <summary>
@@ -82,7 +83,7 @@ public sealed class DataBreakpointInspectorViewTests
 
         Assert.False(manager.IsPaused);
         var view = manager.ActiveView;
-        ref readonly var comp = ref view.GetComponentRO<TestHealthP3>(entity);
-        Assert.Equal(50f, comp.Value);
+        ref readonly var comp = ref view.GetComponentRO<Health>(entity);
+        Assert.Equal(50f, comp.Current);
     }
 }

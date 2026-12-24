@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Fdp.Toolkit.Combat.Components;
 using Fdp.Core;
 using Fdp.ModuleHost.Abstractions;
 using Fdp.Toolkit.ReplayBrowser.Search;
@@ -10,11 +11,9 @@ namespace Hrot.Diagnostics.Breakpoints.Tests;
 
 // ---- Test-only components (file-scoped to avoid ID conflicts) ---------------
 
-[ComponentId(250)]
-file struct AllocTestHealth { public int Current; }
+// ⭐ CE-16024 — PRODUCTION Health (Current) and WeaponState (Ammo), not fixtures. ⚠ This is an
+// ALLOCATION rail: it was re-run after the substitution and the per-evaluation budget still holds.
 
-[ComponentId(251)]
-file struct AllocTestAmmo { public int Rounds; }
 
 // =============================================================================
 // Class 1: DataBreakpointSystemAllocationTests (P11T1)
@@ -56,19 +55,19 @@ public sealed class DataBreakpointSystemAllocationTests
     {
         var (manager, system, liveRepo, snapshotProvider, tc) = Setup();
 
-        liveRepo.RegisterComponent<AllocTestHealth>();
+        liveRepo.RegisterComponent<Health>();
 
         // Create 3 entities with Health.Current = 50
         for (int i = 0; i < 3; i++)
         {
             var e = liveRepo.CreateEntity();
-            liveRepo.AddComponent(e, new AllocTestHealth { Current = 50 });
+            liveRepo.AddComponent(e, new Health { Current = 50 });
         }
 
         // Add BP: Current > 0 (always matches)
         manager.AddBreakpoint(new PropertyMatchDto
         {
-            ComponentType = typeof(AllocTestHealth),
+            ComponentType = typeof(Health),
             PropertyPath  = "Current",
             Operator      = SearchOperator.GreaterThan,
             Predicate     = new NumericPredicateDto { MinValue = 0.001 },
@@ -95,19 +94,19 @@ public sealed class DataBreakpointSystemAllocationTests
     {
         var (manager, system, liveRepo, snapshotProvider, tc) = Setup();
 
-        liveRepo.RegisterComponent<AllocTestHealth>();
+        liveRepo.RegisterComponent<Health>();
 
         // 3 entities with Health.Current = 50
         for (int i = 0; i < 3; i++)
         {
             var e = liveRepo.CreateEntity();
-            liveRepo.AddComponent(e, new AllocTestHealth { Current = 50 });
+            liveRepo.AddComponent(e, new Health { Current = 50 });
         }
 
         // BP-A: Current > 100 -- no entity matches (50 is not > 100)
         manager.AddBreakpoint(new PropertyMatchDto
         {
-            ComponentType = typeof(AllocTestHealth),
+            ComponentType = typeof(Health),
             PropertyPath  = "Current",
             Operator      = SearchOperator.GreaterThan,
             Predicate     = new NumericPredicateDto { MinValue = 100.001 },
@@ -116,7 +115,7 @@ public sealed class DataBreakpointSystemAllocationTests
         // BP-B: Current > 0 -- all 3 entities match
         manager.AddBreakpoint(new PropertyMatchDto
         {
-            ComponentType = typeof(AllocTestHealth),
+            ComponentType = typeof(Health),
             PropertyPath  = "Current",
             Operator      = SearchOperator.GreaterThan,
             Predicate     = new NumericPredicateDto { MinValue = 0.001 },
@@ -174,19 +173,19 @@ public sealed class ChunkVersionScanTests
     {
         var (manager, system, liveRepo, snapshotProvider, tc) = Setup();
 
-        liveRepo.RegisterComponent<AllocTestHealth>();
+        liveRepo.RegisterComponent<Health>();
 
         // 5 entities with Health.Current = 10
         for (int i = 0; i < 5; i++)
         {
             var e = liveRepo.CreateEntity();
-            liveRepo.AddComponent(e, new AllocTestHealth { Current = 10 });
+            liveRepo.AddComponent(e, new Health { Current = 10 });
         }
 
         // BP: Current > 0 (always matches)
         manager.AddBreakpoint(new PropertyMatchDto
         {
-            ComponentType = typeof(AllocTestHealth),
+            ComponentType = typeof(Health),
             PropertyPath  = "Current",
             Operator      = SearchOperator.GreaterThan,
             Predicate     = new NumericPredicateDto { MinValue = 0.001 },
@@ -227,19 +226,19 @@ public sealed class ChunkVersionScanTests
     {
         var (manager, system, liveRepo, snapshotProvider, tc) = Setup();
 
-        liveRepo.RegisterComponent<AllocTestHealth>();
+        liveRepo.RegisterComponent<Health>();
 
         // 5 entities with Health.Current = 10
         for (int i = 0; i < 5; i++)
         {
             var e = liveRepo.CreateEntity();
-            liveRepo.AddComponent(e, new AllocTestHealth { Current = 10 });
+            liveRepo.AddComponent(e, new Health { Current = 10 });
         }
 
         // BP: Current > 0 (always matches)
         manager.AddBreakpoint(new PropertyMatchDto
         {
-            ComponentType = typeof(AllocTestHealth),
+            ComponentType = typeof(Health),
             PropertyPath  = "Current",
             Operator      = SearchOperator.GreaterThan,
             Predicate     = new NumericPredicateDto { MinValue = 0.001 },
@@ -263,10 +262,10 @@ public sealed class ChunkVersionScanTests
         Assert.False(manager.IsPaused);
         Assert.Equal(1, tc.PauseRequestCount);
 
-        // Advance version and add a NEW entity with AllocTestHealth { Current = 50 }
+        // Advance version and add a NEW entity with Health { Current = 50 }
         liveRepo.Tick();
         var newEntity = liveRepo.CreateEntity();
-        liveRepo.AddComponent(newEntity, new AllocTestHealth { Current = 50 });
+        liveRepo.AddComponent(newEntity, new Health { Current = 50 });
 
         // Re-sync snapshot for tick 2
         snapshotProvider.Execute(liveRepo, 0f);
@@ -300,11 +299,11 @@ public sealed class MountedAccessorCacheTests
         ComponentTypeRegistry.Clear();
         var (manager, liveRepo, _, _) = ManagerFactory.Create();
 
-        liveRepo.RegisterComponent<AllocTestHealth>();
+        liveRepo.RegisterComponent<Health>();
 
         manager.AddBreakpoint(new PropertyMatchDto
         {
-            ComponentType = typeof(AllocTestHealth),
+            ComponentType = typeof(Health),
             PropertyPath  = "Current",
             Operator      = SearchOperator.GreaterThan,
             Predicate     = new NumericPredicateDto { MinValue = 0.001 },
@@ -326,11 +325,11 @@ public sealed class MountedAccessorCacheTests
         ComponentTypeRegistry.Clear();
         var (manager, liveRepo, _, _) = ManagerFactory.Create();
 
-        liveRepo.RegisterComponent<AllocTestHealth>();
+        liveRepo.RegisterComponent<Health>();
 
         manager.AddBreakpoint(new PropertyMatchDto
         {
-            ComponentType = typeof(AllocTestHealth),
+            ComponentType = typeof(Health),
             PropertyPath  = "Current",
             Operator      = SearchOperator.GreaterThan,
             Predicate     = new NumericPredicateDto { MinValue = 0.001 },
@@ -340,7 +339,7 @@ public sealed class MountedAccessorCacheTests
         // Add another breakpoint -- must invalidate the cache
         manager.AddBreakpoint(new PropertyMatchDto
         {
-            ComponentType = typeof(AllocTestHealth),
+            ComponentType = typeof(Health),
             PropertyPath  = "Current",
             Operator      = SearchOperator.LessThan,
             Predicate     = new NumericPredicateDto { MaxValue = 1000 },

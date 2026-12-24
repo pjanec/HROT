@@ -12,6 +12,10 @@ namespace Fdp.ModuleHost.Tests
 {
     public class ReactiveSchedulingTests
     {
+        // ⭐ CE-16024 — PRODUCTION components, not fixtures (SimTransform).
+        //   Nothing here reads a component NAME or asserts a literal id: the id is taken through
+        //   ComponentType<T>.ID / ComponentTypeRegistry.GetId, which is R-16000's own pattern and
+        //   works the same for a production type.
         [TickMode(TickPolicy.EveryFrame)]
         class MockModule : IEcsModule
         {
@@ -65,8 +69,6 @@ namespace Fdp.ModuleHost.Tests
         [EventId(2001)]
         struct TestEvent { public int X; }
 
-        [ComponentId(19)]
-        struct TestComponent { public int X; }
 
         [Fact]
         public void ShouldRun_Interval_RespectsTime()
@@ -140,7 +142,7 @@ namespace Fdp.ModuleHost.Tests
         public void ShouldRun_OnComponentChange_TriggersOnlyWhenChanged()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<TestComponent>();
+            repo.RegisterComponent<SimTransform>();
             var accumulator = new EventAccumulator();
             using var kernel = new ModuleHostKernel(repo, accumulator);
 
@@ -148,7 +150,7 @@ namespace Fdp.ModuleHost.Tests
             { 
                  Policy = ExecutionPolicy.Synchronous().WithFrequency(1)
             };
-            module.TriggersComponents.Add(typeof(TestComponent));
+            module.TriggersComponents.Add(typeof(SimTransform));
             
             kernel.RegisterModule(module);
             kernel.InitializeForTest();
@@ -159,7 +161,7 @@ namespace Fdp.ModuleHost.Tests
 
             // 2. Modify Component
             var e = repo.CreateEntity();
-            repo.SetComponent(e, new TestComponent{ X = 10 });
+            repo.SetComponent(e, new SimTransform { Position = new WorldPoint(10, 0f, 0f) });
             
             // Run Update
             kernel.Update(0.1f);
@@ -175,7 +177,7 @@ namespace Fdp.ModuleHost.Tests
         public async Task ReactiveScheduling_AsyncModule_TracksVersionCorrectly()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<TestComponent>();
+            repo.RegisterComponent<SimTransform>();
             var accumulator = new EventAccumulator();
             using var kernel = new ModuleHostKernel(repo, accumulator);
 
@@ -184,18 +186,18 @@ namespace Fdp.ModuleHost.Tests
                 Policy = ExecutionPolicy.SlowBackground(1),
                 TaskDuration = TimeSpan.FromMilliseconds(50) 
             };
-            asyncModule.TriggersComponents.Add(typeof(TestComponent));
+            asyncModule.TriggersComponents.Add(typeof(SimTransform));
             
             kernel.RegisterModule(asyncModule);
             kernel.InitializeForTest();
             
             // Frame 1: Trigger module
             var e = repo.CreateEntity();
-            repo.SetComponent(e, new TestComponent { X = 1 });
+            repo.SetComponent(e, new SimTransform { Position = new WorldPoint(1, 0f, 0f) });
             kernel.Update(0.016f);
             
             // Frame 2: Module still running, NEW change happens
-            repo.SetComponent(e, new TestComponent { X = 2 });
+            repo.SetComponent(e, new SimTransform { Position = new WorldPoint(2, 0f, 0f) });
             kernel.Update(0.016f);
             
             // Wait for task (Run 1)

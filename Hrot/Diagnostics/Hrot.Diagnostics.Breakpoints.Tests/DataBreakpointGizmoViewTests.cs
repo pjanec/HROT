@@ -1,4 +1,5 @@
 using StructEdit.Reflection;
+using Fdp.Toolkit.Combat.Components;
 using System;
 using System.Numerics;
 using Fdp.Core;
@@ -15,8 +16,7 @@ namespace Hrot.Diagnostics.Breakpoints.Tests;
 // ---- Test-only ECS component (ID 213) for P3T1 ---------------------------
 
 /// <summary>Test component for gizmo view routing tests (ID 213).</summary>
-[ComponentId(213)]
-internal struct TestHealthP3 { public float Value; }
+// ⭐ CE-16024 — the PRODUCTION Health (float Current / Max), not a fixture. "Value" -> "Current".
 
 // ---------------------------------------------------------------------------
 // DataBreakpointGizmoViewTests  (UBP-P3T1)
