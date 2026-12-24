@@ -20,6 +20,10 @@ namespace Fdp.Toolkit.Navigation
         public const int Ladder = 8;
         /// <summary>⭐ <c>CE-3615</c> (underground D3, §7.6a) — an off-mesh LIFT link between two stops of a lift car (<see cref="LiftLinks"/>): OPEN to every man (as a ladder), crossed by the ride (<see cref="TraversalKind.Lift"/>).</summary>
         public const int Lift = 16;
+        /// <summary>⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R2 / R3) — a SHORE link (climb out of the water onto a steep bank, drop in off it; baked by S-2):
+        /// closed to every filter but one that MAY SWIM (<see cref="NavLayerSelection.WaterModifier"/> — <c>DoorAwareQueryFilter.WithWater</c> opens it with the water). Reserved now so the
+        /// filter's water include already covers it.</summary>
+        public const int Shore = 32;
     }
 
     /// <summary>

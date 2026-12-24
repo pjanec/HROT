@@ -109,14 +109,17 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
 
         // ⭐ CE-3721 — one filter per combination of open link families (Jump 2 | Climb 4 | Ladder 8), made on the first ask, and its per-thread working copy
         // ⭐ CE-3615 — 32: one slot per combination of the FIVE link families (Jump · Climb · Ladder · Lift; Walk never opened here)
-        private readonly DoorAwareQueryFilter?[] _byLinks = new DoorAwareQueryFilter?[32];
-        private readonly ThreadLocal<DoorAwareQueryFilter>?[] _workingByLinks = new ThreadLocal<DoorAwareQueryFilter>?[32];
+        // ⭐ CE-3824 — 64: one more bit (WaterBit) for a move that MAY SWIM — the water is its own include field, composed with the link families
+        private readonly DoorAwareQueryFilter?[] _byLinks = new DoorAwareQueryFilter?[64];
+        private readonly ThreadLocal<DoorAwareQueryFilter>?[] _workingByLinks = new ThreadLocal<DoorAwareQueryFilter>?[64];
+        private const int WaterBit = 32;   // above every NavPolyFlags link family (Jump 2 · Climb 4 · Ladder 8 · Lift 16); ⛔ not Shore (32): the slot index is ours
         private DoorAwareQueryFilter MakeLinksFilter(int links)
         {
             lock (_byLinks)
             {
                 if (_byLinks[links] is { } made) return made;
-                var f = Filter.WithLinks(links);
+                var f = Filter.WithLinks(links & (WaterBit - 1));
+                if ((links & WaterBit) != 0) f = f.WithWater();   // ⭐ CE-3824
                 _workingByLinks[links] = new ThreadLocal<DoorAwareQueryFilter>(() => f.WorkingCopy());
                 Volatile.Write(ref _byLinks[links], f);
                 return f;
@@ -136,6 +139,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
             // ⭐ CE-4623 AB-6 — a JUMPER (always on the infantry layer, never tracked, no woods factor): the filter that includes the jump links
             // ⭐ CE-3721 — the link families the mask OPENS (Jump for a jumper, Climb for a man allowed to climb — CE-13037 —, Ladder for every person): one filter per combination
             int links = NavLayerSelection.LinkFlagsOf(layerMask);
+            if (NavLayerSelection.MaySwim(layerMask)) links |= WaterBit;   // ⭐⭐ CE-3824 (R3) — the move MAY SWIM: the band's water opens (its own include, composed with the links)
             if (links != 0)
             {
                 var linked = Volatile.Read(ref _byLinks[links]) ?? MakeLinksFilter(links);
@@ -433,7 +437,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
         {
             if (((uint)snap.Masks[li] & layerMask) == 0) continue;
             var ls = snap.States[li];
-            var status = FindNearestPoly(ls.Query, rc, extents, ls.Filter, out long r, out RcVec3f np);
+            var status = FindNearestPoly(ls.Query, rc, extents, PositionFilter(ls, layerMask), out long r, out RcVec3f np);   // ⭐ CE-3824
             if (status.Succeeded() && r != 0) { snapped = ToVector3(np); return true; }
         }
         snapped = position;
@@ -506,10 +510,10 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
 
             // FindPolysAroundCircle gives all polygons within radius.
             ls.Query.FindPolysAroundCircle(
-                startRef:     FindNearestPolyRef(ls, rc),
+                startRef:     FindNearestPolyRef(ls, rc, layerMask),
                 centerPos:    rc,
                 radius:       radius,
-                filter:       ls.Filter,
+                filter:       PositionFilter(ls, layerMask),   // ⭐ CE-3824
                 resultRef:    refs.AsSpan(),
                 resultParent: parents.AsSpan(),
                 resultCost:   costs.AsSpan(),
@@ -689,6 +693,9 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
     /// </summary>
     public const int MaxSearchIterations = 20_000;
 
+    /// <summary>⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §4 ③) — the A* expansions of THIS thread's last bounded search (against <see cref="MaxSearchIterations"/>): the rail reads a 600 m crossing's.</summary>
+    [ThreadStatic] public static int LastSearchIterations;
+
     /// <summary>
     /// The A* toward <paramref name="endRef"/>, capped at <paramref name="maxIterations"/> expansions: ⭐ <c>CE-3427</c> — on THIS thread's
     /// <see cref="CircleSearch"/> (Detour's <c>FindPath</c> rules on reused arrays; DotRecast's node pool allocated 88 B per node per query),
@@ -702,6 +709,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
         var search = t_search ??= new CircleSearch(MaxCirclePolys);
         float hScale = filter is DoorAwareQueryFilter daf ? daf.HeuristicScale : 1f;   // ⭐ CE-13016 (TR-3) — admissible under a factor below 1
         int last = search.RunAStar(query.GetAttachedNavMesh(), startRef, startPos, endRef, endPos, filter, maxIterations, out bool reached, out bool capped, hScale);
+        LastSearchIterations = search.LastIterations;   // ⭐ CE-3824
         if (last < 0) return DtStatus.DT_FAILURE;
         Fdp.Toolkit.Diagnostics.QueryTimings.Add(S_Iterations, search.Count);
         if (capped) Fdp.Toolkit.Diagnostics.QueryTimings.Add(S_Capped, 1);   // the cap answered: a partial path
@@ -815,7 +823,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
             if (((uint)snap.Masks[li] & layerMask) == 0) continue;
             var ls = snap.States[li];
 
-            var status = FindNearestPoly(ls.Query, rc, ls.Filter, out long nearestRef, out RcVec3f np);
+            var status = FindNearestPoly(ls.Query, rc, PositionFilter(ls, layerMask), out long nearestRef, out RcVec3f np);   // ⭐ CE-3824
 
             if (status.Succeeded() && nearestRef != 0)
             {
@@ -834,11 +842,18 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
     /// Returns the nearest polygon reference or 0 if not found.
     /// Used internally for sampling.
     /// </summary>
-    private static long FindNearestPolyRef(LayerState ls, RcVec3f pos)
+    private static long FindNearestPolyRef(LayerState ls, RcVec3f pos, uint layerMask = 0u)
     {
-        FindNearestPoly(ls.Query, pos, ls.Filter, out long r, out _);
+        FindNearestPoly(ls.Query, pos, PositionFilter(ls, layerMask), out long r, out _);
         return r;
     }
+
+    /// <summary>
+    /// ⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R3) — the filter a POSITION query (is it walkable, project onto the mesh, sample round a point) uses: the layer's own
+    /// (the shore band's water closed — what EQS, placement and cover ask with) unless the mask MAY SWIM, then the mask's (the water open). ⛔ No other modifier changes a position query (as before).
+    /// </summary>
+    private static DoorAwareQueryFilter PositionFilter(LayerState ls, uint layerMask)
+        => NavLayerSelection.MaySwim(layerMask) ? ls.FilterFor(null, layerMask) : ls.Filter;
 
     // ── Coordinate helpers ───────────────────────────────────────────────────
 

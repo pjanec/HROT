@@ -543,6 +543,18 @@ namespace Fdp.Toolkit.Behavior
         public static Vector3 BoardingPoint(EntityRepository repo, Entity vehicle) => DismountPoint(repo, vehicle, 0, 1);
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R3 ②) — the layer-mask bit a walk to board <paramref name="vehicle"/> carries: <see cref="Fdp.Toolkit.Navigation.NavLayerSelection.WaterModifier"/>
+        /// when the vessel stands IN the water (its position under a water polygon) — a boarding there may swim to it (an SOP embark to a boat in the band still works); 0 otherwise.
+        /// </summary>
+        public static uint BoardingWaterMask(EntityRepository repo, Entity vehicle)
+        {
+            if (!repo.IsAlive(vehicle) || !Has<SimTransform>(repo, vehicle)) return 0u;
+            if (!repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() || repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is not { } terrain) return 0u;
+            var p = repo.GetComponentRO<SimTransform>(vehicle).Position;
+            return Fdp.Toolkit.Terrain.TerrainWater.Of(terrain).Contains(new Vector2(p.X, p.Y)) ? Fdp.Toolkit.Navigation.NavLayerSelection.WaterModifier : 0u;
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-1056</c> I-2d — how close (to the vehicle's centre) a soldier must be to board: the boarding point's distance plus
         /// <see cref="BoardingSlack"/>, so <c>EmbarkExecutor</c>'s range test agrees with where the walk stops (its 3 m default is
         /// shorter than the boarding point of any hull over 0.5 m).

@@ -36,6 +36,21 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>Whether a man at <paramref name="p"/> is out of his depth.</summary>
         public static bool Deep(TerrainWorld world, TerrainWater water, Vector2 p) => water.DepthAt(world, p) > DeepM;
 
+        /// <summary>⭐ CE-3753 / ⭐ CE-3824 (DESIGN_Swimmers_On_The_Navmesh §9 T2) — how far above the still water a body must stand to be on a DECK over it (m); at the surface or below it, he is IN the water.</summary>
+        public const float DeckClearanceM = 0.1f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §9 T2) — is a PERSON at <paramref name="at"/> in the water (not merely over it)? Under a water polygon AND no higher
+        /// than its level + <see cref="DeckClearanceM"/> — ⛔ a man standing on a deck over the open sea is NOT in the water (the 2-D test walked him overboard). The caller adds "not aboard"
+        /// where it knows it (a frame's floor, the <c>Aboard</c> mark). Allocation-free.
+        /// </summary>
+        public static bool InTheWater(TerrainWorld world, TerrainWater water, Vector3 at)
+        {
+            var p = new Vector2(at.X, at.Y);
+            if (water.At(p) is not { } body) return false;
+            return at.Z <= TerrainWater.LevelOf(world, body) + DeckClearanceM;
+        }
+
         /// <summary>Whether <paramref name="e"/> is swimming now (its muscle marked it).</summary>
         public static bool IsSwimming(EntityRepository repo, Entity e)
             => repo.IsComponentTypeRegistered<StanceStatus>() && repo.HasComponent<StanceStatus>(e) && repo.GetComponentRO<StanceStatus>(e).Swimming != 0;

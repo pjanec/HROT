@@ -80,6 +80,8 @@ namespace Hrot.AI.Behaviors.Brains
             public float ArrivalRadius;
             /// <summary>⭐ CE-3130 — the actor's road use for this move (R-230); Unspecified ⇒ by the unit's class.</summary>
             public RoadUse RoadUse;
+            /// <summary>⭐ CE-3824 — 1: an explicit swim / ford order (the move may cross the shore band's water). In the padding after <see cref="RoadUse"/>: the size is unchanged.</summary>
+            public byte Ford;
             /// <summary>⭐ CE-16000 — the network id of the vehicle X / Y / <see cref="Z"/> are a place on (0 = the world).</summary>
             public int OnVehicle;
             /// <summary>⭐ CE-16000 — the place's height in the vehicle's frame (read only with <see cref="OnVehicle"/>).</summary>
@@ -191,6 +193,7 @@ namespace Hrot.AI.Behaviors.Brains
                 X = authored.Location.Local.X,
                 Y = authored.Location.Local.Y,
                 RoadUse = authored.RoadUse,   // CE-3130
+                Ford = authored.Ford ? (byte)1 : (byte)0,   // ⭐ CE-3824
                 OnVehicle = authored.On.IsNone ? 0 : authored.On.Ref.NetworkId,   // ⭐ CE-16000
                 Z = authored.Location.Local.Z,
             };
@@ -321,7 +324,8 @@ namespace Hrot.AI.Behaviors.Brains
         public static NodeStatus Action_WriteMoveToChannel(ref MoveToLocationParams p, Entity self, EntityRepository world)
             // blueprint-authored 2-D destination: its height is not given — ⭐ CE-1035 Q0b (R-252): the motion side puts it on the surface
             => p.OnVehicle != 0 ? LocomotionMoveTo.WalkAboard(world, self, p.OnVehicle, new Vector3(p.X, p.Y, p.Z), p.Speed, p.ArrivalRadius)   // ⭐ CE-16000 — a place on a vehicle
-            : WriteMoveTo(world, self, p.X, p.Y, new Vector3(p.X, p.Y, 0f), onSurface: true, p.Speed, p.ArrivalRadius, p.RoadUse);
+            : WriteMoveTo(world, self, p.X, p.Y, new Vector3(p.X, p.Y, 0f), onSurface: true, p.Speed, p.ArrivalRadius, p.RoadUse,
+                          layerMask: p.Ford != 0 ? Fdp.Toolkit.Navigation.NavLayerSelection.WaterModifier : 0u);   // ⭐ CE-3824 (R3 ①) — a ford order may swim
 
         /// <summary>
         /// ⭐ <c>CE-3710</c> — BTree action node for an ORDER's move (<c>PersonMove</c> / <c>PlatformMove</c>): as <see cref="Action_WriteMoveToChannel"/>, but the order's
@@ -350,7 +354,7 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>The ONE MoveTo channel write (the blueprint MoveTo node and the order move): activation, the executor's terminal status, the params.</summary>
-        private static NodeStatus WriteMoveTo(EntityRepository world, Entity self, float x, float y, Vector3 destination, bool onSurface, float speed, float arrivalRadius, RoadUse roadUse)
+        private static NodeStatus WriteMoveTo(EntityRepository world, Entity self, float x, float y, Vector3 destination, bool onSurface, float speed, float arrivalRadius, RoadUse roadUse, uint layerMask = 0u)
         {
             if (!world.HasComponent<LocomotionChannel>(self))
             {
@@ -391,6 +395,7 @@ namespace Hrot.AI.Behaviors.Brains
                 ArrivalRadius = arrivalRadius,
                 Speed        = speed,
                 RoadUse      = roadUse,   // ⭐ CE-3130 — packed into Flags bits 5–7
+                LayerMask    = layerMask, // ⭐ CE-3824 — a ford order's WaterModifier (0 = the mover's own)
             });
 
             return NodeStatus.Running;
