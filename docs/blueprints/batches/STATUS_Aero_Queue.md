@@ -44,3 +44,11 @@ saw it would pass either way, deleted it.
 ✅ 525/525 brain suites · 154/154 mine · ReAnchor red-proved.
 ⭐ **Tracker corrected**: CE-14004 / CE-14005 / CE-14008 were built on `2026-12-23` but left ticked-OPEN — a bookkeeping miss of mine, caught by the user's question.
 ⏭ Next: CE-14024 (frame-relative handle) with CE-14013 (deck spotting), or CE-14010 (the deck-relative roll, measured to two lines in §25).
+
+## `2026-12-24` — CE-14024 slice 1 built (the frame-local claim)
+
+⭐ A claim on a carrier's deck is kept FRAME-LOCAL and posed when read, so it survives her sailing 60 m — the case the re-anchor provably cannot (§27.2).
+`AirfieldUse.RunwayOf` still hands back WORLD, so not one caller changed. 🔴 `EntityRef` was wrong here (a NETWORK id; `CoverClaim` is not replicated) —
+an instrumented probe caught it resolving to null; a plain `Entity` is correct. Red-proved; 526/526 brain + 136/136 mine.
+⚠ `design-digest.py --check` fails at the BASE commit too (233 docs without STATUS, 53 without INVENTORY) — pre-existing; this design is in neither list.
+⏭ Slice 2 (`ReturnToBaseState`), then slice 3 (CE-14013 deck spotting).
