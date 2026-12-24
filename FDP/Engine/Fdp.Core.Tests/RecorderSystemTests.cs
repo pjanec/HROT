@@ -1,4 +1,5 @@
 using System;
+using Fdp.Toolkit.Combat.Components;
 using System.IO;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
@@ -155,21 +156,21 @@ namespace Fdp.Tests
         {
             // Arrange
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>(); // Basic int component
+            repo.RegisterComponent<WeaponState>(); // Basic int component
             var recorder = new RecorderSystem();
             using var stream = new MemoryStream();
             using var writer = new BinaryWriter(stream);
             
             repo.Tick(); // V=2
             var e1 = repo.CreateEntity();
-            repo.AddComponent(e1, new IntComponent { Value = 123 });
+            repo.AddComponent(e1, new WeaponState { Ammo = 123 });
             
             // This set change tick to 2.
             
             repo.Tick(); // V=3
             // Modify component
-            ref IntComponent val = ref repo.GetComponentRW<IntComponent>(e1);
-            val.Value = 456;
+            ref WeaponState val = ref repo.GetComponentRW<WeaponState>(e1);
+            val.Ammo = 456;
             // Now change tick for chunk is 3.
             
             // Act

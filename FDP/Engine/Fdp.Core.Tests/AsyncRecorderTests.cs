@@ -1,4 +1,5 @@
 using System;
+using Fdp.Toolkit.Combat.Components;
 using System.Numerics;
 using System.IO;
 using System.Threading;
@@ -91,9 +92,9 @@ namespace Fdp.Tests
             // This is the specific fix for the "Silent Bug" mentioned by user
             
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             var e = repo.CreateEntity();
-            repo.AddComponent(e, new IntComponent { Value = 42 });
+            repo.AddComponent(e, new WeaponState { Ammo = 42 });
             
             using (var recorder = new AsyncRecorder(_testFilePath))
             {
@@ -159,9 +160,9 @@ namespace Fdp.Tests
         public void CaptureFrame_SwapsBuffersAndWritesAsync()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             var e = repo.CreateEntity();
-            repo.AddComponent(e, new IntComponent { Value = 42 });
+            repo.AddComponent(e, new WeaponState { Ammo = 42 });
             repo.Tick();
             
             using (var recorder = new AsyncRecorder(_testFilePath))
@@ -171,8 +172,8 @@ namespace Fdp.Tests
                 
                 // 2. Capture Frame 2 (Delta)
                 repo.Tick(); // V=2
-                ref IntComponent val = ref repo.GetComponentRW<IntComponent>(e);
-                val.Value = 100;
+                ref WeaponState val = ref repo.GetComponentRW<WeaponState>(e);
+                val.Ammo = 100;
                 
                 recorder.CaptureFrame(repo, repo.GlobalVersion - 1, DateTime.UtcNow.Ticks, blocking: true);
                 
@@ -193,7 +194,7 @@ namespace Fdp.Tests
             // But we can verify it doesn't crash.
             
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             
             using (var recorder = new AsyncRecorder(_testFilePath))
             {
@@ -202,7 +203,7 @@ namespace Fdp.Tests
                     repo.Tick();
                     // Create some garbage to write
                     var e = repo.CreateEntity();
-                    repo.AddComponent(e, new IntComponent { Value = i });
+                    repo.AddComponent(e, new WeaponState { Ammo = i });
                     
                     // Non-blocking capture
                     // Since we are running fast in memory, disk I/O should lag eventually or 
@@ -226,7 +227,7 @@ namespace Fdp.Tests
             // We use blocking=true to ensure correctness of logic first.
             
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             var e = repo.CreateEntity();
             
             using (var recorder = new AsyncRecorder(_testFilePath))
@@ -234,7 +235,7 @@ namespace Fdp.Tests
                 for (int i = 0; i < 10; i++)
                 {
                     repo.Tick();
-                    repo.SetUnmanagedComponent(e, new IntComponent { Value = i });
+                    repo.SetUnmanagedComponent(e, new WeaponState { Ammo = i });
                     recorder.CaptureKeyframe(repo, DateTime.UtcNow.Ticks, blocking: true);
                 }
             }
@@ -242,14 +243,14 @@ namespace Fdp.Tests
             // Read back
             using var reader = new RecordingReader(_testFilePath);
             using var playbackRepo = new EntityRepository();
-            playbackRepo.RegisterComponent<IntComponent>(); // Must register to read
+            playbackRepo.RegisterComponent<WeaponState>(); // Must register to read
             
             int framesRead = 0;
             while(reader.ReadNextFrame(playbackRepo))
             {
                 framesRead++;
                 // Check value
-                int val = playbackRepo.GetComponentRO<IntComponent>(e).Value;
+                int val = playbackRepo.GetComponentRO<WeaponState>(e).Ammo;
                 Assert.Equal(framesRead - 1, val);
             }
             Assert.Equal(10, framesRead);
@@ -260,7 +261,7 @@ namespace Fdp.Tests
         {
             // Test that dropped frames are correctly counted when I/O can't keep up
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             var e = repo.CreateEntity();
             
             AsyncRecorder recorder;
@@ -271,7 +272,7 @@ namespace Fdp.Tests
                 for (int i = 0; i < 50; i++)
                 {
                     repo.Tick();
-                    repo.SetUnmanagedComponent(e, new IntComponent { Value = i });
+                    repo.SetUnmanagedComponent(e, new WeaponState { Ammo = i });
                     
                     // Non-blocking - should eventually start dropping frames
                     recorder.CaptureFrame(repo, repo.GlobalVersion - 1, DateTime.UtcNow.Ticks, blocking: false);
@@ -297,7 +298,7 @@ namespace Fdp.Tests
         {
             // Test that blocking mode waits for previous frame completion and never drops
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             var e = repo.CreateEntity();
             
             AsyncRecorder recorder;
@@ -307,7 +308,7 @@ namespace Fdp.Tests
                 for (int i = 0; i < 10; i++)
                 {
                     repo.Tick();
-                    repo.SetUnmanagedComponent(e, new IntComponent { Value = i * 100 });
+                    repo.SetUnmanagedComponent(e, new WeaponState { Ammo = i * 100 });
                     
                     // Blocking mode - should never drop
                     recorder.CaptureFrame(repo, repo.GlobalVersion - 1, DateTime.UtcNow.Ticks, blocking: true);
@@ -324,7 +325,7 @@ namespace Fdp.Tests
         {
             // Test thread safety when multiple threads try to capture frames
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             var e = repo.CreateEntity();
             
             const int numThreads = 4;
@@ -350,7 +351,7 @@ namespace Fdp.Tests
                                 lock (repo) // Protect repo access
                                 {
                                     repo.Tick();
-                                    repo.SetUnmanagedComponent(e, new IntComponent { Value = threadId * 1000 + i });
+                                    repo.SetUnmanagedComponent(e, new WeaponState { Ammo = threadId * 1000 + i });
                                 }
                                 
                                 // This is where thread safety of AsyncRecorder is tested
@@ -389,7 +390,7 @@ namespace Fdp.Tests
         {
             // Test behavior when frame data exceeds buffer size
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             
             // Create many entities to generate large frame data
             const int entityCount = 10000; // This should create substantial data
@@ -397,7 +398,7 @@ namespace Fdp.Tests
             for (int i = 0; i < entityCount; i++)
             {
                 entities[i] = repo.CreateEntity();
-                repo.AddComponent(entities[i], new IntComponent { Value = i });
+                repo.AddComponent(entities[i], new WeaponState { Ammo = i });
             }
             
             using (var recorder = new AsyncRecorder(_testFilePath))
@@ -426,7 +427,7 @@ namespace Fdp.Tests
         {
             // Test that background thread errors are properly propagated
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             var e = repo.CreateEntity();
             
             // CE-2047 — a file under a directory that does not exist, on every host. ⛔ "Z:\\NonExistent\\Path\\file.fdp" is
@@ -440,7 +441,7 @@ namespace Fdp.Tests
                 {
                     // This should fail during initialization or first write
                     repo.Tick();
-                    repo.SetUnmanagedComponent(e, new IntComponent { Value = 42 });
+                    repo.SetUnmanagedComponent(e, new WeaponState { Ammo = 42 });
                     
                     recorder.CaptureFrame(repo, 0, DateTime.UtcNow.Ticks, blocking: false);
                     
@@ -466,7 +467,7 @@ namespace Fdp.Tests
         {
             // Test buffer swapping under high-frequency updates
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             var e = repo.CreateEntity();
             
             AsyncRecorder recorder;
@@ -476,7 +477,7 @@ namespace Fdp.Tests
                 for (int i = 0; i < 100; i++)
                 {
                     repo.Tick();
-                    repo.SetUnmanagedComponent(e, new IntComponent { Value = i });
+                    repo.SetUnmanagedComponent(e, new WeaponState { Ammo = i });
                     
                     // Alternate between blocking and non-blocking to test both paths
                     bool blocking = (i % 2 == 0);
@@ -492,7 +493,7 @@ namespace Fdp.Tests
             // Verify file integrity by reading back
             using var reader = new RecordingReader(_testFilePath);
             using var playbackRepo = new EntityRepository();
-            playbackRepo.RegisterComponent<IntComponent>();
+            playbackRepo.RegisterComponent<WeaponState>();
             
             int framesRead = 0;
             while (reader.ReadNextFrame(playbackRepo) && framesRead < 20) // Read first 20 frames
@@ -509,9 +510,9 @@ namespace Fdp.Tests
         {
             // Test that the hot path has minimal allocations
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             var e = repo.CreateEntity();
-            repo.AddComponent(e, new IntComponent { Value = 42 });
+            repo.AddComponent(e, new WeaponState { Ammo = 42 });
             
             using (var recorder = new AsyncRecorder(_testFilePath))
             {
@@ -538,7 +539,7 @@ namespace Fdp.Tests
                 for (int i = 0; i < 10; i++)
                 {
                     repo.Tick();
-                    repo.SetUnmanagedComponent(e, new IntComponent { Value = i });
+                    repo.SetUnmanagedComponent(e, new WeaponState { Ammo = i });
                     recorder.CaptureFrame(repo, repo.GlobalVersion - 1, DateTime.UtcNow.Ticks, blocking: true);
                 }
 

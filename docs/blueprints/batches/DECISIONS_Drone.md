@@ -11,6 +11,23 @@ related-designs:
 -->
 # DECISIONS — drone lane (newest first)
 
+## 6. `CE-18022` — the map pick hands the form a MAN, so the unit fan-out never runs from the UI. How should a person name a UNIT?
+
+**Status: SKIPPED — needs a decision (PROTOCOL §3). Measured by the TUTORIAL lane `2026-12-24` against drone's build; the root cause is verified, so this is only about which fix.**
+
+📐 **The measurement (theirs, in `tut-8a`, through the real UI):** *Crew & cargo ▸ Seats ▸ Put aboard…* ▸ click **A Team Leader** on the map ⇒ the carrier's `PassengerBuffer.Count` **2 → 3**, not 6: **one more MAN boarded**, A Team's other three did not, and no refusal was shown (from the seam's view one man fits).
+⇒ ⭐ **drone's unit arm is correct and unreachable from the only path a person has.** The rails pass because they hand the seam a UNIT directly; the gap is **upstream — what the pick gives it**.
+
+| option | | |
+|---|---|---|
+| ⭐⭐ **③ (drone's lean) — let the person NAME a unit**: offer it in the ORBAT / a list (its rows already publish their rectangles, CE-18021) rather than only by a map click | ⭐ it keeps *Put aboard…* meaning *"choose what goes aboard"*, and **boarding ONE man stays possible** | ⚠ UI work in a surface drone has not touched; ui's lane owns the ORBAT |
+| ⚠ **② — resolve a picked man UP to his unit** (the tutorial lane's cheapest) | ⭐ one small change where the pick is read; no new surface | ⛔⛔ **it silently changes what a click DOES**: clicking one man boards nine, and **single-man boarding is lost** — `tut-8a`'s own saved state (one man aboard), `nv-speedboat-to-beach` and `ua-air-assault` all rest on boarding individuals. ⇒ drone will not take it without a ruling |
+| ⚠ **④ — the pick ASKS** ("this man · his team · his squad") when the picked man belongs to a unit | ⭐ no behaviour is lost and the gesture stays honest | ⚠ the most UI work; a modal in a flow that has none today |
+| ⛔ **① — leave it** | ⭐ the seam is right for every non-UI caller | ⛔ CE-18022's point was that a PERSON can put a squad aboard; leaving it means the row's own purpose is unmet |
+
+⭐ **What drone would do on a ruling for ③ or ④:** nothing — ⛔ both are ui's surface. ⭐ On ②: one change at the pick site plus a rail that single-man boarding still works, and the three scenarios above re-run.
+⚠ **Blocked meanwhile:** `tut-8a` A1 stays red, and the tutorial's take now records *"clicking a man boards that man"* rather than teaching a gesture that does not do what it looks like.
+
 ## 5. `CE-8332` — a CGF brain has no spatial hash, so its optic sees through bodies. Give the brain the hash, move the trace, or make it fail loudly?
 
 ✅ **DECIDED `2026-12-24` by the user — NONE OF MY OPTIONS: the BRAIN MUST NOT TRACE SIGHT AT ALL.** 🔒 User, `2026-12-24`: *"brain shoudl not trace any sight, he needs to use EQS/sensor queries. only muscle has the necessary data structures"*.

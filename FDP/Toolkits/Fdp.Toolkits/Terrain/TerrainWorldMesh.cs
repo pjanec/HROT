@@ -432,6 +432,7 @@ namespace Fdp.Toolkit.Terrain
             float x0 = min.X + (ix * cell), y0 = min.Y + (iy * cell);
             float x1 = MathF.Min(x0 + cell, max.X), y1 = MathF.Min(y0 + cell, max.Y);
             if (excl.Excluded(new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f))) return;
+            if (excl.WaterCoversCell(x0, y0, x1, y1)) return;   // ⭐ CE-3851 — wholly under water: no ground, and no clipping needed to say so
 
             var p00 = new Vector3(x0, y0, world.GroundHeightAt(x0, y0)); var p10 = new Vector3(x1, y0, world.GroundHeightAt(x1, y0));
             var p11 = new Vector3(x1, y1, world.GroundHeightAt(x1, y1)); var p01 = new Vector3(x0, y1, world.GroundHeightAt(x0, y1));
@@ -497,7 +498,15 @@ namespace Fdp.Toolkit.Terrain
             private readonly List<(Vector2 Min, Vector2 Max, IReadOnlyList<Vector2> Poly)> _waterPolys = new();   // ⭐ CE-6614
             private Vector2[][] _waterTris = Array.Empty<Vector2[]>();                                             // ⭐ CE-3840 — each water triangle, CCW
             private Vector2[] _waterTriMin = Array.Empty<Vector2>(), _waterTriMax = Array.Empty<Vector2>();
-            private List<int>?[]? _waterBins;                                                                      // bin → the triangles whose box touches it
+            private List<int>?[]? _waterBins;
+            // ⭐⭐ CE-3851 — the water polygons' EDGES, binned. 📌 Binning the fan TRIANGLES (CE-3840) was not enough: PolygonMath.Triangulate ear-clips a big
+            //   ring into long slivers whose boxes overlap hugely — measured on coast, the sea's 200 triangles' boxes sum to ×40.5 the polygon's own box (one
+            //   covers 1.42 km², nearly the whole sea) — so EVERY bin held nearly every sliver and a cell far from any shore still subtracted the whole fan.
+            //   ⇒ coast's navmesh load stayed 21.8 s → 119.7 s for both layers, the gather ×86 (backend's CE-3851 probe).
+            // ⭐ The edges answer the only question that matters per cell: does a SHORELINE cross it? A cell no edge crosses is wholly wet or wholly dry, and
+            //   one point test settles which — no subtraction at all. Only the few cells a shoreline really crosses reach the clip.
+            private Vector2[] _edgeA = Array.Empty<Vector2>(), _edgeB = Array.Empty<Vector2>();
+            private List<int>?[]? _edgeBins;                                                                      // bin → the triangles whose box touches it
             [ThreadStatic] private static List<int>? _waterNear;                                                   // the per-call candidate list (bake time, one per thread)
             // ⭐ CE-3849 (backend, cross-lane) — the dedupe stamps are PER THREAD: one GroundBins is shared by the parallel tile gather, and instance stamps raced
             //   (a triangle stamped by another thread's call was skipped ⇒ the ground cut differed run to run: tile keys of two identical bakes disagreed)
@@ -575,6 +584,19 @@ namespace Fdp.Toolkit.Terrain
                     }
                 }
                 _waterTris = tris.ToArray(); _waterTriMin = mins.ToArray(); _waterTriMax = maxs.ToArray();
+                var ea = new List<Vector2>(); var eb = new List<Vector2>();
+                foreach (var (_, _, poly) in _waterPolys)
+                    for (int k = 0; k < poly.Count; k++) { ea.Add(poly[k]); eb.Add(poly[(k + 1) % poly.Count]); }
+                _edgeA = ea.ToArray(); _edgeB = eb.ToArray();
+                _edgeBins = new List<int>?[_nx * _ny];
+                for (int i = 0; i < _edgeA.Length; i++)
+                {
+                    var lo2 = Vector2.Min(_edgeA[i], _edgeB[i]); var hi2 = Vector2.Max(_edgeA[i], _edgeB[i]);
+                    int ex0 = Col(lo2.X), ex1 = Col(hi2.X), ey0 = Row(lo2.Y), ey1 = Row(hi2.Y);
+                    for (int y = ey0; y <= ey1; y++)
+                        for (int x = ex0; x <= ex1; x++)
+                            (_edgeBins[y * _nx + x] ??= new List<int>()).Add(i);
+                }
                 _waterBins = new List<int>?[_nx * _ny];
                 for (int i = 0; i < _waterTris.Length; i++)
                 {
@@ -584,6 +606,33 @@ namespace Fdp.Toolkit.Terrain
                             (_waterBins[y * _nx + x] ??= new List<int>()).Add(i);
                 }
             }
+
+            /// <summary>⭐⭐ CE-3851 — does a water polygon's EDGE meet the box (x0,y0)-(x1,y1)? Only then can the box be part wet and part dry.</summary>
+            private bool AWaterEdgeCrosses(float x0, float y0, float x1, float y1)
+            {
+                if (_edgeBins == null || _edgeA.Length == 0) return false;
+                int cx0 = Col(x0), cx1 = Col(x1), ry0 = Row(y0), ry1 = Row(y1);
+                for (int y = ry0; y <= ry1; y++)
+                    for (int x = cx0; x <= cx1; x++)
+                    {
+                        var bin = _edgeBins[y * _nx + x];
+                        if (bin == null) continue;
+                        foreach (int i in bin)
+                        {
+                            var lo2 = Vector2.Min(_edgeA[i], _edgeB[i]); var hi2 = Vector2.Max(_edgeA[i], _edgeB[i]);
+                            if (x1 >= lo2.X && x0 <= hi2.X && y1 >= lo2.Y && y0 <= hi2.Y) return true;
+                        }
+                    }
+                return false;
+            }
+
+            /// <summary>
+            /// ⭐⭐ <c>CE-3851</c> — is the whole cell UNDER WATER? True when no shoreline crosses it and its centre is wet ⇒ it has no ground at all and is
+            /// dropped without any clipping. ⛔ This is NOT the old centre rule (CE-6614): a cell a shoreline DOES cross never answers true here — it goes to
+            /// the clip and keeps its dry part. The centre is consulted only once the edges have said the cell is all of one kind.
+            /// </summary>
+            public bool WaterCoversCell(float x0, float y0, float x1, float y1)
+                => _edgeA.Length != 0 && !AWaterEdgeCrosses(x0, y0, x1, y1) && InWater(new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f));
 
             /// <summary>⭐ CE-3840 — the water triangles whose box meets (x0,y0)-(x1,y1), gathered from the bins (each at most once). Returns the count written into <paramref name="into"/>.</summary>
             private int WaterTrianglesNear(float x0, float y0, float x1, float y1, List<int> into)
@@ -660,8 +709,9 @@ namespace Fdp.Toolkit.Terrain
             {
                 for (int i = 0; i < _volumes.Length; i++)
                     if (x1 > _volumes[i].Min.X && x0 < _volumes[i].Max.X && y1 > _volumes[i].Min.Y && y0 < _volumes[i].Max.Y) return true;
-                // ⭐ CE-6614 / CE-3840 — water, asked of the BINNED triangles: a cell far from the shore touches none, whatever the sea's box
-                return WaterTrianglesNear(x0, y0, x1, y1, _waterNear ??= new List<int>()) > 0;
+                // ⭐ CE-6614 / CE-3851 — water CLIPS only where a shoreline crosses the cell; wholly wet cells are dropped by WaterCoversCell and wholly dry
+                //   ones are kept untouched, so the fan is subtracted for the few cells on the bank alone.
+                return AWaterEdgeCrosses(x0, y0, x1, y1);
             }
 
             /// <summary>
