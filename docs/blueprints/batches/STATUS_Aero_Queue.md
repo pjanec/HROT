@@ -268,3 +268,14 @@ a green CONTROL (`nv-carrier-heli-ride`, goal inside the grid) is worth more tha
 
 ### The carrier suite, all green
 `nv-carrier-heli-ride` · `nv-carrier-heli-land` · `nv-carrier-heli-launch` · `nv-carrier-plane-recovers` · `nv-carrier-plane-recovers-underway` · `nv-carrier-jet-launch` · `nv-carrier-jet-round-trip`
+
+## `2026-12-24` — ⚠ CE-14019 corrected: "reproduced" was too strong
+
+✅ The observation is real — twice, `git status` showed the committed `assets/terrain/coast/preview.jpg` deleted, restored with `git checkout --`.
+⛔ The trigger I named ("a scenario run deletes it") is **not supported**. Four probes today, all negative:
+① `scenario-regression.sh nv-carrier-heli-land` (coast) · ② the same with `assets/terrain/coast/` READ-ONLY — survives, the run still PASSES, nothing complains ·
+③ hand-driven `--mode all` + `POST /scenario/load/live` + kill · ④ the same + `POST /scenario/save` (ok:true).
+⇒ downgraded to **observed twice, trigger unknown**, with the four negatives recorded so nobody repeats them.
+🔒 **The lesson, for the second time today:** "it happened while I was doing X" is not "X does it". I wrote a mechanism into a tracker row from a correlation —
+exactly as I wrote "a regression I introduced" into CE-14030 — and both were corrected by the cheapest experiment: **try to make it happen on purpose.**
+⭐ A row claiming a TRIGGER names the command that reproduces it; if you cannot write that command, the row says *observed*, not *reproduced*.
