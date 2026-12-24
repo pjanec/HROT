@@ -320,3 +320,14 @@ motion model) and my 'it has no brain' (the GREEN scenario's helo has none eithe
 was changed on any of them**, but one wrong NOTE reached ui and was corrected.
 ⭐ **Next session: a COMPARISON table, not a fifth hypothesis** — both scenarios on the same clock (t 10/30/60/120/200) for `hasBrain`, `Aboard`, `phase`, position.
 The one measured difference standing: the red helo is **Aboard at spawn** (parked on her deck); the green one starts airborne.
+
+## `2026-12-24` (late) — CE-14032: the comparison table landed; the JET row is still VOID
+
+✅ **The table convicted my own feature test**: `nv-carrier-plane-recovers-underway`'s helo starts airborne 200 m out, lands at t 31 while she has barely moved, and
+sits — **no sortie, no return, no brain**. ⇒ it tests *"an aircraft lands on a deck"*, not *"recovers onto a ship under way"*. ui's original sentence was right and my
+correction of it was wrong; both are fixed in their note.
+⛔ **The jet row — the one case that demonstrably returns — did NOT measure**: `t` stayed 0.0, the sim never advanced, the run is void. Four failures on my
+hand-rolled probe tonight (HTTP 409, wrong entity key, wrong order params, dead sim).
+⭐ **Next session, do it the cheap way**: put the question in the SCENARIO (`expect` + `after`/`never`), which the harness runs correctly and proves it RAN
+(`steps`, `simEnd`); reach for `GET /entities/{id}/brain` only for the one column a scenario cannot express.
+⛔ **Nothing about the jet may be asserted from tonight's runs.**

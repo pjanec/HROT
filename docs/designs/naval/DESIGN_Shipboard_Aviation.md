@@ -2149,3 +2149,24 @@ and it bought mine.
 
 ⭐ Run the **same table** against `nv-carrier-jet-round-trip` — the one case that demonstrably returns. ⭐ Its `brain` / `Aboard` / `phase` columns at the moment
 its outbound move completes are the whole question: **something there starts a recovery, and in the helicopter cases nothing does.** ⛔ No code until that row exists.
+
+### 60.5 ⛔ The jet row is NOT measured — the probe went VOID, and the instrument is the problem
+
+📐 Attempted twice. ⛔ **`t` stayed at `0.0` for every sample** — the sim never advanced, so the run says **nothing** about the jet:
+
+```
+jet 1001 | the ONE case that demonstrably returns
+   0.0   1110.0    19.54    1         Idle  False   False     ← and 14 more identical samples
+```
+
+⚠ **Four failures on this hand-rolled probe in one evening**: an HTTP **409** on the load, the wrong entity key (`data` is a LIST), the wrong order params
+(`Location`/`Speed`, not `target`/`speed`), and now a **sim that never started**.
+
+| ⭐ the lesson for the next session | |
+|---|---|
+| ⭐⭐⭐ **`scripts/scenario-regression.sh` already does all of this correctly** — load, wait for the gate, play, replay the `do` rows in SIM time, judge | ⛔ my probe re-implements it badly, and every defect in it costs a 6-minute cycle |
+| ⭐⭐ **so put the question in the SCENARIO, not in a probe** | ⭐ an `expect` row with `after`/`never` can ask *"is it still airborne at t 200?"* as well as any sampler, and the harness guarantees the run actually RAN (`steps`, `simEnd`) |
+| ⚠ **the one thing the harness cannot give is `hasBrain`** | ⭐ that is the only reason to reach for the API at all — and `GET /entities/{id}/brain` works fine; it was everything AROUND it that failed |
+
+⇒ 🔒 **`CE-14032`'s next step is unchanged and still unmeasured**: the jet's `brain` / `Aboard` / `phase` at the moment its outbound move completes.
+⛔ **Nothing about the jet may be asserted from this evening's runs.**
