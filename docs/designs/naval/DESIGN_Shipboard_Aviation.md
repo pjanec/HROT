@@ -1723,3 +1723,35 @@ runway.
 |---|---|
 | ⭐ **when the instrument keeps failing, change the instrument** | three live runs died on startup; one regression run with `atEnd` probes answered it |
 | ⭐ **probe the END STATE in three axes, not one** | `z` alone said *"in the water"* and I guessed twice; `x` **and** `y` **and** `z` together said *"alongside her, off the port side"*, which is the answer |
+
+## 50. ✅ AS-BUILT — CE-14029: a jet PARKS ON HER DECK. One transient dip remains *(`2026-12-24`, aero)*
+
+### 50.1 Two fixes, both from the §49 measurement
+
+| | |
+|---|---|
+| **the rollout's spot picker** | 🔴 For a framed runway `OnPad` is **false everywhere** (CE-14021 removed her pads), so it fell through to `r.Spot(end, 0)` — the LAND pad, **`SpotOffset` = 45 m** off her centreline — and the retry loop is `i < 2 * SpotsPerPad` = `i < 0` and **never ran**. ⇒ it taxied to **y = 220 − 45 = 175**, and her hull ends at **177.7**. 📐 The measured end was **y < 175**: an exact match. ⭐ Now a deck picks from `r.DeckSpots`, the table CE-14013 already gave the EQS |
+| **`Rest`'s height** | 🔴 `float z = f.Ground(…)` unless `OnPaved` — and her declared spots sit **26 m** off the centreline, **outside** her 30 m strip, with no pads. ⇒ it rested on the **SEA**. ⭐ Now `f.Surface(…)` — the CE-14004 accessor, added for exactly this |
+
+### 50.2 The verdict moved, and this time the suite shows it
+
+| row | before | after |
+|---|---|---|
+| **F1** back **aboard the carrier** | ⛔ | ✅ |
+| **F2** on one of her **DECLARED spots, IN HER FRAME** | ⛔ | ✅ |
+| **F3** its model put it down | ✅ | ✅ |
+| end `z > 10` (her deck, not the sea) | ⛔ | ✅ |
+| **R1** never touches the water | ⛔ t 225.5 | 🔴 **still ⛔ t 225.75** |
+
+⇒ 🔒 **A fixed wing is born on her deck, launches off her bow, flies its mission, recovers onto her, taxis, and PARKS ON ONE OF HER DECLARED SPOTS,
+measured in her frame.** ✅ **193 / 193** rails.
+
+### 50.3 🔴 What is left: ONE transient dip
+
+⛔ `R1` breaks at **t 225.75**, ~9 s after the **t 216.8** touchdown, and the aircraft then recovers and parks correctly. ⇒ a **momentary** drop
+below z 1 at the rollout→taxi handover, not a final state.
+
+⚠ **I tried the obvious cause and it was not it:** giving `Rest` the runway's own height as the `SurfaceZ` hint instead of the aircraft's current z
+left the water contact **at the same frame, t 225.75** ⇒ **reverted**, unproven, exactly as §43's braking change was. ⭐ The remaining suspect is a
+frame where something other than `Rest` writes the position — `Rollout`'s own `Straighten`/`OnLine` — and finding it needs the trace **between t 216
+and t 226**, which no `atEnd` probe can give.
