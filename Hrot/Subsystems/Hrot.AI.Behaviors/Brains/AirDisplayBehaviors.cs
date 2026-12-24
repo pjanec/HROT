@@ -27,6 +27,8 @@ namespace Hrot.AI.Behaviors.Brains
     {
         public const int MaxAircraft = 8;
         public const float DefaultSpacingM = 16f, SettleSeconds = 1f, SpareSeconds = 3f, TakenSeconds = 3f;
+        /// <summary>On the way round to the next item each aircraft flies this much higher than the one before it (m).</summary>
+        public const float JoinStepM = 20f;
 
         // ── the flight ──
 
@@ -78,7 +80,7 @@ namespace Hrot.AI.Behaviors.Brains
                         if (!world.IsAlive(plane)) continue;
                         var at = SlotOf(p.Formation, i, p.Spacing);
                         CommandOrders.Assign(world, self, plane, BehaviorNames.FlyDisplay, string.Create(CultureInfo.InvariantCulture,
-                            $"{{\"Route\":{p.Routes[i % p.Count]},\"Back\":{at.X:0.##},\"Left\":{at.Y:0.##},\"Up\":{at.Z:0.##},\"StartAt\":{start:0.###}}}"), newOrder: true);
+                            $"{{\"Route\":{p.Routes[i % p.Count]},\"Back\":{at.X:0.##},\"Left\":{at.Y:0.##},\"Up\":{at.Z:0.##},\"StartAt\":{start:0.###},\"JoinUp\":{i * JoinStepM:0.##}}}"), newOrder: true);
                     }
                     s.Stage = 1; s.Since = (SimInstant)now;
                     return NodeStatus.Running;
@@ -139,7 +141,7 @@ namespace Hrot.AI.Behaviors.Brains
 
         [BehaviorResolver(BehaviorNames.FlyDisplay)]
         public static void Resolve(in FlyDisplayParamsJsonDto a, ref FlyDisplayBlackboard block, EntityRepository world, Entity self)
-            => block = new FlyDisplayBlackboard { Params = new FlyDisplayParams { Route = a.Route.IsNone ? 0 : a.Route.Ref.NetworkId, Slot = new DisplaySlot { BackM = a.Back, LeftM = a.Left, UpM = a.Up, StartAt = a.StartAt } } };
+            => block = new FlyDisplayBlackboard { Params = new FlyDisplayParams { Route = a.Route.IsNone ? 0 : a.Route.Ref.NetworkId, Slot = new DisplaySlot { BackM = a.Back, LeftM = a.Left, UpM = a.Up, StartAt = a.StartAt, JoinUpM = a.JoinUp } } };
 
         [Behavior(BehaviorNames.FlyDisplay, Classes = new[] { "Jet", "CivilAircraft" }, Params = typeof(FlyDisplayParamsJsonDto), Description = "An aircraft flies a route's aerobatic figures and smoke, in a place beside the line, starting at a given second.")]
         [BTreeDefinition(BehaviorNames.FlyDisplay, Curated = true, Group = "Library/Movement", ParamsType = typeof(FlyDisplayBlackboard))]

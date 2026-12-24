@@ -156,6 +156,7 @@ public static class HrotOwnershipGroups
         brain.SetBit(GlobalComponentIds.FireControl);   // SD-S4b - what a fire-control device asks of its weapon: its own brain writes it (dtFireControl), the muscle that flies the round reads it
         // ⭐ CE-3538 (devices R7-8) — a device's laser as its logic points it and where it points (dtLaserPointing / dtDevicePose): its own logic writes both on the brain; the muscle traces from them.
         brain.SetBit(GlobalComponentIds.LaserPointing);
+        brain.SetBit(GlobalComponentIds.DisplaySlot);   // ⭐ CE-19004 — a place in a display formation: the aircraft's own brain writes it (dtDisplaySlot)
         brain.SetBit(GlobalComponentIds.DevicePose);
 
         // ── MuscleGround (§1.2) — dtWorldPos WHOLE (R-170), navigation status, its never-sent state ───

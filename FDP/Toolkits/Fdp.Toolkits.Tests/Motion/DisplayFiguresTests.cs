@@ -214,6 +214,26 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.True(over); Assert.InRange(least, 18f, 21.3f); Assert.InRange(most, 21.1f, 26f);
         }
 
+        /// <summary>⭐ CE-19004 — from a V flying east, round into a line one behind the other flying west: on the way they change places and never come within 9 m (found by <c>as-trio</c>: two collided). 🔴 Red-proof: no <c>JoinUpM</c> (the second case) ⇒ they do.</summary>
+        [Theory]
+        [InlineData(20f, true)]
+        [InlineData(0f, false)]
+        public void CE19004_ChangingFormation_TheyDoNotMeet(float step, bool apart)
+        {
+            _routes.Way = new[] { Wp(6000, 0, 600), Wp(4600, 0, 600, smoke: RouteSmoke.On), Wp(0, 0, 600) };
+            var jets = new Entity[3];
+            for (int i = 0; i < 3; i++)
+                jets[i] = Plane(new Vector3(7000 - (i == 0 ? 0 : 16), i == 0 ? 0 : i == 1 ? 16 : -16, 500), new DisplaySlot { BackM = 32 * i, UpM = -6 * i, StartAt = 75, JoinUpM = step * i });
+            float least = 999f;
+            for (int i = 0; i < 60 * 95; i++)
+            {
+                Step();
+                Vector3 a = _w.GetComponent<SimTransform>(jets[0]).Position, b = _w.GetComponent<SimTransform>(jets[1]).Position, c = _w.GetComponent<SimTransform>(jets[2]).Position;
+                least = MathF.Min(least, MathF.Min(Vector3.Distance(a, b), MathF.Min(Vector3.Distance(a, c), Vector3.Distance(b, c))));
+            }
+            Assert.True(least > 9f == apart, $"{least:0.0} m");
+        }
+
         /// <summary>⭐ CE-19004 — three in a V fly one loop and a barrel roll: their distances never change by more than the line's bend allows, one starting 60 m off its place closes on it; each smokes in its own colour. 🔴 Red-proof: each compiling the line from where IT is ⇒ the wingmen's lines differ.</summary>
         [Fact]
         public void CE19004_AFormation_KeepsItsPlaces_ThroughALoopAndABarrelRoll()

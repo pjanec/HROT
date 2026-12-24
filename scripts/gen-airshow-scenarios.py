@@ -153,7 +153,7 @@ def trio():
         lit(1, WHITE), lit(2, GREEN), lit(3, RED), top(1), top(2), top(3),
         {"name": "F the V holds over the top of the loop: 22.6 m from the leader", **close(24, "Pan 2 jet", "Pan 1 jet"), "after": "F aircraft 1 over the top of the loop, upside down, in formation", "before": 110},
         {"name": "F smoke off after the loop", **field("Pan 1 jet", "DisplaySmoke.On", "==", 0, also=[also(X, ">", 6000)]), "before": 130},
-        {"name": "F item 2: the barrel roll, heading west, smoke on", **field("Pan 3 jet", "DisplaySmoke.On", "==", 1, also=[also("SimVelocity.Linear.0", "<", -80), also(X, "<", CROWD + 700), also(X, ">", 2000), also("SimTransform.Position.2", ">", 600)]), "before": 260},
+        {"name": "F item 2: the barrel roll, heading west, smoke on", **field("Pan 3 jet", "DisplaySmoke.On", "==", 1, also=[also("SimVelocity.Linear.0", "<", -80), also(X, "<", CROWD + 700), also(X, ">", 2000), also("SimTransform.Position.2", ">", 600)]), "after": "F smoke off after the loop", "before": 260},
         {"name": "F item 3: the half Cuban, side by side", **field("Pan 2 jet", Z, ">", 1400, also=[also(X, ">", 4000)]), "after": "F item 2: the barrel roll, heading west, smoke on", "before": 400},
         *team_rows(3, 60)]}
     write("as-trio", "What: THREE MB-339s fly a small display under one commander (its mission plan is the programme): in from the west in a V and a loop over the crowd, back in a line one behind the other through a barrel roll, then side by side through a half Cuban eight. "

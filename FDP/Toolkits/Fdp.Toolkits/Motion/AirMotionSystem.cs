@@ -271,7 +271,7 @@ namespace Fdp.Toolkit.Motion
                 var place = FixedWingModel.Place(display, 0f, in slot, out var head, out _, out _);
                 float left = (float)(slot.StartAt - DescentRules.Now(repo));
                 display = display with { StartAt = slot.StartAt, LeadIn = left > 0f
-                    ? DisplayFigures.LeadIn(tf.Position, System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitX, tf.Rotation), place, System.Numerics.Vector2.Normalize(new(head.X, head.Y)), display.Speed[0], left) : null };
+                    ? DisplayFigures.LeadIn(tf.Position, System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitX, tf.Rotation), place, System.Numerics.Vector2.Normalize(new(head.X, head.Y)), display.Speed[0], left, slot.JoinUpM) : null };
             }
             var path = display ?? (_waypoints.Count == 0 ? new AirPath() : AirRoute.Compile(repo.GetComponentRO<SimTransform>(e).Position, _waypoints, loop, p.TurnRadius, p.HoverHeightM,
                 terrain == null ? null : terrain.GroundHeightAt, climbSlope));

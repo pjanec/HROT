@@ -108,9 +108,9 @@ namespace Fdp.Toolkit.Motion
 
         /// <summary>
         /// ⭐ CE-19004 — the way in: from <paramref name="from"/> heading <paramref name="nose"/> to a formation place at the line's start, about <paramref name="seconds"/> long at <paramref name="v"/>: a turn - straight - turn, begun later (straight on first) when there is time to spend.
-        /// <paramref name="seconds"/> 0 = the shortest. No figure in it, so nothing is checked but that it is there.
+        /// <paramref name="seconds"/> 0 = the shortest. In between it is flown <paramref name="upM"/> higher.
         /// </summary>
-        public static AirPath LeadIn(Vector3 from, Vector3 nose, Vector3 to, Vector2 head, float v, float seconds)
+        public static AirPath LeadIn(Vector3 from, Vector3 nose, Vector3 to, Vector2 head, float v, float seconds, float upM = 0f)
         {
             var h0 = new Vector2(nose.X, nose.Y); h0 = h0.LengthSquared() > 1e-6f ? Vector2.Normalize(h0) : head;
             float want = v * seconds, r = TurnRadius(v), best = 0f;
@@ -123,6 +123,7 @@ namespace Fdp.Toolkit.Motion
             if (best > 0f) l.Straight(best, StepM);
             Leg(l, to, head, r, v);
             l.EndRun(v);
+            l.Lift(upM);
             var speed = new float[l.P.Count]; Array.Fill(speed, v);
             var load = new float[l.P.Count]; Array.Fill(load, 1f);
             return new AirPath
@@ -367,6 +368,21 @@ namespace Fdp.Toolkit.Motion
                     U[j] = Vector3.Normalize(up * cos + left * sin);
                 }
                 _run = n - 1;
+            }
+
+            /// <summary>The whole line <paramref name="up"/> metres higher, climbing to it over its first fifth and back over its last.</summary>
+            public void Lift(float up)
+            {
+                float total = Length;
+                if (up == 0f || total < 1f) return;
+                for (int j = 0; j < P.Count; j++)
+                {
+                    float t = S[j] / total, end = Math.Clamp(MathF.Min(t, 1f - t) * 5f, 0f, 1f), slope = up * 30f * end * (1f - end) / total * (t < 0.5f ? 1f : -1f);
+                    P[j] += new Vector3(0f, 0f, up * end * end * (3f - 2f * end));
+                    var f = F[j] = Vector3.Normalize(F[j] + new Vector3(0f, 0f, slope));
+                    U[j] = Vector3.Normalize(U[j] - f * Vector3.Dot(U[j], f));
+                }
+                for (int j = 1; j < P.Count; j++) S[j] = S[j - 1] + Vector3.Distance(P[j - 1], P[j]);
             }
 
             private void Begin() => _run = P.Count;

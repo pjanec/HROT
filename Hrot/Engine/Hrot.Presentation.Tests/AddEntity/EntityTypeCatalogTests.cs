@@ -753,6 +753,7 @@ public sealed class EntityTypeCatalogTests
         304 Artillery Battery | dis 11.1.225.4.5.1.0 | family Unit | folder Units/Land/United States/Artillery | icon _unit
         305 Infantry Platoon | dis 11.1.225.1.4.1.0 | family Unit | folder Units/Land/United States/Infantry | icon _unit
         306 Infantry Company | dis 11.1.225.1.5.1.0 | family Unit | folder Units/Land/United States/Infantry | icon _unit
+        307 Aircraft Flight | dis 11.2.225.1.3.1.0 | family Unit | folder Units/Air/United States/Aircraft | icon _unit
         400 UH-60A Black Hawk | dis 1.2.225.21.2.1.0 | family Helicopter | folder Platform/Air/United States/Utility Helicopter | icon -
         401 F-16C Fighting Falcon | dis 1.2.225.1.3.3.0 | family Jet | folder Platform/Air/United States/Fighter/Air Defense | icon -
         402 C-130H Hercules | dis 1.2.225.4.1.23.0 | family CargoPlane | folder Platform/Air/United States/Cargo/Tanker | icon -
@@ -772,6 +773,7 @@ public sealed class EntityTypeCatalogTests
         416 MH-6 Little Bird | dis 1.2.225.25.4.1.0 | family Helicopter | folder Platform/Air/United States/Special Operations Helicopter | icon -
         417 RAH-66 Comanche (attack helicopter) | dis 1.2.225.20.4.0.0 | family AttackHelicopter | folder Platform/Air/United States/Attack Helicopter | icon -
         418 Cessna 172 | dis 1.2.225.85.11.1.0 | family Jet | folder Platform/Air/United States/Civilian Fixed Wing Aircraft | icon -
+        419 MB-339 PAN | dis 1.2.106.40.200.0.0 | family Jet | folder Platform/Air/Italy/Trainer | icon -
         600 M2 HMG | dis 1.1.0.42.1.1.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
         601 DShK HMG | dis 1.1.0.42.1.2.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
         602 M134 minigun | dis 1.1.0.42.2.0.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
@@ -995,11 +997,14 @@ public sealed class EntityTypeCatalogTests
         11.1.*.3 Mechanized Infantry
         11.1.*.4 Artillery
         11.1.*.5 Reconnaissance
+        11.2 Air
+        11.2.*.1 Aircraft
         country 1 Afghanistan
         country 71 France
         country 78 Germany
         country 102 Iraq
         country 105 Israel
+        country 106 Italy
         country 205 Sweden
         country 222 Russia
         country 224 United Kingdom

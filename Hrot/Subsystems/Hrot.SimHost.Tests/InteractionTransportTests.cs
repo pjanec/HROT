@@ -876,14 +876,14 @@ namespace Hrot.SimHost.Tests
             {
                 var w = new EntityRepository();
                 w.RegisterEvent<Fdp.Toolkit.Motion.DisplaySmokeRequestEvent>();
-                w.RegisterComponent<NetworkAuthority>(); w.RegisterComponent<Fdp.Toolkit.Combat.Components.SimTransform>(); w.RegisterComponent<Fdp.Toolkit.Motion.DisplaySmoke>();
+                w.RegisterComponent<NetworkAuthority>(); w.RegisterComponent<Fdp.Core.SimTransform>(); w.RegisterComponent<Fdp.Toolkit.Motion.DisplaySmoke>();
                 return w;
             }
             using var station = Node(); using var mover = Node();
             var stationMap = new NetworkEntityMap(); var moverMap = new NetworkEntityMap();
             Entity replica = station.CreateEntity(), jet = mover.CreateEntity();
-            station.AddComponent(replica, new Fdp.Toolkit.Combat.Components.SimTransform()); station.AddComponent(replica, new NetworkAuthority(primaryOwnerId: 2, localNodeId: 1));
-            mover.AddComponent(jet, new Fdp.Toolkit.Combat.Components.SimTransform()); mover.SetAuthority<Fdp.Toolkit.Combat.Components.SimTransform>(jet, true);
+            station.AddComponent(replica, new Fdp.Core.SimTransform()); station.AddComponent(replica, new NetworkAuthority(primaryOwnerId: 2, localNodeId: 1));
+            mover.AddComponent(jet, new Fdp.Core.SimTransform()); mover.SetAuthority<Fdp.Core.SimTransform>(jet, true);
             mover.AddComponent(jet, new Fdp.Toolkit.Motion.DisplaySmoke { OwnRgba = 0x009246FF });
             stationMap.Register(840, replica); moverMap.Register(840, jet);
 
@@ -901,7 +901,7 @@ namespace Hrot.SimHost.Tests
 
             state.Since = 12.5;
             Assert.Equal(state, Hrot.Map.Common.Replication.Ingress.EntityDisplaySmokeIngressTranslator.Component(Hrot.Map.Common.Replication.Egress.EntityDisplaySmokeEgressTranslator.Sample(840, in state)));
-            var slot = new Fdp.Toolkit.Motion.DisplaySlot { BackM = 16, LeftM = -16, UpM = 2, StartAt = 99.5 };
+            var slot = new Fdp.Toolkit.Motion.DisplaySlot { BackM = 16, LeftM = -16, UpM = 2, StartAt = 99.5, JoinUpM = 20 };
             Assert.Equal(slot, Hrot.Map.Common.Replication.Ingress.EntityDisplaySlotIngressTranslator.Component(Hrot.Map.Common.Replication.Egress.EntityDisplaySlotEgressTranslator.Sample(840, in slot)));
         }
     }

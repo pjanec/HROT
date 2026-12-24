@@ -182,7 +182,7 @@ namespace Hrot.Map.Common.Replication.Egress
         internal EntityDisplaySlotEgressTranslator(IDdsWriter<EntityDisplaySlot>? writer)
             : base(writer, EDescriptorType.dtDisplaySlot, GlobalComponentIds.DisplaySlot, static k => new EntityDisplaySlot { EntityId = (int)k }) { }
         protected override EntityDisplaySlot ToSample(int netId, in DisplaySlot c) => Sample(netId, in c);
-        internal static EntityDisplaySlot Sample(int netId, in DisplaySlot c) => new() { EntityId = netId, BackM = c.BackM, LeftM = c.LeftM, UpM = c.UpM, StartAt = c.StartAt };
+        internal static EntityDisplaySlot Sample(int netId, in DisplaySlot c) => new() { EntityId = netId, BackM = c.BackM, LeftM = c.LeftM, UpM = c.UpM, StartAt = c.StartAt, JoinUpM = c.JoinUpM };
     }
 
     /// <summary>⭐ CE-2509 (drone §13.10, MF-3) — an aircraft's physical condition (dtAirframeCondition 261), its brain → the muscle.</summary>
@@ -367,7 +367,7 @@ namespace Hrot.Map.Common.Replication.Ingress
         public EntityDisplaySlotIngressTranslator(DdsParticipant? participant, NetworkEntityMap entityMap) : base(participant, entityMap, EDescriptorType.dtDisplaySlot) { }
         protected override int KeyOf(in EntityDisplaySlot s) => s.EntityId;
         protected override DisplaySlot FromSample(in EntityDisplaySlot s, in DisplaySlot current) => Component(in s);
-        internal static DisplaySlot Component(in EntityDisplaySlot s) => new() { BackM = s.BackM, LeftM = s.LeftM, UpM = s.UpM, StartAt = s.StartAt };
+        internal static DisplaySlot Component(in EntityDisplaySlot s) => new() { BackM = s.BackM, LeftM = s.LeftM, UpM = s.UpM, StartAt = s.StartAt, JoinUpM = s.JoinUpM };
     }
 
     /// <summary>⭐ CE-2509 — an aircraft's physical condition, applied where its motion model (the muscle) reads it.</summary>

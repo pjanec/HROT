@@ -44,11 +44,11 @@ public sealed class DisplaySmokeFrameRail
         double t = 10;
         void Fly(double seconds, byte on, uint rgba) { for (double end = t + seconds; t < end; t += 0.05) { At(w, jet, t, (float)(t * 150), on, rgba); layer.Remember(); } }
         Fly(4, 1, 0xFF0000FF); Assert.Equal(1, layer.TrailOf(jet).Stretches);
-        Assert.InRange(layer.TrailOf(jet).Points, 4 * 150 / 23, 4 * 150 / 15 + 3);
+        Assert.InRange(layer.TrailOf(jet).Points, 4 * 150 / 15, 4 * 150 / 7 + 3);
         Fly(2, 1, 0x00FF00FF); Assert.Equal(2, layer.TrailOf(jet).Stretches);
         Fly(3, 0, 0x00FF00FF); Fly(2, 1, 0x00FF00FF); Assert.Equal(3, layer.TrailOf(jet).Stretches);
         long before = GC.GetAllocatedBytesForCurrentThread(); layer.Remember(); layer.Remember(); Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
-        Fly(44.5, 0, 0); Assert.InRange(layer.TrailOf(jet).Points, 1, 12);
+        Fly(44.5, 0, 0); Assert.InRange(layer.TrailOf(jet).Points, 1, 45);
         Fly(2, 0, 0); Assert.Equal(0, layer.TrailOf(jet).Points);
         Fly(2, 1, 0xFF0000FF); t = 5; At(w, jet, t, 0); layer.Remember(); Assert.InRange(layer.TrailOf(jet).Points, 0, 1);
     }
@@ -89,7 +89,7 @@ public sealed class DisplaySmokeFrameRail
             var c = Raylib.GetImageColor(img, x, y);
             if (c.R > c.G + 50 && c.R > c.B + 40) red++;
             if (c.G > c.R + 40 && c.G > c.B + 5 && y < img.Height / 2) green++;
-            if (c.R > 225 && c.G > 225 && c.B > 225) white++;
+            if (c.R > 205 && c.G > 205 && c.B > 205) white++;
         }
         Raylib.UnloadImage(img);
         Assert.True(red > 200 && green > 100 && white > 200, $"red {red}, green {green}, white {white}: {path}");

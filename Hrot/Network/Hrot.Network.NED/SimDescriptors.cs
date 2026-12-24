@@ -2641,6 +2641,8 @@ namespace Hrot.NED.Descriptors
         public float UpM;
         // Sim time (s) the leader is at the first waypoint; 0 = at once.
         public double StartAt;
+        // Metres higher while joining, another for each aircraft.
+        public float JoinUpM;
     }
 
     /// <summary>⭐ CE-2510 — one row of <see cref="EntityMalfunctionReactions"/>, field for field the judge's 40-byte <c>MalfunctionReaction</c>.</summary>

@@ -228,6 +228,7 @@
           "value": 600
         }
       ],
+      "after": "F smoke off after the loop",
       "before": 260
     },
     {

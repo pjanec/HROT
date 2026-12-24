@@ -21,8 +21,8 @@ public sealed class DisplaySmokeLayer : ISceneLayer
     public const float FadeSeconds = 45f;
     /// <summary>A point of the trail every this many metres.</summary>
     public const float SpacingM = 15f;
-    /// <summary>The trail's points at most: 45 s at 250 m/s.</summary>
-    public const int Points = 768;
+    /// <summary>The trail's points at most: 45 s at 250 m/s and 20 frames a second.</summary>
+    public const int Points = 1024;
     /// <summary>A gap in the sim clock longer than this breaks the trail (s): a jump, not a slow frame.</summary>
     public const double BreakSeconds = 1.0;
 

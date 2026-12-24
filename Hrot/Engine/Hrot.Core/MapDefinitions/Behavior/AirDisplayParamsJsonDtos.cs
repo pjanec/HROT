@@ -50,5 +50,9 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>Sim time (s) the leader is at the first waypoint; 0 = at once.</summary>
         [JsonPropertyName("StartAt")]
         public double StartAt;
+
+        /// <summary>Metres higher while it joins, another for each aircraft.</summary>
+        [JsonPropertyName("JoinUp")]
+        public float JoinUp;
     }
 }
