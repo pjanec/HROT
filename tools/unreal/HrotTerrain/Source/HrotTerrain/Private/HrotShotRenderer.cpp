@@ -128,10 +128,15 @@ void UHrotShotRenderer::AddPuff(const FVector& At, float Size0, float Size1, flo
 }
 
 void UHrotShotRenderer::AddPuffTinted(const FVector& At, float Size0, float Size1, float Life, const FLinearColor& Color, float Rise, float Opacity, float Hold, float FloorZ,
-	const FVector& Velocity, float Drag, float Delay)
+	const FVector& Velocity, float Drag, float Delay, int32 Tag)
 {
 	if (Puffs.Num() >= MaxPuffs) Puffs.RemoveAt(0, Puffs.Num() - MaxPuffs + 1, EAllowShrinking::No);
-	Puffs.Add({ At, Now() + FMath::Max(Delay, 0.f), FMath::Max(Life, 0.1f), Size0, Size1, FMath::FRand(), Color, Rise, Opacity, FMath::Clamp(Hold, 0.f, 0.9f), FloorZ, Velocity, FMath::Max(Drag, 0.01f) });
+	Puffs.Add({ At, Now() + FMath::Max(Delay, 0.f), FMath::Max(Life, 0.1f), Size0, Size1, FMath::FRand(), Color, Rise, Opacity, FMath::Clamp(Hold, 0.f, 0.9f), FloorZ, Velocity, FMath::Max(Drag, 0.01f), Tag });
+}
+
+void UHrotShotRenderer::RemovePuffs(int32 Tag)
+{
+	if (Tag != 0) Puffs.RemoveAll([Tag](const FPuff& P) { return P.Tag == Tag; });
 }
 
 void UHrotShotRenderer::AddSplash(const FVector& At, float SizeM)

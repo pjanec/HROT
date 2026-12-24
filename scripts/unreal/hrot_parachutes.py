@@ -194,11 +194,23 @@ def coil(turns=5, R=0.38, r=0.025, sides=6, seg=28):
     return m
 
 
+def platform():
+    """CE-11137: an air-drop PLATFORM - 1 x 1 m (the IG scales it to the vehicle: 1 m longer, 0.6 m wider), 0.35 m thick, its TOP at z 0 (the deck);
+    side rails and three cross skids under it (the Seat slot's dark metal)"""
+    m = Mesh()
+    box(m, 2, (-0.5, -0.5, -0.27), (0.5, 0.5, 0.0))            # the deck
+    for y in (-0.5, 0.47):
+        box(m, 2, (-0.5, y, -0.27), (0.5, y + 0.03, 0.05))     # the side rails, a little proud of the deck
+    for x in (-0.42, -0.02, 0.38):
+        box(m, 2, (x, -0.48, -0.35), (x + 0.04, 0.48, -0.27))  # the skids
+    return m
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--out", required=True); ap.add_argument("--seed", type=int, default=49)
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True); rng = np.random.default_rng(a.seed)
     items = {"SM_HrotCanopy_Round": round_canopy(), "SM_HrotCanopy_RamAir": ram_air(), "SM_HrotCanopy_RoundFallen": fallen("Round", rng),
-             "SM_HrotCanopy_RamAirFallen": fallen("RamAir", rng), "SM_HrotEjectionSeat": seat(), "SM_HrotRope": rope(), "SM_HrotRopeCoil": coil()}
+             "SM_HrotCanopy_RamAirFallen": fallen("RamAir", rng), "SM_HrotEjectionSeat": seat(), "SM_HrotRope": rope(), "SM_HrotRopeCoil": coil(), "SM_HrotCargoPlatform": platform()}
     out = []
     for name, m in items.items():
         fn = name + ".obj"; m.write(os.path.join(a.out, fn)); out.append({"name": name, "file": fn, "tris": m.tris()})
