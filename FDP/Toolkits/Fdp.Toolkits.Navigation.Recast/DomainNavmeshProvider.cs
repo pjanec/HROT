@@ -22,7 +22,8 @@ public enum NavDomain : byte
 /// the FINE mesh over each inset and its ring, the coarse OUTER mesh everywhere else. Every query is routed by where its points lie, so its callers stay as they are.
 /// Made by <see cref="RecastNavmeshFactory"/> for a world with an outer — every host that builds a navmesh gets it by construction.
 /// <list type="bullet">
-/// <item>A position query asks the point's mesh; in a ring the fine one first, then the outer.</item>
+/// <item>A position query asks the point's mesh; in a ring BOTH, and the nearer snap answers. ⛔ Fine-first was wrong (CE-5097): the fine mesh stops an agent
+/// radius inside the ring's outer edge and its search box still reaches a point there, so a walker coming in from the outer read "off the mesh" and was held.</item>
 /// <item>A path query with both ends on ONE mesh (the same inset, or both outside every inset's interior) is that mesh's. Ends on different meshes are joined
 /// through the ring PORTALS (B6 ②, the other half of this class).</item>
 /// <item>Every point the outer mesh returns takes its height from the ground: the coarse mesh is metres off at a cliff edge (§19.1). A crossing link's road points
@@ -123,19 +124,28 @@ public sealed partial class DomainNavmeshProvider : INavmeshProvider, INavmeshDe
         snapped = position;
         if ((layerMask & Land) == 0) return Fine != null && Fine.ProjectToNavmesh(position, out snapped, layerMask);
         Locate(position, out int inset, out bool outer);
-        if (inset >= 0 && Fine != null && Fine.ProjectToNavmesh(position, out snapped, layerMask)) return true;
-        if (outer && OuterSnap(position, SnapAcrossM, near: false, layerMask, out var on)) { snapped = on; return true; }
+        bool fine = false;
+        if (inset >= 0 && Fine != null) fine = Fine.ProjectToNavmesh(position, out snapped, layerMask);
+        if (fine && (!outer || Across(position, snapped) <= OnIt)) return true;
+        if (outer && OuterSnap(position, SnapAcrossM, near: false, layerMask, out var on) && (!fine || Across(position, on) < Across(position, snapped))) { snapped = on; return true; }
+        if (fine) return true;
         snapped = position;
         return false;
     }
+
+    /// <summary>How near across a snap is for the point to be ON that mesh, so the other one need not be asked (m).</summary>
+    private const float OnIt = 0.01f;
 
     public bool ProjectNear(Vector3 position, float radius, out Vector3 snapped, uint layerMask = 0xFFFFFFFF)
     {
         snapped = position;
         if ((layerMask & Land) == 0) return Fine != null && Fine.ProjectNear(position, radius, out snapped, layerMask);
         Locate(position, out int inset, out bool outer);
-        if (inset >= 0 && Fine != null && Fine.ProjectNear(position, radius, out snapped, layerMask)) return true;
-        if (outer && OuterSnap(position, radius, near: true, layerMask, out var on)) { snapped = on; return true; }
+        bool fine = false;
+        if (inset >= 0 && Fine != null) fine = Fine.ProjectNear(position, radius, out snapped, layerMask);
+        if (fine && (!outer || Across(position, snapped) <= OnIt)) return true;
+        if (outer && OuterSnap(position, radius, near: true, layerMask, out var on) && (!fine || Across(position, on) < Across(position, snapped))) { snapped = on; return true; }
+        if (fine) return true;
         snapped = position;
         return false;
     }

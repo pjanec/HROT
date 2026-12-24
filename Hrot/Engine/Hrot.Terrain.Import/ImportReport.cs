@@ -63,6 +63,8 @@ public sealed class ImportReport
     public int RoadCorridors { get; set; }
     /// <summary>⭐ CE-5057 — the OSM bridges made decks (one per bridged edge chain).</summary>
     public int Bridges { get; set; }
+    /// <summary>⭐ CE-5104 — islands taken out of a sea polygon.</summary>
+    public int SeaIslands { get; set; }
     /// <summary>⭐ CE-5070 — the piers written under the decks (exact, counted or the default).</summary>
     public int Piers { get; set; }
     public int RoadJunctions { get; set; }

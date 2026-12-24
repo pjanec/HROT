@@ -1,0 +1,40 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "sparse-land-mini",
+    "description": "What: On sparse-land-mini (two fine insets in a coarse 20 m outer, DESIGN_Sparse_Terrain_Build \u00a76), a rifleman stands at the village centre (7000, 4000) \u2014 on the FINE mesh \u2014 and at 2 s is ordered out to (6000, 3600) on the OUTER ground ~1 km west, across the village's ring; at 900 s he is ordered back. His route joins the fine and the outer navmesh at a PORTAL in the ring (B6 \u2461: the cheapest portal by two one-to-many searches). Judge: (F1) he reaches the outer point within 6 m and 1.5 m of its ground (z 121.2); (F2) he returns to the village centre within 6 m and 1.5 m of its ground (z 74.0); (R) his move never fails. CE-5097 (B6)."
+  },
+  "entities": {
+    "5bb30000-0000-4000-8000-000000000201": {
+      "SimTransform": {
+        "Position": [
+          7000,
+          4000,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Walker",
+        "ForceId": "Friend"
+      }
+    }
+  }
+}

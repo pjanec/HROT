@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 2,
+  "name": "sparse-sea-mini",
+  "frame": {
+    "utm": {
+      "zone": 33,
+      "hemisphere": "N",
+      "e0": 500000,
+      "n0": 4800000
+    }
+  },
+  "axes": "x east, y north, z up (absolute); headings compass degrees, 0 = north, clockwise",
+  "bounds": [
+    -10000,
+    -10000,
+    10000,
+    10000
+  ],
+  "sumoAnchor": [
+    0,
+    0
+  ],
+  "layout": {
+    "outer": {
+      "bounds": [
+        -10000,
+        -10000,
+        10000,
+        10000
+      ],
+      "cellM": 50,
+      "heights": "outer/heights"
+    },
+    "ringM": 100,
+    "insets": [
+      {
+        "name": "harbour",
+        "bounds": [
+          -750,
+          7600,
+          750,
+          8600
+        ],
+        "cellM": 1,
+        "heights": "insets/harbour/heights"
+      }
+    ]
+  },
+  "generator": {
+    "name": "sparse-sea-mini",
+    "design": "docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md \u00A76"
+  },
+  "files": {
+    "buildings/buildings.geojson": {
+      "sha256": "40c4f12562d56f517a54822c0d60ac6bffcd08b0c015b9c133f80d020c83172e",
+      "bytes": 199,
+      "features": 0
+    },
+    "buildings/unassigned.geojson": {
+      "sha256": "40c4f12562d56f517a54822c0d60ac6bffcd08b0c015b9c133f80d020c83172e",
+      "bytes": 199,
+      "features": 0
+    },
+    "insets/harbour/heights/heights.f32": {
+      "sha256": "67b6703a8e3260691c5ec04a9e94a0e28f3c8c6dd1dfa2c992f0480c0f62c5de",
+      "bytes": 8171604,
+      "rows": 1201,
+      "cols": 1701
+    },
+    "insets/harbour/heights/heights.hdr": {
+      "sha256": "88da79f2da6d0963497ca184ceb2e8a22f63cbac3827dd2a80355ed810245489",
+      "bytes": 182
+    },
+    "insets/harbour/heights/heights.json": {
+      "sha256": "f57161a6230ad65141c3281577cdc050498ffda4cbaea7d465b5f3fecbf2cde4",
+      "bytes": 365
+    },
+    "outer/heights/heights.f32": {
+      "sha256": "d77ebda70336a482d088847c188596ce92413f9f7e00c00459b9c8bd8db82a2e",
+      "bytes": 643204,
+      "rows": 401,
+      "cols": 401
+    },
+    "outer/heights/heights.hdr": {
+      "sha256": "515433b9242a4b3c69bd32720f87e1f7d8faf307672eacf7f615c804306bd00c",
+      "bytes": 185
+    },
+    "outer/heights/heights.json": {
+      "sha256": "72ace76d217843a5103aaea39d20b91540641afb853079c0bffa44976a6ff35f",
+      "bytes": 366
+    },
+    "roads/roads.edg.xml": {
+      "sha256": "401389d32728b88ffd3b4468da26aa3476e6a02eeebaf933b2d57ac724288b08",
+      "bytes": 277
+    },
+    "roads/roads.net.xml": {
+      "sha256": "8b6d96a967563121266cbc0200d8c52d157d017a5219f5367062a14fe77b2d96",
+      "bytes": 4095
+    },
+    "roads/roads.nod.xml": {
+      "sha256": "da61154237431696cdff0b4c22390a1cac242c26eca717fdc9de2677399d7054",
+      "bytes": 186
+    },
+    "roads/roads.typ.xml": {
+      "sha256": "37b193a05467ec985dc7070cc3ef97e1175ca6441a2322c98869c66f8af273f2",
+      "bytes": 687
+    },
+    "trees/trees.csv": {
+      "sha256": "b57ff3beefb16fcdee4a605a79d94d3b353b6958380d258e64d3be195d60f161",
+      "bytes": 13,
+      "rows": 0
+    },
+    "walls/walls.geojson": {
+      "sha256": "507ae38e11f5897a0c9fafe5e5d84f2ee8aa7825388cfcaf010adef3e0ceacaf",
+      "bytes": 213,
+      "features": 0
+    },
+    "water/water.geojson": {
+      "sha256": "04e44790df704c50cdb1c0b33f650bc1bcf89140a8588bc070f78e42e4ecdd49",
+      "bytes": 477,
+      "features": 1
+    }
+  }
+}

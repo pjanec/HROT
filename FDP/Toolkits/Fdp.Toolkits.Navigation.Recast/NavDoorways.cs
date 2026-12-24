@@ -41,6 +41,9 @@ public static class NavDoorways
     /// a lot) and closes it to a wheeled vehicle. ⛔ Not 9 as first designed (the shallows took it); 16…35 are the vehicles' water.</summary>
     public const int BuiltUpArea = 36;
 
+    /// <summary>⭐ <c>CE-5095</c> / <c>CE-5096</c> — the area of an outer cell steeper than a vehicle's limit (20–46°): infantry walks it as ground, no vehicle enters.</summary>
+    public const int SteepArea = 37;
+
     /// <summary>
     /// ⭐⭐ <c>CE-5096</c> (sparse terrain B5 ④, §16 "Areas") — the outer mesh's area volumes, in marking order (Recast keeps the last): the WOODS, the BUILT-UP areas,
     /// then the STREETS — every road's corridor, reaching one outer cell each side of its line, reopened as plain ground, so a town is closed to wheels between
@@ -59,6 +62,20 @@ public static class NavDoorways
                 Vector2 a = ring[t[i]], b = ring[t[i + 1]], c = ring[t[i + 2]];
                 list.Add(new Volume(-1, new[] { a.X, lo, a.Y, b.X, lo, b.Y, c.X, lo, c.Y }, lo, hi) { Area = BuiltUpArea });
             }
+        }
+        if (outer.Steep is { } steep)   // ⭐ CE-5096 — the steep band, one quad per run of cells in a row
+        {
+            var o = outer.Grid.Origin; float c0 = outer.Grid.CellSize;
+            for (int r = 0; r < steep.Rows; r++)
+                for (int c = 0; c < steep.Cols; c++)
+                {
+                    if (!Band(steep[c, r])) continue;
+                    int from = c;
+                    while (c + 1 < steep.Cols && Band(steep[c + 1, r])) c++;
+                    float x0 = o.X + from * c0, x1 = o.X + (c + 1) * c0, y0 = o.Y + r * c0, y1 = y0 + c0;
+                    list.Add(new Volume(-1, new[] { x0, lo, y0, x1, lo, y0, x1, lo, y1, x0, lo, y1 }, lo, hi) { Area = SteepArea });
+                }
+            static bool Band(int degrees) => degrees > TerrainSteepGrid.VehicleLimitDegrees && degrees <= TerrainSteepGrid.InfantryCutDegrees;
         }
         if (list.Count == 0 || outer.Roads == null) return list;
         var boxes = new (Vector2 Min, Vector2 Max)[list.Count];
@@ -910,6 +927,7 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
         if ((poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Ford) != 0) return _fordBand != 0 && Fdp.Toolkit.Navigation.WaterCrossing.OpensRoadFordArea(poly.GetArea(), _fordBand, _water);
         if (NavDoorways.IsVehicleWater(poly.GetArea()) && (_fordBand == 0 || !Fdp.Toolkit.Navigation.WaterCrossing.Opens(poly.GetArea(), _fordBand, _water))) return false;   // ⭐⭐ CE-3842 (VW-6b) — closed but to a fording filter, which opens it by band and order
         if (NavDoorways.IsWoods(poly.GetArea()) && _woodsCost <= 0f) return false;   // ⭐ CE-4369 — a wheeled vehicle never enters a wood (Q-T1); ⭐ CE-4624 — a minefield over a wood is still a wood
+        if (poly.GetArea() == NavDoorways.SteepArea && !_canOpenDoors) return false;   // ⭐ CE-5096 — no vehicle on a 20–46° flank (a street through it is stamped plain)
         if (poly.GetArea() == NavDoorways.BuiltUpArea && _woodsCost <= 0f) return false;   // ⭐ CE-5096 (G9) — a wheeled vehicle keeps to a town's streets
         if (NavDoorways.IsCrater(poly.GetArea()) && !_canOpenDoors) return false;   // ⭐ CE-4591 (D-2) — no vehicle drives through a crater; infantry crosses; ⭐ CE-4624 — nor through a mined one
         if (Fallen(refs, poly)) return false;
