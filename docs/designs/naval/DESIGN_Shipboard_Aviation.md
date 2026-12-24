@@ -854,3 +854,121 @@ declared no runway.
 ⇒ ⭐ the rail now sets `SourceFolder`, which is what makes `FrameAssets` search the source tree's `assets/buildings` first — the reason
 `FrameReaderTests` (CE-14009's own rail) passed while this one failed. ⚠ **The trap is general:** edit a shared building template, and anything
 resolving through the NAS root keeps the old one until the staging is refreshed. Filed as **CE-14022**.
+
+## 22. AS-BUILT — CE-14016, and a CORRECTION to CE-14014's framing *(`2026-12-24`, aero)*
+
+### 22.1 CE-14016 — a closed deck is now closed
+
+🔴 `RunwayUsableTest.ExecuteBatch` looped **`world.Runways`** — the TERRAIN's list. A framed runway is not in it, so **a deck was never examined at
+all** and a blocked strip would still have been offered. ⇒ it now loops the **same table the generator answered from** (`EqsRunway.Table`).
+
+**Gates:** rail `RunwayQueryTests.CE14016_ASolidOnACarriersDeck_ClosesHerStrip` — a clear deck answers; a solid standing on her strip and rising
+above it leaves the answer EMPTY. ✅ **99 / 99** across the six suites. 🔴 **Red-proved:** the loop put back to `world.Runways` ⇒ **1 failed /
+5 passed**.
+
+⚠ **What this does NOT yet cover:** `Usable` scans `world.Prisms`, the TERRAIN's solids. The carrier's own ISLAND is a **frame piece**, so it still
+does not close anything — it happens not to matter, because the declared strip is on the centre line and the island is at y ≈ −27 (CE-14009), but a
+layout whose strip crossed its own structure would not be caught. ⭐ Named here rather than left implicit.
+
+### 22.2 ⛔ CE-14014's "fragile exact equality" is WEAKER than §10.3 claimed — measured
+
+§10.3 ① said `RunwayUsableTest.IsEndOf`'s `p == EqsRunway.Flat(r.A)` *"matches nothing the moment the threshold is computed twice from a pose."*
+📐 **Measured, that does not happen in a solve:** `RunwayEndsGenerator` emits `table[i].A` and the usable test now reads `table[k].A` — **the same
+posed object, in the same solve, so the floats are identical by construction.** And `FramePoses` refills only when a stamp moved, which does not
+happen between a generator and its filters.
+
+⇒ 🔒 **CE-14014 is a LATENT fragility, not a live defect.** It would bite only if a future caller re-derived a threshold rather than reading the
+table's object. ⚠ That lowers its priority and it should lower the weight given to it in
+[`DECISIONS_Aero.md`](../../blueprints/batches/DECISIONS_Aero.md) §1 — ⭐ **CE-14015 (a world-position handle to a thing that MOVES, held ACROSS
+solves) remains the real one**, and it is still the asker's problem, which is what the §1 lean already says.
+
+## 23. CE-14017 is MOOT, CE-14023 is LATENT — and a rail that proved nothing *(`2026-12-24`, aero)*
+
+### 23.1 ⛔ CE-14017 has no content left — closed without code
+
+📐 `ParkingSpotsGenerator`'s **both** branches end in `Emit(table[i], …)`, and `Emit` loops `k < r.SpotsPerPad` — which **CE-14021 forces to 0 for
+a framed runway**. ⇒ **a deck can never produce a parking candidate**, so `SpotClearTest.Steep` never sees one and *"it measures the seabed under a
+deck"* can no longer happen. ⭐ The same argument retires the PARKING half of CE-14015. ⛔ No code was written: the row was dissolved by an earlier
+row, and checking that before building is the whole point of asking *"does this row still have content?"*
+
+### 23.2 ⚠ CE-14023 — real, but LATENT, and my first rail PROVED NOTHING
+
+🔴 Reading that generator turned up a hole **CE-14021 itself opened**: the named branch does `Emit(…); break;` on the first threshold within
+`MatchDistance`, so a runway with **no spots** would answer nothing **and stop the one with spots being considered**.
+
+📐 **But measured, a CARRIER cannot trigger it:** `RunwaysWith` puts the terrain's runways **first**, so a deck is never matched before a field.
+🔴 **My first rail used a deck and stayed GREEN with the guard removed** — a rail that cannot go red is worse than no rail, because it reads as
+assurance. ⇒ rewritten to use a **spotless TERRAIN runway** sharing the field's threshold (a 40 m stub: `PadRun` 20 m, under one `SpotPitch`), which
+is the case the guard actually protects.
+
+**Gates:** rail `RunwayQueryTests.CE14023_ASpotlessRunway_DoesNotHideASpottedOnesSpots`. 🔴 **Red-proved properly this time:** the guard removed ⇒
+**1 failed / 0 passed**. ✅ **100 / 100** across the six suites.
+
+### 23.3 🔒 The habit this round is really about
+
+⭐ Three rows in a row were settled by *measuring the row itself* rather than building it: **CE-14014 latent** (§22.2), **CE-14017 moot** (§23.1),
+**CE-14023 latent and mis-railed** (§23.2). ⚠ In each case the first framing was mine and wrong, and the cost of checking was minutes.
+⛔ The one that would have done real harm is §23.2's: a green rail asserting a defect that could not occur.
+
+## 24. AS-BUILT — CE-14012, THE LENGTH RULE *(`2026-12-24`, aero; R-14001)*
+
+🔒 **User:** *"the land and takeoff should support short runway on the carrier somehow, could be a simplification, does not need to be high
+fidelity."* ⇒ §9's rule, built.
+
+| | as built |
+|---|---|
+| `TerrainRunway.TakeOffRunAvailable` · `LandingRunAvailable` | the run the strip MAKES AVAILABLE. ⭐ **Ashore they are simply `Length`**, set in the one constructor, so nothing on land changes by construction |
+| the deck declares them | `runway.takeOffRun` / `runway.landingRun` beside CE-14009's thresholds — the carrier's are **1 800 m each**: what her catapult and wire are worth in runway |
+| `Airfields.LongEnoughToTakeOff` · `LongEnoughToLand` | compare against those instead of `Length` — ⭐ the **two-token change** §9.3 promised, and it reaches the muscle's refusal, the editor's warnings, `RunwayChecks` and the brain's claim at once |
+| ⛔ what is NOT simulated | no wire, no hook, no catapult shuttle, no second set of numbers for decks |
+
+**Gates:** rail `TerrainRunwayTests.CE14012_ACarriersDeck_AcceptsAJetItsLengthWouldRefuse_AndStillRefusesATransport` — her steel is **310 m**, her
+catapult **1 800 m**; a jet needing 1 500 m is **accepted**, a transport needing 2 400 m is **refused**, and a land runway's available run is still
+its own length with both verdicts unchanged. ✅ **81 / 81**. 🔴 **Red-proved:** both rules put back to `r.Length` ⇒ **1 failed / 0 passed**.
+
+⭐ **The aircraft type was not touched.** The same jet needs 1 800 m ashore and launches from 310 m afloat, *because the runway said so* — which is
+what makes the refusal meaningful rather than a special case.
+
+### 24.1 ⭐ A find that makes CE-14010 much smaller
+
+📐 `Flight.cs:52` — **`RollAccel => VrMps² / (2 × TakeOffRun)`**. The ground roll's acceleration is **already derived from the take-off run**.
+⇒ ⭐ if the roll takes the RUNWAY's available run instead of the type's, the catapult acceleration **falls out of the existing formula** — no
+substituted constant, no new physics. ⚠ Unmeasured: whether `FixedWingModel.Airfield`'s roll reads `p.TakeOffRun` directly (it does at `:207` for
+the "lined up" check) and what else that number drives. ⇒ **the first thing to measure when CE-14010 starts**, not an assumption to build on.
+
+## 25. CE-14010 — measured to two sites, and §9.3's SIGN was inverted *(`2026-12-24`, aero; plan, not built)*
+
+### 25.1 The measurement §24.1 asked for
+
+| site | what it does | what a deck needs |
+|---|---|---|
+| `FixedWingModel.Airfield.cs:250` | `s.Speed = min(s.Speed + p.RollAccel·dt, Top(p))` — the ground roll, at the **TYPE's** acceleration | the **catapult's** acceleration |
+| `:207` | `if (lined && left < p.TakeOffRun * 1.05f) { backtrack and taxi }` — "is enough runway left?" against the **TYPE's** run | on a 310 m deck with a 1 500 m type this is ALWAYS true ⇒ 🔴 **a jet would taxi back and forth for ever and never roll** |
+| `r.Length` at `:140 :198 :204 :348 :446 :487 :538` | the PHYSICAL strip — geometry, lining up, the threshold, the slope | ⭐ correct as they are; a deck's physical length is exactly what they want |
+
+### 25.2 🔴 §9.3's sign was INVERTED, and the existing formula already says so
+
+§9.3 proposed *"a `LaunchAccelMps2` sized so the aircraft reaches flying speed by the bow"*, and §24.1 cheered that `RollAccel = Vr² / (2 ×
+TakeOffRun)` would make it fall out of the run. 📐 **It falls out of the wrong number:** a LARGER run gives a SMALLER acceleration. Feeding the
+catapult's 1 800 m in would make the aircraft accelerate **more gently** and roll off the bow at taxi speed.
+
+⇒ 🔒 **The correct reading: the ACCEPTANCE rule uses the run AVAILABLE (CE-14012, built); the PHYSICS uses the PHYSICAL distance.** On an assisted
+strip the roll's acceleration is `Vr² / (2 × the physical roll distance)` — which is what *"airborne by the bow"* means, and it is the same formula
+with `r.Length` where the type's run would be.
+
+### 25.3 The plan — two bounded edits, both with `r` already in scope
+
+```
+assisted := r.TakeOffRunAvailable > r.Length
+:250   accel := assisted ? max(p.RollAccel, vr² / (2 · (r.Length − LineUpM))) : p.RollAccel     // the catapult only ever ADDS
+:207   need  := assisted ? min(p.TakeOffRun, r.Length) : p.TakeOffRun                           // a deck needs its own length, not the type's
+```
+⚠ **To rail:** a fixed-wing take-off from a framed runway — `RunwayProcedureTests`' fixture, which is heavier than anything used so far in this
+programme. ⭐ The realism row is **airborne before the bow** and **never above `Top(p)`** (§9.4).
+
+### 25.4 🔒 Why this is recorded and NOT built in this session
+
+⛔ This is the **fixed-wing motion model**, and a wrong acceleration is both sim-critical and subtle — it would look like flight. ⚠ The session has
+run ~12 hours, the rail needs the heaviest fixture in the programme, and §25.2 is the **fifth** time measurement has reversed one of my own
+structural claims tonight. ⇒ ⭐ the measurement IS this row's work for now: the next session starts from two named lines and a corrected sign, not
+from a sketch. ⛔ Landing an unprovable acceleration at the end of a long session is exactly the trade this design keeps arguing against.
