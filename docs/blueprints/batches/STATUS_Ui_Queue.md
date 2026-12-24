@@ -10,6 +10,8 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
+✅ **DONE `2026-12-24`** — [HANDOFF T18](HANDOFF_Coordinator_To_Ui_Tutorial_T18_One_Unit_Many_Squads.md) CE-13182: key `tut-18-one-unit-many-squads` 11/11; gap CE-6628 FIXED `c0adfa1e4` (Add Entity *as one unit*); three platoon models red → [NOTE → backend](NOTE_Ui_To_Backend_Platoon_Split_Models_Red.md). Also today: CE-6611 closed (the outline picks; the shared area rule) · CE-6592 *Edit ▸ Delete* `aa8ca2361` · one actor test, a house's / car's menu has no unit items `a886b4546` · CE-6627 the LayBridge rail's stale DIS `517d14d76`. Next: the CE-6592 P3s; re-run M1 / T9 / T12 when behaviors lands its rows. Idle otherwise — waiting for a handoff.
+
 🔨 **IN PROGRESS `2026-12-24`** — the coordinator's three-item steer (23:52):
 ① CE-6605 (R-4437) BUILT NOT DONE `e200528e` `067dc226`: front-trench-move 5/5; front-trench-exit / -occupy red identically at a base without it; T9 F1 headless still jams at the trench → tunnel steps (open in the row) ·
 ② CE-6590 narrowed `69745df8` `d462630d` (cause open) · CE-6592 ⑤ `7de9ed97`, ⑨ `808b446f`, ⑩⑪ `6636b0b3`; CE-6602 `808b446f`; CE-6604 `e6b6fde6`; CE-6606 `067dc226` ·

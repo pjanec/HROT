@@ -100,7 +100,7 @@ key `tut-<id>-<name>`. ⚠ The model scenarios are where the stage is copied fro
 | R5 | **T15 The sortie** | a runway drawn as a terrain feature, an HQ sends a sortie, it diverts and lands | `af-hq-sortie` · `af-divert` | tutorial | — |
 | R6 | **T16 Fighting aboard** | a gunboat's two guns on two targets, men walking its deck, a river ambush | `gb-two-guns-two-targets` · `gb-deck-walk` · `sr-river-ambush` | tutorial | 📮 → **tutorial** (after T11) `2026-12-24`, CE-13180 ([handoff](../blueprints/batches/HANDOFF_Coordinator_To_Tutorial_Tutorial_T16_Fighting_Aboard.md)) — moved from ship (R-4439) |
 | R7 | **T17 Moving rooms** | a lift and a train that carry men; boarding and riding | `mb-lift-ride` · `mb-train` | ui | ✅ ui `2026-12-24` (taken per the T14 handoff) — [takes](tutorials/TUTORIAL_T17_Moving_Rooms.md), key `tut-17-moving-rooms` 12/12; gaps CE-6621…CE-6625 fixed, CE-6626 filed |
-| R8 | **T18 One unit, many squads** | a platoon placed as one aggregate unit that splits into squads and merges back | `agg-platoon-splits-into-squads` · `agg-merge-back` | either | 🔨 ui started `2026-12-24` (CE-13182) ([handoff](../blueprints/batches/HANDOFF_Coordinator_To_Ui_Tutorial_T18_One_Unit_Many_Squads.md)) — ui's queue done |
+| R8 | **T18 One unit, many squads** | a platoon placed as one aggregate unit that splits into squads and merges back | `agg-platoon-splits-into-squads` · `agg-merge-back` | either | ✅ ui `2026-12-24` (CE-13182) — key `tut-18-one-unit-many-squads` PASS 11/11; gap CE-6628 fixed; three platoon models red → NOTE to backend ([handoff](../blueprints/batches/HANDOFF_Coordinator_To_Ui_Tutorial_T18_One_Unit_Many_Squads.md)) — ui's queue done |
 
 ### 2d. Done
 
