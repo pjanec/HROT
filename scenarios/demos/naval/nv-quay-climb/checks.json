@@ -1,0 +1,74 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - CE-3826 (DESIGN_Swimmers_On_The_Navmesh S-2). R-3130: realism rows strict.",
+ "runFor": 120,
+ "golden": false,
+ "do": [
+  {
+   "name": "Swimmer: onto the quay",
+   "at": 2,
+   "order": {
+    "who": "Blue Swimmer",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 2,
+     "target": [
+      1525,
+      840,
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the swimmer reaches the quay top (1525, 840) within 3 m",
+   "on": "near",
+   "who": "Blue Swimmer",
+   "point": [
+    1525,
+    840
+   ],
+   "within": 3,
+   "before": 115
+  },
+  {
+   "name": "(F2) he climbs out over the wall (the OverSide crossing)",
+   "on": "field",
+   "who": "Blue Swimmer",
+   "path": "LinkTraversal.Kind",
+   "op": "==",
+   "value": "OverSide",
+   "before": 115
+  },
+  {
+   "name": "(R1) never inside the quay's body - north of its face (y 820) below its top (z 1.8), along the wall (x 1450-1600)",
+   "never": {
+    "on": "field",
+    "who": "Blue Swimmer",
+    "path": "SimTransform.Position.1",
+    "op": ">",
+    "value": 820.3,
+    "also": [
+     {
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 1.8
+     },
+     {
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 1450.0
+     },
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 1600.0
+     }
+    ]
+   }
+  }
+ ]
+}

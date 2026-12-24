@@ -58,12 +58,13 @@ public sealed class TerrainWorldGeometrySource : ISceneGeometrySource
 public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory
 {
     /// <summary>⭐ CE-13037 (V-2) — the jump links and the climb links, in one list (one off-mesh machinery, two flags).</summary>
-    private static List<Fdp.Toolkit.Navigation.JumpLinks.Link> JumpAndClimbLinks(Fdp.Toolkit.Terrain.TerrainWorld world)
+    private static List<Fdp.Toolkit.Navigation.JumpLinks.Link> JumpAndClimbLinks(Fdp.Toolkit.Terrain.TerrainWorld world, bool shore = false)
     {
         var all = Fdp.Toolkit.Navigation.JumpLinks.For(world);
         all.AddRange(Fdp.Toolkit.Navigation.ClimbLinks.For(world));
         all.AddRange(Fdp.Toolkit.Navigation.LadderLinks.For(world));   // ⭐ CE-3721 — the buildings' ladders (DESIGN_Link_Traversal LT-12)
         all.AddRange(Fdp.Toolkit.Navigation.LiftLinks.For(world));     // ⭐ CE-3615 — the lift cars' stops (underground §7.6a)
+        if (shore) all.AddRange(ShoreLinks.For(world));                 // ⭐ CE-3826 — the shore band's steep edges: climb out, drop in (Swimmers R2; opened only by a move that may swim)
         return all;
     }
 
@@ -85,6 +86,9 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory
     /// <summary>⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R1) — bake the shore band's water into the infantry layer (default on). Off only for a rail
     /// that measures the world without it.</summary>
     public bool BandWater { get; init; } = true;
+
+    /// <summary>⭐ <c>CE-3826</c> (Swimmers R2) — bake the shore links on the band's steep edges (default on, with <see cref="BandWater"/>). Off only for a rail that measures the bake without them.</summary>
+    public bool ShoreLinkBake { get; init; } = true;
 
     /// <summary>The tile edge (m) — <see cref="RecastNavmeshBaker.DefaultTileMetres"/>.</summary>
     public float TileMetres { get; init; } = RecastNavmeshBaker.DefaultTileMetres;
@@ -208,7 +212,7 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory
         {
             TileMetres = TileMetres, Cache = TileCache, Seed = seed, Progress = Progress, Cancel = Cancel,
             Previous = same ? _previousKeys : null, Dirty = same ? dirty : null,
-            JumpLinkList = JumpAndClimbLinks(world),   // ⭐ CE-4623 AB-6 — the low free walls' jump links (excluded by every filter but a jumper's) + ⭐ CE-13037 (V-2) the climb links over earthwork edges (excluded unless the mover is allowed to climb)
+            JumpLinkList = JumpAndClimbLinks(world, shore: (Layers & NavLayerMask.Infantry) != 0 && BandWater && ShoreLinkBake),   // ⭐ CE-4623 AB-6 — the low free walls' jump links (excluded by every filter but a jumper's) + ⭐ CE-13037 (V-2) the climb links over earthwork edges (excluded unless the mover is allowed to climb)
             // ⭐⭐ CE-3824 (DESIGN_Swimmers_On_The_Navmesh §1 R1) — the shore band's water: a second source of the INFANTRY layer only (vehicles never see it)
             InfantryExtra = (Layers & NavLayerMask.Infantry) != 0 && BandWater ? Recast.BandWater.Source(world) : null,
         };

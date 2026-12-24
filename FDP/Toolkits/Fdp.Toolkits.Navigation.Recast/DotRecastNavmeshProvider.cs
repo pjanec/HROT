@@ -476,6 +476,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
         if ((poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Climb) != 0) return TraversalKind.Climb;
         if ((poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Ladder) != 0) return TraversalKind.Ladder;
         if ((poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Lift) != 0) return TraversalKind.Lift;   // ⭐ CE-3615
+        if ((poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Shore) != 0) return TraversalKind.OverSide;   // ⭐ CE-3826 — a shore link: up out of the water / down into it, the OverSide crossing
         return TraversalKind.Jump;
     }
 

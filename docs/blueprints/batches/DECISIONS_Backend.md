@@ -14,6 +14,13 @@ related-designs:
 | B | never — a truck takes a bridge or stays; only amphibians enter water |
 | what changes the lean | if fording vehicles are not wanted in any scenario yet, B costs nothing now and A stays the design for later |
 
+## CE-3826 — swimmer S-2: two calls · `2026-12-24` · ⏳ **TAKEN on the lean — say if either should change** (folded into DESIGN_Swimmers_On_The_Navmesh §1a)
+
+| # | the question | ⭐ lean taken | the alternative |
+|---|---|---|---|
+| ① | a swimmer IN the band's water is still spliced to the nearest bank (CE-3736) before planning — R7 retires that inside the band only in S-6. The S-2 scenario's swimmer was spliced to the quay's FOOT and stopped at the wall | **bring R7 forward for a START on the band's water mesh** (within 2 m, the water open): planned on the mesh, so the search picks the landing (a beach, or the quay's shore link). The bank leg stays outside the band, for a deck, for a vehicle, and beside a vessel (until S-3 cuts hulls — 📐 nv-board-and-stand); the END splice and S-6's rails (CE-3753's jeep, `KeepAboard`) stay S-6's | leave it to S-6: then S-2's links are reachable only by a swimmer who started on land |
+| ② | a man dropping in off a quay: is there a safe-drop limit to respect? | **none exists in the code** (searched: no safe-drop / fall-height constant; `WaterFallSystem` is a laid bridge's collapse) — the drop is capped by `ShoreLinks.MaxClimbM` 2.5 m, the same as the climb | add a fall-damage rule: out of S-2's scope |
+
 ## CE-3824 — swimmer S-1: four calls the build had to make · `2026-12-24` · ⏳ **TAKEN on the lean — say if any should change** (none blocks; each is folded into DESIGN_Swimmers_On_The_Navmesh §1a)
 
 | # | the question | ⭐ lean taken | the alternative |

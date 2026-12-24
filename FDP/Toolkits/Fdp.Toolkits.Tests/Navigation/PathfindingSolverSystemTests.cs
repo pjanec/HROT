@@ -476,6 +476,31 @@ namespace Fdp.Toolkit.Navigation.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3826</c> (R2, R7) — A SWIMMER ON THE BAND'S WATER IS PLANNED ON THE MESH: a man in the river (his request MAY swim — he is in it) sent to the top of its 1.65 m quay gets a path
+        /// from where he swims, up the quay by a shore link (a waypoint marked OverSide) — ⛔ not the bank leg to the quay's foot, where the wall stopped him. 🔴 Red-proof: the on-band test
+        /// dropped ⇒ spliced to the nearest bank, no shore link on the path.
+        /// </summary>
+        [Fact]
+        public void CE3826_ASwimmerOnTheBand_IsPlannedOnTheMesh_UpTheQuayByAShoreLink()
+        {
+            var (terrain, nav) = Fdp.Toolkits.Tests.Navigation.Recast.NavalLayerTests.Quay();
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            _world.SetSingletonManaged(terrain);
+            var pool = new TrajectoryPoolManager();
+            var solver = new PathfindingSolverSystem(default, pool, nav);
+            const int Person = (int)NavLayerMask.Infantry | (int)NavLayerSelection.LadderModifier;
+            var req = new PathfindingRequestEvent { RequestId = (61L << 32) | 1, Start = new Vector3(8.5f, 0.5f, -0.15f), End = new Vector3(30.5f, 0.5f, 1.5f), NavLayerMask = Person, MaySwim = 1 };
+            _world.Bus.Publish(req);
+            var r = RunSolverPipeline(solver, req.RequestId);
+            Assert.True(r.IsReachable);
+            Assert.True(pool.TryGetTrajectory(r.RouteHandle, out var t));
+            bool climb = false;
+            for (int i = 0; i < t.Waypoints.Length; i++) climb |= t.Waypoints[i].Traversal == (byte)TraversalKind.OverSide;
+            Assert.True(climb, "up the quay by a shore link");
+            Assert.True(Vector2.Distance(new Vector2(t.Waypoints[^1].Position.X, t.Waypoints[^1].Position.Y), new Vector2(30.5f, 0.5f)) < 1f, "to the quay top");
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3824</c> (§9 T2) — A MAN ON A DECK OVER THE WATER IS NEVER WALKED OVERBOARD: standing on a deck (0.5 m over the sea), kept aboard (nobody ordered the move), his move ashore
         /// is NOT planned through the bank — unreachable, he stays; a move he may make off the deck (ordered: <c>KeepAboard</c> 0) and a man IN the water (at the surface) still are.
         /// 🔴 Red-proof: the 2-D "in the water" test back ⇒ the kept man is spliced overboard.

@@ -285,5 +285,90 @@ namespace Fdp.Toolkits.Tests.Navigation.Recast
 
         private readonly Xunit.Abstractions.ITestOutputHelper? _out;
         public NavalLayerTests(Xunit.Abstractions.ITestOutputHelper output) => _out = output;
+
+        // ── ⭐⭐ CE-3826 (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R2, §5 S-2) — the SHORE LINKS on the band's steep edges ───────────────────────────────────────
+
+        /// <summary>The <see cref="RiverWithBed"/> river with a QUAY for its east bank: the land east of x 15 stands 1.5 m (1.65 m above the water's level −0.15); the west bank stays gentle (0.15 m).</summary>
+        internal static TerrainWorld RiverWithQuay()
+        {
+            const int N = 401; const float Cell = 1f; var o = new Vector2(-200f);
+            var z = new float[N * N];
+            for (int r = 0; r < N; r++)
+                for (int c = 0; c < N; c++)
+                {
+                    float x = o.X + c * Cell, y = o.Y + r * Cell, ax = MathF.Abs(x), h = x >= 15f ? 1.5f : 0f;
+                    if (y >= -120f && ax < 15f) h = ax <= 8f ? -2f : -2f * (15f - ax) / 7f;
+                    z[r * N + c] = h;
+                }
+            var river = RiverWithBed();
+            return new TerrainWorld { Name = "quay", BoundsMin = o, BoundsMax = o + new Vector2((N - 1) * Cell), Height = new TerrainHeightGrid(o, Cell, N, N, z), Surfaces = river.Surfaces };
+        }
+
+        private static TerrainWorld? _quay;
+        private static DotRecastNavmeshProvider? _quayNav;
+        internal static (TerrainWorld World, DotRecastNavmeshProvider Nav) Quay()
+        {
+            lock (RiverGate)
+            {
+                _quay ??= RiverWithQuay();
+                _quayNav ??= BakeRiver(_quay);
+                return (_quay, _quayNav);
+            }
+        }
+
+        private static bool Crosses(Span<NavWaypoint> wp, int n, bool up)
+        {
+            for (int i = 0; i + 1 < n; i++)
+                if (wp[i].Traversal == TraversalKind.OverSide && (up ? wp[i + 1].Position.Z > wp[i].Position.Z + 1f : wp[i + 1].Position.Z < wp[i].Position.Z - 1f)) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3826</c> (R2) — A SWIMMER CLIMBS OUT ONTO A QUAY, AN ORDERED MAN DROPS IN OFF IT, AN UNORDERED MAN USES NEITHER: on the river with a 1.65 m quay for its east bank, a
+        /// move that may swim from mid-river to the quay top is planned through a shore link marked <see cref="TraversalKind.OverSide"/> going UP; the reverse goes DOWN one; a move that may not
+        /// swim never takes one. 🔴 Red-proofs: no shore links baked ⇒ the swimmer has no way up; the filter opening Shore without the water ⇒ the unordered man drops in.
+        /// </summary>
+        [Fact]
+        public void CE3826_ASwimmerClimbsOutOntoAQuay_AnOrderedManDropsIn_AnUnorderedOneUsesNeither()
+        {
+            var (_, nav) = Quay();
+            Span<NavWaypoint> wp = stackalloc NavWaypoint[128];
+            var mid = new Vector3(0.5f, 0.5f, -0.15f); var top = new Vector3(30.5f, 0.5f, 1.5f);
+            int n = nav.PlanPath(mid, top, wp, Swimmer);
+            Assert.True(n >= 2 && Vector2.Distance(new Vector2(wp[n - 1].Position.X, wp[n - 1].Position.Y), new Vector2(top.X, top.Y)) < 1f, "the swimmer reaches the quay top");
+            Assert.True(Crosses(wp, n, up: true), "… by climbing out over a shore link");
+            n = nav.PlanPath(top, mid, wp, Swimmer);
+            Assert.True(n >= 2 && Vector2.Distance(new Vector2(wp[n - 1].Position.X, wp[n - 1].Position.Y), new Vector2(mid.X, mid.Y)) < 1f, "the ordered man reaches the water");
+            Assert.True(Crosses(wp, n, up: false), "… by dropping in off the quay");
+            n = nav.PlanPath(top, new Vector3(-30.5f, 0.5f, 0f), wp, Man);
+            for (int i = 0; i < n; i++) Assert.NotEqual(TraversalKind.OverSide, wp[i].Traversal);
+            Assert.False(n >= 2 && wp[n - 1].Position.X < -29f, "an unordered man finds no way over (the quay cliff runs the map's length)");
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3826</c> (R2) — NO SHORE LINK WHERE THE BANK IS WALKED: the gentle river (banks 0.15 m above the water) and a 1 : 25 beach (0.4 m at its edge) have none; the quay river has them on its steep east edge only, a pair every
+        /// <see cref="ShoreLinks.SpacingM"/> (out up, in down). 🔴 Red-proof: the step test dropped ⇒ the gentle banks get links.
+        /// </summary>
+        [Fact]
+        public void CE3826_NoShoreLinks_OnAGentleBank_PairsOnTheQuay()
+        {
+            Assert.Empty(ShoreLinks.For(River().World));   // ⚠ its islet is inside the polygon (the carved bed's rim): no polygon edge, no link — see design §1a (S-2)
+            // a BEACH as coast's: the land 0.4 m over the sea at its edge, rising 1 : 25 inland; the sea's bed 1 : 40 — walked out of, no link
+            const int N = 161; var o = new Vector2(-80f); var z = new float[N * N];
+            for (int r = 0; r < N; r++) for (int c = 0; c < N; c++) { float x = o.X + c; z[r * N + c] = x < 0f ? x / 40f : 0.4f + x / 25f; }
+            var sea = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"water\":\"sea\",\"level\":0,\"label\":\"sea 0\"},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[-80,-80],[0,-80],[0,80],[-80,80],[-80,-80]]]}}]}", "beach");
+            var beach = new TerrainWorld { Name = "beach", BoundsMin = o, BoundsMax = o + new Vector2(N - 1), Height = new TerrainHeightGrid(o, 1f, N, N, z), Surfaces = sea.Surfaces };
+            Assert.Empty(ShoreLinks.For(beach));
+            var links = ShoreLinks.For(Quay().World);
+            Assert.NotEmpty(links);
+            Assert.True(links.Count % 2 == 0, "pairs");
+            foreach (var l in links)
+            {
+                Assert.Equal(NavPolyFlags.Shore, l.Flag);
+                Assert.True(l.OneWay);
+                Assert.True(MathF.Max(l.X0, l.X1) > 15f, $"a link off the quay edge at x {l.X0:0.0}");
+            }
+            _out?.WriteLine($"CE-3826 quay river: {links.Count} shore links");
+        }
 }
 }
