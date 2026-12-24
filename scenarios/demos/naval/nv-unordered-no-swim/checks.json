@@ -1,0 +1,51 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - CE-3824 (DESIGN_Swimmers_On_The_Navmesh S-1). R-3130: realism rows strict; arrival is the feature here.",
+ "runFor": 200,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) all four reach the east bank objective (545, 712) within 12 m",
+   "on": "near",
+   "who": "*Blue Man",
+   "quantifier": "all",
+   "point": [
+    545,
+    712
+   ],
+   "within": 12,
+   "before": 195
+  },
+  {
+   "name": "(R1) nobody is ever down in the river - the mission plan crosses ON the bridge (never below 0.5 m over the river's x band 466-502; the water's level is 0, the deck's ~1.2)",
+   "never": {
+    "on": "field",
+    "who": "*Blue Man",
+    "path": "SimTransform.Position.0",
+    "op": ">",
+    "value": 466.0,
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 502.0
+     },
+     {
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "name": "(R2) nobody ever swims",
+   "never": {
+    "on": "field",
+    "who": "*Blue Man",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   }
+  }
+ ]
+}

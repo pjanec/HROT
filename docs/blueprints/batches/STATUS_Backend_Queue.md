@@ -173,3 +173,9 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - the swimmer area is DESIGNED end to end (S-5 §8 + the third review §9, `cce16e66ce`); the open-water steering is shared with terrain's open-sea ships (notes to terrain sent).
 - new for backend: `NOTE_UnrealIg_To_Backend_Small_Boats.md` (unreal-ig) — the Assault RHIB (TKB 131) to the real 7.87 × 2.68 m model + seats, and three small inflatables ⇒ queued after S-1 (catalog work, no other lane has started it).
 - ⏳ IN PROGRESS: **S-1** (the band's water in the infantry mesh + `MaySwim` + the `Surface` plumbing + the entry pass, together).
+
+### `2026-12-24 01:13` wake-up 3
+- ✅ **S-1 DONE** (CE-3824, `c23409325e` `04f7d04194` `02bfb4cd76`): band water in the infantry mesh by depth, `MaySwim` (DDS), the `Surface = Water` mark through the pool to the walker, the deck rule; `nv-unordered-no-swim` + `nv-archipelago` PASS; 7 boat regressions PASS; 600 m crossing = 970 expansions. Filed CE-3825 (committed terrains' prebuilt tiles miss in the band). Reviewed: the diff (MaySwim from what was ordered; the walker's water-leg check 0 B).
+- ✅ small boats closed — the coordinator built them (CE-13178, `77f95a2a13`, `0ccc839a7a`); dropped from my queue.
+- terrain's sparse-terrain seams answered (note + Swimmers §8.2 ⑩ ⑪); vehicle fords (D3) → DECISIONS with a lean. S-5 now waits on terrain's B1 (`WaterRoute`).
+- ⏳ NEXT: **S-2** (shore links).

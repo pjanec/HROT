@@ -1,0 +1,131 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "coast",
+  "description": "What: CE-3824 (DESIGN_Swimmers_On_The_Navmesh R3 / R4, S-1) - the archipelago case, on coast's CLOSEST equivalent: coast has no river with a middle island the band reaches (the lagoon's island is unreachable from its water until S-2's shore links - measured), so the case is the river's deep reach (3 m) where the 2.5 m channel to the lagoon joins it. A swimmer on the west bank (440, 770) gets a FORD order (MoveToLocation, ford: true) at 2 s to the valley floor north of the channel, east of the river (530, 800): one search crosses the river's water and lands him there. A walker on the west bank (440, 715) has a MISSION PLAN (MoveToLocation, a superior's order, no ford) to the east bank (540, 715). Judge: (F1) the swimmer arrives; (F2) he crossed VIA THE WATER - he swims on the way; (F3) the walker arrives; (R1) the walker is never down in the river (below 0.5 m over its x band) and (R2) never swims - he takes the scenario bridge at y 730. Fail: the ford order stops at the bank (the walker's water entry rule refusing a leg marked Water), or the mission plan wades or swims."
+ },
+ "entities": {
+  "c3824002-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "EntityInfo": {
+    "Name": "Bridge",
+    "ForceId": "Neutral"
+   },
+   "TerrainFeature": {
+    "Kind": 10,
+    "Template": "",
+    "HeadingDeg": 0,
+    "Pad": 6,
+    "Seed": 0
+   },
+   "SimTransform": {
+    "Position": [
+     440.0,
+     730.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 45.0,
+      "Y": 0.0
+     },
+     {
+      "X": 90.0,
+      "Y": 0.0
+     }
+    ],
+    "Version": 0
+   }
+  },
+  "c3824002-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     440.0,
+     770.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Blue Swimmer",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c3824002-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     440.0,
+     715.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Blue Walker",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Behavior": {
+    "Name": "MoveToLocation",
+    "Params": {
+     "target": [
+      540.0,
+      715.0,
+      0
+     ],
+     "speed": 2,
+     "arrivalRadius": 3
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}
