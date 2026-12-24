@@ -1,4 +1,5 @@
 using Xunit;
+using System.Numerics;
 using Fdp.Toolkit.Combat.Components;
 using Fdp.Core;
 using System;
@@ -28,21 +29,21 @@ namespace Fdp.Tests
         public void CE2400_ABuiltEveryFrameQuery_IsReused_AndAllocatesNothing()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
-            var a = repo.CreateEntity(); repo.AddComponent(a, new Position());
-            var b = repo.CreateEntity(); repo.AddComponent(b, new Position()); repo.AddComponent(b, new Velocity());
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
+            var a = repo.CreateEntity(); repo.AddComponent(a, new SimTransform());
+            var b = repo.CreateEntity(); repo.AddComponent(b, new SimTransform()); repo.AddComponent(b, new SimVelocity());
 
-            var q1 = repo.Query().With<Position>().Without<Velocity>().Build();
-            var q2 = repo.Query().With<Position>().Without<Velocity>().Build();
+            var q1 = repo.Query().With<SimTransform>().Without<SimVelocity>().Build();
+            var q2 = repo.Query().With<SimTransform>().Without<SimVelocity>().Build();
             Assert.Same(q1, q2);
-            var all = repo.Query().With<Position>().Build();
+            var all = repo.Query().With<SimTransform>().Build();
             Assert.NotSame(q1, all);
-            Assert.NotSame(all, repo.Query().With<Position>().IncludeAll().Build());
+            Assert.NotSame(all, repo.Query().With<SimTransform>().IncludeAll().Build());
 
-            var outer = repo.Query().With<Position>();
-            var inner = repo.Query().With<Velocity>().Build();                 // started while `outer` is unbuilt
-            var outerQ = outer.Without<Velocity>().Build();
+            var outer = repo.Query().With<SimTransform>();
+            var inner = repo.Query().With<SimVelocity>().Build();                 // started while `outer` is unbuilt
+            var outerQ = outer.Without<SimVelocity>().Build();
             Assert.Same(q1, outerQ);
             var hits = new List<Entity>(); foreach (var e in inner) hits.Add(e);
             Assert.Equal(new[] { b }, hits);
@@ -50,11 +51,11 @@ namespace Fdp.Tests
             Assert.Equal(new[] { a }, hits);
 
             using var other = new EntityRepository();
-            other.RegisterComponent<Position>();
-            Assert.NotSame(q1, other.Query().With<Position>().Without<Velocity>().Build());
+            other.RegisterComponent<SimTransform>();
+            Assert.NotSame(q1, other.Query().With<SimTransform>().Without<SimVelocity>().Build());
 
             long a0 = GC.GetAllocatedBytesForCurrentThread();
-            for (int f = 0; f < 100; f++) { var q = repo.Query().With<Position>().Without<Velocity>().Build(); foreach (var _ in q) { } }
+            for (int f = 0; f < 100; f++) { var q = repo.Query().With<SimTransform>().Without<SimVelocity>().Build(); foreach (var _ in q) { } }
             Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - a0);
         }
 
@@ -62,57 +63,57 @@ namespace Fdp.Tests
         public void QueryBuilder_With_SingleComponent()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
-            var query = repo.Query().With<Position>().Build();
+            var query = repo.Query().With<SimTransform>().Build();
             
             Assert.NotNull(query);
-            Assert.True(query.IncludeMask.IsSet(ComponentType<Position>.ID));
+            Assert.True(query.IncludeMask.IsSet(ComponentType<SimTransform>.ID));
         }
         
         [Fact]
         public void QueryBuilder_With_MultipleComponents()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             
             var query = repo.Query()
-                .With<Position>()
-                .With<Velocity>()
+                .With<SimTransform>()
+                .With<SimVelocity>()
                 .Build();
             
-            Assert.True(query.IncludeMask.IsSet(ComponentType<Position>.ID));
-            Assert.True(query.IncludeMask.IsSet(ComponentType<Velocity>.ID));
+            Assert.True(query.IncludeMask.IsSet(ComponentType<SimTransform>.ID));
+            Assert.True(query.IncludeMask.IsSet(ComponentType<SimVelocity>.ID));
         }
         
         [Fact]
         public void QueryBuilder_Without_SingleComponent()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             
             var query = repo.Query()
-                .With<Position>()
-                .Without<Velocity>()
+                .With<SimTransform>()
+                .Without<SimVelocity>()
                 .Build();
             
-            Assert.True(query.IncludeMask.IsSet(ComponentType<Position>.ID));
-            Assert.True(query.ExcludeMask.IsSet(ComponentType<Velocity>.ID));
+            Assert.True(query.IncludeMask.IsSet(ComponentType<SimTransform>.ID));
+            Assert.True(query.ExcludeMask.IsSet(ComponentType<SimVelocity>.ID));
         }
         
         [Fact]
         public void QueryBuilder_FluentAPI_Chains()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             repo.RegisterComponent<Health>();
             
             var query = repo.Query()
-                .With<Position>()
-                .With<Velocity>()
+                .With<SimTransform>()
+                .With<SimVelocity>()
                 .Without<Health>()
                 .Build();
             
@@ -127,24 +128,24 @@ namespace Fdp.Tests
         public void Query_ForEach_MatchesCorrectEntities()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             
-            // Entity with Position only
+            // Entity with SimTransform only
             var e1 = repo.CreateEntity();
-            repo.AddComponent(e1, new Position { X = 1, Y = 1, Z = 1 });
+            repo.AddComponent(e1, new SimTransform { Position = new WorldPoint(1f, 1f, 1f) });
             
-            // Entity with Position + Velocity
+            // Entity with SimTransform + SimVelocity
             var e2 = repo.CreateEntity();
-            repo.AddComponent(e2, new Position { X = 2, Y = 2, Z = 2 });
-            repo.AddComponent(e2, new Velocity { X = 1, Y = 1, Z = 1 });
+            repo.AddComponent(e2, new SimTransform { Position = new WorldPoint(2f, 2f, 2f) });
+            repo.AddComponent(e2, new SimVelocity { Linear = new Vector3(1f, 1f, 1f) });
             
-            // Entity with Velocity only
+            // Entity with SimVelocity only
             var e3 = repo.CreateEntity();
-            repo.AddComponent(e3, new Velocity { X = 3, Y = 3, Z = 3 });
+            repo.AddComponent(e3, new SimVelocity { Linear = new Vector3(3f, 3f, 3f) });
             
-            // Query for Position
-            var query = repo.Query().With<Position>().Build();
+            // Query for SimTransform
+            var query = repo.Query().With<SimTransform>().Build();
             
             var matches = new List<Entity>();
             foreach (var e in query)
@@ -161,26 +162,26 @@ namespace Fdp.Tests
         public void Query_ForEach_MultipleComponents_AND()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             repo.RegisterComponent<Health>();
             
             var e1 = repo.CreateEntity();
-            repo.AddComponent(e1, new Position { X = 1, Y = 1, Z = 1 });
+            repo.AddComponent(e1, new SimTransform { Position = new WorldPoint(1f, 1f, 1f) });
             
             var e2 = repo.CreateEntity();
-            repo.AddComponent(e2, new Position { X = 2, Y = 2, Z = 2 });
-            repo.AddComponent(e2, new Velocity { X = 1, Y = 1, Z = 1 });
+            repo.AddComponent(e2, new SimTransform { Position = new WorldPoint(2f, 2f, 2f) });
+            repo.AddComponent(e2, new SimVelocity { Linear = new Vector3(1f, 1f, 1f) });
             
             var e3 = repo.CreateEntity();
-            repo.AddComponent(e3, new Position { X = 3, Y = 3, Z = 3 });
-            repo.AddComponent(e3, new Velocity { X = 1, Y = 1, Z = 1 });
+            repo.AddComponent(e3, new SimTransform { Position = new WorldPoint(3f, 3f, 3f) });
+            repo.AddComponent(e3, new SimVelocity { Linear = new Vector3(1f, 1f, 1f) });
             repo.AddComponent(e3, new Health { Current = 100 });
             
-            // Query for Position AND Velocity
+            // Query for SimTransform AND SimVelocity
             var query = repo.Query()
-                .With<Position>()
-                .With<Velocity>()
+                .With<SimTransform>()
+                .With<SimVelocity>()
                 .Build();
             
             var matches = new List<Entity>();
@@ -196,20 +197,20 @@ namespace Fdp.Tests
         public void Query_Without_ExcludesComponent()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             
             var e1 = repo.CreateEntity();
-            repo.AddComponent(e1, new Position { X = 1, Y = 1, Z = 1 });
+            repo.AddComponent(e1, new SimTransform { Position = new WorldPoint(1f, 1f, 1f) });
             
             var e2 = repo.CreateEntity();
-            repo.AddComponent(e2, new Position { X = 2, Y = 2, Z = 2 });
-            repo.AddComponent(e2, new Velocity { X = 1, Y = 1, Z = 1 });
+            repo.AddComponent(e2, new SimTransform { Position = new WorldPoint(2f, 2f, 2f) });
+            repo.AddComponent(e2, new SimVelocity { Linear = new Vector3(1f, 1f, 1f) });
             
-            // Query for Position WITHOUT Velocity
+            // Query for SimTransform WITHOUT SimVelocity
             var query = repo.Query()
-                .With<Position>()
-                .Without<Velocity>()
+                .With<SimTransform>()
+                .Without<SimVelocity>()
                 .Build();
             
             var matches = new List<Entity>();
@@ -226,26 +227,26 @@ namespace Fdp.Tests
         public void Query_Count_ReturnsCorrectCount()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             
             for (int i = 0; i < 100; i++)
             {
                 var e = repo.CreateEntity();
-                repo.AddComponent(e, new Position { X = i, Y = i, Z = i });
+                repo.AddComponent(e, new SimTransform { Position = new WorldPoint(i, i, i) });
                 
                 if (i % 2 == 0)
                 {
-                    repo.AddComponent(e, new Velocity { X = 1, Y = 1, Z = 1 });
+                    repo.AddComponent(e, new SimVelocity { Linear = new Vector3(1f, 1f, 1f) });
                 }
             }
             
-            var query = repo.Query().With<Position>().Build();
+            var query = repo.Query().With<SimTransform>().Build();
             Assert.Equal(100, query.Count());
             
             var queryWithVel = repo.Query()
-                .With<Position>()
-                .With<Velocity>()
+                .With<SimTransform>()
+                .With<SimVelocity>()
                 .Build();
             Assert.Equal(50, queryWithVel.Count());
         }
@@ -254,12 +255,12 @@ namespace Fdp.Tests
         public void Query_Any_ReturnsTrue_WhenMatches()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             var e = repo.CreateEntity();
-            repo.AddComponent(e, new Position { X = 1, Y = 1, Z = 1 });
+            repo.AddComponent(e, new SimTransform { Position = new WorldPoint(1f, 1f, 1f) });
             
-            var query = repo.Query().With<Position>().Build();
+            var query = repo.Query().With<SimTransform>().Build();
             
             Assert.True(query.Any());
         }
@@ -268,13 +269,13 @@ namespace Fdp.Tests
         public void Query_Any_ReturnsFalse_WhenNoMatches()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             
             var e = repo.CreateEntity();
-            repo.AddComponent(e, new Position { X = 1, Y = 1, Z = 1 });
+            repo.AddComponent(e, new SimTransform { Position = new WorldPoint(1f, 1f, 1f) });
             
-            var query = repo.Query().With<Velocity>().Build();
+            var query = repo.Query().With<SimVelocity>().Build();
             
             Assert.False(query.Any());
         }
@@ -283,15 +284,15 @@ namespace Fdp.Tests
         public void Query_FirstOrNull_ReturnsFirst()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             var e1 = repo.CreateEntity();
-            repo.AddComponent(e1, new Position { X = 1, Y = 1, Z = 1 });
+            repo.AddComponent(e1, new SimTransform { Position = new WorldPoint(1f, 1f, 1f) });
             
             var e2 = repo.CreateEntity();
-            repo.AddComponent(e2, new Position { X = 2, Y = 2, Z = 2 });
+            repo.AddComponent(e2, new SimTransform { Position = new WorldPoint(2f, 2f, 2f) });
             
-            var query = repo.Query().With<Position>().Build();
+            var query = repo.Query().With<SimTransform>().Build();
             var first = query.FirstOrNull();
             
             Assert.Equal(e1, first);
@@ -302,7 +303,7 @@ namespace Fdp.Tests
         {
             using var repo = new EntityRepository();
             
-            var query = repo.Query().With<Position>().Build();
+            var query = repo.Query().With<SimTransform>().Build();
             var first = query.FirstOrNull();
             
             Assert.Equal(Entity.Null, first);
@@ -316,36 +317,36 @@ namespace Fdp.Tests
         public void Query_ForEach_CanAccessComponents()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             
             for (int i = 0; i < 10; i++)
             {
                 var e = repo.CreateEntity();
-                repo.AddComponent(e, new Position { X = i, Y = i, Z = i });
-                repo.AddComponent(e, new Velocity { X = 1, Y = 1, Z = 1 });
+                repo.AddComponent(e, new SimTransform { Position = new WorldPoint(i, i, i) });
+                repo.AddComponent(e, new SimVelocity { Linear = new Vector3(1f, 1f, 1f) });
             }
             
             var query = repo.Query()
-                .With<Position>()
-                .With<Velocity>()
+                .With<SimTransform>()
+                .With<SimVelocity>()
                 .Build();
             
             // Update positions based on velocity
             foreach (var e in query)
             {
-                ref var loopPos = ref repo.GetComponentRW<Position>(e);
-                ref var loopVel = ref repo.GetComponentRW<Velocity>(e);
+                ref var loopPos = ref repo.GetComponentRW<SimTransform>(e);
+                ref var loopVel = ref repo.GetComponentRW<SimVelocity>(e);
                 
-                loopPos.X += loopVel.X;
-                loopPos.Y += loopVel.Y;
-                loopPos.Z += loopVel.Z;
+                loopPos.Position.X += loopVel.Linear.X;
+                loopPos.Position.Y += loopVel.Linear.Y;
+                loopPos.Position.Z += loopVel.Linear.Z;
             }
             
             // Verify updates
             var firstEntity = query.FirstOrNull();
-            var pos = repo.GetComponentRW<Position>(firstEntity);
-            Assert.Equal(1, pos.X); // 0 + 1
+            var pos = repo.GetComponentRW<SimTransform>(firstEntity);
+            Assert.Equal(1, pos.Position.X); // 0 + 1
         }
         
         // ================================================
@@ -356,9 +357,9 @@ namespace Fdp.Tests
         public void Query_EmptyRepository_ReturnsNoMatches()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
-            var query = repo.Query().With<Position>().Build();
+            var query = repo.Query().With<SimTransform>().Build();
             
             Assert.Equal(0, query.Count());
             Assert.False(query.Any());
@@ -369,15 +370,15 @@ namespace Fdp.Tests
         public void Query_DestroyedEntity_NotReturned()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             var e1 = repo.CreateEntity();
-            repo.AddComponent(e1, new Position { X = 1, Y = 1, Z = 1 });
+            repo.AddComponent(e1, new SimTransform { Position = new WorldPoint(1f, 1f, 1f) });
             
             var e2 = repo.CreateEntity();
-            repo.AddComponent(e2, new Position { X = 2, Y = 2, Z = 2 });
+            repo.AddComponent(e2, new SimTransform { Position = new WorldPoint(2f, 2f, 2f) });
             
-            var query = repo.Query().With<Position>().Build();
+            var query = repo.Query().With<SimTransform>().Build();
             Assert.Equal(2, query.Count());
             
             repo.DestroyEntity(e1);
@@ -389,17 +390,17 @@ namespace Fdp.Tests
         public void Query_ComponentRemoved_NotReturned()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             
             var e = repo.CreateEntity();
-            repo.AddComponent(e, new Position { X = 1, Y = 1, Z = 1 });
-            repo.AddComponent(e, new Velocity { X = 1, Y = 1, Z = 1 });
+            repo.AddComponent(e, new SimTransform { Position = new WorldPoint(1f, 1f, 1f) });
+            repo.AddComponent(e, new SimVelocity { Linear = new Vector3(1f, 1f, 1f) });
             
-            var query = repo.Query().With<Velocity>().Build();
+            var query = repo.Query().With<SimVelocity>().Build();
             Assert.Equal(1, query.Count());
             
-            repo.RemoveUnmanagedComponent<Velocity>(e);
+            repo.RemoveUnmanagedComponent<SimVelocity>(e);
             
             Assert.Equal(0, query.Count());
         }
@@ -428,24 +429,24 @@ namespace Fdp.Tests
         public void Query_Performance_10KEntities()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             
             // Create 10K entities
             for (int i = 0; i < 10_000; i++)
             {
                 var e = repo.CreateEntity();
-                repo.AddComponent(e, new Position { X = i, Y = i, Z = i });
+                repo.AddComponent(e, new SimTransform { Position = new WorldPoint(i, i, i) });
                 
                 if (i % 2 == 0)
                 {
-                    repo.AddComponent(e, new Velocity { X = 1, Y = 1, Z = 1 });
+                    repo.AddComponent(e, new SimVelocity { Linear = new Vector3(1f, 1f, 1f) });
                 }
             }
             
             var query = repo.Query()
-                .With<Position>()
-                .With<Velocity>()
+                .With<SimTransform>()
+                .With<SimVelocity>()
                 .Build();
             
             int count = 0;
@@ -461,24 +462,24 @@ namespace Fdp.Tests
         public void Query_Multiple_Independent()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             
             var e1 = repo.CreateEntity();
-            repo.AddComponent(e1, new Position { X = 1, Y = 1, Z = 1 });
+            repo.AddComponent(e1, new SimTransform { Position = new WorldPoint(1f, 1f, 1f) });
             
             var e2 = repo.CreateEntity();
-            repo.AddComponent(e2, new Velocity { X = 1, Y = 1, Z = 1 });
+            repo.AddComponent(e2, new SimVelocity { Linear = new Vector3(1f, 1f, 1f) });
             
             var e3 = repo.CreateEntity();
-            repo.AddComponent(e3, new Position { X = 2, Y = 2, Z = 2 });
-            repo.AddComponent(e3, new Velocity { X = 1, Y = 1, Z = 1 });
+            repo.AddComponent(e3, new SimTransform { Position = new WorldPoint(2f, 2f, 2f) });
+            repo.AddComponent(e3, new SimVelocity { Linear = new Vector3(1f, 1f, 1f) });
             
-            var queryPos = repo.Query().With<Position>().Build();
-            var queryVel = repo.Query().With<Velocity>().Build();
+            var queryPos = repo.Query().With<SimTransform>().Build();
+            var queryVel = repo.Query().With<SimVelocity>().Build();
             var queryBoth = repo.Query()
-                .With<Position>()
-                .With<Velocity>()
+                .With<SimTransform>()
+                .With<SimVelocity>()
                 .Build();
             
             Assert.Equal(2, queryPos.Count());

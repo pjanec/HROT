@@ -1,5 +1,6 @@
 ﻿using Xunit;
 using Fdp.Core;
+using System.Numerics;
 using System;
 
 namespace Fdp.Tests
@@ -81,30 +82,30 @@ namespace Fdp.Tests
         {
             // Arrange
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             var e1 = repo.CreateEntity();
-            repo.AddComponent(e1, new Position { X = 123, Y = 456, Z = 789 });
+            repo.AddComponent(e1, new SimTransform { Position = new WorldPoint(123f, 456f, 789f) });
             
-            var table = repo.GetComponentTable<Position>();
+            var table = repo.GetComponentTable<SimTransform>();
             var chunkTable = table.GetChunkTable();
             var entityIndex = repo.GetEntityIndex();
             
             int chunkCapacity = entityIndex.GetChunkCapacity();
             
             // Note: EntityIndex capacity (based on EntityHeader size) will differ from
-            // component table capacity (based on Position size). This is by design.
+            // component table capacity (based on SimTransform size). This is by design.
             // GetChunkLiveness uses EntityIndex capacity, which is what matters for iteration.
             
             Span<bool> liveness = stackalloc bool[chunkCapacity];
             entityIndex.GetChunkLiveness(0, liveness);
             
-            // Act - Should not throw even though Position table has different capacity
+            // Act - Should not throw even though SimTransform table has different capacity
             chunkTable.SanitizeChunk(0, liveness);
             
             // Assert - Entity is alive, so data should NOT be zeroed
             ref readonly var pos = ref chunkTable.GetRefRO(e1.Index);
-            Assert.Equal(123f, pos.X);
+            Assert.Equal(123f, pos.Position.X);
         }
         
         [Fact]
@@ -112,15 +113,15 @@ namespace Fdp.Tests
         {
             // Arrange
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             var e1 = repo.CreateEntity();
-            repo.AddComponent(e1, new Position { X = 123, Y = 456, Z = 789 });
+            repo.AddComponent(e1, new SimTransform { Position = new WorldPoint(123f, 456f, 789f) });
             
             // Destroy entity (leaves garbage in memory)
             repo.DestroyEntity(e1);
             
-            var table = repo.GetComponentTable<Position>();
+            var table = repo.GetComponentTable<SimTransform>();
             var chunkTable = table.GetChunkTable();
             var entityIndex = repo.GetEntityIndex();
             
@@ -133,9 +134,9 @@ namespace Fdp.Tests
             
             // Assert - Data should be zeroed
             ref readonly var pos = ref chunkTable.GetRefRO(e1.Index);
-            Assert.Equal(0f, pos.X);
-            Assert.Equal(0f, pos.Y);
-            Assert.Equal(0f, pos.Z);
+            Assert.Equal(0f, pos.Position.X);
+            Assert.Equal(0f, pos.Position.Y);
+            Assert.Equal(0f, pos.Position.Z);
         }
         
         [Fact]
@@ -143,12 +144,12 @@ namespace Fdp.Tests
         {
             // Arrange
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             var e1 = repo.CreateEntity();
-            repo.AddComponent(e1, new Position { X = 10, Y = 20, Z = 30 });
+            repo.AddComponent(e1, new SimTransform { Position = new WorldPoint(10f, 20f, 30f) });
             
-            var table = repo.GetComponentTable<Position>();
+            var table = repo.GetComponentTable<SimTransform>();
             var chunkTable = table.GetChunkTable();
             
             byte[] buffer = new byte[FdpConfig.CHUNK_SIZE_BYTES];
@@ -158,16 +159,16 @@ namespace Fdp.Tests
             
             // Modify original
             ref var pos = ref chunkTable[e1.Index];
-            pos.X = 999;
+            pos.Position.X = 999;
             
             // Restore from buffer
             chunkTable.RestoreChunkFromBuffer(0, buffer);
             
             // Assert - Should have original values
             ref readonly var restored = ref chunkTable.GetRefRO(e1.Index);
-            Assert.Equal(10f, restored.X);
-            Assert.Equal(20f, restored.Y);
-            Assert.Equal(30f, restored.Z);
+            Assert.Equal(10f, restored.Position.X);
+            Assert.Equal(20f, restored.Position.Y);
+            Assert.Equal(30f, restored.Position.Z);
             Assert.Equal(FdpConfig.CHUNK_SIZE_BYTES, bytesCopied);
         }
         

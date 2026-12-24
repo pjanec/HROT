@@ -1,4 +1,5 @@
 using Xunit;
+using System.Numerics;
 using Fdp.Core;
 using System;
 
@@ -122,12 +123,12 @@ namespace Fdp.Tests
         public void SanitizeChunk_DeadSlots_ZeroesMemory()
         {
             // Arrange
-            using var table = new NativeChunkTable<Position>();
+            using var table = new NativeChunkTable<SimTransform>();
             
             // Write data to slots 0, 1, 2
-            table[0] = new Position { X = 1, Y = 2, Z = 3 };
-            table[1] = new Position { X = 4, Y = 5, Z = 6 };
-            table[2] = new Position { X = 7, Y = 8, Z = 9 };
+            table[0] = new SimTransform { Position = new WorldPoint(1f, 2f, 3f) };
+            table[1] = new SimTransform { Position = new WorldPoint(4f, 5f, 6f) };
+            table[2] = new SimTransform { Position = new WorldPoint(7f, 8f, 9f) };
             
             // Create liveness mask: slot 0 alive, slot 1 dead, slot 2 alive
             int capacity = table.ChunkCapacity;
@@ -141,31 +142,31 @@ namespace Fdp.Tests
             
             // Assert
             ref readonly var pos0 = ref table.GetRefRO(0);
-            Assert.Equal(1f, pos0.X); // Alive - should be unchanged
-            Assert.Equal(2f, pos0.Y);
-            Assert.Equal(3f, pos0.Z);
+            Assert.Equal(1f, pos0.Position.X); // Alive - should be unchanged
+            Assert.Equal(2f, pos0.Position.Y);
+            Assert.Equal(3f, pos0.Position.Z);
             
             ref readonly var pos1 = ref table.GetRefRO(1);
-            Assert.Equal(0f, pos1.X); // Dead - should be zeroed
-            Assert.Equal(0f, pos1.Y);
-            Assert.Equal(0f, pos1.Z);
+            Assert.Equal(0f, pos1.Position.X); // Dead - should be zeroed
+            Assert.Equal(0f, pos1.Position.Y);
+            Assert.Equal(0f, pos1.Position.Z);
             
             ref readonly var pos2 = ref table.GetRefRO(2);
-            Assert.Equal(7f, pos2.X); // Alive - should be unchanged
-            Assert.Equal(8f, pos2.Y);
-            Assert.Equal(9f, pos2.Z);
+            Assert.Equal(7f, pos2.Position.X); // Alive - should be unchanged
+            Assert.Equal(8f, pos2.Position.Y);
+            Assert.Equal(9f, pos2.Position.Z);
         }
         
         [Fact]
         public void SanitizeChunk_AllDead_ZeroesEntireChunk()
         {
             // Arrange
-            using var table = new NativeChunkTable<Position>();
+            using var table = new NativeChunkTable<SimTransform>();
             
             // Fill first few slots with data
             for (int i = 0; i < 10; i++)
             {
-                table[i] = new Position { X = i * 10, Y = i * 20, Z = i * 30 };
+                table[i] = new SimTransform { Position = new WorldPoint((float)(i * 10), (float)(i * 20), (float)(i * 30)) };
             }
             
             // Create liveness mask with all false (all dead)
@@ -180,9 +181,9 @@ namespace Fdp.Tests
             for (int i = 0; i < 10; i++)
             {
                 ref readonly var pos = ref table.GetRefRO(i);
-                Assert.Equal(0f, pos.X);
-                Assert.Equal(0f, pos.Y);
-                Assert.Equal(0f, pos.Z);
+                Assert.Equal(0f, pos.Position.X);
+                Assert.Equal(0f, pos.Position.Y);
+                Assert.Equal(0f, pos.Position.Z);
             }
         }
         
@@ -190,12 +191,12 @@ namespace Fdp.Tests
         public void SanitizeChunk_AllAlive_PreservesAllData()
         {
             // Arrange
-            using var table = new NativeChunkTable<Position>();
+            using var table = new NativeChunkTable<SimTransform>();
             
             // Fill first few slots
             for (int i = 0; i < 10; i++)
             {
-                table[i] = new Position { X = i * 10, Y = i * 20, Z = i * 30 };
+                table[i] = new SimTransform { Position = new WorldPoint((float)(i * 10), (float)(i * 20), (float)(i * 30)) };
             }
             
             // Create liveness mask with all true (all alive)
@@ -213,9 +214,9 @@ namespace Fdp.Tests
             for (int i = 0; i < 10; i++)
             {
                 ref readonly var pos = ref table.GetRefRO(i);
-                Assert.Equal(i * 10f, pos.X);
-                Assert.Equal(i * 20f, pos.Y);
-                Assert.Equal(i * 30f, pos.Z);
+                Assert.Equal(i * 10f, pos.Position.X);
+                Assert.Equal(i * 20f, pos.Position.Y);
+                Assert.Equal(i * 30f, pos.Position.Z);
             }
         }
         
@@ -223,8 +224,8 @@ namespace Fdp.Tests
         public void CopyChunkToBuffer_ReturnsCorrectSize()
         {
             // Arrange
-            using var table = new NativeChunkTable<Position>();
-            table[0] = new Position { X = 1, Y = 2, Z = 3 };
+            using var table = new NativeChunkTable<SimTransform>();
+            table[0] = new SimTransform { Position = new WorldPoint(1f, 2f, 3f) };
             
             byte[] buffer = new byte[FdpConfig.CHUNK_SIZE_BYTES];
             
@@ -239,7 +240,7 @@ namespace Fdp.Tests
         public void CopyChunkToBuffer_UncommittedChunk_ReturnsZero()
         {
             // Arrange
-            using var table = new NativeChunkTable<Position>();
+            using var table = new NativeChunkTable<SimTransform>();
             byte[] buffer = new byte[FdpConfig.CHUNK_SIZE_BYTES];
             
             // Act - try to copy chunk 10 which was never allocated
@@ -253,11 +254,11 @@ namespace Fdp.Tests
         public void CopyChunkToBuffer_CopiesActualData()
         {
             // Arrange
-            using var table = new NativeChunkTable<Position>();
+            using var table = new NativeChunkTable<SimTransform>();
             
             // Write known data
-            table[0] = new Position { X = 123, Y = 456, Z = 789 };
-            table[1] = new Position { X = 111, Y = 222, Z = 333 };
+            table[0] = new SimTransform { Position = new WorldPoint(123f, 456f, 789f) };
+            table[1] = new SimTransform { Position = new WorldPoint(111f, 222f, 333f) };
             
             byte[] buffer = new byte[FdpConfig.CHUNK_SIZE_BYTES];
             
@@ -267,19 +268,19 @@ namespace Fdp.Tests
             // Assert - verify data was actually copied
             Assert.True(bytesCopied > 0);
             
-            // Read back the first Position from buffer
+            // Read back the first SimTransform from buffer
             unsafe
             {
                 fixed (byte* ptr = buffer)
                 {
-                    Position* positions = (Position*)ptr;
-                    Assert.Equal(123f, positions[0].X);
-                    Assert.Equal(456f, positions[0].Y);
-                    Assert.Equal(789f, positions[0].Z);
+                    SimTransform* positions = (SimTransform*)ptr;
+                    Assert.Equal(123f, positions[0].Position.X);
+                    Assert.Equal(456f, positions[0].Position.Y);
+                    Assert.Equal(789f, positions[0].Position.Z);
                     
-                    Assert.Equal(111f, positions[1].X);
-                    Assert.Equal(222f, positions[1].Y);
-                    Assert.Equal(333f, positions[1].Z);
+                    Assert.Equal(111f, positions[1].Position.X);
+                    Assert.Equal(222f, positions[1].Position.Y);
+                    Assert.Equal(333f, positions[1].Position.Z);
                 }
             }
         }
@@ -288,7 +289,7 @@ namespace Fdp.Tests
         public void RestoreChunkFromBuffer_RestoresData()
         {
             // Arrange
-            using var table = new NativeChunkTable<Position>();
+            using var table = new NativeChunkTable<SimTransform>();
             
             // Create source data
             byte[] buffer = new byte[FdpConfig.CHUNK_SIZE_BYTES];
@@ -296,10 +297,10 @@ namespace Fdp.Tests
             {
                 fixed (byte* ptr = buffer)
                 {
-                    Position* positions = (Position*)ptr;
-                    positions[0] = new Position { X = 10, Y = 20, Z = 30 };
-                    positions[1] = new Position { X = 40, Y = 50, Z = 60 };
-                    positions[2] = new Position { X = 70, Y = 80, Z = 90 };
+                    SimTransform* positions = (SimTransform*)ptr;
+                    positions[0] = new SimTransform { Position = new WorldPoint(10f, 20f, 30f) };
+                    positions[1] = new SimTransform { Position = new WorldPoint(40f, 50f, 60f) };
+                    positions[2] = new SimTransform { Position = new WorldPoint(70f, 80f, 90f) };
                 }
             }
             
@@ -308,32 +309,32 @@ namespace Fdp.Tests
             
             // Assert - data should be restored
             ref readonly var pos0 = ref table.GetRefRO(0);
-            Assert.Equal(10f, pos0.X);
-            Assert.Equal(20f, pos0.Y);
-            Assert.Equal(30f, pos0.Z);
+            Assert.Equal(10f, pos0.Position.X);
+            Assert.Equal(20f, pos0.Position.Y);
+            Assert.Equal(30f, pos0.Position.Z);
             
             ref readonly var pos1 = ref table.GetRefRO(1);
-            Assert.Equal(40f, pos1.X);
-            Assert.Equal(50f, pos1.Y);
-            Assert.Equal(60f, pos1.Z);
+            Assert.Equal(40f, pos1.Position.X);
+            Assert.Equal(50f, pos1.Position.Y);
+            Assert.Equal(60f, pos1.Position.Z);
             
             ref readonly var pos2 = ref table.GetRefRO(2);
-            Assert.Equal(70f, pos2.X);
-            Assert.Equal(80f, pos2.Y);
-            Assert.Equal(90f, pos2.Z);
+            Assert.Equal(70f, pos2.Position.X);
+            Assert.Equal(80f, pos2.Position.Y);
+            Assert.Equal(90f, pos2.Position.Z);
         }
         
         [Fact]
         public void CopyAndRestore_RoundTrip_PreservesData()
         {
             // Arrange
-            using var sourceTable = new NativeChunkTable<Position>();
-            using var targetTable = new NativeChunkTable<Position>();
+            using var sourceTable = new NativeChunkTable<SimTransform>();
+            using var targetTable = new NativeChunkTable<SimTransform>();
             
             // Write test data to source
             for (int i = 0; i < 100; i++)
             {
-                sourceTable[i] = new Position { X = i * 1.1f, Y = i * 2.2f, Z = i * 3.3f };
+                sourceTable[i] = new SimTransform { Position = new WorldPoint(i * 1.1f, i * 2.2f, i * 3.3f) };
             }
             
             byte[] buffer = new byte[FdpConfig.CHUNK_SIZE_BYTES];
@@ -351,9 +352,9 @@ namespace Fdp.Tests
                 ref readonly var source = ref sourceTable.GetRefRO(i);
                 ref readonly var target = ref targetTable.GetRefRO(i);
                 
-                Assert.Equal(source.X, target.X);
-                Assert.Equal(source.Y, target.Y);
-                Assert.Equal(source.Z, target.Z);
+                Assert.Equal(source.Position.X, target.Position.X);
+                Assert.Equal(source.Position.Y, target.Position.Y);
+                Assert.Equal(source.Position.Z, target.Position.Z);
             }
         }
         
@@ -361,12 +362,12 @@ namespace Fdp.Tests
         public void SanitizeAndCopy_ProducesCleanSnapshot()
         {
             // Arrange
-            using var table = new NativeChunkTable<Position>();
+            using var table = new NativeChunkTable<SimTransform>();
             
             // Write data with gaps (simulating destroyed entities)
-            table[0] = new Position { X = 1, Y = 2, Z = 3 };
-            table[1] = new Position { X = 999, Y = 999, Z = 999 }; // This will be marked dead
-            table[2] = new Position { X = 4, Y = 5, Z = 6 };
+            table[0] = new SimTransform { Position = new WorldPoint(1f, 2f, 3f) };
+            table[1] = new SimTransform { Position = new WorldPoint(999f, 999f, 999f) }; // This will be marked dead
+            table[2] = new SimTransform { Position = new WorldPoint(4f, 5f, 6f) };
             
             // Liveness: 0=alive, 1=dead, 2=alive
             int capacity = table.ChunkCapacity;
@@ -386,18 +387,18 @@ namespace Fdp.Tests
             {
                 fixed (byte* ptr = buffer)
                 {
-                    Position* positions = (Position*)ptr;
+                    SimTransform* positions = (SimTransform*)ptr;
                     
                     // Slot 0 should have data
-                    Assert.Equal(1f, positions[0].X);
+                    Assert.Equal(1f, positions[0].Position.X);
                     
                     // Slot 1 should be zeroed
-                    Assert.Equal(0f, positions[1].X);
-                    Assert.Equal(0f, positions[1].Y);
-                    Assert.Equal(0f, positions[1].Z);
+                    Assert.Equal(0f, positions[1].Position.X);
+                    Assert.Equal(0f, positions[1].Position.Y);
+                    Assert.Equal(0f, positions[1].Position.Z);
                     
                     // Slot 2 should have data
-                    Assert.Equal(4f, positions[2].X);
+                    Assert.Equal(4f, positions[2].Position.X);
                 }
             }
         }
@@ -406,10 +407,10 @@ namespace Fdp.Tests
         public void RestoreChunkFromBuffer_OverwritesPreviousData()
         {
             // Arrange
-            using var table = new NativeChunkTable<Position>();
+            using var table = new NativeChunkTable<SimTransform>();
             
             // Write initial data
-            table[0] = new Position { X = 100, Y = 200, Z = 300 };
+            table[0] = new SimTransform { Position = new WorldPoint(100f, 200f, 300f) };
             
             // Create new buffer with different data
             byte[] buffer = new byte[FdpConfig.CHUNK_SIZE_BYTES];
@@ -417,8 +418,8 @@ namespace Fdp.Tests
             {
                 fixed (byte* ptr = buffer)
                 {
-                    Position* positions = (Position*)ptr;
-                    positions[0] = new Position { X = 1, Y = 2, Z = 3 };
+                    SimTransform* positions = (SimTransform*)ptr;
+                    positions[0] = new SimTransform { Position = new WorldPoint(1f, 2f, 3f) };
                 }
             }
             
@@ -427,9 +428,9 @@ namespace Fdp.Tests
             
             // Assert - Old data should be completely replaced
             ref readonly var pos = ref table.GetRefRO(0);
-            Assert.Equal(1f, pos.X);
-            Assert.Equal(2f, pos.Y);
-            Assert.Equal(3f, pos.Z);
+            Assert.Equal(1f, pos.Position.X);
+            Assert.Equal(2f, pos.Position.Y);
+            Assert.Equal(3f, pos.Position.Z);
         }
         
         #endregion

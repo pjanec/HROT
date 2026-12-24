@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using Xunit;
 using Fdp.Core;
 
@@ -70,23 +71,23 @@ namespace Fdp.Tests
         public void MixedTier1And2_WorkTogether()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             repo.RegisterComponent<PlayerName>();
             
             var entity = repo.CreateEntity();
             
             // Tier 1
-            repo.AddComponent(entity, new Position { X = 10, Y = 20, Z = 30 });
+            repo.AddComponent(entity, new SimTransform { Position = new WorldPoint(10f, 20f, 30f) });
             
             // Tier 2
             repo.AddManagedComponent(entity, new PlayerName { Name = "Hero", Level = 99 });
             
             // Assert both work
-            Assert.True(repo.HasUnmanagedComponent<Position>(entity));
+            Assert.True(repo.HasUnmanagedComponent<SimTransform>(entity));
             Assert.True(repo.HasManagedComponent<PlayerName>(entity));
             
-            ref readonly var pos = ref repo.GetComponentRO<Position>(entity);
-            Assert.Equal(10f, pos.X);
+            ref readonly var pos = ref repo.GetComponentRO<SimTransform>(entity);
+            Assert.Equal(10f, pos.Position.X);
             
             var name = repo.GetComponentRW<PlayerName>(entity);
             Assert.Equal("Hero", name?.Name);
