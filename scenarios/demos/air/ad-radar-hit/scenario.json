@@ -1,0 +1,164 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: the radar SAM (TKB 114) on city-battle's hill at (1404, 736) beside a 'Red Truck'; Blue HQ's 'Apache' attacks the truck from inside the radar's coverage. At 4 s a hit on the SAM's RADAR (its mast, part 8 of the AirDefenceVehicle profile; CE-3833) knocks it out \u2014 set as the part's damage level, the round itself not modelled. Judge: (F1) the Apache is warned by the radar before the hit; (F2) its warning clears after the hit \u2014 the SAM loses its track; (R1) it is never warned by the SAM again while the radar is out; (R2) the SAM fires no missile after the hit (a radar SAM with no radar has no track to fire on). CE-3833 (docs/designs/hit-location/DESIGN_Body_Parts_And_Hit_Location.md section 20)."
+ },
+ "entities": {
+  "c4617b60-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     1404,
+     736,
+     40
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 114
+   },
+   "EntityInfo": {
+    "Name": "Radar SAM",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 400,
+    "Max": 400
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Sop": {
+    "Name": "BasicVehicleSop",
+    "Params": {},
+    "Origin": "Superior"
+   },
+   "PartDamage": {
+    "Levels": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "c4617b60-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     1300,
+     760,
+     6.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 106
+   },
+   "EntityInfo": {
+    "Name": "Red Truck",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 300,
+    "Max": 300
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c4617b60-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     100,
+     100,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 305
+   },
+   "EntityInfo": {
+    "Name": "Blue HQ",
+    "ForceId": "Friend"
+   },
+   "Behavior": {
+    "Name": "SupportCommand",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "c4617b60-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     300,
+     300,
+     60
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 406
+   },
+   "EntityInfo": {
+    "Name": "Apache",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 800,
+    "Max": 800
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "c4617b60-0000-4000-8000-000000000010",
+    "Designation": "Wingman"
+   },
+   "Behavior": {
+    "Name": "AirPlatformAttack",
+    "Params": {
+     "Target": "c4617b60-0000-4000-8000-000000000002"
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}
