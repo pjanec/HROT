@@ -400,3 +400,13 @@ harness read the same world.
 ⭐⭐⭐ **Where the harness and the HTTP API disagree, believe the HARNESS** (§67). Its comparison semantics are read and sound, it proves its run ran, and on this
 row it agreed with a human watching the product while the API did not. ⛔ Every wrong turn I took today that cost more than one run came from trusting a
 hand-rolled probe over it.
+
+## `2026-12-24` (late) — ⭐⭐ CE-14032: the LOOP found — `Choose` destroys its sensor before it can answer
+
+⭐ `DX1` was `atEnd` only, so **DX5** now asks at ANY moment: **in 420 s it never holds a claim once.** With `ReturnToBase` running throughout, the failure is
+inside `Choose`, and the code says what it is: `Ensure` creates the child ⇒ a **10 s** grace ⇒ **`Destroy` runs whether or not it answered** ⇒ no spot ⇒ clock
+reset ⇒ next tick recreates it. **An answer slower than 10 s is destroyed before it readies, for ever** — ui's words exactly.
+⭐⭐ **It explains the repoint's null result**: the sensor is recreated each cycle, so its anchor is always current and a repoint can have no effect. That is a
+prediction confirmed by a measurement already taken.
+⚠ Still a code reading — the child is brain-local (`networkId 0`), so the API cannot read it. Cheap proof: a rail driving the loop, or `AskSeconds` raised in a
+**scratch** build. ⛔ **Do not fix by raising `AskSeconds`** — that hides a slow sensor; keep it alive until it answers.

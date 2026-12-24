@@ -2412,3 +2412,43 @@ in the editor** (*"its brain reported `doing: ReturnToBase` for 100 s+"*). ⭐ *
 ⭐⭐⭐ **Where the harness and the API disagree, believe the HARNESS** — its comparison semantics are now read and sound, it proves its run actually ran
 (`steps`, `simEnd`), and on this row it agreed with a human watching the product while the API did not. ⛔ **The API is for what a scenario cannot express, and a
 lone API reading is not evidence enough to overturn a scenario row.**
+
+## 68. ⭐⭐⭐ CE-14032 — **`Choose` DESTROYS its sensor before it can answer, and asks again for ever** *(`2026-12-24`, aero)*
+
+### 68.1 First: "never claims" is now properly established
+
+⛔ `DX1` was **`atEnd` only**, so *"it never claims"* had never actually been tested. ⭐ **`DX5`** asks it at **any** moment:
+
+```
+DX5  does it EVER hold a runway claim, at any moment?   ⛔ FAIL   ← in 420 s, never once
+```
+
+### 68.2 The loop, read in `Choose`
+
+```csharp
+if (child.IsNull) EqsChildSensor.Ensure(world, self, SpotSite, in config, ws.Diverts);   // ① created
+…
+bool answered = … GetComponentRO<EqsCognitiveBuffer>(child).IsReady;
+if (!answered && now - (double)ws.Since < AskSeconds) return NodeStatus.Running;          // ② 10 s grace
+if (answered) { …pick a spot… }
+if (!child.IsNull) EqsChildSensor.Destroy(world, child);                                  // ③ DESTROYED — answered or NOT
+if (!plane) { if (spot == Vector3.Zero) { ws.Since = (SimInstant)now; return Running; } } // ④ and it asks again
+```
+
+🔒 **If the answer takes longer than `AskSeconds` (10 s), ③ destroys the sensor before it ever readies, ④ resets the clock, and the next tick recreates it at ①.**
+⇒ **for ever** — ⭐ **which is ui's sentence, word for word**: *"`Choose` gets no free spot, so `ws.Since` is reset and it asks again forever."*
+
+### 68.3 ⭐⭐ And it EXPLAINS the repoint's null result — which is evidence, not a story
+
+📐 §65: the repoint is **red-proved in isolation** yet changed **nothing** in the scenario. ⛔ That looked like a loose end. ⭐ **In this loop the sensor is
+re-created from scratch every cycle, so its `ContextPoint1` is ALWAYS current** — ⇒ **a repoint can have no effect, exactly as measured.**
+🔒 **That is a prediction this account makes and the measurement already confirms**, which is more than any of the seven earlier accounts could say.
+
+### 68.4 ⚠ Still a code reading — what would make it a measurement
+
+| ⭐ | |
+|---|---|
+| **the question** | does the parking sensor EVER reach `IsReady` within 10 s in this scenario? |
+| **why it is hard** | the child is **brain-local, `networkId 0`** ⇒ the HTTP API cannot read it (measured: every read 404s) |
+| ⭐ **the cheap proof** | a RAIL that drives `Choose`'s loop, or a temporary `AskSeconds` raised far above 10 **in a scratch build** to see whether the claim then appears — ⛔ **not committed**, just to decide the question |
+| ⚠ **do NOT "fix" it by raising `AskSeconds`** | ⛔ that hides a slow or never-answering sensor. ⭐ The fix, if it holds, is to **keep the sensor alive until it answers** (as the sibling does) rather than destroying one that was never read |
