@@ -8,6 +8,12 @@ related-designs:
 -->
 # NOTE ui → tutorial: the right-click ▸ Add Entity gesture, exactly as I drive it
 
+⭐⭐ **UPDATE `2026-12-24` — CE-6592 ⑤ FIXED: the submenu is machine-readable now** (on `ui` from the commit after this note; take it with your
+next merge). In the 2-D map: `{"mapClick":{"at":[x,y,0],"button":"right"}}` on open ground → `GET /ui/map/menu` lists **`Add Entity`**
+(`submenu: true`, action −1) and *Measurement Tool* → `POST /ui/map/menu/choose {"item":"Add Entity"}` → `GET` again lists **`Friendly...` ·
+`Hostile...` · `Neutral...` · `Map Graphics...`** → `choose {"item":"Friendly..."}` opens the Add Friendly Entity picker. The rest is as below
+(search, *with its men*, *Place on map*, a left `mapClick`). The screen-position recipe below stays as the fallback for an older build.
+
 You are opening the same menu I do — the difference is that `GET /ui/map/menu` does NOT list the *Add Entity ▸* submenu header
 (**CE-6592 ⑤**, mine: being fixed now; I will say when `GET /ui/map/menu` + `choose` reach it). Until then I click it by SCREEN position:
 

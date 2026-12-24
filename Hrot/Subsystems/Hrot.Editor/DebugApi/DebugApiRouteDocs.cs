@@ -3222,7 +3222,7 @@ namespace Hrot.Editor.DebugApi
             Tool:    "get_map_menu",
             Group:   "U — Simulated user input (the real UI path, CE-1994)",
             Summary: "The open map menu's items as the menu drew them (CE-1994 §10): label, action id, enabled, rectangle in window pixels.",
-            Returns: "{ open:true, items:[{label, action, enabled, x, y, w, h}] }; 409 when no menu is open.",
+            Returns: "{ open:true, items:[{label, action, enabled, x, y, w, h, submenu}] }; 409 when no menu is open. ⭐ CE-6592 ⑤ — submenu:true is a header (the empty ground's 'Add Entity', action −1): POST /ui/map/menu/choose it to open it, then GET again for its items (Friendly…, Hostile…, Neutral…, Map Graphics…).",
             Hint:    "Example: get_map_menu({})",
             Params: Array.Empty<RouteParam>(),
             Notes: new[] { "Drives the REAL UI path exactly as a person; the window may be hidden. The answer means QUEUED — poll the state you expect. 501 headless." },

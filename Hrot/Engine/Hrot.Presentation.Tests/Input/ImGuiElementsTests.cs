@@ -275,4 +275,38 @@ public sealed class ImGuiElementsTests
         }
         finally { ImGui.DestroyContext(ctx); }
     }
+
+    /// <summary>⭐ CE-6592 ⑤ (ui; the tutorial lane's question) — a SUBMENU header (the empty ground's <i>Add Entity ▸</i>) is listed as a drawn item (Submenu, action −1);
+    /// a click at its centre opens it, and its items are then listed and fire like any leaf. 🔴 Red-proof (compiles): the header not recorded ⇒ only
+    /// "Measurement Tool" is listed ⇒ red.</summary>
+    [Fact]
+    public void CE6592_TheMapMenusSubmenuHeader_IsListed_AndOpensToItsItems()
+    {
+        var ctx = Context(new Vector2(1000, 800));
+        try
+        {
+            var menu = new GizmoMap.Presentation.ContextMenuAdapter();
+            int fired = -1;
+            var io = ImGui.GetIO();
+            void Frame() { ImGui.NewFrame(); menu.DrawScheduled((_, a) => fired = a); ImGui.Render(); }
+            Frame();
+            io.AddMousePosEvent(300, 300);
+            menu.Schedule(7, "[{\"label\":\"Add Entity\",\"children\":[{\"id\":21,\"label\":\"Friendly...\"},{\"id\":22,\"label\":\"Hostile...\"}]},{\"id\":31,\"label\":\"Measurement Tool\"}]");
+            Frame(); Frame();
+            var header = System.Linq.Enumerable.Single(menu.OpenItems, i => i.Label == "Add Entity");
+            Assert.True(header.Submenu);
+            Assert.Equal(-1, header.ActionId);
+            var c = (header.Min + header.Max) * 0.5f;
+            io.AddMousePosEvent(c.X, c.Y); Frame(); Frame();
+            io.AddMouseButtonEvent(0, true); Frame();
+            io.AddMouseButtonEvent(0, false); Frame(); Frame();
+            var friendly = System.Linq.Enumerable.Single(menu.OpenItems, i => i.Label == "Friendly...");
+            var f = (friendly.Min + friendly.Max) * 0.5f;
+            io.AddMousePosEvent(f.X, f.Y); Frame();
+            io.AddMouseButtonEvent(0, true); Frame();
+            io.AddMouseButtonEvent(0, false); Frame();
+            Assert.Equal(21, fired);
+        }
+        finally { ImGui.DestroyContext(ctx); }
+    }
 }
