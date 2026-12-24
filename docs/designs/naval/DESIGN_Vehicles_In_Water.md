@@ -494,3 +494,14 @@ input set `assets/terrain-input/coast/water/water.geojson` + the manifest's hash
 via the estuary); the deep reaches keep their cut bank (y 700: 252 m, y 1100: 427 m — round by the ford or the estuary). Rail `CoastTerrainTests.CE3846_*` (red-proved). `WaterCrossing.StreamKind`
 is now `WaterBed.Stream` (terrain's constant). ⚠ The coast vehicle bake took 179 s here (CE-3840, drone's ground cut — the slowdown stands).
 
+### 13b. V-4 as built (`CE-3847`, `2026-12-24`) — the vehicle's step in water
+
+| rule (VW-9 / VW-14) | as built in `CarKinematicsSystem.FinishMove` |
+|---|---|
+| ⭐ which ground is water | `WaterCells.CellAt` — the bake's own cell rule (band water + a carved bed's rim), ⛔ never the polygon. A carved body with NO cell under the step (a brook narrower than a cell) is plain ground, as the mesh has it; uncarved water keeps CE-4695's polygon rule |
+| ① entry (dry cell → water cell) | only on a leg marked `Surface` Water (the planner opened a ford: VW-6 order or a road ford) or into a brook (`WaterBodies.IsBrook`), and only where the depth ≤ its fording depth; a floater (Amphibious) always |
+| ② every step inside | never into a cell deeper than max(its fording depth, the depth where it is) — so a vehicle put too deep drives shallower, never deeper; a floater: no limit |
+| ③ speed in water | ≤ `WaterCrossing.ShallowWaterSpeedMps` 4 m/s up to half its fording depth, ≤ `DeepWaterSpeedMps` 2 m/s deeper (both the step and `state.Speed`); a floater: unchanged (its float speed is V-5) |
+| ⭐ hot path / parallel | `CellAt` reads `world.Prisms` in place (obstacles skipped there) — 📐 0 B over 30 steady fording frames; `ShoreBand` / `WaterBodies` are built when the system picks the terrain up (serial), never lazily in the parallel step. ⚠ 📌 found on the way: a `ConditionalWeakTable.GetValue(key, _ => … captured …)` in a method allocates its closure on EVERY call, hit or miss — the miss paths now live in their own methods |
+
+Rails `VehicleFordingStepTests` (4, red-proved ×5). ⏳ Not in V-4: PathRequests ④ (a vehicle IN water asks a water-aware plan) and MaySwimOf ③ — the rest of V-3.

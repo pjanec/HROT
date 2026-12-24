@@ -61,13 +61,11 @@ namespace Fdp.Toolkit.Terrain
         return Carved(world, body) ? Cell.Rim : Cell.None;
     }
 
-    private static readonly object CarvedFlatKey = new();
-
     /// <summary>⭐ CE-3824 — does <paramref name="body"/> have a carved bed (somewhere under it the ground lies below its level, sampled on the ground's cells)? Kept per (surfaces, height grid).</summary>
     public static bool Carved(TerrainWorld world, TerrainSurface body)
     {
         var bySurfaces = CarvedCache.GetValue(world.Surfaces, _ => new ConditionalWeakTable<object, ConditionalWeakTable<TerrainSurface, object>>());
-        var byHeight = bySurfaces.GetValue(world.GroundKey ?? CarvedFlatKey, _ => new ConditionalWeakTable<TerrainSurface, object>());   // ⭐ terrain: keyed on the GROUND (a copy that changed nothing hits)
+        var byHeight = bySurfaces.GetValue(world.GroundKey ?? FlatGroundKey, _ => new ConditionalWeakTable<TerrainSurface, object>());   // ⭐ terrain: keyed on the GROUND (a copy that changed nothing hits)
         if (byHeight.TryGetValue(body, out var known)) return (bool)known;   // ⭐ CE-3847 — no closure on a hit (the step asks every tick)
         return CarvedMiss(world, body, byHeight);
     }
@@ -77,6 +75,8 @@ namespace Fdp.Toolkit.Terrain
         => (bool)byHeight.GetValue(body, b => IsCarved(world, b));
 
     private static readonly ConditionalWeakTable<IReadOnlyList<TerrainSurface>, ConditionalWeakTable<object, ConditionalWeakTable<TerrainSurface, object>>> CarvedCache = new();
+    /// <summary>The ground key of a world with no height data (<see cref="TerrainWorld.GroundKey"/> null) — flat worlds share it, as <c>BandWater</c>'s.</summary>
+    private static readonly object FlatGroundKey = new();
 
     private static object IsCarved(TerrainWorld world, TerrainSurface body)
     {
