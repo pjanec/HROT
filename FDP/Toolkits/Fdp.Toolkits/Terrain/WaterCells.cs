@@ -24,12 +24,28 @@ namespace Fdp.Toolkit.Terrain
             level = 0f; depth = 0f;
             var band = ShoreBand.Of(world);
             if (band.Empty) return Cell.None;
-            var (min, max, cell, nx, ny) = TerrainWorldMesh.GroundCells(world);
-            int ix = (int)MathF.Floor((p.X - min.X) / cell), iy = (int)MathF.Floor((p.Y - min.Y) / cell);
-            if (ix < 0 || iy < 0 || ix >= nx || iy >= ny) return Cell.None;
-            // ⭐ CE-3847 — allocation-free (the vehicle's step asks every tick): the world's prisms scanned in place, the obstacles skipped (never a solid of the band — R5)
-            return CellOf(world, TerrainWater.Of(world), band, world.Prisms, min, max, cell, ix, iy, out level, out depth, skipObstacles: true);
+            // ⭐ CE-5096 (merged from zones) — the fine ground part by part (a sparse terrain: one per inset ⊕ ring); the part holding p
+            var parts = Parts(world);
+            for (int i = 0; i < parts.Length; i++)
+            {
+                var (min, max, cell, nx, ny) = parts[i];
+                int ix = (int)MathF.Floor((p.X - min.X) / cell), iy = (int)MathF.Floor((p.Y - min.Y) / cell);
+                if (ix < 0 || iy < 0 || ix >= nx || iy >= ny) continue;
+                // ⭐ CE-3847 — allocation-free (the vehicle's step asks every tick): the world's prisms scanned in place, the obstacles skipped (never a solid of the band — R5)
+                return CellOf(world, TerrainWater.Of(world), band, world.Prisms, min, max, cell, ix, iy, out level, out depth, skipObstacles: true);
+            }
+            return Cell.None;
         }
+
+        /// <summary>⭐ CE-5096 — <see cref="TerrainWorldMesh.FineGroundCells"/>, kept per ground (the step asks it every tick: no allocation on a hit).</summary>
+        public static (Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny)[] Parts(TerrainWorld world)
+            => PartsCache.TryGetValue(world.GroundKey ?? world.Surfaces, out var hit) ? hit : BuildParts(world);
+
+        private static (Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny)[] BuildParts(TerrainWorld world)
+            => PartsCache.GetValue(world.GroundKey ?? world.Surfaces, _ => System.Linq.Enumerable.ToArray(TerrainWorldMesh.FineGroundCells(world)));
+
+        private static readonly ConditionalWeakTable<object, (Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny)[]> PartsCache = new();
+
 
         /// <summary>⭐ CE-3844 (VW-14) — is <paramref name="p"/> water to a vehicle: its ground cell is band water or a carved bed's rim (<see cref="CellAt"/>)?</summary>
         public static bool IsWaterCell(TerrainWorld world, Vector2 p) => CellAt(world, p, out _, out _) != Cell.None;
@@ -91,15 +107,17 @@ namespace Fdp.Toolkit.Terrain
     {
         float level = TerrainWater.LevelOf(world, body);
         if (!float.IsFinite(level)) return false;
-        var (min, max, cell, nx, ny) = TerrainWorldMesh.GroundCells(world);
-        int ix0 = Math.Max(0, (int)MathF.Floor((body.Min.X - min.X) / cell)), ix1 = Math.Min(nx - 1, (int)MathF.Floor((body.Max.X - min.X) / cell));
-        int iy0 = Math.Max(0, (int)MathF.Floor((body.Min.Y - min.Y) / cell)), iy1 = Math.Min(ny - 1, (int)MathF.Floor((body.Max.Y - min.Y) / cell));
-        for (int iy = iy0; iy <= iy1; iy++)
-            for (int ix = ix0; ix <= ix1; ix++)
-            {
-                var c = new Vector2(min.X + (ix + 0.5f) * cell, min.Y + (iy + 0.5f) * cell);
-                if (level - TerrainWater.BedAt(world, c) > 0f && PolygonMath.Contains(body.Polygon, c)) return true;
-            }
+        foreach (var (min, max, cell, nx, ny) in Parts(world))   // ⭐ CE-5096 (zones) — part by part
+        {
+            int ix0 = Math.Max(0, (int)MathF.Floor((body.Min.X - min.X) / cell)), ix1 = Math.Min(nx - 1, (int)MathF.Floor((body.Max.X - min.X) / cell));
+            int iy0 = Math.Max(0, (int)MathF.Floor((body.Min.Y - min.Y) / cell)), iy1 = Math.Min(ny - 1, (int)MathF.Floor((body.Max.Y - min.Y) / cell));
+            for (int iy = iy0; iy <= iy1; iy++)
+                for (int ix = ix0; ix <= ix1; ix++)
+                {
+                    var c = new Vector2(min.X + (ix + 0.5f) * cell, min.Y + (iy + 0.5f) * cell);
+                    if (level - TerrainWater.BedAt(world, c) > 0f && PolygonMath.Contains(body.Polygon, c)) return true;
+                }
+        }
         return false;
     }
 

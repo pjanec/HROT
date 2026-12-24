@@ -160,8 +160,15 @@ namespace CarKinem.Systems
         /// </summary>
         public static bool CrossesChangedTile(in CarKinem.Trajectory.CustomTrajectory traj, float progress, INavmeshTileVersions tiles, uint sinceSequence)
         {
-            float metres = tiles.TileMetres;
-            if (metres <= 0f || sinceSequence >= tiles.ChangeSequence) return false;
+            if (sinceSequence >= tiles.ChangeSequence) return false;
+            // ⭐ CE-5096 — a sparse terrain has two grids (the fine one and the coarse outer's): a changed tile of either under the path makes it stale
+            return CrossesChangedTile(in traj, progress, tiles, sinceSequence, coarse: false) || CrossesChangedTile(in traj, progress, tiles, sinceSequence, coarse: true);
+        }
+
+        private static bool CrossesChangedTile(in CarKinem.Trajectory.CustomTrajectory traj, float progress, INavmeshTileVersions tiles, uint sinceSequence, bool coarse)
+        {
+            float metres = coarse ? tiles.CoarseTileMetres : tiles.TileMetres;
+            if (metres <= 0f) return false;
             int n = traj.Waypoints.Length;
             if (n < 2) return false;
             float step = metres * TileSampleShare;
@@ -176,7 +183,7 @@ namespace CarKinem.Systems
                 {
                     float t = (float)s / k;
                     int tx = (int)MathF.Floor((a.X + (b.X - a.X) * t) / metres), tz = (int)MathF.Floor((a.Y + (b.Y - a.Y) * t) / metres);
-                    if (tiles.TileVersion(tx, tz) > sinceSequence) return true;
+                    if ((coarse ? tiles.CoarseTileVersion(tx, tz) : tiles.TileVersion(tx, tz)) > sinceSequence) return true;
                 }
             }
             return false;

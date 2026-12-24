@@ -144,6 +144,7 @@ namespace Fdp.Toolkit.Terrain
             var prisms = sink.Prisms;
             var walkables = sink.Walkables;
             var surfaces = new List<TerrainSurface>();
+            var builtUp = new List<Vector2[]>();   // ⭐ CE-5096 — the outer's built-up areas
             var groundShapes = new List<GroundShape>();   // ⭐ CE-4592 (P-5)
             var roadCorridors = new List<RoadCorridor>();   // ⭐ CE-4592 (G-24)
             var runways = new List<TerrainRunway>();   // ⭐ CE-13133
@@ -440,6 +441,9 @@ namespace Fdp.Toolkit.Terrain
                         roadCorridors.Add(new RoadCorridor(line, half, 0f, 0f));
                         break;
                     }
+                    case "builtup":   // ⭐ CE-5096 (B5 ④, G9) — a built-up AREA out on a sparse terrain's outer (not a surface: nothing draws or senses it)
+                        foreach (var ring in OuterRings(geometry, geomType, where)) builtUp.Add(Flatten(ring));
+                        break;
                     case "surface":
                     {
                         string surface = (string?)props["surface"]
@@ -482,7 +486,7 @@ namespace Fdp.Toolkit.Terrain
                     }
                     default:
                         throw new ArgumentException(
-                            $"Terrain world {where}: unknown kind '{kind}' (building, wall, fence, tree, prism, slab, ramp, surface, ground, runway).");
+                            $"Terrain world {where}: unknown kind '{kind}' (building, wall, fence, tree, prism, slab, ramp, surface, builtup, ground, runway).");
                 }
             }
 
@@ -547,7 +551,11 @@ namespace Fdp.Toolkit.Terrain
                 Solids = assets.Solids,   // ⭐ CE-11116
                 Warnings = warnings ?? (IReadOnlyList<string>)Array.Empty<string>(),
             };
-            if (outer != null) built.AttachOuter(outer);
+            if (outer != null)
+            {
+                if (builtUp.Count > 0) outer.AttachBuiltUp(builtUp);
+                built.AttachOuter(outer);
+            }
             return built;
         }
 

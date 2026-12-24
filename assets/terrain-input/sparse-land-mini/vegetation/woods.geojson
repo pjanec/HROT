@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","hrotInput":{"frame":"local metres of the terrain frame (see manifest)","z":"absolute","heading":"compass degrees, 0 = north (\u002By), clockwise, outward"},"features":[{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-3500,-3000],[-2500,-3000],[-2500,3000],[-3500,3000],[-3500,-3000]]]},"properties":{"kind":"forest","density":0.6}}]}

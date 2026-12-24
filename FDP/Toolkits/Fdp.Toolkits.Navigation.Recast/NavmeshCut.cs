@@ -89,7 +89,7 @@ internal static class NavmeshCut
         all.AddRange(volumes); all.AddRange(hulls);
 
         long g0 = GC.GetTotalAllocatedBytes(false);
-        var baker = new RecastNavmeshBaker { TileMetres = factory.TileMetres, JumpLinkList = links, InfantryExtra = extra, OnlyWhere = rects };
+        var baker = new RecastNavmeshBaker { Settings = factory.Settings, JumpLinkList = links, InfantryExtra = extra, OnlyWhere = rects };
         baker.Bake(source, NavLayerMask.Infantry, all, fine);
         long bakeMs = sw.ElapsedMilliseconds;
         long g1 = GC.GetTotalAllocatedBytes(false);
