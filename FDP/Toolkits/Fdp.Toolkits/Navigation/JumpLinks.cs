@@ -52,7 +52,8 @@ namespace Fdp.Toolkit.Navigation
 
         /// <summary>One link: start and end in Recast space, and its stable index (the off-mesh connection's user id).</summary>
         /// <remarks>⭐ CE-3742 — <paramref name="OneWay"/>: crossed only from (X0…) to (X1…); otherwise both ways (Recast's bidirectional flag).</remarks>
-        public readonly record struct Link(float X0, float Y0, float Z0, float X1, float Y1, float Z1, int UserId, int Flag = NavPolyFlags.Jump, bool OneWay = false);
+        /// <param name="Area">⭐ CE-3853 — the link's area: Recast's walkable (63), or a FORD link's water depth band (<c>WaterCrossing.AreaOf</c>, R-3134).</param>
+        public readonly record struct Link(float X0, float Y0, float Z0, float X1, float Y1, float Z1, int UserId, int Flag = NavPolyFlags.Jump, bool OneWay = false, int Area = 63);
 
         /// <summary>True when a free-wall barrier of this height can be jumped (the one test the links and the kinematics share).</summary>
         public static bool IsJumpable(float heightM) => heightM <= MaxHeightM;

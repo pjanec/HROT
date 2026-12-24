@@ -716,7 +716,7 @@ public sealed class RecastNavmeshBaker
         if (links != null)   // ⭐ CE-4623 AB-6 — only a tile WITH links carries them in its key (the stream above is unchanged for every other tile)
         {
             I(0x4B4E4C4A); I(links.Count);
-            foreach (var l in links) { F(l.X0); F(l.Y0); F(l.Z0); F(l.X1); F(l.Y1); F(l.Z1); I(l.UserId); if (l.Flag == NavPolyFlags.Ford) I(l.Flag); }   // ⭐ CE-5096 — a ford's gate is in the tile: a tile cached with the link open must not be served
+            foreach (var l in links) { F(l.X0); F(l.Y0); F(l.Z0); F(l.X1); F(l.Y1); F(l.Z1); I(l.UserId); if (l.Flag == NavPolyFlags.Ford) { I(l.Flag); I(l.Area); } }   // ⭐ CE-5096 — a ford's gate is in the tile: a tile cached with the link open must not be served
             F(Settings.LinkRadiusMetres);
         }
         if (settingsKey.Length > 0)   // ⭐ CE-5096 — a recipe other than the default is in the key WHOLE (the default adds nothing: its keys are unchanged)
@@ -824,7 +824,7 @@ public sealed class RecastNavmeshBaker
                 var l = links[i];
                 verts[i * 6 + 0] = l.X0; verts[i * 6 + 1] = l.Y0; verts[i * 6 + 2] = l.Z0;
                 verts[i * 6 + 3] = l.X1; verts[i * 6 + 4] = l.Y1; verts[i * 6 + 5] = l.Z1;
-                rad[i] = s.LinkRadiusMetres; lf[i] = l.Flag; la[i] = 63;   // Recast's walkable area (RC_WALKABLE_AREA)
+                rad[i] = s.LinkRadiusMetres; lf[i] = l.Flag; la[i] = l.Area;   // Recast's walkable area (RC_WALKABLE_AREA); ⭐ CE-3853 — a ford link's depth band
                 ld[i] = l.OneWay ? 0 : 1; lu[i] = l.UserId;   // ⭐ CE-3742 — a climb's out and in are two one-way links
             }
             @params.offMeshConVerts = verts; @params.offMeshConRad = rad; @params.offMeshConFlags = lf; @params.offMeshConAreas = la;
