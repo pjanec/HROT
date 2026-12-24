@@ -217,9 +217,16 @@ internal static class TreeLayout
         NodeEditor.Core.Widgets.TreeRow.Draw(fullPath, folder.Name, icon, depth, hasChildren: true, ref open, isFocused);
         state.FolderOpen[fullPath] = open;
 
+        // ⭐⭐ CE-18004 — WHERE the row was drawn, so an agent clicks it as a person does (a nav activation cannot open a tree).
+        //   GetTreeNodeToLabelSpacing is the distance from the row's start to its LABEL, so half of it is the chevron's centre.
+        var rMin = ImGui.GetItemRectMin();
+        var rMax = ImGui.GetItemRectMax();
+        float arrowX = rMin.X + ImGui.GetTreeNodeToLabelSpacing() * 0.5f;
+
         // Record this folder as a visual row.
         state.VisualRows.Add(new PickerState.TreeRow(
-            IsFolder: true, FolderPath: fullPath, FilteredIndex: -1, Depth: depth));
+            IsFolder: true, FolderPath: fullPath, FilteredIndex: -1, Depth: depth,
+            Rect: new System.Numerics.Vector4(rMin.X, rMin.Y, rMax.X, rMax.Y), ToggleX: arrowX));
 
         // Mouse single-click moves TreeFocusRow so selection follows the mouse (A17/A18).
         if (ImGui.IsItemClicked())
@@ -278,9 +285,16 @@ internal static class TreeLayout
         NodeEditor.Core.Widgets.TreeRow.Draw(fullPath, node.Name, icon, depth, hasChildren, ref open, isFocused);
         if (hasChildren) state.FolderOpen[fullPath] = open;
 
+        // ⭐⭐ CE-18004 — WHERE the row was drawn, so an agent clicks it as a person does (a nav activation cannot open a tree).
+        //   GetTreeNodeToLabelSpacing is the distance from the row's start to its LABEL, so half of it is the chevron's centre.
+        var rMin = ImGui.GetItemRectMin();
+        var rMax = ImGui.GetItemRectMax();
+        float arrowX = rMin.X + ImGui.GetTreeNodeToLabelSpacing() * 0.5f;
+
         // Record this folder as a visual row.
         state.VisualRows.Add(new PickerState.TreeRow(
-            IsFolder: true, FolderPath: fullPath, FilteredIndex: -1, Depth: depth));
+            IsFolder: true, FolderPath: fullPath, FilteredIndex: -1, Depth: depth,
+            Rect: new System.Numerics.Vector4(rMin.X, rMin.Y, rMax.X, rMax.Y), ToggleX: arrowX));
 
         // Mouse single-click moves TreeFocusRow so selection follows the mouse (A17/A18).
         if (ImGui.IsItemClicked())
@@ -347,6 +361,18 @@ internal static class TreeLayout
             size);
 
         bool actualMouseClicked = clicked && ImGui.IsMouseReleased(ImGuiMouseButton.Left);
+
+        // ⭐⭐ CE-18004 — the leaf row was RECORDED before it was drawn (the focus index depends on that order), so its rectangle is
+        //   filled in now that the selectable has been submitted. ⛔ An entry has no chevron: ToggleX stays 0.
+        if (visualRowIndex >= 0 && visualRowIndex < state.VisualRows.Count)
+        {
+            var lMin = ImGui.GetItemRectMin();
+            var lMax = ImGui.GetItemRectMax();
+            state.VisualRows[visualRowIndex] = state.VisualRows[visualRowIndex] with
+            {
+                Rect = new System.Numerics.Vector4(lMin.X, lMin.Y, lMax.X, lMax.Y),
+            };
+        }
 
         var dl = ImGui.GetWindowDrawList();
 

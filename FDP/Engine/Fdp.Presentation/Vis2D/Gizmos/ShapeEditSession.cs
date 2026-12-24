@@ -385,11 +385,26 @@ public sealed class ShapeEditSession
         }
     }
 
-    /// <summary>How near a click must be to the first point to close an area (m): a tenth of the extent, between 2 and 40.</summary>
-    public float FirstPointRadius => Math.Clamp(Extent * 0.1f, 2f, 40f);
+    /// <summary>How near a click must be to the first point to close an area (m): a tenth of the shape's SHORTER side, between 2 and 40.
+    /// ⭐ CE-6610 (ui; found walking tutorial T13) — ⛔ it was a tenth of the LONGER side: a river 610 m long had a 40 m radius, so its fourth corner, 12 m from
+    /// the first, CLOSED the shape instead of being added (a triangle, 1.6 m wide where the bridge went). The shorter side keeps a square's radius and stops a
+    /// thin strip's own corners from closing it.</summary>
+    public float FirstPointRadius => Math.Clamp(ShortSide * 0.1f, 2f, 40f);
 
-    /// <summary>The Done button's unit <c>d</c> (m): its half height is <c>1.1 d</c>, its half width <c>3.2 d</c> (<see cref="ShapeDoneMark"/>).</summary>
-    public float DoneHalfSize => Math.Clamp(FirstPointRadius * 0.8f, 2f, 12f);
+    /// <summary>The Done button's unit <c>d</c> (m): its half height is <c>1.1 d</c>, its half width <c>3.2 d</c> (<see cref="ShapeDoneMark"/>) — from the LONGER side
+    /// (a thin strip keeps a readable button; CE-6610).</summary>
+    public float DoneHalfSize => Math.Clamp(Math.Clamp(Extent * 0.1f, 2f, 40f) * 0.8f, 2f, 12f);
+
+    /// <summary>⭐ CE-6610 — the bounding box's SHORTER side (m); 0 with fewer than two points.</summary>
+    public float ShortSide
+    {
+        get
+        {
+            if (_points.Count < 2) return 0f;
+            Bounds(out var min, out var max);
+            return MathF.Min(max.X - min.X, max.Y - min.Y);
+        }
+    }
 
     /// <summary>Where the ✓ sits: beside the bounding box's top-right corner, clear of every point. Meaningful with at least one point.</summary>
     public Vector2 DonePosition

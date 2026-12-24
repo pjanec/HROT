@@ -107,6 +107,7 @@ public static class BandWater
         var rowSolids = new List<TerrainPrism>();
         for (int iy = iy0; iy <= iy1 + 1; iy++)
         {
+            Fdp.Core.LoadProgress.Report();   // ⭐ CE-2603 — per row: a load must report within the 5 s heartbeat
             seen.Clear();
             if (iy <= iy1)
             {
@@ -325,6 +326,8 @@ public static class BandWater
             var f = new double[_nx * _ny];
             bool anyLand = false;
             for (int y = 0; y < _ny; y++)
+            {
+                Fdp.Core.LoadProgress.Report();   // ⭐ CE-2603 — per row (a water lookup per cell): a load must report within the 5 s heartbeat
                 for (int x = 0; x < _nx; x++)
                 {
                     var c = new Vector2(lo.X + (x + 0.5f) * FieldCellM, lo.Y + (y + 0.5f) * FieldCellM);
@@ -332,6 +335,7 @@ public static class BandWater
                     f[y * _nx + x] = land ? 0d : Far;
                     anyLand |= land;
                 }
+            }
             if (!anyLand) { Empty = true; return; }
             int n = Math.Max(_nx, _ny);
             var line = new double[n]; var outLine = new double[n]; var v = new int[n]; var z = new double[n + 1];

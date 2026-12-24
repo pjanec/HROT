@@ -226,17 +226,25 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
         var doorways = NavDoorways.For(world);
         Fdp.Core.LoadProgress.Report();
         // ⭐ CE-4623 AB-6 — the low free walls' jump links (excluded by every filter but a jumper's) + ⭐ CE-13037 (V-2) the climb links over earthwork edges (excluded unless the mover is allowed to climb)
+        Fdp.Core.LoadProgress.Report();   // ⭐ CE-2603 — between EVERY builder: this window ran 13.5 s silent on city-battle (> the master's 5 s heartbeat)
         var links = JumpAndClimbLinks(world, shore: (Layers & NavLayerMask.Infantry) != 0 && BandWater && ShoreLinkBake);
+        Fdp.Core.LoadProgress.Report();
         // ⭐⭐ CE-3824 (DESIGN_Swimmers_On_The_Navmesh §1 R1) — the shore band's water: a second source of the INFANTRY layer only (vehicles never see it)
         var extra = (Layers & NavLayerMask.Infantry) != 0 && BandWater ? Recast.BandWater.Source(world) : null;
         // ⭐ CE-4369 (L-7) — the woods first, the doorways after (a doorway's area wins where both overlap); the provider gets the doorways only
+        Fdp.Core.LoadProgress.Report();
         var woods = NavDoorways.Woods(world);
+        Fdp.Core.LoadProgress.Report();
         var craters = NavDoorways.Craters(world);   // ⭐ CE-4591 (D-2) — after the woods (a crater in a wood is a crater), before the doorways
+        Fdp.Core.LoadProgress.Report();
         var ditches = NavDoorways.Ditches(world);   // ⭐ CE-4593 (G-28) — a ditch is the same area
         if (ditches.Count > 0) { var both = new List<NavDoorways.Volume>(craters.Count + ditches.Count); both.AddRange(craters); both.AddRange(ditches); craters = both; }
         // ⭐⭐ CE-3824 (R1) — the band water's depth classes (shallow / wade / swim), after the craters, before the minefields (a field under water is a composite)
+        Fdp.Core.LoadProgress.Report();
         var band = (Layers & NavLayerMask.Infantry) != 0 && BandWater ? Recast.BandWater.Volumes(world) : Array.Empty<NavDoorways.Volume>();
+        Fdp.Core.LoadProgress.Report();
         var mines = NavDoorways.Minefields(world, woods, craters, band);   // ⭐ CE-4624 MS-T3 (MR-3) — AFTER the woods and craters (composites keep their rules), before the doorways
+        Fdp.Core.LoadProgress.Report();
         IReadOnlyList<NavDoorways.Volume> volumes = doorways;
         if (woods.Count > 0 || craters.Count > 0 || band.Count > 0 || mines.Count > 0)
         {
@@ -266,6 +274,7 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
             }
             if (seedFolders != null) seed = NavTileCache.ForSeeds(seedFolders);
         }
+        Fdp.Core.LoadProgress.Report();
         bool same = _previousKeys != null && _previousFor == (world.BoundsMin, world.BoundsMax, Layers, TileMetres);
         var baker = new RecastNavmeshBaker
         {

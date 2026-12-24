@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-23 (R-18000 folded in: the tutorial lane fixes the gaps it finds; T11's blockers built) · 2026-12-23 (queue B moved ship → drone → the new tutorial lane, user) · 2026-12-23 (first version — coordinator; R-4434)
+updated: 2026-12-23 (§2e reserve added — handed out overnight by the coordinator's hourly check) · 2026-12-23 (R-18000 folded in: the tutorial lane fixes the gaps it finds; T11's blockers built) · 2026-12-23 (queue B moved ship → drone → the new tutorial lane, user) · 2026-12-23 (first version — coordinator; R-4434)
 build-state: READY-TO-WALK — two walkers in parallel: queue A (ui), queue B (the new `tutorial` lane — moved ship → drone → tutorial `2026-12-23`, user); the queue tables in §2 are the live state
 current-answer: §2 the two queues (what to walk next, and its state) · §3 the outline of each tutorial · §1 what "done" means
 stale-below: nothing
@@ -47,7 +47,7 @@ graph LR
 |---|---|
 | **① walked through the UI only** — the agent drives the real editor with `/ui/input` (clicks, keys, drags, [Simulated User Input](../DESIGN_Simulated_User_Input.md)) and reads it back with `GET` routes and frames | ⛔ no scenario-file edits, no authoring HTTP routes while building: they hide exactly the missing editor paths a tutorial exists to find. ⭐ 3-D map first (R-4391) |
 | **② the takes** — in the tutorial's own file, one row per step: type (🖥 editor / 🎬 3-D) · what is on screen · the subtitle (one card ≈ 3 s) | ⭐ the take format of [SCREENPLAY_HROT](SCREENPLAY_HROT.md); ⛔ no screenshots in git — frames go to chat |
-| **③ every stumble is a finding** — P1 a step cannot be done · P2 a person stumbles or gets a wrong result · P3 looks / words | a tracker row from the WALKER's block, the owning lane named, a NOTE to that lane; ⭐ ui fixes its own P1s in place (R-4393: fill the gap, do not reorganise); ⭐ the tutorial lane designs and builds the gaps it finds too (R-18000), after filing the row, never one ui has started |
+| **③ every stumble is a finding** — P1 a step cannot be done · P2 a person stumbles or gets a wrong result · P3 looks / words | a tracker row from the WALKER's block, the owning lane named, a NOTE to that lane; ⭐ ui fixes its own P1s in place (R-4393: fill the gap, do not reorganise); ⭐ the tutorial lane designs and builds the gaps it finds too (R-18000), after filing the row, never one ui has started. ⭐⭐ **R-4436 (user): EVERY gap a walk finds — editor, simulation or behaviour — is resolved by the lane that found it; never routed to backend and left waiting** ([steer](../blueprints/batches/STEER_Coordinator_To_Ui_Tutorial_Gaps_Stay_With_The_Walker.md)) |
 | **④ watched in Preview and judged by realism** | ⛔ never bend a scene to make an outcome happen (R-3130) |
 | **⑤ the answer key** — the scenario built in the UI, saved from the editor, committed as `scenarios/tutorials/tut-<id>-<name>/` with `checks.json` (description *What* · *Judge*; realism rows) and `golden.json` | ⭐ `scripts/scenario-regression.sh tut-<id>-<name>` passes (R-4277) |
 | **⑥ the record** — the tutorial file written, this plan's row set to ✅ with the sha, findings listed | ⭐ the tutorial file is `docs/presentation/tutorials/TUTORIAL_<id>_<Name>.md` — ONE FILE PER TUTORIAL, so two walkers never edit the same file |
@@ -64,9 +64,9 @@ answer-key folders, takes ids from its own block, and edits only its own table b
 
 | order | tutorial | answer key | rests on (all ✅ `2026-12-23`) | tracker | state |
 |---|---|---|---|---|---|
-| A1 | **M1 Dig in** — §3.2 | `tut-m1-ground` | `front-trench-move` · `front-foxhole-vs-rifle` · `front-trench-occupy` (4 / 4 after CE-2599) · `front-dugout-vs-bomber` · `front-bunker` | CE-13168 | ⚠ ui `3dc0758b`+ — built and walked; 3 of 4 rows ✅, the realism row ⛔ [CE-6595](../blueprints/Blueprint_Issues_Tracker.md) (→ behaviors); 9 findings, 6 fixed in place (CE-6585…6594) — [takes](tutorials/TUTORIAL_M1_Dig_In.md) |
-| A2 | **T9 Underground** — §3.3 | `tut-9-underground` | `ug-tunnel-under-river` · `lt-tunnel-shaft-exit` · `lt-placed-ladder` · `lt-ladder-roof` · `ug-fpv-into-dugout` | CE-13169 | ⚠ ui `4ed6d9d1`+ — built and walked; 5 of 6 rows ✅ (the climb, the FPV into the dugout); the crossing ⛔ [CE-6598](../blueprints/Blueprint_Issues_Tracker.md) (→ backend: the tunnel opens below the trench boards); fixed in place CE-6596 / CE-6597 — [takes](tutorials/TUTORIAL_T9_Underground.md) |
-| A3 | **T12 Mines and weather** — §3.4 | `tut-12-mines-and-weather` | `mf-clear-lane-and-cross` · `mf-recon-and-mark` · `mf-strike-and-halt` · `ua-weather-regions` | CE-13170 | ⚠ ui `e36c5156`+ — built and walked; the minefield, convoy and clearer chain authored in the UI after CE-6599 / CE-6600 (fixed in place); the clearing and crossing ⛔ [CE-6603](../blueprints/Blueprint_Issues_Tracker.md) (→ behaviors), the fog ⛔ CE-6602 (ui) — [takes](tutorials/TUTORIAL_T12_Mines_And_Weather.md) |
+| A1 | **M1 Dig in** — §3.2 | `tut-m1-ground` | `front-trench-move` · `front-foxhole-vs-rifle` · `front-trench-occupy` (4 / 4 after CE-2599) · `front-dugout-vs-bomber` · `front-bunker` | CE-13168 | ⚠ ui — re-run at `1e6aad74` after behaviors' CE-6595: 2 / 4 — (1) men in fighting positions and (3) upright in sight red, both on behaviors' CE-6595 — [takes](tutorials/TUTORIAL_M1_Dig_In.md) |
+| A2 | **T9 Underground** — §3.3 | `tut-9-underground` | `ug-tunnel-under-river` · `lt-tunnel-shaft-exit` · `lt-placed-ladder` · `lt-ladder-roof` · `ug-fpv-into-dugout` | CE-13169 | ⚠ ui `1e6aad74` — re-walked after CE-6598 (backend) and CE-6604 (ui: a squad placed in a trench takes its bays): 5 / 6 — F1 red, the march sends the men out over the lip (CE-13017) ⇒ [CE-6605](../blueprints/Blueprint_Issues_Tracker.md) ⏳ user decision — [takes](tutorials/TUTORIAL_T9_Underground.md) |
+| A3 | **T12 Mines and weather** — §3.4 | `tut-12-mines-and-weather` | `mf-clear-lane-and-cross` · `mf-recon-and-mark` · `mf-strike-and-halt` · `ua-weather-regions` | CE-13170 | ⚠ ui `1e6aad74` — 4 / 5 after behaviors' CE-6603 (the lane is now cut); F3 red: the convoy drives off the lane's axis onto a mine (on CE-6603, behaviors); fog now settable (CE-6602) — [takes](tutorials/TUTORIAL_T12_Mines_And_Weather.md) |
 
 ### 2b. Queue B — the **tutorial** lane (new, branch `tutorial`) *(what carries soldiers, and the drones; ⭐ R-18000, user: the lane DESIGNS and BUILDS the editor gaps it finds — after filing the row, and its hourly check drops any row ui has already started)*
 
@@ -84,6 +84,23 @@ answer-key folders, takes ids from its own block, and edits only its own table b
 | **T3 re-walk** — the Bradley and the Apache attack a technical in the open ([House Defence §7](TUTORIAL_Editor_House_Defence.md)); answer key `tut-3-live-orders` | behaviors **CE-4992** (the Apache never hits) | CE-13175 |
 | **T5** vehicle duel · **T6** tank platoon · **T7** convoy ambush ([House Defence §1](TUTORIAL_Editor_House_Defence.md)) | T5: a first walk (CE-2232 unmeasured) · T6, T7: behaviors **CE-4993** (vehicle-unit tactics) | — |
 | **M3–M6** ([Modern Front §2](TUTORIAL_Modern_Front.md)) | their layers MF-3…MF-6 | — |
+
+### 2e. Reserve — handed out by the coordinator's hourly check when a walker goes idle *(user, `2026-12-23`: "giving them more tutorial work if they finish and go idle")*
+
+⭐ When a walker's queue is empty, the coordinator dispatches the next reserve row that fits its theme (ui: the ground, buildings and their tools ·
+tutorial: what moves, flies and floats), else simply the next row — a HANDOFF naming the row, a tracker id from the coordinator's block, an answer
+key `tut-<id>-<name>`. ⚠ The model scenarios are where the stage is copied from; their state is checked by the walker at the start (§1).
+
+| order | tutorial | teaches (edited in the UI) | model scenarios | theme | dispatched |
+|---|---|---|---|---|---|
+| R1 | **M3 Soldiers vs drones in a trench** | the drone threat placed over a defended trench; the sky-watcher and the MG gunner; who may fire at what | `front-hold-fire` · `front-trench-assault-under-drone` · `front-jammer-burst` | tutorial | — |
+| R2 | **T13 Bridging** | an AVLB lays a bridge over a ditch; engineers build a floating bridge; a column crosses | `bl-assault-crossing` · `bl-floating-bridge` | ui | 📮 → ui `2026-12-23` 23:10, CE-13177 ([handoff](../blueprints/batches/HANDOFF_Coordinator_To_Ui_Tutorial_T13_Bridging.md)) · 🔨 ui started `2026-12-24` — assault half walked, key `tut-13-bridging` 4/5 (R1 realism red on CE-6614, asked); floating half waits on `bl-floating-bridge` red 6/7 ([takes](tutorials/TUTORIAL_T13_Bridging.md)) |
+| R3 | **T5 Vehicle duel** *(House Defence §1)* | a Bradley and an ATGM technical placed in the streets; shoot and scoot with no order | `ua-tank-corner` · `ua-technical-scoot` (first walk measures CE-2232) | tutorial | — |
+| R4 | **T14 Buildings that break** | a window shot out, a wall breached, a tank through a garage | `gw-shoot-the-window` · `bd-destruction` · `sc-tank-through-garage` | ui | — |
+| R5 | **T15 The sortie** | a runway drawn as a terrain feature, an HQ sends a sortie, it diverts and lands | `af-hq-sortie` · `af-divert` | tutorial | — |
+| R6 | **T16 Fighting aboard** | a gunboat's two guns on two targets, men walking its deck, a river ambush | `gb-two-guns-two-targets` · `gb-deck-walk` · `sr-river-ambush` | tutorial | — |
+| R7 | **T17 Moving rooms** | a lift and a train that carry men; boarding and riding | `mb-lift-ride` · `mb-train` | ui | — |
+| R8 | **T18 One unit, many squads** | a platoon placed as one aggregate unit that splits into squads and merges back | `agg-platoon-splits-into-squads` · `agg-merge-back` | either | — |
 
 ### 2d. Done
 

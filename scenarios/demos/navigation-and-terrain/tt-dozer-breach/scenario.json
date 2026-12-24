@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "bt-range",
-  "description": "What: CE-4629 / R-4280 feature scenario on bt-range - vehicles and men crossing or cutting walls. (1) 'Kerb Car' and 'Kerb Tank' drive north over a 10 cm kerb (y = 120; hulls roll over a wall panel under 0.25 m); 'Garden Car' drives at a 1 m garden wall (y = 128) and must stay south of it. (2) Three AI bulldozers (TKB 112) are ordered to clear a point of a wall: 'Dozer A' a straight 2 m free wall (y = 149), 'Dozer B' a 2 m wall made of one-metre pieces (y = 185; on this flat range one panel per segment, the multi-panel case of a wall stepping with a slope), 'Dozer Fence' bt-range's own 60 m fence row (y = 70); both free walls span the whole range, so only the cut lets a man through. After 45 s two riflemen are ordered through each A / B cut, to the point beyond it and to a point 2 m aside; 'Fence Rifle' through the fence row; a 'Probe' man per wall is ordered through where nothing was cut. (3) 'Dozer House' is ordered to clear a point of House A's west wall (its three doors Locked) and 'House Rifle' into the west room (103, 104). Judge: see checks.json. Fail: the car or tank held by the kerb, the garden car over its wall, a probe through an uncut wall, a man not through a cut, the room unreached. Check: scripts/scenario-regression.sh tt-dozer-breach"
+  "description": "What: CE-4629 / R-4280 feature scenario on bt-range - vehicles and men crossing or cutting walls. (1) 'Kerb Car' and 'Kerb Tank' drive north over a 10 cm kerb (y = 120; hulls roll over a wall panel under 0.25 m); 'Garden Car' drives at a 1 m garden wall (y = 128) and must stay south of it. (2) Three AI bulldozers (TKB 112) are ordered to clear a point of a wall: 'Dozer A' a straight 2 m free wall (y = 149), 'Dozer B' a 2 m wall made of one-metre pieces (y = 185; on this flat range one panel per segment, the multi-panel case of a wall stepping with a slope), 'Dozer Fence' bt-range's own 60 m fence row (y = 70); both free walls span the whole range, so only the cut lets a man through. After 45 s two riflemen are ordered through each A / B cut, to the point beyond it and to a point 2 m aside; 'Fence Rifle' (standing clear of the fence dozer's working area, 12 m east and behind it \u2014 \ud83d\udcd0 CE-5022: 2 m in front of its blade he was run over at 2.25 s, lethal since CE-1967; 6 m beside its lane the dozer swerved from him and then circled its stand-off point) through the fence row; a 'Probe' man per wall is ordered through where nothing was cut. (3) 'Dozer House' is ordered to clear a point of House A's west wall (its three doors Locked) and 'House Rifle' into the west room (103, 104). Judge: see checks.json. Fail: the car or tank held by the kerb, the garden car over its wall, a probe through an uncut wall, a man not through a cut, the room unreached. Check: scripts/scenario-regression.sh tt-dozer-breach"
  },
  "entities": {
   "d0224000-0000-4000-8000-000000000001": {
@@ -2021,8 +2021,8 @@
   "d0224000-0000-4000-8000-000000000017": {
    "SimTransform": {
     "Position": [
-     40,
-     66,
+     52,
+     58,
      0
     ],
     "Rotation": [

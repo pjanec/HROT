@@ -88,7 +88,9 @@ namespace Hrot.Editor.DebugApi
         /// </summary>
         private JsonNode? DoorOrNull()
             => RunChoiceOrNull is { } c
-                ? new JsonObject { ["busy"] = c.Door?.IsBusy ?? false, ["checkingUnsaved"] = c.IsCheckingUnsaved, ["confirmationPending"] = c.Pending is not null, ["liveDisabledReason"] = c.OpenAndGoLiveDisabledReason }
+                ? new JsonObject { ["busy"] = c.Door?.IsBusy ?? false, ["checkingUnsaved"] = c.IsCheckingUnsaved, ["confirmationPending"] = c.Pending is not null,
+                    ["question"] = c.Pending is { } q ? new JsonObject { ["title"] = q.Title, ["text"] = q.Text } : null,   // ⭐ CE-6590 — WHICH question waits (an agent could not tell)
+                    ["liveDisabledReason"] = c.OpenAndGoLiveDisabledReason }
                 : null;
 
         /// <summary>⭐ CE-1451 — <c>GET /status.loadingScreen</c>: whether the node's loading screen is up and what it says; null where none is composed.</summary>

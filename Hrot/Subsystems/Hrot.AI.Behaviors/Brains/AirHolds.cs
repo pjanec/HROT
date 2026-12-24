@@ -116,7 +116,11 @@ namespace Hrot.AI.Behaviors.Brains
             if (!world.HasComponent<SimTransform>(vehicle)) return false;
             var p = world.GetComponentRO<SimTransform>(vehicle).Position;
             var terrain = Fdp.Toolkit.World.WorldQuery.Of(world);
-            return terrain != null && p.Z - terrain.GroundHeightAt(p.X, p.Y) <= (Locomotions.Of(world, vehicle) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.FixedWing ? PlaneOnTheGroundMetres : OnTheGroundMetres);
+            // ⭐⭐ CE-14007 (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §3 SA-R4) — "the ground" is THE SURFACE UNDER IT, a moving building's
+            //   deck included: a helicopter down on a carrier's flight deck is DOWN, not flying 20 m up. ⛔ Before, a hold never released on a deck
+            //   and its passengers never got out — the shape of CE-2207, one deck higher. The query already carries the frame poses (its Doors);
+            //   only the function asked was wrong.
+            return terrain != null && p.Z - terrain.SurfaceZ(p.X, p.Y, p.Z) <= (Locomotions.Of(world, vehicle) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.FixedWing ? PlaneOnTheGroundMetres : OnTheGroundMetres);
         }
 
         /// <summary>The vehicle <paramref name="member"/> rides in, or Null.</summary>

@@ -607,7 +607,7 @@ namespace Hrot.Common.Systems
         private void SpawnChild(EntityRepository repo, in PendingRequest pending, int assignedOwner, Guid parentGuid, int commanderNetworkId,
             SimTransform? at, SimVelocity? initialVelocity, TkbTypeId childType, int childNetworkId,
             string name, ForceId force, TacticalDesignation designation, FireTeam fireTeam,
-            IReadOnlyList<object>? overrideComponents, string guidSlot)
+            IReadOnlyList<object>? overrideComponents, string guidSlot, bool heightGiven = false)
         {
             // Try to get child template to retrieve its DisType
             ulong childDisType = 0;
@@ -661,7 +661,7 @@ namespace Hrot.Common.Systems
                 // ⭐ D2 — children INHERIT the parent's transience: a sketch's
                 //   auto-spawned TKB children are part of the same sketch.
                 IsTransient       = pending.Request.IsTransient,
-                SpawnHeight       = pending.Request.SpawnHeight,   // CE-1017 S2 — each child resolves the same level at its own x,y
+                SpawnHeight       = heightGiven ? null : pending.Request.SpawnHeight,   // CE-1017 S2 — each child resolves the same level at its own x,y; ⭐ CE-6604 — a man in a trench bay stands at the bay's board height as given
                 InitialTransform  = at,
                 InitialVelocity   = initialVelocity,
                 InitialComponents = childComponents.Count > 0 ? childComponents : null,
@@ -703,28 +703,74 @@ namespace Hrot.Common.Systems
             string slotPrefix, int depth)
         {
             var members = Hrot.Map.Definitions.Tkb.CompositeMembers.Of(composition, unitName, _unitOf ??= Hrot.Map.Definitions.Tkb.CompositeMembers.UnitsIn(_tkbDb));
+            // ⭐ CE-6604 (ui; found walking tutorial T9; DESIGN_Add_Entity_Picker §2k K-7) — a unit placed IN A TRENCH takes its bays: the trench's fighting positions (the ONE derivation),
+            //   nearest the click, on the bank it faces, each man on the boards facing that lip. 📌 A squad dropped into an east–west trench kept its north–south formation: 2 of 9 men
+            //   on the boards, 7 on the surface beside it, and the V is closed to them from there. Men past the bays (and a unit not in a trench) keep the formation offsets.
+            var bays = depth == 0 ? TrenchBays(repo, unitAt, CountMen(members)) : null;
+            int bay = 0;
             for (int mi = 0; mi < members.Count; mi++)
             {
                 var man = members[mi];
                 // The member stands at the unit's place + his offset turned by the unit's heading; with no transform on the request there is no place to lay out around.
                 SimTransform? at = null;
+                bool tookBay = false;
                 if (unitAt is { } ut)
                 {
                     var rotated = System.Numerics.Vector3.Transform(man.Offset, (System.Numerics.Quaternion)ut.Rotation);
                     at = new SimTransform { Position = ut.Position + rotated, Rotation = ut.Rotation };
+                    if (bays != null && man.Composition is null && bay < bays.Count)
+                    {
+                        var b = bays[bay++];
+                        tookBay = true;   // its height is the boards' (TrenchBays): 📐 live, the placement's "level 0" request put every man on the V's FLOOR (−2) — the boards are level 1 (0.5)
+                        at = new SimTransform { Position = b.At, Rotation = System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitZ, MathF.Atan2(b.LipFacing.Y, b.LipFacing.X)) };
+                    }
                 }
                 int id = _idAllocator.AllocateId();
                 string slot = $"{slotPrefix}member:{mi}";
                 SpawnChild(repo, pending, assignedOwner, parentGuid, commanderNetworkId, at, initialVelocity,
                     man.TkbType, id, name: man.Name, force: force,
                     designation: man.Designation, fireTeam: man.FireTeam,
-                    overrideComponents: null, guidSlot: slot);
+                    overrideComponents: null, guidSlot: slot, heightGiven: tookBay);
                 if (man.Composition is { } sub && depth + 1 < Hrot.Map.Definitions.Tkb.CompositeMembers.MaxDepth)
                     SpawnMembers(repo, pending, assignedOwner, parentGuid, id, at, initialVelocity, sub, man.Name, force, slot + "/", depth + 1);
             }
         }
 
         private System.Func<Fdp.Core.TkbTypeId, Hrot.Map.Definitions.Tkb.TkbCompositionDef?>? _unitOf;
+
+        /// <summary>⭐ CE-6604 — the bays of the trench <paramref name="unitAt"/> stands in (within a V's half width of its line, <see cref="Fdp.Toolkit.Terrain.FightingPositions.TryBoardPoint"/>),
+        /// at most <paramref name="men"/>, within <see cref="TrenchBayReach"/> m, facing the bank the unit faces; null when there is no terrain or the unit is not in a trench. Cold (a placement).</summary>
+        internal static System.Collections.Generic.List<Fdp.Toolkit.Terrain.FightingPosition>? TrenchBays(EntityRepository repo, SimTransform? unitAt, int men)
+        {
+            if (unitAt is not { } ut || men <= 0 || !repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()) return null;
+            var world = repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>();
+            var at = new System.Numerics.Vector2(ut.Position.X, ut.Position.Y);
+            if (world is null || !Fdp.Toolkit.Terrain.FightingPositions.TryBoardPoint(world, at, out _)) return null;
+            var all = new System.Collections.Generic.List<Fdp.Toolkit.Terrain.FightingPosition>();
+            Fdp.Toolkit.Terrain.FightingPositions.Of(world, all);
+            var f = System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitX, (System.Numerics.Quaternion)ut.Rotation);   // the unit's forward (identity faces +X: PlacementSession.FacingNorth turns it to +Y)
+            var bays = new System.Collections.Generic.List<Fdp.Toolkit.Terrain.FightingPosition>();
+            Fdp.Toolkit.Terrain.FightingPositions.NearestFacing(all, at, System.Numerics.Vector2.Normalize(new System.Numerics.Vector2(f.X, f.Y) + new System.Numerics.Vector2(1e-6f, 0f)), TrenchBayReach, men, bays);
+            // the board height through the VIEW's world query (its composed parts — the boards of a placed trench): 📐 the bare TerrainWorld held the V but not its
+            //   boards, so FightingPositions.BoardZ answered the V's floor (−2) where GET /terrain/levels shows the boards at 0.5
+            if (Fdp.Toolkit.World.WorldQuery.Of(repo) is { } q)
+                for (int i = 0; i < bays.Count; i++)
+                {
+                    var p = bays[i].At;
+                    bays[i] = bays[i] with { At = new System.Numerics.Vector3(p.X, p.Y, q.SurfaceZ(p.X, p.Y, q.GroundHeightAt(p.X, p.Y) + 2.8f)) };
+                }
+            return bays.Count > 0 ? bays : null;
+        }
+
+        /// <summary>⭐ CE-6604 — how far from the click a placed unit's men take bays (m): a squad's frontage and then some; past it they keep the formation.</summary>
+        internal const float TrenchBayReach = 30f;
+
+        private static int CountMen(System.Collections.Generic.IReadOnlyList<Hrot.Map.Definitions.Tkb.CompositeMember> members)
+        {
+            int n = 0;
+            for (int i = 0; i < members.Count; i++) if (members[i].Composition is null) n++;
+            return n;
+        }
 
         /// <summary>CE-4953 — the placed unit's name (the request's own <c>EntityInfo</c>, else its template's), the stem of its men's names.</summary>
         private static string ParentNameOf(List<object>? components, TkbTemplate template)

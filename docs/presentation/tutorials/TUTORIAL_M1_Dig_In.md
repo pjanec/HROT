@@ -67,6 +67,8 @@ Saved from the editor (File ▸ Save As `tutorials/tut-m1-ground`), copied into 
 | (4) the enemy fires back | outcome | ✅ 2 s |
 
 ⚠ **Verdict: ⚠ — a realism red owned by behaviors, [CE-6595](../../blueprints/Blueprint_Issues_Tracker.md)** ([NOTE](../../blueprints/batches/NOTE_Ui_To_Behaviors_Upright_Under_Fire_Into_The_Trench.md)).
+
+**Re-run `2026-12-23` after behaviors' CE-6595 ("down on arrival as the bound", merged at `f263d882`; run at `6636b0b3`):** (1) ⛔ **now red** — fewer than 6 men in fighting positions within 60 s (it was ✅ 45.25 s) · (2) ✅ 1.98 s · (3) ⛔ still t 7 s, the same *Squad 1 B Automatic Rifleman* · (4) ✅ 2 s. ⇒ reported on CE-6595 (behaviors' row, R-4436: a row its lane started stays there).
 The same row PASSES on `front-trench-occupy` at `974712eb` (the squad in at 27 s); M1 starts ~4 m further back with a dugout on the path, so the
 walk under fire is longer — the gap is the behaviour (a man moving to his position under fire stays upright), not this scenario. ⛔ The scenario is not
 bent to pass (R-3130). **Golden: none** until row (3) is green; then `golden: {every: 10}`.

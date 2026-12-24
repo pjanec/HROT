@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Text.Json.Nodes;
+using Fdp.Core;
 
 namespace Fdp.Toolkit.Terrain
 {
@@ -22,17 +23,71 @@ namespace Fdp.Toolkit.Terrain
         public const float MatchDistance = 5f;
 
         public string Label { get; }
-        public Vector3 A { get; }
-        public Vector3 B { get; }
+        public Vector3 A { get; private set; }
+        public Vector3 B { get; private set; }
         public float Width { get; }
         public float Length { get; }
         /// <summary>The unit direction A→B.</summary>
-        public Vector2 Along { get; }
+        public Vector2 Along { get; private set; }
         /// <summary>The unit direction from the centreline toward the pads (right of A→B).</summary>
-        public Vector2 PadSide { get; }
+        public Vector2 PadSide { get; private set; }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14008</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §3 SA-R5, §18) — the moving building this runway BELONGS to
+        /// (a carrier's flight deck), or <see cref="Entity.Null"/> for a runway of the terrain. A framed runway's thresholds are its frame's
+        /// LOCAL ones, turned into world points by <see cref="Repose"/> once a tick.
+        /// </summary>
+        public Entity Frame { get; }
+
+        /// <summary>The thresholds in the FRAME's coordinates (a framed runway only); <see cref="Repose"/> turns them into <see cref="A"/> / <see cref="B"/>.</summary>
+        private readonly Vector3 _localA, _localB;
         /// <summary>This runway's pad length: <see cref="PadLength"/>, or half a short strip.</summary>
-        public float PadRun { get; }
-        public int SpotsPerPad { get; }
+        public float PadRun { get; private set; }
+        public int SpotsPerPad { get; private set; }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14008</c> (§18) — a runway that BELONGS TO A MOVING BUILDING: <paramref name="localA"/> / <paramref name="localB"/> are its
+        /// thresholds in <paramref name="frame"/>'s coordinates, and <see cref="Repose"/> puts them in the world once a tick.
+        /// ⭐ It is otherwise an ordinary <see cref="TerrainRunway"/> — every consumer (the EQS generators, the claim, <c>ReturnToBase</c>, the
+        /// length rules, the editor's warnings) keeps taking one and needs no change (SA-R5).
+        /// </summary>
+        public TerrainRunway(string label, Entity frame, Vector3 localA, Vector3 localB, float width)
+            : this(label, localA, localB, width)
+        {
+            Frame = frame;
+            _localA = localA; _localB = localB;
+            // ⭐⭐ CE-14021 (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §18.6) — A FRAMED RUNWAY DECLARES A STRIP AND NOTHING ELSE.
+            //   📐 The pads are land-airfield sized (PadDepth 65 m from the strip's edge, a spot 45 m out) and lie RIGHT of A→B. A carrier's deck
+            //   is 330 × 85 m — half-width 42.3 m — with her ISLAND on that same side, so an inherited pad hangs 23 m over the water, its near end
+            //   runs through the island, and every parking spot sits IN THE SEA. ⇒ no pad, no spot: FindParkingSpots answers nothing for a framed
+            //   runway BY CONSTRUCTION, and deck parking is CE-14013's (deck spotting) — a different problem with different numbers, not these
+            //   pads with a smaller offset.
+            PadRun = 0f;
+            SpotsPerPad = 0;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14008</c> (§18.2) — put this framed runway where its frame is NOW. Only the POSE-DEPENDENT members move
+        /// (<see cref="A"/>, <see cref="B"/>, <see cref="Along"/>, <see cref="PadSide"/>); <see cref="Length"/>, <see cref="PadRun"/>,
+        /// <see cref="SpotsPerPad"/> and <see cref="Width"/> are invariant under a rigid frame and stay exactly as built — so every derived member
+        /// (<see cref="ToLocal"/>, <see cref="At"/>, <see cref="HeightAt"/>, <see cref="OnStrip"/>, <see cref="OnPad"/>, <see cref="Spot"/>,
+        /// <see cref="Threshold"/>, <see cref="Heading"/>) is correct again with no further work.
+        /// <para>⛔ Called ONCE A TICK from the serial pre-pass that builds <see cref="FramePoses"/> — never per asker: <c>Airfields.Table</c> is
+        /// read inside the motion step, every frame per air body (<c>FixedWingModel.Airfield.cs:43</c>, <c>AirMotionSystem.cs:225</c>), so a posed
+        /// runway built per call would allocate on the hot path (R-2084). Reposing before any reader runs also keeps the immutability that mattered:
+        /// a reader still sees one unchanging runway for the whole of its solve.</para>
+        /// <para>⚠ A runway of the TERRAIN (<see cref="Frame"/> null) is never reposed; calling this on one does nothing.</para>
+        /// </summary>
+        public void Repose(in FramePose pose)
+        {
+            if (Frame.IsNull) return;
+            A = pose.ToWorld(_localA);
+            B = pose.ToWorld(_localB);
+            var d = new Vector2(B.X - A.X, B.Y - A.Y);
+            float len = d.Length();
+            Along = len > 1e-6f ? d / len : Along;   // a deck tilted on its beam ends shortens the PLAN projection, never the runway
+            PadSide = new Vector2(Along.Y, -Along.X);
+        }
 
         public TerrainRunway(string label, Vector3 a, Vector3 b, float width)
         {

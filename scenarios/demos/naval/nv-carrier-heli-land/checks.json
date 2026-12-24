@@ -1,0 +1,68 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 \u2014 a helicopter lands ON a carrier's flight deck (CE-14004). R-3130: (R) realism rows strict, (F) feature rows. Owning design: docs/designs/naval/DESIGN_Shipboard_Aviation.md sections 12 and 15.3.",
+ "runFor": 140,
+ "golden": false,
+ "do": [
+  {
+   "name": "it is sent to the deck",
+   "at": 3,
+   "order": {
+    "who": "Helo",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      1290.0,
+      230.0,
+      19.54
+     ],
+     "speed": 30,
+     "arrivalRadius": 5
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) it is aboard the carrier at the end",
+   "on": "aboard",
+   "who": "Helo",
+   "of": "Carrier",
+   "how": "standing",
+   "atEnd": true
+  },
+  {
+   "name": "(F2) it is within 5 m of the ordered deck point",
+   "on": "near",
+   "in": "Carrier",
+   "who": "Helo",
+   "point": [
+    40,
+    10,
+    19.54
+   ],
+   "within": 5.0,
+   "dz": 2.5,
+   "atEnd": true
+  },
+  {
+   "name": "(F3) its model has put it down",
+   "on": "field",
+   "who": "Helo",
+   "path": "FlightState.Airborne",
+   "op": "==",
+   "value": 0,
+   "atEnd": true
+  },
+  {
+   "name": "(R1) it is never below the deck",
+   "never": {
+    "on": "field",
+    "who": "Helo",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 19.0
+   }
+  }
+ ]
+}

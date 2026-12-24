@@ -287,6 +287,10 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Boat_LandingCraft] = D(1, 3, 225, 11, 0, 0, 0),  // Landing craft — SISO US Landing Craft (LCM class)
             [TkbEntityTypes.Boat_Speed] = D(1, 3, 0, 84, 1, 0, 0),           // Speedboat — SISO Private Motorboat · Small (up to 7.9 m)
             [TkbEntityTypes.Boat_AssaultRhib] = D(1, 3, 225, 18, 0, 0, 0),   // ⭐ CE-13118 Assault RHIB — SISO US Utility (⚠ the category is backend's pick: not a patrol craft's kit or zones)
+            // ⭐ CE-13178 — the small boats: SISO v37 rows where SISO has the boat (category 65 Inflatable Boat; 101 Life-Saving Equipment is SISO's country-less one)
+            [TkbEntityTypes.Boat_RescueInflatable] = D(1, 3, 0, 101, 3, 0, 0),   // Rescue inflatable — SISO Life-Saving Equipment · Generic MOB (man overboard) Boat
+            [TkbEntityTypes.Boat_Crrc] = D(1, 3, 225, 65, 2, 0, 0),             // CRRC — SISO US Inflatable Boat · Zodiac F470
+            [TkbEntityTypes.Boat_FastRib] = D(1, 3, 225, 65, 200, 0, 0),        // Fast RIB (4.7 m) — HROT US Inflatable Boat · 200 = small fast RIB (SISO has only the 9 m / 11 m NSW RIBs)
             [TkbEntityTypes.Ship_Carrier] = D(1, 3, 225, 1, 2, 1, 0),        // ⭐ CE-3818 CVN-65 — SISO US Carrier · Enterprise class · CVN 65 Enterprise
             [TkbEntityTypes.Ship_Small] = D(1, 3, 225, 16, 0, 0, 0),         // ⭐ CE-13116 Small ship — SISO US Auxiliary (⚠ backend's pick: a ~60 m support vessel)
             [TkbEntityTypes.Facility_DroneTeamPost] = D(5, 1, 0, 30, 201, 0, 0),   // Drone team post — HROT Temporary building structure · 201 = a drone team post, a bunker with antennas (CE-13027; SISO has none)

@@ -6,7 +6,8 @@ public enum RoadClass { Motorway, Trunk, Primary, Secondary, Tertiary, Unclassif
 
 public sealed record RoadNode(string Id, double X, double Y);
 
-public sealed record RoadEdge(string Id, string From, string To, RoadClass Class, int Lanes, double SpeedMs, double WidthM, bool Oneway = false);
+/// <summary>⭐ <c>Bridge</c> (CE-5091) — the edge is a bridge: written as the OSM-style <c>bridge=yes</c> + <c>layer=1</c> params, so the importer decks it (<c>Bridges.IsBridge</c>).</summary>
+public sealed record RoadEdge(string Id, string From, string To, RoadClass Class, int Lanes, double SpeedMs, double WidthM, bool Oneway = false, bool Bridge = false);
 
 public sealed record Village(double X, double Y, double Radius);
 
@@ -92,6 +93,11 @@ public sealed class RoadNetwork
     /// plan. Pure and deterministic; the class decides lanes, speed and width as for a generated road.
     /// </summary>
     public static RoadNetwork FromPolylines(SynthProfile p, IReadOnlyList<(RoadClass Class, IReadOnlyList<(double X, double Y)> Points)> polylines)
+        => FromPolylines(p, polylines, null);
+
+    /// <summary>⭐ CE-5091 — as above; <paramref name="bridge"/> marks a segment (its two ends) as a bridge edge.</summary>
+    public static RoadNetwork FromPolylines(SynthProfile p, IReadOnlyList<(RoadClass Class, IReadOnlyList<(double X, double Y)> Points)> polylines,
+        Func<(double X, double Y), (double X, double Y), bool>? bridge)
     {
         var net = new RoadNetwork(p, new Dictionary<RoadClass, double>());
         var ids = new Dictionary<(long, long), string>();
@@ -104,7 +110,7 @@ public sealed class RoadNetwork
             for (int i = 1; i < pts.Count; i++)
             {
                 string a = Node(pts[i - 1].X, pts[i - 1].Y), b = Node(pts[i].X, pts[i].Y);
-                if (a != b) net.AddEdge(a, b, cls);
+                if (a != b) net.AddEdge(a, b, cls, bridge != null && bridge(pts[i - 1], pts[i]));
             }
         net.BuildHash();
         return net;
@@ -224,13 +230,13 @@ public sealed class RoadNetwork
         return n.Id;
     }
 
-    private void AddEdge(string from, string to, RoadClass c)
+    private void AddEdge(string from, string to, RoadClass c, bool bridge = false)
     {
         var (lanes, speed, width) = Spec(c);
         bool oneway = c == RoadClass.Motorway;
-        _edges.Add(new RoadEdge("e" + _edges.Count.ToString(CultureInfo.InvariantCulture), from, to, c, lanes, speed, width, oneway));
+        _edges.Add(new RoadEdge("e" + _edges.Count.ToString(CultureInfo.InvariantCulture), from, to, c, lanes, speed, width, oneway, bridge));
         if (oneway)
-            _edges.Add(new RoadEdge("e" + _edges.Count.ToString(CultureInfo.InvariantCulture), to, from, c, lanes, speed, width, true));
+            _edges.Add(new RoadEdge("e" + _edges.Count.ToString(CultureInfo.InvariantCulture), to, from, c, lanes, speed, width, true, bridge));
     }
 
     private double Dist(string a, string b)

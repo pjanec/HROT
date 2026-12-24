@@ -1848,7 +1848,7 @@ namespace Hrot.SimHost.Tests
         /// ⭐⭐ <c>CE-13015</c> (D-16; Squad Tactics §7.6.5) — A MAN MOVING UNDER THREAT BOUNDS WHERE HE IS SEEN: seen by a known threat (his exposure
         /// answer) he goes down after his 3–5 s up, stays down 2–3 s, and rises on — even though nothing fired at him; with no known threat, in the open
         /// (no cover at hand), the same; hidden from every known threat (behind a wall) he keeps moving. 🔴 Red-proofs: the bound's GoDown dropped ⇒ the
-        /// seen man is still up at 10.5 s; the bound's rise dropped ⇒ still down at 14 s.
+        /// seen man is still up at 10.5 s; the bound's rise dropped ⇒ still down at 14 s; ⭐ CE-6595 the bound's stay-down dropped ⇒ side-stepping at 11.5 s.
         /// </summary>
         [Fact]
         public unsafe void CE13015_AManMovingUnderThreat_BoundsWhereHeIsSeen_NotWhereHeIsHidden()
@@ -1874,6 +1874,8 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(UnderFirePhase.Down, Reflex(seen).Phase);     // 5.5 s up, seen: down — no round came near him
             Assert.Equal(1, Reflex(seen).Bounding);
             Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Prone, Stance(seen));
+            StepAt(seen, 11.5);
+            Assert.Equal(UnderFirePhase.Down, Reflex(seen).Phase);     // ⭐ CE-6595 — 1 s down, no fire on him: STILL down (the lapse rule does not stand him up)
             StepAt(seen, 14.0);
             Assert.Equal(UnderFirePhase.Moving, Reflex(seen).Phase);   // 3.5 s down: up and on
             Assert.Equal(0, Reflex(seen).Bounding);
@@ -1886,6 +1888,38 @@ namespace Hrot.SimHost.Tests
             StepAt(hidden, 10.5);
             StepAt(hidden, 15.0);
             Assert.Equal(UnderFirePhase.Moving, Reflex(hidden).Phase);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-6595</c> (the CE-13015 bound, at the END of a move) — a man whose threatened move ends while he is SEEN, up longer than a bound, goes DOWN
+        /// on arrival as the bound's drop (Bounding 1, prone); hidden on arrival he stays up. 📐 tut-m1-ground: a short formation move ended before the bound came
+        /// due and he stood at the post in an enemy's sight. 🔴 Red-proof: <c>BoundsOnArrival</c> forced false ⇒ the seen man is still up after his move ends.
+        /// </summary>
+        [Fact]
+        public unsafe void CE6595_AMoveThatEndsSeenUnderThreat_EndsDown_AsTheBoundsDrop()
+        {
+            World Arrived(byte exposure)
+            {
+                var w = new World();
+                w.Repo.AddComponent(w.Unit, new EntityInfo { ForceId = ForceId.Friend });
+                w.Contact(armed: true);
+                ref var mem = ref w.Repo.GetComponentRW<TargetMemory>(w.Unit);
+                mem.PositionsX[0] = 0f; mem.PositionsY[0] = 100f;
+                Mover(w, new Vector3(60f, 0f, 0f));
+                StepAt(w, 5.0);
+                ref var u = ref w.Repo.GetComponentRW<UnderFireMove>(w.Unit);
+                u.UpSince = new SimInstant(5.0);
+                u.Exposure = exposure;
+                w.Repo.GetComponentRW<LocomotionChannel>(w.Unit).Status = Fbt.NodeStatus.Success;   // the move ENDS (his post) after 5.5 s up
+                StepAt(w, 10.5);
+                return w;
+            }
+            var seen = Arrived(UnderFire.ExposureSeen);
+            Assert.Equal(UnderFirePhase.Down, Reflex(seen).Phase);                    // ★ down on arrival, seen — no round came near him
+            Assert.Equal(1, Reflex(seen).Bounding);                                    // ★ as the bound's drop: he rises into his next move after BoundDown
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Prone, Stance(seen));
+            var hidden = Arrived(UnderFire.ExposureHidden);
+            Assert.Equal(UnderFirePhase.Moving, Reflex(hidden).Phase);                // ★ hidden on arrival: he stays up
         }
 
         /// <summary>

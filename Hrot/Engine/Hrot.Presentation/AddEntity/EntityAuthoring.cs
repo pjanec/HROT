@@ -122,6 +122,15 @@ public sealed class EntityAuthoring
         var icons = new EntityIconLibrary(hostIcons);
         if (theme is not null) pickers.SetServices(icons, theme);
         else pickers.SetIcons(icons);
+        // ⭐⭐ CE-18000 (docs/DESIGN_Simulated_User_Input.md §7.2a) — a picker is a DIALOG: the window manager does not own it, so nothing
+        //   could name it and /ui/imgui/* could not address it (measured: 'New Scenario' 404s, 'New Scenario##picker' works). Registering
+        //   it HERE — the ONE way a host makes a picker registry — gives every host the name by construction, not by remembering.
+        Fdp.Presentation.Raylib.ImGuiElements.AddWindowNameSource(() => pickers.OpenWindowName is { Length: > 0 } name
+            ? new[] { new Fdp.Presentation.Raylib.ImGuiElements.WindowName(name, "asset picker") }
+            : System.Array.Empty<Fdp.Presentation.Raylib.ImGuiElements.WindowName>());
+        // ⭐⭐ CE-18002 (§7.2a) — and the open picker PUBLISHES ITSELF as a panel every frame it draws, so an agent can read its rows
+        //   instead of guessing labels (activate only hashes a label: an unknown one is indistinguishable from a real one).
+        pickers.FrameObserver = AssetPickerPanel.Publish;
         return pickers;
     }
 

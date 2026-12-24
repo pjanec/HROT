@@ -143,5 +143,40 @@ public sealed class PickerRegistry : IPickerRegistry
     /// Renders the active picker window (if any); no-ops when picker is closed.
     /// </summary>
     public void DrawFrame()
-        => _window.DrawFrame();
+    {
+        _window.DrawFrame();
+        // ⭐⭐ CE-18002 (docs/DESIGN_Simulated_User_Input.md §7.2a) — a per-frame observer the composing side fills, so the open picker can be
+        //   PUBLISHED as a panel (its window name, its rows) for an agent to read. ⛔ A plain Action keeps this tree free of any FDP reference.
+        try { FrameObserver?.Invoke(this); } catch (System.Exception) { /* ⛔ an observer must never break the UI */ }
+    }
+
+    /// <summary>
+    /// ⭐⭐ CE-18002 — run after every <see cref="DrawFrame"/>, with this registry. The one picker factory sets it, so every host that draws
+    /// a picker publishes it — ⛔ not each host remembering to. Null = nothing runs; a throwing observer is swallowed, never fatal to the UI.
+    /// </summary>
+    public System.Action<PickerRegistry>? FrameObserver { get; set; }
+
+    /// <summary>⭐ CE-18000 (§7.2a) — the open picker's full ImGui window name (<c>"{Title}##picker"</c>), or null when none is open.</summary>
+    public string? OpenWindowName => _window.OpenWindowName;
+
+    /// <summary>⭐ CE-18000 — the open picker's visible title, or null when none is open.</summary>
+    public string? OpenTitle => _window.OpenTitle;
+
+    /// <summary>⭐ CE-18007 — the entry the open picker considers chosen (selection, else keyboard focus), or null.</summary>
+    public (string Id, string Name)? CurrentChoice() => _window.CurrentChoice();
+
+    /// <summary>⭐ CE-18007 — the Tree layout's focused row index, or -1.</summary>
+    public int FocusedRow => _window.FocusedRow;
+
+    /// <summary>⭐ CE-18014 — what the open picker's search box holds.</summary>
+    public string SearchText => _window.SearchText;
+
+    /// <summary>⭐ CE-18014 — the open picker's layout name (Tree rows are published only for Tree).</summary>
+    public string LayoutName => _window.LayoutName;
+
+    /// <summary>⭐ CE-18014 — the entries the current filter lists, whatever the layout.</summary>
+    public IReadOnlyList<(string Id, string Name, System.Numerics.Vector4 Rect)> ListedEntries() => _window.ListedEntries();
+
+    /// <summary>⭐ CE-18004 — the open picker's footer buttons as last drawn (label, full ImGui label, enabled, rect); empty when closed.</summary>
+    public IReadOnlyList<PickerWindow.PickerButton> Buttons() => _window.Buttons();
 }

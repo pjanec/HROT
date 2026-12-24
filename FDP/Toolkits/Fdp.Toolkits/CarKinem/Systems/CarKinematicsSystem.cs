@@ -1503,21 +1503,9 @@ namespace CarKinem.Systems
         /// </summary>
         private void MarkAboard(EntityRepository repo, Entity entity, Vector3 at, float yaw)
         {
-            int i = _frames == null ? -1 : Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(_frames, at, AboardFloorTolerance);
-            bool has = repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(entity);
-            if (i < 0)
-            {
-                if (!has) return;
-                if (t_ctx is { } c0) c0.Commands.RemoveComponent<Fdp.Toolkit.Terrain.Aboard>(entity); else repo.RemoveComponent<Fdp.Toolkit.Terrain.Aboard>(entity);
-                return;
-            }
-            ref readonly var f = ref _frames![i];
-            float local = yaw - f.Yaw;
-            local = MathF.IEEERemainder(local, 2f * MathF.PI);
-            var value = new Fdp.Toolkit.Terrain.Aboard { Frame = Fdp.Toolkit.Replication.EntityRef.Of(repo, f.Entity), Local = f.ToLocal(at), LocalYaw = local };
-            if (has) repo.SetComponent(entity, value);
-            else if (t_ctx is { } c) c.Commands.AddComponent(entity, in value);
-            else repo.AddComponent(entity, value);
+            // ⭐ CE-14006 — the ONE marker, shared with the air step (Fdp.Toolkit.Terrain.AboardMarking): a walker's feet ARE his position,
+            //   so he is probed where he stands. ⛔ Not a second copy: an aircraft on a carrier's deck must be marked by this same rule.
+            Fdp.Toolkit.Terrain.AboardMarking.Mark(repo, entity, _frames, at, yaw, AboardFloorTolerance, t_ctx);
         }
 
         /// <summary>⭐ CE-4040 / CE-3796 — the door funnel's aim (world XY) for a man at <paramref name="at"/> in reach of a door on his path (the terrain's, or a

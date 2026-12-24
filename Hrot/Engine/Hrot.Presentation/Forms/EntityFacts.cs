@@ -82,6 +82,11 @@ public static class EntityFacts
     private static Cache CacheOf(EntityRepository w) => Caches.GetValue(w, static _ => new Cache());
 
     /// <summary>Whether the entity has a position at all.</summary>
+    /// <summary>⭐ CE-6592 ⑨ (ui; tutorial T12) — a MAP GRAPHIC (a route, an area, a minefield, a weather region: <see cref="Fdp.Toolkit.Perception.MapGraphic"/>, the ONE marker
+    /// <see cref="Fdp.Toolkit.Perception.PhysicalPresence.IsHidden"/> reads) — not an actor: no actor rows on the Unit tab, no Orders tab.</summary>
+    public static bool IsMapGraphic(EntityRepository w, Entity e)
+        => w.IsComponentTypeRegistered<Fdp.Toolkit.Perception.MapGraphic>() && w.HasComponent<Fdp.Toolkit.Perception.MapGraphic>(e);
+
     public static bool HasPosition(EntityRepository w, Entity e) => Has<SimTransform>(w, e);
 
     /// <summary>The position text, rebuilt only when the unit moved more than <see cref="MovedMetres"/>.</summary>

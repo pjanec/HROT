@@ -116,6 +116,8 @@ namespace Hrot.AI.Behaviors.Brains
         public MemberPost Post;
         /// <summary>⭐ <c>CE-13165</c> (Airborne §11.14) — an <see cref="MemberOrderKind.Embark"/>'s seat: Passenger (0), Driver, Gunner.</summary>
         public Fdp.Toolkit.Behavior.Components.SeatRole Seat;
+        /// <summary>⭐ <c>CE-6605</c> (R-4437) — an <see cref="MemberOrderKind.AdvanceTo"/> kept to the works: no climb over an earthwork's edge.</summary>
+        public byte KeepToWorks;
     }
 
     /// <summary>⭐ <c>CE-2275</c> D-2a (PC-14, DA-40) — a man's post set beyond the post itself: his alternate, how far round the post counts
@@ -327,6 +329,20 @@ namespace Hrot.AI.Behaviors.Brains
         public ushort OutMask;
         /// <summary>⭐ <c>CE-13017</c> — when the out orders were last re-sent (s since the march began).</summary>
         public float OutSentAt;
+        /// <summary>⭐ <c>CE-6605</c> (R-4437) — the march out of a trench: 0 none · 1 asking whether the objective is in the works · 2 the lead probing a way
+        /// there with no climb · 3 IN THE WORKS (everyone in file, kept to the works) · 4 over the top (CE-13017's send-out).</summary>
+        public byte Works;
+        /// <summary>⭐ CE-6605 — when the current <see cref="Works"/> stage began (s since the play started).</summary>
+        public float WorksSince;
+        /// <summary>⭐ CE-6605 — the works ask's sensor and the tick of its last answer (the march's own: <c>ws.Sensor</c> may be the route watch's).</summary>
+        public FDP.Eqs.EqsSensorHandle WorksSensor;
+        public uint WorksAnswerTick;
+        /// <summary>⭐ CE-6605 — the bays at the objective the works ask answered (≤ 16, best first): where the followers end once the lead is there —
+        /// they TAKE the far trench, not stand strung back in the tunnel on the lead's trail. 📐 tutorial T9 live: 3 of 9 past the tunnel's end.</summary>
+        public fixed float BayX[16];
+        public fixed float BayY[16];
+        public fixed float BayZ[16];
+        public byte BayCount;
     }
 
     /// <summary>⭐ <c>CE-2123</c> — what a play sees each tick.</summary>
@@ -659,7 +675,7 @@ namespace Hrot.AI.Behaviors.Brains
                 else if (order.Kind == MemberOrderKind.FollowRoute) FollowRoute(ctx.World, ctx.Commander, m, order.RouteNid, at);
                 else
                 {
-                    Move(ctx.World, ctx.Commander, m, point, order.Speed, order.ArrivalRadius);
+                    Move(ctx.World, ctx.Commander, m, point, order.Speed, order.ArrivalRadius, order.KeepToWorks);
                     if (i < 16) { ws.MovedMask |= (ushort)(1 << i); if (order.Cover != 0) ws.CoverMask |= (ushort)(1 << i); }   // ⭐ CE-2537
                 }
             }
@@ -709,7 +725,10 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>MOVE: the library AdvanceTo — there, firing on the way, whatever the posture decision would say. ⭐ <c>CE-2141</c>
         /// (A4): a member that is a UNIT gets <c>Order.Move</c> to the same point (geodetic) and moves itself.</summary>
-        public static void Move(EntityRepository world, Entity commander, Entity member, Vector3 point, float speed, float arrival)
+        public static void Move(EntityRepository world, Entity commander, Entity member, Vector3 point, float speed, float arrival) => Move(world, commander, member, point, speed, arrival, 0);
+
+        /// <summary>⭐ <c>CE-6605</c> (R-4437) — the same, <paramref name="keepToWorks"/> = 1 keeping a man on foot to the works (no climb out).</summary>
+        public static void Move(EntityRepository world, Entity commander, Entity member, Vector3 point, float speed, float arrival, byte keepToWorks)
         {
             if (IsUnit(world, member))
             {
@@ -730,7 +749,7 @@ namespace Hrot.AI.Behaviors.Brains
             }
             Keep(world, commander, member, BehaviorNames.AdvanceTo, JsonSerializer.Serialize(new AdvanceToParamsJsonDto
             {
-                Objective = point, Speed = speed, ArrivalRadius = arrival,
+                Objective = point, Speed = speed, ArrivalRadius = arrival, KeepToWorks = keepToWorks,
             }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed));
         }
 
