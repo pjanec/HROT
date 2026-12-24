@@ -48,7 +48,10 @@ namespace Fdp.Toolkit.Terrain
     /// two thresholds in the FRAME's coordinates and its width. ⛔ Not a <see cref="TerrainRunway"/> — the template is shared by every instance of
     /// it, so the posed runway belongs to a frame and a view (§18.5), never to the template.
     /// </summary>
-    public readonly record struct FrameRunwayDef(string Label, Vector3 LocalA, Vector3 LocalB, float Width);
+    /// <param name="TakeOffRun">⭐ <c>CE-14012</c> — the run this strip MAKES AVAILABLE for a take-off (m), whatever its physical length: a
+    /// carrier's catapult is worth far more deck than she has. 0 = her own length, as ashore.</param>
+    /// <param name="LandingRun">⭐ <c>CE-14012</c> — the same for a landing (an arrestor wire). 0 = her own length.</param>
+    public readonly record struct FrameRunwayDef(string Label, Vector3 LocalA, Vector3 LocalB, float Width, float TakeOffRun = 0f, float LandingRun = 0f);
 
     /// <summary>
     /// ⭐⭐ <c>CE-3605</c> (design §7.1, R8) — one template's pieces, EXPANDED ONCE AT THE ORIGIN by the one expander
@@ -195,9 +198,13 @@ namespace Fdp.Toolkit.Terrain
                 if (Pt(o["a"]) is not Vector2 a || Pt(o["b"]) is not Vector2 b) return null;
                 float w = o["width"] is System.Text.Json.Nodes.JsonValue wv && wv.TryGetValue<float>(out float f) ? f : TerrainRunway.DefaultWidth;
                 if (w < TerrainRunway.MinWidth || Vector2.Distance(a, b) < TerrainRunway.MinLength) return null;
-                return new FrameRunwayDef(template, new Vector3(a.X, a.Y, frameZ), new Vector3(b.X, b.Y, frameZ), w);
+                return new FrameRunwayDef(template, new Vector3(a.X, a.Y, frameZ), new Vector3(b.X, b.Y, frameZ), w,
+                                          Num(o["takeOffRun"]), Num(o["landingRun"]));   // ⭐ CE-14012 — the length rule's two numbers
             }
             catch (System.Text.Json.JsonException) { return null; }
+
+            static float Num(System.Text.Json.Nodes.JsonNode? n)
+                => n is System.Text.Json.Nodes.JsonValue v && v.TryGetValue<float>(out float f) && f > 0f ? f : 0f;
 
             static Vector2? Pt(System.Text.Json.Nodes.JsonNode? n)
                 => n is System.Text.Json.Nodes.JsonArray arr && arr.Count >= 2
@@ -496,6 +503,30 @@ namespace Fdp.Toolkit.Terrain
             p.ArmourBottom = Fdp.Toolkit.Combat.ArmorModel.ArmourFor(platform, Fdp.Toolkit.Combat.Facing.Bottom, Fdp.Toolkit.Combat.Penetrator.Kinetic);
         }
 
+        /// <summary>⭐ <c>CE-14008</c> — this table's POSED framed runways (empty for every view with no flight deck in it); rebuilt in <see cref="Fill"/>.</summary>
+        private TerrainRunway[] _framed = Array.Empty<TerrainRunway>();
+        private int _framedCount;
+        private IReadOnlyList<TerrainRunway>? _combined, _combinedFor;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14008</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §21) — <paramref name="terrain"/>'s runways PLUS this view's
+        /// framed ones, posed where their ships are now.
+        /// <para>⭐ The common case — no flight deck in the view — returns <paramref name="terrain"/>'s own list UNCHANGED, so it costs nothing:
+        /// <c>Airfields.Table</c> is read inside the motion step, every frame per air body.</para>
+        /// <para>⭐ With a deck present, the combined list is built ONCE PER FILL and handed back to every asker after that (keyed on the terrain
+        /// list it was built from, which a world keeps for its life). ⛔ Never per call.</para>
+        /// </summary>
+        public IReadOnlyList<TerrainRunway> RunwaysWith(IReadOnlyList<TerrainRunway> terrain)
+        {
+            if (_framedCount == 0) return terrain;
+            if (_combined != null && ReferenceEquals(_combinedFor, terrain)) return _combined;
+            var list = new List<TerrainRunway>(terrain.Count + _framedCount);
+            for (int i = 0; i < terrain.Count; i++) list.Add(terrain[i]);
+            for (int i = 0; i < _framedCount; i++) list.Add(_framed[i]);
+            _combinedFor = terrain; _combined = list;
+            return list;
+        }
+
         private static FramePoses Fill(FramePoses table, EntityQuery query, ISimulationView view, TerrainAssets assets)
         {
             int n = 0;
@@ -516,7 +547,7 @@ namespace Fdp.Toolkit.Terrain
                 // ⭐⭐ CE-14008 (§18.5) — the framed runway: made once while this slot keeps this entity, re-posed on every refill
                 if (pieces.Runway is { } def)
                 {
-                    if (p.Runway is not { } made || made.Frame != e) p.Runway = new TerrainRunway(def.Label, e, def.LocalA, def.LocalB, def.Width);
+                    if (p.Runway is not { } made || made.Frame != e) p.Runway = new TerrainRunway(def.Label, e, def.LocalA, def.LocalB, def.Width, def.TakeOffRun, def.LandingRun);
                     p.Runway!.Repose(in p);
                 }
                 else p.Runway = null;
@@ -528,6 +559,15 @@ namespace Fdp.Toolkit.Terrain
             }
             for (int i = n; i < table.Count; i++) table._poses[i] = default;
             table.Count = n;
+            // ⭐ CE-14008 (§21) — this view's framed runways, gathered once per fill; the combined list is dropped so the next asker rebuilds it
+            int rc = 0;
+            for (int i = 0; i < n; i++) if (table._poses[i].Runway != null) rc++;
+            if (rc > table._framed.Length) table._framed = new TerrainRunway[rc];
+            int w = 0;
+            for (int i = 0; i < n; i++) if (table._poses[i].Runway is { } rw) table._framed[w++] = rw;
+            for (int i = w; i < table._framed.Length; i++) table._framed[i] = null!;
+            table._framedCount = w;
+            table._combined = null; table._combinedFor = null;
             return table;
         }
 

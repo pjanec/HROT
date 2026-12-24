@@ -133,3 +133,5 @@ alone fixes nothing.
 **Claim table (lean A):** whole-cell centre cut — ✅ `TerrainWorldMesh.cs:15, :371-377`; cells = the height grid — ✅ `:218-222` (basic-desert `cellsize 10`); men in the band at z 0 — ✅ probe of `tut-13-bridging` (CE-6614 row); the clip mechanism exists — ✅ `AddClipped` (CE-3599); the design wants nobody in the water on a plain move — ✅ `DESIGN_Swimmers_On_The_Navmesh` case `nv-unordered-no-swim`; what would change the lean: a measured bake-time cost the clip cannot afford.
 
 **State:** SKIPPED — needs decision. Nothing built. `tut-13-bridging`'s realism row R1 stays red on it (correctly).
+
+**DECIDED `2026-12-24` (user, via coordinator: *"approve the cutting the ground at water's edge. backend is busy, drone lane seems idle, it could take it."*): option A — R-4438. ⭐ Built by the DRONE lane ([handoff](HANDOFF_Coordinator_To_Drone_Bank_Cut.md)), not ui; T13's R1 stays red until drone's note says re-run it.**

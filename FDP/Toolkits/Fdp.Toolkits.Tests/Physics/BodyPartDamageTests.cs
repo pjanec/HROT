@@ -563,6 +563,38 @@ namespace Fdp.Toolkit.Physics.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3833</c> (hit-location §20) — A HIT ON THE RADAR SILENCES IT: a radar SAM (the AirDefenceVehicle profile, DIS 1.1.*.28) whose radar is searching radiates; 100 on its
+        /// HULL leaves it radiating; 150 on its RADAR (part 8 — the mast: level 38, under Sensors 48) still radiates; 100 more (level 63 ≥ 48) and it radiates
+        /// NO more — the radar sensor, the warning receivers and the direction finding all read that one rule — while it is still in the fight, moving and shooting (it only lost its eyes).
+        /// The wound is the replicated and saved <c>PartDamage</c> (DataPolicy.Default), as the mobility kill's. 🔴 Red-proofs: the Sensors test dropped from <c>Radiates</c> ⇒ it still radiates;
+        /// the profile's Radar zone removed ⇒ it still radiates.
+        /// </summary>
+        [Fact]
+        public void CE3833_AHitOnTheRadar_SilencesIt_AHullHitDoesNot()
+        {
+            const long Sam = 22;
+            var samType = Type(Sam, new DISEntityType { Kind = 1, Domain = 1, Country = 222, Category = 28, Subcategory = 200 });
+            samType.AddDescriptor(new CombatPlatformDefDto { MaxHealth = 1000f, ArmorFront = 20f, ArmorSide = 10f, ArmorRear = 10f, ArmorTop = 5f });
+            _db.Register(samType);
+            Assert.NotNull(BodyZones.Of(_db.GetByType(Sam))!.Zone("Radar"));
+            if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Radar.RadarEmission>()) _world.RegisterComponent<Fdp.Toolkit.Perception.Radar.RadarEmission>();
+            var sam = Armed(Sam);
+            _world.AddComponent(sam, new Fdp.Toolkit.Perception.Radar.RadarEmission { Mode = Fdp.Toolkit.Perception.Radar.RadarMode.Search, RangeM = 8000f });
+            bool On() => Fdp.Toolkit.Perception.Radar.RadarEmissions.IsOn(_world, sam);
+            Assert.True(On(), "searching: it radiates");
+            Apply(sam, VehiclePart.Hull, 100f);
+            Assert.True(On(), "a hull hit: the radar is untouched");
+            Apply(sam, VehiclePart.Sensor, 150f);   // level 38 (150 of 1000 health × 255)
+            Assert.True(On(), "a light radar hit (under the threshold): still radiating");
+            Apply(sam, VehiclePart.Sensor, 100f);   // level 63 ≥ 48
+            Assert.True(Wounds.Has(_world, sam, Fdp.Toolkit.Tkb.Domain.WoundEffect.Sensors));
+            Assert.False(On(), "the radar is shot out: no emission, no detection");
+            Assert.True(Fdp.Toolkit.Combat.Injury.IsInTheFight(_world, sam), "… while the vehicle is still in the fight");
+            Assert.Equal(ActorCapabilities.CanMove | ActorCapabilities.CanShoot, _world.GetComponentRO<ActorCapabilityState>(sam).Capabilities);
+            Assert.Equal(Fdp.Core.DataPolicy.Default, typeof(PartDamage).GetCustomAttributes(typeof(Fdp.Core.DataPolicyAttribute), false).Cast<Fdp.Core.DataPolicyAttribute>().Single().Policy);   // replicated, recorded, saved
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3790</c> (Vehicles_With_Decks §3d-1) — A BOAT FOUNDERS BY FLOODING: a landing craft (the LandingCraft profile, DIS 1.3.*.11) floating at z 0 takes a round on its HULL
         /// above the waterline (z 1.0) at a tenth of its damage, the same round below it (z −0.5) whole; a round on its ENGINE above the water keeps the engine's full ×0.8 — wrecking a part
         /// is real damage. A tank (not a watercraft) hit at z 1.0 takes it whole. ② A 400 hit on its ENGINE knocks the engine out (its level whole) and costs the craft 40 health. 🔴 Red-proofs: the share not applied ⇒ 10

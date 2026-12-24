@@ -4,9 +4,10 @@ updated: 2026-12-23 (revision 3 — the second review resolved; user: "yes, writ
 build-state: PER TASK (§5) — S-0 ✅ DONE (2026-12-23, verdict §4 ①: COPY-ON-WRITE at the mesh level; the tile cache rejected); S-1 ✅ BUILT (2026-12-24, CE-3824 — §1a); S-2 ✅ BUILT (2026-12-24, CE-3826 — §1a); S-3 ✅ BUILT (2026-12-24, CE-3829 — §1a, §4 ①); S-6 ✅ BUILT (2026-12-24, CE-3831 — §1a); S-5 (open sea) READY (§8, third review §9 resolved)
 current-answer: §1 (REVISION 3) + §1a (S-1 / S-2 / S-3 / S-6 as built), §3, §5 — §6 / §7 the two reviews and how each finding is resolved
 stale-below: § HISTORY at the end (revisions 1 and 2 — superseded by the reviews)
-known-rot: none
+known-rot: R3 / §1a "vehicles never see it" (the vehicle layer has no water) — SUPERSEDED for the vehicle layer by DESIGN_Vehicles_In_Water.md VW-2 (2026-12-24, R-3132); the infantry rules are unchanged
 known-conflict: DESIGN_Water_And_Boats.md §9d (CE-3736 "the splice") — this design REPLACES the splice for the near-shore band; until built, §9d is the as-built
 related-designs:
+  - DESIGN_Vehicles_In_Water.md — OWNS the VEHICLE layer's water (fords, brooks, amphibians — CE-3837, CE-3815): the band's BED on the vehicle mesh, `MaySwim` read as "may enter water", the `Water` mark and the entry rule reused for hulls
   - ../terrain/DESIGN_Sparse_Terrain_Build.md — terrain's sparse terrain: §11.1 `WaterRoute` plans S-5's open-sea leg, §11.2 the domain provider answers the boats' and swimmers' queries at sea; `WaterGrid.Open` is `OpenWaterSteer`'s open-water predicate
   - DESIGN_Open_Sea_Navigation.md — terrain's: open-sea SHIPS (deeper than the Ship class) off the navmesh, a deep-water grid, berths as route waypoints; its OS-R8 calls THIS design's open-water detour (§8.2 ④, owner backend) — one steering for swimmers and ships
   - ../motion-models/DESIGN_Motion_Domains.md — §5l applies THIS principle to amphibious vehicles (one mesh over ground + water, the water a priced area)
@@ -42,6 +43,7 @@ usually because they fell down from a ship or the ship sank. And then they basic
 |---|---|---|
 | R1 the source | `BandWater` (`Fdp.Toolkits.Navigation.Recast/BandWater.cs`): the band = exact distance (separable transform, 4 m cells) from every LAND cell inside the world's bounds — ⛔ the map's outside is no cell, so never a shore; the water quads fill EXACTLY the ground mesh's own cut cells (`TerrainWorldMesh.GroundCells`), at the body's still level; fed through `RecastNavmeshBaker.InfantryExtra` (appended to the infantry layer's triangles only — a tile it does not reach keeps its key; vehicles never see it) | *"`WaterTileTriangles(world, 0)` clipped to the band"* — the same surface and level rule, ⛔ not its 2 m grid (a different grid from the ground's left gaps at the bank) |
 | R1 a bed above the level | ⭐ GROUND in shape where the body's bed IS carved somewhere (the dry rim at every carved bank, an islet): the ground's own quad at the bed's heights — ⛔ never a water surface under it — stamped `ShallowArea` (`BandWater.RimVolume`): CLOSED to a move that may not swim (every cell under a water polygon stays what it was for him), open to one that may — it is what joins the bank to the water (📐 without it every carved river had a one-cell gap). A body with NO carved bed (water drawn on flat ground — test worlds, uncarved imports) stays cut, as before. ⛔ First built as plain ground open to all — 📐 `nv-board-and-stand` red (the deck's standers pulled off a beached craft) | *"wherever the depth is > 0"* (silent on the rim) — 📄 DECISIONS_Backend CE-3824 ② |
+| R1 the band's cost at load | ⭐ CE-3835: `BandWater.Volumes` prefilters the terrain solids per ROW and reports load progress per row — 📐 city-battle 6.5 s → 1.27 s (it had no progress report, so the editor was ejected on the 5 s heartbeat) | — |
 | R1 the areas | `NavDoorways.ShallowArea` 9 · `WadeArea` 10 · `SwimArea` 11, composites `MinefieldShallow/Wade/SwimArea` 12–14 (`MinefieldOver`); stamped as rectangles of the ground's own cells (row runs grown over repeating rows — the cells ARE the geometry), level ± 0.5 m; minefields clip against them | — |
 | R3 who may swim | `NavigationIntent.MaySwim` (padding byte) + `PathfindingRequestEvent.MaySwim` (appended) + both DDS descriptors (appended). ① / ② ride `NavLayerSelection.WaterModifier` (bit 21) on the MOVE's mask (the `ClimbModifier` precedent): an explicit ford is MoveToLocation's new `ford` param (DTO padding), an embark onto a vessel in the water `Embarkation.BoardingWaterMask` (EmbarkNodes, DeckNodes); the brain folds it into `MaySwim` and strips it from the intent's mask (one source). ③ `MoveToExecutor.MaySwimOf`; ④ `PathRequests` (`Swim.InTheWater`, a person, not `Aboard`). The solver puts the bit back on its query mask; the provider's position queries (`IsWalkable`, `ProjectToNavmesh`, `ProjectNear`, sampling) open the water only for a mask carrying it | ⛔ no new SWIM behaviour — the order is a flag on the move (📄 DECISIONS_Backend CE-3824 ③) |
 | R3 the filter | `DoorAwareQueryFilter.WithWater()`; `NavPolyFlags.Shore` (32, reserved for S-2) is a link family it opens; `WithJump` / `WithClimb` / `WithLinks` now ADD to the set; the provider's per-link filters grew a water slot (64) | — |
@@ -73,6 +75,20 @@ usually because they fell down from a ship or the ship sank. And then they basic
 | `SurfaceType.Water` exists on a waypoint | ✅ `NavigationComponents.cs:197-209` | ⛔ none |
 | the obstacle bake is whole-world, wall-clock live | ✅ `StaticObstacleBake.cs:84, :106, :256-259`, `TerrainResidency.cs:719-734` | ✅ R-244 |
 | copy-on-write is cheap enough for a 20 s refresh | ✅ S-0 (§4 ①): bake of the touched tiles 8–26 ms thread, assembly 4–5 ms; ⚠ today's path re-makes EVERY unchanged tile from cache bytes (1.1–1.3 s) — S-3 reuses the previous mesh's tile data instead | ✅ R-218 (copy-on-write, one immutable snapshot) |
+
+## 1b. ⭐⭐ `CE-6614` (R-4438) — **THE GROUND IS NOW CUT AT THE WATER'S EDGE, so §1 R1's "no gap" no longer follows from the centre rule** *(drone, `2026-12-24`, as built at `848e94b2f9`)*
+
+⛔ **§1 R1 / §4 ② rest on a sentence that has MOVED.** `BandWater`'s contract — *"it fills EXACTLY the ground cells the water cut out of the ground mesh, so bank and water meet with no gap"* — was true while water dropped **whole** ground cells by their centre. ⭐ **It no longer does**: `TerrainWorldMesh.AddGroundCell` now CLIPS a cell at the water polygon (CE-3599's clip, water as a volume of unbounded height), keeping a crossed cell's dry part.
+
+| at a cell a shoreline crosses | the band (unchanged: whole cell, by its CENTRE — `BandWater.cs:172-173`) | the ground (after the cut) | |
+|---|---|---|---|
+| wet centre | fills the whole cell | keeps its dry part | ⚠ **OVERLAP** |
+| dry centre | fills nothing | removes its wet part | 🔴 **GAP** — no ground and no band water |
+
+📐 Measured on `test-town`'s pond (3365 m², its real 2 m cell): **127 crossed cells, ≈ 55 m² gap, ≈ 55 m² overlap**; at a 10 m cell, 278 / 216 m². ⭐ Every shipped height grid is **1.00 m**, so today's figures are at the small end — ⚠ but a gap is a HOLE in the infantry layer, at the bank.
+
+⇒ ⛔ **Not fixed here — it is backend's file** (R-4436): 📄 [NOTE_Drone_To_Backend_Bank_Cut_Band_Mismatch.md](../../blueprints/batches/NOTE_Drone_To_Backend_Bank_Cut_Band_Mismatch.md) carries the measurement and drone's lean (the band takes a cell when ANY of it is wet, and its water triangles are clipped by the same CE-3599 clip, so the contract holds by construction). ⚠ Open and unmeasured: the depth classes are merged RECTANGLES of cells, which clipping the geometry does not fix.
+
 
 ## 2. INVENTORY *(`2026-12-23`)*
 
