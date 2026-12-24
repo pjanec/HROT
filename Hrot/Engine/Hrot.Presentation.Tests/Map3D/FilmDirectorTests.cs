@@ -1823,5 +1823,13 @@ public sealed class FilmDirectorTests
         Assert.Equal(24, units.Resolve("Bridge laid"));
         Assert.Equal(5, units.Resolve("Alpha"));
         Assert.Contains("Bridge laid", units.Names);
+
+        // ⭐ and once it is DONE: no params left, only its status — still found (📐 T13's key read nothing at the end)
+        var done = world.CreateEntity();
+        world.AddComponent(done, new NetworkIdentity { Value = 25 });
+        world.AddComponent(done, new EntityInfo { Name = "", ForceId = ForceId.Neutral });
+        world.AddComponent(done, new Fdp.Toolkit.ScenarioRules.ObjectiveStatus { Title = new Fdp.Core.FixedString64("Approach clear") });
+        units.Reset();
+        Assert.Equal(25, units.Resolve("Approach clear"));
     }
 }

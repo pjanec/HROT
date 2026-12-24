@@ -98,6 +98,9 @@ public sealed class WorldUnits : IShotWorld
     /// parse the Rules list uses (<c>RuleSentence.ParamsOf</c> + <c>AuthoredRules.Parse</c>). Cold: on an index build only. "" when it is no rule.</summary>
     private static string RuleTitleOf(EntityRepository world, Entity e, int net)
     {
+        // the running rule's own status first: a rule that is Done no longer holds its params (📐 T13's key: F1 found nothing at the end of the run)
+        if (world.IsComponentTypeRegistered<Fdp.Toolkit.ScenarioRules.ObjectiveStatus>() && world.HasComponent<Fdp.Toolkit.ScenarioRules.ObjectiveStatus>(e)
+            && world.GetComponentRO<Fdp.Toolkit.ScenarioRules.ObjectiveStatus>(e).Title.ToString() is { Length: > 0 } live) return live;
         if (Hrot.UI.Common.Rules.RuleSentence.ParamsOf(world, e) is not { } p) return "";
         return Hrot.UI.Common.Rules.AuthoredRules.Parse(world, e, net, p.Name, p.Json)?.Status.Title.ToString() ?? "";
     }
