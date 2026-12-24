@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-24
-build-state: DESIGN (pass 2: the navigation core specified and measured, §11; review pass 1's 36 findings folded, §10; decisions for the user, §9)
-current-answer: §1 stages · §2 model (UML) · §2.1 the composed ground + the reader inventory · §3 sequences · §4 module map · §5 tracked items · §6 test terrains · §7 scenarios · §8 rails that are not scenarios · §9 decisions for the user · §10 review log
+build-state: DESIGN (pass 3: review pass 2's 35 findings folded — §11 navigation core REVISED, §12 import schema, §13 consumers, §14 load; review log §10; decisions §9)
+current-answer: §1 stages · §2 model (UML) · §2.1 the composed ground + the reader inventory · §3 sequences · §4 module map · §5 tracked items · §6 test terrains · §7 scenarios · §8 rails · §9 decisions · §10 review log · §11 navigation core · §12 import schema · §13 drawing + export · §14 load
 stale-below: nothing — pass 0 is superseded IN PLACE (git history holds it)
 related-designs:
   - ../../DESIGN_Terrain_World.md — §9 / §9a–§9d OWN the decisions (R-4051, R-5073…R-5075) and the measurements; THIS file is their build plan
@@ -19,13 +19,23 @@ items and a set of feature testing scenarios with success conditions; using ligh
 measured in Terrain World §9d. ⭐ Words: **inset** = a fine area; **outer** = the coarse ground around them (⛔ not "coarse" — `CoarseCellSize` already names the 0.3 m cell);
 **outer navmesh** = the coarse land mesh (Z-D8); **water route** = the no-navmesh open-water planner (S10, water only).
 
+## INVENTORY *(the graph queries the passes ran — coverage cannot be checked through the CLI, so absence claims are best-effort)*
+
+| query (`scripts/cbm.sh search_graph`) | total | what it settled |
+|---|---|---|
+| `name_pattern ".*(Inset|OuterGround|CoarseRoute|CoarseWater|NavmeshBakeSettings).*"` Class | 3, all unrelated | none of the new types exists — every one is NEW |
+| `name_pattern ".*(SpatialHash|SpatialGrid|PerceptionGrid|LocalGrid|VisionBroadphase).*"` Class | 18 | the grid family B8 touches |
+| `name_pattern ".*(Los|LineOfSight|Sight|Radar|Occlusion).*"` | (review 1b) | every sight path funnels into `TerrainWorld.GroundCrosses` — B9's ONE place |
+| `name_pattern ".*Navmesh.*"` Interface | 9 | the provider seams the domain provider must answer (`INavmeshProvider`, `INavmeshTileKeys`, `INavmeshTileVersions`, `INavmeshDebugGeometry`, `IIncrementalNavmeshFactory` …) |
+| `name_pattern ".*(Inset|OuterGround|TerrainResidency|TerrainLoadStep|InputSet|HeightStage|Corridor|WaterBedCarver|NavmeshPrefill|GroundExport|TerrainWorldMesh|ReliefLayer).*"` Class | 41 | the import + drawing surface of §12–§13 |
+
 ## 1. The stages *(every stage: its scenarios green, every shipped terrain unchanged — a terrain with no `insets` is ONE inset over its bounds)*
 
 | stage | what | depends on |
 |---|---|---|
 | **B0** | the LIGHT test terrains (§6) + generators + one measurement rail each | — |
 | **B1** | the WATER ROUTE: `WaterGrid` + `WaterRoute` (swimmer, small craft, ship, deep ship) on TODAY's single terrain, reached by the boats' planner (`NavalPlanner.Ensure`) and the swimmers' S-5 | B0 (`sparse-sea-tiny`) |
-| **B2** | the OUTER GROUND: sources flat / coarse grid / SUMO lattice (S1); an attach-once value on `TerrainWorld`; the composed GROUND **and the composed SIGHT TRACE**; the blend ring OUTSIDE insets | B0 |
+| **B2** | the OUTER GROUND: sources flat / coarse grid / SUMO lattice (S1); an attach-once value on `TerrainWorld`; the composed GROUND **and the composed SIGHT TRACE**; the blend ring OUTSIDE insets; ⭐ the parser reads `hrot.outer` (§12) — its fixture is TODAY's inset import + a B0-written outer store + a committed `hrot` block (no B4 needed) | B0 |
 | **B3** | INSETS: values inside `TerrainWorld`; an `Insets` enumeration for every dense consumer (§2.1 inventory); the fine bake over a tile LIST; per-node memory | B2 |
 | **B4** | the IMPORT: the input-set schema for an outer + insets; fine posts per inset, coarse outside, the outer derived from the fine near an inset; carving only inside insets | B3 |
 | **B5** | the OUTER NAVMESH: a separate bake (own settings, own key namespace), climb scaled to the cell, always-open crossing links (bridges, passes), fords gated, coarse areas | B4 |
@@ -33,7 +43,7 @@ measured in Terrain World §9d. ⭐ Words: **inset** = a fine area; **outer** = 
 | **B7** | WATER AT SCALE: the boats' layers inside insets only; the outer SEA as a body; the water hand-over (inset layer ↔ water route) | B1, B4 |
 | **B8a** | the vision broadphase walks OCCUPIED cells only (its own 50 m dictionary — §9d G8's 7.7 ms) | — |
 | **B8b** | the SPARSE collider + perception grids (fixed-capacity shared native table) | B3 |
-| **B9** | far sight: the earth bulge inside the ONE sight trace (`GroundCrosses`) | B2 |
+| **B9** | far sight: the earth bulge inside the ONE sight trace (`GroundCrosses`) | B2 (the trace) · its SCENARIOS also need B7 (boats on the outer sea), B3 (the perception extent) and, for the 40 km radar row, B8b |
 | **B10** | OPEN-SEA SHIPS on B1 (OS-R1: never a navmesh) | B1 |
 
 ## 2. The model
@@ -75,7 +85,7 @@ route through THEIR planner, not `RoutePlanner`.*
 | point | ground (`GroundHeightOf`) and sight trace (`GroundCrosses`) |
 |---|---|
 | inside an inset | ⭐ exactly the inset's FINE grid (its buildings, pads, corridors and beds sit on it — nothing blends inside) |
-| in the BLEND RING — a band ≈ 100 m OUTSIDE each inset's edge, over the outer's posts DERIVED from the fine (§9d G6) | `lerp(fine-derived, outer source, t)` — t 0 at the inset's edge → 1 at the ring's outer edge; the inset edge's vertices are shared (the apron rule, `TerrainWorldMesh.cs:208-209`) |
+| in the BLEND RING — a band `ringM` (≈ 100 m) OUTSIDE each inset's edge | ⭐ pass 3: the ring is BAKED INTO THE OUTER STORE at import (§12: lerp of the fine source and the outer source) ⇒ at runtime the ring is just outer posts, and every outer consumer (Map3D, relief, IG band, outer navmesh, water grid) gets it by construction · the seam: in ONE outer cell outside the rect, `lerp(inset.Sample(clamp(p)), outer)` so the edge is exact; the inset edge's vertices are shared (the apron rule, `TerrainWorldMesh.cs:208-209`) · ⚠ a flat or SUMO-lattice outer keeps a RUNTIME ring (no store to bake into) |
 | outside every inset and ring, inside the outer | the OUTER grid (or flat, or the SUMO lattice) |
 | outside the outer | `BeyondGround` (edge + hills / the SUMO field) |
 | craters | ⭐ world-wide, analytic, recorded (`CraterTable.Offset`, `GroundDamage.cs:60-75`) — unchanged; only the BAKED cache (`HeightCraters`) is per grid |
@@ -95,6 +105,7 @@ and `TerrainHeightGrid.Crosses` clips the ray to it — a ridge out on the outer
 | editor ground tools | `GroundFeatureDetailsView.cs:274,321`, `TerrainDrawPanel.cs:456`, `GroundEffect.cs:109` | B3 (ui) | the inset under the cursor |
 | the extent readers (15 files: `ReliefLayer2D`, `TerrainFramingLayer`, `SumoNetTerrainLoader`, `RoadsVerb`, `WorldInfoReport`, `OverlayExpansion`, `TerrainLoadService`, `SpatialGridFit` …) | grep `BoundsMin\|BoundsMax\|GroundRect` | B3 | the extent = the outer's bounds; a DENSE consumer takes `Insets`, never the union |
 | the `TerrainWorld` copiers | `TerrainWorldMerge.cs:117,248`, `StaticObstacles.cs:303`, `TerrainWorldParser.cs:493` | B2 | attach-once values + a forwarding rail per copier (§8) |
+| ⭐ pass 3 — the other ~37 `.Height` readers (`GroundPatches`, `UndergroundFeatures`, `FeatureKinds`, `NavDoorways`, `BuriedRefusal`, `BaseFeatures`, `FeatureExpander`, `LiveOverlay`, `RoadPolylineCache`, `RandomTerrainPipeline`, `TerrainResidency.ReadOverlay`, `BridgeLaying.BaseZ` …) | grep `\.Height\b` | B3 | ⭐⭐ `TerrainWorld.Height` becomes `[Obsolete(error: true)]` in B3 — the COMPILER enumerates every reader; each moves to `Insets` / `InsetAt(p)` / the composed functions. ⛔ never `Height => Insets[0]` (a silent default) |
 
 ## 3. The sequences
 
@@ -107,15 +118,18 @@ sequenceDiagram
   participant F as inset V fine navmesh
   B->>P: plan A (outer) to G (inside inset V)
   P->>D: PlanPath(A, G)
-  D->>D: A on the outer, G in V: the PORTALS of V's ring (roads crossing it, sampled gaps)
-  D->>O: A to each portal P1, P2 (cheapest first)
-  D->>F: each portal to G
-  D-->>P: the cheapest A-Pk-G, ONE corridor of waypoints (the joint marked)
+  D->>D: A on the outer, G in V: the ring's PORTALS (road crossings + sampled points, built at publish)
+  D->>O: PathCosts from A over all portals (one search)
+  D->>F: PathCosts from G over all portals (one search)
+  D->>D: the portal P with the least sum
+  D->>O: PlanPath A to P
+  D->>F: PlanPath P to G
+  D-->>P: ONE corridor (partial when no complete one, never a short success)
   P-->>B: one trajectory
-  B->>P: a re-plan from inside the ring keeps the same portal (hysteresis)
+  B->>P: a re-plan from inside the ring: on both meshes, planned straight on V's mesh (stateless, no portal)
 ```
-*What it shows (pass 1): the planner and every other caller ask ONE provider; the provider picks portals HPA*-style and tries the next when the cheapest fails (G behind water
-inside V); the band where both meshes exist is the ring, so a portal point lies on both.* The same shape serves inset → outer, inset → outer → inset, and an outer route whose
+*What it shows (pass 3): the planner and every other caller ask ONE provider; two one-to-many searches pick the portal (not 4 × 2); the fine mesh reaches into the ring, so a
+portal and any point of the ring lie on both meshes, which is what makes the re-plan stateless.* The same shape serves inset → outer, inset → outer → inset, and an outer route whose
 line crosses an inset (it may cut through — the cheaper of round and through wins).
 
 ```mermaid
@@ -168,7 +182,7 @@ graph TD
 ```
 *What it shows (pass 1): `RoutePlanner` has THREE callers (the 10 Hz solver, danger-along-route, aggregate units) and many direct navmesh callers exist — the domain provider is
 the only place every one of them passes through; boats never ask `RoutePlanner` (`PathfindingSolverSystem.cs:269`) — their planner is the water route's caller; the water grid
-and the outer bake are built only where the navmesh is built (§4.1a of the load design), never on a replay open.*
+and the outer bake are built only where the navmesh is built (§4.1a of the load design) — ⭐ pass 3: a replay open bakes too (H3 branches a replay into a live run; the prefill makes it a cache read), and the EDITOR builds the water grid (OS-R4's authored-route warning needs it).*
 
 ## 5. Tracked items *(terrain's block)*
 
@@ -177,10 +191,10 @@ and the outer bake are built only where the navmesh is built (§4.1a of the load
 | **CE-5091** | B0 | `sparse-land-mini` (8 km, TWO insets), `sparse-sea-mini` (20 km, one coastal inset), `sparse-sea-tiny` (4 km sea, an authored water polygon — B1 on today's importer); small committed inputs; a measurement rail each | each generates; its parts import with today's importer; the rail reports bake time, memory, tile counts |
 | **CE-5092** | B1 | `WaterGrid` + `WaterRoute` (⭐ absorbs Open-Sea CE-5085 / CE-5086); `NavalPlanner.Ensure` asks it outside a layer; backend's S-5 asks it for swimmers; emits the existing `AirPath`; `NoReplay` + per-thread buffers | a deep hull's route rounds an island and a shoal; a swimmer's never crosses land; built under 100 ms on `sparse-sea-tiny`; 0 B per query in steady state |
 | **CE-5093** | B2 | `OuterGround` (flat / grid / SUMO lattice), attach-once; composed `GroundHeightOf` AND `GroundCrosses`; the ring outside insets; the copier forwarding rails | a ridge on the outer blocks a 2 m eye; inside an inset nothing moves; every shipped terrain's ground and sight unchanged |
-| **CE-5094** | B3 | `TerrainInset` values + `Insets` enumeration; the §2.1 inventory converted (mesh, export, relief via ui, merge/bake/overlay); the fine bake over a tile LIST | two insets 4 km apart: tiles VISITED = tiles inside insets; per-node memory reported; every shipped terrain bakes the same tiles |
-| **CE-5095** | B4 | the input-set schema (`outer/heights/…`, `insets/<name>/heights/…`, the manifest's `outer` + `insets`), the importer per inset, the outer derived near insets, carving only inside insets (outside: water and woods as AREAS) | `sparse-land-mini` imports whole under 2 GB peak; derived outer posts = fine downsampled; a road crossing an inset edge joins |
-| **CE-5096** | B5 | the OUTER bake: `NavmeshBakeSettings` (cell 10 m, tile, climb `cs·tan(maxSlope)`), own tile-key namespace, an always-open CROSSING link kind on every layer (bridges, passes — from the road graph and the water features), fords as `MaySwim`-gated links, coarse areas (woods priced, water closed) | §9d M-1 as rails: the bridge crossed cross-country, the river never; a 10 m cliff stays closed; a 30 km route untruncated |
-| **CE-5097** | B6 | `DomainNavmeshProvider` (every `INavmeshProvider` call by domain), ring portals + hysteresis, `ReachableTest` fails loudly without a baked mesh, `OuterCoverGenerator` | the §7 B6 scenarios; every direct caller (§4) answered by the right mesh |
+| **CE-5094** | B3 | `TerrainInset` values + `Insets` enumeration; the §2.1 inventory converted (mesh, export, relief via ui, merge/bake/overlay); the fine bake over a tile LIST | two insets 4 km apart: tiles VISITED = tiles of (inset ⊕ ring) — the fine mesh must reach into the ring, where the portals are (§11.2); the fine soup over the ring samples the composed ground at 1 m; per-node memory reported; every shipped terrain bakes the same tiles; `Height` is `[Obsolete(error)]` and the build is green |
+| **CE-5095** | B4 | the input-set + imported-terrain schema of §12; one `PostGrid(z, cols, rows, origin, cell)` threaded through every ground stage (today `Corridors` / `Pads` / `WaterBedCarver` assume origin 0, cell 1 and CLAMP outside points to the edge); the ring baked into the outer store; decks on the outer kept | `sparse-land-mini` imports whole under 2 GB peak; a building straddling an inset edge, a road and a river crossing it (bed continuous within 0.5 m); overlapping rings refused; a synthetic 40 km sparse set under 2 GB |
+| **CE-5096** | B5 | the OUTER bake: `NavmeshBakeSettings` (cell 10 m, tile, climb `cs·tan(maxSlope)`), own tile-key namespace, an always-open CROSSING link kind on every layer (bridges, passes — from the road graph and the water features), fords as `MaySwim`-gated links, coarse areas (woods priced, water closed); ⭐ a blown outer deck closes its crossing link (`BridgeClosureSystem` today drops road segments and SUMO edges only) · one `DomainNavmeshFactory : IIncrementalNavmeshFactory` owning both inner factories (§11.2) | §9d M-1 as rails: the bridge crossed cross-country, the river never; a 10 m cliff stays closed; a 30 km route untruncated |
+| **CE-5097** | B6 | `DomainNavmeshProvider` (every `INavmeshProvider` call by domain), ring portals (stateless, two-search choice — §11.2), `DomainNavmeshFactory`, per-domain tile versions, the (domain, layer) under-fire slot, `ReachableTest` fails loudly without a baked mesh, `OuterCoverGenerator` | the §7 B6 scenarios; every direct caller (§4) answered by the right mesh |
 | **CE-5098** | B7 | boats' layers inside insets only (⭐ absorbs CE-5089); the outer SEA as a `TerrainSurface` body + `SeaMask` (below the level AND connected to the outer edge — a flood fill at load); `.Any` = polygons or the outer sea; `WaterTileTriangles` bounds = insets ∩ wet; the cache key includes the outer; the water portal (CE-5102) | every `TerrainWater` reader listed in review 2 #3 as a rail; an inland hollow below sea level stays dry |
 | **CE-5099** | B8b | the sparse `SpatialHashGrid` + perception grid: a fixed-capacity open-addressing table (≥ 2 × maxEntities, never grows), every count + the occupied list in SHARED native memory; queries walk the occupied list when the box exceeds it; `QuerySegment` by DDA; bounded read-only probes; the off-grid warnings replaced by a check against the world's extent; the `AirOutside` side list folded away | a body outside the union extent is hit and seen (fails today); memory at `opensea` scale bounded by bodies, not area; neighbour query ≤ +25 % on the stress rig (§9d M-3); a 30 km `QueryNeighbors` / `QuerySegment` < 0.2 ms; the parallel checks green |
 | **CE-5100** | B9 | the bulge inside `GroundCrosses` (R_eff 8 500 km, one constant); a closed-form line-vs-plane test for no-grid and off-grid; the block-max skip subtracts the cell's maximum bulge | the §7 B9 scenarios; goldens that move are listed in the commit |
@@ -201,26 +215,29 @@ and the outer bake are built only where the navmesh is built (§4.1a of the load
 
 ## 7. The feature scenarios *(written first per stage; every row in the existing grammar, DESIGN_Scenario_Regression §3 — rows the grammar cannot say are rails, §8)*
 
+⭐ Pass 3 (review 2b): each row names a cue that EXISTS, and each stage's scenario FAILS today. ⚠ `land` is 2-D (`BridgeLaying.InWater`, `BridgeLaying.cs:179`): a truck on a deck reads `water` ⇒ every `never land is water` row near a bridge carries `while far <bridge> 40 m`. ⚠ A soldier sees 150 m (`UrbanCombatTkbCatalog.cs:57`) ⇒ a far-sight row uses a long-range sensor and a POSITIVE control.
+
 | scenario | terrain | stage | what | rows (R realism, F outcome) |
 |---|---|---|---|---|
-| `sp-ridge-blocks-sight` | land-mini | B2 | an observer and a target either side of the ridge, 1.5 km apart | R the target is never perceived (`perceives` never) |
-| `sp-walk-out-of-the-village` | land-mini | B2, B6 | a man walks from inset `village` out across its ring to a point 500 m out, then back | F reaches both points · R never `still` for 10 s `while near` the ring |
-| `sp-convoy-over-the-bridge` | land-mini | B5, B6 | three trucks, a ROAD move from the far west to the village crossroads | F the lead reaches the crossroads · R never `land is water` · R `near` the bridge on the way |
-| `sp-cross-country-bridge` | land-mini | B5 | a tracked vehicle, `RoadUse` avoid, from the west bank to the east bank | F arrives · R `near` the bridge (the crossing LINK) · R never `land is water` |
-| `sp-squad-ford-order` | land-mini | B5 | a squad given a FORD order at the ford (Swimmers R3 `MaySwim`) | F all across · R never `land is water` `while` not `near` the ford |
+| `sp-ridge-blocks-sight` | land-mini | B2 | an observer with a ≥ 2 km sensor (the launcher-sight pattern) and two targets 1.5 km off: one behind the ridge, one in the open | R the hidden one never perceived · F the open one perceived (the control — fails today only for the hidden one if the trace is wrong) |
+| `sp-walk-out-of-the-village` | land-mini | B2, B6 | a man from inset `village` across its ring to a point 500 m out, then back | F `near [x,y,z]` with `dz 1.5` at the 500 m point, z from `SparseLandMiniSynth.Height` (today `BeyondGround`'s edge-hold z is wrong ⇒ fails) · R never `still` 10 s `while near` the ring crossing point 60 m |
+| `sp-convoy-over-the-bridge` | land-mini | B5, B6 | three trucks, a ROAD move from the far west to the village crossroads | F the lead reaches the crossroads · R `near` the bridge on the way · R never `land is water` `while far` bridge 40 m |
+| `sp-cross-country-bridge` | land-mini | B5 | a tracked vehicle, `RoadUse` avoid, west bank → east bank | F arrives · R `near` the bridge (the crossing LINK) · R never `land is water` `while far` bridge 40 m |
+| `sp-squad-ford-order` | land-mini | B5 | a squad given a FORD order at the ford (Swimmers R3 `MaySwim`) | F all across · R never `land is water` `while far` the ford 40 m |
 | `sp-ridge-pass` | land-mini | B5 | a jeep across the ridge | F arrives · R `near` the pass |
-| `sp-village-to-farm` | land-mini | B6 | a squad from inset `village` to inset `farm` (outer between) | F arrives · R never `still` 10 s `while near` either ring |
-| `sp-replan-bridge-blown` | land-mini | B6 | a convoy on the road; the bridge is destroyed when it is 1 km short | F it reaches the far bank by another way, or stops and REPORTS no route (both are realistic outcomes — the row is the report) · R never `land is water` |
-| `sp-spawn-out-there` | land-mini | B6 | a platoon spawned and given a formation move on the outer | F every man placed (none at origin) · F the formation reaches its point |
+| `sp-village-to-farm` | land-mini | B6 | a squad from inset `village` to inset `farm` (outer between, the river and the bridge on the way) | F arrives · R never `still` 10 s `while near` either ring crossing |
+| `sp-replan-bridge-blown` | land-mini | B5, B6 | a convoy on the road; the OUTER bridge is destroyed when it is 1 km short | F `any: [near far-bank, field <order status> == NoRoute]` (⏳ the status field named when B6 is built) · R never `land is water` `while far` bridge 40 m |
+| `sp-spawn-out-there` | land-mini | B6 | a platoon spawned and given a formation move on the outer | F every man placed (`field SimTransform.Position` not origin) · F the formation reaches its point |
 | `sp-aggregate-out-there` | land-mini | B6 | an aggregate unit routed across the outer | F arrives |
-| `sp-cover-out-there` | land-mini | B6 | a squad on the outer under fire, `TakeCover` | F every man ends unseen by the shooter (`perceives` never, after 30 s) · R never `land is water` |
+| `sp-cover-out-there` | land-mini | B6 | a squad on the outer under fire, `TakeCover` | R never `exposed` by the shooter for 5 s, `after: 30` (`exposed` = the AI's own `SightNow.Sees`; ⛔ not `perceives`, which reads remembered belief) |
 | `sp-hit-far-out` | land-mini | B8b | a battery in `village` fires at a truck 3 km out | F the truck hit (`field Health.Current <`) |
-| `sp-deep-hull-round-the-island` | sea-tiny | B1 | a deep-draught ship from the south to the north | F arrives · R never `near` the shoal's centre within its radius · R never `near` the island's centre within its radius |
-| `sp-swimmer-far-out` | sea-mini | B1 | a man overboard 2 km out ordered to the beach | F reaches the beach · R never `land` on the island |
-| `sp-boat-leaves-the-inset` | sea-mini | B7 | a patrol boat from the harbour basin to a point 6 km out and back | F both points · R never `still` 20 s `while near` the inset's edge |
-| `sp-carrier-off-the-inset` | sea-mini | B7, B10 | a carrier holds 2 km outside the inset; two landing craft run from it to the beach | F both craft beached · R the carrier never inside the inset |
-| `sp-hull-down` | sea-mini | B9 | a sentry with binoculars on the quay; a 2 m boat at 8 km, a 2 m boat at 18 km, a 40 m mast at 18 km | F the 8 km boat perceived · R the 18 km boat never · F the mast perceived (rules out the eye's acuity limit) |
-| `sp-radar-horizon` | sea-mini | B9 | a radar on the coast; an aircraft at 50 m altitude 40 km out, one at 2 000 m | R the low one never perceived · F the high one perceived |
+| `sp-deep-hull-round-the-island` | sea-tiny | B1 | a deep-draught ship south → north | F arrives · R never `near` the shoal's centre within its radius · R never `near` the island's centre within its radius |
+| `sp-swimmer-far-out` | sea-mini | B1 + backend S-1…S-3 | a man overboard 2 km out ordered to the beach | F reaches the beach · R never `land is dry` on the island |
+| `sp-boat-leaves-the-inset` | sea-mini | B7 | a patrol boat from the harbour basin to a point 6 km out and back | F both points · R never `still` 20 s `while near` the harbour entrance |
+| `sp-carrier-off-the-inset` | sea-mini | B7, B10 | a carrier holds 2 km off the inset; two landing craft run to the beach | F both craft beached · R the carrier `never` inside: `field SimTransform.Position.0 > x0` with `also` for the other three edges |
+| `sp-hull-down` | sea-mini | B9 (+B7, B3) | sentry A on the quay (eye 5 m, horizon for a 2 m target ≈ 15 km at R_eff 8 500 km), sentry B on a 60 m cliff; 2 m boats at 8 km and 18 km | F A perceives the 8 km boat · R A never the 18 km boat · F B perceives the 18 km boat (the control that isolates curvature — ⛔ no acuity model exists) |
+| `sp-radar-horizon` | sea-mini | B9 (+B8b) | a coastal radar; aircraft at 50 m and 2 000 m altitude 40 km out | R the low one never perceived · F the high one perceived · ⏳ check `perceives` reads `RadarPerception` contacts before writing it |
+| `sp-river-ring` | land-mini | B6 | inset `farm`'s ring is crossed by the river: a man from the farm to the far bank | F arrives by the bridge · R never `land is water` `while far` bridge 40 m (portal coverage when the ring is water) |
 | Open-Sea `os-*` | sea-mini | B10 | as in Open-Sea §5, on `sparse-sea-mini` | as there |
 
 ## 8. Rails that are not scenarios *(the grammar cannot say them, or they guard construction)*
@@ -237,6 +254,13 @@ and the outer bake are built only where the navmesh is built (§4.1a of the load
 | every `TerrainWater` reader (review 2 #3: `WaterSurface`, `TileTriangles`, `NavalMotion` bow check, `CarrySystem`, `EffectRules`, `BallisticsSystem` splashes, the `.Any` guards) answers on the outer sea | B7 |
 | `SpatialHashGrid` copies (system field, singleton, SoD snapshot, perception copies) read the same counts after a refill; probes bounded under a concurrent clear | B8b |
 | `NativeMemoryIsNeverRecordedTests` covers `WaterGrid` | B1 |
+| ⭐ pass 3: under-fire route cost applies on BOTH meshes (the `UnderFireSight` slot is (domain, layer) — today an equal slot REPLACES, `UnderFireSight.cs:155`) | B6 |
+| a joined corridor reports truncation as PARTIAL, never a short success (`S_Truncated` counted); cross-domain `PlanPath` ≤ 4 path searches | B6 |
+| a blown outer bridge bumps the OUTER tile version and the convoy re-plans (`CrossesChangedTile` samples each segment on its own domain's grid) | B6 |
+| every ring has ≥ 1 portal, else a load WARNING naming the inset; the portal list is the same on every node (sorted, rebuilt per publish) | B6 |
+| one open rule per `NavalClasses` class in both domains: a small craft over a 3 m shoal is open or closed the SAME inside an inset and at sea | B1, B7 |
+| the water route's A* never cuts a corner between two closed cells; its string-pull is a supercover walk; a 13 k-expansion route measured in C# (the "~1 ms" is assumed) | B1 |
+| Map3D on `sparse-land-mini` (Xvfb frame rail): 3 chunk sets, no sky pixel along a row crossing an inset edge | B3 (CE-5103) |
 
 ## 9. Decisions for the user *(raised by review pass 1 — each with a lean; nothing built on them until answered)*
 
@@ -248,6 +272,8 @@ and the outer bake are built only where the navmesh is built (§4.1a of the load
 | **D4** | where `outer` / `insets` are declared (review 1 #13) | the world file's `hrot` block, where `heightGrid` lives today (`TerrainWorldParser.cs:91-104`) — §9's "terrain.json" corrected to the code | `terrain.json` (two files to keep in step) |
 | **D5** | the blend ring's side (review 1 #4) | OUTSIDE the inset, over derived posts — the inset's ground is exactly its fine data | inside (moves ground under buildings by up to 31 m) |
 | **D6** | B8 split (review 2 #9) | B8a (the broadphase walk, cheap, now) separate from B8b (sparse grids, after the stress-rig measurement) | one item (the cheap fix waits for the hard one) |
+| **D7** | deep hulls (> 4 m draught) inside an inset (review 2a #12: the inset Ship layer is baked at 4 m) | ⭐ a deep hull stays on the water route and stops at a BERTH ON THE INSET'S EDGE or a deep-water quay modelled as a water-portal cell; no third boats' layer | a deep layer per coastal inset (another bake per inset for a handful of ships) |
+| **D8** | outer bridges and decks (review 2b #7) | ⭐ kept: a deck is a STRUCTURE, not a carve — D2's refusal does not cover it; its ends sample the composed ground; blowing it closes the crossing link | refused outside insets (every river on the outer would be uncrossable by road) |
 
 ## 10. Review log
 
@@ -256,42 +282,132 @@ and the outer bake are built only where the navmesh is built (§4.1a of the load
 | 0 | — | the first draft | — |
 | 1a | B0–B6 (world model, import, navmesh, planning, EQS) | 17: 1 blocker (the sight trace bypassed the composed ground), 13 major, 3 minor | all — §2.1 inventory + trace, attach-once values, ring outside, `DomainNavmeshProvider`, separate outer bake + key namespace, tile-list bake, portals + hysteresis, the solver's real callers, coarse cover generator, ford gating, crossing link kind, the input-set schema, cliff + caps rails, a second inset, scenarios re-worded to the grammar |
 | 1b | B1, B7–B10, Q2–Q6 (water, grids, curvature, cluster, replay, editor) | 19: 4 blockers (B1 on the wrong terrain; boats never reach the route; sea-from-level breaks the water readers; a sparse grid vs by-value copies), 12 major, 3 minor | all — `sparse-sea-tiny`, `NavalPlanner.Ensure` + the water portal (CE-5102), the outer sea as a body + `SeaMask`, the fixed-capacity shared table, occupied-list queries + DDA, thread rules, B8a / B8b split, the bulge in `GroundCrosses` (R_eff 8 500 km), craters stay world-wide, the editor + IG item (CE-5103), load only where read, S1's three sources, the scenarios the grammar can say |
+| 2 | the drafting pass | the water route measured on sea-mini; the domain provider per method; the 8 km import baseline (480 s / 4 GB; 8.6 s without the fine bake) | §6, §11 |
+| 2a | §11, §3, B1 / B6 / B7 (the navigation core) | 23: 3 blockers (the fine mesh did not reach the ring ⇒ no portals · under-fire cost slots collide across meshes · `ProjectNear` missing), 13 major, 7 minor | all — §11 rewritten: fine mesh over inset ⊕ ring, per-domain tile versions, `DomainNavmeshFactory`, stateless (no hysteresis / joint mark), 2-search portal choice + last-pair cache, partial results, the real 256-polygon cap, XY portal test, the water domain, one open rule per class (D7), `WaterGrid` closed in insets, the S-5 sentence, the room predicate, caller-owned scratch, supercover, the editor's grid |
+| 2b | B3, B4, D1–D6, §6–§8 (import, drawing, cluster, scenarios) | 12 findings + 3 proposals: 2 blockers (`land` is 2-D so bridge rows fail on the deck · two sight rows pass today for the wrong reason) | all — §7 rewritten (`while far` the bridge, long-range sensor + positive controls, `exposed`, `any`, `near … dz`, the carrier's field rows, `sp-river-ring`), stage deps, `Height` `[Obsolete(error)]`, `PostGrid`, outer decks (D8), the replay claim corrected, §12 import schema, §13 drawing + export, §14 load |
 
-## 11. ⭐ PASS 2 — the navigation core, specified and measured *(`2026-12-24`)*
+## 11. The navigation core *(pass 2 measured, pass 3 REVISED after review 2a — 23 findings)*
 
-### 11.1 The water route (B1) — measured on `sparse-sea-mini`'s real 50 m heights (a Python prototype: the algorithm and its numbers, not its speed)
+### 11.1 The water route (B1)
 
-| class | open when | erosion | route south → harbour approach | expanded |
-|---|---|---|---|---|
-| deep ship (11 m draught, 43 m beam) | depth ≥ draught + 2 m | ⌈half beam / cell⌉ = 1 cell | **17.08 km** (straight 16.50), 170 m off the island's shore, round the shoal | 13 644 of 160 801 cells |
-| small craft (1.5 m) | depth ≥ 3.5 m | 1 cell | 17.04 km — ⚠ round the 3 m shoal too (the margin closes it: realistic, and a STATED rule) | 13 057 |
-| swimmer | depth ≥ 0.3 m | 1 cell | 17.00 km, 70 m off the island | 12 245 |
+**Measured on `sparse-sea-mini`'s real 50 m heights** (a Python prototype: the algorithm and its numbers, not its speed):
 
-| the spec | value | basis |
+| class | route south → harbour approach | expanded |
 |---|---|---|
-| cell | **50 m** (a design value; ≥ the widest half beam) | the prototype: one erosion cell for a 43 m beam |
-| storage | `short` shallowest depth in decimetres per cell — 160 k cells = 320 KB at 20 km, 640 k = 1.3 MB at 40 km | the prototype's grid |
-| search | A*, 8-connected, octile heuristic, ⭐ per-thread `[ThreadStatic]` g-cost / parent arrays sized to the grid (5 MB per thread at 40 km), a closed-set generation counter (no clear per query) | 0 B per query (R-2084); ~1 ms in C# for 13 k expansions (assumed from Python's 59 ms) |
-| shape | the cell path → STRING-PULLED (a cell-grid line-of-sight walk over open cells) → `AirRoute.Compile` rounds to the hull's turning radius | a grid path hugs obstacles cell by cell (the prototype: 331 cells for 17 km) |
-| the start / goal off the grid | snap to the nearest open cell within 3 cells, else NO ROUTE (the order fails with the reason) | the bow check stays the last guard |
-| an authored route | each leg walked over the grid (the string-pull's LOS); a closed cell ⇒ a load / editor WARNING naming the leg | OS-R4 |
+| deep ship (11 m draught, 43 m beam) | **17.08 km** (straight 16.50), round the island and the shoal | 13 644 of 160 801 cells |
+| small craft (1.5 m) | 17.04 km, round the 3 m shoal too | 13 057 |
+| swimmer | 17.00 km | 12 245 |
 
-### 11.2 `DomainNavmeshProvider` (B6) — the rule for every `INavmeshProvider` method *(D1)*
+| the spec | value |
+|---|---|
+| ⭐ the OPEN rule — ONE per `NavalClasses` class, used by BOTH domains (`NavalClasses.cs:13-27`) | a cell is open for a class when its shallowest depth ≥ the class's baked draught + the same clearance the boats' layer uses. ⛔ Pass 2's "draught + 2 m" is dropped: it disagreed with the inset layers. ⚠ A deep hull (> 4 m) is the water route's ONLY: D7 |
+| cell | 50 m (a design value; ≥ the widest half beam) |
+| storage | `short` shallowest depth in decimetres per cell, ANDed with the `SeaMask` (B7): 320 KB at 20 km, 1.3 MB at 40 km |
+| ⭐ inside an inset | every cell CLOSED except the inset's WATER-PORTAL cells (a 50 m cell cannot hold a breakwater or a quay; the inset's boats' layer owns its water) |
+| search | A*, 8-connected, octile heuristic, no diagonal between two closed orthogonal neighbours, ties broken by cell index (deterministic everywhere). ⭐ Buffers in a SCRATCH object the CALLER owns (the `RoutePlanner` pattern), checked against the grid it was sized for: about 7.7 MB at 40 km, re-sized on a terrain change. ⛔ not `[ThreadStatic]` (every thread that ever asked would hold 7.7 MB) |
+| shape | cell path → string-pulled by a SUPERCOVER walk over open cells (⛔ not Bresenham, which clips corners) → `AirRoute.Compile` with a ROOM predicate the caller supplies (the `WaterGrid` open test). Today `CornerRounding.HasRoom` asks the navmesh, which is absent at sea (`CornerRounding.cs:168-173`, `AirRoute.cs:211`) |
+| start or goal off the grid | snap to the nearest open cell within 3 cells, else NO ROUTE (the order fails with the reason) |
+| the swimmers (backend S-5) | ⭐ one sentence in BOTH designs: S-5 calls `WaterRoute.Plan(start, bandEntry, Swimmer)` for the leg to its band's entry point; the band plan (backend S-1…S-3) takes the rest. ⛔ no second open-sea planner |
+| ships' detours (backend `OpenWaterSteer`, §8.2 ⑤) | a candidate corner and its leg are tested against `WaterGrid.Open` for the mover's class: a NOTE to backend |
+| the editor | builds the grid too (OS-R4's authored-route warning) |
 
-⭐ A point's DOMAIN: inside an inset's rect ⇒ that inset (fine); inside its RING (§2.1) ⇒ ring (both meshes exist there); else ⇒ outer.
+### 11.2 `DomainNavmeshProvider` (B6, D1) — the rule per method
+
+⭐ **The fine mesh reaches into the ring.** It is baked over the tiles of (inset ⊕ ring), and over the ring it is baked on the composed ground (pass-3 fix: a portal must lie on both meshes). A point's DOMAIN is:
+- an inset, when it is inside the inset's rect;
+- ring, when it is in the ring (both meshes exist there);
+- outer, otherwise;
+- for Naval and Ship masks outside the boats' layers: the WATER domain.
 
 | method | rule |
 |---|---|
-| `IsWalkable`, `ProjectToNavmesh` | the point's domain's mesh; in a ring: fine first, then outer |
-| `SampleNavmeshPoints` | inset: the fine mesh as today (polygon centres). ⭐ outer: a LATTICE of points (spacing min(radius / 3, 25 m)) snapped onto the outer mesh — the provider itself fixes §9d G4, so the EQS callers stay unchanged |
-| `PathExists`, `PathCost`, `PathCosts`, `PlanPath` | both ends in one domain ⇒ that mesh; else ⇒ through the PORTALS (below): the cost and the waypoints are the sum / join of the two legs, the joint waypoint marked |
-| `TileVersion`, `QueryVersion` | the fine versions, the outer's folded in under its OWN tile-key namespace (a namespace bit in `NavTileKey`) |
-| `DebugMesh` | per fine layer as today; the outer as its own debug layer |
+| `IsWalkable`, `ProjectToNavmesh`, ⭐ `ProjectNear` (radius KEPT — `RoutePlanner.cs:169`, `PathfindingSolverSystem.cs:273-275`, `NavalMotion.cs:517-524` rely on its wide search) | the point's domain; in a ring: fine, then outer · water domain: the nearest open `WaterGrid` cell |
+| `SampleNavmeshPoints` | inset: as today · outer: a lattice (spacing min(radius / 3, 25 m)), strided evenly over the disc (⛔ not raster order: the span truncates to the southern rows), Z from `GroundHeightOf` · the two are unioned when the radius crosses a ring |
+| `PathExists`, `PathCost`, `PathCosts` | one domain ⇒ that mesh · across ⇒ the portal rule below; COMPLETE-only · water domain ⇒ `WaterRoute` |
+| `PlanPath` | as above; ⭐ when no complete route exists, PARTIAL = the outer leg to the best portal + the fine leg's partial (VG-5 `RoutePlanner.cs:161-184` and the naval leg chaining `NavalMotion.cs:549-559` rely on partials) |
+| `TileVersion`, ⭐ `QueryVersion` | ⭐ `INavmeshTileVersions` gets a per-domain table (`TileVersion(domain, x, z)`); `CrossesChangedTile` samples each path segment on ITS domain's grid (`NavigationExecutionSystem.cs:161-181` assumes one `TileMetres`) · `QueryVersion` changes when EITHER mesh changes · ⛔ no "namespace bit" (tileX fills the key's high word) |
+| `DebugMesh` | the outer's polygons concatenated into the same layer's mesh |
+| `HasBakedMesh` | ⭐ per domain: `HasMeshAt(point, mask)`. Today it is true as soon as ANY mesh is published (`SwitchableNavmeshProvider.cs:31`) |
 
-**Portals** — built ONCE at bake time per inset ring: (a) every road edge crossing the ring (its point at the ring's middle); (b) samples every 100 m along the ring's middle
-that snap onto BOTH meshes with heights within 1 m. A query between domains scores the portals by `|A − P| + |P − G|`, evaluates the 4 best (two path searches each) and keeps the
-cheapest COMPLETE one; the trajectory remembers the portal (hysteresis: a re-plan from inside the ring keeps it while it stays reachable). An outer route whose straight line
-crosses an inset tries the outer mesh alone AND the through-the-inset portal pair; the cheaper wins.
+**Portals** — built at every publish, in a sorted stable order (the bake is parallel). Two kinds:
+- (a) each road edge crossing the ring, at the ring's middle;
+- (b) samples every 100 m along the ring's middle that snap onto both meshes within ONE outer cell in XY, with Z from `GroundHeightOf`. ⛔ Not a 1 m height test: the outer mesh is off by 2.5 m at p95, §9d G5.
 
-**Caps:** the outer leg's search is bounded by the existing `MaxSearchIterations` (20 000) — a 30 km outer route at 10 m cells crosses ~3 000 polygons (§9d M-1: 278 polygons per
-100 km²), well inside; a rail proves it untruncated (§8).
+A ring with no portal gives a load WARNING.
+
+**Choosing one — ⭐ two searches, not eight** (review 2a #7):
+1. One `PathCosts` (Dijkstra one-to-many) from A over ALL portals, on A's mesh.
+2. One from G over all portals, on G's mesh.
+3. Pick the portal with the least sum.
+4. Then two `PlanPath` legs.
+
+A per-scratch LAST-PAIR cache makes `RoutePlanner`'s `PathCost`-then-`PlanPath` cost once.
+
+⭐ **Stateless** — no hysteresis field, no joint mark. A start or goal inside a ring is on both meshes, so a re-plan from the ring plans straight on the other domain's mesh. No portal is chosen, so nothing can oscillate. ⛔ That drops a new `TraversalKind`: `OffMeshLinkDetectionSystem.cs:106` breaks on any non-man crossing, and backend ruled out new kinds (Swimmers §8.1).
+
+An outer route whose line crosses an inset: the outer mesh alone, AND the entry × exit portal pair through it (one more `PathCosts` each way); the cheaper wins.
+
+**Caps** — ⭐ corrected. The binding limit is `MaxPath = 256` POLYGONS (`DotRecastNavmeshProvider.cs:205`), and a 30 km outer route crosses ~3 000. So the OUTER provider is built with its own `MaxPath` (4 096) and its own waypoint cap. `PlanPathTimed`'s silent `Math.Min` truncation (`:765`) is reported as PARTIAL, never as a short success. `RoutePlanner`'s 128 slots become the caller's buffer length, checked.
+
+**The neighbours the wrapper touches:**
+- ⭐ `UnderFireSight.RegisterCostBuilder`'s slot becomes (domain, layer). Today the outer provider's registration would REPLACE the fine mesh's (`DotRecastNavmeshProvider.cs:320`, `UnderFireSight.cs:155`).
+- ⭐ One `DomainNavmeshFactory : IIncrementalNavmeshFactory` owns the fine and the outer inner factories. It routes each dirty rect to the domain(s) it touches and carries a combined serial. Today one factory keeps one `_previousKeys` / `BakeSerial` (`RecastNavmeshFactory.cs:165,202,243`), so the two bakes would overwrite each other. A dirty rect outside the insets does not rebake the outer (craters stay analytic there, D2).
+
+## 12. The import schema *(B4, proposed by review 2b, adopted)*
+
+**The input set — one set; the features are world-wide.** `manifest.json` gains:
+
+`"layout": {"outer": {"bounds": […], "cellM": 20, "heights": "outer/heights"}, "ringM": 100, "insets": [{"name": "village", "bounds": […], "cellM": 1, "heights": "insets/village/heights"}]}`
+
+- This retires the synth's side file `insets.json` (one producer per fact).
+- `InputSetLayout` gains `OuterHeights` and `InsetHeights(name)`; `heights/` is required only when there is no layout.
+- Buildings, roads, water, woods, trees, walls, ground and bridges stay single.
+
+New `InputSetChecks`:
+- every inset lies inside the outer;
+- each inset's heights cover its bounds ⊕ `ringM`;
+- no two rings overlap (nearby insets are MERGED by the author);
+- ⭐ every heights file is ≤ 64 M posts. That makes the `opensea` failure impossible by construction: `HeightStage.Resample` reads the WHOLE source into one `float[]`.
+
+**The imported terrain:**
+- Top-level stores `<n>.outer.heights` and `<n>.<inset>.heights`, each header carrying its own origin and cell. They sit at the top level because `TerrainResidency.LatestWriteTime` scans only the top folder.
+- The world file's `hrot` block (D4): `{schemaVersion: 2, bounds: [outer], ringM: 100, outer: {heightGrid, seaLevel?}, insets: [{name, heightGrid}]}`.
+- ⛔ No `rect`: an inset's rect IS its store's extent.
+- The bumped `CurrentSchemaVersion` makes old builds refuse a sparse terrain loudly.
+
+| per inset (each on its own `PostGrid`) | once, world-wide |
+|---|---|
+| resample → corridors → pads → entrance steps → water bed → store | the net (copied) · the road graph · buildings whose footprint + pad skirt (≥ 4 m) lies inside an inset (the rest are counted in `ImportReport` and become a built-up AREA, G9) · woods and trees (one clustering, polygons whole) · water polygons (whole) · decks (D8) · the net's re-elevation and deck heights through a COMPOSED sampler built from the written stores by B2's `TerrainWorld` code (the runtime's own function) |
+
+**Nothing is split at an inset edge.**
+- A corridor carves only the posts inside the rect.
+- The bed carve uses the WHOLE polygon (distance to its shore), so the depth is continuous across the edge.
+- Outer posts inside a water body are clamped to ≤ `level − depth`, except road posts (a ford). Otherwise a 30 m river on 20 m posts reads as dry ground that is "in water".
+
+**The outer's posts:**
+- under an inset: point samples of the CARVED fine grid;
+- in the ring: `lerp(uncarved fine source, outer source, t)`;
+- beyond: the outer source, by box-mean when the source is finer than cellM / 2 (⛔ `TerrainHeightGrid.Resample` is bilinear).
+
+**A coastal inset:** the importer traces the inset's sea as a world-file POLYGON (fine posts below the level, connected to the edge's sea). That keeps the inset's polygon readers exact; a 50 m `SeaMask` would mark a quay as sea.
+
+**The navmesh prefill:** unchanged code. `NavmeshPrefill.Bake` calls the same factory a load does, and that factory is the `DomainNavmeshFactory` (§11.2), so `navtiles/` holds both domains by construction.
+
+## 13. Drawing and export *(B3, CE-5103 — the lanes that own each file)*
+
+| consumer | today | after | lane |
+|---|---|---|---|
+| Map3D | `TerrainChunkLayout` / `TerrainChunks3D` = ONE dense grid (`TerrainChunks3D.cs:71-80`) | `ITerrainChunkedGeometry` exposes a LIST of chunk sets: one per inset at its cell, one for the outer at its cell (20 m ⇒ `CellsPerChunk` 13). Outer chunks skip cells under rect ⊕ collar. Each inset's collar is the apron collar (`ApronLatticeOf(…, c: outer cell)`), and `BuildOutside` moves beyond the outer | `TerrainWorldMesh(.Chunks)`, `TerrainWorldQuery`: terrain · `TerrainChunks3D`, `TerrainLayer3D`: ui |
+| 2-D relief | `ReliefSource.From(terrain.Height)`, one texture | a list (rect, source): the outer first, each inset over it, contours traced per source. The ring is in the outer store, so contours do not jump | ui |
+| IG export | `GroundExport` dense over the bounds | one core per inset, plus `outer.heights` at its cell with posts inside any collar skipped (generalise `IsSkipped`), and the band beyond the outer · `ground.json` schemaVersion 2: `parts: [{name, kind: inset/outer/band, file, origin, cell, cols, rows}]` | `GroundExport`: terrain · the `ground.json` reader: unreal-ig (a NOTE) |
+| editor ground tools | `ctx.Base.Height` | `GroundEffect.CoarseGridWarning(InsetAt(p)?.Cell ?? outer.Cell)` (exists, G-37): D2's refusal shows AT THE CURSOR while drawing | ui |
+
+## 14. Load and the cluster *(B3)*
+
+- Insets and the outer load WHOLE in `TerrainLoadStep` through `TerrainResidency.Prepare`, on every ECS node: the world is universal (load design §4.1a).
+  - 40 km: an outer at 20 m ≈ 16 MB; each 2 × 2 km inset at 1 m ≈ 16 MB. ⛔ Today's dense grid is 6.4 GB.
+  - The navmesh and the water grid load only where a factory is attached.
+- The zone 2PC (`AnnouncingZoneTileLoader`) stays the stub. Its "terrain is resident" postcondition is true because every inset is resident.
+- Fidelity zones (S5) are a lookup (`InsetAt`), not `TerrainZone` entities. Nothing new is recorded or replicated.
+- A late joiner runs the same chain.
+- A replay opens the recorded content hash, which covers every store (`TerrainContentHash.OfTerrain` is recursive), and bakes like a live open (§4 caption).
