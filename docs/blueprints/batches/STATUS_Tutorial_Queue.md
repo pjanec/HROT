@@ -46,24 +46,24 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 
 ⭐⭐ **Lead for editor question ① (*where does Put aboard live?*): the map's right-click menu carries `Embark…`.** ⚠ **Not yet an answer** — it was measured on a TERRAIN object (the entity at that point has `TerrainObjectKey` / `DoorState` / `ScenarioIgnoreTag`), not on a carrier or a squad, and **every item read `enabled: true` on it**, `Embark…` included. ⛔ Two things to settle before this goes in a tutorial: whether `Embark…` is offered on the SQUAD or on the CARRIER, and whether a terrain door should really offer *Embark…*, *Rotate* and *Add rule about this unit…* at all (a candidate defect, ⛔ not filed until measured on a real unit).
 
-## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-23` 22:55)*
+## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-23` 23:4x)*
 
-⭐⭐ **Coordinator's steer [Get_To_The_Editor_Questions](STEER_Coordinator_To_Tutorial_Get_To_The_Editor_Questions.md) is TAKEN and it was right**: six hours of walker tooling, no editor question answered.
-⛔ **But the walk is now blocked on a step that has no other path: PLACING AN ENTITY (CE-18008).** All four of T8a's questions need a carrier and a squad on the map.
+⭐⭐⭐ **THE WALK PLACES UNITS NOW.** `M2 Bradley IFV 1` and `Infantry Squad 1` are on `demo-city` in `tut-8a-apc-dropoff`, placed through the UI
+alone. ⛔ **CE-18008 was my own wrong premise** — I had been reading the spawner's FALLBACK branch; the editor's real path is one button.
+📄 **The recipe is written in the CE-18008 row** — read it before anything else; it is the thing to reuse for every later tutorial.
 
-**IN PROGRESS: CE-18008** — three UI paths measured and closed (the map menu offers only *Measurement Tool*; the spawner's `Search` and its `##entitytype`
-combo do not answer; the type rows live INSIDE that combo so they are never submitted while it is shut). ⭐ The row carries the exact label shape
-(`"{Name} (Type:{TkbId})"`) and the lean: publish the spawner's rows and controls as the picker now does.
-⚠ **A trap found tonight, worth remembering: a panel can PUBLISH while its window is not DRAWN** — the spawner published a full model and answered no input.
+**T8a question ① (*where does Put aboard live?*) — first real measurement, filed as CE-18009:** the carrier's right-click menu has **no
+Embark… / Put aboard**, and the squad has **no map menu at all** — while a TERRAIN DOOR's menu earlier DID offer *Embark…*. The next place to
+look is the Details panel's **crew** form (`details.form.crew` is offered when the carrier is selected, and `EntityDetailsBundle.cs:47` names
+*"a form list's add (Put aboard…)"*). ⚠ `activate` on the `Crew` tab does not switch the view — that is the next small step.
 
-**CE-18007** (clicks do not reach the *Open Asset* picker) is refined with a clean A/B and is **NOT blocking**: the walk creates the scenario fresh each run,
-which works end to end (CE-18005).
+**Two traps learned tonight, both cost real time:**
+⛔ a bodiless `POST /panels/{id}/focus` is **HTTP 411** and the window never opens — I read the resulting silence as "the window is drawn but
+dead" for an hour; ⛔ a panel can **publish a model while its window is not drawn**, so a model is not evidence of a window.
 
-**What works today, UI only:** new scenario on `demo-city` · the picker's chevron / row / Cancel clicks · the save-as dialog (name + Enter) · reading any
-picker's rows, buttons, choice and the dialog's validity.
-
-**NEXT, in order:** ① CE-18008 (it unblocks everything else) · ② T8a's four editor questions · ③ the owed frame-harness rail for the CE-18004 rects ·
-④ B4/T11 re-check (backend's CE-3737 / CE-3739 read BUILT).
+**NEXT, in order:** ① T8a ① — switch the Details to *Crew* (click the tab by rect, not `activate`) and find *Put aboard* · ② questions ②③④
+(*Hold: Unload*, the order after the ride, the carrier's withdrawal) · ③ the takes file + answer key · ④ the owed frame-harness rail (CE-18004) ·
+⑤ B4/T11 re-check.
 
 ## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
 

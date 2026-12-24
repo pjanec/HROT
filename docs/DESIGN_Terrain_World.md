@@ -821,7 +821,7 @@ membership is geometry. ⚠ R-4042's fallback is worded two ways: the user said 
 | **Z-D5** curvature ✅ | ⭐ ONE earth bulge added ALONG the ray in the sight / radar / LOS trace: at fraction t of a ray A→B the ground is raised by t(1−t)·\|AB\|²/2R (with standard refraction) — 70 m of drop at 30 km, a ship hull-down at 20 km. ⭐ Exactly the result of baking a d²/2R sag into the heights (a paraboloid's chord gap depends only on the two points' separation), without moving any coordinate | baking the sag into the height grid (user's question `2026-12-23`): the same sight result, but every height (−31 m at 20 km), every water level (each body is flat at its level, CE-13127), every altitude and the IG export must then carry it · none (every sea line clear) |
 | **Z-D6** water out there | ⭐ the outer ground carries its water level: below it is sea (depth = level − coarse height), so `TerrainWater` answers outside its polygons from the outer ground | authoring a 40 km sea polygon (dense 32 m bins over its whole box) |
 
-## 9c. ⭐ Several zones in the Muscle, and COARSE LAND navigation *(terrain, `2026-12-23`; DESIGN — Z-D7, Z-D8 are leans for the user)*
+## 9c. ⭐ Several zones in the Muscle, and COARSE LAND navigation *(terrain, `2026-12-23`; ✅ Z-D7, Z-D8 APPROVED the same day, R-5075 — measurements before building, §9d)*
 
 🔒 User `2026-12-23`: *"What will we do about the multiple zones, leading in changes in storing all the detailed terrain data per zone, and each query needing to route into
 the right zone etc? nowadays there are singletons and assumption there is just detailed world everywhere"* · *"what will we do with the EQS in coarse areas? The stuff should
@@ -861,6 +861,57 @@ land is a navmesh like the fine one, at a coarse cell, so the EQS and the planne
 | roads are planned off the navmesh | ✅ `RoadGraphRouter` via `RoutePlanner` (CE-3128, R-230) | ✅ Nav v2 |
 | a coarse land mesh bakes fast enough | ⛔ **not measured** — the first task of Z-D8 (on `opensea`'s land, then a coarse 40 km land) | — |
 | the EQS gives useful answers at a coarse cell | ⛔ **assumed** — a position is placed to the coarse mesh's precision (~10 m); cover from buildings exists only in insets | — |
+
+## 9d. ⭐ MEASURED — the gaps in §9a–§9c, each measured before anything is built *(terrain, `2026-12-23`; a 4-core cloud VM, Debug; scratch harnesses, not committed)*
+
+🔒 User `2026-12-23`: *"pls make the measurements and find the gaps in the idea and measure them. i need to have the design detailed enough before we start buidling anything"*.
+
+**M-1 · the coarse LAND navmesh** (Z-D8) — a synthetic 10 × 10 km land from a 20 m height grid (rolling hills 120 m ± 100, a 35° ridge 300 m high, a 40 m river as a gap in the
+ground, ONE 6 m bridge), baked with the engine's own tile recipe (`RecastNavmeshBaker.BakeTile`'s `RcConfig`) at coarse cells, queried with the engine's own path search
+(`DotRecastNavmeshProvider.FindPathBounded`):
+
+| cell | climb | bake (parallel) | size | snap, engine extents 2 × 4 × 2 m | mesh height error p50 / p95 | same-side paths complete | across the 6 m bridge |
+|---|---|---|---|---|---|---|---|
+| 5 m | 0.4 m (a man's) | 1.2 s | 9.9 MB | 205 / 543 | 0.3 / 0.6 m | ⛔ 0 / 35 | ⛔ — |
+| 5 m | 4.2 m (scaled) | 1.3 s | 0.8 MB | 543 / 543 | 0.8 / 1.3 m | ✅ 120 / 120 | ⛔ 0 / 20 |
+| 10 m | 0.4 m | 0.1 s | 2.8 MB | 214 / 543 | 0.7 / 2.1 m | ⛔ 0 / 36 | ⛔ — |
+| 10 m | 8.4 m (scaled) | 0.2 s | 0.3 MB | 543 / 543 | 1.7 / 2.5 m | ✅ 120 / 120 | ⛔ 0 / 20 |
+| 20 m | 16.8 m (scaled) | 0.08 s | 0.09 MB | 543 / 543 | 3.4 / 5.0 m | ✅ 120 / 120 | ⛔ 0 / 20 |
+
+⇒ ⭐ the bake is CHEAP (40 km at 10 m ≈ 3 s, at 5 m ≈ 20 s, extrapolated × 16). ⭐ **10 m cells** — the error (p95 2.5 m) stays inside the engine's ±4 m snap; 20 m does not.
+
+**M-2 · the coarse-vs-fine height SEAM** — `coast`'s 2 m heights against the same land coarsened (bilinear, land points only, 13 k samples):
+
+| coarse | p50 | p95 | p99 | max | > 4 m (the snap's vertical reach) |
+|---|---|---|---|---|---|
+| 10 m | 0.00 | 0.02 | 1.45 | 23.6 | 0.65 % |
+| 20 m | 0.01 | 0.27 | 3.98 | 31.3 | 1.00 % |
+| 50 m | 0.05 | 2.47 | 14.8 | 33.0 | 3.37 % |
+
+⇒ the big misses are cliffs and the quay — exactly where a unit would cross.
+
+**M-3 · the spatial grids** (S9) — 3 000 bodies in 1 km², 20 000 neighbour queries of 30 m: today's dense 5 m grid **1.21 µs**; dense stretched to 40 km (135 m cells)
+1.17 µs (a small fight — its cost grows with the bodies per cell); a SPARSE hashed 5 m grid (open addressing) **1.51 µs (+25 %)**. ⭐ One 30 km sensor query walking every 50 m
+cell of its square: **7.7 ms**.
+
+**The gaps, each with its measurement and the design answer:**
+
+| # | gap | measured | ⭐ design answer |
+|---|---|---|---|
+| **G1** | the coarse mesh SHATTERS with a man's climb | M-1: 0 / 35 paths, 60 % of points unsnappable | the climb scales with the cell: `cs · tan(maxSlope)` — ✅ 120 / 120. Cliffs stay closed: Recast's per-triangle slope test still applies (a 20 m-wide cliff is a steep triangle) |
+| **G2** | NARROW CROSSINGS vanish (a 6 m bridge at any coarse cell — the agent erosion eats it) | M-1: 0 / 20 at 5, 10 and 20 m | the coarse mesh carries off-mesh LINKS for every bridge, ford and pass, from the road graph and the water features — the engine's link machinery (jump / climb / ladder / lift links, `RecastNavmeshBaker` `JumpLinkList`) |
+| **G3** | the baker HARD-CODES its cells (0.3 / 0.15 m), its tile (24 m), and a man's climb | `RecastNavmeshBaker.cs:128-137` (`const`) | cell, tile and climb become per-MESH settings; a coarse mesh = the same baker with coarse settings (one recipe, two parameter sets) |
+| **G4** | the EQS sampler returns ONE point per polygon — its CENTRE | `DotRecastNavmeshProvider.cs:490-525`; M-1: 278 polygons over 100 km² at 10 m | on coarse ground the EQS uses POINT PATTERNS on the composed ground (donut / grid / cone generators, `TryStandAt`) + the one reachability test (Z-D3); the navmesh sampler is kept for insets |
+| **G5** | the coarse mesh's height error vs the engine's ±4 m snap | M-1: p95 2.5 m at 10 m, 5.0 m at 20 m | 10 m cells (G1–G5 measured at 10 m) |
+| **G6** | the SEAM: coarse and fine heights disagree up to 31 m at cliffs and quays | M-2 | over and around an inset the coarse grid is DERIVED from the fine heights (downsampled at import, S8); the hand-over (S12) happens inside a BLEND RING (≈ 100 m) where the composed ground ramps fine → coarse, so both meshes sit on one surface at the hand-over point |
+| **G7** | sparse grids cost more on crowded land | M-3: +25 % per neighbour query | accepted for S9, but measured on the stress rig (CE-2408's world) before the switch; the switch is one class (`SpatialHashGrid`) behind its existing API |
+| **G8** | long-range sensors walk every cell of their range | M-3: 7.7 ms per 30 km query | Z-D4: past a few cells, a range query walks the OCCUPIED cells only (the sparse table's own list) |
+| **G9** | the coarse world's FEATURES have no import path | the importer is built for fine data (`HeightStage`, corridors carved into 1 m posts) | the coarse import takes roads (the road graph only — no carved corridor), water, woods and land use; ⛔ no buildings outside insets (a village out there is a wood-like area for sight and cost) |
+| **G10** | two-level PLANNING is new | `RoutePlanner` today: navmesh → road → navmesh (CE-3128) | the coarse mesh is one more leg kind in the ONE planner: coarse for the long route, the fine mesh inside an inset, the road graph either way; a goal inside an inset ⇒ coarse to the ring, fine from there |
+| **G11** | an inset's SIZE budget | `coast` 2 × 2 km: 38 s, 974 MB peak, navmesh 4.7 MB (§6 of Open-Sea Navigation); fine heights 4 B / m² | ≈ 6 × 5 km per inset (≈ 120 MB of heights, ≈ 35 MB of navmesh, minutes of first bake — the prefill cache); the UTM-import design's per-tile bake (CE-4366) is what makes it fit |
+| **G12** | coarse AREAS (woods priced, water closed) at coarse cells | ⛔ not measured — the area marking (`NavDoorways`) is assumed to work at any cell | measured in the first build step of Z-D8 |
+
+⭐ **What did NOT turn up:** no reason to give up one world (Z-D7) or the coarse navmesh (Z-D8) — every gap above has a measured answer inside them.
 
 ## 10. ⭐ THE 2-D MAP DRAWS THE TERRAIN AS A RETAINED LAYER — `CE-1227` *(ui, `2026-10-20`; build-state: BUILT, see the as-built note; ruling R-1013)*
 
