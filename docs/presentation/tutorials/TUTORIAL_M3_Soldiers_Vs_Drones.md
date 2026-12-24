@@ -23,6 +23,7 @@ CE-13057 / the under-fire move, not M3's).
 | # | type | on screen — the gesture | subtitles (≈ 3 s each) | walked |
 |---|---|---|---|---|
 | M3.1 | 🖥 | *File ▸ Open Asset…* ▸ `tut-m1-ground` ▸ Open (*Open the saved one*); *File ▸ Save Scenario As…* ▸ folder *tutorials* ▸ `tut-m3-build` ▸ Save | Start from M1's trench: the squad defends it, the enemy squad attacks. | ✅ (a stale autosave of M1 asked to be recovered — §2) |
+| M3.1b | 🖥 | ORBAT ▸ right-click *Infantry Squad 2* ▸ *Delete* ▸ *Delete Infantry Squad 2 and its 9 men* ▸ Delete | M3 is about the drones: the enemy squad goes. | ✅ — ⚠ kept, its assault killed the sky watcher before the FPV came (a probe: `hp 0` at 55 s), and no one jammed |
 | M3.2 | 🖥 | right-click north of the trench (625, 128) ▸ *Add Entity ▸ Hostile…* ▸ search *recon* ▸ *Recon drone* ▸ *Place on map* ▸ click | An enemy recon drone. | ✅ (the search put *Mine Clearer* first — §2) |
 | M3.3 | 🖥 | the drone ▸ *Orders ▸ + Add task* ▸ *Drone recon* ▸ *Location ▸ Pick Map* on the trench ▸ *Radius* 60 ▸ *Height agl* 80 ▸ Apply | It circles over the trench, 80 m up — watching, not attacking. | ✅ |
 | M3.4 | 🖥 | zoom out; right-click 800 m north ▸ *Add Entity ▸ Hostile…* ▸ *FPV drone* ▸ place | An FPV: a flying bomb with a camera. | ✅ |
