@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-23
-build-state: DESIGN — measured (§2); nothing built; ✅ all three decisions ANSWERED by the user 2026-12-23 (§6, R-14001): both kinds, a simplified short deck (§9 the length rule), aero owns it
+build-state: SLICE A BUILT (CE-14004…CE-14007, §11/§12/§14/§15 — CE-3819 closed); B, C, D are DESIGN. Measured (§2); ✅ all three decisions ANSWERED by the user 2026-12-23 (§6, R-14001): both kinds, a simplified short deck (§9 the length rule), aero owns it
 current-answer: §3 the rules · §4 the diagrams · §5 the slices · §6 the answered decisions · §9 the length rule · §7 the scenarios
 stale-below: nothing
 known-rot: none
@@ -525,3 +525,49 @@ compiler caught it, but it is the kind of thing that reads as right.
 ⛔ **CE-14007** (the hold releases on a deck) is still open: a helicopter that LANDS on a carrier under an Unload hold has not been proved to let its
 passengers out. ⛔ And the scenario rows of §7 (`nv-carrier-heli-ride` and friends) are not written — the rails prove the mechanism, R-4277 still
 wants the scenarios before the feature counts as working.
+
+## 15. AS-BUILT — CE-14007, and SLICE A IS COMPLETE *(`2026-12-24`, aero)*
+
+### 15.1 The fix, and what it is NOT
+
+`AirHolds.OnTheGround` (`Hrot.AI.Behaviors`) ends in a height fallback that asked `GroundHeightAt`; it now asks `SurfaceZ(p.X, p.Y, p.Z)` — the
+third and last of the three readers §2 named, and the only one outside `Fdp.Toolkits`.
+
+⚠ **Narrower than SA-R4 implied, for the same reason CE-14005 was** (§11): the arms ABOVE the fallback answer first —
+`Landed` / `Unloading` / `Loading` ⇒ down, `TakingOff` / `Landing` / `Roping` / `Dropping` ⇒ flying. ⇒ a helicopter whose own model LANDED on the
+deck already released its hold. **The broken case is the phase-less one** — placed, or idling after an order that set no phase — which is CE-3819's
+case again. ⭐ Three rows now, same shape: *the deck only breaks the paths that fall through to a height.*
+
+### 15.2 Gates
+
+| gate | command | result |
+|---|---|---|
+| the rail + its neighbour | `--filter CE14007_\|CE13115_` *(`Hrot.SimHost.Tests`, `--no-build`)* | ✅ **2 / 2** |
+| 🔴 red-proof | `SurfaceZ` → `GroundHeightAt`, touched, rebuilt | ✅ **1 failed / 0 passed** |
+| the owning suite | `--filter SquadManeuverTests` | ✅ **499 / 500**, 1 m 19 s — and the delta against base AirHolds is **+1 green, my own rail** |
+
+⭐ **The one red, checked properly rather than waved through:** `ST0_TheStochasticReaders_Allocate_ZeroBytes` — an ALLOCATION rail, which is exactly
+the kind my change could plausibly have caused (`SurfaceZ` does more work than `GroundHeightAt`; R-2084). 📐 Measured three ways: it passes ALONE
+with the change · its body never names `AirHolds` / `OnTheGround` / `SurfaceZ` · and with `AirHolds.cs` reverted to base the suite is **498 / 500 —
+`ST0` STILL RED**, with my own rail the second. ⇒ **pre-existing and suite-order sensitive**, the same shape as `CE-15001` (two allocation rails red
+under load) and `CE-5023`. ⛔ Not cleared by inference: the base run is the evidence.
+
+⚠ **`Hrot.SimHost.Tests` had never been restored on this VM either** — the third stale-binary trap, hit a second time, on a second project. ⭐ It is
+worth expecting once per project per fresh VM rather than once per VM.
+
+### 15.3 ⭐ Slice A complete — what a carrier can now do, and what it still cannot
+
+| ✅ now | |
+|---|---|
+| an airframe standing on a deck is ON THE GROUND to every one of `FlightGround`'s 8 callers | CE-14005 |
+| it is no longer an AIR CONTACT to its own side | CE-14005 |
+| a helicopter LANDS on a moving deck, and CLIMBS from it | CE-14004 |
+| a parked aircraft is `Aboard` and RIDES the ship | CE-14006 — **closes CE-3819** |
+| its hold releases on the deck, so passengers get out | CE-14007 |
+
+| ⛔ still not | |
+|---|---|
+| **the §7 scenarios** | R-4277: the rails prove the mechanism; the SCENARIOS are what make the feature count as working. ⭐ This is the next thing to do, before slice B |
+| the EQS finding a deck as a runway | slice B (CE-14008, CE-14009) + the four world-position defects (CE-14014…CE-14017) |
+| a fixed wing recovering or launching | slice C |
+| aircraft as obstacles on the deck | slice D (CE-14013) — ⭐ half-free already, §10.3 |
