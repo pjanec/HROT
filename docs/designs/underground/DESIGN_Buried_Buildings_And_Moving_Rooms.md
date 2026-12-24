@@ -6,6 +6,7 @@ current-answer: ⭐ §7.6a stage D + §7.6b AS BUILT (terrain, the lifts and the
 stale-below: nothing yet
 known-conflict: ../../blueprints/batches/NOTE_Coordinator_To_Backend_Side_Dugout_Earth_Lid.md — leans to an EARTH LID (a slab over a carve) and asked that terrain holes wait for the user; the user decided for the ground exception (§0, R-3131), so the lid is rejected (§2)
 related-designs:
+  - ../../blueprints/Architect_Question_103_Idle_Life.md — OWNS idle life (the restless step); it holds the step while a man is Aboard a frame (CE-2605)
   - ../../DESIGN_Add_Entity_Picker.md — OWNS the picker's groups and Map Graphics; §7.13 here adds the two cars to it and drops the cabin templates from Buildings
   - ../naval/DESIGN_Swimmers_On_The_Navmesh.md — OWNS how a swimmer finds his way round a vehicle in the water (slow hulls carved into the infantry mesh, a hull detour at sea)
   - ../vehicle-tactics/DESIGN_Vehicle_Collisions.md — OWNS a vehicle against a vehicle; generalises §7.10a's put-back (FrameContacts) to every HROT hull
@@ -903,7 +904,7 @@ destroyed frame, CE-3610).
 | the train | coupled floors MEET on 0.3 m gangway plates (the template), so a man walking between cars passes his `Aboard` from one to the other by the walker's own floor rule — no new code |
 | scenarios | `mb-lift-ride` ✅ · `mb-lift-safety` ✅ (the Stander steps in once the Rider is inside — standing in the only way in, he was pushed aside) · `mb-train` ✅ (stations are open pits with platforms; the men leave by a side DOOR first — ⚠ CE-5074) |
 | a destroyed car | ⭐ **R-5070** — held where it is as a standable wreck; a train with one destroyed car stops whole (rails `TrackMotionTests.CE5075_*`) |
-| ⏳ not built | ⚠ **CE-5074** — a move from inside a frame straight to a world goal plans on the ground's mesh, which does not know the frame: it walks into the frame's walls (leaving by a door is E4's sibling, CE-3622). ⚠ **CE-3610** (C6) — depenetration and items aboard open; the destroyed frame decided (R-5070, CE-5075 built) |
+| ⏳ not built | ⚠ **CE-5074** — a move from inside a frame straight to a world goal plans on the ground's mesh, which does not know the frame: it walks into the frame's walls (leaving by a door is E4's sibling, CE-3622). ⭐ Until it is built, an idle man's restless step is HELD while he is `Aboard` (CE-2605, behaviors, [AQ103](../../blueprints/Architect_Question_103_Idle_Life.md) row B) — 📐 T17: the step led a rider with no order out through a stopped car's open door. ⚠ **CE-3610** (C6) — depenetration and items aboard open; the destroyed frame decided (R-5070, CE-5075 built) |
 
 ### 7.7 Across nodes, save, and a destroyed frame (R10)
 

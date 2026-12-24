@@ -26,6 +26,14 @@ namespace Fdp.Toolkit.Motion
         /// <summary>The flare begins with the wheels this high (m); it sinks no slower than this (m/s).</summary>
         public const float FlareM = 6f, FlareSinkMps = 0.8f;
 
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-14029</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §47, §48) — the share of an ASSISTED strip's length the glide aims
+        /// past its threshold: a carrier's wires, not a runway's 300 m <see cref="AimM"/>.
+        /// 🔒 Measured: with the land aim and the land flare, a jet crossed a 310 m deck's threshold **11.3 m high**, flared over her, was still
+        /// 2.9 m up at her bow and touched down **137 m PAST her, in the water**.
+        /// </summary>
+        public const float DeckAimShare = 0.25f;
+
         // ── the ground roll: a corner's speed, the taxi's acceleration and brakes, the nose wheel's rate, the aim ahead on the line ──
         private const float CornerMps = 3f, TaxiAccel = 1f, TaxiBrake = 2.5f, TurnRateDeg = 25f, PivotRateDeg = 15f, LookM = 10f, CornerM = 7f;
         /// <summary>The line-up point past the threshold; the steepest climb-out and descent (rise over run); half an attack plane's length and span (m).</summary>
@@ -323,9 +331,15 @@ namespace Fdp.Toolkit.Motion
         // ── the arrival ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
         private static Vector2 Gate(TerrainRunway r, int end) { var t = r.Threshold(end); return new Vector2(t.X, t.Y) - r.Heading(end) * GateM; }
+        /// <summary>⭐ <c>CE-14029</c> — how far past the threshold the glide aims ON THIS STRIP. Ashore <see cref="AimM"/>; on an ASSISTED strip
+        /// (a deck with wires — <c>LandingRunAvailable</c> exceeds her physical length) a quarter of her deck, so the touchdown is ON her and not
+        /// beyond her bow. ⭐ The mirror of <c>RollAccelOn</c>'s catapult.</summary>
+        private static float AimOn(TerrainRunway r)
+            => r.LandingRunAvailable > r.Length ? MathF.Min(AimM, MathF.Max(20f, (r.Length - LineUpM) * DeckAimShare)) : AimM;
+
         private static float GlideZ(TerrainRunway r, int end, float beforeThreshold, in FlightParams p)
-            => r.HeightAt(AimOf(r, end)) + MathF.Tan(p.Glide * Deg) * (beforeThreshold + AimM);
-        private static Vector2 AimOf(TerrainRunway r, int end) { var t = r.Threshold(end); return new Vector2(t.X, t.Y) + r.Heading(end) * AimM; }
+            => r.HeightAt(AimOf(r, end)) + MathF.Tan(p.Glide * Deg) * (beforeThreshold + AimOn(r));
+        private static Vector2 AimOf(TerrainRunway r, int end) { var t = r.Threshold(end); return new Vector2(t.X, t.Y) + r.Heading(end) * AimOn(r); }
 
         private static float PlanJoin(in MotionFrame f, TerrainRunway r, int end, float radius, out FieldProcedure join)
         {
@@ -378,7 +392,11 @@ namespace Fdp.Toolkit.Motion
             var at = OnLine(ref f, r, end, s.Speed * dt, dt);
             float along = r.ToLocal(at).X, before = end == 0 ? -along : along - r.Length;   // metres to the threshold (negative = past it)
             float ground = before > 0f ? rz : r.HeightAt(at), wheels = zWas - gear - ground;
-            bool flare = wheels < FlareM && before < AimM;
+            // ⭐⭐⭐ CE-14029 (§48) — ON A DECK THERE IS NO FLARE: an aircraft is flown ONTO it, not floated over it. 📐 Measured: the land flare
+            //   bleeds -4.1 → -2.6 → -0.9 m/s over a distance needing 300 m+ to settle, and her WHOLE deck from the threshold is 310 m, so it
+            //   touched down 137 m past her bow. ⭐ Holding the glide puts the wheels on at the aim point, which AimOn keeps inside her.
+            bool assisted = r.LandingRunAvailable > r.Length;
+            bool flare = !assisted && wheels < FlareM && before < AimOn(r);
             float zPath = GlideZ(r, end, before, in p), sinkMost = DescentSlope * s.Speed, z;
             if (flare)
             {
