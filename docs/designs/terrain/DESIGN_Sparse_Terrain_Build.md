@@ -938,3 +938,11 @@ bounds (an inset's ⊕ `ringM`) · rings apart (touching is apart) · ≤ 64 M p
 set (outer 20 m, `village` and `farm` 1 m over bounds ⊕ 100 m, features once). ⛔ SUPERSEDED (§6): its `--part inset|outer|farm` parts and `insets.json` are removed —
 only the CLI called them. `sparse-sea-mini` still writes parts and its own `insets.json`. ⏳ The IMPORTER does not import a layout set yet (B4 ③): it passes the checks
 and then fails on the missing top-level `heights/`. Rails: `InputSetTests` (`ALayoutManifest_…`, `SparseLandMini_IsOneSet_…`, `ABrokenLayout_IsNamed`).
+
+**B4 ② as-built `2026-12-24` (CE-5095) — `PostGrid`, no behaviour change.** `Hrot.Terrain.Import/PostGrid.cs`: `Z`, `Cols`, `Rows`, `OriginX`, `OriginY`,
+`Cell` (terrain-local metres); `Index`, `ColumnOf` / `RowOf`, `XOf` / `YOf`, `Nearest`, `Covering(box, margin)`, `Sampler()` (⭐ a snapshot copy of the posts).
+`HeightStage.Resample` returns one (origin 0, cell 1); `HeightStage.Write`, `Corridors.Apply`, `Pads.Apply` and `WaterBedCarver.Carve` take it; the carver's
+chamfer distances are metres (step = cell). `EntranceSteps`, `Bridges`, `PierPlan` read a ground function and `BrookCulverts` works on polygons — none
+addresses posts. ⚠ For ③: `WetThreshold`'s "≥ 20 interior posts" is still a post COUNT (coarser cells sample fewer), and `Resample` still resamples the
+manifest bounds at 1 m. Proof: 9 input sets (synth, OSM fixture, the committed `front-line`, `village-street`, `coast`, `airfield`, `vltava-reach`,
+`te-osm-bridge`, `Stechovice`) import byte-identical before and after. Rails: `PostGridTests`.

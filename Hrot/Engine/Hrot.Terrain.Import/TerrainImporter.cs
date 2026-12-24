@@ -94,7 +94,7 @@ public sealed partial class TerrainImporter : ITerrainImporter
             string heightsFile = name + TerrainHeightGrid.StoreSuffix;
 
             // ⭐ CE-4403 (P-1, G-4) — the posts are resampled here and WRITTEN after the buildings: each house's pad is cut into them first
-            var (posts, postCols, postRows) = HeightStage.Resample(set, rep, ct, progress);
+            PostGrid posts = HeightStage.Resample(set, rep, ct, progress);
             Stage("heights");
 
             // the net is copied UNCHANGED (D1) and placed by an anchor: terrain local = net − anchor, anchor = sumoAnchor + the corner (I-a)
@@ -122,11 +122,11 @@ public sealed partial class TerrainImporter : ITerrainImporter
             // ⭐⭐ CE-4403 (P-1; 📄 DESIGN_Ground_Patches_And_Road_Blockage.md §4 G-2…G-4, R-4228) — every house stands on a PAD: the ground under it cut
             //   down to its own base (the lowest ground under it — no house moves), a skirt blending it into the slope; then the store is written
             // ⭐⭐ CE-4403 part 2 (G-21…G-24, D-3) — the roads level the ground under them FIRST; their posts are LOCKED for the pads
-            bool[]? roadLock = set.RoadsNet is string levelNet ? Corridors.Apply(posts, postCols, postRows, levelNet, ax, ay, built, rep) : null;
+            bool[]? roadLock = set.RoadsNet is string levelNet ? Corridors.Apply(posts, levelNet, ax, ay, built, rep) : null;
             Stage("corridors"); progress?.Report(new ImportProgress("levelling", 0.4));
-            Pads.Apply(posts, postCols, postRows, built, rep, roadLock);
+            Pads.Apply(posts, built, rep, roadLock);
             // ⭐ CE-5056 ④ — entrance steps on the FINAL ground (after the pads): a raised ground-floor door gets a ramp down to it
-            var finalGround = new TerrainHeightGrid(System.Numerics.Vector2.Zero, 1f, postCols, postRows, posts);
+            var finalGround = posts.Sampler();
             var entrances = EntranceSteps.For(built, (x, y) => finalGround.Sample((float)x, (float)y), rep);
             // ⭐⭐ CE-5057 / CE-11063 (DESIGN_Terrain_OSM_Bridges §2) — BRIDGES: every bridged edge chain becomes one deck from bank to bank on the LEVELLED ground (the bank
             //   roads' height at its ends, straight between); its parts go to the world, and the net's bridged lanes onto it (below)
@@ -146,12 +146,12 @@ public sealed partial class TerrainImporter : ITerrainImporter
                     { Bank = a.Bank is double bk ? (float)bk : float.NaN }).ToList();
             // ⭐⭐ CE-5105 (§3c B-5) — a brook never crosses a road: the on-ground road corridors are cut out of every stream body (the culvert OSM rarely tags)
             if (set.RoadsNet is string culvertNet) bodies = BrookCulverts.Cut(bodies, Corridors.Outlines(culvertNet, ax, ay), rep);
-            var water = WaterBedCarver.Carve(posts, postCols, postRows, bodies, roadLock, rep);
+            var water = WaterBedCarver.Carve(posts, bodies, roadLock, rep);
             Stage("water"); progress?.Report(new ImportProgress("levelling", 0.7));
             // ⭐⭐ CE-12038 (DESIGN_Terrain_OSM_Bridges §2) — each deck part's height ABOVE THE GROUND is measured on the ground as STORED (after the bed is carved):
             //   the world keeps ground + above, so a part measured before the carve sank by the bed's depth over the water (the deck sagged mid-river). The deck's own
             //   line and heights (Plan, above) stay from the levelled ground — its ends are on the bank roads, which the carve never lowers.
-            var storedGround = new TerrainHeightGrid(System.Numerics.Vector2.Zero, 1f, postCols, postRows, posts);
+            var storedGround = posts.Sampler();
             var bridgeParts = decks.Select(d => (d.Id, (IReadOnlyList<Fdp.Toolkit.Terrain.DeckGeometry.Part>)Fdp.Toolkit.Terrain.DeckGeometry.BuildAlong(
                 d.Line, d.Width, d.ZAt, p => storedGround.Sample(p.X, p.Y)))).ToList();
             // ⭐⭐ CE-5070 (DESIGN_Terrain_OSM_Bridges §9 P-4, P-7) — each deck's PIERS as DATA: the input set's exact piers (by where they stand) or count (by the deck's key),
@@ -159,12 +159,12 @@ public sealed partial class TerrainImporter : ITerrainImporter
             var bridgePiers = decks.Count == 0 ? new List<(string, IReadOnlyList<Fdp.Toolkit.Terrain.DeckGeometry.Pier>)>()
                 : PierPlan.For(decks, set.ReadPiers(), swX, swY, (x, y) => storedGround.Sample(x, y),
                                set.RoadsNet is string pierNet ? Corridors.Read(pierNet, ax, ay).Edges : new List<Corridors.Edge>(), built, rep);
-            HeightStage.Write(posts, postCols, postRows, Path.Combine(tmp, heightsFile), rep);
+            HeightStage.Write(posts, Path.Combine(tmp, heightsFile), rep);
             Stage("store"); progress?.Report(new ImportProgress("levelling", 0.8));
             // ⭐ G-25 / V-21 — the copied net re-elevated from the LEVELLED store (forced: netconvert's / the pipeline's old z overwritten; net − anchor = local)
             if (netFile != null)
             {
-                var levelled = new TerrainHeightGrid(System.Numerics.Vector2.Zero, 1f, postCols, postRows, posts);
+                var levelled = posts.Sampler();
                 // ⭐ CE-5057 (D-7) — a bridged edge's lanes (and a junction ON a bridge) take the deck's height, not the river bed's
                 var onDeck = new Dictionary<string, Func<double, double, double>>(StringComparer.Ordinal);
                 var junctionZ = new Dictionary<string, double>(StringComparer.Ordinal);

@@ -11,12 +11,11 @@ internal static class HeightStage
 {
     public static void Run(InputSetReader set, string storePath, ImportReport rep, CancellationToken ct, IProgress<ImportProgress>? progress)
     {
-        var (z, cols, rows) = Resample(set, rep, ct, progress);
-        Write(z, cols, rows, storePath, rep);
+        Write(Resample(set, rep, ct, progress), storePath, rep);
     }
 
     /// <summary>⭐ CE-4403 (P-1, G-4) — the resampled 1 m posts (row 0 = south), NOT yet written: the importer applies the house pads to them first.</summary>
-    public static (float[] Z, int Cols, int Rows) Resample(InputSetReader set, ImportReport rep, CancellationToken ct, IProgress<ImportProgress>? progress)
+    public static PostGrid Resample(InputSetReader set, ImportReport rep, CancellationToken ct, IProgress<ImportProgress>? progress)
     {
         var m = set.Manifest;
         var info = set.Heights;
@@ -36,14 +35,14 @@ internal static class HeightStage
         ct.ThrowIfCancellationRequested();
         rep.HeightPostsFilled = filled;
         progress?.Report(new ImportProgress("heights", 0.9));
-        return (z, cols, rows);
+        return new PostGrid(z, cols, rows);   // origin (0, 0), 1 m
     }
 
     /// <summary>Writes the posts as the terrain's height store.</summary>
-    public static void Write(float[] z, int cols, int rows, string storePath, ImportReport rep)
+    public static void Write(PostGrid posts, string storePath, ImportReport rep)
     {
-        var grid = new TerrainHeightGrid(System.Numerics.Vector2.Zero, 1f, cols, rows, z);
+        var grid = posts.Sampler();
         using (var o = File.Create(storePath)) grid.WriteStore(o);
-        rep.HeightCols = cols; rep.HeightRows = rows;
+        rep.HeightCols = posts.Cols; rep.HeightRows = posts.Rows;
     }
 }
