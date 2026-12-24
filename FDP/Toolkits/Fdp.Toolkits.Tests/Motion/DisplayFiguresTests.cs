@@ -41,7 +41,7 @@ namespace Fdp.Toolkit.Tests.Motion
 
         /// <summary>
         /// Every figure, entered east at 170 m/s, 2 000 m up at x 3 000: where it ends (its height against the entry's), which way it then goes, always upright and level; the line is one smooth curve (each step goes where the nose points, the wings' up square to it), its length the true one,
-        /// and within 7 g. 🔴 Red-proofs: the half Cuban's line not √2·r·… (<c>down = 2r</c> → r) ⇒ it ends high · the Immelmann's roll left out ⇒ it ends inverted.
+        /// and within 7 g. 🔴 Red-proofs: the half Cuban's line half as long (<c>down = 2r</c> → r) ⇒ it ends 350 m high · the Immelmann's roll left out ⇒ it ends inverted.
         /// </summary>
         [Theory]
         [InlineData(RouteFigure.AileronRoll, 0f, 0f, 0f, 1f)]
@@ -68,10 +68,11 @@ namespace Fdp.Toolkit.Tests.Motion
                 Assert.True(Vector3.Dot(path.Ups[j], path.Ups[j - 1]) > 0.97f, $"its wings snap over {path.S[j]:0} m along");
                 maxG = MathF.Max(maxG, path.Curvature[j]); minG = MathF.Min(minG, path.Curvature[j]);
                 bool level = path.Ups[j].Z > 0.9999f && MathF.Abs(path.Noses[j].Z) < 0.01f;
-                if (!level) started = true; else if (started && end < 0 && path.Points[j].Z is var z && MathF.Abs(z - 2000f - rise) < 5f && path.Noses[j].X * heading > 0.999f) end = j;
+                if (!level) started = true; else if (started && end < 0) end = j;   // the first moment it is level and upright again: the figure is over
             }
             Assert.Equal(gone, path.Length, 0);
-            Assert.True(end > 0, "it never came out level, upright, the right way, at the right height");
+            Assert.True(end > 0, "it never came out level and upright");
+            Assert.InRange(path.Points[end].Z, 2000f + rise - 5f, 2000f + rise + 5f); Assert.True(path.Noses[end].X * heading > 0.999f, "it comes out the wrong way");
             Assert.InRange(maxG, 1f, 7.05f); Assert.InRange(minG, -3.55f, 1.05f);
             var last = path.Points[^1];
             Assert.True(Vector3.Distance(last, new Vector3(3000 + 6000 * heading, 0, 2000 + rise)) < 1f, $"it ends at {last}");
@@ -183,7 +184,7 @@ namespace Fdp.Toolkit.Tests.Motion
 
         /// <summary>
         /// ⭐ CE-19004 — three scattered aircraft, one flying the other way, are given one start time: each flies in by itself, never over 1.2 × the display's speed or jumping, and at that second all are in their places; then the loop, in formation.
-        /// 🔴 Red-proof: the way in always the shortest (<c>best = 0</c>) ⇒ the near one is there early and its place slides under it.
+        /// 🔴 Red-proof: the way in always the shortest (<c>best = 0</c>) ⇒ the near one is there early and hangs in the air until the others come.
         /// </summary>
         [Fact]
         public void CE19004_Scattered_TheyAreInTheirPlacesAtTheStart()
@@ -205,6 +206,7 @@ namespace Fdp.Toolkit.Tests.Motion
                 {
                     Vector3 at = _w.GetComponent<SimTransform>(jets[k]).Position;
                     Assert.True(Vector3.Distance(at, was[k]) < 1.3f * V * Dt, $"jet {k} leaps {Vector3.Distance(at, was[k]):0.0} m at {_t:0.0} s");
+                    Assert.True(_t > start || Vector3.Distance(at, was[k]) > 0.75f * V * Dt, $"jet {k} hangs in the air at {_t:0.0} s");
                     was[k] = at;
                 }
                 if (_t < start + 1) continue;

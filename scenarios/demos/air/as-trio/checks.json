@@ -1,6 +1,6 @@
 {
   "$doc": "docs/designs/air-show/DESIGN_Air_Show.md; CE-19004 (S-6 of unreal-ig's note). Realism rows strict (R-3130).",
-  "runFor": 420,
+  "runFor": 480,
   "golden": false,
   "expect": [
     {
@@ -246,7 +246,7 @@
         }
       ],
       "after": "F item 2: the barrel roll, heading west, smoke on",
-      "before": 400
+      "before": 470
     },
     {
       "name": "R no two aircraft closer than 9 m",

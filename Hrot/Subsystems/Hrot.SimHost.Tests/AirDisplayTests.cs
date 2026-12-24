@@ -191,6 +191,7 @@ namespace Hrot.SimHost.Tests
                     if (ordered && done.All(x => x)) break;
                 }
                 foreach (var jet in jets) Assert.True(((Fdp.ModuleHost.Abstractions.ISimulationView)_w).GetManagedComponentRO<AirPath>(jet).IsDisplay, $"item {item + 1}: a route was refused");
+                Console.WriteLine(FormattableString.Invariant($"SHOW {scenario} item {item + 1}: {began:0} to {_t:0} s, nearest {where}"));
                 if (least < 9f) misses.Add($"item {item + 1}: {where}");
             }
             Assert.True(misses.Count == 0, string.Join("\n", misses));

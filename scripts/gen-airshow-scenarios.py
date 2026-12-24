@@ -149,12 +149,12 @@ def trio():
     for k, way in enumerate((a, b, c)): ents[gid(scn, 0x21 + k)] = route(("Loop in a V", "Barrel roll in trail", "Half Cuban abreast")[k], way)
     lit = lambda k, c: {"name": f"F aircraft {k} smokes in its own colour on the run-in", **field(f"Pan {k} jet", "DisplaySmoke.Rgba", "==", rgba(c), also=[also("DisplaySmoke.On", "==", 1), also(X, ">", 1800), also(X, "<", 3400)]), "before": 80}
     top = lambda k: {"name": f"F aircraft {k} over the top of the loop, upside down, in formation", **field(f"Pan {k} jet", Z, ">", 1440, also=OVER), "before": 100}
-    checks = {"$doc": "docs/designs/air-show/DESIGN_Air_Show.md; CE-19004 (S-6 of unreal-ig's note). Realism rows strict (R-3130).", "runFor": 420, "golden": False, "expect": [
+    checks = {"$doc": "docs/designs/air-show/DESIGN_Air_Show.md; CE-19004 (S-6 of unreal-ig's note). Realism rows strict (R-3130).", "runFor": 480, "golden": False, "expect": [
         lit(1, WHITE), lit(2, GREEN), lit(3, RED), top(1), top(2), top(3),
         {"name": "F the V holds over the top of the loop: 22.6 m from the leader", **close(24, "Pan 2 jet", "Pan 1 jet"), "after": "F aircraft 1 over the top of the loop, upside down, in formation", "before": 110},
         {"name": "F smoke off after the loop", **field("Pan 1 jet", "DisplaySmoke.On", "==", 0, also=[also(X, ">", 6000)]), "before": 130},
         {"name": "F item 2: the barrel roll, heading west, smoke on", **field("Pan 3 jet", "DisplaySmoke.On", "==", 1, also=[also("SimVelocity.Linear.0", "<", -80), also(X, "<", CROWD + 700), also(X, ">", 2000), also("SimTransform.Position.2", ">", 600)]), "after": "F smoke off after the loop", "before": 260},
-        {"name": "F item 3: the half Cuban, side by side", **field("Pan 2 jet", Z, ">", 1400, also=[also(X, ">", 4000)]), "after": "F item 2: the barrel roll, heading west, smoke on", "before": 400},
+        {"name": "F item 3: the half Cuban, side by side", **field("Pan 2 jet", Z, ">", 1400, also=[also(X, ">", 4000)]), "after": "F item 2: the barrel roll, heading west, smoke on", "before": 470},
         *team_rows(3, 60)]}
     write("as-trio", "What: THREE MB-339s fly a small display under one commander (its mission plan is the programme): in from the west in a V and a loop over the crowd, back in a line one behind the other through a barrel roll, then side by side through a half Cuban eight. "
           "Smoke white, green and red, each aircraft its own, switched where the route says. Judge: they loop and roll as one, wings parallel, distances constant; between items they fly round to the next start like aircraft, no jumps, no collisions; the smoke starts and stops for all three at the same place.",

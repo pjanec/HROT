@@ -29,6 +29,8 @@ namespace Fdp.Toolkit.Motion
         public const float StepM = 5f;
         /// <summary>The bank a level turn between figures is flown at (deg): 2 g.</summary>
         public const float TurnBankDeg = 60f;
+        /// <summary>The bank a team turns back at for its next item (deg): 3 g.</summary>
+        public const float JoinBankDeg = 70f;
         /// <summary>The g a loop of no stated size starts with.</summary>
         public const float DefaultLoopG = 5f;
         /// <summary>The most a display pilot pushes (negative g).</summary>
@@ -103,7 +105,7 @@ namespace Fdp.Toolkit.Motion
         }
 
         /// <summary>The radius of a level turn between figures at <paramref name="v"/> m/s.</summary>
-        public static float TurnRadius(float v) => MathF.Max(50f, v * v / (G * MathF.Tan(TurnBankDeg * MathF.PI / 180f)));
+        public static float TurnRadius(float v, float bankDeg = TurnBankDeg) => MathF.Max(50f, v * v / (G * MathF.Tan(bankDeg * MathF.PI / 180f)));
 
         /// <summary>The radius of a loop entered at <paramref name="v"/>: half the stated height, else the one <see cref="DefaultLoopG"/> gives.</summary>
         public static float LoopRadius(float v, float sizeM) => sizeM > 0f ? sizeM * 0.5f : v * v / (G * (DefaultLoopG - 1f));
@@ -115,7 +117,7 @@ namespace Fdp.Toolkit.Motion
         public static AirPath LeadIn(Vector3 from, Vector3 nose, Vector3 to, Vector2 head, float v, float seconds, float upM = 0f)
         {
             var h0 = new Vector2(nose.X, nose.Y); h0 = h0.LengthSquared() > 1e-6f ? Vector2.Normalize(h0) : head;
-            float want = v * seconds, r = TurnRadius(v), first = OutSeconds * v, last = FinalSeconds * v;
+            float want = v * seconds, r = TurnRadius(v, JoinBankDeg), first = OutSeconds * v, last = FinalSeconds * v;
             float Length(float on, float k) { var t = Dubins(Xy(from) + h0 * on, h0, Xy(to) - head * (last * k), head, r); return on + (MathF.Abs(t.A) + MathF.Abs(t.B)) * r + t.Mid + last * k; }
             // near its start already: no round trip only to have the two straights
             float part = Length(first, 1f) <= Length(0f, 0f) + 30f * v ? 1f : Length(0.5f * first, 0.5f) <= Length(0f, 0f) + 30f * v ? 0.5f : 0f, best = first * part;
