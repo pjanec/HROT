@@ -37,6 +37,8 @@ namespace Fdp.Toolkit.Motion
         public const float FloorM = 30f;
         /// <summary>The seconds of straight flight on each side of a figure, in which the wings settle.</summary>
         public const float SettleSeconds = 1.2f;
+        /// <summary>The way in: straight on first for this long, and straight in at the end for this long (s).</summary>
+        public const float OutSeconds = 6f, FinalSeconds = 10f;
         /// <summary>What the airbrakes take off (m/s²).</summary>
         public const float BrakeMps2 = 5f;
         private const float G = 9.81f;
@@ -107,23 +109,30 @@ namespace Fdp.Toolkit.Motion
         public static float LoopRadius(float v, float sizeM) => sizeM > 0f ? sizeM * 0.5f : v * v / (G * (DefaultLoopG - 1f));
 
         /// <summary>
-        /// ⭐ CE-19004 — the way in: from <paramref name="from"/> heading <paramref name="nose"/> to a formation place at the line's start, about <paramref name="seconds"/> long at <paramref name="v"/>: a turn - straight - turn, begun later (straight on first) when there is time to spend.
-        /// <paramref name="seconds"/> 0 = the shortest. In between it is flown <paramref name="upM"/> higher.
+        /// ⭐ CE-19004 — the way in: from <paramref name="from"/> heading <paramref name="nose"/> to a formation place at the line's start, about <paramref name="seconds"/> long at <paramref name="v"/>: straight on for <see cref="OutSeconds"/> (longer when there is time to spend), a turn - straight - turn, and the last <see cref="FinalSeconds"/> straight in.
+        /// <paramref name="seconds"/> 0 = the shortest. It climbs <paramref name="upM"/> on the first straight and comes down on the last: whoever changes places does it in between, each at its own height.
         /// </summary>
         public static AirPath LeadIn(Vector3 from, Vector3 nose, Vector3 to, Vector2 head, float v, float seconds, float upM = 0f)
         {
             var h0 = new Vector2(nose.X, nose.Y); h0 = h0.LengthSquared() > 1e-6f ? Vector2.Normalize(h0) : head;
-            float want = v * seconds, r = TurnRadius(v), best = 0f;
-            float Length(float on) { var t = Dubins(Xy(from) + h0 * on, h0, Xy(to), head, r); return on + (MathF.Abs(t.A) + MathF.Abs(t.B)) * r + t.Mid; }
+            float want = v * seconds, r = TurnRadius(v), first = OutSeconds * v, last = FinalSeconds * v;
+            float Length(float on, float k) { var t = Dubins(Xy(from) + h0 * on, h0, Xy(to) - head * (last * k), head, r); return on + (MathF.Abs(t.A) + MathF.Abs(t.B)) * r + t.Mid + last * k; }
+            // near its start already: no round trip only to have the two straights
+            float part = Length(first, 1f) <= Length(0f, 0f) + 30f * v ? 1f : Length(0.5f * first, 0.5f) <= Length(0f, 0f) + 30f * v ? 0.5f : 0f, best = first * part;
+            last *= part; first = best;
             if (seconds > 0f)
-                for (float on = 0f, off = MathF.Abs(Length(0f) - want); on <= want; on += 25f)
-                    if (MathF.Abs(Length(on) - want) is var o && o < off - 1f) { off = o; best = on; }
+            {
+                float off = MathF.Abs(Length(best, 1f) - want);
+                for (float on = first; on <= want; on += 25f) if (MathF.Abs(Length(on, 1f) - want) is var o && o < off) { off = o; best = on; }
+                for (float on = MathF.Max(first, best - 25f), end = best + 25f; on <= end; on += 1f) if (MathF.Abs(Length(on, 1f) - want) is var o && o < off) { off = o; best = on; }
+            }
             var l = new Line();
             l.Add(from, new Vector3(h0, 0f), Vector3.UnitZ);
-            if (best > 0f) l.Straight(best, StepM);
-            Leg(l, to, head, r, v);
+            l.Straight(best, StepM);
+            Leg(l, to - new Vector3(head * last, 0f), head, r, v);
             l.EndRun(v);
-            l.Lift(upM);
+            l.Straight(last, StepM);
+            l.Lift(upM, first, last);
             var speed = new float[l.P.Count]; Array.Fill(speed, v);
             var load = new float[l.P.Count]; Array.Fill(load, 1f);
             return new AirPath
@@ -370,14 +379,16 @@ namespace Fdp.Toolkit.Motion
                 _run = n - 1;
             }
 
-            /// <summary>The whole line <paramref name="up"/> metres higher, climbing to it over its first fifth and back over its last.</summary>
-            public void Lift(float up)
+            /// <summary>The line <paramref name="up"/> metres higher, climbing to it over the <paramref name="first"/> metres and back over the <paramref name="last"/>.</summary>
+            public void Lift(float up, float first, float last)
             {
                 float total = Length;
                 if (up == 0f || total < 1f) return;
+                if (first <= 0f) first = 0.1f * total;
+                if (last <= 0f) last = 0.1f * total;
                 for (int j = 0; j < P.Count; j++)
                 {
-                    float t = S[j] / total, end = Math.Clamp(MathF.Min(t, 1f - t) * 5f, 0f, 1f), slope = up * 30f * end * (1f - end) / total * (t < 0.5f ? 1f : -1f);
+                    bool climbs = S[j] < first; float over = climbs ? first : last, end = Math.Clamp(climbs ? S[j] / first : (total - S[j]) / last, 0f, 1f), slope = up * 6f * end * (1f - end) / over * (climbs ? 1f : -1f);
                     P[j] += new Vector3(0f, 0f, up * end * end * (3f - 2f * end));
                     var f = F[j] = Vector3.Normalize(F[j] + new Vector3(0f, 0f, slope));
                     U[j] = Vector3.Normalize(U[j] - f * Vector3.Dot(U[j], f));

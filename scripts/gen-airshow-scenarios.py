@@ -145,7 +145,7 @@ def trio():
     c = [wp(0, 450), wp(2000, 450, smoke=True), wp(5200, 450, figure="HalfCuban", size=1000), wp(500, 450, smoke=False), wp(-500, 450)]
     ents = {gid(scn, 1): flight(scn, "Pan flight", [([gid(scn, 0x21)], "Vic", 16), ([gid(scn, 0x22)], "Trail", 25), ([gid(scn, 0x23)], "Abreast", 18)])}
     for k, (own, dx, dy) in enumerate(((WHITE, 0, 0), (GREEN, -16, 16), (RED, -16, -16))):
-        g, e = member(scn, k, f"Pan {k + 1} jet", (-3500 + dx, Y + dy, 500), own); ents[g] = e
+        g, e = member(scn, k, f"Pan {k + 1} jet", (-5000 + dx, Y + dy, 500), own); ents[g] = e
     for k, way in enumerate((a, b, c)): ents[gid(scn, 0x21 + k)] = route(("Loop in a V", "Barrel roll in trail", "Half Cuban abreast")[k], way)
     lit = lambda k, c: {"name": f"F aircraft {k} smokes in its own colour on the run-in", **field(f"Pan {k} jet", "DisplaySmoke.Rgba", "==", rgba(c), also=[also("DisplaySmoke.On", "==", 1), also(X, ">", 1800), also(X, "<", 3400)]), "before": 80}
     top = lambda k: {"name": f"F aircraft {k} over the top of the loop, upside down, in formation", **field(f"Pan {k} jet", Z, ">", 1440, also=OVER), "before": 100}
@@ -188,7 +188,7 @@ def show():
     ents[gid(scn, 1)] = flight(scn, "Pan flight", [([loop], "Vic", 16), (crossing, "Alone", 0), (hearts, "Alone", 0), ([roll], "Diamond", 16), (burst, "Vic", 16)])
     owns = (WHITE, GREEN, RED, GREEN, RED)
     for k, (bx, ly) in enumerate(((0, 0), (16, 16), (16, -16), (32, 32), (32, -32))):
-        g, e = member(scn, k, f"Pan {k + 1} jet", (-3500 - bx, Y + ly, 500), owns[k]); ents[g] = e
+        g, e = member(scn, k, f"Pan {k + 1} jet", (-5000 - bx, Y + ly, 500), owns[k]); ents[g] = e
     F = "SimVelocity.Linear."
     checks = {"$doc": "docs/designs/air-show/DESIGN_Air_Show.md section 4; CE-19005. Realism rows strict (R-3130).", "runFor": 900, "golden": False, "expect": [
         *[{"name": f"F 1 the loop: aircraft {k} over the top, upside down", **field(f"Pan {k} jet", Z, ">", 1420, also=OVER), "before": 110} for k in range(1, 6)],
