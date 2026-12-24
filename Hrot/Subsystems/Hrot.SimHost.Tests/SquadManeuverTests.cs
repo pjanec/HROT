@@ -3963,6 +3963,33 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-2604</c> (DA-56) — a man still CROSSING to his post is not moved on by the fire he crosses: past the grace, three rounds at him
+        /// 11 m short of it send nothing; once he has reached it, three more move him to his alternate. 📐 <c>tut-m1-ground</c>: a wounded man's
+        /// approach under fire took longer than the grace and he was given four posts in 80 s. ✅ Red-proof: the reached check dropped ⇒ the
+        /// rounds on the way send him on.
+        /// </summary>
+        [Fact]
+        public void CE2604_AManStillCrossingToHisPost_IsNotMovedOnByTheFireHeCrosses_OnlyOnceHeHoldsIt()
+        {
+            var s = new Squad(members: 3);
+            var first = PostedAndRunning(s);
+            RoundAt(s, first); RoundAt(s, first);
+            s.Teleport(first, new Vector3(0, 20, 0));   // ⚠ off his post first: the fixture's alternate (0,9) is 4 m from (0,5) — within PostRadius, so he would count as there at once
+            RoundAt(s, first);
+            Assert.Equal(new Vector3(0, 9, 0), s.LastOrders()[first].Objective);   // DA-38: displaced to (0,9) — he is 11 m short of it
+
+            for (int i = 0; i < (int)(SquadDefendPlay.DisplacedGraceSeconds / 0.016f) + 5; i++) s.Tick();
+            s.Orders.Clear();
+            RoundAt(s, first); RoundAt(s, first); RoundAt(s, first);
+            Assert.False(s.LastOrders().TryGetValue(first, out var sent) && sent.Objective != new Vector3(0, 9, 0), "past the grace, still crossing: he keeps his post");   // ★
+
+            s.Teleport(first, new Vector3(0, 9, 0));
+            s.Tick();
+            RoundAt(s, first); RoundAt(s, first); RoundAt(s, first);
+            Assert.Equal(new Vector3(0, 5, 0), s.LastOrders()[first].Objective);   // holding it now: untenable ⇒ the alternate
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-2275</c> D-2c (DA-21, DA-43) — a seen enemy 25 m behind the posts, outside every man's arc, FLANKS them: the man with the
         /// free point takes it as his alternate and his arc now faces the enemy; PROGRESS Displacing; the same enemy never turns him twice;
         /// an enemy out beyond 50 m flanks nobody. ✅ Red-proofs: the arc test dropped ⇒ a man turns at a contact in front; the once-per-
