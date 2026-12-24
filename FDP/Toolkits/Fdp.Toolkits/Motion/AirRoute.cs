@@ -63,6 +63,8 @@ namespace Fdp.Toolkit.Motion
         /// <summary>⭐ CE-19000 (<see cref="DisplayFigures"/>) — a DISPLAY line: the nose and the wings' up at each point. Then <see cref="S"/> is the TRUE length, <see cref="Speed"/> the speed flown there and <see cref="Curvature"/> the g. Empty for a level route.</summary>
         public ImmutableArray<Vector3> Noses { get; init; } = ImmutableArray<Vector3>.Empty;
         public ImmutableArray<Vector3> Ups { get; init; } = ImmutableArray<Vector3>.Empty;
+        /// <summary>⭐ CE-19004 — how far (rad, + = right) each aircraft has rolled about its OWN nose by here: the formation does not turn round its leader with it.</summary>
+        public ImmutableArray<float> OwnRoll { get; init; } = ImmutableArray<float>.Empty;
         /// <summary>Where the smoke is switched along a display line.</summary>
         public ImmutableArray<AirSmokeSwitch> Smoke { get; init; } = ImmutableArray<AirSmokeSwitch>.Empty;
         /// <summary>⭐ CE-19004 — the way in to its place at the line's start (progress runs from −its length to 0), and the start it was planned for (<see cref="DisplaySlot.StartAt"/>).</summary>

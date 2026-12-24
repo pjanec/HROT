@@ -93,6 +93,7 @@ namespace Fdp.Toolkit.Motion
                         float began = line.Length;
                         Fly(line, w.Figure, w.FigureSizeM, w.FigureAngleDeg, v);
                         inFigure.Add((began, line.Length));
+                        if (line.Notch > began && smoke.Count > 0 && smoke[^1] is { On: true } lit && lit.S == began) smoke[^1] = lit with { S = line.Tip };
                         if (line.Notch > began) smoke.Add(new AirSmokeSwitch { S = line.Notch, On = false });   // the heart is drawn: the way out of it is not part of it
                         line.Straight(v * SettleSeconds, StepM);
                     }
@@ -172,15 +173,18 @@ namespace Fdp.Toolkit.Motion
                 case RouteFigure.Burst:   // straight up, turned to its own direction on the way, over the top and away upright
                     l.Arc(r, 90f); l.Rolling(MathF.Max(roll, r * 0.5f), angleDeg); l.Arc(r * 0.6f, 90f); l.Rolling(roll, 180f);
                     break;
-                case RouteFigure.HalfHeart:   // one side of a heart: up at 45°, round the lobe and straight down into the notch right over its tip (the other side is flown the opposite way), then out level
+                case RouteFigure.HalfHeart:   // one side of a heart: pull up to 45° BEFORE its tip (no smoke yet: that would round it), through the tip, round the lobe and straight down into the notch over it (the other side is flown the opposite way), then out level
                 {
                     // a wide pull at each end where it is fast, a tight lobe where it is slow: one radius all round either breaks the wings below or stalls above
-                    float wide = v * v / (5f * G), lobe = ((size > 0f ? size : 1000f) + 0.4142f * wide) / 3.4142f;
-                    l.Arc(wide, 45f); l.Straight(MathF.Max(0f, 2.4142f * lobe - wide), StepM); l.Arc(lobe, 225f); l.Notch = l.Length; l.Arc(wide, 90f);
+                    float wide = HeartPullM(v), lobe = (size > 0f ? size : 1000f) / 3.4142f;
+                    l.Arc(wide, 45f); l.Tip = l.Length; l.Straight(2.4142f * lobe, StepM); l.Arc(lobe, 225f); l.Notch = l.Length; l.Arc(wide, 90f);
                     break;
                 }
             }
         }
+
+        /// <summary>The radius of a heart's two wide pulls at <paramref name="v"/>. Its tip is 0.707 of this past the waypoint: about 390 m at 165 m/s.</summary>
+        public static float HeartPullM(float v) => v * v / (5f * G);
 
         /// <summary>How long half a roll takes (s).</summary>
         public const float RollSeconds = 1.4f;
@@ -302,7 +306,7 @@ namespace Fdp.Toolkit.Motion
                 Loop = loop,
                 Points = ImmutableCollectionsMarshal.AsImmutableArray(points), S = ImmutableCollectionsMarshal.AsImmutableArray(s),
                 Speed = ImmutableCollectionsMarshal.AsImmutableArray(speed), Curvature = ImmutableCollectionsMarshal.AsImmutableArray(load),
-                Noses = ImmutableCollectionsMarshal.AsImmutableArray(l.F.ToArray()), Ups = ImmutableCollectionsMarshal.AsImmutableArray(l.U.ToArray()),
+                Noses = ImmutableCollectionsMarshal.AsImmutableArray(l.F.ToArray()), Ups = ImmutableCollectionsMarshal.AsImmutableArray(l.U.ToArray()), OwnRoll = ImmutableCollectionsMarshal.AsImmutableArray(l.Own.ToArray()),
                 Smoke = smoke.ToImmutableArray(),
             };
         }
@@ -329,6 +333,18 @@ namespace Fdp.Toolkit.Motion
             return (at, nose, up, path.Speed[lo] + (path.Speed[hi] - path.Speed[lo]) * t, path.Curvature[lo] + (path.Curvature[hi] - path.Curvature[lo]) * t);
         }
 
+        /// <summary>⭐ CE-19004 — a formation place at <paramref name="own"/> metres along the line (its <c>BackM</c> already taken off): beside it in the frame that bends and banks with the line but not in the one each aircraft rolls in about its own nose — so nobody is swung round the leader.</summary>
+        public static Vector3 Place(AirPath path, float own, float leftM, float upM, out Vector3 nose, out Vector3 up, out float g)
+        {
+            Vector3 at; (at, nose, up, _, g) = Sample(path, own);
+            if (leftM == 0f && upM == 0f) return at;
+            int i = ImmutableArray.BinarySearch(path.S, own), last = path.S.Length - 1;
+            if (i < 0) i = ~i;
+            float roll = i <= 0 ? path.OwnRoll[0] : i > last ? path.OwnRoll[last] : path.OwnRoll[i - 1] + (path.OwnRoll[i] - path.OwnRoll[i - 1]) * (path.S[i] > path.S[i - 1] ? (own - path.S[i - 1]) / (path.S[i] - path.S[i - 1]) : 0f);
+            var left = Vector3.Cross(up, nose); (float sin, float cos) = MathF.SinCos(roll);
+            return at + (left * cos - up * sin) * leftM + (up * cos + left * sin) * upM;
+        }
+
         private static Vector2 Xy(Vector3 v) => new(v.X, v.Y);
         private static Vector2 Left(Vector2 h) => new(-h.Y, h.X);
         private static Vector2 Dir(Vector3 a, Vector3 b) { var d = Xy(b) - Xy(a); return d.LengthSquared() > 1e-6f ? Vector2.Normalize(d) : Vector2.UnitX; }
@@ -338,10 +354,12 @@ namespace Fdp.Toolkit.Motion
         {
             public readonly List<Vector3> P = new(), F = new(), U = new();
             public readonly List<float> S = new();
+            /// <summary>The roll about its own nose so far (rad).</summary>
+            public readonly List<float> Own = new();
             private readonly List<float> _bank = new();   // the level run's wanted bank (rad, + = left wing down), from _run on
             private int _run;
-            /// <summary>Where a heart's side ends (m along).</summary>
-            public float Notch;
+            /// <summary>Where a heart's side begins and ends (m along).</summary>
+            public float Tip, Notch;
 
             public Vector3 At => P[^1];
             public Vector3 Nose => F[^1];
@@ -350,7 +368,7 @@ namespace Fdp.Toolkit.Motion
             public void Add(Vector3 p, Vector3 f, Vector3 u)
             {
                 S.Add(P.Count == 0 ? 0f : S[^1] + Vector3.Distance(P[^1], p));
-                P.Add(p); F.Add(f); U.Add(u); _bank.Add(0f);
+                P.Add(p); F.Add(f); U.Add(u); _bank.Add(0f); Own.Add(Own.Count > 0 ? Own[^1] : 0f);
             }
 
             public void Restart(Vector3 p, Vector2 head) { P[0] = p; F[0] = new Vector3(head, 0f); U[0] = Vector3.UnitZ; }
@@ -412,11 +430,11 @@ namespace Fdp.Toolkit.Motion
             /// <summary>Straight on while rolling by <paramref name="degrees"/> (+ = to the right), easing in and out.</summary>
             public void Rolling(float length, float degrees)
             {
-                var p = At; var f = Nose; var u = U[^1]; var right = Vector3.Cross(f, u); int k = Math.Max(4, (int)MathF.Ceiling(length / StepM));
+                var p = At; var f = Nose; var u = U[^1]; var right = Vector3.Cross(f, u); int k = Math.Max(4, (int)MathF.Ceiling(length / StepM)); float own = Own[^1];
                 for (int i = 1; i <= k; i++)
                 {
                     float t = i / (float)k, a = degrees * MathF.PI / 180f * t * t * (3f - 2f * t);
-                    Add(p + f * (length * t), f, Vector3.Normalize(u * MathF.Cos(a) + right * MathF.Sin(a)));
+                    Add(p + f * (length * t), f, Vector3.Normalize(u * MathF.Cos(a) + right * MathF.Sin(a))); Own[^1] = own + a;
                 }
                 Begin(); _run--;
             }

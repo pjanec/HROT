@@ -343,23 +343,23 @@
           {
             "X": -1000,
             "Y": 1090,
-            "Z": 450,
+            "Z": 400,
             "TargetSpeed": 165
           },
           {
-            "X": 3400,
+            "X": 3008,
             "Y": 1090,
-            "Z": 450,
+            "Z": 400,
             "TargetSpeed": 165,
             "Figure": "HalfHeart",
-            "FigureSizeM": 1100,
+            "FigureSizeM": 1000,
             "Smoke": "On",
             "SmokeColor": "#D0202A"
           },
           {
             "X": 6900,
             "Y": 1090,
-            "Z": 480,
+            "Z": 700,
             "TargetSpeed": 165
           }
         ],
@@ -392,23 +392,23 @@
           {
             "X": 7800,
             "Y": 1110,
-            "Z": 450,
+            "Z": 400,
             "TargetSpeed": 165
           },
           {
-            "X": 3400,
+            "X": 3792,
             "Y": 1110,
-            "Z": 450,
+            "Z": 400,
             "TargetSpeed": 165,
             "Figure": "HalfHeart",
-            "FigureSizeM": 1100,
+            "FigureSizeM": 1000,
             "Smoke": "On",
             "SmokeColor": "#D0202A"
           },
           {
             "X": -100,
             "Y": 1110,
-            "Z": 480,
+            "Z": 700,
             "TargetSpeed": 165
           }
         ],
@@ -642,14 +642,14 @@
           {
             "X": 5900.0,
             "Y": 1100.0,
-            "Z": 1550,
+            "Z": 1500,
             "TargetSpeed": 165,
             "Smoke": "Off"
           },
           {
             "X": 6700.0,
             "Y": 1100.0,
-            "Z": 1550,
+            "Z": 1500,
             "TargetSpeed": 165
           }
         ],
@@ -674,7 +674,7 @@
         "TkbType": 8802
       },
       "EntityInfo": {
-        "Name": "Burst 72",
+        "Name": "Burst 216",
         "ForceId": "Neutral"
       },
       "RoutePlan": {
@@ -699,19 +699,19 @@
             "TargetSpeed": 165,
             "Figure": "Burst",
             "FigureSizeM": 1000,
-            "FigureAngleDeg": 72
+            "FigureAngleDeg": 216
           },
           {
-            "X": 4172.5,
-            "Y": 3477.6,
-            "Z": 1550,
+            "X": 1377.5,
+            "Y": -369.5,
+            "Z": 1500,
             "TargetSpeed": 165,
             "Smoke": "Off"
           },
           {
-            "X": 4419.8,
-            "Y": 4238.5,
-            "Z": 1550,
+            "X": 730.2,
+            "Y": -839.7,
+            "Z": 1500,
             "TargetSpeed": 165
           }
         ],
@@ -766,14 +766,14 @@
           {
             "X": 1377.5,
             "Y": 2569.5,
-            "Z": 1550,
+            "Z": 1500,
             "TargetSpeed": 165,
             "Smoke": "Off"
           },
           {
             "X": 730.2,
             "Y": 3039.7,
-            "Z": 1550,
+            "Z": 1500,
             "TargetSpeed": 165
           }
         ],
@@ -781,68 +781,6 @@
       }
     },
     "a5000503-0000-4000-8000-000000000064": {
-      "SimTransform": {
-        "Position": [
-          7800,
-          1100,
-          0
-        ],
-        "Rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
-      },
-      "TkbIdentity": {
-        "TkbType": 8802
-      },
-      "EntityInfo": {
-        "Name": "Burst 216",
-        "ForceId": "Neutral"
-      },
-      "RoutePlan": {
-        "Waypoints": [
-          {
-            "X": 7800,
-            "Y": 1100,
-            "Z": 450,
-            "TargetSpeed": 165
-          },
-          {
-            "X": 4900,
-            "Y": 1100,
-            "Z": 450,
-            "TargetSpeed": 165,
-            "Smoke": "On"
-          },
-          {
-            "X": 3400,
-            "Y": 1100,
-            "Z": 450,
-            "TargetSpeed": 165,
-            "Figure": "Burst",
-            "FigureSizeM": 1000,
-            "FigureAngleDeg": 216
-          },
-          {
-            "X": 1377.5,
-            "Y": -369.5,
-            "Z": 1550,
-            "TargetSpeed": 165,
-            "Smoke": "Off"
-          },
-          {
-            "X": 730.2,
-            "Y": -839.7,
-            "Z": 1550,
-            "TargetSpeed": 165
-          }
-        ],
-        "IsLoop": false
-      }
-    },
-    "a5000503-0000-4000-8000-000000000065": {
       "SimTransform": {
         "Position": [
           7800,
@@ -890,14 +828,76 @@
           {
             "X": 4172.5,
             "Y": -1277.6,
-            "Z": 1550,
+            "Z": 1500,
             "TargetSpeed": 165,
             "Smoke": "Off"
           },
           {
             "X": 4419.8,
             "Y": -2038.5,
-            "Z": 1550,
+            "Z": 1500,
+            "TargetSpeed": 165
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "a5000503-0000-4000-8000-000000000065": {
+      "SimTransform": {
+        "Position": [
+          7800,
+          1100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Burst 72",
+        "ForceId": "Neutral"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": 7800,
+            "Y": 1100,
+            "Z": 450,
+            "TargetSpeed": 165
+          },
+          {
+            "X": 4900,
+            "Y": 1100,
+            "Z": 450,
+            "TargetSpeed": 165,
+            "Smoke": "On"
+          },
+          {
+            "X": 3400,
+            "Y": 1100,
+            "Z": 450,
+            "TargetSpeed": 165,
+            "Figure": "Burst",
+            "FigureSizeM": 1000,
+            "FigureAngleDeg": 72
+          },
+          {
+            "X": 4172.5,
+            "Y": 3477.6,
+            "Z": 1500,
+            "TargetSpeed": 165,
+            "Smoke": "Off"
+          },
+          {
+            "X": 4419.8,
+            "Y": 4238.5,
+            "Z": 1500,
             "TargetSpeed": 165
           }
         ],

@@ -367,7 +367,7 @@
       "before": 890
     },
     {
-      "name": "F 5 the burst: aircraft 2 leaves 72 degrees round, high",
+      "name": "F 5 the burst: aircraft 2 leaves 216 degrees round, high",
       "on": "field",
       "who": "Pan 2 jet",
       "path": "SimTransform.Position.2",
@@ -381,13 +381,13 @@
         },
         {
           "path": "SimTransform.Position.0",
-          "op": ">",
-          "value": 3520
+          "op": "<",
+          "value": 3280
         },
         {
           "path": "SimTransform.Position.1",
-          "op": ">",
-          "value": 1220
+          "op": "<",
+          "value": 980
         }
       ],
       "after": "F 4 the barrel roll in a diamond, smoke on",
@@ -421,36 +421,9 @@
       "before": 890
     },
     {
-      "name": "F 5 the burst: aircraft 4 leaves 216 degrees round, high",
+      "name": "F 5 the burst: aircraft 4 leaves 288 degrees round, high",
       "on": "field",
       "who": "Pan 4 jet",
-      "path": "SimTransform.Position.2",
-      "op": ">",
-      "value": 1400,
-      "also": [
-        {
-          "path": "DisplaySmoke.On",
-          "op": "==",
-          "value": 1
-        },
-        {
-          "path": "SimTransform.Position.0",
-          "op": "<",
-          "value": 3280
-        },
-        {
-          "path": "SimTransform.Position.1",
-          "op": "<",
-          "value": 980
-        }
-      ],
-      "after": "F 4 the barrel roll in a diamond, smoke on",
-      "before": 890
-    },
-    {
-      "name": "F 5 the burst: aircraft 5 leaves 288 degrees round, high",
-      "on": "field",
-      "who": "Pan 5 jet",
       "path": "SimTransform.Position.2",
       "op": ">",
       "value": 1400,
@@ -469,6 +442,33 @@
           "path": "SimTransform.Position.1",
           "op": "<",
           "value": 980
+        }
+      ],
+      "after": "F 4 the barrel roll in a diamond, smoke on",
+      "before": 890
+    },
+    {
+      "name": "F 5 the burst: aircraft 5 leaves 72 degrees round, high",
+      "on": "field",
+      "who": "Pan 5 jet",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 1400,
+      "also": [
+        {
+          "path": "DisplaySmoke.On",
+          "op": "==",
+          "value": 1
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 3520
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 1220
         }
       ],
       "after": "F 4 the barrel roll in a diamond, smoke on",

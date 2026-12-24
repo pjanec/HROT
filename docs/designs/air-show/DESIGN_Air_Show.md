@@ -60,7 +60,7 @@ graph TD
 ```mermaid
 classDiagram
   class RouteWaypoint { <<existing, grown>> Figure ; FigureSizeM ; FigureAngleDeg ; Smoke Keep-Off-On ; SmokeRgba }
-  class AirPath { <<existing, grown>> Points ; Speed ; new Noses ; new Ups ; new Smoke ; new LeadIn ; new StartAt }
+  class AirPath { <<existing, grown>> Points ; Speed ; new Noses ; new Ups ; new OwnRoll ; new Smoke ; new LeadIn ; new StartAt }
   class DisplayFigures { <<NEW>> Compile ; LeadIn ; Sample }
   class FixedWingModel { <<existing, grown>> FlyDisplay ; FlyIn }
   class DisplaySlot { <<NEW component, 254, brain>> BackM ; LeftM ; UpM ; StartAt ; JoinUpM }
@@ -168,7 +168,7 @@ burst · half heart. ⏳ Later: the stall turn (it nearly stops in the air) and 
 | `SplitS` | height | back | − size |
 | `HalfCuban` | the circle's height | back | 0 |
 | `Burst` (angle = the direction, 0 = back, 90 = to the right) | the first circle's height | by angle | about + 1.05 × size |
-| `HalfHeart` | the heart's height | onward; smoke off at the notch | small, + |
+| `HalfHeart` | the heart's height above its tip | onward; smoke from the tip to the notch only | about + 0.3 × size at 165 m/s |
 
 **To write a display:** the flight (type 307, *Aircraft Flight*) with the aircraft under it; on it a mission plan of `AirDisplay` items, each ending when the behaviour finishes; one route per item, or one per aircraft. Example: `scripts/gen-airshow-scenarios.py`. Start each route 1.5 km or more from where the last one ended: a jet needs that to turn round.
 
@@ -178,6 +178,8 @@ burst · half heart. ⏳ Later: the stall turn (it nearly stops in the air) and 
 | refused | over the type's `MaxG`, under −3.5 g, under the stall speed, under 30 m over the ground | the log names the place and the number; the route is then flown without figures |
 | joining | at least 6 s straight on, the turn, 10 s straight in; spare time goes into the first straight; speed within a fifth of the display's | everybody is in place at the same second |
 | changing places | each aircraft joins 20 m higher than the one before it: up on the first straight, down on the last | ⛔ found by `as-trio`: without it two collided between a V and a line |
+| rolling in formation | each aircraft rolls about its own nose and keeps its place; only bends, banks and barrel rolls turn the formation | ⛔ seen on the burst's picture: places turned with the roll, so the outer jets were swung round the leader |
+| a heart's tip | 0.707 × speed² / (5 g) past the waypoint: about 390 m at 165 m/s. The other half comes from the opposite side, its waypoint mirrored about the tip | pulling up at the tip itself would round it |
 | the two crossing | start times are equal and routes mirrored, so they meet | no aircraft watches another |
 
 **The safety check** of §2 is a rail, not something the program does while running: `AirDisplayTests.CE19005_TheWholeShow…` flies every show in the scenario files, commander and all, in seconds and fails on two aircraft within 9 m. A display drawn by hand in a new scenario is checked by its own `close` row.

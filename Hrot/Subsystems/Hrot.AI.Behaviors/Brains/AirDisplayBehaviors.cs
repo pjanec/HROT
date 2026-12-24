@@ -143,7 +143,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static void Resolve(in FlyDisplayParamsJsonDto a, ref FlyDisplayBlackboard block, EntityRepository world, Entity self)
             => block = new FlyDisplayBlackboard { Params = new FlyDisplayParams { Route = a.Route.IsNone ? 0 : a.Route.Ref.NetworkId, Slot = new DisplaySlot { BackM = a.Back, LeftM = a.Left, UpM = a.Up, StartAt = a.StartAt, JoinUpM = a.JoinUp } } };
 
-        [Behavior(BehaviorNames.FlyDisplay, Classes = new[] { "Jet", "CivilAircraft" }, Params = typeof(FlyDisplayParamsJsonDto), Description = "An aircraft flies a route's aerobatic figures and smoke, in a place beside the line, starting at a given second.")]
+        [Behavior(BehaviorNames.FlyDisplay, Classes = new[] { "Fighter", "AttackAircraft", "Trainer", "CivilAircraft" }, Params = typeof(FlyDisplayParamsJsonDto), Description = "An aircraft flies a route's aerobatic figures and smoke, in a place beside the line, starting at a given second.")]
         [BTreeDefinition(BehaviorNames.FlyDisplay, Curated = true, Group = "Library/Movement", ParamsType = typeof(FlyDisplayBlackboard))]
         public static BTreeBuilder<FlyDisplayBlackboard, BTreeContext> BuildFlyTree() => new BTreeBuilder<FlyDisplayBlackboard, BTreeContext>().StatefulAction(bb => bb.Params, bb => bb.State, Fly);
 

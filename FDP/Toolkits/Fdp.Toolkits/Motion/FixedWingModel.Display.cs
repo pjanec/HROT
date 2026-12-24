@@ -86,8 +86,7 @@ namespace Fdp.Toolkit.Motion
         {
             float own = s - slot.BackM;
             if (path.Loop && own < 0f && s >= path.Length) own += path.Length;
-            Vector3 at; (at, nose, up, _, g) = DisplayFigures.Sample(path, own);
-            return at + Vector3.Cross(up, nose) * slot.LeftM + up * slot.UpM;
+            return DisplayFigures.Place(path, own, slot.LeftM, slot.UpM, out nose, out up, out g);
         }
 
         private static void Smoke(ref MotionFrame f, AirPath path, float from, float to)

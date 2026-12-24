@@ -7,6 +7,7 @@ import json, math, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MB339, ROUTE, Y, CROWD = 419, 8802, 1100, 3400
+PULL = round(0.7071 * 165 * 165 / (5 * 9.81))   # a heart's tip is this far past its waypoint (DisplayFigures.HeartPullM)
 WHITE, RED, GREEN = "#FFFFFF", "#D0202A", "#009246"
 
 
@@ -177,14 +178,14 @@ def show():
     crossing = [x1, x2] + [high(0x33 + k, k) for k in range(3)]
     def heart(k, side):
         d = -10 * side
-        return r(k, f"Heart {'east' if side > 0 else 'west'}", [wp(CROWD - side * 4400, 450, Y + d), wp(CROWD, 450, Y + d, figure="HalfHeart", size=1100, smoke=True, color=RED), wp(CROWD + side * 3500, 480, Y + d)])
+        return r(k, f"Heart {'east' if side > 0 else 'west'}", [wp(CROWD - side * 4400, 400, Y + d), wp(CROWD - side * PULL, 400, Y + d, figure="HalfHeart", size=1000, smoke=True, color=RED), wp(CROWD + side * 3500, 700, Y + d)])
     hearts = [heart(0x41, 1), heart(0x42, -1)] + [r(0x43 + k, f"High pass back {k}", [wp(CROWD + 4400, 2100, Y + 600 + 20 * k), wp(CROWD - 3500, 2100, Y + 600 + 20 * k, smoke=False)]) for k in range(3)]
     roll = r(0x51, "Barrel roll in a diamond", [wp(-1000, 500), wp(1200, 500, smoke=True), wp(CROWD - 700, 500, figure="BarrelRoll"), wp(6000, 500, smoke=False), wp(7000, 500)])
     burst = []
-    for k, a in enumerate((0, 72, 144, 216, 288)):
+    for k, a in enumerate(BURST):
         c, s = -math.cos(math.radians(a)), -math.sin(math.radians(a))
         burst.append(r(0x61 + k, f"Burst {a}", [wp(CROWD + 4400, 450), wp(CROWD + 1500, 450, smoke=True), wp(CROWD, 450, figure="Burst", size=1000, angle=a),
-                                              wp(round(CROWD - c * 2500, 1), 1550, round(Y - s * 2500, 1), smoke=False), wp(round(CROWD - c * 3300, 1), 1550, round(Y - s * 3300, 1))]))
+                                              wp(round(CROWD - c * 2500, 1), 1500, round(Y - s * 2500, 1), smoke=False), wp(round(CROWD - c * 3300, 1), 1500, round(Y - s * 3300, 1))]))
     ents[gid(scn, 1)] = flight(scn, "Pan flight", [([loop], "Vic", 16), (crossing, "Alone", 0), (hearts, "Alone", 0), ([roll], "Diamond", 16), (burst, "Vic", 16)])
     owns = (WHITE, GREEN, RED, GREEN, RED)
     for k, (bx, ly) in enumerate(((0, 0), (16, 16), (16, -16), (32, 32), (32, -32))):
@@ -209,8 +210,9 @@ def show():
 
 
 # the burst starts heading west: aircraft at 0 degrees comes back east, the others turn round the vertical from there
+BURST = (0, 216, 144, 288, 72)   # each to its own side, the outer ones the most: nobody crosses anybody
 BURST_ROWS = []
-for _k, _a in enumerate((0, 72, 144, 216, 288)):
+for _k, _a in enumerate(BURST):
     _c, _s = math.cos(math.radians(_a)), math.sin(math.radians(_a))
     BURST_ROWS.append((_k + 1, _a, (X, ">" if _c > 0 else "<", CROWD + (120 if _c > 0 else -120)), ("SimTransform.Position.1", ">" if _s > 0.1 else "<", Y + (120 if _s > 0.1 else -120 if _s < -0.1 else 100))))
 

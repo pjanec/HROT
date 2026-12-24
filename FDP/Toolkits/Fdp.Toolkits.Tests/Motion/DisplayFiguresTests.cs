@@ -53,7 +53,7 @@ namespace Fdp.Toolkit.Tests.Motion
         [InlineData(RouteFigure.KnifeEdge, 0f, -1f, 0f, 1f)]
         [InlineData(RouteFigure.Inverted, 0f, 0f, 0f, 1f)]
         [InlineData(RouteFigure.Burst, 1000f, 0f, 1050f, -1f)]
-        [InlineData(RouteFigure.HalfHeart, 1000f, 0f, 46f, 1f)]
+        [InlineData(RouteFigure.HalfHeart, 1000f, 0f, 291f, 1f)]
         public void CE19000_AFigure_EndsAsItShould(RouteFigure figure, float size, float angle, float rise, float heading)
         {
             var path = Line(out string why, Wp(0, 0, 2000), Wp(3000, 0, 2000, figure, size, angle), Wp(3000 + 6000 * heading, 0, 2000 + rise));
@@ -91,9 +91,31 @@ namespace Fdp.Toolkit.Tests.Motion
             }
             Assert.Equal(2000f, top, 0);
             Assert.True(nearest < 3f, $"{nearest:0.0} m from where it began");
-            var heart = Line(out _, Wp(0, 0, 1000), Wp(3000, 0, 1000, RouteFigure.HalfHeart, 1000f), Wp(9000, 0, 1046));
-            for (int j = 0; j < heart.Points.Length; j++) if (heart.Noses[j].Z < -0.99999f) { Assert.InRange(heart.Points[j].X, 2990f, 3010f); return; }
+            var heart = Line(out _, Wp(0, 0, 1000), Wp(3000, 0, 1000, RouteFigure.HalfHeart, 1000f, smoke: RouteSmoke.On), Wp(9000, 0, 1291));
+            for (int j = 0; j < heart.Points.Length; j++) if (heart.Noses[j].Z < -0.99999f)
+            {
+                var tip = DisplayFigures.Sample(heart, heart.Smoke[0].S);
+                Assert.InRange(tip.At.X, 3000f + 0.70f * DisplayFigures.HeartPullM(V), 3000f + 0.72f * DisplayFigures.HeartPullM(V)); Assert.InRange(tip.Nose.Z, 0.70f, 0.72f);   // the smoke begins at the tip, already climbing at 45°
+                Assert.InRange(heart.Points[j].X, tip.At.X - 10f, tip.At.X + 10f); return;
+            }
             Assert.Fail("it never points straight down");
+        }
+
+        /// <summary>⭐ CE-19004 — an aircraft 32 m to the leader's left flies where its nose points through every figure: it rolls about itself and is not swung round the leader (seen as kinks in the burst's smoke). 🔴 Red-proof: the place turned with the roll ⇒ it slides sideways.</summary>
+        [Theory]
+        [InlineData(RouteFigure.AileronRoll, 0f, 0f)] [InlineData(RouteFigure.Loop, 1000f, 0f)] [InlineData(RouteFigure.Immelmann, 1000f, 1000f)] [InlineData(RouteFigure.HalfCuban, 1000f, 0f)] [InlineData(RouteFigure.KnifeEdge, 0f, 0f)] [InlineData(RouteFigure.Burst, 1000f, 1050f)]
+        public void CE19004_AWingman_FliesWhereItsNosePoints(RouteFigure figure, float size, float rise)
+        {
+            float back = figure is RouteFigure.Immelmann or RouteFigure.HalfCuban or RouteFigure.Burst ? -1f : 1f;
+            var path = Line(out string why, Wp(0, 0, 2000), Wp(3000, 0, 2000, figure, size), Wp(3000 + 6000 * back, 0, 2000 + rise));
+            Assert.True(path != null, why);
+            var was = DisplayFigures.Place(path!, 0f, 32f, -4f, out _, out _, out _);
+            for (float s = 5f; s < path!.Length; s += 5f)
+            {
+                var at = DisplayFigures.Place(path, s, 32f, -4f, out var nose, out _, out _); float d = Vector3.Distance(at, was);
+                Assert.True(d < 0.5f || Vector3.Dot(at - was, nose) / d > 0.995f, $"it slides sideways {s:0} m along");
+                was = at;
+            }
         }
 
         /// <summary>What it could not fly is refused, with the reason. 🔴 Red-proof: the checks off ⇒ a 12 g loop is accepted.</summary>

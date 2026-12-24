@@ -121,7 +121,7 @@ public sealed class DisplaySmokeLayer : ISceneLayer
     public static (float HalfWidth, float Strength) At(float age)
     {
         float k = Math.Clamp(age / FadeSeconds, 0f, 1f);
-        return (0.5f + 1.6f * MathF.Sqrt(age), (1f - k) * (1f - k) * 0.85f);
+        return (0.5f + 1.6f * MathF.Sqrt(age), (1f - k * k) * 0.85f);
     }
 
     public void Draw3D(RenderContext ctx)
