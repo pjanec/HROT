@@ -28,8 +28,8 @@ def load(path):
     buf = open(os.path.join(base, g["buffers"][0]["uri"]), "rb").read()
 
     def acc(i):
-        x = g["accessors"][i]; bv = g["bufferViews"][x["bufferView"]]; n = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[x["type"]]
-        dt = {5126: np.float32, 5123: np.uint16, 5125: np.uint32, 5121: np.uint8}[x["componentType"]]
+        x = g["accessors"][i]; bv = g["bufferViews"][x["bufferView"]]; n = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}[x["type"]]
+        dt = {5126: np.float32, 5123: np.uint16, 5125: np.uint32, 5121: np.uint8, 5122: np.int16, 5120: np.int8}[x["componentType"]]
         stride = bv.get("byteStride", 0); off = bv.get("byteOffset", 0) + x.get("byteOffset", 0); item = np.dtype(dt).itemsize * n
         if stride and stride != item:
             arr = np.stack([np.frombuffer(buf, dt, count=n, offset=off + k * stride) for k in range(x["count"])])
@@ -65,14 +65,22 @@ def main():
         if "mesh" not in n: continue
         part = next((p for p in names if re.fullmatch(spec["parts"][p], n.get("name", ""))), names[0])
         W = M(i)
+        sk = g["skins"][n["skin"]] if "skin" in n else None   # a SKINNED mesh (the Pelican): its vertices follow its joints (bind pose), the node's own transform is ignored (glTF spec)
+        if sk: JM = [M(j) @ ib for j, ib in zip(sk["joints"], acc(sk["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1))]
         for pr in g["meshes"][n["mesh"]]["primitives"]:
             if pr.get("mode", 4) != 4: continue
             P = acc(pr["attributes"]["POSITION"]); U = acc(pr["attributes"]["TEXCOORD_0"]) if "TEXCOORD_0" in pr["attributes"] else np.zeros((len(P), 2))
-            H = fwd((W @ np.c_[P, np.ones(len(P))].T).T[:, :3]) @ YAW.T
+            if sk and "JOINTS_0" in pr["attributes"]:
+                J = acc(pr["attributes"]["JOINTS_0"]).astype(int); Wt = acc(pr["attributes"]["WEIGHTS_0"]); Ph = np.c_[P, np.ones(len(P))]; Q = np.zeros((len(P), 3))
+                for c_ in range(J.shape[1]):
+                    T = np.stack(JM)[J[:, c_]]; Q += Wt[:, c_:c_ + 1] * np.einsum("nij,nj->ni", T, Ph)[:, :3]
+                H = fwd(Q) @ YAW.T
+            else:
+                H = fwd((W @ np.c_[P, np.ones(len(P))].T).T[:, :3]) @ YAW.T
             I = (acc(pr["indices"]).ravel().astype(int) if "indices" in pr else np.arange(len(P))).reshape(-1, 3)
             tris[part].append([pr.get("material", 0), H, U, I])
-    allp = np.vstack([H for L in tris.values() for _, H, _, _ in L])
-    hull = allp if spec.get("hull") == "*" else np.vstack([H for _, H, _, _ in tris[spec.get("hull", names[0])]])   # "*": the whole vehicle
+    allp = np.vstack([H[np.unique(I)] for L in tris.values() for _, H, _, I in L if len(I)])   # only vertices a triangle uses: a stray unreferenced one (the Sea Trident's 10 m spike) must not set the size
+    hull = allp if spec.get("hull") == "*" else np.vstack([H[np.unique(I)] for _, H, _, I in tris[spec.get("hull", names[0])] if len(I)])   # "*": the whole vehicle
     if "measureBelow" in spec:   # a helicopter: its length (and middle) from the FUSELAGE - what lies below this fraction of the height, not the blades
         z0 = allp[:, 2].min(); hull = hull[hull[:, 2] < z0 + spec["measureBelow"] * (allp[:, 2].max() - z0)]
     L = hull if "measureBelow" in spec else allp
