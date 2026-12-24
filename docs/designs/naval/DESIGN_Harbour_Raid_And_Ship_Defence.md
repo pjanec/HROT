@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: DESIGN_Radar_SAM RS-2 / RS-3 — the radar sees AIRCRAFT only, above a 15 m clutter floor. Right over land; over water it hides a missile that skims the waves and every boat (HR-9 adds the sea case)
 related-designs:
+  - DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md — OWNS the first DEMO cut of the raid: two crewless boats, FPVs from a deck, missiles at a moored ship (DESIGN, 2026-12-24)
   - ../undersea/DESIGN_Undersea_Warfare.md — OWNS the sea drone kinds (§5e), torpedoes, mines, sonar; its slice 1 is built from HERE
   - ../modern-front/DESIGN_Drone_War_Behaviours.md — OWNS drones as a stock launched from a platform (DW-31), swarms, jamming, the kill chain scout to shooter
   - ../vehicle-tactics/DESIGN_FPV_Drone.md — OWNS the drone that is its own warhead; an attack boat is one on the water
