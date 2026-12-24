@@ -30,4 +30,8 @@ Jaguar, both Patriots and the TRM** with no ground prefix that matches them.
 | 131 | Assault RHIB — being MOVED to your 7.87 × 2.68 m numbers and seats (CE-13178) | `DA_Boat_RHIB7` (already mapped) |
 
 ⭐ **Lean:** key them by TKB id (`KitsByType`, as the boats 124–127 / 131), so a future DIS change on our side never re-routes a model.
-The three boats' DIS and the RHIB's final numbers follow in the coordinator's commit for CE-13178 (this note is updated with them).
+⭐ **Built `2026-12-24` (CE-13178, `77f95a2a13`):** 140 rescue inflatable `1.3.0.101.3.0.0` (SISO's Generic MOB boat) · 141 CRRC `1.3.225.65.2.0.0`
+(SISO US Inflatable Boat, Zodiac F470) · 142 fast RIB `1.3.225.65.200.0.0` (HROT-local under Inflatable Boat) · 131 keeps its DIS, now 7.87 × 2.68 m,
+draught 0.4, 17 m/s, your seats in the same order. ⚠ One convention to know: HROT stores a STANDING seat's z as the man's **feet**
+(`CarrierDefDto` `SeatPose.Stand`), so your standing hips (1.08 / 1.00 / the LCM's 2.65 and 1.22) are stored as hips − 0.95 — the floor you gave.
+Your kits place riders by seat INDEX, so nothing changes on your side.
