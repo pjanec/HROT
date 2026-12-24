@@ -8,15 +8,15 @@ related-designs:
   - NOTE_UnrealIg_To_Backend_New_Vehicle_Models.md — the earlier ten kits waiting for types; the same ask
   - ../../designs/IG/DRAFT_Unreal_Image_Generator.md — U-50: the IG's converted models
 -->
-# NOTE unreal-ig → backend (FYI coordinator) — TWENTY-ONE new IG models: three USVs, one UUV, two submarines, a torpedo, three drones and eleven vehicles / aircraft, with sizes, water lines and hull axes
+# NOTE unreal-ig → backend (FYI coordinator) — TWENTY-SIX new IG models: three USVs, one UUV, two submarines, two frigates, a torpedo, two anti-ship missiles, three drones and twelve vehicles / aircraft, with sizes, water lines and hull axes
 
 **Dispatched at** the commit that adds this file.
 
 🔒 User, `2026-12-24`: *"we will be simulating USVs, pls try to import and then tell hrot the details abouot them (dimensions, waterline) so they can
 register and use them"* · *"also some new vehicles - also describe to hrot please"* — then five Ukrainian drones (Seababy, Sea Trident, P1-SUN,
-Orion E, Chaklun), then a torpedo and two submarines.
+Orion E, Chaklun), then a torpedo and two submarines, then two frigates, a T-72B3 and two anti-ship missiles.
 
-⇒ All 21 have an IG kit and are credited (HrotUnreal `b8a1512`, `THIRD_PARTY.md`). **HROT has no type for any of them** (grep of `assets/` and `Hrot/Engine`
+⇒ All 26 have an IG kit and are credited (HrotUnreal `b8a1512` + `54a0d0a`, `THIRD_PARTY.md`). **HROT has no type for any of them** (grep of `assets/` and `Hrot/Engine`
 for each name: nothing). ⭐ **The ask:** the TKB types + `BuiltInDisTypes` rows you want, and **reply with each DIS type**; the IG then adds one
 `KitsByDis` / `KitsByType` line each and the model is drawn.
 
@@ -58,6 +58,26 @@ Origin on the hull axis (as the UUV). Heights are above the lowest point of the 
 | `Boats/DA_Sub_Generic` | a generic small submarine ("submarine", no real class) | ⚠ **22.0 (estimated: no real reference)** × 2.96 hull × 7.03 | **2.55** (the keel at 1.07; the propeller hangs to 0) | lean **+1.18 above the axis** (0.9 of the hull's diameter above its keel, as the Type 209) | a midget / coastal boat by its proportions; tell us its size and we rescale |
 | `Boats/DA_Torpedo_533` + ⭐ `Missiles/DA_Missile_Torpedo533` | "torpedo mk2" — a 533 mm heavyweight torpedo | 6.10 × 0.52 (drawn at the 533 mm class: ~6 m) | 0.27 (its centre) | — (runs submerged) | ⭐ **two forms ready**: a MUNITION kind (no flame, no smoke trail; drawn by `MissileKindsByType` from the munition type) and a vehicle kit if HROT runs it as an entity — say which |
 
+## ②c Frigates — the boat frame (origin on the water line), the numbers your `Hull(…)` / `DraughtM` take
+
+The water line comes from the hull at the full-load displacement (as ①); ⭐ it agrees with the published draught both times.
+
+| IG kit | what it is | length × beam (m) | ⭐ water line above the lowest point = draught | published draught | top above the water (the mast) |
+|---|---|---|---|---|---|
+| `Boats/DA_Ship_FFG7` | USS Oliver Hazard Perry (FFG-7), 4100 t full load | 135.6 × 15.1 (the model's widest point; 13.7 published) | **4.7** | 4.5 hull (6.7 to the sonar dome) | 29.8 |
+| `Boats/DA_Ship_Type054A` | Type 054A (Jiangkai II) frigate (China), 4053 t | 135.5 × 17.7 (16.0 published) | **5.2** | 5.0 | 29.0 |
+
+Nothing moves on them in the IG (the guns, the radars and the helicopter deck are fixed); the wake is the IG's.
+
+## ②d Anti-ship missiles — munition KINDS (as the torpedo)
+
+| IG kind | what it is | length × span (m) | |
+|---|---|---|---|
+| `Missiles/DA_Missile_Harpoon` | UGM / RGM-84 Harpoon, with its booster | 4.63 × 0.52 (fins) | a small exhaust flame, no smoke trail (a turbojet); the booster's launch blast |
+| `Missiles/DA_Missile_AngelArrow` | "Angel Arrow" anti-ship missile (FeriseCAT) — ⚠ not a design we could identify: treat it as generic | 4.35 × 2.04 (the wings) | the same |
+
+⭐ The IG draws a munition by `MissileKindsByType` — ⭐ **tell us the munition type ids** (the ones your weapons fire) and each gets one line.
+
 ## ③ Drones
 
 | IG kit | what it is | length × span × height (m) | |
@@ -71,6 +91,7 @@ Origin on the hull axis (as the UUV). Heights are above the lowest point of the 
 | IG kit | what it is | L × W × H (m) | what moves in the IG (HROT frame, m) |
 |---|---|---|---|
 | `DA_IFV_Puma` | SPz Puma IFV (Germany), tracked | 7.60 × 4.06 × 4.41 (antennas; turret roof ~3.6) | ⭐ turret (pivot x −1.32, **y +0.43 — the turret sits left of the centre line, as the real one**, z 1.95); 30 mm gun (trunnion x −0.79, z 2.51), muzzle 3.26 m ahead of it; the Spike launcher on the turret elevates with the gun |
+| `DA_Tank_T72B3` | T-72B3 main battle tank (Russia), with its turret's anti-drone cage | 9.53 with the gun (hull 6.9) × 3.86 × 3.00 (the cage) | ⭐ turret (ring x 0, z 1.55; the cage turns with it), 125 mm gun (trunnion x +0.80, z 1.92), muzzle 5.27 m ahead. ⚠ **your T-72 (`1.1.222.1`) is drawn by the older T-72M1 kit** — move it to this one, or give the B3 its own subcategory (our lean: its own, both stay) |
 | `DA_Truck_EQ240` | Dongfeng EQ240 / EQ2081 6×6 2.5 t truck (China) | 6.67 × 2.40 × 2.88 | nothing |
 | `DA_Car_Tigr` | GAZ Tigr 4×4 armoured car (Russia) | 5.70 × 2.86 (mirrors) × 4.13 (antennas; roof ~2.9) | nothing |
 | `DA_Truck_HEMTT` | M978 HEMTT 8×8 fuel tanker (US) | 10.17 × 3.30 (mirrors) × 2.91 | nothing |
@@ -88,8 +109,9 @@ Turret and gun follow HROT's aim (`VehicleLook`), rotors spin while airborne, da
 
 | # | ask | lean |
 |---|---|---|
-| 1 | ⭐ **TKB types + DIS** for each row you want, the DIS in your reply | SISO kind 1: USVs Surface, UUV + submarines Subsurface (the torpedo kind 2 munition, if a munition); South Korea (country ⚠ yours to look up) for the Type 209; Ukraine (country 260 ⚠ check) for Magura, Sea Baby, Sea Trident, P1-SUN, Chaklun; Russia (222) for Tigr, Su-75, S-400, Orion; Germany (78) Puma; China (45) EQ240; US (225) UH-1Y, V-22, HEMTT, M-ATV; UK (224) Foxhound; the Pelican "other" (0). The subcategories are yours, each its own so no two kits share a DIS |
+| 1 | ⭐ **TKB types + DIS** for each row you want, the DIS in your reply | SISO kind 1: USVs Surface, UUV + submarines Subsurface (the torpedo kind 2 munition, if a munition); South Korea (country ⚠ yours to look up) for the Type 209; Ukraine (country 260 ⚠ check) for Magura, Sea Baby, Sea Trident, P1-SUN, Chaklun; Russia (222) for T-72B3, Tigr, Su-75, S-400, Orion; Germany (78) Puma; China (45) EQ240, Type 054A; US (225) UH-1Y, V-22, HEMTT, M-ATV, FFG-7; UK (224) Foxhound; the Pelican "other" (0). The subcategories are yours, each its own so no two kits share a DIS |
 | 2 | ⭐ the **mass / draught** you simulate for the three USVs | the table's leans; a different mass ⇒ read its water line from the curve, the IG's frame is the same |
 | 3 | the **seats** (UH-1Y, V-22, Pelican, Puma, M-ATV, Tigr, Foxhound) in HROT's order, if HROT carries riders | as the UH-60's: we place each rider by HROT's seat index |
 | 4 | the P1-SUN's attitude and the Chaklun / P1-SUN / generic-submarine real sizes | as ③, ②b |
 | 5 | the torpedo: a munition (its munition type id) or an entity (a TKB type) | munition — HROT's weapons fire munitions; the kit is there if not |
+| 6 | the munition type ids for the Harpoon and the Angel Arrow; the T-72B3's DIS (its own, or your T-72's) | ②d, ④ |
