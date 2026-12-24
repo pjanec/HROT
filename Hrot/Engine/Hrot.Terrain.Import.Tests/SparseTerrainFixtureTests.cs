@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -6,6 +6,7 @@ using System.Numerics;
 using Fdp.Toolkit.Navigation;
 using Fdp.Toolkit.Navigation.Recast;
 using Fdp.Toolkit.Terrain;
+using Hrot.Terrain.InputSet;
 using Hrot.Tools.TerrainSynth;
 using Xunit;
 using Xunit.Abstractions;
@@ -109,23 +110,200 @@ public sealed class SparseTerrainFixtureTests
         finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
     }
 
+    // ── CE-5095 (B4 ③ ④) — the IMPORTER on a layout set ────────────────────────────────────────
+
+    private static TerrainHeightGrid Store(string folder, string file)
+    {
+        using var f = File.OpenRead(Path.Combine(folder, file));
+        return TerrainHeightGrid.ReadStore(f, file);
+    }
+
     /// <summary>
-    /// ⭐ CE-5095 (B4 ①) — the generated land-mini SET (one set with a layout) passes the input-set checks, and the importer refuses it LOUDLY, naming the missing
-    /// step, until B4 ③ — never a crash on its absent top-level heights. 🔴 Red-proof: no refusal ⇒ a file-not-found deep in a stage.
+    /// ⭐ The generated land-mini SET (one set with a layout) imports and loads: two 1 m insets and the 20 m outer, a v2 world with no top-level heightGrid. A
+    /// building no inset holds with its pad (the 10 hamlet houses and the one straddling the village's edge) is counted, not written; so is the river bridge.
+    /// 🔴 Red-proof: the building filter removed ⇒ 19 buildings written and none counted.
     /// </summary>
     [Fact]
-    public async System.Threading.Tasks.Task ALayoutSet_IsRefusedByTheImporter_NamingTheMissingStep()
+    public async System.Threading.Tasks.Task CE5095_TheLandMiniSet_Imports_AsInsetsAndAnOuter()
     {
-        string root = Path.Combine(Path.GetTempPath(), "sparse-set-" + Guid.NewGuid().ToString("N"));
-        try
+        using var env = new Env();
+        string set = Path.Combine(env.Root, "set");
+        Assert.Empty(SparseLandMiniSynth.Write(set, TextWriter.Null));
+        var imp = env.Importer();
+        string folder = await imp.ImportAsync(set, "land-mini", false, null, default);
+        var rep = imp.LastReport!;
+        var w = Env.Load(folder, "land-mini");
+
+        Assert.Equal(new[] { "village", "farm" }, w.Insets.Select(i => i.Name).ToArray());
+        Assert.All(w.Insets, i => Assert.Equal(1f, i.Cell));
+        Assert.Equal(20f, w.Outer!.Grid.CellSize);
+        Assert.False(File.Exists(Path.Combine(folder, "land-mini.heights")), "a sparse terrain has no dense store");
+        // the village is 1 × 1 km at input (2500, -500); local = input + 4000
+        Assert.Equal(new Vector2(6500, 3500), w.Insets[0].Min); Assert.Equal(new Vector2(7500, 4500), w.Insets[0].Max);
+        Assert.Equal(11, rep.BuildingsOutsideInsets);
+        Assert.Equal(8, rep.BuildingsSolid);
+        if (imp.LastReport!.NetPointsElevated > 0) { Assert.Equal(1, rep.BridgesOutsideInsets); Assert.Equal(0, rep.Bridges); }
+        Assert.InRange(rep.OutputBytes, 1, 40_000_000);
+    }
+
+    /// <summary>
+    /// ⭐⭐ §17's B4 ③ gate — the inset store IS today's import over its rectangle: the village part as a DENSE set of its own (the same heights, roads, buildings,
+    /// water, woods) imports to the same posts. ⚠ Away from the edge (30 m): what straddles it (the road leaving west, the house on the edge) is clamped at the
+    /// dense set's edge and at the inset's ring edge — different places.
+    /// 🔴 Red-proof: the crop one post off, or the pads skipped on an inset's grid.
+    /// </summary>
+    [Fact]
+    public async System.Threading.Tasks.Task CE5095_TheVillageInsetStore_IsTheDenseImportOfTheVillage()
+    {
+        using var env = new Env();
+        string set = Path.Combine(env.Root, "set");
+        Assert.Empty(SparseLandMiniSynth.Write(set, TextWriter.Null));
+        var imp = env.Importer();
+        string sparse = await imp.ImportAsync(set, "land-mini", false, null, default);
+        int sparsePads = imp.LastReport!.Pads;
+
+        // the same set cut down to the village: its heights part as the set's heights, its bounds as the set's
+        string dense = Path.Combine(env.Root, "village-set");
+        foreach (var file in Directory.EnumerateFiles(set, "*", SearchOption.AllDirectories))
         {
-            string set = Path.Combine(root, "set");
-            SparseLandMiniSynth.Write(set, TextWriter.Null);
-            Assert.Empty(Hrot.Terrain.InputSet.InputSetChecks.Check(set));
-            var imp = new TerrainImporter(Path.Combine(root, "terrains"));
-            var e = await Assert.ThrowsAsync<NotSupportedException>(() => imp.ImportAsync(set, "land-mini", false, null, default));
-            Assert.Contains("B4 step 3", e.Message);
+            string rel = Path.GetRelativePath(set, file).Replace('\\', '/');
+            if (rel == InputSetLayout.Manifest || rel.StartsWith("outer/", StringComparison.Ordinal) || rel.StartsWith("insets/farm/", StringComparison.Ordinal)) continue;
+            rel = rel.Replace("insets/village/heights/", InputSetLayout.HeightsDir + "/");
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(dense, rel))!);
+            File.Copy(file, Path.Combine(dense, rel));
         }
-        finally { try { Directory.Delete(root, true); } catch (IOException) { } }
+        var m = InputSetReader.Open(set).Manifest;
+        Manifest.Write(dense, new ManifestHead("village", m.Frame, SparseLandMiniSynth.InsetMinX, SparseLandMiniSynth.InsetMinY,
+                                               SparseLandMiniSynth.InsetMaxX, SparseLandMiniSynth.InsetMaxY), "generator", w => w.WriteString("name", "village"));
+        Assert.Empty(InputSetChecks.Check(dense));
+        string one = await imp.ImportAsync(dense, "village", false, null, default);
+        Assert.True(sparsePads >= 8 && imp.LastReport!.Pads >= 8, "both cut the village's pads");
+
+        TerrainHeightGrid a = Store(sparse, "land-mini.village.heights"), d = Store(one, "village.heights");
+        Assert.Equal((d.Cols, d.Rows, d.CellSize), (a.Cols, a.Rows, a.CellSize));
+        const int Edge = 30;
+        int differ = 0; float worst = 0;
+        for (int r = Edge; r < d.Rows - Edge; r++)
+            for (int c = Edge; c < d.Cols - Edge; c++)
+            {
+                float gap = MathF.Abs(a[c, r] - d[c, r]);
+                worst = MathF.Max(worst, gap);
+                if (gap > 1e-3f) differ++;
+            }
+        Assert.True(differ == 0, $"{differ} posts differ, the worst by {worst:0.000} m");
+        // and the stages did change the ground there (the roads, the pads): the rail compares carved ground, not the source twice
+        float changed = 0;
+        for (int r = Edge; r < d.Rows - Edge; r += 2)
+            for (int c = Edge; c < d.Cols - Edge; c += 2)
+                changed = MathF.Max(changed, MathF.Abs(a[c, r] - SparseLandMiniSynth.Height(SparseLandMiniSynth.InsetMinX + c, SparseLandMiniSynth.InsetMinY + r)));
+        Assert.True(changed > 0.1f, $"the carved ground differs from the source by {changed:0.000} m at most");
+    }
+
+    /// <summary>
+    /// A small sparse set whose parts DISAGREE on purpose, so each rule shows: the outer's source is flat at 10, the inset's (±100 m, ring 100 m) flat at 15 with
+    /// a 5 m valley a bridge spans at y 60 and a small bump no outer post sees; a pond in the inset, a 50 m river out on the outer, and a road along y 0 through both.
+    /// </summary>
+    private static string WriteStepSet(string dir)
+    {
+        var frame = new UtmFrame(33, false, 500000, 5550000);
+        var layout = new SetLayout(new LayoutPart(-400, -400, 400, 400, 20, InputSetLayout.OuterHeights), 100,
+                                   new[] { new LayoutInset("a", -100, -100, 100, 100, 1, InputSetLayout.InsetHeights("a")) });
+        void Heights(string part, double min, double cell, int n, Func<double, double, float> z)
+        {
+            using var hw = new HeightsWriter(Path.Combine(dir, part), new HeightsInfo(min, min, cell, n, n, frame));
+            var row = new float[n];
+            for (int r = 0; r < n; r++)
+            {
+                for (int c = 0; c < n; c++) row[c] = z(min + c * cell, min + (n - 1 - r) * cell);
+                hw.WriteRow(row);
+            }
+        }
+        Heights(layout.Outer.Heights, -400, 20, 41, (x, y) => 10f);
+        Heights(layout.Insets[0].Heights, -200, 1, 401, (x, y) => y is > 40 and < 80 ? (float)(15 - 5 * Math.Max(0, 1 - Math.Abs(x) / 25))
+                                        : x is > 44 and < 56 && y is > -16 and < -4 ? 16f : 15f);   // a bump between the outer's posts
+        GeoJsonWriter.WriteBuildings(Path.Combine(dir, InputSetLayout.Buildings), new List<Building>());
+        GeoJsonWriter.WriteUnassigned(Path.Combine(dir, InputSetLayout.Unassigned), new List<Opening>());
+        TreesCsv.Write(Path.Combine(dir, InputSetLayout.Trees), new List<(double, double, double)>());
+        GeoJsonWriter.WriteWalls(Path.Combine(dir, InputSetLayout.Walls), new List<WallFeature>(), "none");
+        AreaFeature Area(string kind, double x0, double y0, double x1, double y1, double level, double depth, double slope)
+            => new(new (double, double)[] { (x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0) }, kind) { Level = level, Depth = depth, Slope = slope };
+        GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Water), new List<AreaFeature>
+        {
+            Area("pond", -60, -60, -30, -30, 14, 2, 1),
+            Area("river", 280, -400, 330, 400, 9.5, 3, 0.25),
+        });
+        Directory.CreateDirectory(Path.Combine(dir, "roads"));
+        File.WriteAllText(Path.Combine(dir, InputSetLayout.RoadsNet),
+            "<net version=\"1.20\"><location netOffset=\"0,0\"/>"
+          + "<edge id=\"road\"><lane id=\"road_0\" index=\"0\" width=\"3.2\" shape=\"-400,0 -50,0 0,0 200,0 400,0\"/></edge>"
+          + "<edge id=\"br\"><lane id=\"br_0\" index=\"0\" width=\"3.2\" shape=\"-60,60 0,60 60,60\"/><param key=\"bridge\" value=\"yes\"/><param key=\"layer\" value=\"1\"/></edge>"
+          + "<edge id=\"tun\"><lane id=\"tun_0\" index=\"0\" width=\"3.2\" shape=\"30,-10 50,-10 70,-10\"/><param key=\"tunnel\" value=\"yes\"/></edge></net>\n");
+        Manifest.Write(dir, new ManifestHead("step", frame, -400, -400, 400, 400) { Layout = layout }, "generator", w => w.WriteString("name", "step"));
+        return dir;
+    }
+
+    /// <summary>
+    /// ⭐⭐ §12, B4 ④ — the OUTER store's posts: under the inset the CARVED fine ground (the pond's bed too), across the ring from that to the outer's source
+    /// with the distance, beyond it the source; a river on the outer is carved to its bed, the road across it stays. The inset store is cropped to its bounds.
+    /// 🔴 Red-proof: no lerp in the ring ⇒ a 5 m step at the inset's edge; the outer's water carve skipped ⇒ the river is dry.
+    /// </summary>
+    [Fact]
+    public async System.Threading.Tasks.Task CE5095_TheOuterStore_IsTheCarvedInset_TheRing_AndItsOwnWater()
+    {
+        using var env = new Env();
+        string set = WriteStepSet(Path.Combine(env.Root, "set"));
+        Assert.Empty(InputSetChecks.Check(set));
+        var imp = env.Importer();
+        string folder = await imp.ImportAsync(set, "step", false, null, default);
+        var inset = Store(folder, "step.a.heights");
+        var outer = Store(folder, "step.outer.heights");
+        Assert.Equal((201, 201, new Vector2(300, 300)), (inset.Cols, inset.Rows, inset.Origin));   // local = input + 400
+        Assert.Equal((41, 41, 20f), (outer.Cols, outer.Rows, outer.CellSize));
+        float Outer(double x, double y) => outer[(int)(x + 400) / 20, (int)(y + 400) / 20];
+
+        // under the inset: the carved fine ground, at every outer post
+        for (int y = -100; y <= 100; y += 20)
+            for (int x = -100; x <= 100; x += 20)
+                Assert.Equal(inset.Sample(x + 400, y + 400), Outer(x, y), 3);
+        Assert.InRange(Outer(-40, -40), 11.9f, 12.1f);                  // the pond's bed: level 14 − 2
+        // the ring: carved (15) → the source (10) with the distance from the inset's bounds
+        Assert.Equal(13f, Outer(140, -80), 3);                         // 40 m out
+        Assert.Equal(15f - 5f * MathF.Sqrt(2) * 60 / 100, Outer(160, 160), 3);
+        Assert.Equal(10f, Outer(220, -80), 3);                         // beyond the ring
+        // the river on the outer: its bed, but the road across it is kept
+        Assert.Equal(6.5f, Outer(300, 100), 3);                        // level 9.5 − 3
+        Assert.Equal(10f, Outer(300, 0), 3);
+        // the composed ground steps nowhere from the inset out across the seam and the ring: the ring slopes 0.1 m per 2 m, the runtime's one-cell seam blend
+        // at most doubles that (0.2); an unblended 5 m between the parts would be 0.5 per 2 m
+        var w = Env.Load(folder, "step");
+        for (float x = 80; x < 240; x += 2)
+            Assert.True(MathF.Abs(w.GroundHeightAt(x + 402, 320) - w.GroundHeightAt(x + 400, 320)) <= 0.21f, $"a step at x {x}");
+        Assert.Equal(6.5f, w.GroundHeightAt(700, 500), 2);
+    }
+
+    /// <summary>
+    /// ⭐ The deck inside the inset is written, and the net's heights come from the COMPOSED ground (insets, seam, outer — the runtime's own function): the road's
+    /// points take the inset's 15 inside it and the outer's 10 far out; the bridge's lane stays up over the valley.
+    /// 🔴 Red-proof: the composed sampler replaced by the outer grid's own ⇒ the lane over the bump at 15, not 16.
+    /// </summary>
+    [Fact]
+    public async System.Threading.Tasks.Task CE5095_TheNetAndTheDeck_StandOnTheComposedGround()
+    {
+        using var env = new Env();
+        var imp = env.Importer();
+        string folder = await imp.ImportAsync(WriteStepSet(Path.Combine(env.Root, "set")), "step", false, null, default);
+        Assert.Equal((1, 0), (imp.LastReport!.Bridges, imp.LastReport.BridgesOutsideInsets));
+        Assert.Contains("osm-bridge/br", File.ReadAllText(Path.Combine(folder, "step.world.geojson")));
+        var z = new System.Collections.Generic.Dictionary<(int, int), float>();
+        foreach (var lane in System.Xml.Linq.XDocument.Load(Path.Combine(folder, "step.net.xml")).Descendants("lane"))
+            foreach (var p in ((string)lane.Attribute("shape")!).Split(' '))
+            {
+                var v = p.Split(',').Select(t => float.Parse(t, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+                z[((int)MathF.Round(v[0]), (int)MathF.Round(v[1]))] = v[2];
+            }
+        Assert.Equal(15f, z[(-50, 0)], 2);
+        Assert.Equal(10f, z[(400, 0)], 2);
+        Assert.Equal(16f, z[(50, -10)], 2);                             // the inset's own ground (not the outer's 20 m posts)
+        Assert.InRange(z[(0, 60)], 14f, 15.1f);                         // on the deck, not down in the valley (10)
     }
 }

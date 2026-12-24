@@ -38,14 +38,8 @@ internal static class WaterBedCarver
 
     public static List<WorldWater> Carve(PostGrid posts, IReadOnlyList<WorldWater> water, bool[]? roadLock, ImportReport rep)
     {
-        var merged = Merge(water, rep);
         var ground = posts.Sampler();   // the final dry ground, before the carve (a copy)
-        var levels = new List<WorldWater>(merged.Count);
-        foreach (var body in merged) levels.Add(body with { Level = LevelOf(body, ground) });   // ALL levels first: a carve never moves another body's bank
-        // ⭐ CE-5069 — one water, one level: the members of a group take the level of its largest (the first member Merge emits)
-        for (int i = 0; i < levels.Count; i++)
-            if (levels[i].Group >= 0 && !float.IsFinite(merged[i].Level))
-                levels[i] = levels[i] with { Level = levels.First(l => l.Group == levels[i].Group).Level };
+        var levels = Levelled(water, ground.Sample, rep);   // ALL levels first: a carve never moves another body's bank
         // ⭐ CE-13127 (§9g) — every post inside ANY water: where two bodies share an edge (a river's mouth on the sea, a channel into a lake) the water goes ON
         //   — the distance to the shore and the 1 : 1 limit at the edge are measured to the LAND, never to the neighbour's water (📐 coast: a 0.7 m bar
         //   between a 2.5 m channel and a 3 m river, 1.3 m at the river's mouth — no boat path left the sea)
@@ -60,6 +54,22 @@ internal static class WaterBedCarver
             rep.WaterPostsCarved += CarveOne(posts, body, roadLock, anyWater, b, levels.Count);
         }
         rep.WaterBodies = levels.Count;
+        return levels;
+    }
+
+    /// <summary>
+    /// ⭐ One body per water (<see cref="Merge"/>), each with its still level taken from <paramref name="ground"/>. A body that already has its level keeps it, so
+    /// <see cref="Carve"/> over another grid gives the same water (<c>CE-5095</c>: a sparse import takes the levels once, for all its grids).
+    /// </summary>
+    internal static List<WorldWater> Levelled(IReadOnlyList<WorldWater> water, Func<float, float, float> ground, ImportReport rep)
+    {
+        var merged = Merge(water, rep);
+        var levels = new List<WorldWater>(merged.Count);
+        foreach (var body in merged) levels.Add(body with { Level = LevelOf(body, ground) });
+        // ⭐ CE-5069 — one water, one level: the members of a group take the level of its largest (the first member Merge emits)
+        for (int i = 0; i < levels.Count; i++)
+            if (levels[i].Group >= 0 && !float.IsFinite(merged[i].Level))
+                levels[i] = levels[i] with { Level = levels.First(l => l.Group == levels[i].Group).Level };
         return levels;
     }
 
@@ -113,13 +123,13 @@ internal static class WaterBedCarver
     }
 
     /// <summary>The still level: an authored one, else the sea at 0 m, else the lowest bank (the ring's vertices on the ground) − 0.15 m.</summary>
-    internal static float LevelOf(WorldWater body, TerrainHeightGrid ground)
+    internal static float LevelOf(WorldWater body, Func<float, float, float> ground)
     {
         if (float.IsFinite(body.Level)) return body.Level;
         if (body.Kind == WaterBed.Sea) return 0f;
         if (body.Ring.Count < 3) return float.NaN;
         float level = float.MaxValue;
-        foreach (var (x, y) in body.Ring) level = MathF.Min(level, ground.Sample((float)x, (float)y));
+        foreach (var (x, y) in body.Ring) level = MathF.Min(level, ground((float)x, (float)y));
         return level - TerrainWater.BelowBank;
     }
 

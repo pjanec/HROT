@@ -946,3 +946,30 @@ chamfer distances are metres (step = cell). `EntranceSteps`, `Bridges`, `PierPla
 addresses posts. ⚠ For ③: `WetThreshold`'s "≥ 20 interior posts" is still a post COUNT (coarser cells sample fewer), and `Resample` still resamples the
 manifest bounds at 1 m. Proof: 9 input sets (synth, OSM fixture, the committed `front-line`, `village-street`, `coast`, `airfield`, `vltava-reach`,
 `te-osm-bridge`, `Stechovice`) import byte-identical before and after. Rails: `PostGridTests`.
+
+**B4 ③④ as-built `2026-12-24` (CE-5095) — the importer takes a LAYOUT set.**
+
+```mermaid
+graph TD
+  I["TerrainImporter.Import (one per set)"] -->|no layout| D["DenseGround: 1 grid"]
+  I -->|layout| S["SparseGroundOf: a grid per inset, bounds + ringM"]
+  D --> G["GroundStages: per grid corridors → pads → entrance steps → bridge plan,<br/>then brook cut + one level per body, then the water bed per grid"]
+  S --> G
+  S --> IS["inset store = grid cropped to the bounds"]
+  S --> O["outer store: carved inset under it, ring lerp, outer source; water carve, ring and road posts locked"]
+  S --> C["Composed: ground-only v2 world → TerrainWorldParser → GroundHeightAt"]
+  C --> R["common: deck parts, piers, net re-elevation, world file, terrain.json, navmesh prefill"]
+  D --> R
+```
+*Caption: one stage sequence, two callers; everything after the ground is one path.*
+
+- Terrain-local = the OUTER bounds' south-west corner (equal to the manifest's bounds in land-mini). Water levels are taken once, from the first inset (ring included)
+  that covers each ring vertex, else the outer source. `ImportReport` gains `Insets`, `BuildingsOutsideInsets`, `BridgesOutsideInsets`. The dense path's output is
+  byte-identical (the same 9 sets), so `TerrainImporter.Revision` is unchanged.
+- A source finer than half the cell is box-meaned (`HeightStage.Resample`).
+- ⏳ **Open against D8 (approved, R-5077):** a deck no inset holds is NOT written — only counted; land-mini's river bridge is one. The net's lanes there take the ground.
+- ⏳ **Open:** §15's narrow road on the outer (posts under a corridor take the LEVELLED height) — corridor outlines only keep water off road posts; B4 ⑤ (the
+  `steepest` byte) and ⑦ (the coastal sea polygon); `WetThreshold`'s 20-post interior is a count, so a narrow river on the outer takes the median rule.
+- ⚠ Each inset's corridors read heights clamped at its ring edge; the outer 30 m of a ring can differ from a dense import.
+
+Rails: `SparseTerrainFixtureTests` (land-mini imports; the village store equals a dense import of the village, 30 m in from the edge; the outer's posts; net and deck).
