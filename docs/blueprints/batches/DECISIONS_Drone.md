@@ -13,7 +13,21 @@ related-designs:
 
 ## 5. `CE-8332` — a CGF brain has no spatial hash, so its optic sees through bodies. Give the brain the hash, move the trace, or make it fail loudly?
 
-**Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-23`, merged tree `3f65408102`. The root cause is VERIFIED, so this is only about which fix.**
+✅ **DECIDED `2026-12-24` by the user — NONE OF MY OPTIONS: the BRAIN MUST NOT TRACE SIGHT AT ALL.** 🔒 User, `2026-12-24`: *"brain shoudl not trace any sight, he needs to use EQS/sensor queries. only muscle has the necessary data structures"*.
+
+⇒ ⛔ **option A is WRONG and must not be built** — composing the spatial hash onto a brain would entrench the thing the ruling forbids (a brain doing its own sight tracing), and buy it with a per-frame cost on every CGF node. ⛔ C (loud failure as the fix) is likewise not the answer, though its *loud* part survives as a guard. ⭐ **B was closest but understated it**: it is not that this ONE trace should move, it is that **a brain has no business calling `SightTrace` for anything** — the data lives on the muscle by design.
+
+### What the ruling means concretely (so the owner does not re-derive it)
+
+| | |
+|---|---|
+| ⛔ the defect, restated | `Engagement.SeenFromOptic` (FC-6) runs on the BRAIN and calls `SightTrace`, whose body step needs `SpatialGridData` — built only by `SpatialHashSystem` inside `GroundKinematicsModule`, constructed in exactly ONE place: `SimHostCoreLogicPack.cs:131` (the muscle). ⇒ the brain traces terrain only and reports sight THROUGH a man |
+| ⭐ the surface the brain SHOULD read | **`ActiveSensorTracks`** — and it is already the brain's by ownership: `HrotOwnershipGroups.cs:51` sets its bit in the **brain** group. It is filled by `ActiveSensorTracksUpdateSystem` from perception events, and the behaviour layer already reads it this way (`StandardInputs.cs:377,402`) |
+| ⭐ the EQS half | the spatial/EQS tests live in `FDP/Toolkits/Fdp.Toolkits/Spatial/Eqs/` (e.g. `AliveFilterTest`) — the existing query surface a brain is meant to ask through |
+| ⚠ what still needs deciding by the owner | whether `SeenFromOptic`'s answer becomes a sensor track the muscle publishes, or an EQS query the brain issues — the ruling fixes the DIRECTION, not that detail |
+| ⭐ keep from option C regardless | **`SightTrace` should refuse when `SpatialGridData` is absent** rather than silently answering "visible". The silent wrong answer is what let this sit since `2026-12-05`, and a guard makes the forbidden call impossible to make by accident |
+
+**Status: ✅ ANSWERED — the direction is ruled; the build is behaviors' / the perception owner's, not drone's.** ⛔ drone builds nothing here.
 
 ### Measured
 
