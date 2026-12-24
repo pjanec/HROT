@@ -2341,3 +2341,74 @@ inventing one. ⛔ **But it must not be mistaken for a fix of `CE-14032`** — t
 | does the sensor ANSWER? | `EqsCognitiveBuffer.IsReady` on the child — ⛔ if it never readies, `Choose` returns `Running` for ever and no spot is ever considered |
 
 ⚠ **That last row is the one I have never checked**, and it would present exactly as ui described: *"it asks again forever."*
+
+## 66. ⛔⛔⛔ TWO INSTRUMENTS DISAGREE — **and that puts §61 and §62 in doubt** *(`2026-12-24`, aero)*
+
+### 66.1 The contradiction, in one scenario, at one moment
+
+```
+the harness probe   "it HAS a running behaviour at the end (BehaviorState.ActiveBehaviorHash != 0)"   ✅ PASS
+the API at t 200    {"hasBrain": false, "note": "No BehaviorState on this entity."}                   ⛔
+                    CoverClaim: null
+                    pos (1249.3, 885.6, 137.3)   ← EXACTLY where ui said it hovers: "(1250, 885, 137)"
+```
+
+🔒 **Both cannot be true.** ⭐ The position is a perfect match for ui's walk, so the RUN is faithful — ⛔ it is the two READINGS that disagree.
+
+### 66.2 ⚠⚠ What it puts in doubt — my own best-supported findings
+
+| at risk | why |
+|---|---|
+| ⛔ **§61** *"the jet has a running behaviour, the helo does not"* | that rested ENTIRELY on this probe shape. ⚠ **If an `on:field` row against a MISSING component passes `!=` vacuously, the jet's PASS is vacuous too** — and the whole jet/helo distinction evaporates |
+| ⛔ **§62** *"two different defects"* | it was built on §61's split |
+| ⚠ **but the two helos gave DIFFERENT verdicts on the same row** | `…-returns-after-she-moved` **FAILED** it, `…-plan-authored-return` **PASSED** it ⇒ ⛔ a uniformly vacuous row cannot do that. ⇒ **something real differs, or the row's semantics depend on the component being present at all** |
+
+### 66.3 ⭐ The resolution, before ANY further conclusion
+
+| ⭐ step | |
+|---|---|
+| **①** | ⭐⭐⭐ **settle the row's semantics**: what does an `on:field` `!=` row do when the component is ABSENT — pass, fail, or error? ⛔ Read `ScenarioVerification`; ⚠ **do not infer it from these two runs** |
+| **②** | ⭐ **then re-read §61 and §62** and mark whatever does not survive |
+| **③** | ⚠ **and check whether `/entities/{id}/brain` and the harness read the SAME world** — the runbook warns the HTTP API addresses ONE node |
+
+⛔⛔ **Until ① is done, no conclusion in §61 or §62 may be quoted**, including in notes to other lanes. ⚠ ui has §62's *"two defects"* in their hands already;
+**if it falls, they must be told.**
+
+### 66.4 The honest note
+
+⭐ This is the **seventh** account on this row to be put in doubt today — ⛔ but it is the first time the DOUBT is about **my instrument rather than my reasoning**.
+🔒 That is worse, because every conclusion drawn with that instrument inherits it. ⇒ **the instrument gets checked before the row goes any further.**
+
+## 67. ✅ §66 RESOLVED — **the HARNESS is sound; the API reading is the doubtful one** *(`2026-12-24`, aero)*
+
+### 67.1 The semantics, read rather than inferred
+
+```csharp
+// ScenarioVerification.Compare, line 1810
+if (value is null) return op == "==" && want is null;
+```
+
+🔒 **An absent field makes `!=` return FALSE.** ⇒ ⭐ **a `!=` row against a MISSING component FAILS — it never passes vacuously.**
+
+### 67.2 ⭐ So it is the opposite of what I feared
+
+| | verdict |
+|---|---|
+| ✅ **§61 SURVIVES** — *the jet has a running behaviour, the helicopter does not* | the jet's PASS means it genuinely holds `BehaviorState.ActiveBehaviorHash != 0`; a missing component could not have produced it |
+| ✅ **§62 SURVIVES** — *two different defects* | it rests on §61 |
+| ⛔ **§58 and §59 are the DOUBTFUL ones** | both were drawn from **`GET /entities/{id}/brain`**, the instrument that now disagrees with a verified-sound harness on the same entity at the same moment |
+
+⚠ **And that matters for the live row**: §58 concluded *"the helo has no brain"* from `/brain`, and §59 killed it using `/brain` on the green scenario.
+⇒ 🔒 **Both were built on the weaker instrument. The harness says the plan-authored helicopter DOES have a running behaviour** — which is also what **ui observed
+in the editor** (*"its brain reported `doing: ReturnToBase` for 100 s+"*). ⭐ **Two independent sources agree against the API.**
+
+### 67.3 ⚠ What is probably wrong with `/entities/{id}/brain`
+
+⭐ The runbook's own warning: **the HTTP API addresses ONE node**. ⚠ A brain lives on the node that runs it; a reader on another node sees no `BehaviorState`.
+⛔ **Not measured here** — recorded as the likely explanation, and as a caution for every lane that uses that endpoint.
+
+### 67.4 🔒 The standing instruction this leaves
+
+⭐⭐⭐ **Where the harness and the API disagree, believe the HARNESS** — its comparison semantics are now read and sound, it proves its run actually ran
+(`steps`, `simEnd`), and on this row it agreed with a human watching the product while the API did not. ⛔ **The API is for what a scenario cannot express, and a
+lone API reading is not evidence enough to overturn a scenario row.**

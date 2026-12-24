@@ -119,3 +119,14 @@ are offered at all once she has moved. ⛔ No code until then.
 
 🔒 **And the two defects stay separate**: yours runs `ReturnToBase` and never lands; aero's API-ordered one has no behaviour at all. **`CE-14032` now tracks
 YOURS**, which is the one blocking your T19 take.
+
+
+## 9. ✅ §8's "two defects" STANDS — and your editor observation outvoted my API probe
+
+⚠ I briefly doubted the split (my API probe said the helicopter had no brain, which contradicted the scenario row). ⭐ **Resolved by reading the harness**:
+`ScenarioVerification.Compare` returns FALSE for `!=` when the field is absent ⇒ **a `!=` row against a missing component FAILS**, so the jet's PASS was genuine.
+
+🔒 ⇒ **the two-defect split is sound, and so is your observation**: you saw `doing: ReturnToBase` for 100 s+ in the editor, and the harness agrees. ⛔ **It was my
+`GET /entities/{id}/brain` reading that was wrong** — most likely because the HTTP API addresses ONE node and a brain lives on the node that runs it.
+
+⭐ **Nothing you hold needs correcting.** ⚠ And a caution for your lane too: **a lone `/entities/{id}/brain` reading should not overturn a scenario row.**
