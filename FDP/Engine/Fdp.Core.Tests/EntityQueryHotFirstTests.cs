@@ -12,15 +12,11 @@ namespace Fdp.Tests
     /// </summary>
     public class EntityQueryHotFirstTests
     {
+        // ⭐ CE-16024 — PRODUCTION components (SimTransform / SimVelocity / EpisodeTag), not fixtures:
+        //   a bare `new EntityRepository()`, no systems, and the test needs only three DISTINCT types.
         // Component types with IDs in the upper range to prove 512-component expansion.
-        [ComponentId(400)]
-        private struct Marker400 { public int Value; }
 
-        [ComponentId(310)]
-        private struct Excluded310 { public int Value; }
 
-        [ComponentId(390)]
-        private struct Parallel390 { public int Value; }
 
         // ---------------------------------------------------------------
         // 1. Include filter with upper-range bit (end-to-end 512 expansion)
@@ -29,16 +25,16 @@ namespace Fdp.Tests
         public void IncludeFilter_UpperRangeBit400_EntityAppearsAndNonMatchDoesNot()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Marker400>();
+            repo.RegisterComponent<SimTransform>();
 
             // Entity A has the component (bit 400 set in hot mask)
             var entityA = repo.CreateEntity();
-            repo.AddComponent(entityA, new Marker400 { Value = 1 });
+            repo.AddComponent(entityA, new SimTransform());
 
             // Entity B does not have the component
             var entityB = repo.CreateEntity();
 
-            var query = repo.Query().With<Marker400>().Build();
+            var query = repo.Query().With<SimTransform>().Build();
 
             var matches = new List<Entity>();
             foreach (var e in query)
@@ -55,16 +51,16 @@ namespace Fdp.Tests
         public void ExcludeFilter_EntityWithExcludedBit_DoesNotAppear()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Excluded310>();
+            repo.RegisterComponent<SimVelocity>();
 
             // Entity with the excluded component must be skipped
             var entityWithExc = repo.CreateEntity();
-            repo.AddComponent(entityWithExc, new Excluded310 { Value = 99 });
+            repo.AddComponent(entityWithExc, new SimVelocity());
 
             // Entity without the excluded component must appear
             var entityWithout = repo.CreateEntity();
 
-            var query = repo.Query().Without<Excluded310>().Build();
+            var query = repo.Query().Without<SimVelocity>().Build();
 
             var matches = new List<Entity>();
             foreach (var e in query)
@@ -81,13 +77,13 @@ namespace Fdp.Tests
         public void DestroyedEntity_NeverAppearsInQuery()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Marker400>();
+            repo.RegisterComponent<SimTransform>();
 
             var entity = repo.CreateEntity();
-            repo.AddComponent(entity, new Marker400 { Value = 1 });
+            repo.AddComponent(entity, new SimTransform());
 
             // Verify entity is found before destroy
-            var query = repo.Query().With<Marker400>().Build();
+            var query = repo.Query().With<SimTransform>().Build();
             Assert.Equal(1, query.Count());
 
             // Destroy: hot mask is zeroed, cold IsActive=false
@@ -110,7 +106,7 @@ namespace Fdp.Tests
         public void ForEachParallel_ResultMatchesSerialForEach()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Parallel390>();
+            repo.RegisterComponent<EpisodeTag>();
 
             int total = 100;
             int withComponent = 0;
@@ -120,12 +116,12 @@ namespace Fdp.Tests
                 var e = repo.CreateEntity();
                 if (i % 3 == 0)
                 {
-                    repo.AddComponent(e, new Parallel390 { Value = i });
+                    repo.AddComponent(e, new EpisodeTag());
                     withComponent++;
                 }
             }
 
-            var query = repo.Query().With<Parallel390>().Build();
+            var query = repo.Query().With<EpisodeTag>().Build();
 
             // Serial results
             var serialResults = new HashSet<int>();
@@ -150,9 +146,9 @@ namespace Fdp.Tests
         public void CountAndAny_EmptyWorld_ZeroAndFalse()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Marker400>();
+            repo.RegisterComponent<SimTransform>();
 
-            var query = repo.Query().With<Marker400>().Build();
+            var query = repo.Query().With<SimTransform>().Build();
 
             Assert.Equal(0, query.Count());
             Assert.False(query.Any());
@@ -162,18 +158,18 @@ namespace Fdp.Tests
         public void CountAndAny_ThreeMatchingEntities()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Marker400>();
+            repo.RegisterComponent<SimTransform>();
 
             for (int i = 0; i < 3; i++)
             {
                 var e = repo.CreateEntity();
-                repo.AddComponent(e, new Marker400 { Value = i });
+                repo.AddComponent(e, new SimTransform());
             }
 
             // Extra entity without component (must not count)
             repo.CreateEntity();
 
-            var query = repo.Query().With<Marker400>().Build();
+            var query = repo.Query().With<SimTransform>().Build();
 
             Assert.Equal(3, query.Count());
             Assert.True(query.Any());

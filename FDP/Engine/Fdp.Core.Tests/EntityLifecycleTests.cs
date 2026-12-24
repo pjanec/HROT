@@ -7,14 +7,8 @@ using System.Runtime.InteropServices;
 
 namespace Fdp.Core.Tests
 {
-    // Mock Components for lifecycle tests
-    [StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
-    [ComponentId(175)]
-    public struct RigidBody { public float Mass; }
-
-    [StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
-    [ComponentId(176)]
-    public struct NetIdentity { public int NetworkId; }
+    // ⭐ CE-16024 — PRODUCTION components (SimTransform / SimVelocity), not fixtures: a bare
+    //   `new EntityRepository()` registers no systems, so nothing acts on them.
 
     public unsafe class EntityLifecycleTests : IDisposable
     {
@@ -24,8 +18,8 @@ namespace Fdp.Core.Tests
         public EntityLifecycleTests()
         {
             _repo = new EntityRepository();
-            _repo.RegisterComponent<RigidBody>();
-            _repo.RegisterComponent<NetIdentity>();
+            _repo.RegisterComponent<SimTransform>();
+            _repo.RegisterComponent<SimVelocity>();
 
             _lifecycleStream = new NativeEventStream<EntityLifecycleEvent>(1024);
             _repo.RegisterLifecycleStream(_lifecycleStream);
