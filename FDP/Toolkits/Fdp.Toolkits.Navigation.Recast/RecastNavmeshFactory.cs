@@ -70,7 +70,10 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory
 
     /// <summary>The movement layers baked from the GROUND (default: infantry + vehicles). ⭐ CE-13092 — <see cref="NavLayerMask.Naval"/> is never baked from the
     /// ground: see <see cref="NavalDraughtM"/>.</summary>
-    public NavLayerMask Layers { get; init; } = NavLayerMask.Infantry | NavLayerMask.Vehicle;
+    /// ⭐ <c>CE-3823</c> — and the boats' layers (<see cref="NavLayerMask.Naval"/>, <see cref="NavLayerMask.Ship"/>, baked from the WATER) only when asked here: the default asks for all four (every
+    /// production host — the editor, SimHost, CGF, the importer's prefill, the overlay compiler — plans boats); a factory asked for <see cref="NavLayerMask.Infantry"/> alone bakes no boat layer.
+    /// ⛔ Was: the boats' layers baked on every bake whenever the world had water, whatever this said (📐 coast: ~2.4 s / ~1 GB per rebuild of an infantry-only factory).
+    public NavLayerMask Layers { get; init; } = NavLayerMask.Infantry | NavLayerMask.Vehicle | NavLayerMask.Naval | NavLayerMask.Ship;
 
     /// <summary>
     /// ⭐⭐ <c>CE-13092</c> (NV-8, 📄 docs/designs/naval/DESIGN_Water_And_Boats.md §3a) — the boats' layer: whenever the world has water, <see cref="NavLayerMask.Naval"/> is baked
@@ -108,6 +111,9 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory
 
     /// <summary>⭐ CE-4393 (N-3) — cancels the bake between tiles.</summary>
     public System.Threading.CancellationToken Cancel { get; init; }
+
+    /// <summary>⭐ <c>CE-3823</c> — what the last bake did for each WATER layer it baked (<see cref="NavLayerMask.Naval"/>, <see cref="NavLayerMask.Ship"/>): tiles, baked, reused (a rail and the log read it).</summary>
+    public IReadOnlyDictionary<NavLayerMask, RecastNavmeshBaker.BakeStats> LastWaterStats { get; private set; } = new Dictionary<NavLayerMask, RecastNavmeshBaker.BakeStats>();
 
     /// <summary>What the last bake did (tiles, fine tiles, baked, from the cache, ms).</summary>
     public RecastNavmeshBaker.BakeStats LastStats { get; private set; }
@@ -243,12 +249,16 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory
         var tileKeys = baker.LastTileKeys; var keys = baker.LastKeys;
         // ⭐⭐ CE-13092 (NV-8) — the boats' layer, from the water's surface (never the ground, which cuts the water out)
         // ⭐ CE-13128 (§9g NB-3) — one layer per DRAUGHT CLASS: the small craft's (Naval) and the ships' (Ship), each from the water at least its draught deep
+        var waterStats = new Dictionary<NavLayerMask, RecastNavmeshBaker.BakeStats>();
         if (Fdp.Toolkit.Terrain.TerrainWater.Of(world).Any)
             foreach (var (layer, draught) in new[] { (NavLayerMask.Naval, NavalDraughtM), (NavLayerMask.Ship, ShipDraughtM) })
             {
-                if (draught <= 0f) continue;
-                var naval = new RecastNavmeshBaker { TileMetres = TileMetres, Cache = TileCache, Seed = seed, Cancel = Cancel };
+                if (draught <= 0f || (Layers & layer) == 0) continue;   // ⭐ CE-3823 — only a layer this factory was asked for
+                // ⭐ CE-3823 — the infantry layer's O-7 A reuse for the water layers too: a tile outside every dirty rectangle is taken by its previous key (the same cache bytes a full bake
+                //   would hit, since its inputs did not change); the previous keys are this factory's own map, which already folds every layer
+                var naval = new RecastNavmeshBaker { TileMetres = TileMetres, Cache = TileCache, Seed = seed, Cancel = Cancel, Previous = same ? _previousKeys : null, Dirty = same ? dirty : null };
                 var wet = naval.Bake(new WaterTileTriangles(world, draught), layer);
+                waterStats[layer] = naval.LastStats;
                 if (wet.TryGetValue(layer, out var navalMesh)) meshes[layer] = navalMesh;
                 var foldedTiles = new Dictionary<long, ulong>(tileKeys);
                 foreach (var (tile, k) in naval.LastTileKeys)
@@ -257,6 +267,7 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory
                 foreach (var (k, v) in naval.LastKeys) allKeys[k] = v;
                 tileKeys = foldedTiles; keys = allKeys;
             }
+        LastWaterStats = waterStats;
         TileCache?.Seal();   // ⭐ CE-3428 (UTM §12.4) — a bake INTO a terrain folder (a prefill cache) leaves it packed; every other cache: no-op
         _lastTileKeys = tileKeys;   // ⭐ CE-4391 S-3 (P3-a)
         _previousKeys = keys; _previousFor = (world.BoundsMin, world.BoundsMax, Layers, TileMetres); long serial = ++BakeSerial;
