@@ -86,8 +86,33 @@ namespace Fdp.Toolkit.Motion
                     model.Manual(ref frame, in repo.GetComponentRO<ManualDrive>(e), deltaTime);
                 else
                     model.Autonomous(ref frame, in intent, deltaTime);
+                MarkAboard(repo, e, terrain);   // ⭐ CE-14006 — inside the Asker scope, so a carrier never boards its own deck
             }
             finally { Fdp.Toolkit.Terrain.TerrainWorld.Asker = before; }
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14006</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §3 SA-R3, §13.2) — an air body that is DOWN on a moving
+        /// building's floor is <see cref="Fdp.Toolkit.Terrain.Aboard"/> it, and <c>CarrySystem</c> then carries it with the ship; one that is
+        /// airborne is not. ⛔ Before, nothing in the air path wrote <c>Aboard</c> — only the walk / drive step did — so a UH-60 on a carrier's
+        /// flight deck stayed at its world point while the ship sailed away (<c>CE-3819</c>).
+        /// <para>⭐ Called HERE, after the model, rather than inside each model: every air class (rotorcraft and fixed wing alike) gets it by
+        /// construction, so shipboard fixed-wing work needs no marker of its own.</para>
+        /// <para>⭐ The body is probed at THE SURFACE UNDER IT, not at its own position — an aircraft's reference point sits on its gear, a
+        /// UH-60's 1.75 m above the deck, against a 5 cm floor tolerance (§13). <c>FlightGround.OnTheGround</c> has just established it is
+        /// within <c>GroundClearanceM</c> of that surface, so the surface IS what it rests on, and no body geometry is needed.</para>
+        /// </summary>
+        private static void MarkAboard(EntityRepository repo, Entity e, Fdp.Toolkit.World.IWorldQuery? terrain)
+        {
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>() || !repo.HasComponent<SimTransform>(e)) return;
+            var frames = terrain is Fdp.Toolkit.Terrain.TerrainWorldQuery q ? q.Doors?.Frames : null;
+            if (frames is not { Count: > 0 }) { if (repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(e)) repo.RemoveComponent<Fdp.Toolkit.Terrain.Aboard>(e); return; }
+            ref readonly var tf = ref repo.GetComponentRO<SimTransform>(e);
+            var at = tf.Position.AsVector3;
+            bool down = Fdp.Toolkit.Motion.FlightGround.OnTheGround(repo, e);
+            float surface = terrain?.SurfaceZ(at.X, at.Y, at.Z) ?? at.Z;
+            Fdp.Toolkit.Terrain.AboardMarking.Mark(repo, e, down ? frames : null, new System.Numerics.Vector3(at.X, at.Y, surface),
+                RotorcraftModel.YawOf(tf.Rotation), global::CarKinem.Systems.CarKinematicsSystem.AboardFloorTolerance);
         }
 
         private readonly System.Collections.Generic.List<System.Numerics.Vector3> _indoor = new();

@@ -488,3 +488,40 @@ that is unchanged, for an aircraft it is its lowest ground contact (`BodyGeometr
 
 ⭐ **In `AirMotionSystem.Step`, after the model runs — ONE place, so every air model gets it** (rotorcraft AND fixed wing) rather than each model
 remembering to. That is the "make hosts agree BY CONSTRUCTION" rule, and it is why slice C's fixed wing will need no marker work of its own.
+
+## 14. AS-BUILT — CE-14006, and **CE-3819 is closed** *(`2026-12-24`, aero)*
+
+⭐⭐⭐ **A parked helicopter now rides a sailing carrier.** That was the whole of CE-3819, and slice A's point.
+
+### 14.1 What was built
+
+| | |
+|---|---|
+| ⭐ **`Fdp.Toolkit.Terrain.AboardMarking.Mark`** — NEW, and the ONLY new type in slice A | `CarKinematicsSystem.MarkAboard`'s body lifted out whole. ⛔ Not a copy: the walker's step now CALLS it, so there is one marker for a man on a deck and an aircraft on a deck (ruling 9) |
+| ⭐ **`AirMotionSystem.Step` calls it after the model** | ONE place, so rotorcraft AND fixed wing get it by construction — ⇒ slice C needs no marker work of its own. ⭐ It sits INSIDE the `TerrainWorld.Asker` scope the step already opens (CE-13162), so a carrier never boards its own deck for free |
+| ⛔ **`CarrySystem`: untouched** | exactly as §3 SA-R3 predicted — it already ran after `AirMotionSystem` and already placed by depth |
+
+### 14.2 ⭐ §13's correction, made simpler by CE-14004
+
+§13 said the marker must be given the point the body RESTS on (an aircraft's reference point is 1.75 m above the deck against a 5 cm floor
+tolerance), and proposed reading `BodyGeometryDto.GroundContacts` for it. 📐 **CE-14004's surface reader made that unnecessary:** the body is probed
+at `SurfaceZ(x, y, z)` — the deck under it — and `FlightGround.OnTheGround` has *just* established the body is within `GroundClearanceM` of that
+surface. ⇒ **the surface IS what it rests on, and no body geometry is needed at all.** ⭐ Worth recording as the general shape: the earlier row of a
+slice often removes work from the later one, which is an argument for the slice ORDER, not just its content.
+
+### 14.3 Gates
+
+| gate | command | result |
+|---|---|---|
+| the rail | `--filter CE14006_` | ✅ **1 / 1** — `CarrySystemTests.CE14006_AParkedHelicopterOnASailingCarrier_IsAboardIt_AndRidesIt`: aboard the ship, within **1 cm** of her deck spot every frame for 2 s at 8 m/s, carried 16 m |
+| 🔴 red-proof | the `MarkAboard` call removed from `AirMotionSystem.Step`, touched, rebuilt | ✅ **1 failed / 0 passed** — no marker, no ride |
+| every frame / carry / flight suite | `--filter CarrySystemTests\|FrameRiderTests\|FrameReaderTests\|FramedBuildingTests\|RotorcraftModelTests\|FlightGroundTests\|FrameContactTests` | ✅ **114 / 114** — ⭐ the walker path is unharmed by sharing the marker, which is the risk this row carried |
+
+⚠ **A fixture note:** `Locomotion` lives in `Fdp.Toolkit.Motion`, not `Fdp.Toolkit.Tkb.Domain` (only `LocomotionClass` is in the latter) — the
+compiler caught it, but it is the kind of thing that reads as right.
+
+### 14.4 What slice A does NOT yet do
+
+⛔ **CE-14007** (the hold releases on a deck) is still open: a helicopter that LANDS on a carrier under an Unload hold has not been proved to let its
+passengers out. ⛔ And the scenario rows of §7 (`nv-carrier-heli-ride` and friends) are not written — the rails prove the mechanism, R-4277 still
+wants the scenarios before the feature counts as working.
