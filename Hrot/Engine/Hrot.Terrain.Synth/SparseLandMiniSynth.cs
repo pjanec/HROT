@@ -79,10 +79,11 @@ public static class SparseLandMiniSynth
     /// <summary>The road: west edge → the bridge → the pass → the inset's crossroads; a lane north to the ford.</summary>
     public static IReadOnlyList<(RoadClass Class, IReadOnlyList<(double X, double Y)> Points)> Roads() => new (RoadClass, IReadOnlyList<(double X, double Y)>)[]
     {
-        (RoadClass.Secondary, new (double, double)[] { (-Half + 50, 0), (RiverX(0) - 200, 0), (RiverX(0) + 200, 0), (RidgeX, 0), ((InsetMinX + InsetMaxX) / 2, 0), (InsetMaxX - 20, 0) }),
+        (RoadClass.Secondary, new (double, double)[] { (-Half + 50, 0), (RiverX(0) - 200, 0), (RiverX(0) + 200, 0), (HamletX, 0), (RidgeX, 0), ((InsetMinX + InsetMaxX) / 2, 0), (InsetMaxX - 20, 0) }),
         (RoadClass.Tertiary, new (double, double)[] { ((InsetMinX + InsetMaxX) / 2, InsetMinY + 20), ((InsetMinX + InsetMaxX) / 2, InsetMaxY - 20) }),
         (RoadClass.Unclassified, new (double, double)[] { (RiverX(0) - 400, 0), (RiverX(FordY) - 300, FordY), (RiverX(FordY) + 300, FordY) }),
         (RoadClass.Tertiary, new (double, double)[] { (RidgeX - 600, NotchY), (RidgeX + 600, NotchY) }),   // through the narrow pass
+        (RoadClass.Residential, new (double, double)[] { (HamletX, 0), (HamletX, HamletY + 100), (HamletX, HamletY - 150) }),   // ⭐ the hamlet's street (streets stay open in a coarse town)
     };
 
     /// <summary>⭐ pass 4 — 10 houses in the outer hamlet, 8 in the village round the crossroads, and ONE straddling the village's west edge (CE-5095's
@@ -97,7 +98,7 @@ public static class SparseLandMiniSynth
             foreach (var (x, y) in ring) z = Math.Min(z, Height(x, y));
             list.Add(new Building(id, ring, Math.Round(z, 2), 4, "flat", null, new[] { Math.Round(z, 2) }, Array.Empty<Opening>(), Enterable: false));
         }
-        for (int i = 0; i < 10; i++) House($"hamlet-{i}", HamletX + (i % 5) * 25 - 50, HamletY + (i / 5) * 30 - 15);
+        for (int i = 0; i < 10; i++) House($"hamlet-{i}", HamletX + (i % 2 == 0 ? -15 : 15), HamletY + (i / 2) * 25 - 50);   // ⭐ two rows either side of the hamlet's street
         double vx = (InsetMinX + InsetMaxX) / 2;
         for (int i = 0; i < 8; i++) House($"village-{i}", vx + (i % 4) * 25 - 37.5 + (i % 4 >= 2 ? 30 : -30), (i / 4) * 40 - 20 + (i / 4 == 0 ? -10 : 10));
         House("village-edge", InsetMinX, 200);   // straddles x = InsetMinX

@@ -44,6 +44,13 @@ namespace Fdp.Toolkit.Terrain
     }
 
     /// <summary>
+    /// ⭐⭐ <c>CE-14009</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §3 SA-R6) — a deck layout's RUNWAY as the template declares it: its
+    /// two thresholds in the FRAME's coordinates and its width. ⛔ Not a <see cref="TerrainRunway"/> — the template is shared by every instance of
+    /// it, so the posed runway belongs to a frame and a view (§18.5), never to the template.
+    /// </summary>
+    public readonly record struct FrameRunwayDef(string Label, Vector3 LocalA, Vector3 LocalB, float Width);
+
+    /// <summary>
     /// ⭐⭐ <c>CE-3605</c> (design §7.1, R8) — one template's pieces, EXPANDED ONCE AT THE ORIGIN by the one expander
     /// (<see cref="TerrainBuildingExpander"/> through <see cref="TerrainWorldParser"/>), held as a LOCAL <see cref="TerrainWorld"/>: its prisms,
     /// panels, walkables, stairs, doors and openings, with the world's own spatial indexes in the FRAME's coordinates. ⛔ The pieces never move;
@@ -134,6 +141,17 @@ namespace Fdp.Toolkit.Terrain
         /// </summary>
         public bool PathsAboard { get; private set; }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-14009</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §3 SA-R6, §18.6) — the template's optional top-level
+        /// <c>runway</c>: <c>{"a":[x,y], "b":[x,y], "width":m}</c> in the FRAME's own coordinates, at the template's <c>frameZ</c>. Null when the
+        /// template declares none, which is every template but a flight deck.
+        /// <para>⭐ A STRIP only: a framed runway inherits no pad and no parking spot (<c>CE-14021</c>, §18.6 — the pads are land-airfield sized
+        /// and would hang over a carrier's side).</para>
+        /// <para>⛔ It is the LOCAL definition, not a <see cref="TerrainRunway"/>: the template is shared by every instance of it, so the posed
+        /// runway belongs to a frame and a view (§18.5), never to the template.</para>
+        /// </summary>
+        public FrameRunwayDef? Runway { get; private set; }
+
         public static float FrameZOf(TerrainAssets assets, string template)
         {
             var text = assets.Templates?.Invoke(template);
@@ -160,9 +178,32 @@ namespace Fdp.Toolkit.Terrain
         {
             var local = Expand(assets, template, Extent);
             if (local.Buildings.Count != 1) throw new InvalidOperationException($"Framed building template '{template}' expanded to {local.Buildings.Count} buildings, not one.");
-            var pieces = new FramePieces(template, local) { _assets = assets, PathsAboard = PathsAboardOf(assets, template) };
+            var pieces = new FramePieces(template, local) { _assets = assets, PathsAboard = PathsAboardOf(assets, template),
+                                                            Runway = RunwayOf(assets, template, FrameZOf(assets, template)) };   // ⭐ CE-14009
             pieces.BuildCover();   // ⭐ CE-3627 — with the pieces, so no query builds it
             return pieces;
+        }
+
+        /// <summary>⭐ <c>CE-14009</c> — the template's <c>runway</c>, at <paramref name="frameZ"/>; null when it declares none, or the numbers fail the ONE length / width rule the field uses ashore.</summary>
+        private static FrameRunwayDef? RunwayOf(TerrainAssets assets, string template, float frameZ)
+        {
+            var text = assets.Templates?.Invoke(template);
+            if (string.IsNullOrEmpty(text)) return null;
+            try
+            {
+                if (System.Text.Json.Nodes.JsonNode.Parse(text)?["runway"] is not System.Text.Json.Nodes.JsonObject o) return null;
+                if (Pt(o["a"]) is not Vector2 a || Pt(o["b"]) is not Vector2 b) return null;
+                float w = o["width"] is System.Text.Json.Nodes.JsonValue wv && wv.TryGetValue<float>(out float f) ? f : TerrainRunway.DefaultWidth;
+                if (w < TerrainRunway.MinWidth || Vector2.Distance(a, b) < TerrainRunway.MinLength) return null;
+                return new FrameRunwayDef(template, new Vector3(a.X, a.Y, frameZ), new Vector3(b.X, b.Y, frameZ), w);
+            }
+            catch (System.Text.Json.JsonException) { return null; }
+
+            static Vector2? Pt(System.Text.Json.Nodes.JsonNode? n)
+                => n is System.Text.Json.Nodes.JsonArray arr && arr.Count >= 2
+                   && arr[0] is System.Text.Json.Nodes.JsonValue x && x.TryGetValue<float>(out float px)
+                   && arr[1] is System.Text.Json.Nodes.JsonValue y && y.TryGetValue<float>(out float py)
+                   ? new Vector2(px, py) : null;
         }
 
         private static bool PathsAboardOf(TerrainAssets assets, string template)
@@ -203,6 +244,15 @@ namespace Fdp.Toolkit.Terrain
         public DoorStates? Doors;
         /// <summary>The template's pieces.</summary>
         public FramePieces Pieces;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14008</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §18.5) — the POSED runway of a frame whose layout declares one
+        /// (<see cref="FramePieces.Runway"/>, CE-14009); null for every other frame. ⭐ It lives HERE, in the per-view per-thread table, and NOT in
+        /// the shared <c>TerrainWorld.Runways</c>: those tables are <c>[ThreadStatic]</c>, so one shared mutable runway reposed from several of them
+        /// would be written by several threads at once. ⭐ Made once (while the table keeps this entity) and re-posed on every refill — i.e. exactly
+        /// when a pose changed, never per asker, so the hot path (<c>Airfields.Table</c>, read every frame per air body) allocates nothing.
+        /// </summary>
+        public TerrainRunway? Runway;
 
         /// <summary>The frame's heading (rad, counter-clockwise from the world's +X): where its +X points, level.</summary>
         public readonly float Yaw { get { var x = Vector3.Transform(Vector3.UnitX, Rotation); return MathF.Atan2(x.Y, x.X); } }
@@ -446,6 +496,30 @@ namespace Fdp.Toolkit.Terrain
             p.ArmourBottom = Fdp.Toolkit.Combat.ArmorModel.ArmourFor(platform, Fdp.Toolkit.Combat.Facing.Bottom, Fdp.Toolkit.Combat.Penetrator.Kinetic);
         }
 
+        /// <summary>⭐ <c>CE-14008</c> — this table's POSED framed runways (empty for every view with no flight deck in it); rebuilt in <see cref="Fill"/>.</summary>
+        private TerrainRunway[] _framed = Array.Empty<TerrainRunway>();
+        private int _framedCount;
+        private IReadOnlyList<TerrainRunway>? _combined, _combinedFor;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14008</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §21) — <paramref name="terrain"/>'s runways PLUS this view's
+        /// framed ones, posed where their ships are now.
+        /// <para>⭐ The common case — no flight deck in the view — returns <paramref name="terrain"/>'s own list UNCHANGED, so it costs nothing:
+        /// <c>Airfields.Table</c> is read inside the motion step, every frame per air body.</para>
+        /// <para>⭐ With a deck present, the combined list is built ONCE PER FILL and handed back to every asker after that (keyed on the terrain
+        /// list it was built from, which a world keeps for its life). ⛔ Never per call.</para>
+        /// </summary>
+        public IReadOnlyList<TerrainRunway> RunwaysWith(IReadOnlyList<TerrainRunway> terrain)
+        {
+            if (_framedCount == 0) return terrain;
+            if (_combined != null && ReferenceEquals(_combinedFor, terrain)) return _combined;
+            var list = new List<TerrainRunway>(terrain.Count + _framedCount);
+            for (int i = 0; i < terrain.Count; i++) list.Add(terrain[i]);
+            for (int i = 0; i < _framedCount; i++) list.Add(_framed[i]);
+            _combinedFor = terrain; _combined = list;
+            return list;
+        }
+
         private static FramePoses Fill(FramePoses table, EntityQuery query, ISimulationView view, TerrainAssets assets)
         {
             int n = 0;
@@ -463,6 +537,13 @@ namespace Fdp.Toolkit.Terrain
                 Quaternion q = tr.Rotation;
                 p.Rotation = q.LengthSquared() > 1e-12f ? Quaternion.Normalize(q) : Quaternion.Identity;   // an unset rotation is level
                 p.Inverse = Quaternion.Conjugate(p.Rotation);
+                // ⭐⭐ CE-14008 (§18.5) — the framed runway: made once while this slot keeps this entity, re-posed on every refill
+                if (pieces.Runway is { } def)
+                {
+                    if (p.Runway is not { } made || made.Frame != e) p.Runway = new TerrainRunway(def.Label, e, def.LocalA, def.LocalB, def.Width);
+                    p.Runway!.Repose(in p);
+                }
+                else p.Runway = null;
                 PoseRamp(ref p, view, e, ref table._moving);
                 PoseArmour(ref p, view, e);
                 if (pieces.Local.Doors.Count > 0 || pieces.Local.Panels.Count > 0) table._doored = true;
@@ -471,6 +552,15 @@ namespace Fdp.Toolkit.Terrain
             }
             for (int i = n; i < table.Count; i++) table._poses[i] = default;
             table.Count = n;
+            // ⭐ CE-14008 (§21) — this view's framed runways, gathered once per fill; the combined list is dropped so the next asker rebuilds it
+            int rc = 0;
+            for (int i = 0; i < n; i++) if (table._poses[i].Runway != null) rc++;
+            if (rc > table._framed.Length) table._framed = new TerrainRunway[rc];
+            int w = 0;
+            for (int i = 0; i < n; i++) if (table._poses[i].Runway is { } rw) table._framed[w++] = rw;
+            for (int i = w; i < table._framed.Length; i++) table._framed[i] = null!;
+            table._framedCount = w;
+            table._combined = null; table._combinedFor = null;
             return table;
         }
 

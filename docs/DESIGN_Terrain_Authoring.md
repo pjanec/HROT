@@ -1032,6 +1032,11 @@ Acceptance A: a dirty bake's tile keys equal a full bake's for a moved wall and 
 key). What remains: reading ~105 800 tiles back from the cache (fresh copies, A-1) and the serial assembly (~0.85 s); index + cover ~0.7 s ⇒ a warm block
 move ≈ 5 s end to end.
 
+⭐ **`CE-3828` (backend `2026-12-24`) — an EMPTY tile is reused too.** A tile with no triangles for a layer (for every layer: the open sea; for one: the shore band's water,
+which only infantry has, CE-3824) recorded no key, so A-1's reuse never took it: every dirty rebuild gathered those tiles again (📐 coast ~6 700 tiles — 0.5–0.9 s per layer,
+2.3 s / ~750 MB for all four). Now an empty layer records `RecastNavmeshBaker.EmptyLayerHash` and is reused as still empty (no gather, no cache read; the key map still equals a full
+bake's). 📐 coast after: all four layers 0.07–0.3 s / ~100 MB per rebuild. Rail `DirtyRegionBakeTests.CE3828_*`.
+
 | as built | why |
 |---|---|
 | `RecastNavmeshBaker.Previous` / `Dirty` / `LastKeys`, `BakeStats.Reused`; a tile is clear when its reach `max(margin + 3, FineMarginMetres)` meets no dirty rect | a little wider than the gather margin, so a doorway or fine area at the edge is covered |
