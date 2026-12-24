@@ -745,8 +745,8 @@ namespace Fdp.Toolkit.Terrain
         /// </summary>
         public static float SteepestRoadGrade(TerrainWorld world, in global::CarKinem.Road.RoadNetworkBlob roads, in GroundShape shape, float stepMetres = 2f)
         {
-            if (!roads.Segments.IsCreated || world.Height == null) return 0f;
-            float skirt = SkirtOf(shape, world.Height);
+            if (!roads.Segments.IsCreated || world.InsetUnder(shape.Polygon) is not { } inset) return 0f;   // ⭐ CE-5094 — the inset the shape carves
+            float skirt = SkirtOf(shape, inset.Height);
             var (min, max) = Box(shape.Polygon);
             min -= new Vector2(skirt); max += new Vector2(skirt);
             float steepest = 0f;
@@ -778,8 +778,8 @@ namespace Fdp.Toolkit.Terrain
         /// </summary>
         public static float SteepestRoadGrade(TerrainWorld world, IReadOnlyList<RoadCorridor> roads, in GroundShape shape, float stepMetres = 2f)
         {
-            if (world.Height == null || roads.Count == 0) return 0f;
-            float skirt = SkirtOf(shape, world.Height);
+            if (roads.Count == 0 || world.InsetUnder(shape.Polygon) is not { } inset) return 0f;   // ⭐ CE-5094
+            float skirt = SkirtOf(shape, inset.Height);
             var (min, max) = Box(shape.Polygon);
             min -= new Vector2(skirt); max += new Vector2(skirt);
             float steepest = 0f;

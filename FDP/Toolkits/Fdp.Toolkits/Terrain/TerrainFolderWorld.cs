@@ -41,10 +41,10 @@ namespace Fdp.Toolkit.Terrain
         public static TerrainOverlay ReadOverlay(string overlayFolder, string? terrainName, string? sharedBuildingsRoot = null) => ReadOverlay(overlayFolder, terrainName, sharedBuildingsRoot, groundOf: null);
 
         /// <summary>⭐ CE-5014 — as above, its pieces standing on <paramref name="groundOf"/> (the base's relief the overlay is merged onto). ⭐ A caller that HAS the base passes it.</summary>
-        public static TerrainOverlay ReadOverlay(string overlayFolder, string? terrainName, string? sharedBuildingsRoot, TerrainHeightGrid? groundOf) => ReadOverlay(overlayFolder, terrainName, sharedBuildingsRoot, groundOf, variant: 0);
+        public static TerrainOverlay ReadOverlay(string overlayFolder, string? terrainName, string? sharedBuildingsRoot, TerrainWorld? groundOf) => ReadOverlay(overlayFolder, terrainName, sharedBuildingsRoot, groundOf, variant: 0);
 
         /// <summary>⭐ CE-11071 — as above for the run <paramref name="variant"/>: the features that variant leaves out (<see cref="OverlayPresence"/>) are not part of the world. Variant 0 = everything.</summary>
-        public static TerrainOverlay ReadOverlay(string overlayFolder, string? terrainName, string? sharedBuildingsRoot, TerrainHeightGrid? groundOf, int variant)
+        public static TerrainOverlay ReadOverlay(string overlayFolder, string? terrainName, string? sharedBuildingsRoot, TerrainWorld? groundOf, int variant)
         {
             string folder = Path.GetFullPath(overlayFolder);
             string headerPath = Path.Combine(folder, TerrainOverlayHeader.FileName);

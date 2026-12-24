@@ -76,6 +76,168 @@ flowchart TD
 
 ⇒ ⭐ **The split is checkable by grep** (`new EntityRepository()` vs composing a kernel/node), so the mechanical majority can be done autonomously and the rest surfaced as a named list.
 
+## 4b. ⛔⛔ MEASURED EXCEPTION — **a SCENARIO ROUND-TRIP test may genuinely need a fixture**
+
+📌 **Found converting `ScenarioSaveLoadTests.RoundTrip_SimHost_EntitiesMatchAfterLoad` (`2026-12-24`), and it FAILED LOUDLY — `Expected: 3, Actual: 0`.**
+
+⚠ **My earlier justification was the WRONG QUESTION.** §4 said *"the serializer does not special-case `[BirthCritical]` / `[PerInstanceValue]`"* — measured, and true. ⛔ But the scenario layer special-cases `SimTransform` **BY NAME**: `ComponentJsonPath.FindKey(entity, "SimTransform")` (`ScenarioVariants.cs:213`, `Macros/MacroValidator.cs:214`), `PresetInPlace.cs:70`, `ScenarioProblems.cs:78`. ⇒ an entity whose only component is `SimTransform` does not round-trip the way a plain saved component does.
+
+⇒ ⛔⛔ **`SimTransform` is NOT a universal test vehicle.** It passed in `EditLoadClusterOpHandlerTests` and `EpisodeInjectionTests` (different load paths) and FAILED here — **unpredictable is the worst property a default can have.**
+
+### ⚠ And the search for areplacement found the real constraint
+
+| candidate | why not |
+|---|---|
+| `CoverClaim`, `WeaponAmmo` | `[DataPolicy(NoScenario)]` — **not saved to scenarios at all**, so nothing round-trips |
+| `SimTransform` | saved, but **special-cased by name** by the scenario layer |
+
+⇒ ⭐⭐ **A scenario round-trip test needs a component that is SAVED but carries NO scenario meaning — and that may not exist in production, because a saved production component exists precisely to carry scenario meaning.**
+
+### ⭐ The ruling this adds
+
+> **Scenario round-trip / save-load tests are a DECLARED EXCEPTION CATEGORY**: they may keep a fixture, because the thing they test is "an arbitrary saved component survives", and production has no arbitrary saved component.
+
+⭐ Their ids are allocated in `GlobalComponentIds.cs` like any other (the one-file rule), on the exception list, with the reason in the row. ⛔ They are NOT silently converted.
+
+📐 **State at this point:** `ScenarioSaveLoadTests` **reverted and left as a fixture**; `EditLoadClusterOpHandlerTests`, `ReferencePreviewHandlerTests`, `EpisodeLoadClusterOpHandlerTests`, `EpisodeInjectionTests` converted and green.
+
+## 4c. 📐 THE WHOLE POPULATION, CLASSIFIED *(measured `2026-12-24`)*
+
+| class | files | fixtures | action |
+|---|---|---|---|
+| ⭐ **bare repo** — builds `new EntityRepository()`, no systems | 94 | **199** | ⭐ **CONVERT** — mechanical; any production type of the right shape is inert there |
+| ⚠ **save / load / round-trip** | 25 | **46** | ⛔ **declared EXCEPTION** (§4b) — keep the fixture |
+| ⚠ **tests OF the id / registry machinery** (`ComponentIdAttributeTests` 7, `ComponentTypeRegistryPolicyTests` 4, `ComponentTypeRegistryTests` 2, `FlightRecorderSchemaTests` 6, the shared `TestComponents.cs` 7 …) | 15 | **42** | ⛔ mostly **EXCEPTION** — a test that asserts how ids behave needs ids of its own; review one by one |
+| ⚠ **a composed world** (systems registered) | 1 | 1 | ⭐ per-case: `TheOffFrameEgressTests` — the component crosses the WIRE, so the choice changes what is replicated |
+
+⇒ ⭐⭐ **~199 of 288 are mechanical**; the rest divide into two honest exception families plus one case to judge. ⛔ **The exceptions are NOT failures of the idea** — they are the places where "an arbitrary component" IS the thing under test, and production has no arbitrary component.
+
+## 4d. ⚠ CORRECTION — **the mechanical fraction is ~28 %, not ~85 %** *(measured `2026-12-24`)*
+
+⛔ §4 estimated the work from the fixture's SHAPE (*"~248 trivial"*), and §4c from how the REPOSITORY is built (*"199 bare-repo"*). ⚠ **Both over-counted**, because neither asked the question that decides a conversion:
+
+> 🔒 **does the test depend on the component's IDENTITY — its NAME, its SIZE, or its round-trip?**
+
+| class | files | fixtures | |
+|---|---|---|---|
+| ⭐ **MECHANICAL** | 39 | **79** | convert with no further thought |
+| ⚠ **IDENTITY-DEPENDENT** | 70 | **162** | the fixture's name appears **in a string** (a watch path `"ReplicaProbe.X"`, a search `PropertyPath`), or the test does `sizeof` / is a **benchmark**. ⭐ Still convertible — ⛔ but the dependent observable must be updated with it, so it is case-by-case, never a sweep |
+| ⛔ **SAVE / LOAD** | 25 | **46** | the §4b exception — keep the fixture |
+
+📌 The two that taught it: `TheReviewTimelineTracksTests` watches `"ReplicaProbe.X"` **as a string**, and `TheFileReviewTests` searches `ComponentType = typeof(SearchProbe), PropertyPath = "X"` — converting either changes the path to a NESTED one (`SimTransform.Position.X`), which the path grammar may not take.
+
+⇒ ⭐ **The idea still stands; the sweep does not.** ⛔ There is no 294-file mechanical pass. There is a 79-fixture mechanical pass, then 162 judgements, then 46 exceptions.
+
+## 4e. ⛔⛔ THE CONVERSION'S OWN FAILURE MODE — **a dropped initialiser compiles fine** *(measured `2026-12-24`)*
+
+📌 A generic converter that replaces the fixture with a FIXED constructor expression —
+
+```
+new TestPosition { X = 10, Y = 20 }   ->   new SimTransform()        ⛔ the values are GONE
+```
+
+— **compiles cleanly** and the test then reads back `0`. 📐 Caught by `EntityRepositoryAsViewTests.GetComponentRO_WorksThroughInterface` (*Expected 10, Actual 0*) and two `SyncConcurrencyTests` rows.
+
+| ⭐ the rule for the sweep | |
+|---|---|
+| ⭐⭐ **MAP the initialiser, never drop it** | `{ X = a, Y = b }` → `{ Position = new WorldPoint(a, b, 0f) }` |
+| ⛔ **the compiler is NOT the safety net here** | the three failure modes so far: a mangled initialiser (compiler caught), an orphaned `[StructLayout]` (compiler caught), and **a dropped value (only the TEST caught it)** |
+| ⭐ ⇒ **every converted class runs its own suite before the commit** | a build-only check would have shipped silent zeroes |
+
+## 4f. ⚠ THE UNIT OF CONVERSION IS THE **FIXTURE**, NOT THE FILE *(measured `2026-12-24`)*
+
+📌 `PfPos` is declared in `FramePrefetcherTests` and USED by `BlockDeltaTests` and `PartialRepairTests`. Converting only the declaring file broke the build (`CS0246`) in the other two — twice, because the second file revealed a third.
+
+⭐ **So: find every file that mentions the fixture (`grep -rln <Name>`) and convert them together**, then build once. ⭐ It fails LOUDLY (a missing type), so it costs iterations, not correctness — ⛔ but it means a per-file plan undercounts the work.
+
+## 4g. ⛔⛔ **A NAME-BASED SWEEP IS UNSAFE** — single-letter and common fixture names *(measured `2026-12-24`)*
+
+📌 `ParallelSyncTests` names its fixtures **`A`, `B`, `C`**. A `\bA\b` rename matched **43 files** — character literals (`'A'` in `FixedStringTests`), identifiers, comments, strings — and broke the build with *"Too many characters in character literal"*. ⭐ Reverted whole; nothing was committed.
+
+| ⭐ the rule | |
+|---|---|
+| ⛔⛔ **never rename a fixture by TEXT** | the repo already says this for production symbols (CLAUDE.md ② *NEVER rename a C# symbol with text search-and-replace*). ⚠ **It applies to fixtures too, and I ignored it** |
+| ⭐ **use Roslyn** (`roslyn_preview_rename` → read the diff → `roslyn_apply_rename`), or convert BY HAND where the name is short or common | `A` / `B` / `C` / `Pos` / `Tag` are exactly the names a text sweep cannot touch |
+| ⭐ **the tell, before running anything** | `grep -rlw <Name>` returning far more files than the fixture could plausibly be used in. 43 files for a private struct in one test class is the alarm |
+
+## 4h. ⛔⛔ A PROCESS-WIDE **REGISTRY KEYED BY TYPE** IS THE SECOND HAZARD *(measured `2026-12-24`)*
+
+⭐ §4a said the criterion is whether the test composes a world with SYSTEMS. ⚠ **That is necessary and not sufficient.**
+
+📌 `EntityAwareRendererTests` registers a MOCK renderer for its component type in `ImGuiRendererRegistry`, then asserts the registry hands that mock back. Converted to `SimTransform` it failed:
+
+```
+Expected: IEntityAwareImGuiRenderer      (the mock)
+Actual:   SimTransformRenderer           (PRODUCTION's own, already registered)
+```
+
+⭐ **A production component may already be CLAIMED by a production registry** — a renderer, an editor, a serializer, an inspector. ⛔ Then a test that registers its own handler for that type does not get it back.
+
+| ⭐ the amended criterion | |
+|---|---|
+| ⭐⭐ **convert when the test composes NO world AND registers nothing against the type in a process-wide registry** | the repository is bare *and* no `XxxRegistry.Register(typeof(T), …)` names it |
+| ⛔ **keep the fixture when the test's point is "MY handler is called for this type"** | an unclaimed type is exactly what it needs, and production has none |
+| ⭐ **the tell** | `Register(typeof(` / `GetRenderer(typeof(` in the test. ⚠ It fails LOUDLY and specifically — production's own class is named in the failure |
+
+## 4i. ⭐⭐ **RE-MEASURED — the mechanical fraction is ~65 %, not 28 %** *(corrected `2026-12-24`)*
+
+⛔ §4d's *identity-dependent: 162* was **my own heuristic's false positives.** The test was `"[^"]*\b<Name>\b` — `[^"]*` runs PAST a closing quote, so
+
+```
+Assert.Equal("alpha", world.GetComponent<TestComponentB>(entity).Name);
+```
+
+read as *"the name is inside a string"*. 📌 It also flagged `AuditCompA`, whose only "string" hit is a COMMENT quoting an error message. ⭐ Fixed by extracting real string literals (comments stripped) and asking whether the name is inside one.
+
+| class | fixtures | |
+|---|---|---|
+| ⭐ **MECHANICAL** | **173** | convert |
+| ⚠ **identity-dependent** | **31** | the name is genuinely in a string literal, or `sizeof` / a benchmark |
+| ⛔ **save / load** | **39** | the §4b exception |
+| ⛔ **type-keyed registry** | **1** | the §4h exception |
+
+⚠⚠ **This is the THIRD estimate of the same number** (248 → 199 → 79 → 173). ⭐ The lesson is not *"measure more"* — each estimate WAS measured. ⛔ **It is that a heuristic standing in for the real question needs its own red-proof**: I never checked that my "name in a string" test said yes only when the name was in a string. ⭐⭐ **A classifier is code, and untested code is wrong in the direction that flatters the plan** — here it made the job look smaller, which is why it went unexamined.
+
+## 4j. ⛔ THE OTHER THREE SUBJECTS — **the id's VALUE, the ATTRIBUTE, the SIZE** *(measured `2026-12-24`)*
+
+⭐ §4a/§4h ask what the test COMPOSES. ⚠ Three more families turn on what the fixture IS:
+
+| the subject | 2600 | ⛔ why a production component cannot stand in |
+|---|---|---|
+| ⭐⭐ **the id's NUMERIC VALUE** | `EntityRepositoryTests.Comp350` — `AddComponent_SetsHotMaskBit_TypeId350` | the test asserts which side of the HOT/COLD mask boundary the id falls on. ⭐ **The test name carries the number**, which is the tell |
+| ⭐⭐ **an ATTRIBUTE** | `OnDemandProviderTests.TransientPos` — `[DataPolicy(Transient)]`, test `AcquireView_ExcludesTransientComponents`; `TwoWorldsTests` sim-only / ui-only | the POLICY is the subject; a production type has the policy production needs, not the one the test needs |
+| ⭐ **the SIZE** | `Block4096` / `Block16384`, `Tiny6`, `SmallStore` / `LargeStore`, `Small` / `MediumComponent` | a `fixed byte[4096]` IS the test. ⭐ The tell is in the NAME |
+
+⭐⭐ **The vetting, complete — six checks before any edit:**
+
+| # | check | § |
+|---|---|---|
+| 1 | `grep -rlw <Name>` — one file, or convert them all together | 4f |
+| 2 | the test composes NO world with systems | 4a |
+| 3 | nothing does `Register(typeof(T))` in a process-wide registry | 4h |
+| 4 | not a scenario save / load round-trip | 4b |
+| 5 | the name is not in a STRING LITERAL, and no `sizeof` / benchmark | 4i |
+| 6 | ⭐ **the fixture's ID VALUE, ATTRIBUTES and SIZE are not the subject** — read the TEST NAMES | **4j** |
+
+⚠ Check 6 is the one a script cannot do: ⛔ `Comp350` passes 1–5 and still must keep its id.
+
+## 4k. ⛔⛔ AN **ALLOCATION RAIL** CAN BREAK ON THE CONVERSION ITSELF *(measured `2026-12-24`)*
+
+📌 `QueryCandidateIndexTests.CE2418_ASteadyScopeAllocatesNothing` asserts a steady query scope allocates ZERO (CLAUDE.md's hot-path rule). It imports its component types as `using` ALIASES of another class's nested fixtures:
+
+```csharp
+using C = Fdp.Tests.DeterministicSimulationTests.Position;
+using D = Fdp.Tests.DeterministicSimulationTests.Velocity;
+```
+
+⚠ Converting `DeterministicSimulationTests` and repointing the aliases at `SimTransform` / `SimVelocity` **passed alone (3/3) and FAILED in a combined run** — the base passes the same combination 19/19, so the conversion caused it. ⭐ Reverted both files; the other three conversions stand.
+
+| ⭐ what this adds to the vetting | |
+|---|---|
+| ⛔ **a `using X = <another class>.<Fixture>;` alias is a USE** | ⛔ `grep -rlw <Name>` does NOT find it — the alias names the OUTER class. ⭐ Search `\.<Name>;` too |
+| ⛔⛔ **an allocation rail is run-order sensitive** | ⭐ a converted type is now SHARED between test classes, so what is warm when the rail runs changes. ⛔ **Passing the class alone proves nothing** — run it with its neighbours, and against the BASE for the same combination |
+| ⭐ **the honest resolution here was to REVERT** | ⛔ giving the rail its own fresh fixture would reintroduce exactly what this task removes; ⭐ a real fix needs to know why the production types allocate there, which is a separate question |
+
 ## 5. The rail
 
 ```

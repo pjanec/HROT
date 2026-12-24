@@ -1,0 +1,18 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_M3_Soldiers_Vs_Drones.md — the answer key of tutorial M3 (CE-13181), built in the UI only on M1's trench (tut-m1-ground saved as tut-m3-build): a hostile recon drone circles 80 m over the trench, an FPV is sent at Squad 1's A Automatic Rifleman (the machine gunner), and the A Rifleman — fireteam A's wingman, so the Defend order's sky watcher — carries a hand jammer. Rows from front-hold-fire (D1-D3) and front-jammer-burst (J0-J4). Squad 2's assault (M1) still runs, so front-hold-fire's 'no round before the FPV' row does not apply here. Golden off until a measured run shows it repeats.",
+  "runFor": 110,
+  "golden": false,
+  "anchors": {
+    "jamming": { "on": "field", "who": "Hand jammer", "path": "RadarEmission.Mode", "op": "==", "value": "Jam" }
+  },
+  "expect": [
+    { "name": "D1 setup: the recon drone is over the trench (within 130 m of the gunner)", "on": "close", "who": "Recon drone 1", "from": "Infantry Squad 1 A Automatic Rifleman", "m": 130, "before": 30 },
+    { "name": "D2 nobody ever fires at the recon drone (DW-3: report it, do not shoot)", "never": { "on": "shot", "at": "Recon drone 1" } },
+    { "name": "D3 setup: the FPV closes on the gunner (inside 300 m)", "on": "close", "who": "FPV drone 1", "from": "Infantry Squad 1 A Automatic Rifleman", "m": 300 },
+    { "name": "J0 the A Rifleman is the sky watcher (AirWatch on) before the FPV is near", "on": "field", "who": "Infantry Squad 1 A Rifleman", "path": "AirWatch.On", "op": "==", "value": 1, "before": 30 },
+    { "name": "J1 he switches his jammer ON when the FPV closes", "on": "field", "who": "Hand jammer", "path": "RadarEmission.Mode", "op": "==", "value": "Jam" },
+    { "name": "J2 the jammed FPV never reaches the gunner (never within 25 m)", "never": { "on": "close", "who": "FPV drone 1", "from": "Infantry Squad 1 A Automatic Rifleman", "m": 25 } },
+    { "name": "J4 he switches it OFF within 30 s of switching on (a short burst: no direction-finding fix)", "on": "field", "who": "Hand jammer", "path": "RadarEmission.Mode", "op": "==", "value": "Off", "after": "jamming+1", "before": "jamming+30" }
+  ],
+  "sampleEvery": 0.05
+}

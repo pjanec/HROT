@@ -33,4 +33,7 @@
     <Compile Include="..\Hrot.Terrain.Osm.Tests\TestSupport.cs" Link="Shared\TestSupport.cs" />
     <None Include="..\Hrot.Terrain.Osm.Tests\Fixtures\synthetic-town.osm" Link="Fixtures\synthetic-town.osm" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\..\FDP\TestShared\TerrainTestGrid.cs" Link="Shared\TerrainTestGrid.cs" />   <!-- CE-5094: the rails' one-grid read of a terrain -->
+  </ItemGroup>
 </Project>

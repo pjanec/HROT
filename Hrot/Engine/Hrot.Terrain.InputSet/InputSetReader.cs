@@ -131,8 +131,8 @@ public sealed class InputSetReader
             list.Add(new AreaFeature(Ring(f.GetProperty("geometry").GetProperty("coordinates")[0]), Str(p, "kind"),
                                      p.TryGetProperty("density", out var d) ? d.GetDouble() : null, Str(p, "look"))   // ⭐ CE-12023 — the look mark
             {
-                // ⭐ CE-13092 — a water body's authored depth / bank slope / still level
-                Depth = Num(p, "depth"), Slope = Num(p, "slope"), Level = Num(p, "level"),
+                // ⭐ CE-13092 — a water body's authored depth / bed slope / still level; ⭐ CE-5105 its bank slope
+                Depth = Num(p, "depth"), Slope = Num(p, "slope"), Level = Num(p, "level"), Bank = Num(p, "bank"),
             });
         }
         return list;

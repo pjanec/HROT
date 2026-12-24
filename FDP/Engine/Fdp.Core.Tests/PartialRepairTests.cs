@@ -28,7 +28,7 @@ namespace Fdp.Tests
         private static EntityRepository NewWorld()
         {
             var r = new EntityRepository();
-            r.RegisterComponent<PfPos>();
+            r.RegisterComponent<SimTransform>();
             r.RegisterComponent<PfInfo>();
             return r;
         }
@@ -41,7 +41,7 @@ namespace Fdp.Tests
             for (int i = 0; i < Count; i++)
             {
                 var e = repo.CreateEntity();
-                repo.AddComponent(e, new PfPos { X = i });
+                repo.AddComponent(e, new SimTransform { Position = new WorldPoint(i, 0f, 0f) });
                 if (i % 5 == 0) repo.AddManagedComponent(e, new PfInfo { Name = "n" + i, Score = i });
                 _entities.Add(e);
             }
@@ -59,7 +59,7 @@ namespace Fdp.Tests
                     {
                         var e = _entities[rnd.Next(_entities.Count)];
                         if (!repo.IsAlive(e)) continue;
-                        if (!managedOnlyEdits && repo.HasComponent<PfPos>(e)) repo.GetComponentRW<PfPos>(e) = new PfPos { X = f, Y = k };
+                        if (!managedOnlyEdits && repo.HasComponent<SimTransform>(e)) repo.GetComponentRW<SimTransform>(e) = new SimTransform { Position = new WorldPoint(f, k, 0f) };
                         if (repo.HasManagedComponent<PfInfo>(e)) repo.SetManagedComponent(e, new PfInfo { Name = "f" + f, Score = k });
                     }
                     if (!managedOnlyEdits)
@@ -76,7 +76,7 @@ namespace Fdp.Tests
                         for (int k = 0; k < 3; k++)
                         {
                             var e = repo.CreateEntity();
-                            repo.AddComponent(e, new PfPos { X = -f });
+                            repo.AddComponent(e, new SimTransform { Position = new WorldPoint(-f, 0f, 0f) });
                             if (k == 0) repo.AddManagedComponent(e, new PfInfo { Name = "sp" + f });
                             _entities.Add(e);
                         }

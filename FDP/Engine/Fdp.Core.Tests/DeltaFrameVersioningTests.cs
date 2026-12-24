@@ -116,10 +116,10 @@ namespace Fdp.Tests
         {
             // Verify that delta frames actually contain component data
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             var e = repo.CreateEntity();
-            repo.AddComponent(e, new Position { X = 0, Y = 0, Z = 0 });
+            repo.AddComponent(e, new SimTransform { Position = new WorldPoint(0, 0, 0) });
             
             using (var recorder = new AsyncRecorder(_testFilePath))
             {
@@ -130,7 +130,7 @@ namespace Fdp.Tests
                 
                 // Delta with change
                 repo.Tick();
-                repo.SetUnmanagedComponent(e, new Position { X = 99, Y = 88, Z = 77 });
+                repo.SetUnmanagedComponent(e, new SimTransform { Position = new WorldPoint(99, 88, 77) });
                 recorder.CaptureFrame(repo, prevTick, DateTime.UtcNow.Ticks, blocking: true);
             }
             
@@ -150,16 +150,16 @@ namespace Fdp.Tests
                 
             // Verify the delta actually applied the change
             using var targetRepo = new EntityRepository();
-            targetRepo.RegisterComponent<Position>();
+            targetRepo.RegisterComponent<SimTransform>();
             
             using var reader = new RecordingReader(_testFilePath);
             reader.ReadNextFrame(targetRepo); // Keyframe
             reader.ReadNextFrame(targetRepo); // Delta
             
-            ref readonly var pos = ref targetRepo.GetComponentRO<Position>(e);
-            Assert.Equal(99f, pos.X);
-            Assert.Equal(88f, pos.Y);
-            Assert.Equal(77f, pos.Z);
+            ref readonly var pos = ref targetRepo.GetComponentRO<SimTransform>(e);
+            Assert.Equal(99f, pos.Position.X);
+            Assert.Equal(88f, pos.Position.Y);
+            Assert.Equal(77f, pos.Position.Z);
         }
 
         [Fact]
@@ -190,10 +190,7 @@ namespace Fdp.Tests
             Assert.Equal(tickBeforeModification, versionAfter);
         }
 
-        [ComponentId(214)]
-        public struct Position
-        {
-            public float X, Y, Z;
-        }
+        // ⭐ CE-16024 — the PRODUCTION SimTransform, not a fixture (bare repository, no systems,
+        //   nothing aliases it, no allocation rail in this class).
     }
 }

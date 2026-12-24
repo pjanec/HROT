@@ -304,7 +304,7 @@ namespace Hrot.SimHost.Tests
             var baseline = factory.Build(town);
             residency.AttachNavmesh(factory, _node);
             residency.Commit(_world, new TerrainResidency.Staged { Definition = definition, World = town, TerrainName = "city-battle", Navmesh = baseline });
-            _out.WriteLine($"city-battle: {town.Buildings.Count} buildings, grid {town.Height!.Cols} × {town.Height.Rows}; navmesh built in {build.Elapsed.TotalSeconds:F1} s");
+            _out.WriteLine($"city-battle: {town.Buildings.Count} buildings, grid {town.Grid()!.Cols} × {town.Grid().Rows}; navmesh built in {build.Elapsed.TotalSeconds:F1} s");
 
             {   // ⭐ CE-5002 — the load warmed the view's tables (doors, damage, craters, trunks): reading them now costs a warm read, not the cold ≈ 12 ms
                 var w = _world.GetSingletonManaged<TerrainWorld>()!;

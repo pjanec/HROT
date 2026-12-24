@@ -34,7 +34,7 @@ public static class VehicleWater
     public static IReadOnlyList<NavDoorways.Volume> Volumes(TerrainWorld world)
     {
         var bySurfaces = VolumeCache.GetValue(world.Surfaces, _ => new ConditionalWeakTable<object, Dictionary<long, IReadOnlyList<NavDoorways.Volume>>>());
-        var byHeight = bySurfaces.GetValue((object?)world.Height ?? FlatKey, _ => new Dictionary<long, IReadOnlyList<NavDoorways.Volume>>());
+        var byHeight = bySurfaces.GetValue((object)world.Insets, _ => new Dictionary<long, IReadOnlyList<NavDoorways.Volume>>());
         long key = SolidsSignature(world);
         lock (byHeight)
         {

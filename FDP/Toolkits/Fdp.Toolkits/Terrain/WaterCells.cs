@@ -61,7 +61,7 @@ namespace Fdp.Toolkit.Terrain
     public static bool Carved(TerrainWorld world, TerrainSurface body)
     {
         var bySurfaces = CarvedCache.GetValue(world.Surfaces, _ => new ConditionalWeakTable<object, ConditionalWeakTable<TerrainSurface, object>>());
-        var byHeight = bySurfaces.GetValue((object?)world.Height ?? FlatKey, _ => new ConditionalWeakTable<TerrainSurface, object>());
+        var byHeight = bySurfaces.GetValue((object)world.Insets, _ => new ConditionalWeakTable<TerrainSurface, object>());
         return (bool)byHeight.GetValue(body, b => IsCarved(world, b));
     }
 

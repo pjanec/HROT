@@ -3,15 +3,14 @@ using Fdp.Core;
 using Fdp.Core.Internal; // For UnsafeShim in tests
 using Fdp.ModuleHost.Abstractions;
 using System;
+using Fdp.Toolkit.Behavior.Devices;
 
 namespace Fdp.Tests
 {
     public class EntityRepositoryAsViewTests
     {
-        [ComponentId(190)]
-        public struct TestPosition { public float X, Y; }
-        [ComponentId(191)]
-        public record TestManagedData { public string Name { get; set; } = string.Empty; }
+        // ⭐ CE-16024 — the PRODUCTION DeviceParams (a managed record, [DataPolicy(NoScenario)] so it IS
+        //   recorded and replayed), not a fixture. Its one init-only string carries what Name carried.
 
         [Fact]
         public void EntityRepository_ImplementsISimulationView()
@@ -42,35 +41,35 @@ namespace Fdp.Tests
         public void GetComponentRO_WorksThroughInterface()
         {
              using var repo = new EntityRepository();
-             repo.RegisterUnmanagedComponent<TestPosition>();
+             repo.RegisterUnmanagedComponent<SimTransform>();
              var e = repo.CreateEntity();
              
-             var pos = new TestPosition { X = 10, Y = 20 };
+             var pos = new SimTransform { Position = new WorldPoint(10f, 20f, 0f) };
              // Call internal method directly (accessible via InternalsVisibleTo)
              repo.AddUnmanagedComponent(e, pos);
              
              var view = (ISimulationView)repo;
-             ref readonly var p = ref view.GetComponentRO<TestPosition>(e);
+             ref readonly var p = ref view.GetComponentRO<SimTransform>(e);
              
-             Assert.Equal(10, p.X);
-             Assert.Equal(20, p.Y);
+             Assert.Equal(10, p.Position.X);
+             Assert.Equal(20, p.Position.Y);
         }
         
         [Fact]
         public void GetManagedComponentRO_WorksThroughInterface()
         {
              using var repo = new EntityRepository();
-             repo.RegisterManagedComponent<TestManagedData>();
+             repo.RegisterManagedComponent<DeviceParams>();
              var e = repo.CreateEntity();
              
-             var data = new TestManagedData { Name = "Test" };
+             var data = new DeviceParams { Json = "Test" };
              repo.AddManagedComponent(e, data);
              
              var view = (ISimulationView)repo;
-             var retrieved = view.GetManagedComponentRO<TestManagedData>(e);
+             var retrieved = view.GetManagedComponentRO<DeviceParams>(e);
              
              Assert.Same(data, retrieved);
-             Assert.Equal("Test", retrieved.Name);
+             Assert.Equal("Test", retrieved.Json);
         }
         
         [Fact]

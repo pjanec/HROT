@@ -30,7 +30,7 @@ public sealed class BaseEditHouseTests
         var parts = FeatureExpander.OfKind(TerrainFeature.Edit, "e1", action, 0f, 0f, 0u, at, System.Array.Empty<Vector2>(), @base, new TerrainAssets(),
             System.Array.Empty<string?>(), target: target, unique: new SynthUniqueBuildings());
         Assert.Equal(3, parts.Count);   // remove, the levelled ground, the new house
-        var overlay = TerrainWorldParser.Parse(OverlayExpansion.WorldDocument(@base, parts).ToJsonString(), "range", new TerrainAssets(), @base.Height);
+        var overlay = TerrainWorldParser.Parse(OverlayExpansion.WorldDocument(@base, parts).ToJsonString(), "range", new TerrainAssets(), @base);
         return TerrainWorldMerge.Merge(@base, overlay);
     }
 

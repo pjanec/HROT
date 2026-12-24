@@ -136,6 +136,8 @@ assets/terrain-input/*
 !assets/terrain-input/vltava-reach/
 # CE-13132 — the synthesized AIRFIELD (hrot-terrain-synth --preset airfield), committed on purpose
 !assets/terrain-input/airfield/
+# ⭐ CE-5091 (sparse terrain B0, DESIGN_Sparse_Terrain_Build §6) — the light 4 km SEA for the open-water route (hrot-terrain-synth --preset sparse-sea-tiny, 10 m posts, ~0.7 MB), committed on purpose
+!assets/terrain-input/sparse-sea-tiny/
 
 # R-1065 — generated sounds (and their sidecar keys) are written here on first use; never audio in git
 assets/audio/*.wav

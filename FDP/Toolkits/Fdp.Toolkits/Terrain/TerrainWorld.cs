@@ -153,29 +153,189 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>⭐ CE-1034 H5a — what the parser found questionable but loaded (e.g. a ramp too steep for vehicles), also logged.</summary>
         public IReadOnlyList<string> Warnings { get; init; } = Array.Empty<string>();
 
-        /// <summary>⭐ CE-1034 H1 (TH-B) — the ground's relief, or null for the temporary flat ground at <see cref="GroundZ"/> (R-248).</summary>
-        public TerrainHeightGrid? Height { get; init; }
+        /// <summary>
+        /// ⭐ CE-1034 H1 (TH-B) — the ground's relief for a terrain of ONE grid (null = the flat ground at <see cref="GroundZ"/>, R-248). ⭐⭐ <c>CE-5094</c> (sparse
+        /// terrain B3 ①): a CONSTRUCTION input only — it becomes the terrain's <see cref="TerrainInset.Whole"/> inset; ⛔ nothing outside this class reads it
+        /// (its getter is private, so the compiler names every reader): a reader asks the composed functions, <see cref="InsetAt"/> or <see cref="Insets"/>.
+        /// </summary>
+        public TerrainHeightGrid? Height { private get; init; }
 
-        /// <summary>⭐ CE-1034 H1 — the ground's height at (x, y): the height grid where there is one, else <see cref="GroundZ"/>. Every
-        /// question about "the ground" goes through this — never read <see cref="GroundZ"/> as the ground (R-248).</summary>
-        public float GroundHeightAt(float x, float y) => GroundHeightOf(Height, x, y);
+        /// <summary>⭐ CE-1034 H1 — the ground's height at (x, y): the inset under it, else the outer / the beyond (§2.1). Every question about "the ground"
+        /// goes through this — never read <see cref="GroundZ"/> as the ground (R-248).</summary>
+        public float GroundHeightAt(float x, float y) => GroundOf(bare: false, x, y);
 
         /// <summary>
-        /// ⭐⭐ <c>CE-4591</c> (P-4 part 2, D-1) — the height grid WITHOUT the craters a bake laid into <see cref="Height"/> (null = <see cref="Height"/> holds none). The bake
-        /// writes the craters into <see cref="Height"/> as a CACHE for the navmesh, the 3-D mesh and every reader that has no view; the simulation's truth is this
-        /// bare ground + the craters of the caller's view (<see cref="DoorStates.Craters"/>) — so a crater is never counted twice, and one the view no longer holds
-        /// (a seek back) is gone the same tick.
+        /// ⭐⭐ <c>CE-4591</c> (P-4 part 2, D-1) — with <see cref="Height"/>: the grid WITHOUT the craters a bake laid into it (null = it holds none). The bake writes the
+        /// craters into the grid as a CACHE for the navmesh, the 3-D mesh and every reader that has no view; the simulation's truth is the bare ground + the craters of
+        /// the caller's view (<see cref="DoorStates.Craters"/>). ⭐ <c>CE-5094</c>: a construction input like <see cref="Height"/> (its inset's <see cref="TerrainInset.BareHeight"/>).
         /// </summary>
-        public TerrainHeightGrid? BareHeight { get; init; }
+        public TerrainHeightGrid? BareHeight { private get; init; }
 
-        /// <summary>⭐ <c>CE-4591</c> — the craters baked into <see cref="Height"/> (null = none): the navmesh's crater areas and the bake's dirty rectangles read them.</summary>
+        /// <summary>⭐ <c>CE-4591</c> — the craters the obstacle bake laid into every inset's grid (null = none): one table for the whole terrain (the navmesh's crater
+        /// areas, the bake's dirty rectangles and the soot read it).</summary>
         public CraterTable? HeightCraters { get; init; }
 
-        /// <summary>⭐ <c>CE-4591</c> — the grid the simulation's ground answers start from: <see cref="BareHeight"/>, else <see cref="Height"/>.</summary>
-        public TerrainHeightGrid? SimHeight => BareHeight ?? Height;
+        /// <summary>⭐ <c>CE-5094</c> — does any inset keep a bare grid beside its cache (the bake laid craters in)?</summary>
+        public bool HasBareGround
+        {
+            get { var ins = Insets; for (int i = 0; i < ins.Count; i++) if (ins[i].BareHeight != null) return true; return false; }
+        }
 
-        /// <summary>⭐ <c>CE-4591</c> — <see cref="GroundHeightAt(float, float)"/> over <see cref="SimHeight"/>: the ground without any baked crater.</summary>
-        public float BareGroundHeightAt(float x, float y) => GroundHeightOf(SimHeight, x, y);
+        /// <summary>⭐ <c>CE-4591</c> — <see cref="GroundHeightAt(float, float)"/> over each inset's <see cref="TerrainInset.SimHeight"/>: the ground without any baked crater.</summary>
+        public float BareGroundHeightAt(float x, float y) => GroundOf(bare: true, x, y);
+
+        // ── ⭐⭐ CE-5094 (sparse terrain B3 ①, DESIGN_Sparse_Terrain_Build §2, §2.1) — the INSETS ─────────────────────────────────────────────────────────────────
+
+        private readonly IReadOnlyList<TerrainInset>? _insetsIn;
+        private TerrainInset[]? _insets;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5094</c> — the terrain's FINE parts, each with its own rectangle and grid: given at construction, or — for a terrain built from one
+        /// <see cref="Height"/> — that grid as the ONE <see cref="TerrainInset.Whole"/> inset (re-homed to this world's ground rectangle); empty for a flat terrain.
+        /// ⭐ A DENSE consumer (mesh, soup, export, relief) walks these, never a union; a point reader asks the composed functions or <see cref="InsetAt"/>.
+        /// ⭐ Every copier forwards them (<c>Insets = world.Insets</c>).
+        /// </summary>
+        public IReadOnlyList<TerrainInset> Insets
+        {
+            get => _insets ?? ResolveInsets();
+            init => _insetsIn = value;
+        }
+
+        private TerrainInset[] ResolveInsets()
+        {
+            TerrainInset[] list;
+            if (_insetsIn != null)
+            {
+                if (Height != null || BareHeight != null)
+                    throw new InvalidOperationException($"Terrain '{Name}': give its ground as Insets OR as Height (+ BareHeight), not both (CE-5094).");
+                list = new TerrainInset[_insetsIn.Count];
+                for (int i = 0; i < list.Length; i++)
+                {
+                    var s = _insetsIn[i] ?? throw new InvalidOperationException($"Terrain '{Name}': inset {i} is null.");
+                    if (s.Height == null) throw new InvalidOperationException($"Terrain '{Name}': inset '{s.Name}' has no height grid.");
+                    if (s.Whole)
+                    {
+                        if (_insetsIn.Count != 1) throw new InvalidOperationException($"Terrain '{Name}': a whole-terrain inset stands alone (CE-5094).");
+                        s = Rehome(s);
+                    }
+                    list[i] = s;
+                }
+            }
+            else if (Height is { } h)
+                list = new[] { Rehome(new TerrainInset { Whole = true, Height = h, BareHeight = BareHeight }) };
+            else if (BareHeight != null)
+                throw new InvalidOperationException($"Terrain '{Name}': a BareHeight without a Height (CE-5094).");
+            else list = Array.Empty<TerrainInset>();
+            Interlocked.CompareExchange(ref _insets, list, null);
+            return _insets!;
+        }
+
+        /// <summary>The whole-terrain inset's rectangle is ALWAYS its world's ground rectangle (a copier that widens the bounds widens it); with no valid
+        /// bounds, its grid's own extent.</summary>
+        private TerrainInset Rehome(TerrainInset s)
+        {
+            var r = Rect;
+            return r.Valid ? s.Rehomed(new Vector2(r.MinX, r.MinY), new Vector2(r.MaxX, r.MaxY)) : s.Rehomed(s.Height.Origin, s.Height.Max);
+        }
+
+        /// <summary>The grid the ground rectangle snaps to: <see cref="Height"/>, or a given whole-terrain inset's.</summary>
+        private TerrainHeightGrid? LegacyGrid => Height ?? (_insetsIn is { Count: 1 } l && l[0] is { Whole: true } w ? w.Height : null);
+
+        /// <summary>
+        /// ⭐ <c>CE-5094</c> — the inset whose rectangle holds (x, y) (the first, if two overlap); the whole-terrain inset for every point (it always answered for every
+        /// point, clamped at its edge); null between insets and over a flat terrain.
+        /// </summary>
+        public TerrainInset? InsetAt(float x, float y)
+        {
+            var ins = Insets;
+            for (int i = 0; i < ins.Count; i++) if (ins[i].Whole || ins[i].InRect(x, y)) return ins[i];
+            return null;
+        }
+
+        /// <summary>⭐ <c>CE-5094</c> — the inset under a footprint or a line: the one holding its box's centre (<see cref="InsetAt"/>).</summary>
+        public TerrainInset? InsetUnder(IReadOnlyList<Vector2> points)
+        {
+            if (points.Count == 0) return null;
+            Vector2 lo = points[0], hi = points[0];
+            for (int i = 1; i < points.Count; i++) { lo = Vector2.Min(lo, points[i]); hi = Vector2.Max(hi, points[i]); }
+            var c = (lo + hi) * 0.5f;
+            return InsetAt(c.X, c.Y);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-5094</c> — the LOWEST ground under a footprint (a piece stands on it, TH-C): its inset's grid's answer; over a flat terrain <see cref="GroundZ"/>;
+        /// out on the outer, the lowest composed ground at its corners.
+        /// </summary>
+        public float LowestGroundUnder(IReadOnlyList<Vector2> footprint)
+        {
+            if (InsetUnder(footprint) is { } inset) return inset.Height.LowestUnder(footprint);
+            if (Insets.Count == 0 && _outer == null) return GroundZ;
+            float lo = float.PositiveInfinity;
+            for (int i = 0; i < footprint.Count; i++) lo = MathF.Min(lo, GroundHeightAt(footprint[i].X, footprint[i].Y));
+            return float.IsPositiveInfinity(lo) ? GroundZ : lo;
+        }
+
+        /// <summary>⭐ <c>CE-5094</c> — the lowest ground ALONG a line (a wall's foot): its inset's grid's answer, else as <see cref="LowestGroundUnder"/>.</summary>
+        public float LowestGroundAlong(IReadOnlyList<Vector2> line)
+        {
+            if (InsetUnder(line) is { } inset) return inset.Height.LowestAlong(line);
+            return LowestGroundUnder(line);
+        }
+
+        /// <summary>⭐ <c>CE-5094</c> — the cell (m) of the ground at (x, y): its inset's, else the outer's, else 1 m.</summary>
+        public float FineCellAt(float x, float y) => InsetAt(x, y)?.Cell ?? _outer?.Grid.CellSize ?? 1f;
+
+        /// <summary>⭐ <c>CE-5094</c> — the finest cell (m) of any inset, or <paramref name="fallback"/> for a flat terrain.</summary>
+        public float FinestCell(float fallback)
+        {
+            float c = fallback;
+            var ins = Insets;
+            for (int i = 0; i < ins.Count; i++) c = MathF.Min(c, ins[i].Cell);
+            return c;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-5094</c> — for a step that is ONE grid by nature (the terrain's single <c>heightGrid</c> file — a save that rewrites it, a net re-elevated from it):
+        /// the one grid, or null over a flat terrain. ⛔ A terrain with insets THROWS (its stores are per inset, sparse terrain B4) — never its first inset.
+        /// </summary>
+        public TerrainHeightGrid? OneGridOrFlat(string step)
+        {
+            var ins = Insets;
+            if (ins.Count == 0) return null;
+            if (ins.Count == 1 && ins[0].Whole) return ins[0].Height;
+            throw new NotSupportedException($"Terrain '{Name}': {step} is one grid by nature, and this terrain has {ins.Count} insets (sparse terrain B4, CE-5095).");
+        }
+
+        /// <summary>⭐ <c>CE-5094</c> — the lowest and highest post of every inset (a flat terrain: <see cref="GroundZ"/>).</summary>
+        public (float Min, float Max) GroundZRange()
+        {
+            var ins = Insets;
+            if (ins.Count == 0) return (GroundZ, GroundZ);
+            float lo = float.PositiveInfinity, hi = float.NegativeInfinity;
+            for (int i = 0; i < ins.Count; i++) { lo = MathF.Min(lo, ins[i].Height.MinZ); hi = MathF.Max(hi, ins[i].Height.MaxZ); }
+            return (lo, hi);
+        }
+
+        private bool OneGrid => Insets is { Count: <= 1 } ins && (ins.Count == 0 || ins[0].Whole);
+
+        private float GroundOf(bool bare, float x, float y)
+        {
+            var ins = Insets;
+            if (ins.Count == 0) return GroundHeightOf(null, x, y);
+            if (ins[0].Whole) return GroundHeightOf(bare ? ins[0].SimHeight : ins[0].Height, x, y);   // one grid: exactly as it always was
+            TerrainInset? near = null; float nd = float.MaxValue;
+            for (int i = 0; i < ins.Count; i++)
+            {
+                var s = ins[i];
+                if (s.InRect(x, y)) return (bare ? s.SimHeight : s.Height).Sample(x, y);
+                float d = s.DistanceTo(x, y);
+                if (d < nd) { nd = d; near = s; }
+            }
+            var g = bare ? near!.SimHeight : near!.Height;
+            float edge = g.Sample(Math.Clamp(x, near.Min.X, near.Max.X), Math.Clamp(y, near.Min.Y, near.Max.Y));
+            if (_outer is { } outer) return OuterHeightAt(outer, x, y, edge, nd);   // ⭐ CE-5093 — between and round the insets: the coarse ground, blended over the seam
+            return (_beyond ?? BeyondGround.Default).HeightAt(x, y, edge, nd);
+        }
 
         private float GroundHeightOf(TerrainHeightGrid? grid, float x, float y)
         {
@@ -186,10 +346,45 @@ namespace Fdp.Toolkit.Terrain
             float cx = Math.Clamp(x, r.MinX, r.MaxX), cy = Math.Clamp(y, r.MinY, r.MaxY);
             float edge = grid?.Sample(cx, cy) ?? GroundZ;
             float dx = x - cx, dy = y - cy;
+            if (_outer is { } outer) return OuterHeightAt(outer, x, y, edge, MathF.Sqrt(dx * dx + dy * dy));   // ⭐ CE-5093 — the coarse ground round the rectangle
             return (_beyond ?? BeyondGround.Default).HeightAt(x, y, edge, MathF.Sqrt(dx * dx + dy * dy));
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-5093</c> (sparse terrain B2 ①, §2.1) — outside the fine rectangle with an <see cref="OuterGround"/>: within ONE outer cell of the rectangle the fine
+        /// edge blends into the outer (so the ground never steps at the edge); then the outer grid; past the outer's own rectangle, <see cref="BeyondGround"/> from
+        /// the OUTER's edge.
+        /// </summary>
+        private float OuterHeightAt(OuterGround outer, float x, float y, float fineEdge, float distanceFromFine)
+        {
+            if (!outer.Covers(x, y))
+            {
+                float ox = Math.Clamp(x, outer.Min.X, outer.Max.X), oy = Math.Clamp(y, outer.Min.Y, outer.Max.Y);
+                float odx = x - ox, ody = y - oy;
+                return (_beyond ?? BeyondGround.Default).HeightAt(x, y, outer.Grid.Sample(ox, oy), MathF.Sqrt(odx * odx + ody * ody));
+            }
+            float o = outer.Grid.Sample(x, y);
+            if (distanceFromFine >= outer.SeamM) return o;
+            float t = distanceFromFine / outer.SeamM;
+            return fineEdge + (o - fineEdge) * t;
+        }
+
         private BeyondGround? _beyond;
+        private OuterGround? _outer;
+
+        /// <summary>⭐ CE-5093 — the coarse ground round this terrain's rectangle as attached by <see cref="AttachOuter"/>, or null (none: the ground as before).</summary>
+        public OuterGround? Outer => _outer;
+
+        /// <summary>
+        /// ⭐ CE-5093 (sparse terrain B2 ①) — attach the OUTER ground (§2.1). Set ONCE, before the world is published (as <see cref="AttachBeyond"/>): a second call
+        /// throws. ⭐ Every place that copies a world forwards it (merge, removal, obstacle derive — rails per copier).
+        /// </summary>
+        public void AttachOuter(OuterGround outer)
+        {
+            if (outer == null) throw new ArgumentNullException(nameof(outer));
+            if (Interlocked.CompareExchange(ref _outer, outer, null) != null)
+                throw new InvalidOperationException("The outer ground of this terrain is already attached (set once).");
+        }
 
         /// <summary>⭐ CE-4122 — the ground beyond this terrain's rectangle as attached by <see cref="AttachBeyond"/>, or null (edge + hills).</summary>
         public BeyondGround? Beyond => _beyond;
@@ -242,7 +437,7 @@ namespace Fdp.Toolkit.Terrain
         {
             var min = BoundsMin; var max = BoundsMax;
             if (!(max.X > min.X && max.Y > min.Y)) return new GroundRectInfo(0, 0, 0, 0, false);
-            if (Height is { } g)
+            if (LegacyGrid is { } g)
             {
                 float cell = g.CellSize;
                 min = new Vector2(MathF.Floor((min.X - g.Origin.X) / cell) * cell + g.Origin.X,
@@ -1068,7 +1263,8 @@ namespace Fdp.Toolkit.Terrain
         private bool GroundCrossesCore(Vector3 from, Vector3 to, DoorStates? doors)
         {
             if (doors?.Craters is { } craters && !craters.Misses(from, to)) return craters.GroundCrosses(this, from, to, wholeCrest: false, out _, out _);
-            var grid = doors != null ? SimHeight : Height;   // ⭐ CE-4591 — a view's truth is the bare ground + ITS craters; no view reads the cache
+            if (_outer != null || !OneGrid) return GroundCrossesComposed(from, to, doors, wholeCrest: false, bare: false, out _, out _);   // ⭐ CE-5093 (B2 ②), CE-5094 (B3 ①)
+            var grid = OneGridFor(bare: doors != null);   // ⭐ CE-4591 — a view's truth is the bare ground + ITS craters; no view reads the cache
             return grid != null && grid.Crosses(from, to);
         }
 
@@ -1076,8 +1272,122 @@ namespace Fdp.Toolkit.Terrain
         {
             if (doors?.Craters is { } craters && !craters.Misses(from, to)) return craters.GroundCrosses(this, from, to, wholeCrest: true, out t, out crest);
             t = 1f; crest = float.NegativeInfinity;
-            var grid = doors != null ? SimHeight : Height;
+            if (_outer != null || !OneGrid) return GroundCrossesComposed(from, to, doors, wholeCrest: true, bare: false, out t, out crest);   // ⭐ CE-5093 (B2 ②), CE-5094 (B3 ①)
+            var grid = OneGridFor(bare: doors != null);
             return grid != null && grid.Crosses(from, to, out t, out crest);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5093</c> (sparse terrain B2 ②, docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §15.1; spike Z4: 0 misses against a brute-force march) — the
+        /// ground trace over the COMPOSED ground: the ray's shadow is split where it crosses the fine rectangle, the seam band (one outer cell) and the outer's own
+        /// rectangle; each piece is traced on ITS ground — the fine grid inside, a 1 m march in the seam (so the trace and <see cref="InEarth"/> agree there), the
+        /// outer grid beyond, nothing past the outer (beyond is scenery, untraced); a piece BOUNDARY under the ground is a crossing there (the joint rule —
+        /// ⛔ today's <c>Crosses</c> per grid alone would miss a hill entered exactly at a grid's edge: an end under the ground is its malformed query).
+        /// An END under the ground stays the malformed query it always was (no crossing). No allocation.
+        /// </summary>
+        private bool GroundCrossesComposed(Vector3 from, Vector3 to, DoorStates? doors, bool wholeCrest, bool bare, out float tHit, out float crest)
+        {
+            tHit = 1f; crest = float.NegativeInfinity;
+            if (Under(from, doors, bare) || Under(to, doors, bare)) return false;
+            var ins = Insets;
+            var outer = _outer;
+            bool useBare = bare || doors != null;
+            float seam = outer?.SeamM ?? 0f;
+            int cap = 6 + 8 * ins.Count;
+            Span<float> ts = cap <= 128 ? stackalloc float[128] : new float[cap];   // ⚠ allocates only past 15 insets
+            int n = 0;
+            ts[n++] = 0f; ts[n++] = 1f;
+            for (int k = 0; k < ins.Count; k++)
+            {
+                var s = ins[k];
+                Cuts(from, to, s.Min.X, s.Min.Y, s.Max.X, s.Max.Y, ts, ref n);
+                if (seam > 0f) Cuts(from, to, s.Min.X - seam, s.Min.Y - seam, s.Max.X + seam, s.Max.Y + seam, ts, ref n);
+            }
+            if (outer != null) Cuts(from, to, outer.Min.X, outer.Min.Y, outer.Max.X, outer.Max.Y, ts, ref n);
+            for (int i = 1; i < n; i++) { float v = ts[i]; int k = i - 1; while (k >= 0 && ts[k] > v) { ts[k + 1] = ts[k]; k--; } ts[k + 1] = v; }   // insertion sort: deterministic
+            for (int i = 0; i + 1 < n; i++)
+            {
+                float ta = ts[i], tb = ts[i + 1];
+                if (tb - ta < 1e-6f) continue;
+                var pa = Vector3.Lerp(from, to, ta); var pb = Vector3.Lerp(from, to, tb);
+                if (ta > 0f && Under(pa, doors, bare)) { tHit = ta; crest = Ground(pa.X, pa.Y, doors, bare); return true; }   // the joint rule
+                var mid = Vector3.Lerp(pa, pb, 0.5f);
+                float t = 1f, c = float.NegativeInfinity;
+                bool hit;
+                TerrainInset? holder = null; float nd = float.MaxValue;
+                for (int k = 0; k < ins.Count; k++)
+                {
+                    if (ins[k].InRect(mid.X, mid.Y)) { holder = ins[k]; break; }
+                    nd = MathF.Min(nd, ins[k].DistanceTo(mid.X, mid.Y));
+                }
+                if (holder != null)
+                {
+                    var grid = useBare ? holder.SimHeight : holder.Height;
+                    hit = wholeCrest ? grid.Crosses(pa, pb, out t, out c) : grid.Crosses(pa, pb);
+                }
+                else if (nd < seam) hit = SeamCrosses(pa, pb, doors, bare, out t, out c);
+                else if (outer != null && outer.Covers(mid.X, mid.Y)) hit = wholeCrest ? outer.Grid.Crosses(pa, pb, out t, out c) : outer.Grid.Crosses(pa, pb);
+                else continue;   // between insets with no outer, or past the outer: untraced (the beyond is scenery)
+                if (hit) { if (wholeCrest) { tHit = ta + (tb - ta) * t; crest = c; } return true; }
+            }
+            return false;
+        }
+
+        /// <summary>⭐ <c>CE-5094</c> — the one-grid terrain's grid (null over a flat one): the cache, or the bare grid for a view.</summary>
+        private TerrainHeightGrid? OneGridFor(bool bare) => Insets is { Count: 1 } ins ? (bare ? ins[0].SimHeight : ins[0].Height) : null;
+
+        private bool Under(Vector3 p, DoorStates? doors, bool bare) => p.Z < Ground(p.X, p.Y, doors, bare) - TerrainHeightGrid.EndTolerance;
+        private float Ground(float x, float y, DoorStates? doors, bool bare) => bare ? BareGroundHeightAt(x, y) : GroundHeightAt(x, y, doors);
+
+        /// <summary>
+        /// ⭐ <c>CE-5093</c> (B2 ②b) — the trace over the BARE ground (no crater, the bake's cache excluded): the crater trace's plain pieces ask this. With an outer it is the
+        /// composed walk over the bare ground; without one it is <see cref="SimHeight"/>'s own walk, exactly as before.
+        /// </summary>
+        internal bool BareCrosses(Vector3 a, Vector3 b, bool wholeCrest, out float t, out float crest)
+        {
+            t = 1f; crest = float.NegativeInfinity;
+            if (_outer != null || !OneGrid) return GroundCrossesComposed(a, b, null, wholeCrest, bare: true, out t, out crest);
+            var grid = OneGridFor(bare: true);
+            return grid != null && (wholeCrest ? grid.Crosses(a, b, out t, out crest) : grid.Crosses(a, b));
+        }
+
+        /// <summary>⭐ CE-5093 — the seam band's piece: marched every metre against the composed ground (≤ one outer cell ⇒ ≤ ~30 samples).</summary>
+        private bool SeamCrosses(Vector3 a, Vector3 b, DoorStates? doors, bool bare, out float t, out float crest)
+        {
+            t = 1f; crest = float.NegativeInfinity;
+            float len = MathF.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Y - a.Y) * (b.Y - a.Y));
+            int steps = Math.Max(1, (int)MathF.Ceiling(len));
+            for (int i = 1; i < steps; i++)
+            {
+                float u = i / (float)steps;
+                var q = Vector3.Lerp(a, b, u);
+                float g = Ground(q.X, q.Y, doors, bare);
+                crest = MathF.Max(crest, g);
+                if (q.Z < g - TerrainHeightGrid.EndTolerance) { t = u; return true; }
+            }
+            return false;
+        }
+
+        /// <summary>⭐ CE-5093 — the parameters (0..1) where the segment's shadow crosses the edges of a rectangle, appended to <paramref name="ts"/>.</summary>
+        private static void Cuts(Vector3 a, Vector3 b, float x0, float y0, float x1, float y1, Span<float> ts, ref int n)
+        {
+            float dx = b.X - a.X, dy = b.Y - a.Y;
+            if (MathF.Abs(dx) > 1e-6f)
+            {
+                for (int e = 0; e < 2; e++)
+                {
+                    float x = e == 0 ? x0 : x1, t = (x - a.X) / dx;
+                    if (t > 0f && t < 1f && n < ts.Length) { float y = a.Y + t * dy; if (y >= y0 && y <= y1) ts[n++] = t; }
+                }
+            }
+            if (MathF.Abs(dy) > 1e-6f)
+            {
+                for (int e = 0; e < 2; e++)
+                {
+                    float y = e == 0 ? y0 : y1, t = (y - a.Y) / dy;
+                    if (t > 0f && t < 1f && n < ts.Length) { float x = a.X + t * dx; if (x >= x0 && x <= x1) ts[n++] = t; }
+                }
+            }
         }
 
         // ── ⭐⭐ CE-3593 (underground stage A, DESIGN_Buried_Buildings_And_Moving_Rooms §4) — the ground rule: earth is solid everywhere EXCEPT inside a buried volume ───────────────

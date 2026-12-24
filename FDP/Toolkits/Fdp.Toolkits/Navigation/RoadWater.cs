@@ -45,7 +45,7 @@ namespace Fdp.Toolkit.Navigation
         {
             int m = roads.Segments.Length;
             var segsAt = m > 0 ? (IntPtr)System.Runtime.CompilerServices.Unsafe.AsPointer(ref roads.Segments[0]) : IntPtr.Zero;
-            if (m == _m && segsAt == _segments && ReferenceEquals(_surfaces, world.Surfaces) && ReferenceEquals(_height, world.Height)) return this;
+            if (m == _m && segsAt == _segments && ReferenceEquals(_surfaces, world.Surfaces) && ReferenceEquals(_height, world.Insets)) return this;
             var depth = new float[m]; var from = new float[m]; var to = new float[m];
             bool anyWater = TerrainWater.Of(world).Any;
             for (int s = 0; s < m; s++)
@@ -69,7 +69,7 @@ namespace Fdp.Toolkit.Navigation
                     from[s] = MathF.Min(from[s], along); to[s] = MathF.Max(to[s], along);
                 }
             }
-            _depth = depth; _from = from; _to = to; _m = m; _segments = segsAt; _surfaces = world.Surfaces; _height = world.Height;
+            _depth = depth; _from = from; _to = to; _m = m; _segments = segsAt; _surfaces = world.Surfaces; _height = world.Insets;
             return this;
         }
     }

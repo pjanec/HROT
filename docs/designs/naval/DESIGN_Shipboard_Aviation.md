@@ -972,3 +972,333 @@ programme. ⭐ The realism row is **airborne before the bow** and **never above 
 run ~12 hours, the rail needs the heaviest fixture in the programme, and §25.2 is the **fifth** time measurement has reversed one of my own
 structural claims tonight. ⇒ ⭐ the measurement IS this row's work for now: the next session starts from two named lines and a corrected sign, not
 from a sketch. ⛔ Landing an unprovable acceleration at the end of a long session is exactly the trade this design keeps arguing against.
+
+## 26. CE-14011 — HALF of it needs the §1 decision, measured *(`2026-12-24`, aero; not built)*
+
+📐 `Airfields.IntoWind(world, a, b, out end)` takes **two points**, and its four call sites split cleanly:
+
+| caller | has | can it know the ship? |
+|---|---|---|
+| `FixedWingModel.Airfield.cs:187` (the motion node) | the `TerrainRunway` | ✅ yes — `r.Frame` is right there (CE-14008) |
+| `ReturnToBaseBehavior.cs:234`, `AirfieldUse.cs:152` (the brain) | only the thresholds `a`, `b` **from an EQS answer** | ⛔ **no** |
+
+⇒ 🔒 **The brain cannot apply wind-over-deck, because an EQS answer does not say which frame a threshold belongs to.** That is precisely
+[`DECISIONS_Aero.md`](../../blueprints/batches/DECISIONS_Aero.md) §1 / CE-14015 — ⭐ **so that decision is no longer bookkeeping: a feature now
+depends on it.**
+
+⛔ **And the motion node's half alone is not worth building.** Its `IntoWind` is the fallback *"its own pick when no end is named"*; for a
+brain-driven aircraft the brain NAMES the end through the claim, so a carrier's end would still be chosen without her deck wind. ⇒ building the
+half that cannot change the behaviour would look like progress and deliver none — the same judgement that closed CE-14017 (§23.1).
+
+⭐ **What the full row needs, once §1 is answered:** apparent wind = true wind **minus the ship's velocity** (a ship steaming at 4 m/s into still air
+makes 4 m/s of wind over her deck, from ahead), then the existing `along` test unchanged — one term, exactly as §3 SA-R8 said.
+
+## 27. AS-BUILT — CE-14014 + CE-14015, and the stopgap's MEASURED LIMIT *(`2026-12-24`, aero; user approved option A)*
+
+### 27.1 The tolerant match (CE-14014)
+
+`RunwayUsableTest.IsEndOf` compared a candidate to a threshold by **exact float equality**; it now matches within `TerrainRunway.MatchDistance`,
+the rule its sibling `TerrainRunway.Matches` always used. ⚠ **No red-proof, and that is honest, not an omission:** CE-14014 is latent by
+construction (§22.2), so no rail can redden it without a contrived seam. 🔴 I wrote one that used a nudged asker position, saw it would pass either
+way, and **deleted it** — a rail that cannot fail is worse than none.
+
+### 27.2 The re-anchor (CE-14015) — and what the FIRST rail proved
+
+🔒 **Why asking more often is not the cure** (the user's question, measured): a runway's identity across this system **is** its two world endpoints
+within 5 m — `RunwayClaims.On` (`:24-26`) decides two claims are the same runway that way, `AirfieldUse.cs:147` is how a plane recognises its OWN
+claim, and `:149` says the named end must never move once named. ⇒ every re-ask returns a different point, so a plane would stop recognising its own
+claim and two planes that asked a second apart would believe they are on different runways and **both claim her**. ⛔ More asking makes it worse.
+
+⭐ So instead `Airfields.ReAnchor(world, ref a, ref b)` refreshes a handle onto the runway's **current** pose, called from the ONE funnel
+(`AirfieldUse.RunwayOf`, all three paths) and before the parking ask. Every holder re-anchors onto the same posed object each tick, so they
+**converge** instead of diverging.
+
+| ⛔⛔ THE LIMIT, found by my own rail | |
+|---|---|
+| 📐 My first version moved her **60 m** and **FAILED** | `ReAnchor` is a TOLERANT MATCH: 60 m is 12× the 5 m key, so there is nothing left to match |
+| ⇒ it refreshes a handle re-read **every tick** (0.5 m at 30 kn, 30 Hz) ✅ | ⛔ it **cannot** recover one held across the 2 s EQS ask→answer gap — 16 m out, names nothing |
+| ⇒ 🔒 **the stopgap does NOT fix CE-14015 as filed** | ⭐ the rail now asserts BOTH halves, so nobody reads it as a cure |
+
+### 27.3 ⇒ Only the frame-relative form actually fixes it
+
+⭐ Hold the handle as **frame + local offset**, exactly as `Aboard { Frame, Local, LocalYaw }` already does for every carried vehicle: identity stops
+being a position that rots, two planes agree because they name the same ship and the same offset, and ashore `Frame` is null and local = world, so
+nothing on land changes. ⚠ It widens `CoverClaim` / `HomeRunway` / `ReturnToBaseState` — ⭐ cheaper than feared, since `CoverClaim` is **not
+recorded** (`AirfieldUse.cs:22`: *"not saved, so a reload asks again"*). ⇒ **filed as CE-14024**, and it is the row CE-14013 (deck spotting) will
+want anyway.
+
+**Gates:** rail `RunwayQueryTests.CE14015_AHandleToASailingDeck_IsReAnchoredOntoHerCurrentPose` — one tick on she re-anchors in the caller's order,
+60 m on she names nothing, and a handle to open country is left untouched rather than snapping to the nearest strip. 🔴 **Red-proved:** the
+write-back removed ⇒ **1 failed / 0 passed**. ✅ **525 / 525** brain suites (`ReturnToBaseTests`, `RunwayClaimsTests`, `SquadManeuverTests`),
+**154 / 154** mine.
+
+## 28. DESIGN — CE-14024 (a frame-relative runway handle) + CE-14013 (deck spotting) *(`2026-12-24`, aero; user approved both)*
+
+`build-state: READY-TO-BUILD`
+
+### 28.1 INVENTORY
+
+| query | result |
+|---|---|
+| `search_graph` `.*(ParkingSpot\|SpotClear\|DeckSpot\|Aboard\|CoverClaim\|HomeRunway).*` label `Class` | **20** — `Aboard`, `CoverClaim` (in 46), `HomeRunway` (in 24), `FindParkingSpots`, `ParkingSpotsGenerator`, `SpotClearTest`, `RestAboard`, `StowedAboard`, `MoveAboardExecutor`, the `EntityAboard` translators, `HomeRunwayOps`, `HomeRunwayDetailsView` |
+| grep `RunwayA` (production) | **7 files** — `AirfieldUse` (12), `ReturnToBaseBehavior` (10), `HomeRunwayOps` (3), `HomeRunway` (2), `RunwayClaims`, `CoverClaim`, `HomeRunwayDetailsView` |
+| ⭐ `ClaimUse.Parked` | **already declared** (`CoverClaim.cs:46`) and unused by aircraft — slice D's claim needs no new enum member |
+
+### 28.2 🔒 THE SPLIT IS FORCED BY AN EXISTING RULING, NOT BY TASTE
+
+📐 Measured, and it decides the whole design:
+
+| holder | policy | may it hold a frame ref? |
+|---|---|---|
+| `CoverClaim` | `[DataPolicy(NoScenario)]` (`:19`) | ✅ **yes** — the same policy `Aboard` has |
+| `ReturnToBaseState` | a brain blackboard, runtime only | ✅ **yes** |
+| `HomeRunway` | ⛔ **SAVED** — its own header: *"Unmanaged and SAVED (a scenario authors it)"* | ⛔ **NO** |
+
+🔒 **`Aboard`'s header says why, in the engine's own words:** *"NOT SAVED in a scenario … its frame link is a **NETWORK id, which a load
+reallocates (a saved link could name another entity)**."* ⇒ ⛔ **a saved `HomeRunway` may not carry an `EntityRef`.**
+
+⇒ ⭐⭐ **Each mechanism has a correct home, and today's re-anchor is not a stopgap everywhere:**
+
+| | the handle | how it stays true |
+|---|---|---|
+| **runtime** (`CoverClaim`, `ReturnToBaseState`) | **frame + local** — CE-14024 | exact; nothing rots, no tolerance |
+| **saved** (`HomeRunway`) | **world points** | resolved by `Matches` at use — which `HomeRunwayOps.cs:57` **already does** — and re-anchored (CE-14015) ⇒ ⭐ for THIS holder the re-anchor is the RIGHT mechanism, not a stopgap |
+
+⚠ **Neither `CoverClaim` nor `HomeRunway` is on the wire** (measured: no descriptor, no translator) ⇒ **no IDL change, no wire change.**
+
+### 28.3 The shape
+
+```mermaid
+classDiagram
+    class CoverClaim {
+        +Vector3 Hide
+        +Vector3 Peek
+        +ClaimUse Use
+        +Vector3 RunwayA
+        +Vector3 RunwayB
+        +EntityRef RunwayFrame "NEW CE-14024: null ashore"
+    }
+    note for CoverClaim "NoScenario, not on the wire.\nWith RunwayFrame set, RunwayA/B and Hide are FRAME-LOCAL."
+    class HomeRunway {
+        +Vector3 RunwayA
+        +Vector3 RunwayB
+    }
+    note for HomeRunway "SAVED: may NOT hold a frame ref\n(Aboard: a saved link reallocates).\nWorld points, resolved by Matches + ReAnchor."
+    class AirfieldUse {
+        +RunwayOf(world, plane, at, out a, out b) bool
+    }
+    note for AirfieldUse "THE ONE FUNNEL: returns WORLD points.\nPoses a framed claim; re-anchors a saved home."
+    class FramePose {
+        +TerrainRunway Runway
+        +FrameSpotDef[] Spots "NEW CE-14013"
+        +ToWorld(local) Vector3
+        +ToLocal(world) Vector3
+    }
+    AirfieldUse ..> CoverClaim : reads
+    AirfieldUse ..> HomeRunway : reads
+    AirfieldUse ..> FramePose : poses through
+    FramePose ..> CoverClaim : RunwayFrame names its entity
+```
+*What the picture shows that the prose hid: `RunwayOf` stays the ONE funnel and still hands out WORLD points, so **not one caller changes** — the two holders differ behind it, and only there.*
+
+### 28.4 CE-14013 — deck spotting
+
+⛔ CE-14021 left a deck with **no parking at all** (its generic pads would fall in the sea), so this is the only route to an aircraft parked on a
+carrier. ⭐ The deck **declares** its spots, as it already declares its strip (CE-14009):
+
+```json
+"runway": { "a": [-160,0], "b": [150,0], "width": 30,
+            "spots": [ {"at": [95,28], "yaw": 2.6}, … ] }
+```
+| | |
+|---|---|
+| parsed into `FrameRunwayDef.Spots` (local), posed on `FramePose` beside its `Runway` | the same lifecycle as the strip — one mechanism, not a second |
+| `ParkingSpotsGenerator` emits them for a framed runway (where CE-14021 made it emit none) | ⛔ never `TerrainRunway`'s pads with a smaller offset — §18.6's measurement stands |
+| claimed with `ClaimUse.Parked`, **already declared** | and its `Hide` is frame-local under CE-14024, so a claimed spot rides her |
+
+### 28.5 Slices
+
+| | |
+|---|---|
+| **1** | `CoverClaim.RunwayFrame` + the local convention; `RunwayClaims.On` compares frame then local; `AirfieldUse.RunwayOf` poses. Rail: a claim survives her sailing 60 m — **the case today's re-anchor provably cannot** (§27.2) |
+| **2** | `ReturnToBaseState` the same |
+| **3** | CE-14013: the template's spots, posed, emitted, claimed. Scenario: an aircraft parks on her deck and is still on its spot after she steams |
+
+## 29. AS-BUILT — CE-14024 slice 1 (the claim) *(`2026-12-24`, aero)*
+
+| | as built |
+|---|---|
+| `CoverClaim.RunwayFrame` | the ship, or null ashore. With it set, `RunwayA`/`RunwayB`/`Hide`/`Peek` are **frame-local** |
+| `Airfields.Resolve` · `PoseOf` | the one table lookup (shared with `ReAnchor`) and the frame's pose |
+| `RunwayClaims.WorldEnds` | poses a framed claim before it is judged — so `Holder`/`Holds` compare **today's** ends, and the named end rides her too |
+| `AirfieldUse` | writes the claim frame-local when the runway is framed; `RunwayOf` hands back **world**, so ⛔ **not one caller changed** |
+
+### 29.1 🔴 `EntityRef` was WRONG here, and a probe said so
+
+⛔ I first used `Fdp.Toolkit.Replication.EntityRef`, because `Aboard` does. 📐 The rail went red and an instrumented probe gave the reason:
+`EntityRef.Of(world, ship).Resolve(world)` **returns null** for a ship with no network id. ⇒ ⭐ **`EntityRef` is a NETWORK id; it exists so `Aboard`
+can cross the wire (`dtAboard`). `CoverClaim` is measured NOT replicated — no descriptor, no translator — so it buys nothing and costs the
+resolve.** ⭐ A plain `Entity` is correct here. ⚠ **Copying the nearest precedent without asking what it is FOR is the mistake**; the probe cost two
+minutes and the guess would have shipped a feature that silently never engaged.
+
+**Gates:** rail `RunwayClaimsTests.CE14024_AClaimOnACarriersDeck_SurvivesHerSailing` — a claim named while she lay at 5000 still holds her deck after
+she steams **60 m**, its named end rides her, and her OLD position is not a runway she holds. ⭐ **That is exactly what CE-14015's re-anchor provably
+cannot do** (§27.2). 🔴 **Red-proved:** the posing removed ⇒ **1 failed / 0 passed**. ✅ **526 / 526** brain, **136 / 136** mine.
+
+⚠ **Pre-existing, reported not fixed:** `design-digest.py --check` fails at the base commit too (233 documents with no STATUS header, 53 with no
+`INVENTORY`); ⭐ this design is in neither list.
+
+⏭ **Slice 2** (`ReturnToBaseState` the same) and **slice 3** (CE-14013 deck spotting) remain.
+
+## 30. AS-BUILT — CE-14024 slice 2 (the RTB handle) *(`2026-12-24`, aero)*
+
+📐 `ReturnToBaseBehavior` sets `ws.RunwayA/B` **once per sortie** (`:82`, when `ws.Since == Zero`) from `Home`, which reads the **saved**
+`HomeRunway` directly. ⇒ on a carrier that pair is stale within a second and stays so for the whole flight.
+
+⭐ **Built as a per-tick refresh through the ONE funnel** — `AirfieldUse.RunwayOf`, which gives the exact posed ends of a framed **claim** (slice 1)
+and re-anchors a **saved** home — with `ReAnchor` as the fallback before anything is claimed. ⛔ **No second handle convention in the blackboard**,
+and the now-redundant re-anchor in `Choose` is removed.
+
+| ⚠ what is PROVEN, and what is NOT | |
+|---|---|
+| ✅ the mechanism | slice 1's rail proves `RunwayOf` returns a framed claim's **current** ends |
+| ✅ no regression | **23 / 23** `ReturnToBaseTests` + `RunwayClaimsTests` |
+| ⛔ **end-to-end on a carrier: NOT yet proven** | 📐 `ReturnToBaseTests`' fixture has **no `TerrainWorld`**, and a real RTB-to-deck needs a **parking spot on her** — which does not exist until **CE-14013** (CE-14021 suppressed a deck's generic pads). ⇒ the proof is slice 3's rail and scenario, **a genuine dependency, not a deferral of convenience** |
+
+## 31. AS-BUILT — CE-14013, deck spotting *(`2026-12-24`, aero)*
+
+⛔ Since CE-14021 suppressed a framed runway's generic pads, **a carrier had no parking at all**. ⭐ She declares it instead, in the same object that
+already declares her strip (CE-14009/CE-14012):
+
+```json
+"runway": { "a": [-160,0], "b": [150,0], "width": 30, "takeOffRun": 1800, "landingRun": 1800,
+            "spots": [[-115,26], [-90,26], [-65,26], [-40,26], [-85,-26], [-60,-26], [-35,-26], [-10,-26]] }
+```
+
+| | as built |
+|---|---|
+| `FrameRunwayDef.Spots` → `TerrainRunway.DeckSpots` | local, posed in `Repose` **in place** (R-2084: no allocation per fill) |
+| `ParkingSpotsGenerator.Emit` | a deck's declared spots when it has them, else the land pads — ⛔ never pads with a smaller offset (§18.6) |
+| `HasSpots` | CE-14023's two guards now ask THIS, so a DECK is no longer skipped as "spotless" while a spotless runway still cannot swallow the match |
+
+### 31.1 ⭐ The spots were MEASURED into her footprint, not eyeballed
+
+📐 Each of the eight was checked **inside her real 33-point footprint with a 9 m margin**, clear of the 30 m strip, before it was written to the
+asset — the very check CE-14021 exists to force. 📌 My first guesses (`-120,26` and the three at `y = -28` forward of the island) came back
+**outside her deck** and were replaced; eyeballing would have shipped four spots in the sea.
+
+### 31.2 🔴 The first red-proof was INVALID, and the error count caught it
+
+⛔ I mutated the deck branch to `if (false)`, and the test printed **PASS** — but the build had reported **2 errors** (the mutation made a local
+unused), so it ran a **stale binary**. ⚠ That is the first stale-binary trap, and it printed exactly like a real result. ⭐ Caught only because the
+command prints the build's error count beside every run. ⇒ redone with a mutation that COMPILES (`deck.Length > 99`): **0 build errors, 1 failed /
+0 passed.**
+
+**Gates:** rail `RunwayQueryTests.CE14013_ACarrier_OffersHerOwnParkingSpots_AndTheyRideHer` — she declares 8 spots and still **0** generic pads,
+`FindParkingSpots` answers her, every answer is **on her hull** (±171 m × ±43 m), and after she steams 300 m they have come with her. ✅ **137 / 137**
+mine, **526 / 526** brain.
+
+⏭ **What slice 3 does NOT yet have: the SCENARIO** (R-4277) — an aircraft that flies home to a sailing carrier and parks. ⭐ That is also slice 2's
+missing end-to-end proof (§30), and it is now UNBLOCKED, because her deck finally offers a spot to park on.
+
+## 32. CE-14025 — a carrier-based aircraft's HOME must TRACK her *(`2026-12-24`, aero)*
+
+⭐⭐ **Found by writing TOWARD the scenario, before running it.** `HomeRunway` is SAVED, so by §28.2 it may not name a frame and holds WORLD points.
+📐 `AirfieldUse.RunwayOf` re-anchored **a local copy** and returned it, leaving the stored pair at the **authored** position for ever. ⇒ the moment
+she passed the 5 m key the match failed, and **her aircraft would have gone home to where she WAS** — a silent, total failure of carrier basing that
+every rail so far would have missed, because they all start with a claim or a stationary ship.
+
+⭐ **Fixed by writing the re-anchored pair BACK**, every tick. Each tick's step is centimetres, so the key is never outrun. ⭐ Parallel-safe: it
+writes the aircraft's **own** component (R-4212).
+
+**Gates:** rail `RunwayClaimsTests.CE14025_ACarrierBasedAircraft_HasAHomeThatTracksHer` — she steams 300 m **a tick at a time**, the funnel never
+loses her, and the stored home ends up at her current ends. 🔴 **Red-proved:** the write-back removed ⇒ **1 failed / 0 passed** (0 build errors).
+✅ **527 / 527** brain.
+
+⚠ **An UNIDENTIFIED transient, reported not dismissed:** one run of the brain suites showed **1 failed / 526** and three later runs showed
+**527 / 527**. 🔴 I lost the test's name to a count-only grep — **the third time this session**. ⇒ ⭐ the habit that keeps failing is grepping for the
+SUMMARY instead of the failure; a run that may fail must capture the name in the same command.
+
+## 33. THE SCENARIO THAT IS OWED — `nv-carrier-plane-recovers`, specified UPFRONT *(R-4277)*
+
+⭐ Written before it is built, as R-4277 requires, so the next session starts from rows rather than from a sketch. ⚠ It is the R-4277 proof for
+**CE-14013**, **CE-14024 slices 1–3** and **CE-14025** together, and it is slice 2's missing end-to-end proof (§30).
+
+**What happens:** a carrier steams on a steady course. An aircraft airborne nearby is ordered home. It must find HER (not where she was), claim her
+deck, land on it, and still be on its spot while she keeps sailing.
+
+| row | kind (R-3130) | the cue |
+|---|---|---|
+| **R1** | ⭐ REALISM, strict | it never descends below her deck (`SimTransform.Position.2 >= 19.0`, `never`) — the CE-14004 cue |
+| **R2** | ⭐ REALISM, strict | it is never `Aboard` a frame that is NOT her — it does not land on the sea or on another ship |
+| **F1** | feature | it ends `Aboard` her (`on: aboard`, `of: Carrier`, `how: standing`), `atEnd` |
+| **F2** | feature | it ends within a few metres of one of her DECLARED spots — in HER frame (`in: Carrier`), not world, which is the whole point of CE-14013 |
+| **F3** | feature | she has MOVED at least 150 m between the order and the end (`SimTransform.Position.0`), so the recovery was onto a SAILING deck — ⛔ without this row the whole scenario could pass against a moored ship (SA-R10) |
+| **F4** | feature | its `HomeRunway` at the end names her CURRENT ends, not the authored ones — the CE-14025 cue |
+
+| ⚠ what to expect when it is first run, from this programme's record | |
+|---|---|
+| ⛔ **do not order the aircraft with `MoveToLocation`** | CE-14020: that is the GROUND move and resolves an aircraft's destination to the SURFACE — measured live, it flew to z 0, the sea. Use the aircraft's own move / the RTB behaviour |
+| ⚠ the cluster boots **PAUSED** | `POST /sim/play` first; a read at `simTime 0` measures nothing (§16.5) |
+| ⚠ a scenario run has **deleted a committed terrain preview** before | CE-14019 — check `git status` after the run, restore rather than commit the deletion |
+| ⭐ SA-R10 says **prove the MOORED case first** | a failure there is a different bug; only then let her sail |
+
+## 34. CE-14026 — THE SCENARIO FOUND IT: a parked aircraft was never ABOARD her *(`2026-12-24`, aero)*
+
+🔒 **This is R-4277's whole argument, in one row.** Every rail was green; `nv-carrier-plane-recovers` went **red on its first run** — and what it
+found was not in anything a rail was asking.
+
+### 34.1 What the run said, and how it was narrowed
+
+| | |
+|---|---|
+| first run | ⛔ **(F1) not aboard her**, ✅ (F4) its model put it down, ✅ (R1) never below her deck |
+| ⭐ probe rows, bisecting the final position | X 1200–1380 · Z < 25 · Y > 240 ⇒ **it was standing ON her deck, on a +26 declared spot** — CE-14013 worked |
+| ⭐ gear probes | Z ≥ 20.6 and < 21.6 ⇒ **1.1–2.1 m above her 19.54 m deck** — a UH-60 on its undercarriage |
+| 🔴 the cause | `AirMotionSystem.Parked` gated on `FlightGround.GroundClearanceM` = **1 m**. ⇒ `agl ≈ 1.75 > 1` ⇒ never `Parked` ⇒ **`Aboard` never marked**: an aircraft standing on a carrier **did not ride her** |
+
+### 34.2 The fix, and why 5 m is safe
+
+⭐ `FlightGround.GearClearanceM = 5f`, used by the Aboard gate. 🔒 **An airframe's reference point does not sit on the surface — it rides on the
+gear**, and CE-13143 had already measured this for the fixed wing (A-10 1.75, C-130 ≈ 4) and given `AirHolds.PlaneOnTheGroundMetres` the same 5 m.
+⚠ **The rotorcraft half was missed then**: `AirHolds` still gives a rotorcraft only 1.5 m, which is **below the 1.75 m measured here**.
+⭐ 5 m is safe because `Parked` ALSO requires the model to have put it down, or stillness, or that it is already aboard this frame.
+
+**Gates:** ✅ `nv-carrier-plane-recovers` **4 / 4** · **155 / 155** my toolkit rails (the clearance change broke nothing).
+
+### 34.3 ⚠ Filed, not fixed — two things this measurement implies
+
+| | |
+|---|---|
+| **CE-14027** | `FlightGround.OnTheGround` still uses the **1 m** clearance, so by the same arithmetic a UH-60 parked on a deck reads as **NOT on the ground** — which is what CE-14005 set out to fix and what makes a parked aircraft an AIR CONTACT. ⚠ Its rail passes because the rail places the airframe within 1 m; the real one rests at 1.75 |
+| **CE-14028** | `AirHolds` gives a **rotorcraft 1.5 m** and a fixed wing 5 m — two clearances for one question, in a second place. ⭐ Unify on `FlightGround.GearClearanceM` (ruling 9) |
+
+⛔ Both are beyond what this scenario measured, so they are rows with the measurement attached, not edits made at the end of a long session.
+
+## 35. CE-14027 CONFIRMED — and the OBVIOUS FIX is REFUTED *(`2026-12-24`, aero)*
+
+### 35.1 It is real, but not for the reason I filed it
+
+⛔ My filing said *"by the same arithmetic as CE-14026"*. 📐 **That skipped a branch:** `FlightGround.OnTheGround`'s FIRST arm is `Airborne == 0`,
+which answers **true** for an aircraft whose model put it down — so the aircraft the scenario landed is fine. ⚠ The same error shape CLAUDE.md
+records for `CE-147`: *read the branch, not the arithmetic above it*.
+
+⭐ **It is nevertheless real, for the arm that IS reached:** a **PLACED** airframe reads `Airborne = 1` (the translator's default, CE-3819), so it
+falls through to the height test — and a real one rests **on its gear**, 1.75 m for a UH-60, where the clearance is **1 m**. ⇒ it reads as airborne,
+`AirContacts.IsAir` makes it an air contact, **and its own side's air defence can be cued at a helicopter parked on a carrier** — which is exactly
+the bug CE-14005 set out to kill.
+
+📐 **CE-14005's rail passes only because it places the airframe at `z = deck` — agl 0.** ⇒ the 1 m clearance is never stressed by it.
+
+### 35.2 🔴 Why the obvious fix is WRONG — measured
+
+⛔ **Do NOT give that arm `GearClearanceM` (5 m).** 📐 `LocomotionClass.Rotorcraft` is documented as *"A helicopter, **a quadcopter**"* — **one class
+for both**. ⇒ a drone **hovering still at 4 m** would read as **on the ground** and stop being an air contact: **air defence would go blind to
+hovering drones.** 🔒 That is a worse defect than the one being fixed, and it would have shipped as a one-line change.
+
+### 35.3 ⭐ The direction that is actually right
+
+⭐ The arm needs the airframe's **OWN resting height**, not a constant — the motion model already derives one from gear geometry
+(`RotorcraftModel.RestOn`, `BodyGeometry`), which is why the landed aircraft sits at 1.75 and a quadcopter would sit at ~0.
+⇒ **CE-14027 stays OPEN with this measurement attached**, and ⛔ **CE-14028's "unify on one constant" is withdrawn by the same finding** — the
+question is not which constant, it is that a constant cannot answer it.

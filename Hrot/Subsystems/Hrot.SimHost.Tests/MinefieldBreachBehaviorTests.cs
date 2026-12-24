@@ -23,77 +23,117 @@ namespace Hrot.SimHost.Tests
             return *(Fdp.Toolkit.Navigation.MoveToParams*)ch.Params;
         }
 
-        /// <summary>⭐ MF-9 / MR-11 — the clearer drives to the lane's start at its driving speed, then down the lane to its end at the TOOL's pace
-        /// (0.5 m/s), and ends there; its own <c>MineClearing</c> marker (terrain's switch, R-2126) is OFF on the way, ON down the lane with the
-        /// ordered tool and width, OFF at the end. ⭐ CE-6603: it starts with NO marker (the type has none) and the switch-on adds it; from the lining-up point on it drives LEGS of ≤ 3 m on the lane's axis (a planned move routed round a known field). Red-proof: one planned move to the end ⇒ red; knocked off the axis it lines up again (no re-line ⇒ red); ✅ Red-proofs: the marker not added (CE-6603) ⇒ red; the lane driven at the driving speed ⇒ red; the switch-on dropped ⇒ red; ⭐ CE-5040 the lining-up dropped (straight to the mouth) ⇒ red.</summary>
+        /// <summary>⭐ MF-9 / MR-11 / ⭐⭐ CE-6603 (`2026-12-24`, user: "fix the clearer's lining up and turn-round") — the clearer LINES UP with two planned moves (35 m
+        /// back on the lane's axis, then 15 m back) so its last straight run sets its heading, then drives LEGS of ≤ 3 m to the mouth; knocked off the axis it lines up
+        /// again. At the mouth the tool goes ON (the marker added, CE-6603) and it cuts the lane at the TOOL's pace on OUT past the lane's end (no known field ⇒
+        /// ExitMetres past it); turns round with the same line-up, mirrored, OUTSIDE; cuts back down the lane in its own track (the proofing pass); at the near mouth the
+        /// tool goes OFF and it parks AsideMetres off the axis — Success. ✅ Red-proofs: one move to the approach (no LineUpPoint) ⇒ red; no proofing pass ⇒ red;
+        /// the tool left on at the end ⇒ red; the lane at the driving speed ⇒ red.</summary>
         [Fact]
-        public void CE4624_MS_B3_ClearLane_DrivesToTheMouth_ThenTheLaneAtTheToolsPace()
+        public void CE4624_MS_B3_ClearLane_LinesUpTwice_CutsOutOfTheField_TurnsOutside_ProofsBack_ParksAside()
         {
             var w = new StationWeaponBehaviorTests.World();
             var repo = w.Repo;
             if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.MineClearing>()) repo.RegisterComponent<Fdp.Toolkit.Terrain.MineClearing>();
-            // ⭐ CE-6603 — NO marker at birth, as TKB 116 is placed (Minefields §3f: the brain adds it on its first ClearLane). 📐 This rail used to ADD one here
-            //   ("a TKB 116 carries it") — false; it hid that no production code ever added it, and a picker-placed clearer drove its lane with the flail OFF
             Fdp.Toolkit.Terrain.MineClearing Tool() => repo.HasComponent<Fdp.Toolkit.Terrain.MineClearing>(w.Man) ? repo.GetComponentRO<Fdp.Toolkit.Terrain.MineClearing>(w.Man) : default;
+            void At(float x, float y) { repo.GetComponentRW<SimTransform>(w.Man).Position = new Vector3(x, y, 0f); for (int i = 0; i < 3; i++) w.Tick(); }
+            Vector3 Dest() => Move(repo, w.Man).Destination;
             w.Start(BehaviorNames.ClearLane, "{\"Start\":[100,0,0],\"End\":[180,0,0],\"Width\":5,\"Tool\":1}");
             for (int i = 0; i < 3; i++) w.Tick();
-            Assert.Equal(100f - ClearLaneBehavior.ApproachMetres, Move(repo, w.Man).Destination.X, 1);   // ⭐ CE-5040 — first lined up BEHIND the mouth, on the lane's axis
-            Assert.Equal(0f, Move(repo, w.Man).Destination.Y, 1);
+            float lineUp = ClearLaneBehavior.ApproachMetres + ClearLaneBehavior.LineUpMetres;
+            Assert.Equal(100f - lineUp, Dest().X, 1);                         // ★ first the far line-up point, on the axis
+            Assert.Equal(0f, Dest().Y, 1);
             Assert.Equal(0, Tool().Active);
-            repo.GetComponentRW<SimTransform>(w.Man).Position = new Vector3(100f - ClearLaneBehavior.ApproachMetres, 0f, 0f);
-            for (int i = 0; i < 3; i++) w.Tick();
-            Assert.Equal(100f - ClearLaneBehavior.ApproachMetres + ClearLaneBehavior.LegMetres, Move(repo, w.Man).Destination.X, 1);   // ⭐ CE-6603 — a LEG toward the mouth, not one planned move
+            At(100f - lineUp, 0f);
+            Assert.Equal(100f - ClearLaneBehavior.ApproachMetres, Dest().X, 1);   // ★ then on to the approach point — a straight run along the axis
+            At(100f - ClearLaneBehavior.ApproachMetres, 0f);
+            Assert.Equal(100f - ClearLaneBehavior.ApproachMetres + ClearLaneBehavior.LegMetres, Dest().X, 1);   // legs to the mouth
             Assert.Equal(ClearLaneBehavior.DefaultSpeed, Move(repo, w.Man).Speed, 2);
-            Assert.Equal(0, Tool().Active);                                                          // off on the way to the mouth
-            // ⭐ CE-6603 — knocked 6 m off the axis on the way to the mouth: it lines up again from the approach point, not a leg it cannot turn onto
-            repo.GetComponentRW<SimTransform>(w.Man).Position = new Vector3(92f, 6f, 0f);
-            for (int i = 0; i < 3; i++) w.Tick();
-            Assert.Equal(100f - ClearLaneBehavior.ApproachMetres, Move(repo, w.Man).Destination.X, 1);
-            Assert.Equal(0f, Move(repo, w.Man).Destination.Y, 1);
-            repo.GetComponentRW<SimTransform>(w.Man).Position = new Vector3(100f - ClearLaneBehavior.ApproachMetres, 0f, 0f);
-            for (int i = 0; i < 3; i++) w.Tick();
-            repo.GetComponentRW<SimTransform>(w.Man).Position = new Vector3(99f, 0f, 0f);
-            for (int i = 0; i < 3; i++) w.Tick();
-            Assert.Equal(100f + ClearLaneBehavior.LegMetres, Move(repo, w.Man).Destination.X, 1);        // ⭐ CE-6603 — the lane by legs on its axis (1 m short of the start projects onto it)
-            Assert.Equal(0f, Move(repo, w.Man).Destination.Y, 2);
-            Assert.Equal(ClearLaneBehavior.DefaultPace, Move(repo, w.Man).Speed, 2);
-            Assert.Equal(1, Tool().Active);                                                          // ON down the lane, the ordered tool and swath
+            At(92f, 6f);                                                       // knocked 6 m off the axis before the mouth ⇒ lines up again
+            Assert.Equal(100f - lineUp, Dest().X, 1);
+            At(100f - lineUp, 0f); At(100f - ClearLaneBehavior.ApproachMetres, 0f); At(99f, 0f);
+            Assert.Equal(1, Tool().Active);                                    // ON at the mouth, the ordered tool and swath
             Assert.Equal(Fdp.Toolkit.Terrain.MineClearingTool.Plough, Tool().Tool);
             Assert.Equal(5f, Tool().WidthM);
-            Assert.Null(w.Finished);
-            // ⭐ CE-6603 — down the lane, off the axis by a metre: each next leg is back ON the axis, never more than LegMetres ahead, never past the end
-            for (float x = 101f; x < 178f; x += 2f)
-            {
-                repo.GetComponentRW<SimTransform>(w.Man).Position = new Vector3(x, 1f, 0f);
-                for (int i = 0; i < 2; i++) w.Tick();
-                var leg = Move(repo, w.Man).Destination;
-                Assert.Equal(0f, leg.Y, 2);
-                Assert.InRange(leg.X, x, MathF.Min(180f, x + ClearLaneBehavior.LegMetres) + 0.01f);
-            }
-            repo.GetComponentRW<SimTransform>(w.Man).Position = new Vector3(179.5f, 0f, 0f);
-            for (int i = 0; i < 3; i++) w.Tick();
-            // ⭐⭐ CE-6603 (user-approved 2026-12-24) — not done at the end: ① on past it, tool on, to the exit point (out of the field, clear of the far edge)
-            Assert.Null(w.Finished);
-            Assert.Equal(1, Tool().Active);
-            Assert.Equal(0f, Move(repo, w.Man).Destination.Y, 2);
-            Assert.InRange(Move(repo, w.Man).Destination.X, 180f, 180f + ClearLaneBehavior.ExitMetres + 0.01f);
-            repo.GetComponentRW<SimTransform>(w.Man).Position = new Vector3(180f + ClearLaneBehavior.ExitMetres, 0f, 0f);
-            for (int i = 0; i < 3; i++) w.Tick();
-            // ② back down the lane in its own track, tool still on, at the tool's pace — the proofing pass
-            Assert.Null(w.Finished);
-            Assert.Equal(1, Tool().Active);
-            Assert.Equal(180f + ClearLaneBehavior.ExitMetres - ClearLaneBehavior.LegMetres, Move(repo, w.Man).Destination.X, 1);
+            Assert.Equal(100f + ClearLaneBehavior.LegMetres, Dest().X, 1);     // the lane by legs on its axis, at the tool's pace
             Assert.Equal(ClearLaneBehavior.DefaultPace, Move(repo, w.Man).Speed, 2);
-            repo.GetComponentRW<SimTransform>(w.Man).Position = new Vector3(100.5f, 0f, 0f);
-            for (int i = 0; i < 3; i++) w.Tick();
-            // ③ off the axis on the near side, tool off; done once there
+            float far = 180f + ClearLaneBehavior.ExitMetres;                   // no known field: ExitMetres past the end
+            for (float x = 101f; x < far - 2f; x += 3f)
+            {
+                At(x, 1f);
+                Assert.Equal(0f, Dest().Y, 2);
+                Assert.InRange(Dest().X, x, MathF.Min(far, x + ClearLaneBehavior.LegMetres) + 0.01f);
+            }
             Assert.Null(w.Finished);
-            Assert.Equal(0, Tool().Active);
-            var aside = Move(repo, w.Man).Destination;
+            At(far - 0.5f, 0f);
+            Assert.Equal(far + lineUp, Dest().X, 1);                           // ★ the turn: lined up OUTSIDE, beyond the far end
+            Assert.Equal(1, Tool().Active);
+            At(far + lineUp, 0f);
+            Assert.Equal(far + ClearLaneBehavior.ApproachMetres, Dest().X, 1);
+            At(far + ClearLaneBehavior.ApproachMetres, 0f);
+            At(far + 1f, 0f);                                                  // at the far mouth, heading back
+            Assert.Equal(far - ClearLaneBehavior.LegMetres, Dest().X, 1);      // ★ the proofing pass (1 m past the mouth projects onto it): back down the lane by legs, tool on, at the tool's pace
+            Assert.Equal(ClearLaneBehavior.DefaultPace, Move(repo, w.Man).Speed, 2);
+            Assert.Equal(1, Tool().Active);
+            At(100.5f, 0f);
+            Assert.Equal(0, Tool().Active);                                    // off at the near mouth
+            var aside = Dest();
             Assert.Equal(ClearLaneBehavior.AsideMetres, MathF.Abs(aside.Y), 1);
-            repo.GetComponentRW<SimTransform>(w.Man).Position = aside;
-            for (int i = 0; i < 3; i++) w.Tick();
+            Assert.Null(w.Finished);
+            At(aside.X, aside.Y);
             Assert.Equal(NodeStatus.Success, w.Finished);
+        }
+
+        /// <summary>⭐ CE-6603 — knocked off the axis before the mouth more than <see cref="ClearLaneBehavior.MaxReLines"/> times, the clearer FAILS — it never circles
+        /// for ever (📐 verify run: 340 s round its lining-up point). And with no progress for <see cref="ClearLaneBehavior.StuckSeconds"/> it fails too.
+        /// ✅ Red-proof: the cap dropped ⇒ it lines up a third time.</summary>
+        [Fact]
+        public void CE6603_ClearLane_NeverLoopsLiningUp_NorStandsForEver()
+        {
+            var w = new StationWeaponBehaviorTests.World();
+            var repo = w.Repo;
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.MineClearing>()) repo.RegisterComponent<Fdp.Toolkit.Terrain.MineClearing>();
+            void At(float x, float y) { repo.GetComponentRW<SimTransform>(w.Man).Position = new Vector3(x, y, 0f); for (int i = 0; i < 3; i++) w.Tick(); }
+            w.Start(BehaviorNames.ClearLane, "{\"Start\":[100,0,0],\"End\":[180,0,0],\"Width\":5,\"Tool\":2}");
+            for (int i = 0; i < 3; i++) w.Tick();
+            float lineUp = ClearLaneBehavior.ApproachMetres + ClearLaneBehavior.LegMetres + ClearLaneBehavior.LineUpMetres - ClearLaneBehavior.LegMetres;
+            for (int k = 0; k <= ClearLaneBehavior.MaxReLines; k++)
+            {
+                Assert.Null(w.Finished);
+                At(100f - lineUp, 0f); At(100f - ClearLaneBehavior.ApproachMetres, 0f);
+                At(92f, 6f);                                                   // knocked off again
+            }
+            Assert.Equal(NodeStatus.Failure, w.Finished);                      // ★ the third time: Failure, not another lap
+
+            var w2 = new StationWeaponBehaviorTests.World();
+            if (!w2.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.MineClearing>()) w2.Repo.RegisterComponent<Fdp.Toolkit.Terrain.MineClearing>();
+            w2.Start(BehaviorNames.ClearLane, "{\"Start\":[100,0,0],\"End\":[180,0,0],\"Width\":5,\"Tool\":2}");
+            for (int i = 0; i < (int)((ClearLaneBehavior.StuckSeconds + 2f) / 0.016f) && w2.Finished == null; i++) w2.Tick();   // never moves
+            Assert.Equal(NodeStatus.Failure, w2.Finished);                     // ★ no progress ⇒ Failure, never stands for ever
+        }
+
+        /// <summary>⭐ CE-6603 — the lane runs on past the side's KNOWN far edge of the field (its outline), not only to the order's end: a lane that ends inside the field
+        /// is cut on out of it, so the turn for the proofing pass is made outside. 📐 <c>mf-clear-lane-and-cross</c>: the end inside Field D, the turn there left the swath.
+        /// ✅ Red-proof: the outline ignored ⇒ the far end is the order's end + ExitMetres (inside a 100 m field).</summary>
+        [Fact]
+        public void CE6603_TheLaneRunsFromBeforeTheFieldsKnownNearEdge_ToPastItsFarEdge()
+        {
+            var repo = new StationWeaponBehaviorTests.World().Repo;
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>()) repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            if (!repo.TryGetTable(typeof(Hrot.Map.Common.Components.EditablePolyline), out _)) repo.RegisterManagedComponent<Hrot.Map.Common.Components.EditablePolyline>();
+            var f = repo.CreateEntity();
+            repo.AddComponent(f, new SimTransform { Position = new Vector3(100f, -20f, 0f), Rotation = Quaternion.Identity });
+            repo.AddComponent(f, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 7302 });
+            repo.SetManagedComponent(f, new Hrot.Map.Common.Components.EditablePolyline
+            {
+                Points = new[] { new Vector2(0f, 0f), new Vector2(100f, 0f), new Vector2(100f, 40f), new Vector2(0f, 40f) },   // x 100…200, y −20…20
+            });
+            var p = new ClearLaneBehavior.ClearLaneParams { FieldNetId = 7302, Start = new Vector3(100f, 0f, 0f), End = new Vector3(150f, 0f, 0f) };
+            Assert.Equal(100f + ClearLaneBehavior.ClearOfFieldMetres, ClearLaneBehavior.FarAlong(repo, in p), 2);   // ★ out to x 200 + 10, not 150 + 20
+            // ⭐ the order's start INSIDE the field (where the patrol struck): the mouth is before the field's near edge, so the tool is on before the first mine
+            var inside = new ClearLaneBehavior.ClearLaneParams { FieldNetId = 7302, Start = new Vector3(130f, 0f, 0f), End = new Vector3(160f, 0f, 0f) };
+            Assert.Equal(-30f - ClearLaneBehavior.MouthMarginMetres, ClearLaneBehavior.NearAlong(repo, in inside), 2);   // ★ x 97, not 130
+            Assert.Equal(-ClearLaneBehavior.MouthMarginMetres, ClearLaneBehavior.NearAlong(repo, in p), 2);                // a start ON the field's edge: 3 m before it
         }
 
         private static (StationWeaponBehaviorTests.World W, Entity[] Units) Commander(int n, int vehicles = 0)

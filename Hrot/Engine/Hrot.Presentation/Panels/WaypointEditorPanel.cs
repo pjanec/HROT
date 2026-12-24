@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using NodeEditor.Core.Widgets;
 using System.Text.Json.Nodes;
 using Fdp.Diagnostics.Contracts.Panels;
@@ -11,10 +12,25 @@ namespace Hrot.UI.Common.Panels;
 /// <summary>⭐⭐⭐ U-obs-5 (group 6) — the whole of what <see cref="WaypointEditorPanel"/> shows, this
 /// frame. ⚠ A plain panel: no <see cref="PanelId"/>/<see cref="PanelKind"/> of its own — the HOST
 /// (<see cref="Hrot.Presentation.Windows.WaypointEditorWindow"/>) supplies both. ⭐ CE-1096 — and the waypoint's air fields.</summary>
+/// <summary>
+/// ⭐⭐ CE-18016 (docs/DESIGN_Simulated_User_Input.md §7.2a) — one control of the waypoint form, and WHERE it is drawn.
+/// <para>📌 Why: an agent could read every field of this panel and change NONE of them — <c>/ui/imgui/activate</c> resolves a combo and
+/// commits nothing (measured on <c>##hold</c>, as on the picker's <c>##sel</c> and the grid's <c>##tile</c>), and keys sent blind lose the
+/// vertex selection. ⛔ A walker must CLICK, and nothing said where. ⭐ An open combo's ITEMS are listed too (<c>##hold/Unload</c>), which
+/// is why the Hold combo is drawn with <c>BeginCombo</c>/<c>Selectable</c>: <c>ImGui.Combo</c> draws its popup internally and no item can
+/// be addressed or measured.</para>
+/// </summary>
+/// <param name="Id">The control's ImGui id — <c>##hold</c>, or <c>##hold/Unload</c> for one item of the open combo.</param>
+/// <param name="Hovered">⭐ CE-18016 — whether ImGui itself considered the pointer over this control on the frame it was drawn. 📌 The
+/// decisive diagnostic: a live click can carry the right position, the right button and <c>wantCaptureMouse</c> and still not open a combo;
+/// this says whether ImGui agrees the pointer is on THAT item, or thinks something else is there.</param>
+public readonly record struct WaypointEditorControl(string Id, float X, float Y, float X2, float Y2, bool Hovered = false);
+
 public sealed record WaypointEditorPanelViewModel(
     string PanelId, string PanelKind, bool HasSelection, int SelectedVertexIndex,
     float PositionX, float PositionY, float PositionZ, float TargetSpeed, string ExtensionJson,
-    string Kind = "Pass", float HeightAgl = 0f, string Hold = "None", float HoldSeconds = 0f, int HoldUnit = 0) : IPanelViewModel
+    string Kind = "Pass", float HeightAgl = 0f, string Hold = "None", float HoldSeconds = 0f, int HoldUnit = 0,
+    IReadOnlyList<WaypointEditorControl>? Controls = null) : IPanelViewModel
 {
     /// <inheritdoc/>
     public JsonNode Dump() => PanelDump.Of(this);
@@ -124,6 +140,17 @@ public class WaypointEditorPanel
     /// <summary>⭐⭐⭐ BUILD — a pure projection of the active gizmo's selected waypoint, if any. No
     /// ImGui. ⭐ Reuses <see cref="UpdatePanelState"/>, the SAME cache refresh <see cref="DrawContent"/>
     /// uses, so the model can never drift from what is drawn.</summary>
+    /// <summary>⭐ CE-18016 — the rect of each control drawn this frame (and of an open combo's items). Reused: no allocation per frame.</summary>
+    private readonly List<WaypointEditorControl> _controls = new();
+
+    /// <summary>⭐ CE-18016 — records where the control just submitted was drawn.</summary>
+    private void Rect(string id)
+    {
+        var min = ImGui.GetItemRectMin();
+        var max = ImGui.GetItemRectMax();
+        _controls.Add(new WaypointEditorControl(id, min.X, min.Y, max.X, max.Y, ImGui.IsItemHovered()));
+    }
+
     public WaypointEditorPanelViewModel BuildViewModel(string panelId, string panelKind)
     {
         var activeState = _getActiveState();
@@ -136,7 +163,8 @@ public class WaypointEditorPanel
         ref var wp = ref activeState!.GetSelectedWaypointRef();
         return new(panelId, panelKind, true, activeState.SelectedVertexIndex,
             wp.Position.X, wp.Position.Y, wp.Position.Z, wp.TargetSpeed, wp.ExtensionJson ?? string.Empty,
-            wp.Kind.ToString(), wp.HeightAgl, wp.Hold.ToString(), wp.HoldSeconds, wp.HoldUnit.Ref.NetworkId);
+            wp.Kind.ToString(), wp.HeightAgl, wp.Hold.ToString(), wp.HoldSeconds, wp.HoldUnit.Ref.NetworkId,
+            _controls.ToArray());   // ⭐ CE-18016 — a copy: the live list is rebuilt every frame
     }
 
     /// <summary>
@@ -189,25 +217,43 @@ public class WaypointEditorPanel
             FormGrid.Row("Position");
             ImGui.TextUnformatted($"({wp.Position.X:F1}, {wp.Position.Y:F1}, {wp.Position.Z:F1})");
 
+            _controls.Clear();   // ⭐ CE-18016 — rebuilt from the controls actually submitted this frame
+
             // -- Target Speed --
             float speed = wp.TargetSpeed;
             FormGrid.Row("Target Speed (m/s)");
             if (ImGui.InputFloat("##speed", ref speed))
                 wp.TargetSpeed = System.Math.Max(0f, speed);
             changed |= ImGui.IsItemDeactivatedAfterEdit();
+            Rect("##speed");
 
             // -- ⭐ CE-1096 (W-2) — the air fields --
             int kind = (int)wp.Kind;
             FormGrid.Row("Kind");
             if (ImGui.Combo("##kind", ref kind, KindNames, KindNames.Length)) { wp.Kind = (RouteWaypointKind)kind; changed = true; }
+            Rect("##kind");
             float height = wp.HeightAgl;
             FormGrid.Row("Height above ground (m)");
             if (ImGui.InputFloat("##height", ref height)) wp.HeightAgl = System.Math.Max(0f, height);
+            Rect("##height");
             changed |= ImGui.IsItemDeactivatedAfterEdit();
             if (wp.HeightAgl <= 0f) { ImGui.TableNextRow(); ImGui.TableSetColumnIndex(1); ImGui.TextDisabled("0 = the waypoint's own height"); }
             int hold = (int)wp.Hold;
             FormGrid.Row("Hold");
-            if (ImGui.Combo("##hold", ref hold, HoldNames, HoldNames.Length)) { wp.Hold = (RouteHold)hold; changed = true; }
+            // ⭐⭐ CE-18016 — BeginCombo/Selectable, not ImGui.Combo: a Combo draws its popup itself, so no item can be measured or clicked
+            //   by an agent. Identical for a person; for a walker it is the difference between readable and drivable.
+            if (ImGui.BeginCombo("##hold", HoldNames[hold]))
+            {
+                for (int h = 0; h < HoldNames.Length; h++)
+                {
+                    bool sel = h == hold;
+                    if (ImGui.Selectable(HoldNames[h], sel)) { wp.Hold = (RouteHold)h; changed = true; }
+                    Rect("##hold/" + HoldNames[h]);
+                    if (sel) ImGui.SetItemDefaultFocus();
+                }
+                ImGui.EndCombo();
+            }
+            Rect("##hold");
             if (wp.Hold == RouteHold.Seconds)
             {
                 float seconds = wp.HoldSeconds;

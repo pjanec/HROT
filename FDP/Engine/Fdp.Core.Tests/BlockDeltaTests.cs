@@ -24,7 +24,7 @@ namespace Fdp.Tests
         private static EntityRepository NewWorld()
         {
             var r = new EntityRepository();
-            r.RegisterComponent<PfPos>();
+            r.RegisterComponent<SimTransform>();
             r.RegisterComponent<PfInfo>();
             return r;
         }
@@ -38,7 +38,7 @@ namespace Fdp.Tests
             for (int i = 0; i < 2500; i++)
             {
                 var e = repo.CreateEntity();
-                repo.AddComponent(e, new PfPos { X = i });
+                repo.AddComponent(e, new SimTransform { Position = new WorldPoint(i, 0f, 0f) });
                 if (i % 9 == 0) repo.AddManagedComponent(e, new PfInfo { Name = "n" + i });
                 entities.Add(e);
             }
@@ -52,11 +52,11 @@ namespace Fdp.Tests
                 for (int k = 0; k < 12; k++)   // sparse: a dozen of 2 500 rows move
                 {
                     var e = entities[rnd.Next(entities.Count)];
-                    if (repo.IsAlive(e) && repo.HasComponent<PfPos>(e)) repo.GetComponentRW<PfPos>(e) = new PfPos { X = f, Y = rnd.Next(1000), Z = k };
+                    if (repo.IsAlive(e) && repo.HasComponent<SimTransform>(e)) repo.GetComponentRW<SimTransform>(e) = new SimTransform { Position = new WorldPoint(f, rnd.Next(1000), k) };
                 }
                 if (f % 5 == 3) { var e = entities[rnd.Next(entities.Count)]; if (repo.IsAlive(e)) repo.DestroyEntity(e); }
                 if (f % 4 == 1)   // spawns grow the used prefix of every table
-                    for (int k = 0; k < 5; k++) { var e = repo.CreateEntity(); repo.AddComponent(e, new PfPos { X = -f }); entities.Add(e); }
+                    for (int k = 0; k < 5; k++) { var e = repo.CreateEntity(); repo.AddComponent(e, new SimTransform { Position = new WorldPoint(-f, 0f, 0f) }); entities.Add(e); }
                 if (f % 6 == 2) { var e = entities[rnd.Next(entities.Count)]; if (repo.IsAlive(e) && repo.HasManagedComponent<PfInfo>(e)) repo.SetManagedComponent(e, new PfInfo { Name = "f" + f }); }
 
                 long ticks = DateTime.UtcNow.Ticks;
@@ -68,15 +68,15 @@ namespace Fdp.Tests
 
         private static unsafe string Fingerprint(EntityRepository repo)
         {
-            // every byte of every PfPos chunk row up to the max issued entity + the entity masks
+            // every byte of every SimTransform chunk row up to the max issued entity + the entity masks
             var idx = repo.GetEntityIndex();
             var sb = new System.Text.StringBuilder();
             sb.Append(idx.ActiveCount).Append('/').Append(idx.MaxIssuedIndex).Append('|');
-            repo.TryGetTable(typeof(PfPos), out var table);
-            var t = (ComponentTable<PfPos>)table!;
+            repo.TryGetTable(typeof(SimTransform), out var table);
+            var t = (ComponentTable<SimTransform>)table!;
             var buf = new byte[FdpConfig.CHUNK_SIZE_BYTES];
             using var h = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
-            int cap = FdpConfig.GetChunkCapacity<PfPos>();
+            int cap = FdpConfig.GetChunkCapacity<SimTransform>();
             for (int c = 0; c * cap <= idx.MaxIssuedIndex; c++)
             {
                 int n = t.CopyChunkToBuffer(c, buf);

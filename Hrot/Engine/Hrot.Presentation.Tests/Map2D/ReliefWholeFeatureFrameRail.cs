@@ -89,12 +89,12 @@ public sealed class ReliefWholeFeatureFrameRail
             double importMs = sw.Elapsed.TotalMilliseconds;
             using var world = Load(terrains, "stechovice");
             var terrain = world.GetSingletonManaged<TerrainWorld>()!;
-            Assert.NotNull(terrain.Height);
+            Assert.NotNull(terrain.Grid());
             // the imported frame has its south-west corner at (0, 0)-ish: the input set's local metres + the shift
-            var off = terrain.Height!.Origin - new Vector2(-2021f, -2128f);
+            var off = terrain.Grid()!.Origin - new Vector2(-2021f, -2128f);
             var lines = new System.Collections.Generic.List<string>
             {
-                $"import {importMs:0} ms; terrain {terrain.Height.Cols}x{terrain.Height.Rows} posts, origin {terrain.Height.Origin}, shift {off}; surfaces {terrain.Surfaces.Count}, buildings {terrain.Buildings.Count}, prisms {terrain.Prisms.Count}; net {(TrafficNetCache.Of(world) != null)}",
+                $"import {importMs:0} ms; terrain {terrain.Grid().Cols}x{terrain.Grid().Rows} posts, origin {terrain.Grid().Origin}, shift {off}; surfaces {terrain.Surfaces.Count}, buildings {terrain.Buildings.Count}, prisms {terrain.Prisms.Count}; net {(TrafficNetCache.Of(world) != null)}",
             };
             string dir = Shots();
             foreach (var (name, cx, cy, w, h, mpp) in new[] { ("far", 19f, 32f, 705, 745, 6f), ("middle", -450f, -200f, 625, 417, 2.4f), ("close", -400f, 100f, 667, 500, 0.6f) })
@@ -122,7 +122,7 @@ public sealed class ReliefWholeFeatureFrameRail
         Assert.True(valid);
         var c = (min + max) / 2f;
         string line = Render(world, "any-" + name, c.X, c.Y, 800, 520, 2.4f, Shots());
-        string kind = t.Height == null ? "flat (no height grid)" : $"heights {t.Height.Cols}x{t.Height.Rows} @ {t.Height.CellSize} m, {t.Height.MinZ:0}..{t.Height.MaxZ:0} m";
+        string kind = t.Grid() == null ? "flat (no height grid)" : $"heights {t.Grid().Cols}x{t.Grid().Rows} @ {t.Grid().CellSize} m, {t.Grid().MinZ:0}..{t.Grid().MaxZ:0} m";
         Console.WriteLine(line + "; " + kind);
         File.AppendAllText(Path.Combine(Shots(), "any-terrain.txt"), line + "; " + kind + "\n");
     }

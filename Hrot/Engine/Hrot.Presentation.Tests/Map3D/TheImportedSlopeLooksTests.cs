@@ -109,7 +109,7 @@ public sealed class TheImportedSlopeLooksTests : IDisposable
         residency.Commit(repo, residency.Prepare("slope"));
         var after = repo.GetSingletonManaged<TerrainWorld>();
         Assert.NotNull(TrafficNetCache.Of(repo));
-        var g = after.Height!;
+        var g = after.Grid()!;
         Vector2 W(double x, double y) => new((float)(x - mini.MinX), (float)(y - mini.MinY));
         float L(double x, double y) { var p = W(x, y); return g.Sample(p.X, p.Y); }
         Vector3 At(double x, double y, float above) { var p = W(x, y); return new Vector3(p, L(x, y) + above); }
@@ -213,7 +213,7 @@ public sealed class TheImportedSlopeLooksTests : IDisposable
                 for (float y = min.Y + 0.5f; y <= max.Y - 0.5f; y += 0.5f)
                 {
                     if (!Inside(h.Footprint, new Vector2(x, y))) continue;
-                    float a = after.Height!.Sample(x, y), r0 = before.Height!.Sample(x, y);
+                    float a = after.Grid()!.Sample(x, y), r0 = before.Grid()!.Sample(x, y);
                     lo = MathF.Min(lo, a); hi = MathF.Max(hi, a); rawLo = MathF.Min(rawLo, r0); rawHi = MathF.Max(rawHi, r0);
                 }
             _out.WriteLine($"{h.Label}: base {h.BaseZ:F2}; ground under it {lo:F2}…{hi:F2} with the pad, {rawLo:F2}…{rawHi:F2} without");
@@ -228,10 +228,10 @@ public sealed class TheImportedSlopeLooksTests : IDisposable
         {
             csv.WriteLine("y,raw_x-30,pad_x-30,raw_x5,pad_x5");
             for (float y = -40; y <= 45; y += 0.25f)
-                csv.WriteLine(FormattableString.Invariant($"{y},{before.Height!.Sample(-30f, y)},{after.Height!.Sample(-30f, y)},{before.Height!.Sample(5f, y)},{after.Height!.Sample(5f, y)}"));
+                csv.WriteLine(FormattableString.Invariant($"{y},{before.Grid()!.Sample(-30f, y)},{after.Grid()!.Sample(-30f, y)},{before.Grid()!.Sample(5f, y)},{after.Grid()!.Sample(5f, y)}"));
         }
 
-        Vector3 At(TerrainWorld w, float x, float y, float above) => new(x, y, w.Height!.Sample(x, y) + above);
+        Vector3 At(TerrainWorld w, float x, float y, float above) => new(x, y, w.Grid()!.Sample(x, y) + above);
         Vector2 Centre(int i) { var c = Vector2.Zero; foreach (var v in after.Buildings[i].Footprint) c += v; return c / after.Buildings[i].Footprint.Length; }
         var views = new System.Collections.Generic.List<(string Name, Vector3 Eye, Vector3 At)> { ("overview", At(b, -5f, -75f, 45f), At(b, 0f, 10f, 0f)) };
         for (int i = 0; i < after.Buildings.Count; i++)

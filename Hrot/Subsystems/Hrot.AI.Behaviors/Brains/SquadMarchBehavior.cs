@@ -256,7 +256,13 @@ namespace Hrot.AI.Behaviors.Brains
                 else if (d > SquadManeuverRunner.MoverArrivalMetres && t - march.ProgressAt[i] > StuckSeconds && march.FileUntil[i] <= t)
                     march.FileUntil[i] = t + FileSeconds;                                               // stuck ⇒ walk on the lead's trail
 
-                bool has = Slot(in p, ref march, leadAt, at, forward, rank++, i, t, out var slot);
+                bool has = Slot(in p, ref march, leadAt, at, forward, rank, i, t, out var slot);
+                // ⭐ CE-6617 (tutorial T13's realism row R1) — a Wedge / Line slot that lies in the WATER while the objective does not (a column
+                //   crossing a 4 m bridge: the right-hand slot is beside the deck) files the man on the lead's trail at once; ⛔ before, his move to
+                //   the wet slot was a "goal in the water" (MoveToExecutor.MaySwimOf ③) and he waded 2 m into the river until he stuck.
+                if (has && ConsiderWater(ref march, i, t, Wet(ctx.World, slot), Wet(ctx.World, p.Objective)))
+                    has = Slot(in p, ref march, leadAt, at, forward, rank, i, t, out slot);
+                rank++;
                 if (!has) continue;                                                                     // file, trail not long enough yet: keep holding
                 float lag = Flat(slot - at);
                 if (lag > worstLag) worstLag = lag;
@@ -513,6 +519,24 @@ namespace Hrot.AI.Behaviors.Brains
             slot = new Vector3(leadAt.X + offset.X, leadAt.Y + offset.Y, memberAt.Z);
             return true;
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-6617</c> — a follower whose slot is in the water while the march's objective is not walks in FILE (on the lead's trail) for
+        /// <see cref="FileSeconds"/>: the slot was a shape's offset, never a place anyone ordered into the river. True when it starts filing now.
+        /// ⭐ An objective IN the water (a ford, a swim) keeps the shape: wading there is what was ordered.
+        /// </summary>
+        public static bool ConsiderWater(ref MarchMemory march, int member, float t, bool slotWet, bool objectiveWet)
+        {
+            if (!slotWet || objectiveWet || march.FileUntil[member] > t) return false;
+            march.FileUntil[member] = t + FileSeconds;
+            return true;
+        }
+
+        /// <summary>⭐ CE-6617 — the point lies inside the terrain's water (the same test as <c>MoveToExecutor.MaySwimOf</c> ③).</summary>
+        private static bool Wet(Fdp.Core.EntityRepository world, Vector3 p)
+            => world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()
+               && world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is { } terrain
+               && Fdp.Toolkit.Terrain.TerrainWater.Of(terrain).Contains(new Vector2(p.X, p.Y));
 
         /// <summary>The lead's heading: its last <see cref="HeadingLookback"/> m of travel, or toward the objective before that.</summary>
         private static Vector2 Forward(in SquadMarchParams p, ref MarchMemory march, Vector3 leadAt)

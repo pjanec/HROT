@@ -19,6 +19,12 @@ public interface ITileTriangles
 
     /// <summary>Appends the triangles that can reach the x/z rectangle [x0, z0]–[x1, z1] (vertices xyz, three indices per triangle).</summary>
     void Gather(float x0, float z0, float x1, float z1, List<float> verts, List<int> indices);
+
+    /// <summary>
+    /// ⭐ <c>CE-5094</c> (sparse terrain B3 ②) — the x/z rectangles the triangles lie in, when they lie in a few separate places (a terrain's insets): the bake
+    /// visits only the tiles that meet one. Null (the default) = the whole bounds, as always.
+    /// </summary>
+    IReadOnlyList<(float X0, float Z0, float X1, float Z1)>? Regions => null;
 }
 
 /// <summary>A triangle soup in memory (the small inputs: tests, the flat harness ground) — binned once on the tile grid.</summary>
@@ -101,6 +107,20 @@ public sealed class TerrainTileTriangles : ITileTriangles
         min = new RcVec3f(gmin.X, zLo, gmin.Y);
         max = new RcVec3f(gmax.X, zHi, gmax.Y);
         return any;
+    }
+
+    /// <summary>⭐ CE-5094 (B3 ②) — a terrain with insets: each inset ⊕ its ring, with every prism and walkable box beside (null = a terrain with none).</summary>
+    public IReadOnlyList<(float X0, float Z0, float X1, float Z1)>? Regions
+    {
+        get
+        {
+            if (TerrainWorldMesh.FineRegions(_world) is not { } fine) return null;
+            var list = new List<(float, float, float, float)>(fine.Count + _world.Prisms.Count + _world.Walkables.Count);
+            foreach (var (mn, mx) in fine) list.Add((mn.X, mn.Y, mx.X, mx.Y));
+            foreach (var p in _world.Prisms) list.Add((p.Min.X, p.Min.Y, p.Max.X, p.Max.Y));      // a piece out on the outer still bakes where it stands
+            foreach (var w in _world.Walkables) list.Add((w.Min.X, w.Min.Y, w.Max.X, w.Max.Y));
+            return list;
+        }
     }
 
     public void Gather(float x0, float z0, float x1, float z1, List<float> verts, List<int> indices)

@@ -69,12 +69,13 @@ public sealed class GroundEffect
         var pts = new Vector2[points.Count];
         for (int i = 0; i < pts.Length; i++) pts[i] = points[i];
         var features = FeatureExpander.OfKind(TerrainFeature.Ground, "preview", mode, 0f, value, uint.MaxValue, Vector2.Zero, pts, @base, assets, Array.Empty<string?>());
-        var overlay = TerrainWorldParser.Parse(OverlayExpansion.WorldDocument(@base, features, roads).ToJsonString(), @base.Name + "/preview", assets, @base.Height);   // ⭐ CE-5014
+        var overlay = TerrainWorldParser.Parse(OverlayExpansion.WorldDocument(@base, features, roads).ToJsonString(), @base.Name + "/preview", assets, @base);   // ⭐ CE-5014; ⭐ CE-5094 — the base's composed ground
         if (overlay.GroundShapes.Count == 0) return None;
         var merged = TerrainWorldMerge.Merge(@base, overlay);
         // ⭐ CE-1963 / CE-1964 — a flat terrain's ground is the flat grid the merge carves (the ONE rule, TerrainWorldMerge.FlatGrid)
-        var bare = @base.Height ?? TerrainWorldMerge.FlatGrid(@base, overlay.GroundShapes);
-        if (merged.Height == null) return None;
+        //   ⭐ CE-5094 — on a terrain with insets: the grid of the inset the shape carves
+        var bare = @base.InsetUnder(pts)?.Height ?? TerrainWorldMerge.FlatGrid(@base, overlay.GroundShapes);
+        if (merged.InsetUnder(pts)?.Height is not { } shaped) return None;
 
         // the reach: every shape's polygon + skirt
         var min = new Vector2(float.MaxValue); var max = new Vector2(float.MinValue);
@@ -106,7 +107,7 @@ public sealed class GroundEffect
             for (float x = min.X; x < max.X; x += step)
             {
                 float cx = x + step * 0.5f, cy = y + step * 0.5f;
-                float d = merged.Height.Sample(cx, cy) - bare.Sample(cx, cy);
+                float d = shaped.Sample(cx, cy) - bare.Sample(cx, cy);
                 if (MathF.Abs(d) < 0.05f) continue;
                 mins.Add(new Vector2(x, y)); deltas.Add(d);
                 if (MathF.Abs(d) > MathF.Abs(change)) change = d;

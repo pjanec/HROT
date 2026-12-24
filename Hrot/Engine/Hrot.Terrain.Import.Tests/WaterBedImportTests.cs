@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text.Json.Nodes;
+using Clipper2Lib;
 using Fdp.Toolkit.Terrain;
 using Hrot.Terrain.InputSet;
 using Xunit;
@@ -17,15 +18,16 @@ public sealed class WaterBedImportTests : IDisposable
     private readonly Env _env = new();
     public void Dispose() => _env.Dispose();
 
-    private static AreaFeature Area(string kind, double x0, double y0, double x1, double y1, double? depth = null, double? level = null)
-        => new(new (double, double)[] { (x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0) }, kind) { Depth = depth, Level = level };
+    private static AreaFeature Area(string kind, double x0, double y0, double x1, double y1, double? depth = null, double? level = null,
+                                    double? slope = null, double? bank = null)
+        => new(new (double, double)[] { (x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0) }, kind) { Depth = depth, Level = level, Slope = slope, Bank = bank };
 
     private Task<(TerrainWorld World, string Definition)> Import(params AreaFeature[] water) => Import((x, y) => 10f, water);
 
     private async Task<(TerrainWorld World, string Definition)> Import(Func<double, double, float> ground, params AreaFeature[] water)
     {
         var mini = new MiniSet { Ground = ground, Water = water.ToList() };
-        string folder = await new TerrainImporter(_env.Terrains, _env.Scenarios).ImportAsync(mini.Write(Path.Combine(_env.Root, "set")), "wet", false, null, default);
+        string folder = await new TerrainImporter(_env.Terrains, _env.Scenarios).ImportAsync(mini.Write(Path.Combine(_env.Root, "set-" + Guid.NewGuid().ToString("N")[..6])), "wet", true, null, default);
         string def = Path.Combine(folder, "terrain.json");
         return (TerrainFolderWorld.ReadWorld(def, TerrainFolderWorld.ReadDefinition(def), "wet")!, def);
     }
@@ -91,6 +93,84 @@ public sealed class WaterBedImportTests : IDisposable
         var only = Assert.Single(bodies);
         Assert.Equal(WaterBed.Lake, only.WaterKind);
         Assert.True(TerrainWater.Of(w).Contains(new Vector2(111.5f, 100)), "the union keeps the river's part outside the lake");
+    }
+
+    /// <summary>The steepest step between neighbouring posts (1 m apart) in the box round a 5 m wide body on flat ground, its bed wanting to be steep and deep.</summary>
+    private async Task<float> SteepestBank(string kind, double? bank = null)
+    {
+        var (w, _) = await Import(Area(kind, -2.5, -40, 2.5, 40, depth: 3, slope: 2, bank: bank));   // x 97.5…102.5 once shifted
+        float worst = 0;
+        for (int x = 93; x <= 107; x++)
+            for (int y = 57; y <= 143; y++)
+            {
+                worst = MathF.Max(worst, MathF.Abs(w.GroundHeightAt(x + 1, y) - w.GroundHeightAt(x, y)));
+                worst = MathF.Max(worst, MathF.Abs(w.GroundHeightAt(x, y + 1) - w.GroundHeightAt(x, y)));
+            }
+        Assert.True(w.GroundHeightAt(100, 100) < 9.9f, "the bed is carved");
+        return worst;
+    }
+
+    /// <summary>⭐ <c>CE-5105</c> (§3c B-3) — a stream's banks are drivable: never steeper than 1 : 3, whatever its bed wants; its kind reaches the world file.
+    /// 🔴 Red-proof: <c>WaterBed.BankOf</c> returning 1 ⇒ a 1 : 1 step ⇒ red.</summary>
+    [Fact]
+    public async Task CE5105_AStreamsBanks_AreNeverSteeperThanOneInThree()
+    {
+        float worst = await SteepestBank("stream");
+        Assert.True(worst <= 1f / 3f + 0.02f, $"the steepest step of a brook's bank: {worst:0.00} m per m");
+        var (w, _) = await Import(Area("stream", -2.5, -40, 2.5, 40));
+        Assert.Equal(WaterBed.Stream, w.Surfaces.Single(s => s.Type == TerrainSurfaceType.Water).WaterKind);
+        Assert.InRange(TerrainWater.Of(w).DepthAt(w, new Vector2(100, 100)), 0.2f, 0.5f);
+    }
+
+    [Fact]
+    public async Task CE5105_ARiversBank_IsStillOneInOne()
+        => Assert.InRange(await SteepestBank("river"), 0.9f, 1.02f);
+
+    [Fact]
+    public async Task CE5105_AnAuthoredBank_Wins()
+    {
+        Assert.InRange(await SteepestBank("stream", bank: 1), 0.9f, 1.02f);
+        Assert.InRange(await SteepestBank("river", bank: 0.2), 0.1f, 0.22f);
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-5105</c> (§3c B-5) — a stream body loses the road corridors: split in two, each part a stream body; no road post inside the corridor is carved;
+    /// another kind is untouched. 🔴 Red-proof: <c>BrookCulverts.Cut</c> returning its input ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE5105_AStreamAcrossARoad_IsSplit_AndTheRoadIsNotCarved()
+    {
+        var ring = new (double, double)[] { (18, 2), (23, 2), (23, 38), (18, 38) };
+        var stream = new WorldWater(ring, WaterBed.Stream, float.NaN, float.NaN, float.NaN);
+        var river = stream with { Kind = WaterBed.River, Ring = new (double, double)[] { (2, 2), (8, 2), (8, 38), (2, 38) } };
+        var road = new PathsD { new PathD { new PointD(0, 16), new PointD(40, 16), new PointD(40, 24), new PointD(0, 24) } };
+        var rep = new ImportReport();
+        var cut = BrookCulverts.Cut(new[] { stream, river }, road, rep);
+        var parts = cut.Where(b => b.Kind == WaterBed.Stream).ToList();
+        Assert.Equal(2, parts.Count);
+        Assert.Equal(1, rep.BrookCulverts);
+        Assert.Contains(cut, b => ReferenceEquals(b.Ring, river.Ring));
+        Assert.All(parts, p => Assert.True(p.Ring.All(v => v.Y <= 16.001 || v.Y >= 23.999), "a part reaches into the road"));
+        var posts = Enumerable.Repeat(10f, 41 * 41).ToArray();
+        WaterBedCarver.Carve(posts, 41, 41, parts, null, rep);
+        for (int y = 17; y <= 23; y++)
+            for (int x = 0; x <= 40; x++) Assert.Equal(10f, posts[y * 41 + x]);
+        Assert.True(posts[9 * 41 + 20] < 9.9f && posts[31 * 41 + 20] < 9.9f, "the brook is carved on both sides");
+    }
+
+    /// <summary>⭐ <c>CE-5105</c> — and the import itself cuts them: the mini set's road (input y 0 = local y 100) crosses a stream.</summary>
+    [Fact]
+    public async Task CE5105_TheImport_LeavesTheRoadDry_WhereAStreamCrossesIt()
+    {
+        var mini = new MiniSet { Ground = (x, y) => 10f, Net = true, Water = new() { Area("stream", -2.5, -40, 2.5, 40) } };
+        string folder = await new TerrainImporter(_env.Terrains, _env.Scenarios).ImportAsync(mini.Write(Path.Combine(_env.Root, "set-" + Guid.NewGuid().ToString("N")[..6])), "wet", true, null, default);
+        string def = Path.Combine(folder, "terrain.json");
+        var w = TerrainFolderWorld.ReadWorld(def, TerrainFolderWorld.ReadDefinition(def), "wet")!;
+        var water = TerrainWater.Of(w);
+        Assert.Equal(2, w.Surfaces.Count(s => s.Type == TerrainSurfaceType.Water));
+        Assert.False(water.Contains(new Vector2(100, 100)));
+        Assert.Equal(10f, w.GroundHeightAt(100, 100), 2);
+        Assert.True(water.Contains(new Vector2(100, 80)) && water.Contains(new Vector2(100, 120)));
     }
 
     /// <summary>

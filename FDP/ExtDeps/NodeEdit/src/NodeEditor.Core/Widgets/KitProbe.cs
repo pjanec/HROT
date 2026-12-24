@@ -40,8 +40,24 @@ public static class KitProbe
 
     private static readonly Vector4[] Rects = new Vector4[80];
     private static readonly bool[] Has = new bool[80];
+    private static readonly int[] Frames = new int[80];
 
-    public static void Set(int slot, Vector2 min, Vector2 max) { Rects[slot] = new Vector4(min.X, min.Y, max.X, max.Y); Has[slot] = true; }
+    /// <summary>
+    /// ⭐⭐ CE-18020 — the frame a slot was last written in. 📌 Why: <c>Has[]</c> is NEVER cleared, so a slot drawn once stays forever and a
+    /// caller cannot tell a chip drawn THIS frame from one drawn minutes ago in a panel that has since closed. ⛔ For a rail that never
+    /// mattered (it draws and reads in the same frame); for <c>GET /ui/probe</c>, which an agent uses to decide WHERE TO CLICK, a stale slot
+    /// is an invented affordance — measured on the Orders tab's <c>list.add</c>, where a click on the published point did nothing.
+    /// <para>⭐ Stamped from ImGui's own frame counter at <see cref="Set"/>; 0 for a slot never drawn.</para>
+    /// </summary>
+    public static int FrameOf(int slot) => Frames[slot];
+
+    /// <summary>⭐ CE-18020 — ImGui's frame counter, which this assembly can read directly (the kit draws ImGui widgets).</summary>
+    public static int CurrentFrame => ImGuiNET.ImGui.GetFrameCount();
+
+    public static void Set(int slot, Vector2 min, Vector2 max)
+    {
+        Rects[slot] = new Vector4(min.X, min.Y, max.X, max.Y); Has[slot] = true; Frames[slot] = ImGuiNET.ImGui.GetFrameCount();
+    }
 
     public static bool TryGet(int slot, out Vector2 min, out Vector2 max)
     {

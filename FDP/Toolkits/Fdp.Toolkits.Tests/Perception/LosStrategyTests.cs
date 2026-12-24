@@ -530,7 +530,7 @@ namespace Fdp.Toolkit.Perception.Tests
             var parts = FeatureExpander.OfKind(TerrainFeature.Ground, "up", FeatureExpander.UndergroundPostTemplate, 90f, 0f, 1, new Vector2(630f, 60f), new[] { new Vector2(630f, 60f) }, flat, assets, Array.Empty<string?>()).ToList();
             parts.AddRange(FeatureExpander.OfKind(TerrainFeature.Ground, "hill", "raise", 0f, 3f, 1, new Vector2(630f, 85f), new[] { new Vector2(630f, 85f), new Vector2(650f, 85f), new Vector2(650f, 95f), new Vector2(630f, 95f) }, flat, assets, Array.Empty<string?>()));
             string doc = OverlayExpansion.WorldDocument(flat, parts).ToJsonString();
-            var ov = TerrainWorldParser.Parse(doc, flat.Name, assets, flat.Height); ov.AttachOverlayJson(doc);
+            var ov = TerrainWorldParser.Parse(doc, flat.Name, assets, flat); ov.AttachOverlayJson(doc);
             var merged = TerrainWorldMerge.Merge(flat, ov);
 
             var world = CreateWorldWithPhysics();

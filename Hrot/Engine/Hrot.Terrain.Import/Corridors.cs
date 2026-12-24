@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using System.Xml;
+using Clipper2Lib;
 using Fdp.Toolkit.Terrain;
 
 namespace Hrot.Terrain.Import;
@@ -60,6 +61,29 @@ internal static class Corridors
             rep.Warnings.Add($"{cr.PostsUnderHouses} road posts lie inside a house footprint — the road keeps its natural cross-slope there (information, D-3)");
         return locked;
     }
+
+    /// <summary>
+    /// ⭐ <c>CE-5105</c> (§3c B-5) — the on-ground road corridors as POLYGONS (terrain-local): each edge's reference line grown by the corridor's half width
+    /// (its lanes + the shoulder) plus <see cref="OutlineMargin"/>, round ends. A bridge or a tunnel (OffGround) is skipped: water runs under it. The two
+    /// directions of a two-way road may both be there — the outlines are only ever subtracted.
+    /// </summary>
+    public static PathsD Outlines(string netPath, double ax, double ay)
+    {
+        var all = new PathsD();
+        foreach (var e in Read(netPath, ax, ay).Edges)
+        {
+            if (e.Lanes.Count == 0 || e.OffGround) continue;
+            var line = ReferenceLine(e);
+            if (line.Length < 2) continue;
+            double half = e.Lanes.Sum(l => l.Width) / 2.0 + RoadCorridors.Shoulder + OutlineMargin;
+            var path = new PathD(line.Select(p => new PointD(p.X, p.Y)));
+            all.AddRange(Clipper.InflatePaths(new PathsD { path }, half, JoinType.Round, EndType.Round, 2.0, 3, 0.1));
+        }
+        return all.Count == 0 ? all : Clipper.Union(all, new PathsD(), FillRule.NonZero, 3);
+    }
+
+    /// <summary>How far (m) past the corridor the culvert cut reaches, so no post of the road's edge is carved.</summary>
+    public const double OutlineMargin = 0.5;
 
     /// <summary>An edge's reference line: the mean of its outer lanes' shapes (same point count), else its first lane.</summary>
     internal static Vector2[] ReferenceLine(Edge e)

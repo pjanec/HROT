@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- ⭐ zones spike Z4 (docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §19) — THROWAWAY: the composed ground + sight trace of §15.1. Not in any solution. -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><Optimize>true</Optimize><InvariantGlobalization>true</InvariantGlobalization><NoWarn>CS0618</NoWarn></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../FDP/Toolkits/Fdp.Toolkits/Fdp.Toolkits.csproj" />
+    <ProjectReference Include="../../Hrot/Engine/Hrot.Terrain.Synth/Hrot.Terrain.Synth.csproj" />
+  </ItemGroup>
+</Project>
