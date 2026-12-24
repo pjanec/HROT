@@ -39,7 +39,7 @@
  "FDP/Engine/Fdp.Core.Tests/PreviewRewindComponentMaskTests.cs": 2,
  "FDP/Engine/Fdp.Core.Tests/PreviewRewindManagedComponentTests.cs": 1,
  "FDP/Engine/Fdp.Core.Tests/PureReadsTests.cs": 3,
- "FDP/Engine/Fdp.Core.Tests/RecorderDeltaLogicTests.cs": 8,
+ "FDP/Engine/Fdp.Core.Tests/RecorderDeltaLogicTests.cs": 6,
  "FDP/Engine/Fdp.Core.Tests/SingletonTests.cs": 4,
  "FDP/Engine/Fdp.Core.Tests/TestComponents.cs": 7,
  "FDP/Engine/Fdp.Core.Tests/TwoWorldsTests.cs": 5,

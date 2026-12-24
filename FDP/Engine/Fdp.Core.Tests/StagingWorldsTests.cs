@@ -5,8 +5,9 @@ using System.Threading;
 using Fdp.Core;
 using Fdp.Core.Threading;
 using Xunit;
-using Pos = Fdp.Tests.RecorderDeltaLogicTests.Position;
-using Vel = Fdp.Tests.RecorderDeltaLogicTests.Velocity;
+using System.Numerics;
+using Pos = Fdp.Core.SimTransform;    // ⭐ CE-16024 — production, not a fixture
+using Vel = Fdp.Core.SimVelocity;
 
 namespace Fdp.Tests
 {
@@ -28,7 +29,7 @@ namespace Fdp.Tests
             var s = new EntityRepository();
             s.RegisterComponent<Pos>(); s.RegisterComponent<Vel>();
             var es = new Entity[n];
-            for (int i = 0; i < n; i++) { es[i] = s.CreateEntity(); s.AddComponent(es[i], new Pos { X = -1 }); s.AddComponent(es[i], new Vel { VX = -1 }); }
+            for (int i = 0; i < n; i++) { es[i] = s.CreateEntity(); s.AddComponent(es[i], new Pos { Position = new WorldPoint(-1f, 0f, 0f) }); s.AddComponent(es[i], new Vel { Linear = new Vector3(-1f, 0f, 0f) }); }
             return (s, es);
         }
 
@@ -55,7 +56,7 @@ namespace Fdp.Tests
                 {
                     tick++;
                     s.Tick();
-                    for (int i = 0; i < es.Length; i++) s.GetComponentRW<Pos>(es[i]).X = tick;   // the tick's stamp, written entity by entity
+                    for (int i = 0; i < es.Length; i++) s.GetComponentRW<Pos>(es[i]).Position.X = tick;   // the tick's stamp, written entity by entity
                     st.Publish(s, tick);
                 }
             });
@@ -70,9 +71,9 @@ namespace Fdp.Tests
                     if (st.Pull(a))
                     {
                         pulls++;
-                        float stamp = a.GetComponentRO<Pos>(es[0]).X;
+                        float stamp = a.GetComponentRO<Pos>(es[0]).Position.X;
                         Assert.Equal(st.PulledTick, (long)stamp);
-                        for (int i = 0; i < es.Length; i++) { Assert.Equal(stamp, a.GetComponentRO<Pos>(es[i]).X); checkedEntities++; }
+                        for (int i = 0; i < es.Length; i++) { Assert.Equal(stamp, a.GetComponentRO<Pos>(es[i]).Position.X); checkedEntities++; }
                     }
                     Thread.Sleep(5 + rnd.Next(12));   // a UI frame of ~5–16 ms
                 }
@@ -139,12 +140,12 @@ namespace Fdp.Tests
             using var st = NewStaging(s);
             using var a = new EntityRepository();
             s.Tick();
-            s.GetComponentRW<Vel>(es[3]).VX = 33;
+            s.GetComponentRW<Vel>(es[3]).Linear.X = 33;
             st.SetRows(new[] { es[3] });
             Assert.True(st.Publish(s, 1));
             Assert.True(st.Pull(a));
             Assert.True(a.HasComponent<Vel>(es[3]));                          // the row brought the out-of-mask type
-            Assert.Equal(33, a.GetComponentRO<Vel>(es[3]).VX);
+            Assert.Equal(33, a.GetComponentRO<Vel>(es[3]).Linear.X);
             Assert.False(a.HasComponent<Vel>(es[4]));                         // not a row: the out-of-mask type stays out
             Assert.False(st.Pull(a));                                          // nothing newer
         }
@@ -200,9 +201,9 @@ namespace Fdp.Tests
             using var st = NewStaging(s);
             using var a = new EntityRepository();
             st.SetRows(new[] { es[1], es[2] });
-            for (long t = 1; t <= 20; t++) { s.Tick(); s.GetComponentRW<Pos>(es[(int)t]).X = t; s.Bus.Publish(new StagingEvent { Seq = t }); s.Bus.SwapBuffers(); st.Publish(s, t); st.Pull(a); }
+            for (long t = 1; t <= 20; t++) { s.Tick(); s.GetComponentRW<Pos>(es[(int)t]).Position.X = t; s.Bus.Publish(new StagingEvent { Seq = t }); s.Bus.SwapBuffers(); st.Publish(s, t); st.Pull(a); }
             long before = GC.GetAllocatedBytesForCurrentThread();
-            for (long t = 21; t <= 120; t++) { s.Tick(); s.GetComponentRW<Pos>(es[(int)(t % 300)]).X = t; s.Bus.Publish(new StagingEvent { Seq = t }); s.Bus.SwapBuffers(); st.Publish(s, t); st.Pull(a); }
+            for (long t = 21; t <= 120; t++) { s.Tick(); s.GetComponentRW<Pos>(es[(int)(t % 300)]).Position.X = t; s.Bus.Publish(new StagingEvent { Seq = t }); s.Bus.SwapBuffers(); st.Publish(s, t); st.Pull(a); }
             Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
         }
     }
