@@ -125,6 +125,16 @@ namespace Fdp.Toolkit.ReplayBrowser.Search.Conditions
                     v = new FactValues(Number: lo);
                     return true;
                 }));
+            // ⭐ CE-6608 (ui; found walking tutorial T13) — "when the bridge layer has finished its orders, send the squads across": a unit's plan ran to its end
+            //   (MissionPlanQueue.OrdersDone — a read-only projection, nothing stored). ⛔ Before it, no friendly condition could say "the bridge is laid".
+            Add(new FactEntry("orders-done", "tab/orders", ConditionContexts.Everywhere, false,
+                (v, neg) => neg ? "has not finished its orders" : "has finished its orders",
+                v => Match(typeof(Fdp.Toolkit.Behavior.Components.MissionPlanQueue), nameof(Fdp.Toolkit.Behavior.Components.MissionPlanQueue.OrdersDone), 1, 1),
+                (SearchPredicateDto d, out FactValues v) =>
+                {
+                    v = default;
+                    return IsMatch(d, typeof(Fdp.Toolkit.Behavior.Components.MissionPlanQueue), nameof(Fdp.Toolkit.Behavior.Components.MissionPlanQueue.OrdersDone), out double lo, out double hi) && lo == 1 && hi == 1;
+                }));
             // ⭐ P-7 / CE-4303 (Mission plan §5.6 "after N min") — how long the unit's CURRENT task has run: the SAME shape the runtime translates an old
             //   TimerElapsed entry into (PlanConditionCache.Translate), so an authored and a translated "after N" are one condition. Mission tasks only.
             Add(new FactEntry("task-time", "kind/time", ConditionContexts.Mission, true,

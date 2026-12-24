@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — detailed design under the approved top level (Rule Editor UX §2.3, R-4130); ✅ APPROVED Q-C1…Q-C6 (R-4142)
-updated: 2026-11-06 (§8 approved, R-4149; Q-X3 revised by the user: names from a C# attribute, a default humanizer otherwise — §8.4) · 2026-11-06 (§8 the Expert view redesigned from a measured frame of today's editor — user: "the original condition editor … deserves also some review. And visual redesign") · 2026-11-06 (✅ approved — R-4142; row icons removed, icons inside their chips — user) · 2026-11-06 (first version — coordinator; the user: "go to condition editor, this is non trivial to be easy to use")
+updated: 2026-12-24 (CE-6608 — the unit fact "has finished its orders") · 2026-11-06 (§8 approved, R-4149; Q-X3 revised by the user: names from a C# attribute, a default humanizer otherwise — §8.4) · 2026-11-06 (§8 the Expert view redesigned from a measured frame of today's editor — user: "the original condition editor … deserves also some review. And visual redesign") · 2026-11-06 (✅ approved — R-4142; row icons removed, icons inside their chips — user) · 2026-11-06 (first version — coordinator; the user: "go to condition editor, this is non trivial to be easy to use")
 current-answer: §2 the model · §3 the vocabulary (friendly row ↔ the language) · §4 the visual design · §5 the four language additions · §6 stages · §7 questions · §8 the Expert view redesigned (✅ X1–X4 approved, R-4149; names from attributes + one humanizer, §8.4)
 stale-below: nothing
 known-rot: none
@@ -147,6 +147,7 @@ the sentences, the cached summary at 0 B); `StructEditorReadableTests.U7_ACollap
 | **[unit]** **was hit** (an event) | `TransientEvent(DamageAssessedEvent naming it)` |
 | **[unit]** **[property]** **[op]** **[value]** | `PropertyMatch` through **PropertyNames** (friendly name → component + path) |
 | **any / at least N / all / none** of **[set]** + any unit fact | `CountMatching(Min, Max, And(set, fact))` — all = `Max 0` of the negated fact |
+| ⭐ **[unit] has finished its orders** *(CE-6608, ui `2026-12-24`, found walking tutorial T13 — "when the bridge layer has laid the bridge, send the squads")* | `PropertyMatch(MissionPlanQueue.OrdersDone = 1)` — a read-only projection (`TaskCount > 0 && CurrentTask >= TaskCount && !Halted`), nothing stored; offered with the unit facts (`ConditionEditor.UnitFacts`), every context. Rail `ConditionProjectionTests.CE6608_…` |
 | **[set]** = **[side]** · **[unit]'s men** | `PropertyMatch(ForceId)` · `InUnit(unit)` |
 | **objective [X]** is **achieved / failed / active** | `OnEntity(X, PropertyMatch(ObjectiveStatus.State = …))` |
 | **rule [X]** **has fired** (n times) | `OnEntity(X, PropertyMatch(ObjectiveStatus.FireCount ≥ n))` |

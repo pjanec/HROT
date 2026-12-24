@@ -43,6 +43,32 @@ namespace Fdp.Toolkits.Tests.ReplayBrowser.Search
             yield return Subject.OfUnit(SubjectKind.None, Alpha);
         }
 
+        /// <summary>
+        /// ⭐ CE-6608 (ui; tutorial T13) — <i>"has finished its orders"</i> compiles to a leaf that is TRUE once the unit's plan ran to its end and false
+        /// mid-plan, halted, or with no plan; the friendly editor offers it among the unit facts. 🔴 Red-proof (compiles): <c>OrdersDone</c> ignoring
+        /// <c>Halted</c> ⇒ the halted case reads true ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE6608_HasFinishedItsOrders_IsTrueOnlyOnceThePlanRanToItsEnd()
+        {
+            using var w = new EntityRepository();
+            w.RegisterComponent<Fdp.Toolkit.Behavior.Components.MissionPlanQueue>();
+            var leaf = FactCatalogue.Find("orders-done")!.Build(default);
+            var fn = new PredicateCompiler(new StructEdit.Reflection.ComponentEditServiceBuilder().Build()).CompileComponentPredicate(leaf);
+            Entity With(byte current, byte count, byte halted)
+            {
+                var e = w.CreateEntity();
+                w.AddComponent(e, new Fdp.Toolkit.Behavior.Components.MissionPlanQueue { CurrentTask = current, TaskCount = count, Halted = halted });
+                return e;
+            }
+            Assert.False(fn(w, With(0, 1, 0)));                                                   // laying the bridge: not yet
+            Assert.True(fn(w, With(1, 1, 0)));                                                    // the plan ran to its end
+            Assert.False(fn(w, With(1, 1, Fdp.Toolkit.Behavior.Components.MissionPlanQueue.HaltedFaulted)));   // halted on a task: not finished
+            Assert.False(fn(w, With(0, 0, 0)));                                                   // no plan at all
+            Assert.False(fn(w, w.CreateEntity()));                                                // no queue
+            Assert.Equal("has finished its orders", FactCatalogue.Find("orders-done")!.Words(default, false));
+        }
+
         [Fact]
         public void C2_EveryCatalogueRow_RoundTrips_UnderEveryWho()
         {
