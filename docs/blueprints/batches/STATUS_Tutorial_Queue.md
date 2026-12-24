@@ -46,24 +46,22 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 
 ⭐⭐ **Lead for editor question ① (*where does Put aboard live?*): the map's right-click menu carries `Embark…`.** ⚠ **Not yet an answer** — it was measured on a TERRAIN object (the entity at that point has `TerrainObjectKey` / `DoorState` / `ScenarioIgnoreTag`), not on a carrier or a squad, and **every item read `enabled: true` on it**, `Embark…` included. ⛔ Two things to settle before this goes in a tutorial: whether `Embark…` is offered on the SQUAD or on the CARRIER, and whether a terrain door should really offer *Embark…*, *Rotate* and *Add rule about this unit…* at all (a candidate defect, ⛔ not filed until measured on a real unit).
 
-## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-23` 23:4x)*
+## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24` 01:0x)*
 
-⭐⭐⭐ **THE WALK PLACES UNITS NOW.** `M2 Bradley IFV 1` and `Infantry Squad 1` are on `demo-city` in `tut-8a-apc-dropoff`, placed through the UI
-alone. ⛔ **CE-18008 was my own wrong premise** — I had been reading the spawner's FALLBACK branch; the editor's real path is one button.
-📄 **The recipe is written in the CE-18008 row** — read it before anything else; it is the thing to reuse for every later tutorial.
+**T8a: all four editor questions ANSWERED and written up** ([the tutorial](../../presentation/tutorials/TUTORIAL_T8a_APC_Dropoff.md) §1).
+**Placement is walked the PERSON's way** — ui answered my note and fixed CE-6592 ⑤, so *right-click ▸ Add Entity ▸ Friendly…* is drivable;
+the gesture brings the squad's **nine men**, which the Entity Spawner did not. CE-18008 closed.
 
-**T8a question ① (*where does Put aboard live?*) — first real measurement, filed as CE-18009:** the carrier's right-click menu has **no
-Embark… / Put aboard**, and the squad has **no map menu at all** — while a TERRAIN DOOR's menu earlier DID offer *Embark…*. The next place to
-look is the Details panel's **crew** form (`details.form.crew` is offered when the carrier is selected, and `EntityDetailsBundle.cs:47` names
-*"a form list's add (Put aboard…)"*). ⚠ `activate` on the `Crew` tab does not switch the view — that is the next small step.
+⛔ **BLOCKED: CE-18013 — the squad cannot be put aboard, so T8a's answer key cannot be built.** Everything else for the key is in place.
+⭐ `GET /ui/probe` (CE-18012, new) finds the *Put aboard…* chip and clicking it raises an entity field, but `PassengerBuffer` stays empty.
+⭐ **Next read, not a guess:** the Seats list's `Add = PutAboard` in `HrotForms.cs` (~797) — it is a PICK, so it probably wants the host's
+pick context and may be waiting for a MAP CLICK on the squad rather than a dialog. ⚠ Four labels and three gestures were guessed wrong on this
+walk; read the pick's definition first.
 
-**Two traps learned tonight, both cost real time:**
-⛔ a bodiless `POST /panels/{id}/focus` is **HTTP 411** and the window never opens — I read the resulting silence as "the window is drawn but
-dead" for an hour; ⛔ a panel can **publish a model while its window is not drawn**, so a model is not evidence of a window.
+**Owed rails** (both need the frame harness, neither can be a headless rail): the CE-18004 row/button rects, the CE-18012 probe route.
 
-**NEXT, in order:** ① T8a ① — switch the Details to *Crew* (click the tab by rect, not `activate`) and find *Put aboard* · ② questions ②③④
-(*Hold: Unload*, the order after the ride, the carrier's withdrawal) · ③ the takes file + answer key · ④ the owed frame-harness rail (CE-18004) ·
-⑤ B4/T11 re-check.
+**NEXT, in order:** ① CE-18013 (it unblocks T8a's key) · ② the key: `checks.json` + golden + `scenario-regression.sh` ·
+③ the owed rails · ④ B2 (M2, the drone kill chain) · ⑤ B4/T11 re-check.
 
 ## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
 
