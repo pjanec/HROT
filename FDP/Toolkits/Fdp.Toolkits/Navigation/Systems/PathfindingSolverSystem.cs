@@ -272,6 +272,9 @@ namespace Fdp.Toolkit.Navigation.Systems
                 // ⭐ CE-3753 (Vehicles_With_Decks H-12 — "a jeep drives the same two legs") — a START in the water is a man swimming OR anything standing on a deck
                 //   over it (a jeep in a landing craft's well): planned from the bank, the leg to it prepended. A boat never asks this planner (its intent is direct).
                 var at = new Vector2(start.X, start.Y);
+                // ⭐ CE-3824 — a man standing on a DECK over the water plans as before the band existed: by the bank leg when his move may leave the deck, ⛔ never with the water open
+                //   (the band's surface lies a hand's breadth under a beached craft's deck: a start snapped onto it walked a man off the deck through its wall — nv-board-and-stand)
+                if (water.Contains(at) && OnDeckOverWater(water, start)) planMask = mask;
                 if (water.Contains(at) && StartsOverWater(in req, water, start)   // ⭐ CE-3824 T2 — a man IN the water, or on a deck he may leave; a vehicle only on a deck
                     && _navmesh.ProjectNear(start, BankSearchM, out var outBank, mask)) { start = outBank; swimOut = true; }
                 // an END in the water: only a man walks / swims in (ordered to swim, or to board a boat) — a vehicle never drives into the water
@@ -361,11 +364,15 @@ namespace Fdp.Toolkit.Navigation.Systems
         /// </summary>
         private bool StartsOverWater(in PathfindingRequestEvent req, Fdp.Toolkit.Terrain.TerrainWater water, Vector3 start)
         {
-            bool onDeck = start.Z > water.LevelAt(_terrain!, new Vector2(start.X, start.Y)) + DeckClearanceM
-                          || (_doors?.Frames is { Count: > 0 } decks && Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(decks, start, FrameFloorToleranceM) >= 0);
+            bool onDeck = OnDeckOverWater(water, start);
             if (!NavLayerSelection.IsPerson((uint)req.NavLayerMask)) return onDeck;
             return !onDeck || req.KeepAboard == 0;
         }
+
+        /// <summary>⭐ CE-3824 (§9 T2) — <paramref name="start"/> (over water) stands on a deck: above the still level + <see cref="DeckClearanceM"/>, or on a moving building's floor.</summary>
+        private bool OnDeckOverWater(Fdp.Toolkit.Terrain.TerrainWater water, Vector3 start)
+            => start.Z > water.LevelAt(_terrain!, new Vector2(start.X, start.Y)) + DeckClearanceM
+               || (_doors?.Frames is { Count: > 0 } decks && Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(decks, start, FrameFloorToleranceM) >= 0);
 
         /// <summary>⭐ CE-3620 (E2) — the navmeshes of moving buildings' templates (null: none composed — a path aboard is then the straight traced walk).</summary>
         public IFrameNavmeshes? FrameNavmeshes { get; set; }

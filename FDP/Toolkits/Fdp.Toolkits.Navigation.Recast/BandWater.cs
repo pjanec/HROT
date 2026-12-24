@@ -12,8 +12,9 @@ namespace Fdp.Toolkit.Navigation.Recast;
 /// the water within <see cref="BandM"/> of a water polygon's edge that borders LAND (⛔ never the map's edge), wherever it is deeper than 0 — the water's surface at its still
 /// level (<see cref="TerrainWater.LevelOf(TerrainWorld, TerrainSurface)"/>, the surface the boats' layers bake, <see cref="WaterTileTriangles"/>). ⭐ It fills EXACTLY the ground
 /// cells the water cut out of the ground mesh (<see cref="TerrainWorldMesh.GroundCells"/>), so bank and water meet with no gap; a cell whose bed lies AT OR ABOVE the level
-/// (<see cref="TerrainWater.DepthAt"/> is 0 there) is GROUND — the dry rim and islets of a carved bed, its own quad at the bed's heights, plain walkable area (⛔ never a water surface
-/// under it); a body with no carved bed at all (water drawn on flat ground) stays cut, as before. The depth classes are stamped as areas
+/// (<see cref="TerrainWater.DepthAt"/> is 0 there) is GROUND in shape — the dry rim and islets of a carved bed, its own quad at the bed's heights (⛔ never a water surface under it) —
+/// stamped <see cref="NavDoorways.ShallowArea"/> so it stays closed to a move that may not swim, as every cell under a water polygon was before (<see cref="RimVolume"/>); a body with no
+/// carved bed at all (water drawn on flat ground) stays cut, as before. The depth classes are stamped as areas
 /// (<see cref="Volumes"/>, the minefield precedent: geometry cut into convex pieces, never convex volumes over a depth field): <see cref="NavDoorways.ShallowArea"/> ≤ 0.5 m,
 /// <see cref="NavDoorways.WadeArea"/> to 1.2 m, <see cref="NavDoorways.SwimArea"/> deeper. Closed unless the move MAY SWIM (<see cref="DoorAwareQueryFilter.WithWater"/>).
 /// Bake time only — allocation is fine here; every query is a pure function of the terrain, the same on every node.
@@ -48,13 +49,40 @@ public static class BandWater
     {
         // ⭐ a pure function of the water, the ground and the solids: kept per (surfaces, height grid, solids) — a rebake of the same world (O-7 A, an obstacle bake that kept
         //   them) does not pay it again. 📐 coast: 2 370 volumes, ~1-4 s.
-        var bySurfaces = VolumeCache.GetValue(world.Surfaces, _ => new ConditionalWeakTable<object, ConditionalWeakTable<IReadOnlyList<TerrainPrism>, IReadOnlyList<NavDoorways.Volume>>>());
-        var byHeight = bySurfaces.GetValue((object?)world.Height ?? FlatKey, _ => new ConditionalWeakTable<IReadOnlyList<TerrainPrism>, IReadOnlyList<NavDoorways.Volume>>());
-        return byHeight.GetValue(world.Prisms, _ => BuildVolumes(world));
+        // ⛔ keyed on the TERRAIN's solids only (a signature of the prisms that are not dynamic obstacles): an obstacle bake's derived world (a new prism list every rebake) hits
+        //   the same entry, and its obstacles never cut the band (R5 — the carve is S-3's own loop, never the obstacle bake's)
+        var bySurfaces = VolumeCache.GetValue(world.Surfaces, _ => new ConditionalWeakTable<object, Dictionary<long, IReadOnlyList<NavDoorways.Volume>>>());
+        var byHeight = bySurfaces.GetValue((object?)world.Height ?? FlatKey, _ => new Dictionary<long, IReadOnlyList<NavDoorways.Volume>>());
+        long key = SolidsSignature(world);
+        lock (byHeight)
+        {
+            if (byHeight.TryGetValue(key, out var hit)) return hit;
+            var built = BuildVolumes(world);
+            byHeight[key] = built;
+            return built;
+        }
     }
 
     private static readonly object FlatKey = new();
-    private static readonly ConditionalWeakTable<IReadOnlyList<TerrainSurface>, ConditionalWeakTable<object, ConditionalWeakTable<IReadOnlyList<TerrainPrism>, IReadOnlyList<NavDoorways.Volume>>>> VolumeCache = new();
+    private static readonly ConditionalWeakTable<IReadOnlyList<TerrainSurface>, ConditionalWeakTable<object, Dictionary<long, IReadOnlyList<NavDoorways.Volume>>>> VolumeCache = new();
+
+    /// <summary>A dynamic obstacle's prism (the obstacle bake's, <see cref="TerrainObstacles.LabelPrefix"/>) — never a solid of the band (R5: a vessel is cut by S-3's own loop).</summary>
+    private static bool IsObstacle(TerrainPrism p) => p.Label != null && p.Label.StartsWith(TerrainObstacles.LabelPrefix, StringComparison.Ordinal);
+
+    /// <summary>The identity of the world's terrain solids (its prisms that are not dynamic obstacles), order-sensitive.</summary>
+    private static long SolidsSignature(TerrainWorld world)
+    {
+        unchecked
+        {
+            long h = 1469598103934665603L;
+            foreach (var p in world.Prisms)
+            {
+                if (IsObstacle(p)) continue;
+                h = (h ^ RuntimeHelpers.GetHashCode(p)) * 1099511628211L;
+            }
+            return h;
+        }
+    }
 
     private static IReadOnlyList<NavDoorways.Volume> BuildVolumes(TerrainWorld world)
     {
@@ -84,8 +112,10 @@ public static class BandWater
                 int runStart = -1, runArea = 0; float runLevel = 0f;
                 for (int ix = ix0; ix <= ix1 + 1; ix++)
                 {
-                    int area = 0; float level = 0f;
-                    if (ix <= ix1 && CellOf(world, water, band, solids, min, max, cell, ix, iy, out level, out float depth) == Cell.Water) area = AreaOf(depth);
+                    int area = 0; float level = 0f, depth = 0f;
+                    var kind = ix <= ix1 ? CellOf(world, water, band, solids, min, max, cell, ix, iy, out level, out depth) : Cell.None;
+                    if (kind == Cell.Water) area = AreaOf(depth);
+                    else if (kind == Cell.Rim) list.Add(RimVolume(world, min, max, cell, ix, iy));   // its own height: one volume per cell
                     if (runStart >= 0 && (area != runArea || level != runLevel))
                     {
                         seen[(runStart, ix - 1, runArea, runLevel)] = 0;
@@ -140,6 +170,20 @@ public static class BandWater
         return Carved(world, body) ? Cell.Rim : Cell.None;
     }
 
+    /// <summary>
+    /// ⭐ CE-3824 — a RIM cell's area volume: <see cref="NavDoorways.ShallowArea"/> over the cell's own bed heights (± 0.3 m) — the dry rim of a carved bed is walked like the shallows (×1),
+    /// and ⛔ like every cell under a water polygon before the band existed it stays CLOSED to a move that may not swim (an unordered man, a kept man aboard a beached craft never steps
+    /// onto it — 📐 nv-board-and-stand: rim ground open to all pulled the deck's standers off a beached craft); a ford reaches the bank across it.
+    /// </summary>
+    private static NavDoorways.Volume RimVolume(TerrainWorld world, Vector2 min, Vector2 max, float cell, int ix, int iy)
+    {
+        float x0 = min.X + ix * cell, y0 = min.Y + iy * cell;
+        float x1 = MathF.Min(x0 + cell, max.X), y1 = MathF.Min(y0 + cell, max.Y);
+        float h00 = world.GroundHeightAt(x0, y0), h10 = world.GroundHeightAt(x1, y0), h11 = world.GroundHeightAt(x1, y1), h01 = world.GroundHeightAt(x0, y1);
+        float lo = MathF.Min(MathF.Min(h00, h10), MathF.Min(h11, h01)) - 0.3f, hi = MathF.Max(MathF.Max(h00, h10), MathF.Max(h11, h01)) + 0.3f;
+        return new NavDoorways.Volume(-1, new[] { x0, lo, y0, x1, lo, y0, x1, lo, y1, x0, lo, y1 }, lo, hi) { Area = NavDoorways.ShallowArea };
+    }
+
     /// <summary>⭐ CE-3824 — does <paramref name="body"/> have a carved bed (somewhere under it the ground lies below its level, sampled on the ground's cells)? Kept per (surfaces, height grid).</summary>
     private static bool Carved(TerrainWorld world, TerrainSurface body)
     {
@@ -170,7 +214,7 @@ public static class BandWater
     {
         var solids = new List<TerrainPrism>();
         foreach (var pr in world.Prisms)
-            if (pr.Footprint.Length >= 3 && pr.Max.X >= a.X && pr.Min.X <= b.X && pr.Max.Y >= a.Y && pr.Min.Y <= b.Y) solids.Add(pr);
+            if (pr.Footprint.Length >= 3 && !IsObstacle(pr) && pr.Max.X >= a.X && pr.Min.X <= b.X && pr.Max.Y >= a.Y && pr.Min.Y <= b.Y) solids.Add(pr);
         return solids;
     }
 
