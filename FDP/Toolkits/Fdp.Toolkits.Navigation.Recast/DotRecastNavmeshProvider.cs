@@ -351,6 +351,29 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
     private DtStraightPath[] StraightBuffer() => t_straight is { } b && b.Length >= MaxStraight ? b : (t_straight = new DtStraightPath[MaxStraight]);
     private NavWaypoint[] WaypointBuffer() => t_waypoints is { } b && b.Length >= MaxStraight ? b : (t_waypoints = new NavWaypoint[MaxStraight]);
 
+    /// <summary>⭐ <c>CE-5096</c> (B5 ③) — the crossing links of this mesh, by user id − <see cref="CrossingLinks.FirstUserId"/>: a path that takes one follows its road.</summary>
+    public IReadOnlyList<CrossingLinks.Crossing>? Crossings { get; init; }
+
+    /// <summary>⭐ <c>CE-5096</c> — when set (the outer mesh's), every path corner takes its height from the ground: the coarse mesh is metres off at a cliff edge.
+    /// A crossing's road points carry their own (deck) heights.</summary>
+    public Func<float, float, float>? HeightAt { get; init; }
+
+    private Vector3 Corner(RcVec3f p)
+    {
+        var v = ToVector3(p);
+        return HeightAt == null ? v : new Vector3(v.X, v.Y, HeightAt(v.X, v.Y));
+    }
+
+    /// <summary>The crossing a straight-path corner enters by, when it is one's off-mesh start.</summary>
+    private CrossingLinks.Crossing? CrossingAt(DtNavMesh nav, in DtStraightPath corner)
+    {
+        if (Crossings == null || (corner.flags & DtStraightPathFlags.DT_STRAIGHTPATH_OFFMESH_CONNECTION) == 0 || corner.refs == 0) return null;
+        nav.GetTileAndPolyByRefUnsafe(corner.refs, out var tile, out var poly);
+        if (poly == null || (poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Cross) == 0) return null;
+        int i = tile.data.offMeshCons[poly.index - tile.data.header.offMeshBase].userId - CrossingLinks.FirstUserId;
+        return (uint)i < (uint)Crossings.Count ? Crossings[i] : null;
+    }
+
     /// <summary>⭐ <c>CE-5096</c> — does the mesh hold one of the mask's layers?</summary>
     internal bool HasLayer(uint layerMask)
     {
@@ -596,6 +619,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
         if (linkRef == 0) return TraversalKind.Jump;
         nav.GetTileAndPolyByRefUnsafe(linkRef, out _, out var poly);
         if (poly == null) return TraversalKind.Jump;
+        if ((poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Cross) != 0) return TraversalKind.Walk;   // ⭐ CE-5096 — a crossing is road, not a jump
         if ((poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Climb) != 0) return TraversalKind.Climb;
         if ((poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Ladder) != 0) return TraversalKind.Ladder;
         if ((poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Lift) != 0) return TraversalKind.Lift;   // ⭐ CE-3615
@@ -767,7 +791,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
                     DtStraightPathOptions.DT_STRAIGHTPATH_AREA_CROSSINGS);
                 if (ss.Failed() || sc == 0) continue;
                 float d = 0f;
-                for (int i = 1; i < sc; i++) d += RcVec3f.Distance(straight[i - 1].pos, straight[i].pos);
+                for (int i = 1; i < sc; i++) d += CrossingAt(ls.NavMesh, in straight[i - 1]) is { } road ? road.Length : RcVec3f.Distance(straight[i - 1].pos, straight[i].pos);   // ⭐ CE-5096
                 costs[c] = d;
                 open--;
             }
@@ -914,20 +938,31 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
 
             complete = polyPathBuf[pathCount - 1] == endRef;
             if (TruncationIsPartial && (straightStatus.Value & DtStatus.DT_BUFFER_TOO_SMALL.Value) != 0) complete = false;   // ⭐ CE-5096 — more corners than the buffer
-            int count = Math.Min(straightCount, waypoints.Length);
-            for (int i = 0; i < count; i++)
+            int count = 0, taken = 0;
+            for (; taken < straightCount && count < waypoints.Length; taken++)
             {
-                waypoints[i] = new NavWaypoint
+                var corner = Corner(straightBuf[taken].pos);
+                waypoints[count++] = new NavWaypoint
                 {
-                    Position  = ToVector3(straightBuf[i].pos),
+                    Position  = corner,
                     // ⭐ Stage 5c — a corner on a doorway polygon is a door crossing (N4: carried to the agent in 5d)
                     // ⭐ CE-4623 AB-6 — a point where the corridor takes an off-mesh JUMP link is a jump waypoint
                     // ⭐ CE-13062 (V-trench VT-11) — and one whose link is a CLIMB (an earthwork's edge, NavPolyFlags.Climb) is a climb waypoint: the walker runs the climb there
-                    Traversal = filter.DoorOf(straightBuf[i].refs) >= 0 ? TraversalKind.Door
-                        : (straightBuf[i].flags & DtStraightPathFlags.DT_STRAIGHTPATH_OFFMESH_CONNECTION) != 0
-                            ? LinkKindOf(ls.NavMesh, straightBuf[i].refs) : TraversalKind.Walk,
+                    Traversal = filter.DoorOf(straightBuf[taken].refs) >= 0 ? TraversalKind.Door
+                        : (straightBuf[taken].flags & DtStraightPathFlags.DT_STRAIGHTPATH_OFFMESH_CONNECTION) != 0
+                            ? LinkKindOf(ls.NavMesh, straightBuf[taken].refs) : TraversalKind.Walk,
                 };
+                // ⭐⭐ CE-5096 (B5 ③) — a crossing is driven along its ROAD: its points between the ends, from the end the path came in by
+                if (CrossingAt(ls.NavMesh, in straightBuf[taken]) is { } crossing)
+                {
+                    var road = crossing.Path;
+                    bool forward = Vector2.DistanceSquared(new(road[0].X, road[0].Y), new(corner.X, corner.Y)) <= Vector2.DistanceSquared(new(road[^1].X, road[^1].Y), new(corner.X, corner.Y));
+                    for (int k = 1; k + 1 < road.Length && count < waypoints.Length; k++)
+                        waypoints[count++] = new NavWaypoint { Position = road[forward ? k : road.Length - 1 - k], Traversal = TraversalKind.Walk };
+                }
             }
+            // a buffer of the provider's own size that still could not hold the road is a truncated path (a caller's short span is its own business)
+            if (TruncationIsPartial && waypoints.Length >= MaxStraight && taken < straightCount) complete = false;
             return count;
         }
         return 0;

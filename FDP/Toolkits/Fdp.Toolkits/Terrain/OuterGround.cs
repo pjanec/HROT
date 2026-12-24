@@ -16,6 +16,19 @@ namespace Fdp.Toolkit.Terrain
 
         public OuterGround(TerrainHeightGrid grid) => Grid = grid ?? throw new ArgumentNullException(nameof(grid));
 
+        private System.Collections.Generic.IReadOnlyList<Vector2[]>? _roads;
+
+        /// <summary>⭐ <c>CE-5096</c> (B5 ③) — the terrain's road graph as polylines (<c>CrossingLinks.Chains</c>), for the outer mesh's crossing links; null = none
+        /// given. It travels with this object, so every copy of the world keeps it.</summary>
+        public System.Collections.Generic.IReadOnlyList<Vector2[]>? Roads => _roads;
+
+        /// <summary>Set ONCE, before the world is published (by the folder read).</summary>
+        public void AttachRoads(System.Collections.Generic.IReadOnlyList<Vector2[]> roads)
+        {
+            if (System.Threading.Interlocked.CompareExchange(ref _roads, roads ?? throw new ArgumentNullException(nameof(roads)), null) != null)
+                throw new InvalidOperationException("The roads of this outer ground are already attached (set once).");
+        }
+
         /// <summary>The seam's width (m): one outer cell outside the fine rectangle.</summary>
         public float SeamM => Grid.CellSize;
 

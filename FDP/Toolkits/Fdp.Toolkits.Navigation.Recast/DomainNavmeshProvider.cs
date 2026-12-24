@@ -25,7 +25,8 @@ public enum NavDomain : byte
 /// <item>A position query asks the point's mesh; in a ring the fine one first, then the outer.</item>
 /// <item>A path query needs both ends on ONE mesh (the same inset, or both outside every inset's interior). ⏳ Ends on different meshes answer NO PATH until the ring
 /// portals (B6 ②) — never one mesh's partial answer to another's question.</item>
-/// <item>Every point the outer mesh returns takes its height from the ground: the coarse mesh is metres off at a cliff edge (§19.1).</item>
+/// <item>Every point the outer mesh returns takes its height from the ground: the coarse mesh is metres off at a cliff edge (§19.1). A crossing link's road points
+/// stand on their deck (<see cref="CrossingLinks"/>).</item>
 /// <item>A mask with no land layer (a boat's) asks the fine provider, which holds the water layers as before (B7 moves them).</item>
 /// </list>
 /// <para>⚠ Path and position queries allocate nothing once warm (per-thread scratch), as the providers it wraps.</para>
@@ -255,20 +256,13 @@ public sealed class DomainNavmeshProvider : INavmeshProvider, INavmeshDebugGeome
         Pick(from, to, layerMask, out var first, out var second);
         if (first == null) return 0;
         int n = first.PlanPathCore(from, to, waypoints, layerMask, doors, out bool complete);
-        var used = first;
         if (!complete && second != null)
         {
             int m = second.PlanPathCore(from, to, waypoints, layerMask, doors, out bool whole);
-            if (whole) { n = m; used = second; }
+            if (whole) n = m;
             else n = first.PlanPathCore(from, to, waypoints, layerMask, doors, out _);   // the second found none either: the first's partial stands
         }
-        if (ReferenceEquals(used, Outer))
-            for (int i = 0; i < n; i++)
-            {
-                var w = waypoints[i];
-                waypoints[i] = new NavWaypoint { Position = OnGround(w.Position), Traversal = w.Traversal, Surface = w.Surface, TimeOffset = w.TimeOffset };
-            }
-        return n;
+        return n;   // the outer provider puts its corners on the ground itself (a crossing's road points stand on their deck)
     }
 
     // ── versions, tiles, drawing ─────────────────────────────────────────────────────────────

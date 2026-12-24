@@ -1030,3 +1030,18 @@ cell only where its polygon OVERLAPS the cell (`TerrainWater.Overlaps`, binned �
 
 ⚠ Deliberate deviation from §17's "every shipped terrain's navmesh tile keys unchanged": terrains with water re-key once (their cached tiles rebake once); the walkable
 surface is the same. Coast's bake is dominated by something else (still 159 s) — not chased here.
+
+**B5 ③ as-built `2026-12-24` (CE-5096) — crossing links.** `CrossingLinks` (`FDP/Toolkits/Fdp.Toolkits/Navigation/CrossingLinks.cs`), baked into the outer mesh by
+`RecastNavmeshFactory` (`CrossingLinkBake`, default on) on both land layers, radius 15 m, user id 5 000 000 +.
+- **The road graph** travels with `OuterGround` (`Roads`, set once) — `TerrainFolderWorld.ReadWorld` attaches it, so a load and the importer's prefill bake the same
+  links and keys, and every world copy keeps it (⇒ no new factory hand-off). Chains run through the two-segment nodes, so an edge split at its shape points is one road.
+- **A link** = a run over cut outer cells, from the last open road sample (≤ 5 m apart) to the first after it. No link for a run that leaves the outer, enters an
+  inset, or meets a junction before the road is open again.
+- ⚠ **`NavPolyFlags.Cross` = 64**, not 32 (the shore link took 32 after §16 was written; Ford would be 128). Open to every filter, walked (`TraversalKind.Walk`).
+- **Driven along the road:** the path carries the road's points between the link's ends (deck heights, else ground), and its cost is the road's length (`PlanPath`,
+  `PathCost`, `PathCosts`). ⚠ The A* itself still prices a link by its chord. The outer provider now puts its own corners on the ground (`HeightAt`).
+- ⏳ **The narrow pass has no link** — nothing cuts it (no water): men walk it, vehicles cannot until B4 ⑤'s steep cut. ⏳ A scenario overlay's own roads are not
+  read; a blown bridge's link stays open until B5 ⑤.
+- ⭐ **Tuning finding:** `EdgeMaxLength` is counted in whole cells — 12 m at 10 m cells splits every edge. Measured on land-mini: 12 → 5 154 / 6 539 polygons
+  (infantry / vehicle), **100 → 714 / 884** (Z1's 792 / 917) and a 3× faster bake; 1 200 → 214 / 215. Not changed.
+- Rails: `CrossingLinksTests`, `SparseTerrainFixtureTests.CE5096_TheOutersBridge_IsCrossedOnItsDeck`, `…_TheNarrowPass_WaitsForTheSteepCut`.

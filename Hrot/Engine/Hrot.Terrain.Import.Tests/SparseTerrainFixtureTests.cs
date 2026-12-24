@@ -339,7 +339,9 @@ public sealed class SparseTerrainFixtureTests
             using var env = new Env();
             string set = Path.Combine(env.Root, "set");
             Assert.Empty(SparseLandMiniSynth.Write(set, TextWriter.Null));
-            var w = Env.Load(await env.Importer().ImportAsync(set, "land-mini", false, null, default), "land-mini");
+            // ⭐ CE-5096 — through the folder read a load uses: it gives the outer its roads (the crossing links)
+            string def = Path.Combine(await env.Importer().ImportAsync(set, "land-mini", false, null, default), "terrain.json");
+            var w = TerrainFolderWorld.ReadWorld(def, TerrainFolderWorld.ReadDefinition(def), "land-mini")!;
             var factory = new RecastNavmeshFactory { TileCache = new NavTileCache() };
             return (_imported = (w, factory, Assert.IsType<DomainNavmeshProvider>(factory.Build(w)))).Value;
         }
@@ -425,8 +427,8 @@ public sealed class SparseTerrainFixtureTests
     }
 
     /// <summary>
-    /// ⭐ §16 "The soup" through the bake — the outer mesh has no polygon over an inset's interior and none over water, so the river (end to end on land-mini) is
-    /// closed until the crossing links (B5 ③).
+    /// ⭐ §16 "The soup" through the bake — the outer mesh has no polygon over an inset's interior and none over water (the river is crossed by its roads' links
+    /// alone: the rail below).
     /// 🔴 Red-proof: the water cut dropped from the outer soup ⇒ polygons in the river.
     /// </summary>
     [Fact]
@@ -461,6 +463,48 @@ public sealed class SparseTerrainFixtureTests
         }
         Assert.Equal(0, wet);
         Assert.True(nav.IsWalkable(At(w, x - 100, 1000), (uint)NavLayerMask.Infantry) && nav.IsWalkable(At(w, x + 100, 1000), (uint)NavLayerMask.Infantry));
-        Assert.False(nav.PathExists(At(w, x - 100, 1000), At(w, x + 100, 1000), (uint)NavLayerMask.Infantry), "no crossing yet (B5 ③)");
+    }
+
+    /// <summary>
+    /// ⭐⭐ B5 ③ on the imported land-mini — the river bridge out on the outer is crossed by its road's link, on the DECK (never the bed), by men and vehicles;
+    /// with the links off there is no way over at all.
+    /// 🔴 Red-proofs: the roads not attached by the folder read; the road points' heights from the ground (the river bed).
+    /// </summary>
+    [Fact]
+    public async System.Threading.Tasks.Task CE5096_TheOutersBridge_IsCrossedOnItsDeck()
+    {
+        var (w, _, nav) = await Imported();
+        float x = (float)(SparseLandMiniSynth.RiverX(SparseLandMiniSynth.BridgeY) + SparseLandMiniSynth.Half), y = (float)(SparseLandMiniSynth.BridgeY + SparseLandMiniSynth.Half);
+        Vector3 west = At(w, x - 300, y), east = At(w, x + 300, y);
+        var path = new NavWaypoint[256];
+        foreach (uint mask in new[] { (uint)NavLayerMask.Infantry, (uint)NavLayerMask.Vehicle })
+        {
+            Assert.True(nav.PathExists(west, east, mask), $"over the bridge ({mask})");
+            int n = nav.PlanPath(west, east, path, mask);
+            var overWater = path.Take(n).Where(p => MathF.Abs(p.Position.X - x) < SparseLandMiniSynth.RiverHalf && MathF.Abs(p.Position.Y - y) < 20f).ToArray();
+            Assert.NotEmpty(overWater);
+            Assert.All(overWater, p => Assert.True(p.Position.Z > SparseLandMiniSynth.RiverLevel, $"on the deck, not the bed: z {p.Position.Z:0.0}"));
+            Assert.All(path.Take(n), p => Assert.Equal(TraversalKind.Walk, p.Traversal));
+            Assert.InRange(nav.PathCost(west, east, mask), 590f, 660f);
+        }
+
+        var bare = Assert.IsType<DomainNavmeshProvider>(new RecastNavmeshFactory { TileCache = null, CrossingLinkBake = false }.Build(w));
+        Assert.False(bare.PathExists(west, east, (uint)NavLayerMask.Infantry), "without the links the river is closed");
+    }
+
+    /// <summary>
+    /// ⭐ B5 ③ — the narrow PASS (the 16 m notch in the 30° ridge): its road crosses no water, so the outer cuts nothing there and it has NO link; men walk it
+    /// (46°), vehicles cannot yet (20 m posts give the notch no flat cell). ⏳ The steep cut (B4 ⑤'s <c>steepest</c> byte) makes it a link, and then this rail
+    /// flips for the vehicle.
+    /// </summary>
+    [Fact]
+    public async System.Threading.Tasks.Task CE5096_TheNarrowPass_WaitsForTheSteepCut()
+    {
+        var (w, _, nav) = await Imported();
+        float y = (float)(SparseLandMiniSynth.NotchY + SparseLandMiniSynth.Half), rx = (float)(SparseLandMiniSynth.RidgeX + SparseLandMiniSynth.Half);
+        Vector3 west = At(w, rx - 500, y), east = At(w, rx + 500, y);
+        Assert.DoesNotContain(CrossingLinks.For(w, w.Outer!.Roads!), c => c.Path.Any(p => MathF.Abs(p.Y - y) < 1f && MathF.Abs(p.X - rx) < 300f));
+        Assert.True(nav.PathExists(west, east, (uint)NavLayerMask.Infantry));
+        _out.WriteLine($"notch: infantry {nav.PathCost(west, east, (uint)NavLayerMask.Infantry):0} m, vehicle {nav.PathCost(west, east, (uint)NavLayerMask.Vehicle):0} m ({nav.PathExists(west, east, (uint)NavLayerMask.Vehicle)})");
     }
 }

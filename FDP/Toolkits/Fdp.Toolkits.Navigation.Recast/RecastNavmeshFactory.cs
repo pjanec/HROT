@@ -104,7 +104,10 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
     public IReadOnlyDictionary<(NavLayerMask Layer, int Ax, int Az), NavTileKey> LastOuterKeys => _outer?.Keys ?? new Dictionary<(NavLayerMask, int, int), NavTileKey>();
 
     private sealed record OuterBake(OuterGround Ground, Dictionary<NavLayerMask, DotRecast.Detour.DtNavMesh> Meshes,
-        IReadOnlyDictionary<long, ulong> TileKeys, IReadOnlyDictionary<(NavLayerMask Layer, int Ax, int Az), NavTileKey> Keys);
+        IReadOnlyDictionary<long, ulong> TileKeys, IReadOnlyDictionary<(NavLayerMask Layer, int Ax, int Az), NavTileKey> Keys, IReadOnlyList<CrossingLinks.Crossing> Crossings);
+
+    /// <summary>⭐ <c>CE-5096</c> (B5 ③) — bake the outer's crossing links (default on). Off only for a rail that measures the mesh without them.</summary>
+    public bool CrossingLinkBake { get; init; } = true;
     private OuterBake? _outer;
 
     /// <summary>The tile edge (m) — the settings'.</summary>
@@ -172,6 +175,7 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
                     {
                         TileMetres = OuterSettings.TileMetres, TileKeys = ob.TileKeys, MaxPath = OuterSettings.MaxPath,
                         MaxStraight = OuterSettings.MaxPath, TruncationIsPartial = true,
+                        Crossings = ob.Crossings, HeightAt = world.GroundHeightAt,
                     };
                 provider = fine == null && outer == null ? null : new DomainNavmeshProvider(fine, outer, world);
             }
@@ -359,13 +363,17 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
         var land = Layers & (NavLayerMask.Infantry | NavLayerMask.Vehicle);
         if (world.Outer is not { } ground || land == 0) { _outer = null; return null; }
         if (dirty != null && _outer != null && ReferenceEquals(_outer.Ground, ground)) return _outer;
-        var baker = new RecastNavmeshBaker { Settings = OuterSettings, Cache = TileCache, Seed = seed, Cancel = Cancel };
+        // ⭐ CE-5096 (B5 ③) — the roads' crossings over the cut cells, built from the roads the world's folder gave its outer
+        IReadOnlyList<CrossingLinks.Crossing> crossings = CrossingLinkBake && ground.Roads is { } roads ? CrossingLinks.For(world, roads) : Array.Empty<CrossingLinks.Crossing>();
+        var links = new List<JumpLinks.Link>(crossings.Count);
+        foreach (var c in crossings) links.Add(c.Link);
+        var baker = new RecastNavmeshBaker { Settings = OuterSettings, Cache = TileCache, Seed = seed, Cancel = Cancel, JumpLinkList = links };
         var meshes = baker.Bake(new OuterTileTriangles(world), land);
         LastOuterStats = baker.LastStats;
         var st = baker.LastStats;
         Fdp.Core.Logging.FdpLog<RecastNavmeshFactory>.Info(string.Create(System.Globalization.CultureInfo.InvariantCulture,
             $"[Navmesh] '{world.Name}' outer: {st.Tiles} tiles — {st.Baked} baked, {st.FromCache} from the cache, {st.Milliseconds} ms (CE-5096)."));
-        return _outer = new OuterBake(ground, meshes, baker.LastTileKeys, baker.LastKeys);
+        return _outer = new OuterBake(ground, meshes, baker.LastTileKeys, baker.LastKeys, crossings);
     }
 
     /// <summary>
