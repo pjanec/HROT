@@ -74,6 +74,60 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>Whether <paramref name="p"/> lies under authored water.</summary>
         public bool Contains(Vector2 p) => At(p) != null;
 
+        /// <summary>
+        /// ⭐ <c>CE-5096</c> (sparse terrain B5 ②, §16) — does any water polygon OVERLAP the rectangle [<paramref name="min"/>, <paramref name="max"/>] (a corner inside a polygon,
+        /// a polygon vertex inside the rectangle, or an edge crossing it)? The coarse outer soup cuts such a cell: a cell cut only when its CENTRE is wet lets a 15 m brook
+        /// leak through 20 m posts. No allocation.
+        /// </summary>
+        public bool Overlaps(Vector2 min, Vector2 max)
+        {
+            if (_water.Length == 0) return false;
+            int x0 = Col(min.X), x1 = Col(max.X), y0 = Row(min.Y), y1 = Row(max.Y);
+            for (int by = y0; by <= y1; by++)
+                for (int bx = x0; bx <= x1; bx++)
+                {
+                    var bin = _bins[by * _nx + bx];
+                    if (bin == null) continue;
+                    foreach (int i in bin)
+                    {
+                        var s = _water[i];
+                        if (s.Max.X < min.X || s.Min.X > max.X || s.Max.Y < min.Y || s.Min.Y > max.Y) continue;
+                        if (RectOverlapsPolygon(min, max, s.Polygon)) return true;
+                    }
+                }
+            return false;
+        }
+
+        private static bool RectOverlapsPolygon(Vector2 min, Vector2 max, Vector2[] poly)
+        {
+            if (poly.Length < 3) return false;
+            if (PolygonMath.Contains(poly, (min + max) * 0.5f) || PolygonMath.Contains(poly, min) || PolygonMath.Contains(poly, max)
+                || PolygonMath.Contains(poly, new Vector2(min.X, max.Y)) || PolygonMath.Contains(poly, new Vector2(max.X, min.Y))) return true;
+            for (int i = 0; i < poly.Length; i++)
+            {
+                var a = poly[i]; var b = poly[(i + 1) % poly.Length];
+                if (a.X >= min.X && a.X <= max.X && a.Y >= min.Y && a.Y <= max.Y) return true;
+                if (SegmentCrossesRect(a, b, min, max)) return true;
+            }
+            return false;
+        }
+
+        // Liang-Barsky clip: does the segment a-b pass through the rectangle?
+        private static bool SegmentCrossesRect(Vector2 a, Vector2 b, Vector2 min, Vector2 max)
+        {
+            float t0 = 0f, t1 = 1f, dx = b.X - a.X, dy = b.Y - a.Y;
+            bool Clip(float p, float q, ref float lo, ref float hi)
+            {
+                if (MathF.Abs(p) < 1e-12f) return q >= 0f;
+                float r = q / p;
+                if (p < 0f) { if (r > hi) return false; if (r > lo) lo = r; }
+                else { if (r < lo) return false; if (r < hi) hi = r; }
+                return true;
+            }
+            return Clip(-dx, a.X - min.X, ref t0, ref t1) && Clip(dx, max.X - a.X, ref t0, ref t1)
+                && Clip(-dy, a.Y - min.Y, ref t0, ref t1) && Clip(dy, max.Y - a.Y, ref t0, ref t1);
+        }
+
         /// <summary>⭐ <c>CE-13092</c> — the water body <paramref name="p"/> lies in (the first that contains it), or null on dry land. Allocation-free.</summary>
         public TerrainSurface? At(Vector2 p)
         {

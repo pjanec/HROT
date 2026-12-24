@@ -252,3 +252,62 @@ Probes: her x is not even > 1260 from a start of 1250.
 (a `GetComponentRW` write to `HomeRunway` every tick) · **CE-14008** (`Repose` mutates the shared posed runway).
 ⛔ Filed, not fixed: too long a session to start a new per-tick frame-table investigation, and four of my last five hypotheses on the neighbouring row were
 wrong. The next session gets a tight bisect target instead: three named commits, a green control and a red case differing by one behaviour.
+
+## `2026-12-24` — ✅ CE-14030 RESOLVED: it was NEVER my regression
+
+🔒 Her ordered goal was **x 2100**. Terrain/backend's **CE-5092** open-water grid for `coast` is **40 × 40 cells of 50 m = 2000 m**, and a ship of ≥ 100 m now
+plans an open-water route that must end AT its goal or there is no route. ⇒ a **310 m** carrier ordered **100 m beyond the grid** never moves.
+⭐ Goal **2100 → 1900** ⇒ `nv-carrier-plane-recovers-underway` is **5/5**, nothing else changed.
+
+⛔ **I had filed it as "a regression I introduced" and named three suspects, all mine, all wrong.** The bisects — CE-14024 slice 2 off, CE-14025 off, CE-14026 off
+(that one flipped F1 red, proving the switch worked) — each left her still stopped. ⇒ three eliminations bought more than three hypotheses, because each was a fact
+whichever way it came out. The answer came from **reading the commit range**, which was full of other lanes' work including a ship-movement rewrite.
+⭐ **The habits:** "I changed things and something broke" is a hypothesis, not a diagnosis · on a lane that merges others, read the range before blaming your own diff ·
+a green CONTROL (`nv-carrier-heli-ride`, goal inside the grid) is worth more than a suspect list.
+📌 **CE-14031 filed to terrain/backend**: the route refusal is SILENT in a scenario log, so it presents as "the ship ignores her order".
+
+### The carrier suite, all green
+`nv-carrier-heli-ride` · `nv-carrier-heli-land` · `nv-carrier-heli-launch` · `nv-carrier-plane-recovers` · `nv-carrier-plane-recovers-underway` · `nv-carrier-jet-launch` · `nv-carrier-jet-round-trip`
+
+## `2026-12-24` — ⚠ CE-14019 corrected: "reproduced" was too strong
+
+✅ The observation is real — twice, `git status` showed the committed `assets/terrain/coast/preview.jpg` deleted, restored with `git checkout --`.
+⛔ The trigger I named ("a scenario run deletes it") is **not supported**. Four probes today, all negative:
+① `scenario-regression.sh nv-carrier-heli-land` (coast) · ② the same with `assets/terrain/coast/` READ-ONLY — survives, the run still PASSES, nothing complains ·
+③ hand-driven `--mode all` + `POST /scenario/load/live` + kill · ④ the same + `POST /scenario/save` (ok:true).
+⇒ downgraded to **observed twice, trigger unknown**, with the four negatives recorded so nobody repeats them.
+🔒 **The lesson, for the second time today:** "it happened while I was doing X" is not "X does it". I wrote a mechanism into a tracker row from a correlation —
+exactly as I wrote "a regression I introduced" into CE-14030 — and both were corrected by the cheapest experiment: **try to make it happen on purpose.**
+⭐ A row claiming a TRIGGER names the command that reproduces it; if you cannot write that command, the row says *observed*, not *reproduced*.
+
+## `2026-12-24` — ⭐ CE-14020: INVENTORY done, TWO fixes killed before building
+
+⭐ The seam: **`Hrot.Core/Tkb/BehaviorFit.cs`** (`Fits`/`FitsAnyClass`/`ClassesOf`) with **ONE production adopter** (`ScenarioMissionService.cs:150`, the editor's offer
+list); `DebugApiService.Orders.cs:123-127` checks a behaviour name **EXISTS** and never that it **FITS**.
+⛔ **(a) refuse a misfit at the order path — DEAD:** `MoveToLocation` **declares `AirPlatform`** (`CgfNodes.cs:713`) ⇒ `Fits` returns true, the check is inert.
+⛔ **(b) drop `AirPlatform` from its Classes — DEAD:** deliberate and golden-backed (`DESIGN_Orders_Params_Entity_Classes.md:2761` *"the golden showed them vanish without
+it"*; :2778 the 7 aircraft types keep it) ⇒ it would revert a measured decision. **R-129 caught this one before any code moved.**
+⇒ ⭐ **LEAN (c):** resolve by class **at the attach** to `AirPlatformMove` — which is what `R-273` / `AQ90 A1` already say an ORDER does (*the receiver picks*); the
+by-name path is the single place that bypasses it. Keeps all 124 rows working; a refusal would break the aircraft ones.
+⛔ Not built — blast radius **124 `MoveToLocation` rows across 60 scenarios**; gates on the naval + air suites and a re-read (never a blind regenerate) of
+`TheOfferedBehavioursFitTheEntityTests`'s golden.
+
+## `2026-12-24` — ✅ DECISION §1 answered by the user: **"Leave as built"**
+
+⇒ a saved `HomeRunway` may name a ship and nothing special is done about it (option A, my lean). The home is re-anchored every tick against her live pose, so the saved
+value is a hint and never a stale truth — which is why it found her across a full 7 km sortie.
+⇒ **`CE-14011` (wind over deck) is UNBLOCKED** and is the next row.
+
+## `2026-12-24` — ✅ CE-14011 BUILT: wind over the deck
+
+🔒 **The apparent wind over a deck is the true wind minus her own velocity.** Steaming into the wind lengthens the vector, which is what a carrier turning into
+the wind buys her aircraft. Ashore (frame null) the arithmetic is bit-for-bit unchanged.
+⭐ **The half-block had already dissolved**: `CE-14024`'s `Airfields.Resolve` finds the live runway *and its Frame* from exactly the two endpoints a brain caller
+holds. No signature change, no new plumbing. ⚠ Nobody re-checked the blocker when the thing that dissolved it was built — it was found by reading the row against
+today's code.
+⭐⭐ **Two entry points, one rule** (`IntoWindOver`): the motion node gets a `TerrainRunway` overload because it already held `r` and asks every frame (R-2084);
+the brain keeps the endpoint overload.
+**Gates:** 195/195 land rails · 12/12 claim rails · 0 build errors · `nv-carrier-jet-launch` PASS · `nv-carrier-heli-launch` PASS · red-proof: drop the
+`SimVelocity` term ⇒ the carrier rail RED, the ashore rail still green.
+⚠ **A stale binary printed `Failed: 0, Passed: 21` with 12 build errors** (the weather's fixed-size buffers need `unsafe`). Printing the error count beside the
+test count is what caught it.

@@ -1,0 +1,70 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - a tracked vehicle crosses a river on the OUTER of a sparse terrain by its bridge's crossing link (DESIGN_Sparse_Terrain_Build \u00a77 sp-cross-country-bridge, CE-5096).",
+  "runFor": 420,
+  "golden": false,
+  "do": [
+    {
+      "name": "across the river",
+      "at": 2,
+      "order": {
+        "who": "Blue Tank",
+        "kind": "behavior",
+        "behavior": "MoveToLocation",
+        "params": {
+          "arrivalRadius": 12,
+          "target": [
+            3200,
+            4000,
+            0
+          ]
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "(F1) the tank reaches the east bank (3200, 4000) within 15 m",
+      "on": "near",
+      "who": "Blue Tank",
+      "point": [
+        3200,
+        4000
+      ],
+      "within": 15,
+      "before": 400
+    },
+    {
+      "name": "(F2) its move reports Arrived",
+      "on": "field",
+      "who": "Blue Tank",
+      "path": "NavigationStatus.Result",
+      "op": "==",
+      "value": "Arrived",
+      "before": 410
+    },
+    {
+      "name": "(R1) its move never fails",
+      "never": {
+        "on": "field",
+        "who": "Blue Tank",
+        "path": "NavigationStatus.Result",
+        "op": "in",
+        "value": [
+          "FailedBlocked",
+          "FailedUnreachable"
+        ]
+      }
+    },
+    {
+      "name": "(R2) it crosses by the bridge: within 30 m of (2500, 4000) on its way",
+      "on": "near",
+      "who": "Blue Tank",
+      "point": [
+        2500,
+        4000
+      ],
+      "within": 30,
+      "after": 2
+    }
+  ]
+}

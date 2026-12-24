@@ -53,6 +53,16 @@ namespace Fdp.Toolkit.Navigation
         /// ⭐ VW-13 — does a ROAD segment through water <paramref name="depth"/> deep (≤ 0: its kept posts are dry) open to a mover of <paramref name="band"/>, ordered (<paramref name="mayEnter"/>) or
         /// not? Its depth must be within the band (a band's top at least the depth; deeper than every ford band: a floater only), and — unless <see cref="RoadFordWithoutOrder"/> — the move ordered.
         /// </summary>
+        /// <summary>⭐ CE-3853 (R-3134) — <see cref="OpensRoadFord"/> for a crossing that carries its depth as a ford AREA (an outer Ford link: <see cref="AreaOf"/> of its deepest water):
+        /// the band the area needs, ⛔ deep water never (but to a floater).</summary>
+        public static bool OpensRoadFordArea(int area, int band, bool mayEnter)
+        {
+            int a = PlainOf(area);
+            if (a < Ford1Area || a > DeepWaterArea) return false;
+            if (a == DeepWaterArea) return band >= Floats && (mayEnter || FloaterWithoutOrder);
+            return OpensRoadFord(BandTopM[a - Ford1Area], band, mayEnter);
+        }
+
         public static bool OpensRoadFord(float depth, int band, bool mayEnter)
         {
             if (band <= 0) return false;

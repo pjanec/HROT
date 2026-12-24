@@ -192,7 +192,7 @@ namespace Fdp.Toolkit.Motion
         }
 
         /// <summary>The end whose landing and take-off run INTO the wind; false when the wind along the runway is calm (<see cref="CalmMps"/>). ⭐ CE-13141 — the ONE rule, shared with the brain's choice (<see cref="Airfields.IntoWind"/>).</summary>
-        private static bool IntoWind(in MotionFrame f, TerrainRunway r, out int end) => Airfields.IntoWind(f.World, r.A, r.B, out end);
+        private static bool IntoWind(in MotionFrame f, TerrainRunway r, out int end) => Airfields.IntoWind(f.World, r, out end);   // ⭐ CE-14011 — the runway overload: her own wind, and no table walk per frame
 
         // ── the departure ─────────────────────────────────────────────────────────────────────────────────────────────────────
 

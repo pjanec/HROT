@@ -1830,3 +1830,109 @@ RECOVERING onto a ship stops that ship from moving.**
 🔒 The honest reason: this session has run far too long to start a new investigation into per-tick frame-table interactions, and my last five hypotheses on the
 neighbouring row were wrong four times. ⭐ What the next session gets instead is a **tight bisect target**: three named commits, a green control
 (`heli-ride`) and a red case (`-underway`) that differ by one behaviour.
+
+## 53. ✅ CE-14030 RESOLVED — **IT WAS NOT MY REGRESSION, AND THREE BISECTS SAID SO BEFORE I LOOKED** *(`2026-12-24`, aero)*
+
+### 53.1 The cause
+
+🔒 **Her goal was off the edge of another lane's new open-water grid.**
+
+```
+[Terrain] open-water grid for 'coast': 40 × 40 cells of 50 m   (CE-5092)   ⇒ 2000 m square
+her ordered goal:  x = 2100                                                 ⇒ OUTSIDE it
+```
+
+⭐ `CE-5092` (terrain/backend, merged into aero in the ordinary lane merges) made a ship of ≥ 100 m plan on an **open-water route**, and *"a route must end at its
+goal (within one cell) — else no route."* ⇒ a 310 m carrier ordered to a point **100 m beyond the grid** gets **no route and never moves.**
+⭐ Goal **2100 → 1900** and the scenario is **5 / 5**, every row green, nothing else changed.
+
+### 53.2 ⭐⭐⭐ The lesson — and it is about MY reasoning, not the bug
+
+⛔ **I filed this as "a regression I introduced" and named three suspects — all mine. All three were WRONG, and the bisect proved it one by one:**
+
+| bisect | result |
+|---|---|
+| CE-14024 slice 2 (the per-tick `RunwayOf`) **off** | 🔴 she still does not steam |
+| CE-14025 (the `HomeRunway` write-back) **off** | 🔴 she still does not steam |
+| CE-14026 (a landed aircraft becomes `Aboard`) **off** | 🔴 she still does not steam — **and F1 flipped red, proving the switch worked** |
+
+⇒ 🔒 **Three eliminations bought more than my three hypotheses did**, because each was a fact whichever way it came out.
+⭐ The answer appeared the moment I stopped guessing at my own code and **read the commit range** — which was full of OTHER lanes' work, including a ship-movement rewrite.
+
+| ⭐ the habit this earns | |
+|---|---|
+| ⭐⭐⭐ **"I changed things and something broke" is a HYPOTHESIS, not a diagnosis** | ⛔ I wrote "a regression I introduced" into a tracker row, a design section and a commit message **before eliminating a single suspect** |
+| ⭐⭐⭐ **On a lane that merges others, READ THE COMMIT RANGE before blaming your own diff** | 📌 `git log <last-known-good>..HEAD` named the cause in one screen: an open-water planner for ships ≥ 100 m. My carrier is 310 m |
+| ⭐⭐ **A green CONTROL is worth more than a suspect list** | ⭐ `nv-carrier-heli-ride` sails her 250 m and stayed green — because **its goal is inside the grid**. That was the discriminator all along |
+| ⭐⭐ **Bisect by DISABLING, one switch at a time** | ⭐ each run is information either way; ⛔ a hypothesis is only information when it is right |
+
+### 53.3 What was actually wrong, and who owns it
+
+⭐ **Nothing in the engine.** ⚠ **The scenario asked for something the new planner cannot do**, and the planner declined — correctly. ⇒ the fix is the scenario's goal.
+⚠ **One residue worth another lane's eye:** the refusal is **silent in the scenario log** — `CE-5092`'s commit says *"else no route, loudly"*, and nothing loud reached
+the run's log. ⭐ Filed as **CE-14031** to terrain/backend: a ship that refuses a route should say so where a scenario run can see it.
+
+## 54. ⚠ CE-14019 CORRECTED — **"reproduced" was too strong; four probes came back NEGATIVE** *(`2026-12-24`, aero)*
+
+### 54.1 What is actually known
+
+| ✅ **the observation is real** | twice, with evidence: `git status` showed `assets/terrain/coast/preview.jpg` **deleted**, and it was restored with `git checkout --`. A committed 5 KB JPEG, gone |
+|---|---|
+| ⛔ **the TRIGGER I named is not supported** | I wrote *"a scenario run deletes it"* into the tracker. **Four targeted probes today say otherwise** |
+
+```
+① scripts/scenario-regression.sh nv-carrier-heli-land (coast)          → preview SURVIVES
+② the same with assets/terrain/coast/ made READ-ONLY                   → survives, run still PASSES, nothing complains
+③ a hand-driven --mode all + POST /scenario/load/live + kill           → survives
+④ the same + POST /scenario/save                                       → survives (save ok:true)
+```
+
+⇒ ⭐ **the row is downgraded from *reproduced* to *observed twice, trigger unknown*** — and the four negatives are recorded so nobody spends the time again.
+
+### 54.2 ⭐ The lesson, and it is the SECOND time today
+
+🔒 **"It happened while I was doing X" is not "X does it."** ⛔ I wrote a mechanism into a tracker row from a correlation, exactly as I wrote *"a regression I
+introduced"* into CE-14030 from one — ⭐ and both were wrong, both corrected by the cheapest possible experiment: **try to make it happen on purpose.**
+
+| ⭐ the habit | |
+|---|---|
+| ⭐⭐⭐ **a row that claims a TRIGGER names the command that reproduces it** | ⛔ if you cannot write that command, the row says *observed*, not *reproduced* |
+| ⭐⭐ **negative probes are worth recording** | ⭐ four ruled-out paths are most of the value here; ⛔ an un-narrowed bug invites the same four probes next time |
+| ⚠ **probe ② is interesting on its own** | ⭐ the scenario **passes with its terrain folder read-only** ⇒ whatever writes there is **not needed by a run**, which is a useful fence for whoever finds the culprit |
+
+## 55. ✅ CE-14011 BUILT — **WIND OVER THE DECK: her own motion makes her wind** *(`2026-12-24`, aero)*
+
+### 55.1 The rule
+
+🔒 **The apparent wind over a deck is the true wind MINUS her own velocity.** ⭐ `toward` is the direction the wind blows TOWARD, so a ship steaming
+**into** the wind moves against that vector and subtracting her velocity **lengthens** it — which is exactly what a carrier turning into the wind buys
+her aircraft. ⚠ Ashore the frame is null and the arithmetic is **bit-for-bit what it was**.
+
+### 55.2 ⭐ The blocker had already dissolved
+
+📌 The row was filed **HALF-BLOCKED**: *"the brain callers hold only thresholds from an EQS answer, which does not say whose frame they are."*
+⭐ **`CE-14024` removed that** — `Airfields.Resolve` finds the live runway, and its `Frame`, **from exactly those two endpoints**. ⇒ the fix needed no
+signature change and no new plumbing. ⚠ **Nobody re-checked the blocker when the thing that dissolved it was built**; it was found only by reading the
+row against today's code.
+
+### 55.3 ⭐⭐ Two entry points, ONE rule — and `R-2084` decided the shape
+
+| caller | entry | why |
+|---|---|---|
+| ⭐ the **motion node**, EVERY FRAME | `IntoWind(world, TerrainRunway r, …)` | 🔴 it **already held `r`** and threw it away to pass two points — ⛔ making it pay `Resolve`'s table walk per frame would have been an allocation-free but needless hot-path cost |
+| ⭐ the **brain**, at brain cadence | `IntoWind(world, a, b, …)` | it holds only an EQS answer's two points, and already resolves nearby |
+| ⭐ both | `IntoWindOver(world, a, b, frame, …)` | **the single rule**; ⛔ no second implementation (CLAUDE.md: one implementation per concept) |
+
+### 55.4 Gates
+
+```
+RunwayProcedureTests + the 11 neighbouring land classes   195 / 195   (0 build errors)
+RunwayClaimsTests                                          12 / 12
+nv-carrier-jet-launch                                      PASS
+nv-carrier-heli-launch                                     PASS
+🔴 red-proof: drop the SimVelocity term ⇒ ACarriersOwnMotion_MakesHerWind RED (1 failed), the ashore rail still green — correctly, it has no frame
+```
+
+⚠ **A trap caught in the act:** the first run printed **`Failed: 0, Passed: 21`** with **12 build errors** — the weather's fixed-size buffers need `unsafe`,
+the test assembly never rebuilt, and the STALE BINARY reported a green. ⇒ ⭐ **printing the error count beside every test count is what caught it**, exactly as
+CLAUDE.md's first stale-binary trap says.
