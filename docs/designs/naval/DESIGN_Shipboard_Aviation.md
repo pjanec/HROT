@@ -392,3 +392,50 @@ was wrong; nothing was missing.
 
 ⚠ **The fresh VM had never restored `Fdp.Toolkits.Tests`** (`project.assets.json` missing) — the third stale-binary trap, hit and handled before any
 test was believed.
+
+## 12. AS-BUILT — CE-14004, and the two fixture lessons *(`2026-12-23`, aero)*
+
+### 12.1 It was FIVE sites, not the three §3 SA-R1 implied — and the missed one was the worst
+
+| site | what it decides | §3 named it? |
+|---|---|---|
+| `RotorcraftModel` landing detect — *"is this destination on the ground?"* | whether the landing branch runs at all | ✅ |
+| the two resting-pose fallbacks (point move, route `Landing` stage) | where it sets down with no body geometry | ✅ |
+| `RestOn`'s probe (`terrain?.GroundHeightAt` → `SurfaceZ`, with the body's own z as the hint — every contact point of one airframe rests on the same deck it is over) | where it sets down WITH geometry (the real case) | ⚠ implied |
+| 🔴 **the TAKE-OFF climb — `top = f.Ground(pos) + HoverHeightM`** | the height it climbs to before flying | ⛔ **missed** |
+
+⭐ **The missed one is the worse bug:** a helicopter leaving a carrier's deck computed hover height from the SEA — **below the deck it was standing
+on** — so `Position.Z < top` was already false and **it never climbed at all**. ⇒ the design's "three readers" count was wrong; the rail asserts both
+halves (climb away from the deck, then land back on it).
+
+### 12.2 `MotionFrame.Surface` — and why `Ground` stays
+
+`Surface(x, y, zHint) => Terrain?.SurfaceZ(x, y, zHint)`: the highest surface at or below the hint (`SurfaceZCore`'s `reach = zHint + StepHeight`) —
+a deck, a roof or the ground. ⛔ `Ground` keeps every cruise and terrain-following use: a flyer at 2 km does not care what is on a deck, and this
+costs more (R-2084). **The split is by QUESTION, not by caller.**
+
+### 12.3 ⭐⭐ Two fixture lessons, both worth keeping — neither was a production defect
+
+1. 🔴 **A test flyer with no TKB template can never take off again.** `StaysDown` (`RotorcraftModel.cs:610`) returns true for a body that is down
+   **and** has no `BodyGeometry` — a wreck. My first rail used the plain `Drone()` helper, landed fine, and then sat on the deck for ever; I read the
+   take-off path three times before instrumenting the rail, which answered it in one run. ⇒ ⭐ **the existing `Heli()` helper** (with real UH-60 gear
+   contacts) is the fixture for anything about taking off, and `B7_ARouteFromTheGround_TakesOff_FliesAndLands_OnItsGear` is the shape to copy.
+   ⭐ Also found: **`StaysDown` ALREADY uses `SurfaceZ`** — *"the ground, a deck, a roof"* (CE-3579). Another sibling that had solved this before the
+   aircraft path did.
+2. 🔴 **The 10 × 6 m `frame-platform` is smaller than the helicopter.** Resting on it, the tail wheel (6.2 m behind the reference point) hangs over
+   the side and the pose sat the body at **6.42** where the deck was 6.0 + 1.75 gear. ⚠ **That is correct behaviour on a wrong fixture** — and it is
+   a real cue for slice D: an airframe whose contacts are not all on the deck sits wrong, which is what deck spotting is for.
+   ⇒ the rail uses the **real `cvn65-flight-deck`** (342 × 85 m, floor +19.54), the same asset CE-3818 measures.
+
+### 12.4 Gates
+
+| gate | command | result |
+|---|---|---|
+| the feature's suites (T-1) | `--filter RotorcraftModelTests\|FlightGroundTests` *(`--no-build`)* | **34 / 34 passed** |
+| 🔴 red-proof ① take-off | `top`'s `f.Surface` → `f.Ground`, touched, rebuilt | **1 failed / 31 passed** — only CE-14004 |
+| 🔴 red-proof ② landing detect | `groundAtDest`'s `f.Surface` → `f.Ground` | **1 failed / 31 passed** — only CE-14004 |
+| 🔴 red-proof ③ resting pose | `RestOn`'s `SurfaceZ` → `GroundHeightAt` | **1 failed / 31 passed** — only CE-14004 |
+| the touched project | `dotnet test FDP/Toolkits/Fdp.Toolkits.Tests --no-build` | *(running; its delta against the base goes here)* |
+
+⚠ **A process note worth recording:** the first full-suite run was piped through `tail -20`, so its 43 failures were counted and their NAMES were
+thrown away — a run that cannot be compared against a base is a run that has to be done again. ⇒ **capture the whole log, filter afterwards.**
