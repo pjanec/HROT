@@ -10,6 +10,8 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
+✅ **DONE `2026-12-24`** — [HANDOFF T5](HANDOFF_Coordinator_To_Ui_Tutorial_T5_Vehicle_Duel.md) CE-13185: key `tut-5-vehicle-duel` 4/4; no editor gap; CE-2232 measured live → [NOTE → behaviors](NOTE_Ui_To_Behaviors_T5_Exposure_Cycle_Live.md). Idle otherwise — waiting for a handoff.
+
 ✅ **DONE `2026-12-24`** — [HANDOFF T19](HANDOFF_Coordinator_To_Ui_Tutorial_T19_The_Carrier.md) CE-13183: key `tut-19-the-carrier` 9/9; gaps CE-6629 (a ship born on the sea bed, an aircraft under her deck — `37e238ae8`, `4a58128ff`) and CE-6630 (a helicopter's home, her deck in the list — `c70a7c90f`) FIXED; the helo's landing ⏸ → [NOTE → aero](NOTE_Ui_To_Aero_Helo_Recovery_Underway_Never_Lands.md); [NOTE → backend + aero](NOTE_Ui_To_Backend_Aero_Birth_On_Water_And_Decks.md). Idle otherwise — waiting for a handoff.
 
 ✅ **DONE `2026-12-24`** — [HANDOFF T18](HANDOFF_Coordinator_To_Ui_Tutorial_T18_One_Unit_Many_Squads.md) CE-13182: key `tut-18-one-unit-many-squads` 11/11; gap CE-6628 FIXED `c0adfa1e4` (Add Entity *as one unit*); three platoon models red → [NOTE → backend](NOTE_Ui_To_Backend_Platoon_Split_Models_Red.md). Also today: CE-6611 closed (the outline picks; the shared area rule) · CE-6592 *Edit ▸ Delete* `aa8ca2361` · one actor test, a house's / car's menu has no unit items `a886b4546` · CE-6627 the LayBridge rail's stale DIS `517d14d76`. Next: the CE-6592 P3s; re-run M1 / T9 / T12 when behaviors lands its rows. Idle otherwise — waiting for a handoff.
