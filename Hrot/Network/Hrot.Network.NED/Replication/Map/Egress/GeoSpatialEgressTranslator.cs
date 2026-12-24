@@ -243,12 +243,6 @@ namespace Hrot.Map.Common.Replication.Egress
 
                 // Update shadow before publishing so the next tick comparison is against the
                 // just-sent values, not stale pre-move values.
-                netTf.LastPosition = simTf.Position;
-                netTf.LastRotation = simTf.Rotation;
-                netTf.LastVelocity = linear;
-                netTf.LastSentTick = view.Tick;
-                if (offFrame) Defer(entity, netTf, attach);
-
                 ref readonly var netId = ref view.GetComponentRO<NetworkIdentity>(entity);
 
                 // ⭐ AQ107 B / D — the ECS pose is COPIED onto the wire (local ENU metres, quaternion, ENU velocities).
@@ -256,12 +250,23 @@ namespace Hrot.Map.Common.Replication.Egress
                 Vector3 angular = Vector3.Zero;
                 if (view.HasComponent<SimVelocity>(entity))
                     angular = view.GetComponentRO<SimVelocity>(entity).Angular;   // rad/s about the local ENU axes — as held
+                var sample = WorldPosCodec.Encode(netId.Value, simNowSeconds, simTf.Position, simTf.Rotation, linear, angular);
+
+                // ⭐⭐ CE-3829 (Swimmers R5, §9 T4) — the shadow holds the sample AS SENT: the wire's own decoding of the pose and its stamp — the very bytes every receiver holds, and the
+                //   bytes the loopback echo writes here anyway. ⇒ the owner's last published sample is the same with the loopback on or off (the hull carve cuts from it on every node).
+                //   ⚠ The rotation differs from the live one by the codec's rounding (~1e-4 rad) — far under the send threshold, so the send rule is unchanged.
+                netTf.LastPosition = WorldPosCodec.Position(in sample);
+                netTf.LastRotation = WorldPosCodec.Rotation(in sample);
+                netTf.SimStamp = sample.SimTime;
+                netTf.LastVelocity = linear;
+                netTf.LastSentTick = view.Tick;
+                if (offFrame) Defer(entity, netTf, attach);
 
                 // Cluster-synced SIMULATION time, not wall time (CE-211). The receiver ages this sample as `simNow - SimTime` to
                 // extrapolate; that subtraction only means anything if both terms come from the same synced clock. A UtcNow stamp
                 // re-introduced the node-to-node skew the time sync exists to remove, and kept advancing while the cluster was paused.
                 // 📄 docs/DESIGN_Dead_Reckoning.md rule R4 + §"Encoding".
-                Publish(WorldPosCodec.Encode(netId.Value, simNowSeconds, simTf.Position, simTf.Rotation, linear, angular));
+                Publish(sample);
 
                 if (_tracedNetIds.Add(netId.Value))
                 {
