@@ -117,7 +117,43 @@ _ship lane, 2026-12-23 — measurement and a lean; the decision is backend's and
 
 📐 Recount with comment lines excluded: **199 real fixture ids, 165 colliding with a production id** (the earlier "200 / ~170" counted comments too).
 
-### ⭐⭐⭐ THE RAIL, FINAL SHAPE — **`R-16000` makes the discriminator FREE**
+### ⛔⛔⛔ RETRACTED (`2026-12-24`) — the `[TestComponentId]` proposal below is **BROKEN**, and an OWNING ARCHITECT QUESTION already rejected it
+
+⚠ **An independent review (ship, briefed on the problem, NOT on my answer) found it broken, and I verified the load-bearing claims myself. Read the retraction before the proposal.**
+
+| ⛔ what kills it | verified |
+|---|---|
+| **"511 downward" collides on its FIRST allocation** | `Hrot/Runner/Hrot.ClusterRunner/Testing/OrchestratorActionHandlers.cs:24` — `[Fdp.Core.ComponentId(511)]` on `MovingTestTag`, in a **shipping** assembly, `[DataPolicy(Default)]` ⇒ recorded, saved, snapshotted. ⭐ And `GlobalComponentIds.cs:27-28` (R-4303, user-approved) makes **500–511 the coordinator's growth block** — production is growing UP into the same band |
+| **"collision-free" and "full range" are MUTUALLY EXCLUSIVE** | to be collision-free the allocator must reserve every production-DECLARED id ⇒ 61 free vs **153 distinct fixture ids in `Fdp.Core.Tests` alone**, which references `Fdp.Toolkits`. The allocator runs out in the repo's largest test assembly |
+| **exhaustion is SILENT, not loud** | `BitMask512.SetBit/ClearBit` range-check only under `#if FDP_PARANOID_MODE` and the `switch` has **no default arm** ⇒ an id ≥ 512 registers, every mask write is a no-op, the component exists and no query matches it |
+| **a numberless fixture breaks id→type resolution** | `ComponentTypeRegistry.FindType` falls back to `AttributeIdScan.Find(id, a => a.Id)` — a scan BY THE NUMBER; `AttributeIdScan.cs:28` is `TryAdd` (first wins, silently) |
+| **fixtures ARE recorded** | `FdpRecordingHarness.cs:45-56` records four fixture components to a real `.fdp`; the recorder keys schema by numeric id. My *"nothing persists a fixture"* was **asserted, never enforced** |
+| **~229 `ComponentTypeRegistry.Clear()` sites assume ids are STABLE across a clear** | `ComponentIdAttributeTests.cs:124-135` asserts exactly that |
+| **rail ② would break deliberate STAND-INS** | 6 sites where a fixture sits on a production id ON PURPOSE because the code under test resolves by that id (`TwoWorldsTests.cs:110-113`, `FrameContactTests.cs:16-18`, …) |
+
+### ⛔⛔ AND THE OWNING DESIGN EXISTS — I never found it (`R-129` failure)
+
+📄 **[`docs/blueprints/Architect_Question_92_Per_World_Component_Registry.md`](../Architect_Question_92_Per_World_Component_Registry.md)** — **LIVE, PARKED BY THE USER `2026-10-15`**. It owns this exact problem (per-world registration + a frozen process catalogue), and its ⛔ Rejected list contains my proposal **verbatim**, `:163`:
+
+> *"**Dynamic test ids from a pool (with or without leases)** — turns a static fact into run-time behaviour; waits, timeouts, a new flake class."*
+
+⭐ Its §4-G lean is what actually satisfies all three of the user's constraints: *"a fixture then collides only with a type registered in the SAME world — the same test, every run ⇒ CE-3180's renumbering is NOT needed"* — **no renumbering, no widening.**
+
+⚠ **And `CE-3180` in the tracker already carried the cheap answer** (*"the rule is per test assembly — no fixture id equals a production id that assembly can register … enforced by one reflection rail per test assembly"*). ⇒ I designed over the top of BOTH, having read neither.
+
+### ⭐ What is actually on the table now
+
+| option | cost | gives |
+|---|---|---|
+| ⭐⭐ **A — eager, cross-assembly detection** (one reflection rail per test assembly over the REFERENCE CLOSURE, replacing the own-assembly-only `TestComponentIdUniquenessTests`) **+ B — protect fixtures FROM production** (one assertion in `ComponentIdCatalogueTests`: a NEW `GlobalComponentIds` constant may not take an id a fixture already holds) | ~2 files, **zero renumbering** | ⭐ kills the FLAKY class (detection stops depending on registration order) and kills the ROT. ⛔ does NOT give "the full range" |
+| ⭐⭐⭐ **Q92 §4-C/D/G — per-world registration** | 5 slices, 76+23+6 call sites; S1 partly built (`CE-3205`, `CE-3206` FIXED) | ⭐ the ONLY option on file that satisfies all three constraints — **needs the user to unpark it** |
+| ⛔ the `[TestComponentId]` proposal below | — | **retracted** |
+
+⚠ **Breakage #8, worth keeping whatever is chosen:** check ① already exists — `ComponentIdCatalogueTests.cs:58-66` — and its exemption regex matches the directory `Testing/`, which is why the bare `[ComponentId(511)]` in shipping `Hrot.ClusterRunner` is invisible to it. ⇒ **fix that regex (key on project kind, not path text); do not write a second rail.** My *"450/455 already comply"* was measured through that same blind spot.
+
+---
+
+### ⛔ RETRACTED PROPOSAL (kept for the record) — THE RAIL, FINAL SHAPE — **`R-16000` makes the discriminator FREE**
 
 🔒 **User, `2026-12-23`:** *"all production component ids MUST be used via their symbolic constant and NEVER by a magic number"* (→ `R-16000`).
 
