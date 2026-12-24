@@ -23,6 +23,14 @@ related-designs:
 | ⑥ | S-2's "bank route kept near vessels" (`NearAFrame` in the solver) | **removed** — hulls are cut now; `NearAFrame` stays for the walker's head-height trace | keep it: the swimmer beside a craft keeps going ashore and back (`nv-swim-round-the-hull` R1) |
 | ⑦ | `nv-swim-round-the-hull` swam ROUND the cut hull to the ramp, then 55 m on to the beach and back: his goal (the ramp's lip) is in the water, and the END splice (CE-3736, kept for S-6) sent him to the bank first | **R7 brought forward for the END as S-2 did for the start**: an end on the band's water mesh (within 2 m, the water open — a move that may swim) is planned on the mesh; the splice stays for a move that may not swim (`KeepAboard`, a mission-plan move) and outside the band; S-6 keeps the vehicle / deck cases and their rails. 📐 then PASS 4/4 (aboard by the ramp at 60.5 s) | leave it to S-6 and lengthen the run: the scenario passes only by swimming to the beach and back — the unrealistic detour this design exists to remove |
 
+## `2026-12-24` — four answers from the user · ✅ **DECIDED**
+| row | answer |
+|---|---|
+| CE-3815 + CE-3837 | *"i do not want to break amphibian to tasks myself, do it please"* ⇒ backend designs amphibians and vehicle fording together and breaks them into tasks |
+| CE-3833 | *"yes to radar sensor damage"* ⇒ a "sensors" damage effect + a radar part (ui) |
+| CE-3834 | *"accept the ship carve memory"* ⇒ ~34 MB per 20 s carve refresh accepted |
+| S-5 / coarse world | *"check terrain's lane coarse world design for the open sea planner (and coarse world in general)"* ⇒ read and folded (see the swimmer design) |
+
 ## D3 (terrain's question) — should a VEHICLE ever cross a ford, and through which mechanism? · `2026-12-24` · ✅ **DECIDED `2026-12-24` by the user: A, widened** — *"trucks can ford if ordered. same with tanks and other vehicles allowing fording. smaller stuff like brooks shoudl be fordable for vehicles capable of that."* ⇒ any vehicle whose type can ford (trucks, tanks, …) crosses water up to its fording depth WHEN ORDERED; a BROOK (small water) it can ford is crossed without an order; built as CE-3837 (R-3132) (asked in `NOTE_Terrain_To_Backend_Sparse_Terrain_Seams.md`)
 
 | | |
