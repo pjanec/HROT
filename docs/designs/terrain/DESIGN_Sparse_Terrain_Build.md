@@ -1077,3 +1077,7 @@ collapsed structures (`DoorStates.Damage`), read by `DoorAwareQueryFilter.PassFi
   the ford, 2 km north, and is not "no route". The gated `Ford` family (above, D3) is not built — user's / backend's call.
 - ⚠ A man ON FOOT crossing the link is re-planned only as far as `BridgeClosureSystem` sees him (`NavState` with a custom trajectory).
 - Rails: `CrossingLinksTests.CE5096_ACrossing_IsClosedByItsOwnBridge_Only`, `SparseTerrainFixtureTests.CE5096_ABlownOuterBridge_ClosesItsCrossingLink_AndItsTruckReplans`.
+
+**Decided by the user `2026-12-24` (R-5078):** woods on the OUTER mesh keep their 1.5× infantry price even though it barely re-routes a man there (coarse polygons are
+hundreds of metres across, so a detour 1 % longer still loses to the wood) — 🔒 *"leave it as is"*. The outer is for travel; fighting in woods is the fine insets'.
+Tracked vehicles (4×) re-route and wheels are closed, as built.
