@@ -102,12 +102,15 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>
         /// Whole shows as the scenario files have them - programme, commander, orders, routes, joining - flown to the end by the real behaviours and the real motion: every item is finished, no route is refused, and no two aircraft ever come within 9 m.
+        /// As on one node, and as on a cluster: the orders reach one aircraft after another, and between two items they fly on without any for some seconds.
         /// 🔴 Red-proof: <c>JoinStepM</c> 0 ⇒ a near miss between two items of <c>as-trio</c>.
         /// </summary>
         [Theory]
-        [InlineData("as-trio", 3)]
-        [InlineData("as-full-show", 5)]
-        public void CE19005_TheWholeShow_IsFlown_WithoutANearMiss(string scenario, int aircraft)
+        [InlineData("as-trio", 3, false)]
+        [InlineData("as-full-show", 5, false)]
+        [InlineData("as-trio", 3, true)]
+        [InlineData("as-full-show", 5, true)]
+        public void CE19005_TheWholeShow_IsFlown_WithoutANearMiss(string scenario, int aircraft, bool cluster)
         {
             var dir = new System.IO.DirectoryInfo(AppContext.BaseDirectory);
             while (dir != null && !System.IO.Directory.Exists(System.IO.Path.Combine(dir.FullName, "scenarios", "demos", "air"))) dir = dir.Parent;
@@ -154,12 +157,14 @@ namespace Hrot.SimHost.Tests
                 var p = new AirDisplayBehaviors.AirDisplayParams { Formation = Enum.Parse<DisplayFormation>(b["Formation"]!.ToString()), Spacing = b["Spacing"]!.GetValue<float>() is > 0f and var d ? d : AirDisplayBehaviors.DefaultSpacingM };
                 foreach (var r in b["Routes"]!.AsArray()) unsafe { p.Routes[p.Count++] = ids[r!.ToString()]; }
                 var s = new AirDisplayBehaviors.AirDisplayState(); bool ordered = false; float least = 999f; string where = ""; double began = _t;
-                Array.Clear(done);
+                Array.Clear(done); double orderedAt = 0; double free = cluster && item > 0 ? _t + 5 : 0;
+                if (free > 0) foreach (var jet in jets) _w.SetComponent(jet, new NavigationIntent { IntentId = ++intent });
                 while (true)
                 {
                     Clock(_t + dt);
                     Assert.True(_t - began < 400, $"item {item + 1} never ends");
-                    if (!ordered)
+                    if (_t < free) { }   // the last orders are over, the next not there yet
+                    else if (!ordered)
                     {
                         Assert.Equal(NodeStatus.Running, AirDisplayBehaviors.Display(ref p, ref s, flight, _w));
                         _w.Bus.SwapBuffers();
@@ -167,13 +172,13 @@ namespace Hrot.SimHost.Tests
                         {
                             var j = System.Text.Json.Nodes.JsonNode.Parse(o.JsonParams!)!; int k = jets.IndexOf(o.Entity);
                             part[k] = new AirDisplayBehaviors.FlyDisplayParams { Route = (int)j["Route"]!, Slot = new DisplaySlot { BackM = (float)j["Back"]!, LeftM = (float)j["Left"]!, UpM = (float)j["Up"]!, StartAt = (double)j["StartAt"]!, JoinUpM = (float)j["JoinUp"]! } };
-                            mind[k] = default; ordered = true;
+                            mind[k] = default; ordered = true; orderedAt = _t;
                         }
                     }
                     if (ordered)
                         for (int k = 0; k < aircraft; k++)
                         {
-                            if (done[k]) continue;
+                            if (done[k] || cluster && _t < orderedAt + 0.4 * k) continue;
                             bool first = mind[k].Stage == 0;
                             var result = AirDisplayBehaviors.Fly(ref part[k], ref mind[k], jets[k], _w);
                             Assert.NotEqual(NodeStatus.Failure, result);
@@ -191,7 +196,7 @@ namespace Hrot.SimHost.Tests
                     if (ordered && done.All(x => x)) break;
                 }
                 foreach (var jet in jets) Assert.True(((Fdp.ModuleHost.Abstractions.ISimulationView)_w).GetManagedComponentRO<AirPath>(jet).IsDisplay, $"item {item + 1}: a route was refused");
-                Console.WriteLine(FormattableString.Invariant($"SHOW {scenario} item {item + 1}: {began:0} to {_t:0} s, nearest {where}"));
+                Console.WriteLine(FormattableString.Invariant($"SHOW {scenario}{(cluster ? " cluster" : "")} item {item + 1}: {began:0} to {_t:0} s, nearest {where}"));
                 if (least < 9f) misses.Add($"item {item + 1}: {where}");
             }
             Assert.True(misses.Count == 0, string.Join("\n", misses));

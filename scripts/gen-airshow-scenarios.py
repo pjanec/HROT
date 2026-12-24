@@ -133,7 +133,7 @@ def close(m, a="*jet", b="*jet", **kw):
 
 def team_rows(n, together):
     """R the aircraft never come within 9 m of each other (their spans are 10.9 m, wings overlapped only fore and aft); in formation nobody strays."""
-    rows = [{"name": "R no two aircraft closer than 9 m", "never": close(9)}]
+    rows = [{"name": "R no two aircraft closer than 9 m", "never": close(9), "oneInstant": True}]
     for k in range(1, n + 1): rows += realism(f"Pan {k} jet")
     return rows
 
@@ -152,7 +152,7 @@ def trio():
     top = lambda k: {"name": f"F aircraft {k} over the top of the loop, upside down, in formation", **field(f"Pan {k} jet", Z, ">", 1440, also=OVER), "before": 100}
     checks = {"$doc": "docs/designs/air-show/DESIGN_Air_Show.md; CE-19004 (S-6 of unreal-ig's note). Realism rows strict (R-3130).", "runFor": 480, "golden": False, "expect": [
         lit(1, WHITE), lit(2, GREEN), lit(3, RED), top(1), top(2), top(3),
-        {"name": "F the V holds over the top of the loop: 22.6 m from the leader", **close(24, "Pan 2 jet", "Pan 1 jet"), "after": "F aircraft 1 over the top of the loop, upside down, in formation", "before": 110},
+        {"name": "F the V holds over the top of the loop: 22.6 m from the leader", **close(24, "Pan 2 jet", "Pan 1 jet"), "oneInstant": True, "after": "F aircraft 1 over the top of the loop, upside down, in formation", "before": 110},
         {"name": "F smoke off after the loop", **field("Pan 1 jet", "DisplaySmoke.On", "==", 0, also=[also(X, ">", 6000)]), "before": 130},
         {"name": "F item 2: the barrel roll, heading west, smoke on", **field("Pan 3 jet", "DisplaySmoke.On", "==", 1, also=[also("SimVelocity.Linear.0", "<", -80), also(X, "<", CROWD + 700), also(X, ">", 2000), also("SimTransform.Position.2", ">", 600)]), "after": "F smoke off after the loop", "before": 260},
         {"name": "F item 3: the half Cuban, side by side", **field("Pan 2 jet", Z, ">", 1400, also=[also(X, ">", 4000)]), "after": "F item 2: the barrel roll, heading west, smoke on", "before": 470},
@@ -193,7 +193,7 @@ def show():
     F = "SimVelocity.Linear."
     checks = {"$doc": "docs/designs/air-show/DESIGN_Air_Show.md section 4; CE-19005. Realism rows strict (R-3130).", "runFor": 900, "golden": False, "expect": [
         *[{"name": f"F 1 the loop: aircraft {k} over the top, upside down", **field(f"Pan {k} jet", Z, ">", 1420, also=OVER), "before": 110} for k in range(1, 6)],
-        {"name": "F 2 the crossing: two aircraft pass within 45 m, on edge, in front of the crowd", **close(45, "Pan 1 jet", "Pan 2 jet", sustained=None), "after": "F 2a east on edge", "before": 330},
+        {"name": "F 2 the crossing: two aircraft pass within 45 m, on edge, in front of the crowd", **close(45, "Pan 1 jet", "Pan 2 jet"), "oneInstant": True, "after": "F 2a east on edge", "before": 330},
         {"name": "F 2a east on edge", **field("Pan 1 jet", "DisplaySmoke.Rgba", "==", rgba(GREEN), also=[also("DisplaySmoke.On", "==", 1), also(X, ">", CROWD - 300), also(X, "<", CROWD + 300), also(F + "0", ">", 100)]), "after": 110, "before": 330},
         {"name": "F 2b west on edge", **field("Pan 2 jet", "DisplaySmoke.Rgba", "==", rgba(RED), also=[also("DisplaySmoke.On", "==", 1), also(X, ">", CROWD - 300), also(X, "<", CROWD + 300), also(F + "0", "<", -100)]), "after": 110, "before": 330},
         *[{"name": f"F 3 the heart: aircraft {k} round its lobe in red", **field(f"Pan {k} jet", Z, ">", 1300, also=[also("DisplaySmoke.On", "==", 1), also("DisplaySmoke.Rgba", "==", rgba(RED)), also(X, *(lim))]), "after": "F 2a east on edge", "before": 500}
@@ -203,7 +203,6 @@ def show():
         *[{"name": f"F 5 the burst: aircraft {k} leaves {a} degrees round, high", **field(f"Pan {k} jet", Z, ">", 1400, also=[also("DisplaySmoke.On", "==", 1), also(ax, op, v), also(ax2, op2, v2)]), "after": "F 4 the barrel roll in a diamond, smoke on", "before": 890}
           for k, a, (ax, op, v), (ax2, op2, v2) in BURST_ROWS],
         *team_rows(5, 0)]}
-    for row in checks["expect"]: row.pop("sustained", None)
     write("as-full-show", "What: FIVE MB-339s fly a whole display under one commander whose mission plan is the programme: a loop in a V; two aircraft crossing on edge in front of the crowd, green against red, while the others pass high above; a heart drawn by two; a barrel roll in a diamond; "
           "and the bomb burst - straight up together, then away in five directions. Judge: figures look like their names from the crowd (x 3400, y 1100, south of the line); the pair crosses in front of the crowd, not beside it; the two halves of the heart meet at the tip and at the notch; "
           "the burst opens evenly; between items everybody flies round to the next start in time, without jumps or near misses.", ents, checks)
