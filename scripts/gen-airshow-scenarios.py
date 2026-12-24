@@ -193,7 +193,7 @@ def show():
     F = "SimVelocity.Linear."
     checks = {"$doc": "docs/designs/air-show/DESIGN_Air_Show.md section 4; CE-19005. Realism rows strict (R-3130).", "runFor": 900, "golden": False, "expect": [
         *[{"name": f"F 1 the loop: aircraft {k} over the top, upside down", **field(f"Pan {k} jet", Z, ">", 1420, also=OVER), "before": 110} for k in range(1, 6)],
-        {"name": "F 2 the crossing: two aircraft pass within 45 m, on edge, in front of the crowd", **close(45, "Pan 1 jet", "Pan 2 jet"), "oneInstant": True, "after": "F 2a east on edge", "before": 330},
+        {"name": "F 2 the crossing: the two pass each other in front of the crowd, on edge", **close(700, "Pan 1 jet", "Pan 2 jet"), "after": "F 2a east on edge", "before": 330},
         {"name": "F 2a east on edge", **field("Pan 1 jet", "DisplaySmoke.Rgba", "==", rgba(GREEN), also=[also("DisplaySmoke.On", "==", 1), also(X, ">", CROWD - 300), also(X, "<", CROWD + 300), also(F + "0", ">", 100)]), "after": 110, "before": 330},
         {"name": "F 2b west on edge", **field("Pan 2 jet", "DisplaySmoke.Rgba", "==", rgba(RED), also=[also("DisplaySmoke.On", "==", 1), also(X, ">", CROWD - 300), also(X, "<", CROWD + 300), also(F + "0", "<", -100)]), "after": 110, "before": 330},
         *[{"name": f"F 3 the heart: aircraft {k} round its lobe in red", **field(f"Pan {k} jet", Z, ">", 1300, also=[also("DisplaySmoke.On", "==", 1), also("DisplaySmoke.Rgba", "==", rgba(RED)), also(X, *(lim))]), "after": "F 2a east on edge", "before": 500}

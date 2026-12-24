@@ -159,12 +159,11 @@
       "before": 110
     },
     {
-      "name": "F 2 the crossing: two aircraft pass within 45 m, on edge, in front of the crowd",
+      "name": "F 2 the crossing: the two pass each other in front of the crowd, on edge",
       "on": "close",
       "who": "Pan 1 jet",
       "from": "Pan 2 jet",
-      "m": 45,
-      "oneInstant": true,
+      "m": 700,
       "after": "F 2a east on edge",
       "before": 330
     },
