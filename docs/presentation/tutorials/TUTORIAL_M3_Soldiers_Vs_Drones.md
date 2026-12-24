@@ -27,7 +27,9 @@ CE-13057 / the under-fire move, not M3's).
 | M3.3 | 🖥 | the drone ▸ *Orders ▸ + Add task* ▸ *Drone recon* ▸ *Location ▸ Pick Map* on the trench ▸ *Radius* 60 ▸ *Height agl* 80 ▸ Apply | It circles over the trench, 80 m up — watching, not attacking. | ✅ |
 | M3.4 | 🖥 | zoom out; right-click 800 m north ▸ *Add Entity ▸ Hostile…* ▸ *FPV drone* ▸ place | An FPV: a flying bomb with a camera. | ✅ |
 | M3.5 | 🖥 | the FPV ▸ *Orders ▸ + Add task* ▸ *Attack* (for a drone it is the air attack) ▸ *Target* ▸ type *1 A Automatic* ▸ *Infantry Squad 1 A Automatic Rifleman* ▸ Apply | It is sent at the machine gunner. | ✅ (⚠ *Platform attack* fits APCs, not drones — *Attack* is the one) |
+| M3.5b | 🖥 | the FPV ▸ *Orders ▸ + Add task ▸ Wait* ▸ row ⋮ ▸ *Move up* ▸ *after* **0.75** min ▸ Apply | It launches 45 s in — once the squad is in the trench and its watcher looks up. | ✅ — ⚠ without it the FPV (≈ 600 m out: the terrain ends 800 m north) was on the gunner in 10 s, before the Defend order had posted the sky watcher (42 s) |
 | M3.6 | 🖥 | ORBAT ▸ *Infantry Squad 1 ▸ A Rifleman* (his *Role*: Wingman) ▸ *Unit ▸ Kit ▸ Equip…* ▸ *Hand jammer* ▸ Equip | The wingman is the fireteam's sky watcher — and he carries a hand jammer. | ✅ |
+| M3.6b | 🖥 | click empty ground ▸ *Details ▸ Scenario ▸ Drones ▸ Fibre-optic drones* ▸ Ctrl+click the slider ▸ type **0** ▸ Enter | A jammer stops a radio-guided drone — not one on a fibre-optic wire. | ✅ — ⚠ it stood at **1.00** (every drone on a wire): the first key run jammed in vain and the FPV hit the gunner (J2 red). A drag on the slider stopped at 0.48; Ctrl+click types it |
 | M3.7 | 🖥 | (nothing to set) — who may fire at what is doctrine: nobody shoots the recon drone; only the gunner fires at the FPV; the watcher jams it | Report the recon drone · fire at the FPV · jam it. | ✅ |
 | M3.8 | 🖥 | *File ▸ Save Scenario As…* ▸ `tut-m3-soldiers-vs-drones` ▸ Save | The answer key. | ✅ |
 
@@ -35,7 +37,9 @@ CE-13057 / the under-fire move, not M3's).
 
 | id | what | state |
 |---|---|---|
-| P3 | the pickers' search ranks a weak match first: *recon* → *Mine Clearer*, *AfghanFighter* above *Recon drone*; in the task picker *Convoy* above *Drone recon*; in Open Asset `tut-14b` → `tut-14-build` first | noted — to fix |
+| [CE-6618](../../blueprints/Blueprint_Issues_Tracker.md) | the pickers' search put a RECENT weak match first: *recon* → *Mine Clearer* above *Recon drone*; *Convoy* above *Drone recon*; `tut-14b` → `tut-14-build` | ✅ fixed `9a866ca31` (a weak match never outranks a strong one while searching) |
+| [CE-6619](../../blueprints/Blueprint_Issues_Tracker.md) | (found by the picker rails) the boat tasks opened a *Naval* root folder in the task picker | ✅ fixed `9a866ca31` (filed under *Weapons and vehicles*) |
+| P3 | *Fibre-optic drones (%)* shows a fraction (1.00), not a percent; a slider drag did not reach 0 | noted |
 | P3 | opening a scenario offers to recover an old autosave of it (15:45, hours before) | noted |
 | P3 | a freshly created, unedited scenario asks *unsaved changes?* when another is opened | noted (cf. T14 §2) |
 
