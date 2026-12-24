@@ -214,3 +214,8 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - **Done tonight:** S-1 (CE-3824), S-2 (CE-3826), CE-3823, S-3 (CE-3829), S-6 (CE-3831), CE-3817, CE-3828, CE-3830, CE-3832, CE-3835. Filed: CE-3825, CE-3827 (terrain), CE-3833, CE-3834, CE-3836.
 - **Not buildable now:** S-5 waits on terrain's B1 (`WaterRoute`, Swimmers §8.2 ⑩) · CE-3815 waits for the user's breakdown · CE-3734 needs a multi-process cluster investigation · CE-3825 means regenerating and committing every water terrain's navtile packs (the importer's, to agree first) · CE-3833 needs a "sensors" damage effect + a radar part in ui's kit (a cross-lane design) · CE-3834 is inside DotRecast · D3 (vehicle fords) waits for the user's decision in DECISIONS_Backend.md.
 - **idle — waiting for a handoff** (the hourly wake-up keeps checking the lanes; S-5 starts when terrain's B1 lands).
+
+### `2026-12-24 09:xx` vehicles in water designed
+- ✅ **DESIGN_Vehicles_In_Water.md READY-TO-BUILD** (`2c4a5f3185` → `556c14b6f8`; CE-3837 fording R-3132 + CE-3815 amphibians, broken into V-0…V-7 / A-1…A-4 with six scenarios); independent review: 13 findings (6 blocking) all folded (§11). Note to terrain with the `WaterCrossing` signature (their B5 ⑥ / Z-D8).
+- ❓ for the user (DECISIONS): VW-6a amphibian swims deep water unordered (lean yes) · VW-13 road fords unordered (lean yes) · VW-4 per-type fording depths (lean: the published values).
+- 🔧 IN PROGRESS: CE-3833 radar sensor damage (worker). ⏳ NEXT: V-0 (measure the coast ford's banks on the vehicle mesh) → V-1 → V-2 → V-3 → V-6 → V-4.
