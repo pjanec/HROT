@@ -335,10 +335,18 @@ frame poses. **So the node question is settled: the solver already has what it n
 
 🔒 **A framed runway is identified by its FRAME, never by where it was.**
 
-- ⭐ `EqsRunway.Result` currently sets **`EntityId = 0`** for every runway result (`Runways.cs:34`), and `−1` is the filters' "dropped" marker.
-  ⇒ **that field is free, and it is exactly where the carrier's id goes.** A terrain runway keeps 0; a deck runway carries the ship.
-- ⇒ ① and ② become **id matches** instead of position matches — strictly more correct for terrain runways too (② can today match the wrong runway
-  when two thresholds are within `MatchDistance`).
+- ⛔⛔ **SUPERSEDED `2026-12-24` — THIS WAS WRONG, and measuring before building is what caught it.** The draft said *"`EqsRunway.Result` sets
+  `EntityId = 0` … that field is free, and it is exactly where the carrier's id goes."* 📐 **It is not free:** `AliveFilterTest.cs:29` does
+  `new Entity((ulong)candidate.EntityId)` and `FactionFilterTest.cs:32` the same — **0 is the documented *"positional candidate, not an entity"*
+  value** and the runway templates depend on it. ⛔ And there is no spare field: `EqsResult` is pinned at **32 bytes** and its last two padding
+  bytes are already spent (`Stance` CE-3135, `Kind` CE-3158, `SignatureToken` CE-3283 — *"the struct's LAST two padding bytes … the layout rails
+  pin it"*).
+  ⇒ 🔒 **the identity question is a DECISION with real blast radius and is recorded, with a lean and its three options, in
+  [`DECISIONS_Aero.md`](../../blueprints/batches/DECISIONS_Aero.md) §1 — not guessed here.** ⭐ The lean is a TOLERANT match (which fixes
+  CE-14014 on its own merits) plus fixing CE-14015 on the ASKER's side, because a world-position handle to a thing that moves is wrong however it
+  is carried.
+- ⇒ ① becomes a **tolerant** match instead of exact float equality — strictly more correct for terrain runways too; ② is the asker's to fix
+  (② can today match the wrong runway when two thresholds are within `MatchDistance`, which no answer-side id would cure either).
 - ⇒ `TryReadPair` hands the frame back with the pair, so the brain's claim, its approach and `ReturnToBase` re-pose from the frame's CURRENT
   transform — the `FrameCover.ToLocal(..., ageSeconds)` rule, which already exists and is already proved.
 - ⇒ ③ and ④ ask the FRAME's pieces and the DECK's surface (CE-14004's `Surface`) instead of the terrain's prisms and bare ground.

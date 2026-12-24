@@ -1,0 +1,53 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-24
+current-answer: §1 (newest first)
+stale-below: nothing
+related-designs:
+  - PROTOCOL_Autonomous_Lanes.md — §3: a row needing a decision is SKIPPED here, never guessed
+  - ../../designs/naval/DESIGN_Shipboard_Aviation.md — §10 the runway EQS on a moving deck; the rows below are its slice B
+  - ../../designs/air-attack/DESIGN_Airfields_And_Runways.md — §13 / R-4431 OWNS the runway as a terrain feature and its EQS
+-->
+# DECISIONS — aero lane (newest first)
+
+## 1. `CE-14014` / `CE-14015` — a runway EQS answer cannot say WHICH runway it is, and `EqsResult` is full. Overload a field, widen the struct, or fix it on the asker's side?
+
+**Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-24`. The defects are VERIFIED; this is only about which fix.**
+
+### The defects (both real, both pre-existing in the terrain code — a deck merely exposes them)
+
+| | measured |
+|---|---|
+| **CE-14014** | `RunwayUsableTest.IsEndOf` identifies a runway by **exact float equality** on a world position (`p == EqsRunway.Flat(r.A)`). It matches nothing the moment the threshold is computed twice from a pose — silently, so a **CLOSED runway reads as usable** |
+| **CE-14015** | `ParkingSpotsGenerator` finds the named runway by **distance from a context point** (`TerrainRunway.MatchDistance`, metres). The brain asks `FindRunways`, keeps a threshold, then asks `FindParkingSpots` with it — a sailing deck has moved **16 m** in a 2 s gap at 8 m/s. ⚠ It can also match the WRONG runway today when two thresholds are within `MatchDistance` |
+
+### 🔴 Why the fix I wrote into the design is WRONG
+
+Shipboard Aviation §10.4 says *"`EqsRunway.Result` sets `EntityId = 0` … that field is free, and it is exactly where the carrier's id goes."*
+📐 **Measured, it is not free:** `AliveFilterTest.cs:29` does `new Entity((ulong)candidate.EntityId)` and `FactionFilterTest.cs:32` the same.
+**0 is the documented "positional candidate, not an entity" value** (`EqsResult`'s own comment) and the runway templates depend on it. A non-zero
+ordinal there would make any template that composes those filters resolve a bogus entity. ⇒ **do not put a runway id in `EntityId`.**
+
+📐 **And there is no spare field.** `EqsResult` is pinned at **32 bytes** and its last two padding bytes are already spent:
+`Stance` (CE-3135) and `Kind` (CE-3158) took one each, and `SignatureToken` (CE-3283) took *"the struct's LAST two padding bytes, so it stays
+32 bytes (**the layout rails pin it**)"*.
+
+### The three options
+
+| # | option | cost | risk |
+|---|---|---|---|
+| **A** | ⭐ **Tolerant match + fix CE-14015 on the ASKER's side.** `IsEndOf` compares within `TerrainRunway.MatchDistance` instead of exact equality; the brain re-asks both queries **in one solve**, or keeps the frame id in its own blackboard rather than in the answer | ⭐ **smallest** — no struct change, no wire change, no new field | ⚠ two askers with thresholds closer than `MatchDistance` still confuse; the asker must be disciplined about re-asking |
+| **B** | **Overload `SignatureToken` for runway templates only** (a runway answer never carries an acoustic signature) — a runway ordinal, 0 = none | small, uses an existing field, and CE-3283 is the precedent for exactly this trick | ⛔ a NAMED field meaning two things by template — the kind of thing that reads as right and rots. Needs a ruling, not a quiet reuse |
+| **C** | **Widen `EqsResult` past 32 bytes** with a proper `byte Runway` | honest and readable | ⛔ it is an `[InlineArray(16)]` in a hot per-brain cognitive buffer, **and the layout rails pin the size** — a performance decision (R-2084), not bookkeeping |
+
+### ⭐ Lean: **A**, and B/C only if A is measured insufficient
+
+A fixes CE-14014 outright (the exact-equality bug is indefensible on its own merits, carrier or no carrier) and costs nothing. CE-14015 is
+genuinely an **asker** problem: a world-position handle to a thing that moves is wrong however it is carried, and the answer-side id only hides it
+for one solve. ⛔ I will not take B silently — overloading a named field is precisely the sort of thing this ledger exists to stop.
+
+**What would change the lean:** if slice B's framed runway turns out to need the frame identity in the ANSWER for something other than re-asking
+(the editor's warnings, a cross-node read), then C — not B, because by then the field would be load-bearing and deserves its own name.
+
+**Not blocked by this:** `CE-14016` (the usable test blind on a deck) and `CE-14017` (`SpotClearTest.Steep` measuring the seabed under a deck) are
+independent and are being built.
