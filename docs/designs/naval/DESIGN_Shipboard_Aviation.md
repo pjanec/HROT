@@ -654,3 +654,42 @@ and **CE-14019** (a scenario run deletes a committed terrain preview), found onl
 ⚠ Against that: **four scenario runs were spent on my own guesses** before I measured anything (a missing `SimVelocity`, then frames, then an
 order kind). 🔒 **The debug API answered each in one pass once the world was RUNNING** — and the first attempt to use it was worthless because the
 cluster **boots paused** (`simTime 0`). ⇒ ⭐ **measure first, and check `simTime` is advancing before believing a live read.**
+
+## 18. CE-14008 — HOW the framed runway is built, measured before building it *(`2026-12-24`, aero)*
+
+⭐ §3 SA-R5 promised *"nothing downstream changes: `FindRunways`, `FindParkingSpots`, the claim, `ReturnToBase` and the editor's warnings all take
+a `TerrainRunway` and keep taking one."* 📐 **Two measurements decide how that can be kept.**
+
+### 18.1 The two facts
+
+| # | measured | consequence |
+|---|---|---|
+| **①** | `TerrainRunway` is an **immutable class**: *"Built once with the world and immutable; **every member is allocation-free**"*. `A`, `B`, `Width` are get-only and `Length`, `Along`, `PadSide`, `PadRun`, `SpotsPerPad` are all derived **in the constructor** | a runway whose thresholds move each tick cannot be the same object unless something re-poses it |
+| **②** | 🔴 **`Airfields.Table` is called ON THE HOT PATH** — `FixedWingModel.Airfield.cs:43` and `AirMotionSystem.cs:225`, inside the motion step, **every frame per air body** | ⛔ **constructing a posed `TerrainRunway` per call is forbidden** (R-2084: nothing per-frame per-entity that need not be). That is the obvious implementation, and it is wrong |
+
+### 18.2 ⭐ The lean: ONE instance per framed runway, RE-POSED once a tick in the serial pre-pass
+
+- `TerrainRunway` keeps its **local** `a`/`b` and gains an internal `Repose(in FramePose)` that recomputes only the **pose-dependent** members —
+  `A`, `B`, `Along`, `PadSide`. ⭐ `Length`, `PadRun` and `SpotsPerPad` are **pose-invariant for a rigid frame** and stay exactly as built.
+- It is reposed **once per tick per framed runway**, in the serial pre-pass that already builds `FramePoses` — ⛔ never per asker.
+- `TerrainWorld.Runways` / `Airfields.Table` then answer terrain runways ∪ the framed ones, already posed.
+
+| ✅ this buys | |
+|---|---|
+| **zero steady-state allocation** | one long-lived object per framed runway; `Repose` writes fields |
+| **consumers genuinely unchanged** | they still receive a `TerrainRunway` whose `A`/`B` are world points — SA-R5's promise kept, not weakened |
+| **immutability where it mattered** | it was immutable so that readers could trust it mid-solve; reposing in a serial pre-pass, before any reader runs, preserves exactly that |
+
+⛔ **Rejected:** a fresh `TerrainRunway` per call (②: hot path) · a `(local, pose)` pair returned to consumers (breaks SA-R5 — every consumer would
+transform) · making `Airfields.Table` allocate a combined list per call (same hot-path objection; the combined list is built once a tick too).
+
+⚠ **To measure when building:** whether anything caches a `TerrainRunway` reference ACROSS ticks and would see it move under it. The readers found
+so far all take it within one solve, but `HomeRunway` stores a NAME (`HomeRunwayDetailsView.cs:74` looks it up each draw), which is the right shape
+— confirm there is no stored reference before relying on this.
+
+### 18.3 Why this is written down before any code
+
+🔒 The first draft of §10.4 was WRONG about `EqsResult.EntityId` and got as far as the design before measuring caught it
+([`DECISIONS_Aero.md`](../../blueprints/batches/DECISIONS_Aero.md) §1). ⭐ The same half-hour of measurement here turned *"give `TerrainRunway` a
+frame"* — which reads as a one-line change — into a hot-path constraint and a re-pose pass. ⇒ **the INVENTORY-before-design rule earning its keep
+twice in one night.**
