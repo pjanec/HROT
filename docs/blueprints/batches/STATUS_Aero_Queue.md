@@ -60,3 +60,12 @@ guards now ask `HasSpots` so a deck is not skipped. ⭐ Each spot MEASURED insid
 🔴 The first red-proof was INVALID: an `if (false)` mutation broke the build and the STALE BINARY printed PASS. Caught only because the command prints the build's
 error count. Redone with a compiling mutation: 1 failed / 0 passed. ✅ 137/137 mine + 526/526 brain.
 ⏭ **OWED: the scenario** (R-4277) — an aircraft flies home to a sailing carrier and parks. It is also slice 2's missing end-to-end proof (§30) and is now UNBLOCKED.
+
+## ⏭ NEXT, and it is the only thing owed: the scenario `nv-carrier-plane-recovers` (R-4277)
+
+⭐ **Its expect rows are written UPFRONT in [§33](../../designs/naval/DESIGN_Shipboard_Aviation.md)** — 2 realism rows (strict) and 4 feature rows, with the
+traps this programme has already paid for (⛔ never `MoveToLocation` on an aircraft — CE-14020 flew one into the sea; the cluster boots PAUSED; a run has
+deleted a committed preview — CE-14019; prove the MOORED case first, SA-R10).
+⭐ It is the R-4277 proof for CE-14013 + CE-14024 slices 1-3 + CE-14025 together, and slice 2's missing end-to-end proof.
+⚠ Everything built so far is proven by RAILS, not by the product running — and the last defect (CE-14025, carrier basing silently broken) was found by writing
+TOWARD this scenario, which is the argument for finishing it.

@@ -1218,3 +1218,27 @@ loses her, and the stored home ends up at her current ends. 🔴 **Red-proved:**
 ⚠ **An UNIDENTIFIED transient, reported not dismissed:** one run of the brain suites showed **1 failed / 526** and three later runs showed
 **527 / 527**. 🔴 I lost the test's name to a count-only grep — **the third time this session**. ⇒ ⭐ the habit that keeps failing is grepping for the
 SUMMARY instead of the failure; a run that may fail must capture the name in the same command.
+
+## 33. THE SCENARIO THAT IS OWED — `nv-carrier-plane-recovers`, specified UPFRONT *(R-4277)*
+
+⭐ Written before it is built, as R-4277 requires, so the next session starts from rows rather than from a sketch. ⚠ It is the R-4277 proof for
+**CE-14013**, **CE-14024 slices 1–3** and **CE-14025** together, and it is slice 2's missing end-to-end proof (§30).
+
+**What happens:** a carrier steams on a steady course. An aircraft airborne nearby is ordered home. It must find HER (not where she was), claim her
+deck, land on it, and still be on its spot while she keeps sailing.
+
+| row | kind (R-3130) | the cue |
+|---|---|---|
+| **R1** | ⭐ REALISM, strict | it never descends below her deck (`SimTransform.Position.2 >= 19.0`, `never`) — the CE-14004 cue |
+| **R2** | ⭐ REALISM, strict | it is never `Aboard` a frame that is NOT her — it does not land on the sea or on another ship |
+| **F1** | feature | it ends `Aboard` her (`on: aboard`, `of: Carrier`, `how: standing`), `atEnd` |
+| **F2** | feature | it ends within a few metres of one of her DECLARED spots — in HER frame (`in: Carrier`), not world, which is the whole point of CE-14013 |
+| **F3** | feature | she has MOVED at least 150 m between the order and the end (`SimTransform.Position.0`), so the recovery was onto a SAILING deck — ⛔ without this row the whole scenario could pass against a moored ship (SA-R10) |
+| **F4** | feature | its `HomeRunway` at the end names her CURRENT ends, not the authored ones — the CE-14025 cue |
+
+| ⚠ what to expect when it is first run, from this programme's record | |
+|---|---|
+| ⛔ **do not order the aircraft with `MoveToLocation`** | CE-14020: that is the GROUND move and resolves an aircraft's destination to the SURFACE — measured live, it flew to z 0, the sea. Use the aircraft's own move / the RTB behaviour |
+| ⚠ the cluster boots **PAUSED** | `POST /sim/play` first; a read at `simTime 0` measures nothing (§16.5) |
+| ⚠ a scenario run has **deleted a committed terrain preview** before | CE-14019 — check `git status` after the run, restore rather than commit the deletion |
+| ⭐ SA-R10 says **prove the MOORED case first** | a failure there is a different bug; only then let her sail |
