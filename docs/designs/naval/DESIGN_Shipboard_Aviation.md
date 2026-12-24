@@ -571,3 +571,51 @@ worth expecting once per project per fresh VM rather than once per VM.
 | the EQS finding a deck as a runway | slice B (CE-14008, CE-14009) + the four world-position defects (CE-14014…CE-14017) |
 | a fixed wing recovering or launching | slice C |
 | aircraft as obstacles on the deck | slice D (CE-14013) — ⭐ half-free already, §10.3 |
+
+## 16. ⭐⭐⭐ THE SCENARIO FOUND WHAT THE RAIL COULD NOT — CE-14018 *(`2026-12-24`, aero)*
+
+🔒 **This is R-4277's whole argument, measured on this feature.** CE-14006's rail was green, red-proved, and joined by 114 green neighbours.
+The scenario `nv-carrier-heli-ride` then failed **3 of its 5 rows** on the first run.
+
+### 16.1 What was actually wrong
+
+📐 Measured LIVE over the debug API, with the world running: the helicopter **is** `Aboard` while the carrier is stopped
+(`Aboard: {Frame: 1000, Local: [40, 10, 19.54]}`), and **loses it the moment she sails**. After 30 s under way: carrier **x 1316.1**,
+helicopter **x 1323.8** — their 40 m offset down to **7.7 m**, `Aboard` gone. It was being carried about half the frames.
+
+🔴 **The cause, exactly:** the marker asked `FlightGround.OnTheGround`, whose last clause is *"and does not move"* — **against the WORLD**
+(`StillMps` 0.5 m/s). A helicopter CARRIED by a ship making 4 m/s **is** moving at 4 m/s. ⇒ un-marked → not carried → falls behind → slows →
+still → re-marked → carried → … **a feedback oscillation.**
+
+### 16.2 The rule that fixes it — and the one that does NOT
+
+⛔ **A velocity-RELATIVE test looks right and fails**, measured: `RotorcraftModel.Hover` **zeroes a parked body's velocity every frame**, so the
+body always reads 0 against the ship's 4 and the oscillation returns. ⇒ 🔒 **the body's velocity is bookkeeping; its HEIGHT over the deck is the
+physical fact.**
+
+⭐⭐ **STILLNESS TO BEGIN, PROXIMITY TO STAY.** It BECOMES aboard when its model put it down (`Airborne` 0) or it is within
+`GroundClearanceM` of the floor **and still in the world**; it STAYS aboard while it is within that height of the **SAME** frame, however fast
+she is going. ⭐ The entry test still guards the case stillness was for: a helicopter **skimming** a deck at 10 m/s never becomes aboard, so it
+never sticks. ⭐ And taking off un-boards it by height, with no extra code.
+
+### 16.3 ⭐ Why the rail was blind, and what it now does
+
+The rail moved the frame **by hand** and left the carried body's velocity at **zero** — so the world-stillness clause looked satisfied. In the
+product `CarrySystem` copies the carrier's velocity onto what it carries (`CarrySystem.cs:196`), which is what made the clause bite.
+⇒ ⭐ **fixed in place (T-1 ③), not routed around:** the rail now gives the ship a real `SimVelocity`, lets the carry copy it, and asserts
+`Aboard` **on every one of the 120 frames**, not just at the end.
+
+### 16.4 Gates
+
+| gate | result |
+|---|---|
+| the frame / carry / flight suites | ✅ **59 / 59** with the strengthened rail |
+| ⭐⭐ **the scenario** `scripts/scenario-regression.sh nv-carrier-heli-ride` | ✅ **PASS, 5 / 5 rows**, 66 s — F1 aboard at the end · F2 within 1 m of its deck spot · F3 she sailed > 250 m · F4 it was CARRIED past x 1500 (the defect left it at 1290) · R1 never below the deck |
+
+### 16.5 Two process lessons worth more than the fix
+
+1. ⭐⭐ **A green rail plus a red scenario is the NORMAL state of a new feature here, not a surprise.** Three of five rows red, after four rows
+   of green rails. ⛔ Do not report a feature as working on rails alone (R-4277).
+2. ⚠ **I guessed twice before measuring** — `SimVelocity` missing, then frames missing — and both guesses cost a ~10 minute scenario run.
+   The debug API answered it in one pass once the world was actually RUNNING. ⭐ And the first HTTP probe was itself worthless because the
+   cluster **boots paused** (`simTime 0`, runbook §2.2) — ⇒ **check `simTime` is advancing before believing any live read.**
