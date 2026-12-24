@@ -35,10 +35,17 @@ and it defaults to the unjammable end, which is the surprising half.
 | 2.4 | 🖥 | *Add Entity ▸ **Hostile**… ▸ **60 mm mortar*** ▸ place in the watched area | what the chain kills | ✅ 1086 |
 | 2.5 | 🖥 | *Add Entity ▸ Hostile… ▸ **Rifleman*** ▸ place near it | the man who will carry the jammer | ✅ 1087 |
 
-### ⚠ Three traps this walk hit, all worth a person's time
+| 2.6 | 🖥 | select the **recon drone** ▸ *Orders ▸ Add task ▸ **Drone recon*** ▸ expand it ▸ *Pick on the map* ▸ click the mortar's area | the eyes get an area to watch | ✅ `DroneRecon {Location: [3100, 2600]}` — ⭐ leave *RadiusM* and *HeightAgl* at **0**: the behaviour documents `0 = 150 m` and `0 = 80 m` (`DroneReconBehavior.cs:286-289`) |
+| 2.7 | 🖥 | select the **post** ▸ *Add task ▸ **Strike*** ▸ expand ▸ *Pick on the map* ▸ the same area | the post strikes what the eyes found | ✅ `Order.Strike {Location: [3100, 2600], Method: FireForEffect}`. ⚠ the post offers only *Strike · Drone launch swarm · Wait* — **`SupportCommand` is an HQ's behaviour, not the post's** |
+| 2.8 | 🖥 | click **empty ground** to deselect ▸ the **Scenario** tab ▸ drag ***Fibre-optic drones (%)*** to 0 | every drone radio-guided, so the jammer matters | ✅ `World.FibreOpticShare.Share = 0`. ⭐ **This one slider is the whole fibre/radio lesson** — and its default is 100 %, i.e. no drone is jammable |
+
+### ⚠ Six traps this walk hit, all worth a person's time
 
 | | |
 |---|---|
 | 🔴 **The picker's search is FUZZY — it will cheerfully choose something else.** Typing `Recon` chose a **Scenario Macro**, and *Place on map* spawned **a whole training course** (8 entities: Course, Procedure order, Hits per enemy…). ⭐ Undone with **Edit ▸ Undo**, which removed all 8 cleanly. ⇒ **read what is CHOSEN before placing** — the name is right there in the dialog | |
 | 🔴 **A failed picker leaves a mode ARMED, and then no right-click opens any map menu at all.** Nothing on screen says so; it just stops responding. ⭐ **Escape** clears it | |
 | ⚠ **Clicking off the terrain does nothing, silently.** On `front-line` a right-click at (400, 400) gives no menu — the ground is around the map's centre (~2850, 2430). ⭐ If the map menu will not open, suspect the SPOT before the editor | |
+| 🔴 **UNDO DID NOT STICK.** A 31-man platoon placed by mistake, then *Edit ▸ Undo* — the map showed 7 entities again, ⛔ but it came back as *"Infantry Platoon 2"* and was **SAVED** (38 entities). ⇒ **do not trust undo to keep a scenario clean**; check the saved file, and rebuild if it is wrong | |
+| ⚠ **A task row TOGGLES.** Clicking its body when it is already open CLOSES it, and then *Pick on the map* is not there. ⭐ Look before clicking | |
+| ⚠ **The Scenario form appears only with NOTHING selected** — and neither *Escape* nor the selection API clears the selection. ⭐ What does: **a click on empty ground**, the way a person deselects | |
