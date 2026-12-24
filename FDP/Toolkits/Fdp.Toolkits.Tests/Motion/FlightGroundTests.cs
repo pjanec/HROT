@@ -62,6 +62,82 @@ namespace Fdp.Toolkit.Tests.Motion
         /// ⚠ An airframe its own model put down (<c>Airborne</c> 0) is already fine — the defect is the PLACED case, which is exactly
         /// <c>CE-3819</c>'s (a UH-60 placed on the carrier's flight deck). 🔴 Red before CE-14004's surface reader.
         /// </summary>
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-14027</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §36) — A PLACED AIRFRAME RESTS ON ITS GEAR, AND A DRONE DOES NOT.
+        /// 🔒 <c>OnTheGround</c>'s first arm (<c>Airborne == 0</c>) answers for a LANDED aircraft; a PLACED one reads <c>Airborne = 1</c> (CE-3819)
+        /// and only the HEIGHT arm answers for it. ⛔ With a flat 1 m a UH-60 standing on a deck on its 1.75 m gear read as airborne, so
+        /// <c>AirContacts.IsAir</c> made it an air contact its own side could be cued at — the bug CE-14005 set out to kill.
+        /// <para>⛔⛔ And a flat BIGGER constant would be worse: a helicopter and a quadcopter share one <c>LocomotionClass</c>, so 5 m would call a
+        /// drone hovering still at 4 m "on the ground". ⭐ This rail pins BOTH ends, which is the whole point: the answer is per-TYPE gear height,
+        /// and <c>RestingHeight</c> is 0 without gear contacts.</para>
+        /// 🔴 Red-proof: the clearance put back to a flat <c>GroundClearanceM</c> ⇒ the parked helicopter is an air contact ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE14027_APlacedHelicopterOnItsGear_IsOnTheGround_ButAHoveringDroneIsNot()
+        {
+            var assets = TerrainAssets.ForFolder(Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "bt-range"));
+            var terrain = TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-500,-500,500,500],"groundZ":0},"features":[]}""", "ce14027", assets);
+            using var w = new EntityRepository();
+            w.RegisterComponent<Locomotion>();
+            w.RegisterComponent<FlightState>();
+            w.RegisterComponent<SimTransform>();
+            w.RegisterComponent<SimVelocity>();
+            w.RegisterComponent<TargetMemory>();
+            w.RegisterComponent<DoorState>();
+            w.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+            w.RegisterManagedComponent<TerrainObjectKey>();
+            w.RegisterComponent<FramedBuilding>();
+            w.SetSingletonManaged(terrain);
+            var ship = w.CreateEntity();
+            w.AddComponent(ship, new FramedBuilding { Template = new FixedString32("frame-platform") });
+            w.AddComponent(ship, new SimTransform { Position = new Vector3(0f, 0f, 6f), Rotation = Quaternion.Identity });
+            float deck = terrain.SurfaceZ(5f, 3f, 6.3f, DoorStates.Of(w, terrain));
+
+            // ⭐ a REAL airframe type: the UH-60's gear of the CE-14004 fixture, so RestingHeight is its own 1.75 m and not a guess
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var tmpl = new Fdp.Interfaces.TkbTemplate("heli", (Fdp.Core.TkbTypeId)9404);
+            tmpl.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto
+            {
+                ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.CentreOfGravity,
+                GroundContacts =
+                {
+                    new Fdp.Toolkit.Tkb.Domain.GroundContactPoint { Name = "main left",  X = 2.6f,  Y = 1.35f,  Z = -1.75f },
+                    new Fdp.Toolkit.Tkb.Domain.GroundContactPoint { Name = "main right", X = 2.6f,  Y = -1.35f, Z = -1.75f },
+                    new Fdp.Toolkit.Tkb.Domain.GroundContactPoint { Name = "tail",       X = -6.2f, Y = 0f,     Z = -1.75f },
+                },
+            });
+            db.Register(tmpl);
+            w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            Assert.Equal(1.75f, Fdp.Toolkit.Tkb.Domain.BodyGeometry.RestingHeight(tmpl.GetDescriptor<Fdp.Toolkit.Tkb.Domain.BodyGeometryDto>()!), 2);   // the fixture itself
+
+            // a UH-60 PLACED on the deck, standing on its gear: its reference point rides 1.75 m up
+            var heli = w.CreateEntity();
+            w.AddComponent(heli, new Locomotion { Class = LocomotionClass.Rotorcraft });
+            w.AddComponent(heli, new FlightState { Airborne = 1 });   // PLACED, never flown (CE-3819)
+            w.AddComponent(heli, new SimTransform { Position = new Vector3(5f, 3f, deck + 1.75f), Rotation = Quaternion.Identity });
+            w.AddComponent(heli, new SimVelocity { Linear = Vector3.Zero });
+            w.AddComponent(heli, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)9404 });
+
+            var mem = new TargetMemory();
+            mem.EntityIds[0] = (long)heli.PackedValue; mem.Count = 1;
+            Assert.True(FlightGround.OnTheGround(w, heli), "a helicopter standing on a deck ON ITS GEAR is on the ground");
+            Assert.False(AirContacts.IsAir(w, in mem, 0), "and is no air contact its own side can be cued at");
+
+            // ⛔ a body with NO gear contacts - a quadcopter - hovering still 4 m up is NOT on the ground.
+            //   ⚠ Deliberately over OPEN GROUND, not over the deck: 4 m above a deck, SurfaceZ answers the ground BENEATH her, so a drone there is
+            //   excluded by the surface and not by the clearance - measured, a first version of this rail stayed green under a flat 5 m and proved
+            //   nothing. Over open ground the clearance is the ONLY thing that can exclude it, which is what this must pin.
+            var drone = w.CreateEntity();
+            w.AddComponent(drone, new Locomotion { Class = LocomotionClass.Rotorcraft });   // the SAME class as the helicopter
+            w.AddComponent(drone, new FlightState { Airborne = 1 });
+            w.AddComponent(drone, new SimTransform { Position = new Vector3(120f, 120f, 4f), Rotation = Quaternion.Identity });
+            w.AddComponent(drone, new SimVelocity { Linear = Vector3.Zero });              // hovering: STILL
+            var mem2 = new TargetMemory();
+            mem2.EntityIds[0] = (long)drone.PackedValue; mem2.Count = 1;
+            Assert.False(FlightGround.OnTheGround(w, drone), "a drone hovering 4 m up is NOT on the ground, whatever a helicopter's gear is");
+            Assert.True(AirContacts.IsAir(w, in mem2, 0), "air defence must still see it");
+        }
+
         [Fact]
         public void CE14005_AHelicopterStandingOnAFramesDeck_IsOnTheGround_AndNoAirContact()
         {

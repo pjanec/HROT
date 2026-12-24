@@ -1302,3 +1302,31 @@ hovering drones.** 🔒 That is a worse defect than the one being fixed, and it 
 (`RotorcraftModel.RestOn`, `BodyGeometry`), which is why the landed aircraft sits at 1.75 and a quadcopter would sit at ~0.
 ⇒ **CE-14027 stays OPEN with this measurement attached**, and ⛔ **CE-14028's "unify on one constant" is withdrawn by the same finding** — the
 question is not which constant, it is that a constant cannot answer it.
+
+## 36. AS-BUILT — CE-14027, and CE-14026's constant CORRECTED by it *(`2026-12-24`, aero)*
+
+### 36.1 The answer is never a constant — it is THIS airframe's gear
+
+⭐ `BodyGeometry.RestingHeight(geometry)` **already existed**: the reference point's height above level ground when resting on every contact, and
+**0** for a body with no gear contacts. ⇒ `FlightGround.RestHeightOf(repo, e)` wraps it, and both gates use `GroundClearanceM + RestHeightOf(…)`:
+
+| | |
+|---|---|
+| `OnTheGround`'s height arm (CE-14027) | a PLACED UH-60 on its 1.75 m gear is **on the ground**, so it is no longer an air contact its own side can be cued at |
+| `AirMotionSystem.Parked` (CE-14026, **corrected**) | 🔴 **the flat 5 m I shipped two hours earlier had exactly the flaw CE-14027 then refuted** — a quadcopter hovering still 4 m over a deck would have been marked `Aboard` and ridden her. ⭐ `GearClearanceM` is **deleted**: one mechanism, not two (ruling 9) |
+
+🔒 **The drone is excluded by construction, not by a special case** — it has no gear contacts, so its rest height is 0 and it keeps the tight
+clearance.
+
+### 36.2 🔴 The rail did not bite at first — THE THIRD TIME THIS SESSION
+
+📐 Red-proof A (flat 1 m) reddened the helicopter at once. ⛔ **Red-proof B (flat 5 m) PASSED** — my drone case proved nothing: hovering 4 m above a
+DECK, `SurfaceZ` answers the ground **beneath** her, so the drone was excluded by the SURFACE and never by the clearance. ⭐ Moved over **open
+ground**, where the clearance is the only thing that can exclude it, and then it bit.
+
+⚠ **The pattern, named because it has now cost three rails** (§23.2, §27.2, here): **I assert the outcome I want and do not check WHICH MECHANISM
+produces it.** ⇒ 🔒 a rail is not finished when it is green — it is finished when a mutation of *the line it is about* turns it red.
+
+**Gates:** rail `FlightGroundTests.CE14027_APlacedHelicopterOnItsGear_IsOnTheGround_ButAHoveringDroneIsNot`, with a real UH-60 gear fixture.
+🔴 **Both ends red-proved:** flat 1 m ⇒ the parked helicopter fails; flat 5 m ⇒ the hovering drone fails. ✅ **179 / 179** rails ·
+`nv-carrier-plane-recovers` **4 / 4**.
