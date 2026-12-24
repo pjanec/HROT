@@ -120,7 +120,9 @@ public sealed class SparseTerrainFixtureTests
 
     /// <summary>
     /// ⭐ The generated land-mini SET (one set with a layout) imports and loads: two 1 m insets and the 20 m outer, a v2 world with no top-level heightGrid. A
-    /// building no inset holds with its pad (the 10 hamlet houses and the one straddling the village's edge) is counted, not written; so is the river bridge.
+    /// building no inset holds with its pad (the 10 hamlet houses and the one straddling the village's edge) is counted, not written; the river bridge, out on
+    /// the outer, is a deck all the same (D8) and the net's lanes over the river stand on it, not on the bed.
+    /// 🔴 Red-proof: no outer decks ⇒ no deck in the world and the lanes at the bed.
     /// 🔴 Red-proof: the building filter removed ⇒ 19 buildings written and none counted.
     /// </summary>
     [Fact]
@@ -142,7 +144,19 @@ public sealed class SparseTerrainFixtureTests
         Assert.Equal(new Vector2(6500, 3500), w.Insets[0].Min); Assert.Equal(new Vector2(7500, 4500), w.Insets[0].Max);
         Assert.Equal(11, rep.BuildingsOutsideInsets);
         Assert.Equal(8, rep.BuildingsSolid);
-        if (imp.LastReport!.NetPointsElevated > 0) { Assert.Equal(1, rep.BridgesOutsideInsets); Assert.Equal(0, rep.Bridges); }
+        // D8 — the river bridge is on the outer
+        Assert.Equal((1, 1), (rep.Bridges, rep.BridgesOutsideInsets));
+        Assert.Contains("\"structure\":\"osm-bridge/", File.ReadAllText(Path.Combine(folder, "land-mini.world.geojson")));
+        using var def = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, "terrain.json")));
+        var anchor = def.RootElement.GetProperty("sumoNet").GetProperty("anchor");
+        double ax = anchor[0].GetDouble(), ay = anchor[1].GetDouble();
+        double riverX = SparseLandMiniSynth.RiverX(SparseLandMiniSynth.BridgeY) + SparseLandMiniSynth.Half, roadY = SparseLandMiniSynth.BridgeY + SparseLandMiniSynth.Half;
+        var overWater = System.Xml.Linq.XDocument.Load(Path.Combine(folder, "land-mini.net.xml")).Descendants("lane")
+            .SelectMany(l => ((string)l.Attribute("shape")!).Split(' '))
+            .Select(p => p.Split(',').Select(t => double.Parse(t, System.Globalization.CultureInfo.InvariantCulture)).ToArray())
+            .Where(v => Math.Abs(v[0] - ax - riverX) < 10 && Math.Abs(v[1] - ay - roadY) < 10).ToList();
+        Assert.NotEmpty(overWater);
+        Assert.All(overWater, v => Assert.True(v[2] > SparseLandMiniSynth.RiverLevel, $"a lane point over the river at z {v[2]:0.00}: the bed, not the deck"));
         Assert.InRange(rep.OutputBytes, 1, 40_000_000);
     }
 
@@ -218,7 +232,7 @@ public sealed class SparseTerrainFixtureTests
                 hw.WriteRow(row);
             }
         }
-        Heights(layout.Outer.Heights, -400, 20, 41, (x, y) => 10f);
+        Heights(layout.Outer.Heights, -400, 20, 41, (x, y) => y < -250 ? (float)(10 + 0.1 * Math.Max(0, x - 200)) : 10f);   // the south: a slope from x 200
         Heights(layout.Insets[0].Heights, -200, 1, 401, (x, y) => y is > 40 and < 80 ? (float)(15 - 5 * Math.Max(0, 1 - Math.Abs(x) / 25))
                                         : x is > 44 and < 56 && y is > -16 and < -4 ? 16f : 15f);   // a bump between the outer's posts
         GeoJsonWriter.WriteBuildings(Path.Combine(dir, InputSetLayout.Buildings), new List<Building>());
@@ -236,6 +250,7 @@ public sealed class SparseTerrainFixtureTests
         File.WriteAllText(Path.Combine(dir, InputSetLayout.RoadsNet),
             "<net version=\"1.20\"><location netOffset=\"0,0\"/>"
           + "<edge id=\"road\"><lane id=\"road_0\" index=\"0\" width=\"3.2\" shape=\"-400,0 -50,0 0,0 200,0 400,0\"/></edge>"
+          + "<edge id=\"hill\"><lane id=\"hill_0\" index=\"0\" width=\"3.2\" shape=\"-400,-300 400,-300\"/></edge>"
           + "<edge id=\"br\"><lane id=\"br_0\" index=\"0\" width=\"3.2\" shape=\"-60,60 0,60 60,60\"/><param key=\"bridge\" value=\"yes\"/><param key=\"layer\" value=\"1\"/></edge>"
           + "<edge id=\"tun\"><lane id=\"tun_0\" index=\"0\" width=\"3.2\" shape=\"30,-10 50,-10 70,-10\"/><param key=\"tunnel\" value=\"yes\"/></edge></net>\n");
         Manifest.Write(dir, new ManifestHead("step", frame, -400, -400, 400, 400) { Layout = layout }, "generator", w => w.WriteString("name", "step"));
@@ -273,6 +288,9 @@ public sealed class SparseTerrainFixtureTests
         // the river on the outer: its bed, but the road across it is kept
         Assert.Equal(6.5f, Outer(300, 100), 3);                        // level 9.5 − 3
         Assert.Equal(10f, Outer(300, 0), 3);
+        // ⭐ a road on the outer is LEVELLED as on a fine grid: at the foot of the slope the 30 m profile takes the post up (≈ 0.33 m); off the road the source
+        Assert.InRange(Outer(200, -300), 10.27f, 10.38f);
+        Assert.Equal(10f, Outer(200, -320), 3);
         // the composed ground steps nowhere from the inset out across the seam and the ring: the ring slopes 0.1 m per 2 m, the runtime's one-cell seam blend
         // at most doubles that (0.2); an unblended 5 m between the parts would be 0.5 per 2 m
         var w = Env.Load(folder, "step");

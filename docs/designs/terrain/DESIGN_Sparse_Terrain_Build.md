@@ -967,9 +967,14 @@ graph TD
   that covers each ring vertex, else the outer source. `ImportReport` gains `Insets`, `BuildingsOutsideInsets`, `BridgesOutsideInsets`. The dense path's output is
   byte-identical (the same 9 sets), so `TerrainImporter.Revision` is unchanged.
 - A source finer than half the cell is box-meaned (`HeightStage.Resample`).
-- ⏳ **Open against D8 (approved, R-5077):** a deck no inset holds is NOT written — only counted; land-mini's river bridge is one. The net's lanes there take the ground.
-- ⏳ **Open:** §15's narrow road on the outer (posts under a corridor take the LEVELLED height) — corridor outlines only keep water off road posts; B4 ⑤ (the
+- **Decks outside every inset are laid (D8, R-5077):** planned by `Bridges.Plan` on the COMPOSED ground (the ground-only v2 world), where no inset's plan already
+  covers the deck's middle; parts, piers and the net's lanes exactly as the dense path's. `BridgesOutsideInsets` = the decks laid on the outer (informational).
+- **A road on the outer (§15):** `Corridors.Apply` runs on the outer `PostGrid` first (the same rule, at the coarse cell); the inset ⊕ ring posts are then taken
+  from the fine grids. ⚠ Its profile reads the NEAREST outer post, so on a coarse grid it is the outer source smoothed along the road — with a box-meaned source a
+  narrow cut is already averaged away, and this does not bring it back.
+- ⏳ **Open:** B4 ⑤ (the
   `steepest` byte) and ⑦ (the coastal sea polygon); `WetThreshold`'s 20-post interior is a count, so a narrow river on the outer takes the median rule.
 - ⚠ Each inset's corridors read heights clamped at its ring edge; the outer 30 m of a ring can differ from a dense import.
 
-Rails: `SparseTerrainFixtureTests` (land-mini imports; the village store equals a dense import of the village, 30 m in from the edge; the outer's posts; net and deck).
+Rails: `SparseTerrainFixtureTests` (land-mini imports, its river bridge a deck with the net's lanes on it; the village store equals a dense import of the village,
+30 m in from the edge; the outer's posts, a levelled road among them; net and deck).

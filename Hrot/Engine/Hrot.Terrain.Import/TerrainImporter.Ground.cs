@@ -141,14 +141,6 @@ public sealed partial class TerrainImporter
 
         var (entrances, decks, water) = GroundStages(job, grids, outerSource.Sample);
 
-        // the bridges no inset holds (planned over the whole terrain, to be counted)
-        if (job.Net is string net)
-        {
-            var dry = Over(grids.Select(g => g.Posts).ToList(), outerSource.Sample);
-            rep.BridgesOutsideInsets = Bridges.Plan(Corridors.Read(net, job.Ax, job.Ay).Edges, p => dry(p.X, p.Y))
-                                              .Count(d => !rects.Any(r => d.Line.All(p => r.Has(p.X, p.Y))));
-        }
-
         // the inset stores: the carved grid cropped to the inset's bounds (the ring is the outer's)
         var stores = new List<(string Name, string File)>(grids.Length);
         for (int k = 0; k < grids.Length; k++)
@@ -158,7 +150,14 @@ public sealed partial class TerrainImporter
             stores.Add((layout.Insets[k].Name, file));
         }
 
-        // ④ the outer: the carved fine ground under each inset, blended into the outer's source across the ring; then the water, keeping those posts and the roads
+        // ④ the outer: its roads level their posts (§15: the SAME corridor rule on the coarse cell — else a road on 20 m posts is a staircase), then the carved fine
+        //   ground under each inset, blended into the outer across the ring; then the water, keeping those posts and the roads
+        if (job.Net is string levelNet)
+        {
+            var roads = new ImportReport();
+            Corridors.Apply(outer, levelNet, job.Ax, job.Ay, Array.Empty<BuiltBuilding>(), roads);
+            rep.Absorb(roads);
+        }
         var locked = new bool[outer.Z.LongLength];
         for (int k = 0; k < grids.Length; k++) Derive(outer, grids[k].Posts.Sampler(), rects[k], layout.RingM, locked);
         if (job.Net is string roadNet) Lock(outer, Corridors.Outlines(roadNet, job.Ax, job.Ay), locked);
@@ -170,7 +169,16 @@ public sealed partial class TerrainImporter
         job.Stage("outer");
 
         var sparse = new SparseGround(layout.RingM, outerFile, stores);
-        return new GroundResult(entrances, decks, water, Composed(job, sparse), null, sparse);
+        var stored = Composed(job, sparse);
+        // ⭐ D8 (R-5077) — a deck no inset holds is BUILT too: planned on the composed ground (a deck the insets' plans already laid covers this one's middle)
+        if (job.Net is string net)
+        {
+            var onOuter = Bridges.Plan(Corridors.Read(net, job.Ax, job.Ay).Edges, p => stored(p.X, p.Y))
+                                 .Where(d => !decks.Any(k => k.Covers(Bridges.PointAt(d.Line, d.Length / 2f), out _))).ToList();
+            decks.AddRange(onOuter);
+            rep.BridgesOutsideInsets = onOuter.Count;
+        }
+        return new GroundResult(entrances, decks, water, stored, null, sparse);
     }
 
     /// <summary>The posts of <paramref name="posts"/> over <paramref name="rect"/>.</summary>
