@@ -563,12 +563,18 @@ namespace Fdp.Toolkit.Motion
             //   ⭐ a DEEP hull (the open-water route is its only planner) is not refused for the grid's coarseness (found with nv-carrier-deck): when the goal itself
             //   floats the hull (its true depth), the route ends with a straight last leg from the snapped cell to it
             var goal2 = new Vector2(goal.X, goal.Y);
+            var deepMask = grid.OpenMask(draughtM, 0f);
+            bool Straight(Vector2 a, Vector2 b) => StraightOn(grid, deepMask, a, b);
             if (Vector2.Distance(points[^1], goal2) >= TerrainWaterGrid.CellM)
             {
                 if (!snappedEndOk || !NavalMotionModel.Floats(world, goal.X, goal.Y, draughtM)) return null;
-                points.Add(goal2);
+                if (points.Count >= 2 && Straight(points[^2], goal2)) points[^1] = goal2; else points.Add(goal2);
             }
             else points[^1] = goal2;
+            // ⭐ the route STARTS at the hull, not at its snapped cell's centre (found with nv-carrier-deck: the centre lay 25 m BEHIND the carrier, so its first
+            //   leg was a U-turn a 342 m hull takes on a ~700 m circle) — the hull's own point replaces the centre when the line on from it floats the hull
+            var start2 = new Vector2(at.X, at.Y);
+            if (points.Count >= 2 && Straight(start2, points[1])) points[0] = start2; else points.Insert(0, start2);
             // ⭐ the BOW's room at the end (found with the carrier): a long hull stopping at its point puts its bow half a length further along its last leg — the
             //   end comes back along that leg until the bow there lies on water deep enough for the draught (it stops short of the shallows, as a ship does)
             if (points.Count >= 2 && halfLengthM > 0f)
@@ -638,6 +644,18 @@ namespace Fdp.Toolkit.Motion
                 int n = Math.Max(2, (int)MathF.Ceiling(MathF.Abs(sweep) / (10f * MathF.PI / 180f)));
                 for (int i = 0; i <= n; i++) { float ang = a1 + sweep * i / n; Add(centre + r * new Vector2(MathF.Cos(ang), MathF.Sin(ang))); }
             }
+        }
+
+        /// <summary>⭐ CE-5092 — the segment lies on cells deep enough for the hull (sampled every 10 m; no clearance — a short join at the ends).</summary>
+        private static bool StraightOn(WaterGrid grid, bool[] mask, Vector2 a, Vector2 b)
+        {
+            int n = Math.Max(1, (int)MathF.Ceiling(Vector2.Distance(a, b) / 10f));
+            for (int i = 0; i <= n; i++)
+            {
+                var q = Vector2.Lerp(a, b, i / (float)n);
+                if (!grid.CellOf(q.X, q.Y, out int c, out int r) || !mask[r * grid.Cols + c]) return false;
+            }
+            return true;
         }
 
         /// <summary>⭐ CE-5092 — the fillet of radius <paramref name="r"/> at corner <paramref name="c"/> (legs along <paramref name="u"/>, <paramref name="v"/>) lies wholly
