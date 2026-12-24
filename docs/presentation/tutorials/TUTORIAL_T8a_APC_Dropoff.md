@@ -36,7 +36,7 @@ related-designs:
 | 1.4 | 🖥 | **right-click open ground ▸ Add Entity ▸ Friendly…** ▸ search *Bradley* ▸ **M2 Bradley IFV** ▸ *Place on map* ▸ click the street at (652,140) | Right-click the ground to add anything. | ✅ |
 | 1.5 | 🖥 | the same again at an EMPTY spot ▸ search *Infantry Squad* ▸ *Place on map* ▸ click at (620,185) | The squad that will ride — and its nine men come with it. | ✅ ⚠ right-click too near a placed unit and you get THAT unit's menu instead, with no *Add Entity* |
 | 1.6 | 🖥 | right-click the carrier ▸ *Select* ▸ **Details ▸ Crew & cargo** | A carrier has seats; a squad does not. | ✅ — the answer to ① |
-| 1.7 | 🖥 | *Seats ▸ Put aboard…* ▸ pick the squad | Put the squad aboard. | ⏳ the form's own widgets are not yet drivable (§4) |
+| 1.7 | 🖥 | **Seats ▸ *Put aboard…*** ▸ then **click the squad on the map** | Put the squad aboard: press *Put aboard…*, then pick the squad on the map. | ✅ — `PassengerBuffer` 0 → 1 |
 
 ## 3. Weak spots — what a person would stumble on
 
@@ -51,5 +51,8 @@ related-designs:
 `M2 Bradley IFV` (the spawner's combo row is **`M2 Bradley IFV (Type:101)`**) · `Create` (the picker's confirm is **OK**) · a picker row's
 scope (it is the entry's **GUID**, not its name). ⛔ `POST /ui/imgui/activate` only HASHES a label, so a wrong one answers **ok** and does nothing.
 ⭐ **An ImGui TAB ignores a nav activation** — click its published rect (CE-18010).
+⭐⭐ **A chip inside a widget has no label you can hash** — `GET /ui/probe` names it (`list.add` is *Put aboard…*) and gives its rect (CE-18012).
+⭐⭐⭐ **When a surface does not answer, READ WHAT IT ASKS FOR.** *Put aboard…* ignored every click until the code showed it takes a UNIT —
+it is a MAP PICK. Four labels and three gestures were guessed wrong here at 10–20 minutes each; the one read cost two and was right.
 ⛔ **A bodiless `POST /panels/{id}/focus` is HTTP 411** and the window never opens.
 ⛔ **A panel can publish a model while its window is not drawn** — a model is not evidence of a window.
