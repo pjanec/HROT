@@ -1,6 +1,7 @@
 ﻿using System;
 using System.IO;
 using Fdp.Core;
+using Fdp.Toolkit.Behavior.Components;
 using Fdp.Core.FlightRecorder;
 using MessagePack;
 using Xunit;
@@ -17,21 +18,11 @@ namespace Fdp.Tests
         private readonly string _testFilePath;
         
         // Test managed component
-        [ComponentId(197)]
-        public record TestManagedComponent
-        {
-            [MessagePack.Key(0)]
-            public string Name { get; set; } = "";
-            [MessagePack.Key(1)]
-            public int Value { get; set; }
-        }
-        
-        // Test unmanaged component  
-        [ComponentId(198)]
-        public struct TestUnmanagedComponent
-        {
-            public int X, Y, Z;
-        }
+        // ⭐ CE-16024 — PRODUCTION components, not fixtures. The managed one is SopStartRecord
+        //   (BehaviorName / JsonParams / InstanceId; NoPreview|NoScenario ⇒ RECORDED, which these
+        //   replay tests need); the unmanaged one is SimTransform. Every read here is read-only
+        //   (GetComponentRW is used, but nothing is mutated), so an immutable record is a faithful
+        //   substitute. ⚠ Name → BehaviorName, Value → InstanceId, X/Y/Z → Position.X/Y/Z.
         
         public ComponentMaskSynchronizationTests()
         {
@@ -56,21 +47,14 @@ namespace Fdp.Tests
             
             // === RECORD PHASE ===
             using var recordRepo = new EntityRepository();
-            recordRepo.RegisterComponent<TestManagedComponent>();
-            recordRepo.RegisterComponent<TestUnmanagedComponent>();
+            recordRepo.RegisterComponent<SopStartRecord>();
+            recordRepo.RegisterComponent<SimTransform>();
             
             var entity = recordRepo.CreateEntity();
             
             // Add both managed and unmanaged components
-            recordRepo.AddManagedComponent(entity, new TestManagedComponent 
-            { 
-                Name = "TestEntity", 
-                Value = 42 
-            });
-            recordRepo.AddComponent(entity, new TestUnmanagedComponent 
-            { 
-                X = 10, Y = 20, Z = 30 
-            });
+            recordRepo.AddManagedComponent(entity, new SopStartRecord { BehaviorName = "TestEntity", JsonParams = "", InstanceId = 42 });
+            recordRepo.AddComponent(entity, new SimTransform { Position = new WorldPoint(10f, 20f, 30f) });
             
             // Record
             using (var recorder = new AsyncRecorder(_testFilePath))
@@ -81,8 +65,8 @@ namespace Fdp.Tests
             
             // === REPLAY PHASE ===
             using var replayRepo = new EntityRepository();
-            replayRepo.RegisterComponent<TestManagedComponent>();
-            replayRepo.RegisterComponent<TestUnmanagedComponent>();
+            replayRepo.RegisterComponent<SopStartRecord>();
+            replayRepo.RegisterComponent<SimTransform>();
             
             using (var reader = new RecordingReader(_testFilePath))
             {
@@ -96,8 +80,8 @@ namespace Fdp.Tests
             
             // Verify ComponentMask is correct - this is the core of the bug
             ref var compCMST = ref replayRepo.GetComponentMask(0);
-            var managedTypeId = ManagedComponentType<TestManagedComponent>.ID;
-            var unmanagedTable = replayRepo.GetComponentTable<TestUnmanagedComponent>();
+            var managedTypeId = ManagedComponentType<SopStartRecord>.ID;
+            var unmanagedTable = replayRepo.GetComponentTable<SimTransform>();
             var unmanagedTypeId = unmanagedTable.ComponentTypeId;
             
             Assert.True(compCMST.IsSet(unmanagedTypeId), 
@@ -114,14 +98,10 @@ namespace Fdp.Tests
             
             // === RECORD PHASE ===
             using var recordRepo = new EntityRepository();
-            recordRepo.RegisterComponent<TestManagedComponent>();
+            recordRepo.RegisterComponent<SopStartRecord>();
             
             var entity = recordRepo.CreateEntity();
-            recordRepo.AddManagedComponent(entity, new TestManagedComponent 
-            { 
-                Name = "QueryTest", 
-                Value = 123 
-            });
+            recordRepo.AddManagedComponent(entity, new SopStartRecord { BehaviorName = "QueryTest", JsonParams = "", InstanceId = 123 });
             
             using (var recorder = new AsyncRecorder(_testFilePath))
             {
@@ -131,7 +111,7 @@ namespace Fdp.Tests
             
             // === REPLAY PHASE ===
             using var replayRepo = new EntityRepository();
-            replayRepo.RegisterComponent<TestManagedComponent>();
+            replayRepo.RegisterComponent<SopStartRecord>();
             
             using (var reader = new RecordingReader(_testFilePath))
             {
@@ -142,14 +122,14 @@ namespace Fdp.Tests
             
             // Data exists but ComponentMask is wrong - this is the core issue
             var restoredEntity = new Entity(0, 1);
-            var comp = replayRepo.GetComponentRW<TestManagedComponent>(restoredEntity);
+            var comp = replayRepo.GetComponentRW<SopStartRecord>(restoredEntity);
             Assert.NotNull(comp);
-            Assert.Equal("QueryTest", comp.Name);
-            Assert.Equal(123, comp.Value);
+            Assert.Equal("QueryTest", comp.BehaviorName);
+            Assert.Equal(123u, comp.InstanceId);
             
             // The ComponentMask should reflect that the entity has the managed component
             ref var compCMST = ref replayRepo.GetComponentMask(0);
-            var managedTypeId = ManagedComponentType<TestManagedComponent>.ID;
+            var managedTypeId = ManagedComponentType<SopStartRecord>.ID;
             
             // This will FAIL with current bug - managed component mask not updated
             Assert.True(compCMST.IsSet(managedTypeId), 
@@ -163,12 +143,12 @@ namespace Fdp.Tests
             
             // === INITIAL RECORD PHASE ===
             using var recordRepo = new EntityRepository();
-            recordRepo.RegisterComponent<TestManagedComponent>();
-            recordRepo.RegisterComponent<TestUnmanagedComponent>();
+            recordRepo.RegisterComponent<SopStartRecord>();
+            recordRepo.RegisterComponent<SimTransform>();
             
             var entity = recordRepo.CreateEntity();
             // Start with only unmanaged component
-            recordRepo.AddComponent(entity, new TestUnmanagedComponent { X = 1, Y = 2, Z = 3 });
+            recordRepo.AddComponent(entity, new SimTransform { Position = new WorldPoint(1f, 2f, 3f) });
             
             using (var recorder = new AsyncRecorder(_testFilePath))
             {
@@ -177,19 +157,15 @@ namespace Fdp.Tests
                 
                 recordRepo.Tick();
                 // Add managed component in next frame
-                recordRepo.AddManagedComponent(entity, new TestManagedComponent 
-                { 
-                    Name = "DeltaAdded", 
-                    Value = 999 
-                });
+                recordRepo.AddManagedComponent(entity, new SopStartRecord { BehaviorName = "DeltaAdded", JsonParams = "", InstanceId = 999 });
                 
                 recorder.CaptureFrame(recordRepo, recordRepo.GlobalVersion - 1, DateTime.UtcNow.Ticks, blocking: true); // Delta frame
             }
             
             // === REPLAY PHASE ===
             using var replayRepo = new EntityRepository();
-            replayRepo.RegisterComponent<TestManagedComponent>();
-            replayRepo.RegisterComponent<TestUnmanagedComponent>();
+            replayRepo.RegisterComponent<SopStartRecord>();
+            replayRepo.RegisterComponent<SimTransform>();
             
             using (var reader = new RecordingReader(_testFilePath))
             {
@@ -202,15 +178,15 @@ namespace Fdp.Tests
             Assert.True(replayRepo.IsAlive(restoredEntity));
             
             // Component data should be correct
-            var managedComp = replayRepo.GetComponentRW<TestManagedComponent>(restoredEntity);
+            var managedComp = replayRepo.GetComponentRW<SopStartRecord>(restoredEntity);
             Assert.NotNull(managedComp);
-            Assert.Equal("DeltaAdded", managedComp.Name);
-            Assert.Equal(999, managedComp.Value);
+            Assert.Equal("DeltaAdded", managedComp.BehaviorName);
+            Assert.Equal(999u, managedComp.InstanceId);
             
             // ComponentMask should have both bits set
             ref var compCMST = ref replayRepo.GetComponentMask(0);
-            var managedTypeId = ManagedComponentType<TestManagedComponent>.ID;
-            var unmanagedTable = replayRepo.GetComponentTable<TestUnmanagedComponent>();
+            var managedTypeId = ManagedComponentType<SopStartRecord>.ID;
+            var unmanagedTable = replayRepo.GetComponentTable<SimTransform>();
             var unmanagedTypeId = unmanagedTable.ComponentTypeId;
             
             Assert.True(compCMST.IsSet(unmanagedTypeId), 
@@ -219,7 +195,7 @@ namespace Fdp.Tests
                 "Managed component mask should be set after delta replay");
                 
             // Unmanaged query should work
-            var query = replayRepo.Query().With<TestUnmanagedComponent>().Build();
+            var query = replayRepo.Query().With<SimTransform>().Build();
             int count = 0;
             foreach (var e in query)
             {
@@ -234,10 +210,10 @@ namespace Fdp.Tests
             // Control test: verify unmanaged components work correctly (they should)
             
             using var recordRepo = new EntityRepository();
-            recordRepo.RegisterComponent<TestUnmanagedComponent>();
+            recordRepo.RegisterComponent<SimTransform>();
             
             var entity = recordRepo.CreateEntity();
-            recordRepo.AddComponent(entity, new TestUnmanagedComponent { X = 5, Y = 10, Z = 15 });
+            recordRepo.AddComponent(entity, new SimTransform { Position = new WorldPoint(5f, 10f, 15f) });
             
             using (var recorder = new AsyncRecorder(_testFilePath))
             {
@@ -246,7 +222,7 @@ namespace Fdp.Tests
             }
             
             using var replayRepo = new EntityRepository();
-            replayRepo.RegisterComponent<TestUnmanagedComponent>();
+            replayRepo.RegisterComponent<SimTransform>();
             
             using (var reader = new RecordingReader(_testFilePath))
             {
@@ -257,19 +233,19 @@ namespace Fdp.Tests
             var restoredEntity = new Entity(0, 1);
             Assert.True(replayRepo.IsAlive(restoredEntity));
             
-            var comp = replayRepo.GetComponentRW<TestUnmanagedComponent>(restoredEntity);
-            Assert.Equal(5, comp.X);
-            Assert.Equal(10, comp.Y);
-            Assert.Equal(15, comp.Z);
+            var comp = replayRepo.GetComponentRW<SimTransform>(restoredEntity);
+            Assert.Equal(5f, comp.Position.X);
+            Assert.Equal(10f, comp.Position.Y);
+            Assert.Equal(15f, comp.Position.Z);
             
             // ComponentMask should be correct
             ref var compCMST = ref replayRepo.GetComponentMask(0);
-            var unmanagedTable = replayRepo.GetComponentTable<TestUnmanagedComponent>();
+            var unmanagedTable = replayRepo.GetComponentTable<SimTransform>();
             var typeId = unmanagedTable.ComponentTypeId;
             Assert.True(compCMST.IsSet(typeId));
             
             // Query should work
-            var query = replayRepo.Query().With<TestUnmanagedComponent>().Build();
+            var query = replayRepo.Query().With<SimTransform>().Build();
             int count = 0;
             foreach (var e in query)
             {
@@ -284,12 +260,12 @@ namespace Fdp.Tests
             // Test that shows unmanaged masks work but managed masks fail
             
             using var recordRepo = new EntityRepository();
-            recordRepo.RegisterComponent<TestManagedComponent>();
-            recordRepo.RegisterComponent<TestUnmanagedComponent>();
+            recordRepo.RegisterComponent<SopStartRecord>();
+            recordRepo.RegisterComponent<SimTransform>();
             
             var entity = recordRepo.CreateEntity();
-            recordRepo.AddManagedComponent(entity, new TestManagedComponent { Name = "Mixed", Value = 50 });
-            recordRepo.AddComponent(entity, new TestUnmanagedComponent { X = 1, Y = 2, Z = 3 });
+            recordRepo.AddManagedComponent(entity, new SopStartRecord { BehaviorName = "Mixed", JsonParams = "", InstanceId = 50 });
+            recordRepo.AddComponent(entity, new SimTransform { Position = new WorldPoint(1f, 2f, 3f) });
             
             using (var recorder = new AsyncRecorder(_testFilePath))
             {
@@ -298,8 +274,8 @@ namespace Fdp.Tests
             }
             
             using var replayRepo = new EntityRepository();
-            replayRepo.RegisterComponent<TestManagedComponent>();
-            replayRepo.RegisterComponent<TestUnmanagedComponent>();
+            replayRepo.RegisterComponent<SopStartRecord>();
+            replayRepo.RegisterComponent<SimTransform>();
             
             using (var reader = new RecordingReader(_testFilePath))
             {
@@ -308,15 +284,15 @@ namespace Fdp.Tests
             
             // Both component data should be restored
             var restoredEntity = new Entity(0, 1);
-            var managedComp = replayRepo.GetComponentRW<TestManagedComponent>(restoredEntity);
-            var unmanagedComp = replayRepo.GetComponentRW<TestUnmanagedComponent>(restoredEntity);
+            var managedComp = replayRepo.GetComponentRW<SopStartRecord>(restoredEntity);
+            var unmanagedComp = replayRepo.GetComponentRW<SimTransform>(restoredEntity);
             
             Assert.NotNull(managedComp);
-            Assert.Equal("Mixed", managedComp.Name);
-            Assert.Equal(1, unmanagedComp.X);
+            Assert.Equal("Mixed", managedComp.BehaviorName);
+            Assert.Equal(1f, unmanagedComp.Position.X);
             
             // Unmanaged query works
-            var unmanagedQuery = replayRepo.Query().With<TestUnmanagedComponent>().Build();
+            var unmanagedQuery = replayRepo.Query().With<SimTransform>().Build();
             int unmanagedCount = 0;
             foreach (var e in unmanagedQuery)
             {
@@ -327,11 +303,11 @@ namespace Fdp.Tests
             // Managed component should exist in data but mask should be wrong
             // (using same variables as above)
             Assert.NotNull(managedComp);
-            Assert.Equal("Mixed", managedComp.Name);
+            Assert.Equal("Mixed", managedComp.BehaviorName);
             
             // ComponentMask should have managed bit set but currently doesn't (the bug)
             ref var compCMST = ref replayRepo.GetComponentMask(0);
-            var managedTypeId = ManagedComponentType<TestManagedComponent>.ID;
+            var managedTypeId = ManagedComponentType<SopStartRecord>.ID;
             Assert.True(compCMST.IsSet(managedTypeId), 
                 "Managed component mask should be set after replay - this will FAIL due to bug");
         }
