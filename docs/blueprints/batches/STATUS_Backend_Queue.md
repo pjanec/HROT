@@ -201,3 +201,16 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 ### `2026-12-24 06:xx` CE-3817 done; CE-3830 sent back
 - ✅ **CE-3817 DONE** (`880ca1b4e5`): `AirDefenceVehicle` + `PatriotTrailer` profiles in `bodies.json` (114, 136, 137, 138), box parity checked at five turret poses. Filed CE-3833 (no "sensors" damage effect), CE-3835 (`sam-site` / `rs-transit-react` never start — editor node ejected at terrain load, red at base). ⚠ `village-street-fight` red on four infantry-cover rows (CE-8320 / CE-8322 territory, not this change — not checked at base).
 - ⛔ **CE-3830 SENT BACK**: sharing untouched tiles between the old and the new mesh is a data race — DotRecast's `ConnectIntLinks` writes `firstLink = -1` then rebuilds the chain while the old snapshot may be queried (R-218). Revert + a structural (reference-identity) rail. Then **CE-3828**.
+
+### `2026-12-24 07:xx` CE-3830 closed, CE-3828 done
+- ✅ **CE-3830 CLOSED** (`16febca55d`): tile sharing reverted (the race); structural rail (reference identity — no polygon / verts / offMeshCons object shared; detail meshes shared); ~34 MB per refresh, 35–37 ms (≈ 20 MB Recast baking 8 tiles, 4.4 MB our copies, 9.6 MB DotRecast link arrays — CE-3834).
+- ✅ **CE-3828 DONE** (`c76cebc4d2`): the cost was re-GATHERING tiles empty for a layer (open sea; the band's water had no vehicle key) — an empty layer now records an "empty" key. Coast dirty rebuild: infantry 0.51 → 0.06 s, vehicle 0.93 → 0.03 s, all four 2.3 s / ~750 MB → 0.07–0.3 s / ~100 MB. ⚠ `tt-dozer-breach` red — checking against base (terrain marked it passing in `0e499fc4dd`).
+- ⏳ NEXT: that check → CE-3832 → CE-3835.
+
+### `2026-12-24 08:xx` queue drained
+- ✅ `tt-dozer-breach` was red only because backend had never merged terrain's CE-5022 fix (`0e499fc4dd`) — merged coordinator into backend (`41faf5f607`, no conflicts, editor build 0 errors); the scenario now PASSES on backend.
+- ✅ **CE-3832 DONE** (`3c37528913`): test fixtures moved off production ids 495 / 494 (to 250 / 252); RunwayChecks + WorldKeyframes green 3 of 3.
+- ✅ **CE-3835 DONE** (`3efea7a728`) — it was S-1's: `BandWater.Volumes` scanned every solid per water cell (6.5 s, no progress ⇒ the editor node ejected on city-battle); now per-row filtering + progress (1.27 s). `sam-site` PASS; `rs-transit-react` starts, 5 of 6 — its drone-height row filed **CE-3836** (drone / air).
+- **Done tonight:** S-1 (CE-3824), S-2 (CE-3826), CE-3823, S-3 (CE-3829), S-6 (CE-3831), CE-3817, CE-3828, CE-3830, CE-3832, CE-3835. Filed: CE-3825, CE-3827 (terrain), CE-3833, CE-3834, CE-3836.
+- **Not buildable now:** S-5 waits on terrain's B1 (`WaterRoute`, Swimmers §8.2 ⑩) · CE-3815 waits for the user's breakdown · CE-3734 needs a multi-process cluster investigation · CE-3825 means regenerating and committing every water terrain's navtile packs (the importer's, to agree first) · CE-3833 needs a "sensors" damage effect + a radar part in ui's kit (a cross-lane design) · CE-3834 is inside DotRecast · D3 (vehicle fords) waits for the user's decision in DECISIONS_Backend.md.
+- **idle — waiting for a handoff** (the hourly wake-up keeps checking the lanes; S-5 starts when terrain's B1 lands).
