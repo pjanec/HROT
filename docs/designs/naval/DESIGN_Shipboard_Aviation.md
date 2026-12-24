@@ -2341,3 +2341,40 @@ inventing one. ⛔ **But it must not be mistaken for a fix of `CE-14032`** — t
 | does the sensor ANSWER? | `EqsCognitiveBuffer.IsReady` on the child — ⛔ if it never readies, `Choose` returns `Running` for ever and no spot is ever considered |
 
 ⚠ **That last row is the one I have never checked**, and it would present exactly as ui described: *"it asks again forever."*
+
+## 66. ⛔⛔⛔ TWO INSTRUMENTS DISAGREE — **and that puts §61 and §62 in doubt** *(`2026-12-24`, aero)*
+
+### 66.1 The contradiction, in one scenario, at one moment
+
+```
+the harness probe   "it HAS a running behaviour at the end (BehaviorState.ActiveBehaviorHash != 0)"   ✅ PASS
+the API at t 200    {"hasBrain": false, "note": "No BehaviorState on this entity."}                   ⛔
+                    CoverClaim: null
+                    pos (1249.3, 885.6, 137.3)   ← EXACTLY where ui said it hovers: "(1250, 885, 137)"
+```
+
+🔒 **Both cannot be true.** ⭐ The position is a perfect match for ui's walk, so the RUN is faithful — ⛔ it is the two READINGS that disagree.
+
+### 66.2 ⚠⚠ What it puts in doubt — my own best-supported findings
+
+| at risk | why |
+|---|---|
+| ⛔ **§61** *"the jet has a running behaviour, the helo does not"* | that rested ENTIRELY on this probe shape. ⚠ **If an `on:field` row against a MISSING component passes `!=` vacuously, the jet's PASS is vacuous too** — and the whole jet/helo distinction evaporates |
+| ⛔ **§62** *"two different defects"* | it was built on §61's split |
+| ⚠ **but the two helos gave DIFFERENT verdicts on the same row** | `…-returns-after-she-moved` **FAILED** it, `…-plan-authored-return` **PASSED** it ⇒ ⛔ a uniformly vacuous row cannot do that. ⇒ **something real differs, or the row's semantics depend on the component being present at all** |
+
+### 66.3 ⭐ The resolution, before ANY further conclusion
+
+| ⭐ step | |
+|---|---|
+| **①** | ⭐⭐⭐ **settle the row's semantics**: what does an `on:field` `!=` row do when the component is ABSENT — pass, fail, or error? ⛔ Read `ScenarioVerification`; ⚠ **do not infer it from these two runs** |
+| **②** | ⭐ **then re-read §61 and §62** and mark whatever does not survive |
+| **③** | ⚠ **and check whether `/entities/{id}/brain` and the harness read the SAME world** — the runbook warns the HTTP API addresses ONE node |
+
+⛔⛔ **Until ① is done, no conclusion in §61 or §62 may be quoted**, including in notes to other lanes. ⚠ ui has §62's *"two defects"* in their hands already;
+**if it falls, they must be told.**
+
+### 66.4 The honest note
+
+⭐ This is the **seventh** account on this row to be put in doubt today — ⛔ but it is the first time the DOUBT is about **my instrument rather than my reasoning**.
+🔒 That is worse, because every conclusion drawn with that instrument inherits it. ⇒ **the instrument gets checked before the row goes any further.**
