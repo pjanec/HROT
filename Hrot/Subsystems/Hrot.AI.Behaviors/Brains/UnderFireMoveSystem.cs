@@ -138,10 +138,26 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>⭐ AQ96 C3 — the play that checks the covering gate tells a mover his half is covered (for <see cref="CoveredSeconds"/>).</summary>
+        /// <remarks>⭐ <c>CE-2601</c> ③ — the mark is ANOTHER man's state: inside the brains' parallel phase it is a follow-up (played after the phase in batch
+        /// order, read by his reflex from the next tick), never a write from the commander's thread. 📐 Was a direct write — the read check threw on it
+        /// (<c>CE2158_*</c> under HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1). No allocation: the time rides the follow-up's argument.</remarks>
         public static void MarkCovered(EntityRepository world, Entity member, double now)
         {
-            if (!world.IsComponentTypeRegistered<UnderFireMove>() || !world.HasComponent<UnderFireMove>(member)) return;
-            world.GetComponentRW<UnderFireMove>(member).CoveredUntil = (SimInstant)(now + CoveredSeconds);
+            if (!world.IsComponentTypeRegistered<UnderFireMove>()) return;
+            if (ParallelReadCheck.Defers(world)) { ParallelReadCheck.CurrentBatch!.Later(CoveredMark.Instance, member, 0, BitConverter.DoubleToInt64Bits(now)); return; }
+            CoveredMark.Mark(world, member, now);
+        }
+
+        /// <summary>⭐ <c>CE-2601</c> ③ — <see cref="MarkCovered"/>'s write, on the member (serially).</summary>
+        private sealed class CoveredMark : Fdp.Core.Jobs.IPhaseFollowUp
+        {
+            public static readonly CoveredMark Instance = new();
+            public void Apply(EntityRepository repo, Entity e, int code, long arg) => Mark(repo, e, BitConverter.Int64BitsToDouble(arg));
+            public static void Mark(EntityRepository world, Entity member, double now)
+            {
+                if (!world.IsAlive(member) || !world.HasComponent<UnderFireMove>(member)) return;
+                world.GetComponentRW<UnderFireMove>(member).CoveredUntil = (SimInstant)(now + CoveredSeconds);
+            }
         }
 
         /// <summary>The move speed for a threatened soldier: at least the rush.</summary>
