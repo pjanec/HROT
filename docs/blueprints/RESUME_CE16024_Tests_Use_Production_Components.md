@@ -63,15 +63,38 @@ related-designs:
 | a **time singleton** | **`GlobalTime`** | |
 | **health** | **`Fdp.Toolkit.Combat.Components.Health`** (`Current`, `Max`) | |
 
+### ⭐⭐ THE BORROWABLE **MANAGED** RECORDS — enumerated `2026-12-24` over everything `Fdp.Core.Tests` can see
+
+⛔ The old *"production managed components are single-purpose records"* line was wrong. 📐 Measured over `Fdp.Core` ·
+`Fdp.ModuleHost` · `Fdp.Toolkits`:
+
+| record | shape | policy | recorded? |
+|---|---|---|---|
+| ⭐ **`SopStartRecord`** / `BehaviorStartRecord` *(`Fdp.Toolkit.Behavior.Components`)* | `string BehaviorName, string JsonParams, uint InstanceId` | `NoPreview\|NoScenario` | ✅ |
+| ⭐ **`SensorConfigPayload`** *(`Fdp.Toolkit.Perception.Components`)* | `string Kind, string Json` | `NoPreview\|NoScenario` | ✅ |
+| **`PendingUnitCommand`** | `string, string, string, SimInstant` | `Default` | ✅ |
+| **`RuleEdit`** | `string Json, int Seq, int Origin, int Done` | `NoScenario` | ✅ |
+| **`MacroInstance`** | `string, Guid?, int?, string` | `Default` | ✅ |
+| ⭐ **`DeviceParams`** *(`Fdp.Toolkit.Behavior.Devices`)* | `string Json` | `NoScenario` | ✅ |
+
+⭐⭐ **And the reason a production record can stand in at all:** managed components are recorded by **`FdpAutoSerializer`**
+*(expression trees over public members, `FdpAutoSerializer.cs:32`)* — ⛔ **NOT by MessagePack.** The
+`[MessagePackObject]`/`[Key]` on the old fixtures was decoration, so an `init`-only record substitutes cleanly.
+⚠ **Removing such a fixture leaves its `[MessagePackObject]` ORPHANED onto the next declaration** — the compiler catches
+it, but it has now happened twice.
+
+⛔ **What is still NOT borrowable:** a managed thing that is **MUTATED IN PLACE** *(production records are `init`-only)*,
+and one needing a **collection AND a number** *(`string[] Items` + `int Gold`)*.
+
 ## 4. 📐 Where it stands
 
 | | |
 |---|---|
-| **converted and green** | **39 fixtures**, 27 commits |
+| **converted and green** | **47 fixtures**, 28 commits |
 | **ids returned to production** | **34** — the 32 before, plus `220, 221`. ⛔⛔ **But see the correction below: returning one usually frees NOTHING** |
 | 🔴 **the id space** | **FULL.** Measured `2026-12-24` (multi-declarator-aware scan): **484** production constants, **ONE** free id in `0..511` — `280`, and `CE-16025` has spent it. ⚠ The header's *"~38 free, ~5/week ⇒ ~8 weeks"* is VOID |
 | 🔴 **what a fixture usually is** | **squatting on a LIVE production id** — **188 sites across 135 ids** — dormant only because that assembly never loads the one declaring the production type. 📌 `220`/`221` were `AnimationChannel`/`LookAtChannel`. ⇒ the payoff is **removing a latent collision**, not headroom (design §6a) |
-| **declarations left** | **249** in 118 files |
+| **declarations left** | **241** in 112 files |
 | **projects at ZERO** | `Hrot.SimHost.Tests`, `Hrot.ClusterRunner.Tests` |
 | **the rail** | ⭐ `scripts/test-component-ids-check.py` — **red-proved**, ratchets against a per-file baseline; re-baseline after each conversion |
 | **the magic number** | ⭐ gone: `mask.SetBit(297)` → `ComponentTypeRegistry.GetId(typeof(HarnessVelocity))` (R-16000) |
@@ -84,7 +107,7 @@ related-designs:
 | | what | note |
 |---|---|---|
 | ✅ | ~~① **`RecorderDeltaLogicTests` `Position`/`Velocity` (220, 221)**~~ — **DONE `2026-12-24`** (`e2bea06f5b`) | ⚠ it was **SEVEN** consumers, not five — `EntityRepositoryDisposeTests` and `RecorderLivenessOnceTests` use the qualified name, which no alias grep finds. ⭐ Gates: 25/27 combined, the whole project attributed, **both switched-off rails run WITH their switches on**. 🔴 New hazard, now design §4l: `EntityCensusTests` matched rows by `EndsWith("+" + name)` — the NESTED-type separator — so a top-level production component matched nothing and every count read **0**; red-proved (`Expected 3, Actual 0`), and it is a `SkippableFact`, so no default run would have shown it |
-| ① | the rest of `Fdp.Core.Tests` (~99 mechanical) | the six checks; most are small and class-scoped |
+| ① | the rest of `Fdp.Core.Tests` | ⭐ a **vetting script** now does checks 1–5 mechanically: `python3 scripts/test-component-vet.py FDP/Engine/Fdp.Core.Tests` — it prints CLEAN vs NEEDS JUDGEMENT per fixture. ⚠ It CANNOT do check 6 (is the id / attribute / size the SUBJECT?) — that still needs the test names read |
 | ③ | `Fdp.ModuleHost.Tests` (~28 left) · `Hrot.Diagnostics.Breakpoints.Tests` (20) | ⚠ the breakpoint fixtures watch a FIELD PATH by name; production `Health.Current` matches `TestHealth.Current`, but `int`→`float` churns every assertion |
 | ④ | `Fdp.Toolkits.Tests` (46) · `Hrot.Blueprints.Tests` (14) | ⚠ **only 7 of 49 pass vetting** — 40 are blocked by a watched string path. The thinnest seam in the repo |
 | ✅ | ~~⑤ **`CE-16025`**~~ — **DONE `2026-12-24`**: `ValueCopyTests+Frame` 501 → **280**, the uniqueness rail is green | ⛔ it spent the last free id. ⭐ Measured why no borrow was possible: `Frame` needs a MANAGED component implementing `IValueCopy<T>`; production's only one is `Hrot.Traffic.TrafficFrame`, unreachable from `Fdp.Core.Tests` |
@@ -104,7 +127,10 @@ related-designs:
 | `MmcBag` | a mutable class whose test detects **in-place mutation**; an immutable record erases the subject |
 | `EntityAwareRendererTests.SampleComponent` | §4h — production's own renderer claims the type |
 | `TheReviewTimelineTracksTests` · `TheFileReviewTests` | watch `"ReplicaProbe.X"` **as a string** ⇒ conversion makes it a nested path |
-| `EqSquad` · `GameConfig` · `GlobalSettings` | ⚠ **a structural limit**: production managed components are single-purpose records, so a test wanting *"a managed thing with two arbitrary fields"* has nothing to borrow |
+| ⛔ ~~`EqSquad` · `GameConfig` · `GlobalSettings`~~ | 🔴 **WRONG, and REMOVED `2026-12-24`.** `EqSquad` is converted (→ `SopStartRecord`). See the borrowable-shape table in §3 — ⭐ the real limit is the **SHAPE**, not the field count |
+| `ManagedComponentPlaybackTests.PlayerInfo` | ⭐ the test takes `GetComponentRW` and **mutates the managed object IN PLACE** (`Name =`, `Score =`); production records are `init`-only ⇒ conversion erases the path under test. Same shape as `MmcBag` |
+| `ManagedComponentPlaybackTests.InventoryData` | needs a **`string[]` AND a number** — no production managed record has that shape (§3's table) |
+| `MultiPartTests` `Small`/`Medium`/`LargeComponent` | §4j — the SIZE is the subject (12 / 128 / 256 bytes = 1 / 2 / 4 parts) |
 
 ## 7. ⭐ Continuing from ANOTHER LANE
 
