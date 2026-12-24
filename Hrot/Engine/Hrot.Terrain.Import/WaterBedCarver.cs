@@ -7,6 +7,9 @@ namespace Hrot.Terrain.Import;
 /// <summary>A water body as the importer writes it: its ring (terrain-local), its kind, the still level it took and an authored depth / slope (NaN ⇒ the kind's default).</summary>
 internal sealed record WorldWater(IReadOnlyList<(double X, double Y)> Ring, string? Kind, float Level, float Depth, float Slope)
 {
+    /// <summary>⭐ CE-5105 (§3c B-4) — an authored bank cut slope (rise per metre from the waterline); NaN ⇒ the kind's (<see cref="WaterBed.BankOf"/>).</summary>
+    public float Bank { get; init; } = float.NaN;
+
     /// <summary>⭐ CE-5069 — the bodies that were ONE water (an overlap that could not be unioned): they share the level of the group's largest. −1 = none.</summary>
     public int Group { get; init; } = -1;
 }
@@ -23,7 +26,7 @@ internal sealed record WorldWater(IReadOnlyList<(double X, double Y)> Ring, stri
 /// <see cref="WetThreshold"/> above the level (from the body's own interior); a higher post is BANK and is never carved to the bed — ⛔ carving it made
 /// a 4–5 m wall along the polygon's edge;</item>
 /// <item>every wet post is lowered to <c>level − WaterBed.DepthAt(distance to the BANK or the LAND)</c> — ⭐ CE-13127: across an edge shared with another water body the water goes on (no bar at a river's mouth), and a bank post near the water is cut
-/// (never raised) to a 1 : 1 slope up from the waterline, so no step is left at the waterline either.</item>
+/// (never raised) to the body's BANK slope up from the waterline (⭐ CE-5105: 1 : 1, a stream's 1 : 3, or an authored one), so no step is left at the waterline either.</item>
 /// </list>
 /// ⭐ After this the bed IS the ground, so every reader sees one bed. A road post (a ford — <paramref name="roadLock"/>) is kept. Distances are two-pass
 /// chamfers over the polygon's box (no per-post ring search).
@@ -32,8 +35,6 @@ internal static class WaterBedCarver
 {
     /// <summary>Posts this far (m) from the polygon's edge are its INTERIOR: the sample that tells how high the wet ground stands above the level.</summary>
     public const float InteriorMetres = 25f;
-    /// <summary>The bank's cut slope (rise per metre from the waterline) — and the steepest the ground may fall from the polygon's EDGE into the water.</summary>
-    public const float BankSlope = 1f;
 
     public static List<WorldWater> Carve(float[] posts, int cols, int rows, IReadOnlyList<WorldWater> water, bool[]? roadLock, ImportReport rep)
     {
@@ -172,6 +173,8 @@ internal static class WaterBedCarver
         // ③ the bed: each wet post at level − depth(distance to the bank or the edge); ④ the bank near the water cut to a 1 : 1 slope up from the waterline
         var (shore, _) = Chamfer(w, h, i => wet[i] || Other(i), null);
         var (fromWater, _) = Chamfer(w, h, i => !(wet[i] || Other(i)), null);   // a bank post's distance to the nearest WET post (⛔ not to the polygon's edge: that would cut a new wall there)
+        // ⭐ CE-5105 (§3c) — the body's bank: the steepest the ground is cut up from the waterline, and may fall from the polygon's EDGE into the water
+        float bank = float.IsFinite(body.Bank) && body.Bank > 0f ? body.Bank : WaterBed.BankOf(body.Kind);
         int carved = 0;
         for (long i = 0; i < cells; i++)
         {
@@ -181,10 +184,10 @@ internal static class WaterBedCarver
             if (roadLock != null && roadLock[post]) continue;   // a ford: the road is kept
             float target = wet[i]
                 ? body.Level - WaterBed.DepthAt(body.Kind, body.Depth, body.Slope, shore[i])
-                : body.Level + BankSlope * fromWater[i];
-            // ⭐ CE-5069 — never steeper than 1 : 1 down from the ground just outside the polygon (the outside is never carved): no step at the polygon's edge
+                : body.Level + bank * fromWater[i];
+            // ⭐ CE-5069 — never steeper than the bank (1 : 1) down from the ground just outside the polygon (the outside is never carved): no step at the polygon's edge
             //   (📐 Štěchovice's hill lakes: their level sits at the lowest rim, the rest of the rim up to 2 m higher — a 1–2 m step where the wet posts met it)
-            if (body.Kind != WaterBed.Sea) target = MathF.Max(target, edgeHeight![i] - BankSlope * edge[i]);
+            if (body.Kind != WaterBed.Sea) target = MathF.Max(target, edgeHeight![i] - bank * edge[i]);
             if (target < posts[post]) { posts[post] = target; carved++; }
         }
         return carved;

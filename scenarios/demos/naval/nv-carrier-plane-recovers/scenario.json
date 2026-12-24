@@ -1,0 +1,90 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "coast",
+  "description": "What: the carrier (CVN-65, type 139) lies STOPPED on coast's deep sea at (1250, 220). A UH-60 (404) starts 200 m west and 170 m up, carries a HomeRunway naming HER DECK's two thresholds, and runs ReturnToBase from the first tick. It must ask the EQS for a parking spot ON her - which exists only because CE-14013 made her declare eight - claim her deck, and put down on one of them. Per SA-R10 the STOPPED ship is the case that must pass FIRST: a red here is a different bug from a red while she sails, and the sailing version (nv-carrier-plane-recovers-underway) follows. Judge: she is not moving, so (F3) of the sailing version is deliberately absent here. It ends ABOARD her (F1), standing on one of her DECLARED spots measured IN HER FRAME (F2), with its model down (F4). It never descends below her deck (R1) and is never aboard anything that is not her (R2). This is the R-4277 proof for CE-14013 (a deck's declared parking), CE-14024 (a frame-local runway claim) and CE-14025 (a home that tracks her)."
+ },
+ "entities": {
+  "c1303818-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     1250.0,
+     220.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 139
+   },
+   "EntityInfo": {
+    "Name": "Carrier",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 60000,
+    "Max": 60000
+   }
+  },
+  "c1314004-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     1050.0,
+     220.0,
+     170.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 404
+   },
+   "EntityInfo": {
+    "Name": "Helo",
+    "ForceId": "Friend"
+   },
+   "SimVelocity": {
+    "Linear": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Health": {
+    "Current": 2000,
+    "Max": 2000
+   },
+   "HomeRunway": {
+    "RunwayA": [
+     1090.0,
+     220.0,
+     19.54
+    ],
+    "RunwayB": [
+     1400.0,
+     220.0,
+     19.54
+    ]
+   },
+   "Behavior": {
+    "Name": "ReturnToBase",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  }
+ }
+}
