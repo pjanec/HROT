@@ -197,3 +197,7 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - ✅ **S-6 DONE** (CE-3831, `6c1c606cdd`): the bank splice retired inside the band (`PathfindingSolverSystem.InBand`); kept for anything on a deck over the water and outside the band; 12 scenarios PASS. One call in DECISIONS (a man on a deck keeps the bank route too).
 - ⏸ **S-5 waits on terrain's B1** (`WaterRoute`, Swimmers §8.2 ⑩) — not built with a planner of its own.
 - ⏳ NEXT: **CE-3817** (air-defence vehicles' body-part profile) → CE-3830 (the carve's 35 MB per refresh) → CE-3828 (the vehicle layer's 1.5 s rebuild) → CE-3734.
+
+### `2026-12-24 06:xx` CE-3817 done; CE-3830 sent back
+- ✅ **CE-3817 DONE** (`880ca1b4e5`): `AirDefenceVehicle` + `PatriotTrailer` profiles in `bodies.json` (114, 136, 137, 138), box parity checked at five turret poses. Filed CE-3833 (no "sensors" damage effect), CE-3835 (`sam-site` / `rs-transit-react` never start — editor node ejected at terrain load, red at base). ⚠ `village-street-fight` red on four infantry-cover rows (CE-8320 / CE-8322 territory, not this change — not checked at base).
+- ⛔ **CE-3830 SENT BACK**: sharing untouched tiles between the old and the new mesh is a data race — DotRecast's `ConnectIntLinks` writes `firstLink = -1` then rebuilds the chain while the old snapshot may be queried (R-218). Revert + a structural (reference-identity) rail. Then **CE-3828**.
