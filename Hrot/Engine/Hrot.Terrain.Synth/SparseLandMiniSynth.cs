@@ -15,6 +15,8 @@ public static class SparseLandMiniSynth
     public const double Half = 4000, OuterCell = 20, InsetCell = 1;
     /// <summary>The inset (input frame).</summary>
     public const double InsetMinX = 2500, InsetMinY = -500, InsetMaxX = 3500, InsetMaxY = 500;
+    /// <summary>⭐ pass 1 — the SECOND inset (west of the river, between the woods and the river): B3's two insets and B6's inset-to-inset route.</summary>
+    public const double FarmMinX = -2450, FarmMinY = 900, FarmMaxX = -1950, FarmMaxY = 1400;
     /// <summary>The ridge's crest x, its height over the hills, its flank slope, the pass's half width and height.</summary>
     public const double RidgeX = 1500, RidgeTop = 200, PassHalfWidth = 150, PassTop = 15;
     /// <summary>The river: its centre line, half width, still level, deep and ford depths; the bridge's and the ford's y.</summary>
@@ -77,8 +79,8 @@ public static class SparseLandMiniSynth
     public static IReadOnlyList<string> Write(string dir, TextWriter log, string part)
     {
         Directory.CreateDirectory(dir);
-        bool inset = part == "inset";
-        double minX = inset ? InsetMinX : -Half, minY = inset ? InsetMinY : -Half, maxX = inset ? InsetMaxX : Half, maxY = inset ? InsetMaxY : Half, cell = inset ? InsetCell : OuterCell;
+        bool farm = part == "farm", inset = part == "inset" || farm;
+        double minX = farm ? FarmMinX : inset ? InsetMinX : -Half, minY = farm ? FarmMinY : inset ? InsetMinY : -Half, maxX = farm ? FarmMaxX : inset ? InsetMaxX : Half, maxY = farm ? FarmMaxY : inset ? InsetMaxY : Half, cell = inset ? InsetCell : OuterCell;
         var frame = new UtmFrame(33, false, 500000, 5550000);
         int cols = (int)Math.Round((maxX - minX) / cell) + 1, rows = (int)Math.Round((maxY - minY) / cell) + 1;
         using (var hw = new HeightsWriter(Path.Combine(dir, "heights"), new HeightsInfo(minX, minY, cell, cols, rows, frame)))
@@ -103,10 +105,10 @@ public static class SparseLandMiniSynth
         string rd = Path.Combine(dir, "roads");
         SumoWriter.WritePlain(net, rd);
         SumoWriter.TryNetconvert(rd, log);
-        Manifest.Write(dir, new ManifestHead(Name + (inset ? "-inset" : "-outer"), frame, minX, minY, maxX, maxY), "generator",
+        Manifest.Write(dir, new ManifestHead(Name + (farm ? "-farm" : inset ? "-inset" : "-outer"), frame, minX, minY, maxX, maxY), "generator",
             w => { w.WriteString("name", Name); w.WriteString("part", part); w.WriteString("design", "docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §6"); });
         File.WriteAllText(Path.Combine(dir, "insets.json"), System.FormattableString.Invariant(
-            $"{{ \"outer\": {{ \"bounds\": [{-Half}, {-Half}, {Half}, {Half}], \"cellM\": {OuterCell} }}, \"insets\": [ {{ \"name\": \"village\", \"bounds\": [{InsetMinX}, {InsetMinY}, {InsetMaxX}, {InsetMaxY}], \"cellM\": {InsetCell} }} ] }}\n"));
+            $"{{ \"outer\": {{ \"bounds\": [{-Half}, {-Half}, {Half}, {Half}], \"cellM\": {OuterCell} }}, \"insets\": [ {{ \"name\": \"village\", \"bounds\": [{InsetMinX}, {InsetMinY}, {InsetMaxX}, {InsetMaxY}], \"cellM\": {InsetCell} }}, {{ \"name\": \"farm\", \"bounds\": [{FarmMinX}, {FarmMinY}, {FarmMaxX}, {FarmMaxY}], \"cellM\": {InsetCell} }} ] }}\n"));
         return InputSetChecks.Check(dir);
     }
 }

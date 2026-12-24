@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-24
-build-state: DESIGN (review pass 1 folded — 36 findings from two independent reviews, §10; the decisions it raised are §9, for the user)
+build-state: DESIGN (pass 2: the navigation core specified and measured, §11; review pass 1's 36 findings folded, §10; decisions for the user, §9)
 current-answer: §1 stages · §2 model (UML) · §2.1 the composed ground + the reader inventory · §3 sequences · §4 module map · §5 tracked items · §6 test terrains · §7 scenarios · §8 rails that are not scenarios · §9 decisions for the user · §10 review log
 stale-below: nothing — pass 0 is superseded IN PLACE (git history holds it)
 related-designs:
@@ -192,9 +192,9 @@ and the outer bake are built only where the navmesh is built (§4.1a of the load
 
 | terrain | layout | measured `2026-12-24` |
 |---|---|---|
-| **`sparse-land-mini`** | 8 × 8 km outer (20 m): hills, a 30° ridge with ONE pass, a river with ONE road bridge and ONE ford (0.6 m), a woods band; inset `village` 1 × 1 km (1 m) east of the ridge; ⏳ a SECOND inset `farm` west of the river (pass 1 — two insets for B3 / B6) | inset part: imports in **8.6 s, 411 MB peak**, 3 528 navmesh tiles; the 8 km outer through TODAY's importer (1 m posts over the bounds): ⏳ running — the "today's cost" baseline |
+| **`sparse-land-mini`** | 8 × 8 km outer (20 m): hills, a 30° ridge with ONE pass, a river with ONE road bridge and ONE ford (0.6 m), a woods band; inset `village` 1 × 1 km (1 m) east of the ridge; inset `farm` 0.5 × 0.5 km west of the river (`--part farm`) | inset part: imports in **8.6 s, 411 MB peak**, 3 528 navmesh tiles · ⭐ the whole 8 km through TODAY's importer (1 m posts over the bounds): **480 s, 4.0 GB peak, 223 112 navmesh tiles, 329 MB written** — the baseline sparse terrain must beat · ⚠ **0 bridges**: the generator's road crosses the river but its net edge carries no `bridge` flag, so the importer carved the corridor through the riverbed ⇒ CE-5091: the synth's road network writes a `bridge` (layer 1) edge |
 | **`sparse-sea-mini`** | 20 × 20 km sea (50 m), a 3 km coast; inset `harbour` 1.5 × 1 km (1 m: basin 15 m, quay, beach); an island and a 3 m shoal on the line from the south | inset 5.9 MB, outer 0.7 MB generated |
-| **`sparse-sea-tiny`** ⏳ | 4 × 4 km, ONE authored sea polygon, an island + a shoal — importable today (1 m over 4 km = 64 MB of posts) | for B1 before B2–B4 exist |
+| **`sparse-sea-tiny`** | 4 × 4 km, ONE authored sea polygon, a coast at the north, an island (r 250 m) + a 3 m shoal on the line from the south (`SparseSeaTinySynth`) | generated, 16 MB (2 m posts); for B1 before B2–B4 exist |
 | `opensea` (CE-5090) | 40 km — the SCALE re-check after B4 | out of memory today |
 
 ⭐ Roads need SUMO's `netconvert`: `scripts/install-sumo.sh` (installed on this VM `2026-12-24`); a bridge reaches the importer as a road edge flagged `bridge` in the net.
@@ -256,3 +256,42 @@ and the outer bake are built only where the navmesh is built (§4.1a of the load
 | 0 | — | the first draft | — |
 | 1a | B0–B6 (world model, import, navmesh, planning, EQS) | 17: 1 blocker (the sight trace bypassed the composed ground), 13 major, 3 minor | all — §2.1 inventory + trace, attach-once values, ring outside, `DomainNavmeshProvider`, separate outer bake + key namespace, tile-list bake, portals + hysteresis, the solver's real callers, coarse cover generator, ford gating, crossing link kind, the input-set schema, cliff + caps rails, a second inset, scenarios re-worded to the grammar |
 | 1b | B1, B7–B10, Q2–Q6 (water, grids, curvature, cluster, replay, editor) | 19: 4 blockers (B1 on the wrong terrain; boats never reach the route; sea-from-level breaks the water readers; a sparse grid vs by-value copies), 12 major, 3 minor | all — `sparse-sea-tiny`, `NavalPlanner.Ensure` + the water portal (CE-5102), the outer sea as a body + `SeaMask`, the fixed-capacity shared table, occupied-list queries + DDA, thread rules, B8a / B8b split, the bulge in `GroundCrosses` (R_eff 8 500 km), craters stay world-wide, the editor + IG item (CE-5103), load only where read, S1's three sources, the scenarios the grammar can say |
+
+## 11. ⭐ PASS 2 — the navigation core, specified and measured *(`2026-12-24`)*
+
+### 11.1 The water route (B1) — measured on `sparse-sea-mini`'s real 50 m heights (a Python prototype: the algorithm and its numbers, not its speed)
+
+| class | open when | erosion | route south → harbour approach | expanded |
+|---|---|---|---|---|
+| deep ship (11 m draught, 43 m beam) | depth ≥ draught + 2 m | ⌈half beam / cell⌉ = 1 cell | **17.08 km** (straight 16.50), 170 m off the island's shore, round the shoal | 13 644 of 160 801 cells |
+| small craft (1.5 m) | depth ≥ 3.5 m | 1 cell | 17.04 km — ⚠ round the 3 m shoal too (the margin closes it: realistic, and a STATED rule) | 13 057 |
+| swimmer | depth ≥ 0.3 m | 1 cell | 17.00 km, 70 m off the island | 12 245 |
+
+| the spec | value | basis |
+|---|---|---|
+| cell | **50 m** (a design value; ≥ the widest half beam) | the prototype: one erosion cell for a 43 m beam |
+| storage | `short` shallowest depth in decimetres per cell — 160 k cells = 320 KB at 20 km, 640 k = 1.3 MB at 40 km | the prototype's grid |
+| search | A*, 8-connected, octile heuristic, ⭐ per-thread `[ThreadStatic]` g-cost / parent arrays sized to the grid (5 MB per thread at 40 km), a closed-set generation counter (no clear per query) | 0 B per query (R-2084); ~1 ms in C# for 13 k expansions (assumed from Python's 59 ms) |
+| shape | the cell path → STRING-PULLED (a cell-grid line-of-sight walk over open cells) → `AirRoute.Compile` rounds to the hull's turning radius | a grid path hugs obstacles cell by cell (the prototype: 331 cells for 17 km) |
+| the start / goal off the grid | snap to the nearest open cell within 3 cells, else NO ROUTE (the order fails with the reason) | the bow check stays the last guard |
+| an authored route | each leg walked over the grid (the string-pull's LOS); a closed cell ⇒ a load / editor WARNING naming the leg | OS-R4 |
+
+### 11.2 `DomainNavmeshProvider` (B6) — the rule for every `INavmeshProvider` method *(D1)*
+
+⭐ A point's DOMAIN: inside an inset's rect ⇒ that inset (fine); inside its RING (§2.1) ⇒ ring (both meshes exist there); else ⇒ outer.
+
+| method | rule |
+|---|---|
+| `IsWalkable`, `ProjectToNavmesh` | the point's domain's mesh; in a ring: fine first, then outer |
+| `SampleNavmeshPoints` | inset: the fine mesh as today (polygon centres). ⭐ outer: a LATTICE of points (spacing min(radius / 3, 25 m)) snapped onto the outer mesh — the provider itself fixes §9d G4, so the EQS callers stay unchanged |
+| `PathExists`, `PathCost`, `PathCosts`, `PlanPath` | both ends in one domain ⇒ that mesh; else ⇒ through the PORTALS (below): the cost and the waypoints are the sum / join of the two legs, the joint waypoint marked |
+| `TileVersion`, `QueryVersion` | the fine versions, the outer's folded in under its OWN tile-key namespace (a namespace bit in `NavTileKey`) |
+| `DebugMesh` | per fine layer as today; the outer as its own debug layer |
+
+**Portals** — built ONCE at bake time per inset ring: (a) every road edge crossing the ring (its point at the ring's middle); (b) samples every 100 m along the ring's middle
+that snap onto BOTH meshes with heights within 1 m. A query between domains scores the portals by `|A − P| + |P − G|`, evaluates the 4 best (two path searches each) and keeps the
+cheapest COMPLETE one; the trajectory remembers the portal (hysteresis: a re-plan from inside the ring keeps it while it stays reachable). An outer route whose straight line
+crosses an inset tries the outer mesh alone AND the through-the-inset portal pair; the cheaper wins.
+
+**Caps:** the outer leg's search is bounded by the existing `MaxSearchIterations` (20 000) — a 30 km outer route at 10 m cells crosses ~3 000 polygons (§9d M-1: 278 polygons per
+100 km²), well inside; a rail proves it untruncated (§8).
