@@ -1871,3 +1871,31 @@ goal (within one cell) — else no route."* ⇒ a 310 m carrier ordered to a poi
 ⭐ **Nothing in the engine.** ⚠ **The scenario asked for something the new planner cannot do**, and the planner declined — correctly. ⇒ the fix is the scenario's goal.
 ⚠ **One residue worth another lane's eye:** the refusal is **silent in the scenario log** — `CE-5092`'s commit says *"else no route, loudly"*, and nothing loud reached
 the run's log. ⭐ Filed as **CE-14031** to terrain/backend: a ship that refuses a route should say so where a scenario run can see it.
+
+## 54. ⚠ CE-14019 CORRECTED — **"reproduced" was too strong; four probes came back NEGATIVE** *(`2026-12-24`, aero)*
+
+### 54.1 What is actually known
+
+| ✅ **the observation is real** | twice, with evidence: `git status` showed `assets/terrain/coast/preview.jpg` **deleted**, and it was restored with `git checkout --`. A committed 5 KB JPEG, gone |
+|---|---|
+| ⛔ **the TRIGGER I named is not supported** | I wrote *"a scenario run deletes it"* into the tracker. **Four targeted probes today say otherwise** |
+
+```
+① scripts/scenario-regression.sh nv-carrier-heli-land (coast)          → preview SURVIVES
+② the same with assets/terrain/coast/ made READ-ONLY                   → survives, run still PASSES, nothing complains
+③ a hand-driven --mode all + POST /scenario/load/live + kill           → survives
+④ the same + POST /scenario/save                                       → survives (save ok:true)
+```
+
+⇒ ⭐ **the row is downgraded from *reproduced* to *observed twice, trigger unknown*** — and the four negatives are recorded so nobody spends the time again.
+
+### 54.2 ⭐ The lesson, and it is the SECOND time today
+
+🔒 **"It happened while I was doing X" is not "X does it."** ⛔ I wrote a mechanism into a tracker row from a correlation, exactly as I wrote *"a regression I
+introduced"* into CE-14030 from one — ⭐ and both were wrong, both corrected by the cheapest possible experiment: **try to make it happen on purpose.**
+
+| ⭐ the habit | |
+|---|---|
+| ⭐⭐⭐ **a row that claims a TRIGGER names the command that reproduces it** | ⛔ if you cannot write that command, the row says *observed*, not *reproduced* |
+| ⭐⭐ **negative probes are worth recording** | ⭐ four ruled-out paths are most of the value here; ⛔ an un-narrowed bug invites the same four probes next time |
+| ⚠ **probe ② is interesting on its own** | ⭐ the scenario **passes with its terrain folder read-only** ⇒ whatever writes there is **not needed by a run**, which is a useful fence for whoever finds the culprit |
