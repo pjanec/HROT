@@ -38,7 +38,7 @@ related-designs:
 | 1.6 | 🖥 | right-click the carrier ▸ *Select* ▸ **Details ▸ Crew & cargo** | A carrier has seats; a squad does not. | ✅ — the answer to ① |
 | 1.7 | 🖥 | **Seats ▸ *Put aboard…*** ▸ then **click the squad on the map** | Put the squad aboard: press *Put aboard…*, then pick the squad on the map. | ✅ — `PassengerBuffer` 0 → 1 |
 | 1.8 | 🖥 | right-click open ground ▸ *Add Entity ▸ Map Graphics… ▸ **Route*** ▸ *Place on map* ▸ click each waypoint up Avenue E ▸ **Enter** | Draw the road it will take, and press Enter to finish. | ✅ — a route entity (TKB 8802) with its waypoints. ⚠ the FIRST click after *Place on map* can be eaten — click one more than you need |
-| 1.9 | 🖥 | right-click the route's **waypoint** ▸ *Edit Route* ▸ click the waypoint ▸ **Waypoint Editor ▸ Hold = Unload** | Mark the stop where the squad gets out. | ✅ — the waypoint's `Hold` reads `Unload`. ⚠ the Waypoint Editor used to open ONE ROW tall (only *Target Speed*); fixed by CE-18018. 🔴 **CE-18019: while *Edit Route* is armed, a click in the panel MOVES the waypoint** — check its position after editing, and re-place it if it jumped |
+| 1.9 | ⏳ | **RE-SHOOT WHEN CE-18019 LANDS.** right-click the route's **waypoint** ▸ *Edit Route* ▸ click the waypoint ▸ *Waypoint Editor ▸ Hold = Unload* | Mark the stop where the squad gets out. | ⏳ — the Hold DOES set (CE-18018 made the form reachable), 🔴 **but the same click MOVES the waypoint** (CE-18019, measured to the pixel) ⇒ **T8a uses the squad's own *Dismount* order instead**, which PLAN §3.5 allows and which a person can do today |
 
 ## 3. Weak spots — what a person would stumble on
 
