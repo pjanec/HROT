@@ -423,6 +423,10 @@ namespace Fdp.Toolkit.Terrain
                     float lx = Vector2.Dot(d, u), ly = Vector2.Dot(d, v);
                     float ex = hx + BodyRadiusM, ey = hy + BodyRadiusM;
                     if (MathF.Abs(lx) >= ex || MathF.Abs(ly) >= ey) continue;
+                    // ⭐⭐ CE-2606 — only a NEW contact, as for a vehicle (①): the frame moved INTO him this tick. Inside it where it stood last tick (or on its first
+                    //   tick, nothing having moved) he was not run over — 📐 the C-130's paratroopers on the run's first tick, before the load had boarded them
+                    //   (no passenger list, no embark tag yet): all nine crushed at t 0
+                    if (!_prev.TryGetValue(f.Entity, out var was) || InsideBox(f.Pieces, was.P, was.R, p)) continue;
                     // the nearest side OUT of the box (never into it)
                     float toX = ex - MathF.Abs(lx), toY = ey - MathF.Abs(ly);
                     Vector2 outXy = toX <= toY ? c + u * (MathF.Sign(lx == 0f ? 1f : lx) * (ex + ClearM)) + v * ly
@@ -440,6 +444,16 @@ namespace Fdp.Toolkit.Terrain
                     break;
                 }
             }
+        }
+
+        /// <summary>⭐ CE-2606 — does the frame's box at (<paramref name="pos"/>, <paramref name="rot"/>), grown by his radius, hold any part of his body (feet to head)?</summary>
+        private static bool InsideBox(FramePieces pieces, Vector3 pos, Quaternion rot, Vector3 p)
+        {
+            Box(pieces, pos, rot, out var c, out var u, out float hx, out float hy, out float z0, out float z1);
+            if (p.Z > z1 || p.Z + BodyHeightM < z0) return false;
+            var v = new Vector2(-u.Y, u.X);
+            var d = new Vector2(p.X, p.Y) - c;
+            return MathF.Abs(Vector2.Dot(d, u)) < hx + BodyRadiusM && MathF.Abs(Vector2.Dot(d, v)) < hy + BodyRadiusM;
         }
 
         /// <summary>A man's whole height (m): a hull reaches him from his feet to his head.</summary>
