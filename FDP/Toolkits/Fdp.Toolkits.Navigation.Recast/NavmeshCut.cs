@@ -99,7 +99,7 @@ internal static class NavmeshCut
 
         // the new mesh: the old tiles in their order (copied, or replaced when touched), then the touched tiles that are new
         long a0 = sw.ElapsedMilliseconds;
-        int count = 0, maxPolys = 1, copied = 0, shared = 0;
+        int count = 0, maxPolys = 1, copied = 0;
         var order = new List<DtMeshData>(mesh.GetMaxTiles() + touched.Count);
         var placed = new HashSet<long>();
         var keys = new Dictionary<long, ulong>(from.TileKeys);
@@ -115,13 +115,10 @@ internal static class NavmeshCut
                 if (fresh != null) order.Add(fresh);
                 continue;
             }
-            // ⭐ CE-3830 — a tile with no touched tile within one tile (and no off-mesh link ending in one) is SHARED with the previous mesh, not copied: AddTile writes its
-            //   polygons' firstLink and its off-mesh vertices, but every value it writes there is the one it wrote before (the link lists are rebuilt in the same order from
-            //   the same tile and the same neighbours, added in the same relative order; a snapped vertex from the same polygons) — so the previous snapshot reads the same
-            //   bytes throughout (railed: NavalLayerTests.CE3829_TheOldSnapshot_IsUnchangedByACarve). A tile next to a change gets a copy: its border links and its
-            //   links' snapped ends can change.
-            if (NearAChange(tile.data, touched, factory.TileMetres)) { order.Add(CopyOf(tile.data)); copied++; }
-            else { order.Add(tile.data); shared++; }
+            // ⛔ CE-3830 — never SHARED with the previous mesh, even far from every change: AddTile's ConnectIntLinks first writes every polygon's firstLink = −1 and then
+            //   rebuilds the chain one link at a time (indices into the NEW mesh's links), so a query still reading the previous snapshot would see a polygon with no
+            //   neighbours, or an index that means another link, while the new mesh is assembled — a data race against R-218 even when the final values are equal.
+            order.Add(CopyOf(tile.data)); copied++;
         }
         var added = new List<long>();
         foreach (var (k, data) in touched) if (data != null && !placed.Contains(k)) added.Add(k);
@@ -137,29 +134,8 @@ internal static class NavmeshCut
         long g2 = GC.GetTotalAllocatedBytes(false);
         var provider = new DotRecastNavmeshProvider(from, NavLayerMask.Infantry, nav, world, doorways, hulls, keys);
         long g3 = GC.GetTotalAllocatedBytes(false);
-        stats = new CarveStats(touched.Count, copied, bakeMs, sw.ElapsedMilliseconds - a0, sw.ElapsedMilliseconds) { TilesShared = shared, BakeBytes = g1 - g0, AssembleBytes = g2 - g1, ProviderBytes = g3 - g2 };
+        stats = new CarveStats(touched.Count, copied, bakeMs, sw.ElapsedMilliseconds - a0, sw.ElapsedMilliseconds) { BakeBytes = g1 - g0, AssembleBytes = g2 - g1, ProviderBytes = g3 - g2 };
         return provider;
-    }
-
-    // ⭐ CE-3830 — is a touched tile within one tile of this one (Detour links a tile to its 8 neighbours), or does one of its off-mesh links end in a touched tile?
-    private static bool NearAChange(DtMeshData d, Dictionary<long, DtMeshData?> touched, float tileM)
-    {
-        int x = d.header.x, z = d.header.y;
-        for (int dz = -1; dz <= 1; dz++)
-            for (int dx = -1; dx <= 1; dx++)
-                if (touched.ContainsKey(Key(x + dx, z + dz))) return true;
-        if (d.offMeshCons != null)
-        {
-            foreach (var c in d.offMeshCons)
-                foreach (var q in c.pos)
-                {
-                    int cx = (int)MathF.Floor(q.X / tileM), cz = (int)MathF.Floor(q.Z / tileM);   // the grid is anchored at the world origin (tiles carry absolute coordinates)
-                    for (int dz = -1; dz <= 1; dz++)
-                        for (int dx = -1; dx <= 1; dx++)
-                            if (touched.ContainsKey(Key(cx + dx, cz + dz))) return true;
-                }
-        }
-        return false;
     }
 
     /// <summary>A copy of <paramref name="d"/> that a SECOND mesh may <c>AddTile</c>: everything <c>AddTile</c> writes is fresh (header, polygons, vertices, off-mesh connections);

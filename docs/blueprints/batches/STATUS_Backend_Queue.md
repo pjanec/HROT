@@ -201,3 +201,8 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 ### `2026-12-24 06:xx` CE-3817 done; CE-3830 sent back
 - ✅ **CE-3817 DONE** (`880ca1b4e5`): `AirDefenceVehicle` + `PatriotTrailer` profiles in `bodies.json` (114, 136, 137, 138), box parity checked at five turret poses. Filed CE-3833 (no "sensors" damage effect), CE-3835 (`sam-site` / `rs-transit-react` never start — editor node ejected at terrain load, red at base). ⚠ `village-street-fight` red on four infantry-cover rows (CE-8320 / CE-8322 territory, not this change — not checked at base).
 - ⛔ **CE-3830 SENT BACK**: sharing untouched tiles between the old and the new mesh is a data race — DotRecast's `ConnectIntLinks` writes `firstLink = -1` then rebuilds the chain while the old snapshot may be queried (R-218). Revert + a structural (reference-identity) rail. Then **CE-3828**.
+
+### `2026-12-24 07:xx` CE-3830 closed, CE-3828 done
+- ✅ **CE-3830 CLOSED** (`16febca55d`): tile sharing reverted (the race); structural rail (reference identity — no polygon / verts / offMeshCons object shared; detail meshes shared); ~34 MB per refresh, 35–37 ms (≈ 20 MB Recast baking 8 tiles, 4.4 MB our copies, 9.6 MB DotRecast link arrays — CE-3834).
+- ✅ **CE-3828 DONE** (`c76cebc4d2`): the cost was re-GATHERING tiles empty for a layer (open sea; the band's water had no vehicle key) — an empty layer now records an "empty" key. Coast dirty rebuild: infantry 0.51 → 0.06 s, vehicle 0.93 → 0.03 s, all four 2.3 s / ~750 MB → 0.07–0.3 s / ~100 MB. ⚠ `tt-dozer-breach` red — checking against base (terrain marked it passing in `0e499fc4dd`).
+- ⏳ NEXT: that check → CE-3832 → CE-3835.
