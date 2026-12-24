@@ -150,11 +150,12 @@ public class TileSourceEqualityTests
 
     /// <summary>
     /// ⭐ The default recipe's tile keys are the ones every cache already holds: the numbers below were taken from the bake BEFORE the settings record existed.
-    /// ⚠ A deliberate edit of one of these terrains, or a <see cref="RecastNavmeshBaker.BakeFormat"/> bump, changes them — update the row then.
+    /// ⚠ A deliberate edit of one of these terrains, or a <see cref="RecastNavmeshBaker.BakeFormat"/> bump, changes them — update the row then. 📌 `2026-12-24`: test-town
+    /// re-keyed when the ground soup stopped clipping every cell inside a water polygon's BOX (CE-5096) — its mesh did not change, only the triangles that feed the key.
     /// 🔴 Red-proof: the default's bytes folded into the key too.
     /// </summary>
     [Theory]
-    [InlineData("test-town", 610, "8FC8CDD033BA0E90EFA061FACC1D71BF84C56316A31B488C8E8C958A159067C8")]
+    [InlineData("test-town", 610, "36A6C841DCDCF630B15985764DBAADF5852504F541C8EFE0CC768A79295C04D2")]   // ⭐ re-keyed `2026-12-24` (CE-5096): water cuts a ground cell by POLYGON overlap, not the pond's box — the same navmesh (0 of 574 tiles differ), new keys
     [InlineData("bt-range", 162, "151790B8C35795218986F596DC39AF0CAC857EDC8DD22C2007C008BBC552C6B2")]
     [InlineData("cqb-village", 280, "D5EE4C0E4D6DA74D3C68957BCA1F7909797B555F55AF46791D38533EA4A9B976")]
     public void CE5096_TheDefaultRecipe_KeepsEveryTileKey(string terrain, int tiles, string digest)

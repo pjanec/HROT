@@ -519,6 +519,7 @@ namespace Fdp.Toolkit.Terrain
                 foreach (var s0 in world.Surfaces)
                     if (s0.Type == TerrainSurfaceType.Water && s0.Polygon is { Length: >= 3 })
                         waters.Add(BuriedVolume.Make((Vector2[])s0.Polygon.Clone(), NoFloorZ, NoCeilingZ, -1, "water", 0));
+                _buriedCount = world.Buried.Count;
                 _volumes = new BuriedVolume[world.Buried.Count + waters.Count];
                 _volumeTris = new Vector2[_volumes.Length][][];
                 for (int i = 0; i < _volumes.Length; i++)
@@ -605,10 +606,16 @@ namespace Fdp.Toolkit.Terrain
             /// <summary>⭐ CE-3599 — does a buried volume's box overlap the cell (x0, y0)–(x1, y1)? No volumes ⇒ false at the cost of one comparison.</summary>
             public bool CutsCell(float x0, float y0, float x1, float y1)
             {
-                for (int i = 0; i < _volumes.Length; i++)
+                // ⭐ CE-5096 (found baking the imported sparse-land-mini: its fine bake took ~75 s) — a WATER volume cuts a cell only where its polygon OVERLAPS the
+                //   cell (TerrainWater.Overlaps, binned), never by its bounding box: a meandering river's box (land-mini: ~600 m × 8 km) — and the brooks' many
+                //   reaches (CE-5105) — sent every cell inside it down AddClipped's polygon clip. The buried volumes (a short list) keep their box test. A cell the
+                //   box admitted but the polygon does not touch clipped to itself, so the soup is the same.
+                for (int i = 0; i < _buriedCount; i++)
                     if (x1 > _volumes[i].Min.X && x0 < _volumes[i].Max.X && y1 > _volumes[i].Min.Y && y0 < _volumes[i].Max.Y) return true;
-                return false;
+                return _volumes.Length > _buriedCount && _water.Overlaps(new Vector2(x0, y0), new Vector2(x1, y1));
             }
+
+            private readonly int _buriedCount;
 
             /// <summary>
             /// ⭐ CE-3599 — adds the ground triangle <paramref name="a"/>, <paramref name="b"/>, <paramref name="c"/> (counter-clockwise from above, planar) MINUS every buried volume's footprint where the triangle's plane lies between the

@@ -1016,3 +1016,17 @@ domain provider itself, so no host can lack it.
 - ⏳ **Open:** portals (B6 ②); crossing links (B5 ③ — the river and the bridge are closed on the outer); outer decks and the steep cut in the soup; the fine bake
   of an imported land-mini takes ~75 s (gather time: the per-cell water cut against long river polygons).
 - Rails: `SparseTerrainFixtureTests.CE5096_*`, `NavalLayerTests.CE5096_*`, `BuildingNavTests.CE5096_*`.
+
+**B5 ② review finding — the fine soup's water cut (`2026-12-24`, measured):** the worker found the imported `sparse-land-mini`'s FINE bake at ~75 s. Measured cause:
+`GroundBins.CutsCell` sent every ground cell inside a water polygon's BOUNDING BOX through `AddClipped`'s polygon clip — a meandering river's box (land-mini ≈ 600 m × 8 km)
+covers the whole farm inset, and the brooks' many reaches (CE-5105) multiply it; the comment beside it assumed "at most ONE water surface". Fix: a water volume cuts a
+cell only where its polygon OVERLAPS the cell (`TerrainWater.Overlaps`, binned — the same test the outer soup uses); buried volumes keep their box test.
+
+| bake (fine) | box cut | overlap cut |
+|---|---|---|
+| imported land-mini | 80.0 s (gather 494 s thread) | ⭐ 15.6 s (gather 38 s) |
+| test-town | 1.1 s | 0.9 s — ⭐ the same navmesh (0 of 574 tiles differ); only its tile keys change (the snapshot row re-keyed) |
+| coast | 176 s | 159 s — 23 of 8 967 tiles differ (14 932 vs 14 935 polygons): Recast rasterising the same surface split differently at the water's edge |
+
+⚠ Deliberate deviation from §17's "every shipped terrain's navmesh tile keys unchanged": terrains with water re-key once (their cached tiles rebake once); the walkable
+surface is the same. Coast's bake is dominated by something else (still 159 s) — not chased here.
