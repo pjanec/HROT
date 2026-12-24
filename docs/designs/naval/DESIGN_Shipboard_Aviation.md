@@ -1755,3 +1755,42 @@ below z 1 at the rollout→taxi handover, not a final state.
 left the water contact **at the same frame, t 225.75** ⇒ **reverted**, unproven, exactly as §43's braking change was. ⭐ The remaining suspect is a
 frame where something other than `Rest` writes the position — `Rollout`'s own `Straighten`/`OnLine` — and finding it needs the trace **between t 216
 and t 226**, which no `atEnd` probe can give.
+
+## 51. ✅✅ CE-14029 CLOSED — the full round trip is GREEN *(`2026-12-24`, aero)*
+
+```
+PASS  (F1) it is back aboard the carrier at the end
+PASS  (F2) it is on one of her DECLARED spots, measured IN HER FRAME
+PASS  (F3) its model has put it down
+PASS  (R1) it NEVER touches the water — neither off her bow nor coming home
+PASS  (R2) it never ends past her bow or astern of her — it stops ON her deck
+PASS       it really left — 3 km east at t 45
+```
+
+🔒 **Born on her deck → launches off her bow → flies its mission → recovers onto her unprompted → stops on her deck → parks on one of her declared
+spots.** ⭐ All of it in the product, with every row machine-checked.
+
+### 51.1 The last defect, and the revert that was RIGHT
+
+📐 The full-rate trace (every HTTP sample, t 208 → 238) ended the guessing:
+
+```
+t=216.37  x=1140.9  z= 19.540  air=0   ← touchdown ON her deck
+t=220.08  x=1401.1  z= 19.540  air=0   ← rolled out to her BOW (1400)
+t=220.22  x=1409.7  z=-23.250  air=0   ← *** PAST her bow, through the sea ***
+```
+
+⇒ **260 m of rollout on 259 m of remaining deck.** ⭐ The fix is `BrakingOn` — her **arrestor wire**, the exact mirror of the catapult.
+
+🔒 **And it is the change I BUILT AND REVERTED at §43.** ⚠ The revert was **right then**: the aircraft was still landing **137 m past her bow** and
+never reached a rollout, so the change could not matter and nothing could prove it. ⭐ It is right **now** only because §48 put the wheels on her
+deck first. ⇒ **"it changed nothing, so revert it" was correct AND the change was correct — a fix can be unprovable until an earlier one lands.**
+
+### 51.2 What this row cost, and what it bought
+
+| guesses that were WRONG | the Busy gate *(a real but separate fix)* · the height reference · the circuit · the braking *(premature)* · the `SurfaceZ` hint |
+|---|---|
+| **what found each real defect** | **the trace, every time** — the land flare and 300 m aim (§47), the land pad spot picker (§49), `Rest` on bare terrain (§50), the land rollout (§51) |
+
+🔒 **Five fixes, four of them invisible to every rail, none found by reading code.** ⭐ The one lesson, paid for repeatedly: **when a behaviour is
+wrong, watch the behaviour** — at full rate, in three axes, with nothing else touching it.
