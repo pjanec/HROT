@@ -36,7 +36,7 @@ namespace Hrot.AI.Behaviors.Brains
                 //   front-trench-exit: with only the no-way rule, a trench whose ends run out gave every man SOME way along the floor, so nobody
                 //   climbed: each walked off to an end, the last 20 s+ after the first was out. ⭐ A lone man's own move (PersonMove,
                 //   front-trench-move) keeps to the floor; a squad's order reaches its men as AdvanceTo
-                MayClimb        = PeekAndFireNodes.InAHole(world, self) ? (byte)1 : (byte)0,
+                MayClimb        = authored.KeepToWorks == 0 && PeekAndFireNodes.InAHole(world, self) ? (byte)1 : (byte)0,   // ⭐ CE-6605 (R-4437) — kept to the works: never
             };
             block.State = default;
         }

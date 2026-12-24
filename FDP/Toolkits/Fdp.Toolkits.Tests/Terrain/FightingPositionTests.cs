@@ -97,6 +97,27 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(points.Count, points.Select(p => (MathF.Round(p.X, 1), MathF.Round(p.Y, 1), MathF.Round(p.Z, 1))).Distinct().Count());
         }
 
+        /// <summary>⭐ <c>CE-6605</c> (R-4437) — <c>AroundPoint1</c>: the generator lists the fighting positions round the ASK'S POINT, not round the self — a man at the
+        /// foxhole (0, −40) asking at the ditch (0, 0) gets the ditch's bays and not his own foxhole. 🔴 Red-proof (compiles): the centre left on the self ⇒ the foxhole ⇒ red.</summary>
+        [Fact]
+        public void CE6605_AroundPoint1_ListsTheBaysAtTheAsksPoint_NotRoundTheSelf()
+        {
+            var world = Works();
+            var repo = new EntityRepository();
+            repo.RegisterComponent<Fdp.Core.SimTransform>();
+            repo.RegisterManagedComponent<TerrainWorld>();
+            repo.RegisterManagedComponent<Fdp.Toolkit.Spatial.Eqs.ICoverProvider>();
+            repo.SetSingletonManaged(world);
+            repo.SetSingletonManaged<Fdp.Toolkit.Spatial.Eqs.ICoverProvider>(Fdp.Toolkit.Spatial.Eqs.TerrainCoverProvider.Build(world));
+            var self = repo.CreateEntity();
+            repo.AddComponent(self, new Fdp.Core.SimTransform { Position = new Vector3(0f, -40f, 0f) });
+            var sensor = new Fdp.Toolkit.Spatial.Eqs.EqsSensor { SearchRadius = 4f, ContextSlot0 = self, ContextPoint1 = new Vector3(0f, 0f, 0f), ContextPointMask = Fdp.Toolkit.Spatial.Eqs.EqsSensor.Point1Bit };
+            var c = new Fdp.Toolkit.Spatial.Eqs.EqsResult[64];
+            int n = new Fdp.Toolkit.Spatial.Eqs.CoverPointsGenerator { Kind = Fdp.Toolkit.Spatial.Eqs.CoverKind.FightingPosition, AroundPoint1 = true }.Generate(Entity.Null, ref sensor, repo, c);
+            Assert.True(n > 0, "the bays at the point");
+            Assert.All(c.Take(n), r => Assert.InRange(r.PositionY, -0.3f, 0.3f));   // the ditch's, none of the foxhole's (y −40)
+        }
+
         private static (EntityRepository Repo, Entity Man) ManOn(TerrainWorld world, Vector2 at, float yaw)
         {
             var repo = new EntityRepository();
