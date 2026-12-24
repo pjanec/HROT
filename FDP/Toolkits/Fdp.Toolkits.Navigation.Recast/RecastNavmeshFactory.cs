@@ -171,11 +171,11 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
             if (world.Outer != null)
             {
                 var outer = o.Outer is not { Meshes.Count: > 0 } ob ? null
-                    : new DotRecastNavmeshProvider(ob.Meshes, world, "outer")
+                    : new DotRecastNavmeshProvider(ob.Meshes, world, "outer", ob.Crossings)
                     {
                         TileMetres = OuterSettings.TileMetres, TileKeys = ob.TileKeys, MaxPath = OuterSettings.MaxPath,
                         MaxStraight = OuterSettings.MaxPath, TruncationIsPartial = true,
-                        Crossings = ob.Crossings, HeightAt = world.GroundHeightAt,
+                        HeightAt = world.GroundHeightAt,
                     };
                 provider = fine == null && outer == null ? null : new DomainNavmeshProvider(fine, outer, world);
             }

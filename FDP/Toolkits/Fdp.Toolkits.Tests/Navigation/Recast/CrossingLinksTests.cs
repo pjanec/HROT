@@ -17,15 +17,19 @@ public sealed class CrossingLinksTests
 {
     private static readonly Vector2[] Road = { new(-200, 0), new(-100, 0), new(-40, 0), new(0, 60), new(40, 0), new(100, 0), new(200, 0) };
 
-    private static TerrainWorld World()
+    private static TerrainWorld World() => World(30, 600, Road);
+
+    /// <summary>A river of half-width <paramref name="half"/> from y −600 (the outer's edge) to <paramref name="top"/>, and one road of straight pieces.</summary>
+    private static TerrainWorld World(int half, int top, Vector2[] line)
     {
-        var surfaces = TerrainWorldParser.Parse("""{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"river","level":-0.5,"label":"river 0"},"geometry":{"type":"Polygon","coordinates":[[[-30,-500],[30,-500],[30,500],[-30,500],[-30,-500]]]}}]}""", "river").Surfaces;
+        string ring = FormattableString.Invariant($"[[{-half},-600],[{half},-600],[{half},{top}],[{-half},{top}],[{-half},-600]]");
+        var surfaces = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"water\":\"river\",\"level\":-0.5,\"label\":\"river 0\"},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[" + ring + "]}}]}", "river").Surfaces;
         var w = new TerrainWorld { Name = "crossing", BoundsMin = new Vector2(600f), BoundsMax = new Vector2(610f), Surfaces = surfaces };
-        w.AttachOuter(new OuterGround(new TerrainHeightGrid(new Vector2(-400f), 20f, 41, 41, new float[41 * 41])));
+        w.AttachOuter(new OuterGround(new TerrainHeightGrid(new Vector2(-600f), 20f, 61, 61, new float[61 * 61])));
         var roads = new RoadNetworkBuilder();
-        foreach (var p in Road) roads.AddNode(p);
-        for (int i = 0; i + 1 < Road.Length; i++)
-            roads.AddSegment(Road[i], Road[i + 1] - Road[i], Road[i + 1], Road[i + 1] - Road[i], 14f, 3.5f, 1, i, i + 1);
+        foreach (var p in line) roads.AddNode(p);
+        for (int i = 0; i + 1 < line.Length; i++)
+            roads.AddSegment(line[i], line[i + 1] - line[i], line[i + 1], line[i + 1] - line[i], 14f, 3.5f, 1, i, i + 1);
         var blob = roads.Build(50f, 40, 40);
         try { w.Outer!.AttachRoads(CrossingLinks.Chains(in blob)); }
         finally { blob.Dispose(); }
@@ -112,5 +116,30 @@ public sealed class CrossingLinksTests
             }
         }
         Assert.Equal(1, links);
+    }
+
+    /// <summary>
+    /// ⭐⭐ A crossing is PRICED at its road: the road over this river dips 470 m south (≈ 1 km, its link's chord ≈ 320 m) while the river ends 140 m north
+    /// (≈ 640 m round it on land). The planner takes the land — for every kind of mover's filter.
+    /// 🔴 Red-proofs: the link priced by its chord; a filter copy dropping the prices (the jumper's, the tracked mover's).
+    /// </summary>
+    [Fact]
+    public void CE5096_ACrossing_IsPricedByItsRoad_NotItsChord()
+    {
+        var line = new Vector2[] { new(-200, 0), new(-170, 0), new(0, -470), new(170, 0), new(200, 0) };
+        var w = World(150, 140, line);
+        var crossing = Assert.Single(CrossingLinks.For(w, w.Outer!.Roads!));
+        float chord = Vector3.Distance(crossing.Path[0], crossing.Path[^1]);
+        Assert.True(crossing.Length > 750f && chord < 400f, $"road {crossing.Length:0} m, chord {chord:0} m");
+        var nav = Bake(w);
+        var from = new Vector3(-200f, 0f, 0f); var to = new Vector3(200f, 0f, 0f);
+        var path = new NavWaypoint[128];
+        uint man = (uint)NavLayerMask.Infantry, truck = (uint)NavLayerMask.Vehicle;
+        foreach (uint mask in new[] { man, truck, man | NavLayerSelection.JumpModifier, man | NavLayerSelection.LadderModifier, truck | NavLayerSelection.TrackedModifier })
+        {
+            int n = nav.PlanPath(from, to, path, mask);
+            Assert.True(n >= 2 && path.Take(n).Max(p => p.Position.Y) > 130f && path.Take(n).Min(p => p.Position.Y) > -20f, $"round the river's end, by land ({mask})");
+            Assert.InRange(nav.PathCost(from, to, mask), 580f, 720f);
+        }
     }
 }

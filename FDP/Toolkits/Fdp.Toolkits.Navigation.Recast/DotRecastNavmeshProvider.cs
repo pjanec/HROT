@@ -352,7 +352,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
     private NavWaypoint[] WaypointBuffer() => t_waypoints is { } b && b.Length >= MaxStraight ? b : (t_waypoints = new NavWaypoint[MaxStraight]);
 
     /// <summary>⭐ <c>CE-5096</c> (B5 ③) — the crossing links of this mesh, by user id − <see cref="CrossingLinks.FirstUserId"/>: a path that takes one follows its road.</summary>
-    public IReadOnlyList<CrossingLinks.Crossing>? Crossings { get; init; }
+    public IReadOnlyList<CrossingLinks.Crossing>? Crossings { get; }
 
     /// <summary>⭐ <c>CE-5096</c> — when set (the outer mesh's), every path corner takes its height from the ground: the coarse mesh is metres off at a cliff edge.
     /// A crossing's road points carry their own (deck) heights.</summary>
@@ -405,14 +405,16 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
     /// </summary>
     public DotRecastNavmeshProvider(IReadOnlyDictionary<NavLayerMask, DtNavMesh> meshes, Fdp.Toolkit.Terrain.TerrainWorld world,
         IReadOnlyList<NavDoorways.Volume> doorways)
-        => _snapshot = new Snapshot(DoorAwareLayers(meshes, world, doorways, null), 1);
+        => _snapshot = new Snapshot(DoorAwareLayers(meshes, world, doorways, null, null), 1);
 
     /// <summary>⭐ <c>CE-5096</c> — a second mesh of one world (the sparse terrain's outer): its under-fire cost builders take their own (domain, layer) slots, so they
     /// never replace the fine mesh's.</summary>
-    internal DotRecastNavmeshProvider(IReadOnlyDictionary<NavLayerMask, DtNavMesh> meshes, Fdp.Toolkit.Terrain.TerrainWorld world, string domain)
+    internal DotRecastNavmeshProvider(IReadOnlyDictionary<NavLayerMask, DtNavMesh> meshes, Fdp.Toolkit.Terrain.TerrainWorld world, string domain,
+        IReadOnlyList<CrossingLinks.Crossing>? crossings = null)
     {
         _underFireDomain = domain;
-        _snapshot = new Snapshot(DoorAwareLayers(meshes, world, Array.Empty<NavDoorways.Volume>(), domain), 1);
+        Crossings = crossings;
+        _snapshot = new Snapshot(DoorAwareLayers(meshes, world, Array.Empty<NavDoorways.Volume>(), domain, crossings), 1);
     }
 
     private readonly string? _underFireDomain;
@@ -456,7 +458,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
     public int HullPolyCount(NavLayerMask layer) => Current.Layers.TryGetValue(layer, out var ls) ? ls.Filter.HullPolyCount : 0;
 
     private static Dictionary<NavLayerMask, LayerState> DoorAwareLayers(IReadOnlyDictionary<NavLayerMask, DtNavMesh> meshes,
-        Fdp.Toolkit.Terrain.TerrainWorld world, IReadOnlyList<NavDoorways.Volume> doorways, string? domain)
+        Fdp.Toolkit.Terrain.TerrainWorld world, IReadOnlyList<NavDoorways.Volume> doorways, string? domain, IReadOnlyList<CrossingLinks.Crossing>? crossings)
     {
         var layers = new Dictionary<NavLayerMask, LayerState>();
         foreach (var kv in meshes)
@@ -465,7 +467,8 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
             layers[kv.Key] = new LayerState(kv.Value, new DoorAwareQueryFilter(
                 doorPolys, DoorStates.Authored(world), canOpenDoors: kv.Key == NavLayerMask.Infantry,
                 NavDoorways.MinefieldPolys(kv.Value, world),   // ⭐ CE-4624 MS-T3 — the minefield polygons → (field, cells, lane), priced per side
-                NavDoorways.CountArea(kv.Value, NavDoorways.TrenchArea)));   // ⭐ CE-13016 (TR-3) — trenches ⇒ infantry prices them below 1 and scales its heuristic
+                NavDoorways.CountArea(kv.Value, NavDoorways.TrenchArea))   // ⭐ CE-13016 (TR-3) — trenches ⇒ infantry prices them below 1 and scales its heuristic
+            { CrossingLengths = crossings == null ? null : NavDoorways.CrossingPolys(kv.Value, crossings) });
             // ⭐ CE-2468 UF-5 (K4) — the mesh's route cost under fire, built per side by the serial sight pass (UnderFireSight), keyed by this layer's door-poly map
             Fdp.Toolkit.Terrain.UnderFireSight.RegisterCostBuilder(world, domain == null ? kv.Key : (domain, kv.Key), new UnderFirePolyMap(kv.Value, doorPolys));   // ⭐ CE-5096 — (domain, layer)
         }
@@ -564,7 +567,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
     /// </summary>
     public void Rebake(IReadOnlyDictionary<NavLayerMask, DtNavMesh> meshes, Fdp.Toolkit.Terrain.TerrainWorld world,
         IReadOnlyList<NavDoorways.Volume> doorways)
-        => Volatile.Write(ref _snapshot, new Snapshot(DoorAwareLayers(meshes, world, doorways, _underFireDomain), unchecked(Current.Version + 1)));
+        => Volatile.Write(ref _snapshot, new Snapshot(DoorAwareLayers(meshes, world, doorways, _underFireDomain, Crossings), unchecked(Current.Version + 1)));
 
     // ── INavmeshProvider ─────────────────────────────────────────────────────
 
