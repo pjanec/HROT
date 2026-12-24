@@ -46,25 +46,25 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 
 ⭐⭐ **Lead for editor question ① (*where does Put aboard live?*): the map's right-click menu carries `Embark…`.** ⚠ **Not yet an answer** — it was measured on a TERRAIN object (the entity at that point has `TerrainObjectKey` / `DoorState` / `ScenarioIgnoreTag`), not on a carrier or a squad, and **every item read `enabled: true` on it**, `Embark…` included. ⛔ Two things to settle before this goes in a tutorial: whether `Embark…` is offered on the SQUAD or on the CARRIER, and whether a terrain door should really offer *Embark…*, *Rotate* and *Add rule about this unit…* at all (a candidate defect, ⛔ not filed until measured on a real unit).
 
-## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24` 04:4x)*
+## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24` 06:1x)*
 
-**T8a — questions ①②③④ ALL ANSWERED and written up.** Build, UI only: scenario · carrier + squad **with its nine men** · **squad ABOARD**.
+**T8a — questions ①②③④ ALL ANSWERED and written up.** Build, UI only: scenario · carrier + squad **with nine men** · **squad ABOARD**.
+⏳ Remaining for the key: the route with its *Hold: Unload* stop, the squad's order, the carrier's withdrawal leg, Preview, `checks.json` + golden.
 
-⛔⛔ **CORRECTION of what I wrote at 03:4x.** I said *"a route is a `RoutePlan` component ON THE UNIT — not a Route map graphic"*. **Wrong.**
-📐 Read in `uc-convoy-hit`: the route is **ITS OWN ENTITY** — TKB **8802**, named *"Avenue E north"*, carrying the `RoutePlan`
-(`Waypoints[{X,Y,Z,TargetSpeed,HeightAgl}]`); the carrier (TKB 2001) is joined to it by a **`Behavior` = `FollowRoute`** whose param
-**`routeEntityId`** is the route entity's guid. ⇒ ⭐ **CE-18014 IS on the critical path after all** — the *Add Map Graphic* picker is how the
-route entity is created, and its entries are invisible.
+**CE-18014 part 1 BUILT** (`e6b190a7`): a picker publishes `searchText`, `layout` and **`listed`** (every entry, any layout), and
+`/ui/imgui/type` takes **`replace:true`**. ⇒ the *Add Map Graphic* picker's 12 entries are visible and **Route = id 8802** (the TKB type the
+shipped route entity carries).
 
-⭐⭐ **The plan-time route recipe, as read (not yet walked):**
-① *right-click ▸ Add Entity ▸ Map Graphics… ▸ **Route*** (TKB 8802) ▸ place · ② arm **Edit Route** from the toolbar — `ScenarioToolIds.Route`,
-`ToggleEntityGizmo<RoutePlan>`, so it arms only on an entity that ALREADY has a plan, which the route entity does ·
-③ select the stop's vertex ▸ **Waypoint Editor ▸ Hold = Unload** · ④ give the carrier **`FollowRoute`** with `routeEntityId` → the route.
-⚠ `Designate ▸ Set route…` is **Running-mode only** (`MapMenuActions.cs:56`), so it is not this path.
+⛔ **ONE STEP LEFT on the route, and it is a known shape: CE-18014 part 2** — a GRID TILE has no published rect, and
+`activate {segments:[window,"8802","##tile"]}` resolves and selects nothing, exactly as the tree's `##sel` did before CE-18004.
+⚠ The picker's search is FUZZY (`Route` matches 11 of 12), so filtering cannot stand in for selecting.
+⭐ **The fix is the one already proven twice:** publish the grid tiles' rects as `GridLayout` draws them (it already does
+`PushID(entry.Id)` + `InvisibleButton("##tile")`, and `KitProbe` is the precedent for recording a rect), then click.
 
-**NEXT:** ① **build CE-18014** (publish the picker's search TEXT and its non-tree rows; give `/ui/imgui/type` a `replace`) — it is the one
-thing between here and the key · ② walk the recipe above · ③ the squad's order + the withdrawal leg · ④ Preview, then the key ·
-⑤ the owed rails (CE-18004 rects, CE-18012 probe — both need the frame harness) · ⑥ B2 (M2).
+**Owed rails:** CE-18004 rects, CE-18012 probe, CE-18014 — all need the frame harness.
+
+**NEXT:** ① CE-18014 part 2 (grid tile rects) · ② walk the route recipe (§ the 04:4x entry) · ③ the squad's order + withdrawal leg ·
+④ Preview, then the key · ⑤ the owed rails · ⑥ B2 (M2).
 
 ## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
 
