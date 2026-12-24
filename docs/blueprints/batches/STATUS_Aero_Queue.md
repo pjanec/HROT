@@ -80,3 +80,14 @@ the run, a UH-60 rests 1.1-2.1 m above her deck ⇒ `Aboard` was never marked �
 ⚠ Filed with the measurement, not fixed at the end of a long session: **CE-14027** (`OnTheGround` still uses 1 m, so a parked aircraft still reads as an
 AIR CONTACT) and **CE-14028** (two clearances for one question: `AirHolds` gives a rotorcraft 1.5 m).
 ⏭ Next: CE-14027 + CE-14028, then the SAILING version `nv-carrier-plane-recovers-underway` (SA-R10 says the stopped one first, and it now passes).
+
+## `2026-12-24` — CE-14027 confirmed, and the one-line fix REFUTED before it was written
+
+⭐ CE-14027 is REAL, but not for the reason I filed it: `OnTheGround`'s FIRST arm (`Airborne == 0`) answers for a LANDED aircraft, so the scenario's is fine.
+I had skipped a branch — the CE-147 shape. ⭐ It bites the arm that IS reached: a PLACED airframe (`Airborne = 1`, CE-3819) falls through to the height test and
+rests on its GEAR at 1.75 m where the clearance is 1 m ⇒ **its own side's air defence can be cued at a helicopter parked on a carrier**. CE-14005's rail passes
+only because it places the airframe at agl 0.
+🔴 **And the obvious fix is wrong**: `LocomotionClass.Rotorcraft` is 'a helicopter, A QUADCOPTER' — one class for both — so giving that arm 5 m would make a drone
+hovering still at 4 m read as ON THE GROUND and blind air defence to hovering drones. A worse defect, as a one-line change.
+⇒ CE-14027 stays OPEN with the measurement; **CE-14028 WITHDRAWN** the same day — a constant cannot answer this; the airframe's own gear height can.
+⏭ Next: CE-14027 properly (gear height from `BodyGeometry`), then the SAILING scenario.

@@ -1274,3 +1274,31 @@ gear**, and CE-13143 had already measured this for the fixed wing (A-10 1.75, C-
 | **CE-14028** | `AirHolds` gives a **rotorcraft 1.5 m** and a fixed wing 5 m — two clearances for one question, in a second place. ⭐ Unify on `FlightGround.GearClearanceM` (ruling 9) |
 
 ⛔ Both are beyond what this scenario measured, so they are rows with the measurement attached, not edits made at the end of a long session.
+
+## 35. CE-14027 CONFIRMED — and the OBVIOUS FIX is REFUTED *(`2026-12-24`, aero)*
+
+### 35.1 It is real, but not for the reason I filed it
+
+⛔ My filing said *"by the same arithmetic as CE-14026"*. 📐 **That skipped a branch:** `FlightGround.OnTheGround`'s FIRST arm is `Airborne == 0`,
+which answers **true** for an aircraft whose model put it down — so the aircraft the scenario landed is fine. ⚠ The same error shape CLAUDE.md
+records for `CE-147`: *read the branch, not the arithmetic above it*.
+
+⭐ **It is nevertheless real, for the arm that IS reached:** a **PLACED** airframe reads `Airborne = 1` (the translator's default, CE-3819), so it
+falls through to the height test — and a real one rests **on its gear**, 1.75 m for a UH-60, where the clearance is **1 m**. ⇒ it reads as airborne,
+`AirContacts.IsAir` makes it an air contact, **and its own side's air defence can be cued at a helicopter parked on a carrier** — which is exactly
+the bug CE-14005 set out to kill.
+
+📐 **CE-14005's rail passes only because it places the airframe at `z = deck` — agl 0.** ⇒ the 1 m clearance is never stressed by it.
+
+### 35.2 🔴 Why the obvious fix is WRONG — measured
+
+⛔ **Do NOT give that arm `GearClearanceM` (5 m).** 📐 `LocomotionClass.Rotorcraft` is documented as *"A helicopter, **a quadcopter**"* — **one class
+for both**. ⇒ a drone **hovering still at 4 m** would read as **on the ground** and stop being an air contact: **air defence would go blind to
+hovering drones.** 🔒 That is a worse defect than the one being fixed, and it would have shipped as a one-line change.
+
+### 35.3 ⭐ The direction that is actually right
+
+⭐ The arm needs the airframe's **OWN resting height**, not a constant — the motion model already derives one from gear geometry
+(`RotorcraftModel.RestOn`, `BodyGeometry`), which is why the landed aircraft sits at 1.75 and a quadcopter would sit at ~0.
+⇒ **CE-14027 stays OPEN with this measurement attached**, and ⛔ **CE-14028's "unify on one constant" is withdrawn by the same finding** — the
+question is not which constant, it is that a constant cannot answer it.
