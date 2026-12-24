@@ -159,6 +159,16 @@ public sealed class RecastNavmeshBaker
     /// </summary>
     public ITileTriangles? InfantryExtra { get; init; }
 
+    /// <summary>
+    /// ⭐ <c>CE-3829</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R5, §4 ①) — when set, <see cref="Bake(ITileTriangles, NavLayerMask, IReadOnlyList{NavDoorways.Volume}?, IReadOnlyList{Area}?)"/>
+    /// bakes ONLY the tiles whose widest reach meets one of these rectangles (engine XY) and assembles no mesh: the tiles come back in <see cref="LastOnlyTiles"/> — the hull carve's copy-on-write
+    /// re-bakes its touched tiles this way (every other tile is copied from the previous snapshot, <see cref="NavmeshCut"/>).
+    /// </summary>
+    public IReadOnlyList<(System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)>? OnlyWhere { get; init; }
+
+    /// <summary>⭐ CE-3829 — the tiles an <see cref="OnlyWhere"/> bake made: (layer, absolute tile x, z, data; null = empty now).</summary>
+    public IReadOnlyList<(NavLayerMask Layer, int Ax, int Az, DtMeshData? Data)> LastOnlyTiles { get; private set; } = Array.Empty<(NavLayerMask, int, int, DtMeshData?)>();
+
     /// <summary>How far past a tile a fine area still makes it fine (m) — a door in a wall ON a tile edge is fine on both sides.</summary>
     public const float FineMarginMetres = 1f;
 
@@ -384,6 +394,14 @@ public sealed class RecastNavmeshBaker
             }
         });
 
+        bool MeetsAny(IReadOnlyList<(System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> rects, int ax, int az, float r)
+        {
+            float x0 = ax * TileMetres - r, z0 = az * TileMetres - r, x1 = (ax + 1) * TileMetres + r, z1 = (az + 1) * TileMetres + r;
+            foreach (var (mn, mx) in rects)
+                if (mn.X <= x1 && mx.X >= x0 && mn.Y <= z1 && mx.Y >= z0) return true;
+            return false;
+        }
+
         bool MeetsDirty(int ax, int az, float r)
         {
             float x0 = ax * TileMetres - r, z0 = az * TileMetres - r, x1 = (ax + 1) * TileMetres + r, z1 = (az + 1) * TileMetres + r;
@@ -423,6 +441,7 @@ public sealed class RecastNavmeshBaker
             int tx = ti % tilesX, tz = ti / tilesX;
             int ax = firstX + tx, az = firstZ + tz;
             Fdp.Core.LoadProgress.Report();   // ⭐ CE-2417 — the load advances (docs/DESIGN_Cluster_Load_Phase.md §12)
+            if (OnlyWhere != null && !MeetsAny(OnlyWhere, ax, az, reach)) return;   // ⭐ CE-3829 — a carve refresh bakes only the tiles its hulls reach
             if (useDirty && !MeetsDirty(ax, az, reach) && TryReuse(ti, ax, az)) return;
             long g0 = System.Diagnostics.Stopwatch.GetTimestamp();
             bool anyTriangles = TileTriangles(source, ax, az, firstX, firstZ, tilesX, tilesZ, margin, out var tv, out var tidx);
@@ -500,6 +519,20 @@ public sealed class RecastNavmeshBaker
         }
 
         long parallelTicks = System.Diagnostics.Stopwatch.GetTimestamp() - parallelStart;
+        if (OnlyWhere != null)
+        {
+            // ⭐ CE-3829 — the carve's tiles, no mesh assembled: (layer, ax, az) → data (null = the tile is now empty)
+            var only = new List<(NavLayerMask Layer, int Ax, int Az, DtMeshData? Data)>();
+            for (int ti = 0; ti < tilesX * tilesZ; ti++)
+            {
+                int ax = firstX + ti % tilesX, az = firstZ + ti / tilesX;
+                if (!MeetsAny(OnlyWhere, ax, az, reach)) continue;
+                for (int li = 0; li < layers.Count; li++) only.Add((layers[li], ax, az, baked[ti, li]));
+            }
+            LastOnlyTiles = only;
+            LastStats = new BakeStats(only.Count, 0, nBaked, fromCache, sw.ElapsedMilliseconds);
+            return result;
+        }
         // the work in the old order (layer, then row-major tiles) for Assemble
         var work = new List<(NavLayerMask Layer, int Tx, int Tz, bool Fine)>();
         var tiles = new List<DtMeshData?>();

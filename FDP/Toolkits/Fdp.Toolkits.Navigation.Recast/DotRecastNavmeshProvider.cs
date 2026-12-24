@@ -48,6 +48,9 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
     /// Generous enough to snap a point slightly above the mesh surface.
     /// </summary>
     private static readonly RcVec3f SearchExtents = new(2f, 4f, 2f);
+    // ⭐ CE-3829 — "is the goal ON a hull": the hull polygon under it, within this box and this far across (m)
+    private static readonly RcVec3f GoalHullExtents = new(1f, 4f, 1f);
+    private const float GoalOnHullM = 0.5f;
 
 
     // ── Per-layer state ──────────────────────────────────────────────────────
@@ -153,6 +156,17 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
             }
             var shared = Volatile.Read(ref _byWoodsFactor[q]) ?? MakeWoodsFactorFilter(q, layerMask);
             return doors == null ? shared : _workingByWoodsFactor[q]!.Value!.JudgeBy(doors, side);
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-3829 (R5) — the filter for a query that MAY SWIM and whose goal lies ON a cut hull: <see cref="FilterFor(DoorStates?, uint)"/>'s, as this thread's working copy, with
+        /// <paramref name="hull"/>'s cut open (<see cref="DoorAwareQueryFilter.BoardHull"/>). Allocation-free after the combination's first ask.
+        /// </summary>
+        public DoorAwareQueryFilter BoardingFilter(DoorStates? doors, uint layerMask, int hull)
+        {
+            int links = NavLayerSelection.LinkFlagsOf(layerMask) | WaterBit;
+            if (Volatile.Read(ref _byLinks[links]) == null) MakeLinksFilter(links);
+            return _workingByLinks[links]!.Value!.JudgeBy(doors, NavLayerSelection.SidePlus1Of(layerMask)).BoardHull(hull);
         }
 
         // ⚠ its own method: a lambda capturing a local of FilterFor would allocate its closure on EVERY call (C# hoists it to the method scope) —
@@ -308,6 +322,43 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
     public DotRecastNavmeshProvider(IReadOnlyDictionary<NavLayerMask, DtNavMesh> meshes, Fdp.Toolkit.Terrain.TerrainWorld world,
         IReadOnlyList<NavDoorways.Volume> doorways)
         => _snapshot = new Snapshot(DoorAwareLayers(meshes, world, doorways), 1);
+
+    /// <summary>
+    /// ⭐⭐ CE-3829 (📄 DESIGN_Swimmers_On_The_Navmesh §1 R5, §4 ①) — a provider equal to <paramref name="from"/> but for ONE layer: <paramref name="layer"/> answers from
+    /// <paramref name="mesh"/> (the hull carve's copy-on-write mesh), its doorways and minefields mapped as a bake maps them, and its hull polygons → hulls (<see cref="NavDoorways.HullPolys"/>).
+    /// Every other layer's state is SHARED with <paramref name="from"/> (immutable: R-218). <paramref name="from"/> is left exactly as it was. ⚠ The under-fire cost builder of the new mesh is
+    /// registered by <see cref="RegisterUnderFire"/> — on the frame thread, when it is published (UnderFireSight runs in the serial pre-pass).
+    /// </summary>
+    internal DotRecastNavmeshProvider(DotRecastNavmeshProvider from, NavLayerMask layer, DtNavMesh mesh, Fdp.Toolkit.Terrain.TerrainWorld world,
+        IReadOnlyList<NavDoorways.Volume> doorways, IReadOnlyList<NavDoorways.Volume> hulls, IReadOnlyDictionary<long, ulong> tileKeys)
+    {
+        var old = from.Current;
+        var layers = new Dictionary<NavLayerMask, LayerState>(old.Layers.Count);
+        foreach (var kv in old.Layers) layers[kv.Key] = kv.Value;
+        var doorPolys = NavDoorways.DoorPolys(mesh, doorways);
+        var filter = new DoorAwareQueryFilter(doorPolys, DoorStates.Authored(world), canOpenDoors: layer == NavLayerMask.Infantry,
+            NavDoorways.MinefieldPolys(mesh, world), NavDoorways.CountArea(mesh, NavDoorways.TrenchArea)).WithHulls(NavDoorways.HullPolys(mesh, hulls));
+        layers[layer] = new LayerState(mesh, filter);
+        _snapshot = new Snapshot(layers, unchecked(old.Version + 1));
+        TileMetres = from.TileMetres;
+        TileKeys = tileKeys;
+        _carved = (layer, doorPolys, world);
+    }
+
+    private readonly (NavLayerMask Layer, IReadOnlyDictionary<long, int> DoorPolys, Fdp.Toolkit.Terrain.TerrainWorld World)? _carved;
+
+    /// <summary>⭐ CE-3829 — registers the carved layer's under-fire cost builder (the bake's <c>DoorAwareLayers</c> step), on the frame thread when this provider is published.</summary>
+    internal void RegisterUnderFire()
+    {
+        if (_carved is not { } c || !Current.Layers.TryGetValue(c.Layer, out var ls)) return;
+        Fdp.Toolkit.Terrain.UnderFireSight.RegisterCostBuilder(c.World, c.Layer, new UnderFirePolyMap(ls.NavMesh, c.DoorPolys));
+    }
+
+    /// <summary>⭐ CE-3829 — the Detour mesh of <paramref name="layer"/> in the published snapshot (the hull carve copies its tiles), or null.</summary>
+    internal DtNavMesh? MeshOf(NavLayerMask layer) => Current.Layers.TryGetValue(layer, out var ls) ? ls.NavMesh : null;
+
+    /// <summary>⭐ CE-3829 — how many hull polygons <paramref name="layer"/>'s filter knows (a rail reads it).</summary>
+    public int HullPolyCount(NavLayerMask layer) => Current.Layers.TryGetValue(layer, out var ls) ? ls.Filter.HullPolyCount : 0;
 
     private static Dictionary<NavLayerMask, LayerState> DoorAwareLayers(IReadOnlyDictionary<NavLayerMask, DtNavMesh> meshes,
         Fdp.Toolkit.Terrain.TerrainWorld world, IReadOnlyList<NavDoorways.Volume> doorways)
@@ -745,6 +796,21 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
             // Find start and end polys.
             var startStatus = FindNearestPoly(ls.Query, startPos, filter, out long startRef, out _);
             var endStatus   = FindNearestPoly(ls.Query, endPos,   filter, out long endRef,   out _);
+            // ⭐⭐ CE-3829 (R5) — a goal ON a cut hull (its side, a ladder, the deck over the water): this query boards THAT hull — its cut opens for it alone, at a price that keeps the route
+            //   round the hull to the nearest way in (DESIGN_Swimmers_On_The_Navmesh §1 R5: "that request's filter ignores its own goal's cut")
+            if (ls.Filter.HullPolyCount > 0 && NavLayerSelection.MaySwim(layerMask))
+            {
+                var any = ls.BoardingFilter(doors, (uint)layerMask, DoorAwareQueryFilter.AnyHull);
+                FindNearestPoly(ls.Query, endPos, GoalHullExtents, any, out long goalRef, out RcVec3f goalPt);
+                int hull = goalRef != 0 ? any.HullOf(goalRef) : -1;
+                if (hull >= 0 && MathF.Abs(goalPt.X - endPos.X) + MathF.Abs(goalPt.Z - endPos.Z) < GoalOnHullM)
+                {
+                    filter = ls.BoardingFilter(doors, (uint)layerMask, hull);
+                    startStatus = FindNearestPoly(ls.Query, startPos, filter, out startRef, out _);
+                    endStatus = FindNearestPoly(ls.Query, endPos, filter, out endRef, out _);
+                }
+                else any.BoardHull(-1);
+            }
 
             if (startStatus.Failed() || startRef == 0) continue;
             if (endStatus.Failed()   || endRef   == 0) continue;
