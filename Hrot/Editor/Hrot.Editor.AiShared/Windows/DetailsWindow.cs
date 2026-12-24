@@ -19,6 +19,23 @@ namespace Hrot.Editor.AiShared.Windows;
 /// this shell's own decision — which view is chosen, the whole offer set, the empty-state reason, the
 /// toolbar affordances' visibility, and the resolved context's summary — is captured whole.</para>
 /// </summary>
+/// <summary>
+/// ⭐⭐ CE-18010 (docs/DESIGN_Simulated_User_Input.md §7.2a) — one Details tab as last drawn: which view it chooses, and WHERE it is.
+/// <para>📌 Why: an ImGui tab responds to a CLICK, not to a nav activation, so <c>POST /ui/imgui/activate</c> cannot switch a Details
+/// view (measured on the T8a walk: activating <i>Crew &amp; cargo</i> answers ok and the view does not change). Without the rectangle a
+/// walker cannot reach any tabbed form — and the carrier's <i>Crew &amp; cargo</i> form is where <i>Put aboard…</i> lives.</para>
+/// </summary>
+/// <param name="ViewId">The view this tab chooses (<c>form.crew</c>, <c>orders</c> …).</param>
+/// <param name="Title">What a person reads on the tab.</param>
+/// <param name="Selected">Whether it is the shown one.</param>
+/// <param name="Enabled">False for a greyed tab (its reason is in <c>GreyedViews</c>).</param>
+/// <param name="X">Left edge in window pixels.</param>
+/// <param name="Y">Top edge.</param>
+/// <param name="X2">Right edge.</param>
+/// <param name="Y2">Bottom edge.</param>
+public readonly record struct DetailsTabRect(string ViewId, string Title, bool Selected, bool Enabled,
+    float X, float Y, float X2, float Y2);
+
 public sealed record DetailsWindowPanelViewModel(
     string PanelId,
     string PanelKind,
@@ -35,7 +52,8 @@ public sealed record DetailsWindowPanelViewModel(
     int SelectionCount,
     int EntityCount,
     string Layout = "Tabs",
-    IReadOnlyList<string>? GreyedViews = null) : IPanelViewModel   // ⭐ B-11 A7 — "viewId: reason" of each tab shown greyed
+    IReadOnlyList<string>? GreyedViews = null,
+    IReadOnlyList<DetailsTabRect>? Tabs = null) : IPanelViewModel   // ⭐ B-11 A7 — "viewId: reason" of each tab shown greyed; ⭐ CE-18010 — where each tab IS
 {
     /// <inheritdoc/>
     public JsonNode Dump() => PanelDump.Of(this);
@@ -439,7 +457,8 @@ public sealed class DetailsWindow
             ctx.Mode.ToString(), ctx.Focus.ToString(),
             ctx.Selection.Count, ctx.Entities.Count,
             Layout.ToString(),
-            GreyedOf(frame.Choice));
+            GreyedOf(frame.Choice),
+            _tabRects.Count > 0 ? _tabRects.ToArray() : null);   // ⭐ CE-18010 — a snapshot: the live list is rebuilt next frame
 
         if (PanelSnapshot.CaptureEnabled) PanelSnapshot.Register(vm);
         return vm;
@@ -675,8 +694,23 @@ public sealed class DetailsWindow
     /// <para>⛔ The radio buttons' "click the active one to clear the pick" is gone — a tab does not toggle; the <c>Rank</c> default
     /// still returns when the pick stops applying (unchanged).</para>
     /// </summary>
+    /// <summary>⭐ CE-18010 — the tabs as last drawn, rebuilt each frame (⛔ no per-frame allocation: the list is reused).</summary>
+    private readonly List<DetailsTabRect> _tabRects = new();
+
+    /// <summary>⭐ CE-18010 — the tabs of the last drawn frame; empty when none were drawn.</summary>
+    public IReadOnlyList<DetailsTabRect> TabRects => _tabRects;
+
+    /// <summary>⭐ CE-18010 — records the tab just submitted, with the rectangle ImGui gave it.</summary>
+    private void RecordTab(string viewId, string title, bool selected, bool enabled)
+    {
+        var min = ImGuiNET.ImGui.GetItemRectMin();
+        var max = ImGuiNET.ImGui.GetItemRectMax();
+        _tabRects.Add(new DetailsTabRect(viewId, title, selected, enabled, min.X, min.Y, max.X, max.Y));
+    }
+
     private void DrawTabs(in DetailsFrame frame)
     {
+        _tabRects.Clear();   // ⭐ CE-18010 — rebuilt from what is actually submitted this frame
         var chosen = frame.Choice.View!;
         bool push = _revealViewId != null || !string.Equals(_shownTabId, chosen.Id, StringComparison.Ordinal);
         _revealViewId = null;
@@ -689,7 +723,9 @@ public sealed class DetailsWindow
             foreach (var d in frame.Choice.Offered)
             {
                 var flags = push && ReferenceEquals(d, chosen) ? ImGuiNET.ImGuiTabItemFlags.SetSelected : ImGuiNET.ImGuiTabItemFlags.None;
-                if (NodeEditor.Core.Widgets.IconTab.Begin(d.Id, d.Title, TabIconOf(d.Title), flags))   // ⭐ U-2/CE-4286: the ONE no-close-box tab (icons per the Details forms design, later)
+                bool open = NodeEditor.Core.Widgets.IconTab.Begin(d.Id, d.Title, TabIconOf(d.Title), flags);   // ⭐ U-2/CE-4286: the ONE no-close-box tab (icons per the Details forms design, later)
+                RecordTab(d.Id, d.Title, selected: open, enabled: true);   // ⭐ CE-18010 — where the tab is, so a walker can CLICK it (a tab ignores a nav activation)
+                if (open)
                 {
                     shown = d;
                     ImGuiNET.ImGui.EndTabItem();
@@ -701,7 +737,9 @@ public sealed class DetailsWindow
                 for (int g = 0; g < greyed.Count; g++)
                 {
                     ImGuiNET.ImGui.BeginDisabled(true);
-                    if (NodeEditor.Core.Widgets.IconTab.Begin(greyed[g].View.Id, greyed[g].View.Title, TabIconOf(greyed[g].View.Title), ImGuiNET.ImGuiTabItemFlags.None))
+                    bool gOpen = NodeEditor.Core.Widgets.IconTab.Begin(greyed[g].View.Id, greyed[g].View.Title, TabIconOf(greyed[g].View.Title), ImGuiNET.ImGuiTabItemFlags.None);
+                    RecordTab(greyed[g].View.Id, greyed[g].View.Title, selected: gOpen, enabled: false);   // ⭐ CE-18010 — a greyed tab is published too, so "it is there but refuses" is visible
+                    if (gOpen)
                         ImGuiNET.ImGui.EndTabItem();
                     ImGuiNET.ImGui.EndDisabled();
                     if (ImGuiNET.ImGui.IsItemHovered(ImGuiNET.ImGuiHoveredFlags.AllowWhenDisabled)) ImGuiNET.ImGui.SetTooltip(greyed[g].Reason);
