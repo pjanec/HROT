@@ -19,6 +19,10 @@ public static class ShoreLinks
     public const float SpacingM = 5f;
     /// <summary>The infantry layer's climb (m, <c>RecastNavmeshBaker</c>'s infantry <c>MaxStepHeight</c>): a bank no higher above the water is walked out of, no link needed.</summary>
     public const float InfantryStepM = 0.4f;
+    /// <summary>⭐ The step at the water's edge above which a bank needs a link (m): the infantry step plus a voxel's margin (Recast quantises heights to 0.2 m — a 0.4 m edge is walked).</summary>
+    public const float SteepStepM = InfantryStepM + 0.1f;
+    /// <summary>How far outside the polygon's edge the step is read (m).</summary>
+    public const float EdgeProbeM = 0.1f;
     /// <summary>⭐ The highest bank a swimmer hauls himself up without a ladder (m above the water) — and the highest a man drops in from. A design value (a 2 m quay apron: yes; a cliff: no).</summary>
     public const float MaxClimbM = 2.5f;
     /// <summary>How far past the edge, beyond one ground cell, each end lies (m): clear of the mesh's 0.3 m erosion at the wall.</summary>
@@ -64,8 +68,12 @@ public static class ShoreLinks
                     if (water.At(dry) != null || water.At(wet) != s || !band.Contains(wet)) continue;
                     if (!(water.DepthAt(world, wet) > 0f)) continue;   // the water end in the band's water (not its rim)
                     float landZ = world.GroundHeightAt(dry.X, dry.Y);
+                    // the STEP at the water's edge (the land just outside it), never the height a sloping beach reaches a few metres in: 📐 coast's 1 : 25 beach stands 0.4 m at its edge
+                    //   (walked out of — nv-wade-ashore) and 0.5 m where the link would land, and a link there led a boarder of nv-board-and-stand through the craft's wall
+                    var edge = p - inward * EdgeProbeM;
+                    float step = world.GroundHeightAt(edge.X, edge.Y) - level;
                     float rise = landZ - level;
-                    if (rise <= InfantryStepM || rise > MaxClimbM) continue;   // a gentle shore needs none; a cliff is a ladder's
+                    if (step <= SteepStepM || rise > MaxClimbM) continue;   // a shore he walks out of needs none; a cliff is a ladder's
                     list.Add(new JumpLinks.Link(wet.X, level, wet.Y, dry.X, landZ, dry.Y, FirstUserId + list.Count, NavPolyFlags.Shore, OneWay: true));   // OUT: climb up
                     list.Add(new JumpLinks.Link(dry.X, landZ, dry.Y, wet.X, level, wet.Y, FirstUserId + list.Count, NavPolyFlags.Shore, OneWay: true));   // IN: drop down
                 }

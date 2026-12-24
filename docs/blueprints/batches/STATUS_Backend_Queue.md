@@ -179,3 +179,7 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - ✅ small boats closed — the coordinator built them (CE-13178, `77f95a2a13`, `0ccc839a7a`); dropped from my queue.
 - terrain's sparse-terrain seams answered (note + Swimmers §8.2 ⑩ ⑪); vehicle fords (D3) → DECISIONS with a lean. S-5 now waits on terrain's B1 (`WaterRoute`).
 - ⏳ NEXT: **S-2** (shore links).
+
+### `2026-12-24 03:xx` S-2 done
+- ✅ **S-2 DONE** (CE-3826, `cc04086534` … `520f9edb12`): `ShoreLinks` climb-out / drop-in pairs every 5 m where the edge step is > 0.5 m and the land ≤ 2.5 m above the water, flag `Shore` opened by `WithWater()`, crossed as `OverSide`; a swimmer already on the band is planned on the mesh (R7's start half, pulled forward; the bank route kept near vessels until S-3). `nv-quay-climb` PASS; 9 boat / swim scenarios PASS; coast 1 044 links, bake cost not measurable. Filed CE-3827 (terrain: the lagoon island is part of the carved bed, no water edge — unreachable). Two calls in DECISIONS (CE-3826).
+- ⏳ NEXT: **CE-3823** (the factory re-bakes the boats' layers on every bake, regardless of `Layers`).

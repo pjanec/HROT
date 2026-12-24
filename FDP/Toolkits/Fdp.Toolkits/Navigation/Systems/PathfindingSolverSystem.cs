@@ -278,8 +278,11 @@ namespace Fdp.Toolkit.Navigation.Systems
                 // ⭐⭐ CE-3826 (Swimmers R2 / R7) — a swimmer ON the shore band's water (his start lies on the infantry mesh with the water open) is planned on the mesh — the search picks
                 //   his landing (a beach, or a quay by its shore link); the bank leg (CE-3736) stays for a start outside the band, a deck, a vehicle. 📐 Without it nv-quay-climb's swimmer was
                 //   spliced to the quay's foot and stopped at its wall.
+                //   ⛔ Not beside a vessel until S-3 cuts hulls out of the band: the band's water runs on under a hull, and a swimmer planned across it walked through a beached craft's wall
+                //   (📐 nv-board-and-stand R3) — there the bank leg, as before.
                 bool onBand = planMask != mask && _navmesh.ProjectNear(start, OnBandSnapM, out var onMesh, planMask)
-                              && Vector2.Distance(new Vector2(onMesh.X, onMesh.Y), at) <= OnBandSnapM;
+                              && Vector2.Distance(new Vector2(onMesh.X, onMesh.Y), at) <= OnBandSnapM
+                              && !(_doors?.Frames is { Count: > 0 } hulls && Fdp.Toolkit.Terrain.TerrainWorld.NearAFrame(hulls, start, end));
                 if (water.Contains(at) && !onBand && StartsOverWater(in req, water, start)   // ⭐ CE-3824 T2 — a man IN the water, or on a deck he may leave; a vehicle only on a deck
                     && _navmesh.ProjectNear(start, BankSearchM, out var outBank, mask)) { start = outBank; swimOut = true; }
                 // an END in the water: only a man walks / swims in (ordered to swim, or to board a boat) — a vehicle never drives into the water

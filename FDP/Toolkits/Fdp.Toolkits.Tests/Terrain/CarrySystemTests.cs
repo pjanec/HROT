@@ -114,6 +114,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             repo.AddComponent(ship, new FramedBuilding { Template = new FixedString32("cvn65-flight-deck") });
             repo.AddComponent(ship, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
             repo.AddComponent(ship, new NetworkIdentity { Value = 7777 });
+            repo.AddComponent(ship, new SimVelocity());   // ⭐ CE-14018 — she carries a real velocity, so the marker's stillness test is the RELATIVE one
 
             var heli = repo.CreateEntity();
             repo.AddComponent(heli, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
@@ -143,10 +144,16 @@ namespace Fdp.Toolkit.Terrain.Tests
                 var st = repo.GetComponent<SimTransform>(ship);
                 st.Position = st.Position.AsVector3 + v * dt;
                 repo.SetComponent(ship, st);
+                // ⭐⭐ CE-14018 — SHE CARRIES A REAL VELOCITY, and CarrySystem copies it onto what she carries (CarrySystem.cs:196). That is what
+                //   this rail was blind to: with the body's velocity left at zero, FlightGround.OnTheGround's stillness test (against the WORLD,
+                //   0.5 m/s) looked satisfied. In the product it is not — a helicopter carried at 8 m/s IS moving at 8 m/s — so the marker
+                //   un-marked it the moment she got under way and re-marked it once it had fallen behind: it was carried about half the frames.
+                repo.SetComponent(ship, new SimVelocity { Linear = v });
                 carry.Execute(repo, dt);
                 var want = Posed(repo, ship, spot);
                 var got = repo.GetComponent<SimTransform>(heli).Position.AsVector3;
                 Assert.True(Vector3.Distance(want, got) < 0.01f, $"frame {i}: {Vector3.Distance(want, got) * 100f:0.0} cm off her deck");
+                Assert.True(repo.HasComponent<Aboard>(heli), $"frame {i}: she is under way and it stopped being aboard — the CE-14018 oscillation");
             }
             Assert.True(repo.HasComponent<Aboard>(heli));
             Assert.True(repo.GetComponent<SimTransform>(heli).Position.AsVector3.X > 55f, "she carried her 16 m; the old defect left the helicopter at x 40");

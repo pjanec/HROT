@@ -1,0 +1,43 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "coast",
+  "description": "What: CE-3826 (DESIGN_Swimmers_On_The_Navmesh R2, S-2) - coast's QUAY: its wall runs along y 820 (x 1450-1600), the apron 2 m above the sea, 4.5 m of water at its foot, no ladder used. A swimmer 20 m off the wall (1525, 800) is ordered at 2 s onto the quay top (1525, 840). He is in the water, so his move may swim; the band's mesh carries a SHORE LINK every 5 m along the wall (2 m: more than a man's step, less than the 2.5 m he hauls himself up). Judge: (F1) he reaches the quay top; (F2) he gets there by the climb out (the OverSide crossing over the wall's top); (R1) he is never inside the quay's body (north of its face, below its top) - never through the wall. Fail: he stops at the wall's foot (the bank leg to the foot, no link), or passes through it."
+ },
+ "entities": {
+  "c3826001-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     1525.0,
+     800.0,
+     0.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Blue Swimmer",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  }
+ }
+}

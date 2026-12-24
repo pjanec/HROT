@@ -109,11 +109,45 @@ namespace Fdp.Toolkit.Motion
             if (frames is not { Count: > 0 }) { if (repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(e)) repo.RemoveComponent<Fdp.Toolkit.Terrain.Aboard>(e); return; }
             ref readonly var tf = ref repo.GetComponentRO<SimTransform>(e);
             var at = tf.Position.AsVector3;
-            bool down = Fdp.Toolkit.Motion.FlightGround.OnTheGround(repo, e);
+            // ⭐ the body is probed at THE SURFACE UNDER IT, not at its own position: an aircraft's reference point sits on its gear, a UH-60's
+            //   1.75 m above the deck, against a 5 cm floor tolerance (design §13). No body geometry is needed.
             float surface = terrain?.SurfaceZ(at.X, at.Y, at.Z) ?? at.Z;
-            Fdp.Toolkit.Terrain.AboardMarking.Mark(repo, e, down ? frames : null, new System.Numerics.Vector3(at.X, at.Y, surface),
-                RotorcraftModel.YawOf(tf.Rotation), global::CarKinem.Systems.CarKinematicsSystem.AboardFloorTolerance);
+            var restsAt = new System.Numerics.Vector3(at.X, at.Y, surface);
+            const float Tolerance = global::CarKinem.Systems.CarKinematicsSystem.AboardFloorTolerance;
+            int i = Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(frames, restsAt, Tolerance);
+            bool down = i >= 0 && Parked(repo, e, in frames[i], at.Z - surface);
+            Fdp.Toolkit.Terrain.AboardMarking.Mark(repo, e, down ? frames : null, restsAt,
+                RotorcraftModel.YawOf(tf.Rotation), Tolerance);
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14006</c> / <c>CE-14018</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §16) — is this air body PARKED on
+        /// <paramref name="frame"/>'s floor? ⭐ <b>STILLNESS TO BEGIN, PROXIMITY TO STAY</b>: it BECOMES aboard when its own model put it down
+        /// (<c>Airborne</c> 0) or it is within <see cref="FlightGround.GroundClearanceM"/> of that floor and still; it STAYS aboard while it is
+        /// within that height of the SAME frame, however fast the ship is going.
+        /// <para>🔴 Why not <see cref="FlightGround.OnTheGround"/>, which asks this question for the terrain: its stillness test is against the
+        /// WORLD (<see cref="FlightGround.StillMps"/> 0.5 m/s), and a helicopter CARRIED by a ship making 4 m/s moves at 4 m/s in the world ⇒ it
+        /// was un-marked the moment she got under way and re-marked once it had fallen behind — a feedback oscillation that carried it about half
+        /// the frames. 📐 Measured LIVE over the debug API (`nv-carrier-heli-ride`): carrier x 1316.1, helicopter x 1323.8 — their 40 m offset
+        /// down to 7.7 m, and `Aboard` gone. ⛔ Invisible to the unit rail, which moved the frame by hand and left the body's velocity at zero.</para>
+        /// <para>⚠ And a velocity-RELATIVE test does not work either, measured: <c>RotorcraftModel.Hover</c> ZEROES a parked body's velocity every
+        /// frame, so the body always reads 0 against the ship's 4 ⇒ the same oscillation. The body's velocity is bookkeeping; its HEIGHT over the
+        /// deck is the physical fact. ⭐ Stillness still guards the entry, so a helicopter SKIMMING a deck at 10 m/s never becomes aboard and so
+        /// never sticks.</para>
+        /// </summary>
+        private static bool Parked(EntityRepository repo, Entity e, in Fdp.Toolkit.Terrain.FramePose frame, float agl)
+        {
+            if (agl > FlightGround.GroundClearanceM) return false;   // too high off this floor: not on it, and no longer on it
+            if (repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(e)
+                && repo.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(e).Frame.Resolve(repo) == frame.Entity) return true;   // ⭐ it STAYS
+            if (repo.IsComponentTypeRegistered<FlightState>() && repo.HasComponent<FlightState>(e)
+                && repo.GetComponentRO<FlightState>(e).Airborne == 0) return true;   // its model put it down HERE
+            return Velocity(repo, e).Length() < FlightGround.StillMps;   // ⭐ still in the world: it BEGINS aboard
+        }
+
+        private static System.Numerics.Vector3 Velocity(EntityRepository repo, Entity x)
+            => !x.IsNull && repo.IsAlive(x) && repo.IsComponentTypeRegistered<SimVelocity>() && repo.HasComponent<SimVelocity>(x)
+               ? repo.GetComponentRO<SimVelocity>(x).Linear : System.Numerics.Vector3.Zero;
 
         private readonly System.Collections.Generic.List<System.Numerics.Vector3> _indoor = new();
 
