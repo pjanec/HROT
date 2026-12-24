@@ -102,3 +102,13 @@ beneath her, so the drone was excluded by the surface, not the clearance. Moved 
 IT IS ABOUT turns it red, not when it is green.
 ✅ 179/179 rails · `nv-carrier-plane-recovers` 4/4.
 ⏭ Next: the SAILING scenario `nv-carrier-plane-recovers-underway` (SA-R10's moored case now passes), then CE-14010 (§25, measured to two lines).
+
+## `2026-12-24` — ⭐⭐⭐ THE SAILING RECOVERY PASSES: the user's original question is answered by the PRODUCT
+
+✅ **`nv-carrier-plane-recovers-underway` 5/5** — a UH-60 flies home to a carrier UNDER WAY at 4 m/s, recovers onto a deck that has moved several hundred
+metres since its home was authored, lands on one of her DECLARED spots measured IN HER FRAME, and rides her. 🔒 The user asked on `2026-12-23`: *"can an
+aircraft ever land on the carrier which is a moving vehicle carrying a 'portable' runway?"* — it can, and the product shows it.
+⭐ **F3 (she has steamed ≥150 m) is the load-bearing row**: without it the scenario could pass against a moored ship.
+⭐ It passed FIRST TIME, which is SA-R10 paying off rather than luck: the MOORED case had already found and fixed CE-14026, so by the time the deck moved the
+only thing left to test was the movement.
+⏭ Next: CE-14010 (the deck-relative roll, measured to two lines in §25) and CE-14011 (blocked on `DECISIONS_Aero` §1) — the FIXED-WING half; the rotary half is done.

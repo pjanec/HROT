@@ -1330,3 +1330,31 @@ produces it.** ⇒ 🔒 a rail is not finished when it is green — it is finish
 **Gates:** rail `FlightGroundTests.CE14027_APlacedHelicopterOnItsGear_IsOnTheGround_ButAHoveringDroneIsNot`, with a real UH-60 gear fixture.
 🔴 **Both ends red-proved:** flat 1 m ⇒ the parked helicopter fails; flat 5 m ⇒ the hovering drone fails. ✅ **179 / 179** rails ·
 `nv-carrier-plane-recovers` **4 / 4**.
+
+## 37. ⭐⭐⭐ THE SAILING RECOVERY PASSES — the question the user asked, answered by the product *(`2026-12-24`, aero)*
+
+🔒 **The user's question, `2026-12-23`:** *"can an aircraft ever land on the carrier which is a moving vehicle carrying a 'portable' runway?"*
+✅ **`nv-carrier-plane-recovers-underway` — 5 / 5.** A UH-60 flies home to a carrier **under way at 4 m/s**, recovers onto a deck that has moved
+several hundred metres since its home was authored, lands on one of her **declared** spots measured **in her frame**, and is **aboard** her —
+riding her as she steams on.
+
+| the row | what it proves |
+|---|---|
+| **F3** she has steamed **≥ 150 m** | ⛔ **without it the whole scenario could pass against a moored ship** — the row that makes this the MOVING case and not a repeat of §33's |
+| **F1 / F2** aboard her, on a declared spot in HER frame | CE-14013 (a deck's own parking), CE-14024 (the claim kept frame-local), CE-14025 (its home tracks her) |
+| **R1** never below her deck | CE-14004 / CE-14005 — the surface is her deck, not the sea 19.54 m below |
+
+⭐ **It passed FIRST TIME** — and that is the SA-R10 argument paying off, not luck: the moored case (§33) had already found and fixed CE-14026, and
+the frame-local chain had been built against rails that pinned exactly what a tolerant match could not do (§27.2 → §29). ⇒ by the time the deck
+moved, the only thing left to test WAS the movement.
+
+### 37.1 The programme's record on scenarios, kept honest
+
+| scenario | found |
+|---|---|
+| `nv-carrier-heli-land` / `-launch` / `-ride` | CE-14018 (a carried helicopter oscillated off the deck), CE-14020 (a ground move flew an aircraft into the sea) |
+| `nv-carrier-plane-recovers` (moored) | 🔴 **CE-14026** — a parked aircraft was never `Aboard` her, with every rail green |
+| `nv-carrier-plane-recovers-underway` | ✅ nothing — because the moored one had already paid for it |
+
+⇒ 🔒 **R-4277 restated from this programme's own evidence: a feature is not done when its rails are green. It is done when its scenarios pass —
+and the cheap moored case first (SA-R10) is what makes the expensive moving one pass at once.**
