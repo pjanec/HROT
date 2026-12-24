@@ -15,6 +15,88 @@ namespace Fdp.Toolkit.Navigation.Recast;
 /// </summary>
 public static class NavDoorways
 {
+    /// <summary>⭐ <c>CE-5096</c> — one crossing-link polygon: the length of the road it stands for and the bridges that carry it.</summary>
+    public readonly record struct CrossingPoly(float Road, string[] Bridges);
+
+    /// <summary>⭐ <c>CE-5096</c> — the mesh's crossing-link polygons → their road, by each connection's user id (the door pattern: a map beside the mesh,
+    /// nothing written into it).</summary>
+    public static IReadOnlyDictionary<long, CrossingPoly> CrossingPolys(DtNavMesh mesh, IReadOnlyList<Fdp.Toolkit.Navigation.CrossingLinks.Crossing> crossings)
+    {
+        var map = new Dictionary<long, CrossingPoly>();
+        for (int t = 0; t < mesh.GetMaxTiles(); t++)
+        {
+            var tile = mesh.GetTile(t);
+            if (tile?.data?.offMeshCons == null) continue;
+            long baseRef = mesh.GetPolyRefBase(tile);
+            for (int i = 0; i < tile.data.header.offMeshConCount; i++)
+            {
+                int c = tile.data.offMeshCons[i].userId - Fdp.Toolkit.Navigation.CrossingLinks.FirstUserId;
+                if ((uint)c < (uint)crossings.Count) map[baseRef | (long)(tile.data.header.offMeshBase + i)] = new CrossingPoly(crossings[c].Length, crossings[c].Bridges);
+            }
+        }
+        return map;
+    }
+
+    /// <summary>⭐ <c>CE-5096</c> (B5 ④, G9) — the area of a BUILT-UP block on the outer mesh: the filter prices it as a wood (infantry a little, a tracked vehicle
+    /// a lot) and closes it to a wheeled vehicle. ⛔ Not 9 as first designed (the shallows took it); 16…35 are the vehicles' water.</summary>
+    public const int BuiltUpArea = 36;
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-5096</c> (sparse terrain B5 ④, §16 "Areas") — the outer mesh's area volumes, in marking order (Recast keeps the last): the WOODS, the BUILT-UP areas,
+    /// then the STREETS — every road's corridor, reaching one outer cell each side of its line, reopened as plain ground, so a town is closed to wheels between
+    /// its houses and open along its streets. A road is stamped only where it can meet a wood or a town.
+    /// </summary>
+    public static IReadOnlyList<Volume> OuterAreas(TerrainWorld world, float cell)
+    {
+        if (world.Outer is not { } outer) return Array.Empty<Volume>();
+        float lo = outer.Grid.MinZ - 2f, hi = outer.Grid.MaxZ + 2f;
+        var list = new List<Volume>(Woods(world, lo, hi));
+        foreach (var ring in outer.BuiltUp ?? Array.Empty<Vector2[]>())
+        {
+            var t = PolygonMath.Triangulate(ring);
+            for (int i = 0; i + 2 < t.Length; i += 3)
+            {
+                Vector2 a = ring[t[i]], b = ring[t[i + 1]], c = ring[t[i + 2]];
+                list.Add(new Volume(-1, new[] { a.X, lo, a.Y, b.X, lo, b.Y, c.X, lo, c.Y }, lo, hi) { Area = BuiltUpArea });
+            }
+        }
+        if (list.Count == 0 || outer.Roads == null) return list;
+        var boxes = new (Vector2 Min, Vector2 Max)[list.Count];
+        for (int i = 0; i < boxes.Length; i++)
+        {
+            var v = list[i].Verts;
+            Vector2 mn = new(float.MaxValue), mx = new(float.MinValue);
+            for (int k = 0; k + 2 < v.Length; k += 3) { var p = new Vector2(v[k], v[k + 2]); mn = Vector2.Min(mn, p); mx = Vector2.Max(mx, p); }
+            boxes[i] = (mn, mx);
+        }
+        float half = cell;
+        foreach (var chain in outer.Roads)
+        {
+            var road = chain.Line;
+            int from = 0;
+            for (int i = 1; i < road.Length; i++)
+            {
+                // the straight run from road[from]: it goes on while the next point stays on it
+                if (i + 1 < road.Length)
+                {
+                    var run = Vector2.Normalize(road[i] - road[from]); var next = Vector2.Normalize(road[i + 1] - road[i]);
+                    if (Vector2.Dot(run, next) > 0.9999f) continue;
+                }
+                Vector2 a = road[from], b = road[i];
+                from = i;
+                if (a == b) continue;
+                Vector2 lower = Vector2.Min(a, b) - new Vector2(half), upper = Vector2.Max(a, b) + new Vector2(half);
+                bool near = false;
+                foreach (var (mn, mx) in boxes) if (lower.X <= mx.X && upper.X >= mn.X && lower.Y <= mx.Y && upper.Y >= mn.Y) { near = true; break; }
+                if (!near) continue;
+                var d = Vector2.Normalize(b - a) * half; var n = new Vector2(-d.Y, d.X);
+                Vector2 p0 = a - d + n, p1 = b + d + n, p2 = b + d - n, p3 = a - d - n;
+                list.Add(new Volume(-1, new[] { p0.X, lo, p0.Y, p1.X, lo, p1.Y, p2.X, lo, p2.Y, p3.X, lo, p3.Y }, lo, hi) { Area = GroundArea });
+            }
+        }
+        return list;
+    }
+
     /// <summary>The Recast area id of a doorway's polygons (the ordinary walkable area is 63).</summary>
     public const int DoorArea = 2;
 
@@ -48,8 +130,14 @@ public static class NavDoorways
     /// coordinates, spanning the ground's whole height range: the bake marks their spans <see cref="WoodsArea"/>.</summary>
     public static IReadOnlyList<Volume> Woods(TerrainWorld world)
     {
+        var (zMin, zMax) = world.GroundZRange();   // ⭐ CE-5094 — every inset
+        return Woods(world, zMin - 2f, zMax + 2f);
+    }
+
+    /// <summary>⭐ <c>CE-5096</c> — the woods' volumes between <paramref name="lo"/> and <paramref name="hi"/> (the outer mesh's own height range).</summary>
+    public static IReadOnlyList<Volume> Woods(TerrainWorld world, float lo, float hi)
+    {
         var list = new List<Volume>();
-        var (zMin, zMax) = world.GroundZRange(); float lo = zMin - 2f, hi = zMax + 2f;   // ⭐ CE-5094 — every inset
         foreach (var s in world.Surfaces)
         {
             if (s.Type != TerrainSurfaceType.Forest) continue;
@@ -667,16 +755,20 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
     }
 
     /// <summary>⭐ CE-4369 — the same doorways and doors, priced for another mover's woods cost.</summary>
-    public DoorAwareQueryFilter WithWoodsCost(float woodsCost) => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, woodsCost, _linkFlags, _mines, _trenchPolys, _water, _hulls, _fordBand);
+    public DoorAwareQueryFilter WithWoodsCost(float woodsCost) => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, woodsCost, _linkFlags, _mines, _trenchPolys, _water, _hulls, _fordBand) { CrossingMap = CrossingMap };
 
     /// <summary>⭐ CE-4623 AB-6 — the same filter for a JUMPER: the navmesh's off-mesh jump links are open to it. ⭐ CE-3824 — ADDED to the families this filter already opens (the link flags are a SET; ⛔ was overwritten).</summary>
-    public DoorAwareQueryFilter WithJump() => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, linkFlags: _linkFlags | Fdp.Toolkit.Navigation.NavPolyFlags.Jump, _mines, _trenchPolys, _water, _hulls, _fordBand);
+    public DoorAwareQueryFilter WithJump() => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, linkFlags: _linkFlags | Fdp.Toolkit.Navigation.NavPolyFlags.Jump, _mines, _trenchPolys, _water, _hulls, _fordBand) { CrossingMap = CrossingMap };
 
     /// <summary>⭐ <c>CE-3721</c> — the same filter with the off-mesh link families <paramref name="linkFlags"/> OPEN (any of Jump, Climb, Ladder — a man allowed to climb takes ladders too). ⭐ CE-3824 — added to the set already open.</summary>
-    public DoorAwareQueryFilter WithLinks(int linkFlags) => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, linkFlags: _linkFlags | linkFlags, _mines, _trenchPolys, _water, _hulls, _fordBand);
+    public DoorAwareQueryFilter WithLinks(int linkFlags) => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, linkFlags: _linkFlags | linkFlags, _mines, _trenchPolys, _water, _hulls, _fordBand) { CrossingMap = CrossingMap };
+
+    /// <summary>⭐ <c>CE-5096</c> — ⏳ D3's SEAM: the same filter with the FORD links open (<see cref="Fdp.Toolkit.Navigation.NavPolyFlags.Ford"/>). ⛔ Nothing calls it
+    /// yet: backend's swim / ford capability (R-3132) decides which mover gets it.</summary>
+    public DoorAwareQueryFilter WithFords() => WithLinks(Fdp.Toolkit.Navigation.NavPolyFlags.Ford);
 
     /// <summary>⭐ CE-13037 (V-2, VT-3) — the same filter for a mover ALLOWED TO CLIMB (the <c>ClimbModifier</c> on its layer mask): the navmesh's climb links over earthwork edges are open to it; closed to everyone else. ⭐ CE-3824 — added to the set already open.</summary>
-    public DoorAwareQueryFilter WithClimb() => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, linkFlags: _linkFlags | Fdp.Toolkit.Navigation.NavPolyFlags.Climb, _mines, _trenchPolys, _water, _hulls, _fordBand);
+    public DoorAwareQueryFilter WithClimb() => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, linkFlags: _linkFlags | Fdp.Toolkit.Navigation.NavPolyFlags.Climb, _mines, _trenchPolys, _water, _hulls, _fordBand) { CrossingMap = CrossingMap };
 
     /// <summary>
     /// ⭐⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R3) — the same filter for a move that MAY SWIM (<see cref="Fdp.Toolkit.Navigation.NavLayerSelection.WaterModifier"/>):
@@ -684,7 +776,7 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
     /// (<see cref="NavDoorways.WaterCostFactor"/>). Its OWN include field — it composes with <see cref="WithClimb"/> / <see cref="WithJump"/> / <see cref="WithLinks"/>. Every other filter
     /// (EQS, placement, cover, <c>KeepAboard</c>, a mission-plan move) keeps the water closed.
     /// </summary>
-    public DoorAwareQueryFilter WithWater() => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, _linkFlags, _mines, _trenchPolys, water: true, _hulls, _fordBand);
+    public DoorAwareQueryFilter WithWater() => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, _linkFlags, _mines, _trenchPolys, water: true, _hulls, _fordBand) { CrossingMap = CrossingMap };
 
     private readonly bool _water;   // ⭐ CE-3824 — the band's water and the shore links are open to this filter
 
@@ -694,7 +786,7 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
     /// a brook by depth alone, a ford by depth AND the order (this filter's <see cref="WithWater"/>), deep water to a floater — priced by <see cref="Fdp.Toolkit.Navigation.WaterCrossing.CostOf"/>.
     /// Every filter not made this way (EQS, placement, cover, CornerRounding, the default) keeps them CLOSED.
     /// </summary>
-    public DoorAwareQueryFilter WithFording(int band) => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, _linkFlags, _mines, _trenchPolys, _water, _hulls, band);
+    public DoorAwareQueryFilter WithFording(int band) => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, _linkFlags, _mines, _trenchPolys, _water, _hulls, band) { CrossingMap = CrossingMap };
 
     private readonly int _fordBand;   // ⭐ CE-3842 — the vehicle's water band (0 = the vehicle layer's water is closed)
 
@@ -716,7 +808,7 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
     public const int AnyHull = int.MaxValue;
 
     /// <summary>⭐ CE-3829 — the same filter knowing the mesh's hull polygons (<see cref="NavDoorways.HullPolys"/>).</summary>
-    public DoorAwareQueryFilter WithHulls(IReadOnlyDictionary<long, int> hulls) => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, _linkFlags, _mines, _trenchPolys, _water, hulls, _fordBand);
+    public DoorAwareQueryFilter WithHulls(IReadOnlyDictionary<long, int> hulls) => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, _linkFlags, _mines, _trenchPolys, _water, hulls, _fordBand) { CrossingMap = CrossingMap };
 
     /// <summary>⭐ CE-3829 — how many hull polygons this filter knows (a rail reads it).</summary>
     public int HullPolyCount => _hulls.Count;
@@ -740,11 +832,11 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
 
     /// <summary>The same doorway polygons and agent class, judged by <paramref name="doors"/> instead. ⚠ Allocates — a per-query
     /// caller uses a <see cref="WorkingCopy"/> (R-220).</summary>
-    public DoorAwareQueryFilter With(DoorStates? doors) => ReferenceEquals(doors, _doors) ? this : new(_doorPolys, doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, _linkFlags, _mines, _trenchPolys, _water, _hulls, _fordBand);
+    public DoorAwareQueryFilter With(DoorStates? doors) => ReferenceEquals(doors, _doors) ? this : new(_doorPolys, doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, _linkFlags, _mines, _trenchPolys, _water, _hulls, _fordBand) { CrossingMap = CrossingMap };
 
     /// <summary>⭐ R-220 — a copy whose doors one THREAD re-points per query (<see cref="JudgeBy"/>): the provider keeps one per
     /// thread and layer, so a query judged by its caller's doors allocates nothing.</summary>
-    public DoorAwareQueryFilter WorkingCopy() => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: true, _woodsCost, _linkFlags, _mines, _trenchPolys, _water, _hulls, _fordBand);
+    public DoorAwareQueryFilter WorkingCopy() => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: true, _woodsCost, _linkFlags, _mines, _trenchPolys, _water, _hulls, _fordBand) { CrossingMap = CrossingMap };
 
     /// <summary>⭐ R-220 — judge by <paramref name="doors"/> from now on (no side: no minefield knowledge applied). Only on a <see cref="WorkingCopy"/>, owned by one thread.</summary>
     public DoorAwareQueryFilter JudgeBy(DoorStates? doors) => JudgeBy(doors, 0);
@@ -786,15 +878,26 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
     /// <summary>How many doorway polygons this filter knows.</summary>
     public int DoorPolyCount => _doorPolys.Count;
 
+    /// <summary>⭐ <c>CE-5096</c> — the crossing links of this mesh by polygon (<see cref="NavDoorways.CrossingPolys"/>): the road each stands for and the bridges
+    /// that carry it. Every copy of the filter keeps it; null = none.</summary>
+    internal IReadOnlyDictionary<long, NavDoorways.CrossingPoly>? CrossingMap { get; init; }
+
+    /// <summary>⭐⭐ <c>CE-5096</c> (B5 ⑤) — a crossing whose bridge has fallen in this view is closed: the door pattern — the mesh is never rewritten, the view's
+    /// <see cref="DoorStates.Damage"/> is read at query time.</summary>
+    private bool Fallen(long refs, DtPoly poly)
+        => poly.GetPolyType() == DtPolyTypes.DT_POLYTYPE_OFFMESH_CONNECTION && CrossingMap != null && _doors?.Damage is { CollapsedCount: > 0 } damage
+           && CrossingMap.TryGetValue(refs, out var crossing) && damage.AnyCollapsedLabelled(crossing.Bridges);
+
     /// <summary>The door index of a doorway polygon, or −1.</summary>
     public int DoorOf(long polyRef) => _doorPolys.TryGetValue(polyRef, out int d) ? d : -1;
 
     private TerrainDoorState StateOf(int door)
         => _doors != null && door < _doors.Count ? _doors[door] : TerrainDoorState.Closed;   // ⭐ CE-3290 — an unknown door is closed (passable, at its cost)
 
-    /// <summary>⭐ CE-3824 — every off-mesh link family a filter must OPEN to cross (Jump · Climb · Ladder · Lift · Shore).</summary>
+    /// <summary>⭐ CE-3824 — every off-mesh link family a filter must OPEN to cross (Jump · Climb · Ladder · Lift · Shore · Ford).</summary>
     private const int LinkFamilies = Fdp.Toolkit.Navigation.NavPolyFlags.Jump | Fdp.Toolkit.Navigation.NavPolyFlags.Climb | Fdp.Toolkit.Navigation.NavPolyFlags.Ladder
-                                   | Fdp.Toolkit.Navigation.NavPolyFlags.Lift | Fdp.Toolkit.Navigation.NavPolyFlags.Shore;
+                                   | Fdp.Toolkit.Navigation.NavPolyFlags.Lift | Fdp.Toolkit.Navigation.NavPolyFlags.Shore
+                                   | Fdp.Toolkit.Navigation.NavPolyFlags.Ford;
 
     public bool PassFilter(long refs, DtMeshTile tile, DtPoly poly)
     {
@@ -804,7 +907,9 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
         if (!_water && NavDoorways.IsWater(poly.GetArea())) return false;   // ⭐⭐ CE-3824 (R3) — the band's water is closed unless the move MAY SWIM
         if (NavDoorways.IsVehicleWater(poly.GetArea()) && (_fordBand == 0 || !Fdp.Toolkit.Navigation.WaterCrossing.Opens(poly.GetArea(), _fordBand, _water))) return false;   // ⭐⭐ CE-3842 (VW-6b) — closed but to a fording filter, which opens it by band and order
         if (NavDoorways.IsWoods(poly.GetArea()) && _woodsCost <= 0f) return false;   // ⭐ CE-4369 — a wheeled vehicle never enters a wood (Q-T1); ⭐ CE-4624 — a minefield over a wood is still a wood
+        if (poly.GetArea() == NavDoorways.BuiltUpArea && _woodsCost <= 0f) return false;   // ⭐ CE-5096 (G9) — a wheeled vehicle keeps to a town's streets
         if (NavDoorways.IsCrater(poly.GetArea()) && !_canOpenDoors) return false;   // ⭐ CE-4591 (D-2) — no vehicle drives through a crater; infantry crosses; ⭐ CE-4624 — nor through a mined one
+        if (Fallen(refs, poly)) return false;
         if (!_doorPolys.TryGetValue(refs, out int door)) return true;
         if (!_canOpenDoors) return false;                                   // N2 — a vehicle never uses a doorway
         return StateOf(door) != TerrainDoorState.Locked;                    // a locked door is a wall
@@ -816,7 +921,11 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
         long nextRef, DtMeshTile nextTile, DtPoly nextPoly)
     {
         float cost = Base.GetCost(pa, pb, prevRef, prevTile, prevPoly, curRef, curTile, curPoly, nextRef, nextTile, nextPoly);
-        if (NavDoorways.IsWoods(curPoly.GetArea()) && _woodsCost > 0f) cost *= _woodsCost;   // ⭐ CE-4369 — a wood priced per mover
+        // ⭐⭐ CE-5096 — a CROSSING link costs its ROAD, not the straight chord between its ends (a link can be hundreds of metres longer by road): leaving the link
+        //   Detour charges pa → pb, the chord; the rest of the road is added. Never less than the chord, so the heuristic stays admissible
+        if (CrossingMap != null && curPoly.GetPolyType() == DtPolyTypes.DT_POLYTYPE_OFFMESH_CONNECTION && CrossingMap.TryGetValue(curRef, out var over))
+            cost += MathF.Max(0f, over.Road - RcVec3f.Distance(pa, pb));
+        if ((NavDoorways.IsWoods(curPoly.GetArea()) || curPoly.GetArea() == NavDoorways.BuiltUpArea) && _woodsCost > 0f) cost *= _woodsCost;   // ⭐ CE-4369 — a wood priced per mover; ⭐ CE-5096 — and a town
         if (curPoly.GetArea() == NavDoorways.HullArea) cost *= HullBoardCostFactor;   // ⭐ CE-3829 — only a boarding query passes one (PassFilter)
         cost *= NavDoorways.WaterCostFactor(curPoly.GetArea());   // ⭐ CE-3824 R1a — wading / swimming priced by the gait (≥ 1: the heuristic stays admissible)
         if (_fordBand != 0) cost *= Fdp.Toolkit.Navigation.WaterCrossing.CostOf(curPoly.GetArea(), _fordBand);   // ⭐ CE-3842 (VW-8) — a ford / brook / deep reach priced by the vehicle's band (≥ 1); 1 elsewhere

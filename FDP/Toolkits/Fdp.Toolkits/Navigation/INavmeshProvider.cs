@@ -15,6 +15,8 @@ namespace Fdp.Toolkit.Navigation
         float TileMetres { get; }
         /// <summary>Tile → content key (a tile with no walkable polygon may be absent).</summary>
         System.Collections.Generic.IReadOnlyDictionary<long, ulong> TileKeys { get; }
+        /// <summary>⭐ <c>CE-5096</c> — a second, COARSER tile grid of the same provider (a sparse terrain's outer mesh), with its own tile edge and keys; null = none.</summary>
+        INavmeshTileKeys? Coarse => null;
     }
 
     /// <summary>
@@ -28,6 +30,10 @@ namespace Fdp.Toolkit.Navigation
         uint ChangeSequence { get; }
         /// <summary>The sequence at which tile (<paramref name="tileX"/>, <paramref name="tileZ"/>) last changed; 0 = never changed / unknown.</summary>
         uint TileVersion(int tileX, int tileZ);
+        /// <summary>⭐ <c>CE-5096</c> — the coarse grid's tile edge (m); 0 = none. Its versions share <see cref="ChangeSequence"/>.</summary>
+        float CoarseTileMetres => 0f;
+        /// <summary>The sequence at which the coarse tile last changed; 0 = never / unknown. A caller asks BOTH grids: a tile of either that changed under a path makes it stale.</summary>
+        uint CoarseTileVersion(int tileX, int tileZ) => 0u;
     }
 
     /// <summary>
@@ -81,6 +87,10 @@ namespace Fdp.Toolkit.Navigation
         /// Callers can cache path results until the version changes.
         /// </summary>
         uint QueryVersion();
+
+        /// <summary>⭐ <c>CE-5096</c> — is there a mesh of one of the mask's layers where <paramref name="position"/> lies? A provider of one mesh answers yes; a
+        /// sparse terrain's routes by the point (DESIGN_Sparse_Terrain_Build §11.2).</summary>
+        bool HasMeshAt(Vector3 position, uint layerMask = 0xFFFFFFFF) => true;
 
         /// <summary>
         /// Plans a path from <paramref name="from"/> to <paramref name="to"/> and writes the waypoints

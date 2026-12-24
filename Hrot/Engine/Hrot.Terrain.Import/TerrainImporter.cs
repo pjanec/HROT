@@ -117,10 +117,12 @@ public sealed partial class TerrainImporter : ITerrainImporter
             ct.ThrowIfCancellationRequested();
 
             var buildings = set.ReadBuildings();
+            List<List<(double X, double Y)>>? builtUp = null;
             if (layout != null)
             {
-                // ⭐ CE-5095 (§12) — a sparse terrain keeps the buildings an inset holds WITH their pads; the rest become a built-up area later (G9)
+                // ⭐ CE-5095 (§12) — a sparse terrain keeps the buildings an inset holds WITH their pads; the rest become BUILT-UP areas (CE-5096, G9)
                 int all = buildings.Count;
+                builtUp = BuiltUpOf(buildings.Where(b => !layout.Insets.Any(i => Holds(i, b.Footprint))), swX, swY);
                 buildings = buildings.Where(b => layout.Insets.Any(i => Holds(i, b.Footprint))).ToList();
                 rep.BuildingsOutsideInsets = all - buildings.Count;
             }
@@ -203,7 +205,7 @@ public sealed partial class TerrainImporter : ITerrainImporter
             ct.ThrowIfCancellationRequested();
 
             string worldFile = name + ".world.geojson";
-            TerrainFolderWriter.WriteWorld(Path.Combine(tmp, worldFile), Describe(set), width, height, heightsFile, water, veg.Woods, built, walls, veg.LoneTrees, entrances, bridgeParts, earthworks, bridgePiers, sparseGround);
+            TerrainFolderWriter.WriteWorld(Path.Combine(tmp, worldFile), Describe(set), width, height, heightsFile, water, veg.Woods, built, walls, veg.LoneTrees, entrances, bridgeParts, earthworks, bridgePiers, sparseGround, builtUp);
             TerrainFolderWriter.WriteTerrainJson(Path.Combine(tmp, "terrain.json"), name, worldFile, m.Frame, swX, swY, netFile, ax, ay, roadsFile, Hrot.Terrain.InputSet.Manifest.Sha256(set.PathOf(InputSetLayout.Manifest)), Revision, bridgeRows);
             progress?.Report(new ImportProgress("write", 1));
             Stage("write");

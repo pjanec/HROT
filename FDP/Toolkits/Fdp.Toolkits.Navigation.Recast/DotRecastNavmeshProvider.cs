@@ -258,7 +258,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
 
     // ⭐ R-220 — per-THREAD scratch for the path queries (two background modules query one provider, CE-2122): a per-tick query
     //   allocates nothing. Never handed out — each is filled and read within one call on its own thread.
-    private const int MaxPath = 256, MaxStraight = 256, MaxWaypoints = 256, MaxPolys = 128;
+    private const int MaxPolys = 128;
     [ThreadStatic] private static long[]? t_polyPath;
     [ThreadStatic] private static DtStraightPath[]? t_straight;
     [ThreadStatic] private static NavWaypoint[]? t_waypoints;
@@ -339,6 +339,52 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
     /// </summary>
     public DotRecastNavmeshProvider() { }
 
+    /// <summary>⭐ <c>CE-5096</c> — the longest corridor (polygons) a path query returns: its mesh's recipe's (<see cref="NavmeshBakeSettings.MaxPath"/>).</summary>
+    public int MaxPath { get; init; } = NavmeshBakeSettings.Default.MaxPath;
+
+    /// <summary>⭐ <c>CE-5096</c> — the most corners (waypoints) a path of this provider keeps; the outer mesh's is its recipe's <see cref="NavmeshBakeSettings.MaxPath"/>.</summary>
+    public int MaxStraight { get; init; } = 256;
+
+    /// <summary>⭐ <c>CE-5096</c> — a path with more corners than <see cref="MaxStraight"/> is reported INCOMPLETE, never as a shorter whole one (the outer mesh's).</summary>
+    public bool TruncationIsPartial { get; init; }
+
+    private DtStraightPath[] StraightBuffer() => t_straight is { } b && b.Length >= MaxStraight ? b : (t_straight = new DtStraightPath[MaxStraight]);
+    private NavWaypoint[] WaypointBuffer() => t_waypoints is { } b && b.Length >= MaxStraight ? b : (t_waypoints = new NavWaypoint[MaxStraight]);
+
+    /// <summary>⭐ <c>CE-5096</c> (B5 ③) — the crossing links of this mesh, by user id − <see cref="CrossingLinks.FirstUserId"/>: a path that takes one follows its road.</summary>
+    public IReadOnlyList<CrossingLinks.Crossing>? Crossings { get; }
+
+    /// <summary>⭐ <c>CE-5096</c> — when set (the outer mesh's), every path corner takes its height from the ground: the coarse mesh is metres off at a cliff edge.
+    /// A crossing's road points carry their own (deck) heights.</summary>
+    public Func<float, float, float>? HeightAt { get; init; }
+
+    private Vector3 Corner(RcVec3f p)
+    {
+        var v = ToVector3(p);
+        return HeightAt == null ? v : new Vector3(v.X, v.Y, HeightAt(v.X, v.Y));
+    }
+
+    /// <summary>The crossing a straight-path corner enters by, when it is one's off-mesh start.</summary>
+    private CrossingLinks.Crossing? CrossingAt(DtNavMesh nav, in DtStraightPath corner)
+    {
+        if (Crossings == null || (corner.flags & DtStraightPathFlags.DT_STRAIGHTPATH_OFFMESH_CONNECTION) == 0 || corner.refs == 0) return null;
+        nav.GetTileAndPolyByRefUnsafe(corner.refs, out var tile, out var poly);
+        if (poly == null || (poly.flags & (Fdp.Toolkit.Navigation.NavPolyFlags.Cross | Fdp.Toolkit.Navigation.NavPolyFlags.Ford)) == 0) return null;
+        int i = tile.data.offMeshCons[poly.index - tile.data.header.offMeshBase].userId - CrossingLinks.FirstUserId;
+        return (uint)i < (uint)Crossings.Count ? Crossings[i] : null;
+    }
+
+    /// <summary>⭐ <c>CE-5096</c> — does the mesh hold one of the mask's layers?</summary>
+    internal bool HasLayer(uint layerMask)
+    {
+        var snap = Current;
+        for (int i = 0; i < snap.Masks.Length; i++) if (((uint)snap.Masks[i] & layerMask) != 0) return true;
+        return false;
+    }
+
+    // ⭐ R-220 — per-thread scratch, grown to the largest provider's cap on this thread
+    private long[] CorridorBuffer() => t_polyPath is { } b && b.Length >= MaxPath ? b : (t_polyPath = new long[MaxPath]);
+
     /// <summary>
     /// Constructs a provider from a pre-baked set of navmeshes (one per layer bit).
     /// </summary>
@@ -359,7 +405,19 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
     /// </summary>
     public DotRecastNavmeshProvider(IReadOnlyDictionary<NavLayerMask, DtNavMesh> meshes, Fdp.Toolkit.Terrain.TerrainWorld world,
         IReadOnlyList<NavDoorways.Volume> doorways)
-        => _snapshot = new Snapshot(DoorAwareLayers(meshes, world, doorways), 1);
+        => _snapshot = new Snapshot(DoorAwareLayers(meshes, world, doorways, null, null), 1);
+
+    /// <summary>⭐ <c>CE-5096</c> — a second mesh of one world (the sparse terrain's outer): its under-fire cost builders take their own (domain, layer) slots, so they
+    /// never replace the fine mesh's.</summary>
+    internal DotRecastNavmeshProvider(IReadOnlyDictionary<NavLayerMask, DtNavMesh> meshes, Fdp.Toolkit.Terrain.TerrainWorld world, string domain,
+        IReadOnlyList<CrossingLinks.Crossing>? crossings = null)
+    {
+        _underFireDomain = domain;
+        Crossings = crossings;
+        _snapshot = new Snapshot(DoorAwareLayers(meshes, world, Array.Empty<NavDoorways.Volume>(), domain, crossings), 1);
+    }
+
+    private readonly string? _underFireDomain;
 
     /// <summary>
     /// ⭐⭐ CE-3829 (📄 DESIGN_Swimmers_On_The_Navmesh §1 R5, §4 ①) — a provider equal to <paramref name="from"/> but for ONE layer: <paramref name="layer"/> answers from
@@ -379,6 +437,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
         layers[layer] = new LayerState(mesh, filter);
         _snapshot = new Snapshot(layers, unchecked(old.Version + 1));
         TileMetres = from.TileMetres;
+        MaxPath = from.MaxPath;
         TileKeys = tileKeys;
         _carved = (layer, doorPolys, world);
     }
@@ -399,7 +458,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
     public int HullPolyCount(NavLayerMask layer) => Current.Layers.TryGetValue(layer, out var ls) ? ls.Filter.HullPolyCount : 0;
 
     private static Dictionary<NavLayerMask, LayerState> DoorAwareLayers(IReadOnlyDictionary<NavLayerMask, DtNavMesh> meshes,
-        Fdp.Toolkit.Terrain.TerrainWorld world, IReadOnlyList<NavDoorways.Volume> doorways)
+        Fdp.Toolkit.Terrain.TerrainWorld world, IReadOnlyList<NavDoorways.Volume> doorways, string? domain, IReadOnlyList<CrossingLinks.Crossing>? crossings)
     {
         var layers = new Dictionary<NavLayerMask, LayerState>();
         foreach (var kv in meshes)
@@ -408,9 +467,10 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
             layers[kv.Key] = new LayerState(kv.Value, new DoorAwareQueryFilter(
                 doorPolys, DoorStates.Authored(world), canOpenDoors: kv.Key == NavLayerMask.Infantry,
                 NavDoorways.MinefieldPolys(kv.Value, world),   // ⭐ CE-4624 MS-T3 — the minefield polygons → (field, cells, lane), priced per side
-                NavDoorways.CountArea(kv.Value, NavDoorways.TrenchArea)));   // ⭐ CE-13016 (TR-3) — trenches ⇒ infantry prices them below 1 and scales its heuristic
+                NavDoorways.CountArea(kv.Value, NavDoorways.TrenchArea))   // ⭐ CE-13016 (TR-3) — trenches ⇒ infantry prices them below 1 and scales its heuristic
+            { CrossingMap = crossings == null ? null : NavDoorways.CrossingPolys(kv.Value, crossings) });
             // ⭐ CE-2468 UF-5 (K4) — the mesh's route cost under fire, built per side by the serial sight pass (UnderFireSight), keyed by this layer's door-poly map
-            Fdp.Toolkit.Terrain.UnderFireSight.RegisterCostBuilder(world, kv.Key, new UnderFirePolyMap(kv.Value, doorPolys));
+            Fdp.Toolkit.Terrain.UnderFireSight.RegisterCostBuilder(world, domain == null ? kv.Key : (domain, kv.Key), new UnderFirePolyMap(kv.Value, doorPolys));   // ⭐ CE-5096 — (domain, layer)
         }
         return layers;
     }
@@ -507,7 +567,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
     /// </summary>
     public void Rebake(IReadOnlyDictionary<NavLayerMask, DtNavMesh> meshes, Fdp.Toolkit.Terrain.TerrainWorld world,
         IReadOnlyList<NavDoorways.Volume> doorways)
-        => Volatile.Write(ref _snapshot, new Snapshot(DoorAwareLayers(meshes, world, doorways), unchecked(Current.Version + 1)));
+        => Volatile.Write(ref _snapshot, new Snapshot(DoorAwareLayers(meshes, world, doorways, _underFireDomain, Crossings), unchecked(Current.Version + 1)));
 
     // ── INavmeshProvider ─────────────────────────────────────────────────────
 
@@ -562,6 +622,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
         if (linkRef == 0) return TraversalKind.Jump;
         nav.GetTileAndPolyByRefUnsafe(linkRef, out _, out var poly);
         if (poly == null) return TraversalKind.Jump;
+        if ((poly.flags & (Fdp.Toolkit.Navigation.NavPolyFlags.Cross | Fdp.Toolkit.Navigation.NavPolyFlags.Ford)) != 0) return TraversalKind.Walk;   // ⭐ CE-5096 — a crossing is road, not a jump
         if ((poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Climb) != 0) return TraversalKind.Climb;
         if ((poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Ladder) != 0) return TraversalKind.Ladder;
         if ((poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Lift) != 0) return TraversalKind.Lift;   // ⭐ CE-3615
@@ -627,7 +688,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
     {
         // ⭐ Stage 5c — a PARTIAL path (the search reached only the polygon nearest an unreachable goal) is NOT a path. Before
         //   doors could be locked it was rare (an island); a locked doorway makes it the normal answer for "into that room".
-        var buf = t_waypoints ??= new NavWaypoint[MaxWaypoints];   // ⭐ R-220 — per-thread scratch
+        var buf = WaypointBuffer();   // ⭐ R-220 — per-thread scratch
         return PlanPathCore(from, to, buf.AsSpan(0, 2), layerMask, doors, out bool complete) > 0 && complete;   // completeness is the poly path's
     }
 
@@ -637,7 +698,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
     /// <inheritdoc/>
     public float PathCost(Vector3 from, Vector3 to, uint layerMask, DoorStates? doors)
     {
-        var buf = t_waypoints ??= new NavWaypoint[MaxWaypoints];   // ⭐ R-220 — per-thread scratch
+        var buf = WaypointBuffer();   // ⭐ R-220 — per-thread scratch
         int n   = PlanPathCore(from, to, buf.AsSpan(), layerMask, doors, out bool complete);
         if (n == 0 || !complete) return float.MaxValue;   // ⭐ Stage 5c — the contract: no (complete) path ⇒ MaxValue
         if (n == 1) return 0f;
@@ -690,8 +751,8 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
 
         var search  = t_search ??= new CircleSearch(MaxCirclePolys);   // ⭐ CE-3427 — reused per thread: no garbage per query
         var goals   = t_goals is { } gl && gl.Length >= to.Length ? gl : (t_goals = new long[Math.Max(64, to.Length)]);
-        var corridor = t_polyPath ??= new long[MaxPath];             // ⭐ R-220 — the same per-thread scratch PlanPath uses
-        var straight = t_straight ??= new DtStraightPath[MaxStraight];
+        var corridor = CorridorBuffer();             // ⭐ R-220 — the same per-thread scratch PlanPath uses
+        var straight = StraightBuffer();
         int open = to.Length;
         bool overflow = false;
         var start = ToRcVec(from);
@@ -733,7 +794,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
                     DtStraightPathOptions.DT_STRAIGHTPATH_AREA_CROSSINGS);
                 if (ss.Failed() || sc == 0) continue;
                 float d = 0f;
-                for (int i = 1; i < sc; i++) d += RcVec3f.Distance(straight[i - 1].pos, straight[i].pos);
+                for (int i = 1; i < sc; i++) d += CrossingAt(ls.NavMesh, in straight[i - 1]) is { } road ? road.Length : RcVec3f.Distance(straight[i - 1].pos, straight[i].pos);   // ⭐ CE-5096
                 costs[c] = d;
                 open--;
             }
@@ -766,7 +827,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
 
     /// <param name="complete">False when the polygon path stops short of the goal's polygon (DotRecast's partial result).</param>
     /// <param name="doors">⭐ R-219 — the caller's door states; null = the doors as the terrain authored them.</param>
-    private int PlanPathCore(Vector3 from, Vector3 to, Span<NavWaypoint> waypoints, uint layerMask, DoorStates? doors, out bool complete)
+    internal int PlanPathCore(Vector3 from, Vector3 to, Span<NavWaypoint> waypoints, uint layerMask, DoorStates? doors, out bool complete)
     {
         long t0 = Fdp.Toolkit.Diagnostics.QueryTimings.Begin();
         long b0 = Fdp.Toolkit.Diagnostics.QueryTimings.Bytes();
@@ -817,8 +878,8 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
         complete = false;
         if (waypoints.Length < 2) return 0;
 
-        var polyPathBuf = t_polyPath ??= new long[MaxPath];             // ⭐ R-220 — per-thread scratch
-        var straightBuf = t_straight ??= new DtStraightPath[MaxStraight];
+        var polyPathBuf = CorridorBuffer();             // ⭐ R-220 — per-thread scratch
+        var straightBuf = StraightBuffer();
 
         // Try each matching layer; use the first that finds a complete path.
         var snap = Current;   // ⭐ P1 — one snapshot for the whole query
@@ -879,20 +940,32 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
             if (straightStatus.Failed() || straightCount == 0) continue;
 
             complete = polyPathBuf[pathCount - 1] == endRef;
-            int count = Math.Min(straightCount, waypoints.Length);
-            for (int i = 0; i < count; i++)
+            if (TruncationIsPartial && (straightStatus.Value & DtStatus.DT_BUFFER_TOO_SMALL.Value) != 0) complete = false;   // ⭐ CE-5096 — more corners than the buffer
+            int count = 0, taken = 0;
+            for (; taken < straightCount && count < waypoints.Length; taken++)
             {
-                waypoints[i] = new NavWaypoint
+                var corner = Corner(straightBuf[taken].pos);
+                waypoints[count++] = new NavWaypoint
                 {
-                    Position  = ToVector3(straightBuf[i].pos),
+                    Position  = corner,
                     // ⭐ Stage 5c — a corner on a doorway polygon is a door crossing (N4: carried to the agent in 5d)
                     // ⭐ CE-4623 AB-6 — a point where the corridor takes an off-mesh JUMP link is a jump waypoint
                     // ⭐ CE-13062 (V-trench VT-11) — and one whose link is a CLIMB (an earthwork's edge, NavPolyFlags.Climb) is a climb waypoint: the walker runs the climb there
-                    Traversal = filter.DoorOf(straightBuf[i].refs) >= 0 ? TraversalKind.Door
-                        : (straightBuf[i].flags & DtStraightPathFlags.DT_STRAIGHTPATH_OFFMESH_CONNECTION) != 0
-                            ? LinkKindOf(ls.NavMesh, straightBuf[i].refs) : TraversalKind.Walk,
+                    Traversal = filter.DoorOf(straightBuf[taken].refs) >= 0 ? TraversalKind.Door
+                        : (straightBuf[taken].flags & DtStraightPathFlags.DT_STRAIGHTPATH_OFFMESH_CONNECTION) != 0
+                            ? LinkKindOf(ls.NavMesh, straightBuf[taken].refs) : TraversalKind.Walk,
                 };
+                // ⭐⭐ CE-5096 (B5 ③) — a crossing is driven along its ROAD: its points between the ends, from the end the path came in by
+                if (CrossingAt(ls.NavMesh, in straightBuf[taken]) is { } crossing)
+                {
+                    var road = crossing.Path;
+                    bool forward = Vector2.DistanceSquared(new(road[0].X, road[0].Y), new(corner.X, corner.Y)) <= Vector2.DistanceSquared(new(road[^1].X, road[^1].Y), new(corner.X, corner.Y));
+                    for (int k = 1; k + 1 < road.Length && count < waypoints.Length; k++)
+                        waypoints[count++] = new NavWaypoint { Position = road[forward ? k : road.Length - 1 - k], Traversal = TraversalKind.Walk };
+                }
             }
+            // a buffer of the provider's own size that still could not hold the road is a truncated path (a caller's short span is its own business)
+            if (TruncationIsPartial && waypoints.Length >= MaxStraight && taken < straightCount) complete = false;
             return count;
         }
         return 0;

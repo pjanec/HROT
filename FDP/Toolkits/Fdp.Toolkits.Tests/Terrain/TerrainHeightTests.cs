@@ -971,5 +971,30 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(new[] { "village", "farm" }, merged.Insets.Select(i => i.Name).ToArray());
             Assert.Equal(80f, merged.GroundHeightAt(1100f, 100f), 3);
         }
+
+        /// <summary>
+        /// ⭐ CE-5096 (sparse terrain B5 ②, §16 "The soup") — the OUTER soup cuts the cells under an inset's INTERIOR and keeps those across its edge (the ring lies on both
+        /// meshes), and cuts every cell a water polygon OVERLAPS — an 8 m brook (y 111–119) inside one row of 20 m cells (centres at y 110, corners at 100 and 120), which no cell centre or corner touches. Its vertices are the outer
+        /// posts. 🔴 Red-proof: the cut by cell centre only ⇒ the brook's cells stay.
+        /// </summary>
+        [Fact]
+        public void OuterSoup_CutsInsetInteriorsAndEveryCellAWaterPolygonOverlaps_KeepsTheRing()
+        {
+            int cols = 161, rows = 111;
+            var brook = new TerrainSurface { Type = TerrainSurfaceType.Water, Min = new Vector2(500f, 111f), Max = new Vector2(900f, 119f), Polygon = new[] { new Vector2(500f, 111f), new Vector2(900f, 111f), new Vector2(900f, 119f), new Vector2(500f, 119f) } };
+            var w = new TerrainWorld { Name = "two+brook", BoundsMin = new Vector2(-1000f, -1000f), BoundsMax = new Vector2(2200f, 1200f),
+                                       Insets = new[] { Inset("village", 0f, 10f), Inset("farm", 1000f, 30f) }, Surfaces = new[] { brook } };
+            w.AttachOuter(new OuterGround(new TerrainHeightGrid(new Vector2(-1000f, -1000f), 20f, cols, rows, new float[cols * rows])));
+            int C(float x) => (int)((x + 1000f) / 20f);
+            Assert.True(TerrainWorldMesh.OuterCellCut(w, C(100f), C(100f)), "a cell inside the village is cut");
+            Assert.False(TerrainWorldMesh.OuterCellCut(w, C(-10f), C(100f)), "the cell across the village's west edge stays (the ring)");
+            Assert.False(TerrainWorldMesh.OuterCellCut(w, C(-30f), C(100f)), "a ring cell stays");
+            Assert.True(TerrainWorldMesh.OuterCellCut(w, C(700f), C(105f)), "the brook's cell is cut though no centre or corner is wet");
+            Assert.False(TerrainWorldMesh.OuterCellCut(w, C(700f), C(150f)), "a dry outer cell stays");
+            var v = new System.Collections.Generic.List<Vector3>(); var t = new System.Collections.Generic.List<int>();
+            TerrainWorldMesh.BuildOuterRegion(w, new Vector2(600f, 200f), new Vector2(640f, 240f), v, t);
+            Assert.NotEmpty(t);
+            Assert.All(v, p => Assert.Equal(w.Outer!.Grid.Sample(p.X, p.Y), p.Z, 4));
+        }
 }
 }

@@ -105,6 +105,25 @@ public sealed partial class TerrainImporter
     private static bool Holds(LayoutInset i, IReadOnlyList<(double X, double Y)> footprint)
         => footprint.All(p => p.X - PadReach >= i.MinX && p.X + PadReach <= i.MaxX && p.Y - PadReach >= i.MinY && p.Y + PadReach <= i.MaxY);
 
+    /// <summary>A house's share of a built-up area reaches this far round it (m): houses up to twice this apart are one area.</summary>
+    private const double BuiltUpReachM = 25;
+
+    /// <summary>⭐ <c>CE-5096</c> (G9) — the buildings no inset holds as built-up AREAS (terrain-local): their footprints grown by <see cref="BuiltUpReachM"/> and
+    /// united; a hole in an area (a yard ringed by houses) is filled.</summary>
+    private static List<List<(double X, double Y)>> BuiltUpOf(IEnumerable<Building> buildings, double swX, double swY)
+    {
+        var paths = new PathsD();
+        foreach (var b in buildings)
+        {
+            var ring = new PathD(b.Footprint.Select(p => new PointD(p.X - swX, p.Y - swY)));
+            paths.AddRange(Clipper.InflatePaths(new PathsD { ring }, BuiltUpReachM, JoinType.Miter, EndType.Polygon, 2.0, 3));
+        }
+        var areas = new List<List<(double X, double Y)>>();
+        foreach (var path in Clipper.Union(paths, new PathsD(), FillRule.NonZero, 3))
+            if (Clipper.Area(path) > 0) areas.Add(path.Select(p => (Math.Round(p.x, 3), Math.Round(p.y, 3))).ToList());
+        return areas;
+    }
+
     /// <summary>An inset's rectangle in the terrain's local frame.</summary>
     private readonly record struct Rect(double MinX, double MinY, double MaxX, double MaxY)
     {
