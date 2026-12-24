@@ -37,9 +37,8 @@ namespace Fdp.Tests
         public float X, Y, Z;
     }
 
-    [ComponentId(168)]
-    public struct Health
-    {
-        public int Value;
-    }
+    // ⭐ CE-16024 — the Health fixture (168) is GONE: its users take the PRODUCTION
+    //   Fdp.Toolkit.Combat.Components.Health (float Current / Max). ⚠ This also removes a SHADOW —
+    //   while the fixture existed, a plain `using Fdp.Toolkit.Combat.Components;` in a file under
+    //   namespace Fdp.Tests still bound THIS type, silently.
 }

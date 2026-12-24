@@ -1,4 +1,5 @@
 using Xunit;
+using Fdp.Toolkit.Combat.Components;
 using Fdp.Core;
 using System;
 using System.Collections.Generic;
@@ -162,7 +163,7 @@ namespace Fdp.Tests
             {
                 var e = repo.CreateEntity();
                 repo.AddComponent(e, new Position { X = 0, Y = 0, Z = 0 });
-                repo.AddComponent(e, new Health { Value = 100 });
+                repo.AddComponent(e, new Health { Current = 100 });
             }
             
             var query = repo.Query().With<Position>().With<Health>().Build();
@@ -174,7 +175,7 @@ namespace Fdp.Tests
                 ref var hp = ref repo.GetComponentRW<Health>(e);
                 
                 pos.X = e.Index;
-                hp.Value = e.Index * 10;
+                hp.Current = e.Index * 10;
             });
             
             // Verify all updates
@@ -184,7 +185,7 @@ namespace Fdp.Tests
                 ref var hp = ref repo.GetComponentRW<Health>(e);
                 
                 Assert.Equal(e.Index, pos.X);
-                Assert.Equal(e.Index * 10, hp.Value);
+                Assert.Equal((float)(e.Index * 10), hp.Current);
             }
         }
         
@@ -238,7 +239,7 @@ namespace Fdp.Tests
                 
                 if (i % 10 == 0)
                 {
-                    repo.AddComponent(e, new Health { Value = 100 });
+                    repo.AddComponent(e, new Health { Current = 100 });
                 }
             }
             
