@@ -291,3 +291,23 @@ it"*; :2778 the 7 aircraft types keep it) ⇒ it would revert a measured decisio
 by-name path is the single place that bypasses it. Keeps all 124 rows working; a refusal would break the aircraft ones.
 ⛔ Not built — blast radius **124 `MoveToLocation` rows across 60 scenarios**; gates on the naval + air suites and a re-read (never a blind regenerate) of
 `TheOfferedBehavioursFitTheEntityTests`'s golden.
+
+## `2026-12-24` — ✅ DECISION §1 answered by the user: **"Leave as built"**
+
+⇒ a saved `HomeRunway` may name a ship and nothing special is done about it (option A, my lean). The home is re-anchored every tick against her live pose, so the saved
+value is a hint and never a stale truth — which is why it found her across a full 7 km sortie.
+⇒ **`CE-14011` (wind over deck) is UNBLOCKED** and is the next row.
+
+## `2026-12-24` — ✅ CE-14011 BUILT: wind over the deck
+
+🔒 **The apparent wind over a deck is the true wind minus her own velocity.** Steaming into the wind lengthens the vector, which is what a carrier turning into
+the wind buys her aircraft. Ashore (frame null) the arithmetic is bit-for-bit unchanged.
+⭐ **The half-block had already dissolved**: `CE-14024`'s `Airfields.Resolve` finds the live runway *and its Frame* from exactly the two endpoints a brain caller
+holds. No signature change, no new plumbing. ⚠ Nobody re-checked the blocker when the thing that dissolved it was built — it was found by reading the row against
+today's code.
+⭐⭐ **Two entry points, one rule** (`IntoWindOver`): the motion node gets a `TerrainRunway` overload because it already held `r` and asks every frame (R-2084);
+the brain keeps the endpoint overload.
+**Gates:** 195/195 land rails · 12/12 claim rails · 0 build errors · `nv-carrier-jet-launch` PASS · `nv-carrier-heli-launch` PASS · red-proof: drop the
+`SimVelocity` term ⇒ the carrier rail RED, the ashore rail still green.
+⚠ **A stale binary printed `Failed: 0, Passed: 21` with 12 build errors** (the weather's fixed-size buffers need `unsafe`). Printing the error count beside the
+test count is what caught it.

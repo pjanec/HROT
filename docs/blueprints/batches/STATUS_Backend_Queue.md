@@ -250,3 +250,8 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - ⚠ open: **CE-3840** the coast vehicle bake ~179 s (was 11 s) — being measured (ours vs drone's) · **CE-3850** trucks overshoot a 90° turn onto a bridge (pre-existing; `vf-convoy-takes-bridge` arrival red) · `vf-tank-brook-car-round` + `vf-road-ford` to build (car 0.3 m goes round, pickup / tank cross — R-3132/3133) · CE-3843.
 - ⏳ NEXT (worker): CE-3840 → the two brook / road-ford scenarios → CE-3850 → amphibians A-1…A-4.
 - R-3134 (user): road runs over water on zones' outer mesh are Ford links gated by `WaterCrossing`.
+
+### `2026-12-24 20:xx` round done
+- ✅ CE-3851 (load time measured: ~85 % drone's water cut — slivers overlap ×40; our riverbed +12.6 s; note to drone), CE-3852 (`vf-tank-brook-car-round` built; a water cell's depth at its deepest corner), CE-3853 (zones' outer Ford links wired to `WaterCrossing`, R-3134; one-line cross-lane edit + note), CE-3855 filed (coast road embankment 39° — terrain).
+- ⚠ CE-3854: terrain's 1 : 3 brook banks bake 19.8–21° > the vehicles' 20° ⇒ the brook erodes shut; 1 : 5 passes but holds less water — notes to terrain (lean measure 1 : 4). Backend does not raise the 20° limit.
+- 🔧 NEXT: CE-3850 (corner rounding at a bridge foot + slowing for the turn) → amphibians A-1…A-4.
