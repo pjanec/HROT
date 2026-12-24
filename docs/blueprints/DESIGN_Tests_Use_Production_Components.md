@@ -150,6 +150,16 @@ new TestPosition { X = 10, Y = 20 }   ->   new SimTransform()        ⛔ the val
 
 ⭐ **So: find every file that mentions the fixture (`grep -rln <Name>`) and convert them together**, then build once. ⭐ It fails LOUDLY (a missing type), so it costs iterations, not correctness — ⛔ but it means a per-file plan undercounts the work.
 
+## 4g. ⛔⛔ **A NAME-BASED SWEEP IS UNSAFE** — single-letter and common fixture names *(measured `2026-12-24`)*
+
+📌 `ParallelSyncTests` names its fixtures **`A`, `B`, `C`**. A `\bA\b` rename matched **43 files** — character literals (`'A'` in `FixedStringTests`), identifiers, comments, strings — and broke the build with *"Too many characters in character literal"*. ⭐ Reverted whole; nothing was committed.
+
+| ⭐ the rule | |
+|---|---|
+| ⛔⛔ **never rename a fixture by TEXT** | the repo already says this for production symbols (CLAUDE.md ② *NEVER rename a C# symbol with text search-and-replace*). ⚠ **It applies to fixtures too, and I ignored it** |
+| ⭐ **use Roslyn** (`roslyn_preview_rename` → read the diff → `roslyn_apply_rename`), or convert BY HAND where the name is short or common | `A` / `B` / `C` / `Pos` / `Tag` are exactly the names a text sweep cannot touch |
+| ⭐ **the tell, before running anything** | `grep -rlw <Name>` returning far more files than the fixture could plausibly be used in. 43 files for a private struct in one test class is the alarm |
+
 ## 5. The rail
 
 ```
