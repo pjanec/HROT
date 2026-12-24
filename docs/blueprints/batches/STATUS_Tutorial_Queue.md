@@ -48,21 +48,24 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 
 ## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24` 12:2x)*
 
-**T8a, UI only, all rebuilt by ONE command** (`/tmp/claude-0/s/102689367994/scratchpad/walk-setup.sh`): scenario · carrier · squad **with nine men** ·
-**squad ABOARD** · **the ROUTE** (entity 1519, TKB 8802, waypoints 652,200 and 652,320). ⭐ Questions ①②③④ answered and written up.
+**T8a, UI only, ALL rebuilt by ONE command** (`/tmp/claude-0/s/102689367994/scratchpad/walk-setup.sh`): scenario · carrier · squad **with nine men** ·
+**squad ABOARD** · **the ROUTE** (1519, TKB 8802). Questions ①②③④ answered and written up.
 
-⛔ **THE ONE BLOCKER: a synthetic click does not OPEN an ImGui combo popup** (CE-18016 part 2). Everything around it is built:
-the route's menu arms *Edit Route* (right-click **ON a waypoint** — not the line, CE-18017), the vertex selects (`vertex 0`), the Waypoint
-Editor publishes its **control rects** (`##hold 172,204–369,224`) and its Hold combo is now `BeginCombo`/`Selectable` so its items can be
-measured. ⛔ But the combo never opens: a click does nothing, `activate` resolves and commits nothing, blind keys lose the selection.
-⚠ **Picker TILES answer the same synthetic click**, so clicks work in general — this is specific to a combo.
+⭐⭐⭐ **THE BLOCKER IS NOW DIAGNOSED, NOT JUST OBSERVED (CE-18016).** A new rail — `TheWaypointFormIsDrivableTests` — draws the waypoint
+panel in `UiFrameHarness`, drives ImGui's own io as a person does, and **PASSES**: the click opens the Hold combo and clicking *Unload*
+sets it. ⇒ ⛔ the widget, the `BeginCombo` rewrite and the rect publishing are all CORRECT; **the fault is `/ui/input` → `InputFrame` →
+`ImGuiInput` in the live editor.** ⚠ Live, a click at the published `##speed` rect types fine, so clicks DO arrive — only the combo fails.
 
-⭐⭐ **NEXT, BY READING — ~40 min went on probing this; do not repeat that.** Read how `InjectedInput` feeds `ImGuiIO` mouse state
-(down/up frames, `MouseClicked`, `MouseDown[]`) and what ImGui needs to open a `BeginCombo` popup. The gap is narrow and nameable.
+⭐ **NEXT — instrument the live path, do not probe it.** Compare `io.MousePos` / `io.MouseDown[0]` on the frames a live click lands with
+what the rail feeds. ⚠ `ImGuiInput.cs:66`'s `if (io.WantSetMousePos)` branch never calls `AddMousePosEvent` and is the only measured
+difference not yet ruled out AT THE IO LEVEL (the earlier disproof tested behaviour, not `io`).
+⭐ The rail also taught: an item rect must be re-read from the SETTLED popup — the one captured as it opened is stale.
 
-**AFTER it:** Hold = Unload on waypoint 0 · the squad's order · the carrier joined to the route (`FollowRoute` + `routeEntityId`) ·
-the withdrawal leg · Preview · the key (`checks.json` + golden + `scenario-regression.sh`) · the owed rails (CE-18004, CE-18012,
-CE-18014, CE-18016) · then B2 (M2).
+**AFTER it:** Hold = Unload · the squad's order · the carrier joined to the route (`FollowRoute` + `routeEntityId`) · the withdrawal leg ·
+Preview · the key (`checks.json` + golden + `scenario-regression.sh`) · the owed rails (CE-18004, CE-18012, CE-18014) · then B2 (M2).
+
+⚠ **Gates:** the new rail 1/1 under `xvfb-run`, **ALONE** — combined with the other classes the run aborts (a display rail in a shared
+host); `ImGuiElementsTests` + `EntityAuthoringPackTests` **25/25**.
 
 ## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
 
