@@ -1936,3 +1936,88 @@ nv-carrier-heli-launch                                     PASS
 ⚠ **A trap caught in the act:** the first run printed **`Failed: 0, Passed: 21`** with **12 build errors** — the weather's fixed-size buffers need `unsafe`,
 the test assembly never rebuilt, and the STALE BINARY reported a green. ⇒ ⭐ **printing the error count beside every test count is what caught it**, exactly as
 CLAUDE.md's first stale-binary trap says.
+
+## 56. ✅ CE-14019 DIAGNOSED AND FIXED — **a terrain RE-IMPORT deletes the committed preview** *(`2026-12-24`, aero; cross-lane into terrain's importer)*
+
+### 56.1 The mechanism, found in the code
+
+```
+TerrainImporter.Swap(tmp, target, rep):
+    Move(target, old)                 ← the WHOLE existing terrain folder is moved aside
+    Move(tmp, target)                 ← the fresh import takes its place
+    oldHash == null ⇒ Directory.Delete(old, true)        ⛔ the old folder, and everything in it, is DELETED
+    else            ⇒ Move(old, versions/<oldHash>)      ⛔ or BURIED under versions/
+```
+
+⭐ **An import produces no `preview.jpg`** — measured on a fresh `airfield` import: heights, the SUMO net and roads, **no image**. ⚠ But `R-4117` (user) commits
+`assets/terrain/<name>/preview.jpg` **on purpose** — it is embedded in the product. ⇒ **either branch takes the committed file out of the folder**, and the
+working tree silently loses it.
+
+### 56.2 Why my four probes missed it — and the correlation that cracked it
+
+🔒 **A WARM terrain is never re-imported.** ⇒ ⛔ my two harness runs, the read-only probe, the live load and the save (§54) **all ran warm** and could not
+possibly reproduce it. ⭐ A re-import happens only when the **input set changes**:
+
+```
+2dcab1d4  12-24 13:21  CE-3846: coast's test ford banked 1:3        ← another lane edits assets/terrain-input/coast
+ec9347c1  12-24 14:37  aero CE-14019: reproduced — ... again        ← my next coast run loses the preview
+(all four negative probes: after 17:00, terrain warm)
+```
+
+### 56.3 The fix, and why it is NARROW
+
+⭐ `CarryCommittedPreview(old, target, rep)` — after the swap, copy `preview.jpg` across when the new folder has none. ⛔ **Only that one named file**, because
+it is the only one the user's ruling commits into an import's own target; the rail asserts an ordinary file is **still** not carried.
+
+```
+the importer's whole suite        123 / 123   (0 build errors)
+🔴 red-proof: disable the copy ⇒ CE14019 RED (1 failed), its neighbour still green
+```
+
+⚠ **The red-proof had to be done TWICE**: the first mutation (`if (false) Call(...)`) **broke the build**, so a stale binary printed `Passed: 2` — a false green,
+the very trap CLAUDE.md names. ⭐ The compiling mutation then reddened exactly the right rail.
+
+### 56.4 ⚠ Two findings that are not mine to fix
+
+| | |
+|---|---|
+| ⛔ **a first-use terrain import RACES the harness's 30 s no-progress timeout** | 📐 `airfield` takes **~220 s** to import; `scripts/scenario-regression.sh` kills the load after **30 s with 0 steps**, so the run is VOID and the import never completes — **every** retry restarts it. ⭐ Warm it out of band first (a `--mode all` live load has no such timeout). ⇒ **this is why `ab-c130-heavy-drop-raid` could not be judged on this VM** |
+| ⛔ **a killed import leaves ~250 MB of `<name>.import-<guid>` litter** | 📐 two abandoned dirs, **495 MB**, from my two killed runs — removed by hand. ⭐ `ImporterTests` already asserts no leftovers on the HAPPY path; nothing cleans up after a kill |
+
+## 57. 🔴 CE-14032 — **a helicopter never comes home to a carrier that MOVED while it was away** *(`2026-12-24`, aero; ui's walk, reproduced by machine)*
+
+### 57.1 Reproduced, from ui's note
+
+⭐ `nv-carrier-heli-returns-after-she-moved` — ui walked this in the editor ([`NOTE_Ui_To_Aero_…`](../../blueprints/batches/NOTE_Ui_To_Aero_Helo_Recovery_Underway_Never_Lands.md));
+this is the same thing as a **machine-checked scenario**, committed RED to pin it:
+
+```
+PASS  (F1) she really moved - at least 250 m        (Order.Move, as in ui's walk)
+PASS  PROBE the helo really left her                (t 42.5 s)
+FAIL  (F2) it is back ABOARD her at the end
+FAIL  (F3) its model has put it down                ← still AIRBORNE at t 300
+```
+
+### 57.2 ⚠ Why my green `-underway` scenario did NOT catch it
+
+| | `nv-carrier-plane-recovers-underway` ✅ | this one 🔴 |
+|---|---|---|
+| the aircraft | starts **AIRBORNE** | **parked on her deck**, launches |
+| the ship | **steams continuously** while it recovers | **moves 350 m and STOPS** |
+
+⇒ 🔒 **the recovering aircraft was never AWAY while she moved a long way.** ⭐ That is the gap, and ui found it by walking the product.
+
+### 57.3 ⭐⭐ The leading cause — **named in §27 of this very design, a day before it bit**
+
+⚠ **Hypothesis, not yet measured** — stated so nobody builds on it unchecked:
+
+> §27: *"It holds while the deck moves less than `TerrainRunway.MatchDistance` between two reads — 0.5 m at 30 kn and 30 Hz."*
+
+⭐ `Airfields.ReAnchor` works by `Resolve`, which matches a saved pair to a live runway **within 5 m**. ⇒ while an aircraft asks EVERY TICK the deck has barely moved and
+the handle converges — ⛔ **but an aircraft that is AWAY stops asking, she moves 350 m, and the saved pair now matches NOTHING.**
+
+⭐⭐ **And §27.3 already names the cure**: *"the cure is to hold the handle frame-relative, as `Aboard` does."* ⭐ `CE-14024` did exactly that **for CLAIMS**
+(`CoverClaim.RunwayFrame`) — ⛔ **`HomeRunway` is still two WORLD points.** ⇒ the fix is to finish the job the design already specified.
+
+⚠ **What I have NOT established:** whether `AirfieldUse.RunwayOf` then falls back to the EQS (which would find her deck at her new position) — ui saw *"`Choose` gets no
+free spot"*, which is a SPOT failure, not obviously a runway failure. ⇒ **measure which of the two fails before building.**
