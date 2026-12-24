@@ -46,7 +46,7 @@ public sealed class HomeRunwayDetailsView : IDetailsViewInstance
         if (ReferenceEquals(_namedFor, terrain) && _namedHome.RunwayA == home.RunwayA && _namedHome.RunwayB == home.RunwayB) return;
         _namedFor = terrain; _namedHome = home;
         _preview = !home.IsSet ? HomeRunwayOps.None
-            : HomeRunwayOps.Find(terrain, in home) is { } r ? HomeRunwayOps.Name(w, r)
+            : HomeRunwayOps.Find(terrain, in home, w) is { } r ? HomeRunwayOps.Name(w, r)   // ⭐ CE-6630 — a deck home too
             : "a runway the terrain no longer has";
     }
 
@@ -71,12 +71,13 @@ public sealed class HomeRunwayDetailsView : IDetailsViewInstance
             Glyph(Icons.Get(NoneIcon));
             if (ImGui.Selectable(HomeRunwayOps.None, !home.IsSet)) HomeRunwayOps.Set(world, e, default);
             RowRects.Add((ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));
-            for (int i = 0; i < _names.Count && terrain is not null && i < terrain.Runways.Count; i++)
+            var runways = terrain is null ? null : HomeRunwayOps.Runways(world, terrain);   // ⭐ CE-6630 — the terrain's and a deck's
+            for (int i = 0; runways is not null && i < _names.Count && i < runways.Count; i++)
             {
-                var r = terrain.Runways[i];
+                var r = runways[i];
                 ImGui.PushID(i);   // two runways may be named alike
                 Glyph(Icons.Get(RunwayIcon));
-                if (ImGui.Selectable(_names[i], ReferenceEquals(HomeRunwayOps.Find(terrain, in home), r))) HomeRunwayOps.Set(world, e, HomeRunwayOps.Of(r));
+                if (ImGui.Selectable(_names[i], ReferenceEquals(HomeRunwayOps.Find(terrain, in home, world), r))) HomeRunwayOps.Set(world, e, HomeRunwayOps.Of(r));
                 ImGui.PopID();
                 RowRects.Add((ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));
             }
@@ -91,7 +92,8 @@ public sealed class HomeRunwayDetailsView : IDetailsViewInstance
     {
         _names.Clear();
         if (terrain is null) return;
-        for (int i = 0; i < terrain.Runways.Count; i++) _names.Add(HomeRunwayOps.Name(w, terrain.Runways[i]));
+        var runways = HomeRunwayOps.Runways(w, terrain);
+        for (int i = 0; i < runways.Count; i++) _names.Add(HomeRunwayOps.Name(w, runways[i]));
     }
 
     public void Dispose() { }

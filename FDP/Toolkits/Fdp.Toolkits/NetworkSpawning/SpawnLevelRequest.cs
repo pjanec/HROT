@@ -73,7 +73,7 @@ namespace Fdp.Toolkit.NetworkSpawning
             if (Fdp.Toolkit.World.WorldQuery.Of(world) is not { } terrain) return;   // ⭐ CE-1035 Q2
             var xf = world.GetComponent<SimTransform>(entity);
             float levelZ = terrain.ResolveLevel(xf.Position.X, xf.Position.Y, height.Level);
-            if (height.Mode == SpawnHeightMode.OnLevel && height.Level == 0) levelZ = RestingOn(world, terrain, entity, xf.Position.X, xf.Position.Y, levelZ);
+            if (height.Mode != SpawnHeightMode.Absolute && height.Level == 0) levelZ = RestingOn(world, terrain, entity, xf.Position.X, xf.Position.Y, levelZ);   // ⭐ CE-6629 — on it, or a height above it (an aircraft placed airborne: 30 m over the SEA, not over its bed)
             xf.Position.Z = height.Apply(levelZ, xf.Position.Z);
             world.SetComponent(entity, xf);
         }

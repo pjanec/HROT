@@ -637,7 +637,7 @@ sequenceDiagram
 
 | ⭐ | as built |
 |---|---|
-| where | `SpawnLevels.RestingOn` (private), called by `Apply` for `OnLevel` level 0 only — Add Entity's default; an explicit level and `AboveLevel` (a parachutist, a submarine) keep the level rule |
+| where | `SpawnLevels.RestingOn` (private), called by `Apply` for level 0 — `OnLevel` (Add Entity's default: on it) and `AboveLevel` (a height above it: an aircraft placed airborne, 30 m for a helicopter, is 30 m over the SEA or the DECK, not over the sea bed — 📐 measured: a UH-60 placed airborne over her was born at 5 m, i.e. −25 + 30); an explicit level keeps the level rule |
 | water | above the ground ⇒ the water's surface: a hull floats there in Edit too; a man placed on the sea is born at its surface |
 | deck | the highest frame floor whose box holds (x, y) more than a step (0.3 m) above ⇒ that deck; `TerrainWorld.Asker` = the newborn, so a ship never rests on her own deck |
 | frames in Edit | the frame table is read from the world (`FramePoses.Of(world, FrameAssets)`), not the tick's `Doors.Frames` — 📐 measured live: in Edit no tick fills `Doors.Frames`, so the deck was missed until this |
