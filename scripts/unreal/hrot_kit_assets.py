@@ -7,7 +7,7 @@ import glob, json, os, traceback
 import unreal
 
 JOB = json.load(open(os.environ["HROT_KIT_ASSETS_JOB"], encoding="utf-8-sig"))
-DEST = "/Game/Hrot/Vehicles/" + JOB["name"]
+DEST = JOB.get("dest") or "/Game/Hrot/Vehicles/" + JOB["name"]   # "dest": a CC-BY-NC model goes under Vehicles/NC/<name> (credited; the IG is an internal demonstrator)
 META = json.load(open(os.path.join(JOB["dir"], JOB["name"] + ".json"), encoding="utf-8"))
 PAINT = None
 AT = unreal.AssetToolsHelpers.get_asset_tools(); MEL = unreal.MaterialEditingLibrary; EAL = unreal.EditorAssetLibrary

@@ -508,6 +508,8 @@ namespace CarKinem.Systems
                 case KinematicsMode.CustomTrajectory:
                     (targetPos, targetHeading, targetSpeed) = SampleCustomTrajectory(ref nav, in @params, pos2D, fwd2D, state.Speed, tf.Position.Z);
                     progressTangent = targetHeading;
+                    // ⭐⭐ CE-3850 (R-3130: a truck slows for a sharp turn) — the speed the turns AHEAD allow, braking in time (the one curvature rule: v ≤ √(a_lat · r))
+                    if (@params.Class != VehicleClass.Pedestrian && targetSpeed > 0f) targetSpeed = MathF.Min(targetSpeed, TurnAheadSpeed(in nav, in @params, state.Speed));
                     // ⭐ CE-3115 — PURE PURSUIT ON THE PATH (📄 FDP.Toolkit.CarKinem.md "Pure Pursuit — geometric path-following
                     //   using lookahead points"): steer at the path point a lookahead ahead of the progress, so a sideways error —
                     //   a cut corner, an avoidance swerve — closes. ⛔ It steered along the path's TANGENT there, so any drift
@@ -1899,6 +1901,40 @@ namespace CarKinem.Systems
         /// keeps the 2-D rule.</summary>
         private bool OnLevelOf(in VehicleParams @params, Vector3 at, Vector3 destination)
             => (@params.Class != VehicleClass.Pedestrian && @params.Class != VehicleClass.Quadruped) || Fdp.Toolkit.World.Levels.Same(_terrain, at, destination);   // ⭐ CE-4623: a cat indoors arrives on its floor
+
+        /// <summary>⭐ CE-3850 — the step (m) at which the path ahead is read for its turns, and the window (m) a turn's radius is judged over.</summary>
+        private const float TurnAheadStepM = 1f, TurnAheadWindowM = 4f;
+
+        /// <summary>⭐ CE-3850 — the crawl a hull keeps into a turn tighter than it can make (it turns as tight as it can, slowly).</summary>
+        private const float TurnAheadCrawlMps = 2f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3850</c> (R-3130) — THE SPEED THE TURNS AHEAD ALLOW: the path ahead of the progress, read every <see cref="TurnAheadStepM"/> as far as this hull needs to stop
+        /// (plus a window); over each <see cref="TurnAheadWindowM"/> its heading change gives a radius r and a turn speed √(<c>MaxLatAccel</c> · r) — never below a crawl — reached by
+        /// braking at <c>MaxDecel</c> over the distance to it: v ≤ √(v_turn² + 2·d·s). The SAME relation the steer limit uses (<c>BicycleModel.MaxCorneringSpeed</c>), read ahead.
+        /// Allocation-free (samples only).
+        /// </summary>
+        private float TurnAheadSpeed(in NavState nav, in VehicleParams p, float speedNow)
+        {
+            if (p.MaxLatAccel <= 0f || p.MaxDecel <= 0f || !_trajectoryPool.TryGetTrajectory(nav.TrajectoryId, out var traj) || traj.IsLooped != 0) return float.MaxValue;
+            float v = MathF.Max(MathF.Abs(speedNow), 1f);
+            float reach = v * v / (2f * p.MaxDecel) + TurnAheadWindowM * 2f;
+            float s0 = nav.ProgressS, sEnd = MathF.Min(traj.TotalLength, s0 + reach);
+            float best = float.MaxValue;
+            for (float s = s0; s + TurnAheadWindowM <= sEnd; s += TurnAheadStepM)
+            {
+                var (_, h0, _) = _trajectoryPool.SampleTrajectory(nav.TrajectoryId, s);
+                var (_, h1, _) = _trajectoryPool.SampleTrajectory(nav.TrajectoryId, s + TurnAheadWindowM);
+                if (h0.LengthSquared() < 1e-6f || h1.LengthSquared() < 1e-6f) continue;
+                float dTheta = MathF.Acos(Math.Clamp(Vector2.Dot(Vector2.Normalize(h0), Vector2.Normalize(h1)), -1f, 1f));
+                if (dTheta < 0.05f) continue;
+                float r = TurnAheadWindowM / dTheta;
+                float vTurn = MathF.Max(TurnAheadCrawlMps, MathF.Sqrt(p.MaxLatAccel * r));
+                float allowed = MathF.Sqrt(vTurn * vTurn + 2f * p.MaxDecel * MathF.Max(0f, s - s0));
+                if (allowed < best) best = allowed;
+            }
+            return best;
+        }
 
         private (Vector2 pos, Vector2 heading, float speed) SampleCustomTrajectory(ref NavState nav, in VehicleParams @params, Vector2 pos2D,
                                                                                Vector2 fwd2D, float speedNow, float posZ)
