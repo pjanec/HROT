@@ -429,6 +429,10 @@ of it.
   shore is in the infantry mesh, by depth (shallow / wade / swim, priced by the gait), and a path may cross it only when the move MAY SWIM — a ford order, a boarding in the water, a
   goal in the water, a man already in it; a mission-plan move takes the bridge. ▶ `nv-unordered-no-swim` ✅ · `nv-archipelago` ✅ (coast's closest case: the river's deep reach at the
   lagoon channel — the lagoon's island is not reachable: CE-3827); a swimmer climbs out onto a steep bank or a quay by a SHORE LINK, an ordered man drops in off it (S-2, CE-3826) ▶ `nv-quay-climb` ✅; a slow vessel (< 1 m/s) is CUT from the swimmers' mesh every 20 s of sim time, the same on every node — a swimmer goes ROUND a landing craft to its ramp and climbs aboard, never through it, never by the bank (S-3, CE-3829) ▶ `nv-swim-round-the-hull` ✅
+- ⚠ **Vehicles in water** (backend, CE-3841…CE-3848, [DESIGN_Vehicles_In_Water](designs/naval/DESIGN_Vehicles_In_Water.md)): each vehicle type has a fording depth; the
+  vehicle mesh carries the river's bed, a ford open only to an ordered vehicle deep enough for it (a brook always), the road graph through a road's ford; in the water a
+  vehicle never goes deeper than it can ford and slows (≤ 4 m/s, ≤ 2 m/s past half its depth). ▶ `vf-truck-ford-ordered` ✅ · `vf-hmmwv-too-deep` ✅ (round by the ford) ·
+  ⚠ `vf-convoy-takes-bridge` (no truck fords unordered ✅; they do not reach the far bank — they overshoot the bridge's corner, CE-3850)
 - 🚧 **Ship to shore and small-boat raids** (behaviors, ship): the landing force's commander plans waves (by time or on call), beach lanes and an exit
   line; a small ship answers as a support asset and creates the boats with their squads beside it — no soldiers stored on board; a gunboat covers the
   landing from the water, shifts its fire as the boats close, makes firing passes and drives through an ambush. ▶ `sr-ship-raid-quiet` ✅ ·
