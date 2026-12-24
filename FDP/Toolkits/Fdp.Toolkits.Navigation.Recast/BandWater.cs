@@ -89,11 +89,20 @@ public static class BandWater
         var band = ShoreBand.Of(world);
         if (band.Empty) return Array.Empty<NavDoorways.Volume>();
         var water = TerrainWater.Of(world);
-        var (min, max, cell, nx, ny) = TerrainWorldMesh.GroundCells(world);
         var solids = SolidsIn(world, band.Min, band.Max);
+        var list = new List<NavDoorways.Volume>();
+        // ⭐ CE-5096 — part by part: a sparse terrain's fine ground is its insets' (the outer's water is the coarse mesh's)
+        foreach (var part in TerrainWorldMesh.FineGroundCells(world)) VolumesOf(world, water, band, solids, part, list);
+        return list;
+    }
+
+    private static void VolumesOf(TerrainWorld world, TerrainWater water, ShoreBand band, List<TerrainPrism> solids,
+                                  (Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny) part, List<NavDoorways.Volume> list)
+    {
+        var (min, max, cell, nx, ny) = part;
         int ix0 = Math.Max(0, (int)MathF.Floor((band.Min.X - min.X) / cell)), ix1 = Math.Min(nx - 1, (int)MathF.Floor((band.Max.X - min.X) / cell));
         int iy0 = Math.Max(0, (int)MathF.Floor((band.Min.Y - min.Y) / cell)), iy1 = Math.Min(ny - 1, (int)MathF.Floor((band.Max.Y - min.Y) / cell));
-        var list = new List<NavDoorways.Volume>();
+        if (ix0 > ix1 || iy0 > iy1) return;
         // open rectangles: (first column, last column, area, level) → first row
         var open = new Dictionary<(int C0, int C1, int Area, float Level), int>();
         var seen = new Dictionary<(int C0, int C1, int Area, float Level), int>();
@@ -142,7 +151,6 @@ public static class BandWater
             foreach (var k in seen.Keys)
                 if (!open.ContainsKey(k)) open[k] = iy;
         }
-        return list;
     }
 
     /// <summary>⭐ CE-3824 — is <paramref name="p"/> (engine x, y) water of the shore band (inside it, deeper than 0)? The same cells the bake uses.</summary>
@@ -207,15 +215,17 @@ public static class BandWater
     {
         float level = TerrainWater.LevelOf(world, body);
         if (!float.IsFinite(level)) return false;
-        var (min, max, cell, nx, ny) = TerrainWorldMesh.GroundCells(world);
-        int ix0 = Math.Max(0, (int)MathF.Floor((body.Min.X - min.X) / cell)), ix1 = Math.Min(nx - 1, (int)MathF.Floor((body.Max.X - min.X) / cell));
-        int iy0 = Math.Max(0, (int)MathF.Floor((body.Min.Y - min.Y) / cell)), iy1 = Math.Min(ny - 1, (int)MathF.Floor((body.Max.Y - min.Y) / cell));
-        for (int iy = iy0; iy <= iy1; iy++)
-            for (int ix = ix0; ix <= ix1; ix++)
-            {
-                var c = new Vector2(min.X + (ix + 0.5f) * cell, min.Y + (iy + 0.5f) * cell);
-                if (level - TerrainWater.BedAt(world, c) > 0f && PolygonMath.Contains(body.Polygon, c)) return true;
-            }
+        foreach (var (min, max, cell, nx, ny) in TerrainWorldMesh.FineGroundCells(world))
+        {
+            int ix0 = Math.Max(0, (int)MathF.Floor((body.Min.X - min.X) / cell)), ix1 = Math.Min(nx - 1, (int)MathF.Floor((body.Max.X - min.X) / cell));
+            int iy0 = Math.Max(0, (int)MathF.Floor((body.Min.Y - min.Y) / cell)), iy1 = Math.Min(ny - 1, (int)MathF.Floor((body.Max.Y - min.Y) / cell));
+            for (int iy = iy0; iy <= iy1; iy++)
+                for (int ix = ix0; ix <= ix1; ix++)
+                {
+                    var c = new Vector2(min.X + (ix + 0.5f) * cell, min.Y + (iy + 0.5f) * cell);
+                    if (level - TerrainWater.BedAt(world, c) > 0f && PolygonMath.Contains(body.Polygon, c)) return true;
+                }
+        }
         return false;
     }
 
@@ -246,7 +256,13 @@ public static class BandWater
         public void Gather(float x0, float z0, float x1, float z1, List<float> verts, List<int> indices)
         {
             if (x1 < _band.Min.X || x0 > _band.Max.X || z1 < _band.Min.Y || z0 > _band.Max.Y) return;
-            var (min, max, cell, nx, ny) = TerrainWorldMesh.GroundCells(_world);
+            var parts = TerrainWorldMesh.FineGroundCells(_world);
+            for (int i = 0; i < parts.Count; i++) Gather(parts[i], x0, z0, x1, z1, verts, indices);
+        }
+
+        private void Gather((Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny) part, float x0, float z0, float x1, float z1, List<float> verts, List<int> indices)
+        {
+            var (min, max, cell, nx, ny) = part;
             int ix0 = Math.Max(0, (int)MathF.Floor((x0 - min.X) / cell)), ix1 = Math.Min(nx - 1, (int)MathF.Floor((x1 - min.X) / cell));
             int iy0 = Math.Max(0, (int)MathF.Floor((z0 - min.Y) / cell)), iy1 = Math.Min(ny - 1, (int)MathF.Floor((z1 - min.Y) / cell));
             if (ix0 > ix1 || iy0 > iy1) return;

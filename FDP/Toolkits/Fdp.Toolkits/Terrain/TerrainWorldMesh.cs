@@ -263,6 +263,12 @@ namespace Fdp.Toolkit.Terrain
         /// band's water fills the very cells the water cut out of the ground, so the two meet with no gap and no overlap.</summary>
         public static (Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny) GroundCells(TerrainWorld world) => GroundLayout(world, DefaultCellSize(world));
 
+        /// <summary>
+        /// ⭐ <c>CE-5096</c> — the ground cells of the FINE mesh, part by part: <see cref="GroundCells"/> alone for a one-grid or flat terrain, else one layout per
+        /// inset (⊕ its ring). A reader that fills the fine ground's cells (the band water, the shore links) walks these.
+        /// </summary>
+        public static IReadOnlyList<(Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny)> FineGroundCells(TerrainWorld world) => GroundLayouts(world, DefaultCellSize(world));
+
         private static (Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny) GroundLayout(TerrainWorld world, float cell)
         {
             var min = world.BoundsMin;

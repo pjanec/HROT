@@ -105,7 +105,9 @@ public sealed class SparseTerrainFixtureTests
             Assert.InRange(st.Visited, 1000, (int)(perVillage + perFarm));
             Assert.True(provider!.IsWalkable(new Vector3(3000f, 0f, SparseLandMiniSynth.Height(3000, 0))), "the village has its mesh");
             Assert.True(provider.IsWalkable(new Vector3(-1250f, 1300f, SparseLandMiniSynth.Height(-1250, 1300))), "the farm has its mesh");
-            Assert.False(provider.IsWalkable(new Vector3(0f, -2000f, SparseLandMiniSynth.Height(0, -2000))), "the outer is the coarse bake's (B5): no fine mesh there");
+            var sparse = Assert.IsType<DomainNavmeshProvider>(provider);   // ⭐ CE-5096 — a world with an outer gets both meshes behind one provider
+            Assert.False(sparse.Fine!.IsWalkable(new Vector3(0f, -2000f, SparseLandMiniSynth.Height(0, -2000))), "the outer is the coarse bake's (B5): no fine mesh there");
+            Assert.True(sparse.IsWalkable(new Vector3(0f, -2000f, SparseLandMiniSynth.Height(0, -2000))), "and the coarse one answers there");
         }
         finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
     }
@@ -323,5 +325,142 @@ public sealed class SparseTerrainFixtureTests
         Assert.Equal(10f, z[(400, 0)], 2);
         Assert.Equal(16f, z[(50, -10)], 2);                             // the inset's own ground (not the outer's 20 m posts)
         Assert.InRange(z[(0, 60)], 14f, 15.1f);                         // on the deck, not down in the valley (10)
+    }
+
+    // ── CE-5096 (B5 ②, B6 ① point routing) — the OUTER bake and the DOMAIN provider ──────────────
+
+    /// <summary>The generated land-mini SET imported (its river, bridge and roads are real), loaded and baked ONCE for the read-only rails. Local = input + 4000.</summary>
+    private static async System.Threading.Tasks.Task<(TerrainWorld World, RecastNavmeshFactory Factory, DomainNavmeshProvider Nav)> Imported()
+    {
+        await ImportGate.WaitAsync();
+        try
+        {
+            if (_imported is { } made) return made;
+            using var env = new Env();
+            string set = Path.Combine(env.Root, "set");
+            Assert.Empty(SparseLandMiniSynth.Write(set, TextWriter.Null));
+            var w = Env.Load(await env.Importer().ImportAsync(set, "land-mini", false, null, default), "land-mini");
+            var factory = new RecastNavmeshFactory { TileCache = new NavTileCache() };
+            return (_imported = (w, factory, Assert.IsType<DomainNavmeshProvider>(factory.Build(w)))).Value;
+        }
+        finally { ImportGate.Release(); }
+    }
+
+    private static readonly System.Threading.SemaphoreSlim ImportGate = new(1, 1);
+    private static (TerrainWorld, RecastNavmeshFactory, DomainNavmeshProvider)? _imported;
+
+    private static Vector3 At(TerrainWorld w, float x, float y) => new(x, y, w.GroundHeightAt(x, y));
+
+    /// <summary>
+    /// ⭐⭐ §11.2 — one provider over a sparse terrain: the outer is baked coarse (1 200 m tiles, both land layers) and a point is answered by where it lies — the
+    /// village by the fine mesh, between the insets by the outer, the ring by both. A path between two outer points is planned on the outer with every height from
+    /// the ground; village to village on the fine; village to anywhere on the outer is NOT FOUND until the portals (B6 ②).
+    /// 🔴 Red-proofs: the factory returning the fine provider alone; the ground not put under the outer's waypoints.
+    /// </summary>
+    [Fact]
+    public async System.Threading.Tasks.Task CE5096_ASparseTerrainsNavmesh_RoutesEveryQueryByWhereItsPointsLie()
+    {
+        var (w, factory, nav) = await Imported();
+        var st = factory.LastOuterStats;
+        Assert.True(nav.Outer!.TryGetNavMesh(NavLayerMask.Infantry, out var infantry) && nav.Outer.TryGetNavMesh(NavLayerMask.Vehicle, out _), "both land layers");
+        Assert.False(nav.Outer.TryGetNavMesh(NavLayerMask.Naval, out _));
+        _out.WriteLine($"land-mini outer bake: {st.Tiles} layer-tiles, {st.Milliseconds} ms; polys infantry {nav.Outer.DebugMesh(NavLayerMask.Infantry)!.PolyCount}, vehicle {nav.Outer.DebugMesh(NavLayerMask.Vehicle)!.PolyCount}");
+        Assert.Equal(1200f, nav.Outer.TileMetres);
+        Assert.InRange(st.Tiles, 50, 128);   // 8 km / 1.2 km squared, two layers
+
+        const uint Man = (uint)NavLayerMask.Infantry, Truck = (uint)NavLayerMask.Vehicle;
+        Vector3 village = At(w, 6700, 3700), out1 = At(w, 4000, 2000), ring = At(w, 6490, 4000);
+        Assert.Equal((NavDomain.Inset, NavDomain.Outer, NavDomain.Ring), (nav.DomainOf(village), nav.DomainOf(out1), nav.DomainOf(ring)));
+        foreach (var p in new[] { village, out1, ring })
+        {
+            Assert.True(nav.IsWalkable(p, Man) && nav.HasMeshAt(p, Truck), $"walkable at {p}");
+            Assert.True(nav.ProjectToNavmesh(p, out var on, Man) && Vector2.Distance(new(on.X, on.Y), new(p.X, p.Y)) < 2f);
+        }
+        Assert.True(nav.Fine!.IsWalkable(village, Man) && !nav.Outer.IsWalkable(village, Man), "the village: the fine mesh alone (the outer is cut under it)");
+        Assert.True(nav.Fine.IsWalkable(ring, Man) && nav.Outer.IsWalkable(ring, Man), "the ring: both");
+        Assert.True(!nav.Fine.IsWalkable(out1, Man) && nav.Outer.IsWalkable(out1, Man));
+
+        // 2 km on the outer: planned there, every height the ground's
+        Vector3 a = At(w, 3000, 1000), b = At(w, 4800, 2000);
+        var path = new NavWaypoint[256];
+        foreach (uint mask in new[] { Man, Truck })
+        {
+            Assert.True(nav.PathExists(a, b, mask));
+            // ⭐ asked 3 m up: Detour keeps a straight path's end heights as given, so only the ground rule can answer the ground's
+            var up = new Vector3(0f, 0f, 3f);
+            int n = nav.PlanPath(a + up, b + up, path, mask);
+            Assert.True(n >= 2 && Vector2.Distance(new(path[n - 1].Position.X, path[n - 1].Position.Y), new(b.X, b.Y)) < 5f, "it arrives");
+            for (int i = 0; i < n; i++) Assert.Equal(w.GroundHeightAt(path[i].Position.X, path[i].Position.Y), path[i].Position.Z, 3);
+            Assert.InRange(nav.PathCost(a, b, mask), 2000f, 2600f);
+        }
+
+        // village to village: the fine mesh
+        Vector3 v2 = At(w, 7300, 4300);
+        Assert.True(nav.PathExists(village, v2, Man));
+        Assert.Equal(nav.Fine.PathCost(village, v2, Man), nav.PathCost(village, v2, Man));
+
+        // across meshes: not found (B6 ② — portals), never one mesh's answer
+        Vector3 farm = At(w, 2750, 5150);
+        foreach (var (from, to) in new[] { (village, out1), (out1, village), (village, farm) })
+        {
+            Assert.False(nav.PathExists(from, to, Man));
+            Assert.Equal(float.MaxValue, nav.PathCost(from, to, Man));
+            Assert.Equal(0, nav.PlanPath(from, to, path, Man));
+        }
+
+        var costs = new float[3];
+        nav.PathCosts(a, new[] { b, village, out1 }, costs, 5000f, Man, null);
+        Assert.InRange(costs[0], 2000f, 2600f);
+        Assert.Equal(float.MaxValue, costs[1]);
+        Assert.InRange(costs[2], 1000f, 2000f);
+        nav.PathCosts(village, new[] { v2, out1 }, costs, 3000f, Man, null);
+        Assert.True(costs[0] < 1500f && costs[1] == float.MaxValue, $"from the village: {costs[0]}, {costs[1]}");
+
+        // samples out on the outer: spread over the whole disc, on the ground
+        var samples = new Vector3[32];
+        int m = nav.SampleNavmeshPoints(out1, 200f, samples, Man);
+        Assert.InRange(m, 24, 32);
+        Assert.True(samples.Take(m).Min(p => p.Y) < out1.Y - 150f && samples.Take(m).Max(p => p.Y) > out1.Y + 150f, "not only the southern rows");
+        for (int i = 0; i < m; i++) Assert.Equal(w.GroundHeightAt(samples[i].X, samples[i].Y), samples[i].Z, 3);
+    }
+
+    /// <summary>
+    /// ⭐ §16 "The soup" through the bake — the outer mesh has no polygon over an inset's interior and none over water, so the river (end to end on land-mini) is
+    /// closed until the crossing links (B5 ③).
+    /// 🔴 Red-proof: the water cut dropped from the outer soup ⇒ polygons in the river.
+    /// </summary>
+    [Fact]
+    public async System.Threading.Tasks.Task CE5096_TheOuterMesh_HasNothingOverAnInsetOrWater()
+    {
+        var (w, _, nav) = await Imported();
+        var water = TerrainWater.Of(w);
+        foreach (var layer in new[] { NavLayerMask.Infantry, NavLayerMask.Vehicle })
+        {
+            var mesh = nav.Outer!.DebugMesh(layer)!;
+            int inInset = 0, inWater = 0;
+            for (int i = 0; i < mesh.PolyCount; i++)
+            {
+                var c = Vector2.Zero; var poly = mesh.Polygon(i).ToArray();
+                foreach (var v in poly) c += new Vector2(v.X, v.Y);
+                c /= poly.Length;
+                if (w.Insets.Any(s => c.X > s.Min.X + 20f && c.X < s.Max.X - 20f && c.Y > s.Min.Y + 20f && c.Y < s.Max.Y - 20f)) inInset++;
+                if (water.Contains(c)) inWater++;
+            }
+            Assert.True(mesh.PolyCount > 100);
+            Assert.Equal((0, 0), (inInset, inWater));
+        }
+        // the river at y 1000 (input −3000) and one point each side of it
+        float x = (float)(SparseLandMiniSynth.RiverX(-3000) + SparseLandMiniSynth.Half);
+        Assert.False(nav.IsWalkable(At(w, x, 1000), (uint)NavLayerMask.Infantry), "the river");
+        // ⭐ …and nowhere along it: Detour alone would answer with any coarse polygon whose bounding box reaches the point (901 of 1 029, measured)
+        int wet = 0;
+        for (double y = -3900; y < 3900; y += 70)
+        {
+            if (y > 850 && y < 1450) continue;   // the farm inset (the band's water is walkable there)
+            if (nav.IsWalkable(At(w, (float)(SparseLandMiniSynth.RiverX(y) + SparseLandMiniSynth.Half), (float)(y + SparseLandMiniSynth.Half)), (uint)NavLayerMask.Infantry)) wet++;
+        }
+        Assert.Equal(0, wet);
+        Assert.True(nav.IsWalkable(At(w, x - 100, 1000), (uint)NavLayerMask.Infantry) && nav.IsWalkable(At(w, x + 100, 1000), (uint)NavLayerMask.Infantry));
+        Assert.False(nav.PathExists(At(w, x - 100, 1000), At(w, x + 100, 1000), (uint)NavLayerMask.Infantry), "no crossing yet (B5 ③)");
     }
 }

@@ -986,3 +986,33 @@ so every cached tile keeps its key (checked on 7 shipped terrains, coast's water
 DEFAULT needs a `BakeFormat` bump. ⚠ Not settings: the polygon's 6 vertices (the tile cache's format), the `Walk` flag, the walkable area id; the factory's `Layers`,
 draughts and band-water / shore-link switches and the volume and link BUILDERS (inputs: the key holds what they produce); `MaxStraight` / `MaxWaypoints` (query
 buffers — B6, with the outer's waypoint cap). Rails: `TileSourceEqualityTests.CE5096_*`.
+
+**B5 ② + B6 ① point routing as-built `2026-12-24` (CE-5096) — the outer bake and the DOMAIN provider.**
+
+```mermaid
+graph TD
+  H["hosts: CGF, SimHost, Editor, ImportCli, NavmeshPrefill"] -->|new RecastNavmeshFactory| F["RecastNavmeshFactory.Build"]
+  F -->|no outer| P["DotRecastNavmeshProvider (as before)"]
+  F -->|world.Outer| D["DomainNavmeshProvider"]
+  D --> Fi["Fine: insets ⊕ rings (+ water layers)"]
+  D --> Ou["Outer: OuterTileTriangles, NavmeshBakeSettings.Outer, Infantry + Vehicle"]
+  S["SwitchableNavmeshProvider"] --> D
+```
+*Caption: composition inside the one factory every host already constructs.* ⛔ SUPERSEDES §2's and §11.2's separate `DomainNavmeshFactory`: the factory returns the
+domain provider itself, so no host can lack it.
+
+- **Routing** (`DomainNavmeshProvider`): inset / ring / outer as §11.2, ring = `InsetRingMetres`. A path needs both ends on one mesh (same inset, or both outer /
+  ring); ⏳ across meshes = NO PATH until the portals (B6 ②). Masks with no land layer (boats) go to the fine provider (water layers unchanged, B7).
+- ⭐ **Every outer answer checks its HORIZONTAL snap distance** (2 m, or `ProjectNear`'s radius): Detour's nearest-polygon search accepts any polygon whose bounding
+  box meets the search box — 📐 land-mini: 901 of 1 029 river-centre points read walkable with no polygon over the river. Outer points take `GroundHeightAt`.
+- **Versions**: `QueryVersion` = fine + outer. Tile versions: `INavmeshTileKeys.Coarse` and `INavmeshTileVersions.CoarseTileMetres` / `CoarseTileVersion` (one
+  sequence); `CrossesChangedTile` asks both grids. `HasMeshAt` is on `INavmeshProvider` (default yes).
+- **The outer is baked on a full build only**; a dirty rebuild keeps it. Its under-fire cost builders take (domain, layer) slots. A hull carve cuts the fine mesh and
+  carries the outer. Outer provider: `MaxPath` 4 096, the same cap on corners, a truncated corner list reports incomplete.
+- **Measured on land-mini**: outer 98 layer-tiles, 4–5 s (4 cores), 5 154 infantry / 6 539 vehicle polygons (Z1 measured ~800 / 900: `EdgeMaxLength` 12 m still
+  splits contour edges every cell — a tuning item).
+- ⛔ **Found and fixed (a B3 gap):** `BandWater` and `ShoreLinks` read the single-layout `GroundCells`, so a sparse terrain with water in an inset threw at bake
+  (the importer's prefill too). They walk `TerrainWorldMesh.FineGroundCells` (one per inset ⊕ ring) now.
+- ⏳ **Open:** portals (B6 ②); crossing links (B5 ③ — the river and the bridge are closed on the outer); outer decks and the steep cut in the soup; the fine bake
+  of an imported land-mini takes ~75 s (gather time: the per-cell water cut against long river polygons).
+- Rails: `SparseTerrainFixtureTests.CE5096_*`, `NavalLayerTests.CE5096_*`, `BuildingNavTests.CE5096_*`.

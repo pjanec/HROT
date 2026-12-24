@@ -22,6 +22,27 @@ public sealed record NavmeshBakeSettings
     /// <summary>The recipe of the shipped terrains.</summary>
     public static NavmeshBakeSettings Default { get; } = new();
 
+    /// <summary>
+    /// ⭐ <c>CE-5096</c> (sparse terrain B5 ②, §16 "The settings") — the COARSE OUTER mesh's recipe: 10 m cells in 1 200 m tiles, no agent erosion (a 0.3 m radius
+    /// eats 10 m of every bank), the climb a 10 m cell needs for its slope, a long corridor. Its links (B5 ③) go on every layer, 15 m round.
+    /// </summary>
+    public static NavmeshBakeSettings Outer { get; } = OuterRecipe();
+
+    private static NavmeshBakeSettings OuterRecipe()
+    {
+        var d = new NavmeshBakeSettings();
+        static RecastNavmeshBaker.LayerParams Flat(RecastNavmeshBaker.LayerParams p) => p with { AgentRadius = 0f };
+        return d with
+        {
+            TileMetres = 1200f, CoarseCellSize = 10f, FineCellSize = 10f, CellHeight = 0.2f,
+            Infantry = Flat(d.Infantry) with { MaxSlope = 46f, MaxStepHeight = 10.4f },
+            Vehicle = Flat(d.Vehicle) with { MaxSlope = 20f, MaxStepHeight = 3.6f },
+            Naval = Flat(d.Naval), Ship = Flat(d.Ship), Air = Flat(d.Air),
+            MaxPath = 4096, LinkRadiusMetres = 15f,
+            LinkLayers = NavLayerMask.Infantry | NavLayerMask.Vehicle | NavLayerMask.Naval | NavLayerMask.Ship | NavLayerMask.Air,
+        };
+    }
+
     // ── tiles and cells ──
     /// <summary>The tile edge (m): a multiple of both cell sizes.</summary>
     public float TileMetres { get; init; } = RecastNavmeshBaker.DefaultTileMetres;

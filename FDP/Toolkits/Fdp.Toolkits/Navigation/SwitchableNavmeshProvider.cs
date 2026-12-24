@@ -36,7 +36,13 @@ namespace Fdp.Toolkit.Navigation
             if (ReferenceEquals(provider, this)) throw new ArgumentException("A switchable provider cannot wrap itself.");
             // ⭐ CE-4391 S-3 (P3-a) — per-tile versions: a tile whose content key is the one of the previous publish keeps its version; a new or changed tile gets the next sequence.
             //   ⛔ Computed BEFORE the swap so a reader of the new provider never sees a stale tile table. One writer (the commit on the main thread).
-            Volatile.Write(ref _tiles, NextTiles(Volatile.Read(ref _tiles), provider as INavmeshTileKeys));
+            var keys = provider as INavmeshTileKeys;
+            var fine = Volatile.Read(ref _tiles); var coarse = Volatile.Read(ref _coarse);
+            uint next = unchecked(Math.Max(fine.Sequence, coarse.Sequence) + 1);   // one sequence for both grids, one step per publish that changed a tile
+            var nextFine = NextTiles(fine, keys, next); var nextCoarse = NextTiles(coarse, keys?.Coarse, next);
+            uint seq = Math.Max(nextFine.Sequence, nextCoarse.Sequence);
+            Volatile.Write(ref _tiles, nextFine.At(seq));
+            Volatile.Write(ref _coarse, nextCoarse.At(seq));
             Volatile.Write(ref _inner, provider ?? Fallback);
             Interlocked.Increment(ref _generation);
         }
@@ -49,12 +55,14 @@ namespace Fdp.Toolkit.Navigation
             public readonly System.Collections.Generic.Dictionary<long, uint> Versions;
             public TileTable(float metres, uint sequence, System.Collections.Generic.IReadOnlyDictionary<long, ulong> keys, System.Collections.Generic.Dictionary<long, uint> versions)
             { Metres = metres; Sequence = sequence; Keys = keys; Versions = versions; }
+            public TileTable At(uint sequence) => sequence == Sequence ? this : new TileTable(Metres, sequence, Keys, Versions);
         }
 
         private static readonly TileTable NoTiles = new(0f, 0u, new System.Collections.Generic.Dictionary<long, ulong>(), new System.Collections.Generic.Dictionary<long, uint>());
         private TileTable _tiles = NoTiles;
+        private TileTable _coarse = NoTiles;
 
-        private static TileTable NextTiles(TileTable old, INavmeshTileKeys? keys)
+        private static TileTable NextTiles(TileTable old, INavmeshTileKeys? keys, uint next)
         {
             if (keys == null || keys.TileMetres <= 0f) return new TileTable(0f, old.Sequence, NoTiles.Keys, NoTiles.Versions);   // a provider with no tile grid: versions fall away
             bool sameGrid = old.Metres == keys.TileMetres;
@@ -64,12 +72,12 @@ namespace Fdp.Toolkit.Navigation
             foreach (var (tile, key) in keys.TileKeys)
             {
                 if (sameGrid && old.Keys.TryGetValue(tile, out var before) && before == key && old.Versions.TryGetValue(tile, out uint v)) { versions[tile] = v; continue; }
-                if (!changed) { seq++; changed = true; }   // one sequence step per publish: every tile this rebake changed shares it
+                if (!changed) { seq = next; changed = true; }   // one sequence step per publish: every tile this rebake changed shares it
                 versions[tile] = seq;
             }
             if (sameGrid)   // a tile that vanished (it had polygons, now none) also changed what a path through it can be
                 foreach (var tile in old.Keys.Keys)
-                    if (!keys.TileKeys.ContainsKey(tile)) { if (!changed) { seq++; changed = true; } versions[tile] = seq; }
+                    if (!keys.TileKeys.ContainsKey(tile)) { if (!changed) { seq = next; changed = true; } versions[tile] = seq; }
             return new TileTable(keys.TileMetres, seq, keys.TileKeys, versions);
         }
 
@@ -80,6 +88,14 @@ namespace Fdp.Toolkit.Navigation
         /// <inheritdoc/>
         public uint TileVersion(int tileX, int tileZ)
             => Volatile.Read(ref _tiles).Versions.TryGetValue(((long)tileX << 32) | (uint)tileZ, out uint v) ? v : 0u;
+        /// <inheritdoc/>
+        public float CoarseTileMetres => Volatile.Read(ref _coarse).Metres;
+        /// <inheritdoc/>
+        public uint CoarseTileVersion(int tileX, int tileZ)
+            => Volatile.Read(ref _coarse).Versions.TryGetValue(((long)tileX << 32) | (uint)tileZ, out uint v) ? v : 0u;
+
+        /// <summary>⭐ <c>CE-5096</c> — forwarded; the straight-line fallback has no mesh anywhere.</summary>
+        public bool HasMeshAt(Vector3 position, uint layerMask = 0xFFFFFFFF) => HasBakedMesh && Current.HasMeshAt(position, layerMask);
 
         public bool IsWalkable(Vector3 position, uint layerMask = 0xFFFFFFFF) => Current.IsWalkable(position, layerMask);
 

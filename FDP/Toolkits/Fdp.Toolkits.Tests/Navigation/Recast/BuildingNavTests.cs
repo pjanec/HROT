@@ -338,4 +338,58 @@ public sealed class BuildingNavTests
         Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
         Assert.True(a); Assert.False(b);
     }
+
+    // ── CE-5096 — a provider with a SECOND, coarse tile grid (a sparse terrain's outer mesh) ──────────
+
+    private sealed class TwoGrids : INavmeshProvider, INavmeshTileKeys
+    {
+        private sealed class Grid : INavmeshTileKeys
+        {
+            public float TileMetres { get; init; }
+            public System.Collections.Generic.IReadOnlyDictionary<long, ulong> TileKeys { get; init; } = new System.Collections.Generic.Dictionary<long, ulong>();
+        }
+
+        public TwoGrids(ulong fine, ulong coarse)
+        {
+            TileKeys = new System.Collections.Generic.Dictionary<long, ulong> { [0L] = fine };
+            Coarse = new Grid { TileMetres = 1200f, TileKeys = new System.Collections.Generic.Dictionary<long, ulong> { [1L << 32] = coarse } };
+        }
+
+        public float TileMetres => 24f;
+        public System.Collections.Generic.IReadOnlyDictionary<long, ulong> TileKeys { get; }
+        public INavmeshTileKeys Coarse { get; }
+        public bool IsWalkable(Vector3 position, uint layerMask = 0xFFFFFFFF) => true;
+        public bool ProjectToNavmesh(Vector3 position, out Vector3 snapped, uint layerMask = 0xFFFFFFFF) { snapped = position; return true; }
+        public int SampleNavmeshPoints(Vector3 center, float radius, Span<Vector3> results, uint layerMask = 0xFFFFFFFF) => 0;
+        public bool PathExists(Vector3 from, Vector3 to, uint layerMask = 0xFFFFFFFF) => false;
+        public float PathCost(Vector3 from, Vector3 to, uint layerMask = 0xFFFFFFFF) => float.MaxValue;
+        public uint QueryVersion() => 1;
+        public int PlanPath(Vector3 from, Vector3 to, Span<NavWaypoint> waypoints, uint layerMask = 0xFFFFFFFF) => 0;
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-5096</c> (sparse terrain B5 ②, §11.2) — the node's navmesh keeps a second tile table for a coarse grid: a changed COARSE tile makes the path over it
+    /// stale (1 200 m tiles), an unchanged publish does not, and the straight-line fallback has no mesh anywhere.
+    /// 🔴 Red-proof: <c>CrossesChangedTile</c> walking the fine grid only.
+    /// </summary>
+    [Fact]
+    public void CE5096_AChangedCoarseTile_MakesThePathOverItStale()
+    {
+        var node = new SwitchableNavmeshProvider();
+        Assert.False(node.HasMeshAt(Vector3.Zero));
+        node.Publish(new TwoGrids(7, 100));
+        uint first = node.ChangeSequence;
+        Assert.True(node.HasMeshAt(Vector3.Zero));
+        Assert.Equal((24f, 1200f), (node.TileMetres, node.CoarseTileMetres));
+        node.Publish(new TwoGrids(7, 100));
+        Assert.Equal(first, node.ChangeSequence);
+        node.Publish(new TwoGrids(7, 101));                       // the coarse tile (1, 0): x 1200 … 2400
+        Assert.True(node.ChangeSequence > first);
+
+        var pool = new TrajectoryPoolManager();
+        var over = pool.TryGetTrajectory(Register(pool, new Vector3(1000f, 10f, 0f), new Vector3(1500f, 10f, 0f)), out var t1) ? t1 : default;
+        var clear = pool.TryGetTrajectory(Register(pool, new Vector3(10f, 10f, 0f), new Vector3(900f, 10f, 0f)), out var t2) ? t2 : default;
+        Assert.True(NavigationExecutionSystem.CrossesChangedTile(in over, 0f, node, first));
+        Assert.False(NavigationExecutionSystem.CrossesChangedTile(in clear, 0f, node, first));
+    }
 }

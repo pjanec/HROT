@@ -37,8 +37,7 @@ public static class ShoreLinks
         var band = BandWater.ShoreBand.Of(world);
         if (band.Empty) return list;
         var water = TerrainWater.Of(world);
-        float cell = TerrainWorldMesh.GroundCells(world).Cell;
-        float reach = cell + ReachBeyondCellM;
+        var parts = TerrainWorldMesh.FineGroundCells(world);   // ⭐ CE-5096 — a link stands where the fine ground is (a sparse terrain: in an inset ⊕ ring)
         foreach (var s in world.Surfaces)
         {
             if (s.Type != TerrainSurfaceType.Water || s.Polygon.Length < 3) continue;
@@ -58,6 +57,11 @@ public static class ShoreLinks
                 for (int k = 0; k < count; k++)
                 {
                     var p = a + d * ((k + 0.5f) * len / count);
+                    float cell = 0f;
+                    for (int g = 0; g < parts.Count && cell == 0f; g++)
+                        if (parts.Count == 1 || (p.X >= parts[g].Min.X && p.Y >= parts[g].Min.Y && p.X <= parts[g].Max.X && p.Y <= parts[g].Max.Y)) cell = parts[g].Cell;
+                    if (cell == 0f) continue;   // no fine ground here
+                    float reach = cell + ReachBeyondCellM;
                     // which side is this body's water: the probe half a metre either way
                     Vector2 inward;
                     if (water.At(p + normal * 0.5f) == s && water.At(p - normal * 0.5f) == null) inward = normal;
