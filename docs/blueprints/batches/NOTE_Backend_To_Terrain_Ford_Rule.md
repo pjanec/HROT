@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-24
+updated: 2026-12-24 (revision 2 — after the design's independent review: composites 26–35, the cell predicate, the load-time brook table)
 current-answer: whole note
 related-designs:
   - ../../designs/naval/DESIGN_Vehicles_In_Water.md — backend's; the rule (VW-1…VW-13), its signature here, the tasks (§9) — V-5 and V-7 are yours
@@ -21,10 +21,11 @@ public static class WaterCrossing
     public static readonly float[] BandTopM = { 0.3f, 0.5f, 0.75f, 1.0f, 1.2f, 1.5f };   // ford bands 1..6; deeper = DeepWater
     public const float BrookMaxWidthM = 8f, BrookMaxDepthM = 0.75f;
     public const int Ford1Area = 16 /* ..Ford6Area = 21 */, DeepWaterArea = 22, Brook1Area = 23 /* ..Brook3Area = 25 */;
+    // + their minefield composites 26..35 (MinefieldOver precedent) — stamp the water BEFORE the minefields
     public const int Floats = 7;                                       // the band of an amphibian
 
-    public static bool  IsBrook(TerrainWorld world, TerrainSurface body);   // 2·area/perimeter ≤ 8 m AND MaxDepth ≤ 0.75 m (memoised)
-    public static float MaxDepth(TerrainWorld world, TerrainSurface body);  // the deepest wet ground cell (level − bed)
+    public static bool  IsWaterCell(TerrainWorld world, Vector2 p);         // the ground CELL under p is carved band water — the bake's own test, shared with the step
+    // brook flags: WaterBodies (immutable, built ONCE AT LOAD): IsBrook(body) = 2·ΣA/ΣP over the body's REACH GROUP ≤ 8 m AND its deepest wet cell ≤ 0.75 m
     public static int   AreaOf(float depth, bool brook);                    // a rim / kept road post (depth ≤ 0) is band 1 of its kind
     public static int   BandOf(float fordingDepthM, bool floats);           // 0 none, 1..6, 7
     public static bool  Opens(int area, int band, bool mayEnterWater);      // ford: band + order · brook: band alone · deep: floats
