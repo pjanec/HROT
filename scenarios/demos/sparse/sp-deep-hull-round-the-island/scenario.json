@@ -1,0 +1,36 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "sparse-sea-tiny",
+  "description": "What: On sparse-sea-tiny (a 4 km sea, an island of 400 m square at (2000, 1700) on the line), an aircraft carrier (draught 11 m, 342 m long) lies at (2000, 200) and at 2 s is ordered north to (2000, 3400). A hull deeper than the ships' class plans on the OPEN-WATER route only (no navmesh, DESIGN_Sparse_Terrain_Build §11.1, D7). Judge: (F1) it arrives within 60 m; (F2) its move reports Arrived; (R1) it never runs aground; (R2) its move never fails; (R3) it never comes within 300 m of the island's centre - it goes ROUND. Fail: no plan (it steers straight and is stopped at the island), or a plan through the island. CE-5092 (sparse terrain B1)."
+ },
+ "entities": {
+  "c5092000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     2000,
+     200,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 139
+   },
+   "EntityInfo": {
+    "Name": "Blue Carrier",
+    "ForceId": "Friend"
+   }
+  }
+ }
+}

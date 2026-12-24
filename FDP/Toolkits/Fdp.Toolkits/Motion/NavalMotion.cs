@@ -410,9 +410,14 @@ namespace Fdp.Toolkit.Motion
         private readonly List<Vector3> _points = new();
         [Fdp.Core.WorldDerived("planner scratch waypoints")]
         private readonly List<NavRouteWaypoint> _waypoints = new();
+        // ⭐ CE-5092 — the open-water route's scratch and its points (the naval phase is serial: one each)
+        [Fdp.Core.WorldDerived("water-route search scratch; refilled per order")]
+        private readonly WaterRouteScratch _waterScratch = new();
+        [Fdp.Core.WorldDerived("water-route points; refilled per order")]
+        private readonly List<Vector2> _waterPoints = new();
 
-        private void EnsurePlan(EntityRepository repo, Entity e, in NavigationIntent intent, TerrainWorld world, INavmeshProvider navmesh)
-            => NavalPlanner.Ensure(repo, e, in intent, world, navmesh, _buf, _points, _waypoints);
+        private void EnsurePlan(EntityRepository repo, Entity e, in NavigationIntent intent, TerrainWorld world, INavmeshProvider? navmesh)
+            => NavalPlanner.Ensure(repo, e, in intent, world, navmesh, _buf, _points, _waypoints, _waterScratch, _waterPoints);
 
         public void Execute(ISimulationView view, float deltaTime)
         {
@@ -434,8 +439,8 @@ namespace Fdp.Toolkit.Motion
                 var model = MotionModelTable.Model(cls);
                 if (model == null) continue;
                 var intent = intents && repo.HasComponent<NavigationIntent>(e) ? repo.GetComponentRO<NavigationIntent>(e) : default;
-                if (navmesh != null && world != null && intent.Mode is not (NavigationMode.None or NavigationMode.Manual))
-                    EnsurePlan(repo, e, in intent, world, navmesh);   // ⭐ CE-13129
+                if (world != null && intent.Mode is not (NavigationMode.None or NavigationMode.Manual))
+                    EnsurePlan(repo, e, in intent, world, navmesh);   // ⭐ CE-13129; ⭐ CE-5092 — with no navmesh too: the open-water route needs none
                 var frame = new MotionFrame(repo, e, ref repo.GetComponentRW<SimTransform>(e), ref repo.GetComponentRW<SimVelocity>(e))
                     { Terrain = terrain, Water = world, Sea = sea, Time = t };
                 if (convoy)
@@ -480,8 +485,8 @@ namespace Fdp.Toolkit.Motion
         /// <summary>A long route comes back from the navmesh in legs (its corridor is capped): at most this many are chained.</summary>
         public const int MaxLegs = 8;
 
-        public static void Ensure(EntityRepository repo, Entity e, in NavigationIntent intent, TerrainWorld world, INavmeshProvider navmesh,
-                                  NavWaypoint[] buf, List<Vector3> scratch, List<NavRouteWaypoint> wps)
+        public static void Ensure(EntityRepository repo, Entity e, in NavigationIntent intent, TerrainWorld world, INavmeshProvider? navmesh,
+                                  NavWaypoint[] buf, List<Vector3> scratch, List<NavRouteWaypoint> wps, WaterRouteScratch waterScratch, List<Vector2> waterPoints)
         {
             bool table = repo.TryGetTable(typeof(AirPath), out _);
             var goal = (Vector3)intent.FinalDestination;
@@ -499,9 +504,16 @@ namespace Fdp.Toolkit.Motion
             var self = repo.GetComponentRO<SimTransform>(e);
             var at = self.Position.AsVector3;
             var frame = new MotionFrame(repo, e, ref repo.GetComponentRW<SimTransform>(e), ref repo.GetComponentRW<SimVelocity>(e)) { Water = world };
-            NavalMotionModel.Read(frame, out var p, out float length, out _);
+            NavalMotionModel.Read(frame, out var p, out float length, out float beam);
             uint layer = (uint)NavalClasses.LayerFor(p.DraughtM);
-            var path = Plan(world, navmesh, buf, scratch, wps, at, goal, layer, length, p.TurnRateDeg) ?? new AirPath();
+            // ⭐ CE-5092 (sparse terrain B1 ②, §11.1, D7 R-5077) — a hull deeper than the ships' class plans on the OPEN-WATER route only; every other hull plans on
+            //   its layer as before and falls back to the open-water route only when the layer gives nothing (no layer near an end, or no way joins them)
+            bool deep = p.DraughtM > NavalClasses.ShipDraughtM;
+            // ⚠ no navmesh at all and not deep: NO plan, as before CE-5092 (the hull steers straight at its point — a terrain without a bake, the rails' small seas)
+            if (navmesh == null && !deep) return;
+            var path = (deep || navmesh == null ? null : Plan(world, navmesh, buf, scratch, wps, at, goal, layer, length, p.TurnRateDeg))
+                       ?? PlanOnOpenWater(world, waterScratch, waterPoints, wps, at, goal, p.DraughtM, 0.5f * beam, p.TurnRateDeg)
+                       ?? new AirPath();
             if (!table) repo.RegisterManagedComponent<AirPath>();
             repo.SetManagedComponent(e, path with { IntentId = intent.IntentId, Goal = goal });
             if (!registered) repo.RegisterComponent<AirFollower>();
@@ -521,6 +533,34 @@ namespace Fdp.Toolkit.Motion
                 if (navmesh.ProjectNear(p, r, out at, layer) && Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(p.X, p.Y)) <= r * 1.5f) return true;
                 if (r >= reach) return false;
             }
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-5092</c> (sparse terrain B1 ②) — the path from <paramref name="at"/> to <paramref name="goal"/> on the world's OPEN-WATER grid
+        /// (<see cref="TerrainWaterGrid"/>, <see cref="WaterRoute"/>) for a hull of <paramref name="draughtM"/> and <paramref name="clearanceM"/> (half its
+        /// beam), or null when no open water joins them. Its points sit on the water's level; the corners are rounded for the hull's turn like the layer's path,
+        /// ⚠ without the navmesh's room shift (open water has no navmesh — the grid's erosion by the clearance is the margin; B6 retires the difference).
+        /// </summary>
+        internal static AirPath? PlanOnOpenWater(TerrainWorld world, WaterRouteScratch scratch, List<Vector2> points, List<NavRouteWaypoint> wps,
+                                                 Vector3 at, Vector3 goal, float draughtM, float clearanceM, float turnRateDeg)
+        {
+            var grid = TerrainWaterGrid.Of(world);
+            if (!WaterRoute.Plan(grid, new Vector2(at.X, at.Y), new Vector2(goal.X, goal.Y), draughtM, clearanceM, scratch, points)) return null;
+            var water = TerrainWater.Of(world);
+            float z = water.LevelAt(world, new Vector2(at.X, at.Y));
+            if (float.IsNaN(z)) z = at.Z;
+            wps.Clear();
+            for (int k = 1; k < points.Count; k++)
+            {
+                float lv = water.LevelAt(world, points[k]);
+                wps.Add(new NavRouteWaypoint(new Vector3(points[k].X, points[k].Y, float.IsNaN(lv) ? z : lv), 0f, RouteWaypointKind.Pass, 0f, RouteHold.None, 0f, 0));
+            }
+            // the last point: the goal itself when the route's snapped end is within its cell (a route that ends short of the goal ends at the snapped cell)
+            if (Vector2.Distance(points[^1], new Vector2(goal.X, goal.Y)) < TerrainWaterGrid.CellM)
+                wps[^1] = new NavRouteWaypoint(new Vector3(goal.X, goal.Y, wps[^1].Position.Z), 0f, RouteWaypointKind.Pass, 0f, RouteHold.None, 0f, 0);
+            float omega = MathF.Max(1f, turnRateDeg) * MathF.PI / 180f;
+            float radius = Math.Clamp(1.2f * NavalMotionModel.FullRudderMps / omega, 4f, 40f);
+            return AirRoute.Compile(at, wps, loop: false, turnRadius: radius, hoverAgl: 0f, ground: null, navmesh: null, layerMask: 0u);
         }
 
         /// <summary>The path from <paramref name="at"/> to <paramref name="goal"/> on <paramref name="layer"/>, or null when no water reaches it.</summary>

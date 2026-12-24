@@ -1,0 +1,81 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - a deep hull on the open-water route (docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §11.1, CE-5092). Realism rows strict: a ship never runs aground on its own route and never steers through the island.",
+ "runFor": 600,
+ "golden": false,
+ "do": [
+  {
+   "name": "north round the island",
+   "at": 2,
+   "order": {
+    "who": "Blue Carrier",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 50,
+     "target": [
+      2000,
+      3400,
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the carrier reaches (2000, 3400) within 60 m",
+   "on": "near",
+   "who": "Blue Carrier",
+   "point": [
+    2000,
+    3400
+   ],
+   "within": 60,
+   "before": 590
+  },
+  {
+   "name": "(F2) its move reports Arrived",
+   "on": "field",
+   "who": "Blue Carrier",
+   "path": "NavigationStatus.Result",
+   "op": "==",
+   "value": "Arrived",
+   "before": 595
+  },
+  {
+   "name": "(R1) it never runs aground on its way",
+   "never": {
+    "on": "field",
+    "who": "Blue Carrier",
+    "path": "NavigationStatus.Phase",
+    "op": "==",
+    "value": "Aground"
+   }
+  },
+  {
+   "name": "(R2) its move never fails",
+   "never": {
+    "on": "field",
+    "who": "Blue Carrier",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  },
+  {
+   "name": "(R3) it never comes within 300 m of the island's centre (2000, 1700)",
+   "never": {
+    "on": "near",
+    "who": "Blue Carrier",
+    "point": [
+     2000,
+     1700
+    ],
+    "within": 300
+   }
+  }
+ ]
+}

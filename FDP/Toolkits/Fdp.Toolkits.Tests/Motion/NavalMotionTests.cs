@@ -466,5 +466,93 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.True(Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(b.X, b.Y)) < 3f, $"the path ends at {end}");
             Assert.True(path.Length > 2500f, $"the whole zigzag: {path.Length:0} m");
         }
-    }
+    
+        // ── ⭐ CE-5092 (sparse terrain B1 ②, docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §11.1) — the OPEN-WATER route, no navmesh ───────────────
+        private const long DeepType = 9128;
+
+        /// <summary>sparse-sea-tiny's shape: a 4 km sea (level 0) 30 m deep, an island (dry, r 250 m) at (0, −300), a 3 m shoal (r 150 m) at (0, 700),
+        /// the coast north of y 1700 — a seabed GRID under one sea polygon, and NO navmesh at all.</summary>
+        private void OpenSeaWorld()
+        {
+            var sea = TerrainWorldParser.Parse("""
+                {"type":"FeatureCollection","features":[
+                 {"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":0,"label":"sea"},
+                  "geometry":{"type":"Polygon","coordinates":[[[-2000,-2000],[2000,-2000],[2000,1700],[-2000,1700],[-2000,-2000]]]}}]}
+                """);
+            const float cell = 10f; int n = 401; var z = new float[n * n];
+            for (int r = 0; r < n; r++)
+                for (int c = 0; c < n; c++)
+                {
+                    float x = -2000 + c * cell, y = -2000 + r * cell;
+                    float h = y >= 1700 ? 2f : -30f;
+                    float di = MathF.Sqrt(x * x + (y + 300) * (y + 300)), ds = MathF.Sqrt(x * x + (y - 700) * (y - 700));
+                    if (di < 250) h = 5f; else if (di < 350) h = MathF.Max(h, -30f * (di - 250) / 100f);
+                    if (ds < 150) h = MathF.Max(h, -3f);
+                    z[r * n + c] = h;
+                }
+            var world = new TerrainWorld
+            {
+                Name = "open-sea", BoundsMin = new Vector2(-2000, -2000), BoundsMax = new Vector2(2000, 2000),
+                Height = new TerrainHeightGrid(new Vector2(-2000, -2000), cell, n, n, z), Surfaces = sea.Surfaces,
+            };
+            _w.SetSingletonManaged(world);
+            var db = (Fdp.Toolkit.Tkb.TkbDatabase)_w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>();
+            var t = new Fdp.Interfaces.TkbTemplate("deep ship", DeepType);
+            t.AddDescriptor(new BodyGeometryDto { ReferencePoint = ReferencePointKind.GroundCentre, Length = 120f, Width = 20f, Height = 15f });
+            t.AddDescriptor(new HullParamsDto { MaxSpeedMps = 15f, TurnRateDeg = 4f, AccelMps2 = 1f, DraughtM = 11f });
+            db.Register(t);
+        }
+
+        private static bool NearIslandOrShoal(Vector3 p, float islandR, float shoalR)
+            => MathF.Sqrt(p.X * p.X + (p.Y + 300) * (p.Y + 300)) < islandR || MathF.Sqrt(p.X * p.X + (p.Y - 700) * (p.Y - 700)) < shoalR;
+
+        private (NavigationResult Result, Vector3 End, bool EverOverShoal) Sail(Entity boat, Vector3 to, float draught, int maxFrames)
+        {
+            _w.SetComponent(boat, new NavigationIntent { Mode = NavigationMode.PathToPoint, FinalDestination = to, IntentId = 21 });
+            bool overShoal = false; int frames = 0;
+            var world = _w.GetSingletonManaged<TerrainWorld>();
+            while (_w.GetComponentRO<NavigationStatus>(boat).Result is not (NavigationResult.Arrived or NavigationResult.FailedUnreachable or NavigationResult.FailedBlocked) && frames++ < maxFrames)
+            {
+                Tick();
+                var at = _w.GetComponentRO<SimTransform>(boat).Position;
+                Assert.True(NavalMotionModel.Floats(world, at.X, at.Y, draught), $"frame {frames}: aground at {at}");
+                if (NearIslandOrShoal(at, 0f, 150f)) overShoal = true;
+            }
+            return (_w.GetComponentRO<NavigationStatus>(boat).Result, _w.GetComponentRO<SimTransform>(boat).Position, overShoal);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-5092</c> (D7, R-5077) — a hull deeper than the ships' class (11 m) plans on the OPEN-WATER route only, with no navmesh in the world: south →
+        /// north it goes ROUND the island and the 3 m shoal, always afloat, and arrives. 🔴 Red-proof: no open-water fallback ⇒ no plan ⇒ it steers straight
+        /// at the point and is stopped at the shoal.
+        /// </summary>
+        [Fact]
+        public void CE5092_ADeepHull_SailsRoundTheIslandAndTheShoal_OnOpenWater_WithNoNavmesh()
+        {
+            OpenSeaWorld();
+            var ship = Boat(new Vector3(0f, -1800f, 0f));
+            _w.SetComponent(ship, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)DeepType });
+            var (result, end, overShoal) = Sail(ship, new Vector3(0f, 1400f, 0f), 11f, 30 * 600);
+            Assert.Equal(NavigationResult.Arrived, result);
+            Assert.False(overShoal, "an 11 m hull never crosses the 3 m shoal");
+            Assert.True(Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(0f, 1400f)) <= NavalMotionModel.DefaultArrivalRadiusM + 1f);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-5092</c> — a small craft whose boats' LAYER gives nothing (the navmesh holds a layer, but nowhere near the boat or its point) falls back to the
+        /// open-water route: round the island, and arrives. 🔴 Red-proof: no fallback ⇒ an empty plan ⇒ FailedUnreachable.
+        /// </summary>
+        [Fact]
+        public void CE5092_ASmallCraftWhoseLayerGivesNothing_FallsBackToTheOpenWaterRoute()
+        {
+            // a boats' layer far away (the Channel world's, 0…400 m) — the open sea's boat at (0, −1800) finds none of it within reach
+            var nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { TileCache = null, Layers = NavLayerMask.Naval }.Build(TerrainWorldParser.Parse(Channel))!;
+            OpenSeaWorld();
+            _w.SetSingletonManaged<INavmeshProvider>(nav);
+            var boat = Boat(new Vector3(0f, -1800f, 0f));
+            var (result, end, _) = Sail(boat, new Vector3(0f, 200f, 0f), 0.8f, 30 * 400);
+            Assert.Equal(NavigationResult.Arrived, result);
+            Assert.True(Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(0f, 200f)) <= NavalMotionModel.DefaultArrivalRadiusM + 1f);
+        }
+}
 }
