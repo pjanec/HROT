@@ -43,7 +43,7 @@ related-designs:
 | 3.5 | ✅ | **Make the last waypoint the LANDING** — select the route ▸ right-click ▸ **`Edit Route`** ▸ click the waypoint ▸ *Hold* ▸ **`Unload`** | the Waypoint Editor | ⭐⭐ **this is the tutorial's whole point**: the waypoint carries the order to act. 📐 Measured: the route saves as `[(300,250,None), (320,260,None), (200,310,'Unload')]` |
 | 3.6 | ⏳ | put the squad aboard | | ⚠ blocked by the one-man pick (CE-18022, drone's) — the walk boards men one at a time |
 | 3.7 | ⏳ | the squad's order after it lands | | the models put a behaviour on the unit, not a mission task — ⭐ the walk must find what the UI offers |
-| 3.8 | ⏳ | the drop half: a second route at `HeightAgl 400` with **`Hold: Drop`** | | the same control, the same gesture |
+| 3.8 | ✅ | **the drop**: on a run-in waypoint set *Hold* ▸ **`Drop`** and **Height above ground (m)** ▸ `400` | the Waypoint Editor | ⭐⭐ **the same two controls as the landing** — ⇒ a person who learned 3.5 already knows this. 📐 Saved: `(300,250,'Drop',400)` beside `(200,310,'Unload')` |
 
 ⭐ **Saved as `tut-10-air-assault`** (16 entities) — `scenarios/tutorials/tut-10-air-assault/scenario.json`.
 
@@ -53,6 +53,17 @@ related-designs:
 |---|---|
 | ⛔⛔ **The picker's search cannot match a HYPHEN** — `UH-60` lists nothing, `Black Hawk` lists all three Black Hawks | ⭐ search a hyphen-free word and click the exact label |
 | ⛔ **Clicking off the terrain does nothing, silently** — on `test-town` (600, 150) gives no menu at all; the ground is around 100–400 | ⭐ the same trap `front-line` set in M2 — ⇒ **always check the map menu opens before blaming the picker** |
+
+### ⛔⛔ The trap that cost the height twice — **a number field is NOT replaced by typing**
+
+📐 **Measured.** `Height above ground (m)` is an `ImGui.InputFloat` (`WaypointEditorPanel.cs:237`) showing **`0.000`**.
+Clicking it and typing `400` **inserts at the caret** ⇒ the field became **`0.400`** and the waypoint got **0.4 m**, not 400 m.
+⚠ **It looked like a unit bug** *(exactly 1/1000)* and it is not — it is the existing text.
+
+| ⭐ the gesture that works | |
+|---|---|
+| click the field, **select all**, then type, then **Enter** | `{"keyDown":"LeftControl"},{"key":"A"},{"keyUp":"LeftControl"},{"text":"400"},{"key":"Enter"}` ⇒ **400** ✅ |
+| ⭐ the same shape as the picker's search box, which needed `replace:true` (CE-18014) | ⇒ **any number or text field a walk sets needs the old text cleared first** |
 
 ## 4 · Takes still to walk
 

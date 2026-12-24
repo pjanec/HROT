@@ -52,7 +52,7 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 |---|---|
 | **B1 T8a** | ⏸ 4/6. **A1 is now BUILDABLE** — drone shipped *"From the ORBAT…"* (CE-18022): a map click can only reach a MAN, so the seats list names the UNIT instead. ⛔ My walker cannot click it yet (**CE-18032** — my instruments). **A5** = CE-18027, behaviors' |
 | **B2 M2** | ✅ **DONE** — key 5/5 |
-| **B3 T10** | ⭐ **assault half WALKED** — scenario, Black Hawk, squad, route, and **`Hold: Unload` set through the UI** (`scenarios/tutorials/tut-10-air-assault`, 16 entities). ⏳ left: boarding (CE-18032), the squad's order, and the drop half (`Hold: Drop` at 400 m AGL — same control) |
+| **B3 T10** | ⭐ **BOTH HALVES WALKED** — `Hold: Unload` (the landing) AND `Hold: Drop` + `Height 400 m` (the drop), through the UI, saved and persisted. ⏳ left: boarding (CE-18033, drone's) and the squad's post-landing order. ⚠ **assault half WALKED** — scenario, Black Hawk, squad, route, and **`Hold: Unload` set through the UI** (`scenarios/tutorials/tut-10-air-assault`, 16 entities). ⏳ left: boarding (CE-18032), the squad's order, and the drop half (`Hold: Drop` at 400 m AGL — same control) |
 | **B3b T10b** | 📋 coordinator's handoff (CE-13184). ⚠ Its model is **UNJUDGEABLE on a cold VM** — aero confirmed: `airfield` takes **~220 s** to import and the verify kills a load after 30 s of no progress, so the run is **VOID, not failed** |
 | **B4 T11** | 📋 after T10 |
 
