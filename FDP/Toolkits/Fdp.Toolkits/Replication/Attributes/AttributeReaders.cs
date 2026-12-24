@@ -259,7 +259,7 @@ public static class AttributeReaders
             v = default;
             if (!Has<Fdp.Toolkit.Terrain.Track>(r, e)) return false;
             v = AttributeValue.FromLong(Has<Fdp.Toolkit.Terrain.TrackCoupling>(r, e)
-                ? Fdp.Toolkit.Replication.Services.NetworkIdResolver.RuntimeNetworkIdOf(r, r.GetComponentRO<Fdp.Toolkit.Terrain.TrackCoupling>(e).Leader) : 0);
+                ? FormAttributes.DeviceRefOf(r.GetComponentRO<Fdp.Toolkit.Terrain.TrackCoupling>(e).Leader) : 0);
             return true;
         };
 

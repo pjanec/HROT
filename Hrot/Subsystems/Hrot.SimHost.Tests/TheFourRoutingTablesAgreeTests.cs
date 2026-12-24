@@ -373,7 +373,8 @@ public class TheFourRoutingTablesAgreeTests
         interpreter.Apply(ctx, new[] { new EntityAttributeChange { AttributeId = AttributeIds.TrackCoupleTo, Value = AttributeValue.FromLong(42) } });
         Assert.True(repo.HasComponent<Fdp.Toolkit.Terrain.TrackCoupling>(car));
         var c = repo.GetComponentRO<Fdp.Toolkit.Terrain.TrackCoupling>(car);
-        Assert.Equal(front, c.Leader);
+        Assert.Equal(front, Fdp.Toolkit.Terrain.TrackCoupling.LeaderOf(repo, c));   // ⭐ CE-6625 — an EntityLink, resolved here
+        Assert.Equal(42, c.Leader.Ref.NetworkId);
         Assert.Equal(8.6f, c.Behind, 3);
         Assert.True(AttributeReaders.TryRead(repo, car, AttributeIds.TrackCoupleTo, 0, out var v));
         Assert.Equal(42L, v.LongValue);

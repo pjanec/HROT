@@ -129,10 +129,17 @@ namespace Fdp.Toolkit.Terrain
     [DataPolicy(DataPolicy.Default)]
     public struct TrackCoupling
     {
-        /// <summary>The car in front (the lead car runs the route; a trailing car may lead another).</summary>
-        public Entity Leader;
+        /// <summary>The car in front (the lead car runs the route; a trailing car may lead another). ⭐ <c>CE-6625</c> (R-184) — an AUTHORED reference, so an
+        /// <see cref="Fdp.Toolkit.Replication.EntityLink"/> (its network id + how it was authored), remapped by the ONE load walker; ⛔ was a local <see cref="Entity"/>
+        /// handle — the scenario load resolved it in its scratch world, so a reloaded train's trailing car named the wrong entity (or none) and never moved
+        /// (measured walking T17: car 1 live <c>[8,1]</c>, the coupling <c>[5,v1]</c>). Read it through <see cref="LeaderOf"/>.</summary>
+        public Fdp.Toolkit.Replication.EntityLink Leader;
         /// <summary>Its origin's distance behind the leader's along the route (m).</summary>
         public float Behind;
+
+        /// <summary>⭐ CE-6625 — the car in front on THIS node (the per-tick-safe resolver: the world's network map first); <see cref="Entity.Null"/> when the link names nothing alive here. 0 B.</summary>
+        public static Entity LeaderOf(EntityRepository repo, in TrackCoupling c)
+            => c.Leader.Ref.IsNone ? Entity.Null : Fdp.Toolkit.Replication.Services.NetworkIdResolver.ResolveNetworkId(repo, c.Leader.Ref.NetworkId);
     }
 
     /// <summary>

@@ -32,6 +32,7 @@ public static class TrackCars
     private static readonly Dictionary<(float, float), FixedString64> SpeedTexts = new();
     private static readonly Dictionary<int, FixedString64> RouteTexts = new();
     private static readonly Dictionary<int, string> BehindWords = new();
+    private static readonly FixedString64 UnknownCar = new("(a car not on this node)");
     private static readonly FixedString64 FollowsText = new("follows the car in front (its own route is not used)");
 
     /// <summary>"Lift — called, stops at each landing" / "Train — runs its route, 12 s at each station".</summary>
@@ -78,7 +79,8 @@ public static class TrackCars
         int tenths = (int)MathF.Round(c.Behind * 10f);
         if (!BehindWords.TryGetValue(tenths, out var word))
             BehindWords[tenths] = word = (tenths / 10f).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " m behind";
-        var name = w.IsAlive(c.Leader) && w.IsComponentTypeRegistered<EntityInfo>() && w.HasComponent<EntityInfo>(c.Leader) ? w.GetComponentRO<EntityInfo>(c.Leader).Name : new FixedString64("(a car)");
+        var front = TrackCoupling.LeaderOf(w, c);
+        var name = w.IsAlive(front) && w.IsComponentTypeRegistered<EntityInfo>() && w.HasComponent<EntityInfo>(front) ? w.GetComponentRO<EntityInfo>(front).Name : UnknownCar;
         into.Add(new FormListItem(word, name, e));
     }
 

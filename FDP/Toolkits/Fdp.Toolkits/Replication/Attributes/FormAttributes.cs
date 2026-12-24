@@ -241,7 +241,10 @@ public static class FormAttributes
         var b = repo.GetComponentRO<Fdp.Core.SimTransform>(front).Position.AsVector3;
         if (!Ensure<Fdp.Toolkit.Terrain.TrackCoupling>(ctx, repo, car)) { ctx.Refusal = "this node may not write the car's coupling"; return; }
         ref var c = ref ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Terrain.TrackCoupling>();
-        c.Leader = front;
+        var r = new Fdp.Toolkit.Replication.EntityRef((int)networkId);   // ⭐ CE-6625 (R-184) — an authored EntityLink, saved by the car in front's GUID (the device links' shape)
+        c.Leader = repo.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.EntityGuid>() && repo.HasComponent<Fdp.Toolkit.Scenario.EntityGuid>(front)
+            ? new Fdp.Toolkit.Replication.EntityLink(r, RefSpec.ByExact(repo.GetComponentRO<Fdp.Toolkit.Scenario.EntityGuid>(front).Value))
+            : new Fdp.Toolkit.Replication.EntityLink(r);
         c.Behind = System.Numerics.Vector2.Distance(new System.Numerics.Vector2(a.X, a.Y), new System.Numerics.Vector2(b.X, b.Y));
     }
 
@@ -257,7 +260,7 @@ public static class FormAttributes
         var e = from;
         for (int d = 0; d < 8 && repo.IsAlive(e) && repo.HasComponent<Fdp.Toolkit.Terrain.TrackCoupling>(e); d++)
         {
-            e = repo.GetComponentRO<Fdp.Toolkit.Terrain.TrackCoupling>(e).Leader;
+            e = Fdp.Toolkit.Terrain.TrackCoupling.LeaderOf(repo, repo.GetComponentRO<Fdp.Toolkit.Terrain.TrackCoupling>(e));
             if (e == target) return true;
         }
         return false;

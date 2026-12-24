@@ -179,7 +179,10 @@ public sealed class EntityTypeCatalogTests
             var e = Of(c, t);
             Assert.False(e.HasSide);
             Assert.Equal(PlacementToolKind.Point, e.Tool);
+            Assert.True(NodeEditor.Core.Widgets.Icons.TryGet(e.GlyphKey!, out _), e.GlyphKey + " has an icon");
         }
+        Assert.Equal("graphic/liftcar", Of(c, TkbEntityTypes.LiftCar).GlyphKey);   // the mockup's own glyphs, never the generic pin
+        Assert.Equal("graphic/traincar", Of(c, TkbEntityTypes.TrainCar).GlyphKey);
     }
 
     /// <summary>⭐ CE-6622 (moving rooms §7.13 TE-2) — a building template a TKB type wears as its cabin (lift-cabin, the Lift Car's) is not offered in Buildings; an ordinary house is.

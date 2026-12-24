@@ -148,7 +148,9 @@ public sealed class TheUnitFormDrawsTests
         using var world = new EntityRepository();
         world.RegisterComponent<EntityInfo>(); world.RegisterComponent<Fdp.Toolkit.Terrain.Track>(); world.RegisterComponent<Fdp.Toolkit.Terrain.TrackCoupling>();
         world.RegisterComponent<Fdp.Toolkit.Perception.MapGraphic>(); world.RegisterComponent<Hrot.Common.Playable>();
+        world.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
         var front = world.CreateEntity();
+        world.AddComponent(front, new Fdp.Toolkit.Replication.Components.NetworkIdentity(42));
         world.AddComponent(front, new EntityInfo { Name = new FixedString64("Train Car 1") });
         world.AddComponent(front, new Fdp.Toolkit.Terrain.Track { Kind = Fdp.Toolkit.Terrain.TrackKind.Path, Speed = 8f, Dwell = 12f, DoorSeconds = 2f });
         var car = world.CreateEntity();
@@ -172,7 +174,7 @@ public sealed class TheUnitFormDrawsTests
         var rows = new System.Collections.Generic.List<Fdp.Presentation.Forms.FormListItem>();
         coupled.Fill(world, car, rows);
         Assert.Empty(rows);                                                     // leads: its own route
-        world.AddComponent(car, new Fdp.Toolkit.Terrain.TrackCoupling { Leader = front, Behind = 8.6f });
+        world.AddComponent(car, new Fdp.Toolkit.Terrain.TrackCoupling { Leader = new Fdp.Toolkit.Replication.EntityRef(42), Behind = 8.6f });   // ⭐ CE-6625 — an EntityLink
         coupled.Fill(world, car, rows);
         var row = Assert.Single(rows);
         Assert.Equal("8.6 m behind", row.Role); Assert.Equal("Train Car 1", row.Who.ToString()); Assert.Equal(car, row.Item);
