@@ -2,7 +2,9 @@ using System;
 using System.Threading;
 using System.Linq;
 using Xunit;
+using System.Numerics;
 using Fdp.Core;
+using Fdp.Toolkit.Combat.Components;
 using Fdp.ModuleHost.Providers;
 using Fdp.ModuleHost.Abstractions;
 
@@ -10,11 +12,10 @@ namespace Fdp.ModuleHost.Tests
 {
     public class SharedSnapshotProviderTests
     {
-        [ComponentId(85)]
-        private struct Position { public float X, Y; }
-        [ComponentId(86)]
-        private struct Velocity { public float X, Y; }
-        // ⭐ CE-16024 — the PRODUCTION SimTransform, not a fixture.
+        // ⭐ CE-16024 — PRODUCTION components, not fixtures. ⚠ This test needs THREE distinct types and
+        //   already used SimTransform as the third (the one that must NOT sync), so the other two became
+        //   SimVelocity and Health rather than SimTransform/SimVelocity. The criterion is the TEST, not
+        //   the name (design §4a). SimVelocity.X/.Y → Linear.X/.Y; Health.X/.Y → Current/Max.
 
         private EntityRepository _liveWorld;
         private EventAccumulator _eventAccum;
@@ -27,20 +28,20 @@ namespace Fdp.ModuleHost.Tests
             _eventAccum = new EventAccumulator();
             _unionMask = new BitMask512();
             
-            // Setup default mask with Position
-            _liveWorld.RegisterComponent<Position>();
-            _liveWorld.RegisterComponent<Velocity>();
+            // Setup default mask with SimVelocity
+            _liveWorld.RegisterComponent<SimVelocity>();
+            _liveWorld.RegisterComponent<Health>();
             _liveWorld.RegisterComponent<SimTransform>();
             
-            _unionMask.SetBit(ComponentType<Position>.ID);
+            _unionMask.SetBit(ComponentType<SimVelocity>.ID);
             
             _pool = new SnapshotPool(SetupSchema);
         }
 
         private void SetupSchema(EntityRepository repo)
         {
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<Health>();
             repo.RegisterComponent<SimTransform>();
         }
 
@@ -109,23 +110,23 @@ namespace Fdp.ModuleHost.Tests
         [Fact]
         public void SharedSnapshotProvider_UnionMask_SyncsAllComponents()
         {
-            // Setup: Create union mask with Position + Velocity
+            // Setup: Create union mask with SimVelocity + Health
             var mask = new BitMask512();
-            mask.SetBit(ComponentType<Position>.ID);
-            mask.SetBit(ComponentType<Velocity>.ID);
+            mask.SetBit(ComponentType<SimVelocity>.ID);
+            mask.SetBit(ComponentType<Health>.ID);
             
             // Live world has entities with both components
             var e = _liveWorld.CreateEntity();
-            _liveWorld.AddComponent(e, new Position { X = 1, Y = 2 });
-            _liveWorld.AddComponent(e, new Velocity { X = 3, Y = 4 });
+            _liveWorld.AddComponent(e, new SimVelocity { Linear = new Vector3(1, 2, 0f) });
+            _liveWorld.AddComponent(e, new Health { Current = 3, Max = 4 });
             _liveWorld.AddComponent(e, new SimTransform { Position = new WorldPoint(99f, 0f, 0f) }); // Should NOT sync if not in mask
             
             using var provider = new SharedSnapshotProvider(_liveWorld, _eventAccum, mask, _pool);
             var view = provider.AcquireView() as EntityRepository;
             
             // Assert: Both components synced
-            Assert.True(view.HasComponent<Position>(e));
-            Assert.True(view.HasComponent<Velocity>(e));
+            Assert.True(view.HasComponent<SimVelocity>(e));
+            Assert.True(view.HasComponent<Health>(e));
             
             // SimTransform validation: if mask excludes it, it should not be there?
             // Actually EntityRepository.SyncFrom only syncs what is in mask?

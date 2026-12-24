@@ -8,17 +8,16 @@ namespace Fdp.ModuleHost.Tests.Integration
 {
     public class ModuleHostIntegrationTests
     {
-        [ComponentId(95)]
-        struct Position { public int X; public int Y; }
+        // ⭐ CE-16024 — PRODUCTION components, not fixtures (SimTransform).
 
         [Fact]
         public void EndToEnd_ModuleReceivesCorrectData()
         {
             using var live = new EntityRepository();
-            live.RegisterComponent<Position>();
+            live.RegisterComponent<SimTransform>();
             
             var entity = live.CreateEntity();
-            live.AddComponent(entity, new Position { X = 10, Y = 20 });
+            live.AddComponent(entity, new SimTransform { Position = new WorldPoint(10, 20, 0f) });
             
             var accumulator = new EventAccumulator();
             using var kernel = new ModuleHostKernel(live, accumulator);
@@ -26,7 +25,7 @@ namespace Fdp.ModuleHost.Tests.Integration
             // Fix: Register component schema for internal providers
             kernel.SetSchemaSetup(repo => 
             {
-                repo.RegisterComponent<Position>();
+                repo.RegisterComponent<SimTransform>();
             });
             
             var testModule = new TestModule();
@@ -66,11 +65,11 @@ namespace Fdp.ModuleHost.Tests.Integration
             {
                 DidRun = true;
                 
-                view.Query().With<Position>().Build().ForEach(e => 
+                view.Query().With<SimTransform>().Build().ForEach(e => 
                 {
                     EntityCount++;
-                    var pos = view.GetComponentRO<Position>(e);
-                    LastSeenX = pos.X;
+                    var pos = view.GetComponentRO<SimTransform>(e);
+                    LastSeenX = (int)pos.Position.X;
                 });
             }
         }

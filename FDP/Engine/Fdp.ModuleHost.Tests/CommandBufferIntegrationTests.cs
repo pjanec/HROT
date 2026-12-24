@@ -11,8 +11,7 @@ namespace Fdp.ModuleHost.Tests
 {
     public class CommandBufferIntegrationTests
     {
-        [ComponentId(13)]
-        struct TestComponent { public int Value; }
+        // ⭐ CE-16024 — the PRODUCTION SimTransform, not a fixture. Value → Position.X.
 
         [TickMode(TickPolicy.EveryFrame)]
         private class CommandModule : IEcsModule
@@ -46,7 +45,7 @@ namespace Fdp.ModuleHost.Tests
             using var kernel = new ModuleHostKernel(live, acc);
             
             // Fix: Register component for internal providers (GDB)
-            kernel.SetSchemaSetup(r => r.RegisterComponent<TestComponent>());
+            kernel.SetSchemaSetup(r => r.RegisterComponent<SimTransform>());
             
             var module = new CommandModule();
             bool acquired = false;
@@ -72,7 +71,7 @@ namespace Fdp.ModuleHost.Tests
             using var kernel = new ModuleHostKernel(live, acc);
             
             // Fix: Register component for internal providers (GDB)
-            kernel.SetSchemaSetup(r => r.RegisterComponent<TestComponent>());
+            kernel.SetSchemaSetup(r => r.RegisterComponent<SimTransform>());
             
             var module = new CommandModule();
             module.OnTick = (view, cmd) => 
@@ -91,12 +90,12 @@ namespace Fdp.ModuleHost.Tests
         public void Module_CanQueueAddComponent()
         {
             using var live = new EntityRepository();
-            live.RegisterComponent<TestComponent>(); // Must be registered on live
+            live.RegisterComponent<SimTransform>(); // Must be registered on live
             var acc = new EventAccumulator();
             using var kernel = new ModuleHostKernel(live, acc);
             
             // Fix: Register component for internal providers (GDB)
-            kernel.SetSchemaSetup(r => r.RegisterComponent<TestComponent>());
+            kernel.SetSchemaSetup(r => r.RegisterComponent<SimTransform>());
             
             // Pre-create entity on live
             var e = live.CreateEntity();
@@ -108,30 +107,30 @@ namespace Fdp.ModuleHost.Tests
                 // cmd.AddComponent takes Entity. In Module (View), we see Entity e.
                 // We queue AddComponent to e.
                 // Note: e in View matches e in Live (if GDB is synced)
-                cmd.AddComponent(e, new TestComponent { Value = 100 });
+                cmd.AddComponent(e, new SimTransform { Position = new WorldPoint(100, 0f, 0f) });
             };
 
             kernel.RegisterModule(module);
             kernel.InitializeForTest();
             kernel.Update(0.016f);
 
-            Assert.True(live.HasComponent<TestComponent>(e));
-            Assert.Equal(100, live.GetComponentRO<TestComponent>(e).Value);
+            Assert.True(live.HasComponent<SimTransform>(e));
+            Assert.Equal(100f, live.GetComponentRO<SimTransform>(e).Position.X);
         }
 
         [Fact]
         public void MultipleModules_IndependentCommandBuffers()
         {
             using var live = new EntityRepository();
-            live.RegisterComponent<TestComponent>();
+            live.RegisterComponent<SimTransform>();
             var acc = new EventAccumulator();
             using var kernel = new ModuleHostKernel(live, acc);
             
             // Fix: Register component for internal providers (GDB)
-            kernel.SetSchemaSetup(r => r.RegisterComponent<TestComponent>());
+            kernel.SetSchemaSetup(r => r.RegisterComponent<SimTransform>());
             
             // Fix: Register schema for internal providers (GDB)
-            kernel.SetSchemaSetup(r => r.RegisterComponent<TestComponent>());
+            kernel.SetSchemaSetup(r => r.RegisterComponent<SimTransform>());
             
             var m1 = new CommandModule { };
             m1.OnTick = (view, cmd) => cmd.CreateEntity();
@@ -151,19 +150,19 @@ namespace Fdp.ModuleHost.Tests
         public void CommandPlayback_AppliesInOrder()
         {
             using var live = new EntityRepository();
-            live.RegisterComponent<TestComponent>();
+            live.RegisterComponent<SimTransform>();
             var acc = new EventAccumulator();
             using var kernel = new ModuleHostKernel(live, acc);
             
             // Fix: Register component for internal providers (GDB)
-            kernel.SetSchemaSetup(r => r.RegisterComponent<TestComponent>());
+            kernel.SetSchemaSetup(r => r.RegisterComponent<SimTransform>());
             
             var module = new CommandModule();
             module.OnTick = (view, cmd) => 
             {
                 var e = cmd.CreateEntity();
-                cmd.AddComponent(e, new TestComponent { Value = 1 });
-                cmd.SetComponent(e, new TestComponent { Value = 2 });
+                cmd.AddComponent(e, new SimTransform { Position = new WorldPoint(1, 0f, 0f) });
+                cmd.SetComponent(e, new SimTransform { Position = new WorldPoint(2, 0f, 0f) });
             };
 
             kernel.RegisterModule(module);
@@ -175,7 +174,7 @@ namespace Fdp.ModuleHost.Tests
             var entity = live.Query().Build().FirstOrNull();
             
             Assert.NotEqual(Entity.Null, entity);
-            Assert.Equal(2, live.GetComponentRO<TestComponent>(entity).Value);
+            Assert.Equal(2f, live.GetComponentRO<SimTransform>(entity).Position.X);
         }
 
         [Fact]
@@ -186,7 +185,7 @@ namespace Fdp.ModuleHost.Tests
             using var kernel = new ModuleHostKernel(live, acc);
             
             // Fix: Register component for internal providers (GDB)
-            kernel.SetSchemaSetup(r => r.RegisterComponent<TestComponent>());
+            kernel.SetSchemaSetup(r => r.RegisterComponent<SimTransform>());
             
             var module = new CommandModule();
             int callCount = 0;
@@ -221,7 +220,7 @@ namespace Fdp.ModuleHost.Tests
             using var kernel = new ModuleHostKernel(live, acc);
             
             // Fix: Register component for internal providers (GDB)
-            kernel.SetSchemaSetup(r => r.RegisterComponent<TestComponent>());
+            kernel.SetSchemaSetup(r => r.RegisterComponent<SimTransform>());
             
             var module = new CommandModule();
             module.OnTick = (view, cmd) => { /* Do nothing */ };

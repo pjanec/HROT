@@ -2,6 +2,7 @@
 using System;
 using Xunit;
 using Fdp.Core;
+using System.Numerics;
 using Fdp.ModuleHost.Abstractions;
 using Fdp.ModuleHost.Providers;
 
@@ -9,10 +10,7 @@ namespace Fdp.ModuleHost.Tests.Integration
 {
     public class ProviderIntegrationTests
     {
-        [ComponentId(96)]
-        struct Position { public int X; }
-        [ComponentId(97)]
-        struct Velocity { public int X; }
+        // ⭐ CE-16024 — PRODUCTION components, not fixtures (SimTransform / SimVelocity).
 
         [Fact]
         public void AllProviders_WorkWithModules()
@@ -21,21 +19,21 @@ namespace Fdp.ModuleHost.Tests.Integration
             var accumulator = new EventAccumulator();
             
             // Register components on Live
-            live.RegisterComponent<Position>();
-            live.RegisterComponent<Velocity>();
+            live.RegisterComponent<SimTransform>();
+            live.RegisterComponent<SimVelocity>();
             
             // Define Schema Setup for Replicas/Snapshots
             Action<EntityRepository> schemaSetup = repo => {
-                repo.RegisterComponent<Position>();
-                repo.RegisterComponent<Velocity>();
+                repo.RegisterComponent<SimTransform>();
+                repo.RegisterComponent<SimVelocity>();
             };
             
             // Create test entities
             for (int i = 0; i < 100; i++)
             {
                 var e = live.CreateEntity();
-                live.AddComponent(e, new Position { X = i });
-                live.AddComponent(e, new Velocity { X = 1 });
+                live.AddComponent(e, new SimTransform { Position = new WorldPoint(i, 0f, 0f) });
+                live.AddComponent(e, new SimVelocity { Linear = new Vector3(1, 0f, 0f) });
             }
             live.Tick(); // Needed for SyncFrom to pick up latest version
             
@@ -49,36 +47,36 @@ namespace Fdp.ModuleHost.Tests.Integration
             // Verify component data
             bool gdbHasData = false;
             gdbView.Query().Build().ForEach(e => {
-                 var p = gdbView.GetComponentRO<Position>(e);
-                 if (p.X >= 0) gdbHasData = true;
+                 var p = gdbView.GetComponentRO<SimTransform>(e);
+                 if (p.Position.X >= 0) gdbHasData = true;
             });
             Assert.True(gdbHasData);
             gdbProvider.ReleaseView(gdbView);
             
             // Test SoD Provider
             var mask = new BitMask512();
-            mask.SetBit(ComponentType<Position>.ID);
+            mask.SetBit(ComponentType<SimTransform>.ID);
             
             using var sodProvider = new OnDemandProvider(live, accumulator, mask, schemaSetup);
             var sodView = sodProvider.AcquireView();
             
             Assert.Equal(100, CountEntities(sodView));
             
-            // Verify filtering (has Position, not Velocity)
+            // Verify filtering (has SimTransform, not SimVelocity)
             bool sodHasPos = false;
             
             sodView.Query().Build().ForEach(e => {
-                 var p = sodView.GetComponentRO<Position>(e);
-                 if (p.X >= 0) sodHasPos = true;
+                 var p = sodView.GetComponentRO<SimTransform>(e);
+                 if (p.Position.X >= 0) sodHasPos = true;
             });
             Assert.True(sodHasPos);
             
-            // Check Velocity missing (table exists via schemaSetup, but component wasn't synced)
+            // Check SimVelocity missing (table exists via schemaSetup, but component wasn't synced)
              var oneEntity = sodView.Query().Build().FirstOrNull();
              Assert.True(oneEntity.Index >= 0);
              
              // Depending on ECS implementation, either HasComponent is false or we just test what is accurate.
-             Assert.False(sodView.HasComponent<Velocity>(oneEntity));
+             Assert.False(sodView.HasComponent<SimVelocity>(oneEntity));
             
             sodProvider.ReleaseView(sodView);
             
