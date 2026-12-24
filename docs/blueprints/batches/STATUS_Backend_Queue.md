@@ -244,3 +244,9 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - ✅ **CE-3734 FIXED** (`77877847d9`, `2f5db8f1f5`): a big walker step (the split SimHost's ~5 Hz) now still begins the climb at its mark — the trench crossing is seen low on the cluster tier; folded into DESIGN_Link_Traversal §5. Filed **CE-3843** (cluster `lt-trench-jump-in` R2 1 of 3 after the fix — another big-dt step, lead unmeasured).
 - ✅ terrain BUILT brooks (CE-5105, `8e6a9ee318` `f3b7d77d69`; `NOTE_Terrain_To_Backend_Brooks_Built.md`): kind `stream`, 1 : 3 banks, per-body `Bank` field (author `Bank = 1/3` on the coast ford for V-0b — ⛔ no second mechanism), a coast brook (5 m, 0.4 m), roads stay dry over brooks (`BrookCulverts`); CE-5106 (a brook on a slope partly dry).
 - 🔧 worker: V-2 → V-6 → V-0b (merge terrain first) → V-4, then the vf-* scenarios incl. `vf-tank-brook-car-round` on coast.
+
+### `2026-12-24 18:xx` fording built
+- ✅ **FORDING BUILT** (CE-3839…CE-3850, HEAD `4f3505cc3c`): V-1 fording depths, V-2 the bed in the vehicle mesh (one cell rule `WaterCells`), V-3 permission + closed by default + composed filter, V-6 the road graph through road fords, V-0b coast's test ford banked 1 : 3 (terrain's seam), V-4 the vehicle's step in water. Coast ford crossed in ~81 m (was ~950 m round). `vf-truck-ford-ordered`, `vf-hmmwv-too-deep` PASS; 10 swim / boat / bridge scenarios PASS. CE-3849 (drone's water-cut race) fixed cross-lane.
+- ⚠ open: **CE-3840** the coast vehicle bake ~179 s (was 11 s) — being measured (ours vs drone's) · **CE-3850** trucks overshoot a 90° turn onto a bridge (pre-existing; `vf-convoy-takes-bridge` arrival red) · `vf-tank-brook-car-round` + `vf-road-ford` to build (car 0.3 m goes round, pickup / tank cross — R-3132/3133) · CE-3843.
+- ⏳ NEXT (worker): CE-3840 → the two brook / road-ford scenarios → CE-3850 → amphibians A-1…A-4.
+- R-3134 (user): road runs over water on zones' outer mesh are Ford links gated by `WaterCrossing`.

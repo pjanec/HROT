@@ -1,0 +1,58 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "coast",
+  "description": "What: CE-3847 (DESIGN_Vehicles_In_Water V-3/V-4, section 10) - a HMMWV (fording depth 0.76 m) on coast's west bank at (440, 700) is ORDERED to ford (MoveToLocation, ford) to the east bank (520, 700); its straight line crosses the river's DEEP reach (deeper than it can ford). Judge: (F1) it reaches the east point within 15 m - round by the test ford (y 880-910) or the estuary, never through the deep reach; (R1) it is never in the water anywhere north of the ford (y > 915) - the deep reach is closed to its depth even when ordered. Fail: it drives into the deep reach, or stops at the bank."
+ },
+ "entities": {
+  "cf384702-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     440.0,
+     700.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 102
+   },
+   "EntityInfo": {
+    "Name": "HMMWV",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Behavior": {
+    "Name": "MoveToLocation",
+    "Params": {
+     "speed": 8,
+     "arrivalRadius": 5,
+     "target": [
+      520.0,
+      700.0,
+      0
+     ],
+     "ford": true
+    },
+    "Origin": "Superior"
+   },
+   "Sop": {
+    "Name": "BasicVehicleSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  }
+ }
+}
