@@ -3772,6 +3772,21 @@ void UHrotDpsWorld::DefaultLife()
 	// U-50 (CE-13119): HROT's ASSAULT RHIB (131) - the US Navy 7 m RHIB ("navy Boat v2", PVE-visp, CC-BY), 7.9 x 2.7 m; its seats in HROT's order (coxswain,
 	// bow gunner, the MG station, nine troops on the tubes - scripts/unreal/hrot_small_boat_jobs.py); HROT's MG entity is drawn at the station
 	if (!KitsByType.Contains(131)) KitsByType.Add(131, Boat(TEXT("DA_Boat_RHIB7")));
+	// U-50 (CE-13178, NOTE_Coordinator_To_UnrealIg_Map_The_New_Types): the small boats got HROT types - 140 rescue inflatable, 141 CRRC, 142 fast RIB -
+	// their seats in the order of NOTE_UnrealIg_To_Backend_Small_Boats; and the carrier (139, CE-3818), its flight deck a moving building HROT walks on
+	if (!KitsByType.Contains(140)) KitsByType.Add(140, Boat(TEXT("DA_Boat_Inflatable")));
+	if (!KitsByType.Contains(141)) KitsByType.Add(141, Boat(TEXT("DA_Boat_AssaultBoat")));
+	if (!KitsByType.Contains(142)) KitsByType.Add(142, Boat(TEXT("DA_Boat_Zodiac")));
+	if (!KitsByType.Contains(139)) KitsByType.Add(139, Boat(TEXT("DA_Ship_CVN65")));
+	// U-50 (CE-3816, NOTE_Backend_To_UnrealIg_New_Vehicle_Types): the ten new models by TKB id, so a DIS change on HROT's side never re-routes one
+	// (by DIS they fell to the F-16D, the AH-64 and the T-72). Kits keep the model's own size (HROT's body box is for hits only)
+	{
+		const TPair<int64, const TCHAR*> Ten[] = {
+			{ 133, TEXT("DA_Tank_Leopard2") }, { 134, TEXT("DA_Tank_T62") }, { 135, TEXT("DA_IFV_Jaguar") },
+			{ 136, TEXT("DA_SAM_PatriotLauncher") }, { 137, TEXT("DA_SAM_PatriotTruck") }, { 138, TEXT("DA_Truck_TrmRadar") },
+			{ 415, TEXT("DA_Air_CH47") }, { 416, TEXT("DA_Air_MH6") }, { 417, TEXT("DA_Air_RAH66") }, { 418, TEXT("DA_Air_Cessna172") } };
+		for (const TPair<int64, const TCHAR*>& T : Ten) if (!KitsByType.Contains(T.Key)) KitsByType.Add(T.Key, Kit(T.Value));
+	}
 	if (!KitsByDomain.Contains(TEXT("Air"))) KitsByDomain.Add(TEXT("Air"), Kit(TEXT("DA_Air_F16D")));   // any other aircraft (U-50: the F-16D)
 	if (CarKits.Num() == 0)
 		for (const TCHAR* N : { TEXT("DA_City_vehicle02_Car"), TEXT("DA_City_vehicle03_Car"), TEXT("DA_City_vehicle05_Car"), TEXT("DA_City_vehicle06_Car") })
