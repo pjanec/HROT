@@ -25,6 +25,10 @@
     "design": "docs/designs/naval/DESIGN_Water_And_Boats.md \u00A73b"
   },
   "files": {
+    ".gitattributes": {
+      "sha256": "d2eec0f545bd003662acc2864b01c756e3b75632c20dda6369c98a8a444bf5b8",
+      "bytes": 90
+    },
     "buildings/buildings.geojson": {
       "sha256": "40c4f12562d56f517a54822c0d60ac6bffcd08b0c015b9c133f80d020c83172e",
       "bytes": 199,
@@ -52,6 +56,10 @@
     "roads/roads.edg.xml": {
       "sha256": "691f5041d951967f2cd1caa6c518c8c1db7d1bc8ead4c50fc3fac08567645c78",
       "bytes": 797
+    },
+    "roads/roads.net.xml": {
+      "sha256": "4023a3c83551f214cb6099a7d56c8cad1cbcdb34a7689a593037722a66790afd",
+      "bytes": 16349
     },
     "roads/roads.nod.xml": {
       "sha256": "0b75c4a550187be62916a62475bb2e7bedc468070ea0bdda51cff536ba796aa8",
