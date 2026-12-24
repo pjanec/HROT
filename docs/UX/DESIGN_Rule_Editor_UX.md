@@ -227,7 +227,8 @@ to go (only the raw *Args ref*), so a rule could not send a squad anywhere. ⭐ 
 settings type (`OrderMenu.Orders`' `Dto` — the ONE the mission plan's Orders tab edits, map picks included), bound to the step's nested `params`, which the
 trigger lifts into the verb's `ArgsRef` at assignment (`ActionList.ExtractParams`, unchanged). Changing the kind drops the old kind's settings (an Advanced
 behaviour's carry over, as before). The row's sentence is rebuilt after an edit (⛔ it read *Order (nobody)* with the target set). Rails
-`RuleEditorR5bTests.CE6609_…` ×2 (red-proved).
+`RuleEditorR5bTests.CE6609_…` ×2 (red-proved). ⭐ **CE-6612** (same day): the step form's default `ArgsRef: -1` beside `params` made the LOAD refuse the scenario — the
+authored args now drop `ArgsRef` beside `params`, and `ActionList.ExtractParams` reads −1 as none (a real index is still refused).
 
 ### 2.5 Reachable from where the author is
 

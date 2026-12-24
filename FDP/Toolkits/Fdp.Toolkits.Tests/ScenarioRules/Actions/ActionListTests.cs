@@ -105,5 +105,15 @@ namespace Fdp.Toolkit.ScenarioRules.Tests.Actions
             var both = Assert.Throws<ActionListException>(() => ActionList.ExtractParams(Steps(Step("TestRefLength", "{\"argsRef\":0,\"params\":{}}")), 2));
             Assert.Contains("not both", both.Message);
         }
+
+        /// <summary>⭐ CE-6612 (ui) — an ArgsRef of -1 (the params struct's own "none", which a step form writes by default) beside <c>"params"</c> is dropped and the lift
+        /// proceeds; ⛔ a scenario saved with one was REFUSED at load. A real index beside params is still refused (the test above). ✅ Red-proof (compiles): -1 refused ⇒ red.</summary>
+        [Fact]
+        public void CE6612_AnArgsRefOfMinusOne_BesideParams_IsNone_AndTheLiftProceeds()
+        {
+            var (json, extras) = ActionList.ExtractParams(Steps(Step("TestRefLength", "{\"ArgsRef\":-1,\"params\":{\"a\":1}}")), firstItem: 2);
+            Assert.Equal(new[] { "{\"a\":1}" }, extras);
+            Assert.Contains("\"ArgsRef\":2", ActionList.Validate(json)[0].ArgsJson);
+        }
     }
 }
