@@ -61,23 +61,26 @@ namespace Hrot.AI.Behaviors.Brains
                    || AirHolds.OnTheGround(world, plane) && phase != NavigationPhase.Landing;
         }
 
-        /// <summary>The runway the plane uses: its <see cref="HomeRunway"/>, else the one cached on its claim while it is near (false: none known yet).</summary>
+        /// <summary>The runway the plane uses: its <see cref="HomeRunway"/>, else the one cached on its claim while it is near (false: none known yet).
+        /// ⭐ <c>CE-14015</c> — whatever the source, the pair is RE-ANCHORED onto the runway's current pose (<see cref="Airfields.ReAnchor"/>), so a
+        /// handle to a SAILING deck does not rot; ⛔ the ONE funnel for this, so no caller can forget it.</summary>
         public static bool RunwayOf(EntityRepository world, Entity plane, Vector3 at, out Vector3 a, out Vector3 b)
         {
             a = b = default;
             // ⭐ CE-13142 (§19, R-5) — a landing already under way keeps ITS runway: a DIVERT names another than home on the plane's own claim (ReturnToBase)
             if (world.IsComponentTypeRegistered<CoverClaim>() && world.HasComponent<CoverClaim>(plane) && world.GetComponentRO<CoverClaim>(plane) is { Use: ClaimUse.Landing } landing && landing.RunwayA != landing.RunwayB)
-            { a = landing.RunwayA; b = landing.RunwayB; return true; }
+            { a = landing.RunwayA; b = landing.RunwayB; Airfields.ReAnchor(world, ref a, ref b); return true; }   // ⭐ CE-14015 — onto her CURRENT pose
             if (world.IsComponentTypeRegistered<HomeRunway>() && world.HasComponent<HomeRunway>(plane))
             {
                 var home = world.GetComponentRO<HomeRunway>(plane);
-                if (home.IsSet) { RunwayClaimKey.Of(home.RunwayA, home.RunwayB, out a, out b); return true; }
+                if (home.IsSet) { RunwayClaimKey.Of(home.RunwayA, home.RunwayB, out a, out b); Airfields.ReAnchor(world, ref a, ref b); return true; }   // ⭐ CE-14015
             }
             if (!world.IsComponentTypeRegistered<CoverClaim>() || !world.HasComponent<CoverClaim>(plane)) return false;
             ref readonly var c = ref world.GetComponentRO<CoverClaim>(plane);
             if (c.RunwayA == c.RunwayB) return false;
             if (Flat(c.RunwayA, at) > CacheMetres && Flat(c.RunwayB, at) > CacheMetres) return false;
             a = c.RunwayA; b = c.RunwayB;
+            Airfields.ReAnchor(world, ref a, ref b);   // ⭐ CE-14015 — every holder re-anchors onto the SAME posed object, so they CONVERGE (§27)
             return true;
         }
 

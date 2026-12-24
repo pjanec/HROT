@@ -128,6 +128,38 @@ namespace Fdp.Toolkit.Motion
             => world is not TerrainWorldQuery q ? Array.Empty<TerrainRunway>()
                : q.Doors?.Frames is { } frames ? frames.RunwaysWith(q.World.Runways) : q.World.Runways;
 
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-14015</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §27) — RE-ANCHOR a runway handle onto its CURRENT pose.
+        /// <para>🔒 A runway's identity across this whole system is its TWO WORLD ENDPOINTS, matched within 5 m: <c>RunwayClaims.On</c> decides two
+        /// claims are the same runway that way, and a plane recognises its OWN claim that way. ⛔ That is a key sized for something that never
+        /// moves — a carrier at 8 m/s leaves it in 0.63 s, at 30 kn in 0.33 s.</para>
+        /// <para>⛔ Asking the EQS more often does NOT cure it and makes it worse: every answer is a different point, so a plane stops recognising
+        /// its own claim (and re-picks the named end, which it must never do), and two planes that asked a second apart believe they are on
+        /// different runways and both claim the deck. ⭐ So instead every holder re-anchors each tick onto the SAME posed object and they CONVERGE.</para>
+        /// ⚠ A stopgap, not the cure: the cure is to hold the handle frame-relative, as <c>Aboard</c> does (§27.3). It holds while the deck moves
+        /// less than <see cref="TerrainRunway.MatchDistance"/> between two reads — 0.5 m at 30 kn and 30 Hz.
+        /// </summary>
+        /// <returns>True when the pair named a runway of the live table (and <paramref name="a"/>/<paramref name="b"/> now hold its current ends).</returns>
+        public static bool ReAnchor(EntityRepository world, ref Vector3 a, ref Vector3 b)
+        {
+            if (!world.HasSingletonManaged<TerrainWorld>()) return false;
+            var terrain = world.GetSingletonManaged<TerrainWorld>();
+            if (terrain is null) return false;
+            var frames = Fdp.Toolkit.Terrain.DoorStates.Of(world, terrain).Frames;
+            var table = frames is null ? terrain.Runways : frames.RunwaysWith(terrain.Runways);
+            if (table is null) return false;
+            var p = new Vector2(a.X, a.Y); var q = new Vector2(b.X, b.Y);
+            for (int i = 0; i < table.Count; i++)   // ⭐ R-2084: an index loop over a few runways, no LINQ, no allocation
+            {
+                var r = table[i];
+                if (!r.Matches(p, q)) continue;
+                bool flipped = Vector2.DistanceSquared(new Vector2(r.A.X, r.A.Y), q) < Vector2.DistanceSquared(new Vector2(r.A.X, r.A.Y), p);
+                a = flipped ? r.B : r.A; b = flipped ? r.A : r.B;   // ⭐ keep the caller's order: its claim and its named end depend on it
+                return true;
+            }
+            return false;
+        }
+
         /// <summary>⭐ CE-13144 — the ONE length rules (§16c refusals), asked by the muscle and by the editor's warnings.</summary>
         /// <summary>
         /// ⭐⭐ <c>CE-13141</c> (§12a C6, §14b) — the end of the runway <paramref name="a"/> → <paramref name="b"/> whose take-off and landing run INTO the wind: 0 = roll from
