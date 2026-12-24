@@ -126,8 +126,8 @@ namespace Fdp.Toolkit.Navigation
         public const float BrookMaxDepthM = 0.75f;
         /// <summary>⭐ VW-7 — the FALLBACK test's width (m), for a body with no kind (an old terrain): narrower than this ⇒ a brook (2·ΣA / ΣP over its reach group).</summary>
         public const float BrookMaxWidthM = 8f;
-        /// <summary>⭐ VW-7 (coordinator `2026-12-24`) — the kind a stream imports as (terrain's CE-5105: <c>WaterBed.Stream</c>); ⏳ the literal until that constant lands on this branch.</summary>
-        public const string StreamKind = "stream";
+        /// <summary>⭐ VW-7 (coordinator `2026-12-24`) — the kind a stream imports as (terrain's CE-5105, <c>WaterBed.Stream</c>).</summary>
+        public const string StreamKind = Fdp.Toolkit.Terrain.WaterBed.Stream;
 
         /// <summary>
         /// ⭐ VW-3 — the vehicle layer's AREA of a water cell <paramref name="depth"/> deep (m; ≤ 0 = a carved bed's dry rim — band 1 of its kind): a brook band (23…25) in a brook, else a

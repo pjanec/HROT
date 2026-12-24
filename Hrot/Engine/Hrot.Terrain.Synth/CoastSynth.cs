@@ -35,6 +35,8 @@ public static class CoastSynth
     public const double RiverHalfWidth = 15;
     /// <summary>The ford: the river between these y (input frame) is <see cref="FordDepth"/> deep.</summary>
     public const double FordFromY = -120, FordToY = -90, FordDepth = 0.6;
+    /// <summary>⭐ CE-3846 (V-0b) — the ford's authored bank cut slope (rise per metre from the waterline): 1 : 3.</summary>
+    public const double FordBank = 1.0 / 3;
     /// <summary>The quay: its wall runs along y = <see cref="QuayY"/> between these x; the apron is <see cref="QuayApron"/> m up, the water at its foot <see cref="QuayFoot"/> m deep.</summary>
     public const double QuayFromX = 450, QuayToX = 600, QuayY = -180, QuayApron = 2.0, QuayFoot = 4.5;
     /// <summary>The ladder spot on the quay wall (input frame): the top at the apron, facing the water (south).</summary>
@@ -173,7 +175,9 @@ public static class CoastSynth
         {
             new(SeaRing(), "sea") { Level = SeaLevel },
             new(Reach(mouth, FordFromY, atTheSea: true), "river") { Level = RiverLevel },
-            new(Reach(FordFromY, FordToY), "river") { Level = RiverLevel, Depth = FordDepth },
+            // ⭐ CE-3846 (DESIGN_Vehicles_In_Water §13 V-0b) — the TEST ford's banks authored at 1 : 3 (18.4°, under the 20° wheeled grade) through terrain's per-body bank (CE-5105): a place a
+            //   vehicle gets in for V-2 … V-4 and the vf-* scenarios (a real big river fords where a road crosses — V-6)
+            new(Reach(FordFromY, FordToY), "river") { Level = RiverLevel, Depth = FordDepth, Bank = FordBank },
             new(Reach(FordToY, MaxY), "river") { Level = RiverLevel },
             // ⭐ CE-13126 — the channel SHARES its edges with the deep reach (its west-bank vertices) and with the lagoon (the chord): touching, never
             //   overlapping, so each keeps its own kind and depth (overlapping bodies merge into the largest, CE-5069)
