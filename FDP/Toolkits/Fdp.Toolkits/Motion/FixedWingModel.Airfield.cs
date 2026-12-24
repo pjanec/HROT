@@ -444,7 +444,22 @@ namespace Fdp.Toolkit.Motion
             {
                 s.Stage = FieldStage.TaxiIn; s.Leg = 0;
                 Vector3 spot = s.Spot; var q = new Vector2(spot.X, spot.Y);
-                if (!r.OnPad(q) || Airfields.Taken(f.World, f.Self, spot))
+                var deck = r.DeckSpots;
+                if (deck.Length > 0)
+                {
+                    // ⭐⭐⭐ CE-14029 (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §50) — A DECK PARKS ON THE SPOTS SHE DECLARES.
+                    //   🔴 Measured: a framed runway has NO pads (CE-14021), so OnPad is false for every point and this fell through to
+                    //   r.Spot(end, 0) — the LAND pad geometry, SpotOffset = 45 m off the centreline — while the loop below is `i < 2 * 0` and never
+                    //   ran. The aircraft landed on her, then taxied to y = 220 - 45 = 175, over her side and into the sea; her hull ends at 177.7.
+                    //   ⭐ CE-14013 gave her DeckSpots and taught the EQS to offer them; this teaches the MOTION MODEL to park on them.
+                    if (!InDeck(deck, q) || Airfields.Taken(f.World, f.Self, spot))
+                    {
+                        spot = deck[0];
+                        for (int i = 0; i < deck.Length; i++)
+                            if (!Airfields.Taken(f.World, f.Self, deck[i])) { spot = deck[i]; break; }
+                    }
+                }
+                else if (!r.OnPad(q) || Airfields.Taken(f.World, f.Self, spot))
                 {
                     spot = r.Spot(end, 0);
                     for (int i = 0; i < 2 * r.SpotsPerPad; i++)
@@ -460,6 +475,16 @@ namespace Fdp.Toolkit.Motion
         }
 
         /// <summary>Along the strip to abreast of its spot, straight across into it, then round to face the strip again: parked.</summary>
+        /// <summary>⭐ <c>CE-14029</c> — is this point one of the deck's DECLARED spots (within half a spot's pitch)? The deck's answer to
+        /// <c>TerrainRunway.OnPad</c>, which a framed runway can never satisfy because it has no pads (CE-14021).</summary>
+        private static bool InDeck(System.ReadOnlySpan<Vector3> deck, Vector2 q)
+        {
+            const float near2 = 12f * 12f;
+            for (int i = 0; i < deck.Length; i++)
+                if (Vector2.DistanceSquared(new Vector2(deck[i].X, deck[i].Y), q) <= near2) return true;
+            return false;
+        }
+
         private static void TaxiIn(ref MotionFrame f, ref FieldProcedure s, TerrainRunway r, in NavigationIntent intent, in FlightParams p, float dt)
         {
             var at = new Vector2(f.Transform.Position.X, f.Transform.Position.Y);
@@ -529,7 +554,11 @@ namespace Fdp.Toolkit.Motion
         /// <summary>Sets the body on its wheels at <paramref name="p"/>: on the runway's plane where it is paved, else on the ground.</summary>
         private static void Rest(ref MotionFrame f, TerrainRunway? r, Vector2 p, float yaw, float gear, float noseUp = 0f)
         {
-            float z = f.Ground(p.X, p.Y), pitch = 0f, roll = 0f;
+            // ⭐⭐⭐ CE-14029 (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §50) — THE SURFACE UNDER IT, her deck included, not the bare terrain.
+            //   🔴 Measured: her declared spots sit 26 m off the centreline, OUTSIDE her 30 m strip, and a framed runway has no pads (CE-14021), so
+            //   OnPaved is FALSE there and this rested the aircraft on f.Ground — the SEA. It landed on her, taxied to her spot, and fell through her
+            //   deck to z 0. ⭐ Exactly the CE-14004 / CE-14005 family, and f.Surface was added for it; ashore it answers the same terrain as before.
+            float z = f.Surface(p.X, p.Y, f.Transform.Position.Z), pitch = 0f, roll = 0f;
             if (r != null && r.OnPaved(p, 1f))
             {
                 z = r.HeightAt(p);
