@@ -46,26 +46,26 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 
 ⭐⭐ **Lead for editor question ① (*where does Put aboard live?*): the map's right-click menu carries `Embark…`.** ⚠ **Not yet an answer** — it was measured on a TERRAIN object (the entity at that point has `TerrainObjectKey` / `DoorState` / `ScenarioIgnoreTag`), not on a carrier or a squad, and **every item read `enabled: true` on it**, `Embark…` included. ⛔ Two things to settle before this goes in a tutorial: whether `Embark…` is offered on the SQUAD or on the CARRIER, and whether a terrain door should really offer *Embark…*, *Rotate* and *Add rule about this unit…* at all (a candidate defect, ⛔ not filed until measured on a real unit).
 
-## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24`, after "ok go ahead")*
+## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24`, following coordinator's handoff)*
 
-**T8a, UI only, ALL rebuilt by ONE command** (`walk-setup.sh`): scenario · carrier · squad **with nine men** · **aboard** · **the route** (1519).
+⭐⭐ **Coordinator's instruction, taken:** D-1 is DECIDED (option A — *Put aboard…* on a unit embarks its MEN, **R-4440**), **CE-18022 is
+DRONE's to build**, and this lane **keeps walking**; T8a's *Put aboard* take is re-walked when drone's NOTE arrives.
 
-⭐ **Decided with coordinator (their steer + CE-18019): T8a does NOT use the route's `Hold: Unload`** — every Hold edit displaces the waypoint
-it edits. Take 1.9 is ⏳ re-shoot. ⇒ the drop is taught by **the carrier's Move + the squad's own next order**.
+**B1 T8a — ⏸ 4/6, waiting on drone.** Walked UI-only (takes 1.1–1.15); scenario + `checks.json` committed.
+✅ A2 the APC drives its route (6.6 s) · ✅ A4 the squad reaches its objective (118.5 s, on foot) · ✅ A3 / R1 (⚠ vacuous while nobody rides)
+❌ **A1** the squad rides inside — **drone's CE-18022** · ❌ **A5** the APC withdraws — ⭐ **MINE and diagnosed**: every task has
+`triggers: []`, so the plan never leaves task 0 (the APC parks at the route's end, 652 318). ⇒ ⭐ **the *then* is folded into the SAME
+re-walk as drone's NOTE** — one rebuild, not two.
 
-⛔⛔ **BUT the squad's order cannot be authored yet — and `Disembark` is not the answer:** 📐 the squad's map menu has **no order items at all**
-(Planning mode), `/orders?entityId=1509` offers only **Attack · BreakContact · Defend · Hold · Move**, and **`SquadDismount` is a COMMANDER's
-order to a unit member, not a player order** (R-272: *"a unit never boards — its soldiers do"*). ⇒ the path is **Details ▸ Orders ▸ Add**, which
-is **CE-18020**.
+⭐ **NOW: B2 — M2 The drone kill chain** (CE-13172, PLAN §3.6, key `tut-m2-kill-chain`). Models to check green first (PLAN §1):
+`front-seen-then-struck` · `front-team-post` · `front-recon-orbit` · `front-radio-vs-jammer` · `front-fibre-vs-jammer`.
+⚠ **B4 T11 is UNBLOCKED** (backend built CE-3737 / CE-3739 / the swimmer band) — it comes after B3.
 
-**CE-18020 part 1 is BUILT and paid at once:** `/ui/probe` now ages every slot (`frame`, `ageFrames`, `currentFrame`), because `KitProbe` never
-cleared one. 📐 A fresh editor lists **no slots**; after *Details ▸ Orders* it reads `list.add` **age 0** beside `entityField.chip` **age 71**.
-⇒ the chip I had been clicking for an hour was a LEFTOVER. ⏳ **Still open:** the genuinely-fresh `list.add` opens no popup ⇒ staleness is ruled
-out; the remaining candidate is **the CE-18018 shape** (drawn, but the click does not reach it).
-
-⭐ **NEXT:** ① give `scenario_details` the same MINIMUM-SIZE treatment as CE-18018 and re-measure the Add chip · ② if it opens: the squad's *Move*,
-the carrier's *Move* to the drop point, the withdrawal leg · ③ Preview · ④ the key · ⑤ the owed rails · ⑥ B2 (M2).
-⚠ **New in my queue from coordinator: T16 *Fighting aboard* (CE-13180), reserve R6 — AFTER T11.**
+⚠ **The walker's kit, all proven this session** (in `/tmp/claude-0/s/102689367994/scratchpad/walk-setup.sh`): a drawn shape ends with
+**ENTER** · *Add task* opens the **TaskPicker WINDOW** (`/panels/asset_picker`), not a popup · an entity chip opens a menu — choose
+**Pick on the map** first · `/ui/imgui/activate` works on a plain **Button**, ⛔ not on an InvisibleButton or Selectable · `/ui/probe`
+slots carry **`ageFrames`** — a stale slot is not on screen · an **embarked unit** is reachable only through the **ORBAT** (CE-18021) ·
+a window that opens too small **clips** its controls and they ignore clicks (CE-18018).
 
 ## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
 

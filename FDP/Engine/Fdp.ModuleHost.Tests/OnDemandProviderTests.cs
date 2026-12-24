@@ -3,6 +3,8 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using Xunit;
 using Fdp.Core;
+using System.Numerics;
+using Fdp.Toolkit.Replication.Components;
 using Fdp.ModuleHost.Abstractions;
 using Fdp.ModuleHost.Providers;
 
@@ -10,12 +12,12 @@ namespace Fdp.ModuleHost.Tests
 {
     public class OnDemandProviderTests
     {
+        // ⭐ CE-16024 — PRODUCTION components, not fixtures (SimTransform / SimVelocity / GhostStateTracker).
+        //   The transient one is GhostStateTracker, which production declares [DataPolicy(Transient)]:
+        //   the test needs a component that IS transient, and production HAS one — so this is not the
+        //   irreducible 'the attribute is the subject' case (design §4j).
         [EventId(4202)]
         public struct TestEvent { public int Value; }
-        [ComponentId(16)]
-        struct Pos { public int X; }
-        [ComponentId(17)]
-        struct Vel { public int X; }
 
         private int GetPoolCount(OnDemandProvider provider)
         {
@@ -75,18 +77,18 @@ namespace Fdp.ModuleHost.Tests
         public void AcquireView_SyncsWithMask()
         {
             using var live = new EntityRepository();
-            live.RegisterComponent<Pos>();
-            live.RegisterComponent<Vel>();
+            live.RegisterComponent<SimTransform>();
+            live.RegisterComponent<SimVelocity>();
             
             var e = live.CreateEntity();
-            live.AddComponent(e, new Pos { X = 1 });
-            live.AddComponent(e, new Vel { X = 2 });
+            live.AddComponent(e, new SimTransform { Position = new WorldPoint(1, 0f, 0f) });
+            live.AddComponent(e, new SimVelocity { Linear = new Vector3(2, 0f, 0f) });
             live.Tick();
 
             var acc = new EventAccumulator();
-            // Mask only Pos
+            // Mask only SimTransform
             var mask = new BitMask512();
-            mask.SetBit(ComponentType<Pos>.ID);
+            mask.SetBit(ComponentType<SimTransform>.ID);
 
             using var provider = new OnDemandProvider(live, acc, mask);
             
@@ -140,7 +142,7 @@ namespace Fdp.ModuleHost.Tests
             // Entity header Copy?
             
             var repo = (EntityRepository)view;
-            // repo.RegisterComponent<Pos>(); // Too late for the SyncFrom inside Acquire
+            // repo.RegisterComponent<SimTransform>(); // Too late for the SyncFrom inside Acquire
             
             // Verification:
             // Even if components are missing, the entity should exist.
@@ -202,7 +204,7 @@ namespace Fdp.ModuleHost.Tests
         public void ReleaseView_SoftClearsSnapshot()
         {
             using var live = new EntityRepository();
-            live.RegisterComponent<Pos>();
+            live.RegisterComponent<SimTransform>();
             var e = live.CreateEntity();
             live.Tick();
             
@@ -253,28 +255,24 @@ namespace Fdp.ModuleHost.Tests
             var view2 = provider.AcquireView();
             Assert.Same(view1, view2);
         }
-        [DataPolicy(DataPolicy.Transient)]
-        [ComponentId(18)]
-        struct TransientPos { public int X; }
-
         [Fact]
         public void AcquireView_ExcludesTransientComponents()
         {
             using var live = new EntityRepository();
-            live.RegisterComponent<TransientPos>();
-            live.RegisterComponent<Pos>(); // Persistent
+            live.RegisterComponent<GhostStateTracker>();
+            live.RegisterComponent<SimTransform>(); // Persistent
             
             var e = live.CreateEntity();
-            live.AddComponent(e, new TransientPos { X = 99 });
-            live.AddComponent(e, new Pos { X = 1 });
+            live.AddComponent(e, new GhostStateTracker { FirstSeenFrame = 99u });
+            live.AddComponent(e, new SimTransform { Position = new WorldPoint(1, 0f, 0f) });
             live.Tick();
             
             var acc = new EventAccumulator();
             
             // Create a mask that explicitly requests BOTH components
             var mask = new BitMask512();
-            mask.SetBit(ComponentType<TransientPos>.ID);
-            mask.SetBit(ComponentType<Pos>.ID);
+            mask.SetBit(ComponentType<GhostStateTracker>.ID);
+            mask.SetBit(ComponentType<SimTransform>.ID);
             
             // Initialize provider with this mask
             using var provider = new OnDemandProvider(live, acc, mask);
@@ -284,11 +282,11 @@ namespace Fdp.ModuleHost.Tests
             
             var destE = new Entity(e.Index, e.Generation);
             
-            // Pos should be there (Persistent + Masked)
-            Assert.True(repo.HasComponent<Pos>(destE));
+            // SimTransform should be there (Persistent + Masked)
+            Assert.True(repo.HasComponent<SimTransform>(destE));
             
-            // TransientPos should NOT be there (Masked BUT Transient Safety Rule applied)
-            Assert.False(repo.HasComponent<TransientPos>(destE));
+            // GhostStateTracker should NOT be there (Masked BUT Transient Safety Rule applied)
+            Assert.False(repo.HasComponent<GhostStateTracker>(destE));
         }
     }
 }

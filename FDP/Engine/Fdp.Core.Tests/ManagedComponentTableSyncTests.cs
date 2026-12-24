@@ -1,22 +1,24 @@
 using Xunit;
 using Fdp.Core;
+using Fdp.Toolkit.Perception.Components;
 using System;
 
 namespace Fdp.Tests
 {
     public class ManagedComponentTableSyncTests
     {
-        // Immutable record for testing
-        [ComponentId(252)]
-        public record TestRecord(string Name, int Value);
+        // ⭐ CE-16024 — the PRODUCTION managed record SensorConfigPayload (two init-only strings), not a
+        //   fixture. Nothing here registers a world or a system: the tests drive ManagedComponentTable<T>
+        //   directly, and only the FIRST field is ever asserted (the second was never read).
+        //   ⚠ `Name` became `Kind`; the old record's int `Value` is carried as `Json` purely as a payload.
 
         [Fact]
         public void ShallowCopy_Works()
         {
-             using var source = new ManagedComponentTable<TestRecord>();
-             using var dest = new ManagedComponentTable<TestRecord>();
+             using var source = new ManagedComponentTable<SensorConfigPayload>();
+             using var dest = new ManagedComponentTable<SensorConfigPayload>();
              
-             var r1 = new TestRecord("Ref1", 1);
+             var r1 = new SensorConfigPayload { Kind = "Ref1", Json = "1" };
              source.Set(0, r1, 10);
              
              dest.SyncDirtyChunks(source);
@@ -29,21 +31,21 @@ namespace Fdp.Tests
         [Fact]
         public void VersionTracking_Works()
         {
-             using var source = new ManagedComponentTable<TestRecord>();
-             using var dest = new ManagedComponentTable<TestRecord>();
+             using var source = new ManagedComponentTable<SensorConfigPayload>();
+             using var dest = new ManagedComponentTable<SensorConfigPayload>();
              
              // Chunk 0: Dirty
-             var r1 = new TestRecord("Dirty", 1);
+             var r1 = new SensorConfigPayload { Kind = "Dirty", Json = "1" };
              source.Set(0, r1, 10);
              
              // Chunk 1: Clean (versions match)
              int chunk1Idx = source.ChunkCapacity;
-             var r2 = new TestRecord("Clean", 2);
+             var r2 = new SensorConfigPayload { Kind = "Clean", Json = "2" };
              source.Set(chunk1Idx, r2, 5);
              dest.Set(chunk1Idx, r2, 5); // Already synced
              
              // Modify dest chunk 1 to something else but keep version same to test skip
-             var r3 = new TestRecord("ModifiedButCached", 3);
+             var r3 = new SensorConfigPayload { Kind = "ModifiedButCached", Json = "3" };
              dest.Set(chunk1Idx, r3, 5); 
              
              dest.SyncDirtyChunks(source);
@@ -59,26 +61,26 @@ namespace Fdp.Tests
         [Fact]
         public void SyncFrom_Interface_Works()
         {
-             using var source = new ManagedComponentTable<TestRecord>();
-             using var dest = new ManagedComponentTable<TestRecord>();
+             using var source = new ManagedComponentTable<SensorConfigPayload>();
+             using var dest = new ManagedComponentTable<SensorConfigPayload>();
              
-             ((ManagedComponentTable<TestRecord>)source).Set(0, new TestRecord("A", 1), 1);
+             ((ManagedComponentTable<SensorConfigPayload>)source).Set(0, new SensorConfigPayload { Kind = "A", Json = "1" }, 1);
              
              // Call via interface
              dest.SyncFrom((IComponentTable)source);
              
              Assert.NotNull(dest.GetRO(0));
-             Assert.Equal("A", dest.GetRO(0)!.Name);
+             Assert.Equal("A", dest.GetRO(0)!.Kind);
         }
         
         [Fact]
         public void Clear_WhenSourceEmpty()
         {
-            using var source = new ManagedComponentTable<TestRecord>();
-            using var dest = new ManagedComponentTable<TestRecord>();
+            using var source = new ManagedComponentTable<SensorConfigPayload>();
+            using var dest = new ManagedComponentTable<SensorConfigPayload>();
             
             // Dest has data
-            dest.Set(0, new TestRecord("Data", 1), 1);
+            dest.Set(0, new SensorConfigPayload { Kind = "Data", Json = "1" }, 1);
             Assert.NotNull(dest.GetRO(0));
             
             // Source is empty (chunk 0 is null/empty)
@@ -99,10 +101,10 @@ namespace Fdp.Tests
         [Fact]
         public void CE2399_AClearedTable_ReusesItsChunkArrays_AndHoldsNoStaleReferences()
         {
-            using var live = new ManagedComponentTable<TestRecord>();
-            using var snap = new ManagedComponentTable<TestRecord>();
+            using var live = new ManagedComponentTable<SensorConfigPayload>();
+            using var snap = new ManagedComponentTable<SensorConfigPayload>();
             int cap = live.ChunkCapacity;
-            for (int c = 0; c < 3; c++) live.Set(c * cap + 5, new TestRecord("c" + c, c), 1);
+            for (int c = 0; c < 3; c++) live.Set(c * cap + 5, new SensorConfigPayload { Kind = "c" + c, Json = c.ToString(System.Globalization.CultureInfo.InvariantCulture) }, 1);
             uint v = 1;
             for (int w = 0; w < 3; w++) { snap.SyncDirtyChunks(live); snap.Clear(); }
 
@@ -114,7 +116,7 @@ namespace Fdp.Tests
             Assert.Null(snap.GetRO(cap + 5));                                     // cleared: nothing survives
             for (int i = 0; i < cap; i += 997) Assert.Null(snap.GetRO(2 * cap + i));
             snap.SyncDirtyChunks(live);
-            for (int c = 0; c < 3; c++) Assert.Equal("c" + c, snap.GetRO(c * cap + 5)!.Name);
+            for (int c = 0; c < 3; c++) Assert.Equal("c" + c, snap.GetRO(c * cap + 5)!.Kind);
             Assert.Null(snap.GetRO(cap + 6));
         }
 
@@ -122,19 +124,19 @@ namespace Fdp.Tests
         [Trait("Category", "Flaky")]
         public void Performance_Benchmark()
         {
-             using var source = new ManagedComponentTable<TestRecord>();
-             using var dest = new ManagedComponentTable<TestRecord>();
+             using var source = new ManagedComponentTable<SensorConfigPayload>();
+             using var dest = new ManagedComponentTable<SensorConfigPayload>();
              
              int totalChunks = source.TotalChunks;
              for(int i=0; i<totalChunks; i++)
              {
                  int entityId = i * source.ChunkCapacity;
                  if (i % 3 == 0)
-                     source.Set(entityId, new TestRecord("MakeDirty", i), 2);
+                     source.Set(entityId, new SensorConfigPayload { Kind = "MakeDirty", Json = i.ToString(System.Globalization.CultureInfo.InvariantCulture) }, 2);
                  else
-                     source.Set(entityId, new TestRecord("Clean", i), 1);
+                     source.Set(entityId, new SensorConfigPayload { Kind = "Clean", Json = i.ToString(System.Globalization.CultureInfo.InvariantCulture) }, 1);
                      
-                 dest.Set(entityId, new TestRecord("Clean", i), 1);
+                 dest.Set(entityId, new SensorConfigPayload { Kind = "Clean", Json = i.ToString(System.Globalization.CultureInfo.InvariantCulture) }, 1);
              }
              
              var sw = System.Diagnostics.Stopwatch.StartNew();

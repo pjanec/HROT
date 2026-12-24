@@ -72,7 +72,7 @@ answer-key folders, takes ids from its own block, and edits only its own table b
 
 | order | tutorial | answer key | rests on | tracker | state |
 |---|---|---|---|---|---|
-| B1 | **T8a The APC drop-off** — §3.5 | `tut-8a-apc-dropoff` | `uc-convoy-hit` ✅ | CE-13171 | 🔨 started `2026-12-23` (tutorial) |
+| B1 | **T8a The APC drop-off** — §3.5 | `tut-8a-apc-dropoff` | `uc-convoy-hit` ✅ | CE-13171 | ⏸ **4/6, waiting on drone's CE-18022** (`2026-12-24`, tutorial) — walked UI-only, takes 1.1–1.15, key committed. ❌ A1 the squad rides: *Put aboard…* embarks the UNIT and the men walk ⇒ **drone builds it** (D-1 / R-4440). ❌ A5: my own missing *then* on task 1 — folded into the SAME re-walk when drone's NOTE arrives, so the scenario is rebuilt once |
 | B2 | **M2 The drone kill chain** — §3.6 | `tut-m2-kill-chain` | `front-seen-then-struck` · `front-team-post` · `front-recon-orbit` · `front-radio-vs-jammer` · `front-fibre-vs-jammer` ✅ | CE-13172 | 📋 |
 | B3 | **T10 Air assault and the drop** — §3.7 (absorbs T8b) | `tut-10-air-assault-drop` | `ua-air-assault` · `ua-airborne-drop` · `ab-c130-heavy-drop-raid` | CE-13173 | 📋 |
 | B4 | **T11 From the sea** — §3.8 | `tut-11-from-the-sea` | `nv-speedboat-to-beach` · `nv-wade-ashore` | CE-13174 | 📋 ⭐ UNBLOCKED `2026-12-24` — backend built CE-3737, three of CE-3739 and the swimmer band (S-1…S-6); verify `nv-speedboat-to-beach` / `nv-wade-ashore` green at the start |
