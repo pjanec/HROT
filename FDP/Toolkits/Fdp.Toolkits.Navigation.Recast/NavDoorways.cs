@@ -763,8 +763,9 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
     /// <summary>⭐ <c>CE-3721</c> — the same filter with the off-mesh link families <paramref name="linkFlags"/> OPEN (any of Jump, Climb, Ladder — a man allowed to climb takes ladders too). ⭐ CE-3824 — added to the set already open.</summary>
     public DoorAwareQueryFilter WithLinks(int linkFlags) => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, linkFlags: _linkFlags | linkFlags, _mines, _trenchPolys, _water, _hulls, _fordBand) { CrossingMap = CrossingMap };
 
-    /// <summary>⭐ <c>CE-5096</c> — ⏳ D3's SEAM: the same filter with the FORD links open (<see cref="Fdp.Toolkit.Navigation.NavPolyFlags.Ford"/>). ⛔ Nothing calls it
-    /// yet: backend's swim / ford capability (R-3132) decides which mover gets it.</summary>
+    /// <summary>⭐ <c>CE-5096</c> / <c>CE-3853</c> (R-3134) — the same filter with the FORD links open (<see cref="Fdp.Toolkit.Navigation.NavPolyFlags.Ford"/>): the provider's
+    /// composed filter for a vehicle with a water band (<c>DotRecastNavmeshProvider.MakeComposedFilter</c>); <see cref="PassFilter"/> then opens each link by its depth band
+    /// (<see cref="Fdp.Toolkit.Navigation.WaterCrossing.OpensRoadFordArea"/>), exactly as the fine mesh's road fords.</summary>
     public DoorAwareQueryFilter WithFords() => WithLinks(Fdp.Toolkit.Navigation.NavPolyFlags.Ford);
 
     /// <summary>⭐ CE-13037 (V-2, VT-3) — the same filter for a mover ALLOWED TO CLIMB (the <c>ClimbModifier</c> on its layer mask): the navmesh's climb links over earthwork edges are open to it; closed to everyone else. ⭐ CE-3824 — added to the set already open.</summary>
@@ -905,6 +906,8 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
         if ((poly.flags & LinkFamilies) != 0 && (poly.flags & OpenLinkFlags) == 0) return false;   // ⭐ CE-3824 — and a SHORE link for a move that may swim   // ⭐ CE-3721 — and a LADDER link for a mover carrying the LadderModifier (every person)   // ⭐ CE-4623 AB-6 — a jump link is for a jumper alone; ⭐ CE-13037 — a climb link for a mover allowed to climb
         if (poly.GetArea() == NavDoorways.HullArea) return _boardHull == AnyHull || (_boardHull >= 0 && _hulls.TryGetValue(refs, out int hull) && hull == _boardHull);   // ⭐⭐ CE-3829 (R5) — a cut hull is closed but to a query boarding it
         if (!_water && NavDoorways.IsWater(poly.GetArea())) return false;   // ⭐⭐ CE-3824 (R3) — the band's water is closed unless the move MAY SWIM
+        // ⭐⭐ CE-3853 (R-3134, VW-13) — a FORD link (the outer mesh's wet road run, its area = the water's depth band) opens as a ROAD ford: by band, with or without an order
+        if ((poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Ford) != 0) return _fordBand != 0 && Fdp.Toolkit.Navigation.WaterCrossing.OpensRoadFordArea(poly.GetArea(), _fordBand, _water);
         if (NavDoorways.IsVehicleWater(poly.GetArea()) && (_fordBand == 0 || !Fdp.Toolkit.Navigation.WaterCrossing.Opens(poly.GetArea(), _fordBand, _water))) return false;   // ⭐⭐ CE-3842 (VW-6b) — closed but to a fording filter, which opens it by band and order
         if (NavDoorways.IsWoods(poly.GetArea()) && _woodsCost <= 0f) return false;   // ⭐ CE-4369 — a wheeled vehicle never enters a wood (Q-T1); ⭐ CE-4624 — a minefield over a wood is still a wood
         if (poly.GetArea() == NavDoorways.BuiltUpArea && _woodsCost <= 0f) return false;   // ⭐ CE-5096 (G9) — a wheeled vehicle keeps to a town's streets
