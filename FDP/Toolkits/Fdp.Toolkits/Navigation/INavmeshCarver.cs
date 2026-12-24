@@ -12,7 +12,17 @@ namespace Fdp.Toolkit.Navigation
     public readonly record struct HullCut(int Hull, Vector2[] Footprint, float MinZ, float MaxZ);
 
     /// <summary>⭐ CE-3829 — one carve's measurements (diagnostics, the §4 ① rail).</summary>
-    public readonly record struct CarveStats(int TilesRebaked, int TilesCopied, long BakeMs, long AssembleMs, long TotalMs);
+    public readonly record struct CarveStats(int TilesRebaked, int TilesCopied, long BakeMs, long AssembleMs, long TotalMs)
+    {
+        /// <summary>⭐ CE-3830 — the untouched tiles far from every change, shared with the previous mesh (not copied).</summary>
+        public int TilesShared { get; init; }
+        /// <summary>⭐ CE-3830 — bytes allocated by the touched tiles' bake, the mesh's assembly (copies + <c>AddTile</c>) and the provider (its maps and filters); every thread, approximate.</summary>
+        public long BakeBytes { get; init; }
+        /// <inheritdoc cref="BakeBytes"/>
+        public long AssembleBytes { get; init; }
+        /// <inheritdoc cref="BakeBytes"/>
+        public long ProviderBytes { get; init; }
+    }
 
     /// <summary>
     /// ⭐⭐ <c>CE-3829</c> (R5, §4 ① — copy-on-write at the MESH level) — makes a provider whose infantry layer has the hull cuts <c>cuts</c> where <c>basis</c> had <c>previous</c>: the touched tiles

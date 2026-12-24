@@ -795,7 +795,16 @@ Four catalogue types were drawn with one kit and hit with another, or with none.
 | `BusAndTruck` | `1.1.*.82`, `1.1.*.83` | `WheeledCar` | zones as `Car`. ⛔ NO class openings or lights: the bus's doors are its own `Gen.VehicleOpenings` (CE-3757), and class doors would merge into them |
 
 ⚠ Limits: a bus, van or truck is DRAWN with its body STYLE's kit (`CarKits`) but hit as the family's `WheeledCar` boxes, as sedans are; style kits are
-`CE-3756`. Air-defence vehicle, motorcycle, mine clearer and assault bridge layer have no profile: hit as a whole body.
+`CE-3756`. ~~Air-defence vehicle,~~ (✅ `CE-3817`, below) motorcycle, mine clearer and assault bridge layer have no profile: hit as a whole body.
 Rail: `VehicleBodyParityTests.CE3211_…` (red with the `FloatingBridge` profile removed). The five `bus-*` scenarios give the same rows before and after.
+
+**The air-defence vehicles are hit as drawn** *(`CE-3817`, `2026-12-24`; build-state: BUILT)* — data only (`bodies.json`, tables regenerated with the family added to the parity rail):
+
+| profile | DIS | kit | notes |
+|---|---|---|---|
+| `AirDefenceVehicle` | `1.1.*.28` — the radar SAM truck (114), the Patriot on a MAN truck (137), the TRM radar truck (138) | `AirDefenceVehicle` (ui's `ShapeKit.AirDefenceVehicle`, CE-4618), sized to each type's TKB box | zones as `WheeledUtility`; the launcher's turntable = Turret, the canister bundle = Gun and `ammoStowage` (the missiles), the engine at the cab end; ⛔ no class openings or lights (the types had none) |
+| `PatriotTrailer` | `1.1.225.28.2` (136) | the same kit | ⭐ `engine: none` — a trailer has none (the drawn cab box is hull); no fuel |
+
+⚠ The radar mast and antenna are HULL: no `Sensors` effect exists for a part hit (**CE-3833**). ⚠ The Patriots and the TRM truck are DRAWN with the SAM truck's kit until ui gives them their own (CE-3816) — the profile follows the drawn kit, so a new kit needs only its family here. Rails: `VehicleBodyParityTests.CE3211_…` (the family's every type, box for box at five turret poses) and `CE3817_…` (red-proved: the profile's class changed ⇒ no shape; the trailer's ⇒ it gets an engine).
 
 **A magazine that blows, end to end** *(`CE-3752`, `2026-12-22`)*: scenario `nv-cb90-magazine` (the patrol craft's `Magazine` part, Catastrophic at 160) — as built in [Vehicles_With_Decks §3d-1](../naval/DESIGN_Vehicles_With_Decks.md).

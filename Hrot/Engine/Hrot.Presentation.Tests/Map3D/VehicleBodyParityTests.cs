@@ -27,7 +27,7 @@ public class VehicleBodyParityTests
     private static readonly VisualFamily[] Families =
         { VisualFamily.Tank, VisualFamily.Afv, VisualFamily.SpArtillery, VisualFamily.WheeledCar, VisualFamily.WheeledUtility,
           VisualFamily.Helicopter, VisualFamily.AttackHelicopter, VisualFamily.Jet, VisualFamily.AttackJet, VisualFamily.CargoPlane, VisualFamily.TwinEngineJet, VisualFamily.Bulldozer, VisualFamily.LandingCraft, VisualFamily.PatrolCraft, VisualFamily.CombatBoat,
-          VisualFamily.FloatingBridge };   // ⭐ CE-3788 — the floating-bridge truck (appended)   // ⭐ CE-3751 — the LCM's kit (ui's BoatKits, CE-3781; appended)   // ⭐ CE-3215 · ⭐ CE-4647 the MiG's twin-fin kit (appended: the generated table's order)
+          VisualFamily.FloatingBridge, VisualFamily.AirDefenceVehicle };   // ⭐ CE-3817 — the air-defence vehicles: the radar SAM truck, the Patriots, the TRM radar truck (appended)   // ⭐ CE-3788 — the floating-bridge truck (appended)   // ⭐ CE-3751 — the LCM's kit (ui's BoatKits, CE-3781; appended)   // ⭐ CE-3215 · ⭐ CE-4647 the MiG's twin-fin kit (appended: the generated table's order)
 
     /// <summary>
     /// ⭐ <c>CE-3215</c> (§12 S2c-2) — an AIRCRAFT kit's part ids, by the index of its colliding parts: the air kits carry no roles that name
@@ -96,6 +96,33 @@ public class VehicleBodyParityTests
     /// (<c>VehiclePart.Engine</c>) is aft of the well, the two FUEL boxes (<c>VehiclePart.Fuel</c>) under its deck. 🔴 Red-proofs: the profile missing ⇒ no shape; the naval ids not used ⇒
     /// no engine / fuel box.
     /// </summary>
+    /// <summary>
+    /// ⭐⭐ <c>CE-3817</c> — the AIR-DEFENCE VEHICLES are hit as their PARTS: the radar SAM truck (114), the Patriot launchers on a trailer (136) and a MAN truck (137) and the TRM radar truck (138) get
+    /// the <c>AirDefenceVehicle</c> kit (the one the map draws them with) as a WheeledVehicle; posed at their own TKB size, a launcher turntable (Turret) and the canister bundle (Gun) are there,
+    /// and the engine region is at the cab end — except the TRAILER's, which has none. (The poses match the drawn kit box for box: <c>CE3211_*</c>.) 🔴 Red-proofs: the profile removed ⇒ no
+    /// shape; the trailer's own profile removed ⇒ it gets an engine.
+    /// </summary>
+    [Fact]
+    public void CE3817_TheAirDefenceVehicles_AreHitAsTheirParts_TheTrailerHasNoEngine()
+    {
+        var db = Map3DTests.BuiltIn();
+        foreach (long type in new long[] { 114, 136, 137, 138 })
+        {
+            Assert.True(db.TryGetByType(type, out var t) && t != null, $"type {type}");
+            var shape = VehicleBody.Of(t);
+            Assert.True(shape != null, $"{t!.Name}: no body shape — hit as a whole body");
+            Assert.Equal("AirDefenceVehicle", shape!.Kit.Name);
+            Assert.Equal(BodyPlan.WheeledVehicle, shape.Plan);
+            Assert.Equal(type == 136 ? EngineEnd.None : EngineEnd.Front, shape.EngineEnd);
+            var look = EntityBodyLayer3D.Resolve(t);
+            Span<BodyBox> boxes = stackalloc BodyBox[VehicleBody.MaxBoxes];
+            int n = VehicleBody.Pose(shape, look.Size, 0f, 0f, boxes);
+            int turret = 0, gun = 0;
+            for (int i = 0; i < n; i++) { if (boxes[i].Part == VehiclePart.Turret) turret++; if (boxes[i].Part == VehiclePart.Gun) gun++; }
+            Assert.True(turret > 0 && gun > 0, $"{t.Name}: the launcher (turret {turret}, canisters {gun})");
+        }
+    }
+
     [Fact]
     public void CE3751_TheLandingCraft_IsHitAsItsParts_EveryBoxInsideTheHull_TheEngineAft_TheFuelUnderTheDeck()
     {
