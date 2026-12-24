@@ -595,7 +595,7 @@ public sealed class EqsDistributedTests
         var fox = Fdp.Toolkit.Terrain.FeatureExpander.OfKind(Fdp.Toolkit.Terrain.TerrainFeature.Ground, "f", "foxhole", 90f, 0f, 1, new Vector2(300f, 80f),
             Array.Empty<Vector2>(), flat, new Fdp.Toolkit.Terrain.TerrainAssets(), Array.Empty<string?>());
         var world = Fdp.Toolkit.Terrain.TerrainWorldMerge.Merge(flat, Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(
-            Fdp.Toolkit.Terrain.OverlayExpansion.WorldDocument(flat, fox).ToJsonString(), "o", new Fdp.Toolkit.Terrain.TerrainAssets(), flat.Height));
+            Fdp.Toolkit.Terrain.OverlayExpansion.WorldDocument(flat, fox).ToJsonString(), "o", new Fdp.Toolkit.Terrain.TerrainAssets(), flat));
         sim.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
         sim.SetSingletonManaged(world);
         sim.SetSingletonManaged<ICoverProvider>(TerrainCoverProvider.Build(world));

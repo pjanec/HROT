@@ -480,7 +480,7 @@ namespace Fdp.Toolkit.Terrain.Tests
         public void CE11111_ACraterIsDugSoil_BowlFull_RimFading_BeyondNone_AndTheMeshTagsIt()
         {
             var flat = Flat();
-            var bare = new TerrainWorld { Name = flat.Name, BoundsMin = new Vector2(-200f), BoundsMax = new Vector2(200f), Height = flat.Height };   // with bounds: the ground mesh needs a rectangle
+            var bare = new TerrainWorld { Name = flat.Name, BoundsMin = new Vector2(-200f), BoundsMax = new Vector2(200f), Height = flat.Grid() };   // with bounds: the ground mesh needs a rectangle
             var repo = World(bare);
             var crater = Big(20f, 20f);
             Record(repo, crater);
@@ -510,11 +510,11 @@ namespace Fdp.Toolkit.Terrain.Tests
         {
             var flat = Flat();
             var ditch = new GroundShape(GroundShapeMode.Lower, new[] { new Vector2(0, 0), new Vector2(40, 0), new Vector2(40, 40), new Vector2(0, 40) }, 1f, 0, "low");
-            var bare = new TerrainWorld { Name = flat.Name, Height = flat.Height, OverlayWorld = new TerrainWorld { Name = "overlay", GroundShapes = new[] { ditch } } };
+            var bare = new TerrainWorld { Name = flat.Name, Height = flat.Grid(), OverlayWorld = new TerrainWorld { Name = "overlay", GroundShapes = new[] { ditch } } };
             var repo = World(bare);
             Record(repo, Big(20f, 20f));
             var baked = TerrainObstacles.With(bare, Array.Empty<TerrainPrism>(), null, CraterTable.Of(repo));
-            Assert.True(baked.Height!.Sample(20f, 20f) < baked.SimHeight!.Sample(20f, 20f) - 0.5f);   // the bake did lay the bowl into Height
+            Assert.True(baked.Grid()!.Sample(20f, 20f) < baked.Bare()!.Sample(20f, 20f) - 0.5f);   // the bake did lay the bowl into Height
             var patches = ScenarioTerrain.HeightPatches(baked);
             Assert.NotEmpty(patches);
             bool sawCentre = false;
@@ -523,7 +523,7 @@ namespace Fdp.Toolkit.Terrain.Tests
                     for (int c = 0; c < p.Columns; c++)
                     {
                         float x = p.OriginX + c * p.Cell, y = p.OriginY + r * p.Cell;
-                        Assert.Equal(baked.SimHeight!.Sample(x, y), p.Heights[r * p.Columns + c], 4);
+                        Assert.Equal(baked.Bare()!.Sample(x, y), p.Heights[r * p.Columns + c], 4);
                         if (MathF.Abs(x - 20f) < 0.01f && MathF.Abs(y - 20f) < 0.01f) { sawCentre = true; Assert.Equal((byte)255, p.Soil[r * p.Columns + c]); }
                     }
             Assert.True(sawCentre);
@@ -551,6 +551,29 @@ namespace Fdp.Toolkit.Terrain.Tests
             Record(repo, Big());   // 1.6 m bowl, 3.6 m radius, at the origin: its bottom (−1.6) is under the room's ceiling (−1.51)
             var doors = DoorStates.Of(repo, buried);
             Assert.False(buried.SegmentBlocked(above, inRoom, doors), "③ the crater broke into the room: sight from straight above is clear");
+        }
+
+        /// <summary>
+        /// ⭐ CE-5093 (sparse terrain B2 ②b) — a CRATER out on the OUTER ground, between an observer and a 60 m ridge further out: the line passes over the crater,
+        /// so the crater trace answers — and it still sees the RIDGE (its plain pieces walk the composed bare ground). 🔴 Red-proof: the plain pieces on the one
+        /// grid ⇒ the ridge on the outer is never seen past a crater.
+        /// </summary>
+        [Fact]
+        public void ACraterOnTheOuterGround_DoesNotHideTheRidgeBehindIt()
+        {
+            int n = 201;
+            var terrain = new TerrainWorld { Name = "inset", BoundsMin = new Vector2(-200f, -200f), BoundsMax = new Vector2(200f, 200f), Height = new TerrainHeightGrid(new Vector2(-200f, -200f), 2f, n, n, new float[n * n]) };
+            int m = 101; var z = new float[m * m];
+            for (int r = 0; r < m; r++) for (int c = 0; c < m; c++) { float x = -1000f + c * 20f; z[r * m + c] = x >= -520f && x <= -480f ? 60f : 0f; }
+            terrain.AttachOuter(new OuterGround(new TerrainHeightGrid(new Vector2(-1000f, -1000f), 20f, m, m, z)));
+            var repo = World(terrain);
+            Record(repo, Big(-300f, 0f));
+            var doors = DoorStates.Of(repo, terrain);
+            Assert.NotNull(doors.Craters);
+            var eye = new Vector3(0f, 0f, 30f); var far = new Vector3(-800f, 0f, 30f); var near = new Vector3(-400f, 0f, 30f);
+            Assert.False(doors.Craters!.Misses(eye, far));                      // the line passes over the crater: the crater trace answers
+            Assert.True(terrain.GroundCrosses(eye, far, doors), "the ridge at x −500 must block, crater or not");
+            Assert.False(terrain.GroundCrosses(eye, near, doors), "short of the ridge the line is clear");
         }
 }
 }

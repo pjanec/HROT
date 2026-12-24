@@ -40,7 +40,8 @@ namespace Fdp.Toolkit.Perception.Modules
                 PerceptionConstants.LocalGridHeight,
                 PerceptionConstants.LocalGridCellSize,
                 PerceptionConstants.LocalGridMaxEntities,
-                Allocator.Persistent);
+                Allocator.Persistent,
+                maxSide: global::CarKinem.Spatial.SpatialHashConstants.MaxGridSide);   // ⭐ CE-5099 — allocated once; a terrain only sizes the used part
         }
 
         /// <summary>The grid. Consumers receive this by constructor; they never allocate their own.</summary>

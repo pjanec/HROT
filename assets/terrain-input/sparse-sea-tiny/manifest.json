@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "name": "sparse-sea-tiny",
+  "frame": {
+    "utm": {
+      "zone": 33,
+      "hemisphere": "N",
+      "e0": 500000,
+      "n0": 4810000
+    }
+  },
+  "axes": "x east, y north, z up (absolute); headings compass degrees, 0 = north, clockwise",
+  "bounds": [
+    -2000,
+    -2000,
+    2000,
+    2000
+  ],
+  "sumoAnchor": [
+    0,
+    0
+  ],
+  "generator": {
+    "name": "sparse-sea-tiny",
+    "design": "docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md \u00A76"
+  },
+  "files": {
+    "buildings/buildings.geojson": {
+      "sha256": "40c4f12562d56f517a54822c0d60ac6bffcd08b0c015b9c133f80d020c83172e",
+      "bytes": 199,
+      "features": 0
+    },
+    "buildings/unassigned.geojson": {
+      "sha256": "40c4f12562d56f517a54822c0d60ac6bffcd08b0c015b9c133f80d020c83172e",
+      "bytes": 199,
+      "features": 0
+    },
+    "heights/heights.f32": {
+      "sha256": "490e702792d939da5009642b99154db8ee0d334b1d8f4fdfc7a9ff7fbeee7eaf",
+      "bytes": 643204,
+      "rows": 401,
+      "cols": 401
+    },
+    "heights/heights.hdr": {
+      "sha256": "f9d459bb332675a1f1333ad8625f2d3398239d72bdad8c0773e2bdbd6a7dc63a",
+      "bytes": 183
+    },
+    "heights/heights.json": {
+      "sha256": "49b9377cc6b987f24e9c8cf8d16650bdae6cc7182ed718c19e72d430314412a9",
+      "bytes": 366
+    },
+    "roads/roads.edg.xml": {
+      "sha256": "e1577099dcd2c6afd8d209b65e05d4706404d87d388e41d38deff625184cbafa",
+      "bytes": 143
+    },
+    "roads/roads.net.xml": {
+      "sha256": "56b6be38e09c7ef9d85bb334de50751e51bfa805e2827d4c32c2a097114215b8",
+      "bytes": 2423
+    },
+    "roads/roads.nod.xml": {
+      "sha256": "ea667218864ce5ffc71da004443018b2ea4143cc32a8b417abd8656a148b69da",
+      "bytes": 106
+    },
+    "roads/roads.typ.xml": {
+      "sha256": "37b193a05467ec985dc7070cc3ef97e1175ca6441a2322c98869c66f8af273f2",
+      "bytes": 687
+    },
+    "trees/trees.csv": {
+      "sha256": "b57ff3beefb16fcdee4a605a79d94d3b353b6958380d258e64d3be195d60f161",
+      "bytes": 13,
+      "rows": 0
+    },
+    "walls/walls.geojson": {
+      "sha256": "507ae38e11f5897a0c9fafe5e5d84f2ee8aa7825388cfcaf010adef3e0ceacaf",
+      "bytes": 213,
+      "features": 0
+    },
+    "water/water.geojson": {
+      "sha256": "a0f88495a1d09fe7b59bb860d2807e10c6de30d231c9408f071f58cad0739125",
+      "bytes": 867,
+      "features": 4
+    }
+  }
+}

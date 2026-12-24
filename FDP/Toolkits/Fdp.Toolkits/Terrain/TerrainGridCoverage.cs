@@ -16,19 +16,20 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>The perception grid's placement for <paramref name="world"/> (null ⇒ the composition default).</summary>
         public static GridGeometry PerceptionGrid(TerrainWorld? world) => SpatialGridFit.For(
             Vector2.Zero, PerceptionConstants.LocalGridWidth, PerceptionConstants.LocalGridHeight,
-            PerceptionConstants.LocalGridCellSize, world);
+            PerceptionConstants.LocalGridCellSize, world, SpatialHashConstants.MaxGridSide, SpatialHashConstants.MaxGridSide);
 
         /// <summary>The collider (avoidance) grid's placement for <paramref name="world"/>.</summary>
         public static GridGeometry ColliderGrid(TerrainWorld? world) => SpatialGridFit.For(
             new Vector2(SpatialHashConstants.OriginX, SpatialHashConstants.OriginY),
-            SpatialHashConstants.GridWidth, SpatialHashConstants.GridHeight, SpatialHashConstants.CellSizeMeters, world);
+            SpatialHashConstants.GridWidth, SpatialHashConstants.GridHeight, SpatialHashConstants.CellSizeMeters, world,
+            SpatialHashConstants.MaxGridSide, SpatialHashConstants.MaxGridSide);
 
         /// <summary>One line per grid that, even fitted, leaves part of the world uncovered; empty when both cover it.</summary>
         public static IReadOnlyList<string> Problems(TerrainWorld world)
         {
             var problems = new List<string>();
-            Check("perception", PerceptionGrid(world), PerceptionConstants.LocalGridWidth, PerceptionConstants.LocalGridHeight, world, problems);
-            Check("collider", ColliderGrid(world), SpatialHashConstants.GridWidth, SpatialHashConstants.GridHeight, world, problems);
+            Check("perception", PerceptionGrid(world), world, problems);
+            Check("collider", ColliderGrid(world), world, problems);
             return problems;
         }
 
@@ -37,14 +38,14 @@ namespace Fdp.Toolkit.Terrain
         {
             var p = PerceptionGrid(world);
             var c = ColliderGrid(world);
-            return $"perception grid origin ({p.OriginX},{p.OriginY}) cell {p.CellSize:0.##} m; "
-                 + $"collider grid origin ({c.OriginX},{c.OriginY}) cell {c.CellSize:0.##} m";
+            return $"perception grid origin ({p.OriginX},{p.OriginY}) cell {p.CellSize:0.##} m, {p.Width}x{p.Height}; "
+                 + $"collider grid origin ({c.OriginX},{c.OriginY}) cell {c.CellSize:0.##} m, {c.Width}x{c.Height}";
         }
 
-        private static void Check(string name, GridGeometry g, int width, int height, TerrainWorld world, List<string> problems)
+        private static void Check(string name, GridGeometry g, TerrainWorld world, List<string> problems)
         {
             var min = new Vector2(g.OriginX, g.OriginY);
-            var max = min + new Vector2(width * g.CellSize, height * g.CellSize);
+            var max = min + new Vector2(g.Width * g.CellSize, g.Height * g.CellSize);
             if (!SpatialGridFit.Covered(world, out var lo, out var hi)) return;   // empty world
             if (lo.X >= min.X && lo.Y >= min.Y && hi.X <= max.X && hi.Y <= max.Y) return;
             problems.Add(

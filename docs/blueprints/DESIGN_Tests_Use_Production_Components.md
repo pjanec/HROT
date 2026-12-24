@@ -160,6 +160,67 @@ new TestPosition { X = 10, Y = 20 }   ->   new SimTransform()        ⛔ the val
 | ⭐ **use Roslyn** (`roslyn_preview_rename` → read the diff → `roslyn_apply_rename`), or convert BY HAND where the name is short or common | `A` / `B` / `C` / `Pos` / `Tag` are exactly the names a text sweep cannot touch |
 | ⭐ **the tell, before running anything** | `grep -rlw <Name>` returning far more files than the fixture could plausibly be used in. 43 files for a private struct in one test class is the alarm |
 
+## 4h. ⛔⛔ A PROCESS-WIDE **REGISTRY KEYED BY TYPE** IS THE SECOND HAZARD *(measured `2026-12-24`)*
+
+⭐ §4a said the criterion is whether the test composes a world with SYSTEMS. ⚠ **That is necessary and not sufficient.**
+
+📌 `EntityAwareRendererTests` registers a MOCK renderer for its component type in `ImGuiRendererRegistry`, then asserts the registry hands that mock back. Converted to `SimTransform` it failed:
+
+```
+Expected: IEntityAwareImGuiRenderer      (the mock)
+Actual:   SimTransformRenderer           (PRODUCTION's own, already registered)
+```
+
+⭐ **A production component may already be CLAIMED by a production registry** — a renderer, an editor, a serializer, an inspector. ⛔ Then a test that registers its own handler for that type does not get it back.
+
+| ⭐ the amended criterion | |
+|---|---|
+| ⭐⭐ **convert when the test composes NO world AND registers nothing against the type in a process-wide registry** | the repository is bare *and* no `XxxRegistry.Register(typeof(T), …)` names it |
+| ⛔ **keep the fixture when the test's point is "MY handler is called for this type"** | an unclaimed type is exactly what it needs, and production has none |
+| ⭐ **the tell** | `Register(typeof(` / `GetRenderer(typeof(` in the test. ⚠ It fails LOUDLY and specifically — production's own class is named in the failure |
+
+## 4i. ⭐⭐ **RE-MEASURED — the mechanical fraction is ~65 %, not 28 %** *(corrected `2026-12-24`)*
+
+⛔ §4d's *identity-dependent: 162* was **my own heuristic's false positives.** The test was `"[^"]*\b<Name>\b` — `[^"]*` runs PAST a closing quote, so
+
+```
+Assert.Equal("alpha", world.GetComponent<TestComponentB>(entity).Name);
+```
+
+read as *"the name is inside a string"*. 📌 It also flagged `AuditCompA`, whose only "string" hit is a COMMENT quoting an error message. ⭐ Fixed by extracting real string literals (comments stripped) and asking whether the name is inside one.
+
+| class | fixtures | |
+|---|---|---|
+| ⭐ **MECHANICAL** | **173** | convert |
+| ⚠ **identity-dependent** | **31** | the name is genuinely in a string literal, or `sizeof` / a benchmark |
+| ⛔ **save / load** | **39** | the §4b exception |
+| ⛔ **type-keyed registry** | **1** | the §4h exception |
+
+⚠⚠ **This is the THIRD estimate of the same number** (248 → 199 → 79 → 173). ⭐ The lesson is not *"measure more"* — each estimate WAS measured. ⛔ **It is that a heuristic standing in for the real question needs its own red-proof**: I never checked that my "name in a string" test said yes only when the name was in a string. ⭐⭐ **A classifier is code, and untested code is wrong in the direction that flatters the plan** — here it made the job look smaller, which is why it went unexamined.
+
+## 4j. ⛔ THE OTHER THREE SUBJECTS — **the id's VALUE, the ATTRIBUTE, the SIZE** *(measured `2026-12-24`)*
+
+⭐ §4a/§4h ask what the test COMPOSES. ⚠ Three more families turn on what the fixture IS:
+
+| the subject | 2600 | ⛔ why a production component cannot stand in |
+|---|---|---|
+| ⭐⭐ **the id's NUMERIC VALUE** | `EntityRepositoryTests.Comp350` — `AddComponent_SetsHotMaskBit_TypeId350` | the test asserts which side of the HOT/COLD mask boundary the id falls on. ⭐ **The test name carries the number**, which is the tell |
+| ⭐⭐ **an ATTRIBUTE** | `OnDemandProviderTests.TransientPos` — `[DataPolicy(Transient)]`, test `AcquireView_ExcludesTransientComponents`; `TwoWorldsTests` sim-only / ui-only | the POLICY is the subject; a production type has the policy production needs, not the one the test needs |
+| ⭐ **the SIZE** | `Block4096` / `Block16384`, `Tiny6`, `SmallStore` / `LargeStore`, `Small` / `MediumComponent` | a `fixed byte[4096]` IS the test. ⭐ The tell is in the NAME |
+
+⭐⭐ **The vetting, complete — six checks before any edit:**
+
+| # | check | § |
+|---|---|---|
+| 1 | `grep -rlw <Name>` — one file, or convert them all together | 4f |
+| 2 | the test composes NO world with systems | 4a |
+| 3 | nothing does `Register(typeof(T))` in a process-wide registry | 4h |
+| 4 | not a scenario save / load round-trip | 4b |
+| 5 | the name is not in a STRING LITERAL, and no `sizeof` / benchmark | 4i |
+| 6 | ⭐ **the fixture's ID VALUE, ATTRIBUTES and SIZE are not the subject** — read the TEST NAMES | **4j** |
+
+⚠ Check 6 is the one a script cannot do: ⛔ `Comp350` passes 1–5 and still must keep its id.
+
 ## 5. The rail
 
 ```

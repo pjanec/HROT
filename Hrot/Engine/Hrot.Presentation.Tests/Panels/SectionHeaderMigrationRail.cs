@@ -55,8 +55,6 @@ public sealed class SectionHeaderMigrationRail
         Assert.True(viaSection >= 35, $"the 35 production headers draw through SectionHeader.Draw (found {viaSection})");
     }
 
-    [ComponentId(247)]
-    private struct RailComponent { public int Value; }
 
     private sealed class Session : IInspectableSession
     {
@@ -65,9 +63,9 @@ public sealed class SectionHeaderMigrationRail
         public int EntityCount => 1;
         public IEnumerable<Entity> GetEntities() => Array.Empty<Entity>();
         public bool IsAlive(Entity e) => true;
-        public IEnumerable<Type> GetAllComponentTypes() => new[] { typeof(RailComponent) };
-        public bool HasComponent(Entity e, Type t) => t == typeof(RailComponent);
-        public object? GetComponent(Entity e, Type t) => t == typeof(RailComponent) ? new RailComponent { Value = 3 } : null;
+        public IEnumerable<Type> GetAllComponentTypes() => new[] { typeof(SimTransform) };
+        public bool HasComponent(Entity e, Type t) => t == typeof(SimTransform);
+        public object? GetComponent(Entity e, Type t) => t == typeof(SimTransform) ? new SimTransform { Position = new WorldPoint(3f, 0f, 0f) } : null;
         public void SetComponent(Entity e, Type t, object v) { }
         public bool HasAuthority(Entity e, Type t) => Authority;
     }
