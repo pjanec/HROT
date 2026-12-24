@@ -36,6 +36,28 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.False(deck.Local.SegmentBlocked(new System.Numerics.Vector3(-60f, -15f, 21f), new System.Numerics.Vector3(-28f, -15f, 21f)), "beside the island");
         }
 
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14009</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §3 SA-R6) — THE DECK LAYOUT DECLARES ITS RUNWAY, in the frame's
+        /// own coordinates and at the template's <c>frameZ</c>: the carrier's is a 310 m centre-line strip 30 m wide at +19.54, clear of her island
+        /// (which stands at y ≈ −27, x −60…−28 — CE-3818 above probes it). ⭐ A template that declares none has none, which is every template but a
+        /// flight deck. ⛔ It is the LOCAL definition, never a posed <c>TerrainRunway</c>: the template is shared by every instance of it.
+        /// 🔴 Red-proof: the <c>runway</c> object removed from the asset ⇒ null ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE14009_TheCarriersDeck_DeclaresItsRunway_AndAPlainTemplateDoesNot()
+        {
+            var deck = FramePieces.Of(Assets(), "cvn65-flight-deck");
+            var r = Assert.NotNull(deck.Runway) is var _ ? deck.Runway!.Value : default;
+            Assert.Equal(new System.Numerics.Vector3(-160f, 0f, 19.54f), r.LocalA);
+            Assert.Equal(new System.Numerics.Vector3(150f, 0f, 19.54f), r.LocalB);
+            Assert.Equal(30f, r.Width, 2);
+            Assert.Equal(310f, System.Numerics.Vector3.Distance(r.LocalA, r.LocalB), 2);   // over TerrainRunway.MinLength
+            Assert.True(MathF.Abs(r.LocalA.Y) + 15f < 27f, "the strip must clear the island at y about -27");
+
+            Assert.Null(FramePieces.Of(Assets(), "frame-platform").Runway);   // a plain template declares none
+        }
+
         private static TerrainAssets Assets() => TerrainAssets.ForFolder(Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "bt-range"));
 
         /// <summary>A flat 0 m world with no building (its template folder is bt-range's, so the shared templates resolve).</summary>
