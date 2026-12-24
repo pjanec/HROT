@@ -1,0 +1,91 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "coast",
+  "description": "What: the carrier (CVN-65, type 139) gets under way at 4 m/s on a steady easterly course from (1250, 220). A UH-60 (404) starts 200 m west and 170 m up, carries a HomeRunway naming HER DECK's thresholds as they lie AT THE START, and runs ReturnToBase. It must recover onto a deck that has MOVED several hundred metres since - which is the whole point of the frame-local chain: CE-14024 (the claim is kept in her frame), CE-14025 (its home tracks her), CE-14013 (her declared spots ride her). Per SA-R10 the STOPPED case (nv-carrier-plane-recovers) passes first; a red HERE with that one green is a MOVING-deck bug and nothing else. Judge: she has steamed at least 150 m by the end (F3) - without that row this scenario could pass against a moored ship. It ends ABOARD her (F1), on one of her DECLARED spots measured IN HER FRAME (F2), model down (F4), and never below her deck (R1)."
+ },
+ "entities": {
+  "c1303818-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     1250.0,
+     220.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 139
+   },
+   "EntityInfo": {
+    "Name": "Carrier",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 60000,
+    "Max": 60000
+   }
+  },
+  "c1314004-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     1150.0,
+     220.0,
+     19.54
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 404
+   },
+   "EntityInfo": {
+    "Name": "Helo",
+    "ForceId": "Friend"
+   },
+   "SimVelocity": {
+    "Linear": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Health": {
+    "Current": 2000,
+    "Max": 2000
+   },
+   "HomeRunway": {
+    "RunwayA": [
+     1090.0,
+     220.0,
+     19.54
+    ],
+    "RunwayB": [
+     1400.0,
+     220.0,
+     19.54
+    ]
+   },
+   "Behavior": {
+    "Name": "ReturnToBase",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  }
+ },
+ "name": "nv-carrier-heli-returns-after-she-moved"
+}
