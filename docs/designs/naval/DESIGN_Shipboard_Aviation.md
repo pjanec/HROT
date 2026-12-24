@@ -1830,3 +1830,44 @@ RECOVERING onto a ship stops that ship from moving.**
 🔒 The honest reason: this session has run far too long to start a new investigation into per-tick frame-table interactions, and my last five hypotheses on the
 neighbouring row were wrong four times. ⭐ What the next session gets instead is a **tight bisect target**: three named commits, a green control
 (`heli-ride`) and a red case (`-underway`) that differ by one behaviour.
+
+## 53. ✅ CE-14030 RESOLVED — **IT WAS NOT MY REGRESSION, AND THREE BISECTS SAID SO BEFORE I LOOKED** *(`2026-12-24`, aero)*
+
+### 53.1 The cause
+
+🔒 **Her goal was off the edge of another lane's new open-water grid.**
+
+```
+[Terrain] open-water grid for 'coast': 40 × 40 cells of 50 m   (CE-5092)   ⇒ 2000 m square
+her ordered goal:  x = 2100                                                 ⇒ OUTSIDE it
+```
+
+⭐ `CE-5092` (terrain/backend, merged into aero in the ordinary lane merges) made a ship of ≥ 100 m plan on an **open-water route**, and *"a route must end at its
+goal (within one cell) — else no route."* ⇒ a 310 m carrier ordered to a point **100 m beyond the grid** gets **no route and never moves.**
+⭐ Goal **2100 → 1900** and the scenario is **5 / 5**, every row green, nothing else changed.
+
+### 53.2 ⭐⭐⭐ The lesson — and it is about MY reasoning, not the bug
+
+⛔ **I filed this as "a regression I introduced" and named three suspects — all mine. All three were WRONG, and the bisect proved it one by one:**
+
+| bisect | result |
+|---|---|
+| CE-14024 slice 2 (the per-tick `RunwayOf`) **off** | 🔴 she still does not steam |
+| CE-14025 (the `HomeRunway` write-back) **off** | 🔴 she still does not steam |
+| CE-14026 (a landed aircraft becomes `Aboard`) **off** | 🔴 she still does not steam — **and F1 flipped red, proving the switch worked** |
+
+⇒ 🔒 **Three eliminations bought more than my three hypotheses did**, because each was a fact whichever way it came out.
+⭐ The answer appeared the moment I stopped guessing at my own code and **read the commit range** — which was full of OTHER lanes' work, including a ship-movement rewrite.
+
+| ⭐ the habit this earns | |
+|---|---|
+| ⭐⭐⭐ **"I changed things and something broke" is a HYPOTHESIS, not a diagnosis** | ⛔ I wrote "a regression I introduced" into a tracker row, a design section and a commit message **before eliminating a single suspect** |
+| ⭐⭐⭐ **On a lane that merges others, READ THE COMMIT RANGE before blaming your own diff** | 📌 `git log <last-known-good>..HEAD` named the cause in one screen: an open-water planner for ships ≥ 100 m. My carrier is 310 m |
+| ⭐⭐ **A green CONTROL is worth more than a suspect list** | ⭐ `nv-carrier-heli-ride` sails her 250 m and stayed green — because **its goal is inside the grid**. That was the discriminator all along |
+| ⭐⭐ **Bisect by DISABLING, one switch at a time** | ⭐ each run is information either way; ⛔ a hypothesis is only information when it is right |
+
+### 53.3 What was actually wrong, and who owns it
+
+⭐ **Nothing in the engine.** ⚠ **The scenario asked for something the new planner cannot do**, and the planner declined — correctly. ⇒ the fix is the scenario's goal.
+⚠ **One residue worth another lane's eye:** the refusal is **silent in the scenario log** — `CE-5092`'s commit says *"else no route, loudly"*, and nothing loud reached
+the run's log. ⭐ Filed as **CE-14031** to terrain/backend: a ship that refuses a route should say so where a scenario run can see it.
