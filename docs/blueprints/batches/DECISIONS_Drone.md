@@ -13,7 +13,9 @@ related-designs:
 
 ## 6. `CE-18022` — the map pick hands the form a MAN, so the unit fan-out never runs from the UI. How should a person name a UNIT?
 
-**Status: SKIPPED — needs a decision (PROTOCOL §3). Measured by the TUTORIAL lane `2026-12-24` against drone's build; the root cause is verified, so this is only about which fix.**
+✅ **DECIDED `2026-12-24` by the user — option ③, and drone builds it.** 🔒 User: *"let the unit be named from the orbat, implemrnt it yourself"* ⇒ ⭐ the person names the UNIT from the ORBAT; ⛔ **② (resolving a picked man up to his unit) is NOT taken** — it would make one click board nine and lose single-man boarding. ⚠ The ORBAT is ui's surface and drone was told to build it anyway: ⭐ cross-lane edit, named in the commit (lane protocol).
+
+**Status: 🔨 IN WORK by drone `2026-12-24`.**
 
 📐 **The measurement (theirs, in `tut-8a`, through the real UI):** *Crew & cargo ▸ Seats ▸ Put aboard…* ▸ click **A Team Leader** on the map ⇒ the carrier's `PassengerBuffer.Count` **2 → 3**, not 6: **one more MAN boarded**, A Team's other three did not, and no refusal was shown (from the seam's view one man fits).
 ⇒ ⭐ **drone's unit arm is correct and unreachable from the only path a person has.** The rails pass because they hand the seam a UNIT directly; the gap is **upstream — what the pick gives it**.
