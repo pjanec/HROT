@@ -2065,3 +2065,46 @@ when a move `Completed`. ⭐ **This helicopter, in the same situation, does not.
 ⛔ I filed a tracker row, a design section and a NOTE to another lane naming a cause — **§27's re-anchor** — that **the first measurement did not even reach**.
 ⭐ I had marked it *"hypothesis, not yet measured"*, which is why this costs a correction and not a wrong build. ⇒ 🔒 **the marking is what made it cheap; the
 guess is still what made it necessary.**
+
+## 59. ⛔⛔⛔ CE-14032 — **FOUR hypotheses dead, including §58's. I am STOPPING the guessing and recording the state** *(`2026-12-24`, aero)*
+
+### 59.1 The measurement that killed §58, one hour after I wrote it
+
+```
+nv-carrier-plane-recovers-underway  (GREEN - it recovers aboard her)   z=122.2  hasBrain: False  Aboard: False
+nv-carrier-heli-returns-after-she-moved (RED)                          z= 19.5  hasBrain: False  Aboard: True
+```
+
+🔒 **The GREEN scenario's helicopter has NO BRAIN EITHER, and it lands aboard her perfectly.** ⇒ ⛔ *"no `BehaviorState`"* **cannot be the cause**, and §58's
+account — *"it has no brain, so `ReturnToBase` never runs"* — is **WRONG as an explanation of the difference**.
+
+### 59.2 ⛔ The scoreboard on this ONE row, in one day
+
+| # | hypothesis | killed by |
+|---|---|---|
+| 1 | **mine**: `ReAnchor`'s 5 m match goes stale after she moves 350 m | the brain probe — never reached |
+| 2 | **ui's**: the spot query / `Taken` uses spots posed where she WAS | the same probe — never reached |
+| 3 | **mine (§58.3)**: a fixed wing goes home via `FixedWingModel` + `HomeRunway`, a rotorcraft has no such path | ⛔ **`HomeRunway` appears in NEITHER motion model** — only in the brains and the UI |
+| 4 | **mine (§58.1)**: this helicopter has no `BehaviorState`, so nothing runs | ⛔ **the GREEN one has none either** |
+
+### 59.3 ⚠ And a flaw in my OWN measurements, stated plainly
+
+⛔ **I sampled the two scenarios at different times** — the red one at **t 52**, the green one at **t ≈ 8**. ⭐ A `BehaviorState` could be created later, so
+*"hasBrain false at t 8"* is **not** *"never has a brain"*. ⇒ **row 4 is killed as an EXPLANATION, but the green scenario's brain state over time is NOT established.**
+
+### 59.4 🔒 What is actually KNOWN, and what the next session should do
+
+| ✅ measured | |
+|---|---|
+| the red scenario's helo reaches **`phase=Completed`, airborne, at t 52** and stays there | |
+| it is **`Aboard: True`** at spawn (parked on her deck); the green one is **`Aboard: False`** (airborne) | ⭐ **the one measured difference left standing** |
+| `HomeRunway` is read **only** by `ReturnToBaseBehavior`, `AirfieldUse` and the UI | ⛔ never by a motion model |
+
+⭐ **The next step is a COMPARISON, not another hypothesis**: sample BOTH scenarios on the SAME clock (t 10, 30, 60, 120, 200) for `hasBrain`, `Aboard`,
+`phase` and position. ⛔ Do not touch code until that table exists.
+
+### 59.5 The honest summary
+
+⚠ **Four causal accounts in one day on one row, every one of them confident, every one of them wrong.** ⭐ What kept the cost to corrections rather than wrong
+builds: each was written down as a hypothesis, each was cheap to kill, and **no code was changed on any of them.** ⛔ What it cost anyway: a wrong NOTE to another
+lane (corrected), and a design section I had to overturn an hour later.

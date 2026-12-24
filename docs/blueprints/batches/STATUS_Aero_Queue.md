@@ -311,3 +311,12 @@ the brain keeps the endpoint overload.
 `SimVelocity` term ⇒ the carrier rail RED, the ashore rail still green.
 ⚠ **A stale binary printed `Failed: 0, Passed: 21` with 12 build errors** (the weather's fixed-size buffers need `unsafe`). Printing the error count beside the
 test count is what caught it.
+
+## `2026-12-24` — ⛔ CE-14032: four hypotheses dead, guessing STOPPED
+
+⭐ Answered two lanes' notes, fixed CE-14019 (a terrain re-import deletes the committed preview) and built CE-14011 (wind over the deck).
+⛔ **On CE-14032 I was wrong four times in one day** — my re-anchor, ui's spot query, my 'fixed wing goes home via the motion model' (`HomeRunway` is in NEITHER
+motion model) and my 'it has no brain' (the GREEN scenario's helo has none either and lands fine). Each was written as a hypothesis and killed cheaply; **no code
+was changed on any of them**, but one wrong NOTE reached ui and was corrected.
+⭐ **Next session: a COMPARISON table, not a fifth hypothesis** — both scenarios on the same clock (t 10/30/60/120/200) for `hasBrain`, `Aboard`, `phase`, position.
+The one measured difference standing: the red helo is **Aboard at spawn** (parked on her deck); the green one starts airborne.
