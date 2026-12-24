@@ -174,6 +174,7 @@ namespace Fdp.Toolkit.Navigation.Systems
             _doors = Fdp.Toolkit.Terrain.DoorStates.Of(view);
             _terrain = view is EntityRepository terrainRepo && terrainRepo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() ? terrainRepo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() : null;
             _planner.World = Fdp.Toolkit.World.WorldQuery.Of(view);   // ⭐ CE-1034 H3 — road legs and access points on the real ground
+            _planner.Terrain = _terrain;   // ⭐ CE-3845 (VW-13) — the water the road segments cross
 
             // ⭐⭐ CE-11076 ② — the run's own wall budget (ModuleRunContext, half the host's timeout; 0 on a stepped frame = answer all): the
             //   requests carried from the last run first, then this run's, in order; once the budget is spent the rest is CARRIED to the next run,
