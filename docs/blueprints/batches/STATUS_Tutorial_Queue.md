@@ -46,23 +46,25 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 
 ⭐⭐ **Lead for editor question ① (*where does Put aboard live?*): the map's right-click menu carries `Embark…`.** ⚠ **Not yet an answer** — it was measured on a TERRAIN object (the entity at that point has `TerrainObjectKey` / `DoorState` / `ScenarioIgnoreTag`), not on a carrier or a squad, and **every item read `enabled: true` on it**, `Embark…` included. ⛔ Two things to settle before this goes in a tutorial: whether `Embark…` is offered on the SQUAD or on the CARRIER, and whether a terrain door should really offer *Embark…*, *Rotate* and *Add rule about this unit…* at all (a candidate defect, ⛔ not filed until measured on a real unit).
 
-## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24` 03:4x)*
+## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24` 04:4x)*
 
-**T8a — questions ①②③④ ALL ANSWERED and written up** ([the tutorial](../../presentation/tutorials/TUTORIAL_T8a_APC_Dropoff.md) §1).
-**Build, UI only:** scenario on `demo-city` · carrier + squad **with its nine men** (the person's gesture) · **the squad ABOARD**.
+**T8a — questions ①②③④ ALL ANSWERED and written up.** Build, UI only: scenario · carrier + squad **with its nine men** · **squad ABOARD**.
 
-⏳ **Remaining for the KEY: the carrier's route with a *Hold: Unload* stop.** Two facts READ tonight, neither guessed:
-① a route is a **`RoutePlan` component ON THE UNIT** — `Waypoints[{X,Y,Z,TargetSpeed,HeightAgl}]`, as `uc-convoy-hit` stores it — ⛔ **not** a
-*Route* map graphic (so CE-18014's non-tree picker may not be on the path at all);
-② the unit menu's **Designate ▸ Set route…** is `Modes = ActionModes.Running` (`MapMenuActions.cs:56-67`) ⇒ ⛔ **it is not offered in
-Planning mode**, which is why the carrier's menu did not show it.
-⭐ **Next read (before any clicking):** how a route is authored at PLAN time — start at the **Orders tab's task params** (the **Convoy** order
-has a `Route` field with `road_graphs` presets) and at whatever writes `RoutePlan` in the editor. ⚠ If plan-time route authoring turns out to
-be missing from the UI, that is a REAL user-facing finding for this lane — file it, do not work around it.
+⛔⛔ **CORRECTION of what I wrote at 03:4x.** I said *"a route is a `RoutePlan` component ON THE UNIT — not a Route map graphic"*. **Wrong.**
+📐 Read in `uc-convoy-hit`: the route is **ITS OWN ENTITY** — TKB **8802**, named *"Avenue E north"*, carrying the `RoutePlan`
+(`Waypoints[{X,Y,Z,TargetSpeed,HeightAgl}]`); the carrier (TKB 2001) is joined to it by a **`Behavior` = `FollowRoute`** whose param
+**`routeEntityId`** is the route entity's guid. ⇒ ⭐ **CE-18014 IS on the critical path after all** — the *Add Map Graphic* picker is how the
+route entity is created, and its entries are invisible.
 
-**Owed rails:** the CE-18004 row/button rects, the CE-18012 probe route — both need the frame harness.
+⭐⭐ **The plan-time route recipe, as read (not yet walked):**
+① *right-click ▸ Add Entity ▸ Map Graphics… ▸ **Route*** (TKB 8802) ▸ place · ② arm **Edit Route** from the toolbar — `ScenarioToolIds.Route`,
+`ToggleEntityGizmo<RoutePlan>`, so it arms only on an entity that ALREADY has a plan, which the route entity does ·
+③ select the stop's vertex ▸ **Waypoint Editor ▸ Hold = Unload** · ④ give the carrier **`FollowRoute`** with `routeEntityId` → the route.
+⚠ `Designate ▸ Set route…` is **Running-mode only** (`MapMenuActions.cs:56`), so it is not this path.
 
-**NEXT:** ① the plan-time route read above · ② the squad's order + the carrier's withdrawal leg · ③ Preview, then the key · ④ the owed rails · ⑤ B2 (M2).
+**NEXT:** ① **build CE-18014** (publish the picker's search TEXT and its non-tree rows; give `/ui/imgui/type` a `replace`) — it is the one
+thing between here and the key · ② walk the recipe above · ③ the squad's order + the withdrawal leg · ④ Preview, then the key ·
+⑤ the owed rails (CE-18004 rects, CE-18012 probe — both need the frame harness) · ⑥ B2 (M2).
 
 ## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
 
