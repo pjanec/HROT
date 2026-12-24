@@ -501,6 +501,31 @@ namespace Fdp.Toolkit.Navigation.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3829</c> (S-3, R7 for the END) — A SWIMMER'S GOAL ON THE BAND'S WATER IS PLANNED ON THE MESH: a man in the river sent 60 m up it (a goal in the water — a ramp's lip, a ladder's
+        /// foot) swims (and wades its shallow edge) there — ⛔ not to the nearest land (the islet in his way) and back. 🔴 Red-proof: the end's on-band test dropped ⇒ the end spliced to the islet,
+        /// waypoints ashore (z 0.4).
+        /// </summary>
+        [Fact]
+        public void CE3829_ASwimmersGoalOnTheBand_IsPlannedOnTheMesh_NeverByTheBank()
+        {
+            var (terrain, nav) = Fdp.Toolkits.Tests.Navigation.Recast.NavalLayerTests.River();
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            _world.SetSingletonManaged(terrain);
+            var pool = new TrajectoryPoolManager();
+            var solver = new PathfindingSolverSystem(default, pool, nav);
+            const int Person = (int)NavLayerMask.Infantry | (int)NavLayerSelection.LadderModifier;
+            var req = new PathfindingRequestEvent { RequestId = (62L << 32) | 1, Start = new Vector3(0.5f, 0.5f, -0.15f), End = new Vector3(0.5f, 60.5f, -0.15f), NavLayerMask = Person, MaySwim = 1 };
+            _world.Bus.Publish(req);
+            var r = RunSolverPipeline(solver, req.RequestId);
+            Assert.True(r.IsReachable);
+            Assert.True(pool.TryGetTrajectory(r.RouteHandle, out var t));
+            float highest = float.MinValue;
+            for (int i = 0; i < t.Waypoints.Length; i++) highest = MathF.Max(highest, t.Waypoints[i].Position.Z);
+            Assert.True(highest < 0.2f, System.FormattableString.Invariant($"in the water all the way — never by the nearest land (the islet 0.3 m above the level) and back (highest waypoint z {highest:0.00})"));
+            Assert.True(Vector2.Distance(new Vector2(t.Waypoints[^1].Position.X, t.Waypoints[^1].Position.Y), new Vector2(0.5f, 60.5f)) < 1f, "to his goal");
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3824</c> (§9 T2) — A MAN ON A DECK OVER THE WATER IS NEVER WALKED OVERBOARD: standing on a deck (0.5 m over the sea), kept aboard (nobody ordered the move), his move ashore
         /// is NOT planned through the bank — unreachable, he stays; a move he may make off the deck (ordered: <c>KeepAboard</c> 0) and a man IN the water (at the surface) still are.
         /// 🔴 Red-proof: the 2-D "in the water" test back ⇒ the kept man is spliced overboard.

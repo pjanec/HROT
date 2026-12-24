@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-23 (revision 3 — the second review resolved; user: "yes, write revision 3, accepted both your leans")
-build-state: PER TASK (§5) — S-0 ✅ DONE (2026-12-23, verdict §4 ①: COPY-ON-WRITE at the mesh level; the tile cache rejected); S-1 ✅ BUILT (2026-12-24, CE-3824 — §1a); S-2 ✅ BUILT (2026-12-24, CE-3826 — §1a); S-3, S-6 READY-TO-BUILD; S-5 (open sea) READY (§8, third review §9 resolved)
-current-answer: §1 (REVISION 3) + §1a (S-1 / S-2 as built), §3, §5 — §6 / §7 the two reviews and how each finding is resolved
+build-state: PER TASK (§5) — S-0 ✅ DONE (2026-12-23, verdict §4 ①: COPY-ON-WRITE at the mesh level; the tile cache rejected); S-1 ✅ BUILT (2026-12-24, CE-3824 — §1a); S-2 ✅ BUILT (2026-12-24, CE-3826 — §1a); S-3 ✅ BUILT (2026-12-24, CE-3829 — §1a, §4 ①); S-6 READY-TO-BUILD; S-5 (open sea) READY (§8, third review §9 resolved)
+current-answer: §1 (REVISION 3) + §1a (S-1 / S-2 / S-3 as built), §3, §5 — §6 / §7 the two reviews and how each finding is resolved
 stale-below: § HISTORY at the end (revisions 1 and 2 — superseded by the reviews)
 known-rot: none
 known-conflict: DESIGN_Water_And_Boats.md §9d (CE-3736 "the splice") — this design REPLACES the splice for the near-shore band; until built, §9d is the as-built
@@ -36,7 +36,7 @@ usually because they fell down from a ship or the ship sank. And then they basic
 
 ⭐ **Who may swim, in one line**: an order to swim or ford, a boarding in the water, a goal in the water, or a man already in it — nothing else, whoever gave the order.
 
-### 1a. S-1 as built *(CE-3824, `2026-12-24`)* — where the build went further than §1 said, or differently
+### 1a. S-1 / S-2 / S-3 as built *(CE-3824, CE-3826, CE-3829, `2026-12-24`)* — where the build went further than §1 said, or differently
 
 | rule | as built | ⛔ §1 said (superseded where it differs) |
 |---|---|---|
@@ -48,7 +48,13 @@ usually because they fell down from a ship or the ship sank. And then they basic
 | R4 the mark | `TrajectoryWaypoint.Surface` (the leg's `SurfaceType`) through `RegisterTrajectoryWithKey(…, surfaces)` / `RegisterTrajectory(…, surfaces)`, the registry's copies and `DdsPathResult.Surfaces`; the solver marks a leg Water when either end or any 1 m sample of it is under water (`WaterLegs`); the walker's entry rule passes a step on a marked leg (`OnWaterLeg`) | ⚠ measured: Recast's contour simplification (1.3 m) lets a land polygon reach ~0.9 m over a river's rim, so a path round a river's end can graze ≈ 0.08 m of its edge — marked Water there, never wading or swimming water |
 | a man ABOARD | ⭐ the band's water and rim lie a hand's breadth under a beached craft's deck, so: a request starting on a DECK over the water never plans with the water open (`OnDeckOverWater` — he leaves by the bank leg, as before the band), the walker's bent-step mesh guard skips a man `Aboard` (the world mesh is not his floor; CE-3607 traces his walls), `MoveAboardExecutor` clears `MaySwim` (a place on a vehicle is frame-local, never "in the water"), and `MaySwimOf` ③ does not count a goal on a craft's floor; the band ignores dynamic obstacle prisms (`TerrainObstacles.LabelPrefix`: S-3's carve is its own loop, never the obstacle bake) | 📐 all found by `nv-board-and-stand` |
 | **S-2** R2 the links | `ShoreLinks` (`Fdp.Toolkits.Navigation.Recast/ShoreLinks.cs`): along every water polygon edge that borders LAND (water on one side only, inside the world), every 5 m, where the STEP at the edge (the land 0.1 m outside it) stands > `SteepStepM` 0.5 m (the 0.4 m step + a voxel: 📐 coast's 1 : 25 beach is 0.4 m at its edge and walked — a link landing 0.5 m up its slope led a boarder of `nv-board-and-stand` through the craft's wall) and the landing ≤ `MaxClimbM` 2.5 m above the level: a one-way pair OUT (water → land) and IN (land → water), each end one ground cell + 0.6 m off the edge, flag `NavPolyFlags.Shore`, user ids from 4 000 000, in `JumpAndClimbLinks` (infantry only, with the band) — so each is in its start tile's key. Crossed as `TraversalKind.OverSide` both ways (`LinkKindOf`; now a man's crossing, `IsMansCrossing`): up = the boat-side climb's hand-made rise (3 s), down = the slide in, falling faster at the end (1.5 s). ⚠ No safe-drop limit exists in the code: the drop in is capped only by the same 2.5 m | ⛔ a cliff higher than 2.5 m gets none (a ladder's job); ⛔ an islet INSIDE a polygon (the carved bed's rim) has no edge, so no link — 📐 coast's lagoon island: a scan for such edges cost +10 s per bake and still found no landing (its flank rises ~4 m within 5 m of the waterline) ⇒ dropped; coast 1 044 links (60 on the quay), the bake time unchanged within noise; CE-3827 (author it as a hole in the lagoon) |
-| **S-2** a swimmer on the band | ⭐ a request whose start lies on the band's water mesh (within 2 m, the water open) is planned ON the mesh — the bank leg (CE-3736) stays for a start outside the band, a deck, a vehicle, ⭐ and a move whose line comes near a vessel (`NearAFrame`) until S-3 cuts hulls out of the band (📐 `nv-board-and-stand` R3: planned across the band's water under a beached craft, a boarder walked through its wall). ⭐ R7's retirement inside the band, brought forward for a START (S-6 keeps the END splice and its rails) — 📐 without it `nv-quay-climb`'s swimmer was spliced to the quay's foot and stopped at its wall | R7 (S-6) — 📄 DECISIONS_Backend CE-3826 |
+| **S-2** a swimmer on the band | ⭐ a request whose start lies on the band's water mesh (within 2 m, the water open) is planned ON the mesh — the bank leg (CE-3736) stays for a start outside the band, a deck, a vehicle, ⛔ ~~and a move whose line comes near a vessel (`NearAFrame`)~~ — SUPERSEDED by S-3 (CE-3829): hulls are cut, so the exception is removed (📐 it was `nv-board-and-stand` R3: planned across the band's water under a beached craft, a boarder walked through its wall). ⭐ R7's retirement inside the band, brought forward for a START (S-6 keeps the END splice and its rails) — 📐 without it `nv-quay-climb`'s swimmer was spliced to the quay's foot and stopped at its wall | R7 (S-6) — 📄 DECISIONS_Backend CE-3826 |
+| **S-3** R5 the loop | `HullCarveSystem` (`Hrot.Core/Services`, a serial `BeforeSync` global system registered by the entity-creation pack beside the obstacle bake — every host by construction; `EveryFrame`, its refresh paced by sim time): each tick it settles every vessel's (`MotionDomain.Naval`) last published `NetworkTransform` sample stamped ≤ k·20 − 2 s (`Settle`; velocity: the owner's `LastVelocity`, a receiver's `NetworkVelocity`), and at k·20 s cuts the slow ones (< 1 m/s) quantised to 0.25 m / 1° (`PiecesOf`, a pure function of the sample). ⭐ k = 0 is the FIRST ADVANCING frame, from the pose the world was loaded with (📐 `nv-swim-round-the-hull`: waiting for the first sample left every hull uncut for 20 s, and the swimmer was planned through the stern). A node with no published sample (the editor) takes the live pose at the delayed instant | ⭐ the owner's shadow holds its last sample AS SENT (`GeoSpatialEgressTranslator`: the wire's decoding of the pose + the stamp) — the same bytes as every receiver, loopback on or off (railed: `GeoSpatialEgressTranslatorTests.AQ107D_APoseOnTheDdsWire_RoundTripsEcsToWorldPosToEcs`) |
+| **S-3** R5 the pieces | a framed vessel: every PRISM of its expanded template (`FramePieces.Local.Prisms` — gunwales, stern, bulkheads; the ramp is the pose's opening, never a piece), an unframed one its body box (`TerrainObstacles.PrismOf`, the obstacle pipeline's box → footprint); each posed, swept by its drift over 20 s AFT and ABEAM only (the forward part clamped to 0), convex (`HullCut`, `Fdp.Toolkits/Navigation/INavmeshCarver.cs`); in the carve each is GROWN by 1 m (`NavmeshCut.PadM` — a swimmer lies flat, and the walker rounds a corner inside the path: 📐 at the infantry radius 0.3 m every step at the stern's corner was refused by the frame's wall trace) and marked LAST as `NavDoorways.HullArea` 15; pieces of a hull with no corner on the band's water are dropped | *"its template's shell pieces MINUS its openings"* — the template has no piece in its openings, so nothing is subtracted |
+| **S-3** R5 the mesh | `INavmeshCarver` (`RecastNavmeshFactory.Carve` → `NavmeshCut`): the touched tiles (every piece's box, old and new, + the baker's reach) re-baked through the ONE baker (`RecastNavmeshBaker.OnlyWhere`: no mesh assembled, the factory's own inputs for that world — `InfantryInputsFor`, one builder for the full bake and the carve), every other tile `AddTile`d from `NavmeshCut.CopyOf` (fresh header, polygons, vertices and off-mesh connections; detail mesh + BV tree shared) into a NEW `DtNavMesh`; a NEW `DotRecastNavmeshProvider` sharing every other layer's state, its folded tile keys changed for the touched tiles only; published on the frame thread by `StepLanding` through `SwitchableNavmeshProvider.Publish` (one reference swap) — so the per-tile versions move for the touched tiles and a path crossing them is re-planned (CE-4391). A new base navmesh (a load, an obstacle bake) is carved again. ⛔ Not the factory's whole bake | *"swapped in as ONE new snapshot through the provider's existing snapshot swap"* — a new provider through the switchable's swap instead: the provider's own swap would move no tile version (📄 DECISIONS_Backend CE-3829 ②) |
+| **S-3** R5 the goal hull | the provider maps hull polygons → hulls (`NavDoorways.HullPolys`, the `DoorPolys` shape); the filter closes `HullArea` to every query; a query that MAY SWIM whose goal lies ON a hull polygon (≤ 0.5 m) boards THAT hull on its per-thread working copy (`DoorAwareQueryFilter.BoardHull`): open, priced ×100 (`HullBoardCostFactor`) — the route still goes round and enters the hull only where the goal is; 0 B per query | *"that request's filter ignores its own goal's cut"* — not free: a boarder from the far side would cross the hull (📄 DECISIONS_Backend CE-3829 ①) |
+| **S-3** an END on the band | ⭐ R7 brought forward for the END too (the start was S-2's): an end on the band's water mesh (within 2 m, the water open) is planned on the mesh — 📐 `nv-swim-round-the-hull` swam round the cut hull to the ramp and then 55 m on to the beach and back, his goal (the ramp's lip) spliced to the bank. The splice stays for a move that may not swim and outside the band; S-6 keeps the vehicle / deck cases and their rails | R7 (S-6) — 📄 DECISIONS_Backend CE-3829 ⑦ |
+| **S-3** stuck ⇒ re-plan | no new code: the frustration watchdog re-plans a move under 0.2 m/s for 2 s (CE-11057, `NavigationExecutionSystem.RequestReplan`), and a moved cut re-plans every path crossing its tiles (CE-4391) | — |
 | T2 | `PathfindingSolverSystem.StartsOverWater`: a person is IN the water at ≤ level + `Swim.DeckClearanceM` and on no frame's floor; ⭐ a man on a DECK over the water whose move may leave it (`KeepAboard` 0 — ordered, or not aboard) keeps the bank leg (the CE-3753 deck rule extended to men: a beached craft's ordered men still go ashore); a KEPT man on a deck: never — ⛔ CE-3812's rail *"ashore, kept aboard: reachable"* is superseded (it walked him off the deck through 18 m of deep water, the T2 defect) | — |
 
 | the proven solution for this problem class | adopt / adapt / reject |
@@ -125,17 +131,37 @@ classDiagram
       stuck then replan NEW
     }
     class HullCarveSystem {
-      NEW - own sim-time loop, quantised poses
-      reuses the obstacle COLLECTION code
+      BUILT CE-3829 - own sim-time loop, quantised poses
+      Settle - PiecesOf - TerrainObstacles.PrismOf
+    }
+    class INavmeshCarver {
+      BUILT - the seam keeping DotRecast out of Hrot.Core
+      Carve - Published
+    }
+    class RecastNavmeshFactory {
+      existing - implements INavmeshCarver
+      InfantryInputsFor - one builder for bake and carve
     }
     class NavmeshCut {
-      S-0 decides
+      BUILT - copy-on-write at the mesh level
+      OnlyWhere re-bake - CopyOf the rest
+    }
+    class SwitchableNavmeshProvider {
+      existing - Publish - per-tile versions
+    }
+    class DoorAwareQueryFilter_Hull {
+      BUILT - HullArea 15 closed
+      BoardHull - the goal hull x100
     }
     MoveToExecutor --> NavigationIntent : writes MaySwim
     BandWater --> WaterTileTriangles : reuses
     PathfindingSolverSystem --> DoorAwareQueryFilter : default or WithWater
     PathfindingSolverSystem ..> NavigationIntent : reads MaySwim
-    HullCarveSystem --> NavmeshCut
+    HullCarveSystem --> INavmeshCarver : HullCut pieces, off the frame thread
+    RecastNavmeshFactory ..|> INavmeshCarver
+    RecastNavmeshFactory --> NavmeshCut
+    HullCarveSystem --> SwitchableNavmeshProvider : Publish the carved provider, StepLanding
+    NavmeshCut --> DoorAwareQueryFilter_Hull : hull polygons to hulls
     CarKinematicsSystem ..> PathfindingSolverSystem : follows its legs
 ```
 *What the picture shows that prose hid: the permission is written ONCE, by the brain, on the replicated intent — every node that plans reads the same bit;
@@ -164,8 +190,8 @@ sequenceDiagram
 ```mermaid
 graph TD
     LOAD[terrain load - RecastNavmeshFactory] -->|infantry: ground + BandWater + ShoreLinks| PROV[INavmeshProvider snapshot]
-    HC[HullCarveSystem - Simulation phase, serial pre-pass, every node, k x 20 s SIM] -->|quantised vessel poses| CUT[NavmeshCut - S-0]
-    CUT -->|new snapshot R-218| PROV
+    HC[HullCarveSystem - BeforeSync, serial, every node via the entity-creation pack, k x 20 s SIM] -->|quantised vessel pieces| CUT[NavmeshCut via INavmeshCarver]
+    CUT -->|a new provider, published through the switchable R-218| PROV
     OB[StaticObstacleBakeSystem - unchanged: sight / cover / drawing] -.->|collection code shared, not its bake| HC
     PS[PathfindingSolverSystem - per request, the path node] --> PROV
     MT[MoveToExecutor - Brain] -->|NavigationIntent.MaySwim, replicated| PS
@@ -214,6 +240,18 @@ serving sight and cover untouched; the walker's detour reads only tick-start dat
 
 ⇒ ⭐ **`NavmeshCut` = copy-on-write at the mesh level** (S-3): a new `DtNavMesh`; every untouched tile `AddTile`d from a COPY of the previous snapshot's `DtMeshData` (new `DtPoly` objects, copied `verts` and `offMeshCons`, shared detail mesh and BV tree); the touched tiles (the hull's box, old and new) re-baked; the boats' layers carried over untouched. Expected per refresh = the touched tiles' bake (measured 8–26 ms thread) + assembly (measured 4–5 ms) + the per-tile copies (⚠ NOT measured — S-3's first rail measures time AND allocation per refresh on `coast`; a copy of objects and float arrays, not a parse of bytes). `CarveRefreshS` = 20 s stands on that; ⛔ not on today's 3.7 s path.
 
+✅ **S-3 BUILT `2026-12-24` (CE-3829) — measured** *(coast, Debug, 4-core cloud VM, a scratch test, not committed; a 60 × 10 m box hull in the band at (300, 640), moved 2 m per refresh, eight refreshes)*:
+
+| per refresh | measured | the §4 ① target |
+|---|---|---|
+| wall time | **35–116 ms, median ~39 ms** (the one 116 ms: an 81 ms assembly — a GC during it; a first run, the pieces grown 0.3 m: 36–124 ms, median ~46) | < 100 ms ✅ (7 of 8, both runs) |
+| allocation | **30–35 MB** (bounded: the copies of the untouched tiles — 5 631 of them — `DtPoly` objects, vertices, off-mesh connections) | bounded ✅ — ⚠ large: **CE-3830** |
+| tiles re-baked / copied | 6–8 / 5 631–5 633 | — |
+| of which: the touched tiles' bake · the assembly (copies + `AddTile`) | 22–35 ms · 10–18 ms (81 once) | 8–26 ms thread · 4–5 ms (+ the copies, not measured then) |
+| in the editor, `nv-swim-round-the-hull` (the LCM's 6 shell pieces, a loaded machine) | 91–100 ms (2 re-baked, 5 637 copied) | — |
+| on a query thread | **0 B** per path, a boarding one included (`NavalLayerTests.CE3829_ACarvedMesh_PlansWithNoAllocation`) | 0 B ✅ |
+| the old snapshot | byte-identical after two carves, and no writable object shared (`CE3829_TheOldSnapshot_IsUnchangedByACarve`) | R-218 ✅ |
+
 ### ② The shore band — **a design value: `BandM` = 300 m**
 - **Why** (realism, user `2026-12-23`: the design says what we want, not what today's scenarios do): a soldier without his pack can swim a few hundred metres; farther out is the
   open-sea / man-overboard case (S-3); a channel up to 600 m wide is crossed in one search.
@@ -237,7 +275,7 @@ serving sight and cover untouched; the walker's detour reads only tick-start dat
 | **S-0** | ✅ DONE `2026-12-23` (CE-3822) — verdict §4 ① | SPIKE: reference `DotRecast.Detour.TileCache`; bake `coast`'s infantry layer through it (mixed fine 0.15 / coarse 0.3 m cells; seed / prefill tiles); add / move / remove a 60 m box; measure update time + allocation; does a published snapshot stay immutable behind a wrapper (R-218) and identical on two nodes? AND measure copy-on-write into a new `DtNavMesh` (the whole-mesh assembly). ⇒ choose `NavmeshCut` | a verdict in §4 with numbers; no production change |
 | **S-1** | ✅ **BUILT `2026-12-24` (CE-3824)** — as built in §1a; rails in `NavalLayerTests`, `PathfindingSolverSystemTests`, `EngineBackedPathRegistryTests`, `CarKinematicsSystemTests`, NED `NavigationIntentWireTests` + `PathfindingTranslatorsTests`; scenarios `nv-unordered-no-swim`, `nv-archipelago` | R1 + R1a + R3 + **R4 together** (shipping water without the entry pass regresses ordered moves — review 2, N5): `BandWater`, the three areas by triangle clipping, `MaySwim` (brain + DDS append), `WithWater` as its own field, link flags as a set, the `Water` waypoint mark and the entry pass — ⭐ incl. the PLUMBING (§9 T5): `TrajectoryWaypoint` carries only `Traversal` and the registry hard-codes `SurfaceType.Generic` (`EngineBackedPathRegistry.cs:142, :204`) ⇒ a `Surface` byte through `RegisterTrajectoryWithKey` → `TrajectoryWaypoint` → the walker; and a PERSON counts as in the water only when `start.Z ≤ level + DeckClearanceM` and he is not `Aboard` (§9 T2) | rails: a mission-plan move takes the bridge, a ford order swims; EQS / placement / cover never in water; the vehicle layer has no water; a goal in water opens it (an SOP embark to a boat in the band still works); a bed above the level is ground; the 600 m crossing's expansions vs the 20 000 cap |
 | **S-2** | ✅ **BUILT `2026-12-24` (CE-3826)** — §1a; rails `NavalLayerTests.CE3826_*`, `PathfindingSolverSystemTests.CE3826_*`, `CarKinematicsSystemTests.CE3826_*`; scenario `nv-quay-climb`; coast 1 044 links (60 on the quay) | R2: `ShoreLinks` both ways, `NavPolyFlags.Shore` | rails: a swimmer reaches a 1.5 m quay by the climb-out; an ordered man drops in off it; a SOP man uses neither; link count on `coast` reported |
-| **S-3** | ✅ READY (after S-0) | R5: `HullCarveSystem` + `NavmeshCut` = copy-on-write at the mesh level (§4 ①: reuse the previous snapshot's tile data with copied polygon arrays; boats' layers carried over); its first rail measures one refresh on `coast` (target: under 100 ms, 0 B on query threads); walls minus openings, swept aft / abeam, the goal hull ignored per request; stuck ⇒ re-plan | rails: round a carved LCM to its ramp; the carve follows a slow ship; `stepped-hash.py --threads 1,4,8` equal; sight / cover unchanged |
+| **S-3** | ✅ **BUILT `2026-12-24` (CE-3829)** — as built in §1a, measured in §4 ①; rails `NavalLayerTests.CE3829_*`, `HullCarveSystemTests`, `PathfindingSolverSystemTests.CE3829_*`; scenario `nv-swim-round-the-hull` | R5: `HullCarveSystem` + `NavmeshCut` = copy-on-write at the mesh level (§4 ①: reuse the previous snapshot's tile data with copied polygon arrays; boats' layers carried over); its first rail measures one refresh on `coast` (target: under 100 ms, 0 B on query threads); walls minus openings, swept aft / abeam, the goal hull ignored per request; stuck ⇒ re-plan | rails: round a carved LCM to its ramp; the carve follows a slow ship; `stepped-hash.py --threads 1,4,8` equal; sight / cover unchanged |
 | **S-5** | ✅ READY — §8, after the third review (§9) | R6 → §8: `OpenSea`, the inner margin, the hull detour with hysteresis, the goal-vessel exception | rails: a man overboard 30 m off a ship's beam re-boards by its ladder; a man 1 km out reaches the shore without oscillating at the band |
 | **S-6** | ✅ READY (after S-1) | R7: the splice retired inside the band, the vehicle branch kept | rails: CE-3753's jeep in the well drives off; `KeepAboard` still refuses a path into the water |
 

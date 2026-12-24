@@ -693,3 +693,56 @@ so far all take it within one solve, but `HomeRunway` stores a NAME (`HomeRunway
 ([`DECISIONS_Aero.md`](../../blueprints/batches/DECISIONS_Aero.md) §1). ⭐ The same half-hour of measurement here turned *"give `TerrainRunway` a
 frame"* — which reads as a one-line change — into a hot-path constraint and a re-pose pass. ⇒ **the INVENTORY-before-design rule earning its keep
 twice in one night.**
+
+### 18.4 AS-BUILT — the re-pose, first piece *(`2026-12-24`)*
+
+⭐ **Built exactly to §18.2, and the measurement §18.3 asked for was done first:** ⛔ nothing on the sim side stores a `TerrainRunway` across
+ticks — `HomeRunwayOps.Find` looks one up **by name** each call (the shape §18.2 predicted), `RunwayChecks.RunwayOf` returns one per call, and the
+only holder of a reference, the editor's `RunwayParking.ParkSpot`, is transient to a placement gesture. ⇒ the re-pose is safe.
+
+| | as built |
+|---|---|
+| **the framed constructor** | `TerrainRunway(label, frame, localA, localB, width)` — stores the frame and the LOCAL thresholds, and otherwise builds exactly as a terrain runway does |
+| **`Repose(in FramePose)`** | writes `A`, `B`, `Along`, `PadSide` only. ⛔ `Length`, `PadRun`, `SpotsPerPad`, `Width` are left alone — invariant under a rigid frame, so they never drift |
+| **a terrain runway** | `Frame` is `Entity.Null` and `Repose` **does nothing** — railed, so a stray call can never move the field |
+| ⭐ **every derived member** | `ToLocal`, `At`, `HeightAt`, `OnStrip`, `OnPad`, `Spot`, `Threshold`, `Heading` all read `A`/`Along`/`PadSide`, so they are correct again with **no further work** — which is what keeps SA-R5's "consumers unchanged" promise literal |
+
+**Gates:** rail `TerrainRunwayTests.CE14008_AFramedRunway_FollowsItsShip_AndItsInvariantsDoNot` — the ship sails 400 m and turns 90°, the thresholds
+and the bearing follow, the invariants do not, `At(10, 20)` lands where she now is, her old centreline is no longer on the strip, and a terrain
+runway ignores a `Repose`. ✅ **36 / 36** across `TerrainRunwayTests`, `RunwayQueryTests`, `RunwayChecksTests`, `RunwayProcedureTests`.
+🔴 **Red-proved:** the bearing recompute dropped from `Repose` ⇒ **1 failed / 7 passed**, only the new rail.
+
+⚠ **A stale binary nearly reported this green:** the first build of the rail FAILED (`Assert.Equal` has no precision overload for `Vector3`) and
+`dotnet test --no-build` then ran the PREVIOUS dll and printed **"Passed! 7"**. ⇒ ⭐ **read the build's error count before believing a test line** —
+the fourth stale-binary trap wearing a new coat.
+
+⏭ **Still to build for CE-14008:** the once-a-tick re-pose pass beside `FramePoses`, and `Airfields.Table` / `EqsRunway.Table` answering terrain ∪
+framed. ⛔ Neither is started; the piece above is self-contained and changes no behaviour for a terrain runway.
+
+## 18.5 ⛔ §18.2 WAS PARTLY WRONG — there is no serial pre-pass, and a shared mutable runway would be RACED *(`2026-12-24`, measured)*
+
+§18.2 said the framed runway is *"re-posed once a tick in the serial pre-pass that already builds `FramePoses`."* 📐 **Measured: no such pass
+exists, and the shape that does exist breaks the plan in a worse way.**
+
+| # | measured | consequence |
+|---|---|---|
+| **①** | `FramePoses.Of` is **lazy and CACHED, per view PER THREAD** — `[ThreadStatic] Slot[] t_slots`, `SlotsPerThread = 4`, refilled only when a stamp moves (`SimTransform`, `FramedBuilding`, openings, doors). It is called from READERS (`TerrainObjects.Of`, `FrameContacts`), not from a pre-pass | ⭐ there is a natural re-pose moment — inside `Fill`, i.e. exactly when a pose changed, with no per-asker cost. §18.2's *when* is right; its *where* was invented |
+| **②** | 🔴 **those tables are PER THREAD** | ⛔ a framed `TerrainRunway` living in the shared `TerrainWorld.Runways` and reposed from a per-thread table is **written by several threads at once** — a data race, and exactly what the parallel rule exists to stop. ⛔ **The first piece I built is safe only because nothing calls `Repose` yet** |
+
+### ⭐ The revised lean: the posed runway lives in the PER-VIEW TABLE, not in the world
+
+- a framed runway's **local** definition belongs to the deck layout (CE-14009) and is shared and immutable;
+- the **posed instance** is created and reposed inside `FramePoses.Fill`, so there is **one per table** — per view per thread — and no two threads
+  ever touch the same object;
+- `Airfields.Table` / `EqsRunway.Table` answer **terrain ∪ that table's framed ones**, with the combined list built in `Fill` too, so the hot path
+  (②'s objection in §18.1) still allocates nothing per call.
+
+⚠ **What this costs:** a framed runway object per thread per view instead of one. For a handful of carriers that is nothing; for a fleet it is worth
+measuring. ⛔ Not a reason to share one and lock — the per-entity parallel rule is explicit that a lock around per-entity work is the wrong answer.
+
+### 🔒 Why this is recorded instead of built
+
+This is the **third** design claim of mine that measurement has overturned tonight — after `EqsResult.EntityId` *"is free"* and *"CE-14014/16/17 are
+independent"*. ⭐ The piece already pushed (the framed constructor and `Repose`) stands: it is self-contained, railed, red-proved, and changes
+nothing for a terrain runway. ⛔ **The wiring does not, and building it on a premise I have just disproved is how the earlier two got as far as they
+did.** ⇒ next session starts from this section, not from §18.2.

@@ -278,15 +278,19 @@ namespace Fdp.Toolkit.Navigation.Systems
                 // ⭐⭐ CE-3826 (Swimmers R2 / R7) — a swimmer ON the shore band's water (his start lies on the infantry mesh with the water open) is planned on the mesh — the search picks
                 //   his landing (a beach, or a quay by its shore link); the bank leg (CE-3736) stays for a start outside the band, a deck, a vehicle. 📐 Without it nv-quay-climb's swimmer was
                 //   spliced to the quay's foot and stopped at its wall.
-                //   ⛔ Not beside a vessel until S-3 cuts hulls out of the band: the band's water runs on under a hull, and a swimmer planned across it walked through a beached craft's wall
-                //   (📐 nv-board-and-stand R3) — there the bank leg, as before.
+                //   ⭐ CE-3829 (S-3) — beside a vessel too: a slow hull is CUT from the band's mesh (HullCarveSystem), so the search goes round it. ⛔ SUPERSEDED: the S-2 exception that kept
+                //   the bank leg when the move came near a frame (NearAFrame — 📐 nv-board-and-stand R3, before hulls were cut).
                 bool onBand = planMask != mask && _navmesh.ProjectNear(start, OnBandSnapM, out var onMesh, planMask)
-                              && Vector2.Distance(new Vector2(onMesh.X, onMesh.Y), at) <= OnBandSnapM
-                              && !(_doors?.Frames is { Count: > 0 } hulls && Fdp.Toolkit.Terrain.TerrainWorld.NearAFrame(hulls, start, end));
+                              && Vector2.Distance(new Vector2(onMesh.X, onMesh.Y), at) <= OnBandSnapM;
                 if (water.Contains(at) && !onBand && StartsOverWater(in req, water, start)   // ⭐ CE-3824 T2 — a man IN the water, or on a deck he may leave; a vehicle only on a deck
                     && _navmesh.ProjectNear(start, BankSearchM, out var outBank, mask)) { start = outBank; swimOut = true; }
                 // an END in the water: only a man walks / swims in (ordered to swim, or to board a boat) — a vehicle never drives into the water
-                if (NavLayerSelection.IsPerson((uint)req.NavLayerMask) && water.Contains(new Vector2(end.X, end.Y)) && _navmesh.ProjectNear(end, BankSearchM, out var inBank, mask)) { end = inBank; swimIn = true; }
+                // ⭐ CE-3829 (S-3) — an END on the shore band's water mesh, for a move that may swim, is planned ON the mesh too (R7 brought forward for the end, as S-2 did for the start):
+                //   📐 nv-swim-round-the-hull — round the cut hull to the ramp, then 55 m on to the beach and back, the bank leg (CE-3736) still taken for his goal at the ramp's lip.
+                //   The splice stays for a move that may not swim (KeepAboard, a mission-plan move: planMask == mask) and outside the band.
+                bool endOnBand = planMask != mask && _navmesh.ProjectNear(end, OnBandSnapM, out var endOnMesh, planMask)
+                                 && Vector2.Distance(new Vector2(endOnMesh.X, endOnMesh.Y), new Vector2(end.X, end.Y)) <= OnBandSnapM;
+                if (NavLayerSelection.IsPerson((uint)req.NavLayerMask) && !endOnBand && water.Contains(new Vector2(end.X, end.Y)) && _navmesh.ProjectNear(end, BankSearchM, out var inBank, mask)) { end = inBank; swimIn = true; }
             }
             var query = new RouteQuery(start, end, req.RoadUse, req.BackendForce, planMask);
             var backend = _planner.Plan(in query, in _activeRoadNetwork, _navmesh, _doors, out float distance);
