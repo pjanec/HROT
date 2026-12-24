@@ -10,7 +10,7 @@ related-designs:
 -->
 # DECISIONS — aero lane (newest first)
 
-## 1. `CE-14014` / `CE-14015` — a runway EQS answer cannot say WHICH runway it is, and `EqsResult` is full. Overload a field, widen the struct, or fix it on the asker's side?
+## 1. `CE-14014` / `CE-14015` — a runway EQS answer cannot say WHICH runway it is, and `EqsResult` is full. Overload a field, widen the struct, or fix it on the asker's side?  — ✅ **DECIDED `2026-12-24` (user): *"Leave as built"*** (option A)
 
 **Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-24`. ⚠ AMENDED the same day — see "What later measurement changed" below: CE-14014 turned out to be LATENT, so this decision is now really about CE-14015 alone.**
 
@@ -76,3 +76,18 @@ nothing for a carrier.
 ⇒ 🔒 **This is no longer only about correctness in the abstract: a carrier cannot launch into her own deck wind until an EQS answer can say whose
 deck a threshold is.** ⭐ The lean is unchanged (**A** — the asker's side), and A covers it: the brain can re-ask in one solve, or hold the frame id
 in its own blackboard, since it is the brain that keeps the handle across ticks in the first place.
+
+
+## ✅ DECIDED `2026-12-24` — §1, by the user
+
+> 🔒 **User, verbatim:** *"Leave as built"*
+
+⇒ **Option A stands: a saved `HomeRunway` may name a ship, and nothing special is done about it.** ⭐ What that means in practice, measured:
+
+| | |
+|---|---|
+| ⭐ an aircraft **born on her deck** keeps her as its home | ⇒ it launches from her and **returns to her unprompted** once its move completes — proven end to end by `nv-carrier-jet-round-trip` |
+| ⭐ the home is **re-anchored every tick** against her live pose (`AirfieldUse.RunwayOf` → `Airfields.ReAnchor`, written back by `CE-14025`) | ⇒ the saved value is a HINT, never a stale truth; it found her across a full 7 km sortie |
+| ⭐ nothing is added to make a ship's home "special" | ⛔ no new component, no save-time rewrite, no class check — the frame machinery already carries it |
+
+⇒ ⭐ **`CE-14011` (wind over deck) is UNBLOCKED.**
