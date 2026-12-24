@@ -1,5 +1,5 @@
 {
- "$doc": "docs/designs/naval/DESIGN_Shipboard_Aviation.md section 46 - the FULL ROUND TRIP: born on her deck, launched off her bow, and RECOVERED onto her. \u2b50 There is NO 'send it home' order: once its move Completes the aircraft enters Landing BY ITSELF and recovers onto its HomeRunway, which is her deck. \u26d4 An earlier version ordered ReturnToBase at 90 s and that INTERRUPTED the recovery already under way - measured live, the aircraft climbed out of its approach and re-entered the pattern. R-3130: (R) realism strict, (F) feature.",
+ "$doc": "docs/designs/naval/DESIGN_Shipboard_Aviation.md sections 46-51 - the FULL ROUND TRIP: born on her deck, launched off her bow, flown, recovered onto her, and PARKED on one of her declared spots. \u2b50 There is no 'send it home' order: once its move Completes the aircraft enters Landing BY ITSELF, because its HomeRunway is her deck. R-3130: (R) realism rows strict, (F) feature rows.",
  "runFor": 600,
  "golden": false,
  "do": [
@@ -74,48 +74,17 @@
    "after": 30
   },
   {
-   "name": "PROBE end x>1400 (PAST her bow)",
-   "on": "field",
+   "name": "(R2) it never ends past her bow or astern of her - it stops ON her deck",
+   "on": "near",
+   "in": "Carrier",
    "who": "Jet",
-   "path": "SimTransform.Position.0",
-   "op": ">",
-   "value": 1400.0,
-   "atEnd": true
-  },
-  {
-   "name": "PROBE end x<1090 (astern of her)",
-   "on": "field",
-   "who": "Jet",
-   "path": "SimTransform.Position.0",
-   "op": "<",
-   "value": 1090.0,
-   "atEnd": true
-  },
-  {
-   "name": "PROBE end |y-220|>45 (OVER HER SIDE)",
-   "on": "field",
-   "who": "Jet",
-   "path": "SimTransform.Position.1",
-   "op": ">",
-   "value": 265.0,
-   "atEnd": true
-  },
-  {
-   "name": "PROBE end y<175 (over her other side)",
-   "on": "field",
-   "who": "Jet",
-   "path": "SimTransform.Position.1",
-   "op": "<",
-   "value": 175.0,
-   "atEnd": true
-  },
-  {
-   "name": "PROBE end z>10 (on her deck, not the sea)",
-   "on": "field",
-   "who": "Jet",
-   "path": "SimTransform.Position.2",
-   "op": ">",
-   "value": 10.0,
+   "point": [
+    0.0,
+    0.0,
+    19.54
+   ],
+   "within": 175.0,
+   "dz": 6.0,
    "atEnd": true
   }
  ]

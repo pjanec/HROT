@@ -227,3 +227,15 @@ generic spot 45 m — both over her side. ⭐ Next is a **READ** of `TaxiIn`'s l
 ✅ **F1 aboard her · F2 on one of her DECLARED spots IN HER FRAME · F3 · end z on her deck — all now PASS** (all were failing). 193/193 rails.
 🔴 **One transient left:** R1 at t 225.75, ~9 s after touchdown, after which it recovers and parks correctly. ⚠ The obvious cause (the `SurfaceZ` hint) was
 tried and **reverted** — same frame, unproven. Needs the trace between t 216 and t 226.
+
+## `2026-12-24` — ✅✅ CE-14029 CLOSED: THE FULL CARRIER ROUND TRIP IS GREEN
+
+```
+PASS (F1) back aboard the carrier · PASS (F2) on one of her DECLARED spots, IN HER FRAME · PASS (F3) model put it down
+PASS (R1) NEVER touches the water · PASS (R2) stops ON her deck, not past her bow or astern
+```
+🔒 **Born on her deck → launches off her bow → flies its mission → recovers onto her UNPROMPTED → stops on her deck → parks on her declared spot.**
+⭐ The last defect, from a full-rate trace: touchdown x 1140.9 z 19.54 → rolled out to x 1401.1 (her bow is 1400) → x 1409.7 z −23.25. **260 m of rollout on
+259 m of deck.** Fixed with `BrakingOn`, her arrestor wire — **the change I built and REVERTED at §43**, where the revert was RIGHT because the aircraft was
+still landing 137 m past her bow and nothing could prove it. ⇒ **a fix can be unprovable until an earlier one lands.**
+⭐ Five fixes on this row; four were invisible to every rail and **none** was found by reading code. The trace found every one.
