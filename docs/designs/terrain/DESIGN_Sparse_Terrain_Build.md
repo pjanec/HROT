@@ -670,8 +670,8 @@ That is a safety rule, not a performance one, and the grown grid keeps it: it al
 | **Z4** | the composed ground and trace (`spikes/Z4ComposedTrace`) | random rays vs brute force, seam continuity | ✅ **HOLDS** — 0 misses (§19.4); shipped bit-identity is a B2 rail |
 | **Z5** | the inset-only fine bake | ≈ 10 s for 8 km; the baker accepts several regions | ✅ **HOLDS** — 16 s vs 470 s; a region LIST, not a rewrite (§19.5) |
 | **Z6** | EQS on the outer (`spikes/Z6OuterEqs`) | sampling, cover, reachable | ✅ **HOLDS, 2 refinements** — the lattice is mandatory and needs a count cap; open ground often has no relief cover (§19.6) |
-| Z7 | the spatial grid sizing | the stress world at 5 / 20 / 133 m (D9 ⓪) | ⏳ next |
-| Z8 | the water route + the water portal | a boat leaves the inset | ⏳ |
+| **Z7** | the spatial grid sizing (`spikes/Z7GridSizing`) | 5 / 20 / 133 m cells on a crowded inset (D9 ⓪) | ✅ **D9 CONFIRMED** — cap 2048²; the touched-cell clear is MANDATORY (§19.7) |
+| Z8 | the water route + the water portal | a boat leaves the inset | ⏳ next |
 
 ### 19.1 Z1 — the coarse bake, measured `2026-12-24` on `sparse-land-mini`
 
@@ -799,3 +799,26 @@ Every file is already named in §2.1's inventory, or in review 2b's list folded 
 4. ✅ Reachability on the outer mesh: 98–100 % of hidden candidates are reachable, so `ReachableTest` on the outer is meaningful.
 
 **Verdict:** B6 ④⑤ stand, with the count-capped lattice and the "empty cover is an answer" rule.
+
+### 19.7 Z7 — the spatial grid's cell size, measured `2026-12-24` (D9 ⓪)
+
+**Setup:**
+- The real `SpatialHashGrid` on a 40 km world.
+- 3 000 bodies crowded into a 1 km² inset, plus 500 scattered.
+- Per frame: `Clear` and a refill.
+- Queries: 2 000 bullet `QuerySegment` calls (300 m, pad 0.5 m) from the crowd, 2 000 `QueryNeighbors` at 50 m, 200 hearing `QueryNeighbors` at 2 km.
+
+| | **today: 300² stretched** (133 m cells, 0.3 MB) | **grown: 2048² capped** (19.5 m, 16 MB) | reference: 5 m cells (a 10 km world, 15 MB) |
+|---|---|---|---|
+| frame: Clear + 3 500 Add | 0.14 ms | ⚠ **2.6 ms**, nearly all of it `Clear` (all 4.2 M heads) | 2.4 ms (Clear 2.5 ms) |
+| bullet segment, 300 m | 3.0 µs, **175 candidates** | 2.9 µs, **23 candidates** | 6.0 µs, 7 candidates |
+| neighbours, 50 m | 2.2 µs, 24 | 1.3 µs, 24 | 1.0 µs, 24 |
+| hearing, 2 km | 38 µs | 59 µs | ⚠ **581 µs** |
+
+**Findings:**
+1. ✅ **D9 confirmed.** At 133 m a bullet's broadphase hands back **7.6× more candidates** (175 against 23), and every candidate costs an exact ray-against-collider test downstream. 2 000 shots a frame in a crowd is about 350 000 such tests, against 46 000. The grown grid fixes that at 16 MB per grid.
+2. ⛔⛔ **The touched-cell clear is MANDATORY, not an optimisation.** Clearing 4.2 M heads costs 2.5 ms **every frame**, so the grown grid without it would trade a crowd cost for a permanent frame tax. With it, the clear is ∝ the 3 500 bodies (microseconds). It belongs in the SAME batch as the growth (B8b ①②), never after.
+3. ⚠ **The wide-query switch is mandatory at fine cells.** A 2 km box at 5 m walks 640 000 cells (581 µs). At the cap's 20 m it is 59 µs, tolerable but walking 40 000 cells for 3 000 bodies. ⇒ B8b ② (walk the occupied list when the box holds more cells than there are occupied ones) is required for every terrain that keeps 5 m cells (≤ ~10 km).
+4. Neighbour queries are cheap at every size (the radius test dominates); cell size barely matters for them.
+
+**Verdict:** the cap is **2048²**: ≈ 20 m cells at 40 km, 5 m up to ~10 km, 16 MB per grid. B8b ships the growth, the touched-cell clear and the occupied walk TOGETHER.
