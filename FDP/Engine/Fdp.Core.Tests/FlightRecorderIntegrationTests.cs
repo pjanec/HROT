@@ -1,4 +1,5 @@
 using System;
+using ProdHealth = Fdp.Toolkit.Combat.Components.Health;   // ⚠ Fdp.Tests has its OWN Health fixture (id 168) that would shadow a plain using
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
@@ -155,7 +156,7 @@ namespace Fdp.Tests
             // Test a longer sequence with create, modify, destroy operations
             using var sourceRepo = new EntityRepository();
             sourceRepo.RegisterComponent<IntComponent>();
-            sourceRepo.RegisterComponent<FloatComponent>();
+            sourceRepo.RegisterComponent<ProdHealth>();
             
             // Declare entities at method scope for use in both recording and playback
             Entity e1, e2, e3;
@@ -172,14 +173,14 @@ namespace Fdp.Tests
                 
                 // Frame 2: Add component to e1
                 sourceRepo.Tick();
-                sourceRepo.AddComponent(e1, new FloatComponent { Value = 1.5f });
+                sourceRepo.AddComponent(e1, new ProdHealth { Current = 1.5f });
                 recorder.CaptureFrame(sourceRepo, sourceRepo.GlobalVersion - 1, DateTime.UtcNow.Ticks, blocking: true);
                 
                 // Frame 3: Create new entity
                 sourceRepo.Tick(); 
                 e3 = sourceRepo.CreateEntity();
                 sourceRepo.AddComponent(e3, new IntComponent { Value = 300 });
-                sourceRepo.AddComponent(e3, new FloatComponent { Value = 3.14f });
+                sourceRepo.AddComponent(e3, new ProdHealth { Current = 3.14f });
                 recorder.CaptureFrame(sourceRepo, sourceRepo.GlobalVersion - 1, DateTime.UtcNow.Ticks, blocking: true);
                 
                 // Frame 4: Modify and destroy
@@ -192,7 +193,7 @@ namespace Fdp.Tests
             // Playback and verify each frame
             using var targetRepo = new EntityRepository();
             targetRepo.RegisterComponent<IntComponent>();
-            targetRepo.RegisterComponent<FloatComponent>();
+            targetRepo.RegisterComponent<ProdHealth>();
             
             using var reader = new RecordingReader(_testFilePath);
             
@@ -201,20 +202,20 @@ namespace Fdp.Tests
             Assert.Equal(2, targetRepo.GetEntityIndex().ActiveCount);
             Assert.Equal(100, targetRepo.GetComponentRO<IntComponent>(e1).Value);
             Assert.Equal(200, targetRepo.GetComponentRO<IntComponent>(e2).Value);
-            Assert.False(targetRepo.HasUnmanagedComponent<FloatComponent>(e1));
+            Assert.False(targetRepo.HasUnmanagedComponent<ProdHealth>(e1));
             
             // Frame 2: e1 gets float component
             Assert.True(reader.ReadNextFrame(targetRepo));
             Assert.Equal(2, targetRepo.GetEntityIndex().ActiveCount);
-            Assert.True(targetRepo.HasUnmanagedComponent<FloatComponent>(e1));
-            Assert.Equal(1.5f, targetRepo.GetComponentRO<FloatComponent>(e1).Value);
+            Assert.True(targetRepo.HasUnmanagedComponent<ProdHealth>(e1));
+            Assert.Equal(1.5f, targetRepo.GetComponentRO<ProdHealth>(e1).Current);
             
             // Frame 3: e3 created
             Assert.True(reader.ReadNextFrame(targetRepo));
             Assert.Equal(3, targetRepo.GetEntityIndex().ActiveCount);
             Assert.True(targetRepo.IsAlive(e3));
             Assert.Equal(300, targetRepo.GetComponentRO<IntComponent>(e3).Value);
-            Assert.Equal(3.14f, targetRepo.GetComponentRO<FloatComponent>(e3).Value);
+            Assert.Equal(3.14f, targetRepo.GetComponentRO<ProdHealth>(e3).Current);
             
             // Frame 4: e1 modified, e2 destroyed
             Assert.True(reader.ReadNextFrame(targetRepo));

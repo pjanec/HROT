@@ -1,4 +1,5 @@
 using Xunit;
+using Fdp.Toolkit.Combat.Components;
 using Fdp.Core;
 using System;
 using System.Collections.Generic;
@@ -174,7 +175,7 @@ namespace Fdp.Tests
             var e3 = repo.CreateEntity();
             repo.AddComponent(e3, new Position { X = 3, Y = 3, Z = 3 });
             repo.AddComponent(e3, new Velocity { X = 1, Y = 1, Z = 1 });
-            repo.AddComponent(e3, new Health { Value = 100 });
+            repo.AddComponent(e3, new Health { Current = 100 });
             
             // Query for Position AND Velocity
             var query = repo.Query()
