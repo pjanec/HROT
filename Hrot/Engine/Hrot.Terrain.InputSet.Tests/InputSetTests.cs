@@ -141,6 +141,96 @@ public sealed class InputSetTests : IDisposable
         Assert.Equal(new float[] { 1, HeightsInfo.NoData, 3, 5, 6, 7 }, z);
     }
 
+    // ── CE-5095 (DESIGN_Sparse_Terrain_Build §12) — a sparse set's layout, produced by sparse-land-mini ──
+
+    private string LandMini()
+    {
+        string dir = Path.Combine(_root, Guid.NewGuid().ToString("N"));
+        Assert.Empty(SparseLandMiniSynth.Write(dir, new StringWriter()));
+        return dir;
+    }
+
+    // the same files under a changed layout: the manifest is rewritten, so only the layout check under test can object
+    private static void Relayout(string dir, Func<SetLayout, SetLayout> change)
+    {
+        var m = InputSetReader.Open(dir).Manifest;
+        Manifest.Write(dir, new ManifestHead(m.Name, m.Frame, m.MinX, m.MinY, m.MaxX, m.MaxY) { Layout = change(m.Layout!) }, "generator", _ => { });
+    }
+
+    private static SetLayout Village(SetLayout l, Func<LayoutInset, LayoutInset> change) => l with { Insets = new[] { change(l.Insets[0]), l.Insets[1] } };
+
+    [Fact]
+    public void ALayoutManifest_RoundTrips_AndADenseSetHasNone()
+    {
+        var dense = InputSetReader.Open(Synth()).Manifest;
+        Assert.Equal(1, dense.SchemaVersion);
+        Assert.Null(dense.Layout);
+        Assert.Same(InputSetLayout.Required, InputSetLayout.RequiredFor(dense));
+
+        string dir = LandMini();
+        var written = SparseLandMiniSynth.Layout();
+        var m = InputSetReader.Open(dir).Manifest;
+        Assert.Equal(2, m.SchemaVersion);
+        Assert.Equal(written.Outer, m.Layout!.Outer);
+        Assert.Equal(written.RingM, m.Layout.RingM);
+        Assert.Equal(written.Insets, m.Layout.Insets);
+
+        // version 2 without its layout is refused
+        string path = Path.Combine(dir, InputSetLayout.Manifest);
+        var node = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+        node.Remove("layout");
+        File.WriteAllText(path, node.ToJsonString());
+        Assert.Contains(InputSetChecks.Check(dir), p => p.StartsWith("manifest:") && p.Contains("needs a layout"));
+    }
+
+    [Fact]
+    public void SparseLandMini_IsOneSet_WithItsLayoutAndThreeGrids()
+    {
+        string dir = LandMini();   // passes every check
+        foreach (var heights in new[] { "outer/heights", "insets/village/heights", "insets/farm/heights" })
+            Assert.True(File.Exists(Path.Combine(dir, heights, "heights.f32")), heights);
+        Assert.False(Directory.Exists(Path.Combine(dir, "heights")), "a sparse set has no top-level heights");
+        Assert.False(File.Exists(Path.Combine(dir, "insets.json")), "the manifest's layout is the one producer");
+
+        var (info, z) = HeightsGrid.ReadAll(dir, InputSetLayout.InsetHeights("village"));
+        Assert.Equal(SparseLandMiniSynth.InsetMinX - SparseLandMiniSynth.RingM, info.OriginX);   // bounds ⊕ ringM
+        int col = 640, row = 333;
+        Assert.Equal(SparseLandMiniSynth.Height(info.OriginX + col * info.CellSize, info.OriginY + row * info.CellSize), z[row * info.Cols + col]);
+        Assert.Equal((long)info.Rows, System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, InputSetLayout.Manifest)))
+            .RootElement.GetProperty("files").GetProperty("insets/village/heights/heights.f32").GetProperty("rows").GetInt64());
+    }
+
+    [Theory]
+    [InlineData("outside", "layout inset 'village': not inside the outer")]
+    [InlineData("cover", "layout inset 'village': the heights do not cover")]
+    [InlineData("overlap", "layout inset 'farm': its ring overlaps inset 'village'")]
+    [InlineData("duplicate", "duplicate name")]
+    [InlineData("noname", "an inset has no name")]
+    [InlineData("cell", "differs from the layout's cellM")]
+    [InlineData("posts", "layout outer: 9000 × 9000 posts is more than")]
+    [InlineData("missing", "missing insets/farm/heights/heights.json")]
+    public void ABrokenLayout_IsNamed(string how, string expected)
+    {
+        string dir = LandMini();
+        switch (how)
+        {
+            case "outside": Relayout(dir, l => Village(l, v => v with { MaxX = l.Outer.MaxX + 1 })); break;
+            case "cover": Relayout(dir, l => Village(l, v => v with { MaxY = v.MaxY + 1 })); break;   // the grid stops at bounds ⊕ ring
+            case "overlap": Relayout(dir, l => l with { RingM = 2000 }); break;
+            case "duplicate": Relayout(dir, l => l with { Insets = new[] { l.Insets[0], l.Insets[1] with { Name = "village" } } }); break;
+            case "noname": Relayout(dir, l => Village(l, v => v with { Name = "" })); break;
+            case "cell": Relayout(dir, l => Village(l, v => v with { CellM = 2 })); break;
+            case "posts":
+                string json = Path.Combine(dir, InputSetLayout.HeightFiles(InputSetLayout.OuterHeights).Json);
+                var node = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(json))!.AsObject();
+                node["cols"] = 9000; node["rows"] = 9000;
+                File.WriteAllText(json, node.ToJsonString());
+                break;
+            case "missing": File.Delete(Path.Combine(dir, "insets/farm/heights/heights.json")); break;
+        }
+        Assert.Contains(InputSetChecks.Check(dir), p => p.Contains(expected));
+    }
+
     [Fact]
     public void Netconvert_FindsTheRepoInstall_OfTheExpectedVersion()
     {

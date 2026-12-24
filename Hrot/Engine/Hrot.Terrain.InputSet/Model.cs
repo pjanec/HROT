@@ -48,7 +48,21 @@ public sealed record HeightsInfo(double OriginX, double OriginY, double CellSize
 }
 
 /// <summary>The manifest's fixed head: what every producer writes before its own section.</summary>
-public sealed record ManifestHead(string Name, UtmFrame Frame, double MinX, double MinY, double MaxX, double MaxY, double AnchorX = 0, double AnchorY = 0);
+public sealed record ManifestHead(string Name, UtmFrame Frame, double MinX, double MinY, double MaxX, double MaxY, double AnchorX = 0, double AnchorY = 0)
+{
+    /// <summary>⭐ CE-5095 — a SPARSE set's layout (null: a dense set with the one top-level <c>heights/</c>).</summary>
+    public SetLayout? Layout { get; init; }
+}
+
+/// <summary>⭐ CE-5095 (DESIGN_Sparse_Terrain_Build §12) — one height grid of a sparse set: its bounds (input frame), cell (m) and directory in the set.</summary>
+public record LayoutPart(double MinX, double MinY, double MaxX, double MaxY, double CellM, string Heights);
+
+/// <summary>A named fine inset; its heights cover its bounds ⊕ <see cref="SetLayout.RingM"/>.</summary>
+public sealed record LayoutInset(string Name, double MinX, double MinY, double MaxX, double MaxY, double CellM, string Heights)
+    : LayoutPart(MinX, MinY, MaxX, MaxY, CellM, Heights);
+
+/// <summary>The manifest's <c>layout</c>: the coarse outer, the ring width (m) and the fine insets. The features stay world-wide.</summary>
+public sealed record SetLayout(LayoutPart Outer, double RingM, IReadOnlyList<LayoutInset> Insets);
 
 /// <summary>⭐ CE-5070 (DESIGN_Terrain_OSM_Bridges §9 P-7) — one row of <c>bridges/piers.geojson</c>: an EXACT pier (<paramref name="At"/>, input frame; size / heading
 /// optional) or a COUNT for the deck keyed <paramref name="Bridge"/> (<c>osm-bridge/&lt;edge&gt;</c>).</summary>
