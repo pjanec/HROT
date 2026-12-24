@@ -1877,7 +1877,8 @@ namespace Hrot.Editor.Director
                     var meant = ByMeaning(value?.DeepClone());
                     // ⭐ CE-3814 — NavigationIntent.OrderedOffDeck is derived from BehaviorState.Origin (hashed here already): left out, so a golden captured before it
                     //   existed still compares.
-                    if (type == "NavigationIntent" && meant is JsonObject intent) intent.Remove("OrderedOffDeck");
+                    // ⭐ CE-3824 — NavigationIntent.MaySwim likewise (derived from the order's mask and its goal): left out, so a golden captured before it existed still compares.
+                    if (type == "NavigationIntent" && meant is JsonObject intent) { intent.Remove("OrderedOffDeck"); intent.Remove("MaySwim"); }
                     hashes[type] = _full ? meant : Hash(meant);
                 }
                 var p = ConditionBook.At(comps, "SimTransform.Position");
