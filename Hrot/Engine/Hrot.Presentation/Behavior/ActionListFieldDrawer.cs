@@ -83,7 +83,17 @@ public static class ActionListEdit
     {
         var args = list[index].Args?.DeepClone() as JsonObject ?? new JsonObject();
         args["params"] = JsonNode.Parse(paramsJson);
-        return WithArgs(list, index, args);
+        return WithArgs(list, index, WithoutArgsRefBesideParams(args));
+    }
+
+    /// <summary>⭐ CE-6612 (ui) — a step that carries a nested <c>"params"</c> gets its <c>ArgsRef</c> at assignment (<c>ActionList.ExtractParams</c>), so the authored args
+    /// never hold one beside it: the step form's default (-1) is dropped. ⛔ It was written, and the load check refused the scenario.</summary>
+    public static JsonObject WithoutArgsRefBesideParams(JsonObject args)
+    {
+        if (!args.Any(kv => string.Equals(kv.Key, "params", StringComparison.OrdinalIgnoreCase))) return args;
+        string? refKey = args.Select(kv => kv.Key).FirstOrDefault(k => string.Equals(k, "ArgsRef", StringComparison.OrdinalIgnoreCase));
+        if (refKey != null) args.Remove(refKey);
+        return args;
     }
 
     /// <summary>Whether <paramref name="act"/> is the <c>Order</c> verb (short or full name).</summary>
@@ -314,7 +324,7 @@ public sealed class ActionListFieldDrawer : IImGuiFieldDrawer, IDisposable
                 if (json != row.Committed)
                 {
                     row.Committed = json;
-                    var args = ActionListEdit.MergeArgs(list[i].Args, json);
+                    var args = ActionListEdit.WithoutArgsRefBesideParams(ActionListEdit.MergeArgs(list[i].Args, json));   // ⭐ CE-6612
                     list = ActionListEdit.WithArgs(list, i, args);
                     row.ArgsJson = args.ToJsonString(); row.ArgsRef = args;
                     Resay(row, list[i]);
