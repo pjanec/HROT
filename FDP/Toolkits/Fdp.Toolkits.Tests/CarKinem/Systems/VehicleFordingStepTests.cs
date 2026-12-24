@@ -217,5 +217,21 @@ namespace CarKinem.Tests.Systems
             long afloat = Frames(25f, 55f), dry = Frames(-60f, -100f);
             Assert.True(afloat <= dry + 256, $"afloat frames allocate {afloat} B, dry ones {dry} B");
         }
+
+        /// <summary>⭐ <c>CE-3858</c> — AN AMPHIBIAN PUT IN ON THE BED rises to its float line and swims away: placed on the 2.5 m reach's bed (z −2.5), it is afloat (−1.1) and moving within
+        /// seconds, out on the far bank. 📌 am-river-swim: its first rise off the bed read as a wall, every step refused, the move ended FailedBlocked at progress 0.
+        /// 🔴 Red-proof: the afloat exception to the rise test dropped ⇒ it never moves.</summary>
+        [Fact]
+        public void CE3858_AnAmphibianPutInOnTheBed_FloatsUp_AndSwimsAway()
+        {
+            var world = Fdp.Toolkits.Tests.Navigation.Recast.AmphibianTests.DeepRiver();
+            using var rig = new Rig(30f, 75f, waterLeg: true, fordingDepthM: 0f, cls: LocomotionClass.Amphibious, world: world, waterSpeed: 3.6f, tracks: 1);
+            Assert.True(rig.At.Z < -2.4f, "put in on the bed");
+            rig.Run(3f);
+            Assert.True(MathF.Abs(rig.At.Z + 1.1f) < 0.06f, $"afloat at {rig.At.Z:0.00}");
+            Assert.True(rig.At.Y > 33f, $"swimming (y {rig.At.Y:0.0})");
+            rig.Run(40f);
+            Assert.True(rig.At.Y > 65f, $"out on the far bank (y {rig.At.Y:0.0})");
+        }
     }
 }

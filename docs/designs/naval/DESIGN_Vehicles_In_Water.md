@@ -562,7 +562,7 @@ Rails `NedTkbBuilderCombatTests.CE3856_*`, `AmphibianTests` (a 2.5 m reach cross
 `CarKinematicsSystem`: an `Amphibious` hull in a water body, where the water line (`HullFloat.Place` over its length and beam — the waves too) less its float depth lies above the bed,
 rides there at no more than its water speed (`Locomotions.WaterSpeedOf`); shallower it drives the bed. Continuous at the float depth by construction. Allocation-free (`AfloatZ`).
 Rails `VehicleFordingStepTests.CE3857_*` (z −1.1 ± 0.05 on a 2.5 m reach, ≤ 3.6 m/s, no z jump > 0.1 m, out on the far bank; 0 B) — red-proved ×3.
-⚠ **`am-river-swim` (`scenarios/demos/vehicles-in-water/`) is RED — CE-3858**: in the editor the AAV7 never starts its move (`NavState.Mode` None, no trajectory) — measured the
-same on dry land (a 40 m move on the west bank), so it is the type's spawn / brain / move wiring, not the water. ⏳ ⛔ Not yet: the hull's pitch and roll afloat (the ground pose
+✅ **`am-river-swim` passes (CE-3858)** — ⛔ SUPERSEDED "red": two causes — the type had no brain (no Gen.Behavior; the ingress now REFUSES an order to a brainless body,
+loudly), and an amphibian put in on the bed read its first rise to the float line as a wall (an afloat step is now exempt from the rise test). ⏳ ⛔ Not yet: the hull's pitch and roll afloat (the ground pose
 still reads the bed under its corners); an idle amphibian is not placed afloat until it moves.
 
