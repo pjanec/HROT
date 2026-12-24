@@ -59,7 +59,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             TerrainWorldMesh.Build(w, out var v, out var idx, out var tags);
 
             // the reference: the same cells (TerrainWorldMesh.GroundLayout, re-stated), each kept unless the plain scan cuts its centre
-            float cell = w.Grid()?.CellSize ?? DefaultCell(w, built.Count);
+            float cell = w.Grid()?.CellSize ?? DefaultCell(w, 0);   // ⭐ ship: the arg is discarded (DefaultCell(w, int _)); zones' line named a `built` this method does not have
             var min = w.BoundsMin; var max = w.BoundsMax;
             if (w.Grid() is { } g)
                 min = new Vector2(System.MathF.Floor((min.X - g.Origin.X) / cell) * cell + g.Origin.X,
