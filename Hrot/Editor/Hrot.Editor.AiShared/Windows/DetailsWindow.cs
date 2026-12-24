@@ -720,26 +720,31 @@ public sealed class DetailsWindow
 
     private IReadOnlyList<DetailsFieldRect>? FieldRectsOf(in DetailsViewSelector.Choice choice)
     {
-        // ⭐ CE-18027 — the Orders view is not a FORM: publish its tasks' 'then' combos here, under the same `fields` list.
-        if (choice.View != null && Hrot.Editor.AiShared.Shell.OrdersTab.ThenRects.Count > 0)
-        {
-            _fieldRects.Clear();
-            var tr = Hrot.Editor.AiShared.Shell.OrdersTab.ThenRects;
-            for (int i = 0; i < tr.Count; i++)
-                _fieldRects.Add(new DetailsFieldRect("then: " + tr[i].Preset, tr[i].Min.X, tr[i].Min.Y, tr[i].Max.X, tr[i].Max.Y));
-            return _fieldRects.ToArray();
-        }
-        if (choice.View == null || !_instances.TryGetValue(choice.View.Id, out var inst) || inst is not Hrot.Editor.AiShared.Shell.FormDetailsView fv) return null;
-        fv.View.CaptureLayout = true;   // ⭐ from the next frame; the rails' own flag, now on for the shown form
-        var decl = fv.Form;
-        var rects = fv.View.ItemRects;
+        // ⛔⛔ CE-18032 — this used to RETURN EARLY on the 'then' combos, which SHADOWED every form's fields whenever
+        //   `OrdersTab.ThenRects` still held a stale entry (it is static and only the Orders tab clears it). ⇒ the Crew
+        //   form published `fields: []` and the walk could not find anything on it. ⭐ Now: the form first, the 'then'
+        //   combos APPENDED — one list, nothing hidden.
         _fieldRects.Clear();
-        for (int i = 0; i < rects.Count; i++)
+        if (choice.View != null && _instances.TryGetValue(choice.View.Id, out var inst) && inst is Hrot.Editor.AiShared.Shell.FormDetailsView fv)
         {
-            var (field, min, max) = rects[i];
-            if ((uint)field >= (uint)decl.Fields.Count) continue;
-            _fieldRects.Add(new DetailsFieldRect(decl.Fields[field].Label ?? "", min.X, min.Y, max.X, max.Y));
+            fv.View.CaptureLayout = true;   // ⭐ from the next frame; the rails' own flag, now on for the shown form
+            var decl = fv.Form;
+            var rects = fv.View.ItemRects;
+            for (int i = 0; i < rects.Count; i++)
+            {
+                var (field, min, max) = rects[i];
+                if ((uint)field >= (uint)decl.Fields.Count) continue;
+                _fieldRects.Add(new DetailsFieldRect(decl.Fields[field].Label ?? "", min.X, min.Y, max.X, max.Y));
+            }
+            // ⭐⭐ CE-18032 — and each LIST's add button by the label it SHOWS ("From the ORBAT…", "Equip…", "List…"),
+            //   which is the only way a walker can tell one form list's button from another's.
+            var lb = fv.View.ListButtonRects;
+            for (int i = 0; i < lb.Count; i++)
+                _fieldRects.Add(new DetailsFieldRect("button: " + lb[i].Label, lb[i].Min.X, lb[i].Min.Y, lb[i].Max.X, lb[i].Max.Y));
         }
+        var tr = Hrot.Editor.AiShared.Shell.OrdersTab.ThenRects;
+        for (int i = 0; i < tr.Count; i++)
+            _fieldRects.Add(new DetailsFieldRect("then: " + tr[i].Preset, tr[i].Min.X, tr[i].Min.Y, tr[i].Max.X, tr[i].Max.Y));
         return _fieldRects.Count > 0 ? _fieldRects.ToArray() : null;
     }
 
