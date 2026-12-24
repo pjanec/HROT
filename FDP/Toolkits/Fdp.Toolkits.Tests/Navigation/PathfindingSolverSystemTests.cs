@@ -418,6 +418,31 @@ namespace Fdp.Toolkit.Navigation.Tests
         // ── ⭐⭐ CE-3824 (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R3 / R4, §9 T2, §5 S-1) ─────────────────────────────────────────────────────────────
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3842</c> (📄 docs/designs/naval/DESIGN_Vehicles_In_Water.md VW-5a) — THE SOLVER LETS A VEHICLE'S ORDER THROUGH: a truck of band 5 ORDERED to ford (<c>MaySwim</c> 1) crosses a
+        /// 0.75 m ford that spans the whole way; the same truck unordered, and a vehicle with no band ordered, find no way. 🔴 Red-proof: <c>planMask</c> person-only (as before) ⇒ the ordered truck
+        /// is unreachable — its order never reached the filter.
+        /// </summary>
+        [Theory]
+        [InlineData(5, 1, true)]
+        [InlineData(5, 0, false)]
+        [InlineData(0, 1, false)]
+        public void CE3842_AVehiclesFordOrder_ReachesItsFilter(int band, byte maySwim, bool reachable)
+        {
+            var nav = Fdp.Toolkits.Tests.Navigation.Recast.VehicleWaterFilterTests.Stripe(Fdp.Toolkit.Navigation.WaterCrossing.Ford1Area + 2);
+            var pool = new TrajectoryPoolManager();
+            var solver = new PathfindingSolverSystem(default, pool, nav);
+            int mask = (int)NavLayerMask.Vehicle | (int)NavLayerSelection.BandBits(band);
+            var req = new PathfindingRequestEvent { RequestId = ((long)(70 + band + maySwim) << 32) | 1, Start = new Vector3(5f, 10f, 0f), End = new Vector3(55f, 10f, 0f), NavLayerMask = mask, MaySwim = maySwim };
+            _world.Bus.Publish(req);
+            var r = RunSolverPipeline(solver, req.RequestId);
+            // ⚠ a vehicle that may not cross still "drives as near as it can" (CE-13007 VG-5: a partial corridor to the bank) — the claim is WHERE the path ends
+            float endX = r.IsReachable && pool.TryGetTrajectory(r.RouteHandle, out var t) ? t.Waypoints[t.Waypoints.Length - 1].Position.X : float.NaN;
+            Assert.Equal(reachable, r.IsReachable && endX > 54f);
+            if (!reachable && r.IsReachable) Assert.True(endX < 31f, $"stopped at the ford's edge, not across it (x {endX:0.0})");
+            pool.Dispose();
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3824</c> (R3, R4) — WHAT WAS ORDERED OPENS THE WATER: on a real mesh with the shore band's water (a 30 m river, its south end at y −120), a man's move across it that may
         /// NOT swim (a mission plan: <c>MaySwim</c> 0) goes round the river's end and never enters the water; the same move that MAY swim (a ford order) swims straight across — and its path is
         /// MARKED Water on the leg that enters it (the walker's entry rule reads the mark). 🔴 Red-proofs: the solver's water include dropped ⇒ the ford goes round; the filter's water test

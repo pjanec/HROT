@@ -39,5 +39,15 @@ namespace Fdp.Toolkit.Tkb.Domain
     public record LocomotionDto
     {
         public LocomotionClass Class { get; init; }
+
+        /// <summary>⭐ <c>CE-3841</c> (📄 docs/designs/naval/DESIGN_Vehicles_In_Water.md VW-4) — the deepest water (m) the type fords UNPREPARED (no snorkel, no kit); for an
+        /// amphibian, the depth at which it FLOATS. 0 = not authored ⇒ the class default (<c>Locomotions.FordingDepthOf</c>: wheeled 0.3, tracked 1.0, amphibious 1.1).</summary>
+        public float FordingDepthM { get; init; }
+
+        /// <summary>⭐ <c>CE-3841</c> (VW-4) — an amphibian's speed AFLOAT (m/s); 0 = not authored ⇒ <c>Locomotions.DefaultWaterSpeedMps</c> (2.0). Ignored by a type that does not float.</summary>
+        public float WaterSpeedMps { get; init; }
+
+        /// <summary>⭐ <c>CE-3841</c> (VW-4, VW-11a) — 1 when the RUNNING GEAR is tracks (an amphibian on tracks — the AAV7); a <see cref="LocomotionClass.Tracked"/> type is tracked whatever this says.</summary>
+        public byte Tracks { get; init; }
     }
 }

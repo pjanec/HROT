@@ -40,6 +40,15 @@ namespace Fdp.Toolkit.Spatial.Eqs
         /// <summary>The score a fully hidden candidate gains. Default 1.</summary>
         public float Weight { get; set; } = 1f;
 
+        /// <summary>⭐ <c>CE-6595</c> (user-approved `2026-12-24`) — per-threat mode: when &gt; 0, a candidate no threat sees gains <see cref="Weight"/> and
+        /// one seen loses this much PER threat that sees it, and only threats still IN THE FIGHT count (<c>Injury.IsInTheFight</c>: a dead or downed man
+        /// sees nothing). Set above the template's other scores so a point hidden from all wins, then the point hidden from the most. 📐 the shared form
+        /// (<c>Weight × (1 − exposed / threats)</c>) made one more seeing enemy cost only Weight / N — 0.33 with nine known — less than nearness buys.</summary>
+        public float PerThreatPenalty { get; set; }
+
+        /// <summary>⭐ <c>CE-6595</c> — the cover template's per-threat penalty: above distance + path cost (≤ 2).</summary>
+        public const float CoverPerThreatPenalty = 3f;
+
         /// <inheritdoc/>
         public EqsTestPhase Phase => EqsTestPhase.ScoreExpensive;
 
@@ -61,11 +70,14 @@ namespace Fdp.Toolkit.Spatial.Eqs
             Span<Vector3> eyes = stackalloc Vector3[PerceptionConstants.MaxTrackedTargets];
             Span<long> ids = stackalloc long[PerceptionConstants.MaxTrackedTargets];
             int threats = EqsKnownThreats.Collect(view, self, sensor.FactionFilter, ids);
+            int kept = 0;
             for (int t = 0; t < threats; t++)
             {
                 var e = new Entity((ulong)ids[t]);
-                eyes[t] = view.GetComponentRO<SimTransform>(e).Position + new Vector3(0, 0, EqsTerrainSight.Mount(view, e).Standing);
+                if (PerThreatPenalty > 0f && !Fdp.Toolkit.Combat.Injury.IsInTheFight(view, e)) continue;   // ⭐ CE-6595 — a down man sees nothing
+                eyes[kept++] = view.GetComponentRO<SimTransform>(e).Position + new Vector3(0, 0, EqsTerrainSight.Mount(view, e).Standing);
             }
+            threats = kept;
             if (threats == 0) return;
             t_work = candidates.Length * threats * EqsCost.Sight;   // 📐 live: ~42 µs a candidate with ~4 threats ≈ 15 units
 
@@ -79,7 +91,9 @@ namespace Fdp.Toolkit.Spatial.Eqs
                 for (int t = 0; t < threats; t++)
                     if (los.HasLineOfSight(eyes[t], aim)) exposed++;
 
-                cand.Score += Weight * (1f - (float)exposed / threats);
+                cand.Score += PerThreatPenalty > 0f
+                    ? (exposed == 0 ? Weight : -PerThreatPenalty * exposed)   // ⭐ CE-6595 — every seeing threat costs more than nearness buys
+                    : Weight * (1f - (float)exposed / threats);
                 cand.FlagsMeaningful |= (short)((1 << 4) | (1 << 5));
                 if (exposed == 0) cand.Flags |= (short)(1 << 4);
                 else              cand.Flags |= (short)(1 << 5);

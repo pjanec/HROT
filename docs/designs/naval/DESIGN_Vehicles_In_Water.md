@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-24 (revision 2 — the independent review's 13 findings resolved in place, §11) · 2026-12-24 (first version — backend; CE-3837 vehicle fording + CE-3815 amphibians, one design; R-3132)
-build-state: READY-TO-BUILD — all 13 review findings resolved (§11); tasks in §9 (ids allocated when built), V-0 (a measurement) FIRST and it gates V-2; three questions for the user in DECISIONS_Backend.md (VW-6a, VW-13, VW-4 values) — the design proceeds on the leans
-current-answer: §1 (the rules VW-1…VW-14) · §3 (the diagrams) · §4 (the design values) · §9 (the tasks and their scenarios) · §11 (the review, resolved)
+updated: 2026-12-24 (V-0 MEASURED — CE-3839: the plan does NOT work as written on coast; §12) · 2026-12-24 (revision 2 — the independent review's 13 findings resolved in place, §11) · 2026-12-24 (first version — backend; CE-3837 vehicle fording + CE-3815 amphibians, one design; R-3132)
+build-state: ⛔ HELD AT V-0 (CE-3839, §12) — coast's river banks are cut 1 : 1 by the importer (`WaterBedCarver.BankSlope`), so NO bank joins the land to the bed on the vehicle layer except the beach / estuary; V-2 does not start until the bank question (DECISIONS_Backend CE-3839) is answered. Before: READY-TO-BUILD — all 13 review findings resolved (§11); tasks in §9 (ids allocated when built), V-0 (a measurement) FIRST and it gates V-2; three questions for the user in DECISIONS_Backend.md (VW-6a, VW-13, VW-4 values) — the design proceeds on the leans
+current-answer: ⭐ §12 (V-0's verdict — read FIRST) · §1 (the rules VW-1…VW-14) · §3 (the diagrams) · §4 (the design values) · §9 (the tasks and their scenarios) · §11 (the review, resolved)
 stale-below: nothing
 known-rot: none
 known-conflict: ../motion-models/DESIGN_Motion_Domains.md §5l proposes a SEPARATE `NavLayerMask.Amphibious` layer — ⭐ SUPERSEDED by VW-11 here; §5l is marked so.
@@ -297,7 +297,7 @@ replicate, the same answer on every node and in replay; the two edges at the flo
 | `HullFloat.Place` returns the waterline | ✅ `NavalMotion.cs:20-30` | ✅ NV-5 |
 | a vehicle's z in water is the bed | ✅ `CarKinematicsSystem.cs:1547-1549` | ✅ Water_And_Boats §3a |
 | S-5 passes a class constant to `WaterRoute` | ✅ Swimmers §8.2 ⑩ (`WaterRoute.Plan(start, bandEntry, Swimmer)`) | ✅ Sparse §11.1 (a class = draught + clearance) |
-| the bed's banks are inside the vehicle bake's 20° / 0.3 m where the water is gentle | ⛔ **not measured** — ⭐ V-0 measures it BEFORE V-2 (if coast's ford is not reachable, V-2 does not start) | ✅ §5l ("a steep bank is cut by the slope limit") |
+| the bed's banks are inside the vehicle bake's 20° / 0.3 m where the water is gentle | ⛔⛔ **MEASURED FALSE (V-0, §12)**: the importer cuts every bank above the level at 1 : 1 (`WaterBedCarver.cs:37` `BankSlope = 1f`); coast's ford: 1.20 → 1.08 → 0.11 → −0.60 m over 3 one-metre cells (~42°) | ✅ §5l ("a steep bank is cut by the slope limit") · Water_And_Boats §3a / CE-5069 (the 1 : 1 cut, chosen so no WALL is left at the waterline — never a vehicle's ramp) |
 | the proven solution is per-agent areas + a filter; NRMM's bank / current terms rejected (no data) | §2 | §2 |
 
 ## 7. Rejected — one line each
@@ -336,9 +336,9 @@ flat) · water drawn on flat, uncarved ground — cut, impassable to every vehic
 | # | lane | what | success — rails (each red-proved by a compiling mutation) |
 |---|---|---|---|
 | **V-0** | backend | MEASURE (scratch, no production change): bake coast's vehicle layer with the band's BED appended: where can it enter and leave the river / the beach; tiles and bake time added — ⭐ incl. the ~1 130 band tiles empty for vehicles today and their cache path (CE-3828's dirty rebuild); coast's grid cell; how vessel obstacles (the obstacle bake's kit boxes) sit over the bed; Stechovice the same | a verdict here with numbers: coast's ford (y −120…−90, 0.6 m) reachable from both banks ⇒ V-2 goes; if not, a revision before any code |
-| **V-1** | backend | `Gen.Locomotion` `FordingDepthM` + `WaterSpeedMps` + `Tracks`, the `Locomotion` fields, the translator, §4 ③'s values in `NedTkbCatalog`; the replay check | the class defaults when unauthored; a HMMWV reads 0.76 on a node with no `VehicleParams`; an old recording loads |
+| **V-1** ✅ CE-3841 | backend | `Gen.Locomotion` `FordingDepthM` + `WaterSpeedMps` + `Tracks`, the `Locomotion` fields, the translator, §4 ③'s values in `NedTkbCatalog`; the replay check | the class defaults when unauthored; a HMMWV reads 0.76 on a node with no `VehicleParams`; an old recording loads |
 | **V-2** | backend | `WaterCrossing` + `WaterBodies` (load-time, reach groups) · `VehicleWater` (bed quads + per-cell volumes) · `Volume.Layers` (0 = all; `BandWater`'s tagged Infantry) · per-layer volumes, geometry provider and hash in the baker · `VehicleExtra` · areas 16–25 BEFORE the minefields + composites 26–35 | a 2-band river: polys 16/17 at 0.3 / 0.5; a brook's polys 23+; a mined ford is 26+ and in `MinefieldPolyMap`; the infantry layer's polys and tile keys unchanged; a rim above level + 0.5 is band 1 on the vehicle layer, never `ShallowArea`; a 10-reach river reads as one 10 m body; an uncarved body stays cut |
-| **V-3** | backend | `NavLayerSelection.For` band bits from `Locomotion` · `IsVehicleWater` closed in the base `PassFilter`, `WithFording` (Opens + CostOf) · `FilterFor` on the composed key · solver `planMask` + `InBand` by layer · `PathRequests` ④ for a vehicle · `MaySwimOf` ③ people and floaters | unordered truck: no path across the ford river, a path across a brook; ordered: through the ford; the band bits present on a node with no `VehicleParams`; a tracked + woods + band + order mask keeps all four in its filter; EQS / placement / cover / the default filter never open 16–35; a truck's goal in water does not open a ford; 0 B per warm query |
+| **V-3** ⚠ PART BUILT CE-3842 (§9b) | backend | `NavLayerSelection.For` band bits from `Locomotion` · `IsVehicleWater` closed in the base `PassFilter`, `WithFording` (Opens + CostOf) · `FilterFor` on the composed key · solver `planMask` + `InBand` by layer · `PathRequests` ④ for a vehicle · `MaySwimOf` ③ people and floaters | unordered truck: no path across the ford river, a path across a brook; ordered: through the ford; the band bits present on a node with no `VehicleParams`; a tracked + woods + band + order mask keeps all four in its filter; EQS / placement / cover / the default filter never open 16–35; a truck's goal in water does not open a ford; 0 B per warm query |
 | **V-6** | backend | VW-13: measure the road graph at a road ford; judge its water edges by `WaterCrossing` (per the user's answer) — ⭐ BEFORE V-4 | an unordered car on a road-ford river: routed round; a tank: per the answer |
 | **V-4** | backend | the hull step (VW-9 ① entry, ② every step, VW-14 the cell predicate), speed caps | a truck steps in on a Water leg, never past a 1.4 m cell; a truck placed at 1.6 m drives shallower, never deeper; speed ≤ 2 m/s at 0.9 m; a car crosses a brook too narrow for a cell; 0 B per steady frame; read-check clean |
 | **V-5** | terrain | VW-7a: streams as water (`stream`, 3 m, 1 : 3, 0.5 m) + a brook on coast (5 m wide, 0.4 m, crossing the west tertiary road under a small bridge) | (terrain's rails) the brook imports, `IsBrook` true, the river false |
@@ -347,6 +347,29 @@ flat) · water drawn on flat, uncarved ground — cut, impassable to every vehic
 | **A-2** | backend | the afloat regime (VW-10, §5) | with sea state 0 its z = level − 1.1 ± 0.05; no z jump > 0.1 m at the switch; 0 B per frame |
 | **A-3** | backend | at sea (VW-12): `NavalClasses.Amphibian`, the vehicle-aware `InBand` → `OpenSea` — after S-5 and terrain's B1 | from 1 km out, to the band entry, then on the mesh — no oscillation at the band |
 | **A-4** | backend | from a ship to the beach — after A-3 and Vehicles_With_Decks' ramp | it drives off the ramp into the water, floats, swims, climbs the beach |
+
+### 9a. As built — V-1 (`CE-3841`, `2026-12-24`)
+
+| piece | as built | vs the design |
+|---|---|---|
+| `LocomotionDto` | `FordingDepthM`, `WaterSpeedMps`, `Tracks` (byte) — 0 ⇒ not authored | as designed |
+| `Locomotion` | `Class`, `Tracks`, `FordingDepthM`, `WaterSpeedMps` — **the class defaults applied by the translator** (`LocomotionTkbTranslator.Of`), so a reader reads one number | ⭐ field order chosen so the struct packs to 12 bytes (`Tracks` beside `Class`) |
+| the defaults | `Locomotions.FordingDepthOf` (wheeled 0.3 · tracked 1.0 · amphibious 1.1 · anything else 0), `WaterSpeedOf` (amphibious 2.0), `TracksOf` (Tracked, or authored) | as designed |
+| the ONE reader | `Locomotions.FordingDepthM(view, e)`: the stamped figure, else the class default via `Locomotions.Of` (a harness hull with only `VehicleParams`) — needs no `VehicleParams` | as designed (VW-4 / CE-3730) |
+| §4 ③'s values | **one table, one line per type**: `Hrot.Core/MapDefinitions/Tkb/VehicleFordingDepths.cs`, written into `Gen.Locomotion` by `NedTkbBuilder.WithPhysics` ⇒ the user's VW-4 answer is a data edit. Not listed ⇒ the class default (the TRM radar truck, the radar SAM vehicle, the drone team post) | ⭐ added: the mine clearer (an M1150 on an M1 hull) at 1.2; the two HMMWV variants (drone jammer, drone launcher) at 0.76. No SUMO car type exists in the catalogue (traffic cars are not TKB vehicles) |
+| the replay check (§8a) | `Locomotion` IS recorded (no `NoReplay`). An older recording still LOADS: its 1-byte Locomotion chunks are reported by `SchemaValidator` and skipped (CE-4628); a replayed body then reads its class from its `VehicleParams` preset and its depth from the class default | ⭐ "prove an old recording still loads" taken (the rail `CE3841_ARecordingMadeBeforeTheWaterFields_StillLoads_ItsLocomotionSkipped`); `NoReplay` rejected — the replayed world would lose the class the motion modules route by |
+
+### 9b. As built — V-3, the parts that need no fordable bank (`CE-3842`, `2026-12-24`; coordinator: build them while CE-3839 waits)
+
+| piece | as built | vs the design |
+|---|---|---|
+| `WaterCrossing` (`Fdp.Toolkits/Navigation/`) | the RULE half only: the area ids (16–21 fords, 22 deep, 23–25 brooks, +10 the minefield composites), `BandOf` (rounds down; 7 floats), `TopOf`, `Opens`, `CostOf` (×2 / ×4 / ×3 afloat), `IsVehicleWater`, `IsMinefield` | ⏳ `IsWaterCell`, `AreaOf`, `SpeedCapMps` and `WaterBodies` wait on V-2 / V-4 (held, §12) |
+| ⏳ the open questions as switches | `WaterCrossing.FloaterWithoutOrder` (VW-6a, lean yes) | ⭐ extended: a floater that may enter deep water unordered may enter ANY water unordered (else it would swim a deep reach freely and need an order for a shallow ford of the same river) |
+| mask band bits (VW-5) | bits 22–24 (`NavLayerSelection.BandShift/BandMask/BandBits/BandOf`), set in `For` from `Locomotions.FordingDepthM` and the Amphibious class — every vehicle mask carries one | ⭐ an EXPLICIT mask is kept as it is (the ladder rule's precedent) |
+| VW-6b | `NavDoorways.IsVehicleWater`; the base `PassFilter` closes 16–35 unless the filter was made `WithFording(band)` (then `WaterCrossing.Opens`, the filter's water include as the order); `GetCost` × `CostOf`; `IsMinefield` answers 26–35 | ⭐ position queries (`ProjectNear`, `ProjectToNavmesh`, `IsWalkable`, cover sampling) read the base filter unless the mask MAY SWIM — a band alone never opens a placement |
+| VW-6c | `DotRecastNavmeshProvider.FilterFor`: any mask with links, the order or a band takes ONE filter per composed key (links × water × band × tracked × woods factor, 8 192 slots made on the first composed ask — both arrays in ONE object published by one CompareExchange: 📐 two separately published arrays raced, `RecastNavmeshFactoryTests.P1` (queries racing a rebake) caught an NRE), working copy published before the shared filter; the old woods / tracked / plain paths unchanged | `BoardingFilter` (persons boarding a hull) keeps its per-links slots |
+| VW-5a | `planMask` adds the order for a mask with band bits; `InBand` asks the vehicle layer with every vehicle-water area open (`BandProbeMask`); the END splice stays person-only; ⭐ `CornerRounding` is handed the mask WITHOUT the order (it never opens vehicle water) | ⚠ an unordered vehicle facing a closed ford still "drives as near as it can" (CE-13007 VG-5's partial corridor) — it stops at the bank, as designed elsewhere |
+| ⏳ not built | `PathRequests` ④ (a vehicle IN the water now), `MaySwimOf` ③ (people and floaters) — both need `IsWaterCell` (V-2) | |
 
 **Feature scenarios** — each written with its `expect` rows BEFORE it is built (R-4277); R = realism (strict, R-3130), F = feature. All on `coast`
 (the river: 30 m, its ford 0.6 m at y −120…−90, the deep reach 3 m; the scenario bridge at y 730 of `nv-unordered-no-swim`). ⚠ = a cue to add.
@@ -390,3 +413,38 @@ flat) · water drawn on flat, uncarved ground — cut, impassable to every vehic
 
 ⭐ **One point taken further than the finding asked:** #8's fix for rule ③ is *people AND floaters*, not people only — an amphibian's goal in the
 water (a point mid-river, a ship's ramp) is a real order to enter it, and under VW-6a's "no" answer it would otherwise have no way to say so.
+
+## 12. V-0 — the measurement, `2026-12-24` (CE-3839) — ⛔ **the plan does not work as written on coast; V-2 is HELD**
+
+📐 A scratch probe (not committed): coast (`assets/terrain/coast`, the 1 m height grid, 2000 × 2000 cells) baked on the vehicle layer twice through
+`RecastNavmeshBaker` — the terrain as today, and the terrain + VW-2's bed quads (every band cell whose centre is in a carved water body: Water and Rim) —
+then Detour paths between points 40 m either side of the river's centre line every 20 m (y 620…1300), the beach, and a box obstacle over the bed.
+
+| question | measured | verdict |
+|---|---|---|
+| the bed is in the vehicle mesh | ✅ polygons at the ford (y 895: mesh −0.40, bed −0.60) and the deep reach (−2.80 / −3.00) — one 0.2 m voxel above the bed | VW-2 bakes as designed |
+| ⭐⭐ the ford reachable from BOTH banks | ⛔⛔ **NO.** Every crossing from y 620 to 1300 is "reached" only by driving SOUTH to the estuary (y ≈ 600) and back up the bed: path length 98 m at y 620 → 967 m at y 900 → 1 685 m at y 1300 (direct: 80 m); max \|dy\| = y − 600 every time | ⛔ **no bank joins the land to the bed** anywhere along the river |
+| why | the bank profile across the river (1 m steps): y 895 (the ford) **1.20 · 1.08 · 0.11 · −0.60**; y 1100 (deep) 1.20 · 0.27 · −0.61 · then 1 : 3; y 700 (near the sea, land 0.5) 0.50 · −0.33 · −0.47 · then 1 : 3 — `WaterBedCarver` cuts the bank above the waterline at **1 : 1** (`BankSlope`, CE-5069: "no step at the waterline") and the bed below it at the body's slope (1 : 3) | a 45° bank is 2× the wheeled grade (20°, `VehicleGrade.WheeledLayerDegrees`) — the slope filter cuts it, exactly as §5l predicted for a STEEP bank; ⚠ the design assumed coast's ford banks were gentle |
+| the beach | ✅ reached at 0.5 / 1.0 / 1.5 / 2.5 m depth from 60 m inland at x 200 / 300 / 400 (1 : 25 land, 1 : 40 sea bed — the ground meets the water at the level) | a gentle shore works: the mechanism is sound where the terrain allows it |
+| tiles and time | base vehicle bake 11.0 s wall, 4 533 tiles; + bed 13.8 s wall (+25 %), 5 663 tiles (the **1 130** band tiles empty today now filled; thread-ms gather 15.6 → 25.8 s, bake 33.5 → 55.5 s); empty-layer keys 2 523 → 1 393 | affordable |
+| the cache path (CE-3828's dirty rebuild) | a hull-size dirty rectangle on land: **62 ms**, 5 651 tiles reused, 12 gathered, 0 baked | unchanged — the per-layer empty keys keep working |
+| coast's grid cell | **1 m** ⇒ a brook ≥ ~2 m wide has cut cells (VW-14) | ✅ |
+| a vessel box over the bed (the obstacle bake's prisms) | 10 × 4 m box, keel at −0.3 m over the 0.6 m ford: **no** polygon under it (0.3 m clearance); keel at −1.2 / −0.5 / 0.0 over the 3 m reach: **a polygon under it** (bed −2.8: 1.6–2.8 m clearance — a Recast overhang, the box's sides rasterise but not its volume) | ⚠ harmless for V-2…V-4 (every ford band ≤ 1.5 m leaves < 2 m clearance, so a hull over a ford is a wall); ⛔ **a finding for A-1…A-3**: an amphibian could plan UNDER a moored hull in deep water — the amphibian tasks must close it (a hull's footprint as a vehicle-layer volume, or the hull carve extended to the vehicle layer) |
+| Štěchovice | ⛔ not measured — the terrain is not in this checkout (`assets/terrain` has no `stechovice`) | ⚠ CE-5069 measured its DEM banks at up to 4.7 m: the same 1 : 1 cut, so the same verdict is expected |
+
+**⭐ The lean (for the user / terrain — DECISIONS_Backend CE-3839):** a FORD needs a gentle bank, and real fords have one (a graded approach; a 1.2 m
+cut bank is not fordable by a truck without engineers either). ⇒ **the importer cuts the bank of a SHALLOW body at the vehicle grade**: in
+`WaterBedCarver`, a body no deeper than the deepest ford band (1.5 m, `WaterCrossing`'s top) cuts its bank posts at **1 : 3** (18.4°, under the 20°
+wheeled grade) instead of 1 : 1 — cut, never raised (CE-5069's rule) — so coast's ford reach (0.6 m) and every brook get drivable banks while the
+deep reaches keep their cut bank (a river you swim, not ford). An authored per-body `bankSlope` overrides it (the `slope` precedent). Owner: the
+importer (terrain lane, Water_And_Boats §3a / CE-5069); a re-import of coast moves its goldens near the ford.
+*Rejected:* building V-2 anyway (coast's ford stays unreachable: every `vf-*` scenario's F row fails) · relaxing the vehicle slope at banks (the
+grade is the hull's physics; the step's `VehicleMaxClimbSlope` would refuse the climb anyway) · ford LINKS over the bank (§7 — and a link down a 45°
+bank drives where no truck can) · grading the bank in the vehicle bake only (the planner and the step would disagree about the ground — VW-14's
+"one predicate" generalised).
+
+⚠ **A second premise moved the same day — CE-6614 (R-4438, drone):** the ground mesh is now cut EXACTLY at the water polygon (`TerrainWorldMesh`, the
+CE-3599 clip), no longer by whole cells' centres. ⇒ VW-14's sentence *"the cell the bake cut and refilled"* and VW-2's *"the band's cells"* no longer
+describe one edge: drone measured a half-cell gap / overlap at every shoreline cell ([NOTE_Drone_To_Backend_Bank_Cut_Band_Mismatch](../../blueprints/batches/NOTE_Drone_To_Backend_Bank_Cut_Band_Mismatch.md)).
+When V-2 resumes, `VehicleWater` and `WaterCrossing.IsWaterCell` take whatever edge the band adopts in answer to that NOTE (lean there: any-wet cells, the
+water's triangles clipped by the same clip) — ⛔ never a third edge of their own; backend sends drone a NOTE then (coordinator, `2026-12-24`).
