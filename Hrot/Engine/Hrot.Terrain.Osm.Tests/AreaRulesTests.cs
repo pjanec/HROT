@@ -97,17 +97,17 @@ public class AreaRulesTests
 
     // ---- F-5 water
     [Fact]
-    public void RiverLine_IsBufferedBy10m_StreamIsNoWater_LakeIsAPolygon()
+    public void RiverLine_IsBufferedBy10m_StreamIsBrookReaches_LakeIsAPolygon()
     {
         int filled = 0;
         var water = WaterRules.Apply(Fx.Model.Value, B, ref filled);
-        Assert.Equal(2, water.Count);                         // the river and the lake — not the stream
+        Assert.Equal(2, water.Count(w => w.Kind != "stream"));   // the river and the lake
         var river = water.Single(w => w.Kind == "river");
         Assert.InRange(river.Area, B.Width * 10.0 - 10, B.Width * 10.0 + 10);         // 10 m wide, clipped to the bounds
         Assert.True(Polygons.Contains(river.Ring, 0, -154)); Assert.False(Polygons.Contains(river.Ring, 0, -156));
         var lake = water.Single(w => w.Kind == "lake");
         Assert.Equal(1500.0, lake.Area, 0);
-        Assert.DoesNotContain(water, w => Polygons.Contains(w.Ring, 200, 125));   // the stream (150,100)→(250,150)
+        Assert.Contains(water, w => w.Kind == "stream" && Polygons.Contains(w.Ring, 200, 125));   // ⭐ CE-5105 — the stream (150,100)→(250,150)
     }
 
     /// <summary>⭐ CE-13152 — a runway mapped in two ways end to end (one drawn backwards) is ONE; the width tag, else grass 30 m / paved 45 m; a taxiway, a water runway, an area and a stump cut below 300 m by the edge are none.
@@ -144,6 +144,32 @@ public class AreaRulesTests
         Assert.Equal(2, water.Count);
         Assert.True(water.Any(w => Polygons.Contains(w.Ring, 0, 14)) && !water.Any(w => Polygons.Contains(w.Ring, 0, 16)));      // 30 m wide
         Assert.True(water.Any(w => Polygons.Contains(w.Ring, 0, 103.9)) && !water.Any(w => Polygons.Contains(w.Ring, 0, 104.5)));  // a canal is 8 m
+    }
+
+    /// <summary>⭐ CE-5105 (DESIGN_Water_And_Boats §3c B-1, B-6) — brooks: a stream is 3 m, a ditch / drain 1.5 m, the width tag wins, each reach its own area (never
+    /// unioned), a tunnelled piece is no water; a river is unchanged. 🔴 Red-proof: the tunnel not skipped ⇒ red.</summary>
+    [Fact]
+    public void CE5105_BrookLines_BecomeStreamReaches_ATunnelIsDropped()
+    {
+        var mb = new ModelBuilder();
+        mb.Line(new double[] { -100, 0, 100, 0 }, T("waterway", "stream"));
+        mb.Line(new double[] { -100, 40, -50, 40 }, T("waterway", "ditch"));
+        mb.Line(new double[] { -100, 80, -50, 80 }, T("waterway", "drain"), T("width", "4"));
+        mb.Line(new double[] { -100, 120, -50, 120 }, T("waterway", "stream"), T("tunnel", "culvert"));
+        mb.Line(new double[] { -100, 160, -50, 160 }, T("waterway", "stream"), T("tunnel", "no"));
+        mb.Line(new double[] { -100, -100, 100, -100 }, T("waterway", "river"));
+        int f = 0;
+        var water = WaterRules.Apply(mb.Model, ModelBuilder.Bounds, ref f);
+        var brooks = water.Where(w => w.Kind == "stream").ToList();
+        double WidthAt(double y) => brooks.Where(b => Math.Abs(b.Ring.Average(p => p.y) - y) < 5).Select(b => b.Ring.Max(p => p.y) - b.Ring.Min(p => p.y)).Distinct().Single();
+        Assert.Equal(10, brooks.Count(b => Math.Abs(b.Ring.Average(p => p.y)) < 5));     // 200 m of stream: ten reaches, not one union
+        Assert.Equal(3.0, WidthAt(0), 3);
+        Assert.Equal(1.5, WidthAt(40), 3);
+        Assert.Equal(4.0, WidthAt(80), 3);
+        Assert.Equal(3.0, WidthAt(160), 3);
+        Assert.DoesNotContain(brooks, b => Polygons.Contains(b.Ring, -75, 120));
+        var river = Assert.Single(water, w => w.Kind == "river");
+        Assert.InRange(river.Area, 1990, 2100);   // one 200 m x 10 m body with round ends
     }
 
     [Fact]
