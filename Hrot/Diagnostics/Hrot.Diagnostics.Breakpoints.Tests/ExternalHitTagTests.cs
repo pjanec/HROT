@@ -1,4 +1,5 @@
 using System;
+using Fdp.Toolkit.Combat.Components;
 using Fdp.Core;
 using Fdp.Toolkit.ReplayBrowser.Search;
 using Hrot.Diagnostics.Breakpoints;
@@ -10,8 +11,8 @@ namespace Hrot.Diagnostics.Breakpoints.Tests;
 // ---- Test-only component for ExternalHitTag tests (ComponentId 220) ---------
 
 /// <summary>Test component used in ExternalHitTag compound-predicate tests.</summary>
-[ComponentId(220)]
-internal struct HealthComponent { public int Value; }
+// ⭐ CE-16024 — the PRODUCTION Health, not a fixture. ⚠ 220 was GlobalComponentIds.AnimationChannel,
+//   a LIVE production id. The watched path is nameof(...), so it follows the type by itself.
 
 // =============================================================================
 // ExternalHitTagPredicateDto / OnExternalHit integration tests
@@ -43,9 +44,9 @@ public sealed class ExternalHitTagTests
 
     private Entity SpawnWithHealth(int value)
     {
-        _liveRepo.RegisterComponent<HealthComponent>();
+        _liveRepo.RegisterComponent<Health>();
         var entity = _liveRepo.CreateEntity();
-        _liveRepo.AddComponent(entity, new HealthComponent { Value = value });
+        _liveRepo.AddComponent(entity, new Health { Current = value });
         return entity;
     }
 
@@ -94,7 +95,7 @@ public sealed class ExternalHitTagTests
     {
         // Fresh manager to avoid hit-count interference
         var (mgr, liveRepo, _, _) = ManagerFactory.Create();
-        liveRepo.RegisterComponent<HealthComponent>();
+        liveRepo.RegisterComponent<Health>();
 
         Breakpoint? firedBp = null;
         mgr.OnBreakpointHit += (bp, _) => firedBp = bp;
@@ -107,8 +108,8 @@ public sealed class ExternalHitTagTests
                 new ExternalHitTagPredicateDto { Tag = "dmgTag" },
                 new PropertyMatchDto
                 {
-                    ComponentType = typeof(HealthComponent),
-                    PropertyPath  = nameof(HealthComponent.Value),
+                    ComponentType = typeof(Health),
+                    PropertyPath  = nameof(Health.Current),
                     Predicate     = new NumericPredicateDto { MinValue = 0, MaxValue = 0 },
                 },
             },
@@ -116,7 +117,7 @@ public sealed class ExternalHitTagTests
         mgr.AddBreakpoint(predicate);
 
         var entity = liveRepo.CreateEntity();
-        liveRepo.AddComponent(entity, new HealthComponent { Value = 0 });
+        liveRepo.AddComponent(entity, new Health { Current = 0 });
 
         mgr.OnExternalHit("dmgTag", entity);
 
@@ -132,7 +133,7 @@ public sealed class ExternalHitTagTests
     public void ExternalHitTag_InCompoundAnd_ValueNonZero_DoesNotFire()
     {
         var (mgr, liveRepo, _, _) = ManagerFactory.Create();
-        liveRepo.RegisterComponent<HealthComponent>();
+        liveRepo.RegisterComponent<Health>();
 
         Breakpoint? firedBp = null;
         mgr.OnBreakpointHit += (bp, _) => firedBp = bp;
@@ -145,8 +146,8 @@ public sealed class ExternalHitTagTests
                 new ExternalHitTagPredicateDto { Tag = "dmgTag" },
                 new PropertyMatchDto
                 {
-                    ComponentType = typeof(HealthComponent),
-                    PropertyPath  = nameof(HealthComponent.Value),
+                    ComponentType = typeof(Health),
+                    PropertyPath  = nameof(Health.Current),
                     Predicate     = new NumericPredicateDto { MinValue = 0, MaxValue = 0 },
                 },
             },
@@ -154,7 +155,7 @@ public sealed class ExternalHitTagTests
         mgr.AddBreakpoint(predicate);
 
         var entity = liveRepo.CreateEntity();
-        liveRepo.AddComponent(entity, new HealthComponent { Value = 5 });
+        liveRepo.AddComponent(entity, new Health { Current = 5 });
 
         mgr.OnExternalHit("dmgTag", entity);
 
