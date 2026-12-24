@@ -553,8 +553,10 @@ namespace Fdp.Toolkit.Motion
             var water = TerrainWater.Of(world);
             float z = water.LevelAt(world, new Vector2(at.X, at.Y));
             if (float.IsNaN(z)) z = at.Z;
-            // the route's end: the goal itself when the snapped end is within its cell
-            if (Vector2.Distance(points[^1], new Vector2(goal.X, goal.Y)) < TerrainWaterGrid.CellM) points[^1] = new Vector2(goal.X, goal.Y);
+            // the route's end: the goal itself when the snapped end is within its cell — ⭐ else NO route (found with sr-gun-run): a goal snapped up to three cells
+            //   away is a DIFFERENT point; the hull would "arrive" outside the cove it was sent into and its behaviour would read success. Unreachable stays loud.
+            if (Vector2.Distance(points[^1], new Vector2(goal.X, goal.Y)) >= TerrainWaterGrid.CellM) return null;
+            points[^1] = new Vector2(goal.X, goal.Y);
             // ⭐ the BOW's room at the end (found with the carrier): a long hull stopping at its point puts its bow half a length further along its last leg — the
             //   end comes back along that leg until the bow there lies on water deep enough for the draught (it stops short of the shallows, as a ship does)
             if (points.Count >= 2 && halfLengthM > 0f)
