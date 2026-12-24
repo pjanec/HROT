@@ -157,7 +157,8 @@ namespace Fdp.Toolkit.Navigation
         }
 
         /// <summary>⭐ <c>CE-3724</c> — the link kinds a MAN crosses on a <see cref="LinkTraversal"/> (a climb, a ladder); a Jump link is the animals', crossed inline (LT-11). The ONE test, for the walker and the crowd.</summary>
-        public static bool IsMansCrossing(TraversalKind kind) => kind == TraversalKind.Climb || kind == TraversalKind.Ladder || kind == TraversalKind.Lift;   // ⭐ CE-3616 — and a lift's ride
+        public static bool IsMansCrossing(TraversalKind kind) => kind == TraversalKind.Climb || kind == TraversalKind.Ladder || kind == TraversalKind.Lift   // ⭐ CE-3616 — and a lift's ride
+                                                               || kind == TraversalKind.OverSide;   // ⭐ CE-3826 — and a SHORE link's climb out / drop in (Swimmers R2): the boat-side crossing, up or down
 
         /// <summary>
         /// ⭐ <c>CE-3724</c> (LT-7) — ONE TICK of a crossing, the ONE rule for every mover that carries one (the walker, <c>CarKinematicsSystem</c>; a crowd agent, <see cref="Systems.OffMeshLinkDetectionSystem"/>):

@@ -5,6 +5,22 @@ related-designs:
 -->
 # DECISIONS — backend (newest at the top)
 
+## D3 (terrain's question) — should a VEHICLE ever cross a ford, and through which mechanism? · `2026-12-24` · ⏳ **OPEN — the user decides; nothing is blocked** (asked in `NOTE_Terrain_To_Backend_Sparse_Terrain_Seams.md`)
+
+| | |
+|---|---|
+| today | the vehicle layer has NO water (swimmer R3, built in CE-3824); amphibians are designed separately (Motion_Domains §5l, CE-3815: one mesh over ground + water, the water a priced area) |
+| ⭐ lean | **A — yes, a vehicle fords water no deeper than its TKB fording depth, only when ORDERED to ford** (the same `MaySwim` permission, read as "may enter water"), and as an AREA on the vehicle layer, not a link: the band's `ShallowArea` / `WadeArea` up to the type's depth, priced by its wading speed. Built WITH CE-3815 (the same water source and the same area machinery), not as a separate mechanism |
+| B | never — a truck takes a bridge or stays; only amphibians enter water |
+| what changes the lean | if fording vehicles are not wanted in any scenario yet, B costs nothing now and A stays the design for later |
+
+## CE-3826 — swimmer S-2: two calls · `2026-12-24` · ⏳ **TAKEN on the lean — say if either should change** (folded into DESIGN_Swimmers_On_The_Navmesh §1a)
+
+| # | the question | ⭐ lean taken | the alternative |
+|---|---|---|---|
+| ① | a swimmer IN the band's water is still spliced to the nearest bank (CE-3736) before planning — R7 retires that inside the band only in S-6. The S-2 scenario's swimmer was spliced to the quay's FOOT and stopped at the wall | **bring R7 forward for a START on the band's water mesh** (within 2 m, the water open): planned on the mesh, so the search picks the landing (a beach, or the quay's shore link). The bank leg stays outside the band, for a deck, for a vehicle; the END splice and S-6's rails (CE-3753's jeep, `KeepAboard`) stay S-6's | leave it to S-6: then S-2's links are reachable only by a swimmer who started on land |
+| ② | a man dropping in off a quay: is there a safe-drop limit to respect? | **none exists in the code** (searched: no safe-drop / fall-height constant; `WaterFallSystem` is a laid bridge's collapse) — the drop is capped by `ShoreLinks.MaxClimbM` 2.5 m, the same as the climb | add a fall-damage rule: out of S-2's scope |
+
 ## CE-3824 — swimmer S-1: four calls the build had to make · `2026-12-24` · ⏳ **TAKEN on the lean — say if any should change** (none blocks; each is folded into DESIGN_Swimmers_On_The_Navmesh §1a)
 
 | # | the question | ⭐ lean taken | the alternative |

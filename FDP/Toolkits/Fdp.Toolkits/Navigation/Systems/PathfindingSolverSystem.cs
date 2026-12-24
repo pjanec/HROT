@@ -275,7 +275,12 @@ namespace Fdp.Toolkit.Navigation.Systems
                 // ⭐ CE-3824 — a man standing on a DECK over the water plans as before the band existed: by the bank leg when his move may leave the deck, ⛔ never with the water open
                 //   (the band's surface lies a hand's breadth under a beached craft's deck: a start snapped onto it walked a man off the deck through its wall — nv-board-and-stand)
                 if (water.Contains(at) && OnDeckOverWater(water, start)) planMask = mask;
-                if (water.Contains(at) && StartsOverWater(in req, water, start)   // ⭐ CE-3824 T2 — a man IN the water, or on a deck he may leave; a vehicle only on a deck
+                // ⭐⭐ CE-3826 (Swimmers R2 / R7) — a swimmer ON the shore band's water (his start lies on the infantry mesh with the water open) is planned on the mesh — the search picks
+                //   his landing (a beach, or a quay by its shore link); the bank leg (CE-3736) stays for a start outside the band, a deck, a vehicle. 📐 Without it nv-quay-climb's swimmer was
+                //   spliced to the quay's foot and stopped at its wall.
+                bool onBand = planMask != mask && _navmesh.ProjectNear(start, OnBandSnapM, out var onMesh, planMask)
+                              && Vector2.Distance(new Vector2(onMesh.X, onMesh.Y), at) <= OnBandSnapM;
+                if (water.Contains(at) && !onBand && StartsOverWater(in req, water, start)   // ⭐ CE-3824 T2 — a man IN the water, or on a deck he may leave; a vehicle only on a deck
                     && _navmesh.ProjectNear(start, BankSearchM, out var outBank, mask)) { start = outBank; swimOut = true; }
                 // an END in the water: only a man walks / swims in (ordered to swim, or to board a boat) — a vehicle never drives into the water
                 if (NavLayerSelection.IsPerson((uint)req.NavLayerMask) && water.Contains(new Vector2(end.X, end.Y)) && _navmesh.ProjectNear(end, BankSearchM, out var inBank, mask)) { end = inBank; swimIn = true; }
@@ -328,6 +333,9 @@ namespace Fdp.Toolkit.Navigation.Systems
                 TileSequenceAtPlan   = backend == NavigationBackend.NavRoadGraph ? 0u : tileSequence,
             };
         }
+
+        /// <summary>⭐ CE-3826 — how near (m) a swimmer's start must lie to the band's water mesh for him to be planned on it (the design's <c>BandSnapM</c>, §8.2 ①).</summary>
+        public const float OnBandSnapM = 2f;
 
         /// <summary>⭐ CE-3824 — the step along a leg (m) at which <see cref="WaterLegs"/> looks for water.</summary>
         public const float WaterSampleM = 1f;
