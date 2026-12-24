@@ -47,3 +47,5 @@ designed change.
 
 ⭐ **Owner:** the embark seam is behaviours'; the form is ui's; the walk is mine. ⛔ **Not guessed, not built** — T8a ships 4/6 with A1
 marked, and this row waits.
+
+**DECIDED `2026-12-24` (user, via coordinator: *"let's use ui and tutorial lanes, ship is busy, drone is idle"* → *"ok"*): option A — *Put aboard…* on a unit embarks its MEN (R-4440). ⭐ Built by the DRONE lane ([handoff](HANDOFF_Coordinator_To_Drone_Squad_Put_Aboard.md)), not by tutorial — keep walking T10 / T11; re-walk T8a's take when drone's NOTE arrives.**
