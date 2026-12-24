@@ -1,11 +1,12 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-22
-build-state: STAGE D BUILT (terrain 2026-12-22, CE-3613…3618 — §7.6b AS BUILT; CE-3610 C6 open) · C5 slice 1 BUILT (2026-12-22, CE-3609 — a frame's doors, §7.5a AS BUILT) · STAGE A BUILT (backend, 2026-12-19, CE-3593…3600; §4.1 AS BUILT) · STAGE B BUILT (2026-12-20; B1 §3.1, B2 §6.1, B3 §6.2 AS BUILT; §8.1 the record for clients BUILT) · STAGE C BUILDING (C1 §7.1a, C2 §7.1b, C3 §7.2b, C4 §7.3a AS BUILT) · stages D–E DESIGN
+updated: 2026-12-24
+build-state: ⭐ §7.13 editor authoring READY-TO-BUILD (ui, 2026-12-24, CE-6621…6624) · STAGE D BUILT (terrain 2026-12-22, CE-3613…3618 — §7.6b AS BUILT; CE-3610 C6 open) · C5 slice 1 BUILT (2026-12-22, CE-3609 — a frame's doors, §7.5a AS BUILT) · STAGE A BUILT (backend, 2026-12-19, CE-3593…3600; §4.1 AS BUILT) · STAGE B BUILT (2026-12-20; B1 §3.1, B2 §6.1, B3 §6.2 AS BUILT; §8.1 the record for clients BUILT) · STAGE C BUILDING (C1 §7.1a, C2 §7.1b, C3 §7.2b, C4 §7.3a AS BUILT) · stages D–E DESIGN
 current-answer: ⭐ §7.6a stage D + §7.6b AS BUILT (terrain, the lifts and the train) · §0 (decisions) · §3 + §3.1 (the model, the tunnel as built) · §4 (the ground rule) · §6.1 (the side dugout as built — §6's heights are SUPERSEDED) · §7 (moving buildings and their riders) · §2a (the open points, measured) · §9 → the PLAN (stages, tasks, scenarios)
 stale-below: nothing yet
 known-conflict: ../../blueprints/batches/NOTE_Coordinator_To_Backend_Side_Dugout_Earth_Lid.md — leans to an EARTH LID (a slab over a carve) and asked that terrain holes wait for the user; the user decided for the ground exception (§0, R-3131), so the lid is rejected (§2)
 related-designs:
+  - ../../DESIGN_Add_Entity_Picker.md — OWNS the picker's groups and Map Graphics; §7.13 here adds the two cars to it and drops the cabin templates from Buildings
   - ../naval/DESIGN_Swimmers_On_The_Navmesh.md — OWNS how a swimmer finds his way round a vehicle in the water (slow hulls carved into the infantry mesh, a hull detour at sea)
   - ../vehicle-tactics/DESIGN_Vehicle_Collisions.md — OWNS a vehicle against a vehicle; generalises §7.10a's put-back (FrameContacts) to every HROT hull
   - ../airborne/DESIGN_Airborne_Insertion.md — §10 AB-7: a paratrooper stick leaves over the C-130's rear ramp
@@ -1147,6 +1148,92 @@ For a man ABOARD, rank 3 is his normal cover (he is already in the bus).
 deck by the deckhouse and stays — 📐 the gunwale and hull there hide him, so he does not go right behind the deckhouse).
 ⚠ Not covered: the reflex's prone crawl aboard is still a world `MoveTo` (re-planned in the frame by the solver, not re-aimed as she sails); a craft that does not opt into
 `pathsAboard` gives points but no path to them; the man ashore reaches an interior point only by the ramp (no frame path from outside).
+
+### 7.13 Authoring in the editor — a lift car, a train, its route and its couplings *(ui, `2026-12-24`; CE-6621…CE-6624; build-state: READY-TO-BUILD)*
+
+📌 **Found walking tutorial T17** (PLAN_Tutorials R7, `mb-lift-ride` / `mb-train`): stage D (§7.6a) built the cars, but an author could place
+neither — so the moving rooms existed only in hand-written scenarios. Mockup (R-4143): [`mockups/moving-rooms-editor.svg`](mockups/moving-rooms-editor.svg)
+(`scripts/gen-moving-rooms-editor-mockup.py`).
+
+**INVENTORY** (grep + the live editor; ⚠ the graph was not queried this session — coverage unchecked): the picker drops a type with no `TkbMasterDto`
+(`EntityTypeCatalog.Build`, `:81`) — `NedTkbCatalog.CarTemplate` adds none ⇒ **neither car is listed**; side-less obstacles are listed from
+`PlacementToolRegistry.Graphics` (the Ladder, CE-3723); a placed entity's birth extras are `MacroBirth` / `GameplayBirth` / `TerrainBirth` /
+`LadderBirth` / `PlayableBirth`, all called from `ScenarioSpawnAdapter.ArmPlacement`; Edit Shape (`VertexEditGizmo`) edits ANY `EditablePolyline` as
+offsets from the entity's origin — the same frame `TrackStops.Of` reads; the Unit form's relation rows are `FormList`s (`HrotForms`), and a reference
+to another entity is written as an attribute carrying its network id (`DeviceLink` → `FormAttributes.WriteDeviceRef`, the four routing tables);
+**nothing** in the editor reads or writes `TrackCoupling` (searched `Hrot/`, `FDP/`: only the mover and the registry). Searched `docs/` + `.dev/`
+for an editor intent for cars: none.
+
+| claim | code — how it IS | design basis |
+|---|---|---|
+| a car type is not in the picker | ✅ `EntityTypeCatalog.cs:81` (no master) · `NedTkbCatalog.cs:2753` | ⛔ none — §7.6a TR-1 says "a PLACED entity" and is silent on how |
+| the Buildings group offers the cabins | ✅ measured: search *lift* lists **Lift cabin** (a static 2 × 2 m box) | TR-1: the cabin is the type's `DeckLayout`, not a placed building |
+| a placed train car has no route ⇒ never moves | ✅ `TrackStops.Of`: `route == null` ⇒ no stops | TR-3: its route is its `EditablePolyline` |
+| the route edits with Edit Shape as it is | ✅ `VertexEditGizmo.cs:118-134` (relative + origin) = `Tracks.cs:183` (origin + route[i]) | TR-3 |
+| a car's Unit form shows soldier rows | ✅ measured: Aboard · Knows about · Commander · Carried by · Carries · Second man | CE-6592 ⑨: a non-actor shows no actor rows |
+
+```mermaid
+classDiagram
+  class PlacementToolRegistry { <<existing, ui>> +Graphics : Ladder, ⭐ Lift car, ⭐ Train car }
+  class EntityTypeCatalog { <<existing, ui>> +Build(tkb, …, terrain) ⭐ drops a pick a type wears as its DeckLayout }
+  class TrackBirth { <<NEW, ui>> +BornWith(tkb, type, rotation, components)$ +DefaultRouteM = 40 }
+  class ScenarioSpawnAdapter { <<existing, ui>> ArmPlacement : the point commit }
+  class HrotForms { <<existing, ui>> ⭐ Track section · Coupled behind FormList · actor rows hidden for a car }
+  class TrackCouplings { <<NEW, ui>> +CoupleBehind(w, car, front)$ refusal · +Uncouple(w, car)$ · +Describe(w, car)$ }
+  class FormAttributes { <<existing, FDP>> ⭐ WriteTrackCouple(ctx, networkId) }
+  class AttributeIds { <<existing, FDP>> ⭐ TrackCoupleTo }
+  class TrackCoupling { <<existing, FDP>> Leader · Behind }
+  class VertexEditGizmo { <<existing, ui>> Edit Shape }
+  ScenarioSpawnAdapter --> TrackBirth : a path car gets an EditablePolyline
+  VertexEditGizmo ..> TrackBirth : edits the route it gave
+  HrotForms --> TrackCouplings
+  TrackCouplings --> AttributeIds : Edits.Submit(Write)
+  TrackCouplings ..> TrackCoupling : Uncouple = EditOp.RemoveComponent
+  FormAttributes --> TrackCoupling : adds it on the owner, Behind measured there
+```
+*What the picture shows that prose hid: everything is an existing seam — the only new data path is ONE attribute, routed like `DeviceLink`; the
+route needs no new tool at all.*
+
+```mermaid
+sequenceDiagram
+  participant A as author
+  participant P as Add Entity (Map Graphics)
+  participant S as ScenarioSpawnAdapter
+  participant F as Unit form (Track)
+  participant O as owner node (FormAttributes)
+  A->>P: Train car ▸ Place on map (drag = heading)
+  P->>S: point commit
+  S->>S: TrackBirth.BornWith — EditablePolyline [(0,0), 40 m ahead]
+  A->>A: Edit Shape — drag station 2, add more
+  A->>P: Train car again, placed behind the first
+  A->>F: car 2 ▸ Couple behind… ▸ car 1
+  F->>F: TrackCouplings.CoupleBehind — refuse self / not a path car / a loop
+  F->>O: Edits.Submit(Write TrackCoupleTo = car 1's network id)
+  O->>O: add TrackCoupling { Leader = car 1, Behind = their distance now }
+```
+
+```mermaid
+graph TD
+  REG[PlacementToolRegistry.Graphics] -->|listed by| CAT[EntityTypeCatalog.Build]
+  CAT -->|Place on map| SPA[ScenarioSpawnAdapter.ArmPlacement — every host]
+  SPA --> TB[TrackBirth.BornWith]
+  FORM[HrotForms Unit form — drawn by the Details window each frame] --> TC[TrackCouplings]
+  TC -->|Edits.Submit| ROUTER[the edit router — owner applies]
+  ROUTER --> FA[FormAttributeInstaller → FormAttributes.WriteTrackCouple]
+  FA --> MOVER[TrackMotionSystem — reads TrackCoupling at run time, unchanged]
+```
+
+| decision | why | rejected |
+|---|---|---|
+| **TE-1** the cars are Map Graphics (point tool, side-less) | the ladder's precedent: a side-less obstacle; one list, one tool | a `TkbMasterDto` on the template — lists it with a side (a car is nobody's) |
+| **TE-2** a building template a TKB type wears as its `DeckLayout` is not offered in Buildings | one rule from the TKB; a cabin alone is never what an author means | a hand list of names (drifts) |
+| **TE-3** a PATH car is born with two stations: its origin and `DefaultRouteM` (40 m) along its heading; a lift gets nothing | TR-3's route, editable at once with the existing Edit Shape; a lift's stops are FOUND (TR-2) | a new route tool (a second polyline editor) |
+| **TE-4** *Couple behind…* on the TRAILING car names the car in front; `Behind` = their distance when coupled | WYSIWYG — the author places car 2 where it should ride; one attribute, the `DeviceLink` shape | typing the gap (a number nobody knows) |
+| **TE-5** refusals: itself · not a path car · a loop (the chain from the car in front reaches this car) · already coupled (Uncouple first) | the mover follows a chain of at most 4 (`TrackMotionSystem.cs:118`) | — |
+| **TE-6** a car (`Track`) shows the Track section and no actor rows | CE-6592 ⑨'s rule, one predicate | — |
+
+⏳ **Not here:** a lift car does not snap into a shaft (the template marks none — an author places it at the shaft's middle by eye, in 3-D); filed
+with the walk's P3 items.
 
 ## 8. On the wire and in the IG
 
