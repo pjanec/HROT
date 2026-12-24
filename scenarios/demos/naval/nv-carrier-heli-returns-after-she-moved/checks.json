@@ -8,15 +8,9 @@
    "order": {
     "who": "Carrier",
     "kind": "move",
-    "params": {
-     "target": [
-      1600.0,
-      220.0,
-      0
-     ],
-     "speed": 4,
-     "arrivalRadius": 20
-    }
+    "x": 1600.0,
+    "y": 220.0,
+    "speed": 4
    }
   },
   {
@@ -27,13 +21,13 @@
     "kind": "behavior",
     "behavior": "AirPlatformMove",
     "params": {
-     "target": [
+     "Location": [
       1900.0,
       220.0,
       150.0
      ],
-     "speed": 40,
-     "arrivalRadius": 40
+     "Speed": 30,
+     "ArrivalRadius": 40
     }
    }
   }
@@ -60,8 +54,8 @@
    "name": "(F2) it is back ABOARD her at the end, though her deck moved 350 m",
    "on": "aboard",
    "who": "Helo",
-   "carrier": "Carrier",
-   "atEnd": true
+   "atEnd": true,
+   "of": "Carrier"
   },
   {
    "name": "(F3) its model has put it down",
