@@ -193,7 +193,7 @@ namespace Hrot.Map.Definitions.Tkb
                 TerrainMobility.Tracked  => LocomotionClass.Tracked,
                 TerrainMobility.Infantry => LocomotionClass.Pedestrian,
                 _                        => LocomotionClass.Wheeled,
-            } });
+            }, FordingDepthM = VehicleFordingDepths.Of(tkbId) });   // ⭐ CE-3841 (VW-4) — the one fording table; 0 ⇒ the class default
             // Height stays out of VehicleParametersDto on purpose -- nothing on the
             // kinematics path consumes it (VehicleParams has no height field,
             // PhysicsCollider carries only Radius).  Its home is the render/collider

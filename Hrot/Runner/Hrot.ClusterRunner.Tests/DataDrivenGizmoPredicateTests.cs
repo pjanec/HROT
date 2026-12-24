@@ -24,8 +24,8 @@ namespace Hrot.ClusterRunner.Tests
 
     // ---- Test-only component (ID 248 - free range) -------------------------
 
-    [ComponentId(248)]
-    public struct D003FilterTestComp { public int Value; }
+    // ⭐ CE-16024 — the PRODUCTION SimTransform, not a fixture: a bare `new EntityRepository()`, no systems
+    //   registered, and this test filters on PRESENCE (the value is never read).
 
     // ---- Minimal mocks -----------------------------------------------------
 
@@ -60,7 +60,7 @@ namespace Hrot.ClusterRunner.Tests
 
         public D003MockGizmo? LastInstance => _instance;
 
-        public Type[] RequiredComponents => new[] { typeof(D003FilterTestComp) };
+        public Type[] RequiredComponents => new[] { typeof(SimTransform) };
         public IGizmoVisibilityPolicy VisibilityPolicy => AlwaysVisiblePolicy.Instance;
         public uint GizmoTypeId => 0xD003u;
 
@@ -89,7 +89,7 @@ namespace Hrot.ClusterRunner.Tests
         private static EntityRepository CreateRepo()
         {
             var repo = new EntityRepository();
-            repo.RegisterComponent<D003FilterTestComp>();
+            repo.RegisterComponent<SimTransform>();
             repo.RegisterEvent<ConstructionOrder>();
             repo.RegisterEvent<DestructionOrder>();
             return repo;
@@ -112,7 +112,7 @@ namespace Hrot.ClusterRunner.Tests
                 isSelectedPredicate: (_, _) => false);
 
             var entity = repo.CreateEntity();
-            repo.AddComponent(entity, new D003FilterTestComp { Value = 1 });
+            repo.AddComponent(entity, new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
 
             // Publish construction order and advance bus
             repo.Bus.Publish(new ConstructionOrder { Entity = entity });
@@ -143,7 +143,7 @@ namespace Hrot.ClusterRunner.Tests
                 isSelectedPredicate: (_, _) => true);
 
             var entity = repo.CreateEntity();
-            repo.AddComponent(entity, new D003FilterTestComp { Value = 1 });
+            repo.AddComponent(entity, new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
 
             repo.Bus.Publish(new ConstructionOrder { Entity = entity });
             repo.Bus.SwapBuffers();

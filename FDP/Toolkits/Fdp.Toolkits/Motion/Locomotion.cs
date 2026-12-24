@@ -28,6 +28,17 @@ namespace Fdp.Toolkit.Motion
     public struct Locomotion
     {
         public LocomotionClass Class;
+
+        /// <summary>⭐ <c>CE-3841</c> (VW-11a) — 1 when the running gear is tracks (class Tracked, or authored — an amphibian on tracks).</summary>
+        public byte Tracks;   // ⭐ beside the class: the struct packs to 12 bytes
+
+        /// <summary>⭐ <c>CE-3841</c> (DESIGN_Vehicles_In_Water VW-4) — the deepest water (m) the body fords unprepared (an amphibian: where it floats), the class default already
+        /// applied by the translator (<see cref="Locomotions.FordingDepthOf"/>). ⚠ CE-3841 grew this recorded struct: an older recording's Locomotion chunks are skipped in
+        /// playback (CE-4628, <c>SchemaValidator</c>) and the body's class is read from its <see cref="VehicleParams"/> preset there.</summary>
+        public float FordingDepthM;
+
+        /// <summary>⭐ <c>CE-3841</c> (VW-4) — speed afloat (m/s), the default applied; 0 for a body that does not float.</summary>
+        public float WaterSpeedMps;
     }
 
     /// <summary>⭐ CE-2168 — the class → domain rule, and a body's class read the one way.</summary>
@@ -43,6 +54,42 @@ namespace Fdp.Toolkit.Motion
             LocomotionClass.Surface => MotionDomain.Naval,
             _ => MotionDomain.None,
         };
+
+        /// <summary>⭐ <c>CE-3841</c> (DESIGN_Vehicles_In_Water VW-4) — the class defaults of an unauthored fording depth (m): a wheeled vehicle 0.3, a tracked one 1.0, an
+        /// amphibian floats from 1.1. ⭐ Design values (§4 ③) — a type's own figure is TKB data (<c>LocomotionDto.FordingDepthM</c>).</summary>
+        public const float WheeledFordingDepthM = 0.3f, TrackedFordingDepthM = 1.0f, AmphibiousFloatDepthM = 1.1f;
+
+        /// <summary>⭐ <c>CE-3841</c> (VW-4) — an amphibian's speed afloat when its type authors none (m/s).</summary>
+        public const float DefaultWaterSpeedMps = 2.0f;
+
+        /// <summary>⭐ <c>CE-3841</c> (VW-4) — the fording depth of a type: its authored figure (&gt; 0), else its class default; 0 for a class that never fords (a man, an aircraft, a boat).</summary>
+        public static float FordingDepthOf(LocomotionClass c, float authoredM) => authoredM > 0f ? authoredM : c switch
+        {
+            LocomotionClass.Wheeled => WheeledFordingDepthM,
+            LocomotionClass.Tracked => TrackedFordingDepthM,
+            LocomotionClass.Amphibious => AmphibiousFloatDepthM,
+            _ => 0f,
+        };
+
+        /// <summary>⭐ <c>CE-3841</c> (VW-4) — the speed afloat of a type: its authored figure (&gt; 0), else <see cref="DefaultWaterSpeedMps"/> for an amphibian; 0 for anything that does not float.</summary>
+        public static float WaterSpeedOf(LocomotionClass c, float authoredMps) => c != LocomotionClass.Amphibious ? 0f : authoredMps > 0f ? authoredMps : DefaultWaterSpeedMps;
+
+        /// <summary>⭐ <c>CE-3841</c> (VW-11a) — is the running gear tracks: class Tracked, or an authored <c>Tracks</c> (an amphibian on tracks).</summary>
+        public static bool TracksOf(LocomotionClass c, byte authored) => c == LocomotionClass.Tracked || authored != 0;
+
+        /// <summary>
+        /// ⭐ <c>CE-3841</c> (VW-4) — <b>the ONE "how deep may it ford"</b> (m) of a body on THIS node: its <see cref="Locomotion"/>'s stamped figure (every node — CE-3730: a split
+        /// cluster builds a path request where the body has no <see cref="VehicleParams"/>), else its class's default (<see cref="Of"/>). Allocation-free.
+        /// </summary>
+        public static float FordingDepthM(Fdp.ModuleHost.Abstractions.ISimulationView view, Entity e)
+        {
+            if (Has<Locomotion>(view, e))
+            {
+                ref readonly var l = ref view.GetComponentRO<Locomotion>(e);
+                if (l.FordingDepthM > 0f) return l.FordingDepthM;
+            }
+            return FordingDepthOf(Of(view, e), 0f);
+        }
 
         /// <summary>The ground class a <see cref="VehicleClass"/> preset implies (a type built before CE-2168).</summary>
         public static LocomotionClass FromVehicleClass(VehicleClass v) => v switch
