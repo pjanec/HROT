@@ -239,3 +239,16 @@ PASS (R1) NEVER touches the water · PASS (R2) stops ON her deck, not past her b
 259 m of deck.** Fixed with `BrakingOn`, her arrestor wire — **the change I built and REVERTED at §43**, where the revert was RIGHT because the aircraft was
 still landing 137 m past her bow and nothing could prove it. ⇒ **a fix can be unprovable until an earlier one lands.**
 ⭐ Five fixes on this row; four were invisible to every rail and **none** was found by reading code. The trace found every one.
+
+## `2026-12-24` — 🔴 CE-14030: a REGRESSION I introduced — an aircraft recovering onto a ship STOPS HER
+
+⚠ Found by re-running the carrier suite after CE-14029 — exactly why R-4277 says to run it.
+✅ `nv-carrier-jet-round-trip` · ✅ `nv-carrier-plane-recovers` (moored) · ✅ `nv-carrier-heli-ride` (**she sails 250 m** with a helicopter parked aboard)
+🔴 `nv-carrier-plane-recovers-underway`: every AIRCRAFT row passes — it recovers onto her and parks on a declared spot — but **F3 fails: she never steams.**
+Probes: her x is not even > 1260 from a start of 1250.
+⛔ NOT "framed ships cannot move" (the green control proves otherwise) · NOT an exception (clean log, full 10801 steps) · NOT the scenario (order intact).
+⇒ **The green control and the red case differ by ONE thing: the aircraft is running `ReturnToBase` onto her.**
+⭐ Suspects, all mine and all per-tick: **CE-14024 slice 2** (`RunwayOf` every tick → `DoorStates.Of` → a `FramePoses` build in the brain phase) · **CE-14025**
+(a `GetComponentRW` write to `HomeRunway` every tick) · **CE-14008** (`Repose` mutates the shared posed runway).
+⛔ Filed, not fixed: too long a session to start a new per-tick frame-table investigation, and four of my last five hypotheses on the neighbouring row were
+wrong. The next session gets a tight bisect target instead: three named commits, a green control and a red case differing by one behaviour.
