@@ -1899,3 +1899,40 @@ introduced"* into CE-14030 from one — ⭐ and both were wrong, both corrected 
 | ⭐⭐⭐ **a row that claims a TRIGGER names the command that reproduces it** | ⛔ if you cannot write that command, the row says *observed*, not *reproduced* |
 | ⭐⭐ **negative probes are worth recording** | ⭐ four ruled-out paths are most of the value here; ⛔ an un-narrowed bug invites the same four probes next time |
 | ⚠ **probe ② is interesting on its own** | ⭐ the scenario **passes with its terrain folder read-only** ⇒ whatever writes there is **not needed by a run**, which is a useful fence for whoever finds the culprit |
+
+## 55. ✅ CE-14011 BUILT — **WIND OVER THE DECK: her own motion makes her wind** *(`2026-12-24`, aero)*
+
+### 55.1 The rule
+
+🔒 **The apparent wind over a deck is the true wind MINUS her own velocity.** ⭐ `toward` is the direction the wind blows TOWARD, so a ship steaming
+**into** the wind moves against that vector and subtracting her velocity **lengthens** it — which is exactly what a carrier turning into the wind buys
+her aircraft. ⚠ Ashore the frame is null and the arithmetic is **bit-for-bit what it was**.
+
+### 55.2 ⭐ The blocker had already dissolved
+
+📌 The row was filed **HALF-BLOCKED**: *"the brain callers hold only thresholds from an EQS answer, which does not say whose frame they are."*
+⭐ **`CE-14024` removed that** — `Airfields.Resolve` finds the live runway, and its `Frame`, **from exactly those two endpoints**. ⇒ the fix needed no
+signature change and no new plumbing. ⚠ **Nobody re-checked the blocker when the thing that dissolved it was built**; it was found only by reading the
+row against today's code.
+
+### 55.3 ⭐⭐ Two entry points, ONE rule — and `R-2084` decided the shape
+
+| caller | entry | why |
+|---|---|---|
+| ⭐ the **motion node**, EVERY FRAME | `IntoWind(world, TerrainRunway r, …)` | 🔴 it **already held `r`** and threw it away to pass two points — ⛔ making it pay `Resolve`'s table walk per frame would have been an allocation-free but needless hot-path cost |
+| ⭐ the **brain**, at brain cadence | `IntoWind(world, a, b, …)` | it holds only an EQS answer's two points, and already resolves nearby |
+| ⭐ both | `IntoWindOver(world, a, b, frame, …)` | **the single rule**; ⛔ no second implementation (CLAUDE.md: one implementation per concept) |
+
+### 55.4 Gates
+
+```
+RunwayProcedureTests + the 11 neighbouring land classes   195 / 195   (0 build errors)
+RunwayClaimsTests                                          12 / 12
+nv-carrier-jet-launch                                      PASS
+nv-carrier-heli-launch                                     PASS
+🔴 red-proof: drop the SimVelocity term ⇒ ACarriersOwnMotion_MakesHerWind RED (1 failed), the ashore rail still green — correctly, it has no frame
+```
+
+⚠ **A trap caught in the act:** the first run printed **`Failed: 0, Passed: 21`** with **12 build errors** — the weather's fixed-size buffers need `unsafe`,
+the test assembly never rebuilt, and the STALE BINARY reported a green. ⇒ ⭐ **printing the error count beside every test count is what caught it**, exactly as
+CLAUDE.md's first stale-binary trap says.
