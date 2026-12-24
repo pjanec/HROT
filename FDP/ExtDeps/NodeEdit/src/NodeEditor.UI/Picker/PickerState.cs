@@ -84,6 +84,14 @@ internal sealed class PickerState
     /// <summary>Target open state for <see cref="PendingToggleFolderPath"/>.</summary>
     public bool PendingToggleOpen;
 
+    /// <summary>
+    /// ⭐⭐ CE-18014 (docs/DESIGN_Simulated_User_Input.md §7.2a) — the GRID layout's tiles as last drawn: the entry id and its rectangle.
+    /// <para>📌 Why: a tile is <c>PushID(entry.Id)</c> + <c>InvisibleButton("##tile")</c>, and a nav activation does not SELECT it
+    /// (measured: activating <c>…/8802/##tile</c> resolved and left the choice on another entry) ⇒ a walker must CLICK it, and could not
+    /// because nothing said where it is. ⛔ Reused per frame: no allocation in the steady state.</para>
+    /// </summary>
+    public readonly List<(string Id, System.Numerics.Vector4 Rect)> TileRects = new();
+
     /// <summary>Per-frame visual row list built by TreeLayout in render order (DFS).</summary>
     public List<TreeRow> VisualRows = new();
 

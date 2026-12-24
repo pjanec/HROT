@@ -126,6 +126,7 @@ internal static class GridLayout
 
     private static void DrawTiles(PickerState state, IPickerRenderContext ctx, PickerGroupSidebar groups)
     {
+        state.TileRects.Clear();   // ⭐ CE-18014 — rebuilt from the tiles actually submitted this frame
         bool searching = Searching(state);
         float tileW = state.TileWidth;
         float thumbH = MathF.Round(tileW * ThumbAspect);
@@ -171,6 +172,12 @@ internal static class GridLayout
         var pos = ImGui.GetCursorScreenPos();
         var size = new Vector2(tileW, tileH);
         bool clicked = ImGui.InvisibleButton("##tile", size);
+        // ⭐⭐ CE-18014 — WHERE the tile is, so an agent can click it as a person does (a nav activation does not select it).
+        {
+            var tileRectMin = ImGui.GetItemRectMin();
+            var tileRectMax = ImGui.GetItemRectMax();
+            state.TileRects.Add((entry.Id, new Vector4(tileRectMin.X, tileRectMin.Y, tileRectMax.X, tileRectMax.Y)));
+        }
         bool hovered = ImGui.IsItemHovered();
         bool selected = state.SelectedFilteredIndices.Contains(i);
         bool focused = state.KeyboardFocusIndex == i;

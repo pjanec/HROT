@@ -52,7 +52,7 @@ public static class AssetPickerPanel
                 b.Rect.X, b.Rect.Y, b.Rect.Z, b.Rect.W));
         var choice = pickers.CurrentChoice();
         var listed = new List<AssetPickerEntry>();
-        foreach (var e in pickers.ListedEntries()) listed.Add(new AssetPickerEntry(e.Id, e.Name));
+        foreach (var e in pickers.ListedEntries()) listed.Add(new AssetPickerEntry(e.Id, e.Name, e.Rect.X, e.Rect.Y, e.Rect.Z, e.Rect.W));
         PanelSnapshot.Register(new AssetPickerPanelViewModel(
             PanelIdLiteral, PanelKindLiteral, true, name, pickers.OpenTitle, pickers.ListedCount, pickers.ShowHidden, rows, buttons,
             choice?.Id, choice?.Name, pickers.FocusedRow, pickers.SearchText, pickers.LayoutName, listed));
@@ -131,4 +131,10 @@ public sealed record AssetPickerPanelViewModel(
 public readonly record struct AssetPickerButton(string Label, string ActivateLabel, bool Enabled, float X, float Y, float X2, float Y2);
 
 /// <summary>⭐ CE-18014 — one entry the picker's filter lists: its id and the name a person reads.</summary>
-public readonly record struct AssetPickerEntry(string Id, string Name);
+/// <param name="Id">The entry's stable id — also its tile's <c>PushID</c> scope.</param>
+/// <param name="Name">What a person reads.</param>
+/// <param name="X">⭐ CE-18014 — the GRID tile's rectangle, or 0 when the layout draws no tile (the Tree publishes its own rows).</param>
+/// <param name="Y">Top edge.</param>
+/// <param name="X2">Right edge.</param>
+/// <param name="Y2">Bottom edge.</param>
+public readonly record struct AssetPickerEntry(string Id, string Name, float X, float Y, float X2, float Y2);

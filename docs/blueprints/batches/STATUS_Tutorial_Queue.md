@@ -46,25 +46,23 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 
 ⭐⭐ **Lead for editor question ① (*where does Put aboard live?*): the map's right-click menu carries `Embark…`.** ⚠ **Not yet an answer** — it was measured on a TERRAIN object (the entity at that point has `TerrainObjectKey` / `DoorState` / `ScenarioIgnoreTag`), not on a carrier or a squad, and **every item read `enabled: true` on it**, `Embark…` included. ⛔ Two things to settle before this goes in a tutorial: whether `Embark…` is offered on the SQUAD or on the CARRIER, and whether a terrain door should really offer *Embark…*, *Rotate* and *Add rule about this unit…* at all (a candidate defect, ⛔ not filed until measured on a real unit).
 
-## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24` 06:1x)*
+## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24` 07:0x)*
 
 **T8a — questions ①②③④ ALL ANSWERED and written up.** Build, UI only: scenario · carrier + squad **with nine men** · **squad ABOARD**.
-⏳ Remaining for the key: the route with its *Hold: Unload* stop, the squad's order, the carrier's withdrawal leg, Preview, `checks.json` + golden.
+⭐ The harness (`/tmp/claude-0/s/102689367994/scratchpad/walk-setup.sh`) rebuilds ALL of that in one command.
 
-**CE-18014 part 1 BUILT** (`e6b190a7`): a picker publishes `searchText`, `layout` and **`listed`** (every entry, any layout), and
-`/ui/imgui/type` takes **`replace:true`**. ⇒ the *Add Map Graphic* picker's 12 entries are visible and **Route = id 8802** (the TKB type the
-shipped route entity carries).
+**CE-18014 COMPLETE** (`aadbfbae`): a picker publishes `searchText`, `layout`, **`listed`** (every entry, any layout, with its id) and —
+new — each **GRID tile's RECT**; `/ui/imgui/type` takes `replace:true`. ⇒ Route's tile is 436,424–596,554 and clicking it chooses Route.
 
-⛔ **ONE STEP LEFT on the route, and it is a known shape: CE-18014 part 2** — a GRID TILE has no published rect, and
-`activate {segments:[window,"8802","##tile"]}` resolves and selects nothing, exactly as the tree's `##sel` did before CE-18004.
-⚠ The picker's search is FUZZY (`Route` matches 11 of 12), so filtering cannot stand in for selecting.
-⭐ **The fix is the one already proven twice:** publish the grid tiles' rects as `GridLayout` draws them (it already does
-`PushID(entry.Id)` + `InvisibleButton("##tile")`, and `KitProbe` is the precedent for recording a rect), then click.
+⛔ **NEXT AND LAST on the route: CE-18015 — *Place on map* for a Route places nothing.** Three map clicks after it leave no route entity,
+the picker closed, the spawner silent and `/ui/probe` empty ⇒ **nothing was armed**, so a POLYLINE wants a different gesture than a
+single-point entity. ⭐ **Settle it by READING** (the habit that paid all night): `ScenarioToolRegistrations.cs:108` (the *Edit Route* tool,
+`ShowOnToolbar: true`), `EditablePolyline` and `VertexEditGizmo` — then drive what they ask for. ⛔ Do not guess the gesture.
 
-**Owed rails:** CE-18004 rects, CE-18012 probe, CE-18014 — all need the frame harness.
+**Owed rails:** CE-18004 rects · CE-18012 probe · CE-18014 — all need the frame harness.
 
-**NEXT:** ① CE-18014 part 2 (grid tile rects) · ② walk the route recipe (§ the 04:4x entry) · ③ the squad's order + withdrawal leg ·
-④ Preview, then the key · ⑤ the owed rails · ⑥ B2 (M2).
+**AFTER the route:** the squad's order · the carrier's withdrawal leg (a second *Move*, CE-18011) · Preview · the key (`checks.json` +
+golden + `scenario-regression.sh`) · the owed rails · then B2 (M2).
 
 ## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
 

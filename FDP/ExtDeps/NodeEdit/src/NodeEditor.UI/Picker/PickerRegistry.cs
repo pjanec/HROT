@@ -175,7 +175,7 @@ public sealed class PickerRegistry : IPickerRegistry
     public string LayoutName => _window.LayoutName;
 
     /// <summary>⭐ CE-18014 — the entries the current filter lists, whatever the layout.</summary>
-    public IReadOnlyList<(string Id, string Name)> ListedEntries() => _window.ListedEntries();
+    public IReadOnlyList<(string Id, string Name, System.Numerics.Vector4 Rect)> ListedEntries() => _window.ListedEntries();
 
     /// <summary>⭐ CE-18004 — the open picker's footer buttons as last drawn (label, full ImGui label, enabled, rect); empty when closed.</summary>
     public IReadOnlyList<PickerWindow.PickerButton> Buttons() => _window.Buttons();
