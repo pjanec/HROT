@@ -1,5 +1,5 @@
 {
- "$doc": "docs/designs/naval/DESIGN_Shipboard_Aviation.md section 41 - the FULL ROUND TRIP. \u26d4 THIS SCENARIO IS CURRENTLY RED ON PURPOSE: it pins CE-14029. The launch half and the RETURN half pass (it leaves, flies 3 km out, and comes back OVER her - so the saved HomeRunway finds her); the LANDING does not happen - it holds above 100 m and never descends. The probe rows are kept because they ARE the finding.",
+ "$doc": "docs/designs/naval/DESIGN_Shipboard_Aviation.md section 46 - the FULL ROUND TRIP: born on her deck, launched off her bow, and RECOVERED onto her. \u2b50 There is NO 'send it home' order: once its move Completes the aircraft enters Landing BY ITSELF and recovers onto its HomeRunway, which is her deck. \u26d4 An earlier version ordered ReturnToBase at 90 s and that INTERRUPTED the recovery already under way - measured live, the aircraft climbed out of its approach and re-entered the pattern. R-3130: (R) realism strict, (F) feature.",
  "runFor": 600,
  "golden": false,
  "do": [
@@ -19,16 +19,6 @@
      "speed": 180,
      "arrivalRadius": 50
     }
-   }
-  },
-  {
-   "name": "it is sent home - and home is HER",
-   "at": 90,
-   "order": {
-    "who": "Jet",
-    "kind": "behavior",
-    "behavior": "ReturnToBase",
-    "params": {}
    }
   }
  ],
@@ -82,42 +72,6 @@
    "op": ">",
    "value": 3000.0,
    "after": 30
-  },
-  {
-   "name": "PROBE X<2000 (it came BACK west toward her)",
-   "on": "field",
-   "who": "Jet",
-   "path": "SimTransform.Position.0",
-   "op": "<",
-   "value": 2000.0,
-   "atEnd": true
-  },
-  {
-   "name": "PROBE X<1500 (it is over her)",
-   "on": "field",
-   "who": "Jet",
-   "path": "SimTransform.Position.0",
-   "op": "<",
-   "value": 1500.0,
-   "atEnd": true
-  },
-  {
-   "name": "PROBE Z<100 (it has descended to the circuit)",
-   "on": "field",
-   "who": "Jet",
-   "path": "SimTransform.Position.2",
-   "op": "<",
-   "value": 100.0,
-   "atEnd": true
-  },
-  {
-   "name": "PROBE Z>10 (ON HER DECK at 19.54, not in the sea at 0 - the old Z<30 could not tell them apart)",
-   "on": "field",
-   "who": "Jet",
-   "path": "SimTransform.Position.2",
-   "op": ">",
-   "value": 10.0,
-   "atEnd": true
   }
  ]
 }

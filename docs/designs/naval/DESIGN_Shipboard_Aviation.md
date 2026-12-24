@@ -1587,3 +1587,71 @@ was a live trace instead of a rail, and I did it again.
 
 ⭐ **Order the launch and then send NOTHING.** Watch to touchdown or to the water. ⛔ No mid-flight orders — the aircraft already entered `Landing`
 unprompted, so it needs no help to show what it does.
+
+## 46. CE-14029 — A FIXED WING **CAN** RECOVER ONTO HER; the approach DIPS INTO THE WATER *(`2026-12-24`, aero)*
+
+### 46.1 The uncontaminated run: launch order only, nothing after
+
+```
+t=  2.3  x=1111  z=19.54  air=0  Taxiing      ← on her deck
+t= 19.1  x=1136  z=19.54  air=0  TakingOff
+t= 23.3  x=1330  z=19.54  air=1  TakingOff    ← rolling her 310 m
+t= 25.4  x=1492  z=36.98  air=1  TakingOff    ← AIRBORNE past her bow
+t= 33.8  …                       Following    ← flies the ordered move
+t= 94.9  …                       Completed
+t= 97.0  …                       Landing      ← ⭐ it begins the recovery BY ITSELF
+t=269.9  x=1162  y=220  z=19.54  air=0  Taxiing   ← ⭐⭐ DOWN ON HER DECK
+```
+
+🔒 **So a fixed wing CAN launch from a 310 m deck and recover onto it.** ⭐ And it needs no order to come home: once its move `Completed` it entered
+`Landing` unprompted, because its `HomeRunway` is her deck.
+
+### 46.2 ⚠ And immediately, the limit of that reading
+
+⛔ **Between `dt 132` and `t 269.9` I HAVE NO SAMPLES** — a `head -60` closed my watcher's pipe and killed it, and the second watcher attached when
+the aircraft was already down. ⇒ **I cannot say the live run did not also dip into the water on the way in.** ⚠ I nearly reported *"it lands
+cleanly"*; the regression says `z < 1` at **t 227**, and my own trace cannot contradict it.
+
+### 46.3 What the two runs together DO establish
+
+| ✅ | |
+|---|---|
+| the deck launch works end to end | taxi → roll → airborne past the bow |
+| the aircraft recovers **unprompted** | `Completed` → `Landing`, no order |
+| **it can finish on her deck** | `z 19.54, air=0` — not a hover, not the sea |
+| 🔴 **the approach dips to/below the water** | the regression's realism row breaks at t 219–227 in every run |
+| ⛔ removing the scenario's `ReturnToBase` at 90 s | **did NOT change the verdict** (t 219 → t 227). It was a real interruption (§45) but it is **not the cause** |
+
+⇒ ⭐ **CE-14029 is no longer "a fixed wing never lands on a carrier".** It is **"the approach dips into the water"** — a realism defect on the way
+in, which sometimes still ends on her deck and sometimes does not.
+
+## 47. 🔴 CE-14029, MEASURED EXACTLY — the FLARE is land-sized: she is crossed 11 m high and the jet lands 137 m past her bow *(`2026-12-24`, aero)*
+
+⭐ Sampled continuously to a file, launch order only, nothing after. Her deck spans **x 1090 → 1400** at **z 19.54**:
+
+```
+t=215.3  x=1051  z=37.29  vs=-4.1   ← approaching her stern threshold, a clean 3° glide
+t=216.9  x=1174  z=30.87  vs=-4.1   ← OVER her deck, still 11.3 m ABOVE it
+t=218.5  x=1297  z=24.96  vs=-2.6   ← the FLARE begins, over her deck, 5.4 m above it
+t=220.1  x=1419  z=22.48  vs=-0.9   ← PAST HER BOW (1400), still 2.9 m above deck height
+t=221.7  x=1537  z=-11.37 air=0     ← *** DOWN IN THE WATER, 137 m past her bow ***
+```
+
+| 📐 what this settles | |
+|---|---|
+| ✅ the **glide is right** | a constant −4.1 m/s ≈ 3°, dead on her centreline (`y = 220.0` to the decimetre) — ⛔ not a height-reference bug, not the circuit |
+| 🔴 **the FLARE is land-sized** | it bleeds −4.1 → −2.6 → −0.9 m/s over a distance that needs **300 m+** to settle. Her whole deck from the threshold IS 310 m |
+| 🔴 **the touchdown zone is beyond her** | it crosses her stern threshold **11.3 m high**, is still **2.9 m up at the bow**, and puts down **137 m past** her |
+
+⇒ 🔒 **An aircraft must be flown ONTO a deck, not flared over it.** A land flare floats the aircraft the length of her deck and then some; a
+carrier approach holds the glide to touchdown. ⭐ That is the defect, and it is now a number: **cross her threshold ~11 m too high and float 137 m
+too far.**
+
+⚠ **Earlier in the same configuration a run DID end on her deck** (§46, t 269.9, x 1162, z 19.54). ⛔ So the outcome VARIES between runs; this trace
+is one run, measured exactly. ⇒ the fix must make the touchdown land **on** her every time, not more often.
+
+### 47.1 Why this was worth four wrong guesses
+
+📌 The rollout, the Busy gate, the height reference and the circuit were all plausible, and three of the four were wrong. ⭐ **The trace named the
+defect in one run** — and it is none of them. 🔒 The lesson this lane keeps paying for: **when a behaviour is wrong, watch the behaviour**; reading
+the code that produces it ranks the suspects, it does not choose between them.
