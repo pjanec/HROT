@@ -46,26 +46,26 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 
 ⭐⭐ **Lead for editor question ① (*where does Put aboard live?*): the map's right-click menu carries `Embark…`.** ⚠ **Not yet an answer** — it was measured on a TERRAIN object (the entity at that point has `TerrainObjectKey` / `DoorState` / `ScenarioIgnoreTag`), not on a carrier or a squad, and **every item read `enabled: true` on it**, `Embark…` included. ⛔ Two things to settle before this goes in a tutorial: whether `Embark…` is offered on the SQUAD or on the CARRIER, and whether a terrain door should really offer *Embark…*, *Rotate* and *Add rule about this unit…* at all (a candidate defect, ⛔ not filed until measured on a real unit).
 
-## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24` 17:0x)*
+## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24`, after "ok go ahead")*
 
-⭐⭐⭐ **THE BLOCKER IS GONE. `HOLD = Unload` was set through the UI** — and the cause was not the combo at all: **the Waypoint Editor
-window opened ONE ROW TALL** (CE-18018), so *Kind*, *Height* and **Hold** were CLIPPED. A clipped ImGui item keeps its rectangle but does
-not hit-test, which is why a walker saw four controls and could touch one — ⚠ **and a person saw only *Target Speed***.
-⭐ Fixed with a first-use size **and a minimum size** (the first-use size alone lost to the saved layout).
+**T8a, UI only, ALL rebuilt by ONE command** (`walk-setup.sh`): scenario · carrier · squad **with nine men** · **aboard** · **the route** (1519).
 
-🔴 **NEW P1, found on the way: CE-18019 — while *Edit Route* is armed, a click in the waypoint editor MOVES the waypoint.** Measured twice:
-(652,200) → (-214.7,625.1) → (-214.7,652.7), and the `Hold` just set is lost with it. ⛔ **Silent data loss for a person.** The guard exists
-(`DebugGizmoLayer.cs:151` computes `WantCaptureMouse`); why an armed gizmo's DRAG bypasses it needs a design + rails — ⛔ not a blind patch
-to shared input routing.
+⭐ **Decided with coordinator (their steer + CE-18019): T8a does NOT use the route's `Hold: Unload`** — every Hold edit displaces the waypoint
+it edits. Take 1.9 is ⏳ re-shoot. ⇒ the drop is taught by **the carrier's Move + the squad's own next order**.
 
-**T8a — ALL rebuilt by one command** (`walk-setup.sh`): scenario · carrier · squad **with nine men** · **aboard** · **the route** (1519).
-⚠ My probing left waypoint 0 displaced (CE-18019) ⇒ **re-run the harness for a clean route before authoring the key.**
+⛔⛔ **BUT the squad's order cannot be authored yet — and `Disembark` is not the answer:** 📐 the squad's map menu has **no order items at all**
+(Planning mode), `/orders?entityId=1509` offers only **Attack · BreakContact · Defend · Hold · Move**, and **`SquadDismount` is a COMMANDER's
+order to a unit member, not a player order** (R-272: *"a unit never boards — its soldiers do"*). ⇒ the path is **Details ▸ Orders ▸ Add**, which
+is **CE-18020**.
 
-**NEXT:** ① set Hold=Unload on a CLEAN route (the gesture is proven; mind CE-18019) · ② the squad's order · ③ the carrier joined to the route
-(`FollowRoute` + `routeEntityId`) · ④ the withdrawal leg · ⑤ Preview · ⑥ the key (`checks.json` + golden + `scenario-regression.sh`) ·
-⑦ the owed rails (CE-18004, CE-18012, CE-18014, CE-18018) · ⑧ then B2 (M2).
+**CE-18020 part 1 is BUILT and paid at once:** `/ui/probe` now ages every slot (`frame`, `ageFrames`, `currentFrame`), because `KitProbe` never
+cleared one. 📐 A fresh editor lists **no slots**; after *Details ▸ Orders* it reads `list.add` **age 0** beside `entityField.chip` **age 71**.
+⇒ the chip I had been clicking for an hour was a LEFTOVER. ⏳ **Still open:** the genuinely-fresh `list.add` opens no popup ⇒ staleness is ruled
+out; the remaining candidate is **the CE-18018 shape** (drawn, but the click does not reach it).
 
-⚠ **Gates:** `TheWaypointFormIsDrivableTests` 1/1 under `xvfb-run`, **ALONE**; `ImGuiElementsTests` + `EntityAuthoringPackTests` 25/25.
+⭐ **NEXT:** ① give `scenario_details` the same MINIMUM-SIZE treatment as CE-18018 and re-measure the Add chip · ② if it opens: the squad's *Move*,
+the carrier's *Move* to the drop point, the withdrawal leg · ③ Preview · ④ the key · ⑤ the owed rails · ⑥ B2 (M2).
+⚠ **New in my queue from coordinator: T16 *Fighting aboard* (CE-13180), reserve R6 — AFTER T11.**
 
 ## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
 
