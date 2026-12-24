@@ -412,5 +412,200 @@ namespace Fdp.Toolkits.Tests.Navigation.Recast
             Assert.Equal(fresh.LastKeys.Count, factory.LastKeys.Count);
             foreach (var (k, v) in fresh.LastKeys) Assert.Equal(v, factory.LastKeys[k]);
         }
+
+        // ── ⭐⭐ CE-3829 (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R5, §4 ①) — THE HULL CARVE ──────────────────────────────────────────────────────────
+
+        /// <summary>A landing craft's shell in the river: 16 m long (y), 6 m wide (x), centred at <paramref name="c"/> — the port and starboard walls and the stern; the BOW (north) open,
+        /// as a template's shell is (its ramp is an opening, not a piece).</summary>
+        private static HullCut[] Lcm(Vector2 c, int hull = 7) => new[]
+        {
+            Piece(hull, c.X - 3f, c.Y - 8f, c.X - 2.6f, c.Y + 8f),   // port
+            Piece(hull, c.X + 2.6f, c.Y - 8f, c.X + 3f, c.Y + 8f),   // starboard
+            Piece(hull, c.X - 3f, c.Y - 8f, c.X + 3f, c.Y - 7.6f),   // stern
+        };
+
+        private static HullCut Piece(int hull, float x0, float y0, float x1, float y1)
+            => new(hull, new[] { new Vector2(x0, y0), new Vector2(x1, y0), new Vector2(x1, y1), new Vector2(x0, y1) }, -3f, 2f);
+
+        private static RecastNavmeshFactory Carver() => new() { TileCache = null, Layers = NavLayerMask.Infantry | NavLayerMask.Vehicle, NavalDraughtM = 0f, ShipDraughtM = 0f };
+
+        // does the path cross a piece (its own box: the mesh keeps him the pad from it, to a cell)?
+        private static bool ThroughAPiece(Span<NavWaypoint> wp, int n, HullCut[] pieces, float grow = 0f)
+        {
+            for (int i = 0; i + 1 < n; i++)
+                foreach (var p in pieces)
+                {
+                    var mn = new Vector2(float.MaxValue); var mx = new Vector2(float.MinValue);
+                    foreach (var v in p.Footprint) { mn = Vector2.Min(mn, v); mx = Vector2.Max(mx, v); }
+                    if (SegmentHitsBox(new Vector2(wp[i].Position.X, wp[i].Position.Y), new Vector2(wp[i + 1].Position.X, wp[i + 1].Position.Y), mn - new Vector2(grow), mx + new Vector2(grow))) return true;
+                }
+            return false;
+        }
+
+        private static bool SegmentHitsBox(Vector2 a, Vector2 b, Vector2 mn, Vector2 mx)
+        {
+            float t0 = 0f, t1 = 1f; var d = b - a;
+            for (int ax = 0; ax < 2; ax++)
+            {
+                float o = ax == 0 ? a.X : a.Y, dd = ax == 0 ? d.X : d.Y, lo = ax == 0 ? mn.X : mn.Y, hi = ax == 0 ? mx.X : mx.Y;
+                if (MathF.Abs(dd) < 1e-9f) { if (o < lo || o > hi) return false; continue; }
+                float ta = (lo - o) / dd, tb = (hi - o) / dd;
+                t0 = MathF.Max(t0, MathF.Min(ta, tb)); t1 = MathF.Min(t1, MathF.Max(ta, tb));
+                if (t0 > t1) return false;
+            }
+            return true;
+        }
+
+        // every byte a query reads or AddTile writes, of every tile of the infantry mesh
+        private static ulong MeshHash(DotRecastNavmeshProvider nav)
+        {
+            Assert.True(nav.TryGetNavMesh(NavLayerMask.Infantry, out var mesh));
+            ulong h = 1469598103934665603UL;
+            void Mix(long v) { h ^= (ulong)v; h *= 1099511628211UL; }
+            for (int t = 0; t < mesh!.GetMaxTiles(); t++)
+            {
+                var tile = mesh.GetTile(t);
+                if (tile?.data?.header == null) continue;
+                var d = tile.data;
+                Mix(d.header.x); Mix(d.header.y); Mix(d.header.polyCount);
+                foreach (float f in d.verts) Mix(BitConverter.SingleToInt32Bits(f));
+                foreach (var p in d.polys) { Mix(p.firstLink); Mix(p.flags); Mix(p.areaAndtype); Mix(p.vertCount); foreach (int v in p.verts) Mix(v); foreach (int v in p.neis) Mix(v); }
+                if (d.offMeshCons != null) foreach (var c in d.offMeshCons) foreach (var q in c.pos) { Mix(BitConverter.SingleToInt32Bits(q.X)); Mix(BitConverter.SingleToInt32Bits(q.Y)); Mix(BitConverter.SingleToInt32Bits(q.Z)); }
+                if (tile.links != null) foreach (var l in tile.links) if (l != null) { Mix(l.refs); Mix(l.next); Mix(l.edge); Mix(l.side); }
+            }
+            return h;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3829</c> (R5) — A SWIMMER GOES ROUND A CARVED LANDING CRAFT TO ITS RAMP, AND ABOARD: behind the stern, sent into the craft's well (in by the open bow), he is planned
+        /// straight through the stern on the uncut mesh; on the carved one his path crosses no piece and ends in the well. Sent to a point ON the starboard wall (a ladder), the query boards
+        /// THAT hull (its cut opens for it alone) and arrives, still never through the stern or the port wall. The carve touches only the infantry layer (the vehicle mesh is the same object).
+        /// 🔴 Red-proofs: the hull volumes not handed to the bake ⇒ straight through; the boarding probe dropped from the provider ⇒ the wall goal unreachable.
+        /// </summary>
+        [Fact]
+        public void CE3829_ASwimmerGoesRoundACarvedLcm_ToItsRamp_AndAboard()
+        {
+            var (world, nav) = River();
+            var lcm = Lcm(new Vector2(0f, 100f));
+            var from = new Vector3(0f, 85f, -0.15f); var well = new Vector3(0f, 100f, -0.15f);
+            Span<NavWaypoint> wp = stackalloc NavWaypoint[64];
+            int n0 = nav.PlanPath(from, well, wp, Swimmer);
+            Assert.True(n0 >= 2 && ThroughAPiece(wp, n0, lcm), "uncut, he is planned through the stern");
+
+            var carved = Assert.IsType<DotRecastNavmeshProvider>(Carver().Carve(nav, world, lcm, Array.Empty<HullCut>(), out var st));
+            _out?.WriteLine($"CE-3829 river: rebaked {st.TilesRebaked}, copied {st.TilesCopied}, {st.TotalMs} ms; hull polys {carved.HullPolyCount(NavLayerMask.Infantry)}");
+            Assert.True(carved.HullPolyCount(NavLayerMask.Infantry) > 0, "the pieces are hull polygons");
+            int n = carved.PlanPath(from, well, wp, Swimmer);
+            Assert.True(n >= 2, "a way into the well");
+            Assert.False(ThroughAPiece(wp, n, lcm), "round the hull, in by the open bow — never through a wall");
+            Assert.True(Vector2.Distance(new Vector2(wp[n - 1].Position.X, wp[n - 1].Position.Y), new Vector2(well.X, well.Y)) < 1f, "he arrives in the well");
+            float north = float.MinValue; for (int i = 0; i < n; i++) north = MathF.Max(north, wp[i].Position.Y);
+            Assert.True(north > 107.5f, $"by the bow (furthest north {north:0.0})");
+
+            var ladder = new Vector3(2.8f, 100f, -0.15f);
+            int nl = carved.PlanPath(from, ladder, wp, Swimmer);
+            Assert.True(nl >= 2 && Vector2.Distance(new Vector2(wp[nl - 1].Position.X, wp[nl - 1].Position.Y), new Vector2(ladder.X, ladder.Y)) < 0.2f,
+                "a goal ON the hull is reached itself (the query boards it) — not the water beside it");
+            Assert.False(ThroughAPiece(wp, nl, new[] { lcm[0], lcm[2] }), "… never through the stern or the far wall");
+
+            Assert.True(nav.TryGetNavMesh(NavLayerMask.Vehicle, out var vBefore));
+            Assert.True(carved.TryGetNavMesh(NavLayerMask.Vehicle, out var vAfter));
+            Assert.Same(vBefore, vAfter);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3829</c> (R5) — THE CARVE FOLLOWS A SLOW SHIP, ITS OLD CUT RELEASED: carved at y 100, then carved again at y −40 from that carve (the old pieces as <c>previous</c>): the old stern
+        /// is swimming water again, the new stern a hull. 🔴 Red-proof: the previous pieces left out of the touched tiles ⇒ the old stern stays cut.
+        /// </summary>
+        [Fact]
+        public void CE3829_TheCarveFollowsASlowShip_ItsOldCutReleased()
+        {
+            var (world, nav) = River();
+            var carver = Carver();
+            var at100 = Lcm(new Vector2(0f, 100f)); var atM40 = Lcm(new Vector2(0f, -40f));   // 140 m apart: beyond every tile the new cut re-bakes
+            var first = Assert.IsType<DotRecastNavmeshProvider>(carver.Carve(nav, world, at100, Array.Empty<HullCut>(), out _));
+            var second = Assert.IsType<DotRecastNavmeshProvider>(carver.Carve(first, world, atM40, at100, out _));
+            var oldStern = new Vector3(0f, 92.2f, -0.15f); var newStern = new Vector3(0f, -47.8f, -0.15f);
+            Assert.Equal(NavDoorways.HullArea, AreaAt(first, oldStern));
+            Assert.Equal(NavDoorways.SwimArea, AreaAt(second, oldStern));
+            Assert.Equal(NavDoorways.HullArea, AreaAt(second, newStern));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3829</c> (§4 ①, R-218) — THE OLD SNAPSHOT IS UNCHANGED BY A CARVE: every byte of the base provider's infantry mesh (vertices, polygons and their <c>firstLink</c>, off-mesh
+        /// ends, links) is the same after two carves copied their tiles from it, and it still answers as before. 🔴 Red-proof: an untouched tile added to the new mesh AS IS (not copied) ⇒
+        /// the second mesh's <c>AddTile</c> rewrites the base's polygons ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3829_TheOldSnapshot_IsUnchangedByACarve()
+        {
+            var world = RiverWithBed();
+            var nav = BakeRiver(world);
+            ulong before = MeshHash(nav);
+            var carver = Carver();
+            var first = Assert.IsType<DotRecastNavmeshProvider>(carver.Carve(nav, world, Lcm(new Vector2(0f, 100f)), Array.Empty<HullCut>(), out _));
+            carver.Carve(first, world, Lcm(new Vector2(0f, 60f)), Lcm(new Vector2(0f, 100f)), out _);
+            Assert.Equal(before, MeshHash(nav));
+            Assert.Equal(NavDoorways.SwimArea, AreaAt(nav, new Vector3(0f, 92.2f, -0.15f)));   // the base still answers as it did
+            // … and the new mesh holds NO object Detour writes that the base holds (polygons, vertices: AddTile writes them; the detail mesh and the BV tree are shared, read-only)
+            Assert.True(nav.TryGetNavMesh(NavLayerMask.Infantry, out var baseMesh)); Assert.True(first.TryGetNavMesh(NavLayerMask.Infantry, out var newMesh));
+            var mine = new System.Collections.Generic.HashSet<object>(ReferenceEqualityComparer.Instance);
+            for (int t = 0; t < baseMesh!.GetMaxTiles(); t++)
+                if (baseMesh.GetTile(t)?.data is { header: not null } d) { mine.Add(d); mine.Add(d.verts); mine.Add(d.header); foreach (var p in d.polys) mine.Add(p); }
+            int shared = 0;
+            for (int t = 0; t < newMesh!.GetMaxTiles(); t++)
+                if (newMesh.GetTile(t)?.data is { header: not null } d)
+                {
+                    if (mine.Contains(d) || mine.Contains(d.verts) || mine.Contains(d.header)) shared++;
+                    foreach (var p in d.polys) if (mine.Contains(p)) shared++;
+                }
+            Assert.Equal(0, shared);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3829</c> (R5, §9 T4) — TWO NODES CUT ALIKE: two nodes' own bakes of the same world, carved with the same pieces, hold byte-identical infantry meshes (the copy keeps every
+        /// tile in its order, the re-baked tiles come from the same inputs, the pieces are marked in an order of their geometry, never of a node-local id). 🔴 Red-proof: the hull volumes
+        /// marked in the order of their hull id with two hulls numbered differently per node ⇒ a different mesh.
+        /// </summary>
+        [Fact]
+        public void CE3829_TwoNodes_CutAlike()
+        {
+            var world = RiverWithBed();
+            var a = Carver().Carve(BakeRiver(world), world, [.. Lcm(new Vector2(0f, 100f), hull: 3), .. Lcm(new Vector2(0f, 60f), hull: 9)], Array.Empty<HullCut>(), out _);
+            var b = Carver().Carve(BakeRiver(world), world, [.. Lcm(new Vector2(0f, 100f), hull: 41), .. Lcm(new Vector2(0f, 60f), hull: 12)], Array.Empty<HullCut>(), out _);
+            Assert.Equal(MeshHash(Assert.IsType<DotRecastNavmeshProvider>(a)), MeshHash(Assert.IsType<DotRecastNavmeshProvider>(b)));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3829</c> (R-2084) — A CARVED MESH PLANS WITH NO ALLOCATION: on a query thread, a warm swimmer's path round the hull and a boarding one (a goal on its wall) allocate 0 B.
+        /// 🔴 Red-proof: the boarding filter made per query (a fresh working copy) ⇒ bytes allocated.
+        /// </summary>
+        [Fact]
+        public void CE3829_ACarvedMesh_PlansWithNoAllocation()
+        {
+            var (world, nav) = River();
+            var carved = Carver().Carve(nav, world, Lcm(new Vector2(0f, 100f)), Array.Empty<HullCut>(), out _)!;
+            var from = new Vector3(0f, 85f, -0.15f); var well = new Vector3(0f, 100f, -0.15f); var ladder = new Vector3(2.8f, 100f, -0.15f);
+            var wp = new NavWaypoint[64];
+            carved.PlanPath(from, well, wp, Swimmer); carved.PlanPath(from, ladder, wp, Swimmer);   // warm
+            long b0 = GC.GetAllocatedBytesForCurrentThread();
+            carved.PlanPath(from, well, wp, Swimmer); carved.PlanPath(from, ladder, wp, Swimmer);
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - b0);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3829</c> (R5) — THE CARVE TOUCHES ONLY THE NAVMESH: the terrain world it reads (sight, cover and the drawn ground are built from it) holds the same pieces after a carve,
+        /// and the cover built from it is the same. 🔴 Red-proof: the carve laying its pieces into the world (as the obstacle pipeline's prisms) ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3829_TheCarve_TouchesOnlyTheNavmesh_SightAndCoverUnchanged()
+        {
+            var world = RiverWithBed();
+            var nav = BakeRiver(world);
+            var prisms = world.Prisms; int coverBefore = Fdp.Toolkit.Spatial.Eqs.TerrainCoverProvider.Build(world).Points.Count;
+            Carver().Carve(nav, world, Lcm(new Vector2(0f, 100f)), Array.Empty<HullCut>(), out _);
+            Assert.Same(prisms, world.Prisms);
+            Assert.Equal(coverBefore, Fdp.Toolkit.Spatial.Eqs.TerrainCoverProvider.Build(world).Points.Count);
+        }
 }
 }

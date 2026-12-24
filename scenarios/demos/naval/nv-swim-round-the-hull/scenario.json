@@ -1,0 +1,421 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "coast",
+  "description": "What: A landing craft (LCM) is held afloat off coast's beach (the nv-board-from-deep-water craft: about 1.45 m of water under its lowered bow ramp, its seats all taken). One soldier swims 14 m off its STERN, in the shore band's water, and at 3 s is ordered to embark. The craft's hull is cut from the infantry navmesh (CE-3829, the hull carve), so he swims ROUND it - along either side to the bow - climbs onto the ramp's lip and walks up to stand in the well. Judge: (F1) he ends aboard, standing; (F2) he climbed from the water onto the ramp (the over-the-side crossing); (R1) he is never on dry land on the way (no bank detour: before the carve the planner sent him ashore and back); (R2) he never passes through the hull. CE-3800 / CE-3829 (docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md section 5)."
+ },
+ "entities": {
+  "fe374601-0000-4000-8000-000000000200": {
+   "SimTransform": {
+    "Position": [
+     300,
+     642.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 126
+   },
+   "EntityInfo": {
+    "Name": "Blue Landing craft",
+    "ForceId": "Friend"
+   },
+   "PassengerBuffer": {
+    "Count": 11,
+    "Passengers": [
+     "fe374601-0000-4000-8000-000000000201",
+     "fe374601-0000-4000-8000-000000000202",
+     "fe374601-0000-4000-8000-000000000203",
+     "fe374601-0000-4000-8000-000000000204",
+     "fe374601-0000-4000-8000-000000000205",
+     "fe374601-0000-4000-8000-000000000206",
+     "fe374601-0000-4000-8000-000000000207",
+     "fe374601-0000-4000-8000-000000000208",
+     "fe374601-0000-4000-8000-000000000209",
+     "fe374601-0000-4000-8000-000000000210",
+     "fe374601-0000-4000-8000-000000000211"
+    ],
+    "Seats": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  "fe374601-0000-4000-8000-000000000201": {
+   "SimTransform": {
+    "Position": [
+     300,
+     642.0,
+     1.2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 1",
+    "ForceId": "Friend"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fe374601-0000-4000-8000-000000000200",
+    "Seat": 1
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "fe374601-0000-4000-8000-000000000202": {
+   "SimTransform": {
+    "Position": [
+     300,
+     642.0,
+     1.2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 2",
+    "ForceId": "Friend"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fe374601-0000-4000-8000-000000000200",
+    "Seat": 2
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "fe374601-0000-4000-8000-000000000203": {
+   "SimTransform": {
+    "Position": [
+     300,
+     642.0,
+     1.2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 3",
+    "ForceId": "Friend"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fe374601-0000-4000-8000-000000000200",
+    "Seat": 3
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "fe374601-0000-4000-8000-000000000204": {
+   "SimTransform": {
+    "Position": [
+     300,
+     642.0,
+     1.2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 4",
+    "ForceId": "Friend"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fe374601-0000-4000-8000-000000000200",
+    "Seat": 4
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "fe374601-0000-4000-8000-000000000205": {
+   "SimTransform": {
+    "Position": [
+     300,
+     642.0,
+     1.2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 5",
+    "ForceId": "Friend"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fe374601-0000-4000-8000-000000000200",
+    "Seat": 5
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "fe374601-0000-4000-8000-000000000206": {
+   "SimTransform": {
+    "Position": [
+     300,
+     642.0,
+     1.2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 6",
+    "ForceId": "Friend"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fe374601-0000-4000-8000-000000000200",
+    "Seat": 6
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "fe374601-0000-4000-8000-000000000207": {
+   "SimTransform": {
+    "Position": [
+     300,
+     642.0,
+     1.2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 7",
+    "ForceId": "Friend"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fe374601-0000-4000-8000-000000000200",
+    "Seat": 7
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "fe374601-0000-4000-8000-000000000208": {
+   "SimTransform": {
+    "Position": [
+     300,
+     642.0,
+     1.2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 8",
+    "ForceId": "Friend"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fe374601-0000-4000-8000-000000000200",
+    "Seat": 8
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "fe374601-0000-4000-8000-000000000209": {
+   "SimTransform": {
+    "Position": [
+     300,
+     642.0,
+     1.2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 9",
+    "ForceId": "Friend"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fe374601-0000-4000-8000-000000000200",
+    "Seat": 9
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "fe374601-0000-4000-8000-000000000210": {
+   "SimTransform": {
+    "Position": [
+     300,
+     642.0,
+     1.2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 10",
+    "ForceId": "Friend"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fe374601-0000-4000-8000-000000000200",
+    "Seat": 10
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "fe374601-0000-4000-8000-000000000211": {
+   "SimTransform": {
+    "Position": [
+     300,
+     642.0,
+     1.2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 11",
+    "ForceId": "Friend"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fe374601-0000-4000-8000-000000000200",
+    "Seat": 11
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "fe382900-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     300,
+     620.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Swimmer",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  }
+ }
+}
