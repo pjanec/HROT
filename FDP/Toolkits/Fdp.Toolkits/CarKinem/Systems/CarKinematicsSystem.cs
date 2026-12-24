@@ -1657,7 +1657,8 @@ namespace CarKinem.Systems
                 var from = new Vector2(tf.Position.X, tf.Position.Y);
                 // ⭐ CE-3736 (§9d BW-3) — except a MAN whose move ENDS in the water: ordered to swim, or to board a boat — he wades in (the swim rule takes over)
                 // ⭐⭐ CE-3824 (DESIGN_Swimmers_On_The_Navmesh §1 R4) — or a man whose PATH is marked to enter the water here (a ford, an island hop: the leg he walks is marked Water by the planner)
-                bool ordered = person && (water.Contains(new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y)) || OnWaterLeg(in nav));
+                bool ordered = person ? water.Contains(new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y)) || OnWaterLeg(in nav)
+                             : OnWaterLeg(in nav);   // ⭐ CE-3848 — a VEHICLE on a leg the planner marked Water (a ford it was ordered, VW-6) is past the polygon rule too
                 // ⭐⭐ CE-3847 (📄 docs/designs/naval/DESIGN_Vehicles_In_Water.md VW-9, VW-14) — a VEHICLE in water by the ONE cell rule (WaterCells, the bake's own): ① ENTRY — a step from a dry cell
                 //   into a water cell is taken when its leg is marked Water (the planner opened a ford) or the cell is a BROOK, and the depth there is within its fording depth (a floater: always);
                 //   ② EVERY step inside — never deeper than max(its fording depth, the depth where it is) (a floater: no limit). ③ The speed in water: ≤ 4 m/s up to half its depth, ≤ 2 m/s deeper.
@@ -1665,18 +1666,20 @@ namespace CarKinem.Systems
                 bool vehicleWater = false;
                 if (!person && z <= _terrainWorld.GroundHeightAt(pos2D.X, pos2D.Y) + HumanGait.OnFloorTolerance && !_terrainWorld.InVolume(new Vector3(pos2D.X, pos2D.Y, z)))
                 {
-                    var next = Fdp.Toolkit.Terrain.WaterCells.CellAt(_terrainWorld, pos2D, out _, out float dNext);
-                    var here = Fdp.Toolkit.Terrain.WaterCells.CellAt(_terrainWorld, from, out _, out float dHere);
-                    if (next != Fdp.Toolkit.Terrain.WaterCells.Cell.None || here != Fdp.Toolkit.Terrain.WaterCells.Cell.None)
+                    // ⚠ only a WATER cell whose surface is over the body counts (📌 vf-convoy-takes-bridge: a rim cell — the dry top of a carved bank — or a bridge's ramp
+                    //   at the bank's height is dry ground; counting it held every truck at the bridge's foot)
+                    bool wetNext = Fdp.Toolkit.Terrain.WaterCells.IsWetAt(_terrainWorld, pos2D, z, out float dNext);
+                    bool wetHere = Fdp.Toolkit.Terrain.WaterCells.IsWetAt(_terrainWorld, from, tf.Position.Z, out float dHere);
+                    if (wetNext || wetHere)
                     {
                         vehicleWater = true;
-                        float depthNext = next == Fdp.Toolkit.Terrain.WaterCells.Cell.Water ? dNext : 0f, depthHere = here == Fdp.Toolkit.Terrain.WaterCells.Cell.Water ? dHere : 0f;
+                        float depthNext = dNext, depthHere = dHere;
                         float fording = Fdp.Toolkit.Motion.Locomotions.FordingDepthM(repo, entity);
                         bool floats = Fdp.Toolkit.Motion.Locomotions.Of(repo, entity) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.Amphibious;
                         bool refuse = false;
-                        if (next != Fdp.Toolkit.Terrain.WaterCells.Cell.None && here == Fdp.Toolkit.Terrain.WaterCells.Cell.None)
+                        if (wetNext && !wetHere)
                             refuse = !(OnWaterLeg(in nav) || Fdp.Toolkit.Navigation.WaterBodies.Of(_terrainWorld).IsBrook(water.At(pos2D))) || (!floats && depthNext > fording);   // ① entry
-                        else if (next != Fdp.Toolkit.Terrain.WaterCells.Cell.None)
+                        else if (wetNext)
                             refuse = !floats && depthNext > MathF.Max(fording, depthHere) + 1e-3f;   // ② inside: never deeper
                         if (refuse)
                         {
@@ -1695,8 +1698,9 @@ namespace CarKinem.Systems
                         }
                     }
                 }
-                // ⭐ CE-3847 (VW-14) — a vehicle in a CARVED body with no cell under it (a brook narrower than a cell) is on plain ground, as the mesh has it: the polygon rule is for uncarved water only
-                bool cellless = !person && !vehicleWater && water.At(pos2D) is { } wetBody && Fdp.Toolkit.Terrain.WaterCells.Carved(_terrainWorld, wetBody);
+                // ⭐ CE-3847 (VW-14) — a vehicle in a BROOK with no wet cell under it (narrower than a cell) is on plain ground, as the mesh has it (a brook is always passable). ⚠ CE-3848:
+                //   only a brook — a river's dry rim keeps the polygon rule (📌 vf-convoy-takes-bridge: without it a truck that drifted off a bridge's foot drove down the bank)
+                bool cellless = !person && !vehicleWater && water.At(pos2D) is { } wetBody && Fdp.Toolkit.Navigation.WaterBodies.Of(_terrainWorld).IsBrook(wetBody);
                 if (!ordered && !vehicleWater && !cellless && water.Contains(pos2D) && !water.Contains(from)
                     && (swimming != 0 || z <= _terrainWorld.GroundHeightAt(pos2D.X, pos2D.Y) + HumanGait.OnFloorTolerance)   // ⭐ CE-3736 — a step that would make him SWIM counts too: his z is the surface then, not the bed (without it a man pushed off a deck into deep water swam away — CE-4695's case)
                     && !_terrainWorld.InVolume(new Vector3(pos2D.X, pos2D.Y, z)))   // ⭐ CE-3593 (A3) — a man inside a buried volume (a tunnel under the river) is under it, not wading into it

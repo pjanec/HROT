@@ -34,6 +34,15 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>⭐ CE-3844 (VW-14) — is <paramref name="p"/> water to a vehicle: its ground cell is band water or a carved bed's rim (<see cref="CellAt"/>)?</summary>
         public static bool IsWaterCell(TerrainWorld world, Vector2 p) => CellAt(world, p, out _, out _) != Cell.None;
 
+        /// <summary>⭐ CE-3848 — is a body at <paramref name="p"/>, height <paramref name="z"/>, IN the water: a WATER cell (never a rim — the dry top of a carved bank) whose surface is over
+        /// it. <paramref name="depth"/> = the cell's depth. 📌 vf-convoy-takes-bridge: a truck on a rim cell at a bridge's foot read as "in the water", planned a ford and drove into the river.</summary>
+        public static bool IsWetAt(TerrainWorld world, Vector2 p, float z, out float depth)
+        {
+            bool wet = CellAt(world, p, out float level, out depth) == Cell.Water && z < level;
+            if (!wet) depth = 0f;
+            return wet;
+        }
+
     /// <summary>
     /// One ground cell of the band (its centre in a water polygon, inside the band, not under a solid standing out of the water): <see cref="Cell.Water"/> where the bed lies below the
     /// level (its body's level and the depth at its centre); <see cref="Cell.Rim"/> where the bed lies at or above it in a body whose bed IS carved (<see cref="Carved"/>) — the dry rim
