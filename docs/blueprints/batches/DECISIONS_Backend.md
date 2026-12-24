@@ -1,9 +1,20 @@
 <!--STATUS
-state: LIVE · updated: 2026-12-21 · current-answer: the newest entry at the top
+state: LIVE · updated: 2026-12-24 · current-answer: the newest entry at the top
 related-designs:
   - PROTOCOL_Autonomous_Lanes.md §3 — decisions are skipped, never guessed; the coordinator answers here (DECIDED <date>: …)
 -->
 # DECISIONS — backend (newest at the top)
+
+## CE-3839 — vehicles in water V-0: the river banks are 1 : 1 cliffs to a vehicle · `2026-12-24` · ⛔ **OPEN — V-2…V-4 HELD until answered** ([DESIGN_Vehicles_In_Water](../../designs/naval/DESIGN_Vehicles_In_Water.md) §12)
+
+📐 Measured (V-0): with VW-2's bed in the vehicle mesh, coast's river bed IS drivable — but no bank joins it to the land: the importer cuts every bank above the
+waterline at **1 : 1** (`WaterBedCarver.BankSlope`, CE-5069), ~42–45° against the wheeled grade of 20°. Every west → east crossing from y 620 to 1300 is reached only by
+driving down to the estuary and back up the bed (967 m for an 80 m crossing at the ford). The beach (ground meeting the water at the level) works at every depth.
+
+| the question | ⭐ lean | what changes the lean |
+|---|---|---|
+| how does a vehicle get from the bank to a ford's bed? | **the importer cuts the bank of a SHALLOW body (≤ 1.5 m, the deepest ford band) at 1 : 3** (18.4°, under the 20° grade) instead of 1 : 1 — cut, never raised (CE-5069); deep reaches keep the cut bank; an authored per-body `bankSlope` overrides. Owner: the importer (terrain, Water_And_Boats §3a). Coast re-imports (goldens near the ford move) | if a ford should be a PLACE (a graded approach only where a road or an author says), not every shallow reach — then the slope is authored per body / per stretch and coast's ford reach gets it explicitly |
+| — rejected | building V-2 anyway (coast's ford unreachable, every `vf-*` F row fails) · relaxing the vehicle grade at banks (the step refuses the climb anyway) · ford links down the bank · grading the bank in the vehicle bake only (the planner and the step would disagree about the ground) | |
 
 ## CE-3837 + CE-3815 — vehicles in water (fords, brooks, amphibians): three questions · `2026-12-24` · ⏳ **OPEN — the design proceeds on the leans; say if any should change** ([DESIGN_Vehicles_In_Water](../../designs/naval/DESIGN_Vehicles_In_Water.md) §10)
 

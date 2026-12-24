@@ -21,7 +21,8 @@ related-designs:
 | 🔴 **the handoff's "Done when `tut-13` R1 green" CANNOT be met** | R1 is **bit-for-bit unchanged** (351.5 s, same man). 📐 **basic-desert's grid is `1.00 m`, not the 10 m the handoff states** (its own `.heights` header: 601 × 601 over 600 m) ⇒ the centre rule errs by ≤ 0.5 m, the leader is **1.9 m** in, and his cell is wet-centred so it was dropped **before** this change. 📄 [NOTE to coordinator + ui](NOTE_Drone_To_Coordinator_And_Ui_CE6614_T13_Premise.md) |
 | ⚠ **the band no longer meets the bank** | measured, **backend's file, not edited** (R-4436): a crossed cell gives an OVERLAP (wet centre) or a **GAP** (dry centre — no ground, no band water). test-town's pond at its real 2 m cell: 127 crossed cells, ≈ 55 m² each. 📄 [NOTE to backend](NOTE_Drone_To_Backend_Bank_Cut_Band_Mismatch.md) |
 | ⭐ **designs folded** | `DESIGN_Terrain_World` §4.5 · `DESIGN_Swimmers_On_The_Navmesh` §1b |
-| ⏳ **running** | the bridge set (`bl-assault-crossing` ✅ **6 / 6**; `bl-floating-bridge`, `ug-tunnel-under-river` in flight) and the 41 naval / swimmer scenarios, in the background |
+| ✅ **the bridge set is CLEAN — no regression** | `bl-assault-crossing` **6 / 6** · `ug-tunnel-under-river` **2 / 2** (the riverside one) · `bl-floating-bridge` **6 / 7**, which is ⭐ **exactly the state the handoff named before I started** (*"already 6/7 before you — ui's CE-6615 regression, being bisected; do not chase it"*), failing row *Tank 2 is across* · `tut-13-bridging` 4 / 5, R1 unchanged (above) |
+| ⏳ **running** | the 41 naval / swimmer scenarios, in the background |
 | ⚠ **gate note** | `design-digest.py --check` exits 1, **pre-existing** — proved at `848e94b2f9~1`, and neither of my files is among its 54 complaints |
 
 ---
