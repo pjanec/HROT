@@ -1,0 +1,60 @@
+{
+  "$doc": "T15 provisional: the sortie chain built in the UI (no closure yet).",
+  "runFor": 500,
+  "anchors": {
+    "lifted": {
+      "on": "field",
+      "who": "A-10",
+      "path": "RunwayLog.LiftOffs",
+      "op": ">=",
+      "value": 1
+    }
+  },
+  "expect": [
+    {
+      "name": "F the platoon's request launches the A-10",
+      "on": "field",
+      "who": "A-10",
+      "path": "RunwayLog.LiftOffs",
+      "op": ">=",
+      "value": 1,
+      "before": 300
+    },
+    {
+      "name": "F it bombs near the battery",
+      "on": "blast",
+      "by": "A-10",
+      "where": {
+        "burst.0": [
+          ">",
+          5700
+        ],
+        "burst.1": [
+          ">",
+          1450
+        ]
+      },
+      "after": "lifted",
+      "before": 480
+    },
+    {
+      "name": "F it comes home to runway 1",
+      "on": "field",
+      "who": "A-10",
+      "path": "RunwayLog.Touchdowns",
+      "op": ">=",
+      "value": 1,
+      "after": "lifted"
+    },
+    {
+      "name": "R the A-10 is never lost",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    }
+  ]
+}
