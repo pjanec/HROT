@@ -221,6 +221,23 @@ read as *"the name is inside a string"*. 📌 It also flagged `AuditCompA`, whos
 
 ⚠ Check 6 is the one a script cannot do: ⛔ `Comp350` passes 1–5 and still must keep its id.
 
+## 4k. ⛔⛔ AN **ALLOCATION RAIL** CAN BREAK ON THE CONVERSION ITSELF *(measured `2026-12-24`)*
+
+📌 `QueryCandidateIndexTests.CE2418_ASteadyScopeAllocatesNothing` asserts a steady query scope allocates ZERO (CLAUDE.md's hot-path rule). It imports its component types as `using` ALIASES of another class's nested fixtures:
+
+```csharp
+using C = Fdp.Tests.DeterministicSimulationTests.Position;
+using D = Fdp.Tests.DeterministicSimulationTests.Velocity;
+```
+
+⚠ Converting `DeterministicSimulationTests` and repointing the aliases at `SimTransform` / `SimVelocity` **passed alone (3/3) and FAILED in a combined run** — the base passes the same combination 19/19, so the conversion caused it. ⭐ Reverted both files; the other three conversions stand.
+
+| ⭐ what this adds to the vetting | |
+|---|---|
+| ⛔ **a `using X = <another class>.<Fixture>;` alias is a USE** | ⛔ `grep -rlw <Name>` does NOT find it — the alias names the OUTER class. ⭐ Search `\.<Name>;` too |
+| ⛔⛔ **an allocation rail is run-order sensitive** | ⭐ a converted type is now SHARED between test classes, so what is warm when the rail runs changes. ⛔ **Passing the class alone proves nothing** — run it with its neighbours, and against the BASE for the same combination |
+| ⭐ **the honest resolution here was to REVERT** | ⛔ giving the rail its own fresh fixture would reintroduce exactly what this task removes; ⭐ a real fix needs to know why the production types allocate there, which is a separate question |
+
 ## 5. The rail
 
 ```

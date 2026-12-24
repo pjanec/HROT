@@ -33,10 +33,6 @@ namespace Fdp.Tests
             try { File.Delete(_realTimeFile); } catch {}
         }
 
-        [ComponentId(225)]
-        public struct Position { public float X, Y, Z; }
-        [ComponentId(226)]
-        public struct Velocity { public float VX, VY, VZ; }
 
         [Fact]
         public void DeterministicSimulation_FixedTimestep_ProducesConsistentResults()
@@ -93,8 +89,8 @@ namespace Fdp.Tests
             _output.WriteLine($"Frames: {frameCount}");
             
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             
             var entities = new Entity[entityCount];
             var random = new Random(42);
@@ -102,13 +98,8 @@ namespace Fdp.Tests
             for (int i = 0; i < entityCount; i++)
             {
                 entities[i] = repo.CreateEntity();
-                repo.AddComponent(entities[i], new Position { X = i * 10, Y = 0, Z = 0 });
-                repo.AddComponent(entities[i], new Velocity 
-                { 
-                    VX = (float)(random.NextDouble() * 2 - 1),
-                    VY = 0,
-                    VZ = (float)(random.NextDouble() * 2 - 1)
-                });
+                repo.AddComponent(entities[i], new SimTransform { Position = new WorldPoint((float)(i * 10), (float)(0), (float)(0)) });
+                repo.AddComponent(entities[i], new SimVelocity { Linear = new System.Numerics.Vector3((float)((float)(random.NextDouble() * 2 - 1)), (float)(0), (float)((float)(random.NextDouble() * 2 - 1))) });
             }
             
             var frameTimings = new float[frameCount];
@@ -131,12 +122,12 @@ namespace Fdp.Tests
                     // Update with ACTUAL elapsed time (real-time)
                     for (int i = 0; i < entityCount; i++)
                     {
-                        ref var pos = ref repo.GetComponentRW<Position>(entities[i]);
-                        var vel = repo.GetComponentRO<Velocity>(entities[i]);
+                        ref var pos = ref repo.GetComponentRW<SimTransform>(entities[i]);
+                        var vel = repo.GetComponentRO<SimVelocity>(entities[i]);
                         
-                        pos.X += vel.VX * actualDeltaTime;
-                        pos.Y += vel.VY * actualDeltaTime;
-                        pos.Z += vel.VZ * actualDeltaTime;
+                        pos.Position.X += vel.Linear.X * actualDeltaTime;
+                        pos.Position.Y += vel.Linear.Y * actualDeltaTime;
+                        pos.Position.Z += vel.Linear.Z * actualDeltaTime;
                     }
                     
                     if (frame % 10 == 0)
@@ -243,13 +234,13 @@ namespace Fdp.Tests
             // Record with artificial delays
             using (var repo = new EntityRepository())
             {
-                repo.RegisterComponent<Position>();
+                repo.RegisterComponent<SimTransform>();
                 
                 var entities = new Entity[entityCount];
                 for (int i = 0; i < entityCount; i++)
                 {
                     entities[i] = repo.CreateEntity();
-                    repo.AddComponent(entities[i], new Position { X = i, Y = 0, Z = 0 });
+                    repo.AddComponent(entities[i], new SimTransform { Position = new WorldPoint((float)(i), (float)(0), (float)(0)) });
                 }
                 
                 using var recorder = new AsyncRecorder(_deterministicFile);
@@ -261,8 +252,8 @@ namespace Fdp.Tests
                     // Update entities
                     for (int i = 0; i < entityCount; i++)
                     {
-                        ref var pos = ref repo.GetComponentRW<Position>(entities[i]);
-                        pos.X += 1.0f;
+                        ref var pos = ref repo.GetComponentRW<SimTransform>(entities[i]);
+                        pos.Position.X += 1.0f;
                     }
                     
                     // Add random delays during recording
@@ -296,8 +287,8 @@ namespace Fdp.Tests
         private ulong RunDeterministicSimulation(int entityCount, int frameCount, float fixedDeltaTime, string filePath)
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             
             var entities = new Entity[entityCount];
             var random = new Random(42);
@@ -305,13 +296,8 @@ namespace Fdp.Tests
             for (int i = 0; i < entityCount; i++)
             {
                 entities[i] = repo.CreateEntity();
-                repo.AddComponent(entities[i], new Position { X = i * 10, Y = 0, Z = 0 });
-                repo.AddComponent(entities[i], new Velocity 
-                { 
-                    VX = (float)(random.NextDouble() * 2 - 1),
-                    VY = 0,
-                    VZ = (float)(random.NextDouble() * 2 - 1)
-                });
+                repo.AddComponent(entities[i], new SimTransform { Position = new WorldPoint((float)(i * 10), (float)(0), (float)(0)) });
+                repo.AddComponent(entities[i], new SimVelocity { Linear = new System.Numerics.Vector3((float)((float)(random.NextDouble() * 2 - 1)), (float)(0), (float)((float)(random.NextDouble() * 2 - 1))) });
             }
             
             using (var recorder = new AsyncRecorder(filePath))
@@ -323,12 +309,12 @@ namespace Fdp.Tests
                     // Update with FIXED delta time
                     for (int i = 0; i < entityCount; i++)
                     {
-                        ref var pos = ref repo.GetComponentRW<Position>(entities[i]);
-                        var vel = repo.GetComponentRO<Velocity>(entities[i]);
+                        ref var pos = ref repo.GetComponentRW<SimTransform>(entities[i]);
+                        var vel = repo.GetComponentRO<SimVelocity>(entities[i]);
                         
-                        pos.X += vel.VX * fixedDeltaTime;
-                        pos.Y += vel.VY * fixedDeltaTime;
-                        pos.Z += vel.VZ * fixedDeltaTime;
+                        pos.Position.X += vel.Linear.X * fixedDeltaTime;
+                        pos.Position.Y += vel.Linear.Y * fixedDeltaTime;
+                        pos.Position.Z += vel.Linear.Z * fixedDeltaTime;
                     }
                     
                     if (frame % 10 == 0)
@@ -344,8 +330,8 @@ namespace Fdp.Tests
         private ulong RunRealTimeSimulation(int entityCount, int frameCount, float targetFPS, string filePath)
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             
             var entities = new Entity[entityCount];
             var random = new Random(42);
@@ -353,13 +339,8 @@ namespace Fdp.Tests
             for (int i = 0; i < entityCount; i++)
             {
                 entities[i] = repo.CreateEntity();
-                repo.AddComponent(entities[i], new Position { X = i * 10, Y = 0, Z = 0 });
-                repo.AddComponent(entities[i], new Velocity 
-                { 
-                    VX = (float)(random.NextDouble() * 2 - 1),
-                    VY = 0,
-                    VZ = (float)(random.NextDouble() * 2 - 1)
-                });
+                repo.AddComponent(entities[i], new SimTransform { Position = new WorldPoint((float)(i * 10), (float)(0), (float)(0)) });
+                repo.AddComponent(entities[i], new SimVelocity { Linear = new System.Numerics.Vector3((float)((float)(random.NextDouble() * 2 - 1)), (float)(0), (float)((float)(random.NextDouble() * 2 - 1))) });
             }
             
             var sw = Stopwatch.StartNew();
@@ -377,12 +358,12 @@ namespace Fdp.Tests
                     
                     for (int i = 0; i < entityCount; i++)
                     {
-                        ref var pos = ref repo.GetComponentRW<Position>(entities[i]);
-                        var vel = repo.GetComponentRO<Velocity>(entities[i]);
+                        ref var pos = ref repo.GetComponentRW<SimTransform>(entities[i]);
+                        var vel = repo.GetComponentRO<SimVelocity>(entities[i]);
                         
-                        pos.X += vel.VX * deltaTime;
-                        pos.Y += vel.VY * deltaTime;
-                        pos.Z += vel.VZ * deltaTime;
+                        pos.Position.X += vel.Linear.X * deltaTime;
+                        pos.Position.Y += vel.Linear.Y * deltaTime;
+                        pos.Position.Z += vel.Linear.Z * deltaTime;
                     }
                     
                     if (frame % 10 == 0)
@@ -402,8 +383,8 @@ namespace Fdp.Tests
         private ulong PlaybackAndHash(string filePath, int entityCount)
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             
             using var controller = new PlaybackController(filePath);
             
@@ -425,7 +406,7 @@ namespace Fdp.Tests
         private ulong PlaybackAtSpeed(string filePath, int entityCount, int delayMs)
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             using var controller = new PlaybackController(filePath);
             
@@ -451,15 +432,15 @@ namespace Fdp.Tests
             
             foreach (var entity in entities)
             {
-                if (repo.IsAlive(entity) && repo.HasUnmanagedComponent<Position>(entity))
+                if (repo.IsAlive(entity) && repo.HasUnmanagedComponent<SimTransform>(entity))
                 {
-                    var pos = repo.GetComponentRO<Position>(entity);
+                    var pos = repo.GetComponentRO<SimTransform>(entity);
                     
-                    hash ^= BitConverter.ToUInt32(BitConverter.GetBytes(pos.X), 0);
+                    hash ^= BitConverter.ToUInt32(BitConverter.GetBytes(pos.Position.X), 0);
                     hash *= 1099511628211UL; // FNV prime
-                    hash ^= BitConverter.ToUInt32(BitConverter.GetBytes(pos.Y), 0);
+                    hash ^= BitConverter.ToUInt32(BitConverter.GetBytes(pos.Position.Y), 0);
                     hash *= 1099511628211UL;
-                    hash ^= BitConverter.ToUInt32(BitConverter.GetBytes(pos.Z), 0);
+                    hash ^= BitConverter.ToUInt32(BitConverter.GetBytes(pos.Position.Z), 0);
                     hash *= 1099511628211UL;
                 }
             }
