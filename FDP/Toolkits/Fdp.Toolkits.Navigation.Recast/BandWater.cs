@@ -104,16 +104,25 @@ public static class BandWater
             float lo = k.Level - VolumeHalfHeightM, hi = k.Level + VolumeHalfHeightM;
             list.Add(new NavDoorways.Volume(-1, new[] { x0, k.Level, y0, x1, k.Level, y0, x1, k.Level, y1, x0, k.Level, y1 }, lo, hi) { Area = k.Area });
         }
+        var rowSolids = new List<TerrainPrism>();
         for (int iy = iy0; iy <= iy1 + 1; iy++)
         {
+            Fdp.Core.LoadProgress.Report();   // ⭐ CE-2603 — per row: a load must report within the 5 s heartbeat
             seen.Clear();
             if (iy <= iy1)
             {
+                // ⭐⭐ CE-3835 — the solids that can stand over THIS row only (one scan of the list per row, not one per cell), and the load's heartbeat per row:
+                //   📐 city-battle (its river, ~4 000 solids): 6.5 s inside here without a progress report, and the editor was ejected on a heartbeat timeout
+                //   ("the preview did not start": sam-site, rs-transit-react)
+                Fdp.Core.LoadProgress.Report();
+                float ry0 = min.Y + iy * cell, ry1 = MathF.Min(ry0 + cell, max.Y);
+                rowSolids.Clear();
+                foreach (var pr in solids) if (pr.Max.Y >= ry0 && pr.Min.Y <= ry1) rowSolids.Add(pr);
                 int runStart = -1, runArea = 0; float runLevel = 0f;
                 for (int ix = ix0; ix <= ix1 + 1; ix++)
                 {
                     int area = 0; float level = 0f, depth = 0f;
-                    var kind = ix <= ix1 ? CellOf(world, water, band, solids, min, max, cell, ix, iy, out level, out depth) : Cell.None;
+                    var kind = ix <= ix1 ? CellOf(world, water, band, rowSolids, min, max, cell, ix, iy, out level, out depth) : Cell.None;
                     if (kind == Cell.Water) area = AreaOf(depth);
                     else if (kind == Cell.Rim) list.Add(RimVolume(world, min, max, cell, ix, iy));   // its own height: one volume per cell
                     if (runStart >= 0 && (area != runArea || level != runLevel))
@@ -317,6 +326,8 @@ public static class BandWater
             var f = new double[_nx * _ny];
             bool anyLand = false;
             for (int y = 0; y < _ny; y++)
+            {
+                Fdp.Core.LoadProgress.Report();   // ⭐ CE-2603 — per row (a water lookup per cell): a load must report within the 5 s heartbeat
                 for (int x = 0; x < _nx; x++)
                 {
                     var c = new Vector2(lo.X + (x + 0.5f) * FieldCellM, lo.Y + (y + 0.5f) * FieldCellM);
@@ -324,6 +335,7 @@ public static class BandWater
                     f[y * _nx + x] = land ? 0d : Far;
                     anyLand |= land;
                 }
+            }
             if (!anyLand) { Empty = true; return; }
             int n = Math.Max(_nx, _ny);
             var line = new double[n]; var outLine = new double[n]; var v = new int[n]; var z = new double[n + 1];

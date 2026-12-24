@@ -11,12 +11,12 @@ namespace Fdp.Toolkits.Tests.Replay
     internal struct KeyframeTestPos { public float X; }
 
     /// <summary>A content singleton: never world state (D7).</summary>
-    [ComponentId(494)]
+    [ComponentId(252)]   // ⭐ CE-3832 — was 494, production TerrainBlock (a process-wide registry refuses two types on one id); 252 is production-FREE (ComponentIdCatalogueTests) and no other fixture of this suite uses it
     [DataPolicy(DataPolicy.NoScenario | DataPolicy.NoReplay)]
     internal sealed class KeyframeTestContent { public string Name = ""; }
 
     /// <summary>A world-state singleton (unmanaged, so its table is versioned): recorded like a component.</summary>
-    [ComponentId(495)]
+    [ComponentId(250)]   // ⭐ CE-3832 — was 495, production TerrainFeature: whichever registered first in the test process won, and RunwayChecksTests.CE13144 went red by suite order; 250 is production-FREE and unused by this suite's fixtures
     internal struct KeyframeTestWorldState { public int Value; }
 
     /// <summary>A managed world-state singleton — see <c>ManagedSingleton_SetBySetSingletonManaged_IsNotInAKeyframe</c>.</summary>

@@ -1,0 +1,59 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md §3 — tutorial T13 BRIDGING's answer key (R-4434, R-4277; docs/presentation/tutorials/TUTORIAL_T13_Bridging.md), built in the editor UI 2026-12-24 from the basic-desert recipe. What: a river 12 m wide (Water, x -5..605, y 60..72) parts the south from the north. 'Assault Bridge Layer 1' (TKB 118, at (80,20)) has the order Lay bridge from (80,50) to (80,82) (Orders tab). Blue Infantry Squad 1 (60,22) and Infantry Squad 2 (100,22), each with its 9 men, wait on the south bank. The rule 'Bridge laid' — When Assault Bridge Layer 1 has finished its orders → Order Infantry Squad 1 to Move to (72,108), Order Infantry Squad 2 to Move to (88,108). Judge (realism, R-3130): the layer stands short of the near bank while it lays (300 s), the bridge appears, then both squads cross ON THE DECK — nobody wades the river. Outcome rows do not block a behaviour change.",
+ "runFor": 520,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) the rule 'Bridge laid' fired: the layer finished its orders (the bridge is laid)",
+   "on": "field",
+   "who": "Bridge laid",
+   "path": "ObjectiveStatus.State",
+   "op": "==",
+   "value": "Achieved",
+   "atEnd": true
+  },
+  {
+   "name": "(F2) the layer laid its span (none left on board)",
+   "on": "field",
+   "who": "Assault Bridge Layer 1",
+   "path": "BridgeCarried.Count",
+   "op": "==",
+   "value": 0,
+   "atEnd": true
+  },
+  {
+   "name": "(F3) Squad 1 crosses: at least 8 of its men on the far bank (y > 74) at the end",
+   "on": "field",
+   "who": "*Squad 1 ",
+   "path": "SimTransform.Position.1",
+   "op": ">",
+   "value": 74,
+   "quantifier": "atLeast:8",
+   "atEnd": true
+  },
+  {
+   "name": "(F4) Squad 2 crosses: at least 8 of its men on the far bank (y > 74) at the end",
+   "on": "field",
+   "who": "*Squad 2 ",
+   "path": "SimTransform.Position.1",
+   "op": ">",
+   "value": 74,
+   "quantifier": "atLeast:8",
+   "atEnd": true
+  },
+  {
+   "name": "(R1) nobody wades the river: no squad man inside the river's band (y 61-71) below the deck (z < 0.5) — the way across is the bridge (realism)",
+   "never": {
+    "on": "field",
+    "who": "*Infantry Squad",
+    "path": "SimTransform.Position.1",
+    "op": ">",
+    "value": 61.0,
+    "also": [
+     { "path": "SimTransform.Position.1", "op": "<", "value": 71.0 },
+     { "path": "SimTransform.Position.2", "op": "<", "value": 0.5 }
+    ]
+   }
+  }
+ ]
+}

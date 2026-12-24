@@ -491,7 +491,7 @@ public sealed class ConditionEditor
 
     private bool Offered(string id) => FactCatalogue.Find(id) is { } e && (e.Contexts & _contexts) != 0;
 
-    private static readonly string[] UnitFacts = { "inside", "in-the-fight", "strength", "ammunition", "under-fire", "side" };
+    private static readonly string[] UnitFacts = { "inside", "in-the-fight", "strength", "ammunition", "under-fire", "side", "orders-done" };   // ⭐ CE-6608 — orders-done
     private static readonly (SubjectKind, string)[] Quantities =
         { (SubjectKind.Any, "any of"), (SubjectKind.AtLeast, "at least N of"), (SubjectKind.All, "all of"), (SubjectKind.None, "none of") };
     private static readonly ForceId[] Sides = { ForceId.Friend, ForceId.Hostile, ForceId.Neutral };

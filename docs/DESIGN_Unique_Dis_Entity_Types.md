@@ -538,3 +538,5 @@ copy is generated from the same file — three rails hold it (below).
 Ten types for unreal-ig's models, TKB 133–138 and 415–418, with SISO v37 rows (one HROT-local: the TRM radar truck `1.1.71.28.200`). The list is in [the reply to unreal-ig](blueprints/batches/NOTE_Backend_To_UnrealIg_New_Vehicle_Types.md); the source of truth is `BuiltInDisTypes`.
 
 The carrier, TKB 139: `1.3.225.1.2.1.0` (SISO CVN 65 Enterprise), CE-3818.
+
+Three small boats (`2026-12-24`, CE-13178; [unreal-ig's note](blueprints/batches/NOTE_UnrealIg_To_Backend_Small_Boats.md)): TKB 140 rescue inflatable `1.3.0.101.3.0.0` (SISO Life-Saving Equipment · Generic MOB Boat, a country-less SISO row), 141 CRRC `1.3.225.65.2.0.0` (SISO US Inflatable Boat · Zodiac F470), 142 fast RIB `1.3.225.65.200.0.0` (HROT: subcategory 200 = small fast RIB; SISO has only the 9 m / 11 m NSW RIBs). Classes added: `1.3.*.65`, `1.3.*.101`.

@@ -162,6 +162,7 @@ namespace Fdp.Toolkit.Spatial.Tests.Eqs
         public void TheTemplateIds_AreTheCanonicalOnes()
         {
             Assert.Equal(EqsTemplateRegistry.BlueprintIdOf(Guid.Parse(FindRunways.AssetId)), FindRunways.BlueprintId);
+            Assert.Equal(EqsTemplateRegistry.BlueprintIdOf(Guid.Parse(FindFightingPositionAtPoint.AssetId)), FindFightingPositionAtPoint.BlueprintId);   // ⭐ CE-6605
             Assert.Equal(EqsTemplateRegistry.BlueprintIdOf(Guid.Parse(FindParkingSpots.AssetId)), FindParkingSpots.BlueprintId);
         }
 

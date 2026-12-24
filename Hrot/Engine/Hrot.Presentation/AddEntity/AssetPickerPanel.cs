@@ -37,7 +37,7 @@ public static class AssetPickerPanel
         if (string.IsNullOrEmpty(name))
         {
             PanelSnapshot.Register(new AssetPickerPanelViewModel(PanelIdLiteral, PanelKindLiteral, false, null, null, 0, false,
-                new List<AssetPickerRow>(), new List<AssetPickerButton>(), null, null, -1));
+                new List<AssetPickerRow>(), new List<AssetPickerButton>(), null, null, -1, "", "", new List<AssetPickerEntry>()));
             return;
         }
 
@@ -51,9 +51,11 @@ public static class AssetPickerPanel
             buttons.Add(new AssetPickerButton(b.Label, b.ActivateLabel, b.Enabled,
                 b.Rect.X, b.Rect.Y, b.Rect.Z, b.Rect.W));
         var choice = pickers.CurrentChoice();
+        var listed = new List<AssetPickerEntry>();
+        foreach (var e in pickers.ListedEntries()) listed.Add(new AssetPickerEntry(e.Id, e.Name, e.Rect.X, e.Rect.Y, e.Rect.Z, e.Rect.W));
         PanelSnapshot.Register(new AssetPickerPanelViewModel(
             PanelIdLiteral, PanelKindLiteral, true, name, pickers.OpenTitle, pickers.ListedCount, pickers.ShowHidden, rows, buttons,
-            choice?.Id, choice?.Name, pickers.FocusedRow));
+            choice?.Id, choice?.Name, pickers.FocusedRow, pickers.SearchText, pickers.LayoutName, listed));
     }
 }
 
@@ -89,6 +91,11 @@ public readonly record struct AssetPickerRow(bool IsFolder, string Label, int De
 /// ⛔ Without it, "my click did not select" and "the confirm button did nothing" are the same observation.</param>
 /// <param name="ChosenName">That entry's display name, or null.</param>
 /// <param name="FocusedRow">The Tree layout's focused row index, or -1.</param>
+/// <param name="SearchText">⭐⭐ CE-18014 — what the search box HOLDS. ⚠ `/ui/imgui/type` APPENDS, so without this a second search
+/// silently looks for both strings glued together.</param>
+/// <param name="Layout">The layout in force; ⛔ <c>Rows</c> is published for <c>Tree</c> only.</param>
+/// <param name="Listed">⭐⭐ CE-18014 — the entries the filter LISTS, whatever the layout (the Grid / Standard pickers published nothing
+/// before). ⛔ No rectangles: this says WHAT is offered, not where it is drawn.</param>
 /// <param name="Buttons">⭐⭐ CE-18004 — the footer buttons as last drawn. ⛔ Without these a caller cannot press <i>Create</i>: an
 /// action's ImGui label is <c>"{Label}##act_{Id}"</c>, which no caller could guess, and <c>activate</c> cannot tell a wrong label
 /// from a right one (measured: <c>Create</c>, <c>Create##create</c>, <c>OK</c> and <c>Open</c> all "resolved" and none pressed).</param>
@@ -104,7 +111,10 @@ public sealed record AssetPickerPanelViewModel(
     IReadOnlyList<AssetPickerButton> Buttons,
     string? ChosenId,
     string? ChosenName,
-    int FocusedRow) : IPanelViewModel
+    int FocusedRow,
+    string SearchText,
+    string Layout,
+    IReadOnlyList<AssetPickerEntry> Listed) : IPanelViewModel
 {
     /// <summary>⭐ The whole public shape, camelCase, through the shared serialiser — ⛔ never a formatted blob.</summary>
     public System.Text.Json.Nodes.JsonNode Dump() => PanelDump.Of(this);
@@ -119,3 +129,12 @@ public sealed record AssetPickerPanelViewModel(
 /// <param name="X2">Right edge.</param>
 /// <param name="Y2">Bottom edge.</param>
 public readonly record struct AssetPickerButton(string Label, string ActivateLabel, bool Enabled, float X, float Y, float X2, float Y2);
+
+/// <summary>⭐ CE-18014 — one entry the picker's filter lists: its id and the name a person reads.</summary>
+/// <param name="Id">The entry's stable id — also its tile's <c>PushID</c> scope.</param>
+/// <param name="Name">What a person reads.</param>
+/// <param name="X">⭐ CE-18014 — the GRID tile's rectangle, or 0 when the layout draws no tile (the Tree publishes its own rows).</param>
+/// <param name="Y">Top edge.</param>
+/// <param name="X2">Right edge.</param>
+/// <param name="Y2">Bottom edge.</param>
+public readonly record struct AssetPickerEntry(string Id, string Name, float X, float Y, float X2, float Y2);

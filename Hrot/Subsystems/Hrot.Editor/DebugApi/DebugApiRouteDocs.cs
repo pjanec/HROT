@@ -55,7 +55,7 @@ namespace Hrot.Editor.DebugApi
             Tool:    "get_status",
             Group:   "A — Lifecycle & status",
             Summary: "Runner liveness + sim state summary.",
-            Returns: "{ scenario, clusterState, simTime, timeScale, isPaused, inPreview, entityCount, recording, perspective, routedTo, scenarioDirty, armedMode, canOperate, notOperable, load, runGate, loadingScreen, door:{busy, checkingUnsaved, confirmationPending, liveDisabledReason} (CE-6545 — why a Start-screen click may do nothing) }",
+            Returns: "{ scenario, clusterState, simTime, timeScale, isPaused, inPreview, entityCount, recording, perspective, routedTo, scenarioDirty, armedMode, canOperate, notOperable, load, runGate, loadingScreen, door:{busy, checkingUnsaved, confirmationPending, question:{title, text} | null (CE-6590 — which question waits), liveDisabledReason} (CE-6545 — why a Start-screen click may do nothing) }",
             Hint:    "No params. Example: get_status({}). load = this node's heartbeat phase/step (e.g. \"3-D map: terrain\" while its map builds); runGate = the gate its controls read; loadingScreen = what its waiting screen says; each null where the host has none.",
             Notes: new[]
             {
@@ -3222,7 +3222,7 @@ namespace Hrot.Editor.DebugApi
             Tool:    "get_map_menu",
             Group:   "U — Simulated user input (the real UI path, CE-1994)",
             Summary: "The open map menu's items as the menu drew them (CE-1994 §10): label, action id, enabled, rectangle in window pixels.",
-            Returns: "{ open:true, items:[{label, action, enabled, x, y, w, h}] }; 409 when no menu is open.",
+            Returns: "{ open:true, items:[{label, action, enabled, x, y, w, h, submenu}] }; 409 when no menu is open. ⭐ CE-6592 ⑤ — submenu:true is a header (the empty ground's 'Add Entity', action −1): POST /ui/map/menu/choose it to open it, then GET again for its items (Friendly…, Hostile…, Neutral…, Map Graphics…).",
             Hint:    "Example: get_map_menu({})",
             Params: Array.Empty<RouteParam>(),
             Notes: new[] { "Drives the REAL UI path exactly as a person; the window may be hidden. The answer means QUEUED — poll the state you expect. 501 headless." },
@@ -3265,6 +3265,7 @@ namespace Hrot.Editor.DebugApi
                 new("path", "string", true, "the field's ID path (body)"),
                 new("text", "string", false, "the characters (body)"),
                 new("enter", "boolean", false, "press Enter after (body)"),
+                new("replace", "boolean", false, "⭐ CE-18014 — CLEAR the box first (Ctrl+A, then the typing overwrites the selection). ⛔ Without it this route APPENDS: a second search looks for both strings glued together. GET /panels/asset_picker publishes a picker's searchText so you can see what the box holds (body)"),
             },
             Notes: new[] { "Drives the REAL UI path (the hit test, ImGui's capture, the key routing, the device encoder, the A→S hop) — exactly as a person; the window may be hidden (HROT_HIDDEN_WINDOW=1 or xvfb-run) and a person may use it at the same time.", "The answer means QUEUED: the effect lands on the next frame(s) — poll the state you expect (GET /ui/hud, the entity, the panel). 501 on a headless host (no window frame loop)." },
             ExampleArgsJson: "{\"path\":\"Find/##query\",\"text\":\"tank\"}",

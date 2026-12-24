@@ -6,6 +6,13 @@ current-answer: the whole file
 
 # DECISIONS — ui
 
+## CE-6605 — a squad marching trench → trench through a tunnel climbs out over the top and is stranded *(asked 2026-12-23)*
+
+**DECIDED `2026-12-23` (user, via coordinator: *"approve"* (to the lean put by the coordinator `2026-12-23` 23:10)): ui's lean — `SquadMarchBehavior.SendOut` sends the men over the lip ONLY when the march's
+way leaves the works; when the objective stands in a trench / tunnel reached from the squad's trench without climbing (a path query with the climb
+permission off), the squad stays in and marches in FILE along the works (Squad Tactics §6.1's trail fallback), else as today. R-4437; narrows
+R-4406 / CE-13017. ⭐ `front-trench-exit` (objective in the open) must stay green; `tut-9-underground` F1 is the proof. Yours to build (R-4436).**
+
 ## CE-3451 ②③④ — three world-boundary guard rails have drifted far past a row fix: build them, or change the rule? *(asked 2026-11-18)*
 
 **DECIDED `2026-11-18` (user, via coordinator: "approved"): ② BUILD it (CE-1980, one system at a time, a reset or a rail-backed exemption per field) · ③ CHANGE THE RULE — classification moves into the CODE: an attribute on the field (`[FrameScratch]`, `[WorldDerived]`, `[ProtocolCache]` …) the rail reads; the central hand ledger retires (R-4297; a cross-lane convention — announce it to every lane by a NOTE) · ④ BUILD it ONCE in the egress translators' shared shape (one reset on `WorldEpoch.Moved`; the wire unchanged; red-proved by removing the reset)**
@@ -113,3 +120,16 @@ alone fixes nothing.
 - **A (lean):** the station runs only on the ELECTED brain node; elsewhere `Self-training…` is greyed with the reason. Cheap, honest, and enough for R-4310's "brain separate from muscle" (one brain).
 - **B:** any brain node, with the seat reaching the elected server over DDS like a Player (needs the DDS self-delivery measured, the station binding carried to the elected gate, and the "server exists" signal real).
 - What would change the lean: a deployment with several brain nodes, each with a trainee at it.
+
+## CE-6614 — a drawn river is cut from the infantry mesh by WHOLE CELLS, so men walk into it at the bank *(asked 2026-12-24)*
+
+**The question:** the ground mesh drops a cell only when the cell's CENTRE is under water (`TerrainWorldMesh.AddGroundCell` → `GroundBins.Excluded`, `TerrainWorldMesh.cs:371-377`). With a height grid the cells ARE the grid's (basic-desert: 10 m). 📐 T13's 12 m river (y 60–72): the cell 55–65 (centre on the bank) is KEPT — men walk 5 m into the river (measured: a squad leader at y 61.9, a man at 63.9 for ~20 s); the cell 65–75 is DROPPED — 3 m of dry far bank (72–75) is lost. Any water narrower than a couple of cells is cut wrongly. Fixing it changes the infantry mesh of EVERY scenario with drawn water (large blast radius), so it is asked, not done.
+
+| option | what it means | cost |
+|---|---|---|
+| **A (lean)** — clip the ground cell at the WATER POLYGON exactly, the way a buried volume already clips it (CE-3599: `CutsCell` + `AddClipped`, "a whole-cell drop would open a hole wider than the doorway") | the river is cut at its banks, no wider, no narrower; ONE cut mechanism for volumes and water | every water scenario's navmesh moves (re-run the water / bridge / naval suites); the clip allocates on cells a polygon touches (bake time, cold) |
+| B — keep the centre test, close the water's cells to a move that may not swim with an AREA over the polygon (the band's `ShallowArea` stamp, extended to flat water) | the mesh stays; the bank strip becomes closed area | a second mechanism beside the cut (ruling 9); the lost dry bank (72–75) stays lost |
+
+**Claim table (lean A):** whole-cell centre cut — ✅ `TerrainWorldMesh.cs:15, :371-377`; cells = the height grid — ✅ `:218-222` (basic-desert `cellsize 10`); men in the band at z 0 — ✅ probe of `tut-13-bridging` (CE-6614 row); the clip mechanism exists — ✅ `AddClipped` (CE-3599); the design wants nobody in the water on a plain move — ✅ `DESIGN_Swimmers_On_The_Navmesh` case `nv-unordered-no-swim`; what would change the lean: a measured bake-time cost the clip cannot afford.
+
+**State:** SKIPPED — needs decision. Nothing built. `tut-13-bridging`'s realism row R1 stays red on it (correctly).

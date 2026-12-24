@@ -108,6 +108,7 @@ public sealed class TheStartScreenShowsTheWallpaperTests
         Assert.True(cmax.X > cmin.X && cmax.Y > cmin.Y, "the check's Cancel is drawn on the Start screen");
         Assert.True(cmin.X >= pos.X && cmax.X <= pos.X + size.X && cmin.Y >= surface.PanelRect.Max.Y && cmax.Y <= pos.Y + size.Y, $"the Cancel is on screen, under the panel: {cmin}..{cmax}, panel bottom {surface.PanelRect.Max.Y}");
         Assert.True(choice.Pending!.PopupShown, "the pending question is drawn as its modal");
+        Assert.True(choice.Pending!.RenderedFrame >= 0, "… and its modal RENDERED (CE-6590: PopupShown only says an open was asked for)");
         Assert.Equal(Hrot.UI.Common.RunMode.ScenarioDoor.BusyCheckingText, choice.Toast?.Title);
     }
 

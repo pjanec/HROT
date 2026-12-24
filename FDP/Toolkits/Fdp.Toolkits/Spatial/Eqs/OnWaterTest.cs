@@ -8,13 +8,16 @@ namespace Fdp.Toolkit.Spatial.Eqs
 {
     /// <summary>
     /// ⭐ <c>CE-13121</c> (📄 docs/designs/naval/DESIGN_Small_Boat_Raids.md §7a, SR-8) — a FILTER for points a boat can lie at: a candidate is kept only when it is under
-    /// authored water (<see cref="TerrainWater"/>, the one answer — CE-4695) and at least <see cref="ShoreMetres"/> from dry ground on every side (four samples at that
-    /// distance), so a hull is not put on the beach. No terrain, or a terrain with no water ⇒ every candidate is rejected (a boat has nowhere to be). No allocation.
+    /// authored water (<see cref="TerrainWater"/>, the one answer — CE-4695), at least <see cref="ShoreMetres"/> from dry ground on every side (four samples at that
+    /// distance), so a hull is not put on the beach, and ⭐ CE-2602 deep enough (<see cref="MinDepthMetres"/>); a kept candidate is lifted to the water's SURFACE. No terrain, or a terrain with no water ⇒ every candidate is rejected (a boat has nowhere to be). No allocation.
     /// </summary>
     public sealed class OnWaterTest : IEqsTest
     {
         /// <summary>How far (m) a kept point lies from dry ground at least — a hull's half-length and some.</summary>
         public float ShoreMetres { get; set; } = 15f;
+        /// <summary>⭐ <c>CE-2602</c> ② — the least water depth (m) a kept point needs: a gunboat's draught and some (the Swift 1.25 m). 📐 terrain's cove review:
+        /// <see cref="TerrainWater.Contains"/> is true on a DRY island inside a water area (depth 0), so the lagoon's island was "water".</summary>
+        public float MinDepthMetres { get; set; } = 1.5f;
 
         /// <inheritdoc/>
         public EqsTestPhase Phase => EqsTestPhase.FilterExpensive;
@@ -28,7 +31,12 @@ namespace Fdp.Toolkit.Spatial.Eqs
             {
                 ref var c = ref candidates[i];
                 if (c.EntityId == -1L) continue;
-                if (water == null || !water.Any || !Afloat(water, new Vector2(c.PositionX, c.PositionY), ShoreMetres)) c.EntityId = -1;
+                var at = new Vector2(c.PositionX, c.PositionY);
+                if (water == null || !water.Any || !Afloat(water, at, ShoreMetres) || water.DepthAt(terrain!, at) < MinDepthMetres) { c.EntityId = -1; continue; }
+                // ⭐ CE-2602 ① — the candidate stands on the WATER, not the bed: the generator placed it on the ground (the carved sea bed), so a sight test
+                //   after this one looked from bed + an eye, often under water. ⚠ So this test runs FIRST in an on-water template.
+                float level = water.LevelAt(terrain!, at);
+                if (!float.IsNaN(level)) c.PositionZ = level;
             }
         }
 
@@ -56,8 +64,8 @@ namespace Fdp.Toolkit.Spatial.Eqs
         {
             BlueprintId     = BlueprintId,
             Generator       = new DonutGenerator { AnchorSlot = 1, Rings = 4, PointsPerRing = 24, InnerFraction = InnerMetres / OuterMetres },
-            FilterCheap     = new IEqsTest[] { new CheapLineOfSightTest { ContextSlotIndex = 1, Viewer = EqsLosViewer.Candidate, Require = EqsLosRequire.Visible } },
-            FilterExpensive = new IEqsTest[] { new OnWaterTest() },
+            // ⭐ CE-2602 — on the water FIRST (it lifts the candidate to the surface), then the sight test from there
+            FilterCheap     = new IEqsTest[] { new OnWaterTest(), new CheapLineOfSightTest { ContextSlotIndex = 1, Viewer = EqsLosViewer.Candidate, Require = EqsLosRequire.Visible } },
             ScoreCheap      = new IEqsTest[] { new DistanceScoreTest { FromSlot = 0 } },
             MaxCandidates   = 96,
         };
@@ -80,8 +88,8 @@ namespace Fdp.Toolkit.Spatial.Eqs
         {
             BlueprintId     = BlueprintId,
             Generator       = new DonutGenerator { AnchorSlot = 1, Rings = 4, PointsPerRing = 24, InnerFraction = InnerMetres / OuterMetres },
-            FilterCheap     = new IEqsTest[] { new CheapLineOfSightTest { ContextSlotIndex = 1, Viewer = EqsLosViewer.Candidate, Require = EqsLosRequire.Visible } },
-            FilterExpensive = new IEqsTest[] { new OnWaterTest() },
+            // ⭐ CE-2602 — on the water FIRST (it lifts the candidate to the surface), then the sight test from there
+            FilterCheap     = new IEqsTest[] { new OnWaterTest(), new CheapLineOfSightTest { ContextSlotIndex = 1, Viewer = EqsLosViewer.Candidate, Require = EqsLosRequire.Visible } },
             ScoreCheap      = new IEqsTest[] { new DistanceScoreTest { FromSlot = 0 } },
             MaxCandidates   = 96,
         };

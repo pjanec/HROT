@@ -264,7 +264,8 @@ namespace Hrot.Editor.DebugApi
             var items = new JsonArray();
             foreach (var i in menu.OpenItems)
                 items.Add(new JsonObject { ["label"] = i.Label, ["action"] = i.ActionId, ["enabled"] = i.Enabled,
-                    ["x"] = i.Min.X, ["y"] = i.Min.Y, ["w"] = i.Max.X - i.Min.X, ["h"] = i.Max.Y - i.Min.Y });
+                    ["x"] = i.Min.X, ["y"] = i.Min.Y, ["w"] = i.Max.X - i.Min.X, ["h"] = i.Max.Y - i.Min.Y,
+                    ["submenu"] = i.Submenu });   // ⭐ CE-6592 ⑤ — a header (Add Entity ▸): choose it to open its items, then GET again
             return UiOk(new JsonObject { ["open"] = true, ["items"] = items });
         }
 
@@ -508,12 +509,24 @@ namespace Hrot.Editor.DebugApi
             if (NoWindow() is { } no) return no;
             if (body?["path"]?.GetValue<string>() is not { Length: > 0 } path) return UiFail(400, "A body {path, text, enter?}.");
             var text = body["text"]?.GetValue<string>() ?? "";
+            // ⭐⭐ CE-18014 — {replace:true} CLEARS the box first (Ctrl+A, then the typing overwrites the selection, as for a person).
+            //   ⛔ Without it this route APPENDS, and a second search silently looks for both strings glued together: measured on the
+            //   Add Map Graphic picker, "route" then "Route" searched "routeRoute" and listed nothing.
+            bool replace = body["replace"]?.GetValue<bool>() == true;
             var (r, error) = ImGuiElements.Activate(path);
             if (r is not { } ok) return UiFail(404, error!);
             var f = WindowInput.Current;
-            f.Type(text, delay: 1);   // the field is editing from the next frame
-            if (body["enter"]?.GetValue<bool>() == true) f.PressKey((int)Raylib_cs.KeyboardKey.Enter, delay: 2);
-            return UiOk(new JsonObject { ["path"] = path, ["window"] = ok.Window, ["id"] = ok.Id, ["typed"] = text.Length, ["frame"] = f.Frame });
+            int delay = 1;   // the field is editing from the next frame
+            if (replace)
+            {
+                f.HoldKey((int)Raylib_cs.KeyboardKey.LeftControl, delay: 1);
+                f.PressKey((int)Raylib_cs.KeyboardKey.A, delay: 1);
+                f.ReleaseKey((int)Raylib_cs.KeyboardKey.LeftControl, delay: 3);
+                delay = 4;
+            }
+            f.Type(text, delay);
+            if (body["enter"]?.GetValue<bool>() == true) f.PressKey((int)Raylib_cs.KeyboardKey.Enter, delay: delay + 1);
+            return UiOk(new JsonObject { ["path"] = path, ["window"] = ok.Window, ["id"] = ok.Id, ["typed"] = text.Length, ["replaced"] = replace, ["frame"] = f.Frame });
         }
 
         /// <summary><c>POST /ui/imgui/focus {window}</c> — focuses an ImGui window (then <c>/ui/input</c> keys go to it).</summary>

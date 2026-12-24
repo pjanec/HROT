@@ -827,6 +827,37 @@ public sealed class PickerWindow
     /// <summary>⭐ CE-18007 — the Tree layout's focused ROW index (the row a confirm would act on), or -1.</summary>
     internal int FocusedRow => _isOpen ? _state.TreeFocusRow : -1;
 
+    /// <summary>
+    /// ⭐⭐ CE-18014 — what the search box HOLDS, so a caller can tell an empty box from a dirty one.
+    /// <para>⚠ <c>POST /ui/imgui/type</c> APPENDS, so without this a second search silently looks for both strings glued together
+    /// (measured: <c>route</c> then <c>Route</c> searched <c>routeRoute</c> and listed nothing).</para>
+    /// </summary>
+    internal string SearchText => _isOpen ? _state.SearchText : "";
+
+    /// <summary>⭐ CE-18014 — the layout in force (<c>Tree</c>, <c>Grid</c>, <c>Standard</c> …): the TREE rows are published only for Tree.</summary>
+    internal string LayoutName => _isOpen ? _layout.ToString() : "";
+
+    /// <summary>
+    /// ⭐⭐ CE-18014 — the entries the current filter LISTS, in rank order, whatever the layout.
+    /// <para>📌 The Tree rows cover the tree only; a Grid / Standard picker (the <i>Add Map Graphic</i> one) published nothing at all, so a
+    /// walker could not see what it offered. ⛔ These carry no rectangle — they say WHAT is listed, not where it is drawn.</para>
+    /// </summary>
+    internal IReadOnlyList<(string Id, string Name, Vector4 Rect)> ListedEntries()
+    {
+        if (!_isOpen) return System.Array.Empty<(string, string, Vector4)>();
+        var all = new List<(string, string, Vector4)>(_state.Filtered.Count);
+        for (int i = 0; i < _state.Filtered.Count; i++)
+        {
+            var e = _state.Filtered[i].Entry;
+            // ⭐ CE-18014 — the GRID layout records each tile's rectangle; other layouts leave it zero (the Tree publishes its own rows)
+            var rect = default(Vector4);
+            for (int t = 0; t < _state.TileRects.Count; t++)
+                if (string.Equals(_state.TileRects[t].Id, e.Id, System.StringComparison.Ordinal)) { rect = _state.TileRects[t].Rect; break; }
+            all.Add((e.Id, e.Name, rect));
+        }
+        return all;
+    }
+
     /// <summary>⭐ CE-18004 — the footer buttons as last drawn; empty when the picker is closed.</summary>
     internal IReadOnlyList<PickerButton> Buttons() => _isOpen ? _drawnButtons : System.Array.Empty<PickerButton>();
 

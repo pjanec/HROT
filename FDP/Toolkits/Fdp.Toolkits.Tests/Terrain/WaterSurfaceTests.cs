@@ -42,6 +42,31 @@ namespace Fdp.Toolkits.Tests.Terrain
             Assert.Null(WaterBed.KindOf(null, "water 0"));
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-2602</c> (terrain's cove review) — the gunboat's on-water filter keeps a point only where the water is DEEP enough, and LIFTS it to the water's
+        /// surface (the generator placed it on the bed, so a sight test after it looked from under the water). 🔴 Red-proofs: the depth check dropped ⇒ the 2 m
+        /// sea passes a 2.5 m floor; the lift dropped ⇒ the point stays at the bed (0).
+        /// </summary>
+        [Fact]
+        public void CE2602_OnWater_KeepsOnlyDeepEnoughWater_AndLiftsThePointToTheSurface()
+        {
+            using var repo = new Fdp.Core.EntityRepository();
+            repo.SetSingletonManaged(Parse());
+            var sensor = default(Fdp.Toolkit.Spatial.Eqs.EqsSensor);
+            Span<Fdp.Toolkit.Spatial.Eqs.EqsResult> c = stackalloc Fdp.Toolkit.Spatial.Eqs.EqsResult[]
+            {
+                new() { PositionX = 200f, PositionY = 200f, PositionZ = 0f },   // the sea's middle: 2 m deep, far from every shore
+                new() { PositionX = 610f, PositionY = 200f, PositionZ = 0f },   // the 1 m river: too near its banks
+            };
+            new Fdp.Toolkit.Spatial.Eqs.OnWaterTest().ExecuteBatch(default, ref sensor, repo, c);
+            Assert.Equal(0L, c[0].EntityId);                       // ★ kept …
+            Assert.Equal(2f, c[0].PositionZ, 3);                   // ★ … and on the SURFACE (level 2), not the bed
+            Assert.Equal(-1L, c[1].EntityId);
+            Span<Fdp.Toolkit.Spatial.Eqs.EqsResult> deep = stackalloc Fdp.Toolkit.Spatial.Eqs.EqsResult[] { new() { PositionX = 200f, PositionY = 200f } };
+            new Fdp.Toolkit.Spatial.Eqs.OnWaterTest { MinDepthMetres = 2.5f }.ExecuteBatch(default, ref sensor, repo, deep);
+            Assert.Equal(-1L, deep[0].EntityId);                   // ★ 2 m is not 2.5: refused (a dry island, depth 0, the same way)
+        }
+
         [Fact]
         public void CE13092_TheStoredLevel_IsTheLevel_TheDepthIsLevelMinusTheGround()
         {
