@@ -1383,3 +1383,22 @@ made it safe was not more care in reading but **a scenario whose realism row is 
 
 **Gates:** `nv-carrier-jet-launch` 3/3 · **156 / 156** rails — ⭐ the LAND take-off is untouched, because the assisted branch fires only when a strip
 declares more run than it has.
+
+## 39. CE-14020 REFRAMED — the ORDER path is correct; this is an AUTHORING trap *(`2026-12-24`, aero; measured, not fixed)*
+
+📐 **`DESIGN_Air_Operations.md` §7 already rules it** — *"Move (point) → `AirPlatformMove`: fly there at the type's cruise height"* (R-278) — and
+§981-984 records that **this exact defect was found and fixed once before**: *"before it an aircraft's Move resolved to `PlatformMove`, which moves
+ON THE SURFACE — a helicopter flew down to the ground point."*
+
+📐 **And the routing exists in code:** behaviours declare `Fulfils = nameof(OrderKind.Move)` with `Classes` through the
+`ResolutionRoutingTable`, so an aircraft given a **Move ORDER** gets `AirPlatformMove` by class.
+
+⇒ 🔒 **The engine is not wrong here. My scenario named a BEHAVIOUR directly** (`kind: "behavior", behavior: "MoveToLocation"`), which bypasses order
+routing altogether — so CE-14020 is **a trap in the scenario-authoring surface, not a defect in the order path.** ⚠ My original row called it *"a
+ground move ordered on an aircraft"*, which reads as the order path and is wrong.
+
+| ⭐ what the row should now buy | |
+|---|---|
+| the fix is a **loud failure**, not routing | a ground move node given an aircraft should FAIL, not fly it into the sea — silence is what made this cost an hour |
+| ⛔ where it does NOT belong | the order→behaviour routing, which R-278 already settled and which works |
+| ⚠ why it is not built here | that guard sits in a behaviour used by everything that walks or drives; its blast radius is the whole order set, and nothing in the carrier work depends on it |

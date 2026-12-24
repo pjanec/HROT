@@ -124,3 +124,20 @@ on a deck (325 m can never be left once it lines up 20 m in ⇒ it taxied for ev
 row is `never touches the water`.
 ✅ 156/156 rails; the LAND take-off is untouched (the assisted branch fires only when a strip declares more run than it has).
 ⏭ Remaining: CE-14011 (wind over deck), half-blocked on `DECISIONS_Aero` §1.
+
+## `2026-12-24` — CE-14020 reframed; the lane is otherwise IDLE
+
+⭐ **CE-14020 is an AUTHORING trap, not an order-path defect** (§39). `DESIGN_Air_Operations.md` §7 rules that a Move ORDER resolves to `AirPlatformMove`
+(R-278) and §981-984 records this very defect being fixed once before; the routing exists in code (`Fulfils = OrderKind.Move` with `Classes`). My scenario
+named a BEHAVIOUR directly and bypassed it — so my original row wording was wrong. The fix is a LOUD FAILURE in the ground-move node when given an aircraft,
+NOT routing; not built here because that guard sits in a behaviour used by everything that walks or drives.
+
+### ⏸ IDLE — waiting for a handoff or a decision
+
+**Shipboard aviation is COMPLETE and proven in the product** (rotary: launch · land · park · ride · recover, moored and under way; fixed wing: launch from the
+deck, with the length rule refusing what she cannot operate). Four scenarios green: `nv-carrier-plane-recovers`, `-underway`, `nv-carrier-jet-launch`, plus the
+earlier three.
+**Open and waiting on the user:** `DECISIONS_Aero` §1 (the runway EQS identity — now only about a SAVED home naming a ship), which half-blocks **CE-14011**
+(wind over deck).
+**Open, unblocked, deliberately not started:** CE-14019 (a scenario run deletes a committed terrain preview), CE-14020 (above), CE-14022 (a staged template
+shadows an edited one) — all filed with their measurements.
