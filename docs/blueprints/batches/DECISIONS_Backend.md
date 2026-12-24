@@ -5,6 +5,12 @@ related-designs:
 -->
 # DECISIONS — backend (newest at the top)
 
+## CE-3831 — swimmer S-6: one call · `2026-12-24` · ⏳ **TAKEN on the lean — say if it should change** (folded into DESIGN_Swimmers_On_The_Navmesh §1a)
+
+| the question | ⭐ lean taken | the alternative |
+|---|---|---|
+| R7 keeps the splice "for a VEHICLE starting on a deck over water" — what of a MAN on a deck over the band's water (a beached craft's men going ashore)? | **he keeps it too** (S-1's T2 rule, DECISIONS CE-3824 ①): a deck is not "in the water"; the band's surface lies a hand's breadth under the deck and a start snapped onto it walked a man through the craft's wall (`nv-board-and-stand`); his way off is the ramp, then the bank leg. Only a man IN the water and a goal IN it lose the splice | drop it for men too: every ordered disembark from a beached craft over band water would plan from the water under the deck |
+
 ## CE-3829 — swimmer S-3 (the hull carve): seven calls · `2026-12-24` · ⏳ **TAKEN on the lean — say if any should change** (folded into DESIGN_Swimmers_On_The_Navmesh §1a, §4 ①)
 
 | # | the question | ⭐ lean taken | the alternative |

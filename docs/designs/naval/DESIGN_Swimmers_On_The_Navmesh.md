@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-23 (revision 3 — the second review resolved; user: "yes, write revision 3, accepted both your leans")
-build-state: PER TASK (§5) — S-0 ✅ DONE (2026-12-23, verdict §4 ①: COPY-ON-WRITE at the mesh level; the tile cache rejected); S-1 ✅ BUILT (2026-12-24, CE-3824 — §1a); S-2 ✅ BUILT (2026-12-24, CE-3826 — §1a); S-3 ✅ BUILT (2026-12-24, CE-3829 — §1a, §4 ①); S-6 READY-TO-BUILD; S-5 (open sea) READY (§8, third review §9 resolved)
-current-answer: §1 (REVISION 3) + §1a (S-1 / S-2 / S-3 as built), §3, §5 — §6 / §7 the two reviews and how each finding is resolved
+build-state: PER TASK (§5) — S-0 ✅ DONE (2026-12-23, verdict §4 ①: COPY-ON-WRITE at the mesh level; the tile cache rejected); S-1 ✅ BUILT (2026-12-24, CE-3824 — §1a); S-2 ✅ BUILT (2026-12-24, CE-3826 — §1a); S-3 ✅ BUILT (2026-12-24, CE-3829 — §1a, §4 ①); S-6 ✅ BUILT (2026-12-24, CE-3831 — §1a); S-5 (open sea) READY (§8, third review §9 resolved)
+current-answer: §1 (REVISION 3) + §1a (S-1 / S-2 / S-3 / S-6 as built), §3, §5 — §6 / §7 the two reviews and how each finding is resolved
 stale-below: § HISTORY at the end (revisions 1 and 2 — superseded by the reviews)
 known-rot: none
 known-conflict: DESIGN_Water_And_Boats.md §9d (CE-3736 "the splice") — this design REPLACES the splice for the near-shore band; until built, §9d is the as-built
@@ -36,7 +36,7 @@ usually because they fell down from a ship or the ship sank. And then they basic
 
 ⭐ **Who may swim, in one line**: an order to swim or ford, a boarding in the water, a goal in the water, or a man already in it — nothing else, whoever gave the order.
 
-### 1a. S-1 / S-2 / S-3 as built *(CE-3824, CE-3826, CE-3829, `2026-12-24`)* — where the build went further than §1 said, or differently
+### 1a. S-1 / S-2 / S-3 / S-6 as built *(CE-3824, CE-3826, CE-3829, CE-3831, `2026-12-24`)* — where the build went further than §1 said, or differently
 
 | rule | as built | ⛔ §1 said (superseded where it differs) |
 |---|---|---|
@@ -55,6 +55,7 @@ usually because they fell down from a ship or the ship sank. And then they basic
 | **S-3** R5 the goal hull | the provider maps hull polygons → hulls (`NavDoorways.HullPolys`, the `DoorPolys` shape); the filter closes `HullArea` to every query; a query that MAY SWIM whose goal lies ON a hull polygon (≤ 0.5 m) boards THAT hull on its per-thread working copy (`DoorAwareQueryFilter.BoardHull`): open, priced ×100 (`HullBoardCostFactor`) — the route still goes round and enters the hull only where the goal is; 0 B per query | *"that request's filter ignores its own goal's cut"* — not free: a boarder from the far side would cross the hull (📄 DECISIONS_Backend CE-3829 ①) |
 | **S-3** an END on the band | ⭐ R7 brought forward for the END too (the start was S-2's): an end on the band's water mesh (within 2 m, the water open) is planned on the mesh — 📐 `nv-swim-round-the-hull` swam round the cut hull to the ramp and then 55 m on to the beach and back, his goal (the ramp's lip) spliced to the bank. The splice stays for a move that may not swim and outside the band; S-6 keeps the vehicle / deck cases and their rails | R7 (S-6) — 📄 DECISIONS_Backend CE-3829 ⑦ |
 | **S-3** stuck ⇒ re-plan | no new code: the frustration watchdog re-plans a move under 0.2 m/s for 2 s (CE-11057, `NavigationExecutionSystem.RequestReplan`), and a moved cut re-plans every path crossing its tiles (CE-4391) | — |
+| **S-6** R7 the splice inside the band | ⭐ RETIRED: `PathfindingSolverSystem` asks WHERE the band is (`InBand`: the band's water in the infantry mesh within 2 m, probed with the water open) — a man IN the band's water and a goal in it are planned on the mesh, never through the bank; a move that may not swim finds no way into it (a kept man, a mission plan). The bank leg (CE-3736) stays for anything standing on a DECK over the water (CE-3753's jeep in the well; a man whose move may leave the deck — S-1's T2 rule) and for water OUTSIDE the band until S-5. The S-2 start half and the S-3 end half (`onBand`, `endOnBand`) are folded into it — no dormant splice branch remains inside the band | *"kept for a VEHICLE starting on a deck"* — a MAN on a deck keeps it too (📄 DECISIONS_Backend CE-3831) |
 | T2 | `PathfindingSolverSystem.StartsOverWater`: a person is IN the water at ≤ level + `Swim.DeckClearanceM` and on no frame's floor; ⭐ a man on a DECK over the water whose move may leave it (`KeepAboard` 0 — ordered, or not aboard) keeps the bank leg (the CE-3753 deck rule extended to men: a beached craft's ordered men still go ashore); a KEPT man on a deck: never — ⛔ CE-3812's rail *"ashore, kept aboard: reachable"* is superseded (it walked him off the deck through 18 m of deep water, the T2 defect) | — |
 
 | the proven solution for this problem class | adopt / adapt / reject |
@@ -277,7 +278,7 @@ serving sight and cover untouched; the walker's detour reads only tick-start dat
 | **S-2** | ✅ **BUILT `2026-12-24` (CE-3826)** — §1a; rails `NavalLayerTests.CE3826_*`, `PathfindingSolverSystemTests.CE3826_*`, `CarKinematicsSystemTests.CE3826_*`; scenario `nv-quay-climb`; coast 1 044 links (60 on the quay) | R2: `ShoreLinks` both ways, `NavPolyFlags.Shore` | rails: a swimmer reaches a 1.5 m quay by the climb-out; an ordered man drops in off it; a SOP man uses neither; link count on `coast` reported |
 | **S-3** | ✅ **BUILT `2026-12-24` (CE-3829)** — as built in §1a, measured in §4 ①; rails `NavalLayerTests.CE3829_*`, `HullCarveSystemTests`, `PathfindingSolverSystemTests.CE3829_*`; scenario `nv-swim-round-the-hull` | R5: `HullCarveSystem` + `NavmeshCut` = copy-on-write at the mesh level (§4 ①: reuse the previous snapshot's tile data with copied polygon arrays; boats' layers carried over); its first rail measures one refresh on `coast` (target: under 100 ms, 0 B on query threads); walls minus openings, swept aft / abeam, the goal hull ignored per request; stuck ⇒ re-plan | rails: round a carved LCM to its ramp; the carve follows a slow ship; `stepped-hash.py --threads 1,4,8` equal; sight / cover unchanged |
 | **S-5** | ✅ READY — §8, after the third review (§9) | R6 → §8: `OpenSea`, the inner margin, the hull detour with hysteresis, the goal-vessel exception | rails: a man overboard 30 m off a ship's beam re-boards by its ladder; a man 1 km out reaches the shore without oscillating at the band |
-| **S-6** | ✅ READY (after S-1) | R7: the splice retired inside the band, the vehicle branch kept | rails: CE-3753's jeep in the well drives off; `KeepAboard` still refuses a path into the water |
+| **S-6** | ✅ **BUILT `2026-12-24` (CE-3831)** — §1a; rails `PathfindingSolverSystemTests.CE3831_*` + `CE3736_*` (outside the band, the jeep on a deck) | R7: the splice retired inside the band, the vehicle branch kept | rails: CE-3753's jeep in the well drives off; `KeepAboard` still refuses a path into the water |
 
 **Scenarios — each with `expect` rows before it is built (R-4277), realism strict (R-3130):**
 
