@@ -669,8 +669,8 @@ That is a safety rule, not a performance one, and the grown grid keeps it: it al
 | **Z3** | the single-grid READERS (the B3 sweep, measured by the compiler) | how big is the conversion | ✅ **BOUNDED** — 70 production sites in 27 files (§19.3) |
 | **Z4** | the composed ground and trace (`spikes/Z4ComposedTrace`) | random rays vs brute force, seam continuity | ✅ **HOLDS** — 0 misses (§19.4); shipped bit-identity is a B2 rail |
 | **Z5** | the inset-only fine bake | ≈ 10 s for 8 km; the baker accepts several regions | ✅ **HOLDS** — 16 s vs 470 s; a region LIST, not a rewrite (§19.5) |
-| Z6 | EQS on the outer | cover candidates, sampling, reachable | ⏳ next |
-| Z7 | the spatial grid sizing | the stress world at 5 / 20 / 133 m (D9 ⓪) | ⏳ |
+| **Z6** | EQS on the outer (`spikes/Z6OuterEqs`) | sampling, cover, reachable | ✅ **HOLDS, 2 refinements** — the lattice is mandatory and needs a count cap; open ground often has no relief cover (§19.6) |
+| Z7 | the spatial grid sizing | the stress world at 5 / 20 / 133 m (D9 ⓪) | ⏳ next |
 | Z8 | the water route + the water portal | a boat leaves the inset | ⏳ |
 
 ### 19.1 Z1 — the coarse bake, measured `2026-12-24` on `sparse-land-mini`
@@ -776,3 +776,26 @@ Every file is already named in §2.1's inventory, or in review 2b's list folded 
 ⇒ The whole of `sparse-land-mini`'s fine bake takes **≈ 16 s, against today's 470 s dense bake** (§6). B3 ②'s payoff holds.
 
 **The baker's shape.** The tile grid comes from the source's bounds, anchored at the world origin, with ABSOLUTE tile keys (`RecastNavmeshBaker.cs:304-306`), and `Assemble` places tiles by absolute coordinates. ⇒ B3 ② gives the baker a LIST of regions (each inset ⊕ ring) instead of one bounds box. It bakes each region's tile window and assembles once per layer, keeping the dense per-tile arrays (`:335-356`) per region. ⛔ No sparse rewrite of the baker is needed.
+
+### 19.6 Z6 — EQS on the outer, measured `2026-12-24`
+
+**Setup:**
+- Z1's outer infantry mesh: 10 m cells, slope 46°, water cut.
+- The outer 20 m grid as the sight trace.
+- 192 units at random points on the outer, each with a threat 800 m off on a random bearing (eye 2 m, target body 1 m).
+
+| | R = 150 m | R = 300 m | R = 500 m |
+|---|---|---|---|
+| E1 today's sampler: one point per POLYGON | **3.0** points | 5.5 | 11.2 |
+| E2 the lattice (spacing min(R/3, 25 m)), snapped, z from the ground | 113 | 441 | 1 256 |
+| E3 candidates hidden from the threat / reachable | 50 / 50 | 199 / 197 | 560 / 546 |
+| E3 units with NO relief cover within R | **79 / 192 (41 %)** | 62 / 192 (32 %) | 42 / 192 (22 %) |
+| E4 time per unit query (lattice + sight + a path per hidden candidate) | 0.1 ms | 2.4 ms | 4.6 ms |
+
+**Findings:**
+1. ✅ **The lattice is MANDATORY.** Today's polygon-centre sampler yields 3 points round a unit on a coarse mesh, so every EQS query out there would return almost nothing. §11.2's lattice gives 113 at 150 m, nearly all reachable.
+2. ⚠ **A count cap:** candidates grow with R², and 1 256 at 500 m costs 4.6 ms. ⇒ The lattice spacing is max(25 m, R·√(π / 120)), which holds a query at about 120 candidates whatever its radius.
+3. ⚠ **Open ground has no cover.** 22–41 % of units find no reverse slope within reach: this is smooth relief, and 20 m posts carry no hedge, ditch or wall. That is REALISTIC, and the B6 ④ generator must not pretend otherwise. It adds wood edges and built-up edges as cover sources (as designed), and an empty answer is a valid result the behaviour handles: go prone, or fall back to the nearest wood or ridge beyond R. ⇒ A NOTE to behaviors with B6 ④ (listed in §17): "cover on the outer may be empty; widen or withdraw".
+4. ✅ Reachability on the outer mesh: 98–100 % of hidden candidates are reachable, so `ReachableTest` on the outer is meaningful.
+
+**Verdict:** B6 ④⑤ stand, with the count-capped lattice and the "empty cover is an answer" rule.
