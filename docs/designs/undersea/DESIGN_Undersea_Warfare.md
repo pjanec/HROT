@@ -28,7 +28,16 @@ We might need sonar sensor."* · *"we might also need underwater drones and mine
 
 ## 1. INVENTORY *(`2026-12-24`, on coordinator `fdf7fdd986`)*
 
-GRAPHNOTE
+Code graph, `search_graph` with label Class, over an index of the C# files alone (9 819 files; the full index crashes on a document, so nothing outside `*.cs` was asked). Coverage could not be checked from the command line; grep agrees on every row.
+
+| `name_pattern` | total | what it says |
+|---|---|---|
+| `.*(Submarine\|Sonar\|Torpedo\|Underwater\|Submerge\|Ballast\|Hydrophone\|Periscope\|Subsurface).*` | **0** | ⛔ nothing of the kind exists |
+| `.*(Naval\|HullF\|Flooding\|Swim\|WaterR\|WaterG\|WaterS).*` | 21 | one motion model (`NavalMotionModel`), one planner, `HullFloat`, `HullFlooding`, `Flooding`, `WaterRoute`, `TerrainWaterGrid`, `WaterSurface`, `Swim` |
+| `.*(Acoustic\|Hearing\|Sound…\|Radar\|Sensor…\|Sonar).*` | 46 | one hearing pipeline, one radar pipeline, one `SensorKindRegistry`: sonar is a kind in it |
+| `.*(Mine\|Minefield).*` | 76 | one minefield; ⭐ also the behaviours `ReconMinefield`, `MinefieldAhead` and `MineStrike`: the ship versions start there |
+| `.*(DroneBatter\|DroneStock\|DroneJam\|DroneImpact\|RadioLink\|…\|Seeker).*` | 39 | one stock, one radio, one impact test; no seeker outside `GuidedRound` |
+| `.*(Aboard\|CarrySystem\|Frame…\|DeckLayout\|LadderLink\|LinkTraversal).*` | 39 | one frame machinery; ⭐ `MoveAboardExecutor`: men are already ordered to places aboard |
 
 | need | what exists *(measured)* | gap |
 |---|---|---|
@@ -66,7 +75,7 @@ GRAPHNOTE
 | **US-2** | who orders the depth? | ⭐ the brain (`DiveOrder`: a depth and a manner); the motion node flies it. A route waypoint gets a `DepthM` | the same split as every other order. A route still means what is drawn |
 | **US-3** | the route while dived | ⭐ planned for the depth of the PERISCOPE; along it the hull goes as deep as ordered but never closer than its keel clearance to the bed, so it rises over a shoal by itself | planning for the ordered depth would refuse any route with one shallow stretch |
 | **US-4** | how does the crew stay dry? | ⭐ a layout says `watertight`; inside it a man is dry, whatever the sea does, except below his ROOM's own water level | the exemption for tunnels under a river already exists (CE-3595); this is the same question asked of a frame. ONE rule for the standing and the seated man |
-| **US-5** | what does water do to sight? | ⭐ a haze: each metre of water on the line dims it, multiplied in where clouds already are (`SightBlocked`). Clear depth about 8 m, less in waves | every eye, camera, seeker and lock passes there. ⛔ Not a hard surface: a hull just awash and a swimmer must stay visible |
+| **US-5** | what does water do to sight? | ⭐ a haze: each metre of water on the line dims it, multiplied in where clouds already are (`TerrainWorldQuery`: `SightBlocked` and the sight trace). Clear depth about 8 m, less in waves | every eye, camera, seeker and lock passes through that query. ⛔ Not a hard surface: a hull just awash and a swimmer must stay visible |
 | **US-6** | sound in two media | ⭐ every sound is made in air or in water and heard only there | the surface stops nearly all of it. Without this row, sentries hear submarines |
 | **US-7** | what does sonar give the operator? | ⭐ **TRACKS**, a new component on the listener: bearing, sound type, strength, and a range that is unknown until earned. A track good enough becomes an ordinary anonymous contact | all existing decisions read contacts, so they work unchanged; only the sonar station and the sonar behaviours read tracks |
 | **US-8** | active sonar | ⭐ a `SonarEmission`, the twin of `RadarEmission`: exact range at once, and everybody in the water hears it at about twice the distance | the risk is the game |
@@ -88,7 +97,7 @@ GRAPHNOTE
 | US-1 the boat's step can be shared | ✅ `Move` computes speed, heading and grounding before the height; only the height comes from `HullFloat` | ✅ Water_And_Boats NV-8: draught, not kind, decides where a hull goes |
 | US-3 one route call is enough | ✅ `WaterRoute.Plan` takes the draught as a parameter (`NavalMotion.cs`, `PlanOnOpenWater`) | ✅ Open_Sea OS-R2 / OS-R3; built as CE-5092 |
 | US-4 two places decide "he is in the sea" | ✅ `CarKinematicsSystem.cs:1579`, `CarrySystem.cs:138`; path planning already skips men aboard (`PathRequests.InTheWaterNow`) | ✅ CE-3762 and CE-16005 were written for sinking boats; CE-3595 for dry tunnels |
-| US-5 one place covers all eyes | ✅ `SightBlocked` is called by vision, seekers, locks, aim points and the drone crash test, and already multiplies in clouds | ✅ World Query Seam: one trace per purpose. ⚠ `HasLineOfSight` (flame weapons) is another path: checked at build |
+| US-5 one place covers all eyes | ✅ `SightBlocked` is called by vision, seekers, locks, aim points and the drone crash test, and already multiplies in clouds | ✅ World Query Seam: one trace per purpose. `HasLineOfSight` (EQS, flames) ends there too (`ILosService.cs:43`). ⚠ Vision also asks `Trace(…, Sight)` (`LosStrategies.cs:290`): the haze goes into BOTH arms of the one query |
 | US-6 hearing can be told the medium | ✅ `SoundEmission` has a position; the medium follows from it and the water level | ✅ Sensing R-205: a sound has a carry. ⛔ Water searched, no record |
 | US-11 a torpedo cannot be a round | ✅ `BallisticsSystem.cs:374, :417` stop rounds at the surface (CE-3769) | ✅ FPV design: a munition may be an entity that moves itself |
 | US-13 the trigger can learn hulls | ✅ one `switch` on the mover's class (`MineTriggerSystem.cs:217`) | ✅ Minefields MF-1…MF-4: types with their own victims |
