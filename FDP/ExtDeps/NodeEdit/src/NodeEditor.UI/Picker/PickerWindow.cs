@@ -842,11 +842,19 @@ public sealed class PickerWindow
     /// <para>📌 The Tree rows cover the tree only; a Grid / Standard picker (the <i>Add Map Graphic</i> one) published nothing at all, so a
     /// walker could not see what it offered. ⛔ These carry no rectangle — they say WHAT is listed, not where it is drawn.</para>
     /// </summary>
-    internal IReadOnlyList<(string Id, string Name)> ListedEntries()
+    internal IReadOnlyList<(string Id, string Name, Vector4 Rect)> ListedEntries()
     {
-        if (!_isOpen) return System.Array.Empty<(string, string)>();
-        var all = new List<(string, string)>(_state.Filtered.Count);
-        for (int i = 0; i < _state.Filtered.Count; i++) all.Add((_state.Filtered[i].Entry.Id, _state.Filtered[i].Entry.Name));
+        if (!_isOpen) return System.Array.Empty<(string, string, Vector4)>();
+        var all = new List<(string, string, Vector4)>(_state.Filtered.Count);
+        for (int i = 0; i < _state.Filtered.Count; i++)
+        {
+            var e = _state.Filtered[i].Entry;
+            // ⭐ CE-18014 — the GRID layout records each tile's rectangle; other layouts leave it zero (the Tree publishes its own rows)
+            var rect = default(Vector4);
+            for (int t = 0; t < _state.TileRects.Count; t++)
+                if (string.Equals(_state.TileRects[t].Id, e.Id, System.StringComparison.Ordinal)) { rect = _state.TileRects[t].Rect; break; }
+            all.Add((e.Id, e.Name, rect));
+        }
         return all;
     }
 
