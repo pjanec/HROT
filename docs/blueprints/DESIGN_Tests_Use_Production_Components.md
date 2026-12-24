@@ -24,6 +24,112 @@ related-designs:
 | it fires only when BOTH types RESOLVE, and test ORDER decides which is second | ⇒ **an intermittent red that does not reproduce in isolation** — `RegistryAuditTests.cs:9-16`: id 200 was *"the suite's long-running intermittent failure"*, ~6 red runs in one session; `TestComponentIdUniquenessTests` exists because three more suites "looked flaky" at 205/240/200 |
 | and a fixture id **ROTS** | `AuditCompA` moved 200 → 290 → 506 as production claimed each one |
 
+## 1a. INVENTORY *(the enumeration this design rests on)*
+
+⭐ **The queries actually run** — ⚠ `check_index_coverage` is NOT available through the CLI, so coverage could not be checked:
+
+```bash
+scripts/cbm.sh search_graph '{"name_pattern":".*ComponentId.*","label":"Class"}'
+scripts/cbm.sh search_code  '{"pattern":"ComponentId","limit":500}'
+grep -rn -E '^\s*\[ComponentId\([0-9]+\)' --include=*.cs   # production AND tests, counted separately
+roslyn_find_references  Position | Velocity | IntComponent | Health   (Fdp.Core.Tests)
+```
+
+| what | total | how it was counted |
+|---|---|---|
+| ⭐ **production component-id constants** | **474** | `GlobalComponentIds` — the ONE file the user's rule requires |
+| ⛔ **free ids left** | **~38** | 512 − 474; burn ≈ 5/week ⇒ **~8 weeks** |
+| ⛔ **fixture declarations in test projects** | **199** at the start, **167** now | the `grep` above, test projects only |
+| ⛔ **fixtures colliding with a production id** | **165 of 199 distinct** | the collision the registry throws on |
+| ⭐ **per-toolkit `*ComponentIds` classes** | **alias only** (`public const int Foo = GlobalComponentIds.Foo;`) | ⇒ the one-file rule DOES hold; an earlier claim that it did not was wrong |
+| ⭐ **Roslyn: `Position` / `Velocity` / `Health`** | **not one type each** — ~20 class-scoped declarations | grep had conflated distinct nested types |
+
+⇒ ⭐ **The design changes NO production type and adds none** — it only stops tests minting ids. ⛔ So there is no new class to draw; the sequence below is the procedure, which is where the risk actually lives.
+
+### The substitution map — **what a converter may borrow, and with which fields**
+
+```mermaid
+classDiagram
+    class ComponentTypeRegistry {
+        <<process-wide static>>
+        +GetId(Type) int
+        +Register(Type, int)
+        ⛔ throws "Component ID collision"
+    }
+    class SimTransform {
+        <<unmanaged>>
+        +WorldPoint Position
+    }
+    class SimVelocity {
+        <<unmanaged>>
+        +Vector3 Linear
+    }
+    class EpisodeTag {
+        <<unmanaged, presence only>>
+    }
+    class GlobalTime {
+        <<unmanaged singleton>>
+        +double TotalTime
+        +float DeltaTime
+        +long FrameNumber
+    }
+    class Health {
+        <<unmanaged>>
+        +float Current
+        +float Max
+    }
+    class DeviceParams {
+        <<managed record>>
+        +string Json
+        DataPolicy NoScenario : recorded AND replayed
+    }
+    class SimLink {
+        <<managed, UNUSABLE>>
+        DataPolicy Transient|NodeLocal : never recorded
+    }
+    class PendingStrikeGroups {
+        <<managed, UNUSABLE>>
+        DataPolicy NoReplay
+    }
+    ComponentTypeRegistry <|.. SimTransform : one id each
+    ComponentTypeRegistry <|.. SimVelocity
+    ComponentTypeRegistry <|.. EpisodeTag
+    ComponentTypeRegistry <|.. GlobalTime
+    ComponentTypeRegistry <|.. Health
+    ComponentTypeRegistry <|.. DeviceParams
+    ComponentTypeRegistry <|.. SimLink
+    ComponentTypeRegistry <|.. PendingStrikeGroups
+```
+
+*What the picture shows that the prose hid: the managed choice is decided by **DataPolicy, not by fields** — `SimLink` and `PendingStrikeGroups` have the right shape and are still unusable, because a recording test asserts exactly what their policy forbids. And every box already exists: this design draws **no new class**, which is the point.*
+
+### The conversion procedure
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Dev as the lane
+    participant Vet as the six checks
+    participant Cmp as the compiler
+    participant T as the test suite
+    Dev->>Vet: grep -rlw AND using-alias search
+    Vet-->>Dev: every file that uses the fixture
+    Dev->>Vet: bare repo? registry? save/load? string literal? id/attr/size the subject?
+    Vet-->>Dev: CONVERT, or KEEP with a reason
+    Dev->>Dev: map the initialiser (never drop it)
+    Dev->>Cmp: build the TEST project
+    Cmp-->>Dev: paths, orphaned attributes, shared uses
+    Dev->>T: the touched class
+    T-->>Dev: values, policies, registry claims
+    Dev->>T: the WHOLE project
+    T-->>Dev: allocation rails, cross-class effects
+    Dev->>T: git stash, rebuild, rerun
+    T-->>Dev: is the red MINE or the base's?
+    Dev->>Dev: re-baseline the rail, commit with the gate
+```
+
+*What the picture shows that the prose hid: the compiler is only ONE of four gates, and the last one — attribution against the base — is the only thing that distinguishes a red I caused from one I inherited.*
+
 ## 2. ⭐⭐⭐ The rule
 
 > **A test assembly declares NO `[ComponentId]`. Tests use PRODUCTION component types.**
