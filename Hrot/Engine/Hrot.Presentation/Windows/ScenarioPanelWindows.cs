@@ -1,4 +1,5 @@
 using System.Numerics;
+using ImGuiNET;
 using Fdp.Diagnostics.Contracts.Panels;
 using Fdp.Presentation.WindowManager;
 using Hrot.UI.Common.Facades;
@@ -212,6 +213,22 @@ public sealed class WaypointEditorWindow : ManagedWindow
 
     /// <summary>⭐ Headless seam for the panel-model rails.</summary>
     public WaypointEditorPanelViewModel SimulateDrawClientArea() => BuildAndPublish();
+
+    /// <summary>
+    /// ⭐⭐ CE-18018 — open tall enough for the WHOLE waypoint form. 📌 Measured `2026-12-24`: with no size of its own the window opened
+    /// about ONE ROW tall, so *Kind*, *Height above ground* and **Hold** were clipped — a person had to resize or scroll to reach them, and
+    /// an agent could not reach them at all (a clipped item still has a rectangle but does not hit-test: hovering inside `##hold`'s published
+    /// rect left it un-hovered, and scrolling moved every rect up 108 px, which is what proved the clipping).
+    /// <para>⭐ `FirstUseEver`, so a saved layout and anything the person resizes still win.</para>
+    /// </summary>
+    protected override void BeforeBegin()
+    {
+        ImGui.SetNextWindowSize(new Vector2(420f, 320f), ImGuiCond.FirstUseEver);
+        // ⭐⭐ CE-18018 — and a FLOOR, because `FirstUseEver` loses to a SAVED LAYOUT: measured `2026-12-24`, the size above changed nothing
+        //   because the editor's stored layout pins this window at about one row. ⛔ A form whose controls cannot be reached is not a
+        //   smaller window, it is a broken one. ⭐ A minimum still lets a person make it BIGGER, and still honours a saved larger size.
+        ImGui.SetNextWindowSizeConstraints(new Vector2(360f, 260f), new Vector2(float.MaxValue, float.MaxValue));
+    }
 
     protected override void DrawClientArea()
     {

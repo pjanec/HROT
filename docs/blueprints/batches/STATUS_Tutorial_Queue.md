@@ -46,26 +46,26 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 
 ⭐⭐ **Lead for editor question ① (*where does Put aboard live?*): the map's right-click menu carries `Embark…`.** ⚠ **Not yet an answer** — it was measured on a TERRAIN object (the entity at that point has `TerrainObjectKey` / `DoorState` / `ScenarioIgnoreTag`), not on a carrier or a squad, and **every item read `enabled: true` on it**, `Embark…` included. ⛔ Two things to settle before this goes in a tutorial: whether `Embark…` is offered on the SQUAD or on the CARRIER, and whether a terrain door should really offer *Embark…*, *Rotate* and *Add rule about this unit…* at all (a candidate defect, ⛔ not filed until measured on a real unit).
 
-## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24` 12:2x)*
+## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24` 17:0x)*
 
-**T8a, UI only, ALL rebuilt by ONE command** (`/tmp/claude-0/s/102689367994/scratchpad/walk-setup.sh`): scenario · carrier · squad **with nine men** ·
-**squad ABOARD** · **the ROUTE** (1519, TKB 8802). Questions ①②③④ answered and written up.
+⭐⭐⭐ **THE BLOCKER IS GONE. `HOLD = Unload` was set through the UI** — and the cause was not the combo at all: **the Waypoint Editor
+window opened ONE ROW TALL** (CE-18018), so *Kind*, *Height* and **Hold** were CLIPPED. A clipped ImGui item keeps its rectangle but does
+not hit-test, which is why a walker saw four controls and could touch one — ⚠ **and a person saw only *Target Speed***.
+⭐ Fixed with a first-use size **and a minimum size** (the first-use size alone lost to the saved layout).
 
-⭐⭐⭐ **THE BLOCKER IS NOW DIAGNOSED, NOT JUST OBSERVED (CE-18016).** A new rail — `TheWaypointFormIsDrivableTests` — draws the waypoint
-panel in `UiFrameHarness`, drives ImGui's own io as a person does, and **PASSES**: the click opens the Hold combo and clicking *Unload*
-sets it. ⇒ ⛔ the widget, the `BeginCombo` rewrite and the rect publishing are all CORRECT; **the fault is `/ui/input` → `InputFrame` →
-`ImGuiInput` in the live editor.** ⚠ Live, a click at the published `##speed` rect types fine, so clicks DO arrive — only the combo fails.
+🔴 **NEW P1, found on the way: CE-18019 — while *Edit Route* is armed, a click in the waypoint editor MOVES the waypoint.** Measured twice:
+(652,200) → (-214.7,625.1) → (-214.7,652.7), and the `Hold` just set is lost with it. ⛔ **Silent data loss for a person.** The guard exists
+(`DebugGizmoLayer.cs:151` computes `WantCaptureMouse`); why an armed gizmo's DRAG bypasses it needs a design + rails — ⛔ not a blind patch
+to shared input routing.
 
-⭐ **NEXT — instrument the live path, do not probe it.** Compare `io.MousePos` / `io.MouseDown[0]` on the frames a live click lands with
-what the rail feeds. ⚠ `ImGuiInput.cs:66`'s `if (io.WantSetMousePos)` branch never calls `AddMousePosEvent` and is the only measured
-difference not yet ruled out AT THE IO LEVEL (the earlier disproof tested behaviour, not `io`).
-⭐ The rail also taught: an item rect must be re-read from the SETTLED popup — the one captured as it opened is stale.
+**T8a — ALL rebuilt by one command** (`walk-setup.sh`): scenario · carrier · squad **with nine men** · **aboard** · **the route** (1519).
+⚠ My probing left waypoint 0 displaced (CE-18019) ⇒ **re-run the harness for a clean route before authoring the key.**
 
-**AFTER it:** Hold = Unload · the squad's order · the carrier joined to the route (`FollowRoute` + `routeEntityId`) · the withdrawal leg ·
-Preview · the key (`checks.json` + golden + `scenario-regression.sh`) · the owed rails (CE-18004, CE-18012, CE-18014) · then B2 (M2).
+**NEXT:** ① set Hold=Unload on a CLEAN route (the gesture is proven; mind CE-18019) · ② the squad's order · ③ the carrier joined to the route
+(`FollowRoute` + `routeEntityId`) · ④ the withdrawal leg · ⑤ Preview · ⑥ the key (`checks.json` + golden + `scenario-regression.sh`) ·
+⑦ the owed rails (CE-18004, CE-18012, CE-18014, CE-18018) · ⑧ then B2 (M2).
 
-⚠ **Gates:** the new rail 1/1 under `xvfb-run`, **ALONE** — combined with the other classes the run aborts (a display rail in a shared
-host); `ImGuiElementsTests` + `EntityAuthoringPackTests` **25/25**.
+⚠ **Gates:** `TheWaypointFormIsDrivableTests` 1/1 under `xvfb-run`, **ALONE**; `ImGuiElementsTests` + `EntityAuthoringPackTests` 25/25.
 
 ## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
 
