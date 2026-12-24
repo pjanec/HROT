@@ -32,7 +32,7 @@ public sealed class CrossingLinksTests
         for (int i = 0; i + 1 < line.Length; i++)
             roads.AddSegment(line[i], line[i + 1] - line[i], line[i + 1], line[i + 1] - line[i], 14f, 3.5f, 1, i, i + 1);
         var blob = roads.Build(50f, 40, 40);
-        try { w.Outer!.AttachRoads(CrossingLinks.Chains(in blob), bridges); }
+        try { w.Outer!.AttachRoads(CrossingLinks.Chains(in blob), bridges ?? new[] { new OverlayBridge("deck", true, Enumerable.Range(0, line.Length - 1).ToArray(), Array.Empty<string>()) }); }
         finally { blob.Dispose(); }
         return w;
     }
@@ -170,5 +170,46 @@ public sealed class CrossingLinksTests
             var doors = DoorStates.Of(repo, w);
             Assert.Equal(open, nav.PathExists(from, to, Man, doors));
         }
+    }
+
+    /// <summary>
+    /// ⭐⭐ §16 "Fords" — a road through water with NO deck is a FORD link: gated, so no mask of any layer crosses it and no path is found; the one filter
+    /// that fords (<c>WithFords</c>, D3's seam) passes it, every other rejects it. With a bridge row on the road it is a plain crossing.
+    /// 🔴 Red-proofs: the ford flagged <c>Cross</c>; the ford's bit left out of the gated set.
+    /// </summary>
+    [Fact]
+    public void CE5096_AWaterCrossingWithNoDeck_IsAGatedFord()
+    {
+        var w = World(30, 600, Road, Array.Empty<OverlayBridge>());
+        var crossing = Assert.Single(CrossingLinks.For(w, w.Outer!.Roads!, w.Outer.Bridges));
+        Assert.Equal(NavPolyFlags.Ford, crossing.Link.Flag);
+        var bridged = World();
+        Assert.Equal(NavPolyFlags.Cross, Assert.Single(CrossingLinks.For(bridged, bridged.Outer!.Roads!, bridged.Outer.Bridges)).Link.Flag);
+
+        var nav = Bake(w);
+        var from = new Vector3(-150f, 0f, 0f); var to = new Vector3(150f, 0f, 0f);
+        foreach (uint mask in new[] { (uint)NavLayerMask.Infantry, (uint)NavLayerMask.Vehicle, (uint)NavLayerMask.Infantry | NavLayerSelection.WaterModifier,
+                                      (uint)NavLayerMask.Infantry | NavLayerSelection.JumpModifier | NavLayerSelection.LadderModifier, (uint)NavLayerMask.Vehicle | NavLayerSelection.TrackedModifier })
+            Assert.False(nav.PathExists(from, to, mask), $"no way through the ford ({mask})");
+
+        Assert.True(nav.Outer!.TryGetNavMesh(NavLayerMask.Vehicle, out var mesh));
+        var filter = new DoorAwareQueryFilter(new System.Collections.Generic.Dictionary<long, int>(), null, canOpenDoors: false);
+        int fords = 0;
+        for (int t = 0; t < mesh.GetMaxTiles(); t++)
+        {
+            var tile = mesh.GetTile(t);
+            if (tile?.data?.header == null) continue;
+            for (int p = 0; p < tile.data.header.polyCount; p++)
+            {
+                var poly = tile.data.polys[p];
+                if (poly.GetPolyType() != DtPolyTypes.DT_POLYTYPE_OFFMESH_CONNECTION) continue;
+                fords++;
+                long at = mesh.GetPolyRefBase(tile) | (long)p;
+                Assert.Equal(NavPolyFlags.Ford, poly.flags);
+                foreach (var f in new[] { filter, filter.WithWater(), filter.WithJump(), filter.WithClimb(), filter.WithFording(1) }) Assert.False(f.PassFilter(at, tile, poly));
+                Assert.True(filter.WithFords().PassFilter(at, tile, poly));
+            }
+        }
+        Assert.Equal(1, fords);
     }
 }

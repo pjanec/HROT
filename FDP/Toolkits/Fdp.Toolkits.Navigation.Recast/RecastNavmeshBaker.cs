@@ -682,7 +682,7 @@ public sealed class RecastNavmeshBaker
         if (links != null)   // ⭐ CE-4623 AB-6 — only a tile WITH links carries them in its key (the stream above is unchanged for every other tile)
         {
             I(0x4B4E4C4A); I(links.Count);
-            foreach (var l in links) { F(l.X0); F(l.Y0); F(l.Z0); F(l.X1); F(l.Y1); F(l.Z1); I(l.UserId); }
+            foreach (var l in links) { F(l.X0); F(l.Y0); F(l.Z0); F(l.X1); F(l.Y1); F(l.Z1); I(l.UserId); if (l.Flag == NavPolyFlags.Ford) I(l.Flag); }   // ⭐ CE-5096 — a ford's gate is in the tile: a tile cached with the link open must not be served
             F(Settings.LinkRadiusMetres);
         }
         if (settingsKey.Length > 0)   // ⭐ CE-5096 — a recipe other than the default is in the key WHOLE (the default adds nothing: its keys are unchanged)

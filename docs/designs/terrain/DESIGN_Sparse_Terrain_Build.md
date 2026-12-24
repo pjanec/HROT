@@ -1073,11 +1073,18 @@ collapsed structures (`DoorStates.Damage`), read by `DoorAwareQueryFilter.PassFi
 
 - ⚠ A query with no doors (`null`) sees the bridge standing, as it sees doors as authored.
 - ⚠ A deck row lists EVERY segment of its SUMO edges: a second crossing on the same edge closes with it (the road net drops those segments already).
-- ⚠ **The FORD already has a plain `Cross` link** (the link rule classifies nothing): open to every filter, wheels included. So on `land-mini` a blown bridge re-routes by
-  the ford, 2 km north, and is not "no route". The gated `Ford` family (above, D3) is not built — user's / backend's call.
 - ⚠ A man ON FOOT crossing the link is re-planned only as far as `BridgeClosureSystem` sees him (`NavState` with a custom trajectory).
-- Rails: `CrossingLinksTests.CE5096_ACrossing_IsClosedByItsOwnBridge_Only`, `SparseTerrainFixtureTests.CE5096_ABlownOuterBridge_ClosesItsCrossingLink_AndItsTruckReplans`.
+- Rails: `CrossingLinksTests.CE5096_ACrossing_IsClosedByItsOwnBridge_Only`, `SparseTerrainFixtureTests.CE5096_ABlownOuterBridge_ClosesItsCrossingLink_AndItsTruckReplans`, `CrossingLinksTests.CE5096_AWaterCrossingWithNoDeck_IsAGatedFord`.
 
 **Decided by the user `2026-12-24` (R-5078):** woods on the OUTER mesh keep their 1.5× infantry price even though it barely re-routes a man there (coarse polygons are
 hundreds of metres across, so a detour 1 % longer still loses to the wood) — 🔒 *"leave it as is"*. The outer is for travel; fighting in woods is the fine insets'.
 Tracked vehicles (4×) re-route and wheels are closed, as built.
+
+**§16 "Fords" as-built `2026-12-24` (CE-5096).** A crossing run over WATER that no deck carries (no deck walkable under any of its samples, no bridge row) is a
+**`NavPolyFlags.Ford` (128)** link; every other is `Cross`. Walked as ground; in the filter's gated set, so CLOSED to every layer, men included.
+
+- ⏳ **D3's seam:** `DoorAwareQueryFilter.WithFords()` — nothing calls it. The fine meshes' own water capabilities (`WithWater` for a man who `MaySwim`, `WithFording(band)`
+  for a vehicle, VW-6b) do NOT open it; wiring one is D3 (R-3132).
+- A ford link's flag is in its tile's cache key (a tile cached with the link open is not served).
+- With the ford closed, a blown bridge on `land-mini` leaves no way over: `PathExists` false, cost max. ⚠ `PlanPath` still answers a PARTIAL path to the near bank (the
+  provider's contract for any unreachable goal), and `RoutePlanner` takes it — so a mover does not yet report "no route" for it.

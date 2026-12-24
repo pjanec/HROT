@@ -750,6 +750,10 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
     /// <summary>⭐ <c>CE-3721</c> — the same filter with the off-mesh link families <paramref name="linkFlags"/> OPEN (any of Jump, Climb, Ladder — a man allowed to climb takes ladders too). ⭐ CE-3824 — added to the set already open.</summary>
     public DoorAwareQueryFilter WithLinks(int linkFlags) => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, linkFlags: _linkFlags | linkFlags, _mines, _trenchPolys, _water, _hulls, _fordBand) { CrossingMap = CrossingMap };
 
+    /// <summary>⭐ <c>CE-5096</c> — ⏳ D3's SEAM: the same filter with the FORD links open (<see cref="Fdp.Toolkit.Navigation.NavPolyFlags.Ford"/>). ⛔ Nothing calls it
+    /// yet: backend's swim / ford capability (R-3132) decides which mover gets it.</summary>
+    public DoorAwareQueryFilter WithFords() => WithLinks(Fdp.Toolkit.Navigation.NavPolyFlags.Ford);
+
     /// <summary>⭐ CE-13037 (V-2, VT-3) — the same filter for a mover ALLOWED TO CLIMB (the <c>ClimbModifier</c> on its layer mask): the navmesh's climb links over earthwork edges are open to it; closed to everyone else. ⭐ CE-3824 — added to the set already open.</summary>
     public DoorAwareQueryFilter WithClimb() => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, linkFlags: _linkFlags | Fdp.Toolkit.Navigation.NavPolyFlags.Climb, _mines, _trenchPolys, _water, _hulls, _fordBand) { CrossingMap = CrossingMap };
 
@@ -877,9 +881,10 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
     private TerrainDoorState StateOf(int door)
         => _doors != null && door < _doors.Count ? _doors[door] : TerrainDoorState.Closed;   // ⭐ CE-3290 — an unknown door is closed (passable, at its cost)
 
-    /// <summary>⭐ CE-3824 — every off-mesh link family a filter must OPEN to cross (Jump · Climb · Ladder · Lift · Shore).</summary>
+    /// <summary>⭐ CE-3824 — every off-mesh link family a filter must OPEN to cross (Jump · Climb · Ladder · Lift · Shore · Ford).</summary>
     private const int LinkFamilies = Fdp.Toolkit.Navigation.NavPolyFlags.Jump | Fdp.Toolkit.Navigation.NavPolyFlags.Climb | Fdp.Toolkit.Navigation.NavPolyFlags.Ladder
-                                   | Fdp.Toolkit.Navigation.NavPolyFlags.Lift | Fdp.Toolkit.Navigation.NavPolyFlags.Shore;
+                                   | Fdp.Toolkit.Navigation.NavPolyFlags.Lift | Fdp.Toolkit.Navigation.NavPolyFlags.Shore
+                                   | Fdp.Toolkit.Navigation.NavPolyFlags.Ford;
 
     public bool PassFilter(long refs, DtMeshTile tile, DtPoly poly)
     {

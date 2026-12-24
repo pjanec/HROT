@@ -369,7 +369,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
     {
         if (Crossings == null || (corner.flags & DtStraightPathFlags.DT_STRAIGHTPATH_OFFMESH_CONNECTION) == 0 || corner.refs == 0) return null;
         nav.GetTileAndPolyByRefUnsafe(corner.refs, out var tile, out var poly);
-        if (poly == null || (poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Cross) == 0) return null;
+        if (poly == null || (poly.flags & (Fdp.Toolkit.Navigation.NavPolyFlags.Cross | Fdp.Toolkit.Navigation.NavPolyFlags.Ford)) == 0) return null;
         int i = tile.data.offMeshCons[poly.index - tile.data.header.offMeshBase].userId - CrossingLinks.FirstUserId;
         return (uint)i < (uint)Crossings.Count ? Crossings[i] : null;
     }
@@ -622,7 +622,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
         if (linkRef == 0) return TraversalKind.Jump;
         nav.GetTileAndPolyByRefUnsafe(linkRef, out _, out var poly);
         if (poly == null) return TraversalKind.Jump;
-        if ((poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Cross) != 0) return TraversalKind.Walk;   // ⭐ CE-5096 — a crossing is road, not a jump
+        if ((poly.flags & (Fdp.Toolkit.Navigation.NavPolyFlags.Cross | Fdp.Toolkit.Navigation.NavPolyFlags.Ford)) != 0) return TraversalKind.Walk;   // ⭐ CE-5096 — a crossing is road, not a jump
         if ((poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Climb) != 0) return TraversalKind.Climb;
         if ((poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Ladder) != 0) return TraversalKind.Ladder;
         if ((poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Lift) != 0) return TraversalKind.Lift;   // ⭐ CE-3615

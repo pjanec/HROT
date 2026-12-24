@@ -494,7 +494,7 @@ public sealed class SparseTerrainFixtureTests
     }
 
     /// <summary>
-    /// ⭐⭐ B5 ⑤ (§16 "A blown bridge") on the imported land-mini — the bridge's deck collapses: no query goes over it any more (men and vehicles:
+    /// ⭐⭐ B5 ⑤ (§16 "A blown bridge") on the imported land-mini — the bridge's deck collapses: there is no way over the river (men and vehicles:
     /// the filter closes the crossing link, the mesh unchanged), the SAME view without the collapse still crosses; the one BridgeClosureSystem drops the road's
     /// segments and re-plans the truck whose route runs over the bridge; and a rebake of the collapsed world keeps
     /// the link closed and moves the navmesh's query version.
@@ -517,6 +517,10 @@ public sealed class SparseTerrainFixtureTests
         var bridge = Assert.Single(definition.Bridges);
         var crossing = Assert.Single(CrossingLinks.For(w, w.Outer!.Roads!, w.Outer.Bridges), c => c.Bridges.Length > 0);
         Assert.Equal(bridge.Key, Assert.Single(crossing.Bridges));
+        // §16 "Fords": the deck's link is a plain crossing, the ford 2 km north a gated one
+        var all = CrossingLinks.For(w, w.Outer!.Roads!, w.Outer.Bridges);
+        Assert.Equal(NavPolyFlags.Cross, crossing.Link.Flag);
+        Assert.Equal(NavPolyFlags.Ford, Assert.Single(all, c => c.Path.Any(p => MathF.Abs(p.Y - (float)(SparseLandMiniSynth.FordY + SparseLandMiniSynth.Half)) < 1f)).Link.Flag);
         int structure = w.Buildings.ToList().FindIndex(b => b.Label == bridge.Key);
         Assert.True(structure >= 0);
 
@@ -557,21 +561,18 @@ public sealed class SparseTerrainFixtureTests
         Assert.Equal((1, 1), (closure.Fallen, closure.Replans));
 
         var doors = DoorStates.Of(repo, w);
-        float ford = (float)(SparseLandMiniSynth.FordY + SparseLandMiniSynth.Half);
         bool OverTheDeck(int count) => path.Take(count).Any(p => MathF.Abs(p.Position.X - x) < SparseLandMiniSynth.RiverHalf && MathF.Abs(p.Position.Y - y) < 20f);
-        // ⚠ the synth's FORD (2 km north) has a plain crossing link of its own: with the bridge gone that is the one way left
+        // the synth's FORD (2 km north) is a gated link: with the bridge gone there is NO way over
         foreach (uint mask in new[] { Man, Truck, Truck | NavLayerSelection.TrackedModifier, Man | NavLayerSelection.JumpModifier })
         {
-            int k = published.PlanPath(west, east, path, mask, doors);
-            Assert.True(k >= 2 && !OverTheDeck(k), $"never over the fallen bridge ({mask})");
-            Assert.Contains(path.Take(k), p => MathF.Abs(p.Position.Y - ford) < 1f);
-            Assert.True(published.PathCost(west, east, mask, doors) > 4000f, "round by the ford, not over the 600 m bridge road");
-            Assert.True(OverTheDeck(published.PlanPath(west, east, path, mask, null)), $"the mesh is as baked ({mask})");
+            Assert.False(published.PathExists(west, east, mask, doors), $"the fallen bridge ({mask})");
+            Assert.Equal(float.MaxValue, published.PathCost(west, east, mask, doors));
+            int k = published.PlanPath(west, east, path, mask, doors);   // ⚠ an unreachable goal still answers a PARTIAL path (the provider's contract)
+            Assert.All(path.Take(k), p => Assert.True(p.Position.X < SparseLandMiniSynth.RiverX(p.Position.Y - SparseLandMiniSynth.Half) + SparseLandMiniSynth.Half,
+                $"never across the river: {p.Position.X:0},{p.Position.Y:0}"));
+            Assert.True(published.PathExists(west, east, mask, null), $"the mesh is as baked ({mask})");
+            Assert.True(OverTheDeck(published.PlanPath(west, east, path, mask, null)), "and it goes over the deck");
         }
-        // …and between the bridge's two banks with no way round in reach there is no route: the link alone is gone
-        Vector3 bank = At(w, x - 40, y), farBank = At(w, x + 40, y);
-        Assert.True(published.PathCost(bank, farBank, Truck, null) < 200f);
-        Assert.True(published.PathCost(bank, farBank, Truck, doors) > 4000f);
 
         // the collapse's rebake (StaticObstacleBakeSystem → CommitObstacles) publishes a provider over the collapsed world: the outer is reused, still closed
         var damage = doors.Damage!;
@@ -579,8 +580,7 @@ public sealed class SparseTerrainFixtureTests
         published.Publish(factory.Build(after, new[] { (new Vector2(x - 50, y - 50), new Vector2(x + 50, y + 50)) }));
         Assert.NotEqual(version, published.QueryVersion());
         repo.SetSingletonManaged(after);
-        int left = published.PlanPath(west, east, path, Truck, DoorStates.Of(repo, after));
-        Assert.True(left >= 2 && !OverTheDeck(left), "the rebaked world: still closed");
+        Assert.False(published.PathExists(west, east, Truck, DoorStates.Of(repo, after)), "the rebaked world: still closed");
     }
 
     /// <summary>

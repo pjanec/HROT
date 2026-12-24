@@ -10,8 +10,9 @@ namespace Fdp.Toolkit.Navigation
     /// <summary>
     /// ⭐⭐ <c>CE-5096</c> (sparse terrain B5 ③, 📄 docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §16 "Crossings") — the CROSSING links of the outer mesh, one rule
     /// with nothing classified: along every road, a run of samples over CUT outer cells (water today; steep later) becomes ONE bidirectional off-mesh link from the
-    /// last open sample before the run to the first after it — a bridge, a causeway, a ford, a pass alike. The road's own polyline between the ends is kept with it:
-    /// a path that takes the link is driven along the ROAD, never its straight chord (§19.1: a link can be 730 m long). Flag <see cref="NavPolyFlags.Cross"/>, open to every filter.
+    /// last open sample before the run to the first after it — a bridge, a causeway, a ford, a pass alike. A run over water that no deck carries is a FORD
+    /// (<see cref="NavPolyFlags.Ford"/>, gated); every other is <see cref="NavPolyFlags.Cross"/>. The road's own polyline between the ends is kept with it:
+    /// a path that takes the link is driven along the ROAD, never its straight chord (§19.1: a link can be 730 m long).
     /// </summary>
     public static class CrossingLinks
     {
@@ -92,31 +93,41 @@ namespace Fdp.Toolkit.Navigation
             var list = new List<Crossing>();
             if (world.Outer is not { } outer) return list;
             var g = outer.Grid; float cell = g.CellSize;
+            var water = TerrainWater.Of(world);
             foreach (var (chain, segmentOf) in chains)
             {
-                int open = -1; bool run = false;
+                int open = -1; bool run = false, wet = false;
                 for (int i = 0; i < chain.Length; i++)
                 {
                     var p = chain[i];
                     int c = (int)MathF.Floor((p.X - g.Origin.X) / cell), r = (int)MathF.Floor((p.Y - g.Origin.Y) / cell);
                     bool away = c < 0 || r < 0 || c >= g.Cols - 1 || r >= g.Rows - 1 || InAnInset(world, p);
-                    if (away) { open = -1; run = false; continue; }
-                    if (TerrainWorldMesh.OuterCellCut(world, c, r)) { run = open >= 0; continue; }
+                    if (away) { open = -1; run = false; wet = false; continue; }
+                    if (TerrainWorldMesh.OuterCellCut(world, c, r))
+                    {
+                        run = open >= 0;
+                        var corner = g.Origin + new Vector2(c * cell, r * cell);
+                        wet |= run && water.Any && water.Overlaps(corner, corner + new Vector2(cell));
+                        continue;
+                    }
                     if (run)
                     {
                         var path = new Vector3[i - open + 1];
                         float length = 0f;
+                        bool decked = false;
                         for (int k = 0; k < path.Length; k++)
                         {
                             var q = chain[open + k];
                             float deck = world.DeckSurfaceAt(q.X, q.Y, null);
+                            decked |= !float.IsNaN(deck);
                             path[k] = new Vector3(q.X, q.Y, float.IsNaN(deck) ? world.GroundHeightAt(q.X, q.Y) : deck);
                             if (k > 0) length += Vector3.Distance(path[k - 1], path[k]);
                         }
                         Vector3 a = path[0], b = path[^1];
-                        list.Add(new Crossing(new JumpLinks.Link(a.X, a.Z, a.Y, b.X, b.Z, b.Y, FirstUserId + list.Count, NavPolyFlags.Cross), path, length,
-                            CarriedBy(bridges, segmentOf, open + 1, i)));
-                        run = false;
+                        var carriers = CarriedBy(bridges, segmentOf, open + 1, i);
+                        int flag = wet && !decked && carriers.Length == 0 ? NavPolyFlags.Ford : NavPolyFlags.Cross;
+                        list.Add(new Crossing(new JumpLinks.Link(a.X, a.Z, a.Y, b.X, b.Z, b.Y, FirstUserId + list.Count, flag), path, length, carriers));
+                        run = false; wet = false;
                     }
                     open = i;
                 }
