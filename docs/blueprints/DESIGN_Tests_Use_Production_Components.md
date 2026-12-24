@@ -179,6 +179,25 @@ Actual:   SimTransformRenderer           (PRODUCTION's own, already registered)
 | ⛔ **keep the fixture when the test's point is "MY handler is called for this type"** | an unclaimed type is exactly what it needs, and production has none |
 | ⭐ **the tell** | `Register(typeof(` / `GetRenderer(typeof(` in the test. ⚠ It fails LOUDLY and specifically — production's own class is named in the failure |
 
+## 4i. ⭐⭐ **RE-MEASURED — the mechanical fraction is ~65 %, not 28 %** *(corrected `2026-12-24`)*
+
+⛔ §4d's *identity-dependent: 162* was **my own heuristic's false positives.** The test was `"[^"]*\b<Name>\b` — `[^"]*` runs PAST a closing quote, so
+
+```
+Assert.Equal("alpha", world.GetComponent<TestComponentB>(entity).Name);
+```
+
+read as *"the name is inside a string"*. 📌 It also flagged `AuditCompA`, whose only "string" hit is a COMMENT quoting an error message. ⭐ Fixed by extracting real string literals (comments stripped) and asking whether the name is inside one.
+
+| class | fixtures | |
+|---|---|---|
+| ⭐ **MECHANICAL** | **173** | convert |
+| ⚠ **identity-dependent** | **31** | the name is genuinely in a string literal, or `sizeof` / a benchmark |
+| ⛔ **save / load** | **39** | the §4b exception |
+| ⛔ **type-keyed registry** | **1** | the §4h exception |
+
+⚠⚠ **This is the THIRD estimate of the same number** (248 → 199 → 79 → 173). ⭐ The lesson is not *"measure more"* — each estimate WAS measured. ⛔ **It is that a heuristic standing in for the real question needs its own red-proof**: I never checked that my "name in a string" test said yes only when the name was in a string. ⭐⭐ **A classifier is code, and untested code is wrong in the direction that flatters the plan** — here it made the job look smaller, which is why it went unexamined.
+
 ## 5. The rail
 
 ```
