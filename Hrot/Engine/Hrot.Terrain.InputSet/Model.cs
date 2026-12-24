@@ -30,6 +30,8 @@ public sealed record AreaFeature(IReadOnlyList<(double X, double Y)> Ring, strin
     public double? Depth { get; init; }
     public double? Slope { get; init; }
     public double? Level { get; init; }
+    /// <summary>⭐ CE-5105 (§3c B-4) — a water body's authored bank cut slope, rise per metre from the waterline (null ⇒ the kind's, <c>WaterBed.BankOf</c>).</summary>
+    public double? Bank { get; init; }
 }
 
 /// <summary>⭐ CE-12020 (§10.11) — one authored earthwork: a LINE (<paramref name="Area"/> false: a ditch / at-ditch / foxhole / berm strip) or an AREA's open outer ring

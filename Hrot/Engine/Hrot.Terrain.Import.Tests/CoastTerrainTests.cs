@@ -2,6 +2,7 @@ using System.Numerics;
 using Fdp.Toolkit.Navigation;
 using Fdp.Toolkit.Navigation.Recast;
 using Fdp.Toolkit.Terrain;
+using Hrot.Terrain.InputSet;
 using Hrot.Tools.TerrainSynth;
 using Xunit;
 
@@ -79,6 +80,73 @@ public sealed class CoastTerrainTests : IDisposable
         var bank = L(CoastSynth.RiverX(-200) - CoastSynth.RiverHalfWidth - 10, -200);
         Assert.False(water.Contains(bank));
         Assert.True(w.GroundHeightAt(bank.X, bank.Y) > 0.5f);
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-5105</c> (§3c) — the coast's BROOK, on the COMMITTED set (it holds the road net; the generator writes one only with netconvert): the set's brook
+    /// is the generator's; it imports as <c>stream</c> reaches, each ≤ 8 m wide and ≤ 0.75 m deep (a brook, design VW-7), water on both sides of the tertiary
+    /// road and none on it. 🔴 Red-proof: <c>BrookCulverts.Cut</c> a no-op ⇒ water on the road ⇒ red.
+    /// ⭐ And ≥ 90 % of its length off the road holds water ≥ 0.1 m deep (🔴 a brook laid straight down the slope ⇒ dry reaches ⇒ red).
+    /// </summary>
+    [Fact]
+    public async Task CE5105_TheCoastsBrook_ImportsAsShallowStreamReaches_AndStopsAtTheRoad()
+    {
+        string set = Path.Combine(Netconvert.RepoRoot()!, "assets", "terrain-input", "coast");
+        var written = InputSetReader.Open(set).ReadAreas(InputSetLayout.Water).Where(a => a.Kind == "stream").ToList();
+        var authored = CoastSynth.Water().Where(a => a.Kind == "stream").ToList();
+        Assert.Equal(authored.Count, written.Count);
+        Assert.All(written, a => Assert.Equal(CoastSynth.BrookDepth, a.Depth));
+        for (int i = 0; i < authored.Count; i++)
+            for (int k = 0; k < authored[i].Ring.Count; k++)
+            {
+                Assert.Equal(authored[i].Ring[k].X, written[i].Ring[k].X, 6);
+                Assert.Equal(authored[i].Ring[k].Y, written[i].Ring[k].Y, 6);
+            }
+
+        string folder = await new TerrainImporter(_env.Terrains, _env.Scenarios).ImportAsync(set, "coast", false, null, default);
+        string def = Path.Combine(folder, "terrain.json");
+        var w = TerrainFolderWorld.ReadWorld(def, TerrainFolderWorld.ReadDefinition(def), "coast")!;
+        var water = TerrainWater.Of(w);
+        var reaches = w.Surfaces.Where(s => s.Type == TerrainSurfaceType.Water && s.WaterKind == WaterBed.Stream).ToList();
+        Assert.True(reaches.Count >= authored.Count - 6, $"{reaches.Count} reaches of {authored.Count}");   // the road, crossed at a slant, takes a few whole
+
+        // walk the brook's centreline every metre: the water's width and depth; the road's own band (two carriageways of 2 x 6.5 m about y -150, the shoulder
+        //   and the margin) is the culvert's gap
+        var line = CoastSynth.BrookLine();
+        float deepest = 0;
+        int outside = 0, wet = 0, road = 0, wetNorth = 0, wetSouth = 0;
+        for (int i = 0; i + 1 < line.Length; i++)
+        {
+            double dx = line[i + 1].X - line[i].X, dy = line[i + 1].Y - line[i].Y, length = Math.Sqrt(dx * dx + dy * dy);
+            for (double t = 0; t < length; t += 1)
+            {
+                double x = line[i].X + dx * t / length, y = line[i].Y + dy * t / length;
+                if (y < -150) Assert.True(Math.Abs(x + 700) >= 60, $"the brook at ({x:0}, {y:0}) is in the landing beach's way");
+                if (y >= -162 && y <= -138) { road++; Assert.False(water.Contains(L(x, y)), $"water on the road at ({x:0}, {y:0})"); }
+                if (y >= -166 && y <= -134) continue;
+                outside++;
+                if (line.Any(v => Math.Abs(v.X - x) < 8 && Math.Abs(v.Y - y) < 8)) { if (water.DepthAt(w, L(x, y)) >= 0.1f) { wet++; if (y > -150) wetNorth++; else wetSouth++; } continue; }   // at a bend a cross-section cuts both legs
+                int width = 0;
+                for (double a = -8; a <= 8; a += 0.5)
+                {
+                    var p = L(x - dy / length * a, y + dx / length * a);
+                    if (!water.Contains(p)) continue;
+                    width++;
+                    deepest = MathF.Max(deepest, water.DepthAt(w, p));
+                }
+                Assert.True(width * 0.5 <= 8, $"the brook at ({x:0}, {y:0}) is {width * 0.5} m wide");
+                if (water.DepthAt(w, L(x, y)) >= 0.1f)
+                {
+                    wet++;
+                    if (y > -150) wetNorth++; else wetSouth++;
+                }
+            }
+        }
+        Assert.True(road > 20, "the brook crosses the road");
+        Assert.True(outside > 250, $"only {outside} m of brook off the road");
+        Assert.InRange(deepest, 0.2f, 0.75f);
+        Assert.True(wet >= 0.9 * outside, $"the brook holds water over {wet} of {outside} m");
+        Assert.True(wetNorth >= 10 && wetSouth > 200, $"the brook holds water on both sides of the road: {wetNorth} m north, {wetSouth} m south");
     }
 
     /// <summary>
