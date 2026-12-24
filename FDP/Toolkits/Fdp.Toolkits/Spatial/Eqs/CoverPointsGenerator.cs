@@ -47,6 +47,10 @@ namespace Fdp.Toolkit.Spatial.Eqs
         /// the muscle's own record, replicated): the nearest FREE hole. The self's own hole stays free for him.</summary>
         public bool FreeOnly { get; set; }
 
+        /// <summary>⭐ <c>CE-6605</c> (R-4437) — search round the ask's POINT (<see cref="EqsSensor.ContextPoint1"/>, when the ask set it) instead of round the self:
+        /// "the bays AT the objective" (<see cref="FindFightingPositionAtPoint"/>), the self staying the one the path test starts from.</summary>
+        public bool AroundPoint1 { get; set; }
+
         [ThreadStatic] private static System.Collections.Generic.List<CoverPoint>? _vehicleScratch;
         [ThreadStatic] private static System.Collections.Generic.List<Vector3>? _takenScratch;   // ⭐ CE-13010 — the occupied points, per thread, reused
         [ThreadStatic] private static System.Collections.Generic.List<CoverPoint>? _craterScratch;   // ⭐ CE-4591 (G-35)
@@ -91,7 +95,9 @@ namespace Fdp.Toolkit.Spatial.Eqs
 
             // ⭐ §19 H3 — the self, not the observer: a child sensor's carrier has no position.
             if (!EqsContext.SelfPosition(repo, observer, sensor, out var selfPos)) return 0;
-            var center = new Vector2(selfPos.X, selfPos.Y);
+            var center = AroundPoint1 && (sensor.ContextPointMask & EqsSensor.Point1Bit) != 0
+                ? new Vector2(sensor.ContextPoint1.X, sensor.ContextPoint1.Y)   // ⭐ CE-6605 — round the ask's point
+                : new Vector2(selfPos.X, selfPos.Y);
 
             // Intermediate stackalloc buffer for raw cover points.
             Span<CoverPoint> rawPoints = stackalloc CoverPoint[RoofOnly ? Math.Max(candidates.Length, RoofRawPoints) : candidates.Length];
