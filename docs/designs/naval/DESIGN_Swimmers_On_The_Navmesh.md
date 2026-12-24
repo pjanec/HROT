@@ -7,6 +7,7 @@ stale-below: § HISTORY at the end (revisions 1 and 2 — superseded by the revi
 known-rot: none
 known-conflict: DESIGN_Water_And_Boats.md §9d (CE-3736 "the splice") — this design REPLACES the splice for the near-shore band; until built, §9d is the as-built
 related-designs:
+  - ../terrain/DESIGN_Sparse_Terrain_Build.md — terrain's sparse terrain: §11.1 `WaterRoute` plans S-5's open-sea leg, §11.2 the domain provider answers the boats' and swimmers' queries at sea; `WaterGrid.Open` is `OpenWaterSteer`'s open-water predicate
   - DESIGN_Open_Sea_Navigation.md — terrain's: open-sea SHIPS (deeper than the Ship class) off the navmesh, a deep-water grid, berths as route waypoints; its OS-R8 calls THIS design's open-water detour (§8.2 ④, owner backend) — one steering for swimmers and ships
   - ../motion-models/DESIGN_Motion_Domains.md — §5l applies THIS principle to amphibious vehicles (one mesh over ground + water, the water a priced area)
   - DESIGN_Water_And_Boats.md — OWNS the water (one network, CE-13127), the swim rule (Swim, CE-13095), the splice (§9d, CE-3736), boats' layers (§9g)
@@ -277,6 +278,8 @@ toward where he is going, round any hull in the way.
 | ⑥ **the vessel he is boarding** | ⛔ NEVER skipped (T3 — skipping it let a man on the far side swim through the hull). The crossing test is CLIPPED AT THE GOAL: the detour ends as soon as the goal is on his side of the box (the boarding point lies outside the hull: `DismountPoint` 1.5 m abeam, a ramp foot beyond the hinge — `Embarkation.cs:524-543`, `VehicleOpeningsCatalog.cs:89-98`) |
 | ⑦ **a moving goal — an INTERCEPT, not a chase** (T9) | the Embark node aims at the intercept point of the boarding point's velocity and his swim speed; `Walks` is reset while the gap is CLOSING; a vessel faster than he swims (0.7 m/s) is not chased — the embark FAILS at once with a reason ("the boat is faster than a swimmer"); `RewalkMetres` (2 m) applies to the intercept point |
 | ⑧ **the boxes — one owner, a struct buffer** (T8) | `VesselBoxes`: ONE per-tick table of ORIENTED BOXES (struct: centre, half-extents, yaw, velocity, entity), built ONCE per tick in the Simulation phase's serial pre-pass from the tick-start view, read by the walker AND by `NavalMotionSystem`; the dimensions come from the `VehicleCover` rule shared as `BoxOf` (length, width, yaw), not its `TerrainPrism`s. A vessel without `VehicleParams` or a collider height uses its TKB body size. 0 B in a steady tick |
+| ⑩ **one open-sea planner** *(terrain, `NOTE_Terrain_To_Backend_Sparse_Terrain_Seams.md` ①)* | ⭐ the open-sea leg is planned by terrain's `WaterRoute.Plan(start, bandEntry, Swimmer)` (their B1) — the band plan takes the rest. ⛔ No second open-sea planner: ② ③'s marched leg IS that call once B1 exists; S-5 is scheduled after B1 (if B1 is not built when S-5 comes up, S-5 is recorded as waiting on it, never built with a planner of its own) |
+| ⑪ **open water for the detour** *(terrain ②)* | `OpenWaterSteer` tests a candidate corner and its leg against an `IsOpen(point, class)` predicate — terrain's `WaterGrid.Open` once B1 lands, `TerrainWater.Contains` + depth until then — so a ship rounding a moored group is never steered onto a shoal |
 | ⑨ **no new limits** | no fatigue, current or waves (none exist for swimming today); a long swim is slow (0.7 m/s) |
 
 ### 8.3 Diagrams

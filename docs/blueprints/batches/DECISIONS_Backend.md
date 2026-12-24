@@ -5,6 +5,15 @@ related-designs:
 -->
 # DECISIONS — backend (newest at the top)
 
+## D3 (terrain's question) — should a VEHICLE ever cross a ford, and through which mechanism? · `2026-12-24` · ⏳ **OPEN — the user decides; nothing is blocked** (asked in `NOTE_Terrain_To_Backend_Sparse_Terrain_Seams.md`)
+
+| | |
+|---|---|
+| today | the vehicle layer has NO water (swimmer R3, built in CE-3824); amphibians are designed separately (Motion_Domains §5l, CE-3815: one mesh over ground + water, the water a priced area) |
+| ⭐ lean | **A — yes, a vehicle fords water no deeper than its TKB fording depth, only when ORDERED to ford** (the same `MaySwim` permission, read as "may enter water"), and as an AREA on the vehicle layer, not a link: the band's `ShallowArea` / `WadeArea` up to the type's depth, priced by its wading speed. Built WITH CE-3815 (the same water source and the same area machinery), not as a separate mechanism |
+| B | never — a truck takes a bridge or stays; only amphibians enter water |
+| what changes the lean | if fording vehicles are not wanted in any scenario yet, B costs nothing now and A stays the design for later |
+
 ## CE-3824 — swimmer S-1: four calls the build had to make · `2026-12-24` · ⏳ **TAKEN on the lean — say if any should change** (none blocks; each is folded into DESIGN_Swimmers_On_The_Navmesh §1a)
 
 | # | the question | ⭐ lean taken | the alternative |
