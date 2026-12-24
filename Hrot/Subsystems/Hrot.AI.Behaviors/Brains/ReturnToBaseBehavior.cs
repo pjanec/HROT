@@ -97,6 +97,7 @@ namespace Hrot.AI.Behaviors.Brains
         private static NodeStatus Choose(ref ReturnToBaseState ws, Entity self, EntityRepository world, double now)
         {
             var spot = Vector3.Zero;
+            Airfields.ReAnchor(world, ref ws.RunwayA, ref ws.RunwayB);   // ⭐ CE-14015 (§27) — the parking ask carries a point; on a sailing deck it must be TODAY's
             var child = EqsChildSensor.Find(world, self, SpotSite, ws.Diverts);
             if (child.IsNull)
                 EqsChildSensor.Ensure(world, self, SpotSite, new EqsSensor

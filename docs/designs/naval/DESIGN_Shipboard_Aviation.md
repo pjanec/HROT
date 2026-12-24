@@ -992,3 +992,42 @@ half that cannot change the behaviour would look like progress and deliver none 
 
 ⭐ **What the full row needs, once §1 is answered:** apparent wind = true wind **minus the ship's velocity** (a ship steaming at 4 m/s into still air
 makes 4 m/s of wind over her deck, from ahead), then the existing `along` test unchanged — one term, exactly as §3 SA-R8 said.
+
+## 27. AS-BUILT — CE-14014 + CE-14015, and the stopgap's MEASURED LIMIT *(`2026-12-24`, aero; user approved option A)*
+
+### 27.1 The tolerant match (CE-14014)
+
+`RunwayUsableTest.IsEndOf` compared a candidate to a threshold by **exact float equality**; it now matches within `TerrainRunway.MatchDistance`,
+the rule its sibling `TerrainRunway.Matches` always used. ⚠ **No red-proof, and that is honest, not an omission:** CE-14014 is latent by
+construction (§22.2), so no rail can redden it without a contrived seam. 🔴 I wrote one that used a nudged asker position, saw it would pass either
+way, and **deleted it** — a rail that cannot fail is worse than none.
+
+### 27.2 The re-anchor (CE-14015) — and what the FIRST rail proved
+
+🔒 **Why asking more often is not the cure** (the user's question, measured): a runway's identity across this system **is** its two world endpoints
+within 5 m — `RunwayClaims.On` (`:24-26`) decides two claims are the same runway that way, `AirfieldUse.cs:147` is how a plane recognises its OWN
+claim, and `:149` says the named end must never move once named. ⇒ every re-ask returns a different point, so a plane would stop recognising its own
+claim and two planes that asked a second apart would believe they are on different runways and **both claim her**. ⛔ More asking makes it worse.
+
+⭐ So instead `Airfields.ReAnchor(world, ref a, ref b)` refreshes a handle onto the runway's **current** pose, called from the ONE funnel
+(`AirfieldUse.RunwayOf`, all three paths) and before the parking ask. Every holder re-anchors onto the same posed object each tick, so they
+**converge** instead of diverging.
+
+| ⛔⛔ THE LIMIT, found by my own rail | |
+|---|---|
+| 📐 My first version moved her **60 m** and **FAILED** | `ReAnchor` is a TOLERANT MATCH: 60 m is 12× the 5 m key, so there is nothing left to match |
+| ⇒ it refreshes a handle re-read **every tick** (0.5 m at 30 kn, 30 Hz) ✅ | ⛔ it **cannot** recover one held across the 2 s EQS ask→answer gap — 16 m out, names nothing |
+| ⇒ 🔒 **the stopgap does NOT fix CE-14015 as filed** | ⭐ the rail now asserts BOTH halves, so nobody reads it as a cure |
+
+### 27.3 ⇒ Only the frame-relative form actually fixes it
+
+⭐ Hold the handle as **frame + local offset**, exactly as `Aboard { Frame, Local, LocalYaw }` already does for every carried vehicle: identity stops
+being a position that rots, two planes agree because they name the same ship and the same offset, and ashore `Frame` is null and local = world, so
+nothing on land changes. ⚠ It widens `CoverClaim` / `HomeRunway` / `ReturnToBaseState` — ⭐ cheaper than feared, since `CoverClaim` is **not
+recorded** (`AirfieldUse.cs:22`: *"not saved, so a reload asks again"*). ⇒ **filed as CE-14024**, and it is the row CE-14013 (deck spotting) will
+want anyway.
+
+**Gates:** rail `RunwayQueryTests.CE14015_AHandleToASailingDeck_IsReAnchoredOntoHerCurrentPose` — one tick on she re-anchors in the caller's order,
+60 m on she names nothing, and a handle to open country is left untouched rather than snapping to the nearest strip. 🔴 **Red-proved:** the
+write-back removed ⇒ **1 failed / 0 passed**. ✅ **525 / 525** brain suites (`ReturnToBaseTests`, `RunwayClaimsTests`, `SquadManeuverTests`),
+**154 / 154** mine.
