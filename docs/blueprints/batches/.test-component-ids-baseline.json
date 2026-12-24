@@ -44,7 +44,6 @@
  "FDP/Toolkits/Fdp.Toolkits.Tests/Diagnostics/Gizmos/GizmosSystemTests.cs": 3,
  "FDP/Toolkits/Fdp.Toolkits.Tests/Replay/ReplayClockRuleTests.cs": 1,
  "FDP/Toolkits/Fdp.Toolkits.Tests/Replay/WorldKeyframesTests.cs": 3,
- "FDP/Toolkits/Fdp.Toolkits.Tests/ReplayBrowser/Audit/RegistryAuditTests.cs": 2,
  "FDP/Toolkits/Fdp.Toolkits.Tests/ReplayBrowser/Diff/ComponentDiffServiceTests.cs": 1,
  "FDP/Toolkits/Fdp.Toolkits.Tests/ReplayBrowser/Federation/BinaryMergerTests.cs": 1,
  "FDP/Toolkits/Fdp.Toolkits.Tests/ReplayBrowser/Search/PredicateCompilerLevelTests.cs": 3,
