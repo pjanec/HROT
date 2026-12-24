@@ -1200,3 +1200,21 @@ mine, **526 / 526** brain.
 
 ⏭ **What slice 3 does NOT yet have: the SCENARIO** (R-4277) — an aircraft that flies home to a sailing carrier and parks. ⭐ That is also slice 2's
 missing end-to-end proof (§30), and it is now UNBLOCKED, because her deck finally offers a spot to park on.
+
+## 32. CE-14025 — a carrier-based aircraft's HOME must TRACK her *(`2026-12-24`, aero)*
+
+⭐⭐ **Found by writing TOWARD the scenario, before running it.** `HomeRunway` is SAVED, so by §28.2 it may not name a frame and holds WORLD points.
+📐 `AirfieldUse.RunwayOf` re-anchored **a local copy** and returned it, leaving the stored pair at the **authored** position for ever. ⇒ the moment
+she passed the 5 m key the match failed, and **her aircraft would have gone home to where she WAS** — a silent, total failure of carrier basing that
+every rail so far would have missed, because they all start with a claim or a stationary ship.
+
+⭐ **Fixed by writing the re-anchored pair BACK**, every tick. Each tick's step is centimetres, so the key is never outrun. ⭐ Parallel-safe: it
+writes the aircraft's **own** component (R-4212).
+
+**Gates:** rail `RunwayClaimsTests.CE14025_ACarrierBasedAircraft_HasAHomeThatTracksHer` — she steams 300 m **a tick at a time**, the funnel never
+loses her, and the stored home ends up at her current ends. 🔴 **Red-proved:** the write-back removed ⇒ **1 failed / 0 passed** (0 build errors).
+✅ **527 / 527** brain.
+
+⚠ **An UNIDENTIFIED transient, reported not dismissed:** one run of the brain suites showed **1 failed / 526** and three later runs showed
+**527 / 527**. 🔴 I lost the test's name to a count-only grep — **the third time this session**. ⇒ ⭐ the habit that keeps failing is grepping for the
+SUMMARY instead of the failure; a run that may fail must capture the name in the same command.

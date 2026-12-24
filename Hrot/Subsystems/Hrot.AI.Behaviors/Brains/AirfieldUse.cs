@@ -77,7 +77,18 @@ namespace Hrot.AI.Behaviors.Brains
             if (world.IsComponentTypeRegistered<HomeRunway>() && world.HasComponent<HomeRunway>(plane))
             {
                 var home = world.GetComponentRO<HomeRunway>(plane);
-                if (home.IsSet) { RunwayClaimKey.Of(home.RunwayA, home.RunwayB, out a, out b); Airfields.ReAnchor(world, ref a, ref b); return true; }   // ⭐ CE-14015
+                if (home.IsSet)
+                {
+                    RunwayClaimKey.Of(home.RunwayA, home.RunwayB, out a, out b);
+                    // ⭐⭐⭐ CE-14025 (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §32) — a SAVED home may not name a frame (Aboard's rule: a saved
+                    //   link reallocates), so for a CARRIER-BASED aircraft it must TRACK her: re-anchor and WRITE BACK, every tick. ⛔ Re-anchoring a
+                    //   local copy (as this did) leaves the stored pair at the authored position for ever, so the moment she passes the 5 m key the
+                    //   match fails and her aircraft goes home to where she WAS. ⚠ Each tick's step is centimetres, so the key is never outrun.
+                    //   ⭐ Parallel-safe: this writes the aircraft's OWN component (R-4212).
+                    if (Airfields.ReAnchor(world, ref a, ref b) && (a != home.RunwayA || b != home.RunwayB))
+                        world.GetComponentRW<HomeRunway>(plane) = new HomeRunway { RunwayA = a, RunwayB = b };
+                    return true;
+                }
             }
             if (!world.IsComponentTypeRegistered<CoverClaim>() || !world.HasComponent<CoverClaim>(plane)) return false;
             ref readonly var c = ref world.GetComponentRO<CoverClaim>(plane);
