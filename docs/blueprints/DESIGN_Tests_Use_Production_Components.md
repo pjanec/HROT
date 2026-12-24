@@ -112,6 +112,22 @@ flowchart TD
 
 ⇒ ⭐⭐ **~199 of 288 are mechanical**; the rest divide into two honest exception families plus one case to judge. ⛔ **The exceptions are NOT failures of the idea** — they are the places where "an arbitrary component" IS the thing under test, and production has no arbitrary component.
 
+## 4d. ⚠ CORRECTION — **the mechanical fraction is ~28 %, not ~85 %** *(measured `2026-12-24`)*
+
+⛔ §4 estimated the work from the fixture's SHAPE (*"~248 trivial"*), and §4c from how the REPOSITORY is built (*"199 bare-repo"*). ⚠ **Both over-counted**, because neither asked the question that decides a conversion:
+
+> 🔒 **does the test depend on the component's IDENTITY — its NAME, its SIZE, or its round-trip?**
+
+| class | files | fixtures | |
+|---|---|---|---|
+| ⭐ **MECHANICAL** | 39 | **79** | convert with no further thought |
+| ⚠ **IDENTITY-DEPENDENT** | 70 | **162** | the fixture's name appears **in a string** (a watch path `"ReplicaProbe.X"`, a search `PropertyPath`), or the test does `sizeof` / is a **benchmark**. ⭐ Still convertible — ⛔ but the dependent observable must be updated with it, so it is case-by-case, never a sweep |
+| ⛔ **SAVE / LOAD** | 25 | **46** | the §4b exception — keep the fixture |
+
+📌 The two that taught it: `TheReviewTimelineTracksTests` watches `"ReplicaProbe.X"` **as a string**, and `TheFileReviewTests` searches `ComponentType = typeof(SearchProbe), PropertyPath = "X"` — converting either changes the path to a NESTED one (`SimTransform.Position.X`), which the path grammar may not take.
+
+⇒ ⭐ **The idea still stands; the sweep does not.** ⛔ There is no 294-file mechanical pass. There is a 79-fixture mechanical pass, then 162 judgements, then 46 exceptions.
+
 ## 5. The rail
 
 ```
