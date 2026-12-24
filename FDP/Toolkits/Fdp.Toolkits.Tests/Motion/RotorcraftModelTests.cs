@@ -6,7 +6,10 @@ using Fdp.Toolkit.CarKinem.Systems;
 using Fdp.Toolkit.Combat.Components;
 using Fdp.Toolkit.Motion;
 using Fdp.Toolkit.Navigation;
+using Fdp.Toolkit.Terrain;
 using Fdp.Toolkit.Tkb.Domain;
+using Fdp.Toolkit.Orchestration;
+using System.IO;
 using Xunit;
 
 namespace Fdp.Toolkit.Tests.Motion
@@ -95,6 +98,50 @@ namespace Fdp.Toolkit.Tests.Motion
             Run(60);
             Assert.Equal((byte)0, _w.GetComponent<FlightState>(d).Airborne);   // it does not take off again on the same order
             Assert.InRange(_w.GetComponent<SimTransform>(d).Position.Z, -0.01f, 0.05f);
+        }
+
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14004</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §3 SA-R1) — A HELICOPTER SENT TO A POINT ON A MOVING BUILDING'S
+        /// DECK LANDS ON IT, and takes off FROM it. 📐 The defect: the "is this destination a landing?" test and the resting pose asked
+        /// <c>MotionFrame.Ground</c> — <c>GroundHeightAt</c>, the BARE TERRAIN — so a point on a deck 6 m up was 6 m above "the ground" and the
+        /// landing branch never ran: it arrived and hovered there for good, exactly CE-3778's old symptom one deck higher. And the take-off climb
+        /// was measured from the SEA, so a helicopter leaving a deck would have climbed to hover height BELOW itself.
+        /// 🔴 Red-proof: either <c>f.Surface</c> put back to <c>f.Ground</c> ⇒ red (it never sets down / never climbs).
+        /// </summary>
+        [Fact]
+        public void CE14004_AHelicopterSentToAPointOnAFramesDeck_LandsOnIt_AndClimbsFromIt()
+        {
+            var assets = TerrainAssets.ForFolder(Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "bt-range"));
+            var terrain = TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-500,-500,500,500],"groundZ":0},"features":[]}""", "ce14004", assets);
+            _w.RegisterComponent<DoorState>();
+            _w.RegisterManagedComponent<TerrainObjectKey>();
+            _w.RegisterComponent<FramedBuilding>();
+            _w.SetSingletonManaged(terrain);
+
+            const float DeckZ = 6f;   // the frame's origin IS its lowest floor (FramedBuildings baseZ 0)
+            var ship = _w.CreateEntity();
+            _w.AddComponent(ship, new FramedBuilding { Template = new FixedString32("frame-platform") });
+            _w.AddComponent(ship, new SimTransform { Position = new Vector3(0f, 0f, DeckZ), Rotation = Quaternion.Identity });
+            Assert.Equal(DeckZ, terrain.SurfaceZ(5f, 3f, DeckZ + 0.3f, DoorStates.Of(_w, terrain)), 2);   // the fixture, not the claim
+            Assert.Equal(0f, terrain.GroundHeightAt(5f, 3f), 2);                                          // and the bare ground is 6 m below it
+
+            // ── it LANDS on the deck, not 6 m over the sea ──────────────────────────────────────────────────────────────
+            var h = Drone(new Vector3(5f, 3f, DeckZ + 14f));
+            _w.SetComponent(h, new NavigationIntent { Mode = NavigationMode.DirectPoint, IntentId = 1, FinalDestination = new Vector3(5f, 3f, DeckZ), TargetSpeed = 10 });
+            Run(60 * 20);
+            var at = _w.GetComponent<SimTransform>(h).Position;
+            Assert.InRange(at.Z, DeckZ - 0.05f, DeckZ + 0.05f);
+            Assert.Equal((byte)0, _w.GetComponent<FlightState>(h).Airborne);
+            var status = _w.GetComponent<NavigationStatus>(h);
+            Assert.Equal((NavigationResult.Arrived, NavigationPhase.Landed), (status.Result, status.Phase));
+
+            // ── and it climbs FROM the deck: hover height over the DECK, never over the sea ────────────────────────────
+            _w.SetComponent(h, new NavigationIntent { Mode = NavigationMode.DirectPoint, IntentId = 2, FinalDestination = new Vector3(60f, 3f, DeckZ + 30f), TargetSpeed = 10 });
+            Run(60 * 2);
+            Assert.True(_w.GetComponent<SimTransform>(h).Position.Z > DeckZ + 0.5f,
+                $"it must climb away from the deck, was {_w.GetComponent<SimTransform>(h).Position.Z}");
+            Assert.Equal((byte)1, _w.GetComponent<FlightState>(h).Airborne);
         }
 
         /// <summary>⭐ CE-2211 (Air Operations §9i) — a flyer that IS its warhead (<c>DetonatesOnImpact</c>), sent to a point with arrival radius
