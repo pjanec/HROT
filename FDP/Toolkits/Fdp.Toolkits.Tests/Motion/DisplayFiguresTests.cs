@@ -1,0 +1,176 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Fdp.Core;
+using Fdp.Toolkit.Combat.Components;
+using Fdp.Toolkit.Motion;
+using Fdp.Toolkit.Navigation;
+using Fdp.Toolkit.Tkb.Domain;
+using Xunit;
+
+namespace Fdp.Toolkit.Tests.Motion
+{
+    /// <summary>⭐⭐ CE-19000 / CE-19001 / CE-19004 (docs/designs/air-show/DESIGN_Air_Show.md) — aerobatic figures on route waypoints: the exact line, its checks, and an aircraft flying it, alone or in a slot, with its smoke.</summary>
+    public sealed class DisplayFiguresTests : IDisposable
+    {
+        private const float Dt = 1f / 60f, V = 170f;
+        private static readonly FlightParams Jet = FlightParams.From(new FlightParamsDto { MaxSpeedMps = 240f, CruiseSpeedMps = 170f, StallSpeedMps = 45f, MaxBankDeg = 75f, ClimbMps = 30f, HoverHeightM = 300f, MaxG = 7f, AccelMps2 = 5f, RollRateDeg = 200f });
+        private readonly EntityRepository _w = new();
+        private sealed class Routes : IRouteSource
+        {
+            public NavRouteWaypoint[] Way = Array.Empty<NavRouteWaypoint>(); public bool Loop;
+            public bool TryGetTrajectory(EntityRepository repo, int id, out int trajectoryId) { trajectoryId = 0; return false; }
+            public bool TryGetRoute(EntityRepository repo, int id, List<NavRouteWaypoint> into, out bool loop, out int version) { into.Clear(); into.AddRange(Way); loop = Loop; version = 1; return into.Count > 0; }
+        }
+        private readonly Routes _routes = new();
+        private readonly AirMotionSystem _air;
+        private double _t;
+
+        public DisplayFiguresTests()
+        {
+            _w.RegisterComponent<SimTransform>(); _w.RegisterComponent<SimVelocity>(); _w.RegisterComponent<Locomotion>(); _w.RegisterComponent<FlightParams>(); _w.RegisterComponent<FlightState>();
+            _w.RegisterComponent<NavigationIntent>(); _w.RegisterComponent<NavigationStatus>(); _w.RegisterComponent<Health>(); _w.RegisterComponent<DisplaySmoke>(); _w.RegisterComponent<DisplaySlot>();
+            _air = new AirMotionSystem { RouteSource = _routes };
+        }
+        public void Dispose() => _w.Dispose();
+
+        private static NavRouteWaypoint Wp(float x, float y, float z, RouteFigure figure = RouteFigure.None, float size = 0f, float angle = 0f, RouteSmoke smoke = RouteSmoke.Keep, uint rgba = 0)
+            => new(new Vector3(x, y, z), V, RouteWaypointKind.Pass, 0f, RouteHold.None, 0f, 0) { Figure = figure, FigureSizeM = size, FigureAngleDeg = angle, Smoke = smoke, SmokeRgba = rgba };
+
+        private static AirPath Line(out string why, params NavRouteWaypoint[] way) => DisplayFigures.Compile(way[0].Position, Vector3.UnitX, way, false, in Jet, null, out why)!;
+
+        /// <summary>
+        /// Every figure, entered east at 170 m/s, 2 000 m up at x 3 000: where it ends (its height against the entry's), which way it then goes, always upright and level; the line is one smooth curve (each step goes where the nose points, the wings' up square to it), its length the true one,
+        /// and within 7 g. 🔴 Red-proofs: the half Cuban's line not √2·r·… (<c>down = 2r</c> → r) ⇒ it ends high · the Immelmann's roll left out ⇒ it ends inverted.
+        /// </summary>
+        [Theory]
+        [InlineData(RouteFigure.AileronRoll, 0f, 0f, 0f, 1f)]
+        [InlineData(RouteFigure.BarrelRoll, 0f, 0f, 0f, 1f)]
+        [InlineData(RouteFigure.Loop, 1000f, 0f, 0f, 1f)]
+        [InlineData(RouteFigure.Immelmann, 1000f, 0f, 1000f, -1f)]
+        [InlineData(RouteFigure.SplitS, 1300f, 0f, -1300f, -1f)]
+        [InlineData(RouteFigure.HalfCuban, 1000f, 0f, 0f, -1f)]
+        [InlineData(RouteFigure.KnifeEdge, 0f, -1f, 0f, 1f)]
+        [InlineData(RouteFigure.Inverted, 0f, 0f, 0f, 1f)]
+        [InlineData(RouteFigure.Burst, 1000f, 0f, 1050f, -1f)]
+        [InlineData(RouteFigure.HalfHeart, 1000f, 0f, 46f, 1f)]
+        public void CE19000_AFigure_EndsAsItShould(RouteFigure figure, float size, float angle, float rise, float heading)
+        {
+            var path = Line(out string why, Wp(0, 0, 2000), Wp(3000, 0, 2000, figure, size, angle), Wp(3000 + 6000 * heading, 0, 2000 + rise));
+            Assert.True(path != null, why);
+            float maxG = 0f, minG = 9f, gone = 0f; int end = -1; bool started = false;
+            for (int j = 1; j < path!.Points.Length; j++)
+            {
+                var step = path.Points[j] - path.Points[j - 1]; float d = step.Length();
+                gone += d;
+                Assert.True(d < 1e-3f || Vector3.Dot(Vector3.Normalize(step), Vector3.Normalize(path.Noses[j] + path.Noses[j - 1])) > 0.999f, $"it slides sideways {path.S[j]:0} m along");
+                Assert.True(MathF.Abs(Vector3.Dot(path.Noses[j], path.Ups[j])) < 1e-3f);
+                Assert.True(Vector3.Dot(path.Ups[j], path.Ups[j - 1]) > 0.97f, $"its wings snap over {path.S[j]:0} m along");
+                maxG = MathF.Max(maxG, path.Curvature[j]); minG = MathF.Min(minG, path.Curvature[j]);
+                bool level = path.Ups[j].Z > 0.9999f && MathF.Abs(path.Noses[j].Z) < 0.01f;
+                if (!level) started = true; else if (started && end < 0 && path.Points[j].Z is var z && MathF.Abs(z - 2000f - rise) < 5f && path.Noses[j].X * heading > 0.999f) end = j;
+            }
+            Assert.Equal(gone, path.Length, 0);
+            Assert.True(end > 0, "it never came out level, upright, the right way, at the right height");
+            Assert.InRange(maxG, 1f, 7.05f); Assert.InRange(minG, -3.55f, 1.05f);
+            var last = path.Points[^1];
+            Assert.True(Vector3.Distance(last, new Vector3(3000 + 6000 * heading, 0, 2000 + rise)) < 1f, $"it ends at {last}");
+        }
+
+        /// <summary>A loop comes back to where it began, and is round. The heart's side comes down into the notch right over its tip.</summary>
+        [Fact]
+        public void CE19000_TheLoopCloses_AndTheHeartsNotchIsOverItsTip()
+        {
+            var loop = Line(out _, Wp(0, 0, 1000), Wp(3000, 0, 1000, RouteFigure.Loop, 1000f), Wp(9000, 0, 1000));
+            float top = 0f, nearest = 9999f;
+            for (int j = 0; j < loop.Points.Length; j++)
+            {
+                top = MathF.Max(top, loop.Points[j].Z);
+                if (loop.S[j] > 3000f + 3000f && loop.S[j] < 3000f + 3200f) nearest = MathF.Min(nearest, Vector3.Distance(loop.Points[j], new Vector3(3000, 0, 1000)));
+            }
+            Assert.Equal(2000f, top, 0);
+            Assert.True(nearest < 3f, $"{nearest:0.0} m from where it began");
+            var heart = Line(out _, Wp(0, 0, 1000), Wp(3000, 0, 1000, RouteFigure.HalfHeart, 1000f), Wp(9000, 0, 1046));
+            for (int j = 0; j < heart.Points.Length; j++) if (heart.Noses[j].Z < -0.99999f) { Assert.InRange(heart.Points[j].X, 2990f, 3010f); return; }
+            Assert.Fail("it never points straight down");
+        }
+
+        /// <summary>What it could not fly is refused, with the reason. 🔴 Red-proof: the checks off ⇒ a 12 g loop is accepted.</summary>
+        [Theory]
+        [InlineData(RouteFigure.Loop, 400f, 1000f, "g at")]
+        [InlineData(RouteFigure.Loop, 2400f, 1000f, "stall")]
+        [InlineData(RouteFigure.SplitS, 1300f, 1200f, "over the ground")]
+        public void CE19000_WhatItCannotFly_IsRefused(RouteFigure figure, float size, float height, string says)
+        {
+            Assert.Null(Line(out string why, Wp(0, 0, height), Wp(3000, 0, height, figure, size), Wp(9000, 0, height)));
+            Assert.Contains(says, why);
+        }
+
+        private Entity Plane(Vector3 at, DisplaySlot? slot = null, uint own = 0)
+        {
+            var e = _w.CreateEntity();
+            _w.AddComponent(e, new SimTransform { Position = at, Rotation = Quaternion.Identity }); _w.AddComponent(e, new SimVelocity { Linear = new Vector3(V, 0f, 0f) });
+            _w.AddComponent(e, new Locomotion { Class = LocomotionClass.FixedWing }); _w.AddComponent(e, Jet); _w.AddComponent(e, new FlightState { Airborne = 1 });
+            _w.AddComponent(e, new NavigationIntent { Mode = NavigationMode.FollowRoute, IntentId = 1, RouteEntityId = 77 }); _w.AddComponent(e, new NavigationStatus()); _w.AddComponent(e, new Health { Current = 600, Max = 600 });
+            if (slot is { } s) _w.AddComponent(e, s);
+            if (own != 0) _w.AddComponent(e, new DisplaySmoke { OwnRgba = own });
+            _w.SetAuthority<SimTransform>(e, true);
+            return e;
+        }
+
+        private void Step() { _t += Dt; _w.SetSingleton(new GlobalTime { TotalTime = _t, DeltaTime = Dt }); _air.Execute(_w, Dt); }
+
+        /// <summary>
+        /// An aircraft flies it: over the top of the loop inverted, no jump in place, velocity or attitude, the angular velocity it reports turning it from frame to frame; its smoke on at the figure's waypoint in the waypoint's colour, off at the next; at the end it circles, Arrived. A steady frame allocates nothing.
+        /// 🔴 Red-proof: the recovery reflex left in the way (the display branch after it) ⇒ it takes the stick on the way down.
+        /// </summary>
+        [Fact]
+        public void CE19000_AnAircraft_FliesTheLoop_AndSwitchesItsSmoke()
+        {
+            _routes.Way = new[] { Wp(0, 0, 400), Wp(2000, 0, 400, RouteFigure.Loop, 1000f, smoke: RouteSmoke.On, rgba: 0x00FF00FF), Wp(6000, 0, 400, smoke: RouteSmoke.Off), Wp(9000, 0, 400) };
+            var jet = Plane(new Vector3(0, 0, 400));
+            bool over = false; double on = 0, off = 0; long bytes = 0; var was = _w.GetComponent<SimTransform>(jet); Vector3 v0 = new(V, 0, 0);
+            for (int i = 0; i < 60 * 120 && _w.GetComponent<NavigationStatus>(jet).Result != NavigationResult.Arrived; i++)
+            {
+                long b = GC.GetAllocatedBytesForCurrentThread();
+                Step();
+                if (i == 900) bytes = GC.GetAllocatedBytesForCurrentThread() - b;
+                var tf = _w.GetComponent<SimTransform>(jet); var v = _w.GetComponent<SimVelocity>(jet);
+                Assert.True((v.Linear - v0).Length() < 1.6f, $"its velocity jumps by {(v.Linear - v0).Length():0.0} m/s at {_t:0.00} s");
+                var spin = v.Angular; float a = spin.Length() * Dt;
+                var turned = a > 1e-7f ? Quaternion.CreateFromAxisAngle(Vector3.Normalize(spin), a) * (Quaternion)was.Rotation : (Quaternion)was.Rotation;
+                Assert.True(MathF.Abs(Quaternion.Dot(turned, tf.Rotation)) > 0.9999f, $"spin {spin} at {_t:0.00} s");
+                if (((Vector3)tf.Position).Z > 1395f && Steer3D.Up(tf.Rotation).Z < -0.99f) over = true;
+                if (_w.HasComponent<DisplaySmoke>(jet)) { var s = _w.GetComponent<DisplaySmoke>(jet); if (s.On != 0 && on == 0) { on = _t; Assert.Equal(0x00FF00FFu, s.Rgba); Assert.InRange(((Vector3)tf.Position).X, 1995f, 2005f); } if (s.On == 0 && on > 0 && off == 0) { off = _t; Assert.InRange(((Vector3)tf.Position).X, 5990f, 6010f); } }
+                was = tf; v0 = v.Linear;
+            }
+            Assert.True(over, "never inverted over the top");
+            Assert.True(on > 0 && off > on + 15, $"smoke on {on:0.0} s, off {off:0.0} s");
+            Assert.Equal(NavigationResult.Arrived, _w.GetComponent<NavigationStatus>(jet).Result);
+            Assert.Equal(0, bytes);
+            float z = ((Vector3)_w.GetComponent<SimTransform>(jet).Position).Z;
+            for (int i = 0; i < 600; i++) Step();
+            Assert.InRange(((Vector3)_w.GetComponent<SimTransform>(jet).Position).Z, z - 1f, z + 1f);
+        }
+
+        /// <summary>⭐ CE-19004 — three in a V fly one loop and a barrel roll: their distances never change by more than the line's bend allows, one starting 60 m off its place closes on it; each smokes in its own colour. 🔴 Red-proof: each compiling the line from where IT is ⇒ the wingmen's lines differ.</summary>
+        [Fact]
+        public void CE19004_AFormation_KeepsItsPlaces_ThroughALoopAndABarrelRoll()
+        {
+            _routes.Way = new[] { Wp(0, 0, 500), Wp(3000, 0, 500, RouteFigure.Loop, 1000f, smoke: RouteSmoke.On), Wp(7000, 0, 500, RouteFigure.BarrelRoll), Wp(12000, 0, 500) };
+            var lead = Plane(new Vector3(0, 0, 500), new DisplaySlot(), 0xFFFFFFFF);
+            var left = Plane(new Vector3(-15, 15, 500), new DisplaySlot { BackM = 15, LeftM = 15 }, 0x00FF00FF);
+            var right = Plane(new Vector3(-15, -75, 500), new DisplaySlot { BackM = 15, LeftM = -15 }, 0xFF0000FF);
+            float least = 999f, most = 0f;
+            for (int i = 0; i < 60 * 70; i++)
+            {
+                Step();
+                Vector3 a = _w.GetComponent<SimTransform>(lead).Position, b = _w.GetComponent<SimTransform>(left).Position, c = _w.GetComponent<SimTransform>(right).Position;
+                if (i < 60 * 15) continue;
+                foreach (float d in new[] { Vector3.Distance(a, b), Vector3.Distance(a, c) }) { least = MathF.Min(least, d); most = MathF.Max(most, d); }
+            }
+            Assert.InRange(least, 19.5f, 21.3f); Assert.InRange(most, 21.1f, 22.9f);
+            Assert.Equal((0xFFFFFFFFu, 0x00FF00FFu, 0xFF0000FFu), (_w.GetComponent<DisplaySmoke>(lead).Rgba, _w.GetComponent<DisplaySmoke>(left).Rgba, _w.GetComponent<DisplaySmoke>(right).Rgba));
+        }
+    }
+}

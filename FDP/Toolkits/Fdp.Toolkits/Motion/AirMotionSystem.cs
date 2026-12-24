@@ -250,8 +250,18 @@ namespace Fdp.Toolkit.Motion
                 ? p.ClimbMps / MathF.Max(1f, p.CruiseSpeedMps > 0f ? p.CruiseSpeedMps : p.MaxSpeedMps) : 0f;
             int routeCount = _waypoints.Count;
             if (resumeAt > 0) AirRoute.ResumeAt(_waypoints, resumeAt, loop);
-            var path = _waypoints.Count == 0 ? new AirPath() : AirRoute.Compile(repo.GetComponentRO<SimTransform>(e).Position, _waypoints, loop, p.TurnRadius, p.HoverHeightM,
-                terrain == null ? null : terrain.GroundHeightAt, climbSlope);
+            // ⭐ CE-19000 — figures or smoke on it: the 3-D line; one that cannot be flown is flown as the plain route, and says why
+            AirPath? display = null;
+            if (cls == LocomotionClass.FixedWing && !lands && DisplayFigures.Wanted(_waypoints))
+            {
+                var tf = repo.GetComponentRO<SimTransform>(e);
+                bool slot = repo.IsComponentTypeRegistered<DisplaySlot>() && repo.HasComponent<DisplaySlot>(e);   // a formation flies ONE line: it begins at the first waypoint, not at each aircraft
+                display = DisplayFigures.Compile(slot && _waypoints[0].HeightAgl <= 0f ? _waypoints[0].Position : tf.Position, System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitX, tf.Rotation), _waypoints, loop, in p,
+                    terrain == null ? null : terrain.GroundHeightAt, out string why);
+                if (display == null) Fdp.Core.Logging.FdpLog<AirMotionSystem>.Warn("[AIR] route {0}: its figures are not flown - {1}", intent.RouteEntityId, why);
+            }
+            var path = display ?? (_waypoints.Count == 0 ? new AirPath() : AirRoute.Compile(repo.GetComponentRO<SimTransform>(e).Position, _waypoints, loop, p.TurnRadius, p.HoverHeightM,
+                terrain == null ? null : terrain.GroundHeightAt, climbSlope));
             if (resumeAt > 0) path = AirRoute.RenumberStops(path, resumeAt, routeCount);   // a stop still names its ROUTE waypoint (holds key on it)
             repo.SetManagedComponent(e, path with { IntentId = intent.IntentId, RouteEntityId = intent.RouteEntityId, RouteVersion = version,
                                                       Lands = lands, LandingSpot = spot, LandingWaits = waits });
@@ -350,6 +360,7 @@ namespace Fdp.Toolkit.Motion
                 motion,
                 new DescentLandingSystem(),
                 new CargoRigSystem(),   // ⭐ CE-13161 — a dropped vehicle is freed by the men beside it
+                new DisplaySmokeSystem(),   // ⭐ CE-19001 — display smoke switched by a trigger, a station or the gateway
             };
             if (after != null) list.AddRange(after);
             PostSimulationSystems = list;

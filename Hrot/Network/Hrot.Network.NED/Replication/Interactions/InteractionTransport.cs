@@ -325,9 +325,20 @@ namespace Hrot.Map.Common.Replication.Interactions
             fromPayload: static (Entity target, Entity actor, in InteractionPayload p)
                 => new Fdp.Toolkit.Behavior.LightsRequestEvent { Vehicle = target, Actor = actor, Discipline = (Fdp.Toolkit.Behavior.Components.LightDiscipline)p.LightsRequest.Discipline, IsRemote = true });
 
+        /// <summary>⭐ CE-19001 — an entity's coloured display smoke, switched by the node that moves it.</summary>
+        public static readonly IInteractionCodec DisplaySmoke = new InteractionCodec<Fdp.Toolkit.Motion.DisplaySmokeRequestEvent>(
+            EInteractionKind.DisplaySmoke,
+            target:      static (in Fdp.Toolkit.Motion.DisplaySmokeRequestEvent e) => e.Target,
+            actor:       static (in Fdp.Toolkit.Motion.DisplaySmokeRequestEvent e) => e.Actor,
+            isRemote:    static (in Fdp.Toolkit.Motion.DisplaySmokeRequestEvent e) => e.IsRemote,
+            ownsTarget:  static (repo, e) => Fdp.Toolkit.Motion.DisplaySmoke.Owns(repo, e),
+            toPayload:   static (in Fdp.Toolkit.Motion.DisplaySmokeRequestEvent e) => new InteractionPayload { DisplaySmoke = new DisplaySmokeInteractionPayload { On = e.On ? (byte)1 : (byte)0, Rgba = e.Rgba } },
+            fromPayload: static (Entity target, Entity actor, in InteractionPayload p)
+                => new Fdp.Toolkit.Motion.DisplaySmokeRequestEvent { Target = target, Actor = actor, On = p.DisplaySmoke.On != 0, Rgba = p.DisplaySmoke.Rgba, IsRemote = true });
+
         public static IReadOnlyList<IInteractionCodec> All { get; } =
             new[] { Door, Embark, Disembark, EjectPassengers, Possess, ReleasePossession, ControlFrame, StartDescent, PickUpRound, PickUpGrant, Restation, DetonateCharge, Custody, SeedTarget,
-                    OpeningRequest, LightsRequest };
+                    OpeningRequest, LightsRequest, DisplaySmoke };
     }
 
     /// <summary>

@@ -147,6 +147,8 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Physics.BodyParts.HitMarks>();     // ⭐ CE-3210 — where rounds struck (dtHitMarks)
         world.RegisterComponent<Fdp.Toolkit.Motion.Descent>();                  // ⭐ airborne B-1 — a man coming down (dtDescent)
         world.RegisterComponent<Fdp.Toolkit.Motion.CargoRig>();                 // ⭐ CE-13161 — a vehicle rigged for an airdrop (dtCargoRig)
+        world.RegisterComponent<Fdp.Toolkit.Motion.DisplaySmoke>();             // ⭐ CE-19001 — coloured display smoke (dtDisplaySmoke)
+        world.RegisterComponent<Fdp.Toolkit.Motion.DisplaySlot>();              // ⭐ CE-19004 — a place in a display formation (dtDisplaySlot)
         world.RegisterComponent<Fdp.Toolkit.Scenario.EntityGuid>();            // ⭐ CE-4153 — the scenario file's stable entity key (dtEntityGuid)
         world.RegisterComponent<Fdp.Toolkit.Scenario.RefKey>();                // ⭐ macros debt A1 (SR-65, SR-188) — the authored name "@Key" resolves against the LIVE world too
                                                                                 //   (was registered only on the staging repo ⇒ a runtime `@Key` arg never resolved, and a save dropped the keys)
@@ -282,6 +284,7 @@ public static class HrotSharedComponentRegistry
         world.RegisterEvent<Fdp.Toolkit.Behavior.RestationEvent>();
         world.RegisterEvent<Fdp.Toolkit.Behavior.OpeningRequestEvent>();   // ⭐ CE-4670 (VA-4) — a crewman's head out / in (interaction kind 15)
         world.RegisterEvent<Fdp.Toolkit.Behavior.LightsRequestEvent>();    // ⭐ CE-4670 (VA-3) — a station's light switch (interaction kind 16)
+        world.RegisterEvent<Fdp.Toolkit.Motion.DisplaySmokeRequestEvent>();   // ⭐ CE-19001 — switch an entity's display smoke (interaction kind 17)
         world.RegisterEvent<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>();   // ⭐ CE-3246 — the EntityHitDamage ingress runs on every node
         world.RegisterEvent<Fdp.Toolkit.Combat.Events.ManDownedEvent>();   // ⭐ CE-3364 D5 — the dtManDowned ingress runs on every node
         world.RegisterEvent<Fdp.Toolkit.Combat.StrikeNotification>();   // ⭐ CE-3266 (G3) — a blow struck (MeleeStrike topic)

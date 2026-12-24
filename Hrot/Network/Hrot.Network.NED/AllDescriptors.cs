@@ -320,6 +320,8 @@ namespace Hrot.NED.Descriptors
         //   the Brain group → every node: the commander's feed and the strength colour are read on other nodes than the squad's brain.
         dtStowedAboard                = 278,
         dtCargoRig                    = 279,   // ⭐ CE-13161 — a vehicle rigged for an airdrop, the node that moves it → every node
+        dtDisplaySmoke                = 280,   // ⭐ CE-19001 (docs/designs/air-show/DESIGN_Air_Show.md) — an entity's coloured display smoke, the node that moves it → every node
+        dtDisplaySlot                 = 281,   // ⭐ CE-19004 — an aircraft's place in a display formation, its brain → every node
         // etc., all known descriptor types here
     }
 

@@ -1706,6 +1706,12 @@ namespace Fdp.Core
         /// ⚠ 501 measured free on coordinator, behaviors, ui, terrain, backend, unreal-ig and aero 2026-12-23. ⛔ After it only 504, 509 and 510 are left below MAX_COMPONENT_TYPES (512).</summary>
         public const int CargoRig = 501;
 
+        /// <summary><c>DisplaySmoke</c> — ⭐ CE-19001 (docs/designs/air-show/DESIGN_Air_Show.md): an entity's coloured display smoke, recorded, saved, replicated (<c>dtDisplaySmoke</c> 280). ⚠ 253 measured free (no constant, no [ComponentId], no test) on acro with coordinator merged, 2026-12-24.</summary>
+        public const int DisplaySmoke = 253;
+
+        /// <summary><c>DisplaySlot</c> — ⭐ CE-19004: an aircraft's place in a display formation, recorded, saved, replicated (<c>dtDisplaySlot</c> 281). ⚠ 254 measured as 253.</summary>
+        public const int DisplaySlot = 254;
+
         // ⭐ R-4276 / CE-4616 (docs/designs/aggregate-units/DESIGN_Stochastic_Units_And_Resolution.md §23) — the stochastic unit's
         //   contract, fixed by coordinator 2026-11-16 for the three exp/agg lanes; measured free on every lane (no constant, no [ComponentId]).
         /// <summary><c>AggregateUnit</c> — a unit's resolution, echelon, formation and state (§22). Reserved for exp/agg-backend.</summary>

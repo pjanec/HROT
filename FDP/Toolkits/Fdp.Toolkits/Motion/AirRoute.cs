@@ -60,6 +60,13 @@ namespace Fdp.Toolkit.Motion
         public ImmutableArray<float> Curvature { get; init; } = ImmutableArray<float>.Empty;
         public ImmutableArray<AirStop> Stops { get; init; } = ImmutableArray<AirStop>.Empty;
 
+        /// <summary>⭐ CE-19000 (<see cref="DisplayFigures"/>) — a DISPLAY line: the nose and the wings' up at each point. Then <see cref="S"/> is the TRUE length, <see cref="Speed"/> the speed flown there and <see cref="Curvature"/> the g. Empty for a level route.</summary>
+        public ImmutableArray<Vector3> Noses { get; init; } = ImmutableArray<Vector3>.Empty;
+        public ImmutableArray<Vector3> Ups { get; init; } = ImmutableArray<Vector3>.Empty;
+        /// <summary>Where the smoke is switched along a display line.</summary>
+        public ImmutableArray<AirSmokeSwitch> Smoke { get; init; } = ImmutableArray<AirSmokeSwitch>.Empty;
+        public bool IsDisplay => !Ups.IsDefaultOrEmpty;
+
         public float Length => S.IsDefaultOrEmpty ? 0f : S[S.Length - 1];
 
         /// <summary>⭐ CE-13129 (Water_And_Boats §9g NB-1) — the point a BOAT's order named (a beach order's point ashore): a re-sent move to it keeps the path and
