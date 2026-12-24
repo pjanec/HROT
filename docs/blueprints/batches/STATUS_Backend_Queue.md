@@ -219,3 +219,7 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - ✅ **DESIGN_Vehicles_In_Water.md READY-TO-BUILD** (`2c4a5f3185` → `556c14b6f8`; CE-3837 fording R-3132 + CE-3815 amphibians, broken into V-0…V-7 / A-1…A-4 with six scenarios); independent review: 13 findings (6 blocking) all folded (§11). Note to terrain with the `WaterCrossing` signature (their B5 ⑥ / Z-D8).
 - ❓ for the user (DECISIONS): VW-6a amphibian swims deep water unordered (lean yes) · VW-13 road fords unordered (lean yes) · VW-4 per-type fording depths (lean: the published values).
 - 🔧 IN PROGRESS: CE-3833 radar sensor damage (worker). ⏳ NEXT: V-0 (measure the coast ford's banks on the vehicle mesh) → V-1 → V-2 → V-3 → V-6 → V-4.
+
+### `2026-12-24 10:xx` CE-3833 done; vehicles in water building
+- ✅ **CE-3833 DONE** (`cf263f97fe`): `Sensors` effect + `Sensor` part; the Radar zone on the air-defence profiles; `RadarEmissions.Radiates` now needs the radar unwounded ⇒ a shot-out radar stops radiating (sensor, RWR, DF all lose it). `ad-radar-hit` 4/4, `sam-site` 7/7. Note to ui (radar boxes). Filed CE-3838 (StructEdit circular-field test red at base).
+- 🔧 IN PROGRESS: **vehicles in water** — V-0 → V-1 → V-2 → V-3 → V-6 → V-4 (ids from CE-3839), with the vf-* scenarios.
