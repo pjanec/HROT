@@ -371,8 +371,9 @@ namespace Fdp.Toolkit.Navigation.Tests
                 _repo.AddComponent(v, new VehicleState());
                 _repo.AddComponent(v, new VehicleParams { Class = cls });
                 // ⭐ CE-4369 — a tracked class (Tank) plans on the same vehicle layer, carrying the tracked modifier (woods priced, not closed)
+                // ⭐ CE-3842 (DESIGN_Vehicles_In_Water VW-5) — and its WATER BAND from the class's fording default (no Locomotion here: wheeled 0.3 ⇒ band 1, tracked 1.0 ⇒ band 4)
                 var expected = cls == VehicleClass.Tank
-                    ? (NavLayerMask)((uint)NavLayerMask.Vehicle | NavLayerSelection.TrackedModifier) : NavLayerMask.Vehicle;
+                    ? (NavLayerMask)((uint)NavLayerMask.Vehicle | NavLayerSelection.TrackedModifier | NavLayerSelection.BandBits(4)) : (NavLayerMask)((uint)NavLayerMask.Vehicle | NavLayerSelection.BandBits(1));
                 Assert.Equal(expected, NavLayerSelection.For(_repo, v, 0));
             }
             Assert.Equal(NavLayerMask.Vehicle, NavLayerSelection.For(_repo, soldier, (uint)NavLayerMask.Vehicle));   // an explicit order still wins
