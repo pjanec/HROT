@@ -9,8 +9,7 @@ namespace Fdp.ModuleHost.Tests.Network
     {
         [ComponentId(102)]
         private struct TestPosition { }
-        [ComponentId(103)]
-        private struct TestVelocity { }
+        // ⭐ CE-16024 — the PRODUCTION SimVelocity, not a fixture.
 
         [Fact]
         public void RegisterMapping_StoresComponentsCorrectly()
@@ -20,14 +19,14 @@ namespace Fdp.ModuleHost.Tests.Network
             map.RegisterMapping(
                 descriptorTypeId: 1,
                 typeof(TestPosition),
-                typeof(TestVelocity)
+                typeof(SimVelocity)
             );
             
             var components = map.GetComponentsForDescriptor(1);
             
             Assert.Equal(2, components.Length);
             Assert.Contains(typeof(TestPosition), components);
-            Assert.Contains(typeof(TestVelocity), components);
+            Assert.Contains(typeof(SimVelocity), components);
         }
         
         [Fact]
@@ -76,13 +75,13 @@ namespace Fdp.ModuleHost.Tests.Network
             var map = new DescriptorOwnershipMap();
             
             map.RegisterMapping(1, typeof(TestPosition));
-            map.RegisterMapping(1, typeof(TestVelocity)); // Same ID
+            map.RegisterMapping(1, typeof(SimVelocity)); // Same ID
             
             var components = map.GetComponentsForDescriptor(1);
             
             // Should have only Velocity (overwritten)
             Assert.Single(components);
-            Assert.Contains(typeof(TestVelocity), components);
+            Assert.Contains(typeof(SimVelocity), components);
         }
     }
 }
