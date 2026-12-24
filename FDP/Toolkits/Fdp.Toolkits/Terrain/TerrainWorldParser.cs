@@ -30,7 +30,9 @@ namespace Fdp.Toolkit.Terrain
     public static class TerrainWorldParser
     {
         /// <summary>The <c>hrot.schemaVersion</c> this build writes and understands.</summary>
-        public const int CurrentSchemaVersion = 1;
+        /// <para>⭐ <c>CE-5093</c> / <c>CE-5094</c> (sparse terrain, D4 R-5077): 2 = a world with an <c>outer</c> and / or <c>insets</c> — such a world MUST say 2, so a build
+        /// that understands only 1 refuses it loudly instead of loading its fine grid alone.</para>
+        public const int CurrentSchemaVersion = 2;
 
         /// <summary>Margin added around the features when the file declares no bounds.</summary>
         public const float DefaultBoundsMargin = 50f;
@@ -52,7 +54,7 @@ namespace Fdp.Toolkit.Terrain
         /// vertices) on <paramref name="groundOf"/> — the BASE terrain's relief it is merged onto — instead of the flat <c>groundZ</c>. 📐 Measured: without it a fence
         /// drawn on a 50 m hill baked at base 0, under the ground. The result's <see cref="TerrainWorld.Height"/> stays the document's own (null): the merge keeps the base's.
         /// </summary>
-        public static TerrainWorld Parse(string geojson, string? name, TerrainAssets? assets, TerrainHeightGrid? groundOf) => Parse(geojson, name, assets, groundOf, carveOwnGround: false);
+        public static TerrainWorld Parse(string geojson, string? name, TerrainAssets? assets, TerrainWorld? groundOf) => Parse(geojson, name, assets, groundOf, carveOwnGround: false);
 
         /// <summary>
         /// ⭐ <c>CE-11122</c> (R-11028) — as above; with <paramref name="carveOwnGround"/> the world's OWN <c>ground</c> features (ditch / foxhole / raise / lower / level) are applied to its height grid as the world is built — by the
@@ -60,7 +62,7 @@ namespace Fdp.Toolkit.Terrain
         /// corridor, leaves the world's buildings as islands, and the touched corridors are re-levelled). ONLY the BASE load path (<see cref="TerrainFolderWorld.ReadWorld"/>) passes it: an overlay's shapes are carved by the merge, once,
         /// onto the (already carved) base — the merge never re-applies the base's. No shapes ⇒ the grid is exactly the one read.
         /// </summary>
-        public static TerrainWorld Parse(string geojson, string? name, TerrainAssets? assets, TerrainHeightGrid? groundOf, bool carveOwnGround)
+        public static TerrainWorld Parse(string geojson, string? name, TerrainAssets? assets, TerrainWorld? groundOf, bool carveOwnGround)
         {
             assets ??= TerrainAssets.None;
             var materials = assets.Materials;
@@ -105,8 +107,34 @@ namespace Fdp.Toolkit.Terrain
                     grid = TerrainHeightGrid.ParseAsciiGrid(text, file, groundZ);
                 }
             }
+            // ⭐⭐ CE-5094 (sparse terrain B4, §12, D4 R-5077) — the INSETS: hrot.insets = [{ "name": "village", "heightGrid": "<file>.heights" }, …] (binary stores beside
+            //   the world file; an inset's rectangle IS its store's extent — no "rect"), and the OUTER ground round them: hrot.outer = { "heightGrid": "<file>.heights" }
+            //   (the ring already baked into it). Both need schemaVersion 2; insets exclude a top-level heightGrid (one ground, one way).
+            OuterGround? outer = null;
+            if (meta?["outer"] is JsonObject outerMeta)
+            {
+                if (version < 2) throw new ArgumentException("Terrain world hrot.outer needs hrot.schemaVersion 2 (a sparse terrain).", nameof(geojson));
+                outer = new OuterGround(ReadStoreNamed(outerMeta["heightGrid"], "hrot.outer.heightGrid", assets, geojson));
+            }
+            TerrainInset[]? insets = null;
+            if (meta?["insets"] is JsonNode insetsNode)
+            {
+                if (version < 2) throw new ArgumentException("Terrain world hrot.insets needs hrot.schemaVersion 2 (a sparse terrain).", nameof(geojson));
+                if (grid != null) throw new ArgumentException("Terrain world: hrot.insets and hrot.heightGrid exclude each other (a sparse terrain's fine ground is its insets).", nameof(geojson));
+                var arr = insetsNode as JsonArray ?? throw new ArgumentException("Terrain world hrot.insets must be an array.", nameof(geojson));
+                insets = new TerrainInset[arr.Count];
+                var names = new HashSet<string>(StringComparer.Ordinal);
+                for (int i = 0; i < arr.Count; i++)
+                {
+                    var o = arr[i] as JsonObject ?? throw new ArgumentException($"Terrain world hrot.insets[{i}] must be an object.", nameof(geojson));
+                    string iname = (string?)o["name"] ?? throw new ArgumentException($"Terrain world hrot.insets[{i}] needs a \"name\".", nameof(geojson));
+                    if (!names.Add(iname)) throw new ArgumentException($"Terrain world hrot.insets: the name '{iname}' is used twice.", nameof(geojson));
+                    var g = ReadStoreNamed(o["heightGrid"], $"hrot.insets[{i}].heightGrid", assets, geojson);
+                    insets[i] = new TerrainInset { Name = iname, Min = g.Origin, Max = g.Max, Height = g };
+                }
+            }
             // ⭐ TH-C — a piece with no explicit baseZ stands on the LOWEST ground under it (no gap on the downhill side)
-            var ground = grid ?? groundOf;   // ⭐ CE-5014 — an overlay stands on its base's relief
+            var ground = ParseGround.Of(grid, groundOf, insets, outer);   // ⭐ CE-5014 — an overlay stands on its base's relief; ⭐ CE-5094 — the base's COMPOSED ground (its insets)
             float GroundUnder(IReadOnlyList<Vector2> polygon) => ground?.LowestUnder(polygon) ?? groundZ;
             var buried = new List<BuriedVolume>();   // ⭐ CE-3593 — the storeys of the buried buildings that reach under the ground
             float GroundAlong(IReadOnlyList<Vector2> line) => ground?.LowestAlong(line) ?? groundZ;
@@ -252,7 +280,7 @@ namespace Fdp.Toolkit.Terrain
                             if (len > WallStepLength)
                             {
                                 float lo = float.PositiveInfinity, hi = float.NegativeInfinity;
-                                int samples = Math.Max(2, (int)MathF.Ceiling(len / ground.CellSize) + 1);
+                                int samples = Math.Max(2, (int)MathF.Ceiling(len / ground.CellAt(a.X, a.Y)) + 1);
                                 for (int k = 0; k < samples; k++) { var q = Vector2.Lerp(a, c, k / (float)(samples - 1)); float z = ground.Sample(q.X, q.Y); lo = MathF.Min(lo, z); hi = MathF.Max(hi, z); }
                                 if (hi - lo > WallStepTolerance) pieces = (int)MathF.Ceiling(len / WallStepLength);
                             }
@@ -490,14 +518,19 @@ namespace Fdp.Toolkit.Terrain
             if (warnings != null)
                 foreach (var w in warnings) Fdp.Core.Logging.FdpLog<TerrainWorld>.Warn(w);
 
-            return new TerrainWorld
+            // ⭐ CE-5093 (sparse terrain B2 ③, DESIGN_Sparse_Terrain_Build §12, D4 R-5077) — the OUTER ground round this rectangle: hrot.outer = { "heightGrid": "<file>.heights" }
+            //   (a binary store beside the world file; its header carries its own origin and cell — the ring already baked into it)
+            if (insets != null)   // ⭐ CE-5094 — the bounds hold every inset
+                foreach (var s in insets) { bMin = Vector2.Min(bMin, s.Min); bMax = Vector2.Max(bMax, s.Max); }
+            var built = new TerrainWorld
             {
                 Name = name,
                 SourceFolder = assets.Folder,   // ⭐ CE-4393 — the importer's navtiles live there
                 BoundsMin = bMin,
                 BoundsMax = bMax,
                 GroundZ = groundZ,
-                Height = carveOwnGround ? CarveOwnGround(grid, groundShapes, roadCorridors, sink.Buildings, bMin, bMax, groundZ) : grid,   // ⭐ CE-11122
+                Height = insets != null ? null : carveOwnGround ? CarveOwnGround(grid, groundShapes, roadCorridors, sink.Buildings, bMin, bMax, groundZ) : grid,   // ⭐ CE-11122
+                Insets = insets == null ? null! : carveOwnGround ? CarveInsets(insets, groundShapes, roadCorridors, sink.Buildings, groundZ) : insets,   // ⭐ CE-5094
                 Prisms = prisms,
                 Walkables = walkables,
                 Surfaces = surfaces,
@@ -514,6 +547,28 @@ namespace Fdp.Toolkit.Terrain
                 Solids = assets.Solids,   // ⭐ CE-11116
                 Warnings = warnings ?? (IReadOnlyList<string>)Array.Empty<string>(),
             };
+            if (outer != null) built.AttachOuter(outer);
+            return built;
+        }
+
+        /// <summary>⭐ CE-5093 / CE-5094 — a <see cref="TerrainHeightGrid.StoreSuffix"/> store named by <paramref name="node"/>, beside the world file.</summary>
+        private static TerrainHeightGrid ReadStoreNamed(JsonNode? node, string where, TerrainAssets assets, string geojson)
+        {
+            string file = (string?)node ?? throw new ArgumentException($"Terrain world {where} must be a file name.", nameof(geojson));
+            if (!file.EndsWith(TerrainHeightGrid.StoreSuffix, StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException($"Terrain world {where}: '{file}' must be a {TerrainHeightGrid.StoreSuffix} store.", nameof(geojson));
+            using var store = assets.OpenFile?.Invoke(file)
+                ?? throw new ArgumentException($"Terrain world {where}: '{file}' was not found beside the world file.", nameof(geojson));
+            return TerrainHeightGrid.ReadStore(store, file);
+        }
+
+        /// <summary>⭐ CE-5094 — <see cref="CarveOwnGround"/> on each inset over its own rectangle (a shape carves the insets it reaches; on the outer it carves nothing, D2).</summary>
+        private static TerrainInset[] CarveInsets(TerrainInset[] insets, List<GroundShape> shapes, List<RoadCorridor> corridors, List<TerrainBuilding> buildings, float groundZ)
+        {
+            var list = new TerrainInset[insets.Length];
+            for (int i = 0; i < list.Length; i++)
+                list[i] = insets[i].With(CarveOwnGround(insets[i].Height, shapes, corridors, buildings, insets[i].Min, insets[i].Max, groundZ) ?? insets[i].Height, null);
+            return list;
         }
 
         /// <summary>
@@ -749,5 +804,34 @@ namespace Fdp.Toolkit.Terrain
                     $"Terrain world {where}: expected a number, got '{node.ToJsonString()}'.", ex);
             }
         }
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-5094</c> (sparse terrain B3 ①) — the ground a document's pieces stand on while it is parsed: its OWN grid, or its base terrain's composed ground (the
+    /// inset under a piece, the outer between) — or none (the document's flat <c>groundZ</c>).
+    /// </summary>
+    internal sealed class ParseGround
+    {
+        private readonly TerrainHeightGrid? _grid;
+        private readonly TerrainWorld? _world;
+        private ParseGround(TerrainHeightGrid? grid, TerrainWorld? world) { _grid = grid; _world = world; }
+
+        /// <summary>⭐ CE-5094 — a sparse document's OWN insets (and outer): its pieces stand on them, composed as the world will compose them.</summary>
+        public static ParseGround? Of(TerrainHeightGrid? own, TerrainWorld? @base, TerrainInset[]? ownInsets, OuterGround? ownOuter)
+        {
+            if (ownInsets == null && ownOuter == null) return Of(own, @base);
+            var provisional = new TerrainWorld { Name = "(parsing)", Insets = ownInsets ?? Array.Empty<TerrainInset>() };
+            if (ownOuter != null) provisional.AttachOuter(ownOuter);
+            return new ParseGround(null, provisional);
+        }
+
+        public static ParseGround? Of(TerrainHeightGrid? own, TerrainWorld? @base)
+            => own != null ? new ParseGround(own, null)
+             : @base != null && (@base.Insets.Count > 0 || @base.Outer != null) ? new ParseGround(null, @base) : null;
+
+        public float Sample(float x, float y) => _grid?.Sample(x, y) ?? (_world!.InsetAt(x, y) is { } i ? i.Height.Sample(x, y) : _world.GroundHeightAt(x, y));
+        public float LowestUnder(System.Collections.Generic.IReadOnlyList<System.Numerics.Vector2> polygon) => _grid?.LowestUnder(polygon) ?? _world!.LowestGroundUnder(polygon);
+        public float LowestAlong(System.Collections.Generic.IReadOnlyList<System.Numerics.Vector2> line) => _grid?.LowestAlong(line) ?? _world!.LowestGroundAlong(line);
+        public float CellAt(float x, float y) => _grid?.CellSize ?? _world!.FineCellAt(x, y);
     }
 }

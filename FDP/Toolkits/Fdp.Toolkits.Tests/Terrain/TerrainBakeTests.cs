@@ -233,8 +233,8 @@ namespace Fdp.Toolkit.Terrain.Tests
                 var saved = TerrainFolderWorld.ReadWorld(Path.Combine(target, "terrain.json"), TerrainFolderWorld.ReadDefinition(Path.Combine(target, "terrain.json")), "saved-p")!;
                 var house = saved.Buildings.Single(b => b.Label.StartsWith(HouseGuid, StringComparison.Ordinal));
                 Assert.Equal(60f, house.BaseZ, 1);                                         // its base: the lowest ground under it (x 300 ⇒ 60)
-                Assert.InRange(saved.Height!.Sample(310f, 308f), 59.99f, 60.01f);          // its uphill corner (natural 62) — on the pad in the SAVED store
-                Assert.InRange(saved.Height.Sample(350f, 308f), 69.99f, 70.01f);           // past the skirt: the slope
+                Assert.InRange(saved.Grid()!.Sample(310f, 308f), 59.99f, 60.01f);          // its uphill corner (natural 62) — on the pad in the SAVED store
+                Assert.InRange(saved.Grid().Sample(350f, 308f), 69.99f, 70.01f);           // past the skirt: the slope
                 Assert.Equal("base-t.net.xml", Path.GetFileName(netElevated));   // the saved net (re-elevated in the .part folder, before the swap)
             }
             finally { f.Dispose(); }

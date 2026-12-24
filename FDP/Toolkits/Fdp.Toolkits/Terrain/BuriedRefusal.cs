@@ -22,7 +22,7 @@ namespace Fdp.Toolkit.Terrain
             if (!buried) return null;
             try
             {
-                TerrainWorldParser.Parse(OverlayExpansion.WorldDocument(baseWorld, parts).ToJsonString(), baseWorld.Name, assets, baseWorld.Height);
+                TerrainWorldParser.Parse(OverlayExpansion.WorldDocument(baseWorld, parts).ToJsonString(), baseWorld.Name, assets, baseWorld);
                 return null;
             }
             catch (ArgumentException ex) when (ex.Message.Contains(Marker, StringComparison.Ordinal))

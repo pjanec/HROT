@@ -271,7 +271,7 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
     {
         "raise" => TerrainBirth.DefaultRaise,
         "lower" => TerrainBirth.DefaultLower,
-        "level" => world.HasComponent<SimTransform>(e) && ctx?.Base.Height is { } g
+        "level" => world.HasComponent<SimTransform>(e) && ctx?.Base is { } b && b.InsetAt(world.GetComponentRO<SimTransform>(e).Position.X, world.GetComponentRO<SimTransform>(e).Position.Y)?.Height is { } g   // ⭐ CE-5094 — the inset under it
             ? MathF.Round(g.Sample(world.GetComponentRO<SimTransform>(e).Position.X, world.GetComponentRO<SimTransform>(e).Position.Y) * 10f) / 10f : 0f,
         _ => 0f,
     };
@@ -318,7 +318,7 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
         var p = DitchPresets.Of(mode)!.Value;
         float depth = f.Pad > 0f ? f.Pad : p.Depth;
         // ⭐ G-37 — the honest limit, first: on a coarse grid the ditch / foxhole does not form
-        if (_keyCtx?.Base.Height is { } grid && GroundEffect.CoarseGridWarning(grid.CellSize) is { } coarse) _effect.Add(("form/warning", coarse, null, true));
+        if (_keyCtx?.Base is { Insets.Count: > 0 } kb && GroundEffect.CoarseGridWarning(kb.FinestCell(float.MaxValue)) is { } coarse) _effect.Add(("form/warning", coarse, null, true));   // ⭐ CE-5094 — the finest inset's cell
         string stance = depth >= 1.5f ? "stand" : depth >= 0.9f ? "crouch" : depth >= 0.45f ? "prone" : "none";
         if (p.Raise)
         {

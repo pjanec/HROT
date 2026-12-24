@@ -27,6 +27,11 @@ namespace Hrot.Editor.DebugApi
                 slots.Add(new JsonObject
                 {
                     ["slot"] = slot, ["name"] = name,
+                    // ⭐⭐ CE-18020 — WHEN it was drawn. ⛔ KitProbe never clears a slot, so without this every slot reads as if it were
+                    //   drawn now: measured on the Orders tab, where `list.add` was published from an older frame and a click on it did
+                    //   nothing. ⚠ `ageFrames` > a few ⇒ the widget is NOT on screen now; do not click it.
+                    ["frame"] = NodeEditor.Core.Widgets.KitProbe.FrameOf(slot),
+                    ["ageFrames"] = NodeEditor.Core.Widgets.KitProbe.CurrentFrame - NodeEditor.Core.Widgets.KitProbe.FrameOf(slot),
                     ["x"] = min.X, ["y"] = min.Y, ["x2"] = max.X, ["y2"] = max.Y,
                     ["centreX"] = (min.X + max.X) * 0.5f, ["centreY"] = (min.Y + max.Y) * 0.5f,
                 });
@@ -47,14 +52,21 @@ namespace Hrot.Editor.DebugApi
                 ["navActive"] = io.NavActive,
                 ["anyPopupOpen"] = ImGuiNET.ImGui.IsPopupOpen("", ImGuiNET.ImGuiPopupFlags.AnyPopupId | ImGuiNET.ImGuiPopupFlags.AnyPopupLevel),
                 ["hoveredWindow"] = ImGuiNET.ImGui.IsWindowHovered(ImGuiNET.ImGuiHoveredFlags.AnyWindow),
+                // ⭐⭐ CE-18020 — is the pointer over an ITEM, or merely over a window? 📌 The distinction CE-18018 turned on: a control can be
+                //   drawn, have a published rectangle, and still not hit-test (it was clipped). `hoveredWindow` says only that SOME window is
+                //   under the pointer; this says whether anything CLICKABLE is.
+                ["anyItemHovered"] = ImGuiNET.ImGui.IsAnyItemHovered(),
+                ["anyItemActive"] = ImGuiNET.ImGui.IsAnyItemActive(),
             };
 
             return UiOk(new JsonObject
             {
                 ["slots"] = slots,
                 ["imgui"] = imgui,
+                ["currentFrame"] = NodeEditor.Core.Widgets.KitProbe.CurrentFrame,
                 ["note"] = "each slot is the LAST widget of its kind drawn; click it with POST /ui/input {click:{x:centreX,y:centreY}} "
-                         + "(a move in the same events list first is more reliable). An absent slot was not drawn this frame.",
+                         + "(a move in the same events list first is more reliable). ⛔ CE-18020: a slot is NEVER cleared, so check "
+                         + "ageFrames — more than a few frames means the widget is not on screen now and clicking its point does nothing.",
             });
         }
 

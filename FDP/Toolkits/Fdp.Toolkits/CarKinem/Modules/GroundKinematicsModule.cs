@@ -153,6 +153,8 @@ namespace Fdp.Toolkit.CarKinem.Modules
 
             if (_ownsTrajectoryPool)     _trajectoryPool?.Dispose();
             if (_ownsFormationTemplates) _formationTemplates?.Dispose();
+            // ⭐ CE-5099 — the systems this module CREATED and that own native memory (the collider grid, ≈ 17 MB at its cap)
+            foreach (var system in SimulationSystems) if (system is IDisposable owned) owned.Dispose();
         }
     }
 }
