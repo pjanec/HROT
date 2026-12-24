@@ -1402,3 +1402,24 @@ ground move ordered on an aircraft"*, which reads as the order path and is wrong
 | the fix is a **loud failure**, not routing | a ground move node given an aircraft should FAIL, not fly it into the sea — silence is what made this cost an hour |
 | ⛔ where it does NOT belong | the order→behaviour routing, which R-278 already settled and which works |
 | ⚠ why it is not built here | that guard sits in a behaviour used by everything that walks or drives; its blast radius is the whole order set, and nothing in the carrier work depends on it |
+
+## 40. AS-BUILT — CE-14022, a staged copy no longer shadows the edited template *(`2026-12-24`, aero)*
+
+📐 `TerrainAssets.ForFolder` searched `<terrain>/buildings` → `RecipesSibling` → the **NAS shared root**, and a scenario run stages the shared assets
+into that root. ⇒ after one run an edited `assets/buildings/*.building.json` was shadowed by a stale untracked copy, and a correct rail failed for no
+visible reason.
+
+⭐ **Fixed by putting the SOURCE TREE's `assets/buildings` ahead of the NAS root** — only when `ContentLayout.TryFindSourceTree()` answers, which it
+does not in production (it wants the marker **and** `assets/`), and only when the caller did not name a root, because a caller that named one meant it.
+
+### 40.1 ⚠ The rail did not bite at first — the FOURTH this session, caught BEFORE committing
+
+🔴 My first version used the repo's own `bt-range` terrain folder. 📐 For a folder **inside** the checkout, `RecipesSibling` already finds the source
+copy — so it passed whatever the fix did. ⭐ The measured failure came through the **NAS `shared`** entry, so the rail now uses a terrain folder
+**outside** the tree, where that entry is the only one that can answer.
+
+⇒ 🔒 Same mechanism as §23.2, §27.2 and §36.2: **I asserted the outcome and not the path that produces it.** ⭐ The difference this time is that the
+red-proof was run *before* the commit, which is the habit those three paid for.
+
+**Gates:** rail `TerrainAssetLoadStateTests.CE14022_AnEditedSourceTemplate_BeatsAStaleStagedCopy` — the edit beats the staged copy, and an explicitly
+named root still wins. 🔴 **Red-proved:** the source entry dropped ⇒ **1 failed / 0 passed**. ✅ **71 / 71** neighbouring suites.
