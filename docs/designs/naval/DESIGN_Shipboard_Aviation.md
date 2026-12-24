@@ -854,3 +854,58 @@ declared no runway.
 ⇒ ⭐ the rail now sets `SourceFolder`, which is what makes `FrameAssets` search the source tree's `assets/buildings` first — the reason
 `FrameReaderTests` (CE-14009's own rail) passed while this one failed. ⚠ **The trap is general:** edit a shared building template, and anything
 resolving through the NAS root keeps the old one until the staging is refreshed. Filed as **CE-14022**.
+
+## 22. AS-BUILT — CE-14016, and a CORRECTION to CE-14014's framing *(`2026-12-24`, aero)*
+
+### 22.1 CE-14016 — a closed deck is now closed
+
+🔴 `RunwayUsableTest.ExecuteBatch` looped **`world.Runways`** — the TERRAIN's list. A framed runway is not in it, so **a deck was never examined at
+all** and a blocked strip would still have been offered. ⇒ it now loops the **same table the generator answered from** (`EqsRunway.Table`).
+
+**Gates:** rail `RunwayQueryTests.CE14016_ASolidOnACarriersDeck_ClosesHerStrip` — a clear deck answers; a solid standing on her strip and rising
+above it leaves the answer EMPTY. ✅ **99 / 99** across the six suites. 🔴 **Red-proved:** the loop put back to `world.Runways` ⇒ **1 failed /
+5 passed**.
+
+⚠ **What this does NOT yet cover:** `Usable` scans `world.Prisms`, the TERRAIN's solids. The carrier's own ISLAND is a **frame piece**, so it still
+does not close anything — it happens not to matter, because the declared strip is on the centre line and the island is at y ≈ −27 (CE-14009), but a
+layout whose strip crossed its own structure would not be caught. ⭐ Named here rather than left implicit.
+
+### 22.2 ⛔ CE-14014's "fragile exact equality" is WEAKER than §10.3 claimed — measured
+
+§10.3 ① said `RunwayUsableTest.IsEndOf`'s `p == EqsRunway.Flat(r.A)` *"matches nothing the moment the threshold is computed twice from a pose."*
+📐 **Measured, that does not happen in a solve:** `RunwayEndsGenerator` emits `table[i].A` and the usable test now reads `table[k].A` — **the same
+posed object, in the same solve, so the floats are identical by construction.** And `FramePoses` refills only when a stamp moved, which does not
+happen between a generator and its filters.
+
+⇒ 🔒 **CE-14014 is a LATENT fragility, not a live defect.** It would bite only if a future caller re-derived a threshold rather than reading the
+table's object. ⚠ That lowers its priority and it should lower the weight given to it in
+[`DECISIONS_Aero.md`](../../blueprints/batches/DECISIONS_Aero.md) §1 — ⭐ **CE-14015 (a world-position handle to a thing that MOVES, held ACROSS
+solves) remains the real one**, and it is still the asker's problem, which is what the §1 lean already says.
+
+## 23. CE-14017 is MOOT, CE-14023 is LATENT — and a rail that proved nothing *(`2026-12-24`, aero)*
+
+### 23.1 ⛔ CE-14017 has no content left — closed without code
+
+📐 `ParkingSpotsGenerator`'s **both** branches end in `Emit(table[i], …)`, and `Emit` loops `k < r.SpotsPerPad` — which **CE-14021 forces to 0 for
+a framed runway**. ⇒ **a deck can never produce a parking candidate**, so `SpotClearTest.Steep` never sees one and *"it measures the seabed under a
+deck"* can no longer happen. ⭐ The same argument retires the PARKING half of CE-14015. ⛔ No code was written: the row was dissolved by an earlier
+row, and checking that before building is the whole point of asking *"does this row still have content?"*
+
+### 23.2 ⚠ CE-14023 — real, but LATENT, and my first rail PROVED NOTHING
+
+🔴 Reading that generator turned up a hole **CE-14021 itself opened**: the named branch does `Emit(…); break;` on the first threshold within
+`MatchDistance`, so a runway with **no spots** would answer nothing **and stop the one with spots being considered**.
+
+📐 **But measured, a CARRIER cannot trigger it:** `RunwaysWith` puts the terrain's runways **first**, so a deck is never matched before a field.
+🔴 **My first rail used a deck and stayed GREEN with the guard removed** — a rail that cannot go red is worse than no rail, because it reads as
+assurance. ⇒ rewritten to use a **spotless TERRAIN runway** sharing the field's threshold (a 40 m stub: `PadRun` 20 m, under one `SpotPitch`), which
+is the case the guard actually protects.
+
+**Gates:** rail `RunwayQueryTests.CE14023_ASpotlessRunway_DoesNotHideASpottedOnesSpots`. 🔴 **Red-proved properly this time:** the guard removed ⇒
+**1 failed / 0 passed**. ✅ **100 / 100** across the six suites.
+
+### 23.3 🔒 The habit this round is really about
+
+⭐ Three rows in a row were settled by *measuring the row itself* rather than building it: **CE-14014 latent** (§22.2), **CE-14017 moot** (§23.1),
+**CE-14023 latent and mis-railed** (§23.2). ⚠ In each case the first framing was mine and wrong, and the cost of checking was minutes.
+⛔ The one that would have done real harm is §23.2's: a green rail asserting a defect that could not occur.
