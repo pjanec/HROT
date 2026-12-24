@@ -322,6 +322,7 @@ namespace Fdp.Toolkit.Physics.BodyParts
                 new(2, KitShape.Box, new(0.08791208f, 0f, 0.61904764f), new(0.02197802f, 0.47857144f, 0.31904763f), KitAxis.Z, 0f, 0f, KitRole.Gun),   // Gun
                 new(8, KitShape.Cylinder, new(0.27472526f, 0f, 0.60714287f), new(0.038461536f, 0f, 0.40476194f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Sensor
                 new(8, KitShape.Box, new(0.27472526f, 0f, 0.8214286f), new(0.05494505f, 0.17857143f, 0.028571429f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Sensor
+                new(8, KitShape.Box, new(0.27472526f, 0f, 0.8928572f), new(0.06593407f, 0.21428573f, 0.11904763f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Sensor
             }),
         };
     }

@@ -933,6 +933,7 @@ public static class ShapeKits
         // the radar mast: on the hull between the cab and the launcher, so it does not turn with the launcher; the antenna spins on top
         p.Add(Cyl(PartAxis.Z, SamMastX / SaL, 0f, 2.55f / SaH, 0.35f / SaL, 0f, 1.7f / SaH, ColourRole.Metal));      // the mast, 1.7 → 3.4 m
         p.Add(Sa(SamMastX, 0f, 3.45f, 0.5f, 0.5f, 0.12f, ColourRole.Dark));                                          // the rotary joint
+        p.Add(Sa(SamMastX, 0f, 3.75f, 0.6f, 0.6f, 0.5f, ColourRole.Dark));                                           // ⭐ CE-3833 (backend's NOTE) — the antenna's HUB: fixed (the antenna spins round it), a hull part ⇒ the sim's Sensor box a round can meet (top 4.0 m)
         p.Add(SaAntenna(SamMastX, 0f, 3.8f, 0.14f, 2.0f, 0.8f, ColourRole.Body));                                    // the flat search antenna, 2.0 × 0.8 m (top at 4.2 m)
         p.Add(SaAntenna(SamMastX - 0.12f, 0f, 3.8f, 0.1f, 1.8f, 0.65f, ColourRole.Dark));                            // its backing
         p.Add(SaAntenna(SamMastX + 0.1f, 0.8f, 3.85f, 0.16f, 0.3f, 0.2f, ColourRole.Metal));                         // the IFF feed at one end — tells the spin apart
