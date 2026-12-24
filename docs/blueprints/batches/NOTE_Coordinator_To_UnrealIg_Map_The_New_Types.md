@@ -12,8 +12,9 @@ related-designs:
 🔒 User, `2026-12-24`: *"unreal-ig has new 3d models, could you please register those properly to make them usable in HROT? (add those to the TKB etc)"*
 
 Measured on `coordinator` (`HrotDpsWorld.cpp` ~3725–3770): **none of the ten vehicles backend registered (CE-3816) has a `KitsByType` / `AddDis` line**, so
-each is drawn as whatever its DIS prefix or domain falls to — the CH-47, MH-6, Comanche and Cessna as the **F-16D** (the `Air` domain fallback), the T-62A
-as the **T-72** (`1.1.222.1`), the Jaguar as the **BTR-60** (`1.1.222` does not match France — it gets the domain/box), the Leopard 2 as a box.
+each is drawn as whatever its DIS falls to (the longest dotted prefix, else the domain): the **CH-47, MH-6 and Cessna as the F-16D** (the `Air`
+fallback), the **RAH-66 as the AH-64** (its `1.2.225.20.4` matches your `1.2.225.20`), the **T-62A as the T-72** (`1.1.222.1`), and the **Leopard 2,
+Jaguar, both Patriots and the TRM** with no ground prefix that matches them.
 
 | TKB | HROT type (backend's note has DIS, seats, openings, weapons) | your kit |
 |---|---|---|
