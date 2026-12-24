@@ -38,8 +38,12 @@ public static class SparseSeaMiniSynth
         }
         h = Math.Max(h, Mound(x, y, Island, IslandRadius, IslandTop));
         h = Math.Max(h, Mound(x, y, ShoalCentre, ShoalRadius, -ShoalDepth));
+        if (Land(x, y)) h = Math.Max(h, Mound(x, y, Bluff, BluffRadius, BluffTop));   // ⭐ pass 4 — sentry B's bluff (sp-hull-down), on the coast, outside the inset
         return (float)h;
     }
+
+    public static readonly (double X, double Y) Bluff = (1200, 8150);
+    public const double BluffRadius = 120, BluffTop = 65;
 
     private static double Mound(double x, double y, (double X, double Y) c, double r, double top)
     {
