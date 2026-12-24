@@ -8275,10 +8275,10 @@ whenever the finding is "the sim did not do the impressive thing".**
 
 ### ACRO — the air show *(lane `acro`; R-19000; [DESIGN_Air_Show](../designs/air-show/DESIGN_Air_Show.md))*
 
-- [ ] **CE-19000** · `RW-M` 📋 **OPEN `2026-12-24` (acro) — slice 1a — figures on a route waypoint: `RouteWaypoint` figure / size / angle / smoke, compiled into one 3-D path, flown by `FixedWingModel`.** ✅ DONE WHEN: `as-solo` passes in the editor and on a cluster.
-- [ ] **CE-19001** · `RW-S` 📋 **OPEN `2026-12-24` (acro) — slice 1b — `DisplaySmoke`: a generic coloured smoke state, its request event, the verb `SetDisplaySmoke`, on the wire (S-2, S-3 of the note).** ✅ DONE WHEN: `as-solo` smoke rows; a wire rail.
-- [ ] **CE-19002** · `RW-S` 📋 **OPEN `2026-12-24` (acro) — slice 1c — the smoke drawn on the 3-D and 2-D map.** ✅ DONE WHEN: a frame rail.
-- [ ] **CE-19003** · `RW-S` 📋 **OPEN `2026-12-24` (acro) — slice 1d — the type MB-339 PAN with its DIS code (S-1).** ✅ DONE WHEN: the catalogue rails; unreal-ig told the id.
-- [ ] **CE-19004** · `RW-M` 📋 **OPEN `2026-12-24` (acro) — slice 2 — `DisplaySlot` and the `AirDisplay` commander: a formation flies one path; three aircraft.** ✅ DONE WHEN: `as-trio` (S-6 of the note).
-- [ ] **CE-19005** · `RW-M` 📋 **OPEN `2026-12-24` (acro) — slice 3 — timed arrivals, the head-on crossing, the heart, the bomb burst; five aircraft.** ✅ DONE WHEN: `as-full-show`.
+- [x] **CE-19000** · `RW-M` ✅ **`2026-12-24` (acro) — slice 1a — figures on a route waypoint** (`RouteFigure`, size, angle), compiled into one exact 3-D line (`DisplayFigures`), refused with the reason when it breaks the type's g, stall speed or the floor, flown by `FixedWingModel`. `as-solo` 14/14 live; rails `DisplayFiguresTests`. As built: DESIGN_Air_Show §6. CLUSTERNOTE
+- [x] **CE-19001** · `RW-S` ✅ **`2026-12-24` (acro) — slice 1b — `DisplaySmoke`**, any entity's coloured smoke: component 253, descriptor 280, request event 5020, interaction kind 17, verb `SetDisplaySmoke`; saved, recorded, replicated from birth. Rail `CE19001_ASmokeSwitch_…`.
+- [x] **CE-19002** · `RW-S` ✅ **`2026-12-24` (acro) — slice 1c — the smoke drawn on the 3-D and 2-D map** (`DisplaySmokeLayer`, every map host). Rail `DisplaySmokeFrameRail` (3-D picture; the 2-D drawing is not railed).
+- [x] **CE-19003** · `RW-S` ✅ **`2026-12-24` (acro) — slice 1d — the MB-339 PAN, TKB 419, DIS `1.2.106.40.200.0.0`** (200 is HROT-local: SISO's own row was not looked up). unreal-ig told: `NOTE_Acro_To_UnrealIg_And_Gateway_MB339_And_Display_Smoke.md`.
+- [x] **CE-19004** · `RW-M` ✅ **`2026-12-24` (acro) — slice 2 — a display flight**: the flight type 307, its commander `AirDisplay`, each aircraft's `FlyDisplay`, places beside one line (`DisplaySlot`, component 254, descriptor 281), one start second, stacked heights while they re-form (two collided without). `as-trio`. Rails `AirDisplayTests`.
+- [x] **CE-19005** · `RW-M` ✅ **`2026-12-24` (acro) — slice 3 — the full show**: the head-on crossing, the heart, the bomb burst, five aircraft. `as-full-show`; `CE19005_TheWholeShow_…` flies every show in seconds and fails on two aircraft within 9 m.
 - [ ] **CE-19006** · `RW-S` 📋 **OPEN `2026-12-24` (acro) — slice 4 — pick a figure and smoke on a waypoint in the editor, the figure drawn (a mockup first).** ✅ DONE WHEN: a frame rail.

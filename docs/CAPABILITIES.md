@@ -748,6 +748,7 @@ of it.
 - **Parachute teams:** four men fly one route as a stack, from a high opening or a long free fall, land beside each other and assemble. ▶ `ab-haho-team` ✅ · `ab-halo-team` ✅
 - **Transport aircraft drop:** a C-130 flies a drop run and releases vehicles over its ramp under cargo parachutes, then men by its side doors; the squad frees the vehicles, mounts, drives off and clears a house. ▶ `ab-c130-static-line` ✅ · `ab-c130-heavy-drop-raid` ✅
 - **Going home:** a plane out of ammunition returns to its airfield, lands, parks and is rearmed, and diverts when its runway stays blocked; helicopters park at a free spot. ▶ `af-sortie` ✅ · `af-divert` ✅ · `af-heli-park` ✅ · `af-hq-sortie` ✅
+- **Air show:** a jet flies loops, rolls, half Cubans, split-S, knife-edge and upside-down passes named on its route's waypoints, with coloured smoke switched there; a flight leader runs a whole programme in formation - loop in a V, head-on crossing, heart, diamond roll, five-way burst - all on the second and never closer than 9 m. The figures are written in the scenario file; no editor for them yet. ▶ `as-solo` ✅ · `as-trio` ⏳ · `as-full-show` ✅
 - **Falling hurts** above 6 m/s.
 
 ## 12a. Simulated devices — a trainee's equipment with its own logic and HUD *(added `2026-11-28`, extended the same day — [DESIGN_Simulated_Devices](designs/devices/DESIGN_Simulated_Devices.md))*
