@@ -104,11 +104,11 @@ and one needing a **collection AND a number** *(`string[] Items` + `int Gold`)*.
 
 | | |
 |---|---|
-| **converted and green** | **108 fixtures**, 39 commits |
+| **converted and green** | **110 fixtures**, 40 commits |
 | **ids returned to production** | **34** — the 32 before, plus `220, 221`. ⛔⛔ **But see the correction below: returning one usually frees NOTHING** |
 | 🔴 **the id space** | **FULL.** Measured `2026-12-24` (multi-declarator-aware scan): **484** production constants, **ONE** free id in `0..511` — `280`, and `CE-16025` has spent it. ⚠ The header's *"~38 free, ~5/week ⇒ ~8 weeks"* is VOID |
 | 🔴 **what a fixture usually is** | **squatting on a LIVE production id** — **188 sites across 135 ids** — dormant only because that assembly never loads the one declaring the production type. 📌 `220`/`221` were `AnimationChannel`/`LookAtChannel`. ⇒ the payoff is **removing a latent collision**, not headroom (design §6a) |
-| **declarations left** | **180** in 81 files |
+| **declarations left** | **178** in 80 files |
 | **projects at ZERO** | `Hrot.SimHost.Tests`, `Hrot.ClusterRunner.Tests`, `Hrot.SimHost.Integration.Tests` *(already — its only grep hit is a COMMENT)*, ⭐ **`Fdp.ModuleHost.Tests`** *(25 fixtures, 270/270)*, ⭐ **`Fdp.Network.Cyclone.Tests`** *(112/112)* |
 | **the rail** | ⭐ `scripts/test-component-ids-check.py` — **red-proved**, ratchets against a per-file baseline; re-baseline after each conversion |
 | **the magic number** | ⭐ gone: `mask.SetBit(297)` → `ComponentTypeRegistry.GetId(typeof(HarnessVelocity))` (R-16000) |
@@ -184,6 +184,7 @@ reasons already measured:
 | ⛔ ~~`EqSquad` · `GameConfig` · `GlobalSettings`~~ | 🔴 **WRONG, and REMOVED `2026-12-24`.** `EqSquad` is converted (→ `SopStartRecord`). See the borrowable-shape table in §3 — ⭐ the real limit is the **SHAPE**, not the field count |
 | `ManagedComponentPlaybackTests.PlayerInfo` · `LifeCycleSchemaTests.CompA` | ⭐ the test takes `GetComponentRW` and **mutates the managed object IN PLACE** (`Name =`, `Score =`); production records are `init`-only ⇒ conversion erases the path under test. Same shape as `MmcBag` |
 | `ManagedComponentPlaybackTests.InventoryData` | needs a **`string[]` AND a number** — no production managed record has that shape (§3's table) |
+| ⭐⭐ **DISCOVERY-ONLY fixtures — marked but NEVER REGISTERED** *(new reason, `2026-12-24`)* | 📌 `ComponentTypeProviderTests.MarkedTestComponent` · `WritableComponentTypeProviderTests` `WritableMarkedTestComponent` / `ReadOnlyMarkedTestComponent`. They exist to prove the discovery predicate IS `[ComponentId]` presence on a type that is **not** production (the file says so, and it checks a real engine component separately) ⇒ the marked NON-production type IS the subject. ⛔⛔ **But their ids are the worst in the repo and the id VALUE is irrelevant to them**: `0` — which is production's `GlobalComponentIds.SimTransform` — and `1001` / `1002`, **outside the 512-bit space entirely** (`CE-16026`). ⇒ ⭐ this sub-class needs an **ID POLICY**, not a conversion: any id works, and every id currently chosen is wrong |
 | ⭐⭐ **REACHABILITY — a project that cannot SEE a usable production component** *(new reason, `2026-12-24`)* | 📌 `Fdp.Presentation.Tests` references only `Fdp.Core` / `Fdp.ModuleHost` / `Fdp.Presentation` — **NOT `Fdp.Toolkits`** — and the one managed production component in that closure is `SimLink`, `[DataPolicy(Transient\|NodeLocal)]`, holding a `SimJobQueue` and an `EntityRepository`. ⇒ `RepoReflectorTests.TestComponent` and `ComponentReflectorTests.TestManagedComponent` keep their fixtures. ⭐⭐ **CHECK THE `.csproj` BEFORE PICKING A TARGET** — the borrowable set is per PROJECT, not per repo |
 | `ParamUsageTests` `NodeComp` · `LinkComp` | `NodeComp : BindableNode`, and **no production component derives from `BindableNode`**; the test also binds by the field-name STRING `"Min"` |
 | `MultiPartTests` `Small`/`Medium`/`LargeComponent` | §4j — the SIZE is the subject (12 / 128 / 256 bytes = 1 / 2 / 4 parts) |

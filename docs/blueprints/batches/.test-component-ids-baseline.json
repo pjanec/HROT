@@ -74,7 +74,7 @@
  "Hrot/Engine/Hrot.Presentation.Tests/ScenarioFileServiceTests.cs": 1,
  "Hrot/Subsystems/Blueprints/Hrot.Blueprints.Tests/Compiler/BlueprintWritableAttributeTests.cs": 2,
  "Hrot/Subsystems/Blueprints/Hrot.Blueprints.Tests/Debug/SubTickRestoreRegistrationTests.cs": 2,
- "Hrot/Subsystems/Blueprints/Hrot.Blueprints.Tests/Debug/SubTickSnapshotRecorderTests.cs": 3,
+ "Hrot/Subsystems/Blueprints/Hrot.Blueprints.Tests/Debug/SubTickSnapshotRecorderTests.cs": 1,
  "Hrot/Subsystems/Blueprints/Hrot.Blueprints.Tests/Editor/ComponentTypeProviderTests.cs": 1,
  "Hrot/Subsystems/Blueprints/Hrot.Blueprints.Tests/Editor/WritableComponentTypeProviderTests.cs": 2,
  "Hrot/Subsystems/Blueprints/Hrot.Blueprints.Tests/Mocks/MockTestTypes.cs": 4,
