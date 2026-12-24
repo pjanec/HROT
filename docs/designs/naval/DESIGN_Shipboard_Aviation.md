@@ -972,3 +972,23 @@ programme. ⭐ The realism row is **airborne before the bow** and **never above 
 run ~12 hours, the rail needs the heaviest fixture in the programme, and §25.2 is the **fifth** time measurement has reversed one of my own
 structural claims tonight. ⇒ ⭐ the measurement IS this row's work for now: the next session starts from two named lines and a corrected sign, not
 from a sketch. ⛔ Landing an unprovable acceleration at the end of a long session is exactly the trade this design keeps arguing against.
+
+## 26. CE-14011 — HALF of it needs the §1 decision, measured *(`2026-12-24`, aero; not built)*
+
+📐 `Airfields.IntoWind(world, a, b, out end)` takes **two points**, and its four call sites split cleanly:
+
+| caller | has | can it know the ship? |
+|---|---|---|
+| `FixedWingModel.Airfield.cs:187` (the motion node) | the `TerrainRunway` | ✅ yes — `r.Frame` is right there (CE-14008) |
+| `ReturnToBaseBehavior.cs:234`, `AirfieldUse.cs:152` (the brain) | only the thresholds `a`, `b` **from an EQS answer** | ⛔ **no** |
+
+⇒ 🔒 **The brain cannot apply wind-over-deck, because an EQS answer does not say which frame a threshold belongs to.** That is precisely
+[`DECISIONS_Aero.md`](../../blueprints/batches/DECISIONS_Aero.md) §1 / CE-14015 — ⭐ **so that decision is no longer bookkeeping: a feature now
+depends on it.**
+
+⛔ **And the motion node's half alone is not worth building.** Its `IntoWind` is the fallback *"its own pick when no end is named"*; for a
+brain-driven aircraft the brain NAMES the end through the claim, so a carrier's end would still be chosen without her deck wind. ⇒ building the
+half that cannot change the behaviour would look like progress and deliver none — the same judgement that closed CE-14017 (§23.1).
+
+⭐ **What the full row needs, once §1 is answered:** apparent wind = true wind **minus the ship's velocity** (a ship steaming at 4 m/s into still air
+makes 4 m/s of wind over her deck, from ahead), then the existing `along` test unchanged — one term, exactly as §3 SA-R8 said.
