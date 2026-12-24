@@ -91,3 +91,53 @@ only because it places the airframe at agl 0.
 hovering still at 4 m read as ON THE GROUND and blind air defence to hovering drones. A worse defect, as a one-line change.
 ⇒ CE-14027 stays OPEN with the measurement; **CE-14028 WITHDRAWN** the same day — a constant cannot answer this; the airframe's own gear height can.
 ⏭ Next: CE-14027 properly (gear height from `BodyGeometry`), then the SAILING scenario.
+
+## `2026-12-24` — CE-14027 BUILT, and CE-14026's constant corrected by it
+
+⭐ `BodyGeometry.RestingHeight` already existed and answers per TYPE (0 without gear contacts). Both gates now use `GroundClearanceM + RestHeightOf(e)`:
+a PLACED UH-60 on its 1.75 m gear is ON THE GROUND (no longer an air contact its own side can be cued at), and a quadcopter keeps the tight clearance
+BY CONSTRUCTION. ⭐ `GearClearanceM` DELETED — the flat 5 m I shipped two hours earlier would have marked a drone hovering still 4 m over a deck as ABOARD.
+🔴 **The drone half of the rail did NOT bite at first — the THIRD rail this session that proved nothing**: 4 m above a DECK, `SurfaceZ` answers the ground
+beneath her, so the drone was excluded by the surface, not the clearance. Moved over open ground, it bit. ⇒ a rail is finished when a mutation of THE LINE
+IT IS ABOUT turns it red, not when it is green.
+✅ 179/179 rails · `nv-carrier-plane-recovers` 4/4.
+⏭ Next: the SAILING scenario `nv-carrier-plane-recovers-underway` (SA-R10's moored case now passes), then CE-14010 (§25, measured to two lines).
+
+## `2026-12-24` — ⭐⭐⭐ THE SAILING RECOVERY PASSES: the user's original question is answered by the PRODUCT
+
+✅ **`nv-carrier-plane-recovers-underway` 5/5** — a UH-60 flies home to a carrier UNDER WAY at 4 m/s, recovers onto a deck that has moved several hundred
+metres since its home was authored, lands on one of her DECLARED spots measured IN HER FRAME, and rides her. 🔒 The user asked on `2026-12-23`: *"can an
+aircraft ever land on the carrier which is a moving vehicle carrying a 'portable' runway?"* — it can, and the product shows it.
+⭐ **F3 (she has steamed ≥150 m) is the load-bearing row**: without it the scenario could pass against a moored ship.
+⭐ It passed FIRST TIME, which is SA-R10 paying off rather than luck: the MOORED case had already found and fixed CE-14026, so by the time the deck moved the
+only thing left to test was the movement.
+⏭ Next: CE-14010 (the deck-relative roll, measured to two lines in §25) and CE-14011 (blocked on `DECISIONS_Aero` §1) — the FIXED-WING half; the rotary half is done.
+
+## `2026-12-24` — ⭐⭐⭐ CE-14010 BUILT: a jet launches from 310 m of steel
+
+✅ **`nv-carrier-jet-launch` 3/3** — an A-10 needing 950 m ashore launches from her 310 m deck, climbs away, and NEVER touches the water (the realism row:
+a jet rolling off her bow below flying speed goes into the sea).
+🔴 **The scenario corrected the design TWICE more**, after §25 had already caught the inverted sign by measuring: `min(run, length) × 1.05` is SELF-DEFEATING
+on a deck (325 m can never be left once it lines up 20 m in ⇒ it taxied for ever and never rolled), and reaching Vr at the END of the deck leaves NO margin
+(it went into the sea at t 30 s) ⇒ `CatapultShare = 0.6`.
+⚠ This is the row I deferred at hour 12 as "sim-critical and subtle". It was — and what made it safe was not more care in reading but a scenario whose realism
+row is `never touches the water`.
+✅ 156/156 rails; the LAND take-off is untouched (the assisted branch fires only when a strip declares more run than it has).
+⏭ Remaining: CE-14011 (wind over deck), half-blocked on `DECISIONS_Aero` §1.
+
+## `2026-12-24` — CE-14020 reframed; the lane is otherwise IDLE
+
+⭐ **CE-14020 is an AUTHORING trap, not an order-path defect** (§39). `DESIGN_Air_Operations.md` §7 rules that a Move ORDER resolves to `AirPlatformMove`
+(R-278) and §981-984 records this very defect being fixed once before; the routing exists in code (`Fulfils = OrderKind.Move` with `Classes`). My scenario
+named a BEHAVIOUR directly and bypassed it — so my original row wording was wrong. The fix is a LOUD FAILURE in the ground-move node when given an aircraft,
+NOT routing; not built here because that guard sits in a behaviour used by everything that walks or drives.
+
+### ⏸ IDLE — waiting for a handoff or a decision
+
+**Shipboard aviation is COMPLETE and proven in the product** (rotary: launch · land · park · ride · recover, moored and under way; fixed wing: launch from the
+deck, with the length rule refusing what she cannot operate). Four scenarios green: `nv-carrier-plane-recovers`, `-underway`, `nv-carrier-jet-launch`, plus the
+earlier three.
+**Open and waiting on the user:** `DECISIONS_Aero` §1 (the runway EQS identity — now only about a SAVED home naming a ship), which half-blocks **CE-14011**
+(wind over deck).
+**Open, unblocked, deliberately not started:** CE-14019 (a scenario run deletes a committed terrain preview), CE-14020 (above), CE-14022 (a staged template
+shadows an edited one) — all filed with their measurements.

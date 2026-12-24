@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using Fdp.Core;
+using System.Numerics;
 using Fdp.Interfaces;
 using Fdp.Toolkit.Tkb;
 using Fdp.Toolkit.Lifecycle;
@@ -28,12 +29,7 @@ namespace Fdp.Toolkit.NetworkSpawning.Tests
         private const int  LocalNodeId    = 1;
 
         /// <summary>Unmanaged component used to verify InitialComponents overrides.</summary>
-        [ComponentId(242)]
-        private struct TestPositionComponent
-        {
-            public float X;
-            public float Y;
-        }
+        // ⭐ CE-16024 — the PRODUCTION SimTransform, not a fixture. X/Y → Position.X/Y.
 
         private static EntityRepository CreateWorld()
         {
@@ -43,7 +39,7 @@ namespace Fdp.Toolkit.NetworkSpawning.Tests
             repo.RegisterComponent<TkbIdentity>();
             repo.RegisterComponent<GhostStateTracker>();
             repo.RegisterComponent<PendingNetworkAck>();
-            repo.RegisterComponent<TestPositionComponent>();
+            repo.RegisterComponent<SimTransform>();
             // ELM commands publish these events — register so command buffer playback works
             repo.RegisterEvent<ConstructionOrder>();
             repo.RegisterEvent<DestructionOrder>();
@@ -214,7 +210,7 @@ namespace Fdp.Toolkit.NetworkSpawning.Tests
                 OwnerNodeId = (Fdp.Core.NodeId)(LocalNodeId),
                 InitialComponents = new List<object>
                 {
-                    new TestPositionComponent { X = 1f, Y = 2f }
+                    new SimTransform { Position = new WorldPoint(1f, 2f, 0f) }
                 }
             });
 
@@ -222,7 +218,7 @@ namespace Fdp.Toolkit.NetworkSpawning.Tests
             Assert.True(repo.HasAuthority<NetworkIdentity>(entity));
             Assert.True(repo.HasAuthority<NetworkAuthority>(entity));
             Assert.True(repo.HasAuthority<TkbIdentity>(entity));
-            Assert.True(repo.HasAuthority<TestPositionComponent>(entity));
+            Assert.True(repo.HasAuthority<SimTransform>(entity));
         }
 
         /// <summary>⭐ B-4 (Details forms D2, Q7): a SAVED stance. The scenario's StanceIntent overrides the type's default and the body starts IN it: the status (the template's default, Standing, ack 0)
@@ -303,15 +299,15 @@ namespace Fdp.Toolkit.NetworkSpawning.Tests
                 OwnerNodeId = (Fdp.Core.NodeId)(1),
                 InitialComponents = new List<object>
                 {
-                    new TestPositionComponent { X = 3.5f, Y = 7.0f }
+                    new SimTransform { Position = new WorldPoint(3.5f, 7.0f, 0f) }
                 }
             });
 
             Assert.True(networkMap.TryGetEntity(20, out var entity));
 
-            var pos = repo.GetComponent<TestPositionComponent>(entity);
-            Assert.Equal(3.5f, pos.X);
-            Assert.Equal(7.0f, pos.Y);
+            var pos = repo.GetComponent<SimTransform>(entity);
+            Assert.Equal(3.5f, pos.Position.X);
+            Assert.Equal(7.0f, pos.Position.Y);
         }
 
         [Fact]

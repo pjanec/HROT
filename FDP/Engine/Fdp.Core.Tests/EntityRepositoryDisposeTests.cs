@@ -12,9 +12,9 @@ namespace Fdp.Tests
         private static WeakReference AbandonAWorld()
         {
             var repo = new EntityRepository();
-            repo.RegisterComponent<RecorderDeltaLogicTests.Position>();   // a declared test component (ids are explicit)
+            repo.RegisterComponent<SimTransform>();                       // ⭐ CE-16024 — a production component
             var e = repo.CreateEntity();
-            repo.AddComponent(e, new RecorderDeltaLogicTests.Position());   // a committed chunk, as a used table has
+            repo.AddComponent(e, new SimTransform());   // a committed chunk, as a used table has
             _ = repo.UnmanagedHandle;                          // the handle the HSM bridge reads
             return new WeakReference(repo);
         }
@@ -99,7 +99,7 @@ namespace Fdp.Tests
         public void CE6517_Dispose_AlsoDisposesTheLastTickView()
         {
             var repo = new EntityRepository();
-            repo.RegisterComponent<RecorderDeltaLogicTests.Position>();
+            repo.RegisterComponent<SimTransform>();
             repo.CaptureLastTick();
             var view = repo.LastTickWorld;
             Assert.NotNull(view);

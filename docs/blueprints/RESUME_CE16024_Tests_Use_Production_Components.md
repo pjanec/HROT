@@ -1,0 +1,144 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-24 (queue ① and CE-16025 done; the id-space payoff CORRECTED — design §6a)
+current-answer: §3 (the method — read this before touching anything) and §5 (the queue)
+related-designs:
+  - DESIGN_Tests_Use_Production_Components.md — the design: the rule, the exceptions, and the ELEVEN measured hazards
+  - batches/STATUS_Ship_CE16024.md — the earlier per-project status (superseded by §4 here for counts)
+-->
+
+# RESUME — `CE-16024` · tests use PRODUCTION components
+
+⭐ **Pick this up from ANY lane and ANY branch.** Nothing here is ship-specific except the ids already allocated.
+
+## 1. ⭐ What the user asked for, and why
+
+> 🔒 **User, `2026-12-23`, verbatim:** *"do we even need a test-only components? cant we use the production ones so the problems goes away completely?"*
+> 🔒 *"We need to keep the rule that component id symbolic constants are kept in one single file."* · 🔒 *"no component id should ever be used as a magic number"*
+
+📐 **The problem, measured:** a test that declares `[ComponentId(n)]` mints an id in the **same process-wide registry production uses** (`ComponentType.cs:101-103`). Two types on one id throw *"Component ID collision"* — but resolution is **LAZY**, so a fixture sits on a production id for months and detonates as a flaky red in an unrelated suite. 📐 **474 production constants, ~38 free, ~5/week ⇒ ~8 weeks to exhaustion.** ⛔ Widening `BitMask512` was ruled out by the user.
+
+⇒ ⭐ **The fix is not more ids. It is that tests stop minting them.**
+
+## 2. ⛔⛔⛔ READ THIS FIRST — **three of the eleven hazards are INVISIBLE to the build**
+
+| # | hazard | caught by |
+|---|---|---|
+| §4b | a scenario round-trip **special-cases `SimTransform` BY NAME** ⇒ 3 entities became 0 | 🔴 the test |
+| §4e | a converter substituting a FIXED ctor **drops field values** ⇒ reads back `0` | 🔴 the test |
+| §4h | a **type-keyed registry** already claims the production component (production's own renderer came back, not the mock) | 🔴 the test |
+| §4k | an **allocation rail** breaks because a converted type is now SHARED between classes | 🔴 a COMBINED run |
+| §4l | a test selects census / trace rows **by TYPE NAME** with `EndsWith("+" + n)` — `+` is the NESTED-type separator, a production component is top-level ⇒ every count reads **0** | 🔴 **only with the rail's SWITCH ON** (`HROT_ENTITY_CENSUS=1`) — it is a `SkippableFact`, so a green default run proves nothing |
+| §4g | ⛔ a **TEXT rename** of a short name (`A`, `B`, `C`) matched **43 files** | the compiler, by luck |
+| §4f | the fixture is **shared across files** | the compiler |
+| §4j | the **id's NUMERIC VALUE**, an **ATTRIBUTE**, or the **SIZE** is the subject | the test, or nothing |
+| — | an orphaned `[StructLayout]`; a mangled initialiser; **field PATHS** (`.X` → `.Position.X`); locals bound by `ref var` | the compiler |
+
+⇒ ⛔⛔ **A build-only gate ships silent wrongness.** ⭐ Every converted class runs **its own suite AND the whole project**, and any red is attributed against the base (`git stash` → rebuild → rerun).
+
+## 3. ⭐⭐⭐ THE METHOD — six checks before any edit
+
+| # | check | how |
+|---|---|---|
+| 1 | the fixture is **not used elsewhere** | `grep -rlw <Name>` **AND** `grep -rn "using .* = .*\.<Name>;"` — ⛔ an alias names the OUTER class, so grep misses it (§4k) |
+| 2 | the test composes **no world with systems** | `new EntityRepository()` with nothing registered |
+| 3 | nothing does **`Register(typeof(T))`** in a process-wide registry | §4h |
+| 4 | not a **scenario save / load** round-trip | §4b |
+| 5a | ⭐⭐ a test that **selects a component by TYPE NAME at runtime** (census, access trace, schema dump, diff view) is run **WITH ITS SWITCH ON** before and after | §4l — a green default run is not evidence |
+| 5 | the name is **not in a string literal**, no `sizeof`, not a benchmark | ⚠ extract REAL string literals (comments stripped) — my first heuristic's false positives made the job look 3× smaller (§4i) |
+| 6 | ⭐⭐ the **id value / attributes / size are not the subject** — **READ THE TEST NAMES** | ⛔ **cannot be scripted.** `Comp350` passed 1–5 and still had to keep its id |
+
+⭐ **Then:** convert ALL files that use it together · **MAP the initialiser, never drop it** · build the **TEST** project · run its class · run the whole project · attribute any red against the base · commit with the gate in the message.
+
+⛔⛔ **NEVER text-rename a C# symbol** (CLAUDE.md ②). ⭐ Use Roslyn to find the true scope — `roslyn_find_references` settled `A`/`B`/`C` as 5/5/4 refs in ONE file where grep claimed 43 files.
+
+### ⭐ The production components that work
+
+| for | use | why |
+|---|---|---|
+| a position / any unmanaged type | **`SimTransform`** (`Position` → `WorldPoint`) | ⛔ NOT in a save/load test (§4b) |
+| a second distinct type | **`SimVelocity`** (`Linear` → `Vector3`) | |
+| a third / a tag | **`EpisodeTag`** | presence only |
+| a **managed** component | **`DeviceParams`** (`Json`, one init-only string) | ⭐ chosen on its POLICY: `[DataPolicy(NoScenario)]` ⇒ it IS recorded and replayed. ⛔ `SimLink` is `Transient|NodeLocal` (never recorded) and `PendingStrikeGroups` is `NoReplay` — both wrong for recording tests |
+| a **time singleton** | **`GlobalTime`** | |
+| **health** | **`Fdp.Toolkit.Combat.Components.Health`** (`Current`, `Max`) | |
+
+### ⭐⭐ THE BORROWABLE **MANAGED** RECORDS — enumerated `2026-12-24` over everything `Fdp.Core.Tests` can see
+
+⛔ The old *"production managed components are single-purpose records"* line was wrong. 📐 Measured over `Fdp.Core` ·
+`Fdp.ModuleHost` · `Fdp.Toolkits`:
+
+| record | shape | policy | recorded? |
+|---|---|---|---|
+| ⭐ **`SopStartRecord`** / `BehaviorStartRecord` *(`Fdp.Toolkit.Behavior.Components`)* | `string BehaviorName, string JsonParams, uint InstanceId` | `NoPreview\|NoScenario` | ✅ |
+| ⭐ **`SensorConfigPayload`** *(`Fdp.Toolkit.Perception.Components`)* | `string Kind, string Json` | `NoPreview\|NoScenario` | ✅ |
+| **`PendingUnitCommand`** | `string, string, string, SimInstant` | `Default` | ✅ |
+| **`RuleEdit`** | `string Json, int Seq, int Origin, int Done` | `NoScenario` | ✅ |
+| **`MacroInstance`** | `string, Guid?, int?, string` | `Default` | ✅ |
+| ⭐ **`DeviceParams`** *(`Fdp.Toolkit.Behavior.Devices`)* | `string Json` | `NoScenario` | ✅ |
+
+⭐⭐ **And the reason a production record can stand in at all:** managed components are recorded by **`FdpAutoSerializer`**
+*(expression trees over public members, `FdpAutoSerializer.cs:32`)* — ⛔ **NOT by MessagePack.** The
+`[MessagePackObject]`/`[Key]` on the old fixtures was decoration, so an `init`-only record substitutes cleanly.
+⚠ **Removing such a fixture leaves its `[MessagePackObject]` ORPHANED onto the next declaration** — the compiler catches
+it, but it has now happened twice.
+
+⛔ **What is still NOT borrowable:** a managed thing that is **MUTATED IN PLACE** *(production records are `init`-only)*,
+and one needing a **collection AND a number** *(`string[] Items` + `int Gold`)*.
+
+## 4. 📐 Where it stands
+
+| | |
+|---|---|
+| **converted and green** | **87 fixtures**, 31 commits |
+| **ids returned to production** | **34** — the 32 before, plus `220, 221`. ⛔⛔ **But see the correction below: returning one usually frees NOTHING** |
+| 🔴 **the id space** | **FULL.** Measured `2026-12-24` (multi-declarator-aware scan): **484** production constants, **ONE** free id in `0..511` — `280`, and `CE-16025` has spent it. ⚠ The header's *"~38 free, ~5/week ⇒ ~8 weeks"* is VOID |
+| 🔴 **what a fixture usually is** | **squatting on a LIVE production id** — **188 sites across 135 ids** — dormant only because that assembly never loads the one declaring the production type. 📌 `220`/`221` were `AnimationChannel`/`LookAtChannel`. ⇒ the payoff is **removing a latent collision**, not headroom (design §6a) |
+| **declarations left** | **201** in 87 files |
+| **projects at ZERO** | `Hrot.SimHost.Tests`, `Hrot.ClusterRunner.Tests`, ⭐ **`Fdp.ModuleHost.Tests`** *(`2026-12-24`: 25 fixtures, 270/270 green)* |
+| **the rail** | ⭐ `scripts/test-component-ids-check.py` — **red-proved**, ratchets against a per-file baseline; re-baseline after each conversion |
+| **the magic number** | ⭐ gone: `mask.SetBit(297)` → `ComponentTypeRegistry.GetId(typeof(HarnessVelocity))` (R-16000) |
+
+📐 **The population** *(corrected measurement, §4i)*: **173 mechanical · 31 identity-dependent · 39 save/load · 1 registry.**
+⚠ **I estimated this number wrong three times** (248 → 199 → 79 → 173). ⭐ The lesson: **a classifier is code, and untested classifier code errs in the direction that flatters the plan.** ⇒ red-proof the heuristic, not just the rail.
+
+## 5. ⭐ THE QUEUE
+
+| | what | note |
+|---|---|---|
+| ✅ | ~~① **`RecorderDeltaLogicTests` `Position`/`Velocity` (220, 221)**~~ — **DONE `2026-12-24`** (`e2bea06f5b`) | ⚠ it was **SEVEN** consumers, not five — `EntityRepositoryDisposeTests` and `RecorderLivenessOnceTests` use the qualified name, which no alias grep finds. ⭐ Gates: 25/27 combined, the whole project attributed, **both switched-off rails run WITH their switches on**. 🔴 New hazard, now design §4l: `EntityCensusTests` matched rows by `EndsWith("+" + name)` — the NESTED-type separator — so a top-level production component matched nothing and every count read **0**; red-proved (`Expected 3, Actual 0`), and it is a `SkippableFact`, so no default run would have shown it |
+| ① | the rest of `Fdp.Core.Tests` | ⭐ a **vetting script** now does checks 1–5 mechanically: `python3 scripts/test-component-vet.py FDP/Engine/Fdp.Core.Tests` — it prints CLEAN vs NEEDS JUDGEMENT per fixture. ⚠ It CANNOT do check 6 (is the id / attribute / size the SUBJECT?) — that still needs the test names read |
+| ③ | ✅ ~~`Fdp.ModuleHost.Tests`~~ **DONE** · `Hrot.Diagnostics.Breakpoints.Tests` **20 → 10** *(the `PropertyPath` fear was overstated — see §3)* | ✅ **measured `2026-12-24`: the fear was overstated.** `PropertyPath` is a PLAIN STRING in the test, so it moves with the field (`"Value"` → `"Current"`); and `int`→`float` churned almost nothing, because the assertions were already written `100f`. ⛔ **But the string is the trap**: a missed `PropertyPath` throws `'Value' is not a member of type 'Health'` AT RUN TIME, not at compile time — 5 reds, all caught by the suite. ⭐ Rewrite every `PropertyPath` FROM its `ComponentType`, never by a blanket string replace |
+| ④ | `Fdp.Toolkits.Tests` **52 → 47** · `Hrot.Blueprints.Tests` (15) | 🔴 **THE "40 BLOCKED BY A WATCHED STRING PATH" ESTIMATE IS WRONG — re-measured `2026-12-24`.** ⭐ A watched path is a PLAIN STRING in the test and moves with the field, as the breakpoints project just proved (20 → 10). ⛔ What it really is: a string gets NO compiler check, so a missed one throws **at run time** — rewrite each path FROM its `ComponentType`, never by a blanket replace. ⚠ The vetter's `scen` flag here is coarse (it matches `Scenario\|SaveHandler\|JsonSerializer` anywhere in the FILE), so most `scen` rows are NOT save/load round-trips — open them |
+| ✅ | ~~⑤ **`CE-16025`**~~ — **DONE `2026-12-24`**: `ValueCopyTests+Frame` 501 → **280**, the uniqueness rail is green | ⛔ it spent the last free id. ⭐ Measured why no borrow was possible: `Frame` needs a MANAGED component implementing `IValueCopy<T>`; production's only one is `Hrot.Traffic.TrafficFrame`, unreachable from `Fdp.Core.Tests` |
+
+## 6. ⚠ THE EXCEPTIONS — **named, with the reason each is irreducible**
+
+⭐ A fixture stays **only** when *"an arbitrary component"* IS the thing under test, and production has no arbitrary component.
+
+| fixture(s) | why |
+|---|---|
+| `ComponentIdAttributeTests` (5, incl. a deliberate `IdJ_300_Collision`) · `ComponentTypeRegistry*Tests` (6) · `DataPolicyTests` (3) | they test the ID / POLICY MACHINERY |
+| `PlaybackRegistersRecordedTypesTests.NeverTouchedBeforeThisTest` (511) | the point is a type **nothing has registered before** |
+| `Comp350` · `HighIdSingletonA`/`B` (470, 480) | §4j — the id's NUMERIC VALUE is asserted (hot/cold mask; the 512-bit slot growth) |
+| `TwoWorldsTests` Tw* (5) | §4j — the ATTRIBUTE (`DataPolicy`, sim-only / ui-only) is the subject |
+| ⛔ ~~`TransientPos`~~ | 🔴 **NOT an exception — converted `2026-12-24`.** ⭐⭐ **§4j refined: "the ATTRIBUTE is the subject" is irreducible ONLY IF NO PRODUCTION COMPONENT CARRIES THAT ATTRIBUTE.** Production declares **`GhostStateTracker`** `[DataPolicy(Transient)]` (`Fdp.Toolkit.Replication.Components`, one `uint`), so a test needing *"a component that IS transient"* borrows it. Same for `DoubleBufferProviderTests.TransComp` |
+| `Block4096`/`Block16384` · `Tiny6` · `SmallStore`/`LargeStore` · `Small`/`MediumComponent` · the perf tests | §4j — the SIZE is the subject |
+| `ValueCopyTests.Frame` | tests `IValueCopy` / `SnapshotViaClone` |
+| `MmcBag` | a mutable class whose test detects **in-place mutation**; an immutable record erases the subject |
+| `EntityAwareRendererTests.SampleComponent` | §4h — production's own renderer claims the type |
+| `TheReviewTimelineTracksTests` · `TheFileReviewTests` | watch `"ReplicaProbe.X"` **as a string** ⇒ conversion makes it a nested path |
+| ⛔ ~~`EqSquad` · `GameConfig` · `GlobalSettings`~~ | 🔴 **WRONG, and REMOVED `2026-12-24`.** `EqSquad` is converted (→ `SopStartRecord`). See the borrowable-shape table in §3 — ⭐ the real limit is the **SHAPE**, not the field count |
+| `ManagedComponentPlaybackTests.PlayerInfo` | ⭐ the test takes `GetComponentRW` and **mutates the managed object IN PLACE** (`Name =`, `Score =`); production records are `init`-only ⇒ conversion erases the path under test. Same shape as `MmcBag` |
+| `ManagedComponentPlaybackTests.InventoryData` | needs a **`string[]` AND a number** — no production managed record has that shape (§3's table) |
+| `MultiPartTests` `Small`/`Medium`/`LargeComponent` | §4j — the SIZE is the subject (12 / 128 / 256 bytes = 1 / 2 / 4 parts) |
+
+## 7. ⭐ Continuing from ANOTHER LANE
+
+| | |
+|---|---|
+| ⭐ **ids** | ⛔ `CE-16024` / `CE-16025` are **ship's** (`CE-16000`–`16999`). A new lane files its OWN rows from its own block and links back here — ⛔ never renumber these |
+| ⭐ **the branch** | all of it is on **`ship`**. Merge `ship` first (`git merge origin/ship`), then work on your lane's branch |
+| ⭐ **the rail travels with you** | `scripts/test-component-ids-check.py` + `docs/blueprints/batches/.test-component-ids-baseline.json`. ⭐ After each conversion: `python3 scripts/test-component-ids-check.py --baseline` and commit the baseline WITH the code |
+| ⚠ **the hourly lane check** | ship runs one (`trig_016czDqP21uS54fEJBYwN1SJ`). ⛔ **R-4292: never delete it.** A new lane makes its own per `PROTOCOL_Autonomous_Lanes.md` §1a |
+| ⭐ **the gates to report** | the touched class · the WHOLE project with reds attributed against the base · `tracker-counts.py --check` · `rulings-check.py` · `test-component-ids-check.py` |

@@ -26,16 +26,20 @@ public sealed class ReliefLayer2D : ISceneLayer, IDisposable
     private readonly Func<bool> _relief, _contours;
     private readonly Func<MapCamera?> _camera;
 
-    private TerrainHeightGrid? _gridBuilt;
+    private object? _groundBuilt;
+    private TerrainWorld? _terrainBuilt;
     private bool _built;
-    private ReliefSource _source = ReliefSource.Flat;
+    // ⭐ CE-5103 (§12) — one entry per relief PART, in draw order (a one-grid terrain: one)
+    private ReliefPart[] _parts = Array.Empty<ReliefPart>();
+    private ReliefSource[] _sources = { ReliefSource.Flat };
+    private Texture2D[] _textures = Array.Empty<Texture2D>();
+    private bool[] _hasTextures = Array.Empty<bool>();
+    private ReliefSource _source => _sources[0];
 
     // GL objects (die with their window — as TerrainLayer2D's cache)
     private nint _glWindow;
     private Shader _shader;
     private bool _hasShader, _shaderFailed;
-    private Texture2D _texture;
-    private bool _hasTexture;
     private readonly FrameCache<CacheKey> _cache = new();
     private readonly Action<RenderContext, MapCamera> _drawQuad;
     private readonly BackgroundMeshBuild<LabelSets> _labelBuild = new();
@@ -98,17 +102,23 @@ public sealed class ReliefLayer2D : ISceneLayer, IDisposable
         if (!valid) return;
         if (!Raylib.IsWindowReady()) return;
         nint window = (nint)Raylib.GetWindowHandle();
-        if (window != _glWindow) { _hasShader = false; _hasTexture = false; _shaderFailed = false; _glWindow = window; }   // a closed window's objects died with it
-        var reliefGrid = ReliefGrid(terrain); if (!_built || !ReferenceEquals(reliefGrid, _gridBuilt)) { _source = ReliefSource.From(reliefGrid); _gridBuilt = reliefGrid; _built = true; _hasTexture = false; Builds++; }
-        if (!ReferenceEquals(_labelsFor, _source)) { _labelsFor = _source; _labels = Array.Empty<ContourLabel[]>(); var src = _source; _labelBuild.Request(src, () => { long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); var sets = new LabelSets(ContourLabels.TraceTiers(src)); LabelBuildMs = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; return sets; }); }
+        if (window != _glWindow) { _hasShader = false; Array.Clear(_hasTextures); _shaderFailed = false; _glWindow = window; }   // a closed window's objects died with it
+        // ⭐ CE-5103 (§12) — rebuilt once per GROUND (TerrainWorld.GroundKey: a one-grid terrain's grid instance, or its inset list), never per frame
+        var ground = terrain.GroundKey;
+        if (!_built || !ReferenceEquals(ground, _groundBuilt) || (ground == null && !ReferenceEquals(terrain, _terrainBuilt))) RebuildParts(terrain, ground);
+        if (!ReferenceEquals(_labelsFor, _sources))
+        {
+            _labelsFor = _sources; _labels = Array.Empty<ContourLabel[]>(); var srcs = _sources; var parts = _parts;
+            _labelBuild.Request(srcs, () => { long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); var sets = new LabelSets(TraceParts(parts, srcs)); LabelBuildMs = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; return sets; });
+        }
         _labelBuild.Pump(_takeLabels);
         if (!EnsureShader()) return;
-        if (!_source.IsFlat && !_hasTexture) UploadTexture();
+        for (int i = 0; i < _sources.Length; i++) if (!_sources[i].IsFlat && !_hasTextures[i]) UploadTexture(i);
 
         var camera = _camera();
         float zoom = camera?.Zoom ?? ReliefStyle.MidBelowZoom;
         _zoomNow = MathF.Max(zoom, 1e-3f);
-        _lines = _contours() && !_source.IsFlat;
+        _lines = _contours() && AnyRelief();
         _interval = ReliefStyle.IntervalFor(zoom);
         LastInterval = _lines ? _interval : 0f;
         _rectMin = min; _rectMax = max; _viewSize = ctx.TargetSize;
@@ -116,16 +126,42 @@ public sealed class ReliefLayer2D : ISceneLayer, IDisposable
         // ⭐ CE-6515 follow-up A (the CE-4559 cache, shared): the relief is rendered into a screen-size texture only when what it depends on changed — the camera, the target, the
         //   terrain and its grid instance, the two switches (the interval follows the zoom) — else one quad. A film's pass draws into its own target, directly.
         if (UseCache && !ctx.Film && camera != null
-            && _cache.Draw(ctx, camera, new CacheKey(camera.Offset, camera.Target, camera.Zoom, ctx.TargetSize, terrain, _gridBuilt, _lines, _source.IsFlat, _glWindow, DrawLabels ? LabelsVersion : -1), _drawQuad))
+            && _cache.Draw(ctx, camera, new CacheKey(camera.Offset, camera.Target, camera.Zoom, ctx.TargetSize, terrain, _groundBuilt, _lines, _source.IsFlat, _glWindow, DrawLabels ? LabelsVersion : -1), _drawQuad))
             return;
         DrawQuadAndLabels(ctx, camera);
     }
 
-    /// <summary>⭐ <c>CE-5094</c> — the grid the relief is drawn from: a one-grid terrain's grid (null = flat). ⏳ A terrain with insets draws a relief per inset + an
-    /// outer layer — sparse terrain B3 step 5 (CE-5103, a NOTE to ui); until then it draws none (⛔ never one inset as if it were the whole).</summary>
-    private static TerrainHeightGrid? ReliefGrid(TerrainWorld terrain) => terrain.Insets is { Count: 1 } ins && ins[0].Whole ? ins[0].Height : null;
+    /// <summary>⭐ <c>CE-5103</c> (§12) — the parts of a new ground (<see cref="ReliefParts.Of"/>): a source per part, the old textures released. Allocates — once per ground.</summary>
+    private void RebuildParts(TerrainWorld terrain, object? ground)
+    {
+        ReleaseTextures();
+        _parts = ReliefParts.Of(terrain);
+        _sources = new ReliefSource[_parts.Length];
+        for (int i = 0; i < _parts.Length; i++) _sources[i] = ReliefSource.From(_parts[i].Grid);
+        _textures = new Texture2D[_parts.Length];
+        _hasTextures = new bool[_parts.Length];
+        _groundBuilt = ground; _terrainBuilt = terrain; _built = true; Builds++;
+    }
 
-    private readonly record struct CacheKey(Vector2 Offset, Vector2 Target, float Zoom, Vector2 TargetSize, TerrainWorld Terrain, TerrainHeightGrid? Grid, bool Lines, bool Flat, nint Window, int Labels);
+    /// <summary>⭐ <c>CE-5103</c> — the three tiers' labels of every part, a part's dropped where a later part is drawn over it (worker thread; allocates).</summary>
+    private static ContourLabel[][] TraceParts(ReliefPart[] parts, ReliefSource[] sources)
+    {
+        if (sources.Length == 1) return sources[0].IsFlat ? Array.Empty<ContourLabel[]>() : ContourLabels.TraceTiers(sources[0]);
+        var tiers = new System.Collections.Generic.List<ContourLabel>[0];
+        for (int p = 0; p < sources.Length; p++)
+        {
+            if (sources[p].IsFlat) continue;
+            var t = ContourLabels.TraceTiers(sources[p]);
+            if (tiers.Length < t.Length) { var grown = new System.Collections.Generic.List<ContourLabel>[t.Length]; Array.Copy(tiers, grown, tiers.Length); for (int k = tiers.Length; k < t.Length; k++) grown[k] = new(); tiers = grown; }
+            for (int k = 0; k < t.Length; k++)
+                foreach (var l in t[k]) if (ReliefParts.LabelVisible(parts, p, l.Position)) tiers[k].Add(l);
+        }
+        var result = new ContourLabel[tiers.Length][];
+        for (int k = 0; k < tiers.Length; k++) result[k] = tiers[k].ToArray();
+        return result;
+    }
+
+    private readonly record struct CacheKey(Vector2 Offset, Vector2 Target, float Zoom, Vector2 TargetSize, TerrainWorld Terrain, object? Ground, bool Lines, bool Flat, nint Window, int Labels);
 
     /// <summary>Draw through the cache (the rail turns it off to compare the two pictures).</summary>
     public bool UseCache { get; set; } = true;
@@ -186,12 +222,26 @@ public sealed class ReliefLayer2D : ISceneLayer, IDisposable
     private static readonly float[] HaloX = { 1f, -1f, 0f, 0f, 0.707f, -0.707f, 0.707f, -0.707f };
     private static readonly float[] HaloY = { 0f, 0f, 1f, -1f, 0.707f, 0.707f, -0.707f, -0.707f };
 
-    /// <summary>The quad itself — the shader over the terrain's rectangle, with the frame's uniforms (0 B).</summary>
-    private unsafe void DrawQuad()
+    private bool AnyRelief() { for (int i = 0; i < _sources.Length; i++) if (!_sources[i].IsFlat) return true; return false; }
+
+    /// <summary>⭐ CE-5103 (§12) — the quads, one per part in draw order (a one-grid terrain: one, over its ground rectangle) — 0 B.</summary>
+    private void DrawQuad()
     {
+        for (int i = 0; i < _sources.Length; i++)
+        {
+            var (min, max) = _parts.Length == _sources.Length ? (_parts[i].Min, _parts[i].Max) : (_rectMin, _rectMax);
+            if (_sources.Length == 1) { min = _rectMin; max = _rectMax; }   // one part: exactly the ground rectangle, as before
+            DrawPart(i, min, max);
+        }
+    }
+
+    /// <summary>One part's quad — the shader over its rectangle, with the frame's uniforms (0 B).</summary>
+    private unsafe void DrawPart(int i, Vector2 rectMin, Vector2 rectMax)
+    {
+        var src = _sources[i];
         Raylib.BeginShaderMode(_shader);
-        float flat = _source.IsFlat ? 1f : 0f, on = _lines ? 1f : 0f, cell = _source.CellSize, interval = _interval;
-        Vector2 origin = _source.Origin, size = new(_source.Cols, _source.Rows);
+        float flat = src.IsFlat ? 1f : 0f, on = _lines && !src.IsFlat ? 1f : 0f, cell = src.CellSize, interval = _interval;
+        Vector2 origin = src.Origin, size = new(src.Cols, src.Rows);
         Raylib.SetShaderValue(_shader, _locFlat, &flat, ShaderUniformDataType.Float);
         Raylib.SetShaderValue(_shader, _locContours, &on, ShaderUniformDataType.Float);
         Raylib.SetShaderValue(_shader, _locInterval, &interval, ShaderUniformDataType.Float);
@@ -202,11 +252,11 @@ public sealed class ReliefLayer2D : ISceneLayer, IDisposable
         float ss = _ss; Raylib.SetShaderValue(_shader, _locSs, &ss, ShaderUniformDataType.Float);
         Raylib.SetShaderValue(_shader, _locOrigin, &origin, ShaderUniformDataType.Vec2);
         Raylib.SetShaderValue(_shader, _locSize, &size, ShaderUniformDataType.Vec2);
-        if (!_source.IsFlat) Raylib.SetShaderValueTexture(_shader, _locHeights, _texture);
+        if (!src.IsFlat) Raylib.SetShaderValueTexture(_shader, _locHeights, _textures[i]);
         Rlgl.DisableBackfaceCulling();
         Rlgl.Begin(DrawMode.Quads);
         Rlgl.Color4ub(255, 255, 255, 255);
-        Quad(_rectMin.X, _rectMin.Y); Quad(_rectMax.X, _rectMin.Y); Quad(_rectMax.X, _rectMax.Y); Quad(_rectMin.X, _rectMax.Y);
+        Quad(rectMin.X, rectMin.Y); Quad(rectMax.X, rectMin.Y); Quad(rectMax.X, rectMax.Y); Quad(rectMin.X, rectMax.Y);
         Rlgl.End();
         Raylib.EndShaderMode();
         Draws++;
@@ -236,17 +286,25 @@ public sealed class ReliefLayer2D : ISceneLayer, IDisposable
         return true;
     }
 
-    private unsafe void UploadTexture()
+    private unsafe void UploadTexture(int i)
     {
-        fixed (float* p = _source.Heights)
+        var src = _sources[i];
+        fixed (float* p = src.Heights)
         {
-            var image = new Image { Data = p, Width = _source.Cols, Height = _source.Rows, Mipmaps = 1, Format = PixelFormat.UncompressedR32 };
-            _texture = Raylib.LoadTextureFromImage(image);
+            var image = new Image { Data = p, Width = src.Cols, Height = src.Rows, Mipmaps = 1, Format = PixelFormat.UncompressedR32 };
+            _textures[i] = Raylib.LoadTextureFromImage(image);
         }
-        Raylib.SetTextureFilter(_texture, TextureFilter.Point);   // texelFetch reads the posts exactly; the bicubic is the shader's
-        Raylib.SetTextureWrap(_texture, TextureWrap.Clamp);
-        _hasTexture = true;
+        Raylib.SetTextureFilter(_textures[i], TextureFilter.Point);   // texelFetch reads the posts exactly; the bicubic is the shader's
+        Raylib.SetTextureWrap(_textures[i], TextureWrap.Clamp);
+        _hasTextures[i] = true;
         Uploads++;
+    }
+
+    /// <summary>The parts' textures, released (a new ground, or the layer disposed) — only in the window that made them.</summary>
+    private unsafe void ReleaseTextures()
+    {
+        bool mine = Raylib.IsWindowReady() && (nint)Raylib.GetWindowHandle() == _glWindow;
+        for (int i = 0; i < _hasTextures.Length; i++) { if (_hasTextures[i] && mine) Raylib.UnloadTexture(_textures[i]); _hasTextures[i] = false; }
     }
 
     public unsafe void Dispose()
@@ -254,10 +312,10 @@ public sealed class ReliefLayer2D : ISceneLayer, IDisposable
         _cache.Dispose();
         if (Raylib.IsWindowReady() && (nint)Raylib.GetWindowHandle() == _glWindow)
         {
-            if (_hasTexture) Raylib.UnloadTexture(_texture);
+            ReleaseTextures();
             if (_hasShader && !_shaderFailed) Raylib.UnloadShader(_shader);
         }
-        _hasTexture = false; _hasShader = false;
+        Array.Clear(_hasTextures); _hasShader = false;
     }
 
     private const string Vertex = @"#version 330

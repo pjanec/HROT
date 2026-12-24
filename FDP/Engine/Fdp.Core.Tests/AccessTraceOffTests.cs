@@ -2,8 +2,9 @@ using System;
 using System.Linq;
 using Fdp.Core;
 using Xunit;
-using A = Fdp.Tests.RecorderDeltaLogicTests.Position;
-using B = Fdp.Tests.RecorderDeltaLogicTests.Velocity;
+using System.Numerics;
+using A = Fdp.Core.SimTransform;      // ⭐ CE-16024 — production, not a fixture
+using B = Fdp.Core.SimVelocity;
 
 namespace Fdp.Tests
 {
@@ -40,12 +41,12 @@ namespace Fdp.Tests
             using var w = new EntityRepository();
             w.RegisterComponent<A>(); w.RegisterComponent<B>();
             var e = w.CreateEntity();
-            w.AddComponent(e, new A { X = 1 }); w.AddComponent(e, new B { VX = 1 });
+            w.AddComponent(e, new A { Position = new WorldPoint(1f, 0f, 0f) }); w.AddComponent(e, new B { Linear = new Vector3(1f, 0f, 0f) });
             using (AccessTrace.Scope("rail-reader", TraceContext.Tick))
             {
-                _ = w.GetComponentRO<A>(e).X;
-                w.GetComponentRW<A>(e).X = 2;
-                System.Threading.Tasks.Parallel.For(0, 4, i => { float vx = w.GetComponentRO<B>(e).VX; GC.KeepAlive(vx.ToString()); });   // a worker thread inherits the reader
+                _ = w.GetComponentRO<A>(e).Position.X;
+                w.GetComponentRW<A>(e).Position.X = 2;
+                System.Threading.Tasks.Parallel.For(0, 4, i => { float vx = w.GetComponentRO<B>(e).Linear.X; GC.KeepAlive(vx.ToString()); });   // a worker thread inherits the reader
             }
             AccessTrace.Dump();
             var json = System.IO.File.ReadAllText(outFile!);
@@ -57,9 +58,9 @@ namespace Fdp.Tests
             long CountOf(string kind, string typeSuffix) => doc.RootElement.GetProperty("rows").EnumerateArray()
                 .Where(r => r[0].GetInt32() == (int)TraceContext.Tick && r[2].GetInt32() == rid && kinds[r[1].GetInt32()] == kind && r[5].GetString()!.EndsWith(typeSuffix))
                 .Sum(r => r[6].GetInt64());
-            Assert.Equal(1, CountOf("Read", "Position"));   // the read of A (Position)
-            Assert.Equal(1, CountOf("Write", "Position"));
-            Assert.Equal(4, CountOf("Read", "Velocity"));   // the four parallel reads, under the same reader
+            Assert.Equal(1, CountOf("Read", "SimTransform"));   // the read of A (SimTransform)
+            Assert.Equal(1, CountOf("Write", "SimTransform"));
+            Assert.Equal(4, CountOf("Read", "SimVelocity"));   // the four parallel reads, under the same reader
         }
 
         [Fact]
@@ -71,7 +72,7 @@ namespace Fdp.Tests
             w.RegisterComponent<TraceSingleton>(); w.RegisterManagedComponent<TraceManagedSingleton>();
             w.RegisterEvent<TraceEvent>();
             var e = w.CreateEntity();
-            w.AddComponent(e, new A { X = 1 }); w.AddComponent(e, new B { VX = 2 });
+            w.AddComponent(e, new A { Position = new WorldPoint(1f, 0f, 0f) }); w.AddComponent(e, new B { Linear = new Vector3(2f, 0f, 0f) });
             var managed = new TraceManaged(3);
             w.SetManagedComponent(e, managed);
             w.SetSingletonUnmanaged(new TraceSingleton { V = 1 });
@@ -87,10 +88,10 @@ namespace Fdp.Tests
                     using (AccessTrace.Scope("rail: a reader", TraceContext.Tick))
                     using (AccessTrace.Scope(reader, "rail: "))
                     {
-                        sum += w.GetComponentRO<A>(e).X;
-                        w.GetComponentRW<B>(e).VX = i;
-                        if (w.HasComponent<A>(e) && w.TryGetComponent<B>(e, out var b)) sum += b.VX;
-                        w.SetComponent(e, new A { X = i });
+                        sum += w.GetComponentRO<A>(e).Position.X;
+                        w.GetComponentRW<B>(e).Linear.X = i;
+                        if (w.HasComponent<A>(e) && w.TryGetComponent<B>(e, out var b)) sum += b.Linear.X;
+                        w.SetComponent(e, new A { Position = new WorldPoint(i, 0f, 0f) });
                         sum += w.GetSingletonUnmanaged<TraceSingleton>().V;
                         w.SetSingletonUnmanaged(new TraceSingleton { V = i });
                         if (w.HasSingletonManaged<TraceManagedSingleton>()) sum += w.GetSingletonManaged<TraceManagedSingleton>()!.V;

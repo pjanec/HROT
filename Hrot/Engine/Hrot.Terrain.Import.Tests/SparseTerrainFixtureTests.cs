@@ -108,4 +108,24 @@ public sealed class SparseTerrainFixtureTests
         }
         finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
     }
+
+    /// <summary>
+    /// ⭐ CE-5095 (B4 ①) — the generated land-mini SET (one set with a layout) passes the input-set checks, and the importer refuses it LOUDLY, naming the missing
+    /// step, until B4 ③ — never a crash on its absent top-level heights. 🔴 Red-proof: no refusal ⇒ a file-not-found deep in a stage.
+    /// </summary>
+    [Fact]
+    public async System.Threading.Tasks.Task ALayoutSet_IsRefusedByTheImporter_NamingTheMissingStep()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "sparse-set-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            string set = Path.Combine(root, "set");
+            SparseLandMiniSynth.Write(set, TextWriter.Null);
+            Assert.Empty(Hrot.Terrain.InputSet.InputSetChecks.Check(set));
+            var imp = new TerrainImporter(Path.Combine(root, "terrains"));
+            var e = await Assert.ThrowsAsync<NotSupportedException>(() => imp.ImportAsync(set, "land-mini", false, null, default));
+            Assert.Contains("B4 step 3", e.Message);
+        }
+        finally { try { Directory.Delete(root, true); } catch (IOException) { } }
+    }
 }

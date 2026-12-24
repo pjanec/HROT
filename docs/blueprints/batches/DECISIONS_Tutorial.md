@@ -21,3 +21,31 @@ skipped row back in the queue, idle or not.
 ## 2. Answered
 
 *(none yet)*
+
+## D-1 (`2026-12-24`, from T8a) — ***Put aboard…* on a SQUAD: embark its men, or refuse?**
+
+📐 **Measured** (CE-18022): the editor's *Crew & cargo ▸ Seats ▸ Put aboard…* on **Infantry Squad 1** gives the carrier
+`PassengerBuffer {Count: 1, Passengers: [the SQUAD entity], Seats: [0]}`, and that survives the save — ⛔ but at run time the
+**nine men are on the ground** (`[Traffic] SUMO is told 1 of our vehicles and 8 of our people`, each at its own position) and the squad
+reaches its objective **on foot at 118.5 s** while the APC reaches the drop at 6.6 s. ⇒ **the squad rides on paper only, and the editor
+shows no sign of it.**
+
+⚠ This is not a bug in one place — it is two models meeting. `R-272` (`SquadManeuverRunner.cs:42`) is explicit: *"a unit never boards —
+its soldiers do"*; the editor's form embarks whatever entity you pick.
+
+| option | what it means | blast radius |
+|---|---|---|
+| ⭐⭐ **A — *Put aboard…* on a unit embarks its MEN** (`EmbarkOrders.Embark` fans out over the unit's soldiers, seats permitting) | the editor matches what the sim can actually do; a person's intent (*"this squad rides"*) is honoured | behaviours + the embark seam; needs seat-count handling and a reason when the men do not fit |
+| ⭐ **B — refuse a unit with a reason** (*"a squad cannot board — put its men aboard"*) and let the person pick the men | smallest change, no sim semantics touched | the form's `PutAboard` guard only (`HrotForms.cs:866`, which already returns reasons) |
+| ⛔ **C — leave it** | — | a person builds a mounted infantry scenario that silently does not ride |
+
+🔒 **My lean: A, with B as the fallback if the fan-out is not cheap.** ⭐ Why: *"put this squad aboard"* is the operation a person means
+and the one every APC tutorial needs (T8a now, T10 air assault and T11 from the sea next — all are "a unit rides"); B leaves them doing
+nine picks by hand for every ride. ⚠ **What would change my lean:** if `Embark` on nine men costs seat bookkeeping that the squad
+abstraction deliberately avoids, or if behaviours own a dismount path that assumes the UNIT is the passenger — then B today and A as a
+designed change.
+
+⭐ **Owner:** the embark seam is behaviours'; the form is ui's; the walk is mine. ⛔ **Not guessed, not built** — T8a ships 4/6 with A1
+marked, and this row waits.
+
+**DECIDED `2026-12-24` (user, via coordinator: *"let's use ui and tutorial lanes, ship is busy, drone is idle"* → *"ok"*): option A — *Put aboard…* on a unit embarks its MEN (R-4440). ⭐ Built by the DRONE lane ([handoff](HANDOFF_Coordinator_To_Drone_Squad_Put_Aboard.md)), not by tutorial — keep walking T10 / T11; re-walk T8a's take when drone's NOTE arrives.**
