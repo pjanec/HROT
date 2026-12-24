@@ -88,6 +88,50 @@ namespace Hrot.SimHost.Tests
             Assert.False(RunwayClaims.Holds(world, plane, a0, b0, 10.0), "her old position is not a runway she holds");
         }
 
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-14025</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §32) — A CARRIER-BASED AIRCRAFT'S HOME TRACKS HER.
+        /// ⛔ <c>HomeRunway</c> is SAVED, so it may not name a frame (<c>Aboard</c>'s rule: a saved link reallocates) — it holds WORLD points, and
+        /// re-anchoring a local COPY left the stored pair at the authored position for ever. ⇒ the moment she passed the 5 m key the match failed and
+        /// her aircraft would have gone home to where she WAS. ⭐ Now the funnel writes the re-anchored pair back, every tick.
+        /// 🔴 Red-proof: the write-back removed ⇒ the home does not follow her and the funnel loses her ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE14025_ACarrierBasedAircraft_HasAHomeThatTracksHer()
+        {
+            string terrainFolder = System.IO.Path.Combine(
+                Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range");
+            using var world = new EntityRepository();
+            world.RegisterComponent<CoverClaim>();
+            world.RegisterComponent<Fdp.Toolkit.Motion.HomeRunway>();
+            world.RegisterComponent<SimTransform>();
+            world.RegisterComponent<Fdp.Toolkit.Terrain.DoorState>();
+            world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>();
+            world.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
+            world.SetSingletonManaged(new Fdp.Toolkit.Terrain.TerrainWorld {
+                BoundsMin = new(-500, -500), BoundsMax = new(6000, 6000),
+                Prisms = System.Array.Empty<Fdp.Toolkit.Terrain.TerrainPrism>(),
+                Runways = System.Array.Empty<Fdp.Toolkit.Terrain.TerrainRunway>(), SourceFolder = terrainFolder });
+
+            var ship = world.CreateEntity();
+            world.AddComponent(ship, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("cvn65-flight-deck") });
+            world.AddComponent(ship, new SimTransform { Position = new Vector3(5000f, 5000f, 0f), Rotation = Quaternion.Identity });
+
+            var plane = world.CreateEntity();
+            RunwayClaimKey.Of(new Vector3(4840f, 5000f, 19.54f), new Vector3(5150f, 5000f, 19.54f), out var ha, out var hb);
+            world.AddComponent(plane, new Fdp.Toolkit.Motion.HomeRunway { RunwayA = ha, RunwayB = hb });   // authored while she lay at 5000
+
+            // ⭐ she steams 300 m the way she really does: a tick at a time, each step well inside the 5 m key
+            for (int i = 0; i < 150; i++)
+            {
+                world.GetComponentRW<SimTransform>(ship).Position += new Vector3(2f, 0f, 0f);
+                Assert.True(AirfieldUse.RunwayOf(world, plane, new Vector3(5000f, 5000f, 30f), out _, out _), $"her aircraft lost its home at step {i}");
+            }
+            var home = world.GetComponentRO<Fdp.Toolkit.Motion.HomeRunway>(plane);
+            Assert.Equal(5140f, home.RunwayA.X, 0);   // 5300 - 160: it followed her the whole way
+            Assert.Equal(5450f, home.RunwayB.X, 0);   // 5300 + 150
+        }
+
         [Fact]
         public void CE13141_TheScenarioKeepsThePlanesHomeRunway()
         {

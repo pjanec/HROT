@@ -367,7 +367,7 @@ namespace CarKinem.Systems
             {
                 if (repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(entity)) { StepClimb(repo, entity, ref tf, ref vel, ref nav, dt); return; }
                 if (nav.Mode == KinematicsMode.CustomTrajectory && (!_health || Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, entity))   // ⛔ a man down never begins one (measured: a dead man at the mark began a new climb every tick)
-                    && TryBeginClimb(repo, entity, in nav, tf.Position))
+                    && TryBeginClimb(repo, entity, in nav, tf.Position, StepReachM(in @params, in nav, dt)))
                 {
                     vel.Linear = Vector3.Zero;
                     repo.SetComponent(entity, vel);
@@ -1231,7 +1231,15 @@ namespace CarKinem.Systems
         /// ⭐ <c>CE-13062</c> (A1) — his path's next CLIMB mark is within <see cref="Fdp.Toolkit.Navigation.LinkTraversals.StartReachM"/>: the climb
         /// from that point to the next (the link's far end) is ADDED with its value (the batch's command buffer, or the world when serial). Own entity only.
         /// </summary>
-        private bool TryBeginClimb(EntityRepository repo, Entity entity, in NavState nav, Vector3 at)
+        /// <summary>⭐ <c>CE-3734</c> — how far one step of <paramref name="dt"/> can carry a man, with margin: twice the faster of his top speed and his move's speed (📐 a 1 s step carried
+        /// him 2.4 m at a 1.2 m/s cap — the integrator's catch-up). At 60 Hz it is ~0.2 m, inside the usual 0.6 m reach.</summary>
+        private static float StepReachM(in VehicleParams p, in NavState nav, float dt) => 2f * MathF.Max(MathF.Max(p.MaxSpeedFwd, nav.TargetSpeed), 0f) * MathF.Max(dt, 0f);
+
+        /// <param name="stepReachM">⭐ <c>CE-3734</c> — how far THIS step can carry him (his top speed × dt): a link start nearer than that is in reach too, and the crossing begins AT the link's
+        /// start (the step would have carried him there). 📐 Measured on the split cluster (lt-trench-climb-out): the SimHost's walker steps at ~5 Hz with 1 s hitches; the step that took
+        /// the order moved him 2.5 m — past the link start (reach 0.6 m) — and the next walked him up the V's 45° side STANDING (z 1.11 for ~3 s), never climbing. At 60 Hz (the editor) a step
+        /// is ~0.03 m, so nothing changes there.</param>
+        private bool TryBeginClimb(EntityRepository repo, Entity entity, in NavState nav, Vector3 at, float stepReachM = 0f)
         {
             if (!_trajectoryPool.TryGetTrajectory(nav.TrajectoryId, out var traj)) return false;
             var wps = traj.Waypoints;
@@ -1242,12 +1250,19 @@ namespace CarKinem.Systems
                 if (wps[i].CumulativeDistance > nav.ProgressS + 4f) break;
                 var kind = (Fdp.Toolkit.Navigation.TraversalKind)wps[i].Traversal;
                 if (!Fdp.Toolkit.Navigation.LinkTraversals.IsMansCrossing(kind)) continue;   // the kinds a man crosses (a Jump link is the animals', crossed inline — LT-11); ⭐ CE-3724 the one test
-                if (Vector2.Distance(here, new Vector2(wps[i].Position.X, wps[i].Position.Y)) > Fdp.Toolkit.Navigation.LinkTraversals.StartReachM) continue;
+                float toLink = Vector2.Distance(here, new Vector2(wps[i].Position.X, wps[i].Position.Y));
+                // ⭐ CE-3734 — a big step would carry him past it: only a mark still AHEAD on his path and at his level (⛔ never the one he has just crossed — 📐 measured on the cluster:
+                //   the far end of a climb lies 1.3 m from its mark, so the reach re-began the same climb from the top every tick); a lift waits for its car: never
+                bool reachThisStep = kind != Fdp.Toolkit.Navigation.TraversalKind.Lift && toLink <= stepReachM
+                                     && wps[i].CumulativeDistance >= nav.ProgressS - 0.01f && MathF.Abs(wps[i].Position.Z - at.Z) < Fdp.Toolkit.Navigation.LinkTraversals.StartLevelM;
+                if (toLink > Fdp.Toolkit.Navigation.LinkTraversals.StartReachM && !reachThisStep) continue;
                 // ⭐ CE-3616 — a LIFT link's two ends stand one over the other (the same x, y and the same distance along the path, which is measured flat): its mark is in reach only at
                 //   HIS level. 📐 Measured (LiftTests): out at the top landing, the link's foot 6 m below read as "in reach" and a new ride began, and failed, every tick.
                 if (kind == Fdp.Toolkit.Navigation.TraversalKind.Lift && MathF.Abs(wps[i].Position.Z - at.Z) > LiftLevelM) continue;
                 if (kind == Fdp.Toolkit.Navigation.TraversalKind.Ladder && PlacedLadderGone(repo, wps[i].Position, wps[i + 1].Position)) continue;   // ⭐ CE-3723 — its ladder was taken away: he does not climb air
-                if (Fdp.Toolkit.Navigation.LinkTraversals.Begin(kind, at, wps[i + 1].Position, nav.TrajectoryId, wps[i + 1].CumulativeDistance) is not { } crossing) continue;
+                // ⭐ CE-3734 — begun from beyond the usual reach (a big step), the crossing starts AT the link's start, at his own level: the step would have walked him there first
+                var start = toLink <= Fdp.Toolkit.Navigation.LinkTraversals.StartReachM ? at : new Vector3(wps[i].Position.X, wps[i].Position.Y, at.Z);
+                if (Fdp.Toolkit.Navigation.LinkTraversals.Begin(kind, start, wps[i + 1].Position, nav.TrajectoryId, wps[i + 1].CumulativeDistance) is not { } crossing) continue;
                 var started = new Fdp.Toolkit.Navigation.OffMeshTraversalStartedEvent { Target = entity, LinkWorldPos = wps[i].Position, TraversalKind = kind };
                 if (t_ctx is { } c) { c.Commands.AddComponent(entity, in crossing); c.Commands.PublishEvent(in started); }
                 else { repo.AddComponent(entity, crossing); repo.Bus.Publish(started); }
