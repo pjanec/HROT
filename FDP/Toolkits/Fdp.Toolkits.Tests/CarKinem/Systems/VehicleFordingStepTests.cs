@@ -48,9 +48,9 @@ namespace CarKinem.Tests.Systems
             public readonly SpatialHashSystem Spatial = new();
             public readonly TerrainWorld World;
             public float MaxDepthStepped, FastestInDeep;
-            public Rig(float startY, float endY, bool waterLeg, float fordingDepthM, LocomotionClass cls = LocomotionClass.Wheeled, bool water = true)
+            public Rig(float startY, float endY, bool waterLeg, float fordingDepthM, LocomotionClass cls = LocomotionClass.Wheeled, bool water = true, TerrainWorld? world = null, float waterSpeed = 0f, byte tracks = 0)
             {
-                World = River(water);
+                World = world ?? River(water);
                 var r = Repo;
                 r.RegisterComponent<VehicleState>(); r.RegisterComponent<SimTransform>(); r.RegisterComponent<SimVelocity>(); r.RegisterComponent<VehicleParams>();
                 r.RegisterComponent<NavState>(); r.RegisterComponent<SpatialGridData>(); r.RegisterComponent<Locomotion>();
@@ -66,7 +66,7 @@ namespace CarKinem.Tests.Systems
                 r.AddComponent(E, new SimVelocity());
                 r.AddComponent(E, VehiclePresets.GetPreset(VehicleClass.Truck));
                 r.AddComponent(E, new NavState { Mode = KinematicsMode.CustomTrajectory, TrajectoryId = 9, TargetSpeed = 8f, ArrivalRadius = 1f, FinalDestination = to });
-                r.AddComponent(E, new Locomotion { Class = cls, FordingDepthM = fordingDepthM, Tracks = 0 });
+                r.AddComponent(E, new Locomotion { Class = cls, FordingDepthM = fordingDepthM, Tracks = tracks, WaterSpeedMps = waterSpeed });
                 Kin = new CarKinematicsSystem(Pool);
             }
             public Vector3 At => Repo.GetComponent<SimTransform>(E).Position;
@@ -169,6 +169,53 @@ namespace CarKinem.Tests.Systems
             Assert.True(atCorner <= 5f, $"{atCorner:0.0} m/s at the corner (its turn allows ~3.5; the speed controller lags ~1 m/s)");
             Assert.True(after > 7.5f, $"back to {after:0.0} m/s after it");
             r.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3857</c> (📄 DESIGN_Vehicles_In_Water.md VW-10, A-2) — AN AMPHIBIAN AFLOAT: the AAV7 (float depth 1.1 m, 3.6 m/s) driven across a 2.5 m reach (level 0, flat sea) rides it at
+        /// z = −1.1 ± 0.05, no faster than 3.6 m/s, its z never jumping more than 0.1 m between steps (bank → afloat → bank: continuous at the float depth), and climbs out on the far bank;
+        /// a steady afloat frame adds no allocation. 🔴 Red-proofs: the afloat rule dropped ⇒ it drives the bed at −2.5; the speed cap dropped ⇒ 8 m/s afloat.
+        /// </summary>
+        [Fact]
+        public void CE3857_AnAmphibian_RidesDeepWaterAtItsFloatDepth_Continuously_AndClimbsOut()
+        {
+            var world = Fdp.Toolkits.Tests.Navigation.Recast.AmphibianTests.DeepRiver();
+            using var rig = new Rig(-15f, 75f, waterLeg: true, fordingDepthM: 0f, cls: LocomotionClass.Amphibious, world: world, waterSpeed: 3.6f, tracks: 1);
+            float maxJump = 0f, fastestAfloat = 0f, zAfloatMin = float.MaxValue, zAfloatMax = float.MinValue;
+            var before = rig.At;
+            for (int i = 0; i < 70 * 60; i++)
+            {
+                rig.Spatial.Execute(rig.Repo, 1f / 60f); rig.Kin.Execute(rig.Repo, 1f / 60f);
+                var now = rig.At;
+                maxJump = MathF.Max(maxJump, MathF.Abs(now.Z - before.Z));
+                if (now.Y > 20f && now.Y < 40f)
+                {
+                    zAfloatMin = MathF.Min(zAfloatMin, now.Z); zAfloatMax = MathF.Max(zAfloatMax, now.Z);
+                    fastestAfloat = MathF.Max(fastestAfloat, Vector2.Distance(new Vector2(before.X, before.Y), new Vector2(now.X, now.Y)) * 60f);
+                }
+                before = now;
+            }
+            Assert.True(zAfloatMin >= -1.15f && zAfloatMax <= -1.05f, $"afloat at z {zAfloatMin:0.00}…{zAfloatMax:0.00} (level 0 − 1.1)");
+            Assert.True(fastestAfloat <= 3.65f, $"{fastestAfloat:0.00} m/s afloat (≤ 3.6)");
+            Assert.True(maxJump <= 0.1f, $"a z jump of {maxJump:0.00} m");
+            Assert.True(rig.At.Y > 65f, $"it climbed out on the far bank (y {rig.At.Y:0.0})");
+        }
+
+        /// <summary>⭐ CE-3857 — HOT PATH: a steady AFLOAT frame adds nothing to the same hull's frame on dry ground (R-2084).</summary>
+        [Fact]
+        public void CE3857_AnAfloatFrame_AddsNoAllocation()
+        {
+            var world = Fdp.Toolkits.Tests.Navigation.Recast.AmphibianTests.DeepRiver();
+            long Frames(float startY, float endY)
+            {
+                using var rig = new Rig(startY, endY, waterLeg: true, fordingDepthM: 0f, cls: LocomotionClass.Amphibious, world: world, waterSpeed: 3.6f, tracks: 1);
+                rig.Run(4f);
+                long b = GC.GetTotalAllocatedBytes(true);
+                for (int i = 0; i < 30; i++) { rig.Spatial.Execute(rig.Repo, 1f / 60f); rig.Kin.Execute(rig.Repo, 1f / 60f); }
+                return GC.GetTotalAllocatedBytes(true) - b;
+            }
+            long afloat = Frames(25f, 55f), dry = Frames(-60f, -100f);
+            Assert.True(afloat <= dry + 256, $"afloat frames allocate {afloat} B, dry ones {dry} B");
         }
     }
 }
