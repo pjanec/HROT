@@ -609,3 +609,38 @@ only), `HealthApplicationSystem.cs:141-146` (a Catastrophic zone past its thresh
 | ⚠ not tested | collisions of small craft with the carrier's hull below the deck (the layout has no pieces there) |
 
 Proof: scenario `demos/naval/nv-carrier-deck`; rails `FrameReaderTests.CE3818_*`, `NedTkbBuilderCombatTests.CE3818_*`.
+
+### 8a. Born on what it rests on — a ship on the water, an aircraft on her deck *(ui, `2026-12-24`; CE-6629, found walking tutorial T19 CE-13183, R-4436; build-state: BUILT)*
+
+📐 **The gap, measured live (`coast`, editor):** *Add Entity ▸ Aircraft carrier* clicked on the sea was born at **z −25 — the sea bed** (the sim floated
+her to 0 on the first step, but in Edit she lay submerged); a UH-60 then clicked onto her flight deck was born at −25 too — under the sea, never
+`Aboard`, left behind when she sailed. ⭐ The models author the heli at the deck's height (19.54) and pass (`nv-carrier-heli-ride`), so the sim side
+is right: only the BIRTH height was wrong.
+
+**INVENTORY** (grep `SpawnLevels`, `SpawnHeightMode`, `ResolveLevel`, `TerrainWater.LevelAt`, `FloorFrameAt`, `SurfaceZ`, `AboardMarking`; the graph
+was indexing — grep only, coverage not checked): ONE birth-level place, `SpawnLevels.Apply` (`NetworkSpawning/SpawnLevelRequest.cs`), resolves
+`OnLevel` from `IWorldQuery.ResolveLevel` — the STATIC terrain's surfaces only. The water level (`TerrainWater.LevelAt`, NV-6) and a moving building's
+floor (`TerrainWorldQuery.SurfaceZ` with the frame table, `TerrainWorld.FloorFrameAt` — what the air step marks `Aboard` by, CE-14006) already exist.
+
+```mermaid
+sequenceDiagram
+  participant AE as Add Entity (the point tool)
+  participant SL as SpawnLevels.Apply (the one birth level)
+  participant TQ as TerrainWorldQuery
+  AE->>SL: OnLevel 0 at (x, y)
+  SL->>TQ: ResolveLevel(x, y, 0) - the ground (the sea bed)
+  SL->>TQ: TerrainWater.LevelAt(x, y) ⭐ - above it? the water's surface
+  SL->>TQ: frames whose box holds (x, y) ⭐ - SurfaceZ(x, y, frame top), FloorFrameAt = that frame
+  SL-->>AE: z = the highest of ground · water · deck (never its own frame: Asker)
+  Note over SL: the air step then marks a parked aircraft Aboard (AboardMarking) - no change there
+```
+
+| ⭐ | as built |
+|---|---|
+| where | `SpawnLevels.RestingOn` (private), called by `Apply` for `OnLevel` level 0 only — Add Entity's default; an explicit level and `AboveLevel` (a parachutist, a submarine) keep the level rule |
+| water | above the ground ⇒ the water's surface: a hull floats there in Edit too; a man placed on the sea is born at its surface |
+| deck | the highest frame floor whose box holds (x, y) more than a step (0.3 m) above ⇒ that deck; `TerrainWorld.Asker` = the newborn, so a ship never rests on her own deck |
+| frames in Edit | the frame table is read from the world (`FramePoses.Of(world, FrameAssets)`), not the tick's `Doors.Frames` — 📐 measured live: in Edit no tick fills `Doors.Frames`, so the deck was missed until this |
+| rails | `SpawnSystemTests.CE6629_OnTheGround_OverWater_IsBornOnTheWatersSurface_AndOverADeck_OnTheDeck` (both halves red-proved) |
+| live `2026-12-24` (`coast`, T19) | the carrier born at z **0** (was −25); a UH-60 clicked onto her centreline born at **19.54**, her deck; a click 40 m to starboard (off her deck) stays on the water |
+
