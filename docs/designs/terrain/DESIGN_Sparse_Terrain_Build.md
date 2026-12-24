@@ -1159,3 +1159,16 @@ graph TD
 - ✅ As built: `DomainNavmeshProvider.ProjectToNavmesh` / `ProjectNear` in a ring take the NEARER of the two snaps. ⛔ Supersedes "in a ring: fine, then outer" (§11.2).
 - Rail: `SparseTerrainFixtureTests.CE5097_AManWalksFromTheOuterIntoTheVillage` (the whole navigation pipeline; the man needs a collider, or the guard never arms).
 
+**CE-5104 as-built `2026-12-24` — a sea keeps its islands and bathymetry** (Z9, §19.10). Importer revision 13.
+
+| what | as built |
+|---|---|
+| `WaterBedCarver` | in a sea only a post between level − 0.5 m and the level takes the profile; above ⇒ land, deeper ⇒ kept; an island is land to every body's distances |
+| `SeaIslands` (NEW, importer) | ⭐ needed beyond the carve: water is its POLYGON to every runtime reader (the ground under it is cut away), so the islands' outlines (≥ 4 posts) are subtracted from the sea and it is cut into simple rings (north–south cuts through each hole) |
+| 📐 `coast` | 62 355 posts differ by over 0.5 m (the beach shelf is now the DEM's), up to 15.9 m; some 650 000 more by under 5 cm; 25 islands cut out, 49 → 59 water bodies. The other eight shipped sets import byte-identically |
+| 📐 `sparse-sea-tiny` | ONE sea over the map with the island inside (⛔ the four-rectangle workaround is gone): 60 780 posts up by over 0.5 m (the shoal keeps 3 m) |
+
+- ⚠ A DEM whose sea SURFACE stands above the authored level reads as land. Watch a real coast's first import.
+- ⚠ The naval beach scenarios were tuned on `coast`'s carved shelf: they are this change's gate.
+- Rails: `WaterBedImportTests.CE5104_ASea_KeepsItsIslandAndBathymetry_AndShelvesOnlyTheSurface`, `…CE5104_TheSparseSeaTiny_KeepsItsIslandAndShoal`.
+
