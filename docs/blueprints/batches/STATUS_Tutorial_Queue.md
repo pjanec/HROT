@@ -52,14 +52,23 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 |---|---|
 | **B1 T8a** | ⏸ **4/6 — both red rows are now OTHER LANES'.** A1: *Put aboard…* boards ONE MAN (the map pick never hands drone's unit-arm a unit — measured 2→3, not 2→6; NOTE sent). A5: **CE-18027** — `FollowRoute` never reports done, so the withdrawal never starts (NOTE sent to behaviors). ⛔ Nothing left here that I can fix |
 | **B2 M2** | ✅ **DONE** — walked UI-only, key **5/5** (`20261224-163607`). The failing row became the lesson: with the fibre share at 0 the post's own recon flies into the jammer's 400 m bubble and comes down 389 m short |
-| **B3 T10** | ⭐ **NEXT** — air assault and the drop; models `ua-air-assault` · `ua-airborne-drop` · `ab-c130-heavy-drop-raid` |
+| **B3 T10** | ⭐ **IN PROGRESS** — models checked: `ua-air-assault` ✅ · `ua-airborne-drop` ✅ (the stick assembles) · ⛔ **`ab-c130-heavy-drop-raid` FAILS TO LOAD** (*"made no progress for 30 s, count 0"*) — pre-existing, not mine, to report. ⚠ Its build needs **a route with `Hold: Unload`** (the model's insertion route has exactly that) ⇒ **blocked by CE-18019 until CE-18029 is verified** |
+| ✅ **CE-18029 VERIFIED** | the CE-18019 waypoint-drag bug is **fixed and measured both ways**: a click in the Waypoint Editor leaves the waypoint at [652,200]; a real map drag still moves it to [700,230]. ⇒ **T8a's and T10's *Hold* steps are UNBLOCKED** |
+| ✅ **CE-18030 was MY OWN MESS** | the "dead editor" was a **modal the harness left open** — ImGui captured the mouse everywhere, so every map right-click was refused. ⭐ Use **`/tmp/claude-0/s/102689367994/scratchpad/launch-plain.sh`**: it loads with `POST /scenario/load/edit` and never opens the picker. ⚠ Remnant: `GET /panels` lists nothing while panels answer by id (**CE-18031**, P3) |
+| ⏳ **CE-18029** | **the CE-18019 fix is BUILT AND UNVERIFIED.** ⛔ Do not trust it: I never saw a waypoint stay put. ⭐ **Cannot be verified until CE-18030 is fixed** — then: relaunch, reach the Waypoint Editor, set a Hold, check the position is unchanged — **and** check a map drag crossing a panel still works (the regression the fix could cause) |
 | **B4 T11** | 📋 unblocked by backend; after B3 |
 | reserve **T16** | 📋 after T11 (coordinator's handoff) |
 
-⚠⚠ **TWO WRONG CAUSES I PUBLISHED TODAY, both corrected — read before diagnosing anything:**
+⭐⭐⭐ **DRIVING THE ROUTE EDITOR — the order matters and cost me an hour:** ① `POST /selection {"entity": <route>}` — ⛔ **the body key is `entity`, not `entityIds`**; ② only THEN does `POST /ui/map/menu {"unit": <route>}` offer **`Edit Route`** (unselected, the route's menu does not open at all); ③ `POST /ui/map/menu/choose {"item":"Edit Route"}`; ④ `mapClick` the waypoint ⇒ the panel publishes `hasSelection: true`, `selectedVertexIndex`, and `##speed` `##kind` `##height` `##hold`.
+⛔⛔ **AND: `POST /ui/map/menu` takes `{unit: networkId}` — `GET /ui/map/menu` is what LISTS the items.** 📌 I passed `{at:[x,y,0]}`, got HTTP 400, and my one-liner printed `items: []` — I read that as *"the menu is empty"* **three times** and nearly filed it as a product bug. ⭐⭐ **Print the `error` field; never let a failed call render as an empty collection.**
+
+⚠⚠ **THREE WRONG CAUSES I PUBLISHED TODAY, both corrected — read before diagnosing anything:**
 ① *"the carrier's buffer holds the SQUAD entity"* — it held the squad's **Leader**; I never resolved the guid (drone caught it).
 ② *"T8a's plan stalls because no *then* was authored"* — an empty condition **is** *when done* (`ResolveTrigger`, CE-4298); the plan
-stalls because the BEHAVIOUR never finishes. ⇒ ⭐ **read the code that RESOLVES a thing before publishing a cause for it.**
+stalls because the BEHAVIOUR never finishes. ③ *"the editor publishes no panels, nothing can be driven"* (P1) — it was a **modal my own
+harness left open**, and panels answered by id the whole time. ⇒ ⭐ **read the code that RESOLVES a thing before publishing a cause for it.**
+
+⚠ **Harness state cost most of this stretch and is worth knowing:** the editor loads `tut-8a-apc-dropoff` from the **repo's `scenarios/`**, not only `data/` — clearing the data copies gives an EMPTY scenario and then *"No editor-command dispatcher is reachable"*. ⭐ Restore `data/shared/scenarios/tut-8a-apc-dropoff` from the committed copy before relaunching. ⭐⭐ **And do NOT drive the load through the picker as the harness does** — ⛔ it reported *"scenario: None"* and left the cluster Idle on the **Start** perspective (where a perspective switch is refused: *"'Scenario' cannot be selected until a scenario or recording is open"*). ⭐ **`POST /scenario/load/edit {"name":…}` loads it in one call**, then `POST /perspective {"name":"Scenario"}` — ⚠ the body key is `name`, not `perspective`. ⚠ After a relaunch the editor can come up with entities loaded but **no panels published** — nothing can be driven then; relaunch again.
 
 ⭐ **A pattern worth one build, not three:** a kit **combo** cannot be set by a walker — `ImGui.Combo` draws its popup internally so the
 items have no rectangles, and the keyboard does not commit. Hit on the Hold combo, the Add-task popup and the *then* combo. ⭐ CE-18016
