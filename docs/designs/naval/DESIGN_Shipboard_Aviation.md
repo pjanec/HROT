@@ -1519,3 +1519,39 @@ deck will overrun — but it is **not** CE-14029.
 ⭐ **The next measurement is the trajectory, not another hypothesis:** the run's x/z over time between t 150 and t 230 — which the debug HTTP API
 can read live (`RUNBOOK_Cluster_Debugging_Over_Http.md`) where an `atEnd` probe cannot. ⛔ I have now spent two guesses on this; the third move is
 to watch it fly.
+
+## 44. CE-14029 — THE TRAJECTORY, WATCHED LIVE: it flies a 5.5 km LAND CIRCUIT around a 310 m deck *(`2026-12-24`, aero)*
+
+⭐ **The third move, as §43.3 committed: watch it fly.** `--mode all` under the debug HTTP API, orders issued by hand, the jet sampled every 2 s.
+
+### 44.1 What the trace shows
+
+```
+dt=  0.1  x=   136   z=216  air=1  vs= +9.8  Landing     ← already LANDING, and heading WEST
+dt= 39.8  x= -4231   z=245  air=1  vs=  0.0  Landing     ← 5.5 km WEST of her, the circuit's far turn
+dt= 62.9  x= -2804   z=239  air=1  vs= -4.1  Landing     ← a long, constant descent begins
+dt= 86.0  x= -1004   z=145  air=1  vs= -4.1  Landing
+dt=144.7  x= -4230   z=245  air=1  vs=  0.0  Landing     ← and round again
+```
+
+| 📐 measured | |
+|---|---|
+| the circuit reaches **x ≈ −4 230** | ⭐ **5.5 km west of a ship at x 1 250**, for a strip **310 m** long |
+| the phase is **`Landing` throughout** | ⛔ it never cruised to the ordered point 4 km EAST — it went west and began a pattern |
+| the descent is a **constant −4.1 m/s** from 245 m | ⭐ about a 3° slope at its groundspeed: the glide itself looks right |
+
+### 44.2 ⇒ The problem is the CIRCUIT, not the flare
+
+🔒 **The aircraft is flying a LAND AIRFIELD's pattern around a carrier.** ⭐ That reframes CE-14029 completely: ⛔ it is not a flare, a rollout or a
+height reference — all three were my earlier guesses, and §43 already killed two of them. ⭐ A pattern kilometres wide, flown over open water with
+long descending legs, is what puts the aircraft at sea level short of a deck that is 310 m long.
+
+⚠ **Stated as measured and no further:** the trace shows the circuit's size, its phase and its descent rate. It does **not** yet show which term
+sizes the pattern (`PlanJoin`'s `radius`), nor that shrinking it would land her. ⛔ I am not guessing a fourth time.
+
+### 44.3 ⭐ Two gotchas this cost, worth more than the hour
+
+| | |
+|---|---|
+| ⛔ **`POST /scenario/load/live` does NOT replay a scenario's `do` rows** | they belong to the regression harness's `checks.json`. A live load gives you the world and **nothing happens**: my first watch sat at `Idle` for 500 s of sim. ⇒ issue the orders yourself with `POST /entities/{id}/order` |
+| ⛔ **`POST` with no body answers `HTTP 411 Length Required`** | send `-d '{}'` even when the route takes nothing |
