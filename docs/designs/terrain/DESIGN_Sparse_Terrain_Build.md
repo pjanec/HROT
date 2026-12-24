@@ -667,9 +667,9 @@ That is a safety rule, not a performance one, and the grown grid keeps it: it al
 | **Z1** | the coarse bake (`spikes/Z1CoarseBake`) | §16: DotRecast settings, crossing links, the steep cut, street areas | ✅ **HOLDS, with 4 refinements** (§19.1) |
 | **Z2** | the transition (`spikes/Z2Transition`) | portals exist on each ring; a joined fine → coarse route | ✅ **HOLDS** — the one-to-many portal choice is MANDATORY (§19.2) |
 | **Z3** | the single-grid READERS (the B3 sweep, measured by the compiler) | how big is the conversion | ✅ **BOUNDED** — 70 production sites in 27 files (§19.3) |
-| Z4 | the composed ground and trace | random rays vs brute force, seam continuity, shipped bit-identity | ⏳ |
-| Z5 | the inset-only fine bake | ≈ 10 s for 8 km; the baker accepts a tile list | ⏳ |
-| Z6 | EQS on the outer | cover candidates, sampling, reachable | ⏳ |
+| **Z4** | the composed ground and trace (`spikes/Z4ComposedTrace`) | random rays vs brute force, seam continuity | ✅ **HOLDS** — 0 misses (§19.4); shipped bit-identity is a B2 rail |
+| **Z5** | the inset-only fine bake | ≈ 10 s for 8 km; the baker accepts several regions | ✅ **HOLDS** — 16 s vs 470 s; a region LIST, not a rewrite (§19.5) |
+| Z6 | EQS on the outer | cover candidates, sampling, reachable | ⏳ next |
 | Z7 | the spatial grid sizing | the stress world at 5 / 20 / 133 m (D9 ⓪) | ⏳ |
 | Z8 | the water route + the water portal | a boat leaves the inset | ⏳ |
 
@@ -742,3 +742,37 @@ That is a safety rule, not a performance one, and the grown grid keeps it: it al
 Every file is already named in §2.1's inventory, or in review 2b's list folded there. ⇒ The sweep found NO unknown reader.
 
 **Verdict:** B3 ① (the `[Obsolete(error)]` sweep) is one batch of ~70 mechanical-to-moderate edits, concentrated in the terrain toolkit. The compiler enumerates every one, so nothing can be missed. ⚠ The test sites hide behind `NoWarn` 0618 in five test projects, so B3 ① builds those with the suppression lifted for `Z3SWEEP` only. ⚠ Not counted here: the 15 files reading the BOUNDS (`BoundsMin` / `BoundsMax` / `GroundRect`, §2.1). They are B3's second sweep, by the same method.
+
+### 19.4 Z4 — the composed ground and sight trace, measured `2026-12-24`
+
+**Setup:**
+- The village inset as a 1 m `TerrainHeightGrid`.
+- A 20 m outer grid with §12's rules: under the inset, point samples of the fine data; in the 100 m ring, a lerp into the box-meaned source; beyond, the box mean.
+- §2.1's one seam cell (20 m) outside the inset's edge.
+- The §15.1 prototype: the ray is split at the inset edge and the seam's outer edge, each piece runs on its own grid with today's `Crosses`, and the joint rule is applied at piece boundaries.
+- Checked against a 0.25 m brute-force march over the composed ground: 20 000 random rays (eyes 2 m up, 50 m – 3 km) and 20 000 rays crossing the inset edge.
+- Run twice: on plain hills, and WITH a 3 m embankment along the inset's west edge. The embankment is in the fine grid only, the kind of detail the outer's posts miss.
+
+| premise | plain | with the edge embankment |
+|---|---|---|
+| C1 continuity, max step per 0.1 m | 0.008 m at the edge, 0.016 m elsewhere | 0.015 m at the edge (the 0.3 m step is the embankment's own face, inside the inset) |
+| C2/C8 the composed trace vs brute force, rays ON the map | 15 485 / 15 514 agree · **0 misses** · 29 false blocks, all within **4.3 cm** of grazing (the grid's triangles vs the march's bilinear surface) | **0 misses** · 33 false blocks within 4.6 cm |
+| C9 rays crossing the inset edge | 20 000 / 20 000 | **0 misses** · 139 false blocks within 5 cm (grazing the step) |
+| C3/C5 the naive per-grid trace | identical to composed (0 rays differ) | ⚠ **differs on 11 random rays** — the trap is real once fine detail sits at the edge |
+| C4 cost | composed **1.8 µs per ray** (one grid alone 0.6–0.7 µs) | — |
+
+**Findings:**
+1. ⚠ The 126 "misses" of the first run were all OFF-MAP. A ray leaving the 8 km outer hit hills that only the brute force's CLAMPED sampling had. Beyond the outer is untraced by design (§15.1), so B2's rail compares on-map rays only. The design already says so; this is the measured reason.
+2. ⚠ The prototype allocates 176 B per ray, from a C# array literal in the spike. Production must be 0 B (CLAUDE.md, hot path); B2's rail asserts it.
+3. ⏳ Bit-identity of shipped terrains (`Outer == null` ⇒ today's code) is a B2 rail; the spike cannot test it.
+
+**Verdict:** §15.1 stands: the composed trace never misses, and the naive one is measurably wrong at fine edge detail. The cost is about 3× a single-grid trace, so a few µs.
+
+### 19.5 Z5 — the inset-only fine bake
+
+**Measured in Z2** (DotRecast with the baker's own `VehicleParams`, 8 cores):
+- the village plus its ring, 1.44 km²: 2 500 tiles in **12.4 s**;
+- the farm plus its ring, 0.49 km²: 892 tiles in **3.5 s**.
+⇒ The whole of `sparse-land-mini`'s fine bake takes **≈ 16 s, against today's 470 s dense bake** (§6). B3 ②'s payoff holds.
+
+**The baker's shape.** The tile grid comes from the source's bounds, anchored at the world origin, with ABSOLUTE tile keys (`RecastNavmeshBaker.cs:304-306`), and `Assemble` places tiles by absolute coordinates. ⇒ B3 ② gives the baker a LIST of regions (each inset ⊕ ring) instead of one bounds box. It bakes each region's tile window and assembles once per layer, keeping the dense per-tile arrays (`:335-356`) per region. ⛔ No sparse rewrite of the baker is needed.
