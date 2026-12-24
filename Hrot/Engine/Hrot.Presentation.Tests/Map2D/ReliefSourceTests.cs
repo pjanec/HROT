@@ -81,4 +81,29 @@ public sealed class ReliefSourceTests
     [InlineData(0.05f, 50f)] [InlineData(0.29f, 50f)] [InlineData(0.3f, 20f)] [InlineData(1.49f, 20f)] [InlineData(1.5f, 10f)] [InlineData(8f, 10f)]
     public void TheContourInterval_FollowsTheZoomTier_NeverFinerThan10(float zoom, float interval)
         => Assert.Equal(interval, ReliefStyle.IntervalFor(zoom));
+
+    // ⭐ CE-5103 (sparse terrain B3 step 5, ui — DESIGN_Map2D_Relief_Background §12) — a one-grid terrain is ONE part over its ground (unchanged); a sparse one draws its
+    //   OUTER first, then each inset over its own rectangle; a label of the outer under an inset is not drawn (the inset is drawn over it).
+    //   🔴 Red-proof (compiles): ReliefParts.Of returning only the first inset for a sparse terrain ⇒ 1 part ⇒ red.
+    [Fact]
+    public void CE5103_ASparseTerrain_DrawsTheOuterThenEachInset_AOneGridTerrainIsOnePart()
+    {
+        var one = new TerrainWorld { Name = "one", BoundsMin = new Vector2(0, 0), BoundsMax = new Vector2(200, 200), Height = Ramp(101, 101, 2f) };
+        var p1 = ReliefParts.Of(one);
+        Assert.Single(p1);
+        Assert.Same(one.Insets[0].Height, p1[0].Grid);
+
+        TerrainInset Inset(string name, float x0) => new() { Name = name, Min = new Vector2(x0, 0), Max = new Vector2(x0 + 200, 200), Height = Ramp(101, 101, 2f, new Vector2(x0, 0)) };
+        var sparse = new TerrainWorld { Name = "two", BoundsMin = new Vector2(-1000, -1000), BoundsMax = new Vector2(2200, 1200), Insets = new[] { Inset("village", 0), Inset("farm", 1000) } };
+        var outerGrid = Ramp(161, 111, 20f, new Vector2(-1000, -1000));
+        sparse.AttachOuter(new OuterGround(outerGrid));
+        var p = ReliefParts.Of(sparse);
+        Assert.Equal(3, p.Length);
+        Assert.Same(outerGrid, p[0].Grid);                                  // the outer first …
+        Assert.Equal(new Vector2(0, 0), p[1].Min);                          // … then the village …
+        Assert.Equal(new Vector2(1000, 0), p[2].Min);                       // … then the farm
+        Assert.False(ReliefParts.LabelVisible(p, 0, new Vector2(100, 100)), "the outer's label under the village is covered");
+        Assert.True(ReliefParts.LabelVisible(p, 0, new Vector2(600, 100)), "the outer's label between the insets is drawn");
+        Assert.True(ReliefParts.LabelVisible(p, 1, new Vector2(100, 100)), "the village's own label is drawn");
+    }
 }

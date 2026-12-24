@@ -1,10 +1,11 @@
 <!--STATUS
 state: LIVE
-build-state: BUILT — all four slices built 2026-12-07 (S-1 relief + contours + switches §10a · S-2 real-width roads §10b · S-3 contour labels §10c · S-4 the plan's restyle + the whole-feature check §10d). ⏳ open: a destroyed house's rubble colour reads weakly on the sand (§8, a damage-look question); the GPU numbers (all frame costs here are Xvfb/llvmpipe)
-updated: 2026-12-07
+build-state: BUILT — all four slices built 2026-12-07; ⭐ §12 a SPARSE terrain's relief (CE-5103, 2026-12-24) (S-1 relief + contours + switches §10a · S-2 real-width roads §10b · S-3 contour labels §10c · S-4 the plan's restyle + the whole-feature check §10d). ⏳ open: a destroyed house's rubble colour reads weakly on the sand (§8, a damage-look question); the GPU numbers (all frame costs here are Xvfb/llvmpipe)
+updated: 2026-12-24
 current-answer: §3 the classes, §4 the sequences, §5 the module diagram, §6 the decisions (RB-1…RB-12), §8 the mockup, §9 the open measurements
 stale-below: none
 related-designs:
+  - docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §13 — owns the SPARSE terrain (insets + outer) and assigns its 2-D relief to ui; §12 here is that relief
   - docs/DESIGN_Terrain_From_OSM.md §8 — owns the BACKGROUND OPTIONS (M1 / M2 / M4); the user approved M2 (a background rendered by HROT). This design is HOW: live from the loaded terrain, not a JPEG stored at import (RB-2)
   - docs/DESIGN_Terrain_Height.md TH-H — deferred "a 2-D hillshade or contour layer"; this is that layer. Owns the height grid itself (TerrainHeightGrid, the large store §9)
   - docs/DESIGN_Terrain_World.md §10 — owns TerrainLayer2D / TerrainPlan2D (the retained 2-D terrain layer and its cache); RB-6 restyles its colours, nothing else in it changes
@@ -300,3 +301,75 @@ damage-look question, not part of this design.
 generalised at import or lazily per tile, beside `TerrainResidency` / `AnnouncingZoneTileLoader`. Proof: a synthetic 100 × 100 km terrain in
 `tools/map2d-sandbox` at every zoom, frame cost and memory measured.
 
+
+## 12. A sparse terrain's relief *(CE-5103, sparse terrain B3 step 5 — ui, `2026-12-24`)*
+
+**INVENTORY** (grep only — the graph was not queried this session; coverage unchecked): the relief's readers of the ground — `ReliefLayer2D.Draw` (one grid, `ReliefGrid` →
+null for insets, so a sparse terrain drew **no** relief), `ReliefSource.From` (one grid → R32 texture), `ContourLabels.TraceTiers` (one source). Terrain's side, as built on
+`zones`: `TerrainWorld.Insets` (`TerrainInset` Min/Max/Height), `TerrainWorld.Outer` (`OuterGround` Grid/Min/Max), `TerrainWorld.GroundKey` (the ground's identity).
+
+```mermaid
+classDiagram
+  class ReliefLayer2D {
+    -ReliefPart[] _parts
+    -ReliefSource[] _sources
+    -Texture2D[] _textures
+    +Draw(ctx)
+    -RebuildParts(terrain, ground)
+    -DrawPart(i, min, max)
+    -TraceParts(parts, sources)$
+  }
+  class ReliefParts {
+    +Of(TerrainWorld)$ ReliefPart[]
+    +LabelVisible(parts, part, at)$ bool
+  }
+  class ReliefPart { +Min +Max +Grid }
+  class ReliefSource { <<existing>> +From(grid)$ }
+  class ContourLabels { <<existing>> +TraceTiers(source)$ }
+  class TerrainWorld { <<existing, terrain>> +Insets +Outer +GroundKey }
+  ReliefLayer2D --> ReliefParts : once per GroundKey
+  ReliefParts --> TerrainWorld : reads Insets / Outer
+  ReliefParts ..> ReliefPart : 1..n, draw order
+  ReliefLayer2D --> ReliefSource : one per part
+  ReliefLayer2D --> ContourLabels : per part, worker
+```
+*What the picture shows that prose hid: nothing new draws the ground — the ONE shader and `ReliefSource` serve every part; only the layer's state became a list.*
+
+```mermaid
+sequenceDiagram
+  participant F as frame
+  participant L as ReliefLayer2D
+  participant P as ReliefParts
+  participant W as label worker
+  F->>L: Draw(ctx)
+  alt GroundKey changed
+    L->>P: Of(terrain) — outer first, then each inset
+    L->>L: a ReliefSource per part, old textures released
+    L->>W: TraceParts — each part's tiers, a label dropped where a LATER part covers it
+  end
+  loop each part i (draw order)
+    L->>L: upload part i's texture (once)
+    L->>L: DrawPart(i): uniforms + one quad over the part's rectangle
+  end
+```
+*The later quad covers the earlier: the inset's fine relief sits on the outer's, and the outer's contours stop at the inset's edge (§13 there: the ring is in the outer
+store, so the lines do not jump).*
+
+```mermaid
+graph TD
+  MIP[MapInteractionPack] -->|registers, before TerrainLayer2D| L[ReliefLayer2D]
+  C[Map canvas, every 2-D frame] -->|Draw| L
+  L --> P[ReliefParts.Of — Hrot.Presentation/Map2D/ReliefSource.cs]
+  P --> TW[TerrainWorld — Fdp.Toolkits, terrain lane]
+```
+
+| decision | why |
+|---|---|
+| a one-grid terrain is ONE part over `GroundRect` | unchanged BY CONSTRUCTION — the same quad, the same source, the same labels as before; the existing frame rails are the proof |
+| the outer, then the insets, each its own quad | ⛔ one texture for the whole would have to resample the fine insets to the outer's cell (or the outer to the insets' — 8 km at 1 m) |
+| keyed by `TerrainWorld.GroundKey`, not a grid instance | a sparse ground has no single grid; the key changes with any inset or the outer |
+| a label under a later part is dropped | the later quad covers the line it labels |
+
+**As built:** `ReliefParts` / `ReliefPart` (`ReliefSource.cs`); `ReliefLayer2D` per-part sources, textures (`UploadTexture(i)`, `ReleaseTextures`), quads (`DrawPart`) and
+labels (`TraceParts`); `Source` = part 0 (a one-grid terrain's only one). Rail `ReliefSourceTests.CE5103_ASparseTerrain_DrawsTheOuterThenEachInset_AOneGridTerrainIsOnePart`
+(red-proved). ⏳ The 3-D chunk sets (§13's Map3D row) wait for terrain's `ITerrainChunkedGeometry` list.
