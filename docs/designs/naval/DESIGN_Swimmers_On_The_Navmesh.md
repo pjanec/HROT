@@ -4,9 +4,10 @@ updated: 2026-12-23 (revision 3 — the second review resolved; user: "yes, writ
 build-state: PER TASK (§5) — S-0 ✅ DONE (2026-12-23, verdict §4 ①: COPY-ON-WRITE at the mesh level; the tile cache rejected); S-1 ✅ BUILT (2026-12-24, CE-3824 — §1a); S-2 ✅ BUILT (2026-12-24, CE-3826 — §1a); S-3 ✅ BUILT (2026-12-24, CE-3829 — §1a, §4 ①); S-6 ✅ BUILT (2026-12-24, CE-3831 — §1a); S-5 (open sea) READY (§8, third review §9 resolved)
 current-answer: §1 (REVISION 3) + §1a (S-1 / S-2 / S-3 / S-6 as built), §3, §5 — §6 / §7 the two reviews and how each finding is resolved
 stale-below: § HISTORY at the end (revisions 1 and 2 — superseded by the reviews)
-known-rot: none
+known-rot: R3 / §1a "vehicles never see it" (the vehicle layer has no water) — SUPERSEDED for the vehicle layer by DESIGN_Vehicles_In_Water.md VW-2 (2026-12-24, R-3132); the infantry rules are unchanged
 known-conflict: DESIGN_Water_And_Boats.md §9d (CE-3736 "the splice") — this design REPLACES the splice for the near-shore band; until built, §9d is the as-built
 related-designs:
+  - DESIGN_Vehicles_In_Water.md — OWNS the VEHICLE layer's water (fords, brooks, amphibians — CE-3837, CE-3815): the band's BED on the vehicle mesh, `MaySwim` read as "may enter water", the `Water` mark and the entry rule reused for hulls
   - ../terrain/DESIGN_Sparse_Terrain_Build.md — terrain's sparse terrain: §11.1 `WaterRoute` plans S-5's open-sea leg, §11.2 the domain provider answers the boats' and swimmers' queries at sea; `WaterGrid.Open` is `OpenWaterSteer`'s open-water predicate
   - DESIGN_Open_Sea_Navigation.md — terrain's: open-sea SHIPS (deeper than the Ship class) off the navmesh, a deep-water grid, berths as route waypoints; its OS-R8 calls THIS design's open-water detour (§8.2 ④, owner backend) — one steering for swimmers and ships
   - ../motion-models/DESIGN_Motion_Domains.md — §5l applies THIS principle to amphibious vehicles (one mesh over ground + water, the water a priced area)
