@@ -76,7 +76,8 @@ namespace Fdp.Toolkit.Navigation.Executors
             intent.Flags            = p.Flags;
             intent.MaxReplans       = p.MaxReplans;
             intent.RouteHandle      = p.RouteHandle;
-            intent.LayerMask        = p.LayerMask != 0 ? p.LayerMask : OwnProfileMask(world, entity);   // CE-3026 — the vehicle side plans on what the Brain asked for
+            intent.LayerMask        = (p.LayerMask & ~NavLayerSelection.WaterModifier) != 0 ? p.LayerMask & ~NavLayerSelection.WaterModifier : OwnProfileMask(world, entity);   // CE-3026 — the vehicle side plans on what the Brain asked for
+            intent.MaySwim          = MaySwimOf(world, in p);   // ⭐⭐ CE-3824 (R3) — the ONE permission, on the replicated intent (the modifier bit is not kept on the mask: one source)
             //   ⭐ CE-3733 — none asked ⇒ the man's OWN authored profile (NavAgentProfile, e.g. a scenario opening the climb): it lives where the scenario lives (the brain) and is not
             //   replicated, so on a split cluster the planner (SimHost) never saw it — 📐 lt-trench-climb-out: FailedUnreachable at 2.5 s. On the intent it travels to whoever plans.
             intent.BackendForce     = indoors || landing || dropping ? (byte)0 : p.BackendForce;
@@ -90,6 +91,25 @@ namespace Fdp.Toolkit.Navigation.Executors
             => world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.BehaviorState>() && world.HasComponent<Fdp.Toolkit.Behavior.Components.BehaviorState>(entity)
                && world.GetComponent<Fdp.Toolkit.Behavior.Components.BehaviorState>(entity).Origin is Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Superior
                    or Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Operator ? (byte)1 : (byte)0;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R3) — the one rule for <see cref="NavigationIntent.MaySwim"/>, from WHAT was ordered (⛔ never WHO ordered it —
+        /// a mission-plan platoon takes the bridge): ① an explicit swim / ford order and ② an embark onto a vessel in the water put <see cref="NavLayerSelection.WaterModifier"/> on the
+        /// move's mask; ③ a goal IN the water (the terrain's water polygons, <see cref="Fdp.Toolkit.Terrain.TerrainWater"/>). ④ (he is in the water now) is <c>PathRequests</c>' — his
+        /// position is the planner's to read.
+        /// </summary>
+        /// <summary>⭐ CE-3824 — how far (m, vertically) a goal may lie from a craft's floor and still be ON it (a 2-D order's goal is at 0: the frame's box decides then).</summary>
+        private const float DeckGoalToleranceM = 1.5f;
+
+        public static byte MaySwimOf(EntityRepository world, in MoveToParams p)
+        {
+            if (NavLayerSelection.MaySwim(p.LayerMask)) return 1;
+            if (!world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() || world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is not { } terrain) return 0;
+            if (!Fdp.Toolkit.Terrain.TerrainWater.Of(terrain).Contains(new System.Numerics.Vector2(p.Destination.X, p.Destination.Y))) return 0;
+            // ⛔ a goal on a DECK over the water is not in the water (a stand spot aboard, a place behind a craft's seats)
+            return Fdp.Toolkit.Terrain.DoorStates.Of(world)?.Frames is { Count: > 0 } decks
+                   && Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(decks, p.Destination, DeckGoalToleranceM) >= 0 ? (byte)0 : (byte)1;
+        }
 
         /// <summary>⭐ CE-3733 — the man's own authored default mask (<see cref="NavAgentProfile.PreferredLayerMask"/>), or 0 (the planner decides, NavLayerSelection.ForMover).</summary>
         private static uint OwnProfileMask(EntityRepository world, Entity entity)

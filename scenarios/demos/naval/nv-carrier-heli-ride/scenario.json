@@ -1,0 +1,73 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "coast",
+    "description": "What: On coast's deep sea the aircraft carrier (CVN-65, type 139) is ordered at 2 s to sail 350 m east at 4 m/s. A UH-60 (type 404) is PARKED on her flight deck at her local (40, 10, 19.54) \u2014 placed, never flown, which is the case CE-3819 measured. Nothing orders the helicopter; it simply stands there while the ship sails out from under it. Judge: (F1) the helicopter is aboard the carrier at the end; (F2) it is still within 1 m of its deck spot at the end; (F3) the carrier has sailed more than 250 m; (F4) the helicopter has been CARRIED \u2014 its world x is past 1500 m, where the defect left it at 1290. (R1) it is never below the deck and never in the sea. Fail: the helicopter left behind hanging in the air at its old world point \u2014 the defect of CE-3819. CE-14006. NOTE: the helicopter declares SimVelocity explicitly \u2014 AirMotionSystem's query requires it (WithOwned<SimTransform>().With<SimVelocity>()), so an air body without one is never stepped and never marked Aboard (CE-14018)."
+  },
+  "entities": {
+    "c1303818-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          1250.0,
+          220.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 139
+      },
+      "EntityInfo": {
+        "Name": "Carrier",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 60000,
+        "Max": 60000
+      }
+    },
+    "c1314006-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          1290.0,
+          230.0,
+          19.54
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 404
+      },
+      "EntityInfo": {
+        "Name": "Helo",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 2000,
+        "Max": 2000
+      },
+      "SimVelocity": {
+        "Linear": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  }
+}

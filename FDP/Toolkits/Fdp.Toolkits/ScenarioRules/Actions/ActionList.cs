@@ -93,8 +93,14 @@ namespace Fdp.Toolkit.ScenarioRules.Actions
                     if (runner != null && !runner.TakesArgsRef)
                         throw new ActionListException(i, act, $"'{act}' takes no nested \"params\" (its params have no int ArgsRef)");
                 }
-                if (args.Any(kv => string.Equals(kv.Key, "ArgsRef", StringComparison.OrdinalIgnoreCase)))
-                    throw new ActionListException(i, act, "a step gives either \"params\" or an ArgsRef, not both");
+                string? refKey = args.Select(kv => kv.Key).FirstOrDefault(k => string.Equals(k, "ArgsRef", StringComparison.OrdinalIgnoreCase));
+                // ⭐ CE-6612 (ui) — an ArgsRef of -1 is the params struct's own "none" (what a form writes by default): beside "params" it names nothing, so it is dropped,
+                //   not a conflict (⛔ a scenario saved with one was REFUSED at load). A real item index (>= 0) beside "params" is still ambiguous ⇒ refused.
+                if (refKey != null)
+                {
+                    if (args[refKey] is JsonValue rv && rv.TryGetValue<int>(out int r) && r < 0) args.Remove(refKey);
+                    else throw new ActionListException(i, act, "a step gives either \"params\" or an ArgsRef, not both");
+                }
                 var value = args[key];
                 string text = value is JsonValue jv && jv.TryGetValue<string>(out var str) ? str : value?.ToJsonString() ?? "{}";
                 args.Remove(key);

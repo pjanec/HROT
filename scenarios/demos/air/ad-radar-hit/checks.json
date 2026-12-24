@@ -1,0 +1,71 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - a hit on a radar SAM's radar silences it (CE-3833, hit-location section 20). R-3130: (R) realism rows strict, (F) feature rows.",
+ "runFor": 60,
+ "golden": false,
+ "do": [
+  {
+   "name": "the radar is hit (part 8 to level 120; Levels is a byte array, written as base64)",
+   "at": 4,
+   "set": {
+    "who": "Radar SAM",
+    "component": "PartDamage",
+    "patch": {
+     "Levels": "AAAAAAAAAAB4AAAAAAAAAA=="
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the Apache is warned by the radar before the hit",
+   "on": "field",
+   "who": "Apache",
+   "path": "RadarWarning.Level",
+   "op": "in",
+   "value": [
+    "Searched",
+    "Tracked",
+    1,
+    2
+   ],
+   "before": 4
+  },
+  {
+   "name": "(F2) the Apache's warning clears after the hit - the SAM lost its track",
+   "on": "field",
+   "who": "Apache",
+   "path": "RadarWarning.Level",
+   "op": "in",
+   "value": [
+    "None",
+    0
+   ],
+   "after": 4,
+   "before": 12
+  },
+  {
+   "name": "(R1) the Apache is never warned by the SAM again while the radar is out",
+   "never": {
+    "on": "field",
+    "who": "Apache",
+    "path": "RadarWarning.Level",
+    "op": "in",
+    "value": [
+     "Searched",
+     "Tracked",
+     1,
+     2
+    ]
+   },
+   "after": 12
+  },
+  {
+   "name": "(R2) the SAM fires no missile after the hit",
+   "never": {
+    "on": "shot",
+    "by": "Radar SAM"
+   },
+   "after": 5
+  }
+ ]
+}

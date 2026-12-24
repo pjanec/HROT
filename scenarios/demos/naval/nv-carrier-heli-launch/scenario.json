@@ -1,0 +1,73 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "coast",
+    "description": "What: the carrier is ordered at 2 s to sail 350 m east at 4 m/s with a UH-60 (404) PARKED on her flight deck at her local (40, 10). At 20 s, while she is under way, the helicopter is given an AirPlatformMove (the AIRCRAFT's move \u2014 MoveToLocation is the ground one and flies an aircraft into the sea, CE-14020) to a point 570 m north. Judge: (F1) it is airborne at the end; (F2) it is more than 100 m up; (F3) it is no longer aboard her once it has gone. (R1) it never goes below her deck on the way up. Fail: it never climbs \u2014 the take-off measuring hover height from the SEA, which is BELOW the deck it stands on, so Position.Z < top is already false (CE-14004); or it stays marked aboard while flying. CE-14004."
+  },
+  "entities": {
+    "c1303818-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          1250.0,
+          220.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 139
+      },
+      "EntityInfo": {
+        "Name": "Carrier",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 60000,
+        "Max": 60000
+      }
+    },
+    "c1314004-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          1290.0,
+          230.0,
+          19.54
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 404
+      },
+      "EntityInfo": {
+        "Name": "Helo",
+        "ForceId": "Friend"
+      },
+      "SimVelocity": {
+        "Linear": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "Health": {
+        "Current": 2000,
+        "Max": 2000
+      }
+    }
+  }
+}

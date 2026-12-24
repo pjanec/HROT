@@ -469,6 +469,17 @@ fit clears the set) on both the full rebuild and the incremental (moving) path. 
 
 ⭐ **Off the grids (`2026-10-20`, [Q95](blueprints/Architect_Question_95_Sound_Signatures_And_Lossless_Hearing.md) B2, approved):** a unit standing outside the fitted grids — a battery 20 km off the high-resolution terrain — **is HEARD, not seen, and does not collide.** Its loud sounds reach every listener by distance alone (the ring, [Sensing §8.3](DESIGN_Thermal_And_Acoustic_Sensing.md)); vision and collision walk the grids and never find it (`LocalGridBuilderSystem` warns *"outside the perception grid"*). Off-terrain units are guns that do not move; a unit that must be SEEN far away (an aircraft at 6 km) is another question.
 
+## 4.5 ⭐⭐ `CE-6614` (R-4438) — **the ground mesh is CUT AT THE WATER'S EDGE, never dropped by a wet cell centre** *(drone, `2026-12-24`)*
+
+⛔ **Was:** `AddGroundCell` kept or dropped a WHOLE cell by whether its CENTRE lay in a water polygon (water sat in `GroundBins._cutPolys`). ⇒ up to half a cell of dry bank was lost, and up to half a cell of ground was laid OVER the water.
+⭐ **Now:** a water area is simply **one more volume the CE-3599 clip cuts by**, with no floor and no ceiling (`NoFloorZ`/`NoCeilingZ`), so `SubtractBand` removes exactly the wet part of each triangle and keeps the dry remainder. ⛔ **No second mechanism** (ruling 9): water left `_cutPolys` in the same change, so there is ONE rule, not two. ⚠ These volumes are LOCAL to the mesh build and never enter `world.Buried` — a `BuriedVolume` there means *"the earth does not count here"* (`TerrainWorld.InEarth`), which would read a river as air underground.
+
+📐 **Cost, measured `2026-12-24`:** every shipped world carries at most ONE water surface, so `CutsCell`'s linear scan costs ~1 comparison per cell. If a world ever carries many, bin them as `_cutPolys` are (CE-4363).
+📐 **Magnitude, measured the same day:** every shipped height grid is **1.00 m** (`basic-desert`, `city-battle`, `air-range`, `highway-rest`, `village-street` — from their `.heights` headers), and a terrain with no grid uses `DefaultCellSize` = `max(2, size/256)` (test-town: 2 m). ⇒ the old centre rule erred by **≤ 0.5–1 m**. ⛔ **This corrects the "basic-desert 10 m" figure** quoted in CE-6614's row and its handoff.
+
+⭐ Rail: `TerrainWorldTests.Mesh_ACellTheShorelineCrosses_KeepsExactlyItsDryPart` (both directions, red-proved 2/0). ⚠ `GroundBinsEqualityTests` CE-4363 was reworked in the same change: its oracle restated the old centre rule and it paired triangles two at a time, which drifts at the first clipped cell; it now measures ground AREA per cell and classifies cells all-dry / all-wet / shoreline-crossed.
+⚠ **The band it must meet is backend's** — §1b of [DESIGN_Swimmers_On_The_Navmesh](designs/naval/DESIGN_Swimmers_On_The_Navmesh.md).
+
 ## 5. MODULE RELATIONSHIPS — who loads, who registers, who ticks
 
 ```mermaid

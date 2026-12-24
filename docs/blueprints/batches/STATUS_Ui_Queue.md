@@ -10,6 +10,12 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
+🔨 **IN PROGRESS `2026-12-24`** — the coordinator's three-item steer (23:52):
+① CE-6605 (R-4437) BUILT NOT DONE `e200528e` `067dc226`: front-trench-move 5/5; front-trench-exit / -occupy red identically at a base without it; T9 F1 headless still jams at the trench → tunnel steps (open in the row) ·
+② CE-6590 narrowed `69745df8` `d462630d` (cause open) · CE-6592 ⑤ `7de9ed97`, ⑨ `808b446f`, ⑩⑪ `6636b0b3`; CE-6602 `808b446f`; CE-6604 `e6b6fde6`; CE-6606 `067dc226` ·
+③ T13 Bridging (CE-13177) 🔨 — gaps found and FIXED: CE-6607 New-from-recipe kept the recipe's name + saved empty `71138c71` `d138a4c9` · CE-6608 the condition "has finished its orders" `d06c04c1` · CE-6609 an Order step's own settings `a75a7dd2` · CE-6610 a long river closed as a triangle `0dbf5a7f` · CE-6612 that scenario refused at load `a9a7957b` · CE-6613 a rule named by its title for checks `b8e7e14c`; OPEN: CE-6611 (a drawn area cannot be picked on the map), CE-6614 (men walk into a drawn river — DECIDED R-4438 option A, built by the DRONE lane; R1 re-run on its note). Key `tut-13-bridging` 4/5 `3eeadb51` (R1 realism red on CE-6614). Now: the floating half's model `bl-floating-bridge` is red 6/7 (Tank 2) — CE-6615 BISECTED: terrain's CE-5078 vehicle STOP (`605ce13cf`) — Tank 2 used to drive THROUGH Tank 1; NOTE to terrain, ui does not fix it; the floating half waits on their note.
+④ T14 Buildings that break (CE-13179) ✅ — keys `tut-14-buildings-that-break` 9/9 (window + breach) and `tut-14b-tank-through-garage` 4/4 (garage); gap found and FIXED: CE-6616 weapon systems could not be added in Add Entity (`29c88b94b`); P3s in the takes doc. Next per handoff: R7 T17 Moving rooms (not yet dispatched to ui). Also open: T13 R1 re-probe (CE-6614 premise retracted), backend's radar-dome request (low).
+
 ✅ **DONE `2026-12-23`** — ship's [NOTE](NOTE_Ship_To_Ui_Window_Rows_Fail_By_Construction.md): CE-6542 `31596a3980` (`gw-shoot-the-window` 5/5 headless + windowed); CE-6584 filed. Idle — waiting for a handoff.
 
 ⏳ **`2026-12-22`** — [HANDOFF heavy drop](HANDOFF_Coordinator_To_UI_Heavy_Drop.md) CE-13166 (the cargo canopies in `DescentDraw`): mockup `ed07ff1f9f`; the editor half BUILT `d146ca6922` ([NOTE → unreal-ig](NOTE_Ui_To_UnrealIg_Cargo_Canopies.md)); the scenario waits on aero's CE-13163 (`AirDrop`). Idle — waiting for a handoff.

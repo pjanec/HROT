@@ -71,10 +71,15 @@ namespace Hrot.Map.Common
         public const long Boat_Cb90 = 125;
         public const long Boat_LandingCraft = 126;
         public const long Boat_Speed = 127;
-        /// <summary>⭐ <c>CE-13118</c> (docs/designs/naval/DESIGN_Small_Boat_Raids.md SR-2) — the ASSAULT RHIB: an ~11 m rigid-hull inflatable insertion craft, a coxswain, a bow
+        /// <summary>⭐ <c>CE-13118</c> (docs/designs/naval/DESIGN_Small_Boat_Raids.md SR-2) — the ASSAULT RHIB: the US Navy 7 m rigid-hull inflatable (7.87 m over all, CE-13178; was an 11 m design value), a coxswain, a bow
         /// 7.62 mm MG station on its gunner's seat (<see cref="WeaponSystem_PintleMg"/>) and 9 troop seats (one squad). ⛔ A permanent wire value (131 measured free on every origin
         /// branch, 2026-12-22).</summary>
         public const long Boat_AssaultRhib = 131;
+        /// <summary>⭐ <c>CE-13178</c> (NOTE_UnrealIg_To_Backend_Small_Boats) — three small inflatables, unarmed: the 4.9 m RESCUE inflatable (8 places), the 4.0 m combat
+        /// rubber raiding craft (CRRC, 8) and the 4.7 m fast RIB (7). ⛔ Permanent wire values.</summary>
+        public const long Boat_RescueInflatable = 140;
+        public const long Boat_Crrc = 141;
+        public const long Boat_FastRib = 142;
         // ⭐ CE-3816 (NOTE_UnrealIg_To_Backend_New_Vehicle_Models) — the ten vehicles unreal-ig has models for (ground 133 … 138, air 415 … 418; permanent wire values).
         public const long Tank_Leopard2 = 133;
         public const long Tank_T62A = 134;

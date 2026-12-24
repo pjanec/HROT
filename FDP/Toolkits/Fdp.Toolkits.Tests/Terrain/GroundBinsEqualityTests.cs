@@ -24,9 +24,26 @@ namespace Fdp.Toolkit.Terrain.Tests
 
         private static bool InBox(Vector2 p, Vector2 min, Vector2 max) => p.X >= min.X && p.X <= max.X && p.Y >= min.Y && p.Y <= max.Y;
 
+        /// <summary>⭐ CE-6614 — a SOLID over the cell's centre still drops the whole cell. ⛔ Water no longer does: it CUTS at its edge, so a wet cell is
+        /// classified by <see cref="Wetness"/> below, not by this.</summary>
         private static bool PlainExcluded(TerrainWorld w, Vector2 p)
-            => w.Prisms.Any(pr => pr.Panel < 0 && InBox(p, pr.Min, pr.Max) && PolygonMath.Contains(pr.Footprint, p))
-               || w.Surfaces.Any(s => s.Type == TerrainSurfaceType.Water && InBox(p, s.Min, s.Max) && PolygonMath.Contains(s.Polygon, p));
+            => w.Prisms.Any(pr => pr.Panel < 0 && InBox(p, pr.Min, pr.Max) && PolygonMath.Contains(pr.Footprint, p));
+
+        private static bool InWater(TerrainWorld w, Vector2 p)
+            => w.Surfaces.Any(s => s.Type == TerrainSurfaceType.Water && InBox(p, s.Min, s.Max) && PolygonMath.Contains(s.Polygon, p));
+
+        /// <summary>⭐ CE-6614 — is the cell (x0,y0)–(x1,y1) all dry, all wet, or CROSSED by a shoreline? Crossed cells are the water cut's own business
+        /// (<c>TerrainWorldTests.Mesh_ACellTheShorelineCrosses_KeepsExactlyItsDryPart</c>) and are skipped here; this rail is about the BINNING.</summary>
+        private enum ShoreCell { AllDry, AllWet, Crossed }
+        private static ShoreCell Wetness(TerrainWorld w, float x0, float y0, float x1, float y1)
+        {
+            bool anyNear = w.Surfaces.Any(s => s.Type == TerrainSurfaceType.Water && x1 > s.Min.X && x0 < s.Max.X && y1 > s.Min.Y && y0 < s.Max.Y);
+            if (!anyNear) return ShoreCell.AllDry;                                  // no water polygon's box even touches the cell
+            int inside = 0;
+            foreach (var p in new[] { new Vector2(x0, y0), new Vector2(x1, y0), new Vector2(x1, y1), new Vector2(x0, y1), new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f) })
+                if (InWater(w, p)) inside++;
+            return inside == 5 ? ShoreCell.AllWet : ShoreCell.Crossed;                    // all five wet ⇒ wet; anything else near water ⇒ crossed (conservative)
+        }
 
         private static bool PlainForest(TerrainWorld w, Vector2 p)
             => w.Surfaces.Any(s => s.Type == TerrainSurfaceType.Forest && InBox(p, s.Min, s.Max) && PolygonMath.Contains(s.Polygon, p));
@@ -41,43 +58,73 @@ namespace Fdp.Toolkit.Terrain.Tests
             var w = Load(terrain);
             TerrainWorldMesh.Build(w, out var v, out var idx, out var tags);
 
-            // the mesh's ground quads by their centre → forest or not (a quad's triangles are (b, b+1, b+2) and (b, b+2, b+3): b and b+2 are opposite corners)
-            var built = new Dictionary<(int, int), bool>();
-            for (int t = 0; t < tags.Length; t += 2)
-            {
-                if (tags[t].Kind != TerrainTriangleKind.Ground) continue;
-                var a = v[idx[t * 3]]; var c = v[idx[t * 3 + 2]];
-                var centre = new Vector2((a.X + c.X) * 0.5f, (a.Y + c.Y) * 0.5f);
-                built[Key(centre)] = tags[t].Material == TerrainWorldMesh.ForestMaterial;
-            }
-            Assert.NotEmpty(built);
-
             // the reference: the same cells (TerrainWorldMesh.GroundLayout, re-stated), each kept unless the plain scan cuts its centre
-            float cell = w.Grid()?.CellSize ?? DefaultCell(w, built.Count);
+            float cell = w.Grid()?.CellSize ?? TerrainWorldMesh.DefaultCellSize(w);
             var min = w.BoundsMin; var max = w.BoundsMax;
             if (w.Grid() is { } g)
                 min = new Vector2(System.MathF.Floor((min.X - g.Origin.X) / cell) * cell + g.Origin.X,
                                   System.MathF.Floor((min.Y - g.Origin.Y) / cell) * cell + g.Origin.Y);
             int nx = System.Math.Max(1, (int)System.MathF.Ceiling((max.X - min.X) / cell));
             int ny = System.Math.Max(1, (int)System.MathF.Ceiling((max.Y - min.Y) / cell));
-            int expected = 0;
+            _cellMin = min; _cellSize = cell;
+            // ⭐ CE-6614 — the mesh's ground by CELL, as AREA and material: a cell the water cuts no longer emits exactly two quad triangles, so pairing
+            //   tags two at a time (what this rail did) would drift from the cell grid at the first clipped cell.
+            var area = new Dictionary<(int, int), double>();
+            var forest = new Dictionary<(int, int), bool>();
+            for (int t = 0; t * 3 + 2 < idx.Length; t++)
+            {
+                if (tags[t].Kind != TerrainTriangleKind.Ground) continue;
+                var a = v[idx[t * 3]]; var b = v[idx[t * 3 + 1]]; var c = v[idx[t * 3 + 2]];
+                var centroid = new Vector2((a.X + b.X + c.X) / 3f, (a.Y + b.Y + c.Y) / 3f);
+                var k = Cell(centroid);
+                area[k] = (area.TryGetValue(k, out double had) ? had : 0) + 0.5 * Math.Abs((b.X - a.X) * (c.Y - a.Y) - (c.X - a.X) * (b.Y - a.Y));
+                forest[k] = tags[t].Material == TerrainWorldMesh.ForestMaterial;
+            }
+            Assert.NotEmpty(area);
+
+            int expected = 0, crossed = 0;
             for (int iy = 0; iy < ny; iy++)
                 for (int ix = 0; ix < nx; ix++)
                 {
                     float x0 = min.X + ix * cell, y0 = min.Y + iy * cell;
-                    var p = new Vector2((x0 + System.MathF.Min(x0 + cell, max.X)) * 0.5f, (y0 + System.MathF.Min(y0 + cell, max.Y)) * 0.5f);
-                    if (PlainExcluded(w, p)) continue;
+                    float x1 = System.MathF.Min(x0 + cell, max.X), y1 = System.MathF.Min(y0 + cell, max.Y);
+                    var p = new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f);
+                    var k = (ix, iy);
+                    double built = area.TryGetValue(k, out double got) ? got : 0;
+                    if (PlainExcluded(w, p)) { Assert.True(built < 1e-6, $"{terrain}: a solid covers the cell at {p}, the mesh still has ground there"); continue; }
+                    switch (Wetness(w, x0, y0, x1, y1))
+                    {
+                        case ShoreCell.Crossed: crossed++; continue;                                        // the water cut's own rail covers these
+                        case ShoreCell.AllWet:
+                            Assert.True(built < 1e-6, $"{terrain}: the cell at {p} is entirely under water, the mesh still has ground there");
+                            continue;
+                    }
                     expected++;
-                    Assert.True(built.TryGetValue(Key(p), out bool f), $"{terrain}: the plain scan keeps the cell at {p}, the mesh has no quad there");
-                    Assert.Equal(PlainForest(w, p), f);
+                    Assert.True(built > 1e-6, $"{terrain}: the plain scan keeps the cell at {p}, the mesh has no ground there");
+                    Assert.True(Math.Abs(built - (x1 - x0) * (y1 - y0)) < 1e-3 * cell * cell, $"{terrain}: the dry cell at {p} is not whole ({built:0.###} of {(x1 - x0) * (y1 - y0):0.###} m²)");
+                    Assert.Equal(PlainForest(w, p), forest[k]);
                 }
-            Assert.Equal(expected, built.Count);
+            Assert.True(expected > 0, $"{terrain}: no dry cell compared");
+            Assert.Equal(expected, area.Count - crossedBuilt(area, w, min, cell, nx, ny));
         }
 
         // no height grid: the mesh's own default cell — read back from the quads (every full cell is cell x cell)
         private static float DefaultCell(TerrainWorld w, int _) => TerrainWorldMesh.DefaultCellSize(w);
 
-        private static (int, int) Key(Vector2 p) => ((int)System.MathF.Round(p.X * 100f), (int)System.MathF.Round(p.Y * 100f));
+        private static Vector2 _cellMin; private static float _cellSize;
+        private static (int, int) Cell(Vector2 p) => ((int)System.MathF.Floor((p.X - _cellMin.X) / _cellSize), (int)System.MathF.Floor((p.Y - _cellMin.Y) / _cellSize));
+
+        /// <summary>⭐ CE-6614 — how many of the mesh's cells are ones a shoreline CROSSES (counted so the total still balances).</summary>
+        private static int crossedBuilt(Dictionary<(int, int), double> area, TerrainWorld w, Vector2 min, float cell, int nx, int ny)
+        {
+            int n = 0;
+            foreach (var k in area.Keys)
+            {
+                float x0 = min.X + k.Item1 * cell, y0 = min.Y + k.Item2 * cell;
+                if (Wetness(w, x0, y0, x0 + cell, y0 + cell) == ShoreCell.Crossed) n++;
+            }
+            return n;
+        }
 
 
         // ── ⭐⭐ CE-3599 (underground stage A7; DESIGN_Buried_Buildings_And_Moving_Rooms §4) — the ground cut by a buried volume: CLIPPED, never dropped, in the ONE soup ────────

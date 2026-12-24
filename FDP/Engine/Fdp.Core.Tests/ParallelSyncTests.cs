@@ -12,21 +12,21 @@ namespace Fdp.Core.Tests;
 [Collection("FdpWorkerPool")]
 public sealed class ParallelSyncTests
 {
-    [ComponentId(320)] private struct A { public int V; }
-    [ComponentId(321)] private struct B { public long V; public float W; }
-    [ComponentId(322)] private struct C { public double V; }
+    // ⭐ CE-16024 — PRODUCTION components (SimTransform / SimVelocity / EpisodeTag), not fixtures:
+    //   a bare `new EntityRepository()`, no systems, and this test needs three DISTINCT types whose
+    //   per-entity values it can write and read back (DESIGN_Tests_Use_Production_Components §4a).
 
     private static EntityRepository World(out Entity[] es)
     {
         var w = new EntityRepository();
-        w.RegisterComponent<A>(); w.RegisterComponent<B>(); w.RegisterComponent<C>();
+        w.RegisterComponent<SimTransform>(); w.RegisterComponent<SimVelocity>(); w.RegisterComponent<EpisodeTag>();
         es = new Entity[3000];
         for (int i = 0; i < es.Length; i++)
         {
             es[i] = w.CreateEntity();
-            w.AddComponent(es[i], new A { V = i });
-            if (i % 2 == 0) w.AddComponent(es[i], new B { V = i * 7, W = i });
-            if (i % 3 == 0) w.AddComponent(es[i], new C { V = i * 0.5 });
+            w.AddComponent(es[i], new SimTransform { Position = new WorldPoint(i, 0f, 0f) });
+            if (i % 2 == 0) w.AddComponent(es[i], new SimVelocity { Linear = new System.Numerics.Vector3(i * 7, i, 0f) });
+            if (i % 3 == 0) w.AddComponent(es[i], new EpisodeTag());
         }
         return w;
     }
@@ -36,11 +36,11 @@ public sealed class ParallelSyncTests
         var sb = new System.Text.StringBuilder();
         foreach (var e in es)
         {
-            sb.Append(r.HasComponent<A>(e) ? r.GetComponentRO<A>(e).V : -1).Append(',');
-            sb.Append(r.HasComponent<B>(e) ? r.GetComponentRO<B>(e).V : -1).Append(',');
-            sb.Append(r.HasComponent<C>(e) ? r.GetComponentRO<C>(e).V : -1).Append(';');
+            sb.Append(r.HasComponent<SimTransform>(e) ? (long)r.GetComponentRO<SimTransform>(e).Position.X : -1).Append(',');
+            sb.Append(r.HasComponent<SimVelocity>(e) ? (long)r.GetComponentRO<SimVelocity>(e).Linear.X : -1).Append(',');
+            sb.Append(r.HasComponent<EpisodeTag>(e) ? 1 : -1).Append(';');
         }
-        foreach (var t in new[] { r.GetComponentTable<A>(), (IComponentTable)r.GetComponentTable<B>(), r.GetComponentTable<C>() })
+        foreach (var t in new[] { (IComponentTable)r.GetComponentTable<SimTransform>(), r.GetComponentTable<SimVelocity>(), r.GetComponentTable<EpisodeTag>() })
             sb.Append(t.GetVersionForEntity(0)).Append('/').Append(t.GetVersionForEntity(2999)).Append(' ');
         return sb.ToString();
     }
@@ -60,8 +60,8 @@ public sealed class ParallelSyncTests
                 for (int f = 0; f < 4; f++)
                 {
                     live.Tick();
-                    for (int i = f; i < es.Length; i += 5) live.GetComponentRW<A>(es[i]).V += f + 1;
-                    if (f == 2) for (int i = 0; i < es.Length; i += 4) if (live.HasComponent<B>(es[i])) live.GetComponentRW<B>(es[i]).W = -f;
+                    for (int i = f; i < es.Length; i += 5) live.GetComponentRW<SimTransform>(es[i]).Position.X += f + 1;
+                    if (f == 2) for (int i = 0; i < es.Length; i += 4) if (live.HasComponent<SimVelocity>(es[i])) live.GetComponentRW<SimVelocity>(es[i]).Linear.Y = -f;
                     EntityRepository.ParallelSync = false; serial.SyncFrom(live);
                     EntityRepository.ParallelSync = true; parallel.SyncFrom(live);
                     Assert.Equal(Dump(serial, es), Dump(parallel, es));

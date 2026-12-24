@@ -76,7 +76,7 @@ namespace Fdp.Toolkit.Motion
             if (OnGear(ref f)) { SetAirborne(ref f, 1); Report(ref f, intent, NavigationResult.InProgress, NavigationPhase.TakingOff, 0f); }
             if (Status(f).IntentId == intent.IntentId && Status(f).Phase == NavigationPhase.TakingOff)
             {
-                float top = f.Ground(f.Transform.Position.X, f.Transform.Position.Y) + p.HoverHeightM;
+                float top = f.Surface(f.Transform.Position.X, f.Transform.Position.Y, f.Transform.Position.Z) + p.HoverHeightM;   // ⭐ CE-14004 — off a DECK, it climbs from the deck
                 if (f.Transform.Position.Z < top - 0.05f)
                 {
                     float vzUp = MathF.Min(p.ClimbMps, (top - f.Transform.Position.Z) / MathF.Max(dt, 1e-4f));
@@ -98,14 +98,14 @@ namespace Fdp.Toolkit.Motion
             if (!strike)
             {
                 var dest = intent.FinalDestination;
-                float groundAtDest = f.Ground(dest.X, dest.Y);
+                float groundAtDest = f.Surface(dest.X, dest.Y, dest.Z);   // ⭐ CE-14004 — a point on a carrier's deck is a LANDING, not a hover 20 m up
                 var flatTo = new Vector2(to.X, to.Y);
                 if (dest.Z <= groundAtDest + LandOnPointM && flatTo.Length() <= arrive)
                 {
                     var geo = Geometry(f);
                     float yawNow = YawOf(f.Transform.Rotation);
                     var pose = geo != null ? RestOn(ref f, geo, yawNow)
-                                           : new RestingPose(f.Ground(f.Transform.Position.X, f.Transform.Position.Y), (Fdp.Core.Angle)(0f), (Fdp.Core.Angle)(0f));
+                                           : new RestingPose(f.Surface(f.Transform.Position.X, f.Transform.Position.Y, f.Transform.Position.Z), (Fdp.Core.Angle)(0f), (Fdp.Core.Angle)(0f));   // ⭐ CE-14004
                     float down = MathF.Min(LandingMps, p.ClimbMps);
                     Fly(ref f, yawNow, new Vector3(0f, 0f, -MathF.Min(down, MathF.Max(0f, f.Transform.Position.Z - pose.Z) / MathF.Max(dt, 1e-4f))), dt);
                     if (f.Transform.Position.Z <= pose.Z + 1e-3f)
@@ -422,7 +422,7 @@ namespace Fdp.Toolkit.Motion
                 case AirStage.Landing:
                 {
                     var geo = Geometry(f);
-                    var pose = geo != null ? RestOn(ref f, geo, yaw) : new RestingPose(f.Ground(f.Transform.Position.X, f.Transform.Position.Y), (Fdp.Core.Angle)(0f), (Fdp.Core.Angle)(0f));
+                    var pose = geo != null ? RestOn(ref f, geo, yaw) : new RestingPose(f.Surface(f.Transform.Position.X, f.Transform.Position.Y, f.Transform.Position.Z), (Fdp.Core.Angle)(0f), (Fdp.Core.Angle)(0f));   // ⭐ CE-14004
                     Level(ref fol, dt);
                     float down = MathF.Min(LandingMps, p.ClimbMps);
                     Fly(ref f, yaw, new Vector3(0f, 0f, -MathF.Min(down, MathF.Max(0f, f.Transform.Position.Z - pose.Z) / MathF.Max(dt, 1e-4f))), dt, fol);
@@ -568,8 +568,9 @@ namespace Fdp.Toolkit.Motion
         private static RestingPose RestOn(ref MotionFrame f, BodyGeometryDto geometry, float yaw)
         {
             var terrain = f.Terrain;
+            float hint = f.Transform.Position.Z;   // ⭐ CE-14004 — every contact point of one airframe rests on the SAME deck it is over
             return BodyGeometry.RestingPose(geometry, new Vector2(f.Transform.Position.X, f.Transform.Position.Y), yaw,
-                (x, y) => terrain?.GroundHeightAt(x, y) ?? 0f);
+                (x, y) => terrain?.SurfaceZ(x, y, hint) ?? 0f);
         }
 
         // ── shared ────────────────────────────────────────────────────────────────────────────────────────────────────────────

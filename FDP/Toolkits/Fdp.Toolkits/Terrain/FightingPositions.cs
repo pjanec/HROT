@@ -159,6 +159,37 @@ namespace Fdp.Toolkit.Terrain
             return true;
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-6604</c> (ui; found walking tutorial T9; 📄 docs/DESIGN_Add_Entity_Picker.md §2k K-7) — the bays a unit PLACED IN A TRENCH fills, nearest <paramref name="at"/> first: of
+        /// <paramref name="all"/> (THE one derivation, <see cref="Of"/>), each within <paramref name="maxDistance"/> m and facing the bank the unit faces (<paramref name="facing"/>,
+        /// the unit's forward: <c>LipFacing · facing &gt; 0</c>), at most <paramref name="count"/>, appended to <paramref name="into"/> in order. A unit facing ALONG the trench
+        /// (neither bank ahead) takes one bank, the one left of its facing. Cold (a placement): a selection sort over the candidates.
+        /// </summary>
+        public static int NearestFacing(IReadOnlyList<FightingPosition> all, Vector2 at, Vector2 facing, float maxDistance, int count, List<FightingPosition> into)
+        {
+            var left = new Vector2(-facing.Y, facing.X);
+            var pool = new List<FightingPosition>();
+            for (int i = 0; i < all.Count; i++)
+            {
+                var p = all[i];
+                if (p.Kind != FightingPositionKind.Trench || Vector2.Distance(new Vector2(p.At.X, p.At.Y), at) > maxDistance) continue;
+                float dot = Vector2.Dot(p.LipFacing, facing);
+                if (dot > 0.1f || (MathF.Abs(dot) <= 0.1f && Vector2.Dot(p.LipFacing, left) > 0f)) pool.Add(p);
+            }
+            int added = 0;
+            while (added < count && pool.Count > 0)
+            {
+                int best = 0; float bestD = float.MaxValue;
+                for (int i = 0; i < pool.Count; i++)
+                {
+                    float d = Vector2.DistanceSquared(new Vector2(pool[i].At.X, pool[i].At.Y), at);
+                    if (d < bestD) { bestD = d; best = i; }
+                }
+                into.Add(pool[best]); pool.RemoveAt(best); added++;
+            }
+            return added;
+        }
+
         /// <summary>⭐ VT-14 — how far inside the boards' edge the rescue puts a man (m): clear of the edge he stepped off.</summary>
         public const float BoardRescueMarginM = 0.15f;
 

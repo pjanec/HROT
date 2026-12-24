@@ -121,4 +121,145 @@ public sealed class EntityAuthoringPackTests : IDisposable
 
         Assert.Same(shell, mi.EntityAuthoring!.Pickers);
     }
+
+    /// <summary>
+    /// ⭐⭐ CE-18000 (docs/DESIGN_Simulated_User_Input.md §7.2a) — an OPEN picker is ADDRESSABLE BY NAME, because the ONE picker factory
+    /// registers it as a window-name source. 📌 Found walking tutorial T8a: <c>focus {"window":"New Scenario"}</c> 404'd for five frames
+    /// while the picker was open as <c>New Scenario##picker</c>, and the suffix could only be learnt by reading engine source.
+    /// 🔴 Red-proof (compiles): drop the <c>AddWindowNameSource</c> call from <c>EntityAuthoring.CreatePickers</c> ⇒ the open picker's name
+    /// is absent and this rail fails — which is the whole gap.
+    /// </summary>
+    [Fact]
+    public void CE18000_AnOpenPicker_IsNamedAmongTheAddressableWindows_ByConstruction()
+    {
+        Fdp.Presentation.Raylib.ImGuiElements.ClearWindowNameSources();
+        try
+        {
+            var pickers = EntityAuthoring.CreatePickers();
+
+            // ⛔ closed: the factory's source must report NOTHING, never a stale name
+            Assert.DoesNotContain(Fdp.Presentation.Raylib.ImGuiElements.AddressableWindows(), w => w.Name.Contains("##picker"));
+
+            pickers.OpenPicker(new NodeEditor.UI.Picker.PickerRequest
+            {
+                ContextKey = "ce18000.test",
+                Title = "New Scenario",
+                ItemsProvider = () => System.Array.Empty<NodeEditor.UI.Picker.PickerEntry>(),
+            }, _ => { });
+
+            var names = Fdp.Presentation.Raylib.ImGuiElements.AddressableWindows();
+
+            Assert.Contains(names, w => w.Name == "New Scenario##picker");   // ⭐ the exact name /ui/imgui/* needs
+            Assert.Contains(names, w => w.Source == "asset picker");         // ⭐ and it says where it came from
+        }
+        finally { Fdp.Presentation.Raylib.ImGuiElements.ClearWindowNameSources(); }
+    }
+
+    /// <summary>
+    /// ⭐⭐ CE-18005 / CE-18006 (§7.2a) — the ONE save-as factory names the dialog AND publishes its state, so a refused confirm says why.
+    /// 🔴 Red-proof (compiles): drop the <c>FrameObserver =</c> line from <c>SaveAsBrowsers.Create</c> ⇒ the closed model is never
+    /// published and this rail fails.
+    /// </summary>
+    [Fact]
+    public void CE18006_TheSaveAsDialog_PublishesItsState_IncludingWhyAConfirmWouldBeRefused()
+    {
+        bool capture = Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.CaptureEnabled;
+        Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.CaptureEnabled = true;
+        Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.ClearCaptured();
+        Fdp.Presentation.Raylib.ImGuiElements.ClearWindowNameSources();
+        try
+        {
+            var dialog = SaveAsBrowsers.Create();
+            Assert.NotNull(dialog.FrameObserver);                       // ⭐ wired by the one factory
+
+            SaveAsDialogPanel.Publish(dialog);                          // closed
+            var closed = Assert.IsType<SaveAsDialogPanelViewModel>(
+                Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.TryGet(SaveAsDialogPanel.PanelIdLiteral));
+            Assert.False(closed.IsOpen);
+            Assert.Null(closed.WindowName);
+
+            dialog.Open(new NodeEditor.UI.Dialogs.SaveAsRequest
+            {
+                Title = "New Scenario",
+                InitialName = "tut-8a-apc-dropoff",
+                ConfirmLabel = "Create",
+                GetFolderTree = () => new NodeEditor.UI.Picker.CategoryNode("", System.Array.Empty<NodeEditor.UI.Picker.CategoryNode>()),
+                // ⭐ the very case that cost the walk an hour: the name is already taken
+                NameExists = (_, _) => true,
+                ValidateName = n => n.Length == 0 ? "a name is needed" : null,
+            }, _ => { });
+            SaveAsDialogPanel.Publish(dialog);
+
+            var open = Assert.IsType<SaveAsDialogPanelViewModel>(
+                Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.TryGet(SaveAsDialogPanel.PanelIdLiteral));
+            Assert.True(open.IsOpen);
+            Assert.Equal("New Scenario" + NodeEditor.UI.Dialogs.SaveAsBrowserDialog.WindowIdSuffix, open.WindowName);
+            Assert.Equal("tut-8a-apc-dropoff", open.Name);
+            Assert.Equal("Create", open.ConfirmLabel);
+            Assert.True(open.PendingOverwrite);     // ⭐⭐ the answer to "why did Enter do nothing?"
+            Assert.True(open.IsValid);              // the name is well-formed; it is the DUPLICATE that blocks
+
+            // ⭐ and the name is addressable by a walker
+            Assert.Contains(Fdp.Presentation.Raylib.ImGuiElements.AddressableWindows(),
+                w => w.Name == "New Scenario" + NodeEditor.UI.Dialogs.SaveAsBrowserDialog.WindowIdSuffix);
+        }
+        finally
+        {
+            Fdp.Presentation.Raylib.ImGuiElements.ClearWindowNameSources();
+            Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.ClearCaptured();
+            Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.CaptureEnabled = capture;
+        }
+    }
+
+    /// <summary>
+    /// ⭐⭐ CE-18002 (§7.2a) — the ONE picker factory also wires the PANEL publisher, so every host that draws a picker publishes what it
+    /// is showing. 🔴 Red-proof (compiles): drop the <c>FrameObserver =</c> line from <c>EntityAuthoring.CreatePickers</c> ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE18002_TheOnePickerFactory_WiresThePanelPublisher_ByConstruction()
+        => Assert.NotNull(EntityAuthoring.CreatePickers().FrameObserver);
+
+    /// <summary>
+    /// ⭐⭐ CE-18002 — an OPEN picker publishes its ImGui window name and its title, so a walker reads the dialog instead of guessing.
+    /// ⚠ The ROWS come from the tree as last DRAWN, so a headless rail sees none — this asserts the identity half, which is what the
+    /// walk was blocked on; the rows are covered live (the walk's own measurement).
+    /// </summary>
+    [Fact]
+    public void CE18002_AnOpenPicker_IsPublishedAsAPanel_WithTheNameAWalkerMustAddress()
+    {
+        bool capture = Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.CaptureEnabled;
+        Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.CaptureEnabled = true;
+        Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.ClearCaptured();
+        try
+        {
+            var pickers = EntityAuthoring.CreatePickers();
+
+            // ⛔ closed first: "no picker is open" must be PUBLISHED, never silence (silence means "not instrumented")
+            AssetPickerPanel.Publish(pickers);
+            var closed = Assert.IsType<AssetPickerPanelViewModel>(
+                Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.TryGet(AssetPickerPanel.PanelIdLiteral));
+            Assert.False(closed.IsOpen);
+            Assert.Null(closed.WindowName);
+
+            pickers.OpenPicker(new NodeEditor.UI.Picker.PickerRequest
+            {
+                ContextKey = "ce18002.test",
+                Title = "New Scenario",
+                ItemsProvider = () => System.Array.Empty<NodeEditor.UI.Picker.PickerEntry>(),
+            }, _ => { });
+            AssetPickerPanel.Publish(pickers);
+
+            var open = Assert.IsType<AssetPickerPanelViewModel>(
+                Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.TryGet(AssetPickerPanel.PanelIdLiteral));
+            Assert.True(open.IsOpen);
+            Assert.Equal("New Scenario##picker", open.WindowName);   // ⭐ the addressing key, read from the UI
+            Assert.Equal("New Scenario", open.Title);
+            Assert.Equal(AssetPickerPanel.PanelKindLiteral, open.PanelKind);
+        }
+        finally
+        {
+            Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.ClearCaptured();
+            Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.CaptureEnabled = capture;
+        }
+    }
 }

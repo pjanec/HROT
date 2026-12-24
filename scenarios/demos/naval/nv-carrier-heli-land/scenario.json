@@ -1,0 +1,73 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "coast",
+    "description": "What: the carrier (CVN-65, type 139) lies STOPPED on coast's deep sea at (1250, 220). A UH-60 (404) starts 240 m west and 150 m up and at 3 s is ordered to a point ON her flight deck, world (1290, 230, 19.54) \u2014 her local (40, 10). Per SA-R10 the stationary ship is the case that must pass FIRST: a red here is a different bug from a red under way. Judge: (F1) it is aboard the carrier at the end; (F2) it is within 5 m of the ordered deck point; (F3) its model has put it down (FlightState.Airborne 0). (R1) it is never below the deck \u2014 it must land ON her, not sink through to the sea. Fail: it hovers over the deck for ever (the landing branch measuring from the sea, CE-14004), or it falls through. CE-14004."
+  },
+  "entities": {
+    "c1303818-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          1250.0,
+          220.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 139
+      },
+      "EntityInfo": {
+        "Name": "Carrier",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 60000,
+        "Max": 60000
+      }
+    },
+    "c1314004-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          1050.0,
+          230.0,
+          170.0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 404
+      },
+      "EntityInfo": {
+        "Name": "Helo",
+        "ForceId": "Friend"
+      },
+      "SimVelocity": {
+        "Linear": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "Health": {
+        "Current": 2000,
+        "Max": 2000
+      }
+    }
+  }
+}

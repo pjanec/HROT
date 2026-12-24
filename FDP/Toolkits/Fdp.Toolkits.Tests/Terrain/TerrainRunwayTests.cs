@@ -5,6 +5,7 @@ using System.Linq;
 using System.Numerics;
 using System.Text;
 using System.Text.Json.Nodes;
+using Fdp.Core;
 using Xunit;
 
 namespace Fdp.Toolkit.Terrain.Tests
@@ -17,6 +18,132 @@ namespace Fdp.Toolkit.Terrain.Tests
     {
         private readonly OverlayFixture _f = new();
         public void Dispose() => _f.Dispose();
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14008</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §3 SA-R5, §18.2) — A RUNWAY THAT BELONGS TO A MOVING BUILDING:
+        /// its thresholds are its FRAME's local ones and <see cref="TerrainRunway.Repose"/> puts them in the world. ⭐ Only the pose-dependent
+        /// members move — <c>A</c>, <c>B</c>, <c>Along</c>, <c>PadSide</c>; <c>Length</c>, <c>PadRun</c>, <c>SpotsPerPad</c> and <c>Width</c> are
+        /// invariant under a rigid frame — so every DERIVED member is correct again with no further work, which is what lets every consumer keep
+        /// taking a plain <c>TerrainRunway</c> (SA-R5).
+        /// 🔴 Red-proof: drop the <c>Along</c>/<c>PadSide</c> recompute from <c>Repose</c> ⇒ the turned ship's spots and headings stay on the old
+        /// bearing ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE14008_AFramedRunway_FollowsItsShip_AndItsInvariantsDoNot()
+        {
+            var ship = new Entity(7, 1);
+            // a 300 m deck runway down the ship's own +X, 20 m above her origin
+            var r = new TerrainRunway("deck", ship, new Vector3(-150f, 0f, 19.54f), new Vector3(150f, 0f, 19.54f), 30f);
+            float length = r.Length; int spots = r.SpotsPerPad; float padRun = r.PadRun, width = r.Width;
+            Assert.Equal(300f, length, 2);
+
+            // ── she lies at the origin, heading +X ───────────────────────────────────────────────────────────
+            r.Repose(Pose(new Vector3(1000f, 500f, 0f), 0f));
+            Near(new Vector3(850f, 500f, 19.54f), r.A);
+            Near(new Vector3(1150f, 500f, 19.54f), r.B);
+            Near(new Vector2(1f, 0f), r.Along);
+            Near(new Vector2(0f, -1f), r.PadSide);          // the pads lie RIGHT of A→B
+            var spotHeadingX = r.Heading(0);
+
+            // ── she sails 400 m east and turns 90° to port ───────────────────────────────────────────────────
+            r.Repose(Pose(new Vector3(1400f, 500f, 0f), MathF.PI / 2f));
+            Near(new Vector3(1400f, 350f, 19.54f), r.A);     // her +X now points +Y
+            Near(new Vector3(1400f, 650f, 19.54f), r.B);
+            Near(new Vector2(0f, 1f), r.Along);
+            Near(new Vector2(1f, 0f), r.PadSide);
+            Assert.NotEqual(spotHeadingX, r.Heading(0));                 // and a plane rolls on her new bearing
+
+            // ⭐ the invariants did NOT move — that is why nothing downstream has to change
+            Assert.Equal(length, r.Length, 3);
+            Assert.Equal(spots, r.SpotsPerPad);
+            Assert.Equal(padRun, r.PadRun, 3);
+            Assert.Equal(width, r.Width, 3);
+
+            // ⭐ and every DERIVED member followed her: a point 10 m along and 20 m toward the pads is where she now is
+            var at = r.At(10f, 20f);
+            Near(new Vector3(1420f, 360f, 19.54f), at);
+            Assert.True(r.OnStrip(new Vector2(1400f, 500f)));            // her centreline
+            Assert.False(r.OnStrip(new Vector2(1000f, 500f)));           // where she USED to be
+
+            // ⛔ a runway of the TERRAIN is never reposed
+            var fixedOne = new TerrainRunway("field", new Vector3(0, 0, 0), new Vector3(300f, 0f, 0f), 30f);
+            Assert.True(fixedOne.Frame.IsNull);
+            fixedOne.Repose(Pose(new Vector3(9999f, 9999f, 0f), 1f));
+            Near(new Vector3(0, 0, 0), fixedOne.A);
+        }
+
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14021</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §18.6) — A FRAMED RUNWAY OFFERS NO PAD AND NO SPOT, so
+        /// <c>FindParkingSpots</c> answers nothing for it BY CONSTRUCTION. 📐 Why: the pads are land-airfield sized (<c>PadDepth</c> 65 m from the
+        /// strip's edge, a spot <c>SpotOffset</c> 45 m out) and lie RIGHT of A→B, while the carrier's deck is 330 × 85 m — half-width 42.3 m —
+        /// with her ISLAND on that same side. An inherited pad would hang 23 m over the water and every spot would sit IN THE SEA.
+        /// ⭐ Deck parking is CE-14013's (deck spotting): a different problem with different numbers, not these pads with a smaller offset.
+        /// ⛔ A runway of the TERRAIN keeps its pads exactly as before — the point of the rail is that this changes nothing ashore.
+        /// 🔴 Red-proof: the two zeroing lines removed ⇒ the framed runway reports pads and spots ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE14021_AFramedRunway_OffersNoPadOrSpot_AndTheFieldKeepsIts()
+        {
+            var ship = new Entity(9, 1);
+            var deck = new TerrainRunway("deck", ship, new Vector3(-160f, 0f, 19.54f), new Vector3(150f, 0f, 19.54f), 30f);
+            Assert.Equal(0f, deck.PadRun, 3);
+            Assert.Equal(0, deck.SpotsPerPad);
+            Assert.Equal(310f, deck.Length, 2);                      // the STRIP is untouched — only the pads go
+            deck.Repose(Pose(new Vector3(1000f, 500f, 0f), 0f));
+            Assert.False(deck.OnPad(new Vector2(1000f, 480f)));      // nothing is "on a pad" of hers
+            Assert.Equal(-1, deck.PadOf(new Vector2(1000f, 480f)));
+            Assert.True(deck.OnStrip(new Vector2(1000f, 500f)));     // ⭐ and the strip still works
+
+            // ⛔ ashore, nothing changed
+            var field = new TerrainRunway("field", new Vector3(0, 0, 0), new Vector3(1800f, 0f, 0f), 45f);
+            Assert.Equal(TerrainRunway.PadLength, field.PadRun, 3);
+            Assert.True(field.SpotsPerPad > 0);
+        }
+
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-14012</c> / R-14001 (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §9) — THE LENGTH RULE. A carrier's deck is 310 m,
+        /// and a jet needs far more; her CATAPULT and ARRESTOR WIRE are declared as the run she MAKES AVAILABLE (1 800 m), so the ONE acceptance
+        /// rule accepts the types she can really operate and refuses the rest — with no wire and no catapult simulated, and no second set of
+        /// numbers for decks. ⭐ The aircraft type is untouched: the same jet needs 1 800 m ashore and launches from 310 m afloat, because the
+        /// RUNWAY said so. 🔒 User, <c>2026-12-23</c>: <i>"could be a simplification, does not need to be high fidelity"</i>.
+        /// 🔴 Red-proof: the rules put back to <c>r.Length</c> ⇒ the deck refuses the jet ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE14012_ACarriersDeck_AcceptsAJetItsLengthWouldRefuse_AndStillRefusesATransport()
+        {
+            var deck = new TerrainRunway("deck", new Entity(5, 1), new Vector3(-160f, 0f, 19.54f), new Vector3(150f, 0f, 19.54f), 30f,
+                                         takeOffRun: 1800f, landingRun: 1800f);
+            Assert.Equal(310f, deck.Length, 1);                       // her STEEL is 310 m …
+            Assert.Equal(1800f, deck.TakeOffRunAvailable, 1);         // … and her catapult is worth 1800
+
+            var jet = Fdp.Toolkit.Motion.FlightParams.From(new Fdp.Toolkit.Tkb.Domain.FlightParamsDto { TakeOffRunM = 1500f, LandingRunM = 1200f });
+            Assert.True(Fdp.Toolkit.Motion.Airfields.LongEnoughToTakeOff(deck, in jet), "her catapult must accept a jet her steel could not");
+            Assert.True(Fdp.Toolkit.Motion.Airfields.LongEnoughToLand(deck, in jet));
+
+            // ⛔ and she still refuses what she genuinely cannot operate — that refusal is where the realism lives
+            var transport = Fdp.Toolkit.Motion.FlightParams.From(new Fdp.Toolkit.Tkb.Domain.FlightParamsDto { TakeOffRunM = 2400f, LandingRunM = 2000f });
+            Assert.False(Fdp.Toolkit.Motion.Airfields.LongEnoughToTakeOff(deck, in transport));
+
+            // ⛔ ashore nothing changed: the run available IS the strip
+            var field = new TerrainRunway("field", new Vector3(0, 0, 0), new Vector3(1800f, 0f, 0f), 45f);
+            Assert.Equal(field.Length, field.TakeOffRunAvailable, 1);
+            Assert.True(Fdp.Toolkit.Motion.Airfields.LongEnoughToTakeOff(field, in jet));
+            Assert.False(Fdp.Toolkit.Motion.Airfields.LongEnoughToTakeOff(field, in transport));
+        }
+
+        private static void Near(Vector3 want, Vector3 got, float tol = 0.01f)
+            => Assert.True(Vector3.Distance(want, got) <= tol, $"want {want}, got {got}");
+        private static void Near(Vector2 want, Vector2 got, float tol = 0.001f)
+            => Assert.True(Vector2.Distance(want, got) <= tol, $"want {want}, got {got}");
+
+        /// <summary>A frame pose at <paramref name="at"/>, turned <paramref name="yaw"/> rad about Z.</summary>
+        private static FramePose Pose(Vector3 at, float yaw)
+        {
+            var rot = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw);
+            return new FramePose { Position = at, Rotation = rot, Inverse = Quaternion.Conjugate(rot) };
+        }
 
         private const string G = "c1000000-0000-4000-8000-0000000000a1";
 

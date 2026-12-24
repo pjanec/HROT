@@ -205,6 +205,19 @@ public sealed class PickerWindow
         _isOpen = true;
     }
 
+    /// <summary>
+    /// ⭐⭐ CE-18000 (docs/DESIGN_Simulated_User_Input.md §7.2a) — the ImGui window NAME this picker draws under while it is open
+    /// (<c>"{Title}##picker"</c>), or <c>null</c> when it is closed.
+    /// <para>⚠ It is the full name, <c>##picker</c> included, because that — not the visible title — is what addresses the window
+    /// (<c>igFindWindowByName</c>, and so every <c>/ui/imgui/*</c> route). A walking agent had no way to learn it but to read this file.</para>
+    /// <para>⛔ A plain property on purpose: <c>NodeEditor.UI</c> references <c>NodeEditor.Core</c> and ImGui.NET only, and must gain no
+    /// dependency on FDP diagnostics — the HROT side reads this and publishes it.</para>
+    /// </summary>
+    public string? OpenWindowName => _isOpen ? _windowTitle : null;
+
+    /// <summary>⭐ CE-18000 — the picker's visible title while it is open (no <c>##picker</c>), or <c>null</c> when closed.</summary>
+    public string? OpenTitle => _isOpen ? _title : null;
+
     // ── DrawFrame ─────────────────────────────────────────────────────────────
 
     /// <summary>Render the picker window. Call once per ImGui frame.</summary>
@@ -213,6 +226,7 @@ public sealed class PickerWindow
         if (!_isOpen) return;
 
         _state.Images.BeginFrame();
+        _drawnButtons.Clear();   // ⭐ CE-18004 — rebuilt each frame from what is actually submitted
         var size = GetDefaultSize();
         ImGui.SetNextWindowSize(size, ImGuiCond.Appearing);
 
@@ -512,7 +526,11 @@ public sealed class PickerWindow
         // regardless of Single or Multi-Select mode.
         bool shouldConfirm;
         if (_actions is null)
-            shouldConfirm = _state.Confirmed || ImGui.Button("OK") || enterPressed;
+        {
+            bool okPressed = ImGui.Button("OK");
+            RecordButton("OK", "OK", enabled: true);
+            shouldConfirm = _state.Confirmed || okPressed || enterPressed;
+        }
         else
         {
             // ⭐ CE-4168 (P3) — the request's actions replace OK; Enter / double-click take the default one.
@@ -532,7 +550,9 @@ public sealed class PickerWindow
 
         ImGui.SameLine();
 
-        if (ImGui.Button("Cancel") || ImGui.IsKeyPressed(ImGuiKey.Escape))
+        bool cancelPressed = ImGui.Button("Cancel");
+        RecordButton("Cancel", "Cancel", enabled: true);
+        if (cancelPressed || ImGui.IsKeyPressed(ImGuiKey.Escape))
         {
             Cancel();
             return;
@@ -571,6 +591,7 @@ public sealed class PickerWindow
             ImGui.BeginDisabled(reason is not null);
             if (isDefault) ImGui.PushStyleColor(ImGuiCol.Button, theme.SelectionAccent with { W = 0.6f });
             if (ImGui.Button(_actionLabels[ai])) clicked = a.Id;
+            RecordButton(a.Label, _actionLabels[ai], enabled: reason is null);
             if (isDefault) ImGui.PopStyleColor();
             ImGui.EndDisabled();
             if (reason is not null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
@@ -785,14 +806,87 @@ public sealed class PickerWindow
     /// any other row. Empty when the picker is closed.
     /// </summary>
     /// <summary>⭐ CE-4359 — the Tree layout's rows as last drawn (a rail's measurement): folders by their last path segment, leaves by name, each with its depth. Empty when closed.</summary>
+    /// <summary>
+    /// ⭐⭐ CE-18004 (docs/DESIGN_Simulated_User_Input.md §7.2a) — a footer button of the open picker, as last drawn.
+    /// </summary>
+    /// <param name="Label">What a PERSON reads (<c>OK</c>, <c>Cancel</c>, an action's label).</param>
+    /// <param name="ActivateLabel">⭐ The widget's FULL ImGui label — an action's is <c>"{Label}##act_{Id}"</c>, which no caller could guess.</param>
+    /// <param name="Enabled">False when the picker greys it (an action's <c>DisabledReason</c>); ⛔ activating a disabled button does nothing.</param>
+    /// <param name="Rect">Its rectangle in window pixels (minX, minY, maxX, maxY).</param>
+    public readonly record struct PickerButton(string Label, string ActivateLabel, bool Enabled, Vector4 Rect);
+
+    private readonly List<PickerButton> _drawnButtons = new();
+
+    /// <summary>
+    /// ⭐⭐ CE-18007 — the id and name of the entry the picker considers CHOSEN right now (the selection, else the keyboard focus),
+    /// or null when none is. ⛔ Without it a walker cannot tell "my click did not select" from "the confirm button did nothing".
+    /// </summary>
+    internal (string Id, string Name)? CurrentChoice()
+        => _isOpen && _state.CurrentEntry() is { } e ? (e.Id, e.Name) : null;
+
+    /// <summary>⭐ CE-18007 — the Tree layout's focused ROW index (the row a confirm would act on), or -1.</summary>
+    internal int FocusedRow => _isOpen ? _state.TreeFocusRow : -1;
+
+    /// <summary>
+    /// ⭐⭐ CE-18014 — what the search box HOLDS, so a caller can tell an empty box from a dirty one.
+    /// <para>⚠ <c>POST /ui/imgui/type</c> APPENDS, so without this a second search silently looks for both strings glued together
+    /// (measured: <c>route</c> then <c>Route</c> searched <c>routeRoute</c> and listed nothing).</para>
+    /// </summary>
+    internal string SearchText => _isOpen ? _state.SearchText : "";
+
+    /// <summary>⭐ CE-18014 — the layout in force (<c>Tree</c>, <c>Grid</c>, <c>Standard</c> …): the TREE rows are published only for Tree.</summary>
+    internal string LayoutName => _isOpen ? _layout.ToString() : "";
+
+    /// <summary>
+    /// ⭐⭐ CE-18014 — the entries the current filter LISTS, in rank order, whatever the layout.
+    /// <para>📌 The Tree rows cover the tree only; a Grid / Standard picker (the <i>Add Map Graphic</i> one) published nothing at all, so a
+    /// walker could not see what it offered. ⛔ These carry no rectangle — they say WHAT is listed, not where it is drawn.</para>
+    /// </summary>
+    internal IReadOnlyList<(string Id, string Name, Vector4 Rect)> ListedEntries()
+    {
+        if (!_isOpen) return System.Array.Empty<(string, string, Vector4)>();
+        var all = new List<(string, string, Vector4)>(_state.Filtered.Count);
+        for (int i = 0; i < _state.Filtered.Count; i++)
+        {
+            var e = _state.Filtered[i].Entry;
+            // ⭐ CE-18014 — the GRID layout records each tile's rectangle; other layouts leave it zero (the Tree publishes its own rows)
+            var rect = default(Vector4);
+            for (int t = 0; t < _state.TileRects.Count; t++)
+                if (string.Equals(_state.TileRects[t].Id, e.Id, System.StringComparison.Ordinal)) { rect = _state.TileRects[t].Rect; break; }
+            all.Add((e.Id, e.Name, rect));
+        }
+        return all;
+    }
+
+    /// <summary>⭐ CE-18004 — the footer buttons as last drawn; empty when the picker is closed.</summary>
+    internal IReadOnlyList<PickerButton> Buttons() => _isOpen ? _drawnButtons : System.Array.Empty<PickerButton>();
+
+    /// <summary>⭐ CE-18004 — records a button just submitted (its rect comes from ImGui), reusing the list: ⛔ no per-frame allocation.</summary>
+    private void RecordButton(string label, string activateLabel, bool enabled)
+    {
+        var min = ImGui.GetItemRectMin();
+        var max = ImGui.GetItemRectMax();
+        _drawnButtons.Add(new PickerButton(label, activateLabel, enabled, new Vector4(min.X, min.Y, max.X, max.Y)));
+    }
+
+    /// <summary>⭐ CE-18003 — the label <c>TreeRow.Draw</c> gives a folder row's tree node (shared by every tree in the app).</summary>
+    public const string TreeRowActivateLabel = "##row";
+
+    /// <summary>⭐ CE-18003 — the label the Tree layout gives an entry row's selectable.</summary>
+    public const string EntryRowActivateLabel = "##sel";
+
     internal IReadOnlyList<PickerTreeRow> TreeRows()
     {
         var rows = new List<PickerTreeRow>(_state.VisualRows.Count);
         if (!_isOpen) return rows;
         foreach (var r in _state.VisualRows)
         {
-            if (r.IsFolder) { int slash = r.FolderPath.LastIndexOf('/'); rows.Add(new PickerTreeRow(true, slash < 0 ? r.FolderPath : r.FolderPath.Substring(slash + 1), r.Depth)); }
-            else if (r.FilteredIndex >= 0 && r.FilteredIndex < _state.Filtered.Count) rows.Add(new PickerTreeRow(false, _state.Filtered[r.FilteredIndex].Entry.Name, r.Depth));
+            // ⭐⭐ CE-18003 — each row also carries HOW TO ACTIVATE IT: the ImGui PushID scope the row is drawn inside, and the widget's
+            //   own label. ⛔ Neither is the display label: a folder is PushID(fullPath) + TreeNodeEx("##row") (TreeRow.Draw), an entry is
+            //   PushID(entry.Id) + Selectable("##sel") below. A walker had to read this file to learn that; now it does not.
+            //   ⚠ Two strings, never a list: this runs per frame while a picker is open and must not allocate per row (R-2084).
+            if (r.IsFolder) { int slash = r.FolderPath.LastIndexOf('/'); rows.Add(new PickerTreeRow(true, slash < 0 ? r.FolderPath : r.FolderPath.Substring(slash + 1), r.Depth, r.FolderPath, TreeRowActivateLabel, r.Rect, r.ToggleX)); }
+            else if (r.FilteredIndex >= 0 && r.FilteredIndex < _state.Filtered.Count) rows.Add(new PickerTreeRow(false, _state.Filtered[r.FilteredIndex].Entry.Name, r.Depth, _state.Filtered[r.FilteredIndex].Entry.Id, EntryRowActivateLabel, r.Rect, r.ToggleX));
         }
         return rows;
     }
@@ -956,4 +1050,18 @@ file sealed class DefaultPickerTheme : IEditorTheme
 }
 
 /// <summary>⭐ CE-4359 — one row of the Tree layout as last drawn.</summary>
-public readonly record struct PickerTreeRow(bool IsFolder, string Label, int Depth);
+/// <summary>
+/// ⭐ CE-4359 — one row of the Tree layout as last drawn. ⭐⭐ CE-18003 adds the two strings that say how to CLICK it
+/// (docs/DESIGN_Simulated_User_Input.md §7.2a): the ImGui <c>PushID</c> scope the row lives in and the widget's own label, so an
+/// agent composes the activate path <c>window / scope / label</c> without reading engine source.
+/// </summary>
+/// <param name="IsFolder">A folder row rather than a pickable entry.</param>
+/// <param name="Label">⭐ What a PERSON reads — ⛔ never the widget's id.</param>
+/// <param name="Depth">Indent level, 0 at the root.</param>
+/// <param name="ActivateScope">⭐ The <c>PushID</c> scope: a folder's FULL PATH, an entry's ID.</param>
+/// <param name="ActivateLabel">⭐ The widget's label: <c>##row</c> for a folder, <c>##sel</c> for an entry.</param>
+/// <param name="Rect">⭐⭐ CE-18004 — the row's rectangle in window pixels (minX, minY, maxX, maxY) as last drawn: where to CLICK it.</param>
+/// <param name="ToggleX">⭐ A folder's chevron centre X (0 for an entry): clicking there opens or closes the folder, which a nav
+/// activation cannot do.</param>
+public readonly record struct PickerTreeRow(bool IsFolder, string Label, int Depth, string ActivateScope, string ActivateLabel,
+    System.Numerics.Vector4 Rect, float ToggleX);

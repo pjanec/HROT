@@ -152,6 +152,26 @@ public sealed class RecastNavmeshBaker
     /// </summary>
     public IReadOnlyList<JumpLinks.Link>? JumpLinkList { get; init; }
 
+    /// <summary>
+    /// ⭐⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R1) — a SECOND geometry source baked into the INFANTRY layer only (the shore band's water,
+    /// <see cref="BandWater.Source"/>): its triangles are appended after the tile's own for that layer, so a tile it does not reach keeps exactly the key it always had, and
+    /// ⛔ every other layer (vehicles) never sees it. Null = none.
+    /// </summary>
+    public ITileTriangles? InfantryExtra { get; init; }
+
+    /// <summary>
+    /// ⭐ <c>CE-3829</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R5, §4 ①) — when set, <see cref="Bake(ITileTriangles, NavLayerMask, IReadOnlyList{NavDoorways.Volume}?, IReadOnlyList{Area}?)"/>
+    /// bakes ONLY the tiles whose widest reach meets one of these rectangles (engine XY) and assembles no mesh: the tiles come back in <see cref="LastOnlyTiles"/> — the hull carve's copy-on-write
+    /// re-bakes its touched tiles this way (every other tile is copied from the previous snapshot, <see cref="NavmeshCut"/>).
+    /// </summary>
+    public IReadOnlyList<(System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)>? OnlyWhere { get; init; }
+
+    /// <summary>⭐ CE-3828 — the key a layer gets in a tile where it has no triangles at all (no bake, no cache entry): a dirty rebuild reuses it as "still empty".</summary>
+    public const string EmptyLayerHash = "empty";
+
+    /// <summary>⭐ CE-3829 — the tiles an <see cref="OnlyWhere"/> bake made: (layer, absolute tile x, z, data; null = empty now).</summary>
+    public IReadOnlyList<(NavLayerMask Layer, int Ax, int Az, DtMeshData? Data)> LastOnlyTiles { get; private set; } = Array.Empty<(NavLayerMask, int, int, DtMeshData?)>();
+
     /// <summary>How far past a tile a fine area still makes it fine (m) — a door in a wall ON a tile edge is fine on both sides.</summary>
     public const float FineMarginMetres = 1f;
 
@@ -168,7 +188,7 @@ public sealed class RecastNavmeshBaker
     /// <param name="Visited">⭐ CE-5094 (B3 ②) — the tiles the bake VISITED (the whole window, or only those meeting the source's regions).</param>
     /// <param name="Reused">⭐ O-7 A — layer-tiles taken from <see cref="Previous"/>'s key outside every <see cref="Dirty"/> rectangle: no gather, no hash (not counted in <c>FromCache</c>).</param>
     public readonly record struct BakeStats(int Tiles, int FineTiles, int Baked, int FromCache, long Milliseconds,
-        long GatherMs = 0, long HashMs = 0, long CacheMs = 0, long BakeMs = 0, long ParallelMs = 0, long AssembleMs = 0, int Reused = 0, int Visited = 0);
+        long GatherMs = 0, long HashMs = 0, long CacheMs = 0, long BakeMs = 0, long ParallelMs = 0, long AssembleMs = 0, int Reused = 0, int Gathered = 0, int Visited = 0);   // ⭐ CE-3828 — Gathered: tiles whose triangles were gathered (not reused)
 
     /// <summary>The tile edge (m); must be a multiple of both cell sizes.</summary>
     public float TileMetres { get; init; } = DefaultTileMetres;
@@ -344,6 +364,9 @@ public sealed class RecastNavmeshBaker
                 vz0 = MathF.Min(vz0, d.Verts[k + 2]); vz1 = MathF.Max(vz1, d.Verts[k + 2]);
             }
             volumeBox[vi] = (vx0, vz0, vx1, vz1);
+            // ⭐ CE-3830 — a carve refresh (OnlyWhere) files only the volumes that can reach one of its tiles: 📐 coast's band volumes filed over the whole world were most of a
+            //   refresh's 21 MB, for 8 tiles
+            if (OnlyWhere != null && !VolumeMeetsOnly(vx0 - pad, vz0 - pad, vx1 + pad, vz1 + pad)) continue;
             int bx0 = Math.Max(0, (int)MathF.Floor((vx0 - pad) / TileMetres) - 1 - firstX), bx1 = Math.Min(tilesX - 1, (int)MathF.Floor((vx1 + pad) / TileMetres) + 1 - firstX);
             int bz0 = Math.Max(0, (int)MathF.Floor((vz0 - pad) / TileMetres) - 1 - firstZ), bz1 = Math.Min(tilesZ - 1, (int)MathF.Floor((vz1 + pad) / TileMetres) + 1 - firstZ);
             for (int bz = bz0; bz <= bz1; bz++)
@@ -358,7 +381,7 @@ public sealed class RecastNavmeshBaker
         int nBaked = 0, fromCache = 0;
         var tileKeys = new System.Collections.Concurrent.ConcurrentDictionary<long, ulong>();
         var allKeys = new System.Collections.Concurrent.ConcurrentDictionary<(NavLayerMask, int, int), NavTileKey>();
-        int reused = 0;
+        int reused = 0, gathered = 0;
         // ⭐ O-7 A — a tile is "clean" when its widest reach (the gather margin, the doorway/hash margin, the fine-area margin) meets no dirty rectangle
         float reach = Math.Max(margin + 3f, FineMarginMetres);
         bool useDirty = Dirty != null && Previous != null && Cache != null;
@@ -396,6 +419,22 @@ public sealed class RecastNavmeshBaker
             }
         });
 
+        bool VolumeMeetsOnly(float x0, float z0, float x1, float z1)
+        {
+            float r = Math.Max(margin + 3f, FineMarginMetres) + TileMetres;   // a tile the volume can reach, and that tile's own reach
+            foreach (var (mn, mx) in OnlyWhere!)
+                if (mn.X - r <= x1 && mx.X + r >= x0 && mn.Y - r <= z1 && mx.Y + r >= z0) return true;
+            return false;
+        }
+
+        bool MeetsAny(IReadOnlyList<(System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> rects, int ax, int az, float r)
+        {
+            float x0 = ax * TileMetres - r, z0 = az * TileMetres - r, x1 = (ax + 1) * TileMetres + r, z1 = (az + 1) * TileMetres + r;
+            foreach (var (mn, mx) in rects)
+                if (mn.X <= x1 && mx.X >= x0 && mn.Y <= z1 && mx.Y >= z0) return true;
+            return false;
+        }
+
         bool MeetsDirty(int ax, int az, float r)
         {
             float x0 = ax * TileMetres - r, z0 = az * TileMetres - r, x1 = (ax + 1) * TileMetres + r, z1 = (az + 1) * TileMetres + r;
@@ -411,14 +450,18 @@ public sealed class RecastNavmeshBaker
             for (int li = 0; li < layers.Count; li++)
             {
                 if (!Previous!.TryGetValue((layers[li], ax, az), out keys[li])) return false;
+                if (keys[li].Hash == EmptyLayerHash) { data[li] = null; continue; }   // ⭐ CE-3828 — the layer had no triangles here: still none (the tile is clean)
                 long c0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 bool hit = Cache!.TryGet(keys[li], Seed, out data[li]);
                 Interlocked.Add(ref tCache, System.Diagnostics.Stopwatch.GetTimestamp() - c0);
                 if (!hit) return false;
             }
-            present[ti] = true;
+            bool anyLayer = false;
+            for (int li = 0; li < layers.Count; li++) anyLayer |= keys[li].Hash != EmptyLayerHash;
+            if (anyLayer) present[ti] = true;   // ⭐ CE-3828 — a wholly empty tile stays absent, as a bake leaves it
             for (int li = 0; li < layers.Count; li++)
             {
+                if (keys[li].Hash == EmptyLayerHash) { allKeys[(layers[li], ax, az)] = keys[li]; continue; }   // ⭐ CE-3828 — as the bake records it: a key, no tile, no fold
                 baked[ti, li] = data[li];
                 fineOf[ti, li] = layers[li] == NavLayerMask.Infantry && fineAreas != null && TouchesAny(fineAreas, ax, az);
                 allKeys[(layers[li], ax, az)] = keys[li];
@@ -435,11 +478,31 @@ public sealed class RecastNavmeshBaker
             int tx = ti % tilesX, tz = ti / tilesX;
             int ax = firstX + tx, az = firstZ + tz;
             Fdp.Core.LoadProgress.Report();   // ⭐ CE-2417 — the load advances (docs/DESIGN_Cluster_Load_Phase.md §12)
+            if (OnlyWhere != null && !MeetsAny(OnlyWhere, ax, az, reach)) return;   // ⭐ CE-3829 — a carve refresh bakes only the tiles its hulls reach
             if (useDirty && !MeetsDirty(ax, az, reach) && TryReuse(ti, ax, az)) return;
             long g0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            Interlocked.Increment(ref gathered);
             bool anyTriangles = TileTriangles(source, ax, az, firstX, firstZ, tilesX, tilesZ, margin, out var tv, out var tidx);
+            // ⭐ CE-3824 — the infantry layer's own triangles: the tile's, then the second source's (the band water) appended — the same arrays when it adds none
+            float[] iv = tv; int[] iidx = tidx; bool anyInfantry = anyTriangles;
+            if (InfantryExtra != null && layers.Contains(NavLayerMask.Infantry)
+                && TileTriangles(InfantryExtra, ax, az, firstX, firstZ, tilesX, tilesZ, margin, out var ev, out var eidx))
+            {
+                iv = new float[tv.Length + ev.Length]; iidx = new int[tidx.Length + eidx.Length];
+                Array.Copy(tv, iv, tv.Length); Array.Copy(ev, 0, iv, tv.Length, ev.Length);
+                Array.Copy(tidx, iidx, tidx.Length);
+                int vb = tv.Length / 3;
+                for (int k = 0; k < eidx.Length; k++) iidx[tidx.Length + k] = eidx[k] + vb;
+                anyInfantry = true;
+            }
             Interlocked.Add(ref tGather, System.Diagnostics.Stopwatch.GetTimestamp() - g0);
-            if (!anyTriangles) return;
+            if (!anyTriangles && !anyInfantry)
+            {
+                // ⭐⭐ CE-3828 — a tile with no triangles for ANY layer (📐 coast: ~5 600 of 11 326 — the open sea, beyond the band) is recorded EMPTY for every layer, so a dirty
+                //   rebuild reuses it instead of gathering it again (⛔ before: every rebuild re-gathered them — most of its gather time: infantry 1.8 s, vehicle 6.8–8.1 s thread)
+                if (Cache != null) for (int li = 0; li < layers.Count; li++) allKeys[(layers[li], ax, az)] = new NavTileKey(layers[li], ax, az, EmptyLayerHash);
+                return;
+            }
             present[ti] = true;
             // ⭐ CE-4366 — the Recast input (its chunky index) only when a layer must really bake: a warm load hashes and hits
             var tileVolumes = new List<NavDoorways.Volume>();
@@ -454,22 +517,33 @@ public sealed class RecastNavmeshBaker
                     if (vx0 > x1 || vx1 < x0 || vz0 > z1 || vz1 < z0) continue;   // the exact test, as before
                     tileVolumes.Add(volumes[vi]);
                 }
-            RcSampleInputGeomProvider? geom = null;
+            RcSampleInputGeomProvider? geom = null, infantryGeom = null;
             for (int li = 0; li < layers.Count; li++)
             {
                 var layer = layers[li];
+                // ⭐ CE-3824 — this layer's triangles (the infantry layer's carry the second source); none ⇒ no tile for this layer
+                bool infantry = layer == NavLayerMask.Infantry;
+                var lv = infantry ? iv : tv; var lidx = infantry ? iidx : tidx;
+                if (lidx.Length == 0)
+                {
+                    // ⭐⭐ CE-3828 — the layer has NO triangles in this tile (📐 coast: the 1 130 band-water tiles — the band is the infantry layer's alone): record that it is EMPTY,
+                    //   so a dirty rebuild reuses the tile (TryReuse needs every layer's previous key). ⛔ Before, the vehicle layer had no key there, and a combined
+                    //   infantry + vehicle rebuild re-gathered, re-hashed and re-read those 1 130 tiles every time (2.1 s / ~720 MB on coast, CE-3823's measurement)
+                    if (Cache != null) allKeys[(layer, ax, az)] = new NavTileKey(layer, ax, az, EmptyLayerHash);
+                    continue;
+                }
                 bool fine = layer == NavLayerMask.Infantry && fineAreas != null && TouchesAny(fineAreas, ax, az);
                 fineOf[ti, li] = fine;
                 var p = GetParams(layer);
                 float cs = fine ? FineCellSize : CoarseCellSize;
-                TileYRange(tv, tidx, p, out float yMin, out float yMax);
+                TileYRange(lv, lidx, p, out float yMin, out float yMax);
                 List<JumpLinks.Link>? tileLinks = null;   // ⭐ CE-4623 AB-6 — the infantry layer only
                 if (layer == NavLayerMask.Infantry && linksByTile != null) linksByTile.TryGetValue(((long)ax << 32) | (uint)az, out tileLinks);
                 NavTileKey key = default;
                 if (Cache != null)
                 {
                     long h0 = System.Diagnostics.Stopwatch.GetTimestamp();
-                    key = new NavTileKey(layer, ax, az, HashTile(tv, tidx, tileVolumes, layer, p, cs, ax, az, yMin, yMax, tileLinks));
+                    key = new NavTileKey(layer, ax, az, HashTile(lv, lidx, tileVolumes, layer, p, cs, ax, az, yMin, yMax, tileLinks));
                     Interlocked.Add(ref tHash, System.Diagnostics.Stopwatch.GetTimestamp() - h0);
                     ulong kh = 1469598103934665603UL ^ (ulong)(int)layer;   // ⭐ CE-4391 — the tile's identity for P3-a, folded over its layers (xor: order-free)
                     foreach (char ch in key.Hash) { kh ^= ch; kh *= 1099511628211UL; }
@@ -481,12 +555,13 @@ public sealed class RecastNavmeshBaker
                     if (cached) { baked[ti, li] = hit; Interlocked.Increment(ref fromCache); continue; }
                 }
                 long b0 = System.Diagnostics.Stopwatch.GetTimestamp();
-                if (geom == null)
+                ref var g = ref (infantry && !ReferenceEquals(iv, tv) ? ref infantryGeom : ref geom);
+                if (g == null)
                 {
-                    geom = new RcSampleInputGeomProvider(tv, tidx);
-                    foreach (var d in tileVolumes) geom.AddConvexVolume(d.Verts, d.MinY, d.MaxY, new RcAreaModification(d.Area));   // ⭐ CE-4369 — a door or a wood
+                    g = new RcSampleInputGeomProvider(lv, lidx);
+                    foreach (var d in tileVolumes) g.AddConvexVolume(d.Verts, d.MinY, d.MaxY, new RcAreaModification(d.Area));   // ⭐ CE-4369 — a door or a wood
                 }
-                var data = BakeTile(geom, p, cs, ax, az, yMin, yMax, tileLinks);
+                var data = BakeTile(g, p, cs, ax, az, yMin, yMax, tileLinks);
                 baked[ti, li] = data;
                 Interlocked.Increment(ref nBaked);
                 if (Cache != null) Cache.Put(key, data);   // an EMPTY tile is cached too (null)
@@ -495,6 +570,20 @@ public sealed class RecastNavmeshBaker
         }
 
         long parallelTicks = System.Diagnostics.Stopwatch.GetTimestamp() - parallelStart;
+        if (OnlyWhere != null)
+        {
+            // ⭐ CE-3829 — the carve's tiles, no mesh assembled: (layer, ax, az) → data (null = the tile is now empty)
+            var only = new List<(NavLayerMask Layer, int Ax, int Az, DtMeshData? Data)>();
+            for (int ti = 0; ti < tilesX * tilesZ; ti++)
+            {
+                int ax = firstX + ti % tilesX, az = firstZ + ti / tilesX;
+                if (!MeetsAny(OnlyWhere, ax, az, reach)) continue;
+                for (int li = 0; li < layers.Count; li++) only.Add((layers[li], ax, az, baked[ti, li]));
+            }
+            LastOnlyTiles = only;
+            LastStats = new BakeStats(only.Count, 0, nBaked, fromCache, sw.ElapsedMilliseconds);
+            return result;
+        }
         // the work in the old order (layer, then row-major tiles) for Assemble
         var work = new List<(NavLayerMask Layer, int Tx, int Tz, bool Fine)>();
         var tiles = new List<DtMeshData?>();
@@ -521,7 +610,7 @@ public sealed class RecastNavmeshBaker
         }
         static long Ms(long ticks) => ticks * 1000L / System.Diagnostics.Stopwatch.Frequency;
         LastStats = new BakeStats(work.Count, fineCount, nBaked, fromCache, sw.ElapsedMilliseconds,
-            Ms(tGather), Ms(tHash), Ms(tCache), Ms(tBake), Ms(parallelTicks), Ms(System.Diagnostics.Stopwatch.GetTimestamp() - assembleStart), reused, tileCount);
+            Ms(tGather), Ms(tHash), Ms(tCache), Ms(tBake), Ms(parallelTicks), Ms(System.Diagnostics.Stopwatch.GetTimestamp() - assembleStart), reused, gathered, tileCount);
         LastTileKeys = tileKeys;
         LastKeys = allKeys;
         return result;

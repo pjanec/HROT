@@ -40,6 +40,7 @@ namespace Fdp.Toolkit.Navigation.Executors
             MoveToExecutor.WriteIntent(world, entity, new MoveToParams { Destination = p.Local, Speed = p.Speed, ArrivalRadius = p.ArrivalRadius, LayerMask = p.LayerMask });
             var intent = world.GetComponent<NavigationIntent>(entity);
             intent.RouteEntityId = p.VehicleNetworkId;
+            intent.MaySwim = 0;   // ⭐ CE-3824 — a place on a vehicle is never in the water (its point is FRAME-local: MaySwimOf must not read it as a world point)
             world.SetComponent(entity, intent);
             channel.Status = NodeStatus.Running;
         }

@@ -403,6 +403,21 @@ public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper 
         Assert.Contains(OrdersTabDescriptor.Id, views.OfferSet(Ctx(munition)).Select(d => d.Id));
     }
 
+    /// <summary>⭐ CE-6592 ⑨ (ui; tutorial T12) — a MAP GRAPHIC (a minefield) does not offer Orders even when its DIS type matches an order's mask; with a plan it still shows it (as a munition does).
+    /// 🔴 Red-proof (compiles): the <c>IsMapGraphic</c> clause dropped from <c>WouldTakeAPlan</c> ⇒ red.</summary>
+    [Fact]
+    public void CE6592_AMapGraphic_DoesNotOfferTheOrdersTab()
+    {
+        using var w = new Fdp.Core.EntityRepository();
+        w.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(); w.RegisterComponent<Fdp.Toolkit.Perception.MapGraphic>();
+        var field = Networked(w, 13, GroundUnitDis);
+        w.AddComponent(field, new Fdp.Toolkit.Perception.MapGraphic());
+        var unit = Networked(w, 11, GroundUnitDis);
+        var views = Catalogue(() => new FakeMissions(), w);
+        Assert.Contains(OrdersTabDescriptor.Id, views.OfferSet(Ctx(unit)).Select(d => d.Id));
+        Assert.DoesNotContain(OrdersTabDescriptor.Id, views.OfferSet(Ctx(field)).Select(d => d.Id));
+    }
+
     /// <summary>⛔⛔ The ENTITY half still binds — none and two both offer nothing (the tab edits ONE unit's plan; offering on a multi-selection would silently drop the rest).</summary>
     [Fact]
     public void P7d_NoEntityAndTwoEntities_OfferNothing()

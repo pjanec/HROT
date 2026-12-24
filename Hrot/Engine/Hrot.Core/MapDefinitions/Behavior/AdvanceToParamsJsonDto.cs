@@ -31,5 +31,10 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>Seconds between shots on the way; 0 = 1.</summary>
         [JsonPropertyName("CooldownSeconds")]
         public float CooldownSeconds;
+
+        /// <summary>⭐ CE-6605 (R-4437) — 1 = keep to the works: no climb over an earthwork's edge even from a fighting position (a squad marching
+        /// in file along a trench / tunnel to an objective in the works). 0 = as before (a man in a hole may climb, CE-13017).</summary>
+        [JsonPropertyName("KeepToWorks")]
+        public byte KeepToWorks;
     }
 }

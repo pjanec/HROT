@@ -260,6 +260,55 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(GroundAt(120, 20));     // under the deck: the garage's ground floor
         }
 
+        // ── CE-6614 (R-4438): the ground is cut at the WATER'S EDGE, never dropped by the cell whose centre is wet ──────
+
+        /// <summary>A 20 m world on a 2 m grid whose water edge runs at <paramref name="waterTop"/> — THROUGH the row of cells y 10..12, never along a cell boundary.</summary>
+        private static (Vector3[] V, int[] I) ShoreMesh(string waterTop)
+        {
+            string world = """
+            {
+              "type": "FeatureCollection",
+              "hrot": { "schemaVersion": 1, "bounds": [0, 0, 20, 20], "groundZ": 0 },
+              "features": [
+                { "type": "Feature", "properties": { "kind": "surface", "surface": "water" },
+                  "geometry": { "type": "Polygon", "coordinates": [[[0,0],[20,0],[20,TOP],[0,TOP],[0,0]]] } }
+              ]
+            }
+            """.Replace("TOP", waterTop, StringComparison.Ordinal);
+            TerrainWorldMesh.Build(TerrainWorldParser.Parse(world), out var v, out var i, cellSize: 2f);
+            return (v, i);
+        }
+
+        private static bool GroundAtIn(Vector3[] v, int[] idx, float x, float y)
+        {
+            for (int t = 0; t < idx.Length; t += 3)
+            {
+                var a = v[idx[t]]; var b = v[idx[t + 1]]; var c = v[idx[t + 2]];
+                if (a.Z != 0f || b.Z != 0f || c.Z != 0f) continue;
+                if (PolygonMath.HeightOnTriangle(x, y, a, b, c) is not null) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-6614 — a cell the shoreline CROSSES keeps exactly its DRY part, in BOTH directions. Before the cut, AddGroundCell asked only whether the
+        /// cell's CENTRE was wet: a mostly-wet cell was dropped whole (losing dry bank) and a mostly-dry one was kept whole (laying walkable ground OVER the
+        /// water — which is how tut-13's squad leader came to stand 1.9 m inside a river while waiting for the bridge).
+        /// </summary>
+        [Theory]
+        // water's edge at 11.5 ⇒ the cell row y 10..12 has a WET centre (y = 11): its dry strip 11.5..12 must survive
+        [InlineData("11.5", 11.8f, true, 11.2f, false)]
+        // water's edge at 10.5 ⇒ the same row has a DRY centre: its wet strip 10..10.5 must be gone
+        [InlineData("10.5", 11.0f, true, 10.2f, false)]
+        public void Mesh_ACellTheShorelineCrosses_KeepsExactlyItsDryPart(string waterTop, float dryY, bool dryExpected, float wetY, bool wetExpected)
+        {
+            var (v, idx) = ShoreMesh(waterTop);
+            Assert.Equal(dryExpected, GroundAtIn(v, idx, 5f, dryY));   // the dry side of the edge: ground
+            Assert.Equal(wetExpected, GroundAtIn(v, idx, 5f, wetY));   // the wet side of the same cell: none
+            Assert.True(GroundAtIn(v, idx, 5f, 19f));                  // far from the water, untouched
+            Assert.False(GroundAtIn(v, idx, 5f, 1f));                  // deep in the water, untouched
+        }
+
         [Fact]
         public void Mesh_CarriesTheRoof_TheDeck_AndTheRamp()
         {

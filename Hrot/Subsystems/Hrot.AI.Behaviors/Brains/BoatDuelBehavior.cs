@@ -123,12 +123,26 @@ namespace Hrot.AI.Behaviors.Brains
             float off = Off(ref p, ref ws, world, now, range, in him, at, ref speed);
             float course = bearing - ws.Side * (off * (MathF.PI / 180f));
 
+            // ⭐⭐ CE-16023 — ⛔ BLOCKED ON BOTH SIDES IS A LIMIT CYCLE, and it leaves a gunboat DEAD IN THE WATER mid-duel.
+            //   📐 Measured (gb-duel-vs-rhib, R1 red at t 190 s, the duel tick instrumented): `LocomotionMoveTo.Status` = Failure
+            //   ("no water that way") ⇒ `blocked` ⇒ `ws.Side` flips ⇒ the course swings by 2 × off ⇒ THAT side is blocked too ⇒ it
+            //   flips back, every tick (the `NextLook` early-out cannot fire while `moving != Running`): spd 0.00, travelled 0.0,
+            //   course alternating 1.99 ↔ 3.81 to the end of the run. The real 7 m RHIB (CE-13178) only SURFACED it by changing
+            //   the geometry so the Swift corners itself at ~390 m.
+            //   ⭐ The fix keeps this behaviour's own promise — its header: "It never stops". When the water that way is refused,
+            //   steer STRAIGHT AT HIM: he floats and we float, so the line between us is navigable by construction, and it is the
+            //   design's own "beyond the band it closes straight at him" mode. `ws.Side` still flips, so the next UNBLOCKED look
+            //   resumes on the other side — the "try the other side" rule is kept for the case it was written for (ONE side shut).
+            if (blocked) course = bearing;
+
             bool leg = moving != NodeStatus.Running || blocked
                        || MathF.Abs(MathF.IEEERemainder(course - ws.Course, 2f * MathF.PI)) > WorthDeg * (MathF.PI / 180f)
                        || Vector2.Distance(at, new Vector2(ws.FromX, ws.FromY)) > LegM * 0.5f;
             if (!leg) return NodeStatus.Running;
             ws.Course = course; ws.FromX = at.X; ws.FromY = at.Y;
-            var there = at + new Vector2(MathF.Cos(course), MathF.Sin(course)) * LegM;
+            // ⭐ CE-16023 — when blocked, do not overshoot him onto the far shore: aim short of him, never past.
+            float legM = blocked ? MathF.Min(LegM, MathF.Max(range - p.NearM, 50f)) : LegM;
+            var there = at + new Vector2(MathF.Cos(course), MathF.Sin(course)) * legM;
             return LocomotionMoveTo.Issue(world, self, new Vector3(there, me.Position.Z), speed * TopSpeed(world, self), 20f) ? NodeStatus.Running : NodeStatus.Failure;
         }
 

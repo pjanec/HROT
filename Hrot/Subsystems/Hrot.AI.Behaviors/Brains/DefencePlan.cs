@@ -265,9 +265,15 @@ namespace Hrot.AI.Behaviors.Brains
                 var asker = posts.HoleAsker == 0 ? from : crew.Member(posts.HoleAsker - 1);
                 if (asker.IsNull) asker = from;
                 Vector3 fromAt = crew.World.HasComponent<SimTransform>(asker) ? (Vector3)crew.World.GetComponentRO<SimTransform>(asker).Position : position;
-                float reach = radius + new Vector2(fromAt.X - position.X, fromAt.Y - position.Y).Length();
+                // ⭐ CE-2604 — a later round asks at an END of the bays already given out (alternately each end), nearest that end first: asked round a man
+                //   standing behind the taken stretch it returned the same bays and the rounds stopped. 📐 tut-m1-ground: 6 of a 60 m trench's ~24 bays
+                //   posted, two men left holding in the open 35 m behind it
+                Vector3 end = default;
+                bool atEnd = posts.HoleRound > 0 && EndOfBays(ref posts, in crew, posts.HoleRound, out end);
+                float reach = atEnd ? radius : radius + new Vector2(fromAt.X - position.X, fromAt.Y - position.Y).Length();
                 bool answered = SquadManeuverRunner.AskTerrainAll(crew.World, crew.Carrier, ref holeAsk.Sensor, ref holeAsk.LastAnswerTick,
-                    FindFightingPosition.BlueprintId, SquadDefendPlay.HoleSite, reach, asker, hasEa ? ea : position, out var holes);
+                    atEnd ? FindFightingPositionNearPoint.BlueprintId : FindFightingPosition.BlueprintId, SquadDefendPlay.HoleSite, reach, asker,
+                    atEnd ? end : hasEa ? ea : position, out var holes);
                 int before = posts.Count;
                 if (Settle(ref posts, ref holeAsk, in crew, answered, in holes, window: false, dedupe: true, within: position, withinRadius: radius))
                 {
@@ -275,7 +281,7 @@ namespace Hrot.AI.Behaviors.Brains
                     posts.HoleStage = 2;
                     if (posts.Count > 0) PickAll(ref posts, in crew);
                     int next = posts.Count > before && ++posts.HoleRound < HoleRounds ? FirstWithoutPost(ref posts, in crew) : -1;
-                    if (next >= 0 && !crew.Member(next).IsNull && crew.Member(next) != asker)
+                    if (next >= 0 && !crew.Member(next).IsNull)   // ⭐ CE-2604 — the same man may ask again: the round is aimed at the other end
                     {
                         posts.HoleAsker = (byte)(next + 1);
                         posts.HoleStage = 1;   // another round, from him
@@ -857,9 +863,42 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>⭐ <c>CE-13015</c> — the hole ask's rounds at most (the first from the origin, the rest from a man still without a post).</summary>
-        public const int HoleRounds = 3;
+        public const int HoleRounds = 5;   // ⭐ CE-2604 — the first round, then the two ends twice
 
         /// <summary>⭐ <c>CE-13015</c> — the first live man without a post, or -1.</summary>
+        /// <summary>⭐ <c>CE-2604</c> — an END of the bays given out so far: round 1, 3, … the held bay farthest from their middle; round 2, 4, … the held bay farthest
+        /// from that one (the other end). False when no man holds a bay. No allocation.</summary>
+        private static unsafe bool EndOfBays<TCrew>(ref DefencePosts posts, in TCrew crew, int round, out Vector3 end)
+            where TCrew : struct, IDefenceCrew
+        {
+            end = default;
+            Vector3 sum = default; int n = 0;
+            for (int i = 0; i < crew.Count && i < DefencePosts.Capacity; i++)
+            {
+                int k = posts.PostOf[i];
+                if (!crew.Live(i) || k == DefencePosts.None || posts.Hole[k] == 0) continue;
+                sum += posts.Point(k); n++;
+            }
+            if (n == 0) return false;
+            var a = FarthestHeldBay(ref posts, in crew, sum / n);
+            end = round % 2 == 1 ? a : FarthestHeldBay(ref posts, in crew, a);
+            return true;
+        }
+
+        private static unsafe Vector3 FarthestHeldBay<TCrew>(ref DefencePosts posts, in TCrew crew, Vector3 from)
+            where TCrew : struct, IDefenceCrew
+        {
+            Vector3 best = from; float far = -1f;
+            for (int i = 0; i < crew.Count && i < DefencePosts.Capacity; i++)
+            {
+                int k = posts.PostOf[i];
+                if (!crew.Live(i) || k == DefencePosts.None || posts.Hole[k] == 0) continue;
+                float d = Vector3.DistanceSquared(posts.Point(k), from);
+                if (d > far) { far = d; best = posts.Point(k); }
+            }
+            return best;
+        }
+
         private static unsafe int FirstWithoutPost<TCrew>(ref DefencePosts posts, in TCrew crew)
             where TCrew : struct, IDefenceCrew
         {

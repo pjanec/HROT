@@ -11,11 +11,64 @@ related-designs:
 -->
 # DECISIONS — drone lane (newest first)
 
+## 5. `CE-8332` — a CGF brain has no spatial hash, so its optic sees through bodies. Give the brain the hash, move the trace, or make it fail loudly?
+
+✅ **DECIDED `2026-12-24` by the user — NONE OF MY OPTIONS: the BRAIN MUST NOT TRACE SIGHT AT ALL.** 🔒 User, `2026-12-24`: *"brain shoudl not trace any sight, he needs to use EQS/sensor queries. only muscle has the necessary data structures"*.
+
+⇒ ⛔ **option A is WRONG and must not be built** — composing the spatial hash onto a brain would entrench the thing the ruling forbids (a brain doing its own sight tracing), and buy it with a per-frame cost on every CGF node. ⛔ C (loud failure as the fix) is likewise not the answer, though its *loud* part survives as a guard. ⭐ **B was closest but understated it**: it is not that this ONE trace should move, it is that **a brain has no business calling `SightTrace` for anything** — the data lives on the muscle by design.
+
+### What the ruling means concretely (so the owner does not re-derive it)
+
+| | |
+|---|---|
+| ⛔ the defect, restated | `Engagement.SeenFromOptic` (FC-6) runs on the BRAIN and calls `SightTrace`, whose body step needs `SpatialGridData` — built only by `SpatialHashSystem` inside `GroundKinematicsModule`, constructed in exactly ONE place: `SimHostCoreLogicPack.cs:131` (the muscle). ⇒ the brain traces terrain only and reports sight THROUGH a man |
+| ⭐ the surface the brain SHOULD read | **`ActiveSensorTracks`** — and it is already the brain's by ownership: `HrotOwnershipGroups.cs:51` sets its bit in the **brain** group. It is filled by `ActiveSensorTracksUpdateSystem` from perception events, and the behaviour layer already reads it this way (`StandardInputs.cs:377,402`) |
+| ⭐ the EQS half | the spatial/EQS tests live in `FDP/Toolkits/Fdp.Toolkits/Spatial/Eqs/` (e.g. `AliveFilterTest`) — the existing query surface a brain is meant to ask through |
+| ⚠ what still needs deciding by the owner | whether `SeenFromOptic`'s answer becomes a sensor track the muscle publishes, or an EQS query the brain issues — the ruling fixes the DIRECTION, not that detail |
+| ⭐ keep from option C regardless | **`SightTrace` should refuse when `SpatialGridData` is absent** rather than silently answering "visible". The silent wrong answer is what let this sit since `2026-12-05`, and a guard makes the forbidden call impossible to make by accident |
+
+**Status: ✅ ANSWERED — the direction is ruled; the build is behaviors' / the perception owner's, not drone's.** ⛔ drone builds nothing here.
+
+### Measured
+
+`python3 scripts/cluster-verify-split.py fc-console-exposure-record` ⇒ **1 / 3 verdict rows ok**, the row's signature unchanged:
+❌ *seen through the console's optic twice … TWO windows* · ❌ *window 2 opens after window 1 closed (a positive gap)* · ✅ *both windows are CLOSED at the end* (42.2534 s).
+
+### The cause, confirmed in code (the row had it; I checked it rather than re-deriving)
+
+| step | evidence |
+|---|---|
+| `Engagement.SeenFromOptic` runs on the **brain** (`EngagementFigureSystem`) | the row, FC-6 |
+| it traces with `SightTrace`, whose BODY step needs the `SpatialGridData` singleton | `SightTrace.cs:51`; `PerceptionGridProvider.cs:28` notes it is *"a different singleton, owned by `SpatialHashSystem`"* |
+| `SpatialHashSystem` is created **only** inside `GroundKinematicsModule` | `GroundKinematicsModule.cs:98` |
+| that module is constructed in exactly **ONE** production place | **`Hrot.SimHost/SimHostCoreLogicPack.cs:131`** — the SimHost. `NavigationSolverModule.cs:56` calls it *"the `MuscleGround` capability"* |
+
+⇒ on a CGF brain the singleton never exists, the trace meets terrain and no bodies, and the optic reports a clean line of sight **through a man**.
+
+### ⚠ The part that matters beyond this scenario
+
+**The wrong answer is SILENT.** The brain does not report *"I cannot trace bodies here"*; it returns a confident "visible". Any perception question answered on a brain node has the same exposure, and only a scenario that counted TWO exposure windows noticed. ⇒ whatever is chosen, **a node that cannot answer should say so** rather than answer wrongly.
+
+### The options, and my lean
+
+| # | option | cost |
+|---|---|---|
+| **A** ⭐ **my lean — compose the spatial hash on any node that answers sight questions** (the brain included), and make `SightTrace` **throw/report when `SpatialGridData` is absent** so the silent case cannot return | ⚠ every brain node then builds a spatial hash each frame — real CPU and memory, on nodes that hold bodies only as replicas. ⭐ But it makes the two node kinds agree BY CONSTRUCTION (CLAUDE.md's *"make hosts agree by construction"*), which is the stated goal |
+| **B** | move `SeenFromOptic` to the **muscle** and replicate the verdict | ⭐ no new per-frame cost on the brain; ⛔ adds a wire round trip to a question the brain asks synchronously, and the exposure windows are timing-sensitive (cf. CE-2547's 0.45 s lay lag) |
+| **C** | **loud failure only** — leave the brain unable to trace bodies, but make it refuse rather than answer | ⭐ cheapest and removes the silent wrong answer today; ⛔ the console optic then does not work on a split at all, so it is a stop-gap, not a fix |
+| **D** | leave it | ⛔ a silent wrong perception answer on every split cluster |
+
+🔒 **Lean: A, with C's loud failure built in either way** — the silent case should be impossible whichever fix lands.
+⛔ **Why not unilateral**: it changes what a brain node composes, i.e. what every CGF node runs each frame. That is a node-composition decision with a cost I have not measured (the hash's per-frame cost on a brain-sized world).
+
+**What unblocks me**: a yes to A (I compose it and add the loud failure, with the spatial-hash cost measured first), or a steer to B/C.
+
+
 ## 4. `CE-8340`'s two VERDICT reds — the "far" civilians are no longer far. Move them, or reword the rows?
 
 ✅ **DECIDED `2026-12-23` by the user — A: move them.** 🔒 User: *"Yes to all three"* (on the three leans as put). ⇒ drone moves the far civilians genuinely beyond rifle audibility, re-captures the goldens with the §7 repeat-proof and re-runs. ⚠ Carrying out A on `ua-civ-contagion` is NOT a nudge — ALL its civilians are 30–86 m and the demo is about fear spreading through a CROWD, so pushing four of them 1.5 km away would destroy the thing under test; the second option (a quieter weapon) is used there if moving breaks the crowd, and whichever is done is reported.
 
-**Status: ◐ HALF DONE. `ua-civ-routine-alarm` ✅ FIXED by option A (the user corrected my terrain premise: the 4 km apron). `ua-civ-contagion` ⛔ still stopped — A is impossible there for a reason that is NOT the map size, and it needs a new choice.**
+**Status: ✅ DONE `2026-12-24` — BOTH halves fixed by option A/E; the graded re-scope was NOT needed.** `ua-civ-routine-alarm`: far civilians moved onto the 4 km apron (2400–2540 m), its row green with a non-vacuity guard. `ua-civ-contagion`: 🔒 user *"try moving them behind buildings, if not helping, rescope to a graded response"* ⇒ the crowd re-laid from (80,200) to (140,140) into the shadow of the building at (40–100,110–170) — 1–8 exposed, 9–15 occluded, 6.1 m spacing — **5 / 5 in three fresh runs**, and the previously FALSE-GREEN contagion row now tests contagion again. ⛔ Superseded below:  `ua-civ-routine-alarm` ✅ FIXED by option A (the user corrected my terrain premise: the 4 km apron). `ua-civ-contagion` ⛔ still stopped — A is impossible there for a reason that is NOT the map size, and it needs a new choice.**
 
 ⚠ **My stop was wrong once already**: I read only `test-town.world.geojson` (340 m) and called A impossible for both. 🔒 User: *"each terrain … is surrounded by a band of artificially created hilly terrain which spans maybe 4 kilometers"* — confirmed, `ApronDefaultExtent` 4000 m. A then worked for `ua-civ-routine-alarm` (far civilians at 2400–2540 m; the row passes, with a non-vacuity guard).
 
@@ -140,7 +193,7 @@ Both failing rows follow from the same cause: nobody dies, so the patrol lives t
 
 ✅ **DECIDED `2026-12-23` by the user — A: the CHECK is wrong; reword it to the realism it stands for (R-3130).** 🔒 User: *"Yes to all three"*. ⇒ drone rewords the row and re-runs; `BulldozerArmourTests` keeps the bounce physics.
 
-**Status: ✅ ANSWERED — in progress.**
+**Status: ✅ DONE `2026-12-23`** — row reworded to *"no rifleman wastes rounds on the rifle dozer (a rifle cannot hurt it)"* plus a non-vacuity guard (*the four riflemen are alive at the end*), `bulldozer-armour` **6 / 6**, CE-3554 closed. No engine code touched.
 
 ### What I measured
 

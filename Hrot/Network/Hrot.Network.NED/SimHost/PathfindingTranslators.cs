@@ -88,6 +88,7 @@ namespace Hrot.Network.NED.SimHost
                     RoadUse         = (byte)req.RoadUse,
                     TurnRadius      = req.TurnRadius,   // ⭐ CE-3200 — the corners are rounded on the solver's node too
                     KeepAboard      = req.KeepAboard,   // ⭐ CE-3813 — and the man aboard stays aboard there too
+                    MaySwim         = req.MaySwim,      // ⭐ CE-3824 — and the move that may swim may there too
                     Start = new RelativeVector3
                     {
                         East  = req.Start.X - anchorCartesian.X,
@@ -210,7 +211,13 @@ namespace Hrot.Network.NED.SimHost
                         kinds = new byte[wire.Count];
                         for (int w = 0; w < kinds.Length; w++) kinds[w] = (byte)wire[w];
                     }
-                    localRouteHandle = _trajectoryPool.RegisterTrajectory(positions, kinds);
+                    byte[]? surfaces = null;   // ⭐ CE-3824 (T5) — and each leg's surface (the Water marks)
+                    if (ddsResult.Surfaces is { Count: > 0 } wet && wet.Count == positions.Length)
+                    {
+                        surfaces = new byte[wet.Count];
+                        for (int w = 0; w < surfaces.Length; w++) surfaces[w] = (byte)wet[w];
+                    }
+                    localRouteHandle = _trajectoryPool.RegisterTrajectory(positions, kinds, surfaces);
                 }
 
                 batch.Results[slot] = new PathResult
@@ -300,6 +307,7 @@ namespace Hrot.Network.NED.SimHost
                     RoadUse         = (RoadUse)ddsReq.RoadUse,
                     TurnRadius      = ddsReq.TurnRadius,   // ⭐ CE-3200
                     KeepAboard      = ddsReq.KeepAboard,   // ⭐ CE-3813
+                    MaySwim         = ddsReq.MaySwim,      // ⭐ CE-3824
                     // Stamp the originating Brain node ID for demultiplexing on egress.
                     SourceNodeId    = (Fdp.Core.NodeId)(data.SourceNodeId),
                 });
@@ -395,6 +403,7 @@ namespace Hrot.Network.NED.SimHost
 
                 List<RelativeVector3>? coarseWaypoints = null;
                 List<short>? traversals = null;
+                List<short>? surfaces = null;   // ⭐ CE-3824
                 if (evt.IsReachable && evt.RouteHandle >= 0
                     && _trajectoryPool.TryGetTrajectory(evt.RouteHandle, out var traj) && traj.Waypoints.Length > 0)
                 {
@@ -416,6 +425,12 @@ namespace Hrot.Network.NED.SimHost
                             while (traversals.Count < w) traversals.Add(0);
                             traversals.Add(traj.Waypoints[w].Traversal);
                         }
+                        if (traj.Waypoints[w].Surface != 0)   // ⭐ CE-3824 — the Water marks travel with the path (only when it has one)
+                        {
+                            surfaces ??= new List<short>(traj.Waypoints.Length);
+                            while (surfaces.Count < w) surfaces.Add(0);
+                            surfaces.Add(traj.Waypoints[w].Surface);
+                        }
                         var wp = traj.Waypoints[w].Position;
                         coarseWaypoints.Add(new RelativeVector3
                         {
@@ -434,6 +449,7 @@ namespace Hrot.Network.NED.SimHost
                     RouteHandle         = evt.RouteHandle,
                     CoarseWaypoints     = coarseWaypoints!,
                     Traversals          = PadTraversals(traversals, coarseWaypoints?.Count ?? 0)!,
+                    Surfaces            = PadTraversals(surfaces, coarseWaypoints?.Count ?? 0)!,   // ⭐ CE-3824 — the same padding (0 = Generic)
                 });
             }
 

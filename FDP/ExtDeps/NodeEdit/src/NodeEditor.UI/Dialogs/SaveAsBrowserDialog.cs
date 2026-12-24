@@ -111,6 +111,47 @@ public sealed class SaveAsBrowserDialog
     public bool IsOpen => _isOpen;
 
     /// <summary>
+    /// ⭐⭐ CE-18005 (docs/DESIGN_Simulated_User_Input.md §7.2a) — the ImGui window NAME this dialog draws under while it is open
+    /// (<c>"{Title}##saveas_browser"</c>), or <c>null</c> when it is closed.
+    /// <para>⚠ It is the full name, <c>##saveas_browser</c> included, because that — not the visible title — is what addresses the
+    /// window, and so every <c>/ui/imgui/*</c> route. ⛔ Without it the dialog is invisible to a walking agent: it is not a managed
+    /// window, so nothing else can name it (the same gap as CE-18000, for another dialog class).</para>
+    /// </summary>
+    public string? OpenWindowName => _isOpen && _request is { } r ? r.Title + WindowIdSuffix : null;
+
+    /// <summary>⭐ CE-18005 — the id suffix this dialog's ImGui window carries.</summary>
+    public const string WindowIdSuffix = "##saveas_browser";
+
+    /// <summary>⭐⭐ CE-18006 — what the dialog is showing, as data, so a refused confirm says WHY instead of looking like nothing happening.</summary>
+    /// <param name="Name">The name typed into the field.</param>
+    /// <param name="Destination">The folder it would be created in.</param>
+    /// <param name="ValidationError">⭐ The validator's message, or null when the name is acceptable.</param>
+    /// <param name="IsValid">⛔ False ⇒ the confirm button is inside <c>BeginDisabled</c> and pressing it does NOTHING, silently.</param>
+    /// <param name="PendingOverwrite">⭐ The name already exists and the dialog is waiting on its <i>Replace?</i> prompt.</param>
+    /// <param name="ConfirmLabel">The confirm button's label (<c>Create</c>, <c>Save</c> …).</param>
+    public readonly record struct SaveAsState(string Name, string Destination, string? ValidationError, bool IsValid,
+        bool PendingOverwrite, string ConfirmLabel);
+
+    /// <summary>
+    /// ⭐⭐ CE-18006 (docs/DESIGN_Simulated_User_Input.md §7.2a) — the dialog's state while it is open, or null when closed.
+    /// <para>📌 Why: a walk typed a name that already existed, pressed Enter, and the editor did nothing — and nothing in the API could
+    /// say so. The duplicate-name path and the disabled confirm are both invisible without this.</para>
+    /// </summary>
+    public SaveAsState? OpenState
+    {
+        get
+        {
+            if (!_isOpen || _request is not { } r) return null;
+            string? error = r.ValidateName?.Invoke(_name);
+            bool exists = r.NameExists?.Invoke(_name, _destination) ?? false;
+            return new SaveAsState(_name, _destination, error,
+                IsValid: error == null && !string.IsNullOrWhiteSpace(_name),
+                PendingOverwrite: _pendingOverwriteConfirm || exists,
+                ConfirmLabel: r.ConfirmLabel);
+        }
+    }
+
+    /// <summary>
     /// True after <see cref="ConfirmActive"/> detected an existing name
     /// and before <see cref="ConfirmOverwrite"/> or the user cancels the overwrite.
     /// </summary>
@@ -210,8 +251,16 @@ public sealed class SaveAsBrowserDialog
     // ── rendering ──────────────────────────────────────────────────────────
 
     /// <summary>Render the dialog window. Call once per ImGui frame.</summary>
+    /// <summary>
+    /// ⭐⭐ CE-18006 — run after every <see cref="DrawFrame"/>, with this dialog, so the composing side can PUBLISH its state.
+    /// ⛔ A plain Action keeps this vendored tree free of any FDP reference; a throwing observer is swallowed, never fatal to the UI.
+    /// </summary>
+    public System.Action<SaveAsBrowserDialog>? FrameObserver { get; set; }
+
     public void DrawFrame(IIconProvider icons)
     {
+        // ⭐ CE-18006 — published even when CLOSED, so "no dialog is open" and "this host never instruments it" stay different facts.
+        try { FrameObserver?.Invoke(this); } catch (System.Exception) { /* ⛔ observability must never break the UI */ }
         if (!_isOpen || _request == null) return;
 
         // BUG-A22: clear the swallow flag once Enter is released, so a deliberate
@@ -225,7 +274,7 @@ public sealed class SaveAsBrowserDialog
         var flags = ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoSavedSettings;
 
         bool windowOpen = true;
-        bool visible = ImGui.Begin(_request.Title + "##saveas_browser", ref windowOpen, flags);
+        bool visible = ImGui.Begin(_request.Title + WindowIdSuffix, ref windowOpen, flags);   // ⭐ CE-18005 — one spelling, so OpenWindowName cannot drift
 
         try
         {

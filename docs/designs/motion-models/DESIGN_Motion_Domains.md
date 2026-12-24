@@ -4,10 +4,12 @@ updated: 2026-12-15 (§5h.2 CE-3573 / CE-3574 a dead body is no obstacle; a poss
 build-state: BUILT (§5f, live 2026-10-20) · BUILT (v1) — 🔒 user, 2026-10-14: "MD-A to MD-H approved"; MD-B's ownership half AMENDED the same day (R-3005, CE-3199): ONE Muscle role, MuscleGround, owns every body's position (§5a)
 current-answer: ⭐ §5h.2 (CE-3573/CE-3574: a dead body is no obstacle to a walker; a possessed man down ignores the operator, R-3128) · §5k (CE-2552: the on-mesh guard never slides a walker back along his path — the path's step) · §5j (CE-2450: a walker's give-way never walks him into a wall — the path's step) · §5i (CE-4345: a vehicle turns wider at speed) · §5h (CE-2321: a man down lies where he fell, R-3027; §5h.1 stepped over where there is no way round, AQ99 C, R-2065) · §5g (CE-3287: a wreck never moves, a vehicle not driving is never pushed, R-3026) · §5f (CE-3286: a hull never enters a building and backs out of a wall, R-3025) · §5e (its measurement) · §3 (the proposal), §4 (decisions), §5 (as-built), §5a (the ownership decision, R-3005) and §5b (the ground model's arrival and walls, CE-2198) — §1 measured ground, §2 the requirement. · §5c (a point inside the turning circle, CE-2206) · §5d (the rotorcraft strike mode, CE-2211)
 stale-below: nothing.
-known-rot: §4 MD-B's "one ownership role per domain" is SUPERSEDED by R-3005 (one Muscle role) — the module-per-domain half stands.
+known-rot: §5l's separate `NavLayerMask.Amphibious` layer is SUPERSEDED by ../naval/DESIGN_Vehicles_In_Water.md VW-11 (2026-12-24): an amphibian plans on the vehicle layer, which now holds the band's water; §5l's tasks A-1…A-3 are replaced by that design's §9.
+  · §4 MD-B's "one ownership role per domain" is SUPERSEDED by R-3005 (one Muscle role) — the module-per-domain half stands.
   · §5f's premise "the path is kept; it was never wrong — the hull's heading was" is observed FAILING (user, 2026-11-23, CE-5048): a hull recovers, then drives almost the same way back into the building — the path itself can be the problem; an investigation is filed (CE-5048). 📐 MEASURED 2026-11-23 (terrain, CE-5052): in the Stechovice wedge the path was clear — the GUARD leaked: a recovery reversing while turning swung the long side onto a house's convex corner, which `StepBarrier` (centre, 4 corners, nose / tail) never traces; the premise stands for that case, ⇒ ✅ BUILT the same day: the guard also traces the hull's four EDGES at the new pose (§5f table, the CE-5052 row).
 known-conflict: docs/designs/navig-2/Navigation_Design_v2_0.md §7.1 routes Naval / Flying as extra KinematicsMode values INSIDE CarKinematics ("impl TBD", never built); this proposal gives each domain its own module instead (MD-B) — reconcile on approval.
 related-designs:
+  - ../naval/DESIGN_Vehicles_In_Water.md — OWNS how an amphibian PLANS (on the VEHICLE layer, VW-11 — supersedes §5l's separate layer) and how MD-F is composed (CarKinematics + `HullFloat`, VW-10); and vehicle fords / brooks (CE-3837, CE-3815)
   - ../naval/DESIGN_Swimmers_On_The_Navmesh.md — the SAME principle for a man in the water (one mover size, one mesh, water a priced area); §5l here applies it to amphibians
   - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7 OWNS moving buildings carried by a body of any domain, and the rider carry that runs after every motion module (CE-3592)
   - ../../DESIGN_Vehicle_Breaching.md — OWNS what happens at the hull guard's refusal for a PLAYER's heavy vehicle (break through weak barriers) and §7 V-1 (R-4237): the guard is blind to free walls / fences / hedges today (a panel with no building is not a closed barrier) — a HULL trace purpose makes every panel block a hull, AI included; a panel top is never a hull surface (R-4239); building breaches never open for a hull (R-3025 kept)
@@ -714,6 +716,10 @@ on the first floor). ⭐ CE-2557 rail: `CarKinematicsSystemTests.CE2557_AWalkerW
 the mesh ends).
 
 ## 5l. Planning an AMPHIBIAN's way — one mesh over ground and water *(DESIGN, `2026-12-23`, backend; CE-3815)*
+
+⛔ **SUPERSEDED `2026-12-24` by [DESIGN_Vehicles_In_Water.md](../naval/DESIGN_Vehicles_In_Water.md)** (VW-10, VW-11, §9): the principle stands (one mesh, the water a priced area),
+but the mesh is the existing VEHICLE layer once it holds the band's water (fords, CE-3837) — no `Amphibious` layer; the motion is CarKinematics + `HullFloat`.
+The text below is the earlier proposal — do not build from it.
 
 🔒 User, `2026-12-23`: *"one more case, amphibious vehicle. How can we handle that? What nav mesh will this use?"* · *"yes, file it so it is part of some described
 design"*. ⭐ MD-F above owns how it MOVES (one Ground-domain model, wheeled on land, boat afloat, by `SurfaceTypeAt`); this section owns how it PLANS.

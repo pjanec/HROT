@@ -359,6 +359,31 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-2604</c> — two men standing BEHIND the stretch of trench the first round gave out still get a bay: a later round asks at an END of the
+        /// bays already taken (nearest that end), not round the man — asked round him it returned the same eight bays and the rounds stopped.
+        /// 📐 <c>tut-m1-ground</c>: 6 of ~24 bays posted, two men left holding in the open 35 m behind. 🔴 Red-proof: ask round the man ⇒ two without a bay.
+        /// </summary>
+        [Fact]
+        public void CE2604_MenBehindTheTakenStretch_StillGetABay_TheNextRoundAsksAtItsEnd()
+        {
+            var s = new Squad(members: 10);
+            NorthArc(s, new Vector3(4, 20, 0));
+            s.Teleport(s.Members[0], new Vector3(4f, 20f, 0f));
+            for (int i = 1; i < 8; i++) s.Teleport(s.Members[i], new Vector3(-6f + 2.5f * i, 20f, 0f));
+            s.Teleport(s.Members[8], new Vector3(3f, -12f, 0f));   // 36 m back, behind the middle of the stretch round 1 gives out
+            s.Teleport(s.Members[9], new Vector3(5f, -12f, 0f));
+            var trench = Enumerable.Range(0, 21).Select(k => new Vector3(-20f + 2.5f * k, 24f, -1.5f)).ToArray();
+            s.HolesNear = at => trench.OrderBy(b => Vector3.Distance(b, at)).Take(8).SelectMany(b => new[] { b, b }).ToArray();
+            s.Order("{\"Position\":[4,20,0],\"SearchRadius\":30}", BehaviorNames.SquadDefend);
+            s.Sense(Fdp.Toolkit.Perception.Events.SensorChange.SquadUnderFire);
+            AnswerAsks(s, 80, (site, q) => Array.Empty<Vector3>());
+            var posts = s.Members.Select(m => (Vector3)PostureOf(s, m).Post.Point).ToArray();
+            Assert.All(posts, p => Assert.Contains(p, trench));   // ★ all ten in the trench, the two from behind included
+            for (int i = 0; i < posts.Length; i++)
+                for (int j = i + 1; j < posts.Length; j++) Assert.True(Vector3.Distance(posts[i], posts[j]) >= DefencePostPicker.SpacingMetres - 1e-3f, $"{posts[i]} {posts[j]}");
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13015</c> (DA-108) — a squad 16 m short of its defended point but inside its area (radius 25): marching in while quiet; once
         /// it is FIRED ON it stops the march and takes its posts from where it stands (the post asks go out). 📐 front-trench-occupy: fired on 20 m
         /// short of its trench, the march never arrived and the squad stood in the open for 180 s. 🔴 Red-proof: drop the rule ⇒ still Moving.

@@ -35,8 +35,13 @@ namespace Fdp.Toolkit.Spatial.Eqs
             => new() { EntityId = 0, PositionX = p.X, PositionY = p.Y, PositionZ = p.Z, Flags = flag, FlagsMeaningful = meaningful, Score = score };
 
         /// <summary>The runways' table of the solving node (null = no terrain).</summary>
+        /// <summary>The runways of the solving node (null = no terrain). ⭐⭐ <c>CE-14008</c> (§21) — the terrain's PLUS this view's FRAMED ones (a carrier's deck), posed where their ships are now, so <c>FindRunways</c> and the claim find a deck with no change of their own.</summary>
         internal static IReadOnlyList<TerrainRunway>? Table(ISimulationView view)
-            => view is EntityRepository repo && repo.HasSingletonManaged<TerrainWorld>() ? repo.GetSingletonManaged<TerrainWorld>()!.Runways : null;
+        {
+            if (view is not EntityRepository repo || !repo.HasSingletonManaged<TerrainWorld>()) return null;
+            var world = repo.GetSingletonManaged<TerrainWorld>()!;
+            return DoorStates.Of(view, world).Frames is { } frames ? frames.RunwaysWith(world.Runways) : world.Runways;
+        }
 
         internal static Vector2 Flat(Vector3 v) => new(v.X, v.Y);
 
@@ -96,9 +101,13 @@ namespace Fdp.Toolkit.Spatial.Eqs
         {
             if (view is not EntityRepository repo || !repo.HasSingletonManaged<TerrainWorld>()) return;
             var world = repo.GetSingletonManaged<TerrainWorld>()!;
-            for (int k = 0; k < world.Runways.Count; k++)
+            // ⭐⭐ CE-14016 (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §22) — the SAME table the generator answered from, so a FRAMED
+            //   runway (a carrier's deck) is checked too. ⛔ Before, this looped `world.Runways` — the TERRAIN's list — so a framed runway was
+            //   never examined at all and a CLOSED deck strip would still have been answered.
+            var table = EqsRunway.Table(view) ?? world.Runways;
+            for (int k = 0; k < table.Count; k++)
             {
-                var r = world.Runways[k];
+                var r = table[k];
                 bool named = false;
                 for (int i = 0; i < candidates.Length && !named; i++) named = candidates[i].EntityId != -1L && IsEndOf(r, candidates[i]);
                 if (!named || Usable(world, r)) continue;
@@ -107,10 +116,17 @@ namespace Fdp.Toolkit.Spatial.Eqs
             }
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-14014</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §27) — within <see cref="TerrainRunway.MatchDistance"/>, never by
+        /// EXACT FLOAT EQUALITY. ⚠ Equality held only because the generator and this filter read the SAME posed object in the SAME solve; a world
+        /// position computed twice from a pose is not a key, and when it failed a CLOSED runway would have read as usable — silently.
+        /// ⭐ The same rule its sibling <see cref="TerrainRunway.Matches"/> has always used.
+        /// </summary>
         private static bool IsEndOf(TerrainRunway r, in EqsResult c)
         {
+            const float d2 = TerrainRunway.MatchDistance * TerrainRunway.MatchDistance;
             var p = new Vector2(c.PositionX, c.PositionY);
-            return p == EqsRunway.Flat(r.A) || p == EqsRunway.Flat(r.B);
+            return Vector2.DistanceSquared(p, EqsRunway.Flat(r.A)) <= d2 || Vector2.DistanceSquared(p, EqsRunway.Flat(r.B)) <= d2;
         }
 
         /// <summary>True when no solid of <paramref name="world"/> that rises above the strip stands on it.</summary>
@@ -151,13 +167,21 @@ namespace Fdp.Toolkit.Spatial.Eqs
                 const float d2 = TerrainRunway.MatchDistance * TerrainRunway.MatchDistance;
                 var q = EqsRunway.Flat(named);
                 for (int i = 0; i < table.Count; i++)
+                {
+                    // ⭐⭐ CE-14023 (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §23) — a runway with NO SPOTS may not SWALLOW the match.
+                    //   A framed runway has none by design (CE-14021: a deck's land-sized pads would hang over her side), and this loop used to
+                    //   Emit-then-break on the first threshold within MatchDistance — so a deck lying near a field's threshold would answer
+                    //   nothing AND stop the field being considered.
+                    if (table[i].SpotsPerPad == 0) continue;
                     if (Vector2.DistanceSquared(EqsRunway.Flat(table[i].A), q) <= d2 || Vector2.DistanceSquared(EqsRunway.Flat(table[i].B), q) <= d2) { Emit(table[i], candidates, ref n); break; }
+                }
                 return n;
             }
             for (int rank = 0; n < candidates.Length; rank++)
             {
                 int i = EqsRunway.Nearest(table, EqsRunway.Flat(anchor), sensor.SearchRadius, rank);
                 if (i < 0) break;
+                if (table[i].SpotsPerPad == 0) continue;   // ⭐ CE-14023 — a deck offers no spot; it does not stop the next runway being offered
                 Emit(table[i], candidates, ref n);
             }
             return n;

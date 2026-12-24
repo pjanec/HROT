@@ -415,6 +415,241 @@ namespace Fdp.Toolkit.Navigation.Tests
             Assert.False(carInto.IsReachable);               // it never drives INTO the water
         }
 
+        // ── ⭐⭐ CE-3824 (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R3 / R4, §9 T2, §5 S-1) ─────────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3842</c> (📄 docs/designs/naval/DESIGN_Vehicles_In_Water.md VW-5a) — THE SOLVER LETS A VEHICLE'S ORDER THROUGH: a truck of band 5 ORDERED to ford (<c>MaySwim</c> 1) crosses a
+        /// 0.75 m ford that spans the whole way; the same truck unordered, and a vehicle with no band ordered, find no way. 🔴 Red-proof: <c>planMask</c> person-only (as before) ⇒ the ordered truck
+        /// is unreachable — its order never reached the filter.
+        /// </summary>
+        [Theory]
+        [InlineData(5, 1, true)]
+        [InlineData(5, 0, false)]
+        [InlineData(0, 1, false)]
+        public void CE3842_AVehiclesFordOrder_ReachesItsFilter(int band, byte maySwim, bool reachable)
+        {
+            var nav = Fdp.Toolkits.Tests.Navigation.Recast.VehicleWaterFilterTests.Stripe(Fdp.Toolkit.Navigation.WaterCrossing.Ford1Area + 2);
+            var pool = new TrajectoryPoolManager();
+            var solver = new PathfindingSolverSystem(default, pool, nav);
+            int mask = (int)NavLayerMask.Vehicle | (int)NavLayerSelection.BandBits(band);
+            var req = new PathfindingRequestEvent { RequestId = ((long)(70 + band + maySwim) << 32) | 1, Start = new Vector3(5f, 10f, 0f), End = new Vector3(55f, 10f, 0f), NavLayerMask = mask, MaySwim = maySwim };
+            _world.Bus.Publish(req);
+            var r = RunSolverPipeline(solver, req.RequestId);
+            // ⚠ a vehicle that may not cross still "drives as near as it can" (CE-13007 VG-5: a partial corridor to the bank) — the claim is WHERE the path ends
+            float endX = r.IsReachable && pool.TryGetTrajectory(r.RouteHandle, out var t) ? t.Waypoints[t.Waypoints.Length - 1].Position.X : float.NaN;
+            Assert.Equal(reachable, r.IsReachable && endX > 54f);
+            if (!reachable && r.IsReachable) Assert.True(endX < 31f, $"stopped at the ford's edge, not across it (x {endX:0.0})");
+            pool.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3824</c> (R3, R4) — WHAT WAS ORDERED OPENS THE WATER: on a real mesh with the shore band's water (a 30 m river, its south end at y −120), a man's move across it that may
+        /// NOT swim (a mission plan: <c>MaySwim</c> 0) goes round the river's end and never enters the water; the same move that MAY swim (a ford order) swims straight across — and its path is
+        /// MARKED Water on the leg that enters it (the walker's entry rule reads the mark). 🔴 Red-proofs: the solver's water include dropped ⇒ the ford goes round; the filter's water test
+        /// dropped ⇒ the mission plan swims; the marks dropped ⇒ no Water leg.
+        /// </summary>
+        [Fact]
+        public void CE3824_AMissionPlanMove_GoesRound_AFordOrderSwims_ItsWaterLegMarked()
+        {
+            var (terrain, nav) = Fdp.Toolkits.Tests.Navigation.Recast.NavalLayerTests.River();
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            _world.SetSingletonManaged(terrain);
+            var water = Fdp.Toolkit.Terrain.TerrainWater.Of(terrain);
+            var pool = new TrajectoryPoolManager();
+            var solver = new PathfindingSolverSystem(default, pool, nav);
+            const int Person = (int)NavLayerMask.Infantry | (int)NavLayerSelection.LadderModifier;
+            (PathResult R, CustomTrajectory T) Ask(int id, byte maySwim)
+            {
+                var req = new PathfindingRequestEvent { RequestId = ((long)id << 32) | 1, Start = new Vector3(-40f, 0.5f, 0f), End = new Vector3(40f, 0.5f, 0f), NavLayerMask = Person, MaySwim = maySwim };
+                _world.Bus.Publish(req);
+                var r = RunSolverPipeline(solver, req.RequestId);
+                Assert.True(r.IsReachable, $"MaySwim {maySwim}: unreachable");
+                Assert.True(pool.TryGetTrajectory(r.RouteHandle, out var t));
+                return (r, t);
+            }
+            string Dump(CustomTrajectory t) { var sb = new System.Text.StringBuilder(); for (int i = 0; i < t.Waypoints.Length; i++) sb.Append(System.FormattableString.Invariant($"({t.Waypoints[i].Position.X:0.0},{t.Waypoints[i].Position.Y:0.0},{t.Waypoints[i].Position.Z:0.00}) ")); return sb.ToString(); }
+            float Deepest(Vector3 a, Vector3 b)
+            {
+                float d = 0f;
+                for (int k = 0; k <= 200; k++) { var p = Vector3.Lerp(a, b, k / 200f); d = MathF.Max(d, water.DepthAt(terrain, new Vector2(p.X, p.Y))); }
+                return d;
+            }
+            bool Wet(Vector3 a, Vector3 b) => Deepest(a, b) > 0f;
+
+            var (plan, round) = Ask(41, 0);
+            float south = float.MaxValue;
+            for (int i = 0; i < round.Waypoints.Length; i++)
+            {
+                south = MathF.Min(south, round.Waypoints[i].Position.Y);
+                // ⚠ measured: Recast's contour simplification (edgeMaxError 1.3 m) lets a corner of the land's polygons reach ~0.9 m over the river's edge, so a path round the river's end
+                //   may graze its shallowest rim (≈ 0.08 m) — and is marked Water there (the walker passes it). ⛔ Never wading or swimming water: that is what "never enters the water" means.
+                if (i + 1 < round.Waypoints.Length)
+                    Assert.True(Deepest(round.Waypoints[i].Position, round.Waypoints[i + 1].Position) < Fdp.Toolkit.Terrain.Swim.WadeDepthM * 0.5f, $"the mission plan's leg {i} enters the water: {Dump(round)}");
+            }
+            Assert.True(south < -118f, $"it went round the river's end (south to y {south:0.0})");
+
+            var (ford, across) = Ask(42, 1);
+            Assert.True(ford.TotalDistanceMeters < 100f, $"the ford swims straight over ({ford.TotalDistanceMeters:0.0} m)");
+            bool marked = false;
+            for (int i = 0; i + 1 < across.Waypoints.Length; i++)
+                if (Wet(across.Waypoints[i].Position, across.Waypoints[i + 1].Position))
+                {
+                    Assert.True(across.Waypoints[i].Surface == (byte)SurfaceType.Water, $"the ford's leg {i} is not marked Water: {Dump(across)}");
+                    marked = true;
+                }
+            Assert.True(marked, "the ford's path enters the water — and says so");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3826</c> (R2, R7) — A SWIMMER ON THE BAND'S WATER IS PLANNED ON THE MESH: a man in the river (his request MAY swim — he is in it) sent to the top of its 1.65 m quay gets a path
+        /// from where he swims, up the quay by a shore link (a waypoint marked OverSide) — ⛔ not the bank leg to the quay's foot, where the wall stopped him. 🔴 Red-proof: the on-band test
+        /// dropped ⇒ spliced to the nearest bank, no shore link on the path.
+        /// </summary>
+        [Fact]
+        public void CE3826_ASwimmerOnTheBand_IsPlannedOnTheMesh_UpTheQuayByAShoreLink()
+        {
+            var (terrain, nav) = Fdp.Toolkits.Tests.Navigation.Recast.NavalLayerTests.Quay();
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            _world.SetSingletonManaged(terrain);
+            var pool = new TrajectoryPoolManager();
+            var solver = new PathfindingSolverSystem(default, pool, nav);
+            const int Person = (int)NavLayerMask.Infantry | (int)NavLayerSelection.LadderModifier;
+            var req = new PathfindingRequestEvent { RequestId = (61L << 32) | 1, Start = new Vector3(8.5f, 0.5f, -0.15f), End = new Vector3(30.5f, 0.5f, 1.5f), NavLayerMask = Person, MaySwim = 1 };
+            _world.Bus.Publish(req);
+            var r = RunSolverPipeline(solver, req.RequestId);
+            Assert.True(r.IsReachable);
+            Assert.True(pool.TryGetTrajectory(r.RouteHandle, out var t));
+            bool climb = false;
+            for (int i = 0; i < t.Waypoints.Length; i++) climb |= t.Waypoints[i].Traversal == (byte)TraversalKind.OverSide;
+            Assert.True(climb, "up the quay by a shore link");
+            Assert.True(Vector2.Distance(new Vector2(t.Waypoints[^1].Position.X, t.Waypoints[^1].Position.Y), new Vector2(30.5f, 0.5f)) < 1f, "to the quay top");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3829</c> (S-3, R7 for the END) — A SWIMMER'S GOAL ON THE BAND'S WATER IS PLANNED ON THE MESH: a man in the river sent 60 m up it (a goal in the water — a ramp's lip, a ladder's
+        /// foot) swims (and wades its shallow edge) there — ⛔ not to the nearest land (the islet in his way) and back. 🔴 Red-proof: the end's on-band test dropped ⇒ the end spliced to the islet,
+        /// waypoints ashore (z 0.4).
+        /// </summary>
+        [Fact]
+        public void CE3829_ASwimmersGoalOnTheBand_IsPlannedOnTheMesh_NeverByTheBank()
+        {
+            var (terrain, nav) = Fdp.Toolkits.Tests.Navigation.Recast.NavalLayerTests.River();
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            _world.SetSingletonManaged(terrain);
+            var pool = new TrajectoryPoolManager();
+            var solver = new PathfindingSolverSystem(default, pool, nav);
+            const int Person = (int)NavLayerMask.Infantry | (int)NavLayerSelection.LadderModifier;
+            var req = new PathfindingRequestEvent { RequestId = (62L << 32) | 1, Start = new Vector3(0.5f, 0.5f, -0.15f), End = new Vector3(0.5f, 60.5f, -0.15f), NavLayerMask = Person, MaySwim = 1 };
+            _world.Bus.Publish(req);
+            var r = RunSolverPipeline(solver, req.RequestId);
+            Assert.True(r.IsReachable);
+            Assert.True(pool.TryGetTrajectory(r.RouteHandle, out var t));
+            float highest = float.MinValue;
+            for (int i = 0; i < t.Waypoints.Length; i++) highest = MathF.Max(highest, t.Waypoints[i].Position.Z);
+            Assert.True(highest < 0.2f, System.FormattableString.Invariant($"in the water all the way — never by the nearest land (the islet 0.3 m above the level) and back (highest waypoint z {highest:0.00})"));
+            Assert.True(Vector2.Distance(new Vector2(t.Waypoints[^1].Position.X, t.Waypoints[^1].Position.Y), new Vector2(0.5f, 60.5f)) < 1f, "to his goal");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3831</c> (S-6, R7) — INSIDE THE SHORE BAND THE SPLICE IS GONE: in the river (all of it the band's water), a man in it whose move may NOT swim is no longer led to the bank —
+        /// he finds no way (a man in the water may always swim, so this asks only what the splice used to do); the same move that may swim lands by the mesh. From land to a goal in the river, a
+        /// move that may not swim — a kept man (<c>KeepAboard</c>) — finds NO path into the water (⛔ the end splice gave it one: to the bank, then the water leg); one that may swim does.
+        /// The splice outside the band and for a jeep on a deck: <c>CE3736_*</c>. 🔴 Red-proofs: the start's band test dropped ⇒ spliced, reachable; the end's ⇒ the kept man's path into the water.
+        /// </summary>
+        [Fact]
+        public void CE3831_InsideTheBand_TheSpliceIsGone_AMoveThatMayNotSwim_FindsNoWayIntoTheWater()
+        {
+            var (terrain, nav) = Fdp.Toolkits.Tests.Navigation.Recast.NavalLayerTests.River();
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            _world.SetSingletonManaged(terrain);
+            var pool = new TrajectoryPoolManager();
+            var solver = new PathfindingSolverSystem(default, pool, nav);
+            const int Person = (int)NavLayerMask.Infantry | (int)NavLayerSelection.LadderModifier;
+            PathResult Ask(int id, Vector3 from, Vector3 to, byte maySwim, byte keep = 0)
+            {
+                var req = new PathfindingRequestEvent { RequestId = ((long)id << 32) | 1, Start = from, End = to, NavLayerMask = Person, MaySwim = maySwim, KeepAboard = keep };
+                _world.Bus.Publish(req);
+                return RunSolverPipeline(solver, req.RequestId);
+            }
+            var inRiver = new Vector3(0.5f, 0.5f, -0.15f); var ashore = new Vector3(60.5f, 0.5f, 0f);
+            Assert.False(Ask(71, inRiver, ashore, 0).IsReachable, "in the band's water, no bank leg any more");
+            Assert.True(Ask(72, inRiver, ashore, 1).IsReachable, "… he lands by the mesh");
+            Assert.False(Ask(73, ashore, inRiver, 0, keep: 1).IsReachable, "a kept man: no path into the water");
+            Assert.False(Ask(75, ashore, inRiver, 0).IsReachable, "nor any move that may not swim (a mission plan)");
+            var swim = Ask(74, ashore, inRiver, 1);
+            Assert.True(swim.IsReachable, "one that may swim: into the water by the mesh");
+            Assert.True(pool.TryGetTrajectory(swim.RouteHandle, out var t));
+            Assert.True(Vector2.Distance(new Vector2(t.Waypoints[^1].Position.X, t.Waypoints[^1].Position.Y), new Vector2(0.5f, 0.5f)) < 1f, "to his goal in the water");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3824</c> (§9 T2) — A MAN ON A DECK OVER THE WATER IS NEVER WALKED OVERBOARD: standing on a deck (0.5 m over the sea), kept aboard (nobody ordered the move), his move ashore
+        /// is NOT planned through the bank — unreachable, he stays; a move he may make off the deck (ordered: <c>KeepAboard</c> 0) and a man IN the water (at the surface) still are.
+        /// 🔴 Red-proof: the 2-D "in the water" test back ⇒ the kept man is spliced overboard.
+        /// </summary>
+        [Fact]
+        public void CE3824_AManOnADeckOverTheWater_IsNeverWalkedOverboard()
+        {
+            const int Person = (int)NavLayerMask.Infantry | (int)NavLayerSelection.LadderModifier;
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            _world.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":2,"label":"sea 0"},"geometry":{"type":"Polygon","coordinates":[[[-40,-40],[40,-40],[40,20],[-40,20],[-40,-40]]]}}]}""", "sea"));
+            var pool = new TrajectoryPoolManager();
+            var solver = new PathfindingSolverSystem(default(RoadNetworkBlob), pool, new ShoreNavmesh());
+            PathResult Ask(int id, float z, byte keep)
+            {
+                var req = new PathfindingRequestEvent { RequestId = ((long)id << 32) | 1, Start = new Vector3(0f, 5f, z), End = new Vector3(0f, 40f, 0f), NavLayerMask = Person, KeepAboard = keep };
+                _world.Bus.Publish(req);
+                return RunSolverPipeline(solver, req.RequestId);
+            }
+            Assert.False(Ask(51, 2.5f, 1).IsReachable, "on a deck, kept aboard: never through the bank into the sea");
+            Assert.True(Ask(52, 2.5f, 0).IsReachable, "on a deck, ordered off it: by the bank, as before");
+            Assert.True(Ask(53, 2.0f, 1).IsReachable, "in the water (at its surface): he swims to the bank");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3824</c> (R3) — MAY SWIM COMES FROM WHAT WAS ORDERED, NEVER FROM WHO ORDERED IT: the brain marks the intent for ③ a goal in the water and ① / ② a move carrying
+        /// <see cref="NavLayerSelection.WaterModifier"/> (a ford order; an embark onto a vessel in the water — <see cref="Fdp.Toolkit.Behavior.Embarkation.BoardingWaterMask"/>), not for a
+        /// superior's order to land; the modifier is not left on the intent's mask; ④ the request builder adds a man IN the water now (not one on a deck over it).
+        /// 🔴 Red-proofs: <c>MaySwimOf</c> reading the origin ⇒ the superior's land move is marked; ④ dropped ⇒ the swimmer's request is not.
+        /// </summary>
+        [Fact]
+        public void CE3824_MaySwim_ComesFromWhatWasOrdered_NeverWhoOrderedIt()
+        {
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            _world.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":2,"label":"sea 0"},"geometry":{"type":"Polygon","coordinates":[[[-40,-40],[40,-40],[40,20],[-40,20],[-40,-40]]]}}]}""", "sea"));
+            if (!_world.IsComponentTypeRegistered<NavigationIntent>()) _world.RegisterComponent<NavigationIntent>();
+            if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.BehaviorState>()) _world.RegisterComponent<Fdp.Toolkit.Behavior.Components.BehaviorState>();
+            if (!_world.IsComponentTypeRegistered<global::CarKinem.Core.VehicleParams>()) _world.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+            if (!_world.IsComponentTypeRegistered<SimTransform>()) _world.RegisterComponent<SimTransform>();
+            var man = _world.CreateEntity();
+            _world.AddComponent(man, new NavigationIntent());
+            _world.AddComponent(man, new Fdp.Toolkit.Behavior.Components.BehaviorState { Origin = Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Superior });
+            _world.AddComponent(man, new global::CarKinem.Core.VehicleParams { Class = global::CarKinem.Core.VehicleClass.Pedestrian });
+            byte Marked(Vector3 to, uint mask = 0u)
+            {
+                Fdp.Toolkit.Navigation.Executors.MoveToExecutor.WriteIntent(_world, man, new MoveToParams { Destination = to, LayerMask = mask });
+                Assert.Equal(0u, _world.GetComponent<NavigationIntent>(man).LayerMask & NavLayerSelection.WaterModifier);
+                return _world.GetComponent<NavigationIntent>(man).MaySwim;
+            }
+            Assert.Equal((byte)0, Marked(new Vector3(0f, 40f, 0f)));                                    // a superior's move ashore: the bridge
+            Assert.Equal((byte)1, Marked(new Vector3(0f, 5f, 0f)));                                     // ③ a goal in the water
+            Assert.Equal((byte)1, Marked(new Vector3(0f, 40f, 0f), NavLayerSelection.WaterModifier));    // ① a ford order
+            _world.SetComponent(man, new Fdp.Toolkit.Behavior.Components.BehaviorState { Origin = Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Sop });
+            Assert.Equal((byte)1, Marked(new Vector3(0f, 5f, 0f)));                                     // ③ whoever gave it
+
+            var dry = new NavigationIntent { Mode = NavigationMode.PathToPoint, FinalDestination = new Vector3(0f, 40f, 0f), IntentId = 9 };
+            Assert.Equal((byte)1, PathRequests.FromIntent(_world, man, in dry, new Vector3(0f, 5f, 2.0f)).MaySwim);    // ④ in the water now
+            Assert.Equal((byte)0, PathRequests.FromIntent(_world, man, in dry, new Vector3(0f, 5f, 2.6f)).MaySwim);    // on a deck over it: not
+            Assert.Equal((byte)0, PathRequests.FromIntent(_world, man, in dry, new Vector3(0f, 30f, 0f)).MaySwim);     // ashore
+
+            // ② a boarding: a vessel in the water opens it, one on land does not
+            var boat = _world.CreateEntity();
+            _world.AddComponent(boat, new SimTransform { Position = new Vector3(0f, 5f, 2f), Rotation = Quaternion.Identity });
+            Assert.Equal(NavLayerSelection.WaterModifier, Fdp.Toolkit.Behavior.Embarkation.BoardingWaterMask(_world, boat));
+            _world.SetComponent(boat, new SimTransform { Position = new Vector3(0f, 30f, 0f), Rotation = Quaternion.Identity });
+            Assert.Equal(0u, Fdp.Toolkit.Behavior.Embarkation.BoardingWaterMask(_world, boat));
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-3812</c> (§9d) — A MOVE WHOLLY ABOARD STAYS ABOARD: a man standing in the landing craft's well over the sea, against its gunwale (off the eroded deck
         /// mesh), moved 0.75 m in the well is planned ON THE FRAME — never a world path through the bank into the sea (📌 nv-board-from-deep-water: a man walked off
@@ -462,13 +697,17 @@ namespace Fdp.Toolkit.Navigation.Tests
             }
             Assert.False(Ask(31, overboard, 1).IsReachable, "overboard, not ordered: he stays");
             Assert.True(Ask(32, overboard, 0).IsReachable, "ordered into the water");
-            Assert.True(Ask(33, new Vector3(0f, 40f, 0f), 1).IsReachable, "ashore");
+            // ⭐ CE-3824 (DESIGN_Swimmers_On_The_Navmesh §9 T2) — ashore from a deck over the sea, kept aboard: NOT by way of the sea (⛔ SUPERSEDED: "ashore" was reachable — the splice walked
+            //   him off the deck through 18 m of deep water, the T2 defect); ordered off the deck, it is
+            Assert.False(Ask(33, new Vector3(0f, 40f, 0f), 1).IsReachable, "ashore, kept aboard: never through the sea");
+            Assert.True(Ask(36, new Vector3(0f, 40f, 0f), 0).IsReachable, "ashore, ordered");
 
             // ⭐ CE-3813 — a solver that holds no vehicle poses (a scale-out node) applies the same rule to a marked request
             _world.DestroyEntity(craft);
             _world.Tick();
             Assert.False(Ask(34, overboard, 1).IsReachable, "no frames here: still never overboard");
-            Assert.True(Ask(35, new Vector3(0f, 40f, 0f), 1).IsReachable, "ashore");
+            Assert.False(Ask(35, new Vector3(0f, 40f, 0f), 1).IsReachable, "ashore, kept aboard: never through the sea (CE-3824 T2 — his z says he is on a deck)");
+            Assert.True(Ask(37, new Vector3(0f, 40f, 0f), 0).IsReachable, "ashore, ordered");
 
             // ⭐ CE-3814 — the BRAIN marks the move (its behaviour's origin), and the request builder reads the mark on a node with NO BehaviorState (a muscle)
             if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>()) _world.RegisterComponent<Fdp.Toolkit.Terrain.Aboard>();

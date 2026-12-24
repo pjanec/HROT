@@ -73,6 +73,14 @@ namespace Hrot.Map.Definitions.Behavior
         public Fdp.Toolkit.Navigation.RoadUse RoadUse;
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R3 ①) — an explicit SWIM / FORD order: the move may cross water (wade, swim) where the shore band's
+        /// water is in the mesh. Omitted (false) ⇒ the water stays closed — a mission-plan move takes the bridge. ⭐ In the padding after <see cref="RoadUse"/> (the struct's size is unchanged).
+        /// </summary>
+        [JsonPropertyName("ford")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool Ford;
+
+        /// <summary>
         /// ⭐ <c>CE-16000</c> (📄 docs/designs/naval/DESIGN_Fighting_Aboard.md §11e B) — the VEHICLE whose own frame <see cref="Location"/> is given in: <c>target</c> is then a place on it (x forward, y left,
         /// z up from its origin) and moves with it — "to the aft deck". Omitted ⇒ a place in the world.
         /// </summary>

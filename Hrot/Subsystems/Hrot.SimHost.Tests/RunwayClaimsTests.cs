@@ -35,6 +35,59 @@ namespace Hrot.SimHost.Tests
         /// ⭐ <c>CE-13141</c> (Airfields §12a B2) — <c>HomeRunway</c> is SAVED: a scenario authors it and a reload keeps the plane's home runway (its two thresholds);
         /// a default one names none. 🔴 Red-proof: the component marked <c>NoScenario</c> ⇒ nothing in the reloaded world.
         /// </summary>
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-14024</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §28) — A CLAIM ON A CARRIER'S DECK SURVIVES HER SAILING.
+        /// 🔒 A runway's identity across this system is its two world endpoints within 5 m — a key sized for something that never moves. A claim is
+        /// now kept FRAME-LOCAL and posed when read, so it is exact however long ago it was named and however far she has steamed.
+        /// <para>⭐ This is precisely the case CE-14015's re-anchor PROVABLY CANNOT do (§27.2: a tolerant match has nothing to match 60 m on) —
+        /// which is why the row was only partly fixed and this one exists.</para>
+        /// 🔴 Red-proof: <c>WorldEnds</c>'s posing removed ⇒ the claim reads as another runway's and its holder is lost ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE14024_AClaimOnACarriersDeck_SurvivesHerSailing()
+        {
+            string terrainFolder = System.IO.Path.Combine(
+                Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range");
+            using var world = new EntityRepository();
+            world.RegisterComponent<CoverClaim>();
+            world.RegisterComponent<SimTransform>();
+            world.RegisterComponent<Fdp.Toolkit.Terrain.DoorState>();
+            world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>();
+            world.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
+            world.SetSingletonManaged(new Fdp.Toolkit.Terrain.TerrainWorld {
+                BoundsMin = new(-500, -500), BoundsMax = new(6000, 6000),
+                Prisms = System.Array.Empty<Fdp.Toolkit.Terrain.TerrainPrism>(),
+                Runways = System.Array.Empty<Fdp.Toolkit.Terrain.TerrainRunway>(), SourceFolder = terrainFolder });
+
+            var ship = world.CreateEntity();
+            world.AddComponent(ship, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("cvn65-flight-deck") });
+            world.AddComponent(ship, new SimTransform { Position = new Vector3(5000f, 5000f, 0f), Rotation = Quaternion.Identity });
+
+            // a plane names her deck while she lies at 5000, and claims it
+            var plane = world.CreateEntity();
+            var a0 = new Vector3(4840f, 5000f, 19.54f); var b0 = new Vector3(5150f, 5000f, 19.54f);
+            Assert.True(Fdp.Toolkit.Motion.Airfields.Resolve(world, a0, b0, out var deck));
+            Assert.False(deck!.Frame.IsNull, "her deck must know she is its frame");
+            Fdp.Toolkit.Motion.Airfields.PoseOf(world, deck.Frame, out var pose0);
+            world.AddComponent(plane, new CoverClaim {
+                Use = ClaimUse.Landing, RunwaySince = (SimInstant)1.0, Since = (SimInstant)1.0, Until = (SimInstant)1000.0,
+                RunwayFrame = deck.Frame,
+                RunwayA = pose0.ToLocal(a0), RunwayB = pose0.ToLocal(b0), Peek = pose0.ToLocal(a0), Hide = pose0.ToLocal(a0) });
+
+            // ⭐ she steams 60 m - twelve times the 5 m key, the case the re-anchor cannot recover
+            world.GetComponentRW<SimTransform>(ship).Position = new Vector3(5060f, 5000f, 0f);
+            var a1 = new Vector3(4900f, 5000f, 19.54f); var b1 = new Vector3(5210f, 5000f, 19.54f);   // her ends TODAY
+
+            Assert.True(RunwayClaims.Holds(world, plane, a1, b1, 10.0), "her claim must still be ON her deck after she has sailed");
+            Assert.True(RunwayClaims.Holder(world, a1, b1, 10.0, out var holder, out var end));
+            Assert.Equal(plane, holder);
+            Assert.Equal(4900f, end.X, 0);   // the named end rode her too
+
+            // ⛔ and it is not mistaken for where she USED to be
+            Assert.False(RunwayClaims.Holds(world, plane, a0, b0, 10.0), "her old position is not a runway she holds");
+        }
+
         [Fact]
         public void CE13141_TheScenarioKeepsThePlanesHomeRunway()
         {

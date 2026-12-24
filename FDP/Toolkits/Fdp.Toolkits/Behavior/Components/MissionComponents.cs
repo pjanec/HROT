@@ -185,6 +185,12 @@ namespace Fdp.Toolkit.Behavior.Components
         public long Version;
 
         /// <summary>
+        /// ⭐ CE-6608 (ui; tutorial T13) — 1 once the plan ran to its END (every task passed, not halted), else 0: the condition editor's
+        /// <i>"has finished its orders"</i> (<c>FactCatalogue</c> "orders-done"). A READ-ONLY projection — no stored field, nothing on the wire.
+        /// </summary>
+        public readonly byte OrdersDone => (byte)(TaskCount > 0 && CurrentTask >= TaskCount && Halted == 0 ? 1 : 0);
+
+        /// <summary>
         /// ⭐ W-1 / P-8 8c (Mission plan §5.8 E4) — how the most recently ENDED task ended: the task before <see cref="CurrentTask"/> (the director
         /// advances past a finished one), or the current one when the plan is <see cref="Halted"/> on it; <see cref="MissionPhaseOutcome.None"/> before
         /// any task ended. A READ-ONLY projection of <see cref="Outcomes"/> (no stored field, nothing on the wire): the timeline's ONE Tasks lane

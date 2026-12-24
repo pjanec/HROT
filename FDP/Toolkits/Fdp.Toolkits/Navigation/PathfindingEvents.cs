@@ -46,6 +46,10 @@ namespace Fdp.Toolkit.Navigation
         /// <summary>⭐ <c>CE-16000</c> (docs/designs/naval/DESIGN_Fighting_Aboard.md §11e B) — the network id of the vehicle whose frame <see cref="Start"/> and <see cref="End"/> are given in; 0 = the
         /// world. ⚠ Not on the scale-out <c>DdsPathRequest</c>: a remote solver has no vehicle poses, and such a request is answered here.</summary>
         public int FrameId;
+        /// <summary>⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R3) — 1: the move MAY SWIM (<see cref="NavigationIntent.MaySwim"/>, or the man is in the water now):
+        /// the solver opens the shore band's water to it (<see cref="NavLayerSelection.WaterModifier"/> on its query mask). Set by <c>PathRequests</c>; APPENDED — the scale-out
+        /// <c>DdsPathRequest</c> carries it too.</summary>
+        public byte MaySwim;
     }
 
     /// <summary>

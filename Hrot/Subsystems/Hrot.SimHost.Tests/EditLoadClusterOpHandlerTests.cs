@@ -14,17 +14,11 @@ using ClusterState = Hrot.NED.Descriptors.Orchestration.ClusterState;
 
 namespace Hrot.SimHost.Tests
 {
-    // ── Minimal test component (test-only ID 280, default DataPolicy = Save) ──────
-    // NOTE: 280 is above the production GlobalComponentIds range (max 264) AND clear of
-    // the NavFakeIds test range (262-268) — avoids a cross-assembly ComponentId collision.
+    // ⭐ CE-16024 — this test uses the PRODUCTION SimTransform, not a fixture of its own.
+    //   A test assembly declares no [ComponentId]; the repository here is a bare `new EntityRepository()`
+    //   with NO systems registered, so nothing can act on it (DESIGN_Tests_Use_Production_Components §4a).
+    //   Measured: the scenario serializer does not special-case [BirthCritical] / [PerInstanceValue].
 
-    [ComponentId(280)]
-    internal struct EditLoadTestPos
-    {
-        public float X;
-        public float Y;
-        public float Z;
-    }
 
     /// <summary>
     /// Unit tests for <see cref="ReferenceEditLoadHandler"/> — CGF1-S0302 success conditions.
@@ -41,10 +35,10 @@ namespace Hrot.SimHost.Tests
             Directory.CreateDirectory(_tempDir);
 
             _repo = new EntityRepository();
-            _repo.RegisterComponent<EditLoadTestPos>();
+            _repo.RegisterComponent<SimTransform>();
 
             // Serializer built AFTER component registration so FdpAutoSerializer compiles
-            // delegates for EditLoadTestPos.
+            // delegates for SimTransform.
             _serializer = new ScenarioSerializerBuilder("Hrot.SimHost").Build();
         }
 
@@ -75,11 +69,11 @@ namespace Hrot.SimHost.Tests
             CollectPositions(EntityRepository repo)
         {
             var positions = new System.Collections.Generic.HashSet<(float X, float Y, float Z)>();
-            var query = repo.Query().With<EditLoadTestPos>().Build();
+            var query = repo.Query().With<SimTransform>().Build();
             foreach (var e in query)
             {
-                var pos = repo.GetComponentRO<EditLoadTestPos>(e);
-                positions.Add((pos.X, pos.Y, pos.Z));
+                var pos = repo.GetComponentRO<SimTransform>(e);
+                positions.Add((pos.Position.X, pos.Position.Y, pos.Position.Z));
             }
             return positions;
         }
@@ -107,7 +101,7 @@ namespace Hrot.SimHost.Tests
         /// <summary>
         /// Writing a scenario file with 3 entities and calling
         /// <see cref="EditLoadClusterOpHandler.Commit"/> must produce exactly 3 entities in the
-        /// repository whose <see cref="EditLoadTestPos"/> component values match the
+        /// repository whose <see cref="SimTransform"/> component values match the
         /// serialized source data (CGF1-S0302 second success condition).
         /// </summary>
         // B (Fixture Gap TH-3): LocalDiskStorageProvider looks in _tempDir/scenarios/<scenarioId>/
@@ -121,13 +115,13 @@ namespace Hrot.SimHost.Tests
 
             // Spawn 3 entities and serialise to file.
             using var sourceRepo = new EntityRepository();
-            sourceRepo.RegisterComponent<EditLoadTestPos>();
+            sourceRepo.RegisterComponent<SimTransform>();
 
             var positions = new[]
             {
-                new EditLoadTestPos { X = 1f, Y = 2f, Z = 3f },
-                new EditLoadTestPos { X = 4f, Y = 5f, Z = 6f },
-                new EditLoadTestPos { X = 7f, Y = 8f, Z = 9f },
+                new SimTransform { Position = new WorldPoint(1f, 2f, 3f) },
+                new SimTransform { Position = new WorldPoint(4f, 5f, 6f) },
+                new SimTransform { Position = new WorldPoint(7f, 8f, 9f) },
             };
             foreach (var pos in positions)
             {
@@ -172,12 +166,12 @@ namespace Hrot.SimHost.Tests
 
             // Spawn 100 entities and serialise to file.
             using var sourceRepo = new EntityRepository();
-            sourceRepo.RegisterComponent<EditLoadTestPos>();
+            sourceRepo.RegisterComponent<SimTransform>();
 
             for (int i = 0; i < 100; i++)
             {
                 var e = sourceRepo.CreateEntity();
-                sourceRepo.SetComponent(e, new EditLoadTestPos { X = i, Y = 0f, Z = 0f });
+                sourceRepo.SetComponent(e, new SimTransform { Position = new WorldPoint(i, 0f, 0f) });
             }
 
             var dom      = _serializer.Serialize(sourceRepo, new ScenarioHeader("Hrot.SimHost"));

@@ -1,9 +1,96 @@
 <!--STATUS
-state: LIVE · updated: 2026-12-21 · current-answer: the newest entry at the top
+state: LIVE · updated: 2026-12-24 · current-answer: the newest entry at the top
 related-designs:
   - PROTOCOL_Autonomous_Lanes.md §3 — decisions are skipped, never guessed; the coordinator answers here (DECIDED <date>: …)
 -->
 # DECISIONS — backend (newest at the top)
+
+## CE-3839 — vehicles in water V-0: the river banks are 1 : 1 cliffs to a vehicle · `2026-12-24` · ⛔ **OPEN — V-2…V-4 HELD until answered** ([DESIGN_Vehicles_In_Water](../../designs/naval/DESIGN_Vehicles_In_Water.md) §12)
+
+📐 Measured (V-0): with VW-2's bed in the vehicle mesh, coast's river bed IS drivable — but no bank joins it to the land: the importer cuts every bank above the
+waterline at **1 : 1** (`WaterBedCarver.BankSlope`, CE-5069), ~42–45° against the wheeled grade of 20°. Every west → east crossing from y 620 to 1300 is reached only by
+driving down to the estuary and back up the bed (967 m for an 80 m crossing at the ford). The beach (ground meeting the water at the level) works at every depth.
+
+| the question | ⭐ lean | what changes the lean |
+|---|---|---|
+| how does a vehicle get from the bank to a ford's bed? | **the importer cuts the bank of a SHALLOW body (≤ 1.5 m, the deepest ford band) at 1 : 3** (18.4°, under the 20° grade) instead of 1 : 1 — cut, never raised (CE-5069); deep reaches keep the cut bank; an authored per-body `bankSlope` overrides. Owner: the importer (terrain, Water_And_Boats §3a). Coast re-imports (goldens near the ford move) | if a ford should be a PLACE (a graded approach only where a road or an author says), not every shallow reach — then the slope is authored per body / per stretch and coast's ford reach gets it explicitly |
+| — rejected | building V-2 anyway (coast's ford unreachable, every `vf-*` F row fails) · relaxing the vehicle grade at banks (the step refuses the climb anyway) · ford links down the bank · grading the bank in the vehicle bake only (the planner and the step would disagree about the ground) | |
+
+## CE-3837 + CE-3815 — vehicles in water (fords, brooks, amphibians): three questions · `2026-12-24` · ⏳ **OPEN — the design proceeds on the leans; say if any should change** ([DESIGN_Vehicles_In_Water](../../designs/naval/DESIGN_Vehicles_In_Water.md) §10)
+
+| # | the question | ⭐ lean | what changes the lean |
+|---|---|---|---|
+| VW-6a | an AMPHIBIAN (e.g. the AAV7) in deep water — may it swim WITHOUT an order? | **yes**: swimming is what it is built for; deep water is priced ×3, so a bridge nearby still wins | if amphibious convoys should keep to bridges unless ordered — deep water then joins the ford rule (order needed) |
+| VW-13 | a ROAD ford (a road built through the water, its posts kept by the importer) — crossed WITHOUT an order by a type deep enough? | **yes, as a brook**: it is the road's own crossing | if every water crossing should stay an order — the road graph then closes it unless ordered |
+| VW-4 | the fording depths (unprepared): motorcycle / car / UGV 0.3 · pickup / technicals 0.7 · HMMWV 0.76 · Bradley / M109 1.07 · Jaguar, Patriot truck, M1, Leopard 2, T-72, M67 1.2 · T-62A 1.4 · bulldozer 1.0 · bridge layers 1.2; AAV7 (new) floats from 1.1 m, 3.6 m/s afloat | **as listed** (public figures, rounded down to the band tops 0.3 / 0.5 / 0.75 / 1.0 / 1.2 / 1.5) | any type you know differently; snorkels / deep-fording kits are not modelled |
+
+## CE-3833 — the radar's Sensors effect: two calls · `2026-12-24` · ⏳ **TAKEN on the lean — say if either should change** (hit-location §20)
+
+| the question | ⭐ lean taken | the alternative |
+|---|---|---|
+| does a shot-out radar stop DETECTING only, or stop RADIATING? | **radiating** — the one rule every radar consumer reads (`RadarEmissions.Radiates`) gains the condition, so the sensor, the aircraft's warning and the direction finding all lose it together (a broken radar emits nothing) | a separate "detects" flag on the sensor alone: the aircraft would still be warned by a radar that sees nothing — two truths that drift |
+| the numbers (×0.5, Sensors at 48) and the hit boxes (mast, joint, cab-roof sensor — the drawn kit's) | **starter numbers**, like every HL-11 value; the boxes follow the drawn kit (parity), the spinning antenna asked of ui | a measured value: none exists |
+
+## CE-3831 — swimmer S-6: one call · `2026-12-24` · ⏳ **TAKEN on the lean — say if it should change** (folded into DESIGN_Swimmers_On_The_Navmesh §1a)
+
+| the question | ⭐ lean taken | the alternative |
+|---|---|---|
+| R7 keeps the splice "for a VEHICLE starting on a deck over water" — what of a MAN on a deck over the band's water (a beached craft's men going ashore)? | **he keeps it too** (S-1's T2 rule, DECISIONS CE-3824 ①): a deck is not "in the water"; the band's surface lies a hand's breadth under the deck and a start snapped onto it walked a man through the craft's wall (`nv-board-and-stand`); his way off is the ramp, then the bank leg. Only a man IN the water and a goal IN it lose the splice | drop it for men too: every ordered disembark from a beached craft over band water would plan from the water under the deck |
+
+## CE-3829 — swimmer S-3 (the hull carve): seven calls · `2026-12-24` · ⏳ **TAKEN on the lean — say if any should change** (folded into DESIGN_Swimmers_On_The_Navmesh §1a, §4 ①)
+
+| # | the question | ⭐ lean taken | the alternative |
+|---|---|---|---|
+| ① | how does a request "ignore its goal hull's cut" without a re-bake? | **the doorway pattern**: the pieces are marked with their own area (`NavDoorways.HullArea` 15, marked LAST) and the provider maps every hull polygon → its hull (`NavDoorways.HullPolys`); the filter closes the area to every query; a query that MAY SWIM whose goal lies ON a hull polygon (≤ 0.5 m) opens THAT hull's polygons on its per-thread working copy, priced ×100 (`HullBoardCostFactor`) — so the route still goes round and enters the hull only where the goal is (a ladder on the side, the deck over the water); 0 B per query | open the goal hull for free: a boarder from the far side would be planned straight through it |
+| ② | "swapped in as ONE new snapshot through the provider's existing snapshot swap" | **a NEW `DotRecastNavmeshProvider` sharing every other layer's state, published through the node's `SwitchableNavmeshProvider.Publish`** — one reference swap; the old provider is never touched (railed byte for byte); the per-tile versions move for the touched tiles only (CE-4391), so a path crossing a re-carved tile is re-planned and every other is kept | swap the snapshot inside the same provider: the switchable's tile versions would not move, so no path through a moved cut would be re-planned |
+| ③ | "walls MINUS openings" — what is a framed vessel's shell? | **the prisms of its expanded template** (the shell pieces: gunwales, stern, bulkheads; the ramp is the pose's opening, never a piece; a door is an opening in its wall), each grown by the infantry radius (0.3 m — a marked area gets no erosion, and a 0.15 m plate is thinner than a cell); an unframed vessel: its body box through `TerrainObstacles.PrismOf` (the obstacle pipeline's box → footprint) | the TKB body box for every vessel: a craft's open bow (its ramp) would be cut |
+| ④ | the first cut — from which sample? | **k = 0 on the first tick, from the pose the world was loaded with** (no sample is published yet; every node loaded the same), so a scenario's hull is cut from its first step; later refreshes from the last published `NetworkTransform` sample stamped ≤ k·20 − 2 s. A node with no published sample (the editor: one node) takes the live pose at the same delayed instant. ⭐ **`2026-12-24`, after the coordinator's question:** the owner's shadow now holds the sample AS SENT (`GeoSpatialEgressTranslator` writes the wire's own decoding of the pose and the stamp it sent — the bytes the loopback echo writes anyway), so the owner cuts from the same bytes with the loopback on or off (⛔ before: with no loopback its `SimStamp` stayed 0 and it fell back to its live pose — two nodes could cut differently). No production setting guarantees the loopback (searched `Hrot/Network`: none sets it; it is the DDS default the ingress code guards against), so it is not relied on | wait for the first published samples: every hull uncut for the first 20 s |
+| ⑤ | "stuck ⇒ re-plan" (> 2 s refused at a hull) | **no new code: the frustration watchdog already re-plans a move under 0.2 m/s for 2 s** (CE-11057, `NavigationExecutionSystem` → `RequestReplan`), and a moved cut re-plans every path crossing its tiles (CE-4391 tile versions, ②) | a hull-specific timer in the walker: a second watchdog for the same rule |
+| ⑥ | S-2's "bank route kept near vessels" (`NearAFrame` in the solver) | **removed** — hulls are cut now; `NearAFrame` stays for the walker's head-height trace | keep it: the swimmer beside a craft keeps going ashore and back (`nv-swim-round-the-hull` R1) |
+| ⑦ | `nv-swim-round-the-hull` swam ROUND the cut hull to the ramp, then 55 m on to the beach and back: his goal (the ramp's lip) is in the water, and the END splice (CE-3736, kept for S-6) sent him to the bank first | **R7 brought forward for the END as S-2 did for the start**: an end on the band's water mesh (within 2 m, the water open — a move that may swim) is planned on the mesh; the splice stays for a move that may not swim (`KeepAboard`, a mission-plan move) and outside the band; S-6 keeps the vehicle / deck cases and their rails. 📐 then PASS 4/4 (aboard by the ramp at 60.5 s) | leave it to S-6 and lengthen the run: the scenario passes only by swimming to the beach and back — the unrealistic detour this design exists to remove |
+
+## CE-3839 — the coast ford is unreachable (banks cut 1 : 1): change the importer's bank cut? · `2026-12-24` · ✅ **DECIDED `2026-12-24` by the user: NO global bank change**
+🔒 *"i am still not convinced. bigger rives arent fordable everywhere - only where they are truly shallow, which is usually where some road features are. small brooks are not deep so they should not need cutting. so where that cutting really help?"* → backend's revised lean → *"agreed, record it and continue fording. and tell terrain lane to check for brook imports."*
+
+| | decided |
+|---|---|
+| river banks | ⛔ unchanged — the importer keeps its 1 : 1 cut; a big river is fordable only where it is truly shallow, which is where roads cross |
+| road fords | the road's surface through the water is already kept uncarved (`WaterBedCarver` `roadLock`, "a ford: the road is kept") — V-6 makes the road graph route vehicles through them |
+| brooks | carved drivable FROM THE START by terrain's stream import (V-5, the `terrain` lane — not `zones`), a brook carve, not the river carve |
+| the `coast` test ford | the ONE test water body gets an authored gentler bank (or a track through it) in the test terrain's input, so the fording scenarios have a place — no real terrain changes |
+
+## `2026-12-24` — four answers from the user · ✅ **DECIDED**
+| row | answer |
+|---|---|
+| CE-3815 + CE-3837 | *"i do not want to break amphibian to tasks myself, do it please"* ⇒ backend designs amphibians and vehicle fording together and breaks them into tasks |
+| CE-3833 | *"yes to radar sensor damage"* ⇒ a "sensors" damage effect + a radar part (ui) |
+| CE-3834 | *"accept the ship carve memory"* ⇒ ~34 MB per 20 s carve refresh accepted |
+| S-5 / coarse world | *"check terrain's lane coarse world design for the open sea planner (and coarse world in general)"* ⇒ read and folded (see the swimmer design) |
+
+## D3 (terrain's question) — should a VEHICLE ever cross a ford, and through which mechanism? · `2026-12-24` · ✅ **DECIDED `2026-12-24` by the user: A, widened** — *"trucks can ford if ordered. same with tanks and other vehicles allowing fording. smaller stuff like brooks shoudl be fordable for vehicles capable of that."* ⇒ any vehicle whose type can ford (trucks, tanks, …) crosses water up to its fording depth WHEN ORDERED; a BROOK (small water) it can ford is crossed without an order; built as CE-3837 (R-3132) (asked in `NOTE_Terrain_To_Backend_Sparse_Terrain_Seams.md`)
+
+| | |
+|---|---|
+| today | the vehicle layer has NO water (swimmer R3, built in CE-3824); amphibians are designed separately (Motion_Domains §5l, CE-3815: one mesh over ground + water, the water a priced area) |
+| ⭐ lean | **A — yes, a vehicle fords water no deeper than its TKB fording depth, only when ORDERED to ford** (the same `MaySwim` permission, read as "may enter water"), and as an AREA on the vehicle layer, not a link: the band's `ShallowArea` / `WadeArea` up to the type's depth, priced by its wading speed. Built WITH CE-3815 (the same water source and the same area machinery), not as a separate mechanism |
+| B | never — a truck takes a bridge or stays; only amphibians enter water |
+| what changes the lean | if fording vehicles are not wanted in any scenario yet, B costs nothing now and A stays the design for later |
+
+## CE-3826 — swimmer S-2: two calls · `2026-12-24` · ⏳ **TAKEN on the lean — say if either should change** (folded into DESIGN_Swimmers_On_The_Navmesh §1a)
+
+| # | the question | ⭐ lean taken | the alternative |
+|---|---|---|---|
+| ① | a swimmer IN the band's water is still spliced to the nearest bank (CE-3736) before planning — R7 retires that inside the band only in S-6. The S-2 scenario's swimmer was spliced to the quay's FOOT and stopped at the wall | **bring R7 forward for a START on the band's water mesh** (within 2 m, the water open): planned on the mesh, so the search picks the landing (a beach, or the quay's shore link). The bank leg stays outside the band, for a deck, for a vehicle, and beside a vessel (until S-3 cuts hulls — 📐 nv-board-and-stand); the END splice and S-6's rails (CE-3753's jeep, `KeepAboard`) stay S-6's | leave it to S-6: then S-2's links are reachable only by a swimmer who started on land |
+| ② | a man dropping in off a quay: is there a safe-drop limit to respect? | **none exists in the code** (searched: no safe-drop / fall-height constant; `WaterFallSystem` is a laid bridge's collapse) — the drop is capped by `ShoreLinks.MaxClimbM` 2.5 m, the same as the climb | add a fall-damage rule: out of S-2's scope |
+
+## CE-3824 — swimmer S-1: four calls the build had to make · `2026-12-24` · ⏳ **TAKEN on the lean — say if any should change** (none blocks; each is folded into DESIGN_Swimmers_On_The_Navmesh §1a)
+
+| # | the question | ⭐ lean taken | the alternative |
+|---|---|---|---|
+| ① | T2: a man on a DECK over the water (z above the level + 0.1 m) whose move ends ashore — splice him through the bank or not? | **not for a KEPT man** (nobody ordered the move: `KeepAboard` 1) — he stays (unreachable), never walked off the deck into the sea; **yes for a move that may leave the deck** (ordered / not aboard) — the CE-3753 deck rule, so a beached craft's ordered men still go ashore. ⛔ Supersedes CE-3812's rail line *"ashore, kept aboard: reachable"* (it crossed 18 m of 2 m deep sea — exactly the T2 defect) | never splice a man on a deck (the literal T2 text): every ordered disembark from a beached craft without a frame path would become unreachable — a regression with no design for the replacement yet (§8.2 ① "goes by his frame" has no planner for one end aboard) |
+| ② | R1 "depth > 0": what is a cell inside a water polygon whose bed lies at or above the level? | **baked at the bed's OWN height (never a water surface under it) and stamped `ShallowArea` — CLOSED to a move that may not swim, open to one that may — where the body's bed is carved somewhere** (every carved bank has such a rim: 📐 without it the water never joined the bank, a one-cell gap); **cut, as before, if the body has no carved bed at all** (water drawn on flat ground: `FeatureKindsTests.Water_IsImpassable`, the O2 overlay rail, uncarved imports). ⛔ First built as plain ground open to all: 📐 `nv-board-and-stand` red (the deck's standers pulled off a beached craft; A/B'd: band off ⇒ pass, rim off ⇒ R1/R2 pass) — closed, every cell under a water polygon stays what it was for a man who may not swim | all such cells open ground: the regression above; all cut: no carved river joins its banks |
+| ③ | R3 ① "an explicit SWIM / FORD order" — no such order exists | **a flag on the move**: MoveToLocation's `ford` (in the DTO's padding) puts `NavLayerSelection.WaterModifier` on the move's mask (the `ClimbModifier` precedent); the brain folds the bit into `NavigationIntent.MaySwim` | a new `Ford` behaviour (catalog, names, tree, resolver) for what is one bit of an existing move |
+| ④ | `nv-archipelago` on `coast` | **the closest case**: coast's lagoon island is NOT reachable from its water (measured: no path, 13 631 expansions — its banks need S-2's shore links), so the scenario fords the river's deep reach where the lagoon channel joins it; a mission-plan walker beside him takes a scenario bridge | wait for S-2 |
 
 
 

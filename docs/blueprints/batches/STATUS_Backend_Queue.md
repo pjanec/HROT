@@ -161,3 +161,75 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - ⏭ queued: CE-6598 (a tunnel from a trench opens under its boards — ui), the aircraft carrier (type, DIS reply, flight deck as a moving building — unreal-ig), ten new vehicle types + DIS reply (unreal-ig).
 - ⏸ the swimmer design (rev 2) waits on the user: a second review or S-0.
 
+
+### `2026-12-23` hand-over
+- ⏸ this session hands the lane to a NEW session (user's request); its hourly self-wake-up is DISABLED (not deleted). ⭐ Resume from [RESUME_Backend_Lane.md](../RESUME_Backend_Lane.md) — next: the swimmer design's S-0 tile-cache spike.
+
+
+### `2026-12-23` new session — S-0
+- ✅ CE-3822 swimmer S-0: the tile cache rejected (API: one cell size, mutates its mesh, solid-box obstacles, own pipeline); copy-on-write at the mesh level chosen — bake 8–26 ms, assembly 4–5 ms, two nodes identical; today's path 3.7 s / 1 GB per refresh (CE-3823 boats' layers 2.4 s; unchanged tiles re-made from bytes 1.1–1.3 s). Design §4 ①; S-3 READY. Next: S-1.
+
+### `2026-12-23 23:13` wake-up 1
+- the swimmer area is DESIGNED end to end (S-5 §8 + the third review §9, `cce16e66ce`); the open-water steering is shared with terrain's open-sea ships (notes to terrain sent).
+- new for backend: `NOTE_UnrealIg_To_Backend_Small_Boats.md` (unreal-ig) — the Assault RHIB (TKB 131) to the real 7.87 × 2.68 m model + seats, and three small inflatables ⇒ queued after S-1 (catalog work, no other lane has started it).
+- ⏳ IN PROGRESS: **S-1** (the band's water in the infantry mesh + `MaySwim` + the `Surface` plumbing + the entry pass, together).
+
+### `2026-12-24 01:13` wake-up 3
+- ✅ **S-1 DONE** (CE-3824, `c23409325e` `04f7d04194` `02bfb4cd76`): band water in the infantry mesh by depth, `MaySwim` (DDS), the `Surface = Water` mark through the pool to the walker, the deck rule; `nv-unordered-no-swim` + `nv-archipelago` PASS; 7 boat regressions PASS; 600 m crossing = 970 expansions. Filed CE-3825 (committed terrains' prebuilt tiles miss in the band). Reviewed: the diff (MaySwim from what was ordered; the walker's water-leg check 0 B).
+- ✅ small boats closed — the coordinator built them (CE-13178, `77f95a2a13`, `0ccc839a7a`); dropped from my queue.
+- terrain's sparse-terrain seams answered (note + Swimmers §8.2 ⑩ ⑪); vehicle fords (D3) → DECISIONS with a lean. S-5 now waits on terrain's B1 (`WaterRoute`).
+- ⏳ NEXT: **S-2** (shore links).
+
+### `2026-12-24 03:xx` S-2 done
+- ✅ **S-2 DONE** (CE-3826, `cc04086534` … `520f9edb12`): `ShoreLinks` climb-out / drop-in pairs every 5 m where the edge step is > 0.5 m and the land ≤ 2.5 m above the water, flag `Shore` opened by `WithWater()`, crossed as `OverSide`; a swimmer already on the band is planned on the mesh (R7's start half, pulled forward; the bank route kept near vessels until S-3). `nv-quay-climb` PASS; 9 boat / swim scenarios PASS; coast 1 044 links, bake cost not measurable. Filed CE-3827 (terrain: the lagoon island is part of the carved bed, no water edge — unreachable). Two calls in DECISIONS (CE-3826).
+- ⏳ NEXT: **CE-3823** (the factory re-bakes the boats' layers on every bake, regardless of `Layers`).
+
+### `2026-12-24` CE-3823 done
+- ✅ **CE-3823 DONE** (`59e3cbf9a4`): boats' layers baked only when `Layers` asks (default now all four; every production caller unchanged; `RecastFrameNavmeshes` infantry-only), and reused on a dirty rebuild. Coast, a 60 × 10 m hull per rebuild: infantry-only 0.62–0.89 s / ~50 MB (was 3.7 s / ~1 GB). Filed **CE-3828**: the VEHICLE layer's dirty rebuild costs ~1.5 s / ~670 MB (13× infantry), cause unknown.
+- ⏳ NEXT: **S-3** (the hull carve — its own copy-on-write path reusing the previous snapshot's tiles; target < 100 ms per refresh).
+
+### `2026-12-24` S-3 built (review open)
+- 🟡 **S-3 BUILT** (CE-3829, `3d32d4fda1`): `HullCarveSystem` (own sim-time loop, last published sample ≤ k·20 − 2 s, quantised, walls minus openings, swept aft / abeam) + `NavmeshCut` (copy-on-write of the infantry layer; untouched tiles copied, detail + BV shared; a new provider swapped). Coast: median ~39 ms / refresh (7 of 8 under 100 ms), 30–35 MB per refresh (filed **CE-3830**), 0 B on query threads, old snapshot byte-identical. `nv-swim-round-the-hull` PASS + 10 regressions; stepped-hash 1/4/8 equal. Seven calls in DECISIONS (CE-3829).
+- ⚠ review: 21 Fdp.Toolkits.Tests reds not yet checked against base (type-audit lists among them) + the owner's loopback fall-back — sent back to the worker; then **S-6** (CE-3831).
+
+### `2026-12-24` S-3 accepted, S-6 done
+- ✅ **S-3 ACCEPTED** (CE-3829): 20 of the 21 suite reds red at base `63b7a21985`; the 21st is a pre-existing id clash (filed **CE-3832**: a test fixture on production id 495). The loopback gap fixed (`389284de18`): the owner's `NetworkTransform` holds the sample exactly as sent ⇒ the cut is identical with loopback on or off (rail in `AQ107D_*`).
+- ✅ **S-6 DONE** (CE-3831, `6c1c606cdd`): the bank splice retired inside the band (`PathfindingSolverSystem.InBand`); kept for anything on a deck over the water and outside the band; 12 scenarios PASS. One call in DECISIONS (a man on a deck keeps the bank route too).
+- ⏸ **S-5 waits on terrain's B1** (`WaterRoute`, Swimmers §8.2 ⑩) — not built with a planner of its own.
+- ⏳ NEXT: **CE-3817** (air-defence vehicles' body-part profile) → CE-3830 (the carve's 35 MB per refresh) → CE-3828 (the vehicle layer's 1.5 s rebuild) → CE-3734.
+
+### `2026-12-24 06:xx` CE-3817 done; CE-3830 sent back
+- ✅ **CE-3817 DONE** (`880ca1b4e5`): `AirDefenceVehicle` + `PatriotTrailer` profiles in `bodies.json` (114, 136, 137, 138), box parity checked at five turret poses. Filed CE-3833 (no "sensors" damage effect), CE-3835 (`sam-site` / `rs-transit-react` never start — editor node ejected at terrain load, red at base). ⚠ `village-street-fight` red on four infantry-cover rows (CE-8320 / CE-8322 territory, not this change — not checked at base).
+- ⛔ **CE-3830 SENT BACK**: sharing untouched tiles between the old and the new mesh is a data race — DotRecast's `ConnectIntLinks` writes `firstLink = -1` then rebuilds the chain while the old snapshot may be queried (R-218). Revert + a structural (reference-identity) rail. Then **CE-3828**.
+
+### `2026-12-24 07:xx` CE-3830 closed, CE-3828 done
+- ✅ **CE-3830 CLOSED** (`16febca55d`): tile sharing reverted (the race); structural rail (reference identity — no polygon / verts / offMeshCons object shared; detail meshes shared); ~34 MB per refresh, 35–37 ms (≈ 20 MB Recast baking 8 tiles, 4.4 MB our copies, 9.6 MB DotRecast link arrays — CE-3834).
+- ✅ **CE-3828 DONE** (`c76cebc4d2`): the cost was re-GATHERING tiles empty for a layer (open sea; the band's water had no vehicle key) — an empty layer now records an "empty" key. Coast dirty rebuild: infantry 0.51 → 0.06 s, vehicle 0.93 → 0.03 s, all four 2.3 s / ~750 MB → 0.07–0.3 s / ~100 MB. ⚠ `tt-dozer-breach` red — checking against base (terrain marked it passing in `0e499fc4dd`).
+- ⏳ NEXT: that check → CE-3832 → CE-3835.
+
+### `2026-12-24 08:xx` queue drained
+- ✅ `tt-dozer-breach` was red only because backend had never merged terrain's CE-5022 fix (`0e499fc4dd`) — merged coordinator into backend (`41faf5f607`, no conflicts, editor build 0 errors); the scenario now PASSES on backend.
+- ✅ **CE-3832 DONE** (`3c37528913`): test fixtures moved off production ids 495 / 494 (to 250 / 252); RunwayChecks + WorldKeyframes green 3 of 3.
+- ✅ **CE-3835 DONE** (`3efea7a728`) — it was S-1's: `BandWater.Volumes` scanned every solid per water cell (6.5 s, no progress ⇒ the editor node ejected on city-battle); now per-row filtering + progress (1.27 s). `sam-site` PASS; `rs-transit-react` starts, 5 of 6 — its drone-height row filed **CE-3836** (drone / air).
+- **Done tonight:** S-1 (CE-3824), S-2 (CE-3826), CE-3823, S-3 (CE-3829), S-6 (CE-3831), CE-3817, CE-3828, CE-3830, CE-3832, CE-3835. Filed: CE-3825, CE-3827 (terrain), CE-3833, CE-3834, CE-3836.
+- **Not buildable now:** S-5 waits on terrain's B1 (`WaterRoute`, Swimmers §8.2 ⑩) · CE-3815 waits for the user's breakdown · CE-3734 needs a multi-process cluster investigation · CE-3825 means regenerating and committing every water terrain's navtile packs (the importer's, to agree first) · CE-3833 needs a "sensors" damage effect + a radar part in ui's kit (a cross-lane design) · CE-3834 is inside DotRecast · D3 (vehicle fords) waits for the user's decision in DECISIONS_Backend.md.
+- **idle — waiting for a handoff** (the hourly wake-up keeps checking the lanes; S-5 starts when terrain's B1 lands).
+
+### `2026-12-24 09:xx` vehicles in water designed
+- ✅ **DESIGN_Vehicles_In_Water.md READY-TO-BUILD** (`2c4a5f3185` → `556c14b6f8`; CE-3837 fording R-3132 + CE-3815 amphibians, broken into V-0…V-7 / A-1…A-4 with six scenarios); independent review: 13 findings (6 blocking) all folded (§11). Note to terrain with the `WaterCrossing` signature (their B5 ⑥ / Z-D8).
+- ❓ for the user (DECISIONS): VW-6a amphibian swims deep water unordered (lean yes) · VW-13 road fords unordered (lean yes) · VW-4 per-type fording depths (lean: the published values).
+- 🔧 IN PROGRESS: CE-3833 radar sensor damage (worker). ⏳ NEXT: V-0 (measure the coast ford's banks on the vehicle mesh) → V-1 → V-2 → V-3 → V-6 → V-4.
+
+### `2026-12-24 10:xx` CE-3833 done; vehicles in water building
+- ✅ **CE-3833 DONE** (`cf263f97fe`): `Sensors` effect + `Sensor` part; the Radar zone on the air-defence profiles; `RadarEmissions.Radiates` now needs the radar unwounded ⇒ a shot-out radar stops radiating (sensor, RWR, DF all lose it). `ad-radar-hit` 4/4, `sam-site` 7/7. Note to ui (radar boxes). Filed CE-3838 (StructEdit circular-field test red at base).
+- 🔧 IN PROGRESS: **vehicles in water** — V-0 → V-1 → V-2 → V-3 → V-6 → V-4 (ids from CE-3839), with the vf-* scenarios.
+
+### `2026-12-24 09:13` wake-up
+- FYI from coordinator: **R-4438 / CE-6614** — the DRONE lane clips the ground mesh at water polygons (`AddGroundCell`, the CE-3599 clip) and will NOTE backend before touching `BandWater.cs` / `ShoreLinks.cs`. Told the fording worker: V-2 stays out of the ground cut, notes drone what it stamps where, merges drone if it touches those files.
+- 🔧 vehicles in water V-0… in progress (no push yet).
+
+### `2026-12-24 11:xx` V-1 + V-3 (partial) done; fording held on CE-3839
+- ⛔ **V-0 (CE-3839)**: the coast ford is unreachable — the importer cuts every bank 1 : 1 (~42°, `WaterBedCarver.BankSlope`), vehicles climb 20°; the bed in the mesh works (the beach 0.5–2.5 m). ❓ to the user: shallow bodies' banks 1 : 3 (lean yes; terrain's importer). Filed **CE-3840** (drone's bank-cut merge: coast bake 11 → 168 s) + NOTE to drone.
+- ✅ **V-1 DONE** (CE-3841): `Gen.Locomotion` fording depth / speed afloat / tracks; per-type values one line each (`VehicleFordingDepths.cs`).
+- ✅ **V-3 partial** (CE-3842): `WaterCrossing` rule; the band on every vehicle request from `Locomotion`; vehicle water closed by default (EQS / placement / cover never in it); the composed filter cache; the solver passes a vehicle's ford order.
+- ⏸ V-2 / V-4 / V-6 / the vf-* scenarios wait for CE-3839. 🔧 NEXT: **CE-3734** (worker).

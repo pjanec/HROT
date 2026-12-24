@@ -213,7 +213,7 @@ public sealed class WaterTileTriangles : ITileTriangles
 
     /// <summary>⭐ CE-5071 — whether a solid standing out of the water (its foot below the level, its top above it) overlaps the cell [ax, bx] × [ay, by] — a footprint
     /// corner in the cell, a cell corner in the footprint, or an edge crossing it (a 1.4 m pier is narrower than the 2 m cell: a centre test would miss it).</summary>
-    private static bool UnderSolid(List<Fdp.Toolkit.Terrain.TerrainPrism> solids, float ax, float ay, float bx, float by, float level)
+    internal static bool UnderSolid(List<Fdp.Toolkit.Terrain.TerrainPrism> solids, float ax, float ay, float bx, float by, float level)
     {
         foreach (var pr in solids)
         {

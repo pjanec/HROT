@@ -61,23 +61,29 @@ namespace Hrot.AI.Behaviors.Brains
                    || AirHolds.OnTheGround(world, plane) && phase != NavigationPhase.Landing;
         }
 
-        /// <summary>The runway the plane uses: its <see cref="HomeRunway"/>, else the one cached on its claim while it is near (false: none known yet).</summary>
+        /// <summary>The runway the plane uses: its <see cref="HomeRunway"/>, else the one cached on its claim while it is near (false: none known yet).
+        /// ⭐⭐ Whatever the source, the pair comes back in WORLD and true for TODAY — ⛔ the ONE funnel, so no caller can forget it:
+        /// <list type="bullet">
+        /// <item><c>CE-14024</c> — a CLAIM is kept frame-local and POSED here (exact, however long ago it was named)</item>
+        /// <item><c>CE-14015</c> — a saved <see cref="HomeRunway"/> may NOT hold a frame ref (a saved link reallocates — <c>Aboard</c>'s rule), so
+        /// it keeps world points and is RE-ANCHORED (<see cref="Airfields.ReAnchor"/>); for that holder this is the right mechanism, not a stopgap</item>
+        /// </list></summary>
         public static bool RunwayOf(EntityRepository world, Entity plane, Vector3 at, out Vector3 a, out Vector3 b)
         {
             a = b = default;
             // ⭐ CE-13142 (§19, R-5) — a landing already under way keeps ITS runway: a DIVERT names another than home on the plane's own claim (ReturnToBase)
             if (world.IsComponentTypeRegistered<CoverClaim>() && world.HasComponent<CoverClaim>(plane) && world.GetComponentRO<CoverClaim>(plane) is { Use: ClaimUse.Landing } landing && landing.RunwayA != landing.RunwayB)
-            { a = landing.RunwayA; b = landing.RunwayB; return true; }
+            { RunwayClaims.WorldEnds(world, in landing, out a, out b); return true; }   // ⭐ CE-14024 — a framed claim is POSED (exact); ashore it is already world
             if (world.IsComponentTypeRegistered<HomeRunway>() && world.HasComponent<HomeRunway>(plane))
             {
                 var home = world.GetComponentRO<HomeRunway>(plane);
-                if (home.IsSet) { RunwayClaimKey.Of(home.RunwayA, home.RunwayB, out a, out b); return true; }
+                if (home.IsSet) { RunwayClaimKey.Of(home.RunwayA, home.RunwayB, out a, out b); Airfields.ReAnchor(world, ref a, ref b); return true; }   // ⭐ CE-14015
             }
             if (!world.IsComponentTypeRegistered<CoverClaim>() || !world.HasComponent<CoverClaim>(plane)) return false;
             ref readonly var c = ref world.GetComponentRO<CoverClaim>(plane);
             if (c.RunwayA == c.RunwayB) return false;
-            if (Flat(c.RunwayA, at) > CacheMetres && Flat(c.RunwayB, at) > CacheMetres) return false;
-            a = c.RunwayA; b = c.RunwayB;
+            RunwayClaims.WorldEnds(world, in c, out a, out b);   // ⭐ CE-14024 — posed when she is framed, world ashore
+            if (Flat(a, at) > CacheMetres && Flat(b, at) > CacheMetres) { a = b = default; return false; }   // ⭐ judged on TODAY's position
             return true;
         }
 
@@ -152,6 +158,15 @@ namespace Hrot.AI.Behaviors.Brains
             else end = Airfields.IntoWind(world, a, b, out int e) ? (e == 0 ? a : b) : (Flat(a, at) <= Flat(b, at) ? a : b);
             var claim = own;
             claim.Use = use; claim.RunwayA = a; claim.RunwayB = b; claim.Peek = claim.Hide = end;
+            // ⭐⭐ CE-14024 (§28) — on a SHIP the claim is kept FRAME-LOCAL, so it does not rot as she sails; ashore nothing changes.
+            claim.RunwayFrame = default;
+            if (Airfields.Resolve(world, a, b, out var liveRunway) && liveRunway is { } lr && !lr.Frame.IsNull
+                && Airfields.PoseOf(world, lr.Frame, out var shipPose))
+            {
+                claim.RunwayFrame = lr.Frame;
+                claim.RunwayA = shipPose.ToLocal(a); claim.RunwayB = shipPose.ToLocal(b);
+                claim.Peek = claim.Hide = shipPose.ToLocal(end);
+            }
             if (use == ClaimUse.Landing) claim.Hide = world.GetComponentRO<NavigationIntent>(plane).FinalDestination;   // ⭐ CE-13142 — its parking spot: another plane going home picks a different one
             // ⭐ CE-13142 (AF-9) — the runway it starts from is its HOME, unless the scenario set one
             if (use == ClaimUse.TakeOff && world.IsComponentTypeRegistered<HomeRunway>() && !world.HasComponent<HomeRunway>(plane)) world.AddComponent(plane, new HomeRunway { RunwayA = a, RunwayB = b });

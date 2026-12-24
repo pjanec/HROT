@@ -97,6 +97,9 @@ namespace Hrot.AI.Behaviors.Brains
         public const float HaltMaxSeconds = 15f;
         /// <summary>After the lead arrives the march ends when everyone is at its slot, or after this long (s).</summary>
         public const float SettleSeconds = 20f;
+        /// <summary>⭐ CE-6605 — the same, for a march that arrived through the works: the file is strung back along a trench / tunnel (5 m apart) and its
+        /// men walk on into the far trench's bays (📐 T9: 9 men, ~40 m of tunnel behind the lead at 1.5 m/s). It still ends at once when all are at their bays.</summary>
+        public const float WorksSettleSeconds = 60f;
         /// <summary>A lead that gets no 0.5 m closer to the objective for this long hands the lead on (s) — 📐 live: the first lead
         /// picked stood on a spot no move works from (z 9 on <c>test-town</c>) and the whole squad waited behind it.</summary>
         public const float LeadStuckSeconds = 5f;
@@ -125,7 +128,9 @@ namespace Hrot.AI.Behaviors.Brains
             int lead = PickLead(in p, ref ws.March, in ctx);
             if (lead < 0) return PlayStart.Fail;
             for (int i = 0; i < ctx.Roster.Count; i++) partition[i] = new MemberPartitionInput(1f, 0f);
-            if (SendOut(in p, ref ws.March, in ctx)) { ws.March.LeadPlusOne = 0; return PlayStart.Go; }   // ⭐ CE-13017 — out of the trench first, together
+            // ⭐⭐ CE-6605 (R-4437, narrows R-4406 / CE-13017) — men in fighting positions: FIRST ask whether the objective lies in the works (Works 1 → 2 → 3 / 4 in
+            //   Update); only when it does not, or no way there keeps to the works, does the squad go out over the lip together (SendOut, as ruled).
+            if (AnyInHole(in ctx)) { ws.March.LeadPlusOne = 0; ws.March.Works = 1; ws.March.WorksSince = 0f; return PlayStart.Go; }
             TakeLead(ref ws, in ctx, lead, 0f, in p);
             return PlayStart.Go;
         }
@@ -187,6 +192,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (p.DangerAreas != 0) WatchRoute(in p, in ws, in ctx);
             ref var march = ref ws.March;
             float t = (float)(ctx.Now - ws.StartedAt);
+            if (march.Works is 1 or 2) { StepWorks(ref p, ref ws, in ctx, t); return; }   // ⭐ CE-6605 — is the way on through the works?
             if (march.OutMask != 0)
             {
                 if (t < OutSeconds && AnyStillIn(ref march, in ctx))   // ⭐ CE-13017 — the squad climbs out together, then marches
@@ -250,14 +256,21 @@ namespace Hrot.AI.Behaviors.Brains
                 else if (d > SquadManeuverRunner.MoverArrivalMetres && t - march.ProgressAt[i] > StuckSeconds && march.FileUntil[i] <= t)
                     march.FileUntil[i] = t + FileSeconds;                                               // stuck ⇒ walk on the lead's trail
 
-                bool has = Slot(in p, ref march, leadAt, at, forward, rank++, i, t, out var slot);
+                bool has = Slot(in p, ref march, leadAt, at, forward, rank, i, t, out var slot);
+                // ⭐ CE-6617 (tutorial T13's realism row R1) — a Wedge / Line slot that lies in the WATER while the objective does not (a column
+                //   crossing a 4 m bridge: the right-hand slot is beside the deck) files the man on the lead's trail at once; ⛔ before, his move to
+                //   the wet slot was a "goal in the water" (MoveToExecutor.MaySwimOf ③) and he waded 2 m into the river until he stuck.
+                if (has && ConsiderWater(ref march, i, t, Wet(ctx.World, slot), Wet(ctx.World, p.Objective)))
+                    has = Slot(in p, ref march, leadAt, at, forward, rank, i, t, out slot);
+                rank++;
                 if (!has) continue;                                                                     // file, trail not long enough yet: keep holding
                 float lag = Flat(slot - at);
                 if (lag > worstLag) worstLag = lag;
                 if (lag > SquadManeuverRunner.MoverArrivalMetres) allAtSlots = false;
                 if (!silent && Flat(slot - ordered) >= ReorderMetres)
                 {
-                    SquadManeuverRunner.Move(ctx.World, ctx.Commander, m, slot, FollowerSpeed(in p, lag), SquadManeuverRunner.MoverArrivalMetres);
+                    SquadManeuverRunner.Move(ctx.World, ctx.Commander, m, slot, FollowerSpeed(in p, lag), SquadManeuverRunner.MoverArrivalMetres,
+                        march.Works == 3 ? (byte)1 : (byte)0);   // ⭐ CE-6605 — a re-order in the works keeps to them too
                     Aim(ref ws, i, slot, at, t);
                     march.Reorders++;
                 }
@@ -300,7 +313,8 @@ namespace Hrot.AI.Behaviors.Brains
             if (ws.March.NoWayLeads >= NoWayLeadsToFail) return NodeStatus.Failure;   // ⭐ CE-5051 — no way there
             if (ws.March.LeadArrivedAt < 0f) return NodeStatus.Running;
             float t = (float)(ctx.Now - ws.StartedAt);
-            return ws.March.AllAtSlots != 0 || t - ws.March.LeadArrivedAt >= SettleSeconds ? NodeStatus.Success : NodeStatus.Running;
+            float settle = ws.March.Works == 3 ? WorksSettleSeconds : SettleSeconds;   // ⭐ CE-6605 — the file closes up into the far trench's bays from the tunnel behind
+            return ws.March.AllAtSlots != 0 || t - ws.March.LeadArrivedAt >= settle ? NodeStatus.Success : NodeStatus.Running;
         }
 
         public bool PhaseComplete(ref SquadMarchParams p, ref SquadPlayState ws, in SquadPlayContext ctx, out PhaseEventKind evt)
@@ -329,8 +343,9 @@ namespace Hrot.AI.Behaviors.Brains
                 return ws.March.LeadHalted != 0
                     ? new MemberOrder { Kind = MemberOrderKind.Hold, Speed = p.Speed, RoleId = SquadMarchManeuver.RoleLead }
                     : new MemberOrder { Kind = MemberOrderKind.AdvanceTo, Point = p.Objective, Speed = p.Speed, ArrivalRadius = p.ArrivalRadius,
-                                        RoleId = SquadMarchManeuver.RoleLead };
+                                        RoleId = SquadMarchManeuver.RoleLead, KeepToWorks = ws.March.Works is 2 or 3 ? (byte)1 : (byte)0 };   // ⭐ CE-6605
 
+            if (ws.March.Works is 1 or 2) return new MemberOrder { Kind = MemberOrderKind.Hold, Speed = p.Speed, RoleId = SquadMarchManeuver.RoleFollower };   // ⭐ CE-6605 — wait in the bay while the lead finds the way
             int rank = 0;
             for (int i = 0; i < member; i++) if (i != lead && ctx.Live(i, out _)) rank++;
             if (lead < 0) return new MemberOrder { Kind = MemberOrderKind.Hold, Speed = p.Speed, RoleId = SquadMarchManeuver.RoleFollower };
@@ -341,6 +356,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 Kind = MemberOrderKind.AdvanceTo, Point = slot, Speed = FollowerSpeed(in p, Flat(slot - at)),
                 ArrivalRadius = SquadManeuverRunner.MoverArrivalMetres, RoleId = SquadMarchManeuver.RoleFollower,
+                KeepToWorks = ws.March.Works == 3 ? (byte)1 : (byte)0,   // ⭐ CE-6605 — in the works: no one climbs out
             };
         }
 
@@ -350,6 +366,102 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ CE-2141 — nothing of its own to drop; the members' orders are released when the commander's RUN ends
         /// (<c>SubordinateOrders</c>), not here: a play inside <c>ReactToContact</c> ends and the next starts in one tick.</summary>
         public void Release(ref SquadPlayState ws, EntityRepository world) { }
+
+        /// <summary>⭐ <c>CE-6605</c> — the EQS site of the works ask (the march's own, a free id beside the defend play's <c>HoleSite</c>).</summary>
+        public const int WorksSite = 0x21230021;
+        /// <summary>⭐ CE-6605 — the objective is "in the works" when a fighting position lies this close to it (m).</summary>
+        public const float WorksReachMetres = 4f;
+        /// <summary>⭐ CE-6605 — how far round the objective the works ask gathers bays (m): a squad's frontage, so every follower has one to take (📐 T9 live: with
+        /// the 4 m reach only 4 of 9 found a bay, the rest ended strung back in the tunnel). "In the works" still asks a bay within <see cref="WorksReachMetres"/>.</summary>
+        public const float WorksBaysMetres = 12f;
+        /// <summary>⭐ CE-6605 — the works ask is given up after this long (s): no answer ⇒ over the top, as ruled.</summary>
+        public const float WorksAskSeconds = 5f;
+        /// <summary>⭐ CE-6605 — the no-climb probe: the lead's move standing this long (s) without failing unreachable is a way through the works.</summary>
+        public const float WorksProbeSeconds = 2f;
+
+        /// <summary>⭐ <c>CE-6605</c> — any live member standing in a fighting position (his one view of a hole, R-4405).</summary>
+        private static bool AnyInHole(in SquadPlayContext ctx)
+        {
+            var w = ctx.World;
+            if (!w.IsComponentTypeRegistered<FightingPositionOccupant>()) return false;
+            for (int i = 0; i < ctx.Roster.Count && i < 16; i++)
+                if (ctx.Live(i, out var m) && w.HasComponent<FightingPositionOccupant>(m)) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-6605</c> (R-4437) — the march out of a trench decides HOW it leaves. ① <b>Works 1</b>: the EQS fighting-position ask (the SimHost answers, R-4405 — the
+        /// brain never reads the terrain) aimed at the objective: a bay within <see cref="WorksReachMetres"/> ⇒ the objective is IN THE WORKS ⇒ ②; none, or no answer in
+        /// <see cref="WorksAskSeconds"/> ⇒ over the top. ② <b>Works 2</b>: the lead walks to it KEPT TO THE WORKS (no climb links in his path); the mover failing it
+        /// unreachable ⇒ over the top; standing <see cref="WorksProbeSeconds"/> ⇒ ③ <b>Works 3</b>: everyone in file on his trail, kept to the works. Over the top = CE-13017's
+        /// send-out, unchanged. 📐 tutorial T9: a squad sent through a tunnel to the far trench climbed out, the river between, 2 of 9 through.
+        /// </summary>
+        private static void StepWorks(ref SquadMarchParams p, ref SquadPlayState ws, in SquadPlayContext ctx, float t)
+        {
+            ref var march = ref ws.March;
+            if (march.Works == 1)
+            {
+                var from = Entity.Null;
+                for (int i = 0; i < ctx.Roster.Count && from.IsNull; i++)
+                    if (ctx.Live(i, out var m) && ctx.World.HasComponent<FightingPositionOccupant>(m)) from = m;
+                bool answered = SquadManeuverRunner.AskTerrainAll(ctx.World, ctx.Commander, ref march.WorksSensor, ref march.WorksAnswerTick,
+                    Fdp.Toolkit.Spatial.Eqs.FindFightingPositionAtPoint.BlueprintId, WorksSite, WorksBaysMetres, from, p.Objective, out var holes);   // ⭐ the bays AT the objective he reaches without a climb
+                if (answered && BayAt(in holes, p.Objective))
+                {
+                    int lead = PickLead(in p, ref march, in ctx);
+                    if (lead < 0) { GoOverTheTop(ref p, ref ws, in ctx, t); return; }
+                    march.Works = 2; march.WorksSince = t;
+                    var bays = holes.GetSpanRO();   // ⭐ the far trench's bays: the followers' places once the lead is there
+                    march.BayCount = 0;
+                    for (int i = 0; i < holes.Count && i < bays.Length && march.BayCount < 16; i++)
+                        unsafe { march.BayX[march.BayCount] = bays[i].PositionX; march.BayY[march.BayCount] = bays[i].PositionY; march.BayZ[march.BayCount] = bays[i].PositionZ; march.BayCount++; }
+                    TakeLead(ref ws, in ctx, lead, t, in p);
+                    ws.Reissue = 1;
+                }
+                else if (answered || t - march.WorksSince >= WorksAskSeconds) GoOverTheTop(ref p, ref ws, in ctx, t);
+                return;
+            }
+            // Works 2 — the probe
+            int l = march.LeadPlusOne - 1;
+            if (l < 0 || !ctx.Live(l, out var leadEntity)) { GoOverTheTop(ref p, ref ws, in ctx, t); return; }
+            if (t - march.WorksSince >= WorksStatusSettleSeconds && LeadFoundNoWay(ctx.World, leadEntity)) { GoOverTheTop(ref p, ref ws, in ctx, t); return; }
+            if (t - march.WorksSince >= WorksProbeSeconds) { march.Works = 3; march.WorksSince = t; ws.Reissue = 1; }
+        }
+
+        /// <summary>⭐ CE-6605 — the lead's mover found no way (unreachable, or re-planning after one) — read from his <c>NavigationStatus</c> only, the
+        /// declared brain-phase read (CE-2439; 📐 the read check refused <c>PostureNodes.FailedUnreachable</c>'s <c>NavigationIntent</c> read on front-trench-exit).</summary>
+        private static bool LeadFoundNoWay(EntityRepository world, Entity lead)
+        {
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.NavigationStatus>() || !world.HasComponent<Fdp.Toolkit.Navigation.NavigationStatus>(lead)) return false;
+            ref readonly var s = ref world.GetComponentRO<Fdp.Toolkit.Navigation.NavigationStatus>(lead);
+            return s.Result == Fdp.Toolkit.Navigation.NavigationResult.FailedUnreachable
+                || (s.Result == Fdp.Toolkit.Navigation.NavigationResult.InProgress && s.ReplanCount > 0);
+        }
+
+        /// <summary>⭐ CE-6605 — the probe's status is read only after this long (s): the lead's NEW move has replaced whatever status his last one left.</summary>
+        public const float WorksStatusSettleSeconds = 0.5f;
+
+        /// <summary>⭐ CE-6605 — a bay of the answer lies within <see cref="WorksReachMetres"/> of the objective (flat). 📐 front-trench-exit: the ask answers the bays
+        /// round the ASKER too (the man in the trench), so "any answer" read every march out of a trench as in the works and nobody climbed out.</summary>
+        private static bool BayAt(in Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer holes, Vector3 objective)
+        {
+            var span = holes.GetSpanRO();
+            for (int i = 0; i < holes.Count && i < span.Length; i++)
+            {
+                var r = span[i];
+                float dx = r.PositionX - objective.X, dy = r.PositionY - objective.Y;
+                if (dx * dx + dy * dy <= WorksReachMetres * WorksReachMetres) return true;
+            }
+            return false;
+        }
+
+        /// <summary>⭐ CE-6605 — the way on leaves the works: CE-13017's send-out, as ruled (R-4406).</summary>
+        private static void GoOverTheTop(ref SquadMarchParams p, ref SquadPlayState ws, in SquadPlayContext ctx, float t)
+        {
+            ws.March.Works = 4; ws.March.WorksSince = t; ws.March.LeadPlusOne = 0;
+            if (SendOut(in p, ref ws.March, in ctx)) ws.March.OutSentAt = t;
+            ws.Reissue = 1;
+        }
 
         /// <summary>
         /// The next lead: the live member NEAREST the objective (the one in front — a point man, not the leader), skipping those that
@@ -393,7 +505,12 @@ namespace Hrot.AI.Behaviors.Brains
         /// </summary>
         public static bool Slot(in SquadMarchParams p, ref MarchMemory march, Vector3 leadAt, Vector3 memberAt, Vector2 forward, int rank, int member, float t, out Vector3 slot)
         {
-            if (p.Shape == SquadMarchManeuver.ShapeFile || march.FileUntil[member] > t)
+            if (march.Works == 3 && march.LeadArrivedAt >= 0f && rank < march.BayCount)   // ⭐ CE-6605 — the lead is in the far trench: each follower takes a bay of it
+            {
+                unsafe { slot = new Vector3(march.BayX[rank], march.BayY[rank], march.BayZ[rank]); }
+                return true;
+            }
+            if (p.Shape == SquadMarchManeuver.ShapeFile || march.Works == 3 || march.FileUntil[member] > t)   // ⭐ CE-6605 — in the works: in file on the lead's trail
                 return march.Trail.PointBehind(leadAt, (rank + 1) * p.Spacing, out slot);
             var template = s_templates.GetTemplate(p.Shape == SquadMarchManeuver.ShapeWedge ? FormationType.Wedge : FormationType.Line);
             var offset = template.GetSlotPosition(rank, Vector2.Zero, forward) * (p.Spacing / 5f);
@@ -402,6 +519,24 @@ namespace Hrot.AI.Behaviors.Brains
             slot = new Vector3(leadAt.X + offset.X, leadAt.Y + offset.Y, memberAt.Z);
             return true;
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-6617</c> — a follower whose slot is in the water while the march's objective is not walks in FILE (on the lead's trail) for
+        /// <see cref="FileSeconds"/>: the slot was a shape's offset, never a place anyone ordered into the river. True when it starts filing now.
+        /// ⭐ An objective IN the water (a ford, a swim) keeps the shape: wading there is what was ordered.
+        /// </summary>
+        public static bool ConsiderWater(ref MarchMemory march, int member, float t, bool slotWet, bool objectiveWet)
+        {
+            if (!slotWet || objectiveWet || march.FileUntil[member] > t) return false;
+            march.FileUntil[member] = t + FileSeconds;
+            return true;
+        }
+
+        /// <summary>⭐ CE-6617 — the point lies inside the terrain's water (the same test as <c>MoveToExecutor.MaySwimOf</c> ③).</summary>
+        private static bool Wet(Fdp.Core.EntityRepository world, Vector3 p)
+            => world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()
+               && world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is { } terrain
+               && Fdp.Toolkit.Terrain.TerrainWater.Of(terrain).Contains(new Vector2(p.X, p.Y));
 
         /// <summary>The lead's heading: its last <see cref="HeadingLookback"/> m of travel, or toward the objective before that.</summary>
         private static Vector2 Forward(in SquadMarchParams p, ref MarchMemory march, Vector3 leadAt)

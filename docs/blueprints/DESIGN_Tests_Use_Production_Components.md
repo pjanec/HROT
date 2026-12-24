@@ -1,0 +1,184 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-24
+build-state: READY-TO-BUILD
+current-answer: §2 the rule, §4 the conversion
+stale-below: nothing
+known-rot: none
+related-designs:
+  - batches/NOTE_Backend_To_All_Lanes_Component_Id_Space.md — the id space, the measurements, and ship's RETRACTED [TestComponentId] proposal
+  - Architect_Question_92_Per_World_Component_Registry.md — per-world registration (LIVE, PARKED). ⚠ It does NOT address id EXHAUSTION; this design does not need it
+  - Blueprint_Issues_Tracker.md — CE-3180 (the per-assembly rail lean this SUPERSEDES), CE-16021, CE-3509
+-->
+# DESIGN — **tests use PRODUCTION components; a test assembly declares no `[ComponentId]`**
+
+> 🔒 **User, `2026-12-24`:** *"radical idea: do we even need a test-only components? cant we use the production ones so the problems goes away completely?"*
+
+## 1. The problem, measured
+
+| | |
+|---|---|
+| `ComponentTypeRegistry` is **process-wide static** (`ComponentType.cs:101-103`) and throws when a SECOND type claims an id | a test assembly always loads production assemblies ⇒ one namespace, not two |
+| test assemblies declare **294 `[ComponentId(n)]`**, **165 of 199 distinct ids duplicate a production id** | — |
+| production holds **474 of 512**; **38 free**, growing ~5/week | all 474 allocated in ONE file, `GlobalComponentIds.cs` (the per-toolkit `*ComponentIds` classes only ALIAS them) |
+| it fires only when BOTH types RESOLVE, and test ORDER decides which is second | ⇒ **an intermittent red that does not reproduce in isolation** — `RegistryAuditTests.cs:9-16`: id 200 was *"the suite's long-running intermittent failure"*, ~6 red runs in one session; `TestComponentIdUniquenessTests` exists because three more suites "looked flaky" at 205/240/200 |
+| and a fixture id **ROTS** | `AuditCompA` moved 200 → 290 → 506 as production claimed each one |
+
+## 2. ⭐⭐⭐ The rule
+
+> **A test assembly declares NO `[ComponentId]`. Tests use PRODUCTION component types.**
+> The only exceptions are the few tests OF the id machinery itself, on a declared list, with their ids allocated in `GlobalComponentIds.cs` like every other id.
+
+```mermaid
+flowchart TD
+    A["a test needs a component on an entity"] --> B{"does it test the ID MACHINERY itself?"}
+    B -- no --> C["use a PRODUCTION type<br/>SimTransform · Health · an existing tag"]
+    B -- yes --> D["the exception list<br/>ids allocated in GlobalComponentIds.cs"]
+    C --> E["⭐ no fixture id exists"]
+    D --> E
+    E --> F["no collision · no rot · tests consume 0 of the 512"]
+```
+*What the picture shows that prose hid: there is no third branch. Every component a test uses is either production's or an explicitly listed exception — so "which space does this id belong to" stops being a question anyone can get wrong.*
+
+## 3. Why this and not the alternatives
+
+| option | verdict |
+|---|---|
+| ⛔ **ship's `[TestComponentId]` + dynamic slots** | **RETRACTED** — collides on its first allocation (`MovingTestTag` holds 511 in a SHIPPING assembly), "collision-free" and "full range" are mutually exclusive, exhaustion is silent (`BitMask512` range-checks only under `FDP_PARANOID_MODE`), and `Q92`'s Rejected list already contained it verbatim |
+| ⚠ **A+B (an eager per-assembly rail + protect fixtures from production)** — `CE-3180`'s lean | works, but ⛔ **expires**: it needs free ids to renumber INTO, and at ~5/week the 38 are gone in ~8 weeks, after which the rail is UNSATISFIABLE |
+| ⭐⭐⭐ **this** | ⭐ **dissolves the class**: no fixture ids ⇒ nothing to collide, nothing to rot, nothing to renumber, and tests consume NONE of the 512. The rail is ONE grep |
+
+⭐ **It also needs nothing from `Q92`** and takes nothing off its table.
+
+## 4. The conversion — measured scope
+
+| | count | how |
+|---|---|---|
+| trivial fixtures (`{ float X }`, `{ int Value }`, empty tags) | **~248** | mechanical: pick the production type that fits |
+| carrying `DataPolicy` / `StructLayout` (shape- or policy-specific) | **46** | per-case judgement; many still fit a production type of the right shape |
+| sites referencing a `ComponentType<T>.ID` value | **29** | read individually |
+| the irreducible exception | `ComponentIdAttributeTests` and kin — they need two types sharing an id ON PURPOSE | the declared list |
+
+⭐ Order: **one test project at a time**, its own suite green before the next.
+
+## 4a. ⭐⭐⭐ WHICH production type — the criterion is the TEST, not the type
+
+⛔ **The obvious idea fails: there is no "inert" production component to standardise on.** 📐 Measured: `EntityInfo` has **311** production readers, `DebugState` 13, `ScenarioIgnoreTag` 2 — and a component with none barely exists, because a production component is BY DEFINITION one production code uses.
+
+⭐⭐ **So judge the TEST, not the type:**
+
+| the test | risk | what to use |
+|---|---|---|
+| ⭐ builds a **bare `new EntityRepository()`** — no systems registered | **none**: nothing can act on the component, whatever it is | ⭐ ANY production type of the right shape. Standardise: a transform for positional data, an existing tag for tags |
+| ⚠ composes **systems / a module / a node** | ⛔ real: a production system may read or write the type, so the test can pass for the WRONG reason, or change behaviour | ⭐ per-case: pick a type no registered system touches, or keep a declared exception |
+
+📌 Measured on the first project: `EditLoadClusterOpHandlerTests` is `new EntityRepository()` + `RegisterComponent<T>` + the serializer — **bare**. Its fixture converts mechanically.
+
+⇒ ⭐ **The split is checkable by grep** (`new EntityRepository()` vs composing a kernel/node), so the mechanical majority can be done autonomously and the rest surfaced as a named list.
+
+## 4b. ⛔⛔ MEASURED EXCEPTION — **a SCENARIO ROUND-TRIP test may genuinely need a fixture**
+
+📌 **Found converting `ScenarioSaveLoadTests.RoundTrip_SimHost_EntitiesMatchAfterLoad` (`2026-12-24`), and it FAILED LOUDLY — `Expected: 3, Actual: 0`.**
+
+⚠ **My earlier justification was the WRONG QUESTION.** §4 said *"the serializer does not special-case `[BirthCritical]` / `[PerInstanceValue]`"* — measured, and true. ⛔ But the scenario layer special-cases `SimTransform` **BY NAME**: `ComponentJsonPath.FindKey(entity, "SimTransform")` (`ScenarioVariants.cs:213`, `Macros/MacroValidator.cs:214`), `PresetInPlace.cs:70`, `ScenarioProblems.cs:78`. ⇒ an entity whose only component is `SimTransform` does not round-trip the way a plain saved component does.
+
+⇒ ⛔⛔ **`SimTransform` is NOT a universal test vehicle.** It passed in `EditLoadClusterOpHandlerTests` and `EpisodeInjectionTests` (different load paths) and FAILED here — **unpredictable is the worst property a default can have.**
+
+### ⚠ And the search for areplacement found the real constraint
+
+| candidate | why not |
+|---|---|
+| `CoverClaim`, `WeaponAmmo` | `[DataPolicy(NoScenario)]` — **not saved to scenarios at all**, so nothing round-trips |
+| `SimTransform` | saved, but **special-cased by name** by the scenario layer |
+
+⇒ ⭐⭐ **A scenario round-trip test needs a component that is SAVED but carries NO scenario meaning — and that may not exist in production, because a saved production component exists precisely to carry scenario meaning.**
+
+### ⭐ The ruling this adds
+
+> **Scenario round-trip / save-load tests are a DECLARED EXCEPTION CATEGORY**: they may keep a fixture, because the thing they test is "an arbitrary saved component survives", and production has no arbitrary saved component.
+
+⭐ Their ids are allocated in `GlobalComponentIds.cs` like any other (the one-file rule), on the exception list, with the reason in the row. ⛔ They are NOT silently converted.
+
+📐 **State at this point:** `ScenarioSaveLoadTests` **reverted and left as a fixture**; `EditLoadClusterOpHandlerTests`, `ReferencePreviewHandlerTests`, `EpisodeLoadClusterOpHandlerTests`, `EpisodeInjectionTests` converted and green.
+
+## 4c. 📐 THE WHOLE POPULATION, CLASSIFIED *(measured `2026-12-24`)*
+
+| class | files | fixtures | action |
+|---|---|---|---|
+| ⭐ **bare repo** — builds `new EntityRepository()`, no systems | 94 | **199** | ⭐ **CONVERT** — mechanical; any production type of the right shape is inert there |
+| ⚠ **save / load / round-trip** | 25 | **46** | ⛔ **declared EXCEPTION** (§4b) — keep the fixture |
+| ⚠ **tests OF the id / registry machinery** (`ComponentIdAttributeTests` 7, `ComponentTypeRegistryPolicyTests` 4, `ComponentTypeRegistryTests` 2, `FlightRecorderSchemaTests` 6, the shared `TestComponents.cs` 7 …) | 15 | **42** | ⛔ mostly **EXCEPTION** — a test that asserts how ids behave needs ids of its own; review one by one |
+| ⚠ **a composed world** (systems registered) | 1 | 1 | ⭐ per-case: `TheOffFrameEgressTests` — the component crosses the WIRE, so the choice changes what is replicated |
+
+⇒ ⭐⭐ **~199 of 288 are mechanical**; the rest divide into two honest exception families plus one case to judge. ⛔ **The exceptions are NOT failures of the idea** — they are the places where "an arbitrary component" IS the thing under test, and production has no arbitrary component.
+
+## 4d. ⚠ CORRECTION — **the mechanical fraction is ~28 %, not ~85 %** *(measured `2026-12-24`)*
+
+⛔ §4 estimated the work from the fixture's SHAPE (*"~248 trivial"*), and §4c from how the REPOSITORY is built (*"199 bare-repo"*). ⚠ **Both over-counted**, because neither asked the question that decides a conversion:
+
+> 🔒 **does the test depend on the component's IDENTITY — its NAME, its SIZE, or its round-trip?**
+
+| class | files | fixtures | |
+|---|---|---|---|
+| ⭐ **MECHANICAL** | 39 | **79** | convert with no further thought |
+| ⚠ **IDENTITY-DEPENDENT** | 70 | **162** | the fixture's name appears **in a string** (a watch path `"ReplicaProbe.X"`, a search `PropertyPath`), or the test does `sizeof` / is a **benchmark**. ⭐ Still convertible — ⛔ but the dependent observable must be updated with it, so it is case-by-case, never a sweep |
+| ⛔ **SAVE / LOAD** | 25 | **46** | the §4b exception — keep the fixture |
+
+📌 The two that taught it: `TheReviewTimelineTracksTests` watches `"ReplicaProbe.X"` **as a string**, and `TheFileReviewTests` searches `ComponentType = typeof(SearchProbe), PropertyPath = "X"` — converting either changes the path to a NESTED one (`SimTransform.Position.X`), which the path grammar may not take.
+
+⇒ ⭐ **The idea still stands; the sweep does not.** ⛔ There is no 294-file mechanical pass. There is a 79-fixture mechanical pass, then 162 judgements, then 46 exceptions.
+
+## 4e. ⛔⛔ THE CONVERSION'S OWN FAILURE MODE — **a dropped initialiser compiles fine** *(measured `2026-12-24`)*
+
+📌 A generic converter that replaces the fixture with a FIXED constructor expression —
+
+```
+new TestPosition { X = 10, Y = 20 }   ->   new SimTransform()        ⛔ the values are GONE
+```
+
+— **compiles cleanly** and the test then reads back `0`. 📐 Caught by `EntityRepositoryAsViewTests.GetComponentRO_WorksThroughInterface` (*Expected 10, Actual 0*) and two `SyncConcurrencyTests` rows.
+
+| ⭐ the rule for the sweep | |
+|---|---|
+| ⭐⭐ **MAP the initialiser, never drop it** | `{ X = a, Y = b }` → `{ Position = new WorldPoint(a, b, 0f) }` |
+| ⛔ **the compiler is NOT the safety net here** | the three failure modes so far: a mangled initialiser (compiler caught), an orphaned `[StructLayout]` (compiler caught), and **a dropped value (only the TEST caught it)** |
+| ⭐ ⇒ **every converted class runs its own suite before the commit** | a build-only check would have shipped silent zeroes |
+
+## 4f. ⚠ THE UNIT OF CONVERSION IS THE **FIXTURE**, NOT THE FILE *(measured `2026-12-24`)*
+
+📌 `PfPos` is declared in `FramePrefetcherTests` and USED by `BlockDeltaTests` and `PartialRepairTests`. Converting only the declaring file broke the build (`CS0246`) in the other two — twice, because the second file revealed a third.
+
+⭐ **So: find every file that mentions the fixture (`grep -rln <Name>`) and convert them together**, then build once. ⭐ It fails LOUDLY (a missing type), so it costs iterations, not correctness — ⛔ but it means a per-file plan undercounts the work.
+
+## 4g. ⛔⛔ **A NAME-BASED SWEEP IS UNSAFE** — single-letter and common fixture names *(measured `2026-12-24`)*
+
+📌 `ParallelSyncTests` names its fixtures **`A`, `B`, `C`**. A `\bA\b` rename matched **43 files** — character literals (`'A'` in `FixedStringTests`), identifiers, comments, strings — and broke the build with *"Too many characters in character literal"*. ⭐ Reverted whole; nothing was committed.
+
+| ⭐ the rule | |
+|---|---|
+| ⛔⛔ **never rename a fixture by TEXT** | the repo already says this for production symbols (CLAUDE.md ② *NEVER rename a C# symbol with text search-and-replace*). ⚠ **It applies to fixtures too, and I ignored it** |
+| ⭐ **use Roslyn** (`roslyn_preview_rename` → read the diff → `roslyn_apply_rename`), or convert BY HAND where the name is short or common | `A` / `B` / `C` / `Pos` / `Tag` are exactly the names a text sweep cannot touch |
+| ⭐ **the tell, before running anything** | `grep -rlw <Name>` returning far more files than the fixture could plausibly be used in. 43 files for a private struct in one test class is the alarm |
+
+## 5. The rail
+
+```
+no  ^\s*\[ComponentId\(   in any test assembly, except the declared exception list
+```
+⭐ Static, mechanical, no reflection, no reference-closure analysis, nothing per-assembly to maintain. ⭐ It REPLACES `CE-3180`'s per-assembly reflection rail, which this design makes unnecessary.
+
+## 6. ⚠ The risk — and it is NOT "production changes"
+
+⭐ **No production code changes. The product's binaries are untouched.** ⛔ **But "low risk" is not the whole truth**, and the residual risk is the one that matters:
+
+| ⚠ | |
+|---|---|
+| ⛔⛔ **A converted test can pass for the WRONG REASON** | a fixture is inert; a production type may be read or written by a real system in an integration test. The test stays GREEN while no longer testing what it did — ⭐ and green is exactly what a conversion sweep looks for |
+| ⭐ the control | convert ONE project at a time; where a test is more than a unit test, **red-prove it after conversion** (break the thing it tests, see it fail) |
+| ⚠ shape assumptions | a production type's size/layout differs — a chunk-packing or serialisation test may silently measure something else. That is what the 46 `DataPolicy`/`StructLayout` cases are |
+| ⭐ ids FREED by the conversion | ~165 ids stop being claimed by tests ⇒ production's headroom grows. ⛔ Nothing else changes about exhaustion — see the note's addendum |
+
+## 7. What stays true
+
+⭐ **Every component id is allocated in ONE file, `GlobalComponentIds.cs`** (user, `2026-12-24`; measured: already true — the per-toolkit `*ComponentIds` classes only alias). ⭐ This design STRENGTHENS it: tests add nothing to that file at all, bar the declared exceptions.
+⭐ `R-16000` is unchanged: a production id is always its symbolic constant, never a literal.

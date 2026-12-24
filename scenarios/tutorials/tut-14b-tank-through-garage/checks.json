@@ -1,0 +1,12 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T14_Buildings_That_Break.md — the second answer key of tutorial T14 (CE-13179), built in the UI only on solid-yard: a tank ordered to Ram target past Garage T1 collapses it and drives on (sc-tank-through-garage's tank lane); a pickup ordered the same way past Shed T2 is held and the shed stands (its car lane). Golden off until a measured run shows it repeats.",
+  "runFor": 60,
+  "golden": false,
+  "expect": [
+    { "name": "G1 Garage T1 collapses", "on": "solid", "building": "Garage T1", "is": "collapsed" },
+    { "name": "G2 the tank drives on through the heap and ends past the garage", "on": "near", "who": "M1 Abrams 1", "point": [182, 130], "within": 6 },
+    { "name": "G3 the pickup never passes Shed T2", "never": { "on": "field", "who": "Pickup (Toyota) 1", "path": "SimTransform.Position.0", "op": ">", "value": 168 } },
+    { "name": "G4 Shed T2 never collapses", "never": { "on": "solid", "building": "Shed T2", "is": "collapsed" } }
+  ],
+  "sampleEvery": 0.05
+}
