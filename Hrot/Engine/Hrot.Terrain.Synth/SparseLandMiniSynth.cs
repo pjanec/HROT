@@ -101,7 +101,7 @@ public static class SparseLandMiniSynth
         if (!inset) GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Woods), Woods());
         var roads = Roads().Select(r => (r.Class, (IReadOnlyList<(double X, double Y)>)r.Points.Where(p => !inset || (p.X >= minX && p.X <= maxX && p.Y >= minY && p.Y <= maxY)).ToList()))
                            .Where(r => r.Item2.Count >= 2).ToList();
-        var net = RoadNetwork.FromPolylines(SynthProfile.Tiny, roads);
+        var net = RoadNetwork.FromPolylines(SynthProfile.Tiny, roads, (a, b) => a.Y == BridgeY && b.Y == BridgeY && Math.Abs(a.X - (RiverX(BridgeY) - 200)) < 1 && Math.Abs(b.X - (RiverX(BridgeY) + 200)) < 1);   // the river crossing is the bridge
         string rd = Path.Combine(dir, "roads");
         SumoWriter.WritePlain(net, rd);
         SumoWriter.TryNetconvert(rd, log);

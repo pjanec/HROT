@@ -14,6 +14,23 @@ public class SumoWriterTests : IDisposable
         try { Directory.Delete(_dir, true); } catch (IOException) { }
     }
 
+    /// <summary>⭐ CE-5091 — a bridge segment of an authored polyline is written as an edge carrying <c>bridge=yes</c> + <c>layer=1</c> (both directions), the
+    /// params the importer decks (<c>Corridors</c>, <c>Bridges.IsBridge</c>); the other edges carry none.</summary>
+    [Fact]
+    public void Plain_BridgeSegment_CarriesTheBridgeParams()
+    {
+        var net = RoadNetwork.FromPolylines(SynthProfile.Tiny,
+            new (RoadClass, IReadOnlyList<(double X, double Y)>)[] { (RoadClass.Secondary, new (double, double)[] { (0, 0), (100, 0), (200, 0) }) },
+            (a, b) => a.X == 100 && b.X == 200);
+        SumoWriter.WritePlain(net, _dir);
+        var edges = XDocument.Load(Path.Combine(_dir, "roads.edg.xml")).Descendants("edge").ToList();
+        string? P(XElement e, string k) => (string?)e.Elements("param").FirstOrDefault(x => (string?)x.Attribute("key") == k)?.Attribute("value");
+        var bridged = edges.Where(e => P(e, "bridge") == "yes").ToList();
+        Assert.Equal(2, bridged.Count);
+        Assert.All(bridged, e => Assert.Equal("1", P(e, "layer")));
+        Assert.Equal(2, edges.Count(e => P(e, "bridge") == null));
+    }
+
     [Fact]
     public void Plain_FilesParseAndCountsMatch()
     {
