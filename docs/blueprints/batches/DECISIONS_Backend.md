@@ -5,6 +5,14 @@ related-designs:
 -->
 # DECISIONS — backend (newest at the top)
 
+## CE-3837 + CE-3815 — vehicles in water (fords, brooks, amphibians): three questions · `2026-12-24` · ⏳ **OPEN — the design proceeds on the leans; say if any should change** ([DESIGN_Vehicles_In_Water](../../designs/naval/DESIGN_Vehicles_In_Water.md) §10)
+
+| # | the question | ⭐ lean | what changes the lean |
+|---|---|---|---|
+| VW-6a | an AMPHIBIAN (e.g. the AAV7) in deep water — may it swim WITHOUT an order? | **yes**: swimming is what it is built for; deep water is priced ×3, so a bridge nearby still wins | if amphibious convoys should keep to bridges unless ordered — deep water then joins the ford rule (order needed) |
+| VW-13 | a ROAD ford (a road built through the water, its posts kept by the importer) — crossed WITHOUT an order by a type deep enough? | **yes, as a brook**: it is the road's own crossing | if every water crossing should stay an order — the road graph then closes it unless ordered |
+| VW-4 | the fording depths (unprepared): motorcycle / car / UGV 0.3 · pickup / technicals 0.7 · HMMWV 0.76 · Bradley / M109 1.07 · Jaguar, Patriot truck, M1, Leopard 2, T-72, M67 1.2 · T-62A 1.4 · bulldozer 1.0 · bridge layers 1.2; AAV7 (new) floats from 1.1 m, 3.6 m/s afloat | **as listed** (public figures, rounded down to the band tops 0.3 / 0.5 / 0.75 / 1.0 / 1.2 / 1.5) | any type you know differently; snorkels / deep-fording kits are not modelled |
+
 ## CE-3831 — swimmer S-6: one call · `2026-12-24` · ⏳ **TAKEN on the lean — say if it should change** (folded into DESIGN_Swimmers_On_The_Navmesh §1a)
 
 | the question | ⭐ lean taken | the alternative |
