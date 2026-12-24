@@ -490,7 +490,19 @@ namespace Fdp.Toolkit.Terrain
             if (warnings != null)
                 foreach (var w in warnings) Fdp.Core.Logging.FdpLog<TerrainWorld>.Warn(w);
 
-            return new TerrainWorld
+            // ⭐ CE-5093 (sparse terrain B2 ③, DESIGN_Sparse_Terrain_Build §12, D4 R-5077) — the OUTER ground round this rectangle: hrot.outer = { "heightGrid": "<file>.heights" }
+            //   (a binary store beside the world file; its header carries its own origin and cell — the ring already baked into it)
+            OuterGround? outer = null;
+            if (meta?["outer"] is JsonObject outerMeta)
+            {
+                string file = (string?)outerMeta["heightGrid"] ?? throw new ArgumentException("Terrain world hrot.outer.heightGrid must be a file name.", nameof(geojson));
+                if (!file.EndsWith(TerrainHeightGrid.StoreSuffix, StringComparison.OrdinalIgnoreCase))
+                    throw new ArgumentException($"Terrain world hrot.outer.heightGrid: '{file}' must be a {TerrainHeightGrid.StoreSuffix} store.", nameof(geojson));
+                using var store = assets.OpenFile?.Invoke(file)
+                    ?? throw new ArgumentException($"Terrain world hrot.outer.heightGrid: '{file}' was not found beside the world file.", nameof(geojson));
+                outer = new OuterGround(TerrainHeightGrid.ReadStore(store, file));
+            }
+            var built = new TerrainWorld
             {
                 Name = name,
                 SourceFolder = assets.Folder,   // ⭐ CE-4393 — the importer's navtiles live there
@@ -514,6 +526,8 @@ namespace Fdp.Toolkit.Terrain
                 Solids = assets.Solids,   // ⭐ CE-11116
                 Warnings = warnings ?? (IReadOnlyList<string>)Array.Empty<string>(),
             };
+            if (outer != null) built.AttachOuter(outer);
+            return built;
         }
 
         /// <summary>

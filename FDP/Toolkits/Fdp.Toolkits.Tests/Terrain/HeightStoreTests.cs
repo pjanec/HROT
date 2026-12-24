@@ -231,5 +231,28 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(30f, ab[110, 106], 3);
             Assert.True(ab.Tiles.SharesTile(g.Tiles, 0, 1) || g.Tiles.TilesY < 2);   // a far tile is shared
         }
-    }
+    
+        /// <summary>
+        /// ⭐ CE-5093 (sparse terrain B2 ③, DESIGN_Sparse_Terrain_Build §12, D4) — a world file whose <c>hrot.outer.heightGrid</c> names a store loads with that
+        /// OUTER ground attached: inside the bounds the fine grid, out beyond the seam the outer's heights; a missing store or a non-store name fails LOUDLY.
+        /// 🔴 Red-proof: the parser not reading hrot.outer ⇒ no outer, the ground out there is the default hills.
+        /// </summary>
+        [Fact]
+        public void CE5093_AWorldFileNamesItsOuter_AndLoadsWithIt()
+        {
+            int n = 61; var z = new float[n * n];
+            for (int r = 0; r < n; r++) for (int c = 0; c < n; c++) z[r * n + c] = 40f + 0.05f * (-600f + c * 20f);
+            using var ms = new MemoryStream();
+            new TerrainHeightGrid(new System.Numerics.Vector2(-600f, -600f), 20f, n, n, z).WriteStore(ms);
+            byte[] bytes = ms.ToArray();
+            var assets = new TerrainAssets { OpenFile = f => f == "t.outer.heights" ? new MemoryStream(bytes) : null };
+            const string world = "{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[0,0,100,100],\"groundZ\":5,\"outer\":{\"heightGrid\":\"t.outer.heights\"}},\"features\":[]}";
+            var w = TerrainWorldParser.Parse(world, "t", assets);
+            Assert.NotNull(w.Outer);
+            Assert.Equal(5f, w.GroundHeightAt(50f, 50f), 3);                        // inside: the world's own ground
+            Assert.Equal(40f + 0.05f * -400f, w.GroundHeightAt(-400f, 50f), 2);       // out on the outer: its heights
+            Assert.ThrowsAny<ArgumentException>(() => TerrainWorldParser.Parse(world, "t", new TerrainAssets { OpenFile = _ => null }));
+            Assert.ThrowsAny<ArgumentException>(() => TerrainWorldParser.Parse(world.Replace("t.outer.heights", "t.outer.asc"), "t", assets));
+        }
+}
 }
