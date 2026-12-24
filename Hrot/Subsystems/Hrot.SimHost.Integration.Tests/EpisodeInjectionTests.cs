@@ -22,7 +22,7 @@ namespace Hrot.SimHost.Integration.Tests;
 ///
 /// <para>🔴 <b>WAS <c>ComponentId(215)</c>, AND THAT COLLIDED WITH PRODUCTION.</b> 📐 Measured
 /// <c>2026-09-01</c>: <c>GlobalComponentIds.cs:414</c> declares <c>IPathRegistry = 215</c>, so
-/// registration threw <i>"Component ID collision: EpisodeTestPos and IPathRegistry both declare
+/// registration threw <i>"Component ID collision: SimTransform and IPathRegistry both declare
 /// [ComponentId(215)]"</i> — and because the component-type registry is <b>process-global</b>, that one
 /// throw failed <b>7 of this project's 13 reds</b> across SIX unrelated classes that never touch
 /// episodes.</para>
@@ -37,13 +37,8 @@ namespace Hrot.SimHost.Integration.Tests;
 /// 506 is at the top of the valid space (<c>MAX_COMPONENT_TYPES = 512</c>, highest production id in use is
 /// 505) and is deliberately far from anything production is growing into.</para>
 /// </summary>
-[ComponentId(506)]
-internal struct EpisodeTestPos
-{
-    public float X;
-    public float Y;
-    public float Z;
-}
+    // ⭐ CE-16024 — the PRODUCTION SimTransform, not a fixture: a bare `new EntityRepository()` with no
+    //   systems registered, so nothing can act on it (DESIGN_Tests_Use_Production_Components §4a).
 
 /// <summary>
 /// Integration tests for CGF1-S0308: Runtime Episode Injection &amp; Deletion.
@@ -81,7 +76,7 @@ public sealed class EpisodeInjectionTests : IDisposable
         _tempRoot  = Path.Combine(Path.GetTempPath(), "episode_inj_" + Guid.NewGuid().ToString("N"));
         _storage   = new LocalDiskStorageProvider(_tempRoot);
         _repo      = new EntityRepository();
-        _repo.RegisterComponent<EpisodeTestPos>();
+        _repo.RegisterComponent<SimTransform>();
         _repo.RegisterComponent<EpisodeTag>();
         _serializer = new ScenarioSerializerBuilder("Hrot.SimHost").Build();
     }
@@ -98,7 +93,7 @@ public sealed class EpisodeInjectionTests : IDisposable
     /// <summary>
     /// Creates a scenario JSON file in the staging directory <see cref="_storage"/> itself resolves for
     /// <paramref name="scenarioId"/>, with <paramref name="entityCount"/> entities each having a
-    /// <see cref="EpisodeTestPos"/>. ⛔ Never hand-build this path — see <see cref="_storage"/>.
+    /// <see cref="SimTransform"/>. ⛔ Never hand-build this path — see <see cref="_storage"/>.
     /// </summary>
     private async Task<string> WriteEpisodeScenario(string scenarioId, int entityCount)
     {
@@ -106,13 +101,13 @@ public sealed class EpisodeInjectionTests : IDisposable
 
         // Build a temp repo to serialize from.
         var buildRepo = new EntityRepository();
-        buildRepo.RegisterComponent<EpisodeTestPos>();
+        buildRepo.RegisterComponent<SimTransform>();
         buildRepo.RegisterComponent<EpisodeTag>();
 
         for (int i = 0; i < entityCount; i++)
         {
             var e = buildRepo.CreateEntity();
-            buildRepo.SetComponent(e, new EpisodeTestPos { X = i, Y = 0f, Z = 0f });
+            buildRepo.SetComponent(e, new SimTransform { Position = new WorldPoint(i, 0f, 0f) });
         }
 
         var dom  = _serializer.Serialize(buildRepo, new ScenarioHeader("Hrot.SimHost"));

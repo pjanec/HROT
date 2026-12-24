@@ -1800,4 +1800,36 @@ public sealed class FilmDirectorTests
         var (_, problems) = DirectorStills.PlanOf(take, null, everyKey: true, anchors: book.TimeOf, whyUnseen: a => book.WhyUnseen(a, units));
         Assert.Contains(problems, p => p.StartsWith("anchor 'second':") && p.Contains("#2 asked"));
     }
+
+    /// <summary>⭐ CE-6613 (ui; tutorial T13) — a rule the editor made (an empty entity name, its title in its params) is found by its TITLE, as the Rules list names it;
+    /// a named unit still by its name. 🔴 Red-proof (compiles): the title fallback removed ⇒ Resolve("Bridge laid") is null ⇒ red.</summary>
+    [Fact]
+    public void CE6613_ARuleWithNoEntityName_IsFoundByItsTitle()
+    {
+        using var world = new EntityRepository();
+        world.RegisterComponent<NetworkIdentity>(); world.RegisterComponent<EntityInfo>(); world.RegisterComponent<Fdp.Toolkit.ScenarioRules.ObjectiveStatus>();
+        world.RegisterManagedComponent<Fdp.Toolkit.Behavior.Components.UnitIntent>();
+        var rule = world.CreateEntity();
+        world.AddComponent(rule, new NetworkIdentity { Value = 24 });
+        world.AddComponent(rule, new EntityInfo { Name = "", ForceId = ForceId.Neutral });
+        world.SetManagedComponent(rule, new Fdp.Toolkit.Behavior.Components.UnitIntent
+        {
+            Behavior = new Fdp.Toolkit.Behavior.Components.IntentSlot { Name = "Trigger", Params = """{"common":{"title":"Bridge laid"}}""" },
+        });
+        var man = world.CreateEntity();
+        world.AddComponent(man, new NetworkIdentity { Value = 5 });
+        world.AddComponent(man, new EntityInfo { Name = "Alpha", ForceId = ForceId.Friend });
+        var units = new WorldUnits(() => world);
+        Assert.Equal(24, units.Resolve("Bridge laid"));
+        Assert.Equal(5, units.Resolve("Alpha"));
+        Assert.Contains("Bridge laid", units.Names);
+
+        // ⭐ and once it is DONE: no params left, only its status — still found (📐 T13's key read nothing at the end)
+        var done = world.CreateEntity();
+        world.AddComponent(done, new NetworkIdentity { Value = 25 });
+        world.AddComponent(done, new EntityInfo { Name = "", ForceId = ForceId.Neutral });
+        world.AddComponent(done, new Fdp.Toolkit.ScenarioRules.ObjectiveStatus { Title = new Fdp.Core.FixedString64("Approach clear") });
+        units.Reset();
+        Assert.Equal(25, units.Resolve("Approach clear"));
+    }
 }

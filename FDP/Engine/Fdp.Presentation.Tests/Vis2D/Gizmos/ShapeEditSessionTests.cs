@@ -75,6 +75,21 @@ public class ShapeEditSessionTests
         Assert.Equal(ShapeOutcome.Cancelled, m.ApplyMenuAction(2));
     }
 
+    /// <summary>⭐ CE-6610 (ui; tutorial T13) — a long THIN area (a river 610 × 12 m): its fourth corner, 12 m from the first, is ADDED, not taken as the closing click;
+    /// a click on the first point still closes it, and a square's closing radius is unchanged. 🔴 Red-proof (compiles): the radius from the longer side ⇒ red.</summary>
+    [Fact]
+    public void CE6610_AThinStripsOwnCorner_DoesNotCloseIt_TheFirstPointStillDoes()
+    {
+        var river = Area();
+        river.Add(new Vector2(-5, 60)); river.Add(new Vector2(605, 60)); river.Add(new Vector2(605, 72));
+        Assert.False(river.HitsFirstPoint(new Vector2(-5, 72)));                      // the fourth corner: a point, not the close
+        Assert.True(river.HitsFirstPoint(new Vector2(-4, 60.5f)));                    // on the first point: closes
+        var square = Area();
+        square.Add(new Vector2(0, 0)); square.Add(new Vector2(100, 0)); square.Add(new Vector2(100, 100));
+        Assert.Equal(10f, square.FirstPointRadius);                                    // a square: a tenth of its side, as before
+        Assert.True(river.DoneHalfSize >= 12f - 0.001f);                               // the ✓ stays readable on a thin strip
+    }
+
     [Fact]
     public void Clicking_the_first_point_closes_a_CLOSED_shape_only()
     {

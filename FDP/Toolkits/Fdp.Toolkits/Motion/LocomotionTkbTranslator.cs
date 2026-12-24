@@ -17,8 +17,19 @@ namespace Fdp.Toolkit.Motion
         {
             var dto = template.GetDescriptor<LocomotionDto>();
             if (dto == null || dto.Class == LocomotionClass.Unknown || !repo.IsComponentTypeRegistered<Locomotion>()) return;
-            if (repo.HasComponent<Locomotion>(entity)) repo.SetComponent(entity, new Locomotion { Class = dto.Class });
-            else repo.AddComponent(entity, new Locomotion { Class = dto.Class });
+            var loco = Of(dto);
+            if (repo.HasComponent<Locomotion>(entity)) repo.SetComponent(entity, loco);
+            else repo.AddComponent(entity, loco);
         }
+
+        /// <summary>⭐ <c>CE-3841</c> (DESIGN_Vehicles_In_Water VW-4) — the component a <c>Gen.Locomotion</c> stamps: the class, and the water figures with the class defaults applied
+        /// (<see cref="Locomotions.FordingDepthOf"/>, <see cref="Locomotions.WaterSpeedOf"/>, <see cref="Locomotions.TracksOf"/>) — so every reader on every node reads one number.</summary>
+        public static Locomotion Of(LocomotionDto dto) => new()
+        {
+            Class = dto.Class,
+            FordingDepthM = Locomotions.FordingDepthOf(dto.Class, dto.FordingDepthM),
+            WaterSpeedMps = Locomotions.WaterSpeedOf(dto.Class, dto.WaterSpeedMps),
+            Tracks = Locomotions.TracksOf(dto.Class, dto.Tracks) ? (byte)1 : (byte)0,
+        };
     }
 }

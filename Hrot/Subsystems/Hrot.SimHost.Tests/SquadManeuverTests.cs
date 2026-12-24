@@ -137,6 +137,7 @@ namespace Hrot.SimHost.Tests
                 AnswerSurvey(SquadDefendPlay.FrameSite, FrameSurvey);
                 AnswerSurvey(SquadDefendPlay.CoverageSite, CoverageSurvey);
                 AnswerHoles();
+                AnswerWorks();
             }
 
             /// <summary>⭐ <c>CE-13015</c> (DA-107) — the answer the defence's fighting-position ask gets at once (standing in for SimHost's solve):
@@ -144,6 +145,22 @@ namespace Hrot.SimHost.Tests
             public Vector3[]? Holes = Array.Empty<Vector3>();
             /// <summary>⭐ <c>CE-13015</c> — when set, the hole answer is computed from the ASKER's position (overrides <see cref="Holes"/>' points).</summary>
             public Func<Vector3, Vector3[]>? HolesNear;
+
+            /// <summary>⭐ <c>CE-6605</c> (R-4437) — the answer the march's works ask gets at once (standing in for SimHost's FindFightingPosition at the objective):
+            /// none by default (the objective is not in the works ⇒ over the top, as ruled); null = never answered (the ask's give-up).</summary>
+            public Vector3[]? WorksHoles = Array.Empty<Vector3>();
+
+            private void AnswerWorks()
+            {
+                if (WorksHoles == null) return;
+                var child = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(Repo, Commander, SquadMarchPlay.WorksSite);
+                if (child.IsNull || !Repo.IsAlive(child) || !Repo.HasComponent<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(child)
+                    || Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(child).IsReady) return;
+                var buf = new Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer { Count = WorksHoles.Length, LastUpdateTick = 7 };
+                for (int i = 0; i < WorksHoles.Length; i++)
+                    buf.GetSpanRW()[i] = new Fdp.Toolkit.Spatial.Eqs.EqsResult { PositionX = WorksHoles[i].X, PositionY = WorksHoles[i].Y, PositionZ = WorksHoles[i].Z, Score = 1f };
+                Repo.SetComponent(child, buf);
+            }
 
             private void AnswerHoles()
             {
@@ -154,8 +171,11 @@ namespace Hrot.SimHost.Tests
                 var answer = Holes;
                 if (HolesNear != null)   // ⭐ CE-13015 — the solver's answer depends on who asks (slot 0): the bays nearest him
                 {
-                    var asker = Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(child).ContextSlot0;
-                    answer = HolesNear(Repo.HasComponent<SimTransform>(asker) ? (Vector3)Repo.GetComponentRO<SimTransform>(asker).Position : default);
+                    ref readonly var q = ref Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(child);
+                    var asker = q.ContextSlot0;
+                    answer = q.BlueprintId == Fdp.Toolkit.Spatial.Eqs.FindFightingPositionNearPoint.BlueprintId
+                        ? HolesNear(q.ContextPoint1)   // ⭐ CE-2604 — asked at a point: the bays nearest it
+                        : HolesNear(Repo.HasComponent<SimTransform>(asker) ? (Vector3)Repo.GetComponentRO<SimTransform>(asker).Position : default);
                 }
                 var buf = new Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer { Count = answer.Length, LastUpdateTick = 7 };
                 for (int i = 0; i < answer.Length; i++)
@@ -324,8 +344,9 @@ namespace Hrot.SimHost.Tests
             Vector3 at0 = s.At(s.Members[0]), at1 = s.At(s.Members[1]);
             s.Repo.AddComponent(s.Members[0], new Fdp.Toolkit.Terrain.FightingPositionOccupant { At = at0, LipFacing = new Vector2(0f, -1f), Depth = 1f });   // faces away: the other lip
             s.Repo.AddComponent(s.Members[1], new Fdp.Toolkit.Terrain.FightingPositionOccupant { At = at1, LipFacing = new Vector2(0f, 1f), Depth = 1f });
+            s.WorksHoles = new[] { at0, at1 };   // ⭐ CE-6605 — the works ask answers the bays round the ASKER (📐 front-trench-exit), none at the objective
             s.Order("{\"Objective\":[0,100,0],\"Shape\":1,\"MaxLagMetres\":50}", BehaviorNames.SquadMarch);
-            for (int i = 0; i < 3; i++) s.Tick();
+            for (int i = 0; i < 6; i++) s.Tick();   // ⭐ CE-6605 — the works ask is answered first (no bay at the objective ⇒ over the top, as ruled)
             var o = s.LastOrders();
             Assert.Equal(BehaviorNames.AdvanceTo, o[s.Members[0]].Intent);
             Assert.Equal(at0.Y + SquadMarchPlay.OutMetres, o[s.Members[0]].Objective.Y, 1);   // over the NORTH lip, toward the objective
@@ -336,6 +357,51 @@ namespace Hrot.SimHost.Tests
             s.Repo.RemoveComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>(s.Members[1]);
             for (int i = 0; i < 3; i++) s.Tick();
             Assert.Equal(BehaviorNames.AdvanceTo, s.LastOrders()[s.Members[2]].Intent);   // out of the trench: the march takes its lead and gives the slots
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-6605</c> (R-4437, found walking tutorial T9) — a march from a trench to an objective IN THE WORKS (a bay at it — the works ask's answer) does not
+        /// climb out: the lead walks there KEPT TO THE WORKS while the others wait in their bays (no out-over-the-lip orders), and once his way stands they follow in
+        /// file, kept to the works too. 🔴 Red-proofs (compile): the works ask's answer ignored (always over the top) ⇒ the bay men get out orders ⇒ red; the
+        /// probe's <c>KeepToWorks</c> dropped ⇒ the lead's order may climb ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE6605_AMarchFromATrenchToATrenchReachedThroughTheWorks_StaysInAndFiles()
+        {
+            var s = new Squad(members: 3);
+            if (!s.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>()) s.Repo.RegisterComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>();
+            Vector3 at0 = s.At(s.Members[0]), at1 = s.At(s.Members[1]);
+            s.Repo.AddComponent(s.Members[0], new Fdp.Toolkit.Terrain.FightingPositionOccupant { At = at0, LipFacing = new Vector2(0f, 1f), Depth = 1.5f });
+            s.Repo.AddComponent(s.Members[1], new Fdp.Toolkit.Terrain.FightingPositionOccupant { At = at1, LipFacing = new Vector2(0f, 1f), Depth = 1.5f });
+            s.WorksHoles = new[] { new Vector3(0f, 100f, 0f), new Vector3(2.5f, 100f, 0f), new Vector3(-2.5f, 100f, 0f) };   // the far trench's bays at the objective: it is in the works
+            s.Order("{\"Objective\":[0,100,0],\"Shape\":1,\"MaxLagMetres\":50}", BehaviorNames.SquadMarch);
+            for (int i = 0; i < 6; i++) s.Tick();
+            var o = s.LastOrders();
+            var keep = new Dictionary<Entity, byte>();
+            foreach (var e in s.Orders)
+                if (e.IntentId == BehaviorNames.AdvanceTo)
+                    keep[e.Entity] = System.Text.Json.JsonSerializer.Deserialize<AdvanceToParamsJsonDto>(e.JsonParams, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed).KeepToWorks;
+            var leads = s.Members.Where(m => o.TryGetValue(m, out var x) && x.Intent == BehaviorNames.AdvanceTo).ToList();
+            Assert.Single(leads);                                                      // only the lead moves — no one is sent out over the lip
+            Assert.Equal(100f, o[leads[0]].Objective.Y, 1);                            // straight for the objective …
+            Assert.Equal(1, keep[leads[0]]);                                           // … kept to the works
+            Assert.All(s.Members.Where(m => m != leads[0]), m => Assert.Equal(BehaviorNames.CombatPosture, o[m].Intent));   // the others wait in their bays
+            foreach (var m in s.Members) s.Teleport(m, s.At(m) + new Vector3(0f, m == leads[0] ? 8f : 0f, 0f));   // the lead walks on: a trail to file on
+            for (int i = 0; i < (int)(SquadMarchPlay.WorksProbeSeconds / 0.016f) + 20; i++) s.Tick();
+            keep.Clear();
+            foreach (var e in s.Orders)
+                if (e.IntentId == BehaviorNames.AdvanceTo)
+                    keep[e.Entity] = System.Text.Json.JsonSerializer.Deserialize<AdvanceToParamsJsonDto>(e.JsonParams, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed).KeepToWorks;
+            Assert.True(keep.Count >= 2, $"the others follow once the way stands ({keep.Count} moving)");
+            Assert.All(keep.Values, k => Assert.Equal(1, k));                          // every move kept to the works
+            // the lead reaches the far trench ⇒ each follower takes one of ITS bays (📐 T9: strung back in the tunnel on the trail, 3 of 9 past its end)
+            s.Teleport(leads[0], new Vector3(0f, 100f, 0f));
+            for (int i = 0; i < 40; i++) s.Tick();
+            var last = s.LastOrders();
+            var bays = s.WorksHoles.Select(b => (b.X, b.Y)).ToHashSet();
+            var followers = s.Members.Where(m => m != leads[0] && last.TryGetValue(m, out var x) && x.Intent == BehaviorNames.AdvanceTo).ToList();
+            Assert.NotEmpty(followers);
+            Assert.All(followers, m => Assert.Contains((last[m].Objective.X, last[m].Objective.Y), bays));
         }
 
         [Fact]
@@ -3897,6 +3963,33 @@ namespace Hrot.SimHost.Tests
             for (int i = 0; i < (int)(SquadDefendPlay.DisplacedGraceSeconds / 0.016f) + 5; i++) s.Tick();
             RoundAt(s, first); RoundAt(s, first); RoundAt(s, first);
             Assert.Equal(new Vector3(0, 5, 0), s.LastOrders()[first].Objective);   // untenable again: the free point is his old post
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2604</c> (DA-56) — a man still CROSSING to his post is not moved on by the fire he crosses: past the grace, three rounds at him
+        /// 11 m short of it send nothing; once he has reached it, three more move him to his alternate. 📐 <c>tut-m1-ground</c>: a wounded man's
+        /// approach under fire took longer than the grace and he was given four posts in 80 s. ✅ Red-proof: the reached check dropped ⇒ the
+        /// rounds on the way send him on.
+        /// </summary>
+        [Fact]
+        public void CE2604_AManStillCrossingToHisPost_IsNotMovedOnByTheFireHeCrosses_OnlyOnceHeHoldsIt()
+        {
+            var s = new Squad(members: 3);
+            var first = PostedAndRunning(s);
+            RoundAt(s, first); RoundAt(s, first);
+            s.Teleport(first, new Vector3(0, 20, 0));   // ⚠ off his post first: the fixture's alternate (0,9) is 4 m from (0,5) — within PostRadius, so he would count as there at once
+            RoundAt(s, first);
+            Assert.Equal(new Vector3(0, 9, 0), s.LastOrders()[first].Objective);   // DA-38: displaced to (0,9) — he is 11 m short of it
+
+            for (int i = 0; i < (int)(SquadDefendPlay.DisplacedGraceSeconds / 0.016f) + 5; i++) s.Tick();
+            s.Orders.Clear();
+            RoundAt(s, first); RoundAt(s, first); RoundAt(s, first);
+            Assert.False(s.LastOrders().TryGetValue(first, out var sent) && sent.Objective != new Vector3(0, 9, 0), "past the grace, still crossing: he keeps his post");   // ★
+
+            s.Teleport(first, new Vector3(0, 9, 0));
+            s.Tick();
+            RoundAt(s, first); RoundAt(s, first); RoundAt(s, first);
+            Assert.Equal(new Vector3(0, 5, 0), s.LastOrders()[first].Objective);   // holding it now: untenable ⇒ the alternate
         }
 
         /// <summary>
@@ -8227,6 +8320,50 @@ namespace Hrot.SimHost.Tests
 
             SetPhase(s, heli, NavigationPhase.Following);
             Assert.False(AirHolds.ShouldRelease(s.Repo, heli, 2179));                                // flying: nothing to release
+        }
+
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14007</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §3 SA-R4) — A HELICOPTER DOWN ON A CARRIER'S FLIGHT DECK IS ON
+        /// THE GROUND, so its Unload hold releases and its passengers get out. 📐 The defect: the height fallback asked
+        /// <c>GroundHeightAt</c> — the BARE TERRAIN — so an airframe on a deck 19.54 m up read as flying and the hold never released; its squad
+        /// stayed aboard for ever. That is <c>CE-2207</c>'s shape ("a helicopter's stop waited for its crew"), one deck higher.
+        /// ⚠ The phase arms above answer first, so one its own model LANDED was already fine — this is the PLACED / phase-less case, as CE-3819.
+        /// 🔴 Red-proof: <c>SurfaceZ</c> put back to <c>GroundHeightAt</c> ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE14007_AHelicopterOnACarriersDeck_IsOnTheGround_SoItsHoldCanRelease()
+        {
+            var s = new Squad(members: 1);
+            if (!s.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>()) s.Repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+            if (!s.Repo.IsComponentTypeRegistered<NavigationStatus>()) s.Repo.RegisterComponent<NavigationStatus>();
+            if (!s.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.DoorState>()) s.Repo.RegisterComponent<Fdp.Toolkit.Terrain.DoorState>();
+            if (!s.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FramedBuilding>()) s.Repo.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
+            s.Repo.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>();
+
+            var assets = Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(System.IO.Path.Combine(
+                Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range"));
+            var terrain = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(
+                """{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-500,-500,500,500],"groundZ":0},"features":[]}""", "ce14007", assets);
+            s.Repo.SetSingletonManaged(terrain);
+
+            const float DeckZ = 19.54f;   // cvn65-flight-deck's floor (CE-3818)
+            var ship = s.Repo.CreateEntity();
+            s.Repo.AddComponent(ship, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("cvn65-flight-deck") });
+            s.Repo.AddComponent(ship, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+
+            var heli = s.Repo.CreateEntity();
+            s.Repo.AddComponent(heli, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
+            s.Repo.AddComponent(heli, new NavigationStatus { Phase = NavigationPhase.Idle });   // no phase to answer for it: the height decides
+            s.Repo.AddComponent(heli, new SimTransform { Position = new Vector3(40f, 10f, DeckZ), Rotation = Quaternion.Identity });
+            Assert.True(AirHolds.OnTheGround(s.Repo, heli), "down on the carrier's deck");
+
+            s.Repo.GetComponentRW<SimTransform>(heli).Position = new Vector3(40f, 10f, DeckZ + 50f);
+            Assert.False(AirHolds.OnTheGround(s.Repo, heli), "50 m over her deck it is flying");
+
+            // and off the ship's side it is over the sea, not over a deck
+            s.Repo.GetComponentRW<SimTransform>(heli).Position = new Vector3(40f, 300f, DeckZ);
+            Assert.False(AirHolds.OnTheGround(s.Repo, heli), "beside the ship there is no deck under it");
         }
 
         /// <summary>⭐ <c>CE-13115</c> (Water &amp; Boats §10.9 A1) — a BOAT afloat is not "on the ground", so the SOP's under-fire dismount keeps its squad

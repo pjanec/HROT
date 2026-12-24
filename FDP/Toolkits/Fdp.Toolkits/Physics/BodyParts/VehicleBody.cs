@@ -22,11 +22,13 @@ namespace Fdp.Toolkit.Physics.BodyParts
         public const byte Fuel = 6;
         /// <summary>⭐ CE-3752 — a MAGAZINE of its own (a patrol craft's ammunition locker under its pilot house; its profile's <c>ammoStowage: [7]</c>).</summary>
         public const byte Magazine = 7;
-        public const int Count = 8;
+        /// <summary>⭐ CE-3833 — a SENSOR (an air-defence vehicle's radar mast and its antenna's joint, the optical sensor on its cab): its profile's <c>Sensors</c> zone.</summary>
+        public const byte Sensor = 8;
+        public const int Count = 9;
 
         public static string NameOf(byte part) => part switch
         {
-            Hull => "Hull", Turret => "Turret", Gun => "Gun", RunningGearL => "RunningGearL", RunningGearR => "RunningGearR", Engine => "Engine", Fuel => "Fuel", Magazine => "Magazine",
+            Hull => "Hull", Turret => "Turret", Gun => "Gun", RunningGearL => "RunningGearL", RunningGearR => "RunningGearR", Engine => "Engine", Fuel => "Fuel", Magazine => "Magazine", Sensor => "Sensor",
             _ => "None",
         };
     }

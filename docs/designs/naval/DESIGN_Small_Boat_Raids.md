@@ -223,6 +223,7 @@ sequenceDiagram
 | at the station it HOLDS; it moves to a new station every 60 s, and at once when fired on | SR-8 ("not a fixed target"); realism row "never still > 90 s under fire" |
 | the gunners fire on what they see (`FireFromSeat`); ⛔ no blind fire at a reported point in this slice | the duel's split (the boat steers, the gunners fire); a reported point no gunner sees is SR-10's firing pass |
 | Success after the request's time on target (0 ⇒ 120 s) or when nothing is left to see; Failure with no station found | it returns to the HQ's free list |
+| ⭐ `CE-2602` — `OnWaterTest` runs FIRST (cheap filters, before the sight test), keeps a point only where the water is at least `MinDepthMetres` (1.5 m — the Swift's 1.25 m draught and some) deep, and LIFTS the kept point to the water's SURFACE | 📐 terrain's cove review: the generator stands a candidate on the ground — the carved SEA BED — so the sight test after it looked from bed + an eye, often under water; and `TerrainWater.Contains` is true on a dry island inside a water area (depth 0). ⚠ The filters run in array order (`Phase` is only a cost hint), so the order in `FilterCheap` is what makes the sight test see from the surface |
 
 ## 7b. SR-9 — landing fires: suppress, then SHIFT *(behaviors, `2026-12-23`; build-state: BUILDING; CE-13122)*
 

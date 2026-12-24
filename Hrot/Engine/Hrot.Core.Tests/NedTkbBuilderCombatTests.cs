@@ -578,6 +578,28 @@ namespace Hrot.Map.Common.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-3841</c> (DESIGN_Vehicles_In_Water VW-4, §4 ③) — every type in the ONE fording table carries its figure on its <c>Gen.Locomotion</c> (a HMMWV 0.76, a T-62A 1.4, a
+        /// pickup 0.7); a ground type the table does not list authors 0 (⇒ the class default at the stamp); every listed type is a ground vehicle the catalogue defines.
+        /// 🔴 Red-proof: <c>NedTkbBuilder.WithPhysics</c> drops <c>FordingDepthM</c> ⇒ every listed type reads 0.
+        /// </summary>
+        [Fact]
+        public void CE3841_EveryTypeInTheFordingTable_CarriesItsDepthOnLocomotion()
+        {
+            var db = BuildDatabase();
+            Assert.NotEmpty(VehicleFordingDepths.All);
+            foreach (var (type, depth) in VehicleFordingDepths.All)
+            {
+                var loco = db.GetByType(type)?.GetDescriptor<LocomotionDto>();
+                Assert.True(loco != null, $"type {type} is in the fording table but the catalogue defines no Gen.Locomotion for it");
+                Assert.True(loco!.Class is LocomotionClass.Wheeled or LocomotionClass.Tracked or LocomotionClass.Amphibious, $"type {type} is {loco.Class}, not a ground vehicle");
+                Assert.Equal(depth, loco.FordingDepthM, 3);
+            }
+            Assert.Equal(0.76f, db.GetByType(TkbEntityTypes.Truck_HMMWV)!.GetDescriptor<LocomotionDto>()!.FordingDepthM, 3);
+            Assert.Equal(1.4f, db.GetByType(TkbEntityTypes.Tank_T62A)!.GetDescriptor<LocomotionDto>()!.FordingDepthM, 3);
+            Assert.Equal(0f, db.GetByType(TkbEntityTypes.Radar_TrmTruck)!.GetDescriptor<LocomotionDto>()!.FordingDepthM);   // not listed ⇒ the class default
+        }
+
+        /// <summary>
         /// ⭐ B8 (M6) / CE-2168 — a NED ground type states its hull SIZE (Body.Geometry, ground-centred) and its locomotion class; a person
         /// does not get a hull. 📐 Without the height every NED hull had collider height 0: no M1 height band, and the blast rule took a
         /// tank for a person (hill-attack-close stalled on HEAT-MP, measured 2026-10-14). Air / naval mobility is not ground physics: it

@@ -80,9 +80,9 @@ public sealed class WorldUnits : IShotWorld
         var all = new Dictionary<string, List<int>>(StringComparer.Ordinal);
         foreach (var e in world.Query().With<EntityInfo>().With<NetworkIdentity>().Build())
         {
-            var name = world.GetComponentRO<EntityInfo>(e).Name.ToString();
-            if (name.Length == 0) continue;
             int net = world.GetComponentRO<NetworkIdentity>(e).Value;
+            var name = NameOf(world, e, net);
+            if (name.Length == 0) continue;
             map.TryAdd(name, net);
             if (!all.TryGetValue(name, out var list)) all[name] = list = new List<int>(1);
             list.Add(net);
@@ -90,6 +90,26 @@ public sealed class WorldUnits : IShotWorld
         _byName = map;
         _allByName = all;
         _indexed = world;
+    }
+
+    /// <summary>⭐ CE-6613 — the ONE name a check, a shot or a verify run knows an entity by: its <see cref="EntityInfo.Name"/>, else — a rule the editor made —
+    /// its title. ⛔ <c>VerifyWorldNames.Named</c> kept its own copy (entity names only), so a check's FIELD rows still missed the rule. "" = nameless.</summary>
+    public static string NameOf(EntityRepository world, Entity e, int net)
+    {
+        var name = world.IsComponentTypeRegistered<EntityInfo>() && world.HasComponent<EntityInfo>(e) ? world.GetComponentRO<EntityInfo>(e).Name.ToString() : "";
+        return name.Length > 0 ? name : RuleTitleOf(world, e, net);
+    }
+
+    /// <summary>⭐ CE-6613 (ui; found writing tutorial T13's answer key) — a RULE the editor made carries its title in its params (<c>common.title</c>) and an EMPTY
+    /// entity name, so a check / a shot naming it (<i>"Bridge laid"</i>) found nothing (<c>no unit named 'Bridge laid'</c>). Its title is its name here — the ONE
+    /// parse the Rules list uses (<c>RuleSentence.ParamsOf</c> + <c>AuthoredRules.Parse</c>). Cold: on an index build only. "" when it is no rule.</summary>
+    private static string RuleTitleOf(EntityRepository world, Entity e, int net)
+    {
+        // the running rule's own status first: a rule that is Done no longer holds its params (📐 T13's key: F1 found nothing at the end of the run)
+        if (world.IsComponentTypeRegistered<Fdp.Toolkit.ScenarioRules.ObjectiveStatus>() && world.HasComponent<Fdp.Toolkit.ScenarioRules.ObjectiveStatus>(e)
+            && world.GetComponentRO<Fdp.Toolkit.ScenarioRules.ObjectiveStatus>(e).Title.ToString() is { Length: > 0 } live) return live;
+        if (Hrot.UI.Common.Rules.RuleSentence.ParamsOf(world, e) is not { } p) return "";
+        return Hrot.UI.Common.Rules.AuthoredRules.Parse(world, e, net, p.Name, p.Json)?.Status.Title.ToString() ?? "";
     }
 }
 

@@ -170,6 +170,44 @@
       ]
     },
     {
+      "$comment": "CE-3817 - the PATRIOT LAUNCHER ON ITS TRAILER (1.1.225.28.2, TKB 136) is drawn in the AirDefenceVehicle family (ui's ShapeKit.AirDefenceVehicle, CE-4618) sized to its TKB box, so it is hit as that kit; a trailer has NO engine (engine none: the drawn cab box is hull) and no fuel; its Radar zone as AirDefenceVehicle's (CE-3833). More specific than AirDefenceVehicle (1.1.*.28).",
+      "name": "PatriotTrailer",
+      "plan": "WheeledVehicle",
+      "dis": "1.1.225.28.2",
+      "ammoStowage": [2],
+      "smoulderSeconds": 900,
+      "kit": "AirDefenceVehicle",
+      "engine": "none",
+      "inheritArmour": true,
+      "zones": [
+        { "zone": "Hull",        "parts": [0],    "multiplier": 1.0 },
+        { "zone": "Turret",      "parts": [1],    "multiplier": 1.0, "effect": "Firepower", "woundedAt": 160 },
+        { "zone": "Gun",         "parts": [2],    "multiplier": 0.2, "effect": "Firepower", "woundedAt": 32, "stages": [{ "effect": "Catastrophic", "at": 96 }] },
+        { "zone": "Radar",       "parts": [8],    "multiplier": 0.5, "effect": "Sensors",   "woundedAt": 48 },
+        { "zone": "RunningGear", "parts": [3, 4], "multiplier": 0.3, "effect": "Mobility",  "woundedAt": 32 }
+      ]
+    },
+    {
+      "$comment": "CE-3817 - AIR-DEFENCE VEHICLES (class 1.1.*.28: the radar SAM truck TKB 114, the Patriot launcher on a MAN truck 137, the Renault TRM radar truck 138) are drawn with ui's AirDefenceVehicle kit (ShapeKit.AirDefenceVehicle, CE-4618) sized to each type's TKB box, so they are hit as its parts: the launcher's turntable (Turret) and its canister bundle (Gun - the missiles: ammoStowage), the wheels (RunningGear), the engine at the cab end. The radar - its mast, the antenna's joint and the cab-roof optical sensor, part 8 - is the Radar zone: Sensors at 48 (CE-3833, a starter number) silences the radar. No class openings and no lights (the types had none).",
+      "name": "AirDefenceVehicle",
+      "plan": "WheeledVehicle",
+      "dis": "1.1.*.28",
+      "ammoStowage": [2],
+      "fuelStowage": [5],
+      "smoulderSeconds": 900,
+      "kit": "AirDefenceVehicle",
+      "engine": "front",
+      "inheritArmour": true,
+      "zones": [
+        { "zone": "Hull",        "parts": [0],    "multiplier": 1.0 },
+        { "zone": "Turret",      "parts": [1],    "multiplier": 1.0, "effect": "Firepower", "woundedAt": 160 },
+        { "zone": "Gun",         "parts": [2],    "multiplier": 0.2, "effect": "Firepower", "woundedAt": 32, "stages": [{ "effect": "Catastrophic", "at": 96 }] },
+        { "zone": "Radar",       "parts": [8],    "multiplier": 0.5, "effect": "Sensors",   "woundedAt": 48 },
+        { "zone": "RunningGear", "parts": [3, 4], "multiplier": 0.3, "effect": "Mobility",  "woundedAt": 32 },
+        { "zone": "Engine",      "parts": [5],    "multiplier": 0.8, "effect": "Mobility",  "woundedAt": 96 }
+      ]
+    },
+    {
       "name": "Car",
       "plan": "WheeledVehicle",
       "dis": "1.1.*.81",

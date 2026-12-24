@@ -386,4 +386,51 @@ public sealed class RuleEditorR5bTests : IDisposable
         Assert.Equal($"Order @Alpha to {StructEdit.Core.Attributes.DisplayNames.Humanize(kind)}", ActionSentence.Of(set[0], null));
         Assert.True(ActionListEdit.IsOrder("Order")); Assert.False(ActionListEdit.IsOrder("Message"));
     }
+
+    /// <summary>⭐ CE-6609 (ui; tutorial T13) — an Order step by order KIND carries the kind's own settings (where to move): the kind's settings type is the mission
+    /// plan's (<c>OrderMenu</c> Dto), its JSON lands in the step's nested <c>params</c> (what the trigger lifts into the verb's <c>ArgsRef</c>), and changing the KIND
+    /// drops the old kind's settings (an Advanced behaviour's carry over, as before). ✅ Red-proof (compiles): <c>WithOrderParams</c> writing under another key ⇒ red.</summary>
+    [Fact]
+    public void CE6609_AnOrderStepByKind_CarriesTheKindsOwnSettings_AndAnotherKindDropsThem()
+    {
+        _ = typeof(Hrot.AI.Behaviors.Brains.Objectives.ObjectiveStateKeepers).Assembly;
+        var list = new List<ActionStep> { Step("Order", """{"target":"@Alpha"}""") };
+        list = ActionListEdit.WithOrderKind(list, 0, "Move");
+        var dto = ActionListEdit.OrderParamsTypeOf(list[0]);
+        Assert.NotNull(dto);
+        Assert.Equal(Hrot.Common.Orders.OrderMenu.Orders.Single(o => o.Name == "Move").Dto, dto);
+        var service = ComponentEditServices.CreateBuilder().Build();
+        using var session = BehaviorParamsForm.Open(service, dto!, """{"Location":[72,108,0]}""");
+        list = ActionListEdit.WithOrderParams(list, 0, BehaviorParamsForm.CommitToJson(session, dto!));
+        Assert.Equal(108.0, (double)list[0].Args!["params"]!["Location"]![1]!, 3);                 // the destination is in the step
+        Assert.Equal("@Alpha", (string)list[0].Args!["target"]!);                                       // the step's own args kept
+        Assert.Equal(108.0, (double)ActionListEdit.WithOrderKind(list, 0, "Move")[0].Args!["params"]!["Location"]![1]!, 3);   // the same kind keeps them
+        // ⭐ CE-6612 — the step's own form writes ArgsRef -1 by default; beside "params" it is dropped, and the trigger's assignment lift accepts the step
+        var merged = ActionListEdit.WithoutArgsRefBesideParams(ActionListEdit.MergeArgs(list[0].Args, """{"Target":"@Alpha","Behavior":"Order.Move","ArgsRef":-1}"""));
+        Assert.DoesNotContain(merged, kv => string.Equals(kv.Key, "ArgsRef", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(list[0].Args!, kv => string.Equals(kv.Key, "ArgsRef", StringComparison.OrdinalIgnoreCase));
+        var doJson = new JsonArray(new JsonObject { ["act"] = "Order", ["args"] = merged.DeepClone() }).ToJsonString();
+        var (lifted, extras) = Fdp.Toolkit.ScenarioRules.Actions.ActionList.ExtractParams(doJson, 0);
+        Assert.Single(extras);
+        Assert.Contains("\"ArgsRef\":0", lifted);
+        var other = Hrot.Common.Orders.OrderMenu.Orders.First(o => o.Name != "Move").Name;
+        Assert.Null(ActionListEdit.WithOrderKind(list, 0, other)[0].Args!["params"]);                 // another kind: the Move settings do not carry over
+    }
+
+    /// <summary>⭐ CE-6609 — the Do tab's row opens the kind's settings form (hydrated from the step's <c>params</c>) beside the step's own; a behaviour step (Advanced)
+    /// has none. ✅ Red-proof (compiles): no settings session opened ⇒ red.</summary>
+    [Fact]
+    public void CE6609_TheDoRow_OpensTheOrdersSettings_FromTheStepsParams()
+    {
+        _ = typeof(Hrot.AI.Behaviors.Brains.Objectives.ObjectiveStateKeepers).Assembly;
+        var drawer = new ActionListFieldDrawer(ComponentEditServices.CreateBuilder().Build(), new ActionListContext());
+        object value = new List<ActionStep> { Step("Order", """{"target":"@Alpha","behavior":"Order.Move","params":{"Location":[1,2,0]}}""") };
+        drawer.SyncForTest((List<ActionStep>)value);
+        var ps = drawer.OrderParamsOf(0);
+        Assert.NotNull(ps);
+        Assert.Contains("[1,2,0]", BehaviorParamsForm.CommitToJson(ps!, ActionListEdit.OrderParamsTypeOf(((List<ActionStep>)value)[0])!).Replace(" ", ""));
+        Assert.Contains("@Alpha", drawer.SentenceOf(0));
+        drawer.SyncForTest(new List<ActionStep> { Step("Order", """{"target":"@Alpha","behavior":"MoveToLocation"}""") });
+        Assert.Null(drawer.OrderParamsOf(0));                                                            // a behaviour (Advanced): no kind settings
+    }
 }

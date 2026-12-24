@@ -1,0 +1,91 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - CE-3824 (DESIGN_Swimmers_On_The_Navmesh S-1). R-3130: realism rows strict.",
+ "runFor": 240,
+ "golden": false,
+ "do": [
+  {
+   "name": "Swimmer: ford the river",
+   "at": 2,
+   "order": {
+    "who": "Blue Swimmer",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "ford": true,
+     "target": [
+      530,
+      800,
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the swimmer reaches (530, 800) within 4 m",
+   "on": "near",
+   "who": "Blue Swimmer",
+   "point": [
+    530,
+    800
+   ],
+   "within": 4,
+   "before": 235
+  },
+  {
+   "name": "(F2) he crosses via the water - he swims on the way",
+   "on": "field",
+   "who": "Blue Swimmer",
+   "path": "StanceStatus.Swimming",
+   "op": "==",
+   "value": 1,
+   "before": 235
+  },
+  {
+   "name": "(F3) the walker reaches the east bank (540, 715) within 4 m",
+   "on": "near",
+   "who": "Blue Walker",
+   "point": [
+    540,
+    715
+   ],
+   "within": 4,
+   "before": 235
+  },
+  {
+   "name": "(R1) the walker's mission plan is never down in the river - it crosses ON the bridge (never below 0.5 m over the river's x band 466-502; the water's level is 0, the deck's ~1.2)",
+   "never": {
+    "on": "field",
+    "who": "Blue Walker",
+    "path": "SimTransform.Position.0",
+    "op": ">",
+    "value": 466.0,
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 502.0
+     },
+     {
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "name": "(R2) the walker never swims",
+   "never": {
+    "on": "field",
+    "who": "Blue Walker",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   }
+  }
+ ]
+}
