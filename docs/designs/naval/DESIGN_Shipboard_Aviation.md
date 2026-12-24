@@ -909,3 +909,29 @@ is the case the guard actually protects.
 ⭐ Three rows in a row were settled by *measuring the row itself* rather than building it: **CE-14014 latent** (§22.2), **CE-14017 moot** (§23.1),
 **CE-14023 latent and mis-railed** (§23.2). ⚠ In each case the first framing was mine and wrong, and the cost of checking was minutes.
 ⛔ The one that would have done real harm is §23.2's: a green rail asserting a defect that could not occur.
+
+## 24. AS-BUILT — CE-14012, THE LENGTH RULE *(`2026-12-24`, aero; R-14001)*
+
+🔒 **User:** *"the land and takeoff should support short runway on the carrier somehow, could be a simplification, does not need to be high
+fidelity."* ⇒ §9's rule, built.
+
+| | as built |
+|---|---|
+| `TerrainRunway.TakeOffRunAvailable` · `LandingRunAvailable` | the run the strip MAKES AVAILABLE. ⭐ **Ashore they are simply `Length`**, set in the one constructor, so nothing on land changes by construction |
+| the deck declares them | `runway.takeOffRun` / `runway.landingRun` beside CE-14009's thresholds — the carrier's are **1 800 m each**: what her catapult and wire are worth in runway |
+| `Airfields.LongEnoughToTakeOff` · `LongEnoughToLand` | compare against those instead of `Length` — ⭐ the **two-token change** §9.3 promised, and it reaches the muscle's refusal, the editor's warnings, `RunwayChecks` and the brain's claim at once |
+| ⛔ what is NOT simulated | no wire, no hook, no catapult shuttle, no second set of numbers for decks |
+
+**Gates:** rail `TerrainRunwayTests.CE14012_ACarriersDeck_AcceptsAJetItsLengthWouldRefuse_AndStillRefusesATransport` — her steel is **310 m**, her
+catapult **1 800 m**; a jet needing 1 500 m is **accepted**, a transport needing 2 400 m is **refused**, and a land runway's available run is still
+its own length with both verdicts unchanged. ✅ **81 / 81**. 🔴 **Red-proved:** both rules put back to `r.Length` ⇒ **1 failed / 0 passed**.
+
+⭐ **The aircraft type was not touched.** The same jet needs 1 800 m ashore and launches from 310 m afloat, *because the runway said so* — which is
+what makes the refusal meaningful rather than a special case.
+
+### 24.1 ⭐ A find that makes CE-14010 much smaller
+
+📐 `Flight.cs:52` — **`RollAccel => VrMps² / (2 × TakeOffRun)`**. The ground roll's acceleration is **already derived from the take-off run**.
+⇒ ⭐ if the roll takes the RUNWAY's available run instead of the type's, the catapult acceleration **falls out of the existing formula** — no
+substituted constant, no new physics. ⚠ Unmeasured: whether `FixedWingModel.Airfield`'s roll reads `p.TakeOffRun` directly (it does at `:207` for
+the "lined up" check) and what else that number drives. ⇒ **the first thing to measure when CE-14010 starts**, not an assumption to build on.
