@@ -1044,7 +1044,7 @@ sequenceDiagram
   K->>K: the frame put back where it stood last tick (it stops: every mover reads it next tick)
   K->>D: both hurt once per contact: (closing / 10 m/s)² × 2 × the other's share of the mass
   C->>C: ① seats · ② riders (Aboard) placed on the frames' poses · ③ team carries
-  C->>K: ④ PushOutBodies: a man (not riding, not crossing) inside a frame's box, feet to head
+  C->>K: ④ PushOutBodies: a man (not riding, not crossing, not this frame's PASSENGER) inside a frame's box, feet to head
   K->>K: put at the nearest point OUTSIDE (never into it), ≤ 1 m, the way not shut by a wall or another frame
   K->>D: no room ⇒ CRUSHED: the run-over's lethal blow, the frame its source
   C->>K: Remember every frame's pose (next tick's "where it stood")
@@ -1057,7 +1057,7 @@ Muscle but applied by the man's Health owner (the brain) through the existing ch
 | the vehicles | ground and water hulls (`Locomotions`: Wheeled, Tracked, Amphibious, Surface); ⛔ a SUMO car (`TrafficCar`) is passed over; ⛔ a frame against a frame waits for CE-5076; its own cargo (`Riding.CarriedBy`) is never met |
 | the hull | `EntityFootprint.HullDimensions` — the TKB's: `VehicleParams` (from the type's `VehicleParametersDto`), else `BodyGeometryDto`; ⛔ no guessed fallback (a contact on a made-up box would stop a building on air) |
 | a contact | only a NEW one (the frame moved into the hull this tick) — a vehicle already overlapping never freezes a frame; ⛔ the vehicle is never moved |
-| the man | `PushOutBodies`; the band is his whole height (1.7 m) — a hull over the quay reaches him under its deck; ⚠ a man standing at the deck's own height is ON its floor and becomes a rider (his step), never pushed |
+| the man | `PushOutBodies`; ⭐ CE-2606 (behaviors, `2026-12-24`): a man in THIS frame's own passenger list (`Embarkation.IsAboard`) is carried, never pushed or crushed — 📐 the C-130's nine paratroopers in `ab-c130-heavy-drop-raid` were all crushed at t 0, their embark tag not yet set on the first tick while the list was; the band is his whole height (1.7 m) — a hull over the quay reaches him under its deck; ⚠ a man standing at the deck's own height is ON its floor and becomes a rider (his step), never pushed |
 | things at rest | `RestAboard.Mark` from `BallisticsSystem.NoteLying` (a grenade, a stone) and `Embarkation.Leave` (a load set down, a charge placed); a thing picked up again: its seat carries it, the deck's mark goes |
 | rails | `FrameContactTests` (7, each red-proved) |
 
