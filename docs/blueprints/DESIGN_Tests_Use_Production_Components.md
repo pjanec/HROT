@@ -61,6 +61,21 @@ flowchart TD
 
 ⭐ Order: **one test project at a time**, its own suite green before the next.
 
+## 4a. ⭐⭐⭐ WHICH production type — the criterion is the TEST, not the type
+
+⛔ **The obvious idea fails: there is no "inert" production component to standardise on.** 📐 Measured: `EntityInfo` has **311** production readers, `DebugState` 13, `ScenarioIgnoreTag` 2 — and a component with none barely exists, because a production component is BY DEFINITION one production code uses.
+
+⭐⭐ **So judge the TEST, not the type:**
+
+| the test | risk | what to use |
+|---|---|---|
+| ⭐ builds a **bare `new EntityRepository()`** — no systems registered | **none**: nothing can act on the component, whatever it is | ⭐ ANY production type of the right shape. Standardise: a transform for positional data, an existing tag for tags |
+| ⚠ composes **systems / a module / a node** | ⛔ real: a production system may read or write the type, so the test can pass for the WRONG reason, or change behaviour | ⭐ per-case: pick a type no registered system touches, or keep a declared exception |
+
+📌 Measured on the first project: `EditLoadClusterOpHandlerTests` is `new EntityRepository()` + `RegisterComponent<T>` + the serializer — **bare**. Its fixture converts mechanically.
+
+⇒ ⭐ **The split is checkable by grep** (`new EntityRepository()` vs composing a kernel/node), so the mechanical majority can be done autonomously and the rest surfaced as a named list.
+
 ## 5. The rail
 
 ```
