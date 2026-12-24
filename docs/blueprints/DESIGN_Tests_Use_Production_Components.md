@@ -1,0 +1,85 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-24
+build-state: READY-TO-BUILD
+current-answer: §2 the rule, §4 the conversion
+stale-below: nothing
+known-rot: none
+related-designs:
+  - batches/NOTE_Backend_To_All_Lanes_Component_Id_Space.md — the id space, the measurements, and ship's RETRACTED [TestComponentId] proposal
+  - Architect_Question_92_Per_World_Component_Registry.md — per-world registration (LIVE, PARKED). ⚠ It does NOT address id EXHAUSTION; this design does not need it
+  - Blueprint_Issues_Tracker.md — CE-3180 (the per-assembly rail lean this SUPERSEDES), CE-16021, CE-3509
+-->
+# DESIGN — **tests use PRODUCTION components; a test assembly declares no `[ComponentId]`**
+
+> 🔒 **User, `2026-12-24`:** *"radical idea: do we even need a test-only components? cant we use the production ones so the problems goes away completely?"*
+
+## 1. The problem, measured
+
+| | |
+|---|---|
+| `ComponentTypeRegistry` is **process-wide static** (`ComponentType.cs:101-103`) and throws when a SECOND type claims an id | a test assembly always loads production assemblies ⇒ one namespace, not two |
+| test assemblies declare **294 `[ComponentId(n)]`**, **165 of 199 distinct ids duplicate a production id** | — |
+| production holds **474 of 512**; **38 free**, growing ~5/week | all 474 allocated in ONE file, `GlobalComponentIds.cs` (the per-toolkit `*ComponentIds` classes only ALIAS them) |
+| it fires only when BOTH types RESOLVE, and test ORDER decides which is second | ⇒ **an intermittent red that does not reproduce in isolation** — `RegistryAuditTests.cs:9-16`: id 200 was *"the suite's long-running intermittent failure"*, ~6 red runs in one session; `TestComponentIdUniquenessTests` exists because three more suites "looked flaky" at 205/240/200 |
+| and a fixture id **ROTS** | `AuditCompA` moved 200 → 290 → 506 as production claimed each one |
+
+## 2. ⭐⭐⭐ The rule
+
+> **A test assembly declares NO `[ComponentId]`. Tests use PRODUCTION component types.**
+> The only exceptions are the few tests OF the id machinery itself, on a declared list, with their ids allocated in `GlobalComponentIds.cs` like every other id.
+
+```mermaid
+flowchart TD
+    A["a test needs a component on an entity"] --> B{"does it test the ID MACHINERY itself?"}
+    B -- no --> C["use a PRODUCTION type<br/>SimTransform · Health · an existing tag"]
+    B -- yes --> D["the exception list<br/>ids allocated in GlobalComponentIds.cs"]
+    C --> E["⭐ no fixture id exists"]
+    D --> E
+    E --> F["no collision · no rot · tests consume 0 of the 512"]
+```
+*What the picture shows that prose hid: there is no third branch. Every component a test uses is either production's or an explicitly listed exception — so "which space does this id belong to" stops being a question anyone can get wrong.*
+
+## 3. Why this and not the alternatives
+
+| option | verdict |
+|---|---|
+| ⛔ **ship's `[TestComponentId]` + dynamic slots** | **RETRACTED** — collides on its first allocation (`MovingTestTag` holds 511 in a SHIPPING assembly), "collision-free" and "full range" are mutually exclusive, exhaustion is silent (`BitMask512` range-checks only under `FDP_PARANOID_MODE`), and `Q92`'s Rejected list already contained it verbatim |
+| ⚠ **A+B (an eager per-assembly rail + protect fixtures from production)** — `CE-3180`'s lean | works, but ⛔ **expires**: it needs free ids to renumber INTO, and at ~5/week the 38 are gone in ~8 weeks, after which the rail is UNSATISFIABLE |
+| ⭐⭐⭐ **this** | ⭐ **dissolves the class**: no fixture ids ⇒ nothing to collide, nothing to rot, nothing to renumber, and tests consume NONE of the 512. The rail is ONE grep |
+
+⭐ **It also needs nothing from `Q92`** and takes nothing off its table.
+
+## 4. The conversion — measured scope
+
+| | count | how |
+|---|---|---|
+| trivial fixtures (`{ float X }`, `{ int Value }`, empty tags) | **~248** | mechanical: pick the production type that fits |
+| carrying `DataPolicy` / `StructLayout` (shape- or policy-specific) | **46** | per-case judgement; many still fit a production type of the right shape |
+| sites referencing a `ComponentType<T>.ID` value | **29** | read individually |
+| the irreducible exception | `ComponentIdAttributeTests` and kin — they need two types sharing an id ON PURPOSE | the declared list |
+
+⭐ Order: **one test project at a time**, its own suite green before the next.
+
+## 5. The rail
+
+```
+no  ^\s*\[ComponentId\(   in any test assembly, except the declared exception list
+```
+⭐ Static, mechanical, no reflection, no reference-closure analysis, nothing per-assembly to maintain. ⭐ It REPLACES `CE-3180`'s per-assembly reflection rail, which this design makes unnecessary.
+
+## 6. ⚠ The risk — and it is NOT "production changes"
+
+⭐ **No production code changes. The product's binaries are untouched.** ⛔ **But "low risk" is not the whole truth**, and the residual risk is the one that matters:
+
+| ⚠ | |
+|---|---|
+| ⛔⛔ **A converted test can pass for the WRONG REASON** | a fixture is inert; a production type may be read or written by a real system in an integration test. The test stays GREEN while no longer testing what it did — ⭐ and green is exactly what a conversion sweep looks for |
+| ⭐ the control | convert ONE project at a time; where a test is more than a unit test, **red-prove it after conversion** (break the thing it tests, see it fail) |
+| ⚠ shape assumptions | a production type's size/layout differs — a chunk-packing or serialisation test may silently measure something else. That is what the 46 `DataPolicy`/`StructLayout` cases are |
+| ⭐ ids FREED by the conversion | ~165 ids stop being claimed by tests ⇒ production's headroom grows. ⛔ Nothing else changes about exhaustion — see the note's addendum |
+
+## 7. What stays true
+
+⭐ **Every component id is allocated in ONE file, `GlobalComponentIds.cs`** (user, `2026-12-24`; measured: already true — the per-toolkit `*ComponentIds` classes only alias). ⭐ This design STRENGTHENS it: tests add nothing to that file at all, bar the declared exceptions.
+⭐ `R-16000` is unchanged: a production id is always its symbolic constant, never a literal.
