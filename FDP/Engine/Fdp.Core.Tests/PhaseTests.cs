@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using Xunit;
 using Fdp.Core;
 
@@ -48,61 +49,61 @@ namespace Fdp.Tests
         public void WriteAccess_EnforcesRules()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             // Setup
             var owned = repo.CreateEntity();
-            repo.AddComponent(owned, new Position());
-            repo.SetAuthority<Position>(owned, true);
+            repo.AddComponent(owned, new SimTransform());
+            repo.SetAuthority<SimTransform>(owned, true);
             
             var remote = repo.CreateEntity();
-            repo.AddComponent(remote, new Position());
-            repo.SetAuthority<Position>(remote, false);
+            repo.AddComponent(remote, new SimTransform());
+            repo.SetAuthority<SimTransform>(remote, false);
             
             // 1. NetworkReceive
             repo.SetPhase(Phase.NetworkReceive);
             // Owned -> Fail
-            Assert.Throws<InvalidOperationException>(() => repo.GetComponentRW<Position>(owned));
-            Assert.Throws<InvalidOperationException>(() => repo.SetUnmanagedComponent(owned, new Position()));
+            Assert.Throws<InvalidOperationException>(() => repo.GetComponentRW<SimTransform>(owned));
+            Assert.Throws<InvalidOperationException>(() => repo.SetUnmanagedComponent(owned, new SimTransform()));
             // Remote -> OK
-            repo.GetComponentRW<Position>(remote).X = 10;
-            repo.SetUnmanagedComponent(remote, new Position { X = 20 });
+            repo.GetComponentRW<SimTransform>(remote).Position.X = 10;
+            repo.SetUnmanagedComponent(remote, new SimTransform { Position = new WorldPoint(20f, 0f, 0f) });
             
             // 2. Simulation
             repo.SetPhase(Phase.Simulation);
             // Owned -> OK
-            repo.GetComponentRW<Position>(owned).X = 10;
-            repo.SetUnmanagedComponent(owned, new Position { X = 20 });
+            repo.GetComponentRW<SimTransform>(owned).Position.X = 10;
+            repo.SetUnmanagedComponent(owned, new SimTransform { Position = new WorldPoint(20f, 0f, 0f) });
             // Remote -> Fail
-            Assert.Throws<InvalidOperationException>(() => repo.GetComponentRW<Position>(remote));
-            Assert.Throws<InvalidOperationException>(() => repo.SetUnmanagedComponent(remote, new Position()));
+            Assert.Throws<InvalidOperationException>(() => repo.GetComponentRW<SimTransform>(remote));
+            Assert.Throws<InvalidOperationException>(() => repo.SetUnmanagedComponent(remote, new SimTransform()));
             
             // 3. NetworkSend / Presentation -> All Fail
             repo.SetPhase(Phase.NetworkSend);
-            Assert.Throws<InvalidOperationException>(() => repo.GetComponentRW<Position>(owned));
+            Assert.Throws<InvalidOperationException>(() => repo.GetComponentRW<SimTransform>(owned));
             
             repo.SetPhase(Phase.Presentation);
-            Assert.Throws<InvalidOperationException>(() => repo.GetComponentRW<Position>(owned));
+            Assert.Throws<InvalidOperationException>(() => repo.GetComponentRW<SimTransform>(owned));
         }
         
         [Fact]
         public void RelaxedConfig_AllowsAll()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             // EXTERNALLY CONFIGURE: Use relaxed config
             repo.PhaseConfig = PhaseConfig.Relaxed;
             
             var e = repo.CreateEntity();
-            repo.AddComponent(e, new Position());
+            repo.AddComponent(e, new SimTransform());
             
             // Allow Transition Initialization -> Presentation (Normally invalid)
             repo.SetPhase(Phase.Presentation);
             Assert.Equal(Phase.Presentation, repo.CurrentPhase);
             
             // Allow Write in "Presentation" (Normally ReadOnly)
-            repo.GetComponentRW<Position>(e).X = 99;
-            Assert.Equal(99, repo.GetComponentRO<Position>(e).X);
+            repo.GetComponentRW<SimTransform>(e).Position.X = 99;
+            Assert.Equal(99, repo.GetComponentRO<SimTransform>(e).Position.X);
         }
         
         [Fact]
@@ -128,7 +129,7 @@ namespace Fdp.Tests
         public void CustomConfig_AllowsSelfLoop()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             // EXTERNALLY CONFIGURE: Custom config for turn-based game
             var customConfig = new PhaseConfig();
@@ -148,30 +149,30 @@ namespace Fdp.Tests
             repo.PhaseConfig = customConfig;
             
             var e = repo.CreateEntity();
-            repo.AddComponent(e, new Position());
+            repo.AddComponent(e, new SimTransform());
             
             // Can transition to Simulation
             repo.SetPhase(Phase.Simulation);
-            repo.GetComponentRW<Position>(e).X = 10;
+            repo.GetComponentRW<SimTransform>(e).Position.X = 10;
             
             // Can stay in Simulation (self-loop)
             repo.SetPhase(Phase.Simulation);
-            repo.GetComponentRW<Position>(e).X = 20;
+            repo.GetComponentRW<SimTransform>(e).Position.X = 20;
             
             // Can go to Presentation
             repo.SetPhase(Phase.Presentation);
-            Assert.Equal(20, repo.GetComponentRO<Position>(e).X);
+            Assert.Equal(20, repo.GetComponentRO<SimTransform>(e).Position.X);
             
             // Cannot write in Presentation
             Assert.Throws<InvalidOperationException>(() => 
-                repo.GetComponentRW<Position>(e));
+                repo.GetComponentRW<SimTransform>(e));
         }
         
         [Fact]
         public void CustomConfig_ReadWriteAllBypassesAuthority()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             // EXTERNALLY CONFIGURE: Custom config without authority checks
             var customConfig = new PhaseConfig();
@@ -189,51 +190,51 @@ namespace Fdp.Tests
             repo.PhaseConfig = customConfig;
             
             var owned = repo.CreateEntity();
-            repo.AddComponent(owned, new Position());
-            repo.SetAuthority<Position>(owned, true);
+            repo.AddComponent(owned, new SimTransform());
+            repo.SetAuthority<SimTransform>(owned, true);
             
             var remote = repo.CreateEntity();
-            repo.AddComponent(remote, new Position());
-            repo.SetAuthority<Position>(remote, false);
+            repo.AddComponent(remote, new SimTransform());
+            repo.SetAuthority<SimTransform>(remote, false);
             
             repo.SetPhase(Phase.Simulation);
             
             // Can modify BOTH owned and remote (ReadWriteAll ignores authority)
-            repo.GetComponentRW<Position>(owned).X = 100;   // ✅ OK
-            repo.GetComponentRW<Position>(remote).X = 200;  // ✅ OK (would fail with Default config)
+            repo.GetComponentRW<SimTransform>(owned).Position.X = 100;   // ✅ OK
+            repo.GetComponentRW<SimTransform>(remote).Position.X = 200;  // ✅ OK (would fail with Default config)
             
-            Assert.Equal(100, repo.GetComponentRO<Position>(owned).X);
-            Assert.Equal(200, repo.GetComponentRO<Position>(remote).X);
+            Assert.Equal(100, repo.GetComponentRO<SimTransform>(owned).Position.X);
+            Assert.Equal(200, repo.GetComponentRO<SimTransform>(remote).Position.X);
         }
         
         [Fact]
         public void PhaseConfigChange_UpdatesPermissions()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             var e = repo.CreateEntity();
-            repo.AddComponent(e, new Position());
+            repo.AddComponent(e, new SimTransform());
             
             // Start with relaxed config
             repo.PhaseConfig = PhaseConfig.Relaxed;
             repo.SetPhase(Phase.Presentation);
-            repo.GetComponentRW<Position>(e).X = 10;  // ✅ OK with relaxed
+            repo.GetComponentRW<SimTransform>(e).Position.X = 10;  // ✅ OK with relaxed
             
             // Switch to strict config
             repo.PhaseConfig = PhaseConfig.Default;
             
             // Now same operation fails
             Assert.Throws<InvalidOperationException>(() => 
-                repo.GetComponentRW<Position>(e));  // ❌ ReadOnly in default config
+                repo.GetComponentRW<SimTransform>(e));  // ❌ ReadOnly in default config
         }
         
         [Fact]
         public void CustomPhases_MultipleSimulationPhases()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             
             // EXTERNALLY CONFIGURE: Multiple simulation-like phases
             var customConfig = new PhaseConfig();
@@ -261,7 +262,7 @@ namespace Fdp.Tests
             repo.PhaseConfig = customConfig;
             
             var e = repo.CreateEntity();
-            repo.AddComponent(e, new Position());
+            repo.AddComponent(e, new SimTransform());
             
             // Custom phase flow with multiple simulation phases
             var physicsPhase = new Phase("PhysicsSim");
@@ -271,22 +272,22 @@ namespace Fdp.Tests
             var renderUIPhase = new Phase("RenderUI");
             
             repo.SetPhase(physicsPhase);
-            repo.GetComponentRW<Position>(e).X = 10;  // ✅ Can write during physics sim
+            repo.GetComponentRW<SimTransform>(e).Position.X = 10;  // ✅ Can write during physics sim
             
             repo.SetPhase(aiPhase);
-            repo.GetComponentRW<Position>(e).X = 20;  // ✅ Can write during AI sim
+            repo.GetComponentRW<SimTransform>(e).Position.X = 20;  // ✅ Can write during AI sim
             
             repo.SetPhase(combatPhase);
-            repo.GetComponentRW<Position>(e).X = 30;  // ✅ Can write during combat sim
+            repo.GetComponentRW<SimTransform>(e).Position.X = 30;  // ✅ Can write during combat sim
             
             repo.SetPhase(renderWorldPhase);
-            Assert.Equal(30, repo.GetComponentRO<Position>(e).X);
+            Assert.Equal(30, repo.GetComponentRO<SimTransform>(e).Position.X);
             Assert.Throws<InvalidOperationException>(() => 
-                repo.GetComponentRW<Position>(e));  // ❌ ReadOnly during render
+                repo.GetComponentRW<SimTransform>(e));  // ❌ ReadOnly during render
             
             repo.SetPhase(renderUIPhase);
             Assert.Throws<InvalidOperationException>(() => 
-                repo.GetComponentRW<Position>(e));  // ❌ ReadOnly during UI render
+                repo.GetComponentRW<SimTransform>(e));  // ❌ ReadOnly during UI render
         }
     }
 }

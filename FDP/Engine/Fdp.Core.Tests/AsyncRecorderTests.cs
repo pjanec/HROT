@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -39,9 +40,9 @@ namespace Fdp.Tests
             try
             {
                 using var repo = new EntityRepository();
-                repo.RegisterComponent<Position>();
+                repo.RegisterComponent<SimTransform>();
                 var units = new Entity[5000];
-                for (int i = 0; i < units.Length; i++) { units[i] = repo.CreateEntity(); repo.AddComponent(units[i], new Position { X = i }); }
+                for (int i = 0; i < units.Length; i++) { units[i] = repo.CreateEntity(); repo.AddComponent(units[i], new SimTransform { Position = new WorldPoint(i, 0f, 0f) }); }
                 using (var recorder = new AsyncRecorder(_testFilePath))
                 {
                     repo.Tick();
@@ -50,19 +51,19 @@ namespace Fdp.Tests
                     {
                         uint prev = repo.GlobalVersion;
                         repo.Tick();
-                        for (int i = 0; i < units.Length; i++) repo.GetComponentRW<Position>(units[i]).Y = f;
+                        for (int i = 0; i < units.Length; i++) repo.GetComponentRW<SimTransform>(units[i]).Position.Y = f;
                         recorder.CaptureFrame(repo, prev, DateTime.UtcNow.Ticks, blocking: true);
                     }
                     Assert.Null(recorder.LastError);
                 }
                 using var target = new EntityRepository();
-                target.RegisterComponent<Position>();
+                target.RegisterComponent<SimTransform>();
                 using var reader = new RecordingReader(_testFilePath);
                 int frames = 0;
                 while (reader.ReadNextFrame(target)) frames++;
                 Assert.Equal(4, frames);
-                Assert.Equal(4999f, target.GetComponentRO<Position>(units[4999]).X);
-                Assert.Equal(3f, target.GetComponentRO<Position>(units[4999]).Y);
+                Assert.Equal(4999f, target.GetComponentRO<SimTransform>(units[4999]).Position.X);
+                Assert.Equal(3f, target.GetComponentRO<SimTransform>(units[4999]).Position.Y);
             }
             finally { AsyncRecorder.InitialBufferSize = saved; }
         }

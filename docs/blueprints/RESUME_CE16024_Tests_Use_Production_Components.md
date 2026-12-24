@@ -104,11 +104,11 @@ and one needing a **collection AND a number** *(`string[] Items` + `int Gold`)*.
 
 | | |
 |---|---|
-| **converted and green** | **104 fixtures**, 36 commits |
+| **converted and green** | **106 fixtures**, 37 commits |
 | **ids returned to production** | **34** — the 32 before, plus `220, 221`. ⛔⛔ **But see the correction below: returning one usually frees NOTHING** |
 | 🔴 **the id space** | **FULL.** Measured `2026-12-24` (multi-declarator-aware scan): **484** production constants, **ONE** free id in `0..511` — `280`, and `CE-16025` has spent it. ⚠ The header's *"~38 free, ~5/week ⇒ ~8 weeks"* is VOID |
 | 🔴 **what a fixture usually is** | **squatting on a LIVE production id** — **188 sites across 135 ids** — dormant only because that assembly never loads the one declaring the production type. 📌 `220`/`221` were `AnimationChannel`/`LookAtChannel`. ⇒ the payoff is **removing a latent collision**, not headroom (design §6a) |
-| **declarations left** | **184** in 82 files |
+| **declarations left** | **182** in 81 files |
 | **projects at ZERO** | `Hrot.SimHost.Tests`, `Hrot.ClusterRunner.Tests`, `Hrot.SimHost.Integration.Tests` *(already — its only grep hit is a COMMENT)*, ⭐ **`Fdp.ModuleHost.Tests`** *(25 fixtures, 270/270)*, ⭐ **`Fdp.Network.Cyclone.Tests`** *(112/112)* |
 | **the rail** | ⭐ `scripts/test-component-ids-check.py` — **red-proved**, ratchets against a per-file baseline; re-baseline after each conversion |
 | **the magic number** | ⭐ gone: `mask.SetBit(297)` → `ComponentTypeRegistry.GetId(typeof(HarnessVelocity))` (R-16000) |
@@ -146,7 +146,7 @@ reasons already measured:
 
 | n | file | note |
 |---|---|---|
-| 13 | ⭐⭐ **`TestComponents.cs`** | 🔴 **the next real hub, and a batch of its OWN — like queue ①.** Shared wrappers (`IntComponent`, `FloatComponent`, `StringComponent`, `Position`, `Velocity`, `Health`) used across many files; ⚠ its `Health { int Value }` **shadows production's `Health { float Current, Max }`** and is NOT a drop-in |
+| ✅ | ~~⭐⭐ **`TestComponents.cs`**~~ — **5 of 7 DONE `2026-12-24`** (Health/Position/Velocity/Float converted, String deleted); only `IntComponent` and the `NoRecordTestComponent` exception remain | 🔴 **the next real hub, and a batch of its OWN — like queue ①.** Shared wrappers (`IntComponent`, `FloatComponent`, `StringComponent`, `Position`, `Velocity`, `Health`) used across many files; ⚠ its `Health { int Value }` **shadows production's `Health { float Current, Max }`** and is NOT a drop-in |
 | 6 | `RecorderDeltaLogicTests` | the `Tiny4` / `ChargeTimer` family — ⚠ check 6: several are SIZE fixtures |
 | 5 | `PerEntityRuleTests` | |
 | 4 each | `WorldKeyframesTests` · `FdpRecordingHarness` *(the Toolkits hub — 4 fixtures used across many files)* · `FdpAutoSerializerFixedBufferTests` *(⚠ fixed-buffer layout — likely §4j)* · `MockTestTypes` | |
