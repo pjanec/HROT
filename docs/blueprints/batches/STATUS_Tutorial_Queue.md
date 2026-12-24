@@ -46,23 +46,23 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 
 ⭐⭐ **Lead for editor question ① (*where does Put aboard live?*): the map's right-click menu carries `Embark…`.** ⚠ **Not yet an answer** — it was measured on a TERRAIN object (the entity at that point has `TerrainObjectKey` / `DoorState` / `ScenarioIgnoreTag`), not on a carrier or a squad, and **every item read `enabled: true` on it**, `Embark…` included. ⛔ Two things to settle before this goes in a tutorial: whether `Embark…` is offered on the SQUAD or on the CARRIER, and whether a terrain door should really offer *Embark…*, *Rotate* and *Add rule about this unit…* at all (a candidate defect, ⛔ not filed until measured on a real unit).
 
-## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24` 07:0x)*
+## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24` 12:2x)*
 
-**T8a — questions ①②③④ ALL ANSWERED and written up.** Build, UI only: scenario · carrier + squad **with nine men** · **squad ABOARD**.
-⭐ The harness (`/tmp/claude-0/s/102689367994/scratchpad/walk-setup.sh`) rebuilds ALL of that in one command.
+**T8a, UI only, all rebuilt by ONE command** (`/tmp/claude-0/s/102689367994/scratchpad/walk-setup.sh`): scenario · carrier · squad **with nine men** ·
+**squad ABOARD** · **the ROUTE** (entity 1519, TKB 8802, waypoints 652,200 and 652,320). ⭐ Questions ①②③④ answered and written up.
 
-**CE-18014 COMPLETE** (`aadbfbae`): a picker publishes `searchText`, `layout`, **`listed`** (every entry, any layout, with its id) and —
-new — each **GRID tile's RECT**; `/ui/imgui/type` takes `replace:true`. ⇒ Route's tile is 436,424–596,554 and clicking it chooses Route.
+⛔ **THE ONE BLOCKER: a synthetic click does not OPEN an ImGui combo popup** (CE-18016 part 2). Everything around it is built:
+the route's menu arms *Edit Route* (right-click **ON a waypoint** — not the line, CE-18017), the vertex selects (`vertex 0`), the Waypoint
+Editor publishes its **control rects** (`##hold 172,204–369,224`) and its Hold combo is now `BeginCombo`/`Selectable` so its items can be
+measured. ⛔ But the combo never opens: a click does nothing, `activate` resolves and commits nothing, blind keys lose the selection.
+⚠ **Picker TILES answer the same synthetic click**, so clicks work in general — this is specific to a combo.
 
-⛔ **NEXT AND LAST on the route: CE-18015 — *Place on map* for a Route places nothing.** Three map clicks after it leave no route entity,
-the picker closed, the spawner silent and `/ui/probe` empty ⇒ **nothing was armed**, so a POLYLINE wants a different gesture than a
-single-point entity. ⭐ **Settle it by READING** (the habit that paid all night): `ScenarioToolRegistrations.cs:108` (the *Edit Route* tool,
-`ShowOnToolbar: true`), `EditablePolyline` and `VertexEditGizmo` — then drive what they ask for. ⛔ Do not guess the gesture.
+⭐⭐ **NEXT, BY READING — ~40 min went on probing this; do not repeat that.** Read how `InjectedInput` feeds `ImGuiIO` mouse state
+(down/up frames, `MouseClicked`, `MouseDown[]`) and what ImGui needs to open a `BeginCombo` popup. The gap is narrow and nameable.
 
-**Owed rails:** CE-18004 rects · CE-18012 probe · CE-18014 — all need the frame harness.
-
-**AFTER the route:** the squad's order · the carrier's withdrawal leg (a second *Move*, CE-18011) · Preview · the key (`checks.json` +
-golden + `scenario-regression.sh`) · the owed rails · then B2 (M2).
+**AFTER it:** Hold = Unload on waypoint 0 · the squad's order · the carrier joined to the route (`FollowRoute` + `routeEntityId`) ·
+the withdrawal leg · Preview · the key (`checks.json` + golden + `scenario-regression.sh`) · the owed rails (CE-18004, CE-18012,
+CE-18014, CE-18016) · then B2 (M2).
 
 ## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
 
