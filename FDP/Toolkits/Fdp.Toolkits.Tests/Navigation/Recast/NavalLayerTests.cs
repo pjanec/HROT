@@ -113,5 +113,175 @@ namespace Fdp.Toolkits.Tests.Navigation.Recast
                     Assert.False(inPier, $"the path runs through a pier at ({p.X:0.0}, {p.Y:0.0})");
                 }
         }
-    }
+    
+        // ── ⭐⭐ CE-3824 (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R1 / R1a / R3, §5 S-1) — the shore band's water in the INFANTRY mesh ──────────────────────
+
+        /// <summary>
+        /// A 30 m river (x −15…15) from y −120 north past the map's top edge (y 200), its bed carved: −2 m for |x| ≤ 8, rising to the bank (0) at |x| = 15 — so the water is shallow
+        /// at the banks, wading further in, swimming in the middle; its level −0.15 (the bank − 0.15). An islet in it (x −3…3, y 50…56) stands 0.3 m ABOVE the level. South of the river's
+        /// end (y &lt; −120) the land goes round it (the "bridge" an unordered move takes). Flat ground at 0 elsewhere, 1 m cells; bounds ±200.
+        /// </summary>
+        internal static TerrainWorld RiverWithBed(float riverEndY = -120f)
+        {
+            const int N = 401; const float Cell = 1f; var o = new Vector2(-200f);
+            var z = new float[N * N];
+            for (int r = 0; r < N; r++)
+                for (int c = 0; c < N; c++)
+                {
+                    float x = o.X + c * Cell, y = o.Y + r * Cell, ax = MathF.Abs(x), h = 0f;
+                    if (y >= riverEndY && ax < 15f) h = ax <= 8f ? -2f : -2f * (15f - ax) / 7f;
+                    if (x >= -3f && x <= 3f && y >= 50f && y <= 56f) h = 0.3f;   // the islet: a bed ABOVE the level
+                    z[r * N + c] = h;
+                }
+            var parsed = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"water\":\"river\",\"level\":-0.15,\"label\":\"river 0\"},"
+                + "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[-15," + riverEndY.ToString(System.Globalization.CultureInfo.InvariantCulture) + "],[15," + riverEndY.ToString(System.Globalization.CultureInfo.InvariantCulture) + "],[15,200],[-15,200],[-15," + riverEndY.ToString(System.Globalization.CultureInfo.InvariantCulture) + "]]]}}]}", "river");
+            return new TerrainWorld { Name = "river", BoundsMin = o, BoundsMax = o + new Vector2((N - 1) * Cell), Height = new TerrainHeightGrid(o, Cell, N, N, z), Surfaces = parsed.Surfaces };
+        }
+
+        internal static DotRecastNavmeshProvider BakeRiver(TerrainWorld world, bool band = true)
+            => Assert.IsType<DotRecastNavmeshProvider>(new RecastNavmeshFactory { TileCache = null, Layers = NavLayerMask.Infantry | NavLayerMask.Vehicle, NavalDraughtM = 0f, ShipDraughtM = 0f, BandWater = band }.Build(world));
+
+        private const uint Man = (uint)NavLayerMask.Infantry | NavLayerSelection.LadderModifier;
+        private const uint Swimmer = Man | NavLayerSelection.WaterModifier;
+
+        /// <summary>The Recast area of the infantry polygon under <paramref name="p"/> (engine x, y, z) — its nearest point within 0.3 m across and <paramref name="maxDz"/> up/down — with no filter; −1 when none.</summary>
+        internal static int AreaAt(DotRecastNavmeshProvider nav, Vector3 p, NavLayerMask layer = NavLayerMask.Infantry, float maxDz = 2f)
+        {
+            Assert.True(nav.TryGetNavMesh(layer, out var mesh));
+            var q = new DotRecast.Detour.DtNavMeshQuery(mesh!);
+            q.FindNearestPoly(new DotRecast.Core.Numerics.RcVec3f(p.X, p.Z, p.Y), new DotRecast.Core.Numerics.RcVec3f(0.5f, maxDz, 0.5f), new DotRecast.Detour.DtQueryDefaultFilter(), out long r, out var pt, out _);
+            if (r == 0 || MathF.Abs(pt.X - p.X) > 0.3f || MathF.Abs(pt.Z - p.Y) > 0.3f || MathF.Abs(pt.Y - p.Z) > maxDz) return -1;
+            mesh!.GetTileAndPolyByRefUnsafe(r, out _, out var poly);
+            return poly.GetArea();
+        }
+
+        private static TerrainWorld? _river;
+        private static DotRecastNavmeshProvider? _riverNav;
+        private static readonly object RiverGate = new();
+        internal static (TerrainWorld World, DotRecastNavmeshProvider Nav) River()
+        {
+            lock (RiverGate)
+            {
+                _river ??= RiverWithBed();
+                _riverNav ??= BakeRiver(_river);
+                return (_river, _riverNav);
+            }
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3824</c> (R1, R1a) — THE BAND'S WATER IS IN THE INFANTRY MESH, BY DEPTH: the river's middle (1.85 m) is <see cref="NavDoorways.SwimArea"/>, x 11.5 (0.85 m) wading, x 13.5
+        /// (0.28 m) shallow; walkable only with the water OPEN (<see cref="NavLayerSelection.WaterModifier"/>), closed to every other infantry mask; priced ×2.1 / ×1.5 / ×1.
+        /// 🔴 Red-proofs: the band source dropped from the factory ⇒ no water polygon; the filter's water test dropped ⇒ open to every mask.
+        /// </summary>
+        [Fact]
+        public void CE3824_TheBandsWater_IsInTheInfantryMesh_ByDepth_ClosedUnlessTheMoveMaySwim()
+        {
+            var (_, nav) = River();
+            var mid = new Vector3(0.5f, 0.5f, -0.15f); var wade = new Vector3(11.5f, 0.5f, -0.15f); var shallow = new Vector3(13.5f, 0.5f, -0.15f);   // the 1 m cells' centres
+            Assert.Equal(NavDoorways.SwimArea, AreaAt(nav, mid));
+            Assert.Equal(NavDoorways.WadeArea, AreaAt(nav, wade));
+            Assert.Equal(NavDoorways.ShallowArea, AreaAt(nav, shallow));
+            Assert.False(nav.IsWalkable(mid, Man), "the water is closed to a move that may not swim");
+            Assert.True(nav.IsWalkable(mid, Swimmer), "… open to one that may");
+            Assert.True(nav.IsWalkable(new Vector3(60f, 0f, 0f), Man), "the land as before");
+            Assert.Equal(1f, NavDoorways.WaterCostFactor(NavDoorways.ShallowArea));
+            Assert.Equal(1.5f, NavDoorways.WaterCostFactor(NavDoorways.WadeArea));
+            Assert.Equal(2.1f, NavDoorways.WaterCostFactor(NavDoorways.SwimArea));
+            Assert.Equal(1f, NavDoorways.WaterCostFactor(NavDoorways.GroundArea));
+        }
+
+        /// <summary>⭐⭐ <c>CE-3824</c> (R1) — THE VEHICLE LAYER HAS NO WATER: no vehicle polygon in the river, whatever the mask (the band is the infantry layer's second source only).
+        /// 🔴 Red-proof: the second source handed to every layer ⇒ a vehicle polygon in the river.</summary>
+        [Fact]
+        public void CE3824_TheVehicleLayer_HasNoWater()
+        {
+            var (_, nav) = River();
+            Assert.Equal(-1, AreaAt(nav, new Vector3(0f, 0f, -0.15f), NavLayerMask.Vehicle));
+            Assert.False(nav.IsWalkable(new Vector3(0f, 0f, -0.15f), (uint)NavLayerMask.Vehicle | NavLayerSelection.WaterModifier));
+            Assert.True(nav.IsWalkable(new Vector3(80f, 0f, 0f), (uint)NavLayerMask.Vehicle), "the land as before");
+        }
+
+        /// <summary>⭐⭐ <c>CE-3824</c> (R1, §7 N13; TerrainWater.DepthAt) — A BED ABOVE THE LEVEL IS GROUND: the islet (0.3 m over the level, inside the water polygon of a carved river) is plain
+        /// walkable ground, open to every man — never a water area, and no water surface is baked beneath it (a flat surface under a raised bed would be a phantom floor); and water drawn on
+        /// FLAT ground (no carved bed anywhere) stays cut, as before. 🔴 Red-proofs: the depth test ≥ 0 ⇒ a water polygon under the islet; the carved test dropped ⇒ the flat river is walkable.</summary>
+        [Fact]
+        public void CE3824_ABedAboveTheLevel_IsGround_NeverWater()
+        {
+            var (world, nav) = River();
+            var islet = new Vector2(0.5f, 53.5f);
+            Assert.Equal(0f, TerrainWater.Of(world).DepthAt(world, islet));
+            Assert.Equal(NavDoorways.GroundArea, AreaAt(nav, new Vector3(islet, 0.3f), maxDz: 0.35f));   // ground AT the bed's height (a voxel of it)
+            Assert.True(nav.IsWalkable(new Vector3(islet, 0.3f), Man), "the islet is ground — open to a man who may not swim");
+            Assert.Equal(-1, AreaAt(nav, new Vector3(islet, -0.15f), maxDz: 0.2f));              // nothing at the level under it
+            Assert.Equal(NavDoorways.SwimArea, AreaAt(nav, new Vector3(0.5f, 40.5f, -0.15f)));   // the water round it is
+            var flat = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[0,0,60,60],\"groundZ\":0},\"features\":[{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\"},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[0,20],[60,20],[60,40],[0,40],[0,20]]]}}]}", "flat");
+            var flatNav = BakeRiver(flat);
+            Assert.False(flatNav.IsWalkable(new Vector3(30f, 30f, 0f), Man) || flatNav.IsWalkable(new Vector3(30f, 30f, 0f), Swimmer), "water on flat ground (no bed) stays cut");
+        }
+
+        /// <summary>⭐ <c>CE-3824</c> (R1) — THE BAND IS 300 m FROM A SHORE THAT IS LAND, never the map's edge: a 1 km sea running off three map edges has band water near its one land shore
+        /// and none 400 m out. 🔴 Red-proof: the map's outside counted as land ⇒ the far corner is in the band.</summary>
+        [Fact]
+        public void CE3824_TheBand_Is300mFromLand_NeverTheMapEdge()
+        {
+            var parsed = TerrainWorldParser.Parse("""{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":-0.15,"label":"sea 0"},"geometry":{"type":"Polygon","coordinates":[[[-600,-600],[600,-600],[600,500],[-600,500],[-600,-600]]]}}]}""", "sea");
+            var world = new TerrainWorld { Name = "sea", BoundsMin = new Vector2(-600f), BoundsMax = new Vector2(600f), Surfaces = parsed.Surfaces };
+            var band = BandWater.ShoreBand.Of(world);
+            Assert.True(band.Contains(new Vector2(0f, 300f)), "200 m from the land shore (y 500)");
+            Assert.False(band.Contains(new Vector2(0f, 100f)), "400 m from the land shore");
+            Assert.False(band.Contains(new Vector2(-590f, -590f)), "beside the map's edge — the edge is no shore");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3824</c> (R3) — EQS, PLACEMENT AND COVER NEVER RETURN A POINT IN THE WATER: each asks the mesh with the man's own mask (no <see cref="NavLayerSelection.WaterModifier"/>) —
+        /// the EQS reachability test (<c>NavmeshReachableTest</c>: <c>PathExists</c>), a placement (<c>PlacementSolverSystem</c>: <c>ProjectToNavmesh</c>), cover sampling
+        /// (<c>SampleNavmeshPoints</c>) — and none of them gives a point in the river. 🔴 Red-proof: the filter's water test dropped ⇒ each finds the river.
+        /// </summary>
+        [Fact]
+        public void CE3824_EqsPlacementAndCover_NeverReturnAPointInTheWater()
+        {
+            var (world, nav) = River();
+            var water = TerrainWater.Of(world);
+            var bank = new Vector3(-30f, 0.5f, 0f); var mid = new Vector3(0.5f, 0.5f, -0.15f);
+            Assert.False(nav.PathExists(bank, mid, Man), "EQS: a point in the river is not reachable");
+            Assert.True(nav.PathExists(bank, mid, Swimmer), "… it is for a move that may swim (the mesh holds it)");
+            foreach (var x in new[] { -10.5f, 0.5f, 10.5f })
+                if (nav.ProjectToNavmesh(new Vector3(x, 0.5f, -0.15f), out var placed, (uint)NavLayerMask.Infantry))
+                    Assert.False(water.DepthAt(world, new Vector2(placed.X, placed.Y)) > 0f, $"placement put a man in the water at ({placed.X:0.0}, {placed.Y:0.0})");
+            Span<Vector3> pts = stackalloc Vector3[64];
+            int n = nav.SampleNavmeshPoints(new Vector3(-20f, 0.5f, 0f), 25f, pts, Man);   // round a man on the west bank, 25 m — the river is within reach
+            Assert.True(n > 0, "cover sampling finds the banks");
+            for (int i = 0; i < n; i++) Assert.False(water.DepthAt(world, new Vector2(pts[i].X, pts[i].Y)) > 0f, $"a cover sample in the water at ({pts[i].X:0.0}, {pts[i].Y:0.0})");
+        }
+        /// <summary>
+        /// ⭐ <c>CE-3824</c> (§4 ③) — THE 600 m CROSSING AGAINST THE A* CAP: a 600 m wide channel (the band's whole width from both banks, 3 m deep) is crossed in ONE search by a move that may
+        /// swim, its expansions under <see cref="DotRecastNavmeshProvider.MaxSearchIterations"/> (the number is written out — §4 ③ records it); a move that may not finds no way over.
+        /// </summary>
+        [Fact]
+        public void CE3824_The600mCrossing_IsOneSearch_UnderTheExpansionCap()
+        {
+            const int N = 451; const float Cell = 2f; var o = new Vector2(-450f);
+            var z = new float[N * N];
+            for (int r = 0; r < N; r++)
+                for (int c = 0; c < N; c++)
+                {
+                    float x = MathF.Abs(o.X + c * Cell);
+                    z[r * N + c] = x < 300f ? (x <= 290f ? -3f : -3f * (300f - x) / 10f) : 0f;
+                }
+            var parsed = TerrainWorldParser.Parse("""{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"lake","level":-0.15,"label":"channel 0"},"geometry":{"type":"Polygon","coordinates":[[[-300,-450],[300,-450],[300,450],[-300,450],[-300,-450]]]}}]}""", "channel");
+            var world = new TerrainWorld { Name = "channel", BoundsMin = o, BoundsMax = o + new Vector2((N - 1) * Cell), Height = new TerrainHeightGrid(o, Cell, N, N, z), Surfaces = parsed.Surfaces };
+            var nav = Assert.IsType<DotRecastNavmeshProvider>(new RecastNavmeshFactory { TileCache = null, Layers = NavLayerMask.Infantry, NavalDraughtM = 0f, ShipDraughtM = 0f }.Build(world));
+            Span<NavWaypoint> wp = stackalloc NavWaypoint[128];
+            int n = nav.PlanPath(new Vector3(-340f, 1f, 0f), new Vector3(340f, 1f, 0f), wp, Swimmer);
+            int expansions = DotRecastNavmeshProvider.LastSearchIterations;
+            _out?.WriteLine($"CE-3824 600 m crossing: {expansions} expansions of the {DotRecastNavmeshProvider.MaxSearchIterations} cap, {n} waypoints");
+            Assert.True(n >= 2 && Vector2.Distance(new Vector2(wp[n - 1].Position.X, wp[n - 1].Position.Y), new Vector2(340f, 1f)) < 2f, "the swimmer's path reaches the far bank");
+            Assert.True(expansions > 0 && expansions < DotRecastNavmeshProvider.MaxSearchIterations, $"{expansions} expansions");
+            int dry = nav.PlanPath(new Vector3(-340f, 1f, 0f), new Vector3(340f, 1f, 0f), wp, Man);
+            Assert.False(dry >= 2 && Vector2.Distance(new Vector2(wp[dry - 1].Position.X, wp[dry - 1].Position.Y), new Vector2(340f, 1f)) < 2f, "a move that may not swim finds no way over");
+        }
+
+        private readonly Xunit.Abstractions.ITestOutputHelper? _out;
+        public NavalLayerTests(Xunit.Abstractions.ITestOutputHelper output) => _out = output;
+}
 }

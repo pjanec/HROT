@@ -5,6 +5,15 @@ related-designs:
 -->
 # DECISIONS — backend (newest at the top)
 
+## CE-3824 — swimmer S-1: four calls the build had to make · `2026-12-24` · ⏳ **TAKEN on the lean — say if any should change** (none blocks; each is folded into DESIGN_Swimmers_On_The_Navmesh §1a)
+
+| # | the question | ⭐ lean taken | the alternative |
+|---|---|---|---|
+| ① | T2: a man on a DECK over the water (z above the level + 0.1 m) whose move ends ashore — splice him through the bank or not? | **not for a KEPT man** (nobody ordered the move: `KeepAboard` 1) — he stays (unreachable), never walked off the deck into the sea; **yes for a move that may leave the deck** (ordered / not aboard) — the CE-3753 deck rule, so a beached craft's ordered men still go ashore. ⛔ Supersedes CE-3812's rail line *"ashore, kept aboard: reachable"* (it crossed 18 m of 2 m deep sea — exactly the T2 defect) | never splice a man on a deck (the literal T2 text): every ordered disembark from a beached craft without a frame path would become unreachable — a regression with no design for the replacement yet (§8.2 ① "goes by his frame" has no planner for one end aboard) |
+| ② | R1 "depth > 0": what is a cell inside a water polygon whose bed lies at or above the level? | **GROUND, if the body's bed is carved somewhere** (every carved bank has such a rim — 📐 without it the water never joined the bank: a one-cell gap); **cut, as before, if the body has no carved bed at all** (water drawn on flat ground: `FeatureKindsTests.Water_IsImpassable`, the O2 overlay rail, uncarved imports) | all such cells ground: every uncarved river becomes dry land (5 terrain rails red, men walk across rivers on flat terrains); all cut: no carved river joins its banks |
+| ③ | R3 ① "an explicit SWIM / FORD order" — no such order exists | **a flag on the move**: MoveToLocation's `ford` (in the DTO's padding) puts `NavLayerSelection.WaterModifier` on the move's mask (the `ClimbModifier` precedent); the brain folds the bit into `NavigationIntent.MaySwim` | a new `Ford` behaviour (catalog, names, tree, resolver) for what is one bit of an existing move |
+| ④ | `nv-archipelago` on `coast` | **the closest case**: coast's lagoon island is NOT reachable from its water (measured: no path, 13 631 expansions — its banks need S-2's shore links), so the scenario fords the river's deep reach where the lagoon channel joins it; a mission-plan walker beside him takes a scenario bridge | wait for S-2 |
+
 
 
 ## CE-3810 — a WOUNDED man's dash to cover across open deck: allowed, or must he crawl? · `2026-12-23` · ✅ **DECIDED `2026-12-23` by the user: A — CRAWL** (*"Crawl to it."*): R4 stays strict; a man under fire whose way to cover would keep him up in sight longer than a rush (3–5 s) goes prone and crawls
