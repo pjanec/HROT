@@ -183,3 +183,7 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 ### `2026-12-24 03:xx` S-2 done
 - ✅ **S-2 DONE** (CE-3826, `cc04086534` … `520f9edb12`): `ShoreLinks` climb-out / drop-in pairs every 5 m where the edge step is > 0.5 m and the land ≤ 2.5 m above the water, flag `Shore` opened by `WithWater()`, crossed as `OverSide`; a swimmer already on the band is planned on the mesh (R7's start half, pulled forward; the bank route kept near vessels until S-3). `nv-quay-climb` PASS; 9 boat / swim scenarios PASS; coast 1 044 links, bake cost not measurable. Filed CE-3827 (terrain: the lagoon island is part of the carved bed, no water edge — unreachable). Two calls in DECISIONS (CE-3826).
 - ⏳ NEXT: **CE-3823** (the factory re-bakes the boats' layers on every bake, regardless of `Layers`).
+
+### `2026-12-24` CE-3823 done
+- ✅ **CE-3823 DONE** (`59e3cbf9a4`): boats' layers baked only when `Layers` asks (default now all four; every production caller unchanged; `RecastFrameNavmeshes` infantry-only), and reused on a dirty rebuild. Coast, a 60 × 10 m hull per rebuild: infantry-only 0.62–0.89 s / ~50 MB (was 3.7 s / ~1 GB). Filed **CE-3828**: the VEHICLE layer's dirty rebuild costs ~1.5 s / ~670 MB (13× infantry), cause unknown.
+- ⏳ NEXT: **S-3** (the hull carve — its own copy-on-write path reusing the previous snapshot's tiles; target < 100 ms per refresh).
