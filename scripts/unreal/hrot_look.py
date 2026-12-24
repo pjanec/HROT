@@ -68,22 +68,27 @@ def step_level():
     if not les.new_level(JOB["level"]): raise RuntimeError("new_level failed: " + JOB["level"])
 
 
+def grounds(u, terrain):
+    """the landscapes and what each keeps: [(label, spec, keep rect | None, [hole rects])] (Unreal cm, x0, y0, x1, y1). One form for every
+    ground: no band (one landscape, nothing clipped); U-29 v1 (the terrain keeps the collar, the band has it as its one hole); U-29 v2 (a sparse
+    terrain: the finest part is <terrain>, every other part <terrain>-<part>, each keeps its collar and leaves the collars drawn over it)"""
+    if u.get("parts") is not None:
+        return [(terrain, u, u.get("keepCm"), u.get("holesCm") or [])] + [(terrain + "-" + q["part"], q, q.get("keepCm"), q.get("holesCm") or []) for q in u["parts"]]
+    if u.get("band"):
+        return [(terrain, u, u["clipCm"], []), (terrain + "-band", u["band"], None, [u.get("bandHoleCm") or u["clipCm"]])]
+    return [(terrain, u, None, [])]
+
+
 def step_ground():
-    u = JOB["unreal"]
-    ls = unreal.HrotTerrainLibrary.import_heights(u["r16"], u["sizeX"], u["sizeY"], u["quadsPerSection"], u["sectionsPerComponent"],
-                                                  unreal.Vector(*u["locationCm"]), unreal.Vector(*u["scaleCm"]), JOB["terrain"])
-    if not ls: raise RuntimeError("HrotTerrain import failed")
-    state["landscape"] = ls
-    state["band"] = None
-    if u.get("band"):   # ⭐ U-29: HROT's own band round the terrain (hrot-ig-export ground), coarse; the two meet on the collar line
-        bu = u["band"]
-        bl = unreal.HrotTerrainLibrary.import_heights(bu["r16"], bu["sizeX"], bu["sizeY"], bu["quadsPerSection"], bu["sectionsPerComponent"],
-                                                      unreal.Vector(*bu["locationCm"]), unreal.Vector(*bu["scaleCm"]), JOB["terrain"] + "-band")
-        if not bl: raise RuntimeError("HrotTerrain import of the band failed")
-        state["band"] = bl
-        log(f"ground imported: the terrain at {u['scaleCm'][0] / 100:g} m + HROT's band at {bu['scaleCm'][0] / 100:g} m")
-    else:
-        log("ground imported")
+    state["grounds"] = []
+    for label, sp, keep, holes in grounds(JOB["unreal"], JOB["terrain"]):
+        ls = unreal.HrotTerrainLibrary.import_heights(sp["r16"], sp["sizeX"], sp["sizeY"], sp["quadsPerSection"], sp["sectionsPerComponent"],
+                                                      unreal.Vector(*sp["locationCm"]), unreal.Vector(*sp["scaleCm"]), label)
+        if not ls: raise RuntimeError("HrotTerrain import failed: " + label)
+        state["grounds"].append((label, ls, keep, holes))
+        log(f"ground imported: {label} at {sp['scaleCm'][0] / 100:g} m" + (", keeps its collar" if keep else "") + (f", {len(holes)} hole(s)" if holes else ""))
+    state["landscape"] = state["grounds"][0][1]
+    state["band"] = state["grounds"][1][1] if len(state["grounds"]) > 1 else None   # 'is the ground clipped' - the look steps' test
 
 
 def step_sky():
@@ -165,10 +170,14 @@ def ground_slope(m):
     hrot_ground_wall_soil.add_wall_rough(m, log)
 
 
+MAX_HOLES = 8   # U-29 v2: a part's holes (the finer parts drawn over it); more refused
+
+
 def ground_clip(m):
-    """U-29: the two landscapes meet on the collar line - the terrain keeps the inside, the band the outside (5 cm over it: no hairline).
-    keep = saturate((side x inside distance + bias) x 10 + 0.5), inside distance = min(x - x0, x1 - x, y - y0, y1 - y) cm; multiplied into the
-    opacity mask (the crater cut's Keep when it is there)"""
+    """U-29: landscapes that meet on collar lines - each keeps the inside of its HrotKeep rectangle and the outside of every HrotHole<k> (5 cm
+    over the hole's edge: no hairline at the seam). keep = saturate((d + bias) x 10 + 0.5) per rectangle, d = the inside distance
+    min(x - x0, x1 - x, y - y0, y1 - y) cm (the keep: +d, bias 0; a hole: -d, bias 5), multiplied together and into the opacity mask (the
+    crater cut's Keep when it is there) and the grass weight. Unused rectangles default to 'everything kept'"""
     E = lambda cls, x, y: MEL.create_material_expression(m, cls, x, y)
     def link(a, b, pin, out=""): MEL.connect_material_expressions(a, out, b, pin)
     def op(cls, a, b, x, y):
@@ -177,59 +186,63 @@ def ground_clip(m):
         k = E(unreal.MaterialExpressionComponentMask, x, y)
         for p_ in ("r", "g", "b", "a"): k.set_editor_property(p_, p_ in pins)
         link(src, k, ""); return k
-    def far(pin, p, x, y):   # clip.<pin> - p (B, A from the parameter's own pins)
-        e = E(unreal.MaterialExpressionSubtract, x, y); MEL.connect_material_expressions(clip, pin, e, "A"); link(p, e, "B"); return e
-    def par(name, v, x, y):
-        e = E(unreal.MaterialExpressionScalarParameter, x, y); e.set_editor_property("parameter_name", name); e.set_editor_property("default_value", v); return e
     def c1(v, x, y):
         e = E(unreal.MaterialExpressionConstant, x, y); e.set_editor_property("r", v); return e
     X, Y = -2600, 5400
     wp = E(unreal.MaterialExpressionWorldPosition, X, Y)
     try: wp.set_editor_property("world_position_shader_offset", unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
     except Exception: pass
-    clip = E(unreal.MaterialExpressionVectorParameter, X, Y + 150)
-    clip.set_editor_property("parameter_name", "HrotClip"); clip.set_editor_property("default_value", unreal.LinearColor(-1e9, -1e9, 1e9, 1e9))
     px, py = mask(wp, "r", X + 150, Y), mask(wp, "g", X + 150, Y + 60)
-    d = op(unreal.MaterialExpressionMin,
-           op(unreal.MaterialExpressionMin, op(unreal.MaterialExpressionSubtract, px, mask(clip, "r", X + 150, Y + 150), X + 300, Y),
-              op(unreal.MaterialExpressionSubtract, py, mask(clip, "g", X + 150, Y + 210), X + 300, Y + 80), X + 450, Y),
-           op(unreal.MaterialExpressionMin, far("B", px, X + 300, Y + 160), far("A", py, X + 300, Y + 240), X + 450, Y + 160), X + 600, Y)
-    v = op(unreal.MaterialExpressionAdd, op(unreal.MaterialExpressionMultiply, d, par("HrotClipSide", 1.0, X + 600, Y + 120), X + 750, Y),
-           par("HrotClipBias", 0.0, X + 750, Y + 120), X + 850, Y)
-    keep = E(unreal.MaterialExpressionSaturate, X + 1050, Y)
-    link(op(unreal.MaterialExpressionAdd, op(unreal.MaterialExpressionMultiply, v, c1(10.0, X + 850, Y + 120), X + 950, Y), c1(0.5, X + 950, Y + 120), X + 1000, Y), keep, "")
+    def rect_keep(name, default, sign, bias, y):
+        r = E(unreal.MaterialExpressionVectorParameter, X, y)
+        r.set_editor_property("parameter_name", name); r.set_editor_property("default_value", default)
+        def far(pin, p, x):   # r.<pin> - p
+            e = E(unreal.MaterialExpressionSubtract, x, y + 160); MEL.connect_material_expressions(r, pin, e, "A"); link(p, e, "B"); return e
+        d = op(unreal.MaterialExpressionMin,
+               op(unreal.MaterialExpressionMin, op(unreal.MaterialExpressionSubtract, px, mask(r, "r", X + 150, y), X + 300, y),
+                  op(unreal.MaterialExpressionSubtract, py, mask(r, "g", X + 150, y + 60), X + 300, y + 80), X + 450, y),
+               op(unreal.MaterialExpressionMin, far("B", px, X + 300), far("A", py, X + 300), X + 450, y + 160), X + 600, y)
+        v = op(unreal.MaterialExpressionAdd, op(unreal.MaterialExpressionMultiply, d, c1(sign, X + 600, y + 120), X + 750, y), c1(bias, X + 750, y + 120), X + 850, y)
+        k = E(unreal.MaterialExpressionSaturate, X + 1050, y)
+        link(op(unreal.MaterialExpressionAdd, op(unreal.MaterialExpressionMultiply, v, c1(10.0, X + 850, y + 120), X + 950, y), c1(0.5, X + 950, y + 120), X + 1000, y), k, "")
+        return k
+    keep = rect_keep("HrotKeep", unreal.LinearColor(-1e9, -1e9, 1e9, 1e9), 1.0, 0.0, Y)
+    for k_ in range(MAX_HOLES):   # an empty hole (x0 > x1): d is hugely negative, -d positive - kept
+        hole = rect_keep(f"HrotHole{k_}", unreal.LinearColor(1e9, 1e9, -1e9, -1e9), -1.0, 5.0, Y + 300 * (k_ + 1))
+        keep = op(unreal.MaterialExpressionMultiply, keep, hole, X + 1150, Y + 300 * (k_ + 1))
     # ⚠ live 2026-12-22 (user, city-battle: "a lot of grass underground"): the opacity mask hides the band's SURFACE inside the core, but the
     # engine grows landscape grass from the grass output regardless - the band (40 m, under the core) grew a meadow under the ground. The same
     # keep goes onto the grass weight
     if state.get("grass_out") is not None:
-        gw = op(unreal.MaterialExpressionMultiply, state["grass_weight"], keep, X + 1200, Y + 200)
+        gw = op(unreal.MaterialExpressionMultiply, state["grass_weight"], keep, X + 1300, Y + 200)
         MEL.connect_material_expressions(gw, "", state["grass_out"], "Meadow")
     old = MEL.get_material_property_input_node(m, unreal.MaterialProperty.MP_OPACITY_MASK)
     if old is not None:
         pin = ""
         try: pin = MEL.get_material_property_input_node_output_name(m, unreal.MaterialProperty.MP_OPACITY_MASK) or ""
         except Exception: pass
-        mul = E(unreal.MaterialExpressionMultiply, X + 1200, Y); MEL.connect_material_expressions(old, pin, mul, "A"); link(keep, mul, "B"); keep = mul
+        mul = E(unreal.MaterialExpressionMultiply, X + 1300, Y); MEL.connect_material_expressions(old, pin, mul, "A"); link(keep, mul, "B"); keep = mul
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
     MEL.connect_material_property(keep, "", unreal.MaterialProperty.MP_OPACITY_MASK)
 
 
 def assign_ground(m):
-    """the terrain's material on its landscape; with HROT's band (U-29) both get an instance clipped at the collar"""
-    u = JOB["unreal"]
-    if not state.get("band"):
-        state["landscape"].set_editor_property("landscape_material", m); return
+    """the terrain's material on its landscape; with more than one landscape (U-29: HROT's band; v2: a sparse terrain's parts) each gets an
+    instance clipped at what it keeps"""
+    gs = state.get("grounds") or [(JOB["terrain"], state["landscape"], None, [])]
+    if len(gs) == 1:
+        gs[0][1].set_editor_property("landscape_material", m); return
     ground_clip(m); MEL.recompile_material(m)
-    c = u["clipCm"]
-    for part, side, bias, ls in (("core", 1.0, 0.0, state["landscape"]), ("band", -1.0, 5.0, state["band"])):
+    for label, ls, keep, holes in gs:
+        if len(holes) > MAX_HOLES: raise RuntimeError(f"{label}: {len(holes)} parts drawn over it, the clip holds {MAX_HOLES}")
+        part = "core" if label == JOB["terrain"] else label[len(JOB["terrain"]) + 1:]
         mi = fresh_asset("/Game/Hrot", tname("MI_HrotGround") + "_" + part, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
         mi.set_editor_property("parent", m)
-        MEL.set_material_instance_vector_parameter_value(mi, "HrotClip", unreal.LinearColor(c[0], c[1], c[2], c[3]))
-        MEL.set_material_instance_scalar_parameter_value(mi, "HrotClipSide", side)
-        MEL.set_material_instance_scalar_parameter_value(mi, "HrotClipBias", bias)
+        if keep: MEL.set_material_instance_vector_parameter_value(mi, "HrotKeep", unreal.LinearColor(*keep))
+        for k_, h in enumerate(holes): MEL.set_material_instance_vector_parameter_value(mi, f"HrotHole{k_}", unreal.LinearColor(*h))
         MEL.update_material_instance(mi)
         ls.set_editor_property("landscape_material", mi)
-    log(f"ground material: the terrain and HROT's band clipped at the collar {c}")
+    log("ground material: " + "; ".join(f"{l} keeps {'its collar' if k else 'all'}, {len(h)} hole(s)" for l, _, k, h in gs))
 
 
 def step_ground_material():
@@ -798,10 +811,13 @@ def step_open():
     if not les.load_level(JOB["level"]): raise RuntimeError("load_level failed: " + JOB["level"])
     eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     by = {a.get_actor_label(): a for a in eas.get_all_level_actors() if isinstance(a, unreal.Landscape)}
-    state["landscape"] = by.get(JOB["terrain"])
-    state["band"] = by.get(JOB["terrain"] + "-band")
-    if state["landscape"] is None: raise RuntimeError(f"no landscape labelled {JOB['terrain']} (found {sorted(by)})")
-    log(f"opened {JOB['level']}: landscape {JOB['terrain']}" + (" + band" if state["band"] else ""))
+    gs = grounds(JOB["unreal"], JOB["terrain"])
+    missing = [g[0] for g in gs if g[0] not in by]
+    if missing: raise RuntimeError(f"no landscape labelled {missing} (found {sorted(by)})")
+    state["grounds"] = [(label, by[label], keep, holes) for label, _, keep, holes in gs]
+    state["landscape"] = state["grounds"][0][1]
+    state["band"] = state["grounds"][1][1] if len(gs) > 1 else None
+    log(f"opened {JOB['level']}: landscapes " + ", ".join(g[0] for g in gs))
 
 
 STEPS = [step_level, step_ground, step_sky, step_ground_material, step_trees, step_burnt, step_lone_trees, step_buildings, step_furniture, step_bridges, step_parts, step_roads, step_grass, step_shots, None, step_save]

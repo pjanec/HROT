@@ -617,6 +617,7 @@ def offset_geometry(geom, de, dn):
 
 # ── U-29: HROT's ground as two landscapes (`hrot-ig-export ground`, CE-11121) ────────────────────────────────────────────────────
 PIT = 30.0   # m below the lowest post: where a landscape must not be (it is also clipped out of sight there - this keeps it out of every trace)
+SKIRT = 0.5   # m: the coarse part's first ring of posts inside a collar sits this far under the finest of the fine part around it (sink_collar)
 
 
 def bilinear(z, x0, y0, cell, x, y):
@@ -654,6 +655,35 @@ def grow_to_collar(cz, cx0, cy0, cell, over, collar):
     return np.where(ring, z + (edge - z) / s_, z)
 
 
+def sink_collar(qz, qx0, qy0, c, collar, fine, low):
+    """the coarse part (qz on its lattice from qx0, qy0 at c) under a fine part drawn over `collar` (on qz's lattice): the posts strictly inside
+    sunk to `low` - EXCEPT the first ring inside the collar line, a SKIRT: SKIRT m under the lowest of the fine part within one coarse cell.
+    ⚠ live 2026-12-24 (sparse-land-mini): Unreal's landscape LOD drops the fine edge's vertices at distance, so it no longer follows the coarse
+    kinks on the collar line - with the inside sunk to the pit the cracks showed sky / pit as a dark notched line; over a skirt they show ground
+    a little below. The clip hole is then the collar shrunk by one coarse cell (hole_of). Returns qz (changed in place)"""
+    X0, Y0, X1, Y1 = collar
+    i0 = int(round((X0 - qx0) / c)); i1 = int(round((X1 - qx0) / c)); j0 = int(round((Y0 - qy0) / c)); j1 = int(round((Y1 - qy0) / c))
+    if abs(qx0 + i0 * c - X0) > 1e-6 or abs(qy0 + j0 * c - Y0) > 1e-6: raise SystemExit("a collar is not on the coarse part's lattice")
+    fz, fx0, fy0, fc = fine
+    ja, jb, ia, ib = max(j0 + 1, 0), min(j1, qz.shape[0]), max(i0 + 1, 0), min(i1, qz.shape[1])
+    skirt = {}
+    for j in range(ja, jb):
+        for i in range(ia, ib):
+            if not (j == j0 + 1 or j == j1 - 1 or i == i0 + 1 or i == i1 - 1): continue
+            x = qx0 + i * c; y = qy0 + j * c
+            a0 = max(int(np.floor((x - c - fx0) / fc)), 0); a1 = min(int(np.ceil((x + c - fx0) / fc)), fz.shape[1] - 1)
+            b0 = max(int(np.floor((y - c - fy0) / fc)), 0); b1 = min(int(np.ceil((y + c - fy0) / fc)), fz.shape[0] - 1)
+            skirt[(j, i)] = min(float(qz[j, i]), float(fz[b0:b1 + 1, a0:a1 + 1].min())) - SKIRT
+    qz[ja:jb, ia:ib] = low
+    for (j, i), v in skirt.items(): qz[j, i] = v
+    return qz
+
+
+def hole_of(collar, c):
+    """the clip hole a coarse part leaves for a fine part over `collar`: the collar shrunk by one coarse cell (its skirt ring is kept)"""
+    return (collar[0] + c, collar[1] + c, collar[2] - c, collar[3] - c)
+
+
 def ground_parts(gdir):
     """v1 (one core + the band): the core grown to the collar (grow_to_collar), the band with the collar's inside sunk.
     Returns (core z, x0, y0, cell), (band z, x0, y0, cell), collar (x0, y0, x1, y1) m."""
@@ -667,10 +697,12 @@ def ground_parts(gdir):
     # the band: its posts strictly inside the collar sunk (the core is drawn there)
     bz = bz.astype(np.float64).copy()
     bi0, bi1 = b["skippedColumns"]; bj0, bj1 = b["skippedRows"]
+    if (abs(bx0 + (bi0 - 1) * bcell - X0) > 1e-6 or abs(bx0 + (bi1 + 1) * bcell - X1) > 1e-6 or abs(by0 + (bj0 - 1) * bcell - Y0) > 1e-6
+            or abs(by0 + (bj1 + 1) * bcell - Y1) > 1e-6): raise SystemExit("ground.json: the band's skipped posts are not the inside of its collar")
     low = min(float(z.min()), float(bz.min())) - PIT
-    bz[bj0:bj1 + 1, bi0:bi1 + 1] = low
+    sink_collar(bz, bx0, by0, bcell, (X0, Y0, X1, Y1), (z, X0, Y0, cell), low)
     print(f"ground: core {cz.shape[1]} x {cz.shape[0]} at {cell} m grown to the collar {z.shape[1]} x {z.shape[0]}; band {bz.shape[1]} x {bz.shape[0]} at {bcell} m ({b['beyond']})")
-    return (z.astype(np.float32), X0, Y0, cell), (bz.astype(np.float32), bx0, by0, bcell), (X0, Y0, X1, Y1), low
+    return (z.astype(np.float32), X0, Y0, cell), (bz.astype(np.float32), bx0, by0, bcell), (X0, Y0, X1, Y1), low, hole_of((X0, Y0, X1, Y1), bcell)
 
 
 def ground_parts_v2(gdir):
@@ -700,13 +732,9 @@ def ground_parts_v2(gdir):
     low = min(float(q["z"].min()) for q in out.values()) - PIT
     for p in g["parts"]:
         if not p.get("over"): continue
-        q = out[p["over"]]; X0, Y0, X1, Y1 = p["collar"]; c = q["cell"]
-        i0 = int(round((X0 - q["x0"]) / c)) + 1; i1 = int(round((X1 - q["x0"]) / c)) - 1
-        j0 = int(round((Y0 - q["y0"]) / c)) + 1; j1 = int(round((Y1 - q["y0"]) / c)) - 1
-        if abs(q["x0"] + (i0 - 1) * c - X0) > 1e-6 or abs(q["y0"] + (j0 - 1) * c - Y0) > 1e-6:
-            raise SystemExit(f"ground.json part {p['name']}: its collar is not on {p['over']}'s lattice")
-        q["z"][max(j0, 0):j1 + 1, max(i0, 0):i1 + 1] = low
-        q["holes"].append(tuple(p["collar"]))
+        q = out[p["over"]]; f = out[p["name"]]
+        sink_collar(q["z"], q["x0"], q["y0"], q["cell"], tuple(p["collar"]), (f["z"], f["x0"], f["y0"], f["cell"]), low)
+        q["holes"].append(hole_of(tuple(p["collar"]), q["cell"]))
     order = sorted(out.values(), key=lambda q: -q["cell"])
     for q in order:
         q["z"] = q["z"].astype(np.float32)
@@ -731,6 +759,25 @@ def landscape_of(z, x0, y0, cell, comp, out, fname, pad_low=None):
     return z, {"r16": fname, "sizeX": cols, "sizeY": rows, "quadsPerSection": comp, "sectionsPerComponent": 1,
                "locationCm": [x0 * 100.0, -(y0 + (rows - 1) * cell) * 100.0, zmin * 100.0 + 32768.0 * rng * 100.0 / 65535.0],
                "scaleCm": [cell * 100.0, cell * 100.0, rng * 100.0 * 128.0 / 65535.0], "heightStep_m": rng / 65535.0}
+
+
+def composite(order, extent, cell):
+    """U-29 v2: ONE grid over `extent` (x0, y0, x1, y1 m) at `cell`, each post from the finest part drawn there (a part keeps the inside of
+    its collar) - for the look inputs (cover mask, tree heights, views), which read one grid. Returns z, x0, y0, cell"""
+    X0, Y0, X1, Y1 = extent
+    xs = X0 + np.arange(int(round((X1 - X0) / cell)) + 1) * cell; ys = Y0 + np.arange(int(round((Y1 - Y0) / cell)) + 1) * cell
+    gx, gy = np.meshgrid(xs, ys)
+    z = np.zeros(gx.shape, dtype=np.float64)
+    for q in order:   # coarsest first: each finer part paints over the inside of its collar
+        inside = np.ones(gx.shape, bool) if q["keep"] is None else (
+            (gx >= q["keep"][0]) & (gx <= q["keep"][2]) & (gy >= q["keep"][1]) & (gy <= q["keep"][3]))
+        z = np.where(inside, bilinear(q["z"], q["x0"], q["y0"], q["cell"], gx, gy), z)
+    return z.astype(np.float32), X0, Y0, cell
+
+
+def rect_cm(r):
+    """a rectangle (x0, y0, x1, y1) m in Unreal cm (Y south): x0, y0, x1, y1"""
+    return [r[0] * 100.0, -r[3] * 100.0, r[2] * 100.0, -r[1] * 100.0]
 
 
 # ── main ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -758,9 +805,20 @@ def main():
     name = terrain.get("name") or os.path.basename(folder)
     with open(os.path.join(folder, terrain["world"]), encoding="utf-8") as f:
         world = json.load(f)
-    band = None
-    if a.ground:   # ⭐ U-29: HROT's own ground - every terrain (a flat one too) at 1 m, and HROT's band beyond it
-        (z, x0, y0, cell), band, collar, pit = ground_parts(a.ground)
+    band = None; v2 = None
+    gver = json.load(open(os.path.join(a.ground, "ground.json"), encoding="utf-8")).get("schemaVersion", 1) if a.ground else None
+    if gver == 2:   # ⭐ U-29 v2 (sparse terrain): every part its own landscape; the look reads one composite grid
+        v2, pit = ground_parts_v2(a.ground)
+        outer = next(q for q in v2 if q["kind"] == "outer")
+        ext = (outer["x0"], outer["y0"], outer["x0"] + (outer["z"].shape[1] - 1) * outer["cell"], outer["y0"] + (outer["z"].shape[0] - 1) * outer["cell"])
+        fine = min(q["cell"] for q in v2)
+        ccell = fine * max(1, int(np.ceil(max(ext[2] - ext[0], ext[3] - ext[1]) / fine / 4096)))
+        if a.look and ccell > 2.0:
+            raise SystemExit(f"--look over a sparse terrain this large needs a {ccell:g} m composite: the look over a large outer is open (DRAFT_Unreal_Image_Generator U-29 v2, item 2)")
+        z, x0, y0, cell = composite(v2, ext, ccell)
+        print(f"ground v2: the look's composite grid {z.shape[1]} x {z.shape[0]} at {cell:g} m over the outer")
+    elif a.ground:   # ⭐ U-29: HROT's own ground - every terrain (a flat one too) at 1 m, and HROT's band beyond it
+        (z, x0, y0, cell), band, collar, pit, bhole = ground_parts(a.ground)
     else:
         hg = (world.get("hrot") or {}).get("heightGrid")
         if not hg: raise SystemExit("the world names no heightGrid (a flat terrain) — export with --ground (hrot-ig-export ground)")
@@ -811,7 +869,20 @@ def main():
         bz_, bx0_, by0_, bcell_ = band
         bq = max(bz_.shape) - 1
         _, unreal["band"] = landscape_of(bz_, bx0_, by0_, bcell_, 63 if bq > 100 else 31, a.out, f"{name}.band.r16", pad_low=None)
-        unreal["clipCm"] = [collar[0] * 100.0, -collar[3] * 100.0, collar[2] * 100.0, -collar[1] * 100.0]   # x0, y0, x1, y1 (Unreal)
+        unreal["clipCm"] = rect_cm(collar)   # x0, y0, x1, y1 (Unreal)
+        unreal["bandHoleCm"] = rect_cm(bhole)   # the band's hole: the collar less its skirt ring (sink_collar)
+    if v2 is not None:   # U-29 v2: the finest part is THE landscape (labelled <terrain>); every other part is <terrain>-<part>, each with the
+        # rectangle it keeps (its collar) and the holes it leaves to the parts drawn over it - hrot_look clips each at them
+        def qspec(q):
+            qq = max(q["z"].shape) - 1   # the component size that pads least (<= 64 components a side): a part's pad is clipped ground
+            qc = min((c_ for c_ in (127, 63, 31, 15) if -(-qq // c_) <= 64), key=lambda c_: ((-qq) % c_, -c_))
+            _, sp = landscape_of(q["z"], q["x0"], q["y0"], q["cell"], qc, a.out, f"{name}.{q['name']}.r16",
+                                 pad_low=pit if q["keep"] else None)
+            sp.update({"part": q["name"], "kind": q["kind"], "keepCm": rect_cm(q["keep"]) if q["keep"] else None, "holesCm": [rect_cm(h) for h in q["holes"]]})
+            return sp
+        first = min(v2, key=lambda q: (q["cell"], -q["z"].size))
+        unreal = qspec(first)
+        unreal["parts"] = [qspec(q) for q in v2 if q is not first]
 
     feats, counts = features(folder, terrain, world)
     for f in feats: offset_geometry(f["geometry"], de, dn)

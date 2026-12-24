@@ -783,17 +783,25 @@ side's hidden part is sunk 30 m below the lowest post so no trace (men, vehicles
 Measured on city-battle: core 1652 × 1652 at 1 m, band 253 × 253 at 40 m to 4 km (`sumo-field`); probes collar −40 m 2.006, ring −20 m 2.003,
 band −100 m 2.639 — continuous; the foxhole at (620, 60) −1.0 m with soil 1.0 as before. ⚠ `ground.json` `commit` reads `unknown` from a git
 worktree (`.git` is a file there) — told HROT.
-⭐ **U-29 v2 — sparse terrains: `ground.json` schemaVersion 2 as PARTS** *(`2026-12-24`, the READER only, branch `unreal-ig-zones`; terrain's
+⭐ **U-29 v2 — sparse terrains: `ground.json` schemaVersion 2 as PARTS** *(`2026-12-24`, on `unreal-ig`; terrain's
 [NOTE_Terrain_To_UnrealIG_Ground_Json_V2](../../blueprints/batches/NOTE_Terrain_To_UnrealIG_Ground_Json_V2.md), answered in
 [NOTE_UnrealIg_To_Terrain_Ground_Json_V2_Answer](../../blueprints/batches/NOTE_UnrealIg_To_Terrain_Ground_Json_V2_Answer.md))*: the picture above
-repeats per level — each inset over the outer, the outer over the band. `terrain-to-unreal.py` `grow_to_collar` is v1's zip, shared (v1 output
-byte-identical on coast, vltava-reach, basic-desert); `ground_parts_v2` grows every part drawn over another to its collar and sinks the posts inside
-every collar drawn over it. 📐 Measured on `sparse-land-mini` (a stand-in for the v2 exporter, built from the zones input set): step on each collar
-line 0.00 cm (village, farm over the outer; the outer over the band); a sunk part never rises above the part drawn over it.
-⏳ Not built: ① `main()` / `hrot_look.py` still build ONE core + the band — the outer keeps its collar AND has a hole per inset, so the clip
-material needs several hole rectangles (or a hole mask on the outer's lattice); ② the look inputs (cover, trees, buildings) are made on the core's
-grid — over a 40 km outer they need their own resolution; ③ `UHrotGroundChange` binds the FINEST landscape — with several insets it must bind the
-inset under the change.
+repeats per level — each inset over the outer, the outer over the band.
+
+| piece | as built |
+|---|---|
+| reader | `terrain-to-unreal.py` `ground_parts_v2`: every part drawn over another grown to its collar (`grow_to_collar`, v1's zip, shared); the posts inside every collar drawn over a part sunk |
+| landscapes | one per part: the finest is `<terrain>`, every other `<terrain>-<part>`; frame.json `unreal` = the finest, `unreal.parts` = the rest, each with `keepCm` (its collar) and `holesCm` (the collars drawn over it); component size = the one that pads least |
+| clip | ⭐ ONE form for every ground (`hrot_look.grounds`): each landscape keeps the inside of `HrotKeep` and the outside of `HrotHole0..7` (+5 cm). v1 is the same form (core keeps the collar; band has it as its one hole) — `HrotClip`/`HrotClipSide`/`HrotClipBias` SUPERSEDED |
+| skirt | ⚠ live `2026-12-24`: Unreal's landscape LOD drops a fine edge's vertices at distance, so it leaves the coarse kinks on the collar line — over a coarse part sunk to the pit the cracks showed as a dark notched line. ⇒ `sink_collar`: the coarse part's FIRST ring inside a collar is a skirt, `SKIRT` 0.5 m under the lowest fine post within one coarse cell; the rest sinks to the pit; the hole is the collar less that ring (`hole_of`; v1: `bandHoleCm`) |
+| look | the look inputs read ONE composite grid over the outer (each post from the finest part there), at the finest cell × k so a side stays ≤ 4 096 posts; `--look` REFUSES a composite coarser than 2 m |
+
+📐 Measured on `sparse-land-mini` (a stand-in for the v2 exporter, built from the zones input set): step on each collar line 0.00 cm (village,
+farm over the outer; the outer over the band); a sunk part (skirt included) never rises above the part drawn over it. v1: the core unchanged; the band changes ONLY on the skirt ring
+(coast 200, vltava-reach 152, basic-desert 60 posts), each ≥ 0.5 m under the core.
+⏳ Not built: ② the look over an outer above ~8 km (a 40 km outer would need a 10 m composite — trees and water in the insets would sit on the
+wrong heights): per-part look inputs; ③ `UHrotGroundChange` binds the FINEST landscape — with several insets it must bind the inset under the
+change; ④ the real exporter (terrain, `GroundExport` v2, B3 step 4) — then rerun the measurement on its output.
 ⛔ **What the U-29 rebuild LOST, found `2026-12-22`** (user, live on Štěchovice: a shot building collapsed in HROT kept standing; a HEAT hole drawn as a
 wall-size dark patch; "cars crossing the river fly above the road"; "the river water surface is flat"): the levels were built from exports in a scratch
 folder, and three things the look build did not make itself never came along — ① **the building index**: the client reads `<project>/Data/<terrain>/
