@@ -278,7 +278,7 @@ namespace Hrot.Common.Actions
             int flags = ctx.Target != ActionTarget.Unit ? (ctx.PointEarthwork ? 1 : 0)   // ⭐ CE-6591 — a point earthwork's menu differs from an area's: part of the key
                 : (u.Degraded ? 1 : 0) | (u.Brain ? 2 : 0) | (u.Orders ? 4 : 0) | (u.Form ? 8 : 0) | (u.Manned ? 16 : 0)
                   | ((int)u.Embark << 5) | ((int)u.Pins << 8) | (u.TraceOn ? 1 << 24 : 0) | (u.Plan ? 1 << 25 : 0);
-            var key = (ctx.Target, (long)flags | ((long)modeBits << 26) | (SeatHats.Allows(ctx.Seat, Hat.Embodied) ? 0L : 1L << 40) | ((long)u.Aggregate << 41), u.Orders ? u.Dis.Value : 0UL, u.Orders && u.IsUnit);   // ⭐ H6 — the seat's hats grey Possess: part of the key
+            var key = (ctx.Target, (long)flags | ((long)modeBits << 26) | (SeatHats.Allows(ctx.Seat, Hat.Embodied) ? 0L : 1L << 40) | ((long)u.Aggregate << 41) | (u.NotActor ? 1L << 49 : 0L), u.Orders ? u.Dis.Value : 0UL, u.Orders && u.IsUnit);   // ⭐ H6 — the seat's hats grey Possess: part of the key
             return Menus.GetOrAdd(key, _ => MenuComposer.Json(ctx));
         }
 
@@ -314,12 +314,14 @@ namespace Hrot.Common.Actions
                 ref readonly var health = ref view.GetComponentRO<Health>(entity);
                 degraded = health.Max > 0f && health.Current / health.Max <= 0.5f;
             }
+            bool notActor = !Actors.IsActor(view, entity);                                                // ⭐ CE-6592 — a placed house, a lift car: no orders, no Embark, no unit rule
+            if (notActor) orders = false;
             bool brain = AiTraceActions.HasBrain(view, entity);                                           // ⭐ CE-3123
             var dis = repo != null ? repo.GetDisType(entity) : default;                                   // ⭐ CE-2143
             bool isUnit = view.HasComponent<Fdp.Core.CommandHierarchy.UnitEntity>(entity);
             bool form = orders && repo!.HasSingletonManaged<Hrot.Common.Orders.IOrderForm>();            // ⭐ CE-1059
             bool manned = Fdp.Toolkit.Behavior.Possession.Possessability.Refusal(view, entity) != null;   // ⭐ CE-1205
-            var embark = repo == null || isUnit || showsRecording ? EmbarkOffer.None                      // ⭐ CE-1230
+            var embark = repo == null || isUnit || showsRecording || notActor ? EmbarkOffer.None                      // ⭐ CE-1230
                 : Hrot.Common.Orders.EmbarkOrders.IsAboard(repo, entity) ? EmbarkOffer.Disembark
                 : Hrot.Common.Orders.EmbarkOrders.CanOffer(repo, entity) ? EmbarkOffer.Embark : EmbarkOffer.None;
             var pins = Fdp.Toolkit.Behavior.Diagnostics.AiOverlayFlags.None;                             // ⭐ CE-1329
@@ -333,7 +335,8 @@ namespace Hrot.Common.Actions
                 new UnitFacts(degraded, brain, orders, dis, isUnit, form && orders, manned && orders, embark, pins, traceOn,
                     Plan: view.HasManagedComponent<Fdp.Toolkit.Behavior.Components.ActiveMissionPlan>(entity),
                     Aggregate: repo != null ? ResolutionRequests.Pack(repo, entity) : (byte)0,
-                    DeviceStations: DeviceStationsOf(repo, entity, isUnit || showsRecording)))
+                    DeviceStations: DeviceStationsOf(repo, entity, isUnit || showsRecording),
+                    NotActor: notActor))
                 { Level = level, Side = side, UnitSide = unitSide, Seat = seat };
         }
 

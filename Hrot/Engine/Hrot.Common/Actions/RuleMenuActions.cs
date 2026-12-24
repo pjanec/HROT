@@ -24,7 +24,8 @@ namespace Hrot.Common.Actions
         public static void DeclareInto(ActionCatalogue catalogue)
         {
             DeclareRule(catalogue);
-            catalogue.Declare(new ActionDecl(GlobalActionIds.AddRuleAboutUnit, "Add rule about this unit…", ActionGroup.Edit, Order, ActionTarget.Unit) { Modes = ActionModes.InEdit });
+            catalogue.Declare(new ActionDecl(GlobalActionIds.AddRuleAboutUnit, "Add rule about this unit…", ActionGroup.Edit, Order, ActionTarget.Unit) { Modes = ActionModes.InEdit,
+                Offer = ctx => ctx.Unit.NotActor ? null : new ContextMenuItemDto { Id = GlobalActionIds.AddRuleAboutUnit, Label = "Add rule about this unit…" } });   // ⭐ CE-6592 — not on a house or a car
             catalogue.Declare(new ActionDecl(GlobalActionIds.AddRuleForArea, "When someone enters this area…", ActionGroup.Edit, Order, ActionTarget.Area) { Modes = ActionModes.InEdit,
                 // ⭐ CE-6591 (DESIGN_Terrain_Editor_UX §5a TE-20 ②) — a placed POINT earthwork is an Area target (its one-vertex shape) but has no area to enter: not offered (measured on a bunker's menu)
                 Offer = ctx => ctx.PointEarthwork ? null : new ContextMenuItemDto { Id = GlobalActionIds.AddRuleForArea, Label = "When someone enters this area…" } });

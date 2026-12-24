@@ -493,14 +493,14 @@ public static class HrotForms
     }
 
     /// <summary>⭐ CE-4973 (LC-47) — a soldier's rows (his weapon, what is in hand, aboard, carried, carries, second man) are not a UNIT's (a squad, a platoon: <see cref="UnitFacts.IsUnit"/>).</summary>
-    private static bool IsMan(EntityRepository w, Entity e) => !UnitFacts.IsUnit(w, e) && !IsGraphic(w, e) && !TrackCars.Is(w, e);   // ⭐ CE-6624 — a car is not a soldier
+    private static bool IsMan(EntityRepository w, Entity e) => !UnitFacts.IsUnit(w, e) && IsActor(w, e);   // ⭐ CE-4973 / CE-6592 — a man's rows: not a unit, and an actor
 
     /// <summary>⭐ CE-6592 ⑨ (ui; found walking tutorial T12) — a MAP GRAPHIC (a route, an area, a minefield, a weather region — <see cref="Fdp.Toolkit.Perception.MapGraphic"/>,
     /// the ONE marker <see cref="Fdp.Toolkit.Perception.PhysicalPresence.IsHidden"/> reads) is not an actor: it boards nothing, knows nothing, answers to no commander, is not
     /// playable. 📌 A weather region's Unit tab offered Board…, Knows about, Commander…, Carried by… — every actor row.</summary>
     private static bool IsGraphic(EntityRepository w, Entity e) => Hrot.Presentation.Forms.EntityFacts.IsMapGraphic(w, e);
 
-    private static bool IsActor(EntityRepository w, Entity e) => !IsGraphic(w, e) && !TrackCars.Is(w, e);   // ⭐ CE-6624 (moving rooms §7.13 TE-6) — nor is a car on a track
+    private static bool IsActor(EntityRepository w, Entity e) => Hrot.Common.Actions.Actors.IsActor(w, e);   // ⭐ CE-6592 / CE-6624 — THE one test (a map graphic or a car on a track is not an actor)
 
     private static bool IsPersonCarrier(EntityRepository w, Entity v)
         => w.IsAlive(v) && w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PersonCarrier>() && w.HasComponent<Fdp.Toolkit.Behavior.Components.PersonCarrier>(v);
