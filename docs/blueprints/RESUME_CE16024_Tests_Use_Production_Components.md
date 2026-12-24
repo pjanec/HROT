@@ -104,11 +104,11 @@ and one needing a **collection AND a number** *(`string[] Items` + `int Gold`)*.
 
 | | |
 |---|---|
-| **converted and green** | **101 fixtures**, 34 commits |
+| **converted and green** | **103 fixtures**, 35 commits |
 | **ids returned to production** | **34** — the 32 before, plus `220, 221`. ⛔⛔ **But see the correction below: returning one usually frees NOTHING** |
 | 🔴 **the id space** | **FULL.** Measured `2026-12-24` (multi-declarator-aware scan): **484** production constants, **ONE** free id in `0..511` — `280`, and `CE-16025` has spent it. ⚠ The header's *"~38 free, ~5/week ⇒ ~8 weeks"* is VOID |
 | 🔴 **what a fixture usually is** | **squatting on a LIVE production id** — **188 sites across 135 ids** — dormant only because that assembly never loads the one declaring the production type. 📌 `220`/`221` were `AnimationChannel`/`LookAtChannel`. ⇒ the payoff is **removing a latent collision**, not headroom (design §6a) |
-| **declarations left** | **187** in 82 files |
+| **declarations left** | **185** in 82 files |
 | **projects at ZERO** | `Hrot.SimHost.Tests`, `Hrot.ClusterRunner.Tests`, `Hrot.SimHost.Integration.Tests` *(already — its only grep hit is a COMMENT)*, ⭐ **`Fdp.ModuleHost.Tests`** *(25 fixtures, 270/270)*, ⭐ **`Fdp.Network.Cyclone.Tests`** *(112/112)* |
 | **the rail** | ⭐ `scripts/test-component-ids-check.py` — **red-proved**, ratchets against a per-file baseline; re-baseline after each conversion |
 | **the magic number** | ⭐ gone: `mask.SetBit(297)` → `ComponentTypeRegistry.GetId(typeof(HarnessVelocity))` (R-16000) |
@@ -185,6 +185,7 @@ reasons already measured:
 | `ManagedComponentPlaybackTests.PlayerInfo` · `LifeCycleSchemaTests.CompA` | ⭐ the test takes `GetComponentRW` and **mutates the managed object IN PLACE** (`Name =`, `Score =`); production records are `init`-only ⇒ conversion erases the path under test. Same shape as `MmcBag` |
 | `ManagedComponentPlaybackTests.InventoryData` | needs a **`string[]` AND a number** — no production managed record has that shape (§3's table) |
 | `MultiPartTests` `Small`/`Medium`/`LargeComponent` | §4j — the SIZE is the subject (12 / 128 / 256 bytes = 1 / 2 / 4 parts) |
+| ⭐⭐ `TestComponents.NoRecordTestComponent` — **and every test like it** | 🔴 **A NEW, GENERAL EXCEPTION REASON (`2026-12-24`): a test that passes a `policyOverride` to `RegisterComponent<T>` must OWN the type.** 📐 `EntityRepository.cs:863-905` resolves the override and calls `ComponentTypeRegistry.SetSnapshotable / SetRecordable / SetSaveable / SetNeedsClone` — **static, keyed by type id**, so the flags outlive the repository and apply to every later test in the process. ⇒ overriding a PRODUCTION component's policy poisons it for the rest of the run (📄 `CE-16027`, a live instance) |
 
 ## 7. ⭐ Continuing from ANOTHER LANE
 
