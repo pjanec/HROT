@@ -1,0 +1,123 @@
+{
+ "$doc": "docs/designs/naval/DESIGN_Shipboard_Aviation.md section 41 - the FULL ROUND TRIP. \u26d4 THIS SCENARIO IS CURRENTLY RED ON PURPOSE: it pins CE-14029. The launch half and the RETURN half pass (it leaves, flies 3 km out, and comes back OVER her - so the saved HomeRunway finds her); the LANDING does not happen - it holds above 100 m and never descends. The probe rows are kept because they ARE the finding.",
+ "runFor": 600,
+ "golden": false,
+ "do": [
+  {
+   "name": "it is launched",
+   "at": 5,
+   "order": {
+    "who": "Jet",
+    "kind": "behavior",
+    "behavior": "AirPlatformMove",
+    "params": {
+     "target": [
+      5200.0,
+      220.0,
+      600.0
+     ],
+     "speed": 180,
+     "arrivalRadius": 50
+    }
+   }
+  },
+  {
+   "name": "it is sent home - and home is HER",
+   "at": 90,
+   "order": {
+    "who": "Jet",
+    "kind": "behavior",
+    "behavior": "ReturnToBase",
+    "params": {}
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) it is back aboard the carrier at the end",
+   "on": "aboard",
+   "who": "Jet",
+   "of": "Carrier",
+   "how": "standing",
+   "atEnd": true
+  },
+  {
+   "name": "(F2) it is on one of her DECLARED spots, measured IN HER FRAME",
+   "on": "near",
+   "in": "Carrier",
+   "who": "Jet",
+   "point": [
+    -65.0,
+    26.0,
+    19.54
+   ],
+   "within": 60.0,
+   "dz": 4.0,
+   "atEnd": true
+  },
+  {
+   "name": "(F3) its model has put it down",
+   "on": "field",
+   "who": "Jet",
+   "path": "FlightState.Airborne",
+   "op": "==",
+   "value": 0,
+   "atEnd": true
+  },
+  {
+   "name": "(R1) it NEVER touches the water - neither off her bow nor coming home",
+   "never": {
+    "on": "field",
+    "who": "Jet",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 1.0
+   }
+  },
+  {
+   "name": "PROBE it really left - it was 3 km east at some point",
+   "on": "field",
+   "who": "Jet",
+   "path": "SimTransform.Position.0",
+   "op": ">",
+   "value": 3000.0,
+   "after": 30
+  },
+  {
+   "name": "PROBE X<2000 (it came BACK west toward her)",
+   "on": "field",
+   "who": "Jet",
+   "path": "SimTransform.Position.0",
+   "op": "<",
+   "value": 2000.0,
+   "atEnd": true
+  },
+  {
+   "name": "PROBE X<1500 (it is over her)",
+   "on": "field",
+   "who": "Jet",
+   "path": "SimTransform.Position.0",
+   "op": "<",
+   "value": 1500.0,
+   "atEnd": true
+  },
+  {
+   "name": "PROBE Z<100 (it has descended to the circuit)",
+   "on": "field",
+   "who": "Jet",
+   "path": "SimTransform.Position.2",
+   "op": "<",
+   "value": 100.0,
+   "atEnd": true
+  },
+  {
+   "name": "PROBE Z>10 (ON HER DECK at 19.54, not in the sea at 0 - the old Z<30 could not tell them apart)",
+   "on": "field",
+   "who": "Jet",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 10.0,
+   "atEnd": true
+  }
+ ]
+}
