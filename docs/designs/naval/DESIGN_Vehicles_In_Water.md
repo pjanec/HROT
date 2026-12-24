@@ -547,3 +547,13 @@ Rails `PathfindingSolverSystemTests.CE3848_*` (2, red-proved ×5).
 
 📐 The Patriot truck's radius is 21.6 m (wheelbase 9.12 m, steer 0.4 rad). Rails `PathfindingSolverBackendSelectionTests.CE3850_*`, `VehicleFordingStepTests.CE3850_*` (red-proved ×3). `vf-convoy-takes-bridge` ✅ (all three across in 148 s).
 
+### 13f. A-1 as built (`CE-3856`, `2026-12-24`) — the AAV7A1
+
+| piece | as built |
+|---|---|
+| the type | `TkbEntityTypes.Amphibian_AAV7A1` = **143**; `TerrainMobility.Amphibious` → `LocomotionClass.Amphibious` + `Tracks`, `WaterSpeedMps` 3.6, the class's float depth 1.1; `VehicleClass.Tank` kinematics; DIS 1.1.225.2.4.1 (the AFV body family); the Bradley's model and icon stand in (⏳ its own); unarmed (⏳ its crewed Mk19 / M2 station). ⚠ **12 seats, not 21** — the passenger list and its wire topic carry at most 12 (a spawn refused 21) |
+| VW-10 | `MotionModelTable.Model(Amphibious)` = null — CarKinematics moves it |
+| VW-11a | `Locomotions.HasTracks(view, e)` — class Tracked or `Locomotion.Tracks`; the sites that meant running gear call it (`NavLayerSelection` tracked mask, `CarKinematicsSystem` woods cap, `SoundEmissionSystem`, `FrameContacts`, `ContactBreach`, `StochasticUnitFill`, `SoundSources.MovingDefault`); the drive and follow-camera schemes take `Amphibious`; `DirectorDrafts` / `PlayableBirth` already did |
+
+Rails `NedTkbBuilderCombatTests.CE3856_*`, `AmphibianTests` (a 2.5 m reach crossed in ONE query by band 7, a tank cannot — ordered or not; tracks a fact).
+
