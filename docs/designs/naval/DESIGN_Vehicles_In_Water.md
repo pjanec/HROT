@@ -505,3 +505,23 @@ is now `WaterBed.Stream` (terrain's constant). ⚠ The coast vehicle bake took 1
 | ⭐ hot path / parallel | `CellAt` reads `world.Prisms` in place (obstacles skipped there) — 📐 0 B over 30 steady fording frames; `ShoreBand` / `WaterBodies` are built when the system picks the terrain up (serial), never lazily in the parallel step. ⚠ 📌 found on the way: a `ConditionalWeakTable.GetValue(key, _ => … captured …)` in a method allocates its closure on EVERY call, hit or miss — the miss paths now live in their own methods |
 
 Rails `VehicleFordingStepTests` (4, red-proved ×5). ⏳ Not in V-4: PathRequests ④ (a vehicle IN water asks a water-aware plan) and MaySwimOf ③ — the rest of V-3.
+
+### 13c. The rest of V-3 as built (`CE-3848`, `2026-12-24`) — the vehicle's permission, and what "in the water" means
+
+| rule | as built |
+|---|---|
+| ③ a goal IN the water | `MoveToExecutor.MaySwimOf(world, entity, p)`: opens the water for a person and a floater (`Amphibious`) only — a vehicle's goal in the river is NOT an order (VW-5). A body with no class keeps the old rule |
+| ④ in the water now | `PathRequests.InTheWaterNow` grows a vehicle arm: `Locomotions.IsVehicle`, on the bed (≤ 0.5 m over the ground) and **`WaterCells.IsWetAt`** under it ⇒ `MaySwim` 1 |
+| ⭐ ONE wet rule | `WaterCells.IsWetAt(world, p, z)` — a WATER cell (⛔ never a rim: the dry top of a carved bank) whose surface is over the body. The step (§13b) and ④ share it. 📌 found by `vf-convoy-takes-bridge`: ④ read any cell of the bake, so a truck on a rim cell at a bridge's foot "was in the water", planned a ford and drove in |
+| ⭐ the water MARK | `PathfindingSolverSystem.WaterLegs` marks a leg Water only where it runs no higher than the level + `WaterLegClearanceM` (0.5 m) — ⛔ SUPERSEDED: the 2-D mark (any point in the polygon). 📌 the bridge's deck leg was marked, and a truck drifting off the bridge's foot took it as a ford order. A swimmer's surface path is still marked |
+| ⭐ the polygon rule (CE-4695) for vehicles | a vehicle passes it only on a Water-marked leg (as a person on a ford); the cell-less exception (§13b) is for BROOKS only — ⛔ SUPERSEDED "any carved body": a river's dry rim keeps the rule |
+
+Rails `PathfindingSolverSystemTests.CE3848_*` (2, red-proved ×5).
+
+| scenario (§10) | verdict |
+|---|---|
+| `vf-truck-ford-ordered` (`scenarios/demos/vehicles-in-water/`) | ✅ across the ford in ~17 s (the estuary is ~950 m) |
+| `vf-hmmwv-too-deep` | ✅ round by the ford in ~113 s, never into the deep reach |
+| `vf-convoy-takes-bridge` | ⚠ R1 (realism: no truck fords unordered) ✅ · F1 (outcome) ❌ — ⚠ **pre-existing, `CE-3850`**: the same red at the pre-V-4 base (`7634a88398`, clean worktree); traced: a truck at 6 m/s overshoots the 90° corner at the bridge's end by ~30 m and stalls on dry ground, never on the deck |
+
+⏳ The `land is water … deeper` cue (§10 ⚠) is not in the grammar yet — the rows use `land is water for` and position fields. ⏳ `vf-tank-brook-car-round` (coast's brook, CE-5105) and `vf-road-ford` not built.
