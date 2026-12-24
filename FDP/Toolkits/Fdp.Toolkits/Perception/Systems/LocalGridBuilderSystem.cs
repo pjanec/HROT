@@ -110,7 +110,7 @@ namespace Fdp.Toolkit.Perception.Systems
         {
             _grid = grid;
             _terrainSource = terrainSource;
-            _defaultGeometry = new GridGeometry(grid.OriginX, grid.OriginY, grid.CellSize);
+            _defaultGeometry = new GridGeometry(grid.OriginX, grid.OriginY, grid.CellSize, grid.Width, grid.Height);
             _prevPositions = new Dictionary<Entity, Vector2>();
             _liveByIndex   = new Dictionary<int, Entity>();
         }
@@ -137,8 +137,8 @@ namespace Fdp.Toolkit.Perception.Systems
                     //    geometry) and invalidates every remembered position, which was hashed with the old geometry.
                     _fittedTo = world;
                     var g = SpatialGridFit.For(new System.Numerics.Vector2(_defaultGeometry.OriginX, _defaultGeometry.OriginY),
-                        _grid.Width, _grid.Height, _defaultGeometry.CellSize, world);
-                    _grid.Rebase(g.OriginX, g.OriginY, g.CellSize);
+                        _defaultGeometry.Width, _defaultGeometry.Height, _defaultGeometry.CellSize, world, _grid.MaxWidth, _grid.MaxHeight);
+                    _grid.Rebase(g.OriginX, g.OriginY, g.CellSize, g.Width, g.Height);
                     _warned.Clear();   // ⭐ CE-2194 — a new fit: warn afresh about whoever is still outside it
                     refit = true;
                 }

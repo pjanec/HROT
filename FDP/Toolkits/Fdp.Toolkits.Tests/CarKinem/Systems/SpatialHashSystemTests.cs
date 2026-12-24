@@ -117,7 +117,8 @@ namespace CarKinem.Tests.Systems
             sys.Execute(repo, 0.016f);
             Assert.Equal(1, Hits());
             Assert.Equal(dflt.OriginX, sys.Geometry.OriginX);          // only the side the terrain leaves moved
-            Assert.True(sys.Geometry.CellSize > dflt.CellSize);
+            Assert.Equal(dflt.CellSize, sys.Geometry.CellSize);       // ⭐ CE-5099 — more cells, not coarser ones
+            Assert.True(sys.Geometry.Width > dflt.Width);
             repo.Dispose();
         }
 

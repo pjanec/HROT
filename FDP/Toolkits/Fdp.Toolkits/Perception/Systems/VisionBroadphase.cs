@@ -53,6 +53,9 @@ namespace Fdp.Toolkit.Perception.Systems
         /// <summary>The row-major sort key of a coarse cell: y in the high word, x biased so a signed x sorts as unsigned.</summary>
         private static long RowKey(int x, int y) => ((long)y << 32) | (uint)(x ^ int.MinValue);
 
+        // ⭐ CE-5099 — the fine grid's occupied cells, row-major (grown, never shrunk)
+        private int[] _fineCells = new int[64];
+
         /// <summary>⭐ CE-3146 — how many <see cref="Rebuild"/>s have seen a malformed chain; rate-limits the warning.</summary>
         private int _malformedRebuilds;
 
@@ -166,7 +169,7 @@ namespace Fdp.Toolkit.Perception.Systems
             return _passed;
         }
 
-        /// <summary>Walks the fine grid's cells once and buckets every entry that can be SEEN — alive, with an
+        /// <summary>Walks the fine grid's OCCUPIED cells once (row-major, ⭐ CE-5099 — never the whole grid) and buckets every entry that can be SEEN — alive, with an
         /// <see cref="EntityInfo"/> — by coarse cell, with its force read once (not once per observer).</summary>
         public void Rebuild(ISimulationView view, SpatialHashGrid grid)
         {
@@ -175,7 +178,9 @@ namespace Fdp.Toolkit.Perception.Systems
             _rowCount = 0;
             if (!grid.GridHead.IsCreated) return;
 
-            int cells = grid.Width * grid.Height;
+            int touched = grid.TouchedCount;
+            if (_fineCells.Length < touched) _fineCells = new int[Math.Max(_fineCells.Length * 2, touched)];
+            int cells = grid.CopyOccupiedCells(_fineCells);
 
             // ⭐⭐⭐ CE-3146 — THE CHAIN GUARD. 🔴 This walk follows the perception grid's INTRUSIVE linked list and
             //   terminates ONLY when that list does: a cycle (`GridNext[i] == i`, or any loop) spins here forever, and
@@ -202,8 +207,9 @@ namespace Fdp.Toolkit.Perception.Systems
             int walkedTotal = 0;
 
             // ⭐ the outer condition is what makes the GLOBAL bound actually stop the walk, not just this cell's.
-            for (int c = 0; c < cells && walkedTotal <= slotCapacity; c++)
+            for (int k = 0; k < cells && walkedTotal <= slotCapacity; k++)
             {
+                int c = _fineCells[k];
                 int steps = 0;
                 for (int head = grid.GridHead[c]; head >= 0; head = grid.GridNext[head])
                 {

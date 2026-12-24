@@ -23,7 +23,7 @@ namespace CarKinem.Systems
     public class SpatialHashSystem : IEcsModuleSystem
     {
         /// <summary>The grid's current placement — a rail reads it; consumers read <c>SpatialGridData</c>.</summary>
-        public GridGeometry Geometry => new(_grid.OriginX, _grid.OriginY, _grid.CellSize);
+        public GridGeometry Geometry => new(_grid.OriginX, _grid.OriginY, _grid.CellSize, _grid.Width, _grid.Height);
 
         [Fdp.Core.WorldDerived("grid cleared and refilled from world every frame")]
         private SpatialHashGrid _grid;
@@ -64,7 +64,8 @@ namespace CarKinem.Systems
                 SpatialHashConstants.MaxEntities,
                 Allocator.Persistent,
                 originX: SpatialHashConstants.OriginX,
-                originY: SpatialHashConstants.OriginY);
+                originY: SpatialHashConstants.OriginY,
+                maxSide: SpatialHashConstants.MaxGridSide);   // ⭐ CE-5099 — allocated once; a terrain only sizes the used part
         }
 
         public void Execute(ISimulationView view, float deltaTime)
@@ -83,8 +84,9 @@ namespace CarKinem.Systems
                 _fittedTo = world;
                 var g = SpatialGridFit.For(
                     new Vector2(SpatialHashConstants.OriginX, SpatialHashConstants.OriginY),
-                    SpatialHashConstants.GridWidth, SpatialHashConstants.GridHeight, SpatialHashConstants.CellSizeMeters, world);
-                _grid.Rebase(g.OriginX, g.OriginY, g.CellSize);
+                    SpatialHashConstants.GridWidth, SpatialHashConstants.GridHeight, SpatialHashConstants.CellSizeMeters, world,
+                    _grid.MaxWidth, _grid.MaxHeight);
+                _grid.Rebase(g.OriginX, g.OriginY, g.CellSize, g.Width, g.Height);
                 _warned.Clear();   // ⭐ CE-2193 — a new fit: warn afresh about whoever is still outside it
             }
 
