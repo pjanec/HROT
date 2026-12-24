@@ -19,7 +19,7 @@
  "FDP/Engine/Fdp.Core.Tests/FlightRecorderSchemaTests.cs": 6,
  "FDP/Engine/Fdp.Core.Tests/FlightRecorderTests.cs": 3,
  "FDP/Engine/Fdp.Core.Tests/Integration/SyncIntegrationTests.cs": 1,
- "FDP/Engine/Fdp.Core.Tests/LifeCycleSchemaTests.cs": 4,
+ "FDP/Engine/Fdp.Core.Tests/LifeCycleSchemaTests.cs": 1,
  "FDP/Engine/Fdp.Core.Tests/ManagedComponentPlaybackTests.cs": 2,
  "FDP/Engine/Fdp.Core.Tests/ManagedComponentTests.cs": 2,
  "FDP/Engine/Fdp.Core.Tests/ManagedMutationCheckTests.cs": 2,
