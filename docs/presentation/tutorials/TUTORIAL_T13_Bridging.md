@@ -62,3 +62,5 @@ Saved from the editor (*Save Scenario As* `tutorials/tut-13-bridging`), copied i
 | (R1) nobody wades the river | ⭐ realism | ⛔ 351.5 s — Squad 2's men wait inside the river's edge ([CE-6614](../../blueprints/Blueprint_Issues_Tracker.md), asked) |
 
 ⏳ **The floating-bridge half** (outline: engineers build a floating bridge; a column crosses) is not walked: its model `bl-floating-bridge` is RED at the start (6 / 7 — Tank 2 never reaches the far bank; 7 / 7 at CE-4693's close) — a regression to chase before that half is built.
+
+⭐ **`2026-12-24` — `tut-13-bridging` PASS 6/6.** R1's real cause was CE-6617 (a wedge slot beside the deck lay in the river and the man waded to it — the march now files him on the lead's trail), not CE-6614's cell size (retracted); R1 is split per squad (men only — the squad unit's marker matched the old pattern).
