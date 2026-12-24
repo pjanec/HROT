@@ -1031,3 +1031,121 @@ want anyway.
 60 m on she names nothing, and a handle to open country is left untouched rather than snapping to the nearest strip. 🔴 **Red-proved:** the
 write-back removed ⇒ **1 failed / 0 passed**. ✅ **525 / 525** brain suites (`ReturnToBaseTests`, `RunwayClaimsTests`, `SquadManeuverTests`),
 **154 / 154** mine.
+
+## 28. DESIGN — CE-14024 (a frame-relative runway handle) + CE-14013 (deck spotting) *(`2026-12-24`, aero; user approved both)*
+
+`build-state: READY-TO-BUILD`
+
+### 28.1 INVENTORY
+
+| query | result |
+|---|---|
+| `search_graph` `.*(ParkingSpot\|SpotClear\|DeckSpot\|Aboard\|CoverClaim\|HomeRunway).*` label `Class` | **20** — `Aboard`, `CoverClaim` (in 46), `HomeRunway` (in 24), `FindParkingSpots`, `ParkingSpotsGenerator`, `SpotClearTest`, `RestAboard`, `StowedAboard`, `MoveAboardExecutor`, the `EntityAboard` translators, `HomeRunwayOps`, `HomeRunwayDetailsView` |
+| grep `RunwayA` (production) | **7 files** — `AirfieldUse` (12), `ReturnToBaseBehavior` (10), `HomeRunwayOps` (3), `HomeRunway` (2), `RunwayClaims`, `CoverClaim`, `HomeRunwayDetailsView` |
+| ⭐ `ClaimUse.Parked` | **already declared** (`CoverClaim.cs:46`) and unused by aircraft — slice D's claim needs no new enum member |
+
+### 28.2 🔒 THE SPLIT IS FORCED BY AN EXISTING RULING, NOT BY TASTE
+
+📐 Measured, and it decides the whole design:
+
+| holder | policy | may it hold a frame ref? |
+|---|---|---|
+| `CoverClaim` | `[DataPolicy(NoScenario)]` (`:19`) | ✅ **yes** — the same policy `Aboard` has |
+| `ReturnToBaseState` | a brain blackboard, runtime only | ✅ **yes** |
+| `HomeRunway` | ⛔ **SAVED** — its own header: *"Unmanaged and SAVED (a scenario authors it)"* | ⛔ **NO** |
+
+🔒 **`Aboard`'s header says why, in the engine's own words:** *"NOT SAVED in a scenario … its frame link is a **NETWORK id, which a load
+reallocates (a saved link could name another entity)**."* ⇒ ⛔ **a saved `HomeRunway` may not carry an `EntityRef`.**
+
+⇒ ⭐⭐ **Each mechanism has a correct home, and today's re-anchor is not a stopgap everywhere:**
+
+| | the handle | how it stays true |
+|---|---|---|
+| **runtime** (`CoverClaim`, `ReturnToBaseState`) | **frame + local** — CE-14024 | exact; nothing rots, no tolerance |
+| **saved** (`HomeRunway`) | **world points** | resolved by `Matches` at use — which `HomeRunwayOps.cs:57` **already does** — and re-anchored (CE-14015) ⇒ ⭐ for THIS holder the re-anchor is the RIGHT mechanism, not a stopgap |
+
+⚠ **Neither `CoverClaim` nor `HomeRunway` is on the wire** (measured: no descriptor, no translator) ⇒ **no IDL change, no wire change.**
+
+### 28.3 The shape
+
+```mermaid
+classDiagram
+    class CoverClaim {
+        +Vector3 Hide
+        +Vector3 Peek
+        +ClaimUse Use
+        +Vector3 RunwayA
+        +Vector3 RunwayB
+        +EntityRef RunwayFrame "NEW CE-14024: null ashore"
+    }
+    note for CoverClaim "NoScenario, not on the wire.\nWith RunwayFrame set, RunwayA/B and Hide are FRAME-LOCAL."
+    class HomeRunway {
+        +Vector3 RunwayA
+        +Vector3 RunwayB
+    }
+    note for HomeRunway "SAVED: may NOT hold a frame ref\n(Aboard: a saved link reallocates).\nWorld points, resolved by Matches + ReAnchor."
+    class AirfieldUse {
+        +RunwayOf(world, plane, at, out a, out b) bool
+    }
+    note for AirfieldUse "THE ONE FUNNEL: returns WORLD points.\nPoses a framed claim; re-anchors a saved home."
+    class FramePose {
+        +TerrainRunway Runway
+        +FrameSpotDef[] Spots "NEW CE-14013"
+        +ToWorld(local) Vector3
+        +ToLocal(world) Vector3
+    }
+    AirfieldUse ..> CoverClaim : reads
+    AirfieldUse ..> HomeRunway : reads
+    AirfieldUse ..> FramePose : poses through
+    FramePose ..> CoverClaim : RunwayFrame names its entity
+```
+*What the picture shows that the prose hid: `RunwayOf` stays the ONE funnel and still hands out WORLD points, so **not one caller changes** — the two holders differ behind it, and only there.*
+
+### 28.4 CE-14013 — deck spotting
+
+⛔ CE-14021 left a deck with **no parking at all** (its generic pads would fall in the sea), so this is the only route to an aircraft parked on a
+carrier. ⭐ The deck **declares** its spots, as it already declares its strip (CE-14009):
+
+```json
+"runway": { "a": [-160,0], "b": [150,0], "width": 30,
+            "spots": [ {"at": [95,28], "yaw": 2.6}, … ] }
+```
+| | |
+|---|---|
+| parsed into `FrameRunwayDef.Spots` (local), posed on `FramePose` beside its `Runway` | the same lifecycle as the strip — one mechanism, not a second |
+| `ParkingSpotsGenerator` emits them for a framed runway (where CE-14021 made it emit none) | ⛔ never `TerrainRunway`'s pads with a smaller offset — §18.6's measurement stands |
+| claimed with `ClaimUse.Parked`, **already declared** | and its `Hide` is frame-local under CE-14024, so a claimed spot rides her |
+
+### 28.5 Slices
+
+| | |
+|---|---|
+| **1** | `CoverClaim.RunwayFrame` + the local convention; `RunwayClaims.On` compares frame then local; `AirfieldUse.RunwayOf` poses. Rail: a claim survives her sailing 60 m — **the case today's re-anchor provably cannot** (§27.2) |
+| **2** | `ReturnToBaseState` the same |
+| **3** | CE-14013: the template's spots, posed, emitted, claimed. Scenario: an aircraft parks on her deck and is still on its spot after she steams |
+
+## 29. AS-BUILT — CE-14024 slice 1 (the claim) *(`2026-12-24`, aero)*
+
+| | as built |
+|---|---|
+| `CoverClaim.RunwayFrame` | the ship, or null ashore. With it set, `RunwayA`/`RunwayB`/`Hide`/`Peek` are **frame-local** |
+| `Airfields.Resolve` · `PoseOf` | the one table lookup (shared with `ReAnchor`) and the frame's pose |
+| `RunwayClaims.WorldEnds` | poses a framed claim before it is judged — so `Holder`/`Holds` compare **today's** ends, and the named end rides her too |
+| `AirfieldUse` | writes the claim frame-local when the runway is framed; `RunwayOf` hands back **world**, so ⛔ **not one caller changed** |
+
+### 29.1 🔴 `EntityRef` was WRONG here, and a probe said so
+
+⛔ I first used `Fdp.Toolkit.Replication.EntityRef`, because `Aboard` does. 📐 The rail went red and an instrumented probe gave the reason:
+`EntityRef.Of(world, ship).Resolve(world)` **returns null** for a ship with no network id. ⇒ ⭐ **`EntityRef` is a NETWORK id; it exists so `Aboard`
+can cross the wire (`dtAboard`). `CoverClaim` is measured NOT replicated — no descriptor, no translator — so it buys nothing and costs the
+resolve.** ⭐ A plain `Entity` is correct here. ⚠ **Copying the nearest precedent without asking what it is FOR is the mistake**; the probe cost two
+minutes and the guess would have shipped a feature that silently never engaged.
+
+**Gates:** rail `RunwayClaimsTests.CE14024_AClaimOnACarriersDeck_SurvivesHerSailing` — a claim named while she lay at 5000 still holds her deck after
+she steams **60 m**, its named end rides her, and her OLD position is not a runway she holds. ⭐ **That is exactly what CE-14015's re-anchor provably
+cannot do** (§27.2). 🔴 **Red-proved:** the posing removed ⇒ **1 failed / 0 passed**. ✅ **526 / 526** brain, **136 / 136** mine.
+
+⚠ **Pre-existing, reported not fixed:** `design-digest.py --check` fails at the base commit too (233 documents with no STATUS header, 53 with no
+`INVENTORY`); ⭐ this design is in neither list.
+
+⏭ **Slice 2** (`ReturnToBaseState` the same) and **slice 3** (CE-14013 deck spotting) remain.

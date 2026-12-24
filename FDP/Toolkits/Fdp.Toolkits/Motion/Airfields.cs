@@ -142,6 +142,18 @@ namespace Fdp.Toolkit.Motion
         /// <returns>True when the pair named a runway of the live table (and <paramref name="a"/>/<paramref name="b"/> now hold its current ends).</returns>
         public static bool ReAnchor(EntityRepository world, ref Vector3 a, ref Vector3 b)
         {
+            if (!Resolve(world, a, b, out var r) || r is null) return false;
+            bool flipped = Vector2.DistanceSquared(new Vector2(r.A.X, r.A.Y), new Vector2(b.X, b.Y))
+                         < Vector2.DistanceSquared(new Vector2(r.A.X, r.A.Y), new Vector2(a.X, a.Y));
+            a = flipped ? r.B : r.A; b = flipped ? r.A : r.B;   // ⭐ keep the caller's order: its claim and its named end depend on it
+            return true;
+        }
+
+        /// <summary>⭐ <c>CE-14024</c> (§28) — the LIVE runway a world pair names, deck or field (within <see cref="TerrainRunway.MatchDistance"/>); its
+        /// <see cref="TerrainRunway.Frame"/> is the ship, null ashore. ⭐ The one table lookup, shared by <see cref="ReAnchor"/> and the claim.</summary>
+        public static bool Resolve(EntityRepository world, Vector3 a, Vector3 b, out TerrainRunway? runway)
+        {
+            runway = null;
             if (!world.HasSingletonManaged<TerrainWorld>()) return false;
             var terrain = world.GetSingletonManaged<TerrainWorld>();
             if (terrain is null) return false;
@@ -150,14 +162,23 @@ namespace Fdp.Toolkit.Motion
             if (table is null) return false;
             var p = new Vector2(a.X, a.Y); var q = new Vector2(b.X, b.Y);
             for (int i = 0; i < table.Count; i++)   // ⭐ R-2084: an index loop over a few runways, no LINQ, no allocation
-            {
-                var r = table[i];
-                if (!r.Matches(p, q)) continue;
-                bool flipped = Vector2.DistanceSquared(new Vector2(r.A.X, r.A.Y), q) < Vector2.DistanceSquared(new Vector2(r.A.X, r.A.Y), p);
-                a = flipped ? r.B : r.A; b = flipped ? r.A : r.B;   // ⭐ keep the caller's order: its claim and its named end depend on it
-                return true;
-            }
+                if (table[i].Matches(p, q)) { runway = table[i]; return true; }
             return false;
+        }
+
+        /// <summary>⭐ <c>CE-14024</c> (§28) — the pose of a frame entity, for turning a frame-local handle back into world. False when she is gone.</summary>
+        public static bool PoseOf(EntityRepository world, Entity frame, out Fdp.Toolkit.Terrain.FramePose pose)
+        {
+            pose = default;
+            if (frame.IsNull || !world.HasSingletonManaged<TerrainWorld>()) return false;
+            var terrain = world.GetSingletonManaged<TerrainWorld>();
+            if (terrain is null) return false;
+            var frames = Fdp.Toolkit.Terrain.DoorStates.Of(world, terrain).Frames;
+            if (frames is null) return false;
+            int i = frames.IndexOf(frame);
+            if (i < 0) return false;
+            pose = frames[i];
+            return true;
         }
 
         /// <summary>⭐ CE-13144 — the ONE length rules (§16c refusals), asked by the muscle and by the editor's warnings.</summary>
