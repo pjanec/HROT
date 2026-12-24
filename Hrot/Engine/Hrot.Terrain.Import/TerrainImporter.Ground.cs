@@ -201,7 +201,11 @@ public sealed partial class TerrainImporter
         }
         job.Stage("outer");
 
-        var sparse = new SparseGround(layout.RingM, outerFile, stores, steepFile);
+        // ⭐ CE-5098 (B7 ①) — the set's sea level is the outer sea's: the lowest of its sea bodies' (none ⇒ the outer has no sea)
+        float seaLevel = float.NaN;
+        foreach (var w in water)
+            if (w.Kind == Fdp.Toolkit.Terrain.WaterBed.Sea && float.IsFinite(w.Level)) seaLevel = float.IsNaN(seaLevel) ? w.Level : MathF.Min(seaLevel, w.Level);
+        var sparse = new SparseGround(layout.RingM, outerFile, stores, steepFile, seaLevel);
         var stored = Composed(job, sparse);
         // ⭐ D8 (R-5077) — a deck no inset holds is BUILT too: planned on the composed ground (a deck the insets' plans already laid covers this one's middle)
         if (job.Net is string net)

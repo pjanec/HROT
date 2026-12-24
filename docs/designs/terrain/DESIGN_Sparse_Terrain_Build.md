@@ -1184,3 +1184,25 @@ one sea over the whole map less the coast, the island and shoal inside it (CE-51
 
 ⇒ ⛔ **Do not load `sparse-sea-mini` in a scenario until B7 ② (boats' layers inside insets only) is built.** It is the measured case for that step.
 
+---
+
+**CE-5098 (B7 ①/②) as built `2026-12-24`** — the outer sea as water; the boats' layers on the insets only. Water PORTALS (CE-5102) are NOT built.
+
+| piece | as built |
+|---|---|
+| carried | the importer writes `hrot.outer.seaLevel` = the lowest level of the set's `sea` bodies (sparse sets only; importer revision 14); the parser puts it on `OuterGround.SeaLevel` |
+| the mask | `TerrainWater.Sea.cs`: a flood over the outer posts below the level from the outer's edge, once; a cell is sea when a corner is flooded; a point is sea when its cell is, the outer ground there is below the level, and it is outside every inset (§12: an inset's water is its polygons) |
+| readers | `At` returns polygons first, else one `sea` body — so `Contains` / `DepthAt` / `LevelAt` / `Any` / `Overlaps` and everything on them (surface and waves, naval bow check, `TerrainWaterGrid`, splashes, effects) see it unchanged. `TerrainWater.Of` caches per (outer, surfaces) |
+| fine ground | ⚠ deviation from "no change in the soup": the sea has no polygon, so the soup clips ground below the sea level in an inset's ring. A cell wholly inside one water polygon is now dropped without clipping (`Drowns`; fine gather 75 → 35 thread-s on `sparse-sea-mini`) |
+| boats' layers | `WaterTileTriangles.Regions` = the insets ⊕ ring that hold water; bounds and cells are clipped to them. Dense terrains: unchanged |
+| not drawn | ⏳ a mask-only outer sea has no drawn water surface (`sparse-sea-mini` still carries its polygon) |
+
+| `sparse-sea-mini`, 4 cores, measured | time |
+|---|---|
+| navmesh, cold (no cache) | 41 s: fine 16 s · Naval 7 s · Ship 9.5 s · outer 0.5 s · rest inputs/links |
+| import WITH navmesh prefill (was: not finished in 30 min) | 62 s |
+| load of that prefilled terrain | 13.6 s (4 583 of 5 548 tiles from the cache) |
+| water grid / world read | 2.7 s / 0.06 s |
+
+⇒ ⚠ the "loads in a few seconds" goal is **not met**: 14 s prefilled, 41 s cold.
+
