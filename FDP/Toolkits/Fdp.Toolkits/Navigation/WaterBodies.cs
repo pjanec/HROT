@@ -21,7 +21,9 @@ namespace Fdp.Toolkit.Navigation
         private readonly HashSet<TerrainSurface> _brooks = new(ReferenceEqualityComparer.Instance);
 
         /// <summary>The table of <paramref name="world"/>'s water (built on first ask, shared by every world with the same surfaces — ask at load / bake / the serial pre-pass).</summary>
-        public static WaterBodies Of(TerrainWorld world) => Cache.GetValue(world.Surfaces, _ => new WaterBodies(world));
+        public static WaterBodies Of(TerrainWorld world) => Cache.TryGetValue(world.Surfaces, out var hit) ? hit : Build(world);   // no closure on a hit (the capture lives in Build)
+
+        private static WaterBodies Build(TerrainWorld world) => Cache.GetValue(world.Surfaces, _ => new WaterBodies(world));
 
         /// <summary>Is <paramref name="body"/> a brook?</summary>
         public bool IsBrook(TerrainSurface? body) => body != null && _brooks.Contains(body);

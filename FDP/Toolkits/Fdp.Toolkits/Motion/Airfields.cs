@@ -282,6 +282,12 @@ namespace Fdp.Toolkit.Motion
             {
                 ref readonly var b = ref bodies[i];
                 if (b.E == self) continue;
+                // ⭐⭐⭐ CE-14029 (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §42) — A SHIP IS NOT AN OBSTACLE ON HER OWN FLIGHT DECK.
+                //   📐 Measured: her hull sits ON the strip (it runs down her centreline) and BELOW it, so the "too high to matter" test does not skip
+                //   her and RidesWith is false for an aircraft in the air ⇒ her deck read as permanently BUSY and a returning jet held overhead for
+                //   ever, AwaitingClearance. ⚠ The asymmetry that hid it: ON her deck the aircraft RIDES WITH her, so a TAKE-OFF cleared normally.
+                //   ⛔ Anything else aboard her — a parked aircraft — still makes her busy, which is the point of the test.
+                if (!r.Frame.IsNull && b.E == r.Frame) continue;
                 if (orLanding && b.Lands && (Near2(b.Threshold, r.A) || Near2(b.Threshold, r.B))) return true;
                 var p = new Vector2(b.At.X, b.At.Y); var l = r.ToLocal(p);
                 if (MathF.Abs(l.Y) > r.HalfWidth + b.Radius || l.X < MathF.Max(-b.Radius, fromAlong) || l.X > MathF.Min(r.Length + b.Radius, toAlong) || b.At.Z - r.HeightAt(p) > LowM) continue;

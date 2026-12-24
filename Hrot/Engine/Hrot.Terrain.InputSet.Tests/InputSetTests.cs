@@ -209,6 +209,7 @@ public sealed class InputSetTests : IDisposable
     [InlineData("cell", "differs from the layout's cellM")]
     [InlineData("posts", "layout outer: 9000 × 9000 posts is more than")]
     [InlineData("missing", "missing insets/farm/heights/heights.json")]
+    [InlineData("lattice", "is not on its own 1 m lattice")]
     public void ABrokenLayout_IsNamed(string how, string expected)
     {
         string dir = LandMini();
@@ -227,6 +228,7 @@ public sealed class InputSetTests : IDisposable
                 File.WriteAllText(json, node.ToJsonString());
                 break;
             case "missing": File.Delete(Path.Combine(dir, "insets/farm/heights/heights.json")); break;
+            case "lattice": Relayout(dir, l => Village(l, v => v with { MinX = v.MinX + 0.5 })); break;   // ⭐ unreal-ig v2: the IG grows an inset post by post
         }
         Assert.Contains(InputSetChecks.Check(dir), p => p.Contains(expected));
     }

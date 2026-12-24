@@ -1,4 +1,5 @@
 using System;
+using Fdp.Toolkit.Perception.Components;
 using System.Linq;
 using Fdp.Core;
 using Fdp.Toolkit.ReplayBrowser.Search;
@@ -51,8 +52,8 @@ public sealed class PredicateBuilderStateTests
         // Register a breakpoint with one condition
         var originalPred = new PropertyMatchDto
         {
-            ComponentType = typeof(StubPredicateBuilderComponent),
-            PropertyPath  = "Value",
+            ComponentType = typeof(ActiveSensorTracks),
+            PropertyPath  = "Count",
             Predicate     = new NumericPredicateDto { MinValue = 0, MaxValue = 10 },
         };
         var id = _manager.AddBreakpoint(originalPred, displayName: "original");
@@ -93,5 +94,5 @@ public sealed class PredicateBuilderStateTests
     }
 }
 
-[ComponentId(222)]
-file struct StubPredicateBuilderComponent { public int Value; }
+// ⭐ CE-16024 — the PRODUCTION ActiveSensorTracks (one int, Count), not a fixture. The watched
+// PropertyPath is a plain string in the test, so it moves with the field: "Value" -> "Count".

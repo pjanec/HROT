@@ -108,6 +108,7 @@ def main():
     if os.path.exists(umap): os.remove(umap)
     u_ = dict(frame["unreal"], r16=fwd(os.path.join(folder, frame["unreal"]["r16"])))
     if u_.get("band"): u_["band"] = dict(u_["band"], r16=fwd(os.path.join(folder, u_["band"]["r16"])))   # U-29: HROT's band, the second landscape
+    if u_.get("parts"): u_["parts"] = [dict(q, r16=fwd(os.path.join(folder, q["r16"]))) for q in u_["parts"]]   # U-29 v2: every other part of a sparse terrain
     job = {"terrain": name, "unreal": u_,
            "cover": fwd(os.path.join(folder, f"{name}.cover.png")), "trees": fwd(os.path.join(folder, f"{name}.trees.bin")),
            "mask": views["mask"], "views": views["views"], "level": level, "shots": fwd(a.shots),

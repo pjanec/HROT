@@ -494,30 +494,28 @@ namespace Fdp.Toolkit.Terrain
             private readonly TerrainWater _water;   // ⭐ CE-4695 — the ONE water index (it was a second copy of these bins)
 
             private readonly GroundSoil? _soil;
+            private readonly List<(Vector2 Min, Vector2 Max, IReadOnlyList<Vector2> Poly)> _waterPolys = new();   // ⭐ CE-6614
+            private Vector2[][] _waterTris = Array.Empty<Vector2[]>();                                             // ⭐ CE-3840 — each water triangle, CCW
+            private Vector2[] _waterTriMin = Array.Empty<Vector2>(), _waterTriMax = Array.Empty<Vector2>();
+            private List<int>?[]? _waterBins;                                                                      // bin → the triangles whose box touches it
+            [ThreadStatic] private static List<int>? _waterNear;                                                   // the per-call candidate list (bake time, one per thread)
+            private int[]? _waterStamp; private int _waterGen;
             private readonly BuriedVolume[] _volumes;   // ⭐ CE-3599 — the buried volumes (a short list: a cell asks by its box)
             private readonly Vector2[][][] _volumeTris;   // each volume's footprint triangulated, every triangle counter-clockwise
 
             public GroundBins(TerrainWorld world)
             {
-                // ⭐⭐ CE-6614 (R-4438) — a WATER area is one more volume this cuts the ground by, with NO floor and NO ceiling: the ground is cut at the
-                //   water's EDGE, not dropped by the cell whose centre is wet. Before, AddGroundCell dropped a whole cell whose CENTRE was under water
-                //   (water sat in _cutPolys), so with a height grid — whose cells ARE the ground's cells (CE-1034 H1, basic-desert 10 m) — a plain move
-                //   walked men up to half a cell INTO a river (tut-13 T13: a squad leader 1.9 m into the water, his squad waiting ~20 s) and lost up to
-                //   half a cell of dry far bank. ⛔ NO second mechanism (ruling 9): the cut is CE-3599's, water is simply a volume of unbounded height,
-                //   so SubtractBand removes exactly the wet part of each triangle and keeps the dry remainder.
-                // ⚠ These volumes are LOCAL to the mesh build and are NEVER added to world.Buried — a BuriedVolume there means "the earth does not count
-                //   here" (TerrainWorld.InEarth), which would read a river as air underground.
-                // 📐 Measured 2026-12-24: every shipped world has at most ONE water surface, so the linear scan in CutsCell costs ~1 comparison per cell
-                //   (the volumes stay "a short list"). If a world ever carries many, bin them as _cutPolys are binned (CE-4363) — not needed today.
-                var waters = new List<BuriedVolume>();
-                foreach (var s0 in world.Surfaces)
-                    if (s0.Type == TerrainSurfaceType.Water && s0.Polygon is { Length: >= 3 })
-                        waters.Add(BuriedVolume.Make((Vector2[])s0.Polygon.Clone(), NoFloorZ, NoCeilingZ, -1, "water", 0));
-                _volumes = new BuriedVolume[world.Buried.Count + waters.Count];
+                // ⭐⭐ CE-6614 (R-4438) — the ground is cut at the WATER'S EDGE, not dropped by the cell whose centre is wet. The CUT is CE-3599's one
+                //   mechanism (SubtractBand, with no floor and no ceiling so the whole wet part goes); ⭐⭐ the LOOKUP is binned, exactly as CE-4363 binned
+                //   the cut polygons — 📌 CE-3840: binning it per POLYGON is not enough. coast's sea is ONE ring of thousands of vertices whose box covers
+                //   half the map, so "does this cell meet the water" was true for every cell in that box and each one then subtracted the WHOLE ring:
+                //   the vehicle bake went 11.0 s → 167.6 s and the tile gather 15.6 s → 1 428 s (backend's V-0 probe). ⇒ the water's footprint TRIANGLES
+                //   are filed individually, and a cell subtracts only the few whose box it meets.
+                _volumes = new BuriedVolume[world.Buried.Count];
                 _volumeTris = new Vector2[_volumes.Length][][];
                 for (int i = 0; i < _volumes.Length; i++)
                 {
-                    _volumes[i] = i < world.Buried.Count ? world.Buried[i] : waters[i - world.Buried.Count];
+                    _volumes[i] = world.Buried[i];
                     var f = _volumes[i].Footprint; var idx = PolygonMath.Triangulate(f);
                     var tris = new Vector2[idx.Length / 3][];
                     for (int k = 0; k < tris.Length; k++)
@@ -532,7 +530,7 @@ namespace Fdp.Toolkit.Terrain
                     if (prism.Panel < 0 && !prism.DrawnByEntity && !Overhead(world, prism)) _cutPolys.Add((prism.Min, prism.Max, prism.Footprint));   // ⭐ CE-4656 — no hole under a self-drawn entity
                 foreach (var s in world.Surfaces)
                 {
-                    if (s.Type == TerrainSurfaceType.Water) { /* ⭐ CE-6614 — cut at its edge above, never dropped by the centre */ }
+                    if (s.Type == TerrainSurfaceType.Water) _waterPolys.Add((s.Min, s.Max, s.Polygon));   // ⭐ CE-6614 — CUT at its edge (binned below), ⛔ never dropped by the centre
                     else if (s.Type == TerrainSurfaceType.Forest) _forestPolys.Add((s.Min, s.Max, s.Polygon));
                     else if (s.Type == TerrainSurfaceType.Paved) _pavedPolys.Add((s.Min, s.Max, s.Polygon));
                 }
@@ -540,6 +538,7 @@ namespace Fdp.Toolkit.Terrain
                 foreach (var (a, b, _) in _cutPolys) { lo = Vector2.Min(lo, a); hi = Vector2.Max(hi, b); }
                 foreach (var (a, b, _) in _forestPolys) { lo = Vector2.Min(lo, a); hi = Vector2.Max(hi, b); }
                 foreach (var (a, b, _) in _pavedPolys) { lo = Vector2.Min(lo, a); hi = Vector2.Max(hi, b); }
+                foreach (var (a, b, _) in _waterPolys) { lo = Vector2.Min(lo, a); hi = Vector2.Max(hi, b); }   // ⭐ CE-6614 — water is no longer in _cutPolys, so its box must still size the grid
                 _min = lo;
                 _nx = Math.Max(1, (int)MathF.Ceiling((hi.X - lo.X) / Bin) + 1);
                 _ny = Math.Max(1, (int)MathF.Ceiling((hi.Y - lo.Y) / Bin) + 1);
@@ -547,6 +546,64 @@ namespace Fdp.Toolkit.Terrain
                 _forest = File(_forestPolys);
                 _paved = _pavedPolys.Count > 0 ? File(_pavedPolys) : null;
                 _water = TerrainWater.Of(world);
+                FileWaterTriangles();   // ⭐ CE-3840 — after the bin grid exists
+            }
+
+            /// <summary>
+            /// ⭐⭐ <c>CE-3840</c> — every water polygon's footprint triangulated ONCE and each triangle filed in the bins its own box touches, so a ground cell
+            /// subtracts only the handful of triangles near it. ⛔ Filing the POLYGON (as <see cref="File"/> does) is useless for a sea: one ring's box is the map.
+            /// </summary>
+            private void FileWaterTriangles()
+            {
+                if (_waterPolys.Count == 0) { _waterTris = Array.Empty<Vector2[]>(); _waterTriMin = Array.Empty<Vector2>(); _waterTriMax = Array.Empty<Vector2>(); return; }
+                var tris = new List<Vector2[]>(); var mins = new List<Vector2>(); var maxs = new List<Vector2>();
+                foreach (var (_, _, poly) in _waterPolys)
+                {
+                    if (poly.Count < 3) continue;
+                    var ring = new Vector2[poly.Count];
+                    for (int k = 0; k < ring.Length; k++) ring[k] = poly[k];
+                    var idx = PolygonMath.Triangulate(ring);
+                    for (int k = 0; k + 2 < idx.Length; k += 3)
+                    {
+                        var a = ring[idx[k]]; var b = ring[idx[k + 1]]; var c = ring[idx[k + 2]];
+                        var tri = ((b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X)) >= 0f ? new[] { a, b, c } : new[] { a, c, b };
+                        tris.Add(tri);
+                        mins.Add(Vector2.Min(a, Vector2.Min(b, c)));
+                        maxs.Add(Vector2.Max(a, Vector2.Max(b, c)));
+                    }
+                }
+                _waterTris = tris.ToArray(); _waterTriMin = mins.ToArray(); _waterTriMax = maxs.ToArray();
+                _waterBins = new List<int>?[_nx * _ny];
+                for (int i = 0; i < _waterTris.Length; i++)
+                {
+                    int cx0 = Col(_waterTriMin[i].X), cx1 = Col(_waterTriMax[i].X), ry0 = Row(_waterTriMin[i].Y), ry1 = Row(_waterTriMax[i].Y);
+                    for (int y = ry0; y <= ry1; y++)
+                        for (int x = cx0; x <= cx1; x++)
+                            (_waterBins[y * _nx + x] ??= new List<int>()).Add(i);
+                }
+            }
+
+            /// <summary>⭐ CE-3840 — the water triangles whose box meets (x0,y0)-(x1,y1), gathered from the bins (each at most once). Returns the count written into <paramref name="into"/>.</summary>
+            private int WaterTrianglesNear(float x0, float y0, float x1, float y1, List<int> into)
+            {
+                into.Clear();
+                if (_waterBins == null) return 0;
+                int cx0 = Col(x0), cx1 = Col(x1), ry0 = Row(y0), ry1 = Row(y1);
+                _waterStamp ??= new int[_waterTris.Length];
+                unchecked { _waterGen++; }
+                for (int y = ry0; y <= ry1; y++)
+                    for (int x = cx0; x <= cx1; x++)
+                    {
+                        var bin = _waterBins[y * _nx + x];
+                        if (bin == null) continue;
+                        foreach (int i in bin)
+                        {
+                            if (_waterStamp[i] == _waterGen) continue;
+                            _waterStamp[i] = _waterGen;
+                            if (x1 > _waterTriMin[i].X && x0 < _waterTriMax[i].X && y1 > _waterTriMin[i].Y && y0 < _waterTriMax[i].Y) into.Add(i);
+                        }
+                    }
+                return into.Count;
             }
 
             private List<int>?[] File(List<(Vector2 Min, Vector2 Max, IReadOnlyList<Vector2> Poly)> polys)
@@ -601,7 +658,8 @@ namespace Fdp.Toolkit.Terrain
             {
                 for (int i = 0; i < _volumes.Length; i++)
                     if (x1 > _volumes[i].Min.X && x0 < _volumes[i].Max.X && y1 > _volumes[i].Min.Y && y0 < _volumes[i].Max.Y) return true;
-                return false;
+                // ⭐ CE-6614 / CE-3840 — water, asked of the BINNED triangles: a cell far from the shore touches none, whatever the sea's box
+                return WaterTrianglesNear(x0, y0, x1, y1, _waterNear ??= new List<int>()) > 0;
             }
 
             /// <summary>
@@ -631,6 +689,30 @@ namespace Fdp.Toolkit.Terrain
                         next.AddRange(rest);
                     }
                     pieces = next;
+                }
+                // ⭐ CE-6614 / CE-3840 — then the WATER, with no floor and no ceiling so the whole wet part goes; only the triangles whose box meets this one
+                if (_waterTris.Length > 0)
+                {
+                    var box0 = new Vector2(float.MaxValue); var box1 = new Vector2(float.MinValue);
+                    foreach (var q in new[] { a, b, c }) { box0 = Vector2.Min(box0, new Vector2(q.X, q.Y)); box1 = Vector2.Max(box1, new Vector2(q.X, q.Y)); }
+                    var near = _waterNear ??= new List<int>();
+                    if (WaterTrianglesNear(box0.X, box0.Y, box1.X, box1.Y, near) > 0)
+                    {
+                        var next = new List<List<Vector3>>();
+                        foreach (var piece0 in pieces)
+                        {
+                            var rest = new List<List<Vector3>> { piece0 };
+                            foreach (int wi in near)
+                            {
+                                var after = new List<List<Vector3>>();
+                                foreach (var r in rest) SubtractBand(r, _waterTris[wi], NoFloorZ, NoCeilingZ, after);
+                                rest = after;
+                                if (rest.Count == 0) break;
+                            }
+                            next.AddRange(rest);
+                        }
+                        pieces = next;
+                    }
                 }
                 foreach (var raw in pieces)
                 {

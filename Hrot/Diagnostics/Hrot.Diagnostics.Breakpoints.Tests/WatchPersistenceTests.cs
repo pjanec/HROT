@@ -1,4 +1,5 @@
 using System;
+using Fdp.Toolkit.Combat.Components;
 using System.IO;
 using System.Linq;
 using Fdp.Core;
@@ -7,8 +8,7 @@ using Hrot.Diagnostics.Breakpoints;
 
 namespace Hrot.Diagnostics.Breakpoints.Tests;
 
-[ComponentId(231)]
-file struct WatchTestComponent { public int Value; }
+// ⭐ CE-16024 — the PRODUCTION Health (float Current / Max), not a fixture. "Value" -> "Current".
 
 [Collection("ComponentRegistry")]
 public sealed class WatchPersistenceTests
@@ -30,8 +30,8 @@ public sealed class WatchPersistenceTests
                 var id = mgr1.AddBreakpoint(
                     new PropertyMatchDto
                     {
-                        ComponentType = typeof(WatchTestComponent),
-                        PropertyPath  = "Value",
+                        ComponentType = typeof(Health),
+                        PropertyPath  = "Current",
                         Predicate     = new NumericPredicateDto { MinValue = i, MaxValue = i + 10 },
                     },
                     displayName: $"Watch{i}");
@@ -65,13 +65,13 @@ public sealed class WatchPersistenceTests
         var path = Path.Combine(Path.GetTempPath(), $"watches_drift_{Guid.NewGuid():N}.json");
         try
         {
-            // Arrange: save a watch pointing to WatchTestComponent.
+            // Arrange: save a watch pointing to Health.
             var (mgr1, _, _, _) = ManagerFactory.Create();
             var id = mgr1.AddBreakpoint(
                 new PropertyMatchDto
                 {
-                    ComponentType = typeof(WatchTestComponent),
-                    PropertyPath  = "Value",
+                    ComponentType = typeof(Health),
+                    PropertyPath  = "Current",
                     Predicate     = new NumericPredicateDto { MinValue = 0, MaxValue = 100 },
                 },
                 displayName: "DriftedWatch");

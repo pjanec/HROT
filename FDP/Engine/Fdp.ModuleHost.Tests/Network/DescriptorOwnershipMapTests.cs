@@ -7,8 +7,10 @@ namespace Fdp.ModuleHost.Tests.Network
 {
     public class DescriptorOwnershipMapTests
     {
-        [ComponentId(102)]
-        private struct TestPosition { }
+        // ⭐ CE-16024 — PRODUCTION components, not fixtures (SimTransform).
+        //   Nothing here reads a component NAME or asserts a literal id: the id is taken through
+        //   ComponentType<T>.ID / ComponentTypeRegistry.GetId, which is R-16000's own pattern and
+        //   works the same for a production type.
         // ⭐ CE-16024 — the PRODUCTION SimVelocity, not a fixture.
 
         [Fact]
@@ -18,14 +20,14 @@ namespace Fdp.ModuleHost.Tests.Network
             
             map.RegisterMapping(
                 descriptorTypeId: 1,
-                typeof(TestPosition),
+                typeof(SimTransform),
                 typeof(SimVelocity)
             );
             
             var components = map.GetComponentsForDescriptor(1);
             
             Assert.Equal(2, components.Length);
-            Assert.Contains(typeof(TestPosition), components);
+            Assert.Contains(typeof(SimTransform), components);
             Assert.Contains(typeof(SimVelocity), components);
         }
         
@@ -46,10 +48,10 @@ namespace Fdp.ModuleHost.Tests.Network
             
             map.RegisterMapping(
                 descriptorTypeId: 1,
-                typeof(TestPosition)
+                typeof(SimTransform)
             );
             
-            var descriptorId = map.GetDescriptorForComponent(typeof(TestPosition));
+            var descriptorId = map.GetDescriptorForComponent(typeof(SimTransform));
             
             Assert.Equal(1, descriptorId);
         }
@@ -59,7 +61,7 @@ namespace Fdp.ModuleHost.Tests.Network
         {
             var map = new DescriptorOwnershipMap();
             
-            var descriptorId = map.GetDescriptorForComponent(typeof(TestPosition));
+            var descriptorId = map.GetDescriptorForComponent(typeof(SimTransform));
             
             Assert.Equal(0, descriptorId);
         }
@@ -74,7 +76,7 @@ namespace Fdp.ModuleHost.Tests.Network
             
             var map = new DescriptorOwnershipMap();
             
-            map.RegisterMapping(1, typeof(TestPosition));
+            map.RegisterMapping(1, typeof(SimTransform));
             map.RegisterMapping(1, typeof(SimVelocity)); // Same ID
             
             var components = map.GetComponentsForDescriptor(1);

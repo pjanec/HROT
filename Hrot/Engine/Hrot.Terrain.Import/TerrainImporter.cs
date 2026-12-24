@@ -73,14 +73,11 @@ public sealed partial class TerrainImporter : ITerrainImporter
         var rep = new ImportReport { TerrainName = name };
         LastReport = rep;
         var sw = Stopwatch.StartNew();
-        void Stage(string s) { rep.StageSeconds[s] = sw.Elapsed.TotalSeconds; sw.Restart(); }
+        void Stage(string s) { rep.StageSeconds[s] = rep.StageSeconds.GetValueOrDefault(s) + sw.Elapsed.TotalSeconds; sw.Restart(); }   // a sparse import runs a stage per inset
 
         var set = InputSetReader.Open(setFolder);
         var problems = InputSetChecks.Check(setFolder);
         if (problems.Count > 0) throw new InvalidDataException("the input set has problems: " + string.Join("; ", problems.Take(8)));
-        // ⏳ CE-5095 (sparse terrain B4 step 3) — a set with a LAYOUT (insets + outer) is valid but not yet importable: say so, before any stage reads its missing heights/
-        if (set.Manifest.Layout != null)
-            throw new NotSupportedException($"the input set '{set.Manifest.Name}' has a sparse layout (insets + outer); importing one is sparse terrain B4 step 3 (CE-5095), not built yet");
         Stage("read");
         ct.ThrowIfCancellationRequested();
 
@@ -90,12 +87,15 @@ public sealed partial class TerrainImporter : ITerrainImporter
         try
         {
             var m = set.Manifest;
-            double swX = m.MinX, swY = m.MinY, width = m.MaxX - m.MinX, height = m.MaxY - m.MinY;
-            string heightsFile = name + TerrainHeightGrid.StoreSuffix;
+            // ⭐ CE-5095 — terrain-local = the south-west corner of the set's bounds; a sparse set's are its OUTER's
+            var layout = m.Layout;
+            double swX = layout?.Outer.MinX ?? m.MinX, swY = layout?.Outer.MinY ?? m.MinY;
+            double width = (layout?.Outer.MaxX ?? m.MaxX) - swX, height = (layout?.Outer.MaxY ?? m.MaxY) - swY;
 
-            // ⭐ CE-4403 (P-1, G-4) — the posts are resampled here and WRITTEN after the buildings: each house's pad is cut into them first
-            var (posts, postCols, postRows) = HeightStage.Resample(set, rep, ct, progress);
-            Stage("heights");
+            // ⭐ CE-4403 (P-1, G-4) — a dense set's posts are resampled here and WRITTEN after the buildings: each house's pad is cut into them first
+            //   (a sparse set's parts are resampled by its ground step)
+            PostGrid? densePosts = layout == null ? HeightStage.Resample(set, rep, ct, progress) : null;
+            if (densePosts != null) Stage("heights");
 
             // the net is copied UNCHANGED (D1) and placed by an anchor: terrain local = net − anchor, anchor = sumoAnchor + the corner (I-a)
             string? netFile = null, roadsFile = null;
@@ -116,55 +116,47 @@ public sealed partial class TerrainImporter : ITerrainImporter
             Stage("roads");
             ct.ThrowIfCancellationRequested();
 
-            var built = BuildingTemplateGenerator.Generate(set.ReadBuildings(), swX, swY, rep, ct);
+            var buildings = set.ReadBuildings();
+            if (layout != null)
+            {
+                // ⭐ CE-5095 (§12) — a sparse terrain keeps the buildings an inset holds WITH their pads; the rest become a built-up area later (G9)
+                int all = buildings.Count;
+                buildings = buildings.Where(b => layout.Insets.Any(i => Holds(i, b.Footprint))).ToList();
+                rep.BuildingsOutsideInsets = all - buildings.Count;
+            }
+            var built = BuildingTemplateGenerator.Generate(buildings, swX, swY, rep, ct);
             // ⭐ CE-11040 — the levelling is ~36 s on Stechovice (4 cores): each sub-step is its own stage and reports, so a load's stall check sees it move
             Stage("plans"); progress?.Report(new ImportProgress("levelling", 0.2));
-            // ⭐⭐ CE-4403 (P-1; 📄 DESIGN_Ground_Patches_And_Road_Blockage.md §4 G-2…G-4, R-4228) — every house stands on a PAD: the ground under it cut
-            //   down to its own base (the lowest ground under it — no house moves), a skirt blending it into the slope; then the store is written
-            // ⭐⭐ CE-4403 part 2 (G-21…G-24, D-3) — the roads level the ground under them FIRST; their posts are LOCKED for the pads
-            bool[]? roadLock = set.RoadsNet is string levelNet ? Corridors.Apply(posts, postCols, postRows, levelNet, ax, ay, built, rep) : null;
-            Stage("corridors"); progress?.Report(new ImportProgress("levelling", 0.4));
-            Pads.Apply(posts, postCols, postRows, built, rep, roadLock);
-            // ⭐ CE-5056 ④ — entrance steps on the FINAL ground (after the pads): a raised ground-floor door gets a ramp down to it
-            var finalGround = new TerrainHeightGrid(System.Numerics.Vector2.Zero, 1f, postCols, postRows, posts);
-            var entrances = EntranceSteps.For(built, (x, y) => finalGround.Sample((float)x, (float)y), rep);
-            // ⭐⭐ CE-5057 / CE-11063 (DESIGN_Terrain_OSM_Bridges §2) — BRIDGES: every bridged edge chain becomes one deck from bank to bank on the LEVELLED ground (the bank
-            //   roads' height at its ends, straight between); its parts go to the world, and the net's bridged lanes onto it (below)
-            var decks = set.RoadsNet is string bridgeNet
-                ? Bridges.Plan(Corridors.Read(bridgeNet, ax, ay).Edges, p => finalGround.Sample(p.X, p.Y))
-                : new List<Bridges.Deck>();
-            rep.Bridges = decks.Count;
-            // ⭐⭐ CE-11075 (DESIGN_Terrain_OSM_Bridges.md §8) — each deck's BRIDGE ROW (the overlay's shape): its structure label, the road segments and SUMO edges it carries, so the
-            //   closure step (BridgeClosureSystem) drops them from both nets when the deck collapses — as an authored bridge's
-            var bridgeRows = decks.Select(d => DeckRow(d, segmentsOfEdge)).ToList();
-            Stage("pads"); progress?.Report(new ImportProgress("levelling", 0.6));
-            // ⭐⭐ CE-13092 (NV-6, DESIGN_Water_And_Boats §3a) — the water BED carved into the final ground: each body's still level taken once (before the carve),
-            //   every post inside lowered to level − depth(distance to the shore); a road post (a ford) kept. After this the bed IS the ground.
+
+            // the water bodies, terrain-local (their beds are carved by the ground stages)
             var bodies = set.ReadAreas(InputSetLayout.Water).Select(a => new WorldWater(
                     a.Ring.Take(a.Ring.Count - 1).Select(p => (Math.Round(p.X - swX, 3), Math.Round(p.Y - swY, 3))).ToList(), a.Kind,
                     a.Level is double lv ? (float)lv : float.NaN, a.Depth is double dp ? (float)dp : float.NaN, a.Slope is double sl ? (float)sl : float.NaN)
                     { Bank = a.Bank is double bk ? (float)bk : float.NaN }).ToList();
-            // ⭐⭐ CE-5105 (§3c B-5) — a brook never crosses a road: the on-ground road corridors are cut out of every stream body (the culvert OSM rarely tags)
-            if (set.RoadsNet is string culvertNet) bodies = BrookCulverts.Cut(bodies, Corridors.Outlines(culvertNet, ax, ay), rep);
-            var water = WaterBedCarver.Carve(posts, postCols, postRows, bodies, roadLock, rep);
-            Stage("water"); progress?.Report(new ImportProgress("levelling", 0.7));
+
+            // ⭐⭐ THE GROUND: carved and its height store(s) written — one dense grid, or an inset each and the outer round them
+            var job = new GroundJob(set, name, tmp, swX, swY, width, height, set.RoadsNet, ax, ay, built, bodies, rep, Stage, progress, ct);
+            var ground = layout == null ? DenseGround(job, densePosts!) : SparseGroundOf(job, layout);
+            densePosts = null;
+            var (entrances, decks, water, stored) = (ground.Entrances, ground.Decks, ground.Water, ground.Stored);
+            rep.Bridges = decks.Count;
+            // ⭐⭐ CE-11075 (DESIGN_Terrain_OSM_Bridges.md §8) — each deck's BRIDGE ROW (the overlay's shape): its structure label, the road segments and SUMO edges it carries, so the
+            //   closure step (BridgeClosureSystem) drops them from both nets when the deck collapses — as an authored bridge's
+            var bridgeRows = decks.Select(d => DeckRow(d, segmentsOfEdge)).ToList();
             // ⭐⭐ CE-12038 (DESIGN_Terrain_OSM_Bridges §2) — each deck part's height ABOVE THE GROUND is measured on the ground as STORED (after the bed is carved):
             //   the world keeps ground + above, so a part measured before the carve sank by the bed's depth over the water (the deck sagged mid-river). The deck's own
-            //   line and heights (Plan, above) stay from the levelled ground — its ends are on the bank roads, which the carve never lowers.
-            var storedGround = new TerrainHeightGrid(System.Numerics.Vector2.Zero, 1f, postCols, postRows, posts);
+            //   line and heights (Plan) stay from the levelled ground — its ends are on the bank roads, which the carve never lowers.
             var bridgeParts = decks.Select(d => (d.Id, (IReadOnlyList<Fdp.Toolkit.Terrain.DeckGeometry.Part>)Fdp.Toolkit.Terrain.DeckGeometry.BuildAlong(
-                d.Line, d.Width, d.ZAt, p => storedGround.Sample(p.X, p.Y)))).ToList();
+                d.Line, d.Width, d.ZAt, p => stored(p.X, p.Y)))).ToList();
             // ⭐⭐ CE-5070 (DESIGN_Terrain_OSM_Bridges §9 P-4, P-7) — each deck's PIERS as DATA: the input set's exact piers (by where they stand) or count (by the deck's key),
             //   else the shared default by its length — on the stored ground, kept off the ground roads / rails and the houses under the deck
             var bridgePiers = decks.Count == 0 ? new List<(string, IReadOnlyList<Fdp.Toolkit.Terrain.DeckGeometry.Pier>)>()
-                : PierPlan.For(decks, set.ReadPiers(), swX, swY, (x, y) => storedGround.Sample(x, y),
+                : PierPlan.For(decks, set.ReadPiers(), swX, swY, stored,
                                set.RoadsNet is string pierNet ? Corridors.Read(pierNet, ax, ay).Edges : new List<Corridors.Edge>(), built, rep);
-            HeightStage.Write(posts, postCols, postRows, Path.Combine(tmp, heightsFile), rep);
             Stage("store"); progress?.Report(new ImportProgress("levelling", 0.8));
             // ⭐ G-25 / V-21 — the copied net re-elevated from the LEVELLED store (forced: netconvert's / the pipeline's old z overwritten; net − anchor = local)
             if (netFile != null)
             {
-                var levelled = new TerrainHeightGrid(System.Numerics.Vector2.Zero, 1f, postCols, postRows, posts);
                 // ⭐ CE-5057 (D-7) — a bridged edge's lanes (and a junction ON a bridge) take the deck's height, not the river bed's
                 var onDeck = new Dictionary<string, Func<double, double, double>>(StringComparer.Ordinal);
                 var junctionZ = new Dictionary<string, double>(StringComparer.Ordinal);
@@ -178,16 +170,17 @@ public sealed partial class TerrainImporter : ITerrainImporter
                     {
                         var p = new System.Numerics.Vector2((float)(x - ax), (float)(y - ay));
                         foreach (var d in list) if (d.Covers(p, out float z)) return z;
-                        return levelled.Sample(p.X, p.Y);
+                        return stored(p.X, p.Y);
                     };
                 foreach (var d in decks)
                     foreach (var j in d.InnerJunctions)
                         if (junctionAt != null && junctionAt.TryGetValue(j, out var at) && d.Covers(at, out float jz)) junctionZ[j] = jz;
-                var res = Hrot.Terrain.InputSet.NetElevation.Apply(Path.Combine(tmp, netFile), (x, y) => levelled.Sample((float)(x - ax), (float)(y - ay)), force: true,
+                var res = Hrot.Terrain.InputSet.NetElevation.Apply(Path.Combine(tmp, netFile), (x, y) => stored((float)(x - ax), (float)(y - ay)), force: true,
                                                                    edgeSurface: onDeck, junctionZ: junctionZ);
                 rep.NetPointsElevated = res.PointsAfter;
             }
-            posts = null!;
+            var (heightsFile, sparseGround) = (ground.HeightsFile, ground.Sparse);
+            ground = null!; stored = null!;   // the posts are on disk: not held through the vegetation and the navmesh
             progress?.Report(new ImportProgress("heights", 1));
             Stage("net");
             foreach (var b in built.Where(b => !b.Solid)) TerrainFolderWriter.WriteTemplate(tmp, b.TemplateName!, b.TemplateJson!);
@@ -203,14 +196,14 @@ public sealed partial class TerrainImporter : ITerrainImporter
                 wl.Kind == "fence" ? "fence" : "wall", WallMaterial(wl.Kind))).ToList();
             rep.Walls = walls.Count;
             // ⭐ CE-12020 — the authored earthworks, terrain-local (input − the south-west corner, as every other feature)
-            var ground = set.ReadGround().Select(g => g with { Points = g.Points.Select(p => (Math.Round(p.X - swX, 3), Math.Round(p.Y - swY, 3))).ToList() }).ToList();
-            rep.GroundFeatures = ground.Count;
+            var earthworks = set.ReadGround().Select(g => g with { Points = g.Points.Select(p => (Math.Round(p.X - swX, 3), Math.Round(p.Y - swY, 3))).ToList() }).ToList();
+            rep.GroundFeatures = earthworks.Count;
             progress?.Report(new ImportProgress("vegetation", 1));
             Stage("vegetation");
             ct.ThrowIfCancellationRequested();
 
             string worldFile = name + ".world.geojson";
-            TerrainFolderWriter.WriteWorld(Path.Combine(tmp, worldFile), Describe(set), width, height, heightsFile, water, veg.Woods, built, walls, veg.LoneTrees, entrances, bridgeParts, ground, bridgePiers);
+            TerrainFolderWriter.WriteWorld(Path.Combine(tmp, worldFile), Describe(set), width, height, heightsFile, water, veg.Woods, built, walls, veg.LoneTrees, entrances, bridgeParts, earthworks, bridgePiers, sparseGround);
             TerrainFolderWriter.WriteTerrainJson(Path.Combine(tmp, "terrain.json"), name, worldFile, m.Frame, swX, swY, netFile, ax, ay, roadsFile, Hrot.Terrain.InputSet.Manifest.Sha256(set.PathOf(InputSetLayout.Manifest)), Revision, bridgeRows);
             progress?.Report(new ImportProgress("write", 1));
             Stage("write");

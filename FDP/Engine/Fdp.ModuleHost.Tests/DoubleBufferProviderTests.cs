@@ -1,6 +1,7 @@
 using System;
 using Xunit;
 using Fdp.Core;
+using Fdp.Toolkit.Replication.Components;
 using Fdp.ModuleHost.Abstractions;
 using Fdp.ModuleHost.Providers;
 
@@ -8,11 +9,13 @@ namespace Fdp.ModuleHost.Tests
 {
     public class DoubleBufferProviderTests
     {
+        // ⭐ CE-16024 — PRODUCTION components, not fixtures (SimTransform / GhostStateTracker).
+        //   The transient one is GhostStateTracker, which production declares [DataPolicy(Transient)]:
+        //   the test needs a component that IS transient, and production HAS one — so this is not the
+        //   irreducible 'the attribute is the subject' case (design §4j).
 [EventId(4201)]
         public struct TestEvent { public int Value; }
 
-        [ComponentId(14)]
-        struct TestComponent { public int X; }
 
         [Fact]
         public void Constructor_CreatesReplica()
@@ -30,7 +33,7 @@ namespace Fdp.ModuleHost.Tests
         public void Update_SyncsReplicaFromLive()
         {
             using var live = new EntityRepository();
-            live.RegisterComponent<TestComponent>();
+            live.RegisterComponent<SimTransform>();
             
             var acc = new EventAccumulator();
             using var provider = new DoubleBufferProvider(live, acc);
@@ -39,19 +42,19 @@ namespace Fdp.ModuleHost.Tests
             // Ideally provider would have mechanism to sync schema, but SyncFrom usually copies data.
             // EntityRepository.SyncFrom requires target table to exist.
             var replica = (EntityRepository)provider.AcquireView();
-            replica.RegisterComponent<TestComponent>();
+            replica.RegisterComponent<SimTransform>();
 
             // Setup live data
             var e = live.CreateEntity();
-            live.AddComponent(e, new TestComponent { X = 42 });
+            live.AddComponent(e, new SimTransform { Position = new WorldPoint(42, 0f, 0f) });
             live.Tick(); // Advance tick
 
             // Act
             provider.Update();
 
             // Assert
-            var replicaC = replica.GetComponentRO<TestComponent>(e);
-            Assert.Equal(42, replicaC.X);
+            var replicaC = replica.GetComponentRO<SimTransform>(e);
+            Assert.Equal(42f, replicaC.Position.X);
             // GlobalVersion starts at 1. Tick() increments to 2. SyncFrom should copy it.
             Assert.Equal(2u, replica.GlobalVersion);
         }
@@ -121,35 +124,32 @@ namespace Fdp.ModuleHost.Tests
             Assert.Same(view, view2);
             Assert.True(view.Tick > 0); // Should be accessible and valid
         }
-        [ComponentId(15)]
-        [DataPolicy(DataPolicy.Transient)]
-        struct TransComp { public int Val; }
         
         [Fact]
         public void Update_ExcludesTransientComponents()
         {
              using var live = new EntityRepository();
-             live.RegisterComponent<TransComp>();
-             live.RegisterComponent<TestComponent>();
+             live.RegisterComponent<GhostStateTracker>();
+             live.RegisterComponent<SimTransform>();
              
              var acc = new EventAccumulator();
              // Default constructor = null mask = Auto Filter Transient
              using var provider = new DoubleBufferProvider(live, acc);
              
              var e = live.CreateEntity();
-             live.AddComponent(e, new TransComp { Val = 1 });
-             live.AddComponent(e, new TestComponent { X = 2 });
+             live.AddComponent(e, new GhostStateTracker { FirstSeenFrame = 1u });
+             live.AddComponent(e, new SimTransform { Position = new WorldPoint(2, 0f, 0f) });
              live.Tick();
              
              provider.Update();
              
              var replica = (EntityRepository)provider.AcquireView();
              
-             // TransComp should be missing
+             // GhostStateTracker should be missing
              // Note: SyncFrom automatically registers components on destination if missing
-             Assert.False(replica.HasComponent<TransComp>(e));
-             // TestComponent should be present
-             Assert.True(replica.HasComponent<TestComponent>(e));
+             Assert.False(replica.HasComponent<GhostStateTracker>(e));
+             // SimTransform should be present
+             Assert.True(replica.HasComponent<SimTransform>(e));
         }
     }
 }

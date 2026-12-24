@@ -16,7 +16,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-WHAT="${1:-all}"
+# ⭐⭐ CE-18023 (tutorial, 2026-12-24) — names may be given SPACE-separated as well as comma-separated.
+#   📌 Why: every tutorial gate in the docs is written `scenario-regression.sh a b c` (PLAN_Tutorials §1 and three handoffs),
+#   and with only "${1}" read that silently ran scenario `a` ALONE and reported "1 of 1 pass" — a green gate that tested a third
+#   of what it named. ⇒ accept both forms rather than correct four documents and hope (CLAUDE.md: make it right BY CONSTRUCTION).
+if [[ $# -gt 1 ]]; then WHAT="$(IFS=,; echo "$*")"; else WHAT="${1:-all}"; fi
 OUT="${OUT:-artifacts/scenario-regression/$(date -u +%Y%m%d-%H%M%S)}"
 RUNNER=Hrot/Runner/Hrot.ClusterRunner/bin/Debug/net8.0/Hrot.ClusterRunner.dll
 

@@ -141,3 +141,14 @@ earlier three.
 (wind over deck).
 **Open, unblocked, deliberately not started:** CE-14019 (a scenario run deletes a committed terrain preview), CE-14020 (above), CE-14022 (a staged template
 shadows an edited one) — all filed with their measurements.
+
+## `2026-12-24` — CE-14029: the overhead hold FIXED and proven; the approach still flies it into the sea
+
+✅ **Fixed and proven (§42):** a ship is not an obstacle on her own flight deck. `Airfields.Busy` skipped a body only if it was HIGH above the strip or RODE
+WITH the asker, and a carrier fails both on her own deck ⇒ her deck read as permanently BUSY and a returning jet held overhead for 500 s. The asymmetry that
+hid it: ON her deck the aircraft DOES ride with her, so TAKE-OFF cleared normally. Land runways untouched by construction; 165/165.
+🔴 **Still red (§43):** it now descends — but INTO THE SEA at t 219 s, never touching her deck. A sharpened probe (`Z > 10`) proved the end state is water;
+my earlier `Z < 30` could not tell her deck from the sea, so "descends to deck height" was my rail's looseness, not a fact.
+⛔ **My braking hypothesis was wrong and is REVERTED**: the arrestor-wire mirror of CE-14010 left the water contact at the SAME frame ⇒ it never reaches her
+deck to roll out. That rollout gap is real for later, recorded, but it is not this row.
+⭐ **Next: the trajectory**, not a third hypothesis — x/z over t 150–230 through the debug HTTP API, which an `atEnd` probe cannot give.

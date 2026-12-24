@@ -10,6 +10,10 @@ namespace Fdp.ModuleHost.Tests
 {
     public class SnapshotPoolTests
     {
+        // ⭐ CE-16024 — PRODUCTION components, not fixtures (SimTransform).
+        //   Nothing here reads a component NAME or asserts a literal id: the id is taken through
+        //   ComponentType<T>.ID / ComponentTypeRegistry.GetId, which is R-16000's own pattern and
+        //   works the same for a production type.
         [Fact]
         public void SnapshotPool_Get_ReturnsNewWhenEmpty()
         {
@@ -53,8 +57,6 @@ namespace Fdp.ModuleHost.Tests
             Assert.False(repo2.IsAlive(e1));
         }
 
-        [ComponentId(88)]
-        private struct TestPosition { public float X, Y; }
 
         [Fact]
         public void SnapshotPool_SchemaSetup_AppliedToNew()
@@ -62,12 +64,12 @@ namespace Fdp.ModuleHost.Tests
             bool setupCalled = false;
             var pool = new SnapshotPool(repo => {
                 setupCalled = true;
-                repo.RegisterComponent<TestPosition>();
+                repo.RegisterComponent<SimTransform>();
             });
             
             var repo = pool.Get();
             Assert.True(setupCalled);
-            // Verify component table exists by checking if we have component table for TestPosition
+            // Verify component table exists by checking if we have component table for SimTransform
             // Since HasComponentTable is generic and internal or not strictly public on EntityRepository in all versions, 
             // we can try to add a component which requires registration.
             // Or better, assume if registration failed, adding would fail or something.
@@ -79,7 +81,7 @@ namespace Fdp.ModuleHost.Tests
             // If I can't check table existence directly, I will assume the setup callback is the main thing to test.
             
             // However, the instructions sample code used: Assert.True(repo.HasComponentTable<Position>());
-            // Let's assume there might be such extension or I should use HasComponentChanged(typeof(TestPosition), 0) which checks dictionary.
+            // Let's assume there might be such extension or I should use HasComponentChanged(typeof(SimTransform), 0) which checks dictionary.
             // Or just check that I can add component without registering it again? 
             // RegisterComponent is idempotent so that's not a good check.
             
@@ -89,7 +91,7 @@ namespace Fdp.ModuleHost.Tests
             // I will implement a helper or just check `setupCalled`.
             
             // Let's check `view_file` output again around line 496: HasComponentChanged checks _componentTables.TryGetValue.
-            // So if I call HasComponentChanged(typeof(TestPosition), 0) it should return false (no changes) but NOT throw?
+            // So if I call HasComponentChanged(typeof(SimTransform), 0) it should return false (no changes) but NOT throw?
             // Wait, if table doesn't exist, it returns false.
             
             // The best way is probably to check if the table is in `_componentTables`. But that's private.
