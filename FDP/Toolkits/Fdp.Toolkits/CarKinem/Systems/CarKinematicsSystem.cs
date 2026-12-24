@@ -945,6 +945,7 @@ namespace CarKinem.Systems
             //   bent by avoidance, every step was held there and he stood at speed 3 for the rest of the run.
             Vector2? keptPlanar = null;
             if (person && dt > 0f && bent
+                && !(_aboard && repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(entity))   // ⭐ CE-3824 — the WORLD mesh is not the floor of a man aboard a moving building (the band's water and rim lie under a beached craft's deck); its walls are traced (CE-3607)
                 && repo.HasSingletonManaged<Fdp.Toolkit.Navigation.INavmeshProvider>())
             {
                 var navmesh = repo.GetSingletonManaged<Fdp.Toolkit.Navigation.INavmeshProvider>()!;
