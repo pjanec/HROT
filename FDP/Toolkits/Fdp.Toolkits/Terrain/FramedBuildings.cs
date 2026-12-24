@@ -245,6 +245,15 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>The template's pieces.</summary>
         public FramePieces Pieces;
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-14008</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §18.5) — the POSED runway of a frame whose layout declares one
+        /// (<see cref="FramePieces.Runway"/>, CE-14009); null for every other frame. ⭐ It lives HERE, in the per-view per-thread table, and NOT in
+        /// the shared <c>TerrainWorld.Runways</c>: those tables are <c>[ThreadStatic]</c>, so one shared mutable runway reposed from several of them
+        /// would be written by several threads at once. ⭐ Made once (while the table keeps this entity) and re-posed on every refill — i.e. exactly
+        /// when a pose changed, never per asker, so the hot path (<c>Airfields.Table</c>, read every frame per air body) allocates nothing.
+        /// </summary>
+        public TerrainRunway? Runway;
+
         /// <summary>The frame's heading (rad, counter-clockwise from the world's +X): where its +X points, level.</summary>
         public readonly float Yaw { get { var x = Vector3.Transform(Vector3.UnitX, Rotation); return MathF.Atan2(x.Y, x.X); } }
 
@@ -487,6 +496,30 @@ namespace Fdp.Toolkit.Terrain
             p.ArmourBottom = Fdp.Toolkit.Combat.ArmorModel.ArmourFor(platform, Fdp.Toolkit.Combat.Facing.Bottom, Fdp.Toolkit.Combat.Penetrator.Kinetic);
         }
 
+        /// <summary>⭐ <c>CE-14008</c> — this table's POSED framed runways (empty for every view with no flight deck in it); rebuilt in <see cref="Fill"/>.</summary>
+        private TerrainRunway[] _framed = Array.Empty<TerrainRunway>();
+        private int _framedCount;
+        private IReadOnlyList<TerrainRunway>? _combined, _combinedFor;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14008</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §21) — <paramref name="terrain"/>'s runways PLUS this view's
+        /// framed ones, posed where their ships are now.
+        /// <para>⭐ The common case — no flight deck in the view — returns <paramref name="terrain"/>'s own list UNCHANGED, so it costs nothing:
+        /// <c>Airfields.Table</c> is read inside the motion step, every frame per air body.</para>
+        /// <para>⭐ With a deck present, the combined list is built ONCE PER FILL and handed back to every asker after that (keyed on the terrain
+        /// list it was built from, which a world keeps for its life). ⛔ Never per call.</para>
+        /// </summary>
+        public IReadOnlyList<TerrainRunway> RunwaysWith(IReadOnlyList<TerrainRunway> terrain)
+        {
+            if (_framedCount == 0) return terrain;
+            if (_combined != null && ReferenceEquals(_combinedFor, terrain)) return _combined;
+            var list = new List<TerrainRunway>(terrain.Count + _framedCount);
+            for (int i = 0; i < terrain.Count; i++) list.Add(terrain[i]);
+            for (int i = 0; i < _framedCount; i++) list.Add(_framed[i]);
+            _combinedFor = terrain; _combined = list;
+            return list;
+        }
+
         private static FramePoses Fill(FramePoses table, EntityQuery query, ISimulationView view, TerrainAssets assets)
         {
             int n = 0;
@@ -504,6 +537,13 @@ namespace Fdp.Toolkit.Terrain
                 Quaternion q = tr.Rotation;
                 p.Rotation = q.LengthSquared() > 1e-12f ? Quaternion.Normalize(q) : Quaternion.Identity;   // an unset rotation is level
                 p.Inverse = Quaternion.Conjugate(p.Rotation);
+                // ⭐⭐ CE-14008 (§18.5) — the framed runway: made once while this slot keeps this entity, re-posed on every refill
+                if (pieces.Runway is { } def)
+                {
+                    if (p.Runway is not { } made || made.Frame != e) p.Runway = new TerrainRunway(def.Label, e, def.LocalA, def.LocalB, def.Width);
+                    p.Runway!.Repose(in p);
+                }
+                else p.Runway = null;
                 PoseRamp(ref p, view, e, ref table._moving);
                 PoseArmour(ref p, view, e);
                 if (pieces.Local.Doors.Count > 0 || pieces.Local.Panels.Count > 0) table._doored = true;
@@ -512,6 +552,15 @@ namespace Fdp.Toolkit.Terrain
             }
             for (int i = n; i < table.Count; i++) table._poses[i] = default;
             table.Count = n;
+            // ⭐ CE-14008 (§21) — this view's framed runways, gathered once per fill; the combined list is dropped so the next asker rebuilds it
+            int rc = 0;
+            for (int i = 0; i < n; i++) if (table._poses[i].Runway != null) rc++;
+            if (rc > table._framed.Length) table._framed = new TerrainRunway[rc];
+            int w = 0;
+            for (int i = 0; i < n; i++) if (table._poses[i].Runway is { } rw) table._framed[w++] = rw;
+            for (int i = w; i < table._framed.Length; i++) table._framed[i] = null!;
+            table._framedCount = w;
+            table._combined = null; table._combinedFor = null;
             return table;
         }
 

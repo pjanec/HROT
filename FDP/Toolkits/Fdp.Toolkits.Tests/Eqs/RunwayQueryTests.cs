@@ -40,6 +40,60 @@ namespace Fdp.Toolkit.Spatial.Tests.Eqs
             return c.Take(n).Where(x => x.EntityId != -1L).OrderByDescending(x => x.Score).Take(16).ToArray();
         }
 
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-14008</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §21, §3 SA-R5) — <c>FindRunways</c> ANSWERS A CARRIER'S DECK
+        /// WHILE SHE SAILS, with no change of its own: the generator, the usable test and the pair reader all take a <c>TerrainRunway</c> and keep
+        /// taking one. ⭐ Her strip comes from her layout (CE-14009), posed where she is now (§18.5/§20), and reaches the query through
+        /// <c>EqsRunway.Table</c> = the terrain's runways ∪ this view's framed ones (§21).
+        /// 🔴 Red-proof: <c>Table</c> put back to <c>world.Runways</c> ⇒ only the two land runways answer ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE14008_FindRunways_AnswersACarriersDeck_WhileSheSails()
+        {
+            using var repo = new EntityRepository();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<DoorState>();
+            repo.RegisterManagedComponent<TerrainObjectKey>();
+            repo.RegisterComponent<FramedBuilding>();
+            // ⚠ SourceFolder is what makes FrameAssets resolve the SOURCE TREE's assets/buildings. Without it the shared root is
+            //   ContentLayout.NasRoot — a STAGED copy a scenario run leaves behind, which shadows an edited template (CE-14022).
+            string terrainFolder = System.IO.Path.Combine(
+                Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range");
+            repo.SetSingletonManaged(new TerrainWorld { BoundsMin = new(-500, -500), BoundsMax = new(6000, 6000), Prisms = Array.Empty<TerrainPrism>(),
+                                                       Runways = new[] { One, Two }, SourceFolder = terrainFolder });
+
+            var ship = repo.CreateEntity();
+            repo.AddComponent(ship, new FramedBuilding { Template = new FixedString32("cvn65-flight-deck") });
+            repo.AddComponent(ship, new SimTransform { Position = new Vector3(5000f, 5000f, 0f), Rotation = Quaternion.Identity });
+
+            // the asker stands by the ship, far from both land runways
+            var table = EqsRunway.Table(repo);
+            Assert.Equal(3, table!.Count);   // ⭐ §21 — the two land runways PLUS her deck, from one accessor
+
+            var near = Ask(repo, FindRunways.Build(null!), new Vector3(5000f, 5000f, 20f), 2000f);
+            Assert.True(EqsRunway.TryReadPair(near, 0, out var a, out var b), $"her deck must come back as a PAIR; answer had {near.Length} results");
+            Assert.Equal(4840f, a.X, 0);                      // 5000 - 160
+            Assert.Equal(5150f, b.X, 0);                      // 5000 + 150
+            Assert.Equal(19.54f, a.Z, 1);                     // her flight deck
+            Assert.Equal(310f, Vector3.Distance(a, b), 0);    // the pair's distance IS her length
+
+            // ── she sails 600 m north; the answer follows her ────────────────────────────────────────
+            repo.Tick();
+            var st = repo.GetComponent<SimTransform>(ship);
+            st.Position = new Vector3(5000f, 5600f, 0f);
+            repo.SetComponent(ship, st);
+            var later = Ask(repo, FindRunways.Build(null!), new Vector3(5000f, 5600f, 20f), 2000f);
+            Assert.True(EqsRunway.TryReadPair(later, 0, out var a2, out _));
+            Assert.Equal(5600f, a2.Y, 0);
+            Assert.NotEqual(a.Y, a2.Y);
+
+            // ⛔ and the land runways are still there for an asker on land
+            var ashore = Ask(repo, FindRunways.Build(null!), new Vector3(100f, 0f, 0f), 2000f);
+            Assert.True(EqsRunway.TryReadPair(ashore, 0, out var la, out _));
+            Assert.Equal(One.A.X, la.X, 0);
+        }
+
         [Fact]
         public void TheTemplateIds_AreTheCanonicalOnes()
         {

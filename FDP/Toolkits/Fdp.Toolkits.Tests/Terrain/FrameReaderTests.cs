@@ -58,6 +58,66 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Null(FramePieces.Of(Assets(), "frame-platform").Runway);   // a plain template declares none
         }
 
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14008</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §18.5) — THE FRAMED RUNWAY IS POSED IN THE PER-VIEW TABLE: the
+        /// carrier's declared strip (CE-14009) becomes a real <c>TerrainRunway</c> whose thresholds are where she is NOW, re-posed on every refill.
+        /// ⭐ It lives in the table, not in the shared <c>TerrainWorld.Runways</c>, because those tables are <c>[ThreadStatic]</c> — one shared
+        /// mutable runway reposed from several of them would be written by several threads at once.
+        /// ⭐ And the SAME object is kept while the slot keeps the entity, so a refill costs no allocation on a path read every frame per air body.
+        /// 🔴 Red-proof: the <c>Repose</c> call dropped from <c>Fill</c> ⇒ the thresholds stay at the ship's first pose ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE14008_TheCarriersRunway_IsPosedInTheTable_AndFollowsHer()
+        {
+            var t = Flat();
+            using var repo = new EntityRepository();
+            repo.RegisterComponent<DoorState>();
+            repo.RegisterManagedComponent<TerrainObjectKey>();
+            repo.RegisterComponent<FramedBuilding>();
+            repo.RegisterComponent<SimTransform>();
+            repo.SetSingletonManaged(t);
+            var ship = repo.CreateEntity();
+            repo.AddComponent(ship, new FramedBuilding { Template = new FixedString32("cvn65-flight-deck") });
+            repo.AddComponent(ship, new SimTransform { Position = new Vector3(1000f, 500f, 0f), Rotation = Quaternion.Identity });
+
+            var poses = FramePoses.Of(repo, Assets());
+            Assert.Equal(1, poses.Count);
+            var r0 = poses[0].Runway;
+            Assert.NotNull(r0);
+            Assert.Equal(ship, r0!.Frame);
+            Assert.Equal(840f, r0.A.X, 1);                 // 1000 - 160
+            Assert.Equal(1150f, r0.B.X, 1);                // 1000 + 150
+            Assert.Equal(19.54f, r0.A.Z, 2);               // her deck
+            Assert.Equal(0f, r0.PadRun, 3);                // ⭐ CE-14021 — a strip only
+            Assert.Equal(0, r0.SpotsPerPad);
+
+            // ── she sails 400 m east and turns 90° to port; the table is refilled ──────────────────────
+            repo.Tick();
+            var st = repo.GetComponent<SimTransform>(ship);
+            st.Position = new Vector3(1400f, 500f, 0f);
+            st.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI / 2f);
+            repo.SetComponent(ship, st);
+            var again = FramePoses.Of(repo, Assets());
+            var r1 = again[0].Runway;
+            Assert.Same(r0, r1);                           // ⭐ the SAME object — a refill allocates no runway
+            Assert.Equal(1400f, r1!.A.X, 1);
+            Assert.Equal(340f, r1.A.Y, 1);                 // 500 - 160, her +X now points +Y
+            Assert.Equal(650f, r1.B.Y, 1);                 // 500 + 150
+            Assert.True(r1.OnStrip(new Vector2(1400f, 500f)), "her centreline");
+            Assert.False(r1.OnStrip(new Vector2(1000f, 500f)), "where she used to be");
+
+            // ⛔ a frame whose layout declares none has none
+            var plain = repo.CreateEntity();
+            repo.AddComponent(plain, new FramedBuilding { Template = new FixedString32("frame-platform") });
+            repo.AddComponent(plain, new SimTransform { Position = new Vector3(-300f, -300f, 0f), Rotation = Quaternion.Identity });
+            repo.Tick();
+            var three = FramePoses.Of(repo, Assets());
+            Assert.Equal(2, three.Count);
+            for (int i = 0; i < three.Count; i++)
+                if (three[i].Entity == plain) Assert.Null(three[i].Runway);
+        }
+
         private static TerrainAssets Assets() => TerrainAssets.ForFolder(Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "bt-range"));
 
         /// <summary>A flat 0 m world with no building (its template folder is bt-range's, so the shared templates resolve).</summary>
