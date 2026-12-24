@@ -204,3 +204,14 @@ DECK**, 59 m past her threshold, and **MIN z never below deck height**. ✅ 165/
 ⇒ **a scenario's pass/fail is not the only evidence: when a fix targets a measured quantity, measure THAT quantity.**
 ⛔ **Still open:** the regression breaks at t 225.5, AFTER the t 216.8 touchdown ⇒ it lands on her, then something puts it in the water. Suspect: the TAXI-IN
 to a parking spot on a 310 m deck. Next: sample PAST touchdown (the sampler currently stops at `air=0`).
+
+## `2026-12-24` — 🔴 CE-14029's remainder MEASURED: it lands on her, then TAXIS OFF HER PORT SIDE
+
+⭐ The live sampler failed three times on startup friction, so the question went to the regression's own `atEnd` probes — one run, no API.
+**End state:** x is INSIDE her 1090→1400 deck (not past her bow, not astern) · **y < 175** while her hull spans y 177.7→262.3 · z in the sea.
+⇒ **It lands on her deck, rolls out, and the TAXI-IN drives it off her PORT SIDE into the water** — the suspect §48.2 named, now measured. It fits every
+row: F3 (put down) passes, F1 (aboard her) fails, and the realism row breaks at t 225.5, nine seconds after the t 216.8 touchdown.
+⚠ **Suspect, not yet measured:** `TaxiIn` routes via the runway's lane (`HalfWidth + LaneOffset` = 32.5 m, still on her) but a land PAD reaches 65 m and a
+generic spot 45 m — both over her side. ⭐ Next is a **READ** of `TaxiIn`'s legs against a framed runway, not another run.
+⭐ Two lessons this row paid for twice: **when the instrument keeps failing, change the instrument**; and **probe the end state in three axes** — z alone said
+"in the water" and I guessed twice, x+y+z together said "alongside her, off the port side", which is the answer.

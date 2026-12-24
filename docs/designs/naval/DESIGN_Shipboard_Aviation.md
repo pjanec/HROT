@@ -1691,3 +1691,35 @@ after the rollout it taxis to a parking spot, and a land-sized taxi on a 310 m d
 📌 §43 reverted a change because the scenario verdict did not move. ⭐ Here the verdict **also** did not move, and the change was **right** — the
 trace showed it. ⇒ **a scenario's pass/fail is not the only evidence; when a fix targets a measured quantity, measure THAT quantity.** ⛔ Had I
 applied §43's rule mechanically I would have reverted a correct fix.
+
+## 49. 🔴 CE-14029, the REMAINDER MEASURED — it lands on her, then TAXIS OFF HER SIDE *(`2026-12-24`, aero)*
+
+⭐ **Measured with the tool that works.** The live sampler failed three times on startup friction, so the question went to the regression's own
+`atEnd` probes instead — one run, no API:
+
+| probe on the END state | |
+|---|---|
+| `x > 1400` (past her bow) | ⛔ no |
+| `x < 1090` (astern of her) | ⛔ no |
+| ⇒ **x is INSIDE her 1090 → 1400 deck** | ✅ it is alongside her, not beyond either end |
+| **`y < 175`** | ✅ **YES** — her hull spans **y 177.7 → 262.3**, so it is **off her PORT side** |
+| `z > 10` | ⛔ no — **it is in the sea** |
+
+⇒ 🔒 **It lands on her deck (§48), rolls out, and the TAXI-IN drives it off her port side into the water** — exactly the suspect §48.2 named, now a
+measurement rather than a guess. ⭐ It fits every row: `F3` *put down* passes (it did land), `F1` *aboard her* fails (it is in the sea beside her),
+and the realism row breaks at **t 225.5**, nine seconds after the **t 216.8** touchdown — the length of a short taxi.
+
+### 49.1 The suspect, named but NOT measured
+
+⚠ `TaxiIn` routes to a parking spot through the runway's **lane**: `lane = r.HalfWidth + TerrainRunway.LaneOffset` — **15 + 17.5 = 32.5 m** off her
+centreline, which is still on her (y 187.5). ⛔ But a land **pad** reaches `PadDepth` **65 m** and a generic spot sits **45 m** out — both over her
+side, which is why CE-14021 suppressed her pads and CE-14013 gave her declared spots at **±26 m**. ⇒ **the taxi may still route through land-sized
+lane or pad geometry to reach a deck spot.** ⭐ That is the next thing to read — and it is a READ, not a run: `TaxiIn`'s legs against a framed
+runway.
+
+### 49.2 ⭐ Two lessons this row has now paid for twice
+
+| | |
+|---|---|
+| ⭐ **when the instrument keeps failing, change the instrument** | three live runs died on startup; one regression run with `atEnd` probes answered it |
+| ⭐ **probe the END STATE in three axes, not one** | `z` alone said *"in the water"* and I guessed twice; `x` **and** `y` **and** `z` together said *"alongside her, off the port side"*, which is the answer |
