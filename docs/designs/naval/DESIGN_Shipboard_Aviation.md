@@ -2021,3 +2021,47 @@ the handle converges — ⛔ **but an aircraft that is AWAY stops asking, she mo
 
 ⚠ **What I have NOT established:** whether `AirfieldUse.RunwayOf` then falls back to the EQS (which would find her deck at her new position) — ui saw *"`Choose` gets no
 free spot"*, which is a SPOT failure, not obviously a runway failure. ⇒ **measure which of the two fails before building.**
+
+## 58. ⛔⛔ CE-14032 MEASURED — **both hypotheses were WRONG, mine and ui's; the helicopter has NO BRAIN** *(`2026-12-24`, aero)*
+
+### 58.1 What the instrument said
+
+```
+helo 1001  ship 1000
+t= 25.9 … 46.9   x 1234 → 1843   air=1  phase=Following      ← it flies its ordered move
+t= 52.2          x 1860.7        air=1  phase=Completed      ← and then just SITS there, airborne
+=== HELO BRAIN ===   {"hasBrain": false, "note": "No BehaviorState on this entity."}
+=== HELO TRACE ===   {"tier": "none", "note": "Entity has no BehaviorState."}
+ship at end: x 1594  (she moved her 350 m)
+```
+
+| ⛔ hypothesis | verdict |
+|---|---|
+| **mine (§57.3)**: `ReAnchor`'s 5 m match is stale after she moves 350 m | 🔴 **WRONG — not reached.** `ReturnToBase` never runs at all |
+| **ui's**: the spot query / `Taken` uses spots posed where she WAS | 🔴 **WRONG for THIS run** — `Choose` never runs either |
+
+⇒ 🔒 **The aircraft completes its ordered move and has no behaviour left to run.** ⭐ The measurement cost one scripted run; **both hypotheses had survived a day of
+reasoning.**
+
+### 58.2 ⚠⚠ AND IT MEANS MY "REPRODUCTION" IS NOT YET ui's BUG
+
+⛔ **I must retract half of §57.** ⭐ ui's walk authored a PLAN through the editor (*Wait → Move → Return to base*) — a **mission plan, and therefore a brain**.
+⛔ **My scenario ordered over the API instead, and its helicopter has no `BehaviorState` at all.** ⇒ the two end the same way — *"it never comes home"* — ⛔ **but
+not demonstrably by the same mechanism.**
+
+🔒 **So `nv-carrier-heli-returns-after-she-moved` pins A defect. It is not established to pin ui's.**
+
+### 58.3 ⭐⭐ What it DID find, and it is sharper than what I was looking for
+
+📐 **The jet round trip (§51) returns home UNPROMPTED with no brain either** — that path is the **MOTION model**: `FixedWingModel` + `HomeRunway` enter `Landing`
+when a move `Completed`. ⭐ **This helicopter, in the same situation, does not.**
+
+⇒ 🔒 **The crisp question, which neither hypothesis would have reached: why does a FIXED WING go home when its move completes and a ROTORCRAFT does not?**
+⭐ `FixedWingModel.Airfield.cs` holds the whole field procedure; ⚠ whether `RotorcraftModel` has any equivalent *"my move is done, my home is a deck"* path is
+**the next thing to measure** — and it is a far better question than the one I started with.
+
+### 58.4 The lesson, and it is today's third of the same kind
+
+⛔ I filed a tracker row, a design section and a NOTE to another lane naming a cause — **§27's re-anchor** — that **the first measurement did not even reach**.
+⭐ I had marked it *"hypothesis, not yet measured"*, which is why this costs a correction and not a wrong build. ⇒ 🔒 **the marking is what made it cheap; the
+guess is still what made it necessary.**
