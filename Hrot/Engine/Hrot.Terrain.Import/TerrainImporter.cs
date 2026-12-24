@@ -78,6 +78,9 @@ public sealed partial class TerrainImporter : ITerrainImporter
         var set = InputSetReader.Open(setFolder);
         var problems = InputSetChecks.Check(setFolder);
         if (problems.Count > 0) throw new InvalidDataException("the input set has problems: " + string.Join("; ", problems.Take(8)));
+        // ⏳ CE-5095 (sparse terrain B4 step 3) — a set with a LAYOUT (insets + outer) is valid but not yet importable: say so, before any stage reads its missing heights/
+        if (set.Manifest.Layout != null)
+            throw new NotSupportedException($"the input set '{set.Manifest.Name}' has a sparse layout (insets + outer); importing one is sparse terrain B4 step 3 (CE-5095), not built yet");
         Stage("read");
         ct.ThrowIfCancellationRequested();
 
