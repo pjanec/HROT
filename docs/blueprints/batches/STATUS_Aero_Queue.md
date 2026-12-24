@@ -52,3 +52,11 @@ saw it would pass either way, deleted it.
 an instrumented probe caught it resolving to null; a plain `Entity` is correct. Red-proved; 526/526 brain + 136/136 mine.
 ⚠ `design-digest.py --check` fails at the BASE commit too (233 docs without STATUS, 53 without INVENTORY) — pre-existing; this design is in neither list.
 ⏭ Slice 2 (`ReturnToBaseState`), then slice 3 (CE-14013 deck spotting).
+
+## `2026-12-24` — CE-14013 deck spotting BUILT (slice 3); CE-14024 slices 1-2 done
+
+⭐ A carrier offers her own parking at last: she DECLARES 8 spots beside her strip (CE-14021 had left her with none), posed in place, emitted, and CE-14023's
+guards now ask `HasSpots` so a deck is not skipped. ⭐ Each spot MEASURED inside her real footprint with a 9 m margin — my first guesses were in the sea.
+🔴 The first red-proof was INVALID: an `if (false)` mutation broke the build and the STALE BINARY printed PASS. Caught only because the command prints the build's
+error count. Redone with a compiling mutation: 1 failed / 0 passed. ✅ 137/137 mine + 526/526 brain.
+⏭ **OWED: the scenario** (R-4277) — an aircraft flies home to a sailing carrier and parks. It is also slice 2's missing end-to-end proof (§30) and is now UNBLOCKED.

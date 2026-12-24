@@ -51,7 +51,10 @@ namespace Fdp.Toolkit.Terrain
     /// <param name="TakeOffRun">⭐ <c>CE-14012</c> — the run this strip MAKES AVAILABLE for a take-off (m), whatever its physical length: a
     /// carrier's catapult is worth far more deck than she has. 0 = her own length, as ashore.</param>
     /// <param name="LandingRun">⭐ <c>CE-14012</c> — the same for a landing (an arrestor wire). 0 = her own length.</param>
-    public readonly record struct FrameRunwayDef(string Label, Vector3 LocalA, Vector3 LocalB, float Width, float TakeOffRun = 0f, float LandingRun = 0f);
+    /// <param name="Spots">⭐ <c>CE-14013</c> — her PARKING SPOTS in frame-local metres. ⛔ A framed runway inherits no generic pads (CE-14021: a land
+    /// airfield's reach 65 m from the strip and would hang over her side), so a deck declares its own or has none.</param>
+    public readonly record struct FrameRunwayDef(string Label, Vector3 LocalA, Vector3 LocalB, float Width, float TakeOffRun = 0f, float LandingRun = 0f,
+                                                 Vector3[]? Spots = null);
 
     /// <summary>
     /// ⭐⭐ <c>CE-3605</c> (design §7.1, R8) — one template's pieces, EXPANDED ONCE AT THE ORIGIN by the one expander
@@ -198,8 +201,15 @@ namespace Fdp.Toolkit.Terrain
                 if (Pt(o["a"]) is not Vector2 a || Pt(o["b"]) is not Vector2 b) return null;
                 float w = o["width"] is System.Text.Json.Nodes.JsonValue wv && wv.TryGetValue<float>(out float f) ? f : TerrainRunway.DefaultWidth;
                 if (w < TerrainRunway.MinWidth || Vector2.Distance(a, b) < TerrainRunway.MinLength) return null;
+                Vector3[]? spots = null;
+                if (o["spots"] is System.Text.Json.Nodes.JsonArray sa && sa.Count > 0)   // ⭐ CE-14013
+                {
+                    var list = new System.Collections.Generic.List<Vector3>(sa.Count);
+                    for (int i = 0; i < sa.Count; i++) if (Pt(sa[i]) is { } sp) list.Add(new Vector3(sp.X, sp.Y, frameZ));
+                    if (list.Count > 0) spots = list.ToArray();
+                }
                 return new FrameRunwayDef(template, new Vector3(a.X, a.Y, frameZ), new Vector3(b.X, b.Y, frameZ), w,
-                                          Num(o["takeOffRun"]), Num(o["landingRun"]));   // ⭐ CE-14012 — the length rule's two numbers
+                                          Num(o["takeOffRun"]), Num(o["landingRun"]), spots);   // ⭐ CE-14012 / CE-14013
             }
             catch (System.Text.Json.JsonException) { return null; }
 
@@ -547,7 +557,7 @@ namespace Fdp.Toolkit.Terrain
                 // ⭐⭐ CE-14008 (§18.5) — the framed runway: made once while this slot keeps this entity, re-posed on every refill
                 if (pieces.Runway is { } def)
                 {
-                    if (p.Runway is not { } made || made.Frame != e) p.Runway = new TerrainRunway(def.Label, e, def.LocalA, def.LocalB, def.Width, def.TakeOffRun, def.LandingRun);
+                    if (p.Runway is not { } made || made.Frame != e) p.Runway = new TerrainRunway(def.Label, e, def.LocalA, def.LocalB, def.Width, def.TakeOffRun, def.LandingRun, def.Spots);
                     p.Runway!.Repose(in p);
                 }
                 else p.Runway = null;

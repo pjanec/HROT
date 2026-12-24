@@ -1164,3 +1164,39 @@ and the now-redundant re-anchor in `Choose` is removed.
 | ✅ the mechanism | slice 1's rail proves `RunwayOf` returns a framed claim's **current** ends |
 | ✅ no regression | **23 / 23** `ReturnToBaseTests` + `RunwayClaimsTests` |
 | ⛔ **end-to-end on a carrier: NOT yet proven** | 📐 `ReturnToBaseTests`' fixture has **no `TerrainWorld`**, and a real RTB-to-deck needs a **parking spot on her** — which does not exist until **CE-14013** (CE-14021 suppressed a deck's generic pads). ⇒ the proof is slice 3's rail and scenario, **a genuine dependency, not a deferral of convenience** |
+
+## 31. AS-BUILT — CE-14013, deck spotting *(`2026-12-24`, aero)*
+
+⛔ Since CE-14021 suppressed a framed runway's generic pads, **a carrier had no parking at all**. ⭐ She declares it instead, in the same object that
+already declares her strip (CE-14009/CE-14012):
+
+```json
+"runway": { "a": [-160,0], "b": [150,0], "width": 30, "takeOffRun": 1800, "landingRun": 1800,
+            "spots": [[-115,26], [-90,26], [-65,26], [-40,26], [-85,-26], [-60,-26], [-35,-26], [-10,-26]] }
+```
+
+| | as built |
+|---|---|
+| `FrameRunwayDef.Spots` → `TerrainRunway.DeckSpots` | local, posed in `Repose` **in place** (R-2084: no allocation per fill) |
+| `ParkingSpotsGenerator.Emit` | a deck's declared spots when it has them, else the land pads — ⛔ never pads with a smaller offset (§18.6) |
+| `HasSpots` | CE-14023's two guards now ask THIS, so a DECK is no longer skipped as "spotless" while a spotless runway still cannot swallow the match |
+
+### 31.1 ⭐ The spots were MEASURED into her footprint, not eyeballed
+
+📐 Each of the eight was checked **inside her real 33-point footprint with a 9 m margin**, clear of the 30 m strip, before it was written to the
+asset — the very check CE-14021 exists to force. 📌 My first guesses (`-120,26` and the three at `y = -28` forward of the island) came back
+**outside her deck** and were replaced; eyeballing would have shipped four spots in the sea.
+
+### 31.2 🔴 The first red-proof was INVALID, and the error count caught it
+
+⛔ I mutated the deck branch to `if (false)`, and the test printed **PASS** — but the build had reported **2 errors** (the mutation made a local
+unused), so it ran a **stale binary**. ⚠ That is the first stale-binary trap, and it printed exactly like a real result. ⭐ Caught only because the
+command prints the build's error count beside every run. ⇒ redone with a mutation that COMPILES (`deck.Length > 99`): **0 build errors, 1 failed /
+0 passed.**
+
+**Gates:** rail `RunwayQueryTests.CE14013_ACarrier_OffersHerOwnParkingSpots_AndTheyRideHer` — she declares 8 spots and still **0** generic pads,
+`FindParkingSpots` answers her, every answer is **on her hull** (±171 m × ±43 m), and after she steams 300 m they have come with her. ✅ **137 / 137**
+mine, **526 / 526** brain.
+
+⏭ **What slice 3 does NOT yet have: the SCENARIO** (R-4277) — an aircraft that flies home to a sailing carrier and parks. ⭐ That is also slice 2's
+missing end-to-end proof (§30), and it is now UNBLOCKED, because her deck finally offers a spot to park on.
