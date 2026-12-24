@@ -55,11 +55,13 @@ public static class SumoWriter
         foreach (var e in net.Edges)
         {
             string type = TypeOf(e.Class).Type;
+            // ⭐ CE-5091 — a bridge edge carries the OSM-style params the importer reads (Corridors: bridge → deck, layer → off ground)
+            string close = e.Bridge ? "\">\n        <param key=\"bridge\" value=\"yes\"/>\n        <param key=\"layer\" value=\"1\"/>\n    </edge>\n" : "\"/>\n";
             edg.Append("    <edge id=\"").Append(e.Id).Append("\" from=\"").Append(e.From).Append("\" to=\"").Append(e.To)
-               .Append("\" type=\"").Append(type).Append("\"/>\n");
+               .Append("\" type=\"").Append(type).Append(close);
             if (!e.Oneway)
                 edg.Append("    <edge id=\"").Append(e.Id).Append("-r\" from=\"").Append(e.To).Append("\" to=\"").Append(e.From)
-                   .Append("\" type=\"").Append(type).Append("\"/>\n");
+                   .Append("\" type=\"").Append(type).Append(close);
         }
         edg.Append("</edges>\n");
         File.WriteAllText(Path.Combine(roadsDir, "roads.edg.xml"), edg.ToString(), utf8);

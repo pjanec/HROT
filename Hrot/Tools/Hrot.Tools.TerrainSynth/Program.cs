@@ -6,7 +6,7 @@ public static class Program
     {
         // ⭐ CE-13104 (DESIGN_Water_And_Boats §3b) the coastal and CE-13132 (DESIGN_Airfields_And_Runways §14) the airfield test terrain: a designed layout, not a profile (no seed, no counts)
         int at = Array.IndexOf(args, "--preset");
-        if (at >= 0 && at + 1 < args.Length && args[at + 1] is CoastSynth.Name or AirfieldSynth.Name or OpenSeaSynth.Name)
+        if (at >= 0 && at + 1 < args.Length && args[at + 1] is CoastSynth.Name or AirfieldSynth.Name or OpenSeaSynth.Name or SparseLandMiniSynth.Name or SparseSeaMiniSynth.Name or SparseSeaTinySynth.Name)
         {
             string name = args[at + 1];
             int o = Array.IndexOf(args, "--out");
@@ -14,7 +14,12 @@ public static class Program
             // ⭐ CE-5090 — the open-sea measurement terrain; --cell M sets its height grid's cell (default 20 m)
             int ci = Array.IndexOf(args, "--cell");
             double cell = ci >= 0 && ci + 1 < args.Length ? double.Parse(args[ci + 1], System.Globalization.CultureInfo.InvariantCulture) : OpenSeaSynth.DefaultCell;
-            var problems = name == AirfieldSynth.Name ? AirfieldSynth.Write(dir, Console.Out)
+            int pi = Array.IndexOf(args, "--part");   // ⭐ CE-5091 — sparse-land-mini's part: inset (default) or outer
+            string part = pi >= 0 && pi + 1 < args.Length ? args[pi + 1] : "inset";
+            var problems = name == SparseLandMiniSynth.Name ? SparseLandMiniSynth.Write(dir, Console.Out, part)
+                         : name == SparseSeaMiniSynth.Name ? SparseSeaMiniSynth.Write(dir, Console.Out, part)
+                         : name == SparseSeaTinySynth.Name ? SparseSeaTinySynth.Write(dir, Console.Out)
+                         : name == AirfieldSynth.Name ? AirfieldSynth.Write(dir, Console.Out)
                          : name == OpenSeaSynth.Name ? OpenSeaSynth.Write(dir, Console.Out, cell)
                          : CoastSynth.Write(dir, Console.Out);
             foreach (var p in problems) Console.Error.WriteLine("PROBLEM " + p);
