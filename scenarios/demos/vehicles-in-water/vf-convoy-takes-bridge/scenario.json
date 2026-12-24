@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "coast",
-  "description": "What: CE-3847 (DESIGN_Vehicles_In_Water V-3, section 10) - three Patriot trucks (fording depth 1.2 m) on coast's west bank around (443, 840) are sent by a superior's plan (MoveToLocation, NO ford order) to the east bank (555, 840). The river's TEST FORD (0.6 m deep, banks 1 : 3) is nearer (y 880-910, about 55 m north) than the scenario bridge (6 m wide, x 400-530 at y 730 - its west end on the bank, 65 m short of the water, so a truck lines up on it on dry ground; about 110 m south). Judge: (F1) all three reach the objective within 15 m before 240 s; (R1) none is ever down in the river (below 0.6 m over its x band 470-545) - a ford wants an order (VW-6), so they take the bridge. Fail: a truck fords unordered, or stops at the bank."
+  "description": "What: CE-3847 (DESIGN_Vehicles_In_Water V-3, section 10) - three Patriot trucks (fording depth 1.2 m) on coast's west bank around (443, 840) are sent by a superior's plan (MoveToLocation, NO ford order) to the east bank (555, 840). The river's TEST FORD (0.6 m deep, banks 1 : 3) is nearer (y 880-910, about 55 m north) than the scenario bridge (6 m wide, x 440-530 at y 730, about 110 m south). Judge: (F1) all three reach the objective within 15 m before 240 s; (R1) none is ever down in the river (below 0.6 m over its x band 470-545) - a ford wants an order (VW-6), so they take the bridge. Fail: a truck fords unordered, or stops at the bank."
  },
  "entities": {
   "cf384703-0000-4000-8000-000000000001": {
@@ -27,7 +27,7 @@
    },
    "SimTransform": {
     "Position": [
-     400.0,
+     440.0,
      730.0,
      0
     ],
@@ -45,11 +45,11 @@
       "Y": 0
      },
      {
-      "X": 65.0,
+      "X": 45.0,
       "Y": 0.0
      },
      {
-      "X": 130.0,
+      "X": 90.0,
       "Y": 0.0
      }
     ],
