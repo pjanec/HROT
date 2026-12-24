@@ -410,3 +410,13 @@ reset ⇒ next tick recreates it. **An answer slower than 10 s is destroyed befo
 prediction confirmed by a measurement already taken.
 ⚠ Still a code reading — the child is brain-local (`networkId 0`), so the API cannot read it. Cheap proof: a rail driving the loop, or `AskSeconds` raised in a
 **scratch** build. ⛔ **Do not fix by raising `AskSeconds`** — that hides a slow sensor; keep it alive until it answers.
+
+## `2026-12-24` (late) — ⛔ CE-14032: §68 falsified by its own experiment; (a) the sensor never answers
+
+⭐ The scratch test §68 prescribed (AskSeconds **10 → 300**, never committed, reverted) still gives **DX5 FAIL — it never claims**. With a 300 s grace inside a
+420 s run `Choose` cannot reach its `Destroy` for 300 s ⇒ **the destroy-before-answer timing is NOT the cause.**
+⭐ **Left, and narrower: (a) the parking sensor NEVER ANSWERS** (`Choose` waits on an `IsReady` that never comes — ui's "no free spot" in a stronger form) ·
+(b) it answers and every spot is rejected · (c) `Choose` is not the stuck node.
+⚠⚠ **And a caution on my own rail**: it calls `Generate` DIRECTLY, so it proves the TEMPLATE answers for a moved deck, **not that the live pipeline ever solves a
+brain-local child sensor for an aircraft** — exactly what (a) doubts.
+⭐⭐ **Eight accounts falsified; the last three each died within ONE run of being named.** Nothing has been built on any of them.

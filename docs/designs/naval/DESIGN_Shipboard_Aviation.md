@@ -2452,3 +2452,40 @@ re-created from scratch every cycle, so its `ContextPoint1` is ALWAYS current** 
 | **why it is hard** | the child is **brain-local, `networkId 0`** ⇒ the HTTP API cannot read it (measured: every read 404s) |
 | ⭐ **the cheap proof** | a RAIL that drives `Choose`'s loop, or a temporary `AskSeconds` raised far above 10 **in a scratch build** to see whether the claim then appears — ⛔ **not committed**, just to decide the question |
 | ⚠ **do NOT "fix" it by raising `AskSeconds`** | ⛔ that hides a slow or never-answering sensor. ⭐ The fix, if it holds, is to **keep the sensor alive until it answers** (as the sibling does) rather than destroying one that was never read |
+
+## 69. ⛔ §68 FALSIFIED BY ITS OWN EXPERIMENT — **and what is left is sharper** *(`2026-12-24`, aero)*
+
+### 69.1 The experiment §68 named, run
+
+```
+scratch build, AskSeconds 10 → 300 (30×, never committed; reverted)
+  DX5 does it EVER hold a runway claim?   ⛔ STILL FAIL
+  F1 aboard / F2 put down                 ⛔ STILL FAIL
+```
+
+🔒 **With a 300 s grace inside a 420 s run, `Choose` cannot reach its `Destroy` for the first 300 s** — ⛔ and the claim still never appears.
+⇒ **the destroy-before-answer TIMING is not what prevents the claim.** §68's account is **dead**, killed by the measurement it prescribed, in one run.
+
+### 69.2 ⭐ What that leaves, and it is narrower than before
+
+| ⭐ still standing | |
+|---|---|
+| **(a) the parking sensor NEVER ANSWERS in this scenario** | ⭐ **now the leading candidate**: with a 300 s grace, `Choose` sits in `return Running` waiting for `IsReady` that never comes. ⚠ This is ui's *"no free spot"* in a stronger form — **the EQS never returns at all** |
+| **(b) it answers and every spot is rejected** (`Taken`) | ⚠ possible, but nothing else holds a claim in this scenario |
+| **(c) `Choose` is not the stuck node** | ⚠ not excluded — the behaviour runs, but which node is unmeasured |
+
+⚠⚠ **And a caution about my own rail**: `CE14032_AParkingAskAnchoredWhereSheWas_VersusWhereSheIs` proves the EQS **template** answers for a moved deck — ⛔ **it
+calls `Generate` directly.** 🔒 **It does NOT prove the live pipeline ever solves a brain-local CHILD sensor for an aircraft**, which is what (a) doubts.
+
+### 69.3 ⭐⭐ The method note — the one thing going right
+
+📐 **Eight accounts on this row have now been falsified.** ⭐ But the last three were each **named, given an experiment, and killed within ONE run**:
+
+| # | account | killed by |
+|---|---|---|
+| 6 | the stale sensor anchor | the scenario did not move (§65) |
+| 7 | "it has no brain" | the harness semantics, read (§67) |
+| 8 | destroyed before it answers | **its own prescribed scratch test** (§69) |
+
+🔒 **That is the loop working**: a wrong account now costs one run and a paragraph, instead of a day and a wrong NOTE to another lane. ⛔ **Nothing has been built on
+any of the eight.**
