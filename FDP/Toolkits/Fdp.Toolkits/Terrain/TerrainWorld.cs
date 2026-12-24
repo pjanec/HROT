@@ -186,10 +186,45 @@ namespace Fdp.Toolkit.Terrain
             float cx = Math.Clamp(x, r.MinX, r.MaxX), cy = Math.Clamp(y, r.MinY, r.MaxY);
             float edge = grid?.Sample(cx, cy) ?? GroundZ;
             float dx = x - cx, dy = y - cy;
+            if (_outer is { } outer) return OuterHeightAt(outer, x, y, edge, MathF.Sqrt(dx * dx + dy * dy));   // ⭐ CE-5093 — the coarse ground round the rectangle
             return (_beyond ?? BeyondGround.Default).HeightAt(x, y, edge, MathF.Sqrt(dx * dx + dy * dy));
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-5093</c> (sparse terrain B2 ①, §2.1) — outside the fine rectangle with an <see cref="OuterGround"/>: within ONE outer cell of the rectangle the fine
+        /// edge blends into the outer (so the ground never steps at the edge); then the outer grid; past the outer's own rectangle, <see cref="BeyondGround"/> from
+        /// the OUTER's edge.
+        /// </summary>
+        private float OuterHeightAt(OuterGround outer, float x, float y, float fineEdge, float distanceFromFine)
+        {
+            if (!outer.Covers(x, y))
+            {
+                float ox = Math.Clamp(x, outer.Min.X, outer.Max.X), oy = Math.Clamp(y, outer.Min.Y, outer.Max.Y);
+                float odx = x - ox, ody = y - oy;
+                return (_beyond ?? BeyondGround.Default).HeightAt(x, y, outer.Grid.Sample(ox, oy), MathF.Sqrt(odx * odx + ody * ody));
+            }
+            float o = outer.Grid.Sample(x, y);
+            if (distanceFromFine >= outer.SeamM) return o;
+            float t = distanceFromFine / outer.SeamM;
+            return fineEdge + (o - fineEdge) * t;
+        }
+
         private BeyondGround? _beyond;
+        private OuterGround? _outer;
+
+        /// <summary>⭐ CE-5093 — the coarse ground round this terrain's rectangle as attached by <see cref="AttachOuter"/>, or null (none: the ground as before).</summary>
+        public OuterGround? Outer => _outer;
+
+        /// <summary>
+        /// ⭐ CE-5093 (sparse terrain B2 ①) — attach the OUTER ground (§2.1). Set ONCE, before the world is published (as <see cref="AttachBeyond"/>): a second call
+        /// throws. ⭐ Every place that copies a world forwards it (merge, removal, obstacle derive — rails per copier).
+        /// </summary>
+        public void AttachOuter(OuterGround outer)
+        {
+            if (outer == null) throw new ArgumentNullException(nameof(outer));
+            if (Interlocked.CompareExchange(ref _outer, outer, null) != null)
+                throw new InvalidOperationException("The outer ground of this terrain is already attached (set once).");
+        }
 
         /// <summary>⭐ CE-4122 — the ground beyond this terrain's rectangle as attached by <see cref="AttachBeyond"/>, or null (edge + hills).</summary>
         public BeyondGround? Beyond => _beyond;

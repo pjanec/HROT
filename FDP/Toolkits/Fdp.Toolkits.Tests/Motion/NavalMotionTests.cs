@@ -554,5 +554,43 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.Equal(NavigationResult.Arrived, result);
             Assert.True(Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(0f, 200f)) <= NavalMotionModel.DefaultArrivalRadiusM + 1f);
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-5092</c> (found with the carrier, <c>sp-deep-hull-round-the-island</c>) — a LONG, slow-turning hull (342 m, 1.2°/s) starting broadside to its
+        /// leg settles onto it and HOLDS it: after the first turn its track crosses the leg's line at most twice and never strays more than a hull's beam ×3.
+        /// 🔴 Red-proof: the pursuit's carrot one second ahead (3 m at 3 m/s — far inside the 143 m circle the hull can turn) ⇒ it weaves ±150 m and its bow
+        /// grounds on the island's flank.
+        /// </summary>
+        [Fact]
+        public void CE5092_ALongSlowTurningHull_HoldsItsLeg_WithoutWeaving()
+        {
+            OpenSeaWorld();
+            var db = (Fdp.Toolkit.Tkb.TkbDatabase)_w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>();
+            var t = new Fdp.Interfaces.TkbTemplate("carrier", 9139);
+            t.AddDescriptor(new BodyGeometryDto { ReferencePoint = ReferencePointKind.GroundCentre, Length = 342.3f, Width = 43.3f, Height = 19.5f });
+            t.AddDescriptor(new HullParamsDto { MaxSpeedMps = 15.5f, TurnRateDeg = 1.2f, AccelMps2 = 0.15f, DraughtM = 11f });
+            db.Register(t);
+            var ship = Boat(new Vector3(0f, -1800f, 0f));   // bow EAST, its leg NORTH
+            _w.SetComponent(ship, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)9139 });
+            _w.SetComponent(ship, new NavigationIntent { Mode = NavigationMode.PathToPoint, FinalDestination = new Vector3(0f, -700f, 0f), IntentId = 31 });
+            int crossings = 0; float worst = 0f, lastX = float.NaN;
+            for (int f = 0; f < 30 * 600; f++)
+            {
+                Tick();
+                var st = _w.GetComponentRO<NavigationStatus>(ship);
+                Assert.NotEqual(NavigationResult.FailedBlocked, st.Result);
+                var at = _w.GetComponentRO<SimTransform>(ship).Position;
+                if (at.Y > -1500f)   // past the first turn
+                {
+                    worst = MathF.Max(worst, MathF.Abs(at.X));
+                    if (!float.IsNaN(lastX) && MathF.Sign(at.X) != MathF.Sign(lastX) && MathF.Abs(at.X) > 1f) crossings++;
+                    if (MathF.Abs(at.X) > 1f) lastX = at.X;
+                }
+                if (st.Result == NavigationResult.Arrived) break;
+            }
+            Assert.Equal(NavigationResult.Arrived, _w.GetComponentRO<NavigationStatus>(ship).Result);
+            Assert.True(crossings <= 2, $"it crossed its leg {crossings} times — weaving");
+            Assert.True(worst < 3f * 43.3f, $"it strayed {worst:0} m off its leg");
+        }
 }
 }

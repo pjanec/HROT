@@ -192,6 +192,71 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(w.GroundHeightAt(1500f, 100f), derived.GroundHeightAt(1500f, 100f));
         }
 
+        // ── ⭐ CE-5093 (sparse terrain B2 ①, docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §2.1) — the OUTER ground round the fine rectangle ─────────
+
+        /// <summary>The slope terrain (200 m, z = Rise·y) inside a 20 m outer grid over [−1000, 1200]² whose ground is 50 + 0.02·x — far from the slope's
+        /// own heights, so a seam that steps would show.</summary>
+        private static TerrainWorld WithOuter()
+        {
+            var w = SlopeFixture.World();
+            int n = 111; var z = new float[n * n];
+            for (int r = 0; r < n; r++) for (int c = 0; c < n; c++) z[r * n + c] = 50f + 0.02f * (-1000f + c * 20f);
+            w.AttachOuter(new OuterGround(new TerrainHeightGrid(new Vector2(-1000f, -1000f), 20f, n, n, z)));
+            return w;
+        }
+
+        /// <summary>
+        /// ⭐ CE-5093 — inside the rectangle nothing changes; ON its edge the ground is the edge; one outer cell (20 m) out it is the outer; between, the fine
+        /// edge blends into the outer with no step (every 0.1 m along lines crossing all four edges). 🔴 Red-proof: no seam (the outer straight from the edge) ⇒
+        /// a 40 m step at the edge.
+        /// </summary>
+        [Fact]
+        public void Outer_InsideNothingChanges_TheSeamBlendsOneOuterCell_WithNoStep()
+        {
+            var w = WithOuter();
+            foreach (var (x, y) in new[] { (0f, 0f), (55f, 37f), (199f, 5f), (100f, 100f), (200f, 200f) })
+                Assert.Equal(SlopeFixture.Rise * y, w.GroundHeightAt(x, y), 4);
+            Assert.Equal(w.Outer!.Grid.Sample(-25f, 100f), w.GroundHeightAt(-25f, 100f), 3);   // past the seam: the outer, exactly
+            Assert.Equal(w.Outer!.Grid.Sample(100f, 230f), w.GroundHeightAt(100f, 230f), 3);
+            float worst = 0f;
+            foreach (var (ax, ay, bx, by) in new[] { (100f, 100f, -60f, 100f), (100f, 100f, 260f, 100f), (100f, 100f, 100f, -60f), (100f, 100f, 100f, 260f), (100f, 100f, -40f, -50f) })
+            {
+                float len = MathF.Sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)); int steps = (int)(len / 0.1f);
+                float prev = w.GroundHeightAt(ax, ay);
+                for (int i = 1; i <= steps; i++) { float t = i / (float)steps; float z = w.GroundHeightAt(ax + (bx - ax) * t, ay + (by - ay) * t); worst = MathF.Max(worst, MathF.Abs(z - prev)); prev = z; }
+            }
+            Assert.True(worst < 0.3f, $"the ground steps {worst:F3} m in 0.1 m somewhere across the rectangle's edge");
+        }
+
+        /// <summary>⭐ CE-5093 — past the OUTER's own rectangle the ground is <see cref="BeyondGround"/> from the outer's edge (within the hills' amplitude of it).</summary>
+        [Fact]
+        public void Outer_PastTheOuter_IsTheBeyondGround_FromTheOutersEdge()
+        {
+            var w = WithOuter();
+            foreach (var (x, y) in new[] { (1800f, 100f), (-1600f, -1700f), (100f, 2000f) })
+            {
+                float edge = w.Outer!.Grid.Sample(Math.Clamp(x, -1000f, 1200f), Math.Clamp(y, -1000f, 1200f));
+                Assert.InRange(MathF.Abs(w.GroundHeightAt(x, y) - edge), 0f, BeyondGround.HillAmplitude + 1e-3f);
+            }
+        }
+
+        /// <summary>⭐ CE-5093 — attached ONCE (a second attach throws), and every place that copies a world keeps it: the obstacle derive, the merge with an
+        /// overlay, the removal of features. 🔴 Red-proof: a copier that forgets it ⇒ its world's ground beyond the rectangle falls back to the hills.</summary>
+        [Fact]
+        public void Outer_ASecondAttachThrows_AndEveryCopierKeepsIt()
+        {
+            var w = WithOuter();
+            Assert.Throws<InvalidOperationException>(() => w.AttachOuter(w.Outer!));
+            var derived = TerrainObstacles.With(w, new[] { new TerrainPrism { Footprint = new[] { new Vector2(10, 10), new Vector2(20, 10), new Vector2(20, 20) }, BaseZ = 0, TopZ = 3, Triangles = new[] { 0, 1, 2 }, Min = new Vector2(10, 10), Max = new Vector2(20, 20) } });
+            var merged = TerrainWorldMerge.Merge(w, TerrainWorldParser.Parse("""{ "type": "FeatureCollection", "hrot": { "schemaVersion": 1, "bounds": [0, 0, 200, 200], "groundZ": 0 }, "features": [] }"""));
+            var without = TerrainWorldMerge.Without(w, new[] { "nothing" });
+            foreach (var (name, copy) in new[] { ("obstacles", derived), ("merge", merged), ("without", without) })
+            {
+                Assert.True(ReferenceEquals(w.Outer, copy.Outer), $"{name} dropped the outer ground");
+                Assert.Equal(w.GroundHeightAt(-500f, 100f), copy.GroundHeightAt(-500f, 100f), 3);
+            }
+        }
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]

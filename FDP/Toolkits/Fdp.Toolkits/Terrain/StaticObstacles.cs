@@ -331,6 +331,7 @@ namespace Fdp.Toolkit.Terrain
                 PlacedLadders = hasLadders ? ladders! : terrain.PlacedLadders,   // ⭐ CE-3723
             };
             if (terrain.Beyond is { } beyond) derived.AttachBeyond(beyond);
+            if (terrain.Outer is { } outerGround) derived.AttachOuter(outerGround);   // ⭐ CE-5093 — the outer ground travels with the world
             if (terrain.FeatureWorld is { } fw) derived.AttachFeatureWorld(fw);   // ⭐ CE-11128   // ⭐ CE-4122 — the ground beyond the terrain is the base's, kept
             return derived;
         }

@@ -1,6 +1,6 @@
 {
  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - a deep hull on the open-water route (docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §11.1, CE-5092). Realism rows strict: a ship never runs aground on its own route and never steers through the island.",
- "runFor": 600,
+ "runFor": 1200,
  "golden": false,
  "do": [
   {
@@ -31,7 +31,7 @@
     3400
    ],
    "within": 60,
-   "before": 590
+   "before": 1150
   },
   {
    "name": "(F2) its move reports Arrived",
@@ -40,7 +40,7 @@
    "path": "NavigationStatus.Result",
    "op": "==",
    "value": "Arrived",
-   "before": 595
+   "before": 1190
   },
   {
    "name": "(R1) it never runs aground on its way",

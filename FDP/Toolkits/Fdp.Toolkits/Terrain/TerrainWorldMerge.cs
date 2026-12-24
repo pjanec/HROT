@@ -123,6 +123,7 @@ namespace Fdp.Toolkit.Terrain
                 BakedPassages = world.BakedPassages, Minefields = world.Minefields, Buried = RemapBuried(world.Buried, B),   // ⭐ CE-3593 — a removed building's volumes go with it
             };
             if (world.Beyond is { } beyond) result.AttachBeyond(beyond);
+            if (world.Outer is { } outerGround) result.AttachOuter(outerGround);   // ⭐ CE-5093 — the outer ground travels with the world
             if (world.FeatureWorld is { } fw) result.AttachFeatureWorld(fw);   // ⭐ CE-11128
             return result;
         }
@@ -273,6 +274,7 @@ namespace Fdp.Toolkit.Terrain
                 Buried = ConcatBuried(@base.Buried, overlay.Buried, bb),   // ⭐ CE-3593 — the overlay's buried storeys, their building index offset like every other part's
             };
             if (@base.Beyond is { } beyond) merged.AttachBeyond(beyond);
+            if (@base.Outer is { } outerGround) merged.AttachOuter(outerGround);   // ⭐ CE-5093 — the outer ground travels with the world
             if (@base.FeatureWorld is { } fw) merged.AttachFeatureWorld(fw);   // ⭐ CE-11128 — the base's own features stay known under a scenario's merge
             return merged;
         }

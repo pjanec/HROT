@@ -228,7 +228,11 @@ namespace Fdp.Toolkit.Motion
 
             // ③ steer at the carrot; the speed the bends ahead allow
             // the carrot: one second ahead, at least 4 m, never longer than three-quarters of the hull — short in a bend, so it does not cut inside the arc
-            float look = MathF.Max(4f, MathF.Min(0.75f * length, MathF.Abs(speed) * 1f));
+            // ⭐ CE-5092 (found with the carrier, sp-deep-hull-round-the-island) — and at least the hull's TURNING RADIUS at its speed (v / ω), still within the
+            //   three-quarters: a pursuit whose carrot is nearer than the circle the hull can turn OVERSHOOTS and weaves (📐 the 342 m carrier at 1.2°/s: ±150 m
+            //   either side of a straight leg, its bow grounding on the island's flank). A small boat's cap (¾ of 8 m) is unchanged by it.
+            float omegaLook = MathF.Max(1f, p.TurnRateDeg) * MathF.PI / 180f;
+            float look = MathF.Max(4f, MathF.Min(0.75f * length, MathF.Max(MathF.Abs(speed) * 1f, MathF.Abs(speed) / omegaLook)));
             var carrot = AirRoute.Sample(path, fol.Progress + look).Point;
             float course = MathF.Atan2(carrot.Y - at.Y, carrot.X - at.X);
             float off = MathF.Abs(MathF.IEEERemainder(course - yaw, 2f * MathF.PI));
@@ -512,7 +516,7 @@ namespace Fdp.Toolkit.Motion
             // ⚠ no navmesh at all and not deep: NO plan, as before CE-5092 (the hull steers straight at its point — a terrain without a bake, the rails' small seas)
             if (navmesh == null && !deep) return;
             var path = (deep || navmesh == null ? null : Plan(world, navmesh, buf, scratch, wps, at, goal, layer, length, p.TurnRateDeg))
-                       ?? PlanOnOpenWater(world, waterScratch, waterPoints, wps, at, goal, p.DraughtM, 0.5f * beam, p.TurnRateDeg)
+                       ?? PlanOnOpenWater(world, waterScratch, waterPoints, wps, at, goal, p.DraughtM, 0.5f * MathF.Max(beam, length), p.TurnRateDeg, p.MaxSpeedMps)   // ⭐ the berth: half the hull's LONGER side (a long hull sweeps its length when it turns)
                        ?? new AirPath();
             if (!table) repo.RegisterManagedComponent<AirPath>();
             repo.SetManagedComponent(e, path with { IntentId = intent.IntentId, Goal = goal });
@@ -542,25 +546,86 @@ namespace Fdp.Toolkit.Motion
         /// ⚠ without the navmesh's room shift (open water has no navmesh — the grid's erosion by the clearance is the margin; B6 retires the difference).
         /// </summary>
         internal static AirPath? PlanOnOpenWater(TerrainWorld world, WaterRouteScratch scratch, List<Vector2> points, List<NavRouteWaypoint> wps,
-                                                 Vector3 at, Vector3 goal, float draughtM, float clearanceM, float turnRateDeg)
+                                                 Vector3 at, Vector3 goal, float draughtM, float clearanceM, float turnRateDeg, float cruiseMps)
         {
             var grid = TerrainWaterGrid.Of(world);
             if (!WaterRoute.Plan(grid, new Vector2(at.X, at.Y), new Vector2(goal.X, goal.Y), draughtM, clearanceM, scratch, points)) return null;
             var water = TerrainWater.Of(world);
             float z = water.LevelAt(world, new Vector2(at.X, at.Y));
             if (float.IsNaN(z)) z = at.Z;
+            // the route's end: the goal itself when the snapped end is within its cell
+            if (Vector2.Distance(points[^1], new Vector2(goal.X, goal.Y)) < TerrainWaterGrid.CellM) points[^1] = new Vector2(goal.X, goal.Y);
+            // ⭐ the ROOM PREDICATE (§11.1, found with the carrier): each corner is filleted with the WIDEST arc the hull would take at its speed (v / ω), halved
+            //   until the whole fillet lies on water open to this hull (the grid's mask) — down to the hull's tight circle. A 40 m corner made a 342 m carrier
+            //   crawl at 2 m/s for a hull length before every turn (its turn rate allows ω·r).
+            var open = grid.OpenMask(draughtM, clearanceM);
+            float omega = MathF.Max(1f, turnRateDeg) * MathF.PI / 180f;
+            float tight = Math.Clamp(1.2f * NavalMotionModel.FullRudderMps / omega, 4f, 40f);
+            float wide = MathF.Max(tight, cruiseMps / omega);
             wps.Clear();
             for (int k = 1; k < points.Count; k++)
             {
-                float lv = water.LevelAt(world, points[k]);
-                wps.Add(new NavRouteWaypoint(new Vector3(points[k].X, points[k].Y, float.IsNaN(lv) ? z : lv), 0f, RouteWaypointKind.Pass, 0f, RouteHold.None, 0f, 0));
+                if (k == points.Count - 1) { Add(points[k]); break; }
+                Vector2 a = points[k - 1], p = points[k], b = points[k + 1];
+                Vector2 u = Vector2.Normalize(a - p), v = Vector2.Normalize(b - p);
+                float cos = Math.Clamp(Vector2.Dot(u, v), -1f, 1f);
+                float theta = MathF.Acos(cos);                         // the angle between the two legs at the corner (π = straight on)
+                if (theta > MathF.PI - 0.02f) { Add(p); continue; }    // straight on: no fillet
+                float half = 0.5f * theta;
+                float maxT = 0.5f * MathF.Min(Vector2.Distance(a, p), Vector2.Distance(b, p));   // each tangent point within half its leg
+                float r = MathF.Min(wide, maxT * MathF.Tan(half));
+                bool placed = false;
+                for (; r >= tight * 0.99f; r *= 0.5f)
+                {
+                    if (FilletOpen(grid, open, p, u, v, half, r)) { Fillet(p, u, v, half, r); placed = true; break; }
+                }
+                if (!placed)
+                {
+                    // no room for a wide arc: the hull's TIGHT circle (as the layer's path takes it), where the legs allow it, else the bare corner
+                    float rt = MathF.Min(tight, maxT * MathF.Tan(half));
+                    if (rt > 1f) Fillet(p, u, v, half, rt); else Add(p);
+                }
             }
-            // the last point: the goal itself when the route's snapped end is within its cell (a route that ends short of the goal ends at the snapped cell)
-            if (Vector2.Distance(points[^1], new Vector2(goal.X, goal.Y)) < TerrainWaterGrid.CellM)
-                wps[^1] = new NavRouteWaypoint(new Vector3(goal.X, goal.Y, wps[^1].Position.Z), 0f, RouteWaypointKind.Pass, 0f, RouteHold.None, 0f, 0);
-            float omega = MathF.Max(1f, turnRateDeg) * MathF.PI / 180f;
-            float radius = Math.Clamp(1.2f * NavalMotionModel.FullRudderMps / omega, 4f, 40f);
-            return AirRoute.Compile(at, wps, loop: false, turnRadius: radius, hoverAgl: 0f, ground: null, navmesh: null, layerMask: 0u);
+            // ⭐ every corner is already an arc: Compile must not re-round the arcs' own sample points (a 40 m fillet at each 10° step put κ = 1/40 spikes along
+            //   every wide arc ⇒ the follower braked for them) — radius 0 leaves them as drawn; its three-point curvature is exact on an arc
+            return AirRoute.Compile(at, wps, loop: false, turnRadius: 0f, hoverAgl: 0f, ground: null, navmesh: null, layerMask: 0u);
+
+            void Add(Vector2 q)
+            {
+                float lv = water.LevelAt(world, q);
+                wps.Add(new NavRouteWaypoint(new Vector3(q.X, q.Y, float.IsNaN(lv) ? z : lv), 0f, RouteWaypointKind.Pass, 0f, RouteHold.None, 0f, 0));
+            }
+            void Fillet(Vector2 c, Vector2 u, Vector2 v, float half, float r)
+            {
+                // the arc from the tangent point on the incoming leg to the one on the outgoing leg, in about 10° steps
+                float tlen = r / MathF.Tan(half);
+                Vector2 t1 = c + u * tlen, t2 = c + v * tlen;
+                Vector2 bis = Vector2.Normalize(u + v);
+                Vector2 centre = c + bis * (r / MathF.Sin(half));
+                float a1 = MathF.Atan2(t1.Y - centre.Y, t1.X - centre.X), a2 = MathF.Atan2(t2.Y - centre.Y, t2.X - centre.X);
+                float sweep = MathF.IEEERemainder(a2 - a1, 2f * MathF.PI);
+                int n = Math.Max(2, (int)MathF.Ceiling(MathF.Abs(sweep) / (10f * MathF.PI / 180f)));
+                for (int i = 0; i <= n; i++) { float ang = a1 + sweep * i / n; Add(centre + r * new Vector2(MathF.Cos(ang), MathF.Sin(ang))); }
+            }
+        }
+
+        /// <summary>⭐ CE-5092 — the fillet of radius <paramref name="r"/> at corner <paramref name="c"/> (legs along <paramref name="u"/>, <paramref name="v"/>) lies wholly
+        /// on cells open to the hull (sampled every 10 m along the arc).</summary>
+        private static bool FilletOpen(WaterGrid grid, bool[] open, Vector2 c, Vector2 u, Vector2 v, float half, float r)
+        {
+            float tlen = r / MathF.Tan(half);
+            Vector2 t1 = c + u * tlen, t2 = c + v * tlen;
+            Vector2 centre = c + Vector2.Normalize(u + v) * (r / MathF.Sin(half));
+            float a1 = MathF.Atan2(t1.Y - centre.Y, t1.X - centre.X), a2 = MathF.Atan2(t2.Y - centre.Y, t2.X - centre.X);
+            float sweep = MathF.IEEERemainder(a2 - a1, 2f * MathF.PI);
+            int n = Math.Max(2, (int)MathF.Ceiling(MathF.Abs(sweep) * r / 10f));
+            for (int i = 0; i <= n; i++)
+            {
+                float ang = a1 + sweep * i / n;
+                var q = centre + r * new Vector2(MathF.Cos(ang), MathF.Sin(ang));
+                if (!grid.CellOf(q.X, q.Y, out int cc, out int rr) || !open[rr * grid.Cols + cc]) return false;
+            }
+            return true;
         }
 
         /// <summary>The path from <paramref name="at"/> to <paramref name="goal"/> on <paramref name="layer"/>, or null when no water reaches it.</summary>
