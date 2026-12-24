@@ -52,7 +52,7 @@ public static class BandWater
         // ⛔ keyed on the TERRAIN's solids only (a signature of the prisms that are not dynamic obstacles): an obstacle bake's derived world (a new prism list every rebake) hits
         //   the same entry, and its obstacles never cut the band (R5 — the carve is S-3's own loop, never the obstacle bake's)
         var bySurfaces = VolumeCache.GetValue(world.Surfaces, _ => new ConditionalWeakTable<object, Dictionary<long, IReadOnlyList<NavDoorways.Volume>>>());
-        var byHeight = bySurfaces.GetValue((object)world.Insets, _ => new Dictionary<long, IReadOnlyList<NavDoorways.Volume>>());
+        var byHeight = bySurfaces.GetValue(world.GroundKey ?? FlatKey, _ => new Dictionary<long, IReadOnlyList<NavDoorways.Volume>>());
         long key = SolidsSignature(world);
         lock (byHeight)
         {
@@ -197,7 +197,7 @@ public static class BandWater
     private static bool Carved(TerrainWorld world, TerrainSurface body)
     {
         var bySurfaces = CarvedCache.GetValue(world.Surfaces, _ => new ConditionalWeakTable<object, ConditionalWeakTable<TerrainSurface, object>>());
-        var byHeight = bySurfaces.GetValue((object)world.Insets, _ => new ConditionalWeakTable<TerrainSurface, object>());
+        var byHeight = bySurfaces.GetValue(world.GroundKey ?? FlatKey, _ => new ConditionalWeakTable<TerrainSurface, object>());
         return (bool)byHeight.GetValue(body, b => IsCarved(world, b));
     }
 

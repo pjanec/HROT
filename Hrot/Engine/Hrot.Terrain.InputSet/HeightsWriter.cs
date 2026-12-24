@@ -24,7 +24,7 @@ public sealed class HeightsWriter : IDisposable
         if (!BitConverter.IsLittleEndian) throw new PlatformNotSupportedException("big-endian host");
         _dir = heightsDir; _info = info;
         Directory.CreateDirectory(heightsDir);
-        _fs = new FileStream(Path.Combine(heightsDir, "heights.f32"), FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16);
+        _fs = new FileStream(Path.Combine(heightsDir, InputSetLayout.HeightsF32Name), FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16);
         _bytes = new byte[info.Cols * 4];
     }
 
@@ -50,8 +50,8 @@ public sealed class HeightsWriter : IDisposable
         _closed = true;
         _fs.Dispose();
         if (_rowsWritten != _info.Rows) throw new InvalidOperationException($"{_rowsWritten} of {_info.Rows} rows written");
-        WriteHeader(Path.Combine(_dir, "heights.hdr"));
-        WriteJson(Path.Combine(_dir, "heights.json"));
+        WriteHeader(Path.Combine(_dir, InputSetLayout.HeightsHdrName));
+        WriteJson(Path.Combine(_dir, InputSetLayout.HeightsJsonName));
     }
 
     private static string N(double v) => v.ToString("R", CultureInfo.InvariantCulture);
