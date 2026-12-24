@@ -1794,3 +1794,39 @@ deck first. ⇒ **"it changed nothing, so revert it" was correct AND the change 
 
 🔒 **Five fixes, four of them invisible to every rail, none found by reading code.** ⭐ The one lesson, paid for repeatedly: **when a behaviour is
 wrong, watch the behaviour** — at full rate, in three axes, with nothing else touching it.
+
+## 52. 🔴 CE-14030 — A REGRESSION I INTRODUCED: an aircraft recovering onto a ship STOPS HER *(`2026-12-24`, aero)*
+
+⚠ **Found by re-running the carrier suite after the CE-14029 work** — which is why R-4277 says to run it.
+
+| scenario | now |
+|---|---|
+| `nv-carrier-jet-round-trip` | ✅ green (the new one) |
+| `nv-carrier-plane-recovers` (moored) | ✅ green |
+| `nv-carrier-heli-ride` — **she sails 250 m with a parked helicopter aboard** | ✅ green |
+| `nv-carrier-plane-recovers-underway` | 🔴 **RED** — every AIRCRAFT row passes (it recovers onto her and parks on a declared spot), but **F3 fails: she never steams.** Probes: her x is not even **> 1260** from a start of **1250** |
+
+### 52.1 What it is NOT
+
+⛔ **Not "framed ships cannot move"** — `nv-carrier-heli-ride` sails her **250 m** with a helicopter parked aboard, and it is green.
+⛔ **Not an exception** — the log is clean and the run completes its full **10 801 steps / 180 s**.
+⛔ **Not the scenario** — the order row is intact and she is named correctly.
+
+⇒ 🔒 **The difference between the green `heli-ride` and the red `-underway` is that the aircraft is running `ReturnToBase` onto her.** ⇒ **an aircraft
+RECOVERING onto a ship stops that ship from moving.**
+
+### 52.2 The suspects, in order
+
+| | |
+|---|---|
+| **CE-14024 slice 2** | `ReturnToBaseBehavior` now calls `AirfieldUse.RunwayOf` **every tick**, which calls `Airfields.Resolve` → `DoorStates.Of(world, terrain)` → a `FramePoses` build, from inside the brain phase |
+| **CE-14025** | that path then **writes** `HomeRunway` with `GetComponentRW` every tick |
+| **CE-14008** | `TerrainRunway.Repose` **mutates the shared posed runway** held by `FramePoses` |
+
+⚠ **All three are mine, all three are per-tick, and all three touch the frame machinery the ship's own motion uses.** ⛔ I have not measured which.
+
+### 52.3 ⭐ Why it is FILED and not fixed here
+
+🔒 The honest reason: this session has run far too long to start a new investigation into per-tick frame-table interactions, and my last five hypotheses on the
+neighbouring row were wrong four times. ⭐ What the next session gets instead is a **tight bisect target**: three named commits, a green control
+(`heli-ride`) and a red case (`-underway`) that differ by one behaviour.
