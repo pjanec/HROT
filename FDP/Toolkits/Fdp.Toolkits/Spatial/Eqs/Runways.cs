@@ -116,10 +116,17 @@ namespace Fdp.Toolkit.Spatial.Eqs
             }
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-14014</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §27) — within <see cref="TerrainRunway.MatchDistance"/>, never by
+        /// EXACT FLOAT EQUALITY. ⚠ Equality held only because the generator and this filter read the SAME posed object in the SAME solve; a world
+        /// position computed twice from a pose is not a key, and when it failed a CLOSED runway would have read as usable — silently.
+        /// ⭐ The same rule its sibling <see cref="TerrainRunway.Matches"/> has always used.
+        /// </summary>
         private static bool IsEndOf(TerrainRunway r, in EqsResult c)
         {
+            const float d2 = TerrainRunway.MatchDistance * TerrainRunway.MatchDistance;
             var p = new Vector2(c.PositionX, c.PositionY);
-            return p == EqsRunway.Flat(r.A) || p == EqsRunway.Flat(r.B);
+            return Vector2.DistanceSquared(p, EqsRunway.Flat(r.A)) <= d2 || Vector2.DistanceSquared(p, EqsRunway.Flat(r.B)) <= d2;
         }
 
         /// <summary>True when no solid of <paramref name="world"/> that rises above the strip stands on it.</summary>

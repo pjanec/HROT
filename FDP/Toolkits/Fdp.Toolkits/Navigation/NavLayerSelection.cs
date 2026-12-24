@@ -65,6 +65,20 @@ namespace Fdp.Toolkit.Navigation
         /// </summary>
         public const uint WaterModifier = 1u << 21;
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3842</c> (📄 docs/designs/naval/DESIGN_Vehicles_In_Water.md VW-5) — bits 22…24: a VEHICLE's water band (<see cref="WaterCrossing.BandOf"/>: 0 none, 1…6 the deepest ford band its
+        /// fording depth reaches, 7 it floats), set by <see cref="For"/> from its <see cref="Fdp.Toolkit.Motion.Locomotion"/> (⛔ not from <see cref="VehicleParams"/>, absent where a split cluster builds the
+        /// request — CE-3730). The ORDER stays <see cref="WaterModifier"/>; the filter opens the vehicle layer's water by both (<see cref="WaterCrossing.Opens"/>). Like the other modifiers, no mesh carries them.
+        /// </summary>
+        public const int BandShift = 22;
+        public const uint BandMask = 0x7u << BandShift;
+
+        /// <summary>⭐ CE-3842 — the band bits of <paramref name="band"/> (0…7).</summary>
+        public static uint BandBits(int band) => band <= 0 ? 0u : (uint)Math.Min(band, WaterCrossing.Floats) << BandShift;
+
+        /// <summary>⭐ CE-3842 — the water band a mask carries (0 = none).</summary>
+        public static int BandOf(uint mask) => (int)((mask & BandMask) >> BandShift);
+
         /// <summary>⭐ <c>CE-3824</c> — does <paramref name="mask"/> open the water (<see cref="WaterModifier"/>)?</summary>
         public static bool MaySwim(uint mask) => (mask & WaterModifier) != 0;
 
@@ -111,6 +125,11 @@ namespace Fdp.Toolkit.Navigation
             //   on a node with no VehicleParams on the body, so the old VehicleParams-only test gave no ladder permission there: a man walked to a ladder's foot and stopped
             if ((mask & (uint)NavLayerMask.Infantry) != 0 && Fdp.Toolkit.Motion.Locomotions.Of(repo, entity) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.Pedestrian)
                 mask |= LadderModifier;
+            // ⭐⭐ CE-3842 (DESIGN_Vehicles_In_Water VW-5) — a VEHICLE's water band, from its Locomotion (stamped on every node; VehicleParams may be absent here — CE-3730), beside the ladder and
+            //   side bits; ⛔ not inside ForMover's VehicleParams branch. An EXPLICIT mask is kept as it is (the ladder rule's precedent: an order names its own layers).
+            if (explicitMask == 0 && (mask & (uint)NavLayerMask.Vehicle) != 0 && (mask & BandMask) == 0)
+                mask |= BandBits(WaterCrossing.BandOf(Fdp.Toolkit.Motion.Locomotions.FordingDepthM(repo, entity),
+                                                      floats: Fdp.Toolkit.Motion.Locomotions.Of(repo, entity) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.Amphibious));
             if ((mask & SideMask) == 0 && repo.IsComponentTypeRegistered<EntityInfo>() && repo.HasComponent<EntityInfo>(entity))
                 mask |= SideBits((int)repo.GetComponentRO<EntityInfo>(entity).ForceId);
             return (NavLayerMask)mask;

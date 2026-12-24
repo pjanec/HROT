@@ -29,3 +29,18 @@ Also open and mine to raise: CE-14000 an authored landing route never diverts ·
 | 9 | same | CE-13161 — the cargo descent and `CargoRig` (ui's CE-13166 waits for it) | ✅ **DONE** |
 | 10 | same | CE-13162 — the HMMWVs in the hold, `ReleaseCargo` | ✅ **DONE** |
 | 11 | same | CE-13163, the plane and the dispatcher — `AirDrop` over the manifest | ✅ **DONE** |
+
+
+---
+
+## `2026-12-24` — CE-14014 + CE-14015 built (user approved option A), and the stopgap's limit measured
+
+⭐ **CE-14014**: `RunwayUsableTest.IsEndOf` matches within 5 m, not by exact float equality. ⚠ No red-proof — latent by construction; I wrote a rail,
+saw it would pass either way, deleted it.
+⭐ **CE-14015 PARTLY**: `Airfields.ReAnchor` refreshes a handle onto the deck's current pose, from the ONE funnel (`AirfieldUse.RunwayOf`) + the parking ask.
+🔒 Asking more often is NOT the cure and makes it worse — the world position IS the system-wide identity (`RunwayClaims.On`).
+⛔⛔ **MEASURED LIMIT (my own rail failed first):** a tolerant match cannot recover a handle held across the 2 s ask→answer gap (16 m vs a 5 m key).
+⇒ the cure is frame-relative (`{Frame, Local}`, like `Aboard`) — filed **CE-14024**, and CE-14013 will want the same handle.
+✅ 525/525 brain suites · 154/154 mine · ReAnchor red-proved.
+⭐ **Tracker corrected**: CE-14004 / CE-14005 / CE-14008 were built on `2026-12-23` but left ticked-OPEN — a bookkeeping miss of mine, caught by the user's question.
+⏭ Next: CE-14024 (frame-relative handle) with CE-14013 (deck spotting), or CE-14010 (the deck-relative roll, measured to two lines in §25).
