@@ -21,7 +21,10 @@ namespace Hrot.UI.Common.Panels;
 /// be addressed or measured.</para>
 /// </summary>
 /// <param name="Id">The control's ImGui id — <c>##hold</c>, or <c>##hold/Unload</c> for one item of the open combo.</param>
-public readonly record struct WaypointEditorControl(string Id, float X, float Y, float X2, float Y2);
+/// <param name="Hovered">⭐ CE-18016 — whether ImGui itself considered the pointer over this control on the frame it was drawn. 📌 The
+/// decisive diagnostic: a live click can carry the right position, the right button and <c>wantCaptureMouse</c> and still not open a combo;
+/// this says whether ImGui agrees the pointer is on THAT item, or thinks something else is there.</param>
+public readonly record struct WaypointEditorControl(string Id, float X, float Y, float X2, float Y2, bool Hovered = false);
 
 public sealed record WaypointEditorPanelViewModel(
     string PanelId, string PanelKind, bool HasSelection, int SelectedVertexIndex,
@@ -145,7 +148,7 @@ public class WaypointEditorPanel
     {
         var min = ImGui.GetItemRectMin();
         var max = ImGui.GetItemRectMax();
-        _controls.Add(new WaypointEditorControl(id, min.X, min.Y, max.X, max.Y));
+        _controls.Add(new WaypointEditorControl(id, min.X, min.Y, max.X, max.Y, ImGui.IsItemHovered()));
     }
 
     public WaypointEditorPanelViewModel BuildViewModel(string panelId, string panelKind)
