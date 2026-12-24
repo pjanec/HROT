@@ -99,7 +99,7 @@ public sealed class ReliefLayer2D : ISceneLayer, IDisposable
         if (!Raylib.IsWindowReady()) return;
         nint window = (nint)Raylib.GetWindowHandle();
         if (window != _glWindow) { _hasShader = false; _hasTexture = false; _shaderFailed = false; _glWindow = window; }   // a closed window's objects died with it
-        if (!_built || !ReferenceEquals(terrain.Height, _gridBuilt)) { _source = ReliefSource.From(terrain.Height); _gridBuilt = terrain.Height; _built = true; _hasTexture = false; Builds++; }
+        var reliefGrid = ReliefGrid(terrain); if (!_built || !ReferenceEquals(reliefGrid, _gridBuilt)) { _source = ReliefSource.From(reliefGrid); _gridBuilt = reliefGrid; _built = true; _hasTexture = false; Builds++; }
         if (!ReferenceEquals(_labelsFor, _source)) { _labelsFor = _source; _labels = Array.Empty<ContourLabel[]>(); var src = _source; _labelBuild.Request(src, () => { long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); var sets = new LabelSets(ContourLabels.TraceTiers(src)); LabelBuildMs = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; return sets; }); }
         _labelBuild.Pump(_takeLabels);
         if (!EnsureShader()) return;
@@ -116,10 +116,14 @@ public sealed class ReliefLayer2D : ISceneLayer, IDisposable
         // ⭐ CE-6515 follow-up A (the CE-4559 cache, shared): the relief is rendered into a screen-size texture only when what it depends on changed — the camera, the target, the
         //   terrain and its grid instance, the two switches (the interval follows the zoom) — else one quad. A film's pass draws into its own target, directly.
         if (UseCache && !ctx.Film && camera != null
-            && _cache.Draw(ctx, camera, new CacheKey(camera.Offset, camera.Target, camera.Zoom, ctx.TargetSize, terrain, terrain.Height, _lines, _source.IsFlat, _glWindow, DrawLabels ? LabelsVersion : -1), _drawQuad))
+            && _cache.Draw(ctx, camera, new CacheKey(camera.Offset, camera.Target, camera.Zoom, ctx.TargetSize, terrain, _gridBuilt, _lines, _source.IsFlat, _glWindow, DrawLabels ? LabelsVersion : -1), _drawQuad))
             return;
         DrawQuadAndLabels(ctx, camera);
     }
+
+    /// <summary>⭐ <c>CE-5094</c> — the grid the relief is drawn from: a one-grid terrain's grid (null = flat). ⏳ A terrain with insets draws a relief per inset + an
+    /// outer layer — sparse terrain B3 step 5 (CE-5103, a NOTE to ui); until then it draws none (⛔ never one inset as if it were the whole).</summary>
+    private static TerrainHeightGrid? ReliefGrid(TerrainWorld terrain) => terrain.Insets is { Count: 1 } ins && ins[0].Whole ? ins[0].Height : null;
 
     private readonly record struct CacheKey(Vector2 Offset, Vector2 Target, float Zoom, Vector2 TargetSize, TerrainWorld Terrain, TerrainHeightGrid? Grid, bool Lines, bool Flat, nint Window, int Labels);
 

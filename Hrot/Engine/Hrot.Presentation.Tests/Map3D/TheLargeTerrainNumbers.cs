@@ -40,7 +40,7 @@ public sealed class TheLargeTerrainNumbers
 
         var sw = Stopwatch.StartNew();
         var world = TerrainWorldParser.Parse(File.ReadAllText(Directory.GetFiles(folder!, "*.world.geojson").Single()), "scale-1", TerrainAssets.ForFolder(folder!));
-        _out.WriteLine($"parse: {sw.Elapsed.TotalSeconds:F1} s, {world.Prisms.Count} prisms, heights {(world.Height != null ? world.Height.CellSize + " m" : "none")}");
+        _out.WriteLine($"parse: {sw.Elapsed.TotalSeconds:F1} s, {world.Prisms.Count} prisms, heights {(world.Grid() != null ? world.Grid().CellSize + " m" : "none")}");
 
         if (Environment.GetEnvironmentVariable("HROT_MEASURE_SOUP") == "1")
         {

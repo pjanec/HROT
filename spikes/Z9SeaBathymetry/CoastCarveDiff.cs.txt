@@ -1,0 +1,14 @@
+using Fdp.Toolkit.Terrain;
+// Z9b — the coast: the imported (carved) ground against its input DEM, over the DEM's posts (input frame −1000…1000 → terrain 0…2000)
+var g = TerrainHeightGrid.ReadStore(File.OpenRead(args[0]), "probe");
+var raw = File.ReadAllBytes(args[1]); int cols = 1001, rows = 1001; float cell = 2, ox = -1000, oy = -1000;
+var z = new float[cols * rows]; Buffer.BlockCopy(raw, raw.Length - cols * rows * 4, z, 0, cols * rows * 4);
+int bath = 0, lowered = 0, island = 0, islandLowered = 0; double sumLow = 0, maxLow = 0;
+for (int r = 0; r < rows; r++) for (int c = 0; c < cols; c++)
+{
+    float dem = z[(rows - 1 - r) * cols + c]; float x = ox + c * cell + 1000, y = oy + r * cell + 1000;
+    float now = g.Sample(x, y);
+    if (dem < -0.5f) { bath++; float d = dem - now; if (d > 0.5f) { lowered++; sumLow += d; maxLow = Math.Max(maxLow, d); } }
+    else if (dem > 0.3f && dem < 3f) { island++; if (dem - now > 0.5f) islandLowered++; }
+}
+Console.WriteLine($"coast: {bath} DEM posts already a seabed (< −0.5 m) — the carve lowered {lowered} of them ({100.0 * lowered / Math.Max(1, bath):F1} %) by mean {(lowered > 0 ? sumLow / lowered : 0):F2} m, max {maxLow:F1} m; low land posts (0.3…3 m) lowered: {islandLowered} of {island}");

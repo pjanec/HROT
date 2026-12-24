@@ -46,7 +46,7 @@ namespace Fdp.Toolkit.Terrain
             foreach (var s in specs) parts.AddRange(OverlayExpansion.Feature(s, world, assets, recipeRoots, trenches: trenches));
             OverlayExpansion.SortByLabel(parts);
             string doc = OverlayExpansion.WorldDocument(world, parts).ToJsonString();
-            var overlay = TerrainWorldParser.Parse(doc, world.Name, assets, world.Height);
+            var overlay = TerrainWorldParser.Parse(doc, world.Name, assets, world);   // ⭐ CE-5094 — the base's composed ground
             overlay.AttachOverlayJson(doc);   // ⭐ CE-11128 — the parts' document, read by ScenarioTerrain.PartsOf as a scenario's is
             var merged = TerrainWorldMerge.Merge(world, overlay);
             merged.AttachFeatureWorld(overlay);

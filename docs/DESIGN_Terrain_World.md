@@ -325,6 +325,12 @@ references `StanceStatus`'s assembly or composes the stance runtime — folded i
 
 ### 4.4 W9 — the spatial grids follow the terrain (`CE-3018`, as built `2026-10-03`)
 
+⭐⭐ **AS BUILT `2026-12-24` (`zones` branch, `CE-5099`, R-5076) — THE GRIDS GROW.** Both grids allocate once at 2048 × 2048 cells
+(`SpatialHashConstants.MaxGridSide`); the USED width / height sit in the shared `Geometry` beside origin and cell; a bigger terrain uses more 5 m
+cells and coarsens only past 10 km. `Clear` resets the touched cells only. Owner: [DESIGN_Sparse_Terrain_Build §15.3 and §20](designs/terrain/DESIGN_Sparse_Terrain_Build.md).
+⛔ SUPERSEDED below: *"the cell count stays fixed"*, *"a big terrain coarsens cells"* (only past the cap now), and the CE-1959 note's 16 m / 24 m
+cells on demo-city (5 m now).
+
 ⭐ **CE-1959 (`terrain` lane, `2026-11-17`) — the grids cover the GROUND ATTACHED BEYOND the terrain too:** `SpatialGridFit.Covered` = the bounds ∪ the
 footprint of `TerrainWorld.Beyond` (the SUMO net, attached by `SumoNetTerrainLoader` before the grids are fitted). ⛔ Was the bounds alone: on demo-city
 (bounds 800 m, its net to ~4.4 km) every body on the net past 850 m was outside the collider grid — no round could meet it (📐 live: 90 of 90 rounds at SUMO
@@ -343,21 +349,24 @@ classDiagram
   class SpatialHashGrid {
     <<struct>>
     +NativeArray GridHead / GridNext / GridValues / Positions
-    +NativeArray~float~ Geometry  [cell, originX, originY]
-    +int Width / Height  (fixed)
+    +NativeArray~float~ Geometry  [cell, originX, originY, width, height]
+    +int Width / Height  used, read Geometry (CE-5099)
+    +int MaxWidth / MaxHeight  allocated
     +CellSize / OriginX / OriginY  read Geometry
-    +Rebase(originX, originY, cellSize)
+    +Rebase(originX, originY, cellSize, width, height)
     +Add(entity, position) bool  false = not placed (CE-2193)
   }
   class SpatialGridFit {
     <<static>>
-    +For(defaultMin, defaultMax, width, height, baseCell, world)$ GridGeometry
+    +For(defaultOrigin, width, height, baseCell, world, maxWidth, maxHeight)$ GridGeometry
   }
   class GridGeometry {
     <<record struct>>
     +float OriginX
     +float OriginY
     +float CellSize
+    +int Width
+    +int Height
   }
   class SpatialHashSystem {
     -TerrainWorld lastWorld
@@ -408,8 +417,8 @@ CE-3428); a separate air grid (a second index for ≤ a few dozen bodies). Groun
 
 *What the picture shows that the prose hid:* **each grid is rebased only by its own writer, on its own thread** —
 `SpatialHashSystem` (main) for the collider grid, `LocalGridBuilderSystem` (perception module) for the perception grid —
-so the rebase adds no cross-thread write. **Nothing is reallocated**: the cell COUNT and the entity capacity stay fixed;
-only origin and cell size move, and they live in shared native memory (`Geometry`) so every value copy of the struct
+so the rebase adds no cross-thread write. **Nothing is reallocated**: the ALLOCATED cell count and the entity capacity stay fixed;
+only origin, cell size and the used cell count (CE-5099) move, and they live in shared native memory (`Geometry`) so every value copy of the struct
 (the broadphase's, the `SpatialGridData` singleton's, a background snapshot's) sees the new geometry with no re-plumbing.
 
 ```mermaid
@@ -435,7 +444,7 @@ sequenceDiagram
 | ⭐ decision | why |
 |---|---|
 | **rebase, never reallocate** | a reallocation frees memory a background snapshot (`SyncSingletonById(SpatialGridData)`) or the broadphase's copy may still read — the use-after-free `RoadNetworkHolder` had to solve with leases. Same-size arrays make every index still in range |
-| **coverage = UNION(today's default extent, terrain bounds + margin)**; cell = max(base cell, union span ÷ cell count) | ⛔ never shrinks what is covered today, so a terrain that fits changes NOTHING (same origin, same cell). A big terrain coarsens cells — query cost grows, correctness does not |
+| **coverage = UNION(today's default extent, terrain bounds + margin)**; cell = max(base cell, union span ÷ MAX cell count), used count = ⌈span ÷ cell⌉ (CE-5099) | ⛔ never shrinks what is covered today, so a terrain that fits changes NOTHING (same origin, same cell). A big terrain coarsens cells — query cost grows, correctness does not |
 | **each owner PULLS the world** | the collider system already requires the live repo; the perception builder gets the world by `Func` exactly as `TerrainWorldLosStrategy` does (`TerrainWorldSource.Live`, one source for both) |
 | **`CognitiveSpatialModule.ForTerrainHost(world)`** | the three production sites (SimHost, editor, Stride) built the module identically; one factory makes "forgot the terrain source" unrepresentable (`AX-012`) |
 

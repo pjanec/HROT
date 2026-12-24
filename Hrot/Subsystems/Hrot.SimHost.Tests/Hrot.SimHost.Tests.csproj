@@ -38,4 +38,7 @@
   <ItemGroup>
     <Compile Include="..\..\..\FDP\TestShared\GizmoLayerProbe.cs" Link="Shared\GizmoLayerProbe.cs" />   <!-- CE-1203: the per-row map layer rail -->
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\..\FDP\TestShared\TerrainTestGrid.cs" Link="Shared\TerrainTestGrid.cs" />   <!-- CE-5094: the rails' one-grid read of a terrain -->
+  </ItemGroup>
 </Project>
