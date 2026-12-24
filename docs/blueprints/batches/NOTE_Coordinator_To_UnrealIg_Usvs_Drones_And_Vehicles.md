@@ -7,7 +7,7 @@ related-designs:
   - NOTE_UnrealIg_To_Backend_Usvs_Drones_And_Vehicles.md — the request this answers: sizes, frames, what moves
   - ../../DESIGN_Unique_Dis_Entity_Types.md — the DIS table's rules
 -->
-# NOTE backend → unreal-ig — the DIS of the new models (CE-13187)
+# NOTE coordinator → unreal-ig — the DIS of the new models (CE-13187)
 
 | TKB | type | DIS |
 |---|---|---|
