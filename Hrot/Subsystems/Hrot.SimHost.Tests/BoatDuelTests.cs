@@ -132,5 +132,34 @@ namespace Hrot.SimHost.Tests
             var ahead = Boat(Vector2.Zero, 90f);
             for (int i = 0; i < 20; i++) { Step(ahead); Assert.InRange(OffHim(ahead, him), BoatDuelBehavior.ClosingDeg - 1f, 101f); }
         }
+    /// <summary>⭐⭐ <c>CE-16023</c> — ⛔ <b>BLOCKED ON BOTH SIDES MUST NOT BECOME A LIMIT CYCLE.</b> When the helm refuses the water that way
+    /// (<c>LocomotionChannel.Status == Failure</c>: the shore, the edge of the map), the duel used to flip <c>ws.Side</c>, which swings the course by
+    /// 2 × off — into water that is also refused — and flip back, every tick. 📐 Measured in <c>gb-duel-vs-rhib</c>: <c>spd 0.00</c>,
+    /// <c>travelled 0.0</c>, course alternating 1.99 ↔ 3.81 from t 190 s to the end, breaking R1 (*"never stopped 10 s … fit to move"*).
+    /// ⭐ The fix steers STRAIGHT AT HIM — he floats and we float, so that line is navigable by construction, and this behaviour's header
+    /// promises *"It never stops"*. 🔴 Red-proof: drop the <c>if (blocked) course = bearing;</c> line ⇒ the ordered course keeps the ±off
+    /// offset and this goes red on the first assert.</summary>
+    [Fact]
+    public void CE16023_WhenTheHelmRefusesTheWater_ItSteersStraightAtHim_AndNeverStops()
+    {
+        var me = Boat(new Vector2(0f, 0f), 0f);
+        var him = Boat(new Vector2(390f, 0f), 180f);
+        _p.Target = him;
+
+        Step(me);                                    // a normal look: it closes at an angle, never straight at him
+        Assert.True(OffHim(me, him) > 10f, "unblocked, the duel keeps him off the bow");
+
+        // the helm now refuses every leg it is given — the shore, or the edge of the map
+        for (int i = 0; i < 6; i++)
+        {
+            _w.GetComponentRW<LocomotionChannel>(me).Status = NodeStatus.Failure;
+            Step(me);
+            // ⭐ every blocked look must order a course STRAIGHT at him, not an alternating ±off
+            Assert.True(OffHim(me, him) < 1f, $"blocked look {i}: ordered {OffHim(me, him):0.0}° off him — it is oscillating, not closing");
+        }
+
+        // ⭐ and it is never told to stop: OffHim already asserts Speed > 1, so the boat keeps way on throughout
+    }
+
     }
 }
