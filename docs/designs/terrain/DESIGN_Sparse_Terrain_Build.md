@@ -2,7 +2,7 @@
 state: LIVE
 updated: 2026-12-24
 build-state: READY-TO-BUILD (all decisions made 2026-12-24: R-5076, R-5077; D3 open with backend, blocks B5 ⑥ only · pass 5: the whole design made consistent — review 4's 19 contradictions, diagram gaps, buildability holes and grammar errors folded, §10; decisions still open for the user: §9 → §18)
-current-answer: §17 build plan (start here) · §18 the decisions still the user's · §1 stages · §2 model (UML) · §2.1 composed ground + reader inventory · §3 sequences · §4 module map · §5 tracked items · §6 test terrains · §7 scenarios · §8 rails · §9 decisions · §10 review log · §11 navigation core · §12 import schema · §13 drawing + export · §14 load · §15 trace, bulge, grids · §16 outer bake
+current-answer: ⭐ §19 the SPIKES on branch `zones` (start here: Z1 done, Z2 next) · §17 build plan · §18 the decisions still the user's · §1 stages · §2 model (UML) · §2.1 composed ground + reader inventory · §3 sequences · §4 module map · §5 tracked items · §6 test terrains · §7 scenarios · §8 rails · §9 decisions · §10 review log · §11 navigation core · §12 import schema · §13 drawing + export · §14 load · §15 trace, bulge, grids · §16 outer bake
 stale-below: nothing — pass 0 is superseded IN PLACE (git history holds it)
 related-designs:
   - ../../DESIGN_Terrain_World.md — §9 / §9a–§9d OWN the decisions (R-4051, R-5073…R-5075) and the measurements; THIS file is their build plan
@@ -589,7 +589,7 @@ That is a safety rule, not a performance one, and the grown grid keeps it: it al
 
 **A blown bridge** — its link is judged live by the FILTER by `UserId`, through a closed-crossing set (the door pattern: the mesh is never rewritten after the bake, CE-2122). ⇒ No outer rebake; `QueryVersion` changes when the set changes; `BridgeClosureSystem` re-plans every mover whose corridor holds the link. ⇒ §8's rail reads "bumps `QueryVersion`".
 
-**M-1's lost 6 m bridge** is fixed by radius 0 together with the `Cross` link: the deck no longer has to survive rasterisation. **Cost at 40 km** (extrapolated): 1 156 tiles per layer, mostly sea and cut; a cold bake ≤ 3 s per layer, ~5 MB; warm = cache reads. The first B5 rail RE-RUNS M-1 at radius 0.
+**M-1's lost 6 m bridge** is fixed by radius 0 together with the `Cross` link: the deck no longer has to survive rasterisation (✅ Z1). ⭐ **Z1 (§19.1):** a `Cross` link is driven along its ROAD's geometry (`UserId` = the edge), never as the straight chord between its ends (the notch's link is 730 m) · every outer waypoint takes z from `GroundHeightOf` (the mesh is up to 7.8 m off at a cliff edge). **Cost** (measured, Z1): 0.8 s per layer for 64 km² ⇒ ≈ 20 s per layer at 40 km, cold; warm = cache reads. The first B5 rail RE-RUNS M-1 at radius 0.
 
 ## 17. The build plan *(pass 4 buildability audit — every sub-item is one batch with one gate)*
 
@@ -652,3 +652,56 @@ That is a safety rule, not a performance one, and the grown grid keeps it: it al
 | **D4** where `outer` / `insets` are declared · **D5** the ring's side | B2 | the world file's `hrot` block · OUTSIDE the inset |
 | **D2** trenches / pads outside insets refused · **D8** outer decks kept | B4 | both as stated |
 | **D3** vehicle fords | B5 ⑥ only | backend's question (NOTE `78c75383`) |
+
+## 19. ⭐ The spikes — premises tested BEFORE building *(branch `zones`, user `2026-12-24`)*
+
+🔒 User: *"we need to proceed in smaller steps, starting with test spikes to check the premises … there is so much that can break and force us to change the design. i suggest creating new isolated "zones" branch that will not be merged by other lanes"* · *"yes, create zones branch and start with the coarse bake spike"*.
+
+**How the spikes work:**
+- They run on `zones`, a branch no other lane merges.
+- Spike code lives in `spikes/<Zn>/` and is THROWAWAY: standalone programs, in no solution.
+- Each spike writes its measurement and VERDICT here. A failed premise rewrites the design before anything production-shaped is built.
+
+| # | spike | premise | status |
+|---|---|---|---|
+| **Z1** | the coarse bake (`spikes/Z1CoarseBake`) | §16: DotRecast settings, crossing links, the steep cut, street areas | ✅ **HOLDS, with 4 refinements** (§19.1) |
+| Z2 | the transition | portals exist on each ring; a vehicle drives a joined fine → coarse route | ⏳ next |
+| Z3 | the terrain format | a hand-made two-inset terrain loads; what breaks | ⏳ |
+| Z4 | the composed ground and trace | random rays vs brute force, seam continuity, shipped bit-identity | ⏳ |
+| Z5 | the inset-only fine bake | ≈ 10 s for 8 km; the baker accepts a tile list | ⏳ |
+| Z6 | EQS on the outer | cover candidates, sampling, reachable | ⏳ |
+| Z7 | the spatial grid sizing | the stress world at 5 / 20 / 133 m (D9 ⓪) | ⏳ |
+| Z8 | the water route + the water portal | a boat leaves the inset | ⏳ |
+
+### 19.1 Z1 — the coarse bake, measured `2026-12-24` on `sparse-land-mini`
+
+**Setup:**
+- Outer posts at 20 m, box-meaned from 2 m samples.
+- B4's `steepest` byte, computed from 1 m samples.
+- Cells cut for water overlap, for steep ground (> 20° vehicle, > 46° infantry) and for inset interiors.
+- Built-up and street convex volumes.
+- `CrossingLinks` by the §16 rule.
+- DotRecast settings: cell 10 m, tile 1 200 m (120 cells), agent radius 0, climb cs·tan(slope), link radius 15 m.
+
+| premise | result |
+|---|---|
+| P1 DotRecast bakes 10 m cells in 1 200 m tiles, radius 0 | ✅ 64 tiles per layer, **≈ 0.8 s per layer** for 64 km²; vehicle 917 polys, infantry 792 |
+| P2 crossing links carry a vehicle over the bridge and the pass | ✅ every link placed and used: bridge 1, pass 2, an 8 km route 3 |
+| P3 the river is closed elsewhere | ✅ links off ⇒ no route (both layers) |
+| P4 the cliff stays closed, and the route goes ROUND | ✅ a 2.0 km detour for a 400 m straight line (1 158 cells > 46°) |
+| P5 built-up closed to vehicles, the street open | ✅ off-road → street: arrives · street end to end: arrives · into a block: the vehicle path stops **8 m** short (closed); infantry reaches it (priced) |
+| P6 an 8 km route stays within the polygon cap | ✅ 81 polygons (the cap is 256 today) |
+| infantry over the 30° ridge flank | ✅ goes straight over it (46° limit), with or without links — realistic |
+
+**Refinements** (folded into §16):
+1. ⚠ **A crossing link is a STRAIGHT line.** The 16 m notch yields ONE 730 m link: every 20 m cell along it also holds the notch walls, so all of them are cut. A straight link would cut a winding road's bends. ⇒ A `Cross` link carries its road edge (`UserId`), and the follower drives the ROAD's geometry between the link's ends (the planner expands it, as it expands road legs). ⛔ Never the straight chord.
+2. ⚠ **Bake time corrected:** 0.8 s per layer for 64 km² ⇒ about **20 s per layer at 40 km**, cold. §16's "≤ 3 s" was extrapolated from M-1 and is wrong. It is still a one-time cost, cached in `navtiles/`.
+3. ⚠ **The outer mesh's HEIGHT is not the ground:**
+   - waypoint error up to 2.3 m in rolling hills;
+   - 4.9 m on the infantry mesh around the hamlet;
+   - **7.8 m at the cliff's edge** (box-meaned posts blur a 12 m step).
+   ⇒ Every position on the outer takes its z from `GroundHeightOf`, never from the mesh (already stated for sampling, §11.2; now for every waypoint).
+4. ⚠ **At 10 m cells a street volume must span ≥ one cell each side of its centre line (20 m).** A house nearer than ~10 m to a street is absorbed into the street's open area. A coarse town keeps its STREETS, not its alleys. That is accepted (fine fighting belongs in an inset), and §16 says so.
+5. Fixture fix: the cliff was a closed PIT (stepped on three sides), so "go round" could not exist. It now tapers out over 200 m at both ends (`SparseLandMiniSynth`).
+
+**Verdict:** the outer bake of §16 stands. The changes are: crossing links follow their road's geometry, every z comes from the ground, and the bake-time estimate is corrected.
