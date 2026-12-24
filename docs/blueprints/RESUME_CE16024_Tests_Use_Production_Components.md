@@ -104,17 +104,56 @@ and one needing a **collection AND a number** *(`string[] Items` + `int Gold`)*.
 
 | | |
 |---|---|
-| **converted and green** | **96 fixtures**, 32 commits |
+| **converted and green** | **101 fixtures**, 34 commits |
 | **ids returned to production** | **34** — the 32 before, plus `220, 221`. ⛔⛔ **But see the correction below: returning one usually frees NOTHING** |
 | 🔴 **the id space** | **FULL.** Measured `2026-12-24` (multi-declarator-aware scan): **484** production constants, **ONE** free id in `0..511` — `280`, and `CE-16025` has spent it. ⚠ The header's *"~38 free, ~5/week ⇒ ~8 weeks"* is VOID |
 | 🔴 **what a fixture usually is** | **squatting on a LIVE production id** — **188 sites across 135 ids** — dormant only because that assembly never loads the one declaring the production type. 📌 `220`/`221` were `AnimationChannel`/`LookAtChannel`. ⇒ the payoff is **removing a latent collision**, not headroom (design §6a) |
-| **declarations left** | **192** in 83 files |
-| **projects at ZERO** | `Hrot.SimHost.Tests`, `Hrot.ClusterRunner.Tests`, ⭐ **`Fdp.ModuleHost.Tests`** *(`2026-12-24`: 25 fixtures, 270/270 green)* |
+| **declarations left** | **187** in 82 files |
+| **projects at ZERO** | `Hrot.SimHost.Tests`, `Hrot.ClusterRunner.Tests`, `Hrot.SimHost.Integration.Tests` *(already — its only grep hit is a COMMENT)*, ⭐ **`Fdp.ModuleHost.Tests`** *(25 fixtures, 270/270)*, ⭐ **`Fdp.Network.Cyclone.Tests`** *(112/112)* |
 | **the rail** | ⭐ `scripts/test-component-ids-check.py` — **red-proved**, ratchets against a per-file baseline; re-baseline after each conversion |
 | **the magic number** | ⭐ gone: `mask.SetBit(297)` → `ComponentTypeRegistry.GetId(typeof(HarnessVelocity))` (R-16000) |
 
 📐 **The population** *(corrected measurement, §4i)*: **173 mechanical · 31 identity-dependent · 39 save/load · 1 registry.**
 ⚠ **I estimated this number wrong three times** (248 → 199 → 79 → 173). ⭐ The lesson: **a classifier is code, and untested classifier code errs in the direction that flatters the plan.** ⇒ red-proof the heuristic, not just the rail.
+
+## 4a. 📐 WHAT THE REMAINDER ACTUALLY IS *(measured `2026-12-24`, not estimated)*
+
+⛔ **"187 declarations left" reads as 187 units of work. It is not.** 📐 Classified by file against the exception
+reasons already measured:
+
+| | |
+|---|---|
+| ⭐ **declared EXCEPTIONS, each with a measured reason** | **78** |
+| ⭐ **still to judge** | **110** |
+
+### ⭐ The exception reasons, by weight
+
+| n | why it is irreducible |
+|---|---|
+| 18 | **PERF / BENCHMARK** — the SIZE or the shape is the subject |
+| 8 | the **POLICY attribute** is the subject *(`DataPolicyTests`)* |
+| 7 | the **ID machinery** is the subject *(`ComponentIdAttributeTests`)* |
+| 6 | the **FIELD LAYOUT** is the subject *(one-field / two-field / swapped — `FlightRecorderSchemaTests`)* |
+| 5 | the **`DataPolicy` attribute** (sim-only / ui-only) is the subject *(`TwoWorldsTests`)* |
+| 4 | the **id VALUE** is the subject — the 470/480 high-id slots *(`SingletonTests`)* |
+| 4 | **MUTATES the process-wide registry's flags** for the type *(`ComponentTypeRegistryPolicyTests`)* |
+| 4 + 2 | **scenario / file-ops round-trip** *(§4b)* |
+| 3 | the **SIZE** is the subject — 12 / 128 / 256 B = 1 / 2 / 4 parts *(`MultiPartTests`)* |
+| 2 each | registry machinery · **in-place mutation via `GetComponentRW`** · the 460/461 mask slots · in-place mutation of a mutable class · `fixed byte[4096]`/`[16384]` · PADDING and mixed layout |
+| 1 each | a type-keyed registry claims the production type *(§4h)* · a type **nothing has registered before** · `IValueCopy`/`SnapshotViaClone` · two that watch a probe path **as a STRING** |
+
+### ⭐⭐ The 110 still to judge — **where they actually are**
+
+| n | file | note |
+|---|---|---|
+| 13 | ⭐⭐ **`TestComponents.cs`** | 🔴 **the next real hub, and a batch of its OWN — like queue ①.** Shared wrappers (`IntComponent`, `FloatComponent`, `StringComponent`, `Position`, `Velocity`, `Health`) used across many files; ⚠ its `Health { int Value }` **shadows production's `Health { float Current, Max }`** and is NOT a drop-in |
+| 6 | `RecorderDeltaLogicTests` | the `Tiny4` / `ChargeTimer` family — ⚠ check 6: several are SIZE fixtures |
+| 5 | `PerEntityRuleTests` | |
+| 4 each | `WorldKeyframesTests` · `FdpRecordingHarness` *(the Toolkits hub — 4 fixtures used across many files)* · `FdpAutoSerializerFixedBufferTests` *(⚠ fixed-buffer layout — likely §4j)* · `MockTestTypes` | |
+| 3 each | `GizmosSystemTests` · `PredicateCompilerLevelTests` · `DeterministicSimulationTests` · `FlightRecorderTests` · `AccessTraceOffTests` · `SubTickSnapshotRecorderTests` | |
+
+⛔⛔ **Re-run this classification rather than trusting the numbers above** — it is a few seconds and the tree moves:
+`python3 scripts/test-component-vet.py <project>` per project, then read the test NAMES for check 6.
 
 ## 5. ⭐ THE QUEUE
 
@@ -143,7 +182,7 @@ and one needing a **collection AND a number** *(`string[] Items` + `int Gold`)*.
 | `EntityAwareRendererTests.SampleComponent` | §4h — production's own renderer claims the type |
 | `TheReviewTimelineTracksTests` · `TheFileReviewTests` | watch `"ReplicaProbe.X"` **as a string** ⇒ conversion makes it a nested path |
 | ⛔ ~~`EqSquad` · `GameConfig` · `GlobalSettings`~~ | 🔴 **WRONG, and REMOVED `2026-12-24`.** `EqSquad` is converted (→ `SopStartRecord`). See the borrowable-shape table in §3 — ⭐ the real limit is the **SHAPE**, not the field count |
-| `ManagedComponentPlaybackTests.PlayerInfo` | ⭐ the test takes `GetComponentRW` and **mutates the managed object IN PLACE** (`Name =`, `Score =`); production records are `init`-only ⇒ conversion erases the path under test. Same shape as `MmcBag` |
+| `ManagedComponentPlaybackTests.PlayerInfo` · `LifeCycleSchemaTests.CompA` | ⭐ the test takes `GetComponentRW` and **mutates the managed object IN PLACE** (`Name =`, `Score =`); production records are `init`-only ⇒ conversion erases the path under test. Same shape as `MmcBag` |
 | `ManagedComponentPlaybackTests.InventoryData` | needs a **`string[]` AND a number** — no production managed record has that shape (§3's table) |
 | `MultiPartTests` `Small`/`Medium`/`LargeComponent` | §4j — the SIZE is the subject (12 / 128 / 256 bytes = 1 / 2 / 4 parts) |
 
@@ -151,6 +190,7 @@ and one needing a **collection AND a number** *(`string[] Items` + `int Gold`)*.
 
 | | |
 |---|---|
+| ⛔⛔ **RUN THE VETTER PER PROJECT, FIRST** | 📌 `2026-12-24`: I converted `ScenarioSaveLoadTests` without it and re-hit the design's **own declared §4b exception** — one red, one revert. ⭐ `python3 scripts/test-component-vet.py <project>` flags it (`scen`) in seconds |
 | ⭐ **ids** | ⛔ `CE-16024` / `CE-16025` are **ship's** (`CE-16000`–`16999`). A new lane files its OWN rows from its own block and links back here — ⛔ never renumber these |
 | ⭐ **the branch** | all of it is on **`ship`**. Merge `ship` first (`git merge origin/ship`), then work on your lane's branch |
 | ⭐ **the rail travels with you** | `scripts/test-component-ids-check.py` + `docs/blueprints/batches/.test-component-ids-baseline.json`. ⭐ After each conversion: `python3 scripts/test-component-ids-check.py --baseline` and commit the baseline WITH the code |
