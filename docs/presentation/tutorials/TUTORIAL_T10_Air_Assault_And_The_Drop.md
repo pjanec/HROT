@@ -32,7 +32,29 @@ related-designs:
 ⭐⭐ **Both aircraft are the UH-60 (404).** ⇒ the drop half does **not** need the C-130, which is why T10b exists separately.
 ⛔ **Neither model gives the squad its post-landing order through a MISSION TASK** — the behaviour is on the unit (`SquadMarch`, `Sop`). ⚠ The walk must find out what the UI offers here; that is a question for the walk, not an assumption.
 
-## 3 · Takes — ⏳ **to be filled by the walk**
+## 3 · Takes — ⭐ **walked `2026-12-24`, UI only** *(the assault half; the drop half follows)*
+
+| # | ✓ | what the person does | where | what to say |
+|---|---|---|---|---|
+| 3.1 | ✅ | **New scenario** on `test-town` | File ▸ New | ⚠ the walker uses `POST /scenario/new` instead of the picker — ⛔ a picker modal left open makes ImGui capture everywhere and then NO map right-click works (CE-18030) |
+| 3.2 | ✅ | **Place the helicopter** — right-click the ground ▸ *Add Entity* ▸ *Friendly…* ▸ **`UH-60A Black Hawk (doors off)`** | the map, at (200, 300) | ⛔⛔ **Type `Black Hawk`, not `UH-60`** — measured: the picker's search returns NOTHING for a term with a hyphen. ⭐ It arrives crewed: two door gunners and two M134 miniguns |
+| 3.3 | ✅ | **Place the squad** — the same menu, `Infantry Squad` | (210, 310) | nine men, each its own entity |
+| 3.4 | ✅ | **Draw the insertion route** — right-click ▸ *Add Entity* ▸ *Map Graphics…* ▸ `Route`, click each point, **Enter to finish** | (300,250) → (320,260) → (200,310) | ⛔ right-click is only the MENU; **Enter commits** (`PointSequenceGizmo`) |
+| 3.5 | ✅ | **Make the last waypoint the LANDING** — select the route ▸ right-click ▸ **`Edit Route`** ▸ click the waypoint ▸ *Hold* ▸ **`Unload`** | the Waypoint Editor | ⭐⭐ **this is the tutorial's whole point**: the waypoint carries the order to act. 📐 Measured: the route saves as `[(300,250,None), (320,260,None), (200,310,'Unload')]` |
+| 3.6 | ⏳ | put the squad aboard | | ⚠ blocked by the one-man pick (CE-18022, drone's) — the walk boards men one at a time |
+| 3.7 | ⏳ | the squad's order after it lands | | the models put a behaviour on the unit, not a mission task — ⭐ the walk must find what the UI offers |
+| 3.8 | ⏳ | the drop half: a second route at `HeightAgl 400` with **`Hold: Drop`** | | the same control, the same gesture |
+
+⭐ **Saved as `tut-10-air-assault`** (16 entities) — `scenarios/tutorials/tut-10-air-assault/scenario.json`.
+
+### ⚠ Two traps this walk measured, both costly
+
+| | |
+|---|---|
+| ⛔⛔ **The picker's search cannot match a HYPHEN** — `UH-60` lists nothing, `Black Hawk` lists all three Black Hawks | ⭐ search a hyphen-free word and click the exact label |
+| ⛔ **Clicking off the terrain does nothing, silently** — on `test-town` (600, 150) gives no menu at all; the ground is around 100–400 | ⭐ the same trap `front-line` set in M2 — ⇒ **always check the map menu opens before blaming the picker** |
+
+## 4 · Takes still to walk
 
 ⭐ Prerequisite now MET: setting a waypoint's `Hold` through the UI was blocked by **CE-18019** (a click in the Waypoint Editor dragged the waypoint); fixed and verified `2026-12-24` (**CE-18029**).
 ⭐ The driving order that works (measured, worth repeating here because it cost an hour):
