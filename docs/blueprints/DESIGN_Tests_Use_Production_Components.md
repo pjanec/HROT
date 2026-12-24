@@ -160,6 +160,25 @@ new TestPosition { X = 10, Y = 20 }   ->   new SimTransform()        ⛔ the val
 | ⭐ **use Roslyn** (`roslyn_preview_rename` → read the diff → `roslyn_apply_rename`), or convert BY HAND where the name is short or common | `A` / `B` / `C` / `Pos` / `Tag` are exactly the names a text sweep cannot touch |
 | ⭐ **the tell, before running anything** | `grep -rlw <Name>` returning far more files than the fixture could plausibly be used in. 43 files for a private struct in one test class is the alarm |
 
+## 4h. ⛔⛔ A PROCESS-WIDE **REGISTRY KEYED BY TYPE** IS THE SECOND HAZARD *(measured `2026-12-24`)*
+
+⭐ §4a said the criterion is whether the test composes a world with SYSTEMS. ⚠ **That is necessary and not sufficient.**
+
+📌 `EntityAwareRendererTests` registers a MOCK renderer for its component type in `ImGuiRendererRegistry`, then asserts the registry hands that mock back. Converted to `SimTransform` it failed:
+
+```
+Expected: IEntityAwareImGuiRenderer      (the mock)
+Actual:   SimTransformRenderer           (PRODUCTION's own, already registered)
+```
+
+⭐ **A production component may already be CLAIMED by a production registry** — a renderer, an editor, a serializer, an inspector. ⛔ Then a test that registers its own handler for that type does not get it back.
+
+| ⭐ the amended criterion | |
+|---|---|
+| ⭐⭐ **convert when the test composes NO world AND registers nothing against the type in a process-wide registry** | the repository is bare *and* no `XxxRegistry.Register(typeof(T), …)` names it |
+| ⛔ **keep the fixture when the test's point is "MY handler is called for this type"** | an unclaimed type is exactly what it needs, and production has none |
+| ⭐ **the tell** | `Register(typeof(` / `GetRenderer(typeof(` in the test. ⚠ It fails LOUDLY and specifically — production's own class is named in the failure |
+
 ## 5. The rail
 
 ```
