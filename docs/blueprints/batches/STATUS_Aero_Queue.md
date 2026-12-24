@@ -331,3 +331,33 @@ hand-rolled probe tonight (HTTP 409, wrong entity key, wrong order params, dead 
 ⭐ **Next session, do it the cheap way**: put the question in the SCENARIO (`expect` + `after`/`never`), which the harness runs correctly and proves it RAN
 (`steps`, `simEnd`); reach for `GET /entities/{id}/brain` only for the one column a scenario cannot express.
 ⛔ **Nothing about the jet may be asserted from tonight's runs.**
+
+## `2026-12-24` (late) — ✅ CE-14032 answered through the harness, and §59's kill was invalid
+
+⭐ The same `expect` row in both scenarios — *has a RUNNING BEHAVIOUR at the end* — answers it in **one** run: **jet ✅** (recovers onto her), **helo ⛔** (never
+comes home). ⭐ Four hand-rolled probes had failed at this; the harness did it first time, exactly as §60.5 prescribed.
+⚠ **It rehabilitates §58 and convicts §59**: I had killed "it has no brain" because the green `-underway` helo has none either — but that one **never returns at
+all**, it only lands off its initial intent, so I compared against a scenario that does not do the thing in question.
+⭐ **The shape (a correlation over three cases, NOT a proven mechanism): recovers ⇔ has a running behaviour.**
+🔒 **Next: why does the jet get one and the helicopter not?** The helicopter carries a `Behavior` key in its scenario entity and the jet does not, so the obvious
+reading is backwards — look there first.
+
+## `2026-12-24` (late) — ⭐ CE-14032: TWO defects separated, ui's reproduced, and §59's kills revived
+
+⭐ ui pointed out their walk already exists as `scenarios/tutorials/tut-19-the-carrier` with the return as a PLAN step. Copied to
+**`nv-carrier-heli-plan-authored-return`** (their key untouched), run to t 420: **ReturnToBase IS running at the end**, and it is **still airborne, never aboard**.
+🔒 **Two different defects**: aero's API-ordered case has **no behaviour at all** and sits; ui's **runs `ReturnToBase` for 420 s and never lands**. Everything aero
+measured tonight was on its own one.
+⚠⚠ **§59's kills are revived**: it buried the re-anchor and the spot-query hypotheses because *the brain never runs* — but in ui's case it does, so both are
+**candidates again (not conclusions)**. The kill used evidence from the wrong case.
+⭐ **Next**: ui's case with the brain trace armed, or `expect` rows on the runway handle — which reaches its failure first, the runway lookup or the spot pick?
+
+## `2026-12-24` (late) — ⭐⭐ CE-14032: the candidate is NAMED — the parking sensor is never re-pointed
+
+🔒 `ReturnToBaseBehavior.Choose` creates its `FindParkingSpots` child sensor **only when it does not exist**, with `ContextPoint1 = ws.RunwayA` frozen at that
+moment — `ContextPoint1` appears **exactly once in the file**, no repoint, no `Refresh`. ⭐ The sibling `EqsTacticsNodes` has the proper pattern
+(`repoint = Moved(...)` ⇒ `EqsChildSensor.Refresh`): **the seam exists and is under-adopted.**
+⭐ It fits every measurement — the aircraft follows her (its own handle IS re-anchored per tick) while the SENSOR searches where she was; at radius 500 after a
+~350 m move her deck spots fall past the edge ⇒ no spot ⇒ no claim ⇒ ui's "asks again forever".
+⛔⛔ **NOT PROVED. It is a code reading, and five accounts on this row were wrong today, each feeling this solid. NO CODE until a rail red-proves it** — the rail,
+the fix and the gate are all named in §64.
