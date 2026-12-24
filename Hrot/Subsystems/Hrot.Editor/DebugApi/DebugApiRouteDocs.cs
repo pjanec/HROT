@@ -3265,6 +3265,7 @@ namespace Hrot.Editor.DebugApi
                 new("path", "string", true, "the field's ID path (body)"),
                 new("text", "string", false, "the characters (body)"),
                 new("enter", "boolean", false, "press Enter after (body)"),
+                new("replace", "boolean", false, "⭐ CE-18014 — CLEAR the box first (Ctrl+A, then the typing overwrites the selection). ⛔ Without it this route APPENDS: a second search looks for both strings glued together. GET /panels/asset_picker publishes a picker's searchText so you can see what the box holds (body)"),
             },
             Notes: new[] { "Drives the REAL UI path (the hit test, ImGui's capture, the key routing, the device encoder, the A→S hop) — exactly as a person; the window may be hidden (HROT_HIDDEN_WINDOW=1 or xvfb-run) and a person may use it at the same time.", "The answer means QUEUED: the effect lands on the next frame(s) — poll the state you expect (GET /ui/hud, the entity, the panel). 501 on a headless host (no window frame loop)." },
             ExampleArgsJson: "{\"path\":\"Find/##query\",\"text\":\"tank\"}",
