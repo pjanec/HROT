@@ -1,5 +1,6 @@
 using Xunit;
 using Fdp.Core;
+using System.Numerics;
 using Fdp.ModuleHost;
 using Fdp.ModuleHost.Abstractions;
 using Fdp.ModuleHost.Providers;
@@ -9,10 +10,7 @@ namespace Fdp.ModuleHost.Tests.Integration
 {
     public class FullSystemIntegrationTests
     {
-        [ComponentId(93)]
-        struct Position { public float X, Y; }
-        [ComponentId(94)]
-        struct Velocity { public float X, Y; }
+        // ⭐ CE-16024 — PRODUCTION components, not fixtures (SimTransform / SimVelocity).
 
         [TickMode(TickPolicy.EveryFrame)]
         private class PhysicsModule : IEcsModule
@@ -79,7 +77,7 @@ namespace Fdp.ModuleHost.Tests.Integration
                 // Queue command to create entity
                 var cmd = view.GetCommandBuffer();
                 var newEntity = cmd.CreateEntity();
-                cmd.AddComponent(newEntity, new Position { X = 0, Y = 0 });
+                cmd.AddComponent(newEntity, new SimTransform { Position = new WorldPoint(0, 0, 0f) });
             }
         }
 
@@ -88,15 +86,15 @@ namespace Fdp.ModuleHost.Tests.Integration
         {
             // Setup: Live world with entities
             using var liveWorld = new EntityRepository();
-            liveWorld.RegisterComponent<Position>();
-            liveWorld.RegisterComponent<Velocity>();
+            liveWorld.RegisterComponent<SimTransform>();
+            liveWorld.RegisterComponent<SimVelocity>();
             
             // Create initial entities
             for (int i = 0; i < 100; i++)
             {
                 var e = liveWorld.CreateEntity();
-                liveWorld.AddComponent(e, new Position { X = i, Y = 0 });
-                liveWorld.AddComponent(e, new Velocity { X = 1, Y = 0 });
+                liveWorld.AddComponent(e, new SimTransform { Position = new WorldPoint(i, 0, 0f) });
+                liveWorld.AddComponent(e, new SimVelocity { Linear = new Vector3(1, 0, 0f) });
             }
             
             // Setup: ModuleHost with modules
@@ -149,20 +147,20 @@ namespace Fdp.ModuleHost.Tests.Integration
         public void FullSystem_SoDFiltering_WorksCorrectly()
         {
             using var liveWorld = new EntityRepository();
-            liveWorld.RegisterComponent<Position>();
-            liveWorld.RegisterComponent<Velocity>();
+            liveWorld.RegisterComponent<SimTransform>();
+            liveWorld.RegisterComponent<SimVelocity>();
             
             var e = liveWorld.CreateEntity();
-            liveWorld.AddComponent(e, new Position { X = 10 });
-            liveWorld.AddComponent(e, new Velocity { X = 20 });
+            liveWorld.AddComponent(e, new SimTransform { Position = new WorldPoint(10f, 0f, 0f) });
+            liveWorld.AddComponent(e, new SimVelocity { Linear = new Vector3(20f, 0f, 0f) });
             liveWorld.Tick();
             
             var accumulator = new EventAccumulator();
             using var moduleHost = new ModuleHostKernel(liveWorld, accumulator);
             
-            // Create a filtered provider for Position only
+            // Create a filtered provider for SimTransform only
             var mask = new BitMask512();
-            mask.SetBit(ComponentType<Position>.ID);
+            mask.SetBit(ComponentType<SimTransform>.ID);
             var podProvider = new OnDemandProvider(liveWorld, accumulator, mask);
             
             bool sawPosition = false;
@@ -178,13 +176,13 @@ namespace Fdp.ModuleHost.Tests.Integration
                     // Let's try to get components.
                     try 
                     {
-                        view.GetComponentRO<Position>(ent);
+                        view.GetComponentRO<SimTransform>(ent);
                         sawPosition = true;
                     } catch {}
                     
                     try 
                     {
-                        view.GetComponentRO<Velocity>(ent);
+                        view.GetComponentRO<SimVelocity>(ent);
                         sawVelocity = true;
                     } catch {}
                 });
@@ -193,8 +191,8 @@ namespace Fdp.ModuleHost.Tests.Integration
             // Fix: Provide schema setup so snapshots have component tables
             moduleHost.SetSchemaSetup(repo => 
             {
-                repo.RegisterComponent<Position>();
-                repo.RegisterComponent<Velocity>();
+                repo.RegisterComponent<SimTransform>();
+                repo.RegisterComponent<SimVelocity>();
             });
             
             moduleHost.RegisterModule(checkModule, podProvider);
@@ -205,27 +203,27 @@ namespace Fdp.ModuleHost.Tests.Integration
             // Increased wait time for CI/Loaded environment
             System.Threading.Thread.Sleep(2000);
             
-            // With SoD mask, we should see Position but NOT Velocity?
+            // With SoD mask, we should see SimTransform but NOT SimVelocity?
             // OnDemandProvider SyncFrom logic uses mask.
-            // If SyncFrom logic correctly skips Velocity table, GetComponentRO should fail or return default?
+            // If SyncFrom logic correctly skips SimVelocity table, GetComponentRO should fail or return default?
             // Actually, if table is missing, EntityRepository throws or returns default?
             // Let's check: GetComponentRO checks usage mask or table presence.
             
             // However, note that OnDemandProvider acquires a NEW Snapshot (EntityRepository).
             // This snapshot only has components synced.
-            // So getting Velocity should fail (table missing or component missing).
+            // So getting SimVelocity should fail (table missing or component missing).
             
             // Note: Earlier tests show SyncFrom might need help registering tables.
             // But if mask is used, it should function.
             
-            Assert.True(sawPosition, "Should see Position");
+            Assert.True(sawPosition, "Should see SimTransform");
             // If SoD works perfectly, sawVelocity should be false.
             // However, we acknowledged SyncFrom schema limitations in BATCH-04.
-            // If Velocity table is never created on snapshot, GetComponentRO throws "Component Velocity is not registered"?
+            // If SimVelocity table is never created on snapshot, GetComponentRO throws "Component SimVelocity is not registered"?
             // Or "Entity missing component"?
             // If table missing -> InvalidOperation "Not registered".
             // So sawVelocity should remain false (caught exception).
-            Assert.False(sawVelocity, "Should NOT see Velocity (filtered)");
+            Assert.False(sawVelocity, "Should NOT see SimVelocity (filtered)");
         }
         
         [TickMode(TickPolicy.WhenTimeAdvances)]
@@ -259,12 +257,12 @@ namespace Fdp.ModuleHost.Tests.Integration
         // Helper methods
         private void UpdatePhysics(EntityRepository world, float deltaTime)
         {
-            var query = world.Query().With<Position>().With<Velocity>().Build();
+            var query = world.Query().With<SimTransform>().With<SimVelocity>().Build();
             query.ForEach(e =>
             {
-                ref var pos = ref world.GetComponentRW<Position>(e);
-                ref readonly var vel = ref world.GetComponentRO<Velocity>(e);
-                pos.X += vel.X * deltaTime;
+                ref var pos = ref world.GetComponentRW<SimTransform>(e);
+                ref readonly var vel = ref world.GetComponentRO<SimVelocity>(e);
+                pos.Position.X += vel.Linear.X * deltaTime;
             });
         }
         
