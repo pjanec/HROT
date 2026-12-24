@@ -72,6 +72,51 @@
    "op": ">",
    "value": 3000.0,
    "after": 30
+  },
+  {
+   "name": "PROBE end x>1400 (PAST her bow)",
+   "on": "field",
+   "who": "Jet",
+   "path": "SimTransform.Position.0",
+   "op": ">",
+   "value": 1400.0,
+   "atEnd": true
+  },
+  {
+   "name": "PROBE end x<1090 (astern of her)",
+   "on": "field",
+   "who": "Jet",
+   "path": "SimTransform.Position.0",
+   "op": "<",
+   "value": 1090.0,
+   "atEnd": true
+  },
+  {
+   "name": "PROBE end |y-220|>45 (OVER HER SIDE)",
+   "on": "field",
+   "who": "Jet",
+   "path": "SimTransform.Position.1",
+   "op": ">",
+   "value": 265.0,
+   "atEnd": true
+  },
+  {
+   "name": "PROBE end y<175 (over her other side)",
+   "on": "field",
+   "who": "Jet",
+   "path": "SimTransform.Position.1",
+   "op": "<",
+   "value": 175.0,
+   "atEnd": true
+  },
+  {
+   "name": "PROBE end z>10 (on her deck, not the sea)",
+   "on": "field",
+   "who": "Jet",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 10.0,
+   "atEnd": true
   }
  ]
 }
