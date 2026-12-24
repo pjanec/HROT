@@ -13,7 +13,21 @@ related-designs:
 
 ## 5. `CE-8332` — a CGF brain has no spatial hash, so its optic sees through bodies. Give the brain the hash, move the trace, or make it fail loudly?
 
-**Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-23`, merged tree `3f65408102`. The root cause is VERIFIED, so this is only about which fix.**
+✅ **DECIDED `2026-12-24` by the user — NONE OF MY OPTIONS: the BRAIN MUST NOT TRACE SIGHT AT ALL.** 🔒 User, `2026-12-24`: *"brain shoudl not trace any sight, he needs to use EQS/sensor queries. only muscle has the necessary data structures"*.
+
+⇒ ⛔ **option A is WRONG and must not be built** — composing the spatial hash onto a brain would entrench the thing the ruling forbids (a brain doing its own sight tracing), and buy it with a per-frame cost on every CGF node. ⛔ C (loud failure as the fix) is likewise not the answer, though its *loud* part survives as a guard. ⭐ **B was closest but understated it**: it is not that this ONE trace should move, it is that **a brain has no business calling `SightTrace` for anything** — the data lives on the muscle by design.
+
+### What the ruling means concretely (so the owner does not re-derive it)
+
+| | |
+|---|---|
+| ⛔ the defect, restated | `Engagement.SeenFromOptic` (FC-6) runs on the BRAIN and calls `SightTrace`, whose body step needs `SpatialGridData` — built only by `SpatialHashSystem` inside `GroundKinematicsModule`, constructed in exactly ONE place: `SimHostCoreLogicPack.cs:131` (the muscle). ⇒ the brain traces terrain only and reports sight THROUGH a man |
+| ⭐ the surface the brain SHOULD read | **`ActiveSensorTracks`** — and it is already the brain's by ownership: `HrotOwnershipGroups.cs:51` sets its bit in the **brain** group. It is filled by `ActiveSensorTracksUpdateSystem` from perception events, and the behaviour layer already reads it this way (`StandardInputs.cs:377,402`) |
+| ⭐ the EQS half | the spatial/EQS tests live in `FDP/Toolkits/Fdp.Toolkits/Spatial/Eqs/` (e.g. `AliveFilterTest`) — the existing query surface a brain is meant to ask through |
+| ⚠ what still needs deciding by the owner | whether `SeenFromOptic`'s answer becomes a sensor track the muscle publishes, or an EQS query the brain issues — the ruling fixes the DIRECTION, not that detail |
+| ⭐ keep from option C regardless | **`SightTrace` should refuse when `SpatialGridData` is absent** rather than silently answering "visible". The silent wrong answer is what let this sit since `2026-12-05`, and a guard makes the forbidden call impossible to make by accident |
+
+**Status: ✅ ANSWERED — the direction is ruled; the build is behaviors' / the perception owner's, not drone's.** ⛔ drone builds nothing here.
 
 ### Measured
 
@@ -54,7 +68,7 @@ related-designs:
 
 ✅ **DECIDED `2026-12-23` by the user — A: move them.** 🔒 User: *"Yes to all three"* (on the three leans as put). ⇒ drone moves the far civilians genuinely beyond rifle audibility, re-captures the goldens with the §7 repeat-proof and re-runs. ⚠ Carrying out A on `ua-civ-contagion` is NOT a nudge — ALL its civilians are 30–86 m and the demo is about fear spreading through a CROWD, so pushing four of them 1.5 km away would destroy the thing under test; the second option (a quieter weapon) is used there if moving breaks the crowd, and whichever is done is reported.
 
-**Status: ◐ HALF DONE. `ua-civ-routine-alarm` ✅ FIXED by option A (the user corrected my terrain premise: the 4 km apron). `ua-civ-contagion` ⛔ still stopped — A is impossible there for a reason that is NOT the map size, and it needs a new choice.**
+**Status: ✅ DONE `2026-12-24` — BOTH halves fixed by option A/E; the graded re-scope was NOT needed.** `ua-civ-routine-alarm`: far civilians moved onto the 4 km apron (2400–2540 m), its row green with a non-vacuity guard. `ua-civ-contagion`: 🔒 user *"try moving them behind buildings, if not helping, rescope to a graded response"* ⇒ the crowd re-laid from (80,200) to (140,140) into the shadow of the building at (40–100,110–170) — 1–8 exposed, 9–15 occluded, 6.1 m spacing — **5 / 5 in three fresh runs**, and the previously FALSE-GREEN contagion row now tests contagion again. ⛔ Superseded below:  `ua-civ-routine-alarm` ✅ FIXED by option A (the user corrected my terrain premise: the 4 km apron). `ua-civ-contagion` ⛔ still stopped — A is impossible there for a reason that is NOT the map size, and it needs a new choice.**
 
 ⚠ **My stop was wrong once already**: I read only `test-town.world.geojson` (340 m) and called A impossible for both. 🔒 User: *"each terrain … is surrounded by a band of artificially created hilly terrain which spans maybe 4 kilometers"* — confirmed, `ApronDefaultExtent` 4000 m. A then worked for `ua-civ-routine-alarm` (far civilians at 2400–2540 m; the row passes, with a non-vacuity guard).
 
