@@ -571,3 +571,78 @@ worth expecting once per project per fresh VM rather than once per VM.
 | the EQS finding a deck as a runway | slice B (CE-14008, CE-14009) + the four world-position defects (CE-14014…CE-14017) |
 | a fixed wing recovering or launching | slice C |
 | aircraft as obstacles on the deck | slice D (CE-14013) — ⭐ half-free already, §10.3 |
+
+## 16. ⭐⭐⭐ THE SCENARIO FOUND WHAT THE RAIL COULD NOT — CE-14018 *(`2026-12-24`, aero)*
+
+🔒 **This is R-4277's whole argument, measured on this feature.** CE-14006's rail was green, red-proved, and joined by 114 green neighbours.
+The scenario `nv-carrier-heli-ride` then failed **3 of its 5 rows** on the first run.
+
+### 16.1 What was actually wrong
+
+📐 Measured LIVE over the debug API, with the world running: the helicopter **is** `Aboard` while the carrier is stopped
+(`Aboard: {Frame: 1000, Local: [40, 10, 19.54]}`), and **loses it the moment she sails**. After 30 s under way: carrier **x 1316.1**,
+helicopter **x 1323.8** — their 40 m offset down to **7.7 m**, `Aboard` gone. It was being carried about half the frames.
+
+🔴 **The cause, exactly:** the marker asked `FlightGround.OnTheGround`, whose last clause is *"and does not move"* — **against the WORLD**
+(`StillMps` 0.5 m/s). A helicopter CARRIED by a ship making 4 m/s **is** moving at 4 m/s. ⇒ un-marked → not carried → falls behind → slows →
+still → re-marked → carried → … **a feedback oscillation.**
+
+### 16.2 The rule that fixes it — and the one that does NOT
+
+⛔ **A velocity-RELATIVE test looks right and fails**, measured: `RotorcraftModel.Hover` **zeroes a parked body's velocity every frame**, so the
+body always reads 0 against the ship's 4 and the oscillation returns. ⇒ 🔒 **the body's velocity is bookkeeping; its HEIGHT over the deck is the
+physical fact.**
+
+⭐⭐ **STILLNESS TO BEGIN, PROXIMITY TO STAY.** It BECOMES aboard when its model put it down (`Airborne` 0) or it is within
+`GroundClearanceM` of the floor **and still in the world**; it STAYS aboard while it is within that height of the **SAME** frame, however fast
+she is going. ⭐ The entry test still guards the case stillness was for: a helicopter **skimming** a deck at 10 m/s never becomes aboard, so it
+never sticks. ⭐ And taking off un-boards it by height, with no extra code.
+
+### 16.3 ⭐ Why the rail was blind, and what it now does
+
+The rail moved the frame **by hand** and left the carried body's velocity at **zero** — so the world-stillness clause looked satisfied. In the
+product `CarrySystem` copies the carrier's velocity onto what it carries (`CarrySystem.cs:196`), which is what made the clause bite.
+⇒ ⭐ **fixed in place (T-1 ③), not routed around:** the rail now gives the ship a real `SimVelocity`, lets the carry copy it, and asserts
+`Aboard` **on every one of the 120 frames**, not just at the end.
+
+### 16.4 Gates
+
+| gate | result |
+|---|---|
+| the frame / carry / flight suites | ✅ **59 / 59** with the strengthened rail |
+| ⭐⭐ **the scenario** `scripts/scenario-regression.sh nv-carrier-heli-ride` | ✅ **PASS, 5 / 5 rows**, 66 s — F1 aboard at the end · F2 within 1 m of its deck spot · F3 she sailed > 250 m · F4 it was CARRIED past x 1500 (the defect left it at 1290) · R1 never below the deck |
+
+### 16.5 Two process lessons worth more than the fix
+
+1. ⭐⭐ **A green rail plus a red scenario is the NORMAL state of a new feature here, not a surprise.** Three of five rows red, after four rows
+   of green rails. ⛔ Do not report a feature as working on rails alone (R-4277).
+2. ⚠ **I guessed twice before measuring** — `SimVelocity` missing, then frames missing — and both guesses cost a ~10 minute scenario run.
+   The debug API answered it in one pass once the world was actually RUNNING. ⭐ And the first HTTP probe was itself worthless because the
+   cluster **boots paused** (`simTime 0`, runbook §2.2) — ⇒ **check `simTime` is advancing before believing any live read.**
+
+## 17. SLICE A'S SCENARIOS — all three PASS *(`2026-12-24`, aero)*
+
+| scenario | rows | what it proves |
+|---|---|---|
+| `nv-carrier-heli-ride` | ✅ **5 / 5** | a PARKED helicopter is `Aboard` and is CARRIED 250+ m by a sailing carrier (CE-14006, closes CE-3819; found CE-14018) |
+| `nv-carrier-heli-land` | ✅ **4 / 4** | it LANDS on her deck (stopped — SA-R10's easy case first), within 5 m of the ordered point, model-down, never below the deck (CE-14004) |
+| `nv-carrier-heli-launch` | ✅ **4 / 4** | it TAKES OFF from her deck while she is under way, climbs past 100 m, stops being aboard, never drops below her deck (CE-14004, CE-14018) |
+
+### 17.1 ⛔ CE-14020 — a GROUND move ordered on an AIRCRAFT flies it into the sea
+
+🔴 The launch scenario failed its first run — *not* an engine defect in slice A, but a trap I walked into and a scenario author will too.
+📐 Measured LIVE: ordered `MoveToLocation` (the GROUND move) to `[1290, 530, 170]`, the helicopter left the deck and **descended to z 0 — the sea** —
+then flew to the target's x, y **at sea level** and reported ARRIVED. Its ordered height was discarded: a ground move resolves its destination to the
+SURFACE, which over deep water is 0.
+
+⭐ **The aircraft's own move is `AirPlatformMove`** (120 m AGL by design). 📐 Same point, same helicopter: 0 → 36 → 85 → **116.9 m**, arrived.
+⇒ the scenarios use it, and the trap is filed as **CE-14020** rather than worked around silently.
+
+### 17.2 ⭐ What the three scenarios cost, and what they bought
+
+⭐⭐ **Two defects and a trap, none of which the rails could see:**
+**CE-14018** (the carried aircraft oscillated off its deck — a green rail, 114 green neighbours) · **CE-14020** (a ground move on an aircraft) ·
+and **CE-14019** (a scenario run deletes a committed terrain preview), found only because the tree was checked after a run.
+⚠ Against that: **four scenario runs were spent on my own guesses** before I measured anything (a missing `SimVelocity`, then frames, then an
+order kind). 🔒 **The debug API answered each in one pass once the world was RUNNING** — and the first attempt to use it was worthless because the
+cluster **boots paused** (`simTime 0`). ⇒ ⭐ **measure first, and check `simTime` is advancing before believing a live read.**

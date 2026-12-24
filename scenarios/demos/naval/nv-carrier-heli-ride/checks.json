@@ -1,0 +1,77 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 \u2014 a parked helicopter rides a sailing carrier (CE-14006, closes CE-3819). R-3130: (R) realism rows strict, (F) feature rows. The rails prove the mechanism (CarrySystemTests.CE14006_*); this proves it in the product. Owning design: docs/designs/naval/DESIGN_Shipboard_Aviation.md section 14.",
+ "runFor": 95,
+ "golden": false,
+ "do": [
+  {
+   "name": "the carrier sails",
+   "at": 2,
+   "order": {
+    "who": "Carrier",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      1600.0,
+      220.0,
+      0
+     ],
+     "speed": 4,
+     "arrivalRadius": 20
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the helicopter is aboard the carrier at the end",
+   "on": "aboard",
+   "who": "Helo",
+   "of": "Carrier",
+   "how": "standing",
+   "atEnd": true
+  },
+  {
+   "name": "(F2) it keeps its deck spot",
+   "on": "near",
+   "in": "Carrier",
+   "who": "Helo",
+   "point": [
+    40,
+    10,
+    19.54
+   ],
+   "within": 1.0,
+   "dz": 0.5,
+   "atEnd": true
+  },
+  {
+   "name": "(F3) the carrier sailed more than 250 m",
+   "on": "field",
+   "who": "Carrier",
+   "path": "SimTransform.Position.0",
+   "op": ">",
+   "value": 1500.0,
+   "atEnd": true
+  },
+  {
+   "name": "(F4) the helicopter was CARRIED, not left behind at x 1290",
+   "on": "field",
+   "who": "Helo",
+   "path": "SimTransform.Position.0",
+   "op": ">",
+   "value": 1500.0,
+   "atEnd": true
+  },
+  {
+   "name": "(R1) it is never below the deck",
+   "never": {
+    "on": "field",
+    "who": "Helo",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 19.0
+   }
+  }
+ ]
+}
