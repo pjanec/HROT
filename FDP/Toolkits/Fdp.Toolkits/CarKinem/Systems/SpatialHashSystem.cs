@@ -20,7 +20,7 @@ namespace CarKinem.Systems
     /// </summary>
     [UpdateInPhase(SystemPhase.Simulation)]
     [TickMode(TickPolicy.WhenTimeAdvances)]
-    public class SpatialHashSystem : IEcsModuleSystem
+    public class SpatialHashSystem : IEcsModuleSystem, IDisposable
     {
         /// <summary>The grid's current placement — a rail reads it; consumers read <c>SpatialGridData</c>.</summary>
         public GridGeometry Geometry => new(_grid.OriginX, _grid.OriginY, _grid.CellSize, _grid.Width, _grid.Height);
@@ -66,6 +66,22 @@ namespace CarKinem.Systems
                 originX: SpatialHashConstants.OriginX,
                 originY: SpatialHashConstants.OriginY,
                 maxSide: SpatialHashConstants.MaxGridSide);   // ⭐ CE-5099 — allocated once; a terrain only sizes the used part
+        }
+
+        private bool _disposed;
+
+        /// <summary>⭐ CE-5099 — a test seam: the grid's native memory has been freed.</summary>
+        public bool IsDisposed => _disposed;
+
+        /// <summary>
+        /// ⭐ CE-5099 — frees the collider grid's native memory (≈ 17 MB at the 2048² cap — it was 0.35 MB at 300², so a never-freed grid did not matter
+        /// then; it does now). Its owning module disposes it at teardown; nothing may read the grid (or the <c>SpatialGridData</c> copy) after. Idempotent.
+        /// </summary>
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            _grid.Dispose();
         }
 
         public void Execute(ISimulationView view, float deltaTime)
