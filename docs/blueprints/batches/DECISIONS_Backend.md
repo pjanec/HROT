@@ -49,6 +49,16 @@ driving down to the estuary and back up the bed (967 m for an 80 m crossing at t
 | ⑥ | S-2's "bank route kept near vessels" (`NearAFrame` in the solver) | **removed** — hulls are cut now; `NearAFrame` stays for the walker's head-height trace | keep it: the swimmer beside a craft keeps going ashore and back (`nv-swim-round-the-hull` R1) |
 | ⑦ | `nv-swim-round-the-hull` swam ROUND the cut hull to the ramp, then 55 m on to the beach and back: his goal (the ramp's lip) is in the water, and the END splice (CE-3736, kept for S-6) sent him to the bank first | **R7 brought forward for the END as S-2 did for the start**: an end on the band's water mesh (within 2 m, the water open — a move that may swim) is planned on the mesh; the splice stays for a move that may not swim (`KeepAboard`, a mission-plan move) and outside the band; S-6 keeps the vehicle / deck cases and their rails. 📐 then PASS 4/4 (aboard by the ramp at 60.5 s) | leave it to S-6 and lengthen the run: the scenario passes only by swimming to the beach and back — the unrealistic detour this design exists to remove |
 
+## CE-3839 — the coast ford is unreachable (banks cut 1 : 1): change the importer's bank cut? · `2026-12-24` · ✅ **DECIDED `2026-12-24` by the user: NO global bank change**
+🔒 *"i am still not convinced. bigger rives arent fordable everywhere - only where they are truly shallow, which is usually where some road features are. small brooks are not deep so they should not need cutting. so where that cutting really help?"* → backend's revised lean → *"agreed, record it and continue fording. and tell terrain lane to check for brook imports."*
+
+| | decided |
+|---|---|
+| river banks | ⛔ unchanged — the importer keeps its 1 : 1 cut; a big river is fordable only where it is truly shallow, which is where roads cross |
+| road fords | the road's surface through the water is already kept uncarved (`WaterBedCarver` `roadLock`, "a ford: the road is kept") — V-6 makes the road graph route vehicles through them |
+| brooks | carved drivable FROM THE START by terrain's stream import (V-5, the `terrain` lane — not `zones`), a brook carve, not the river carve |
+| the `coast` test ford | the ONE test water body gets an authored gentler bank (or a track through it) in the test terrain's input, so the fording scenarios have a place — no real terrain changes |
+
 ## `2026-12-24` — four answers from the user · ✅ **DECIDED**
 | row | answer |
 |---|---|
