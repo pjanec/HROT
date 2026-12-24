@@ -8229,6 +8229,50 @@ namespace Hrot.SimHost.Tests
             Assert.False(AirHolds.ShouldRelease(s.Repo, heli, 2179));                                // flying: nothing to release
         }
 
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14007</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §3 SA-R4) — A HELICOPTER DOWN ON A CARRIER'S FLIGHT DECK IS ON
+        /// THE GROUND, so its Unload hold releases and its passengers get out. 📐 The defect: the height fallback asked
+        /// <c>GroundHeightAt</c> — the BARE TERRAIN — so an airframe on a deck 19.54 m up read as flying and the hold never released; its squad
+        /// stayed aboard for ever. That is <c>CE-2207</c>'s shape ("a helicopter's stop waited for its crew"), one deck higher.
+        /// ⚠ The phase arms above answer first, so one its own model LANDED was already fine — this is the PLACED / phase-less case, as CE-3819.
+        /// 🔴 Red-proof: <c>SurfaceZ</c> put back to <c>GroundHeightAt</c> ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE14007_AHelicopterOnACarriersDeck_IsOnTheGround_SoItsHoldCanRelease()
+        {
+            var s = new Squad(members: 1);
+            if (!s.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>()) s.Repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+            if (!s.Repo.IsComponentTypeRegistered<NavigationStatus>()) s.Repo.RegisterComponent<NavigationStatus>();
+            if (!s.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.DoorState>()) s.Repo.RegisterComponent<Fdp.Toolkit.Terrain.DoorState>();
+            if (!s.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FramedBuilding>()) s.Repo.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
+            s.Repo.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>();
+
+            var assets = Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(System.IO.Path.Combine(
+                Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range"));
+            var terrain = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(
+                """{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-500,-500,500,500],"groundZ":0},"features":[]}""", "ce14007", assets);
+            s.Repo.SetSingletonManaged(terrain);
+
+            const float DeckZ = 19.54f;   // cvn65-flight-deck's floor (CE-3818)
+            var ship = s.Repo.CreateEntity();
+            s.Repo.AddComponent(ship, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("cvn65-flight-deck") });
+            s.Repo.AddComponent(ship, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+
+            var heli = s.Repo.CreateEntity();
+            s.Repo.AddComponent(heli, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
+            s.Repo.AddComponent(heli, new NavigationStatus { Phase = NavigationPhase.Idle });   // no phase to answer for it: the height decides
+            s.Repo.AddComponent(heli, new SimTransform { Position = new Vector3(40f, 10f, DeckZ), Rotation = Quaternion.Identity });
+            Assert.True(AirHolds.OnTheGround(s.Repo, heli), "down on the carrier's deck");
+
+            s.Repo.GetComponentRW<SimTransform>(heli).Position = new Vector3(40f, 10f, DeckZ + 50f);
+            Assert.False(AirHolds.OnTheGround(s.Repo, heli), "50 m over her deck it is flying");
+
+            // and off the ship's side it is over the sea, not over a deck
+            s.Repo.GetComponentRW<SimTransform>(heli).Position = new Vector3(40f, 300f, DeckZ);
+            Assert.False(AirHolds.OnTheGround(s.Repo, heli), "beside the ship there is no deck under it");
+        }
+
         /// <summary>⭐ <c>CE-13115</c> (Water &amp; Boats §10.9 A1) — a BOAT afloat is not "on the ground", so the SOP's under-fire dismount keeps its squad
         /// aboard (a stopped boat in deep water is no place to get out); aground (bow on the bed) it is. A ground vehicle still always is.
         /// 🔴 Red-proof: the naval branch dropped ⇒ a boat afloat counts as on the ground ⇒ red.</summary>
