@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: DESIGN_Water_And_Boats NV-10 / §9f ("a man whose floor is under the surface swims", CE-3762, CE-16005) is right for a sinking boat and wrong for a watertight hull: US-4 adds the exception there
 related-designs:
+  - ../naval/DESIGN_Harbour_Raid_And_Ship_Defence.md — OWNS slice 1: the attack boats, the net, the raid and the harbour's guard; anti-ship missiles and a ship's own defence
   - ../naval/DESIGN_Water_And_Boats.md — OWNS the water (bed, level, waves), the boat motion, swimming, sinking, ship to shore; this adds what is BELOW the surface
   - ../naval/DESIGN_Open_Sea_Navigation.md — OWNS the open-water route (CE-5092, built) and berths; a submarine plans on the same grid
   - ../naval/DESIGN_Vehicles_With_Decks.md — OWNS an interior carried by a vehicle, its ramp and openings; the submarine's rooms are one more layout
@@ -263,7 +264,7 @@ A breach in a room lets water in, faster the deeper; it spreads through open hat
 
 | scenario | shows | machine rows |
 |---|---|---|
-| `us-drone-harbour-raid` | six attack boats, a guarded port, a net | F one reaches a ship or all are stopped, each by a named defender · R none crosses the shut net |
+| `hr-…` *(was `us-drone-harbour-raid`)* | the harbour raid | 📄 Harbour_Raid_And_Ship_Defence §8 |
 | `us-dive-and-surface` | dives, crosses a shoal, sits on the bed, surfaces, men come out on deck | F reaches each depth · R never closer to the bed than its clearance · R **nobody inside ever swims** · R no hatch opens under water |
 | `us-walk-the-boat` | under way and turning, men go from the torpedo room up to the bridge | F every man arrives by the ladder · R never outside the hull |
 | `us-land-the-team` | surfaces at night, eight men, two inflatables, ashore, dives, fetches them | F all eight ashore, then all aboard · R it is dived while they are ashore |
@@ -279,7 +280,7 @@ A breach in a room lets water in, faster the deeper; it spreads through open hat
 | slice | task | delivers | judged by |
 |---|---|---|---|
 | **0** | CE-19007 | the scenarios above with their rows, red for the right reason; two proofs: a ladder climbed in a moving, turning hull; a minefield grid at 100 m spacing | they load |
-| **1** | CE-19008 | sea drones on the surface, the net, HarbourGuard, SeaDroneRaid | `us-drone-harbour-raid` |
+| **1** | CE-19008, 19018…19020 | the harbour raid | 📄 Harbour_Raid_And_Ship_Defence §9 |
 | **2** | CE-19009 | `WaterMedium`: haze for sight, two media for sound | rails; `us-periscope`'s aircraft row |
 | **2** | CE-19010 | diving, the submarine type, the route's depth | `us-dive-and-surface` |
 | **2** | CE-19011 | the dry hull, the layout, the trunk ladder, hatches, the periscope | `us-walk-the-boat`, `us-periscope` |

@@ -7,6 +7,7 @@ stale-below: § HISTORY at the bottom (§2–§5 as first approved)
 known-rot: §2a's missile id 6047 — taken (the 60 mm mortar smoke, CE-7025); as built 6050 (§7)
 known-conflict: none
 related-designs:
+  - ../naval/DESIGN_Harbour_Raid_And_Ship_Defence.md — OWNS the radar over WATER (boats, wave skimmers, the horizon) and the coastal battery (DESIGN, 2026-12-24)
   - ../undersea/DESIGN_Undersea_Warfare.md — OWNS an active sonar ping as the twin of `RadarEmission` (DESIGN, 2026-12-24)
   - ../modern-front/DESIGN_Trench_Fighting.md — the hand-held drone jammer: its price is this design's direction finding (EmitterLocatingSystem), a jammer carrying the same emission record
   - DESIGN_Air_Combat.md — OWNS air-to-air combat and the aircraft's ONE MissileDefence (AC-9: RS-6's reaction is folded into it) and the missile energy (AC-6) the radar SAM's round gets
