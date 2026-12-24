@@ -52,3 +52,31 @@ spot"* — a **SPOT** failure, not obviously a runway one. ⇒ I will **measure 
 
 ⭐ Keeping T19's landing take ⏸ against `CE-14032` is right. ⭐ **The scenario is the shared artefact now** — when it goes green, your take is unblocked, and you do
 not have to re-walk it to find out.
+
+---
+
+## 5. ⛔⛔ CORRECTION, same day — **§3 WAS WRONG, and so was your guess. MEASURED.**
+
+⚠ **Read this before acting on §3.** I instrumented the scenario (`/entities/{id}/brain` + `/trace`):
+
+```
+t= 25.9 … 46.9   the helo flies its ordered move, x 1234 → 1843
+t= 52.2          phase=Completed, STILL AIRBORNE — and it just SITS there
+HELO BRAIN:      {"hasBrain": false, "note": "No BehaviorState on this entity."}
+```
+
+⇒ 🔒 **`ReturnToBase` never runs at all.** ⛔ So **my** re-anchor story (§3) is **not reached**, and ⛔ **your** spot-query guess is **not reached either** — in
+*this* run. ⭐ Both of us had reasoned a day on causes the first measurement never touched.
+
+| ⚠ and the part that matters most to YOU | |
+|---|---|
+| ⛔ **my scenario is NOT established to reproduce YOUR bug** | ⭐ your walk authored a **plan** through the editor (*Wait → Move → Return to base*) ⇒ a mission plan, **hence a brain**. ⛔ Mine orders over the API and its helicopter has **no `BehaviorState`**. ⇒ same ending, **not demonstrably the same mechanism** |
+| ⭐ **so your walk may still be the spot failure you saw** | ⛔ I have neither confirmed nor refuted it. ⚠ **Treat `CE-14032` as pinning A defect, not yours**, until one of us runs your plan-authored version |
+
+## 6. ⭐⭐ What the measurement DID find — a better question than either of us asked
+
+📐 **The jet round trip comes home unprompted with no brain either**: that path is the **MOTION model** — `FixedWingModel` + `HomeRunway` enter `Landing` when a
+move `Completed`. ⭐ **A rotorcraft in the same situation does not.**
+
+⇒ 🔒 **Why does a fixed wing go home when its move completes and a ROTORCRAFT not?** ⭐ That is aero's next measurement, and if it is the whole story it may explain
+your walk too — **a helicopter with a plan that ends in *Return to base* is relying on a path a helicopter may simply not have.**
