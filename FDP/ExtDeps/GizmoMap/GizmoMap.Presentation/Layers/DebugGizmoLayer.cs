@@ -40,6 +40,8 @@ namespace GizmoMap.Presentation
         /// </summary>
         public Func<long, string?>? MenuResolver { get; set; }
         private Vector2 _rightPressScreenPos;
+        /// <summary>⭐ CE-18019 — true while the left gesture in progress BEGAN over an ImGui panel: an armed tool must ignore it.</summary>
+        private bool _leftGestureFromUi;
         private bool _rightWasDragged;
 
         // ⭐⭐⭐ CE-259n — a raw RELEASE is only delivered when its own PRESS was (see RawButtonGate).
@@ -190,6 +192,14 @@ namespace GizmoMap.Presentation
                 break;
             }
 
+            // ⭐⭐ CE-18019 (tutorial) — remember whether THIS left gesture began over ImGui. 📌 An ARMED tool (Edit Route, Edit Shape …)
+            //   is handed every left drag and release below with no capture check, so a click in a PANEL moved the thing the tool was
+            //   editing: measured, setting a waypoint's Hold in the Waypoint Editor dragged that waypoint to the world point under the
+            //   panel click — (652,200) → (-214.7,625.1), and ui's own mapDrag guard named the pixel. ⛔ Silent data loss while editing.
+            //   ⭐ The press, not the frame, decides: a drag that STARTED on the map keeps running when the pointer crosses a panel.
+            if (global::Fdp.Presentation.Raylib.WindowInput.IsMouseButtonPressed(MouseButton.Left))
+                _leftGestureFromUi = isMouseCaptured;
+
             if (global::Fdp.Presentation.Raylib.WindowInput.IsMouseButtonPressed(MouseButton.Right))
             {
                 _rightPressScreenPos = screenPos;
@@ -315,13 +325,15 @@ namespace GizmoMap.Presentation
             // if the mouse strays over ImGui, otherwise drags would get stuck.
             if (_activeTool != null)
             {
-                if (global::Fdp.Presentation.Raylib.WindowInput.IsMouseButtonDown(MouseButton.Left))
+                // ⭐ CE-18019 — a gesture that began over a panel is NOT the map's: the armed tool must not see it (the Escape branch
+                //   below already guards the keyboard this way; the mouse was the asymmetry).
+                if (!_leftGestureFromUi && global::Fdp.Presentation.Raylib.WindowInput.IsMouseButtonDown(MouseButton.Left))
                 {
                     if (delta.X != 0f || delta.Y != 0f)
                         _activeTool.HandleDrag(dragPos, delta);
                 }
 
-                if (global::Fdp.Presentation.Raylib.WindowInput.IsMouseButtonReleased(MouseButton.Left))
+                if (!_leftGestureFromUi && global::Fdp.Presentation.Raylib.WindowInput.IsMouseButtonReleased(MouseButton.Left))
                     _activeTool.HandleClick(dragPos, MouseButton.Left);
 
                 if (global::Fdp.Presentation.Raylib.WindowInput.IsMouseButtonReleased(MouseButton.Right))
