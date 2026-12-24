@@ -202,7 +202,7 @@ public sealed class FormView
         if (Pick != null && list.Add != null)
         {
             if (Pick.IsPickPendingFor(id)) ImGui.TextDisabled("pick on the map...");
-            else if (Pick.CanListEntities && ImGui.SmallButton("List...")) { Pick.RequestEntityListPick(id, null); _listProblem[li] = null; }
+            else if (Pick.CanListEntities && ImGui.SmallButton(list.ListLabel ?? "List...")) { Pick.RequestEntityListPick(id, null); _listProblem[li] = null; }   // ⭐ CE-18022 — the seats name it "From the ORBAT…": the only way to reach a UNIT, which has no body to click
         }
         if (_listProblem[li] is { } problem) RowMarks.ErrorLine(problem);
         ImGui.PopID();
