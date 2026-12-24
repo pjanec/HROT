@@ -12,7 +12,14 @@ namespace Fdp.Core.Tests;
 /// </summary>
 public sealed class ValueCopyTests
 {
-    [ComponentId(501)]
+    // ⭐ CE-16025 — was 501, which EntityCommandBufferTests+Block16384 also claimed (one assembly, one
+    //   registry ⇒ a real collision, and the uniqueness rail was red on it). Both are declared
+    //   EXCEPTIONS and cannot borrow a production component: this one needs a MANAGED component that
+    //   implements IValueCopy<T>, and production's only implementor is Hrot.Traffic.TrafficFrame,
+    //   which Fdp.Core.Tests cannot reference (it sees Fdp.Core / ModuleHost / Toolkits only).
+    //   ⛔ 280 was the LAST free id in 0..511. The space is now FULL — see
+    //   DESIGN_Tests_Use_Production_Components.md §7.
+    [ComponentId(280)]
     [DataPolicy(DataPolicy.NoScenario | DataPolicy.NoReplay | DataPolicy.SnapshotViaClone)]
     public sealed class Frame : IValueCopy<Frame>
     {

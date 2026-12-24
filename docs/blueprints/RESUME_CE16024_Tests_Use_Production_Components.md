@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-24
+updated: 2026-12-24 (queue ① and CE-16025 done; the id-space payoff CORRECTED — design §6a)
 current-answer: §3 (the method — read this before touching anything) and §5 (the queue)
 related-designs:
   - DESIGN_Tests_Use_Production_Components.md — the design: the rule, the exceptions, and the ELEVEN measured hazards
@@ -28,6 +28,7 @@ related-designs:
 | §4e | a converter substituting a FIXED ctor **drops field values** ⇒ reads back `0` | 🔴 the test |
 | §4h | a **type-keyed registry** already claims the production component (production's own renderer came back, not the mock) | 🔴 the test |
 | §4k | an **allocation rail** breaks because a converted type is now SHARED between classes | 🔴 a COMBINED run |
+| §4l | a test selects census / trace rows **by TYPE NAME** with `EndsWith("+" + n)` — `+` is the NESTED-type separator, a production component is top-level ⇒ every count reads **0** | 🔴 **only with the rail's SWITCH ON** (`HROT_ENTITY_CENSUS=1`) — it is a `SkippableFact`, so a green default run proves nothing |
 | §4g | ⛔ a **TEXT rename** of a short name (`A`, `B`, `C`) matched **43 files** | the compiler, by luck |
 | §4f | the fixture is **shared across files** | the compiler |
 | §4j | the **id's NUMERIC VALUE**, an **ATTRIBUTE**, or the **SIZE** is the subject | the test, or nothing |
@@ -43,6 +44,7 @@ related-designs:
 | 2 | the test composes **no world with systems** | `new EntityRepository()` with nothing registered |
 | 3 | nothing does **`Register(typeof(T))`** in a process-wide registry | §4h |
 | 4 | not a **scenario save / load** round-trip | §4b |
+| 5a | ⭐⭐ a test that **selects a component by TYPE NAME at runtime** (census, access trace, schema dump, diff view) is run **WITH ITS SWITCH ON** before and after | §4l — a green default run is not evidence |
 | 5 | the name is **not in a string literal**, no `sizeof`, not a benchmark | ⚠ extract REAL string literals (comments stripped) — my first heuristic's false positives made the job look 3× smaller (§4i) |
 | 6 | ⭐⭐ the **id value / attributes / size are not the subject** — **READ THE TEST NAMES** | ⛔ **cannot be scripted.** `Comp350` passed 1–5 and still had to keep its id |
 
@@ -65,9 +67,11 @@ related-designs:
 
 | | |
 |---|---|
-| **converted and green** | **37 fixtures**, 25 commits |
-| **ids returned to production** | **32** — `87, 98, 99, 101, 103, 107, 143, 145, 175, 176, 190, 191, 195, 207, 214, 215, 217, 218, 219, 225, 226, 237, 238, 244, 280, 310, 320, 321, 322, 390, 400, 477` *(against ~38 that were free)* |
-| **declarations left** | **251** in 118 files |
+| **converted and green** | **39 fixtures**, 27 commits |
+| **ids returned to production** | **34** — the 32 before, plus `220, 221`. ⛔⛔ **But see the correction below: returning one usually frees NOTHING** |
+| 🔴 **the id space** | **FULL.** Measured `2026-12-24` (multi-declarator-aware scan): **484** production constants, **ONE** free id in `0..511` — `280`, and `CE-16025` has spent it. ⚠ The header's *"~38 free, ~5/week ⇒ ~8 weeks"* is VOID |
+| 🔴 **what a fixture usually is** | **squatting on a LIVE production id** — **188 sites across 135 ids** — dormant only because that assembly never loads the one declaring the production type. 📌 `220`/`221` were `AnimationChannel`/`LookAtChannel`. ⇒ the payoff is **removing a latent collision**, not headroom (design §6a) |
+| **declarations left** | **249** in 118 files |
 | **projects at ZERO** | `Hrot.SimHost.Tests`, `Hrot.ClusterRunner.Tests` |
 | **the rail** | ⭐ `scripts/test-component-ids-check.py` — **red-proved**, ratchets against a per-file baseline; re-baseline after each conversion |
 | **the magic number** | ⭐ gone: `mask.SetBit(297)` → `ComponentTypeRegistry.GetId(typeof(HarnessVelocity))` (R-16000) |
@@ -79,11 +83,11 @@ related-designs:
 
 | | what | note |
 |---|---|---|
-| ① | ⭐⭐ **`RecorderDeltaLogicTests` `Position`/`Velocity` (220, 221)** — **a batch of its own** | ⛔ the real hub: aliased by **FIVE** classes (`EntityCensusTests`, `QueryCandidateIndexTests`, `StagingWorldsTests`, `AccessTraceOffTests`, `PoolTickContextTests`), **two of them allocation rails**. §4k: convert all six together, run them COMBINED, and prove the result against the base |
-| ② | the rest of `Fdp.Core.Tests` (~99 mechanical) | the six checks; most are small and class-scoped |
+| ✅ | ~~① **`RecorderDeltaLogicTests` `Position`/`Velocity` (220, 221)**~~ — **DONE `2026-12-24`** (`e2bea06f5b`) | ⚠ it was **SEVEN** consumers, not five — `EntityRepositoryDisposeTests` and `RecorderLivenessOnceTests` use the qualified name, which no alias grep finds. ⭐ Gates: 25/27 combined, the whole project attributed, **both switched-off rails run WITH their switches on**. 🔴 New hazard, now design §4l: `EntityCensusTests` matched rows by `EndsWith("+" + name)` — the NESTED-type separator — so a top-level production component matched nothing and every count read **0**; red-proved (`Expected 3, Actual 0`), and it is a `SkippableFact`, so no default run would have shown it |
+| ① | the rest of `Fdp.Core.Tests` (~99 mechanical) | the six checks; most are small and class-scoped |
 | ③ | `Fdp.ModuleHost.Tests` (~28 left) · `Hrot.Diagnostics.Breakpoints.Tests` (20) | ⚠ the breakpoint fixtures watch a FIELD PATH by name; production `Health.Current` matches `TestHealth.Current`, but `int`→`float` churns every assertion |
 | ④ | `Fdp.Toolkits.Tests` (46) · `Hrot.Blueprints.Tests` (14) | ⚠ **only 7 of 49 pass vetting** — 40 are blocked by a watched string path. The thinnest seam in the repo |
-| ⑤ | **`CE-16025`** — `ValueCopyTests+Frame` and `EntityCommandBufferTests+Block16384` BOTH claim id **501** | ⭐ pre-existing, found by this work. ⛔ Both are declared EXCEPTIONS, so neither can take a production component ⇒ **one simply moves to a free id** |
+| ✅ | ~~⑤ **`CE-16025`**~~ — **DONE `2026-12-24`**: `ValueCopyTests+Frame` 501 → **280**, the uniqueness rail is green | ⛔ it spent the last free id. ⭐ Measured why no borrow was possible: `Frame` needs a MANAGED component implementing `IValueCopy<T>`; production's only one is `Hrot.Traffic.TrafficFrame`, unreachable from `Fdp.Core.Tests` |
 
 ## 6. ⚠ THE EXCEPTIONS — **named, with the reason each is irreducible**
 
