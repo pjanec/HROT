@@ -246,13 +246,56 @@ namespace Fdp.Toolkit.Terrain.Tests
             new TerrainHeightGrid(new System.Numerics.Vector2(-600f, -600f), 20f, n, n, z).WriteStore(ms);
             byte[] bytes = ms.ToArray();
             var assets = new TerrainAssets { OpenFile = f => f == "t.outer.heights" ? new MemoryStream(bytes) : null };
-            const string world = "{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[0,0,100,100],\"groundZ\":5,\"outer\":{\"heightGrid\":\"t.outer.heights\"}},\"features\":[]}";
+            const string world = "{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":2,\"bounds\":[0,0,100,100],\"groundZ\":5,\"outer\":{\"heightGrid\":\"t.outer.heights\"}},\"features\":[]}";
             var w = TerrainWorldParser.Parse(world, "t", assets);
             Assert.NotNull(w.Outer);
             Assert.Equal(5f, w.GroundHeightAt(50f, 50f), 3);                        // inside: the world's own ground
             Assert.Equal(40f + 0.05f * -400f, w.GroundHeightAt(-400f, 50f), 2);       // out on the outer: its heights
             Assert.ThrowsAny<ArgumentException>(() => TerrainWorldParser.Parse(world, "t", new TerrainAssets { OpenFile = _ => null }));
             Assert.ThrowsAny<ArgumentException>(() => TerrainWorldParser.Parse(world.Replace("t.outer.heights", "t.outer.asc"), "t", assets));
+            Assert.ThrowsAny<ArgumentException>(() => TerrainWorldParser.Parse(world.Replace("\"schemaVersion\":2", "\"schemaVersion\":1"), "t", assets));   // ⭐ CE-5094 — a sparse world says 2
+        }
+
+        private static byte[] Store(float x0, float y0, float cell, int n, Func<float, float, float> z)
+        {
+            var h = new float[n * n];
+            for (int r = 0; r < n; r++) for (int c = 0; c < n; c++) h[r * n + c] = z(x0 + c * cell, y0 + r * cell);
+            using var ms = new MemoryStream();
+            new TerrainHeightGrid(new System.Numerics.Vector2(x0, y0), cell, n, n, h).WriteStore(ms);
+            return ms.ToArray();
+        }
+
+        /// <summary>
+        /// ⭐ CE-5094 (sparse terrain B4, §12, D4) — a world file whose <c>hrot.insets</c> names two stores and whose <c>hrot.outer</c> names a third loads as a SPARSE
+        /// terrain: each inset's rectangle is its store's extent, each answers its own ground, the outer lies between, a piece with no base stands on the inset under
+        /// it, and the bounds hold every inset. A world saying schemaVersion 1, naming a heightGrid too, or naming one inset twice fails LOUDLY.
+        /// 🔴 Red-proof: the parser not reading hrot.insets ⇒ a flat terrain, no insets.
+        /// </summary>
+        [Fact]
+        public void CE5094_AWorldFileNamesItsInsets_AndLoadsAsASparseTerrain()
+        {
+            var files = new Dictionary<string, byte[]>
+            {
+                ["s.village.heights"] = Store(0f, 0f, 1f, 201, (x, y) => 12f),
+                ["s.farm.heights"] = Store(1000f, 0f, 2f, 101, (x, y) => 20f + 0.01f * (x - 1000f)),
+                ["s.outer.heights"] = Store(-1000f, -1000f, 20f, 161, (x, y) => 3f),
+            };
+            var assets = new TerrainAssets { OpenFile = f => files.TryGetValue(f, out var b) ? new MemoryStream(b) : null };
+            const string world = "{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":2,\"bounds\":[-1000,-1000,2200,2200],\"groundZ\":0,"
+                + "\"outer\":{\"heightGrid\":\"s.outer.heights\"},\"insets\":[{\"name\":\"village\",\"heightGrid\":\"s.village.heights\"},{\"name\":\"farm\",\"heightGrid\":\"s.farm.heights\"}]},"
+                + "\"features\":[{\"type\":\"Feature\",\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[1100,100],[1110,100],[1110,110],[1100,110],[1100,100]]]},\"properties\":{\"kind\":\"prism\",\"height\":3,\"label\":\"hut\"}}]}";
+            var w = TerrainWorldParser.Parse(world, "s", assets);
+            Assert.Equal(new[] { "village", "farm" }, w.Insets.Select(i => i.Name).ToArray());
+            Assert.Equal(new System.Numerics.Vector2(1000f, 0f), w.Insets[1].Min);
+            Assert.Equal(new System.Numerics.Vector2(1200f, 200f), w.Insets[1].Max);
+            Assert.Equal(12f, w.GroundHeightAt(100f, 100f), 3);
+            Assert.Equal(21f, w.GroundHeightAt(1100f, 100f), 3);
+            Assert.Equal(3f, w.GroundHeightAt(600f, 600f), 3);
+            Assert.Equal(21f, w.Prisms.Single(p => p.Label == "hut").BaseZ, 1);            // stands on the farm's ground
+            Assert.True(w.BoundsMax.X >= 1200f);
+            Assert.ThrowsAny<ArgumentException>(() => TerrainWorldParser.Parse(world.Replace("\"schemaVersion\":2", "\"schemaVersion\":1"), "s", assets));
+            Assert.ThrowsAny<ArgumentException>(() => TerrainWorldParser.Parse(world.Replace("\"groundZ\":0,", "\"groundZ\":0,\"heightGrid\":\"s.outer.heights\","), "s", assets));
+            Assert.ThrowsAny<ArgumentException>(() => TerrainWorldParser.Parse(world.Replace("\"name\":\"farm\"", "\"name\":\"village\""), "s", assets));
         }
 }
 }

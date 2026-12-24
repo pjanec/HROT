@@ -915,3 +915,10 @@ Every file is already named in §2.1's inventory, or in review 2b's list folded 
 | rail | `TileSourceEqualityTests.CE5094_TwoInsets4kmApart_TheFineBakeVisitsOnlyTheirTiles` — two 240 m insets 4 km apart: ≤ 2 × 14² tiles visited (the window: ≈ 11 900), a mesh in each inset, none between; bake < 1 s (red-proved: the baker ignoring the regions) | ⏳ the §17 gate "the 8 km bake 480 s → ≈ 10 s" is measured on `sparse-land-mini` once B4 writes its outer store |
 | unchanged | one-grid terrains: `TileSourceEqualityTests` (byte-for-byte on 5 shipped terrains) + navmesh / mesh / merge suites 275/275 | — |
 | ⏳ still one-layout | the 3-D chunks (`RegionIndex.Layout` throws for a terrain with insets) and the whole-soup `Build` / apron — B3 step 5 (CE-5103) | loud |
+
+**B4 — the world file names its insets (CE-5095 runtime half), as built `2026-12-24`:** `hrot.insets: [{name, heightGrid}]` (binary stores; an inset's rectangle IS its
+store's extent) + `hrot.outer.heightGrid`; both need `schemaVersion` 2 (`TerrainWorldParser.CurrentSchemaVersion` = 2 — a build that understands 1 refuses a sparse terrain
+loudly); `insets` excludes a top-level `heightGrid`; a name used twice fails. A piece with no base stands on the inset under it (`ParseGround` over the document's own
+insets + outer); the terrain's own ground shapes carve each inset (`CarveInsets`). Rail `HeightStoreTests.CE5094_AWorldFileNamesItsInsets_AndLoadsAsASparseTerrain`
+(red-proved: the parser not reading `hrot.insets`). ⏳ The IMPORTER side (the layout, the per-inset pipeline, the outer store) is B4 proper; the fixtures (B0 ②) can now
+be written by the generator directly.
