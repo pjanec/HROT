@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — top-level; ✅ approved by the user 2026-11-06 with Q3 revised (the condition editor refactor — R-4130); the building lanes detail it (R-4123)
-updated: 2026-11-06 (§2.3 revised: the condition editor refactored — phrase metadata, a friendly view, expert toggle, presets as shortcuts — R-4130) · 2026-11-06 (first version — coordinator; editing-UX design queue item 3b: E13)
+updated: 2026-12-24 (CE-6609 — an Order step by kind edits the kind's own settings) · 2026-11-06 (§2.3 revised: the condition editor refactored — phrase metadata, a friendly view, expert toggle, presets as shortcuts — R-4130) · 2026-11-06 (first version — coordinator; editing-UX design queue item 3b: E13)
 current-answer: §1 what is built and what is wrong with it · §2 the target · §3 stages · §4 questions with leans
 stale-below: nothing
 known-rot: none
@@ -221,6 +221,13 @@ own answer), sends the intent `Order.<kind>` as before and waits for the behavio
 with the resolver's reason. ⭐ **Begin phase** (built once backend's P-6, CE-4302, landed): a `BeginPhase` verb `{target}` fires a PHASE trigger (`common.phase` > 0) through the ONE control path the instructor's *Begin now* uses (`RuleCommands.Control`, `RuleRequest.Fire`, new origin `RuleOrigin.Rule`, journalled as *"Fire by Rule"*); it reads *Begin Phase 2*; a trigger that is no phase fails with the reason. Rail `ScenarioRulesTests.BeginPhase_FiresThePhaseTrigger_…`. ⚠ *Message* uses the short form
 of the mockup (*Message Blue: …*), not the table's *Send a message … to …* — the mockup is the acceptance spec (R-4165).
 Rails: `RuleEditorR5bTests.ADoStep_ReadsAsASentence_…`, `TheListLine_SaysWhatEachStepDoes`, `AnOrderStep_IsSetByOrderKind_…`; `RulesWindowFrameRail` (the List line, the Do rows).
+
+**As-built — CE-6609** *(ui, `2026-12-24`, found walking tutorial T13)*: ⛔ an *Order* step by kind had NO field for the kind's own settings — *Move* with nowhere
+to go (only the raw *Args ref*), so a rule could not send a squad anywhere. ⭐ Now the row opens a second form, *the order's settings*, over the kind's
+settings type (`OrderMenu.Orders`' `Dto` — the ONE the mission plan's Orders tab edits, map picks included), bound to the step's nested `params`, which the
+trigger lifts into the verb's `ArgsRef` at assignment (`ActionList.ExtractParams`, unchanged). Changing the kind drops the old kind's settings (an Advanced
+behaviour's carry over, as before). The row's sentence is rebuilt after an edit (⛔ it read *Order (nobody)* with the target set). Rails
+`RuleEditorR5bTests.CE6609_…` ×2 (red-proved).
 
 ### 2.5 Reachable from where the author is
 

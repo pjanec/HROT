@@ -62,7 +62,27 @@ public static class ActionListEdit
     public static List<ActionStep> WithOrderKind(IReadOnlyList<ActionStep> list, int index, string kind)
     {
         var args = list[index].Args?.DeepClone() as JsonObject ?? new JsonObject();
+        if (OrderKindOf(list[index]) is { } was && !string.Equals(was, kind, StringComparison.OrdinalIgnoreCase)) args.Remove("params");   // ⭐ CE-6609 — another kind's settings do not carry over
         args["behavior"] = Hrot.Map.Definitions.Behavior.Orders.OrderAttribute.IntentPrefix + kind;
+        return WithArgs(list, index, args);
+    }
+
+    /// <summary>⭐ CE-6609 (ui; found walking tutorial T13) — the order kind's own settings type (<c>OrderMenu.Orders</c>' <c>Dto</c>, the ONE the mission plan's
+    /// Orders tab edits), or null when the step names no kind this host knows.</summary>
+    public static Type? OrderParamsTypeOf(ActionStep step)
+    {
+        if (OrderKindOf(step) is not { } kind) return null;
+        foreach (var o in Hrot.Common.Orders.OrderMenu.Orders)
+            if (string.Equals(o.Name, kind, StringComparison.OrdinalIgnoreCase)) return o.Dto;
+        return null;
+    }
+
+    /// <summary>⭐ CE-6609 — the list with Order step <paramref name="index"/>'s nested <c>"params"</c> (the order kind's own settings) replaced; the other args kept.
+    /// The trigger lifts it into the verb's <c>ArgsRef</c> at assignment (<c>ActionList.ExtractParams</c>).</summary>
+    public static List<ActionStep> WithOrderParams(IReadOnlyList<ActionStep> list, int index, string paramsJson)
+    {
+        var args = list[index].Args?.DeepClone() as JsonObject ?? new JsonObject();
+        args["params"] = JsonNode.Parse(paramsJson);
         return WithArgs(list, index, args);
     }
 
@@ -161,6 +181,13 @@ public sealed class ActionListFieldDrawer : IImGuiFieldDrawer, IDisposable
         public string Sentence = "";            // ⭐ CE-4307 (RX5) — the step as words (ActionSentence), built once when the row opens
         public ComponentEditDrawer? Drawer;     // ⭐ CE-3378 (N-1) — the args table's drawer, built once per row session (it was `new ComponentEditDrawer(session, picks, StandardDrawers(session))` EVERY frame)
         public IMapPickContext? DrawerPicks;    // the pick context the drawer was built with (rebuilt when the host's changes)
+        // ⭐ CE-6609 — an Order step by order KIND: the kind's own settings (where to move, the banks …), a second form over its Dto, bound to "params"
+        public Type? OrderParamsType;
+        public IEditSession? OrderParams;
+        public string? OrderParamsCommitted;
+        public ComponentEditDrawer? OrderParamsDrawer;
+        public IMapPickContext? OrderParamsPicks;
+        public void DisposeSessions() { Session?.Dispose(); OrderParams?.Dispose(); }
     }
 
     private readonly IComponentEditService _service;
@@ -205,7 +232,7 @@ public sealed class ActionListFieldDrawer : IImGuiFieldDrawer, IDisposable
 
     public ActionListContext Context => _ctx;
 
-    public void Dispose() { foreach (var r in _rows) r.Session?.Dispose(); _rows.Clear(); }
+    public void Dispose() { foreach (var r in _rows) r.DisposeSessions(); _rows.Clear(); }
 
     /// <summary>Forgets the open step sessions (the form was reopened: a Revert, an undo, another rule).</summary>
     public void Reset() => Dispose();
@@ -269,6 +296,18 @@ public sealed class ActionListFieldDrawer : IImGuiFieldDrawer, IDisposable
                     Fdp.Presentation.Editing.StructTable.End();
                 }
             }
+            if (open && row.Problem == null && row.OrderParams is { } orderParams)   // ⭐ CE-6609 — the order kind's own settings, below the step's form
+            {
+                ImGui.TextDisabled(OrderSettingsLabel);
+                if (Fdp.Presentation.Editing.StructTable.Begin("##order-params"))
+                {
+                    if (orderParams.RebuildState == EditRebuildState.RebuildRequired) orderParams.RebuildDocument();
+                    if (row.OrderParamsDrawer == null || !ReferenceEquals(row.OrderParamsPicks, _ctx.Picks))
+                    { row.OrderParamsDrawer = new ComponentEditDrawer(orderParams, _ctx.Picks, defaults: TypeDefaults.For(row.OrderParamsType!)); row.OrderParamsPicks = _ctx.Picks; }
+                    row.OrderParamsDrawer.DrawRoot(orderParams.Document.Root);
+                    Fdp.Presentation.Editing.StructTable.End();
+                }
+            }
             if (row.Problem == null && row.Session is { IsDirty: true } dirty && row.Entry != null)   // an edit commits whether or not the row is open (a rail edits the session directly)
             {
                 string json = BehaviorParamsForm.CommitToJson(dirty, row.Entry.ParamsType);
@@ -278,6 +317,19 @@ public sealed class ActionListFieldDrawer : IImGuiFieldDrawer, IDisposable
                     var args = ActionListEdit.MergeArgs(list[i].Args, json);
                     list = ActionListEdit.WithArgs(list, i, args);
                     row.ArgsJson = args.ToJsonString(); row.ArgsRef = args;
+                    Resay(row, list[i]);
+                    changed = true;
+                }
+            }
+            if (row.Problem == null && row.OrderParams is { IsDirty: true } pdirty && row.OrderParamsType != null)   // ⭐ CE-6609 — commits like the step's own form
+            {
+                string json = BehaviorParamsForm.CommitToJson(pdirty, row.OrderParamsType);
+                if (json != row.OrderParamsCommitted)
+                {
+                    row.OrderParamsCommitted = json;
+                    list = ActionListEdit.WithOrderParams(list, i, json);
+                    row.ArgsJson = list[i].Args!.ToJsonString(); row.ArgsRef = list[i].Args;
+                    Resay(row, list[i]);
                     changed = true;
                 }
             }
@@ -385,7 +437,7 @@ public sealed class ActionListFieldDrawer : IImGuiFieldDrawer, IDisposable
     /// <summary>Keeps one row per step: a row whose act or args no longer match the document (a reorder, an undo, an external change) reopens its form.</summary>
     private void Sync(List<ActionStep> list)
     {
-        while (_rows.Count > list.Count) { _rows[^1].Session?.Dispose(); _rows.RemoveAt(_rows.Count - 1); _sentencesDirty = true; }
+        while (_rows.Count > list.Count) { _rows[^1].DisposeSessions(); _rows.RemoveAt(_rows.Count - 1); _sentencesDirty = true; }
         for (int i = 0; i < list.Count; i++)
         {
             string act = list[i].Act;
@@ -394,7 +446,7 @@ public sealed class ActionListFieldDrawer : IImGuiFieldDrawer, IDisposable
             string args = list[i].Args?.ToJsonString() ?? "{}";
             if (i < _rows.Count && _rows[i].Act == act && _rows[i].ArgsJson == args) { _rows[i].ArgsRef = list[i].Args; _rows[i].ArgsRefSet = true; continue; }
             _sentencesDirty = true;
-            if (i < _rows.Count) { _rows[i].Session?.Dispose(); _rows[i] = Open(act, args, list[i].Args); }
+            if (i < _rows.Count) { _rows[i].DisposeSessions(); _rows[i] = Open(act, args, list[i].Args); }
             else _rows.Add(Open(act, args, list[i].Args));
         }
     }
@@ -410,9 +462,32 @@ public sealed class ActionListFieldDrawer : IImGuiFieldDrawer, IDisposable
         {
             row.Session = BehaviorParamsForm.Open(_service, row.Entry.ParamsType, argsJson);
             row.Committed = BehaviorParamsForm.ToJson(BehaviorParamsForm.Hydrate(row.Entry.ParamsType, argsJson), row.Entry.ParamsType);
+            if (ActionListEdit.IsOrder(act) && argsRef != null && ActionListEdit.OrderParamsTypeOf(new ActionStep { Act = act, Args = argsRef }) is { } dto)   // ⭐ CE-6609
+            {
+                string pj = argsRef["params"] is JsonObject po ? po.ToJsonString() : "{}";
+                row.OrderParamsType = dto;
+                row.OrderParams = BehaviorParamsForm.Open(_service, dto, pj);
+                row.OrderParamsCommitted = BehaviorParamsForm.ToJson(BehaviorParamsForm.Hydrate(dto, pj), dto);
+            }
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or NotSupportedException) { row.Problem = ex.Message; }
         return row;
+    }
+
+    /// <summary>⭐ CE-6609 — a rail's view of row <paramref name="i"/>: the order-settings session (null = none) and the row's sentence.</summary>
+    internal IEditSession? OrderParamsOf(int i) => i < _rows.Count ? _rows[i].OrderParams : null;
+    internal string? SentenceOf(int i) => i < _rows.Count ? _rows[i].Sentence : null;
+    internal void SyncForTest(List<ActionStep> list) => Sync(list);
+
+    /// <summary>⭐ CE-6609 — the line above an order's own settings.</summary>
+    internal const string OrderSettingsLabel = "the order's settings";
+
+    /// <summary>⭐ CE-6609 — the row's sentence after its args moved (a target picked, a destination set): ⛔ it read "Order (nobody)" with the target set.
+    /// On a user edit only, never per frame.</summary>
+    private void Resay(Row row, ActionStep step)
+    {
+        try { row.Sentence = Hrot.UI.Common.Rules.ActionSentence.Of(step, _ctx.Refs); } catch (System.Text.Json.JsonException) { row.Sentence = step.Act; }
+        _sentencesDirty = true;
     }
 
     /// <summary>The running-step marker: a filled triangle (the panel's font has no ▶), orange while running, red when the step failed.</summary>
