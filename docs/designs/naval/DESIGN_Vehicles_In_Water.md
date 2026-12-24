@@ -535,6 +535,7 @@ Rails `PathfindingSolverSystemTests.CE3848_*` (2, red-proved ×5).
 | `vf-tank-brook-car-round` (CE-3852) | ⚠ red on its timing rows at terrain's 1 : 3 stream banks: the banks rasterise at 19.8–21° (over the layer's 20°) and erode the 5 m brook; at 1 : 5 every row passes. ⏳ CE-3854 — terrain's / the user's decision (lean: 1 : 5 + CE-5106's shorter reaches). The motorcycle (0.3 m) may legitimately cross: each reach shoals to < 0.3 m at its upstream end |
 | `vf-road-ford` | coast has no road ford (its only road over water is the brook's culvert) ⇒ the authored cases are the rails `RoadFordTests.CE3845_*` (fine) and `CrossingLinksTests.CE3853_*` (outer) |
 | ⭐ outer Ford links (CE-3853, R-3134) | a Ford link's area = `WaterCrossing.AreaOf(RoadWater.DeepestAlong(path))`; `PassFilter` opens a Ford poly only by `OpensRoadFordArea` (VW-13: band, no order); the composed filter of a banded vehicle adds `WithFords`. The outer gate equals the fine road ford at every depth (rail) |
+| ⭐ a PERSON at an outer Ford link (CE-3861; zones' D3 handoff) | the Ford link opens to a person's filter whose move MAY SWIM, at every depth band — the fine mesh's own answer at that place (Swimmers R3: no water without `MaySwim`, shallow included); `DoorAwareQueryFilter.OpenLinkFlags` + the Ford gate in `PassFilter`; a vehicle with no water band stays refused. Rail `CrossingLinksTests.CE3861_*` (outer = fine at 0.6 m and 1.6 m) |
 
 ### 13e. CE-3850 as built — a truck's turn onto a bridge (`2026-12-24`)
 
