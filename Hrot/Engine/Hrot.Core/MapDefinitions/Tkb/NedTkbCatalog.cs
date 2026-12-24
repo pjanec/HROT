@@ -2545,11 +2545,11 @@ namespace Hrot.Map.Definitions.Tkb
 
             // ── the LANDING CRAFT (LCM): 16.1 × 4.9, draft 1.45, tower 3.6; a coxswain and troops standing in the well; a BOW RAMP (an opening) ──
             var lcm = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Open };
-            lcm.Seats.Add(Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, -5.97f, 0f, 2.65f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, startWith: TkbEntityTypes.Infantry_Rifleman));
+            lcm.Seats.Add(Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, -5.97f, 0f, 1.70f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, startWith: TkbEntityTypes.Infantry_Rifleman));
             foreach (float x in new[] { 5.13f, 3.63f, 2.13f })
                 foreach (float y in new[] { -1.2f, -0.4f, 0.4f, 1.2f })
                     if (lcm.Seats.Count < Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity)
-                        lcm.Seats.Add(Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, x, y, 1.22f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand));
+                        lcm.Seats.Add(Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, x, y, 0.27f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand));   // ⭐ CE-13178: a Stand seat is the FEET (CarrierDefDto SeatPose.Stand) — the IG note's hips 1.22 / 2.65 − 0.95
             builder.DefineVehicle(TkbEntityTypes.Boat_LandingCraft, "Landing craft (LCM)")
                 .WithVisual(TkbEntityTypes.Boat_LandingCraft, v => { v.SymbolCode = "SFSPCL---------"; v.ColorHex = "#626B66"; v.ShowLabel = true; })
                 .WithHull(TkbEntityTypes.Boat_LandingCraft, new Fdp.Toolkit.Tkb.Domain.HullParamsDto { MaxSpeedMps = 5f, TurnRateDeg = 8f, AccelMps2 = 0.5f, DraughtM = 1.45f })   // ⚠ design values (CE-13094 part 2)
@@ -2607,8 +2607,8 @@ namespace Hrot.Map.Definitions.Tkb
             //    DA_Boat_RHIB7): 7.87 × 2.68, draught 0.4, mast top 2.08; a coxswain behind the console, a bow 7.62 mm MG worked by the gunner's seat, 9 troops (one squad).
             //    The note's y is HROT's (left), hence AtPort ──
             var rhib = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Open };
-            rhib.Seats.Add(AtPort(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, -1.25f, 0f, 1.08f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, startWith: TkbEntityTypes.Infantry_Rifleman));   // 0 the coxswain
-            rhib.Seats.Add(AtPort(Fdp.Toolkit.Behavior.Components.SeatRole.Gunner, 2.05f, 0f, 1.08f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, startWith: TkbEntityTypes.Infantry_MachineGunnerPkm));   // 1 the bow gunner
+            rhib.Seats.Add(AtPort(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, -1.25f, 0f, 0.13f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, startWith: TkbEntityTypes.Infantry_Rifleman));   // 0 the coxswain
+            rhib.Seats.Add(AtPort(Fdp.Toolkit.Behavior.Components.SeatRole.Gunner, 2.05f, 0f, 0.13f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, startWith: TkbEntityTypes.Infantry_MachineGunnerPkm));   // 1 the bow gunner
             // 2 the bow MG's mount point, aimed by seat 1: ±120° from the bow (⭐ no seat is inside the arc: the nearest, the men at x 1.6, bear ±138°)
             rhib.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = Fdp.Toolkit.Tkb.Domain.MountKinds.Pintle, OperatedBy = 1, NeedsGunner = true, GunnerFires = true,   // ⭐ CE-13148
                                          StartWith = TkbEntityTypes.WeaponSystem_PintleMg, X = 2.70f, Y = 0f, Z = 1.05f, TraverseMinDeg = -120f, TraverseMaxDeg = 120f });
@@ -2680,7 +2680,7 @@ namespace Hrot.Map.Definitions.Tkb
                 new() { MaxSpeedMps = 20f, TurnRateDeg = 35f, AccelMps2 = 3.5f, DraughtM = 0.20f },
                 4.66f, 1.68f, 0.20f, 1.18f, 1.6f, new[]
                 {
-                    (-0.95f, 0f, 1.00f),                                 // 0 the driver, standing behind the console
+                    (-0.95f, 0f, 0.05f),                                 // 0 the driver, standing behind the console — a Stand seat is his FEET (CarrierDefDto SeatPose.Stand): the note's hips 1.00 − 0.95 = the floor
                     (0.20f, 0f, 0.60f), (0.75f, 0f, 0.60f),              // the jockey seats
                     (-1.45f, 0.25f, 0.44f), (-1.45f, -0.25f, 0.44f),     // the stern bench
                     (1.40f, 0.62f, 0.57f), (1.40f, -0.62f, 0.57f),       // the tubes forward
