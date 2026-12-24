@@ -27,4 +27,18 @@ and it defaults to the unjammable end, which is the surprising half.
 
 ## 2 · The takes
 
-⏳ Not walked yet.
+| # | | what a person does | why | measured |
+|---|---|---|---|---|
+| 2.1 | 🖥 | **File ▸ New Scenario** ▸ terrain **front-line** ▸ name it `tut-m2-kill-chain` | the stage | ✅ |
+| 2.2 | 🖥 | right-click open ground ▸ *Add Entity ▸ Friendly…* ▸ **Drone team post** ▸ *Place on map* ▸ click | the post the drones fly from | ✅ 1088, TKB 8828 — ⭐ **it arrives WITH its stock: `DroneStock {403 ×6, 407 ×2}`** (6 FPV + 2 recon), from the TYPE (CE-18024: there is no editor field for it) |
+| 2.3 | 🖥 | the same, **Recon drone** | the eyes | ✅ 1089, TKB 407 |
+| 2.4 | 🖥 | *Add Entity ▸ **Hostile**… ▸ **60 mm mortar*** ▸ place in the watched area | what the chain kills | ✅ 1086 |
+| 2.5 | 🖥 | *Add Entity ▸ Hostile… ▸ **Rifleman*** ▸ place near it | the man who will carry the jammer | ✅ 1087 |
+
+### ⚠ Three traps this walk hit, all worth a person's time
+
+| | |
+|---|---|
+| 🔴 **The picker's search is FUZZY — it will cheerfully choose something else.** Typing `Recon` chose a **Scenario Macro**, and *Place on map* spawned **a whole training course** (8 entities: Course, Procedure order, Hits per enemy…). ⭐ Undone with **Edit ▸ Undo**, which removed all 8 cleanly. ⇒ **read what is CHOSEN before placing** — the name is right there in the dialog | |
+| 🔴 **A failed picker leaves a mode ARMED, and then no right-click opens any map menu at all.** Nothing on screen says so; it just stops responding. ⭐ **Escape** clears it | |
+| ⚠ **Clicking off the terrain does nothing, silently.** On `front-line` a right-click at (400, 400) gives no menu — the ground is around the map's centre (~2850, 2430). ⭐ If the map menu will not open, suspect the SPOT before the editor | |
