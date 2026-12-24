@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-24
-build-state: DESIGN (D9 decided 2026-12-24, R-5076 · pass 5: the whole design made consistent — review 4's 19 contradictions, diagram gaps, buildability holes and grammar errors folded, §10; decisions still open for the user: §9 → §18)
+build-state: READY-TO-BUILD (all decisions made 2026-12-24: R-5076, R-5077; D3 open with backend, blocks B5 ⑥ only · pass 5: the whole design made consistent — review 4's 19 contradictions, diagram gaps, buildability holes and grammar errors folded, §10; decisions still open for the user: §9 → §18)
 current-answer: §17 build plan (start here) · §18 the decisions still the user's · §1 stages · §2 model (UML) · §2.1 composed ground + reader inventory · §3 sequences · §4 module map · §5 tracked items · §6 test terrains · §7 scenarios · §8 rails · §9 decisions · §10 review log · §11 navigation core · §12 import schema · §13 drawing + export · §14 load · §15 trace, bulge, grids · §16 outer bake
 stale-below: nothing — pass 0 is superseded IN PLACE (git history holds it)
 related-designs:
@@ -315,13 +315,13 @@ and the outer bake are built only where the navmesh is built (§4.1a of the load
 | # | decision | ⭐ lean | rejected — one line |
 |---|---|---|---|
 | **D1** | where the domain choice lives (review 1 #5) | ONE `DomainNavmeshProvider` behind the existing `INavmeshProvider` — every direct caller unchanged | list and change every caller (≥ 12 sites, each a chance to pick the wrong mesh) |
-| **D2** | scenario trenches, pads, baked craters OUTSIDE insets (review 1 #2) | ⛔ refused outside insets (a load warning), as buildings are (G9); craters stay analytic everywhere | carving them into coarse posts (a 20 m cell cannot hold a trench) |
+| **D2** | scenario trenches, pads, baked craters OUTSIDE insets (review 1 #2) | ✅ **APPROVED `2026-12-24` (R-5077)** — ⛔ refused outside insets (a load warning), as buildings are (G9); craters stay analytic everywhere | carving them into coarse posts (a 20 m cell cannot hold a trench) |
 | **D3** | vehicle fords (review 1 #11 — backend's Swimmers R3: the vehicle layer has no water) | infantry fords by a FORD order (`MaySwim`), as backend designed; vehicle fords put to the backend lane as a question, not built here | a vehicle ford link always open (contradicts R3) |
-| **D4** | where `outer` / `insets` are declared (review 1 #13) | the world file's `hrot` block, where `heightGrid` lives today (`TerrainWorldParser.cs:91-104`) — §9's "terrain.json" corrected to the code | `terrain.json` (two files to keep in step) |
-| **D5** | the blend ring's side (review 1 #4) | OUTSIDE the inset, over derived posts — the inset's ground is exactly its fine data | inside (moves ground under buildings by up to 31 m) |
+| **D4** | where `outer` / `insets` are declared (review 1 #13) | ✅ **APPROVED `2026-12-24` (R-5077)** — the world file's `hrot` block, where `heightGrid` lives today (`TerrainWorldParser.cs:91-104`) — §9's "terrain.json" corrected to the code | `terrain.json` (two files to keep in step) |
+| **D5** | the blend ring's side (review 1 #4) | ✅ **APPROVED `2026-12-24` (R-5077)** — OUTSIDE the inset, over derived posts — the inset's ground is exactly its fine data | inside (moves ground under buildings by up to 31 m) |
 | **D6** | B8 split (review 2 #9) | B8a (the broadphase walk, cheap, now) separate from B8b (the grown dense grids, after the measurement picks the cap) | one item (the cheap fix waits for the hard one) |
-| **D7** | deep hulls (> 4 m draught) inside an inset (review 2a #12: the inset Ship layer is baked at 4 m) | ⭐ a deep hull stays on the water route and stops at a BERTH ON THE INSET'S EDGE or a deep-water quay modelled as a water-portal cell; no third boats' layer | a deep layer per coastal inset (another bake per inset for a handful of ships) |
-| **D8** | outer bridges and decks (review 2b #7) | ⭐ kept: a deck is a STRUCTURE, not a carve — D2's refusal does not cover it; its ends sample the composed ground; blowing it closes the crossing link | refused outside insets (every river on the outer would be uncrossable by road) |
+| **D7** | deep hulls (> 4 m draught) inside an inset (review 2a #12: the inset Ship layer is baked at 4 m) | ✅ **APPROVED `2026-12-24` (R-5077)** — ⭐ a deep hull stays on the water route and stops at a BERTH ON THE INSET'S EDGE or a deep-water quay modelled as a water-portal cell; no third boats' layer | a deep layer per coastal inset (another bake per inset for a handful of ships) |
+| **D8** | outer bridges and decks (review 2b #7) | ✅ **APPROVED `2026-12-24` (R-5077)** — ⭐ kept: a deck is a STRUCTURE, not a carve — D2's refusal does not cover it; its ends sample the composed ground; blowing it closes the crossing link | refused outside insets (every river on the outer would be uncrossable by road) |
 | **D9** | B8b — how the spatial grids cover a big world | ✅ **DECIDED `2026-12-24` (R-5076): the GROWN DENSE grid** — allocated once at a capped maximum, the used part sized to the terrain (cells max(5 m, extent / side)), a touched-cell clear, the occupied walk for wide queries | the sparse hash grid (25 % slower per query, a second threading scheme, golden churn — kept on file only if 20 m cells measure too coarse at 40 km) · the fixed 300 × 300 count stretched (133 m cells at 40 km) |
 
 ## 10. Review log
@@ -604,7 +604,7 @@ That is a safety rule, not a performance one, and the grown grid keeps it: it al
 | **B9** (CE-5100) | one batch (needs B2 ②, B7 ①) | `sp-hull-down`, `sp-radar-horizon` |
 | **B10** | Open-Sea (needs B1, B4, B7) | `os-*` |
 
-**Order for the earliest value:** ⚠ step 1 WAITS for D7 (B1) — §18 (D9 decided).
+**Order for the earliest value:** ✅ every decision is made (§18) — step 1 may start.
 1. B8a and B1 ①② in parallel with B0 ②.
 2. B2 ①②.
 3. B3 ① → ⭐ B3 ②.
@@ -624,7 +624,14 @@ That is a safety rule, not a performance one, and the grown grid keeps it: it al
 | behaviors | the outer cover generator + aggregate movement | B6 ④ |
 | behaviors | grid ownership | B8b |
 
-## 18. Before building starts — what is still the user's *(pass 5)*
+## 18. Before building starts — ✅ ALL DECIDED *(`2026-12-24`)*
+
+🔒 User: *"approved."* (D2, D4, D5, D7, D8 — R-5077) · D9 the grown dense grid (R-5076) · D1 and the rest settled by R-5073…R-5075 · ⏳ only **D3** (vehicle fords) is open, and it is backend's question; it blocks B5 ⑥ alone.
+
+⇒ ⭐ **Building may start at §17 step 1.**
+
+## ⛔ HISTORY — §18 as it stood before the approval
+
 
 **Settled** by rulings — no question left:
 - D1, one domain provider (R-5075 "singletons and IWorldQuery callers stay"; R-5074 Z-D3 "ONE reachability test by domain");
