@@ -32,6 +32,9 @@ internal sealed class CircleSearch
     private readonly Dictionary<long, int> _goals = new();
     public int Count;
 
+    /// <summary>⭐ CE-3824 — the expansions the last <see cref="RunAStar"/> made (≤ its cap).</summary>
+    public int LastIterations;
+
     public CircleSearch(int capacity)
     {
         Capacity = capacity;
@@ -142,6 +145,7 @@ internal sealed class CircleSearch
         _heap.Push(h0, start);
         int lastBest = start;
         int iterations = 0;
+        LastIterations = 0;
         while (_heap.Count > 0)
         {
             var (c, best) = _heap.Pop();
@@ -149,6 +153,7 @@ internal sealed class CircleSearch
             _closed[best] = true;
             if (Refs[best] == endRef) { reached = true; return best; }
             if (++iterations > maxIterations) { capped = true; break; }
+            LastIterations = iterations;   // ⭐ CE-3824 — the expansions this search made (a rail reads the 600 m crossing's)
 
             long bestRef = Refs[best];
             nav.GetTileAndPolyByRefUnsafe(bestRef, out var bestTile, out var bestPoly);

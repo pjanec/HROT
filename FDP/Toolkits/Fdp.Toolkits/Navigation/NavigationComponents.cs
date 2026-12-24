@@ -353,6 +353,15 @@ namespace Fdp.Toolkit.Navigation
         /// </summary>
         public byte OrderedOffDeck;
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R3) — 1: this move MAY SWIM — the shore band's water opens to its path. Written by the BRAIN
+        /// (<c>MoveToExecutor.MaySwimOf</c>) ONLY when ① the order is an explicit swim / ford order or ② an embark onto a vessel in the water (both say so with
+        /// <see cref="NavLayerSelection.WaterModifier"/> on the move's mask), or ③ its goal is IN the water; ④ a man IN the water now is added by <c>PathRequests</c> from his position.
+        /// ⛔ Never derived from the order's origin (a mission-plan platoon takes the bridge). ⭐ In the padding before <see cref="FinalDestination"/> (the struct's size is
+        /// unchanged); appended to the DDS descriptor (the <see cref="OrderedOffDeck"/> path).
+        /// </summary>
+        public byte MaySwim;
+
         /// <summary>Target position in FDP Cartesian metres (Sim Z-up; Z carried, steering 2D-projected).</summary>
         public WorldPoint FinalDestination;
 
