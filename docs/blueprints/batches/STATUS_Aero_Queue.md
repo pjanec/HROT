@@ -193,3 +193,14 @@ through a pipe that can close.
 🔴 **The FLARE is land-sized**: it bleeds −4.1 → −2.6 → −0.9 over a distance needing 300 m+ to settle, and her whole deck from the threshold IS 310 m.
 ⇒ **An aircraft must be flown ONTO a deck, not flared over it.** Not the circuit, not a height reference, not the rollout, not the Busy gate — the four I guessed.
 ⚠ One earlier run in the same configuration DID end on her deck (§46), so the outcome VARIES; a fix must land it on her EVERY time.
+
+## `2026-12-24` — ✅ CE-14029: the LANDING is fixed — a jet is flown ONTO her deck and lands on her
+
+⭐ `AimOn(r)`: ashore the glide aims `AimM` (300 m) past the threshold; on an ASSISTED strip a quarter of her deck. ⛔ 300 m on a 310 m deck aimed 10 m short
+of her bow. And there is **NO FLARE on a deck** — it is flown onto, not floated over.
+🔴 **Proven by the TRACE, not the suite:** before — down at x 1537, z −11.37, **137 m past her bow in the water**; after — down at **x 1149, z 19.54, ON HER
+DECK**, 59 m past her threshold, and **MIN z never below deck height**. ✅ 165/165 land rails.
+⚠⚠ **The scenario verdict barely moved (227 → 225.5)** and on that alone I would have reverted a CORRECT fix, exactly as §43 reverted the braking one.
+⇒ **a scenario's pass/fail is not the only evidence: when a fix targets a measured quantity, measure THAT quantity.**
+⛔ **Still open:** the regression breaks at t 225.5, AFTER the t 216.8 touchdown ⇒ it lands on her, then something puts it in the water. Suspect: the TAXI-IN
+to a parking spot on a 310 m deck. Next: sample PAST touchdown (the sampler currently stops at `air=0`).
