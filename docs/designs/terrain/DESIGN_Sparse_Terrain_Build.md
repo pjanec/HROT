@@ -2,7 +2,7 @@
 state: LIVE
 updated: 2026-12-24
 build-state: READY-TO-BUILD (all decisions made 2026-12-24: R-5076, R-5077; D3 open with backend, blocks B5 ⑥ only · pass 5: the whole design made consistent — review 4's 19 contradictions, diagram gaps, buildability holes and grammar errors folded, §10; decisions still open for the user: §9 → §18)
-current-answer: ⭐ §19 the SPIKES on branch `zones` (start here: Z1 done, Z2 next) · §17 build plan · §18 the decisions still the user's · §1 stages · §2 model (UML) · §2.1 composed ground + reader inventory · §3 sequences · §4 module map · §5 tracked items · §6 test terrains · §7 scenarios · §8 rails · §9 decisions · §10 review log · §11 navigation core · §12 import schema · §13 drawing + export · §14 load · §15 trace, bulge, grids · §16 outer bake
+current-answer: ⭐ §19 the SPIKES on branch `zones` — all eight done, §19.9 the summary · §17 build plan · §18 the decisions still the user's · §1 stages · §2 model (UML) · §2.1 composed ground + reader inventory · §3 sequences · §4 module map · §5 tracked items · §6 test terrains · §7 scenarios · §8 rails · §9 decisions · §10 review log · §11 navigation core · §12 import schema · §13 drawing + export · §14 load · §15 trace, bulge, grids · §16 outer bake
 stale-below: nothing — pass 0 is superseded IN PLACE (git history holds it)
 related-designs:
   - ../../DESIGN_Terrain_World.md — §9 / §9a–§9d OWN the decisions (R-4051, R-5073…R-5075) and the measurements; THIS file is their build plan
@@ -602,7 +602,7 @@ That is a safety rule, not a performance one, and the grown grid keeps it: it al
 | **B4** (CE-5095) | ① schema + checks + generators ② `PostGrid` threading (no behaviour change) ③ the per-inset pipeline + the inset stores ④ the OUTER store: box-mean + the baked ring + water / road post rules ⑤ the `steepest` byte, as a second store `<n>.outer.steep` (one byte per outer cell, the same header) ⑥ world-wide features ⑦ the coastal sea polygon | ① checks ② shipped goldens unchanged ③ the inset store = today's import over its rect ④ derived posts under an inset = the carved fine grid sampled; ring continuity ⑤ the 12 m cliff's cells marked ⑥–⑦ the CE-5095 rows |
 | **B5** (CE-5096) | ① settings (defaults = today's keys) ② outer soup + bake + `DomainNavmeshFactory` (it lives HERE: the prefill needs it) ③ `CrossingLinks` + `Cross` ④ areas ⑤ the live closure ⑥ fords — blocked on backend | ① keys unchanged ② M-1 at radius 0 ③ `sp-cross-country-bridge` ④ woods / built-up / STREET rails (a street through the hamlet is open to the vehicle layer; the blocks between the houses are not) ⑤ `sp-replan-bridge-blown` · ⭐ B6 ① ships INSIDE B5, so its scenarios can route |
 | **B6** (CE-5097) | ① point routing, `HasMeshAt`, per-domain versions — ⭐ BUILT INSIDE B5 (with `DomainNavmeshFactory`) ② portals + partials ③ the (domain, layer) under-fire slot ④ `OuterCoverGenerator : IEqsGenerator` (`EqsQueryTemplate.cs:27`, beside `CoverPointsGenerator`) picked by domain in `FindCoverPosts*` (behaviors NOTE) ⑤ outer point sampling | the §7 B6 rows, each · ⭐ one rail PER direct caller of §4's PLC box (`PlacementSolverSystem`, `CornerRounding`, `ManualMotion`, `TerrainFacts`, `NavmeshReachableTest`, `PathCostScoreTest`, `NavmeshSamplesGenerator`): a query on the outer answers from the outer mesh |
-| **B7** (CE-5098, CE-5102) | ① sea body + `SeaMask` + every reader of §8's `TerrainWater` row; the `TerrainWater.Of` cache (`TerrainWater.cs:27`, keyed on `world.Surfaces`) keys on the outer too ② boats' layers inside insets + the water PORTALS: COMPUTED at publish — the boats' layer's boundary cells on the inset's edge that border open `WaterGrid` cells, merged into runs, one portal per run (a harbour with two entrances has two) | ① reader rails ② `sp-boat-leaves-the-inset` |
+| **B7** (CE-5098, CE-5102) | ① sea body + `SeaMask` + every reader of §8's `TerrainWater` row; the `TerrainWater.Of` cache (`TerrainWater.cs:27`, keyed on `world.Surfaces`) keys on the outer too ② boats' layers inside insets + the water PORTALS: COMPUTED at publish — the boats' layer's boundary cells on the inset's edge that border open `WaterGrid` cells, merged into runs, one portal per run (⛔ Z8: NOT merged into runs — every qualifying ring cell is a portal, chosen by the one-to-many search, §19.8) | ① reader rails ② `sp-boat-leaves-the-inset` |
 | **B8a** (CE-5101) | one batch | the 30 km query < 0.2 ms, order identical |
 | **B8b** (CE-5099) | ⓪ the stress-world measurement (picks the cap) ① max allocation + shared used size ② touched-cell clear + occupied walk ③ the dense-index readers | ⓪ the cap chosen ① rebase never reallocates (rail) ② `Clear` ∝ bodies, 30 km queries < 0.2 ms ③ result order identical on shipped terrains |
 | **B9** (CE-5100) | one batch (needs B2 ②, B7 ①) | `sp-hull-down`, `sp-radar-horizon` |
@@ -671,7 +671,7 @@ That is a safety rule, not a performance one, and the grown grid keeps it: it al
 | **Z5** | the inset-only fine bake | ≈ 10 s for 8 km; the baker accepts several regions | ✅ **HOLDS** — 16 s vs 470 s; a region LIST, not a rewrite (§19.5) |
 | **Z6** | EQS on the outer (`spikes/Z6OuterEqs`) | sampling, cover, reachable | ✅ **HOLDS, 2 refinements** — the lattice is mandatory and needs a count cap; open ground often has no relief cover (§19.6) |
 | **Z7** | the spatial grid sizing (`spikes/Z7GridSizing`) | 5 / 20 / 133 m cells on a crowded inset (D9 ⓪) | ✅ **D9 CONFIRMED** — cap 2048²; the touched-cell clear is MANDATORY (§19.7) |
-| Z8 | the water route + the water portal | a boat leaves the inset | ⏳ next |
+| **Z8** | the water route + the water portal (`spikes/Z8WaterPortal`) | a boat leaves the inset | ✅ **HOLDS, 1 refinement** — no merging of portal runs (§19.8) |
 
 ### 19.1 Z1 — the coarse bake, measured `2026-12-24` on `sparse-land-mini`
 
@@ -822,3 +822,35 @@ Every file is already named in §2.1's inventory, or in review 2b's list folded 
 4. Neighbour queries are cheap at every size (the radius test dominates); cell size barely matters for them.
 
 **Verdict:** the cap is **2048²**: ≈ 20 m cells at 40 km, 5 m up to ~10 km, 16 MB per grid. B8b ships the growth, the touched-cell clear and the occupied walk TOGETHER.
+
+### 19.8 Z8 — the water hand-over, measured `2026-12-24` on `sparse-sea-mini`
+
+**Setup:**
+- The harbour inset's small-craft layer over inset ⊕ ring: the water surface where depth ≥ 1.5 m, radius 2.5 m, slope 5°. Cells are 0.5 m, a spike economy against production's 0.3 m.
+- §11.1's 50 m water grid: the shallowest depth per cell, ≥ draught, eroded one cell, every cell inside the inset CLOSED.
+- Water portals: open grid cells in the ring whose centre snaps onto the layer.
+
+| premise | result |
+|---|---|
+| W1 the boats' layer over inset ⊕ ring (1.7 × 1.2 km) | 1 764 tiles in **4.8 s** |
+| W2 nothing inside the inset is open on the grid | ✅ 0 open cells inside; the basin's own cell closed |
+| W3 portals exist | ✅ **90** ring cells qualify; they all touch, forming ONE band of sea round the inset's three sea sides |
+| W4 basin → 6 km out | ✅ JOINED **6 539 m** (6 090 straight), 10 ms |
+| W4 basin → beyond the island | ✅ JOINED **11 593 m** (11 100 straight), round the island |
+
+**The refinement:** CE-5102's rule was "merged into runs, one portal per run". Here that collapsed all 90 cells into ONE portal at the run's centre, so every boat detours through one point (≈ +7 % on the 6 km route). ⇒ ⛔ No merging. Every qualifying ring cell is a portal, and the same one-to-many choice as on land picks among them: one search on the layer from the start, one Dijkstra on the grid from the goal. A harbour with two entrances then gets two by construction, with no run logic at all.
+
+## 19.9 What the spikes changed — the summary
+
+| spike | the premise | verdict | the design now says |
+|---|---|---|---|
+| Z1 the coarse bake | DotRecast at 10 m / 1 200 m / radius 0 | ✅ | `Cross` links follow their ROAD; every outer z from the ground; bake ≈ 20 s per layer at 40 km; streets ≥ one cell each side |
+| Z2 the transition | portals and joined routes | ✅ | the one-to-many portal choice is MANDATORY (all-portal = 65–143 ms) |
+| Z3 the readers | the B3 sweep's size | ✅ bounded | 70 production sites in 27 files, all in the inventory |
+| Z4 the composed trace | §15.1 vs brute force | ✅ | 0 misses; the naive per-grid trace IS wrong at fine edge detail |
+| Z5 the inset-only bake | 480 s → small | ✅ | 16 s for both insets; a REGION LIST in the baker, not a rewrite |
+| Z6 EQS on the outer | sampling + cover | ✅ | the lattice is mandatory and count-capped (~120); "no cover" on open ground is an answer |
+| Z7 the grid size | D9 | ✅ | cap 2048²; the touched-cell clear and the occupied walk ship WITH the growth |
+| Z8 the water portal | a boat leaves the inset | ✅ | every qualifying ring cell is a portal (no run merging) |
+
+⇒ **No premise failed.** Every spike either confirmed the design or tightened it. The design is ready for the rework on `zones`, starting with §17's step 1.
