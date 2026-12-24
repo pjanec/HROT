@@ -222,4 +222,8 @@ Rails: `ClusterMasterNewScenarioTests` (order in one frame, refusals, the wire o
 (the door's `then`); the master's broadcast of that load arrived AFTER and `HearTheClustersLoad` named the session back to the seed. Now
 `EditorScenarioSession.SaveAs` remembers the name it renamed away from, and the first broadcast of that same load leaves the rename standing (a new
 load or a clear forgets it). Rail `EditorScenarioSessionLoadTests.CE6607_ASaveAsBeforeTheLoadsBroadcast_KeepsTheNewName` (red-proved).
+⭐ **And the content:** the same live run wrote the new file with NO header and no terrain — the save-as, published as the seed's open went out,
+ran before the load. Now a save-as over the session's own edit load still in flight waits (`_deferredSaveAs`) and is published once the cluster
+reports `OperatingEdit` with the seed as its last load. ⛔ SUPERSEDED: *"the master orders the save after the load"* (the remark on
+`VariantSaveRefusal`). Rail `CE6607_NewFromARecipe_SavesTheNewNameOnlyOnceTheSeedIsLoaded` (red-proved).
 

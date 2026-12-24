@@ -143,6 +143,8 @@ public sealed class EditorScenarioSession : IScenarioSession, IRunScenarioContro
                 // load is cleared on every node by the world boundary (CE-2101), as before.
                 if (load.TargetState == ClusterState.OperatingEdit) ClearWorld();
                 _renamedFrom = null;   // ⭐ CE-6607 — a new load: an earlier save-as rename no longer waits for its load's broadcast
+                _deferredSaveAs = null;
+                _editLoadPending = load.TargetState == ClusterState.OperatingEdit ? load.ScenarioId : null;   // ⭐ CE-6607 — a save-as waits for THIS load
                 _loadedScenarioName = load.ScenarioId;   // ⭐ CE-4857 — names the PENDING load at once (the menu, the title, Save read it before the master answers); the cluster's broadcast (Update) confirms it and covers every OTHER sender
                 Opened?.Invoke();   // ⭐ B-14 — a load (to edit, or Live) starts a new history
             });
@@ -188,7 +190,28 @@ public sealed class EditorScenarioSession : IScenarioSession, IRunScenarioContro
         // ⭐ CE-295 — a load waiting for the unload goes out once the cluster reports Idle.
         _loads.Pump();
         HearTheClustersLoad();
+        SaveDeferredSaveAs();
     }
+
+    /// <summary>
+    /// ⭐ CE-6607 (ui; found walking tutorial T13) — a save-as made while this session's own EDIT load is still in flight (New from a recipe: the door's <c>then</c>
+    /// runs as the seed's open goes out) is published once the cluster reports that load done (<c>OperatingEdit</c> with it as the last load). 📐 live: published
+    /// at once, it ran before the load and wrote <c>tutorials/tut-13-build</c> with NO header and no terrain — the seed's content was never in it.
+    /// </summary>
+    private void SaveDeferredSaveAs()
+    {
+        if (_deferredSaveAs is not { } name) return;
+        var view = _clusterView();
+        if (view is null || view.State != ClusterState.OperatingEdit || !string.Equals(view.LastLoadScenario, _editLoadPending, StringComparison.Ordinal)) return;
+        _deferredSaveAs = null;
+        _editLoadPending = null;
+        PublishScenarioSave(name);
+    }
+
+    /// <summary>⭐ CE-6607 — the save-as waiting for the edit load <see cref="_editLoadPending"/> to be done (null = none).</summary>
+    private string? _deferredSaveAs;
+    /// <summary>⭐ CE-6607 — the scenario of this session's edit load still in flight (set when it goes out; cleared once a waiting save-as went).</summary>
+    private string? _editLoadPending;
 
     /// <summary>
     /// ⭐⭐ CE-4857 — this session's scenario NAME follows the cluster's load, whoever sent it: the master's broadcast of EVERY load (<c>ClusterView.LastLoadRequestId</c> / <c>LastLoadScenario</c>: HTTP, the command line's startup load,
@@ -249,6 +272,7 @@ public sealed class EditorScenarioSession : IScenarioSession, IRunScenarioContro
         _fileService?.NewScenario(_world!);   // a world-less host (CE-1439) has no local world to wipe
         _loadedScenarioName = null;
         _renamedFrom = null;   // ⭐ CE-6607
+        _deferredSaveAs = null; _editLoadPending = null;
         _alertManager.OnScenarioCleared();
         Opened?.Invoke();
     }
@@ -428,7 +452,12 @@ public sealed class EditorScenarioSession : IScenarioSession, IRunScenarioContro
     {
         if (string.IsNullOrWhiteSpace(scenarioName)) return;
         if (VariantSaveRefusal is not null) return;   // ⭐ CE-3394 — under a new name it would lose the absent entities just the same
-        PublishScenarioSave(scenarioName);
+        // ⭐ CE-6607 — over this session's own edit load still in flight: wait for it (the seed's header and entities must be IN the world being saved)
+        var loadView = _clusterView();
+        bool loadDone = _editLoadPending is null || (loadView is not null && loadView.State == ClusterState.OperatingEdit
+                                                     && string.Equals(loadView.LastLoadScenario, _editLoadPending, StringComparison.Ordinal));
+        if (loadDone) { _editLoadPending = null; PublishScenarioSave(scenarioName); }
+        else _deferredSaveAs = scenarioName;
         CopyTakes(_loadedScenarioName, scenarioName);
         if (!string.Equals(_loadedScenarioName, scenarioName, StringComparison.Ordinal)) _renamedFrom = _loadedScenarioName;   // ⭐ CE-6607
         _loadedScenarioName = scenarioName;

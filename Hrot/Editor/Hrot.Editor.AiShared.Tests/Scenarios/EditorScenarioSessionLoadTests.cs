@@ -665,6 +665,29 @@ public sealed class EditorScenarioSessionLoadTests
     }
 
     /// <summary>
+    /// ⭐ <c>CE-6607</c> (ui; tutorial T13) — New from a recipe's save-as, made as the seed's open goes out (cluster still Idle), is NOT published until the cluster
+    /// reports that load done (<c>OperatingEdit</c>, the seed as its last load) — then it is, under the new name. 📐 live: published at once, it wrote the new scenario
+    /// with no header and no terrain. 🔴 Red-proof (compiles): the save published at once ⇒ a save before the load ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE6607_NewFromARecipe_SavesTheNewNameOnlyOnceTheSeedIsLoaded()
+    {
+        var bus = new FdpEventBus();
+        var session = NewSession(bus);
+        ClusterIs(bus, session, ClusterState.Idle);
+        session.Door.Open("recipes/scenarios/basic-desert", then: () => session.SaveAs("tutorials/new-one"));
+        bus.SwapBuffers();
+        Assert.Empty(bus.ReadManaged<ExecuteStorageOpIntent>());                     // the seed is still loading: nothing saved yet
+        Assert.Equal("tutorials/new-one", session.LoadedScenarioName);              // … the new name shows at once
+        bus.PublishManaged(new ClusterStateUpdateEvent { CurrentState = ClusterState.OperatingEdit, LastLoadRequestId = Guid.NewGuid(), LastLoadScenario = "recipes/scenarios/basic-desert" });
+        bus.SwapBuffers(); ViewOf(bus).Update(); session.Update();
+        bus.SwapBuffers();
+        var save = Assert.Single(bus.ReadManaged<ExecuteStorageOpIntent>());
+        Assert.Equal("tutorials/new-one", save.ScenarioName);                       // saved once the seed is in the world, under the new name
+        Assert.Equal("tutorials/new-one", session.LoadedScenarioName);
+    }
+
+    /// <summary>
     /// ⭐ <c>CE-6607</c> (ui; tutorial T13) — New from a recipe: the session opens the SEED, saves AS the new name at once (the open's <c>then</c>), and only THEN hears the
     /// master's broadcast of the seed's load — the rename stands (📐 live: the session was named back to the recipe, so Save would have overwritten it). A later NEW
     /// load still names the session. 🔴 Red-proof (compiles): the rename not remembered ⇒ the broadcast names it back to the seed ⇒ red.
