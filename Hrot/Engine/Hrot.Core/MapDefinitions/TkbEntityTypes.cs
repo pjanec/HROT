@@ -96,6 +96,21 @@ namespace Hrot.Map.Common
         /// <summary>⭐ <c>CE-3856</c> (DESIGN_Vehicles_In_Water A-1) — the AAV7A1 amphibious assault vehicle: tracks ashore, swims afloat (float depth 1.1 m, 3.6 m/s).
         /// ⛔ A permanent wire value (143 measured free on every origin branch, 2026-12-24).</summary>
         public const long Amphibian_AAV7A1 = 143;
+        /// <summary>⭐ CE-13187 (NOTE_UnrealIg_To_Backend_Usvs_Drones_And_Vehicles) — unreal-ig's new surface and ground models (144 … 156; permanent wire values): three strike
+        /// USVs (uncrewed, a charge aboard), two frigates, seven ground vehicles / trucks and the S-400 launcher.</summary>
+        public const long Usv_MaguraV5 = 144;
+        public const long Usv_MaguraV3 = 145;
+        public const long Usv_SeaBaby = 146;
+        public const long Ship_FrigateFfg7 = 147;
+        public const long Ship_FrigateType054A = 148;
+        public const long IFV_Puma = 149;
+        public const long Tank_T72B3 = 150;
+        public const long Truck_Eq240 = 151;
+        public const long Truck_HemttTanker = 152;
+        public const long Car_GazTigr = 153;
+        public const long Mrap_Matv = 154;
+        public const long Mrap_Foxhound = 155;
+        public const long AirDefence_S400 = 156;
         /// <summary>⭐ <c>CE-13090</c> (docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §14.11 DW-31) — the DRONE LAUNCHER TRUCK: an HMMWV carrying a stock of
         /// autonomous FPVs (<c>Gen.DroneStock</c>), released beside it when it stands. DIS 1.1.225.6.1.18 extra 201. ⛔ A permanent wire value (128 measured free on every
         /// origin branch's TkbEntityTypes.cs, 2026-12-21).</summary>
@@ -446,6 +461,13 @@ namespace Hrot.Map.Common
         public const long Plane_Cessna172 = 418;
         /// <summary>⭐ <c>CE-19003</c> (docs/designs/air-show/DESIGN_Air_Show.md; unreal-ig's note S-1) — the MB-339 PAN, the display team's jet trainer. ⛔ A permanent wire value.</summary>
         public const long Jet_MB339 = 419;
+        /// <summary>⭐ CE-13187 (NOTE_UnrealIg_To_Backend_Usvs_Drones_And_Vehicles) — unreal-ig's new air models (420 … 425; permanent wire values).</summary>
+        public const long Drone_OrionE = 420;
+        public const long Drone_Chaklun = 421;
+        public const long Drone_P1Sun = 422;
+        public const long Jet_Su75 = 423;
+        public const long Heli_UH1Y = 424;
+        public const long Tiltrotor_V22 = 425;
 
         // Composite Units
         public const long Unit_TankPlatoon = 301;

@@ -1055,6 +1055,93 @@ namespace Hrot.Map.Common.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-13187</c> (NOTE_UnrealIg_To_Backend_Usvs_Drones_And_Vehicles) — the three strike USVs: a surface platform with its own DIS, the note's box and water line, moving as the
+        /// fast RIB, NO crew seat — one concealed cargo station with the explosive charge. ⚠ A boat carries no mass (<c>Gen.Hull</c> has none). 🔴 Red-proof: the charge station dropped ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(TkbEntityTypes.Usv_MaguraV5, "1.3.260.50.200.0.0", 5.73f, 1.50f, 0.28f, 0.71f)]
+        [InlineData(TkbEntityTypes.Usv_MaguraV3, "1.3.260.50.201.0.0", 5.51f, 1.52f, 0.26f, 0.79f)]
+        [InlineData(TkbEntityTypes.Usv_SeaBaby, "1.3.260.50.202.0.0", 6.00f, 2.02f, 0.47f, 0.99f)]
+        public void CE13187_TheStrikeUsvs_UncrewedBoats_WithACharge(long type, string dis, float length, float beam, float draft, float top)
+        {
+            var t = BuildDatabase().GetByType(type)!;
+            Assert.Equal(dis, t.DisType.ToString());
+            Assert.Equal(LocomotionClass.Surface, t.GetDescriptor<LocomotionDto>()!.Class);
+            var g = t.GetDescriptor<BodyGeometryDto>()!;
+            Assert.Equal((length, beam), (g.Length, g.Width));
+            Assert.Equal(draft, g.Height * 0.5f - g.BodyCentreZ, 3);
+            Assert.Equal(top, g.Height * 0.5f + g.BodyCentreZ, 3);
+            var h = t.GetDescriptor<HullParamsDto>()!;
+            Assert.Equal((draft, 20f), (h.DraughtM, h.MaxSpeedMps));
+            var seat = Assert.Single(t.GetDescriptor<CarrierDefDto>()!.Seats);
+            Assert.Equal((Fdp.Toolkit.Behavior.Components.SeatRole.Station, MountKinds.Cargo, TkbEntityTypes.WeaponSystem_ExplosiveCharge), (seat.Role, seat.Accepts, seat.StartWith));
+        }
+
+        /// <summary>⭐ <c>CE-13187</c> — the two frigates: the published beam, the note's draught and mast top, a bridge crew of two, on the water, each its own DIS.</summary>
+        [Theory]
+        [InlineData(TkbEntityTypes.Ship_FrigateFfg7, "1.3.225.6.200.0.0", 135.6f, 13.7f, 4.7f, 29.8f)]
+        [InlineData(TkbEntityTypes.Ship_FrigateType054A, "1.3.45.6.200.0.0", 135.5f, 16.0f, 5.2f, 29.0f)]
+        public void CE13187_TheFrigates_TheirHulls(long type, string dis, float length, float beam, float draft, float top)
+        {
+            var t = BuildDatabase().GetByType(type)!;
+            Assert.Equal(dis, t.DisType.ToString());
+            Assert.Equal(LocomotionClass.Surface, t.GetDescriptor<LocomotionDto>()!.Class);
+            var g = t.GetDescriptor<BodyGeometryDto>()!;
+            Assert.Equal((length, beam), (g.Length, g.Width));
+            Assert.Equal(top, g.Height * 0.5f + g.BodyCentreZ, 3);
+            Assert.Equal(draft, t.GetDescriptor<HullParamsDto>()!.DraughtM);
+            Assert.Equal(2, t.GetDescriptor<CarrierDefDto>()!.Seats.Count);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13187</c> — the new ground and air models: DIS, the box and its reference point, the seats copied from the source type, the weapons (existing catalog rounds only).
+        /// 🔴 Red-proof: the M-ATV's / Tigr's body geometry left as the HMMWV's ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(TkbEntityTypes.IFV_Puma, "1.1.78.2.200.0.0", ReferencePointKind.GroundCentre, 7.60f, 4.06f, 3.60f, 6, "25mm_M242,TOW_ATGM,smoke_discharger")]
+        [InlineData(TkbEntityTypes.Tank_T72B3, "1.1.222.1.200.0.0", ReferencePointKind.GroundCentre, 6.90f, 3.59f, 2.23f, 0, "125mm_2A46,7.62mm_coax,smoke_discharger")]
+        [InlineData(TkbEntityTypes.Truck_Eq240, "1.1.45.7.201.0.0", ReferencePointKind.GroundCentre, 6.67f, 2.40f, 2.88f, 0, "")]
+        [InlineData(TkbEntityTypes.Truck_HemttTanker, "1.1.225.7.202.0.0", ReferencePointKind.GroundCentre, 10.17f, 2.44f, 2.91f, 0, "")]
+        [InlineData(TkbEntityTypes.Car_GazTigr, "1.1.222.6.200.0.0", ReferencePointKind.GroundCentre, 5.70f, 2.40f, 2.90f, 6, "")]
+        [InlineData(TkbEntityTypes.Mrap_Matv, "1.1.225.6.200.0.0", ReferencePointKind.GroundCentre, 6.27f, 2.70f, 2.70f, 7, "")]
+        [InlineData(TkbEntityTypes.Mrap_Foxhound, "1.1.224.6.200.0.0", ReferencePointKind.GroundCentre, 5.42f, 2.62f, 2.53f, 6, "")]
+        [InlineData(TkbEntityTypes.AirDefence_S400, "1.1.222.28.201.0.0", ReferencePointKind.GroundCentre, 18.18f, 4.22f, 8.78f, 0, "RadarSam_Launcher")]
+        [InlineData(TkbEntityTypes.Drone_OrionE, "1.2.222.50.200.0.0", ReferencePointKind.GroundCentre, 8.10f, 13.84f, 2.93f, 0, "")]
+        [InlineData(TkbEntityTypes.Drone_Chaklun, "1.2.260.50.203.0.0", ReferencePointKind.GroundCentre, 1.40f, 2.50f, 0.30f, 0, "")]
+        [InlineData(TkbEntityTypes.Drone_P1Sun, "1.2.260.50.204.0.0", ReferencePointKind.CentreOfGravity, 0.40f, 0.36f, 0.37f, 0, "FPV_warhead")]
+        [InlineData(TkbEntityTypes.Jet_Su75, "1.2.222.1.200.0.0", ReferencePointKind.CentreOfGravity, 17.50f, 11.86f, 4.65f, 0, "GSh-30-1 30mm,R-73 rails,R-77 rails,Flare / chaff dispenser")]
+        [InlineData(TkbEntityTypes.Heli_UH1Y, "1.2.225.21.200.0.0", ReferencePointKind.GroundCentre, 16.0f, 14.26f, 5.13f, 12, "Flare / chaff dispenser")]
+        [InlineData(TkbEntityTypes.Tiltrotor_V22, "1.2.225.23.200.0.0", ReferencePointKind.GroundCentre, 20.65f, 25.78f, 7.61f, 12, "Flare / chaff dispenser")]
+        public void CE13187_TheNewVehiclesAndAircraft_DisBoxSeatsAndWeapons(long type, string dis, ReferencePointKind reference, float length, float width, float height, int seats, string weapons)
+        {
+            var db = BuildDatabase();
+            var t = db.GetByType(type)!;
+            Assert.Equal(dis, t.DisType.ToString());
+            var g = t.GetDescriptor<BodyGeometryDto>()!;
+            Assert.Equal(reference, g.ReferencePoint);
+            Assert.Equal((length, width, height), (g.Length, g.Width, g.Height));
+            Assert.Equal(seats, t.GetDescriptor<CarrierDefDto>()?.Seats.Count ?? 0);
+            Assert.Equal(weapons, string.Join(",", (t.GetDescriptor<WeaponSuiteDto>()?.Mounts ?? new()).Select(m => m.WeaponType)));
+        }
+
+        /// <summary>⭐ <c>CE-13187</c> — the moving parts and flight: the Puma's turret left of the centre line, the M-ATV's ring at the note's pivot, the flyers fly; no DIS shared.</summary>
+        [Fact]
+        public void CE13187_TurretsRingsAndFlight()
+        {
+            var db = BuildDatabase();
+            var puma = db.GetByType(TkbEntityTypes.IFV_Puma)!.GetDescriptor<TurretSuiteDto>()!.Turrets[0];
+            Assert.Equal((-1.32f, 0.43f, 1.95f), (puma.PivotX, puma.PivotY, puma.PivotZ));
+            var ring = Assert.Single(db.GetByType(TkbEntityTypes.Mrap_Matv)!.GetDescriptor<CarrierDefDto>()!.Seats,
+                x => x.Role == Fdp.Toolkit.Behavior.Components.SeatRole.Station && x.Accepts == MountKinds.Pintle);
+            Assert.Equal((-0.60f, 2.30f, TkbEntityTypes.WeaponSystem_RwsMg), (ring.X, MathF.Round(ring.Z, 2), ring.StartWith));
+            foreach (long flyer in new[] { TkbEntityTypes.Drone_OrionE, TkbEntityTypes.Drone_Chaklun, TkbEntityTypes.Drone_P1Sun,
+                                           TkbEntityTypes.Jet_Su75, TkbEntityTypes.Heli_UH1Y, TkbEntityTypes.Tiltrotor_V22 })
+                Assert.NotNull(db.GetByType(flyer)!.GetDescriptor<FlightParamsDto>());
+            var all = db.GetAll().Where(t => t.DisType.Value != 0).ToList();
+            Assert.Equal(all.Count, all.Select(t => t.DisType.Value).Distinct().Count());
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13094</c> (Water_And_Boats W2; unreal-ig's boat note) — the FOUR BOATS as the IG's kits describe them: each a surface platform (DIS 1.3.*,
         /// each its own), locomotion <c>Surface</c> (no ground physics), its hull box from the draft to its top about the water line; the Swift's two .50
         /// stations aimed by seats 1 and 2 (the aft one facing aft, 30°…330°); the CB90's turret mortar; the landing craft's BOW RAMP (a Ramp opening) and
