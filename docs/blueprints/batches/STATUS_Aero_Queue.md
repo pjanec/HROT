@@ -69,3 +69,14 @@ deleted a committed preview — CE-14019; prove the MOORED case first, SA-R10).
 ⭐ It is the R-4277 proof for CE-14013 + CE-14024 slices 1-3 + CE-14025 together, and slice 2's missing end-to-end proof.
 ⚠ Everything built so far is proven by RAILS, not by the product running — and the last defect (CE-14025, carrier basing silently broken) was found by writing
 TOWARD this scenario, which is the argument for finishing it.
+
+## `2026-12-24` — ⭐⭐⭐ THE SCENARIO PASSES, and it found a defect every rail missed
+
+✅ **`nv-carrier-plane-recovers` 4/4**: a UH-60 flies home to a STOPPED carrier (SA-R10's easy case first), finds her, lands on one of her DECLARED
+spots measured IN HER FRAME, and is ABOARD her. It is the R-4277 proof for CE-14013 + CE-14024 slices 1-3 + CE-14025.
+🔴 **It went RED on its first run** and found **CE-14026**: `Parked` gated on a 1 m ground clearance, but an airframe rides on its GEAR — measured in
+the run, a UH-60 rests 1.1-2.1 m above her deck ⇒ `Aboard` was never marked ⇒ **an aircraft standing on a carrier did not ride her**. Every rail was green.
+⭐ Narrowed by PROBE rows bisecting the final position (the scenario equivalent of instrumenting) — position first, then gear height.
+⚠ Filed with the measurement, not fixed at the end of a long session: **CE-14027** (`OnTheGround` still uses 1 m, so a parked aircraft still reads as an
+AIR CONTACT) and **CE-14028** (two clearances for one question: `AirHolds` gives a rotorcraft 1.5 m).
+⏭ Next: CE-14027 + CE-14028, then the SAILING version `nv-carrier-plane-recovers-underway` (SA-R10 says the stopped one first, and it now passes).
