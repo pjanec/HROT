@@ -112,7 +112,13 @@ namespace Fdp.Toolkit.Behavior.Systems
             foreach (var evt in events)
             {
                 if (evt == null) continue;
-                if (!repo.HasComponent<BehaviorState>(evt.Entity)) continue;
+                if (!repo.HasComponent<BehaviorState>(evt.Entity))
+                {
+                    // ⭐⭐ CE-3858 — A BEHAVIOUR FOR A BODY WITH NO BRAIN IS REFUSED LOUDLY: its type declares no Gen.Behavior (no BehaviorState), so nothing would run it.
+                    //   📌 Before, the order was dropped in silence — a new type (the AAV7A1) took its scenario's MoveToLocation and never moved, with no line anywhere.
+                    NoBrain(repo, evt);
+                    continue;
+                }
 
                 // DEBT-006: use stable int ID from registry — no GetHashCode().
                 if (!_registry.TryGetId(evt.BehaviorName, out int behaviorId) || !_registry.TryGetDefinition(behaviorId, out var def))
@@ -280,6 +286,22 @@ namespace Fdp.Toolkit.Behavior.Systems
                 repo.RemoveComponent<UnitIntent>(entity);
                 IntentsApplied++;
             }
+        }
+
+        /// <summary>⭐ CE-3858 — the entities already logged as having no brain (one line each, not one a frame): allocation only on a first refusal.</summary>
+        private readonly HashSet<int> _noBrainLogged = new();
+
+        /// <summary>⭐ CE-3858 — refuse <paramref name="evt"/>: its entity has no <see cref="BehaviorState"/> (its TKB type declares no Gen.Behavior). The asker gets the refusal;
+        /// the log says why, once per entity, naming the behaviour and the TKB type.</summary>
+        private void NoBrain(EntityRepository repo, AssignBehaviorEvent evt)
+        {
+            const string Why = "it has no brain: its TKB type declares no Gen.Behavior (WithBehavior), so no behaviour can run on it";
+            InteractionOutcomes.Refused(repo, ReplyTo(evt), evt.Entity, Why);
+            if (!_noBrainLogged.Add(evt.Entity.Index)) return;
+            long type = repo.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.TkbIdentity>() && repo.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(evt.Entity)
+                ? repo.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(evt.Entity).TkbType : -1;
+            Fdp.Core.Logging.FdpLog<BehaviorIngressSystem>.Warn(
+                $"[BehaviorIngress] refused '{evt.BehaviorName}' for entity #{evt.Entity.Index} (TKB type {type}): {Why}.");
         }
 
         private static bool person(IntentSlot task) => task.Origin == BehaviorOrigin.Operator;
