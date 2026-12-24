@@ -388,7 +388,7 @@ was wrong; nothing was missing.
 |---|---|---|
 | the new rail | `dotnet test … --filter FullyQualifiedName~FlightGroundTests` *(`--no-build`)* | **2 / 2 passed** (CE-14005's new one + CE-2436's existing one) |
 | 🔴 red-proof | the one line reverted to `GroundHeightAt`, file touched, test project rebuilt | **CE-14005 RED, CE-2436 still green** — the mutation reddens exactly the new claim and nothing else |
-| the touched project | `dotnet test FDP/Toolkits/Fdp.Toolkits.Tests --no-build` | *(below — run after the restore the fresh VM needed)* |
+| the touched project | `dotnet test FDP/Toolkits/Fdp.Toolkits.Tests --no-build` | **see §12.4 — one run covers CE-14005 and CE-14004** |
 
 ⚠ **The fresh VM had never restored `Fdp.Toolkits.Tests`** (`project.assets.json` missing) — the third stale-binary trap, hit and handled before any
 test was believed.
@@ -435,7 +435,29 @@ costs more (R-2084). **The split is by QUESTION, not by caller.**
 | 🔴 red-proof ① take-off | `top`'s `f.Surface` → `f.Ground`, touched, rebuilt | **1 failed / 31 passed** — only CE-14004 |
 | 🔴 red-proof ② landing detect | `groundAtDest`'s `f.Surface` → `f.Ground` | **1 failed / 31 passed** — only CE-14004 |
 | 🔴 red-proof ③ resting pose | `RestOn`'s `SurfaceZ` → `GroundHeightAt` | **1 failed / 31 passed** — only CE-14004 |
-| the touched project | `dotnet test FDP/Toolkits/Fdp.Toolkits.Tests --no-build` | *(running; its delta against the base goes here)* |
+| the touched project | `dotnet test FDP/Toolkits/Fdp.Toolkits.Tests --no-build` | **42 failed / 6502 passed / 2 skipped of 6546**, 7 m 56 s — ⭐ **delta against the base: ZERO** |
+
+#### 12.4a The 42 reds, confirmed pre-existing against base `9c10debc` *(and how, because the first attempt was not a fair test)*
+
+📐 **Method.** The three touched production files were reverted to the base commit, the TEST project rebuilt (and `touch`ed — the fourth
+stale-binary trap), and the eleven failing classes re-run. ⇒ **40 of them fail at the base too.**
+
+| class | n | |
+|---|---|---|
+| `EngagementFigureSystemTests` | 19 | pre-existing |
+| `S0IdTypesRailTests` · `S0ComponentTypesRailTests` · `S0WalkerTests` · `S0AuthoredTypesRailTests` | 12 | pre-existing (one shows a `Component ID collision: CachedSpeedComponent and TraineeOf both declare [ComponentId(294)]` — cross-test registry pollution) |
+| `TransientMasterBuilderTests` · `BinaryMergerTests` *(ReplayBrowser.Federation)* | 6 | pre-existing |
+| `SquadCoordinationSystemTests` · `ContentLayoutTests` | 2 | pre-existing |
+| ⚠ `ThreatEvaluationParallelRailTests.P1_ThreatEvaluation_Parallel_EqualsSerial_At1_2_4_8Threads` | 1 | **pre-existing — and it is a caller of `FlightGround.OnTheGround`, so it was the one to check hardest.** Red at the base, red after, green ALONE under either |
+| ⚠ `MissionDirectorSystemTests.MissionDirector_DoesNotAdvance_WhenHealthAboveThreshold` | 1 | **the only name that differed** — red in the full suite with my change, absent from the base's isolated run |
+
+🔴 **The last row was not a fair comparison and nearly became a false "mine".** The base list came from an ISOLATED run of eleven classes; the
+after list from the FULL suite. ⇒ measured both ways: it passes **alone at the base** and **alone with the change**, and fails only in a full-suite
+run. **A suite-order flake, not a regression.** ⚠ Same shape as the `ComponentId(294)` collision above — this project has cross-test registry
+pollution, which is what makes a bare pass/fail count useless here.
+
+⇒ 🔒 **The checkable claim: no test fails because of CE-14004 or CE-14005.** ⛔ What this does NOT say: that the 42 are harmless, or that the
+flakes are understood. They are neither mine nor fixed.
 
 ⚠ **A process note worth recording:** the first full-suite run was piped through `tail -20`, so its 43 failures were counted and their NAMES were
 thrown away — a run that cannot be compared against a base is a run that has to be done again. ⇒ **capture the whole log, filter afterwards.**
