@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Numerics;
 using Fdp.Core;
 using Fdp.Interfaces;
 using Fdp.Toolkit.Tkb;
@@ -24,13 +25,7 @@ namespace Fdp.Toolkit.NetworkSpawning.Tests
         // ─────────────────────────────────────────────────────────────────────
         //  Component under test
         // ─────────────────────────────────────────────────────────────────────
-
-        [ComponentId(241)]
-        private struct TestPositionComponent
-        {
-            public float X;
-            public float Y;
-        }
+        // ⭐ CE-16024 — the PRODUCTION SimTransform, not a fixture. X/Y → Position.X/Y.
 
         // ─────────────────────────────────────────────────────────────────────
         //  World factory
@@ -55,13 +50,13 @@ namespace Fdp.Toolkit.NetworkSpawning.Tests
             _repo.RegisterComponent<TkbIdentity>();
             _repo.RegisterComponent<GhostStateTracker>();
             _repo.RegisterComponent<PendingNetworkAck>();
-            _repo.RegisterComponent<TestPositionComponent>();
+            _repo.RegisterComponent<SimTransform>();
             // ELM commands publish these events — register so command buffer playback works
             _repo.RegisterEvent<ConstructionOrder>();
             _repo.RegisterEvent<DestructionOrder>();
 
             _tkbDb = new TkbDatabase();
-            // Template has a default TestPositionComponent so EntityComponentReflector
+            // Template has a default SimTransform so EntityComponentReflector
             // is exercised as an override (not first touch).
             var template = new TkbTemplate("IntegrationTemplate", TkbType);
             // TKB-014 (Phase 6): ECS components will be injected by translators.
@@ -99,7 +94,7 @@ namespace Fdp.Toolkit.NetworkSpawning.Tests
                 InitType    = ReliableInitType.None,
                 InitialComponents = new List<object>
                 {
-                    new TestPositionComponent { X = 10.0f, Y = 20.0f }
+                    new SimTransform { Position = new WorldPoint(10.0f, 20.0f, 0f) }
                 }
             });
             RunExecute();
@@ -113,9 +108,9 @@ namespace Fdp.Toolkit.NetworkSpawning.Tests
             Assert.Equal(NetworkId, identity.Value);
 
             // InitialComponents override must be applied
-            var posAfterSpawn = _repo.GetComponent<TestPositionComponent>(entity);
-            Assert.Equal(10.0f, posAfterSpawn.X);
-            Assert.Equal(20.0f, posAfterSpawn.Y);
+            var posAfterSpawn = _repo.GetComponent<SimTransform>(entity);
+            Assert.Equal(10.0f, posAfterSpawn.Position.X);
+            Assert.Equal(20.0f, posAfterSpawn.Position.Y);
 
             // ── 2. UPDATE ───────────────────────────────────────────────────
             _repo.Bus.PublishManaged(new UpdateEntityCommand
@@ -123,14 +118,14 @@ namespace Fdp.Toolkit.NetworkSpawning.Tests
                 NetworkId = NetworkId,
                 ComponentsToUpdate = new List<object>
                 {
-                    new TestPositionComponent { X = 99.0f, Y = 88.0f }
+                    new SimTransform { Position = new WorldPoint(99.0f, 88.0f, 0f) }
                 }
             });
             RunExecute();
 
-            var posAfterUpdate = _repo.GetComponent<TestPositionComponent>(entity);
-            Assert.Equal(99.0f, posAfterUpdate.X);
-            Assert.Equal(88.0f, posAfterUpdate.Y);
+            var posAfterUpdate = _repo.GetComponent<SimTransform>(entity);
+            Assert.Equal(99.0f, posAfterUpdate.Position.X);
+            Assert.Equal(88.0f, posAfterUpdate.Position.Y);
 
             // ── 3. DESTROY ──────────────────────────────────────────────────
             _repo.Bus.PublishManaged(new DestroyEntityCommand
