@@ -53,6 +53,10 @@ X, Z = "SimTransform.Position.0", "SimTransform.Position.2"
 # upside down flying east or west: turned half a circle about its own left (y) or, heading west, about its nose line (x)
 OVER = [also("SimTransform.Rotation.2", ">", -0.12), also("SimTransform.Rotation.2", "<", 0.12), also("SimTransform.Rotation.3", ">", -0.12), also("SimTransform.Rotation.3", "<", 0.12)]
 
+# flying west with the wings upright: half way between level and upside down
+ON_EDGE = [also("SimTransform.Rotation.0", ">", -0.12), also("SimTransform.Rotation.0", "<", 0.12), also("SimTransform.Rotation.3", ">", -0.12), also("SimTransform.Rotation.3", "<", 0.12),
+           also("SimTransform.Rotation.2", ">", -0.8), also("SimTransform.Rotation.2", "<", 0.8)]
+
 
 def realism(who):
     return [{"name": f"R {who} is never lost", "never": field(who, "Health.Current", "<=", 0)},
@@ -91,12 +95,12 @@ def solo():
         coloured("the aileron roll in red", RED, 5000, 5600, before=80),
         coloured("the half Cuban eight in green, high", GREEN, 5000, 8100, also(Z, ">", 1300), before=110),
         {"name": "F smoke off for the knife edge", **field("Solo", "DisplaySmoke.On", "==", 0, also=[also(X, ">", 3000), also(X, "<", 3700), also("SimVelocity.Linear.0", "<", -100)]), "before": 140},
-        {"name": "F on EDGE: a wing straight up, level flight", **field("Solo", "SimVelocity.Linear.2", "<", 5, also=[also("SimVelocity.Linear.2", ">", -5), also(X, ">", 3000), also(X, "<", 3700), also("SimTransform.Rotation.1", ">", 0.6)]), "before": 140},
+        {"name": "F on EDGE: a wing straight up, level flight", **field("Solo", "SimVelocity.Linear.2", "<", 5, also=[also("SimVelocity.Linear.2", ">", -5), also(X, ">", 3000), also(X, "<", 3700), also("SimVelocity.Linear.0", "<", -100), *ON_EDGE]), "before": 140},
         coloured("the half loop with a roll out on top, in red, away to the east", RED, -700, 1600, also(Z, ">", 1450), also("SimVelocity.Linear.0", ">", 40), before=170),
         {"name": "F INVERTED level flight over the crowd", **field("Solo", Z, ">", 1880, also=[*[{**o, "value": o["value"]} for o in OVER], also(X, ">", 3000), also(X, "<", 3900)]), "before": 200},
         coloured("the split-S down to 500 m over the field, in white, heading west", WHITE, CROWD, 6000, also(Z, "<", 620), also("SimVelocity.Linear.0", "<", -100), before=235),
         coloured("the barrel roll in green", GREEN, 2000, CROWD + 400, also("SimVelocity.Linear.0", "<", -80), before=250),
-        {"name": "F the smoke is off at the end", **field("Solo", "DisplaySmoke.On", "==", 0, also=[also(X, "<", 0)]), "after": 200, "before": 260},
+        {"name": "F the smoke is off at the end", **field("Solo", "DisplaySmoke.On", "==", 0, also=[also(X, "<", 0), also("SimVelocity.Linear.0", "<", -80)]), "after": "F the barrel roll in green", "before": 260},
         {"name": "R no smoke before the show", "never": field("Solo", "DisplaySmoke.On", "==", 1, also=[also(X, "<", -1100), also("SimVelocity.Linear.0", ">", 0)])},
         {"name": "R it never flies slower than it can", "never": field("Solo", "FlightState.Airborne", "==", 0)},
         *realism("Solo")]}
@@ -106,4 +110,110 @@ def solo():
           {gid(scn, 1): jet("Solo", (-1600, Y, 500), gid(scn, 2)), gid(scn, 2): route("Solo programme", way)}, checks)
 
 
+def flight(scn, name, items):
+    """The display flight: its mission plan is the programme, item after item. An item = (routes, formation, spacing)."""
+    tasks = [{"taskId": gid(scn, 0xf01 + k), "executingEngine": "", "behaviorName": "AirDisplay",
+              "behaviorParams": {"Routes": routes, "Formation": formation, "Spacing": spacing}, "triggers": [{"type": "BehaviorFinished", "params": ""}]}
+             for k, (routes, formation, spacing) in enumerate(items)]
+    return {"SimTransform": {"Position": [CROWD, Y - 100, 100], "Rotation": [0, 0, 0, 1]}, "TkbIdentity": {"TkbType": 307}, "EntityInfo": {"Name": name, "ForceId": "Neutral"},
+            "MissionPlan": {"PlanData": {"activeTaskId": "00000000-0000-0000-0000-000000000000", "tasks": tasks}}}
+
+
+def member(scn, k, name, pos, own):
+    e = jet(name, pos, None, own=own)
+    del e["Behavior"]
+    e["UnitSubordinate"] = {"CommanderGuid": gid(scn, 1), "Designation": "Wingman"}
+    return gid(scn, 0x10 + k), e
+
+
+def close(m, a="Pan *", b="Pan *", **kw):
+    return {"on": "close", "who": a, "from": b, "m": m, **kw}
+
+
+def team_rows(n, together):
+    """R the aircraft never come within 9 m of each other (their spans are 10.9 m, wings overlapped only fore and aft); in formation nobody strays."""
+    rows = [{"name": "R no two aircraft closer than 9 m", "never": close(9)}]
+    for k in range(1, n + 1): rows += realism(f"Pan {k}")
+    return rows
+
+
+def trio():
+    """as-trio: arrival and loop in a V, then a barrel roll one behind the other, then a half Cuban side by side and the last pass."""
+    scn = 0x502
+    a = [wp(-1000, 500), wp(1800, 500, smoke=True), wp(CROWD, 500, figure="Loop", size=1000), wp(6000, 500, smoke=False), wp(7000, 500)]
+    b = [wp(6000, 600), wp(4600, 600, smoke=True), wp(CROWD + 700, 600, figure="BarrelRoll"), wp(1000, 600, smoke=False), wp(0, 600)]
+    c = [wp(0, 450), wp(2000, 450, smoke=True), wp(5200, 450, figure="HalfCuban", size=1000), wp(500, 450, smoke=False), wp(-500, 450)]
+    ents = {gid(scn, 1): flight(scn, "Pan flight", [([gid(scn, 0x21)], "Vic", 16), ([gid(scn, 0x22)], "Trail", 25), ([gid(scn, 0x23)], "Abreast", 18)])}
+    for k, (own, dx, dy) in enumerate(((WHITE, 0, 0), (GREEN, -16, 16), (RED, -16, -16))):
+        g, e = member(scn, k, f"Pan {k + 1}", (-3500 + dx, Y + dy, 500), own); ents[g] = e
+    for k, way in enumerate((a, b, c)): ents[gid(scn, 0x21 + k)] = route(("Loop in a V", "Barrel roll in trail", "Half Cuban abreast")[k], way)
+    lit = lambda k, c: {"name": f"F aircraft {k} smokes in its own colour on the run-in", **field(f"Pan {k}", "DisplaySmoke.Rgba", "==", rgba(c), also=[also("DisplaySmoke.On", "==", 1), also(X, ">", 1800), also(X, "<", 3400)]), "before": 80}
+    top = lambda k: {"name": f"F aircraft {k} over the top of the loop, upside down, in formation", **field(f"Pan {k}", Z, ">", 1440, also=OVER), "before": 100}
+    checks = {"$doc": "docs/designs/air-show/DESIGN_Air_Show.md; CE-19004 (S-6 of unreal-ig's note). Realism rows strict (R-3130).", "runFor": 420, "golden": False, "expect": [
+        lit(1, WHITE), lit(2, GREEN), lit(3, RED), top(1), top(2), top(3),
+        {"name": "F the V holds over the top of the loop: 22.6 m from the leader", **close(24, "Pan 2", "Pan 1"), "after": "F aircraft 1 over the top of the loop, upside down, in formation", "before": 110},
+        {"name": "F smoke off after the loop", **field("Pan 1", "DisplaySmoke.On", "==", 0, also=[also(X, ">", 6000)]), "before": 130},
+        {"name": "F item 2: the barrel roll, heading west, smoke on", **field("Pan 3", "DisplaySmoke.On", "==", 1, also=[also("SimVelocity.Linear.0", "<", -80), also(X, "<", CROWD + 700), also(X, ">", 2000), also("SimTransform.Position.2", ">", 600)]), "before": 260},
+        {"name": "F item 3: the half Cuban, side by side", **field("Pan 2", Z, ">", 1400, also=[also(X, ">", 4000)]), "after": "F item 2: the barrel roll, heading west, smoke on", "before": 400},
+        *team_rows(3, 60)]}
+    write("as-trio", "What: THREE MB-339s fly a small display under one commander (its mission plan is the programme): in from the west in a V and a loop over the crowd, back in a line one behind the other through a barrel roll, then side by side through a half Cuban eight. "
+          "Smoke white, green and red, each aircraft its own, switched where the route says. Judge: they loop and roll as one, wings parallel, distances constant; between items they fly round to the next start like aircraft, no jumps, no collisions; the smoke starts and stops for all three at the same place.",
+          ents, checks)
+
+
+def show():
+    """as-full-show: five aircraft; loop in a V, crossing on edge, heart, barrel roll in a diamond, burst."""
+    scn = 0x503
+    ents = {}
+    def r(k, name, way): ents[gid(scn, k)] = route(name, way); return gid(scn, k)
+    loop = r(0x21, "Loop in a V", [wp(-1000, 500), wp(1800, 500, smoke=True), wp(CROWD, 500, figure="Loop", size=1000), wp(6000, 500, smoke=False), wp(7000, 500)])
+    # a pair crosses in front of the crowd on edge, belly to belly; the other three pass high above in the meantime
+    def cross(k, name, side, color):   # from x = CROWD - side*4400 to CROWD, both the same length
+        d = -10 * side
+        return r(k, name, [wp(CROWD - side * 4400, 450, Y + d), wp(CROWD - side * 1500, 450, Y + d, smoke=True, color=color), wp(CROWD - side * 460, 450, Y + d, figure="KnifeEdge", size=690, angle=side),
+                           wp(CROWD + side * 1800, 450, Y + d, smoke=False), wp(CROWD + side * 2600, 450, Y + d)])
+    def high(k, off): return r(k, f"High pass {off}", [wp(CROWD - 4400, 1200, Y + 500 + 20 * off), wp(CROWD + 2600, 1200, Y + 500 + 20 * off, smoke=False)])
+    x1, x2 = cross(0x31, "Crossing east", 1, GREEN), cross(0x32, "Crossing west", -1, RED)
+    crossing = [x1, x2] + [high(0x33 + k, k) for k in range(3)]
+    def heart(k, side):
+        d = -10 * side
+        return r(k, f"Heart {'east' if side > 0 else 'west'}", [wp(CROWD - side * 4400, 450, Y + d), wp(CROWD, 450, Y + d, figure="HalfHeart", size=1100, smoke=True, color=RED), wp(CROWD + side * 3500, 480, Y + d)])
+    hearts = [heart(0x41, 1), heart(0x42, -1)] + [r(0x43 + k, f"High pass back {k}", [wp(CROWD + 4400, 2100, Y + 600 + 20 * k), wp(CROWD - 3500, 2100, Y + 600 + 20 * k, smoke=False)]) for k in range(3)]
+    roll = r(0x51, "Barrel roll in a diamond", [wp(-1000, 500), wp(1200, 500, smoke=True), wp(CROWD - 700, 500, figure="BarrelRoll"), wp(6000, 500, smoke=False), wp(7000, 500)])
+    burst = []
+    for k, a in enumerate((0, 72, 144, 216, 288)):
+        c, s = -math.cos(math.radians(a)), -math.sin(math.radians(a))
+        burst.append(r(0x61 + k, f"Burst {a}", [wp(CROWD + 4400, 450), wp(CROWD + 1500, 450, smoke=True), wp(CROWD, 450, figure="Burst", size=1000, angle=a),
+                                              wp(round(CROWD - c * 2500, 1), 1550, round(Y - s * 2500, 1), smoke=False), wp(round(CROWD - c * 3300, 1), 1550, round(Y - s * 3300, 1))]))
+    ents[gid(scn, 1)] = flight(scn, "Pan flight", [([loop], "Vic", 16), (crossing, "Alone", 0), (hearts, "Alone", 0), ([roll], "Diamond", 16), (burst, "Vic", 16)])
+    owns = (WHITE, GREEN, RED, GREEN, RED)
+    for k, (bx, ly) in enumerate(((0, 0), (16, 16), (16, -16), (32, 32), (32, -32))):
+        g, e = member(scn, k, f"Pan {k + 1}", (-3500 - bx, Y + ly, 500), owns[k]); ents[g] = e
+    F = "SimVelocity.Linear."
+    checks = {"$doc": "docs/designs/air-show/DESIGN_Air_Show.md section 4; CE-19005. Realism rows strict (R-3130).", "runFor": 900, "golden": False, "expect": [
+        *[{"name": f"F 1 the loop: aircraft {k} over the top, upside down", **field(f"Pan {k}", Z, ">", 1420, also=OVER), "before": 110} for k in range(1, 6)],
+        {"name": "F 2 the crossing: two aircraft pass within 45 m, on edge, in front of the crowd", **close(45, "Pan 1", "Pan 2", sustained=None), "after": "F 2a east on edge", "before": 330},
+        {"name": "F 2a east on edge", **field("Pan 1", "DisplaySmoke.Rgba", "==", rgba(GREEN), also=[also("DisplaySmoke.On", "==", 1), also(X, ">", CROWD - 300), also(X, "<", CROWD + 300), also(F + "0", ">", 100)]), "after": 110, "before": 330},
+        {"name": "F 2b west on edge", **field("Pan 2", "DisplaySmoke.Rgba", "==", rgba(RED), also=[also("DisplaySmoke.On", "==", 1), also(X, ">", CROWD - 300), also(X, "<", CROWD + 300), also(F + "0", "<", -100)]), "after": 110, "before": 330},
+        *[{"name": f"F 3 the heart: aircraft {k} round its lobe in red", **field(f"Pan {k}", Z, ">", 1300, also=[also("DisplaySmoke.On", "==", 1), also("DisplaySmoke.Rgba", "==", rgba(RED)), also(X, *(lim))]), "after": "F 2a east on edge", "before": 500}
+          for k, lim in ((1, (">", CROWD + 100)), (2, ("<", CROWD - 100)))],
+        {"name": "F 3 straight down into the notch, over the heart's tip", **field("Pan 1", F + "2", "<", -90, also=[also(X, ">", CROWD - 40), also(X, "<", CROWD + 40), also("DisplaySmoke.On", "==", 1)]), "after": "F 3 the heart: aircraft 1 round its lobe in red", "before": 500},
+        {"name": "F 4 the barrel roll in a diamond, smoke on", **field("Pan 5", "DisplaySmoke.On", "==", 1, also=[also(Z, ">", 560), also(X, ">", CROWD - 700), also(X, "<", CROWD + 1500)]), "after": "F 3 straight down into the notch, over the heart's tip", "before": 680},
+        *[{"name": f"F 5 the burst: aircraft {k} leaves {a} degrees round, high", **field(f"Pan {k}", Z, ">", 1400, also=[also("DisplaySmoke.On", "==", 1), also(ax, op, v), also(ax2, op2, v2)]), "after": "F 4 the barrel roll in a diamond, smoke on", "before": 890}
+          for k, a, (ax, op, v), (ax2, op2, v2) in BURST_ROWS],
+        *team_rows(5, 0)]}
+    for row in checks["expect"]: row.pop("sustained", None)
+    write("as-full-show", "What: FIVE MB-339s fly a whole display under one commander whose mission plan is the programme: a loop in a V; two aircraft crossing on edge in front of the crowd, green against red, while the others pass high above; a heart drawn by two; a barrel roll in a diamond; "
+          "and the bomb burst - straight up together, then away in five directions. Judge: figures look like their names from the crowd (x 3400, y 1100, south of the line); the pair crosses in front of the crowd, not beside it; the two halves of the heart meet at the tip and at the notch; "
+          "the burst opens evenly; between items everybody flies round to the next start in time, without jumps or near misses.", ents, checks)
+
+
+# the burst starts heading west: aircraft at 0 degrees comes back east, the others turn round the vertical from there
+BURST_ROWS = []
+for _k, _a in enumerate((0, 72, 144, 216, 288)):
+    _c, _s = math.cos(math.radians(_a)), math.sin(math.radians(_a))
+    BURST_ROWS.append((_k + 1, _a, (X, ">" if _c > 0 else "<", CROWD + (120 if _c > 0 else -120)), ("SimTransform.Position.1", ">" if _s > 0.1 else "<", Y + (120 if _s > 0.1 else -120 if _s < -0.1 else 100))))
+
 solo()
+trio()
+show()

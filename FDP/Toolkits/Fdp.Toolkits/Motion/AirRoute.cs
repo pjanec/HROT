@@ -65,6 +65,9 @@ namespace Fdp.Toolkit.Motion
         public ImmutableArray<Vector3> Ups { get; init; } = ImmutableArray<Vector3>.Empty;
         /// <summary>Where the smoke is switched along a display line.</summary>
         public ImmutableArray<AirSmokeSwitch> Smoke { get; init; } = ImmutableArray<AirSmokeSwitch>.Empty;
+        /// <summary>⭐ CE-19004 — the way in to its place at the line's start (progress runs from −its length to 0), and the start it was planned for (<see cref="DisplaySlot.StartAt"/>).</summary>
+        public AirPath? LeadIn { get; init; }
+        public double StartAt { get; init; }
         public bool IsDisplay => !Ups.IsDefaultOrEmpty;
 
         public float Length => S.IsDefaultOrEmpty ? 0f : S[S.Length - 1];

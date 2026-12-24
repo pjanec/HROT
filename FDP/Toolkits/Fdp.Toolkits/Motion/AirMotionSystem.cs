@@ -207,14 +207,18 @@ namespace Fdp.Toolkit.Motion
             if (!RouteSource.TryGetRoute(repo, intent.RouteEntityId, _waypoints, out bool loop, out int version)) return;
             bool table = repo.TryGetTable(typeof(AirPath), out _);
             int resumeAt = 0;
+            // ⭐ CE-19004 — its place in a display formation: a new start time is a new flight along the same route
+            bool inSlot = cls == LocomotionClass.FixedWing && repo.IsComponentTypeRegistered<DisplaySlot>() && repo.HasComponent<DisplaySlot>(e);
+            var slot = inSlot ? repo.GetComponentRO<DisplaySlot>(e) : default;
+            inSlot = slot.StartAt > 0 || slot.BackM != 0f || slot.LeftM != 0f || slot.UpM != 0f;   // an empty one is none
             if (table && !fresh && repo.HasManagedComponent<AirPath>(e))
             {
                 var have = ((ISimulationView)repo).GetManagedComponentRO<AirPath>(e);
-                if (have.IntentId == intent.IntentId && have.RouteEntityId == intent.RouteEntityId && have.RouteVersion == version) return;
+                if (have.IntentId == intent.IntentId && have.RouteEntityId == intent.RouteEntityId && have.RouteVersion == version && (!have.IsDisplay || have.StartAt == slot.StartAt)) return;
                 // ⭐ CE-10006 (AC-9, R-10030) — the SAME route ordered again while its follower was mid-way (a transit's missile defence broke
                 //   off it, then re-issued it): it RESUMES at the first waypoint not yet passed, from where the aircraft is — ⛔ never back to
                 //   the first waypoint (the recompile below starts from the body and would fly the whole route again)
-                if (have.RouteEntityId == intent.RouteEntityId && have.RouteVersion == version
+                if (!have.IsDisplay && have.RouteEntityId == intent.RouteEntityId && have.RouteVersion == version
                     && repo.IsComponentTypeRegistered<AirFollower>() && repo.HasComponent<AirFollower>(e))
                 {
                     var was = repo.GetComponentRO<AirFollower>(e);
@@ -255,10 +259,19 @@ namespace Fdp.Toolkit.Motion
             if (cls == LocomotionClass.FixedWing && !lands && DisplayFigures.Wanted(_waypoints))
             {
                 var tf = repo.GetComponentRO<SimTransform>(e);
-                bool slot = repo.IsComponentTypeRegistered<DisplaySlot>() && repo.HasComponent<DisplaySlot>(e);   // a formation flies ONE line: it begins at the first waypoint, not at each aircraft
-                display = DisplayFigures.Compile(slot ? null : (System.Numerics.Vector3)tf.Position, System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitX, tf.Rotation), _waypoints, loop, in p,
+                var nose = System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitX, tf.Rotation);
+                // a formation flies ONE line: it begins at the first waypoint, not at each aircraft
+                display = DisplayFigures.Compile(inSlot ? null : (System.Numerics.Vector3)tf.Position, nose, _waypoints, loop, in p,
                     terrain == null ? null : terrain.GroundHeightAt, out string why);
                 if (display == null) Fdp.Core.Logging.FdpLog<AirMotionSystem>.Warn("[AIR] route {0}: its figures are not flown - {1}", intent.RouteEntityId, why);
+            }
+            if (display != null && slot.StartAt > 0)
+            {
+                var tf = repo.GetComponentRO<SimTransform>(e);
+                var place = FixedWingModel.Place(display, 0f, in slot, out var head, out _, out _);
+                float left = (float)(slot.StartAt - DescentRules.Now(repo));
+                display = display with { StartAt = slot.StartAt, LeadIn = left > 0f
+                    ? DisplayFigures.LeadIn(tf.Position, System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitX, tf.Rotation), place, System.Numerics.Vector2.Normalize(new(head.X, head.Y)), display.Speed[0], left) : null };
             }
             var path = display ?? (_waypoints.Count == 0 ? new AirPath() : AirRoute.Compile(repo.GetComponentRO<SimTransform>(e).Position, _waypoints, loop, p.TurnRadius, p.HoverHeightM,
                 terrain == null ? null : terrain.GroundHeightAt, climbSlope));

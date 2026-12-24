@@ -1,0 +1,320 @@
+{
+  "$doc": "docs/designs/air-show/DESIGN_Air_Show.md; CE-19004 (S-6 of unreal-ig's note). Realism rows strict (R-3130).",
+  "runFor": 420,
+  "golden": false,
+  "expect": [
+    {
+      "name": "F aircraft 1 smokes in its own colour on the run-in",
+      "on": "field",
+      "who": "Pan 1",
+      "path": "DisplaySmoke.Rgba",
+      "op": "==",
+      "value": 4294967295,
+      "also": [
+        {
+          "path": "DisplaySmoke.On",
+          "op": "==",
+          "value": 1
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 1800
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 3400
+        }
+      ],
+      "before": 80
+    },
+    {
+      "name": "F aircraft 2 smokes in its own colour on the run-in",
+      "on": "field",
+      "who": "Pan 2",
+      "path": "DisplaySmoke.Rgba",
+      "op": "==",
+      "value": 9586431,
+      "also": [
+        {
+          "path": "DisplaySmoke.On",
+          "op": "==",
+          "value": 1
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 1800
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 3400
+        }
+      ],
+      "before": 80
+    },
+    {
+      "name": "F aircraft 3 smokes in its own colour on the run-in",
+      "on": "field",
+      "who": "Pan 3",
+      "path": "DisplaySmoke.Rgba",
+      "op": "==",
+      "value": 3491769087,
+      "also": [
+        {
+          "path": "DisplaySmoke.On",
+          "op": "==",
+          "value": 1
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 1800
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 3400
+        }
+      ],
+      "before": 80
+    },
+    {
+      "name": "F aircraft 1 over the top of the loop, upside down, in formation",
+      "on": "field",
+      "who": "Pan 1",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 1440,
+      "also": [
+        {
+          "path": "SimTransform.Rotation.2",
+          "op": ">",
+          "value": -0.12
+        },
+        {
+          "path": "SimTransform.Rotation.2",
+          "op": "<",
+          "value": 0.12
+        },
+        {
+          "path": "SimTransform.Rotation.3",
+          "op": ">",
+          "value": -0.12
+        },
+        {
+          "path": "SimTransform.Rotation.3",
+          "op": "<",
+          "value": 0.12
+        }
+      ],
+      "before": 100
+    },
+    {
+      "name": "F aircraft 2 over the top of the loop, upside down, in formation",
+      "on": "field",
+      "who": "Pan 2",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 1440,
+      "also": [
+        {
+          "path": "SimTransform.Rotation.2",
+          "op": ">",
+          "value": -0.12
+        },
+        {
+          "path": "SimTransform.Rotation.2",
+          "op": "<",
+          "value": 0.12
+        },
+        {
+          "path": "SimTransform.Rotation.3",
+          "op": ">",
+          "value": -0.12
+        },
+        {
+          "path": "SimTransform.Rotation.3",
+          "op": "<",
+          "value": 0.12
+        }
+      ],
+      "before": 100
+    },
+    {
+      "name": "F aircraft 3 over the top of the loop, upside down, in formation",
+      "on": "field",
+      "who": "Pan 3",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 1440,
+      "also": [
+        {
+          "path": "SimTransform.Rotation.2",
+          "op": ">",
+          "value": -0.12
+        },
+        {
+          "path": "SimTransform.Rotation.2",
+          "op": "<",
+          "value": 0.12
+        },
+        {
+          "path": "SimTransform.Rotation.3",
+          "op": ">",
+          "value": -0.12
+        },
+        {
+          "path": "SimTransform.Rotation.3",
+          "op": "<",
+          "value": 0.12
+        }
+      ],
+      "before": 100
+    },
+    {
+      "name": "F the V holds over the top of the loop: 22.6 m from the leader",
+      "on": "close",
+      "who": "Pan 2",
+      "from": "Pan 1",
+      "m": 24,
+      "after": "F aircraft 1 over the top of the loop, upside down, in formation",
+      "before": 110
+    },
+    {
+      "name": "F smoke off after the loop",
+      "on": "field",
+      "who": "Pan 1",
+      "path": "DisplaySmoke.On",
+      "op": "==",
+      "value": 0,
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 6000
+        }
+      ],
+      "before": 130
+    },
+    {
+      "name": "F item 2: the barrel roll, heading west, smoke on",
+      "on": "field",
+      "who": "Pan 3",
+      "path": "DisplaySmoke.On",
+      "op": "==",
+      "value": 1,
+      "also": [
+        {
+          "path": "SimVelocity.Linear.0",
+          "op": "<",
+          "value": -80
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 4100
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2000
+        },
+        {
+          "path": "SimTransform.Position.2",
+          "op": ">",
+          "value": 600
+        }
+      ],
+      "before": 260
+    },
+    {
+      "name": "F item 3: the half Cuban, side by side",
+      "on": "field",
+      "who": "Pan 2",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 1400,
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 4000
+        }
+      ],
+      "after": "F item 2: the barrel roll, heading west, smoke on",
+      "before": 400
+    },
+    {
+      "name": "R no two aircraft closer than 9 m",
+      "never": {
+        "on": "close",
+        "who": "Pan *",
+        "from": "Pan *",
+        "m": 9
+      }
+    },
+    {
+      "name": "R Pan 1 is never lost",
+      "never": {
+        "on": "field",
+        "who": "Pan 1",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "R Pan 1 is never lower than 100 m over the field",
+      "never": {
+        "on": "field",
+        "who": "Pan 1",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": 200
+      }
+    },
+    {
+      "name": "R Pan 2 is never lost",
+      "never": {
+        "on": "field",
+        "who": "Pan 2",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "R Pan 2 is never lower than 100 m over the field",
+      "never": {
+        "on": "field",
+        "who": "Pan 2",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": 200
+      }
+    },
+    {
+      "name": "R Pan 3 is never lost",
+      "never": {
+        "on": "field",
+        "who": "Pan 3",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "R Pan 3 is never lower than 100 m over the field",
+      "never": {
+        "on": "field",
+        "who": "Pan 3",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": 200
+      }
+    }
+  ]
+}

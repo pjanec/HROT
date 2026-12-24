@@ -89,6 +89,7 @@ namespace Fdp.Toolkit.Motion
                         float began = line.Length;
                         Fly(line, w.Figure, w.FigureSizeM, w.FigureAngleDeg, v);
                         inFigure.Add((began, line.Length));
+                        if (line.Notch > began) smoke.Add(new AirSmokeSwitch { S = line.Notch, On = false });   // the heart is drawn: the way out of it is not part of it
                         line.Straight(v * SettleSeconds, StepM);
                     }
                 }
@@ -104,6 +105,32 @@ namespace Fdp.Toolkit.Motion
 
         /// <summary>The radius of a loop entered at <paramref name="v"/>: half the stated height, else the one <see cref="DefaultLoopG"/> gives.</summary>
         public static float LoopRadius(float v, float sizeM) => sizeM > 0f ? sizeM * 0.5f : v * v / (G * (DefaultLoopG - 1f));
+
+        /// <summary>
+        /// ⭐ CE-19004 — the way in: from <paramref name="from"/> heading <paramref name="nose"/> to a formation place at the line's start, about <paramref name="seconds"/> long at <paramref name="v"/>: a turn - straight - turn, begun later (straight on first) when there is time to spend.
+        /// <paramref name="seconds"/> 0 = the shortest. No figure in it, so nothing is checked but that it is there.
+        /// </summary>
+        public static AirPath LeadIn(Vector3 from, Vector3 nose, Vector3 to, Vector2 head, float v, float seconds)
+        {
+            var h0 = new Vector2(nose.X, nose.Y); h0 = h0.LengthSquared() > 1e-6f ? Vector2.Normalize(h0) : head;
+            float want = v * seconds, r = TurnRadius(v), best = 0f;
+            float Length(float on) { var t = Dubins(Xy(from) + h0 * on, h0, Xy(to), head, r); return on + (MathF.Abs(t.A) + MathF.Abs(t.B)) * r + t.Mid; }
+            if (seconds > 0f)
+                for (float on = 0f, off = MathF.Abs(Length(0f) - want); on <= want; on += 25f)
+                    if (MathF.Abs(Length(on) - want) is var o && o < off - 1f) { off = o; best = on; }
+            var l = new Line();
+            l.Add(from, new Vector3(h0, 0f), Vector3.UnitZ);
+            if (best > 0f) l.Straight(best, StepM);
+            Leg(l, to, head, r, v);
+            l.EndRun(v);
+            var speed = new float[l.P.Count]; Array.Fill(speed, v);
+            var load = new float[l.P.Count]; Array.Fill(load, 1f);
+            return new AirPath
+            {
+                Points = l.P.ToImmutableArray(), S = l.S.ToImmutableArray(), Speed = ImmutableCollectionsMarshal.AsImmutableArray(speed), Curvature = ImmutableCollectionsMarshal.AsImmutableArray(load),
+                Noses = l.F.ToImmutableArray(), Ups = l.U.ToImmutableArray(),
+            };
+        }
 
         // ── the figures ──
 
@@ -137,7 +164,7 @@ namespace Fdp.Toolkit.Motion
                 {
                     // a wide pull at each end where it is fast, a tight lobe where it is slow: one radius all round either breaks the wings below or stalls above
                     float wide = v * v / (5f * G), lobe = ((size > 0f ? size : 1000f) + 0.4142f * wide) / 3.4142f;
-                    l.Arc(wide, 45f); l.Straight(MathF.Max(0f, 2.4142f * lobe - wide), StepM); l.Arc(lobe, 225f); l.Arc(wide, 90f);
+                    l.Arc(wide, 45f); l.Straight(MathF.Max(0f, 2.4142f * lobe - wide), StepM); l.Arc(lobe, 225f); l.Notch = l.Length; l.Arc(wide, 90f);
                     break;
                 }
             }
@@ -301,6 +328,8 @@ namespace Fdp.Toolkit.Motion
             public readonly List<float> S = new();
             private readonly List<float> _bank = new();   // the level run's wanted bank (rad, + = left wing down), from _run on
             private int _run;
+            /// <summary>Where a heart's side ends (m along).</summary>
+            public float Notch;
 
             public Vector3 At => P[^1];
             public Vector3 Nose => F[^1];

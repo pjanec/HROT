@@ -1,0 +1,408 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "airfield",
+    "description": "What: THREE MB-339s fly a small display under one commander (its mission plan is the programme): in from the west in a V and a loop over the crowd, back in a line one behind the other through a barrel roll, then side by side through a half Cuban eight. Smoke white, green and red, each aircraft its own, switched where the route says. Judge: they loop and roll as one, wings parallel, distances constant; between items they fly round to the next start like aircraft, no jumps, no collisions; the smoke starts and stops for all three at the same place."
+  },
+  "entities": {
+    "a5000502-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          3400,
+          1000,
+          100
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 307
+      },
+      "EntityInfo": {
+        "Name": "Pan flight",
+        "ForceId": "Neutral"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "a5000502-0000-4000-8000-000000000f01",
+              "executingEngine": "",
+              "behaviorName": "AirDisplay",
+              "behaviorParams": {
+                "Routes": [
+                  "a5000502-0000-4000-8000-000000000021"
+                ],
+                "Formation": "Vic",
+                "Spacing": 16
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            },
+            {
+              "taskId": "a5000502-0000-4000-8000-000000000f02",
+              "executingEngine": "",
+              "behaviorName": "AirDisplay",
+              "behaviorParams": {
+                "Routes": [
+                  "a5000502-0000-4000-8000-000000000022"
+                ],
+                "Formation": "Trail",
+                "Spacing": 25
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            },
+            {
+              "taskId": "a5000502-0000-4000-8000-000000000f03",
+              "executingEngine": "",
+              "behaviorName": "AirDisplay",
+              "behaviorParams": {
+                "Routes": [
+                  "a5000502-0000-4000-8000-000000000023"
+                ],
+                "Formation": "Abreast",
+                "Spacing": 18
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "a5000502-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          -3500,
+          1100,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 419
+      },
+      "EntityInfo": {
+        "Name": "Pan 1",
+        "ForceId": "Neutral"
+      },
+      "SimVelocity": {
+        "Linear": [
+          165,
+          0,
+          0
+        ]
+      },
+      "Health": {
+        "Current": 250,
+        "Max": 250
+      },
+      "DisplaySmoke": {
+        "On": 0,
+        "Rgba": 0,
+        "OwnRgba": 4294967295,
+        "Since": 0
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "a5000502-0000-4000-8000-000000000001",
+        "Designation": "Wingman"
+      }
+    },
+    "a5000502-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          -3516,
+          1116,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 419
+      },
+      "EntityInfo": {
+        "Name": "Pan 2",
+        "ForceId": "Neutral"
+      },
+      "SimVelocity": {
+        "Linear": [
+          165,
+          0,
+          0
+        ]
+      },
+      "Health": {
+        "Current": 250,
+        "Max": 250
+      },
+      "DisplaySmoke": {
+        "On": 0,
+        "Rgba": 0,
+        "OwnRgba": 9586431,
+        "Since": 0
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "a5000502-0000-4000-8000-000000000001",
+        "Designation": "Wingman"
+      }
+    },
+    "a5000502-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          -3516,
+          1084,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 419
+      },
+      "EntityInfo": {
+        "Name": "Pan 3",
+        "ForceId": "Neutral"
+      },
+      "SimVelocity": {
+        "Linear": [
+          165,
+          0,
+          0
+        ]
+      },
+      "Health": {
+        "Current": 250,
+        "Max": 250
+      },
+      "DisplaySmoke": {
+        "On": 0,
+        "Rgba": 0,
+        "OwnRgba": 3491769087,
+        "Since": 0
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "a5000502-0000-4000-8000-000000000001",
+        "Designation": "Wingman"
+      }
+    },
+    "a5000502-0000-4000-8000-000000000021": {
+      "SimTransform": {
+        "Position": [
+          -1000,
+          1100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Loop in a V",
+        "ForceId": "Neutral"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": -1000,
+            "Y": 1100,
+            "Z": 500,
+            "TargetSpeed": 165
+          },
+          {
+            "X": 1800,
+            "Y": 1100,
+            "Z": 500,
+            "TargetSpeed": 165,
+            "Smoke": "On"
+          },
+          {
+            "X": 3400,
+            "Y": 1100,
+            "Z": 500,
+            "TargetSpeed": 165,
+            "Figure": "Loop",
+            "FigureSizeM": 1000
+          },
+          {
+            "X": 6000,
+            "Y": 1100,
+            "Z": 500,
+            "TargetSpeed": 165,
+            "Smoke": "Off"
+          },
+          {
+            "X": 7000,
+            "Y": 1100,
+            "Z": 500,
+            "TargetSpeed": 165
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "a5000502-0000-4000-8000-000000000022": {
+      "SimTransform": {
+        "Position": [
+          6000,
+          1100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Barrel roll in trail",
+        "ForceId": "Neutral"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": 6000,
+            "Y": 1100,
+            "Z": 600,
+            "TargetSpeed": 165
+          },
+          {
+            "X": 4600,
+            "Y": 1100,
+            "Z": 600,
+            "TargetSpeed": 165,
+            "Smoke": "On"
+          },
+          {
+            "X": 4100,
+            "Y": 1100,
+            "Z": 600,
+            "TargetSpeed": 165,
+            "Figure": "BarrelRoll"
+          },
+          {
+            "X": 1000,
+            "Y": 1100,
+            "Z": 600,
+            "TargetSpeed": 165,
+            "Smoke": "Off"
+          },
+          {
+            "X": 0,
+            "Y": 1100,
+            "Z": 600,
+            "TargetSpeed": 165
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "a5000502-0000-4000-8000-000000000023": {
+      "SimTransform": {
+        "Position": [
+          0,
+          1100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Half Cuban abreast",
+        "ForceId": "Neutral"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": 0,
+            "Y": 1100,
+            "Z": 450,
+            "TargetSpeed": 165
+          },
+          {
+            "X": 2000,
+            "Y": 1100,
+            "Z": 450,
+            "TargetSpeed": 165,
+            "Smoke": "On"
+          },
+          {
+            "X": 5200,
+            "Y": 1100,
+            "Z": 450,
+            "TargetSpeed": 165,
+            "Figure": "HalfCuban",
+            "FigureSizeM": 1000
+          },
+          {
+            "X": 500,
+            "Y": 1100,
+            "Z": 450,
+            "TargetSpeed": 165,
+            "Smoke": "Off"
+          },
+          {
+            "X": -500,
+            "Y": 1100,
+            "Z": 450,
+            "TargetSpeed": 165
+          }
+        ],
+        "IsLoop": false
+      }
+    }
+  }
+}

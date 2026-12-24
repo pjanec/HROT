@@ -3,6 +3,7 @@ using Fdp.Core;
 using Fdp.Interfaces;
 using Fdp.Toolkit.Combat.Components;
 using Fdp.Toolkit.Motion;
+using Fdp.Toolkit.Replication.Components;
 using Fdp.Toolkit.Tkb.Domain;
 using Fdp.Toolkit.Vis2D.Abstractions;
 using Fdp.Toolkit.Vis3D;

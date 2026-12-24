@@ -1942,6 +1942,26 @@ namespace Hrot.Map.Definitions.Tkb
                 })
                 .AsLandUnit(TkbEntityTypes.Unit_InfantryCompany, Hrot.Core.Tkb.UnitArm.Infantry, UnitedStates);
 
+            // ⭐ CE-19004 (docs/designs/air-show/DESIGN_Air_Show.md) — an aircraft flight: a body-less commander over aircraft of any type (a display team; authored beside it). Its work is its task.
+            builder
+                .DefineVehicle(TkbEntityTypes.Unit_AircraftFlight, "Aircraft Flight")
+                .WithVisual(TkbEntityTypes.Unit_AircraftFlight, v =>
+                {
+                    v.IconName = "infantry_squad";
+                    v.SymbolCode = "SFGPUCVF--C----";
+                    v.ColorHex = "#0000FF";
+                    v.Scale = 1.5f;
+                })
+                .WithFaction(TkbEntityTypes.Unit_AircraftFlight, 3)
+                .WithBehavior(TkbEntityTypes.Unit_AircraftFlight)
+                .AsComposite(TkbEntityTypes.Unit_AircraftFlight, comp =>
+                {
+                    comp.Subordinates.Add(new TkbChildSlot { TkbType = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Jet_MB339), Count = 3, Designation = TacticalDesignation.Wingman });
+                    comp.Echelon = "Section";
+                    comp.AutoCreateChildren = false;
+                })
+                .WithDisType(TkbEntityTypes.Unit_AircraftFlight, Hrot.Core.Tkb.UnitDis.Air(Hrot.Core.Tkb.UnitEchelon.Section, UnitedStates));
+
             // Tank Platoon (Auto-Spawning)
             builder
                 .DefineVehicle(TkbEntityTypes.Unit_TankPlatoon_Auto, "Tank Platoon (Auto Spawn)")

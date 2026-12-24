@@ -316,6 +316,8 @@ namespace Hrot.Core.Tkb
             yield return C("InfantryPlatoon", "Infantry Platoon", "11.1.*.1.4");
             yield return C("InfantryCompany", "Infantry Company", "11.1.*.1.5");
             yield return C("TankPlatoon", "Tank Platoon", "11.1.*.2.4");
+            yield return C("AirUnit", "Air", "11.2");   // ⭐ CE-19004
+            yield return C("AircraftFlight", "Aircraft Flight", "11.2.*.1.3");
         }
     }
 

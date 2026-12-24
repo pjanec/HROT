@@ -181,6 +181,39 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.InRange(((Vector3)_w.GetComponent<SimTransform>(jet).Position).Z, z - 1f, z + 1f);
         }
 
+        /// <summary>
+        /// ⭐ CE-19004 — three scattered aircraft, one flying the other way, are given one start time: each flies in by itself, never over 1.2 × the display's speed or jumping, and at that second all are in their places; then the loop, in formation.
+        /// 🔴 Red-proof: the way in always the shortest (<c>best = 0</c>) ⇒ the near one is there early and its place slides under it.
+        /// </summary>
+        [Fact]
+        public void CE19004_Scattered_TheyAreInTheirPlacesAtTheStart()
+        {
+            _routes.Way = new[] { Wp(0, 0, 500), Wp(3000, 0, 500, RouteFigure.Loop, 1000f), Wp(8000, 0, 500) };
+            const double start = 100;
+            var jets = new[]
+            {
+                Plane(new Vector3(-5000, 300, 450), new DisplaySlot { StartAt = start }), Plane(new Vector3(-3000, -900, 600), new DisplaySlot { BackM = 15, LeftM = 15, StartAt = start }),
+                Plane(new Vector3(2000, 2500, 500), new DisplaySlot { BackM = 15, LeftM = -15, StartAt = start }),
+            };
+            _w.SetComponent(jets[2], new SimTransform { Position = new Vector3(2000, 2500, 500), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI) });
+            var was = new Vector3[3]; for (int k = 0; k < 3; k++) was[k] = _w.GetComponent<SimTransform>(jets[k]).Position;
+            float least = 999f, most = 0f; bool over = false;
+            for (int i = 0; i < 60 * 150; i++)
+            {
+                Step();
+                for (int k = 0; k < 3; k++)
+                {
+                    Vector3 at = _w.GetComponent<SimTransform>(jets[k]).Position;
+                    Assert.True(Vector3.Distance(at, was[k]) < 1.3f * V * Dt, $"jet {k} leaps {Vector3.Distance(at, was[k]):0.0} m at {_t:0.0} s");
+                    was[k] = at;
+                }
+                if (_t < start + 1) continue;
+                foreach (float d in new[] { Vector3.Distance(was[0], was[1]), Vector3.Distance(was[0], was[2]) }) { least = MathF.Min(least, d); most = MathF.Max(most, d); }
+                over |= was[0].Z > 1490f;
+            }
+            Assert.True(over); Assert.InRange(least, 18f, 21.3f); Assert.InRange(most, 21.1f, 26f);
+        }
+
         /// <summary>⭐ CE-19004 — three in a V fly one loop and a barrel roll: their distances never change by more than the line's bend allows, one starting 60 m off its place closes on it; each smokes in its own colour. 🔴 Red-proof: each compiling the line from where IT is ⇒ the wingmen's lines differ.</summary>
         [Fact]
         public void CE19004_AFormation_KeepsItsPlaces_ThroughALoopAndABarrelRoll()

@@ -161,9 +161,39 @@
           "value": 3700
         },
         {
-          "path": "SimTransform.Rotation.1",
+          "path": "SimVelocity.Linear.0",
+          "op": "<",
+          "value": -100
+        },
+        {
+          "path": "SimTransform.Rotation.0",
           "op": ">",
-          "value": 0.6
+          "value": -0.12
+        },
+        {
+          "path": "SimTransform.Rotation.0",
+          "op": "<",
+          "value": 0.12
+        },
+        {
+          "path": "SimTransform.Rotation.3",
+          "op": ">",
+          "value": -0.12
+        },
+        {
+          "path": "SimTransform.Rotation.3",
+          "op": "<",
+          "value": 0.12
+        },
+        {
+          "path": "SimTransform.Rotation.2",
+          "op": ">",
+          "value": -0.8
+        },
+        {
+          "path": "SimTransform.Rotation.2",
+          "op": "<",
+          "value": 0.8
         }
       ],
       "before": 140
@@ -324,9 +354,14 @@
           "path": "SimTransform.Position.0",
           "op": "<",
           "value": 0
+        },
+        {
+          "path": "SimVelocity.Linear.0",
+          "op": "<",
+          "value": -80
         }
       ],
-      "after": 200,
+      "after": "F the barrel roll in green",
       "before": 260
     },
     {

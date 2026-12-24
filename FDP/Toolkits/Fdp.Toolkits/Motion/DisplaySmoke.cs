@@ -74,6 +74,8 @@ namespace Fdp.Toolkit.Motion
     public struct DisplaySlot
     {
         public float BackM, LeftM, UpM;
+        /// <summary>Sim time (s) the formation's leader is at the first waypoint: every aircraft flies in to be in its place then, and from then on they are all as far along by the clock. 0 = it begins at once, from where it is.</summary>
+        public double StartAt;
     }
 
     /// <summary>⭐ <c>CE-19001</c> — applies the smoke requests of the entities this node moves.</summary>

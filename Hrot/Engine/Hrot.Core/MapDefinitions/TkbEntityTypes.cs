@@ -456,6 +456,8 @@ namespace Hrot.Map.Common
         /// <summary>⭐ <c>CE-7021</c> (City Battle §11 C-1a) — an INFANTRY COMPANY: a body-less commander over <see cref="Unit_InfantryPlatoon"/>
         /// commanders (and a support element), running <c>CompanyAttack</c> / <c>CompanyDefend</c>. ⛔ A permanent wire value.</summary>
         public const long Unit_InfantryCompany = 306;
+        /// <summary>⭐ <c>CE-19004</c> (docs/designs/air-show/DESIGN_Air_Show.md) — an AIRCRAFT FLIGHT: a body-less commander over aircraft. ⛔ A permanent wire value.</summary>
+        public const long Unit_AircraftFlight = 307;
 
         // Civilian & Insurgent Types
         // ⛔ CE-3220 part 2 — 501 (CivilianPedestrian) retired: a person is the civilian family (Hrot.Core.Tkb.CivilianTkbCatalog 1101–1104).

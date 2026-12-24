@@ -2639,6 +2639,8 @@ namespace Hrot.NED.Descriptors
         public float BackM;
         public float LeftM;
         public float UpM;
+        // Sim time (s) the leader is at the first waypoint; 0 = at once.
+        public double StartAt;
     }
 
     /// <summary>⭐ CE-2510 — one row of <see cref="EntityMalfunctionReactions"/>, field for field the judge's 40-byte <c>MalfunctionReaction</c>.</summary>

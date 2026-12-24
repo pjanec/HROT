@@ -15,8 +15,19 @@ namespace Fdp.Toolkit.Motion
         {
             ref var fol = ref AirFollowers.Of(ref f);
             var slot = f.World.IsComponentTypeRegistered<DisplaySlot>() && f.World.HasComponent<DisplaySlot>(f.Self) ? f.World.GetComponentRO<DisplaySlot>(f.Self) : default;
+            double now = DescentRules.Now(f.World);
+            if (fol.Stage == AirStage.Start)
+            {
+                fol.Stage = AirStage.Flying;
+                fol.Progress = path.LeadIn != null ? -path.LeadIn.Length : path.StartAt > 0 ? MathF.Max(0f, (float)(now - path.StartAt)) * path.Speed[0] : 0f;
+                fol.SpeedNow = HorizontalSpeed(f);
+            }
+            if (fol.Progress < 0f && path.LeadIn is { } way)
+            {
+                if (now + 0.5 * dt >= path.StartAt) fol.Progress = 0f;   // the clock starts the display, for all of them in the same step; what it is off its place it closes
+                else { FlyIn(ref f, in intent, in p, path, way, ref fol, now, dt); return; }
+            }
             float speed = DisplayFigures.Sample(path, fol.Progress).Speed;
-            if (fol.Stage == AirStage.Start) fol.Stage = AirStage.Flying;
             if (fol.Stage == AirStage.Done)
             {
                 Orbit(ref f, in p, ref fol, Math.Clamp(HorizontalSpeed(f), Stall(in p), Top(in p)), dt);
@@ -37,14 +48,37 @@ namespace Fdp.Toolkit.Motion
             }
             fol.Progress = after;
             var next = Place(path, after, in slot, out var nose, out var up, out float g) + off * left;
-            var rot = Steer3D.FromBasis(nose, up);
-            if (dt >= StepVelocity.MinDtSeconds) f.Velocity.Angular = Spin(f.Transform.Rotation, rot, dt);
+            Put(ref f, next, nose, up, dt);
+            Report(ref f, intent, NavigationResult.InProgress, NavigationPhase.Following, after);
+            Track(ref f, ref PilotOf(ref f), g, dt);
+        }
+
+        /// <summary>⭐ CE-19004 — on the way in: as fast as it takes to be there on time, within a fifth of the display's speed.</summary>
+        private static void FlyIn(ref MotionFrame f, in NavigationIntent intent, in FlightParams p, AirPath path, AirPath way, ref AirFollower fol, double now, float dt)
+        {
+            float v = path.Speed[0], left = -fol.Progress, time = MathF.Max(dt, (float)(path.StartAt - now));
+            float want = Math.Clamp(2f * left / time - v, MathF.Max(0.8f * v, Stall(in p)), MathF.Min(1.2f * v, Top(in p)));   // evenly from this speed to the display's
+            fol.SpeedNow += Math.Clamp(want - fol.SpeedNow, -6f * dt, 6f * dt);
+            fol.Progress = MathF.Min(-0.01f, fol.Progress + fol.SpeedNow * dt);
+            var (at, nose, up, _, g) = DisplayFigures.Sample(way, way.Length + fol.Progress);
+            Put(ref f, at, nose, up, dt);
+            Report(ref f, intent, NavigationResult.InProgress, NavigationPhase.Following, 0f);
+            Track(ref f, ref PilotOf(ref f), g, dt);
+        }
+
+        /// <summary>The fastest an attitude is taken up (rad/s): quicker than any figure's roll, so it only softens joining one.</summary>
+        private const float TurnRate = 4.5f;
+
+        private static void Put(ref MotionFrame f, Vector3 next, Vector3 nose, Vector3 up, float dt)
+        {
+            Quaternion was = f.Transform.Rotation, rot = Steer3D.FromBasis(nose, up);
+            float turn = 2f * MathF.Acos(Math.Clamp(MathF.Abs(Quaternion.Dot(was, rot)), 0f, 1f));
+            if (turn > TurnRate * dt) rot = Quaternion.Slerp(was, rot, TurnRate * dt / turn);
+            if (dt >= StepVelocity.MinDtSeconds) f.Velocity.Angular = Spin(was, rot, dt);
             f.Velocity.Linear = StepVelocity.Of(f.Transform.Position, next, dt, f.Velocity.Linear);
             f.Transform.Position = next;
             f.Transform.Rotation = rot;
             if (f.World.IsComponentTypeRegistered<FlightState>() && f.World.HasComponent<FlightState>(f.Self)) f.World.GetComponentRW<FlightState>(f.Self).VerticalSpeed = f.Velocity.Linear.Z;
-            Report(ref f, intent, NavigationResult.InProgress, NavigationPhase.Following, after);
-            Track(ref f, ref PilotOf(ref f), g, dt);
         }
 
         /// <summary>A slot's place when the line's leader is <paramref name="s"/> metres along: on the line behind it, then to the side in the line's frame there.</summary>
