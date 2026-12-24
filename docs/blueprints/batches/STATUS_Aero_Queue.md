@@ -91,3 +91,14 @@ only because it places the airframe at agl 0.
 hovering still at 4 m read as ON THE GROUND and blind air defence to hovering drones. A worse defect, as a one-line change.
 ⇒ CE-14027 stays OPEN with the measurement; **CE-14028 WITHDRAWN** the same day — a constant cannot answer this; the airframe's own gear height can.
 ⏭ Next: CE-14027 properly (gear height from `BodyGeometry`), then the SAILING scenario.
+
+## `2026-12-24` — CE-14027 BUILT, and CE-14026's constant corrected by it
+
+⭐ `BodyGeometry.RestingHeight` already existed and answers per TYPE (0 without gear contacts). Both gates now use `GroundClearanceM + RestHeightOf(e)`:
+a PLACED UH-60 on its 1.75 m gear is ON THE GROUND (no longer an air contact its own side can be cued at), and a quadcopter keeps the tight clearance
+BY CONSTRUCTION. ⭐ `GearClearanceM` DELETED — the flat 5 m I shipped two hours earlier would have marked a drone hovering still 4 m over a deck as ABOARD.
+🔴 **The drone half of the rail did NOT bite at first — the THIRD rail this session that proved nothing**: 4 m above a DECK, `SurfaceZ` answers the ground
+beneath her, so the drone was excluded by the surface, not the clearance. Moved over open ground, it bit. ⇒ a rail is finished when a mutation of THE LINE
+IT IS ABOUT turns it red, not when it is green.
+✅ 179/179 rails · `nv-carrier-plane-recovers` 4/4.
+⏭ Next: the SAILING scenario `nv-carrier-plane-recovers-underway` (SA-R10's moored case now passes), then CE-14010 (§25, measured to two lines).
