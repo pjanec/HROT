@@ -90,12 +90,12 @@ and one needing a **collection AND a number** *(`string[] Items` + `int Gold`)*.
 
 | | |
 |---|---|
-| **converted and green** | **47 fixtures**, 28 commits |
+| **converted and green** | **72 fixtures**, 29 commits |
 | **ids returned to production** | **34** — the 32 before, plus `220, 221`. ⛔⛔ **But see the correction below: returning one usually frees NOTHING** |
 | 🔴 **the id space** | **FULL.** Measured `2026-12-24` (multi-declarator-aware scan): **484** production constants, **ONE** free id in `0..511` — `280`, and `CE-16025` has spent it. ⚠ The header's *"~38 free, ~5/week ⇒ ~8 weeks"* is VOID |
 | 🔴 **what a fixture usually is** | **squatting on a LIVE production id** — **188 sites across 135 ids** — dormant only because that assembly never loads the one declaring the production type. 📌 `220`/`221` were `AnimationChannel`/`LookAtChannel`. ⇒ the payoff is **removing a latent collision**, not headroom (design §6a) |
-| **declarations left** | **241** in 112 files |
-| **projects at ZERO** | `Hrot.SimHost.Tests`, `Hrot.ClusterRunner.Tests` |
+| **declarations left** | **216** in 97 files |
+| **projects at ZERO** | `Hrot.SimHost.Tests`, `Hrot.ClusterRunner.Tests`, ⭐ **`Fdp.ModuleHost.Tests`** *(`2026-12-24`: 25 fixtures, 270/270 green)* |
 | **the rail** | ⭐ `scripts/test-component-ids-check.py` — **red-proved**, ratchets against a per-file baseline; re-baseline after each conversion |
 | **the magic number** | ⭐ gone: `mask.SetBit(297)` → `ComponentTypeRegistry.GetId(typeof(HarnessVelocity))` (R-16000) |
 
@@ -108,7 +108,7 @@ and one needing a **collection AND a number** *(`string[] Items` + `int Gold`)*.
 |---|---|---|
 | ✅ | ~~① **`RecorderDeltaLogicTests` `Position`/`Velocity` (220, 221)**~~ — **DONE `2026-12-24`** (`e2bea06f5b`) | ⚠ it was **SEVEN** consumers, not five — `EntityRepositoryDisposeTests` and `RecorderLivenessOnceTests` use the qualified name, which no alias grep finds. ⭐ Gates: 25/27 combined, the whole project attributed, **both switched-off rails run WITH their switches on**. 🔴 New hazard, now design §4l: `EntityCensusTests` matched rows by `EndsWith("+" + name)` — the NESTED-type separator — so a top-level production component matched nothing and every count read **0**; red-proved (`Expected 3, Actual 0`), and it is a `SkippableFact`, so no default run would have shown it |
 | ① | the rest of `Fdp.Core.Tests` | ⭐ a **vetting script** now does checks 1–5 mechanically: `python3 scripts/test-component-vet.py FDP/Engine/Fdp.Core.Tests` — it prints CLEAN vs NEEDS JUDGEMENT per fixture. ⚠ It CANNOT do check 6 (is the id / attribute / size the SUBJECT?) — that still needs the test names read |
-| ③ | `Fdp.ModuleHost.Tests` (~28 left) · `Hrot.Diagnostics.Breakpoints.Tests` (20) | ⚠ the breakpoint fixtures watch a FIELD PATH by name; production `Health.Current` matches `TestHealth.Current`, but `int`→`float` churns every assertion |
+| ③ | ✅ ~~`Fdp.ModuleHost.Tests`~~ **DONE** · `Hrot.Diagnostics.Breakpoints.Tests` (20) | ⚠ the breakpoint fixtures watch a FIELD PATH by name; production `Health.Current` matches `TestHealth.Current`, but `int`→`float` churns every assertion |
 | ④ | `Fdp.Toolkits.Tests` (46) · `Hrot.Blueprints.Tests` (14) | ⚠ **only 7 of 49 pass vetting** — 40 are blocked by a watched string path. The thinnest seam in the repo |
 | ✅ | ~~⑤ **`CE-16025`**~~ — **DONE `2026-12-24`**: `ValueCopyTests+Frame` 501 → **280**, the uniqueness rail is green | ⛔ it spent the last free id. ⭐ Measured why no borrow was possible: `Frame` needs a MANAGED component implementing `IValueCopy<T>`; production's only one is `Hrot.Traffic.TrafficFrame`, unreachable from `Fdp.Core.Tests` |
 
@@ -121,7 +121,8 @@ and one needing a **collection AND a number** *(`string[] Items` + `int Gold`)*.
 | `ComponentIdAttributeTests` (5, incl. a deliberate `IdJ_300_Collision`) · `ComponentTypeRegistry*Tests` (6) · `DataPolicyTests` (3) | they test the ID / POLICY MACHINERY |
 | `PlaybackRegistersRecordedTypesTests.NeverTouchedBeforeThisTest` (511) | the point is a type **nothing has registered before** |
 | `Comp350` · `HighIdSingletonA`/`B` (470, 480) | §4j — the id's NUMERIC VALUE is asserted (hot/cold mask; the 512-bit slot growth) |
-| `TransientPos` · `TwoWorldsTests` Tw* (5) | §4j — the ATTRIBUTE (`DataPolicy`, sim-only / ui-only) is the subject |
+| `TwoWorldsTests` Tw* (5) | §4j — the ATTRIBUTE (`DataPolicy`, sim-only / ui-only) is the subject |
+| ⛔ ~~`TransientPos`~~ | 🔴 **NOT an exception — converted `2026-12-24`.** ⭐⭐ **§4j refined: "the ATTRIBUTE is the subject" is irreducible ONLY IF NO PRODUCTION COMPONENT CARRIES THAT ATTRIBUTE.** Production declares **`GhostStateTracker`** `[DataPolicy(Transient)]` (`Fdp.Toolkit.Replication.Components`, one `uint`), so a test needing *"a component that IS transient"* borrows it. Same for `DoubleBufferProviderTests.TransComp` |
 | `Block4096`/`Block16384` · `Tiny6` · `SmallStore`/`LargeStore` · `Small`/`MediumComponent` · the perf tests | §4j — the SIZE is the subject |
 | `ValueCopyTests.Frame` | tests `IValueCopy` / `SnapshotViaClone` |
 | `MmcBag` | a mutable class whose test detects **in-place mutation**; an immutable record erases the subject |
