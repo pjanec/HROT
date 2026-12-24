@@ -292,7 +292,7 @@
       "who": "Pan 1 jet",
       "path": "SimVelocity.Linear.2",
       "op": "<",
-      "value": -90,
+      "value": -60,
       "also": [
         {
           "path": "SimTransform.Position.0",
@@ -302,7 +302,7 @@
         {
           "path": "SimTransform.Position.0",
           "op": "<",
-          "value": 3440
+          "value": 3550
         },
         {
           "path": "DisplaySmoke.On",
@@ -337,7 +337,7 @@
           "value": 4900
         }
       ],
-      "after": "F 3 straight down into the notch, over the heart's tip",
+      "after": "F 3 the heart: aircraft 1 round its lobe in red",
       "before": 680
     },
     {
@@ -482,8 +482,7 @@
         "who": "*jet",
         "from": "*jet",
         "m": 9
-      },
-      "oneInstant": true
+      }
     },
     {
       "name": "R Pan 1 jet is never lost",
