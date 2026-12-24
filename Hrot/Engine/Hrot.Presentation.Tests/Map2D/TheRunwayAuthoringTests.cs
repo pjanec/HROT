@@ -98,6 +98,36 @@ public sealed class TheRunwayAuthoringTests
     /// The Home runway write (<see cref="HomeRunwayOps"/>): canonical thresholds whichever end was drawn first, ONE undo step, "none" clears <c>IsSet</c>, and a scenario save / load keeps it.
     /// 🔴 Red-proof: the thresholds written as drawn (not through <c>RunwayClaimKey</c>) ⇒ the east end first.
     /// </summary>
+    /// <summary>
+    /// ⭐ CE-6630 (found walking tutorial T19) — a HELICOPTER takes a home too (Return to base fits it and needs one), and the home can be a CARRIER'S DECK: with a CVN-65 frame
+    /// in the world the runways offered are the terrain's plus her flight deck's, and a home set on it is found again.
+    /// 🔴 Red-proofs (compile): <c>Applies</c> without the rotorcraft arm ⇒ the helicopter refused; <c>Runways</c> = the terrain's alone ⇒ one runway ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE6630_AHelicopter_TakesAHome_AndACarriersDeck_IsOffered()
+    {
+        var strip = new TerrainRunway("r", new Vector3(1200, 0, 0), Vector3.Zero, 45f);
+        using var w = World();
+        w.RegisterComponent<Fdp.Toolkit.Motion.HomeRunway>(); w.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(); w.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
+        w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(Map3DTests.BuiltIn());
+        var terrain = new TerrainWorld { Name = "t", BoundsMin = new Vector2(-9000), BoundsMax = new Vector2(9000), Runways = new[] { strip } };
+        w.SetSingletonManaged(terrain);
+        var helo = w.CreateEntity();
+        w.AddComponent(helo, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)TkbEntityTypes.Heli_UH60_DoorsOff });
+        Assert.True(HomeRunwayOps.Applies(w, helo));
+        Assert.Single(HomeRunwayOps.Runways(w, terrain));                       // no deck yet: the terrain's own
+        var ship = w.CreateEntity();
+        w.AddComponent(ship, new SimTransform { Position = new Vector3(3000, 500, 0), Rotation = Quaternion.Identity });
+        w.AddComponent(ship, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new Fdp.Core.FixedString32("cvn65-flight-deck") });
+        var runways = HomeRunwayOps.Runways(w, terrain);
+        Assert.Equal(2, runways.Count);
+        var deck = runways[1];
+        Assert.InRange(deck.A.Z, 19f, 20f);                                     // her flight deck, posed where she is
+        var home = HomeRunwayOps.Of(deck);
+        Assert.Same(deck, HomeRunwayOps.Find(terrain, in home, w));
+        Assert.Null(HomeRunwayOps.Find(terrain, in home));                      // the terrain alone does not have it
+    }
+
     [Fact]
     public void CE13144_TheHomeRunway_IsWrittenCanonical_NoneClearsIt_AndAReloadKeepsIt()
     {

@@ -581,7 +581,7 @@ namespace Fdp.Toolkit.NetworkSpawning.Tests
         }
 
         /// <summary>⭐ <c>CE-6629</c> (found walking tutorial T19) — "on the ground" over WATER is the water's surface, not its bed: a ship placed on the sea was born 25 m down on the
-        /// sea bed. Dry land is unchanged, and an explicit level / an offset keeps the level rule (a submarine below the bed is AboveLevel, untouched). And over a carrier's
+        /// sea bed. Dry land is unchanged, and an explicit level keeps the level rule; a height ABOVE level 0 (an aircraft placed airborne, a submarine below) is measured from what it rests on. And over a carrier's
         /// flight deck (a framed building afloat) it is ON her deck, 19.54 m.
         /// 🔴 Red-proofs (compile): the water ignored ⇒ −25; the frame loop skipped ⇒ 0 — each red.</summary>
         [Fact]
@@ -597,7 +597,7 @@ namespace Fdp.Toolkit.NetworkSpawning.Tests
               ]
             }
             """;
-            float Born(float x, SpawnHeight h, bool carrier = false)
+            float Born(float x, SpawnHeight h, bool carrier = false, float sentZ = -25f)
             {
                 var repo = CreateWorld();
                 repo.RegisterComponent<SimTransform>();
@@ -615,7 +615,7 @@ namespace Fdp.Toolkit.NetworkSpawning.Tests
                 RunSpawn(repo, system, new SpawnEntityCommand
                 {
                     NetworkId = 7002, TkbType = (Fdp.Core.TkbTypeId)(DefaultTkbType), OwnerNodeId = (Fdp.Core.NodeId)(LocalNodeId),
-                    InitialTransform = new SimTransform { Position = new System.Numerics.Vector3(x, 100f, -25f), Rotation = System.Numerics.Quaternion.Identity },
+                    InitialTransform = new SimTransform { Position = new System.Numerics.Vector3(x, 100f, sentZ), Rotation = System.Numerics.Quaternion.Identity },
                     SpawnHeight = h,
                 });
                 Assert.True(map.TryGetEntity(7002, out var e));
@@ -626,7 +626,8 @@ namespace Fdp.Toolkit.NetworkSpawning.Tests
             }
             Assert.Equal(0f,   Born(50f,  new SpawnHeight(SpawnHeightMode.OnLevel, 0)));      // over the sea: the surface
             Assert.Equal(-25f, Born(150f, new SpawnHeight(SpawnHeightMode.OnLevel, 0)));      // dry land: the ground, as before
-            Assert.Equal(-50f, Born(50f,  new SpawnHeight(SpawnHeightMode.AboveLevel, 0)));   // AboveLevel keeps the bed rule: the bed −25 + the sent −25 (a submarine below)
+            Assert.Equal(-25f, Born(50f,  new SpawnHeight(SpawnHeightMode.AboveLevel, 0)));   // a height ABOVE what it rests on: the water 0 + the sent −25 (a submarine 25 m down — not under the bed)
+            Assert.Equal(49.54f, Born(50f, new SpawnHeight(SpawnHeightMode.AboveLevel, 0), carrier: true, sentZ: 30f), 2);   // a helicopter placed airborne over her deck: 30 m above the DECK
             // ⭐ over her flight deck ⇒ ON her deck (an aircraft placed there was born on the sea bed under her and never boarded)
             Assert.Equal(19.54f, Born(50f, new SpawnHeight(SpawnHeightMode.OnLevel, 0), carrier: true), 2);
         }
