@@ -22,5 +22,5 @@ will judge until D3 lands.
 
 **Also yours, sent earlier:** B1 ③ — `OpenWaterSteer` / S-5 for deep hulls on the open-water route ([NOTE_Terrain_To_Backend_Sparse_Terrain_Seams](NOTE_Terrain_To_Backend_Sparse_Terrain_Seams.md)).
 
-**Acceptance:** on `sparse-land-mini` (its ford is 0.6 m deep at local (2.5 km, 6 km)), a truck able to ford 0.8 m crosses it when the bridge is blown; a man wades it; a
+**Acceptance:** on `sparse-land-mini` (its ford is 0.6 m deep at local ≈ (2 800, 6 000) — where the river crosses the ford road, input y 2 000), a truck able to ford 0.8 m crosses it when the bridge is blown; a man wades it; a
 vehicle limited to 0.5 m does not.
