@@ -116,7 +116,7 @@ namespace Hrot.SimHost.Tests
         /// is cut on out of it, so the turn for the proofing pass is made outside. 📐 <c>mf-clear-lane-and-cross</c>: the end inside Field D, the turn there left the swath.
         /// ✅ Red-proof: the outline ignored ⇒ the far end is the order's end + ExitMetres (inside a 100 m field).</summary>
         [Fact]
-        public void CE6603_TheLaneRunsOutPastTheFieldsKnownFarEdge()
+        public void CE6603_TheLaneRunsFromBeforeTheFieldsKnownNearEdge_ToPastItsFarEdge()
         {
             var repo = new StationWeaponBehaviorTests.World().Repo;
             if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>()) repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
@@ -130,6 +130,10 @@ namespace Hrot.SimHost.Tests
             });
             var p = new ClearLaneBehavior.ClearLaneParams { FieldNetId = 7302, Start = new Vector3(100f, 0f, 0f), End = new Vector3(150f, 0f, 0f) };
             Assert.Equal(100f + ClearLaneBehavior.ClearOfFieldMetres, ClearLaneBehavior.FarAlong(repo, in p), 2);   // ★ out to x 200 + 10, not 150 + 20
+            // ⭐ the order's start INSIDE the field (where the patrol struck): the mouth is before the field's near edge, so the tool is on before the first mine
+            var inside = new ClearLaneBehavior.ClearLaneParams { FieldNetId = 7302, Start = new Vector3(130f, 0f, 0f), End = new Vector3(160f, 0f, 0f) };
+            Assert.Equal(-30f - ClearLaneBehavior.MouthMarginMetres, ClearLaneBehavior.NearAlong(repo, in inside), 2);   // ★ x 97, not 130
+            Assert.Equal(-ClearLaneBehavior.MouthMarginMetres, ClearLaneBehavior.NearAlong(repo, in p), 2);                // a start ON the field's edge: 3 m before it
         }
 
         private static (StationWeaponBehaviorTests.World W, Entity[] Units) Commander(int n, int vehicles = 0)
