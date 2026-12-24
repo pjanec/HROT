@@ -34,7 +34,7 @@ public static class ShoreLinks
     public static List<JumpLinks.Link> For(TerrainWorld world)
     {
         var list = new List<JumpLinks.Link>();
-        var band = BandWater.ShoreBand.Of(world);
+        var band = ShoreBand.Of(world);
         if (band.Empty) return list;
         var water = TerrainWater.Of(world);
         float cell = TerrainWorldMesh.GroundCells(world).Cell;

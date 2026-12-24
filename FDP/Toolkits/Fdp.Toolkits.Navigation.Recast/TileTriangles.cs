@@ -211,37 +211,7 @@ public sealed class WaterTileTriangles : ITileTriangles
             }
     }
 
-    /// <summary>⭐ CE-5071 — whether a solid standing out of the water (its foot below the level, its top above it) overlaps the cell [ax, bx] × [ay, by] — a footprint
-    /// corner in the cell, a cell corner in the footprint, or an edge crossing it (a 1.4 m pier is narrower than the 2 m cell: a centre test would miss it).</summary>
+    /// <summary>⭐ CE-5071 — forwarded: the ONE rule lives with the water's cells (<see cref="Fdp.Toolkit.Terrain.WaterCells.UnderSolid"/>, CE-3844).</summary>
     internal static bool UnderSolid(List<Fdp.Toolkit.Terrain.TerrainPrism> solids, float ax, float ay, float bx, float by, float level)
-    {
-        foreach (var pr in solids)
-        {
-            if (pr.TopZ <= level || pr.BaseZ >= level || pr.Max.X < ax || pr.Min.X > bx || pr.Max.Y < ay || pr.Min.Y > by) continue;
-            var fp = pr.Footprint;
-            foreach (var v in fp) if (v.X >= ax && v.X <= bx && v.Y >= ay && v.Y <= by) return true;
-            if (Inside(fp, new Vector2(ax, ay)) || Inside(fp, new Vector2(bx, ay)) || Inside(fp, new Vector2(bx, by)) || Inside(fp, new Vector2(ax, by))) return true;
-            for (int i = 0; i < fp.Length; i++)
-            {
-                var a = fp[i]; var b = fp[(i + 1) % fp.Length];
-                if (Cross(a, b, new Vector2(ax, ay), new Vector2(bx, ay)) || Cross(a, b, new Vector2(bx, ay), new Vector2(bx, by))
-                    || Cross(a, b, new Vector2(bx, by), new Vector2(ax, by)) || Cross(a, b, new Vector2(ax, by), new Vector2(ax, ay))) return true;
-            }
-        }
-        return false;
-
-        static bool Inside(Vector2[] ring, Vector2 p)
-        {
-            bool inside = false;
-            for (int i = 0, j = ring.Length - 1; i < ring.Length; j = i++)
-                if ((ring[i].Y > p.Y) != (ring[j].Y > p.Y) && p.X < (ring[j].X - ring[i].X) * (p.Y - ring[i].Y) / (ring[j].Y - ring[i].Y) + ring[i].X) inside = !inside;
-            return inside;
-        }
-        static bool Cross(Vector2 a, Vector2 b, Vector2 c, Vector2 d)
-        {
-            static float K(Vector2 u, Vector2 v) => u.X * v.Y - u.Y * v.X;
-            float d1 = K(b - a, c - a), d2 = K(b - a, d - a), d3 = K(d - c, a - c), d4 = K(d - c, b - c);
-            return (d1 > 0) != (d2 > 0) && (d3 > 0) != (d4 > 0);
-        }
-    }
+        => Fdp.Toolkit.Terrain.WaterCells.UnderSolid(solids, ax, ay, bx, by, level);
 }

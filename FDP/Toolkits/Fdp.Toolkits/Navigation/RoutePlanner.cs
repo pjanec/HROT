@@ -39,6 +39,9 @@ namespace Fdp.Toolkit.Navigation
         /// </summary>
         public Fdp.Toolkit.World.IWorldQuery? World { get; set; }
 
+        /// <summary>⭐ CE-3845 (VW-13) — the terrain whose water the road graph's segments cross (<see cref="RoadWater"/>); null = no water rule on the roads.</summary>
+        public Fdp.Toolkit.Terrain.TerrainWorld? Terrain { get; set; }
+
         /// <summary>The farthest a route leaves or joins the road network (m).</summary>
         public const float MaxAccessMeters = 500f;
 
@@ -113,7 +116,11 @@ namespace Fdp.Toolkit.Navigation
             {
                 entry = RoadGraphRouter.NearestAccess(roads, Xy(q.Start), forceRoad || navmesh == null ? float.MaxValue : MaxAccessMeters);
                 exit = RoadGraphRouter.NearestAccess(roads, Xy(q.End), forceRoad || navmesh == null ? float.MaxValue : MaxAccessMeters);
-                roadOk = entry.IsValid && exit.IsValid && _router.Route(roads, entry, exit, out roadMetres, doors?.UnderFireSight, NavLayerSelection.SidePlus1Of(q.LayerMask));   // ⭐ CE-2468 K12 — road legs priced too
+                // ⭐⭐ CE-3845 (VW-13, V-6) — a VEHICLE's road route never runs through water its band and order do not open (a person's road legs: no water rule — he walks the navmesh's own water)
+                bool vehicle = (q.LayerMask & (uint)NavLayerMask.Vehicle) != 0 && !NavLayerSelection.IsPerson(q.LayerMask) && q.LayerMask != 0xFFFFFFFFu;
+                var water = vehicle && Terrain != null ? RoadWater.For(roads, Terrain) : null;
+                roadOk = entry.IsValid && exit.IsValid && _router.Route(roads, entry, exit, out roadMetres, doors?.UnderFireSight, NavLayerSelection.SidePlus1Of(q.LayerMask),
+                                                                        water, NavLayerSelection.BandOf(q.LayerMask), NavLayerSelection.MaySwim(q.LayerMask));   // ⭐ CE-2468 K12 — road legs priced too
             }
 
             // ── A move shorter than half a metre: the two points as asked, on any map ───────────────────────
