@@ -77,7 +77,7 @@ namespace Fdp.Toolkit.Navigation.Executors
             intent.MaxReplans       = p.MaxReplans;
             intent.RouteHandle      = p.RouteHandle;
             intent.LayerMask        = (p.LayerMask & ~NavLayerSelection.WaterModifier) != 0 ? p.LayerMask & ~NavLayerSelection.WaterModifier : OwnProfileMask(world, entity);   // CE-3026 — the vehicle side plans on what the Brain asked for
-            intent.MaySwim          = MaySwimOf(world, in p);   // ⭐⭐ CE-3824 (R3) — the ONE permission, on the replicated intent (the modifier bit is not kept on the mask: one source)
+            intent.MaySwim          = MaySwimOf(world, entity, in p);   // ⭐⭐ CE-3824 (R3) — the ONE permission, on the replicated intent (the modifier bit is not kept on the mask: one source)
             //   ⭐ CE-3733 — none asked ⇒ the man's OWN authored profile (NavAgentProfile, e.g. a scenario opening the climb): it lives where the scenario lives (the brain) and is not
             //   replicated, so on a split cluster the planner (SimHost) never saw it — 📐 lt-trench-climb-out: FailedUnreachable at 2.5 s. On the intent it travels to whoever plans.
             intent.BackendForce     = indoors || landing || dropping ? (byte)0 : p.BackendForce;
@@ -101,11 +101,13 @@ namespace Fdp.Toolkit.Navigation.Executors
         /// <summary>⭐ CE-3824 — how far (m, vertically) a goal may lie from a craft's floor and still be ON it (a 2-D order's goal is at 0: the frame's box decides then).</summary>
         private const float DeckGoalToleranceM = 1.5f;
 
-        public static byte MaySwimOf(EntityRepository world, in MoveToParams p)
+        public static byte MaySwimOf(EntityRepository world, Entity entity, in MoveToParams p)
         {
             if (NavLayerSelection.MaySwim(p.LayerMask)) return 1;
             if (!world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() || world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is not { } terrain) return 0;
             if (!Fdp.Toolkit.Terrain.TerrainWater.Of(terrain).Contains(new System.Numerics.Vector2(p.Destination.X, p.Destination.Y))) return 0;
+            // ⭐⭐ CE-3848 (📄 docs/designs/naval/DESIGN_Vehicles_In_Water.md VW-5 ③) — a goal IN the water opens it for PEOPLE and FLOATERS only: a truck's mis-placed goal never opens a ford
+            if (Fdp.Toolkit.Motion.Locomotions.IsVehicle(world, entity) && Fdp.Toolkit.Motion.Locomotions.Of(world, entity) != Fdp.Toolkit.Tkb.Domain.LocomotionClass.Amphibious) return 0;
             // ⛔ a goal on a DECK over the water is not in the water (a stand spot aboard, a place behind a craft's seats)
             return Fdp.Toolkit.Terrain.DoorStates.Of(world)?.Frames is { Count: > 0 } decks
                    && Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(decks, p.Destination, DeckGoalToleranceM) >= 0 ? (byte)0 : (byte)1;
