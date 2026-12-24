@@ -90,6 +90,9 @@ namespace Hrot.Common.EntityCreation
         /// </summary>
         public Hrot.Map.Common.Services.StaticObstacleBakeSystem ObstacleBakeSystem { get; }
 
+        /// <summary>⭐ CE-3829 (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R5) — the hull carve: beside the obstacle bake on every host, by construction.</summary>
+        public Hrot.Map.Common.Services.HullCarveSystem HullCarveSystem { get; } = new();
+
         /// <summary>
         /// ⭐ <c>CE-8013</c> ② (SV-6) — holds a stochastic unit's split children Constructing until the handover. ⛔ Not optional — the pack
         /// registered the per-entity rule that WAITS for it (unbounded), so a host that does not schedule it leaves every split child held
@@ -352,6 +355,7 @@ namespace Hrot.Common.EntityCreation
             kernel.RegisterGlobalSystem(FinalizationSystem);   // PostSimulation
             kernel.RegisterGlobalSystem(PromotionSystem);      // BeforeSync — [UpdateAfter(GhostCreationSystem)] orders it
             kernel.RegisterGlobalSystem(ObstacleBakeSystem);   // CE-3136 P-7a — static obstacles become terrain
+            kernel.RegisterGlobalSystem(HullCarveSystem);      // ⭐ CE-3829 (Swimmers R5) — slow vessels cut from the infantry mesh, on every node (its own sim-time loop)
             kernel.RegisterGlobalSystem(HeldChildParticipant); // CE-8013 ② — a split's children held until the handover
             kernel.RegisterGlobalSystem(SeatPresetSystem);     // WS-4 (W-I) — a host's seat presets board their seats
             kernel.RegisterGlobalSystem(SpawnLevelSystem);     // CE-3271 (Q94 D) — the birth level, where the position is owned
@@ -361,7 +365,7 @@ namespace Hrot.Common.EntityCreation
 
             var missing = Unserviceable(new object[]
             {
-                SpawnSystem, RequestSystem, FinalizationSystem, PromotionSystem, ObstacleBakeSystem, SeatPresetSystem, SpawnLevelSystem,
+                SpawnSystem, RequestSystem, FinalizationSystem, PromotionSystem, ObstacleBakeSystem, HullCarveSystem, SeatPresetSystem, SpawnLevelSystem,
                 MacroExpansionSystem, HeldChildParticipant, RoundIdentitySystem, PartCleanupSystem,
             }.Concat(NetworkSystems));
             if (missing.Length > 0)
