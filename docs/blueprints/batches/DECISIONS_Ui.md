@@ -135,3 +135,5 @@ alone fixes nothing.
 **State:** SKIPPED — needs decision. Nothing built. `tut-13-bridging`'s realism row R1 stays red on it (correctly).
 
 **DECIDED `2026-12-24` (user, via coordinator: *"approve the cutting the ground at water's edge. backend is busy, drone lane seems idle, it could take it."*): option A — R-4438. ⭐ Built by the DRONE lane ([handoff](HANDOFF_Coordinator_To_Drone_Bank_Cut.md)), not ui; T13's R1 stays red until drone's note says re-run it.**
+
+**⛔ RETRACTED `2026-12-24` (ui) — the claim table's "basic-desert `cellsize 10`" was WRONG.** I read `assets/terrain/basic-desert/basic-desert.height.asc` (the 10 m SOURCE grid); the ground mesh is built from the imported `.heights` grid, which is **1.0 m** (drone measured its `HRTH` header: 601 × 601 posts — [NOTE](NOTE_Drone_To_Coordinator_And_Ui_CE6614_T13_Premise.md)). ⇒ the half-cell error is ≤ 0.5 m, and the T13 leader 1.9 m inside the water stands on a cell that was ALREADY dropped. The cut (R-4438, built by drone `848e94b2f9`) is still right for its own reason; ⛔ it is not the cause of R1. ui re-probes R1 (what is he standing on, may his move wade) — row CE-6614.
