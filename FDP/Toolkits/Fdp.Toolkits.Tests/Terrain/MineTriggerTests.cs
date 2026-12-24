@@ -443,6 +443,26 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-6603</c> (behaviors, cross-lane) — a clearer that turns BACK inside the field (its proofing pass) and leaves by its mouth still records ONE lane,
+        /// from the entry to the FARTHEST point it reached. 📐 <c>mf-clear-lane-and-cross</c>: the lane's end lay inside the field, the clearer turned there ⇒ entry ≈ exit ⇒
+        /// no lane. 🔴 Red-proof: the last point as the exit ⇒ no lane.
+        /// </summary>
+        [Fact]
+        public void CE6603_AClearerTurningBackInsideTheField_RecordsTheLaneToItsFarthestPoint()
+        {
+            using var t = new MineTriggerTests();
+            var field = t.Field(MineType.AntiPersonnel, spacing: 1.5f);
+            var clearer = t.Clearer(MineClearingTool.Plough, new Vector2(-30f, 0f));
+            for (int i = 0; i <= 50; i++) { t.MoveTo(clearer, -30f + i * 0.5f, 0f); t.Frame(); }   // in to x = -5 (the field is -20 … 20)
+            for (int i = 1; i <= 50; i++) { t.MoveTo(clearer, -5f - i * 0.5f, 0f); t.Frame(); }    // back out by the mouth
+            for (int i = 0; i < 5; i++) t.Frame();
+            var lane = Assert.Single(t._lanes);
+            Assert.Equal(field, lane.Field);
+            Assert.InRange(lane.Ax, -20.5f, -19f);   // the entry
+            Assert.InRange(lane.Bx, -5.5f, -4.5f);   // ★ the farthest point, not the way back out
+        }
+
+        /// <summary>
         /// ⭐ MF-9, MR-17 — a LINE CHARGE, on its activation EDGE: bursts of munition 6053 every ~8 m from the vehicle toward <c>LineTo</c>, every mine within WidthM / 2 of the line cleared (no survival roll), one lane for the
         /// field; staying active fires nothing more. 🔴 Red-proof: fire every frame while active ⇒ the second frame bursts again ⇒ red; a survival roll ⇒ a mine in the strip is left.
         /// </summary>

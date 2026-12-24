@@ -71,6 +71,19 @@ public class BindingTests
         Assert.Equal((byte)0xFF, elem.GetBoxed());
     }
 
+    /// <summary>⭐ CE-3833 (HROT) — a fixed buffer is set WHOLE from its bytes (a scripted scenario sets a part-damage table this way); a wrong length is refused.</summary>
+    [Fact]
+    public unsafe void FixedBufferBinding_SetWhole_FromItsBytes_AWrongLengthIsRefused()
+    {
+        var ops = RuntimeTypeOpsFactory.Get(typeof(FixedBufStruct));
+        using var buffer = new NativeStructEditBuffer(typeof(FixedBufStruct), new FixedBufStruct(), ops);
+        var binding = new FixedBufferBinding(buffer, 0, typeof(byte), sizeof(byte), 8);
+        binding.SetBoxed(new byte[] { 0, 0, 0, 0, 0, 120, 0, 7 });
+        Assert.Equal((byte)120, binding.GetElementBinding(5).GetBoxed());
+        Assert.Equal((byte)7, binding.GetElementBinding(7).GetBoxed());
+        Assert.Throws<NotSupportedException>(() => binding.SetBoxed(new byte[3]));
+    }
+
     // ── InlineArrayBinding ────────────────────────────────────────────────────
 
     [Fact]
