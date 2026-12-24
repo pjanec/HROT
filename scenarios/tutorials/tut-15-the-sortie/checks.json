@@ -1,6 +1,7 @@
 {
-  "$doc": "T15 provisional: the sortie chain built in the UI (no closure yet).",
-  "runFor": 500,
+  "$doc": "T15 The sortie (CE-13186, PLAN_Tutorials R5) - the walk's answer key. R-3130: realism rows strict; outcome rows are bands.",
+  "runFor": 900,
+  "golden": false,
   "anchors": {
     "lifted": {
       "on": "field",
@@ -8,11 +9,18 @@
       "path": "RunwayLog.LiftOffs",
       "op": ">=",
       "value": 1
+    },
+    "closed": {
+      "on": "field",
+      "who": "BoxTruck 1",
+      "path": "SimTransform.Position.1",
+      "op": "<=",
+      "value": 1123
     }
   },
   "expect": [
     {
-      "name": "F the platoon's request launches the A-10",
+      "name": "F1 the battery's fire on the platoon brings the HQ's sortie: the A-10 lifts off",
       "on": "field",
       "who": "A-10",
       "path": "RunwayLog.LiftOffs",
@@ -21,7 +29,7 @@
       "before": 300
     },
     {
-      "name": "F it bombs near the battery",
+      "name": "F2 it bombs the battery",
       "on": "blast",
       "by": "A-10",
       "where": {
@@ -35,19 +43,84 @@
         ]
       },
       "after": "lifted",
-      "before": 480
+      "before": 600
     },
     {
-      "name": "F it comes home to runway 1",
+      "name": "F3 the truck closes runway 1 mid-mission",
+      "on": "field",
+      "who": "BoxTruck 1",
+      "path": "SimTransform.Position.1",
+      "op": "<=",
+      "value": 1123,
+      "after": "lifted",
+      "before": 400
+    },
+    {
+      "name": "R1 never down on runway 1 with the truck on it",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "FlightState.Airborne",
+        "op": "==",
+        "value": 0,
+        "also": [
+          {
+            "path": "SimTransform.Position.0",
+            "op": ">=",
+            "value": 2395
+          },
+          {
+            "path": "SimTransform.Position.0",
+            "op": "<=",
+            "value": 4405
+          },
+          {
+            "path": "SimTransform.Position.1",
+            "op": ">=",
+            "value": 1077
+          },
+          {
+            "path": "SimTransform.Position.1",
+            "op": "<=",
+            "value": 1123
+          }
+        ]
+      },
+      "after": "closed"
+    },
+    {
+      "name": "F4 it diverts: a touchdown on runway 2",
       "on": "field",
       "who": "A-10",
       "path": "RunwayLog.Touchdowns",
       "op": ">=",
       "value": 1,
-      "after": "lifted"
+      "also": [
+        {
+          "path": "RunwayLog.TouchdownPoint.0",
+          "op": ">",
+          "value": 4650
+        },
+        {
+          "path": "RunwayLog.TouchdownPoint.1",
+          "op": ">",
+          "value": 2250
+        }
+      ],
+      "after": "closed"
     },
     {
-      "name": "R the A-10 is never lost",
+      "name": "R2 the spotter holds his fire: he stays Neutral",
+      "never": {
+        "on": "field",
+        "who": "Spotter",
+        "path": "EntityInfo.ForceId",
+        "op": "==",
+        "value": "Hostile"
+      }
+    },
+    {
+      "name": "R3 the A-10 is never lost",
       "never": {
         "on": "field",
         "who": "A-10",
