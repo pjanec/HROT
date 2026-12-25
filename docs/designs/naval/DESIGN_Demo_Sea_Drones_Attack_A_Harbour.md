@@ -162,6 +162,15 @@ release by the aircraft's place on its run and lets go of vehicles and men that 
 - **A sunk boat:** the waiting ones go on after their *give up*, so the show never hangs.
 - **A new group cannot have tasks in the scenario file:** it does not exist until launch. What it should do must travel in the launch order, as it does.
 
+#### 3b-1. AS BUILT — CE-19029, CE-19030 *(acro, `2026-12-25`)*
+
+| | built | why |
+|---|---|---|
+| the boats' orders | `MoveToLocation` is offered to every surface platform, `FireAtTarget` and `DetonateCharge` to the crewless ones (class `Usv`) | 📐 all three already ran on a boat; a charge in a boat's hold is found as a man's vest is. ▶ `usv-orders` |
+| "hold until another has finished" | the task `Idle` with a *then* = "that unit's task N finished" and a *give up after* | nothing new in the engine. ▶ `usv-plans-wait` |
+| the ram boat waits for | the missile boat's task 3, as planned; in `usv-plans-wait` simply the task before it | — |
+| ⚠ the finale | the guns of §5 sink the ram boat about 100 m short of the ship, at any speed it has | open: the user decides. F4 is red until then |
+
 ## 4. The pictures
 
 ```mermaid

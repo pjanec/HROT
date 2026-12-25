@@ -727,7 +727,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>
         /// Exposes the MoveToLocation BTree structure for Fbt.SourceGen static analysis.
         /// </summary>
-        [Behavior(BehaviorNames.MoveToLocation, Classes = new[] { "Infantry", "SecurityForce", "Civilian", "LandPlatform", "AirPlatform" } /* CE-6558 */, Params = typeof(global::Hrot.Map.Definitions.Behavior.MoveToLocationParamsJsonDto), Categories = BehaviorCategory.AllMilitary | BehaviorCategory.Civilian, Description = "Moves to a location.")]   // ⭐ CE-2134
+        [Behavior(BehaviorNames.MoveToLocation, Classes = new[] { "Infantry", "SecurityForce", "Civilian", "LandPlatform", "AirPlatform", "SurfacePlatform" } /* CE-6558, CE-19029 */, Params = typeof(global::Hrot.Map.Definitions.Behavior.MoveToLocationParamsJsonDto), Categories = BehaviorCategory.AllMilitary | BehaviorCategory.Civilian, Description = "Moves to a location.")]   // ⭐ CE-2134
         [BTreeDefinition("MoveToLocation", Curated = true, Group = "Library/Movement", ParamsType = typeof(MoveToLocationParams))]
         public static BTreeBuilder<MoveToBlackboard, BTreeContext> BuildMoveToLocationTree()
         {
@@ -776,7 +776,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>
         /// Exposes the FireAtTarget BTree structure for Fbt.SourceGen static analysis.
         /// </summary>
-        [Behavior(BehaviorNames.FireAtTarget, Classes = new[] { "Infantry", "SecurityForce", "Armor", "WheeledUtility", "SelfPropelledArtillery", "AirDefenceVehicle", "Helicopter" } /* CE-6558 */, Params = typeof(global::Hrot.Map.Definitions.Behavior.FireAtTargetParamsJsonDto), Categories = BehaviorCategory.AllMilitary, Description = "Fires at a chosen target.")]   // ⭐ CE-2134
+        [Behavior(BehaviorNames.FireAtTarget, Classes = new[] { "Infantry", "SecurityForce", "Armor", "WheeledUtility", "SelfPropelledArtillery", "AirDefenceVehicle", "Helicopter", "Usv" } /* CE-6558, CE-19029 */, Params = typeof(global::Hrot.Map.Definitions.Behavior.FireAtTargetParamsJsonDto), Categories = BehaviorCategory.AllMilitary, Description = "Fires at a chosen target.")]   // ⭐ CE-2134
         [BTreeDefinition("FireAtTarget", Curated = true, Group = "Library/Combat", ParamsType = typeof(FireAtTargetParams))]
         public static BTreeBuilder<FireAtTargetBlackboard, BTreeContext> BuildFireAtTargetTree()
         {

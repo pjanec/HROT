@@ -1,0 +1,680 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "coast",
+  "description": "What: The show. A patrol ship lies at the quay with two guns, a radar truck and four sentries beside her. Three crewless boats come in, each on its own plan, waiting for one another. The drone boat stops 450 m out and lets four FPVs out through its hatch, two for the west of the apron and two for the east; the missile boat runs in and fires two missiles; the explosive boat runs to the ship's side and is set off; the first two turn away. Judge: (F1) four FPVs come out; (F2) the drone boat stood still for it; (F3-F5) every attack order is GIVEN; (F6-F7) the first two boats turn away. NOT judged, on purpose (the user, 2026-12-25): what the drones, the missiles and the burst hit, and the ship's fate. In the demo the V7 carries surface missiles; the real one's are for aircraft. CE-19030."
+ },
+ "entities": {
+  "ce190310-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     1480,
+     150,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 161
+   },
+   "EntityInfo": {
+    "Name": "Drone Boat",
+    "ForceId": "Friend"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "ce190310-0000-4000-8000-000000a00100",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "arrivalRadius": 15,
+        "target": [
+         1480,
+         370,
+         0
+        ]
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      },
+      {
+       "taskId": "ce190310-0000-4000-8000-000000a00101",
+       "executingEngine": "",
+       "behaviorName": "DroneLaunchSwarm",
+       "behaviorParams": {
+        "Position": [
+         1470,
+         830,
+         0
+        ],
+        "SearchRadius": 25
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        },
+        {
+         "type": "GiveUp",
+         "params": {
+          "$type": "PropertyMatch",
+          "ComponentType": "MissionPlanQueue",
+          "PropertyPath": "TaskElapsedSeconds.Seconds",
+          "Operator": "Equals",
+          "Predicate": {
+           "$type": "Numeric",
+           "MinValue": 40,
+           "MaxValue": 1.7976931348623157e+308
+          }
+         }
+        }
+       ]
+      },
+      {
+       "taskId": "ce190310-0000-4000-8000-000000a00102",
+       "executingEngine": "",
+       "behaviorName": "DroneLaunchSwarm",
+       "behaviorParams": {
+        "Position": [
+         1580,
+         830,
+         0
+        ],
+        "SearchRadius": 25
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        },
+        {
+         "type": "GiveUp",
+         "params": {
+          "$type": "PropertyMatch",
+          "ComponentType": "MissionPlanQueue",
+          "PropertyPath": "TaskElapsedSeconds.Seconds",
+          "Operator": "Equals",
+          "Predicate": {
+           "$type": "Numeric",
+           "MinValue": 40,
+           "MaxValue": 1.7976931348623157e+308
+          }
+         }
+        }
+       ]
+      },
+      {
+       "taskId": "ce190310-0000-4000-8000-000000a00103",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "arrivalRadius": 15,
+        "target": [
+         1200,
+         150,
+         0
+        ]
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  },
+  "ce190310-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     1600,
+     100,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 162
+   },
+   "EntityInfo": {
+    "Name": "Missile Boat",
+    "ForceId": "Friend"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "ce190310-0000-4000-8000-000000a00200",
+       "executingEngine": "",
+       "behaviorName": "Idle",
+       "behaviorParams": {},
+       "triggers": [
+        {
+         "type": "Then",
+         "params": {
+          "$type": "TaskFinished",
+          "Unit": {
+           "NetworkId": 0,
+           "Ref": "ce190310-0000-4000-8000-000000000001"
+          },
+          "Task": 3
+         }
+        },
+        {
+         "type": "GiveUp",
+         "params": {
+          "$type": "PropertyMatch",
+          "ComponentType": "MissionPlanQueue",
+          "PropertyPath": "TaskElapsedSeconds.Seconds",
+          "Operator": "Equals",
+          "Predicate": {
+           "$type": "Numeric",
+           "MinValue": 90,
+           "MaxValue": 1.7976931348623157e+308
+          }
+         }
+        }
+       ]
+      },
+      {
+       "taskId": "ce190310-0000-4000-8000-000000a00201",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "arrivalRadius": 15,
+        "target": [
+         1580,
+         415,
+         0
+        ]
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      },
+      {
+       "taskId": "ce190310-0000-4000-8000-000000a00202",
+       "executingEngine": "",
+       "behaviorName": "FireAtTarget",
+       "behaviorParams": {
+        "targetNetworkId": "ce190310-0000-4000-8000-00000000000a",
+        "maxRounds": 2,
+        "cooldownSeconds": 2
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        },
+        {
+         "type": "GiveUp",
+         "params": {
+          "$type": "PropertyMatch",
+          "ComponentType": "MissionPlanQueue",
+          "PropertyPath": "TaskElapsedSeconds.Seconds",
+          "Operator": "Equals",
+          "Predicate": {
+           "$type": "Numeric",
+           "MinValue": 40,
+           "MaxValue": 1.7976931348623157e+308
+          }
+         }
+        }
+       ]
+      },
+      {
+       "taskId": "ce190310-0000-4000-8000-000000a00203",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "arrivalRadius": 15,
+        "target": [
+         1800,
+         150,
+         0
+        ]
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  },
+  "ce190310-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     1540,
+     60,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 144
+   },
+   "EntityInfo": {
+    "Name": "Ram Boat",
+    "ForceId": "Friend"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "ce190310-0000-4000-8000-000000a00300",
+       "executingEngine": "",
+       "behaviorName": "Idle",
+       "behaviorParams": {},
+       "triggers": [
+        {
+         "type": "Then",
+         "params": {
+          "$type": "TaskFinished",
+          "Unit": {
+           "NetworkId": 0,
+           "Ref": "ce190310-0000-4000-8000-000000000002"
+          },
+          "Task": 3
+         }
+        },
+        {
+         "type": "GiveUp",
+         "params": {
+          "$type": "PropertyMatch",
+          "ComponentType": "MissionPlanQueue",
+          "PropertyPath": "TaskElapsedSeconds.Seconds",
+          "Operator": "Equals",
+          "Predicate": {
+           "$type": "Numeric",
+           "MinValue": 150,
+           "MaxValue": 1.7976931348623157e+308
+          }
+         }
+        }
+       ]
+      },
+      {
+       "taskId": "ce190310-0000-4000-8000-000000a00301",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "arrivalRadius": 4,
+        "target": [
+         1535,
+         803,
+         0
+        ],
+        "speed": 20
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        },
+        {
+         "type": "GiveUp",
+         "params": {
+          "$type": "PropertyMatch",
+          "ComponentType": "MissionPlanQueue",
+          "PropertyPath": "TaskElapsedSeconds.Seconds",
+          "Operator": "Equals",
+          "Predicate": {
+           "$type": "Numeric",
+           "MinValue": 90,
+           "MaxValue": 1.7976931348623157e+308
+          }
+         }
+        }
+       ]
+      },
+      {
+       "taskId": "ce190310-0000-4000-8000-000000a00302",
+       "executingEngine": "",
+       "behaviorName": "DetonateCharge",
+       "behaviorParams": {
+        "Seconds": 0
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  },
+  "ce190310-0000-4000-8000-00000000000a": {
+   "SimTransform": {
+    "Position": [
+     1525,
+     813,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 132
+   },
+   "EntityInfo": {
+    "Name": "Patrol Ship",
+    "ForceId": "Hostile"
+   }
+  },
+  "ce190310-0000-4000-8000-00000000000b": {
+   "SimTransform": {
+    "Position": [
+     1470,
+     828,
+     3
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 615
+   },
+   "EntityInfo": {
+    "Name": "West Gun",
+    "ForceId": "Hostile"
+   },
+   "WeaponSystemState": {
+    "Deploy": "Stowed",
+    "Until": 0
+   }
+  },
+  "ce190310-0000-4000-8000-00000000000c": {
+   "SimTransform": {
+    "Position": [
+     1580,
+     828,
+     3
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 600
+   },
+   "EntityInfo": {
+    "Name": "East Gun",
+    "ForceId": "Hostile"
+   },
+   "WeaponSystemState": {
+    "Deploy": "Stowed",
+    "Until": 0
+   }
+  },
+  "ce190310-0000-4000-8000-00000000000d": {
+   "SimTransform": {
+    "Position": [
+     1470,
+     831,
+     3
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "West Gunner",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "ce190310-0000-4000-8000-000000a00d00",
+       "executingEngine": "",
+       "behaviorName": "SetUpWeapon",
+       "behaviorParams": {
+        "weapon": "ce190310-0000-4000-8000-00000000000b"
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      },
+      {
+       "taskId": "ce190310-0000-4000-8000-000000a00d01",
+       "executingEngine": "",
+       "behaviorName": "WeaponSystemHold",
+       "behaviorParams": {},
+       "triggers": []
+      }
+     ]
+    }
+   }
+  },
+  "ce190310-0000-4000-8000-00000000000e": {
+   "SimTransform": {
+    "Position": [
+     1580,
+     831,
+     3
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "East Gunner",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "ce190310-0000-4000-8000-000000a00e00",
+       "executingEngine": "",
+       "behaviorName": "SetUpWeapon",
+       "behaviorParams": {
+        "weapon": "ce190310-0000-4000-8000-00000000000c"
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      },
+      {
+       "taskId": "ce190310-0000-4000-8000-000000a00e01",
+       "executingEngine": "",
+       "behaviorName": "WeaponSystemHold",
+       "behaviorParams": {},
+       "triggers": []
+      }
+     ]
+    }
+   }
+  },
+  "ce190310-0000-4000-8000-00000000000f": {
+   "SimTransform": {
+    "Position": [
+     1500,
+     850,
+     3
+    ],
+    "Rotation": [
+     0,
+     0,
+     1.0,
+     0.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 138
+   },
+   "EntityInfo": {
+    "Name": "Radar Truck",
+    "ForceId": "Hostile"
+   }
+  },
+  "ce190310-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     1490,
+     840,
+     3
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Sentry 1",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "ce190310-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     1512,
+     840,
+     3
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Sentry 2",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "ce190310-0000-4000-8000-000000000012": {
+   "SimTransform": {
+    "Position": [
+     1534,
+     840,
+     3
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Sentry 3",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "ce190310-0000-4000-8000-000000000013": {
+   "SimTransform": {
+    "Position": [
+     1556,
+     840,
+     3
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Sentry 4",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  }
+ }
+}
