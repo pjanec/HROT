@@ -10,7 +10,9 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
-🔨 **IN PROGRESS `2026-12-24`** — [HANDOFF T15](HANDOFF_Coordinator_To_Ui_Tutorial_T15_The_Sortie.md) CE-13186: models green (`af-hq-sortie` 13/13, `af-divert` 3/3); walked in the UI (runways, the A-10 on the pad under the HQ, platoon, battery, spotter, the truck that closes runway 1); the spotter needed *Brain ▸ ROE Hold fire / Stay on task* (his SOP returned fire and revealed him); a plane on the B-end pad never departs → [NOTE → aero](NOTE_Ui_To_Aero_Plane_On_The_Far_Pad_Never_Departs.md), walk parks on the A-end pad. Key `tut-15-the-sortie` (7 rows) running.
+🔨 **IN PROGRESS `2026-12-25`** — T20 The checkpoint (CE-13188, batch 3 row 1): models green (`cp-routine-car` · `cp-ram-barrier` · `cp-vbied` · `cp-compliant-bomber`); walked so far: route, squad + Checkpoint task, routine car + driver (InertSop); gaps FIXED CE-6631 (InertSop offered, `f43a326b2b`) + CE-6632 (a drawn route born named, `573398ed02`); the routine-car key re-running; [NOTE → behaviors](NOTE_Ui_To_Behaviors_Slow_Car_Read_As_Threat.md) (a slow car read as a threat; the car's own order resumes after the signal-stop). Next: the car bomb, then T21.
+
+✅ **DONE `2026-12-25`** — T15 The sortie (CE-13186): key `tut-15-the-sortie` 4/4 (`4bfd8c1d9c`); the divert takes ⏸ on [NOTE → backend](NOTE_Ui_To_Backend_Truck_Move_Blocked_In_Verify.md) + [NOTE → aero](NOTE_Ui_To_Aero_Go_Arounds_Reset_The_Divert_Clock.md) + [NOTE → aero](NOTE_Ui_To_Aero_Plane_On_The_Far_Pad_Never_Departs.md). Re-runs at `079e332d26`: T12 5/5 ✅, M1 2/4, T9 5/6 (unchanged). Aero's §10 ask authored (`nv-carrier-heli-return-she-moved-back`) — [reply](NOTE_Ui_To_Aero_Moved_Back_Variant_Cannot_Come_Back.md): she cannot come back.
 
 ⏳ **QUEUE, in order** (user `2026-12-24`: *"hrot added new handoff, add it to your plan, work autonomously overnight"*):
 1. T15 (above) → 2. re-run M1 (CE-6595) · T9 (CE-13017) · T12 (CE-6603) →
