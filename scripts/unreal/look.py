@@ -86,6 +86,7 @@ def main():
     ap.add_argument("--placeholders", action="store_true", help="ignore the project's real assets (pass 1/2 look)")
     ap.add_argument("--min-free-gb", type=float, default=3.0, help="stop the editor when free memory falls below this")
     ap.add_argument("--width", type=int, default=1920); ap.add_argument("--height", type=int, default=1080)
+    ap.add_argument("--sea-bed-level", type=float, default=None, help="b17: the level (m) of a sea drawn as a water SHEET: the ground under it is a wet bed, wet only below that height, no grass there (sparse-sea-mini: 0)")
     ap.add_argument("--water-args", default="", help="b17: passed to hrot_water_mesh.py (a 20 km sea: '--fine=x0,y0,x1,y1 --far-cell 20')")
     ap.add_argument("--terrain", help="HROT's imported terrain folder (its world.geojson): its OSM bridge decks are built (hrot_bridge_mesh.py) and laid")
     a = ap.parse_args()
@@ -119,6 +120,7 @@ def main():
            "grass": fwd(os.path.join(folder, f"{name}.grass.bin")), "ferns": fwd(os.path.join(folder, f"{name}.ferns.bin")),
            "loneTrees": fwd(os.path.join(folder, f"{name}.lonetrees.bin")), "shrubs": fwd(os.path.join(folder, f"{name}.shrubs.bin")),
            "tallGrass": fwd(os.path.join(folder, f"{name}.tallgrass.bin"))}
+    if a.sea_bed_level is not None: job["seaBedLevelCm"] = a.sea_bed_level * 100.0   # b17: the ground under a water sheet is a wet bed, wet only below it
     if not a.placeholders:
         job["assets"] = find_assets(a.project)
         print("assets:", json.dumps({k: (v if not isinstance(v, dict) else v["B"]) for k, v in job["assets"].items()}, indent=1))
