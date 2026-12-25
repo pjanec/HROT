@@ -617,3 +617,19 @@ FdpLocationPickerGizmo.WithHeight(onPicked …))`. With a log on both callbacks:
 ⇒ ⭐ the fix, when someone wants walks to cover picking: let injected input reach a picker gizmo, or give the debug API a route that resolves a
 pending pick directly (`POST /ui/map/pick {at}`), which would be the cheaper of the two.
 
+## ⭐⭐⭐ POINTING THE 2-D CAMERA — **a click outside the view lands NOWHERE, and every picker then lies** *(measured `2026-12-25`)*
+
+⛔⛔ **The failure mode is badly misleading.** A `POST /ui/input {"mapClick":…}` at a world point the camera does not show does nothing at
+all — and the walk then reports *"nothing matched in the picker"* / *"the map-graphic picker did not open"*, which reads as a PICKER fault.
+📌 It cost three walks (T10 on `test-town`, T11, T10b on `airfield`) before I recognised it.
+
+| ⭐ the recipe, measured | |
+|---|---|
+| ⛔ `{"mapView":{"lookAt":[x,y],"distance":d}}` **on the 2-D map does nothing** | it answers *"The map is not in 3-D (a mapView pose needs the 3-D map: a mapView \"3d\" row first, and a few seconds for it to build)"* |
+| ⭐⭐ **switch to 3-D, pose, switch back** — the 2-D view INHERITS the pose | `{"mapView":"3d"}` · wait ~12 s · `{"mapView":{"lookAt":[2400,700],"distance":1500}}` · `{"mapView":"2d"}` |
+| 📐 measured on `airfield` | before: rect **x 4051..8560** (nowhere near the scenario) ⇒ no menu anywhere. After: **x 1366..5010, y 134..1510**, and `POST /ui/map/menu` at (2400, 700) answers `['Add Entity','Measurement Tool']` |
+| ⚠ **it does not survive everything** | a later `scenario/load/edit` or perspective switch can put the camera back — ⇒ **pose AFTER the load, and check `GET /view → rect2D` before the first click** |
+
+⭐⭐ **The habit:** every walk reads `GET /view` first and asserts the build area is inside `rect2D`. ⛔ Never trust a picker's *"nothing matched"*
+until that is true.
+
