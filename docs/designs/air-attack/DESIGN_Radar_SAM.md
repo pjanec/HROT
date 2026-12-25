@@ -605,3 +605,7 @@ thermal, the warnings with the missile warning), so no host can lack it — and 
 ⭐ Every backend slice: `HROT_PARALLEL_SIM=1` + `HROT_READ_CHECK=1` + `HROT_WORLD_GUARD=1`; `stepped-hash.py --threads 1,4,8` on `sam-site`;
 0 B per steady frame (R-2084); invariant number output (R-4221); the new component unmanaged and fixed before its first recording.
 
+
+---
+
+**Who switches a radar on (`2026-12-25`, CE-5109).** RS-10 gives the record to the behaviours that manage emissions (this design's SAM; the fighter's Track/Search). A radar no behaviour manages never radiated; `SurveillanceRadarSystem` (beside `JammerEmissionSystem`) now starts one in Search when the type has a radar and no weapon mount and has no record yet. ⇒ a radar SAM is untouched.
