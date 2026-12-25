@@ -51,8 +51,10 @@ namespace Fdp.Toolkit.Motion
                 || !Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(repo, body, out var t)) return false;
             var openings = VehicleOpeningsCatalog.Of(t);
             ref readonly var state = ref repo.GetComponentRO<VehicleOpenings>(body);
+            // ⭐ CE-5132 — by its PROGRESS (sim time): a ramp that has shut stays in the state Closing. 📐 os-carrier-sails: the first ship to leave a berth after using its ramp waited for Closed for good
+            double now = repo.HasSingletonUnmanaged<GlobalTime>() ? repo.GetSingletonUnmanagedRO<GlobalTime>().TotalTime : 0d;
             for (int i = 0; i < openings.Length && i < state.Count; i++)
-                if (openings[i].Kind == OpeningKind.Ramp && state.Slots[i].State != OpeningState.Closed) return true;
+                if (openings[i].Kind == OpeningKind.Ramp && (state.IsOpenOrOpening(i) || state.ProgressAt(i, openings[i].OpenSeconds, now) > 0f)) return true;
             return false;
         }
     }

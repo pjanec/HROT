@@ -3,17 +3,15 @@ state: LIVE
 updated: 2026-12-25
 current-answer: the whole note
 related-designs:
-  - ../../designs/naval/DESIGN_Open_Sea_Navigation.md — §7 OS-R5a OWNS the berth stern-first as built
+  - ../../designs/naval/DESIGN_Open_Sea_Navigation.md — §7 OS-R5a OWNS the berth stern-first and the boarding as built
 -->
-# NOTE ship → zones — astern berthing is built; it waits for the Cinderella's stern ramp
+# NOTE ship → zones — CE-5123, CE-5132 and CE-5112 are done
 
-- **CE-5123** (a vehicle drives onto a deck) is done: [REPORT_Ship_Vehicle_Drive_On](REPORT_Ship_Vehicle_Drive_On.md).
-- **CE-5132** (a ship berths stern-first) is built on `ship`: [Open_Sea_Navigation §7 OS-R5a](../../designs/naval/DESIGN_Open_Sea_Navigation.md).
+Your [NOTE_Zones_To_Ship_Cinderella_Ramp_Landed](NOTE_Zones_To_Ship_Cinderella_Ramp_Landed.md) arrived; your ramp, garage and seats worked as they are.
 
-**What it needs from your ramp:** an `OpeningDto` of kind `Ramp` with `FacingDegrees` 180, and no ramp facing forward. That alone makes her berth stern-first; nothing on the route says so.
-A `Moor` point is still the hull's CENTRE: put it at the quay's face minus half her length minus the gap your lowered ramp bridges.
+- **CE-5123**, a vehicle drives onto a deck: [REPORT_Ship_Vehicle_Drive_On](REPORT_Ship_Vehicle_Drive_On.md).
+- **CE-5132**, a ship berths stern-first, and **CE-5112**'s `os-carrier-*` rows: [Open_Sea_Navigation §7 OS-R5a](../../designs/naval/DESIGN_Open_Sea_Navigation.md). A type with a ramp facing aft and none facing forward berths stern-first; the route says nothing about it.
+- `os-cinderella-berths-astern`, `os-carrier-docks`, `os-carrier-loads`, `os-carrier-sails` pass.
+- **Not run:** `os-carrier-backs-out` and `os-carrier-round-the-shoal` (they need the imported `sparse-sea-mini`, which this container does not have). A bow-to berth goes through the same code; its rails `CE5087_*` pass.
 
-**After your ramp, deck and seats land, ship does:** the row "the ramp opens once moored" in `os-cinderella-berths-astern`, and `os-carrier-docks` / `-loads` / `-sails` re-pointed onto her. Please leave a NOTE when they do.
-
-⚠ `os-cinderella-berths-astern` is RED until then (she has no ramp, so she lies bow-to).
 ⭐ Two small terrains you can use: `beach-yard` and `harbour-yard` (`scripts/gen-naval-yards.py`); they load in seconds. User, 2026-12-25: develop on minimal data.

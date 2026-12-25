@@ -278,6 +278,60 @@ namespace Hrot.SimHost.Tests
             OpeningRequestEvent[] Asked() { _w.Bus.SwapBuffers(); return _w.Bus.Read<OpeningRequestEvent>().ToArray(); }
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-5132</c> (📄 docs/designs/naval/DESIGN_Open_Sea_Navigation.md §7 OS-R5a) — A MAN BOARDS THE CINDERELLA OVER HER STERN RAMP though she has a free seat: from the quay he walks to the ramp's foot (never
+        /// to the point abeam of her middle, in the sea), asks the ramp down, walks up, and on the deck his boarding starts. At sea (the foot over water) the order is refused and he does not take a step.
+        /// 🔴 Red-proofs: the over-the-ramp branch dropped ⇒ the first walk goes abeam; the quay test dropped ⇒ he walks at sea.
+        /// </summary>
+        [Fact]
+        public unsafe void CE5132_AManBoardsADeepShip_OverItsRamp_AndNeverAtSea()
+        {
+            _w.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(
+                "{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-500,-500,500,500],\"groundZ\":0},\"features\":[{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"water\":\"sea\",\"level\":0},"
+                + "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[-97.5,-500],[500,-500],[500,500],[-97.5,500],[-97.5,-500]]]}}]}", "quay"));   // the quay west of x -97.5
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(Hrot.Map.Common.HrotEnvironment.CreateTkb());
+            _w.SetSingleton(new GlobalTime { TotalTime = 100, DeltaTime = 0.1f, TimeScale = 1f });
+            var ship = Vehicle(Vector3.Zero);   // bow east, her stern to the quay
+            _w.AddComponent(ship, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 5132 });
+            _w.AddComponent(ship, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)Hrot.Map.Common.TkbEntityTypes.Ship_CruiseFerry });
+            _w.AddComponent(ship, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("cinderella-garage") });
+            var roles = new CarrierSeats { SeatCount = 4 };
+            for (int i = 0; i < 4; i++) roles.Roles[i] = SeatRole.Passenger;
+            _w.AddComponent(ship, roles);
+            _w.AddComponent(ship, new VehicleOpenings { Count = 1 });
+            var man = Soldier(new Vector3(-115f, 4f, 0f));
+            var p = new EmbarkNodeParams { Vehicle = ship };
+
+            Assert.Equal(NodeStatus.Running, EmbarkNodes.Embark(ref p, man, _w));
+            Vector3 foot;
+            fixed (byte* b = _w.GetComponentRO<LocomotionChannel>(man).Params) foot = ((MoveToParams*)b)->Destination;
+            Assert.InRange(foot.X, -101f, -99.8f);
+            Assert.InRange(foot.Y, -0.1f, 0.1f);
+
+            _w.GetComponentRW<SimTransform>(man).Position = foot;
+            _w.GetComponentRW<LocomotionChannel>(man).Status = NodeStatus.Success;
+            Assert.Equal(NodeStatus.Running, EmbarkNodes.Embark(ref p, man, _w));
+            _w.Bus.SwapBuffers();
+            Assert.Equal(OpeningVerb.Lower, Assert.Single(_w.Bus.Read<OpeningRequestEvent>().ToArray()).Verb);
+            var open = new VehicleOpenings { Count = 1 };
+            open.Slots[0] = new OpeningSlot { State = OpeningState.Open, Since = 0 };
+            _w.SetComponent(ship, open);
+            Assert.Equal(NodeStatus.Running, EmbarkNodes.Embark(ref p, man, _w));
+            Vector3 spot;
+            Assert.Equal(NavigationConstants.ActionIdMoveAboard, _w.GetComponent<LocomotionChannel>(man).ActiveAction);
+            fixed (byte* b = _w.GetComponentRO<LocomotionChannel>(man).Params) spot = ((MoveAboardParams*)b)->Local;
+            _w.AddComponent(man, new Fdp.Toolkit.Terrain.Aboard { Frame = new Fdp.Toolkit.Replication.EntityRef(5132), Local = spot });
+            _w.GetComponentRW<SimTransform>(man).Position = spot;
+            Assert.Equal(NodeStatus.Running, EmbarkNodes.Embark(ref p, man, _w));
+            Assert.Equal(BehaviorConstants.ActionIdEmbark, _w.GetComponent<InteractionChannel>(man).ActiveAction);   // on the deck: to his seat
+
+            _w.GetComponentRW<SimTransform>(ship).Position = new Vector3(60f, 0f, 0f);   // she lies 60 m off
+            var late = Soldier(new Vector3(-115f, 6f, 0f));
+            var q = new EmbarkNodeParams { Vehicle = ship };
+            Assert.Equal(NodeStatus.Failure, EmbarkNodes.Embark(ref q, late, _w));
+            Assert.NotEqual(NavigationConstants.ActionIdMoveTo, _w.GetComponent<LocomotionChannel>(late).ActiveAction);
+        }
+
         /// <summary>What the interaction dispatcher does for the action the node just put on the channel: enter, execute, let the
         /// owner apply the raised command next frame, execute again.</summary>
         private void Dispatch(Entity soldier, IActionExecutor<InteractionChannel> executor)

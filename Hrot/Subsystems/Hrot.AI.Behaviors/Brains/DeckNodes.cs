@@ -35,6 +35,32 @@ namespace Hrot.AI.Behaviors.Brains
                 && VehicleOpeningsCatalog.RampServing(world, vehicle, -1, out slot, out ramp);
         }
 
+        /// <summary>⭐⭐ <c>CE-5132</c> (📄 docs/designs/naval/DESIGN_Open_Sea_Navigation.md §7 OS-R5a) — an OPEN-SEA hull (deeper than the ships' class: its ramp opens only at a berth) with a deck and a ramp: a man
+        /// boards it over the ramp, seat or no seat. ⛔ Never at the point abeam of its middle, a small craft's rule: 📐 os-carrier-loads, that point lay in the sea 95 m off the quay, and a marine swam for it.</summary>
+        public static bool OverTheRamp(EntityRepository world, Entity vehicle, out int slot, out OpeningDto ramp)
+        {
+            slot = -1; ramp = null!;
+            return Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, vehicle, out var type) && type.GetDescriptor<HullParamsDto>() is { } hull && hull.DraughtM > Fdp.Toolkit.Navigation.NavalClasses.ShipDraughtM
+                && world.IsComponentTypeRegistered<FramedBuilding>() && world.HasComponent<FramedBuilding>(vehicle)
+                && VehicleOpeningsCatalog.RampServing(world, vehicle, -1, out slot, out ramp);
+        }
+
+        /// <summary>Does the ramp's foot lie on land (a quay) — is there anywhere to walk aboard from?</summary>
+        public static bool FootAshore(EntityRepository world, Entity vehicle, OpeningDto ramp)
+        {
+            if (!world.HasComponent<SimTransform>(vehicle)) return false;
+            if (!world.HasSingletonManaged<TerrainWorld>() || world.GetSingletonManaged<TerrainWorld>() is not { } terrain) return true;
+            return !TerrainWater.Of(terrain).Contains(Flat(Foot(world, vehicle, ramp)));
+        }
+
+        /// <summary>The ramp's foot in the world: just outside its lip, where the arbiter still counts him as at the hull.</summary>
+        private static Vector3 Foot(EntityRepository world, Entity vehicle, OpeningDto ramp)
+        {
+            float a = ramp.DownDegrees * (MathF.PI / 180f), facing = ramp.FacingDegrees * (MathF.PI / 180f);
+            float reach = ramp.LengthM * MathF.Sin(a) + FootM;
+            return World(world, vehicle, new Vector2(ramp.HingeX + reach * MathF.Cos(facing), ramp.HingeY + reach * MathF.Sin(facing)));
+        }
+
         /// <summary>One tick: Success once he stands on the deck at his place.</summary>
         public static NodeStatus Stand(ref EmbarkNodeParams p, Entity self, EntityRepository world, Entity vehicle, int slot, OpeningDto ramp)
         {
@@ -42,7 +68,6 @@ namespace Hrot.AI.Behaviors.Brains
                 || !world.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(vehicle)) return NodeStatus.Failure;
             int id = (int)world.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(vehicle).Value;
             float speed = p.Speed > 0f ? p.Speed : EmbarkNodes.DefaultSpeed;
-            ref readonly var v = ref world.GetComponentRO<SimTransform>(vehicle);
             var at = world.GetComponentRO<SimTransform>(self).Position.AsVector3;
 
             // where he stands on the deck: behind the rearmost passenger seat, each man his own place (by his index — no one reads another's)
@@ -56,10 +81,7 @@ namespace Hrot.AI.Behaviors.Brains
                 return NodeStatus.Success;
             }
 
-            // the ramp's foot in the world: just outside its lip, where the arbiter still counts him as at the hull
-            float a = ramp.DownDegrees * (MathF.PI / 180f), facing = ramp.FacingDegrees * (MathF.PI / 180f);
-            float reach = ramp.LengthM * MathF.Sin(a) + FootM;
-            var foot = v.Position.AsVector3 + Vector3.Transform(new Vector3(ramp.HingeX + reach * MathF.Cos(facing), ramp.HingeY + reach * MathF.Sin(facing), 0f), v.Rotation);
+            var foot = Foot(world, vehicle, ramp);
             if (!aboard && p.Walking != 2)
             {
                 // ⛔ let a walk to the foot END: sent again, or cut short, from the water he is planned by way of the bank

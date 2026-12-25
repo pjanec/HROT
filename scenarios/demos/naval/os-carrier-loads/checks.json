@@ -1,97 +1,174 @@
 {
- "$doc": "docs/designs/naval/DESIGN_Open_Sea_Navigation.md section 5 (CE-5084); loading at a berth (CE-5087).",
- "runFor": 900,
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - fighting aboard (docs/designs/naval/DESIGN_Fighting_Aboard.md §8/§10, CE-13146). R-3130: (R) realism rows strict, (F) feature rows, (O) outcome bands.",
+ "runFor": 260,
  "golden": false,
+ "anchors": {
+  "moors": {
+   "on": "field",
+   "who": "Cinderella",
+   "path": "Moored.State",
+   "op": "==",
+   "value": "Moored"
+  }
+ },
  "do": [
   {
    "name": "start",
    "at": 1,
    "order": {
-    "who": "Carrier",
+    "who": "Cinderella",
     "kind": "behavior",
     "behavior": "FollowRoute",
     "params": {
-     "routeEntityId": "c5084003-0000-4000-8000-000000000009",
+     "routeEntityId": "c5084003-0000-4000-8000-000000000002",
      "speed": 6
     }
    }
   },
   {
    "name": "marine 1 embarks",
-   "at": 520,
+   "at": 65,
    "order": {
     "who": "Blue Marine 1",
     "kind": "behavior",
     "behavior": "Embark",
     "params": {
-     "vehicle": "unit:Carrier",
+     "vehicle": "unit:Cinderella",
      "speed": 2
     }
    }
   },
   {
    "name": "marine 2 embarks",
-   "at": 520,
+   "at": 65,
    "order": {
     "who": "Blue Marine 2",
     "kind": "behavior",
     "behavior": "Embark",
     "params": {
-     "vehicle": "unit:Carrier",
+     "vehicle": "unit:Cinderella",
      "speed": 2
     }
    }
   },
   {
    "name": "marine 3 embarks",
-   "at": 520,
+   "at": 65,
    "order": {
     "who": "Blue Marine 3",
     "kind": "behavior",
     "behavior": "Embark",
     "params": {
-     "vehicle": "unit:Carrier",
+     "vehicle": "unit:Cinderella",
      "speed": 2
     }
    }
   },
   {
    "name": "marine 4 embarks",
-   "at": 520,
+   "at": 65,
    "order": {
     "who": "Blue Marine 4",
     "kind": "behavior",
     "behavior": "Embark",
     "params": {
-     "vehicle": "unit:Carrier",
+     "vehicle": "unit:Cinderella",
      "speed": 2
+    }
+   }
+  },
+  {
+   "name": "the jeep into the garage",
+   "at": 125,
+   "order": {
+    "who": "Blue Jeep",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "on": "unit:Cinderella",
+     "target": [
+      -50,
+      0,
+      2.13
+     ],
+     "speed": 4,
+     "arrivalRadius": 1.5
     }
    }
   }
  ],
  "expect": [
   {
-   "name": "(F) moored within 0.5 m of the berth",
+   "name": "(F1) she is moored within 0.5 m of the berth",
    "on": "near",
-   "who": "Carrier",
+   "who": "Cinderella",
    "point": [
-    10000,
-    18070
+    250,
+    902.5
    ],
    "within": 0.5,
-   "before": 560
+   "before": 60
   },
   {
-   "name": "(F) all marines aboard",
-   "on": "aboard",
-   "who": "*Blue Marine",
-   "of": "Carrier",
-   "how": "any",
-   "quantifier": "all",
-   "before": 890
+   "name": "(F2) moored",
+   "on": "field",
+   "who": "Cinderella",
+   "path": "Moored.State",
+   "op": "==",
+   "value": "Moored",
+   "before": 60
   },
   {
-   "name": "(R) nobody in the water",
+   "name": "(R1) her stern never meets the quay",
+   "never": {
+    "on": "field",
+    "who": "Cinderella",
+    "path": "SimTransform.Position.1",
+    "op": ">",
+    "value": 903.1
+   }
+  },
+  {
+   "name": "(R2) she is never aground or blocked",
+   "never": {
+    "on": "field",
+    "who": "Cinderella",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  },
+  {
+   "name": "(F4) her stern ramp opens once she is moored",
+   "on": "field",
+   "who": "Cinderella",
+   "path": "VehicleOpenings.Slots.0.State",
+   "op": "in",
+   "value": [
+    "Opening",
+    "Open"
+   ],
+   "after": 60
+  },
+  {
+   "name": "(R3) no ramp open before that",
+   "never": {
+    "on": "field",
+    "who": "Cinderella",
+    "path": "VehicleOpenings.Slots.0.State",
+    "op": "in",
+    "value": [
+     "Opening",
+     "Open"
+    ]
+   },
+   "before": 50
+  },
+  {
+   "name": "(R4) nobody is ever in the water",
    "never": {
     "on": "field",
     "who": "*Blue Marine",
@@ -101,17 +178,58 @@
    }
   },
   {
-   "name": "(R) the ship never moves while moored",
+   "name": "(F5) all four marines are aboard, in their seats",
+   "on": "aboard",
+   "who": "*Blue Marine",
+   "of": "Cinderella",
+   "how": "seated",
+   "quantifier": "all",
+   "before": 250
+  },
+  {
+   "name": "(F6) the jeep stands in the garage, at its place",
+   "on": "near",
+   "in": "Cinderella",
+   "who": "Blue Jeep",
+   "point": [
+    -50,
+    0,
+    2.13
+   ],
+   "within": 2.5,
+   "dz": 0.3,
+   "before": 250
+  },
+  {
+   "name": "(R5) the jeep never goes through her side",
+   "never": {
+    "on": "throughwall",
+    "who": "Blue Jeep",
+    "of": "Cinderella"
+   }
+  },
+  {
+   "name": "(R6) the jeep is never in the water",
+   "never": {
+    "on": "field",
+    "who": "Blue Jeep",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 1.5
+   }
+  },
+  {
+   "name": "(R7) she never moves while moored",
    "never": {
     "on": "far",
-    "who": "Carrier",
+    "who": "Cinderella",
     "point": [
-     10000,
-     18070
+     250,
+     902.5
     ],
     "m": 0.6
    },
-   "after": 560
+   "after": 60
   }
  ]
 }

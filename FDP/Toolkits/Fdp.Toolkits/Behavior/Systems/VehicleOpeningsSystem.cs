@@ -351,11 +351,11 @@ namespace Fdp.Toolkit.Behavior.Systems
             else if (type.GetDescriptor<Fdp.Toolkit.Tkb.Domain.VehicleParametersDto>() is { } p) { max = new(p.Length * 0.5f, p.Width * 0.5f); min = -max; }
             else return false;
             var here = new System.Numerics.Vector2(at.X, at.Y);
-            // ⭐ CE-5123 — a VEHICLE waits for the RAMP clear of its swing: the ramp's own length off the hull (the car ferry's is 9.75 m), its own half length, and the wash
-            float reach = ReachM;
+            // ⭐ CE-5123 — a VEHICLE waits for the RAMP clear of its swing: its own half length and the wash farther out than the foot
+            float reach = ReachM + RampLength(type);   // ⭐ CE-5132 — a man too waits at the ramp's FOOT: 📐 the Cinderella's lip is 9 m off her hull, and four marines there asked in vain
             if (repo.IsComponentTypeRegistered<global::CarKinem.Core.VehicleParams>() && repo.HasComponent<global::CarKinem.Core.VehicleParams>(man)
-                && Fdp.Toolkit.Motion.Locomotions.IsVehicle(repo, man))   // ⛔ never a man (he has VehicleParams too): his reach is unchanged
-                reach += RampLength(type) + repo.GetComponentRO<global::CarKinem.Core.VehicleParams>(man).Length * 0.5f + RampWaitM;
+                && Fdp.Toolkit.Motion.Locomotions.IsVehicle(repo, man))   // ⛔ never a man (he has VehicleParams too)
+                reach += repo.GetComponentRO<global::CarKinem.Core.VehicleParams>(man).Length * 0.5f + RampWaitM;
             return System.Numerics.Vector2.Distance(here, System.Numerics.Vector2.Clamp(here, min, max)) <= reach;
         }
 

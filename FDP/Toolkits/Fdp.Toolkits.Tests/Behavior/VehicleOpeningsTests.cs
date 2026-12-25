@@ -148,6 +148,22 @@ namespace Fdp.Toolkit.Behavior.Tests
             }
             Assert.Equal(OpeningState.Opening, Ask(7.5f + 2.6f + 1.5f + 2.4f + 10f));   // ramp + clearance + half the jeep + the wash it comes down in
             Assert.Equal(OpeningState.Closed, Ask(40f));
+
+            // ⭐ CE-5132 — a MAN at the ramp's foot reaches it however long the ramp; beyond the foot he does not. 🔴 Red-proof: the ramp's length out of a man's reach ⇒ refused at 5.5 m
+            OpeningState Man(float x)
+            {
+                var v = Vehicle(Lcm, SeatRole.Driver, SeatRole.Passenger);
+                _w.AddComponent(v, new SimTransform { Rotation = System.Numerics.Quaternion.Identity });
+                var man = _w.CreateEntity();
+                _w.AddComponent(man, new SimTransform { Position = new System.Numerics.Vector3(x, 0f, 0f), Rotation = System.Numerics.Quaternion.Identity });
+                Step();
+                _w.Bus.Publish(new OpeningRequestEvent { Vehicle = v, Man = man, Verb = OpeningVerb.Lower, DoorPlus1 = 1 });
+                _w.Bus.SwapBuffers();
+                Step();
+                return Slot(v, 0).State;
+            }
+            Assert.Equal(OpeningState.Opening, Man(7.5f + 5.5f));
+            Assert.Equal(OpeningState.Closed, Man(7.5f + 9f));
         }
 
         /// <summary>⭐ The IFV class (DIS 1.1.*.2) has a rear ramp for the squad and three crew hatches; a type's override replaces one and drops another; a person has none.</summary>

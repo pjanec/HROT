@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-25
-build-state: BUILT (OS-0 … OS-3; OS-4 waits on S-5; OS-3 loading waits on CE-5112)
+build-state: BUILT (OS-0 … OS-3, with loading over the stern ramp; OS-4 waits on S-5)
 current-answer: §1 the rules · §2 the diagrams (as built) · §3 claims · §5 scenarios · §7 the berth as built
 stale-below: §2's class names DeepWaterGrid / SeaRoute are gone (built as TerrainWaterGrid / WaterRoute, CE-5092); §5's "on coast" is superseded by sparse-sea-mini (§7)
 related-designs:
@@ -205,8 +205,7 @@ Backing out to a turn needs an approach point in deep water: `os-carrier-backs-o
 |---|---|
 | `os-carrier-backs-out` *(added: the release and the back-out in the product)* | ✅ passes |
 | `os-carrier-round-the-shoal` | ✅ passes |
-| `os-carrier-docks` | the berth rows green; 🔴 the ramp row (CE-5112) |
-| `os-carrier-loads` · `os-carrier-sails` | 🔴 the boarding rows (CE-5112); ordered to embark, a marine ends up in the water |
+| `os-carrier-docks` · `os-carrier-loads` · `os-carrier-sails` | ✅ re-pointed onto the Cinderella (OS-R5a) |
 | `os-ships-cross` | ✅ passes (CE-5088) |
 
 Rails: `NavalMotionTests.CE5087_*` (2), `VehicleOpeningsTests.CE5087_*`, each red-proved by a mutation.
@@ -259,11 +258,21 @@ graph TD
 | the swing needs water for the whole hull: bow and stern are tested at each step, and the route check judges the circle | realism: she never swings her bow over the quay | — |
 | leaving, she goes AHEAD to the approach point | the same step as backing out, with the sign | — |
 
-**Measured** (`os-cinderella-berths-astern`, on `harbour-yard`: 800 × 1100 m, a 15 m deep basin, `scripts/gen-naval-yards.py`): turned right about by 340 s, moored at 487 s, out again and at the last waypoint by 900 s; 7 / 7 rows.
-⚠ **Measured with a stern ramp added to type 159 in a local build only**: the type has none until zones' ramp lands, and until then the scenario is RED (she berths bow-to, as every ship without a stern ramp).
-⚠ Open until then: the row "the ramp opens once moored", and `os-carrier-docks` / `-loads` / `-sails` re-pointed onto her.
+**Boarding her** (the Cinderella's ramp, garage and seats: [Vehicles_With_Decks §5m](DESIGN_Vehicles_With_Decks.md), zones):
 
-Rail: `NavalMotionTests.CE5132_*`, red-proved twice (the ramp not read; the way out not reversed).
+| as built | why (measured) |
+|---|---|
+| a man boards a hull deeper than 4 m **over its ramp**, then takes a seat (`DeckNodes.OverTheRamp`, the deck walk of CE-3738); its foot over water ⇒ refused, he holds | the small craft's boarding point, abeam of the middle, lay in the sea 95 m off the quay: a marine swam for it |
+| the ramp's own length counts into the reach of whoever asks it down | the lip is 9 m off the hull; four marines at its foot asked in vain |
+| the 45° ground rule is not asked on a craft's ramp or deck | the lip lies 3 cm over the quay: the rule read the quay's face ahead, and every marine stopped 0.4 m before the edge |
+| a releasing ship waits for the ramp by its PROGRESS | a shut ramp stays in the state `Closing`; asked for `Closed`, she never left |
+
+**Scenarios, all on `harbour-yard`** (500 × 1100 m, a 15 m basin, `scripts/gen-naval-yards.py`; generator `scripts/gen-fighting-aboard-scenarios.py`): `os-cinderella-berths-astern` 7 / 7 (swung about by 316 s, moored at 466 s, out again) ·
+`os-carrier-docks` 7 / 7 · `os-carrier-loads` 12 / 12 (four marines seated at 118 s, the jeep in the garage at 174 s) · `os-carrier-sails` 10 / 10. ⛔ The last three were on `sparse-sea-mini` with the carrier, which cannot load from a quay; they start stern-to, 40 m off.
+
+⚠ Open: CE-16032 (a vehicle ordered aboard while men crowd the ramp's foot gives up). A man still goes from the deck to his seat in one step (~7 m).
+
+Rails: `NavalMotionTests.CE5132_*`, `EmbarkNodesTests.CE5132_*`, `FrameReaderTests.CE5112_*` (the harbour cases), `VehicleOpeningsTests.CE5123_ARamp_*`; each red-proved.
 
 ### OS-R4 as built: the shallow-leg warning *(`2026-12-25`, CE-5115)*
 

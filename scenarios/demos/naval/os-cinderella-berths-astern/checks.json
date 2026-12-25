@@ -1,6 +1,6 @@
 {
  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - fighting aboard (docs/designs/naval/DESIGN_Fighting_Aboard.md §8/§10, CE-13146). R-3130: (R) realism rows strict, (F) feature rows, (O) outcome bands.",
- "runFor": 900,
+ "runFor": 780,
  "golden": false,
  "anchors": {
   "moors": {
@@ -28,15 +28,15 @@
  ],
  "expect": [
   {
-   "name": "(F1) she moors within 0.5 m of the berth",
+   "name": "(F1) she is moored within 0.5 m of the berth",
    "on": "near",
    "who": "Cinderella",
    "point": [
-    400,
-    898
+    250,
+    902.5
    ],
    "within": 0.5,
-   "before": 600
+   "before": 480
   },
   {
    "name": "(F2) moored",
@@ -45,7 +45,7 @@
    "path": "Moored.State",
    "op": "==",
    "value": "Moored",
-   "before": 600
+   "before": 480
   },
   {
    "name": "(F3) stern to the quay: turned right about, within 2 degrees",
@@ -54,18 +54,7 @@
    "since": "start",
    "op": ">=",
    "value": 178,
-   "before": 600
-  },
-  {
-   "name": "(F4) she leaves ahead and reaches the last waypoint",
-   "on": "near",
-   "who": "Cinderella",
-   "point": [
-    400,
-    450
-   ],
-   "within": 60,
-   "atEnd": true
+   "before": 480
   },
   {
    "name": "(R1) her stern never meets the quay",
@@ -74,7 +63,7 @@
     "who": "Cinderella",
     "path": "SimTransform.Position.1",
     "op": ">",
-    "value": 898.6
+    "value": 903.1
    }
   },
   {
@@ -91,6 +80,17 @@
    }
   },
   {
+   "name": "(F4) she leaves ahead and reaches the last waypoint",
+   "on": "near",
+   "who": "Cinderella",
+   "point": [
+    250,
+    450
+   ],
+   "within": 60,
+   "atEnd": true
+  },
+  {
    "name": "(R3) moored, she holds her heading until she has left the berth",
    "never": {
     "on": "heading",
@@ -99,7 +99,7 @@
     "op": ">",
     "value": 2
    },
-   "before": 700
+   "before": 600
   }
  ]
 }

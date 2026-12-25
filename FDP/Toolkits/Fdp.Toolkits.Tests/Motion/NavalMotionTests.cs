@@ -715,6 +715,14 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.True(turnedPast > 85f, $"she swung at the approach point, not {turnedPast:0} m off the quay");
             Assert.True(farthest < 200.6f, $"she ran past the berth: {farthest:0.0}");
 
+            // her ramp was used and is going up (5 s): released, she waits for it, and no longer. 🔴 Red-proof: the state asked for Closed (it stays Closing) ⇒ she never leaves
+            _w.RegisterComponent<Fdp.Toolkit.Behavior.Components.VehicleOpenings>();
+            var ramp = new Fdp.Toolkit.Behavior.Components.VehicleOpenings { Count = 1 };
+            ramp.Slots[0] = new Fdp.Toolkit.Behavior.Components.OpeningSlot { State = Fdp.Toolkit.Behavior.Components.OpeningState.Closing, Since = _t + 4d };
+            _w.AddComponent(boat, ramp);
+            for (int i = 0; i < 30 * 8; i++) Tick(system);
+            Assert.Equal(MooredState.Releasing, _w.GetComponentRO<Moored>(boat).State);
+
             float nearApproach = float.MaxValue;
             for (int i = 0; i < 30 * 300 && IsMoored(boat); i++)
             {

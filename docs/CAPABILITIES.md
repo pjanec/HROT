@@ -429,6 +429,9 @@ of it.
   ferry's deck (`MoveToLocation`, `on` = the ferry) drives into line with the bow ramp, waits clear of it on dry sand while it comes down, drives up through the wash and parks at its
   place; the ramp goes up behind it and it rides along. It also drives off. ▶ `nv-ferry-jeep-drives-on` ✅ · `nv-ferry-jeep-round-trip` ✅ · `nv-ferry-jeep-drives-off` ✅ ·
   ⚠ it does not steer round a vehicle already parked on the deck
+- **A big ship loads at a quay** (ship, CE-5132; [DESIGN_Open_Sea_Navigation §7](designs/naval/DESIGN_Open_Sea_Navigation.md)): the Cinderella swings round off the quay, berths stern-first,
+  lowers her stern ramp; soldiers walk aboard to their seats and a jeep drives into the garage; with the squad aboard she shuts the ramp and sails.
+  ▶ `os-cinderella-berths-astern` ✅ · `os-carrier-docks` ✅ · `os-carrier-loads` ✅ · `os-carrier-sails` ✅
 - **Swimmers on the navmesh — the shore band** (backend, CE-3824, S-1 of [DESIGN_Swimmers_On_The_Navmesh](designs/naval/DESIGN_Swimmers_On_The_Navmesh.md)): the water within 300 m of a
   shore is in the infantry mesh, by depth (shallow / wade / swim, priced by the gait), and a path may cross it only when the move MAY SWIM — a ford order, a boarding in the water, a
   goal in the water, a man already in it; a mission-plan move takes the bridge. ▶ `nv-unordered-no-swim` ✅ · `nv-archipelago` ✅ (coast's closest case: the river's deep reach at the
