@@ -505,6 +505,17 @@ Rail `TheTerrainChunksTests.CE5103_ASparseTerrain_IsThreeChunkSets_WithNoGapAcro
 
 ## 14. Load and the cluster *(B3)*
 
+**📐 Measured `2026-12-25` (zones, CE-5103 proof; 4 cores, `--mode all`):**
+
+| load | `opensea-sparse` | `bigland` |
+|---|---|---|
+| warm bake stamp (CE-5120) | navmesh 2.7 s · load 16.6 s | navmesh 1.8 s · load 20.3 s |
+| stale stamp = the FIRST load after `Fdp.Core` / `Fdp.Toolkits` / the Recast toolkit changed (their MVIDs are in the key) | ⛔ 458 s in the editor tier (all 43 936 tiles gathered from the tile cache, 0 baked) · ⛔ cluster tier fails: the load request has a fixed 30 s cap (`DebugApiHost.ScenarioReadyTimeoutSeconds`) | 62.8 s |
+| peak memory, the whole cluster in one process | 4.45 GB | 4.5 GB |
+
+The gather that finishes writes a new stamp (machine cache), so the next load is warm. ⚠ A cluster run killed at the cap writes none.
+
+
 - Insets and the outer load WHOLE in `TerrainLoadStep` through `TerrainResidency.Prepare`, on every ECS node: the world is universal (load design §4.1a).
   - 40 km: an outer at 20 m ≈ 16 MB; each 2 × 2 km inset at 1 m ≈ 16 MB. ⛔ Today's dense grid is 6.4 GB.
   - The navmesh and the water grid load only where a factory is attached. ⭐ The naval planner (`NavalPlanner.Ensure`, `NavalMotion.cs:483`) runs wherever `NavalMotionSystem` runs. ⏳ B1 ② states, with a rail, that every host running `NavalMotionSystem` attaches a navmesh factory (measured, not assumed). Where `WaterGrid == null`, a boat order out at sea answers NO ROUTE with the reason, never a straight line.
