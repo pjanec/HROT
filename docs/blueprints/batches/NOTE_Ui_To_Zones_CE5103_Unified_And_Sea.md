@@ -46,4 +46,12 @@ Rails: `SparseTerrainMap3DFrameRail.CE6646_SparseSeaMini_…` + `CE6646_AOneGrid
 
 ## 4. The agreed proof
 
-`TIER=cluster scripts/scenario-regression.sh sp-two-insets-stand sp-big-land-town-to-town`: ⏳ running at the push; before the outer-chunk / burst port both FAILED "the run gate never opened after the load: no progress for 30 s" (the 3-D map still building, no crash), and with the burst alone the 5-node process was OOM-killed (137). The result after the port follows in the next ui note.
+`TIER=cluster scripts/scenario-regression.sh sp-two-insets-stand sp-big-land-town-to-town` on `0be46235c` (4 cores, 15 GB):
+
+| scenario | result |
+|---|---|
+| `sp-two-insets-stand` | ✅ PASS (46 s); the 3-D map built after 2.5 s |
+| `sp-big-land-town-to-town` | ⚠ FAIL, no crash on draw: the 3-D map built after **8.0 s** (zones' build: 10 s ⇒ ours is not slower); load 13.7 s ✅. Two reds, neither drawing: `(R) Blue Jeep's move never fails` (fails at t 8.6 s — not investigated, ⏳ not confirmed pre-existing at zones' tip) and `load ≤ 4096 MB` = 4 335 MB (the peak of ALL nodes in one `--mode all` process; zones' §20 already measured 4.4 GB there, R-5079's limit is per node) |
+
+Before the outer-chunk / burst port both failed "the run gate never opened after the load: no progress for 30 s" (the 3-D map still building, no crash) and, with the
+burst alone on 13-cell outer chunks, the 5-node process was OOM-killed (137). Rails after the port: `sparse-land-mini` frame rail 4 min → 5 s, `sparse-sea-mini` 3 m 43 s → 1 s.
