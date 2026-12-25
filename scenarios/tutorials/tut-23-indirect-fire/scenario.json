@@ -1,0 +1,1710 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 3
+  },
+  "Entities": {
+    "f36cce4e-a045-4e84-ae6a-6c8c18a6f8ff": {
+      "PassengerBuffer": {
+        "Count": 0,
+        "Passengers": [],
+        "Seats": [],
+        "Modes": []
+      },
+      "SimTransform": {
+        "Position": [
+          270,
+          260,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707106769,
+          0.707106769
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanMove, CanShoot, CanInteract"
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "WeaponState": {
+        "Ammo": 40,
+        "CooldownSecondsRemaining": 0,
+        "MuzzleVelocity": 2800,
+        "MaxAmmo": 40,
+        "MagazineRounds": 1,
+        "MagazineSize": 1,
+        "ReloadSeconds": 3,
+        "ReloadSecondsRemaining": 0,
+        "LastRequestId": 0,
+        "LastAnsweredId": 0,
+        "PendingSeconds": 0,
+        "RefusalHoldSeconds": 0,
+        "Refusal": "None",
+        "Overheated": 0,
+        "Heat": 0,
+        "HeatPerRound": 0.15,
+        "HeatCoolPerSecond": 0.016666668
+      },
+      "Health": {
+        "Current": 80,
+        "Max": 80,
+        "StateSince": 0,
+        "Destruction": "None"
+      },
+      "TkbIdentity": {
+        "TkbType": 610
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 5
+      },
+      "EntityInfo": {
+        "Name": "81 mm mortar 1",
+        "ForceId": "Friend"
+      },
+      "EntityAppearance": {
+        "ColorRgba": 1516196607
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      },
+      "OpenPassengerCabin": {
+        "Reserved": 0
+      },
+      "CarrierSeats": {
+        "SeatCount": 2,
+        "ExposedMask": 3,
+        "PassengersSurvive": 0
+      },
+      "AmmoLoadout": {
+        "Count": 2,
+        "Loaded": 0,
+        "SwitchRemaining": 0,
+        "ChosenFor": "00000000-0000-0000-0000-000000000000",
+        "Ammo0": 6002,
+        "Ammo1": 6048,
+        "Ammo2": 0,
+        "Ammo3": 0,
+        "Rounds0": 30,
+        "Rounds1": 10,
+        "Rounds2": 0,
+        "Rounds3": 0
+      },
+      "WeaponSystemState": {
+        "Deploy": "Deployed",
+        "Until": 0
+      }
+    },
+    "65abe283-3aa2-4da2-9b57-dff0719007ea": {
+      "PassengerBuffer": {
+        "Count": 0,
+        "Passengers": [],
+        "Seats": [],
+        "Modes": []
+      },
+      "SimTransform": {
+        "Position": [
+          270,
+          300,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707106769,
+          0.707106769
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanMove, CanShoot, CanInteract"
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "WeaponState": {
+        "Ammo": 40,
+        "CooldownSecondsRemaining": 0,
+        "MuzzleVelocity": 2800,
+        "MaxAmmo": 40,
+        "MagazineRounds": 1,
+        "MagazineSize": 1,
+        "ReloadSeconds": 3,
+        "ReloadSecondsRemaining": 0,
+        "LastRequestId": 0,
+        "LastAnsweredId": 0,
+        "PendingSeconds": 0,
+        "RefusalHoldSeconds": 0,
+        "Refusal": "None",
+        "Overheated": 0,
+        "Heat": 0,
+        "HeatPerRound": 0.15,
+        "HeatCoolPerSecond": 0.016666668
+      },
+      "Health": {
+        "Current": 80,
+        "Max": 80,
+        "StateSince": 0,
+        "Destruction": "None"
+      },
+      "TkbIdentity": {
+        "TkbType": 610
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 5
+      },
+      "EntityInfo": {
+        "Name": "81 mm mortar 2",
+        "ForceId": "Friend"
+      },
+      "EntityAppearance": {
+        "ColorRgba": 1516196607
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      },
+      "OpenPassengerCabin": {
+        "Reserved": 0
+      },
+      "CarrierSeats": {
+        "SeatCount": 2,
+        "ExposedMask": 3,
+        "PassengersSurvive": 0
+      },
+      "AmmoLoadout": {
+        "Count": 2,
+        "Loaded": 0,
+        "SwitchRemaining": 0,
+        "ChosenFor": "00000000-0000-0000-0000-000000000000",
+        "Ammo0": 6002,
+        "Ammo1": 6048,
+        "Ammo2": 0,
+        "Ammo3": 0,
+        "Rounds0": 30,
+        "Rounds1": 10,
+        "Rounds2": 0,
+        "Rounds3": 0
+      },
+      "WeaponSystemState": {
+        "Deploy": "Deployed",
+        "Until": 0
+      }
+    },
+    "9307d4ef-36a8-43a1-932c-e7025317ec3c": {
+      "PassengerBuffer": {
+        "Count": 0,
+        "Passengers": [],
+        "Seats": [],
+        "Modes": []
+      },
+      "SimTransform": {
+        "Position": [
+          270,
+          340,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707106769,
+          0.707106769
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanMove, CanShoot, CanInteract"
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "WeaponState": {
+        "Ammo": 40,
+        "CooldownSecondsRemaining": 0,
+        "MuzzleVelocity": 2800,
+        "MaxAmmo": 40,
+        "MagazineRounds": 1,
+        "MagazineSize": 1,
+        "ReloadSeconds": 3,
+        "ReloadSecondsRemaining": 0,
+        "LastRequestId": 0,
+        "LastAnsweredId": 0,
+        "PendingSeconds": 0,
+        "RefusalHoldSeconds": 0,
+        "Refusal": "None",
+        "Overheated": 0,
+        "Heat": 0,
+        "HeatPerRound": 0.15,
+        "HeatCoolPerSecond": 0.016666668
+      },
+      "Health": {
+        "Current": 80,
+        "Max": 80,
+        "StateSince": 0,
+        "Destruction": "None"
+      },
+      "TkbIdentity": {
+        "TkbType": 610
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 5
+      },
+      "EntityInfo": {
+        "Name": "81 mm mortar 3",
+        "ForceId": "Friend"
+      },
+      "EntityAppearance": {
+        "ColorRgba": 1516196607
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      },
+      "OpenPassengerCabin": {
+        "Reserved": 0
+      },
+      "CarrierSeats": {
+        "SeatCount": 2,
+        "ExposedMask": 3,
+        "PassengersSurvive": 0
+      },
+      "AmmoLoadout": {
+        "Count": 2,
+        "Loaded": 0,
+        "SwitchRemaining": 0,
+        "ChosenFor": "00000000-0000-0000-0000-000000000000",
+        "Ammo0": 6002,
+        "Ammo1": 6048,
+        "Ammo2": 0,
+        "Ammo3": 0,
+        "Rounds0": 30,
+        "Rounds1": 10,
+        "Rounds2": 0,
+        "Rounds3": 0
+      },
+      "WeaponSystemState": {
+        "Deploy": "Deployed",
+        "Until": 0
+      }
+    },
+    "e29107b2-9235-41aa-9a77-53988675d685": {
+      "SimTransform": {
+        "Position": [
+          266,
+          300,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707106769,
+          0.707106769
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanMove, CanShoot, CanInteract"
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "TkbIdentity": {
+        "TkbType": 304
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 1
+      },
+      "EntityInfo": {
+        "Name": "Mortar Section",
+        "ForceId": "Friend"
+      },
+      "EntityAppearance": {
+        "ColorRgba": 65535
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      }
+    },
+    "11d3ff94-7431-491f-b7a2-ed9bd964a364": {
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "c3f44de2-7390-4046-af4f-39f6d0c26055",
+              "executingEngine": "",
+              "behaviorName": "ManWeapon",
+              "behaviorParams": {
+                "weapon": {
+                  "NetworkId": 1003,
+                  "Ref": "9307d4ef-36a8-43a1-932c-e7025317ec3c"
+                },
+                "speed": 0
+              },
+              "triggers": []
+            }
+          ]
+        }
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "PassengerBuffer": {
+        "Count": 0,
+        "Passengers": [],
+        "Seats": [],
+        "Modes": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "e29107b2-9235-41aa-9a77-53988675d685",
+        "Designation": "Undefined"
+      },
+      "SimTransform": {
+        "Position": [
+          266,
+          340,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707106769,
+          0.707106769
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanMove, CanShoot, CanInteract, CanChangeStance, CanAim"
+      },
+      "FormationController": {
+        "TemplateId": 0,
+        "Type": "Column",
+        "Params": {
+          "Spacing": 0,
+          "WedgeAngleRad": 0,
+          "MaxCatchUpFactor": 0,
+          "BreakDistance": 0,
+          "ArrivalThreshold": 0,
+          "SpeedFilterTau": 0
+        }
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "WeaponState": {
+        "Ammo": 210,
+        "CooldownSecondsRemaining": 0,
+        "MuzzleVelocity": 150,
+        "MaxAmmo": 210,
+        "MagazineRounds": 0,
+        "MagazineSize": 0,
+        "ReloadSeconds": 0,
+        "ReloadSecondsRemaining": 0,
+        "LastRequestId": 0,
+        "LastAnsweredId": 0,
+        "PendingSeconds": 0,
+        "RefusalHoldSeconds": 0,
+        "Refusal": "None",
+        "Overheated": 0,
+        "Heat": 0,
+        "HeatPerRound": 0.006666667,
+        "HeatCoolPerSecond": 0.016666668
+      },
+      "Health": {
+        "Current": 25,
+        "Max": 25,
+        "StateSince": 0,
+        "Destruction": "None"
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 1
+      },
+      "EntityInfo": {
+        "Name": "Mortar Gunner 3",
+        "ForceId": "Friend"
+      },
+      "StanceIntent": {
+        "TargetStance": "Standing",
+        "BlendTime": 0.3,
+        "Version": 0
+      },
+      "EntityAppearance": {
+        "ColorRgba": 1433087999
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      },
+      "OpenPassengerCabin": {
+        "Reserved": 0
+      },
+      "CarrierSeats": {
+        "SeatCount": 8,
+        "ExposedMask": 247,
+        "PassengersSurvive": 1
+      },
+      "InjuryThresholds": {
+        "WoundedBelow": 0.6,
+        "IncapacitatedBelow": 0.3,
+        "BleedPerSecond": 0.0025000002,
+        "WoundedSpeedFactor": 0.6
+      },
+      "PersonCarrier": {
+        "CarrySpeedFactor": 0.5,
+        "DragSpeedFactor": 0.3,
+        "CarryBehindMetres": 0,
+        "DragBehindMetres": 1,
+        "StretcherSpeedFactor": 0.6,
+        "AssistantBehindMetres": 2
+      },
+      "Playable": {
+        "Side": "Friend",
+        "SlotName": "Rifleman 3"
+      }
+    },
+    "fc8f902c-19fc-40a4-a05f-d8c4730d7f96": {
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "93aaf1d8-088e-495e-99a5-4d71a4053937",
+              "executingEngine": "",
+              "behaviorName": "ManWeapon",
+              "behaviorParams": {
+                "weapon": {
+                  "NetworkId": 1002,
+                  "Ref": "65abe283-3aa2-4da2-9b57-dff0719007ea"
+                },
+                "speed": 0
+              },
+              "triggers": []
+            }
+          ]
+        }
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "PassengerBuffer": {
+        "Count": 0,
+        "Passengers": [],
+        "Seats": [],
+        "Modes": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "e29107b2-9235-41aa-9a77-53988675d685",
+        "Designation": "Undefined"
+      },
+      "SimTransform": {
+        "Position": [
+          266,
+          300,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707106769,
+          0.707106769
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanMove, CanShoot, CanInteract, CanChangeStance, CanAim"
+      },
+      "FormationController": {
+        "TemplateId": 0,
+        "Type": "Column",
+        "Params": {
+          "Spacing": 0,
+          "WedgeAngleRad": 0,
+          "MaxCatchUpFactor": 0,
+          "BreakDistance": 0,
+          "ArrivalThreshold": 0,
+          "SpeedFilterTau": 0
+        }
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "WeaponState": {
+        "Ammo": 210,
+        "CooldownSecondsRemaining": 0,
+        "MuzzleVelocity": 150,
+        "MaxAmmo": 210,
+        "MagazineRounds": 0,
+        "MagazineSize": 0,
+        "ReloadSeconds": 0,
+        "ReloadSecondsRemaining": 0,
+        "LastRequestId": 0,
+        "LastAnsweredId": 0,
+        "PendingSeconds": 0,
+        "RefusalHoldSeconds": 0,
+        "Refusal": "None",
+        "Overheated": 0,
+        "Heat": 0,
+        "HeatPerRound": 0.006666667,
+        "HeatCoolPerSecond": 0.016666668
+      },
+      "Health": {
+        "Current": 25,
+        "Max": 25,
+        "StateSince": 0,
+        "Destruction": "None"
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 1
+      },
+      "EntityInfo": {
+        "Name": "Mortar Gunner 2",
+        "ForceId": "Friend"
+      },
+      "StanceIntent": {
+        "TargetStance": "Standing",
+        "BlendTime": 0.3,
+        "Version": 0
+      },
+      "EntityAppearance": {
+        "ColorRgba": 1433087999
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      },
+      "OpenPassengerCabin": {
+        "Reserved": 0
+      },
+      "CarrierSeats": {
+        "SeatCount": 8,
+        "ExposedMask": 247,
+        "PassengersSurvive": 1
+      },
+      "InjuryThresholds": {
+        "WoundedBelow": 0.6,
+        "IncapacitatedBelow": 0.3,
+        "BleedPerSecond": 0.0025000002,
+        "WoundedSpeedFactor": 0.6
+      },
+      "PersonCarrier": {
+        "CarrySpeedFactor": 0.5,
+        "DragSpeedFactor": 0.3,
+        "CarryBehindMetres": 0,
+        "DragBehindMetres": 1,
+        "StretcherSpeedFactor": 0.6,
+        "AssistantBehindMetres": 2
+      },
+      "Playable": {
+        "Side": "Friend",
+        "SlotName": "Rifleman 2"
+      }
+    },
+    "465359b1-d1f4-4f09-b824-195608995b80": {
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "6ef80ea6-df64-42f8-a1bc-374a12def2bc",
+              "executingEngine": "",
+              "behaviorName": "ManWeapon",
+              "behaviorParams": {
+                "weapon": {
+                  "NetworkId": 1001,
+                  "Ref": "f36cce4e-a045-4e84-ae6a-6c8c18a6f8ff"
+                },
+                "speed": 0
+              },
+              "triggers": []
+            }
+          ]
+        }
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "PassengerBuffer": {
+        "Count": 0,
+        "Passengers": [],
+        "Seats": [],
+        "Modes": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "e29107b2-9235-41aa-9a77-53988675d685",
+        "Designation": "SquadLeader"
+      },
+      "SimTransform": {
+        "Position": [
+          266,
+          260,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707106769,
+          0.707106769
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanMove, CanShoot, CanInteract, CanChangeStance, CanAim"
+      },
+      "FormationController": {
+        "TemplateId": 0,
+        "Type": "Column",
+        "Params": {
+          "Spacing": 0,
+          "WedgeAngleRad": 0,
+          "MaxCatchUpFactor": 0,
+          "BreakDistance": 0,
+          "ArrivalThreshold": 0,
+          "SpeedFilterTau": 0
+        }
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "WeaponState": {
+        "Ammo": 210,
+        "CooldownSecondsRemaining": 0,
+        "MuzzleVelocity": 150,
+        "MaxAmmo": 210,
+        "MagazineRounds": 0,
+        "MagazineSize": 0,
+        "ReloadSeconds": 0,
+        "ReloadSecondsRemaining": 0,
+        "LastRequestId": 0,
+        "LastAnsweredId": 0,
+        "PendingSeconds": 0,
+        "RefusalHoldSeconds": 0,
+        "Refusal": "None",
+        "Overheated": 0,
+        "Heat": 0,
+        "HeatPerRound": 0.006666667,
+        "HeatCoolPerSecond": 0.016666668
+      },
+      "Health": {
+        "Current": 25,
+        "Max": 25,
+        "StateSince": 0,
+        "Destruction": "None"
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 1
+      },
+      "EntityInfo": {
+        "Name": "Mortar Gunner 1",
+        "ForceId": "Friend"
+      },
+      "StanceIntent": {
+        "TargetStance": "Standing",
+        "BlendTime": 0.3,
+        "Version": 0
+      },
+      "EntityAppearance": {
+        "ColorRgba": 1433087999
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      },
+      "OpenPassengerCabin": {
+        "Reserved": 0
+      },
+      "CarrierSeats": {
+        "SeatCount": 8,
+        "ExposedMask": 247,
+        "PassengersSurvive": 1
+      },
+      "InjuryThresholds": {
+        "WoundedBelow": 0.6,
+        "IncapacitatedBelow": 0.3,
+        "BleedPerSecond": 0.0025000002,
+        "WoundedSpeedFactor": 0.6
+      },
+      "PersonCarrier": {
+        "CarrySpeedFactor": 0.5,
+        "DragSpeedFactor": 0.3,
+        "CarryBehindMetres": 0,
+        "DragBehindMetres": 1,
+        "StretcherSpeedFactor": 0.6,
+        "AssistantBehindMetres": 2
+      },
+      "Playable": {
+        "Side": "Friend",
+        "SlotName": "Rifleman 1"
+      }
+    },
+    "7e0bbab8-d198-4f72-a727-20f3031ae10d": {
+      "TargetMemory": {
+        "Entries": []
+      },
+      "PassengerBuffer": {
+        "Count": 0,
+        "Passengers": [],
+        "Seats": [],
+        "Modes": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "SimTransform": {
+        "Position": [
+          840,
+          295,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707106769,
+          0.707106769
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanMove, CanShoot, CanInteract, CanChangeStance, CanAim"
+      },
+      "FormationController": {
+        "TemplateId": 0,
+        "Type": "Column",
+        "Params": {
+          "Spacing": 0,
+          "WedgeAngleRad": 0,
+          "MaxCatchUpFactor": 0,
+          "BreakDistance": 0,
+          "ArrivalThreshold": 0,
+          "SpeedFilterTau": 0
+        }
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "WeaponState": {
+        "Ammo": 210,
+        "CooldownSecondsRemaining": 0,
+        "MuzzleVelocity": 150,
+        "MaxAmmo": 210,
+        "MagazineRounds": 0,
+        "MagazineSize": 0,
+        "ReloadSeconds": 0,
+        "ReloadSecondsRemaining": 0,
+        "LastRequestId": 0,
+        "LastAnsweredId": 0,
+        "PendingSeconds": 0,
+        "RefusalHoldSeconds": 0,
+        "Refusal": "None",
+        "Overheated": 0,
+        "Heat": 0,
+        "HeatPerRound": 0.006666667,
+        "HeatCoolPerSecond": 0.016666668
+      },
+      "Health": {
+        "Current": 25,
+        "Max": 25,
+        "StateSince": 0,
+        "Destruction": "None"
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 1
+      },
+      "EntityInfo": {
+        "Name": "Enemy 1",
+        "ForceId": "Hostile"
+      },
+      "StanceIntent": {
+        "TargetStance": "Standing",
+        "BlendTime": 0.3,
+        "Version": 0
+      },
+      "EntityAppearance": {
+        "ColorRgba": 1433087999
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      },
+      "OpenPassengerCabin": {
+        "Reserved": 0
+      },
+      "CarrierSeats": {
+        "SeatCount": 8,
+        "ExposedMask": 247,
+        "PassengersSurvive": 1
+      },
+      "InjuryThresholds": {
+        "WoundedBelow": 0.6,
+        "IncapacitatedBelow": 0.3,
+        "BleedPerSecond": 0.0025000002,
+        "WoundedSpeedFactor": 0.6
+      },
+      "PersonCarrier": {
+        "CarrySpeedFactor": 0.5,
+        "DragSpeedFactor": 0.3,
+        "CarryBehindMetres": 0,
+        "DragBehindMetres": 1,
+        "StretcherSpeedFactor": 0.6,
+        "AssistantBehindMetres": 2
+      },
+      "Playable": {
+        "Side": "Hostile",
+        "SlotName": "Rifleman 4"
+      }
+    },
+    "01b70ad7-77f6-4b01-8450-3c49ad56a980": {
+      "TargetMemory": {
+        "Entries": []
+      },
+      "PassengerBuffer": {
+        "Count": 0,
+        "Passengers": [],
+        "Seats": [],
+        "Modes": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "SimTransform": {
+        "Position": [
+          850,
+          305,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707106769,
+          0.707106769
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanMove, CanShoot, CanInteract, CanChangeStance, CanAim"
+      },
+      "FormationController": {
+        "TemplateId": 0,
+        "Type": "Column",
+        "Params": {
+          "Spacing": 0,
+          "WedgeAngleRad": 0,
+          "MaxCatchUpFactor": 0,
+          "BreakDistance": 0,
+          "ArrivalThreshold": 0,
+          "SpeedFilterTau": 0
+        }
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "WeaponState": {
+        "Ammo": 210,
+        "CooldownSecondsRemaining": 0,
+        "MuzzleVelocity": 150,
+        "MaxAmmo": 210,
+        "MagazineRounds": 0,
+        "MagazineSize": 0,
+        "ReloadSeconds": 0,
+        "ReloadSecondsRemaining": 0,
+        "LastRequestId": 0,
+        "LastAnsweredId": 0,
+        "PendingSeconds": 0,
+        "RefusalHoldSeconds": 0,
+        "Refusal": "None",
+        "Overheated": 0,
+        "Heat": 0,
+        "HeatPerRound": 0.006666667,
+        "HeatCoolPerSecond": 0.016666668
+      },
+      "Health": {
+        "Current": 25,
+        "Max": 25,
+        "StateSince": 0,
+        "Destruction": "None"
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 1
+      },
+      "EntityInfo": {
+        "Name": "Enemy 2",
+        "ForceId": "Hostile"
+      },
+      "StanceIntent": {
+        "TargetStance": "Standing",
+        "BlendTime": 0.3,
+        "Version": 0
+      },
+      "EntityAppearance": {
+        "ColorRgba": 1433087999
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      },
+      "OpenPassengerCabin": {
+        "Reserved": 0
+      },
+      "CarrierSeats": {
+        "SeatCount": 8,
+        "ExposedMask": 247,
+        "PassengersSurvive": 1
+      },
+      "InjuryThresholds": {
+        "WoundedBelow": 0.6,
+        "IncapacitatedBelow": 0.3,
+        "BleedPerSecond": 0.0025000002,
+        "WoundedSpeedFactor": 0.6
+      },
+      "PersonCarrier": {
+        "CarrySpeedFactor": 0.5,
+        "DragSpeedFactor": 0.3,
+        "CarryBehindMetres": 0,
+        "DragBehindMetres": 1,
+        "StretcherSpeedFactor": 0.6,
+        "AssistantBehindMetres": 2
+      },
+      "Playable": {
+        "Side": "Hostile",
+        "SlotName": "Rifleman 5"
+      }
+    },
+    "711cbe23-d7b9-4da7-8a43-897b85bdd642": {
+      "TargetMemory": {
+        "Entries": []
+      },
+      "PassengerBuffer": {
+        "Count": 0,
+        "Passengers": [],
+        "Seats": [],
+        "Modes": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "SimTransform": {
+        "Position": [
+          860,
+          295,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707106769,
+          0.707106769
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanMove, CanShoot, CanInteract, CanChangeStance, CanAim"
+      },
+      "FormationController": {
+        "TemplateId": 0,
+        "Type": "Column",
+        "Params": {
+          "Spacing": 0,
+          "WedgeAngleRad": 0,
+          "MaxCatchUpFactor": 0,
+          "BreakDistance": 0,
+          "ArrivalThreshold": 0,
+          "SpeedFilterTau": 0
+        }
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "WeaponState": {
+        "Ammo": 210,
+        "CooldownSecondsRemaining": 0,
+        "MuzzleVelocity": 150,
+        "MaxAmmo": 210,
+        "MagazineRounds": 0,
+        "MagazineSize": 0,
+        "ReloadSeconds": 0,
+        "ReloadSecondsRemaining": 0,
+        "LastRequestId": 0,
+        "LastAnsweredId": 0,
+        "PendingSeconds": 0,
+        "RefusalHoldSeconds": 0,
+        "Refusal": "None",
+        "Overheated": 0,
+        "Heat": 0,
+        "HeatPerRound": 0.006666667,
+        "HeatCoolPerSecond": 0.016666668
+      },
+      "Health": {
+        "Current": 25,
+        "Max": 25,
+        "StateSince": 0,
+        "Destruction": "None"
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 1
+      },
+      "EntityInfo": {
+        "Name": "Enemy 3",
+        "ForceId": "Hostile"
+      },
+      "StanceIntent": {
+        "TargetStance": "Standing",
+        "BlendTime": 0.3,
+        "Version": 0
+      },
+      "EntityAppearance": {
+        "ColorRgba": 1433087999
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      },
+      "OpenPassengerCabin": {
+        "Reserved": 0
+      },
+      "CarrierSeats": {
+        "SeatCount": 8,
+        "ExposedMask": 247,
+        "PassengersSurvive": 1
+      },
+      "InjuryThresholds": {
+        "WoundedBelow": 0.6,
+        "IncapacitatedBelow": 0.3,
+        "BleedPerSecond": 0.0025000002,
+        "WoundedSpeedFactor": 0.6
+      },
+      "PersonCarrier": {
+        "CarrySpeedFactor": 0.5,
+        "DragSpeedFactor": 0.3,
+        "CarryBehindMetres": 0,
+        "DragBehindMetres": 1,
+        "StretcherSpeedFactor": 0.6,
+        "AssistantBehindMetres": 2
+      },
+      "Playable": {
+        "Side": "Hostile",
+        "SlotName": "Rifleman 6"
+      }
+    },
+    "eca15b15-e8bb-4701-a432-02a0fee9f4ce": {
+      "TargetMemory": {
+        "Entries": []
+      },
+      "PassengerBuffer": {
+        "Count": 0,
+        "Passengers": [],
+        "Seats": [],
+        "Modes": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "SimTransform": {
+        "Position": [
+          870,
+          305,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707106769,
+          0.707106769
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanMove, CanShoot, CanInteract, CanChangeStance, CanAim"
+      },
+      "FormationController": {
+        "TemplateId": 0,
+        "Type": "Column",
+        "Params": {
+          "Spacing": 0,
+          "WedgeAngleRad": 0,
+          "MaxCatchUpFactor": 0,
+          "BreakDistance": 0,
+          "ArrivalThreshold": 0,
+          "SpeedFilterTau": 0
+        }
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "WeaponState": {
+        "Ammo": 210,
+        "CooldownSecondsRemaining": 0,
+        "MuzzleVelocity": 150,
+        "MaxAmmo": 210,
+        "MagazineRounds": 0,
+        "MagazineSize": 0,
+        "ReloadSeconds": 0,
+        "ReloadSecondsRemaining": 0,
+        "LastRequestId": 0,
+        "LastAnsweredId": 0,
+        "PendingSeconds": 0,
+        "RefusalHoldSeconds": 0,
+        "Refusal": "None",
+        "Overheated": 0,
+        "Heat": 0,
+        "HeatPerRound": 0.006666667,
+        "HeatCoolPerSecond": 0.016666668
+      },
+      "Health": {
+        "Current": 25,
+        "Max": 25,
+        "StateSince": 0,
+        "Destruction": "None"
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 1
+      },
+      "EntityInfo": {
+        "Name": "Enemy 4",
+        "ForceId": "Hostile"
+      },
+      "StanceIntent": {
+        "TargetStance": "Standing",
+        "BlendTime": 0.3,
+        "Version": 0
+      },
+      "EntityAppearance": {
+        "ColorRgba": 1433087999
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      },
+      "OpenPassengerCabin": {
+        "Reserved": 0
+      },
+      "CarrierSeats": {
+        "SeatCount": 8,
+        "ExposedMask": 247,
+        "PassengersSurvive": 1
+      },
+      "InjuryThresholds": {
+        "WoundedBelow": 0.6,
+        "IncapacitatedBelow": 0.3,
+        "BleedPerSecond": 0.0025000002,
+        "WoundedSpeedFactor": 0.6
+      },
+      "PersonCarrier": {
+        "CarrySpeedFactor": 0.5,
+        "DragSpeedFactor": 0.3,
+        "CarryBehindMetres": 0,
+        "DragBehindMetres": 1,
+        "StretcherSpeedFactor": 0.6,
+        "AssistantBehindMetres": 2
+      },
+      "Playable": {
+        "Side": "Hostile",
+        "SlotName": "Rifleman 7"
+      }
+    },
+    "80bb8746-dbb6-4161-9033-e279e128e823": {
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "5268aefd-691d-4556-af06-929d38b59d79",
+              "executingEngine": "",
+              "behaviorName": "Order.ObserveFire",
+              "behaviorParams": {
+                "Location": [
+                  855,
+                  300,
+                  0
+                ],
+                "Target": 0,
+                "Battery": {
+                  "NetworkId": 1004,
+                  "Ref": "e29107b2-9235-41aa-9a77-53988675d685"
+                },
+                "Locating": "Map",
+                "Rounds": 2,
+                "Sheaf": "Parallel",
+                "SheafWidthM": 0,
+                "Control": "WhenReady",
+                "DangerClose": true
+              },
+              "triggers": []
+            }
+          ]
+        }
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "PassengerBuffer": {
+        "Count": 0,
+        "Passengers": [],
+        "Seats": [],
+        "Modes": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "SimTransform": {
+        "Position": [
+          840,
+          500,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707106769,
+          0.707106769
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanMove, CanShoot, CanInteract, CanChangeStance, CanAim"
+      },
+      "FormationController": {
+        "TemplateId": 0,
+        "Type": "Column",
+        "Params": {
+          "Spacing": 0,
+          "WedgeAngleRad": 0,
+          "MaxCatchUpFactor": 0,
+          "BreakDistance": 0,
+          "ArrivalThreshold": 0,
+          "SpeedFilterTau": 0
+        }
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "WeaponState": {
+        "Ammo": 210,
+        "CooldownSecondsRemaining": 0,
+        "MuzzleVelocity": 150,
+        "MaxAmmo": 210,
+        "MagazineRounds": 0,
+        "MagazineSize": 0,
+        "ReloadSeconds": 0,
+        "ReloadSecondsRemaining": 0,
+        "LastRequestId": 0,
+        "LastAnsweredId": 0,
+        "PendingSeconds": 0,
+        "RefusalHoldSeconds": 0,
+        "Refusal": "None",
+        "Overheated": 0,
+        "Heat": 0,
+        "HeatPerRound": 0.006666667,
+        "HeatCoolPerSecond": 0.016666668
+      },
+      "Health": {
+        "Current": 25,
+        "Max": 25,
+        "StateSince": 0,
+        "Destruction": "None"
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 1
+      },
+      "EntityInfo": {
+        "Name": "Observer",
+        "ForceId": "Friend"
+      },
+      "StanceIntent": {
+        "TargetStance": "Standing",
+        "BlendTime": 0.3,
+        "Version": 0
+      },
+      "EntityAppearance": {
+        "ColorRgba": 1433087999
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      },
+      "OpenPassengerCabin": {
+        "Reserved": 0
+      },
+      "CarrierSeats": {
+        "SeatCount": 8,
+        "ExposedMask": 247,
+        "PassengersSurvive": 1
+      },
+      "InjuryThresholds": {
+        "WoundedBelow": 0.6,
+        "IncapacitatedBelow": 0.3,
+        "BleedPerSecond": 0.0025000002,
+        "WoundedSpeedFactor": 0.6
+      },
+      "PersonCarrier": {
+        "CarrySpeedFactor": 0.5,
+        "DragSpeedFactor": 0.3,
+        "CarryBehindMetres": 0,
+        "DragBehindMetres": 1,
+        "StretcherSpeedFactor": 0.6,
+        "AssistantBehindMetres": 2
+      },
+      "Playable": {
+        "Side": "Friend",
+        "SlotName": "Rifleman 8"
+      }
+    }
+  },
+  "Header": {
+    "TerrainName": "indirect-fire-range",
+    "World": {
+      "ScenarioClock": {
+        "Start": "2025-06-21T06:00:00+00:00"
+      },
+      "WeatherConditions": {
+        "GroundTemperatureC": 15,
+        "LapseRateKPerKm": 6.5,
+        "SeaLevelPressureHpa": 1013.25,
+        "RelativeHumidity": 0.6,
+        "WindCount": 0,
+        "CloudCount": 1,
+        "VisibilityM": 20000,
+        "FogTopM": 0,
+        "FogVisibilityM": 200,
+        "Precipitation": 0,
+        "PrecipitationMmPerHour": 0,
+        "FeatherM": 0,
+        "Since": 0,
+        "WaveHeightM": 0,
+        "WavePeriodS": 0,
+        "WaveFromDeg": 0,
+        "WindAltitudeM": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindFromDeg": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindSpeedMps": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindGustMps": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "CloudBaseM": [
+          1500,
+          0,
+          0,
+          0
+        ],
+        "CloudThicknessM": [
+          600,
+          0,
+          0,
+          0
+        ],
+        "CloudOctas": [
+          2,
+          0,
+          0,
+          0
+        ],
+        "CloudKind": [
+          1,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "Description": "What: tutorial T23 (Indirect fire), built through the editor UI only, on indirect-fire-range. A 'Mortar Section' (an Artillery Battery placed bare - its three M109s deleted) commands three Mortar Gunners, each ordered to Man weapon on his 81 mm mortar at (270, 260/300/340). An Observer at (840, 500) with InertSop has the order Observe and fire: Location (855, 300), Battery = Mortar Section, 2 rounds, Parallel sheaf, Danger close (the range is only ~800 m: the gun crews and the observer are inside 600 m of the target, and a fire mission without it is refused). Four Hostile riflemen (InertSop) stand at (840-870, 295-305). Judge: the gunners man their tubes; one tube adjusts, then all three fire for effect; three bursts land on the enemy group; nothing lands near the observer."
+  }
+}

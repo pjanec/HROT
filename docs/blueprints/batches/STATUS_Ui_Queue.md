@@ -10,7 +10,13 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
-🔨 **IN PROGRESS `2026-12-25`** — T21 Triggers and objectives (CE-13189, batch 3 row 2): models being checked (`sr-objectives-march` · `sr-triggers-march` · `mission-demo-bp`).
+🔨 **IN PROGRESS `2026-12-25`** — T24 Night, smoke and weather (CE-13192, batch 3 row 5): models being checked (`va-lights-night` · `va-pop-smoke` · `th-man-at-dawn` · `ua-weather-sensing`).
+
+✅ **DONE `2026-12-25`** — T23 Indirect fire (CE-13191): key `tut-23-indirect-fire` 8/8 (adjust then fire for effect; the mission is refused until danger close is declared — realistic, a take); P3s on CE-6592.
+
+✅ **DONE `2026-12-25`** — T22 The crowd (CE-13190): key `tut-22-the-crowd` 8/8 (incl. the realism row: no force before the instigator riots); P3s on CE-6592.
+
+✅ **DONE `2026-12-25`** — T21 Triggers and objectives (CE-13189): key `tut-21-triggers-and-objectives` 8/8; the walk fixed CE-6634 (nullable fields), CE-6635 (rules in the entity picker), CE-6638 (a step the load refuses blocks Apply); filed open CE-6636 (silent recovery refusal), CE-6637 (Bring-in macro is a typed path).
 
 ✅ **DONE `2026-12-25`** — T20 The checkpoint (CE-13188): keys `tut-20-the-checkpoint` 10/10 (`96196f14f7`) + `tut-20b-ram-barrier` 4/4 (`c15c6ebbda`); gaps FIXED CE-6631 (InertSop offered), CE-6632 (a drawn route born named), CE-6633 (the ROE force level set in the Brain tab); [NOTE → behaviors](NOTE_Ui_To_Behaviors_Slow_Car_Read_As_Threat.md) (a slow car read as a threat; the car's order resumes after the signal-stop; the verify run counts a threat the editor does not).
 

@@ -1,0 +1,71 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 tutorial T23 (docs/presentation/tutorials/TUTORIAL_T23_Indirect_Fire.md), built in the editor on the model ua-indirect-fire vignette (1): the gunners man their tubes, each tube fires, three bursts land on the enemy group, and (realism) no round lands near the observer.",
+  "runFor": 240,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "Mortar Gunner 1 mans his tube",
+      "on": "embark",
+      "who": "Mortar Gunner 1",
+      "is": true
+    },
+    {
+      "name": "Mortar Gunner 2 mans his tube",
+      "on": "embark",
+      "who": "Mortar Gunner 2",
+      "is": true
+    },
+    {
+      "name": "Mortar Gunner 3 mans his tube",
+      "on": "embark",
+      "who": "Mortar Gunner 3",
+      "is": true
+    },
+    {
+      "name": "81 mm mortar 1 fires a burst",
+      "on": "blast",
+      "by": "81 mm mortar 1"
+    },
+    {
+      "name": "81 mm mortar 2 fires a burst",
+      "on": "blast",
+      "by": "81 mm mortar 2"
+    },
+    {
+      "name": "81 mm mortar 3 fires a burst",
+      "on": "blast",
+      "by": "81 mm mortar 3"
+    },
+    {
+      "name": "three tube bursts land on the enemy group (x 780-930, y 230-370)",
+      "on": "blast",
+      "by": "*81 mm mortar",
+      "n": 3,
+      "where": {
+        "burst.0": [
+          ">",
+          780
+        ],
+        "burst.1": [
+          "<",
+          370
+        ]
+      }
+    },
+    {
+      "name": "no round lands near the observer (realism: y > 450)",
+      "never": {
+        "on": "blast",
+        "by": "*81 mm mortar",
+        "where": {
+          "burst.1": [
+            ">",
+            450
+          ]
+        }
+      }
+    }
+  ]
+}
