@@ -49,9 +49,9 @@ but not trying to do any check if that was successful. It should be left to the 
 |---|---|---|---|
 | **CE-19026** | **acro** | the merged code compiled; naval, type-catalogue and scenario-loading tests run | green, or each red known from before |
 | **CE-19027** | **acro** | two new types *(numbers from [unreal-ig's note](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Magura_V7_And_Fpv_Bay.md), `2026-12-25`)*: **Magura V5 drone carrier** (the V5's hull, the bay hatch, four FPVs) · **Magura V7** (7.20 × 2.10 m, 3 400 kg, draught 0.48, two missiles on the raised rails). The ram boat is the existing **Magura V5** (144), charge inside | in the picker, and they sail. ⚠ type numbers 161 and 162 (158–160 are the ferries' on `ship`) |
-| **CE-19028** | **drone** *(user, `2026-12-25`; [handoff](../../blueprints/batches/HANDOFF_Acro_To_Drone_Hatch_Release.md))* | ⭐ the release, §3a: hatch open, one FPV every 2 s, both clear ⇒ they get their area and fly off, hatch shut; two per launch; the order is "done" only then | `usv-hatch-release`, `usv-plans-wait` |
+| **CE-19028** | **drone** *(user, `2026-12-25`; [handoff](../../blueprints/batches/HANDOFF_Acro_To_Drone_Hatch_Release.md))* | ⭐ the release, §3a: hatch open, one FPV every 2 s, both clear ⇒ they get their area and fly off, hatch shut; two per launch; the order is "done" only then | `usv-hatch-release` |
 | **CE-19029** | **acro** | orders offered to boats: move, fire at a target, set off the charge (today a MAN's order) | each order is accepted by a boat |
-| **CE-19030** | **acro** | the scene, the three plans of §3b `usv-harbour-attack`; four cameras | it plays from Play, in the editor and on a cluster |
+| **CE-19030** | **acro** | the scene, the three plans of §3b `usv-harbour-attack`; four cameras | `usv-plans-wait`; it plays from Play, in the editor and on a cluster |
 | **CE-19031** | **unreal-ig** | ✅ **done** (its U-53): the V5 with a two-leaf bay hatch turned by HROT's ONE opening; the V7 with two missiles on its rails | ⏳ needs only the DIS numbers from CE-19027 |
 | **CE-19032** | **unreal-ig** | ✅ **done**: hatch at (+1.25, 0, +0.42), clear 0.80 × 0.64 m; rails at (−0.80, ±0.36, +1.06), 8° up; water lines 0.28 and 0.48 | its note |
 | **CE-19033** | **unreal-ig** | the burst at the water line: a column of water, spray, smoke | seen on the charge's burst beside a hull |

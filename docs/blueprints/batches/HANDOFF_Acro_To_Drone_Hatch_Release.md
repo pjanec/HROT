@@ -10,7 +10,7 @@ related-designs:
 -->
 # HANDOFF acro → drone: CE-19028 — FPVs leave a boat through its hatch, one by one
 
-⏸ **DRAFT, NOT DISPATCHED: do not start; it waits for the user's go.** To be dispatched on `acro` *(contains coordinator `2026-12-25` and unreal-ig's Magura note)*. Scope freezes at the dispatch sha, stamped here then. Later documents: FYI only.
+**Dispatched at `5db90440d6` on `acro`** *(user's go, `2026-12-25`)* *(contains coordinator `2026-12-25` and unreal-ig's Magura note)*. Scope frozen at that sha. Later documents: FYI only.
 
 🔒 **User, `2026-12-25`:** *"FPV drones are not sitting on the surface of the USV … hidden inside … an openable hatch that will open before the drones will be released … I am certain that not all at once take off … these drone entities are created on the fly … Similarly to the drone post"* ·
 *"The drone lane is actually free, so it can take part of this effort."*
@@ -36,7 +36,7 @@ The numbers: hatch at (+1.25, 0, +0.42) in the boat's frame · opens in 3 s · a
 ## Who does what
 | | |
 |---|---|
-| **acro** | the type `Usv_MaguraV5Carrier` **161** with its hatch and stock, and the row that sends it a launch order: pushed first, so you can start on it (until then any test type will do) |
+| **acro** | the type `Usv_MaguraV5Carrier` **161** with its hatch and stock, and the row that sends it a launch order: ⏳ not pushed yet: start on any test type of your own, do not wait for it |
 | **drone** | everything above, and setting 161's release numbers |
 | **acro, after** | boats' other orders, the plans that wait, the harbour scene |
 
