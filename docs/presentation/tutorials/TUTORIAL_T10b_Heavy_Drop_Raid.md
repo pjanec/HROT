@@ -45,7 +45,28 @@ related-designs:
 ⭐ Warm it by opening the scenario once in the editor *(~4 min)*, then the verify is fine until the next bump.
 ⛔⛔ **And do NOT delete `assets/terrain/airfield.import-*`** — 📌 I did, assuming they were abandoned partials, and threw away the import I had just paid 224 s for; the next run reported *"first use"* again and I nearly filed it as a harness defect.
 
-## 3 · Takes — ⏳ to be walked
+## 3 · Takes — ⭐ **walked `2026-12-25`, UI only** *(the placement and the drop; the six-task chain next)*
+
+| # | ✓ | what the person does | measured |
+|---|---|---|---|
+| 10b.1 | ✅ | **New scenario** on **`airfield`** | ⚠ warm the terrain first (§2) |
+| 10b.2 | ✅ | **POINT THE MAP at the drop axis before anything** | ⛔⛔ **the step that cost this walk four runs** — see §3a |
+| 10b.3 | ✅ | **Place the C-130** — *Add Entity ▸ Friendly… ▸* **`C-130H Hercules`** | at (1900, 700) ⚠ **search `130`, NOT `Herc`** — see §3a |
+| 10b.4 | ✅ | **Place the platoon** | at (2400, 760) — a platoon is **31 entities**, so the scenario is 34 |
+| 10b.5 | ✅ | **Draw the run-in along the drop axis** | `(2000,700) → (2100,700) → (2400,700) → (2900,700)` |
+| 10b.6 | ✅ | **Mark the drop** — *Edit Route* ▸ the waypoint over the DZ ▸ *Hold* ▸ **`Drop`** | saved **`(2400, 700, 'Drop')`** ⇒ ⭐ the same control as T10's, third tutorial running |
+| 10b.7 | ⏸ | the **manifest** (two HMMWVs in the hold) and the **six-task chain** | the chain's params are mostly entity lists and numbers — ⭐ authorable; ⛔ `Building` is a map PICK (CE-18036, a walker limit) |
+
+⭐ **Saved as `tut-10b-heavy-drop-raid`** (34 entities) — `scenarios/tutorials/tut-10b-heavy-drop-raid/`.
+
+### ⛔⛔ §3a — two traps, both of which READ AS SOMETHING ELSE
+
+| what it looks like | what it is |
+|---|---|
+| *"no row matched in the picker"*, *"the map-graphic picker did not open"* | ⭐⭐ **the camera is not looking at the build area.** A `mapClick` outside `rect2D` lands nowhere. 📌 `airfield`'s default 2-D rect is **x 4051..8560**; the scenario is at x ≈ 2400. ⇒ pose **3-D → `lookAt` → 2-D**, and **ASSERT** `rect2D` covers the point: measured, the pose is swallowed the first time and takes on the second (`pose try 1 -> no`, `try 2 -> yes`) |
+| the type is not in the picker | ⭐ **the search term is.** `Herc` lists **nothing**; **`130`** lists `C-130H Hercules`. ⚠ Nor is the name what the model calls it (`Hercules`). ⇒ **always verify `chosenName` before placing** — the harness does, which is why this failed safe instead of placing the wrong thing |
+
+## 4 · Takes still to walk
 
 ⭐ **Do T10 first.** It teaches the two things this one leans on: a waypoint's **Hold**, and that a task plan is **STAGED UNTIL *Apply*** (`TaskCount` stays 0 until it is pressed).
 ⚠ **Known gap that will bite this walk:** **CE-18036** — a `Move` authored in the UI commits with **empty params**. A six-task chain is mostly params (`vehicles`, `timeoutSeconds`, `Route`, `Building`), so the walk must check each task's saved params, not just that the task exists.
