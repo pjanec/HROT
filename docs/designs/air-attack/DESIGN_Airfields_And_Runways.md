@@ -773,3 +773,26 @@ aeroplane stands on it.**
 ⛔ and `Depart`'s `Refuse` never runs, so **nothing is logged**, which is its own small defect.
 
 ⛔ **No cause named.** ⭐ The rail stays as the control: whatever is wrong is in the authored strip, because the geometry alone departs.
+
+### CE-14033 — the AUTHORED runway OBJECT is not the difference either *(aero, `2026-12-25`)*
+
+⭐ `CE14033_AnAuthoredStrip_HasTheSameDepartureFieldsAsAConstructedOne` builds ui's strip **the authored way** (`TerrainRunway.Fit`, what the Terrain toolbar
+uses) from their two clicks **(2400,1100) → (4400,1100)** and compares it with a constructed twin:
+
+```
+Length · HalfWidth · PadRun · SpotsPerPad · TakeOffRunAvailable · LandingRunAvailable   ✅ all equal
+the end order the clicks set (A west 2400, B east 4400)                                 ✅
+every Spot(end, k) within 0.5 m                                                          ✅
+```
+
+| ⛔ now ruled out | |
+|---|---|
+| the end · the offset · the heading | the earlier departure rail |
+| **the authored runway OBJECT** | this one — `Fit` and the constructor agree on everything a departure reads |
+
+⇒ ⭐ **What is left is OUTSIDE the `TerrainRunway`**: the terrain's own pads (`TerrainFeature` Kind 17) that ui's toolbar lays down, or the ground beneath the
+strip on terrain `airfield`.
+
+⭐ **The slope was the stated gap, and it is now closed**: the same rail fits a third strip to **rising ground** (1 in 100, as `airfield` gives it) and its
+`Length`, `PadRun`, `SpotsPerPad`, `TakeOffRunAvailable` and end order all match the flat one, while `B.Z > A.Z` as it must. ⇒ 🔒 **the `TerrainRunway` is
+identical whether it is constructed, fitted flat, or fitted to a slope** — the object is fully cleared.

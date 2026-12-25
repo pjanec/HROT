@@ -477,3 +477,41 @@ the strip) on a constructed 2 km runway ⇒ **it taxis and lifts off**. The 3 ex
 ⇒ ⛔ **end, offset and heading are all ruled out** ⇒ 🔒 **the difference is ui's AUTHORED runway** (Terrain toolbar, pads = `TerrainFeature` Kind 17).
 ⭐ **Next**: compare the authored strip's own fields against a constructed one — `TakeOffRunAvailable`, `PadRun`, `SpotsPerPad`, the A/B order the clicks set.
 ⚠ Also noted: `Depart`'s `Refuse` never runs, so **nothing is logged** — a small defect of its own.
+
+## `2026-12-25` — ⚠ CE-14033 blocked by infrastructure; CE-14034 filed
+
+⭐ **CE-14033 narrowed** (previous entry): ui's geometry is NOT the cause — a rail at their exact snapped offset departs fine, so it is the AUTHORED runway.
+⛔ **The next measurement is blocked**: `tut-15-the-sortie` would be the real case, and it cannot be run here. First VOID (the `airfield` re-import vs the
+harness's 30 s no-progress kill); then, with the terrain warmed out of band, the run **went silent and never produced a report** (log ends mid-line, 31 minutes
+of nothing). ⚠ Not diagnosed — recorded as observed.
+🐞 **CE-14034 filed** (cross-lane note to all lanes): a terrain re-import silently voids every scenario on that terrain, and **an importer-revision bump triggers
+it for everyone**, not just a fresh VM. It has already cost three lanes. Asks: an importing load should not count as "no progress", and **a void run should say it
+is void**.
+⭐ **Aero's own next step that is NOT blocked**: compare the authored runway's fields (`TakeOffRunAvailable`, `PadRun`, `SpotsPerPad`, A/B order) against a
+constructed one — reachable from a rail without the harness.
+
+## `2026-12-25` — ⭐ CE-14033: the authored runway OBJECT is not the difference either
+
+⭐ A rail builds ui's strip the AUTHORED way (`TerrainRunway.Fit`) from their two clicks and compares it with a constructed twin: **every field a departure reads
+is equal** — length, width, `PadRun`, `SpotsPerPad`, both run-availables, the end order (A west, B east) and every spot within 0.5 m.
+⇒ ⛔ **ruled out: the end · the offset · the heading · the runway object.** ⭐ What is left is OUTSIDE the `TerrainRunway` — the terrain's own pads
+(`TerrainFeature` Kind 17) or the ground beneath the strip.
+⚠ **Scope stated: the rail is on FLAT ground.** `Fit` derives both ends' z from the ground and clamps the slope, so a SLOPED authored strip is not covered — and
+that is the next variable.
+
+## `2026-12-25` — ⭐ CE-14033: the slope gap closed; the runway object is FULLY cleared
+
+⭐ The same rail fits a third strip to **rising ground** (1 in 100, as `airfield` gives it): `Length`, `PadRun`, `SpotsPerPad`, `TakeOffRunAvailable` and the end
+order all match the flat one, with `B.Z > A.Z` as it must. ⇒ 🔒 **the `TerrainRunway` is identical constructed, fitted flat, or fitted to a slope.**
+⛔ **Ruled out in full: the end · the offset · the heading · the runway object (flat and sloped).**
+⭐ What remains is **outside** it — the terrain's own pads (`TerrainFeature` Kind 17) or the ground — and that **needs the harness**, which `CE-14034` currently
+blocks for terrain `airfield`. ⇒ CE-14033 is **parked behind CE-14034**, with everything a rail can settle already settled.
+⚠ Lane check: nothing new addressed to aero (the `DECISIONS_Aero` diff is aero's own "Leave as built" propagating back through behaviors).
+
+## `2026-12-25` — ⭐⭐ CE-14020 re-measured: the blast radius is ONE row, and the premise is in question
+
+📐 Resolving every `MoveToLocation` do-row's `who` to its TKB type: **119 rows — 118 ground/ship, 1 AIRCRAFT**, and that one is aero's own `nv-carrier-heli-land`.
+⇒ ⛔ my *"124 rows across 60 scenarios"* counted every USE of the behaviour, not the uses a fix would CHANGE. **The over-count had been deterring the work.**
+⚠⚠ **And that scenario PASSES** — a helicopter given `MoveToLocation` lands on the carrier ⇒ *"an aircraft given a ground move flies into the sea"* is not what
+happens every time, though the row says so.
+⭐ **Next, before building: find a case where it DOES fail.** The fix would reroute exactly one row, so that scenario is the whole gate — cheap, not frightening.
