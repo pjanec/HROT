@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-24 (§3c brooks — streams as reaches with drivable banks, CE-5105: DESIGN, terrain) · 2026-12-22 (§9g boats find their way — paths, draught classes, beaching: DESIGN, terrain) · 2026-12-22 (§10 ship to shore as a landing plan — NV-15…NV-23 approved, R-4428; tests first, §10.6a)
-build-state: §3c BUILT (CE-5105 + CE-5106, terrain — §3c.1 / §3c.2 as built) · §10 READY-TO-BUILD (CE-13107…CE-13114, the scenarios FIRST — CE-13113); W1 BUILT (terrain, §3a / §3b); W2 part 1 BUILT (backend, §9a: the four boat TYPES); W2 part 2 BUILT (backend, §9b: the boats move and float — HullState / the Naval path not yet); W3 part 1 BUILT (backend, §9c: swimming and wading) — NV-1…NV-14 APPROVED by the user's answers (R-4426); tasks CE-13092…CE-13104 filed (§9); W1 (the bed, the surface function, the test terrain `coast`) → the TERRAIN lane (user `2026-12-20`); not dispatched beyond the handoffs named there
+build-state: §3c BUILT (CE-5105 + CE-5106 + CE-5108, terrain — §3c.1 / §3c.2 / §3c.3 as built) · §10 READY-TO-BUILD (CE-13107…CE-13114, the scenarios FIRST — CE-13113); W1 BUILT (terrain, §3a / §3b); W2 part 1 BUILT (backend, §9a: the four boat TYPES); W2 part 2 BUILT (backend, §9b: the boats move and float — HullState / the Naval path not yet); W3 part 1 BUILT (backend, §9c: swimming and wading) — NV-1…NV-14 APPROVED by the user's answers (R-4426); tasks CE-13092…CE-13104 filed (§9); W1 (the bed, the surface function, the test terrain `coast`) → the TERRAIN lane (user `2026-12-20`); not dispatched beyond the handoffs named there
 current-answer: ⭐ §10 ship to shore as a LANDING PLAN (NV-15…NV-23, supersedes NV-12) — ⭐ §10.9 the review's corrections OVERRIDE §10.1–§10.7 where they differ; R-1…R-7 accepted · the RAID scale is built first: DESIGN_Small_Boat_Raids.md · §9d the approved plan for boarding from / leaving to the water (CE-3735…CE-3739) · §9c swimming and wading as built (CE-13095) · §9b the as-built motion (CE-13094 part 2) · §2 the picture (classes, modules) · §3 decisions · §4 the water surface and the hull · §5 swimming · §6 sinking · §7 the landing craft and ship to shore · §8 scenarios · §9 stages and tasks
 stale-below: nothing
 known-rot: NV-12 (boats carried aboard and lowered) and §7's "Ship to shore" paragraph are SUPERSEDED by §10 NV-15 (user 2026-12-22): boats are created beside the ship; the lowering is a later realism step
@@ -307,7 +307,7 @@ graph TD
 |---|---|---|
 | **B-1** a brook is a chain of **reaches**, each its own water body — ⛔ ~~20 m~~ ⭐ **7 m** (CE-5106, measured §3c.2) | `BrookReaches.ReachMetres = 7` | one body = one still level; a reach on a slope s drops 20·s — fully WET while that stays within the narrow-body wet threshold (median + 0.5 m ⇒ ≤ ~1 m, slopes to ~5 %). VW-7 measures width and depth over the touching group, so the split is invisible to the brook test |
 | **B-2** reaches meet on a SHARED edge: cut on a segment ≥ the width from any vertex (square to it), ⭐ or (CE-5106) ON a vertex along its bisector where the mitre is not clamped — cuts ≥ the width apart | — | an overlap > 1 m² would make `Merge` union them back into one level (CE-5069); a shared edge keeps them apart and CE-13127 lets the water continue across it |
-| **B-3** kind `stream`: default 0.5 m deep, bed 1 : 3; bank 1 : 3 | `WaterBed.Defaults` / `BankOf` | VW-7a's values; 1 : 3 ≈ 18°, a fording-capable vehicle's grade. Every other kind keeps 1 : 1 (CE-3839: the river banks stay) |
+| **B-3** kind `stream`: default 0.5 m deep, ⛔ ~~bed 1 : 3; bank 1 : 3~~ ⭐ **bed and bank 1 : 5** (CE-5108, §3c.3) | `WaterBed.StreamBank` → `Defaults` / `BankOf` | ⛔ 1 : 3 (18° nominal) bakes at 19.8–21° on the 1 m grid — over the vehicle navmesh's 20° — so no vehicle crossed (backend CE-3854); 1 : 5 ≈ 11°. Every other kind keeps 1 : 1 (CE-3839: the river banks stay) |
 | **B-4** an AUTHORED bank per body (`bank` in the input set) | `AreaFeature.Bank`, `WorldWater.Bank` | the one seam V-0b needs for the coast ford — built once, here |
 | **B-5** a brook never crosses a road: the on-ground road corridors are cut out of every stream body | `BrookCulverts.Cut` | OSM rarely tags the culvert at a crossing; a brook polygon over a road would make every car route along it a ford (VW-13). A road on a bridge (OffGround) is not cut — the brook runs under it |
 | **B-6** OSM: `stream` 3 m, `ditch` / `drain` 1.5 m (`width` tag wins); `tunnel=*` pieces skipped | — | the note's defaults; a piped stretch is underground |
@@ -364,6 +364,17 @@ old route passes, so its red-proof is now a 60 m reach (178 / 287 m). **Gates** 
 on this machine, not verified) · TerrainSynth 88/0/0. Coast's input set regenerated: only `water.geojson` + manifest; the 7 non-stream bodies
 identical, the brook 17 → 47 reaches.
 **Still open** — the real Štěchovice measurement (needs Overpass); a brook steeper than ~7 % still has dry patches.
+
+### 3c.3 ✅ AS BUILT `2026-12-24` (CE-5108) — the stream's banks 1 : 5, so vehicles cross
+
+📐 **Backend measured it** (CE-3854, NOTE_Backend_To_Terrain_Brook_Banks_Vs_The_Vehicle_Grade): a 1 : 3 bank, 18.4° nominal, bakes at **19.8–21°** on the 1 m grid where
+the brook runs ~18° off the grid — over `VehicleGrade.WheeledLayerDegrees` (20°), so the vehicle layer erodes the brook shut and `vf-tank-brook-car-round` sticks on the
+banks; 1 : 4 still leaves one bank gapped; **1 : 5 is continuous** (tank and pickup plan straight across). ⇒ R-3132 (a brook its depth allows is crossed without an order)
+needs 1 : 5. ⛔ Raising the vehicles' 20° was rejected by backend (every vehicle's path everywhere).
+📐 **The water it costs**, coast's brook through the importer (7 m reaches, CE-5106): 1 : 3 **97 %** wet · 1 : 4 94 % · **1 : 5 87 %** · 1 : 6 72 %; the short north arm
+(10–12 % slope) keeps ~6 m of water at 1 : 5 (22 m at 1 : 3). ⇒ ⭐ **1 : 5**: a crossable brook with a few dry patches on the steep arm beats a wet brook no vehicle can cross.
+**Rails** — `WaterBedImportTests` (a stream's bank never steeper than `WaterBed.StreamBank`; red-proved: `BankOf` back at 1 : 3 ⇒ red) · `CoastTerrainTests.CE5105_…` now
+asks ≥ 85 % wet and ≥ 4 m north of the road (it measured 87 % / 6 m). The vehicle crossing itself is backend's `vf-tank-brook-car-round` (backend re-runs it on this change).
 
 ## 4. The water surface and the hull
 
