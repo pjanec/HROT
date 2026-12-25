@@ -64,7 +64,6 @@
  "Hrot/Editor/Hrot.Editor.AiShared.Tests/Variables/TheStagedWriteShowsYellowTests.cs": 1,
  "Hrot/Engine/Hrot.Presentation.Tests/HrotScenarioSaveHandlerTests.cs": 2,
  "Hrot/Engine/Hrot.Presentation.Tests/ScenarioFileServiceTests.cs": 1,
- "Hrot/Subsystems/Blueprints/Hrot.Blueprints.Tests/Compiler/BlueprintWritableAttributeTests.cs": 2,
  "Hrot/Subsystems/Blueprints/Hrot.Blueprints.Tests/Debug/SubTickRestoreRegistrationTests.cs": 2,
  "Hrot/Subsystems/Blueprints/Hrot.Blueprints.Tests/Debug/SubTickSnapshotRecorderTests.cs": 1,
  "Hrot/Subsystems/Blueprints/Hrot.Blueprints.Tests/Editor/ComponentTypeProviderTests.cs": 1,
