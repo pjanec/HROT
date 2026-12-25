@@ -43,9 +43,14 @@ related-designs:
 
 ## 3 · Takes — ⏳ to be walked
 
-| step | what it needs | state |
-|---|---|---|
-| place the boat and the men | the picker | ⭐ ready (search a hyphen-free word — T10's trap) |
-| **put them aboard** | *Crew & cargo ▸ **From the ORBAT…*** | ⚠ one MAN at a time works; a SQUAD is refused on seats and a fire team cannot be named — **D-2**, awaiting a ruling |
-| **the run-in and `Hold: Unload`** | the Waypoint Editor | ✅ works (CE-18029) |
-| **the order ashore** | Orders ▸ *Add task* ▸ **Apply** | ⚠ **CE-18036** — the task commits but its params may save empty; check the SAVED params, not just `TaskCount` |
+⭐ **Walked `2026-12-25`, UI only** — saved as `tut-11-from-the-sea` (12 entities), `scenarios/tutorials/tut-11-from-the-sea/`.
+
+| # | ✓ | what the person does | measured |
+|---|---|---|---|
+| 11.1 | ✅ | **New scenario** on **`coast`** — the beach runs along y ≈ 710 | `POST /scenario/new`, never the picker modal (CE-18030) |
+| 11.2 | ✅ | **Place the boat 70 m out** — right-click the water ▸ *Add Entity* ▸ *Friendly…* ▸ `Speedboat` | at (300, 640), on the water ⇒ ⭐ **the Add-Entity menu opens over SEA as well as land** |
+| 11.3 | ✅ | **Place the squad ashore** | at (300, 760) — nine men |
+| 11.4 | ✅ | **Draw the run-in** — *Add Entity ▸ Map Graphics… ▸ `Route`*, click each point, **Enter** | `(300,600) → (300,620) → (300,690) → (300,700)` — from open water to the shoreline |
+| 11.5 | ✅ | **Mark where they get out** — select the route ▸ **`Edit Route`** ▸ click the waypoint just off the beach ▸ *Hold* ▸ **`Unload`** | saved `(300, 690, 'Unload')` ⇒ ⭐⭐ **the same gesture as T10's landing zone, on water** |
+| 11.6 | ⏸ | **put the men aboard** | one MAN at a time works; a SQUAD is refused on seats and a fire team cannot be named — **D-2**, awaiting a ruling |
+| 11.7 | ⏸ | **the order ashore** | **CE-18036** — the task commits but its params may save empty; check the SAVED params, not just `TaskCount` |
