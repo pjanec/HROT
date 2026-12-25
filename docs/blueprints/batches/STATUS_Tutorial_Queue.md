@@ -82,6 +82,26 @@ models pin. ⭐⭐ **No silent corruption:** every type I placed is the right on
 
 ⇒ ⭐ the gaps line up exactly with the takes already marked unfinished, and nothing placed is the wrong variant.
 
+## 1b. ⏸ OWED — **rails for tonight's editor changes** *(`2026-12-25`)*
+
+⭐ Every unblocked row of queue B and batch 3 is walked. ⏳ **Still owed: the rails for the five editor changes built tonight.**
+
+| built tonight | walked-verified | railed |
+|---|---|---|
+| **CE-18029** the gizmo drag guard | ✅ the original gesture no longer drags | ⏳ |
+| **CE-18032** `FormView.ListButtonRects` | ✅ | ⏳ |
+| **CE-18033** list layouts fill `TileRects` (519/519 rows) | ✅ | ⏳ |
+| **CE-18034** `BehaviorParamsForm.LastFieldRects` | ✅ | ⏳ |
+| **CE-18035** `OrdersTab.ButtonRects` (Apply/Revert + refusal) | ✅ | ⏳ |
+
+⚠ **The first rail could not be added in this session** — a tool permission was refused and I did not route around it. ⭐ Nothing was applied;
+the tree was clean at `10406572`.
+
+⭐ **For whoever picks this up:** the CE-18034 rail goes in the feature's own suite, `Hrot/Engine/Hrot.Presentation.Tests/Behavior/BehaviorParamsFormTests.cs`
+(T-1: it exists, so extend it — ⛔ never a parallel class). ⭐ The API it asserts: `BehaviorParamsForm.CaptureLayout` is **opt-in**,
+`LastFieldRects` is `(Label, Min, Max)` per leaf field, `ClearLastFieldRects()` resets it. ⭐ The shape: with the flag on, one `DrawOneFrame`
+records a labelled rectangle per leaf (`Position` among them); with the flag off, a later frame records none.
+
 ## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
 
 | when | what it found | what I did |
