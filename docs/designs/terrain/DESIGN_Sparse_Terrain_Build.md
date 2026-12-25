@@ -10,6 +10,7 @@ related-designs:
   - ../naval/DESIGN_Swimmers_On_The_Navmesh.md — backend's: the shore band, OpenWaterSteer, VesselBoxes, MaySwim; its S-5 open-sea legs ask B1's water route
   - ../../DESIGN_Terrain_Import_UTM.md — the per-tile fine bake (CE-4366) an inset relies on
   - ../../DESIGN_Terrain_Zones_And_Assets.md — §11 fidelity zones (R-4042): an inset = full detail, outside = coarse (R-5074 Z-D2)
+  - ../../DESIGN_Terrain_Import_UTM.md §14 — OWNS the stamped navmesh LOAD design (CE-5120) for the 40 km load measured in §20 here
   - ../../DESIGN_Cluster_Load_Phase.md — §4.1a load only where read: the water grid and the outer navmesh build where the navmesh is built
 -->
 # Sparse terrain — the BUILD design: one world, high-resolution insets, a coarse outer ground
@@ -1364,4 +1365,10 @@ bin of the map (1.57 M lists a world, four worlds); `TerrainWater`'s own bins ha
 - The navmesh output is byte-identical on `opensea --sparse` and `sparse-sea-mini`.
 - ⚠ **§17's "< 2 GB" is met only when the GC is told to keep the heap under it.** Without a limit the process takes what the machine offers (garbage from the tile
   bakes). Not set in the importer: a hard limit turns a bigger input into an out-of-memory failure — a user decision.
+
+### CE-5120: why the 40 km set does not load *(`2026-12-25`, zones; read from the logs, no new run)*
+
+425 s in the navmesh build (163 s gathering and hashing already-cached tiles, ~262 s preparing inputs), then the open-water grid runs without reporting progress and the
+node is ejected after 5 s. ⛔ No navmesh streaming is needed (19.8 MB). The design is **DESIGN_Terrain_Import_UTM §14** (stamped load + saved inputs); the load limit
+is R-5079 (imports not gated; ⛔ no GC hard limit). ⛔ SUPERSEDED above: "§17's < 2 GB is met only when the GC is told …" no longer gates anything.
 
