@@ -31,6 +31,8 @@ Machine notes: the run is a detached chain in `/home/user/wt-suite` (`$SP/smoke-
 
 ## 2. Log
 
+- `23:20` — step 5 finding: most gap capabilities are 'big' by SIM time with tiny casts (airfield 3–5 entities, 240–900 s; sparse 1–3 entities). A small cast steps faster than real time headless (§7: 12 s of sim in 7 s), so judge 'big' by v0's measured WALL time per canary, not runFor — step 5 builds small versions only where the wall time is really long.
+
 - `23:15` — steps 3 and 4 done (above); v0 running, first canary `ac-gcas-inverted`.
 
 - `22:55` — v0 launched (76 canaries over 77 features; `PARACHUTING`/`AIRFIELD-OPS` etc. use their smallest even if big). Zones merged into coordinator (`5c8e844b10`); the zones-only scenario check dropped (user).
