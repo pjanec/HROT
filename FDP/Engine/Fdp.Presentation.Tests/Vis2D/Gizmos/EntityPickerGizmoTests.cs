@@ -81,4 +81,49 @@ public class EntityPickerGizmoTests
         Assert.Equal(0,   color.B);
         Assert.Equal(255, color.A);
     }
+
+    // ⭐ CE-6642 (ui; found walking tutorial T32) — a left release picks the unit UNDER THE CLICK, though no hover (drag update) came first:
+    //   the map sends no GizmoDragUpdateEvent for a plain hover, so the old gizmo read a never-set hover and every map pick did nothing.
+    [Fact]
+    public void CE6642_ALeftRelease_PicksTheUnitUnderTheClick_WithNoHoverBefore()
+    {
+        var unit = new Entity(7, 1);
+        var filter = new Mock<IEntityFilter>();
+        filter.Setup(f => f.IsMatch(unit)).Returns(true);
+        Entity picked = Entity.Null;
+        bool removed = false;
+        var gizmo = new EntityPickerGizmo(
+            hitTest:     pos => System.Numerics.Vector2.Distance(pos, new System.Numerics.Vector2(84f, 100f)) < 1f ? unit : Entity.Null,
+            filter:      filter.Object,
+            onPicked:    e => picked = e,
+            onCancelled: () => { },
+            onRemove:    () => removed = true);
+
+        gizmo.OnMouseEvent(Fdp.Toolkit.Diagnostics.Gizmos.Interaction.MapMouseButton.Left, isPressed: true,  new System.Numerics.Vector3(84f, 100f, 0f));
+        gizmo.OnMouseEvent(Fdp.Toolkit.Diagnostics.Gizmos.Interaction.MapMouseButton.Left, isPressed: false, new System.Numerics.Vector3(84f, 100f, 0f));
+
+        Assert.Equal(unit, picked);
+        Assert.True(removed);
+    }
+
+    // ⭐ CE-6642 — and the release position wins over a stale hover: hovered the unit, released on empty ground ⇒ nothing is picked.
+    [Fact]
+    public void CE6642_ARelease_OnEmptyGround_PicksNothing_ThoughTheLastHoverWasAUnit()
+    {
+        var unit = new Entity(7, 1);
+        var filter = new Mock<IEntityFilter>();
+        filter.Setup(f => f.IsMatch(unit)).Returns(true);
+        Entity picked = Entity.Null;
+        var gizmo = new EntityPickerGizmo(
+            hitTest:     pos => System.Numerics.Vector2.Distance(pos, new System.Numerics.Vector2(84f, 100f)) < 1f ? unit : Entity.Null,
+            filter:      filter.Object,
+            onPicked:    e => picked = e,
+            onCancelled: () => { },
+            onRemove:    () => { });
+
+        gizmo.OnDragUpdate(new System.Numerics.Vector3(84f, 100f, 0f));
+        gizmo.OnMouseEvent(Fdp.Toolkit.Diagnostics.Gizmos.Interaction.MapMouseButton.Left, isPressed: false, new System.Numerics.Vector3(140f, 20f, 0f));
+
+        Assert.True(picked.IsNull);
+    }
 }
