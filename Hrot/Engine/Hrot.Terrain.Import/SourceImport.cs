@@ -105,7 +105,12 @@ public sealed class SourceImport : ITerrainSourceImport
             return Path.Combine(folder, TerrainCatalog.DefinitionFileName);
         }
         }
-        finally { Interlocked.Add(ref _importTicks, Stopwatch.GetTimestamp() - importStart); }
+        finally
+        {
+            long spent = Stopwatch.GetTimestamp() - importStart;
+            Interlocked.Add(ref _importTicks, spent);
+            Fdp.Core.LoadClock.AddImport(spent);   // ⭐ CE-5103 — never part of the load's time
+        }
     }
 
     private static long _importTicks;
