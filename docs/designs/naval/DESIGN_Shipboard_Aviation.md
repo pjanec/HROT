@@ -2562,3 +2562,36 @@ and a crawl that succeeds would give the threshold, and a threshold is a mechani
 ⭐⭐ **This is the first clean split of the whole chase, and it came from REMOVING a variable rather than adding an account.** ⛔ Eight accounts and four probes
 produced less than one copied scenario with one field emptied. ⚠ It also **retired a probe of my own that was measuring the wrong thing** — `DX5` looked like the
 heart of the matter for six sections and gates nothing.
+
+## 72. ⭐⭐ THE SWEEP — **no threshold: ANY motion breaks it. The fault is BINARY, not a chase that loses** *(`2026-12-25`, aero)*
+
+### 72.1 Three speeds, one answer
+
+```
+she is MOORED   (0 m/s)   F1 aboard ✅   F2 put down ✅
+she sails at    1 m/s     F1 ⛔          F2 ⛔        DX7 she really moved ✅
+she sails at    2 m/s     F1 ⛔          F2 ⛔        DX7 ✅
+she sails at    4 m/s     F1 ⛔          F2 ⛔        (§71)
+```
+
+### 72.2 🔒 What a NEGATIVE result buys here
+
+⭐⭐ **A threshold would have been a fingerprint** — *"it lands below X m/s"* points straight at a chase: a descent that cannot keep up with a moving point.
+⛔ **There is no threshold.** At **1 m/s** — a walking pace, slower than the helicopter's own `LandingMps` of 2.5 — it still never lands.
+
+⇒ 🔒 **The fault is BINARY: it is "she moves AT ALL", not "she moves too fast".** ⭐ That **rules out** the whole family of *"the deck slides out from under the
+descent"* explanations, which is the family I was about to reach for.
+
+| ⭐ what a binary fault looks like instead | |
+|---|---|
+| a branch taken only when her velocity is non-zero | e.g. a moving frame is treated differently from a still one |
+| a value cached while she was still and never refreshed once she starts | ⚠ **but NOT the sensor anchor** — §65 built and red-proved that repoint and §69 showed it changes nothing |
+| a test comparing a point in HER frame against one in the world frame | ⭐ equal while she is at her origin, divergent the moment she is not |
+
+⛔ **I am naming none of these as the cause.** ⭐ They are the SHAPE the next search should have, and the third is the one a frame-carried deck makes most likely.
+
+### 72.3 The next experiment, still removing variables
+
+⭐ **Move her and put her BACK**: let her sail, then return to her starting pose before the helicopter commits. ⚠ If it then lands, the fault is **her current
+displacement from where something was captured**; if it still fails, it is **the act of having moved** (a flag, a dirty bit, a branch). ⭐ One more copied
+scenario, one more field.

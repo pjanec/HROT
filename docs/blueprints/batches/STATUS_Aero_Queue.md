@@ -442,3 +442,13 @@ sections, was **a red herring I introduced**.
 ⚠ This revives §57 (her motion), which §63 dismissed because the helo *follows* her — true, but **following her is not landing on her**.
 ⭐ **Next, one variable wide**: vary her SPEED (she sails at 4 m/s). A threshold is a mechanism's fingerprint.
 ⭐⭐ **The first clean split of the whole chase came from REMOVING a variable, not adding an account.**
+
+## `2026-12-25` — ⭐⭐ CE-14032: the SWEEP — no threshold, the fault is BINARY
+
+Moored (0 m/s) it lands; at **1, 2 and 4 m/s** it never does, and `DX7` confirms she really moved each time.
+⇒ 🔒 **"she moves AT ALL", not "she moves too fast"** — at 1 m/s, slower than the helicopter's own `LandingMps` of 2.5, it still never lands.
+⭐⭐ **That rules out the entire *"the deck slides out from under the descent"* family**, which is exactly what I was about to reach for. A binary fault looks
+like a velocity-gated branch, a value captured while she was still (⚠ not the sensor anchor — already built and shown to change nothing), or **a test comparing a
+point in HER frame with one in the WORLD frame** — equal at her origin, divergent the moment she moves. ⛔ None named as the cause.
+⭐ **Next: move her and put her BACK** before the helicopter commits. Lands ⇒ the fault is her displacement from a captured pose; still fails ⇒ it is the act of
+having moved.
