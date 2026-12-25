@@ -309,6 +309,16 @@ namespace Fdp.Toolkit.Spatial.Tests.Eqs
         {
             var p = new Vector2(2400f, 1100f); var q = new Vector2(4400f, 1100f);
             var authored = Fdp.Toolkit.Terrain.TerrainRunway.Fit("authored", p, q, 45f, (x, y) => 100f);
+            // ⭐ CE-14033 — and on SLOPING ground, which is what ui's `airfield` actually gives Fit: the STRUCTURE must still agree,
+            //   only the end heights may differ (Fit takes them from the ground and clamps the gradient).
+            var sloped = Fdp.Toolkit.Terrain.TerrainRunway.Fit("sloped", p, q, 45f, (x, y) => 100f + (x - 2400f) * 0.01f);
+            Assert.Equal(authored.Length, sloped.Length, 0);
+            Assert.Equal(authored.PadRun, sloped.PadRun, 3);
+            Assert.Equal(authored.SpotsPerPad, sloped.SpotsPerPad);
+            Assert.Equal(authored.TakeOffRunAvailable, sloped.TakeOffRunAvailable, 0);
+            Assert.Equal(2400f, sloped.A.X, 1);
+            Assert.Equal(4400f, sloped.B.X, 1);
+            Assert.True(sloped.B.Z > sloped.A.Z, "a strip fitted to rising ground must rise");
             var built = new Fdp.Toolkit.Terrain.TerrainRunway("built", new Vector3(p, 100f), new Vector3(q, 100f), 45f);
 
             Assert.Equal(built.Length, authored.Length, 1);

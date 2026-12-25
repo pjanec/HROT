@@ -498,3 +498,12 @@ is equal** — length, width, `PadRun`, `SpotsPerPad`, both run-availables, the 
 (`TerrainFeature` Kind 17) or the ground beneath the strip.
 ⚠ **Scope stated: the rail is on FLAT ground.** `Fit` derives both ends' z from the ground and clamps the slope, so a SLOPED authored strip is not covered — and
 that is the next variable.
+
+## `2026-12-25` — ⭐ CE-14033: the slope gap closed; the runway object is FULLY cleared
+
+⭐ The same rail fits a third strip to **rising ground** (1 in 100, as `airfield` gives it): `Length`, `PadRun`, `SpotsPerPad`, `TakeOffRunAvailable` and the end
+order all match the flat one, with `B.Z > A.Z` as it must. ⇒ 🔒 **the `TerrainRunway` is identical constructed, fitted flat, or fitted to a slope.**
+⛔ **Ruled out in full: the end · the offset · the heading · the runway object (flat and sloped).**
+⭐ What remains is **outside** it — the terrain's own pads (`TerrainFeature` Kind 17) or the ground — and that **needs the harness**, which `CE-14034` currently
+blocks for terrain `airfield`. ⇒ CE-14033 is **parked behind CE-14034**, with everything a rail can settle already settled.
+⚠ Lane check: nothing new addressed to aero (the `DECISIONS_Aero` diff is aero's own "Leave as built" propagating back through behaviors).

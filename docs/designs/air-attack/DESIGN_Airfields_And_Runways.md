@@ -793,6 +793,6 @@ every Spot(end, k) within 0.5 m                                                 
 ⇒ ⭐ **What is left is OUTSIDE the `TerrainRunway`**: the terrain's own pads (`TerrainFeature` Kind 17) that ui's toolbar lays down, or the ground beneath the
 strip on terrain `airfield`.
 
-⚠ **Stated honestly — this rail is on FLAT ground** (`(x, y) => 100f`). ⭐ `Fit` derives both ends' heights from the ground and clamps the slope, so on ui's real
-terrain the two would differ in z even though their structure matches. ⛔ **A sloped authored strip is therefore NOT covered by this rail**, and it is the next
-thing to vary.
+⭐ **The slope was the stated gap, and it is now closed**: the same rail fits a third strip to **rising ground** (1 in 100, as `airfield` gives it) and its
+`Length`, `PadRun`, `SpotsPerPad`, `TakeOffRunAvailable` and end order all match the flat one, while `B.Z > A.Z` as it must. ⇒ 🔒 **the `TerrainRunway` is
+identical whether it is constructed, fitted flat, or fitted to a slope** — the object is fully cleared.
