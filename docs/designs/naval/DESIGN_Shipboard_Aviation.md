@@ -2595,3 +2595,33 @@ descent"* explanations, which is the family I was about to reach for.
 ⭐ **Move her and put her BACK**: let her sail, then return to her starting pose before the helicopter commits. ⚠ If it then lands, the fault is **her current
 displacement from where something was captured**; if it still fails, it is **the act of having moved** (a flag, a dirty bit, a branch). ⭐ One more copied
 scenario, one more field.
+
+## 73. ⚠ THE THERE-AND-BACK EXPERIMENT IS DESIGNED BUT I COULD NOT AUTHOR IT *(`2026-12-25`, aero)*
+
+### 73.1 Two attempts, both INVALID — and they tell nothing about the row
+
+```
+attempt 1   a third plan task appended           → VOID: 0 steps  (my taskId "…00000000back" is not hex)
+attempt 2   + a Then trigger on the out task     → she moves OUT (DX9 ✅ at t 52.75) and NEVER RETURNS (DX8 ⛔)
+```
+
+⛔ **Neither run answers displacement-vs-act**, because in both she ends away from her origin — ⭐ **which is just the §71 case again.**
+
+### 73.2 🔒 What actually blocked me: authoring a mission plan by hand
+
+⚠ **The failure is mine and it is specific**: a plan's tasks hand on through **triggers**, and copying the wait task's `Then`/`PropertyMatch` onto the move task
+**did not sequence the third task**. ⇒ 🔒 **I do not understand this plan format well enough to author a variant**, and two runs proving that is two too many.
+
+### 73.3 ⭐ Where it should go, and why that is not a dodge
+
+⭐⭐ **ui authored `tut-19-the-carrier` THROUGH THE EDITOR**, which is exactly the tool this needs. ⭐ The variant is *"give the carrier a second Move back to her
+start"* — ⛔ for me, several failed runs; ⭐ for them, a minute in the Orders tab. ⇒ **asked in the note, with the reason and the exact question it settles.**
+
+### 73.4 🔒 The findings that DO stand, unaffected
+
+| ✅ | |
+|---|---|
+| **moored she lands; under way she never does** | §71 |
+| **no threshold — 1, 2 and 4 m/s all fail** ⇒ the fault is BINARY | §72 |
+| **a runway claim is NOT required to land** — `DX5` fails in the success case | §71 |
+| **the whole pipeline works ashore** (`af-heli-park`, `ReturnToBaseTests` 12/12) | §70 |

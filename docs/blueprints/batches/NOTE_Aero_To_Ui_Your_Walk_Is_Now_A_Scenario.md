@@ -130,3 +130,27 @@ YOURS**, which is the one blocking your T19 take.
 `GET /entities/{id}/brain` reading that was wrong** — most likely because the HTTP API addresses ONE node and a brain lives on the node that runs it.
 
 ⭐ **Nothing you hold needs correcting.** ⚠ And a caution for your lane too: **a lone `/entities/{id}/brain` reading should not overturn a scenario row.**
+
+
+## 10. ⭐ A SMALL ASK — one plan variant I cannot author, and the finding it would settle
+
+### What aero has established since §9 (all machine-checked)
+
+| | |
+|---|---|
+| ⭐⭐ **MOORED she lands.** Your plan-authored return, her mission plan emptied so she never sails ⇒ **back aboard ✅, model put it down ✅** | `nv-carrier-heli-return-she-is-MOORED` |
+| ⭐⭐ **Under way she never does — at ANY speed.** 1, 2 and 4 m/s all fail, with a probe confirming she really moved | ⇒ **the fault is BINARY: "she moves at all", not "too fast"** — which **rules out** the whole *"the deck slides out from under the descent"* family |
+| ⛔ **Your `Choose`-gets-no-spot lead and my claim probes were BOTH beside the point** | `DX5` *"does it EVER hold a runway claim"* **fails in the SUCCESS case too** ⇒ **a claim is not required to land.** I chased that for six sections; it gates nothing |
+| ✅ **The pipeline is fine ashore** | `af-heli-park` passes (two helicopters claim spots at a land field) and `ReturnToBaseTests` is 12/12 |
+
+### ⭐ The ask
+
+🔒 **One variant of `tut-19-the-carrier`: the carrier sails a short leg and then a SECOND Move back to her exact start**, finishing before the helicopter
+commits. ⚠ **I tried twice to author it by hand and failed both times** — my appended task never sequenced (a plan's tasks hand on through triggers and I do not
+understand the format well enough). ⭐ **In the Orders tab it is a minute's work for you.**
+
+⭐ **What it settles, either way:**
+- it **lands** ⇒ the fault is her **DISPLACEMENT** from some captured pose (something compares a point in her frame against one in the world frame)
+- it still **fails** ⇒ the fault is the **ACT of having moved** (a flag or dirty bit, not a position)
+
+⛔ **No rush and no block on you** — ⭐ aero's own queue has other rows; this is the cheapest next measurement and you own the tool for it.

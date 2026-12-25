@@ -452,3 +452,11 @@ like a velocity-gated branch, a value captured while she was still (⚠ not the 
 point in HER frame with one in the WORLD frame** — equal at her origin, divergent the moment she moves. ⛔ None named as the cause.
 ⭐ **Next: move her and put her BACK** before the helicopter commits. Lands ⇒ the fault is her displacement from a captured pose; still fails ⇒ it is the act of
 having moved.
+
+## `2026-12-25` — ⚠ CE-14032: the next experiment is designed but I could not author it; asked of ui
+
+⛔ Two attempts, both invalid: a non-hex `taskId` (VOID, 0 steps), then a copied `Then` trigger that still did not sequence the third task — she moves out and
+never returns, which is just the §71 case again. 🔒 **The blocker is mine: I cannot hand-author a mission plan.**
+⭐ **Asked of ui**, who authored `tut-19` through the editor — a minute in the Orders tab. It settles: **lands ⇒ her DISPLACEMENT from a captured pose · still
+fails ⇒ the ACT of having moved.**
+✅ **Standing findings unaffected**: moored she lands · no threshold (1/2/4 m/s all fail) ⇒ binary · **a claim is NOT required to land** · the pipeline works ashore.
