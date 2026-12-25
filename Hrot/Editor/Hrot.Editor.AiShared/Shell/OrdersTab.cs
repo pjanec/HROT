@@ -94,6 +94,7 @@ public sealed class OrdersTab : IDetailsViewInstance
 
     // ── 7b: the draft the user edits (one per selected unit), applied as ONE plan with its base version ─────────────────────
     private int _draftNet;
+    private Guid _draftGuid;   // ⭐ CE-6640
     private MissionPlan? _draft;
     private long _baseVersion;
     private bool _dirty;
@@ -104,9 +105,17 @@ public sealed class OrdersTab : IDetailsViewInstance
     public bool Dirty => _dirty;
 
     /// <summary>Starts (or keeps) the draft of <paramref name="net"/> from the service's snapshot.</summary>
-    public MissionPlan EnsureDraft(int net)
+    public MissionPlan EnsureDraft(int net) => EnsureDraft(net, Guid.Empty);
+
+    /// <summary>
+    /// ⭐ CE-6640 (found walking tutorial T24) — the draft belongs to ONE entity: its network id AND its GUID. ⛔ Keyed by the id alone, a draft outlived a
+    /// scenario switch — ids restart at 1001 in every scenario, so the new scenario's #1007 (a Bradley) showed the old #1007's order (a rifleman's Move), and Apply
+    /// would have sent it. <paramref name="guid"/> is the entity's <c>EntityGuid</c> (unique across scenarios); <see cref="Guid.Empty"/> = none known.
+    /// </summary>
+    public MissionPlan EnsureDraft(int net, Guid guid)
     {
-        if (_draft != null && _draftNet == net) return _draft;
+        if (_draft != null && _draftNet == net && _draftGuid == guid) return _draft;
+        _draftGuid = guid;
         var (plan, version) = _missions()?.GetMissionSnapshot(net) ?? (null, 0);
         _draft = plan is null ? new MissionPlan() : OrdersPlanEdits.Copy(plan);
         _draftNet = net; _baseVersion = version; _dirty = false; _status = null;
@@ -169,7 +178,7 @@ public sealed class OrdersTab : IDetailsViewInstance
         if (!w.IsAlive(entity) || !w.HasComponent<NetworkIdentity>(entity)) return;
         int net = w.GetComponentRO<NetworkIdentity>(entity).Value;
         PollCommit();
-        var draft = EnsureDraft(net);
+        var draft = EnsureDraft(net, w.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.EntityGuid>() && w.HasComponent<Fdp.Toolkit.Scenario.EntityGuid>(entity) ? w.GetComponentRO<Fdp.Toolkit.Scenario.EntityGuid>(entity).Value : Guid.Empty);   // ⭐ CE-6640
         _pickFor = (entity, w);
         if (_picked is { } picked) { _picked = null; AddPicked(draft, picked); }
         MissionPlanQueue? queue = w.IsComponentTypeRegistered<MissionPlanQueue>() && w.HasComponent<MissionPlanQueue>(entity) ? w.GetComponentRO<MissionPlanQueue>(entity) : null;
