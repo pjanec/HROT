@@ -400,3 +400,35 @@ harness read the same world.
 ⭐⭐⭐ **Where the harness and the HTTP API disagree, believe the HARNESS** (§67). Its comparison semantics are read and sound, it proves its run ran, and on this
 row it agreed with a human watching the product while the API did not. ⛔ Every wrong turn I took today that cost more than one run came from trusting a
 hand-rolled probe over it.
+
+## `2026-12-24` (late) — ⭐⭐ CE-14032: the LOOP found — `Choose` destroys its sensor before it can answer
+
+⭐ `DX1` was `atEnd` only, so **DX5** now asks at ANY moment: **in 420 s it never holds a claim once.** With `ReturnToBase` running throughout, the failure is
+inside `Choose`, and the code says what it is: `Ensure` creates the child ⇒ a **10 s** grace ⇒ **`Destroy` runs whether or not it answered** ⇒ no spot ⇒ clock
+reset ⇒ next tick recreates it. **An answer slower than 10 s is destroyed before it readies, for ever** — ui's words exactly.
+⭐⭐ **It explains the repoint's null result**: the sensor is recreated each cycle, so its anchor is always current and a repoint can have no effect. That is a
+prediction confirmed by a measurement already taken.
+⚠ Still a code reading — the child is brain-local (`networkId 0`), so the API cannot read it. Cheap proof: a rail driving the loop, or `AskSeconds` raised in a
+**scratch** build. ⛔ **Do not fix by raising `AskSeconds`** — that hides a slow sensor; keep it alive until it answers.
+
+## `2026-12-24` (late) — ⛔ CE-14032: §68 falsified by its own experiment; (a) the sensor never answers
+
+⭐ The scratch test §68 prescribed (AskSeconds **10 → 300**, never committed, reverted) still gives **DX5 FAIL — it never claims**. With a 300 s grace inside a
+420 s run `Choose` cannot reach its `Destroy` for 300 s ⇒ **the destroy-before-answer timing is NOT the cause.**
+⭐ **Left, and narrower: (a) the parking sensor NEVER ANSWERS** (`Choose` waits on an `IsReady` that never comes — ui's "no free spot" in a stronger form) ·
+(b) it answers and every spot is rejected · (c) `Choose` is not the stuck node.
+⚠⚠ **And a caution on my own rail**: it calls `Generate` DIRECTLY, so it proves the TEMPLATE answers for a moved deck, **not that the live pipeline ever solves a
+brain-local child sensor for an aircraft** — exactly what (a) doubts.
+⭐⭐ **Eight accounts falsified; the last three each died within ONE run of being named.** Nothing has been built on any of them.
+
+## `2026-12-24` (late) — ✅ CE-14032: the CONTROL — the pipeline works ashore, the defect is DECK-specific
+
+⭐ `ReturnToBaseTests` **12/12**, and **`af-heli-park` PASSES**: two helicopters land on free spots at a LAND airfield (t 67–68 s) through the identical
+`Choose` ⇒ `EqsChildSensor` ⇒ `FindParkingSpots` path.
+⇒ ⛔ **"the sensor never answers" is dead** — the brain-local child sensor pipeline works. ⚠ Nor is it the template: my rail drives `Generate` and both filter
+passes against a moved deck and gets her spots.
+⇒ 🔒 **Same behaviour, same node, same template — a DECK fails where a FIELD succeeds.** Exactly three differences remain: the runway is FRAMED, the ship MOVES,
+the spots are `DeckSpots` not generated pads.
+⭐ **Next (no ninth hypothesis): run `af-heli-park` and the deck scenario with the SAME probes and diff the tables.**
+⚠⚠ **The lesson: `af-heli-park` existed the whole time.** T-1 says find and run a feature's own rails FIRST; it would have given this control before the first
+hypothesis, instead of after eight.

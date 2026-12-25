@@ -2412,3 +2412,116 @@ in the editor** (*"its brain reported `doing: ReturnToBase` for 100 s+"*). ⭐ *
 ⭐⭐⭐ **Where the harness and the API disagree, believe the HARNESS** — its comparison semantics are now read and sound, it proves its run actually ran
 (`steps`, `simEnd`), and on this row it agreed with a human watching the product while the API did not. ⛔ **The API is for what a scenario cannot express, and a
 lone API reading is not evidence enough to overturn a scenario row.**
+
+## 68. ⭐⭐⭐ CE-14032 — **`Choose` DESTROYS its sensor before it can answer, and asks again for ever** *(`2026-12-24`, aero)*
+
+### 68.1 First: "never claims" is now properly established
+
+⛔ `DX1` was **`atEnd` only**, so *"it never claims"* had never actually been tested. ⭐ **`DX5`** asks it at **any** moment:
+
+```
+DX5  does it EVER hold a runway claim, at any moment?   ⛔ FAIL   ← in 420 s, never once
+```
+
+### 68.2 The loop, read in `Choose`
+
+```csharp
+if (child.IsNull) EqsChildSensor.Ensure(world, self, SpotSite, in config, ws.Diverts);   // ① created
+…
+bool answered = … GetComponentRO<EqsCognitiveBuffer>(child).IsReady;
+if (!answered && now - (double)ws.Since < AskSeconds) return NodeStatus.Running;          // ② 10 s grace
+if (answered) { …pick a spot… }
+if (!child.IsNull) EqsChildSensor.Destroy(world, child);                                  // ③ DESTROYED — answered or NOT
+if (!plane) { if (spot == Vector3.Zero) { ws.Since = (SimInstant)now; return Running; } } // ④ and it asks again
+```
+
+🔒 **If the answer takes longer than `AskSeconds` (10 s), ③ destroys the sensor before it ever readies, ④ resets the clock, and the next tick recreates it at ①.**
+⇒ **for ever** — ⭐ **which is ui's sentence, word for word**: *"`Choose` gets no free spot, so `ws.Since` is reset and it asks again forever."*
+
+### 68.3 ⭐⭐ And it EXPLAINS the repoint's null result — which is evidence, not a story
+
+📐 §65: the repoint is **red-proved in isolation** yet changed **nothing** in the scenario. ⛔ That looked like a loose end. ⭐ **In this loop the sensor is
+re-created from scratch every cycle, so its `ContextPoint1` is ALWAYS current** — ⇒ **a repoint can have no effect, exactly as measured.**
+🔒 **That is a prediction this account makes and the measurement already confirms**, which is more than any of the seven earlier accounts could say.
+
+### 68.4 ⚠ Still a code reading — what would make it a measurement
+
+| ⭐ | |
+|---|---|
+| **the question** | does the parking sensor EVER reach `IsReady` within 10 s in this scenario? |
+| **why it is hard** | the child is **brain-local, `networkId 0`** ⇒ the HTTP API cannot read it (measured: every read 404s) |
+| ⭐ **the cheap proof** | a RAIL that drives `Choose`'s loop, or a temporary `AskSeconds` raised far above 10 **in a scratch build** to see whether the claim then appears — ⛔ **not committed**, just to decide the question |
+| ⚠ **do NOT "fix" it by raising `AskSeconds`** | ⛔ that hides a slow or never-answering sensor. ⭐ The fix, if it holds, is to **keep the sensor alive until it answers** (as the sibling does) rather than destroying one that was never read |
+
+## 69. ⛔ §68 FALSIFIED BY ITS OWN EXPERIMENT — **and what is left is sharper** *(`2026-12-24`, aero)*
+
+### 69.1 The experiment §68 named, run
+
+```
+scratch build, AskSeconds 10 → 300 (30×, never committed; reverted)
+  DX5 does it EVER hold a runway claim?   ⛔ STILL FAIL
+  F1 aboard / F2 put down                 ⛔ STILL FAIL
+```
+
+🔒 **With a 300 s grace inside a 420 s run, `Choose` cannot reach its `Destroy` for the first 300 s** — ⛔ and the claim still never appears.
+⇒ **the destroy-before-answer TIMING is not what prevents the claim.** §68's account is **dead**, killed by the measurement it prescribed, in one run.
+
+### 69.2 ⭐ What that leaves, and it is narrower than before
+
+| ⭐ still standing | |
+|---|---|
+| **(a) the parking sensor NEVER ANSWERS in this scenario** | ⭐ **now the leading candidate**: with a 300 s grace, `Choose` sits in `return Running` waiting for `IsReady` that never comes. ⚠ This is ui's *"no free spot"* in a stronger form — **the EQS never returns at all** |
+| **(b) it answers and every spot is rejected** (`Taken`) | ⚠ possible, but nothing else holds a claim in this scenario |
+| **(c) `Choose` is not the stuck node** | ⚠ not excluded — the behaviour runs, but which node is unmeasured |
+
+⚠⚠ **And a caution about my own rail**: `CE14032_AParkingAskAnchoredWhereSheWas_VersusWhereSheIs` proves the EQS **template** answers for a moved deck — ⛔ **it
+calls `Generate` directly.** 🔒 **It does NOT prove the live pipeline ever solves a brain-local CHILD sensor for an aircraft**, which is what (a) doubts.
+
+### 69.3 ⭐⭐ The method note — the one thing going right
+
+📐 **Eight accounts on this row have now been falsified.** ⭐ But the last three were each **named, given an experiment, and killed within ONE run**:
+
+| # | account | killed by |
+|---|---|---|
+| 6 | the stale sensor anchor | the scenario did not move (§65) |
+| 7 | "it has no brain" | the harness semantics, read (§67) |
+| 8 | destroyed before it answers | **its own prescribed scratch test** (§69) |
+
+🔒 **That is the loop working**: a wrong account now costs one run and a paragraph, instead of a day and a wrong NOTE to another lane. ⛔ **Nothing has been built on
+any of the eight.**
+
+## 70. ✅ THE CONTROL — **the whole `ReturnToBase` pipeline WORKS ashore. The defect is specific to a DECK** *(`2026-12-24`, aero)*
+
+### 70.1 The control, found by T-1 rather than invented
+
+⭐ `scripts/find.sh` on `ReturnToBase` turned up the feature's own coverage — **this is what T-1 is for**, and I should have run it eight accounts ago:
+
+```
+ReturnToBaseTests                     12 / 12  PASS
+af-heli-park  (a LAND airfield)       PASS
+     F Dustoff 1 lands on the first free spot    (t 67.75 s)
+     F Dustoff 2 lands on the next one           (t 68.25 s)
+     R the parked A-10 is not touched · R never stands on the strip · R never lost
+```
+
+### 70.2 🔒 What it settles
+
+| | |
+|---|---|
+| ⛔ **candidate (a) is DEAD** — *"the parking sensor never answers"* | ⭐ **ashore it answers within ~68 s and TWO helicopters claim spots** through the identical `Choose` ⇒ `EqsChildSensor` ⇒ `FindParkingSpots` path. The brain-local child sensor pipeline **works** |
+| ⭐⭐ **the defect is SPECIFIC TO A FRAMED RUNWAY** | 🔒 same behaviour, same node, same template, same component — **a deck fails where a field succeeds** |
+| ⚠ **and it is not the template either** | 📐 my rail drives `Generate` **and both filter passes** against a moved deck and gets her spots ⇒ **template + filters are fine in isolation** |
+
+### 70.3 ⭐ So the question is now as small as it has been
+
+🔒 **What differs between the LIVE land ask (works) and the LIVE deck ask (never answers or never yields)?** ⭐ Both run the same node; the differences are
+exactly: **the runway is framed**, **the ship moves**, and **the spots are `DeckSpots` rather than generated pads**.
+
+⛔ **I am not naming a ninth account.** ⭐ The next step is a comparison in the same shape that has worked all evening: **run `af-heli-park` and the deck scenario
+with the same probes** (`DX5` "does it EVER claim", plus the behaviour probe) and diff the two tables. ⭐ One of the three differences will show.
+
+### 70.4 ⚠ The lesson, and it is an uncomfortable one
+
+📌 **`af-heli-park` existed the whole time.** 🔒 **T-1 — *"every feature has its own rails; FIND and RUN them FIRST"* — would have given me this control before the
+first hypothesis.** ⛔ Instead I ran eight accounts, four hand-rolled probes and a scratch build to arrive at a narrowing that **one existing green scenario
+delivers in 112 seconds.**
