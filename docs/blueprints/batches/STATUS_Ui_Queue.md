@@ -10,7 +10,9 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
-🔨 **IN PROGRESS `2026-12-25`** — T20 The checkpoint (CE-13188, batch 3 row 1): models green (`cp-routine-car` · `cp-ram-barrier` · `cp-vbied` · `cp-compliant-bomber`); walked so far: route, squad + Checkpoint task, routine car + driver (InertSop); gaps FIXED CE-6631 (InertSop offered, `f43a326b2b`) + CE-6632 (a drawn route born named, `573398ed02`); the routine-car key re-running; [NOTE → behaviors](NOTE_Ui_To_Behaviors_Slow_Car_Read_As_Threat.md) (a slow car read as a threat; the car's own order resumes after the signal-stop). Next: the car bomb, then T21.
+🔨 **IN PROGRESS `2026-12-25`** — T21 Triggers and objectives (CE-13189, batch 3 row 2): models being checked (`sr-objectives-march` · `sr-triggers-march` · `mission-demo-bp`).
+
+✅ **DONE `2026-12-25`** — T20 The checkpoint (CE-13188): keys `tut-20-the-checkpoint` 10/10 (`96196f14f7`) + `tut-20b-ram-barrier` 4/4 (`c15c6ebbda`); gaps FIXED CE-6631 (InertSop offered), CE-6632 (a drawn route born named), CE-6633 (the ROE force level set in the Brain tab); [NOTE → behaviors](NOTE_Ui_To_Behaviors_Slow_Car_Read_As_Threat.md) (a slow car read as a threat; the car's order resumes after the signal-stop; the verify run counts a threat the editor does not).
 
 ✅ **DONE `2026-12-25`** — T15 The sortie (CE-13186): key `tut-15-the-sortie` 4/4 (`4bfd8c1d9c`); the divert takes ⏸ on [NOTE → backend](NOTE_Ui_To_Backend_Truck_Move_Blocked_In_Verify.md) + [NOTE → aero](NOTE_Ui_To_Aero_Go_Arounds_Reset_The_Divert_Clock.md) + [NOTE → aero](NOTE_Ui_To_Aero_Plane_On_The_Far_Pad_Never_Departs.md). Re-runs at `079e332d26`: T12 5/5 ✅, M1 2/4, T9 5/6 (unchanged). Aero's §10 ask authored (`nv-carrier-heli-return-she-moved-back`) — [reply](NOTE_Ui_To_Aero_Moved_Back_Variant_Cannot_Come_Back.md): she cannot come back.
 

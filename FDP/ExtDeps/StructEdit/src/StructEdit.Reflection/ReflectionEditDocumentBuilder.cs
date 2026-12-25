@@ -436,6 +436,10 @@ public sealed class ReflectionEditDocumentBuilder : IEditDocumentBuilder
 
     private static EditNodeKind DetermineKind(Type t)
     {
+        // ⭐ CE-6634 (found walking HROT tutorial T21) — a NULLABLE primitive (bool?, int?, float? …) takes its underlying kind: it was classified a
+        //   Struct (Nullable<T> is a value type) with no children, so the form printed "null" where a checkbox / number belongs (a rule's
+        //   Start active, Scored). The drawer draws bool? as (default) · Yes · No and a nullable number through its nullable cell.
+        if (Nullable.GetUnderlyingType(t) is { } under && (under == typeof(bool) || IsNumericPrimitive(under))) return DetermineKind(under);
         if (t == typeof(bool)) return EditNodeKind.Boolean;
         if (t == typeof(string)) return EditNodeKind.String;
         if (t == typeof(Guid)) return EditNodeKind.Guid;

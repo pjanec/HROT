@@ -598,7 +598,7 @@ public sealed class RuleDetails
         ImGui.Separator();
         bool live = IsLive(row);
         bool dirty = _probe.Dirty;
-        bool blank = ConditionProblem != null;   // ⭐ U-15 — an unfilled blank: the rule cannot be applied (§4)
+        bool blank = ConditionProblem != null || _steps.StepsProblem != null;   // ⭐ U-15 — an unfilled blank: the rule cannot be applied (§4); ⭐ CE-6638 — nor a step the load would refuse
         if (ro != null || !dirty || blank) ImGui.BeginDisabled();
         if (ImGui.Button(live ? "Apply live" : "Apply")) Apply(row);
         if (ro != null || !dirty || blank) ImGui.EndDisabled();
