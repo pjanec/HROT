@@ -568,6 +568,19 @@ public sealed class SparseTerrainFixtureTests
             Assert.True(OverTheDeck(published.PlanPath(west, east, path, mask, null)), "and it goes over the deck");
         }
 
+        // ⭐⭐ CE-3863 (backend, zones' D3 acceptance) — the bridge gone, the FORD 2 km north is the way over for a fording-capable vehicle without an order (a road ford, R-3133) and a man
+        //   whose move may swim, ⛔ never a man without the order (Swimmers R3). ⚠ On the IMPORTED set the road through the ford is DRY (the importer keeps the road's posts, ≈ 0.4 m over
+        //   the water), so every band passes; the 0.6 m depth split (HMMWV yes, pickup no) is CrossingLinksTests.CE3863_* on the synthetic mesh
+        float fordY = (float)(SparseLandMiniSynth.FordY + SparseLandMiniSynth.Half);
+        foreach (uint mask in new[] { Truck | NavLayerSelection.BandBits(Fdp.Toolkit.Navigation.WaterCrossing.BandOf(0.76f, false)), Man | NavLayerSelection.WaterModifier })
+        {
+            Assert.True(published.PathExists(west, east, mask, doors), $"by the ford ({mask})");
+            int k = published.PlanPath(west, east, path, mask, doors);
+            Assert.Contains(path.Take(k), p => MathF.Abs(p.Position.Y - fordY) < 20f);
+            Assert.False(OverTheDeck(k), "never over the fallen deck");
+        }
+        Assert.False(published.PathExists(west, east, Man, doors), "a man without the order is refused at the ford");
+
         // the collapse's rebake (StaticObstacleBakeSystem → CommitObstacles) publishes a provider over the collapsed world: the outer is reused, still closed
         var damage = doors.Damage!;
         var after = TerrainObstacles.With(w, Array.Empty<TerrainPrism>(), damage);
