@@ -1,0 +1,126 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - the sea drones of the harbour demo sail (docs/designs/naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md section 6, CE-19027).",
+ "runFor": 90,
+ "golden": false,
+ "do": [
+  {
+   "name": "Magura V5 north",
+   "at": 2,
+   "order": {
+    "who": "Magura V5",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 15,
+     "target": [
+      900,
+      1100,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "name": "Magura V5 Carrier north",
+   "at": 2,
+   "order": {
+    "who": "Magura V5 Carrier",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 15,
+     "target": [
+      1000,
+      1100,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "name": "Magura V7 north",
+   "at": 2,
+   "order": {
+    "who": "Magura V7",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 15,
+     "target": [
+      1100,
+      1100,
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) Magura V5 reaches (900, 1100) within 30 m",
+   "on": "near",
+   "who": "Magura V5",
+   "point": [
+    900,
+    1100
+   ],
+   "within": 30,
+   "before": 85
+  },
+  {
+   "name": "(F2) Magura V5 Carrier reaches (1000, 1100) within 30 m",
+   "on": "near",
+   "who": "Magura V5 Carrier",
+   "point": [
+    1000,
+    1100
+   ],
+   "within": 30,
+   "before": 85
+  },
+  {
+   "name": "(F3) Magura V7 reaches (1100, 1100) within 30 m",
+   "on": "near",
+   "who": "Magura V7",
+   "point": [
+    1100,
+    1100
+   ],
+   "within": 30,
+   "before": 85
+  },
+  {
+   "name": "(F4) every move reports Arrived",
+   "on": "field",
+   "who": "*Magura",
+   "quantifier": "all",
+   "path": "NavigationStatus.Result",
+   "op": "==",
+   "value": "Arrived",
+   "before": 88
+  },
+  {
+   "name": "(R1) none runs aground",
+   "never": {
+    "on": "field",
+    "who": "*Magura",
+    "path": "NavigationStatus.Phase",
+    "op": "==",
+    "value": "Aground"
+   }
+  },
+  {
+   "name": "(R2) no move fails",
+   "never": {
+    "on": "field",
+    "who": "*Magura",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  }
+ ]
+}
