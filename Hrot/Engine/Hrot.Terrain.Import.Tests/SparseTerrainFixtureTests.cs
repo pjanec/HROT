@@ -829,6 +829,53 @@ public sealed class SparseTerrainFixtureTests
         Assert.False(nav.IsWalkable(new Vector3(Half, Half - 5000, 0), (uint)NavLayerMask.Naval), "none out on the sea");
         var points = new System.Collections.Generic.List<Vector2>();
         Assert.True(WaterRoute.Plan(grid, new Vector2(Half, Half - 8000), new Vector2(Half + 6000, Half + 2000), 4f, 6f, new WaterRouteScratch(), points), "a route on the outer sea");
+
+        // ⭐ CE-5102 (B7 ②) — a boat ordered from the harbour basin to 6 km out, and back: ONE path each way, through a water portal in the inset's ring
+        Vector2 basin = new(Half, Half + 8100), out6 = new(Half, Half + 2000);
+        foreach (var (from, to) in new[] { (basin, out6), (out6, basin) })
+        {
+            var path = Sail(loaded, nav, from, to);
+            Assert.True(Vector2.Distance(new Vector2(path.Points[^1].X, path.Points[^1].Y), to) < 3f, $"{from} → {to} ends {path.Points[^1]}");
+            Vector3? join = null;
+            for (int i = 1; i < path.Points.Length; i++)
+            {
+                Assert.True(Vector3.Distance(path.Points[i - 1], path.Points[i]) < 20f, "one unbroken path");
+                bool a = InRect(inset, path.Points[i - 1]), b = InRect(inset, path.Points[i]);
+                if (a != b) { Assert.Null(join); join = path.Points[i]; }
+            }
+            Assert.NotNull(join);   // it leaves (or enters) the inset once
+            _out.WriteLine($"sea-mini boat {from - new Vector2(Half)} → {to - new Vector2(Half)} (input): {path.Length:0} m, crosses the inset's edge at {join!.Value.X - Half:0},{join.Value.Y - Half:0}");
+        }
+    }
+
+    private static bool InRect(TerrainInset s, Vector3 p) => p.X >= s.Min.X && p.X <= s.Max.X && p.Y >= s.Min.Y && p.Y <= s.Max.Y;
+
+    // a small craft (8 m, 1.45 m draught) ordered from one point to another; the path its planner made
+    private static Fdp.Toolkit.Motion.AirPath Sail(TerrainWorld world, INavmeshProvider navmesh, Vector2 from, Vector2 to)
+    {
+        using var repo = new EntityRepository();
+        repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<SimVelocity>(); repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+        repo.RegisterComponent<NavigationIntent>(); repo.RegisterComponent<NavigationStatus>();
+        repo.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+        repo.SetSingletonManaged(world);
+        repo.SetSingletonManaged(navmesh);
+        var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+        var t = new Fdp.Interfaces.TkbTemplate("boat", 9127);
+        t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto { ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.GroundCentre, Length = 8f, Width = 3f, Height = 2f });
+        t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.HullParamsDto { MaxSpeedMps = 12f, TurnRateDeg = 20f, AccelMps2 = 2f, DraughtM = 1.45f });
+        db.Register(t);
+        repo.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+        repo.SetSingleton(new GlobalTime { TotalTime = 0 });
+        var e = repo.CreateEntity();
+        repo.AddComponent(e, new SimTransform { Position = new Vector3(from, 0f), Rotation = Quaternion.Identity });
+        repo.AddComponent(e, new SimVelocity());
+        repo.AddComponent(e, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Surface });
+        repo.AddComponent(e, new NavigationIntent { Mode = NavigationMode.DirectPoint, FinalDestination = new Vector3(to, 0f), IntentId = 7 });
+        repo.AddComponent(e, new NavigationStatus());
+        repo.AddComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)9127 });
+        repo.SetAuthority<SimTransform>(e, true);
+        new Fdp.Toolkit.Motion.NavalMotionSystem().Execute(repo, 1f / 30f);
+        return ((Fdp.ModuleHost.Abstractions.ISimulationView)repo).GetManagedComponentRO<Fdp.Toolkit.Motion.AirPath>(e);
     }
 
     /// <summary>

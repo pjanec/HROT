@@ -33,7 +33,7 @@ namespace Fdp.Toolkits.Tests.Navigation.Recast
         }
 
         /// <summary>
-        /// ⭐⭐ <c>CE-5098</c> (sparse terrain B7 ①) — on a sparse terrain the boats' layers lie over the insets (⊕ their 20 m ring) only, even where a sea polygon
+        /// ⭐⭐ <c>CE-5098</c> (sparse terrain B7 ①) — on a sparse terrain the boats' layers lie over the insets (⊕ 50 m: their ring, at least a water-grid cell) only, even where a sea polygon
         /// covers the whole outer (as <c>sparse-sea-mini</c>'s does): out there a boat plans on the open-water route.
         /// 🔴 Red-proof: the regions dropped ⇒ the layer covers the outer sea.
         /// </summary>
@@ -45,13 +45,13 @@ namespace Fdp.Toolkits.Tests.Navigation.Recast
               + "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[-600,-600],[600,-600],[600,0],[-600,0],[-600,-600]]]}}");
             var source = new WaterTileTriangles(world, 4f);
             var region = Assert.Single(source.Regions!);
-            Assert.Equal((-120f, -120f, 120f, 120f), region);
+            Assert.Equal((-150f, -150f, 150f, 150f), region);
             Assert.True(source.TryGetBounds(out var min, out var max));
-            Assert.True(min.X >= -120f && min.Z >= -120f && max.X <= 120f && max.Z <= 120f, $"bounds {min} … {max}");
+            Assert.True(min.X >= -150f && min.Z >= -150f && max.X <= 150f && max.Z <= 150f, $"bounds {min} … {max}");
             var v = new System.Collections.Generic.List<float>(); var idx = new System.Collections.Generic.List<int>();
             source.Gather(-600f, -600f, 600f, 600f, v, idx);
             Assert.NotEmpty(v);
-            for (int k = 0; k < v.Count; k += 3) Assert.True(MathF.Abs(v[k]) <= 120f && MathF.Abs(v[k + 2]) <= 120f, $"wet cell outside the inset at {v[k]}, {v[k + 2]}");
+            for (int k = 0; k < v.Count; k += 3) Assert.True(MathF.Abs(v[k]) <= 150f && MathF.Abs(v[k + 2]) <= 150f, $"wet cell outside the inset at {v[k]}, {v[k + 2]}");
 
             var factory = new RecastNavmeshFactory { TileCache = null, Layers = NavLayerMask.Naval | NavLayerMask.Ship };
             var nav = Assert.IsType<DomainNavmeshProvider>(factory.Build(world));

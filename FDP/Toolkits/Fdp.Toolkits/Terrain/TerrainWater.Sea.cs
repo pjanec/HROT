@@ -79,7 +79,7 @@ namespace Fdp.Toolkit.Terrain
                 int c = Math.Min(_cols - 1, (int)fx), r = Math.Min(_rows - 1, (int)fy);
                 if (!_wet[r * _cols + c] || !(_grid.Sample(p.X, p.Y) < Level)) return false;
                 for (int i = 0; i < _insetMin.Length; i++)
-                    if (p.X >= _insetMin[i].X && p.Y >= _insetMin[i].Y && p.X <= _insetMax[i].X && p.Y <= _insetMax[i].Y) return false;
+                    if (p.X > _insetMin[i].X && p.Y > _insetMin[i].Y && p.X < _insetMax[i].X && p.Y < _insetMax[i].Y) return false;   // strictly inside: the edge is sea (CE-5102: a seam of dry samples closed the ring cells)
                 return true;
             }
 

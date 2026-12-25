@@ -135,6 +135,88 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.InRange(gap, 8f, 40f);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-5102</c> (sparse terrain B7 ②) — the WATER PORTAL: a boat in an inset ordered out to sea gets ONE path — the boats' layer to a portal in the
+        /// inset's ring, the open-water route past it — and back; a boat already on the outer sea never asks the navmesh; the choice allocates nothing when warm.
+        /// 🔴 Red-proofs: no join (the path is the open-water route from the basin); the portal not the cheapest; the at-sea case asking the navmesh.
+        /// </summary>
+        [Fact]
+        public void CE5102_ABoatLeavesAnInsetAndReturns_ThroughAWaterPortal()
+        {
+            var world = Fdp.Toolkits.Tests.Terrain.WaterSurfaceTests.SparseSea(
+                "{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"water\":\"sea\",\"level\":0},"
+              + "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[-100,-100],[100,-100],[100,0],[-100,0],[-100,-100]]]}}");
+            var mesh = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { TileCache = null, Layers = NavLayerMask.Naval }.Build(world);
+            var counting = new CountingNavmesh(mesh);
+            var counter = counting;
+            _w.SetSingletonManaged(world);
+            _w.SetSingletonManaged<INavmeshProvider>(counting);
+
+            var basin = new Vector3(0f, -50f, 0f);
+            var far = new Vector3(400f, -450f, 0f);
+            uint layer = (uint)NavLayerMask.Naval;
+            var set = NavalPortals.Of(world, counting, layer, 0.8f, 1.5f);
+            Assert.NotEmpty(set.OnLayer);
+            Assert.All(set.OnLayer, p =>
+            {
+                Assert.False(MathF.Abs(p.X) <= 100f && MathF.Abs(p.Y) <= 100f, $"a portal inside the inset at {p}");
+                Assert.True(MathF.Abs(p.X) <= 150f && MathF.Abs(p.Y) <= 150f, $"a portal outside the ring at {p}");
+            });
+            var scratch = new WaterRouteScratch();
+            int best = NavalPlanner.ChoosePortal(world, counting, set, basin, new Vector2(far.X, far.Y), layer, scratch);
+            Assert.True(best >= 0);
+            var portal = set.OnLayer[best];
+            Assert.True(portal.X > 0f, $"the portal towards the goal (south-east), not {portal}");
+
+            foreach (var (from, to) in new[] { (basin, far), (far, basin) })
+            {
+                var boat = Boat(from);
+                Order(boat, to);
+                Tick();
+                var path = ((ISimulationView)_w).GetManagedComponentRO<AirPath>(boat);
+                Assert.True(path.Points.Length > 2, "a path");
+                Assert.True(Vector2.Distance(new Vector2(path.Points[^1].X, path.Points[^1].Y), new Vector2(to.X, to.Y)) < 3f, $"… to its end: {path.Points[^1]}");
+                float near = float.MaxValue;
+                for (int i = 0; i < path.Points.Length; i++)
+                {
+                    near = MathF.Min(near, Vector2.Distance(new Vector2(path.Points[i].X, path.Points[i].Y), new Vector2(portal.X, portal.Y)));
+                    if (i > 0) Assert.True(Vector3.Distance(path.Points[i - 1], path.Points[i]) < 20f, "one unbroken path");
+                }
+                Assert.True(near < 6f, $"through the portal in the ring ({near:0.0} m off it)");
+                _w.DestroyEntity(boat);
+            }
+
+            // already out on the sea: the open-water route alone
+            int before = counter.Calls;
+            var out1 = Boat(new Vector3(-400f, -400f, 0f));
+            Order(out1, far);
+            Tick();
+            Assert.True(((ISimulationView)_w).GetManagedComponentRO<AirPath>(out1).Points.Length > 2);
+            Assert.Equal(before, counter.Calls);
+
+            NavalPlanner.ChoosePortal(world, mesh, set, basin, new Vector2(far.X, far.Y), layer, scratch);
+            long bytes = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 20; i++) NavalPlanner.ChoosePortal(world, mesh, set, basin, new Vector2(far.X, far.Y), layer, scratch);
+            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - bytes);
+        }
+
+        /// <summary>Counts the queries on a navmesh provider, forwarding each.</summary>
+        private sealed class CountingNavmesh : INavmeshProvider
+        {
+            private readonly INavmeshProvider _real;
+            public int Calls;
+            public CountingNavmesh(INavmeshProvider real) => _real = real;
+            public bool IsWalkable(Vector3 p, uint mask = 0xFFFFFFFF) { Calls++; return _real.IsWalkable(p, mask); }
+            public bool ProjectToNavmesh(Vector3 p, out Vector3 at, uint mask = 0xFFFFFFFF) { Calls++; return _real.ProjectToNavmesh(p, out at, mask); }
+            public bool ProjectNear(Vector3 p, float radius, out Vector3 at, uint mask = 0xFFFFFFFF) { Calls++; return _real.ProjectNear(p, radius, out at, mask); }
+            public int SampleNavmeshPoints(Vector3 c, float radius, Span<Vector3> results, uint mask = 0xFFFFFFFF) { Calls++; return _real.SampleNavmeshPoints(c, radius, results, mask); }
+            public bool PathExists(Vector3 a, Vector3 b, uint mask = 0xFFFFFFFF) { Calls++; return _real.PathExists(a, b, mask); }
+            public float PathCost(Vector3 a, Vector3 b, uint mask = 0xFFFFFFFF) { Calls++; return _real.PathCost(a, b, mask); }
+            public uint QueryVersion() => _real.QueryVersion();
+            public int PlanPath(Vector3 a, Vector3 b, Span<NavWaypoint> w, uint mask = 0xFFFFFFFF) { Calls++; return _real.PlanPath(a, b, w, mask); }
+            public int PathCosts(Vector3 from, ReadOnlySpan<Vector3> to, Span<float> costs, float reach, uint mask, DoorStates? doors) { Calls++; return _real.PathCosts(from, to, costs, reach, mask, doors); }
+        }
+
         [Fact]
         public void CE13094_TheSurfaceRow_IsTheBoat_AmphibiousStillFailsLoudly()
         {

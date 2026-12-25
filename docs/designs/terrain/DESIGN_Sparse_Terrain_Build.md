@@ -1206,3 +1206,19 @@ one sea over the whole map less the coast, the island and shoal inside it (CE-51
 
 ⇒ ⚠ the "loads in a few seconds" goal is **not met**: 14 s prefilled, 41 s cold.
 
+---
+
+**CE-5102 (B7 ②) as built `2026-12-24`** — the water portal (§17, §19.8). One `AirPath`, nothing new recorded.
+
+| piece | as built |
+|---|---|
+| portals | `Motion/NavalPortals.cs`: every open water-grid cell outside an inset, within its ring, whose centre projects onto the boats' layer (≤ 2 m). Built on first ask per (navmesh, its version, hull), ⚠ not at publish |
+| the ring | the boats' layer reaches `TerrainWaterGrid.BoatsRingM` = the inset's ring and at least one 50 m cell (a 20 m ring holds no cell centre) |
+| closed cells | the open-water leg of a joined path plans with every cell whose centre is inside an inset closed |
+| the choice | `NavalPlanner.ChoosePortal`: one `PathCosts` over all portals + one `WaterRoute.Distances` (a one-to-many Dijkstra); 0 B warm |
+| the cases | one end strictly inside an inset and the other past its ring ⇒ joined, either way. Both ends past every ring ⇒ the water route, the navmesh not asked. Anything else ⇒ as before (layer, else water route) |
+| ⚠ not joined | from one inset to another, and a deep hull (no layer): the plain water route |
+| found by the rail | the sea mask excluded an inset INCLUSIVELY, so samples on its edge were dry and closed the ring's grid cells ⇒ the edge is sea now |
+
+**`sp-boat-leaves-the-inset`** (`sparse-sea-mini`, input coordinates; terrain-local = + 10000): the boat at **(0, 8100)** in the harbour basin, ordered to **(0, 2000)**; its path (6.1 km) leaves the inset at y 7600 through the portal at about **(−25, 7575)**; ordered back, the same way in.
+

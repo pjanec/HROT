@@ -520,7 +520,11 @@ namespace Fdp.Toolkit.Motion
             bool deep = p.DraughtM > NavalClasses.ShipDraughtM;
             // ⚠ no navmesh at all and not deep: NO plan, as before CE-5092 (the hull steers straight at its point — a terrain without a bake, the rails' small seas)
             if (navmesh == null && !deep) return;
-            var path = (deep || navmesh == null ? null : Plan(world, navmesh, buf, scratch, wps, at, goal, layer, length, p.TurnRateDeg))
+            AirPath? joined = null; bool atSea = false;
+            if (!deep && navmesh != null)
+                joined = PlanSparse(world, navmesh, buf, scratch, wps, waterScratch, waterPoints, at, goal, layer, length, p.TurnRateDeg, p.DraughtM, 0.5f * beam, p.MaxSpeedMps, 0.5f * length, out atSea);
+            var path = joined
+                       ?? (deep || atSea || navmesh == null ? null : Plan(world, navmesh, buf, scratch, wps, at, goal, layer, length, p.TurnRateDeg))
                        ?? PlanOnOpenWater(world, waterScratch, waterPoints, wps, at, goal, p.DraughtM, 0.5f * beam, p.TurnRateDeg, p.MaxSpeedMps, 0.5f * length, snappedEndOk: deep)   // the berth: half the beam (§11.1) — ⛔ half the LENGTH was tried: 4 eroded cells closed coast's 2 km sea to the carrier (nv-carrier-deck)
                        ?? new AirPath();
             if (!table) repo.RegisterManagedComponent<AirPath>();
@@ -528,6 +532,90 @@ namespace Fdp.Toolkit.Motion
             if (!registered) repo.RegisterComponent<AirFollower>();
             // a hull beached by the last order backs off first (CE-13107)
             repo.SetComponent(e, was.Stage == AirStage.Beached ? AirFollower.Start with { Stage = AirStage.Refloating } : AirFollower.Start);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5102</c> (sparse terrain B7 ②, docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §17, §19.8) — a move on a SPARSE terrain, where the boats'
+        /// layer lies on the insets only. <paramref name="atSea"/>: both ends are clear of every inset ⊕ ring — the open-water route alone, the navmesh is not
+        /// asked. One end inside an inset and the other clear of them: ONE path, the layer to (or from) a WATER PORTAL in the ring and the open-water route past it
+        /// — the portal with the least layer cost (one search over all) plus water distance (one Dijkstra). Null: not a joined case (or no portal joins them) —
+        /// the planner goes on as on any terrain.
+        /// </summary>
+        private static AirPath? PlanSparse(TerrainWorld world, INavmeshProvider navmesh, NavWaypoint[] buf, List<Vector3> pts, List<NavRouteWaypoint> wps,
+                                           WaterRouteScratch water, List<Vector2> points, Vector3 at, Vector3 goal, uint layer, float length, float turnRateDeg,
+                                           float draughtM, float clearanceM, float cruiseMps, float halfLengthM, out bool atSea)
+        {
+            atSea = false;
+            if (world.Outer == null) return null;
+            float ring = TerrainWaterGrid.BoatsRingM(world);
+            bool aNear = NavalPortals.InInset(world, at.X, at.Y, ring), bNear = NavalPortals.InInset(world, goal.X, goal.Y, ring);
+            if (!aNear && !bNear) { atSea = true; return null; }
+            bool aIn = NavalPortals.InInset(world, at.X, at.Y, 0f), bIn = NavalPortals.InInset(world, goal.X, goal.Y, 0f);
+            bool outward = aIn && !bNear, inward = bIn && !aNear;
+            if (!outward && !inward) return null;
+
+            var waters = TerrainWater.Of(world);
+            Vector3 OnWater(Vector3 v) { float lv = waters.LevelAt(world, new Vector2(v.X, v.Y)); return new Vector3(v.X, v.Y, float.IsNaN(lv) ? v.Z : lv); }
+            var inEnd = OnWater(outward ? at : goal);
+            var sea = outward ? new Vector2(goal.X, goal.Y) : new Vector2(at.X, at.Y);
+            if (!Nearest(navmesh, inEnd, NavalMotionModel.BeachReachM, layer, out var onLayer)) return null;
+            var set = NavalPortals.Of(world, navmesh, layer, draughtM, clearanceM);
+            int best = ChoosePortal(world, navmesh, set, onLayer, sea, layer, water);
+            if (best < 0) return null;
+            var portal = set.OnLayer[best];
+
+            if (outward)
+            {
+                if (Plan(world, navmesh, buf, pts, wps, at, portal, layer, length, turnRateDeg) is not { } first) return null;
+                if (!WaterWaypoints(world, water, points, wps, set.Open, portal, goal, draughtM, clearanceM, turnRateDeg, cruiseMps, halfLengthM, snappedEndOk: false)) return null;
+                Prefix(wps, first);
+            }
+            else
+            {
+                if (Plan(world, navmesh, buf, pts, wps, portal, goal, layer, length, turnRateDeg) is not { } last) return null;
+                if (!WaterWaypoints(world, water, points, wps, set.Open, at, portal, draughtM, clearanceM, turnRateDeg, cruiseMps, 0f, snappedEndOk: false)) return null;
+                Append(wps, last);
+            }
+            return AirRoute.Compile(at, wps, loop: false, turnRadius: 0f, hoverAgl: 0f, ground: null, navmesh: null, layerMask: 0u);
+        }
+
+        /// <summary>The portal of <paramref name="set"/> with the least layer cost from <paramref name="onLayer"/> plus open-water distance to
+        /// <paramref name="sea"/>, or −1. One navmesh search and one grid search over all of them; 0 B when warm.</summary>
+        internal static int ChoosePortal(TerrainWorld world, INavmeshProvider navmesh, NavalPortals.Set set, Vector3 onLayer, Vector2 sea, uint layer, WaterRouteScratch water)
+        {
+            int n = set.OnLayer.Length;
+            if (n == 0) return -1;
+            var layerCost = water.LayerCosts(n); var seaCost = water.SeaCosts(n);
+            navmesh.PathCosts(onLayer, set.OnLayer, layerCost, float.MaxValue, layer, null);
+            WaterRoute.Distances(TerrainWaterGrid.Of(world), set.Open, sea, set.Cells, seaCost, water);
+            int best = -1; float least = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                if (layerCost[i] == float.MaxValue || seaCost[i] == float.MaxValue) continue;
+                float sum = layerCost[i] + seaCost[i];
+                if (sum < least) { least = sum; best = i; }
+            }
+            return best;
+        }
+
+        // a compiled leg's points as waypoints (its corners are already rounded), its stops kept (a beach order's stop before the beach)
+        private static void Append(List<NavRouteWaypoint> into, AirPath leg)
+        {
+            int stop = 0;
+            for (int i = 1; i < leg.Points.Length; i++)
+            {
+                bool marked = false;
+                while (stop < leg.Stops.Length && leg.Stops[stop].S <= leg.S[i] + 0.01f) { marked |= !leg.Stops[stop].Last; stop++; }
+                into.Add(new NavRouteWaypoint(leg.Points[i], 0f, marked ? RouteWaypointKind.Ground : RouteWaypointKind.Pass, 0f, RouteHold.None, 0f, 0));
+            }
+        }
+
+        private static void Prefix(List<NavRouteWaypoint> wps, AirPath leg)
+        {
+            var rest = wps.ToArray();
+            wps.Clear();
+            Append(wps, leg);
+            wps.AddRange(rest);
         }
 
         /// <summary>
@@ -552,9 +640,19 @@ namespace Fdp.Toolkit.Motion
         /// </summary>
         internal static AirPath? PlanOnOpenWater(TerrainWorld world, WaterRouteScratch scratch, List<Vector2> points, List<NavRouteWaypoint> wps,
                                                  Vector3 at, Vector3 goal, float draughtM, float clearanceM, float turnRateDeg, float cruiseMps, float halfLengthM = 0f, bool snappedEndOk = false)
+            // ⭐ every corner is already an arc: Compile must not re-round the arcs' own sample points (a 40 m fillet at each 10° step put κ = 1/40 spikes along
+            //   every wide arc ⇒ the follower braked for them) — radius 0 leaves them as drawn; its three-point curvature is exact on an arc
+            => WaterWaypoints(world, scratch, points, wps, TerrainWaterGrid.Of(world).OpenMask(draughtM, clearanceM), at, goal, draughtM, clearanceM, turnRateDeg, cruiseMps, halfLengthM, snappedEndOk)
+               ? AirRoute.Compile(at, wps, loop: false, turnRadius: 0f, hoverAgl: 0f, ground: null, navmesh: null, layerMask: 0u)
+               : null;
+
+        /// <summary>The open-water route over <paramref name="open"/> as waypoints (its corners already rounded) — <see cref="PlanOnOpenWater"/>, and one leg of a
+        /// joined path (⭐ CE-5102).</summary>
+        private static bool WaterWaypoints(TerrainWorld world, WaterRouteScratch scratch, List<Vector2> points, List<NavRouteWaypoint> wps, bool[] open,
+                                           Vector3 at, Vector3 goal, float draughtM, float clearanceM, float turnRateDeg, float cruiseMps, float halfLengthM, bool snappedEndOk)
         {
             var grid = TerrainWaterGrid.Of(world);
-            if (!WaterRoute.Plan(grid, new Vector2(at.X, at.Y), new Vector2(goal.X, goal.Y), draughtM, clearanceM, scratch, points)) return null;
+            if (!WaterRoute.Plan(grid, open, new Vector2(at.X, at.Y), new Vector2(goal.X, goal.Y), scratch, points)) return false;
             var water = TerrainWater.Of(world);
             float z = water.LevelAt(world, new Vector2(at.X, at.Y));
             if (float.IsNaN(z)) z = at.Z;
@@ -567,7 +665,7 @@ namespace Fdp.Toolkit.Motion
             bool Straight(Vector2 a, Vector2 b) => StraightOn(grid, deepMask, a, b);
             if (Vector2.Distance(points[^1], goal2) >= TerrainWaterGrid.CellM)
             {
-                if (!snappedEndOk || !NavalMotionModel.Floats(world, goal.X, goal.Y, draughtM)) return null;
+                if (!snappedEndOk || !NavalMotionModel.Floats(world, goal.X, goal.Y, draughtM)) return false;
                 if (points.Count >= 2 && Straight(points[^2], goal2)) points[^1] = goal2; else points.Add(goal2);
             }
             else points[^1] = goal2;
@@ -595,7 +693,6 @@ namespace Fdp.Toolkit.Motion
             // ⭐ the ROOM PREDICATE (§11.1, found with the carrier): each corner is filleted with the WIDEST arc the hull would take at its speed (v / ω), halved
             //   until the whole fillet lies on water open to this hull (the grid's mask) — down to the hull's tight circle. A 40 m corner made a 342 m carrier
             //   crawl at 2 m/s for a hull length before every turn (its turn rate allows ω·r).
-            var open = grid.OpenMask(draughtM, clearanceM);
             float omega = MathF.Max(1f, turnRateDeg) * MathF.PI / 180f;
             float tight = Math.Clamp(1.2f * NavalMotionModel.FullRudderMps / omega, 4f, 40f);
             float wide = MathF.Max(tight, cruiseMps / omega);
@@ -623,9 +720,7 @@ namespace Fdp.Toolkit.Motion
                     if (rt > 1f) Fillet(p, u, v, half, rt); else Add(p);
                 }
             }
-            // ⭐ every corner is already an arc: Compile must not re-round the arcs' own sample points (a 40 m fillet at each 10° step put κ = 1/40 spikes along
-            //   every wide arc ⇒ the follower braked for them) — radius 0 leaves them as drawn; its three-point curvature is exact on an arc
-            return AirRoute.Compile(at, wps, loop: false, turnRadius: 0f, hoverAgl: 0f, ground: null, navmesh: null, layerMask: 0u);
+            return true;
 
             void Add(Vector2 q)
             {
