@@ -407,6 +407,12 @@ does not"* is **half right, and the half it gets wrong is the actionable half**.
 | ⛔ **also a PRODUCTION id** *(100 ids, 125 declarations)* | **no** — production already owns it. ⭐ What it removes is the **latent collision**, which is the disease §1 names |
 | ⭐ **TEST-ONLY** *(23 ids, 42 declarations)* | ✅ **yes, a real slot.** 📐 Proof: free ids in `0..511` went **1 → 4** this session (`18`, `19`, `506`, `507`) purely by converting test-only-id fixtures |
 
+⛔⛔ **AND THE SECOND HALF OF THAT, MEASURED `2026-12-25` — the lever has a CEILING of SIX, so it is not an answer to
+exhaustion** *(`CE-16028` ②)*: 🔴 **an id comes back only when EVERY holder converts.** 📐 Of the **20** test-only ids in
+`0..511`, **ONE** (`504`) has all its holders convertible; the other **19** are each blocked by at least one holder that is a
+genuine exception. ⇒ **5 free now + 1 reachable = 6.** ⚠ And `504` costs three conversions in three projects to return one
+slot. ⇒ ⭐⭐ **convert for the COLLISION removal, which is this design's actual purpose; treat a freed id as incidental.**
+
 ⚠⚠ **§1 and §6's last row say production holds 474 of 512 with "38 free, growing ~5/week", and that the conversion
 grows production's headroom by ~165. 🔴 BOTH ARE WRONG, and the second is the load-bearing one.**
 
