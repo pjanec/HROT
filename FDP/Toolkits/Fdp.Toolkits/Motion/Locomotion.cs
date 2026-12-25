@@ -114,6 +114,13 @@ namespace Fdp.Toolkit.Motion
 
         /// <summary>The body's class: ⭐ airborne insertion D-1 — a <see cref="Descent"/> FIRST (it replicates, so every node agrees), then its
         /// <see cref="Locomotion"/>, else its <see cref="VehicleParams"/> preset, else Unknown.</summary>
+        /// <summary>
+        /// ⭐⭐ <c>CE-3856</c> (📄 docs/designs/naval/DESIGN_Vehicles_In_Water.md VW-11a) — THE ONE "runs on tracks": the class Tracked, or the <see cref="Locomotion.Tracks"/> fact (an
+        /// amphibian on tracks — the AAV7). Every test that means RUNNING GEAR (the tracked mask, the woods cap, the sound, a contact's breach) asks this, never <c>== Tracked</c>.
+        /// </summary>
+        public static bool HasTracks(Fdp.ModuleHost.Abstractions.ISimulationView view, Entity e)
+            => Of(view, e) == LocomotionClass.Tracked || (Has<Locomotion>(view, e) && view.GetComponentRO<Locomotion>(e).Tracks != 0);
+
         public static LocomotionClass Of(Fdp.ModuleHost.Abstractions.ISimulationView view, Entity e)
         {
             if (Has<Descent>(view, e))

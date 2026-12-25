@@ -1,13 +1,23 @@
 <!--STATUS
-state: LIVE · updated: 2026-11-19 · current-answer: §1
+state: LIVE · updated: 2026-12-24 · current-answer: §1 (the 2026-12-24 overnight block first)
 related-designs:
   - HANDOFF_Coordinator_To_Terrain_Bug_Queue.md — the queue (11 rows)
   - PROTOCOL_Autonomous_Lanes.md — how this lane works it
+  - NOTE_Zones_To_Terrain_Warm_Load_And_Shipped_Suite.md — the handoff worked overnight 2026-12-24 (items 1 and 2)
 -->
 
 # STATUS — terrain, the queue
 
 ## 1. Now
+### ⭐ `2026-12-24` overnight (user: *"work on that autonomously overnight"*) — NOTE_Zones_To_Terrain_Warm_Load_And_Shipped_Suite
+| # | row | state |
+|---|---|---|
+| 1 | **item 2 — the FULL scenario suite on the zones merge** (`51d80656b6`) | ⏳ **IN PROGRESS** — 723 scenarios in 5 chunks (`scripts/scenario-regression.sh <list>`, JOBS=3, OUT `artifacts/scenario-regression/suite-c<N>`, lists in the scratchpad `scen-chunk-0N`); then every red re-run on the PRE-ZONES base `67759555` in a clean worktree; report only reds NOT red there. Known reds: NOTE_Zones_To_All_Scenario_Reds_Not_Sparse. Naval beach scenarios are zones' (CE-5104) |
+| 2 | **item 1 — the WARM navmesh load re-gathers every tile** | queued after the suite (timings with the suite running are void): measure (`sparse-land-mini`, bake once, `RecastNavmeshFactory.Build` with the cache, `LastStats.GatherMs`), then per-thread pooled buffers in `RecastNavmeshBaker.TileTriangles` + `TerrainTileTriangles.Gather`, measure again; rails: no growth allocation per warm tile, warm key == cold key |
+| 3 | `uc-convoy-hit` red that arrived on `terrain` in `67759555..563e8c0c` (not zones, not brooks) | queued (lower) — bisect; suspect CE-3842 (backend's vehicles in water V-3) |
+| — | brooks CE-5105 / CE-5106 | ✅ done (DESIGN_Water_And_Boats §3c.1 / §3c.2); the real Štěchovice brook run needs Overpass (blocked here) |
+
+### history (before 2026-12-24)
 **idle — waiting for a handoff** (`2026-11-19` 14:57 UTC self-wake-up): the open rows wait on other lanes — CE-5040 (behaviors: a commanded squad never reacts MinefieldAhead ⇒ mf-clear-lane-and-cross, then CE-2443 / CE-4624 close + DESIGN_Minefields BUILT), CE-3424.
 
 **MINEFIELD SCENARIOS (HANDOFF_Coordinator_To_Terrain_Minefield_Scenarios, `2026-11-19`)** — `mf-clear-lane-and-cross` authored, ⏳ RED at S3: terrain's half fixed (CE-2443 / KG-7: the route's minefield area also fires on cells the side does not know clear, `31872471f`; the checks grammar's `also` cue, `84114d73c`) and measured green to the sensor buffer; a squad under an HQ never reacts `MinefieldAhead` ⇒ **CE-5040 → behaviors** (NOTE_Terrain_To_Behaviors_Commanded_Squad_Ignores_Minefield.md). ⭐ `mf-knowledge-survives` ✅ 15 / 15 (`248739a57`; red-proved without its saved section; `--verify-replay` REPLAY + PLAYBACK same, the shuffled seeks timed out for every scenario ⇒ CE-5041 → backend, ✅ fixed `e0321b64f`, re-run: REPLAY + PLAYBACK + SEEK same, 121 snapshots). The lane passage (MF-10) + the checks' `Lane` cue `e342aef7c`; design §3g. ⏳ CE-2443 / CE-4624 close and DESIGN_Minefields BUILT wait on CE-5040.

@@ -255,3 +255,13 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - ✅ CE-3851 (load time measured: ~85 % drone's water cut — slivers overlap ×40; our riverbed +12.6 s; note to drone), CE-3852 (`vf-tank-brook-car-round` built; a water cell's depth at its deepest corner), CE-3853 (zones' outer Ford links wired to `WaterCrossing`, R-3134; one-line cross-lane edit + note), CE-3855 filed (coast road embankment 39° — terrain).
 - ⚠ CE-3854: terrain's 1 : 3 brook banks bake 19.8–21° > the vehicles' 20° ⇒ the brook erodes shut; 1 : 5 passes but holds less water — notes to terrain (lean measure 1 : 4). Backend does not raise the 20° limit.
 - 🔧 NEXT: CE-3850 (corner rounding at a bridge foot + slowing for the turn) → amphibians A-1…A-4.
+
+### `2026-12-24 22:xx` CE-3850 fixed
+- ✅ **CE-3850 FIXED** (`2e2befeee3`): close path vertices at a bridge foot merged into one corner, the arc laid on the approach side so a truck is lined up before the deck, and a look-ahead turn speed (`TurnAheadSpeed`, √(a_lat·r)) — trucks slow for a sharp turn. `vf-convoy-takes-bridge` PASS (3 trucks across); the three vf-* + swim / bridge / ua-* scenarios PASS; reds red at base (CE-6615, `uc-convoy-hit` ×5). Water-leg allowance level + 1.0 m.
+- ⏳ waiting on terrain's brook-bank change to re-run `vf-tank-brook-car-round`.
+- 🔧 NEXT: amphibians A-1 → A-4 (`am-river-swim`, `am-ship-to-beach`).
+
+### `2026-12-25 00:xx` amphibians A-1 + A-2
+- ✅ **A-1** (CE-3856): AAV7A1 (TKB 143), `LocomotionClass.Amphibious`, `Locomotions.HasTracks` replaces "is tracked" where it meant tracks (planning, woods cap, sound, contacts / breach, mobility, control schemes); a path across a 2.5 m river for the AAV7, refused to a tank. ✅ **A-2** (CE-3857): afloat at waterline − 1.1 m, ≤ 3.6 m/s, continuous to driving on the bed.
+- ⚠ **CE-3858**: the AAV7 never starts a move in the editor (even on dry land), silently ⇒ `am-river-swim` red — being found; the refusal path will log why.
+- 🔧 NEXT: CE-3858 → am-river-swim → A-3 (zones' WaterRoute, in backend) → A-4 (am-ship-to-beach); notes to unreal-ig / ui for an AAV7 kit (it borrows the Bradley's).

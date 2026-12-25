@@ -1686,6 +1686,44 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithSignatures(TkbEntityTypes.IFV_Bradley, Heard(TrackedEngineRange, SoundSourceClass.TrackedEngine, CannonReport))   // ⭐ CE-3281 — the 25 mm as the catalogue's autocannon
                 .WithDisType(TkbEntityTypes.IFV_Bradley, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.IFV_Bradley));
             
+            // ⭐ CE-3856 (DESIGN_Vehicles_In_Water A-1) — the AAV7A1 amphibious assault vehicle: tracks ashore, afloat in deep water (VW-10). Unarmed here (its Mk19 / M2 turret
+            //   is a crewed weapon station, not in this slice); 12 embarked troops (the passenger list's maximum; the real one takes 21).
+            builder
+                .DefineVehicle(TkbEntityTypes.Amphibian_AAV7A1, "AAV7A1 amphibious assault vehicle")
+                .WithVisual(TkbEntityTypes.Amphibian_AAV7A1, v =>
+                {
+                    v.IconName = "m2_bradley";   // ⏳ its own icon and model: the Bradley's stand in
+                    v.SymbolCode = "SFGPUCIZ-------";   // MIL-STD-2525: armoured amphibious infantry
+                    v.ModelPath = "models/bradley.obj";
+                    v.ColorHex = "#3B5249";
+                    v.Scale = 1.0f;
+                })
+                .WithPhysics(TkbEntityTypes.Amphibian_AAV7A1, p =>
+                {
+                    p.Mass = 29_000;
+                    p.Length = 7.94f;
+                    p.Width = 3.27f;
+                    p.Height = 3.26f;
+                    p.MaxSpeed = 20.0f;   // 72 km/h ashore
+                    p.Acceleration = 2.5f;
+                    p.TurnRate = 20.0f;
+                    p.Mobility = TerrainMobility.Amphibious;
+                    p.Tracks = true;
+                    p.WaterSpeedMps = 3.6f;   // 13 km/h afloat (waterjets)
+                })
+                .WithCombat(TkbEntityTypes.Amphibian_AAV7A1, c =>
+                {
+                    c.ArmorFront = 45; c.ArmorSide = 35; c.ArmorRear = 30; c.ArmorTop = 20; c.ArmorBottom = 20;   // aluminium hull
+                    c.MaxHealth = 450;
+                    c.BlastSusceptibility = 0.15f;
+                    c.EyeHeight = 2.9f;
+                    c.SensorRange = 3000;
+                })
+                .WithFaction(TkbEntityTypes.Amphibian_AAV7A1, 1)
+                .WithCarrier(TkbEntityTypes.Amphibian_AAV7A1, Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(12))   // ⚠ the passenger list (and its wire topic) carries at most 12 — the real AAV7 takes 21
+                .WithSignatures(TkbEntityTypes.Amphibian_AAV7A1, Heard(TrackedEngineRange, SoundSourceClass.TrackedEngine))
+                .WithDisType(TkbEntityTypes.Amphibian_AAV7A1, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Amphibian_AAV7A1));
+
             // HMMWV — ⭐ 2026-10-31 two variants of ONE definition (Hmmwv): 102 crewed (as before), 111 with no crew
             Hmmwv(builder, TkbEntityTypes.Truck_HMMWV, "HMMWV (M2, crewed)", crewed: true);
             Hmmwv(builder, TkbEntityTypes.Truck_HMMWV_NoCrew, "HMMWV (M2, no crew)", crewed: false);

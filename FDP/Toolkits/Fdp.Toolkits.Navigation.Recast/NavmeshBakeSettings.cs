@@ -35,8 +35,8 @@ public sealed record NavmeshBakeSettings
         return d with
         {
             TileMetres = 1200f, CoarseCellSize = 10f, FineCellSize = 10f, CellHeight = 0.2f,
-            Infantry = Flat(d.Infantry) with { MaxSlope = 46f, MaxStepHeight = 10.4f },
-            Vehicle = Flat(d.Vehicle) with { MaxSlope = 20f, MaxStepHeight = 3.6f },
+            Infantry = Flat(d.Infantry) with { MaxSlope = Fdp.Toolkit.Terrain.TerrainSteepGrid.InfantryCutDegrees, MaxStepHeight = 10.4f },
+            Vehicle = Flat(d.Vehicle) with { MaxSlope = Fdp.Toolkit.Terrain.TerrainSteepGrid.VehicleLimitDegrees, MaxStepHeight = 3.6f },
             Naval = Flat(d.Naval), Ship = Flat(d.Ship), Air = Flat(d.Air),
             MaxPath = 4096, LinkRadiusMetres = 15f,
             // ⭐ CE-5096 — Recast counts this in whole cells: the default 12 m is ONE 10 m cell, so it split every contour edge (📐 land-mini: 5 154 / 6 539 polygons

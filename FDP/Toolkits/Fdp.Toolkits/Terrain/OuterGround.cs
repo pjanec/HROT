@@ -48,6 +48,18 @@ namespace Fdp.Toolkit.Terrain
                 throw new InvalidOperationException("The built-up areas of this outer ground are already attached (set once).");
         }
 
+        /// <summary>⭐ <c>CE-5095</c> (B4 ⑤) — the steepest source slope per outer cell (<c>hrot.outer.steep</c>); null = none written (no cell steeper than a vehicle's limit).</summary>
+        public TerrainSteepGrid? Steep { get; private set; }
+
+        /// <summary>Set ONCE, before the world is published (by the parser). Its cells are this grid's.</summary>
+        public void AttachSteep(TerrainSteepGrid steep)
+        {
+            if (Steep != null) throw new InvalidOperationException("The steep grid of this outer ground is already attached (set once).");
+            if (steep.Cols != Grid.Cols - 1 || steep.Rows != Grid.Rows - 1 || MathF.Abs(steep.CellSize - Grid.CellSize) > 1e-3f || Vector2.Distance(steep.Origin, Grid.Origin) > 0.01f)
+                throw new ArgumentException($"The steep grid ({steep.Cols} × {steep.Rows} cells of {steep.CellSize} m) does not match the outer grid ({Grid.Cols - 1} × {Grid.Rows - 1} of {Grid.CellSize} m).");
+            Steep = steep;
+        }
+
         /// <summary>The seam's width (m): one outer cell outside the fine rectangle.</summary>
         public float SeamM => Grid.CellSize;
 

@@ -1,8 +1,9 @@
-using System.Numerics;
+﻿using System.Numerics;
 using System.Text.Json.Nodes;
 using Clipper2Lib;
 using Fdp.Toolkit.Terrain;
 using Hrot.Terrain.InputSet;
+using Hrot.Tools.TerrainSynth;
 using Xunit;
 
 namespace Hrot.Terrain.Import.Tests;
@@ -50,7 +51,8 @@ public sealed class WaterBedImportTests : IDisposable
     [Fact]
     public async Task CE13092_TheSea_ShelvesAwayFromItsShore_AtItsOwnLevel_AndAnAuthoredDepthWins()
     {
-        var (w, def) = await Import(Area("sea", 0, -100, 100, 100, level: 9), Area("pond", -90, -90, -60, -60, depth: 0.4));
+        // ⭐ CE-5104 — the DEM shows the sea's surface AT its level (a post above it would be land)
+        var (w, def) = await Import((x, y) => x >= 0 ? 9f : 10f, Area("sea", 0, -100, 100, 100, level: 9), Area("pond", -90, -90, -60, -60, depth: 0.4));
         var water = TerrainWater.Of(w);
         Assert.Equal(9f, water.LevelAt(w, new Vector2(150, 100)), 2);              // the authored sea level
         float d10 = water.DepthAt(w, new Vector2(110, 100)), d60 = water.DepthAt(w, new Vector2(160, 100));
@@ -93,6 +95,58 @@ public sealed class WaterBedImportTests : IDisposable
         var only = Assert.Single(bodies);
         Assert.Equal(WaterBed.Lake, only.WaterKind);
         Assert.True(TerrainWater.Of(w).Contains(new Vector2(111.5f, 100)), "the union keeps the river's part outside the lake");
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-5104</c> (§19.10) — inside a SEA polygon the DEM is believed: an ISLAND (above the level) stays land and leaves the water polygon, a 3 m SHOAL and
+    /// a deep bed (BATHYMETRY) are kept as they are, and only the posts the DEM shows AT the surface get the shelf. A river over the same DEM carves as before.
+    /// 🔴 Red-proofs: every sea post carved (the island and the shoal gone); the island left in the polygon.
+    /// </summary>
+    [Fact]
+    public async Task CE5104_ASea_KeepsItsIslandAndBathymetry_AndShelvesOnlyTheSurface()
+    {
+        // local x 0…200, y 0…200 (input −100…100): an island 15 m high at (100, 140), a shoal 3 m deep at (100, 60), a 12 m deep bed west of x 40, the surface elsewhere
+        static float Dem(double x, double y)
+        {
+            if (Math.Abs(x) <= 12 && Math.Abs(y - 40) <= 12) return 15f;
+            if (Math.Abs(x) <= 12 && Math.Abs(y + 40) <= 12) return -3f;
+            return x < -60 ? -12f : 0f;
+        }
+        var (w, _) = await Import(Dem, Area("sea", -110, -110, 110, 110, slope: 0.5));   // a steep shelf, so the profile would dig far below the shoal and the deep bed
+        var water = TerrainWater.Of(w);
+
+        Assert.Equal(15f, w.GroundHeightAt(100, 140), 2);                                   // the island stands
+        Assert.False(water.Contains(new Vector2(100, 140)), "the island is not water");
+        Assert.True(water.Contains(new Vector2(100, 165)) && water.Contains(new Vector2(130, 140)) && water.Contains(new Vector2(70, 140)), "the sea all round it");
+        Assert.Equal(-3f, w.GroundHeightAt(100, 60), 2);                                    // the shoal stays 3 m
+        Assert.Equal(3f, water.DepthAt(w, new Vector2(100, 60)), 2);
+        Assert.Equal(-12f, w.GroundHeightAt(20, 100), 2);                                   // real bathymetry kept, not the shelf's few metres
+        float surface = water.DepthAt(w, new Vector2(150, 100));
+        Assert.True(surface > 0.3f, $"a post the DEM shows at the surface gets the bed: {surface:0.00} m");
+
+        var (river, _) = await Import(Dem, Area("river", -110, -30, 110, -10, level: 9));   // a river keeps its rule: every wet post to its profile
+        Assert.True(river.GroundHeightAt(100, 80) <= 6.1f, $"{river.GroundHeightAt(100, 80):0.00}");
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-5104</c> on the committed <c>sparse-sea-tiny</c> set — ONE sea polygon over the map with the island inside: imported, the island stands at its height
+    /// outside every water body and the shoal keeps 3 m (input → local: + 2000).
+    /// </summary>
+    [Fact]
+    public async Task CE5104_TheSparseSeaTiny_KeepsItsIslandAndShoal()
+    {
+        string set = Path.Combine(Netconvert.RepoRoot()!, "assets", "terrain-input", SparseSeaTinySynth.Name);
+        var importer = new TerrainImporter(_env.Terrains, _env.Scenarios);
+        string def = Path.Combine(await importer.ImportAsync(set, "wet", true, null, default), "terrain.json");
+        var w = TerrainFolderWorld.ReadWorld(def, TerrainFolderWorld.ReadDefinition(def), "wet")!;
+        var water = TerrainWater.Of(w);
+        var island = new Vector2((float)(SparseSeaTinySynth.Island.X + SparseSeaTinySynth.Half), (float)(SparseSeaTinySynth.Island.Y + SparseSeaTinySynth.Half));
+        var shoal = new Vector2((float)(SparseSeaTinySynth.ShoalCentre.X + SparseSeaTinySynth.Half), (float)(SparseSeaTinySynth.ShoalCentre.Y + SparseSeaTinySynth.Half));
+        Assert.InRange(w.GroundHeightAt(island.X, island.Y), (float)SparseSeaTinySynth.IslandTop - 0.5f, (float)SparseSeaTinySynth.IslandTop + 0.5f);
+        Assert.False(water.Contains(island), "the island is land");
+        Assert.InRange(water.DepthAt(w, shoal), 2.8f, 3.2f);
+        Assert.True(water.Contains(island + new Vector2(400, 0)) && water.Contains(island - new Vector2(400, 0)), "sea round the island");
+        Assert.Equal(1, importer.LastReport!.SeaIslands);
     }
 
     /// <summary>The steepest step between neighbouring posts (1 m apart) in the box round a 5 m wide body on flat ground, its bed wanting to be steep and deep.</summary>

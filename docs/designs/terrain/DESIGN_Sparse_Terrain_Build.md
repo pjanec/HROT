@@ -252,7 +252,7 @@ and the outer bake are built only where the navmesh is built (§4.1a of the load
 | terrain | layout | measured `2026-12-24` |
 |---|---|---|
 | **`sparse-land-mini`** | 8 × 8 km outer (20 m): hills, a 30° ridge with ONE pass, a river with ONE road bridge and ONE ford (0.6 m), a woods band; inset `village` 1 × 1 km (1 m) east of the ridge; inset `farm` 0.5 × 0.5 km ACROSS the river (⛔ SUPERSEDED `--part farm`: one set with a layout, §20 B4 ①) · ⭐ pass 4: a 12 m cliff (y −3500), a 16 m narrow pass with a road (y 2600), an outer hamlet of 10 houses, 8 village houses + one straddling the village's west edge (`Buildings()`); every part writes the river · measured: the farm part imports in **8.8 s, 259 MB, 882 navmesh tiles**, its 3 river reaches read (6 bed posts carved — the generator already sets the bed) | inset part: imports in **8.6 s, 411 MB peak**, 3 528 navmesh tiles · ⭐ the whole 8 km through TODAY's importer (1 m posts over the bounds): **480 s, 4.0 GB peak, 223 112 navmesh tiles, 329 MB written** — the baseline sparse terrain must beat · ⭐ **the same import WITHOUT the navmesh: 8.6 s, 2.5 GB** ⇒ ⭐⭐ **98 % of today's cost is the dense FINE BAKE over the whole bounds, not the 1 m posts** — B3's tile-list bake is the item that pays, B4's coarse posts the one that bounds memory · the bridge: the synth's road network now writes `bridge=yes` + `layer=1` on the crossing edge (`RoadEdge.Bridge`, `SumoWriter`, rail `Plain_BridgeSegment_CarriesTheBridgeParams`) ⇒ the importer decks it (1 bridge, 1 pier) |
-| **`sparse-sea-mini`** | 20 × 20 km sea (50 m), a 3 km coast with a 65 m BLUFF at (1200, 8150) (sentry B, `sp-hull-down`); inset `harbour` 1.5 × 1 km (1 m: basin 15 m, quay, beach); an island and a 3 m shoal on the line from the south | inset 5.9 MB, outer 0.7 MB generated |
+| **`sparse-sea-mini`** | 20 × 20 km sea (50 m), a 3 km coast with a 65 m BLUFF at (1200, 8150) (sentry B, `sp-hull-down`); inset `harbour` 1.5 × 1 km (1 m: basin 15 m, quay, beach); an island and a 3 m shoal on the line from the south | ⭐ ONE set with a layout, committed (`assets/terrain-input/sparse-sea-mini/`, 8.8 MB; ⛔ `--part` and `insets.json` are gone) |
 | **`sparse-sea-tiny`** | 4 × 4 km, ONE authored sea polygon, a coast at the north, an island (r 250 m) + a 3 m shoal on the line from the south (`SparseSeaTinySynth`) | generated, 16 MB (2 m posts); for B1 before B2–B4 exist |
 | `opensea` (CE-5090) | 40 km — the SCALE re-check after B4 | out of memory today |
 
@@ -937,7 +937,7 @@ such a set is `schemaVersion` 2 (a dense set stays 1; a layout without 2, or 2 w
 bounds (an inset's ⊕ `ringM`) · rings apart (touching is apart) · ≤ 64 M posts · names unique, non-empty — and, added to §12's list, a grid's cell equals the layout's
 `cellM` (two producers of one fact). ⛔ The posts limit is checked on layout sets only, so no dense set changes. `SparseLandMiniSynth.Write(dir, log)` writes ONE complete
 set (outer 20 m, `village` and `farm` 1 m over bounds ⊕ 100 m, features once). ⛔ SUPERSEDED (§6): its `--part inset|outer|farm` parts and `insets.json` are removed —
-only the CLI called them. `sparse-sea-mini` still writes parts and its own `insets.json`. ⏳ The IMPORTER does not import a layout set yet (B4 ③): it passes the checks
+only the CLI called them. ⛔ SUPERSEDED: `sparse-sea-mini` wrote parts and its own `insets.json`; it is one layout set now (see the end of this document). ⏳ The IMPORTER does not import a layout set yet (B4 ③): it passes the checks
 and then fails on the missing top-level `heights/`. Rails: `InputSetTests` (`ALayoutManifest_…`, `SparseLandMini_IsOneSet_…`, `ABrokenLayout_IsNamed`).
 
 **B4 ② as-built `2026-12-24` (CE-5095) — `PostGrid`, no behaviour change.** `Hrot.Terrain.Import/PostGrid.cs`: `Z`, `Cols`, `Rows`, `OriginX`, `OriginY`,
@@ -1119,8 +1119,68 @@ graph TD
 | `PathCosts` | targets behind one ring: one search from the start over its portals, then one per distinct likeliest portal (≤ 8) over all targets; inset → inset one by one | ⚠ costs run up to ~8 % above `PathCost` (the search tree over huge coarse polygons); an outer target whose line crosses an inset keeps the ROUND cost |
 | caps | a route ≤ 8 192 waypoints; a short caller span gets the route's head; `RoutePlanner.MaxNavWaypoints` 128 → 1 024 (a field, no stack buffer) | — |
 
-- ⚠ **Measured: a TRUCK does not cross the ridge on the outer mesh** — 📐 land-mini, (6300,4000) → (5800,4000) has no vehicle path, though the wide pass is there: its
-  flanks are 30° across 26 m at 20 m posts, and only the road's own row of posts is levelled. Village → farm is found for men; a truck crosses it on the ROAD graph
-  (`RoutePlanner`) or from west of the ridge. Same family as the notch (B4 ⑤'s store).
+- ✅ SUPERSEDED the same day by "B4 ⑤" below: a truck crosses the ridge along its roads.
 - ⚠ Two ends in ONE inset whose fine mesh is split (the bridge outside the inset) are not joined through the outer.
 - Rail: `SparseTerrainFixtureTests.CE5097_RoutesBetweenAnInsetAndTheOuter_GoThroughThePortals` (0 B warm).
+
+**B4 ⑤ + the §16 steep rules, as-built `2026-12-24` (CE-5095, CE-5096).**
+
+```mermaid
+graph TD
+  Src["carved fine grids (insets ⊕ rings) + the outer's SOURCE heights"] --> M["SteepStage (importer)"]
+  M -->|"only if a cell is over 20°"| F["&lt;n&gt;.outer.steep · hrot.outer.steep"]
+  F --> P["TerrainWorldParser → OuterGround.Steep (TerrainSteepGrid)"]
+  P --> C["OuterCellCut: over 46° cut"]
+  P --> A["OuterAreas: 20–46° = SteepArea (37), before the streets"]
+  P --> X["CrossingLinks.For: cut OR over 20° ⇒ the road gets a link"]
+  A --> Q["DoorAwareQueryFilter: SteepArea closed to vehicles"]
+```
+*Caption: one store, three readers; the thresholds are `TerrainSteepGrid`'s two constants, which the outer bake recipe uses too.*
+
+| what | as built | ⚠ deviation, and why |
+|---|---|---|
+| the store | one byte per OUTER cell (whole degrees, saturating 90), header `HRTP`; a sample quad counts for every cell it covers, the steeper of its two triangles | written ONLY when a cell is over 20° (a flat or sea terrain's files are unchanged); importer revision 12 |
+| the source | the carved fine grid where an inset ⊕ ring has one, else the outer input's own samples at THEIR resolution | ⚠ `InputSetChecks` demanded the outer heights' cell = the layout's `cellM`; it now allows FINER (§12's own box-mean rule needs it) |
+| vehicles | the band area AND a crossing link wherever a road is over a 20°+ cell | ⭐ measured: the area alone leaves the pass road closed — the 20 m posts are over 20° there, and stamping an area never brings a dropped span back |
+| the cliff | 📐 `sparse-land-mini`'s outer SOURCE is 20 m: the 12 m cliff reads 31° (vehicles closed, men walk it). From a 10 m source it reads over 46° and is cut | the committed set is unchanged; the cliff rail imports a 10 m-source set (`SparseLandMiniSynth.Write(…, outerSourceCellM: 10)`) |
+
+- ⚠ A byte is the MAXIMUM over the cell: on real 1 m data a single ditch or kerb closes its 20 m ring cell to vehicles (over 46°, to everyone). Watch the first real
+  import; a percentile is the fallback.
+- ⚠ A road over steep ground gets no link when its run meets a junction before open ground (the crossing rule's existing limit).
+- ✅ Land-mini: a truck goes (6300,4000) → (5800,4000) through the pass along the road; the narrow pass has its link; village → farm works for trucks.
+- Rails: `OuterAreasTests.CE5095_SteepCells_CloseTheOuter_AndTheRoadKeepsThemOpen`, `SparseTerrainFixtureTests.CE5095_TheRidge_IsCrossedByTrucksOnlyByItsRoads`,
+  `…CE5095_TheCliff_IsMarkedAndCut_WhenTheSourceSeesIt`.
+
+**B6 ② fix `2026-12-24` (CE-5097) — a man coming in from the outer was held at the ring's outer edge** (`sp-walk-out-of-the-village`: FailedBlocked at x 6480).
+- 📐 Measured in an in-process editor: the fine mesh stops an agent radius (0.3 m) inside the ring's outer edge, and its 2 m search box still reaches the points
+  there; `ProjectToNavmesh` was fine-first, so it answered a snap 0.25–0.3 m off and never asked the outer. The walker's on-mesh guard
+  (`ManualMotion.KeepOnNavmesh`, tolerance 0.05 m; armed whenever avoidance changes his step — a lone man's own speed clamp is enough) then held him, and a
+  move with no replan fails after ~2 s.
+- ✅ As built: `DomainNavmeshProvider.ProjectToNavmesh` / `ProjectNear` in a ring take the NEARER of the two snaps. ⛔ Supersedes "in a ring: fine, then outer" (§11.2).
+- Rail: `SparseTerrainFixtureTests.CE5097_AManWalksFromTheOuterIntoTheVillage` (the whole navigation pipeline; the man needs a collider, or the guard never arms).
+
+**CE-5104 as-built `2026-12-24` — a sea keeps its islands and bathymetry** (Z9, §19.10). Importer revision 13.
+
+| what | as built |
+|---|---|
+| `WaterBedCarver` | in a sea only a post between level − 0.5 m and the level takes the profile; above ⇒ land, deeper ⇒ kept; an island is land to every body's distances |
+| `SeaIslands` (NEW, importer) | ⭐ needed beyond the carve: water is its POLYGON to every runtime reader (the ground under it is cut away), so the islands' outlines (≥ 4 posts) are subtracted from the sea and it is cut into simple rings (north–south cuts through each hole) |
+| 📐 `coast` | 62 355 posts differ by over 0.5 m (the beach shelf is now the DEM's), up to 15.9 m; some 650 000 more by under 5 cm; 25 islands cut out, 49 → 59 water bodies. The other eight shipped sets import byte-identically |
+| 📐 `sparse-sea-tiny` | ONE sea over the map with the island inside (⛔ the four-rectangle workaround is gone): 60 780 posts up by over 0.5 m (the shoal keeps 3 m) |
+
+- ⚠ A DEM whose sea SURFACE stands above the authored level reads as land. Watch a real coast's first import.
+- ⚠ The naval beach scenarios were tuned on `coast`'s carved shelf: they are this change's gate.
+- Rails: `WaterBedImportTests.CE5104_ASea_KeepsItsIslandAndBathymetry_AndShelvesOnlyTheSurface`, `…CE5104_TheSparseSeaTiny_KeepsItsIslandAndShoal`.
+
+**`sparse-sea-mini` as one set, as built `2026-12-24`** (CE-5091, CE-5098). `SparseSeaMiniSynth.Layout()`: the `harbour` inset (1 m) in a 20 km outer (50 m), ring 100 m;
+one sea over the whole map less the coast, the island and shoal inside it (CE-5104). Rail: `SparseTerrainFixtureTests.CE5098_TheSparseSeaMini_IsOneSet_AndImports`.
+
+| 📐 measured (4 cores) | |
+|---|---|
+| the set | 8.8 MB (inset heights 8.2 MB, outer 0.6 MB) |
+| import without the navmesh | 1 s; 7.2 MB written; the loader parses it in 0.1 s |
+| navmesh, land layers + outer (`NavalDraughtM` = `ShipDraughtM` = 0) | 22 s (5 678 fine tiles; outer 18 tiles) |
+| ⚠ navmesh as a load or the prefill bakes it (with the boats' layers) | **not finished in 30 min** (stopped): over 150 000 tile files, 1.2 GB — the `Naval` / `Ship` layers cover all 400 km² of sea |
+
+⇒ ⛔ **Do not load `sparse-sea-mini` in a scenario until B7 ② (boats' layers inside insets only) is built.** It is the measured case for that step.
+
