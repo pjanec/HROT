@@ -240,19 +240,22 @@ cells has no cut cell: by VW-14 it is ground to the mesh and to the step alike (
 
 | id | area | top (m) | | id | minefield composite |
 |---|---|---|---|---|---|
-| 16–21 | `Ford1` … `Ford6` | 0.3 · 0.5 · 0.75 · 1.0 · 1.2 · 1.5 | | 26–31 | `MinefieldFord1…6` |
-| 22 | `DeepWater` | > 1.5 — floaters only | | 32 | `MinefieldDeepWater` |
-| 23–25 | `Brook1` … `Brook3` | 0.3 · 0.5 · 0.75 | | 33–35 | `MinefieldBrook1…3` |
+| 16–21 | `Ford1` … `Ford6` | 0.3 · 0.7 · 0.76 · 1.0 · 1.2 · 1.4 *(CE-3865; was 0.3 · 0.5 · 0.75 · 1.0 · 1.2 · 1.5)* | | 26–31 | `MinefieldFord1…6` |
+| 22 | `DeepWater` | > 1.4 — floaters only | | 32 | `MinefieldDeepWater` |
+| 23–25 | `Brook1` … `Brook3` | 0.3 · 0.7 · 0.76 *(a brook is ≤ 0.75)* | | 33–35 | `MinefieldBrook1…3` |
 
 A Rim cell (bed at or above the level — the dry rim, a road ford's kept posts) is band 1 of its kind. `IsMinefield` and `IsVehicleWater` both
 answer for 26–35 (a mined ford is priced as a minefield AND opened as a ford).
+
+⭐ **CE-3865 — the band tops are the fleet's own depths**, so a type crosses any water no deeper than its figure (only 1.07 m is rounded down, to 1.0). ⛔ With the old
+tops (0.5, 0.75) a 0.7 m pickup was refused 0.6 m water.
 
 **③ The types we ship** (unprepared fording, public figures, rounded down to a band top by `BandOf`; ⏳ values to confirm — VW-4 in DECISIONS)
 
 | type | FordingDepthM | band | | type | FordingDepthM | band |
 |---|---|---|---|---|---|---|
 | motorcycle, SUMO car, UGVs | 0.3 | 1 | | M1, Leopard 2, T-72, M67 | 1.2 | 5 |
-| Toyota pickup, technicals | 0.7 | 2 | | T-62A | 1.4 | 5 |
+| Toyota pickup, technicals | 0.7 | 2 | | T-62A | 1.4 | 6 |
 | HMMWV (all six) | 0.76 | 3 | | Bradley, M109 | 1.07 | 4 |
 | Jaguar AFV, Patriot truck | 1.2 | 5 | | bulldozer, bridge layers | 1.0 / 1.2 | 4 / 5 |
 | **AAV7A1 (new, A-1)** | float 1.1, water 3.6 m/s, `Tracks` | 7 | | Patriot trailer | towed — its truck's | — |
@@ -536,6 +539,7 @@ Rails `PathfindingSolverSystemTests.CE3848_*` (2, red-proved ×5).
 | `vf-road-ford` | coast has no road ford (its only road over water is the brook's culvert) ⇒ the authored cases are the rails `RoadFordTests.CE3845_*` (fine) and `CrossingLinksTests.CE3853_*` (outer) |
 | ⭐ outer Ford links (CE-3853, R-3134) | a Ford link's area = `WaterCrossing.AreaOf(RoadWater.DeepestAlong(path))`; `PassFilter` opens a Ford poly only by `OpensRoadFordArea` (VW-13: band, no order); the composed filter of a banded vehicle adds `WithFords`. The outer gate equals the fine road ford at every depth (rail) |
 | ⭐ a PERSON at an outer Ford link (CE-3861; zones' D3 handoff) | the Ford link opens to a person's filter whose move MAY SWIM, at every depth band — the fine mesh's own answer at that place (Swimmers R3: no water without `MaySwim`, shallow included); `DoorAwareQueryFilter.OpenLinkFlags` + the Ford gate in `PassFilter`; a vehicle with no water band stays refused. Rail `CrossingLinksTests.CE3861_*` (outer = fine at 0.6 m and 1.6 m) |
+| ⭐ the water mark of a ford road (CE-3864, found by `sp-outer-ford`) | `WaterLegs` marks a leg that runs ON the ground (both ends on it, no deck) into a water polygon whatever its height: an imported ford road is kept above the level (land-mini: 60.4 … 61.6 m over a level of 60), and its entering leg was unmarked ⇒ the walker refused the step onto it (a HMMWV and an ordered man stuck at the polygon's edge) |
 
 ### 13e. CE-3850 as built — a truck's turn onto a bridge (`2026-12-24`)
 
