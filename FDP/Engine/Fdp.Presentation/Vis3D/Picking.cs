@@ -86,36 +86,29 @@ namespace Fdp.Toolkit.Vis3D
 
         /// <summary>True when the grid for the CURRENT geometry is built (a pick can hit).</summary>
         /// <remarks>⭐ CE-3423 — for a CHUNKED terrain: bound to THIS terrain and at least one chunk grid built (a pick there can hit).</remarks>
-        public bool IsBuilt => _source() is { } geometry && (geometry is ITerrainChunkedGeometry c ? SetsBuilt(c) : _build.IsBuiltFor(geometry.Identity));
+        public bool IsBuilt => _source() is { } geometry && (geometry is ITerrainChunkedGeometry c ? _chunks is { } g && g.IsFor(c) && (AllSetsBuilt() || AnyResident()) : _build.IsBuiltFor(geometry.Identity));
 
-        private bool SetsBuilt(ITerrainChunkedGeometry c)
+        private bool AllSetsBuilt() { for (int i = 0; i < _sets.Length; i++) if (!_sets[i].AllBuilt) return false; return _sets.Length > 0; }
+        private bool AnyResident() { for (int i = 0; i < _sets.Length; i++) if (_sets[i].Resident > 0) return true; return false; }
+
+        /// <summary>
+        /// ⭐ <c>CE-5103</c> (DESIGN_Sparse_Terrain_Build §13.1) — one <see cref="ChunkPickGrids"/> per chunk set (a sparse terrain: each inset, then the outer), bound to its set;
+        /// resized only when the set count changes (0 B a steady pick).
+        /// </summary>
+        private void BindSets(ITerrainChunkedGeometry chunked)
         {
-            if (_sets == null) return false;
-            var views = c.ChunkSets;
-            if (_sets.Length != (views?.Count ?? 1)) return false;
-            bool any = false, all = true;
-            for (int i = 0; i < _sets.Length; i++)
+            int n = Math.Max(1, chunked.ChunkSetCount);
+            if (_sets.Length != n)
             {
-                if (!_sets[i].IsFor(views?[i] ?? c)) return false;
-                any |= _sets[i].Resident > 0; all &= _sets[i].AllBuilt;
+                var next = new ChunkPickGrids[n];
+                for (int i = 0; i < n; i++) next[i] = i < _sets.Length ? _sets[i] : new ChunkPickGrids();
+                _sets = next;
+                _chunks = _sets[0];
             }
-            return all || any;
+            for (int i = 0; i < n; i++) _sets[i].Bind(n == 1 ? chunked : chunked.ChunkSet(i));
         }
 
-        /// <summary>⭐ CE-5103 — one pick index per chunk set, bound to this frame's views (allocates only when the count changes).</summary>
-        private ChunkPickGrids[] Bind(ITerrainChunkedGeometry chunked)
-        {
-            var views = chunked.ChunkSets;
-            int n = views?.Count ?? 1;
-            if (_sets == null || _sets.Length != n)
-            {
-                var sets = new ChunkPickGrids[n];
-                for (int i = 0; i < n; i++) sets[i] = _sets != null && i < _sets.Length ? _sets[i] : new ChunkPickGrids();
-                _sets = sets;
-            }
-            for (int i = 0; i < n; i++) _sets[i].Bind(views?[i] ?? chunked);
-            return _sets;
-        }
+        private ChunkPickGrids[] _sets = Array.Empty<ChunkPickGrids>();
 
         /// <summary>Starts the build for the current geometry if it has not been asked, swaps in a finished one; returns <see cref="IsBuilt"/>. A pick does this itself.</summary>
         /// <remarks>⭐ CE-3423 — for a CHUNKED terrain it asks for every chunk's grid (through the in-flight cap) and is true once all are built: the rails' way to wait on a small
@@ -124,9 +117,9 @@ namespace Fdp.Toolkit.Vis3D
         {
             if (_source() is ITerrainChunkedGeometry chunked)
             {
-                var sets = Bind(chunked);
+                BindSets(chunked);
                 bool all = true;
-                for (int i = 0; i < sets.Length; i++) all &= sets[i].WarmAll();
+                for (int i = 0; i < _sets.Length; i++) all &= _sets[i].WarmAll();
                 return all;
             }
             return Current() != null;
@@ -149,10 +142,10 @@ namespace Fdp.Toolkit.Vis3D
             float best;
             if (_source() is ITerrainChunkedGeometry chunked)   // ⭐ CE-3423 L-10 — per chunk, never the whole soup
             {
-                var sets = Bind(chunked);
+                BindSets(chunked);
                 best = float.PositiveInfinity;
-                for (int i = 0; i < sets.Length; i++)
-                    if (sets[i].Raycast(origin, direction, MathF.Min(maxDistance, best), out float t) && t < best) best = t;
+                for (int i = 0; i < _sets.Length; i++)   // ⭐ CE-5103 — every chunk set; the nearest hit wins
+                    if (_sets[i].Raycast(origin, direction, maxDistance, out float t) && t < best) best = t;
                 if (float.IsPositiveInfinity(best)) return false;
             }
             else
@@ -164,10 +157,11 @@ namespace Fdp.Toolkit.Vis3D
             return true;
         }
 
-        private ChunkPickGrids[]? _sets;
+        private ChunkPickGrids? _chunks;
 
-        /// <summary>⭐ CE-3423 — the per-chunk grids of the first set (null for a plain source) — a rail reads how many are built.</summary>
-        internal ChunkPickGrids? Chunks => _sets?[0];
+        /// <summary>⭐ CE-3423 — the per-chunk grids (null for a plain source) — a rail reads how many are built. ⭐ CE-5103: set 0's; <see cref="ChunkSets"/> holds every set.</summary>
+        internal ChunkPickGrids? Chunks => _chunks;
+        internal System.Collections.Generic.IReadOnlyList<ChunkPickGrids> ChunkSets => _sets;
 
         /// <summary>Möller–Trumbore, two-sided.</summary>
         public static bool Intersect(Vector3 o, Vector3 d, Vector3 a, Vector3 b, Vector3 c, out float t)
