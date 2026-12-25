@@ -183,7 +183,7 @@ namespace Fdp.Toolkit.Terrain
                     if (HullsMeet(in A, new Vector2(was.P.X, was.P.Y), wasU, in B, B.C)) continue;   // only a NEW contact
                     var dA = new Vector2(pos.X - was.P.X, pos.Y - was.P.Y);
                     float closing = (dA / dt - B.V).Length();
-                    bool aTracked = Locomotions.Of(repo, A.E) == LocomotionClass.Tracked;
+                    bool aTracked = Locomotions.HasTracks(repo, A.E);   // ⭐ CE-3856 (VW-11a)
                     var outcome = Decide(table, aTracked, MassOr(repo, A.E, DefaultVehicleMassKg), repo.GetDisType(A.E), global::CarKinem.Core.RamOrder.On(repo, A.E, out _),
                                          Locomotions.Of(repo, B.E) == LocomotionClass.Wheeled, MassOr(repo, B.E, 0f));
                     if (outcome == VehicleContact.Crush)

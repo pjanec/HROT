@@ -374,6 +374,12 @@ private:
 		bool bRopesOut = false; float RopeLength = 0;   // a helicopter's fast ropes (VehicleLook)
 		TArray<FVector3d> RopeAnchors;                  // vehicle frame, m
 		TArray<TWeakObjectPtr<UStaticMeshComponent>> RopeComps, CoilComps;
+		// CE-11137 (DD-049): a vehicle's AIR DROP - its descent (as a man's; DescentPhaseStart above) and its rig, from VehicleLook
+		uint8 CargoKind = 0, CargoPhase = 0, CargoFailed = 0; bool bCargoRigged = false, bCargoTouchedDown = false; float CargoOpenSeconds = 4.f;
+		FBox CargoBox = FBox(ForceInit);                 // the vehicle's own box in its actor (cm), measured once before the platform is added
+		TWeakObjectPtr<UStaticMeshComponent> PlatformComp, CargoCanopyComps[3], CargoFallenComps[3], SlingComps[4];
+		// CE-11136 (DD-048): an air show's DISPLAY SMOKE - the state, and where this stretch of trail last left a puff (world cm)
+		bool bDisplaySmoke = false, bSmokeHasLast = false; uint32 SmokeRgba = 0; double SmokeSince = -1; FVector SmokeLastU = FVector::ZeroVector; int64 SmokeEpoch = 0;
 		TWeakObjectPtr<UProceduralMeshComponent> LayoutMesh; int32 LayoutBuilt = -1;
 		int32 AboardVehicleId = 0;
 		FVector3d AboardLocal = FVector3d::ZeroVector;   // contract m, the vehicle's frame (x forward, y left, z up from its origin)
@@ -659,6 +665,8 @@ private:
 	/** U-49 (DD-047): the airborne look - a man's canopy (opening / collapse by HROT's formulas, his body frame), the fallen sheet, the ejection
 	 *  seat; a helicopter's fast ropes (vehicle pose x anchor straight down to the surface, at most RopeLength, the spare coiled at the foot) */
 	void TickDescent(double Real);
+	void TickCargo(FEnt& E, AActor* A, double Now);   // CE-11137: the platform, the three canopies, the slings
+	void TickDisplaySmoke(double Real);                // CE-11136: the trail
 	UStaticMeshComponent* DescentPart(AActor* Owner, TWeakObjectPtr<UStaticMeshComponent>& Slot, const TCHAR* Mesh, bool bAbsolute);
 	int32 LayoutVersion = 0;
 	void OnGroundDamage(const FHrotDpsSample& S);   // U-21 (craters)

@@ -37,6 +37,7 @@ namespace Fdp.Toolkit.Scenario
         private readonly Dictionary<int, string> _nameOf = new();
         private readonly Dictionary<int, WorldPoint> _positions = new();
         private readonly Func<EntityRepository, Entity, EntityKind?>? _kinds;
+        private readonly Func<EntityRepository, Entity, string?>? _names;   // ⭐ CE-6635 — the host's name for an entity with no EntityInfo.Name (a rule ⇒ its title)
         private readonly Dictionary<int, EntityKind> _kindOf = new();
         private readonly Dictionary<int, string> _chipOf = new();
         private readonly Dictionary<int, ForceId> _sideOf = new();   // ⭐ N-5 (DESIGN_Struct_Editor §5) — the picker's side column
@@ -64,9 +65,10 @@ namespace Fdp.Toolkit.Scenario
         /// <param name="rebuildInterval">The least time between version-caused rebuilds (default <see cref="RebuildInterval"/>).</param>
         /// <param name="kinds">⭐ U-8 (DESIGN_Condition_Editor §8.2 ④) — what KIND of thing an entity is (<i>Objective</i>, <i>Tank</i>) and its glyph key; asked once
         /// per entity per rebuild, never per frame. The host that knows the classes supplies it (the editor's one scope, <c>AuthoredRules.ScopeOf</c>); null = no kinds.</param>
-        public LiveRefScope(EntityRepository world, Func<long>? nowTicks = null, TimeSpan? rebuildInterval = null, Func<EntityRepository, Entity, EntityKind?>? kinds = null)
+        public LiveRefScope(EntityRepository world, Func<long>? nowTicks = null, TimeSpan? rebuildInterval = null, Func<EntityRepository, Entity, EntityKind?>? kinds = null, Func<EntityRepository, Entity, string?>? names = null)
         {
             _kinds = kinds;
+            _names = names;
             _world = world ?? throw new ArgumentNullException(nameof(world));
             _nowTicks = nowTicks ?? (() => Stopwatch.GetTimestamp());
             _interval = rebuildInterval ?? RebuildInterval;
@@ -145,6 +147,9 @@ namespace Fdp.Toolkit.Scenario
                         _sideOf[id] = info.ForceId;
                         if (info.Name.ToString() is { Length: > 0 } n) { _nameOf[id] = n; _named.Add(id); }
                     }
+                    // ⭐ CE-6635 (found walking HROT tutorial T21) — an entity with no name of its own may still have one a person knows it by (a rule: its title).
+                    //   ⛔ Without it a rule was not in the picker at all, so "objective Reach the crossroads is achieved" could not be authored.
+                    if (!_nameOf.ContainsKey(id) && _names?.Invoke(_world, e) is { Length: > 0 } hn) { _nameOf[id] = hn; _named.Add(id); }
                     if (hasPos && _world.HasComponent<SimTransform>(e))
                         _positions[id] = new WorldPoint(_world.GetComponent<SimTransform>(e).Position);
                     if (_kinds?.Invoke(_world, e) is { } kind)

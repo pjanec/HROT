@@ -540,5 +540,23 @@ namespace Fdp.Toolkit.Behavior.Tests
             var d = _world.GetComponent<Fdp.Toolkit.Motion.Descent>(man);
             Assert.Equal((Fdp.Toolkit.Motion.DescentKind.FastRope, heli), (d.Kind, d.Anchor));
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3866</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §8.2 ⑦) — THE INTERCEPT: a still boarding point is itself; a vessel slower than the swimmer is met
+        /// ahead of it, where it will be when he gets there; one at least as fast is not chased. 🔴 Red-proof: the velocity ignored ⇒ aimed where it is now.
+        /// </summary>
+        [Fact]
+        public void CE3866_TheIntercept_MeetsASlowerVessel_AndGivesUpOnAFasterOne()
+        {
+            var point = new System.Numerics.Vector3(20f, 0f, 0f);
+            Assert.True(Fdp.Toolkit.Behavior.Embarkation.TryIntercept(System.Numerics.Vector2.Zero, 0.7f, point, System.Numerics.Vector2.Zero, out var aim));
+            Assert.Equal(point, aim);
+            var v = new System.Numerics.Vector2(0f, 0.4f);
+            Assert.True(Fdp.Toolkit.Behavior.Embarkation.TryIntercept(System.Numerics.Vector2.Zero, 0.7f, point, v, out aim));
+            float t = aim.Y / v.Y;
+            Assert.InRange(new System.Numerics.Vector2(aim.X, aim.Y).Length(), 0.7f * t - 0.01f, 0.7f * t + 0.01f);
+            Assert.True(aim.Y > 10f, $"ahead of it: {aim}");
+            Assert.False(Fdp.Toolkit.Behavior.Embarkation.TryIntercept(System.Numerics.Vector2.Zero, 0.7f, point, new System.Numerics.Vector2(0.7f, 0f), out _));
+        }
     }
 }

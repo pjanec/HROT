@@ -1,0 +1,1928 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 3
+  },
+  "Entities": {
+    "46322085-e0c9-4eb9-b782-fa9039c8da34": {
+      "SimTransform": {
+        "Position": [
+          199.999939,
+          101.268913,
+          531.126099
+        ],
+        "Rotation": [
+          -0.49955073,
+          0.4995507,
+          0.500448883,
+          0.500448883
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 7201
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 4294967295
+      }
+    },
+    "1273cd82-9988-48b5-bfda-f43f11c1feb1": {
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "72538d00-1b44-43bb-a287-0da509778b93",
+              "executingEngine": "",
+              "behaviorName": "SquadMarch",
+              "behaviorParams": {
+                "Objective": [
+                  175,
+                  60,
+                  0
+                ],
+                "Shape": 0,
+                "Spacing": 4,
+                "Speed": 0,
+                "ArrivalRadius": 0,
+                "MaxLagMetres": 0,
+                "DangerAreas": false,
+                "OpenGround": false
+              },
+              "triggers": []
+            },
+            {
+              "taskId": "a113173b-fd6f-40f6-a4e9-10d0b6a12934",
+              "executingEngine": "",
+              "behaviorName": "Order.Defend",
+              "behaviorParams": {
+                "Position": [
+                  175,
+                  60,
+                  0
+                ],
+                "SearchRadius": 0,
+                "Speed": 0,
+                "ShootAndMoveSeconds": 0,
+                "Left": 0,
+                "Right": 0,
+                "MaxRange": 0,
+                "FallBackTo": [
+                  0,
+                  0,
+                  0
+                ],
+                "Threat": [
+                  0,
+                  0,
+                  0
+                ],
+                "InPlace": false
+              },
+              "triggers": []
+            }
+          ]
+        }
+      },
+      "SimTransform": {
+        "Position": [
+          72.0000076,
+          54.2222176,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707106769,
+          0.707106769
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanMove, CanShoot, CanInteract"
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "TkbIdentity": {
+        "TkbType": 302
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 1
+      },
+      "EntityInfo": {
+        "Name": "Infantry Squad 1",
+        "ForceId": "Friend"
+      },
+      "EntityAppearance": {
+        "ColorRgba": 65535
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      }
+    },
+    "2c3221a7-9cc3-5af5-b4ba-3506ab3ad7b2": {
+      "TargetMemory": {
+        "Entries": []
+      },
+      "PassengerBuffer": {
+        "Count": 0,
+        "Passengers": [],
+        "Seats": [],
+        "Modes": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "1273cd82-9988-48b5-bfda-f43f11c1feb1",
+        "Designation": "SquadLeader"
+      },
+      "SimTransform": {
+        "Position": [
+          72.0000076,
+          59.9999962,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707106769,
+          0.707106769
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanMove, CanShoot, CanInteract, CanChangeStance, CanAim"
+      },
+      "FormationController": {
+        "TemplateId": 0,
+        "Type": "Column",
+        "Params": {
+          "Spacing": 0,
+          "WedgeAngleRad": 0,
+          "MaxCatchUpFactor": 0,
+          "BreakDistance": 0,
+          "ArrivalThreshold": 0,
+          "SpeedFilterTau": 0
+        }
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "WeaponState": {
+        "Ammo": 210,
+        "CooldownSecondsRemaining": 0,
+        "MuzzleVelocity": 150,
+        "MaxAmmo": 210,
+        "MagazineRounds": 0,
+        "MagazineSize": 0,
+        "ReloadSeconds": 0,
+        "ReloadSecondsRemaining": 0,
+        "LastRequestId": 0,
+        "LastAnsweredId": 0,
+        "PendingSeconds": 0,
+        "RefusalHoldSeconds": 0,
+        "Refusal": "None",
+        "Overheated": 0,
+        "Heat": 0,
+        "HeatPerRound": 0.006666667,
+        "HeatCoolPerSecond": 0.016666668
+      },
+      "Health": {
+        "Current": 25,
+        "Max": 25,
+        "StateSince": 0,
+        "Destruction": "None"
+      },
+      "TkbIdentity": {
+        "TkbType": 201
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 1
+      },
+      "EntityInfo": {
+        "Name": "Infantry Squad 1 Leader",
+        "ForceId": "Friend"
+      },
+      "StanceIntent": {
+        "TargetStance": "Standing",
+        "BlendTime": 0.3,
+        "Version": 0
+      },
+      "EntityAppearance": {
+        "ColorRgba": 1433087999
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      },
+      "OpenPassengerCabin": {
+        "Reserved": 0
+      },
+      "CarrierSeats": {
+        "SeatCount": 8,
+        "ExposedMask": 247,
+        "PassengersSurvive": 1
+      },
+      "InjuryThresholds": {
+        "WoundedBelow": 0.6,
+        "IncapacitatedBelow": 0.3,
+        "BleedPerSecond": 0.0025000002,
+        "WoundedSpeedFactor": 0.6
+      },
+      "PersonCarrier": {
+        "CarrySpeedFactor": 0.5,
+        "DragSpeedFactor": 0.3,
+        "CarryBehindMetres": 0,
+        "DragBehindMetres": 1,
+        "StretcherSpeedFactor": 0.6,
+        "AssistantBehindMetres": 2
+      }
+    },
+    "dde83b51-a7bd-5cea-9d77-91979c123754": {
+      "TargetMemory": {
+        "Entries": []
+      },
+      "PassengerBuffer": {
+        "Count": 0,
+        "Passengers": [],
+        "Seats": [],
+        "Modes": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "1273cd82-9988-48b5-bfda-f43f11c1feb1",
+        "Designation": "TeamLeader",
+        "FireTeam": "A"
+      },
+      "SimTransform": {
+        "Position": [
+          69.0000076,
+          57.9999962,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707106769,
+          0.707106769
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanMove, CanShoot, CanInteract, CanChangeStance, CanAim"
+      },
+      "FormationController": {
+        "TemplateId": 0,
+        "Type": "Column",
+        "Params": {
+          "Spacing": 0,
+          "WedgeAngleRad": 0,
+          "MaxCatchUpFactor": 0,
+          "BreakDistance": 0,
+          "ArrivalThreshold": 0,
+          "SpeedFilterTau": 0
+        }
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "WeaponState": {
+        "Ammo": 210,
+        "CooldownSecondsRemaining": 0,
+        "MuzzleVelocity": 150,
+        "MaxAmmo": 210,
+        "MagazineRounds": 0,
+        "MagazineSize": 0,
+        "ReloadSeconds": 0,
+        "ReloadSecondsRemaining": 0,
+        "LastRequestId": 0,
+        "LastAnsweredId": 0,
+        "PendingSeconds": 0,
+        "RefusalHoldSeconds": 0,
+        "Refusal": "None",
+        "Overheated": 0,
+        "Heat": 0,
+        "HeatPerRound": 0.006666667,
+        "HeatCoolPerSecond": 0.016666668
+      },
+      "Health": {
+        "Current": 25,
+        "Max": 25,
+        "StateSince": 0,
+        "Destruction": "None"
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 1
+      },
+      "EntityInfo": {
+        "Name": "Infantry Squad 1 A Team Leader",
+        "ForceId": "Friend"
+      },
+      "StanceIntent": {
+        "TargetStance": "Standing",
+        "BlendTime": 0.3,
+        "Version": 0
+      },
+      "EntityAppearance": {
+        "ColorRgba": 1433087999
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      },
+      "OpenPassengerCabin": {
+        "Reserved": 0
+      },
+      "CarrierSeats": {
+        "SeatCount": 8,
+        "ExposedMask": 247,
+        "PassengersSurvive": 1
+      },
+      "InjuryThresholds": {
+        "WoundedBelow": 0.6,
+        "IncapacitatedBelow": 0.3,
+        "BleedPerSecond": 0.0025000002,
+        "WoundedSpeedFactor": 0.6
+      },
+      "PersonCarrier": {
+        "CarrySpeedFactor": 0.5,
+        "DragSpeedFactor": 0.3,
+        "CarryBehindMetres": 0,
+        "DragBehindMetres": 1,
+        "StretcherSpeedFactor": 0.6,
+        "AssistantBehindMetres": 2
+      }
+    },
+    "5a0d5979-7ec3-5397-8fef-89c4a86f722d": {
+      "TargetMemory": {
+        "Entries": []
+      },
+      "PassengerBuffer": {
+        "Count": 0,
+        "Passengers": [],
+        "Seats": [],
+        "Modes": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "1273cd82-9988-48b5-bfda-f43f11c1feb1",
+        "Designation": "AutomaticRifleman",
+        "FireTeam": "A"
+      },
+      "SimTransform": {
+        "Position": [
+          69.0000076,
+          54.9999962,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707106769,
+          0.707106769
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanMove, CanShoot, CanInteract, CanChangeStance, CanAim"
+      },
+      "FormationController": {
+        "TemplateId": 0,
+        "Type": "Column",
+        "Params": {
+          "Spacing": 0,
+          "WedgeAngleRad": 0,
+          "MaxCatchUpFactor": 0,
+          "BreakDistance": 0,
+          "ArrivalThreshold": 0,
+          "SpeedFilterTau": 0
+        }
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "WeaponState": {
+        "Ammo": 600,
+        "CooldownSecondsRemaining": 0,
+        "MuzzleVelocity": 400,
+        "MaxAmmo": 600,
+        "MagazineRounds": 200,
+        "MagazineSize": 200,
+        "ReloadSeconds": 7,
+        "ReloadSecondsRemaining": 0,
+        "LastRequestId": 0,
+        "LastAnsweredId": 0,
+        "PendingSeconds": 0,
+        "RefusalHoldSeconds": 0,
+        "Refusal": "None",
+        "Overheated": 0,
+        "Heat": 0,
+        "HeatPerRound": 0.02,
+        "HeatCoolPerSecond": 0.083333336
+      },
+      "Health": {
+        "Current": 25,
+        "Max": 25,
+        "StateSince": 0,
+        "Destruction": "None"
+      },
+      "TkbIdentity": {
+        "TkbType": 207
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 1
+      },
+      "EntityInfo": {
+        "Name": "Infantry Squad 1 A Automatic Rifleman",
+        "ForceId": "Friend"
+      },
+      "StanceIntent": {
+        "TargetStance": "Standing",
+        "BlendTime": 0.3,
+        "Version": 0
+      },
+      "EntityAppearance": {
+        "ColorRgba": 1433087999
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      },
+      "OpenPassengerCabin": {
+        "Reserved": 0
+      },
+      "CarrierSeats": {
+        "SeatCount": 8,
+        "ExposedMask": 247,
+        "PassengersSurvive": 1
+      },
+      "InjuryThresholds": {
+        "WoundedBelow": 0.6,
+        "IncapacitatedBelow": 0.3,
+        "BleedPerSecond": 0.0025000002,
+        "WoundedSpeedFactor": 0.6
+      },
+      "PersonCarrier": {
+        "CarrySpeedFactor": 0.5,
+        "DragSpeedFactor": 0.3,
+        "CarryBehindMetres": 0,
+        "DragBehindMetres": 1,
+        "StretcherSpeedFactor": 0.6,
+        "AssistantBehindMetres": 2
+      }
+    },
+    "93fa527e-2bda-5867-9f7f-993650adbc93": {
+      "TargetMemory": {
+        "Entries": []
+      },
+      "PassengerBuffer": {
+        "Count": 0,
+        "Passengers": [],
+        "Seats": [],
+        "Modes": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "1273cd82-9988-48b5-bfda-f43f11c1feb1",
+        "Designation": "Grenadier",
+        "FireTeam": "A"
+      },
+      "SimTransform": {
+        "Position": [
+          69.0000076,
+          51.9999962,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707106769,
+          0.707106769
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanMove, CanShoot, CanInteract, CanChangeStance, CanAim"
+      },
+      "FormationController": {
+        "TemplateId": 0,
+        "Type": "Column",
+        "Params": {
+          "Spacing": 0,
+          "WedgeAngleRad": 0,
+          "MaxCatchUpFactor": 0,
+          "BreakDistance": 0,
+          "ArrivalThreshold": 0,
+          "SpeedFilterTau": 0
+        }
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "WeaponState": {
+        "Ammo": 210,
+        "CooldownSecondsRemaining": 0,
+        "MuzzleVelocity": 150,
+        "MaxAmmo": 210,
+        "MagazineRounds": 0,
+        "MagazineSize": 0,
+        "ReloadSeconds": 0,
+        "ReloadSecondsRemaining": 0,
+        "LastRequestId": 0,
+        "LastAnsweredId": 0,
+        "PendingSeconds": 0,
+        "RefusalHoldSeconds": 0,
+        "Refusal": "None",
+        "Overheated": 0,
+        "Heat": 0,
+        "HeatPerRound": 0.006666667,
+        "HeatCoolPerSecond": 0.016666668
+      },
+      "Health": {
+        "Current": 25,
+        "Max": 25,
+        "StateSince": 0,
+        "Destruction": "None"
+      },
+      "TkbIdentity": {
+        "TkbType": 216
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 1
+      },
+      "EntityInfo": {
+        "Name": "Infantry Squad 1 A Grenadier",
+        "ForceId": "Friend"
+      },
+      "StanceIntent": {
+        "TargetStance": "Standing",
+        "BlendTime": 0.3,
+        "Version": 0
+      },
+      "EntityAppearance": {
+        "ColorRgba": 1433087999
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      },
+      "OpenPassengerCabin": {
+        "Reserved": 0
+      },
+      "CarrierSeats": {
+        "SeatCount": 8,
+        "ExposedMask": 247,
+        "PassengersSurvive": 1
+      },
+      "InjuryThresholds": {
+        "WoundedBelow": 0.6,
+        "IncapacitatedBelow": 0.3,
+        "BleedPerSecond": 0.0025000002,
+        "WoundedSpeedFactor": 0.6
+      },
+      "PersonCarrier": {
+        "CarrySpeedFactor": 0.5,
+        "DragSpeedFactor": 0.3,
+        "CarryBehindMetres": 0,
+        "DragBehindMetres": 1,
+        "StretcherSpeedFactor": 0.6,
+        "AssistantBehindMetres": 2
+      }
+    },
+    "8c17d0b5-c432-5378-9371-a908ca83936c": {
+      "TargetMemory": {
+        "Entries": []
+      },
+      "PassengerBuffer": {
+        "Count": 0,
+        "Passengers": [],
+        "Seats": [],
+        "Modes": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "1273cd82-9988-48b5-bfda-f43f11c1feb1",
+        "Designation": "Wingman",
+        "FireTeam": "A"
+      },
+      "SimTransform": {
+        "Position": [
+          69.0000076,
+          48.9999962,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707106769,
+          0.707106769
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanMove, CanShoot, CanInteract, CanChangeStance, CanAim"
+      },
+      "FormationController": {
+        "TemplateId": 0,
+        "Type": "Column",
+        "Params": {
+          "Spacing": 0,
+          "WedgeAngleRad": 0,
+          "MaxCatchUpFactor": 0,
+          "BreakDistance": 0,
+          "ArrivalThreshold": 0,
+          "SpeedFilterTau": 0
+        }
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "WeaponState": {
+        "Ammo": 210,
+        "CooldownSecondsRemaining": 0,
+        "MuzzleVelocity": 150,
+        "MaxAmmo": 210,
+        "MagazineRounds": 0,
+        "MagazineSize": 0,
+        "ReloadSeconds": 0,
+        "ReloadSecondsRemaining": 0,
+        "LastRequestId": 0,
+        "LastAnsweredId": 0,
+        "PendingSeconds": 0,
+        "RefusalHoldSeconds": 0,
+        "Refusal": "None",
+        "Overheated": 0,
+        "Heat": 0,
+        "HeatPerRound": 0.006666667,
+        "HeatCoolPerSecond": 0.016666668
+      },
+      "Health": {
+        "Current": 25,
+        "Max": 25,
+        "StateSince": 0,
+        "Destruction": "None"
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 1
+      },
+      "EntityInfo": {
+        "Name": "Infantry Squad 1 A Rifleman",
+        "ForceId": "Friend"
+      },
+      "StanceIntent": {
+        "TargetStance": "Standing",
+        "BlendTime": 0.3,
+        "Version": 0
+      },
+      "EntityAppearance": {
+        "ColorRgba": 1433087999
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      },
+      "OpenPassengerCabin": {
+        "Reserved": 0
+      },
+      "CarrierSeats": {
+        "SeatCount": 8,
+        "ExposedMask": 247,
+        "PassengersSurvive": 1
+      },
+      "InjuryThresholds": {
+        "WoundedBelow": 0.6,
+        "IncapacitatedBelow": 0.3,
+        "BleedPerSecond": 0.0025000002,
+        "WoundedSpeedFactor": 0.6
+      },
+      "PersonCarrier": {
+        "CarrySpeedFactor": 0.5,
+        "DragSpeedFactor": 0.3,
+        "CarryBehindMetres": 0,
+        "DragBehindMetres": 1,
+        "StretcherSpeedFactor": 0.6,
+        "AssistantBehindMetres": 2
+      }
+    },
+    "95ba0492-fc45-560c-b41b-ede370e1d432": {
+      "TargetMemory": {
+        "Entries": []
+      },
+      "PassengerBuffer": {
+        "Count": 0,
+        "Passengers": [],
+        "Seats": [],
+        "Modes": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "1273cd82-9988-48b5-bfda-f43f11c1feb1",
+        "Designation": "TeamLeader",
+        "FireTeam": "B"
+      },
+      "SimTransform": {
+        "Position": [
+          75.0000076,
+          57.9999962,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707106769,
+          0.707106769
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanMove, CanShoot, CanInteract, CanChangeStance, CanAim"
+      },
+      "FormationController": {
+        "TemplateId": 0,
+        "Type": "Column",
+        "Params": {
+          "Spacing": 0,
+          "WedgeAngleRad": 0,
+          "MaxCatchUpFactor": 0,
+          "BreakDistance": 0,
+          "ArrivalThreshold": 0,
+          "SpeedFilterTau": 0
+        }
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "WeaponState": {
+        "Ammo": 210,
+        "CooldownSecondsRemaining": 0,
+        "MuzzleVelocity": 150,
+        "MaxAmmo": 210,
+        "MagazineRounds": 0,
+        "MagazineSize": 0,
+        "ReloadSeconds": 0,
+        "ReloadSecondsRemaining": 0,
+        "LastRequestId": 0,
+        "LastAnsweredId": 0,
+        "PendingSeconds": 0,
+        "RefusalHoldSeconds": 0,
+        "Refusal": "None",
+        "Overheated": 0,
+        "Heat": 0,
+        "HeatPerRound": 0.006666667,
+        "HeatCoolPerSecond": 0.016666668
+      },
+      "Health": {
+        "Current": 25,
+        "Max": 25,
+        "StateSince": 0,
+        "Destruction": "None"
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 1
+      },
+      "EntityInfo": {
+        "Name": "Infantry Squad 1 B Team Leader",
+        "ForceId": "Friend"
+      },
+      "StanceIntent": {
+        "TargetStance": "Standing",
+        "BlendTime": 0.3,
+        "Version": 0
+      },
+      "EntityAppearance": {
+        "ColorRgba": 1433087999
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      },
+      "OpenPassengerCabin": {
+        "Reserved": 0
+      },
+      "CarrierSeats": {
+        "SeatCount": 8,
+        "ExposedMask": 247,
+        "PassengersSurvive": 1
+      },
+      "InjuryThresholds": {
+        "WoundedBelow": 0.6,
+        "IncapacitatedBelow": 0.3,
+        "BleedPerSecond": 0.0025000002,
+        "WoundedSpeedFactor": 0.6
+      },
+      "PersonCarrier": {
+        "CarrySpeedFactor": 0.5,
+        "DragSpeedFactor": 0.3,
+        "CarryBehindMetres": 0,
+        "DragBehindMetres": 1,
+        "StretcherSpeedFactor": 0.6,
+        "AssistantBehindMetres": 2
+      }
+    },
+    "5823ecd1-3a45-551f-be98-34f90aeffec3": {
+      "TargetMemory": {
+        "Entries": []
+      },
+      "PassengerBuffer": {
+        "Count": 0,
+        "Passengers": [],
+        "Seats": [],
+        "Modes": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "1273cd82-9988-48b5-bfda-f43f11c1feb1",
+        "Designation": "AutomaticRifleman",
+        "FireTeam": "B"
+      },
+      "SimTransform": {
+        "Position": [
+          75.0000076,
+          54.9999962,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707106769,
+          0.707106769
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanMove, CanShoot, CanInteract, CanChangeStance, CanAim"
+      },
+      "FormationController": {
+        "TemplateId": 0,
+        "Type": "Column",
+        "Params": {
+          "Spacing": 0,
+          "WedgeAngleRad": 0,
+          "MaxCatchUpFactor": 0,
+          "BreakDistance": 0,
+          "ArrivalThreshold": 0,
+          "SpeedFilterTau": 0
+        }
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "WeaponState": {
+        "Ammo": 600,
+        "CooldownSecondsRemaining": 0,
+        "MuzzleVelocity": 400,
+        "MaxAmmo": 600,
+        "MagazineRounds": 200,
+        "MagazineSize": 200,
+        "ReloadSeconds": 7,
+        "ReloadSecondsRemaining": 0,
+        "LastRequestId": 0,
+        "LastAnsweredId": 0,
+        "PendingSeconds": 0,
+        "RefusalHoldSeconds": 0,
+        "Refusal": "None",
+        "Overheated": 0,
+        "Heat": 0,
+        "HeatPerRound": 0.02,
+        "HeatCoolPerSecond": 0.083333336
+      },
+      "Health": {
+        "Current": 25,
+        "Max": 25,
+        "StateSince": 0,
+        "Destruction": "None"
+      },
+      "TkbIdentity": {
+        "TkbType": 207
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 1
+      },
+      "EntityInfo": {
+        "Name": "Infantry Squad 1 B Automatic Rifleman",
+        "ForceId": "Friend"
+      },
+      "StanceIntent": {
+        "TargetStance": "Standing",
+        "BlendTime": 0.3,
+        "Version": 0
+      },
+      "EntityAppearance": {
+        "ColorRgba": 1433087999
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      },
+      "OpenPassengerCabin": {
+        "Reserved": 0
+      },
+      "CarrierSeats": {
+        "SeatCount": 8,
+        "ExposedMask": 247,
+        "PassengersSurvive": 1
+      },
+      "InjuryThresholds": {
+        "WoundedBelow": 0.6,
+        "IncapacitatedBelow": 0.3,
+        "BleedPerSecond": 0.0025000002,
+        "WoundedSpeedFactor": 0.6
+      },
+      "PersonCarrier": {
+        "CarrySpeedFactor": 0.5,
+        "DragSpeedFactor": 0.3,
+        "CarryBehindMetres": 0,
+        "DragBehindMetres": 1,
+        "StretcherSpeedFactor": 0.6,
+        "AssistantBehindMetres": 2
+      }
+    },
+    "b9759dc9-7a8f-5b6e-9a41-2d8763f4b360": {
+      "TargetMemory": {
+        "Entries": []
+      },
+      "PassengerBuffer": {
+        "Count": 0,
+        "Passengers": [],
+        "Seats": [],
+        "Modes": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "1273cd82-9988-48b5-bfda-f43f11c1feb1",
+        "Designation": "Grenadier",
+        "FireTeam": "B"
+      },
+      "SimTransform": {
+        "Position": [
+          75.0000076,
+          51.9999962,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707106769,
+          0.707106769
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanMove, CanShoot, CanInteract, CanChangeStance, CanAim"
+      },
+      "FormationController": {
+        "TemplateId": 0,
+        "Type": "Column",
+        "Params": {
+          "Spacing": 0,
+          "WedgeAngleRad": 0,
+          "MaxCatchUpFactor": 0,
+          "BreakDistance": 0,
+          "ArrivalThreshold": 0,
+          "SpeedFilterTau": 0
+        }
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "WeaponState": {
+        "Ammo": 210,
+        "CooldownSecondsRemaining": 0,
+        "MuzzleVelocity": 150,
+        "MaxAmmo": 210,
+        "MagazineRounds": 0,
+        "MagazineSize": 0,
+        "ReloadSeconds": 0,
+        "ReloadSecondsRemaining": 0,
+        "LastRequestId": 0,
+        "LastAnsweredId": 0,
+        "PendingSeconds": 0,
+        "RefusalHoldSeconds": 0,
+        "Refusal": "None",
+        "Overheated": 0,
+        "Heat": 0,
+        "HeatPerRound": 0.006666667,
+        "HeatCoolPerSecond": 0.016666668
+      },
+      "Health": {
+        "Current": 25,
+        "Max": 25,
+        "StateSince": 0,
+        "Destruction": "None"
+      },
+      "TkbIdentity": {
+        "TkbType": 216
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 1
+      },
+      "EntityInfo": {
+        "Name": "Infantry Squad 1 B Grenadier",
+        "ForceId": "Friend"
+      },
+      "StanceIntent": {
+        "TargetStance": "Standing",
+        "BlendTime": 0.3,
+        "Version": 0
+      },
+      "EntityAppearance": {
+        "ColorRgba": 1433087999
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      },
+      "OpenPassengerCabin": {
+        "Reserved": 0
+      },
+      "CarrierSeats": {
+        "SeatCount": 8,
+        "ExposedMask": 247,
+        "PassengersSurvive": 1
+      },
+      "InjuryThresholds": {
+        "WoundedBelow": 0.6,
+        "IncapacitatedBelow": 0.3,
+        "BleedPerSecond": 0.0025000002,
+        "WoundedSpeedFactor": 0.6
+      },
+      "PersonCarrier": {
+        "CarrySpeedFactor": 0.5,
+        "DragSpeedFactor": 0.3,
+        "CarryBehindMetres": 0,
+        "DragBehindMetres": 1,
+        "StretcherSpeedFactor": 0.6,
+        "AssistantBehindMetres": 2
+      }
+    },
+    "3cb135ea-724b-57cd-86e9-8c36bec913ee": {
+      "TargetMemory": {
+        "Entries": []
+      },
+      "PassengerBuffer": {
+        "Count": 0,
+        "Passengers": [],
+        "Seats": [],
+        "Modes": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "1273cd82-9988-48b5-bfda-f43f11c1feb1",
+        "Designation": "Wingman",
+        "FireTeam": "B"
+      },
+      "SimTransform": {
+        "Position": [
+          75.0000076,
+          48.9999962,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707106769,
+          0.707106769
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanMove, CanShoot, CanInteract, CanChangeStance, CanAim"
+      },
+      "FormationController": {
+        "TemplateId": 0,
+        "Type": "Column",
+        "Params": {
+          "Spacing": 0,
+          "WedgeAngleRad": 0,
+          "MaxCatchUpFactor": 0,
+          "BreakDistance": 0,
+          "ArrivalThreshold": 0,
+          "SpeedFilterTau": 0
+        }
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "WeaponState": {
+        "Ammo": 210,
+        "CooldownSecondsRemaining": 0,
+        "MuzzleVelocity": 150,
+        "MaxAmmo": 210,
+        "MagazineRounds": 0,
+        "MagazineSize": 0,
+        "ReloadSeconds": 0,
+        "ReloadSecondsRemaining": 0,
+        "LastRequestId": 0,
+        "LastAnsweredId": 0,
+        "PendingSeconds": 0,
+        "RefusalHoldSeconds": 0,
+        "Refusal": "None",
+        "Overheated": 0,
+        "Heat": 0,
+        "HeatPerRound": 0.006666667,
+        "HeatCoolPerSecond": 0.016666668
+      },
+      "Health": {
+        "Current": 25,
+        "Max": 25,
+        "StateSince": 0,
+        "Destruction": "None"
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 1
+      },
+      "EntityInfo": {
+        "Name": "Infantry Squad 1 B Rifleman",
+        "ForceId": "Friend"
+      },
+      "StanceIntent": {
+        "TargetStance": "Standing",
+        "BlendTime": 0.3,
+        "Version": 0
+      },
+      "EntityAppearance": {
+        "ColorRgba": 1433087999
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      },
+      "OpenPassengerCabin": {
+        "Reserved": 0
+      },
+      "CarrierSeats": {
+        "SeatCount": 8,
+        "ExposedMask": 247,
+        "PassengersSurvive": 1
+      },
+      "InjuryThresholds": {
+        "WoundedBelow": 0.6,
+        "IncapacitatedBelow": 0.3,
+        "BleedPerSecond": 0.0025000002,
+        "WoundedSpeedFactor": 0.6
+      },
+      "PersonCarrier": {
+        "CarrySpeedFactor": 0.5,
+        "DragSpeedFactor": 0.3,
+        "CarryBehindMetres": 0,
+        "DragBehindMetres": 1,
+        "StretcherSpeedFactor": 0.6,
+        "AssistantBehindMetres": 2
+      }
+    },
+    "9ee855db-d124-4621-93f3-60ab05f921c2": {
+      "Behavior": {
+        "Name": "ReachArea",
+        "Params": {
+          "common": {
+            "title": "Reach the crossroads",
+            "subject": {
+              "NetworkId": 1002,
+              "Ref": "1273cd82-9988-48b5-bfda-f43f11c1feb1"
+            },
+            "parent": 0,
+            "required": false,
+            "weight": 0,
+            "points": 0,
+            "deadlineSeconds": 300,
+            "visibleSides": 0,
+            "pass": 0,
+            "phase": 0
+          },
+          "area": {
+            "circle": {
+              "center": [
+                175,
+                60,
+                0
+              ],
+              "radius": 15
+            }
+          },
+          "minMen": 4
+        },
+        "Origin": "Superior"
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "None"
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "",
+        "ForceId": "Neutral"
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      }
+    },
+    "6c7df6a4-47fd-47a6-aa7d-e58ee92fea01": {
+      "Behavior": {
+        "Name": "HoldArea",
+        "Params": {
+          "common": {
+            "title": "Hold the crossroads",
+            "subject": {
+              "NetworkId": 1002,
+              "Ref": "1273cd82-9988-48b5-bfda-f43f11c1feb1"
+            },
+            "parent": 0,
+            "required": true,
+            "weight": 0,
+            "points": 0,
+            "deadlineSeconds": 0,
+            "startActive": false,
+            "visibleSides": 0,
+            "pass": 0,
+            "phase": 0
+          },
+          "area": {
+            "circle": {
+              "center": [
+                175,
+                60,
+                0
+              ],
+              "radius": 15
+            }
+          },
+          "minMen": 4,
+          "maxEnemy": 0,
+          "holdSeconds": 20,
+          "capture": false,
+          "captureSeconds": 0
+        },
+        "Origin": "Superior"
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "None"
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "",
+        "ForceId": "Neutral"
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      }
+    },
+    "423104f3-8594-421f-9703-d4f87ab8a240": {
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "Briefing",
+            "subject": 0,
+            "parent": 0,
+            "required": false,
+            "weight": 0,
+            "points": 0,
+            "deadlineSeconds": 0,
+            "visibleSides": 0,
+            "pass": 0,
+            "phase": 0
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "FromSeconds": 5,
+            "ToSeconds": 1.7976931348623157e+308
+          },
+          "holdFor": 0,
+          "delay": 0,
+          "cooldown": 0,
+          "repeat": false,
+          "maxFires": 0,
+          "fireIfTrueWhenArmed": false,
+          "whileTrue": false,
+          "do": [
+            {
+              "act": "Message",
+              "args": {
+                "ToKind": "All",
+                "Text": "Move to the crossroads and hold it",
+                "ToValue": 0,
+                "Seconds": 6,
+                "Priority": 0
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "None"
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "",
+        "ForceId": "Neutral"
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      }
+    },
+    "71c6245c-3d41-4f3c-a941-101be52c1a23": {
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "Phase 2: hold",
+            "subject": 0,
+            "parent": {
+              "NetworkId": 1013,
+              "Ref": "6c7df6a4-47fd-47a6-aa7d-e58ee92fea01"
+            },
+            "required": false,
+            "weight": 0,
+            "points": 0,
+            "deadlineSeconds": 0,
+            "visibleSides": 0,
+            "pass": 0,
+            "phase": 1
+          },
+          "when": {
+            "$type": "OnEntity",
+            "Ref": {
+              "NetworkId": 1012,
+              "Ref": "9ee855db-d124-4621-93f3-60ab05f921c2"
+            },
+            "Predicate": {
+              "$type": "PropertyMatch",
+              "ComponentType": "ObjectiveStatus",
+              "PropertyPath": "State",
+              "Operator": "Equals",
+              "Predicate": {
+                "$type": "Numeric",
+                "MinValue": 2,
+                "MaxValue": 2
+              }
+            }
+          },
+          "holdFor": 0,
+          "delay": 0,
+          "cooldown": 0,
+          "repeat": false,
+          "maxFires": 0,
+          "fireIfTrueWhenArmed": false,
+          "whileTrue": false,
+          "do": [
+            {
+              "act": "SetObjectiveActive",
+              "args": {
+                "Target": {
+                  "NetworkId": 1013,
+                  "Ref": "6c7df6a4-47fd-47a6-aa7d-e58ee92fea01"
+                },
+                "Active": true,
+                "Reset": false
+              }
+            },
+            {
+              "act": "Message",
+              "args": {
+                "ToKind": "All",
+                "ToValue": 0,
+                "Text": "Crossroads reached - hold it for 20 seconds",
+                "Seconds": 6,
+                "Priority": 0
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "None"
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "",
+        "ForceId": "Neutral"
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      }
+    },
+    "e8059df3-c56e-4e9b-9816-7a0da5226e41": {
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "End",
+            "subject": 0,
+            "parent": {
+              "NetworkId": 1015,
+              "Ref": "71c6245c-3d41-4f3c-a941-101be52c1a23"
+            },
+            "required": false,
+            "weight": 0,
+            "points": 0,
+            "deadlineSeconds": 0,
+            "visibleSides": 0,
+            "pass": 0,
+            "phase": 0
+          },
+          "when": {
+            "$type": "OnEntity",
+            "Ref": {
+              "NetworkId": 1013,
+              "Ref": "6c7df6a4-47fd-47a6-aa7d-e58ee92fea01"
+            },
+            "Predicate": {
+              "$type": "PropertyMatch",
+              "ComponentType": "ObjectiveStatus",
+              "PropertyPath": "State",
+              "Operator": "Equals",
+              "Predicate": {
+                "$type": "Numeric",
+                "MinValue": 2,
+                "MaxValue": 2
+              }
+            }
+          },
+          "holdFor": 0,
+          "delay": 0,
+          "cooldown": 0,
+          "repeat": false,
+          "maxFires": 0,
+          "fireIfTrueWhenArmed": false,
+          "whileTrue": false,
+          "do": [
+            {
+              "act": "EndExercise",
+              "args": {
+                "reason": "The crossroads is held",
+                "Winner": "Friend"
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "None"
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "",
+        "ForceId": "Neutral"
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      }
+    },
+    "e065e53a-ba26-424b-89d2-3ca765e514f9": {
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "Enemy reinforcements",
+            "subject": 0,
+            "parent": {
+              "NetworkId": 1016,
+              "Ref": "e8059df3-c56e-4e9b-9816-7a0da5226e41"
+            },
+            "required": false,
+            "weight": 0,
+            "points": 0,
+            "deadlineSeconds": 0,
+            "visibleSides": 0,
+            "pass": 0,
+            "phase": 0
+          },
+          "when": {
+            "$type": "OnEntity",
+            "Ref": {
+              "NetworkId": 1012,
+              "Ref": "9ee855db-d124-4621-93f3-60ab05f921c2"
+            },
+            "Predicate": {
+              "$type": "PropertyMatch",
+              "ComponentType": "ObjectiveStatus",
+              "PropertyPath": "State",
+              "Operator": "Equals",
+              "Predicate": {
+                "$type": "Numeric",
+                "MinValue": 2,
+                "MaxValue": 2
+              }
+            }
+          },
+          "holdFor": 0,
+          "delay": 0,
+          "cooldown": 0,
+          "repeat": false,
+          "maxFires": 0,
+          "fireIfTrueWhenArmed": false,
+          "whileTrue": false,
+          "do": [
+            {
+              "act": "InsertMacro",
+              "args": {
+                "Macro": "forces/red-qrf",
+                "At": [
+                  60,
+                  250,
+                  0
+                ],
+                "Heading": 0,
+                "ArgsRef": -1
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "None"
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "",
+        "ForceId": "Neutral"
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      }
+    }
+  },
+  "Header": {
+    "TerrainName": "test-town",
+    "World": {
+      "ScenarioClock": {
+        "Start": "2025-06-21T06:00:00+00:00"
+      },
+      "WeatherConditions": {
+        "GroundTemperatureC": 15,
+        "LapseRateKPerKm": 6.5,
+        "SeaLevelPressureHpa": 1013.25,
+        "RelativeHumidity": 0.6,
+        "WindCount": 0,
+        "CloudCount": 1,
+        "VisibilityM": 20000,
+        "FogTopM": 0,
+        "FogVisibilityM": 200,
+        "Precipitation": 0,
+        "PrecipitationMmPerHour": 0,
+        "FeatherM": 0,
+        "Since": 0,
+        "WaveHeightM": 0,
+        "WavePeriodS": 0,
+        "WaveFromDeg": 0,
+        "WindAltitudeM": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindFromDeg": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindSpeedMps": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindGustMps": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "CloudBaseM": [
+          1500,
+          0,
+          0,
+          0
+        ],
+        "CloudThicknessM": [
+          600,
+          0,
+          0,
+          0
+        ],
+        "CloudOctas": [
+          2,
+          0,
+          0,
+          0
+        ],
+        "CloudKind": [
+          1,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "Description": "What: tutorial T21 (Triggers and objectives) - an Infantry Squad marches to the test-town crossroads (175,60), then defends it (a column halts strung down the road; defending pulls it onto the point). The scenario's rules, all built in the Rules window: Briefing (5 s: message everyone), Reach the crossroads (4 men within 15 m, 300 s), Hold the crossroads (20 s, required, starts inactive), Phase 2 (Reach achieved: activate Hold + message), Enemy reinforcements (Reach achieved: bring in the forces/red-qrf macro at (60,250)), End (Hold achieved: end the exercise, Friendly wins). Judge: the briefing fires at 5 s; Hold stays inactive until Reach is achieved; then Phase 2 and the reinforcements fire, the Red QRF appears, Hold is achieved and End fires."
+  }
+}

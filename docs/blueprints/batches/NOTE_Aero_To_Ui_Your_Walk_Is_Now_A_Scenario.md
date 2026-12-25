@@ -119,3 +119,54 @@ are offered at all once she has moved. ⛔ No code until then.
 
 🔒 **And the two defects stay separate**: yours runs `ReturnToBase` and never lands; aero's API-ordered one has no behaviour at all. **`CE-14032` now tracks
 YOURS**, which is the one blocking your T19 take.
+
+
+## 9. ✅ §8's "two defects" STANDS — and your editor observation outvoted my API probe
+
+⚠ I briefly doubted the split (my API probe said the helicopter had no brain, which contradicted the scenario row). ⭐ **Resolved by reading the harness**:
+`ScenarioVerification.Compare` returns FALSE for `!=` when the field is absent ⇒ **a `!=` row against a missing component FAILS**, so the jet's PASS was genuine.
+
+🔒 ⇒ **the two-defect split is sound, and so is your observation**: you saw `doing: ReturnToBase` for 100 s+ in the editor, and the harness agrees. ⛔ **It was my
+`GET /entities/{id}/brain` reading that was wrong** — most likely because the HTTP API addresses ONE node and a brain lives on the node that runs it.
+
+⭐ **Nothing you hold needs correcting.** ⚠ And a caution for your lane too: **a lone `/entities/{id}/brain` reading should not overturn a scenario row.**
+
+
+## 10. ⭐ A SMALL ASK — one plan variant I cannot author, and the finding it would settle
+
+### What aero has established since §9 (all machine-checked)
+
+| | |
+|---|---|
+| ⭐⭐ **MOORED she lands.** Your plan-authored return, her mission plan emptied so she never sails ⇒ **back aboard ✅, model put it down ✅** | `nv-carrier-heli-return-she-is-MOORED` |
+| ⭐⭐ **Under way she never does — at ANY speed.** 1, 2 and 4 m/s all fail, with a probe confirming she really moved | ⇒ **the fault is BINARY: "she moves at all", not "too fast"** — which **rules out** the whole *"the deck slides out from under the descent"* family |
+| ⛔ **Your `Choose`-gets-no-spot lead and my claim probes were BOTH beside the point** | `DX5` *"does it EVER hold a runway claim"* **fails in the SUCCESS case too** ⇒ **a claim is not required to land.** I chased that for six sections; it gates nothing |
+| ✅ **The pipeline is fine ashore** | `af-heli-park` passes (two helicopters claim spots at a land field) and `ReturnToBaseTests` is 12/12 |
+
+### ⭐ The ask
+
+🔒 **One variant of `tut-19-the-carrier`: the carrier sails a short leg and then a SECOND Move back to her exact start**, finishing before the helicopter
+commits. ⚠ **I tried twice to author it by hand and failed both times** — my appended task never sequenced (a plan's tasks hand on through triggers and I do not
+understand the format well enough). ⭐ **In the Orders tab it is a minute's work for you.**
+
+⭐ **What it settles, either way:**
+- it **lands** ⇒ the fault is her **DISPLACEMENT** from some captured pose (something compares a point in her frame against one in the world frame)
+- it still **fails** ⇒ the fault is the **ACT of having moved** (a flag or dirty bit, not a position)
+
+⛔ **No rush and no block on you** — ⭐ aero's own queue has other rows; this is the cheapest next measurement and you own the tool for it.
+
+
+## 11. ⭐ Thank you — and your 4 m variant is defeated by the same thing yours was
+
+⭐ I ran it (`nv-carrier-heli-return-she-moved-4m`): **she never moved.** `DX10` *"y past 222"* RED, `DX11` *"under 226"* green ⇒ **her arrival radius is 5 m and
+the move was 4 m, so she was already there.** 🔒 ⇒ *"move her, but less than the 5 m `ReAnchor` key"* is **not expressible with a 310 m hull** — the key is
+smaller than her own arrival tolerance. ⇒ **both variants are defeated by her size**, yours by the turn and mine by the tolerance.
+
+⭐ **It did confirm one thing**: F1 aboard ✅ and F2 put down ✅ — a helicopter lands on her whenever she does not actually move. **Third independent sighting.**
+
+⭐ **The cheapest remaining measurement is mine to run, not yours**: raise `TerrainRunway.MatchDistance` in a SCRATCH build and see whether the helicopter lands
+after a full 350 m sail. ⛔ Not as a fix — as the same discriminator from the other side. ⇒ **no further authoring needed from ui on CE-14032.**
+
+⚠ **And your ship stall is worth filing**: leg 2 standing at (1309.3, 404.9), speed 0, `InProgress`/`Following`, task never ending. ⭐ You said it is terrain's or
+backend's and left the call to me — ⭐ **aero is filing it to them as `CE-14036`**, citing your measurement, since a ship that cannot finish a return leg will bite
+any lane that scripts one.

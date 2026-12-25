@@ -19,7 +19,7 @@ namespace Fdp.Toolkit.Behavior.Tests
     /// </summary>
     public sealed class VehicleOpeningsTests : IDisposable
     {
-        private const long Ifv = 300, Truck = 301, Man = 302, Lcm = 303;
+        private const long Ifv = 300, Truck = 301, Man = 302, Lcm = 303, Liner = 390;
         private readonly EntityRepository _w = new();
         private readonly VehicleOpeningsSystem _sys = new();
         private double _t;
@@ -56,6 +56,14 @@ namespace Fdp.Toolkit.Behavior.Tests
                 },
             });
             db.Register(lcm);
+            // ⭐ CE-5087 — an OPEN-SEA hull (draught over the ships' 4 m) with a stern ramp: it opens only at a berth
+            var liner = new TkbTemplate("Liner", Liner) { DisType = new DISEntityType { Kind = 1, Domain = 3, Category = 12 } };
+            liner.AddDescriptor(new HullParamsDto { DraughtM = 8f });
+            liner.AddDescriptor(new VehicleOpeningsDto
+            {
+                Openings = new List<OpeningDto> { new() { Id = 0, Kind = OpeningKind.Ramp, Roles = new() { SeatRole.Passenger }, OpenSeconds = 2f, Socket = "Ramp", LengthM = 6f, WidthM = 4f, DownDegrees = 90f } },
+            });
+            db.Register(liner);
             _w.SetSingletonManaged<ITkbDatabase>(db);
             _w.SetSingletonUnmanaged(new GlobalTime { TotalTime = 0 });
         }
@@ -84,6 +92,36 @@ namespace Fdp.Toolkit.Behavior.Tests
         }
 
         private OpeningSlot Slot(Entity v, int i) => _w.GetComponentRO<VehicleOpenings>(v).Slots[i];
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5087</c> (Open-Sea Navigation OS-R6) — an open-sea hull's ramp: a man leaving his seat at sea opens nothing and a Lower request is refused;
+        /// moored, the next one opens it; a releasing ship shuts it. 🔴 Red-proof: the berth gate dropped (<c>MayOpenRamps</c> true) ⇒ it opens at sea.
+        /// </summary>
+        [Fact]
+        public void CE5087_AnOpenSeaHullsRamp_OpensOnlyWhileMoored_AndShutsOnRelease()
+        {
+            _w.RegisterComponent<Fdp.Toolkit.Motion.Moored>();
+            var v = Vehicle(Liner, SeatRole.Driver, SeatRole.Passenger, SeatRole.Passenger);
+            var a = _w.CreateEntity(); var b = _w.CreateEntity();
+            Seat(v, 1, a); Seat(v, 2, b);
+            Step();
+            Seat(v, 1, Entity.Null);                       // he leaves at sea
+            Step();
+            Assert.Equal(OpeningState.Closed, Slot(v, 0).State);
+            _w.Bus.Publish(new OpeningRequestEvent { Vehicle = v, Man = b, Verb = OpeningVerb.Lower });
+            _w.Bus.SwapBuffers();
+            Step();
+            Assert.Equal(OpeningState.Closed, Slot(v, 0).State);
+
+            _w.AddComponent(v, new Fdp.Toolkit.Motion.Moored { State = Fdp.Toolkit.Motion.MooredState.Moored });
+            Seat(v, 2, Entity.Null);                       // moored: the ramp serves him
+            Step();
+            Assert.Equal(OpeningState.Opening, Slot(v, 0).State);
+
+            _w.GetComponentRW<Fdp.Toolkit.Motion.Moored>(v).State = Fdp.Toolkit.Motion.MooredState.Releasing;
+            Step();
+            Assert.Equal(OpeningState.Closing, Slot(v, 0).State);
+        }
 
         /// <summary>⭐ The IFV class (DIS 1.1.*.2) has a rear ramp for the squad and three crew hatches; a type's override replaces one and drops another; a person has none.</summary>
         [Fact]

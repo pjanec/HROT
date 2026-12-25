@@ -1,0 +1,1709 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 3
+ },
+ "Entities": {
+  "4079ab7f-f037-4b90-a873-a68bbd98dfbe": {
+   "SimTransform": {
+    "Position": [
+     926.666687,
+     -36.9370117,
+     2639.55591
+    ],
+    "Rotation": [
+     -0.49955073,
+     0.4995507,
+     0.500448883,
+     0.500448883
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 7201
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 4294967295
+   }
+  },
+  "a15b76f7-c04b-4cbe-9255-86f834d0d423": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "6037ed08-dd7f-4a5c-9ebe-74a715b5b40b",
+    "Seat": 0
+   },
+   "SimTransform": {
+    "Position": [
+     1221.99988,
+     300,
+     19.5400009
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanInteract, CanChangeStance, CanAim"
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "WeaponState": {
+    "Ammo": 210,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 150,
+    "MaxAmmo": 210,
+    "MagazineRounds": 0,
+    "MagazineSize": 0,
+    "ReloadSeconds": 0,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.006666667,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 25,
+    "Max": 25,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "EntityInfo": {
+    "Name": "Rifleman 1",
+    "ForceId": "Friend"
+   },
+   "StanceIntent": {
+    "TargetStance": "Standing",
+    "BlendTime": 0.3,
+    "Version": 0
+   },
+   "EntityAppearance": {
+    "ColorRgba": 1433087999
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 8,
+    "ExposedMask": 247,
+    "PassengersSurvive": 1
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0025000002,
+    "WoundedSpeedFactor": 0.6
+   },
+   "PersonCarrier": {
+    "CarrySpeedFactor": 0.5,
+    "DragSpeedFactor": 0.3,
+    "CarryBehindMetres": 0,
+    "DragBehindMetres": 1,
+    "StretcherSpeedFactor": 0.6,
+    "AssistantBehindMetres": 2
+   },
+   "Playable": {
+    "Side": "Friend",
+    "SlotName": "Rifleman 1"
+   }
+  },
+  "6850bd83-656c-5df6-b414-b29dc1f393d9": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "d1a88544-36ad-4ce6-838f-553a7d8c59f2",
+    "Seat": 1
+   },
+   "SimTransform": {
+    "Position": [
+     1250,
+     220.000015,
+     -25
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.479188055,
+     0.87771225
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "LinkTraversal": {
+    "Kind": "OverSide",
+    "Phase": 1,
+    "From": [
+     1250,
+     220.000015,
+     -25
+    ],
+    "To": [
+     1277,
+     178.000015,
+     40
+    ],
+    "Elapsed": 0,
+    "Duration": 3,
+    "TrajectoryId": 0,
+    "ProgressAtEnd": 0
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanInteract, CanChangeStance, CanAim"
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "WeaponState": {
+    "Ammo": 210,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 150,
+    "MaxAmmo": 210,
+    "MagazineRounds": 0,
+    "MagazineSize": 0,
+    "ReloadSeconds": 0,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.006666667,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 25,
+    "Max": 25,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 201
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "EntityInfo": {
+    "Name": "Officer",
+    "ForceId": "Friend"
+   },
+   "StanceIntent": {
+    "TargetStance": "Standing",
+    "BlendTime": 0.3,
+    "Version": 0
+   },
+   "EntityAppearance": {
+    "ColorRgba": 1433087999
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 8,
+    "ExposedMask": 247,
+    "PassengersSurvive": 1
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0025000002,
+    "WoundedSpeedFactor": 0.6
+   },
+   "PersonCarrier": {
+    "CarrySpeedFactor": 0.5,
+    "DragSpeedFactor": 0.3,
+    "CarryBehindMetres": 0,
+    "DragBehindMetres": 1,
+    "StretcherSpeedFactor": 0.6,
+    "AssistantBehindMetres": 2
+   }
+  },
+  "0da4418d-c95b-5f47-aba5-27ee0173e1fe": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "d1a88544-36ad-4ce6-838f-553a7d8c59f2",
+    "Seat": 0
+   },
+   "SimTransform": {
+    "Position": [
+     1250,
+     220.000015,
+     -25
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.488356322,
+     0.872644305
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "LinkTraversal": {
+    "Kind": "OverSide",
+    "Phase": 1,
+    "From": [
+     1250,
+     220.000015,
+     -25
+    ],
+    "To": [
+     1277,
+     176.000015,
+     40
+    ],
+    "Elapsed": 0,
+    "Duration": 3,
+    "TrajectoryId": 0,
+    "ProgressAtEnd": 0
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanInteract, CanChangeStance, CanAim"
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "WeaponState": {
+    "Ammo": 210,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 150,
+    "MaxAmmo": 210,
+    "MagazineRounds": 0,
+    "MagazineSize": 0,
+    "ReloadSeconds": 0,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.006666667,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 25,
+    "Max": 25,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "EntityInfo": {
+    "Name": "Rifleman",
+    "ForceId": "Friend"
+   },
+   "StanceIntent": {
+    "TargetStance": "Standing",
+    "BlendTime": 0.3,
+    "Version": 0
+   },
+   "EntityAppearance": {
+    "ColorRgba": 1433087999
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 8,
+    "ExposedMask": 247,
+    "PassengersSurvive": 1
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0025000002,
+    "WoundedSpeedFactor": 0.6
+   },
+   "PersonCarrier": {
+    "CarrySpeedFactor": 0.5,
+    "DragSpeedFactor": 0.3,
+    "CarryBehindMetres": 0,
+    "DragBehindMetres": 1,
+    "StretcherSpeedFactor": 0.6,
+    "AssistantBehindMetres": 2
+   }
+  },
+  "d1a88544-36ad-4ce6-838f-553a7d8c59f2": {
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "36a7b681-0399-432f-8e62-50d27d8ecb42",
+       "executingEngine": "",
+       "behaviorName": "",
+       "behaviorParams": "",
+       "triggers": [
+        {
+         "type": "Then",
+         "params": {
+          "$type": "PropertyMatch",
+          "ComponentType": "MissionPlanQueue",
+          "PropertyPath": "TaskElapsedSeconds.Seconds",
+          "Operator": "Equals",
+          "Predicate": {
+           "$type": "Numeric",
+           "MinValue": 30,
+           "MaxValue": 1.7976931348623157e+308
+          }
+         }
+        }
+       ]
+      },
+      {
+       "taskId": "89b1baa0-3ab7-4135-a3e9-e7a96927c942",
+       "executingEngine": "",
+       "behaviorName": "Order.Move",
+       "behaviorParams": {
+        "Location": [
+         1250,
+         570,
+         0
+        ],
+        "Speed": 1.0,
+        "ArrivalRadius": 20,
+        "RoadUse": "Unspecified",
+        "Lights": "Unset"
+       },
+       "triggers": []
+      }
+     ]
+    }
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 2,
+    "Passengers": [
+     "0da4418d-c95b-5f47-aba5-27ee0173e1fe",
+     "6850bd83-656c-5df6-b414-b29dc1f393d9"
+    ],
+    "Seats": [
+     0,
+     1
+    ],
+    "Modes": [
+     0,
+     0
+    ]
+   },
+   "SimTransform": {
+    "Position": [
+     1250,
+     220.000015,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "Health": {
+    "Current": 60000,
+    "Max": 60000,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 139
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 4294967295
+   },
+   "EntityInfo": {
+    "Name": "Carrier",
+    "ForceId": "Friend"
+   },
+   "FramedBuilding": {
+    "Template": "cvn65-flight-deck"
+   },
+   "SensorMount": {
+    "Standing": 45,
+    "Crouched": 45,
+    "Prone": 45
+   },
+   "EntityAppearance": {
+    "ColorRgba": 1802532351
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "CarrierSeats": {
+    "SeatCount": 2,
+    "ExposedMask": 3,
+    "PassengersSurvive": 0
+   },
+   "SeatPresetsFilled": {
+    "Filled": 1
+   }
+  },
+  "fe459b12-5312-46ea-9542-c648b433ffbd": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "6037ed08-dd7f-4a5c-9ebe-74a715b5b40b",
+    "Seat": 1
+   },
+   "SimTransform": {
+    "Position": [
+     1221.99988,
+     300,
+     19.5400009
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanInteract, CanChangeStance, CanAim"
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "WeaponState": {
+    "Ammo": 210,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 150,
+    "MaxAmmo": 210,
+    "MagazineRounds": 0,
+    "MagazineSize": 0,
+    "ReloadSeconds": 0,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.006666667,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 25,
+    "Max": 25,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "EntityInfo": {
+    "Name": "Rifleman 2",
+    "ForceId": "Friend"
+   },
+   "StanceIntent": {
+    "TargetStance": "Standing",
+    "BlendTime": 0.3,
+    "Version": 0
+   },
+   "EntityAppearance": {
+    "ColorRgba": 1433087999
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 8,
+    "ExposedMask": 247,
+    "PassengersSurvive": 1
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0025000002,
+    "WoundedSpeedFactor": 0.6
+   },
+   "PersonCarrier": {
+    "CarrySpeedFactor": 0.5,
+    "DragSpeedFactor": 0.3,
+    "CarryBehindMetres": 0,
+    "DragBehindMetres": 1,
+    "StretcherSpeedFactor": 0.6,
+    "AssistantBehindMetres": 2
+   },
+   "Playable": {
+    "Side": "Friend",
+    "SlotName": "Rifleman 2"
+   }
+  },
+  "30718927-683b-5569-97b5-7ac6d994bd85": {
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "6037ed08-dd7f-4a5c-9ebe-74a715b5b40b",
+    "Seat": 11
+   },
+   "SimTransform": {
+    "Position": [
+     1223.34985,
+     303,
+     18.4400005
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     0.99999994
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanInteract"
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "WeaponState": {
+    "Ammo": 3000,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 500,
+    "MaxAmmo": 3000,
+    "MagazineRounds": 1500,
+    "MagazineSize": 1500,
+    "ReloadSeconds": 10,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.005,
+    "HeatCoolPerSecond": 0.083333336
+   },
+   "Health": {
+    "Current": 40,
+    "Max": 40,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 602
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 5
+   },
+   "EntityInfo": {
+    "Name": "M134 minigun",
+    "ForceId": "Friend"
+   },
+   "EntityAppearance": {
+    "ColorRgba": 1516196607
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 1,
+    "ExposedMask": 1,
+    "PassengersSurvive": 0
+   },
+   "WeaponSystemState": {
+    "Deploy": "Deployed",
+    "Until": 0
+   }
+  },
+  "230a3295-5b9f-5ed8-a9fc-45fbbd25c955": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "6037ed08-dd7f-4a5c-9ebe-74a715b5b40b",
+    "Seat": 10
+   },
+   "SimTransform": {
+    "Position": [
+     1221.99988,
+     300,
+     19.5400009
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanInteract, CanChangeStance, CanAim"
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "WeaponState": {
+    "Ammo": 210,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 150,
+    "MaxAmmo": 210,
+    "MagazineRounds": 0,
+    "MagazineSize": 0,
+    "ReloadSeconds": 0,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.006666667,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 25,
+    "Max": 25,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "EntityInfo": {
+    "Name": "Rifleman",
+    "ForceId": "Friend"
+   },
+   "StanceIntent": {
+    "TargetStance": "Standing",
+    "BlendTime": 0.3,
+    "Version": 0
+   },
+   "EntityAppearance": {
+    "ColorRgba": 1433087999
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 8,
+    "ExposedMask": 247,
+    "PassengersSurvive": 1
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0025000002,
+    "WoundedSpeedFactor": 0.6
+   },
+   "PersonCarrier": {
+    "CarrySpeedFactor": 0.5,
+    "DragSpeedFactor": 0.3,
+    "CarryBehindMetres": 0,
+    "DragBehindMetres": 1,
+    "StretcherSpeedFactor": 0.6,
+    "AssistantBehindMetres": 2
+   },
+   "Playable": {
+    "Side": "Friend",
+    "SlotName": "UH-60A Black Hawk (doors off) 2"
+   }
+  },
+  "3bb96732-4723-5cf8-89f3-0e91babf5152": {
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "6037ed08-dd7f-4a5c-9ebe-74a715b5b40b",
+    "Seat": 9
+   },
+   "SimTransform": {
+    "Position": [
+     1220.6499,
+     303,
+     18.4400005
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.99999994,
+     0
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanInteract"
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "WeaponState": {
+    "Ammo": 3000,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 500,
+    "MaxAmmo": 3000,
+    "MagazineRounds": 1500,
+    "MagazineSize": 1500,
+    "ReloadSeconds": 10,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.005,
+    "HeatCoolPerSecond": 0.083333336
+   },
+   "Health": {
+    "Current": 40,
+    "Max": 40,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 602
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 5
+   },
+   "EntityInfo": {
+    "Name": "M134 minigun",
+    "ForceId": "Friend"
+   },
+   "EntityAppearance": {
+    "ColorRgba": 1516196607
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 1,
+    "ExposedMask": 1,
+    "PassengersSurvive": 0
+   },
+   "WeaponSystemState": {
+    "Deploy": "Deployed",
+    "Until": 0
+   }
+  },
+  "a803fcaf-0f9e-53ed-b3f8-b73d115a2c9a": {
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": [],
+    "Modes": []
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "6037ed08-dd7f-4a5c-9ebe-74a715b5b40b",
+    "Seat": 8
+   },
+   "SimTransform": {
+    "Position": [
+     1221.99988,
+     300,
+     19.5400009
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanInteract, CanChangeStance, CanAim"
+   },
+   "FormationController": {
+    "TemplateId": 0,
+    "Type": "Column",
+    "Params": {
+     "Spacing": 0,
+     "WedgeAngleRad": 0,
+     "MaxCatchUpFactor": 0,
+     "BreakDistance": 0,
+     "ArrivalThreshold": 0,
+     "SpeedFilterTau": 0
+    }
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "WeaponState": {
+    "Ammo": 210,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 150,
+    "MaxAmmo": 210,
+    "MagazineRounds": 0,
+    "MagazineSize": 0,
+    "ReloadSeconds": 0,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0.006666667,
+    "HeatCoolPerSecond": 0.016666668
+   },
+   "Health": {
+    "Current": 25,
+    "Max": 25,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 1
+   },
+   "EntityInfo": {
+    "Name": "Rifleman",
+    "ForceId": "Friend"
+   },
+   "StanceIntent": {
+    "TargetStance": "Standing",
+    "BlendTime": 0.3,
+    "Version": 0
+   },
+   "EntityAppearance": {
+    "ColorRgba": 1433087999
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 8,
+    "ExposedMask": 247,
+    "PassengersSurvive": 1
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0025000002,
+    "WoundedSpeedFactor": 0.6
+   },
+   "PersonCarrier": {
+    "CarrySpeedFactor": 0.5,
+    "DragSpeedFactor": 0.3,
+    "CarryBehindMetres": 0,
+    "DragBehindMetres": 1,
+    "StretcherSpeedFactor": 0.6,
+    "AssistantBehindMetres": 2
+   },
+   "Playable": {
+    "Side": "Friend",
+    "SlotName": "UH-60A Black Hawk (doors off) 2"
+   }
+  },
+  "6037ed08-dd7f-4a5c-9ebe-74a715b5b40b": {
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "21108478-79ce-422f-98dc-20e92560bb55",
+       "executingEngine": "",
+       "behaviorName": "",
+       "behaviorParams": "",
+       "triggers": [
+        {
+         "type": "Then",
+         "params": {
+          "$type": "PropertyMatch",
+          "ComponentType": "MissionPlanQueue",
+          "PropertyPath": "TaskElapsedSeconds.Seconds",
+          "Operator": "Equals",
+          "Predicate": {
+           "$type": "Numeric",
+           "MinValue": 48.00000071525574,
+           "MaxValue": 1.7976931348623157e+308
+          }
+         }
+        }
+       ]
+      },
+      {
+       "taskId": "7bee4fca-7df9-4db7-a73c-922725bfda47",
+       "executingEngine": "",
+       "behaviorName": "Order.Move",
+       "behaviorParams": {
+        "Location": [
+         1250,
+         900,
+         150
+        ],
+        "Speed": 30,
+        "ArrivalRadius": 15,
+        "RoadUse": "Unspecified",
+        "Lights": "Unset"
+       },
+       "triggers": []
+      },
+      {
+       "taskId": "0bd4217b-08f4-4398-bd40-b0d7f8b35325",
+       "executingEngine": "",
+       "behaviorName": "ReturnToBase",
+       "behaviorParams": "",
+       "triggers": []
+      }
+     ]
+    }
+   },
+   "PassengerBuffer": {
+    "Count": 6,
+    "Passengers": [
+     "a15b76f7-c04b-4cbe-9255-86f834d0d423",
+     "fe459b12-5312-46ea-9542-c648b433ffbd",
+     "a803fcaf-0f9e-53ed-b3f8-b73d115a2c9a",
+     "3bb96732-4723-5cf8-89f3-0e91babf5152",
+     "230a3295-5b9f-5ed8-a9fc-45fbbd25c955",
+     "30718927-683b-5569-97b5-7ac6d994bd85"
+    ],
+    "Seats": [
+     0,
+     1,
+     8,
+     9,
+     10,
+     11
+    ],
+    "Modes": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "SimTransform": {
+    "Position": [
+     1221.99988,
+     300,
+     19.5400009
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "WeaponState": {
+    "Ammo": 60,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 800,
+    "MaxAmmo": 60,
+    "MagazineRounds": 0,
+    "MagazineSize": 0,
+    "ReloadSeconds": 0,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0,
+    "HeatCoolPerSecond": 0
+   },
+   "Health": {
+    "Current": 800,
+    "Max": 800,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 404
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 6
+   },
+   "HomeRunway": {
+    "RunwayA": [
+     1250,
+     60,
+     19.5400009
+    ],
+    "RunwayB": [
+     1250,
+     370.000031,
+     19.5400009
+    ]
+   },
+   "EntityInfo": {
+    "Name": "Helo",
+    "ForceId": "Friend"
+   },
+   "EntityAppearance": {
+    "ColorRgba": 1449152511
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "OpenPassengerCabin": {
+    "Reserved": 0
+   },
+   "CarrierSeats": {
+    "SeatCount": 12,
+    "ExposedMask": 4095,
+    "PassengersSurvive": 0
+   },
+   "AmmoLoadout": {
+    "Count": 2,
+    "Loaded": 0,
+    "SwitchRemaining": 0,
+    "ChosenFor": "00000000-0000-0000-0000-000000000000",
+    "Ammo0": 6034,
+    "Ammo1": 6035,
+    "Ammo2": 0,
+    "Ammo3": 0,
+    "Rounds0": 30,
+    "Rounds1": 30,
+    "Rounds2": 0,
+    "Rounds3": 0
+   },
+   "SeatPresetsFilled": {
+    "Filled": 1
+   },
+   "Playable": {
+    "Side": "Friend",
+    "SlotName": "UH-60A Black Hawk (doors off) 2"
+   }
+  },
+  "a0417a31-a488-4f55-8152-2845d64234bd": {
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "ee1227d1-86fa-4195-a6a6-61f9985b5b63",
+       "executingEngine": "",
+       "behaviorName": "",
+       "behaviorParams": "",
+       "triggers": [
+        {
+         "type": "Then",
+         "params": {
+          "$type": "PropertyMatch",
+          "ComponentType": "MissionPlanQueue",
+          "PropertyPath": "TaskElapsedSeconds.Seconds",
+          "Operator": "Equals",
+          "Predicate": {
+           "$type": "Numeric",
+           "MinValue": 6.000000089406967,
+           "MaxValue": 1.7976931348623157e+308
+          }
+         }
+        }
+       ]
+      },
+      {
+       "taskId": "c693f846-0f03-425d-9735-1bc171a1b2b5",
+       "executingEngine": "",
+       "behaviorName": "Order.Move",
+       "behaviorParams": {
+        "Location": [
+         1250,
+         4300,
+         600
+        ],
+        "Speed": 150,
+        "ArrivalRadius": 100,
+        "RoadUse": "Unspecified",
+        "Lights": "Unset"
+       },
+       "triggers": []
+      }
+     ]
+    }
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "SimTransform": {
+    "Position": [
+     1250,
+     84.9999847,
+     19.5400009
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "WeaponState": {
+    "Ammo": 4,
+    "CooldownSecondsRemaining": 0,
+    "MuzzleVelocity": 1500,
+    "MaxAmmo": 4,
+    "MagazineRounds": 0,
+    "MagazineSize": 0,
+    "ReloadSeconds": 0,
+    "ReloadSecondsRemaining": 0,
+    "LastRequestId": 0,
+    "LastAnsweredId": 0,
+    "PendingSeconds": 0,
+    "RefusalHoldSeconds": 0,
+    "Refusal": "None",
+    "Overheated": 0,
+    "Heat": 0,
+    "HeatPerRound": 0,
+    "HeatCoolPerSecond": 0
+   },
+   "Health": {
+    "Current": 600,
+    "Max": 600,
+    "StateSince": 0,
+    "Destruction": "None"
+   },
+   "TkbIdentity": {
+    "TkbType": 405
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 6
+   },
+   "HomeRunway": {
+    "RunwayA": [
+     1250,
+     60,
+     19.5400009
+    ],
+    "RunwayB": [
+     1250,
+     370.000031,
+     19.5400009
+    ]
+   },
+   "EntityInfo": {
+    "Name": "Jet",
+    "ForceId": "Friend"
+   },
+   "DroneBattery": {
+    "Remaining01": 1
+   },
+   "SensorMount": {
+    "Standing": 1,
+    "Crouched": 1,
+    "Prone": 1
+   },
+   "EntityAppearance": {
+    "ColorRgba": 2055239423
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "Playable": {
+    "Side": "Friend",
+    "SlotName": "A-10C Thunderbolt II 1"
+   }
+  }
+ },
+ "Header": {
+  "TerrainName": "coast",
+  "World": {
+   "ScenarioClock": {
+    "Start": "2025-06-21T06:00:00+00:00"
+   },
+   "WeatherConditions": {
+    "GroundTemperatureC": 15,
+    "LapseRateKPerKm": 6.5,
+    "SeaLevelPressureHpa": 1013.25,
+    "RelativeHumidity": 0.6,
+    "WindCount": 0,
+    "CloudCount": 1,
+    "VisibilityM": 20000,
+    "FogTopM": 0,
+    "FogVisibilityM": 200,
+    "Precipitation": 0,
+    "PrecipitationMmPerHour": 0,
+    "FeatherM": 0,
+    "Since": 0,
+    "WaveHeightM": 0,
+    "WavePeriodS": 0,
+    "WaveFromDeg": 0,
+    "WindAltitudeM": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "WindFromDeg": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "WindSpeedMps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "WindGustMps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "CloudBaseM": [
+     1500,
+     0,
+     0,
+     0
+    ],
+    "CloudThicknessM": [
+     600,
+     0,
+     0,
+     0
+    ],
+    "CloudOctas": [
+     2,
+     0,
+     0,
+     0
+    ],
+    "CloudKind": [
+     1,
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "Description": "What: tutorial T19 (The carrier), built through the editor UI only. On coast's sea the CVN-65 carrier, placed facing north, lies stopped for 30 s, then sails 350 m north at 4 m/s. An A-10 parked at her stern facing the bow (Shift-placed; Home runway = her deck) launches at 6 s off the STOPPED ship and flies 4 km north at 600 m. A UH-60 (doors off) parked on her port side carries two riflemen (Board\u2026) and its door gunners; it waits 48 s - she is under way - then lifts off her MOVING deck, flies to (1250, 900) at 150 m and runs Return to base (Home runway = her deck). Judge: the jet gets airborne off her bow and climbs, never touching the water; the helo rides her while parked, then takes off from the moving deck with the riflemen inside and climbs past 100 m, never below her deck; she sails more than 250 m. The helo's landing back on her is not judged yet (NOTE_Ui_To_Aero_Helo_Recovery_Underway_Never_Lands). Check: scripts/scenario-regression.sh tut-19-the-carrier"
+ },
+ "name": "nv-carrier-heli-return-she-sails-1ms"
+}

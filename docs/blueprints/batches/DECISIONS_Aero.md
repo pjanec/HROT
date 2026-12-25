@@ -91,3 +91,91 @@ in its own blackboard, since it is the brain that keeps the handle across ticks 
 | ⭐ nothing is added to make a ship's home "special" | ⛔ no new component, no save-time rewrite, no class check — the frame machinery already carries it |
 
 ⇒ ⭐ **`CE-14011` (wind over deck) is UNBLOCKED.**
+
+
+## 2. `CE-14035` — **must the divert clock survive a go-around?** *(aero, `2026-12-25`; ui found it walking T15)*
+
+### The situation, measured by ui
+
+📐 An A-10 goes around again and again (`GoArounds` 2 → 3 → 5) and **never diverts**: at t 1374, `GateSince` 1246.4, `Diverting` 0, `Diverts` 0.
+⭐ The mechanism: a go-around fails the landing move ⇒ `Land` returns `Failure` ⇒ **the SOP restarts `ReturnToBase` with FRESH state** ⇒ `GateSince` is reset on
+the next pass ⇒ the 300 s clock never elapses while a circuit takes less than that.
+
+### Why this is a decision and not just a fix
+
+🔒 **The clock lives in the behaviour's own working state, which the SOP is entitled to discard.** ⇒ making it survive means **moving it somewhere a restart
+does not clear** — a per-entity component — which is a real structural choice, not a one-line change.
+
+| option | |
+|---|---|
+| ⭐ **A — the clock SURVIVES a restart** (move the gate time to a per-entity component) | the divert then fires after 5 minutes near the gate **however many go-arounds happen** |
+| **B — a go-around does NOT count**: the clock is meant to measure *held at the gate*, and a plane flying circuits is not held | ⇒ ui's case is then **correct behaviour** and T15's expectation is wrong |
+| **C — count go-arounds instead of time** (divert after N) | a different rule, and a new one |
+
+### ⭐ My lean: **A**
+
+| why | |
+|---|---|
+| 🔒 **the design's own words already say it** | §12b R-5: *"near the gate for **5 min and still not down**"* — ⭐ **a go-around is exactly "not down"** |
+| ⭐ **realism (R-3130)** | a strike aircraft flying circuits indefinitely while a usable runway sits 1.3 km away is not what a pilot does; ⛔ "the scenario ends first" is not a defence |
+| ⚠ what would change the lean | if the gate clock is deliberately per-approach somewhere I have not read — ⛔ **I have not found such a statement**, and I searched §12b and §15 |
+
+⛔ **Blast radius**: wherever the clock moves, it is new per-entity state (recorded? `[DataPolicy]`?) — ⭐ small, but it is the kind of choice this file exists for.
+⚠ **Not guessed, not waited on**: CE-14035 stays OPEN with this lean recorded; aero takes other rows meanwhile.
+
+
+### ⭐⭐ `2026-12-25` — ui's MECHANISM IS CONFIRMED in the SOP tree, and it adds a FOURTH option
+
+📐 `PlaneSop` (`ReturnToBaseBehavior.cs:350`), its second row:
+
+```csharp
+.Sequence(row => row
+    .Condition(ReturnToBaseBehavior.InTheAirWithAHome, …)
+    .DoWhenIdle(BehaviorNames.ReturnToBase, …)      // ⬅ "Idle: ReturnToBase"
+    …)
+    .Label("Its task done → home");
+```
+
+🔒 **`DoWhenIdle` is the restart.** A go-around fails the landing move ⇒ `Land` returns `Failure` ⇒ `ReturnToBase` ends ⇒ the aircraft is **IDLE** ⇒ this row
+starts it **again, with fresh state** ⇒ `GateSince` resets. ⭐ **That is ui's journal line — *"started ReturnToBase (Sop)"* — exactly.**
+⇒ ⭐⭐ **their account moves from analysis to CONFIRMED**, and it was confirmed by reading, not by guessing.
+
+### ⭐ Option D — **don't FAIL on a go-around at all**
+
+| | |
+|---|---|
+| ⭐ **D** | `ReturnToBase` returns **`Running`** through a go-around instead of `Failure`. ⇒ the behaviour never ends, `DoWhenIdle` never restarts it, and **the clock survives with no new state anywhere** |
+| ⭐ why it may beat **A** | 🔒 **a go-around is part of landing, not a failure of the behaviour.** ⛔ A's component move adds per-entity state (recorded? replicated?) to work around an ending that arguably should not happen |
+| ⛔ what I do NOT know | **why `Land` returns `Failure` on a go-around** — if it is deliberate (to re-pick a runway, or to let a higher row take over), D breaks that on purpose. ⚠ **Not measured; it is the question that decides A vs D** |
+
+### ⭐ The lean, updated honestly
+
+⭐ **Still A if the `Failure` is deliberate; D if it is not** — ⛔ and I am not guessing which. ⚠ **What settles it is one read**: why does `Land` return
+`Failure` for a go-around rather than `Running`? ⭐ Whoever takes this row should answer that first; both options are small once it is known.
+
+
+### ✅ `2026-12-25` — **the decisive question is ANSWERED: the `Failure` is GENERIC, not a go-around decision**
+
+📐 `ReturnToBaseBehavior.Land`, line 213:
+
+```csharp
+var status = LocomotionMoveTo.Status(world, self);
+…
+if (status == NodeStatus.Failure) return NodeStatus.Failure;   // ⬅ the locomotion move's failure, propagated
+```
+
+🔒 **There is no go-around handling here at all** — no branch, no comment, no mention. ⭐ It is a **generic pass-through** of the landing move's status, which
+reads as *"if the move to the spot fails, give up"*. ⇒ ⛔ **the behaviour ending on a go-around is a SIDE EFFECT, not a design choice** — which is what the A-vs-D
+question hung on.
+
+### ⭐ So the lean is now **D**, with a shape
+
+| ⭐ D, refined | |
+|---|---|
+| **when the landing move fails AND the aircraft is airborne with a fresh go-around** (`GoArounds` just incremented), **re-enter the approach and return `Running`** — keeping `GateSince` | ⇒ the behaviour never ends, `DoWhenIdle` never restarts it, **the clock survives, and no new state is added anywhere** |
+| ⛔ **every OTHER failure still fails** | ⚠ **D must not blanket-swallow `Failure`** — that would hide real ones (no route, a dead engine, a refused move). The go-around case is the only one to absorb |
+| ⭐ why D over A | 🔒 A moves the clock into a per-entity component to survive an ending that **should not be happening**; D removes the spurious ending instead. ⭐ *One implementation per concept* — ⛔ A leaves the restart loop in place and works around it |
+
+⚠ **Still a lean, not a decision** — ⭐ but the question I said would settle it is now answered, and it points one way. ⛔ What would still change it: a reason
+the behaviour **should** end on a go-around (so a higher SOP row can take over) — ⚠ **I searched `PlaneSop` and found no such row**; its only other row is the
+fuel/ordnance one, which would fire on its own condition anyway.

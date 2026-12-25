@@ -188,9 +188,11 @@ public sealed class CrossingLinksTests
 
         var nav = Bake(w);
         var from = new Vector3(-150f, 0f, 0f); var to = new Vector3(150f, 0f, 0f);
-        foreach (uint mask in new[] { (uint)NavLayerMask.Infantry, (uint)NavLayerMask.Vehicle, (uint)NavLayerMask.Infantry | NavLayerSelection.WaterModifier,
+        foreach (uint mask in new[] { (uint)NavLayerMask.Infantry, (uint)NavLayerMask.Vehicle, (uint)NavLayerMask.Vehicle | NavLayerSelection.WaterModifier,
                                       (uint)NavLayerMask.Infantry | NavLayerSelection.JumpModifier | NavLayerSelection.LadderModifier, (uint)NavLayerMask.Vehicle | NavLayerSelection.TrackedModifier })
             Assert.False(nav.PathExists(from, to, mask), $"no way through the ford ({mask})");
+        // ⭐ CE-3861 (backend) — a PERSON who may swim takes the ford, as he takes the fine mesh's water there (CE3861_*)
+        Assert.True(nav.PathExists(from, to, (uint)NavLayerMask.Infantry | NavLayerSelection.WaterModifier));
 
         Assert.True(nav.Outer!.TryGetNavMesh(NavLayerMask.Vehicle, out var mesh));
         var filter = new DoorAwareQueryFilter(new System.Collections.Generic.Dictionary<long, int>(), null, canOpenDoors: false);
@@ -233,6 +235,72 @@ public sealed class CrossingLinksTests
         Assert.False(nav.PathExists(from, to, Vehicle(0.3f, true)), "ordered too");
         Assert.False(nav.PathExists(from, to, Vehicle(0.76f, false)), "a HMMWV is refused");
         Assert.True(nav.PathExists(from, to, Vehicle(1.2f, false)), "a tank takes it without an order (a road ford)");
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-3863</c> / <c>CE-3865</c> — zones' D3 ACCEPTANCE ON THE OUTER MESH, a 0.6 m road ford: a 0.76 m HMMWV and a 0.7 m pickup take it without an order; a car (0.3 m) and
+    /// a vehicle fording 0.5 m do not, ordered or not; a man wades it when ordered. 🔴 Red-proof: the link's area a band too shallow ⇒ the car is let through.
+    /// </summary>
+    [Fact]
+    public void CE3863_APoint6mOuterFord_TheHmmwvThePickupAndTheOrderedManTakeIt_TheCarDoesNot()
+    {
+        var w = World(30, 600, Road, Array.Empty<OverlayBridge>(), level: 0.6f);
+        var nav = Bake(w);
+        var from = new Vector3(-150f, 0f, 0f); var to = new Vector3(150f, 0f, 0f);
+        uint Vehicle(float depth) => (uint)NavLayerMask.Vehicle | NavLayerSelection.BandBits(WaterCrossing.BandOf(depth, false));
+        uint man = (uint)NavLayerMask.Infantry | NavLayerSelection.LadderModifier;
+        Assert.True(nav.PathExists(from, to, Vehicle(0.76f)), "the HMMWV");
+        Assert.True(nav.PathExists(from, to, Vehicle(0.7f)), "the pickup");
+        Assert.True(nav.PathExists(from, to, man | NavLayerSelection.WaterModifier), "the ordered man");
+        foreach (float depth in new[] { 0.3f, 0.5f })
+        {
+            Assert.False(nav.PathExists(from, to, Vehicle(depth)), $"{depth} m");
+            Assert.False(nav.PathExists(from, to, Vehicle(depth) | NavLayerSelection.WaterModifier), $"{depth} m ordered");
+        }
+        Assert.False(nav.PathExists(from, to, man), "a man without the order");
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-3861</c> — A MAN AT AN OUTER FORD LINK IS ANSWERED AS AT THE FINE MESH'S WATER (Swimmers R3): the 0.6 m ford and the 1.6 m one are closed to an unordered man and open to a
+    /// move that MAY SWIM; the SAME river on a DENSE terrain's fine mesh (BandWater) answers the same at both depths. A vehicle with no water band stays refused, ordered or not.
+    /// 🔴 Red-proofs: the man's branch of the Ford gate left closed (<c>_fordBand != 0 &amp;&amp; …</c>) ⇒ he has no way; the gate not asking <c>_water</c> ⇒ he wades unordered.
+    /// </summary>
+    [Theory]
+    [InlineData(0.6f)]
+    [InlineData(1.6f)]
+    public void CE3861_AManTakesAnOuterFordLink_AsHeWouldTheFineWater(float depth)
+    {
+        var w = World(30, 600, Road, Array.Empty<OverlayBridge>(), level: depth);
+        Assert.Equal(NavPolyFlags.Ford, Assert.Single(CrossingLinks.For(w, w.Outer!.Roads!, w.Outer.Bridges)).Link.Flag);
+        var outer = Bake(w);
+        var fine = new RecastNavmeshFactory
+        {
+            TileCache = null, Layers = NavLayerMask.Infantry, NavalDraughtM = 0f, ShipDraughtM = 0f, BandWater = true,
+        }.Build(FineRiver(depth));
+        uint man = (uint)NavLayerMask.Infantry | NavLayerSelection.LadderModifier, ordered = man | NavLayerSelection.WaterModifier;
+        var from = new Vector3(-150f, 0f, 0f); var to = new Vector3(150f, 0f, 0f);
+        foreach (var (mask, expected) in new[] { (man, false), (ordered, true) })
+        {
+            Assert.Equal(expected, fine.PathExists(new Vector3(-40f, 0f, 0f), new Vector3(40f, 0f, 0f), mask));
+            Assert.Equal(expected, outer.PathExists(from, to, mask));
+        }
+        Assert.False(outer.PathExists(from, to, (uint)NavLayerMask.Vehicle | NavLayerSelection.WaterModifier), "no water band, no ford");
+    }
+
+    /// <summary>A 120 m square with a river across the whole of it, its bed carved <paramref name="depth"/> m below ground at 0 (sloping banks) — the fine mesh's answer (CE-3861).</summary>
+    private static TerrainWorld FineRiver(float depth)
+    {
+        const int n = 121; var o = new Vector2(-60f);
+        var z = new float[n * n];
+        for (int r = 0; r < n; r++)
+            for (int c = 0; c < n; c++)
+            {
+                float ax = MathF.Abs(o.X + c);
+                if (ax < 30f) z[r * n + c] = ax <= 22f ? -depth : -depth * (30f - ax) / 8f;
+            }
+        var surfaces = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"water\":\"river\",\"level\":0,\"label\":\"river 0\"},"
+            + "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[-30,-60],[30,-60],[30,60],[-30,60],[-30,-60]]]}}]}", "river").Surfaces;
+        return new TerrainWorld { Name = "fine-river", BoundsMin = o, BoundsMax = o + new Vector2(n - 1), Height = new TerrainHeightGrid(o, 1f, n, n, z), Surfaces = surfaces };
     }
 
     /// <summary>

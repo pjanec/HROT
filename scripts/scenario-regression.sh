@@ -63,9 +63,12 @@ for f in sorted(glob.glob(os.path.join(out, "shard-*", "*.json"))):
         bad = [v["name"] for v in s.get("verdicts", []) if not v.get("ok")]
         # CE-19004 (acro) - a scenario that never ran (refused checks, a load that hung) has no verdicts: without this the merge counted it as a pass
         if not d.get("passed", True) and not bad: bad = s.get("runProblems") or [f"did not pass: {s.get('status')}"]
-        rows.append({"scenario": os.path.basename(f)[:-5], "ok": not bad, "failing": bad})
-json.dump({"scenarios": rows, "pass": sum(r["ok"] for r in rows), "total": len(rows)}, open(os.path.join(out, "summary.json"), "w"), indent=1)
-print(f"[Verify] {sum(r['ok'] for r in rows)} of {len(rows)} pass (JOBS shards merged); failing: " + ", ".join(r["scenario"] for r in rows if not r["ok"]))
+        # CE-3876 - a run that produced nothing (the child says "void": 0 steps + a run problem) is VOID, not a failing scenario
+        void = bool(s.get("void")) or (not d.get("passed", True) and s.get("steps") == 0 and bool(s.get("runProblems")))
+        rows.append({"scenario": os.path.basename(f)[:-5], "ok": not bad and not void, "void": void, "failing": bad})
+json.dump({"scenarios": rows, "pass": sum(r["ok"] for r in rows), "void": [r["scenario"] for r in rows if r["void"]], "total": len(rows)}, open(os.path.join(out, "summary.json"), "w"), indent=1)
+print(f"[Verify] {sum(r['ok'] for r in rows)} of {len(rows)} pass (JOBS shards merged); failing: " + ", ".join(r["scenario"] for r in rows if not r["ok"] and not r["void"])
+      + ("; VOID (the run produced nothing - not a scenario failure; re-run): " + ", ".join(r["scenario"] for r in rows if r["void"]) if any(r["void"] for r in rows) else ""))
 PY
   grep -h "\[Verify\] [0-9]* of" "$OUT"/shard-*.txt || true   # each shard's own count — a scenario that never loaded has no verdicts to merge
   echo "shards: $OUT/shard-*/junit.xml · summary: $OUT/summary.json · exit $code"

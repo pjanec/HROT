@@ -2313,3 +2313,381 @@ at least this solid. ⇒ **no code until a rail red-proves it.**
 | **the rail** | `RunwayQueryTests`-style: a framed runway, the ship **moves 350 m**, the ask made the way `Choose` makes it — anchored at the **ORIGINAL** `RunwayA`, `SearchRadius = 500` ⇒ **expect NO spots**; then with the anchor refreshed ⇒ **expect her spots** |
 | **the fix, if it holds** | adopt the sibling's pattern: when `ws.RunwayA` has moved more than some metres, `EqsChildSensor.Refresh(world, child, in config)` and clear the answer — ⛔ **not a second mechanism; the one that already exists** |
 | **the gate** | `nv-carrier-heli-plan-authored-return` goes GREEN, and ui's T19 landing take unblocks |
+
+## 65. ⚠⚠ CE-14032 — **the repoint is REAL and it does NOT fix ui's case** *(`2026-12-24`, aero)*
+
+### 65.1 Both halves, measured
+
+| ✅ the mechanism is real | 🔴 and it is not the cause |
+|---|---|
+| **`CE14032_AParkingAskAnchoredWhereSheWas_VersusWhereSheIs` PASSES**: anchored at her ORIGINAL threshold after a 350 m sail her declared spots are **out of reach (0)**; re-pointed at her current one she **offers them**. Same call, same radius — **only the anchor differs** | **The scenario did not move at all.** With the repoint built (`EqsChildSensor.Refresh`, the sibling's pattern), `nv-carrier-heli-plan-authored-return` returns **the identical table**: `DX1` still no claim, `F1`/`F2` still red |
+
+⇒ 🔒 **A real defect, fixed — and NOT the one ui reported.**
+
+### 65.2 ⚠ Why the code is KEPT rather than reverted
+
+⭐ §43 and §50's rule is *"a change that moves nothing measurable is unproven ⇒ revert it"*. ⚠ **This one is different and the difference is the rail**: the
+mechanism is **red-proved in isolation** (0 spots vs her spots, decided by the anchor alone), and it adopts the **sibling node's existing pattern** rather than
+inventing one. ⛔ **But it must not be mistaken for a fix of `CE-14032`** — the tracker and this section say so plainly.
+
+### 65.3 ⭐ What the next session must find out FIRST
+
+⛔ **Do not propose another cause.** 🔒 **Find out whether `Choose` is reached at all, and whether the repoint fires**:
+
+| ⭐ the question | ⭐ how |
+|---|---|
+| is `Choose` even entered? | the brain trace (`POST /trace/observe` → `GET /entities/{id}/trace`) names the active node |
+| does the repoint fire? | `PointsAt` is false once her threshold moves > 30 m — ⚠ but if `ws.RunwayA` itself is not what the sensor was pointed at, it never fires |
+| does the sensor ANSWER? | `EqsCognitiveBuffer.IsReady` on the child — ⛔ if it never readies, `Choose` returns `Running` for ever and no spot is ever considered |
+
+⚠ **That last row is the one I have never checked**, and it would present exactly as ui described: *"it asks again forever."*
+
+## 66. ⛔⛔⛔ TWO INSTRUMENTS DISAGREE — **and that puts §61 and §62 in doubt** *(`2026-12-24`, aero)*
+
+### 66.1 The contradiction, in one scenario, at one moment
+
+```
+the harness probe   "it HAS a running behaviour at the end (BehaviorState.ActiveBehaviorHash != 0)"   ✅ PASS
+the API at t 200    {"hasBrain": false, "note": "No BehaviorState on this entity."}                   ⛔
+                    CoverClaim: null
+                    pos (1249.3, 885.6, 137.3)   ← EXACTLY where ui said it hovers: "(1250, 885, 137)"
+```
+
+🔒 **Both cannot be true.** ⭐ The position is a perfect match for ui's walk, so the RUN is faithful — ⛔ it is the two READINGS that disagree.
+
+### 66.2 ⚠⚠ What it puts in doubt — my own best-supported findings
+
+| at risk | why |
+|---|---|
+| ⛔ **§61** *"the jet has a running behaviour, the helo does not"* | that rested ENTIRELY on this probe shape. ⚠ **If an `on:field` row against a MISSING component passes `!=` vacuously, the jet's PASS is vacuous too** — and the whole jet/helo distinction evaporates |
+| ⛔ **§62** *"two different defects"* | it was built on §61's split |
+| ⚠ **but the two helos gave DIFFERENT verdicts on the same row** | `…-returns-after-she-moved` **FAILED** it, `…-plan-authored-return` **PASSED** it ⇒ ⛔ a uniformly vacuous row cannot do that. ⇒ **something real differs, or the row's semantics depend on the component being present at all** |
+
+### 66.3 ⭐ The resolution, before ANY further conclusion
+
+| ⭐ step | |
+|---|---|
+| **①** | ⭐⭐⭐ **settle the row's semantics**: what does an `on:field` `!=` row do when the component is ABSENT — pass, fail, or error? ⛔ Read `ScenarioVerification`; ⚠ **do not infer it from these two runs** |
+| **②** | ⭐ **then re-read §61 and §62** and mark whatever does not survive |
+| **③** | ⚠ **and check whether `/entities/{id}/brain` and the harness read the SAME world** — the runbook warns the HTTP API addresses ONE node |
+
+⛔⛔ **Until ① is done, no conclusion in §61 or §62 may be quoted**, including in notes to other lanes. ⚠ ui has §62's *"two defects"* in their hands already;
+**if it falls, they must be told.**
+
+### 66.4 The honest note
+
+⭐ This is the **seventh** account on this row to be put in doubt today — ⛔ but it is the first time the DOUBT is about **my instrument rather than my reasoning**.
+🔒 That is worse, because every conclusion drawn with that instrument inherits it. ⇒ **the instrument gets checked before the row goes any further.**
+
+## 67. ✅ §66 RESOLVED — **the HARNESS is sound; the API reading is the doubtful one** *(`2026-12-24`, aero)*
+
+### 67.1 The semantics, read rather than inferred
+
+```csharp
+// ScenarioVerification.Compare, line 1810
+if (value is null) return op == "==" && want is null;
+```
+
+🔒 **An absent field makes `!=` return FALSE.** ⇒ ⭐ **a `!=` row against a MISSING component FAILS — it never passes vacuously.**
+
+### 67.2 ⭐ So it is the opposite of what I feared
+
+| | verdict |
+|---|---|
+| ✅ **§61 SURVIVES** — *the jet has a running behaviour, the helicopter does not* | the jet's PASS means it genuinely holds `BehaviorState.ActiveBehaviorHash != 0`; a missing component could not have produced it |
+| ✅ **§62 SURVIVES** — *two different defects* | it rests on §61 |
+| ⛔ **§58 and §59 are the DOUBTFUL ones** | both were drawn from **`GET /entities/{id}/brain`**, the instrument that now disagrees with a verified-sound harness on the same entity at the same moment |
+
+⚠ **And that matters for the live row**: §58 concluded *"the helo has no brain"* from `/brain`, and §59 killed it using `/brain` on the green scenario.
+⇒ 🔒 **Both were built on the weaker instrument. The harness says the plan-authored helicopter DOES have a running behaviour** — which is also what **ui observed
+in the editor** (*"its brain reported `doing: ReturnToBase` for 100 s+"*). ⭐ **Two independent sources agree against the API.**
+
+### 67.3 ⚠ What is probably wrong with `/entities/{id}/brain`
+
+⭐ The runbook's own warning: **the HTTP API addresses ONE node**. ⚠ A brain lives on the node that runs it; a reader on another node sees no `BehaviorState`.
+⛔ **Not measured here** — recorded as the likely explanation, and as a caution for every lane that uses that endpoint.
+
+### 67.4 🔒 The standing instruction this leaves
+
+⭐⭐⭐ **Where the harness and the API disagree, believe the HARNESS** — its comparison semantics are now read and sound, it proves its run actually ran
+(`steps`, `simEnd`), and on this row it agreed with a human watching the product while the API did not. ⛔ **The API is for what a scenario cannot express, and a
+lone API reading is not evidence enough to overturn a scenario row.**
+
+## 68. ⭐⭐⭐ CE-14032 — **`Choose` DESTROYS its sensor before it can answer, and asks again for ever** *(`2026-12-24`, aero)*
+
+### 68.1 First: "never claims" is now properly established
+
+⛔ `DX1` was **`atEnd` only**, so *"it never claims"* had never actually been tested. ⭐ **`DX5`** asks it at **any** moment:
+
+```
+DX5  does it EVER hold a runway claim, at any moment?   ⛔ FAIL   ← in 420 s, never once
+```
+
+### 68.2 The loop, read in `Choose`
+
+```csharp
+if (child.IsNull) EqsChildSensor.Ensure(world, self, SpotSite, in config, ws.Diverts);   // ① created
+…
+bool answered = … GetComponentRO<EqsCognitiveBuffer>(child).IsReady;
+if (!answered && now - (double)ws.Since < AskSeconds) return NodeStatus.Running;          // ② 10 s grace
+if (answered) { …pick a spot… }
+if (!child.IsNull) EqsChildSensor.Destroy(world, child);                                  // ③ DESTROYED — answered or NOT
+if (!plane) { if (spot == Vector3.Zero) { ws.Since = (SimInstant)now; return Running; } } // ④ and it asks again
+```
+
+🔒 **If the answer takes longer than `AskSeconds` (10 s), ③ destroys the sensor before it ever readies, ④ resets the clock, and the next tick recreates it at ①.**
+⇒ **for ever** — ⭐ **which is ui's sentence, word for word**: *"`Choose` gets no free spot, so `ws.Since` is reset and it asks again forever."*
+
+### 68.3 ⭐⭐ And it EXPLAINS the repoint's null result — which is evidence, not a story
+
+📐 §65: the repoint is **red-proved in isolation** yet changed **nothing** in the scenario. ⛔ That looked like a loose end. ⭐ **In this loop the sensor is
+re-created from scratch every cycle, so its `ContextPoint1` is ALWAYS current** — ⇒ **a repoint can have no effect, exactly as measured.**
+🔒 **That is a prediction this account makes and the measurement already confirms**, which is more than any of the seven earlier accounts could say.
+
+### 68.4 ⚠ Still a code reading — what would make it a measurement
+
+| ⭐ | |
+|---|---|
+| **the question** | does the parking sensor EVER reach `IsReady` within 10 s in this scenario? |
+| **why it is hard** | the child is **brain-local, `networkId 0`** ⇒ the HTTP API cannot read it (measured: every read 404s) |
+| ⭐ **the cheap proof** | a RAIL that drives `Choose`'s loop, or a temporary `AskSeconds` raised far above 10 **in a scratch build** to see whether the claim then appears — ⛔ **not committed**, just to decide the question |
+| ⚠ **do NOT "fix" it by raising `AskSeconds`** | ⛔ that hides a slow or never-answering sensor. ⭐ The fix, if it holds, is to **keep the sensor alive until it answers** (as the sibling does) rather than destroying one that was never read |
+
+## 69. ⛔ §68 FALSIFIED BY ITS OWN EXPERIMENT — **and what is left is sharper** *(`2026-12-24`, aero)*
+
+### 69.1 The experiment §68 named, run
+
+```
+scratch build, AskSeconds 10 → 300 (30×, never committed; reverted)
+  DX5 does it EVER hold a runway claim?   ⛔ STILL FAIL
+  F1 aboard / F2 put down                 ⛔ STILL FAIL
+```
+
+🔒 **With a 300 s grace inside a 420 s run, `Choose` cannot reach its `Destroy` for the first 300 s** — ⛔ and the claim still never appears.
+⇒ **the destroy-before-answer TIMING is not what prevents the claim.** §68's account is **dead**, killed by the measurement it prescribed, in one run.
+
+### 69.2 ⭐ What that leaves, and it is narrower than before
+
+| ⭐ still standing | |
+|---|---|
+| **(a) the parking sensor NEVER ANSWERS in this scenario** | ⭐ **now the leading candidate**: with a 300 s grace, `Choose` sits in `return Running` waiting for `IsReady` that never comes. ⚠ This is ui's *"no free spot"* in a stronger form — **the EQS never returns at all** |
+| **(b) it answers and every spot is rejected** (`Taken`) | ⚠ possible, but nothing else holds a claim in this scenario |
+| **(c) `Choose` is not the stuck node** | ⚠ not excluded — the behaviour runs, but which node is unmeasured |
+
+⚠⚠ **And a caution about my own rail**: `CE14032_AParkingAskAnchoredWhereSheWas_VersusWhereSheIs` proves the EQS **template** answers for a moved deck — ⛔ **it
+calls `Generate` directly.** 🔒 **It does NOT prove the live pipeline ever solves a brain-local CHILD sensor for an aircraft**, which is what (a) doubts.
+
+### 69.3 ⭐⭐ The method note — the one thing going right
+
+📐 **Eight accounts on this row have now been falsified.** ⭐ But the last three were each **named, given an experiment, and killed within ONE run**:
+
+| # | account | killed by |
+|---|---|---|
+| 6 | the stale sensor anchor | the scenario did not move (§65) |
+| 7 | "it has no brain" | the harness semantics, read (§67) |
+| 8 | destroyed before it answers | **its own prescribed scratch test** (§69) |
+
+🔒 **That is the loop working**: a wrong account now costs one run and a paragraph, instead of a day and a wrong NOTE to another lane. ⛔ **Nothing has been built on
+any of the eight.**
+
+## 70. ✅ THE CONTROL — **the whole `ReturnToBase` pipeline WORKS ashore. The defect is specific to a DECK** *(`2026-12-24`, aero)*
+
+### 70.1 The control, found by T-1 rather than invented
+
+⭐ `scripts/find.sh` on `ReturnToBase` turned up the feature's own coverage — **this is what T-1 is for**, and I should have run it eight accounts ago:
+
+```
+ReturnToBaseTests                     12 / 12  PASS
+af-heli-park  (a LAND airfield)       PASS
+     F Dustoff 1 lands on the first free spot    (t 67.75 s)
+     F Dustoff 2 lands on the next one           (t 68.25 s)
+     R the parked A-10 is not touched · R never stands on the strip · R never lost
+```
+
+### 70.2 🔒 What it settles
+
+| | |
+|---|---|
+| ⛔ **candidate (a) is DEAD** — *"the parking sensor never answers"* | ⭐ **ashore it answers within ~68 s and TWO helicopters claim spots** through the identical `Choose` ⇒ `EqsChildSensor` ⇒ `FindParkingSpots` path. The brain-local child sensor pipeline **works** |
+| ⭐⭐ **the defect is SPECIFIC TO A FRAMED RUNWAY** | 🔒 same behaviour, same node, same template, same component — **a deck fails where a field succeeds** |
+| ⚠ **and it is not the template either** | 📐 my rail drives `Generate` **and both filter passes** against a moved deck and gets her spots ⇒ **template + filters are fine in isolation** |
+
+### 70.3 ⭐ So the question is now as small as it has been
+
+🔒 **What differs between the LIVE land ask (works) and the LIVE deck ask (never answers or never yields)?** ⭐ Both run the same node; the differences are
+exactly: **the runway is framed**, **the ship moves**, and **the spots are `DeckSpots` rather than generated pads**.
+
+⛔ **I am not naming a ninth account.** ⭐ The next step is a comparison in the same shape that has worked all evening: **run `af-heli-park` and the deck scenario
+with the same probes** (`DX5` "does it EVER claim", plus the behaviour probe) and diff the two tables. ⭐ One of the three differences will show.
+
+### 70.4 ⚠ The lesson, and it is an uncomfortable one
+
+📌 **`af-heli-park` existed the whole time.** 🔒 **T-1 — *"every feature has its own rails; FIND and RUN them FIRST"* — would have given me this control before the
+first hypothesis.** ⛔ Instead I ran eight accounts, four hand-rolled probes and a scratch build to arrive at a narrowing that **one existing green scenario
+delivers in 112 seconds.**
+
+## 71. ⭐⭐⭐ THE SPLIT — **moored she lands, under way she does not. And the CLAIM was never the point** *(`2026-12-25`, aero)*
+
+### 71.1 One variable removed, two things learned
+
+⭐ `nv-carrier-heli-return-she-is-MOORED` — the SAME plan-authored return, her mission plan emptied so she never sails:
+
+```
+PROBE  ReturnToBase running at the end     ✅        (F1) back ABOARD her        ✅  ← IT LANDS
+(F2)   its model has put it down           ✅        DX6 she really did NOT move ✅
+DX5    does it EVER hold a runway claim?   ⛔  ← and it lands WITHOUT one
+```
+
+| 🔒 what it settles | |
+|---|---|
+| **① the difference is that SHE MOVES** | ⭐ FRAMED and `DeckSpots` are **both present here and it lands fine** ⇒ neither is the defect. Of §70's three differences, **only her motion survives** |
+| **② the CLAIM was never the point** | ⛔⛔ **`DX5` fails in the SUCCESS case too.** ⇒ a runway claim is **not required to land**, so *"it never claims"* — which I chased from §63 to §69 — **was never the discriminator.** I introduced that red herring myself |
+
+### 71.2 ⚠ And it revives §57, which §63 dismissed
+
+📌 §57's original hypothesis was **her motion / the stale handle**; §63 dismissed it because *"the helicopter FOLLOWS her to her current position"* (`DX4`).
+🔒 **`DX4` was true and the inference was wrong**: **following her is not landing on her.** ⇒ her motion is back as the live cause — ⛔ **but not the 5 m
+re-anchor specifically**, which §63 did fairly rule out, and not the sensor anchor, which §65 red-proved and §69 showed changes nothing.
+
+### 71.3 ⭐ The question, now one variable wide
+
+🔒 **What about her MOTION stops a landing that succeeds when she is still?** ⭐ The landing is the motion model's (`RotorcraftModel` descends on a point);
+⚠ a point that moves under a descending helicopter is the obvious shape — ⛔ **and I am not asserting it.**
+
+⭐ **The next experiment is already set up**: the two scenarios differ in exactly one thing. ⭐ Vary her SPEED (she sails at 4 m/s) — a slow sail that still fails
+and a crawl that succeeds would give the threshold, and a threshold is a mechanism's fingerprint.
+
+### 71.4 The method note
+
+⭐⭐ **This is the first clean split of the whole chase, and it came from REMOVING a variable rather than adding an account.** ⛔ Eight accounts and four probes
+produced less than one copied scenario with one field emptied. ⚠ It also **retired a probe of my own that was measuring the wrong thing** — `DX5` looked like the
+heart of the matter for six sections and gates nothing.
+
+## 72. ⭐⭐ THE SWEEP — **no threshold: ANY motion breaks it. The fault is BINARY, not a chase that loses** *(`2026-12-25`, aero)*
+
+### 72.1 Three speeds, one answer
+
+```
+she is MOORED   (0 m/s)   F1 aboard ✅   F2 put down ✅
+she sails at    1 m/s     F1 ⛔          F2 ⛔        DX7 she really moved ✅
+she sails at    2 m/s     F1 ⛔          F2 ⛔        DX7 ✅
+she sails at    4 m/s     F1 ⛔          F2 ⛔        (§71)
+```
+
+### 72.2 🔒 What a NEGATIVE result buys here
+
+⭐⭐ **A threshold would have been a fingerprint** — *"it lands below X m/s"* points straight at a chase: a descent that cannot keep up with a moving point.
+⛔ **There is no threshold.** At **1 m/s** — a walking pace, slower than the helicopter's own `LandingMps` of 2.5 — it still never lands.
+
+⇒ 🔒 **The fault is BINARY: it is "she moves AT ALL", not "she moves too fast".** ⭐ That **rules out** the whole family of *"the deck slides out from under the
+descent"* explanations, which is the family I was about to reach for.
+
+| ⭐ what a binary fault looks like instead | |
+|---|---|
+| a branch taken only when her velocity is non-zero | e.g. a moving frame is treated differently from a still one |
+| a value cached while she was still and never refreshed once she starts | ⚠ **but NOT the sensor anchor** — §65 built and red-proved that repoint and §69 showed it changes nothing |
+| a test comparing a point in HER frame against one in the world frame | ⭐ equal while she is at her origin, divergent the moment she is not |
+
+⛔ **I am naming none of these as the cause.** ⭐ They are the SHAPE the next search should have, and the third is the one a frame-carried deck makes most likely.
+
+### 72.3 The next experiment, still removing variables
+
+⭐ **Move her and put her BACK**: let her sail, then return to her starting pose before the helicopter commits. ⚠ If it then lands, the fault is **her current
+displacement from where something was captured**; if it still fails, it is **the act of having moved** (a flag, a dirty bit, a branch). ⭐ One more copied
+scenario, one more field.
+
+## 73. ⚠ THE THERE-AND-BACK EXPERIMENT IS DESIGNED BUT I COULD NOT AUTHOR IT *(`2026-12-25`, aero)*
+
+### 73.1 Two attempts, both INVALID — and they tell nothing about the row
+
+```
+attempt 1   a third plan task appended           → VOID: 0 steps  (my taskId "…00000000back" is not hex)
+attempt 2   + a Then trigger on the out task     → she moves OUT (DX9 ✅ at t 52.75) and NEVER RETURNS (DX8 ⛔)
+```
+
+⛔ **Neither run answers displacement-vs-act**, because in both she ends away from her origin — ⭐ **which is just the §71 case again.**
+
+### 73.2 🔒 What actually blocked me: authoring a mission plan by hand
+
+⚠ **The failure is mine and it is specific**: a plan's tasks hand on through **triggers**, and copying the wait task's `Then`/`PropertyMatch` onto the move task
+**did not sequence the third task**. ⇒ 🔒 **I do not understand this plan format well enough to author a variant**, and two runs proving that is two too many.
+
+### 73.3 ⭐ Where it should go, and why that is not a dodge
+
+⭐⭐ **ui authored `tut-19-the-carrier` THROUGH THE EDITOR**, which is exactly the tool this needs. ⭐ The variant is *"give the carrier a second Move back to her
+start"* — ⛔ for me, several failed runs; ⭐ for them, a minute in the Orders tab. ⇒ **asked in the note, with the reason and the exact question it settles.**
+
+### 73.4 🔒 The findings that DO stand, unaffected
+
+| ✅ | |
+|---|---|
+| **moored she lands; under way she never does** | §71 |
+| **no threshold — 1, 2 and 4 m/s all fail** ⇒ the fault is BINARY | §72 |
+| **a runway claim is NOT required to land** — `DX5` fails in the success case | §71 |
+| **the whole pipeline works ashore** (`af-heli-park`, `ReturnToBaseTests` 12/12) | §70 |
+
+## 74. ⛔ DISPLACEMENT-vs-ACT IS NOT REACHABLE WITH HER — **both variants defeated by her SIZE** *(`2026-12-25`, aero + ui)*
+
+### 74.1 Two attempts, two physical defeats
+
+| variant | who | outcome |
+|---|---|---|
+| **there and back** — a short leg out, then back to her exact start | ⭐ **ui authored it** (`nv-carrier-heli-return-she-moved-back`) | ⛔ **a 310 m hull on an 80 m leg must TURN ROUND**: leg 1 overshoots to **y 357.7** (radius 5), leg 2 **stalls at (1309.3, 404.9), speed 0, task never ending** ⇒ she ends **190 m** from her start |
+| **a 4 m move** — inside the 5 m `ReAnchor` key | ⭐ ui proposed, aero ran (`nv-carrier-heli-return-she-moved-4m`) | ⛔ **she never moved**: `DX10` (y past 222) RED, `DX11` (under 226) green ⇒ **her arrival radius is 5 m and the move was 4 m — she was already "there"** |
+
+⇒ 🔒 **Both are defeated by the same fact: she is a 310 m ship and cannot be positioned finely.** ⭐ The 5 m `ReAnchor` key is *smaller than her own arrival
+tolerance*, so "move her, but less than the key" is **not expressible with this vessel**.
+
+### 74.2 ⭐ What the 4 m run DID confirm
+
+✅ **F1 aboard her · F2 its model put it down** — ⇒ a helicopter lands on her whenever she does not actually move, **a third independent sighting** of §71's
+moored result.
+
+### 74.3 ⭐ What would still settle it
+
+| | |
+|---|---|
+| ⭐ **a SMALLER framed vessel** — a boat or landing craft with a deck | its arrival tolerance and turning circle are small enough that "moved, but inside the key" is reachable ⚠ needs a framed-deck asset that is not the carrier |
+| ⭐ **or move the KEY, not the ship** — raise `TerrainRunway.MatchDistance` in a SCRATCH build and see whether the helicopter then lands after a 350 m sail | 🔒 **the same discriminator, reached from the other side**, and it needs no new asset. ⛔ Not run yet |
+
+⚠ **I am not proposing to raise the key as a FIX** — only as the measurement. ⭐ That second option is the cheapest remaining way to answer the question, and it
+is aero's to run.
+
+## 75. ✅ DISPLACEMENT IS RULED OUT — **it is the ACT of her moving, not the distance** *(`2026-12-25`, aero)*
+
+### 75.1 The measurement §74 named, run
+
+⭐ A **scratch** build with `TerrainRunway.MatchDistance` **5 → 600 m** — 120× the real key, and far larger than her 350 m sail — then the plan-authored return
+(never committed; reverted):
+
+```
+F1 back ABOARD her        ⛔ FAIL      DX3 she really sailed north   ✅ PASS
+F2 its model put it down  ⛔ FAIL      DX4 the HELO followed her     ⛔ FAIL   ← and it stopped following
+```
+
+### 75.2 🔒 Two findings
+
+| | |
+|---|---|
+| ⭐⭐⭐ **DISPLACEMENT IS NOT THE FAULT** | a key **120× too big** — so big that her whole sail is inside it — **does not make her landable.** ⇒ the stale-handle family (my §57, and the §63 re-anchor reading) is **finished**: it is not how far she has moved |
+| ⚠⚠ **and the big key made it WORSE** | `DX4` had PASSED in every earlier run (the helicopter followed her); with a 600 m key it **FAILS** ⇒ a key that loose presumably matches the **wrong** runway, so the handle resolves to something wrong. ⭐ **Raising it is actively harmful** — a useful thing to know, since it was the obvious "fix" |
+
+⇒ 🔒 **What remains is exactly what §72's no-threshold result predicted: the ACT of her moving.** ⭐ Not the distance, not the key, not the sensor anchor, not
+the claim — **the fact that her velocity is non-zero at all.**
+
+### 75.3 ⭐ The shape to look for now, with everything else gone
+
+⛔ Ruled out across §65–§75: the sensor anchor · the brain's absence · the spot claim · the runway object · the end/offset/heading · **the displacement**.
+⇒ ⭐ **a velocity-gated branch, or a comparison that is exact only while she sits still** — e.g. something that compares a point in HER frame with one in the
+WORLD frame, which agree at her origin and diverge the moment she is under way. ⚠ **Named as a SHAPE, not a cause** — ⛔ I have not found the code that does it.
+
+### 75.4 ⛔ First search for the shape: NOT in the rotorcraft's own motion code
+
+⭐ Searched `RotorcraftModel`, `AirMotionSystem` and `AirHolds` for a velocity gate: **every `SimVelocity` / `.Linear` read there is the AIRCRAFT'S OWN**
+(its hold, its gust response, its touchdown zeroing). ⛔ **Nothing in the landing path reads the SHIP's velocity.** ⇒ the velocity-gated branch, if it exists,
+is **not in the rotorcraft's motion model**.
+
+⚠ **And one measured fact narrows where it can be**: under way the helicopter **follows her** (`DX4` green in every run but the 600 m one) and never descends
+⇒ **the failure is the FOLLOW → DESCEND transition**, not the descent itself.
+⛔ **I did not find it, and I am not guessing further** — ⭐ the next search should start at that transition (what decides the aircraft is over its spot and may
+come down), with the knowledge that it is **not** speed-dependent (§72) and **not** the handle (§75).

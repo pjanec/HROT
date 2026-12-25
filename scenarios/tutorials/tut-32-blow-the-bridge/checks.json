@@ -1,0 +1,65 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md §3 — tutorial T32 Blow the bridge (CE-13200; PLAN_Tutorials §2e R22), built in the editor UI only (docs/presentation/tutorials/TUTORIAL_T32_Blow_The_Bridge.md). Models: bl-blow-the-bridge (a charge on a laid span drops it; a tank ordered across after cannot use it), bl-recover / bl-too-wide (the assault bridge layer and its LayBridge order). Here two layers lay spans over a 12 m river; the Charge Man blows span A; the tank, ordered across after the blast, crosses by span B. runFor 560: laying takes ~310 s; the Charge Man goes at 330 s (after 5.5 min), the tank at 390 s (after 6.5 min) — timers, see the takes §2 on the cross-unit chain. ⚠ Left out (NOTE_Ui_To_Backend_A_Tank_Stops_On_A_Laid_Span): 'the tank crosses by span B' and 'the tank reaches the far bank' — the tank mounts span B's ramp and its move ends there (a tank crosses a PLACED span, bl-placed-bridge; a LAID span is proven for squads only, bl-assault-crossing).",
+  "runFor": 560,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "Layer A lays its span",
+      "on": "field",
+      "who": "Layer A",
+      "path": "BridgeCarried.Count",
+      "op": "==",
+      "value": 0
+    },
+    {
+      "name": "Layer B lays its span",
+      "on": "field",
+      "who": "Layer B",
+      "path": "BridgeCarried.Count",
+      "op": "==",
+      "value": 0
+    },
+    {
+      "name": "the charge bursts, after span A is down",
+      "on": "blast",
+      "by": "Charge Man",
+      "after": "Layer A lays its span"
+    },
+    {
+      "name": "the tank never goes onto span A after the blast",
+      "never": {
+        "on": "near",
+        "who": "Tank",
+        "point": [
+          80,
+          66
+        ],
+        "within": 5
+      },
+      "after": "the charge bursts, after span A is down"
+    },
+    {
+      "name": "the tank turns for span B: it reaches the span's near ramp after the blast",
+      "on": "near",
+      "who": "Tank",
+      "point": [
+        140.5,
+        57
+      ],
+      "within": 3,
+      "after": "the charge bursts, after span A is down"
+    },
+    {
+      "name": "realism: the tank never drives into the river",
+      "never": {
+        "on": "field",
+        "who": "Tank",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": -0.5
+      }
+    }
+  ]
+}

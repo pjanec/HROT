@@ -124,6 +124,87 @@ namespace Fdp.Toolkits.Tests.Terrain
             Assert.True(MathF.Abs(WaterSurface.WaveAt(sea, 0.3f, 200f, 200f, 3.3)) <= 0.1f * 0.75f + 1e-4f);   // 10 % of the way in: a tenth of it at most
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-5098</c> — a sparse world: a 1.2 km outer (20 m posts) whose south half lies 10 m below a sea level of 0, a hollow just as deep inland round
+        /// (300, 300), and one 200 m inset at the origin (1 m posts, the same ground).
+        /// </summary>
+        internal static TerrainWorld SparseSea(string features = "")
+        {
+            static float Ground(float x, float y) => y < 0f || Vector2.Distance(new Vector2(x, y), new Vector2(300f, 300f)) <= 60f ? -10f : 5f;
+            static TerrainHeightGrid Grid(float x0, float cell, int posts)
+            {
+                var z = new float[posts * posts];
+                for (int r = 0; r < posts; r++) for (int c = 0; c < posts; c++) z[r * posts + c] = Ground(x0 + c * cell, x0 + r * cell);
+                return new TerrainHeightGrid(new Vector2(x0), cell, posts, posts, z);
+            }
+            var surfaces = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"features\":[" + features + "]}", "sparse-sea").Surfaces;
+            var world = new TerrainWorld
+            {
+                Name = "sparse-sea", BoundsMin = new Vector2(-600f), BoundsMax = new Vector2(600f), Surfaces = surfaces,
+                Insets = new[] { new TerrainInset { Name = "harbour", Min = new Vector2(-100f), Max = new Vector2(100f), Height = Grid(-120f, 1f, 241) } },
+            };
+            var outer = new OuterGround(Grid(-600f, 20f, 61));
+            outer.AttachSea(0f);
+            world.AttachOuter(outer);
+            return world;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5098</c> (sparse terrain B7 ①) — the OUTER sea is water with no polygon: contains, depth, level, the sea's kind, the open-water route; an
+        /// inland hollow below sea level is dry, and so is an inset where it has no polygon.
+        /// 🔴 Red-proofs: no flood (every low cell is sea) ⇒ the hollow is wet; the inset not excluded; <c>Overlaps</c> without the sea.
+        /// </summary>
+        [Fact]
+        public void CE5098_TheOuterSea_IsWater_AndAnInlandHollowIsDry()
+        {
+            var world = SparseSea();
+            var water = TerrainWater.Of(world);
+            var sea = new Vector2(-400f, -400f); var hollow = new Vector2(300f, 300f);
+            Assert.True(water.Any);
+            Assert.True(water.Contains(sea));
+            Assert.Equal(10f, water.DepthAt(world, sea), 3);
+            Assert.Equal(0f, water.LevelAt(world, sea), 3);
+            Assert.Equal(WaterBed.Sea, water.At(sea)!.WaterKind);
+            Assert.False(water.Contains(hollow), "an inland hollow below sea level is dry");
+            Assert.False(water.Contains(new Vector2(-400f, 300f)), "land");
+            Assert.False(water.Contains(new Vector2(50f, -50f)), "an inset's water is its polygons");
+            Assert.True(water.Overlaps(new Vector2(-420f, -420f), new Vector2(-400f, -400f)));
+            Assert.True(water.Overlaps(new Vector2(-420f, -10f), new Vector2(-400f, 30f)), "a cell the shore crosses");
+            Assert.False(water.Overlaps(new Vector2(290f, 290f), new Vector2(310f, 310f)));
+            Assert.False(water.Overlaps(new Vector2(-420f, 100f), new Vector2(-400f, 120f)));
+            Assert.False(water.Overlaps(new Vector2(20f, -60f), new Vector2(40f, -40f)), "wholly inside the inset");
+            Assert.Same(water, TerrainWater.Of(world));
+
+            var grid = TerrainWaterGrid.Of(world);
+            var scratch = new Fdp.Toolkit.Navigation.WaterRouteScratch();
+            var points = new System.Collections.Generic.List<Vector2>();
+            Assert.True(Fdp.Toolkit.Navigation.WaterRoute.Plan(grid, sea, new Vector2(400f, -400f), 4f, 6f, scratch, points), "a route on the outer sea");
+            Assert.False(Fdp.Toolkit.Navigation.WaterRoute.Plan(grid, sea, hollow, 1f, 2f, scratch, points), "no route into the hollow");
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-5098</c> — the fine ground soup: nothing under the outer sea in an inset's ring (no polygon there), the dry ring kept.
+        /// 🔴 Red-proof: the sea's clip dropped ⇒ seabed in the ring.
+        /// </summary>
+        [Fact]
+        public void CE5098_TheFineGround_IsCutUnderTheOuterSea()
+        {
+            var world = SparseSea();
+            var v = new System.Collections.Generic.List<System.Numerics.Vector3>(); var t = new System.Collections.Generic.List<int>();
+            TerrainWorldMesh.BuildRegion(world, new Vector2(-600f), new Vector2(600f), v, t);
+            Assert.NotEmpty(t);
+            bool ringDry = false;
+            foreach (int i in t)
+            {
+                var p = v[i];
+                bool inset = MathF.Abs(p.X) <= 100f && MathF.Abs(p.Y) <= 100f;
+                if (!inset && p.Y < -25f) Assert.True(p.Z >= -0.01f, $"ground under the sea in the ring at {p}");
+                ringDry |= !inset && p.Y > 100f;
+            }
+            Assert.True(ringDry, "the dry ring is ground");
+
+        }
+
         [Fact]
         public void CE13093_ASeaStateWithNoPeriod_GetsOneThatSuitsItsHeight()
         {

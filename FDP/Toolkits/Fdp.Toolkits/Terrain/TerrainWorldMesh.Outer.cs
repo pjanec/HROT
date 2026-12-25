@@ -69,6 +69,7 @@ namespace Fdp.Toolkit.Terrain
                 Cut = new bool[cols * rows];
                 var water = TerrainWater.Of(world);
                 var insets = world.Insets;
+                var steep = world.Outer.Steep;
                 for (int r = 0; r < rows; r++)
                 {
                     Fdp.Core.LoadProgress.Report();   // ⭐ CE-2417 — one per row of the outer
@@ -82,6 +83,7 @@ namespace Fdp.Toolkit.Terrain
                             if (!s.Whole && mn.X >= s.Min.X && mx.X <= s.Max.X && mn.Y >= s.Min.Y && mx.Y <= s.Max.Y) cut = true;
                         }
                         if (!cut && water.Any && water.Overlaps(mn, mx)) cut = true;
+                        if (!cut && steep != null && steep[c, r] > TerrainSteepGrid.InfantryCutDegrees) cut = true;   // ⭐ CE-5095 — a cliff the posts hide
                         Cut[r * cols + c] = cut;
                     }
                 }

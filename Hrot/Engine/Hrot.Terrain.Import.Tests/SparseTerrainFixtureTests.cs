@@ -410,7 +410,7 @@ public sealed class SparseTerrainFixtureTests
         var costs = new float[3];
         nav.PathCosts(a, new[] { b, village, out1 }, costs, 5000f, Man, null);
         Assert.InRange(costs[0], 2000f, 2600f);
-        Assert.True(costs[1] < 5000f, "into the village");
+        Assert.InRange(costs[1], 4000f, 5600f);   // into the village (the batch costs ~11 % over PathCost here)
         Assert.InRange(costs[2], 1000f, 2000f);
 
         // samples out on the outer: spread over the whole disc, on the ground
@@ -568,6 +568,19 @@ public sealed class SparseTerrainFixtureTests
             Assert.True(OverTheDeck(published.PlanPath(west, east, path, mask, null)), "and it goes over the deck");
         }
 
+        // ⭐⭐ CE-3863 (backend, zones' D3 acceptance) — the bridge gone, the FORD 2 km north is the way over for a fording-capable vehicle without an order (a road ford, R-3133) and a man
+        //   whose move may swim, ⛔ never a man without the order (Swimmers R3). ⚠ On the IMPORTED set the road through the ford is DRY (the importer keeps the road's posts, ≈ 0.4 m over
+        //   the water), so every band passes; the 0.6 m depth split (HMMWV yes, pickup no) is CrossingLinksTests.CE3863_* on the synthetic mesh
+        float fordY = (float)(SparseLandMiniSynth.FordY + SparseLandMiniSynth.Half);
+        foreach (uint mask in new[] { Truck | NavLayerSelection.BandBits(Fdp.Toolkit.Navigation.WaterCrossing.BandOf(0.76f, false)), Man | NavLayerSelection.WaterModifier })
+        {
+            Assert.True(published.PathExists(west, east, mask, doors), $"by the ford ({mask})");
+            int k = published.PlanPath(west, east, path, mask, doors);
+            Assert.Contains(path.Take(k), p => MathF.Abs(p.Position.Y - fordY) < 20f);
+            Assert.False(OverTheDeck(k), "never over the fallen deck");
+        }
+        Assert.False(published.PathExists(west, east, Man, doors), "a man without the order is refused at the ford");
+
         // the collapse's rebake (StaticObstacleBakeSystem → CommitObstacles) publishes a provider over the collapsed world: the outer is reused, still closed
         var damage = doors.Damage!;
         var after = TerrainObstacles.With(w, Array.Empty<TerrainPrism>(), damage);
@@ -630,10 +643,9 @@ public sealed class SparseTerrainFixtureTests
         Assert.Contains(there, OverTheBridge);
         Assert.InRange(far, 4300f, 6200f);
         Planned(farm, village, Man, out _);
-        // ⚠ a truck does not cross the ridge on the outer mesh (B5: the pass's flanks at 20 m posts) — its crossing is asked from west of it
-        Vector3 west2 = At(w, 5000, 4000);
-        Planned(west2, farm, Truck, out var drive);
+        Planned(village, farm, Truck, out var drive);
         Assert.Contains(drive, OverTheBridge);
+        Vector3 west2 = At(w, 5000, 4000);
 
         // outer to outer across the village: through it, shorter than round it
         Vector3 before = At(w, 6000, 4000), after = At(w, 8000, 4000);
@@ -697,19 +709,251 @@ public sealed class SparseTerrainFixtureTests
     }
 
     /// <summary>
-    /// ⭐ B5 ③ — the narrow PASS (the 16 m notch in the 30° ridge): its road crosses no water, so the outer cuts nothing there and it has NO link; men walk it
-    /// (46°), vehicles cannot yet (20 m posts give the notch no flat cell). ⏳ The steep cut (B4 ⑤'s <c>steepest</c> byte) makes it a link, and then this rail
-    /// flips for the vehicle.
+    /// ⭐⭐ <c>CE-5097</c> — a MAN walks the planned route from the outer INTO the village: the bridge, the solver, the walker and the watchdog as a host runs them,
+    /// with the navmesh published so the walker's on-mesh guard works. He arrives. 📌 The defect (sp-walk-out-of-the-village): the fine mesh stops 0.3 m inside the
+    /// ring's outer edge, its search box still reached the points there and answered a snap 0.25 m off, the outer was never asked — the guard held him at x 6480
+    /// and the move ended FailedBlocked. Also: no point just inside any ring edge reads off the mesh while the outer has ground there.
+    /// 🔴 Red-proof: the fine mesh's snap taken first in a ring.
     /// </summary>
     [Fact]
-    public async System.Threading.Tasks.Task CE5096_TheNarrowPass_WaitsForTheSteepCut()
+    public async System.Threading.Tasks.Task CE5097_AManWalksFromTheOuterIntoTheVillage()
     {
         var (w, _, nav) = await Imported();
-        float y = (float)(SparseLandMiniSynth.NotchY + SparseLandMiniSynth.Half), rx = (float)(SparseLandMiniSynth.RidgeX + SparseLandMiniSynth.Half);
-        Vector3 west = At(w, rx - 500, y), east = At(w, rx + 500, y);
-        Assert.DoesNotContain(CrossingLinks.For(w, w.Outer!.Roads!, w.Outer.Bridges), c => c.Path.Any(p => MathF.Abs(p.Y - y) < 1f && MathF.Abs(p.X - rx) < 300f));
-        Assert.True(nav.PathExists(west, east, (uint)NavLayerMask.Infantry));
-        _out.WriteLine($"notch: infantry {nav.PathCost(west, east, (uint)NavLayerMask.Infantry):0} m, vehicle {nav.PathCost(west, east, (uint)NavLayerMask.Vehicle):0} m ({nav.PathExists(west, east, (uint)NavLayerMask.Vehicle)})");
+        const uint Man = (uint)NavLayerMask.Infantry;
+
+        // just inside a ring's outer edge, all round both insets: on the mesh
+        float ring = TerrainWorldMesh.InsetRingMetres(w);
+        foreach (var s in w.Insets)
+        {
+            var min = s.Min - new Vector2(ring - 0.1f); var max = s.Max + new Vector2(ring - 0.1f);
+            for (float x = min.X + 30f; x < max.X - 30f; x += 7f)
+            {
+                var p = At(w, x, min.Y);
+                if (!nav.Outer!.IsWalkable(p, Man) || TerrainWater.Of(w).Contains(new Vector2(p.X, p.Y))) continue;
+                Assert.True(nav.ProjectToNavmesh(p, out var on, Man), $"{p}");
+                Assert.InRange(Vector2.Distance(new(on.X, on.Y), new(p.X, p.Y)), 0f, 0.05f);
+            }
+        }
+
+        using var repo = new EntityRepository();
+        repo.RegisterComponent<CarKinem.Core.NavState>(); repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<SimVelocity>();
+        repo.RegisterComponent<CarKinem.Core.VehicleState>(); repo.RegisterComponent<CarKinem.Core.VehicleParams>(); repo.RegisterComponent<global::CarKinem.Spatial.SpatialGridData>();
+        repo.RegisterComponent<NavigationIntent>(); repo.RegisterComponent<NavigationApplied>(); repo.RegisterComponent<NavigationStatus>(); repo.RegisterComponent<global::CarKinem.Core.FrustrationTicks>();
+        repo.RegisterComponent<NavigationCorridorMuscle>(); repo.RegisterComponent<DoorState>(); repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>(); repo.RegisterComponent<global::CarKinem.Core.DoorPassage>(); repo.RegisterManagedComponent<TerrainObjectKey>();
+        repo.RegisterEvent<DoorCommandEvent>(); repo.RegisterEvent<PathfindingRequestEvent>(); repo.RegisterEvent<PathfindingResultEvent>(); repo.RegisterEvent<PathReplannedEvent>();
+        repo.RegisterEvent<NavigationPathDetailsResponseEvent>(); repo.RegisterEvent<MoveCompletedEvent>(); repo.RegisterEvent<MoveStartedEvent>(); repo.RegisterEvent<MoveBlockedEvent>(); repo.RegisterEvent<WaypointReachedEvent>();
+        repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1f });
+        repo.RegisterManagedComponent<TerrainWorld>(); repo.SetSingletonManaged(w);
+        repo.RegisterManagedComponent<INavmeshProvider>(); repo.SetSingletonManaged<INavmeshProvider>(nav);
+        using var results = new Fdp.Core.Collections.NativeArray<PathResult>(PathfindingBatchData.DefaultCapacity, Fdp.Core.Collections.Allocator.Persistent);
+        repo.SetSingleton(new PathfindingBatchData { Results = results });
+        using var pool = new CarKinem.Trajectory.TrajectoryPoolManager();
+        var bridge = new Fdp.Toolkit.Navigation.Systems.NavigationIntentBridgeSystem(pool, null);
+        var solver = new Fdp.Toolkit.Navigation.Systems.PathfindingSolverSystem(default, pool, nav, null);
+        var response = new Fdp.Toolkit.Navigation.EngineBacked.EngineBackedPathResponseSystem(new Fdp.Toolkit.Navigation.EngineBacked.EngineBackedPathRegistry(pool));
+        var spatial = new CarKinem.Systems.SpatialHashSystem();
+        var walk = new CarKinem.Systems.CarKinematicsSystem(pool);
+        var watch = new CarKinem.Systems.NavigationExecutionSystem();
+
+        var start = At(w, 6000.43f, 3600.75f);
+        var man = repo.CreateEntity();
+        repo.AddComponent(man, new CarKinem.Core.VehicleState());
+        repo.AddComponent(man, new SimTransform { Position = start, Rotation = Quaternion.Identity });
+        repo.SetAuthority<SimTransform>(man, true);
+        repo.AddComponent(man, new SimVelocity());
+        // ⭐ a body in the collider grid, as a unit has: his own collider makes avoidance run (and clamp his speed), which is what arms the on-mesh guard
+        repo.AddComponent(man, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 0.3f });
+        repo.AddComponent(man, CarKinem.Core.VehiclePresets.GetPreset(CarKinem.Core.VehicleClass.Pedestrian));
+        repo.AddComponent(man, new CarKinem.Core.NavState());
+        repo.AddComponent(man, new NavigationIntent());
+        repo.AddComponent(man, new NavigationStatus());
+        repo.AddComponent(man, new global::CarKinem.Core.FrustrationTicks());
+
+        const float Dt = 1f / 60f;
+        var status = NavigationResult.InProgress;
+        for (int i = 0; i < 60 * 240 && (i < 10 || status == NavigationResult.InProgress); i++)
+        {
+            repo.Tick();
+            if (i == 0)   // as MoveToLocation writes it: to the surface, fast, no replan
+                repo.SetComponent(man, new NavigationIntent { Mode = NavigationMode.PathToPoint, FinalDestination = new Vector3(7000, 4000, 0), ArrivalRadius = 5f,
+                    IntentId = 1, TargetSpeed = 15f, LayerMask = Man, Flags = (byte)NavigationConstants.FlagDestinationOnSurface });
+            bridge.Execute(repo, Dt); repo.Bus.SwapBuffers();
+            solver.Execute(repo, Dt); repo.FlushCommandBuffers(); repo.Bus.SwapBuffers();
+            response.Execute(repo, Dt); spatial.Execute(repo, Dt); walk.Execute(repo, Dt); watch.Execute(repo, Dt); repo.Bus.SwapBuffers();
+            status = repo.GetComponent<NavigationStatus>(man).Result;
+        }
+        var at = repo.GetComponent<SimTransform>(man).Position;
+        Assert.True(status == NavigationResult.Arrived, $"{status} at {at.X:0.00}, {at.Y:0.00}");
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-5091</c> / <c>CE-5098</c> — <c>sparse-sea-mini</c> as ONE set with a layout: the format checks pass, the committed input set is what the generator writes,
+    /// and it imports: the harbour inset and the 20 km outer, one sea (the island and the coast outside it, the island standing, the shoal at 3 m), the basin 15 m deep,
+    /// the bluff on the coast. Input → local: + 10 000.
+    /// </summary>
+    [Fact]
+    public async System.Threading.Tasks.Task CE5098_TheSparseSeaMini_IsOneSet_AndImports()
+    {
+        using var env = new Env();
+        string set = Path.Combine(env.Root, "sea-set");
+        Assert.Empty(SparseSeaMiniSynth.Write(set, TextWriter.Null));
+        var layout = InputSetReader.Open(set).Manifest.Layout!;
+        Assert.Equal("harbour", Assert.Single(layout.Insets).Name);
+        Assert.Equal((100d, 50d, 1d), (layout.RingM, layout.Outer.CellM, layout.Insets[0].CellM));
+        string committed = Path.Combine(Netconvert.RepoRoot()!, "assets", "terrain-input", SparseSeaMiniSynth.Name);
+        foreach (string file in new[] { "manifest.json", "water/water.geojson", "outer/heights/heights.f32", "insets/harbour/heights/heights.f32" })
+            Assert.True(File.ReadAllBytes(Path.Combine(set, file)).AsSpan().SequenceEqual(File.ReadAllBytes(Path.Combine(committed, file))), $"the committed set's {file}");
+
+        var importer = env.Importer();
+        string folder = await importer.ImportAsync(committed, "sea-mini", false, null, default);
+        var w = Env.Load(folder, "sea-mini");
+        const float Half = (float)SparseSeaMiniSynth.Half;
+        Assert.Equal(new Vector2(2 * Half), w.Outer!.Max - w.Outer.Min);
+        Assert.Equal("harbour", Assert.Single(w.Insets).Name);
+        var water = TerrainWater.Of(w);
+        var island = new Vector2(Half, Half);
+        Assert.False(water.Contains(island), "the island is land");
+        Assert.InRange(w.GroundHeightAt(island.X, island.Y), (float)SparseSeaMiniSynth.IslandTop - 1f, (float)SparseSeaMiniSynth.IslandTop + 0.5f);
+        Assert.InRange(water.DepthAt(w, new Vector2(Half, Half + (float)SparseSeaMiniSynth.ShoalCentre.Y)), 2.5f, 3.5f);
+        Assert.InRange(water.DepthAt(w, new Vector2(Half, Half + 8100)), 14.5f, 15.5f);   // the harbour basin
+        var bluff = new Vector2(Half + (float)SparseSeaMiniSynth.Bluff.X, Half + (float)SparseSeaMiniSynth.Bluff.Y);
+        Assert.False(water.Contains(bluff));
+        Assert.True(w.GroundHeightAt(bluff.X, bluff.Y) > 55f, $"the bluff {w.GroundHeightAt(bluff.X, bluff.Y):0.0}");
+        Assert.InRange(importer.LastReport!.SeaIslands, 1, 3);   // the island (and the shore posts on the coast edge of the ring)
+
+        // ⭐ CE-5098 (B7 ①) — the sea level is carried to the outer; loaded through the folder read, the navmesh bakes with the boats' layers on the inset only
+        Assert.Equal(0f, w.Outer.SeaLevel);
+        var sw = Stopwatch.StartNew();
+        string def = Path.Combine(folder, "terrain.json");
+        var loaded = TerrainFolderWorld.ReadWorld(def, TerrainFolderWorld.ReadDefinition(def), "sea-mini")!;
+        long read = sw.ElapsedMilliseconds;
+        var factory = new RecastNavmeshFactory { TileCache = new NavTileCache() };
+        var nav = Assert.IsType<DomainNavmeshProvider>(factory.Build(loaded));
+        long bake = sw.ElapsedMilliseconds - read;
+        var grid = TerrainWaterGrid.Of(loaded);
+        long gridMs = sw.ElapsedMilliseconds - read - bake;
+        _out.WriteLine($"sparse-sea-mini: read {read} ms, navmesh {bake} ms, water grid {gridMs} ms; fine {factory.LastStats.Tiles} layer-tiles, "
+                     + $"fine {factory.LastStats.Milliseconds} ms (gather {factory.LastStats.GatherMs} hash {factory.LastStats.HashMs} bake {factory.LastStats.BakeMs} thread-ms), outer {factory.LastOuterStats.Tiles} tiles {factory.LastOuterStats.Milliseconds} ms, boats {string.Join(", ", factory.LastWaterStats.Select(k => $"{k.Key} {k.Value.Visited} visited {k.Value.Milliseconds} ms"))}");
+        var inset = Assert.Single(loaded.Insets);
+        foreach (var (layer, st) in factory.LastWaterStats)
+            Assert.True(st.Visited < 2 * ((inset.Max.X - inset.Min.X + 2 * RingM + 32) / factory.TileMetres) * ((inset.Max.Y - inset.Min.Y + 2 * RingM + 32) / factory.TileMetres),
+                        $"{layer}: {st.Visited} tiles — the boats' layers are on the inset only");
+        Assert.True(nav.IsWalkable(new Vector3(Half, Half + 8100, 0), (uint)NavLayerMask.Naval), "the harbour carries the boats' mesh");
+        Assert.False(nav.IsWalkable(new Vector3(Half, Half - 5000, 0), (uint)NavLayerMask.Naval), "none out on the sea");
+        var points = new System.Collections.Generic.List<Vector2>();
+        Assert.True(WaterRoute.Plan(grid, new Vector2(Half, Half - 8000), new Vector2(Half + 6000, Half + 2000), 4f, 6f, new WaterRouteScratch(), points), "a route on the outer sea");
+
+        // ⭐ CE-5102 (B7 ②) — a boat ordered from the harbour basin to 6 km out, and back: ONE path each way, through a water portal in the inset's ring
+        Vector2 basin = new(Half, Half + 8100), out6 = new(Half, Half + 2000);
+        foreach (var (from, to) in new[] { (basin, out6), (out6, basin) })
+        {
+            var path = Sail(loaded, nav, from, to);
+            Assert.True(Vector2.Distance(new Vector2(path.Points[^1].X, path.Points[^1].Y), to) < 3f, $"{from} → {to} ends {path.Points[^1]}");
+            Vector3? join = null;
+            for (int i = 1; i < path.Points.Length; i++)
+            {
+                Assert.True(Vector3.Distance(path.Points[i - 1], path.Points[i]) < 20f, "one unbroken path");
+                bool a = InRect(inset, path.Points[i - 1]), b = InRect(inset, path.Points[i]);
+                if (a != b) { Assert.Null(join); join = path.Points[i]; }
+            }
+            Assert.NotNull(join);   // it leaves (or enters) the inset once
+            _out.WriteLine($"sea-mini boat {from - new Vector2(Half)} → {to - new Vector2(Half)} (input): {path.Length:0} m, crosses the inset's edge at {join!.Value.X - Half:0},{join.Value.Y - Half:0}");
+        }
+    }
+
+    private static bool InRect(TerrainInset s, Vector3 p) => p.X >= s.Min.X && p.X <= s.Max.X && p.Y >= s.Min.Y && p.Y <= s.Max.Y;
+
+    // a small craft (8 m, 1.45 m draught) ordered from one point to another; the path its planner made
+    private static Fdp.Toolkit.Motion.AirPath Sail(TerrainWorld world, INavmeshProvider navmesh, Vector2 from, Vector2 to)
+    {
+        using var repo = new EntityRepository();
+        repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<SimVelocity>(); repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+        repo.RegisterComponent<NavigationIntent>(); repo.RegisterComponent<NavigationStatus>();
+        repo.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+        repo.SetSingletonManaged(world);
+        repo.SetSingletonManaged(navmesh);
+        var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+        var t = new Fdp.Interfaces.TkbTemplate("boat", 9127);
+        t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto { ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.GroundCentre, Length = 8f, Width = 3f, Height = 2f });
+        t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.HullParamsDto { MaxSpeedMps = 12f, TurnRateDeg = 20f, AccelMps2 = 2f, DraughtM = 1.45f });
+        db.Register(t);
+        repo.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+        repo.SetSingleton(new GlobalTime { TotalTime = 0 });
+        var e = repo.CreateEntity();
+        repo.AddComponent(e, new SimTransform { Position = new Vector3(from, 0f), Rotation = Quaternion.Identity });
+        repo.AddComponent(e, new SimVelocity());
+        repo.AddComponent(e, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Surface });
+        repo.AddComponent(e, new NavigationIntent { Mode = NavigationMode.DirectPoint, FinalDestination = new Vector3(to, 0f), IntentId = 7 });
+        repo.AddComponent(e, new NavigationStatus());
+        repo.AddComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)9127 });
+        repo.SetAuthority<SimTransform>(e, true);
+        new Fdp.Toolkit.Motion.NavalMotionSystem().Execute(repo, 1f / 30f);
+        return ((Fdp.ModuleHost.Abstractions.ISimulationView)repo).GetManagedComponentRO<Fdp.Toolkit.Motion.AirPath>(e);
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-5095</c> / <c>CE-5096</c> — the steep store on land-mini: the ridge's 30° flanks are the vehicles' band, so the road over the PASS (and the narrow
+    /// pass) gets a crossing link and a truck drives it ALONG THE ROAD; off the road no vehicle stands on a flank; a man walks both.
+    /// 🔴 Red-proofs: the store not written; the crossing rule ignoring the steep band.
+    /// </summary>
+    [Fact]
+    public async System.Threading.Tasks.Task CE5095_TheRidge_IsCrossedByTrucksOnlyByItsRoads()
+    {
+        var (w, _, nav) = await Imported();
+        const uint Man = (uint)NavLayerMask.Infantry, Truck = (uint)NavLayerMask.Vehicle;
+        float rx = (float)(SparseLandMiniSynth.RidgeX + SparseLandMiniSynth.Half);   // the ridge's line, local
+        var steep = w.Outer!.Steep!;
+        int At1(float v) => (int)MathF.Floor((v - steep.Origin.X) / steep.CellSize);
+        Assert.InRange(steep[At1(rx + 100), At1(5500)], 25, 35);   // a flank (30°)
+
+        // the failing case: a truck from 6300 to 5800 goes through the pass, along the road
+        Vector3 east = At(w, 6300, 4000), top = At(w, 5800, 4000);
+        var path = new NavWaypoint[512];
+        foreach (uint mask in new[] { Truck, Man })
+        {
+            Assert.True(nav.PathExists(east, top, mask), $"through the pass ({mask})");
+            Assert.InRange(nav.PathCost(east, top, mask), 495f, 560f);
+            int n = nav.PlanPath(east, top, path, mask);
+            Assert.All(path.Take(n), p => Assert.InRange(p.Position.Y, 3985f, 4015f));
+        }
+        Vector3 flank = At(w, 5830, 4100);
+        Assert.False(nav.IsWalkable(flank, Truck), "no vehicle on the flank off the road");
+        Assert.True(nav.IsWalkable(flank, Man));
+
+        // the narrow pass: a link on its road, a truck through it
+        float y = (float)(SparseLandMiniSynth.NotchY + SparseLandMiniSynth.Half);
+        Vector3 w2 = At(w, rx - 500, y), e2 = At(w, rx + 500, y);
+        Assert.Contains(CrossingLinks.For(w, w.Outer!.Roads!, w.Outer.Bridges), c => c.Path.Any(p => MathF.Abs(p.Y - y) < 1f && MathF.Abs(p.X - rx) < 300f));
+        foreach (uint mask in new[] { Truck, Man }) Assert.True(nav.PathExists(w2, e2, mask), $"the narrow pass ({mask})");
+        Assert.InRange(nav.PathCost(w2, e2, Truck), 990f, 1080f);
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-5095</c> (§17 B4 ⑤'s gate) — the 12 m cliff: with the outer heights sampled at 10 m the store marks its cells over 46° and the outer mesh cuts them
+    /// (the 20 m posts alone show 31°, which the committed set's 20 m source also does: the vehicles' band, a man walks it).
+    /// 🔴 Red-proofs: the source read at the posts' resolution; the cut ignoring the store.
+    /// </summary>
+    [Fact]
+    public async System.Threading.Tasks.Task CE5095_TheCliff_IsMarkedAndCut_WhenTheSourceSeesIt()
+    {
+        using var env = new Env();
+        string set = Path.Combine(env.Root, "set");
+        Assert.Empty(SparseLandMiniSynth.Write(set, TextWriter.Null, outerSourceCellM: 10));
+        string folder = await env.Importer().ImportAsync(set, "land-mini", false, null, default);
+        Assert.True(File.Exists(Path.Combine(folder, "land-mini.outer.steep")));
+        Assert.Contains("land-mini.outer.steep", File.ReadAllText(Path.Combine(folder, "land-mini.world.geojson")));
+        var w = Env.Load(folder, "land-mini");
+        var steep = w.Outer!.Steep!;
+        // the cliff runs along y = CliffY, tapering over 200 m at both ends
+        int row = (int)MathF.Floor(((float)(SparseLandMiniSynth.CliffY + SparseLandMiniSynth.Half) - 5f - steep.Origin.Y) / steep.CellSize);
+        int cells = 0;
+        for (float x = (float)(SparseLandMiniSynth.CliffMinX + SparseLandMiniSynth.Half) + 220f; x < SparseLandMiniSynth.CliffMaxX + SparseLandMiniSynth.Half - 220; x += 20f, cells++)
+        {
+            int c = (int)MathF.Floor((x - steep.Origin.X) / steep.CellSize);
+            Assert.True(steep[c, row] > TerrainSteepGrid.InfantryCutDegrees, $"the cliff at x {x}: {steep[c, row]}°");
+            Assert.True(TerrainWorldMesh.OuterCellCut(w, c, row), "cut");
+        }
+        Assert.True(cells > 60);
     }
 
     /// <summary>

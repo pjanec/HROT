@@ -1253,6 +1253,27 @@ void UHrotDpsWorld::OnVehicleLook(const FHrotDpsSample& S)
 		E.RopeAnchors.Reset();
 		for (uint32 I = 0; I < D.RopeAnchors._length; ++I) E.RopeAnchors.Add(FVector3d(D.RopeAnchors._buffer[I].X, D.RopeAnchors._buffer[I].Y, D.RopeAnchors._buffer[I].Z));
 	}
+	{   // CE-11136 (DD-048): the display smoke - on / colour / since; a new Since or colour while on continues the trail from where it is
+		if (D.DisplaySmokeOn != E.bDisplaySmoke || D.DisplaySmokeRgba != E.SmokeRgba)
+		{
+			Count(D.DisplaySmokeOn ? TEXT("display smoke on") : TEXT("display smoke off"));
+			UE_LOG(LogHrotDpsWorld, Display, TEXT("vehicle %d (%s): display smoke %s #%08X since %.2f"), D.EntityId, *E.Name, D.DisplaySmokeOn ? TEXT("on") : TEXT("off"), D.DisplaySmokeRgba, D.DisplaySmokeSince);
+		}
+		if (!D.DisplaySmokeOn) E.bSmokeHasLast = false;
+		E.bDisplaySmoke = D.DisplaySmokeOn; E.SmokeRgba = D.DisplaySmokeRgba; E.SmokeSince = D.DisplaySmokeSince;
+	}
+	{   // CE-11137 (DD-049): an air-dropped vehicle's descent and rig
+		const uint8 K = uint8(D.DescentKind), Ph = uint8(D.DescentPhase);
+		if (K != E.CargoKind || Ph != E.CargoPhase || D.CargoRigged != E.bCargoRigged)
+		{
+			Count(K == SimNetGateway_Protocol_DdsPlayer_DescentKindCargoDrop ? TEXT("cargo drop phase") : TEXT("cargo drop over"));
+			UE_LOG(LogHrotDpsWorld, Display, TEXT("vehicle %d (%s): descent kind %d phase %d start %.2f open %.1f s, rigged %d, failed %d, touched down %d"), D.EntityId, *E.Name,
+				int32(K), int32(Ph), D.DescentPhaseStart, D.CanopyOpenSeconds, int32(D.CargoRigged), int32(D.CargoFailedCanopies), int32(D.CargoTouchedDown));
+		}
+		E.CargoKind = K; E.CargoPhase = Ph; E.CargoOpenSeconds = D.CanopyOpenSeconds; E.CargoFailed = FMath::Min<uint8>(D.CargoFailedCanopies, 3);
+		E.bCargoRigged = D.CargoRigged; E.bCargoTouchedDown = D.CargoTouchedDown;
+		if (K != 0) E.DescentPhaseStart = D.DescentPhaseStart;   // a vehicle has no PersonState: this is its only writer
+	}
 	{   // U-49 (DD-046 ①): the key of its layout's BuildingPanels; TickLayouts draws it under the actor
 		const FString L = UTF8_TO_TCHAR(D.Layout);
 		if (L != E.Layout) { E.Layout = L; E.LayoutBuilt = -1; if (!L.IsEmpty()) UE_LOG(LogHrotDpsWorld, Display, TEXT("vehicle %d (%s): layout %s"), D.EntityId, *E.Name, *L); }
@@ -2469,6 +2490,7 @@ void UHrotDpsWorld::TickDescent(double Real)
 				}
 			continue;
 		}
+		if (E.CargoKind != 0 || E.PlatformComp.IsValid()) TickCargo(E, A, Now);   // CE-11137
 		// a helicopter's ropes: straight down from each anchor to the surface under it, at most RopeLength; the spare coiled at the foot
 		if (!E.bRopesOut && E.RopeComps.IsEmpty()) continue;
 		FHrotDpsPose VP = PoseAt(E, Real);
@@ -2499,6 +2521,115 @@ void UHrotDpsWorld::TickDescent(double Real)
 			Rope->SetWorldScale3D(FVector(1, 1, FMath::Max(0.01, Top.Z - FootZ)));
 			if (Coil && Spare > 0.2) { Coil->SetVisibility(true); Coil->SetWorldLocationAndRotation(TopU - FVector(0, 0, (Top.Z - FootZ) * 100.0), FQuat::Identity); }
 		}
+	}
+}
+
+void UHrotDpsWorld::TickCargo(FEnt& E, AActor* A, double Now)
+{
+	// CE-11137 (DD-049, the guide's "Cargo drop"): in the actor's frame (cm; x forward, z up); the deck = the bottom of the vehicle's own box.
+	// The round canopy (hrot_parachutes.py) is 10 m across, its lines meeting at its origin and its skirt 6.5 m up its axis: scaled 2x across
+	// (HROT's ~10 m radius) and along an axis tilted out from ONE confluence 5 m over the deck to a skirt 20 m over it, 11.6 m out - so its own
+	// lines are the guide's eight lines per canopy and only the four slings are drawn apart
+	const bool bDrop = E.CargoKind == SimNetGateway_Protocol_DdsPlayer_DescentKindCargoDrop;
+	const uint8 Ph = E.CargoPhase;
+	if (!E.CargoBox.IsValid) E.CargoBox = A->CalculateComponentsBoundingBoxInLocalSpace(true, false);
+	const FBox& B = E.CargoBox;
+	if (!B.IsValid) return;
+	const double Deck = B.Min.Z;
+	// the platform: under it while dropping, or landed and still lashed (HROT's rule); 1 m longer, 0.6 m wider than the vehicle, its top the deck
+	const bool bPlatform = bDrop || (E.bCargoTouchedDown && E.bCargoRigged);
+	if (bPlatform || E.PlatformComp.IsValid())
+		if (UStaticMeshComponent* C = DescentPart(A, E.PlatformComp, TEXT("SM_HrotCargoPlatform"), false))
+		{
+			C->SetVisibility(bPlatform);
+			C->SetRelativeLocationAndRotation(FVector(B.GetCenter().X, B.GetCenter().Y, Deck), FRotator::ZeroRotator);
+			C->SetRelativeScale3D(FVector((B.GetSize().X + 100.0) / 100.0, (B.GetSize().Y + 60.0) / 100.0, 1.0));
+		}
+	// opening: the men's formula with CanopyOpenSeconds (none out at Exit); collapse runs in LANDED (a man's in Landing)
+	double Opening = -1, Collapse = 0;
+	if (bDrop && Ph != SimNetGateway_Protocol_DdsPlayer_DescentPhaseExit)
+		Opening = Ph == SimNetGateway_Protocol_DdsPlayer_DescentPhaseDeploying ? FMath::Clamp((Now - E.DescentPhaseStart) / FMath::Max(0.2, double(E.CargoOpenSeconds)), 0.05, 1.0) : 1.0;
+	if (bDrop && Ph == SimNetGateway_Protocol_DdsPlayer_DescentPhaseLanded) Collapse = FMath::Clamp((Now - E.DescentPhaseStart) / 1.2, 0.0, 1.0);
+	const bool bUp = Opening >= 0 && Collapse < 0.5, bFallen = bDrop && Collapse >= 0.5;
+	const FVector Conf(B.GetCenter().X, B.GetCenter().Y, Deck + 500.0);
+	for (int32 I = 0; I < 3; ++I)
+	{
+		const double Az = FMath::DegreesToRadians(120.0 * I);   // one ahead, 120 degrees apart
+		const FVector Axis(1160.0 * FMath::Cos(Az), 1160.0 * FMath::Sin(Az), 1500.0);
+		if (bUp || E.CargoCanopyComps[I].IsValid())
+			if (UStaticMeshComponent* C = DescentPart(A, E.CargoCanopyComps[I], TEXT("SM_HrotCanopy_Round"), false))
+			{
+				C->SetVisibility(bUp);
+				if (bUp)
+				{
+					const bool bFailed = I >= 3 - E.CargoFailed;   // the LAST CargoFailedCanopies stay streamers
+					const double K = bFailed ? 0.06 : FMath::Max(Opening, 0.05);
+					C->SetRelativeLocationAndRotation(Conf, FRotationMatrix::MakeFromZ(Axis).Rotator());
+					C->SetRelativeScale3D(FVector(2.0 * K, 2.0 * K, Axis.Size() / 650.0 * FMath::Max(0.05, 1.0 - 2.0 * Collapse)));
+				}
+			}
+		if (bFallen || E.CargoFallenComps[I].IsValid())   // flat behind the platform, side by side; the lines go
+			if (UStaticMeshComponent* C = DescentPart(A, E.CargoFallenComps[I], TEXT("SM_HrotCanopy_RoundFallen"), false))
+			{
+				C->SetVisibility(bFallen);
+				C->SetRelativeLocationAndRotation(FVector(B.Min.X - 50.0, B.GetCenter().Y + 1100.0 * (I - 1), Deck - 35.0), FRotator::ZeroRotator);
+				C->SetRelativeScale3D(FVector(2.0, 2.0, 1.0));
+			}
+	}
+	// four slings from the confluence to the platform's corners (the rope mesh runs 1 m DOWN its -z: aimed and stretched)
+	for (int32 I = 0; I < 4; ++I)
+	{
+		const bool bSling = bDrop && Collapse < 0.5;
+		if (!bSling && !E.SlingComps[I].IsValid()) continue;
+		if (UStaticMeshComponent* C = DescentPart(A, E.SlingComps[I], TEXT("SM_HrotRope"), false))
+		{
+			C->SetVisibility(bSling);
+			if (!bSling) continue;
+			const FVector Corner((I & 1) ? B.Max.X + 50.0 : B.Min.X - 50.0, (I & 2) ? B.Max.Y + 30.0 : B.Min.Y - 30.0, Deck);
+			const FVector D = Corner - Conf;
+			C->SetRelativeLocationAndRotation(Conf, FRotationMatrix::MakeFromZ(-D).Rotator());
+			C->SetRelativeScale3D(FVector(1.0, 1.0, D.Size() / 100.0));
+		}
+	}
+}
+
+void UHrotDpsWorld::TickDisplaySmoke(double Real)
+{
+	// CE-11136 (DD-048): a world-space trail of puffs from the kit's nozzle (the shot renderer's, as a missile's), one every 1.5 m of the path (from 3 m across), in
+	// the received colour, to ~22 m (HROT's map: 0.5 m to ~11 m half width) over 45 s. A replay seek (a new TimelineEpoch)
+	// takes the trail away: one sample cannot rebuild the path flown before it (our note's §3; the guide: "start it fresh")
+	UHrotShotRenderer* SR = nullptr;
+	const int64 NowEpoch = TimelineEpochNow();
+	for (TPair<int32, FEnt>& It : Ents)
+	{
+		FEnt& E = It.Value;
+		const int32 Tag = It.Key | (1 << 30);
+		if (E.SmokeEpoch != NowEpoch)
+		{
+			if (!SR) SR = UHrotShotRenderer::Get(GetWorld());
+			if (SR && E.SmokeEpoch != 0) SR->RemovePuffs(Tag);
+			E.SmokeEpoch = NowEpoch; E.bSmokeHasLast = false;
+		}
+		if (!E.bDisplaySmoke) continue;
+		AHrotVehicle* V = Cast<AHrotVehicle>(E.Actor.Get());
+		if (!V) continue;
+		if (!SR) SR = UHrotShotRenderer::Get(GetWorld());
+		if (!SR) return;
+		FVector P;
+		if (V->Kit && !V->Kit->SmokeNozzle.IsNearlyZero() && V->Hull) P = V->Hull->GetComponentTransform().TransformPosition(V->Kit->SmokeNozzle);
+		else { const FBox Bx = V->CalculateComponentsBoundingBoxInLocalSpace(true, false); P = V->GetActorTransform().TransformPosition(FVector(Bx.Min.X, 0, Bx.GetCenter().Z)); }
+		const uint32 C = E.SmokeRgba;
+		const FLinearColor Col = FLinearColor::FromSRGBColor(FColor(uint8(C >> 24), uint8(C >> 16), uint8(C >> 8)));
+		const float Alpha = (C & 0xFF) ? float(C & 0xFF) / 255.f : 1.f;
+		auto Puff = [&](const FVector& At) { SR->AddPuffTinted(At, 300.f, 2200.f, 45.f, Col, 15.f, 0.85f * Alpha, 0.05f, -1e9f, FVector::ZeroVector, 1.f, 0.f, Tag); };
+		if (!E.bSmokeHasLast) { Puff(P); E.SmokeLastU = P; E.bSmokeHasLast = true; continue; }
+		const FVector D = P - E.SmokeLastU;
+		const double Len = D.Size();
+		if (Len > 50000.0) { E.SmokeLastU = P; continue; }   // a jump (a teleport, a respawn): no 500 m streak
+		const double Space = 150.0;   // live 2026-12-25: 3 m between 1 m puffs drew a string of beads
+		const int32 N = FMath::Min(int32(Len / Space), 64);
+		for (int32 K = 1; K <= N; ++K) Puff(E.SmokeLastU + D * (K * Space / Len));
+		if (N > 0) E.SmokeLastU += D * (N * Space / Len);
 	}
 }
 
@@ -3572,6 +3703,7 @@ void UHrotDpsWorld::Tick(float)
 	if (PartsChangedAt >= 0.0 && R - PartsChangedAt > 0.5) TickParts(R);   // U-30 live: once the parts stop arriving
 	TickLayouts();   // U-49
 	TickDescent(R);  // U-49
+	TickDisplaySmoke(R);   // CE-11136
 	if (FelledTrees) { CSV_SCOPED_TIMING_STAT(HrotDps, Trees); FelledTrees->Tick(GetWorld(), OriginCm, SimNow(), [this](const FVector& U) { return GroundChangeCmAt(U); }); }   // CE-11110
 	if (Weather.Num() && R >= NextWeatherAt) { NextWeatherAt = R + 1.0; ApplyWeather(); }   // U-19d: the camera moves between regions
 	{   // U-19c: a burst whose rounds stopped is faded out (after the same delay as its start)
@@ -3784,7 +3916,7 @@ void UHrotDpsWorld::DefaultLife()
 		const TPair<int64, const TCHAR*> Ten[] = {
 			{ 133, TEXT("DA_Tank_Leopard2") }, { 134, TEXT("DA_Tank_T62") }, { 135, TEXT("DA_IFV_Jaguar") },
 			{ 136, TEXT("DA_SAM_PatriotLauncher") }, { 137, TEXT("DA_SAM_PatriotTruck") }, { 138, TEXT("DA_Truck_TrmRadar") },
-			{ 415, TEXT("DA_Air_CH47") }, { 416, TEXT("DA_Air_MH6") }, { 417, TEXT("DA_Air_RAH66") }, { 418, TEXT("DA_Air_Cessna172") } };
+			{ 415, TEXT("DA_Air_CH47") }, { 416, TEXT("DA_Air_MH6") }, { 417, TEXT("DA_Air_RAH66") }, { 418, TEXT("DA_Air_Cessna172") }, { 419, TEXT("DA_Air_MB339") } };   // 419: the MB-339 PAN (acro lane, CE-11136)
 		for (const TPair<int64, const TCHAR*>& T : Ten) if (!KitsByType.Contains(T.Key)) KitsByType.Add(T.Key, Kit(T.Value));
 	}
 	if (!KitsByDomain.Contains(TEXT("Air"))) KitsByDomain.Add(TEXT("Air"), Kit(TEXT("DA_Air_F16D")));   // any other aircraft (U-50: the F-16D)

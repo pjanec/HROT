@@ -1557,3 +1557,32 @@ to an entity whose class chain is `AirPlatform`, **resolve it to `AirPlatformMov
 
 ⛔ **Not built.** ⚠ **Blast radius is 124 rows across 60 scenarios**, so it needs the naval + air scenario suites as its gate, and `TheOfferedBehavioursFitTheEntityTests`'s
 golden re-read (⛔ never regenerated blind).
+
+## ⭐⭐ CE-14020 RE-MEASURED — **the blast radius is ONE row, and the premise needs checking** *(aero, `2026-12-25`)*
+
+### 1. The number I had been treating as the risk
+
+📐 I recorded the blast radius as *"124 `MoveToLocation` rows across 60 scenarios"* and let it hold the row back. ⭐ **Measured properly** — every `do` row's
+`who` resolved to its entity's TKB type:
+
+```
+MoveToLocation do-rows        119 total
+   ground / ship              118
+   AIRCRAFT                     1     ← nv-carrier-heli-land  (Helo, TKB 404)
+```
+
+🔒 **One aircraft row in the whole corpus, and it is aero's own.** ⇒ ⛔ the "124 rows" figure counted every use of the behaviour, **not the uses the fix would
+change** — a classic over-count, and it had been deterring the work.
+
+### 2. ⚠⚠ And it puts the ROW'S PREMISE in question
+
+🔒 **`nv-carrier-heli-land` gives a helicopter `MoveToLocation` and PASSES** — it lands on the carrier. ⇒ ⛔ *"an aircraft given a ground move flies into the
+sea"* is **not what happens every time**, and the row is worded as if it were.
+
+| ⭐ what to establish before building | |
+|---|---|
+| **when does it actually fail?** | ⚠ the original report was a ground-move behaviour given **by name**; this passing case is the same shape ⇒ the difference is something else (the target's height? the aircraft being parked vs airborne?) |
+| **does the fix change the passing case?** | ⭐ resolving to `AirPlatformMove` would reroute **exactly this one row** — ⇒ **its scenario is the whole gate**, which is a cheap gate, not a frightening one |
+
+⇒ ⭐ **CE-14020 is much smaller than it looked, and less certain.** ⛔ Neither is a reason to build it blind: the next step is to find a case where it DOES fail,
+since the one case in the corpus works.

@@ -115,6 +115,15 @@ namespace Fdp.Toolkit.Terrain
             {
                 if (version < 2) throw new ArgumentException("Terrain world hrot.outer needs hrot.schemaVersion 2 (a sparse terrain).", nameof(geojson));
                 outer = new OuterGround(ReadStoreNamed(outerMeta["heightGrid"], "hrot.outer.heightGrid", assets, geojson));
+                if (outerMeta["steep"] is JsonNode steepNode)   // ⭐ CE-5095 (B4 ⑤) — hrot.outer.steep = "<file>.steep"
+                {
+                    string file = (string?)steepNode ?? throw new ArgumentException("Terrain world hrot.outer.steep must be a file name.", nameof(geojson));
+                    using var store = assets.OpenFile?.Invoke(file)
+                        ?? throw new ArgumentException($"Terrain world hrot.outer.steep: '{file}' was not found beside the world file.", nameof(geojson));
+                    outer.AttachSteep(TerrainSteepGrid.ReadStore(store, file));
+                }
+                if (outerMeta["seaLevel"] is JsonNode seaNode)   // ⭐ CE-5098 (B7 ①) — the sea round the insets: hrot.outer.seaLevel = metres
+                    outer.AttachSea(ReadFloat(seaNode, "hrot.outer.seaLevel"));
             }
             TerrainInset[]? insets = null;
             if (meta?["insets"] is JsonNode insetsNode)

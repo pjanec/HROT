@@ -742,9 +742,32 @@ public sealed class DetailsWindow
             for (int i = 0; i < lb.Count; i++)
                 _fieldRects.Add(new DetailsFieldRect("button: " + lb[i].Label, lb[i].Min.X, lb[i].Min.Y, lb[i].Max.X, lb[i].Max.Y));
         }
-        var tr = Hrot.Editor.AiShared.Shell.OrdersTab.ThenRects;
-        for (int i = 0; i < tr.Count; i++)
-            _fieldRects.Add(new DetailsFieldRect("then: " + tr[i].Preset, tr[i].Min.X, tr[i].Min.Y, tr[i].Max.X, tr[i].Max.Y));
+        // ⛔⛔ CE-18034 — the Orders tab's rects live in STATICS, and a static outlives the tab that filled it: measured, the
+        //   SCENARIO form published its own 13 fields PLUS a stale `task: Location` and `then: when done`. ⚠ That is the same
+        //   shadowing CE-18032 fixed, re-made with new statics. ⇒ publish them ONLY while the Orders view is the chosen one,
+        //   and CLEAR them otherwise, so no other form can inherit them.
+        bool ordersShown = choice.View?.Id is { } vid && vid.Contains("orders", System.StringComparison.OrdinalIgnoreCase);
+        if (ordersShown)
+        {
+            var pf = Hrot.Presentation.Behavior.BehaviorParamsForm.LastFieldRects;
+            for (int i = 0; i < pf.Count; i++)
+                _fieldRects.Add(new DetailsFieldRect("task: " + pf[i].Label, pf[i].Min.X, pf[i].Min.Y, pf[i].Max.X, pf[i].Max.Y));
+            var tr = Hrot.Editor.AiShared.Shell.OrdersTab.ThenRects;
+            for (int i = 0; i < tr.Count; i++)
+                _fieldRects.Add(new DetailsFieldRect("then: " + tr[i].Preset, tr[i].Min.X, tr[i].Min.Y, tr[i].Max.X, tr[i].Max.Y));
+            // ⭐ CE-18035 — Apply / Revert, with enabled-ness and the refusal in the label, so a walk can press Apply or say why not.
+            var br = Hrot.Editor.AiShared.Shell.OrdersTab.ButtonRects;
+            for (int i = 0; i < br.Count; i++)
+                _fieldRects.Add(new DetailsFieldRect(
+                    "button: " + br[i].Label + (br[i].Enabled ? "" : " (disabled" + (br[i].Refusal is { } r ? ": " + r : "") + ")"),
+                    br[i].Min.X, br[i].Min.Y, br[i].Max.X, br[i].Max.Y));
+        }
+        else
+        {
+            Hrot.Editor.AiShared.Shell.OrdersTab.ThenRects.Clear();
+            Hrot.Editor.AiShared.Shell.OrdersTab.ButtonRects.Clear();
+            Hrot.Presentation.Behavior.BehaviorParamsForm.ClearLastFieldRects();
+        }
         return _fieldRects.Count > 0 ? _fieldRects.ToArray() : null;
     }
 

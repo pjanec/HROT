@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-23 (revision 3 — the second review resolved; user: "yes, write revision 3, accepted both your leans")
+updated: 2026-12-25 (§8.5 ⑫ CE-3875: an embark onto a vessel in the water that has no seat for him is refused, no swim) · 2026-12-23 (revision 3 — the second review resolved; user: "yes, write revision 3, accepted both your leans")
 build-state: PER TASK (§5) — S-0 ✅ DONE (2026-12-23, verdict §4 ①: COPY-ON-WRITE at the mesh level; the tile cache rejected); S-1 ✅ BUILT (2026-12-24, CE-3824 — §1a); S-2 ✅ BUILT (2026-12-24, CE-3826 — §1a); S-3 ✅ BUILT (2026-12-24, CE-3829 — §1a, §4 ①); S-6 ✅ BUILT (2026-12-24, CE-3831 — §1a); S-5 (open sea) READY (§8, third review §9 resolved)
 current-answer: §1 (REVISION 3) + §1a (S-1 / S-2 / S-3 / S-6 as built), §3, §5 — §6 / §7 the two reviews and how each finding is resolved
 stale-below: § HISTORY at the end (revisions 1 and 2 — superseded by the reviews)
@@ -436,6 +436,24 @@ graph TD
 |---|---|
 | rails | ① a start 1 km out gets a marched leg to an entry point 10 m inside a band that REACHES the goal, then the band plan; an island's band that does not reach it is passed. ② both outside ⇒ one leg, bent round land. ③ a man on a DECK over open sea is never sent overboard. ④ a leg crossing a moored group detours round the merged cluster and never flips side while blocked; the leg to the corner is clear. ⑤ a man on the far side of the ship he boards swims round it, never through. ⑥ a boat faster than 0.7 m/s fails the embark with a reason; a slower one is met at the intercept. ⑦ a 300 m ship passing a moored ship keeps its pad and turning offset. ⑤ 0 B per steady tick with 20 swimmers and 5 vessels. ⑥ `stepped-hash.py --threads 1,4,8` equal |
 | scenario `nv-man-overboard` (§5) | F: back aboard by the ladder of a ship under way, and a second man from 1 km out reaches the shore · R: never through a hull · R: no back-and-forth at the band (his position never reverses more than 5 m within 10 s) |
+
+### 8.5 As built *(CE-3866, `2026-12-25`)* — where the build went further than §8.2 said, or differently
+
+| rule | as built | ⛔ §8.2 said (superseded where it differs) |
+|---|---|---|
+| ① ② ③ the legs | `PathfindingSolverSystem.SolveOpenSea` / `TrySolveBetweenBands`: only for a PERSON whose move MAY SWIM and is not on a deck; `MarchToBand` (10 m steps, 10 m inner margin, a band that does not reach the goal is passed); the water legs by `WaterRoute.Plan` on `TerrainWaterGrid` (draught 0), else straight; marked Water by `WaterLegs` | *"the leg bends round by that land's band plan"* — `WaterRoute` routes round land itself (⑩) |
+| ⑤ the detour | `OpenWaterSteer.Heading<TWater>(in Mover, next, VesselBoxes, ref OpenWaterDetour, in TWater)` (`Navigation/OpenWaterSteer.cs`); a reached corner is 0.25 m, set out 0.5 m + turn radius | — |
+| ⑤ the walker's state | ⭐ no component: the swimmer's side is read from his own velocity each step (already turned off the line ⇒ that side), so nothing new is recorded or replicated. A ship keeps its own `OpenWaterDetour` | *"kept in `OpenWaterDetour` (the caller's own entity)"* for the swimmer |
+| ⑥ the boarded hull | a goal inside the padded box is tested against the hull grown by his own half-width (bare if the goal is inside that too) | *"CLIPPED AT THE GOAL"* |
+| ⑥ a goal ABOARD | `Mover.Goal`: a vessel whose bare hull holds the move's goal is not steered round (rail `CE3866_AGoalAboard_*`) | — |
+| ⑦ the intercept | `Embarkation.TryInterceptAim` / `TryIntercept`; `EmbarkNodes` fails at once on a faster vessel and does not count a walk that closes the gap | — |
+| ⑧ the boxes | `VesselBoxes.Fill` from `CarKinematicsSystem`'s serial pre-pass (`CarKinematicsSystem.Vessels`): every vehicle whose centre lies over water; dimensions by `VehicleCover.DimensionsOf` | *"read by … `NavalMotionSystem`"* — ⏳ terrain OS-R8 wires the ship side ⚠ CORRECTED `2026-12-25` (CE-5117, terrain): the filter was `IsVehicle` (ground only), so no boat or ship was in the table; Naval-domain bodies are now included |
+| ⑪ open water | a swimmer: `TerrainWater.Contains`; a ship passes its own `IOpenWater` | — |
+| ⑫ **a vessel that cannot take him** *(CE-3875, fixing CE-5114, `2026-12-25`)* | ⭐ R3 ② opens the water for an embark onto a vessel in the water ONLY when the boarding can end aboard: `EmbarkNodes.Embark`, before the first walk, REFUSES (Failure + a warning, no walk) a vessel in the water (`BoardingWaterMask` ≠ 0) with no seat for his role (`Embarkation.FreeSeat` < 0) and no deck for him (`DeckNodes.Applies`, tested first) — he holds where he stands. 📌 `os-carrier-loads`: a marine on the quay swam to the abeam point of the crew-seats-only CVN-65, the executor refused (no seat), and he was left in the sea. On land nothing changes (walked to; the executor refuses there). Rail `EmbarkNodesTests.CE3875_*` | R3 ② *"an embark onto a vessel in the water"* — read as ANY such vessel. ⚠ Still open, with CE-5112: a vessel WITH a seat but a deck too high to climb from the water (no ramp / ladder / gangway) still opens the swim — the boarding opening of an open-sea ship is CE-5112's decision |
+
+⭐ **CE-3871** — a man on the BED beside a craft is traced LOW too (`CarKinematicsSystem.LowProbeM` 0.4 m): the hull below its deck is under the knee line, and `nv-board-and-stand` had a boarder walk into the bow through it once the bed rose 2 cm.
+
+Rails: `OpenWaterSteerTests` (6, red-proved: no cluster, hull skipped, `IsOpen` ignored, no sweep), `PathfindingSolverSystemTests.CE3866_*` (2, red-proved: no open-sea branch, no march, no between-bands). Scenario `nv-man-overboard`.
 
 ## 9. Third independent review `2026-12-23` (§8 S-5 + §4 ① the carve) — ✅ resolved in place
 

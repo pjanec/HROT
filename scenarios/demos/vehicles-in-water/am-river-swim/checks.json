@@ -1,0 +1,45 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - docs/designs/naval/DESIGN_Vehicles_In_Water.md section 10 (CE-3857). R-3130: realism rows strict.",
+ "runFor": 200,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) the AAV7 reaches the ford's east bank (547, 895) within 15 m before 190 s",
+   "on": "near",
+   "who": "AAV7",
+   "point": [
+    547.0,
+    895.0
+   ],
+   "within": 15,
+   "before": 190
+  },
+  {
+   "name": "(F2) it swims - in the water 10 s on end",
+   "on": "land",
+   "who": "AAV7",
+   "is": "water",
+   "for": 10
+  },
+  {
+   "name": "(R1) it never drives the deep bed once moving (z < -1.3 after its first 2 s; put in on the bed, afloat it rides at the level - 1.1)",
+   "never": {
+    "on": "field",
+    "who": "AAV7",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -1.3
+   },
+   "after": 2
+  },
+  {
+   "name": "(R2) it is never stuck in the water 120 s on end",
+   "never": {
+    "on": "land",
+    "who": "AAV7",
+    "is": "water",
+    "for": 120
+   }
+  }
+ ]
+}

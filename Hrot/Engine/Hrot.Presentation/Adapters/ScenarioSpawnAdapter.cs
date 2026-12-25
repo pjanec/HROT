@@ -662,6 +662,9 @@ namespace Hrot.UI.Common.Adapters
                         InitialComponents = new System.Collections.Generic.List<object> { routePlan },
                     };
 
+                    // ⭐ CE-6632 (found walking tutorial T20) — a drawn ROUTE is named at birth like every other drawn graphic (CE-6600: "Route 1").
+                    //   📐 Born nameless it read "#1003" in every list — the Checkpoint's Approach, a vehicle's Follow route, the ORBAT tree.
+                    NameNew(ref cmd);
                     Request(cmd);
                 },
                 onRemove: () => { _globalGizmoManager!.Unregister(routeId); _activeSequenceId = null; },

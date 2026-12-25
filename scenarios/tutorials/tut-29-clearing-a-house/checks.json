@@ -1,0 +1,14 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md §3 — tutorial T29 Clearing a house (CE-13197; PLAN_Tutorials §2e R19), built in the editor UI only (docs/presentation/tutorials/TUTORIAL_T29_Clearing_A_House.md). Model: bc-house-clear (the squad there has 6 men; here the picker's Infantry Squad, 9). runFor 400: the model's last insurgent (closet E) goes down at ~268 s.",
+  "runFor": 400,
+  "golden": { "every": 10 },
+  "expect": [
+    { "name": "the squad runs ClearBuilding", "on": "task", "who": "Blue Squad", "is": "ClearBuilding", "before": 10 },
+    { "name": "the squad takes a foothold in the hallway (44, 105)", "on": "near", "who": "*Infantry Squad 1 ", "point": [44, 105], "within": 2.5 },
+    { "name": "a man reaches closet E (53, 102) — reached only through D", "on": "near", "who": "*Infantry Squad 1 ", "point": [53, 102], "within": 1.5 },
+    { "name": "both insurgents are down (health under 30 %)", "on": "field", "who": "*Insurgent", "path": "Health.Current", "op": "<", "value": 30, "quantifier": "all", "atEnd": true },
+    { "name": "no round hits a civilian", "never": { "on": "shot", "hit": "*Civilian" } },
+    { "name": "no civilian is ever hurt", "never": { "on": "health", "who": "*Civilian", "below": 1 } },
+    { "name": "realism: no Blue round hits a Blue man", "never": { "on": "shot", "by": "*Infantry Squad 1 ", "hit": "*Infantry Squad 1 " } }
+  ]
+}
