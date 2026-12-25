@@ -42,7 +42,25 @@ related-designs:
 ⭐⭐ **These are the realism rows to copy** (R-3130): an arc the gun respects, a hull its own rounds do not hit, walls nobody walks through,
 a kill zone nobody loiters in. ⇒ the answer key should assert the same KINDS of thing, not just "it arrived".
 
-## 3 · Takes — ⏳ to be walked
+## 3 · Takes — ⭐ **walked `2026-12-25`, UI only** *(the platform; the two-target engagement next)*
+
+| # | ✓ | what the person does | measured |
+|---|---|---|---|
+| 16.1 | ✅ | **New scenario** on **`coast`** | the default 2-D view already covers the water here — ⛔ unlike `airfield` |
+| 16.2 | ✅ | **Place the gunboat** — *Add Entity ▸ Friendly… ▸* **`Swift boat (PCF)`** | at (300, 600) ⭐⭐ **it arrives FULLY CREWED from the TKB**: three riflemen and **two `M2 HMG`** (TKB 600) ⇒ *the tutorial's whole claim — a vessel that fights — is made by the catalogue, not by the author* |
+| 16.3 | ✅ | **Place a target** — *Hostile… ▸* `Speedboat` | at (300, 450), ahead of the bow |
+| 16.4 | ⏳ | give each gun its own target, and watch the arcs | the models' realism rows are the key's shape (§2) |
+| 16.5 | ⏳ | a man walks the deck under way | `gb-deck-walk` |
+
+⭐ **Saved as `tut-16-fighting-aboard`** (7 entities) — `scenarios/tutorials/tut-16-fighting-aboard/`.
+
+### ⚠ A third name trap — and the guard that caught it
+
+📐 Searching `Swift` offered **`Swift boat (PCF)`**, and the harness **refused to place** because `chosenName` did not equal what the take asked for.
+⇒ ⭐⭐ **that guard has now caught three different mistakes** (a Scenario Macro for *Recon*, the wrong Black Hawk variant, this) — ⛔ a walk that trusts the
+picker's top hit will silently build the wrong scenario. ⭐ The names are not guessable: `Swift boat (PCF)` · `C-130H Hercules` (found by `130`, not `Herc`) · `UH-60A Black Hawk (doors off)`.
+
+## 4 · Notes
 
 ⭐ **Do T11 first** — same water, same boat family, and its `Hold` lesson carries over.
 ⭐ **Every walk now starts the same way** (`DESIGN_Simulated_User_Input.md`): pose the camera **3-D → `lookAt` → 2-D** and **assert `rect2D` covers the build area**;
