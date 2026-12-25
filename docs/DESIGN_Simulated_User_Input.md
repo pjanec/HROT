@@ -633,3 +633,25 @@ all — and the walk then reports *"nothing matched in the picker"* / *"the map-
 ⭐⭐ **The habit:** every walk reads `GET /view` first and asserts the build area is inside `rect2D`. ⛔ Never trust a picker's *"nothing matched"*
 until that is true.
 
+## ⭐⭐⭐ NAMING A TYPE — **`GET /tkb/types/{tkbType}` answers it; guessing does not** *(measured `2026-12-25`)*
+
+⛔⛔ **The picker's top hit is routinely the WRONG VARIANT**, and the walk's own guard is what keeps that from silently building the wrong
+scenario. 📌 Caught five times now, each a different shape:
+
+| typed | the picker offered | |
+|---|---|---|
+| `Recon` | a **Scenario Macro** | placing it spawned an 8-entity training course |
+| `UH-60` | **nothing** — a hyphen matches nothing | the name is `UH-60A Black Hawk (doors off)` |
+| `Herc` | **nothing**; `130` finds it | the name is `C-130H Hercules` |
+| `Swift` | `Swift boat (PCF)` | right family, different label |
+| ⭐⭐ `HMMWV` | **`HMMWV (drone jammer)`** | ⛔ a *variant* that silently changes what the scenario teaches |
+
+⭐⭐⭐ **And a name match is NOT enough when a model pins a TKB type.** 📐 Measured: `HMMWV (cabin)` places cleanly and is **tkb 122**, while
+the model's HMMWV is **tkb 102** — the walk would have built a different vehicle with every check passing.
+
+| ⭐ the rule | |
+|---|---|
+| ⭐⭐⭐ **read the model's `TkbIdentity.TkbType`, then ask `GET /tkb/types/{tkbType}` for its NAME** | 📐 `102 → HMMWV (M2, crewed)` · `122 → HMMWV (cabin)` · `143 → AAV7A1 amphibious assault vehicle` |
+| ⭐⭐ **verify `chosenName` before placing** *(the guard that caught all five)* | ⛔ never trust the top hit |
+| ⭐ **and verify the placed entity's TkbType against the model** | ⛔ the name can match while the TYPE differs |
+
