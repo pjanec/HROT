@@ -762,6 +762,52 @@ namespace Fdp.Toolkit.Tests.Motion
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-5088</c> (Open-Sea Navigation OS-R8) — two deep hulls ordered through each other: each rounds the other by the ONE open-water detour (the
+        /// swimmers', with the vessel table filled once per tick as the kinematics pre-pass does), their centres never closer than a beam, both arrive; and a steady
+        /// frame with a detour on allocates nothing. 🔴 Red-proofs: ships left out of <c>VesselBoxes.Fill</c>, or the detour not asked ⇒ they sail through each other.
+        /// </summary>
+        [Fact]
+        public void CE5088_TwoShipsOrderedThroughEachOther_GiveWay_AndBothArrive()
+        {
+            OpenSeaWorld();
+            _w.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            var vessels = new VesselBoxes();
+            var system = new NavalMotionSystem { Vessels = vessels };
+            var water = TerrainWater.Of(_w.GetSingletonManaged<TerrainWorld>());
+            Entity Ship(float x, float toX, float yaw)
+            {
+                var e = Boat(new Vector3(x, -1500f, 0f));
+                _w.SetComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)DeepType });
+                _w.GetComponentRW<SimTransform>(e).Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw);
+                _w.AddComponent(e, new Fdp.Toolkit.Physics.Components.PhysicsCollider());
+                _w.SetComponent(e, new NavigationIntent { Mode = NavigationMode.PathToPoint, FinalDestination = new Vector3(toX, -1500f, 0f), IntentId = 21 });
+                return e;
+            }
+            var a = Ship(-1200f, 1200f, 0f);
+            var b = Ship(1200f, -1200f, MathF.PI);
+            bool Arrived(Entity e) => _w.GetComponentRO<NavigationStatus>(e).Result == NavigationResult.Arrived;
+            void Step() { vessels.Fill(_w, water); Tick(system); }
+            float closest = float.MaxValue; long allocated = -1;
+            for (int i = 0; i < 30 * 600 && !(Arrived(a) && Arrived(b)); i++)
+            {
+                Step();
+                var pa = _w.GetComponentRO<SimTransform>(a).Position; var pb = _w.GetComponentRO<SimTransform>(b).Position;
+                float d = Vector2.Distance(new Vector2(pa.X, pa.Y), new Vector2(pb.X, pb.Y));
+                closest = MathF.Min(closest, d);
+                if (allocated < 0 && d < 500f)
+                {
+                    long before = GC.GetAllocatedBytesForCurrentThread();
+                    system.Execute(_w, Dt);
+                    allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+                }
+            }
+            Assert.Equal(2, vessels.Count);
+            Assert.True(closest >= 20f, $"they came within {closest:0.0} m (beam 20)");
+            Assert.True(Arrived(a) && Arrived(b), "both reach their points");
+            Assert.Equal(0L, allocated);
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-5107</c> (aero's CE-14031) — a deep hull ordered OUTSIDE the open-water grid gets no route (it holds, as before) and a WARNING says so: the goal,
         /// that it is outside, and the grid's extent — ONCE for the order, not every tick. 🔴 Red-proof: <c>Refused</c> returning the empty path without the warning.
         /// </summary>
