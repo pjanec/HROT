@@ -164,13 +164,13 @@ public sealed class WaterBedImportTests : IDisposable
         return worst;
     }
 
-    /// <summary>⭐ <c>CE-5105</c> (§3c B-3) — a stream's banks are drivable: never steeper than 1 : 3, whatever its bed wants; its kind reaches the world file.
+    /// <summary>⭐ <c>CE-5105</c> (§3c B-3) — a stream's banks are drivable: never steeper than its bank (1 : 5, CE-5108), whatever its bed wants; its kind reaches the world file.
     /// 🔴 Red-proof: <c>WaterBed.BankOf</c> returning 1 ⇒ a 1 : 1 step ⇒ red.</summary>
     [Fact]
     public async Task CE5105_AStreamsBanks_AreNeverSteeperThanOneInThree()
     {
         float worst = await SteepestBank("stream");
-        Assert.True(worst <= 1f / 3f + 0.02f, $"the steepest step of a brook's bank: {worst:0.00} m per m");
+        Assert.True(worst <= WaterBed.StreamBank + 0.02f, $"the steepest step of a brook's bank: {worst:0.00} m per m");
         var (w, _) = await Import(Area("stream", -2.5, -40, 2.5, 40));
         Assert.Equal(WaterBed.Stream, w.Surfaces.Single(s => s.Type == TerrainSurfaceType.Water).WaterKind);
         Assert.InRange(TerrainWater.Of(w).DepthAt(w, new Vector2(100, 100)), 0.2f, 0.5f);
