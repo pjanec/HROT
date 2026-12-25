@@ -10,6 +10,12 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
+🔨 **IN PROGRESS `2026-12-24`** — [HANDOFF T15](HANDOFF_Coordinator_To_Ui_Tutorial_T15_The_Sortie.md) CE-13186: models green (`af-hq-sortie` 13/13, `af-divert` 3/3); walked in the UI (runways, the A-10 on the pad under the HQ, platoon, battery, spotter, the truck that closes runway 1); the spotter needed *Brain ▸ ROE Hold fire / Stay on task* (his SOP returned fire and revealed him); a plane on the B-end pad never departs → [NOTE → aero](NOTE_Ui_To_Aero_Plane_On_The_Far_Pad_Never_Departs.md), walk parks on the A-end pad. Key `tut-15-the-sortie` (7 rows) running.
+
+⏳ **QUEUE, in order** (user `2026-12-24`: *"hrot added new handoff, add it to your plan, work autonomously overnight"*):
+1. T15 (above) → 2. re-run M1 (CE-6595) · T9 (CE-13017) · T12 (CE-6603) →
+3. [HANDOFF tutorial batch 3](HANDOFF_Coordinator_To_Ui_Tutorials_Batch_3.md) (dispatched `4f6d9ba477`, merged `d7a8b9162a`), in order: R10 T20 The checkpoint (CE-13188) · R11 T21 Triggers and objectives (CE-13189) · R12 T22 The crowd (CE-13190) · R13 T23 Indirect fire (CE-13191) · R14 T24 Night, smoke and weather (CE-13192) · R15 T25 The wounded (CE-13193) — each: models checked green first, walked in the UI only, gaps fixed (R-4436), key passing; a red model is a NOTE to its lane and the take ⏸.
+
 ✅ **DONE `2026-12-24`** — [HANDOFF T5](HANDOFF_Coordinator_To_Ui_Tutorial_T5_Vehicle_Duel.md) CE-13185: key `tut-5-vehicle-duel` 4/4; no editor gap; CE-2232 measured live → [NOTE → behaviors](NOTE_Ui_To_Behaviors_T5_Exposure_Cycle_Live.md). Idle otherwise — waiting for a handoff.
 
 ✅ **DONE `2026-12-24`** — [HANDOFF T19](HANDOFF_Coordinator_To_Ui_Tutorial_T19_The_Carrier.md) CE-13183: key `tut-19-the-carrier` 9/9; gaps CE-6629 (a ship born on the sea bed, an aircraft under her deck — `37e238ae8`, `4a58128ff`) and CE-6630 (a helicopter's home, her deck in the list — `c70a7c90f`) FIXED; the helo's landing ⏸ → [NOTE → aero](NOTE_Ui_To_Aero_Helo_Recovery_Underway_Never_Lands.md); [NOTE → backend + aero](NOTE_Ui_To_Backend_Aero_Birth_On_Water_And_Decks.md). Idle otherwise — waiting for a handoff.

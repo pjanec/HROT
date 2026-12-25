@@ -345,8 +345,8 @@ namespace Fdp.Toolkit.Navigation.Systems
         /// <summary>⭐ CE-3824 — the step along a leg (m) at which <see cref="WaterLegs"/> looks for water.</summary>
         public const float WaterSampleM = 1f;
 
-        /// <summary>⭐ CE-3848 — how far over the still level (m) a leg may run and still be IN the water (a swimmer's path rides the surface); a deck or a bridge is higher.</summary>
-        public const float WaterLegClearanceM = 0.5f;
+        /// <summary>⭐ CE-3848 — how far over the still level (m) a leg may run and still be IN the water (a swimmer's path rides the surface, a bed leg's chord a little above it); a deck or a bridge is higher.</summary>
+        public const float WaterLegClearanceM = 1.0f;   // ⭐ CE-3850 — 1.0 (was 0.5): a bed leg's navmesh chord rides up to ~0.6 m over the level; a bridge's deck is higher
 
         /// <summary>
         /// ⭐⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R4, §9 T5) — THE WATER MARK: per waypoint, the surface of the leg from it to the next —
@@ -370,6 +370,8 @@ namespace Fdp.Toolkit.Navigation.Systems
                     //   drifted off the deck at its foot took the mark as a ford order and drove into the river beside it)
                     float z = positions[i].Z + (positions[i + 1].Z - positions[i].Z) * ((float)k / n);
                     float level = Fdp.Toolkit.Terrain.TerrainWater.LevelOf(terrain, body);
+                    // ⚠ CE-3850 — a leg's height between its vertices is the navmesh's chord, not the ground (📐 vf-truck-ford-ordered: a ford's bed leg ran 0.6 m over the level-0
+                    //   water); ⛔ tried "near the bed" too (1.5 m): a deck's end over the shallow bank read as wet and a truck crowded off it was let into the river (vf-convoy)
                     if (float.IsFinite(level) && z > level + WaterLegClearanceM) continue;
                     (marks ??= new byte[positions.Length])[i] = (byte)SurfaceType.Water;
                     break;

@@ -361,3 +361,119 @@ moment — `ContextPoint1` appears **exactly once in the file**, no repoint, no 
 ~350 m move her deck spots fall past the edge ⇒ no spot ⇒ no claim ⇒ ui's "asks again forever".
 ⛔⛔ **NOT PROVED. It is a code reading, and five accounts on this row were wrong today, each feeling this solid. NO CODE until a rail red-proves it** — the rail,
 the fix and the gate are all named in §64.
+
+## `2026-12-24` (late) — ⚠ CE-14032: the repoint is real, red-proved, and does NOT fix the row
+
+✅ The rail passes: anchored where she WAS after a 350 m sail her declared spots are out of reach (0); re-pointed at her current threshold she offers them — the
+anchor is the only difference. `Choose` now re-points via `EqsChildSensor.Refresh`, the sibling node's own pattern.
+🔴 **The scenario did not move**: the identical table comes back (DX1 no claim, F1/F2 red). ⇒ **a real defect fixed, NOT ui's.** The code is kept (red-proved in
+isolation, adopts an existing pattern) but **does not close the row**.
+⭐ **Next, and no new hypothesis first**: ① is `Choose` entered at all (brain trace)? ② does the repoint fire? ③ **does the sensor ever ANSWER
+(`EqsCognitiveBuffer.IsReady`)?** ⚠ ③ has never been checked and would present exactly as ui described — *"it asks again forever."*
+
+## `2026-12-24` (late) — ⛔⛔ CE-14032: TWO INSTRUMENTS DISAGREE; §61 and §62 are in doubt
+
+In the same scenario at t 200 the harness probe *"it HAS a running behaviour"* **PASSES** while the API says **`hasBrain: false, No BehaviorState`** and
+`CoverClaim` is **null**. The helo's position (1249.3, 885.6, 137.3) matches ui's walk exactly, so the run is faithful — **the readings disagree.**
+⚠ **§61** (the jet/helo brain split) rested entirely on that probe shape; if an `on:field` `!=` row passes vacuously against a MISSING component, the jet's PASS is
+vacuous too, and **§62** (two different defects) was built on §61. ⚠ But the two helos gave DIFFERENT verdicts on the same row, so it is not uniformly vacuous.
+⭐ **Next, before any further conclusion**: ① read `ScenarioVerification` for the ABSENT-component semantics ② re-read §61/§62 ③ check whether `/brain` and the
+harness read the same world.
+⛔ **Until ①, nothing in §61/§62 may be quoted — and ui already holds §62's "two defects".**
+
+## `2026-12-24` (close) — the repoint's REGRESSION GATE, and where the lane stands
+
+⭐ The CE-14032 repoint touches SHARED behaviour code (`ReturnToBaseBehavior`), so the carrier suite was re-run after it:
+`nv-carrier-jet-round-trip` **PASS** · `nv-carrier-plane-recovers-underway` **PASS** (plus 195/195 land rails and 12/12 claim rails earlier in the day).
+
+### What this session shipped
+| | |
+|---|---|
+| ✅ **CE-14011** wind over the deck | built, red-proved, both launch scenarios green |
+| ✅ **CE-14019** a terrain re-import deleted the committed `preview.jpg` | diagnosed (mechanism + correlation) and fixed; importer suite 123/123 |
+| ✅ **CE-14030** "a regression I introduced" | resolved — it was never mine (another lane's open-water grid edge) |
+| ⭐ **CE-14020** | inventory done, **two fixes killed before building** (one inert, one would have reverted a golden-backed decision) |
+| ⭐ **CE-14032** | ui's defect reproduced by machine, separated from aero's, narrowed to "runs `ReturnToBase`, never claims"; one real sub-defect (the never-re-pointed sensor) found, red-proved and fixed — ⛔ **and it does not close the row** |
+| ✅ notes answered | **tutorial** (their red is unjudgeable until the terrain is warm) · **ui** (three notes, including two corrections of my own claims) |
+
+### 🔒 The one standing instruction for whoever picks this up
+⭐⭐⭐ **Where the harness and the HTTP API disagree, believe the HARNESS** (§67). Its comparison semantics are read and sound, it proves its run ran, and on this
+row it agreed with a human watching the product while the API did not. ⛔ Every wrong turn I took today that cost more than one run came from trusting a
+hand-rolled probe over it.
+
+## `2026-12-24` (late) — ⭐⭐ CE-14032: the LOOP found — `Choose` destroys its sensor before it can answer
+
+⭐ `DX1` was `atEnd` only, so **DX5** now asks at ANY moment: **in 420 s it never holds a claim once.** With `ReturnToBase` running throughout, the failure is
+inside `Choose`, and the code says what it is: `Ensure` creates the child ⇒ a **10 s** grace ⇒ **`Destroy` runs whether or not it answered** ⇒ no spot ⇒ clock
+reset ⇒ next tick recreates it. **An answer slower than 10 s is destroyed before it readies, for ever** — ui's words exactly.
+⭐⭐ **It explains the repoint's null result**: the sensor is recreated each cycle, so its anchor is always current and a repoint can have no effect. That is a
+prediction confirmed by a measurement already taken.
+⚠ Still a code reading — the child is brain-local (`networkId 0`), so the API cannot read it. Cheap proof: a rail driving the loop, or `AskSeconds` raised in a
+**scratch** build. ⛔ **Do not fix by raising `AskSeconds`** — that hides a slow sensor; keep it alive until it answers.
+
+## `2026-12-24` (late) — ⛔ CE-14032: §68 falsified by its own experiment; (a) the sensor never answers
+
+⭐ The scratch test §68 prescribed (AskSeconds **10 → 300**, never committed, reverted) still gives **DX5 FAIL — it never claims**. With a 300 s grace inside a
+420 s run `Choose` cannot reach its `Destroy` for 300 s ⇒ **the destroy-before-answer timing is NOT the cause.**
+⭐ **Left, and narrower: (a) the parking sensor NEVER ANSWERS** (`Choose` waits on an `IsReady` that never comes — ui's "no free spot" in a stronger form) ·
+(b) it answers and every spot is rejected · (c) `Choose` is not the stuck node.
+⚠⚠ **And a caution on my own rail**: it calls `Generate` DIRECTLY, so it proves the TEMPLATE answers for a moved deck, **not that the live pipeline ever solves a
+brain-local child sensor for an aircraft** — exactly what (a) doubts.
+⭐⭐ **Eight accounts falsified; the last three each died within ONE run of being named.** Nothing has been built on any of them.
+
+## `2026-12-24` (late) — ✅ CE-14032: the CONTROL — the pipeline works ashore, the defect is DECK-specific
+
+⭐ `ReturnToBaseTests` **12/12**, and **`af-heli-park` PASSES**: two helicopters land on free spots at a LAND airfield (t 67–68 s) through the identical
+`Choose` ⇒ `EqsChildSensor` ⇒ `FindParkingSpots` path.
+⇒ ⛔ **"the sensor never answers" is dead** — the brain-local child sensor pipeline works. ⚠ Nor is it the template: my rail drives `Generate` and both filter
+passes against a moved deck and gets her spots.
+⇒ 🔒 **Same behaviour, same node, same template — a DECK fails where a FIELD succeeds.** Exactly three differences remain: the runway is FRAMED, the ship MOVES,
+the spots are `DeckSpots` not generated pads.
+⭐ **Next (no ninth hypothesis): run `af-heli-park` and the deck scenario with the SAME probes and diff the tables.**
+⚠⚠ **The lesson: `af-heli-park` existed the whole time.** T-1 says find and run a feature's own rails FIRST; it would have given this control before the first
+hypothesis, instead of after eight.
+
+## `2026-12-25` — ⭐⭐⭐ CE-14032: THE SPLIT — moored she lands, under way she does not
+
+⭐ `nv-carrier-heli-return-she-is-MOORED` (same plan-authored return, her plan emptied): **F1 back aboard ✅ · F2 put down ✅ · DX6 she did not move ✅.**
+⇒ ① **the difference is HER MOTION** — framed and `DeckSpots` are both present here and it lands fine, so of the three differences only her motion survives.
+⇒ ② ⛔⛔ **the CLAIM was never the point**: `DX5` fails in the SUCCESS case too ⇒ a claim is **not required to land**. *"It never claims"*, chased for six
+sections, was **a red herring I introduced**.
+⚠ This revives §57 (her motion), which §63 dismissed because the helo *follows* her — true, but **following her is not landing on her**.
+⭐ **Next, one variable wide**: vary her SPEED (she sails at 4 m/s). A threshold is a mechanism's fingerprint.
+⭐⭐ **The first clean split of the whole chase came from REMOVING a variable, not adding an account.**
+
+## `2026-12-25` — ⭐⭐ CE-14032: the SWEEP — no threshold, the fault is BINARY
+
+Moored (0 m/s) it lands; at **1, 2 and 4 m/s** it never does, and `DX7` confirms she really moved each time.
+⇒ 🔒 **"she moves AT ALL", not "she moves too fast"** — at 1 m/s, slower than the helicopter's own `LandingMps` of 2.5, it still never lands.
+⭐⭐ **That rules out the entire *"the deck slides out from under the descent"* family**, which is exactly what I was about to reach for. A binary fault looks
+like a velocity-gated branch, a value captured while she was still (⚠ not the sensor anchor — already built and shown to change nothing), or **a test comparing a
+point in HER frame with one in the WORLD frame** — equal at her origin, divergent the moment she moves. ⛔ None named as the cause.
+⭐ **Next: move her and put her BACK** before the helicopter commits. Lands ⇒ the fault is her displacement from a captured pose; still fails ⇒ it is the act of
+having moved.
+
+## `2026-12-25` — ⚠ CE-14032: the next experiment is designed but I could not author it; asked of ui
+
+⛔ Two attempts, both invalid: a non-hex `taskId` (VOID, 0 steps), then a copied `Then` trigger that still did not sequence the third task — she moves out and
+never returns, which is just the §71 case again. 🔒 **The blocker is mine: I cannot hand-author a mission plan.**
+⭐ **Asked of ui**, who authored `tut-19` through the editor — a minute in the Orders tab. It settles: **lands ⇒ her DISPLACEMENT from a captured pose · still
+fails ⇒ the ACT of having moved.**
+✅ **Standing findings unaffected**: moored she lands · no threshold (1/2/4 m/s all fail) ⇒ binary · **a claim is NOT required to land** · the pipeline works ashore.
+
+## `2026-12-25` — ✅ CE-14031 closed by terrain · 🐞 CE-14033 filed from ui's T15 walk
+
+✅ **CE-14031 CLOSED by terrain (`CE-5107`)**: a refused open-water route now writes ONE `WARN` per order naming the hull, the goal, the grid's extent and the
+reason, with a red-proved rail. The rule is unchanged — only the silence is fixed, which is what aero asked for.
+🐞 **CE-14033 filed** from ui's NOTE (found walking T15): **a plane parked on a runway's B-end pad never departs.** Their A/B moved only the `SimTransform`:
+west pad ⇒ lifts off; east pad, where the snap puts it ⇒ never moves, `LocomotionChannel.Status = Failure` at once and nothing logged.
+⚠ **Not simply "the far end"** — `AParkedPlane_TaxisAndTakesOff` already covers pad 1 and passes ⇒ the difference is ui's authored geometry.
+⭐ **First step: a rail with ui's exact numbers.** Reproduces ⇒ a fast loop; does not ⇒ it is the authored `TerrainFeature` pad, not the end.
+
+## `2026-12-25` — ⭐ CE-14033: ui's geometry is NOT the cause; it is the AUTHORED runway
+
+⭐ `CE14033_APlaneOnTheBEndPad_Departs` places a plane at **ui's exact snapped offset** (12.5 m in from the B end, 67.5 m off the centreline, facing back down
+the strip) on a constructed 2 km runway ⇒ **it taxis and lifts off**. The 3 existing `AParkedPlane_TaxisAndTakesOff` cases stay green.
+⇒ ⛔ **end, offset and heading are all ruled out** ⇒ 🔒 **the difference is ui's AUTHORED runway** (Terrain toolbar, pads = `TerrainFeature` Kind 17).
+⭐ **Next**: compare the authored strip's own fields against a constructed one — `TakeOffRunAvailable`, `PadRun`, `SpotsPerPad`, the A/B order the clicks set.
+⚠ Also noted: `Depart`'s `Refuse` never runs, so **nothing is logged** — a small defect of its own.

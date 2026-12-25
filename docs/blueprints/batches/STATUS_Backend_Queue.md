@@ -255,3 +255,23 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - ✅ CE-3851 (load time measured: ~85 % drone's water cut — slivers overlap ×40; our riverbed +12.6 s; note to drone), CE-3852 (`vf-tank-brook-car-round` built; a water cell's depth at its deepest corner), CE-3853 (zones' outer Ford links wired to `WaterCrossing`, R-3134; one-line cross-lane edit + note), CE-3855 filed (coast road embankment 39° — terrain).
 - ⚠ CE-3854: terrain's 1 : 3 brook banks bake 19.8–21° > the vehicles' 20° ⇒ the brook erodes shut; 1 : 5 passes but holds less water — notes to terrain (lean measure 1 : 4). Backend does not raise the 20° limit.
 - 🔧 NEXT: CE-3850 (corner rounding at a bridge foot + slowing for the turn) → amphibians A-1…A-4.
+
+### `2026-12-24 22:xx` CE-3850 fixed
+- ✅ **CE-3850 FIXED** (`2e2befeee3`): close path vertices at a bridge foot merged into one corner, the arc laid on the approach side so a truck is lined up before the deck, and a look-ahead turn speed (`TurnAheadSpeed`, √(a_lat·r)) — trucks slow for a sharp turn. `vf-convoy-takes-bridge` PASS (3 trucks across); the three vf-* + swim / bridge / ua-* scenarios PASS; reds red at base (CE-6615, `uc-convoy-hit` ×5). Water-leg allowance level + 1.0 m.
+- ⏳ waiting on terrain's brook-bank change to re-run `vf-tank-brook-car-round`.
+- 🔧 NEXT: amphibians A-1 → A-4 (`am-river-swim`, `am-ship-to-beach`).
+
+### `2026-12-25 00:xx` amphibians A-1 + A-2
+- ✅ **A-1** (CE-3856): AAV7A1 (TKB 143), `LocomotionClass.Amphibious`, `Locomotions.HasTracks` replaces "is tracked" where it meant tracks (planning, woods cap, sound, contacts / breach, mobility, control schemes); a path across a 2.5 m river for the AAV7, refused to a tank. ✅ **A-2** (CE-3857): afloat at waterline − 1.1 m, ≤ 3.6 m/s, continuous to driving on the bed.
+- ⚠ **CE-3858**: the AAV7 never starts a move in the editor (even on dry land), silently ⇒ `am-river-swim` red — being found; the refusal path will log why.
+- 🔧 NEXT: CE-3858 → am-river-swim → A-3 (zones' WaterRoute, in backend) → A-4 (am-ship-to-beach); notes to unreal-ig / ui for an AAV7 kit (it borrows the Bradley's).
+
+### `2026-12-25` zones merged; its handoff taken (user: "pls merge zones, take the handoff - add it to you plan and work on that autonomously overnight")
+- ✅ merged `zones` (`b1dec56f5a`); coast's input conflict resolved by regenerating from the merged `CoastSynth` (banked ford + 47 brook reaches).
+- ⭐ TAKEN: `NOTE_Terrain_To_Backend_D3_Fords_Capability.md` (zones) — **Z-1** men WADE the outer mesh's Ford links (vehicles already open them, CE-3853); **Z-2** the acceptance on `sparse-land-mini` (ford 0.6 m at local ≈ (2 800, 6 000)): with the bridge blown a truck that fords 0.8 m crosses, a man wades it, a vehicle limited to 0.5 m does not (`sp-replan-bridge-blown` gains the rows); **Z-3** B1 ③ = **S-5**: the open-sea swimmers on zones' `WaterRoute` (now in backend) + the ONE `OpenWaterSteer` / `VesselBoxes` that terrain's open-sea ships call (Swimmers §8, OS-R8).
+- PLAN (worker, in order): CE-3858 (the AAV7 never moves) → am-river-swim → A-3 → A-4 (am-ship-to-beach) → **Z-1 → Z-2 → Z-3 (S-5 + OpenWaterSteer, `nv-man-overboard`)** → re-run `vf-tank-brook-car-round` when terrain's bank change lands.
+
+### `2026-12-25 01:xx` CE-3858 fixed; am-river-swim PASSES; fresh worker
+- ✅ **CE-3858** (`9659e6c384`, `4cd99bcefd`): the AAV7 had no brain (no `Gen.Behavior`) → now `BasicVehicleSop`; an order to a brainless body is REFUSED loudly (answer + one warning per entity, naming the TKB type); its rise from the bed to the float line is no longer a wall. **`am-river-swim` PASSES** (east bank at 111 s). Notes: unreal-ig (CE-3860, an AAV7 kit), ui (CE-3859, its map kit / icon).
+- ⚠ my zones-merge regeneration of coast (`b1dec56f5a`) ran without SUMO's `netconvert` and dropped `roads/roads.net.xml` + `.gitattributes` from the manifest — restored by `1cda72f619`. ⛔ **Never regenerate coast's input set on a machine without `netconvert`**; resolve a coast conflict by hand-merging the two files instead.
+- 🔧 NEXT (fresh worker; the first one's context was full): **Z-1 → Z-2 → Z-3 (S-5 + OpenWaterSteer, nv-man-overboard) → A-3 → A-4 (am-ship-to-beach)** — A-3 after S-5, as the design orders. Next free id CE-3861.

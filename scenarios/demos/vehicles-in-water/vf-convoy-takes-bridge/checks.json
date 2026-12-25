@@ -16,7 +16,7 @@
    "before": 240
   },
   {
-   "name": "(R1) no truck is ever down in the river - below 0.3 m anywhere over its x band 466-545 (the bank is 1.2, the water's level 0, the bridge deck ~1); a ford wants an order",
+   "name": "(R1) no truck is ever down in the river - below the water's level (z < -0.1; the level is 0, the bed below it, the bank and the deck above) anywhere over its x band 466-545; a ford wants an order",
    "never": {
     "on": "field",
     "who": "*Blue Truck",
@@ -32,7 +32,7 @@
      {
       "path": "SimTransform.Position.2",
       "op": "<",
-      "value": 0.3
+      "value": -0.1
      }
     ]
    }

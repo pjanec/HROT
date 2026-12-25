@@ -447,7 +447,7 @@ namespace Fdp.Toolkit.Terrain
             float x0 = min.X + (ix * cell), y0 = min.Y + (iy * cell);
             float x1 = MathF.Min(x0 + cell, max.X), y1 = MathF.Min(y0 + cell, max.Y);
             if (excl.Excluded(new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f))) return;
-            if (excl.WaterCoversCell(x0, y0, x1, y1)) return;   // ⭐ CE-3851 — wholly under a water POLYGON: no ground, and no clipping needed to say so (merge: CE-5098's Drowns was the same rule)
+            if (excl.WaterCoversCell(x0, y0, x1, y1)) return;   // ⭐ CE-3851 — wholly under water: no ground, and no clipping needed to say so
 
             var p00 = new Vector3(x0, y0, world.GroundHeightAt(x0, y0)); var p10 = new Vector3(x1, y0, world.GroundHeightAt(x1, y0));
             var p11 = new Vector3(x1, y1, world.GroundHeightAt(x1, y1)); var p01 = new Vector3(x0, y1, world.GroundHeightAt(x0, y1));
@@ -733,8 +733,9 @@ namespace Fdp.Toolkit.Terrain
                     if (x1 > _volumes[i].Min.X && x0 < _volumes[i].Max.X && y1 > _volumes[i].Min.Y && y0 < _volumes[i].Max.Y) return true;
                 // ⭐ CE-6614 / CE-3851 — water CLIPS only where a shoreline crosses the cell; wholly wet cells are dropped by WaterCoversCell and wholly dry
                 //   ones are kept untouched, so the fan is subtracted for the few cells on the bank alone.
-                // ⭐ CE-5098 (merge) — the OUTER SEA has no polygon and so no shoreline edges: a cell it reaches is cut below its level (AboveSea).
-                return AWaterEdgeCrosses(x0, y0, x1, y1) || _water.SeaOverlaps(new Vector2(x0, y0), new Vector2(x1, y1), out _);
+                //   ⭐ CE-5098 (backend; merged at the coordinator with CE-3851) — and the OUTER SEA, which has no polygon and so no edge
+                return AWaterEdgeCrosses(x0, y0, x1, y1)
+                    || _water.SeaOverlaps(new Vector2(x0, y0), new Vector2(x1, y1), out _);
             }
 
             /// <summary>
@@ -789,8 +790,9 @@ namespace Fdp.Toolkit.Terrain
                 if (_waterTris.Length > 0)
                 {
                     var box0 = new Vector2(float.MaxValue); var box1 = new Vector2(float.MinValue);
-                    box0 = Vector2.Min(Vector2.Min(new Vector2(a.X, a.Y), new Vector2(b.X, b.Y)), new Vector2(c.X, c.Y));   // ⛔ no new[] per cell (the warm gather allocates nothing)
-                    box1 = Vector2.Max(Vector2.Max(new Vector2(a.X, a.Y), new Vector2(b.X, b.Y)), new Vector2(c.X, c.Y));
+                    box0 = Vector2.Min(box0, new Vector2(a.X, a.Y)); box1 = Vector2.Max(box1, new Vector2(a.X, a.Y));   // ⭐ the warm-load gather: no array per call
+                    box0 = Vector2.Min(box0, new Vector2(b.X, b.Y)); box1 = Vector2.Max(box1, new Vector2(b.X, b.Y));
+                    box0 = Vector2.Min(box0, new Vector2(c.X, c.Y)); box1 = Vector2.Max(box1, new Vector2(c.X, c.Y));
                     var near = _waterNear ??= new List<int>();
                     if (WaterTrianglesNear(box0.X, box0.Y, box1.X, box1.Y, near) > 0)
                     {
@@ -831,8 +833,8 @@ namespace Fdp.Toolkit.Terrain
             private List<Vector3> AboveSea(List<Vector3> piece, ClipPool pool)
             {
                 var min = new Vector2(float.MaxValue); var max = new Vector2(float.MinValue);
-                foreach (var q in piece) { min = Vector2.Min(min, new Vector2(q.X, q.Y)); max = Vector2.Max(max, new Vector2(q.X, q.Y)); }
-                return piece.Count >= 3 && _water.SeaOverlaps(min, max, out float level) ? ClipBy(piece, new Over(level), pool) : piece;
+                for (int i = 0; i < piece.Count; i++) { var q = piece[i]; min = Vector2.Min(min, new Vector2(q.X, q.Y)); max = Vector2.Max(max, new Vector2(q.X, q.Y)); }
+                return piece.Count >= 3 && _water.SeaOverlaps(min, max, out float level) ? ClipBy(piece, new Over(level), pool) : piece;   // pt.Z − level, as its lambda was (pooled)
             }
 
             /// <summary>Appends to <paramref name="into"/> what remains of the convex 3-D polygon <paramref name="p"/> after removing (the counter-clockwise 2-D triangle <paramref name="tri"/> ∩ the band floor ≤ z ≤ ceiling).</summary>

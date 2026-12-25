@@ -71,6 +71,14 @@
    "op": ">",
    "value": 400.0,
    "atEnd": true
+  },
+  {
+   "name": "DX5 does it EVER hold a runway claim, at any moment? (not just atEnd)",
+   "on": "field",
+   "who": "Helo",
+   "path": "CoverClaim.RunwaySince",
+   "op": ">",
+   "value": 0
   }
  ]
 }

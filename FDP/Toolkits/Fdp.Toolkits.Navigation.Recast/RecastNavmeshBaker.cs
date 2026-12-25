@@ -455,16 +455,16 @@ public sealed class RecastNavmeshBaker
                 for (int k = 0; k < sc.Ei.Count; k++) sc.Ii.Add(sc.Ei[k] + vb);
                 extra = anyInfantry = true;
             }
-            // ⭐ CE-3844 (VW-2) — the vehicle layer's own triangles: the tile's, then the band's bed appended — the same arrays when it adds none
-            bool vehExtra = false, anyVehicle = anyTriangles;
+            // ⭐ CE-3844 (VW-2) — the vehicle layer's own triangles: the tile's, then the band's bed appended — the tile's own when it adds none (the thread's buffers, as above)
+            bool vehicleExtra = false, anyVehicle = anyTriangles;
             if (VehicleExtra != null && layers.Contains(NavLayerMask.Vehicle)
                 && TileTriangles(VehicleExtra, ax, az, firstX, firstZ, tilesX, tilesZ, margin, sc.Gv, sc.Gi, sc.Bv, sc.Bi))
             {
-                sc.Vv.Clear(); sc.Vv.AddRange(sc.Tv); sc.Vv.AddRange(sc.Bv);   // merge (acro CE-3844 × terrain's per-thread buffers): the vehicle layer's arrays are the thread's scratch too
+                sc.Vv.Clear(); sc.Vv.AddRange(sc.Tv); sc.Vv.AddRange(sc.Bv);
                 sc.Vi.Clear(); sc.Vi.AddRange(sc.Ti);
                 int vb = sc.Tv.Count / 3;
                 for (int k = 0; k < sc.Bi.Count; k++) sc.Vi.Add(sc.Bi[k] + vb);
-                vehExtra = anyVehicle = true;
+                vehicleExtra = anyVehicle = true;
             }
             Interlocked.Add(ref tGather, System.Diagnostics.Stopwatch.GetTimestamp() - g0);
             if (!anyTriangles && !anyInfantry && !anyVehicle)
@@ -493,10 +493,11 @@ public sealed class RecastNavmeshBaker
             //   volume keeps ONE list for every layer (and so the key it always had); with one, each layer gets its own list, geometry provider and key.
             bool tagged = false;
             foreach (var d in tileVolumes) if (d.Layers != 0) { tagged = true; break; }
-            List<NavDoorways.Volume> VolumesFor(NavLayerMask layer)
+            List<NavDoorways.Volume> VolumesFor(NavLayerMask layer)   // the thread's one list, refilled per layer (a layer's volumes are used up before the next layer's)
             {
                 if (!tagged) return tileVolumes;
-                var only = new List<NavDoorways.Volume>(tileVolumes.Count);
+                var only = sc.LayerVolumes;
+                only.Clear();
                 foreach (var d in tileVolumes) if (d.Marks(layer)) only.Add(d);
                 return only;
             }
@@ -506,7 +507,8 @@ public sealed class RecastNavmeshBaker
                 var layer = layers[li];
                 // ⭐ CE-3824 — this layer's triangles (the infantry layer's carry the second source); none ⇒ no tile for this layer
                 bool infantry = layer == NavLayerMask.Infantry, vehicle = layer == NavLayerMask.Vehicle;
-                var lvList = infantry && extra ? sc.Iv : vehicle && vehExtra ? sc.Vv : sc.Tv; var liList = infantry && extra ? sc.Ii : vehicle && vehExtra ? sc.Vi : sc.Ti;
+                var lvList = infantry && extra ? sc.Iv : vehicle && vehicleExtra ? sc.Vv : sc.Tv;
+                var liList = infantry && extra ? sc.Ii : vehicle && vehicleExtra ? sc.Vi : sc.Ti;
                 ReadOnlySpan<float> lv = CollectionsMarshal.AsSpan(lvList); ReadOnlySpan<int> lidx = CollectionsMarshal.AsSpan(liList);
                 var layerVolumes = VolumesFor(layer);
                 if (lidx.Length == 0)
@@ -737,9 +739,9 @@ public sealed class RecastNavmeshBaker
     /// <summary>One worker thread's buffers for a bake's tiles (gather, clip, the infantry layer's joined copy, the doorway volumes, the key's bytes).</summary>
     private sealed class TileScratch
     {
-        public readonly List<float> Gv = new(), Tv = new(), Ev = new(), Iv = new(), Bv = new(), Vv = new();
+        public readonly List<float> Gv = new(), Tv = new(), Ev = new(), Iv = new(), Bv = new(), Vv = new();   // gather · the tile's · infantry extra / joined · vehicle extra / joined
         public readonly List<int> Gi = new(), Ti = new(), Ei = new(), Ii = new(), Bi = new(), Vi = new();
-        public readonly List<NavDoorways.Volume> Volumes = new();
+        public readonly List<NavDoorways.Volume> Volumes = new(), LayerVolumes = new();
         public byte[] Hash = new byte[64 * 1024];
     }
 

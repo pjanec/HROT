@@ -541,4 +541,6 @@ The carrier, TKB 139: `1.3.225.1.2.1.0` (SISO CVN 65 Enterprise), CE-3818.
 
 Three small boats (`2026-12-24`, CE-13178; [unreal-ig's note](blueprints/batches/NOTE_UnrealIg_To_Backend_Small_Boats.md)): TKB 140 rescue inflatable `1.3.0.101.3.0.0` (SISO Life-Saving Equipment · Generic MOB Boat, a country-less SISO row), 141 CRRC `1.3.225.65.2.0.0` (SISO US Inflatable Boat · Zodiac F470), 142 fast RIB `1.3.225.65.200.0.0` (HROT: subcategory 200 = small fast RIB; SISO has only the 9 m / 11 m NSW RIBs). Classes added: `1.3.*.65`, `1.3.*.101`.
 
+unreal-ig's second batch (`2026-12-24`, CE-13187): TKB 144–156 and 420–425, a HROT subcategory (≥ 200) under the SISO category for each, two new classes (`1.3.*.6` frigate, `1.3.*.50` unmanned surface vehicle), countries 45 (China) and 260 (Ukraine, ⚠ unverified). The table: [the reply note](blueprints/batches/NOTE_Backend_To_UnrealIg_Usvs_Drones_And_Vehicles.md).
+
 The MB-339 PAN (`2026-12-24`, CE-19003; [the air show](designs/air-show/DESIGN_Air_Show.md)): TKB 419 `1.2.106.40.200.0.0` — Italy (106) · Trainer (40) · HROT-local 200; SISO v37 was not at hand to look for its own row.

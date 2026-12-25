@@ -218,11 +218,13 @@ namespace Fdp.Toolkit.Tests.Motion
             public int PathCosts(Vector3 from, ReadOnlySpan<Vector3> to, Span<float> costs, float reach, uint mask, DoorStates? doors) { Calls++; return _real.PathCosts(from, to, costs, reach, mask, doors); }
         }
 
+        /// <summary>The Surface row is the boat's model. ⭐ CE-3856 (DESIGN_Vehicles_In_Water VW-10) — ⛔ SUPERSEDED "Amphibious still fails loudly": an amphibian is a GROUND body now
+        /// (null — CarKinematics moves it, afloat by HullFloat), never the boat's planner.</summary>
         [Fact]
-        public void CE13094_TheSurfaceRow_IsTheBoat_AmphibiousStillFailsLoudly()
+        public void CE13094_TheSurfaceRow_IsTheBoat_AnAmphibianIsGround()
         {
             Assert.IsType<NavalMotionModel>(MotionModelTable.Model(LocomotionClass.Surface));
-            Assert.Throws<NotSupportedException>(() => MotionModelTable.Model(LocomotionClass.Amphibious));
+            Assert.Null(MotionModelTable.Model(LocomotionClass.Amphibious));
         }
 
         /// <summary>⭐ A boat sails to its point: it arrives within the default radius, on the water line (z 2), its heading never turning faster than its rudder.</summary>

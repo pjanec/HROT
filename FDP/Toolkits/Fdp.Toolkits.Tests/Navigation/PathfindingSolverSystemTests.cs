@@ -703,10 +703,13 @@ namespace Fdp.Toolkit.Navigation.Tests
             var river = global::CarKinem.Tests.Systems.VehicleFordingStepTests.River();
             var bed = PathfindingSolverSystem.WaterLegs(river, new[] { new Vector3(0f, 0f, 0f), new Vector3(0f, 25f, -1.7f), new Vector3(0f, 50f, 0f) });
             Assert.True(bed != null && bed[0] == (byte)SurfaceType.Water && bed[1] == (byte)SurfaceType.Water, "the bed's legs are marked");
-            var deck = PathfindingSolverSystem.WaterLegs(river, new[] { new Vector3(0f, 0f, 1.2f), new Vector3(0f, 50f, 1.2f) });
+            var deck = PathfindingSolverSystem.WaterLegs(river, new[] { new Vector3(0f, 0f, 2.0f), new Vector3(0f, 50f, 2.0f) });   // a deck 2 m up (coast's scenario bridge)
             Assert.True(deck == null || deck[0] != (byte)SurfaceType.Water, "the deck's leg is not");
             var swim = PathfindingSolverSystem.WaterLegs(river, new[] { new Vector3(0f, 0f, 0f), new Vector3(0f, 25f, -0.15f) });
             Assert.True(swim != null && swim[0] == (byte)SurfaceType.Water, "a leg ending on the surface is");
+            // ⭐ CE-3850 — a bed leg whose chord rides 0.6 m over the level (the navmesh's height between two bank-toe vertices) is still in the water: near the bed
+            var chord = PathfindingSolverSystem.WaterLegs(river, new[] { new Vector3(0f, 0f, 0f), new Vector3(0f, 14f, 0.45f), new Vector3(0f, 38f, 0.45f), new Vector3(0f, 50f, 0f) });
+            Assert.True(chord != null && chord[1] == (byte)SurfaceType.Water, "a bed leg riding the navmesh's chord is");
         }
 
         /// <summary>

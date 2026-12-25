@@ -138,6 +138,7 @@ def main(JOB):
     kit.set_editor_property("muzzle", unreal.Vector(*JOB.get("muzzle", (0, 0, 0))))
     kit.set_editor_property("engine_deck", unreal.Vector(*JOB.get("engineDeck", (0, 0, 100))))
     kit.set_editor_property("flash_size", float(JOB.get("flashSize", 8)))
+    if "smokeNozzle" in JOB: kit.set_editor_property("smoke_nozzle", unreal.Vector(*JOB["smokeNozzle"]))   # CE-11136: the display smoke's nozzle (hull space, cm)
     kit.set_editor_property("damage_fx_scale", float(JOB.get("damageFxScale", 1)))
     kit.set_editor_property("flash_life", float(JOB.get("flashLife", 0.15)))
     for side in ("wingLeft", "wingRight"):   # wings that beat (the dragon): the shoulder pivots (hull space), the beat
