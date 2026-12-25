@@ -10,7 +10,7 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
-🔨 **IN PROGRESS `2026-12-25`** — batch 4 ([HANDOFF](HANDOFF_Coordinator_To_Ui_Tutorials_Batch_4.md), merged `2f2d775da1`): ✅ R19 T29 Clearing a house (CE-13197) — `tut-29-clearing-a-house` 7/7 (models 4/4); found CE-6641 (a door's starting state cannot be set in the editor — design + build queued after the batch walks). ✅ R20 T30 Shaping the ground (CE-13198) — `tut-30-shaping-the-ground` 7/7 (models 4/4). Next: R21 T31 Fire and movement; then T32 · T33; then CE-6641.
+🔨 **IN PROGRESS `2026-12-25`** — batch 4 ([HANDOFF](HANDOFF_Coordinator_To_Ui_Tutorials_Batch_4.md), merged `2f2d775da1`): ✅ R19 T29 Clearing a house (CE-13197) — `tut-29-clearing-a-house` 7/7 (models 4/4); found CE-6641 (a door's starting state cannot be set in the editor — design + build queued after the batch walks). ✅ R20 T30 Shaping the ground (CE-13198) — `tut-30-shaping-the-ground` 7/7 (models 4/4). ✅ R21 T31 Fire and movement (CE-13199) — `tut-31-fire-and-movement` 6/6 (models 4/4). Next: R22 T32 Blow the bridge; then T33; then CE-6641.
 
 ✅ **BATCH 3 DONE `2026-12-25`** — T20 · T21 · T22 · T23 · T24 (+T24b) · T25 all walked with keys passing. Open from it: CE-6636 (silent recovery refusal), CE-6637 (Bring-in macro is a typed path), CE-6639 (light discipline cannot be authored); two red casualty-care models with behaviors (NOTE). Next: check coordinator for new work; meanwhile CE-6592 P3s.
 
