@@ -24,7 +24,7 @@ but not trying to do any check if that was successful. It should be left to the 
 
 | part | the demo gives | ⛔ outside this work, both lanes |
 |---|---|---|
-| **FPVs** | the boat stops, they are released, their existing behaviour is started with an area | how they fly, find, choose or strike anything: not read, not changed, not tuned, not tested, not judged. ✅ Inside: creating them, the hatch, coming out one by one, gathering above the boat |
+| **FPVs** | the boat stops, they are released, their existing behaviour is started with an area | how they fly, find, choose or strike anything: not read, not changed, not tuned, not tested, not judged. ✅ Inside: creating them, the hatch, coming out one by one, climbing clear of the boat |
 | **missiles** | the boat's existing fire order is given, two rounds | how they fly and what they do to the ship: the same |
 | **ram boat** | the plan drives it to a fixed point at the moored ship's side; there its charge is set off | no pursuit, no aiming: the ship does not move |
 | **the result** | whatever the engine makes of it, watched by a person | no row, probe or test asks whether an attack succeeded |
@@ -36,7 +36,7 @@ but not trying to do any check if that was successful. It should be left to the 
 | time | |
 |---|---|
 | 0:00 | Morning. A patrol ship lies at the quay, two guns and a radar truck beside her. Three small boats with nobody aboard come in |
-| 0:20 | The first, a Magura V5, stops 450 m out. The two leaves of its foredeck hatch lift; four FPVs come out one after another, gather above it in two pairs and are told to start; the hatch shuts |
+| 0:20 | The first, a Magura V5, stops 450 m out. The two leaves of its foredeck hatch lift; four FPVs come out one after another; each pair flies off to its own area as soon as both are clear; the hatch shuts |
 | 1:15 | The second, a blue-grey Magura V7, runs in to 400 m and fires its two missiles |
 | 2:00 | The third runs in at full speed and bursts at the ship's side |
 | 2:15 | The first two turn away |
@@ -49,7 +49,7 @@ but not trying to do any check if that was successful. It should be left to the 
 |---|---|---|---|
 | **CE-19026** | **acro** | the merged code compiled; naval, type-catalogue and scenario-loading tests run | green, or each red known from before |
 | **CE-19027** | **acro** | two new types *(numbers from [unreal-ig's note](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Magura_V7_And_Fpv_Bay.md), `2026-12-25`)*: **Magura V5 drone carrier** (the V5's hull, the bay hatch, four FPVs) · **Magura V7** (7.20 × 2.10 m, 3 400 kg, draught 0.48, two missiles on the raised rails). The ram boat is the existing **Magura V5** (144), charge inside | in the picker, and they sail. ⚠ type numbers 161 and 162 (158–160 are the ferries' on `ship`) |
-| **CE-19028** | **drone** *(user, `2026-12-25`; [handoff](../../blueprints/batches/HANDOFF_Acro_To_Drone_Hatch_Release.md))* | ⭐ the release, §3a: hatch open, one FPV every 2 s, gather, hatch shut, start; two per launch; the order is "done" only then | `usv-hatch-release`, `usv-plans-wait` |
+| **CE-19028** | **drone** *(user, `2026-12-25`; [handoff](../../blueprints/batches/HANDOFF_Acro_To_Drone_Hatch_Release.md))* | ⭐ the release, §3a: hatch open, one FPV every 2 s, both clear ⇒ they get their area and fly off, hatch shut; two per launch; the order is "done" only then | `usv-hatch-release`, `usv-plans-wait` |
 | **CE-19029** | **acro** | orders offered to boats: move, fire at a target, set off the charge (today a MAN's order) | each order is accepted by a boat |
 | **CE-19030** | **acro** | the scene, the three plans of §3b `usv-harbour-attack`; four cameras | it plays from Play, in the editor and on a cluster |
 | **CE-19031** | **unreal-ig** | ✅ **done** (its U-53): the V5 with a two-leaf bay hatch turned by HROT's ONE opening; the V7 with two missiles on its rails | ⏳ needs only the DIS numbers from CE-19027 |
@@ -70,7 +70,7 @@ but not trying to do any check if that was successful. It should be left to the 
 |---|---|---|
 | are the drones carried as entities? | ✅ **no.** The post holds a COUNT (`DroneStock`). On an order it asks for one group and N drones; the count falls at once (`DroneStrikeGroups.Request`, DW-28) | ✅ the same |
 | do they leave one by one? | ⛔ **no.** All N appear in the same moment, side by side, 1.5 m apart, beside the post (a helicopter: 5 m under it) | ⛔ not good enough: new |
-| when do they start? | the group gets its behaviour once ALL its drones exist; after 20 s without, the missing ones return to the count | ✅ kept: this is what lets them gather first. ⚠ the 20 s must count from the LAST drone asked for |
+| when do they start? | the group gets its behaviour once ALL its drones exist; after 20 s without, the missing ones return to the count | ✅ kept: the pair starts together, the moment its last drone is clear. ⚠ the 20 s must count from the LAST drone asked for |
 | does the swarm's behaviour include coming out? | ⛔ no: it begins with drones already in the air | new, and it ends before the swarm's begins |
 | does anything open a door first? | ✅ the paratroop drop: the ramp is asked open, then men leave one after another, 1 s apart (`AirDropBehavior`) | ✅ the pattern to copy |
 | can a crewless boat open its own hatch? | ⛔ an opening is asked for by a MAN aboard or beside it (`VehicleOpeningsSystem`) | a vehicle without seats for people may ask for itself |
@@ -82,8 +82,8 @@ but not trying to do any check if that was successful. It should be left to the 
 | nearly stopped, then the hatch is asked open | under 1 m/s; 3 s to open |
 | fully open ⇒ the first drone is created IN the hatch (+1.25, 0, +0.42), rising, at the boat's speed; the count falls by one | climbs 3 m/s |
 | the next when the last is clear | every 2 s and at least 3 m above |
-| each goes to its own place on a ring above the boat and hovers | 15 m up, 6 m radius |
-| the last is out ⇒ the hatch shuts, the group gets its behaviour: ⛔ **this work ends here** | about 12 s for four |
+| a drone that is out keeps climbing until its pair is complete; ⛔ no gathering, no hovering *(user, `2026-12-25`: "once they fly out they get their assignment and they can fly away")* | a few seconds |
+| the last of the launch is 3 m clear ⇒ the group gets its behaviour and flies off, the hatch shuts: ⛔ **this work ends here** | about 6 s for a pair, plus the hatch |
 | the boat is sunk or moves off halfway ⇒ what is out starts, the rest is lost with it | |
 
 ⭐ Two at a time or a different pause is one number on the type. Four FPVs is unreal-ig's lean for the size of the bay (0.80 × 0.64 × 0.40 m, 7-inch drones). The post, the truck and the helicopter stay as they are; they may take the same release later.
@@ -94,8 +94,7 @@ stateDiagram-v2
   Stopping --> Opening : nearly stopped
   Opening --> Releasing : hatch fully open
   Releasing --> Releasing : every 2 s, the last one clear
-  Releasing --> Gathering : count empty or enough
-  Gathering --> HandedOver : all above the boat
+  Releasing --> HandedOver : the launch's last one is clear
   HandedOver --> [*] : hatch shuts, the engine's own behaviour starts
   Releasing --> HandedOver : boat lost - those out start
 ```
@@ -171,7 +170,7 @@ classDiagram
   class Usv_MaguraV5 { <<existing type 144>> charge in the hold }
   class Usv_MaguraV5_Carrier { <<NEW type 161>> hatch ; stock of four }
   class Usv_MaguraV7 { <<NEW type 162>> two rounds }
-  class DroneHqDto { <<existing, grows>> Release hatch id, pause, gather height ; zero = all at once as today }
+  class DroneHqDto { <<existing, grows>> Release hatch id, how many per launch, pause ; zero = all at once as today }
   class DroneStock { <<existing>> a count, no entities }
   class HatchReleaseState { <<NEW component, unmanaged>> Stage ; Left ; NextAt ; GroupNumber }
   class VehicleOpeningsDto { <<existing>> one Hatch }
@@ -197,9 +196,9 @@ sequenceDiagram
   participant R as V5 explosive
   Note over M,R: both hold, watching another's task
   C->>C: 1 sail, stop
-  C->>W: 2 two out by the hatch, gathered, given area WEST
+  C->>W: 2 two out by the hatch, clear, given area WEST
   Note over W: from here the engine alone
-  C->>E: 3 two out, gathered, given area EAST
+  C->>E: 3 two out, clear, given area EAST
   Note over E: from here the engine alone
   C-->>M: task 3 finished - or 90 s
   C->>C: 4 sail away
@@ -236,7 +235,7 @@ sequenceDiagram
 |---|---|
 | `usv-boats-sail` | F each of the three arrives · R none aground |
 | `usv-plans-wait` | F the missile boat leaves its hold only after the carrier's task 3 · F with the carrier removed, it leaves after its give-up |
-| `usv-hatch-release` | R no drone exists before the hatch is fully open · R never two created within 1.5 s · R none under water, none inside another · F four hover above the boat · F the count is 0 and the hatch shuts · ⛔ the run ends there |
+| `usv-hatch-release` | R no drone exists before the hatch is fully open · R never two created within 1.5 s · R none under water, none inside another · F after each launch its pair HAS its assignment, and the launch order is done only then · F both pairs leave the boat, each towards its own point · F the count is 0 and the hatch shuts · ⛔ the run ends there. ⭐ **The assignment:** the same launch order as in the demo, with two small areas over empty water, 300 m off to the west and to the east; with no enemy on the map the drones just fly there. No new order is needed |
 | `usv-harbour-attack` | F the carrier has stopped before the release · F four drones exist · F the two launches and the charge's order are GIVEN · F the carrier and the missile boat leave, if afloat · ⛔ **no row on any hit, any target or the ship's fate** |
 
 ⚠ This departs from R-4277 (a feature is proven by its scenario) on purpose and only here: the user has put the attacks' results outside the work.

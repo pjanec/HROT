@@ -16,7 +16,7 @@ related-designs:
 *"The drone lane is actually free, so it can take part of this effort."*
 
 ## The goal
-A stopped Magura V5 drone carrier is ordered to launch: its hatch opens, two FPVs are created in the hatch one after the other, climb out and gather above the boat, the hatch shuts, the group gets its existing behaviour. The same order again releases the next two as a second group.
+A stopped Magura V5 drone carrier is ordered to launch: its hatch opens, two FPVs are created in the hatch one after the other, climb clear of the boat, the group gets its existing behaviour at once and flies off, the hatch shuts. No gathering, no hovering. The same order again releases the next two as a second group.
 
 ## ⛔ The fence *(the user's, binding)*
 The work ENDS when the group is handed its existing behaviour. Do not read, change, tune, test or judge how the drones then fly to, find, choose or strike anything, and write no row about hits or targets. If something there looks wrong: leave it, one line in your report.
@@ -25,12 +25,12 @@ The work ENDS when the group is handed its existing behaviour. Do not read, chan
 | # | what | where *(measured)* |
 |---|---|---|
 | 1 | three numbers on `DroneHqDto`: the hatch it releases through (none = today's behaviour, all at once), how many per launch, the pause | `FDP/Toolkits/Fdp.Toolkits/Tkb/Domain/DroneHqDto.cs` |
-| 2 | the release as a stage of the BOAT: stopping, opening, releasing, gathering, handed over. An unmanaged component, written only by its owner | beside `DroneStrikeGroups.cs` |
+| 2 | the release as a stage of the BOAT: stopping, opening, releasing, handed over. An unmanaged component, written only by its owner | beside `DroneStrikeGroups.cs` |
 | 3 | drones asked for one at a time; the group's 20 s wait counts from the LAST one asked for | `DroneStrikeGroups.Launch`, `DroneStrikeGroupSystem.Settle` |
 | 4 | a vehicle with no seat for a person may ask for its OWN opening (today: a man aboard or beside it) | `VehicleOpeningsSystem.ApplyRequests` |
 | 5 | the launch order is **done** when the drones are handed over, not when asked for: other boats' plans wait for it | `DroneLaunchSwarmBehavior.Launch` |
 
-The numbers: hatch at (+1.25, 0, +0.42) in the boat's frame · opens in 3 s · a drone every 2 s, the last one 3 m clear · climbs 3 m/s · gathers 15 m up on a 6 m ring · stock four, two per launch. ⚠ Design values, tune freely.
+The numbers: hatch at (+1.25, 0, +0.42) in the boat's frame · opens in 3 s · a drone every 2 s, the last one 3 m clear · climbs 3 m/s · stock four, two per launch. ⚠ Design values, tune freely.
 **The post, the truck, the helicopter and the ship's boat waves must behave exactly as today** (their existing tests).
 
 ## Who does what
@@ -41,7 +41,8 @@ The numbers: hatch at (+1.25, 0, +0.42) in the boat's frame · opens in 3 s · a
 | **acro, after** | boats' other orders, the plans that wait, the harbour scene |
 
 ## Done when
-- `usv-hatch-release` passes, written FIRST, on **`sparse-sea-tiny`** (user's rule: the smallest map that will do): no drone before the hatch is fully open · never two created within 1.5 s · none under water or inside another · four hover above the boat after two launches · the count is 0 · the hatch shuts. The run ends there.
+- `usv-hatch-release` passes, written FIRST, on **`sparse-sea-tiny`** (user's rule: the smallest map that will do): no drone before the hatch is fully open · never two created within 1.5 s · none under water or inside another · after each launch its pair has its assignment and the order is done only then · both pairs leave the boat, each towards its own point · the count is 0 · the hatch shuts. The run ends there.
+  The assignment is the ordinary launch order with a small area over EMPTY water, 300 m west for the first pair and 300 m east for the second; with no enemy on the map they just fly there. The rows ask only that they set off the right way, not how they fly.
 - Your launch tests, green; each new rail shown to fail when the code is broken.
 - Identical at 1, 4 and 8 threads; one cluster run.
 - §3a updated to what was built; CE-19028 ticked; ids only from your own block; a report naming what you ran.
