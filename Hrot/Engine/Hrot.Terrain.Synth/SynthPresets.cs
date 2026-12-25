@@ -8,7 +8,7 @@ namespace Hrot.Tools.TerrainSynth;
 public static class SynthPresets
 {
     public static bool IsDesigned(string preset) =>
-        preset is CoastSynth.Name or AirfieldSynth.Name or OpenSeaSynth.Name or SparseLandMiniSynth.Name or SparseSeaMiniSynth.Name or SparseSeaTinySynth.Name;
+        preset is CoastSynth.Name or AirfieldSynth.Name or OpenSeaSynth.Name or SparseLandMiniSynth.Name or SparseSeaMiniSynth.Name or SparseSeaTinySynth.Name or BigLandSynth.Name;
 
     /// <summary>Writes the designed <paramref name="preset"/> into <paramref name="dir"/>; <paramref name="args"/> are the tool's own flags (<c>--cell M</c>, <c>--sparse</c>).
     /// Returns the problems (none = written).</summary>
@@ -24,6 +24,7 @@ public static class SynthPresets
             AirfieldSynth.Name => AirfieldSynth.Write(dir, log),
             OpenSeaSynth.Name => OpenSeaSynth.Write(dir, log, cell, IndexOf(args, "--sparse") >= 0),
             CoastSynth.Name => CoastSynth.Write(dir, log),
+            BigLandSynth.Name => BigLandSynth.Write(dir, log),   // ⭐ CE-5500 — always sparse
             _ => new[] { $"'{preset}' is not a designed preset" },
         };
     }
