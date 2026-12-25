@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-25
-build-state: DESIGN (acro; G-1…G-8 are leans for the user; nothing built)
+build-state: DESIGN (acro; G-1…G-9 are leans for the user; nothing built)
 current-answer: §1 the answer · §2 the decisions · §3 the pictures · §4 what is missing, as items · §5 what is checked
 stale-below: nothing
 known-rot: none
@@ -12,6 +12,7 @@ related-designs:
   - DESIGN_Swimmers_On_The_Navmesh.md — OWNS why a man never swims to a hull he cannot board (CE-3875)
   - DESIGN_Fighting_Aboard.md — OWNS the guns and gunners on a deck
   - DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md — the first user of it, later: gunners running aboard the patrol ship
+  - ../../blueprints/batches/HANDOFF_Acro_To_UnrealIg_Measure_The_Gangways.md — the measurements asked of unreal-ig for every other ship (G-9)
   - ../vehicle-appearance/DESIGN_Vehicle_Appearance_State.md — OWNS `VehicleOpenings`, the state every node and Unreal read
 -->
 # DESIGN — A GANGWAY: from the quay onto a ship's deck
@@ -36,6 +37,7 @@ related-designs:
 | **G-6** | a man ashore ordered to a place ON the ship, or to a seat or gun aboard, goes by the gangway first | ⛔ today only a VEHICLE does (`DeckNodes.DrivesOn`) and a PASSENGER (`DeckNodes.Stand`). A man sent to a deck place or a gunner's seat is sent straight at it, over the water | teaching the planner: it cannot see a ramp or wait for it (§5n's reason) |
 | **G-7** | port side only, one per ship | the pose takes the FIRST shaped ramp of a type (`PoseRamp`); the author berths her port side to | both sides: needs several ramps per ship, worth it when a ship needs it |
 | **G-8** | the patrol ship first; the cutter and the frigates when they get decks | they have no deck layout yet, so there is nowhere to walk | — |
+| **G-9** | **where it is on each ship** is five numbers on the ship's TYPE: the hinge (x, y, z in the ship's frame), its length, its width; every ship of that type has it there. ⭐ A ship with an Unreal model: unreal-ig measures them on the model and sends them, as it did for the ferries' ramps and the Magura's hatch. The patrol ship (132): ours, G-2, and the model follows, because its model is still to be made (CE-13119 open) | the picture and the walkway must agree to a few centimetres, or men walk on air; so exactly one side measures, the one that has the ship first | the scenario author placing it by hand on every ship |
 
 ## 3. The pictures
 
@@ -100,7 +102,7 @@ graph TD
 |---|---|---|
 | **CE-19038** | G-1 … G-5, G-7: the opening, the flag, the gap in the rail | `gw-gangway-boards`; the small ship's own scenarios unchanged |
 | **CE-19039** | G-6: a man ashore to a place, a seat or a gun aboard, and ashore again | `gw-gunner-runs-aboard`, `gw-ashore-again` |
-| *(unreal-ig)* | the gangway drawn on its model of type 132 and turned by the opening's progress | asked for once CE-19038 is built |
+| *(unreal-ig)* | with its model of type 132 (CE-13119): the gangway at G-2's place, the gap in the rail, turned by the opening's progress. For every other ship that gets one: the five numbers of G-9 and the deck's height there | ✅ the numbers were asked for `2026-12-25` (user), the drawing not yet |
 
 ⚠ To measure first, in CE-19038: ① two men meeting on 1.5 m: does avoidance push one over the edge? If so, low rails at its sides. ② does a walker take a 10° slab 1.5 m wide from the quay as he takes the ferry's 19 m one?
 
