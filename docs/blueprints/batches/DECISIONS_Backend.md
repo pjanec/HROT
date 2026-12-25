@@ -417,3 +417,16 @@ Swimmers R3). The fine mesh answers the same (a road ford's kept posts are stamp
 **The alternative:** open ford / shallow road cells to an unordered man, as a capable vehicle takes a road ford (R-3133). It would change the fine mesh too
 (the road-ford cells need their own area) and what `nv-unordered-no-swim` rests on.
 **What would change the lean:** you saying that men on a road walk through a shallow ford without being told.
+
+## CE-3878 — unreal-ig's models that need MACHINERY: submarines, the UUV, the torpedo, anti-ship missiles, the Pelican · `2026-12-25` · ⏳ not asked yet; nothing built (the lean)
+
+📄 [DESIGN_Unreal_Ig_Models_To_Types](../../designs/IG/DESIGN_Unreal_Ig_Models_To_Types.md) §1 inventory, §2 plan. All the other 30 models already have TKB types and DIS (CE-3816, CE-13187).
+
+| model | what is missing | lean |
+|---|---|---|
+| Type 209, the generic submarine, the Sea Trident UUV | Subsurface motion: no `LocomotionClass` for it, no depth, no dive / surface | **wait** for [DESIGN_Undersea_Warfare](../../designs/undersea/DESIGN_Undersea_Warfare.md) US-1…US-16 (your decisions), then type them with it. ⛔ Not as Surface hulls now: a TKB type is a permanent wire value with one DIS (R-1068), and a boat that cannot dive would be a wrong type for good |
+| the 533 mm torpedo | as a MUNITION (unreal-ig's lean too): an underwater weapon and its run | the same wait (Undersea Warfare owns it); its munition type id then goes to unreal-ig for `MissileKindsByType` |
+| Harpoon, Angel Arrow | anti-ship munitions and a launcher that fires them | **wait** for [DESIGN_Harbour_Raid_And_Ship_Defence](../../designs/naval/DESIGN_Harbour_Raid_And_Ship_Defence.md) (owns anti-ship missiles); then the munition ids go to unreal-ig |
+| D77-TC Pelican | nothing technical: it is a fictional game vehicle | **no type**, unless you want it as a show piece (it would be a rotorcraft copy, data only) |
+
+**What would change the lean:** your US decisions for the subsurface three. If you want a show piece, the Pelican.
