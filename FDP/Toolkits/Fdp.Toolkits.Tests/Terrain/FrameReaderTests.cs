@@ -454,11 +454,19 @@ namespace Fdp.Toolkit.Terrain.Tests
         /// <c>FacingDegrees</c> left 0 ⇒ no slope astern (the stern is open in the template, so he passes, but never on the ramp).
         /// </summary>
         [Theory]
-        [InlineData(-108f, -80f)]   // in: from the quay to the garage
-        [InlineData(-80f, -112f)]   // out: from the garage to the quay
-        public void CE5112_AManWalksThroughCinderellasSternRamp(float fromX, float toX)
+        [InlineData(-108f, -80f, false)]   // in: from the quay to the garage
+        [InlineData(-80f, -112f, false)]   // out: from the garage to the quay
+        [InlineData(-108f, -80f, true)]    // ⭐ CE-5132 — at a REAL quay (harbour-yard: its face drops 17 m to the basin under the ramp). 🔴 Red-proof: the 45° rule asked on a ramp ⇒ he stops 0.4 m before the edge
+        [InlineData(-80f, -112f, true)]
+        public void CE5112_AManWalksThroughCinderellasSternRamp(float fromX, float toX, bool harbour)
         {
-            var t = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-500,-500,500,500],\"groundZ\":1.97},\"features\":[]}", "c5112", Assets());
+            var folder = System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "harbour-yard");
+            var t = harbour ? TerrainWorldParser.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(folder, "harbour-yard.world.geojson")), "harbour-yard", TerrainAssets.ForFolder(folder))
+                : TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-500,-500,500,500],\"groundZ\":1.97},\"features\":[]}", "c5112", Assets());
+            var berth = harbour ? new Vector3(250f, 902.5f, 0f) : Vector3.Zero;
+            var turned = harbour ? Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 2f) : Quaternion.Identity;   // moored stern-to, her bow south
+            Vector3 W(float x, float y, float z) => berth + Vector3.Transform(new Vector3(x, y, z), turned);
+            float quay = harbour ? 2f : 1.97f;
             using var repo = World(t, false, Vector3.Zero, Quaternion.Identity);
             repo.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
             repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.VehicleOpenings>();
@@ -475,7 +483,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             repo.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
             var craft = repo.CreateEntity();
             repo.AddComponent(craft, new FramedBuilding { Template = new FixedString32("cinderella-garage") });
-            repo.AddComponent(craft, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            repo.AddComponent(craft, new SimTransform { Position = berth, Rotation = turned });
             repo.AddComponent(craft, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)159 });
             var o = new Fdp.Toolkit.Behavior.Components.VehicleOpenings { Count = 1 };
             o.Slots[0] = new Fdp.Toolkit.Behavior.Components.OpeningSlot { State = Fdp.Toolkit.Behavior.Components.OpeningState.Open };
@@ -493,11 +501,11 @@ namespace Fdp.Toolkit.Terrain.Tests
             bool inside = fromX > -90f;
             var man = repo.CreateEntity();
             repo.AddComponent(man, new global::CarKinem.Core.VehicleState());
-            repo.AddComponent(man, new SimTransform { Position = new Vector3(fromX, 2f, inside ? 2.13f : 1.97f), Rotation = inside ? Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI) : Quaternion.Identity });
+            repo.AddComponent(man, new SimTransform { Position = W(fromX, 2f, inside ? 2.13f : quay), Rotation = turned * (inside ? Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI) : Quaternion.Identity) });
             repo.SetAuthority<SimTransform>(man, true);
             repo.AddComponent(man, new SimVelocity());
             repo.AddComponent(man, global::CarKinem.Core.VehiclePresets.GetPreset(global::CarKinem.Core.VehicleClass.Pedestrian));
-            repo.AddComponent(man, new global::CarKinem.Core.NavState { Mode = global::CarKinem.Core.KinematicsMode.Direct, FinalDestination = new Vector3(toX, 2f, inside ? 1.97f : 2.13f), TargetSpeed = 1.5f, ArrivalRadius = 1f });
+            repo.AddComponent(man, new global::CarKinem.Core.NavState { Mode = global::CarKinem.Core.KinematicsMode.Direct, FinalDestination = W(toX, 2f, inside ? quay : 2.13f), TargetSpeed = 1.5f, ArrivalRadius = 1f });
             using var pool = new global::CarKinem.Trajectory.TrajectoryPoolManager();
             var spatial = new global::CarKinem.Systems.SpatialHashSystem();
             var kin = new global::CarKinem.Systems.CarKinematicsSystem(pool);
@@ -507,10 +515,10 @@ namespace Fdp.Toolkit.Terrain.Tests
             {
                 repo.Tick();
                 spatial.Execute(repo, dt); kin.Execute(repo, dt);
-                var p = repo.GetComponent<SimTransform>(man).Position;
+                var p = Vector3.Transform(repo.GetComponent<SimTransform>(man).Position.AsVector3 - berth, Quaternion.Conjugate(turned));
                 if (p.X < -92f && p.X > -98f && p.Z > 1.98f && p.Z < 2.12f) onRamp = true;   // on its slope, between the quay (1.97) and the sill (2.13)
             }
-            var end = repo.GetComponent<SimTransform>(man).Position;
+            var end = Vector3.Transform(repo.GetComponent<SimTransform>(man).Position.AsVector3 - berth, Quaternion.Conjugate(turned));
             string at = System.FormattableString.Invariant($"ends ({end.X:F2}, {end.Y:F2}, {end.Z:F2}), aboard {repo.HasComponent<Aboard>(man)}");
             Assert.True(MathF.Abs(end.X - toX) < 2f, "he did not get there: " + at);
             Assert.True(onRamp, "he never stood on the ramp: " + at);
@@ -823,6 +831,44 @@ namespace Fdp.Toolkit.Terrain.Tests
                 Assert.True(end.X > 14f, $"the jeep never left down the ramp: at ({end.X:F2}, {end.Y:F2}, {end.Z:F2})");
                 Assert.InRange(end.Z, -0.05f, 0.05f);                                         // on the sand
             }
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5123</c> (📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md §5n) — A PARKED JEEP KEEPS ITS SPOT ON A TURNING SHIP: two minutes at 5 m/s in a turn, ~500 m from the origin, and it is within
+        /// a tenth of a millimetre of where it stood. 📐 nv-ferry-jeep-round-trip: 7 cm in one short voyage — its place was read back from its rounded world position every tick. 🔴 Red-proof: the marker always re-reads it.
+        /// </summary>
+        [Fact]
+        public void CE5123_AParkedJeep_KeepsItsSpot_OnATurningShip()
+        {
+            var (repo, t, craft) = MovingCraft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, -3f);
+            using var _r = repo;
+            var away = new Vector3(313.37f, 288.91f, 0f);
+            var ft0 = repo.GetComponent<SimTransform>(craft); ft0.Position = ft0.Position.AsVector3 + away; repo.SetComponent(craft, ft0);
+            var jeep = Jeep(repo, new Vector3(2f, 0f, 0.3f) + away, new Vector3(2f, 0f, 0.3f) + away, 0f);
+            repo.SetComponent(jeep, new global::CarKinem.Core.NavState());   // parked: no order
+            using var pool = new global::CarKinem.Trajectory.TrajectoryPoolManager();
+            var spatial = new global::CarKinem.Systems.SpatialHashSystem();
+            var kin = new global::CarKinem.Systems.CarKinematicsSystem(pool);
+            var carry = new Fdp.Toolkit.Terrain.CarrySystem();
+            const float dt = 1f / 60f;
+            repo.Tick();
+            spatial.Execute(repo, dt); kin.Execute(repo, dt); carry.Execute(repo, dt);
+            var spot = repo.GetComponent<Aboard>(jeep);
+            for (int i = 1; i <= 60 * 120; i++)
+            {
+                repo.Tick();
+                spatial.Execute(repo, dt); kin.Execute(repo, dt);
+                float yaw = 4f * MathF.PI / 180f * i * dt;
+                var ft = repo.GetComponent<SimTransform>(craft);
+                ft.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw);
+                ft.Position = ft.Position.AsVector3 + new Vector3(MathF.Cos(yaw), MathF.Sin(yaw), 0f) * (5f * dt);
+                repo.SetComponent(craft, ft);
+                carry.Execute(repo, dt);
+                Assert.True(repo.HasComponent<Aboard>(jeep), $"tick {i}: it is no longer aboard: {repo.GetComponent<SimTransform>(jeep).Position} on a craft at {ft.Position}");
+            }
+            var end = repo.GetComponent<Aboard>(jeep);
+            Assert.True(Vector3.Distance(spot.Local, end.Local) < 0.0001f && MathF.Abs(spot.LocalYaw - end.LocalYaw) < 0.0001f,
+                $"it crept {Vector3.Distance(spot.Local, end.Local) * 1000f:0.0} mm and turned {MathF.Abs(spot.LocalYaw - end.LocalYaw) * 57.3f:0.00} deg on the deck");
         }
 
         /// <summary>

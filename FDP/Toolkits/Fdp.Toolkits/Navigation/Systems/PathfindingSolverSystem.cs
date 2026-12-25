@@ -680,6 +680,28 @@ namespace Fdp.Toolkit.Navigation.Systems
 
         private ISimulationView? _view;
 
+        /// <summary>⭐ CE-5123 (Vehicles_With_Decks §5n) — a VEHICLE boarding a craft crosses what lies before its ramp: a leg from outside the frame over a water polygon is marked Water (the entry an ordered ford
+        /// has, CE-3848), so the ground mover lets it into the wash — never deeper than its fording depth. 📐 nv-ferry-jeep-drives-on: without it the jeep stood at the water's edge before the lowered ramp.</summary>
+        private byte[]? BoardingWater(in Fdp.Toolkit.Terrain.FramePose f, Vector3[] local)
+        {
+            if (_terrain == null || Fdp.Toolkit.Terrain.TerrainWater.Of(_terrain) is not { Any: true } water) return null;
+            byte[]? marks = null;
+            for (int i = 0; i + 1 < local.Length; i++)
+            {
+                if (InBox(local[i], f.Pieces) && InBox(local[i + 1], f.Pieces)) continue;   // on the deck
+                var a = f.ToWorld(local[i]); var b = f.ToWorld(local[i + 1]);
+                int n = Math.Clamp((int)MathF.Ceiling(Vector3.Distance(a, b) / WaterSampleM), 1, 4096);
+                for (int k = 0; k <= n; k++)
+                {
+                    var p = Vector3.Lerp(a, b, (float)k / n);
+                    if (!water.Contains(new Vector2(p.X, p.Y))) continue;
+                    (marks ??= new byte[local.Length])[i] = (byte)SurfaceType.Water;
+                    break;
+                }
+            }
+            return marks;
+        }
+
         /// <summary>One path in a vehicle's frame, from <paramref name="ls"/> to <paramref name="le"/> (local), registered as a frame path (re-posed each tick).</summary>
         private PathfindingResultEvent PlanOnFrame(in PathfindingRequestEvent req, int handle, in Fdp.Toolkit.Terrain.FramePose f, Vector3 ls, Vector3 le)
         {
@@ -687,7 +709,8 @@ namespace Fdp.Toolkit.Navigation.Systems
             Vector3[] local;
             byte[]? traversals = null;
             float distance;
-            var mesh = f.Pieces.PathsAboard && InBox(ls, f.Pieces) && InBox(le, f.Pieces) ? FrameNavmeshes?.For(f.Pieces) : null;
+            // ⭐ CE-5123 — the template's mesh is baked for MEN: a vehicle on a deck goes straight, traced against the frame's walls
+            var mesh = f.Pieces.PathsAboard && NavLayerSelection.IsPerson((uint)req.NavLayerMask) && InBox(ls, f.Pieces) && InBox(le, f.Pieces) ? FrameNavmeshes?.For(f.Pieces) : null;
             var query = new RouteQuery(ls, le, RoadUse.Never, NavigationBackend.Navmesh, mask);
             if (mesh != null && _planner.Plan(in query, in _emptyRoads, mesh, f.Doors, out distance) != null)
             {
@@ -703,7 +726,7 @@ namespace Fdp.Toolkit.Navigation.Systems
                 distance = Vector2.Distance(new Vector2(ls.X, ls.Y), new Vector2(le.X, le.Y));
             }
             if (local.Length < 2) local = new[] { ls, le };
-            _trajectoryPool.RegisterFrameTrajectory(local, handle, f.Entity, in f, traversals);
+            _trajectoryPool.RegisterFrameTrajectory(local, handle, f.Entity, in f, traversals, NavLayerSelection.IsPerson((uint)req.NavLayerMask) ? null : BoardingWater(in f, local));
             return new PathfindingResultEvent
             {
                 RequestId = req.RequestId, IsReachable = true, TotalDistanceMeters = distance, RouteHandle = handle, SourceNodeId = req.SourceNodeId,

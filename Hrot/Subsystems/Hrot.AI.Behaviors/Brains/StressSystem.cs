@@ -531,7 +531,9 @@ namespace Hrot.AI.Behaviors.Brains
                 .Unmanaged<SimTransform>()
                 .Unmanaged<EntityInfo>()
                 .Unmanaged<Health>()
-                .Unmanaged<Fdp.Toolkit.Combat.Components.InjuryThresholds>();
+                .Unmanaged<Fdp.Toolkit.Combat.Components.InjuryThresholds>()
+                // ⭐ CE-5123 (surveyed on nv-ferry-jeep-round-trip) — cover near a craft with a ramp: the ramp's pose reads the craft's openings (VehicleOpeningsSystem, serial — not here)
+                .Unmanaged<Fdp.Toolkit.Behavior.Components.VehicleOpenings>();
             public EntityRepository Repo;
             public double Now;
             public void Execute(Entity e, int index, Fdp.Core.Jobs.BatchContext ctx)

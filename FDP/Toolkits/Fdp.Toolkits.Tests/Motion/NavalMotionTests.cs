@@ -680,6 +680,74 @@ namespace Fdp.Toolkit.Tests.Motion
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-5132</c> (Open-Sea Navigation OS-R5a) — a ship whose ramp is at the STERN berths stern-first: at the approach point she stops and swings on the spot, then goes astern down the leg; moored
+        /// within 0.5 m with her heading the leg's REVERSE (2°); released, she leaves AHEAD to the approach point, the heading kept, and the route goes on. A steady frame of the swing, the way in and the way
+        /// out allocates nothing. 🔴 Red-proofs: the stern ramp not read ⇒ she lies bow-to; the way out not reversed ⇒ she backs over the quay.
+        /// </summary>
+        [Fact]
+        public void CE5132_AShipWithASternRamp_SwingsAndBerthsSternFirst_AndLeavesAhead()
+        {
+            const long type = BoatType + 5132;
+            var db = (Fdp.Toolkit.Tkb.TkbDatabase)_w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>()!;
+            var t = new Fdp.Interfaces.TkbTemplate("stern ferry", type);
+            t.AddDescriptor(new BodyGeometryDto { ReferencePoint = ReferencePointKind.GroundCentre, Length = 24f, Width = 6f, Height = 4f });
+            t.AddDescriptor(new HullParamsDto { MaxSpeedMps = 8f, TurnRateDeg = 6f, AccelMps2 = 0.5f, DraughtM = 0.8f });
+            t.AddDescriptor(new VehicleOpeningsDto { Openings = new List<OpeningDto> { new() { Id = 0, Kind = OpeningKind.Ramp, FacingDegrees = 180f, HingeX = -12f, LengthM = 4f, WidthM = 4f, OpenSeconds = 5f } } });
+            db.Register(t);
+            var (boat, system) = Berthing(RouteHold.Seconds, 5f);
+            _w.SetComponent(boat, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)type });
+            float Yaw() => RotorcraftModel.YawOf(_w.GetComponentRO<SimTransform>(boat).Rotation) * 180f / MathF.PI;
+            Vector2 At() { var q = _w.GetComponentRO<SimTransform>(boat).Position; return new Vector2(q.X, q.Y); }
+            float farthest = 0f, turnedPast = 200f;
+            long allocated = 0;
+            for (int i = 0; i < 30 * 700 && !IsMoored(boat); i++)
+            {
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                Tick(system);
+                if (i > 30 * 60 && !IsMoored(boat)) allocated += GC.GetAllocatedBytesForCurrentThread() - before;
+                farthest = MathF.Max(farthest, At().X);
+                if (MathF.Abs(Yaw()) > 30f && MathF.Abs(Yaw()) < 150f) turnedPast = MathF.Min(turnedPast, 200f - At().X);
+            }
+            Assert.True(IsMoored(boat), $"never moored: at {At()}, heading {Yaw():0.0}, {_w.GetComponentRO<NavigationStatus>(boat).Result}");
+            Assert.Equal(0L, allocated);
+            Assert.InRange(Vector2.Distance(At(), new Vector2(200f, 100f)), 0f, NavalMotionModel.BerthToleranceM);
+            Assert.InRange(180f - MathF.Abs(Yaw()), 0f, NavalMotionModel.BerthHeadingDeg);
+            Assert.True(turnedPast > 85f, $"she swung at the approach point, not {turnedPast:0} m off the quay");
+            Assert.True(farthest < 200.6f, $"she ran past the berth: {farthest:0.0}");
+
+            // her ramp was used and is going up (5 s): released, she waits for it, and no longer. 🔴 Red-proof: the state asked for Closed (it stays Closing) ⇒ she never leaves
+            _w.RegisterComponent<Fdp.Toolkit.Behavior.Components.VehicleOpenings>();
+            var ramp = new Fdp.Toolkit.Behavior.Components.VehicleOpenings { Count = 1 };
+            ramp.Slots[0] = new Fdp.Toolkit.Behavior.Components.OpeningSlot { State = Fdp.Toolkit.Behavior.Components.OpeningState.Closing, Since = _t + 4d };
+            _w.AddComponent(boat, ramp);
+            for (int i = 0; i < 30 * 8; i++) Tick(system);
+            Assert.Equal(MooredState.Releasing, _w.GetComponentRO<Moored>(boat).State);
+
+            float nearApproach = float.MaxValue;
+            for (int i = 0; i < 30 * 300 && IsMoored(boat); i++)
+            {
+                Tick(system);
+                farthest = MathF.Max(farthest, At().X);
+                Assert.InRange(180f - MathF.Abs(Yaw()), 0f, 2.1f);
+                nearApproach = MathF.Min(nearApproach, Vector2.Distance(At(), new Vector2(100f, 100f)));
+            }
+            Assert.False(IsMoored(boat));
+            Assert.InRange(nearApproach, 0f, 1f);
+            Assert.True(farthest < 200.6f, $"she went into the quay on leaving: {farthest:0.0}");
+            var result = NavigationResult.InProgress;
+            for (int i = 0; i < 30 * 300 && result != NavigationResult.Arrived; i++) { Tick(system); result = _w.GetComponentRO<NavigationStatus>(boat).Result; }
+            Assert.Equal(NavigationResult.Arrived, result);
+
+            // the route check: the swing needs the whole hull's circle; a bow-to ship does not
+            var world = _w.GetSingletonManaged<TerrainWorld>()!;
+            var route = new[] { new NavRouteWaypoint(new Vector3(30f, 100f, 2f), 4f, RouteWaypointKind.Pass, 0f, RouteHold.None, 0f, 0), new NavRouteWaypoint(new Vector3(200f, 100f, 2f), 1.5f, RouteWaypointKind.Moor, 0f, RouteHold.None, 0f, 0) };
+            var from = new Vector3(25f, 100f, 2f);
+            bool bow = NavalRouteCheck.TryFindShallow(world, from, route, false, 0.8f, 6f, 6f, out _);
+            Assert.False(bow);
+            Assert.True(NavalRouteCheck.TryFindShallow(world, from, route, false, 0.8f, 6f, 6f, out var leg, sternToLengthM: 120f) && leg.Turn && leg.Waypoint == 0, "her stern would swing over the bank");
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-5115</c> (Open-Sea Navigation OS-R4) — a ship's authored route with a leg too shallow for it is a SCENARIO PROBLEM: judged from the intent the
         /// scenario gave it (not yet applied) and from the one it is running; the leg judged after a Moor starts at the approach point; a route in deep water says
         /// nothing. 🔴 Red-proof: the check never finds a leg ⇒ no problem listed.

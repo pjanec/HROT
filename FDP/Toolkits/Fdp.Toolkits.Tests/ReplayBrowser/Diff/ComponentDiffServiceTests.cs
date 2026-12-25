@@ -154,9 +154,9 @@ namespace Fdp.Toolkit.ReplayBrowser.Diff
         public void DIF_T07_ComputeEntityDiff_CallsApplyStepFuncExactlyOnce()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<HarnessDiffPos>();
+            repo.RegisterComponent<SimTransform>();
             var entity = repo.CreateEntity();
-            repo.SetComponent(entity, new HarnessDiffPos { X = 1f });
+            repo.SetComponent(entity, new SimTransform { Position = new WorldPoint(1f, 0, 0) });
 
             var serializer = new ScenarioSerializerBuilder("DiffTest").Build();
 
@@ -407,10 +407,8 @@ namespace Fdp.Toolkit.ReplayBrowser.Diff
             }
         }
 
-        // ── Test component ────────────────────────────────────────────────────────
-
-        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
-        [ComponentId(210)]
-        private struct HarnessDiffPos { public float X, Y, Z; }
+        // ⭐ CE-16024 — the test component here was HarnessDiffPos [ComponentId(210)], which is
+        //   GlobalComponentIds.IEqsTemplateRegistry. It is now production SimTransform, so there is
+        //   no fixture left to declare.
     }
 }

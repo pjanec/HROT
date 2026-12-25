@@ -24,7 +24,7 @@ namespace Fdp.Toolkit.Motion
         private const float FilletUpToRad = 150f * MathF.PI / 180f, EitherWayFromRad = 170f * MathF.PI / 180f;
 
         public static bool TryFindShallow(TerrainWorld world, Vector3 from, IReadOnlyList<NavRouteWaypoint> waypoints, bool loop, float draughtM, float beamM,
-                                          float turnRateDeg, out ShallowLeg found)
+                                          float turnRateDeg, out ShallowLeg found, float sternToLengthM = 0f)
         {
             found = default;
             int n = waypoints.Count, legs = loop && n > 1 ? n + 1 : n;
@@ -68,6 +68,19 @@ namespace Fdp.Toolkit.Motion
                     return true;
                 }
                 sailed = true; lastStart = start; lastEnd = end; lastTo = i;
+                if (sternToLengthM > 0f && to.Kind == RouteWaypointKind.Moor)
+                {
+                    // ⭐ CE-5132 (OS-R5a) — a ship that berths stern-first swings on the spot at the approach point (the whole hull sweeps a circle there), and leaves it AHEAD: her way out is the leg reversed
+                    for (int s = 0; s < 16; s++)
+                    {
+                        float a = s * MathF.PI / 8f;
+                        var rim = start + new Vector2(MathF.Cos(a), MathF.Sin(a)) * (0.5f * sternToLengthM);
+                        if (Deep(world, water, rim, need, out float depth)) continue;
+                        found = new ShallowLeg((i + n - 1) % n, rim, depth, Turn: true);
+                        return true;
+                    }
+                    lastStart = start; lastEnd = start + (start - end);
+                }
             }
             return false;
         }
