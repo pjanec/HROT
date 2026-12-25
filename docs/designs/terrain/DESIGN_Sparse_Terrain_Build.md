@@ -1243,3 +1243,7 @@ one sea over the whole map less the coast, the island and shoal inside it (CE-51
 | no ground traced | a flat terrain, off the grid, past the outer: a plane at the edge's height (the outer's sea level past an outer with a sea). ⚠ So on a FLAT terrain long lines are now blocked by the horizon |
 | dead code removed | `TerrainWater.Drowns` (the mesh uses the shoreline-edge rule after the acro merge) |
 
+---
+
+**The load stall, `2026-12-25`** (found on `sparse-sea-tiny`, `sp-deep-hull-round-the-island`): the bake's tile loop already reported, but its INPUT stages (band water, vehicle water, links…) only advanced the count, and the director's stall clock compares the step's TEXT ⇒ 15 s of silence (over 30 s on a loaded machine). Now each stage and each water row calls `LoadProgress.ReportDetail` — worst silence 1.9 s. ⚠ The bake itself is NOT capped: a terrain with no outer still bakes the boats' layers over all its water (`sparse-sea-tiny`: 25 700 tiles per class, 82 + 147 s).
+

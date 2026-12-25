@@ -60,6 +60,23 @@ namespace Fdp.Toolkits.Tests.Navigation.Recast
             Assert.False(nav.IsWalkable(new Vector3(-400f, -400f, 0f), (uint)NavLayerMask.Naval), "no layer out on the outer sea");
         }
 
+        /// <summary>⭐ <c>CE-5100</c> — the water inputs of a bake say how far they are (the director's stall clock compares the load step's TEXT).
+        /// 🔴 Red-proof: a plain <c>Report()</c> in <c>BandWater</c>'s rows ⇒ no text.</summary>
+        [Fact]
+        public void CE5100_TheBandWaterStage_ReportsItsRows()
+        {
+            var progress = Fdp.Core.LoadProgress.For(new object());
+            var was = Fdp.Core.LoadProgress.Current;
+            Fdp.Core.LoadProgress.Current = progress;
+            try
+            {
+                using var active = progress.Active("nav");
+                BandWater.Volumes(TerrainWorldParser.Parse(World));
+                Assert.StartsWith("navmesh band water ", progress.Detail);
+            }
+            finally { Fdp.Core.LoadProgress.Current = was; }
+        }
+
         [Fact]
         public void CE13092_ABoat_PlansAlongADeepRiver_NotIntoAShallowPondOrOntoLand()
         {
