@@ -58,7 +58,7 @@ namespace Hrot.AI.Behaviors.Brains
             return true;
         }
 
-        /// <summary>One step: the same record (nothing changed), a new one, one with no <c>Release</c> (all out: settle it), or null (given up: nothing came out).</summary>
+        /// <summary>One step: the same record (nothing changed), a new one, one at <see cref="HatchStage.AllOut"/> (settle it), or null (given up: nothing came out).</summary>
         internal static PendingStrikeGroup? Step(EntityRepository world, Entity hq, PendingStrikeGroup p, double now)
         {
             var r = p.Release!;
@@ -138,8 +138,16 @@ namespace Hrot.AI.Behaviors.Brains
                     if (DroneStocks.Put(ref stock, p.DroneTypes[k], recovered: false)) world.SetComponent(hq, stock);
                 }
             }
-            return names.Count == 0 ? null : p with { DroneNames = names.ToArray(), DroneTypes = types.ToArray(), AskedAt = (SimInstant)now, Release = null };
+            return names.Count == 0 ? null : p with { DroneNames = names.ToArray(), DroneTypes = types.ToArray(), AskedAt = (SimInstant)now, Release = r with { Stage = HatchStage.AllOut, Since = (SimInstant)now } };
         }
+
+        /// <summary>A group with no play to give, or one that never shows it, is not waited for longer than this (s).</summary>
+        public const double TakesUpSeconds = 2.0;
+
+        /// <summary>Does the group run the play it was given (or is there nothing more to wait for)?</summary>
+        internal static bool Runs(EntityRepository world, Entity group, PendingStrikeGroup p, double now)
+            => group.IsNull || p.Play.Length == 0 || now - (double)p.Release!.Since >= TakesUpSeconds
+               || world.HasComponent<BehaviorState>(group) && world.GetComponentRO<BehaviorState>(group).ActiveBehaviorHash != 0;
 
         private static PendingStrikeGroup With(PendingStrikeGroup p, HatchRelease r) => p with { Release = r };
 

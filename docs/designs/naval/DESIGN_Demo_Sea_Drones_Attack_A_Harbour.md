@@ -107,7 +107,7 @@ stateDiagram-v2
 classDiagram
   class DroneHqDto { <<existing, extended>> ReleaseOpening (-1 = none) · PerLaunch · ReleaseGapSeconds }
   class PendingStrikeGroup { <<existing, extended>> Release : HatchRelease? }
-  class HatchRelease { <<NEW record>> Stage (Stopping · Opening · Releasing) · Since · Asked · Rising · LastAskedAt }
+  class HatchRelease { <<NEW record>> Stage (Stopping · Opening · Releasing · AllOut · HandedOver) · Since · Asked · Rising · LastAskedAt }
   class HatchReleases { <<NEW static, behaviors>> Begin · Step · UnderWay }
   class DroneStrikeGroupSystem { <<existing>> Settle: steps a release, then gives the group its play as ever }
   class DroneLaunchSwarmBehavior { <<existing, extended>> out of a hatch: Running until the hand-over }
@@ -130,10 +130,11 @@ classDiagram
 | — | a drone is not stopped by its own carrier's hull (`DroneImpactSystem`) | ⛔ it is born INSIDE it: the hull's circle would have burst it at once |
 | the boat is lost halfway | those out are the group; the rest stay in the count with the boat | as decided |
 | — | an order given while a launch is still coming out waits for it | one hatch |
+| the order is done when the pair has its assignment | done once the group RUNS it (at most 2 s after it was sent). 📐 The cluster run was right to be red: done when it was SENT, the order ended a frame (0.1 s) before the group had anything, on both launches | a plan waiting for this order would have moved early |
 | — | type 161 carries an EMPTY `CarrierDefDto` | ⛔ with none a vehicle has no passenger list, and the owner of that list is who works its openings: the hatch would never open. Any other seatless type with an opening needs the same |
 
 📐 Measured (`usv-hatch-release`, editor): ordered at 2 s ⇒ first drone 5.25 s, second 7.25 s, their orders 8 s; the second launch the same after 30 s.
-Rails: `DroneStrikeGroupsTests.CE19028_*` (2) · `VehicleOpeningsTests.CE19028_*` · `DroneImpactSystemTests.CE19028_*`, eleven mutations red.
+Rails: `DroneStrikeGroupsTests.CE19028_*` (2) · `VehicleOpeningsTests.CE19028_*` · `DroneImpactSystemTests.CE19028_*`, twelve mutations red.
 
 ⭐ **Beside the C-130's drop** *(🔒 user, `2026-12-25`: "pretty similar to dropping cars … maybe we can use the same control mechanism or something similar")*: the pattern IS the same — open the
 way out, let one go, pause, the next, done at the last — and so is the part that opens it (`OpeningRequestEvent` → `VehicleOpeningsSystem`). `AirDropBehavior` itself is not used: it decides each

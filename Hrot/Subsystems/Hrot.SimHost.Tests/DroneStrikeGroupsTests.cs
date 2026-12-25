@@ -511,6 +511,7 @@ namespace Hrot.SimHost.Tests
         private readonly Fdp.Toolkit.Behavior.Systems.VehicleOpeningsSystem _openings = new();
         private readonly DroneStrikeGroupSystem _groups = new();
         private double _t;
+        private readonly System.Collections.Generic.List<(Entity Group, double At)> _given = new();
 
         /// <summary>A crewless boat (one cargo station) with a hatch at (1.25, 0, 0.42) that opens in 3 s, two drones per launch, 2 s apart.</summary>
         private Entity Boat(int fpv = 4)
@@ -550,6 +551,8 @@ namespace Hrot.SimHost.Tests
             _groups.Execute(_w, 0.1f);
             _w.Bus.SwapBuffers();
             _openings.Execute(_w, 0.1f);
+            foreach (var a in _w.Bus.ReadManaged<AssignBehaviorEvent>().ToArray()) _given.Add((a.Entity, _t));   // it takes its play up some frames later
+            foreach (var (g, at) in _given) if (_t >= at + 0.45 && !_w.HasComponent<BehaviorState>(g)) _w.AddComponent(g, new BehaviorState { ActiveBehaviorHash = 77 });
             var made = new System.Collections.Generic.List<Entity>();
             foreach (var r in _w.Bus.ReadManaged<EntityCreationRequest>().ToArray())
             {
@@ -600,7 +603,11 @@ namespace Hrot.SimHost.Tests
                         last = made[0];
                         Assert.Equal(4 - launch * 2 - bornAt.Count, DroneStocks.CountOf(Stock(boat), Fpv));
                     }
-                    if (status == Fbt.NodeStatus.Success) done = _t;
+                    if (status == Fbt.NodeStatus.Success)
+                    {
+                        done = _t;
+                        Assert.True(_w.HasComponent<BehaviorState>(_given[launch].Group), "done only once the group RUNS its play, not when it was sent");
+                    }
                 }
                 Assert.True(done > 0, "the order ends");
                 Assert.Equal(2, bornAt.Count);
