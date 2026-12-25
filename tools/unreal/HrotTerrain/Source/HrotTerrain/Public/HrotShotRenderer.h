@@ -95,7 +95,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Shots") float BlastRange = 0.f;   // 0 = no limit: a blast is seen from any distance (user, 2026-11-23)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Shots") int32 MaxLights = 4;
 	/** trail puffs alive at most (the oldest go first) — each is 3 crossed cards */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Shots") int32 MaxPuffs = 14000;   // CE-11136: an air show's five 45 s trails (~1100 puffs each) beside the battle's smoke
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Shots") int32 MaxPuffs = 24000;   // CE-11136: an air show's five 45 s trails (~3600 puffs each at 1.5 m) beside the battle's smoke
 	/** cm/s; 0 = no delay */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Shots") float SpeedOfSound = 34300.f;
 	/** sounds further than this are not played at all (cm) */

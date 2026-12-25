@@ -773,3 +773,53 @@ aeroplane stands on it.**
 ⛔ and `Depart`'s `Refuse` never runs, so **nothing is logged**, which is its own small defect.
 
 ⛔ **No cause named.** ⭐ The rail stays as the control: whatever is wrong is in the authored strip, because the geometry alone departs.
+
+### CE-14033 — the AUTHORED runway OBJECT is not the difference either *(aero, `2026-12-25`)*
+
+⭐ `CE14033_AnAuthoredStrip_HasTheSameDepartureFieldsAsAConstructedOne` builds ui's strip **the authored way** (`TerrainRunway.Fit`, what the Terrain toolbar
+uses) from their two clicks **(2400,1100) → (4400,1100)** and compares it with a constructed twin:
+
+```
+Length · HalfWidth · PadRun · SpotsPerPad · TakeOffRunAvailable · LandingRunAvailable   ✅ all equal
+the end order the clicks set (A west 2400, B east 4400)                                 ✅
+every Spot(end, k) within 0.5 m                                                          ✅
+```
+
+| ⛔ now ruled out | |
+|---|---|
+| the end · the offset · the heading | the earlier departure rail |
+| **the authored runway OBJECT** | this one — `Fit` and the constructor agree on everything a departure reads |
+
+⇒ ⭐ **What is left is OUTSIDE the `TerrainRunway`**: the terrain's own pads (`TerrainFeature` Kind 17) that ui's toolbar lays down, or the ground beneath the
+strip on terrain `airfield`.
+
+⭐ **The slope was the stated gap, and it is now closed**: the same rail fits a third strip to **rising ground** (1 in 100, as `airfield` gives it) and its
+`Length`, `PadRun`, `SpotsPerPad`, `TakeOffRunAvailable` and end order all match the flat one, while `B.Z > A.Z` as it must. ⇒ 🔒 **the `TerrainRunway` is
+identical whether it is constructed, fitted flat, or fitted to a slope** — the object is fully cleared.
+
+## ⭐⭐ CE-14000 DEPENDS ON CE-14035 — **its lean would not fix its own symptom** *(aero, `2026-12-25`)*
+
+### The two rows, read together
+
+| row | what it says |
+|---|---|
+| **CE-14000** (aero, `2026-12-22`) | *a hand-drawn landing route never diverts*: a plane whose authored route ends on a runway flies **its own** landing, not `ReturnToBase`, so it claims nothing and never diverts. 📐 Evidence: *"`af-divert` first run: a truck on the strip ⇒ **it went around for 900 s**"*. ⭐ Lean: **hand a route's last leg to `ReturnToBase`** |
+| **CE-14035** (ui, `2026-12-25`) | *a plane that goes around never diverts*, **even on `ReturnToBase`**: each go-around makes `Land` fail ⇒ the SOP restarts the behaviour ⇒ `GateSince` resets ⇒ the 300 s clock never elapses |
+
+### 🔒 The dependency
+
+⛔ **CE-14000's lean hands the landing to `ReturnToBase` — the very path CE-14035 shows does not divert when it goes around.** ⇒ **building CE-14000 first would
+move the aeroplane onto a mechanism with the same symptom**, and its `DONE WHEN` — *"an authored landing route on a blocked strip lands on the other runway"* —
+**could not be met**.
+
+⭐⭐ **And the two were found independently**: CE-14000's *"went around for 900 s"* on a blocked strip and ui's *"`GoArounds` 2 → 3 → 5, never diverts"* are the
+same behaviour seen from two different entry paths. ⇒ 🔒 **one underlying defect, sighted twice** — which raises the confidence that the go-around clock, not the
+route handling, is the root.
+
+### ⭐ What this changes
+
+| | |
+|---|---|
+| ⭐ **order the work: `CE-14035` first** | its decision (does the clock survive a restart? — `DECISIONS_Aero` §2, lean **A**) must land before CE-14000's lean is worth building |
+| ⭐ **and CE-14000's gate gets easier** | once a go-around keeps the clock, *"lands on the other runway"* becomes reachable — ⛔ before that it is not |
+| ⚠ **unverified** | I have NOT re-run `af-divert` to confirm CE-14000's 900 s observation still holds; it is quoted from its own row |

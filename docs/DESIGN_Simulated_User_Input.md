@@ -600,3 +600,70 @@ a session of B + a click + text written and replayed at the same frame offsets (
 | `POST /ui/input` takes `{drag:{from:{x,y}, to:{x,y}, button?, steps?}}`, `{buttonDown:n}`, `{buttonUp:n}`; in `events` the next event waits the drag's span | `DebugApiService.UiInput.cs`, `DebugApiRouteDocs.cs` |
 
 ⭐ It closes what the tutorial walk could not do (Lifecycle Review §2.9: the ORBAT drop, a plan marker, a gizmo handle). Rail: `WindowInputTests.CE4960_ADrag_*`.
+
+## ⛔⛔ A PICKER GIZMO cannot be completed by injected input *(measured `2026-12-25`, CE-18036)*
+
+📐 **The measurement.** A form's *Pick Map* calls `CanvasMapPickAdapter.PickLocalAsync` → `_pickers.RunPickAsync(ScenarioToolIds.PickLocation,
+FdpLocationPickerGizmo.WithHeight(onPicked …))`. With a log on both callbacks: pressing the button prints **`location pick ARMED`**, and then
+**neither `onPicked` NOR `onCancelled` ever fires** for a `POST /ui/input {"mapClick":…}`. ⇒ the pick waits for ever.
+
+| ⭐ what this costs a walk | |
+|---|---|
+| ⛔ a field whose value is PICKED ON THE MAP cannot be set | the order still commits — `TaskCount` reaches 1 — but with **`behaviorParams {}`** ⇒ ⚠ **check the SAVED params, never `TaskCount`** |
+| ⭐ what DOES work from injected input | the map's right-click **menu** (`POST /ui/map/menu {unit}` + `GET` + `choose`), a gizmo **drag** (`mapDrag`), every button and combo with a published rectangle |
+| ⭐ a walk's options today | mark the step ⏸ and go on; or author the value another way (a route's waypoint `Hold`, a typed field, a scenario built from a model) |
+
+⭐⭐ **A person is unaffected** — the gizmo arms and a real click presumably completes it. ⚠ **NOT proven here**: this session cannot click by hand.
+⇒ ⭐ the fix, when someone wants walks to cover picking: let injected input reach a picker gizmo, or give the debug API a route that resolves a
+pending pick directly (`POST /ui/map/pick {at}`), which would be the cheaper of the two.
+
+## ⭐⭐⭐ POINTING THE 2-D CAMERA — **a click outside the view lands NOWHERE, and every picker then lies** *(measured `2026-12-25`)*
+
+⛔⛔ **The failure mode is badly misleading.** A `POST /ui/input {"mapClick":…}` at a world point the camera does not show does nothing at
+all — and the walk then reports *"nothing matched in the picker"* / *"the map-graphic picker did not open"*, which reads as a PICKER fault.
+📌 It cost three walks (T10 on `test-town`, T11, T10b on `airfield`) before I recognised it.
+
+| ⭐ the recipe, measured | |
+|---|---|
+| ⛔ `{"mapView":{"lookAt":[x,y],"distance":d}}` **on the 2-D map does nothing** | it answers *"The map is not in 3-D (a mapView pose needs the 3-D map: a mapView \"3d\" row first, and a few seconds for it to build)"* |
+| ⭐⭐ **switch to 3-D, pose, switch back** — the 2-D view INHERITS the pose | `{"mapView":"3d"}` · wait ~12 s · `{"mapView":{"lookAt":[2400,700],"distance":1500}}` · `{"mapView":"2d"}` |
+| 📐 measured on `airfield` | before: rect **x 4051..8560** (nowhere near the scenario) ⇒ no menu anywhere. After: **x 1366..5010, y 134..1510**, and `POST /ui/map/menu` at (2400, 700) answers `['Add Entity','Measurement Tool']` |
+| ⚠ **it does not survive everything** | a later `scenario/load/edit` or perspective switch can put the camera back — ⇒ **pose AFTER the load, and check `GET /view → rect2D` before the first click** |
+
+⭐⭐ **The habit:** every walk reads `GET /view` first and asserts the build area is inside `rect2D`. ⛔ Never trust a picker's *"nothing matched"*
+until that is true.
+
+## ⭐⭐⭐ NAMING A TYPE — **`GET /tkb/types/{tkbType}` answers it; guessing does not** *(measured `2026-12-25`)*
+
+⛔⛔ **The picker's top hit is routinely the WRONG VARIANT**, and the walk's own guard is what keeps that from silently building the wrong
+scenario. 📌 Caught five times now, each a different shape:
+
+| typed | the picker offered | |
+|---|---|---|
+| `Recon` | a **Scenario Macro** | placing it spawned an 8-entity training course |
+| `UH-60` | **nothing** — a hyphen matches nothing | the name is `UH-60A Black Hawk (doors off)` |
+| `Herc` | **nothing**; `130` finds it | the name is `C-130H Hercules` |
+| `Swift` | `Swift boat (PCF)` | right family, different label |
+| ⭐⭐ `HMMWV` | **`HMMWV (drone jammer)`** | ⛔ a *variant* that silently changes what the scenario teaches |
+
+⭐⭐⭐ **And a name match is NOT enough when a model pins a TKB type.** 📐 Measured: `HMMWV (cabin)` places cleanly and is **tkb 122**, while
+the model's HMMWV is **tkb 102** — the walk would have built a different vehicle with every check passing.
+
+| ⭐ the rule | |
+|---|---|
+| ⭐⭐⭐ **read the model's `TkbIdentity.TkbType`, then ask `GET /tkb/types/{tkbType}` for its NAME** | 📐 `102 → HMMWV (M2, crewed)` · `122 → HMMWV (cabin)` · `143 → AAV7A1 amphibious assault vehicle` |
+| ⭐⭐ **verify `chosenName` before placing** *(the guard that caught all five)* | ⛔ never trust the top hit |
+| ⭐ **and verify the placed entity's TkbType against the model** | ⛔ the name can match while the TYPE differs |
+
+## ⛔⛔ `search_graph label:"Class"` HIDES structs, fields and static rules — **three misses in one night** *(`2026-12-25`)*
+
+| what I asked | what I concluded | what was actually there |
+|---|---|---|
+| `.*AirDisplay.*`, `label:"Class"` | **0 results** | `AirDisplayParamsJsonDto` is a **struct** — found by `scripts/find.sh` (graph 1, grep 5) |
+| `.*Ford.*|.*WaterDepth.*`, `label:"Class"` | *"fording is emergent, nothing to name"* | ⛔ **backend corrected it**: `Gen.Locomotion.FordingDepthM` / `WaterSpeedMps` / `Tracks` are **FIELDS**, and `WaterCrossing` is a **static rule** |
+| `.*Swim.*`, `label:"Class"` | *"swimming is a terrain rule, nothing to order"* | ⛔ **half true**: the gait is, but ENTERING water needs `NavigationIntent.MaySwim` from an order (Swimmers §R3) |
+
+⇒ ⭐⭐⭐ **A `label:"Class"` query answers "which CLASSES exist", never "what governs this".** ⛔ Two of the three became claims in a design before
+another lane caught them. ⭐ **Run `scripts/find.sh <topic>` as well** — it runs graph AND grep and prints what each missed — and for anything that
+reads like a RULE, look for the owning `DESIGN_*.md` before writing "there is nothing to author".
+

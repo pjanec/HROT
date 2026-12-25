@@ -2625,3 +2625,69 @@ start"* — ⛔ for me, several failed runs; ⭐ for them, a minute in the Order
 | **no threshold — 1, 2 and 4 m/s all fail** ⇒ the fault is BINARY | §72 |
 | **a runway claim is NOT required to land** — `DX5` fails in the success case | §71 |
 | **the whole pipeline works ashore** (`af-heli-park`, `ReturnToBaseTests` 12/12) | §70 |
+
+## 74. ⛔ DISPLACEMENT-vs-ACT IS NOT REACHABLE WITH HER — **both variants defeated by her SIZE** *(`2026-12-25`, aero + ui)*
+
+### 74.1 Two attempts, two physical defeats
+
+| variant | who | outcome |
+|---|---|---|
+| **there and back** — a short leg out, then back to her exact start | ⭐ **ui authored it** (`nv-carrier-heli-return-she-moved-back`) | ⛔ **a 310 m hull on an 80 m leg must TURN ROUND**: leg 1 overshoots to **y 357.7** (radius 5), leg 2 **stalls at (1309.3, 404.9), speed 0, task never ending** ⇒ she ends **190 m** from her start |
+| **a 4 m move** — inside the 5 m `ReAnchor` key | ⭐ ui proposed, aero ran (`nv-carrier-heli-return-she-moved-4m`) | ⛔ **she never moved**: `DX10` (y past 222) RED, `DX11` (under 226) green ⇒ **her arrival radius is 5 m and the move was 4 m — she was already "there"** |
+
+⇒ 🔒 **Both are defeated by the same fact: she is a 310 m ship and cannot be positioned finely.** ⭐ The 5 m `ReAnchor` key is *smaller than her own arrival
+tolerance*, so "move her, but less than the key" is **not expressible with this vessel**.
+
+### 74.2 ⭐ What the 4 m run DID confirm
+
+✅ **F1 aboard her · F2 its model put it down** — ⇒ a helicopter lands on her whenever she does not actually move, **a third independent sighting** of §71's
+moored result.
+
+### 74.3 ⭐ What would still settle it
+
+| | |
+|---|---|
+| ⭐ **a SMALLER framed vessel** — a boat or landing craft with a deck | its arrival tolerance and turning circle are small enough that "moved, but inside the key" is reachable ⚠ needs a framed-deck asset that is not the carrier |
+| ⭐ **or move the KEY, not the ship** — raise `TerrainRunway.MatchDistance` in a SCRATCH build and see whether the helicopter then lands after a 350 m sail | 🔒 **the same discriminator, reached from the other side**, and it needs no new asset. ⛔ Not run yet |
+
+⚠ **I am not proposing to raise the key as a FIX** — only as the measurement. ⭐ That second option is the cheapest remaining way to answer the question, and it
+is aero's to run.
+
+## 75. ✅ DISPLACEMENT IS RULED OUT — **it is the ACT of her moving, not the distance** *(`2026-12-25`, aero)*
+
+### 75.1 The measurement §74 named, run
+
+⭐ A **scratch** build with `TerrainRunway.MatchDistance` **5 → 600 m** — 120× the real key, and far larger than her 350 m sail — then the plan-authored return
+(never committed; reverted):
+
+```
+F1 back ABOARD her        ⛔ FAIL      DX3 she really sailed north   ✅ PASS
+F2 its model put it down  ⛔ FAIL      DX4 the HELO followed her     ⛔ FAIL   ← and it stopped following
+```
+
+### 75.2 🔒 Two findings
+
+| | |
+|---|---|
+| ⭐⭐⭐ **DISPLACEMENT IS NOT THE FAULT** | a key **120× too big** — so big that her whole sail is inside it — **does not make her landable.** ⇒ the stale-handle family (my §57, and the §63 re-anchor reading) is **finished**: it is not how far she has moved |
+| ⚠⚠ **and the big key made it WORSE** | `DX4` had PASSED in every earlier run (the helicopter followed her); with a 600 m key it **FAILS** ⇒ a key that loose presumably matches the **wrong** runway, so the handle resolves to something wrong. ⭐ **Raising it is actively harmful** — a useful thing to know, since it was the obvious "fix" |
+
+⇒ 🔒 **What remains is exactly what §72's no-threshold result predicted: the ACT of her moving.** ⭐ Not the distance, not the key, not the sensor anchor, not
+the claim — **the fact that her velocity is non-zero at all.**
+
+### 75.3 ⭐ The shape to look for now, with everything else gone
+
+⛔ Ruled out across §65–§75: the sensor anchor · the brain's absence · the spot claim · the runway object · the end/offset/heading · **the displacement**.
+⇒ ⭐ **a velocity-gated branch, or a comparison that is exact only while she sits still** — e.g. something that compares a point in HER frame with one in the
+WORLD frame, which agree at her origin and diverge the moment she is under way. ⚠ **Named as a SHAPE, not a cause** — ⛔ I have not found the code that does it.
+
+### 75.4 ⛔ First search for the shape: NOT in the rotorcraft's own motion code
+
+⭐ Searched `RotorcraftModel`, `AirMotionSystem` and `AirHolds` for a velocity gate: **every `SimVelocity` / `.Linear` read there is the AIRCRAFT'S OWN**
+(its hold, its gust response, its touchdown zeroing). ⛔ **Nothing in the landing path reads the SHIP's velocity.** ⇒ the velocity-gated branch, if it exists,
+is **not in the rotorcraft's motion model**.
+
+⚠ **And one measured fact narrows where it can be**: under way the helicopter **follows her** (`DX4` green in every run but the 600 m one) and never descends
+⇒ **the failure is the FOLLOW → DESCEND transition**, not the descent itself.
+⛔ **I did not find it, and I am not guessing further** — ⭐ the next search should start at that transition (what decides the aircraft is over its spot and may
+come down), with the knowledge that it is **not** speed-dependent (§72) and **not** the handle (§75).

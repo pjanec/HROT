@@ -1,0 +1,51 @@
+{
+  "$doc": "T20b The checkpoint - a car rams the barrier (CE-13188, PLAN_Tutorials R10) - the walk's second key. Mirrors cp-ram-barrier (DESIGN_Checkpoint_And_Ramming RM-2, RM-5, K-8): the squad held to WARN by its ROE force level (CE-6633). R-3130.",
+  "runFor": 60,
+  "golden": false,
+  "anchors": {
+    "runIn": {
+      "on": "field",
+      "who": "Rammer",
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 352
+    }
+  },
+  "expect": [
+    {
+      "name": "F1 the car is a threat",
+      "on": "field",
+      "who": "Checkpoint",
+      "path": "CheckpointWatch.Threats",
+      "op": ">=",
+      "value": 1
+    },
+    {
+      "name": "F2 the car goes through the barrels",
+      "on": "field",
+      "who": "Rammer",
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 368
+    },
+    {
+      "name": "F3 once it rams (a lethal act) it is fired on",
+      "on": "field",
+      "who": "Rammer",
+      "path": "Health.Current",
+      "op": "<",
+      "value": 300
+    },
+    {
+      "name": "R1 the ladder never fires before the car enters its run-in (the ROE is Warn only)",
+      "never": {
+        "on": "field",
+        "who": "Checkpoint",
+        "path": "CheckpointWatch.MaxRung",
+        "op": ">=",
+        "value": 2
+      },
+      "before": "runIn"
+    }
+  ]
+}

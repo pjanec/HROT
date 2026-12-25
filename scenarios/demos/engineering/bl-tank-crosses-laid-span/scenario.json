@@ -1,0 +1,228 @@
+{
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "basic-desert",
+  "description": "What: CE-3879 (docs/designs/engineering/DESIGN_Bridge_Laying.md \u00a712f) - a TANK crosses a span a bridge layer LAID. On basic-desert a river 12 m wide (y 60-72) parts the south from the north. At 2 s 'Engineer' (an assault bridge layer, TKB 118) is ordered to LayBridge from (80, 50) to (80, 82); it lays the span (TKB 8825: the gap plus a metre on each bank, ramps of at least 4.8 m), the bridge opens, and the rule 'Bridge laid' moves the engineer aside and orders 'Tank' (an M1 waiting at (104, 24), 24 m off the bridge's axis - the angle tutorial T32's tank came in at) to (80, 110) on the far bank. Judge: the tank drives up onto the deck (z above 0.8), crosses and reaches the far bank (within 6 m of (80, 110)); it never stands in the river beside the deck and its move never fails blocked. Fail: the tank stops on the near ramp (the T32 finding, ui's NOTE_Ui_To_Backend_A_Tank_Stops_On_A_Laid_Span). Check: scripts/scenario-regression.sh bl-tank-crosses-laid-span"
+ },
+ "entities": {
+  "b4693200-0000-4000-8000-000000000000": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 9,
+    "Template": "",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 0
+   },
+   "SimTransform": {
+    "Position": [
+     -5,
+     60.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 610,
+      "Y": 0
+     },
+     {
+      "X": 610,
+      "Y": 12.0
+     },
+     {
+      "X": 0,
+      "Y": 12.0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "River",
+    "ForceId": "Neutral"
+   }
+  },
+  "b4693200-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     80.0,
+     20.0,
+     0.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071067811865475,
+     0.7071067811865476
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 118
+   },
+   "EntityInfo": {
+    "Name": "Engineer",
+    "ForceId": "Friend"
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "b4693200-0000-4000-8000-000000000020": {
+   "TkbIdentity": {
+    "TkbType": 8860
+   },
+   "EntityInfo": {
+    "Name": "Lay the bridge",
+    "ForceId": "Friend"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Params": {
+     "common": {
+      "title": "Lay the bridge",
+      "subject": "b4693200-0000-4000-8000-000000000003"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "b4693200-0000-4000-8000-000000000003",
+        "behavior": "Order.LayBridge",
+        "params": {
+         "NearBank": [
+          80.0,
+          50.0,
+          0
+         ],
+         "FarBank": [
+          80.0,
+          82.0,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    },
+    "Origin": "Superior"
+   }
+  },
+  "b4693200-0000-4000-8000-000000000021": {
+   "TkbIdentity": {
+    "TkbType": 8860
+   },
+   "EntityInfo": {
+    "Name": "Bridge laid",
+    "ForceId": "Friend"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Params": {
+     "common": {
+      "title": "Bridge laid",
+      "subject": "b4693200-0000-4000-8000-000000000003"
+     },
+     "when": {
+      "$type": "CountMatching",
+      "withComponent": "StaticObstacle",
+      "min": 1,
+      "max": 1000,
+      "predicate": {
+       "$type": "PropertyMatch",
+       "componentType": "TkbIdentity",
+       "propertyPath": "TkbType.Value",
+       "operator": "Equals",
+       "predicate": {
+        "$type": "Numeric",
+        "minValue": 8825,
+        "maxValue": 8825
+       }
+      }
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "b4693200-0000-4000-8000-000000000003",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          56.0,
+          34.0,
+          0.0
+         ],
+         "speed": 5,
+         "arrivalRadius": 4
+        }
+       }
+      },
+      {
+       "act": "Order",
+       "args": {
+        "target": "b4693200-0000-4000-8000-000000000090",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          80.0,
+          110.0,
+          0.0
+         ],
+         "speed": 5,
+         "arrivalRadius": 5
+        }
+       }
+      }
+     ]
+    },
+    "Origin": "Superior"
+   }
+  },
+  "b4693200-0000-4000-8000-000000000090": {
+   "SimTransform": {
+    "Position": [
+     104.0,
+     24.0,
+     0.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071067811865475,
+     0.7071067811865476
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 100
+   },
+   "EntityInfo": {
+    "Name": "Tank",
+    "ForceId": "Friend"
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  }
+ }
+}
