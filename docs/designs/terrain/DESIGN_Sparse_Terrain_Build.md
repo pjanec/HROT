@@ -308,6 +308,11 @@ for the check):
 | `"avoids": [x, y], "within": m` | no point of it comes within m — e.g. the island's centre |
 | `"outer": [op, fraction]` | ⏳ the share of its length on the coarse OUTER mesh (outside every inset ⊕ ring) — the land scale scenario's "it uses the coarse mesh" |
 
+**As built (`2026-12-25`, CE-5130):** ground — `NavState.TrajectoryId` under `CustomTrajectory`, with `NavigationStatus.IntentId` the order's; the points from the host's own
+`TrajectoryPoolManager` (`IVerifyWorld.TryGetPath`; ⚠ `PathTrace`, thinned to 32 points, where the host has no pool); boats and aircraft — `AirPath`. `planned`'s
+distances: 5 m ground, 250 m `AirPath` (or the arrival radius when larger). Read in the SIMULATION world (`IVerifyWorld.SimWorld`): ⚠ a boat's `AirPath` is not in the presentation copy (measured: both boat rows failed there). `outer` ⏳ not built. Rails `ScenarioChecksTests.CE5130_*` (red-proved). Rows in
+`sp-boat-leaves-the-inset`, `sp-cross-country-bridge`, `sp-walk-out-of-the-village` (there is no `sp-village-to-farm`).
+
 Rows use it as any state cue (`expect … after "ordered"`). The two scale scenarios (§7) end ≈ 10 s after the order. ⭐ The small sparse scenarios get the same rows
 (`sp-boat-leaves-the-inset`, `sp-village-to-farm` …), so the shape is checked on fast terrains too — in the scenario suite, not the build.
 
