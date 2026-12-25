@@ -65,6 +65,10 @@ public sealed class CoastTerrainTests : IDisposable
         Assert.True(w.GroundHeightAt(L(300, rockShore + 10).X, L(300, rockShore + 10).Y) > 6f);
 
         // the QUAY: the apron 2 m up, 4 m of water 3 m off its wall
+        // ⭐ CE-5104 — the quay is a wall with deep water at its foot, not a shallow strip out to sea
+        var out300 = L(CoastSynth.QuayLadder.X, CoastSynth.QuayY - 300);
+        Assert.True(water.DepthAt(w, out300) > 8f, $"300 m out from the quay {water.DepthAt(w, out300):0.0} m");
+        Assert.Equal((float)-CoastSynth.QuayFoot, CoastSynth.Height(CoastSynth.QuayLadder.X, CoastSynth.QuayY - 0.01), 1);
         var apron = L(CoastSynth.QuayLadder.X, CoastSynth.QuayY + 10);
         Assert.Equal((float)CoastSynth.QuayApron, w.GroundHeightAt(apron.X, apron.Y), 1);
         Assert.True(water.DepthAt(w, L(CoastSynth.QuayLadder.X, CoastSynth.QuayY - 3)) >= 4f);
@@ -86,7 +90,7 @@ public sealed class CoastTerrainTests : IDisposable
     /// ⭐⭐ <c>CE-5105</c> (§3c) — the coast's BROOK, on the COMMITTED set (it holds the road net; the generator writes one only with netconvert): the set's brook
     /// is the generator's; it imports as <c>stream</c> reaches, each ≤ 8 m wide and ≤ 0.75 m deep (a brook, design VW-7), water on both sides of the tertiary
     /// road and none on it. 🔴 Red-proof: <c>BrookCulverts.Cut</c> a no-op ⇒ water on the road ⇒ red.
-    /// ⭐ And ≥ 90 % of its length off the road holds water ≥ 0.1 m deep (🔴 a brook laid straight down the slope ⇒ dry reaches ⇒ red).
+    /// ⭐ And ≥ 85 % of its length off the road holds water ≥ 0.1 m deep (CE-5108: 87 % with the vehicles' 1 : 5 banks; the short north arm on a 10–12 % slope keeps ~6 m) (🔴 <c>BrookReaches.ReachMetres</c> 60 ⇒ long dry reaches ⇒ red).
     /// </summary>
     [Fact]
     public async Task CE5105_TheCoastsBrook_ImportsAsShallowStreamReaches_AndStopsAtTheRoad()
@@ -145,8 +149,33 @@ public sealed class CoastTerrainTests : IDisposable
         Assert.True(road > 20, "the brook crosses the road");
         Assert.True(outside > 250, $"only {outside} m of brook off the road");
         Assert.InRange(deepest, 0.2f, 0.75f);
-        Assert.True(wet >= 0.9 * outside, $"the brook holds water over {wet} of {outside} m");
-        Assert.True(wetNorth >= 10 && wetSouth > 200, $"the brook holds water on both sides of the road: {wetNorth} m north, {wetSouth} m south");
+        Assert.True(wet >= 0.85 * outside, $"the brook holds water over {wet} of {outside} m");
+        Assert.True(wetNorth >= 4 && wetSouth > 200, $"the brook holds water on both sides of the road: {wetNorth} m north, {wetSouth} m south");
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-3846</c> (📄 docs/designs/naval/DESIGN_Vehicles_In_Water.md §13 V-0b) — the coast's TEST FORD is entered at a vehicle's grade: across it (y −105) no metre of the ground from the
+    /// valley floor down to the bed is steeper than 1 : 3 (its authored bank, terrain's per-body seam CE-5105), while the deep reach (y −200) keeps the default 1 : 1 cut bank. 📐 Before (V-0): the
+    /// ford fell 1.20 → 1.08 → 0.11 → −0.60 m in three metres; after: 1.20 · 1.16 · 0.83 · 0.49 · 0.16 · −0.17 · −0.48 · −0.60 (the vehicle layer then crosses it in 81 m for a direct 80).
+    /// 🔴 Red-proof: the ford body's <c>Bank</c> dropped from <c>CoastSynth.Water</c> ⇒ the 1 : 1 cliff again.
+    /// </summary>
+    [Fact]
+    public async Task CE3846_TheTestFord_IsEnteredAtAVehiclesGrade_TheDeepReachKeepsItsCutBank()
+    {
+        var w = await World();
+        float Steepest(double y)
+        {
+            double cx = CoastSynth.RiverX(y); float m = 0;
+            for (double x = cx - CoastSynth.RiverHalfWidth - 4; x < cx + CoastSynth.RiverHalfWidth + 4; x += 1)
+            {
+                var a = L(x, y); var b = L(x + 1, y);
+                m = MathF.Max(m, MathF.Abs(w.GroundHeightAt(b.X, b.Y) - w.GroundHeightAt(a.X, a.Y)));
+            }
+            return m;
+        }
+        float ford = Steepest((CoastSynth.FordFromY + CoastSynth.FordToY) / 2), deep = Steepest(-200);
+        Assert.True(ford <= 1f / 3f + 0.05f, $"the ford's steepest metre {ford:0.00} m (1 : 3 authored)");
+        Assert.True(deep >= 0.8f, $"the deep reach's steepest metre {deep:0.00} m (the default cut bank)");
     }
 
     /// <summary>

@@ -164,6 +164,27 @@ namespace Hrot.Map.Common.Replication.Egress
             { EntityId = netId, SinkMps = c.SinkMps, RatedMps = c.RatedMps, DeRigSeconds = c.DeRigSeconds, DeRigged01 = c.DeRigged01, TouchdownMps = c.TouchdownMps, FailedCanopies = c.FailedCanopies };
     }
 
+    /// <summary>⭐ CE-19001 — an entity's coloured display smoke (dtDisplaySmoke 280), the node that moves it → every node. From birth: a scenario writes the aircraft's own colour on the loading node (the CargoRig rule).</summary>
+    public sealed class EntityDisplaySmokeEgressTranslator : DroneStateEgressTranslator<EntityDisplaySmoke, DisplaySmoke>
+    {
+        public EntityDisplaySmokeEgressTranslator(DdsParticipant? participant) : this(participant is not null ? new DdsWriterAdapter<EntityDisplaySmoke>(participant) : null) { }
+        internal EntityDisplaySmokeEgressTranslator(IDdsWriter<EntityDisplaySmoke>? writer)
+            : base(writer, EDescriptorType.dtDisplaySmoke, GlobalComponentIds.DisplaySmoke, static k => new EntityDisplaySmoke { EntityId = (int)k }) { }
+        protected override bool FromBirth => true;
+        protected override EntityDisplaySmoke ToSample(int netId, in DisplaySmoke c) => Sample(netId, in c);
+        internal static EntityDisplaySmoke Sample(int netId, in DisplaySmoke c) => new() { EntityId = netId, On = c.On, Rgba = c.Rgba, OwnRgba = c.OwnRgba, Since = c.Since };
+    }
+
+    /// <summary>⭐ CE-19004 — an aircraft's place in a display formation (dtDisplaySlot 281), its brain → every node.</summary>
+    public sealed class EntityDisplaySlotEgressTranslator : DroneStateEgressTranslator<EntityDisplaySlot, DisplaySlot>
+    {
+        public EntityDisplaySlotEgressTranslator(DdsParticipant? participant) : this(participant is not null ? new DdsWriterAdapter<EntityDisplaySlot>(participant) : null) { }
+        internal EntityDisplaySlotEgressTranslator(IDdsWriter<EntityDisplaySlot>? writer)
+            : base(writer, EDescriptorType.dtDisplaySlot, GlobalComponentIds.DisplaySlot, static k => new EntityDisplaySlot { EntityId = (int)k }) { }
+        protected override EntityDisplaySlot ToSample(int netId, in DisplaySlot c) => Sample(netId, in c);
+        internal static EntityDisplaySlot Sample(int netId, in DisplaySlot c) => new() { EntityId = netId, BackM = c.BackM, LeftM = c.LeftM, UpM = c.UpM, StartAt = c.StartAt, JoinUpM = c.JoinUpM };
+    }
+
     /// <summary>⭐ CE-2509 (drone §13.10, MF-3) — an aircraft's physical condition (dtAirframeCondition 261), its brain → the muscle.</summary>
     public sealed class EntityAirframeConditionEgressTranslator : DroneStateEgressTranslator<EntityAirframeCondition, AirframeCondition>
     {
@@ -329,6 +350,24 @@ namespace Hrot.Map.Common.Replication.Ingress
         protected override int KeyOf(in EntityCargoRig s) => s.EntityId;
         protected override CargoRig FromSample(in EntityCargoRig s, in CargoRig current) => new()
             { SinkMps = s.SinkMps, RatedMps = s.RatedMps, DeRigSeconds = s.DeRigSeconds, DeRigged01 = s.DeRigged01, TouchdownMps = s.TouchdownMps, FailedCanopies = s.FailedCanopies };
+    }
+
+    /// <summary>⭐ CE-19001 — a display smoke, applied on every node that does not move its entity.</summary>
+    public sealed class EntityDisplaySmokeIngressTranslator : DroneStateIngressTranslator<EntityDisplaySmoke, DisplaySmoke>
+    {
+        public EntityDisplaySmokeIngressTranslator(DdsParticipant? participant, NetworkEntityMap entityMap) : base(participant, entityMap, EDescriptorType.dtDisplaySmoke) { }
+        protected override int KeyOf(in EntityDisplaySmoke s) => s.EntityId;
+        protected override DisplaySmoke FromSample(in EntityDisplaySmoke s, in DisplaySmoke current) => Component(in s);
+        internal static DisplaySmoke Component(in EntityDisplaySmoke s) => new() { On = s.On, Rgba = s.Rgba, OwnRgba = s.OwnRgba, Since = s.Since };
+    }
+
+    /// <summary>⭐ CE-19004 — a formation place, applied where the aircraft is moved.</summary>
+    public sealed class EntityDisplaySlotIngressTranslator : DroneStateIngressTranslator<EntityDisplaySlot, DisplaySlot>
+    {
+        public EntityDisplaySlotIngressTranslator(DdsParticipant? participant, NetworkEntityMap entityMap) : base(participant, entityMap, EDescriptorType.dtDisplaySlot) { }
+        protected override int KeyOf(in EntityDisplaySlot s) => s.EntityId;
+        protected override DisplaySlot FromSample(in EntityDisplaySlot s, in DisplaySlot current) => Component(in s);
+        internal static DisplaySlot Component(in EntityDisplaySlot s) => new() { BackM = s.BackM, LeftM = s.LeftM, UpM = s.UpM, StartAt = s.StartAt, JoinUpM = s.JoinUpM };
     }
 
     /// <summary>⭐ CE-2509 — an aircraft's physical condition, applied where its motion model (the muscle) reads it.</summary>

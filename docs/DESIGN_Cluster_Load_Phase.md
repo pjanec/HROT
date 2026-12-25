@@ -23,6 +23,7 @@ known-conflict: DESIGN_Terrain_Zones_And_Assets.md §2.1e ④ ("it must NOT ride
   handler") argued the opposite of §4 here. Its PREMISE is confirmed by measurement (§2.3) but its
   CONCLUSION is superseded — see §4.3. That section is marked SUPERSEDED in its own file.
 related-designs:
+  - DESIGN_Terrain_Import_UTM.md — §14 OWNS the stamped navmesh load (CE-5120), incl. the silent open-water grid step that gets a node ejected on a 40 km terrain
   - DESIGN_Load_GeoReference_From_Nodes.md — PROPOSES that BeforePrepare's terrain read never imports (CE-5060) and that the terrain import advances LoadProgress (§12: the heartbeat), incl. a node waiting on another's import lock
   - designs/IG/DESIGN_Linked_Client_Director.md — OWNS the linked client for the director; LinkedClientLoadStep beside MapBuildLoadStep (Q113-I, CE-11026 built); a replay open runs the chain's Terrain / Map3D / linked-client parts for the RECORDING's terrain through IReplayWorldLoad (F-H3, Q113-J, CE-11025 built — its §2e-1 holds the as-built)
   - docs/DESIGN_Terrain_Authoring.md — OWNS the editor's live terrain overlay (§18e-2); §11.10d here makes the load wait for its first bake (CE-5039)
@@ -2285,3 +2286,10 @@ pump's *loading* condition widens to *a landing wait is in flight*, with the sam
 (which already beats on `IsActive` + progress) needs no change. ② 📐 the editor has NO pump (offline translator) and its master ticks on the frame its node
 blocks: it ejected the node 80–90 ms after each bake ended ⇒ `ClusterMaster.ForgiveOwnStall` — a gap > 1 s between the master's own ticks moves every
 node's last beat forward by the gap (a master that did not tick could not hear); a node silent across normal ticks is still ejected by the 5 s rule.
+
+### 12.x ⭐ `CE-5109 (terrain)` (terrain, `2026-12-25`) — a loader must not FLOOD the thread pool, or the progress it reports never arrives
+
+📐 A first-use `airfield` import inside a load (aero's NOTE_Aero_To_All_Terrain_Reimport_Blocks_The_Harness) voided every run: the load's own detail moved every
+≤ 3 s, yet thread-POOL work waited up to **63 s** — the navmesh bake's unbounded `Parallel.For` filled the pool for the whole prefill, so whatever carries a load's
+progress through the pool fell silent past the 30 s stall check. ⭐ **The rule:** a CPU-bound parallel loop inside a load is capped at `ProcessorCount` workers
+(`RecastNavmeshBaker`: pool silence 63 s → 7.6 s, the import 409 → 347 s). Probe: `ImportSilenceAsALoadProbeTests` (two watchers — a dedicated thread and the pool). ⚠ **Half of it:** a large terrain (Stechovice) was also silent **77 s** in the navmesh INPUT stages before its first tile — zones' CE-5098 (`ef735987ef`) makes those stages report; with both: longest detail silence 2.1 s, pool 10.5 s (`HROT_IMPORT_PROBE_SET=Stechovice`).

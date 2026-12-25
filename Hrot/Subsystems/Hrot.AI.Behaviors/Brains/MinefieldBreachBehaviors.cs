@@ -55,19 +55,14 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-5040</c> (terrain) — how far behind the lane's start, on its axis, the clearer lines up before driving in. 📌 mf-clear-lane-and-cross:
         /// straight to a start 1 m off the field's edge, the clearer cut the field's corner and struck three mines (1500 → 337) before the lane began.</summary>
         public const float ApproachMetres = 15f;
-        /// <summary>⭐ <c>CE-6603</c> (`2026-12-24`, user: "fix the clearer's lining up and turn-round") — the LINE-UP: a planned move to a point this much farther back
-        /// than <see cref="ApproachMetres"/>, then a second planned move on to the approach point — the last straight run sets its heading along the axis, so the legs
-        /// start pointing the right way. 📐 verify run of <c>mf-clear-lane-and-cross</c>: with one move it arrived at an angle, its 3 m legs swung it past the re-line
-        /// distance, it was sent back, and it circled the lining-up point for 340 s, then struck a mine at the mouth off the axis.</summary>
-        public const float LineUpMetres = 20f, LineUpRadius = 5f;
         /// <summary>⭐ <c>CE-6603</c> — on the lane's axis the clearer drives in LEGS this long (m), the next given when the one in hand is <see cref="LegNextMetres"/>
         /// from its end: a leg this short cannot be routed round the field. 📐 <c>mf-clear-lane-and-cross</c>: the field KNOWN and priced very high (MS-T3), the
         /// 15 m planned move from the lining-up point to the mouth swung south round the field and into it at its edge (a mine, 1500 → 337).</summary>
         public const float LegMetres = 3f, LegNextMetres = 1.5f;
-        /// <summary>⭐ <c>CE-6603</c> — off the axis by more than this (m) BEFORE the mouth ⇒ it lines up again, at most <see cref="MaxReLines"/> times a pass, then
-        /// fails. 📐 T12: rammed off the axis it came back heading south and a 3 m leg east lay inside its turning circle — it arced into the field.</summary>
-        public const float ReLineMetres = 3f;
-        public const int MaxReLines = 2;
+        /// <summary>⭐ <c>CE-6603</c> — off the axis by more than this (m) before the mouth ⇒ it lines up again from the approach point. 📐 T12: rammed off the axis it came
+        /// back heading south and a 3 m leg east lay inside its turning circle — it arced into the field. ⭐ `2026-12-24` (user: "roll the clearer back to the working
+        /// build, keep the measured fixes"): the 12-23 way in is kept as built; a clearer that cannot line up is stopped by <see cref="StuckSeconds"/>.</summary>
+        public const float ReLineMetres = 2.5f;
         /// <summary>⭐ <c>CE-6603</c> — the lane runs on this far (m) past the field's KNOWN far edge on the axis (<c>MinefieldKnowledgeOps.TryOutline</c>): the swath
         /// leaves the field, and the turn for the proofing pass is made outside it. With no known outline: <see cref="ExitMetres"/> past the lane's end.
         /// 📐 editor probe of <c>mf-clear-lane-and-cross</c>: the lane's end lay inside Field D; turned 20 m past it, still inside, the clearer left its swath.</summary>
@@ -76,6 +71,14 @@ namespace Hrot.AI.Behaviors.Brains
         public const float AsideMetres = 15f;
         /// <summary>⭐ <c>CE-6603</c> — no 0.5 m of progress for this long (s) ⇒ Failure: a clearer never stands for ever. 📐 the editor probe: 700 s 15 m off the lane.</summary>
         public const float StuckSeconds = 20f;
+        /// <summary>⭐ <c>CE-6603</c> (`2026-12-24`, measured) — a vehicle cannot reach a point inside its turning circle: it ORBITS it. 📐 verify A/B of
+        /// <c>mf-clear-lane-and-cross</c> (the 12-23 tree and today's, position for position the same): the clearer (9 m long ⇒ wheelbase 5.4 m, lock 0.8 rad ⇒
+        /// ~7.5 m turning radius) circled its lining-up point 340 s — asked to arrive within 1.5 m of it, then 3 m legs, and <see cref="ReLineMetres"/> sent it back
+        /// round. ⇒ the lining-up point lies <see cref="ApproachTurns"/> turning radii back, counts as reached within one; on the axis it steers at a point
+        /// <see cref="LookaheadTurns"/> turning radii ahead (pure pursuit: converges where a shorter look-ahead orbits); off the axis is judged once, AT the mouth,
+        /// and it lines up again at most <see cref="MaxReLines"/> times.</summary>
+        public const float ApproachTurns = 4f, LookaheadTurns = 1.5f;
+        public const byte MaxReLines = 2;
         public const byte ToStart = 0, Clearing = 1, Proofing = 2, Aside = 3;
 
         /// <summary>The lane's direction (Start → End), flat; +X when they coincide.</summary>
@@ -87,9 +90,6 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>The lining-up point: <see cref="ApproachMetres"/> back from <c>Start</c> along the lane's axis (Start → End).</summary>
         public static Vector3 Approach(in ClearLaneParams p) => p.Start - Axis(in p) * ApproachMetres;
-
-        /// <summary>⭐ CE-6603 — the line-up's first point for a pass entering at <paramref name="mouth"/> heading <paramref name="dir"/>.</summary>
-        public static Vector3 LineUpPoint(Vector3 mouth, Vector3 dir) => mouth - dir * (ApproachMetres + LineUpMetres);
 
         /// <summary>The parking point: <see cref="AsideMetres"/> square to the axis from the lining-up point (left of the way in).</summary>
         public static Vector3 AsidePoint(in ClearLaneParams p)
@@ -103,16 +103,17 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ CE-6603 — how far along the axis from <c>Start</c> the lane runs: <see cref="ClearOfFieldMetres"/> past where the axis leaves the side's KNOWN
         /// outline of the field (never short of the lane's own end); <see cref="ExitMetres"/> past the end when the outline is not known. The brain reads the field's
         /// outline as recon and the strike drill do (knowledge, R-2037), never the terrain.</summary>
-        public static float FarAlong(EntityRepository world, in ClearLaneParams p) { Along(world, in p, out _, out float far); return far; }
+        public static float FarAlong(EntityRepository world, in ClearLaneParams p) { Along(world, in p, out _, out float far, out _); return far; }
 
         /// <summary>⭐ CE-6603 (`2026-12-24`) — where on the axis (m from <c>Start</c>, ≤ 0) the clearer's MOUTH is: <see cref="MouthMarginMetres"/> before the axis ENTERS
         /// the side's known outline of the field — the tool goes on there, not at the order's start. 📐 <c>mf-clear-lane-and-cross</c>: the breach's start is where the
         /// patrol struck its mine, INSIDE Field D, so the clearer drove into the field with its flail OFF and struck a mine at the edge (1500 → 337). 0 with no known outline.</summary>
-        public static float NearAlong(EntityRepository world, in ClearLaneParams p) { Along(world, in p, out float near, out _); return near; }
+        public static float NearAlong(EntityRepository world, in ClearLaneParams p) { Along(world, in p, out float near, out _, out _); return near; }
 
         /// <summary>⭐ CE-6603 — the mouth (<see cref="NearAlong"/>) and the far end (<see cref="FarAlong"/>) in one pass over the outline.</summary>
-        public static void Along(EntityRepository world, in ClearLaneParams p, out float nearAlong, out float farAlong)
+        public static void Along(EntityRepository world, in ClearLaneParams p, out float nearAlong, out float farAlong, out bool known)
         {
+            known = false;
             var u = Axis(in p);
             float len = Vector2.Distance(new Vector2(p.Start.X, p.Start.Y), new Vector2(p.End.X, p.End.Y));
             var field = p.FieldNetId != 0 ? new Fdp.Toolkit.Replication.EntityRef(p.FieldNetId).Resolve(world) : Entity.Null;
@@ -133,6 +134,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (t < near) near = t;
             }
             if (float.IsNegativeInfinity(far)) return;
+            known = true;
             farAlong = MathF.Max(len, far) + ClearOfFieldMetres;
             nearAlong = MathF.Min(0f, near - MouthMarginMetres);
         }
@@ -150,14 +152,17 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ <c>CE-6603</c> — the next leg's end: the point on <paramref name="from"/> → <paramref name="to"/> <see cref="LegMetres"/> past
         /// <paramref name="here"/>'s projection on it, never past <paramref name="to"/>.</summary>
-        public static Vector3 LegToward(Vector3 from, Vector3 to, Vector3 here)
+        public static Vector3 LegToward(Vector3 from, Vector3 to, Vector3 here) => LegToward(from, to, here, LegMetres);
+
+        /// <summary>⭐ <c>CE-6603</c> — the leg's end <paramref name="ahead"/> m past <paramref name="here"/>'s projection (the look-ahead), never past <paramref name="to"/>.</summary>
+        public static Vector3 LegToward(Vector3 from, Vector3 to, Vector3 here, float ahead)
         {
             var d = new Vector2(to.X - from.X, to.Y - from.Y);
             float len = d.Length();
             if (len < 1e-3f) return to;
             var u = d / len;
             float along = Math.Clamp(Vector2.Dot(new Vector2(here.X - from.X, here.Y - from.Y), u), 0f, len);
-            float t = MathF.Min(len, along + LegMetres);
+            float t = MathF.Min(len, along + ahead);
             return t >= len ? to : new Vector3(from.X + u.X * t, from.Y + u.Y * t, to.Z);
         }
 
@@ -165,8 +170,11 @@ namespace Hrot.AI.Behaviors.Brains
         /// one in hand is nearly done or has ended. False when the move cannot be issued.</summary>
         private static bool Legs(ref ClearLaneState s, EntityRepository world, Entity self, Vector3 from, Vector3 to, Vector3 here, float speed, float arrive, Fdp.Toolkit.Behavior.Diagnostics.MoveSource source)
         {
-            if (s.Issued != 0 && Flat(here, s.LegEnd) > LegNextMetres && LocomotionMoveTo.Status(world, self) == NodeStatus.Running) return true;
-            var leg = LegToward(from, to, here);
+            float ahead = Lookahead(s.Turn);
+            var leg = LegToward(from, to, here, ahead);
+            // the leg in hand is kept while it runs, is not nearly done, and still lies near where the look-ahead now points (knocked off the axis ⇒ a new one)
+            if (s.Issued != 0 && Flat(here, s.LegEnd) > LegNextMetres && Flat(leg, s.LegEnd) <= MathF.Max(LegNextMetres, ahead * 0.5f)
+                && LocomotionMoveTo.Status(world, self) == NodeStatus.Running) return true;
             if (!LocomotionMoveTo.Issue(world, self, leg, speed, leg == to ? arrive : LegNextMetres * 0.5f, MoveGait.Keep, source: source)) return false;
             s.LegEnd = leg;
             s.Issued = 1;
@@ -188,32 +196,57 @@ namespace Hrot.AI.Behaviors.Brains
             return false;
         }
 
-        /// <summary>⭐ CE-6603 — one pass's way in: line up (two planned moves, <see cref="LineUpPoint"/> then the approach), then legs to <paramref name="mouth"/>,
-        /// lining up again when more than <see cref="ReLineMetres"/> off the axis before it (at most <see cref="MaxReLines"/> times). Returns Success at the mouth.</summary>
-        private static NodeStatus WayIn(ref ClearLaneState s, EntityRepository world, Entity self, Vector3 mouth, Vector3 dir, Vector3 here, float speed, Fdp.Toolkit.Behavior.Diagnostics.MoveSource source)
+        /// <summary>⭐ CE-6603 — one pass's way in to <paramref name="mouth"/> heading <paramref name="dir"/>: one planned move to the lining-up point
+        /// (<see cref="ApproachBack"/> behind the mouth, reached within <see cref="Reach"/>), then legs on the axis with the look-ahead (<see cref="Lookahead"/>); AT the
+        /// mouth, more than <see cref="ReLineMetres"/> off the axis ⇒ line up again, at most <see cref="MaxReLines"/> times. <paramref name="acceptMouth"/> false ⇒
+        /// only the lining-up point counts (the proofing pass starts AT the far mouth facing away: it must turn first). Success at the mouth.
+        /// ⛔ SUPERSEDED (`2026-12-24`): re-lined whenever 2.5 m off the axis before the mouth, approach reached within 1.5 m, 3 m legs — inside the turning circle, a loop.</summary>
+        private static NodeStatus WayIn(ref ClearLaneState s, EntityRepository world, Entity self, Vector3 mouth, Vector3 dir, Vector3 here, float speed, bool acceptMouth, Fdp.Toolkit.Behavior.Diagnostics.MoveSource source)
         {
-            var far = LineUpPoint(mouth, dir);
-            var app = mouth - dir * ApproachMetres;
-            // ⭐ the mouth counts only once lined up: at the end of pass 1 the clearer stands AT the far mouth facing the wrong way — it must turn first
-            if (s.Lined >= 2 && Flat(here, mouth) <= StartRadius) { s.Issued = 0; return NodeStatus.Success; }
+            var approach = mouth - dir * ApproachBack(s.Turn);
+            float reach = Reach(s.Turn);
             if (s.Lined == 0)
             {
-                if (!MoveThere(ref s, world, self, far, here, speed, LineUpRadius, source, out bool f)) return f ? NodeStatus.Failure : NodeStatus.Running;
-                s.Lined = 1;
+                if (Flat(here, approach) <= reach || (acceptMouth && Flat(here, mouth) <= StartRadius)) { s.Lined = 1; s.Issued = 0; }
+                else
+                {
+                    if (s.Issued != 0 && LocomotionMoveTo.Status(world, self) != NodeStatus.Running) s.Issued = 0;
+                    if (s.Issued == 0)
+                    {
+                        if (!LocomotionMoveTo.Issue(world, self, approach, speed, reach * 0.5f, MoveGait.Keep, source: source)) return NodeStatus.Failure;
+                        s.Issued = 1;
+                    }
+                    return NodeStatus.Running;
+                }
             }
-            if (s.Lined == 1)
+            // ⭐ CE-6603 — judged once, AT the mouth: on the axis ⇒ in; off it ⇒ line up again (at most MaxReLines times, then Failure — never a loop)
+            float along = Vector2.Dot(new Vector2(here.X - mouth.X, here.Y - mouth.Y), new Vector2(dir.X, dir.Y));
+            if (along >= -StartRadius)
             {
-                if (!MoveThere(ref s, world, self, app, here, speed, StartRadius, source, out bool f)) return f ? NodeStatus.Failure : NodeStatus.Running;
-                s.Lined = 2;
-            }
-            if (OffAxis(far, mouth, here) > ReLineMetres)
-            {
-                if (++s.ReLines > MaxReLines) return NodeStatus.Failure;   // ⭐ never loops
-                s.Lined = 0; s.Issued = 0;
+                s.Issued = 0;
+                if (OffAxis(approach, mouth, here) <= ReLineMetres) return NodeStatus.Success;
+                if (s.ReLines >= MaxReLines) { LocomotionMoveTo.Stop(world, self); return NodeStatus.Failure; }
+                s.ReLines++; s.Lined = 0;
                 return NodeStatus.Running;
             }
-            return Legs(ref s, world, self, app, mouth, here, speed, StartRadius * 0.5f, source) ? NodeStatus.Running : NodeStatus.Failure;
+            // legs on the axis, the look-ahead carried on past the mouth so the last one never lies inside the turning circle
+            return Legs(ref s, world, self, approach, mouth + dir * Lookahead(s.Turn), here, speed, StartRadius * 0.5f, source) ? NodeStatus.Running : NodeStatus.Failure;
         }
+
+        /// <summary>⭐ CE-6603 — the clearer's own turning radius (m, at full lock; wider when the speed's lateral acceleration needs it); 0 with no vehicle params.</summary>
+        public static float TurnRadiusOf(EntityRepository world, Entity self, float speed)
+        {
+            if (!world.IsComponentTypeRegistered<global::CarKinem.Core.VehicleParams>() || !world.HasComponent<global::CarKinem.Core.VehicleParams>(self)) return 0f;
+            var vp = world.GetComponentRO<global::CarKinem.Core.VehicleParams>(self);
+            float r = global::CarKinem.Controllers.HullClearance.TurnRadius(in vp);
+            return vp.MaxLatAccel > 0f ? MathF.Max(r, speed * speed / vp.MaxLatAccel) : r;
+        }
+        /// <summary>How far back the lining-up point lies (m).</summary>
+        public static float ApproachBack(float turn) => MathF.Max(ApproachMetres, ApproachTurns * turn);
+        /// <summary>The look-ahead on the axis (m).</summary>
+        public static float Lookahead(float turn) => MathF.Max(LegMetres, LookaheadTurns * turn);
+        /// <summary>Within this (m) a point counts as reached.</summary>
+        public static float Reach(float turn) => MathF.Max(StartRadius, turn);
 
         [StructLayout(LayoutKind.Sequential)]
         public struct ClearLaneParams
@@ -235,8 +268,8 @@ namespace Hrot.AI.Behaviors.Brains
             public byte Lined;
             /// <summary>⭐ CE-6603 — the end of the leg in hand (on the axis, <see cref="LegMetres"/> at most).</summary>
             public Vector3 LegEnd;
-            /// <summary>⭐ CE-6603 (`2026-12-24`) — how many times this pass has lined up again; above <see cref="MaxReLines"/> it fails, never loops.</summary>
-            public byte ReLines;
+            /// <summary>⭐ CE-6603 — 1 when the side knows the field's outline: only then is the far end clear of it, and only then the proofing pass runs.</summary>
+            public byte Known;
             /// <summary>⭐ CE-6603 — the lane's far end along the axis from <c>Start</c> (m): past the field's known far edge; 0 = not worked out yet.</summary>
             public float FarAlong;
             /// <summary>⭐ CE-6603 — the mouth along the axis from <c>Start</c> (m, ≤ 0): before the field's known near edge.</summary>
@@ -244,6 +277,9 @@ namespace Hrot.AI.Behaviors.Brains
             /// <summary>⭐ CE-6603 — where it last made progress, and when: no 0.5 m in <see cref="StuckSeconds"/> ⇒ Failure.</summary>
             public Vector3 ProgressAt;
             public SimInstant ProgressSince;
+            /// <summary>⭐ CE-6603 — its turning radius (m, <see cref="TurnRadiusOf"/>) and how many times it has lined up again this pass.</summary>
+            public float Turn;
+            public byte ReLines;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -287,12 +323,12 @@ namespace Hrot.AI.Behaviors.Brains
                 return NodeStatus.Failure;
             }
             var u = Axis(in p);
-            if (s.FarAlong <= 0f) { Along(world, in p, out float nearA, out float farA); s.NearAlong = nearA; s.FarAlong = farA; }
+            if (s.FarAlong <= 0f) { Along(world, in p, out float nearA, out float farA, out bool known); s.NearAlong = nearA; s.FarAlong = farA; s.Known = known ? (byte)1 : (byte)0; s.Turn = TurnRadiusOf(world, self, p.Speed); }
             var farEnd = p.Start + u * s.FarAlong;
             var mouth = p.Start + u * s.NearAlong;   // ⭐ CE-6603 — before the field's known near edge (the order's start may lie inside it)
             if (s.Phase == ToStart)
             {
-                var st = WayIn(ref s, world, self, mouth, u, here, p.Speed, source);
+                var st = WayIn(ref s, world, self, mouth, u, here, p.Speed, acceptMouth: true, source);
                 if (st != NodeStatus.Success) return st;
                 ClearerEquipment.SetActive(world, self, true, (Fdp.Toolkit.Terrain.MineClearingTool)p.Tool, p.Width);   // the tool on at the lane's mouth
                 s.ToolOn = 1;
@@ -300,20 +336,21 @@ namespace Hrot.AI.Behaviors.Brains
             }
             if (s.Phase == Clearing)
             {
-                // ⭐ CE-6603 — the lane at the tool's pace, by legs on its axis, on OUT of the field past its known far edge (a known field would route a planned move round it)
+                // ⭐ CE-6603 — the lane at the tool's pace, by legs on its axis, on OUT past the field's known far edge (a known field would route a planned move round it)
                 if (Flat(here, farEnd) > EndRadius)
                     return Legs(ref s, world, self, mouth, farEnd, here, p.Pace, EndRadius * 0.5f, source) ? NodeStatus.Running : NodeStatus.Failure;
-                s.Phase = Proofing; s.Lined = 0; s.ReLines = 0; s.Issued = 0;
+                if (s.Known != 0) { s.Phase = Proofing; s.Lined = 0; s.Issued = 0; s.ReLines = 0; }
+                else { ClearerEquipment.SetActive(world, self, false); s.ToolOn = 0; s.Phase = Aside; s.Issued = 0; }
             }
             if (s.Phase == Proofing)
             {
-                // ⭐⭐ CE-6603 ② — the PROOFING pass: the same way in, mirrored — turned round and lined up OUTSIDE the field beyond its far end, back down the lane in
-                //   its own track to the near mouth at the tool's pace (MR-15: a second pass takes most of the flail's seeded ~2 %)
+                // ⭐⭐ CE-6603 ② — the PROOFING pass, only past a KNOWN field's far edge (the turn is then outside it): the same way in, mirrored, then back down the
+                //   lane in its own track to the near mouth at the tool's pace (MR-15: a second pass takes most of the flail's seeded ~2 %)
                 if (s.Lined < 3)
                 {
-                    var st = WayIn(ref s, world, self, farEnd, -u, here, p.Speed, source);
+                    var st = WayIn(ref s, world, self, farEnd, -u, here, p.Speed, acceptMouth: false, source);
                     if (st != NodeStatus.Success) return st;
-                    s.Lined = 3; s.Issued = 0;   // at the far mouth, heading back down the lane
+                    s.Lined = 3; s.Issued = 0;
                 }
                 if (Flat(here, mouth) > EndRadius)
                     return Legs(ref s, world, self, farEnd, mouth, here, p.Pace, EndRadius * 0.5f, source) ? NodeStatus.Running : NodeStatus.Failure;
@@ -321,9 +358,10 @@ namespace Hrot.AI.Behaviors.Brains
                 s.ToolOn = 0;
                 s.Phase = Aside; s.Issued = 0;
             }
-            // ③ off the axis on the near side, tool off; Success there
-            var aside = mouth - u * ApproachMetres + new Vector3(-u.Y, u.X, 0f) * AsideMetres;   // AsidePoint, measured from the real mouth
-            if (MoveThere(ref s, world, self, aside, here, p.Speed, StartRadius, source, out bool failed)) { LocomotionMoveTo.Stop(world, self); return NodeStatus.Success; }
+            // ③ off the axis where it ended (the near side after a proofing pass, else the far side), tool off; Success there
+            var side = new Vector3(-u.Y, u.X, 0f) * AsideMetres;
+            var aside = s.Known != 0 ? mouth - u * ApproachBack(s.Turn) + side : farEnd + side;
+            if (MoveThere(ref s, world, self, aside, here, p.Speed, Reach(s.Turn), source, out bool failed)) { LocomotionMoveTo.Stop(world, self); return NodeStatus.Success; }
             return failed ? NodeStatus.Failure : NodeStatus.Running;
         }
 

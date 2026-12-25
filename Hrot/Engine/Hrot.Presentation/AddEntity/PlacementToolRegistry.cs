@@ -61,6 +61,10 @@ public static class PlacementToolRegistry
         new MapGraphicInfo((Fdp.Core.TkbTypeId)(TkbEntityTypes.AirArena),            "Air Arena",    PlacementToolKind.Point, "_airarena"),
         // ⭐ CE-3723 (ui half, NOTE_Backend_To_Ui_Placed_Ladders ①) — a PLACED LADDER (8827): the point tool; the commit snaps it to the wall nearest the click, facing it (LadderBirth). Side-less: an obstacle.
         new MapGraphicInfo((Fdp.Core.TkbTypeId)(TkbEntityTypes.Obstacle_Ladder),     "Ladder",       PlacementToolKind.Point, "_point"),
+        // ⭐ CE-6621 (moving rooms §7.13 TE-1; found walking T17) — a LIFT CAR (8880) and a TRAIN CAR (8881): side-less cars on a track, the ladder's shape (their types carry no
+        //   TkbMasterDto, so the side-bearing list never showed them). A train car is born with its route (TrackBirth); a lift car's stops are FOUND (§7.6a TR-2).
+        new MapGraphicInfo((Fdp.Core.TkbTypeId)(TkbEntityTypes.LiftCar),             "Lift car",     PlacementToolKind.Point, "_point"),
+        new MapGraphicInfo((Fdp.Core.TkbTypeId)(TkbEntityTypes.TrainCar),            "Train car",    PlacementToolKind.Point, "_point"),
         new MapGraphicInfo((Fdp.Core.TkbTypeId)(TkbEntityTypes.TacGraphic_FireLine), "Fire Line",    PlacementToolKind.None,  "_fireline",
                            DisabledReason: "No placement tool yet."),
     };
@@ -86,13 +90,13 @@ public static class PlacementToolRegistry
     /// (carried as <c>{"Affiliation": "FORCE_…"}</c>, the shape <c>SpawnerPanel</c> and the placement ghost read).
     /// Returns false when the type has no tool (<see cref="PlacementToolKind.None"/>) — nothing is armed.
     /// </summary>
-    public static bool Arm(ISpawnController spawn, long tkbType, eForceIdentifier side, bool withMembers = false)
+    public static bool Arm(ISpawnController spawn, long tkbType, eForceIdentifier side, bool withMembers = false, bool asOneUnit = false)
     {
         ArgumentNullException.ThrowIfNull(spawn);
         switch (ToolFor(tkbType))
         {
             case PlacementToolKind.Point:
-                spawn.StartPlacementMode(tkbType, withMembers ? MembersBirth.Mark(AffiliationJson(side)) : AffiliationJson(side));   // ⭐ CE-4953 — ON ⇒ the one mark, before the point tool is armed
+                spawn.StartPlacementMode(tkbType, withMembers ? MembersBirth.Mark(AffiliationJson(side)) : asOneUnit ? AsOneUnitJson(side) : AffiliationJson(side));   // ⭐ CE-4953 — ON ⇒ the one mark, before the point tool is armed
                 return true;
             case PlacementToolKind.Area:
                 if (tkbType == TkbEntityTypes.TacGraphic_Area) spawn.StartAreaAuthoringMode();
@@ -145,4 +149,10 @@ public static class PlacementToolRegistry
 
     public static string AffiliationJson(eForceIdentifier side)
         => JsonSerializer.Serialize(new { Affiliation = side.ToString() }, FdpJsonOptionsRegistry.DefaultRelaxed);
+
+    /// <summary>⭐ CE-13182 (found walking tutorial T18) — the initial properties of a unit placed AS ONE STOCHASTIC UNIT: its side and <c>Aggregate.Resolution</c> = Stochastic — the attribute the
+    /// Unit tab's Resolution row writes (UI-1), applied at birth (the creation patch adds <c>AggregateUnit</c>); <c>StochasticUnitFillSystem</c> then fills its slots from the TKB composite.</summary>
+    public static string AsOneUnitJson(eForceIdentifier side)
+        => JsonSerializer.Serialize(new Dictionary<string, object> { ["Affiliation"] = side.ToString(), ["Aggregate.Resolution"] = (int)Fdp.Toolkit.Aggregate.AggregateResolution.Stochastic },
+                                    FdpJsonOptionsRegistry.DefaultRelaxed);
 }

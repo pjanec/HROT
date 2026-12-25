@@ -258,6 +258,15 @@ public sealed class FormList
     /// <summary>The row's action (e.g. take the item off); null = no per-row action.</summary>
     public Action<EntityRepository, FormListItem>? Remove { get; init; }
     public string? AddLabel { get; init; }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-18022</c> (user, `2026-12-24`: *"let the unit be named from the orbat"*) — the label of the button that fills this list from the searchable
+    /// ENTITY LIST (<c>EntityListSource</c>, named as the ORBAT names them) instead of a map click. Null ⇒ <c>"List..."</c>.
+    /// ⚠ It matters where a map click CANNOT reach the thing being named: a UNIT has no body to click, so *Put aboard…* on the map could only ever reach a MAN
+    /// (measured by the tutorial lane: clicking a team leader boarded that one man, 2 → 3, never his team). ⇒ the seats say *"From the ORBAT…"* so the one
+    /// affordance that can name a squad is the one a person sees.
+    /// </summary>
+    public string? ListLabel { get; init; }
     /// <summary>The add action for a picked entity; returns the refusal reason, or null when sent.</summary>
     public Func<EntityRepository, Entity, Entity, string?>? Add { get; init; }
     /// <summary>⭐ SD-S5e (D-174) — a TYPE add: <see cref="AddLabel"/> opens the ONE type picker (the Add Entity gallery, on <see cref="TypeGroup"/>) instead of a map pick,

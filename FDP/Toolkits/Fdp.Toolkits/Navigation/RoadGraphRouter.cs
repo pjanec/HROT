@@ -153,6 +153,14 @@ namespace Fdp.Toolkit.Navigation
         /// </summary>
         public bool Route(in RoadNetworkBlob roads, in RoadAccess entry, in RoadAccess exit, out float roadMetres,
             Fdp.Toolkit.Terrain.UnderFireSight? underFire, byte sidePlus1)
+            => Route(roads, entry, exit, out roadMetres, underFire, sidePlus1, null, 0, false);
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3845</c> (DESIGN_Vehicles_In_Water VW-13, V-6) — the same, a segment through WATER (<paramref name="water"/>: the graph's <see cref="RoadWater"/>) closed unless
+        /// <see cref="WaterCrossing.OpensRoadFord"/> opens it for a vehicle of water band <paramref name="band"/>, ordered or not (<paramref name="mayEnter"/>). Null water = no water rule (a person, or no terrain).
+        /// </summary>
+        public bool Route(in RoadNetworkBlob roads, in RoadAccess entry, in RoadAccess exit, out float roadMetres,
+            Fdp.Toolkit.Terrain.UnderFireSight? underFire, byte sidePlus1, RoadWater? water, int band, bool mayEnter)
         {
             roadMetres = float.MaxValue;
             _segments.Clear(); _forward.Clear();
@@ -171,12 +179,14 @@ namespace Fdp.Toolkit.Navigation
             int[] adjStart = index.AdjStart, adjSeg = index.AdjSeg;
             for (int i = 0; i < n; i++) { _dist[i] = float.MaxValue; _prevNode[i] = -1; _prevSeg[i] = -1; _done[i] = false; }
             _open.Clear();
-            PriceSegments(roads, underFire, sidePlus1);
-            float fe = _segFactor[entry.Segment], fx = _segFactor[exit.Segment];
-            if (entry.Segment == exit.Segment) direct *= fe;
+            PriceSegments(roads, underFire, sidePlus1, water, band, mayEnter);
+            // ⭐ CE-3845 (VW-13) — the entry and exit segments are walked only in PART: a closed (wet) one blocks a tail only where that tail meets its water
+            float fe = Open(entry.Segment), fx = Open(exit.Segment);
+            bool Blocked(int s, float a, float b) => _segFactor[s] == float.PositiveInfinity && water != null && water.Meets(s, a, b);
+            if (entry.Segment == exit.Segment) direct = Blocked(entry.Segment, entry.Along, exit.Along) ? float.MaxValue : direct * fe;
             // Virtual source on the entry segment: its two end nodes are reached along the segment.
-            Relax(se.StartNodeIndex, fe * entry.Along, -1, entry.Segment);
-            Relax(se.EndNodeIndex, fe * (se.Length - entry.Along), -1, entry.Segment);
+            if (!Blocked(entry.Segment, 0f, entry.Along)) Relax(se.StartNodeIndex, fe * entry.Along, -1, entry.Segment);
+            if (!Blocked(entry.Segment, entry.Along, se.Length)) Relax(se.EndNodeIndex, fe * (se.Length - entry.Along), -1, entry.Segment);
 
             while (_open.Count > 0)
             {
@@ -194,8 +204,8 @@ namespace Fdp.Toolkit.Navigation
                 }
             }
 
-            float viaStart = Reach(sx.StartNodeIndex, fx * exit.Along);
-            float viaEnd = Reach(sx.EndNodeIndex, fx * (sx.Length - exit.Along));
+            float viaStart = Blocked(exit.Segment, 0f, exit.Along) ? float.MaxValue : Reach(sx.StartNodeIndex, fx * exit.Along);
+            float viaEnd = Blocked(exit.Segment, exit.Along, sx.Length) ? float.MaxValue : Reach(sx.EndNodeIndex, fx * (sx.Length - exit.Along));
             float graph = MathF.Min(viaStart, viaEnd);
 
             if (direct <= graph)
@@ -220,6 +230,8 @@ namespace Fdp.Toolkit.Navigation
             return true;
 
             float Reach(int node, float tail) => node >= 0 && node < n && _dist[node] < float.MaxValue ? _dist[node] + tail : float.MaxValue;
+            // the under-fire factor of a part-walked segment (a closed one's own factor is ∞: its dry part is priced as plain road)
+            float Open(int s) => _segFactor[s] == float.PositiveInfinity ? 1f : _segFactor[s];
         }
 
         /// <summary>
@@ -313,7 +325,7 @@ namespace Fdp.Toolkit.Navigation
         }
 
         /// <summary>K12 — each segment's factor for this request: 1, or the covered factor where its midpoint is covered (reused array, 0 B steady).</summary>
-        private void PriceSegments(in RoadNetworkBlob roads, Fdp.Toolkit.Terrain.UnderFireSight? underFire, byte sidePlus1)
+        private void PriceSegments(in RoadNetworkBlob roads, Fdp.Toolkit.Terrain.UnderFireSight? underFire, byte sidePlus1, RoadWater? water, int band, bool mayEnter)
         {
             int m = roads.Segments.Length;
             if (_segFactor.Length < m) _segFactor = new float[m];
@@ -322,6 +334,8 @@ namespace Fdp.Toolkit.Navigation
             for (int s = 0; s < m; s++)
             {
                 _segFactor[s] = 1f;
+                // ⭐ CE-3845 (VW-13) — a road through water: closed (∞) unless this mover may cross it
+                if (water != null && water.DepthOf(s) is var d && !float.IsNaN(d) && !WaterCrossing.OpensRoadFord(d, band, mayEnter)) { _segFactor[s] = float.PositiveInfinity; continue; }
                 if (!priced) continue;
                 var seg = roads.Segments[s];
                 var (mid, _, _) = RoadGraphNavigator.SampleRoadSegment(seg, seg.Length * 0.5f);

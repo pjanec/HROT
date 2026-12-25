@@ -747,6 +747,12 @@ Replace `NavState.Mode = KinematicsMode.CustomTrajectory` etc. with a `Navigatio
 of mode `NAV_FOLLOW_ROUTE`. Use `NavigationStatus.Result` for loop-reset detection.
 See Task **BS1-T020**.
 
+⭐ **As built, CE-18027 (`2026-12-24`, behaviors):** the executor's `Success` at a non-looping route's end now reaches the brain — the `FollowRoute`
+action (`CgfNodes.Action_WriteFollowRouteChannel`) forwards the channel's terminal `Success` for its own behaviour instance, as the move does
+(`WriteMoveTo`), so the task ends and a plan hands over (`BehaviorFinished`). ⛔ Before, it returned `Running` for ever: 📐 tutorial T8a, a Bradley parked
+at its last waypoint 240 s, its plan at task 0 of 2. ⭐ A NEW task's route is a new order (`WriteFollowRoute`: a changed behaviour instance ⇒ a new action
+instance, status reset to `Running`), so a finished route's `Success` never ends the next one at once.
+
 ### 8.4 Action_Wander — Remove NavState Poll
 
 The secondary `NavState.HasArrived` check inside `SimHostNodes.Action_Wander` is

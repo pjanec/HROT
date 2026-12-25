@@ -229,6 +229,37 @@ public class ImporterTests : IDisposable
             Assert.InRange(z - L(x, y), -0.02, 0.02);                   // the net sits on the store
     }
 
+    /// <summary>
+    /// ⭐⭐ <c>CE-3845</c> (📄 docs/designs/naval/DESIGN_Vehicles_In_Water.md VW-13, §13, V-6) — A ROAD FORD AS THE IMPORTER LEAVES IT: a road (y ±1.6) across a river (x −15…15, level authored
+    /// 9.6, 1 m deep) on flat ground at 10. The road's posts are KEPT (<c>roadLock</c>): level across the river at the road's own height (0.4 m over the water — its dry surface), while the river
+    /// beside it is carved; the cells under the road are the water's RIM by the one cell rule (<c>WaterCells</c>), and the vehicle layer holds them as <c>Ford1</c> — a drivable surface the road
+    /// graph routes through (<c>RoadWater</c>: depth ≤ 0 ⇒ band 1, no order). 🔴 Red-proof: the road posts carved with the river (<c>roadLock</c> ignored by the carver) ⇒ the road dips 1 m mid-river.
+    /// </summary>
+    [Fact]
+    public async Task CE3845_ARoadFord_KeepsTheRoadsSurface_DrivableAcrossTheRiver()
+    {
+        var water = new AreaFeature(new (double, double)[] { (-15, -100), (15, -100), (15, 100), (-15, 100), (-15, -100) }, "river") { Level = 9.6, Depth = 1.0 };
+        var mini = new MiniSet { Ground = (x, y) => 10f, Net = true, NetXml = TwoLaneNet, Water = new List<AreaFeature> { water } };
+        var (_, world, rep) = await Import(mini);
+        var g = world.Grid()!;
+        float L(double x, double y) => g.Sample((float)(x - mini.MinX), (float)(y - mini.MinY));
+        Assert.True(rep.RoadPostsLevelled > 0);
+        float worst = 0f;
+        for (double x = -20; x < 20; x += 1) worst = MathF.Max(worst, MathF.Abs(L(x + 1, 0) - L(x, 0)));
+        Assert.True(worst <= 0.05f, $"the road across the river steps {worst:0.00} m");
+        Assert.InRange(L(0, 0), 9.95, 10.05);                                      // the road's surface: kept
+        Assert.True(L(0, 40) < 9.0, $"beside the road the river is carved ({L(0, 40):0.00})");
+        var onRoad = new Vector2((float)(0 - mini.MinX), (float)(0 - mini.MinY));
+        Assert.Equal(WaterCells.Cell.Rim, WaterCells.CellAt(world, onRoad, out _, out _));
+        var nav = Assert.IsType<DotRecastNavmeshProvider>(new RecastNavmeshFactory { TileCache = null, Layers = NavLayerMask.Vehicle, NavalDraughtM = 0f, ShipDraughtM = 0f }.Build(world));
+        Assert.True(nav.TryGetNavMesh(NavLayerMask.Vehicle, out var mesh));
+        var q = new DotRecast.Detour.DtNavMeshQuery(mesh!);
+        q.FindNearestPoly(new DotRecast.Core.Numerics.RcVec3f(onRoad.X, 10f, onRoad.Y), new DotRecast.Core.Numerics.RcVec3f(0.5f, 0.5f, 0.5f), new DotRecast.Detour.DtQueryDefaultFilter(), out long r, out _, out _);
+        Assert.True(r != 0, "no vehicle polygon on the road over the river");
+        mesh!.GetTileAndPolyByRefUnsafe(r, out _, out var poly);
+        Assert.Equal(WaterCrossing.Ford1Area, poly.GetArea());
+    }
+
     /// <summary>A TWO-WAY road as SUMO writes it: one edge per direction (<c>e</c> a→b, <c>-e</c> b→a), one 3.2 m lane each, 3.2 m apart.</summary>
     private const string TwoWayNet = "<net version=\"1.20\"><location netOffset=\"0,0\"/>" +
         "<edge id=\"e\" from=\"a\" to=\"b\"><lane id=\"e_0\" index=\"0\" width=\"3.2\" shape=\"-90,-1.6 90,-1.6\"/></edge>" +
@@ -1011,6 +1042,34 @@ public class ImporterTests : IDisposable
         Assert.Equal(1, rep.Walls);
         Assert.Contains(world.Panels, p => p.Material.Name == material && p.Building == -1);
         Assert.Equal(material, TerrainImporter.WallMaterial(kind));
+    }
+
+    /// <summary>
+    /// ⭐⭐⭐ <c>CE-14019</c> (aero) — a terrain's COMMITTED <c>preview.jpg</c> SURVIVES a re-import, and nothing else does.
+    /// <para>🔒 <c>R-4117</c> (user): a terrain's preview is one of the few images committed to git on purpose. ⛔ No import produces one, so
+    /// <c>Swap</c> used to carry it off with the old folder — deleted, or buried under <c>versions/&lt;hash&gt;/</c> — and the working tree silently lost a
+    /// committed file whenever another lane edited that terrain's input set.</para>
+    /// ⚠ The second half is the POINT: the carry is deliberately ONE named file. An ordinary file still does not survive.
+    /// 🔴 Red-proof: drop the <c>CarryCommittedPreview</c> call in <c>Swap</c> ⇒ the first two assertions fail.
+    /// </summary>
+    [Fact]
+    public async Task CE14019_TheCommittedPreviewSurvivesAReImport_ButNothingElseDoes()
+    {
+        var m1 = new MiniSet(); m1.Buildings.Add(MiniSet.Rect("b", 0, 0, 10, 8));
+        var m2 = new MiniSet(); m2.Buildings.Add(MiniSet.Rect("b", 0, 0, 12, 8));
+        string s1 = m1.Write(Path.Combine(_env.Root, "p1")), s2 = m2.Write(Path.Combine(_env.Root, "p2"));
+        var imp = _env.Importer();
+        string folder = await imp.ImportAsync(s1, "t", false, null, default);
+
+        var committed = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 7, 7, 7 };          // the committed preview (R-4117)
+        await File.WriteAllBytesAsync(Path.Combine(folder, "preview.jpg"), committed);
+        await File.WriteAllTextAsync(Path.Combine(folder, "marker.txt"), "v1");  // an ORDINARY file: must NOT be carried
+
+        await imp.ImportAsync(s2, "t", true, null, default);
+
+        Assert.True(File.Exists(Path.Combine(folder, "preview.jpg")));
+        Assert.Equal(committed, await File.ReadAllBytesAsync(Path.Combine(folder, "preview.jpg")));
+        Assert.False(File.Exists(Path.Combine(folder, "marker.txt")));
     }
 
     // ---- all or nothing

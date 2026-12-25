@@ -252,6 +252,73 @@ namespace Fdp.Toolkit.Tests.Motion
             if (eastbound) Assert.InRange(Log(e).TouchdownPoint.X, 0f, 667f); else Assert.InRange(Log(e).TouchdownPoint.X, 1333f, 2000f);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-14011</c> (§55) — WIND OVER THE DECK: a carrier's OWN MOTION makes her wind. In a flat calm the true wind cannot pick an end;
+        /// her 10 m/s does, and reversing her reverses the end. ⭐ Steaming EAST (+x) ⇒ the wind over her deck comes FROM the east ⇒ roll east,
+        /// which is <c>a</c> → <c>b</c> = end 0.
+        /// 🔴 Red-proof: drop the <c>SimVelocity</c> term in <c>IntoWindOver</c> ⇒ the calm decides nothing, <c>IntoWind</c> returns false, both asserts red.
+        /// </summary>
+        [Fact]
+        public unsafe void ACarriersOwnMotion_MakesHerWind()
+        {
+            _w.RegisterComponent<WeatherConditions>(); _w.RegisterComponent<ScenarioClock>();
+            var env = _w.CreateEntity(); var c = WeatherConditions.Standard;
+            c.WindCount = 1; c.WindAltitudeM[0] = -1000f; c.WindFromDeg[0] = 0f; c.WindSpeedMps[0] = 0f;   // ⭐ a FLAT CALM: only she can decide
+            _w.AddComponent(env, new ScenarioClock { StartUtcTicks = ScenarioClock.DefaultStartUtc.Ticks }); _w.AddComponent(env, c);
+
+            var ship = _w.CreateEntity();
+            _w.AddComponent(ship, new SimVelocity { Linear = new Vector3(10f, 0f, 0f) });   // steaming EAST at 10 m/s
+            var deck = new Fdp.Toolkit.Terrain.TerrainRunway("deck", ship, new Vector3(-150f, 0f, 19.54f), new Vector3(150f, 0f, 19.54f), 30f);
+
+            Assert.True(Fdp.Toolkit.Motion.Airfields.IntoWind(_w, deck, out int end), "her 10 m/s is not calm");
+            Assert.Equal(0, end);
+
+            _w.GetComponentRW<SimVelocity>(ship).Linear = new Vector3(-10f, 0f, 0f);   // ⭐ about turn
+            Assert.True(Fdp.Toolkit.Motion.Airfields.IntoWind(_w, deck, out end));
+            Assert.Equal(1, end);
+        }
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-14033</c> (ui's NOTE, found walking T15) — A PLANE ON THE B-END PAD MUST DEPART.
+        /// <para>📐 ui measured, same preview and only the <c>SimTransform</c> moved: from the WEST pad it lifts off at 69 m/s; from the EAST pad —
+        /// where the Terrain-toolbar pad SNAP puts it — it never moves, <c>LocomotionChannel.Status = Failure</c> at once, and because
+        /// <c>FieldProcedure</c> never leaves stage None, <c>Depart</c>'s <c>Refuse</c> never runs and NOTHING is logged.</para>
+        /// ⚠ Their runway is 2 km as this fixture's is, and their plane sat **12.5 m in from the B end, 67.5 m off the centreline** — placed by
+        /// COORDINATE here rather than by <c>Spot(1, k)</c>, because the snap may put it where <c>Spot</c> never does.
+        /// ⚠ <c>AParkedPlane_TaxisAndTakesOff</c> already covers <c>Spot(1, 4)</c> and PASSES ⇒ if this passes too, the difference is ui's AUTHORED
+        /// geometry (a <c>TerrainFeature</c> pad on terrain <c>airfield</c>), not the end.
+        /// </summary>
+        [Fact]
+        public void CE14033_APlaneOnTheBEndPad_Departs()
+        {
+            var b = R.Threshold(1);
+            var at = new Vector3(b.X - 12.5f, b.Y - 67.5f, b.Z + GearZ);   // ⭐ ui's snapped spot, in this fixture's frame
+            var e = Plane(at, MathF.PI);                                    // ⭐ facing back down the strip, as the snap left it
+            for (int i = 0; i < 120; i++) _air.Execute(_w, Dt);
+            Assert.True(Down(e), "it must be found parked");
+
+            _w.SetComponent(e, new NavigationIntent { Mode = NavigationMode.DirectPoint, IntentId = 1, FinalDestination = new Vector3(-6000f, 1500f, 600f) });
+            bool taxied = false;
+            Fly(e, 240f, () => Log(e).LiftOffs == 1, () => taxied |= Status(e).Phase == NavigationPhase.Taxiing);
+
+            Assert.True(taxied, "it never even taxied");
+            Assert.Equal(1, Log(e).LiftOffs);
+        }
+
+        /// <summary>⭐ <c>CE-14011</c> — ASHORE is untouched: a runway with no frame still reads the true wind alone. 🔴 Red-proof: make <c>IntoWindOver</c> subtract unconditionally ⇒ it throws or reads a stranger's velocity.</summary>
+        [Fact]
+        public unsafe void AshoreTheWindRuleIsUnchanged()
+        {
+            _w.RegisterComponent<WeatherConditions>(); _w.RegisterComponent<ScenarioClock>();
+            var env = _w.CreateEntity(); var c = WeatherConditions.Standard;
+            c.WindCount = 1; c.WindAltitudeM[0] = -1000f; c.WindFromDeg[0] = 90f; c.WindSpeedMps[0] = 8f;   // from the EAST
+            _w.AddComponent(env, new ScenarioClock { StartUtcTicks = ScenarioClock.DefaultStartUtc.Ticks }); _w.AddComponent(env, c);
+
+            var field = new Fdp.Toolkit.Terrain.TerrainRunway("field", new Vector3(0f, 0f, 100f), new Vector3(2000f, 0f, 100f), 40f);
+            Assert.True(Fdp.Toolkit.Motion.Airfields.IntoWind(_w, field, out int end));
+            Assert.Equal(0, end);   // ⭐ a wind FROM the east ⇒ roll east ⇒ a → b
+        }
+
         /// <summary>⭐ A8 — a taxiing plane stops for a body in its way (never within 9 m) and goes on when it has gone; while one stands on the strip it does not enter it. 🔴 Red-proof: <c>Ahead ⇒ false</c> ⇒ red.</summary>
         [Fact]
         public void ATaxiingPlane_StopsForABody()

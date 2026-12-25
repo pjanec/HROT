@@ -43,6 +43,12 @@ namespace Hrot.Map.Definitions.Tkb
             [TkbEntityTypes.Engineer_AssaultBridgeLayer] = 1.2f,
             [TkbEntityTypes.Engineer_FloatingBridge] = 1.2f,
             [TkbEntityTypes.Engineer_MineClearer] = 1.2f,   // an M1 hull (M1150) — not in §4 ③; its chassis's figure
+            // ⭐ CE-13187 — each its source type's figure
+            [TkbEntityTypes.IFV_Puma] = 1.07f,        // the Bradley's
+            [TkbEntityTypes.Tank_T72B3] = 1.2f,       // the T-72's
+            [TkbEntityTypes.Car_GazTigr] = 0.76f,     // the HMMWV's
+            [TkbEntityTypes.Mrap_Matv] = 0.76f,
+            [TkbEntityTypes.Mrap_Foxhound] = 0.76f,
         };
 
         /// <summary>The type's authored fording depth (m); 0 when the table has none (⇒ the class default).</summary>

@@ -78,7 +78,7 @@ public enum VisualFamily : byte
     /// <summary>⭐ CE-4634 (docs/designs/fun/DESIGN_Dragon.md §8, D-4) — a dragon (class <c>Dragon</c>, DIS <c>1.2.*.20.99</c>, TKB 411): a winged quadruped that flies, lands
     /// and carries riders, its neck on turret 0 and its fire from the mouth. ⛔ Appended (a byte value others may store); NOT an animal (<see cref="VisualFamilies.IsAnimal"/>): it is a combat aircraft.</summary>
     Dragon,
-    /// <summary>⭐ CE-6502 (docs/designs/engineering/DESIGN_Bridge_Laying.md §13 U-6) — the ASSAULT BRIDGE LAYER (class <c>AssaultBridgeLayer</c>, DIS <c>1.1.*.9.3</c>, TKB 118, an
+    /// <summary>⭐ CE-6502 (docs/designs/engineering/DESIGN_Bridge_Laying.md §13 U-6) — the ASSAULT BRIDGE LAYER (class <c>AssaultBridgeLayer</c>, DIS <c>1.1.*.3.4</c> (R-1067; was 1.1.*.9.3), TKB 118, an
     /// M104 Wolverine-like): a tank chassis carrying its folded scissor span on the roof — the span drawn only while it carries one (<see cref="Hrot.UI.Common.Map3D.BridgeLayerLook"/>).
     /// ⛔ Appended (a byte value others may store).</summary>
     BridgeLayer,
@@ -158,7 +158,7 @@ public static class VisualFamilies
         ["AttackAircraft"] = VisualFamily.AttackJet,    // ⭐ CE-1092 — more specific than Jet, so the A-10 is not an F-16
         ["AttackHelicopter"] = VisualFamily.AttackHelicopter,   // ⭐ CE-1103 — more specific than Helicopter, so the AH-64 is not a UH-60
         ["TwinEngineFighter"] = VisualFamily.TwinEngineJet,   // ⭐ CE-4647 — the MiG-29 (DIS 1.2.*.1.200, type 409): more specific than Fighter / Jet, so it is not an F-16
-        ["AssaultBridgeLayer"] = VisualFamily.BridgeLayer,          // ⭐ CE-6502 — 1.1.*.9.3, TKB 118: more specific than LargeTrackedUtilityVehicle
+        ["AssaultBridgeLayer"] = VisualFamily.BridgeLayer,          // ⭐ CE-6502 — 1.1.*.3.4 (R-1067), TKB 118: more specific than LargeTrackedUtilityVehicle
         ["FloatingBridgeEngineer"] = VisualFamily.FloatingBridge,   // ⭐ CE-6502 — 1.1.*.7.1, TKB 119: more specific than the large wheeled utility vehicle
         ["MineClearer"] = VisualFamily.MineClearer,     // ⭐ CE-4624 — the mine-clearing vehicle (1.1.*.9.2, TKB 116): bound to terrain's class
         ["Bulldozer"] = VisualFamily.Bulldozer,         // ⭐ CE-6007 — more specific than LargeTrackedUtilityVehicle (which has no family of its own)
@@ -171,6 +171,8 @@ public static class VisualFamilies
         ["PatrolCraft"] = VisualFamily.PatrolCraft, ["LandingCraft"] = VisualFamily.LandingCraft, ["Motorboat"] = VisualFamily.Motorboat,   // ⭐ CE-3781 — the four boats (TKB 124…127)
         ["AssaultBoat"] = VisualFamily.AssaultRhib, ["SmallShip"] = VisualFamily.SmallShip,   // ⭐ CE-6579 — the raid's two boats
         ["InflatableBoat"] = VisualFamily.AssaultRhib, ["LifeSavingCraft"] = VisualFamily.AssaultRhib,   // ⭐ CE-13178 (coordinator; a cross-lane edit) — the small boats: the RHIB's tubes until ui gives them kits
+        ["Frigate"] = VisualFamily.SmallShip, ["Usv"] = VisualFamily.Motorboat,   // ⭐ CE-13187 (backend; a cross-lane edit) — the nearest existing families until ui gives them kits
+        ["PassengerVessel"] = VisualFamily.SmallShip,   // ⭐ CE-5121 (zones; a cross-lane edit) — the ferries: the nearest existing kit until ui draws them (⛔ not LandingCraft: that kit is a part kit the sim must pose)
         ["AircraftCarrier"] = VisualFamily.SmallShip,   // ⭐ CE-3818 (backend; a cross-lane one-line edit) — the carrier: the nearest existing family until it has its own
         ["Cattle"] = VisualFamily.Cattle, ["Sheep"] = VisualFamily.Sheep, ["Horse"] = VisualFamily.Horse, ["Dog"] = VisualFamily.Dog, ["Cat"] = VisualFamily.Cat,
         ["Bird"] = VisualFamily.Bird, ["Poultry"] = VisualFamily.Poultry, ["Pig"] = VisualFamily.Pig, ["Goat"] = VisualFamily.Goat, ["Rabbit"] = VisualFamily.Rabbit, ["Dragon"] = VisualFamily.Dragon,

@@ -168,6 +168,39 @@ public sealed class EntityTypeCatalogTests
         }
     }
 
+    /// <summary>⭐ CE-6621 (moving rooms §7.13 TE-1; found walking T17) — a lift car and a train car are listed: side-less Map Graphics with the point tool (the ladder's shape).
+    /// 🔴 Red-proof (compiles): drop the two PlacementToolRegistry rows ⇒ neither is in the catalogue (their types carry no TkbMasterDto) ⇒ Assert.Single fails.</summary>
+    [Fact]
+    public void CE6621_ALiftCarAndATrainCar_AreListed_SideLess_WithThePointTool()
+    {
+        var c = EntityTypeCatalog.Build(BuiltIn(), gallery: ShippedGallery());
+        foreach (long t in new[] { TkbEntityTypes.LiftCar, TkbEntityTypes.TrainCar })
+        {
+            var e = Of(c, t);
+            Assert.False(e.HasSide);
+            Assert.Equal(PlacementToolKind.Point, e.Tool);
+            Assert.True(NodeEditor.Core.Widgets.Icons.TryGet(e.GlyphKey!, out _), e.GlyphKey + " has an icon");
+        }
+        Assert.Equal("graphic/liftcar", Of(c, TkbEntityTypes.LiftCar).GlyphKey);   // the mockup's own glyphs, never the generic pin
+        Assert.Equal("graphic/traincar", Of(c, TkbEntityTypes.TrainCar).GlyphKey);
+    }
+
+    /// <summary>⭐ CE-6622 (moving rooms §7.13 TE-2) — a building template a TKB type wears as its cabin (lift-cabin, the Lift Car's) is not offered in Buildings; an ordinary house is.
+    /// 🔴 Red-proof (compiles): the filter's condition made always-true (<c>t.Kind != TerrainPickKind.House || true</c>) ⇒ "Lift cabin" listed ⇒ red.</summary>
+    [Fact]
+    public void CE6622_ACarsCabinTemplate_IsNotABuildingToPlace()
+    {
+        var none = Array.Empty<(string Label, string Value)>();
+        var picks = new[]
+        {
+            new TerrainPick(TerrainPickKind.House, "lift-cabin", "Lift cabin", "Buildings", null, "", none),
+            new TerrainPick(TerrainPickKind.House, "lift-house", "Lift house", "Buildings", null, "", none),
+        };
+        var c = EntityTypeCatalog.Build(BuiltIn(), terrain: picks);
+        Assert.DoesNotContain(c, e => e.Terrain is { Id: "lift-cabin" });
+        Assert.Contains(c, e => e.Terrain is { Id: "lift-house" });
+    }
+
     [Fact]
     public void CE4142_GL1_MapGraphics_GoToTheirToolsGroup()
     {
@@ -371,8 +404,8 @@ public sealed class EntityTypeCatalogTests
         // ⭐ CE-4273 (Next_2 A-10) — the seed's 75 + the Car. ⛔ SUPERSEDED: "slot = position in sorted order" — true of the seed only; §2j says a name
         //   KEEPS its slot and an addition takes the next free one (the Car sorts among the C's and sits in slot 75). The invariant now: one cell per
         //   name, on the grid, inside the pages.
-        Assert.Equal(203, idx.Count);   // ⭐ CE-6616 — + the ten weapon systems listed for the first time (page 2-3); ⭐ CE-13178 — + the three small boats; ⭐ CE-3818 — + the aircraft carrier (page 2); ⭐ CE-3816 — + the ten unreal-ig vehicle models (page 2); ⭐ CE-6579 — + the Assault RHIB and the small ship (page 2); ⭐ CE-4987 — + the US grenadier (216, behaviors `3e91ad81`) and the infantry machine gunner (2028, ui `thumbnails.py --types 2028 --pack`); ⭐ CE-6521 — + the 21 terrain-pick renders (blocks, houses: page 2);// ⭐ U-1b — + the 6 shooting-range targets (page 1, row 7-8); ⭐ CE-4648 — + the 6 Afghan civilians and 3 Afghan fighters (R-1066); + the 6 Middle-East civilians and 3 fighters (the Insurgent REPLACED, not added); ⭐ CE-4623 AU-2 — + the 11 animal thumbnails (80cc7fdda); ⭐ CE-6007 — + the bulldozer (page 1, slot 4/1); ⭐ CE-4618 — + the radar SAM truck (page 1, slot 5/1); ⭐ CE-4621 — + the motorcycle (page 1, slot 0/2); ⭐ CE-4624 — + the mine clearer (page 1, slot 2/2)
-        Assert.Equal(203, ThumbnailAtlas.Shared.Count);   // ⭐ CE-4967 (W-2) — + the 30 captures of the types that had a model and no photo (page 2): animals, soldiers, aircraft, ground vehicles
+        Assert.Equal(227, idx.Count);   // ⭐ CE-5121 — + the two ferries and the cutter (page 3); ⭐ CE-13187 — + the 19 new unreal-ig types (page 3); ⭐ merge 2026-12-24 — acro's MB-339 (CE-19003) and backend's AAV7A1 (CE-3856) both took page 3 slot (5,0); the AAV7A1 repacked to (0,1); ⭐ CE-19003 — + the MB-339 (page 3); ⭐ CE-3856 — + the AAV7A1 (page 3); ⭐ CE-6616 — + the ten weapon systems listed for the first time (page 2-3); ⭐ CE-13178 — + the three small boats; ⭐ CE-3818 — + the aircraft carrier (page 2); ⭐ CE-3816 — + the ten unreal-ig vehicle models (page 2); ⭐ CE-6579 — + the Assault RHIB and the small ship (page 2); ⭐ CE-4987 — + the US grenadier (216, behaviors `3e91ad81`) and the infantry machine gunner (2028, ui `thumbnails.py --types 2028 --pack`); ⭐ CE-6521 — + the 21 terrain-pick renders (blocks, houses: page 2);// ⭐ U-1b — + the 6 shooting-range targets (page 1, row 7-8); ⭐ CE-4648 — + the 6 Afghan civilians and 3 Afghan fighters (R-1066); + the 6 Middle-East civilians and 3 fighters (the Insurgent REPLACED, not added); ⭐ CE-4623 AU-2 — + the 11 animal thumbnails (80cc7fdda); ⭐ CE-6007 — + the bulldozer (page 1, slot 4/1); ⭐ CE-4618 — + the radar SAM truck (page 1, slot 5/1); ⭐ CE-4621 — + the motorcycle (page 1, slot 0/2); ⭐ CE-4624 — + the mine clearer (page 1, slot 2/2)
+        Assert.Equal(227, ThumbnailAtlas.Shared.Count);   // ⭐ CE-5121 — + the two ferries and the cutter (page 3); ⭐ CE-13187 — + 19; ⭐ CE-19003 — + the MB-339; ⭐ CE-3856 — + the AAV7A1   // ⭐ CE-4967 (W-2) — + the 30 captures of the types that had a model and no photo (page 2): animals, soldiers, aircraft, ground vehicles
         Assert.True(idx.TryGet("Car", out _, out _, out _, out _, out _));
 
         var names = idx.Names.ToList();
@@ -398,7 +431,7 @@ public sealed class EntityTypeCatalogTests
             Assert.True(bytes!.Length > 1000 && bytes[0] == 0xFF && bytes[1] == 0xD8, pg + " is not a JPEG");
             total += bytes.Length;
         }
-        Assert.True(total < 1_800_000, "the shipped atlas grew to "   // ⭐ CE-6616 — 1.7 → 1.8 MB for the 10 weapon-system photos (1.73 MB measured, page 3 = 86 KB); ⭐ CE-13178 — 1.6 → 1.7 MB for the 3 small-boat photos (1.62 MB measured); ⭐ CE-3781 — 1.4 → 1.6 MB for the 9 renders of the boats, robots, drone team post and drone carriers (1.50 MB measured); ⭐ CE-6521 — 1 MB → 1.25 MB for the 21 terrain-pick renders (1.16 MB measured); ⭐ CE-4967 (W-2) — 1.25 → 1.4 MB for the 30 type photos (1.38 MB measured, page 2 grew 155 → 312 KB; JPEG q85 unchanged)
+        Assert.True(total < 1_950_000, "the shipped atlas grew to "   // ⭐ CE-13187 — 1.8 → 1.95 MB for the 19 new type photos (1.87 MB measured, page 3); ⭐ CE-6616 — 1.7 → 1.8 MB for the 10 weapon-system photos (1.73 MB measured, page 3 = 86 KB); ⭐ CE-13178 — 1.6 → 1.7 MB for the 3 small-boat photos (1.62 MB measured); ⭐ CE-3781 — 1.4 → 1.6 MB for the 9 renders of the boats, robots, drone team post and drone carriers (1.50 MB measured); ⭐ CE-6521 — 1 MB → 1.25 MB for the 21 terrain-pick renders (1.16 MB measured); ⭐ CE-4967 (W-2) — 1.25 → 1.4 MB for the 30 type photos (1.38 MB measured, page 2 grew 155 → 312 KB; JPEG q85 unchanged)
              + total + " bytes");
     }
 
@@ -730,6 +763,24 @@ public sealed class EntityTypeCatalogTests
         140 Rescue inflatable | dis 1.3.0.101.3.0.0 | family AssaultRhib | folder Platform/Surface/Life-Saving Equipment | icon -
         141 Combat rubber raiding craft (CRRC) | dis 1.3.225.65.2.0.0 | family AssaultRhib | folder Platform/Surface/United States/Inflatable Boat | icon -
         142 Fast RIB | dis 1.3.225.65.200.0.0 | family AssaultRhib | folder Platform/Surface/United States/Inflatable Boat | icon -
+        143 AAV7A1 amphibious assault vehicle | dis 1.1.225.2.4.1.0 | family Afv | folder Platform/Land/United States/Armored Fighting Vehicle | icon _afv
+        144 Magura V5 USV | dis 1.3.260.50.200.0.0 | family Motorboat | folder Platform/Surface/Ukraine/Unmanned Surface Vehicle | icon -
+        145 Magura V3 USV | dis 1.3.260.50.201.0.0 | family Motorboat | folder Platform/Surface/Ukraine/Unmanned Surface Vehicle | icon -
+        146 Sea Baby USV | dis 1.3.260.50.202.0.0 | family Motorboat | folder Platform/Surface/Ukraine/Unmanned Surface Vehicle | icon -
+        147 Frigate (FFG-7 Oliver Hazard Perry) | dis 1.3.225.6.200.0.0 | family SmallShip | folder Platform/Surface/United States/Guided Missile Frigate | icon -
+        148 Frigate (Type 054A) | dis 1.3.45.6.200.0.0 | family SmallShip | folder Platform/Surface/China/Guided Missile Frigate | icon -
+        149 SPz Puma IFV | dis 1.1.78.2.200.0.0 | family Afv | folder Platform/Land/Germany/Armored Fighting Vehicle | icon _afv
+        150 T-72B3 | dis 1.1.222.1.200.0.0 | family Tank | folder Platform/Land/Russia/Tank | icon _tank
+        151 Dongfeng EQ240 truck | dis 1.1.45.7.201.0.0 | family WheeledUtility | folder Platform/Land/China/Large Wheeled Utility Vehicle | icon _wheeled
+        152 M978 HEMTT fuel tanker | dis 1.1.225.7.202.0.0 | family WheeledUtility | folder Platform/Land/United States/Large Wheeled Utility Vehicle | icon _wheeled
+        153 GAZ Tigr | dis 1.1.222.6.200.0.0 | family WheeledUtility | folder Platform/Land/Russia/Small Wheeled Utility Vehicle | icon _wheeled
+        154 Oshkosh M-ATV | dis 1.1.225.6.200.0.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
+        155 Foxhound LPPV | dis 1.1.224.6.200.0.0 | family WheeledUtility | folder Platform/Land/United Kingdom/Small Wheeled Utility Vehicle | icon _wheeled
+        156 S-400 launcher (5P85TE2) | dis 1.1.222.28.201.0.0 | family AirDefenceVehicle | folder Platform/Land/Russia/Air Defence Vehicle | icon _wheeled
+        157 Coastal EO lookout (mast) | dis 1.1.71.28.201.0.0 | family AirDefenceVehicle | folder Platform/Land/France/Air Defence Vehicle | icon _wheeled
+        158 Car ferry (LCT) | dis 1.3.120.80.4.0.0 | family SmallShip | folder Platform/Surface/South Korea/Passenger Vessel | icon -
+        159 Cruise ferry (Cinderella) | dis 1.3.70.80.2.0.0 | family SmallShip | folder Platform/Surface/Finland/Passenger Vessel | icon -
+        160 Coast guard cutter | dis 1.3.225.7.200.0.0 | family CombatBoat | folder Platform/Surface/United States/Patrol Craft | icon -
         200 Rifleman | dis 3.1.225.11.5.42.0 | family Person | folder Life Form/Land/United States/Army | icon _person
         201 Officer | dis 3.1.225.11.150.30.0 | family Person | folder Life Form/Land/United States/Army | icon _person
         202 Rifleman (Stinger) | dis 3.1.225.11.85.2.0 | family Person | folder Life Form/Land/United States/Army | icon _person
@@ -753,6 +804,7 @@ public sealed class EntityTypeCatalogTests
         304 Artillery Battery | dis 11.1.225.4.5.1.0 | family Unit | folder Units/Land/United States/Artillery | icon _unit
         305 Infantry Platoon | dis 11.1.225.1.4.1.0 | family Unit | folder Units/Land/United States/Infantry | icon _unit
         306 Infantry Company | dis 11.1.225.1.5.1.0 | family Unit | folder Units/Land/United States/Infantry | icon _unit
+        307 Aircraft Flight | dis 11.2.225.1.3.1.0 | family Unit | folder Units/Air/United States/Aircraft | icon _unit
         400 UH-60A Black Hawk | dis 1.2.225.21.2.1.0 | family Helicopter | folder Platform/Air/United States/Utility Helicopter | icon -
         401 F-16C Fighting Falcon | dis 1.2.225.1.3.3.0 | family Jet | folder Platform/Air/United States/Fighter/Air Defense | icon -
         402 C-130H Hercules | dis 1.2.225.4.1.23.0 | family CargoPlane | folder Platform/Air/United States/Cargo/Tanker | icon -
@@ -772,6 +824,13 @@ public sealed class EntityTypeCatalogTests
         416 MH-6 Little Bird | dis 1.2.225.25.4.1.0 | family Helicopter | folder Platform/Air/United States/Special Operations Helicopter | icon -
         417 RAH-66 Comanche (attack helicopter) | dis 1.2.225.20.4.0.0 | family AttackHelicopter | folder Platform/Air/United States/Attack Helicopter | icon -
         418 Cessna 172 | dis 1.2.225.85.11.1.0 | family Jet | folder Platform/Air/United States/Civilian Fixed Wing Aircraft | icon -
+        419 MB-339 PAN | dis 1.2.106.40.200.0.0 | family Jet | folder Platform/Air/Italy/Trainer | icon -
+        420 Orion-E UAV | dis 1.2.222.50.200.0.0 | family Jet | folder Platform/Air/Russia/Unmanned Air Vehicle | icon -
+        421 Chaklun UAV | dis 1.2.260.50.203.0.0 | family Jet | folder Platform/Air/Ukraine/Unmanned Air Vehicle | icon -
+        422 P1-SUN interceptor drone | dis 1.2.260.50.204.0.0 | family Drone | folder Platform/Air/Ukraine/Unmanned Air Vehicle | icon -
+        423 Su-75 Checkmate | dis 1.2.222.1.200.0.0 | family Jet | folder Platform/Air/Russia/Fighter/Air Defense | icon -
+        424 UH-1Y Venom | dis 1.2.225.21.200.0.0 | family Helicopter | folder Platform/Air/United States/Utility Helicopter | icon -
+        425 V-22 Osprey | dis 1.2.225.23.200.0.0 | family Helicopter | folder Platform/Air/United States/Cargo Helicopter | icon -
         600 M2 HMG | dis 1.1.0.42.1.1.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
         601 DShK HMG | dis 1.1.0.42.1.2.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
         602 M134 minigun | dis 1.1.0.42.2.0.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
@@ -952,11 +1011,14 @@ public sealed class EntityTypeCatalogTests
         1.2.*.85 Civilian Fixed Wing Aircraft
         1.3 Surface
         1.3.*.1 Carrier
+        1.3.*.6 Guided Missile Frigate
         1.3.*.7 Patrol Craft
         1.3.*.11 Landing Craft
         1.3.*.16 Small Ship
         1.3.*.18 Assault Boat
+        1.3.*.50 Unmanned Surface Vehicle
         1.3.*.65 Inflatable Boat
+        1.3.*.80 Passenger Vessel
         1.3.*.84 Private Motorboat
         1.3.*.101 Life-Saving Equipment
         1.4 Subsurface
@@ -995,15 +1057,22 @@ public sealed class EntityTypeCatalogTests
         11.1.*.3 Mechanized Infantry
         11.1.*.4 Artillery
         11.1.*.5 Reconnaissance
+        11.2 Air
+        11.2.*.1 Aircraft
         country 1 Afghanistan
+        country 45 China
+        country 70 Finland
         country 71 France
         country 78 Germany
         country 102 Iraq
         country 105 Israel
+        country 106 Italy
+        country 120 South Korea
         country 205 Sweden
         country 222 Russia
         country 224 United Kingdom
         country 225 United States
+        country 260 Ukraine
         """;
 
     [Fact]

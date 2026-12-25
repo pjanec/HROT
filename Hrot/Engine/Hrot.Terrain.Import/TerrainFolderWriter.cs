@@ -8,6 +8,10 @@ namespace Hrot.Terrain.Import;
 /// <summary>A wall, fence or hedge for the world file (terrain-local).</summary>
 internal sealed record WorldWall(IReadOnlyList<(double X, double Y)> Line, double Height, double Thickness, string Kind, string Material);
 
+/// <summary>⭐ <c>CE-5095</c> — a sparse terrain's ground in the world file (§12): the ring width, the outer's store and each inset's (names beside the world file).</summary>
+/// <summary>A sparse terrain's ground: the ring, the outer store, its steep store (null: nothing steeper than a vehicle's limit) and the inset stores.</summary>
+internal sealed record SparseGround(double RingM, string Outer, IReadOnlyList<(string Name, string File)> Insets, string? Steep = null, float SeaLevel = float.NaN);
+
 /// <summary>
 /// ⭐ The terrain folder as <c>scripts/terrain-from-sumo.py</c> writes it, in C#: <c>terrain.json</c> (name, origin, world, sumoNet + anchor),
 /// <c>&lt;name&gt;.world.geojson</c> (the <c>hrot</c> block, features), <c>buildings/&lt;id&gt;.building.json</c>, the net copied unchanged, the height store.
@@ -29,18 +33,30 @@ internal static class TerrainFolderWriter
                                   IReadOnlyList<EntranceSteps.Ramp>? entrances = null,
                                   IReadOnlyList<(string Structure, IReadOnlyList<Fdp.Toolkit.Terrain.DeckGeometry.Part> Parts)>? bridges = null,
                                   IReadOnlyList<GroundFeature>? ground = null,
-                                  IReadOnlyList<(string Structure, IReadOnlyList<Fdp.Toolkit.Terrain.DeckGeometry.Pier> Piers)>? piers = null)
+                                  IReadOnlyList<(string Structure, IReadOnlyList<Fdp.Toolkit.Terrain.DeckGeometry.Pier> Piers)>? piers = null,
+                                  SparseGround? sparse = null,
+                                  IReadOnlyList<IReadOnlyList<(double X, double Y)>>? builtUp = null)
     {
         using var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16);
         using var w = new Utf8JsonWriter(fs, new JsonWriterOptions { Indented = false });
         w.WriteStartObject();
         w.WriteString("type", "FeatureCollection");
         w.WriteStartObject("hrot");
-        w.WriteNumber("schemaVersion", 1);
+        w.WriteNumber("schemaVersion", sparse == null ? 1 : 2);
         w.WriteStartArray("bounds"); w.WriteNumberValue(0); w.WriteNumberValue(0); w.WriteNumberValue(width); w.WriteNumberValue(height); w.WriteEndArray();
         w.WriteNumber("groundZ", 0);
         w.WriteString("description", description);
         if (heightGrid != null) w.WriteString("heightGrid", heightGrid);
+        if (sparse != null)   // ⭐ CE-5095 (D4) — no top-level heightGrid: the insets ARE the fine ground, the outer is round them; an inset's rect is its store's extent
+        {
+            w.WriteNumber("ringM", sparse.RingM);
+            w.WriteStartObject("outer"); w.WriteString("heightGrid", sparse.Outer); if (sparse.Steep != null) w.WriteString("steep", sparse.Steep);
+            if (float.IsFinite(sparse.SeaLevel)) w.WriteNumber("seaLevel", Math.Round(sparse.SeaLevel, 3));   // ⭐ CE-5098 — the sea round the insets
+            w.WriteEndObject();
+            w.WriteStartArray("insets");
+            foreach (var (name, file) in sparse.Insets) { w.WriteStartObject(); w.WriteString("name", name); w.WriteString("heightGrid", file); w.WriteEndObject(); }
+            w.WriteEndArray();
+        }
         // ⭐ CE-12022 (Terrain Import UTM §10.11; DESIGN_Earthworks_V_Trench VT-8, R-4410) — an authored TRENCH or FOXHOLE line is a placed FEATURE, not a raw
         //   ground shape: the world's `ground` mode "ditch" is still the old banked strip, while the feature (hrot.features, CE-13038) expands on load into the
         //   V, its board floor, its fighting positions and climb links — the ONE expansion a scenario's trench goes through. Nothing expanded is written.
@@ -77,6 +93,8 @@ internal static class TerrainFolderWriter
             w.WriteEndObject();
         }
 
+        foreach (var ring in builtUp ?? Array.Empty<IReadOnlyList<(double X, double Y)>>())   // ⭐ CE-5096 — the outer's built-up areas (a sparse terrain)
+            Feature(() => w.WriteString("kind", "builtup"), "Polygon", () => Ring(ring));
         int i = 0;
         foreach (var body in water)
             Feature(() =>

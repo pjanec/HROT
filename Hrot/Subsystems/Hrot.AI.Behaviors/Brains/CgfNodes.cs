@@ -426,7 +426,21 @@ namespace Hrot.AI.Behaviors.Brains
             }
 
             if (OwnRouteFailed(world, self, p.TrajectoryId, p.RouteNetworkId)) return NodeStatus.Failure;   // ⭐ CE-3458 / CE-9023 — a route that cannot be driven fails up
-            WriteFollowRoute(world, self, p.TrajectoryId, p.RouteNetworkId, p.Loop);
+            // ⭐⭐ CE-18027 — the route DONE: the executor reports Success at the end of a non-looping route (FollowRouteExecutor); forward it, as the move
+            //   does (WriteMoveTo), so the task finishes and the plan hands over. 📐 tutorial T8a: a Bradley parked at its route's last waypoint for 240 s,
+            //   its plan at task 0 of 2 — the action returned Running for ever. Only THIS task's order (its behaviour instance on the channel).
+            bool newOrder;
+            {
+                ref readonly var cur = ref world.GetComponentRO<LocomotionChannel>(self);
+                uint mine = world.HasComponent<BehaviorState>(self) ? world.GetComponentRO<BehaviorState>(self).InstanceId : 0u;
+                if (cur.ActiveAction == NavigationConstants.ActionIdFollowRoute && cur.BehaviorInstanceId == mine && cur.Status == NodeStatus.Success)
+                    return NodeStatus.Success;
+                // ⭐ CE-18027 — a NEW task's route is a new order (a finished one's Success never carries over). ⛔ Only HERE, never in the shared writer: a convoy
+                //   lead's channel is written by its commander's play (PlatoonConvoy), so its own instance differs every tick and the route restarted for good
+                //   (📐 ab-c130-heavy-drop-raid: the HMMWVs never stopped at the dismount point)
+                newOrder = cur.ActiveAction == NavigationConstants.ActionIdFollowRoute && cur.BehaviorInstanceId != mine;
+            }
+            WriteFollowRoute(world, self, p.TrajectoryId, p.RouteNetworkId, p.Loop, newOrder);
             return NodeStatus.Running;
         }
 
@@ -435,7 +449,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// and a convoy lead on an authored route, <see cref="PlatformConvoyBehavior"/> — one writer for both): the route entity, its compiled trajectory when
         /// this node has one (0 ⇒ the motion side resolves its own, CE-2171), a new action instance when the channel held another action or failed.
         /// </summary>
-        public static void WriteFollowRoute(EntityRepository world, Entity self, int trajectoryId, int routeNetworkId, bool loop)
+        public static void WriteFollowRoute(EntityRepository world, Entity self, int trajectoryId, int routeNetworkId, bool loop, bool newOrder = false)
         {
             ref var channel = ref world.GetComponentRW<LocomotionChannel>(self);
             if (world.HasComponent<BehaviorState>(self))
@@ -445,9 +459,12 @@ namespace Hrot.AI.Behaviors.Brains
             }
 
             bool needsActivation = channel.ActiveAction != NavigationConstants.ActionIdFollowRoute
-                || channel.Status == NodeStatus.Failure;
+                || channel.Status == NodeStatus.Failure || newOrder;
             if (needsActivation)
+            {
                 unchecked { channel.ActionInstanceId++; }
+                channel.Status = NodeStatus.Running;   // ⭐ CE-18027 — the last order's terminal status is not this one's (the executor may run a frame later, or on another node)
+            }
 
             channel.ActiveAction = NavigationConstants.ActionIdFollowRoute;
 

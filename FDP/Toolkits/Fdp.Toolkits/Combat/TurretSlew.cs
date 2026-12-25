@@ -19,13 +19,40 @@ namespace Fdp.Toolkit.Combat
         /// <summary>True when the turret traverses all round.</summary>
         public static bool IsFullCircle(TurretDto t) => t.TraverseMaxDeg - t.TraverseMinDeg >= 359.9f;
 
+        /// <summary>⭐ <c>CE-5121</c> — an arc that crosses straight astern is written with <c>TraverseMaxDeg</c> above 180, counter-clockwise from the minimum (the seats'
+        /// convention, <c>WeaponSystems.InTraverse</c>: the cutter's aft turret is 30° … 330°). Every other arc is a plain interval inside ±180°.</summary>
+        private static bool CrossesAstern(TurretDto t) => t.TraverseMaxDeg > 180f;
+
+        /// <summary>The azimuth <paramref name="az"/> measured from the middle of an arc that crosses astern, and that arc's half width (radians).</summary>
+        private static float FromArcMiddle(TurretDto t, float az, out float middle, out float half)
+        {
+            middle = (t.TraverseMinDeg + t.TraverseMaxDeg) * 0.5f * Deg;
+            half = (t.TraverseMaxDeg - t.TraverseMinDeg) * 0.5f * Deg;
+            return Wrap(az - middle);
+        }
+
+        /// <summary>True when the azimuth alone is inside the turret's traverse.</summary>
+        public static bool AzimuthInArc(TurretDto t, float azimuth)
+        {
+            if (IsFullCircle(t)) return true;
+            if (CrossesAstern(t))
+            {
+                float rel = FromArcMiddle(t, azimuth, out _, out float half);
+                return MathF.Abs(rel) <= half + 1e-5f;
+            }
+            float az = Wrap(azimuth);
+            return az >= t.TraverseMinDeg * Deg - 1e-5f && az <= t.TraverseMaxDeg * Deg + 1e-5f;
+        }
+
+        /// <summary>⭐ <c>CE-5121</c> — where a turret rests (and is built): forward, or the middle of its arc when forward is outside it (the cutter's: astern).</summary>
+        public static float RestAzimuth(TurretDto t)
+            => AzimuthInArc(t, 0f) ? 0f : Wrap((t.TraverseMinDeg + t.TraverseMaxDeg) * 0.5f * Deg);
+
         /// <summary>True when the turret can point at (<paramref name="azimuth"/>, <paramref name="elevation"/>).</summary>
         public static bool InArc(TurretDto t, float azimuth, float elevation)
         {
             if (elevation < t.ElevationMinDeg * Deg - 1e-5f || elevation > t.ElevationMaxDeg * Deg + 1e-5f) return false;
-            if (IsFullCircle(t)) return true;
-            float az = Wrap(azimuth);
-            return az >= t.TraverseMinDeg * Deg - 1e-5f && az <= t.TraverseMaxDeg * Deg + 1e-5f;
+            return AzimuthInArc(t, azimuth);
         }
 
         /// <summary>
@@ -74,6 +101,12 @@ namespace Fdp.Toolkit.Combat
                 azNow = Wrap(pose.Azimuth);
                 return Wrap(azimuth - azNow);            // the short way round
             }
+            if (CrossesAstern(t))
+            {
+                float now = Math.Clamp(FromArcMiddle(t, pose.Azimuth, out float middle, out float half), -half, half);
+                azNow = Wrap(middle + now);
+                return Math.Clamp(Wrap(azimuth - middle), -half, half) - now;   // inside the arc: never through the dead zone ahead
+            }
             float lo = t.TraverseMinDeg * Deg, hi = t.TraverseMaxDeg * Deg;
             azNow = Math.Clamp(Wrap(pose.Azimuth), lo, hi);
             return Math.Clamp(Wrap(azimuth), lo, hi) - azNow;   // inside the arc: never through the dead zone
@@ -89,8 +122,8 @@ namespace Fdp.Toolkit.Combat
             float el = ElevationGoal(elevation, t);
             if (IsFullCircle(t)) return (Wrap(azimuth), el);
             float lo = t.TraverseMinDeg * Deg, hi = t.TraverseMaxDeg * Deg, az = Wrap(azimuth);
-            if (az >= lo && az <= hi) return (az, el);
-            return (MathF.Abs(Wrap(az - lo)) <= MathF.Abs(Wrap(az - hi)) ? lo : hi, el);
+            if (AzimuthInArc(t, az)) return (az, el);
+            return (Wrap(MathF.Abs(Wrap(az - lo)) <= MathF.Abs(Wrap(az - hi)) ? lo : hi), el);
         }
 
         /// <summary>True when <paramref name="pose"/> is within <see cref="OnTargetTolerance"/> of the aim on both angles.</summary>

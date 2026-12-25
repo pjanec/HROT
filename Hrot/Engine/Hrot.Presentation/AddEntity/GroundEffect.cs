@@ -68,6 +68,10 @@ public sealed class GroundEffect
         if (points.Count < (ditch ? 2 : 3)) return None;   // ⭐ CE-1964 — ⛔ was also "no height grid ⇒ nothing": on a FLAT terrain the tool showed no tint and no hint
         var pts = new Vector2[points.Count];
         for (int i = 0; i < pts.Length; i++) pts[i] = points[i];
+        // ⭐ CE-5103 (sparse terrain B3 step 5, §13 "editor ground tools") — a ditch drawn on the OUTER (a sparse terrain's coarse ground, no inset under it) says it
+        //   will not form, at the outer's cell (G-37 / D2), ⛔ before: no inset under the shape ⇒ None — no tint and no word at all
+        if (ditch && @base.Outer != null && @base.InsetUnder(pts) == null)
+            return new GroundEffect { IsDitch = true, GridCell = @base.FineCellAt(pts[0].X, pts[0].Y), Key = KeyOf(mode, value, points) };
         var features = FeatureExpander.OfKind(TerrainFeature.Ground, "preview", mode, 0f, value, uint.MaxValue, Vector2.Zero, pts, @base, assets, Array.Empty<string?>());
         var overlay = TerrainWorldParser.Parse(OverlayExpansion.WorldDocument(@base, features, roads).ToJsonString(), @base.Name + "/preview", assets, @base);   // ⭐ CE-5014; ⭐ CE-5094 — the base's composed ground
         if (overlay.GroundShapes.Count == 0) return None;

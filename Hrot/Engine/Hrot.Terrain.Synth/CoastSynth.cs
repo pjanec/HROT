@@ -35,6 +35,8 @@ public static class CoastSynth
     public const double RiverHalfWidth = 15;
     /// <summary>The ford: the river between these y (input frame) is <see cref="FordDepth"/> deep.</summary>
     public const double FordFromY = -120, FordToY = -90, FordDepth = 0.6;
+    /// <summary>⭐ CE-3846 (V-0b) — the ford's authored bank cut slope (rise per metre from the waterline): 1 : 3.</summary>
+    public const double FordBank = 1.0 / 3;
     /// <summary>The quay: its wall runs along y = <see cref="QuayY"/> between these x; the apron is <see cref="QuayApron"/> m up, the water at its foot <see cref="QuayFoot"/> m deep.</summary>
     public const double QuayFromX = 450, QuayToX = 600, QuayY = -180, QuayApron = 2.0, QuayFoot = 4.5;
     /// <summary>The ladder spot on the quay wall (input frame): the top at the apron, facing the water (south).</summary>
@@ -94,9 +96,8 @@ public static class CoastSynth
 
     /// <summary>
     /// ⭐ <c>CE-5105</c> — the brook's centreline, upstream first (input frame): from just north of the tertiary road, over it at a slant (west of the beach lane
-    /// at x −800), then an S down the western beach slope to just short of the sea. 📐 Laid so that it HOLDS WATER: a reach has one still level and a 1 : 3 bank
-    /// cuts it only ~0.85 m over a 5 m brook, so a reach may drop about 0.5 m (2.5 %) — straight down this slope is 4 % (10 % north of the road), so it goes
-    /// across it at about 60°. West of the landing beach (x −700) throughout.
+    /// at x −800), then an S down the western beach slope to just short of the sea. 📐 Laid gently so that it HOLDS WATER (a reach has one still level): straight down this slope is 4 % (10 % north of the road), and it goes across it
+    /// at about 60°. West of the landing beach (x −700) throughout.
     /// </summary>
     public static (double X, double Y)[] BrookLine() => new (double, double)[]
     {
@@ -131,13 +132,15 @@ public static class CoastSynth
         if (s < 0)
         {
             double d = -s;
-            if (AtQuay(x)) return (float)-Math.Min(8, QuayFoot + d * 0.05);   // the quay wall's foot: deep at once
             double beach = -d / 40.0, rocks = -Math.Min(25, 2 + d * 0.6);
             double bed = beach + (rocks - beach) * rock;
             // ⭐ CE-13127 (§9g) — the ESTUARY: the river's channel runs on through the beach, 3 m deep out to where the beach is as deep (a river scours
             //   its mouth; 📐 without it the 1 : 40 beach left 0.4 m in front of the mouth and no boat path joined the sea to the river)
             double off = Math.Abs(x - RiverX(-300));
             if (off < EstuaryHalfWidth + 6) bed = Math.Min(bed, -EstuaryDepth * Math.Clamp((EstuaryHalfWidth + 6 - off) / 6.0, 0, 1));
+            // ⭐ CE-5104 — the quay wall's foot is deep at once, and the sea beyond deepens as everywhere else: the DEEPER of the two (📐 the foot's formula alone
+            //   capped the quay's x-range at 8 m out to the map's edge — a strip the old carve hid, and a carrier could not cross)
+            if (AtQuay(x)) return (float)Math.Min(-Math.Min(8, QuayFoot + d * 0.05), bed);
             double cove = CoveLand(x, y, bed);   // ⭐ CE-13123 — the cove's spit and headland
             if (!double.IsNaN(cove)) return (float)cove;
             return (float)bed;
@@ -173,7 +176,9 @@ public static class CoastSynth
         {
             new(SeaRing(), "sea") { Level = SeaLevel },
             new(Reach(mouth, FordFromY, atTheSea: true), "river") { Level = RiverLevel },
-            new(Reach(FordFromY, FordToY), "river") { Level = RiverLevel, Depth = FordDepth },
+            // ⭐ CE-3846 (DESIGN_Vehicles_In_Water §13 V-0b) — the TEST ford's banks authored at 1 : 3 (18.4°, under the 20° wheeled grade) through terrain's per-body bank (CE-5105): a place a
+            //   vehicle gets in for V-2 … V-4 and the vf-* scenarios (a real big river fords where a road crosses — V-6)
+            new(Reach(FordFromY, FordToY), "river") { Level = RiverLevel, Depth = FordDepth, Bank = FordBank },
             new(Reach(FordToY, MaxY), "river") { Level = RiverLevel },
             // ⭐ CE-13126 — the channel SHARES its edges with the deep reach (its west-bank vertices) and with the lagoon (the chord): touching, never
             //   overlapping, so each keeps its own kind and depth (overlapping bodies merge into the largest, CE-5069)

@@ -164,6 +164,17 @@ public sealed class GroundEffectTests
         Assert.True(warn); Assert.Equal("the grid is 2 m: it will not form here (G-37)", l1);
         Assert.False(GroundEffect.Of(Flat(), null, new TerrainAssets(), "ditch", 0f, line).WillNotForm);
         Assert.False(GroundEffect.Of(coarse, null, new TerrainAssets(), "raise", 2f, Square(0f, 0f, 10f)).WillNotForm);
+
+        // ⭐ CE-5103 (sparse terrain B3 step 5) — on a SPARSE terrain: a ditch in the 1 m inset forms; one drawn on the 20 m OUTER says it will not, at the outer's cell.
+        //   🔴 Red-proof (compiles): drop the outer branch in GroundEffect.Of ⇒ None ⇒ no warning ⇒ red.
+        int m = 201;
+        var inset = new TerrainInset { Name = "village", Min = new Vector2(0f, 0f), Max = new Vector2(200f, 200f), Height = new TerrainHeightGrid(new Vector2(0f, 0f), 1f, m, m, new float[m * m]) };
+        var sparse = new TerrainWorld { Name = "sparse", BoundsMin = new Vector2(-1000f), BoundsMax = new Vector2(1000f), Insets = new[] { inset } };
+        sparse.AttachOuter(new OuterGround(new TerrainHeightGrid(new Vector2(-1000f), 20f, 101, 101, new float[101 * 101])));
+        Assert.False(GroundEffect.Of(sparse, null, new TerrainAssets(), "ditch", 0f, new[] { new Vector2(50f, 100f), new Vector2(150f, 100f) }).WillNotForm, "in the 1 m inset: it forms");
+        var onOuter = GroundEffect.Of(sparse, null, new TerrainAssets(), "ditch", 0f, new[] { new Vector2(-600f, 0f), new Vector2(-500f, 0f) });
+        Assert.True(onOuter.WillNotForm, "on the 20 m outer: it will not form");
+        Assert.Equal("the grid is 20 m: it will not form here (G-37)", TerrainDrawPanel.Hints(onOuter).Item1);
     }
 
     private sealed class TriDraw : Fdp.Toolkit.Diagnostics.Gizmos.IDebugDrawBuilder

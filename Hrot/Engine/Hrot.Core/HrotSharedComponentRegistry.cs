@@ -100,6 +100,7 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Malfunctions.MalfunctionReactions>();   // ⭐ CE-2510 (drone §13.4) — the reactions to an entity's malfunctions (its brain's judge; brain group)   // ⭐ CE-2509 (drone §13.10) — an aircraft's physical condition (its brain writes, the muscle applies; brain group)
         world.RegisterComponent<Fdp.Toolkit.Motion.FlightLog>();   // ⭐ CE-2515 (drone §9.6) — the drone's current flight segment (no topic: the sealed record travels)
         world.RegisterComponent<Fdp.Toolkit.Motion.FlightSegment>();   // ⭐ CE-2515 — a sealed flight segment record (dtFlightSegment 263)
+        world.RegisterComponent<Fdp.Toolkit.Motion.Moored>();         // ⭐ CE-5087 — a ship at its berth (the naval mover's own state, recorded)
         world.RegisterComponent<Fdp.Toolkit.Motion.HullFlooding>();   // ⭐ CE-13096 — a hull's water (the naval mover's own state, recorded)
         world.RegisterComponent<Fdp.Toolkit.Motion.RadioLink>();      // ⭐ CE-13077 — a drone's radio, modelled by the node that moves it (Muscle group)
         world.RegisterComponent<Fdp.Toolkit.Motion.DroneLink>();      // ⭐ devices SD-S2c (D-106) — a remotely piloted drone's link + telemetry (its brain, brain group)
@@ -147,6 +148,8 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Physics.BodyParts.HitMarks>();     // ⭐ CE-3210 — where rounds struck (dtHitMarks)
         world.RegisterComponent<Fdp.Toolkit.Motion.Descent>();                  // ⭐ airborne B-1 — a man coming down (dtDescent)
         world.RegisterComponent<Fdp.Toolkit.Motion.CargoRig>();                 // ⭐ CE-13161 — a vehicle rigged for an airdrop (dtCargoRig)
+        world.RegisterComponent<Fdp.Toolkit.Motion.DisplaySmoke>();             // ⭐ CE-19001 — coloured display smoke (dtDisplaySmoke)
+        world.RegisterComponent<Fdp.Toolkit.Motion.DisplaySlot>();              // ⭐ CE-19004 — a place in a display formation (dtDisplaySlot)
         world.RegisterComponent<Fdp.Toolkit.Scenario.EntityGuid>();            // ⭐ CE-4153 — the scenario file's stable entity key (dtEntityGuid)
         world.RegisterComponent<Fdp.Toolkit.Scenario.RefKey>();                // ⭐ macros debt A1 (SR-65, SR-188) — the authored name "@Key" resolves against the LIVE world too
                                                                                 //   (was registered only on the staging repo ⇒ a runtime `@Key` arg never resolved, and a save dropped the keys)
@@ -282,6 +285,7 @@ public static class HrotSharedComponentRegistry
         world.RegisterEvent<Fdp.Toolkit.Behavior.RestationEvent>();
         world.RegisterEvent<Fdp.Toolkit.Behavior.OpeningRequestEvent>();   // ⭐ CE-4670 (VA-4) — a crewman's head out / in (interaction kind 15)
         world.RegisterEvent<Fdp.Toolkit.Behavior.LightsRequestEvent>();    // ⭐ CE-4670 (VA-3) — a station's light switch (interaction kind 16)
+        world.RegisterEvent<Fdp.Toolkit.Motion.DisplaySmokeRequestEvent>();   // ⭐ CE-19001 — switch an entity's display smoke (interaction kind 17)
         world.RegisterEvent<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>();   // ⭐ CE-3246 — the EntityHitDamage ingress runs on every node
         world.RegisterEvent<Fdp.Toolkit.Combat.Events.ManDownedEvent>();   // ⭐ CE-3364 D5 — the dtManDowned ingress runs on every node
         world.RegisterEvent<Fdp.Toolkit.Combat.StrikeNotification>();   // ⭐ CE-3266 (G3) — a blow struck (MeleeStrike topic)

@@ -123,12 +123,17 @@ public sealed class TerrainTileTriangles : ITileTriangles
         }
     }
 
+    // ⭐ the warm-load gather (zones → terrain handoff item 1): the region's buffers, one pair per worker thread, reused tile after tile (grown, never shrunk)
+    [ThreadStatic] private static List<Vector3>? _v;
+    [ThreadStatic] private static List<int>? _t;
+
     public void Gather(float x0, float z0, float x1, float z1, List<float> verts, List<int> indices)
     {
-        var v = new List<Vector3>(); var t = new List<int>();
+        var v = _v ??= new List<Vector3>(); var t = _t ??= new List<int>();
+        v.Clear(); t.Clear();
         TerrainWorldMesh.BuildRegion(_world, new Vector2(x0, z0), new Vector2(x1, z1), v, t);
         int baseV = verts.Count / 3;
-        foreach (var p in v) { verts.Add(p.X); verts.Add(p.Z); verts.Add(p.Y); }   // east, up, north
+        for (int i = 0; i < v.Count; i++) { var p = v[i]; verts.Add(p.X); verts.Add(p.Z); verts.Add(p.Y); }   // east, up, north
         for (int k = 0; k + 2 < t.Count; k += 3)
         {
             indices.Add(baseV + t[k]);
@@ -152,6 +157,16 @@ public sealed class WaterTileTriangles : ITileTriangles
     private readonly TerrainWorld _world;
     private readonly TerrainWater _water;
 
+    // ⭐ CE-5098 — a sparse terrain's boats' layer lies over its insets (⊕ their ring) only; null = everywhere the water is
+    private readonly (float X0, float Z0, float X1, float Z1)[]? _regions;
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-5098</c> (sparse terrain B7 ①, docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §5) — the rectangles of the insets (each ⊕ its ring, at least a water-grid cell: <see cref="TerrainWaterGrid.BoatsRingM"/>) that
+    /// hold water, when the terrain has an outer ground: the boats' layers exist there only; out on the outer a boat plans on the open-water route
+    /// (<c>WaterRoute</c>). Null on a dense terrain.
+    /// </summary>
+    public IReadOnlyList<(float X0, float Z0, float X1, float Z1)>? Regions => _regions;
+
     /// <summary>The least depth a cell keeps (m) — the draught of the hulls this layer serves.</summary>
     public float DraughtM { get; }
 
@@ -160,6 +175,16 @@ public sealed class WaterTileTriangles : ITileTriangles
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _water = TerrainWater.Of(world);
         DraughtM = draughtM;
+        var insets = world.Insets;
+        if (world.Outer == null || insets.Count == 0 || insets[0].Whole) return;
+        float ring = TerrainWaterGrid.BoatsRingM(world);
+        var list = new List<(float, float, float, float)>(insets.Count);
+        foreach (var s in insets)
+        {
+            Vector2 min = s.Min - new Vector2(ring), max = s.Max + new Vector2(ring);
+            if (_water.Overlaps(min, max)) list.Add((min.X, min.Y, max.X, max.Y));
+        }
+        _regions = list.ToArray();
     }
 
     public bool TryGetBounds(out RcVec3f min, out RcVec3f max)
@@ -175,7 +200,22 @@ public sealed class WaterTileTriangles : ITileTriangles
             x0 = MathF.Min(x0, s.Min.X); y0 = MathF.Min(y0, s.Min.Y); x1 = MathF.Max(x1, s.Max.X); y1 = MathF.Max(y1, s.Max.Y);
             lo = MathF.Min(lo, level); hi = MathF.Max(hi, level);
         }
-        if (x0 > x1) return false;
+        if (_regions != null)
+        {
+            // ⭐ CE-5098 — the union of each region clipped to the water's box; the outer sea has no polygon, so a region it reaches counts whole
+            float seaLevel = _world.Outer!.SeaLevel;
+            float rx0 = float.MaxValue, ry0 = float.MaxValue, rx1 = float.MinValue, ry1 = float.MinValue;
+            bool sea = float.IsFinite(seaLevel);
+            if (sea) { lo = MathF.Min(lo, seaLevel); hi = MathF.Max(hi, seaLevel); }
+            foreach (var r in _regions)
+            {
+                float a = sea ? r.X0 : MathF.Max(r.X0, x0), b = sea ? r.Z0 : MathF.Max(r.Z0, y0), c = sea ? r.X1 : MathF.Min(r.X1, x1), d = sea ? r.Z1 : MathF.Min(r.Z1, y1);
+                if (a > c || b > d) continue;
+                rx0 = MathF.Min(rx0, a); ry0 = MathF.Min(ry0, b); rx1 = MathF.Max(rx1, c); ry1 = MathF.Max(ry1, d);
+            }
+            (x0, y0, x1, y1) = (rx0, ry0, rx1, ry1);
+        }
+        if (x0 > x1 || lo > hi) return false;
         min = new RcVec3f(x0, lo - 1f, y0);
         max = new RcVec3f(x1, hi + 1f, y1);
         return true;
@@ -196,6 +236,7 @@ public sealed class WaterTileTriangles : ITileTriangles
             {
                 float ax = c * CellMetres, ay = r * CellMetres, bx = ax + CellMetres, by = ay + CellMetres;
                 var centre = new Vector2(ax + CellMetres * 0.5f, ay + CellMetres * 0.5f);
+                if (_regions != null && !InRegion(centre)) continue;
                 if (_water.At(centre) is not { } body) continue;
                 if (_water.DepthAt(_world, centre) < DraughtM) continue;
                 float level = TerrainWater.LevelOf(_world, body);
@@ -211,37 +252,14 @@ public sealed class WaterTileTriangles : ITileTriangles
             }
     }
 
-    /// <summary>⭐ CE-5071 — whether a solid standing out of the water (its foot below the level, its top above it) overlaps the cell [ax, bx] × [ay, by] — a footprint
-    /// corner in the cell, a cell corner in the footprint, or an edge crossing it (a 1.4 m pier is narrower than the 2 m cell: a centre test would miss it).</summary>
-    internal static bool UnderSolid(List<Fdp.Toolkit.Terrain.TerrainPrism> solids, float ax, float ay, float bx, float by, float level)
+    private bool InRegion(Vector2 p)
     {
-        foreach (var pr in solids)
-        {
-            if (pr.TopZ <= level || pr.BaseZ >= level || pr.Max.X < ax || pr.Min.X > bx || pr.Max.Y < ay || pr.Min.Y > by) continue;
-            var fp = pr.Footprint;
-            foreach (var v in fp) if (v.X >= ax && v.X <= bx && v.Y >= ay && v.Y <= by) return true;
-            if (Inside(fp, new Vector2(ax, ay)) || Inside(fp, new Vector2(bx, ay)) || Inside(fp, new Vector2(bx, by)) || Inside(fp, new Vector2(ax, by))) return true;
-            for (int i = 0; i < fp.Length; i++)
-            {
-                var a = fp[i]; var b = fp[(i + 1) % fp.Length];
-                if (Cross(a, b, new Vector2(ax, ay), new Vector2(bx, ay)) || Cross(a, b, new Vector2(bx, ay), new Vector2(bx, by))
-                    || Cross(a, b, new Vector2(bx, by), new Vector2(ax, by)) || Cross(a, b, new Vector2(ax, by), new Vector2(ax, ay))) return true;
-            }
-        }
+        foreach (var r in _regions!)
+            if (p.X >= r.X0 && p.X <= r.X1 && p.Y >= r.Z0 && p.Y <= r.Z1) return true;
         return false;
-
-        static bool Inside(Vector2[] ring, Vector2 p)
-        {
-            bool inside = false;
-            for (int i = 0, j = ring.Length - 1; i < ring.Length; j = i++)
-                if ((ring[i].Y > p.Y) != (ring[j].Y > p.Y) && p.X < (ring[j].X - ring[i].X) * (p.Y - ring[i].Y) / (ring[j].Y - ring[i].Y) + ring[i].X) inside = !inside;
-            return inside;
-        }
-        static bool Cross(Vector2 a, Vector2 b, Vector2 c, Vector2 d)
-        {
-            static float K(Vector2 u, Vector2 v) => u.X * v.Y - u.Y * v.X;
-            float d1 = K(b - a, c - a), d2 = K(b - a, d - a), d3 = K(d - c, a - c), d4 = K(d - c, b - c);
-            return (d1 > 0) != (d2 > 0) && (d3 > 0) != (d4 > 0);
-        }
     }
+
+    /// <summary>⭐ CE-5071 — forwarded: the ONE rule lives with the water's cells (<see cref="Fdp.Toolkit.Terrain.WaterCells.UnderSolid"/>, CE-3844).</summary>
+    internal static bool UnderSolid(List<Fdp.Toolkit.Terrain.TerrainPrism> solids, float ax, float ay, float bx, float by, float level)
+        => Fdp.Toolkit.Terrain.WaterCells.UnderSolid(solids, ax, ay, bx, by, level);
 }

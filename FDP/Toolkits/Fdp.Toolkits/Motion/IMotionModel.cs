@@ -24,6 +24,8 @@ namespace Fdp.Toolkit.Motion
         public Fdp.Toolkit.Terrain.TerrainWorld? Water;
         public Fdp.Toolkit.Terrain.SeaState Sea;
         public double Time;
+        /// <summary>⭐ <c>CE-5088</c> — this tick's vessel boxes (the one open-water detour's table); null ⇒ none. Set by <c>NavalMotionSystem</c>.</summary>
+        public Fdp.Toolkit.Navigation.VesselBoxes? Vessels;
 
         /// <summary>The ground height under (x, y).</summary>
         public readonly float Ground(float x, float y) => Terrain?.GroundHeightAt(x, y) ?? 0f;
@@ -49,6 +51,7 @@ namespace Fdp.Toolkit.Motion
             Water = null;
             Sea = default;
             Time = 0d;
+            Vessels = null;
         }
     }
 
@@ -94,7 +97,8 @@ namespace Fdp.Toolkit.Motion
             LocomotionClass.Bird => Bird,
             LocomotionClass.Surface => Boat,
             // ⭐ CE-4623 AB-2 — a Quadruped is a GROUND body: CarKinematics moves it (its own preset, VehicleClass.Quadruped)
-            LocomotionClass.Pedestrian or LocomotionClass.Wheeled or LocomotionClass.Tracked or LocomotionClass.Quadruped or LocomotionClass.Unknown => null,
+            // ⭐ CE-3856 (DESIGN_Vehicles_In_Water VW-10, A-1) — an AMPHIBIAN is a ground body too: CarKinematics moves it, afloat by HullFloat (A-2) — ⛔ never NavalMotionModel (two plans for one body)
+            LocomotionClass.Pedestrian or LocomotionClass.Wheeled or LocomotionClass.Tracked or LocomotionClass.Quadruped or LocomotionClass.Amphibious or LocomotionClass.Unknown => null,
             _ => throw new NotSupportedException(
                 $"no motion model for {c} yet (DESIGN_Motion_Domains.md MD-H: Amphibious is a table row until built)"),
         };

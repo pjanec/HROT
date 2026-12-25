@@ -46,26 +46,26 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 
 ⭐⭐ **Lead for editor question ① (*where does Put aboard live?*): the map's right-click menu carries `Embark…`.** ⚠ **Not yet an answer** — it was measured on a TERRAIN object (the entity at that point has `TerrainObjectKey` / `DoorState` / `ScenarioIgnoreTag`), not on a carrier or a squad, and **every item read `enabled: true` on it**, `Embark…` included. ⛔ Two things to settle before this goes in a tutorial: whether `Embark…` is offered on the SQUAD or on the CARRIER, and whether a terrain door should really offer *Embark…*, *Rotate* and *Add rule about this unit…* at all (a candidate defect, ⛔ not filed until measured on a real unit).
 
-## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24`, after "ok go ahead")*
+## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-24`, late)*
 
-**T8a, UI only, ALL rebuilt by ONE command** (`walk-setup.sh`): scenario · carrier · squad **with nine men** · **aboard** · **the route** (1519).
+| row | state |
+|---|---|
+| **B1 T8a** | ⏸ 4/6. **A1 is now BUILDABLE** — drone shipped *"From the ORBAT…"* (CE-18022): a map click can only reach a MAN, so the seats list names the UNIT instead. ⛔ My walker cannot click it yet (**CE-18032** — my instruments). **A5** = CE-18027, behaviors' |
+| **B2 M2** | ✅ **DONE** — key 5/5 |
+| **B3 T10** | ⭐ **BOTH HALVES WALKED** — `Hold: Unload` (the landing) AND `Hold: Drop` + `Height 400 m` (the drop), through the UI, saved and persisted. ⏳ left: boarding (CE-18033, drone's) and the squad's post-landing order. ⚠ **assault half WALKED** — scenario, Black Hawk, squad, route, and **`Hold: Unload` set through the UI** (`scenarios/tutorials/tut-10-air-assault`, 16 entities). ⏳ left: boarding (CE-18032), the squad's order, and the drop half (`Hold: Drop` at 400 m AGL — same control) |
+| **B3b T10b** | 📋 coordinator's handoff (CE-13184). ⚠ Its model is **UNJUDGEABLE on a cold VM** — aero confirmed: `airfield` takes **~220 s** to import and the verify kills a load after 30 s of no progress, so the run is **VOID, not failed** |
+| **B4 T11** | ⭐ **UNBLOCKED** (coordinator's steer: backend built CE-3737 and three of CE-3739's scenarios on `2026-12-21`). At its start check `nv-speedboat-to-beach` / `nv-wade-ashore` green — ⛔ a red is a NOTE to backend, never a wait |
+| ⭐⭐ **BATCH 3 — taken `2026-12-24`** (user: *"hrot added new handoff, add it to your plan, work autonomously overnight"*; coordinator `4f6d9ba477`) | ⭐ **self-dispatching: when the queue above empties I start the next row MYSELF**, setting its PLAN §2e cell 🔨 at the start and ✅ with the sha when done |
+| B3-1 **T26 Water crossing** (CE-13194) | 📋 an AAV7A1 swims, a truck fords when ordered, a HMMWV refuses water too deep, a convoy takes the bridge. Models `am-river-swim · vf-truck-ford-ordered · vf-hmmwv-too-deep · vf-convoy-takes-bridge` → key `tut-26-water-crossing` |
+| B3-2 **T27 The air show** (CE-13195) | 📋 three aircraft: a solo routine, a trio in formation, the full show — routes and formations in the UI. Models `as-solo · as-trio · as-full-show` → key `tut-27-the-air-show` |
+| B3-3 **T28 Sea drones** (CE-13196) | ⏸ **waits on CE-13187** (the USV and frigate types) and has **no model yet** — I write the first one with **ship lane's** review → key `tut-28-sea-drones` |
+| ⭐ **a red MODEL is a NOTE to its owning lane** | behaviour → behaviors · flight → aero · water → backend · the air show → acro. ⛔ Never mine to fix, never a wait: mark the take ⏸ and go on |
+| ⚠ **D-2 awaits a ruling** | the Bradley holds 6, the squad is 9, and a fire TEAM is **not an entity** (drone measured it and retracted their own lean) ⇒ **coordinator's steer's lean is unbuildable as written**. Options A–D in `DECISIONS_Tutorial.md` §D-2, my lean **A**. ⛔ Not guessed |
+| ✅ **CE-18033 half done** | every picker row now carries a rectangle (519/519) — the LIST layouts never filled `TileRects`; only Grid did. The whole *From the ORBAT…* chain is walkable |
+| ✅ **CE-18034 DONE** | a task's own fields publish `task: <label>` (Location, Speed, Arrival radius, Road use, Lights) — the seam was `ComponentEditDrawer`, and the stale-static leak I introduced was caught and fixed in the same run |
+| ✅ **CE-18035 DONE** | a plan is **staged until *Apply*** — that button (and Revert) now publish with their enabled-ness and refusal text. Verified: add `Move` ▸ pick the destination ▸ Apply ⇒ **`TaskCount: 1`**. ⚠ It took **three** wrong versions of this row, all of them an absence I had not earned — ⭐ **an empty probe result is a claim about MY QUERY until I check the name it filters on** |
 
-⭐ **Decided with coordinator (their steer + CE-18019): T8a does NOT use the route's `Hold: Unload`** — every Hold edit displaces the waypoint
-it edits. Take 1.9 is ⏳ re-shoot. ⇒ the drop is taught by **the carrier's Move + the squad's own next order**.
-
-⛔⛔ **BUT the squad's order cannot be authored yet — and `Disembark` is not the answer:** 📐 the squad's map menu has **no order items at all**
-(Planning mode), `/orders?entityId=1509` offers only **Attack · BreakContact · Defend · Hold · Move**, and **`SquadDismount` is a COMMANDER's
-order to a unit member, not a player order** (R-272: *"a unit never boards — its soldiers do"*). ⇒ the path is **Details ▸ Orders ▸ Add**, which
-is **CE-18020**.
-
-**CE-18020 part 1 is BUILT and paid at once:** `/ui/probe` now ages every slot (`frame`, `ageFrames`, `currentFrame`), because `KitProbe` never
-cleared one. 📐 A fresh editor lists **no slots**; after *Details ▸ Orders* it reads `list.add` **age 0** beside `entityField.chip` **age 71**.
-⇒ the chip I had been clicking for an hour was a LEFTOVER. ⏳ **Still open:** the genuinely-fresh `list.add` opens no popup ⇒ staleness is ruled
-out; the remaining candidate is **the CE-18018 shape** (drawn, but the click does not reach it).
-
-⭐ **NEXT:** ① give `scenario_details` the same MINIMUM-SIZE treatment as CE-18018 and re-measure the Add chip · ② if it opens: the squad's *Move*,
-the carrier's *Move* to the drop point, the withdrawal leg · ③ Preview · ④ the key · ⑤ the owed rails · ⑥ B2 (M2).
-⚠ **New in my queue from coordinator: T16 *Fighting aboard* (CE-13180), reserve R6 — AFTER T11.**
+⭐ **CE-18019 / CE-18029 is FIXED and verified in a real walk** — the raw-input arm sent a `DragUpdate` on ANY pointer move (no button, no capture test), so moving the pointer across the Waypoint Editor dragged the waypoint under it. Now requires a held button.
 
 ## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
 

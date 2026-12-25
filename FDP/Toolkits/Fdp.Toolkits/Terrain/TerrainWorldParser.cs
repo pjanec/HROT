@@ -115,6 +115,15 @@ namespace Fdp.Toolkit.Terrain
             {
                 if (version < 2) throw new ArgumentException("Terrain world hrot.outer needs hrot.schemaVersion 2 (a sparse terrain).", nameof(geojson));
                 outer = new OuterGround(ReadStoreNamed(outerMeta["heightGrid"], "hrot.outer.heightGrid", assets, geojson));
+                if (outerMeta["steep"] is JsonNode steepNode)   // ⭐ CE-5095 (B4 ⑤) — hrot.outer.steep = "<file>.steep"
+                {
+                    string file = (string?)steepNode ?? throw new ArgumentException("Terrain world hrot.outer.steep must be a file name.", nameof(geojson));
+                    using var store = assets.OpenFile?.Invoke(file)
+                        ?? throw new ArgumentException($"Terrain world hrot.outer.steep: '{file}' was not found beside the world file.", nameof(geojson));
+                    outer.AttachSteep(TerrainSteepGrid.ReadStore(store, file));
+                }
+                if (outerMeta["seaLevel"] is JsonNode seaNode)   // ⭐ CE-5098 (B7 ①) — the sea round the insets: hrot.outer.seaLevel = metres
+                    outer.AttachSea(ReadFloat(seaNode, "hrot.outer.seaLevel"));
             }
             TerrainInset[]? insets = null;
             if (meta?["insets"] is JsonNode insetsNode)
@@ -144,6 +153,7 @@ namespace Fdp.Toolkit.Terrain
             var prisms = sink.Prisms;
             var walkables = sink.Walkables;
             var surfaces = new List<TerrainSurface>();
+            var builtUp = new List<Vector2[]>();   // ⭐ CE-5096 — the outer's built-up areas
             var groundShapes = new List<GroundShape>();   // ⭐ CE-4592 (P-5)
             var roadCorridors = new List<RoadCorridor>();   // ⭐ CE-4592 (G-24)
             var runways = new List<TerrainRunway>();   // ⭐ CE-13133
@@ -440,6 +450,9 @@ namespace Fdp.Toolkit.Terrain
                         roadCorridors.Add(new RoadCorridor(line, half, 0f, 0f));
                         break;
                     }
+                    case "builtup":   // ⭐ CE-5096 (B5 ④, G9) — a built-up AREA out on a sparse terrain's outer (not a surface: nothing draws or senses it)
+                        foreach (var ring in OuterRings(geometry, geomType, where)) builtUp.Add(Flatten(ring));
+                        break;
                     case "surface":
                     {
                         string surface = (string?)props["surface"]
@@ -482,7 +495,7 @@ namespace Fdp.Toolkit.Terrain
                     }
                     default:
                         throw new ArgumentException(
-                            $"Terrain world {where}: unknown kind '{kind}' (building, wall, fence, tree, prism, slab, ramp, surface, ground, runway).");
+                            $"Terrain world {where}: unknown kind '{kind}' (building, wall, fence, tree, prism, slab, ramp, surface, builtup, ground, runway).");
                 }
             }
 
@@ -547,7 +560,11 @@ namespace Fdp.Toolkit.Terrain
                 Solids = assets.Solids,   // ⭐ CE-11116
                 Warnings = warnings ?? (IReadOnlyList<string>)Array.Empty<string>(),
             };
-            if (outer != null) built.AttachOuter(outer);
+            if (outer != null)
+            {
+                if (builtUp.Count > 0) outer.AttachBuiltUp(builtUp);
+                built.AttachOuter(outer);
+            }
             return built;
         }
 

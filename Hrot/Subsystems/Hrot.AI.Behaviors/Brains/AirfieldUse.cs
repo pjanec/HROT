@@ -13,7 +13,7 @@ namespace Hrot.AI.Behaviors.Brains
     /// <summary>
     /// ⭐⭐ <c>CE-13141</c> (📄 docs/designs/air-attack/DESIGN_Airfields_And_Runways.md §14b; AF-8, AF-9, R-2, R-3) — a plane's USE OF ITS AIRFIELD, the take-off half:
     /// the runway it uses (its <see cref="HomeRunway"/>, else the nearest one the EQS answers from where it stands — <c>FindRunways</c>, never the terrain: R-4405), the END
-    /// (the holder's while anyone holds the runway, R-2; else into the wind, <see cref="Airfields.IntoWind"/> — the motion node's own rule; calm ⇒ the nearer threshold),
+    /// (the holder's while anyone holds the runway, R-2; else into the wind, <see cref="Airfields.IntoWind(EntityRepository, Vector3, Vector3, out int)"/> — the motion node's own rule; calm ⇒ the nearer threshold),
     /// the runway CLAIM on its own <see cref="CoverClaim"/> (<see cref="ClaimUse.TakeOff"/>, refreshed each tick for <see cref="ClaimSeconds"/>, its
     /// <see cref="CoverClaim.RunwaySince"/> kept while it lasts), and its own <see cref="NavigationIntent"/>: <see cref="NavigationIntent.RunwayEnd"/> named, and
     /// <see cref="NavigationIntent.ReleaseHold"/> = it holds the runway (<see cref="RunwayClaims.Holds"/>) — so the motion node holds it short until then.

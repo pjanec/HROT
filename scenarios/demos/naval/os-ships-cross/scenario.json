@@ -1,0 +1,58 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "sparse-sea-mini",
+  "description": "What: Two carriers head towards each other on the open sea, A from (8000, 12000) to (12000, 12000), B from (12000, 12000) the other way, ordered at 2 s. Judge: (F1/F2) each reaches its point; (R) their hulls never come closer than their half beams (43.3 m centre to centre). Expected red on the overlap row until ships give way (CE-5088, waits on backend's S-5)."
+ },
+ "entities": {
+  "c5084006-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     8000,
+     12000,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 139
+   },
+   "EntityInfo": {
+    "Name": "Carrier A",
+    "ForceId": "Friend"
+   }
+  },
+  "c5084006-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     12000,
+     12000,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     1,
+     0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 139
+   },
+   "EntityInfo": {
+    "Name": "Carrier B",
+    "ForceId": "Friend"
+   }
+  }
+ }
+}

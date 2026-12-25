@@ -857,6 +857,9 @@ namespace Fdp.Core
         /// <summary><c>HullFlooding</c> — ⭐ CE-13096 (Water_And_Boats §9f, NV-10): a hull's water (0…1) and how far it has settled below its water line. Unmanaged, recorded,
         /// written by the naval mover on the hull's owner (the position replicates). 98 measured free on backend, behaviors, ui and coordinator 2026-12-22 (97 is a test struct's).</summary>
         public const int HullFlooding = 98;
+        /// <summary><c>Moored</c> — ⭐ CE-5087 (terrain; docs/designs/naval/DESIGN_Open_Sea_Navigation.md OS-R5…R7): a ship held at a berth, and its leaving. Unmanaged,
+        /// recorded, written by the naval mover on the hull's owner. 255 measured free on every origin branch, 2026-12-25.</summary>
+        public const int Moored = 255;
         /// <summary>⭐ CE-13136 / CE-13137 (aero; docs/designs/air-attack/DESIGN_Airfields_And_Runways.md §16c) — <c>RunwayLog</c>: what a plane did on runways (lift-offs, touchdowns, go-arounds with speed and point). 97 free on every lane, 2026-12-22.</summary>
         public const int RunwayLog = 97;
         /// <summary>⭐ CE-13135 (aero; the same section) — <c>FieldProcedure</c>: a plane's taxi / take-off / landing state on its motion node. 100 free on every lane, 2026-12-22.</summary>
@@ -1705,6 +1708,12 @@ namespace Fdp.Core
         /// <summary><c>CargoRig</c> — ⭐ CE-13161 (docs/designs/airborne/DESIGN_Airborne_Insertion.md §11.12): a vehicle rigged for an airdrop, recorded, saved, replicated (<c>dtCargoRig</c> 279).
         /// ⚠ 501 measured free on coordinator, behaviors, ui, terrain, backend, unreal-ig and aero 2026-12-23. ⛔ After it only 504, 509 and 510 are left below MAX_COMPONENT_TYPES (512).</summary>
         public const int CargoRig = 501;
+
+        /// <summary><c>DisplaySmoke</c> — ⭐ CE-19001 (docs/designs/air-show/DESIGN_Air_Show.md): an entity's coloured display smoke, recorded, saved, replicated (<c>dtDisplaySmoke</c> 280). ⚠ 253 measured free (no constant, no [ComponentId], no test) on acro with coordinator merged, 2026-12-24.</summary>
+        public const int DisplaySmoke = 253;
+
+        /// <summary><c>DisplaySlot</c> — ⭐ CE-19004: an aircraft's place in a display formation, recorded, saved, replicated (<c>dtDisplaySlot</c> 281). ⚠ 254 measured as 253.</summary>
+        public const int DisplaySlot = 254;
 
         // ⭐ R-4276 / CE-4616 (docs/designs/aggregate-units/DESIGN_Stochastic_Units_And_Resolution.md §23) — the stochastic unit's
         //   contract, fixed by coordinator 2026-11-16 for the three exp/agg lanes; measured free on every lane (no constant, no [ComponentId]).

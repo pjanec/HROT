@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/presentation/tutorials/TUTORIAL_M3_Soldiers_Vs_Drones.md — the answer key of tutorial M3 (CE-13181), built in the UI only on M1's trench (tut-m1-ground saved as tut-m3-build): a hostile recon drone circles 80 m over the trench, an FPV is sent at Squad 1's A Automatic Rifleman (the machine gunner), and the A Rifleman — fireteam A's wingman, so the Defend order's sky watcher — carries a hand jammer. Rows from front-hold-fire (D1-D3) and front-jammer-burst (J0-J4). Squad 2's assault (M1) still runs, so front-hold-fire's 'no round before the FPV' row does not apply here. Golden off until a measured run shows it repeats.",
+  "$doc": "docs/presentation/tutorials/TUTORIAL_M3_Soldiers_Vs_Drones.md — the answer key of tutorial M3 (CE-13181), built in the UI only on M1's trench (tut-m1-ground saved as tut-m3-build): a hostile recon drone circles 80 m over the trench, an FPV is sent at Squad 1's A Automatic Rifleman (the machine gunner), and the A Rifleman — fireteam A's wingman, so the Defend order's sky watcher — carries a hand jammer. Rows from front-hold-fire (D1-D3) and front-jammer-burst (J0-J4). (M1's enemy squad is deleted, take M3.1b: M3 is the drone threat alone.) Golden off until a measured run shows it repeats.",
   "runFor": 110,
   "golden": false,
   "anchors": {

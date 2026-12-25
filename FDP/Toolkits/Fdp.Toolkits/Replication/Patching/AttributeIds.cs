@@ -223,6 +223,10 @@ public static class AttributeIds
     /// <summary>⭐ <c>CE-13022</c> (FS-5) — <c>FibreOpticShare.Share</c> (0..1) on the World Environment: the share of drones guided by fibre. <c>Float64</c>.</summary>
     public const ushort WorldFibreOpticShare = 502;
 
+    /// <summary>⭐ <c>CE-6624</c> (moving rooms §7.13 TE-4) — couple this TRAIN CAR behind the car in front: its NETWORK id (resolved on the applying node). The handler
+    /// adds <c>TrackCoupling</c> with <c>Behind</c> = the two cars' distance there (WYSIWYG); 0 is refused (uncoupling removes the component). <c>Int64</c>.</summary>
+    public const ushort TrackCoupleTo = 503;
+
     /// <summary>⭐ <c>WeatherConditions.VisibilityM</c>. <c>Float64</c>.</summary>
     public const ushort WeatherVisibilityM = 61;
 

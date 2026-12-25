@@ -109,6 +109,23 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("if names 'nope'"));
     }
 
+    /// <summary>⭐ CE-19004 (acro) — a distance between units is read from the positions of ONE moment when the host has them, not from each unit's own dump, taken while they move. 🔴 Red-proof: <c>PositionNow</c> not asked ⇒ the dumps' 5 m breaks the row.</summary>
+    [Fact]
+    public void CE19004_ADistance_IsOfOneMoment()
+    {
+        var checks = Parse("""{ "runFor": 10, "expect": [{"name": "apart", "never": {"on": "close", "who": "*jet", "from": "*jet", "m": 9}}] }""", out var problems);
+        Assert.Empty(problems);
+        foreach (bool together in new[] { true, false })
+        {
+            var w = new FakeWorld().Unit("1 jet", 1, 0, 0).Unit("2 jet", 2, 5, 0);
+            for (int id = 1; id <= 2; id++) w.Comps[id] = new JsonObject { ["SimTransform"] = new JsonObject { ["Position"] = new JsonArray(5 * id, 0, 0) } };
+            if (together) { w.Now[1] = new(0, 0, 0); w.Now[2] = new(32, 0, 0); }
+            var book = new ConditionBook(checks, w, 0);
+            book.Observe(0); book.Finish(10);
+            Assert.Equal(together, book.Verdicts().Single().Ok);
+        }
+    }
+
     /// <summary>
     /// ⭐ <c>CE-4693</c> <c>unless</c> — the mirror of <c>if</c>: the row is judged only when the named event did NOT happen, else <c>skipped</c>. Two outcomes
     /// keyed on one event (📌 <c>bl-river-crossing</c>: no charge ⇒ the bridge held; the charge ⇒ the fall). 🔴 Red-proof: drop the <c>Unless</c> term in
@@ -2449,6 +2466,9 @@ public sealed class ScenarioChecksTests
             texts.AddRange(t);
             return t.Count;
         }
+
+        public readonly Dictionary<int, System.Numerics.Vector3> Now = new();
+        public System.Numerics.Vector3? PositionNow(int id) => Now.TryGetValue(id, out var at) ? at : null;
 
         public FakeWorld Unit(string name, int id, double health, double x)
         {

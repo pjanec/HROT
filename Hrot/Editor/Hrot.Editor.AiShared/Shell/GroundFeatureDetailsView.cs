@@ -318,7 +318,7 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
         var p = DitchPresets.Of(mode)!.Value;
         float depth = f.Pad > 0f ? f.Pad : p.Depth;
         // ⭐ G-37 — the honest limit, first: on a coarse grid the ditch / foxhole does not form
-        if (_keyCtx?.Base is { Insets.Count: > 0 } kb && GroundEffect.CoarseGridWarning(kb.FinestCell(float.MaxValue)) is { } coarse) _effect.Add(("form/warning", coarse, null, true));   // ⭐ CE-5094 — the finest inset's cell
+        if (_keyCtx?.Base is { Insets.Count: > 0 } kb && pts.Length > 0 && GroundEffect.CoarseGridWarning(kb.FineCellAt(pts[0].X, pts[0].Y)) is { } coarse) _effect.Add(("form/warning", coarse, null, true));   // ⭐ CE-5094; ⭐ CE-5103 — the cell WHERE the feature is (an inset's, or the outer's), not the finest anywhere
         string stance = depth >= 1.5f ? "stand" : depth >= 0.9f ? "crouch" : depth >= 0.45f ? "prone" : "none";
         if (p.Raise)
         {

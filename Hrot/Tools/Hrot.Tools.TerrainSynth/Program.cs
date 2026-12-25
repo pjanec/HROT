@@ -1,4 +1,4 @@
-namespace Hrot.Tools.TerrainSynth;
+﻿namespace Hrot.Tools.TerrainSynth;
 
 public static class Program
 {
@@ -14,13 +14,11 @@ public static class Program
             // ⭐ CE-5090 — the open-sea measurement terrain; --cell M sets its height grid's cell (default 20 m)
             int ci = Array.IndexOf(args, "--cell");
             double cell = ci >= 0 && ci + 1 < args.Length ? double.Parse(args[ci + 1], System.Globalization.CultureInfo.InvariantCulture) : OpenSeaSynth.DefaultCell;
-            int pi = Array.IndexOf(args, "--part");   // ⭐ CE-5091 — sparse-sea-mini's part: inset (default) or outer
-            string part = pi >= 0 && pi + 1 < args.Length ? args[pi + 1] : "inset";
             var problems = name == SparseLandMiniSynth.Name ? SparseLandMiniSynth.Write(dir, Console.Out)
-                         : name == SparseSeaMiniSynth.Name ? SparseSeaMiniSynth.Write(dir, Console.Out, part)
+                         : name == SparseSeaMiniSynth.Name ? SparseSeaMiniSynth.Write(dir, Console.Out)
                          : name == SparseSeaTinySynth.Name ? SparseSeaTinySynth.Write(dir, Console.Out)
                          : name == AirfieldSynth.Name ? AirfieldSynth.Write(dir, Console.Out)
-                         : name == OpenSeaSynth.Name ? OpenSeaSynth.Write(dir, Console.Out, cell)
+                         : name == OpenSeaSynth.Name ? OpenSeaSynth.Write(dir, Console.Out, cell, Array.IndexOf(args, "--sparse") >= 0)
                          : CoastSynth.Write(dir, Console.Out);
             foreach (var p in problems) Console.Error.WriteLine("PROBLEM " + p);
             Console.Out.WriteLine($"{name}: written to {dir}" + (problems.Count == 0 ? "" : $" with {problems.Count} problem(s)"));
