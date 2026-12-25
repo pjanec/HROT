@@ -1910,6 +1910,10 @@ namespace CarKinem.Systems
                     //   UNDER the C-130's 0.88 m belly — the knee line ran under the closed ramp's hinge and the cargo floor. Upright or not, a man fits under neither.
                     if (!wall && nearFrame)
                         wall = Fdp.Toolkit.Terrain.TerrainWorld.FramesBlock(_frames!, new Vector3(here, tf.Position.Z + HeadProbeM), new Vector3(pos2D, z + HeadProbeM));
+                    // ⭐⭐ CE-3871 — and LOW for a man on the BED beside a craft (wading, or standing under its side): the hull below its deck is under his knee line, so he walked
+                    //   into the bow through the hull side (📐 nv-board-and-stand: a bed 2 cm higher than before, Boarder 5 at (301.6, 699), z −0.25; the probe at z + 0.4)
+                    if (!wall && nearFrame && onBed)
+                        wall = Fdp.Toolkit.Terrain.TerrainWorld.FramesBlock(_frames!, new Vector3(here, tf.Position.Z + LowProbeM), new Vector3(pos2D, z + LowProbeM));
                 }
                 else if (!wall && !person)
                 {
@@ -2279,6 +2283,8 @@ namespace CarKinem.Systems
         /// <summary>⭐ CE-3793 — the height above his feet at which a man's step near a moving building is traced a second time (his head): a frame's shell
         /// stands on its floor, above the knee-height <see cref="HullProbeM"/> line.</summary>
         public const float HeadProbeM = 1.5f;
+        /// <summary>⭐ CE-3871 — the low line a man's step on the BED is traced at beside a moving building (a hull's side under its deck).</summary>
+        public const float LowProbeM = 0.4f;
 
         /// <summary>⭐ CE-3286 — one list PER THREAD: the update runs ForEachParallel (the single shared list since CE-2198 was a latent race).</summary>
         [Fdp.Core.WorldDerived("thread-static scratch list for trace results")]
