@@ -1412,6 +1412,7 @@ graph LR
 
 | ✅ pictured `2026-12-25` (`hrot_vehiclelab.py`, US soldier body in each seat) | the tubes at 65°, the M-10 at 15°, the Flak at 30°, ZSU / Fennek turned; gunners kneeling at the sights, loaders at the muzzles; the technical's driver seated, its gunner standing at the HMG on the post |
 |---|---|
+| ✅ also `2026-12-25`: the **Damen LSV** (`Boats/DA_Ship_DamenLSV`, HrotUnreal `695986c`; [NOTE](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Damen_LSV.md)) | an UNTEXTURED model painted by place and facing (`damen_paint.py`, scratch): antifouling / boot-top by the water line (assumed 3.0 m over the keel), decks = faces up, superstructure = above the deck + 0.8 m. ⚠ glTF colours are LINEAR: 0.36 drew a pale grey in the sun - hull 0.10, superstructure 0.28 |
 | ⏳ | HROT's seat places / poses (the NOTE's ③), types for ZSU-23-4 / Fennek / F/A-18C / police Defender / Flak 88; routing 600 / 601 / 602 / 608 to their kits (GunOnCarrier learns kits); live check of 609–612 |
 
 ## ⭐ U-53 Magura V5's FPV bay and the Magura V7 *(unreal-ig, `2026-12-25`; build-state: BUILT, waits for HROT's types; HrotUnreal `a7b5347`)*
