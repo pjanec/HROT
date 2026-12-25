@@ -417,6 +417,21 @@ public sealed class RuleEditorR5bTests : IDisposable
         Assert.Null(ActionListEdit.WithOrderKind(list, 0, other)[0].Args!["params"]);                 // another kind: the Move settings do not carry over
     }
 
+    /// <summary>⭐ CE-6638 (found walking tutorial T21) — a step whose args its action refuses (the check the scenario LOAD runs) says why under the row and blocks
+    /// Apply (<see cref="ActionListFieldDrawer.StepsProblem"/>); a valid value clears it. ⛔ Before: <i>winner Friendly</i> was applied, saved, and the load refused the scenario.
+    /// ✅ Red-proof (compiles): <c>ArgsProblemOf</c> returning null ⇒ red.</summary>
+    [Fact]
+    public void CE6638_AStepTheLoadWouldRefuse_SaysWhy_AndBlocksApply()
+    {
+        _ = typeof(Hrot.AI.Behaviors.Brains.Objectives.ObjectiveStateKeepers).Assembly;
+        var drawer = new ActionListFieldDrawer(ComponentEditServices.CreateBuilder().Build(), new ActionListContext());
+        drawer.SyncForTest(new List<ActionStep> { Step("EndExercise", """{"reason":"held","Winner":"Friendly"}""") });
+        Assert.Contains("winner 'Friendly' is not one of Friend, Hostile, Draw", drawer.StepsProblem);
+        Assert.StartsWith("step 1: ", drawer.StepsProblem);
+        drawer.SyncForTest(new List<ActionStep> { Step("EndExercise", """{"reason":"held","Winner":"Friend"}""") });
+        Assert.Null(drawer.StepsProblem);
+    }
+
     /// <summary>⭐ CE-6609 — the Do tab's row opens the kind's settings form (hydrated from the step's <c>params</c>) beside the step's own; a behaviour step (Advanced)
     /// has none. ✅ Red-proof (compiles): no settings session opened ⇒ red.</summary>
     [Fact]
