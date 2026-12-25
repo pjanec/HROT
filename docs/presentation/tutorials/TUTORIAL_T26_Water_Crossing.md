@@ -34,6 +34,17 @@ related-designs:
 
 ⭐ **Each model is ONE vehicle and ONE destination.** ⇒ the tutorial is four short takes, not one long one.
 
+### ⚠ Models checked at the start — **3 of 4 pass; the swim is RED** *(`20261225-051200`)*
+
+| | |
+|---|---|
+| ⛔ **`am-river-swim`** | **F2 it swims ✅ at 10 s** — but **R1 it never drives the deep bed is broken at t 0**, **R2 stuck in the water at 120 s**, and F1 never reaches the bank. ⇒ it enters the water and behaves as though on the bed. **NOTE sent to backend** (water is theirs); the take stays ⏸ |
+| ✅ `vf-truck-ford-ordered` | across the ford at **16.5 s**, never stuck |
+| ✅ `vf-hmmwv-too-deep` | the long way round at **114.5 s**, **never enters the deep reach** |
+| ✅ `vf-convoy-takes-bridge` | all three over by **148.25 s**, none ever below the water's level |
+
+⭐ **The tutorial still works:** the ford, the refusal and the bridge carry *"the water decides"* on their own — ⛔ only the swim take waits.
+
 ## 3 · Takes — ⏳ to be walked
 
 ⭐ **Start as every walk now does** (`DESIGN_Simulated_User_Input.md`): check `GET /view → rect2D` covers the crossing before the first click,
