@@ -1104,6 +1104,13 @@ region lists are `[ThreadStatic]`; the Recast input arrays are made only for a t
 (the same stream hashed; Fdp.Toolkits Navigation.Recast + TerrainBake 192 / 192). ⏳ **The rest (1.66 GB) is inside `TerrainWorldMesh.BuildRegion`** — the gather alone
 over the same tiles allocates it (5.1 M triangles ≈ 330 B each): the volume / water clip (`AddClipped`, `SubtractBand`, `ClipBy`'s lists and lambdas) and `Pieces`'
 `SortedSet` — step 2. ⚠ Wall times were measured with the scenario suite on the same 4 cores and are not comparable (warm 7–10 s before and after).
+⭐ **Warm load, step 2 (`2026-12-25`):** the clip RENTS every list from the thread's `ClipPool` and hands them all back at the end of `AddClipped` (nothing it makes
+outlives the call); its half-planes are structs (`RightOf` / `LeftOf` / `Under` / `Over`, each the very expression its lambda was — no closure per edge); `Pieces`
+sorts and de-duplicates the thread's one list (was a `SortedSet` + a list); `BuildRegion` walks its layouts by index (a `foreach` over the interface boxed an
+enumerator per tile). 📐 **The gather alone 1 663 MB → 1 MB; a whole warm load 3.66 GB → ~150 MB, gen-0 collections ~30 → 1–2** — what is left is the cache's
+tiles being read back (`DtMeshDataReader`, the load's real product). Keys unchanged (Fdp.Toolkits Navigation.Recast + TerrainBake + mesh 229 / 229, incl.
+`TileSourceEqualityTests`). Rail `TileGatherAllocationTests` — a second gather of every `test-town` tile (water clipped) allocates 0 B (red-proved: the pool handing
+out a new list ⇒ 8.4 MB). ⏳ Wall time on a quiet machine still to measure (the suite shares the cores tonight).
 
 **B6 ② as-built `2026-12-24` (CE-5097) — ring portals.** `DomainNavmeshProvider.Portals.cs` (the same class; no other type, no second factory).
 
