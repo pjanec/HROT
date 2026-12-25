@@ -17,7 +17,13 @@
    "path": "VehicleOpenings.Slots.0.State",
    "op": "==",
    "value": "Opening",
-   "after": 2
+   "also": [
+    {
+     "path": "VehicleOpenings.Slots.0.Since",
+     "op": ">",
+     "value": 1
+    }
+   ]
   },
   "first1": {
    "on": "field",
@@ -44,7 +50,13 @@
    "path": "VehicleOpenings.Slots.0.State",
    "op": "==",
    "value": "Opening",
-   "after": 30
+   "also": [
+    {
+     "path": "VehicleOpenings.Slots.0.Since",
+     "op": ">",
+     "value": 29
+    }
+   ]
   },
   "first2": {
    "on": "field",

@@ -639,8 +639,10 @@ namespace Hrot.SimHost.Tests
 
             _w.SetComponent(boat, new Health { Current = 800f, Max = 800f });
             var again = Order(300f);
-            Fbt.NodeStatus status = default;
-            for (int i = 0; i < 400 && status != Fbt.NodeStatus.Failure; i++) Tick(boat, ref again, out status, create: false);
+            var status = Fbt.NodeStatus.Running;
+            bool taken = false;
+            for (int i = 0; i < 400 && status != Fbt.NodeStatus.Failure; i++) { Tick(boat, ref again, out status, create: false); taken |= DroneStocks.CountOf(Stock(boat), Fpv) == 2; }
+            Assert.True(taken, "one was asked for");
             Assert.Equal(Fbt.NodeStatus.Failure, status);
             Assert.Equal(3, DroneStocks.CountOf(Stock(boat), Fpv));
             Assert.Equal(1, _groups.Assigned);
