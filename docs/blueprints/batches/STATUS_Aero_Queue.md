@@ -590,3 +590,13 @@ row is the fuel/ordnance one, which fires on its own condition anyway.
 
 ⭐ **Everything aero has touched is worked up as far as it can go without either a decision, another lane, or the harness; the only unblocked work left is the
 three untouched cluster rows.**
+
+## `2026-12-25` — ✅ CE-14032: DISPLACEMENT RULED OUT; it is the ACT of her moving
+
+⭐ The measurement I had named as mine: a **scratch** build with `MatchDistance` **5 → 600 m** (120×, bigger than her whole 350 m sail; reverted). **She still
+does not land** (F1 ⛔ F2 ⛔) ⇒ **a key that cannot be stale does not help** — the stale-handle family is finished.
+⚠⚠ **And the loose key made it worse**: `DX4` (the helo follows her), green every earlier run, **fails** at 600 m — it matches the wrong runway. **Raising the
+key is actively harmful**, which is worth knowing because it was the obvious "fix".
+⇒ 🔒 **What remains is what the no-threshold sweep predicted: the ACT of her moving.** Ruled out now: the sensor anchor · the brain's absence · the claim · the
+runway object · end/offset/heading · **displacement**.
+⭐ **The shape to look for**: a velocity-gated branch, or a comparison exact only while she is still (her frame vs the world frame). ⛔ A shape, not a cause.

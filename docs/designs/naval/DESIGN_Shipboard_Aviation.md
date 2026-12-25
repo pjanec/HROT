@@ -2652,3 +2652,31 @@ moored result.
 
 ⚠ **I am not proposing to raise the key as a FIX** — only as the measurement. ⭐ That second option is the cheapest remaining way to answer the question, and it
 is aero's to run.
+
+## 75. ✅ DISPLACEMENT IS RULED OUT — **it is the ACT of her moving, not the distance** *(`2026-12-25`, aero)*
+
+### 75.1 The measurement §74 named, run
+
+⭐ A **scratch** build with `TerrainRunway.MatchDistance` **5 → 600 m** — 120× the real key, and far larger than her 350 m sail — then the plan-authored return
+(never committed; reverted):
+
+```
+F1 back ABOARD her        ⛔ FAIL      DX3 she really sailed north   ✅ PASS
+F2 its model put it down  ⛔ FAIL      DX4 the HELO followed her     ⛔ FAIL   ← and it stopped following
+```
+
+### 75.2 🔒 Two findings
+
+| | |
+|---|---|
+| ⭐⭐⭐ **DISPLACEMENT IS NOT THE FAULT** | a key **120× too big** — so big that her whole sail is inside it — **does not make her landable.** ⇒ the stale-handle family (my §57, and the §63 re-anchor reading) is **finished**: it is not how far she has moved |
+| ⚠⚠ **and the big key made it WORSE** | `DX4` had PASSED in every earlier run (the helicopter followed her); with a 600 m key it **FAILS** ⇒ a key that loose presumably matches the **wrong** runway, so the handle resolves to something wrong. ⭐ **Raising it is actively harmful** — a useful thing to know, since it was the obvious "fix" |
+
+⇒ 🔒 **What remains is exactly what §72's no-threshold result predicted: the ACT of her moving.** ⭐ Not the distance, not the key, not the sensor anchor, not
+the claim — **the fact that her velocity is non-zero at all.**
+
+### 75.3 ⭐ The shape to look for now, with everything else gone
+
+⛔ Ruled out across §65–§75: the sensor anchor · the brain's absence · the spot claim · the runway object · the end/offset/heading · **the displacement**.
+⇒ ⭐ **a velocity-gated branch, or a comparison that is exact only while she sits still** — e.g. something that compares a point in HER frame with one in the
+WORLD frame, which agree at her origin and diverge the moment she is under way. ⚠ **Named as a SHAPE, not a cause** — ⛔ I have not found the code that does it.
