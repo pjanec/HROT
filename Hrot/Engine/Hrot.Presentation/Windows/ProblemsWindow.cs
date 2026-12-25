@@ -31,6 +31,8 @@ public sealed class ProblemsWindow : ManagedWindow
     private int _countLabelFor = -1;
     private Action<string>? _focus;
 
+    private readonly Hrot.Map.Common.Components.HrotRouteSource _routes = new();   // ⭐ CE-5115 — the authored routes the checks judge (stateless)
+
     /// <param name="selectNetworkId">Selects an entity by its network id (the host's one selection request).</param>
     public ProblemsWindow(Func<EntityRepository?> world, Action<int> selectNetworkId, string id, string perspective, Vector4 titleBarColor)
         : base(id, "Problems", perspective, WindowScope.PerspectiveBound)
@@ -57,11 +59,11 @@ public sealed class ProblemsWindow : ManagedWindow
         _lastScan = now;
         var world = _world();
         if (world == null) { if (_shown.Count > 0) { _shown.Clear(); _texts.Clear(); } return; }
-        ScenarioProblems.Collect(world, _scan);
+        ScenarioProblems.Collect(world, _scan, _routes);
         if (Same(_scan, _shown)) return;
         _shown.Clear(); _shown.AddRange(_scan);
         _texts.Clear();
-        foreach (var p in _shown) _texts.Add(ScenarioProblems.Text(world, p));
+        foreach (var p in _shown) _texts.Add(ScenarioProblems.Text(world, p, _routes));
     }
 
     private static bool Same(List<ScenarioProblem> a, List<ScenarioProblem> b)

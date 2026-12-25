@@ -175,7 +175,7 @@ OS-R9); ③ **sparse spatial grids** (the `FrameEntityGrid` pattern) or a dense 
 
 | as built | note |
 |---|---|
-| a `FollowRoute` on a boat is sailed AS DRAWN (`NavalPlanner.EnsureRoute`, turn radius from the hull's rate, 4…40 m) | ⚠ OS-R4's "a leg through shallow water is a warning" is **not built**: such a leg goes aground (FailedBlocked) |
+| a `FollowRoute` on a boat is sailed AS DRAWN (`NavalPlanner.EnsureRoute`, turn radius from the hull's rate, 4…40 m) | OS-R4's warning: see the table below (CE-5115); the leg is still sailed, and goes aground (FailedBlocked) |
 | the berth: braked to 1.5 m/s by the approach point, then steered on the leg's axis; `Moored` when within 0.5 m / 2°, else FailedBlocked | a last Moor reports Arrived and the ship stays moored until a new order |
 | a release by a NEW order backs out first, then the new order's path is planned from the approach point | OS-R7 |
 | ramps of a hull deeper than 4 m open only while `Moored` (`Moored.MayOpenRamps`); at release they are waited shut before the ship moves | a landing craft (1.45 m) is unaffected |
@@ -194,4 +194,25 @@ Backing out to a turn needs an approach point in deep water: `os-carrier-backs-o
 | `os-ships-cross` | 🔴 the overlap row (CE-5088, backend's S-5) |
 
 Rails: `NavalMotionTests.CE5087_*` (2), `VehicleOpeningsTests.CE5087_*`, each red-proved by a mutation.
+
+### OS-R4 as built: the shallow-leg warning *(`2026-12-25`, CE-5115)*
+
+```mermaid
+graph TD
+  NRC[NavalRouteCheck.TryFindShallow - one check, a hull against the drawn legs]
+  SP[ScenarioProblems kind ShallowRoute] --> NRC
+  PW[ProblemsWindow - on its timer, passes HrotRouteSource] --> SP
+  NP[NavalPlanner.EnsureRoute - once per order and route version] -->|log Warn| NRC
+  SP -->|route from| UI[UnitIntent - the scenario's order, not yet applied]
+  SP -->|route from| NI[NavigationIntent - running]
+```
+*What it shows: the warning is on the two existing paths a problem already takes (the Problems list, the log) and both ask the same function.*
+
+| judged | not judged |
+|---|---|
+| the straight centre line of each sailed leg, sampled every 10 m, depth < draught + 0.3 m (`NavalClasses.UnderKeelM`) | the hull's beam, the sweep of its turns, a turn after backing out |
+| after a Moor, the leg from the APPROACH point | a leg into or out of a `Ground` waypoint (a beaching) |
+
+⚠ **The carrier grounding with a near-shore approach point (17750) is NOT caught:** the straight leg south from there lies in the 16 m dredged approach; what
+grounds is the turn, which leaves the channel.
 

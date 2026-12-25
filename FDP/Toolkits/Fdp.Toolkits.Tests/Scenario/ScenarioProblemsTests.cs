@@ -47,7 +47,7 @@ namespace Fdp.Toolkits.Tests.Scenario
         private List<ScenarioProblem> Problems()
         {
             var list = new List<ScenarioProblem>();
-            ScenarioProblems.Collect(_w, list);
+            ScenarioProblems.Collect(_w, list, null);
             return list;
         }
 
@@ -76,7 +76,7 @@ namespace Fdp.Toolkits.Tests.Scenario
             Assert.Contains(new ScenarioProblem(ScenarioProblemKind.MixedSides, red, (int)ForceId.Friend), p);
             Assert.Contains(new ScenarioProblem(ScenarioProblemKind.ObjectiveSideEmpty, neutralOnly, (int)ForceId.Neutral), p);
             Assert.Equal(5, p.Count);
-            Assert.Equal("Hold the bridge: its subject (#999) is gone", ScenarioProblems.Text(_w, p.First(x => x.Kind == ScenarioProblemKind.RuleSubjectGone)));
+            Assert.Equal("Hold the bridge: its subject (#999) is gone", ScenarioProblems.Text(_w, p.First(x => x.Kind == ScenarioProblemKind.RuleSubjectGone), null));
         }
 
         [Fact]
@@ -90,7 +90,7 @@ namespace Fdp.Toolkits.Tests.Scenario
             Rule("Hold", subject: 101, visible: (byte)(1 << (int)ForceId.Friend));
 
             var list = new List<ScenarioProblem> { new(ScenarioProblemKind.MixedSides, alpha, 0) };   // stale content
-            Assert.Equal(0, ScenarioProblems.Collect(_w, list));
+            Assert.Equal(0, ScenarioProblems.Collect(_w, list, null));
             Assert.Empty(list);
         }
     }

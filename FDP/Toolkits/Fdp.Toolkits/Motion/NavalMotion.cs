@@ -515,7 +515,7 @@ namespace Fdp.Toolkit.Motion
         {
             // ⭐ CE-5087 — a FollowRoute is sailed as drawn (OS-R4: an authored route is followed, not planned)
             if (intent.Mode == NavigationMode.FollowRoute && intent.RouteEntityId != 0 && RouteSource != null)
-                NavalPlanner.EnsureRoute(repo, e, in intent, RouteSource, _waypoints);
+                NavalPlanner.EnsureRoute(repo, e, in intent, RouteSource, _waypoints, world);
             else NavalPlanner.Ensure(repo, e, in intent, world, navmesh, _buf, _points, _waypoints, _waterScratch, _waterPoints);
         }
 
@@ -656,7 +656,7 @@ namespace Fdp.Toolkit.Motion
         /// ⭐ <c>CE-5087</c> (OS-R4) — a boat's <c>FollowRoute</c>: the route entity's waypoints sailed as drawn (rounded to the hull's tight circle, a Moor kept
         /// exact), recompiled only when the order or the route changes. ⛔ Not planned: an authored leg through shallows is the author's (it goes aground, loudly).
         /// </summary>
-        public static void EnsureRoute(EntityRepository repo, Entity e, in NavigationIntent intent, IRouteSource routes, List<NavRouteWaypoint> wps)
+        public static void EnsureRoute(EntityRepository repo, Entity e, in NavigationIntent intent, IRouteSource routes, List<NavRouteWaypoint> wps, TerrainWorld world)
         {
             if (!routes.TryGetRoute(repo, intent.RouteEntityId, wps, out bool loop, out int version)) return;
             bool table = repo.TryGetTable(typeof(AirPath), out _);
@@ -668,6 +668,9 @@ namespace Fdp.Toolkit.Motion
             var at = repo.GetComponentRO<SimTransform>(e).Position.AsVector3;
             var frame = new MotionFrame(repo, e, ref repo.GetComponentRW<SimTransform>(e), ref repo.GetComponentRW<SimVelocity>(e));
             NavalMotionModel.Read(frame, out var p, out _, out _);
+            // ⭐ CE-5115 (OS-R4) — sailed as drawn, but never silently aground: said once per order and route version
+            if (NavalRouteCheck.TryFindShallow(world, at, wps, loop, p.DraughtM, out var shallow))
+                Fdp.Core.Logging.FdpLog<NavalMotionModel>.Warn(FormattableString.Invariant($"[Naval] entity {e.Index}: {NavalRouteCheck.Text(shallow, p.DraughtM)}"));
             float omega = MathF.Max(1f, p.TurnRateDeg) * MathF.PI / 180f;
             float radius = Math.Clamp(1.2f * NavalMotionModel.FullRudderMps / omega, 4f, 40f);
             var path = AirRoute.Compile(at, wps, loop, radius, hoverAgl: 0f, ground: null);

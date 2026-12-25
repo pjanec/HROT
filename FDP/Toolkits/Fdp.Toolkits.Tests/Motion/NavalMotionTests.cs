@@ -621,6 +621,50 @@ namespace Fdp.Toolkit.Tests.Motion
         }
 
         /// <summary>
+        /// ⭐ <c>CE-5115</c> (Open-Sea Navigation OS-R4) — a ship's authored route with a leg too shallow for it is a SCENARIO PROBLEM: judged from the intent the
+        /// scenario gave it (not yet applied) and from the one it is running; the leg judged after a Moor starts at the approach point; a route in deep water says
+        /// nothing. 🔴 Red-proof: the check never finds a leg ⇒ no problem listed.
+        /// </summary>
+        [Fact]
+        public void CE5115_AnAuthoredLegThroughShallowWater_IsAScenarioProblem()
+        {
+            var routes = new OneRoute();
+            void Route(params (float X, float Y, RouteWaypointKind Kind)[] points)
+            {
+                routes.Points.Clear();
+                foreach (var p in points) routes.Points.Add(new NavRouteWaypoint(new Vector3(p.X, p.Y, 2f), 4f, p.Kind, 0f, RouteHold.None, 0f, 0));
+            }
+            var boat = Boat(new Vector3(50f, 100f, 2f));
+            _w.RegisterManagedComponent<Fdp.Toolkit.Behavior.Components.UnitIntent>();
+            _w.SetManagedComponent(boat, new Fdp.Toolkit.Behavior.Components.UnitIntent
+            {
+                Behavior = new Fdp.Toolkit.Behavior.Components.IntentSlot { Name = "FollowRoute", Params = "{\"routeEntityId\":5}" },
+            });
+            var problems = new List<Fdp.Toolkit.Scenario.ScenarioProblem>();
+
+            Route((200f, 100f, RouteWaypointKind.Pass), (200f, 300f, RouteWaypointKind.Pass));
+            Assert.Equal(0, Fdp.Toolkit.Scenario.ScenarioProblems.Collect(_w, problems, routes));
+
+            Route((200f, 100f, RouteWaypointKind.Pass), (460f, 100f, RouteWaypointKind.Pass));   // east of x 400 is dry land
+            Assert.Equal(1, Fdp.Toolkit.Scenario.ScenarioProblems.Collect(_w, problems, routes));
+            Assert.Equal((Fdp.Toolkit.Scenario.ScenarioProblemKind.ShallowRoute, boat), (problems[0].Kind, problems[0].Culprit));
+            Assert.Contains("waypoint 2 is over dry land at (40", Fdp.Toolkit.Scenario.ScenarioProblems.Text(_w, problems[0], routes));
+
+            // after a Moor the ship backs to the approach point: the next leg is judged from THERE, not from the berth
+            var from = new Vector3(50f, 100f, 2f);
+            Route((100f, 100f, RouteWaypointKind.Pass), (390f, 100f, RouteWaypointKind.Moor), (100f, 300f, RouteWaypointKind.Pass));
+            Assert.False(NavalRouteCheck.TryFindShallow(_w.GetSingletonManaged<TerrainWorld>(), from, routes.Points, false, 0.8f, out _));
+            Assert.True(NavalRouteCheck.TryFindShallow(_w.GetSingletonManaged<TerrainWorld>(), from, routes.Points, false, 1.8f, out var leg), "2 m of water, a 1.8 m draught");
+            Assert.Equal((0, 2f), (leg.Waypoint, MathF.Round(leg.DepthM)));
+
+            // running, the same route is judged from its intent
+            _w.SetManagedComponent(boat, new Fdp.Toolkit.Behavior.Components.UnitIntent());
+            Route((460f, 100f, RouteWaypointKind.Pass));
+            _w.SetComponent(boat, new NavigationIntent { Mode = NavigationMode.FollowRoute, RouteEntityId = 5, IntentId = 9 });
+            Assert.Equal(1, Fdp.Toolkit.Scenario.ScenarioProblems.Collect(_w, problems, routes));
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-13129</c> (§9g.1) — a route LONGER than the navmesh's corridor (256 polygons) is planned whole: one query comes back partial (📐 a 2.7 km zigzag
         /// river: 1031 m short) and the planner chains its legs to the end. 📐 Štěchovice's river → the reservoir is such a route.
         /// 🔴 Red-proof: one leg only (<c>MaxLegs</c> 1) ⇒ no path.
