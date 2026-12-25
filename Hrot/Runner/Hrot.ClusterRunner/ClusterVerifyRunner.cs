@@ -103,6 +103,8 @@ internal static class ClusterVerifyRunner
             world.Refresh();
             double t0 = Num(world.Get("/status")?["simTime"]) ?? 0;
             var run = new ScenarioVerification(checks, golden: null, capture: false, world, t0);
+            // ⭐ CE-3880 — the load's cost, from the node itself (its process, not this parent's or xvfb-run's) once the run gate opened
+            if (checks.Load != null) run.Load = RunLoad.FromProcessJson(world.Get("/diagnostics/architecture")?["process"]);
             var missing = ScenarioVerification.MissingNames(checks, world);
             if (missing.Count > 0) return Item(scenario, "not started", null, missing, 0, wall.Elapsed.TotalSeconds);
             world.Post("/sim/play", new JsonObject());

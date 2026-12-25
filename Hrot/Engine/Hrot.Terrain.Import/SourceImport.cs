@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
+using System.Threading;
 using Fdp.Toolkit.Terrain;
 using Hrot.Terrain.InputSet;
 
@@ -81,6 +82,9 @@ public sealed class SourceImport : ITerrainSourceImport
             _log?.Invoke($"[TerrainImport] '{terrainName}': the import at {Path.GetDirectoryName(existingDefinition)} is stale (importer revision {RecordedRevision(existingDefinition)}, now {TerrainImporter.Revision}; or its input changed)"
                          + (PathsEqual(holder, targetRoot) ? "" : $" — it is passed over for {Path.Combine(targetRoot, terrainName)}"));
         Directory.CreateDirectory(targetRoot);
+        long importStart = Stopwatch.GetTimestamp();   // ⭐ CE-3880 — the lock's wait and the import are import time (R-5079: not the load's)
+        try
+        {
         using (AcquireLock(Path.Combine(targetRoot, "." + terrainName + ".import.lock"), terrainName, _lockWaitLimit, cancellation))
         {
             // inside the lock: another thread or process may have imported it while this one waited
@@ -100,7 +104,15 @@ public sealed class SourceImport : ITerrainSourceImport
             _log?.Invoke($"[TerrainImport] '{terrainName}' imported in {sw.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s");
             return Path.Combine(folder, TerrainCatalog.DefinitionFileName);
         }
+        }
+        finally { Interlocked.Add(ref _importTicks, Stopwatch.GetTimestamp() - importStart); }
     }
+
+    private static long _importTicks;
+
+    /// <summary>⭐ <c>CE-3880</c> (zones handoff ①, R-5079) — the wall time THIS PROCESS has spent in a terrain import (waiting for another's import lock included):
+    /// a scenario's <c>load</c> row subtracts it, because a first-use import is an import, which R-5079 does not limit, not the load it limits.</summary>
+    public static TimeSpan ImportTimeThisProcess => TimeSpan.FromSeconds(Interlocked.Read(ref _importTicks) / (double)Stopwatch.Frequency);
 
     /// <summary>
     /// ⭐ <c>CE-5060</c> (docs/DESIGN_Load_GeoReference_From_Nodes.md §2) — the definition this input set's import WRITES, as far as its origin goes (name,

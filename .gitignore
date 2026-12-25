@@ -125,6 +125,8 @@ scenarios/scale-rig-*/
 terrain-input/
 !assets/terrain-input/
 assets/terrain-input/*
+# CE-3881 — a generated terrain's RECIPE is git's; the set it generates is not
+!assets/terrain-input/*.synth.json
 !assets/terrain-input/Stechovice/
 !assets/terrain-input/village-street/
 !assets/terrain-input/te-osm-bridge/
