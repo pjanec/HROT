@@ -425,6 +425,8 @@ of it.
 - **People and water:** a man out of his depth swims (slowly, no weapon), wades where he can stand; a landing craft carries a squad standing in its well,
   beaches and lets it out over the ramp; the squad fights from the well; a squad under fire stays in a boat that is still afloat. ▶ `nv-deck-ride` ✅ ·
   `nv-landing-craft-beach-standing` ✅ · `nv-well-firefight` ✅ · `nv-landing-craft-jeep` ✅
+- **A ship's gangway** (acro, CE-19038 / CE-19039; [DESIGN_Gangway §1b](designs/naval/DESIGN_Gangway.md)): the Damen LSV lowers it by herself when she lies still at a quay and raises it before she
+  sails; men on foot go aboard over it (to the deck, to a seat, to a gun standing on her deck) and ashore again. `gw-gangway-boards` · `gw-gunner-runs-aboard` · `gw-ashore-again` (on `harbour-yard`).
 - **Vehicles on a ferry's deck** (ship, CE-5123; [DESIGN_Vehicles_With_Decks §5n](designs/naval/DESIGN_Vehicles_With_Decks.md)): a car ordered to a place on a beached car
   ferry's deck (`MoveToLocation`, `on` = the ferry) drives into line with the bow ramp, waits clear of it on dry sand while it comes down, drives up through the wash and parks at its
   place; the ramp goes up behind it and it rides along. It also drives off. ▶ `nv-ferry-jeep-drives-on` ✅ · `nv-ferry-jeep-round-trip` ✅ · `nv-ferry-jeep-drives-off` ✅ ·

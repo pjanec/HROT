@@ -323,6 +323,10 @@ namespace Hrot.AI.Behaviors.Brains
             var place = new Vector3(p.X, p.Y, p.Z);
             var craft = new Fdp.Toolkit.Replication.EntityRef(p.OnVehicle).Resolve(world);
             if (DeckNodes.DrivesOn(world, self, craft, out int slot, out var ramp)) return DeckNodes.DriveOn(self, world, craft, slot, ramp, place, p.Speed, p.ArrivalRadius);
+            // ⭐⭐ CE-19039 (DESIGN_Gangway G-6) — a MAN ashore goes aboard a ship over her gangway first; ⛔ not one in the water (he climbs over the side)
+            if (DeckNodes.ByTheGangway(world, self, craft, out slot, out ramp) && !(world.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceStatus>()
+                    && world.HasComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(self) && world.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(self).Swimming != 0)
+                && DeckNodes.GoAboard(self, world, craft, slot, ramp, p.Speed) is var going && going != NodeStatus.Success) return going;
             var status = LocomotionMoveTo.WalkAboard(world, self, p.OnVehicle, place, p.Speed, p.ArrivalRadius);
             if (status == NodeStatus.Success && Fdp.Toolkit.Motion.Locomotions.IsVehicle(world, self)) DeckNodes.RampUp(world, self, craft);
             return status;

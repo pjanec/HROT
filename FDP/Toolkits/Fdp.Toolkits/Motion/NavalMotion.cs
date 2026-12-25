@@ -678,6 +678,16 @@ namespace Fdp.Toolkit.Motion
                     AtBerth(ref held, in intent, berthed, deltaTime);
                     continue;
                 }
+                // ⭐⭐ CE-19038 (DESIGN_Gangway G-5) — she does not move while her gangway is out: ordered to sail, she waits until it is up (the arbiter raises it once nobody is on it)
+                if (Gangways.IsOut(repo, e))
+                {
+                    var lies = new MotionFrame(repo, e, ref repo.GetComponentRW<SimTransform>(e), ref repo.GetComponentRW<SimVelocity>(e))
+                        { Terrain = terrain, Water = world, Sea = sea, Time = t };
+                    lies.Velocity.Linear = Vector3.Zero;
+                    if (intent.Mode is not (NavigationMode.None or NavigationMode.Manual) && Gangways.Sails(repo, e))
+                        NavalMotionModel.Report(ref lies, in intent, NavigationResult.InProgress, NavigationPhase.Following);
+                    continue;
+                }
                 if (world != null && intent.Mode is not (NavigationMode.None or NavigationMode.Manual))
                     EnsurePlan(repo, e, in intent, world, navmesh);   // ⭐ CE-13129; ⭐ CE-5092 — with no navmesh too: the open-water route needs none
                 var frame = new MotionFrame(repo, e, ref repo.GetComponentRW<SimTransform>(e), ref repo.GetComponentRW<SimVelocity>(e))

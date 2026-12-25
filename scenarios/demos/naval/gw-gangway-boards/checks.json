@@ -1,0 +1,160 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - docs/designs/naval/DESIGN_Gangway.md §5. R-3130: (R) realism rows strict, (F) feature rows.",
+ "runFor": 80,
+ "golden": false,
+ "do": [
+  {
+   "name": "boarder 1 embarks",
+   "at": 1,
+   "order": {
+    "who": "Boarder 1",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Blue LSV",
+     "speed": 2
+    }
+   }
+  },
+  {
+   "name": "boarder 2 embarks",
+   "at": 1,
+   "order": {
+    "who": "Boarder 2",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Blue LSV",
+     "speed": 2
+    }
+   }
+  },
+  {
+   "name": "boarder 3 embarks",
+   "at": 1,
+   "order": {
+    "who": "Boarder 3",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Blue LSV",
+     "speed": 2
+    }
+   }
+  },
+  {
+   "name": "boarder 4 embarks",
+   "at": 1,
+   "order": {
+    "who": "Boarder 4",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Blue LSV",
+     "speed": 2
+    }
+   }
+  },
+  {
+   "name": "boarder 5 embarks",
+   "at": 1,
+   "order": {
+    "who": "Boarder 5",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Blue LSV",
+     "speed": 2
+    }
+   }
+  },
+  {
+   "name": "boarder 6 embarks",
+   "at": 1,
+   "order": {
+    "who": "Boarder 6",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Blue LSV",
+     "speed": 2
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F) her gangway goes down by itself",
+   "on": "field",
+   "who": "Blue LSV",
+   "path": "VehicleOpenings.Slots.0.State",
+   "op": "in",
+   "value": [
+    "Opening",
+    "Open"
+   ],
+   "before": 10
+  },
+  {
+   "name": "(F) all six stand on her deck",
+   "on": "aboard",
+   "who": "*Boarder",
+   "of": "Blue LSV",
+   "how": "standing",
+   "quantifier": "all",
+   "before": 70
+  },
+  {
+   "name": "(F) and are still there at the end, on the deck and not on the gangway",
+   "on": "near",
+   "in": "Blue LSV",
+   "who": "*Boarder",
+   "quantifier": "all",
+   "point": [
+    0,
+    1,
+    3.7
+   ],
+   "within": 3.9,
+   "dz": 0.3,
+   "atEnd": true
+  },
+  {
+   "name": "(R) nobody is aboard before the gangway is down",
+   "never": {
+    "on": "aboard",
+    "who": "*Boarder",
+    "of": "Blue LSV"
+   },
+   "before": 8
+  },
+  {
+   "name": "(R) nobody is ever in the water",
+   "never": {
+    "on": "field",
+    "who": "*Boarder",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "(R) nobody is ever below the quay's top, off the gangway's edge",
+   "never": {
+    "on": "field",
+    "who": "*Boarder",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 1.5
+   }
+  },
+  {
+   "name": "(R) nobody goes through her side or her rail",
+   "never": {
+    "on": "throughwall",
+    "who": "*Boarder",
+    "of": "Blue LSV"
+   }
+  }
+ ]
+}

@@ -2693,6 +2693,13 @@ namespace Hrot.Map.Definitions.Tkb
             lsv.Seats.Add(Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Commander, -8f, 1.5f, 9f, TkbEntityTypes.Infantry_Officer));
             Ship(TkbEntityTypes.Ship_DamenLsv, "Landing / support ship (Damen LSV)", "SFSPCU---------", "#7A8086", 1, 8f, 4f, 0.25f, 3.0f, 68.7f, 10.2f, 11.2f, 10, 6000, 10f, lsv);
             tkbDb.GetByType(TkbEntityTypes.Ship_DamenLsv)!.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "damen-lsv-deck" });
+            // ⭐ CE-19038 (DESIGN_Gangway §1a; NOTE_UnrealIg_To_Acro_Lsv_Deck_And_Gangway ②) — her GANGWAY, port side: 5.0 × 1.5 m, 1.7 m down to a 2.0 m quay (it stops where its lip meets the
+            //    ground; 112° from vertical = 1.9 m down at most). Its gap in the port rail is the template's
+            tkbDb.GetByType(TkbEntityTypes.Ship_DamenLsv)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
+            {
+                Openings = { new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = 0, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp, FacingDegrees = 90f, Gangway = true, Roles = { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger },
+                    OpenSeconds = 5f, Socket = "Gangway", HingeX = 0f, HingeY = 5.06f, HingeZ = 3.7f, LengthM = 5.0f, WidthM = 1.5f, DownDegrees = 112f } },
+            });
 
             // ── the CUTTER: 26 × 7.5, draught 0.9, top 10.8; a twin gun turret aft, resting and facing AFT, traverse ±150° about astern (30° … 330°), elevation −5 … +60°
             const long cutter = TkbEntityTypes.Ship_Cutter;

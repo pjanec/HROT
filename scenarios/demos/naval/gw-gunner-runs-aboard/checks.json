@@ -1,0 +1,69 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - docs/designs/naval/DESIGN_Gangway.md §5. R-3130: (R) realism rows strict, (F) feature rows.",
+ "runFor": 110,
+ "golden": false,
+ "do": [],
+ "expect": [
+  {
+   "name": "(F) her gangway goes down by itself",
+   "on": "field",
+   "who": "Blue LSV",
+   "path": "VehicleOpenings.Slots.0.State",
+   "op": "in",
+   "value": [
+    "Opening",
+    "Open"
+   ],
+   "before": 10
+  },
+  {
+   "name": "(F) he is at the gun",
+   "on": "near",
+   "in": "Blue LSV",
+   "who": "Deck Gunner",
+   "point": [
+    16,
+    1,
+    3.7
+   ],
+   "within": 2.5,
+   "dz": 0.6,
+   "before": 60
+  },
+  {
+   "name": "(F) the gun fires at the boat",
+   "on": "shot",
+   "by": "Deck Gun",
+   "target": "Red Boat",
+   "before": 100
+  },
+  {
+   "name": "(R) nobody is ever in the water",
+   "never": {
+    "on": "field",
+    "who": "Deck Gunner",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "(R) nobody is ever below the quay's top, off the gangway's edge",
+   "never": {
+    "on": "field",
+    "who": "Deck Gunner",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 1.5
+   }
+  },
+  {
+   "name": "(R) nobody goes through her side or her rail",
+   "never": {
+    "on": "throughwall",
+    "who": "Deck Gunner",
+    "of": "Blue LSV"
+   }
+  }
+ ]
+}

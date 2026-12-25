@@ -1184,6 +1184,10 @@ namespace Hrot.Map.Common.Tests
                 Assert.Equal(turrets, t.GetDescriptor<TurretSuiteDto>()?.Turrets.Count ?? 0);
             }
             Assert.Equal(3.0f, db.GetByType(TkbEntityTypes.Ship_DamenLsv)!.GetDescriptor<HullParamsDto>()!.DraughtM);
+            // ⭐ CE-19038 — her gangway, where unreal-ig measured it: port side, 1.7 m down reaches a 2 m quay
+            var gangway = Assert.Single(db.GetByType(TkbEntityTypes.Ship_DamenLsv)!.GetDescriptor<VehicleOpeningsDto>()!.Openings);
+            Assert.Equal((true, 90f, 0f, 5.06f, 3.7f, 5.0f, 1.5f), (gangway.Gangway, gangway.FacingDegrees, gangway.HingeX, gangway.HingeY, gangway.HingeZ, gangway.LengthM, gangway.WidthM));
+            Assert.True(-gangway.LengthM * System.MathF.Cos(gangway.DownDegrees * System.MathF.PI / 180f) >= 1.7f, "its lip reaches the quay");
             Assert.Equal((630L, 631L), (TkbEntityTypes.WeaponSystem_Flak88, TkbEntityTypes.WeaponSystem_HowitzerM10));
             // an un-laid tube stands at its lowest lay, a gun that can lie level lies level
             Assert.Equal(System.MathF.PI / 4f, Fdp.Toolkit.Combat.TurretSlew.RestElevation(db.GetByType(TkbEntityTypes.WeaponSystem_Mortar60)!.GetDescriptor<TurretSuiteDto>()!.Turrets[0]), 4);

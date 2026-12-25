@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-25
-build-state: DESIGN (acro; G-1…G-9 are leans for the user; nothing built)
-current-answer: ⭐ §1a the first ship is the Damen LSV · §1 the answer · §2 the decisions · §3 the pictures · §4 what is missing, as items · §5 what is checked
+build-state: BUILT 2026-12-25 on the Damen LSV (acro; G-1…G-9 approved by the user the same day: "Approve gangway design")
+current-answer: ⭐⭐ §1b as built · §1a the first ship is the Damen LSV · §1 the answer · §2 the decisions · §3 the pictures · §4 what is missing, as items · §5 what is checked
 stale-below: nothing
 known-rot: none
 known-conflict: none
@@ -39,11 +39,27 @@ Type **163** (CE-19040), 68.7 × 10.2 m, draught 3.0 m, so it lies at `coast`'s 
 | deck behind it | — | 7.3 m clear inboard; an arm 3.3 m over it, men pass under |
 | raised | upright at the rail | the same, top at z +8.7, clear of the arm |
 
-Unreal draws it as a plank with hand ropes as soon as the opening has its id. What stands on the deck (two boats, two cranes, a deck block, a davit post) is in `damen-lsv-deck` (CE-19040).
+Unreal draws it as a plank with hand ropes: opening id 0. What stands on the deck (two boats, two cranes, a deck block, a davit post) is in `damen-lsv-deck` (CE-19040).
 
 ⚠ 20° is steeper than the ferry's ramps men walk today: the first thing CE-19038 measures.
 
-## 2. Decisions *(leans; "approved", or name the one to change)*
+### 1b. ⭐⭐ As built *(`2026-12-25`, CE-19038, CE-19039)*: what differs from §2 to §5
+
+| | the design said | built | why |
+|---|---|---|---|
+| who asks it down (G-4, §3) | the first man ashore | **she lowers it herself** after lying still for 3 s with its foot ashore and no order to sail (`Gangways.MayBeDown`, `VehicleOpeningsSystem`) | men already ABOARD could never go ashore: nobody on the quay would have asked. A man may still ask, and is heard at once |
+| leaving (G-5) | `Moored` waits for it shut | a ship that does not moor waits too: `NavalMotionSystem` holds her while `Gangways.IsOut` | the LSV draws 3 m, so she is no open-sea hull and has no `Moored` |
+| going up (G-6) | `DeckNodes.Stand` grows | a new `DeckNodes.GoAboard`, used by the move to a place aboard, by `Embark` for every seat, and for a gun standing on her deck | one way up for every purpose; each then does its own thing on the deck |
+| going down | already there (`RampLeg`) | he keeps to its middle as far as the foot, and **waits inside it while it is up** | 📐 the first run: two of three walked at the rail beside it and gave up |
+| the rail (G-3) | steel | **open** (`fence-chainlink`): holds a man, not sight or a round | 📐 a tripod gun's muzzle is lower than a 1 m rail, so the deck gun never fired; unreal-ig's model draws no rail |
+| angle (G-2) | 110° | 112° at most; it stops on the quay as before | a little to spare on a 2.0 m quay |
+| where it is checked (§5) | `coast` | **`harbour-yard`** | the same 2 m quay on a far smaller map |
+
+📐 **The two worries of §4:** six men went up 1.5 m of plank at 20° in single file, all on deck 22 s after the order, nobody off its edge. No side rails were needed.
+
+⚠ **Not done:** type 132 and the other ships (each needs its numbers and a gap in its rail); a man leaving a SEAT still steps out beside the hull (`Disembark`), as on every ship; no cluster run yet.
+
+## 2. Decisions *(approved `2026-12-25`)*
 
 | # | decision | why | rejected |
 |---|---|---|---|
@@ -65,7 +81,8 @@ classDiagram
   class VehicleOpenings { <<existing, replicated>> state and progress }
   class VehicleOpeningsSystem { <<existing, grows>> down only standing and with the foot ashore ; stays down }
   class FramePose { <<existing>> the gangway as a floor men walk on }
-  class DeckNodes { <<existing, grows>> Stand - any man, to a given place }
+  class DeckNodes { <<existing, grows>> GoAboard - any man, over the gangway }
+  class Gangways { <<new>> MayBeDown, IsOut, FootAshore }
   class EmbarkNodes { <<existing, grows>> every seat role goes by the gangway }
   class MoveToLocation { <<existing, grows>> on the ship, from ashore, on foot }
   class Moored { <<existing>> ramps shut before she leaves }
@@ -73,13 +90,15 @@ classDiagram
   OpeningDto --> VehicleOpenings
   VehicleOpenings --> FramePose
   VehicleOpeningsSystem --> VehicleOpenings : the only writer
+  VehicleOpeningsSystem --> Gangways
+  DeckNodes --> Gangways
   EmbarkNodes --> DeckNodes
   MoveToLocation --> DeckNodes
   DeckNodes ..> VehicleOpeningsSystem : asks it down
   Moored ..> VehicleOpenings : waits for it shut
   SmallShipDecks -- FramePose
 ```
-*What it shows: no new class. Two growing boxes are about WHO goes aboard, one about WHEN it goes down.*
+*What it shows: one new class, the rule for when it is down, which the arbiter, the ship's motion and the men all read. Two growing boxes are about WHO goes aboard, one about WHEN it goes down.*
 
 ```mermaid
 sequenceDiagram
@@ -87,9 +106,8 @@ sequenceDiagram
   participant V as VehicleOpeningsSystem
   participant G as the gunner ashore
   G->>G: ordered to man the deck gun
-  G->>G: run to the gangway's foot, an ordinary path on land
-  G->>V: ask it down
-  V->>S: opening, 5 s - it stops on the quay
+  V->>S: 3 s after she lies still: opening, 5 s - it stops on the quay
+  G->>G: run to the gangway's foot, an ordinary path on land, wait if it is not down
   G->>S: walk up in the ship's frame, carried from here
   G->>G: over the deck to the gun, take the seat
   Note over V: it stays down
@@ -97,7 +115,7 @@ sequenceDiagram
   V->>S: shut once nobody is on it
   S->>S: leave
 ```
-*What it shows: only the first man waits.*
+*What it shows: nobody has to ask for it.*
 
 ```mermaid
 graph TD
@@ -108,7 +126,7 @@ graph TD
     O["VehicleOpeningsSystem"] --> F["FramePoses: the gangway's floor"] --> W["CarKinematics: the walk"] --> C["CarrySystem"]
     N["NavalMotion"] -->|waits until shut| O
   end
-  D -->|request event| O
+  D -->|request event, optional| O
   D --> W
   O -->|replicated state| U["Unreal turns its piece"]
 ```
