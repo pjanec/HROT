@@ -756,6 +756,44 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-5123</c> (📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md §5n) — A PARKED JEEP KEEPS ITS SPOT ON A TURNING SHIP: two minutes at 5 m/s in a turn, ~500 m from the origin, and it is within
+        /// a tenth of a millimetre of where it stood. 📐 nv-ferry-jeep-round-trip: 7 cm in one short voyage — its place was read back from its rounded world position every tick. 🔴 Red-proof: the marker always re-reads it.
+        /// </summary>
+        [Fact]
+        public void CE5123_AParkedJeep_KeepsItsSpot_OnATurningShip()
+        {
+            var (repo, t, craft) = MovingCraft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, -3f);
+            using var _r = repo;
+            var away = new Vector3(313.37f, 288.91f, 0f);
+            var ft0 = repo.GetComponent<SimTransform>(craft); ft0.Position = ft0.Position.AsVector3 + away; repo.SetComponent(craft, ft0);
+            var jeep = Jeep(repo, new Vector3(2f, 0f, 0.3f) + away, new Vector3(2f, 0f, 0.3f) + away, 0f);
+            repo.SetComponent(jeep, new global::CarKinem.Core.NavState());   // parked: no order
+            using var pool = new global::CarKinem.Trajectory.TrajectoryPoolManager();
+            var spatial = new global::CarKinem.Systems.SpatialHashSystem();
+            var kin = new global::CarKinem.Systems.CarKinematicsSystem(pool);
+            var carry = new Fdp.Toolkit.Terrain.CarrySystem();
+            const float dt = 1f / 60f;
+            repo.Tick();
+            spatial.Execute(repo, dt); kin.Execute(repo, dt); carry.Execute(repo, dt);
+            var spot = repo.GetComponent<Aboard>(jeep);
+            for (int i = 1; i <= 60 * 120; i++)
+            {
+                repo.Tick();
+                spatial.Execute(repo, dt); kin.Execute(repo, dt);
+                float yaw = 4f * MathF.PI / 180f * i * dt;
+                var ft = repo.GetComponent<SimTransform>(craft);
+                ft.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw);
+                ft.Position = ft.Position.AsVector3 + new Vector3(MathF.Cos(yaw), MathF.Sin(yaw), 0f) * (5f * dt);
+                repo.SetComponent(craft, ft);
+                carry.Execute(repo, dt);
+                Assert.True(repo.HasComponent<Aboard>(jeep), $"tick {i}: it is no longer aboard: {repo.GetComponent<SimTransform>(jeep).Position} on a craft at {ft.Position}");
+            }
+            var end = repo.GetComponent<Aboard>(jeep);
+            Assert.True(Vector3.Distance(spot.Local, end.Local) < 0.0001f && MathF.Abs(spot.LocalYaw - end.LocalYaw) < 0.0001f,
+                $"it crept {Vector3.Distance(spot.Local, end.Local) * 1000f:0.0} mm and turned {MathF.Abs(spot.LocalYaw - end.LocalYaw) * 57.3f:0.00} deg on the deck");
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3874</c> (📄 docs/designs/naval/DESIGN_Vehicles_In_Water.md A-4) — AN AMPHIBIAN DRIVES OFF A RAMP INTO THE SEA: in the landing craft's well with the bow ramp down
         /// over 5 m of water, an AAV7 drives out, over the lip, and floats at −1.1. 🔴 Red-proofs: the hull's barrier trace diving from the lip to the bed ⇒ it stops at
         /// the bow; the afloat rule overriding the deck ⇒ it drops to −1.1 inside the well.

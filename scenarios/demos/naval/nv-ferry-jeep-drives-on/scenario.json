@@ -1,0 +1,62 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "coast",
+    "description": "What: An LCT car ferry (type 158) lies beached bow-north on coast's sandy beach, its bow ramp up. A HMMWV stands about 40 m up the beach, side on and off the ramp's line, and is ordered to a place on the ferry's open car deck. It drives round into line with the ramp, stops clear of it, the ramp comes down, and it drives up onto the deck. Judge: (F1) it stands at its place on the car deck within 120 s and (F2) is aboard. (R1) it is never under the water; (R2) it never goes through the ferry's side. Fail: the HMMWV held at the ramp's foot, in the sea, or under the ramp as it falls. CE-5123."
+  },
+  "entities": {
+    "c5123001-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          300,
+          668,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 158
+      },
+      "EntityInfo": {
+        "Name": "Blue Car ferry",
+        "ForceId": "Friend"
+      }
+    },
+    "c5123001-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          312,
+          744,
+          1.6
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 102
+      },
+      "EntityInfo": {
+        "Name": "Blue Jeep",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 300,
+        "Max": 300
+      }
+    }
+  }
+}

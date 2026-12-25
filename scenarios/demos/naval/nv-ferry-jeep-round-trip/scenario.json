@@ -1,0 +1,62 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "coast",
+    "description": "What: As nv-ferry-jeep-drives-on; then at 125 s the loaded car ferry backs off the beach and sails 300 m out. Judge: (F1, F2) the HMMWV drives aboard; (F3) the ferry sails; (F4, R3) the HMMWV rides at its place on the deck all the way. (R1, R2) never under water, never through the ship's side. Fail: a HMMWV left behind on the water, or sliding on the deck. CE-5123."
+  },
+  "entities": {
+    "c5123002-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          300,
+          668,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 158
+      },
+      "EntityInfo": {
+        "Name": "Blue Car ferry",
+        "ForceId": "Friend"
+      }
+    },
+    "c5123002-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          312,
+          744,
+          1.6
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 102
+      },
+      "EntityInfo": {
+        "Name": "Blue Jeep",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 300,
+        "Max": 300
+      }
+    }
+  }
+}

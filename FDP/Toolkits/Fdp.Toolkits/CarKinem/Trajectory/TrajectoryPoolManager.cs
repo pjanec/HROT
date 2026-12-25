@@ -491,13 +491,13 @@ namespace CarKinem.Trajectory
         private readonly Dictionary<int, (Fdp.Core.Entity Frame, Vector3[] Local)> _frameLocal = new();
 
         /// <summary>⭐ CE-3620 — registers a path on <paramref name="frame"/> from its FRAME-LOCAL points, posed now by <paramref name="pose"/>; re-posed each tick by <see cref="PoseFrameTrajectories"/>.</summary>
-        public void RegisterFrameTrajectory(Vector3[] local, int key, Fdp.Core.Entity frame, in Fdp.Toolkit.Terrain.FramePose pose, byte[]? traversals = null)
+        public void RegisterFrameTrajectory(Vector3[] local, int key, Fdp.Core.Entity frame, in Fdp.Toolkit.Terrain.FramePose pose, byte[]? traversals = null, byte[]? surfaces = null)
         {
             var world = new Vector3[local.Length];
             for (int i = 0; i < local.Length; i++) world[i] = pose.ToWorld(local[i]);
             lock (_lock)
             {
-                RegisterTrajectoryWithKey(world, key, traversals);
+                RegisterTrajectoryWithKey(world, key, traversals, surfaces);
                 _frameLocal[key] = (frame, (Vector3[])local.Clone());
             }
         }
