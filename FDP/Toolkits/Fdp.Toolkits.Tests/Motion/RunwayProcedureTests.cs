@@ -278,6 +278,33 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.Equal(1, end);
         }
 
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-14033</c> (ui's NOTE, found walking T15) — A PLANE ON THE B-END PAD MUST DEPART.
+        /// <para>📐 ui measured, same preview and only the <c>SimTransform</c> moved: from the WEST pad it lifts off at 69 m/s; from the EAST pad —
+        /// where the Terrain-toolbar pad SNAP puts it — it never moves, <c>LocomotionChannel.Status = Failure</c> at once, and because
+        /// <c>FieldProcedure</c> never leaves stage None, <c>Depart</c>'s <c>Refuse</c> never runs and NOTHING is logged.</para>
+        /// ⚠ Their runway is 2 km as this fixture's is, and their plane sat **12.5 m in from the B end, 67.5 m off the centreline** — placed by
+        /// COORDINATE here rather than by <c>Spot(1, k)</c>, because the snap may put it where <c>Spot</c> never does.
+        /// ⚠ <c>AParkedPlane_TaxisAndTakesOff</c> already covers <c>Spot(1, 4)</c> and PASSES ⇒ if this passes too, the difference is ui's AUTHORED
+        /// geometry (a <c>TerrainFeature</c> pad on terrain <c>airfield</c>), not the end.
+        /// </summary>
+        [Fact]
+        public void CE14033_APlaneOnTheBEndPad_Departs()
+        {
+            var b = R.Threshold(1);
+            var at = new Vector3(b.X - 12.5f, b.Y - 67.5f, b.Z + GearZ);   // ⭐ ui's snapped spot, in this fixture's frame
+            var e = Plane(at, MathF.PI);                                    // ⭐ facing back down the strip, as the snap left it
+            for (int i = 0; i < 120; i++) _air.Execute(_w, Dt);
+            Assert.True(Down(e), "it must be found parked");
+
+            _w.SetComponent(e, new NavigationIntent { Mode = NavigationMode.DirectPoint, IntentId = 1, FinalDestination = new Vector3(-6000f, 1500f, 600f) });
+            bool taxied = false;
+            Fly(e, 240f, () => Log(e).LiftOffs == 1, () => taxied |= Status(e).Phase == NavigationPhase.Taxiing);
+
+            Assert.True(taxied, "it never even taxied");
+            Assert.Equal(1, Log(e).LiftOffs);
+        }
+
         /// <summary>⭐ <c>CE-14011</c> — ASHORE is untouched: a runway with no frame still reads the true wind alone. 🔴 Red-proof: make <c>IntoWindOver</c> subtract unconditionally ⇒ it throws or reads a stranger's velocity.</summary>
         [Fact]
         public unsafe void AshoreTheWindRuleIsUnchanged()
