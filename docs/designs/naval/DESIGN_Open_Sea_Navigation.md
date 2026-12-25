@@ -172,7 +172,7 @@ island off it. The input set at 20 m cells: 16 MB, written in under a second.
 
 **Re-measured `2026-12-25` on the sparse importer** (`--preset opensea --sparse`, DESIGN_Sparse_Terrain_Build §20): it IMPORTS (764 s, peak 6 GB, 19.8 MB navmesh; 813 MB
 without the navmesh) and does NOT load (the editor's load stall). The 1 m height posts are gone; what still scales with the whole map is the shore band's 4 m field
-(CE-5118) and the held navmesh tiles (CE-5119).
+(CE-5118) and the held navmesh tiles (CE-5119). ⭐ CE-5118 fixed `2026-12-25`: the band is tiled; import 466 s, peak 3.7 GB; the load now passes that stage and fails later (heartbeat).
 
 ⇒ ⭐ *(`2026-12-23`)* **Today one world CANNOT hold this.** Three things scale with the WHOLE map, not with what is on it: the 1 m height posts, the navmesh tiles and the dense spatial
 grids. ⭐ None of them is needed over open sea: the sea needs only coarse depths (the deep-water grid, OS-R2) and the sparse bodies on it.

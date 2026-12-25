@@ -1306,3 +1306,28 @@ graph TD
 - 🔴 **The editor does not load it:** headless, the load is aborted after 30 s without progress at `Terrain: navmesh inputs 1/11` (peak 1.3 GB at the abort). The importer's stack at that stage is `ShoreBand` (inference for the load).
 - ⛔ SUPERSEDED (tracker): "`SparseSeaMiniSynth` still writes the old two-part set" — it writes the layout set since `bc6fda83` (§20 above). Regenerated `2026-12-25`: identical to the committed input; a re-import gives byte-identical stores, net, roads and world file. The seven sea scenarios pass (7/7).
 
+### CE-5118 as built: the shore band is tiled *(`2026-12-25`, zones; cross-lane, backend's water code)*
+
+```mermaid
+graph TD
+  S[each 256 m tile of the water box + 300 m] -->|no water on its cell centres| A[all in: no storage]
+  S -->|centres wholly inside one water polygon| W[no land: not tested cell by cell]
+  S -->|else: mixed| M[each 4 m cell tested: its land cells]
+  A --> N{land within 2 tiles?}
+  W --> N
+  M --> N
+  N -->|no| O[all out: no storage]
+  N -->|yes| T[exact distance transform over the 5 x 5 tile window: one bit per cell]
+```
+*Caption: every reader asks only "within 300 m of a shore", so nothing farther is ever computed or kept.*
+
+| measured, 4 cores | before | after |
+|---|---|---|
+| band build, `opensea --sparse` (40 km) | ~510 s; 800 MB while built, 400 MB kept | 11 s; 1.6 MB allocated, 0.3 MB kept |
+| import, `opensea --sparse` | 764–793 s, peak 6 GB | 466 s, peak 3 703 MB, output byte-identical |
+| import, `sparse-sea-mini` | 32 s, peak 1 422 MB | 23 s, peak 560 MB, output byte-identical |
+| editor load, `opensea --sparse` | aborted as stalled at `navmesh inputs 1/11` | 🔴 past it: the terrain loads in ~6 min (peak 3.95 GB), then the node is ejected on a heartbeat timeout and the preview does not start |
+
+Rail `NavalLayerTests.CE5118_TheTiledBand_IsTheDenseBand_CellForCell`: the old dense transform kept in the test as the oracle, every cell of the field, on an islet sea
+and the committed terrains with water (red-proved: the apron one tile short).
+
