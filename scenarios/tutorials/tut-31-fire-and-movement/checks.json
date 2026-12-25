@@ -1,0 +1,50 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md §3 — tutorial T31 Fire and movement (CE-13199; PLAN_Tutorials §2e R21), built in the editor UI only (docs/presentation/tutorials/TUTORIAL_T31_Fire_And_Movement.md). Models: ua-fire-and-movement (by halves: one suppresses, one rushes; the squad closes) and ua-fire-distribution (the fire spread over the targets). The model's men are immortal (100 000 HP), which the editor cannot author (Strength stops at the type's max) — here both sides are mortal, so the fight resolves.",
+  "runFor": 120,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "the squad runs FireAndMovement",
+      "on": "task",
+      "who": "Squad",
+      "is": "FireAndMovement",
+      "before": 5
+    },
+    {
+      "name": "the squad opens fire in contact",
+      "on": "shot",
+      "by": "*Infantry Squad 3 "
+    },
+    {
+      "name": "fire distribution: Hostile 1 is engaged",
+      "on": "shot",
+      "by": "*Infantry Squad 3 ",
+      "at": "Hostile 1"
+    },
+    {
+      "name": "fire distribution: Hostile 2 is engaged",
+      "on": "shot",
+      "by": "*Infantry Squad 3 ",
+      "at": "Hostile 2"
+    },
+    {
+      "name": "the squad closes: three or more men past y 195",
+      "on": "field",
+      "who": "*Infantry Squad 3 ",
+      "path": "SimTransform.Position.1",
+      "op": ">=",
+      "value": 195,
+      "quantifier": "atLeast:3"
+    },
+    {
+      "name": "realism: no Blue round hits a Blue man",
+      "never": {
+        "on": "shot",
+        "by": "*Infantry Squad 3 ",
+        "hit": "*Infantry Squad 3 "
+      }
+    }
+  ]
+}
