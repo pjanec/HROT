@@ -489,3 +489,12 @@ it for everyone**, not just a fresh VM. It has already cost three lanes. Asks: a
 is void**.
 ⭐ **Aero's own next step that is NOT blocked**: compare the authored runway's fields (`TakeOffRunAvailable`, `PadRun`, `SpotsPerPad`, A/B order) against a
 constructed one — reachable from a rail without the harness.
+
+## `2026-12-25` — ⭐ CE-14033: the authored runway OBJECT is not the difference either
+
+⭐ A rail builds ui's strip the AUTHORED way (`TerrainRunway.Fit`) from their two clicks and compares it with a constructed twin: **every field a departure reads
+is equal** — length, width, `PadRun`, `SpotsPerPad`, both run-availables, the end order (A west, B east) and every spot within 0.5 m.
+⇒ ⛔ **ruled out: the end · the offset · the heading · the runway object.** ⭐ What is left is OUTSIDE the `TerrainRunway` — the terrain's own pads
+(`TerrainFeature` Kind 17) or the ground beneath the strip.
+⚠ **Scope stated: the rail is on FLAT ground.** `Fit` derives both ends' z from the ground and clamps the slope, so a SLOPED authored strip is not covered — and
+that is the next variable.

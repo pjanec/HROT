@@ -296,6 +296,37 @@ namespace Fdp.Toolkit.Spatial.Tests.Eqs
                 $"THE CLAIM: anchored where she WAS, her spots are out of reach. stale={stale.Length} fresh={fresh.Length}");
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-14033</c> — an AUTHORED strip (<c>TerrainRunway.Fit</c>, what the Terrain toolbar builds) against a CONSTRUCTED one of the same
+        /// geometry: every field a departure depends on must agree.
+        /// <para>📐 ui's runway is the two clicks **(2400, 1100)** then **(4400, 1100)**, 2 km, and the plane that never departs sits on its **B** (east)
+        /// pad. A rail at that exact offset on a CONSTRUCTED strip departs fine (`CE14033_APlaneOnTheBEndPad_Departs`), so the difference must be in the
+        /// AUTHORED strip itself — this names which field, if any.</para>
+        /// ⚠ If every field agrees, the difference is NOT the runway object and the search moves to the terrain's pads (`TerrainFeature` Kind 17).
+        /// </summary>
+        [Fact]
+        public void CE14033_AnAuthoredStrip_HasTheSameDepartureFieldsAsAConstructedOne()
+        {
+            var p = new Vector2(2400f, 1100f); var q = new Vector2(4400f, 1100f);
+            var authored = Fdp.Toolkit.Terrain.TerrainRunway.Fit("authored", p, q, 45f, (x, y) => 100f);
+            var built = new Fdp.Toolkit.Terrain.TerrainRunway("built", new Vector3(p, 100f), new Vector3(q, 100f), 45f);
+
+            Assert.Equal(built.Length, authored.Length, 1);
+            Assert.Equal(built.HalfWidth, authored.HalfWidth, 3);
+            Assert.Equal(built.PadRun, authored.PadRun, 3);
+            Assert.Equal(built.SpotsPerPad, authored.SpotsPerPad);
+            Assert.Equal(built.TakeOffRunAvailable, authored.TakeOffRunAvailable, 1);
+            Assert.Equal(built.LandingRunAvailable, authored.LandingRunAvailable, 1);
+            // ⭐ and the END ORDER the two clicks set: A west, B east (Before keeps p before q when p.X < q.X)
+            Assert.Equal(2400f, authored.A.X, 1);
+            Assert.Equal(4400f, authored.B.X, 1);
+            // ⭐ the spots a departure taxis from must sit in the same places
+            for (int end = 0; end < 2; end++)
+                for (int k = 0; k < built.SpotsPerPad; k++)
+                    Assert.True(Vector3.Distance(built.Spot(end, k), authored.Spot(end, k)) < 0.5f,
+                                $"spot {end}/{k}: built {built.Spot(end, k)} vs authored {authored.Spot(end, k)}");
+        }
+
         [Fact]
         public void TheTemplateIds_AreTheCanonicalOnes()
         {
