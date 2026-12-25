@@ -92,6 +92,9 @@ namespace Fdp.Toolkit.Behavior.Systems
                 }
                 // ⭐ CE-3759 — a man in a cabin stands up and sits down without the doors: they open for who ASKS for them (📌 bus-firefight-moving: eight men leaving their seats opened both doors at 10 m/s)
                 if (used != 0) used &= ~LayoutDoors(repo, v, openings);
+                // ⭐ CE-5087 (OS-R6) — an open-sea hull's ramps open only while it is moored; elsewhere they are shut (never on a man on them)
+                bool berthed = Fdp.Toolkit.Motion.Moored.MayOpenRamps(repo, v);
+                if (!berthed) used &= ~Ramps(openings);
                 for (int i = 0; i < openings.Length; i++) if ((used & (1 << i)) != 0) track.LastUse[i] = now;
 
                 // ② open what is used; close what has been idle past its open time + the hold
@@ -102,6 +105,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                 for (int i = 0; i < openings.Length && i < cur.Count; i++)
                 {
                     bool open = cur.IsOpenOrOpening(i);
+                    if (open && !berthed && openings[i].Kind == OpeningKind.Ramp && !SomeoneOnRamp(repo, v, openings[i])) { toClose |= 1 << i; continue; }
                     if ((used & (1 << i)) != 0) { if (!open) toOpen |= 1 << i; }
                     else if (open && !cur.Slots[i].CrewExposed && now - track.LastUse[i] >= openings[i].OpenSeconds + HoldSeconds)
                     {
@@ -230,6 +234,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                 for (int i = 0; i < openings.Length; i++) if ((openings[i].Kind == OpeningKind.Hatch) == way) mask &= ~(1 << i);
                 if (mask == 0) continue;   // no such opening for him (a passenger in the back, a car)
                 bool opens = req.Verb == OpeningVerb.HeadOut || req.Verb == OpeningVerb.Lower;
+                if (opens && !Fdp.Toolkit.Motion.Moored.MayOpenRamps(repo, v)) mask &= ~Ramps(openings);   // ⭐ CE-5087 — no ramp lowered at sea
                 int layout = LayoutDoors(repo, v, openings);
                 if (opens && (mask & layout) != 0 && Speed(repo, v) >= MovingMps && !Fdp.Toolkit.Motion.Locomotions.IsAircraft(repo, v)) mask &= ~layout;   // ⭐ CE-3757 — no door opens on a moving vehicle; ⭐ CE-13163 — an aircraft's do: they are its jump doors
                 if (mask == 0) continue;
@@ -295,6 +300,13 @@ namespace Fdp.Toolkit.Behavior.Systems
             => repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FramedBuilding>() && repo.HasComponent<Fdp.Toolkit.Terrain.FramedBuilding>(v)
                && repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() && repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is { } world
                 ? Fdp.Toolkit.Terrain.FramePieces.Of(world.FrameAssets, repo.GetComponentRO<Fdp.Toolkit.Terrain.FramedBuilding>(v).Template.ToString()) : null;
+
+        private static int Ramps(Fdp.Toolkit.Tkb.Domain.OpeningDto[] openings)
+        {
+            int mask = 0;
+            for (int i = 0; i < openings.Length; i++) if (openings[i].Kind == OpeningKind.Ramp) mask |= 1 << i;
+            return mask;
+        }
 
         /// <summary>The slots of <paramref name="openings"/> that a door of the vehicle's layout names.</summary>
         private static int LayoutDoors(EntityRepository repo, Entity v, Fdp.Toolkit.Tkb.Domain.OpeningDto[] openings)

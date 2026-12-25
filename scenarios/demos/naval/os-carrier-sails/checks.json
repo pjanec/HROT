@@ -1,0 +1,122 @@
+{
+ "$doc": "docs/designs/naval/DESIGN_Open_Sea_Navigation.md section 5 (CE-5084); sailing from a berth (CE-5087).",
+ "runFor": 1500,
+ "golden": false,
+ "do": [
+  {
+   "name": "start",
+   "at": 1,
+   "order": {
+    "who": "Carrier",
+    "kind": "behavior",
+    "behavior": "FollowRoute",
+    "params": {
+     "routeEntityId": "c5084004-0000-4000-8000-000000000009",
+     "speed": 6
+    }
+   }
+  },
+  {
+   "name": "marine 1 embarks",
+   "at": 520,
+   "order": {
+    "who": "Blue Marine 1",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Carrier",
+     "speed": 2
+    }
+   }
+  },
+  {
+   "name": "marine 2 embarks",
+   "at": 520,
+   "order": {
+    "who": "Blue Marine 2",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Carrier",
+     "speed": 2
+    }
+   }
+  },
+  {
+   "name": "marine 3 embarks",
+   "at": 520,
+   "order": {
+    "who": "Blue Marine 3",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Carrier",
+     "speed": 2
+    }
+   }
+  },
+  {
+   "name": "marine 4 embarks",
+   "at": 520,
+   "order": {
+    "who": "Blue Marine 4",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Carrier",
+     "speed": 2
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F) the marines are aboard at the far point",
+   "on": "aboard",
+   "who": "*Blue Marine",
+   "of": "Carrier",
+   "how": "any",
+   "quantifier": "all",
+   "after": 1300
+  },
+  {
+   "name": "(F) it reaches the far point",
+   "on": "near",
+   "who": "Carrier",
+   "point": [
+    10000,
+    16500
+   ],
+   "within": 100,
+   "after": 900,
+   "before": 1490
+  },
+  {
+   "name": "(R) no ramp open while it moves",
+   "never": {
+    "on": "field",
+    "who": "Carrier",
+    "path": "VehicleOpenings.Slots.0.State",
+    "op": "in",
+    "value": [
+     "Opening",
+     "Open"
+    ]
+   },
+   "after": 900
+  },
+  {
+   "name": "(R) Carrier is never aground or blocked",
+   "never": {
+    "on": "field",
+    "who": "Carrier",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  }
+ ]
+}

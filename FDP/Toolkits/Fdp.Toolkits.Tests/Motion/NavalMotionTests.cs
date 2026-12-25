@@ -526,6 +526,100 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
         }
     
+        private sealed class OneRoute : IRouteSource
+        {
+            public readonly List<NavRouteWaypoint> Points = new();
+            public bool TryGetTrajectory(EntityRepository repo, int routeNetworkId, out int trajectoryId) { trajectoryId = 0; return false; }
+            public bool TryGetRoute(EntityRepository repo, int routeNetworkId, List<NavRouteWaypoint> into, out bool loop, out int version)
+            {
+                into.Clear(); into.AddRange(Points); loop = false; version = 1; return true;
+            }
+        }
+
+        /// <summary>A boat ordered along: (100, 100) → a Moor at (200, 100) with <paramref name="hold"/> → (100, 300).</summary>
+        private (Entity Boat, NavalMotionSystem System) Berthing(RouteHold hold, float seconds)
+        {
+            var routes = new OneRoute();
+            routes.Points.Add(new NavRouteWaypoint(new Vector3(100f, 100f, 2f), 4f, RouteWaypointKind.Pass, 0f, RouteHold.None, 0f, 0));
+            routes.Points.Add(new NavRouteWaypoint(new Vector3(200f, 100f, 2f), 1.5f, RouteWaypointKind.Moor, 0f, hold, seconds, 0));
+            routes.Points.Add(new NavRouteWaypoint(new Vector3(100f, 300f, 2f), 4f, RouteWaypointKind.Pass, 0f, RouteHold.None, 0f, 0));
+            var boat = Boat(new Vector3(50f, 100f, 2f));
+            _w.SetComponent(boat, new NavigationIntent { Mode = NavigationMode.FollowRoute, RouteEntityId = 5, IntentId = 9 });
+            return (boat, new NavalMotionSystem { RouteSource = routes });
+        }
+
+        private void Tick(NavalMotionSystem system)
+        {
+            _t += Dt;
+            _w.SetSingleton(new GlobalTime { TotalTime = _t });
+            system.Execute(_w, Dt);
+        }
+
+        private bool IsMoored(Entity e) => _w.IsComponentTypeRegistered<Moored>() && _w.HasComponent<Moored>(e);
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5087</c> (Open-Sea Navigation OS-R5…R7) — a route with a Moor waypoint: the boat stands there within 0.5 m and 2° of the leg's heading, still,
+        /// for its hold; then it backs straight out to the approach point (heading kept) and sails on. 🔴 Red-proofs: the berth approach not run (the Moor flown
+        /// through) ⇒ never moored; the back-out skipped ⇒ it turns at the berth and never returns to the approach point bow-east.
+        /// </summary>
+        [Fact]
+        public void CE5087_AMoorWaypoint_BerthsOnTheLegsHeading_HoldsItsTime_BacksOut_AndSailsOn()
+        {
+            var (boat, system) = Berthing(RouteHold.Seconds, 5f);
+            for (int i = 0; i < 30 * 200 && !IsMoored(boat); i++) Tick(system);
+            Assert.True(IsMoored(boat), "never moored");
+            var at = _w.GetComponentRO<SimTransform>(boat).Position;
+            Assert.InRange(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(200f, 100f)), 0f, NavalMotionModel.BerthToleranceM);
+            Assert.InRange(MathF.Abs(RotorcraftModel.YawOf(_w.GetComponentRO<SimTransform>(boat).Rotation)) * 180f / MathF.PI, 0f, NavalMotionModel.BerthHeadingDeg);
+            for (int i = 0; i < 30 * 4; i++) Tick(system);
+            var held = _w.GetComponentRO<SimTransform>(boat).Position;
+            Assert.Equal((at.X, at.Y), (held.X, held.Y));
+            Assert.Equal(0f, _w.GetComponentRO<SimVelocity>(boat).Linear.Length());
+
+            float backHeading = 0f, nearApproach = float.MaxValue;
+            for (int i = 0; i < 30 * 200 && IsMoored(boat); i++)
+            {
+                Tick(system);
+                backHeading = MathF.Max(backHeading, MathF.Abs(RotorcraftModel.YawOf(_w.GetComponentRO<SimTransform>(boat).Rotation)));
+                var p = _w.GetComponentRO<SimTransform>(boat).Position;
+                nearApproach = MathF.Min(nearApproach, Vector2.Distance(new Vector2(p.X, p.Y), new Vector2(100f, 100f)));
+            }
+            Assert.False(IsMoored(boat));
+            Assert.InRange(nearApproach, 0f, 1f);
+            Assert.InRange(backHeading * 180f / MathF.PI, 0f, 2f);
+            var result = NavigationResult.InProgress;
+            for (int i = 0; i < 30 * 300 && result != NavigationResult.Arrived; i++) { Tick(system); result = _w.GetComponentRO<NavigationStatus>(boat).Result; }
+            Assert.Equal(NavigationResult.Arrived, result);
+            var end = _w.GetComponentRO<SimTransform>(boat).Position;
+            Assert.InRange(Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(100f, 300f)), 0f, NavalMotionModel.DefaultArrivalRadiusM + 1f);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-5087</c> — a Pickup hold is the BRAIN's to end (as a helicopter's): Loading is reported, the boat holds until the release rises; a moored and a
+        /// backing-out steady frame allocate nothing. 🔴 Red-proof: the release ignored ⇒ still moored.
+        /// </summary>
+        [Fact]
+        public void CE5087_APickupHold_IsReleasedByTheBrain_AndABerthAllocatesNothing()
+        {
+            var (boat, system) = Berthing(RouteHold.Pickup, 0f);
+            for (int i = 0; i < 30 * 200 && !IsMoored(boat); i++) Tick(system);
+            for (int i = 0; i < 30 * 30; i++) Tick(system);
+            Assert.Equal(MooredState.Moored, _w.GetComponentRO<Moored>(boat).State);
+            Assert.Equal(NavigationPhase.Loading, _w.GetComponentRO<NavigationStatus>(boat).Phase);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            Tick(system);
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+
+            var intent = _w.GetComponentRO<NavigationIntent>(boat);
+            intent.ReleaseHold = true;
+            _w.SetComponent(boat, intent);
+            for (int i = 0; i < 30 * 5; i++) Tick(system);
+            Assert.Equal(MooredState.BackingOut, _w.GetComponentRO<Moored>(boat).State);
+            before = GC.GetAllocatedBytesForCurrentThread();
+            Tick(system);
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+
         /// <summary>
         /// ⭐ <c>CE-13129</c> (§9g.1) — a route LONGER than the navmesh's corridor (256 polygons) is planned whole: one query comes back partial (📐 a 2.7 km zigzag
         /// river: 1031 m short) and the planner chains its legs to the end. 📐 Štěchovice's river → the reservoir is such a route.

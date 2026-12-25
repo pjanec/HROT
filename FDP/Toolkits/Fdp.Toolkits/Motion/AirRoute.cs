@@ -19,6 +19,8 @@ namespace Fdp.Toolkit.Motion
         public RouteHold Hold;
         public SimDuration HoldSeconds;
         public int HoldUnit;
+        /// <summary>⭐ CE-5087 — the length (m) of the leg INTO this waypoint: a ship's berth approach is that leg.</summary>
+        public float LegM;
         /// <summary>The route's end (a non-looping route): the order is done here.</summary>
         public bool Last;
     }
@@ -137,7 +139,7 @@ namespace Fdp.Toolkit.Motion
         private const byte StopMark = 1;
 
         /// <summary>True when the aircraft stops at <paramref name="w"/> (it lands there or holds).</summary>
-        public static bool IsStop(in NavRouteWaypoint w) => w.Kind == RouteWaypointKind.Ground || w.Hold != RouteHold.None;
+        public static bool IsStop(in NavRouteWaypoint w) => w.Kind != RouteWaypointKind.Pass || w.Hold != RouteHold.None;
 
         /// <summary>⭐ Airborne insertion B-3 — a <see cref="RouteHold.Drop"/> stop is flown THROUGH (the DZ leg begins there), never stopped at.</summary>
         public static bool IsFlownThrough(in AirStop s) => s.Hold == RouteHold.Drop && s.Kind != RouteWaypointKind.Ground && !s.Last;
@@ -292,7 +294,7 @@ namespace Fdp.Toolkit.Motion
                 bool last = !loop && k == pts.Count - 1;
                 var wp = waypoints[idx[k]];
                 if (!IsStop(wp) && !last) continue;
-                stops.Add(new AirStop { S = sAt[k], Waypoint = idx[k], Kind = wp.Kind, Hold = wp.Hold, HoldSeconds = wp.HoldSeconds, HoldUnit = wp.HoldUnit, Last = last });
+                stops.Add(new AirStop { S = sAt[k], LegM = k > 0 ? Vector2.Distance(Xy(pts[k - 1]), Xy(pts[k])) : 0f, Waypoint = idx[k], Kind = wp.Kind, Hold = wp.Hold, HoldSeconds = wp.HoldSeconds, HoldUnit = wp.HoldUnit, Last = last });
             }
             // ⭐ CE-4046 ② — built once, then frozen (the arrays are handed over, not copied)
             return new AirPath

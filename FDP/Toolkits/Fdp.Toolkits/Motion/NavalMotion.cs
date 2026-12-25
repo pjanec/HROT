@@ -62,6 +62,13 @@ namespace Fdp.Toolkit.Motion
         /// <summary>The hull's length and beam when the type states no body.</summary>
         public const float DefaultLengthM = 8f, DefaultBeamM = 3f;
 
+        /// <summary>⭐ CE-5087 (OS-R5, a design value) — a ship's speed on the leg into its berth, and backing out of it (m/s).</summary>
+        public const float BerthSpeedMps = 1.5f;
+        /// <summary>The slowest a berthing hull creeps in (m/s), and how short of the point it stops (m).</summary>
+        private const float BerthCreepMps = 0.1f, BerthStopM = 0.1f;
+        /// <summary>⭐ CE-5087 — how exactly a hull must stand to be moored: within this of the Moor point, and of the leg's heading.</summary>
+        public const float BerthToleranceM = 0.5f, BerthHeadingDeg = 2f;
+
         /// <summary>⭐ CE-13107 (§9g NB-7) — a beach order's last leg is run at this speed (m/s) until the bow meets the bed; a beached hull backs off at it.</summary>
         public const float BeachSpeedMps = 1.5f;
         /// <summary>⭐ CE-13107 — a point ashore at most this far (m) from the boat's layer is a BEACH order (the run-in leaves the layer for it); farther, unreachable.</summary>
@@ -214,13 +221,21 @@ namespace Fdp.Toolkit.Motion
 
             // ② the beach leg: from the stop before the end (the last water point) on
             float beachFrom = float.MaxValue;
-            for (int k = 0; k < path.Stops.Length; k++) if (!path.Stops[k].Last) beachFrom = path.Stops[k].S;
+            for (int k = 0; k < path.Stops.Length; k++) if (!path.Stops[k].Last && path.Stops[k].Kind == RouteWaypointKind.Ground) beachFrom = path.Stops[k].S;
             bool beach = beachFrom < float.MaxValue;
             bool onBeachLeg = beach && fol.Progress >= beachFrom - length;
 
+            // ⭐ CE-5087 — the next BERTH: from the approach point on (the leg into it) the hull runs its axis slowly and moors
+            int berth = -1;
+            for (int k = fol.NextStop; k < path.Stops.Length; k++) if (path.Stops[k].Kind == RouteWaypointKind.Moor) { berth = k; break; }
+            if (berth >= 0 && fol.Progress >= path.Stops[berth].S - path.Stops[berth].LegM - 1f)
+            {
+                Berth(ref f, in intent, path, berth, ref fol, in p, length, beam, yaw, speed, dt);
+                return;
+            }
             float arrive = intent.ArrivalRadius > 0f ? intent.ArrivalRadius : DefaultArrivalRadiusM;
             var end = pts[pts.Length - 1];
-            if (!beach && (remaining <= arrive || Vector2.Distance(here, new Vector2(end.X, end.Y)) <= arrive))
+            if (!beach && berth < 0 && (remaining <= arrive || Vector2.Distance(here, new Vector2(end.X, end.Y)) <= arrive))
             {
                 Move(ref f, yaw, Ease(speed, 0f, p.AccelMps2, dt), p, length, beam, dt);
                 fol.Stage = AirStage.Done;
@@ -252,6 +267,8 @@ namespace Fdp.Toolkit.Motion
                 : MathF.Min(MathF.Min(top, bend), MathF.Sqrt(2f * accel * MathF.Max(0f, remaining - arrive * 0.5f)));
             if (beach && !onBeachLeg) want = MathF.Min(want, MathF.Sqrt(BeachSpeedMps * BeachSpeedMps + 2f * accel * MathF.Max(0f, beachFrom - length - fol.Progress)));
             if (off > MathF.PI / 3f) want = MathF.Min(want, FullRudderMps * 1.5f);   // far off its course (a turn after backing off): a hard turn is a slow one
+            if (berth >= 0)   // ⭐ CE-5087 — braked to the berthing speed by the approach point
+                want = MathF.Min(want, MathF.Sqrt(BerthSpeedMps * BerthSpeedMps + 2f * accel * MathF.Max(0f, path.Stops[berth].S - path.Stops[berth].LegM - fol.Progress)));
             speed = Ease(speed, want, p.AccelMps2, dt);
             bool clear = Move(ref f, yaw, speed, p, length, beam, dt);
             if (clear) { Report(ref f, in intent, NavigationResult.InProgress, NavigationPhase.Following); return; }
@@ -262,6 +279,72 @@ namespace Fdp.Toolkit.Motion
                 return;
             }
             Report(ref f, in intent, NavigationResult.FailedBlocked, NavigationPhase.Aground);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5087</c> (OS-R5) — the leg into a Moor waypoint, on its axis: steered back onto the axis, at <see cref="BerthSpeedMps"/>, braked to stop on the
+        /// point; there the hull is MOORED (<see cref="Moored"/>) when it stands within <see cref="BerthToleranceM"/> and <see cref="BerthHeadingDeg"/> of the berth —
+        /// else the move fails (blocked) where it stands.
+        /// </summary>
+        private static void Berth(ref MotionFrame f, in NavigationIntent intent, AirPath path, int k, ref AirFollower fol, in HullParamsDto p,
+                                  float length, float beam, float yaw, float speed, float dt)
+        {
+            var stop = path.Stops[k];
+            BerthPose(path, k, out var berth, out var dir);
+            var at = f.Transform.Position;
+            var off = new Vector2(at.X - berth.X, at.Y - berth.Y);
+            float rem = -Vector2.Dot(off, dir);                       // metres still to the berth along its axis
+            float cross = dir.X * off.Y - dir.Y * off.X;              // + left of the axis
+            float axis = MathF.Atan2(dir.Y, dir.X);
+            yaw = Turn(yaw, axis - MathF.Atan(cross / MathF.Max(30f, 0.5f * length)), p.TurnRateDeg, MathF.Max(speed, BerthSpeedMps), dt);
+            float accel = MathF.Max(0.1f, p.AccelMps2);
+            float want = rem > BerthStopM ? MathF.Max(BerthCreepMps, MathF.Min(BerthSpeedMps, MathF.Sqrt(2f * 0.5f * accel * rem))) : 0f;
+            speed = rem > BerthStopM ? Ease(speed, want, accel, dt) : 0f;
+            bool clear = Move(ref f, yaw, speed, p, length, beam, dt);
+            fol.Progress = MathF.Max(fol.Progress, stop.S - MathF.Max(0f, rem));
+            if (!clear) { Report(ref f, in intent, NavigationResult.FailedBlocked, NavigationPhase.Aground); return; }
+            if (rem > BerthStopM) { Report(ref f, in intent, NavigationResult.InProgress, NavigationPhase.Following); return; }
+            f.Velocity.Linear = Vector3.Zero;
+            float yawOff = MathF.Abs(MathF.IEEERemainder(yaw - axis, 2f * MathF.PI)) * 180f / MathF.PI;
+            if (new Vector2(f.Transform.Position.X - berth.X, f.Transform.Position.Y - berth.Y).Length() > BerthToleranceM || yawOff > BerthHeadingDeg)
+            {
+                Report(ref f, in intent, NavigationResult.FailedBlocked, NavigationPhase.Following);
+                return;
+            }
+            var moored = new Moored
+            {
+                State = MooredState.Moored, BerthX = berth.X, BerthY = berth.Y, Yaw = axis, LegM = stop.LegM, Hold = stop.Hold,
+                HoldLeft = stop.Hold == RouteHold.Seconds ? stop.HoldSeconds : 0f, IntentId = intent.IntentId, Stop = (byte)Math.Min(k, 255), Last = (byte)(stop.Last ? 1 : 0),
+            };
+            if (!f.World.IsComponentTypeRegistered<Moored>()) f.World.RegisterComponent<Moored>();
+            f.World.AddComponent(f.Self, moored);
+            fol.Stage = AirStage.Holding;
+            Report(ref f, in intent, stop.Last ? NavigationResult.Arrived : NavigationResult.InProgress, NavigationPhase.Completed);
+        }
+
+        /// <summary>A Moor stop's point and its axis (the way the leg into it runs).</summary>
+        private static void BerthPose(AirPath path, int k, out Vector2 berth, out Vector2 dir)
+        {
+            var stop = path.Stops[k];
+            var end = AirRoute.Sample(path, stop.S).Point;
+            var back = AirRoute.Sample(path, MathF.Max(0f, stop.S - MathF.Max(5f, 0.5f * stop.LegM))).Point;
+            berth = new Vector2(end.X, end.Y);
+            var d = berth - new Vector2(back.X, back.Y);
+            dir = d.LengthSquared() > 1e-6f ? Vector2.Normalize(d) : Vector2.UnitX;
+        }
+
+        /// <summary>⭐ CE-5087 (OS-R7) — astern along the berth's axis, the heading kept, until the leg's length is backed (to the approach point). True when there.</summary>
+        internal bool BackOut(ref MotionFrame f, in Moored m, float dt)
+        {
+            Read(f, out var p, out float length, out float beam);
+            float speed = Speed(f, m.Yaw);
+            var at = f.Transform.Position;
+            var dir = new Vector2(MathF.Cos(m.Yaw), MathF.Sin(m.Yaw));
+            float backed = Vector2.Dot(new Vector2(m.BerthX - at.X, m.BerthY - at.Y), dir);
+            if (backed >= m.LegM - 0.5f) return true;
+            speed = Ease(speed, -MathF.Min(BerthSpeedMps, MathF.Sqrt(2f * MathF.Max(0.1f, p.AccelMps2) * (m.LegM - backed))), p.AccelMps2, dt);
+            Move(ref f, m.Yaw, speed, p, length, beam, dt);
+            return false;
         }
 
         /// <summary>The first index whose arc length is at least <paramref name="s"/> (a binary search; allocation-free).</summary>
@@ -390,7 +473,7 @@ namespace Fdp.Toolkit.Motion
             if (t.GetDescriptor<BodyGeometryDto>() is { Length: > 0f, Width: > 0f } g) { length = g.Length; beam = g.Width; }
         }
 
-        private static void Report(ref MotionFrame f, in NavigationIntent intent, NavigationResult result, NavigationPhase phase)
+        internal static void Report(ref MotionFrame f, in NavigationIntent intent, NavigationResult result, NavigationPhase phase)
         {
             if (!f.World.IsComponentTypeRegistered<NavigationStatus>() || !f.World.HasComponent<NavigationStatus>(f.Self)) return;
             ref var s = ref f.World.GetComponentRW<NavigationStatus>(f.Self);
@@ -412,6 +495,9 @@ namespace Fdp.Toolkit.Motion
     [Fdp.Core.NotState("a system/module, classified on its own")]
     public sealed class NavalMotionSystem : IEcsModuleSystem
     {
+        /// <summary>⭐ <c>CE-5087</c> — the routes a <c>FollowRoute</c> names (the host's, as <see cref="AirMotionSystem.RouteSource"/>); null = boats take point moves only.</summary>
+        public IRouteSource? RouteSource { get; init; }
+
         // ⭐ CE-13129 — the planner's scratch (one per system: the naval phase is serial); allocations happen per ORDER, never per frame
         [Fdp.Core.WorldDerived("navmesh path scratch; refilled per order")]
         private readonly NavWaypoint[] _buf = new NavWaypoint[256];
@@ -426,7 +512,72 @@ namespace Fdp.Toolkit.Motion
         private readonly List<Vector2> _waterPoints = new();
 
         private void EnsurePlan(EntityRepository repo, Entity e, in NavigationIntent intent, TerrainWorld world, INavmeshProvider? navmesh)
-            => NavalPlanner.Ensure(repo, e, in intent, world, navmesh, _buf, _points, _waypoints, _waterScratch, _waterPoints);
+        {
+            // ⭐ CE-5087 — a FollowRoute is sailed as drawn (OS-R4: an authored route is followed, not planned)
+            if (intent.Mode == NavigationMode.FollowRoute && intent.RouteEntityId != 0 && RouteSource != null)
+                NavalPlanner.EnsureRoute(repo, e, in intent, RouteSource, _waypoints);
+            else NavalPlanner.Ensure(repo, e, in intent, world, navmesh, _buf, _points, _waypoints, _waterScratch, _waterPoints);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5087</c> (OS-R5…R7) — a hull at its berth (<see cref="Moored"/>): held exactly, its speed zero; the hold ends as a flyer's does (timed here; an
+        /// Unload / Pickup released by its brain; a new order releases it too); then the ramps are waited shut and it backs out to the approach point. True while
+        /// this frame is the berth's (the ordinary motion is skipped).
+        /// </summary>
+        private bool AtBerth(ref MotionFrame frame, in NavigationIntent intent, NavalMotionModel model, float dt)
+        {
+            var repo = frame.World; var e = frame.Self;
+            var m = repo.GetComponentRO<Moored>(e);
+            bool newOrder = intent.Mode != NavigationMode.None && intent.IntentId != m.IntentId;
+            if (m.State == MooredState.Moored)
+            {
+                frame.Velocity.Linear = Vector3.Zero;
+                if (!intent.ReleaseHold) m.ReleaseArmed = 1;
+                bool released = newOrder || (m.Last == 0 && m.Hold switch
+                {
+                    RouteHold.Seconds => (m.HoldLeft -= dt) <= 0f,
+                    RouteHold.None => true,
+                    _ => intent.ReleaseHold && m.ReleaseArmed != 0,
+                });
+                if (released) m.State = MooredState.Releasing;
+                repo.GetComponentRW<Moored>(e) = m;
+                NavalMotionModel.Report(ref frame, in intent, m.Last != 0 && !released ? NavigationResult.Arrived : NavigationResult.InProgress,
+                       released ? NavigationPhase.Following : m.Hold switch { RouteHold.Unload => NavigationPhase.Unloading, RouteHold.Pickup => NavigationPhase.Loading, _ => NavigationPhase.Completed });
+                return true;
+            }
+            if (m.State == MooredState.Releasing)
+            {
+                frame.Velocity.Linear = Vector3.Zero;
+                if (!Moored.RampsDown(repo, e)) repo.GetComponentRW<Moored>(e).State = MooredState.BackingOut;   // OS-R7: the ramps close first
+                return true;
+            }
+            if (!model.BackOut(ref frame, in m, dt)) return true;
+            repo.RemoveComponent<Moored>(e);
+            // the route goes on from the approach point: the follower takes the path's place nearest the hull, past the berth
+            if (intent.IntentId == m.IntentId && PathAfterBerth(repo, e, in m, frame.Transform.Position.AsVector3, out float s) && repo.HasComponent<AirFollower>(e))
+            {
+                ref var fol = ref repo.GetComponentRW<AirFollower>(e);
+                fol.Progress = s; fol.NextStop = m.Stop + 1; fol.Stage = AirStage.Flying;
+            }
+            return true;
+        }
+
+        private static bool PathAfterBerth(EntityRepository repo, Entity e, in Moored m, Vector3 at, out float s)
+        {
+            s = 0f;
+            if (!repo.HasManagedComponent<AirPath>(e)) return false;
+            var path = ((ISimulationView)repo).GetManagedComponentRO<AirPath>(e);
+            if (m.Stop >= path.Stops.Length) return false;
+            float from = path.Stops[m.Stop].S, to = from + 2f * m.LegM, best = float.MaxValue;
+            s = from;
+            for (int i = 0; i < path.Points.Length; i++)
+            {
+                if (path.S[i] < from || path.S[i] > to) continue;
+                float dx = path.Points[i].X - at.X, dy = path.Points[i].Y - at.Y, d = dx * dx + dy * dy;
+                if (d < best - 0.01f) { best = d; s = path.S[i]; }
+            }
+            return true;
+        }
 
         public void Execute(ISimulationView view, float deltaTime)
         {
@@ -448,6 +599,13 @@ namespace Fdp.Toolkit.Motion
                 var model = MotionModelTable.Model(cls);
                 if (model == null) continue;
                 var intent = intents && repo.HasComponent<NavigationIntent>(e) ? repo.GetComponentRO<NavigationIntent>(e) : default;
+                if (repo.IsComponentTypeRegistered<Moored>() && repo.HasComponent<Moored>(e) && model is NavalMotionModel berthed && intent.Mode != NavigationMode.Manual)
+                {
+                    var held = new MotionFrame(repo, e, ref repo.GetComponentRW<SimTransform>(e), ref repo.GetComponentRW<SimVelocity>(e))
+                        { Terrain = terrain, Water = world, Sea = sea, Time = t };
+                    AtBerth(ref held, in intent, berthed, deltaTime);
+                    continue;
+                }
                 if (world != null && intent.Mode is not (NavigationMode.None or NavigationMode.Manual))
                     EnsurePlan(repo, e, in intent, world, navmesh);   // ⭐ CE-13129; ⭐ CE-5092 — with no navmesh too: the open-water route needs none
                 var frame = new MotionFrame(repo, e, ref repo.GetComponentRW<SimTransform>(e), ref repo.GetComponentRW<SimVelocity>(e))
@@ -493,6 +651,31 @@ namespace Fdp.Toolkit.Motion
     {
         /// <summary>A long route comes back from the navmesh in legs (its corridor is capped): at most this many are chained.</summary>
         public const int MaxLegs = 8;
+
+        /// <summary>
+        /// ⭐ <c>CE-5087</c> (OS-R4) — a boat's <c>FollowRoute</c>: the route entity's waypoints sailed as drawn (rounded to the hull's tight circle, a Moor kept
+        /// exact), recompiled only when the order or the route changes. ⛔ Not planned: an authored leg through shallows is the author's (it goes aground, loudly).
+        /// </summary>
+        public static void EnsureRoute(EntityRepository repo, Entity e, in NavigationIntent intent, IRouteSource routes, List<NavRouteWaypoint> wps)
+        {
+            if (!routes.TryGetRoute(repo, intent.RouteEntityId, wps, out bool loop, out int version)) return;
+            bool table = repo.TryGetTable(typeof(AirPath), out _);
+            if (table && repo.HasManagedComponent<AirPath>(e))
+            {
+                var have = ((ISimulationView)repo).GetManagedComponentRO<AirPath>(e);
+                if (have.IntentId == intent.IntentId && have.RouteEntityId == intent.RouteEntityId && have.RouteVersion == version) return;
+            }
+            var at = repo.GetComponentRO<SimTransform>(e).Position.AsVector3;
+            var frame = new MotionFrame(repo, e, ref repo.GetComponentRW<SimTransform>(e), ref repo.GetComponentRW<SimVelocity>(e));
+            NavalMotionModel.Read(frame, out var p, out _, out _);
+            float omega = MathF.Max(1f, p.TurnRateDeg) * MathF.PI / 180f;
+            float radius = Math.Clamp(1.2f * NavalMotionModel.FullRudderMps / omega, 4f, 40f);
+            var path = AirRoute.Compile(at, wps, loop, radius, hoverAgl: 0f, ground: null);
+            if (!table) repo.RegisterManagedComponent<AirPath>();
+            repo.SetManagedComponent(e, path with { IntentId = intent.IntentId, RouteEntityId = intent.RouteEntityId, RouteVersion = version });
+            if (!repo.IsComponentTypeRegistered<AirFollower>()) repo.RegisterComponent<AirFollower>();
+            repo.SetComponent(e, AirFollower.Start);
+        }
 
         public static void Ensure(EntityRepository repo, Entity e, in NavigationIntent intent, TerrainWorld world, INavmeshProvider? navmesh,
                                   NavWaypoint[] buf, List<Vector3> scratch, List<NavRouteWaypoint> wps, WaterRouteScratch waterScratch, List<Vector2> waterPoints)
@@ -844,7 +1027,7 @@ namespace Fdp.Toolkit.Motion
     [Fdp.Core.NotState("a system/module, classified on its own")]
     public sealed class NavalMotionModule
     {
-        public NavalMotionModule() => PostSimulationSystems = new IEcsModuleSystem[] { new NavalMotionSystem() };
+        public NavalMotionModule(IRouteSource? routes = null) => PostSimulationSystems = new IEcsModuleSystem[] { new NavalMotionSystem { RouteSource = routes } };
 
         /// <summary>Systems that run in the PostSimulation phase, in order.</summary>
         public IReadOnlyList<IEcsModuleSystem> PostSimulationSystems { get; }
