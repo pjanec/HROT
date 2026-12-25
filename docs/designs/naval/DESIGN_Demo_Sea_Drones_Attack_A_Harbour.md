@@ -2,7 +2,7 @@
 state: LIVE
 updated: 2026-12-25
 build-state: DESIGN (scope and finale set by the user 2026-12-25, §1; the lane split awaits a yes; nothing built)
-current-answer: §1 the scope · §3 what is missing, by lane · §3a how the FPVs come out of the boat · §4 the pictures · §5 the scene · §6 what is checked
+current-answer: §1 the scope · §3 what is missing, by lane · §3a how the FPVs come out of the boat · §3b who commands whom, and when · §4 the pictures · §5 the scene · §6 what is checked
 stale-below: nothing
 known-rot: none
 known-conflict: none — this is a CUT of DESIGN_Harbour_Raid_And_Ship_Defence (its HR-1 and HR-3 without the net, the raid brain, the guard); what is built here stays there
@@ -11,6 +11,7 @@ related-designs:
   - ../modern-front/DESIGN_Drone_War_Behaviours.md — OWNS launch platforms and the autonomous swarm (DW-25, DW-30, DW-31), reused whole
   - ../vehicle-tactics/DESIGN_Missiles_And_Ammo.md — OWNS the guided round the boat fires
   - DESIGN_Water_And_Boats.md — OWNS boat motion, the `coast` map with its quay (W1), and flooding (what a hit does to a ship)
+  - ../../UX/DESIGN_Mission_Plan_Editor.md — OWNS mission plans, "when another unit's task is finished", "give up after"
   - ../modern-front/DESIGN_Combat_Ugv.md — OWNS the crewless vehicle on land; these boats follow it
 -->
 # DESIGN — DEMO: SEA DRONES ATTACK A HARBOUR
@@ -47,9 +48,9 @@ but not trying to do any check if that was successful. It should be left to the 
 |---|---|---|---|
 | **CE-19026** | **acro** | the merged code compiled; naval, type-catalogue and scenario-loading tests run | green, or each red known from before |
 | **CE-19027** | **acro** | two types on the Magura V7's hull (7.2 m, 3 400 kg: [Euromaidan Press](https://euromaidanpress.com/2025/05/15/ukraine-unveils-new-magura-v7-naval-drone-used-to-shoot-down-two-russian-su-30-jets/)): a **drone carrier** with a hatch and six FPVs, a **missile boat** with four rounds. The ram boat is the existing Sea Baby | in the picker, and they sail. ⚠ type numbers: the first free ones at build (158–160 are taken on other lanes) |
-| **CE-19028** | **acro** | ⭐ the release, §3a: hatch open, one FPV every 2 s, gather, hatch shut, start | `usv-hatch-release` |
+| **CE-19028** | **acro** | ⭐ the release, §3a: hatch open, one FPV every 2 s, gather, hatch shut, start; three per launch; the order is "done" only then | `usv-hatch-release`, `usv-plans-wait` |
 | **CE-19029** | **acro** | orders offered to boats: move, fire at a target, set off the charge (today a MAN's order) | each order is accepted by a boat |
-| **CE-19030** | **acro** | the scene and its plan `usv-harbour-attack`; four cameras | it plays from Play, in the editor and on a cluster |
+| **CE-19030** | **acro** | the scene, the three plans of §3b `usv-harbour-attack`; four cameras | it plays from Play, in the editor and on a cluster |
 | **CE-19031** | **unreal-ig** | the Magura V7 model, hatch as a moving part, following HROT's opening state (as a ramp or a cabin door does); a version with missile rails | the hatch moves with HROT's `VehicleOpenings` |
 | **CE-19032** | **unreal-ig** | numbers to acro: the hatch's place, size and way of opening, the water line. ⛔ No FPVs drawn on deck: they are inside, and exist only once released | a note with the numbers |
 | **CE-19033** | **unreal-ig** | the burst at the water line: a column of water, spray, smoke | seen on the charge's burst beside a hull |
@@ -97,6 +98,33 @@ stateDiagram-v2
 ```
 *What it shows: the release is a stage of the BOAT, not of the swarm.*
 
+### 3b. Who commands whom, and when *(🔒 user, `2026-12-25`: "how can we coordinate the whole scenario … something needs to take the control of the drone swarm … possibly not all the same [target]")*
+
+**Prior art, measured:**
+
+| need | what exists | example |
+|---|---|---|
+| one unit does things in order | ✅ its **mission plan**: up to 8 tasks, each with a *then* and a *give up after* (Mission_Plan_Editor §5, D3 / D4) | about 330 plan steps in the scenarios; most go on *when done* |
+| one unit waits for ANOTHER | ✅ the condition **"a task finished"** of a named unit and task number (CE-4298, D6) | `tut-30-shaping-the-ground`: a squad holds until the engineer's task 1 is over |
+| nobody waits for ever | ✅ *give up after* a time ends the task as failed, and the plan goes on | — |
+| who commands the drones | ✅ **a group made at launch.** It is a unit of its own; the launch order gives it its behaviour and its area. The boat stays its base and does not fly them (DW-28) | the drone post and the launcher truck |
+| several targets | ✅ **one group per order**: two orders make two groups side by side, each with its own area (DW-28; tested) ⚠ a launcher today sends its WHOLE stock with the first order | planned `front-two-strikes`, no scenario yet |
+| a commander who decides by himself | ✅ the kill chain: a squad reports, the HQ waits its delay, then tasks the drone post on the reported point (CE-13023) | `front-seen-then-struck`, `tut-m2-kill-chain` |
+
+⭐ **Lean for the demo: plans that wait for each other, two groups of three.** No commander: the show must run the same every time. The kill chain is the natural next version, when a scout finds the targets.
+
+| unit | task 1 | task 2 | task 3 | task 4 |
+|---|---|---|---|---|
+| **V7 carrier** | sail to the release point · *when done* | launch three, area WEST · *when done* | launch three, area EAST · *when done* | sail away |
+| **V7 missile boat** | hold · *when the carrier's task 3 is finished*; give up after 90 s | sail to the firing point | fire four at the ship · *when done*; give up after 40 s | sail away |
+| **Sea Baby** | hold · *when the missile boat's task 3 is finished*; give up after 150 s | full speed to the ship's side | set off the charge | — |
+
+- **"Launch" is finished when the drones are handed over**, not when they are asked for. Today's launch says "done" at once; the hatch release (§3a) changes that for the boat, and the whole chain hangs on it.
+- **Three per launch** is one number on the carrier's type. ⛔ Not a new field on the general Defend order: every other unit would have to ignore it.
+- **An area, not a named target:** what is struck inside it is the drones' own choice (§1). The two areas are 60 m apart on the apron, so the groups do not mix. Naming a target is possible with the existing strike order, for a post only today.
+- **A sunk boat:** the waiting ones go on after their *give up*, so the show never hangs.
+- **A new group cannot have tasks in the scenario file:** it does not exist until launch. What it should do must travel in the launch order, as it does.
+
 ## 4. The pictures
 
 ```mermaid
@@ -123,7 +151,7 @@ graph LR
 
 ```mermaid
 graph TD
-  PLAN["the scenario's plan<br/>timers only"] -->|move| NAV["NavalMotionSystem - existing"]
+  PLAN["three mission plans<br/>waiting for each other"] -->|move| NAV["NavalMotionSystem - existing"]
   PLAN -->|start| L["DroneLaunchSwarm - existing, + boats"] --> R["HatchRelease - NEW, on the boat"]
   R -->|asks| V["VehicleOpeningsSystem - existing, + a boat for itself"]
   R -->|one drone at a time| G["DroneStrikeGroups - existing"]
@@ -158,21 +186,26 @@ classDiagram
 
 ```mermaid
 sequenceDiagram
-  participant P as plan
   participant C as V7 carrier
+  participant W as group WEST
+  participant E as group EAST
   participant M as V7 missile boat
   participant R as Sea Baby
-  P->>C: sail to 450 m, stop
-  P->>C: launch - an area
-  C->>C: hatch opens - six out, one by one - gather - hatch shuts
-  Note over C: from here the engine alone
-  P->>M: at 60 s - sail to 400 m, fire four
-  Note over M: from here the engine alone
-  P->>R: at 105 s - full speed to the point at the ship's side
-  P->>R: set off the charge
-  P->>C: at 135 s - leave
-  P->>M: at 135 s - leave
+  Note over M,R: both hold, watching another's task
+  C->>C: 1 sail, stop
+  C->>W: 2 three out by the hatch, gathered, given area WEST
+  Note over W: from here the engine alone
+  C->>E: 3 three out, gathered, given area EAST
+  Note over E: from here the engine alone
+  C-->>M: task 3 finished - or 90 s
+  C->>C: 4 sail away
+  M->>M: 2 sail - 3 fire four
+  Note over M: the missiles - the engine alone
+  M-->>R: task 3 finished - or 150 s
+  M->>M: 4 sail away
+  R->>R: 2 full speed - 3 set off the charge
 ```
+*What it shows: solid arrows are a unit's own tasks; the two dashed ones are the whole coordination.*
 
 ## 5. The scene *(`coast`; the sea is south of the wall at y 820)*
 
@@ -191,6 +224,7 @@ sequenceDiagram
 | scenario | machine rows |
 |---|---|
 | `usv-boats-sail` | F each of the three arrives · R none aground |
+| `usv-plans-wait` | F the missile boat leaves its hold only after the carrier's task 3 · F with the carrier removed, it leaves after its give-up |
 | `usv-hatch-release` | R no drone exists before the hatch is fully open · R never two created within 1.5 s · R none under water, none inside another · F six hover above the boat · F the count is 0 and the hatch shuts · ⛔ the run ends there |
 | `usv-harbour-attack` | F the carrier has stopped before the release · F six drones exist · F the four launches and the charge's order are GIVEN · F the carrier and the missile boat leave, if afloat · ⛔ **no row on any hit, any target or the ship's fate** |
 
@@ -200,7 +234,7 @@ sequenceDiagram
 
 | | |
 |---|---|
-| **taken** | three boats, each with one job, two of them new · drones from inside through a hatch, one by one · an existing missile, no new one · a scripted plan, no raid brain · early morning · the ram boat as finale |
+| **taken** | three boats, each with one job, two of them new · drones from inside through a hatch, one by one · an existing missile, no new one · three plans that wait for each other, no commander, no raid brain · early morning · the ram boat as finale |
 | **dropped** `2026-12-25` | the correction of how FPVs rank targets, and every scenario that judged a dive or a hit |
 | **why a small missile does not sink her, a burst at the water line may** | [ship defence §6](DESIGN_Harbour_Raid_And_Ship_Defence.md) |
 
@@ -219,4 +253,4 @@ sequenceDiagram
 | a crewless boat sails | ✅ no crew, driver or seat test in `NavalMotion.cs`; ⚠ not yet run | ✅ Combat_Ugv: a crewless vehicle has a brain and no seats |
 | a boat may release drones | ⛔ `DroneLaunchSwarm` is offered to land, air and buildings; all drones at once (`DroneStrikeGroups.Launch`) | ✅ Drone_War DW-31: "any platform launches … later a ship" |
 | a boat may set off its charge | ⛔ `DetonateCharge` is offered to people; ⚠ whether it works from a boat's hold is the first thing CE-19029 measures | ✅ the charge "rides its cargo station, as a car bomb's" (CE-13067) |
-| timers can run the show | ✅ `MissionPlan` tasks with `TimerElapsed` in existing scenarios | ✅ mission plans |
+| a plan can wait for another unit | ✅ `TaskFinishedPredicateDto` reads that unit's replicated outcome (`PredicateCompiler.Level.cs:204`); a DEAD unit answers "not finished", hence *give up* | ✅ Mission_Plan_Editor D4, D6 |
