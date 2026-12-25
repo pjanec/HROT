@@ -8,7 +8,6 @@
  "FDP/Engine/Fdp.Core.Tests/ComponentTypeRegistryTests.cs": 2,
  "FDP/Engine/Fdp.Core.Tests/ContentVersioningTests.cs": 1,
  "FDP/Engine/Fdp.Core.Tests/DataPolicyTests.cs": 8,
- "FDP/Engine/Fdp.Core.Tests/DeterministicSimulationTests.cs": 3,
  "FDP/Engine/Fdp.Core.Tests/EntityCommandBufferTests.cs": 2,
  "FDP/Engine/Fdp.Core.Tests/EntityComplexityPerformanceTests.cs": 5,
  "FDP/Engine/Fdp.Core.Tests/EntityRepositoryTests.cs": 1,
