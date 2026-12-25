@@ -69,3 +69,411 @@ deleted a committed preview — CE-14019; prove the MOORED case first, SA-R10).
 ⭐ It is the R-4277 proof for CE-14013 + CE-14024 slices 1-3 + CE-14025 together, and slice 2's missing end-to-end proof.
 ⚠ Everything built so far is proven by RAILS, not by the product running — and the last defect (CE-14025, carrier basing silently broken) was found by writing
 TOWARD this scenario, which is the argument for finishing it.
+
+## `2026-12-24` — ⭐⭐⭐ THE SCENARIO PASSES, and it found a defect every rail missed
+
+✅ **`nv-carrier-plane-recovers` 4/4**: a UH-60 flies home to a STOPPED carrier (SA-R10's easy case first), finds her, lands on one of her DECLARED
+spots measured IN HER FRAME, and is ABOARD her. It is the R-4277 proof for CE-14013 + CE-14024 slices 1-3 + CE-14025.
+🔴 **It went RED on its first run** and found **CE-14026**: `Parked` gated on a 1 m ground clearance, but an airframe rides on its GEAR — measured in
+the run, a UH-60 rests 1.1-2.1 m above her deck ⇒ `Aboard` was never marked ⇒ **an aircraft standing on a carrier did not ride her**. Every rail was green.
+⭐ Narrowed by PROBE rows bisecting the final position (the scenario equivalent of instrumenting) — position first, then gear height.
+⚠ Filed with the measurement, not fixed at the end of a long session: **CE-14027** (`OnTheGround` still uses 1 m, so a parked aircraft still reads as an
+AIR CONTACT) and **CE-14028** (two clearances for one question: `AirHolds` gives a rotorcraft 1.5 m).
+⏭ Next: CE-14027 + CE-14028, then the SAILING version `nv-carrier-plane-recovers-underway` (SA-R10 says the stopped one first, and it now passes).
+
+## `2026-12-24` — CE-14027 confirmed, and the one-line fix REFUTED before it was written
+
+⭐ CE-14027 is REAL, but not for the reason I filed it: `OnTheGround`'s FIRST arm (`Airborne == 0`) answers for a LANDED aircraft, so the scenario's is fine.
+I had skipped a branch — the CE-147 shape. ⭐ It bites the arm that IS reached: a PLACED airframe (`Airborne = 1`, CE-3819) falls through to the height test and
+rests on its GEAR at 1.75 m where the clearance is 1 m ⇒ **its own side's air defence can be cued at a helicopter parked on a carrier**. CE-14005's rail passes
+only because it places the airframe at agl 0.
+🔴 **And the obvious fix is wrong**: `LocomotionClass.Rotorcraft` is 'a helicopter, A QUADCOPTER' — one class for both — so giving that arm 5 m would make a drone
+hovering still at 4 m read as ON THE GROUND and blind air defence to hovering drones. A worse defect, as a one-line change.
+⇒ CE-14027 stays OPEN with the measurement; **CE-14028 WITHDRAWN** the same day — a constant cannot answer this; the airframe's own gear height can.
+⏭ Next: CE-14027 properly (gear height from `BodyGeometry`), then the SAILING scenario.
+
+## `2026-12-24` — CE-14027 BUILT, and CE-14026's constant corrected by it
+
+⭐ `BodyGeometry.RestingHeight` already existed and answers per TYPE (0 without gear contacts). Both gates now use `GroundClearanceM + RestHeightOf(e)`:
+a PLACED UH-60 on its 1.75 m gear is ON THE GROUND (no longer an air contact its own side can be cued at), and a quadcopter keeps the tight clearance
+BY CONSTRUCTION. ⭐ `GearClearanceM` DELETED — the flat 5 m I shipped two hours earlier would have marked a drone hovering still 4 m over a deck as ABOARD.
+🔴 **The drone half of the rail did NOT bite at first — the THIRD rail this session that proved nothing**: 4 m above a DECK, `SurfaceZ` answers the ground
+beneath her, so the drone was excluded by the surface, not the clearance. Moved over open ground, it bit. ⇒ a rail is finished when a mutation of THE LINE
+IT IS ABOUT turns it red, not when it is green.
+✅ 179/179 rails · `nv-carrier-plane-recovers` 4/4.
+⏭ Next: the SAILING scenario `nv-carrier-plane-recovers-underway` (SA-R10's moored case now passes), then CE-14010 (§25, measured to two lines).
+
+## `2026-12-24` — ⭐⭐⭐ THE SAILING RECOVERY PASSES: the user's original question is answered by the PRODUCT
+
+✅ **`nv-carrier-plane-recovers-underway` 5/5** — a UH-60 flies home to a carrier UNDER WAY at 4 m/s, recovers onto a deck that has moved several hundred
+metres since its home was authored, lands on one of her DECLARED spots measured IN HER FRAME, and rides her. 🔒 The user asked on `2026-12-23`: *"can an
+aircraft ever land on the carrier which is a moving vehicle carrying a 'portable' runway?"* — it can, and the product shows it.
+⭐ **F3 (she has steamed ≥150 m) is the load-bearing row**: without it the scenario could pass against a moored ship.
+⭐ It passed FIRST TIME, which is SA-R10 paying off rather than luck: the MOORED case had already found and fixed CE-14026, so by the time the deck moved the
+only thing left to test was the movement.
+⏭ Next: CE-14010 (the deck-relative roll, measured to two lines in §25) and CE-14011 (blocked on `DECISIONS_Aero` §1) — the FIXED-WING half; the rotary half is done.
+
+## `2026-12-24` — ⭐⭐⭐ CE-14010 BUILT: a jet launches from 310 m of steel
+
+✅ **`nv-carrier-jet-launch` 3/3** — an A-10 needing 950 m ashore launches from her 310 m deck, climbs away, and NEVER touches the water (the realism row:
+a jet rolling off her bow below flying speed goes into the sea).
+🔴 **The scenario corrected the design TWICE more**, after §25 had already caught the inverted sign by measuring: `min(run, length) × 1.05` is SELF-DEFEATING
+on a deck (325 m can never be left once it lines up 20 m in ⇒ it taxied for ever and never rolled), and reaching Vr at the END of the deck leaves NO margin
+(it went into the sea at t 30 s) ⇒ `CatapultShare = 0.6`.
+⚠ This is the row I deferred at hour 12 as "sim-critical and subtle". It was — and what made it safe was not more care in reading but a scenario whose realism
+row is `never touches the water`.
+✅ 156/156 rails; the LAND take-off is untouched (the assisted branch fires only when a strip declares more run than it has).
+⏭ Remaining: CE-14011 (wind over deck), half-blocked on `DECISIONS_Aero` §1.
+
+## `2026-12-24` — CE-14020 reframed; the lane is otherwise IDLE
+
+⭐ **CE-14020 is an AUTHORING trap, not an order-path defect** (§39). `DESIGN_Air_Operations.md` §7 rules that a Move ORDER resolves to `AirPlatformMove`
+(R-278) and §981-984 records this very defect being fixed once before; the routing exists in code (`Fulfils = OrderKind.Move` with `Classes`). My scenario
+named a BEHAVIOUR directly and bypassed it — so my original row wording was wrong. The fix is a LOUD FAILURE in the ground-move node when given an aircraft,
+NOT routing; not built here because that guard sits in a behaviour used by everything that walks or drives.
+
+### ⏸ IDLE — waiting for a handoff or a decision
+
+**Shipboard aviation is COMPLETE and proven in the product** (rotary: launch · land · park · ride · recover, moored and under way; fixed wing: launch from the
+deck, with the length rule refusing what she cannot operate). Four scenarios green: `nv-carrier-plane-recovers`, `-underway`, `nv-carrier-jet-launch`, plus the
+earlier three.
+**Open and waiting on the user:** `DECISIONS_Aero` §1 (the runway EQS identity — now only about a SAVED home naming a ship), which half-blocks **CE-14011**
+(wind over deck).
+**Open, unblocked, deliberately not started:** CE-14019 (a scenario run deletes a committed terrain preview), CE-14020 (above), CE-14022 (a staged template
+shadows an edited one) — all filed with their measurements.
+
+## `2026-12-24` — CE-14029: the overhead hold FIXED and proven; the approach still flies it into the sea
+
+✅ **Fixed and proven (§42):** a ship is not an obstacle on her own flight deck. `Airfields.Busy` skipped a body only if it was HIGH above the strip or RODE
+WITH the asker, and a carrier fails both on her own deck ⇒ her deck read as permanently BUSY and a returning jet held overhead for 500 s. The asymmetry that
+hid it: ON her deck the aircraft DOES ride with her, so TAKE-OFF cleared normally. Land runways untouched by construction; 165/165.
+🔴 **Still red (§43):** it now descends — but INTO THE SEA at t 219 s, never touching her deck. A sharpened probe (`Z > 10`) proved the end state is water;
+my earlier `Z < 30` could not tell her deck from the sea, so "descends to deck height" was my rail's looseness, not a fact.
+⛔ **My braking hypothesis was wrong and is REVERTED**: the arrestor-wire mirror of CE-14010 left the water contact at the SAME frame ⇒ it never reaches her
+deck to roll out. That rollout gap is real for later, recorded, but it is not this row.
+⭐ **Next: the trajectory**, not a third hypothesis — x/z over t 150–230 through the debug HTTP API, which an `atEnd` probe cannot give.
+
+## `2026-12-24` — CE-14029: the trajectory, watched live — it flies a 5.5 km LAND CIRCUIT around a 310 m deck
+
+⭐ The third move, as committed: watch it fly, over the debug HTTP API with the orders issued by hand.
+📐 The pattern reaches **x ≈ −4230**, 5.5 km west of a ship at x 1250, for a strip 310 m long. The phase is `Landing` throughout — it never cruised to the
+ordered point 4 km east — and the descent is a constant −4.1 m/s from 245 m, about 3°, so the glide itself looks right.
+⇒ **The problem is the CIRCUIT**, not the flare, the rollout or a height reference — the three things I guessed, two of which §43 already killed.
+⚠ Measured no further: the trace does not show which term sizes the pattern, and I am not guessing a fourth time. The next step is `PlanJoin`'s radius.
+⭐ **Two API gotchas worth keeping**: `POST /scenario/load/live` does NOT replay a scenario's `do` rows (they are the regression harness's — issue them with
+`POST /entities/{id}/order`), and a `POST` with no body answers **411 Length Required** (send `-d '{}'`).
+
+## `2026-12-24` — ⚠ CORRECTION: my own order confounded the trajectory trace
+
+🔴 §44 read the live trace as "it circles, descends part-way and goes round again". **The second lap was MINE**: at dt 86 I issued `ReturnToBase`
+mid-approach, and the aircraft had been descending steadily and CONVERGING on her from dt 62.9. The "goes round again" was the recovery from my own order.
+⇒ **"the problem is the circuit" is NOT established.** This is the same shape this lane has now recorded four times for rails — asserting the outcome without
+checking what produced it — done here to a live trace.
+✅ **Uncontaminated and standing:** the pattern's far turn is 5.5 km west of her for a 310 m strip · the phase is `Landing` from the first sample · the
+descent is ≈3° and converging · `radius = p.TurnRadius` sizes the pattern (read at `:159`). The regression evidence also stands on its own: water at t 219.
+⭐ **Next, stated so it cannot be confounded again:** order the launch and send NOTHING; watch to touchdown or to the water.
+
+## `2026-12-24` — CE-14029 REFRAMED by a clean run: a fixed wing CAN recover onto her; the APPROACH dips into the water
+
+⭐⭐ **Launch order only, nothing after:** taxi on her deck → roll her 310 m → **airborne past her bow** → flies the move → `Completed` → enters `Landing`
+**unprompted** (its HomeRunway is her deck) → **DOWN ON HER DECK at t 269.9, z 19.54, air=0.**
+🔒 So a fixed wing CAN launch from a 310 m deck and recover onto it, and it needs no order to come home.
+⚠ **The limit of that reading, stated:** I have NO samples between dt 132 and t 269.9 — a `head -60` closed my watcher's pipe — so I cannot say that run did
+not also dip. The regression breaks `z < 1` at t 219–227 every time.
+⛔ Removing the scenario's `ReturnToBase` at 90 s did NOT change the verdict (219 → 227). It was a real interruption (§45) but not the cause.
+⇒ **CE-14029 is now "the approach dips into the water", not "it never lands."** Next: sample the approach CONTINUOUSLY from t 150 to touchdown — never
+through a pipe that can close.
+
+## `2026-12-24` — 🔴 CE-14029 MEASURED EXACTLY: the FLARE is land-sized
+
+⭐ Sampled continuously to a file (launch order only). Her deck is **x 1090 → 1400 at z 19.54**:
+`t=215.3 x=1051 z=37.3 vs=-4.1` → `t=216.9 x=1174 z=30.9` (over her deck, **11.3 m above it**) → `t=218.5 x=1297 z=25.0 vs=-2.6` (**flare begins**) →
+`t=220.1 x=1419 z=22.5 vs=-0.9` (**past her bow, still 2.9 m up**) → `t=221.7 x=1537 z=-11.37 air=0` (**DOWN IN THE WATER, 137 m past her**).
+✅ The glide is RIGHT: a constant −4.1 m/s ≈ 3°, dead on her centreline to the decimetre.
+🔴 **The FLARE is land-sized**: it bleeds −4.1 → −2.6 → −0.9 over a distance needing 300 m+ to settle, and her whole deck from the threshold IS 310 m.
+⇒ **An aircraft must be flown ONTO a deck, not flared over it.** Not the circuit, not a height reference, not the rollout, not the Busy gate — the four I guessed.
+⚠ One earlier run in the same configuration DID end on her deck (§46), so the outcome VARIES; a fix must land it on her EVERY time.
+
+## `2026-12-24` — ✅ CE-14029: the LANDING is fixed — a jet is flown ONTO her deck and lands on her
+
+⭐ `AimOn(r)`: ashore the glide aims `AimM` (300 m) past the threshold; on an ASSISTED strip a quarter of her deck. ⛔ 300 m on a 310 m deck aimed 10 m short
+of her bow. And there is **NO FLARE on a deck** — it is flown onto, not floated over.
+🔴 **Proven by the TRACE, not the suite:** before — down at x 1537, z −11.37, **137 m past her bow in the water**; after — down at **x 1149, z 19.54, ON HER
+DECK**, 59 m past her threshold, and **MIN z never below deck height**. ✅ 165/165 land rails.
+⚠⚠ **The scenario verdict barely moved (227 → 225.5)** and on that alone I would have reverted a CORRECT fix, exactly as §43 reverted the braking one.
+⇒ **a scenario's pass/fail is not the only evidence: when a fix targets a measured quantity, measure THAT quantity.**
+⛔ **Still open:** the regression breaks at t 225.5, AFTER the t 216.8 touchdown ⇒ it lands on her, then something puts it in the water. Suspect: the TAXI-IN
+to a parking spot on a 310 m deck. Next: sample PAST touchdown (the sampler currently stops at `air=0`).
+
+## `2026-12-24` — 🔴 CE-14029's remainder MEASURED: it lands on her, then TAXIS OFF HER PORT SIDE
+
+⭐ The live sampler failed three times on startup friction, so the question went to the regression's own `atEnd` probes — one run, no API.
+**End state:** x is INSIDE her 1090→1400 deck (not past her bow, not astern) · **y < 175** while her hull spans y 177.7→262.3 · z in the sea.
+⇒ **It lands on her deck, rolls out, and the TAXI-IN drives it off her PORT SIDE into the water** — the suspect §48.2 named, now measured. It fits every
+row: F3 (put down) passes, F1 (aboard her) fails, and the realism row breaks at t 225.5, nine seconds after the t 216.8 touchdown.
+⚠ **Suspect, not yet measured:** `TaxiIn` routes via the runway's lane (`HalfWidth + LaneOffset` = 32.5 m, still on her) but a land PAD reaches 65 m and a
+generic spot 45 m — both over her side. ⭐ Next is a **READ** of `TaxiIn`'s legs against a framed runway, not another run.
+⭐ Two lessons this row paid for twice: **when the instrument keeps failing, change the instrument**; and **probe the end state in three axes** — z alone said
+"in the water" and I guessed twice, x+y+z together said "alongside her, off the port side", which is the answer.
+
+## `2026-12-24` — ✅ CE-14029: A JET PARKS ON HER DECK (3 of 4 rows green)
+
+⭐ Two fixes, both straight from the §49 measurement:
+1. **the rollout's spot picker** — for a framed runway `OnPad` is false everywhere (CE-14021 removed her pads), so it fell through to `r.Spot(end, 0)`, the
+   LAND pad at `SpotOffset` **45 m** off her centreline, and the retry loop `i < 2 * SpotsPerPad` was `i < 0` and never ran ⇒ y = 220 − 45 = **175**, and her
+   hull ends at **177.7**. The measured end was y < 175 — an exact match. Now a deck picks from `r.DeckSpots`.
+2. **`Rest`'s height** — `f.Ground` unless `OnPaved`, and her spots sit 26 m off the centreline, outside her 30 m strip ⇒ it rested on the **SEA**. Now
+   `f.Surface`, the CE-14004 accessor added for exactly this.
+✅ **F1 aboard her · F2 on one of her DECLARED spots IN HER FRAME · F3 · end z on her deck — all now PASS** (all were failing). 193/193 rails.
+🔴 **One transient left:** R1 at t 225.75, ~9 s after touchdown, after which it recovers and parks correctly. ⚠ The obvious cause (the `SurfaceZ` hint) was
+tried and **reverted** — same frame, unproven. Needs the trace between t 216 and t 226.
+
+## `2026-12-24` — ✅✅ CE-14029 CLOSED: THE FULL CARRIER ROUND TRIP IS GREEN
+
+```
+PASS (F1) back aboard the carrier · PASS (F2) on one of her DECLARED spots, IN HER FRAME · PASS (F3) model put it down
+PASS (R1) NEVER touches the water · PASS (R2) stops ON her deck, not past her bow or astern
+```
+🔒 **Born on her deck → launches off her bow → flies its mission → recovers onto her UNPROMPTED → stops on her deck → parks on her declared spot.**
+⭐ The last defect, from a full-rate trace: touchdown x 1140.9 z 19.54 → rolled out to x 1401.1 (her bow is 1400) → x 1409.7 z −23.25. **260 m of rollout on
+259 m of deck.** Fixed with `BrakingOn`, her arrestor wire — **the change I built and REVERTED at §43**, where the revert was RIGHT because the aircraft was
+still landing 137 m past her bow and nothing could prove it. ⇒ **a fix can be unprovable until an earlier one lands.**
+⭐ Five fixes on this row; four were invisible to every rail and **none** was found by reading code. The trace found every one.
+
+## `2026-12-24` — 🔴 CE-14030: a REGRESSION I introduced — an aircraft recovering onto a ship STOPS HER
+
+⚠ Found by re-running the carrier suite after CE-14029 — exactly why R-4277 says to run it.
+✅ `nv-carrier-jet-round-trip` · ✅ `nv-carrier-plane-recovers` (moored) · ✅ `nv-carrier-heli-ride` (**she sails 250 m** with a helicopter parked aboard)
+🔴 `nv-carrier-plane-recovers-underway`: every AIRCRAFT row passes — it recovers onto her and parks on a declared spot — but **F3 fails: she never steams.**
+Probes: her x is not even > 1260 from a start of 1250.
+⛔ NOT "framed ships cannot move" (the green control proves otherwise) · NOT an exception (clean log, full 10801 steps) · NOT the scenario (order intact).
+⇒ **The green control and the red case differ by ONE thing: the aircraft is running `ReturnToBase` onto her.**
+⭐ Suspects, all mine and all per-tick: **CE-14024 slice 2** (`RunwayOf` every tick → `DoorStates.Of` → a `FramePoses` build in the brain phase) · **CE-14025**
+(a `GetComponentRW` write to `HomeRunway` every tick) · **CE-14008** (`Repose` mutates the shared posed runway).
+⛔ Filed, not fixed: too long a session to start a new per-tick frame-table investigation, and four of my last five hypotheses on the neighbouring row were
+wrong. The next session gets a tight bisect target instead: three named commits, a green control and a red case differing by one behaviour.
+
+## `2026-12-24` — ✅ CE-14030 RESOLVED: it was NEVER my regression
+
+🔒 Her ordered goal was **x 2100**. Terrain/backend's **CE-5092** open-water grid for `coast` is **40 × 40 cells of 50 m = 2000 m**, and a ship of ≥ 100 m now
+plans an open-water route that must end AT its goal or there is no route. ⇒ a **310 m** carrier ordered **100 m beyond the grid** never moves.
+⭐ Goal **2100 → 1900** ⇒ `nv-carrier-plane-recovers-underway` is **5/5**, nothing else changed.
+
+⛔ **I had filed it as "a regression I introduced" and named three suspects, all mine, all wrong.** The bisects — CE-14024 slice 2 off, CE-14025 off, CE-14026 off
+(that one flipped F1 red, proving the switch worked) — each left her still stopped. ⇒ three eliminations bought more than three hypotheses, because each was a fact
+whichever way it came out. The answer came from **reading the commit range**, which was full of other lanes' work including a ship-movement rewrite.
+⭐ **The habits:** "I changed things and something broke" is a hypothesis, not a diagnosis · on a lane that merges others, read the range before blaming your own diff ·
+a green CONTROL (`nv-carrier-heli-ride`, goal inside the grid) is worth more than a suspect list.
+📌 **CE-14031 filed to terrain/backend**: the route refusal is SILENT in a scenario log, so it presents as "the ship ignores her order".
+
+### The carrier suite, all green
+`nv-carrier-heli-ride` · `nv-carrier-heli-land` · `nv-carrier-heli-launch` · `nv-carrier-plane-recovers` · `nv-carrier-plane-recovers-underway` · `nv-carrier-jet-launch` · `nv-carrier-jet-round-trip`
+
+## `2026-12-24` — ⚠ CE-14019 corrected: "reproduced" was too strong
+
+✅ The observation is real — twice, `git status` showed the committed `assets/terrain/coast/preview.jpg` deleted, restored with `git checkout --`.
+⛔ The trigger I named ("a scenario run deletes it") is **not supported**. Four probes today, all negative:
+① `scenario-regression.sh nv-carrier-heli-land` (coast) · ② the same with `assets/terrain/coast/` READ-ONLY — survives, the run still PASSES, nothing complains ·
+③ hand-driven `--mode all` + `POST /scenario/load/live` + kill · ④ the same + `POST /scenario/save` (ok:true).
+⇒ downgraded to **observed twice, trigger unknown**, with the four negatives recorded so nobody repeats them.
+🔒 **The lesson, for the second time today:** "it happened while I was doing X" is not "X does it". I wrote a mechanism into a tracker row from a correlation —
+exactly as I wrote "a regression I introduced" into CE-14030 — and both were corrected by the cheapest experiment: **try to make it happen on purpose.**
+⭐ A row claiming a TRIGGER names the command that reproduces it; if you cannot write that command, the row says *observed*, not *reproduced*.
+
+## `2026-12-24` — ⭐ CE-14020: INVENTORY done, TWO fixes killed before building
+
+⭐ The seam: **`Hrot.Core/Tkb/BehaviorFit.cs`** (`Fits`/`FitsAnyClass`/`ClassesOf`) with **ONE production adopter** (`ScenarioMissionService.cs:150`, the editor's offer
+list); `DebugApiService.Orders.cs:123-127` checks a behaviour name **EXISTS** and never that it **FITS**.
+⛔ **(a) refuse a misfit at the order path — DEAD:** `MoveToLocation` **declares `AirPlatform`** (`CgfNodes.cs:713`) ⇒ `Fits` returns true, the check is inert.
+⛔ **(b) drop `AirPlatform` from its Classes — DEAD:** deliberate and golden-backed (`DESIGN_Orders_Params_Entity_Classes.md:2761` *"the golden showed them vanish without
+it"*; :2778 the 7 aircraft types keep it) ⇒ it would revert a measured decision. **R-129 caught this one before any code moved.**
+⇒ ⭐ **LEAN (c):** resolve by class **at the attach** to `AirPlatformMove` — which is what `R-273` / `AQ90 A1` already say an ORDER does (*the receiver picks*); the
+by-name path is the single place that bypasses it. Keeps all 124 rows working; a refusal would break the aircraft ones.
+⛔ Not built — blast radius **124 `MoveToLocation` rows across 60 scenarios**; gates on the naval + air suites and a re-read (never a blind regenerate) of
+`TheOfferedBehavioursFitTheEntityTests`'s golden.
+
+## `2026-12-24` — ✅ DECISION §1 answered by the user: **"Leave as built"**
+
+⇒ a saved `HomeRunway` may name a ship and nothing special is done about it (option A, my lean). The home is re-anchored every tick against her live pose, so the saved
+value is a hint and never a stale truth — which is why it found her across a full 7 km sortie.
+⇒ **`CE-14011` (wind over deck) is UNBLOCKED** and is the next row.
+
+## `2026-12-24` — ✅ CE-14011 BUILT: wind over the deck
+
+🔒 **The apparent wind over a deck is the true wind minus her own velocity.** Steaming into the wind lengthens the vector, which is what a carrier turning into
+the wind buys her aircraft. Ashore (frame null) the arithmetic is bit-for-bit unchanged.
+⭐ **The half-block had already dissolved**: `CE-14024`'s `Airfields.Resolve` finds the live runway *and its Frame* from exactly the two endpoints a brain caller
+holds. No signature change, no new plumbing. ⚠ Nobody re-checked the blocker when the thing that dissolved it was built — it was found by reading the row against
+today's code.
+⭐⭐ **Two entry points, one rule** (`IntoWindOver`): the motion node gets a `TerrainRunway` overload because it already held `r` and asks every frame (R-2084);
+the brain keeps the endpoint overload.
+**Gates:** 195/195 land rails · 12/12 claim rails · 0 build errors · `nv-carrier-jet-launch` PASS · `nv-carrier-heli-launch` PASS · red-proof: drop the
+`SimVelocity` term ⇒ the carrier rail RED, the ashore rail still green.
+⚠ **A stale binary printed `Failed: 0, Passed: 21` with 12 build errors** (the weather's fixed-size buffers need `unsafe`). Printing the error count beside the
+test count is what caught it.
+
+## `2026-12-24` — ⛔ CE-14032: four hypotheses dead, guessing STOPPED
+
+⭐ Answered two lanes' notes, fixed CE-14019 (a terrain re-import deletes the committed preview) and built CE-14011 (wind over the deck).
+⛔ **On CE-14032 I was wrong four times in one day** — my re-anchor, ui's spot query, my 'fixed wing goes home via the motion model' (`HomeRunway` is in NEITHER
+motion model) and my 'it has no brain' (the GREEN scenario's helo has none either and lands fine). Each was written as a hypothesis and killed cheaply; **no code
+was changed on any of them**, but one wrong NOTE reached ui and was corrected.
+⭐ **Next session: a COMPARISON table, not a fifth hypothesis** — both scenarios on the same clock (t 10/30/60/120/200) for `hasBrain`, `Aboard`, `phase`, position.
+The one measured difference standing: the red helo is **Aboard at spawn** (parked on her deck); the green one starts airborne.
+
+## `2026-12-24` (late) — CE-14032: the comparison table landed; the JET row is still VOID
+
+✅ **The table convicted my own feature test**: `nv-carrier-plane-recovers-underway`'s helo starts airborne 200 m out, lands at t 31 while she has barely moved, and
+sits — **no sortie, no return, no brain**. ⇒ it tests *"an aircraft lands on a deck"*, not *"recovers onto a ship under way"*. ui's original sentence was right and my
+correction of it was wrong; both are fixed in their note.
+⛔ **The jet row — the one case that demonstrably returns — did NOT measure**: `t` stayed 0.0, the sim never advanced, the run is void. Four failures on my
+hand-rolled probe tonight (HTTP 409, wrong entity key, wrong order params, dead sim).
+⭐ **Next session, do it the cheap way**: put the question in the SCENARIO (`expect` + `after`/`never`), which the harness runs correctly and proves it RAN
+(`steps`, `simEnd`); reach for `GET /entities/{id}/brain` only for the one column a scenario cannot express.
+⛔ **Nothing about the jet may be asserted from tonight's runs.**
+
+## `2026-12-24` (late) — ✅ CE-14032 answered through the harness, and §59's kill was invalid
+
+⭐ The same `expect` row in both scenarios — *has a RUNNING BEHAVIOUR at the end* — answers it in **one** run: **jet ✅** (recovers onto her), **helo ⛔** (never
+comes home). ⭐ Four hand-rolled probes had failed at this; the harness did it first time, exactly as §60.5 prescribed.
+⚠ **It rehabilitates §58 and convicts §59**: I had killed "it has no brain" because the green `-underway` helo has none either — but that one **never returns at
+all**, it only lands off its initial intent, so I compared against a scenario that does not do the thing in question.
+⭐ **The shape (a correlation over three cases, NOT a proven mechanism): recovers ⇔ has a running behaviour.**
+🔒 **Next: why does the jet get one and the helicopter not?** The helicopter carries a `Behavior` key in its scenario entity and the jet does not, so the obvious
+reading is backwards — look there first.
+
+## `2026-12-24` (late) — ⭐ CE-14032: TWO defects separated, ui's reproduced, and §59's kills revived
+
+⭐ ui pointed out their walk already exists as `scenarios/tutorials/tut-19-the-carrier` with the return as a PLAN step. Copied to
+**`nv-carrier-heli-plan-authored-return`** (their key untouched), run to t 420: **ReturnToBase IS running at the end**, and it is **still airborne, never aboard**.
+🔒 **Two different defects**: aero's API-ordered case has **no behaviour at all** and sits; ui's **runs `ReturnToBase` for 420 s and never lands**. Everything aero
+measured tonight was on its own one.
+⚠⚠ **§59's kills are revived**: it buried the re-anchor and the spot-query hypotheses because *the brain never runs* — but in ui's case it does, so both are
+**candidates again (not conclusions)**. The kill used evidence from the wrong case.
+⭐ **Next**: ui's case with the brain trace armed, or `expect` rows on the runway handle — which reaches its failure first, the runway lookup or the spot pick?
+
+## `2026-12-24` (late) — ⭐⭐ CE-14032: the candidate is NAMED — the parking sensor is never re-pointed
+
+🔒 `ReturnToBaseBehavior.Choose` creates its `FindParkingSpots` child sensor **only when it does not exist**, with `ContextPoint1 = ws.RunwayA` frozen at that
+moment — `ContextPoint1` appears **exactly once in the file**, no repoint, no `Refresh`. ⭐ The sibling `EqsTacticsNodes` has the proper pattern
+(`repoint = Moved(...)` ⇒ `EqsChildSensor.Refresh`): **the seam exists and is under-adopted.**
+⭐ It fits every measurement — the aircraft follows her (its own handle IS re-anchored per tick) while the SENSOR searches where she was; at radius 500 after a
+~350 m move her deck spots fall past the edge ⇒ no spot ⇒ no claim ⇒ ui's "asks again forever".
+⛔⛔ **NOT PROVED. It is a code reading, and five accounts on this row were wrong today, each feeling this solid. NO CODE until a rail red-proves it** — the rail,
+the fix and the gate are all named in §64.
+
+## `2026-12-24` (late) — ⚠ CE-14032: the repoint is real, red-proved, and does NOT fix the row
+
+✅ The rail passes: anchored where she WAS after a 350 m sail her declared spots are out of reach (0); re-pointed at her current threshold she offers them — the
+anchor is the only difference. `Choose` now re-points via `EqsChildSensor.Refresh`, the sibling node's own pattern.
+🔴 **The scenario did not move**: the identical table comes back (DX1 no claim, F1/F2 red). ⇒ **a real defect fixed, NOT ui's.** The code is kept (red-proved in
+isolation, adopts an existing pattern) but **does not close the row**.
+⭐ **Next, and no new hypothesis first**: ① is `Choose` entered at all (brain trace)? ② does the repoint fire? ③ **does the sensor ever ANSWER
+(`EqsCognitiveBuffer.IsReady`)?** ⚠ ③ has never been checked and would present exactly as ui described — *"it asks again forever."*
+
+## `2026-12-24` (late) — ⛔⛔ CE-14032: TWO INSTRUMENTS DISAGREE; §61 and §62 are in doubt
+
+In the same scenario at t 200 the harness probe *"it HAS a running behaviour"* **PASSES** while the API says **`hasBrain: false, No BehaviorState`** and
+`CoverClaim` is **null**. The helo's position (1249.3, 885.6, 137.3) matches ui's walk exactly, so the run is faithful — **the readings disagree.**
+⚠ **§61** (the jet/helo brain split) rested entirely on that probe shape; if an `on:field` `!=` row passes vacuously against a MISSING component, the jet's PASS is
+vacuous too, and **§62** (two different defects) was built on §61. ⚠ But the two helos gave DIFFERENT verdicts on the same row, so it is not uniformly vacuous.
+⭐ **Next, before any further conclusion**: ① read `ScenarioVerification` for the ABSENT-component semantics ② re-read §61/§62 ③ check whether `/brain` and the
+harness read the same world.
+⛔ **Until ①, nothing in §61/§62 may be quoted — and ui already holds §62's "two defects".**
+
+## `2026-12-24` (close) — the repoint's REGRESSION GATE, and where the lane stands
+
+⭐ The CE-14032 repoint touches SHARED behaviour code (`ReturnToBaseBehavior`), so the carrier suite was re-run after it:
+`nv-carrier-jet-round-trip` **PASS** · `nv-carrier-plane-recovers-underway` **PASS** (plus 195/195 land rails and 12/12 claim rails earlier in the day).
+
+### What this session shipped
+| | |
+|---|---|
+| ✅ **CE-14011** wind over the deck | built, red-proved, both launch scenarios green |
+| ✅ **CE-14019** a terrain re-import deleted the committed `preview.jpg` | diagnosed (mechanism + correlation) and fixed; importer suite 123/123 |
+| ✅ **CE-14030** "a regression I introduced" | resolved — it was never mine (another lane's open-water grid edge) |
+| ⭐ **CE-14020** | inventory done, **two fixes killed before building** (one inert, one would have reverted a golden-backed decision) |
+| ⭐ **CE-14032** | ui's defect reproduced by machine, separated from aero's, narrowed to "runs `ReturnToBase`, never claims"; one real sub-defect (the never-re-pointed sensor) found, red-proved and fixed — ⛔ **and it does not close the row** |
+| ✅ notes answered | **tutorial** (their red is unjudgeable until the terrain is warm) · **ui** (three notes, including two corrections of my own claims) |
+
+### 🔒 The one standing instruction for whoever picks this up
+⭐⭐⭐ **Where the harness and the HTTP API disagree, believe the HARNESS** (§67). Its comparison semantics are read and sound, it proves its run ran, and on this
+row it agreed with a human watching the product while the API did not. ⛔ Every wrong turn I took today that cost more than one run came from trusting a
+hand-rolled probe over it.
+
+## `2026-12-24` (late) — ⭐⭐ CE-14032: the LOOP found — `Choose` destroys its sensor before it can answer
+
+⭐ `DX1` was `atEnd` only, so **DX5** now asks at ANY moment: **in 420 s it never holds a claim once.** With `ReturnToBase` running throughout, the failure is
+inside `Choose`, and the code says what it is: `Ensure` creates the child ⇒ a **10 s** grace ⇒ **`Destroy` runs whether or not it answered** ⇒ no spot ⇒ clock
+reset ⇒ next tick recreates it. **An answer slower than 10 s is destroyed before it readies, for ever** — ui's words exactly.
+⭐⭐ **It explains the repoint's null result**: the sensor is recreated each cycle, so its anchor is always current and a repoint can have no effect. That is a
+prediction confirmed by a measurement already taken.
+⚠ Still a code reading — the child is brain-local (`networkId 0`), so the API cannot read it. Cheap proof: a rail driving the loop, or `AskSeconds` raised in a
+**scratch** build. ⛔ **Do not fix by raising `AskSeconds`** — that hides a slow sensor; keep it alive until it answers.
+
+## `2026-12-24` (late) — ⛔ CE-14032: §68 falsified by its own experiment; (a) the sensor never answers
+
+⭐ The scratch test §68 prescribed (AskSeconds **10 → 300**, never committed, reverted) still gives **DX5 FAIL — it never claims**. With a 300 s grace inside a
+420 s run `Choose` cannot reach its `Destroy` for 300 s ⇒ **the destroy-before-answer timing is NOT the cause.**
+⭐ **Left, and narrower: (a) the parking sensor NEVER ANSWERS** (`Choose` waits on an `IsReady` that never comes — ui's "no free spot" in a stronger form) ·
+(b) it answers and every spot is rejected · (c) `Choose` is not the stuck node.
+⚠⚠ **And a caution on my own rail**: it calls `Generate` DIRECTLY, so it proves the TEMPLATE answers for a moved deck, **not that the live pipeline ever solves a
+brain-local child sensor for an aircraft** — exactly what (a) doubts.
+⭐⭐ **Eight accounts falsified; the last three each died within ONE run of being named.** Nothing has been built on any of them.
+
+## `2026-12-24` (late) — ✅ CE-14032: the CONTROL — the pipeline works ashore, the defect is DECK-specific
+
+⭐ `ReturnToBaseTests` **12/12**, and **`af-heli-park` PASSES**: two helicopters land on free spots at a LAND airfield (t 67–68 s) through the identical
+`Choose` ⇒ `EqsChildSensor` ⇒ `FindParkingSpots` path.
+⇒ ⛔ **"the sensor never answers" is dead** — the brain-local child sensor pipeline works. ⚠ Nor is it the template: my rail drives `Generate` and both filter
+passes against a moved deck and gets her spots.
+⇒ 🔒 **Same behaviour, same node, same template — a DECK fails where a FIELD succeeds.** Exactly three differences remain: the runway is FRAMED, the ship MOVES,
+the spots are `DeckSpots` not generated pads.
+⭐ **Next (no ninth hypothesis): run `af-heli-park` and the deck scenario with the SAME probes and diff the tables.**
+⚠⚠ **The lesson: `af-heli-park` existed the whole time.** T-1 says find and run a feature's own rails FIRST; it would have given this control before the first
+hypothesis, instead of after eight.
+
+## `2026-12-25` — ⭐⭐⭐ CE-14032: THE SPLIT — moored she lands, under way she does not
+
+⭐ `nv-carrier-heli-return-she-is-MOORED` (same plan-authored return, her plan emptied): **F1 back aboard ✅ · F2 put down ✅ · DX6 she did not move ✅.**
+⇒ ① **the difference is HER MOTION** — framed and `DeckSpots` are both present here and it lands fine, so of the three differences only her motion survives.
+⇒ ② ⛔⛔ **the CLAIM was never the point**: `DX5` fails in the SUCCESS case too ⇒ a claim is **not required to land**. *"It never claims"*, chased for six
+sections, was **a red herring I introduced**.
+⚠ This revives §57 (her motion), which §63 dismissed because the helo *follows* her — true, but **following her is not landing on her**.
+⭐ **Next, one variable wide**: vary her SPEED (she sails at 4 m/s). A threshold is a mechanism's fingerprint.
+⭐⭐ **The first clean split of the whole chase came from REMOVING a variable, not adding an account.**
+
+## `2026-12-25` — ⭐⭐ CE-14032: the SWEEP — no threshold, the fault is BINARY
+
+Moored (0 m/s) it lands; at **1, 2 and 4 m/s** it never does, and `DX7` confirms she really moved each time.
+⇒ 🔒 **"she moves AT ALL", not "she moves too fast"** — at 1 m/s, slower than the helicopter's own `LandingMps` of 2.5, it still never lands.
+⭐⭐ **That rules out the entire *"the deck slides out from under the descent"* family**, which is exactly what I was about to reach for. A binary fault looks
+like a velocity-gated branch, a value captured while she was still (⚠ not the sensor anchor — already built and shown to change nothing), or **a test comparing a
+point in HER frame with one in the WORLD frame** — equal at her origin, divergent the moment she moves. ⛔ None named as the cause.
+⭐ **Next: move her and put her BACK** before the helicopter commits. Lands ⇒ the fault is her displacement from a captured pose; still fails ⇒ it is the act of
+having moved.
+
+## `2026-12-25` — ⚠ CE-14032: the next experiment is designed but I could not author it; asked of ui
+
+⛔ Two attempts, both invalid: a non-hex `taskId` (VOID, 0 steps), then a copied `Then` trigger that still did not sequence the third task — she moves out and
+never returns, which is just the §71 case again. 🔒 **The blocker is mine: I cannot hand-author a mission plan.**
+⭐ **Asked of ui**, who authored `tut-19` through the editor — a minute in the Orders tab. It settles: **lands ⇒ her DISPLACEMENT from a captured pose · still
+fails ⇒ the ACT of having moved.**
+✅ **Standing findings unaffected**: moored she lands · no threshold (1/2/4 m/s all fail) ⇒ binary · **a claim is NOT required to land** · the pipeline works ashore.
+
+## `2026-12-25` — ✅ CE-14031 closed by terrain · 🐞 CE-14033 filed from ui's T15 walk
+
+✅ **CE-14031 CLOSED by terrain (`CE-5107`)**: a refused open-water route now writes ONE `WARN` per order naming the hull, the goal, the grid's extent and the
+reason, with a red-proved rail. The rule is unchanged — only the silence is fixed, which is what aero asked for.
+🐞 **CE-14033 filed** from ui's NOTE (found walking T15): **a plane parked on a runway's B-end pad never departs.** Their A/B moved only the `SimTransform`:
+west pad ⇒ lifts off; east pad, where the snap puts it ⇒ never moves, `LocomotionChannel.Status = Failure` at once and nothing logged.
+⚠ **Not simply "the far end"** — `AParkedPlane_TaxisAndTakesOff` already covers pad 1 and passes ⇒ the difference is ui's authored geometry.
+⭐ **First step: a rail with ui's exact numbers.** Reproduces ⇒ a fast loop; does not ⇒ it is the authored `TerrainFeature` pad, not the end.
+
+## `2026-12-25` — ⭐ CE-14033: ui's geometry is NOT the cause; it is the AUTHORED runway
+
+⭐ `CE14033_APlaneOnTheBEndPad_Departs` places a plane at **ui's exact snapped offset** (12.5 m in from the B end, 67.5 m off the centreline, facing back down
+the strip) on a constructed 2 km runway ⇒ **it taxis and lifts off**. The 3 existing `AParkedPlane_TaxisAndTakesOff` cases stay green.
+⇒ ⛔ **end, offset and heading are all ruled out** ⇒ 🔒 **the difference is ui's AUTHORED runway** (Terrain toolbar, pads = `TerrainFeature` Kind 17).
+⭐ **Next**: compare the authored strip's own fields against a constructed one — `TakeOffRunAvailable`, `PadRun`, `SpotsPerPad`, the A/B order the clicks set.
+⚠ Also noted: `Depart`'s `Refuse` never runs, so **nothing is logged** — a small defect of its own.

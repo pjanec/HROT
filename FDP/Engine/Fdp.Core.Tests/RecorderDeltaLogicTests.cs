@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using Xunit;
+using System.Numerics;
 using Fdp.Core;
 using Fdp.Core.FlightRecorder;
 
@@ -9,18 +10,9 @@ namespace Fdp.Tests
 {
     public class RecorderDeltaLogicTests
     {
-        // Define some Component structs for testing
-        [ComponentId(220)]
-        public struct Position
-        {
-            public float X, Y, Z;
-        }
-
-        [ComponentId(221)]
-        public struct Velocity
-        {
-            public float VX, VY, VZ;
-        }
+        // ⭐ CE-16024 — PRODUCTION components (SimTransform / SimVelocity), not fixtures: the recorder
+        //   is type-id driven and reads neither name nor attributes, and DataPolicy.Default is exactly
+        //   what an unattributed struct got. ⚠ The five classes that aliased these fixtures moved with them.
 
         [Fact]
         public void DirtyScan_DetectsChangedChunks_ViaVersions()
@@ -32,31 +24,31 @@ namespace Fdp.Tests
             // 4. Verify Delta only records Chunk 1 for that component.
 
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             var recorder = new RecorderSystem();
             using var stream = new MemoryStream();
             using var writer = new BinaryWriter(stream);
 
-            int capacity = FdpConfig.GetChunkCapacity<Position>();
+            int capacity = FdpConfig.GetChunkCapacity<SimTransform>();
             
             // Fill Chunk 0
             for (int i = 0; i < capacity; i++)
             {
                 var e = repo.CreateEntity();
-                repo.AddComponent(e, new Position { X = i });
+                repo.AddComponent(e, new SimTransform { Position = new WorldPoint(i, 0f, 0f) });
             }
 
             // Start Chunk 1
             var eChunk1 = repo.CreateEntity();
-            repo.AddComponent(eChunk1, new Position { X = 999 });
+            repo.AddComponent(eChunk1, new SimTransform { Position = new WorldPoint(999f, 0f, 0f) });
 
             repo.Tick(); // Advance tick. All chunks are "dirty" relative to 0.
             uint baselineTick = (uint)repo.GlobalVersion; // Tick = 1
 
             // Modify Chunk 1 only
             repo.Tick(); // Tick = 2
-            ref var pos = ref repo.GetComponentRW<Position>(eChunk1);
-            pos.X = 888; 
+            ref var pos = ref repo.GetComponentRW<SimTransform>(eChunk1);
+            pos.Position.X = 888;
             // This updates Component Chunk 1 version to 2.
             // Component Chunk 0 version should stay at 1 (creation time).
 
@@ -147,15 +139,15 @@ namespace Fdp.Tests
             // Delta should record chunk for A, but NOT for B.
 
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             var recorder = new RecorderSystem();
             using var stream = new MemoryStream();
             using var writer = new BinaryWriter(stream);
 
             var e = repo.CreateEntity();
-            repo.AddComponent(e, new Position { X = 1 });
-            repo.AddComponent(e, new Velocity { VX = 1 });
+            repo.AddComponent(e, new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
+            repo.AddComponent(e, new SimVelocity { Linear = new Vector3(1f, 0f, 0f) });
 
             repo.Tick();
             uint baseline = (uint)repo.GlobalVersion;
@@ -163,8 +155,8 @@ namespace Fdp.Tests
             repo.Tick(); // Advance tick so modification is > baseline
 
             // Modify Position only
-            ref var pos = ref repo.GetComponentRW<Position>(e);
-            pos.X = 2;
+            ref var pos = ref repo.GetComponentRW<SimTransform>(e);
+            pos.Position.X = 2;
 
             // No need for another tick here strictly, but usually we record at end of frame
             
@@ -200,13 +192,13 @@ namespace Fdp.Tests
         public void Keyframe_RecordsAllChunks_RegardlessOfVersion()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             var recorder = new RecorderSystem();
             using var stream = new MemoryStream();
             using var writer = new BinaryWriter(stream);
 
             var e = repo.CreateEntity();
-            repo.AddComponent(e, new Position { X = 1 });
+            repo.AddComponent(e, new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
 
             repo.Tick(); // Tick 1
             repo.Tick(); // Tick 2
@@ -387,22 +379,22 @@ namespace Fdp.Tests
         public void CE2392_ADelta_WritesOnlyTheUsedPrefix_AndPlaysBackIdentically()
         {
             using var src = new EntityRepository();
-            src.RegisterComponent<Position>();
+            src.RegisterComponent<SimTransform>();
             var recorder = new RecorderSystem();
             var frames = new List<byte[]>();
             var ents = new List<Entity>();
-            int typeId = ComponentType<Position>.ID;
-            int size = System.Runtime.CompilerServices.Unsafe.SizeOf<Position>();
+            int typeId = ComponentType<SimTransform>.ID;
+            int size = System.Runtime.CompilerServices.Unsafe.SizeOf<SimTransform>();
 
-            for (int i = 0; i < 5; i++) { var e = src.CreateEntity(); src.AddComponent(e, new Position { X = i + 1, Y = 7 }); ents.Add(e); }
+            for (int i = 0; i < 5; i++) { var e = src.CreateEntity(); src.AddComponent(e, new SimTransform { Position = new WorldPoint(i + 1, 7f, 0f) }); ents.Add(e); }
             src.Tick();
             frames.Add(Capture(w => recorder.RecordKeyframe(src, w, 0L)));
             uint prev = src.GlobalVersion;
 
             // delta 1: one moves, three spawn (the prefix grows)
             src.Tick();
-            src.GetComponentRW<Position>(ents[2]).X = 30;
-            for (int i = 0; i < 3; i++) { var e = src.CreateEntity(); src.AddComponent(e, new Position { X = 100 + i }); ents.Add(e); }
+            src.GetComponentRW<SimTransform>(ents[2]).Position.X = 30;
+            for (int i = 0; i < 3; i++) { var e = src.CreateEntity(); src.AddComponent(e, new SimTransform { Position = new WorldPoint(100 + i, 0f, 0f) }); ents.Add(e); }
             frames.Add(Capture(w => recorder.RecordDeltaFrame(src, prev, w, 0L)));
             int used = (src.GetEntityIndex().MaxIssuedIndex + 1) * size;
             Assert.Equal(new[] { used }, ChunkLengths(frames[^1], typeId));              // the prefix, not FdpConfig.CHUNK_SIZE_BYTES
@@ -412,11 +404,11 @@ namespace Fdp.Tests
             // delta 2: a death and a move
             src.Tick();
             src.DestroyEntity(ents[1]);
-            src.GetComponentRW<Position>(ents[6]).Y = -4;
+            src.GetComponentRW<SimTransform>(ents[6]).Position.Y = -4;
             frames.Add(Capture(w => recorder.RecordDeltaFrame(src, prev, w, 0L)));
 
             using var dst = new EntityRepository();
-            dst.RegisterComponent<Position>();
+            dst.RegisterComponent<SimTransform>();
             var playback = new PlaybackSystem();
             foreach (var f in frames)
             {
@@ -429,7 +421,7 @@ namespace Fdp.Tests
             {
                 if (!src.IsAlive(e)) continue;
                 Assert.True(dst.IsAlive(e));
-                Assert.Equal(src.GetComponentRO<Position>(e), dst.GetComponentRO<Position>(e));
+                Assert.Equal(src.GetComponentRO<SimTransform>(e), dst.GetComponentRO<SimTransform>(e));
             }
         }
 

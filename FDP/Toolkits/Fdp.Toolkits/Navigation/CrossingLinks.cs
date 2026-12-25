@@ -128,7 +128,10 @@ namespace Fdp.Toolkit.Navigation
                         Vector3 a = path[0], b = path[^1];
                         var carriers = CarriedBy(bridges, segmentOf, open + 1, i);
                         int flag = wet && !decked && carriers.Length == 0 ? NavPolyFlags.Ford : NavPolyFlags.Cross;
-                        list.Add(new Crossing(new JumpLinks.Link(a.X, a.Z, a.Y, b.X, b.Z, b.Y, FirstUserId + list.Count, flag), path, length, carriers));
+                        // ⭐⭐ CE-3853 (backend, R-3134) — a FORD link carries its water's depth band as its area: the deepest water along the road run (RoadWater.DeepestAlong,
+                        //   the V-6 rule on the road's own line), so the vehicle filter opens it exactly as a fine-mesh road ford (WaterCrossing.OpensRoadFordArea)
+                        int area = flag == NavPolyFlags.Ford ? WaterCrossing.AreaOf(RoadWater.DeepestAlong(world, path), brook: false) : 63;
+                        list.Add(new Crossing(new JumpLinks.Link(a.X, a.Z, a.Y, b.X, b.Z, b.Y, FirstUserId + list.Count, flag, Area: area), path, length, carriers));
                         run = false; wet = false;
                     }
                     open = i;

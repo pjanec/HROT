@@ -230,6 +230,10 @@ internal sealed class PickerState
     /// recents first. A gallery group's tiles use it, so picking a tile never moves it (Recent &amp; favourites is its own group and keeps the
     /// <see cref="Filtered"/> order). Cached per <see cref="FilteredVersion"/> (HOT PATH: the gallery asks every frame).
     /// </summary>
+    /// <summary>⭐ CE-6618 — <see cref="NodeEditor.Core.Search.FuzzyMatcher"/>'s keyword-substring tier: at or above it a match names the query (a
+    /// word, a prefix, a substring); below it the query's letters only appear in order.</summary>
+    public const int StrongMatchScore = 1000;
+
     public List<int> StableIndices()
     {
         if (_stableCache is not null && _stableCacheVersion == FilteredVersion) return _stableCache;
@@ -289,8 +293,17 @@ internal sealed class PickerState
         }
 
         // Sort: favorites first, then recents (the last picked first), then by score desc, then name asc.
+        // ⭐ CE-6618 (tutorials T14 / M3) — while SEARCHING, a weak match (only the query's letters in order, FuzzyMatcher's last tier) never
+        //   outranks a strong one (a word, a prefix, a substring): `recon` put a recent Mine Clearer above Recon drone, `tut-14b` a recent
+        //   tut-14-build above tut-14b-tank-through-garage. Favourites and recents still lead WITHIN each strength.
+        bool searching = !string.IsNullOrEmpty(q);
         Filtered.Sort((a, b) =>
         {
+            if (searching)
+            {
+                bool sa = a.Score >= StrongMatchScore, sb = b.Score >= StrongMatchScore;
+                if (sa != sb) return sa ? -1 : 1;
+            }
             if (a.IsFavorite != b.IsFavorite) return a.IsFavorite ? -1 : 1;
             if (a.IsRecent   != b.IsRecent)   return a.IsRecent   ? -1 : 1;
             if (a.IsRecent && a.RecentRank != b.RecentRank) return a.RecentRank.CompareTo(b.RecentRank);

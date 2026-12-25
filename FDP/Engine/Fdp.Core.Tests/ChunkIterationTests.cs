@@ -1,4 +1,6 @@
 using Xunit;
+using System.Numerics;
+using Fdp.Toolkit.Combat.Components;
 using Fdp.Core;
 using System;
 using System.Collections.Generic;
@@ -22,22 +24,22 @@ namespace Fdp.Tests
         public void ForEachChunked_MatchesSameAsForEach()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             
             // Create entities across multiple chunks
             for (int i = 0; i < 1000; i++)
             {
                 var e = repo.CreateEntity();
-                repo.AddComponent(e, new Position { X = i, Y = i, Z = i });
+                repo.AddComponent(e, new SimTransform { Position = new WorldPoint(i, i, i) });
                 
                 if (i % 2 == 0)
                 {
-                    repo.AddComponent(e, new Velocity { X = 1, Y = 1, Z = 1 });
+                    repo.AddComponent(e, new SimVelocity { Linear = new Vector3(1f, 1f, 1f) });
                 }
             }
             
-            var query = repo.Query().With<Position>().With<Velocity>().Build();
+            var query = repo.Query().With<SimTransform>().With<SimVelocity>().Build();
             
             // Collect with ForEach
             var resultsForEach = new List<Entity>();
@@ -68,22 +70,22 @@ namespace Fdp.Tests
         public void ForEachChunked_SkipsEmptyChunks()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             // Create entities only in specific chunks
             // Chunk 0: entities 0-16383
             var e1 = repo.CreateEntity();  // Index 0
-            repo.AddComponent(e1, new Position { X = 1, Y = 1, Z = 1 });
+            repo.AddComponent(e1, new SimTransform { Position = new WorldPoint(1f, 1f, 1f) });
             
             // Skip many indices to go to a different chunk
             // Force allocation at high index to create gap
             for (int i = 0; i < 100000; i += 20000)
             {
                 var e = repo.CreateEntity();
-                repo.AddComponent(e, new Position { X = i, Y = i, Z = i });
+                repo.AddComponent(e, new SimTransform { Position = new WorldPoint(i, i, i) });
             }
             
-            var query = repo.Query().With<Position>().Build();
+            var query = repo.Query().With<SimTransform>().Build();
             
             int count = 0;
             query.ForEachChunked(e => count++);
@@ -95,16 +97,16 @@ namespace Fdp.Tests
         public void ForEachParallel_ProcessesAllEntities()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             // Create 1000 entities
             for (int i = 0; i < 1000; i++)
             {
                 var e = repo.CreateEntity();
-                repo.AddComponent(e, new Position { X = i, Y = i, Z = i });
+                repo.AddComponent(e, new SimTransform { Position = new WorldPoint(i, i, i) });
             }
             
-            var query = repo.Query().With<Position>().Build();
+            var query = repo.Query().With<SimTransform>().Build();
             
             // Collect with parallel (thread-safe collection)
             var results = new System.Collections.Concurrent.ConcurrentBag<Entity>();
@@ -117,17 +119,17 @@ namespace Fdp.Tests
         public void ForEachParallel_MatchesSequentialResults()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             
             for (int i = 0; i < 500; i++)
             {
                 var e = repo.CreateEntity();
-                repo.AddComponent(e, new Position { X = i, Y = i, Z = i });
-                repo.AddComponent(e, new Velocity { X = 1, Y = 1, Z = 1 });
+                repo.AddComponent(e, new SimTransform { Position = new WorldPoint(i, i, i) });
+                repo.AddComponent(e, new SimVelocity { Linear = new Vector3(1f, 1f, 1f) });
             }
             
-            var query = repo.Query().With<Position>().With<Velocity>().Build();
+            var query = repo.Query().With<SimTransform>().With<SimVelocity>().Build();
             
             // Sequential
             var seqResults = new List<Entity>();
@@ -154,37 +156,37 @@ namespace Fdp.Tests
         public void ForEachParallel_CanModifyComponentsIndependently()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             repo.RegisterComponent<Health>();
             
             // Create entities
             for (int i = 0; i < 1000; i++)
             {
                 var e = repo.CreateEntity();
-                repo.AddComponent(e, new Position { X = 0, Y = 0, Z = 0 });
-                repo.AddComponent(e, new Health { Value = 100 });
+                repo.AddComponent(e, new SimTransform { Position = new WorldPoint(0f, 0f, 0f) });
+                repo.AddComponent(e, new Health { Current = 100 });
             }
             
-            var query = repo.Query().With<Position>().With<Health>().Build();
+            var query = repo.Query().With<SimTransform>().With<Health>().Build();
             
             // Parallel update (each entity independent)
             query.ForEachParallel(e =>
             {
-                ref var pos = ref repo.GetComponentRW<Position>(e);
+                ref var pos = ref repo.GetComponentRW<SimTransform>(e);
                 ref var hp = ref repo.GetComponentRW<Health>(e);
                 
-                pos.X = e.Index;
-                hp.Value = e.Index * 10;
+                pos.Position.X = e.Index;
+                hp.Current = e.Index * 10;
             });
             
             // Verify all updates
             foreach (var e in query)
             {
-                ref var pos = ref repo.GetComponentRW<Position>(e);
+                ref var pos = ref repo.GetComponentRW<SimTransform>(e);
                 ref var hp = ref repo.GetComponentRW<Health>(e);
                 
-                Assert.Equal(e.Index, pos.X);
-                Assert.Equal(e.Index * 10, hp.Value);
+                Assert.Equal(e.Index, pos.Position.X);
+                Assert.Equal((float)(e.Index * 10), hp.Current);
             }
         }
         
@@ -196,18 +198,18 @@ namespace Fdp.Tests
         public void Performance_ChunkedVsRegular_10KEntities()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             
             // Create 10K entities
             for (int i = 0; i < 10_000; i++)
             {
                 var e = repo.CreateEntity();
-                repo.AddComponent(e, new Position { X = i, Y = i, Z = i });
-                repo.AddComponent(e, new Velocity { X = 1, Y = 1, Z = 1 });
+                repo.AddComponent(e, new SimTransform { Position = new WorldPoint(i, i, i) });
+                repo.AddComponent(e, new SimVelocity { Linear = new Vector3(1f, 1f, 1f) });
             }
             
-            var query = repo.Query().With<Position>().With<Velocity>().Build();
+            var query = repo.Query().With<SimTransform>().With<SimVelocity>().Build();
             
             // Both should process same number of entities
             int countRegular = 0;
@@ -227,24 +229,24 @@ namespace Fdp.Tests
         public void ChunkedIteration_WithSparseData()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             repo.RegisterComponent<Health>();
             
             // Create sparse entities (only 10% match)
             for (int i = 0; i < 1000; i++)
             {
                 var e = repo.CreateEntity();
-                repo.AddComponent(e, new Position { X = i, Y = i, Z = i });
+                repo.AddComponent(e, new SimTransform { Position = new WorldPoint(i, i, i) });
                 
                 if (i % 10 == 0)
                 {
-                    repo.AddComponent(e, new Health { Value = 100 });
+                    repo.AddComponent(e, new Health { Current = 100 });
                 }
             }
             
             // Query for rare combination
             var query = repo.Query()
-                .With<Position>()
+                .With<SimTransform>()
                 .With<Health>()
                 .Build();
             
@@ -258,18 +260,18 @@ namespace Fdp.Tests
         public void ChunkedIteration_EmptyQuery_NoErrors()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             
             // Create entities that don't match
             for (int i = 0; i < 100; i++)
             {
                 var e = repo.CreateEntity();
-                repo.AddComponent(e, new Position { X = i, Y = i, Z = i });
+                repo.AddComponent(e, new SimTransform { Position = new WorldPoint(i, i, i) });
             }
             
             // Query for component that doesn't exist
-            var query = repo.Query().With<Velocity>().Build();
+            var query = repo.Query().With<SimVelocity>().Build();
             
             int count = 0;
             query.ForEachChunked(e => count++);
@@ -281,34 +283,34 @@ namespace Fdp.Tests
         public void ParallelIteration_ThreadSafety_NoDataRaces()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             // Create entities
             var entities = new Entity[1000];
             for (int i = 0; i < 1000; i++)
             {
                 entities[i] = repo.CreateEntity();
-                repo.AddComponent(entities[i], new Position { X = 0, Y = 0, Z = 0 });
+                repo.AddComponent(entities[i], new SimTransform { Position = new WorldPoint(0f, 0f, 0f) });
             }
             
-            var query = repo.Query().With<Position>().Build();
+            var query = repo.Query().With<SimTransform>().Build();
             
             // Each entity gets unique value
             query.ForEachParallel(e =>
             {
-                ref var pos = ref repo.GetComponentRW<Position>(e);
-                pos.X = e.Index;
-                pos.Y = e.Index * 2;
-                pos.Z = e.Index * 3;
+                ref var pos = ref repo.GetComponentRW<SimTransform>(e);
+                pos.Position.X = e.Index;
+                pos.Position.Y = e.Index * 2;
+                pos.Position.Z = e.Index * 3;
             });
             
             // Verify no corruption
             for (int i = 0; i < 1000; i++)
             {
-                ref var pos = ref repo.GetComponentRW<Position>(entities[i]);
-                Assert.Equal(i, pos.X);
-                Assert.Equal(i * 2, pos.Y);
-                Assert.Equal(i * 3, pos.Z);
+                ref var pos = ref repo.GetComponentRW<SimTransform>(entities[i]);
+                Assert.Equal(i, pos.Position.X);
+                Assert.Equal(i * 2, pos.Position.Y);
+                Assert.Equal(i * 3, pos.Position.Z);
             }
         }
         
@@ -316,13 +318,13 @@ namespace Fdp.Tests
         public void ChunkedIteration_WithDestroyedEntities()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             var entities = new List<Entity>();
             for (int i = 0; i < 100; i++)
             {
                 var e = repo.CreateEntity();
-                repo.AddComponent(e, new Position { X = i, Y = i, Z = i });
+                repo.AddComponent(e, new SimTransform { Position = new WorldPoint(i, i, i) });
                 entities.Add(e);
             }
             
@@ -332,7 +334,7 @@ namespace Fdp.Tests
                 repo.DestroyEntity(entities[i]);
             }
             
-            var query = repo.Query().With<Position>().Build();
+            var query = repo.Query().With<SimTransform>().Build();
             
             int count = 0;
             query.ForEachChunked(e => count++);
@@ -348,9 +350,9 @@ namespace Fdp.Tests
         {
             Fdp.Core.Jobs.FdpWorkerPool.Resize(4);
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            for (int i = 0; i < 20000; i++) { var e = repo.CreateEntity(); repo.AddComponent(e, new Position { X = i }); }
-            var query = repo.Query().With<Position>().Build();
+            repo.RegisterComponent<SimTransform>();
+            for (int i = 0; i < 20000; i++) { var e = repo.CreateEntity(); repo.AddComponent(e, new SimTransform { Position = new WorldPoint(i, 0f, 0f) }); }
+            var query = repo.Query().With<SimTransform>().Build();
 
             var seen = new int[20000];
             long workersBefore = Fdp.Core.Jobs.FdpWorkerPool.Shared.FrameBatchesOnWorkers;

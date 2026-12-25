@@ -12,8 +12,8 @@ namespace Hrot.AI.Behaviors.Brains
     /// <summary>
     /// ⭐⭐ <c>CE-13053</c> (TF-6, TF-7, R-4412…R-4415; 📄 docs/designs/modern-front/DESIGN_Trench_Fighting.md §6, §6a) — a soldier's HAND JAMMER, beside
     /// whatever task he is on: he switches it ON when an identified drone threatens him or a man of his squad (an FPV closing on him inside 150 m whatever
-    /// its line, R-15000; a bomber hovering over him; a recon drone or rotors only heard never), and OFF once nothing has been in the air
-    /// for <see cref="OffAfterSeconds"/> (the research's price: every second on counts toward the other side's direction-finding fix, so he keeps the
+    /// its line, R-15000; a bomber hovering over him; a recon drone or rotors only heard never), and OFF once no threatening drone has been seen
+    /// for <see cref="OffAfterSeconds"/> (⭐ CE-6620: a recon drone overhead does not hold it on) (the research's price: every second on counts toward the other side's direction-finding fix, so he keeps the
     /// burst short).
     /// <para>No state of its own: "on" is the jammer's own emission record (<see cref="Fdp.Toolkit.Motion.JammerEmissions.Transmits"/>), "the last air
     /// contact" his memory's newest air sighting. His jammer is a carried device (a <see cref="DeviceInfo"/> occupant of his kit seats) whose type
@@ -44,8 +44,9 @@ namespace Hrot.AI.Behaviors.Brains
         private static bool Threatens(EntityRepository world, Entity man, Entity drone)
             => AirThreat.AttackingMe(world, man, drone) || AirThreat.FpvClosing(world, man, drone);
 
-        /// <summary>Does an identified drone he remembers threaten him or a live man of his squad (his commander's roster)?</summary>
-        public static unsafe bool UnderAttack(EntityRepository world, Entity man)
+        /// <summary>Does an identified drone he remembers threaten him or a live man of his squad (his commander's roster)? ⭐ CE-6620 — with
+        /// <paramref name="seenWithin"/>: only a drone he has seen within that many seconds counts (the off rule's window).</summary>
+        public static unsafe bool UnderAttack(EntityRepository world, Entity man, float seenWithin = float.PositiveInfinity)
         {
             if (!world.HasComponent<TargetMemory>(man)) return false;
             ref readonly var mem = ref world.GetComponentRO<TargetMemory>(man);
@@ -55,6 +56,7 @@ namespace Hrot.AI.Behaviors.Brains
             for (int i = 0; i < mem.Count; i++)
             {
                 if (TargetMemory.IsAnonymous(in mem, i) || !Fdp.Toolkit.Perception.AirContacts.IsAir(world, in mem, i)) continue;
+                if (!float.IsPositiveInfinity(seenWithin) && !DroneTargets.SeenWithin(world, mem.LastSeenTick[i], seenWithin)) continue;   // ⭐ CE-6620
                 var drone = new Entity((ulong)mem.EntityIds[i]);
                 if (!world.IsAlive(drone) || !Injury.IsInTheFight(world, drone)) continue;
                 if (Threatens(world, man, drone)) return true;
@@ -94,7 +96,10 @@ namespace Hrot.AI.Behaviors.Brains
             if (!on && UnderAttack(world, man)) Fdp.Toolkit.Motion.JammerEmissions.Switch(world, jammer, on: true, now);
             // ⭐ the moment he switched it on counts as an air contact too: a drone that struck or fell leaves his memory at once (📐 front-jammer-burst:
             //   off 1.25 s after on), and "20 s after the last air contact" must not end the burst before 20 s
-            else if (on && !AirWithin(world, man, OffAfterSeconds) && now - OnSince(world, jammer) > OffAfterSeconds)
+            // ⭐⭐ CE-6620 (tutorial M3, R-3130 realism) — OFF once no THREATENING drone has been seen for 20 s: the same question the ON rule asks. ⛔ Before,
+            //   ANY air contact held it on, so a recon drone circling over the trench — never a reason to switch on — kept the jammer emitting for good,
+            //   the long burst the direction-finding price forbids (📐 tut-m3-soldiers-vs-drones: on at 78 s, the FPV down at 82 s, still on at 125 s).
+            else if (on && !UnderAttack(world, man, OffAfterSeconds) && now - OnSince(world, jammer) > OffAfterSeconds)
                 Fdp.Toolkit.Motion.JammerEmissions.Switch(world, jammer, on: false, now);
         }
     }

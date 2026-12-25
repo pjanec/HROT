@@ -303,23 +303,32 @@ public sealed class SelectionInteractionSystem
         {
             if (key.Key != MapKeyboardKey.Delete || key.IsPressed) continue;
             if (ToolOwnsKeys?.Invoke() == true) continue;   // ⭐ B-17 P6 — a tool that takes raw input owns Delete (the shape / route editors delete a POINT with it, never the selected unit or route)
-            if (Fdp.Toolkit.Replay.ReplayState.IsActive(_world)) continue;   // ⭐ DAR F7 — a recording is not edited
-
-            var toDestroy = new List<Entity>();
-            var q = _world.Query().With<SelectionState>().WithLifecycle(EntityLifecycle.All).Build();
-            foreach (var e in q)
-            {
-                if (!_world.IsAlive(e)) continue;
-                var s = _world.GetComponent<SelectionState>(e);
-                if (!s.IsSelected && !s.IsPrimarySelection) continue;
-                toDestroy.Add(e);
-            }
-
-            // ⭐ CE-5017 (TE-9) — deleting several is ONE undo step (a row of obstacles, ten trees), as the menu's Delete over the selection is
-            // ⭐ CE-4976 — a squad with men under it asks first (the answer deletes, and clears the selection, then)
-            if (toDestroy.Count > 0 && Delete(toDestroy))
-                Request(SelectionChangeRequest.ClearAll("Map.DeleteKey"));
+            DeleteSelected("Map.DeleteKey");
         }
+    }
+
+    /// <summary>
+    /// ⭐ The user delete of THE SELECTION — the map's Delete key and ⭐ CE-6592 (found re-measuring CE-6611) <i>Edit ▸ Delete</i> (which works wherever the keyboard is: the ORBAT tree,
+    /// a panel — the map's key needs the map to hold the keyboard): one path, one undo step. A recording is never edited. Returns how many were selected (0 = nothing to delete).
+    /// </summary>
+    public int DeleteSelected(string reason)
+    {
+        if (Fdp.Toolkit.Replay.ReplayState.IsActive(_world)) return 0;   // ⭐ DAR F7 — a recording is not edited
+        var toDestroy = new List<Entity>();
+        var q = _world.Query().With<SelectionState>().WithLifecycle(EntityLifecycle.All).Build();
+        foreach (var e in q)
+        {
+            if (!_world.IsAlive(e)) continue;
+            var s = _world.GetComponent<SelectionState>(e);
+            if (!s.IsSelected && !s.IsPrimarySelection) continue;
+            toDestroy.Add(e);
+        }
+
+        // ⭐ CE-5017 (TE-9) — deleting several is ONE undo step (a row of obstacles, ten trees), as the menu's Delete over the selection is
+        // ⭐ CE-4976 — a squad with men under it asks first (the answer deletes, and clears the selection, then)
+        if (toDestroy.Count > 0 && Delete(toDestroy))
+            Request(SelectionChangeRequest.ClearAll(reason));
+        return toDestroy.Count;
     }
 
     /// <summary>

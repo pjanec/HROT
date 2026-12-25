@@ -673,6 +673,7 @@ namespace Hrot.ScenarioEditor.Map
                 GroundHeight = viewSwitch.Camera3D.GroundHeight,
             };
             canvas.AddLayer(projectiles);
+            canvas.AddLayer(new Hrot.UI.Common.Effects.DisplaySmokeLayer(worldProvider, tkb, () => viewSwitch.Camera3D.Eye));   // ⭐ CE-19002 (docs/designs/air-show/DESIGN_Air_Show.md) — an aerobatic team's coloured smoke
             // ⭐ SD-S6a (DESIGN_Simulated_Devices §3.8a D-161) — laser beams and their spots, as this view's sensor sees them (LaserVisibility decides who sees which band).
             var lasers = new Hrot.UI.Common.Effects.LaserLayer3D(worldProvider, () => viewSwitch.Is3D ? viewSwitch.Camera3D : null);
             canvas.AddLayer(lasers);

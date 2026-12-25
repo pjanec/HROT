@@ -1,0 +1,85 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "coast",
+  "description": "What: the FULL ROUND TRIP. The carrier (CVN-65, type 139) lies STOPPED at (1250, 220). An A-10 (405) is BORN ON HER DECK at its western end with a HomeRunway naming her deck. At 5 s it is ordered 4 km east at 600 m - it must launch off her bow (CE-14012's declared catapult run, CE-14010's deck-relative roll). Once that move COMPLETES it enters Landing BY ITSELF and recovers onto its HomeRunway, which is HER deck - no second order is given. It must find her, claim her deck and put down on one of her DECLARED spots (CE-14013), via a frame-local claim (CE-14024) and a home that tracks her (CE-14025). Judge: it ends ABOARD her (F1) on one of her spots measured IN HER FRAME (F2), model down (F3), and it NEVER touches the water (R1) - neither rolling off her bow nor coming back aboard. This is the scenario that answers the user's question of 2026-12-24 - can an aircraft be born on the deck, take off from it, and return to it - and it is the hardest test of the SAVED HomeRunway, which is authored once at her start and must still name her when the aircraft comes home."
+ },
+ "entities": {
+  "c1303818-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     1250.0,
+     220.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 139
+   },
+   "EntityInfo": {
+    "Name": "Carrier",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 60000,
+    "Max": 60000
+   }
+  },
+  "c1314004-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     1110.0,
+     220.0,
+     19.54
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 405
+   },
+   "EntityInfo": {
+    "Name": "Jet",
+    "ForceId": "Friend"
+   },
+   "SimVelocity": {
+    "Linear": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Health": {
+    "Current": 2000,
+    "Max": 2000
+   },
+   "HomeRunway": {
+    "RunwayA": [
+     1090.0,
+     220.0,
+     19.54
+    ],
+    "RunwayB": [
+     1400.0,
+     220.0,
+     19.54
+    ]
+   }
+  }
+ }
+}

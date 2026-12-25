@@ -21,10 +21,10 @@ public sealed class CrossingLinksTests
     private static TerrainWorld World() => World(30, 600, Road);
 
     /// <summary>A river of half-width <paramref name="half"/> from y −600 (the outer's edge) to <paramref name="top"/>, and one road of straight pieces.</summary>
-    private static TerrainWorld World(int half, int top, Vector2[] line, OverlayBridge[]? bridges = null, string[]? structures = null)
+    private static TerrainWorld World(int half, int top, Vector2[] line, OverlayBridge[]? bridges = null, string[]? structures = null, float level = -0.5f)
     {
         string ring = FormattableString.Invariant($"[[{-half},-600],[{half},-600],[{half},{top}],[{-half},{top}],[{-half},-600]]");
-        var surfaces = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"water\":\"river\",\"level\":-0.5,\"label\":\"river 0\"},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[" + ring + "]}}]}", "river").Surfaces;
+        var surfaces = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"water\":\"river\",\"level\":" + level.ToString(System.Globalization.CultureInfo.InvariantCulture) + ",\"label\":\"river 0\"},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[" + ring + "]}}]}", "river").Surfaces;
         var w = new TerrainWorld { Name = "crossing", Buildings = (structures ?? Array.Empty<string>()).Select(k => new TerrainBuilding { Label = k }).ToArray(), BoundsMin = new Vector2(600f), BoundsMax = new Vector2(610f), Surfaces = surfaces };
         w.AttachOuter(new OuterGround(new TerrainHeightGrid(new Vector2(-600f), 20f, 61, 61, new float[61 * 61])));
         var roads = new RoadNetworkBuilder();
@@ -188,9 +188,11 @@ public sealed class CrossingLinksTests
 
         var nav = Bake(w);
         var from = new Vector3(-150f, 0f, 0f); var to = new Vector3(150f, 0f, 0f);
-        foreach (uint mask in new[] { (uint)NavLayerMask.Infantry, (uint)NavLayerMask.Vehicle, (uint)NavLayerMask.Infantry | NavLayerSelection.WaterModifier,
+        foreach (uint mask in new[] { (uint)NavLayerMask.Infantry, (uint)NavLayerMask.Vehicle, (uint)NavLayerMask.Vehicle | NavLayerSelection.WaterModifier,
                                       (uint)NavLayerMask.Infantry | NavLayerSelection.JumpModifier | NavLayerSelection.LadderModifier, (uint)NavLayerMask.Vehicle | NavLayerSelection.TrackedModifier })
             Assert.False(nav.PathExists(from, to, mask), $"no way through the ford ({mask})");
+        // ⭐ CE-3861 (backend) — a PERSON who may swim takes the ford, as he takes the fine mesh's water there (CE3861_*)
+        Assert.True(nav.PathExists(from, to, (uint)NavLayerMask.Infantry | NavLayerSelection.WaterModifier));
 
         Assert.True(nav.Outer!.TryGetNavMesh(NavLayerMask.Vehicle, out var mesh));
         var filter = new DoorAwareQueryFilter(new System.Collections.Generic.Dictionary<long, int>(), null, canOpenDoors: false);
@@ -206,10 +208,92 @@ public sealed class CrossingLinksTests
                 fords++;
                 long at = mesh.GetPolyRefBase(tile) | (long)p;
                 Assert.Equal(NavPolyFlags.Ford, poly.flags);
-                foreach (var f in new[] { filter, filter.WithWater(), filter.WithJump(), filter.WithClimb(), filter.WithFording(1) }) Assert.False(f.PassFilter(at, tile, poly));
-                Assert.True(filter.WithFords().PassFilter(at, tile, poly));
+                foreach (var f in new[] { filter, filter.WithWater(), filter.WithJump(), filter.WithClimb(), filter.WithFording(1), filter.WithFords() }) Assert.False(f.PassFilter(at, tile, poly));
+                // ⭐ CE-3853 (backend, R-3134) — the ford opens to a filter that fords AND has the band its depth needs (here ≤ 0.3 m: band 1); WithFords alone carries no band
+                Assert.True(filter.WithFording(1).WithFords().PassFilter(at, tile, poly));
             }
         }
         Assert.Equal(1, fords);
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-3853</c> (backend, R-3134, VW-13) — AN OUTER FORD LINK IS GATED BY ITS DEPTH: the same road through the river at level 1.0 m (the road on the 0 m ground) bakes a Ford link
+    /// whose area is the 1.0 m band (RoadWater.DeepestAlong); a car (0.3 m) is refused it, ordered or not; a tank (1.2 m) takes it WITHOUT an order, as a road ford; a 0.76 m HMMWV is refused.
+    /// 🔴 Red-proofs: the link's area left at 63 ⇒ the car is let through; the composed filter not opening Ford links ⇒ the tank is refused.
+    /// </summary>
+    [Fact]
+    public void CE3853_AnOuterFordLink_IsGatedByItsDepth_TheTankTakesIt_TheCarDoesNot()
+    {
+        var w = World(30, 600, Road, Array.Empty<OverlayBridge>(), level: 1.0f);
+        var crossing = Assert.Single(CrossingLinks.For(w, w.Outer!.Roads!, w.Outer.Bridges));
+        Assert.Equal(NavPolyFlags.Ford, crossing.Link.Flag);
+        Assert.Equal(WaterCrossing.Ford1Area + 3, crossing.Link.Area);   // ≤ 1.0 m
+        var nav = Bake(w);
+        var from = new Vector3(-150f, 0f, 0f); var to = new Vector3(150f, 0f, 0f);
+        uint Vehicle(float depth, bool ordered) => (uint)NavLayerMask.Vehicle | NavLayerSelection.BandBits(WaterCrossing.BandOf(depth, false)) | (ordered ? NavLayerSelection.WaterModifier : 0u);
+        Assert.False(nav.PathExists(from, to, Vehicle(0.3f, false)), "a car is refused the 1 m ford");
+        Assert.False(nav.PathExists(from, to, Vehicle(0.3f, true)), "ordered too");
+        Assert.False(nav.PathExists(from, to, Vehicle(0.76f, false)), "a HMMWV is refused");
+        Assert.True(nav.PathExists(from, to, Vehicle(1.2f, false)), "a tank takes it without an order (a road ford)");
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-3861</c> — A MAN AT AN OUTER FORD LINK IS ANSWERED AS AT THE FINE MESH'S WATER (Swimmers R3): the 0.6 m ford and the 1.6 m one are closed to an unordered man and open to a
+    /// move that MAY SWIM; the SAME river on a DENSE terrain's fine mesh (BandWater) answers the same at both depths. A vehicle with no water band stays refused, ordered or not.
+    /// 🔴 Red-proofs: the man's branch of the Ford gate left closed (<c>_fordBand != 0 &amp;&amp; …</c>) ⇒ he has no way; the gate not asking <c>_water</c> ⇒ he wades unordered.
+    /// </summary>
+    [Theory]
+    [InlineData(0.6f)]
+    [InlineData(1.6f)]
+    public void CE3861_AManTakesAnOuterFordLink_AsHeWouldTheFineWater(float depth)
+    {
+        var w = World(30, 600, Road, Array.Empty<OverlayBridge>(), level: depth);
+        Assert.Equal(NavPolyFlags.Ford, Assert.Single(CrossingLinks.For(w, w.Outer!.Roads!, w.Outer.Bridges)).Link.Flag);
+        var outer = Bake(w);
+        var fine = new RecastNavmeshFactory
+        {
+            TileCache = null, Layers = NavLayerMask.Infantry, NavalDraughtM = 0f, ShipDraughtM = 0f, BandWater = true,
+        }.Build(FineRiver(depth));
+        uint man = (uint)NavLayerMask.Infantry | NavLayerSelection.LadderModifier, ordered = man | NavLayerSelection.WaterModifier;
+        var from = new Vector3(-150f, 0f, 0f); var to = new Vector3(150f, 0f, 0f);
+        foreach (var (mask, expected) in new[] { (man, false), (ordered, true) })
+        {
+            Assert.Equal(expected, fine.PathExists(new Vector3(-40f, 0f, 0f), new Vector3(40f, 0f, 0f), mask));
+            Assert.Equal(expected, outer.PathExists(from, to, mask));
+        }
+        Assert.False(outer.PathExists(from, to, (uint)NavLayerMask.Vehicle | NavLayerSelection.WaterModifier), "no water band, no ford");
+    }
+
+    /// <summary>A 120 m square with a river across the whole of it, its bed carved <paramref name="depth"/> m below ground at 0 (sloping banks) — the fine mesh's answer (CE-3861).</summary>
+    private static TerrainWorld FineRiver(float depth)
+    {
+        const int n = 121; var o = new Vector2(-60f);
+        var z = new float[n * n];
+        for (int r = 0; r < n; r++)
+            for (int c = 0; c < n; c++)
+            {
+                float ax = MathF.Abs(o.X + c);
+                if (ax < 30f) z[r * n + c] = ax <= 22f ? -depth : -depth * (30f - ax) / 8f;
+            }
+        var surfaces = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"water\":\"river\",\"level\":0,\"label\":\"river 0\"},"
+            + "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[-30,-60],[30,-60],[30,60],[-30,60],[-30,-60]]]}}]}", "river").Surfaces;
+        return new TerrainWorld { Name = "fine-river", BoundsMin = o, BoundsMax = o + new Vector2(n - 1), Height = new TerrainHeightGrid(o, 1f, n, n, z), Surfaces = surfaces };
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-3853</c> — THE OUTER AND THE FINE MESH AGREE: a Ford link's gate (its area, <c>OpensRoadFordArea</c>) answers as the fine road graph's (<c>OpensRoadFord</c> on the same depth) for
+    /// every depth 0…1.6 m and every band, ordered or not. 🔴 Red-proof: the area rounded to the band BELOW the depth ⇒ a 0.4 m ford opens to a 0.3 m car on the outer only.
+    /// </summary>
+    [Fact]
+    public void CE3853_TheOuterFordGate_AgreesWithTheFineRoadFord_AtEveryDepth()
+    {
+        for (float d = 0f; d <= 1.6f; d += 0.05f)
+        {
+            int area = WaterCrossing.AreaOf(d, brook: false);
+            for (int band = 0; band <= WaterCrossing.Floats; band++)
+                foreach (bool ordered in new[] { false, true })
+                    Assert.True(WaterCrossing.OpensRoadFord(d, band, ordered) == WaterCrossing.OpensRoadFordArea(area, band, ordered) || area == WaterCrossing.DeepWaterArea,
+                                FormattableString.Invariant($"depth {d:0.00} band {band} ordered {ordered}"));
+        }
     }
 }

@@ -1,0 +1,13 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_M2_Drone_Kill_Chain.md — the answer key of tutorial M2 (CE-13172), built in the UI only (takes 2.1–2.8) on front-line. ⭐⭐ THE LESSON THE RUN TAUGHT: with the scenario's fibre share at 0 every drone is RADIO-guided, so the post's OWN recon drone flies into the Red jammer's 400 m bubble, loses its link and comes down — measured, it stops 389 m from the jammer and its behaviour goes dead. That is the radio-vs-jammer half of the kill chain, seen from the losing side. ⚠ The strike drones are created AT RUN TIME from the post's stock, and a check may only name a unit the SCENARIO HAS — so no row names them. ⭐ Rows are REALISM-first (R-3130). Golden off until a measured run shows it repeats.",
+  "runFor": 300,
+  "golden": false,
+  "expect": [
+    { "name": "K1 the recon drone leaves its parking spot — it does not sit beside the post", "never": { "on": "near", "who": "Recon drone 1", "point": [2650, 2300], "within": 25 }, "after": 60 },
+    { "name": "K2 it flies toward the area it was given", "on": "near", "who": "Recon drone 1", "point": [2722, 2350], "within": 60 },
+    { "name": "K3 JAMMED: a radio-guided drone never reaches the mortar — it comes down short", "never": { "on": "near", "who": "Recon drone 1", "point": [3100, 2600], "within": 200 } },
+    { "name": "K4 and it comes down OUTSIDE the jammer, not on top of it", "never": { "on": "near", "who": "Recon drone 1", "point": [3050, 2560], "within": 300 } },
+    { "name": "R1 it does not keep hovering once its link is gone — it is on the ground by the end", "on": "field", "who": "Recon drone 1", "path": "SimTransform.Position.2", "op": "<", "value": 160, "after": 120 }
+  ],
+  "sampleEvery": 0.1
+}

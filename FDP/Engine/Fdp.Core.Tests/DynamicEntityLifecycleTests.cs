@@ -1,8 +1,10 @@
 using System;
+using Fdp.Toolkit.Combat.Components;
 using System.IO;
 using System.Collections.Generic;
 using Xunit;
 using Fdp.Core;
+using Fdp.Toolkit.Perception.Components;
 using Fdp.Core.FlightRecorder;
 using MessagePack;
 
@@ -27,26 +29,19 @@ namespace Fdp.Tests
             try { File.Delete(_testFilePath); } catch {}
         }
 
-        [ComponentId(207)]
-        public struct Health { public int Value; }
-        
-        [MessagePackObject]
-        [ComponentId(208)]
-        public record UnitData
-        {
-            [Key(0)]
-            public string UnitType { get; set; } = string.Empty;
-            
-            [Key(1)]
-            public int Level { get; set; }
-        }
+        // ⭐ CE-16024 — the PRODUCTION Fdp.Toolkit.Combat.Health, not a fixture that SHADOWED its name.
+        // ⭐ CE-16024 — the PRODUCTION managed record SensorConfigPayload (Kind / Json, both init-only
+        //   strings) replaces the fixture that used to stand here. Its DataPolicy is NoPreview|NoScenario,
+        //   so it IS recorded and replayed — which is what these seek/playback tests need. ⚠ The old
+        //   `UnitType` became `Kind`; the old `Level` int was never asserted and is carried in `Json`.
+        //   ⭐ Precedent in this very file: it already reads the production Fdp.Toolkit.Combat Health.
 
         [Fact]
         public void DynamicEntities_CreateAndDestroy_TrackedCorrectly()
         {
             // Simulate a wave-based game: spawn enemies, kill them, spawn more
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Health>();
+            repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
             
             var spawnedEntities = new List<(int frame, Entity entity, int health)>();
             var destroyedEntities = new List<(int frame, Entity entity)>();
@@ -63,7 +58,7 @@ namespace Fdp.Tests
                 {
                     repo.Tick();
                     var enemy = repo.CreateEntity();
-                    repo.AddComponent(enemy, new Health { Value = frame * 10 });
+                    repo.AddComponent(enemy, new Fdp.Toolkit.Combat.Components.Health { Current = frame * 10 });
                     spawnedEntities.Add((frame, enemy, frame * 10));
                     
                     recorder.CaptureFrame(repo, prevTick, DateTime.UtcNow.Ticks, blocking: true);
@@ -85,7 +80,7 @@ namespace Fdp.Tests
                 {
                     repo.Tick();
                     var enemy = repo.CreateEntity();
-                    repo.AddComponent(enemy, new Health { Value = frame * 20 });
+                    repo.AddComponent(enemy, new Fdp.Toolkit.Combat.Components.Health { Current = frame * 20 });
                     spawnedEntities.Add((frame, enemy, frame * 20));
                     
                     recorder.CaptureFrame(repo, prevTick, DateTime.UtcNow.Ticks, blocking: true);
@@ -95,7 +90,7 @@ namespace Fdp.Tests
             
             // Playback: Verify entity lifecycle
             using var targetRepo = new EntityRepository();
-            targetRepo.RegisterComponent<Health>();
+            targetRepo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
             
             using var reader = new RecordingReader(_testFilePath);
             
@@ -131,7 +126,7 @@ namespace Fdp.Tests
         {
             // Test that entity generations are correctly tracked when slots are reused
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             
             Entity firstEntity, secondEntity;
             
@@ -144,7 +139,7 @@ namespace Fdp.Tests
                 // Frame 1: Create entity at slot 0
                 repo.Tick();
                 firstEntity = repo.CreateEntity();
-                repo.AddComponent(firstEntity, new IntComponent { Value = 100 });
+                repo.AddComponent(firstEntity, new WeaponState { Ammo = 100 });
                 recorder.CaptureFrame(repo, prevTick, DateTime.UtcNow.Ticks, blocking: true);
                 prevTick = repo.GlobalVersion;
                 
@@ -157,7 +152,7 @@ namespace Fdp.Tests
                 // Frame 3: Create new entity (should reuse slot 0 with higher generation)
                 repo.Tick();
                 secondEntity = repo.CreateEntity();
-                repo.AddComponent(secondEntity, new IntComponent { Value = 200 });
+                repo.AddComponent(secondEntity, new WeaponState { Ammo = 200 });
                 recorder.CaptureFrame(repo, prevTick, DateTime.UtcNow.Ticks, blocking: true);
             }
             
@@ -168,7 +163,7 @@ namespace Fdp.Tests
             
             // Playback
             using var targetRepo = new EntityRepository();
-            targetRepo.RegisterComponent<IntComponent>();
+            targetRepo.RegisterComponent<WeaponState>();
             
             using var reader = new RecordingReader(_testFilePath);
             
@@ -178,7 +173,7 @@ namespace Fdp.Tests
             // Frame 1: First entity exists
             reader.ReadNextFrame(targetRepo);
             Assert.True(targetRepo.IsAlive(firstEntity));
-            Assert.Equal(100, targetRepo.GetComponentRO<IntComponent>(firstEntity).Value);
+            Assert.Equal(100, targetRepo.GetComponentRO<WeaponState>(firstEntity).Ammo);
             
             // Frame 2: First entity destroyed
             reader.ReadNextFrame(targetRepo);
@@ -188,7 +183,7 @@ namespace Fdp.Tests
             reader.ReadNextFrame(targetRepo);
             Assert.False(targetRepo.IsAlive(firstEntity)); // Old gen should still be dead
             Assert.True(targetRepo.IsAlive(secondEntity)); // New gen should be alive
-            Assert.Equal(200, targetRepo.GetComponentRO<IntComponent>(secondEntity).Value);
+            Assert.Equal(200, targetRepo.GetComponentRO<WeaponState>(secondEntity).Ammo);
         }
 
         [Fact]
@@ -196,8 +191,8 @@ namespace Fdp.Tests
         {
             // Realistic scenario: Spawn 3 waves, destroy some, with keyframes
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Health>();
-            repo.RegisterComponent<UnitData>();
+            repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+            repo.RegisterComponent<SensorConfigPayload>();
             
             var wave1 = new List<Entity>();
             var wave2 = new List<Entity>();
@@ -215,8 +210,8 @@ namespace Fdp.Tests
                 {
                     repo.Tick();
                     var unit = repo.CreateEntity();
-                    repo.AddComponent(unit, new Health { Value = 100 });
-                    repo.AddManagedComponent(unit, new UnitData { UnitType = "Infantry", Level = 1 });
+                    repo.AddComponent(unit, new Fdp.Toolkit.Combat.Components.Health { Current = 100 });
+                    repo.AddManagedComponent(unit, new SensorConfigPayload { Kind = "Infantry", Json = "1" });
                     wave1.Add(unit);
                     
                     if (i % 5 == 0) // Keyframes at 5, 10
@@ -247,8 +242,8 @@ namespace Fdp.Tests
                 {
                     repo.Tick();
                     var unit = repo.CreateEntity();
-                    repo.AddComponent(unit, new Health { Value = 80 });
-                    repo.AddManagedComponent(unit, new UnitData { UnitType = "Cavalry", Level = 2 });
+                    repo.AddComponent(unit, new Fdp.Toolkit.Combat.Components.Health { Current = 80 });
+                    repo.AddManagedComponent(unit, new SensorConfigPayload { Kind = "Cavalry", Json = "2" });
                     wave2.Add(unit);
                     
                     if (i % 5 == 0)
@@ -265,8 +260,8 @@ namespace Fdp.Tests
                     // Damage wave 2 units
                     if (i - 26 < wave2.Count)
                     {
-                        ref var health = ref repo.GetComponentRW<Health>(wave2[i - 26]);
-                        health.Value = 50;
+                        ref var health = ref repo.GetComponentRW<Fdp.Toolkit.Combat.Components.Health>(wave2[i - 26]);
+                        health.Current = 50;
                     }
                     
                     if (i % 5 == 0)
@@ -280,8 +275,8 @@ namespace Fdp.Tests
             // Playback with seeking
             using var controller = new PlaybackController(_testFilePath);
             using var targetRepo = new EntityRepository();
-            targetRepo.RegisterComponent<Health>();
-            targetRepo.RegisterComponent<UnitData>();
+            targetRepo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+            targetRepo.RegisterComponent<SensorConfigPayload>();
             
             // Seek to frame 10: Should have 10 wave 1 units
             controller.SeekToFrame(targetRepo, 10);
@@ -304,8 +299,8 @@ namespace Fdp.Tests
             {
                 if (targetRepo.IsAlive(wave2[i]))
                 {
-                    var health = targetRepo.GetComponentRO<Health>(wave2[i]);
-                    Assert.Equal(50, health.Value);
+                    var health = targetRepo.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(wave2[i]);
+                    Assert.Equal(50f, health.Current);
                 }
             }
         }
@@ -315,7 +310,7 @@ namespace Fdp.Tests
         {
             // Stress test: Create and destroy many entities rapidly
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             
             const int frames = 50;
             const int entitiesPerFrame = 10;
@@ -336,7 +331,7 @@ namespace Fdp.Tests
                     for (int i = 0; i < entitiesPerFrame; i++)
                     {
                         var e = repo.CreateEntity();
-                        repo.AddComponent(e, new IntComponent { Value = frame * 100 + i });
+                        repo.AddComponent(e, new WeaponState { Ammo = frame * 100 + i });
                         activeEntities.Add(e);
                     }
                     
@@ -360,7 +355,7 @@ namespace Fdp.Tests
             
             // Playback: Verify we can play through without errors
             using var targetRepo = new EntityRepository();
-            targetRepo.RegisterComponent<IntComponent>();
+            targetRepo.RegisterComponent<WeaponState>();
             
             using var controller = new PlaybackController(_testFilePath);
             
@@ -383,7 +378,7 @@ namespace Fdp.Tests
         {
             // Create, destroy, recreate the same slot multiple times
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             
             var generations = new List<Entity>();
             
@@ -399,7 +394,7 @@ namespace Fdp.Tests
                     // Create
                     repo.Tick();
                     var entity = repo.CreateEntity();
-                    repo.AddComponent(entity, new IntComponent { Value = cycle * 100 });
+                    repo.AddComponent(entity, new WeaponState { Ammo = cycle * 100 });
                     generations.Add(entity);
                     recorder.CaptureFrame(repo, prevTick, DateTime.UtcNow.Ticks, blocking: true);
                     prevTick = repo.GlobalVersion;
@@ -425,7 +420,7 @@ namespace Fdp.Tests
             
             // Playback
             using var targetRepo = new EntityRepository();
-            targetRepo.RegisterComponent<IntComponent>();
+            targetRepo.RegisterComponent<WeaponState>();
             
             using var reader = new RecordingReader(_testFilePath);
             reader.ReadNextFrame(targetRepo); // Frame 0: empty
@@ -436,7 +431,7 @@ namespace Fdp.Tests
                 reader.ReadNextFrame(targetRepo);
                 Assert.Equal(1, targetRepo.EntityCount);
                 Assert.True(targetRepo.IsAlive(generations[cycle]));
-                Assert.Equal(cycle * 100, targetRepo.GetComponentRO<IntComponent>(generations[cycle]).Value);
+                Assert.Equal(cycle * 100, targetRepo.GetComponentRO<WeaponState>(generations[cycle]).Ammo);
                 
                 // Destroy frame
                 reader.ReadNextFrame(targetRepo);
@@ -450,8 +445,8 @@ namespace Fdp.Tests
         {
             // Realistic scenario: Spawn entire armies, destroy entire armies
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Health>();
-            repo.RegisterComponent<UnitData>();
+            repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+            repo.RegisterComponent<SensorConfigPayload>();
             
             using (var recorder = new AsyncRecorder(_testFilePath))
             {
@@ -465,8 +460,8 @@ namespace Fdp.Tests
                 for (int i = 0; i < 100; i++)
                 {
                     var unit = repo.CreateEntity();
-                    repo.AddComponent(unit, new Health { Value = 100 });
-                    repo.AddManagedComponent(unit, new UnitData { UnitType = "Soldier", Level = i % 10 });
+                    repo.AddComponent(unit, new Fdp.Toolkit.Combat.Components.Health { Current = 100 });
+                    repo.AddManagedComponent(unit, new SensorConfigPayload { Kind = "Soldier", Json = (i % 10).ToString(System.Globalization.CultureInfo.InvariantCulture) });
                     army.Add(unit);
                 }
                 recorder.CaptureFrame(repo, prevTick, DateTime.UtcNow.Ticks, blocking: true);
@@ -486,16 +481,16 @@ namespace Fdp.Tests
                 for (int i = 0; i < 75; i++)
                 {
                     var unit = repo.CreateEntity();
-                    repo.AddComponent(unit, new Health { Value = 120 });
-                    repo.AddManagedComponent(unit, new UnitData { UnitType = "Elite", Level = 5 });
+                    repo.AddComponent(unit, new Fdp.Toolkit.Combat.Components.Health { Current = 120 });
+                    repo.AddManagedComponent(unit, new SensorConfigPayload { Kind = "Elite", Json = "5" });
                 }
                 recorder.CaptureFrame(repo, prevTick, DateTime.UtcNow.Ticks, blocking: true);
             }
             
             // Playback
             using var targetRepo = new EntityRepository();
-            targetRepo.RegisterComponent<Health>();
-            targetRepo.RegisterComponent<UnitData>();
+            targetRepo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+            targetRepo.RegisterComponent<SensorConfigPayload>();
             
             using var reader = new RecordingReader(_testFilePath);
             
@@ -523,11 +518,11 @@ namespace Fdp.Tests
             {
                 if (repo.IsAlive(entity))
                 {
-                    var unitData = repo.GetComponentRO<UnitData>(entity);
-                    Assert.Equal(expectedType, unitData.UnitType);
+                    var unitData = repo.GetComponentRO<SensorConfigPayload>(entity);
+                    Assert.Equal(expectedType, unitData.Kind);
                     
-                    var health = repo.GetComponentRO<Health>(entity);
-                    Assert.Equal(expectedHealth, health.Value);
+                    var health = repo.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(entity);
+                    Assert.Equal(expectedHealth, health.Current);
                 }
             }
         }

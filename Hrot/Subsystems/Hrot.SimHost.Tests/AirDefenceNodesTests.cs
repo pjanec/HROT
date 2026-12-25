@@ -572,8 +572,23 @@ namespace Hrot.SimHost.Tests
             UseJammer.Step(_w, man, 31.0);
             Assert.False(On(man), "20 s after the last air contact: off");
 
+            // ⭐ CE-6620 (tutorial M3) — a RECON drone still circling over him, seen every moment, does not hold the jammer on: on for an FPV, the FPV
+            //   gone, 21 s later off although the recon drone is in sight. 🔴 Red-proof (compiles): the off rule back on AirWithin ⇒ still on ⇒ red.
+            var reconUp = Drone(TkbEntityTypes.Drone_Recon, new Vector3(20, 0, 80), Vector3.Zero);
+            var fpv2 = Drone(TkbEntityTypes.Drone_Fpv, new Vector3(0, 100, 30), new Vector3(0, -19, -5.7f));
+            _w.SetComponent(man, new TargetMemory());
+            Remember(man, fpv2, new Vector3(0, 100, 30), Tick());
+            Remember(man, reconUp, new Vector3(20, 0, 80), Tick());
+            UseJammer.Step(_w, man, 31.0);
+            Assert.True(On(man), "the FPV dives: on again");
+            _w.DestroyEntity(fpv2);
+            At(52.0);
+            Remember(man, reconUp, new Vector3(20, 0, 80), Tick());   // the recon drone seen just now
+            UseJammer.Step(_w, man, 52.0);
+            Assert.False(On(man), "the FPV gone 21 s, only the recon drone overhead: off");
+
             // ⭐ his squad: the FPV dives at the man beside him, 40 m off — he jams for him
-            At(40.0);
+            At(60.0);
             var leader = _w.CreateEntity();
             var other = Carrying(new Vector3(40, 0, 0));
             var mate = Place(TkbEntityTypes.Infantry_Rifleman, new Vector3(-40, 0, 0));
@@ -584,7 +599,7 @@ namespace Hrot.SimHost.Tests
             _w.AddComponent(mate, new Fdp.Core.CommandHierarchy.UnitSubordinate { Commander = leader });
             var atMate = Drone(TkbEntityTypes.Drone_Fpv, new Vector3(-40, 100, 30), new Vector3(0, -19, -5.7f));
             Remember(other, atMate, new Vector3(-40, 100, 30), Tick());
-            UseJammer.Step(_w, other, 40.0);
+            UseJammer.Step(_w, other, 60.0);
             Assert.True(On(other), "an FPV diving at his squad mate: on");
         }
 

@@ -1,0 +1,84 @@
+{
+ "$doc": "ui's tut-19 walk, COPIED (their answer key is untouched) and run LONG, as they invited: 'lengthen runFor to watch the full recovery' (NOTE_Ui_To_Aero_The_Plan_Authored_Version_Exists). The helicopter's return is a PLAN step authored in the Orders tab, so its BRAIN runs ReturnToBase - unlike aero's API-ordered nv-carrier-heli-returns-after-she-moved, where no behaviour runs at all. These are TWO different defects and this one is ui's. R-3130.",
+ "runFor": 420,
+ "expect": [
+  {
+   "name": "PROBE it HAS a running behaviour at the end (ui saw doing:ReturnToBase for 100 s+)",
+   "on": "field",
+   "who": "Helo",
+   "path": "BehaviorState.ActiveBehaviorHash",
+   "op": "!=",
+   "value": 0,
+   "atEnd": true
+  },
+  {
+   "name": "(F1) it is back ABOARD her at the end",
+   "on": "aboard",
+   "who": "Helo",
+   "of": "Carrier",
+   "atEnd": true
+  },
+  {
+   "name": "(F2) its model has put it down",
+   "on": "field",
+   "who": "Helo",
+   "path": "FlightState.Airborne",
+   "op": "==",
+   "value": 0,
+   "atEnd": true
+  },
+  {
+   "name": "(R1) it is never below her deck",
+   "on": "field",
+   "who": "Helo",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 1.0,
+   "never": false
+  },
+  {
+   "name": "DX1 does it HOLD a runway claim at all? (CoverClaim.RunwaySince > 0)",
+   "on": "field",
+   "who": "Helo",
+   "path": "CoverClaim.RunwaySince",
+   "op": ">",
+   "value": 0,
+   "atEnd": true
+  },
+  {
+   "name": "DX2 is the claimed runway at her CURRENT y (she sails north past 400), not her start 220?",
+   "on": "field",
+   "who": "Helo",
+   "path": "CoverClaim.RunwayA.1",
+   "op": ">",
+   "value": 400.0,
+   "atEnd": true
+  },
+  {
+   "name": "DX3 where SHE is at the end (y > 400 = she really sailed north)",
+   "on": "field",
+   "who": "Carrier",
+   "path": "SimTransform.Position.1",
+   "op": ">",
+   "value": 400.0,
+   "atEnd": true
+  },
+  {
+   "name": "DX4 where the HELO is at the end (y > 400 = it followed her north)",
+   "on": "field",
+   "who": "Helo",
+   "path": "SimTransform.Position.1",
+   "op": ">",
+   "value": 400.0,
+   "atEnd": true
+  },
+  {
+   "name": "DX5 does it EVER hold a runway claim, at any moment? (not just atEnd)",
+   "on": "field",
+   "who": "Helo",
+   "path": "CoverClaim.RunwaySince",
+   "op": ">",
+   "value": 0
+  }
+ ]
+}

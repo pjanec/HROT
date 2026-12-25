@@ -22,7 +22,14 @@ namespace Fdp.Toolkit.Navigation
 
     /// <summary>One waypoint of a route as the motion side reads it — the engine-neutral view of the route entity's waypoint.</summary>
     public readonly record struct NavRouteWaypoint(Vector3 Position, float TargetSpeed, RouteWaypointKind Kind, float HeightAgl,
-                                                   RouteHold Hold, float HoldSeconds, int HoldUnit);
+                                                   RouteHold Hold, float HoldSeconds, int HoldUnit)
+    {
+        public RouteFigure Figure { get; init; }
+        public float FigureSizeM { get; init; }
+        public float FigureAngleDeg { get; init; }
+        public RouteSmoke Smoke { get; init; }
+        public uint SmokeRgba { get; init; }
+    }
 
     /// <summary>
     /// ⭐⭐ <c>CE-2171</c> / Air Ops B1 (§5) — the route ENTITY, as the motion side resolves it from the network id the intent carries

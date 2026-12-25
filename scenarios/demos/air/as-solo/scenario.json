@@ -1,0 +1,195 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "airfield",
+    "description": "What: ONE MB-339 of the display team flies a programme along a drawn route whose waypoints name the figures and the smoke: a loop over the crowd (white), an aileron roll (red), a half Cuban eight (green), a pass on edge, a half loop with a roll out on top (red), a pass upside down, a split-S down (white) and a barrel roll (green). Judge: every figure is where the route puts it and looks like itself - nose along its flight, wings turning smoothly, slower at the top than at the bottom; the smoke changes colour at the waypoints and is off between; never under 100 m, never lost."
+  },
+  "entities": {
+    "a5000501-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          -4600,
+          1100,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 419
+      },
+      "EntityInfo": {
+        "Name": "Solo",
+        "ForceId": "Neutral"
+      },
+      "SimVelocity": {
+        "Linear": [
+          165,
+          0,
+          0
+        ]
+      },
+      "Health": {
+        "Current": 250,
+        "Max": 250
+      },
+      "DisplaySmoke": {
+        "On": 0,
+        "Rgba": 0,
+        "OwnRgba": 4294967295,
+        "Since": 0
+      },
+      "Behavior": {
+        "Name": "FollowRoute",
+        "Params": {
+          "routeEntityId": "a5000501-0000-4000-8000-000000000002",
+          "Speed": 165
+        },
+        "Origin": "Superior"
+      }
+    },
+    "a5000501-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          -1600,
+          1100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Solo programme",
+        "ForceId": "Neutral"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": -1600,
+            "Y": 1100,
+            "Z": 500,
+            "TargetSpeed": 165
+          },
+          {
+            "X": 3400,
+            "Y": 1100,
+            "Z": 500,
+            "TargetSpeed": 165,
+            "Figure": "Loop",
+            "FigureSizeM": 1000,
+            "Smoke": "On",
+            "SmokeColor": "#FFFFFF"
+          },
+          {
+            "X": 5000,
+            "Y": 1100,
+            "Z": 500,
+            "TargetSpeed": 165,
+            "Figure": "AileronRoll",
+            "Smoke": "On",
+            "SmokeColor": "#D0202A"
+          },
+          {
+            "X": 7500,
+            "Y": 1100,
+            "Z": 500,
+            "TargetSpeed": 165,
+            "Figure": "HalfCuban",
+            "FigureSizeM": 1000,
+            "Smoke": "On",
+            "SmokeColor": "#009246"
+          },
+          {
+            "X": 5000,
+            "Y": 1100,
+            "Z": 500,
+            "TargetSpeed": 165,
+            "Smoke": "Off"
+          },
+          {
+            "X": 3700,
+            "Y": 1100,
+            "Z": 500,
+            "TargetSpeed": 165,
+            "Figure": "KnifeEdge",
+            "FigureSizeM": 600
+          },
+          {
+            "X": 0,
+            "Y": 1100,
+            "Z": 500,
+            "TargetSpeed": 165,
+            "Figure": "Immelmann",
+            "FigureSizeM": 1000,
+            "Smoke": "On",
+            "SmokeColor": "#D0202A"
+          },
+          {
+            "X": 1500,
+            "Y": 1100,
+            "Z": 1650,
+            "TargetSpeed": 115,
+            "Smoke": "Off"
+          },
+          {
+            "X": 3000,
+            "Y": 1100,
+            "Z": 1900,
+            "TargetSpeed": 115,
+            "Figure": "Inverted",
+            "FigureSizeM": 600
+          },
+          {
+            "X": 5600,
+            "Y": 1100,
+            "Z": 1900,
+            "TargetSpeed": 115,
+            "Figure": "SplitS",
+            "FigureSizeM": 1300,
+            "Smoke": "On",
+            "SmokeColor": "#FFFFFF"
+          },
+          {
+            "X": 3800,
+            "Y": 1100,
+            "Z": 600,
+            "TargetSpeed": 165,
+            "Figure": "BarrelRoll",
+            "Smoke": "On",
+            "SmokeColor": "#009246"
+          },
+          {
+            "X": 0,
+            "Y": 1100,
+            "Z": 500,
+            "TargetSpeed": 165,
+            "Smoke": "Off"
+          },
+          {
+            "X": -2000,
+            "Y": 1100,
+            "Z": 500,
+            "TargetSpeed": 165
+          }
+        ],
+        "IsLoop": false
+      }
+    }
+  }
+}

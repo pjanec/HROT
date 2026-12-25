@@ -1,0 +1,1254 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "airfield",
+    "description": "What: FIVE MB-339s fly a whole display under one commander whose mission plan is the programme: a loop in a V; two aircraft crossing on edge in front of the crowd, green against red, while the others pass high above; a heart drawn by two; a barrel roll in a diamond; and the bomb burst - straight up together, then away in five directions. Judge: figures look like their names from the crowd (x 3400, y 1100, south of the line); the pair crosses in front of the crowd, not beside it; the two halves of the heart meet at the tip and at the notch; the burst opens evenly; between items everybody flies round to the next start in time, without jumps or near misses."
+  },
+  "entities": {
+    "a5000503-0000-4000-8000-000000000021": {
+      "SimTransform": {
+        "Position": [
+          -1000,
+          1100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Loop in a V",
+        "ForceId": "Neutral"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": -1000,
+            "Y": 1100,
+            "Z": 500,
+            "TargetSpeed": 165
+          },
+          {
+            "X": 1800,
+            "Y": 1100,
+            "Z": 500,
+            "TargetSpeed": 165,
+            "Smoke": "On"
+          },
+          {
+            "X": 3400,
+            "Y": 1100,
+            "Z": 500,
+            "TargetSpeed": 165,
+            "Figure": "Loop",
+            "FigureSizeM": 1000
+          },
+          {
+            "X": 6000,
+            "Y": 1100,
+            "Z": 500,
+            "TargetSpeed": 165,
+            "Smoke": "Off"
+          },
+          {
+            "X": 7000,
+            "Y": 1100,
+            "Z": 500,
+            "TargetSpeed": 165
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "a5000503-0000-4000-8000-000000000031": {
+      "SimTransform": {
+        "Position": [
+          -1000,
+          1090,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Crossing east",
+        "ForceId": "Neutral"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": -1000,
+            "Y": 1090,
+            "Z": 450,
+            "TargetSpeed": 165
+          },
+          {
+            "X": 1900,
+            "Y": 1090,
+            "Z": 450,
+            "TargetSpeed": 165,
+            "Smoke": "On",
+            "SmokeColor": "#009246"
+          },
+          {
+            "X": 2940,
+            "Y": 1090,
+            "Z": 450,
+            "TargetSpeed": 165,
+            "Figure": "KnifeEdge",
+            "FigureSizeM": 690,
+            "FigureAngleDeg": 1
+          },
+          {
+            "X": 5200,
+            "Y": 1090,
+            "Z": 450,
+            "TargetSpeed": 165,
+            "Smoke": "Off"
+          },
+          {
+            "X": 6000,
+            "Y": 1090,
+            "Z": 450,
+            "TargetSpeed": 165
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "a5000503-0000-4000-8000-000000000032": {
+      "SimTransform": {
+        "Position": [
+          7800,
+          1110,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Crossing west",
+        "ForceId": "Neutral"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": 7800,
+            "Y": 1110,
+            "Z": 450,
+            "TargetSpeed": 165
+          },
+          {
+            "X": 4900,
+            "Y": 1110,
+            "Z": 450,
+            "TargetSpeed": 165,
+            "Smoke": "On",
+            "SmokeColor": "#D0202A"
+          },
+          {
+            "X": 3860,
+            "Y": 1110,
+            "Z": 450,
+            "TargetSpeed": 165,
+            "Figure": "KnifeEdge",
+            "FigureSizeM": 690,
+            "FigureAngleDeg": -1
+          },
+          {
+            "X": 1600,
+            "Y": 1110,
+            "Z": 450,
+            "TargetSpeed": 165,
+            "Smoke": "Off"
+          },
+          {
+            "X": 800,
+            "Y": 1110,
+            "Z": 450,
+            "TargetSpeed": 165
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "a5000503-0000-4000-8000-000000000033": {
+      "SimTransform": {
+        "Position": [
+          -1000,
+          1600,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "High pass 0",
+        "ForceId": "Neutral"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": -1000,
+            "Y": 1600,
+            "Z": 1200,
+            "TargetSpeed": 165
+          },
+          {
+            "X": 6000,
+            "Y": 1600,
+            "Z": 1200,
+            "TargetSpeed": 165,
+            "Smoke": "Off"
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "a5000503-0000-4000-8000-000000000034": {
+      "SimTransform": {
+        "Position": [
+          -1000,
+          1620,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "High pass 1",
+        "ForceId": "Neutral"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": -1000,
+            "Y": 1620,
+            "Z": 1200,
+            "TargetSpeed": 165
+          },
+          {
+            "X": 6000,
+            "Y": 1620,
+            "Z": 1200,
+            "TargetSpeed": 165,
+            "Smoke": "Off"
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "a5000503-0000-4000-8000-000000000035": {
+      "SimTransform": {
+        "Position": [
+          -1000,
+          1640,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "High pass 2",
+        "ForceId": "Neutral"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": -1000,
+            "Y": 1640,
+            "Z": 1200,
+            "TargetSpeed": 165
+          },
+          {
+            "X": 6000,
+            "Y": 1640,
+            "Z": 1200,
+            "TargetSpeed": 165,
+            "Smoke": "Off"
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "a5000503-0000-4000-8000-000000000041": {
+      "SimTransform": {
+        "Position": [
+          -1000,
+          1090,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Heart east",
+        "ForceId": "Neutral"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": -1000,
+            "Y": 1090,
+            "Z": 400,
+            "TargetSpeed": 165
+          },
+          {
+            "X": 3008,
+            "Y": 1090,
+            "Z": 400,
+            "TargetSpeed": 165,
+            "Figure": "HalfHeart",
+            "FigureSizeM": 1000,
+            "Smoke": "On",
+            "SmokeColor": "#D0202A"
+          },
+          {
+            "X": 6900,
+            "Y": 1090,
+            "Z": 700,
+            "TargetSpeed": 165
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "a5000503-0000-4000-8000-000000000042": {
+      "SimTransform": {
+        "Position": [
+          7800,
+          1110,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Heart west",
+        "ForceId": "Neutral"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": 7800,
+            "Y": 1110,
+            "Z": 400,
+            "TargetSpeed": 165
+          },
+          {
+            "X": 3792,
+            "Y": 1110,
+            "Z": 400,
+            "TargetSpeed": 165,
+            "Figure": "HalfHeart",
+            "FigureSizeM": 1000,
+            "Smoke": "On",
+            "SmokeColor": "#D0202A"
+          },
+          {
+            "X": -100,
+            "Y": 1110,
+            "Z": 700,
+            "TargetSpeed": 165
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "a5000503-0000-4000-8000-000000000043": {
+      "SimTransform": {
+        "Position": [
+          7800,
+          1700,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "High pass back 0",
+        "ForceId": "Neutral"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": 7800,
+            "Y": 1700,
+            "Z": 2100,
+            "TargetSpeed": 165
+          },
+          {
+            "X": -100,
+            "Y": 1700,
+            "Z": 2100,
+            "TargetSpeed": 165,
+            "Smoke": "Off"
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "a5000503-0000-4000-8000-000000000044": {
+      "SimTransform": {
+        "Position": [
+          7800,
+          1720,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "High pass back 1",
+        "ForceId": "Neutral"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": 7800,
+            "Y": 1720,
+            "Z": 2100,
+            "TargetSpeed": 165
+          },
+          {
+            "X": -100,
+            "Y": 1720,
+            "Z": 2100,
+            "TargetSpeed": 165,
+            "Smoke": "Off"
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "a5000503-0000-4000-8000-000000000045": {
+      "SimTransform": {
+        "Position": [
+          7800,
+          1740,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "High pass back 2",
+        "ForceId": "Neutral"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": 7800,
+            "Y": 1740,
+            "Z": 2100,
+            "TargetSpeed": 165
+          },
+          {
+            "X": -100,
+            "Y": 1740,
+            "Z": 2100,
+            "TargetSpeed": 165,
+            "Smoke": "Off"
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "a5000503-0000-4000-8000-000000000051": {
+      "SimTransform": {
+        "Position": [
+          -1000,
+          1100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Barrel roll in a diamond",
+        "ForceId": "Neutral"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": -1000,
+            "Y": 1100,
+            "Z": 500,
+            "TargetSpeed": 165
+          },
+          {
+            "X": 1200,
+            "Y": 1100,
+            "Z": 500,
+            "TargetSpeed": 165,
+            "Smoke": "On"
+          },
+          {
+            "X": 2700,
+            "Y": 1100,
+            "Z": 500,
+            "TargetSpeed": 165,
+            "Figure": "BarrelRoll"
+          },
+          {
+            "X": 6000,
+            "Y": 1100,
+            "Z": 500,
+            "TargetSpeed": 165,
+            "Smoke": "Off"
+          },
+          {
+            "X": 7000,
+            "Y": 1100,
+            "Z": 500,
+            "TargetSpeed": 165
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "a5000503-0000-4000-8000-000000000061": {
+      "SimTransform": {
+        "Position": [
+          7800,
+          1100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Burst 0",
+        "ForceId": "Neutral"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": 7800,
+            "Y": 1100,
+            "Z": 450,
+            "TargetSpeed": 165
+          },
+          {
+            "X": 4900,
+            "Y": 1100,
+            "Z": 450,
+            "TargetSpeed": 165,
+            "Smoke": "On"
+          },
+          {
+            "X": 3400,
+            "Y": 1100,
+            "Z": 450,
+            "TargetSpeed": 165,
+            "Figure": "Burst",
+            "FigureSizeM": 1000
+          },
+          {
+            "X": 5900.0,
+            "Y": 1100.0,
+            "Z": 1500,
+            "TargetSpeed": 165,
+            "Smoke": "Off"
+          },
+          {
+            "X": 6700.0,
+            "Y": 1100.0,
+            "Z": 1500,
+            "TargetSpeed": 165
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "a5000503-0000-4000-8000-000000000062": {
+      "SimTransform": {
+        "Position": [
+          7800,
+          1100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Burst 216",
+        "ForceId": "Neutral"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": 7800,
+            "Y": 1100,
+            "Z": 450,
+            "TargetSpeed": 165
+          },
+          {
+            "X": 4900,
+            "Y": 1100,
+            "Z": 450,
+            "TargetSpeed": 165,
+            "Smoke": "On"
+          },
+          {
+            "X": 3400,
+            "Y": 1100,
+            "Z": 450,
+            "TargetSpeed": 165,
+            "Figure": "Burst",
+            "FigureSizeM": 1000,
+            "FigureAngleDeg": 216
+          },
+          {
+            "X": 1377.5,
+            "Y": -369.5,
+            "Z": 1500,
+            "TargetSpeed": 165,
+            "Smoke": "Off"
+          },
+          {
+            "X": 730.2,
+            "Y": -839.7,
+            "Z": 1500,
+            "TargetSpeed": 165
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "a5000503-0000-4000-8000-000000000063": {
+      "SimTransform": {
+        "Position": [
+          7800,
+          1100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Burst 144",
+        "ForceId": "Neutral"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": 7800,
+            "Y": 1100,
+            "Z": 450,
+            "TargetSpeed": 165
+          },
+          {
+            "X": 4900,
+            "Y": 1100,
+            "Z": 450,
+            "TargetSpeed": 165,
+            "Smoke": "On"
+          },
+          {
+            "X": 3400,
+            "Y": 1100,
+            "Z": 450,
+            "TargetSpeed": 165,
+            "Figure": "Burst",
+            "FigureSizeM": 1000,
+            "FigureAngleDeg": 144
+          },
+          {
+            "X": 1377.5,
+            "Y": 2569.5,
+            "Z": 1500,
+            "TargetSpeed": 165,
+            "Smoke": "Off"
+          },
+          {
+            "X": 730.2,
+            "Y": 3039.7,
+            "Z": 1500,
+            "TargetSpeed": 165
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "a5000503-0000-4000-8000-000000000064": {
+      "SimTransform": {
+        "Position": [
+          7800,
+          1100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Burst 288",
+        "ForceId": "Neutral"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": 7800,
+            "Y": 1100,
+            "Z": 450,
+            "TargetSpeed": 165
+          },
+          {
+            "X": 4900,
+            "Y": 1100,
+            "Z": 450,
+            "TargetSpeed": 165,
+            "Smoke": "On"
+          },
+          {
+            "X": 3400,
+            "Y": 1100,
+            "Z": 450,
+            "TargetSpeed": 165,
+            "Figure": "Burst",
+            "FigureSizeM": 1000,
+            "FigureAngleDeg": 288
+          },
+          {
+            "X": 4172.5,
+            "Y": -1277.6,
+            "Z": 1500,
+            "TargetSpeed": 165,
+            "Smoke": "Off"
+          },
+          {
+            "X": 4419.8,
+            "Y": -2038.5,
+            "Z": 1500,
+            "TargetSpeed": 165
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "a5000503-0000-4000-8000-000000000065": {
+      "SimTransform": {
+        "Position": [
+          7800,
+          1100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Burst 72",
+        "ForceId": "Neutral"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": 7800,
+            "Y": 1100,
+            "Z": 450,
+            "TargetSpeed": 165
+          },
+          {
+            "X": 4900,
+            "Y": 1100,
+            "Z": 450,
+            "TargetSpeed": 165,
+            "Smoke": "On"
+          },
+          {
+            "X": 3400,
+            "Y": 1100,
+            "Z": 450,
+            "TargetSpeed": 165,
+            "Figure": "Burst",
+            "FigureSizeM": 1000,
+            "FigureAngleDeg": 72
+          },
+          {
+            "X": 4172.5,
+            "Y": 3477.6,
+            "Z": 1500,
+            "TargetSpeed": 165,
+            "Smoke": "Off"
+          },
+          {
+            "X": 4419.8,
+            "Y": 4238.5,
+            "Z": 1500,
+            "TargetSpeed": 165
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "a5000503-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          3400,
+          1000,
+          100
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 307
+      },
+      "EntityInfo": {
+        "Name": "Pan flight",
+        "ForceId": "Neutral"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "a5000503-0000-4000-8000-000000000f01",
+              "executingEngine": "",
+              "behaviorName": "AirDisplay",
+              "behaviorParams": {
+                "Routes": [
+                  "a5000503-0000-4000-8000-000000000021"
+                ],
+                "Formation": "Vic",
+                "Spacing": 16
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            },
+            {
+              "taskId": "a5000503-0000-4000-8000-000000000f02",
+              "executingEngine": "",
+              "behaviorName": "AirDisplay",
+              "behaviorParams": {
+                "Routes": [
+                  "a5000503-0000-4000-8000-000000000031",
+                  "a5000503-0000-4000-8000-000000000032",
+                  "a5000503-0000-4000-8000-000000000033",
+                  "a5000503-0000-4000-8000-000000000034",
+                  "a5000503-0000-4000-8000-000000000035"
+                ],
+                "Formation": "Alone",
+                "Spacing": 0
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            },
+            {
+              "taskId": "a5000503-0000-4000-8000-000000000f03",
+              "executingEngine": "",
+              "behaviorName": "AirDisplay",
+              "behaviorParams": {
+                "Routes": [
+                  "a5000503-0000-4000-8000-000000000041",
+                  "a5000503-0000-4000-8000-000000000042",
+                  "a5000503-0000-4000-8000-000000000043",
+                  "a5000503-0000-4000-8000-000000000044",
+                  "a5000503-0000-4000-8000-000000000045"
+                ],
+                "Formation": "Alone",
+                "Spacing": 0
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            },
+            {
+              "taskId": "a5000503-0000-4000-8000-000000000f04",
+              "executingEngine": "",
+              "behaviorName": "AirDisplay",
+              "behaviorParams": {
+                "Routes": [
+                  "a5000503-0000-4000-8000-000000000051"
+                ],
+                "Formation": "Diamond",
+                "Spacing": 16
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            },
+            {
+              "taskId": "a5000503-0000-4000-8000-000000000f05",
+              "executingEngine": "",
+              "behaviorName": "AirDisplay",
+              "behaviorParams": {
+                "Routes": [
+                  "a5000503-0000-4000-8000-000000000061",
+                  "a5000503-0000-4000-8000-000000000062",
+                  "a5000503-0000-4000-8000-000000000063",
+                  "a5000503-0000-4000-8000-000000000064",
+                  "a5000503-0000-4000-8000-000000000065"
+                ],
+                "Formation": "Vic",
+                "Spacing": 16
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "a5000503-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          -5000,
+          1100,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 419
+      },
+      "EntityInfo": {
+        "Name": "Pan 1 jet",
+        "ForceId": "Neutral"
+      },
+      "SimVelocity": {
+        "Linear": [
+          165,
+          0,
+          0
+        ]
+      },
+      "Health": {
+        "Current": 250,
+        "Max": 250
+      },
+      "DisplaySmoke": {
+        "On": 0,
+        "Rgba": 0,
+        "OwnRgba": 4294967295,
+        "Since": 0
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "a5000503-0000-4000-8000-000000000001",
+        "Designation": "Wingman"
+      }
+    },
+    "a5000503-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          -5016,
+          1116,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 419
+      },
+      "EntityInfo": {
+        "Name": "Pan 2 jet",
+        "ForceId": "Neutral"
+      },
+      "SimVelocity": {
+        "Linear": [
+          165,
+          0,
+          0
+        ]
+      },
+      "Health": {
+        "Current": 250,
+        "Max": 250
+      },
+      "DisplaySmoke": {
+        "On": 0,
+        "Rgba": 0,
+        "OwnRgba": 9586431,
+        "Since": 0
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "a5000503-0000-4000-8000-000000000001",
+        "Designation": "Wingman"
+      }
+    },
+    "a5000503-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          -5016,
+          1084,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 419
+      },
+      "EntityInfo": {
+        "Name": "Pan 3 jet",
+        "ForceId": "Neutral"
+      },
+      "SimVelocity": {
+        "Linear": [
+          165,
+          0,
+          0
+        ]
+      },
+      "Health": {
+        "Current": 250,
+        "Max": 250
+      },
+      "DisplaySmoke": {
+        "On": 0,
+        "Rgba": 0,
+        "OwnRgba": 3491769087,
+        "Since": 0
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "a5000503-0000-4000-8000-000000000001",
+        "Designation": "Wingman"
+      }
+    },
+    "a5000503-0000-4000-8000-000000000013": {
+      "SimTransform": {
+        "Position": [
+          -5032,
+          1132,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 419
+      },
+      "EntityInfo": {
+        "Name": "Pan 4 jet",
+        "ForceId": "Neutral"
+      },
+      "SimVelocity": {
+        "Linear": [
+          165,
+          0,
+          0
+        ]
+      },
+      "Health": {
+        "Current": 250,
+        "Max": 250
+      },
+      "DisplaySmoke": {
+        "On": 0,
+        "Rgba": 0,
+        "OwnRgba": 9586431,
+        "Since": 0
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "a5000503-0000-4000-8000-000000000001",
+        "Designation": "Wingman"
+      }
+    },
+    "a5000503-0000-4000-8000-000000000014": {
+      "SimTransform": {
+        "Position": [
+          -5032,
+          1068,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 419
+      },
+      "EntityInfo": {
+        "Name": "Pan 5 jet",
+        "ForceId": "Neutral"
+      },
+      "SimVelocity": {
+        "Linear": [
+          165,
+          0,
+          0
+        ]
+      },
+      "Health": {
+        "Current": 250,
+        "Max": 250
+      },
+      "DisplaySmoke": {
+        "On": 0,
+        "Rgba": 0,
+        "OwnRgba": 3491769087,
+        "Since": 0
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "a5000503-0000-4000-8000-000000000001",
+        "Designation": "Wingman"
+      }
+    }
+  }
+}

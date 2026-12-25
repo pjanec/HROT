@@ -11,6 +11,41 @@ related-designs:
 -->
 # DECISIONS — drone lane (newest first)
 
+## 7. `CE-18033` — a fire TEAM is not an entity, so *From the ORBAT…* cannot name one. Offer a team ROW, or change the tutorial?
+
+**Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-24`; the cause is verified, so this is only about which fix.**
+
+📐 **Measured in `tut-8a`:** every man's `UnitSubordinate.CommanderGuid` is the SQUAD; the team is a FIELD (`Designation: "TeamLeader"`, `FireTeam: "A"`). ⇒ ⛔ **there is no `A Team` entity**, the list is right to omit it, and ⚠ **drone's own earlier lean (*"the take wants A Team, the fan-out walks into it"*) was WRONG** — this roster is flat, so that recursion never applies. The tutorial lane's walk caught it.
+
+| option | | |
+|---|---|---|
+| ⭐⭐ **A (lean): offer the fire TEAM as a named row** in the entity list, resolved by `UnitSubordinate.FireTeam` | ⭐ no new entities, no model change — the data already marks it and `SquadManeuverRunner.TeamOf` already reads that field; the embark seam stays ONE (a selector, not a second path) | ⚠ a non-entity row in an entity list; worth a ruling-9 look first |
+| ⭐ **B: the tutorial uses a carrier that fits the squad** | ⭐ no code | ⛔ changes the tutorial's vehicle |
+| ⚠ **C: name four MEN one at a time** | ⭐ works today | ⛔ teaches the slow gesture the ORBAT path exists to replace |
+| ⛔ **D: make teams real entities** | — | ⛔ a model change for a tutorial's sake |
+
+⭐ **On A, drone builds it** (team row + collect by `FireTeam`, rails, red-proof: four men not nine, and a short carrier still refuses). ⭐ On B/C nothing is needed from drone.
+📄 [NOTE to the tutorial lane](NOTE_Drone_To_Tutorial_CE18033_Teams_Are_Not_Entities.md)
+
+## 6. `CE-18022` — the map pick hands the form a MAN, so the unit fan-out never runs from the UI. How should a person name a UNIT?
+
+✅ **DECIDED `2026-12-24` by the user — option ③, and drone builds it.** 🔒 User: *"let the unit be named from the orbat, implemrnt it yourself"* ⇒ ⭐ the person names the UNIT from the ORBAT; ⛔ **② (resolving a picked man up to his unit) is NOT taken** — it would make one click board nine and lose single-man boarding. ⚠ The ORBAT is ui's surface and drone was told to build it anyway: ⭐ cross-lane edit, named in the commit (lane protocol).
+
+**Status: 🔨 IN WORK by drone `2026-12-24`.**
+
+📐 **The measurement (theirs, in `tut-8a`, through the real UI):** *Crew & cargo ▸ Seats ▸ Put aboard…* ▸ click **A Team Leader** on the map ⇒ the carrier's `PassengerBuffer.Count` **2 → 3**, not 6: **one more MAN boarded**, A Team's other three did not, and no refusal was shown (from the seam's view one man fits).
+⇒ ⭐ **drone's unit arm is correct and unreachable from the only path a person has.** The rails pass because they hand the seam a UNIT directly; the gap is **upstream — what the pick gives it**.
+
+| option | | |
+|---|---|---|
+| ⭐⭐ **③ (drone's lean) — let the person NAME a unit**: offer it in the ORBAT / a list (its rows already publish their rectangles, CE-18021) rather than only by a map click | ⭐ it keeps *Put aboard…* meaning *"choose what goes aboard"*, and **boarding ONE man stays possible** | ⚠ UI work in a surface drone has not touched; ui's lane owns the ORBAT |
+| ⚠ **② — resolve a picked man UP to his unit** (the tutorial lane's cheapest) | ⭐ one small change where the pick is read; no new surface | ⛔⛔ **it silently changes what a click DOES**: clicking one man boards nine, and **single-man boarding is lost** — `tut-8a`'s own saved state (one man aboard), `nv-speedboat-to-beach` and `ua-air-assault` all rest on boarding individuals. ⇒ drone will not take it without a ruling |
+| ⚠ **④ — the pick ASKS** ("this man · his team · his squad") when the picked man belongs to a unit | ⭐ no behaviour is lost and the gesture stays honest | ⚠ the most UI work; a modal in a flow that has none today |
+| ⛔ **① — leave it** | ⭐ the seam is right for every non-UI caller | ⛔ CE-18022's point was that a PERSON can put a squad aboard; leaving it means the row's own purpose is unmet |
+
+⭐ **What drone would do on a ruling for ③ or ④:** nothing — ⛔ both are ui's surface. ⭐ On ②: one change at the pick site plus a rail that single-man boarding still works, and the three scenarios above re-run.
+⚠ **Blocked meanwhile:** `tut-8a` A1 stays red, and the tutorial's take now records *"clicking a man boards that man"* rather than teaching a gesture that does not do what it looks like.
+
 ## 5. `CE-8332` — a CGF brain has no spatial hash, so its optic sees through bodies. Give the brain the hash, move the trace, or make it fail loudly?
 
 ✅ **DECIDED `2026-12-24` by the user — NONE OF MY OPTIONS: the BRAIN MUST NOT TRACE SIGHT AT ALL.** 🔒 User, `2026-12-24`: *"brain shoudl not trace any sight, he needs to use EQS/sensor queries. only muscle has the necessary data structures"*.

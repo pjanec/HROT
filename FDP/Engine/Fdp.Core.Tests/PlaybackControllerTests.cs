@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using System.IO;
 using Xunit;
 using Fdp.Core;
@@ -29,11 +30,11 @@ namespace Fdp.Tests
         private void CreateTestRecording(int frameCount, int keyframeInterval, int extraEntities = 0, bool blockDeltas = true)
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             var entity = repo.CreateEntity();
-            repo.AddComponent(entity, new Position { X = 0, Y = 0, Z = 0 });
-            for (int i = 0; i < extraEntities; i++) repo.AddComponent(repo.CreateEntity(), new Position { X = i, Y = 0, Z = 0 });   // ⭐ CE-4407 — a frame worth measuring
+            repo.AddComponent(entity, new SimTransform { Position = new WorldPoint(0f, 0f, 0f) });
+            for (int i = 0; i < extraEntities; i++) repo.AddComponent(repo.CreateEntity(), new SimTransform { Position = new WorldPoint(i, 0f, 0f) });   // ⭐ CE-4407 — a frame worth measuring
             
             using var recorder = new AsyncRecorder(_testFilePath) { BlockDeltas = blockDeltas };
             uint prevTick = 0;
@@ -45,10 +46,10 @@ namespace Fdp.Tests
                 uint currentTick = repo.GlobalVersion;
                 
                 // NOW modify components - tagged with currentTick
-                ref var pos = ref repo.GetComponentRW<Position>(entity);
-                pos.X = frame;
-                pos.Y = frame * 2;
-                pos.Z = frame * 3;
+                ref var pos = ref repo.GetComponentRW<SimTransform>(entity);
+                pos.Position.X = frame;
+                pos.Position.Y = frame * 2;
+                pos.Position.Z = frame * 3;
                 
                 if (frame % keyframeInterval == 0)
                 {
@@ -131,7 +132,7 @@ namespace Fdp.Tests
             // Arrange
             CreateTestRecording(frameCount: 10, keyframeInterval: 5);
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             using var controller = new PlaybackController(_testFilePath);
             
@@ -153,7 +154,7 @@ namespace Fdp.Tests
         {
             CreateTestRecording(frameCount: 40, keyframeInterval: 100, extraEntities: 30000, blockDeltas: false);   // ⭐ CE-1478 P6 — this rail is about the WHOLE frame's buffers: a block-run delta of one moved row is tiny
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             using var controller = new PlaybackController(_testFilePath);
             long rawSize = controller.GetFrameMetadata(5).UncompressedSize;
             Assert.True(rawSize > 64 * 1024, $"the test frame is only {rawSize} B");
@@ -174,7 +175,7 @@ namespace Fdp.Tests
             // Arrange
             CreateTestRecording(frameCount: 3, keyframeInterval: 5);
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             using var controller = new PlaybackController(_testFilePath);
             
@@ -196,7 +197,7 @@ namespace Fdp.Tests
             // Arrange
             CreateTestRecording(frameCount: 15, keyframeInterval: 5);
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             using var controller = new PlaybackController(_testFilePath);
             
@@ -215,11 +216,11 @@ namespace Fdp.Tests
             Assert.Equal(6, controller.CurrentFrame);
             
             // Verify state is correct
-            var query = repo.Query().With<Position>().Build();
+            var query = repo.Query().With<SimTransform>().Build();
             foreach (var e in query)
             {
-                ref readonly var pos = ref repo.GetComponentRO<Position>(e);
-                Assert.Equal(6f, pos.X); // Frame 6 position
+                ref readonly var pos = ref repo.GetComponentRO<SimTransform>(e);
+                Assert.Equal(6f, pos.Position.X); // Frame 6 position
             }
         }
         
@@ -229,7 +230,7 @@ namespace Fdp.Tests
             // Arrange
             CreateTestRecording(frameCount: 10, keyframeInterval: 5);
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             using var controller = new PlaybackController(_testFilePath);
             
@@ -250,7 +251,7 @@ namespace Fdp.Tests
             // Arrange
             CreateTestRecording(frameCount: 50, keyframeInterval: 10);
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             using var controller = new PlaybackController(_testFilePath);
             
@@ -261,13 +262,13 @@ namespace Fdp.Tests
             Assert.Equal(25, controller.CurrentFrame);
             
             // Verify state
-            var query = repo.Query().With<Position>().Build();
+            var query = repo.Query().With<SimTransform>().Build();
             foreach (var e in query)
             {
-                ref readonly var pos = ref repo.GetComponentRO<Position>(e);
-                Assert.Equal(25f, pos.X);
-                Assert.Equal(50f, pos.Y);
-                Assert.Equal(75f, pos.Z);
+                ref readonly var pos = ref repo.GetComponentRO<SimTransform>(e);
+                Assert.Equal(25f, pos.Position.X);
+                Assert.Equal(50f, pos.Position.Y);
+                Assert.Equal(75f, pos.Position.Z);
             }
         }
         
@@ -277,7 +278,7 @@ namespace Fdp.Tests
             // Arrange
             CreateTestRecording(frameCount: 50, keyframeInterval: 10);
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             using var controller = new PlaybackController(_testFilePath);
             
@@ -287,11 +288,11 @@ namespace Fdp.Tests
             // Assert
             Assert.Equal(37, controller.CurrentFrame);
             
-            var query = repo.Query().With<Position>().Build();
+            var query = repo.Query().With<SimTransform>().Build();
             foreach (var e in query)
             {
-                ref readonly var pos = ref repo.GetComponentRO<Position>(e);
-                Assert.Equal(37f, pos.X);
+                ref readonly var pos = ref repo.GetComponentRO<SimTransform>(e);
+                Assert.Equal(37f, pos.Position.X);
             }
         }
         
@@ -301,7 +302,7 @@ namespace Fdp.Tests
             // Arrange
             CreateTestRecording(frameCount: 10, keyframeInterval: 5);
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             using var controller = new PlaybackController(_testFilePath);
             
@@ -316,7 +317,7 @@ namespace Fdp.Tests
             // Arrange
             CreateTestRecording(frameCount: 20, keyframeInterval: 5);
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             using var controller = new PlaybackController(_testFilePath);
             
@@ -334,11 +335,11 @@ namespace Fdp.Tests
             Assert.Equal(8, controller.CurrentFrame);
             
             // Verify the position matches frame 8
-            var query = repo.Query().With<Position>().Build();
+            var query = repo.Query().With<SimTransform>().Build();
             foreach (var e in query)
             {
-                ref readonly var pos = ref repo.GetComponentRO<Position>(e);
-                Assert.Equal(8f, pos.X);
+                ref readonly var pos = ref repo.GetComponentRO<SimTransform>(e);
+                Assert.Equal(8f, pos.Position.X);
             }
         }
         
@@ -352,7 +353,7 @@ namespace Fdp.Tests
             // Arrange
             CreateTestRecording(frameCount: 20, keyframeInterval: 5);
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             using var controller = new PlaybackController(_testFilePath);
             
@@ -368,11 +369,11 @@ namespace Fdp.Tests
             // Assert
             Assert.Equal(0, controller.CurrentFrame);
             
-            var query = repo.Query().With<Position>().Build();
+            var query = repo.Query().With<SimTransform>().Build();
             foreach (var e in query)
             {
-                ref readonly var pos = ref repo.GetComponentRO<Position>(e);
-                Assert.Equal(0f, pos.X);
+                ref readonly var pos = ref repo.GetComponentRO<SimTransform>(e);
+                Assert.Equal(0f, pos.Position.X);
             }
         }
         
@@ -386,7 +387,7 @@ namespace Fdp.Tests
             // Arrange
             CreateTestRecording(frameCount: 100, keyframeInterval: 10);
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             using var controller = new PlaybackController(_testFilePath);
             
@@ -399,11 +400,11 @@ namespace Fdp.Tests
             // Assert
             Assert.Equal(50, controller.CurrentFrame);
             
-            var query = repo.Query().With<Position>().Build();
+            var query = repo.Query().With<SimTransform>().Build();
             foreach (var e in query)
             {
-                ref readonly var pos = ref repo.GetComponentRO<Position>(e);
-                Assert.Equal(50f, pos.X);
+                ref readonly var pos = ref repo.GetComponentRO<SimTransform>(e);
+                Assert.Equal(50f, pos.Position.X);
             }
         }
         
@@ -413,7 +414,7 @@ namespace Fdp.Tests
             // Arrange
             CreateTestRecording(frameCount: 10, keyframeInterval: 5);
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             using var controller = new PlaybackController(_testFilePath);
             
@@ -436,7 +437,7 @@ namespace Fdp.Tests
             // Arrange
             CreateTestRecording(frameCount: 20, keyframeInterval: 5);
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             using var controller = new PlaybackController(_testFilePath);
             
@@ -465,7 +466,7 @@ namespace Fdp.Tests
             // Arrange
             CreateTestRecording(frameCount: 30, keyframeInterval: 5);
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             using var controller = new PlaybackController(_testFilePath);
             
@@ -486,13 +487,13 @@ namespace Fdp.Tests
             Assert.Equal(14, controller.CurrentFrame);
             
             // Assert - Verify final state
-            var query = repo.Query().With<Position>().Build();
+            var query = repo.Query().With<SimTransform>().Build();
             foreach (var e in query)
             {
-                ref readonly var pos = ref repo.GetComponentRO<Position>(e);
-                Assert.Equal(14f, pos.X);
-                Assert.Equal(28f, pos.Y);
-                Assert.Equal(42f, pos.Z);
+                ref readonly var pos = ref repo.GetComponentRO<SimTransform>(e);
+                Assert.Equal(14f, pos.Position.X);
+                Assert.Equal(28f, pos.Position.Y);
+                Assert.Equal(42f, pos.Position.Z);
             }
         }
         
@@ -502,7 +503,7 @@ namespace Fdp.Tests
             // Arrange
             CreateTestRecording(frameCount: 50, keyframeInterval: 10);
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             using var controller = new PlaybackController(_testFilePath);
             
@@ -522,13 +523,13 @@ namespace Fdp.Tests
         
         private void VerifyPosition(EntityRepository repo, float expectedX)
         {
-            var query = repo.Query().With<Position>().Build();
+            var query = repo.Query().With<SimTransform>().Build();
             foreach (var e in query)
             {
-                ref readonly var pos = ref repo.GetComponentRO<Position>(e);
-                Assert.Equal(expectedX, pos.X);
-                Assert.Equal(expectedX * 2, pos.Y);
-                Assert.Equal(expectedX * 3, pos.Z);
+                ref readonly var pos = ref repo.GetComponentRO<SimTransform>(e);
+                Assert.Equal(expectedX, pos.Position.X);
+                Assert.Equal(expectedX * 2, pos.Position.Y);
+                Assert.Equal(expectedX * 3, pos.Position.Z);
             }
         }
 
@@ -554,9 +555,9 @@ namespace Fdp.Tests
             const long TicksPerFrame  = 160_000L; // 16 ms expressed in 100-ns ticks
 
             using var world = new EntityRepository();
-            world.RegisterComponent<Position>();
+            world.RegisterComponent<SimTransform>();
             var entity = world.CreateEntity();
-            world.AddComponent(entity, new Position { X = 0, Y = 0, Z = 0 });
+            world.AddComponent(entity, new SimTransform { Position = new WorldPoint(0f, 0f, 0f) });
 
             using var recorder = new AsyncRecorder(_testFilePath);
             uint prevTick = 0;
@@ -567,10 +568,10 @@ namespace Fdp.Tests
                 world.Tick();
                 uint currentTick = world.GlobalVersion;
 
-                ref var pos = ref world.GetComponentRW<Position>(entity);
-                pos.X = frame;
-                pos.Y = frame * 2;
-                pos.Z = frame * 3;
+                ref var pos = ref world.GetComponentRW<SimTransform>(entity);
+                pos.Position.X = frame;
+                pos.Position.Y = frame * 2;
+                pos.Position.Z = frame * 3;
 
                 if (frame % KeyInterval == 0)
                     recorder.CaptureKeyframe(world, wallTicks, blocking: true);
@@ -584,7 +585,7 @@ namespace Fdp.Tests
 
             using var controller = new PlaybackController(_testFilePath);
             using var repoSeek   = new EntityRepository();
-            repoSeek.RegisterComponent<Position>();
+            repoSeek.RegisterComponent<SimTransform>();
 
             // Target: midpoint frame.
             int  midFrame     = FrameCount / 2;
@@ -605,11 +606,11 @@ namespace Fdp.Tests
                 $"CurrentFrame {seekedFrame} must be in [0, {midFrame}].");
 
             // Entity X matches the frame we landed on.
-            var q = repoSeek.Query().With<Position>().Build();
+            var q = repoSeek.Query().With<SimTransform>().Build();
             foreach (var e in q)
             {
-                ref readonly var pos = ref repoSeek.GetComponentRO<Position>(e);
-                Assert.Equal((float)seekedFrame, pos.X);
+                ref readonly var pos = ref repoSeek.GetComponentRO<SimTransform>(e);
+                Assert.Equal((float)seekedFrame, pos.Position.X);
             }
         }
 
@@ -622,9 +623,9 @@ namespace Fdp.Tests
         private void CreateClockedRecording(int frames, Func<int, bool> halted, Func<int, bool> moves)
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             var entity = repo.CreateEntity();
-            repo.AddComponent(entity, new Position());
+            repo.AddComponent(entity, new SimTransform());
             using var recorder = new AsyncRecorder(_testFilePath);
             uint prevTick = 0;
             double sim = 0;
@@ -634,7 +635,7 @@ namespace Fdp.Tests
                 float dt = halted(i) ? 0f : 0.5f;
                 sim += dt;
                 repo.SetSingletonUnmanaged(new GlobalTime { TotalTime = sim, DeltaTime = dt, TimeScale = 1f, TotalWallTicks = 1_000 + i });
-                if (moves(i)) repo.GetComponentRW<Position>(entity).X = i;
+                if (moves(i)) repo.GetComponentRW<SimTransform>(entity).Position.X = i;
                 if (i == 0) recorder.CaptureKeyframe(repo, 1_000 + i, blocking: true);
                 else recorder.CaptureFrame(repo, prevTick, 1_000 + i, blocking: true);
                 prevTick = repo.GlobalVersion;
@@ -715,10 +716,10 @@ namespace Fdp.Tests
                 }
 
                 using var repo = new EntityRepository();
-                repo.RegisterComponent<Position>();
+                repo.RegisterComponent<SimTransform>();
                 old.SeekToFrame(repo, 13);
-                var q = repo.Query().With<Position>().Build();
-                foreach (var e in q) Assert.Equal(13f, repo.GetComponentRO<Position>(e).X);
+                var q = repo.Query().With<SimTransform>().Build();
+                foreach (var e in q) Assert.Equal(13f, repo.GetComponentRO<SimTransform>(e).Position.X);
             }
             finally { if (File.Exists(v6)) File.Delete(v6); }
         }

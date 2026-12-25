@@ -174,6 +174,7 @@ namespace Fdp.Toolkit.Navigation.Systems
             _doors = Fdp.Toolkit.Terrain.DoorStates.Of(view);
             _terrain = view is EntityRepository terrainRepo && terrainRepo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() ? terrainRepo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() : null;
             _planner.World = Fdp.Toolkit.World.WorldQuery.Of(view);   // ⭐ CE-1034 H3 — road legs and access points on the real ground
+            _planner.Terrain = _terrain;   // ⭐ CE-3845 (VW-13) — the water the road segments cross
 
             // ⭐⭐ CE-11076 ② — the run's own wall budget (ModuleRunContext, half the host's timeout; 0 on a stepped frame = answer all): the
             //   requests carried from the last run first, then this run's, in order; once the budget is spent the rest is CARRIED to the next run,
@@ -322,7 +323,7 @@ namespace Fdp.Toolkit.Navigation.Systems
                 System.Array.Copy(traversals, 0, widened, head, traversals.Length);
                 traversals = widened;
             }
-            _trajectoryPool.RegisterTrajectoryWithKey(positions, handle, traversals, WaterLegs(positions));   // ⭐ CE-3824 (R4) — each leg's surface: Water where it enters or runs in water
+            _trajectoryPool.RegisterTrajectoryWithKey(positions, handle, traversals, WaterLegs(_terrain, positions));   // ⭐ CE-3824 (R4) — each leg's surface: Water where it enters or runs in water
 
             return new PathfindingResultEvent
             {
@@ -344,14 +345,17 @@ namespace Fdp.Toolkit.Navigation.Systems
         /// <summary>⭐ CE-3824 — the step along a leg (m) at which <see cref="WaterLegs"/> looks for water.</summary>
         public const float WaterSampleM = 1f;
 
+        /// <summary>⭐ CE-3848 — how far over the still level (m) a leg may run and still be IN the water (a swimmer's path rides the surface, a bed leg's chord a little above it); a deck or a bridge is higher.</summary>
+        public const float WaterLegClearanceM = 1.0f;   // ⭐ CE-3850 — 1.0 (was 0.5): a bed leg's navmesh chord rides up to ~0.6 m over the level; a bridge's deck is higher
+
         /// <summary>
         /// ⭐⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R4, §9 T5) — THE WATER MARK: per waypoint, the surface of the leg from it to the next —
         /// <see cref="SurfaceType.Water"/> when any point of the leg (both ends, and every <see cref="WaterSampleM"/> between) is under water, shallow, wading or swimming; null when no leg is (the
         /// common case: no allocation beyond the path's own). The walker's entry rule passes a step on a leg marked Water (a ford, an island hop). ⛔ Not a <c>TraversalKind</c>.
         /// </summary>
-        private byte[]? WaterLegs(Vector3[] positions)
+        internal static byte[]? WaterLegs(Fdp.Toolkit.Terrain.TerrainWorld? terrain, Vector3[] positions)
         {
-            if (_terrain == null || Fdp.Toolkit.Terrain.TerrainWater.Of(_terrain) is not { Any: true } water) return null;
+            if (terrain == null || Fdp.Toolkit.Terrain.TerrainWater.Of(terrain) is not { Any: true } water) return null;
             byte[]? marks = null;
             for (int i = 0; i + 1 < positions.Length; i++)
             {
@@ -360,7 +364,15 @@ namespace Fdp.Toolkit.Navigation.Systems
                 int n = Math.Clamp((int)MathF.Ceiling(len / WaterSampleM), 1, 4096);
                 for (int k = 0; k <= n; k++)
                 {
-                    if (!water.Contains(Vector2.Lerp(a, b, (float)k / n))) continue;
+                    var at = Vector2.Lerp(a, b, (float)k / n);
+                    if (water.At(at) is not { } body) continue;
+                    // ⭐⭐ CE-3848 — and the leg is DOWN in it there, not over it on a deck or a bridge (📌 vf-convoy-takes-bridge: a bridge's deck leg was marked Water, and a truck that
+                    //   drifted off the deck at its foot took the mark as a ford order and drove into the river beside it)
+                    float z = positions[i].Z + (positions[i + 1].Z - positions[i].Z) * ((float)k / n);
+                    float level = Fdp.Toolkit.Terrain.TerrainWater.LevelOf(terrain, body);
+                    // ⚠ CE-3850 — a leg's height between its vertices is the navmesh's chord, not the ground (📐 vf-truck-ford-ordered: a ford's bed leg ran 0.6 m over the level-0
+                    //   water); ⛔ tried "near the bed" too (1.5 m): a deck's end over the shallow bank read as wet and a truck crowded off it was let into the river (vf-convoy)
+                    if (float.IsFinite(level) && z > level + WaterLegClearanceM) continue;
                     (marks ??= new byte[positions.Length])[i] = (byte)SurfaceType.Water;
                     break;
                 }

@@ -26,8 +26,8 @@ public sealed class TerrainAssetLoadStateTests
 {
     /// <summary>Control component: no policy ⇒ saveable AND recordable. Without it, an assertion that
     /// the marker is absent could be satisfied by everything being absent.</summary>
-    [ComponentId(501)]   // ⭐ the test-only range: 232 is LaserSpot, registered in this suite
-    private struct PlainMarkerControl { public float X; }
+    // ⭐ CE-16024 — the PRODUCTION SimTransform, not a fixture. ⚠ The JSON assertion below names the
+    //   type as a STRING LITERAL, so it moves with the type: "SimTransform" -> "SimTransform".
 
     // ── B2: the marker is in NEITHER output ──────────────────────────────────────────────
 
@@ -37,10 +37,10 @@ public sealed class TerrainAssetLoadStateTests
         ComponentTypeRegistry.Clear();
         using var repo = new EntityRepository();
         repo.RegisterComponent<TerrainAssetLoadState>();   // [DataPolicy(NoScenario | NoReplay)]
-        repo.RegisterComponent<PlainMarkerControl>();      // no policy → both
+        repo.RegisterComponent<SimTransform>();      // no policy → both
 
         int markerId = ComponentTypeRegistry.GetId(typeof(TerrainAssetLoadState));
-        int plainId  = ComponentTypeRegistry.GetId(typeof(PlainMarkerControl));
+        int plainId  = ComponentTypeRegistry.GetId(typeof(SimTransform));
 
         var saveable   = repo.GetSaveableMask();     // scenario JSON   (NoScenario excluded)
         var recordable = repo.GetRecordableMask();   // .fdp recording  (NoReplay  excluded)
@@ -63,10 +63,10 @@ public sealed class TerrainAssetLoadStateTests
         ComponentTypeRegistry.Clear();
         using var repo = new EntityRepository();
         repo.RegisterComponent<TerrainAssetLoadState>();
-        repo.RegisterComponent<PlainMarkerControl>();
+        repo.RegisterComponent<SimTransform>();
 
         var e = repo.CreateEntity();
-        repo.SetComponent(e, new PlainMarkerControl { X = 1f });
+        repo.SetComponent(e, new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
         repo.AddComponent(e, new TerrainAssetLoadState
         {
             Phase      = LoadPhase.Loaded,
@@ -77,7 +77,7 @@ public sealed class TerrainAssetLoadStateTests
                        .Serialize(repo, new ScenarioHeader("Hrot.Scenario"))
                        .ToJsonString();
 
-        Assert.Contains("PlainMarkerControl", json);
+        Assert.Contains("SimTransform", json);
         Assert.DoesNotContain("TerrainAssetLoadState", json);
     }
 
@@ -161,5 +161,49 @@ public sealed class TerrainAssetLoadStateTests
 
         Assert.NotEqual(a, b);
         Assert.Equal(a, c);   // null and empty are the same footprint: no shape either way
+    
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-14022</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §40) — IN A CHECKOUT THE EDITED TEMPLATE BEATS A STALE STAGED COPY.
+    /// 📐 A scenario run stages the shared assets into the NAS root, and <c>DefaultSharedBuildingsRoot</c> resolves THAT: an edited
+    /// <c>assets/buildings/*.building.json</c> was shadowed by a stale untracked copy and a correct rail failed for no visible reason.
+    /// <para>⚠ The terrain folder here is OUTSIDE the checkout ON PURPOSE. For a folder inside it, <c>RecipesSibling</c> already finds the source
+    /// copy, so a rail using one passes whatever this fix does — measured: a first version of this rail did exactly that and proved nothing. The
+    /// measured failure came through the NAS <c>shared</c> entry, and that is the one this pins.</para>
+    /// ⭐ <c>TryFindSourceTree()</c> is null in PRODUCTION, so nothing changes there.
+    /// 🔴 Red-proof: the source-tree entry dropped from the search ⇒ the STALE text comes back ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE14022_AnEditedSourceTemplate_BeatsAStaleStagedCopy()
+    {
+        string? tree = Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree();
+        Assert.NotNull(tree);   // the fixture itself: these tests run inside the checkout
+
+        string sourceDir = Fdp.Toolkit.Orchestration.ContentLayout.BuildingAssets(tree!);
+        string stagedDir = Fdp.Toolkit.Orchestration.ContentLayout.BuildingAssets(Fdp.Toolkit.Orchestration.ContentLayout.NasRoot);
+        string name = "ce14022-probe";
+        string sourceFile = Path.Combine(sourceDir, name + ".building.json");
+        string stagedFile = Path.Combine(stagedDir, name + ".building.json");
+        string away = Path.Combine(Path.GetTempPath(), "ce14022-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(sourceDir); Directory.CreateDirectory(stagedDir); Directory.CreateDirectory(away);
+        try
+        {
+            File.WriteAllText(sourceFile, "{\"name\":\"EDITED\"}");    // what the author just changed
+            File.WriteAllText(stagedFile, "{\"name\":\"STALE\"}");     // what a scenario run left behind
+
+            var assets = Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(away);   // no buildings of its own, no source sibling
+            Assert.Contains("EDITED", assets.Templates!(name));               // ⭐ the edit beats the staged copy
+
+            // ⛔ and a caller that NAMED a root still gets that root, stale or not: it meant it
+            var pinned = Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(away, stagedDir);
+            Assert.Contains("STALE", pinned.Templates!(name));
+        }
+        finally
+        {
+            if (File.Exists(sourceFile)) File.Delete(sourceFile);
+            if (File.Exists(stagedFile)) File.Delete(stagedFile);
+            if (Directory.Exists(away)) Directory.Delete(away, true);
+        }
     }
 }

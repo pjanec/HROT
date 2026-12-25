@@ -783,6 +783,25 @@ side's hidden part is sunk 30 m below the lowest post so no trace (men, vehicles
 Measured on city-battle: core 1652 × 1652 at 1 m, band 253 × 253 at 40 m to 4 km (`sumo-field`); probes collar −40 m 2.006, ring −20 m 2.003,
 band −100 m 2.639 — continuous; the foxhole at (620, 60) −1.0 m with soil 1.0 as before. ⚠ `ground.json` `commit` reads `unknown` from a git
 worktree (`.git` is a file there) — told HROT.
+⭐ **U-29 v2 — sparse terrains: `ground.json` schemaVersion 2 as PARTS** *(`2026-12-24`, on `unreal-ig`; terrain's
+[NOTE_Terrain_To_UnrealIG_Ground_Json_V2](../../blueprints/batches/NOTE_Terrain_To_UnrealIG_Ground_Json_V2.md), answered in
+[NOTE_UnrealIg_To_Terrain_Ground_Json_V2_Answer](../../blueprints/batches/NOTE_UnrealIg_To_Terrain_Ground_Json_V2_Answer.md))*: the picture above
+repeats per level — each inset over the outer, the outer over the band.
+
+| piece | as built |
+|---|---|
+| reader | `terrain-to-unreal.py` `ground_parts_v2`: every part drawn over another grown to its collar (`grow_to_collar`, v1's zip, shared); the posts inside every collar drawn over a part sunk |
+| landscapes | one per part: the finest is `<terrain>`, every other `<terrain>-<part>`; frame.json `unreal` = the finest, `unreal.parts` = the rest, each with `keepCm` (its collar) and `holesCm` (the collars drawn over it); component size = the one that pads least |
+| clip | ⭐ ONE form for every ground (`hrot_look.grounds`): each landscape keeps the inside of `HrotKeep` and the outside of `HrotHole0..7` (+5 cm). v1 is the same form (core keeps the collar; band has it as its one hole) — `HrotClip`/`HrotClipSide`/`HrotClipBias` SUPERSEDED |
+| skirt | ⚠ live `2026-12-24`: Unreal's landscape LOD drops a fine edge's vertices at distance, so it leaves the coarse kinks on the collar line — over a coarse part sunk to the pit the cracks showed as a dark notched line. ⇒ `sink_collar`: the coarse part's FIRST ring inside a collar is a skirt, `SKIRT` 0.5 m under the lowest fine post within one coarse cell; the rest sinks to the pit; the hole is the collar less that ring (`hole_of`; v1: `bandHoleCm`) |
+| look | the look inputs read ONE composite grid over the outer (each post from the finest part there), at the finest cell × k so a side stays ≤ 4 096 posts; `--look` REFUSES a composite coarser than 2 m |
+
+📐 Measured on `sparse-land-mini` (a stand-in for the v2 exporter, built from the zones input set): step on each collar line 0.00 cm (village,
+farm over the outer; the outer over the band); a sunk part (skirt included) never rises above the part drawn over it. v1: the core unchanged; the band changes ONLY on the skirt ring
+(coast 200, vltava-reach 152, basic-desert 60 posts), each ≥ 0.5 m under the core.
+⏳ Not built: ② the look over an outer above ~8 km (a 40 km outer would need a 10 m composite — trees and water in the insets would sit on the
+wrong heights): per-part look inputs; ③ `UHrotGroundChange` binds the FINEST landscape — with several insets it must bind the inset under the
+change; ④ the real exporter (terrain, `GroundExport` v2, B3 step 4) — then rerun the measurement on its output.
 ⛔ **What the U-29 rebuild LOST, found `2026-12-22`** (user, live on Štěchovice: a shot building collapsed in HROT kept standing; a HEAT hole drawn as a
 wall-size dark patch; "cars crossing the river fly above the road"; "the river water surface is flat"): the levels were built from exports in a scratch
 folder, and three things the look build did not make itself never came along — ① **the building index**: the client reads `<project>/Data/<terrain>/
@@ -1367,6 +1386,66 @@ world's buildings), which would have drawn the C-130's floor at the map origin.*
 | canopies, seat, ropes | `hrot_parachutes.py` (OBJ) → `hrot_parachute_assets.py` (`/Game/Hrot/Airborne`, flat paint, fabric and lines two-sided); `TickDescent` runs the guide's three formulas: the canopy at his shoulders in his body frame scaled (opening, opening, 1), sinking with the collapse, the fallen sheet from collapse 0.5; the seat while Ejection + Exit; a rope per anchor down to the first static surface, the coil when ≥ 0.2 m is spare. ⏳ the seat's rocket flame, the empty seat tumbling (optional) |
 | ⏳ | pictures of each; the descent vectors (`descent-vectors-v1.json`) not yet run against our port |
 
+## ⭐ U-51 A vehicle's air drop and an air show's display smoke *(unreal-ig, `2026-12-24`, CE-11137 / CE-11136; build-state: BUILT, live ⏳)*
+
+HrotUnreal `54a0d0a` (the platform mesh, the MB-339's nozzle at its tail cone x −5.30 / z 1.30; HROT's MB-339 is TKB 419 → `DA_Air_MB339`). HROT's notes: [cargo drop](../../blueprints/batches/NOTE_UiIntegration_To_UnrealIg_Render_Cargo_Drop.md) (gateway DD-049) · [display smoke](../../blueprints/batches/NOTE_UiIntegration_To_UnrealIg_Render_Display_Smoke.md) (DD-048); our ask: [MB-339 and smoke](../../blueprints/batches/NOTE_UnrealIg_To_Coordinator_MB339_And_Display_Smoke.md).
+
+```mermaid
+classDiagram
+  class UHrotDpsWorld {
+    +OnVehicleLook()
+    +TickDescent(Real)
+    +TickCargo(FEnt, AActor, Now)
+    +TickDisplaySmoke(Real)
+  }
+  class FEnt {
+    +CargoKind, CargoPhase, CargoFailed
+    +bCargoRigged, bCargoTouchedDown, CargoBox
+    +bDisplaySmoke, SmokeRgba, SmokeLastU, SmokeEpoch
+  }
+  class UHrotShotRenderer {
+    +AddPuffTinted(At, sizes, life, colour, Tag)
+    +RemovePuffs(Tag)
+  }
+  class UHrotVehicleKit {
+    +SmokeNozzle
+  }
+  class AirborneMeshes {
+    +SM_HrotCanopy_Round
+    +SM_HrotCanopy_RoundFallen
+    +SM_HrotRope
+    +SM_HrotCargoPlatform
+  }
+  UHrotDpsWorld --> FEnt
+  UHrotDpsWorld --> UHrotShotRenderer : trail puffs, existing
+  UHrotDpsWorld --> UHrotVehicleKit : nozzle
+  UHrotDpsWorld --> AirborneMeshes : DescentPart, existing
+```
+*What the picture shows that prose hid: nothing new draws either effect — the cargo drop is U-49's canopy / rope parts and the smoke is the missile trail's puff list, with a tag added so ONE aircraft's trail can be taken away.*
+
+```mermaid
+sequenceDiagram
+  participant G as gateway (VehicleLook)
+  participant W as UHrotDpsWorld
+  participant R as UHrotShotRenderer
+  G->>W: DisplaySmokeOn / Rgba / Since
+  loop every frame
+    W->>W: the nozzle's world point from the kit SmokeNozzle, else the rear of the hull
+    W->>R: a puff every 3 m since the last in its colour, 1 m to 22 m over 45 s, tagged by the entity
+  end
+  Note over W,R: a new TimelineEpoch, a replay seek: RemovePuffs(Tag), the trail starts again
+  G->>W: DescentKind CargoDrop, phase, start, rig
+  W->>W: TickCargo: platform, 3 canopies (opening, failed = streamers, collapse in Landed), 4 slings
+```
+
+| decision | why |
+|---|---|
+| the cargo canopy = the man's round canopy ×2 across, its axis tilted from ONE confluence 5 m over the deck to a skirt 20 m up, 11.6 m out (one ahead, 120° apart) | its own lines meet at its origin ⇒ they ARE the guide's eight lines a canopy; only the four slings are drawn (the rope mesh, aimed) |
+| the platform = a unit box (`hrot_parachutes.py`) scaled to the vehicle's own box +1 m / +0.6 m, its top the deck | the box is measured ONCE before the platform is added (it would grow it) |
+| the smoke reuses the shot renderer's puffs (`MaxPuffs` 6000 → 14000) | ⛔ a second trail system; five 45 s trails ≈ 5 × 1100 puffs |
+| a seek clears the trail, never rebuilds it | one look sample cannot give the path flown before it (our note §3; the guide agrees) |
+| ⏳ not built | the client's own switch (`ControlFrame.SmokeSeq`, S-5): the smoke is switched by HROT / the gateway; the IG has no director UI. Wind drift: the puffs rise 0.15 m/s, no wind |
+
 ## ⭐ U-50 The user's downloaded models — converted, credited, wired in *(unreal-ig, `2026-12-23`; build-state: BUILT, live ⏳)*
 
 🔒 User: *"are they usable instead of our existing usually much more ugly models?"* · *"please keep importing what you can"*. Sketchfab CC-BY downloads
@@ -1398,6 +1477,8 @@ world's buildings), which would have drawn the C-130's floor at the map origin.*
 | kits, no HROT type yet (`2026-12-23`) | `DA_Boat_Inflatable` (red 4.9 m dinghy, the user's RESCUE boat, 8 seats) · `DA_Boat_AssaultBoat` (4.0 m CRRC, 8) · `DA_Boat_Zodiac` (4.7 m RIB, twin outboards, 7; ⚠ 352k triangles, no LOD) | the seats and the box from ONE script, `scripts/unreal/hrot_small_boat_jobs.py` (the kits and the table sent to HROT). 📐 measured: the vehicle lab's default person is spawned feet-first facing +Y — seated riders looked lying and 1 m high; with the body `US_Soldier` the lab is the live actor (hips at the seat, facing +X) |
 | ✅ mapped `2026-12-24` (HROT `49dfc087f6`) | HROT answered ([coordinator](../../blueprints/batches/NOTE_Coordinator_To_UnrealIg_Map_The_New_Types.md), [backend](../../blueprints/batches/NOTE_Backend_To_UnrealIg_New_Vehicle_Types.md)): `KitsByType` 133 Leopard 2 · 134 T-62A · 135 Jaguar · 136 / 137 Patriot trailer / MAN · 138 TRM radar · 415 CH-47 · 416 MH-6 · 417 RAH-66 · 418 Cessna · 139 carrier · 140 rescue inflatable · 141 CRRC · 142 fast RIB | by TKB id, not DIS: by DIS they fell to the F-16D, the AH-64 and the T-72. Plugin build ✅; ⏳ not seen live |
 | ⭐ asked `2026-12-23` | HROT types + DIS for the ten kits above | 📄 [NOTE_UnrealIg_To_Backend_New_Vehicle_Models.md](../../blueprints/batches/NOTE_UnrealIg_To_Backend_New_Vehicle_Models.md) |
+| ⭐ 26 kits / kinds, no HROT type yet (`2026-12-24`, HrotUnreal `b8a1512`, `54a0d0a`: + the FFG-7 and Type 054A frigates on their water line, the T-72B3, the Harpoon and Angel Arrow missile kinds) | USVs Magura V5 / V3 (`Vehicles/NC`, CC-BY-NC) and Sea Baby on their WATER LINE (from the hull: the lowest surface per 2 cm cell vs the displaced sea water of a mass); the Sea Trident UUV, the Type 209 and a generic submarine, the 533 mm torpedo (also a missile kind) on their HULL AXIS; Orion-E, Chaklun, P1-SUN (drawn in forward flight); Puma, M-ATV, EQ240, Tigr, HEMTT, Foxhound (NC), S-400 (NC), Su-75, UH-1Y, V-22, the Pelican (a game vehicle's fan model) | Puma turret / gun (the turret 0.43 m left of the centre line), M-ATV turret, UH-1Y / V-22 rotors - 📄 [NOTE_UnrealIg_To_Backend_Usvs_Drones_And_Vehicles.md](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Usvs_Drones_And_Vehicles.md) |
+| ⭐ converter, `2026-12-24` | `hrot_gltf_kit.py`: a SKINNED mesh is baked in its bind pose through its joints (the node's own transform ignored, glTF spec - the Pelican); the size and the middle are measured on the vertices a triangle USES (a stray unreferenced vertex - the Sea Trident's 10 m spike - set the length); a part regex list is FIRST MATCH WINS, so the catch-all `.*` part goes LAST. `hrot_kit_assets.py` `"dest"` puts a kit's assets elsewhere (`Vehicles/NC/<name>`). A model turned per node in its file (the S-400: tractor and trailer yawed apart) is straightened by dropping those nodes' matrices | — |
 | ⏳ | C-RAM (stands on its end in its file - needs a pitch turn), the Kiev carrier, train carriages | not yet converted |
 
 Gaps: no horse death (only Horse2 has one, its mesh broken), no cow walk, no dog death.

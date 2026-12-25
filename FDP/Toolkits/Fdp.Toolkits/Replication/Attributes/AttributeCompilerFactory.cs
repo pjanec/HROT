@@ -263,6 +263,11 @@ public static class AttributeCompilerFactory
                 "Device.Controls.*",
                 (ref Fdp.Toolkit.Behavior.Devices.ControlledEntities c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => { r.Skip(); },
                 kind: KindOf("Device.Controls.*"))
+            // ⭐ CE-6624 — a coupling names a LIVE car: as Weapon.AimTarget, the creation request consumes and ignores it; the binary handler applies it
+            .RegisterValuePath<Fdp.Toolkit.Terrain.TrackCoupling>(
+                "Track.CoupleTo",
+                (ref Fdp.Toolkit.Terrain.TrackCoupling c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => { r.Skip(); },
+                kind: KindOf("Track.CoupleTo"))
             // ⭐ Initial state S5 — the damage per part on a creation request (the live write, with its body / capability judgement, is the binary handler's)
             .RegisterValuePath<Fdp.Toolkit.Physics.BodyParts.PartDamage>(
                 "Damage.Part.*",

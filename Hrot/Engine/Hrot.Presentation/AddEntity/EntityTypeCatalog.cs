@@ -117,10 +117,18 @@ public static class EntityTypeCatalog
 
         // ⭐ Terrain authoring U-1 (B-5) — the recipes and building templates of the terrain groups: not TKB types (a recipe is not a DIS type), so listed from their own source; a pick places a TerrainBlock / TerrainFeature
         if (terrain is { Count: > 0 })
+        {
+            // ⭐ CE-6622 (moving rooms §7.13 TE-2) — a building template some TKB type wears as its DECK / CABIN (a lift cabin, a train car, a ship's deck) is not a building
+            //   to place: alone it is a static box that never moves. One rule, from the TKB — no list of names.
+            var cabins = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var t in tkb.GetAll())
+                if (t.GetDescriptor<Fdp.Toolkit.Terrain.DeckLayoutDto>() is { Template.Length: > 0 } deck) cabins.Add(deck.Template);
             foreach (var t in terrain)
+                if (t.Kind != TerrainPickKind.House || !cabins.Contains(t.Id))
                 list.Add(new EntityTypeEntry(t.Kind == TerrainPickKind.Block ? (Fdp.Core.TkbTypeId)Hrot.Map.Common.TkbEntityTypes.TerrainBlock : (Fdp.Core.TkbTypeId)Hrot.Map.Common.TkbEntityTypes.TerrainFeature,
                                              t.Name, TerrainFolder + "/" + t.Group, null, t.Kind == TerrainPickKind.Block ? "_block" : "_house", t.Shape == TerrainShape.Point ? PlacementToolKind.Point : t.Shape == TerrainShape.Line ? PlacementToolKind.Route : PlacementToolKind.Area, HasSide: true, DisabledReason: t.Disabled,
                                              RoleLine: t.Line, Group: gallery is null ? "" : t.Group, Chip: gallery is null ? null : t.Chip, Terrain: t, Thumbnail: gallery is null ? null : t.Picture));
+        }
 
         foreach (var g in PlacementToolRegistry.Graphics)
         {
@@ -138,7 +146,9 @@ public static class EntityTypeCatalog
     }
 
     /// <summary>⭐ CE-4967 (W-2) — the glyph a map graphic's tile draws (the <c>Icons</c> key): its tool's — area, route, zone, point — or its own (air arena, fire line).</summary>
-    public static string GraphicGlyphKey(MapGraphicInfo g) => g.TkbType == (Fdp.Core.TkbTypeId)Hrot.Map.Common.TkbEntityTypes.Obstacle_Ladder ? "graphic/ladder" : g.IconName switch   // ⭐ CE-3723 — a placed ladder has its own glyph (its icon FILE is the point tool's)
+    public static string GraphicGlyphKey(MapGraphicInfo g) => g.TkbType == (Fdp.Core.TkbTypeId)Hrot.Map.Common.TkbEntityTypes.Obstacle_Ladder ? "graphic/ladder"
+        : g.TkbType == (Fdp.Core.TkbTypeId)Hrot.Map.Common.TkbEntityTypes.LiftCar ? "graphic/liftcar"      // ⭐ CE-6621 — the mockup's elevator / train glyphs (moving rooms §7.13, panel 1)
+        : g.TkbType == (Fdp.Core.TkbTypeId)Hrot.Map.Common.TkbEntityTypes.TrainCar ? "graphic/traincar" : g.IconName switch   // ⭐ CE-3723 — a placed ladder has its own glyph (its icon FILE is the point tool's)
     {
         "_airarena" => "graphic/airarena",
         "_fireline" => "graphic/fireline",

@@ -200,7 +200,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
             var made = q != 0 ? Filter.WithWoodsCost(NavLayerSelection.WoodsCostOf(layerMask)) : tracked ? TrackedFilter : Filter;
             if (links != 0) made = made.WithLinks(links);
             if (water) made = made.WithWater();
-            if (band != 0) made = made.WithFording(band);
+            if (band != 0) made = made.WithFording(band).WithFords();   // ⭐⭐ CE-3853 (R-3134) — and the outer mesh's FORD links, gated by the same band (PassFilter: WaterCrossing.OpensRoadFordArea)
             // ⚠ the working copy FIRST, then the shared filter: a reader that sees the shared one always finds its working copy (two racing makers build the same filter)
             var built = made;
             Interlocked.CompareExchange(ref cache.Working[key], new ThreadLocal<DoorAwareQueryFilter>(() => built.WorkingCopy()), null);

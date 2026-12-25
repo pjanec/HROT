@@ -26,6 +26,8 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Fdp.Core;
+using System.Numerics;
+using Fdp.Toolkit.Replication.Components;
 using Fdp.ModuleHost;
 using Fdp.ModuleHost.Abstractions;
 using Fdp.ModuleHost.Providers;
@@ -127,6 +129,7 @@ namespace Fdp.ModuleHost.Tests
     [Collection("SerialTests")]
     public class DynamicModuleTests : IDisposable
     {
+        // ⭐ CE-16024 — PRODUCTION components, not fixtures (SimTransform / SimVelocity / GhostStateTracker).
         private readonly EntityRepository _world;
         private readonly EventAccumulator _evtAcc;
         private readonly ModuleHostKernel _kernel;
@@ -765,16 +768,11 @@ namespace Fdp.ModuleHost.Tests
     }
 
     // ─────────────────────────────────────────────────────────────────────────────
-    // Honest SoD / GDB test components
-    //
-    // Each component type carries a stable [ComponentId(...)] so that
-    // ComponentTypeRegistry can map it to a fixed bit position in BitMask512.
-    // IDs 239, 247, 249 are unused in this assembly.
+    // ⭐ CE-16024 — the SoD / GDB tests use PRODUCTION components (SimTransform / SimVelocity /
+    // GhostStateTracker). This assembly declares NO [ComponentId] of its own, so there is no fixture
+    // id to keep stable and none to collide with production's.
     // ─────────────────────────────────────────────────────────────────────────────
 
-    [ComponentId(104)] internal struct DynCompAlpha  { public float X; }
-    [ComponentId(105)] internal struct DynCompBeta   { public float Y; }
-    [ComponentId(106)] internal struct DynCompGamma  { public int   Z; }
 
     // ─────────────────────────────────────────────────────────────────────────────
     // Honest module helpers
@@ -862,9 +860,9 @@ namespace Fdp.ModuleHost.Tests
             _kernel = new ModuleHostKernel(_world, _evtAcc);
 
             // Pre-register all test component types so the live world has their tables.
-            _world.RegisterComponent<DynCompAlpha>();
-            _world.RegisterComponent<DynCompBeta>();
-            _world.RegisterComponent<DynCompGamma>();
+            _world.RegisterComponent<SimTransform>();
+            _world.RegisterComponent<SimVelocity>();
+            _world.RegisterComponent<GhostStateTracker>();
 
             _kernel.InitializeForTest();
         }
@@ -910,7 +908,7 @@ namespace Fdp.ModuleHost.Tests
         [Fact(Timeout = 10_000)]
         public async Task SodModule_InstallAndUninstall_UsesOnDemandProvider()
         {
-            var mod = new SodCountingModule("SodAlpha", typeof(DynCompAlpha));
+            var mod = new SodCountingModule("SodAlpha", typeof(SimTransform));
 
             using var cts = new CancellationTokenSource();
             var loopTask = RunKernelLoop(_kernel, cts.Token);
@@ -939,7 +937,7 @@ namespace Fdp.ModuleHost.Tests
         [Fact(Timeout = 10_000)]
         public async Task GdbModule_InstallAndUninstall_UsesDoubleBufferProvider()
         {
-            var mod = new GdbCountingModule("GdbAlpha", typeof(DynCompAlpha));
+            var mod = new GdbCountingModule("GdbAlpha", typeof(SimTransform));
 
             using var cts = new CancellationTokenSource();
             var loopTask = RunKernelLoop(_kernel, cts.Token);
@@ -972,9 +970,9 @@ namespace Fdp.ModuleHost.Tests
         [Fact(Timeout = 15_000)]
         public async Task BatchInstall_SodModules_ActivatedAtomically()
         {
-            var modA = new SodCountingModule("BatchSodA", typeof(DynCompAlpha)) { Mode = RunMode.FrameSynced };
-            var modB = new SodCountingModule("BatchSodB", typeof(DynCompBeta)) { Mode = RunMode.FrameSynced };
-            var modC = new SodCountingModule("BatchSodC", typeof(DynCompGamma)) { Mode = RunMode.FrameSynced };
+            var modA = new SodCountingModule("BatchSodA", typeof(SimTransform)) { Mode = RunMode.FrameSynced };
+            var modB = new SodCountingModule("BatchSodB", typeof(SimVelocity)) { Mode = RunMode.FrameSynced };
+            var modC = new SodCountingModule("BatchSodC", typeof(GhostStateTracker)) { Mode = RunMode.FrameSynced };
 
             using var cts = new CancellationTokenSource();
             var loopTask = RunKernelLoop(_kernel, cts.Token);
@@ -1020,8 +1018,8 @@ namespace Fdp.ModuleHost.Tests
         [Fact(Timeout = 15_000)]
         public async Task UnionMask_Expansion_NewSodModule_ExpandsSharedProvider()
         {
-            var modA = new SodCountingModule("SodMaskA", typeof(DynCompAlpha)) { Mode = RunMode.FrameSynced };
-            var modB = new SodCountingModule("SodMaskB", typeof(DynCompBeta)) { Mode = RunMode.FrameSynced };
+            var modA = new SodCountingModule("SodMaskA", typeof(SimTransform)) { Mode = RunMode.FrameSynced };
+            var modB = new SodCountingModule("SodMaskB", typeof(SimVelocity)) { Mode = RunMode.FrameSynced };
 
             using var cts = new CancellationTokenSource();
             var loopTask = RunKernelLoop(_kernel, cts.Token);
@@ -1050,16 +1048,16 @@ namespace Fdp.ModuleHost.Tests
 
             // The provider's UnionMask must contain both component bits.
             var sharedProvider = (SharedSnapshotProvider)entryA.Provider;
-            int idAlpha = ComponentTypeRegistry.GetId(typeof(DynCompAlpha));
-            int idBeta  = ComponentTypeRegistry.GetId(typeof(DynCompBeta));
+            int idAlpha = ComponentTypeRegistry.GetId(typeof(SimTransform));
+            int idBeta  = ComponentTypeRegistry.GetId(typeof(SimVelocity));
 
-            Assert.True(idAlpha >= 0, "DynCompAlpha must be registered.");
-            Assert.True(idBeta  >= 0, "DynCompBeta must be registered.");
+            Assert.True(idAlpha >= 0, "SimTransform must be registered.");
+            Assert.True(idBeta  >= 0, "SimVelocity must be registered.");
 
             Assert.True(sharedProvider.UnionMask.IsSet(idAlpha),
-                $"UnionMask must include DynCompAlpha (bit {idAlpha}).");
+                $"UnionMask must include SimTransform (bit {idAlpha}).");
             Assert.True(sharedProvider.UnionMask.IsSet(idBeta),
-                $"UnionMask must include DynCompBeta (bit {idBeta}).");
+                $"UnionMask must include SimVelocity (bit {idBeta}).");
 
             // Let both modules tick to confirm they run correctly.
             await Task.Delay(100);
@@ -1078,8 +1076,8 @@ namespace Fdp.ModuleHost.Tests
         [Fact(Timeout = 15_000)]
         public async Task BatchUninstall_SodModules_RemovedAtomically()
         {
-            var modA = new SodCountingModule("BatchUnA", typeof(DynCompAlpha));
-            var modB = new SodCountingModule("BatchUnB", typeof(DynCompBeta));
+            var modA = new SodCountingModule("BatchUnA", typeof(SimTransform));
+            var modB = new SodCountingModule("BatchUnB", typeof(SimVelocity));
 
             using var cts = new CancellationTokenSource();
             var loopTask = RunKernelLoop(_kernel, cts.Token);
@@ -1114,19 +1112,19 @@ namespace Fdp.ModuleHost.Tests
         [Fact(Timeout = 10_000)]
         public async Task CE3205_AComponentAnotherWorldRegistered_IsStillRegisteredOnThisKernelsWorld()
         {
-            _world.RegisterComponent<DynCompGamma>();                       // world 1 knows it ⇒ the process-wide registry does
-            Assert.True(ComponentTypeRegistry.GetId(typeof(DynCompGamma)) >= 0);
+            _world.RegisterComponent<GhostStateTracker>();                       // world 1 knows it ⇒ the process-wide registry does
+            Assert.True(ComponentTypeRegistry.GetId(typeof(GhostStateTracker)) >= 0);
 
             var world2 = new EntityRepository();
             var kernel2 = new ModuleHostKernel(world2, new EventAccumulator());
             kernel2.InitializeForTest();
-            Assert.False(world2.TryGetTable(typeof(DynCompGamma), out _));
+            Assert.False(world2.TryGetTable(typeof(GhostStateTracker), out _));
 
             using var cts = new CancellationTokenSource();
             var loopTask = RunKernelLoop(kernel2, cts.Token);
-            await kernel2.InstallModuleAsync(new SodCountingModule("NeedsGamma", typeof(DynCompGamma)));
+            await kernel2.InstallModuleAsync(new SodCountingModule("NeedsGamma", typeof(GhostStateTracker)));
 
-            Assert.True(world2.TryGetTable(typeof(DynCompGamma), out _), "world 2 must hold its own table for a module's required component");
+            Assert.True(world2.TryGetTable(typeof(GhostStateTracker), out _), "world 2 must hold its own table for a module's required component");
 
             cts.Cancel();
             await loopTask;
@@ -1137,24 +1135,24 @@ namespace Fdp.ModuleHost.Tests
         [Fact(Timeout = 10_000)]
         public async Task Install_ModuleWithNovelComponent_RegistersComponentOnLiveWorld()
         {
-            // Use DynCompGamma; confirm it is registered into the kernel's live world
+            // Use GhostStateTracker; confirm it is registered into the kernel's live world
             // by the EnsureComponentsRegistered path (the component was already registered
             // in the constructor above, but our test verifies the ID is non-negative).
-            var mod = new SodCountingModule("NovelComp", typeof(DynCompGamma));
+            var mod = new SodCountingModule("NovelComp", typeof(GhostStateTracker));
 
             using var cts = new CancellationTokenSource();
             var loopTask = RunKernelLoop(_kernel, cts.Token);
 
             await _kernel.InstallModuleAsync(mod);
 
-            int id = ComponentTypeRegistry.GetId(typeof(DynCompGamma));
+            int id = ComponentTypeRegistry.GetId(typeof(GhostStateTracker));
             Assert.True(id >= 0,
-                "DynCompGamma must be globally registered after dynamic install.");
+                "GhostStateTracker must be globally registered after dynamic install.");
 
-            // Mask must include DynCompGamma's bit
+            // Mask must include GhostStateTracker's bit
             var entry = GetEntry(_kernel, mod);
             Assert.True(entry!.ComponentMask.IsSet(id),
-                $"Module component mask must include DynCompGamma (bit {id}).");
+                $"Module component mask must include GhostStateTracker (bit {id}).");
 
             cts.Cancel();
             await loopTask;

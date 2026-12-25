@@ -1,4 +1,5 @@
 using System;
+using Fdp.Toolkit.Combat.Components;
 using System.Numerics;
 using Fdp.Core;
 using Fdp.ModuleHost.Abstractions;
@@ -12,8 +13,9 @@ namespace Hrot.Diagnostics.Breakpoints.Tests;
 // ---- Test-only components for stateful tests ----------------------------
 
 /// <summary>Test component for structural and authority tests (ID 210).</summary>
-[ComponentId(210)]
-internal struct WeaponState { public int Ammo; }
+// ⭐ CE-16024 — the PRODUCTION WeaponState (Fdp.Toolkit.Combat.Components) replaces a fixture that
+// was a near-identical shadow of it: production declares the same `int Ammo`, so the watched
+// PropertyPath "Ammo" and every .Ammo site are unchanged.
 
 /// <summary>Test component carrying a 2D position for spatial tests (ID 211).</summary>
 [ComponentId(211)]

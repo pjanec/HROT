@@ -1,4 +1,6 @@
 using Xunit;
+using Fdp.Toolkit.Combat.Components;
+using ProdHealth = Fdp.Toolkit.Combat.Components.Health;   // ⚠ Fdp.Tests has its OWN Health fixture (id 168) that would shadow a plain using
 using Fdp.Core;
 
 namespace Fdp.Tests
@@ -24,8 +26,8 @@ namespace Fdp.Tests
 
             // Component registration advances _globalVersion unpredictably;
             // snapshot the version after setup so we can confirm reset works regardless.
-            repo.RegisterComponent<IntComponent>();
-            repo.RegisterComponent<FloatComponent>();
+            repo.RegisterComponent<WeaponState>();
+            repo.RegisterComponent<ProdHealth>();
 
             // Advance via Tick() a few times so the starting value is definitely > 1
             repo.Tick();
@@ -50,7 +52,7 @@ namespace Fdp.Tests
         {
             using var repo = new EntityRepository();
 
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             repo.Tick();
             repo.Tick();
 

@@ -4,6 +4,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using Fdp.Core;
+using Fdp.Toolkit.Behavior.Components;
 using Fdp.Core.FlightRecorder;
 using MessagePack;
 using Xunit;
@@ -23,13 +24,11 @@ namespace Fdp.Tests
     /// </summary>
     public class ManagedReadsReplayEquivalenceTests
     {
-        [MessagePackObject]
-        [ComponentId(476)]
-        public sealed record EqSquad
-        {
-            [Key(0)] public string? Name { get; init; }
-            [Key(1)] public int Count { get; init; }
-        }
+        // ⭐ CE-16024 — the PRODUCTION managed record SopStartRecord replaces the EqSquad fixture.
+        //   ⚠ The design listed EqSquad under a "structural limit" (no production managed record with two
+        //   arbitrary fields). That was WRONG: SopStartRecord carries BehaviorName / JsonParams /
+        //   InstanceId and is NoPreview|NoScenario ⇒ RECORDED, which this replay-equivalence test needs.
+        //   Name → BehaviorName, Count → InstanceId.
 
         // ⭐ CE-16024 — the PRODUCTION SimTransform, not a fixture (bare repository, no systems,
         //   no type-keyed registry, no policy attribute under test).
@@ -40,13 +39,13 @@ namespace Fdp.Tests
         public void A_recording_replays_to_the_live_world_every_frame_and_the_reads_do_not_change_it()
         {
             using var live = new EntityRepository();
-            live.RegisterComponent<EqSquad>();
+            live.RegisterComponent<SopStartRecord>();
             live.RegisterComponent<SimTransform>();
             var ents = new Entity[N];
             for (int i = 0; i < N; i++)
             {
                 ents[i] = live.CreateEntity();
-                live.AddManagedComponent(ents[i], new EqSquad { Name = "s" + i, Count = 0 });
+                live.AddManagedComponent(ents[i], new SopStartRecord { BehaviorName = "s" + i, JsonParams = "", InstanceId = 0 });
                 live.AddComponent(ents[i], new SimTransform { Position = new WorldPoint(i, 0f, 0f) });
             }
 
@@ -72,12 +71,12 @@ namespace Fdp.Tests
                 for (int i = 0; i < N; i++)
                 {
                     // ⭐ every read path, every frame — none may change what is recorded
-                    var a = live.GetComponent<EqSquad>(ents[i]);
-                    var b = live.GetComponentRO<EqSquad>(ents[i]);
-                    live.TryGetComponent<EqSquad>(ents[i], out var c);
-                    sum += a.Count + b.Count + (c?.Count ?? 0);
+                    var a = live.GetComponent<SopStartRecord>(ents[i]);
+                    var b = live.GetComponentRO<SopStartRecord>(ents[i]);
+                    live.TryGetComponent<SopStartRecord>(ents[i], out var c);
+                    sum += a.InstanceId + b.InstanceId + (c?.InstanceId ?? 0u);
                     if (i % 3 == 0 && f % 7 == 0)
-                        live.SetManagedComponent(ents[i], a with { Count = a.Count + 1, Name = "s" + i + "@" + f });   // replaced whole
+                        live.SetManagedComponent(ents[i], a with { InstanceId = a.InstanceId + 1, BehaviorName = "s" + i + "@" + f });   // replaced whole
                     live.GetComponentRW<SimTransform>(ents[i]).Position.X = f * 1000 + i;
                 }
                 Assert.True(sum >= 0);
@@ -89,7 +88,7 @@ namespace Fdp.Tests
             }
 
             using var replay = new EntityRepository();
-            replay.RegisterComponent<EqSquad>();
+            replay.RegisterComponent<SopStartRecord>();
             replay.RegisterComponent<SimTransform>();
             var playback = new PlaybackSystem();
             var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -115,8 +114,8 @@ namespace Fdp.Tests
             var sb = new StringBuilder();
             foreach (var e in ents)
             {
-                var s = repo.GetComponentRO<EqSquad>(e);
-                sb.Append(s.Name).Append(':').Append(s.Count).Append(':').Append(repo.GetComponentRO<SimTransform>(e).Position.X).Append(';');
+                var s = repo.GetComponentRO<SopStartRecord>(e);
+                sb.Append(s.BehaviorName).Append(':').Append(s.InstanceId).Append(':').Append(repo.GetComponentRO<SimTransform>(e).Position.X).Append(';');
             }
             return sb.ToString();
         }

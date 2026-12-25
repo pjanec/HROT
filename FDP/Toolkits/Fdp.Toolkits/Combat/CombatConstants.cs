@@ -84,6 +84,9 @@ namespace Fdp.Toolkit.Combat
         /// <summary>⭐ <c>CE-4670</c> (VA-3) — <c>LightsRequestEvent</c>: a station's light switch (interaction kind 16). Free on every lane, <c>2026-11-18</c>.</summary>
         public const int LightsRequestEventId = 5019;
 
+        /// <summary>⭐ <c>CE-19001</c> — <c>DisplaySmokeRequestEvent</c>: switch an entity's coloured display smoke (interaction kind 17).</summary>
+        public const int DisplaySmokeRequestEventId = 5020;
+
 
         /// <summary>⭐ <c>CE-3064</c> (R-206) — a bullet passing within this distance (m) of a unit it was not fired by is a near miss.</summary>
         public const float NearMissRadius = 3f;

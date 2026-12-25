@@ -94,7 +94,8 @@ namespace Fdp.Toolkit.Motion
             LocomotionClass.Bird => Bird,
             LocomotionClass.Surface => Boat,
             // ⭐ CE-4623 AB-2 — a Quadruped is a GROUND body: CarKinematics moves it (its own preset, VehicleClass.Quadruped)
-            LocomotionClass.Pedestrian or LocomotionClass.Wheeled or LocomotionClass.Tracked or LocomotionClass.Quadruped or LocomotionClass.Unknown => null,
+            // ⭐ CE-3856 (DESIGN_Vehicles_In_Water VW-10, A-1) — an AMPHIBIAN is a ground body too: CarKinematics moves it, afloat by HullFloat (A-2) — ⛔ never NavalMotionModel (two plans for one body)
+            LocomotionClass.Pedestrian or LocomotionClass.Wheeled or LocomotionClass.Tracked or LocomotionClass.Quadruped or LocomotionClass.Amphibious or LocomotionClass.Unknown => null,
             _ => throw new NotSupportedException(
                 $"no motion model for {c} yet (DESIGN_Motion_Domains.md MD-H: Amphibious is a table row until built)"),
         };

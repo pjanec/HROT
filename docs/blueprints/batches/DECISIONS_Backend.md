@@ -16,7 +16,7 @@ driving down to the estuary and back up the bed (967 m for an 80 m crossing at t
 | how does a vehicle get from the bank to a ford's bed? | **the importer cuts the bank of a SHALLOW body (≤ 1.5 m, the deepest ford band) at 1 : 3** (18.4°, under the 20° grade) instead of 1 : 1 — cut, never raised (CE-5069); deep reaches keep the cut bank; an authored per-body `bankSlope` overrides. Owner: the importer (terrain, Water_And_Boats §3a). Coast re-imports (goldens near the ford move) | if a ford should be a PLACE (a graded approach only where a road or an author says), not every shallow reach — then the slope is authored per body / per stretch and coast's ford reach gets it explicitly |
 | — rejected | building V-2 anyway (coast's ford unreachable, every `vf-*` F row fails) · relaxing the vehicle grade at banks (the step refuses the climb anyway) · ford links down the bank · grading the bank in the vehicle bake only (the planner and the step would disagree about the ground) | |
 
-## CE-3837 + CE-3815 — vehicles in water (fords, brooks, amphibians): three questions · `2026-12-24` · ⏳ **OPEN — the design proceeds on the leans; say if any should change** ([DESIGN_Vehicles_In_Water](../../designs/naval/DESIGN_Vehicles_In_Water.md) §10)
+## CE-3837 + CE-3815 — vehicles in water (fords, brooks, amphibians): three questions · `2026-12-24` · ✅ **DECIDED `2026-12-24` by the user: all three leans** (*"yes to your leans"*): VW-6a an amphibian swims deep water without an order · VW-13 a capable vehicle uses a road ford without an order (as a brook) · VW-4 the per-type fording depths below ([DESIGN_Vehicles_In_Water](../../designs/naval/DESIGN_Vehicles_In_Water.md) §10)
 
 | # | the question | ⭐ lean | what changes the lean |
 |---|---|---|---|
@@ -409,3 +409,11 @@ wheeled hull and (b) a barrel is modelled as a SOLID STEEL box (strength 540, ab
 - **C** — leave both; the scenario's row is rewritten to what is built (the car is HELD at the barrels). ⛔ Against RM-5 and the scenario's own Judge.
 
 **Meanwhile:** `cp-ram-barrier` stays honestly red (the row is not loosened); CE-3452 lands with it named as this exposed false green.
+
+## CE-3861 — may an UNORDERED man wade a shallow road ford? · `2026-12-24` · ⏳ not asked yet; built with the lean
+
+**Built (lean):** no — a man takes any water, a 0.6 m ford included, only when his move MAY SWIM (an explicit swim / ford order, a goal in the water, already wet:
+Swimmers R3). The fine mesh answers the same (a road ford's kept posts are stamped `ShallowArea`), so outer and fine agree (R-3134).
+**The alternative:** open ford / shallow road cells to an unordered man, as a capable vehicle takes a road ford (R-3133). It would change the fine mesh too
+(the road-ford cells need their own area) and what `nv-unordered-no-swim` rests on.
+**What would change the lean:** you saying that men on a road walk through a shallow ford without being told.

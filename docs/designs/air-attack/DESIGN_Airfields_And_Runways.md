@@ -578,6 +578,7 @@ classDiagram
 | — | a placed runway the terrain did not build (< 300 m or < 10 m wide) is listed too | `…_TheScenarioProblems_…` |
 | a plane placed on a pad | within 60 m of a FREE spot (no body within 12 m) the ghost stands on it and the click parks it there, nose along the pad's end; Ctrl = free. Only a fixed-wing type with gear | `…CE13144_APlaneNearAPad_…`, `…TheAdapter_…` |
 | the `HomeRunway` field | **Home runway** tab of Details for a fixed-wing type with gear (edit mode): a pick of the terrain's runways, named by the placed feature (`name · 09/27 (700 m)`), or *none (the one it starts at)* = the default component. A plane placed on a pad spot is BORN with that runway (a birth has no earlier choice; later picks are the author's). Written only by `HomeRunwayOps` (AF-18 canonical key, one undo step). ⛔ SUPERSEDES *"NOT built"* | `TheRunwayAuthoringTests.CE13144_TheHomeRunway_…` (red-proved: key as drawn; includes the save / load), `…APlaneNearAPad_…` (born with it, Ctrl: not), `TerrainFeatureDetailsViewTests.CE13144_APlanesHomeRunwayTab_…` (frame; red-proved) |
+| ⭐ `2026-12-24` (ui, CE-6630, found walking tutorial T19) | the tab is offered for a **helicopter** too (`LocomotionClass.Rotorcraft` — *Return to base* fits it and fails with no home), and its pick lists the terrain's runways **plus the framed ones** — a carrier's flight deck, posed where she is (`HomeRunwayOps.Runways` = `FramePoses.RunwaysWith`, the list the air step and EQS read); `Find` takes the world for a deck home. Rail `TheRunwayAuthoringTests.CE6630_*` (both arms red-proved) |
 
 ⚠ **Found, not fixed:** an aircraft parked on the ground in the editor is drawn half sunk (its reference point is the centre of gravity, placed at the ground; the muscle lifts it onto its gear only when the sim runs) — true of the existing Shift-parked placement and of `af-takeoff`'s authored A-10 too.
 
@@ -742,3 +743,33 @@ graph TD
 | ⛔ rejected: a second behaviour for helicopters | the same three steps (ruling 9) |
 
 Scenario: `af-heli-park` — two UH-60s go home at the same moment, an A-10 on the first spot: each on its own free spot, never standing on the strip.
+
+## ⭐ CE-14033 — **ui's geometry is NOT the cause: it is the AUTHORED runway** *(aero, `2026-12-25`)*
+
+### 1. The reproduction attempt, and what it rules out
+
+⭐ `RunwayProcedureTests.CE14033_APlaneOnTheBEndPad_Departs` places a plane at **ui's exact snapped offset** — 12.5 m in from the **B** end, **67.5 m** off the
+centreline, **facing back down the strip** — on this fixture's 2 km runway, and orders it away:
+
+```
+CE14033_APlaneOnTheBEndPad_Departs        ✅ PASS   (it taxis and lifts off)
+AParkedPlane_TaxisAndTakesOff  ×3         ✅ PASS   (already covered Spot(1, 4))
+```
+
+| ⛔ ruled out | |
+|---|---|
+| **the END** | pad 1 was already covered and green |
+| **the OFFSET** | ui's 12.5 / 67.5 m works here |
+| **the HEADING** | facing back down the strip works here |
+
+⇒ 🔒 **The difference is ui's AUTHORED runway** — a Terrain-toolbar strip on terrain `airfield` whose pads are `TerrainFeature` Kind 17 — **not where the
+aeroplane stands on it.**
+
+### 2. ⭐ What that points the next measurement at
+
+⭐ Compare the AUTHORED runway's own fields against a constructed one: **`TakeOffRunAvailable`, `PadRun`, `SpotsPerPad`, the A/B order as the two clicks set it**
+(ui clicked **(2400,1100) then (4400,1100)**, so **A is west and B is east** — and it is the **B**-end pad that fails).
+⚠ `LocomotionChannel.Status = Failure` **at once**, with `FieldProcedure` never leaving stage None, says the refusal happens **before** the procedure starts —
+⛔ and `Depart`'s `Refuse` never runs, so **nothing is logged**, which is its own small defect.
+
+⛔ **No cause named.** ⭐ The rail stays as the control: whatever is wrong is in the authored strip, because the geometry alone departs.

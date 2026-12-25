@@ -44,6 +44,10 @@ namespace Hrot.Core.Tkb
         public static DISEntityType Land(UnitArm arm, UnitEchelon echelon, ushort country, byte variant = 1)
             => new() { Kind = Kind, Domain = DisCodes.Domain.Land, Country = country, Category = (byte)arm, Subcategory = (byte)echelon, Specific = variant };
 
+        /// <summary>⭐ CE-19004 — the DIS type of an aircraft unit: domain air, category 1 = aircraft; a flight is a section.</summary>
+        public static DISEntityType Air(UnitEchelon echelon, ushort country, byte variant = 1)
+            => new() { Kind = Kind, Domain = DisCodes.Domain.Air, Country = country, Category = 1, Subcategory = (byte)echelon, Specific = variant };
+
         /// <summary>The echelon a <c>TkbCompositionDef.Echelon</c> string names (case-insensitive); throws on an unknown name so
         /// a typo cannot leave a unit without an echelon.</summary>
         public static UnitEchelon EchelonOf(string echelon)

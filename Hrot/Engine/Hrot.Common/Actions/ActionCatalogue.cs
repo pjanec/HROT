@@ -85,7 +85,8 @@ namespace Hrot.Common.Actions
                                             EmbarkOffer Embark, Fdp.Toolkit.Behavior.Diagnostics.AiOverlayFlags Pins, bool TraceOn,
                                             bool Plan = false,   // ⭐ W-1 / P-8 8d-2 — the unit has a mission plan (Edit plan on the map)
                                             byte Aggregate = 0,  // ⭐ CE-8615 — an aggregate unit's resolution / pin / split stage (ResolutionRequests.Pack; 0 = not aggregate)
-                                            int DeviceStations = 0);   // ⭐ SD-S5e — how many stations take a device (a man's kit, a vehicle's device station): Equip ▸ is offered when > 0
+                                            int DeviceStations = 0,   // ⭐ SD-S5e — how many stations take a device (a man's kit, a vehicle's device station): Equip ▸ is offered when > 0
+                                            bool NotActor = false);   // ⭐ CE-6592 — a map graphic or a car on a track (Actors.IsActor false): none of a unit's own items
 
     /// <summary>⭐ B-11 A1 — what one menu is composed for: the entity, its target kind, the mode, and (for a unit) its facts.</summary>
     public readonly record struct ActionContext(ISimulationView View, Entity Entity, ActionTarget Target, EditingMode Mode, UnitFacts Unit)

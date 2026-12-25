@@ -87,7 +87,8 @@ namespace CarKinem.Systems
             if (_climbs) _lifts.Refresh(repo, _terrainWorld);   // ⭐ CE-3616 (underground D4) — the lift cars the riders read: built here (serial), never in the parallel step
             if (_climbs && _terrainWorld != null) Fdp.Toolkit.Navigation.ClimbReach.LinksOf(_terrainWorld);   // ⭐ CE-13062 (VT-12) — the player's climb links, built here (serial), never lazily in the parallel move
             _stances = repo.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceStatus>() && repo.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
-            _water = _terrainWorld != null ? Fdp.Toolkit.Terrain.TerrainWater.Of(_terrainWorld) : null;   // ⭐ CE-4695 (built once per surface list; read-only in the parallel update)
+            _water = _terrainWorld != null ? Fdp.Toolkit.Terrain.TerrainWater.Of(_terrainWorld) : null;
+            if (_water is { Any: true }) { _ = Fdp.Toolkit.Terrain.ShoreBand.Of(_terrainWorld!); _ = Fdp.Toolkit.Navigation.WaterBodies.Of(_terrainWorld!); }   // ⭐ CE-3847 — built here (serial), never lazily in the parallel step (VW-7, D-26)   // ⭐ CE-4695 (built once per surface list; read-only in the parallel update)
             // ⭐ CE-13095 — a swimmer rides the water's surface: the sea state and the sim time, read once per tick (the parallel update only reads them)
             if (_water is { Any: true })
             {
@@ -323,7 +324,7 @@ namespace CarKinem.Systems
             // ⭐ CE-4369 (L-7, R-4190 Q-T2) — a TRACKED hull in a wood crawls: its top speed is capped (the path cost keeps it out unless
             //   the wood is the way; a wheeled one never plans in). Density first: the class rule runs only inside a wood.
             else if (_woods != null && _woods.DensityAt(tf.Position.X, tf.Position.Y) > 0f
-                     && Fdp.Toolkit.Motion.Locomotions.Of(repo, entity) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.Tracked)
+                     && Fdp.Toolkit.Motion.Locomotions.HasTracks(repo, entity))   // ⭐ CE-3856 (VW-11a) — the running gear
             {
                 @params.MaxSpeedFwd = @params.MaxSpeedFwd > 0f
                     ? MathF.Min(@params.MaxSpeedFwd, Fdp.Toolkit.Terrain.TerrainWoods.TrackedSpeedCap) : Fdp.Toolkit.Terrain.TerrainWoods.TrackedSpeedCap;
@@ -507,6 +508,8 @@ namespace CarKinem.Systems
                 case KinematicsMode.CustomTrajectory:
                     (targetPos, targetHeading, targetSpeed) = SampleCustomTrajectory(ref nav, in @params, pos2D, fwd2D, state.Speed, tf.Position.Z);
                     progressTangent = targetHeading;
+                    // ⭐⭐ CE-3850 (R-3130: a truck slows for a sharp turn) — the speed the turns AHEAD allow, braking in time (the one curvature rule: v ≤ √(a_lat · r))
+                    if (@params.Class != VehicleClass.Pedestrian && targetSpeed > 0f) targetSpeed = MathF.Min(targetSpeed, TurnAheadSpeed(in nav, in @params, state.Speed));
                     // ⭐ CE-3115 — PURE PURSUIT ON THE PATH (📄 FDP.Toolkit.CarKinem.md "Pure Pursuit — geometric path-following
                     //   using lookahead points"): steer at the path point a lookahead ahead of the progress, so a sideways error —
                     //   a cut corner, an avoidance swerve — closes. ⛔ It steered along the path's TANGENT there, so any drift
@@ -1214,6 +1217,25 @@ namespace CarKinem.Systems
         /// ⭐⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R4) — is the leg of his path he is stepping on marked <see cref="Fdp.Toolkit.Navigation.SurfaceType.Water"/>
         /// (the planner's mark: the leg enters or runs in water)? Reads his own trajectory in the pool; allocation-free.
         /// </summary>
+        /// <summary>
+        /// ⭐ CE-3857 (VW-10) — an amphibian's z afloat at (x, y): the water line (<see cref="Fdp.Toolkit.Motion.HullFloat.Place"/> over its length and beam) less its float depth, when that
+        /// is ABOVE the bed (the water deeper than its float depth); false on the bed. <paramref name="waterSpeed"/> = its speed afloat. Allocation-free.
+        /// </summary>
+        private bool AfloatZ(EntityRepository repo, Entity entity, in VehicleParams hull, Vector2 at, Vector2 fwd, out float z, out float waterSpeed)
+        {
+            z = 0f; waterSpeed = Fdp.Toolkit.Motion.Locomotions.DefaultWaterSpeedMps;
+            float floatDepth = Fdp.Toolkit.Motion.Locomotions.FordingDepthM(repo, entity);
+            if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>() && repo.HasComponent<Fdp.Toolkit.Motion.Locomotion>(entity))
+            {
+                ref readonly var l = ref repo.GetComponentRO<Fdp.Toolkit.Motion.Locomotion>(entity);
+                waterSpeed = Fdp.Toolkit.Motion.Locomotions.WaterSpeedOf(l.Class, l.WaterSpeedMps);
+            }
+            float yaw = MathF.Atan2(fwd.Y, fwd.X);
+            if (!Fdp.Toolkit.Motion.HullFloat.Place(_terrainWorld!, _sea, at.X, at.Y, yaw, hull.Length, hull.Width, _seaTime, out float line, out _, out _)) return false;
+            z = line - floatDepth;
+            return z > _terrainWorld!.GroundHeightAt(at.X, at.Y) + 1e-3f;
+        }
+
         private bool OnWaterLeg(in NavState nav)
         {
             if (!_trajectoryPool.TryGetTrajectory(nav.TrajectoryId, out var traj)) return false;   // as TryBeginClimb: the path he follows, whatever drives his step
@@ -1566,6 +1588,7 @@ namespace CarKinem.Systems
             //   (WaterSurface.HeightAt — the waves too), and his stance says so (Swimming — no weapon, the IG's swim clip). Shallower he wades on the bed as before.
             //   ⛔ Entering is unchanged: CE-4695 below still keeps a walker from wading in from dry ground (he is in the water only where he was put, or thrown).
             byte swimming = 0;
+            bool afloat = false;   // ⭐ CE-3858 — an amphibian placed on the water this step: its rise off the bed is not a wall
             // ⭐⭐ CE-3747 (Vehicles_With_Decks H-4 / C-8, S3) — DEPTH IS MEASURED FROM WHAT HE STANDS ON: he swims or wades only on the BED (CE-4695's floor test:
             //   z within OnFloorTolerance of the ground, not in a volume) — a man on a boat's deck over the sea, or on a bridge's deck over a river, is DRY.
             //   ⛔ Before, depth was read under his x, y only and he fell through the boat into the sea the first tick he stood aboard.
@@ -1587,6 +1610,26 @@ namespace CarKinem.Systems
                 state.Speed = MathF.Min(state.Speed, Fdp.Toolkit.Terrain.Swim.SpeedMps);
                 float surface = Fdp.Toolkit.Terrain.WaterSurface.HeightAt(_terrainWorld!, _sea, pos2D.X, pos2D.Y, _seaTime);
                 if (!float.IsNaN(surface)) { z = surface; swimming = 1; }
+            }
+            // ⭐⭐ CE-3857 (📄 docs/designs/naval/DESIGN_Vehicles_In_Water.md VW-10, A-2) — AN AMPHIBIAN AFLOAT: where the water over the bed is deeper than its float depth it rides the
+            //   surface — z = the water line (HullFloat.Place: bow, stern, port, starboard — the waves too) less its float depth — at no more than its water speed; shallower it drives on
+            //   the bed as any hull. Continuous by construction: at the float depth the water line less the float depth IS the bed. Its plan is the vehicle layer's (band 7), never NavalMotionModel.
+            else if (!person && _water is { Any: true } floatWater && !inVolume && floatWater.Contains(pos2D) && _terrainWorld != null
+                     && Fdp.Toolkit.Motion.Locomotions.Of(repo, entity) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.Amphibious
+                     && AfloatZ(repo, entity, in hull, pos2D, fwd2D, out float afloatZ, out float waterSpeed))
+            {
+                var here = new Vector2(tf.Position.X, tf.Position.Y);
+                var step = pos2D - here;
+                float most = waterSpeed * dt;
+                if (step.LengthSquared() > most * most)
+                {
+                    pos2D = here + step * (most / step.Length());
+                    planar = Vector2.Normalize(step) * waterSpeed;
+                    AfloatZ(repo, entity, in hull, pos2D, fwd2D, out afloatZ, out _);
+                }
+                if (MathF.Abs(state.Speed) > waterSpeed) state.Speed = MathF.CopySign(waterSpeed, state.Speed);
+                z = afloatZ;
+                afloat = true;
             }
             // ⭐ CE-13095 — and in water up to his depth he WADES (user: out of a boat onto a beach, or swimming in, he stands up and wades): on the bed, slowed
             else if (person && onBed && _water is { Any: true } wadeWater && Fdp.Toolkit.Terrain.Swim.Wading(_terrainWorld!, wadeWater, pos2D))
@@ -1656,8 +1699,51 @@ namespace CarKinem.Systems
                 var from = new Vector2(tf.Position.X, tf.Position.Y);
                 // ⭐ CE-3736 (§9d BW-3) — except a MAN whose move ENDS in the water: ordered to swim, or to board a boat — he wades in (the swim rule takes over)
                 // ⭐⭐ CE-3824 (DESIGN_Swimmers_On_The_Navmesh §1 R4) — or a man whose PATH is marked to enter the water here (a ford, an island hop: the leg he walks is marked Water by the planner)
-                bool ordered = person && (water.Contains(new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y)) || OnWaterLeg(in nav));
-                if (!ordered && water.Contains(pos2D) && !water.Contains(from)
+                bool ordered = person ? water.Contains(new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y)) || OnWaterLeg(in nav)
+                             : OnWaterLeg(in nav);   // ⭐ CE-3848 — a VEHICLE on a leg the planner marked Water (a ford it was ordered, VW-6) is past the polygon rule too
+                // ⭐⭐ CE-3847 (📄 docs/designs/naval/DESIGN_Vehicles_In_Water.md VW-9, VW-14) — a VEHICLE in water by the ONE cell rule (WaterCells, the bake's own): ① ENTRY — a step from a dry cell
+                //   into a water cell is taken when its leg is marked Water (the planner opened a ford) or the cell is a BROOK, and the depth there is within its fording depth (a floater: always);
+                //   ② EVERY step inside — never deeper than max(its fording depth, the depth where it is) (a floater: no limit). ③ The speed in water: ≤ 4 m/s up to half its depth, ≤ 2 m/s deeper.
+                //   Water with no carved bed (no such cell) keeps the polygon rule below (CE-4695).
+                bool vehicleWater = false;
+                if (!person && z <= _terrainWorld.GroundHeightAt(pos2D.X, pos2D.Y) + HumanGait.OnFloorTolerance && !_terrainWorld.InVolume(new Vector3(pos2D.X, pos2D.Y, z)))
+                {
+                    // ⚠ only a WATER cell whose surface is over the body counts (📌 vf-convoy-takes-bridge: a rim cell — the dry top of a carved bank — or a bridge's ramp
+                    //   at the bank's height is dry ground; counting it held every truck at the bridge's foot)
+                    bool wetNext = Fdp.Toolkit.Terrain.WaterCells.IsWetAt(_terrainWorld, pos2D, z, out float dNext);
+                    bool wetHere = Fdp.Toolkit.Terrain.WaterCells.IsWetAt(_terrainWorld, from, tf.Position.Z, out float dHere);
+                    if (wetNext || wetHere)
+                    {
+                        vehicleWater = true;
+                        float depthNext = dNext, depthHere = dHere;
+                        float fording = Fdp.Toolkit.Motion.Locomotions.FordingDepthM(repo, entity);
+                        bool floats = Fdp.Toolkit.Motion.Locomotions.Of(repo, entity) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.Amphibious;
+                        bool refuse = false;
+                        if (wetNext && !wetHere)
+                            refuse = !(OnWaterLeg(in nav) || Fdp.Toolkit.Navigation.WaterBodies.Of(_terrainWorld).IsBrook(water.At(pos2D))) || (!floats && depthNext > fording);   // ① entry
+                        else if (wetNext)
+                            refuse = !floats && depthNext > MathF.Max(fording, depthHere) + 1e-3f;   // ② inside: never deeper
+                        if (refuse)
+                        {
+                            pos2D = from;
+                            z = tf.Position.Z;
+                            state.Speed = 0f;
+                            planar = Vector2.Zero;
+                        }
+                        else if (!floats)
+                        {
+                            // ③ the speed in water (the deeper of the two cells): a bow wave swamps the engine above ~8 km/h in deep fording
+                            float cap = Fdp.Toolkit.Navigation.WaterCrossing.SpeedCapMps(MathF.Max(depthNext, depthHere), fording);
+                            var step = pos2D - from; float len = step.Length();
+                            if (dt > 0f && len > cap * dt) { pos2D = from + step * (cap * dt / len); z = _terrainWorld.GroundHeightAt(pos2D.X, pos2D.Y); }
+                            if (MathF.Abs(state.Speed) > cap) state.Speed = MathF.CopySign(cap, state.Speed);
+                        }
+                    }
+                }
+                // ⭐ CE-3847 (VW-14) — a vehicle in a BROOK with no wet cell under it (narrower than a cell) is on plain ground, as the mesh has it (a brook is always passable). ⚠ CE-3848:
+                //   only a brook — a river's dry rim keeps the polygon rule (📌 vf-convoy-takes-bridge: without it a truck that drifted off a bridge's foot drove down the bank)
+                bool cellless = !person && !vehicleWater && water.At(pos2D) is { } wetBody && Fdp.Toolkit.Navigation.WaterBodies.Of(_terrainWorld).IsBrook(wetBody);
+                if (!ordered && !vehicleWater && !cellless && water.Contains(pos2D) && !water.Contains(from)
                     && (swimming != 0 || z <= _terrainWorld.GroundHeightAt(pos2D.X, pos2D.Y) + HumanGait.OnFloorTolerance)   // ⭐ CE-3736 — a step that would make him SWIM counts too: his z is the surface then, not the bed (without it a man pushed off a deck into deep water swam away — CE-4695's case)
                     && !_terrainWorld.InVolume(new Vector3(pos2D.X, pos2D.Y, z)))   // ⭐ CE-3593 (A3) — a man inside a buried volume (a tunnel under the river) is under it, not wading into it
                 {
@@ -1691,7 +1777,9 @@ namespace CarKinem.Systems
             {
                 var here = new Vector2(tf.Position.X, tf.Position.Y);
                 float rise = z - tf.Position.Z;
-                bool wall = !person && rise > VehicleMaxStepM && rise > VehicleMaxClimbSlope * Vector2.Distance(here, pos2D);
+                // ⭐ CE-3858 — ⛔ not for a hull the WATER lifted this step (an amphibian put in on the bed rises to its float line: 📐 am-river-swim — every step read as a wall,
+                //   the move ended FailedBlocked at progress 0)
+                bool wall = !person && !afloat && rise > VehicleMaxStepM && rise > VehicleMaxClimbSlope * Vector2.Distance(here, pos2D);
                 Vector2 hereFwd = fwd2D;
                 var barrier = wall && Vector2.DistanceSquared(here, pos2D) > 1e-8f
                     ? new CarKinem.Controllers.BarrierHit(true, -1, pos2D, Vector2.Normalize(here - pos2D)) : default;   // ⭐ CE-4600 — the centre rose into a solid piece
@@ -1855,6 +1943,40 @@ namespace CarKinem.Systems
         /// keeps the 2-D rule.</summary>
         private bool OnLevelOf(in VehicleParams @params, Vector3 at, Vector3 destination)
             => (@params.Class != VehicleClass.Pedestrian && @params.Class != VehicleClass.Quadruped) || Fdp.Toolkit.World.Levels.Same(_terrain, at, destination);   // ⭐ CE-4623: a cat indoors arrives on its floor
+
+        /// <summary>⭐ CE-3850 — the step (m) at which the path ahead is read for its turns, and the window (m) a turn's radius is judged over.</summary>
+        private const float TurnAheadStepM = 1f, TurnAheadWindowM = 4f;
+
+        /// <summary>⭐ CE-3850 — the crawl a hull keeps into a turn tighter than it can make (it turns as tight as it can, slowly).</summary>
+        private const float TurnAheadCrawlMps = 2f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3850</c> (R-3130) — THE SPEED THE TURNS AHEAD ALLOW: the path ahead of the progress, read every <see cref="TurnAheadStepM"/> as far as this hull needs to stop
+        /// (plus a window); over each <see cref="TurnAheadWindowM"/> its heading change gives a radius r and a turn speed √(<c>MaxLatAccel</c> · r) — never below a crawl — reached by
+        /// braking at <c>MaxDecel</c> over the distance to it: v ≤ √(v_turn² + 2·d·s). The SAME relation the steer limit uses (<c>BicycleModel.MaxCorneringSpeed</c>), read ahead.
+        /// Allocation-free (samples only).
+        /// </summary>
+        private float TurnAheadSpeed(in NavState nav, in VehicleParams p, float speedNow)
+        {
+            if (p.MaxLatAccel <= 0f || p.MaxDecel <= 0f || !_trajectoryPool.TryGetTrajectory(nav.TrajectoryId, out var traj) || traj.IsLooped != 0) return float.MaxValue;
+            float v = MathF.Max(MathF.Abs(speedNow), 1f);
+            float reach = v * v / (2f * p.MaxDecel) + TurnAheadWindowM * 2f;
+            float s0 = nav.ProgressS, sEnd = MathF.Min(traj.TotalLength, s0 + reach);
+            float best = float.MaxValue;
+            for (float s = s0; s + TurnAheadWindowM <= sEnd; s += TurnAheadStepM)
+            {
+                var (_, h0, _) = _trajectoryPool.SampleTrajectory(nav.TrajectoryId, s);
+                var (_, h1, _) = _trajectoryPool.SampleTrajectory(nav.TrajectoryId, s + TurnAheadWindowM);
+                if (h0.LengthSquared() < 1e-6f || h1.LengthSquared() < 1e-6f) continue;
+                float dTheta = MathF.Acos(Math.Clamp(Vector2.Dot(Vector2.Normalize(h0), Vector2.Normalize(h1)), -1f, 1f));
+                if (dTheta < 0.05f) continue;
+                float r = TurnAheadWindowM / dTheta;
+                float vTurn = MathF.Max(TurnAheadCrawlMps, MathF.Sqrt(p.MaxLatAccel * r));
+                float allowed = MathF.Sqrt(vTurn * vTurn + 2f * p.MaxDecel * MathF.Max(0f, s - s0));
+                if (allowed < best) best = allowed;
+            }
+            return best;
+        }
 
         private (Vector2 pos, Vector2 heading, float speed) SampleCustomTrajectory(ref NavState nav, in VehicleParams @params, Vector2 pos2D,
                                                                                Vector2 fwd2D, float speedNow, float posZ)
