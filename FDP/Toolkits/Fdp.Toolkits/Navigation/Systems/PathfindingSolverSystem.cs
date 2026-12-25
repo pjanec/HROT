@@ -372,13 +372,18 @@ namespace Fdp.Toolkit.Navigation.Systems
                     float level = Fdp.Toolkit.Terrain.TerrainWater.LevelOf(terrain, body);
                     // ⚠ CE-3850 — a leg's height between its vertices is the navmesh's chord, not the ground (📐 vf-truck-ford-ordered: a ford's bed leg ran 0.6 m over the level-0
                     //   water); ⛔ tried "near the bed" too (1.5 m): a deck's end over the shallow bank read as wet and a truck crowded off it was let into the river (vf-convoy)
-                    if (float.IsFinite(level) && z > level + WaterLegClearanceM) continue;
+                    // ⭐ CE-3864 (found by sp-outer-ford) — but a leg whose BOTH ends stand on the ground, with no deck there, runs ON the ground into that water polygon, whatever its
+                    //   height: an imported ford road is kept 0.4 … 1.3 m over the level, its 5 m leg at the polygon's edge (z 61.3 → 61.0, level 60) was unmarked and the walker refused the step
+                    if (float.IsFinite(level) && z > level + WaterLegClearanceM
+                        && !(OnGroundAt(terrain, positions[i]) && OnGroundAt(terrain, positions[i + 1]) && float.IsNaN(terrain.DeckSurfaceAt(at.X, at.Y, null)))) continue;
                     (marks ??= new byte[positions.Length])[i] = (byte)SurfaceType.Water;
                     break;
                 }
             }
             return marks;
         }
+
+        private static bool OnGroundAt(Fdp.Toolkit.Terrain.TerrainWorld terrain, Vector3 p) => MathF.Abs(p.Z - terrain.GroundHeightAt(p.X, p.Y)) <= 0.5f;
 
         /// <summary>
         /// ⭐⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §9 T2) — does a request whose start lies over water start with the water's bank leg (the CE-3736 splice)?
