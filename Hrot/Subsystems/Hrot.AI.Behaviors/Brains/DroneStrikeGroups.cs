@@ -58,6 +58,7 @@ namespace Hrot.AI.Behaviors.Brains
 
             var info = world.GetComponentRO<EntityInfo>(hq);
             string group = GroupNameOf((string)info.Name, stock.Launched + 1);
+            if (hqType is { ReleaseOpening: >= 0 }) return HatchReleases.Begin(world, hq, group, drones, total, play, paramsJson);   // ⭐ CE-19028 — out of its hatch, one by one
             var names = new string[total];
             var types = new long[total];
             int n = 0;
@@ -93,7 +94,24 @@ namespace Hrot.AI.Behaviors.Brains
             side = side.LengthSquared() < 1e-6f ? Vector3.UnitY : Vector3.Normalize(side);
             float spacing = extras != null ? BoatSpacingM : SpacingM;
 
-            world.Bus.PublishManaged(new EntityCreationRequest
+            AskForGroup(world, group, at, rot, info.ForceId);
+            int total = names.Length;
+            for (int n = 0; n < total; n++)
+            {
+                float off = (n - (total - 1) * 0.5f) * spacing;
+                AskForItem(world, types[n], names[n], hqNid, at + side * off, rot, info.ForceId, flying ? platformVelocity : null,   // ⭐ CE-13090 — it leaves the rack at the platform's speed
+                           extras != null && n < extras.Length ? extras[n] : null);
+            }
+            world.SetComponent(hq, stock);
+            Remember(world, hq, new PendingStrikeGroup
+            {
+                GroupName = group, DroneNames = names, DroneTypes = types, Play = play ?? "", ParamsJson = paramsJson ?? "", AskedAt = (SimInstant)OneManCommand.Now(world),
+            });
+        }
+
+        /// <summary>Asks for the group unit.</summary>
+        internal static void AskForGroup(EntityRepository world, string group, Vector3 at, Quaternion rot, ForceId force)
+            => world.Bus.PublishManaged(new EntityCreationRequest
             {
                 RequestId = Guid.NewGuid(),
                 OwnerAppInstanceId = Hrot.Core.Network.EntityCreationRouting.DefaultEntityCreationRequestProcessor,
@@ -102,37 +120,37 @@ namespace Hrot.AI.Behaviors.Brains
                 InitialComponents = new List<object>
                 {
                     new SimTransform { Position = at, Rotation = rot },
-                    new EntityInfo { Name = group, ForceId = info.ForceId },
+                    new EntityInfo { Name = group, ForceId = force },
                 },
             });
-            int total = names.Length;
-            for (int n = 0; n < total; n++)
+
+        /// <summary>Asks for one item of the group (a drone, a boat), linked to its HQ; <paramref name="velocity"/>: it is born moving.</summary>
+        internal static void AskForItem(EntityRepository world, long type, string name, int hqNid, Vector3 at, Quaternion rot, ForceId force, Vector3? velocity, object? extra)
+        {
+            var born = new List<object>
             {
-                float off = (n - (total - 1) * 0.5f) * spacing;
-                var born = new List<object>
-                {
-                    new SimTransform { Position = at + side * off, Rotation = rot },
-                    new EntityInfo { Name = names[n], ForceId = info.ForceId },
-                    new DroneHqLink { Hq = new EntityLink(new EntityRef(hqNid)) },
-                };
-                if (flying) born.Add(new SimVelocity { Linear = platformVelocity });   // ⭐ CE-13090 — it leaves the rack at the platform's speed
-                if (extras != null && n < extras.Length && extras[n] != null) born.Add(extras[n]!);
-                world.Bus.PublishManaged(new EntityCreationRequest
-                {
-                    RequestId = Guid.NewGuid(),
-                    OwnerAppInstanceId = Hrot.Core.Network.EntityCreationRouting.DefaultEntityCreationRequestProcessor,
-                    TkbType = (TkbTypeId)types[n],
-                    InitialComponents = born,
-                });
-            }
-            world.SetComponent(hq, stock);
+                new SimTransform { Position = at, Rotation = rot },
+                new EntityInfo { Name = name, ForceId = force },
+                new DroneHqLink { Hq = new EntityLink(new EntityRef(hqNid)) },
+            };
+            if (velocity is { } v) born.Add(new SimVelocity { Linear = v });
+            if (extra != null) born.Add(extra);
+            world.Bus.PublishManaged(new EntityCreationRequest
+            {
+                RequestId = Guid.NewGuid(),
+                OwnerAppInstanceId = Hrot.Core.Network.EntityCreationRouting.DefaultEntityCreationRequestProcessor,
+                TkbType = (TkbTypeId)type,
+                InitialComponents = born,
+            });
+        }
+
+        /// <summary>Adds <paramref name="group"/> to the groups <paramref name="hq"/> is waiting for.</summary>
+        internal static void Remember(EntityRepository world, Entity hq, PendingStrikeGroup group)
+        {
             var pending = world.HasManagedComponent<PendingStrikeGroups>(hq) ? ((ISimulationView)world).GetManagedComponentRO<PendingStrikeGroups>(hq).Groups : Array.Empty<PendingStrikeGroup>();
             var next = new PendingStrikeGroup[pending.Count + 1];
             for (int i = 0; i < pending.Count; i++) next[i] = pending[i];
-            next[pending.Count] = new PendingStrikeGroup
-            {
-                GroupName = group, DroneNames = names, DroneTypes = types, Play = play ?? "", ParamsJson = paramsJson ?? "", AskedAt = (SimInstant)OneManCommand.Now(world),
-            };
+            next[pending.Count] = group;
             world.SetManagedComponent(hq, new PendingStrikeGroups { Groups = next });
         }
 
@@ -222,6 +240,15 @@ namespace Hrot.AI.Behaviors.Brains
             for (int i = 0; i < groups.Count; i++)
             {
                 var p = groups[i];
+                if (p.Release != null)
+                {
+                    // ⭐ CE-19028 — still coming out of the hatch: the group is not waited for (nor given up) until the last one is clear
+                    var q = HatchReleases.Step(world, hq, p, now);
+                    if (!ReferenceEquals(q, p)) changed = true;
+                    if (q == null) continue;
+                    if (q.Release != null) { (keep ??= new List<PendingStrikeGroup>()).Add(q); continue; }
+                    p = q;
+                }
                 var group = FindUnit(world, p.GroupName, force);
                 bool all = !group.IsNull;
                 for (int k = 0; all && k < p.DroneNames.Count; k++) all = !FindDrone(world, p.DroneNames[k], force).IsNull;
@@ -304,7 +331,7 @@ namespace Hrot.AI.Behaviors.Brains
 
         private static Entity FindUnit(EntityRepository world, string name, ForceId force) => FindAny(world, name, force, unit: true);
 
-        private static Entity FindDrone(EntityRepository world, string name, ForceId force) => FindAny(world, name, force, unit: false);
+        internal static Entity FindDrone(EntityRepository world, string name, ForceId force) => FindAny(world, name, force, unit: false);
 
         /// <summary>The entity named <paramref name="name"/> of <paramref name="force"/> (a unit with no roster yet is found here too).</summary>
         private static Entity FindAny(EntityRepository world, string name, ForceId force, bool unit)

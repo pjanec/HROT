@@ -100,6 +100,40 @@ stateDiagram-v2
 ```
 *What it shows: the release is a stage of the BOAT, not of the swarm.*
 
+#### 3a-1. AS BUILT — CE-19028 *(drone lane, `2026-12-25`)*
+
+```mermaid
+classDiagram
+  class DroneHqDto { <<existing, extended>> ReleaseOpening (-1 = none) · PerLaunch · ReleaseGapSeconds }
+  class PendingStrikeGroup { <<existing, extended>> Release : HatchRelease? }
+  class HatchRelease { <<NEW record>> Stage (Stopping · Opening · Releasing) · Since · Asked · Rising · LastAskedAt }
+  class HatchReleases { <<NEW static, behaviors>> Begin · Step · UnderWay }
+  class DroneStrikeGroupSystem { <<existing>> Settle: steps a release, then gives the group its play as ever }
+  class DroneLaunchSwarmBehavior { <<existing, extended>> out of a hatch: Running until the hand-over }
+  class VehicleOpeningsSystem { <<existing, extended>> a vehicle with no seat for a person asks for itself }
+  class DroneImpactSystem { <<existing, extended>> a drone does not hit the carrier whose hatch it leaves }
+  DroneLaunchSwarmBehavior ..> HatchReleases : Begin, UnderWay
+  DroneStrikeGroupSystem --> HatchReleases : Step
+  HatchReleases --> PendingStrikeGroup : replaces it whole
+  PendingStrikeGroup *-- HatchRelease
+  HatchReleases ..> VehicleOpeningsSystem : OpeningRequestEvent
+  HatchReleases ..> DroneHqDto
+```
+*What it shows that the prose hid: a carrier with no hatch never meets a new class; the hand-over is the ONE that already existed.*
+
+| decided | built | why |
+|---|---|---|
+| the release's state is a new unmanaged component | ⭐ `Release` on the pending group the carrier already remembers (`PendingStrikeGroups`: brain-local, not recorded, replaced a handful of times per launch) | "asked for, not handed over yet" already had one owner; a component would be the second, and take an id |
+| the drone rises | born at 3 m/s; once here it is given an ordinary move straight up, which its group's play then replaces | no new flight mode |
+| the hatch's place | that opening's hinge point in the boat's frame | the opening already carries it |
+| — | a drone is not stopped by its own carrier's hull (`DroneImpactSystem`) | ⛔ it is born INSIDE it: the hull's circle would have burst it at once |
+| the boat is lost halfway | those out are the group; the rest stay in the count with the boat | as decided |
+| — | an order given while a launch is still coming out waits for it | one hatch |
+
+⭐ **Beside the C-130's drop** *(🔒 user, `2026-12-25`: "pretty similar to dropping cars … maybe we can use the same control mechanism or something similar")*: the pattern IS the same — open the
+way out, let one go, pause, the next, done at the last — and so is the part that opens it (`OpeningRequestEvent` → `VehicleOpeningsSystem`). `AirDropBehavior` itself is not used: it decides each
+release by the aircraft's place on its run and lets go of vehicles and men that already stand in the hold; these drones are created as they leave, and each waits for the one before to be clear.
+
 ### 3b. Who commands whom, and when *(🔒 user, `2026-12-25`: "how can we coordinate the whole scenario … something needs to take the control of the drone swarm … possibly not all the same [target]")*
 
 **Prior art, measured:**

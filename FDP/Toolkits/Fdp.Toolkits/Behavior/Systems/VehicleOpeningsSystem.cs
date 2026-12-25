@@ -200,7 +200,7 @@ namespace Fdp.Toolkit.Behavior.Systems
         /// sit in the vehicle; the HATCHES serving his seat's role open (Opening since now, unless already open) and are marked exposed, or — head in — close
         /// (Closing since now) and are unmarked.
         /// <para>⭐ <c>CE-3757</c> — a request may NAME an opening (<see cref="OpeningRequestEvent.DoorPlus1"/>): a man seated, standing <c>Aboard</c> or within
-        /// <see cref="ReachM"/> of the hull asks. A door of the vehicle's layout (a template door naming it) opens only while the vehicle is slower than
+        /// <see cref="ReachM"/> of the hull asks, or (⭐ CE-19028) a vehicle with no seat for a person, for itself. A door of the vehicle's layout (a template door naming it) opens only while the vehicle is slower than
         /// <see cref="MovingMps"/>, is not pinned open (the idle close shuts it after the hold) and never closes on a man in its doorway.</para>
         /// </summary>
         private void ApplyRequests(EntityRepository repo, ITkbDatabase tkb, double now, bool seatRoles)
@@ -221,7 +221,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                 {
                     int named = -1;
                     for (int i = 0; i < openings.Length; i++) if (openings[i].Id == req.DoorPlus1 - 1) { named = i; break; }
-                    if (named < 0 || (seat < 0 && !(way && Reaches(repo, v, type, req.Man)))) continue;
+                    if (named < 0 || (seat < 0 && !(req.Man == v && !SeatsPeople(repo, v)) && !(way && Reaches(repo, v, type, req.Man)))) continue;   // ⭐ CE-19028 — a crewless vehicle asks for itself
                     mask = 1 << named;
                 }
                 else
@@ -375,6 +375,15 @@ namespace Fdp.Toolkit.Behavior.Systems
 
         [Fdp.Core.WorldDerived("a cached query, rebuilt from the world")]
         private EntityQuery? _people;
+
+        /// <summary>⭐ CE-19028 — has the vehicle a seat for a person (any seat but a weapon / cargo station)? One without may ask for its own openings.</summary>
+        private static bool SeatsPeople(EntityRepository repo, Entity v)
+        {
+            if (!repo.IsComponentTypeRegistered<CarrierSeats>() || !repo.HasComponent<CarrierSeats>(v)) return false;
+            ref readonly var seats = ref repo.GetComponentRO<CarrierSeats>(v);
+            for (int s = 0; s < seats.SeatCount && s < PassengerBuffer.Capacity; s++) if (seats.Roles[s] != SeatRole.Station) return true;
+            return false;
+        }
 
         private static int SeatOf(in PassengerBuffer list, Entity man)
         {
