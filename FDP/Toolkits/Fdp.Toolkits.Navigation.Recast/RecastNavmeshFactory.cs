@@ -425,13 +425,16 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
     private BakeOutput? BakeStamped(TerrainWorld world, NavTileCache? seed, NavBakeStamp saved, IReadOnlyList<string>? stampFolders)
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();
+        var laps = new StageLaps();
         bool primed = NavBakeInputs.Prime(saved.Key, world, stampFolders, TileCache!.Folder);
+        laps.Lap("inputs read");
         var doorways = NavDoorways.For(world);
         var fine = FineAreas(world, Settings.DoorFineHalfMetres);
         var none = Array.Empty<(Vector2 Min, Vector2 Max)>();
         var baker = new RecastNavmeshBaker { Settings = Settings, Cache = TileCache, Seed = seed, Progress = Progress, Cancel = Cancel, Previous = saved.Keys, Dirty = none, ReuseOnly = true };
         var meshes = baker.Bake(new TerrainTileTriangles(world), Layers & ~(NavLayerMask.Naval | NavLayerMask.Ship), doorways, fine);
         if (baker.Missed) return null;
+        laps.Lap("land tiles");
         LastStats = baker.LastStats;
         var tileKeys = baker.LastTileKeys; var keys = baker.LastKeys;
         var waterStats = new Dictionary<NavLayerMask, RecastNavmeshBaker.BakeStats>();
@@ -446,11 +449,13 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
                 (tileKeys, keys) = Folded(tileKeys, keys, naval);
             }
         LastWaterStats = waterStats;
+        laps.Lap("boats' layers");
         OuterBake? outer = null;
         var land = Layers & (NavLayerMask.Infantry | NavLayerMask.Vehicle);
         if (world.Outer is { } ground && land != 0)
         {
             var crossings = OuterCrossings(world, ground);
+            laps.Lap("outer crossings");
             var coarse = new RecastNavmeshBaker { Settings = OuterSettings, Cache = TileCache, Seed = seed, Cancel = Cancel, Previous = saved.OuterKeys, Dirty = none, ReuseOnly = true };
             var outerMeshes = coarse.Bake(new OuterTileTriangles(world), land);
             if (coarse.Missed) return null;
@@ -462,8 +467,9 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
         _lastTileKeys = tileKeys;
         _previousKeys = keys; _previousFor = (world.BoundsMin, world.BoundsMax, Layers, TileMetres); long serial = ++BakeSerial;
         LastStamped = true;
+        laps.Lap("outer tiles");
         Fdp.Core.Logging.FdpLog<RecastNavmeshFactory>.Info(string.Create(System.Globalization.CultureInfo.InvariantCulture,
-            $"[Navmesh] '{world.Name}': stamped load — {LastStats.Tiles} tiles taken by the bake stamp in {watch.ElapsedMilliseconds} ms{(primed ? ", bake inputs read" : ", no saved inputs")} (CE-5120)."));
+            $"[Navmesh] '{world.Name}': stamped load — {LastStats.Tiles} tiles taken by the bake stamp in {watch.ElapsedMilliseconds} ms{(primed ? ", bake inputs read" : ", no saved inputs")} ({laps}ms) (CE-5120)."));
         return new BakeOutput(meshes, doorways, serial, tileKeys, keys, LastStats, outer);
     }
 
