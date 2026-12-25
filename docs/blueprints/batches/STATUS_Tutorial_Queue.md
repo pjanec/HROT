@@ -7,7 +7,7 @@ related-designs:
 -->
 # STATUS — tutorial lane, queue B of PLAN_Tutorials (T8a · M2 · T10 · T11)
 
-⏸ **PAUSED  by the user; hourly wake-up DISABLED (not deleted).** ⭐ **Resume from [](../RESUME_Tutorial_Lane.md) §1.**
+⏸ **PAUSED `2026-12-25` by the user; the hourly wake-up is DISABLED (not deleted).** ⭐ **Resume from [`RESUME_Tutorial_Lane.md`](../RESUME_Tutorial_Lane.md) §1** — it names the two things waiting on the user and the one waiting on this lane.
 
 Lane `tutorial`, branch `tutorial`, id blocks **`CE-18000`–`CE-18999`** and **`R-18000`–`R-18999`**.
 Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents are FYI only.
