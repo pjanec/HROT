@@ -1,0 +1,125 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-25
+build-state: DESIGN (acro; G-1…G-8 are leans for the user; nothing built)
+current-answer: §1 the answer · §2 the decisions · §3 the pictures · §4 what is missing, as items · §5 what is checked
+stale-below: nothing
+known-rot: none
+known-conflict: none
+related-designs:
+  - DESIGN_Vehicles_With_Decks.md — OWNS decks, the ramp as an opening with a shape (H-7, §5e), men and vehicles going aboard over it (§5m, §5n); a gangway is that ramp, narrow and at the side
+  - DESIGN_Open_Sea_Navigation.md — OWNS the berth: the Moor waypoint, `Moored`, ramps shut before she leaves (OS-R5…R7)
+  - DESIGN_Swimmers_On_The_Navmesh.md — OWNS why a man never swims to a hull he cannot board (CE-3875)
+  - DESIGN_Fighting_Aboard.md — OWNS the guns and gunners on a deck
+  - DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md — the first user of it, later: gunners running aboard the patrol ship
+  - ../vehicle-appearance/DESIGN_Vehicle_Appearance_State.md — OWNS `VehicleOpenings`, the state every node and Unreal read
+-->
+# DESIGN — A GANGWAY: from the quay onto a ship's deck
+
+🔒 **User, `2026-12-25`:** *"how the gunners get from the quay to the ship, is there any navigation working when a ship is moored at quay, doesn't it need some ramp"* · *"pls write the gangway design now; it should be mostly already done (zones lane, ship lane...) for loading vehicles into ferry ships etc"*.
+
+## 1. The answer: it is a ramp, 1.5 m wide, at the side
+
+⭐ The ship lane finished the machinery `2026-12-25`: the Cinderella berths, lowers her stern ramp on a 2 m quay, four marines and a jeep go aboard, she sails (`os-carrier-loads`, CE-5112 / CE-5132). **No new component, no wire change, no planner.** A gangway is a third set of numbers for the same ramp, plus two gaps in who may use it.
+
+📐 **The patrol ship (type 132) at `coast`'s quay:** deck 2.7 m over the water, quay 2.0 m, so 0.7 m down. Her side stands 2.25 m off the wall in the harbour scene. A 4 m gangway reaches 1.7 m past the wall at a slope of 10°.
+
+## 2. Decisions *(leans; "approved", or name the one to change)*
+
+| # | decision | why | rejected |
+|---|---|---|---|
+| **G-1** | an `OpeningDto` of kind `Ramp`, `FacingDegrees` 90 (to port), on the ship's type | every reader takes the facing as a number (`FramedBuildings.cs:480`, `VehicleOpeningsSystem.cs:143`, `DeckNodes.Foot`): the pose, the floor, the walk, the arbiter, Unreal's progress | a separate gangway entity on the quay: a second way to go aboard, which must find its ship |
+| **G-2** | type 132: hinge (−10, +4.75, +2.7), 4 m × 1.5 m, down 110° from vertical, 5 s | 110° is the lowest it may go; it stops where its lip meets the quay (`PoseRamp`, C-5), so any quay 0.7 to 1.4 m under the deck works. x −10 is clear of the deckhouse | 100°, exact for a 2 m quay only |
+| **G-3** | a 1.5 m gap in the port gunwale there; the raised gangway stands in it as the gate | the landing craft's bow is made the same way | climbing a 1 m rail |
+| **G-4** | one new flag on the opening, `Gangway`: it goes down only when the ship stands still and its foot lies ashore | today only hulls deeper than 4 m wait for a berth (`Moored.MayOpenRamps`); the patrol ship draws 3.0 m and would lower it at sea | a new opening kind: about twenty places ask for `Ramp`, and each would have to learn it |
+| **G-5** | it stays down while she lies there, and comes up before she sails | people come and go; and a man ordered ASHORE does not ask for a ramp himself, he only uses one that is down (`RampLeg`) | shutting after each man, as the landing craft does |
+| **G-6** | a man ashore ordered to a place ON the ship, or to a seat or gun aboard, goes by the gangway first | ⛔ today only a VEHICLE does (`DeckNodes.DrivesOn`) and a PASSENGER (`DeckNodes.Stand`). A man sent to a deck place or a gunner's seat is sent straight at it, over the water | teaching the planner: it cannot see a ramp or wait for it (§5n's reason) |
+| **G-7** | port side only, one per ship | the pose takes the FIRST shaped ramp of a type (`PoseRamp`); the author berths her port side to | both sides: needs several ramps per ship, worth it when a ship needs it |
+| **G-8** | the patrol ship first; the cutter and the frigates when they get decks | they have no deck layout yet, so there is nowhere to walk | — |
+
+## 3. The pictures
+
+```mermaid
+classDiagram
+  class OpeningDto { <<existing, grows>> Kind Ramp, hinge, length, width, FacingDegrees ; + Gangway }
+  class VehicleOpenings { <<existing, replicated>> state and progress }
+  class VehicleOpeningsSystem { <<existing, grows>> down only standing and with the foot ashore ; stays down }
+  class FramePose { <<existing>> the gangway as a floor men walk on }
+  class DeckNodes { <<existing, grows>> Stand - any man, to a given place }
+  class EmbarkNodes { <<existing, grows>> every seat role goes by the gangway }
+  class MoveToLocation { <<existing, grows>> on the ship, from ashore, on foot }
+  class Moored { <<existing>> ramps shut before she leaves }
+  class SmallShipDecks { <<existing data, changed>> a gap in the port rail }
+  OpeningDto --> VehicleOpenings
+  VehicleOpenings --> FramePose
+  VehicleOpeningsSystem --> VehicleOpenings : the only writer
+  EmbarkNodes --> DeckNodes
+  MoveToLocation --> DeckNodes
+  DeckNodes ..> VehicleOpeningsSystem : asks it down
+  Moored ..> VehicleOpenings : waits for it shut
+  SmallShipDecks -- FramePose
+```
+*What it shows: no new class. Two growing boxes are about WHO goes aboard, one about WHEN it goes down.*
+
+```mermaid
+sequenceDiagram
+  participant S as the ship, standing at the quay
+  participant V as VehicleOpeningsSystem
+  participant G as the gunner ashore
+  G->>G: ordered to man the deck gun
+  G->>G: run to the gangway's foot, an ordinary path on land
+  G->>V: ask it down
+  V->>S: opening, 5 s - it stops on the quay
+  G->>S: walk up in the ship's frame, carried from here
+  G->>G: over the deck to the gun, take the seat
+  Note over V: it stays down
+  S->>V: ordered to sail
+  V->>S: shut once nobody is on it
+  S->>S: leave
+```
+*What it shows: only the first man waits.*
+
+```mermaid
+graph TD
+  subgraph brain["brain node, each brain tick"]
+    M["MoveToLocation / ManWeapon / Embark"] --> D["DeckNodes.Stand"]
+  end
+  subgraph sim["SimHost, each tick"]
+    O["VehicleOpeningsSystem"] --> F["FramePoses: the gangway's floor"] --> W["CarKinematics: the walk"] --> C["CarrySystem"]
+    N["NavalMotion"] -->|waits until shut| O
+  end
+  D -->|request event| O
+  D --> W
+  O -->|replicated state| U["Unreal turns its piece"]
+```
+*What it shows: every box already runs each tick; nothing new is scheduled.*
+
+## 4. Items
+
+| task | item | done when |
+|---|---|---|
+| **CE-19038** | G-1 … G-5, G-7: the opening, the flag, the gap in the rail | `gw-gangway-boards`; the small ship's own scenarios unchanged |
+| **CE-19039** | G-6: a man ashore to a place, a seat or a gun aboard, and ashore again | `gw-gunner-runs-aboard`, `gw-ashore-again` |
+| *(unreal-ig)* | the gangway drawn on its model of type 132 and turned by the opening's progress | asked for once CE-19038 is built |
+
+⚠ To measure first, in CE-19038: ① two men meeting on 1.5 m: does avoidance push one over the edge? If so, low rails at its sides. ② does a walker take a 10° slab 1.5 m wide from the quay as he takes the ferry's 19 m one?
+
+## 5. What is checked *(on `coast`, the smallest map whose quay a 3 m ship can lie at)*
+
+| scenario | rows |
+|---|---|
+| `gw-gangway-boards` | F six men ordered aboard stand on the deck · R none is ever in the water · R none passes the hull · R nobody aboard before the gangway is down |
+| `gw-gunner-runs-aboard` | F a gunner 60 m inland mans a gun on the deck and it fires · R never in the water |
+| `gw-ashore-again` | F three men aboard walk ashore · F ordered to sail, she leaves only with it shut · R it never opens at sea |
+
+## 6. INVENTORY *(`2026-12-25`)*
+
+`search_graph`, label Class: `.*(Ramp|Gangway|Moor|Berth|OpeningDto).*` total 4; `.*(Deck|Aboard|Embark).*` 60 shown, more exist. ⚠ That index is older than the merge of the ship lane; what the ship lane built was read in its files and in its own inventories (Vehicles_With_Decks §5n, Open_Sea_Navigation OS-R5a). Text search for `gangway`: only the train's plates between cars (CE-3617). Coverage cannot be checked from the command line.
+
+| the design rests on | how it IS | how it was MEANT |
+|---|---|---|
+| a ramp may open to the side | ✅ facing is read as an angle at every site above; ⚠ no type uses 90 yet, not run | ✅ `VehicleOpeningsDto`: "0 = forward, 180 = aft, 90 = left" |
+| men walk up a ramp from a quay | ✅ `os-carrier-loads` (ship lane's run) | ✅ Open_Sea_Navigation OS-R6: "board by the ramp onto the quay" |
+| a passenger with no seat walks onto the deck | ✅ `DeckNodes.Applies` → `Stand`; the patrol ship has two crew seats and no passenger seat | ✅ Water_And_Boats §9d BW-4 |
+| a man on foot to a deck place from ashore | ⛔ `CgfNodes.ToAPlaceAboard` calls `WalkAboard` at once; only `DrivesOn` (vehicles) goes by the ramp | ⛔ searched §5n and Fighting_Aboard: men from ashore are not mentioned |
+| other roles by the ramp | ⛔ `EmbarkNodes`: both ramp branches ask `Role == Passenger` | ⛔ not mentioned |

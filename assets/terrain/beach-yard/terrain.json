@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 2,
+  "origin": {
+    "lat": 43.2538,
+    "lon": 14.9877,
+    "alt": 0.0
+  },
+  "name": "beach-yard",
+  "world": "beach-yard.world.geojson"
+}

@@ -1894,7 +1894,7 @@ namespace Hrot.Editor
                             () => _trainingCore?.Seats.Reset(),
                             () => ClusterMasterControl,
                             () => _timeTransport is { Mode: Hrot.UI.Common.Facades.TransportMode.Review },   // ⭐ U-4: flow(n).review — the SAME facade mode the station reads
-                            n => TrainingCore.StationOf(n)?.Debrief)),   // ⭐ U-2: flow(n).debrief — the controller seat 1's adapter holds (the one the screen draws)
+                            n => TrainingCore.StationOf(n)?.Debrief, trajectories: () => _bootstrapper?.TrajectoryPool)),   // ⭐ U-2: flow(n).debrief — the controller seat 1's adapter holds (the one the screen draws)
                             //   ⭐ CE-4767 (§18 ED-1) — the episode do-row's issuer: this editor's own cluster master   // ⭐ CE-4726a (SE-4) — …and with no training seat: each is disposed at the run's start and end
                     WindowTabs: new Hrot.UI.Common.Map3D.Director.IDirectorWindowTab[] { new Hrot.Editor.Director.VerifyTab() },
                     EventAt:   EventAnchorAt,
@@ -2053,7 +2053,7 @@ namespace Hrot.Editor
                         () => _trainingSlot, () => _trainingCore?.Seats.Reset(), () => ClusterMasterControl,
                         () => _timeTransport is { Mode: Hrot.UI.Common.Facades.TransportMode.Review },
                         n => TrainingCore.StationOf(n)?.Debrief,
-                        features: () => _node?.Features);   // the host's own feature reader: pause-on-end is held off for a run HERE too (one behaviour by construction)
+                        features: () => _node?.Features, trajectories: () => _bootstrapper?.TrajectoryPool);   // the host's own feature reader: pause-on-end is held off for a run HERE too (one behaviour by construction)
                     debugService.GizmoLeaseProvider = () => _gizmoLease;   // ⭐ CE-11045 — read lazily: the map pack (and so the lease) is built after the service
                     _debugApiHost.AttachService(debugService);
                     // ⭐ CE-4038 B5/B10 — /director/* and /map/layers reach the same runner and layer control the panel does

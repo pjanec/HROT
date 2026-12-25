@@ -283,6 +283,9 @@ namespace Fdp.Toolkit.Behavior.Systems
 
         /// <summary>⭐ CE-3757 — how near the hull a man must be to work a door from outside (m).</summary>
         public const float ReachM = 3f;
+
+        /// <summary>⭐ CE-5123 — how much farther out (m) than the ramp's foot a VEHICLE may wait for it: a beached craft's ramp comes down in the wash, and the vehicle waits on the dry sand behind it.</summary>
+        public const float RampWaitM = 15f;
         /// <summary>⭐ CE-3757 — a layout door opens only below this speed (m/s).</summary>
         public const float MovingMps = 0.5f;
         /// <summary>⭐ CE-3757 — how near the doorway a live man keeps a layout door open (m).</summary>
@@ -329,6 +332,13 @@ namespace Fdp.Toolkit.Behavior.Systems
 
         /// <summary>⭐ CE-3757 — <paramref name="man"/> stands <c>Aboard</c> <paramref name="v"/>, or within <see cref="ReachM"/> of its hull (the layout's box; else the
         /// type's length and width).</summary>
+        private static float RampLength(TkbTemplate type)
+        {
+            float m = 0f;
+            foreach (var o in VehicleOpeningsCatalog.Of(type)) if (o.Kind == OpeningKind.Ramp) m = System.MathF.Max(m, o.LengthM);
+            return m;
+        }
+
         private static bool Reaches(EntityRepository repo, Entity v, TkbTemplate type, Entity man)
         {
             if (man.IsNull || !repo.IsAlive(man)) return false;
@@ -341,7 +351,12 @@ namespace Fdp.Toolkit.Behavior.Systems
             else if (type.GetDescriptor<Fdp.Toolkit.Tkb.Domain.VehicleParametersDto>() is { } p) { max = new(p.Length * 0.5f, p.Width * 0.5f); min = -max; }
             else return false;
             var here = new System.Numerics.Vector2(at.X, at.Y);
-            return System.Numerics.Vector2.Distance(here, System.Numerics.Vector2.Clamp(here, min, max)) <= ReachM;
+            // ⭐ CE-5123 — a VEHICLE waits for the RAMP clear of its swing: its own half length and the wash farther out than the foot
+            float reach = ReachM + RampLength(type);   // ⭐ CE-5132 — a man too waits at the ramp's FOOT: 📐 the Cinderella's lip is 9 m off her hull, and four marines there asked in vain
+            if (repo.IsComponentTypeRegistered<global::CarKinem.Core.VehicleParams>() && repo.HasComponent<global::CarKinem.Core.VehicleParams>(man)
+                && Fdp.Toolkit.Motion.Locomotions.IsVehicle(repo, man))   // ⛔ never a man (he has VehicleParams too)
+                reach += repo.GetComponentRO<global::CarKinem.Core.VehicleParams>(man).Length * 0.5f + RampWaitM;
+            return System.Numerics.Vector2.Distance(here, System.Numerics.Vector2.Clamp(here, min, max)) <= reach;
         }
 
         /// <summary>⭐ CE-3757 — a live man (not seated) stands within <see cref="DoorwayM"/> of the layout doorway of opening <paramref name="o"/>, inside or outside

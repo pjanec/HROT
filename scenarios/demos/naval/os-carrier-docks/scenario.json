@@ -1,76 +1,102 @@
 {
- "$meta": {
-  "docType": "Hrot.Scenario",
-  "schemaVersion": 1
- },
- "header": {
-  "subsystemType": "Hrot.Scenario",
-  "schemaVersion": "1.0",
-  "terrainName": "sparse-sea-mini",
-  "description": "What: On sparse-sea-mini the carrier sails up the dredged approach into the harbour basin and berths bow-to against the quay (face at y 18250): its route ends in a Moor waypoint at (10000, 18070), approach point (10000, 17750) (OS-R5/R6). Judge: (F) it is moored within 0.5 m and 2 degrees of the berth; (F) its ramp opens once moored; (R) it never meets the quay and never goes aground. NOTE (CE-5087, measured): the carrier has no ramp and its flight deck is 19.54 m above the water against a 2 m quay, so the ramp row stays red until a ship with a quay-height ramp exists."
- },
- "entities": {
-  "c5084002-0000-4000-8000-000000000001": {
-   "SimTransform": {
-    "Position": [
-     10000,
-     16500,
-     0
-    ],
-    "Rotation": [
-     0,
-     0,
-     0.7071068,
-     0.7071068
-    ]
-   },
-   "TkbIdentity": {
-    "TkbType": 139
-   },
-   "EntityInfo": {
-    "Name": "Carrier",
-    "ForceId": "Friend"
-   }
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
   },
-  "c5084002-0000-4000-8000-000000000009": {
-   "SimTransform": {
-    "Position": [
-     10000,
-     17750,
-     0
-    ],
-    "Rotation": [
-     0,
-     0,
-     0,
-     1
-    ]
-   },
-   "TkbIdentity": {
-    "TkbType": 8802
-   },
-   "EntityInfo": {
-    "Name": "Berth route",
-    "ForceId": "Friend"
-   },
-   "RoutePlan": {
-    "Waypoints": [
-     {
-      "X": 10000,
-      "Y": 17750,
-      "Z": 0,
-      "TargetSpeed": 6
-     },
-     {
-      "X": 10000,
-      "Y": 18070,
-      "Z": 0,
-      "TargetSpeed": 1.5,
-      "Kind": "Moor"
-     }
-    ],
-    "IsLoop": false
-   }
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "harbour-yard",
+    "description": "What: The Cinderella, lying stern-to 40 m off the quay, goes astern into her berth and stays; at 65 s a marine waiting there is ordered aboard, and her stern ramp comes down onto the quay for him. Judge: (F1, F2) moored within 0.5 m; (F4) the ramp opens once she is moored, (R3) never before. (R1, R2) she never meets the quay and never goes aground; (R4) nobody in the water. CE-5084, CE-5132."
+  },
+  "entities": {
+    "c5084002-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          250,
+          861,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 159
+      },
+      "EntityInfo": {
+        "Name": "Cinderella",
+        "ForceId": "Friend"
+      }
+    },
+    "c5084002-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          250,
+          862,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Berth route",
+        "ForceId": "Friend"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": 250,
+            "Y": 862,
+            "Z": 0,
+            "TargetSpeed": 6
+          },
+          {
+            "X": 250,
+            "Y": 902.5,
+            "Z": 0,
+            "TargetSpeed": 1.5,
+            "Kind": "Moor"
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "c5084002-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          252,
+          1012,
+          2
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Marine 1",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    }
   }
- }
 }

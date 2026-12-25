@@ -182,6 +182,8 @@ internal sealed class EditorNodeBootstrapper : SharedApplicationBootstrapper
 
     /// <summary>⭐ The node's one trajectory pool (routes written by the solver, read by kinematics), taken from a provider — as on SimHost — so the muscle pack and the solver share it (CE-180: two pools ⇒ routes resolve into memory the kinematics never read).</summary>
     private readonly TrajectoryPoolProvider _trajectoryPool = new();
+    /// <summary>⭐ CE-5130 — the pool this node's mover registers its paths in, for the scenario's route cue; null with an injected muscle arm.</summary>
+    internal CarKinem.Trajectory.TrajectoryPoolManager? TrajectoryPool => _muscleCapabilitiesFactory == null ? _trajectoryPool.Pool : null;
 
     protected override IReadOnlyList<string> DeclaredResourceKeys(NodeRole role)
         => _muscleCapabilitiesFactory == null ? new[] { ResourceKeys.TrajectoryPool } : Array.Empty<string>();   // the injected (Stride) muscle arm needs none

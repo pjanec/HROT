@@ -12,7 +12,7 @@ namespace Fdp.Toolkit.Motion
 
     /// <summary>
     /// ⭐⭐ <c>CE-5087</c> (docs/designs/naval/DESIGN_Open_Sea_Navigation.md OS-R5…R7) — a ship at its BERTH (a route's Moor waypoint) and its leaving: held exactly
-    /// while <see cref="MooredState.Moored"/>, then its ramps waited shut, then backed out along the berth's axis to the approach point. Written by the naval mover on
+    /// while <see cref="MooredState.Moored"/>, then its ramps waited shut, then taken out (astern; ahead when moored stern-to) along the berth's axis to the approach point. Written by the naval mover on
     /// the hull's owner; unmanaged and recorded. ⭐ A ramp of an open-sea hull opens only while <see cref="MooredState.Moored"/> (<see cref="MayOpenRamps"/>).
     /// </summary>
     [ComponentId(GlobalComponentIds.Moored)]
@@ -24,12 +24,14 @@ namespace Fdp.Toolkit.Motion
         public byte Last;
         public byte ReleaseArmed;
         public RouteHold Hold;
+        /// <summary>⭐ CE-5132 — 1: moored STERN to the quay (a stern ramp, <see cref="SternRamp"/>): she leaves ahead, not astern.</summary>
+        public byte Astern;
         /// <summary>The order that moored it (a new one releases it).</summary>
         public uint IntentId;
         public float BerthX, BerthY;
-        /// <summary>The berth's heading (rad): the leg into the Moor waypoint.</summary>
+        /// <summary>The HULL's heading at the berth (rad): the leg into the Moor waypoint, or its reverse when <see cref="Astern"/>.</summary>
         public float Yaw;
-        /// <summary>The approach leg's length (m): how far it backs out.</summary>
+        /// <summary>The approach leg's length (m): how far it goes out.</summary>
         public float LegM;
         public float HoldLeft;
 
@@ -49,9 +51,35 @@ namespace Fdp.Toolkit.Motion
                 || !Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(repo, body, out var t)) return false;
             var openings = VehicleOpeningsCatalog.Of(t);
             ref readonly var state = ref repo.GetComponentRO<VehicleOpenings>(body);
+            // ⭐ CE-5132 — by its PROGRESS (sim time): a ramp that has shut stays in the state Closing. 📐 os-carrier-sails: the first ship to leave a berth after using its ramp waited for Closed for good
+            double now = repo.HasSingletonUnmanaged<GlobalTime>() ? repo.GetSingletonUnmanagedRO<GlobalTime>().TotalTime : 0d;
             for (int i = 0; i < openings.Length && i < state.Count; i++)
-                if (openings[i].Kind == OpeningKind.Ramp && state.Slots[i].State != OpeningState.Closed) return true;
+                if (openings[i].Kind == OpeningKind.Ramp && (state.IsOpenOrOpening(i) || state.ProgressAt(i, openings[i].OpenSeconds, now) > 0f)) return true;
             return false;
         }
+    }
+
+    /// <summary>⭐ <c>CE-5132</c> (docs/designs/naval/DESIGN_Open_Sea_Navigation.md OS-R5a) — which end of a ship meets the quay, from its type.</summary>
+    public static class SternRamp
+    {
+        /// <summary>True when the type has a ramp facing aft and none facing forward: it berths stern-first.</summary>
+        public static bool Has(Fdp.Interfaces.TkbTemplate? type)
+        {
+            if (type == null) return false;
+            var openings = VehicleOpeningsCatalog.Of(type);
+            bool aft = false;
+            for (int i = 0; i < openings.Length; i++)
+            {
+                if (openings[i].Kind != OpeningKind.Ramp) continue;
+                float c = System.MathF.Cos(openings[i].FacingDegrees * (System.MathF.PI / 180f));
+                if (c > 0.5f) return false;
+                aft |= c < -0.5f;
+            }
+            return aft;
+        }
+
+        /// <summary><see cref="Has(Fdp.Interfaces.TkbTemplate?)"/> for an entity.</summary>
+        public static bool Has(EntityRepository repo, Entity ship)
+            => Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(repo, ship, out var t) && Has(t);
     }
 }

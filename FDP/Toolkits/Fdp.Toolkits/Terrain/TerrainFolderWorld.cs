@@ -28,6 +28,7 @@ namespace Fdp.Toolkit.Terrain
                 throw new FileNotFoundException(
                     $"[Terrain] Terrain '{terrainName}' declares world '{definition.World}', which does not exist at '{worldPath}'.", worldPath);
             string text = Fdp.Core.ProgressStream.ReadAllText(worldPath);
+            TerrainReadLog.Begin();   // ⭐ CE-5120 — which recipes and templates this reading takes from outside the folder
             var assets = TerrainAssets.ForFolder(folder);
             var world = TerrainWorldParser.Parse(text, terrainName, assets, groundOf: null, carveOwnGround: true);   // ⭐ CE-11122 (R-11028) — the terrain's own ground shapes carved
             // ⭐ CE-5096 (B5 ③) — a sparse terrain's roads travel with its outer ground: the outer mesh's crossing links follow them. Read here, the one folder → world
@@ -42,7 +43,10 @@ namespace Fdp.Toolkit.Terrain
                     finally { blob.Dispose(); }
                 }
             }
-            return BaseFeatures.Expand(world, text, assets, TerrainRecipe.RootsFor(folder));   // ⭐ CE-13038 (V-3, VT-8) — its declared features (a trench, a bridge …) expanded here, nothing stored
+            var built = BaseFeatures.Expand(world, text, assets, TerrainRecipe.RootsFor(folder));   // ⭐ CE-13038 (V-3, VT-8) — its declared features (a trench, a bridge …) expanded here, nothing stored
+            built.BakeRecipes = TerrainReadLog.End();
+            built.BakeSource = Path.GetFullPath(definitionPath);   // ⭐ CE-5120 — THE folder's own world: only it may take a stamped load (a derived world is a new object)
+            return built;
         }
 
         /// <summary>
