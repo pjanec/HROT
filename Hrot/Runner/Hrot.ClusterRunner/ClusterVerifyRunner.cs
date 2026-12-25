@@ -1,3 +1,4 @@
+using Hrot.UI.Common.Map3D.Director;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -92,13 +93,15 @@ internal static class ClusterVerifyRunner
                 return Item(scenario, "error", null, new[] { proc.HasExited ? $"the cluster exited (code {proc.ExitCode}) before it could operate" : "the cluster never reported canOperate" }, 0, wall.Elapsed.TotalSeconds);
             // ② load live (a load resets sim time to 0), wait for the settled live state, then the Scenario perspective (the utility check's protocol)
             // ⭐ CE-2511 — the SAME variant the editor tier loads: the checks' "variant", else 0 (as authored, AQ108 D24) — without it a live load DRAWS one, so the two tiers judged different runs
-            var (_, loadError) = world.Post("/scenario/load/live", new JsonObject { ["name"] = scenario, ["waitForReady"] = true, ["variant"] = checks.Variant });
-            if (!Until(() => world.Get("/status")?["clusterState"]?.ToString() == "OperatingLive", TimeSpan.FromSeconds(120), proc))
-                return Item(scenario, "error", null, new[] { $"the load never reached OperatingLive{(loadError != null ? $" ({loadError})" : "")}" }, 0, wall.Elapsed.TotalSeconds);
+            var (_, loadError) = world.Post("/scenario/load/live", new JsonObject { ["name"] = scenario, ["waitForReady"] = true, ["variant"] = checks.Variant },
+                TimeSpan.FromSeconds(LoadWait.CeilingSeconds + 60));
+            // ⭐ CE-5135 — these waits follow the load's progress too (LoadWait), never a fixed time
+            if (WaitForLoad(() => world.Get("/status")?["clusterState"]?.ToString() == "OperatingLive", world, proc) is { } noLive)
+                return Item(scenario, "error", null, new[] { $"the load never reached OperatingLive: {noLive}{(loadError != null ? $" ({loadError})" : "")}" }, 0, wall.Elapsed.TotalSeconds);
             // ⭐ CE-3731 — the RUN GATE, not the cluster state, says the load is done: a node still rebuilding the navmesh of a scenario's terrain overlay (📐 lt-trench-climb-out:
             //   the load call's 30 s wait ran out, OperatingLive already read true) refuses the play, and the run then sat at sim 0 for its whole wall limit
-            if (!Until(() => world.Get("/status")?["runGate"]?["open"]?.GetValue<bool>() == true, TimeSpan.FromSeconds(GateSeconds), proc))
-                return Item(scenario, "error", null, new[] { $"the run gate never opened after the load ({world.Get("/status")?["runGate"]?["reason"]})" }, 0, wall.Elapsed.TotalSeconds);
+            if (WaitForLoad(() => world.Get("/status")?["runGate"]?["open"]?.GetValue<bool>() == true, world, proc) is { } shut)
+                return Item(scenario, "error", null, new[] { $"the run gate never opened after the load: {shut} ({world.Get("/status")?["runGate"]?["reason"]})" }, 0, wall.Elapsed.TotalSeconds);
             world.Post("/perspective", new JsonObject { ["name"] = "Scenario" });
             world.Refresh();
             double t0 = Num(world.Get("/status")?["simTime"]) ?? 0;
@@ -110,7 +113,8 @@ internal static class ClusterVerifyRunner
             world.Post("/sim/play", new JsonObject());
             // ③ the run, judged in SIM time: every action due, every sample due, until runFor
             double rel = 0; long polls = 0;
-            while (wall.Elapsed < limit)
+            var running = Stopwatch.StartNew();   // ⭐ CE-5135 — the run's limit counts from the run, not from the boot and a load of any length
+            while (running.Elapsed < limit && (limitMinutes <= 0 || wall.Elapsed.TotalMinutes < limitMinutes + LoadWait.CeilingSeconds / 60d))
             {
                 if (proc.HasExited) { problems.Add($"the cluster exited mid-run (code {proc.ExitCode}) at sim {rel:0.##} s — see the log (a module exception is fatal: FDP_FAIL_FAST)"); break; }
                 if (Num(world.Get("/status")?["simTime"]) is { } now) rel = now - t0;
@@ -170,6 +174,21 @@ internal static class ClusterVerifyRunner
         p.BeginOutputReadLine();
         p.BeginErrorReadLine();
         return p;
+    }
+
+    private static string? WaitForLoad(Func<bool> done, ClusterVerifyWorld world, Process proc)
+    {
+        var w = Stopwatch.StartNew();
+        var wait = new LoadWait();
+        string? progress = null;
+        while (true)
+        {
+            if (proc.HasExited) return $"the cluster exited (code {proc.ExitCode})";
+            if (done()) return null;
+            if (world.Get("/status") is { } status) progress = status["runGate"]?["progress"]?.ToString();   // a status not answered keeps the last
+            if (wait.GiveUp(w.Elapsed.TotalSeconds, progress, -1) is { } why) return why;
+            System.Threading.Thread.Sleep(500);
+        }
     }
 
     private static bool Until(Func<bool> done, TimeSpan limit, Process proc)
