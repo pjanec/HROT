@@ -371,7 +371,9 @@ namespace Hrot.Editor.Director
         }
 
         public IReadOnlyList<Verdict> Verdicts() => _checks.Expect.Select(e =>
-            (e.If != null && !_times.ContainsKey(e.If)) || (e.Unless != null && _times.ContainsKey(e.Unless)) ? new Verdict(e.Name, true, null, "skipped")
+            // ⭐ CE-5103 — a route cue reads the mover's path in the world (editor tier); a host with none says so rather than failing it
+            e.Cue.On == "route" && _w.World is null && _w.SimWorld is null ? new Verdict(e.Name, true, null, "skipped", Note: "the route cue is judged in the editor tier only")
+            : (e.If != null && !_times.ContainsKey(e.If)) || (e.Unless != null && _times.ContainsKey(e.Unless)) ? new Verdict(e.Name, true, null, "skipped")
             : e.AtPausedFrame is { } apf ? new Verdict(e.Name, _times.ContainsKey(e.Name), _times.TryGetValue(e.Name, out var pt) ? pt : null, $"pausedFrame:{apf}")
             : e.Never ? new Verdict(e.Name, !_broken.ContainsKey(e.Name), _broken.TryGetValue(e.Name, out var b) ? b : null, "never",
                                     By: _brokenBy.TryGetValue(e.Name, out var by) ? by : null)
