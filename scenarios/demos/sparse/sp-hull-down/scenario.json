@@ -1,0 +1,102 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "sparse-sea-mini",
+  "description": "What: On sparse-sea-mini, two coastal electro-optical lookouts (TKB 157, 20 km optic, mast eye 4 m) watch the open sea: Lookout A on the quay at (10250, 18070) (eye ~7.3 m above the sea), Lookout B on the 65 m bluff at (11200, 18150) (eye ~69 m). Two Red speedboats (2 m tall) lie still: Near Boat at (6000, 11320), 8 km out, and Far Boat at (1000, 2660), 18 km out; both lines clear the island. The earth's curvature (R_eff 8 500 km, the sea surface as the horizon) hides a 2 m target from A beyond ~17.1 km (docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §15.2, CE-5100). Judge: (F1) A sees the Near Boat; (R1) A never sees the Far Boat - it is hull-down below A's horizon; (F2) B, high on the bluff, sees the Far Boat - the control that shows it is curvature, not range (no acuity model exists). Fail: A sees the 18 km boat (no bulge, or the seabed taken for the horizon), or B does not (the bulge over-occludes)."
+ },
+ "entities": {
+  "c5100000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     10250,
+     18070,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 157
+   },
+   "EntityInfo": {
+    "Name": "Lookout A",
+    "ForceId": "Friend"
+   }
+  },
+  "c5100000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     11200,
+     18150,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 157
+   },
+   "EntityInfo": {
+    "Name": "Lookout B",
+    "ForceId": "Friend"
+   }
+  },
+  "c5100000-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     6000,
+     11320,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 127
+   },
+   "EntityInfo": {
+    "Name": "Near Boat",
+    "ForceId": "Hostile"
+   }
+  },
+  "c5100000-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     1000,
+     2660,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 127
+   },
+   "EntityInfo": {
+    "Name": "Far Boat",
+    "ForceId": "Hostile"
+   }
+  }
+ }
+}

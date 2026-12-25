@@ -15,6 +15,8 @@ namespace Fdp.Toolkit.Navigation
         public const float SmallCraftClearanceM = 2.5f;
         /// <summary>The ships' class (<see cref="NavLayerMask.Ship"/>): water at least this deep (m).</summary>
         public const float ShipDraughtM = 4.0f;
+        /// <summary>⭐ CE-5115 — water a hull needs under its draught before an authored leg is warned about (m).</summary>
+        public const float UnderKeelM = 0.3f;
         /// <summary>Half a ship's beam (a ~60 m patrol / support ship, ~12 m): the ships' layer keeps this far from the bank (m).</summary>
         public const float ShipClearanceM = 6.0f;
         /// <summary>⭐ CE-3870 (📄 docs/designs/naval/DESIGN_Vehicles_In_Water.md VW-12) — an AMPHIBIAN's class on the open-water route: at least its float depth (the AAV7's 1.1 m).</summary>

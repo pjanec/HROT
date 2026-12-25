@@ -90,17 +90,17 @@ namespace Fdp.Toolkit.Motion.Tests
             }
             var runway = Put(0f, e => w.AddComponent(e, new TerrainFeature { Kind = TerrainFeature.Runway }));
             var list = new List<ScenarioProblem>();
-            ScenarioProblems.Collect(w, list);
+            ScenarioProblems.Collect(w, list, null);
             Assert.Empty(list);                             // no plane placed: nothing to be short for
 
             Put(100f, e => w.AddComponent(e, new TkbIdentity { TkbType = (TkbTypeId)4242 }));
-            ScenarioProblems.Collect(w, list);
+            ScenarioProblems.Collect(w, list, null);
             Assert.Equal(2, list.Count);
             Assert.All(list, p => Assert.Equal((ScenarioProblemKind.Runway, runway), (p.Kind, p.Culprit)));
-            Assert.EndsWith("700 m is shorter than A-10C's take-off run (950 m)", ScenarioProblems.Text(w, list[0]));
+            Assert.EndsWith("700 m is shorter than A-10C's take-off run (950 m)", ScenarioProblems.Text(w, list[0], null));
 
             var lost = Put(5000f, e => w.AddComponent(e, new TerrainFeature { Kind = TerrainFeature.Runway }));
-            ScenarioProblems.Collect(w, list);
+            ScenarioProblems.Collect(w, list, null);
             Assert.Contains(list, p => p.Kind == ScenarioProblemKind.RunwayNotBuilt && p.Culprit == lost);
         }
     }

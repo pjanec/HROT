@@ -361,7 +361,10 @@ public sealed class RecastNavmeshBaker
             for (int ti = 0, k = 0; ti < mark.Length; ti++) if (mark[ti]) visit[k++] = ti;   // row-major: the same order as the whole window's
         }
         int tileCount = visit?.Length ?? tilesX * tilesZ, tilesDone = 0;
-        var parallel = new ParallelOptions { CancellationToken = Cancel };
+        // ⭐ CE-5109 (terrain) (aero's NOTE_Aero_To_All_Terrain_Reimport_Blocks_The_Harness) — at most one worker per core: the tiles are CPU-bound, so more workers bake no faster,
+        //   and an unbounded Parallel.For floods the thread pool — 📐 a first-use airfield import (55 778 tiles) left OTHER pool work unrun for up to 63 s (the load's
+        //   own detail moved every ≤ 3 s), so whatever relays a load's progress through the pool fell silent past the harness's 30 s and the run was void
+        var parallel = new ParallelOptions { CancellationToken = Cancel, MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount) };
         // ⭐ O-7 — where the time of a bake goes: thread-time per stage (Stopwatch ticks, Interlocked), the parallel section's and the assembly's wall time. Allocation-free.
         long tGather = 0, tHash = 0, tCache = 0, tBake = 0;
         long parallelStart = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -455,8 +458,8 @@ public sealed class RecastNavmeshBaker
                 for (int k = 0; k < sc.Ei.Count; k++) sc.Ii.Add(sc.Ei[k] + vb);
                 extra = anyInfantry = true;
             }
-            // ⭐ CE-3844 (VW-2) — the vehicle layer's own triangles: the tile's, then the band's bed appended — the tile's own when it adds none
-            bool extraVehicle = false, anyVehicle = anyTriangles;
+            // ⭐ CE-3844 (VW-2) — the vehicle layer's own triangles: the tile's, then the band's bed appended — the tile's own when it adds none (the thread's buffers, as above)
+            bool vehicleExtra = false, anyVehicle = anyTriangles;
             if (VehicleExtra != null && layers.Contains(NavLayerMask.Vehicle)
                 && TileTriangles(VehicleExtra, ax, az, firstX, firstZ, tilesX, tilesZ, margin, sc.Gv, sc.Gi, sc.Bv, sc.Bi))
             {
@@ -464,7 +467,7 @@ public sealed class RecastNavmeshBaker
                 sc.Vi.Clear(); sc.Vi.AddRange(sc.Ti);
                 int vb = sc.Tv.Count / 3;
                 for (int k = 0; k < sc.Bi.Count; k++) sc.Vi.Add(sc.Bi[k] + vb);
-                extraVehicle = anyVehicle = true;
+                vehicleExtra = anyVehicle = true;
             }
             Interlocked.Add(ref tGather, System.Diagnostics.Stopwatch.GetTimestamp() - g0);
             if (!anyTriangles && !anyInfantry && !anyVehicle)
@@ -493,10 +496,10 @@ public sealed class RecastNavmeshBaker
             //   volume keeps ONE list for every layer (and so the key it always had); with one, each layer gets its own list, geometry provider and key.
             bool tagged = false;
             foreach (var d in tileVolumes) if (d.Layers != 0) { tagged = true; break; }
-            List<NavDoorways.Volume> VolumesFor(NavLayerMask layer)
+            List<NavDoorways.Volume> VolumesFor(NavLayerMask layer)   // the thread's one list, refilled per layer (a layer's volumes are used up before the next layer's)
             {
                 if (!tagged) return tileVolumes;
-                var only = sc.LayerVolumes;   // the thread's list: hashed and handed to the geometry before the next layer asks
+                var only = sc.LayerVolumes;
                 only.Clear();
                 foreach (var d in tileVolumes) if (d.Marks(layer)) only.Add(d);
                 return only;
@@ -507,7 +510,8 @@ public sealed class RecastNavmeshBaker
                 var layer = layers[li];
                 // ⭐ CE-3824 — this layer's triangles (the infantry layer's carry the second source); none ⇒ no tile for this layer
                 bool infantry = layer == NavLayerMask.Infantry, vehicle = layer == NavLayerMask.Vehicle;
-                var lvList = infantry && extra ? sc.Iv : vehicle && extraVehicle ? sc.Vv : sc.Tv; var liList = infantry && extra ? sc.Ii : vehicle && extraVehicle ? sc.Vi : sc.Ti;
+                var lvList = infantry && extra ? sc.Iv : vehicle && vehicleExtra ? sc.Vv : sc.Tv;
+                var liList = infantry && extra ? sc.Ii : vehicle && vehicleExtra ? sc.Vi : sc.Ti;
                 ReadOnlySpan<float> lv = CollectionsMarshal.AsSpan(lvList); ReadOnlySpan<int> lidx = CollectionsMarshal.AsSpan(liList);
                 var layerVolumes = VolumesFor(layer);
                 if (lidx.Length == 0)
@@ -738,7 +742,7 @@ public sealed class RecastNavmeshBaker
     /// <summary>One worker thread's buffers for a bake's tiles (gather, clip, the infantry layer's joined copy, the doorway volumes, the key's bytes).</summary>
     private sealed class TileScratch
     {
-        public readonly List<float> Gv = new(), Tv = new(), Ev = new(), Iv = new(), Bv = new(), Vv = new();   // Bv / Vv: ⭐ CE-3844 the vehicle layer's bed, joined
+        public readonly List<float> Gv = new(), Tv = new(), Ev = new(), Iv = new(), Bv = new(), Vv = new();   // gather · the tile's · infantry extra / joined · vehicle extra / joined
         public readonly List<int> Gi = new(), Ti = new(), Ei = new(), Ii = new(), Bi = new(), Vi = new();
         public readonly List<NavDoorways.Volume> Volumes = new(), LayerVolumes = new();
         public byte[] Hash = new byte[64 * 1024];

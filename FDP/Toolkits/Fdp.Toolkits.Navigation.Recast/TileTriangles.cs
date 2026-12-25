@@ -161,7 +161,7 @@ public sealed class WaterTileTriangles : ITileTriangles
     private readonly (float X0, float Z0, float X1, float Z1)[]? _regions;
 
     /// <summary>
-    /// ⭐⭐ <c>CE-5098</c> (sparse terrain B7 ①, docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §5) — the rectangles of the insets (each ⊕ its ring) that
+    /// ⭐⭐ <c>CE-5098</c> (sparse terrain B7 ①, docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §5) — the rectangles of the insets (each ⊕ its ring, at least a water-grid cell: <see cref="TerrainWaterGrid.BoatsRingM"/>) that
     /// hold water, when the terrain has an outer ground: the boats' layers exist there only; out on the outer a boat plans on the open-water route
     /// (<c>WaterRoute</c>). Null on a dense terrain.
     /// </summary>
@@ -177,7 +177,7 @@ public sealed class WaterTileTriangles : ITileTriangles
         DraughtM = draughtM;
         var insets = world.Insets;
         if (world.Outer == null || insets.Count == 0 || insets[0].Whole) return;
-        float ring = TerrainWorldMesh.InsetRingMetres(world);
+        float ring = TerrainWaterGrid.BoatsRingM(world);
         var list = new List<(float, float, float, float)>(insets.Count);
         foreach (var s in insets)
         {

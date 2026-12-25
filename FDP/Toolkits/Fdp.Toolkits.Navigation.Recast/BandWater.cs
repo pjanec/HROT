@@ -114,7 +114,7 @@ public static class BandWater
         var rowSolids = new List<TerrainPrism>();
         for (int iy = iy0; iy <= iy1 + 1; iy++)
         {
-            Fdp.Core.LoadProgress.Report();   // ⭐ CE-2603 — per row: a load must report within the 5 s heartbeat
+            Fdp.Core.LoadProgress.ReportDetail("navmesh band water", iy - iy0, iy1 - iy0 + 1);   // ⭐ CE-2603 — per row: a load must report within the 5 s heartbeat
             seen.Clear();
             if (iy <= iy1)
             {

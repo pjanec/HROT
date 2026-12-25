@@ -593,6 +593,45 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3871</c> — A MAN WADING BESIDE A CRAFT NEVER PASSES THE PART OF IT UNDER HIS KNEE LINE: a landing craft afloat, its bow ramp all but down (a ≈ 93°), a man standing on the
+        /// bed 0.25 m under water walking at the ramp's side from outside — the slab there lies 0.04…0.19 m over the water line, under his 0.5 m and 1.5 m traces, over his 0.4 m one.
+        /// 📌 nv-board-and-stand: a boarder walked into the bow. 🔴 Red-proof: the low (0.4 m) trace dropped ⇒ he walks in under the steel.
+        /// </summary>
+        [Fact]
+        public void CE3871_AManOnTheBed_NeverPassesAHullPieceUnderHisKneeLine()
+        {
+            var (repo, _, _) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Opening, 10.0 - 8.0 * 0.979, groundZ: -0.25f, sea: true);
+            using var _r = repo;
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleState>();
+            repo.RegisterComponent<global::CarKinem.Core.NavState>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+            repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<global::CarKinem.Spatial.SpatialGridData>();
+            repo.RegisterComponent<Aboard>();
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new global::CarKinem.Core.VehicleState());
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(9f, -3f, -0.25f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI / 2f) });
+            repo.SetAuthority<SimTransform>(man, true);
+            repo.AddComponent(man, new SimVelocity());
+            repo.AddComponent(man, global::CarKinem.Core.VehiclePresets.GetPreset(global::CarKinem.Core.VehicleClass.Pedestrian));
+            repo.AddComponent(man, new global::CarKinem.Core.NavState { Mode = global::CarKinem.Core.KinematicsMode.Direct, FinalDestination = new Vector3(9f, 0f, -0.25f), TargetSpeed = 1f, ArrivalRadius = 0.3f });
+            using var pool = new global::CarKinem.Trajectory.TrajectoryPoolManager();
+            var spatial = new global::CarKinem.Systems.SpatialHashSystem();
+            var kin = new global::CarKinem.Systems.CarKinematicsSystem(pool);
+            const float dt = 1f / 60f;
+            float nearest = -3f;
+            for (int i = 0; i < 60 * 10; i++)
+            {
+                repo.Tick();
+                spatial.Execute(repo, dt); kin.Execute(repo, dt);
+                nearest = MathF.Max(nearest, repo.GetComponent<SimTransform>(man).Position.Y);
+            }
+            Assert.True(nearest > -2.4f, $"he never came to the ramp's side (y {nearest:0.00}) - else this proves nothing");
+            Assert.True(nearest < -1.69f, $"he passed the ramp's side at y -1.7 (reached y {nearest:0.00})");
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3750</c> (Vehicles_With_Decks §3a, H-3, C-7, B4 ①③) — THE MERGED SHELL: a round through the landing craft's side gunwale crosses a piece whose BODY is the
         /// craft and which resists by the TKB's SIDE armour (8 mm — never the wall's 0.15 m of steel-plate, 150 mm); the bow ramp by the FRONT armour, with the craft as
         /// its body; the one penetration rule reports the hull hit ONCE with the round as it arrived and carries the round on, weakened. 🔴 Red-proofs: the face armour
@@ -714,6 +753,50 @@ namespace Fdp.Toolkit.Terrain.Tests
                 Assert.True(end.X > 14f, $"the jeep never left down the ramp: at ({end.X:F2}, {end.Y:F2}, {end.Z:F2})");
                 Assert.InRange(end.Z, -0.05f, 0.05f);                                         // on the sand
             }
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3874</c> (📄 docs/designs/naval/DESIGN_Vehicles_In_Water.md A-4) — AN AMPHIBIAN DRIVES OFF A RAMP INTO THE SEA: in the landing craft's well with the bow ramp down
+        /// over 5 m of water, an AAV7 drives out, over the lip, and floats at −1.1. 🔴 Red-proofs: the hull's barrier trace diving from the lip to the bed ⇒ it stops at
+        /// the bow; the afloat rule overriding the deck ⇒ it drops to −1.1 inside the well.
+        /// </summary>
+        [Fact]
+        public void CE3874_AnAmphibian_DrivesOffTheLoweredRamp_IntoTheSea()
+        {
+            var (repo, _, _) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Open, 0, groundZ: -5f, sea: true);
+            using var _r = repo;
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleState>();
+            repo.RegisterComponent<global::CarKinem.Core.NavState>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+            repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<global::CarKinem.Spatial.SpatialGridData>();
+            repo.RegisterComponent<Aboard>();
+            repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+            var aav = repo.CreateEntity();
+            var hull = global::CarKinem.Core.VehiclePresets.GetPreset(global::CarKinem.Core.VehicleClass.Truck); hull.Length = 7.9f; hull.Width = 3.27f;
+            repo.AddComponent(aav, new global::CarKinem.Core.VehicleState());
+            repo.AddComponent(aav, new SimTransform { Position = new Vector3(1f, 0f, 0.3f), Rotation = Quaternion.Identity });
+            repo.SetAuthority<SimTransform>(aav, true);
+            repo.AddComponent(aav, new SimVelocity());
+            repo.AddComponent(aav, hull);
+            repo.AddComponent(aav, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Amphibious, FordingDepthM = 1.1f, WaterSpeedMps = 3.6f, Tracks = 1 });
+            repo.AddComponent(aav, new global::CarKinem.Core.NavState { Mode = global::CarKinem.Core.KinematicsMode.Direct, FinalDestination = new Vector3(60f, 0f, 0f), TargetSpeed = 4f, ArrivalRadius = 2f });
+            using var pool = new global::CarKinem.Trajectory.TrajectoryPoolManager();
+            var spatial = new global::CarKinem.Systems.SpatialHashSystem();
+            var kin = new global::CarKinem.Systems.CarKinematicsSystem(pool);
+            const float dt = 1f / 60f;
+            float wellDrop = 0f;
+            for (int i = 0; i < 60 * 30; i++)
+            {
+                repo.Tick(); spatial.Execute(repo, dt); kin.Execute(repo, dt);
+                var p = repo.GetComponent<SimTransform>(aav).Position;
+                if (p.X < 7f) wellDrop = MathF.Min(wellDrop, p.Z);
+            }
+            var end = repo.GetComponent<SimTransform>(aav).Position;
+            Assert.True(wellDrop > -0.1f, $"it dropped inside the well (z {wellDrop:0.00})");
+            Assert.True(end.X > 20f, $"it never left the craft: at ({end.X:0.0}, {end.Y:0.0}, {end.Z:0.00})");
+            Assert.InRange(end.Z, -1.2f, -1.0f);
         }
 
         /// <summary>

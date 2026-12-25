@@ -286,6 +286,9 @@ namespace Fdp.Toolkit.Navigation.Systems
                 //   ⛔ SUPERSEDED: S-2's start half and S-3's end half (CE-3826, CE-3829), which kept the splice for a start / end in the band that the mesh did not reach.
                 // ⭐⭐ CE-3866 (S-5, §8.2) — a swimmer OUT OF THE BAND (the open sea), or a swim whose goal is out there, is planned by the open-sea legs: a marched leg over
                 //   open water (WaterRoute) to the band's entry, the band's plan, and out again. The bank leg stays for a deck over the water and a move that may not swim.
+                // ⭐⭐ CE-3874 (A-4) — an amphibian ON a craft's deck over the water with the ramp DOWN leaves by it: a straight leg out over the ramp, then the open sea's legs
+                if (onDeck && Floater(mask) && TryDeckExit(water, start, out var off))
+                    return SolveOpenSea(in req, handle, water, planMask, off, end, true, water.Contains(new Vector2(end.X, end.Y)) && !InBand(mask, end), tileSequence, off);
                 // ⭐⭐ CE-3870 (A-3, VW-12) — and an AMPHIBIAN (band Floats): the same legs, on WaterRoute's Amphibian class (no order needed, VW-6a)
                 if (!onDeck && GoesToSea(mask, planMask))
                 {
@@ -443,13 +446,15 @@ namespace Fdp.Toolkit.Navigation.Systems
         /// <summary>⭐ §8.2 ① ② ③ — a start and / or an end out of the band. Start out: open leg → the band's entry that reaches the goal → the band plan. Goal out: the band plan
         /// → the band's exit (marched from the goal back) → open leg. Both out, or no band reaches: one open leg, start to end.</summary>
         private PathfindingResultEvent SolveOpenSea(in PathfindingRequestEvent req, int handle, Fdp.Toolkit.Terrain.TerrainWater water, uint mask,
-                                                    Vector3 start, Vector3 end, bool startOpen, bool endOpen, uint tileSequence)
+                                                    Vector3 start, Vector3 end, bool startOpen, bool endOpen, uint tileSequence, Vector3? deckExit = null)
         {
             _open.Clear();
             _open.Add(req.Start);
+            var from = req.Start;
+            if (deckExit is { } out0) { _open.Add(out0); from = out0; }   // ⭐ CE-3874 — out over the ramp first
             if (startOpen && !endOpen && MarchToBand(start, end, end, mask, water, in req, out var entry))
             {
-                AppendWaterLeg(req.Start, entry, mask, water);
+                AppendWaterLeg(from, entry, mask, water);
                 if (BandPlanReaches(entry, end, mask, req.RoadUse, req.BackendForce))
                     for (int i = 1; i < _planner.Points.Count; i++) _open.Add(_planner.Points[i]);
             }
@@ -460,8 +465,28 @@ namespace Fdp.Toolkit.Navigation.Systems
                 for (int i = 0; i < _planner.Points.Count; i++) _open.Add(_planner.Points[i]);
                 AppendWaterLeg(_open[^1], end, mask, water);
             }
-            else AppendWaterLeg(req.Start, end, mask, water);
+            else AppendWaterLeg(from, end, mask, water);
             return AnswerOpen(in req, handle, tileSequence);
+        }
+
+        /// <summary>⭐ CE-3874 (A-4) — how far (m) past the craft's forward-most piece the leg off its deck ends (past a lowered bow ramp's lip).</summary>
+        private const float DeckExitMarginM = 5f;
+
+        /// <summary>⭐ CE-3874 (A-4) — the point straight out of the BOW of the craft whose floor <paramref name="start"/> stands on, on the water, on its centre line; false: on no such deck.
+        /// ⚠ The bow only (the LCM, the one craft a vehicle drives off at sea). The ramp's state is not asked here (the solver's snapshot carries none): a raised ramp holds the
+        /// hull at the step, as any closed barrier.</summary>
+        private bool TryDeckExit(Fdp.Toolkit.Terrain.TerrainWater water, Vector3 start, out Vector3 exit)
+        {
+            exit = default;
+            if (_doors?.Frames is not { Count: > 0 } decks) return false;
+            int i = Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(decks, start, FrameFloorToleranceM);
+            if (i < 0) return false;
+            ref readonly var f = ref decks[i];
+            var p = f.ToWorld(new Vector3(f.Pieces.Max.X + DeckExitMarginM, 0f, 0f));
+            float level = water.LevelAt(_terrain!, new Vector2(p.X, p.Y));
+            if (float.IsNaN(level)) return false;
+            exit = new Vector3(p.X, p.Y, level);
+            return true;
         }
 
         /// <summary>⭐ §8.2 ③ (R8) — two bands with open sea between: the goal's band entry marched from the goal, the start band's exit from the start.</summary>

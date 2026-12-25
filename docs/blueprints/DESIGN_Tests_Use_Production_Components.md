@@ -407,6 +407,35 @@ does not"* is **half right, and the half it gets wrong is the actionable half**.
 | ⛔ **also a PRODUCTION id** *(100 ids, 125 declarations)* | **no** — production already owns it. ⭐ What it removes is the **latent collision**, which is the disease §1 names |
 | ⭐ **TEST-ONLY** *(23 ids, 42 declarations)* | ✅ **yes, a real slot.** 📐 Proof: free ids in `0..511` went **1 → 4** this session (`18`, `19`, `506`, `507`) purely by converting test-only-id fixtures |
 
+⛔⛔ **AND THE SECOND HALF OF THAT, MEASURED `2026-12-25` — the lever has a CEILING of SIX, so it is not an answer to
+exhaustion** *(`CE-16028` ②)*: 🔴 **an id comes back only when EVERY holder converts.** 📐 Of the **20** test-only ids in
+`0..511`, **ONE** (`504`) has all its holders convertible; the other **19** are each blocked by at least one holder that is a
+genuine exception. ⇒ **5 free now + 1 reachable = 6.** ⚠ And `504` costs three conversions in three projects to return one
+slot. ⇒ ⭐⭐ **convert for the COLLISION removal, which is this design's actual purpose; treat a freed id as incidental.**
+
+### ⚠ A SQUAT IS NOT ALWAYS A LIVE COLLISION — **registered vs merely RESERVED** *(measured `2026-12-25`)*
+
+⛔ I had been calling every squat *"a latent collision with a live production component."* ⭐ **Measured on the
+remaining tail: 11 of 13 are LIVE — a real `[ComponentId]` on a registered type — and 2 are RESERVED ONLY**, a
+`GlobalComponentIds` constant with nothing attached to it:
+
+| id | constant | state |
+|---|---|---|
+| `210` | `IEqsTemplateRegistry` | ⚠ **reserved only** — a constant, no registered component |
+| `267` | `FakeBrainPathCacheEntry` | ⚠ **reserved only** — its own class says *"not an ECS component in the fake implementation"* (`BrainPathRegistry.cs`): a managed dictionary entry, never registered |
+
+⭐ **Why the distinction matters, both ways:**
+- ⛔ A fixture on a **LIVE** id is a collision that can throw as soon as resolution order puts both types in one
+  process — ⭐ `498` proved it (design §0).
+- ⚠ A fixture on a **RESERVED** id throws **nothing today**. It is a collision *in waiting*: the moment production
+  attaches that constant to a real component, the fixture detonates — and the author of the fixture has no signal.
+  📌 `TheStagedWriteShowsYellowTests` even documents its own measurement — *"`267` is free (measured across the
+  repo; 261–266 are taken)"* — and the constants file now holds `FakeBrainPathCacheEntry = 267`.
+- ⇒ ⭐⭐⭐ **that fixture is the argument for `CE-16028` ① in miniature**: the author DID the right thing, measured a
+  free id and wrote the measurement down, and the id was reserved out from under the comment anyway. **A
+  measured-free convention cannot hold against a growing production space; only a reserved band or a separate
+  registry can.**
+
 ⚠⚠ **§1 and §6's last row say production holds 474 of 512 with "38 free, growing ~5/week", and that the conversion
 grows production's headroom by ~165. 🔴 BOTH ARE WRONG, and the second is the load-bearing one.**
 

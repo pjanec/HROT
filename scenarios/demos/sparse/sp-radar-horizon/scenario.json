@@ -1,0 +1,80 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "sparse-sea-mini",
+  "description": "What: On sparse-sea-mini, a Blue radar truck (Renault TRM, TKB 138, radar 40 km against 10 m2, antenna ~8.6 m above the sea) stands on the coast at (9500, 18002). Two Red MH-6 helicopters (TKB 416, RCS 1.5 m2) hover 20.3 km out over the sea: Low Heli at (20, 20) at 0.2 m (its top ~3.5 m) and High Heli at (600, 20) at 2 000 m. Both are well inside the radar's range; only curvature separates them: from the antenna a target whose top is under ~3.9 m is below the horizon at that distance (R_eff 8 500 km, the sea as the horizon; docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §15.2, CE-5100). Judge: (F1) the radar perceives the High Heli; (R1) it never perceives the Low Heli. The map is 20 km square, so the design's 40 km geometry became a 20 km one with a sea-skimming target. Fail: the low one is detected (no bulge, or the seabed is the horizon), or the high one is not."
+ },
+ "entities": {
+  "c5100000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     9500,
+     18002,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 138
+   },
+   "EntityInfo": {
+    "Name": "Coastal Radar",
+    "ForceId": "Friend"
+   }
+  },
+  "c5100000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     20,
+     20,
+     0.2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 416
+   },
+   "EntityInfo": {
+    "Name": "Low Heli",
+    "ForceId": "Hostile"
+   }
+  },
+  "c5100000-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     600,
+     20,
+     2000
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 416
+   },
+   "EntityInfo": {
+    "Name": "High Heli",
+    "ForceId": "Hostile"
+   }
+  }
+ }
+}

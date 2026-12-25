@@ -10,7 +10,29 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
-🔨 **IN PROGRESS `2026-12-24`** — [HANDOFF T15](HANDOFF_Coordinator_To_Ui_Tutorial_T15_The_Sortie.md) CE-13186: models being checked (`airfield` imported on first use, 257 s — longer than the harness's 30 s load stall, so the first run of each model fails with 0 steps; re-run after the import). Then the walk; after T15 re-run M1 / T9 / T12.
+🔨 **IN PROGRESS `2026-12-25`** — batch 4 ([HANDOFF](HANDOFF_Coordinator_To_Ui_Tutorials_Batch_4.md), merged `2f2d775da1`): ✅ R19 T29 Clearing a house (CE-13197) — `tut-29-clearing-a-house` 7/7 (models 4/4); found CE-6641 (a door's starting state cannot be set in the editor — design + build queued after the batch walks). ✅ R20 T30 Shaping the ground (CE-13198) — `tut-30-shaping-the-ground` 7/7 (models 4/4). ✅ R21 T31 Fire and movement (CE-13199) — `tut-31-fire-and-movement` 6/6 (models 4/4). Next: R22 T32 Blow the bridge; then T33; then CE-6641.
+
+✅ **BATCH 3 DONE `2026-12-25`** — T20 · T21 · T22 · T23 · T24 (+T24b) · T25 all walked with keys passing. Open from it: CE-6636 (silent recovery refusal), CE-6637 (Bring-in macro is a typed path), CE-6639 (light discipline cannot be authored); two red casualty-care models with behaviors (NOTE). Next: check coordinator for new work; meanwhile CE-6592 P3s.
+
+✅ **DONE `2026-12-25`** — CE-6637 half: a Bring-in step's Macro is a pick over the macro library (`65e214a6ef`); its args form still open. CE-6636's lenient recovery → DECISIONS_Ui (lean A + visible refusal). CE-6636 part B measured: needs an orchestrator → editor "last load failed" channel (backend) — recorded on the row and in DECISIONS_Ui. Next: CE-6592 P3s.
+
+✅ **DONE `2026-12-25`** — T25 The wounded (CE-13193): key `tut-25-the-wounded` 9/9; the inject scaled to 6 HP (25-HP riflemen); the drill-ends row ⏸ (NOTE_Ui_To_Behaviors_Casualty_Care_Drill_Never_Ends).
+
+✅ **DONE `2026-12-25`** — T24 Night, smoke and weather (CE-13192): keys `tut-24-night-smoke-and-weather` 4/4 (night lights + fog) and `tut-24b-pop-smoke` 6/6; fixed CE-6640 (an Orders draft outlived its entity); the blacked-out take ⏸ on CE-6639 (light discipline cannot be authored).
+
+✅ **DONE `2026-12-25`** — T23 Indirect fire (CE-13191): key `tut-23-indirect-fire` 8/8 (adjust then fire for effect; the mission is refused until danger close is declared — realistic, a take); P3s on CE-6592.
+
+✅ **DONE `2026-12-25`** — T22 The crowd (CE-13190): key `tut-22-the-crowd` 8/8 (incl. the realism row: no force before the instigator riots); P3s on CE-6592.
+
+✅ **DONE `2026-12-25`** — T21 Triggers and objectives (CE-13189): key `tut-21-triggers-and-objectives` 8/8; the walk fixed CE-6634 (nullable fields), CE-6635 (rules in the entity picker), CE-6638 (a step the load refuses blocks Apply); filed open CE-6636 (silent recovery refusal), CE-6637 (Bring-in macro is a typed path).
+
+✅ **DONE `2026-12-25`** — T20 The checkpoint (CE-13188): keys `tut-20-the-checkpoint` 10/10 (`96196f14f7`) + `tut-20b-ram-barrier` 4/4 (`c15c6ebbda`); gaps FIXED CE-6631 (InertSop offered), CE-6632 (a drawn route born named), CE-6633 (the ROE force level set in the Brain tab); [NOTE → behaviors](NOTE_Ui_To_Behaviors_Slow_Car_Read_As_Threat.md) (a slow car read as a threat; the car's order resumes after the signal-stop; the verify run counts a threat the editor does not).
+
+✅ **DONE `2026-12-25`** — T15 The sortie (CE-13186): key `tut-15-the-sortie` 4/4 (`4bfd8c1d9c`); the divert takes ⏸ on [NOTE → backend](NOTE_Ui_To_Backend_Truck_Move_Blocked_In_Verify.md) + [NOTE → aero](NOTE_Ui_To_Aero_Go_Arounds_Reset_The_Divert_Clock.md) + [NOTE → aero](NOTE_Ui_To_Aero_Plane_On_The_Far_Pad_Never_Departs.md). Re-runs at `079e332d26`: T12 5/5 ✅, M1 2/4, T9 5/6 (unchanged). Aero's §10 ask authored (`nv-carrier-heli-return-she-moved-back`) — [reply](NOTE_Ui_To_Aero_Moved_Back_Variant_Cannot_Come_Back.md): she cannot come back.
+
+⏳ **QUEUE, in order** (user `2026-12-24`: *"hrot added new handoff, add it to your plan, work autonomously overnight"*):
+1. T15 (above) → 2. re-run M1 (CE-6595) · T9 (CE-13017) · T12 (CE-6603) →
+3. [HANDOFF tutorial batch 3](HANDOFF_Coordinator_To_Ui_Tutorials_Batch_3.md) (dispatched `4f6d9ba477`, merged `d7a8b9162a`), in order: R10 T20 The checkpoint (CE-13188) · R11 T21 Triggers and objectives (CE-13189) · R12 T22 The crowd (CE-13190) · R13 T23 Indirect fire (CE-13191) · R14 T24 Night, smoke and weather (CE-13192) · R15 T25 The wounded (CE-13193) — each: models checked green first, walked in the UI only, gaps fixed (R-4436), key passing; a red model is a NOTE to its lane and the take ⏸.
 
 ✅ **DONE `2026-12-24`** — [HANDOFF T5](HANDOFF_Coordinator_To_Ui_Tutorial_T5_Vehicle_Duel.md) CE-13185: key `tut-5-vehicle-duel` 4/4; no editor gap; CE-2232 measured live → [NOTE → behaviors](NOTE_Ui_To_Behaviors_T5_Exposure_Cycle_Live.md). Idle otherwise — waiting for a handoff.
 
