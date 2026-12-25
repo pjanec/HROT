@@ -507,3 +507,11 @@ order all match the flat one, with `B.Z > A.Z` as it must. ⇒ 🔒 **the `Terra
 ⭐ What remains is **outside** it — the terrain's own pads (`TerrainFeature` Kind 17) or the ground — and that **needs the harness**, which `CE-14034` currently
 blocks for terrain `airfield`. ⇒ CE-14033 is **parked behind CE-14034**, with everything a rail can settle already settled.
 ⚠ Lane check: nothing new addressed to aero (the `DECISIONS_Aero` diff is aero's own "Leave as built" propagating back through behaviors).
+
+## `2026-12-25` — ⭐⭐ CE-14020 re-measured: the blast radius is ONE row, and the premise is in question
+
+📐 Resolving every `MoveToLocation` do-row's `who` to its TKB type: **119 rows — 118 ground/ship, 1 AIRCRAFT**, and that one is aero's own `nv-carrier-heli-land`.
+⇒ ⛔ my *"124 rows across 60 scenarios"* counted every USE of the behaviour, not the uses a fix would CHANGE. **The over-count had been deterring the work.**
+⚠⚠ **And that scenario PASSES** — a helicopter given `MoveToLocation` lands on the carrier ⇒ *"an aircraft given a ground move flies into the sea"* is not what
+happens every time, though the row says so.
+⭐ **Next, before building: find a case where it DOES fail.** The fix would reroute exactly one row, so that scenario is the whole gate — cheap, not frightening.
