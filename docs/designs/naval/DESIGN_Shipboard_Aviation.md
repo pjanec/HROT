@@ -2731,3 +2731,27 @@ shape.**
 | **the shape of the fix** | the arrival test for a landing on a MOVING deck should be **frame-relative** — *"am I over the spot IN HER FRAME?"* — not a world-absolute point the aircraft can never catch |
 | ⛔ **not yet measured** | **where** the arrival test lives and what radius it uses; and whether the lag really exceeds it (a trace of the gap between the helicopter and its hover point while she sails) |
 | ⚠ **and I am not building on this yet** | 🔒 **§72 looked this solid too.** ⭐ The next step is the trace, not the patch |
+
+### 76.5 ⭐⭐ The number: **a 1.5 m arrival radius against a deck moving 1 m/s**
+
+```csharp
+public const float SpotRadiusM = 1.5f;   // ReturnToBaseBehavior.cs:53
+public const float OverSpotM  = 30f;     //   …the hover point is 30 m above the spot
+```
+
+🔒 **`Choose` issues the move to the hover point with `SpotRadiusM` — 1.5 m — and `Land` will not start the descent until that move reports `Success`.**
+⇒ ⭐ the helicopter must hold within **1.5 m** of a point that is **sliding away at the deck's speed**.
+
+| 📐 and the numbers fit the threshold | |
+|---|---|
+| at **1 m/s** a position hold's steady-state lag is of the order of a metre or more | ⇒ it sits **outside 1.5 m**, never reports `Success`, never descends — **it follows for ever** |
+| at **0.1 m/s** that lag is ~10× smaller | ⇒ **inside 1.5 m** ⇒ it arrives, `ws.Down = 1`, and it lands — ⭐ **which is exactly what was measured** |
+
+⚠ **Still not the lag itself** — ⛔ I have read the radius, not measured the gap. ⭐ But the account is now quantitative and the threshold sits where it
+predicts.
+
+### 76.6 ⭐ The fix, in this design's own words
+
+🔒 §27.3 already names the cure for this whole family: **hold it frame-relative, as `Aboard` does.** ⇒ ⭐ **the arrival test should ask *"am I within 1.5 m of
+the spot IN HER FRAME?"***, where the deck's motion cancels and the lag is against her, not against the world. ⛔ Widening the radius would be the wrong fix: it
+would trade one magic number for another and still fail at a higher speed.

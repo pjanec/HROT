@@ -618,3 +618,12 @@ read as "no threshold anywhere". **Three points on one side of a boundary say no
 helicopter must ARRIVE, and a hold on a moving point lags it.** 0.1 m/s landing and 1 m/s not is exactly that shape.
 ⭐ **Fix shape**: the arrival test for a landing on a moving deck should be **frame-relative**, not a world point it can never catch.
 ⛔ **Not built** — where the test lives and whether the lag exceeds its radius are unmeasured. ⚠ §72 looked this solid too: **next is a trace, not a patch.**
+
+## `2026-12-25` — ⭐⭐ CE-14032: the number — a **1.5 m** arrival radius against a moving deck
+
+🔒 `SpotRadiusM = 1.5f`. `Choose` issues the move to the hover point (30 m above the spot) with that radius, and `Land` will not start the descent until it
+reports `Success` ⇒ **the helicopter must hold within 1.5 m of a point sliding away at the deck's speed.**
+📐 At **1 m/s** a hold's steady-state lag exceeds 1.5 m ⇒ never arrives, follows for ever. At **0.1 m/s** it does not ⇒ it lands. **That is exactly where the
+measured threshold sits.** ⚠ The lag is read, not measured.
+⭐ **The fix is this design's own §27.3**: hold it FRAME-RELATIVE, as `Aboard` does — *"am I within 1.5 m of the spot IN HER FRAME?"*, where her motion cancels.
+⛔ **Not widening the radius** — that trades one magic number for another and fails again at a higher speed.
