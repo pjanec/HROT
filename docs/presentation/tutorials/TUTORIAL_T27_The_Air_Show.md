@@ -50,7 +50,26 @@ related-designs:
 ⭐⭐ **The realism rows here are the richest in the repo** — separation, minimum height over the crowd, and each aircraft's own departure angle.
 ⇒ the answer key copies that shape, not "it flew the route".
 
-## 3 · Takes — ⏳ to be walked
+## 3 · Takes — ⭐ **walked `2026-12-25`, UI only** *(the solo's aircraft and its programme route)*
+
+| # | ✓ | what the person does | measured |
+|---|---|---|---|
+| 27.1 | ✅ | **New scenario** on **`airfield`**, then **pose the camera** | `airfield` needs it: pose try 1 `no`, try 2 `yes` (T10b §3a) |
+| 27.2 | ✅ | **Place the display jet** — *Add Entity ▸ Friendly… ▸* **`MB-339 PAN`** | ⭐⭐ **resolved from the model, not guessed**: the model pins TKB **419** and `GET /tkb/types/419` named it ⇒ **placed first time, and the saved type is 419** |
+| 27.3 | ✅ | **Draw the programme** — a route the aircraft will fly | `(1800,700) → (1900,700) → (2400,900) → (2900,700)` |
+| 27.4 | ⏳ | **give each waypoint its HEIGHT** — a loop is a route that climbs and comes over the top | the Waypoint Editor's `##height`; ⚠ **select all before typing** (T10's trap: `400` into `0.000` gives `0.400`) |
+| 27.5 | ⏳ | **the trio**: an `AirDisplay` task per item, each naming its route and **`Formation`** (`Vic` / `Trail` / `Abreast`) and `Spacing` | the formation is a parameter, the manoeuvre is the route |
+| 27.6 | ⏳ | **smoke, a colour per aircraft, off for the knife edge** | `as-solo`'s rows name each colour |
+
+⭐ **Saved as `tut-27-the-air-show`** (3 entities) — `scenarios/tutorials/tut-27-the-air-show/`.
+
+### ⭐⭐ The TKB-type rule earned its keep here
+
+📐 Every earlier walk guessed a name and the guard caught five wrong ones. ⭐ **This walk asked the catalogue instead** — the model pins `TkbType: 419`,
+`GET /tkb/types/419` answered **`MB-339 PAN`**, and the placement was right first time with the saved type verified against the model.
+⇒ ⭐⭐ **read the type, ask the catalogue, verify what landed** — three steps, no guessing.
+
+## 4 · Notes
 
 ⭐ Start as every walk now does: **pose the camera and assert `rect2D`** (airfield needs it — see T10b §3a), **verify `chosenName`**, and
 **resolve the type from the model with `GET /tkb/types/{tkbType}`** (419 here) rather than guessing a name.
