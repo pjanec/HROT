@@ -155,7 +155,7 @@ public class TileSourceEqualityTests
     /// 🔴 Red-proof: the default's bytes folded into the key too.
     /// </summary>
     [Theory]
-    [InlineData("test-town", 610, "57FBAF3E0CCDE09D3403CD30E20795131EBEAB4F63141F22E91FDB090CAB446E")]   // ⭐ re-keyed `2026-12-25` (CE-3862, backend merge): a cell is cut by the binned water TRIANGLES (CE-3840) instead of polygon overlap — the baked mesh is identical tile for tile (verts and polys compared), only the key's triangle bytes differ
+    [InlineData("test-town", 610, "57FBAF3E0CCDE09D3403CD30E20795131EBEAB4F63141F22E91FDB090CAB446E")]   // ⭐ re-keyed by the acro merge `2026-12-25` (acro's CE-3851 shoreline-edge water cut: acro's own head gives this digest) · ⭐ re-keyed twice `2026-12-24` (CE-5096): water cuts a cell by POLYGON overlap, and a footprint triangle that misses a piece is skipped — the same navmesh both times (0 of 574 tiles differ), new keys
     [InlineData("bt-range", 162, "151790B8C35795218986F596DC39AF0CAC857EDC8DD22C2007C008BBC552C6B2")]
     [InlineData("cqb-village", 280, "D5EE4C0E4D6DA74D3C68957BCA1F7909797B555F55AF46791D38533EA4A9B976")]
     public void CE5096_TheDefaultRecipe_KeepsEveryTileKey(string terrain, int tiles, string digest)

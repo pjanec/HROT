@@ -1,0 +1,74 @@
+{
+ "$doc": "docs/designs/naval/DESIGN_Open_Sea_Navigation.md section 5 (CE-5084); two ships meeting (CE-5084).",
+ "runFor": 500,
+ "golden": false,
+ "do": [
+  {
+   "name": "A east",
+   "at": 2,
+   "order": {
+    "who": "Carrier A",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      12000,
+      12000,
+      0
+     ],
+     "arrivalRadius": 100
+    }
+   }
+  },
+  {
+   "name": "B west",
+   "at": 2,
+   "order": {
+    "who": "Carrier B",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      8000,
+      12000,
+      0
+     ],
+     "arrivalRadius": 100
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) A reaches its point",
+   "on": "near",
+   "who": "Carrier A",
+   "point": [
+    12000,
+    12000
+   ],
+   "within": 200,
+   "before": 480
+  },
+  {
+   "name": "(F2) B reaches its point",
+   "on": "near",
+   "who": "Carrier B",
+   "point": [
+    8000,
+    12000
+   ],
+   "within": 200,
+   "before": 480
+  },
+  {
+   "name": "(R) the hulls never overlap",
+   "never": {
+    "on": "close",
+    "who": "Carrier A",
+    "from": "Carrier B",
+    "m": 43.3
+   }
+  }
+ ]
+}

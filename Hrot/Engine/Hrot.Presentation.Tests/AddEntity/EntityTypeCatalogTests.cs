@@ -777,6 +777,7 @@ public sealed class EntityTypeCatalogTests
         154 Oshkosh M-ATV | dis 1.1.225.6.200.0.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
         155 Foxhound LPPV | dis 1.1.224.6.200.0.0 | family WheeledUtility | folder Platform/Land/United Kingdom/Small Wheeled Utility Vehicle | icon _wheeled
         156 S-400 launcher (5P85TE2) | dis 1.1.222.28.201.0.0 | family AirDefenceVehicle | folder Platform/Land/Russia/Air Defence Vehicle | icon _wheeled
+        157 Coastal EO lookout (mast) | dis 1.1.71.28.201.0.0 | family AirDefenceVehicle | folder Platform/Land/France/Air Defence Vehicle | icon _wheeled
         200 Rifleman | dis 3.1.225.11.5.42.0 | family Person | folder Life Form/Land/United States/Army | icon _person
         201 Officer | dis 3.1.225.11.150.30.0 | family Person | folder Life Form/Land/United States/Army | icon _person
         202 Rifleman (Stinger) | dis 3.1.225.11.85.2.0 | family Person | folder Life Form/Land/United States/Army | icon _person

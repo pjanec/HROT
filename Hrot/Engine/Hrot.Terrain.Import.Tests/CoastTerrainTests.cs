@@ -65,6 +65,10 @@ public sealed class CoastTerrainTests : IDisposable
         Assert.True(w.GroundHeightAt(L(300, rockShore + 10).X, L(300, rockShore + 10).Y) > 6f);
 
         // the QUAY: the apron 2 m up, 4 m of water 3 m off its wall
+        // ⭐ CE-5104 — the quay is a wall with deep water at its foot, not a shallow strip out to sea
+        var out300 = L(CoastSynth.QuayLadder.X, CoastSynth.QuayY - 300);
+        Assert.True(water.DepthAt(w, out300) > 8f, $"300 m out from the quay {water.DepthAt(w, out300):0.0} m");
+        Assert.Equal((float)-CoastSynth.QuayFoot, CoastSynth.Height(CoastSynth.QuayLadder.X, CoastSynth.QuayY - 0.01), 1);
         var apron = L(CoastSynth.QuayLadder.X, CoastSynth.QuayY + 10);
         Assert.Equal((float)CoastSynth.QuayApron, w.GroundHeightAt(apron.X, apron.Y), 1);
         Assert.True(water.DepthAt(w, L(CoastSynth.QuayLadder.X, CoastSynth.QuayY - 3)) >= 4f);

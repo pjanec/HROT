@@ -652,7 +652,7 @@ namespace Fdp.Toolkit.Terrain
             /// the clip and keeps its dry part. The centre is consulted only once the edges have said the cell is all of one kind.
             /// </summary>
             public bool WaterCoversCell(float x0, float y0, float x1, float y1)
-                => _edgeA.Length != 0 && !AWaterEdgeCrosses(x0, y0, x1, y1) && InWater(new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f));
+                => _edgeA.Length != 0 && !AWaterEdgeCrosses(x0, y0, x1, y1) && _water.InPolygon(new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f));   // merge: a POLYGON's interior — ⛔ not InWater, which also answers the outer sea (no edges ⇒ a shore cell would be dropped whole)
 
             /// <summary>⭐ CE-3840 — the water triangles whose box meets (x0,y0)-(x1,y1), gathered from the bins (each at most once). Returns the count written into <paramref name="into"/>.</summary>
             private int WaterTrianglesNear(float x0, float y0, float x1, float y1, List<int> into)

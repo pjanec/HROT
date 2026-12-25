@@ -100,6 +100,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.AirDefence_PatriotTrailer] = D(1, 1, 225, 28, 2, 2, 2),   // Patriot launcher on trailer — SISO MIM-104 · Battery · LS (Launcher Station)
             [TkbEntityTypes.AirDefence_PatriotTruck] = D(1, 1, 78, 28, 4, 2, 2),   // Patriot launcher on a MAN truck — SISO Germany · Patriot · Battery · LS GE
             [TkbEntityTypes.Radar_TrmTruck] = D(1, 1, 71, 28, 200, 0, 0),   // Renault TRM radar truck — HROT France · Air defence equipment · 200 = radar truck (SISO has no TRM radar)
+            [TkbEntityTypes.Post_CoastalLookout] = D(1, 1, 71, 28, 201, 0, 0),   // coastal EO lookout mast — HROT France · Air defence equipment · 201 = optical post (SISO has no row)
             [TkbEntityTypes.Heli_CH47] = D(1, 2, 225, 23, 1, 1, 0),   // CH-47 Chinook — SISO Boeing 114/414 · CH-47
             [TkbEntityTypes.Heli_MH6] = D(1, 2, 225, 25, 4, 1, 0),   // MH-6 Little Bird — SISO Special operations · MD 500/530 · MH-6
             [TkbEntityTypes.Heli_RAH66] = D(1, 2, 225, 20, 4, 0, 0),   // RAH-66 Comanche — SISO Attack helicopter · RAH-66

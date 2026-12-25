@@ -1,0 +1,194 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "sparse-sea-mini",
+  "description": "What: The carrier berths at the quay with a Pickup hold for a marine; the marines embark, and with them aboard it shuts its ramp, backs out to the approach point (10000, 17750) and sails on to (10000, 16500) (OS-R7). Judge: (F) they are still aboard at the far point; (F) it reaches the far point before 1500 s; (R) its ramp is shut before it moves. NOTE (CE-5087, measured): the carrier has no ramp and no passenger seats, so they cannot board and the Pickup never ends: red until a ship that can load from a quay exists. os-carrier-backs-out proves the release and backing out with a timed hold."
+ },
+ "entities": {
+  "c5084004-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     10000,
+     16500,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 139
+   },
+   "EntityInfo": {
+    "Name": "Carrier",
+    "ForceId": "Friend"
+   }
+  },
+  "c5084004-0000-4000-8000-000000000009": {
+   "SimTransform": {
+    "Position": [
+     10000,
+     17750,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8802
+   },
+   "EntityInfo": {
+    "Name": "Sail route",
+    "ForceId": "Friend"
+   },
+   "RoutePlan": {
+    "Waypoints": [
+     {
+      "X": 10000,
+      "Y": 17750,
+      "Z": 0,
+      "TargetSpeed": 6
+     },
+     {
+      "X": 10000,
+      "Y": 18070,
+      "Z": 0,
+      "TargetSpeed": 1.5,
+      "Kind": "Moor",
+      "Hold": "Pickup",
+      "HoldUnit": "c5084004-0000-4000-8000-000000000011"
+     },
+     {
+      "X": 10000,
+      "Y": 16500,
+      "Z": 0,
+      "TargetSpeed": 8
+     }
+    ],
+    "IsLoop": false
+   }
+  },
+  "c5084004-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     9990,
+     18258,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 111
+   },
+   "EntityInfo": {
+    "Name": "Blue Jeep",
+    "ForceId": "Friend"
+   }
+  },
+  "c5084004-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     10002,
+     18256,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Marine 1",
+    "ForceId": "Friend"
+   }
+  },
+  "c5084004-0000-4000-8000-000000000012": {
+   "SimTransform": {
+    "Position": [
+     10004,
+     18256,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Marine 2",
+    "ForceId": "Friend"
+   }
+  },
+  "c5084004-0000-4000-8000-000000000013": {
+   "SimTransform": {
+    "Position": [
+     10006,
+     18256,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Marine 3",
+    "ForceId": "Friend"
+   }
+  },
+  "c5084004-0000-4000-8000-000000000014": {
+   "SimTransform": {
+    "Position": [
+     10008,
+     18256,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Marine 4",
+    "ForceId": "Friend"
+   }
+  }
+ }
+}
