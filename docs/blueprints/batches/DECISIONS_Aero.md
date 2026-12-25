@@ -122,3 +122,33 @@ does not clear** — a per-entity component — which is a real structural choic
 
 ⛔ **Blast radius**: wherever the clock moves, it is new per-entity state (recorded? `[DataPolicy]`?) — ⭐ small, but it is the kind of choice this file exists for.
 ⚠ **Not guessed, not waited on**: CE-14035 stays OPEN with this lean recorded; aero takes other rows meanwhile.
+
+
+### ⭐⭐ `2026-12-25` — ui's MECHANISM IS CONFIRMED in the SOP tree, and it adds a FOURTH option
+
+📐 `PlaneSop` (`ReturnToBaseBehavior.cs:350`), its second row:
+
+```csharp
+.Sequence(row => row
+    .Condition(ReturnToBaseBehavior.InTheAirWithAHome, …)
+    .DoWhenIdle(BehaviorNames.ReturnToBase, …)      // ⬅ "Idle: ReturnToBase"
+    …)
+    .Label("Its task done → home");
+```
+
+🔒 **`DoWhenIdle` is the restart.** A go-around fails the landing move ⇒ `Land` returns `Failure` ⇒ `ReturnToBase` ends ⇒ the aircraft is **IDLE** ⇒ this row
+starts it **again, with fresh state** ⇒ `GateSince` resets. ⭐ **That is ui's journal line — *"started ReturnToBase (Sop)"* — exactly.**
+⇒ ⭐⭐ **their account moves from analysis to CONFIRMED**, and it was confirmed by reading, not by guessing.
+
+### ⭐ Option D — **don't FAIL on a go-around at all**
+
+| | |
+|---|---|
+| ⭐ **D** | `ReturnToBase` returns **`Running`** through a go-around instead of `Failure`. ⇒ the behaviour never ends, `DoWhenIdle` never restarts it, and **the clock survives with no new state anywhere** |
+| ⭐ why it may beat **A** | 🔒 **a go-around is part of landing, not a failure of the behaviour.** ⛔ A's component move adds per-entity state (recorded? replicated?) to work around an ending that arguably should not happen |
+| ⛔ what I do NOT know | **why `Land` returns `Failure` on a go-around** — if it is deliberate (to re-pick a runway, or to let a higher row take over), D breaks that on purpose. ⚠ **Not measured; it is the question that decides A vs D** |
+
+### ⭐ The lean, updated honestly
+
+⭐ **Still A if the `Failure` is deliberate; D if it is not** — ⛔ and I am not guessing which. ⚠ **What settles it is one read**: why does `Land` return
+`Failure` for a go-around rather than `Running`? ⭐ Whoever takes this row should answer that first; both options are small once it is known.
