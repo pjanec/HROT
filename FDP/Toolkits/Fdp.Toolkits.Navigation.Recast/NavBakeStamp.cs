@@ -17,14 +17,15 @@ namespace Fdp.Toolkit.Navigation.Recast;
 /// baked from, and the tile keys that bake produced. A load whose key is equal takes its tiles by those keys, with no gather and no hash (the same reuse an
 /// obstacle rebake uses for untouched tiles); any difference means the ordinary bake.
 /// <para>The key: the terrain folder's content hash, the recipes and templates the reading used (by name and content, wherever they were), the bake settings and switches, <see cref="RecastNavmeshBaker.BakeFormat"/> and
-/// the module version ids of the assemblies that make geometry (deterministic builds: the same sources give the same ids). ⛔ No hand-kept input revision.</para>
+/// <see cref="Version"/>. ⛔ Not the assemblies' ids (<c>CE-5134</c>: every rebuild unstamped every terrain). A stamped load gathers nothing, so <b>a change to what the gather or the bake produces must bump
+/// <see cref="RecastNavmeshBaker.BakeFormat"/></b> — <c>NavBakeStampTests</c> pins a small world's tile keys and fails until it is.</para>
 /// </summary>
 public sealed class NavBakeStamp
 {
     /// <summary>The stamp's file name inside a terrain's <c>navtiles/</c>; the machine cache keeps its own under <c>stamps/</c>.</summary>
     public const string FileName = "bake.stamp";
 
-    private const int Magic = 0x504D5348, Version = 1;   // "HSMP"
+    private const int Magic = 0x504D5348, Version = 2;   // "HSMP"
 
     public string Key { get; }
 
@@ -58,8 +59,6 @@ public sealed class NavBakeStamp
         sha.AppendData(factory.OuterSettings.Encode());
         Text(string.Create(System.Globalization.CultureInfo.InvariantCulture,
             $"{(int)factory.Layers} {factory.TileMetres:R} {factory.NavalDraughtM:R} {factory.ShipDraughtM:R} {factory.BandWater} {factory.VehicleWater} {factory.ShoreLinkBake} {factory.CrossingLinkBake} {RecastNavmeshBaker.BakeFormat} {Version}"));
-        foreach (var assembly in new[] { typeof(EntityRepository).Assembly, typeof(TerrainWorld).Assembly, typeof(NavBakeStamp).Assembly, typeof(DotRecast.Recast.RcConfig).Assembly })
-            Text(assembly.ManifestModule.ModuleVersionId.ToString("N"));
         var key = Convert.ToHexString(sha.GetHashAndReset()).ToLowerInvariant();
         Fdp.Core.Logging.FdpLog<NavBakeStamp>.Info($"[Navmesh] '{world.Name}': bake key {key[..12]} (terrain {TerrainContentHash.OfTerrain(definition)[..12]}, {world.BakeRecipes.Count} recipe(s)) (CE-5120).");
         return key;

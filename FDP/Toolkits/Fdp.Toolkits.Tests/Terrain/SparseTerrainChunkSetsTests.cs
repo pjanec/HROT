@@ -68,8 +68,8 @@ namespace Fdp.Toolkit.Terrain.Tests
             var outer = w.Outer!.Grid; var o = outer.Origin; float oc = outer.CellSize;
             var outerLayout = q.ChunkSet(2).Chunks;
             Assert.Equal(20f, outerLayout.Cell);
-            Assert.Equal(260f, outerLayout.ChunkSize);   // 13 cells of 20 m
-            Assert.Equal(1, outerLayout.Levels);
+            Assert.Equal(1280f, outerLayout.ChunkSize);   // 64 cells of 20 m (CE-5103: zones' outer chunk, ported at the unification)
+            Assert.Equal(4, outerLayout.Levels);            // 20 · 40 · 80 · 160 m
 
             // the insets' layouts: inset ⊕ ring (one outer cell), on the inset's own 1 m grid
             var rects = new (Vector2 Min, Vector2 Max)[2];
@@ -130,17 +130,21 @@ namespace Fdp.Toolkit.Terrain.Tests
                 Assert.All(mats, m => Assert.Null(m));   // a collar is plain ground
                 var hmin = o + new Vector2(holes[i].C0 * oc, holes[i].R0 * oc); var hmax = o + new Vector2(holes[i].C1 * oc, holes[i].R1 * oc);
                 double collar = 0;
+                var used = new List<Vector3>();
                 for (int t = 0; t < idx.Length; t += 3)
                 {
                     Vector3 a = v[idx[t]], b = v[idx[t + 1]], c = v[idx[t + 2]];
                     var centre = new Vector2((a.X + b.X + c.X) / 3f, (a.Y + b.Y + c.Y) / 3f);
+                    float ta = Area(a, b, c);
+                    if (ta < 1e-6f) continue;   // the skirt down the lattice line (vertical)
                     Assert.True(In(centre, hmin, hmax) && !In(centre, rects[i].Min, rects[i].Max, -1e-3f), $"collar {i}'s triangle outside the band at {centre}");
-                    collar += Area(a, b, c);
+                    collar += ta;
+                    used.Add(a); used.Add(b); used.Add(c);
                 }
                 Assert.Equal((double)(hmax.X - hmin.X) * (hmax.Y - hmin.Y) - ((double)(rects[i].Max.X - rects[i].Min.X) * (rects[i].Max.Y - rects[i].Min.Y)), collar, 1);
                 area += collar;
                 // ③ no crack: every collar vertex on its lattice rectangle IS an outer chunk vertex; every one on the layout's edge IS an inset vertex
-                foreach (var p in v)
+                foreach (var p in used)
                 {
                     bool onLattice = MathF.Abs(p.X - hmin.X) < 1e-3f || MathF.Abs(p.X - hmax.X) < 1e-3f || MathF.Abs(p.Y - hmin.Y) < 1e-3f || MathF.Abs(p.Y - hmax.Y) < 1e-3f;
                     Assert.True(onLattice ? outerVerts.Contains(K(p)) : insetVerts[i].Contains(K(p)), $"collar {i}'s vertex {p} meets no {(onLattice ? "outer" : "inset")} vertex — a crack");

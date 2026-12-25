@@ -15,6 +15,10 @@ namespace Fdp.Toolkit.Vis3D
     {
         /// <summary>L-7 — builds running at once.</summary>
         public static int MaxInFlight { get; set; } = Math.Clamp(Environment.ProcessorCount - 1, 2, 6);
+        /// <summary>⭐ <c>CE-5103</c> (ported from zones' build at the unification) — the shared budget's builds in flight while a SPARSE terrain's coarse picture is not yet
+        /// complete: thousands of chunks of a few hundred vertices, where the usual few slots a frame made the load's "3-D map built" take the frame rate's time, not the
+        /// CPU's (📐 zones, 40 km land: 74 s at 3 slots → 10 s).</summary>
+        public const int SparseCoarseInFlight = 64;
         /// <summary>L-7 — vertex bytes uploaded per frame (at least one mesh a frame).</summary>
         public const long UploadBytesPerFrame = 24L << 20;
         /// <summary>L-9 — the resident vertex bytes of the FINER levels before the least recently drawn are unloaded.</summary>
@@ -81,7 +85,7 @@ namespace Fdp.Toolkit.Vis3D
             for (int i = 0; i < _n; i++) _objects[i] = new Slot();
             _canopy = new Slot[_n]; _trees = new Slot[_n];
             for (int i = 0; i < _n; i++) { _canopy[i] = new Slot(); _trees[i] = new Slot { Fine = true }; }
-            _flight = new int[Math.Max(1, MaxInFlight)];
+            _flight = new int[Math.Max(1, budget != null ? SparseCoarseInFlight : MaxInFlight)];   // ⭐ CE-5103 — a shared budget may run the coarse burst through one set
             _drawnLevel = new int[_n];
             Array.Fill(_drawnLevel, -1);
         }
@@ -178,7 +182,7 @@ namespace Fdp.Toolkit.Vis3D
         {
             get
             {
-                if (!_outside.Has && _outside.Build.State != MeshBuildState.Failed) return false;
+                if (!Done(_outside)) return false;   // ⭐ CE-5103 (from zones' build) — an EMPTY outside (an inset with no outer) is built too
                 int coarse = _levels - 1;
                 for (int k = 0; k < _n; k++)
                 {
@@ -437,7 +441,8 @@ namespace Fdp.Toolkit.Vis3D
     /// <summary>⭐ <c>CE-5103</c> (DESIGN_Sparse_Terrain_Build §13.1) — the limits every chunk set of one terrain shares: builds in flight, vertex bytes uploaded this frame, resident fine bytes.</summary>
     internal sealed class ChunkBuildBudget
     {
-        public readonly int MaxInFlight = Math.Max(1, TerrainChunks3D.MaxInFlight);
+        /// <summary>The cap on builds in flight — <see cref="TerrainChunks3D.MaxInFlight"/>, or the coarse burst its owner sets (<see cref="TerrainChunks3D.SparseCoarseInFlight"/>).</summary>
+        public int MaxInFlight = Math.Max(1, TerrainChunks3D.MaxInFlight);
         public int InFlight;
         public long Uploaded;
         public long FineBytes;
@@ -457,13 +462,14 @@ namespace Fdp.Toolkit.Vis3D
         private readonly TerrainChunks3D[] _sets;
         private readonly ChunkBuildBudget? _budget;   // null for one set: it owns its own
         private int _start;
+        private bool _coarseDone;
 
         public TerrainChunkSets3D(ITerrainChunkedGeometry geometry)
         {
             int n = Math.Max(1, geometry.ChunkSetCount);
             _sets = new TerrainChunks3D[n];
             if (n == 1) { _sets[0] = new TerrainChunks3D(geometry); return; }
-            _budget = new ChunkBuildBudget();
+            _budget = new ChunkBuildBudget { MaxInFlight = TerrainChunks3D.SparseCoarseInFlight };   // ⭐ the coarse burst until every set's coarse picture is built
             for (int i = 0; i < n; i++) _sets[i] = new TerrainChunks3D(geometry.ChunkSet(i), _budget);
         }
 
@@ -492,6 +498,7 @@ namespace Fdp.Toolkit.Vis3D
         {
             if (_budget == null) { _sets[0].Pump(); return; }
             _budget.BeginFrame();
+            if (!_coarseDone && (_coarseDone = CoarseBuilt)) _budget.MaxInFlight = Math.Max(1, TerrainChunks3D.MaxInFlight);   // ⭐ CE-5103 — the burst ends once
             int n = _sets.Length, first = _start++ % n;
             if (_start >= n) _start = 0;
             for (int k = 0; k < n; k++) _sets[(first + k) % n].PumpCore();

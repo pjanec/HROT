@@ -207,8 +207,84 @@ namespace Fdp.Toolkit.Terrain
             foreach (int w in ch.Walkables[k])
                 if (!world.Walkables[w].DrawnByEntity && (damage == null || DamagedBuildings.Keeps(world.Walkables[w], damage))) AddWalkable(world.Walkables[w], v, t, g);
             int before = t.Count;
-            foreach (int s in ch.Water[k]) AppendWater(world, world.Surfaces[s], v, t);
+            // ⭐ CE-6646 — the water IN this chunk: each polygon filed here clipped to the chunk's rectangle (a sea polygon spans many chunks; filed whole under its
+            // centre's chunk it vanished whenever that one chunk was culled), and the outer sea (no polygon, CE-5098) per block, on the outer's set
+            var (rmin, rmax) = ch.ClipRect(cx, cy);
+            var scratch = new List<Vector2>(8);
+            foreach (int s in ch.Water[k]) AppendWaterClipped(world, world.Surfaces[s], rmin, rmax, v, t, scratch);
+            if (ch.HasHoles) AppendOuterSea(world, ch, cx, cy, v, t);
             waterTriangles = (t.Count - before) / 3;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-6646</c> (DESIGN_Sparse_Terrain_Build §13 "water") — <see cref="AppendWater"/>'s triangles clipped to [<paramref name="min"/>, <paramref name="max"/>]
+        /// (Sutherland–Hodgman per triangle, fanned), at the same ONE level and wound up. A chunk on the grid's border has its outward side at infinity, so water beyond
+        /// the grid is still drawn, once.
+        /// </summary>
+        public static void AppendWaterClipped(TerrainWorld world, TerrainSurface s, Vector2 min, Vector2 max, List<Vector3> v, List<int> idx, List<Vector2> scratch)
+        {
+            if (s.Type != TerrainSurfaceType.Water || s.Polygon.Length < 3) return;
+            if (s.Max.X <= min.X || s.Min.X >= max.X || s.Max.Y <= min.Y || s.Min.Y >= max.Y) return;
+            if (s.Min.X >= min.X && s.Max.X <= max.X && s.Min.Y >= min.Y && s.Max.Y <= max.Y) { AppendWater(world, s, v, idx); return; }   // wholly inside: as before
+            float level = TerrainWater.LevelOf(world, s);
+            var poly = s.Polygon; var tris = s.Triangles;
+            for (int i = 0; i + 2 < tris.Length; i += 3)
+            {
+                Vector2 a = poly[tris[i]], b = poly[tris[i + 1]], c = poly[tris[i + 2]];
+                if (MathF.Max(a.X, MathF.Max(b.X, c.X)) <= min.X || MathF.Min(a.X, MathF.Min(b.X, c.X)) >= max.X
+                    || MathF.Max(a.Y, MathF.Max(b.Y, c.Y)) <= min.Y || MathF.Min(a.Y, MathF.Min(b.Y, c.Y)) >= max.Y) continue;
+                scratch.Clear(); scratch.Add(a); scratch.Add(b); scratch.Add(c);
+                ClipAxis(scratch, 0, min.X, true); ClipAxis(scratch, 0, max.X, false);
+                ClipAxis(scratch, 1, min.Y, true); ClipAxis(scratch, 1, max.Y, false);
+                if (scratch.Count < 3) continue;
+                int b0 = v.Count;
+                for (int q = 0; q < scratch.Count; q++) v.Add(new Vector3(scratch[q], level));
+                for (int q = 1; q + 1 < scratch.Count; q++)
+                {
+                    int i0 = b0, i1 = b0 + q, i2 = b0 + q + 1;
+                    float z = ((v[i1].X - v[i0].X) * (v[i2].Y - v[i0].Y)) - ((v[i2].X - v[i0].X) * (v[i1].Y - v[i0].Y));
+                    if (MathF.Abs(z) < 1e-6f) continue;
+                    idx.Add(i0); idx.Add(z > 0f ? i1 : i2); idx.Add(z > 0f ? i2 : i1);
+                }
+            }
+        }
+
+        /// <summary>One Sutherland–Hodgman pass: keeps the side of the line <c>p[axis] = at</c> that is ≥ (<paramref name="keepAbove"/>) or ≤ it. In place.</summary>
+        private static void ClipAxis(List<Vector2> pts, int axis, float at, bool keepAbove)
+        {
+            if (float.IsInfinity(at) || pts.Count == 0) return;
+            int n = pts.Count;
+            Span<Vector2> src = stackalloc Vector2[n];
+            for (int i = 0; i < n; i++) src[i] = pts[i];
+            pts.Clear();
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 p = src[i], q = src[(i + 1) % n];
+                float dp = (axis == 0 ? p.X : p.Y) - at, dq = (axis == 0 ? q.X : q.Y) - at;
+                if (!keepAbove) { dp = -dp; dq = -dq; }
+                if (dp >= 0f) pts.Add(p);
+                if ((dp >= 0f) != (dq >= 0f)) pts.Add(p + ((q - p) * (dp / (dp - dq))));
+            }
+        }
+
+        /// <summary>⭐ CE-5103 / CE-6646 — the outer SEA (water with no polygon, CE-5098): flat water at its level over each 8 × 8-cell block of the outer chunk it reaches
+        /// (the soup already cuts the ground under it). Ported from zones' first build at the CE-5103 unification.</summary>
+        private static void AppendOuterSea(TerrainWorld world, Chunks ch, int cx, int cy, List<Vector3> v, List<int> t)
+        {
+            var water = TerrainWater.Of(world);
+            const int Block = 8;
+            var (gmin, gmax, cell, nx, ny) = ch.Ground;
+            int x0 = cx * ch.CellsPerChunk, y0 = cy * ch.CellsPerChunk, x1 = Math.Min(nx, x0 + ch.CellsPerChunk), y1 = Math.Min(ny, y0 + ch.CellsPerChunk);
+            for (int y = y0; y < y1; y += Block)
+                for (int x = x0; x < x1; x += Block)
+                {
+                    var min = gmin + (new Vector2(x, y) * cell);
+                    var max = Vector2.Min(gmax, Vector2.Min(gmin + (new Vector2(x1, y1) * cell), min + new Vector2(Block * cell)));
+                    if (!water.SeaOverlaps(min, max, out float level)) continue;
+                    int b = v.Count;
+                    v.Add(new Vector3(min.X, min.Y, level)); v.Add(new Vector3(max.X, min.Y, level)); v.Add(new Vector3(max.X, max.Y, level)); v.Add(new Vector3(min.X, max.Y, level));
+                    t.Add(b); t.Add(b + 1); t.Add(b + 2); t.Add(b); t.Add(b + 2); t.Add(b + 3);
+                }
         }
 
         /// <summary>
@@ -285,6 +361,15 @@ namespace Fdp.Toolkit.Terrain
             if (set == cs.Outer) { ApronAround(world, ch.Ground, ApronDefaultExtent, ApronCoarseCell, Vector2.Zero, collarOnly: false, out verts, out indices); return; }
             if (world.Outer is not { } outer) { verts = Array.Empty<Vector3>(); indices = Array.Empty<int>(); return; }
             ApronAround(world, ch.Ground, 0f, outer.Grid.CellSize, outer.Grid.Origin, collarOnly: true, out verts, out indices);
+            // ⭐ CE-5103 (from zones' build) — a skirt down the collar's lattice line: the outer's COARSER levels beside it (up to 8 cells) have fewer vertices on that
+            // line than the collar's zip, so without one a hairline of sky shows along it from afar
+            var col = cs.Collars[set]; var o = outer.Grid.Origin; float c = outer.Grid.CellSize;
+            var v = new List<Vector3>(verts); var t = new List<int>(indices); var g = new List<TerrainTriangleTag>();
+            float depth = (16f * c) + 1f;
+            Vector2 L(int i, int j) => o + new Vector2(i * c, j * c);
+            for (int i = col.Ci0; i < col.Ci1; i++) { Skirt(world, L(i, col.Cj0), L(i + 1, col.Cj0), depth, v, t, g); Skirt(world, L(i, col.Cj1), L(i + 1, col.Cj1), depth, v, t, g); }
+            for (int j = col.Cj0; j < col.Cj1; j++) { Skirt(world, L(col.Ci0, j), L(col.Ci0, j + 1), depth, v, t, g); Skirt(world, L(col.Ci1, j), L(col.Ci1, j + 1), depth, v, t, g); }
+            verts = v.ToArray(); indices = t.ToArray();
         }
 
         /// <summary>
@@ -293,6 +378,9 @@ namespace Fdp.Toolkit.Terrain
         /// </summary>
         private sealed class ChunkSets
         {
+            /// <summary>⭐ CE-5103 — the outer set's chunk edge in cells.</summary>
+            private const int OuterCellsPerChunk = 64;
+
             private static readonly ConditionalWeakTable<TerrainWorld, ChunkSets> Memo = new();
             public static ChunkSets For(TerrainWorld world) => Memo.GetValue(world, w => new ChunkSets(w));
 
@@ -322,7 +410,9 @@ namespace Fdp.Toolkit.Terrain
                         Collars = new ApronLattice[n];
                         for (int i = 0; i < n; i++) Collars[i] = ApronLatticeOf(layouts[i].Min - o, layouts[i].Max - o, 0f, c);
                         Outer = n;
-                        Sets[n] = new Chunks(this, n, (o, gr.Max, c, gr.Cols - 1, gr.Rows - 1), edgeSkirts: false, holes: Collars, zLo, zHi);
+                        // ⭐ CE-5103 (zones' measured point, ported at the unification) — the outer's chunks are 64 cells (1.28 km at 20 m) with levels up to 8 cells:
+                        // at round(256 / cell) a 40 km outer is ~24 000 chunks (~3 meshes each, every one walked by the draw), a 20 km one at 50 m 6 400
+                        Sets[n] = new Chunks(this, n, (o, gr.Max, c, gr.Cols - 1, gr.Rows - 1), edgeSkirts: false, holes: Collars, zLo, zHi, OuterCellsPerChunk, float.MaxValue);
                     }
                 }
                 for (int k = 0; k < world.Prisms.Count; k++)
@@ -335,8 +425,9 @@ namespace Fdp.Toolkit.Terrain
             private void File(Vector2 min, Vector2 max, int k, int list)
             {
                 var s = Sets[OwnerOf((min + max) * 0.5f)];
+                if (list == 2) { s.FileWater(min, max, k); return; }
                 int chunk = s.Of(min, max);
-                (list == 0 ? s.Prisms : list == 1 ? s.Walkables : s.Water)[chunk].Add(k);
+                (list == 0 ? s.Prisms : s.Walkables)[chunk].Add(k);
             }
 
             /// <summary>The set owning point <paramref name="p"/>: the first inset whose layout holds it (min inclusive, max exclusive), else the outer, else the nearest inset.</summary>
@@ -374,14 +465,15 @@ namespace Fdp.Toolkit.Terrain
             private readonly ApronLattice[]? _holes;
             public readonly List<int>[] Prisms, Walkables, Water;
 
-            public Chunks(ChunkSets sets, int set, (Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny) ground, bool edgeSkirts, ApronLattice[]? holes, float zLo, float zHi)
+            public Chunks(ChunkSets sets, int set, (Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny) ground, bool edgeSkirts, ApronLattice[]? holes, float zLo, float zHi,
+                          int cellsPerChunk = 0, float maxLevelCell = MaxLevelCell)
             {
                 _sets = sets; Set = set; Ground = ground; EdgeSkirts = edgeSkirts; _holes = holes;
                 var (gmin, _, cell, nx, ny) = ground;
-                CellsPerChunk = Math.Max(1, (int)MathF.Round(TargetChunkSize / cell));
+                CellsPerChunk = cellsPerChunk > 0 ? cellsPerChunk : Math.Max(1, (int)MathF.Round(TargetChunkSize / cell));
                 int cnx = (nx + CellsPerChunk - 1) / CellsPerChunk, cny = (ny + CellsPerChunk - 1) / CellsPerChunk;
                 int levels = 1;
-                while (levels < 4 && cell * (1 << levels) <= MaxLevelCell + 1e-3f && (1 << levels) <= CellsPerChunk) levels++;
+                while (levels < 4 && cell * (1 << levels) <= maxLevelCell + 1e-3f && (1 << levels) <= CellsPerChunk) levels++;
                 Layout = new TerrainChunkLayout(gmin, CellsPerChunk * cell, cell, cnx, cny, levels, zLo, zHi);
                 int n = cnx * cny;
                 Prisms = New(n); Walkables = New(n); Water = New(n);
@@ -443,6 +535,30 @@ namespace Fdp.Toolkit.Terrain
             }
             private readonly object _byBuildingLock = new();
             private Dictionary<int, List<int>>? _byBuilding;
+
+            /// <summary>Whether this set leaves cells out (the outer's, under the insets' collars) — the set that also draws the outer sea.</summary>
+            public bool HasHoles => _holes != null;
+
+            /// <summary>⭐ <c>CE-6646</c> — a water surface is filed in EVERY chunk its box meets (each draws its own clipped piece, <see cref="AppendWaterClipped"/>).</summary>
+            public void FileWater(Vector2 min, Vector2 max, int k)
+            {
+                var o = Layout.Origin; float size = Layout.ChunkSize;
+                int x0 = Math.Clamp((int)MathF.Floor((min.X - o.X) / size), 0, Layout.Nx - 1), x1 = Math.Clamp((int)MathF.Floor((max.X - o.X) / size), 0, Layout.Nx - 1);
+                int y0 = Math.Clamp((int)MathF.Floor((min.Y - o.Y) / size), 0, Layout.Ny - 1), y1 = Math.Clamp((int)MathF.Floor((max.Y - o.Y) / size), 0, Layout.Ny - 1);
+                for (int y = y0; y <= y1; y++)
+                    for (int x = x0; x <= x1; x++) Water[(y * Layout.Nx) + x].Add(k);
+            }
+
+            /// <summary>⭐ CE-6646 — the rectangle a chunk clips its water to: the chunk's own, its sides on the grid's border pushed to infinity.</summary>
+            public (Vector2 Min, Vector2 Max) ClipRect(int cx, int cy)
+            {
+                var min = Layout.ChunkMin(cx, cy); var max = Layout.ChunkMax(cx, cy);
+                if (cx == 0) min.X = float.NegativeInfinity;
+                if (cy == 0) min.Y = float.NegativeInfinity;
+                if (cx == Layout.Nx - 1) max.X = float.PositiveInfinity;
+                if (cy == Layout.Ny - 1) max.Y = float.PositiveInfinity;
+                return (min, max);
+            }
 
             /// <summary>The chunk holding a box's centre (clamped: a piece outside the grid belongs to the nearest edge chunk).</summary>
             public int Of(Vector2 min, Vector2 max)

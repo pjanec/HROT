@@ -33,27 +33,32 @@ public sealed class SparseTerrainMap3DFrameRail
     public SparseTerrainMap3DFrameRail(ITestOutputHelper output) => _out = output;
 
     private static readonly Color Sky = new(120, 150, 190, 255);
+    private static readonly Color Magenta = new(255, 0, 255, 255);
     private static readonly object Gate = new();
-    private static TerrainWorld? _terrain;
 
     /// <summary>sparse-land-mini, imported from <c>assets/terrain-input</c> (a navmesh is not needed to draw: no prefill). Cached by the manifest's hash under the temp folder.</summary>
-    internal static TerrainWorld? SparseLandMini()
+    internal static TerrainWorld? SparseLandMini() => Imported("sparse-land-mini");
+
+    private static readonly Dictionary<string, TerrainWorld?> Worlds = new();
+
+    /// <summary>A committed input set, imported once per machine (cached by its manifest's hash under the temp folder) and read once per process.</summary>
+    internal static TerrainWorld? Imported(string name)
     {
         lock (Gate)
         {
-            if (_terrain != null) return _terrain;
+            if (Worlds.TryGetValue(name, out var known)) return known;
             string? src = ContentLayout.TryFindSourceTree();
-            string input = src == null ? "" : Path.Combine(src, "assets", "terrain-input", "sparse-land-mini");
+            string input = src == null ? "" : Path.Combine(src, "assets", "terrain-input", name);
             if (!File.Exists(Path.Combine(input, "manifest.json"))) return null;
             string sha = Hrot.Terrain.InputSet.Manifest.Sha256(Path.Combine(input, "manifest.json"))[..12];
-            string root = Path.Combine(Path.GetTempPath(), "hrot-sparse-land-mini-" + sha);
-            string def = Path.Combine(root, "terrain", "sparse-land-mini", "terrain.json");
+            string root = Path.Combine(Path.GetTempPath(), $"hrot-{name}-" + sha);
+            string def = Path.Combine(root, "terrain", name, "terrain.json");
             if (!File.Exists(def))
             {
                 Directory.CreateDirectory(Path.Combine(root, "terrain")); Directory.CreateDirectory(Path.Combine(root, "scenarios"));
-                new TerrainImporter(Path.Combine(root, "terrain"), Path.Combine(root, "scenarios")).ImportAsync(input, "sparse-land-mini", true, null, CancellationToken.None).GetAwaiter().GetResult();
+                new TerrainImporter(Path.Combine(root, "terrain"), Path.Combine(root, "scenarios")).ImportAsync(input, name, true, null, CancellationToken.None).GetAwaiter().GetResult();
             }
-            return _terrain = TerrainFolderWorld.ReadWorld(def, TerrainFolderWorld.ReadDefinition(def), "sparse-land-mini");
+            return Worlds[name] = TerrainFolderWorld.ReadWorld(def, TerrainFolderWorld.ReadDefinition(def), name);
         }
     }
 
@@ -61,24 +66,24 @@ public sealed class SparseTerrainMap3DFrameRail
 
     private static Camera3D Cam(Vector3 eye, Vector3 target) => new() { Position = HrotToRaylib.Position(eye), Target = HrotToRaylib.Position(target), Up = Vector3.UnitY, FovY = 55f, Projection = CameraProjection.Perspective };
 
-    private static void Pass(UiFrameSession frame, TerrainLayer3D layer, Camera3D cam) => frame.Step(() =>
+    private static void Pass(UiFrameSession frame, TerrainLayer3D layer, Camera3D cam, Color? clear = null) => frame.Step(() =>
     {
-        Raylib.ClearBackground(Sky);
+        Raylib.ClearBackground(clear ?? Sky);
         Rlgl.SetClipPlanes(0.1, 6000.0);
         Raylib.BeginMode3D(cam); layer.Draw3D(new RenderContext()); Raylib.EndMode3D();
         Rlgl.SetClipPlanes(0.01, 1000.0);
     });
 
-    private static void Settle(UiFrameSession frame, TerrainLayer3D layer, Camera3D cam)
+    private static void Settle(UiFrameSession frame, TerrainLayer3D layer, Camera3D cam, Color? clear = null)
     {
         IMeshLayer3D mesh = layer;
         mesh.RequestBuild();
         var sw = Stopwatch.StartNew();
-        while (!mesh.IsBuilt && sw.Elapsed < TimeSpan.FromSeconds(300)) { mesh.PumpBuild(); Pass(frame, layer, cam); Thread.Sleep(5); }
+        while (!mesh.IsBuilt && sw.Elapsed < TimeSpan.FromSeconds(300)) { mesh.PumpBuild(); Pass(frame, layer, cam, clear); Thread.Sleep(5); }
         Assert.True(mesh.IsBuilt, "the chunk sets' coarse picture is built");
         sw.Restart();
-        do { Pass(frame, layer, cam); Thread.Sleep(5); } while (layer.ChunkSets!.Any(s => s.Pending > 0) && sw.Elapsed < TimeSpan.FromSeconds(300));
-        for (int i = 0; i < 3; i++) Pass(frame, layer, cam);
+        do { Pass(frame, layer, cam, clear); Thread.Sleep(5); } while (layer.ChunkSets!.Any(s => s.Pending > 0) && sw.Elapsed < TimeSpan.FromSeconds(300));
+        for (int i = 0; i < 3; i++) Pass(frame, layer, cam, clear);
     }
 
     [SkippableFact]
@@ -100,6 +105,12 @@ public sealed class SparseTerrainMap3DFrameRail
             float x = inset.Min.X, y0 = inset.Min.Y + 40f, y1 = (inset.Min.Y + inset.Max.Y) * 0.5f;
             float gz = terrain.GroundHeightAt(x, y0);
             cameras.Add((inset.Name, Cam(new Vector3(x - 25f, y0 - 60f, gz + 45f), new Vector3(x, y1, terrain.GroundHeightAt(x, y1)))));
+        }
+        // ⭐ ported from zones' rail at the CE-5103 unification: straight down over the first inset's west edge from 3 500 m (coarse levels and the collar)
+        {
+            var inset = terrain.Insets[0]; var at = new Vector2(inset.Min.X, (inset.Min.Y + inset.Max.Y) * 0.5f); float gz = terrain.GroundHeightAt(at.X, at.Y);
+            cameras.Add((inset.Name + "-high", new Camera3D { Position = HrotToRaylib.Position(new Vector3(at, gz + 3500f)), Target = HrotToRaylib.Position(new Vector3(at, gz)),
+                Up = new Vector3(0f, 0f, -1f), FovY = 40f, Projection = CameraProjection.Perspective }));
         }
 
         Settle(frame, layer, cameras[0].Cam);
@@ -170,5 +181,105 @@ public sealed class SparseTerrainMap3DFrameRail
             Assert.InRange(TerrainWorldMesh.ChunkSetOf(terrain, p), 0, 2);
         }
         Assert.Equal(3, picker.ChunkSets.Count);
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-6646</c> (DESIGN_Sparse_Terrain_Build §13 "water") — the SEA round <c>sparse-sea-mini</c>'s harbour is drawn from every camera: a far oblique view and a close
+    /// one over the harbour, and every on-screen point of open sea (deeper than 1 m; its pixel the projection of the water surface) is WATER-coloured, never the seabed.
+    /// 📐 Was: the sea is two 10 × 20 km polygons owned by the outer set and filed under ONE 3.2 km chunk each (their box centre, 8 km south of the harbour) ⇒ drawn only
+    /// while that chunk was in view; the per-block outer sea (CE-5098) stops at the inset ⇒ inside the harbour the seabed showed from far, and almost always from close.
+    /// 🔴 Red-proof (compiles): a water polygon filed whole under its centre's chunk again (<c>TerrainWorldMesh.ChunkSets.File</c>: <c>Water[Of(min, max)]</c> in place of <c>FileWater</c>) ⇒ both cameras red.
+    /// </summary>
+    [SkippableFact]
+    public void CE6646_SparseSeaMini_TheSeaRoundTheHarbour_IsDrawnFromFarAndClose()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var terrain = Imported("sparse-sea-mini");
+        Skip.If(terrain == null, "the sparse-sea-mini input set is not in this checkout");
+        var harbour = terrain!.Insets[0];
+        float cx = (harbour.Min.X + harbour.Max.X) * 0.5f;
+        SeaIsDrawn(terrain, "sparse-sea", harbour.Min - new Vector2(3000f), new Vector2(harbour.Max.X + 3000f, harbour.Max.Y), new[]
+        {
+            ("far", Cam(new Vector3(cx - 900f, harbour.Min.Y - 1800f, 700f), new Vector3(cx, harbour.Min.Y + 250f, 0f))),
+            ("close", Cam(new Vector3(cx + 60f, harbour.Min.Y + 60f, 14f), new Vector3(cx - 40f, harbour.Min.Y + 330f, 0f))),
+        });
+    }
+
+    /// <summary>⭐ CE-6646 — the same on a ONE-GRID terrain (<c>sparse-sea-tiny</c>: a 4 × 3.7 km sea polygon, 10 m posts): a close camera at the shore, far from the
+    /// polygon's centre. 📐 The defect is older than CE-5103: every chunked terrain filed a water polygon under its centre's chunk (CE-3423 L-5).</summary>
+    [SkippableFact]
+    public void CE6646_AOneGridSea_IsDrawnAwayFromItsCentre()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var terrain = Imported("sparse-sea-tiny");
+        Skip.If(terrain == null, "the sparse-sea-tiny input set is not in this checkout");
+        Assert.Empty(terrain!.Insets.Where(i => !i.Whole));
+        var min = terrain.BoundsMin; var max = terrain.BoundsMax;
+        SeaIsDrawn(terrain, "sea-tiny", min + new Vector2(150f), max - new Vector2(150f), new[]   // ⚠ off the terrain's edge: a seam to the apron where the sea meets the edge (pre-existing, not this rail's)
+        {
+            ("close", Cam(new Vector3(max.X - 200f, min.Y + 3500f, 40f), new Vector3(max.X - 260f, min.Y + 3420f, 0f))),
+            ("far", Cam(new Vector3(min.X - 300f, max.Y + 300f, 500f), new Vector3((min.X + max.X) * 0.5f, (min.Y + max.Y) * 0.5f, 0f))),
+        });
+    }
+
+    /// <summary>Deeper than 1 m here and 100 m round (the coarsest drawn level near a shore can lift a coarse cell over the water).</summary>
+    private static bool OpenSea(TerrainWorld terrain, float x, float y, float level)
+    {
+        if (!(terrain.GroundHeightAt(x, y) < level - 1f)) return false;
+        for (int i = 0; i < 8; i++)
+        {
+            float a = i * MathF.PI / 4f;
+            if (!(terrain.GroundHeightAt(x + (100f * MathF.Cos(a)), y + (100f * MathF.Sin(a))) < level - 1f)) return false;
+        }
+        return true;
+    }
+
+    private void SeaIsDrawn(TerrainWorld terrain, string tag, Vector2 sampleMin, Vector2 sampleMax, (string Name, Camera3D Cam)[] cameras)
+    {
+        var water = TerrainWater.Of(terrain);
+        foreach (var s in terrain.Surfaces)
+            if (s.Type == TerrainSurfaceType.Water) _out.WriteLine($"water polygon {s.WaterKind} level {TerrainWater.LevelOf(terrain, s)}: {s.Min} .. {s.Max}, {s.Polygon.Length} vertices");
+        _out.WriteLine($"insets: {string.Join(" · ", terrain.Insets.Select(i => $"{i.Name} {i.Min}..{i.Max}"))}; outer sea level {terrain.Outer?.SeaLevel}");
+        var world = Map3DTests.WorldWith(terrain);
+        var layer = new TerrainLayer3D(() => WorldQuery.RenderGeometryOf(world));
+        using var frame = UiFrameHarness.Begin(960, 600);
+        LitShader.Reset();
+        Directory.CreateDirectory(Shots());
+        Settle(frame, layer, cameras[0].Cam, Magenta);
+        _out.WriteLine($"sets: {string.Join(" · ", layer.ChunkSets!.Select(s => $"{s.Layout.Nx}×{s.Layout.Ny} of {s.Layout.ChunkSize} m"))}");
+        float step = MathF.Max(10f, (sampleMax.X - sampleMin.X) / 300f);
+        foreach (var (name, cam) in cameras)
+        {
+            Settle(frame, layer, cam, Magenta);   // ⛔ never the sky's blue: a hole in the water must not read as water
+            string png = Path.Combine(Shots(), $"{tag}-{name}.png");
+            frame.Screenshot(png);
+            var image = Raylib.LoadImage(png);
+            try
+            {
+                int checkedPoints = 0, ground = 0; string first = "";
+                var eye = HrotToRaylib.ToHrot(cam.Position); var fwd = HrotToRaylib.ToHrot(cam.Target) - eye;
+                for (float y = sampleMin.Y; y <= sampleMax.Y; y += step)
+                    for (float x = sampleMin.X; x <= sampleMax.X; x += step)
+                    {
+                        if (water.At(new Vector2(x, y)) is not { } body) continue;
+                        float level = TerrainWater.LevelOf(terrain, body);
+                        if (!OpenSea(terrain, x, y, level)) continue;   // open sea only (a shore pixel may be either; a far coarse level rounds the shore)
+                        var rel = new Vector3(x, y, level) - eye;
+                        if (Vector3.Dot(rel, fwd) <= 0f || rel.Length() > 5500f) continue;
+                        if (-rel.Z < 0.05f * new Vector2(rel.X, rel.Y).Length()) continue;   // seen at least 3° down: a grazing point's pixel is the horizon's
+                        var sp = Raylib.GetWorldToScreenEx(HrotToRaylib.Position(new Vector3(x, y, level)), cam, image.Width, image.Height);
+                        int px = (int)sp.X, py = (int)sp.Y;
+                        if (px < 2 || py < 2 || px >= image.Width - 2 || py >= image.Height - 2) continue;
+                        var c = Raylib.GetImageColor(image, px, py);
+                        checkedPoints++;
+                        if (c.B > c.G && c.B > c.R) continue;   // water (TerrainLayer3D.WaterColor, lit)
+                        if (ground++ == 0) first = $"({x}, {y}) at pixel ({px}, {py}) is {c.R},{c.G},{c.B}";
+                    }
+                _out.WriteLine($"{name}: {checkedPoints} open-sea points on screen, {ground} not water (first {first}); {layer.TriangleCount:N0} triangles ({png})");
+                Assert.True(checkedPoints > 50, $"{name}: the camera sees the sea ({checkedPoints} points)");
+                Assert.True(ground == 0, $"{name}: {ground} of {checkedPoints} open-sea points show the SEABED, not water — the first {first} ({png})");
+            }
+            finally { Raylib.UnloadImage(image); }
+        }
     }
 }

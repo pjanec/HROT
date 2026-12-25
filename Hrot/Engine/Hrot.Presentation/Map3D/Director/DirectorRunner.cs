@@ -570,7 +570,7 @@ namespace Hrot.UI.Common.Map3D.Director
             _views = Array.Empty<ViewChange>(); _viewNow = null; _graphics = Array.Empty<FilmGraphic>(); _graphicsNow = Array.Empty<GraphicFrame>();
             _ext?.Reset();
             _recordingChecked = false; _openSettle = 0; _openWaiting = false;
-            _progressSeen = null; _countSeen = int.MinValue; _builtSeen = false; _progressAt = _host.WallNow;
+            _stall.Reset();
             Phase = DirectorPhase.Loading;
             _phaseStartWall = _itemStartWall = _host.WallNow;
             Report.Status = "loading";
@@ -667,32 +667,18 @@ namespace Hrot.UI.Common.Map3D.Director
             // ⭐⭐ CE-11023 — no fixed wall while the load ADVANCES (a large terrain loads for longer than any fixed limit): it fails only when nothing
             //   it reports moved for LoadStallSeconds — the load's step (the cluster's progress), the entity count or the map's build
             if (LoadStalled()) Fail($"the scenario's load made no progress for {LoadStallSeconds:0} s ({_probe.Polls} polls, count {_probe.LastCount}"
-                                    + (_progressSeen is { Length: > 0 } at ? $", at: {at}" : "") + ")");
+                                    + (_stall.Seen is { Length: > 0 } at ? $", at: {at}" : "") + ")");
         }
 
         /// <summary>⭐ CE-11023 — how long a load may report no progress at all before it fails (the old fixed wall, now measured from the last change).</summary>
-        public const double LoadStallSeconds = 30d;
+        public const double LoadStallSeconds = LoadStall.Seconds;
 
-        // ⭐ CE-11023 — the last progress the load reported, and when it last changed (0 B: a string reference, an int and a bool)
-        private string? _progressSeen;
-        private int _countSeen = int.MinValue;
-        private bool _builtSeen;
-        private double _progressAt;
+        // ⭐ CE-11023 — the one stall rule (LoadStall; a load that advances is never failed by a fixed wall)
+        private readonly LoadStall _stall = new();
         private bool _openWaiting;
 
         private bool LoadStalled()
-        {
-            double now = _host.WallNow;
-            string? progress = _host.LoadProgress;
-            int count = _host.EntityCount ?? -1;
-            bool built = _host.MapBuild?.IsBuilt ?? true;
-            if (!string.Equals(progress, _progressSeen, StringComparison.Ordinal) || count != _countSeen || built != _builtSeen)
-            {
-                _progressSeen = progress; _countSeen = count; _builtSeen = built; _progressAt = now;
-                return false;
-            }
-            return now - _progressAt > LoadStallSeconds;
-        }
+            => _stall.Stalled(_host.WallNow, _host.LoadProgress, _host.EntityCount ?? -1, _host.MapBuild?.IsBuilt ?? true);
 
         private void TickEntering()
         {

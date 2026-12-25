@@ -1564,7 +1564,7 @@ graph TD
 
 | ⭐ rule | |
 |---|---|
-| **the key** | `TerrainContentHash.OfTerrain` · the overlay's hash and the variant's absent features · the recipe folder's hash · `NavmeshBakeSettings.Encode()` (fine and outer) · layers, tile size, draughts, the band / vehicle-water / link switches · `BakeFormat` · the module version ids of the two assemblies that make geometry. ⛔ No hand-kept "input revision": it rots |
+| **the key** | `TerrainContentHash.OfTerrain` · the overlay's hash and the variant's absent features · the recipe folder's hash · `NavmeshBakeSettings.Encode()` (fine and outer) · layers, tile size, draughts, the band / vehicle-water / link switches · `BakeFormat` · ⛔ SUPERSEDED by §14.5 (`CE-5134`): module version ids, and *"no hand-kept input revision"* |
 | **a hit** | the previous-keys map and `TileKeys` are filled from the index exactly as a bake fills them ⇒ the first obstacle bake and carve behave as today |
 | **empty layers** | the index must also hold the `EmptyLayerHash` keys, or the first dirty bake re-gathers every clean empty tile |
 | **overlay** | v1: an overlay makes the key differ ⇒ today's path, then stamped in the machine cache |
@@ -1591,7 +1591,7 @@ Stages of the stamped load: inputs read 0.05 s · land tiles 1.2 s · boats' lay
 |---|---|---|
 | the stamp | `NavBakeStamp`: `navtiles/bake.stamp` (import) or `stamps/<key>.stamp` (machine cache); the keys of every tile and empty layer. `TerrainWorld.BakeSource` marks a world read from a folder; a derived world is never stamped | the keys are saved, not read back from the pack indexes |
 | recipes in the key | the NAMES and content of the recipes and templates the reading used (`TerrainReadLog`, `TerrainWorld.BakeRecipes`) | ⚠ not the recipe folders: a node's folders are not the importer's, so the key never matched across processes |
-| code in the key | module version ids of `Fdp.Core`, `Fdp.Toolkits`, the Recast assembly and DotRecast (deterministic: two rebuilds gave equal ids) | ⚠ ANY change in those assemblies unstamps every import: the first load then takes today's path once and stamps the machine cache |
+| code in the key | ⭐ `CE-5134` (zones, `2026-12-25`): **none from the build.** `RecastNavmeshBaker.BakeFormat` and the stamp's `Version` (2) only — **a change to what the gather or bake produces must bump `BakeFormat`**; `NavBakeStampTests` pins a small world's tile keys and fails until it does. ⚠ The tile cache's own key hashes the gathered triangles, the stamp skips the gather: the pin covers only what that small world contains. ⛔ SUPERSEDED: module version ids of `Fdp.Core`, `Fdp.Toolkits`, Recast, DotRecast (every rebuild unstamped every import: 458 s on `opensea-sparse`) | user-approved trade: a forgotten bump serves stale tiles |
 | saved inputs | `NavBakeInputs` (`bake.inputs`, 2.9 MB): shore band, band water, vehicle water, open-water grid, the outer cells' cut mask (added with the scale scenarios) — priming their caches | links, doorways and fine areas are cheap and stay computed; outer crossings are computed (parallel cut mask) |
 | found by measuring | ① `WaterGrid.Build` was silent ⇒ the ejection. ② `SurfaceClassGrid` tested each 5 m cell against every edge: minutes on the first stepped frame. ③ the outer cut mask: ~25 s, one core, silent. All three now by rows and, ①③, parallel | not in the design |
 | not built | a carve or rebake after a stamped load still computes its inputs (the volumes and band are primed; links are not) | the design's L4 carve-equality rail is replaced by equality of the saved products |

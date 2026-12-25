@@ -97,6 +97,7 @@ namespace Fdp.Toolkit.Terrain
                         if (!cut && water.Any && water.Overlaps(mn, mx)) cut = true;
                         if (!cut && steep != null && steep[c, r] > TerrainSteepGrid.InfantryCutDegrees) cut = true;   // ⭐ CE-5095 — a cliff the posts hide
                         cuts[r * cols + c] = cut;
+                        if ((c & 255) == 255) Fdp.Core.LoadProgress.Report();   // ⭐ CE-5135 — inside a row too: a row against much water on busy cores is not instant
                     }
                     Fdp.Core.LoadProgress.ReportDetail("outer cells", System.Threading.Interlocked.Increment(ref done), rows);   // ⭐ CE-2417 — one per row of the outer
                 });
