@@ -1194,6 +1194,83 @@ public sealed class ScenarioChecksTests
             Assert.True(all.Contains(expected, StringComparison.Ordinal), expected + " — got: " + all);
     }
 
+    /// <summary>
+    /// ⭐⭐ <c>CE-5130</c> (DESIGN_Sparse_Terrain_Build §7a) — the <c>route</c> cue reads the path the mover HOLDS: planned (whole, ending at the order's point),
+    /// length, ends, passes, avoids; a partial plan is not planned; a host with no pool reads the recorded <c>PathTrace</c>.
+    /// 🔴 Red-proofs: planned without the end-of-path test ⇒ the partial plan reads planned; avoids inverted ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE5130_TheRouteCue_JudgesThePathTheMoverHolds()
+    {
+        var c = Parse("""
+            { "runFor": 10, "expect": [
+              {"name": "planned", "on": "route", "who": "A", "planned": true},
+              {"name": "length", "on": "route", "who": "A", "length": ["<=", 1500]},
+              {"name": "long", "on": "route", "who": "A", "length": ["<=", 1100]},
+              {"name": "ends", "on": "route", "who": "A", "ends": [1000, 0], "within": 5},
+              {"name": "passes", "on": "route", "who": "A", "passes": [250, 200], "within": 5},
+              {"name": "misses", "on": "route", "who": "A", "passes": [500, 0], "within": 100},
+              {"name": "avoids", "on": "route", "who": "A", "avoids": [500, 0], "within": 100},
+              {"name": "hits", "on": "route", "who": "A", "avoids": [500, 400], "within": 100}] }
+            """, out var problems);
+        Assert.Empty(problems);
+
+        using var pool = new CarKinem.Trajectory.TrajectoryPoolManager();
+        using var repo = new EntityRepository();
+        repo.RegisterComponent<Fdp.Toolkit.Navigation.NavigationIntent>();
+        repo.RegisterComponent<Fdp.Toolkit.Navigation.NavigationStatus>();
+        repo.RegisterComponent<CarKinem.Core.NavState>();
+        repo.RegisterComponent<CarKinem.Core.PathTrace>();
+        repo.RegisterComponent<NetworkIdentity>();
+        repo.RegisterComponent<EntityInfo>();
+        var e = repo.CreateEntity();
+        repo.AddComponent(e, new NetworkIdentity { Value = 7 });
+        repo.AddComponent(e, new EntityInfo { Name = new FixedString64("A") });
+        int path = pool.RegisterTrajectory(new Vector3[] { new(0, 0, 0), new(500, 400, 0), new(1000, 0, 0) }, null);
+        repo.AddComponent(e, new Fdp.Toolkit.Navigation.NavigationIntent { IntentId = 3, Mode = Fdp.Toolkit.Navigation.NavigationMode.PathToPoint, FinalDestination = new Vector3(1000, 0, 0), ArrivalRadius = 2f });
+        repo.AddComponent(e, new Fdp.Toolkit.Navigation.NavigationStatus { IntentId = 3 });
+        repo.AddComponent(e, new CarKinem.Core.NavState { Mode = CarKinem.Core.KinematicsMode.CustomTrajectory, TrajectoryId = path });
+
+        Dictionary<string, bool> Judge(bool withPool)
+        {
+            var world = new EditorVerifyWorld(() => repo, new Units(), _ => null, () => null, trajectories: withPool ? () => pool : null);
+            var run = new ScenarioVerification(c, null, false, new FakeWorld { World = repo, Paths = world }.Unit("A", 7, 0, 0), 0);
+            run.Observe(1);
+            return run.Book.Verdicts().ToDictionary(v => v.Name, v => v.Ok);
+        }
+
+        var whole = Judge(true);
+        foreach (var name in new[] { "planned", "length", "ends", "passes", "avoids" }) Assert.True(whole[name], name);
+        foreach (var name in new[] { "long", "misses", "hits" }) Assert.False(whole[name], name);
+
+        // a partial plan: 20 m short of the order's point
+        int partial = pool.RegisterTrajectory(new Vector3[] { new(0, 0, 0), new(500, 400, 0), new(980, 0, 0) }, null);
+        repo.SetComponent(e, new CarKinem.Core.NavState { Mode = CarKinem.Core.KinematicsMode.CustomTrajectory, TrajectoryId = partial });
+        Assert.False(Judge(true)["planned"]);
+        Assert.True(Judge(true)["length"]);
+
+        // no pool (a host that holds none): the recorded trace
+        Assert.False(Judge(false)["length"]);
+        Assert.True(pool.TryGetTrajectory(path, out var traj));
+        repo.SetComponent(e, new CarKinem.Core.NavState { Mode = CarKinem.Core.KinematicsMode.CustomTrajectory, TrajectoryId = path });
+        repo.AddComponent(e, CarKinem.Systems.PathTraceSystem.Build(in traj));
+        Assert.True(Judge(false)["planned"]);
+        Assert.True(Judge(false)["passes"]);
+
+        // an order the plan is not for yet: no route
+        repo.SetComponent(e, new Fdp.Toolkit.Navigation.NavigationStatus { IntentId = 2 });
+        Assert.DoesNotContain(Judge(true), kv => kv.Value);
+    }
+
+    [Fact]
+    public void CE5130_TheRouteKeys_AreRefusedWithAReason()
+    {
+        Parse("""{ "runFor": 1, "expect": [{"name": "a", "on": "route", "who": "A"}, {"name": "b", "on": "route", "who": "A", "passes": [1, 2]}, {"name": "c", "on": "near", "who": "A", "point": [0, 0], "planned": true}] }""", out var problems);
+        string all = string.Join(" | ", problems);
+        foreach (var expected in new[] { "a route cue needs planned", "need within", "unknown key 'planned'" })
+            Assert.True(all.Contains(expected, StringComparison.Ordinal), expected + " — got: " + all);
+    }
+
     private sealed class Units : IShotWorld
     {
         public readonly Dictionary<string, int> Ids = new(StringComparer.Ordinal);
@@ -2400,6 +2477,8 @@ public sealed class ScenarioChecksTests
 
     private sealed class FakeWorld : IVerifyWorld
     {
+        public IVerifyWorld? Paths { get; init; }   // ⭐ CE-5130 — the host's own path reader
+        public bool TryGetPath(int id, List<Vector2> into, out float length) { length = 0f; return Paths?.TryGetPath(id, into, out length) ?? false; }
         public readonly Units U = new();
         public readonly Dictionary<long, JsonObject> Comps = new();
         public readonly JsonArray ShotRows = new();
