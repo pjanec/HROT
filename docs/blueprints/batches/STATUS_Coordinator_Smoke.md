@@ -26,10 +26,13 @@ merge `origin/coordinator` before every commit (the tutorial session shares the 
 | 7 | smoke v1 — the list, one full run, its total time | ⏳ |
 | 8 | morning report to the user; stop the hourly wake-up | ⏳ |
 
-Machine notes: the run is a detached chain in `/home/user/wt-suite` (`$SP/smoke-v0.sh`, log `$SP/smoke-v0.log`, output
-`artifacts/smoke-v0`), SP = /tmp/claude-0/s/245927832342/scratchpad. ⚠ A container restart kills it — re-launch the chain.
+Machine notes: the run is a detached, RESUMABLE chain in `/home/user/wt-suite`: `setsid nohup $SP/smoke-run.sh &` (log `$SP/smoke-v0.log`, one line per
+canary: name, wall seconds, PASS/FAIL/VOID; results `artifacts/smoke-v0/each/<s>/`), SP = /tmp/claude-0/s/245927832342/scratchpad. ⚠ The container
+restarts every ~15–20 min and kills it — re-launch the same command; it skips finished canaries and loses only the one in flight.
 
 ## 2. Log
+
+- `23:12` — the container restarted twice (16:09, 23:11); v0 had 3 canaries done. The run is now resumable (above) and re-launched.
 
 - `23:20` — step 5 finding: most gap capabilities are 'big' by SIM time with tiny casts (airfield 3–5 entities, 240–900 s; sparse 1–3 entities). A small cast steps faster than real time headless (§7: 12 s of sim in 7 s), so judge 'big' by v0's measured WALL time per canary, not runFor — step 5 builds small versions only where the wall time is really long.
 
