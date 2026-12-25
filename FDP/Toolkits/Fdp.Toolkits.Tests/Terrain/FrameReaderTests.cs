@@ -593,6 +593,45 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3871</c> — A MAN WADING BESIDE A CRAFT NEVER PASSES THE PART OF IT UNDER HIS KNEE LINE: a landing craft afloat, its bow ramp all but down (a ≈ 93°), a man standing on the
+        /// bed 0.25 m under water walking at the ramp's side from outside — the slab there lies 0.04…0.19 m over the water line, under his 0.5 m and 1.5 m traces, over his 0.4 m one.
+        /// 📌 nv-board-and-stand: a boarder walked into the bow. 🔴 Red-proof: the low (0.4 m) trace dropped ⇒ he walks in under the steel.
+        /// </summary>
+        [Fact]
+        public void CE3871_AManOnTheBed_NeverPassesAHullPieceUnderHisKneeLine()
+        {
+            var (repo, _, _) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Opening, 10.0 - 8.0 * 0.979, groundZ: -0.25f, sea: true);
+            using var _r = repo;
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleState>();
+            repo.RegisterComponent<global::CarKinem.Core.NavState>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+            repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<global::CarKinem.Spatial.SpatialGridData>();
+            repo.RegisterComponent<Aboard>();
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new global::CarKinem.Core.VehicleState());
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(9f, -3f, -0.25f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI / 2f) });
+            repo.SetAuthority<SimTransform>(man, true);
+            repo.AddComponent(man, new SimVelocity());
+            repo.AddComponent(man, global::CarKinem.Core.VehiclePresets.GetPreset(global::CarKinem.Core.VehicleClass.Pedestrian));
+            repo.AddComponent(man, new global::CarKinem.Core.NavState { Mode = global::CarKinem.Core.KinematicsMode.Direct, FinalDestination = new Vector3(9f, 0f, -0.25f), TargetSpeed = 1f, ArrivalRadius = 0.3f });
+            using var pool = new global::CarKinem.Trajectory.TrajectoryPoolManager();
+            var spatial = new global::CarKinem.Systems.SpatialHashSystem();
+            var kin = new global::CarKinem.Systems.CarKinematicsSystem(pool);
+            const float dt = 1f / 60f;
+            float nearest = -3f;
+            for (int i = 0; i < 60 * 10; i++)
+            {
+                repo.Tick();
+                spatial.Execute(repo, dt); kin.Execute(repo, dt);
+                nearest = MathF.Max(nearest, repo.GetComponent<SimTransform>(man).Position.Y);
+            }
+            Assert.True(nearest > -2.4f, $"he never came to the ramp's side (y {nearest:0.00}) - else this proves nothing");
+            Assert.True(nearest < -1.69f, $"he passed the ramp's side at y -1.7 (reached y {nearest:0.00})");
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3750</c> (Vehicles_With_Decks §3a, H-3, C-7, B4 ①③) — THE MERGED SHELL: a round through the landing craft's side gunwale crosses a piece whose BODY is the
         /// craft and which resists by the TKB's SIDE armour (8 mm — never the wall's 0.15 m of steel-plate, 150 mm); the bow ramp by the FRONT armour, with the craft as
         /// its body; the one penetration rule reports the hull hit ONCE with the round as it arrived and carries the round on, weakened. 🔴 Red-proofs: the face armour
