@@ -6,7 +6,6 @@ using System.Security.Cryptography;
 using System.Text;
 using Fdp.Core;
 using Fdp.Toolkit.Navigation;
-using Fdp.Toolkit.Orchestration;
 using Fdp.Toolkit.Terrain;
 
 #nullable enable
@@ -17,7 +16,7 @@ namespace Fdp.Toolkit.Navigation.Recast;
 /// ⭐⭐ <c>CE-5120</c> (docs/DESIGN_Terrain_Import_UTM.md §14) — the STAMP of a navmesh bake: one key over everything the bake reads from the folder world it was
 /// baked from, and the tile keys that bake produced. A load whose key is equal takes its tiles by those keys, with no gather and no hash (the same reuse an
 /// obstacle rebake uses for untouched tiles); any difference means the ordinary bake.
-/// <para>The key: the terrain folder's content hash, the recipe folders' files, the bake settings and switches, <see cref="RecastNavmeshBaker.BakeFormat"/> and
+/// <para>The key: the terrain folder's content hash, the recipes and templates the reading used (by name and content, wherever they were), the bake settings and switches, <see cref="RecastNavmeshBaker.BakeFormat"/> and
 /// the module version ids of the assemblies that make geometry (deterministic builds: the same sources give the same ids). ⛔ No hand-kept input revision.</para>
 /// </summary>
 public sealed class NavBakeStamp
@@ -53,23 +52,7 @@ public sealed class NavBakeStamp
 
         Text(TerrainContentHash.OfTerrain(definition));
         Fdp.Core.LoadProgress.Report();
-        // the recipe folders beside and above the terrain: building templates and terrain recipes shape the geometry and are not in the folder's hash
-        string folder = Path.GetDirectoryName(Path.GetFullPath(definition))!;
-        var roots = new List<string?> { TerrainAssets.RecipesSibling(folder) };
-        if (ContentLayout.TryFindSourceTree() is { } tree) roots.Add(ContentLayout.BuildingAssets(tree));
-        try { roots.Add(TerrainAssets.DefaultSharedBuildingsRoot); } catch (Exception) { }
-        roots.AddRange(TerrainRecipe.RootsFor(folder));
-        foreach (var root in roots)
-        {
-            if (root == null || !Directory.Exists(root)) { Text("-"); continue; }
-            var files = Directory.GetFiles(root, "*", SearchOption.AllDirectories);
-            Array.Sort(files, StringComparer.Ordinal);
-            foreach (var file in files)
-            {
-                Text(Path.GetRelativePath(root, file).Replace('\\', '/'));
-                sha.AppendData(SHA256.HashData(File.ReadAllBytes(file)));
-            }
-        }
+        foreach (var used in world.BakeRecipes) Text(used);   // the templates and recipes from outside the folder, by name and content (the reading's own)
         Fdp.Core.LoadProgress.Report();
         sha.AppendData(factory.Settings.Encode());
         sha.AppendData(factory.OuterSettings.Encode());
@@ -77,7 +60,9 @@ public sealed class NavBakeStamp
             $"{(int)factory.Layers} {factory.TileMetres:R} {factory.NavalDraughtM:R} {factory.ShipDraughtM:R} {factory.BandWater} {factory.VehicleWater} {factory.ShoreLinkBake} {factory.CrossingLinkBake} {RecastNavmeshBaker.BakeFormat} {Version}"));
         foreach (var assembly in new[] { typeof(EntityRepository).Assembly, typeof(TerrainWorld).Assembly, typeof(NavBakeStamp).Assembly, typeof(DotRecast.Recast.RcConfig).Assembly })
             Text(assembly.ManifestModule.ModuleVersionId.ToString("N"));
-        return Convert.ToHexString(sha.GetHashAndReset()).ToLowerInvariant();
+        var key = Convert.ToHexString(sha.GetHashAndReset()).ToLowerInvariant();
+        Fdp.Core.Logging.FdpLog<NavBakeStamp>.Info($"[Navmesh] '{world.Name}': bake key {key[..12]} (terrain {TerrainContentHash.OfTerrain(definition)[..12]}, {world.BakeRecipes.Count} recipe(s)) (CE-5120).");
+        return key;
     }
 
     /// <summary>The stamp of key <paramref name="key"/> in one of <paramref name="seedFolders"/> (a terrain's <c>navtiles/</c>) or in the machine cache.</summary>

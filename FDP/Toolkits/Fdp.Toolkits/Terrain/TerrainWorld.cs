@@ -141,6 +141,9 @@ namespace Fdp.Toolkit.Terrain
         /// never copied to a derived world (an overlay merge, obstacles, damage), so only the folder's own world can take a stamped navmesh load.</summary>
         public string? BakeSource { get; internal set; }
 
+        /// <summary>⭐ CE-5120 — the recipe / template files that reading used (<see cref="TerrainReadLog"/>); empty for a world with none.</summary>
+        public IReadOnlyList<string> BakeRecipes { get; internal set; } = System.Array.Empty<string>();
+
         /// <summary>⭐ O-2 (CE-4416, DESIGN_Terrain_Authoring §18a) — every folder whose prefilled <c>navtiles/</c> seed this world's navmesh bake, in order
         /// (the base terrain's, then an overlay's): defaults to <see cref="SourceFolder"/> alone; <see cref="TerrainWorldMerge.Merge"/> sets the list.</summary>
         public IReadOnlyList<string> SeedFolders
