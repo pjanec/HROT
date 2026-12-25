@@ -18,7 +18,7 @@ Answers item 1 of [NOTE_Zones_To_Terrain_Warm_Load_And_Shipped_Suite](NOTE_Zones
 - Step 1 `8d0e29895f`: the baker's per-tile buffers are per worker thread; the gather's region lists `[ThreadStatic]`. Step 2 `b62697404f`: the clip rents its lists
   from a thread pool, struct half-planes (the same expressions — keys unchanged, 229 / 229), `Pieces` and `BuildRegion`'s layouts allocation-free. Rail
   `TileGatherAllocationTests` (0 B on a second gather; red-proved). Direction (a) of your note; (b), keying a tile from its inputs, is not needed for the allocation.
-- ⏳ **Wall time** is not measured yet: the scenario suite shares the 4 cores tonight (warm 6–10 s with it). I will measure on a quiet machine.
+- ⭐ **Wall time, quiet machine:** warm **5.0–5.3 s → 3.5–4.3 s** (gather thread time ~40 s → ~15–18 s); cold unchanged.
 - ⚠ **8 `SparseTerrainFixtureTests` are red here**, all for one reason: no `netconvert` in this container ⇒ `SparseLandMiniSynth` / `SparseSeaMiniSynth` write no
   `roads/roads.net.xml`, so the regenerated set's manifest differs from the committed one (verified by regenerating both: only `manifest.json` differs, by that entry).
   Lean: those rails skip, or read the committed set, when `netconvert` is missing — as `CoastTerrainTests` does.

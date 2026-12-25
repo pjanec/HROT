@@ -1110,7 +1110,7 @@ sorts and de-duplicates the thread's one list (was a `SortedSet` + a list); `Bui
 enumerator per tile). 📐 **The gather alone 1 663 MB → 1 MB; a whole warm load 3.66 GB → ~150 MB, gen-0 collections ~30 → 1–2** — what is left is the cache's
 tiles being read back (`DtMeshDataReader`, the load's real product). Keys unchanged (Fdp.Toolkits Navigation.Recast + TerrainBake + mesh 229 / 229, incl.
 `TileSourceEqualityTests`). Rail `TileGatherAllocationTests` — a second gather of every `test-town` tile (water clipped) allocates 0 B (red-proved: the pool handing
-out a new list ⇒ 8.4 MB). ⏳ Wall time on a quiet machine still to measure (the suite shares the cores tonight).
+out a new list ⇒ 8.4 MB). 📐 **Wall time, quiet machine, 4 cores** (the probe on `51d80656b6` before vs `b62697404f` after): warm **5.0–5.3 s → 3.5–4.3 s**; gather thread time ~40 s → ~15–18 s; allocation 3 664 MB → 100–128 MB; gen-0 28–29 → 1. Cold unchanged (11.7 vs 13.2 s, within noise).
 
 **B6 ② as-built `2026-12-24` (CE-5097) — ring portals.** `DomainNavmeshProvider.Portals.cs` (the same class; no other type, no second factory).
 
