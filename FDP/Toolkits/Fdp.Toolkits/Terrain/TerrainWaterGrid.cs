@@ -25,6 +25,9 @@ namespace Fdp.Toolkit.Terrain
 
         private static readonly ConditionalWeakTable<TerrainWorld, WaterGrid> Cache = new();
 
+        /// <summary>⭐ CE-5120 — the grid of <paramref name="world"/> read from a stamped load's saved inputs.</summary>
+        public static void Prime(TerrainWorld world, WaterGrid grid) => Cache.AddOrUpdate(world, grid);
+
         /// <summary>The world's open-water grid (built on first ask).</summary>
         public static WaterGrid Of(TerrainWorld world) => Cache.GetValue(world, static w =>
         {

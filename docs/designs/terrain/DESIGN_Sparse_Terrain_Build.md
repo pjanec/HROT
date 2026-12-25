@@ -919,6 +919,8 @@ Every file is already named in §2.1's inventory, or in review 2b's list folded 
 | **B2 ①** CE-5093 | `OuterGround` attached once; `GroundHeightAt`: the fine grid inside, ONE outer cell of seam blending the edge, the outer beyond, `BeyondGround` past it; forwarded by merge, removal and obstacle derive | ✅ §2.1 / §15.1. ⏳ the parser's `hrot.outer` and the B0 fixture store (B2 ③) are next |
 | **B2 ②** CE-5093 | `GroundCrossesOuter`: the split at the rectangle, the seam band and the outer's edge; per-piece grids; the joint rule; the seam marched at 1 m; untraced past the outer; 0 B | ✅ §15.1, as Z4 prototyped. ⏳ **not yet composed**: the CRATER trace's plain pieces and the BURIED splitter still call the one grid (`GroundDamage.cs:412`; `GroundCrossesBuried` calls `GroundCrossesCore`, so it IS composed through it) ⇒ craters on the outer are B2 ②b |
 
+**CE-5120 (`2026-12-25`), the 40 km set:** the editor now loads it in 14–16 s at 1.1 GB and the preview starts (it was ejected after 425 s). As built: Terrain_Import_UTM §14.5.
+
 **Later deviations (folded `2026-12-24`, each found by a scenario):**
 
 | found by | the defect | the rule now |

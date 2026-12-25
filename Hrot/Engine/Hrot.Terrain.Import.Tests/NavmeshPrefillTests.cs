@@ -66,7 +66,8 @@ public sealed class NavmeshPrefillTests : IDisposable
         var (factory, _) = Load(folder, own);
 
         Assert.Equal(0, factory.LastStats.Baked);                               // ⭐ the first load bakes nothing
-        Assert.Equal(rep.NavmeshTiles, factory.LastStats.FromCache);
+        Assert.True(factory.LastStamped);                                       // ⭐ CE-5120 — by the importer's stamp
+        Assert.Equal(rep.NavmeshTiles, factory.LastStats.FromCache + factory.LastStats.Reused);
         Assert.Equal(before, Files(navtiles));                                  // ⭐ the seed: not touched, nothing written, nothing pruned
         Assert.False(Directory.Exists(own) && Directory.EnumerateFiles(own, "*", SearchOption.AllDirectories).Any());   // never copied
     }
@@ -129,6 +130,92 @@ public sealed class NavmeshPrefillTests : IDisposable
         var progress = new SyncProgress(p => { if (p.Stage == "navmesh") cts.Cancel(); });
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Importer().ImportAsync(set, "c", false, progress, cts.Token));
         Assert.Empty(Directory.GetFileSystemEntries(_env.Terrains));
+    }
+
+    /// <summary>Every tile of every layer of a provider's meshes, as bytes — by layer and tile coordinates.</summary>
+    private static SortedDictionary<string, string> Tiles(INavmeshProvider provider)
+    {
+        var all = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        void Of(DotRecastNavmeshProvider? p, string domain)
+        {
+            if (p == null) return;
+            var meshOf = typeof(DotRecastNavmeshProvider).GetMethod("MeshOf", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+            foreach (NavLayerMask layer in new[] { NavLayerMask.Infantry, NavLayerMask.Vehicle, NavLayerMask.Naval, NavLayerMask.Ship })
+            {
+                if (meshOf.Invoke(p, new object[] { layer }) is not DotRecast.Detour.DtNavMesh mesh) continue;
+                for (int i = 0; i < mesh.GetMaxTiles(); i++)
+                {
+                    var data = mesh.GetTile(i)?.data;
+                    if (data?.header == null) continue;
+                    using var ms = new MemoryStream();
+                    using (var w = new BinaryWriter(ms, System.Text.Encoding.UTF8, leaveOpen: true))
+                        new DotRecast.Detour.Io.DtMeshDataWriter().Write(w, data, DotRecast.Core.RcByteOrder.LITTLE_ENDIAN, false);
+                    all[$"{domain}/{layer}/{data.header.x}_{data.header.y}"] = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(ms.ToArray()));
+                }
+            }
+        }
+        if (provider is DomainNavmeshProvider d) { Of(d.Fine, "fine"); Of(d.Outer, "outer"); }
+        else Of(provider as DotRecastNavmeshProvider, "fine");
+        return all;
+    }
+
+    /// <summary>The bake's expensive products as a world answers them — band, band water, vehicle water, open-water grid.</summary>
+    private static string Inputs(TerrainWorld world)
+    {
+        using var ms = new MemoryStream();
+        using var w = new BinaryWriter(ms);
+        ShoreBand.Of(world).Write(w);
+        foreach (var list in new[] { BandWater.Volumes(world), VehicleWater.Volumes(world) })
+        {
+            w.Write(list.Count);
+            foreach (var v in list) { foreach (var f in v.Verts) w.Write(f); w.Write(v.MinY); w.Write(v.MaxY); w.Write(v.Area); w.Write((int)v.Layers); w.Write(v.Door); }
+        }
+        TerrainWaterGrid.Of(world).Write(w);
+        w.Flush();
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(ms.ToArray()));
+    }
+
+    private static (RecastNavmeshFactory Factory, RecastNavmeshFactory.BuildResult Built, TerrainWorld World) Build(string folder, bool ignoreStamp = false)
+    {
+        string def = Path.Combine(folder, "terrain.json");
+        var world = TerrainFolderWorld.ReadWorld(def, TerrainFolderWorld.ReadDefinition(def), Path.GetFileName(folder))!;
+        var factory = new RecastNavmeshFactory { TileCache = new NavTileCache(null), IgnoreStamp = ignoreStamp };
+        return (factory, factory.BuildWithKeys(world, null), world);
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-5120</c> (DESIGN_Terrain_Import_UTM §14) — a STAMPED load is the gathered load, tile for tile: the imported sparse sea (fine, boats' and outer
+    /// layers) loads by the importer's stamp with the same tile keys and the same tile bytes; a changed world file is not stamped.
+    /// 🔴 Red-proofs: the terrain's content left out of the stamp key ⇒ the changed world still loads stamped; a layer's keys dropped from the stamp ⇒ not stamped.
+    /// </summary>
+    [Fact]
+    public async Task CE5120_AStampedLoad_IsTheGatheredLoad_TileForTile()
+    {
+        string committed = Path.Combine(Netconvert.RepoRoot()!, "assets", "terrain-input", "sparse-sea-mini");
+        string folder = await Importer().ImportAsync(committed, "sea-mini", false, null, default);
+        Assert.True(File.Exists(Path.Combine(folder, NavTileCache.TerrainFolderName, NavBakeStamp.FileName)), "the import writes the stamp");
+
+        Assert.True(File.Exists(Path.Combine(folder, NavTileCache.TerrainFolderName, NavBakeInputs.FileName)), "and the bake inputs");
+        var (fast, stamped, fastWorld) = Build(folder);
+        Assert.True(fast.LastStamped, "the load takes the importer's stamp");
+        var (slow, gathered, slowWorld) = Build(folder, ignoreStamp: true);
+        Assert.True(BandWater.Volumes(fastWorld).Count > 0, "the fixture has band water");
+        Assert.Equal(Inputs(slowWorld), Inputs(fastWorld));                     // ⭐ the saved inputs are the computed ones
+        Assert.False(slow.LastStamped);
+        Assert.Equal(0, slow.LastStats.Baked);
+        Assert.Equal(gathered.Keys.OrderBy(k => k.Key).Select(k => k.Value), stamped.Keys.OrderBy(k => k.Key).Select(k => k.Value));
+        var a = Tiles(stamped.Provider!); var b = Tiles(gathered.Provider!);
+        Assert.Contains(a.Keys, k => k.StartsWith("outer/", StringComparison.Ordinal));
+        Assert.Contains(a.Keys, k => k.Contains("/Ship/", StringComparison.Ordinal));
+        Assert.Equal(b, a);
+        var fastDomain = Assert.IsType<DomainNavmeshProvider>(stamped.Provider);
+        var slowDomain = Assert.IsType<DomainNavmeshProvider>(gathered.Provider);
+        Assert.Equal(slowDomain.Fine!.TileKeys!.OrderBy(k => k.Key), fastDomain.Fine!.TileKeys!.OrderBy(k => k.Key));
+
+        string worldFile = Directory.GetFiles(folder, "*.world.geojson").Single();
+        File.AppendAllText(worldFile, "\n");
+        var (changed, _, _) = Build(folder);
+        Assert.False(changed.LastStamped, "a changed terrain file is never stamped");
     }
 
     private static void CopyTree(string from, string to)
