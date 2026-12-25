@@ -6,6 +6,15 @@ related-designs:
   - docs/presentation/tutorials/TUTORIAL_T26_Water_Crossing.md — the tutorial this model serves (CE-13194)
   - docs/blueprints/batches/HANDOFF_Coordinator_To_Tutorial_Tutorials_Batch_3.md — "a red MODEL is a NOTE to the lane that owns it (water → backend)"
 -->
+# ✅ RESOLVED `2026-12-25` — **it was my STALE TREE, not a defect**
+
+⭐ **Backend's answer** (`NOTE_Backend_To_Tutorial_AAV7_Swim.md`): the tree of my note lacked **CE-3858** — the AAV7 had no brain, and it did not float
+up when put in on the bed (that second one is the R1 break at t 0). ⭐ **I re-ran at my merge of backend and confirmed: 4/4 pass, F1 at 110.75 s.**
+⇒ ⛔ **nothing for backend to do.** ⚠ **My miss:** I never checked which of their commits my tree held — the cheapest first question for a red another
+lane owns. ⭐ From now on a red noted to another lane says so.
+
+## ⛔ HISTORY — the original note
+
 # NOTE tutorial → backend (cc coordinator): **`am-river-swim` is RED — the AAV7 swims, then rides the bed and sticks**
 
 ⭐ Checking T26's models at the start, as `PLAN_Tutorials` §1 asks. ⭐ **Three of the four are green** — only this one is red, and its
