@@ -1300,6 +1300,7 @@ graph TD
 ```
 *Caption: the importer's own stages are not the problem; the two large costs are inside the navmesh prefill, which the same code pays at load.*
 
+- ⚠ **The "every tile held" reading is NOT what the heap shows** (`2026-12-25`, the mid-bake dump: 853 MB, capped at 10 M objects): baked tiles are ~10 MB (23 120 `DtMeshData`); the bulk is 117 484 `Int32[]` of ~6.8 KB (804 MB), 2.37 M `List<Vector3>` (~130 MB with arrays) and 1.57 M `List<int>` (50 MB) — the INPUT side. Their owner is not found yet (CE-5119).
 - With a 1.9 GB GC hard limit the bake dies with `OutOfMemoryException` at 51 %: the live data is over the gate, so no GC setting passes it.
 - ⚠ `ShoreBand` is `FDP/…/Terrain/WaterCells.cs` (backend's water code), not the importer's ⇒ not fixed here (CE-5118). The bake's held tiles are CE-5119.
 - 🔴 **The editor does not load it:** headless, the load is aborted after 30 s without progress at `Terrain: navmesh inputs 1/11` (peak 1.3 GB at the abort). The importer's stack at that stage is `ShoreBand` (inference for the load).
