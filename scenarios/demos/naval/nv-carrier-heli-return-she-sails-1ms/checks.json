@@ -35,58 +35,6 @@
    "op": ">",
    "value": 300.0,
    "atEnd": true
-  },
-  {
-   "name": "OVER within 50 m of her CENTRE, IN HER FRAME",
-   "on": "near",
-   "in": "Carrier",
-   "who": "Helo",
-   "point": [
-    0.0,
-    0.0,
-    19.54
-   ],
-   "within": 50.0,
-   "dz": 60.0
-  },
-  {
-   "name": "OVER within 100 m of her CENTRE, IN HER FRAME",
-   "on": "near",
-   "in": "Carrier",
-   "who": "Helo",
-   "point": [
-    0.0,
-    0.0,
-    19.54
-   ],
-   "within": 100.0,
-   "dz": 60.0
-  },
-  {
-   "name": "OVER within 175 m of her CENTRE, IN HER FRAME",
-   "on": "near",
-   "in": "Carrier",
-   "who": "Helo",
-   "point": [
-    0.0,
-    0.0,
-    19.54
-   ],
-   "within": 175.0,
-   "dz": 60.0
-  },
-  {
-   "name": "OVER within 400 m of her CENTRE, IN HER FRAME",
-   "on": "near",
-   "in": "Carrier",
-   "who": "Helo",
-   "point": [
-    0.0,
-    0.0,
-    19.54
-   ],
-   "within": 400.0,
-   "dz": 60.0
   }
  ]
 }
