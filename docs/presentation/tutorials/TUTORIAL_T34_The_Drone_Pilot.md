@@ -54,7 +54,28 @@ habit of saying which of their commits the tree holds is what makes that stateme
 
 ⭐ **The tutorial goes on against the three green models** — the battery take is written from `dv-drone-battery-out`'s six passing rows.
 
-## 3 · Takes — ⏳ to be walked
+## 3 · Takes — 🔨 **walk STARTED `2026-12-25`; the cast is not placeable yet**
+
+| # | ✓ | what the person does | measured |
+|---|---|---|---|
+| 34.1 | ✅ | **New scenario** on **`berlin`**, camera on the cast | ⭐ `lookAt [-300,-295]` ⇒ `rect2D` **x −1100…0 · y −600…0** (try 1). ⚠ The default view was **x 1366…5010** — the cast sits at **−300,−300**, so an unposed walk clicks nowhere (the camera trap, third time) |
+| 34.2 | ✅ | **resolve the cast from the models' TKB types** | ⭐⭐ **642 = `Drone station` · 2002 = `InfantrySoldier` · 407 = `Recon drone`** — all three named by `GET /tkb/types/{tkbType}` |
+| 34.3 | ⛔ | **place them** | ⛔⛔ **all three: *"no row matched in the picker"*** searching `Drone` / `InfantrySoldier` / `Recon` |
+
+### ⛔ The open question — **measured, NOT yet explained**
+
+📐 **What is known:** the three names are exact (from the TKB itself), the camera covered the spot, and the walk's own guard reported no row whose
+name equals the one asked for. ⛔ **What is NOT known:** whether the picker listed *other* rows (a different label, e.g. a category suffix) or
+*nothing at all* — ⚠ **my harness cannot tell those apart**, and the probe that would have answered it ran after the editor had exited.
+
+⇒ ⭐ **The next step is one probe, not a conclusion:** with the editor up, open *Add Entity*, type `drone`, and dump the rows.
+⛔ **I am deliberately NOT yet filing "the picker cannot place a device"** — that is exactly the shape of claim this lane has been wrong about
+before *(CE-18030 "the editor publishes no panels", CE-18035 twice, CE-18036 as P1)*, and each time the cause was my own harness.
+
+⚠ **If the probe shows the picker genuinely does not offer devices and bare soldiers**, that is a real editor gap and mine to design and build
+(R-18001 / R-4436) — a tutorial about a drone station cannot be walked if its cast cannot be placed.
+
+## 4 · Notes
 
 ⭐ The usual opening (`DESIGN_Simulated_User_Input.md`): pose the camera and assert `rect2D`; resolve **642 / 2002 / 407** through
 `GET /tkb/types/{tkbType}` rather than guessing names; verify each placed entity's type against the model.
