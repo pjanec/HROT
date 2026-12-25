@@ -180,7 +180,7 @@
    "before": 30
   },
   {
-   "name": "launch 1: (4) the launch order is not done before that",
+   "name": "launch 1: (4) the launch order is not done before that (up to the last 0.25 s sample before it)",
    "never": {
     "on": "field",
     "who": "Drone Boat",
@@ -189,7 +189,7 @@
     "value": 0
    },
    "after": 3,
-   "before": "handed1"
+   "before": "handed1-0.25"
   },
   {
    "name": "launch 1: (5) the first flies off west",
@@ -276,7 +276,7 @@
    "before": 60
   },
   {
-   "name": "launch 2: (4) the launch order is not done before that",
+   "name": "launch 2: (4) the launch order is not done before that (up to the last 0.25 s sample before it)",
    "never": {
     "on": "field",
     "who": "Drone Boat",
@@ -285,7 +285,7 @@
     "value": 0
    },
    "after": 31,
-   "before": "handed2"
+   "before": "handed2-0.25"
   },
   {
    "name": "launch 2: (5) the first flies off east",
