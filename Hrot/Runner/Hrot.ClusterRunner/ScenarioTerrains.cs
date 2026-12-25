@@ -40,7 +40,13 @@ public static class ScenarioTerrains
         var f = folders.FirstOrDefault(x => string.Equals(x.Name, scenario, StringComparison.Ordinal));
         string? path = f.Directory is null ? null : Path.Combine(f.Directory, "scenario.json");
         if (path is null || !File.Exists(path)) return null;
-        try { return JsonNode.Parse(File.ReadAllText(path))?["terrainName"]?.GetValue<string>(); }
+        return TerrainNameOf(File.ReadAllText(path));
+    }
+
+    /// <summary>The terrain a <c>scenario.json</c> names: its header's <c>terrainName</c> (⚠ a top-level read found none in every real scenario, so nothing was ever generated).</summary>
+    public static string? TerrainNameOf(string scenarioJson)
+    {
+        try { return JsonNode.Parse(scenarioJson)?["header"]?["terrainName"]?.GetValue<string>(); }
         catch (Exception e) when (e is System.Text.Json.JsonException or InvalidOperationException or IOException) { return null; }
     }
 
