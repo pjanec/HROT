@@ -335,6 +335,7 @@ namespace Hrot.Core.Tkb
     public static class CountryTable
     {
         public const ushort France = 71;
+        public const ushort Netherlands = 153;   // ⭐ CE-19040
         public const ushort Italy = 106;   // ⭐ CE-19003
         public const ushort Germany = 78;
         public const ushort Russia = 222;
@@ -349,7 +350,7 @@ namespace Hrot.Core.Tkb
 
         private static readonly Dictionary<ushort, string> s_names = new()
         {
-            [France] = "France", [Germany] = "Germany", [Italy] = "Italy", [Russia] = "Russia",
+            [France] = "France", [Germany] = "Germany", [Italy] = "Italy", [Netherlands] = "Netherlands", [Russia] = "Russia",
             [UnitedKingdom] = "United Kingdom", [UnitedStates] = "United States", [China] = "China", [Ukraine] = "Ukraine", [Finland] = "Finland", [SouthKorea] = "South Korea",
             [Afghanistan] = "Afghanistan", [Iraq] = "Iraq", [Israel] = "Israel", [Sweden] = "Sweden",
         };

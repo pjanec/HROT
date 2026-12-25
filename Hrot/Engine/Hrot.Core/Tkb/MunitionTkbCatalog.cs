@@ -45,6 +45,9 @@ namespace Hrot.Core.Tkb
         public const string ExplosiveChargeName = "8 kg demolition charge";
         /// <summary>⭐ <c>CE-19037</c> — a sea drone's charge (its library entry's name).</summary>
         public const string SeaDroneChargeName = "250 kg sea drone charge";
+        /// <summary>⭐ <c>CE-19040</c> — the Flak 88's, the M-10's and the Fennek's rounds (their library entries' names).</summary>
+        public const string He88Name = "88mm HE", Ap88Name = "88mm AP", Howitzer152HeName = "152mm howitzer HE", Hedp40Name = "40mm HEDP";
+        public static readonly float[] Howitzer152RangesKm = { 3.5f, 5.0f, 6.5f, 8.0f, 9.7f, 11.2f, 12.4f };
         public const string MineAntiPersonnelName = "anti-personnel mine", MineAntiTankName = "anti-tank mine", LineChargeName = "line charge";
         /// <summary>⭐ CE-4624 (MS-T1) — an anti-tank mine's burst against the BELLY: penetration (mm RHA) and damage of its direct hit on the hull's bottom (starter values, tune with the armour's <c>ArmorBottom</c>).</summary>
         public const float AntiTankMinePenetrationMm = 120f, AntiTankMineDamage = 250f;
@@ -149,6 +152,10 @@ namespace Hrot.Core.Tkb
             // ⭐ CE-3233 (B-11b, §7.13 ST-8) — the charge: anti-personnel, its numbers the library's by name (calibre fields 0, R-3011)
             Register(tkb, ExplosiveChargeName, TkbEntityTypes.Munition_ExplosiveCharge, BuiltInDisTypes.Of(TkbEntityTypes.Munition_ExplosiveCharge));   // no entry: a demolition charge — battlefield support, no calibre
             Register(tkb, SeaDroneChargeName, TkbEntityTypes.Munition_SeaDroneCharge, BuiltInDisTypes.Of(TkbEntityTypes.Munition_SeaDroneCharge));   // ⭐ CE-19037 — as the charge: its warhead is the library's by name
+            Register(tkb, He88Name, TkbEntityTypes.Munition_88mmHe, BuiltInDisTypes.Of(TkbEntityTypes.Munition_88mmHe));   // ⭐ CE-19040
+            Register(tkb, Ap88Name, TkbEntityTypes.Munition_88mmAp, BuiltInDisTypes.Of(TkbEntityTypes.Munition_88mmAp), penetrationMm: LibraryPenetration(Ap88Name), damage: LibraryDamage(Ap88Name));
+            Register(tkb, Howitzer152HeName, TkbEntityTypes.Munition_152mmHowitzerHe, BuiltInDisTypes.Of(TkbEntityTypes.Munition_152mmHowitzerHe), charges: ChargesFor(Howitzer152RangesKm));
+            Register(tkb, Hedp40Name, TkbEntityTypes.Munition_40mmHedp, BuiltInDisTypes.Of(TkbEntityTypes.Munition_40mmHedp));
             Register(tkb, Apds25Name, TkbEntityTypes.Munition_25mmApdsT, BuiltInDisTypes.Of(TkbEntityTypes.Munition_25mmApdsT));                        // "25 mm / M791 APDS-T" (the Bradley's)
             Register(tkb, Apfsds120Name, TkbEntityTypes.Munition_120mmApfsds, BuiltInDisTypes.Of(TkbEntityTypes.Munition_120mmApfsds));                     // "120 mm"
             Register(tkb, Apfsds125Name, TkbEntityTypes.Munition_125mmApfsds, BuiltInDisTypes.Of(TkbEntityTypes.Munition_125mmApfsds));                  // "125 mm"
@@ -426,6 +433,7 @@ namespace Hrot.Core.Tkb
                 [TkbEntityTypes.Munition_556Ball] = 1, [TkbEntityTypes.Munition_556Tracer] = 1, [TkbEntityTypes.Munition_762Ball] = 1, [TkbEntityTypes.Munition_762Tracer] = 1,     // small arms
                 [TkbEntityTypes.Munition_Pistol9mm] = 1,                                                              // ⭐ CE-3231 — the pistol's
                 [TkbEntityTypes.Munition_SeaDroneCharge] = 500,   // ⭐ CE-19037
+                [TkbEntityTypes.Munition_88mmHe] = 60, [TkbEntityTypes.Munition_88mmAp] = 60, [TkbEntityTypes.Munition_152mmHowitzerHe] = 100, [TkbEntityTypes.Munition_40mmHedp] = 8,   // ⭐ CE-19040
                 [TkbEntityTypes.Munition_ExplosiveCharge] = 50,                                                       // ⭐ CE-3233 — the charge
                 [TkbEntityTypes.Munition_HmgAp] = 3,                                                                  // heavy MG
                 [TkbEntityTypes.Munition_M67Grenade] = 5,                                                             // hand grenade
@@ -508,6 +516,9 @@ namespace Hrot.Core.Tkb
                 [TkbEntityTypes.Munition_60mmMortarHe] = new() { Shape = MunitionShape.Bomb, Length = 0.35f, Diameter = 0.06f, ColorHex = "#5A5E3A" },
                 [TkbEntityTypes.Munition_120mmMortarHe] = new() { Shape = MunitionShape.Bomb, Length = 0.7f, Diameter = 0.12f, ColorHex = "#5A5E3A" },
                 [TkbEntityTypes.Munition_105mmHowitzerHe] = new() { Shape = MunitionShape.Shell, Length = 0.5f, Diameter = 0.105f, ColorHex = "#5A5E3A" },
+                [TkbEntityTypes.Munition_88mmHe] = new() { Shape = MunitionShape.Shell, Length = 0.4f, Diameter = 0.088f, ColorHex = "#5A5E3A" },   // ⭐ CE-19040
+                [TkbEntityTypes.Munition_88mmAp] = new() { Shape = MunitionShape.Shell, Length = 0.37f, Diameter = 0.088f, ColorHex = "#3A3A3A" },
+                [TkbEntityTypes.Munition_152mmHowitzerHe] = new() { Shape = MunitionShape.Shell, Length = 0.7f, Diameter = 0.152f, ColorHex = "#5A5E3A" },
                 [TkbEntityTypes.Munition_155mmHowitzerHe] = new() { Shape = MunitionShape.Shell, Length = 0.7f, Diameter = 0.155f, ColorHex = "#5A5E3A" },
                 // ⭐ CE-2187 / CE-2190 — the MANPADS missiles trail smoke; the 23 mm traces
                 [TkbEntityTypes.Munition_StingerMissile] = new() { Shape = MunitionShape.Missile, Length = 1.52f, Diameter = 0.07f, ColorHex = "#6B6E4A", SmokeTrail = true },

@@ -533,6 +533,8 @@ carried (it lies in the world; the cloud leaves it with the vessel). A fire volu
 | on foot | a man walks from the quay up onto the garage floor, and off it down to the quay | `FrameReaderTests.CE5112_AManWalksThroughCinderellasSternRamp` (red-proved) |
 | in use | she berths stern-first, men and a jeep board over the ramp (ship, CE-5132): [Open_Sea_Navigation §7 OS-R5a](DESIGN_Open_Sea_Navigation.md); `os-carrier-loads` ✅. Not built: closed it is drawn vertical (CE-5122) | — |
 
+**The Damen LSV's main deck — CE-19040 (acro `2026-12-25`, [their note](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Damen_LSV.md)):** type 163, `assets/buildings/damen-lsv-deck.building.json`, z +3.7, x −4 … +18, ±5.1, a 1.0 m rail, men walk on it. ⚠ Not in it: the crane and two davit boats (no places given), the forecastle, the low aft deck.
+
 ### ⛔ HISTORY — the first slice plan (superseded by the items above)
 
 | slice | was |

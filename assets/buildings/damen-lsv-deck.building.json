@@ -1,0 +1,88 @@
+{
+ "$comment": "CE-19040 (NOTE_UnrealIg_To_Backend_Damen_LSV) - the DAMEN LSV's (type 163, 68.7 x 10.2 m, draught 3.0) open MAIN DECK, carried by the ship (Gen.DeckLayout -> FramedBuilding): z +3.7 over the water line, x -4 ... +18, full beam. Aft the superstructure's front, forward the step up to the forecastle (+4.8), a 1.0 m gunwale each side. NOT here: the crane and the two boats in davits (the note gives no places), the low aft deck (+0.8, x -30 ... -24), the forecastle. Local metres in the ship's frame: x forward, y left, origin mid-length on the water line. Every piece merged (the ship's model draws it).",
+ "name": "damen-lsv-deck",
+ "material": "steel-plate",
+ "frameZ": 3.7,
+ "pathsAboard": true,
+ "footprint": [
+  [
+   -4,
+   -5.1
+  ],
+  [
+   18,
+   -5.1
+  ],
+  [
+   18,
+   5.1
+  ],
+  [
+   -4,
+   5.1
+  ]
+ ],
+ "storeys": [
+  {
+   "height": 2.4,
+   "floorMerged": true,
+   "walls": [
+    {
+     "from": [
+      -4,
+      -5.025
+     ],
+     "to": [
+      18,
+      -5.025
+     ],
+     "thickness": 0.15,
+     "height": 1.0,
+     "material": "hull-side",
+     "merged": true
+    },
+    {
+     "from": [
+      18,
+      -5.1
+     ],
+     "to": [
+      18,
+      5.1
+     ],
+     "thickness": 0.15,
+     "height": 1.1,
+     "material": "hull-front",
+     "merged": true
+    },
+    {
+     "from": [
+      18,
+      5.025
+     ],
+     "to": [
+      -4,
+      5.025
+     ],
+     "thickness": 0.15,
+     "height": 1.0,
+     "material": "hull-side",
+     "merged": true
+    },
+    {
+     "from": [
+      -4,
+      5.1
+     ],
+     "to": [
+      -4,
+      -5.1
+     ],
+     "thickness": 0.15,
+     "material": "hull-rear",
+     "merged": true
+    }
+   ]
+  }
+ ]
+}

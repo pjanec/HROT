@@ -2,7 +2,7 @@
 state: LIVE
 updated: 2026-12-25
 build-state: DESIGN (acro; G-1…G-9 are leans for the user; nothing built)
-current-answer: §1 the answer · §2 the decisions · §3 the pictures · §4 what is missing, as items · §5 what is checked
+current-answer: ⭐ §1a the first ship is the Damen LSV · §1 the answer · §2 the decisions · §3 the pictures · §4 what is missing, as items · §5 what is checked
 stale-below: nothing
 known-rot: none
 known-conflict: none
@@ -24,6 +24,19 @@ related-designs:
 ⭐ The ship lane finished the machinery `2026-12-25`: the Cinderella berths, lowers her stern ramp on a 2 m quay, four marines and a jeep go aboard, she sails (`os-carrier-loads`, CE-5112 / CE-5132). **No new component, no wire change, no planner.** A gangway is a third set of numbers for the same ramp, plus two gaps in who may use it.
 
 📐 **The patrol ship (type 132) at `coast`'s quay:** deck 2.7 m over the water, quay 2.0 m, so 0.7 m down. Her side stands 2.25 m off the wall in the harbour scene. A 4 m gangway reaches 1.7 m past the wall at a slope of 10°.
+
+### 1a. ⭐ The first ship: the Damen LSV *(user, `2026-12-25`: "unreal is just importing Damen LSV ship")*
+
+Type **163** (CE-19040), 68.7 × 10.2 m, draught 3.0 m, so it lies at `coast`'s quay (4.5 m of water); it has an Unreal model, which the small ship (132) has not. ⇒ wherever §2 to §5 say type 132 or "the patrol ship", read the LSV; the way it works is the same.
+
+| | small ship 132 *(§2 G-2)* | **LSV 163** |
+|---|---|---|
+| deck over the water | 2.7 m | **3.7 m**, x −4 … +18, side at ±5.1 |
+| down to a 2.0 m quay | 0.7 m | **1.7 m** |
+| gangway | 4.0 × 1.5 m, 10° | **5.0 × 1.5 m, 20°**, reaching 4.7 m out |
+| its x | −10 | ⏳ unreal-ig's: the crane and two boats stand on that deck |
+
+⚠ 20° is steeper than the ferry's ramps men walk today: the first thing CE-19038 measures.
 
 ## 2. Decisions *(leans; "approved", or name the one to change)*
 
