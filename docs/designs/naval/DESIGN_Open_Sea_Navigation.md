@@ -64,12 +64,16 @@ classDiagram
   class RoutePlan { <<existing, the route ENTITY>> Kind Pass · Ground · Moor NEW · Hold · HoldSeconds }
   class AirRoute { <<existing>> Compile · IsStop (Moor is a stop) · AirStop.LegM NEW }
   class AirPath { <<existing>> the compiled path }
-  class NavalMotionSystem { <<existing>> RouteSource · AtBerth }
+  class NavalMotionSystem { <<existing>> RouteSource · AtBerth · Vessels }
+  class OpenWaterSteer { <<existing, backend S-5>> Heading · Mover.Underway NEW }
+  class VesselBoxes { <<existing>> one table per tick · boats and ships included }
   class NavalMotionModel { <<existing>> Follow · Berth NEW · BackOut NEW }
   class Moored { <<NEW component, unmanaged, recorded>> State · berth pose · LegM · Hold · IntentId · Stop · Last }
   class VehicleOpeningsSystem { <<existing>> asks Moored.MayOpenRamps }
   class AirHolds { <<existing, brain>> releases Unload / Pickup }
   NavalMotionSystem --> IRouteSource
+  NavalMotionModel ..> OpenWaterSteer : a hull deeper than 4 m, every frame
+  OpenWaterSteer ..> VesselBoxes
   IRouteSource ..> RoutePlan
   NavalPlanner ..> AirRoute : compiles
   NavalPlanner ..> AirPath : writes
@@ -105,6 +109,8 @@ sequenceDiagram
 graph TD
   PK[SimHostCoreLogicPack] -->|registers, with the routes| NMS[NavalMotionSystem - PostSimulation, every frame]
   REG[HrotSharedComponentRegistry] -->|registers| MO[Moored]
+  CK[CarKinematicsSystem - PostSimulation, before the naval mover] -->|fills once per tick| VB[VesselBoxes]
+  NMS --> VB
   NMS --> PL[NavalPlanner - once per order]
   NMS --> MO
   VOS[VehicleOpeningsSystem - Simulation, the boarding arbiter] --> MO
@@ -119,7 +125,7 @@ graph TD
 |---|---|---|
 | the boats' layers bake ALL water | ✅ `RecastNavmeshFactory.cs:228` | ✅ Water and Boats §3a, §9g |
 | a hull over 1.5 m plans on `Ship` (carrier aground) | ✅ `NavalClasses.cs:27` | ✅ CE-3820 |
-| the open sea is steered for swimmers | ⛔ not built (S-5) | ✅ Swimmers R6 |
+| the open sea is steered, for swimmers and ships, by ONE detour | ✅ `OpenWaterSteer.cs` (backend S-5, CE-3866); `NavalMotion.cs` `Follow` (CE-5088) | ✅ Swimmers R6, §8.2 · OS-R8 |
 | boats share the route smoother | ✅ `AirRoute.cs:207` | ✅ Air Operations §5b |
 | the route entity serves flyers and vehicles, with kinds and brain-released holds | ✅ `RoutePlan.cs`, `RouteSource.cs:9-21`, `HrotRouteSource` | ✅ Air Ops §5 B1/B7, CE-2171, CE-9012 |
 | a frame standing still carries its riders | ✅ `CarrySystem` (CE-3610) | ✅ Buried Buildings §7 |
@@ -191,7 +197,7 @@ Backing out to a turn needs an approach point in deep water: `os-carrier-backs-o
 | `os-carrier-round-the-shoal` | ✅ passes |
 | `os-carrier-docks` | the berth rows green; 🔴 the ramp row (CE-5112) |
 | `os-carrier-loads` · `os-carrier-sails` | 🔴 the boarding rows (CE-5112); ordered to embark, a marine ends up in the water |
-| `os-ships-cross` | 🔴 the overlap row (CE-5088, backend's S-5) |
+| `os-ships-cross` | ✅ passes (CE-5088) |
 
 Rails: `NavalMotionTests.CE5087_*` (2), `VehicleOpeningsTests.CE5087_*`, each red-proved by a mutation.
 
@@ -215,4 +221,17 @@ graph TD
 
 ⚠ **The carrier grounding with a near-shore approach point (17750) is NOT caught:** the straight leg south from there lies in the 16 m dredged approach; what
 grounds is the turn, which leaves the channel.
+
+### OS-R8 as built: ships among ships *(`2026-12-25`, CE-5088)*
+
+| as built | why |
+|---|---|
+| a hull deeper than 4 m, following a path, asks `OpenWaterSteer.Heading` toward the path point 6 hull lengths ahead; the side is `OpenWaterDetour.SideOfMotion` (moved there from the kinematics system) — no per-ship state | the swimmers' own pattern |
+| pad = beam, corner set out half a length; the bow check stays last | design values |
+| `Mover.Underway` (new): the pad is kept when a hull covers the aim point, and a hull is swept over the time to MEET (closing speed counted) | 📐 without it two ships ordered through each other closed to 13 m: each found itself inside the other's swept box and slowed to 3 m/s head-on |
+| not while berthing, and not for small craft | the quay; a small craft's layer is narrow |
+| `VesselBoxes.Fill` now includes boats and ships (CE-5117): `IsVehicle` is the ground's rule, so no vessel of the Naval domain was ever in the table | swimmers and amphibians now see them too |
+
+Rail `NavalMotionTests.CE5088_*` (red-proved: vessels left out of the table). `os-ships-cross` 1 and 4 threads: state equal (`stepped-hash --verify`).
+⚠ CE-5114 after backend's embark intercept (`os-carrier-loads`): one marine still ends up in the water and is swimming at the end; none boards.
 

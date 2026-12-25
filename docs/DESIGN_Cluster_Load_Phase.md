@@ -2291,4 +2291,4 @@ node's last beat forward by the gap (a master that did not tick could not hear);
 📐 A first-use `airfield` import inside a load (aero's NOTE_Aero_To_All_Terrain_Reimport_Blocks_The_Harness) voided every run: the load's own detail moved every
 ≤ 3 s, yet thread-POOL work waited up to **63 s** — the navmesh bake's unbounded `Parallel.For` filled the pool for the whole prefill, so whatever carries a load's
 progress through the pool fell silent past the 30 s stall check. ⭐ **The rule:** a CPU-bound parallel loop inside a load is capped at `ProcessorCount` workers
-(`RecastNavmeshBaker`: pool silence 63 s → 7.6 s, the import 409 → 347 s). Probe: `ImportSilenceAsALoadProbeTests` (two watchers — a dedicated thread and the pool).
+(`RecastNavmeshBaker`: pool silence 63 s → 7.6 s, the import 409 → 347 s). Probe: `ImportSilenceAsALoadProbeTests` (two watchers — a dedicated thread and the pool). ⚠ **Half of it:** a large terrain (Stechovice) was also silent **77 s** in the navmesh INPUT stages before its first tile — zones' CE-5098 (`ef735987ef`) makes those stages report; with both: longest detail silence 2.1 s, pool 10.5 s (`HROT_IMPORT_PROBE_SET=Stechovice`).

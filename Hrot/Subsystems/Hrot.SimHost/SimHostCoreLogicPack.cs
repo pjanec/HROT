@@ -134,7 +134,7 @@ namespace Hrot.SimHost
                 formationTemplateManager,
                 TerrainSettling);   // ⭐ CE-3702 — ONE predicate for every host
             _airMotionModule        = new Fdp.Toolkit.Motion.AirMotionModule(_routes, new Fdp.Toolkit.Motion.DroneImpactSystem());   // ⭐ M7 + Air Ops slice 2
-            _navalMotionModule      = new Fdp.Toolkit.Motion.NavalMotionModule(_routes);   // ⭐ CE-5087 — boats sail FollowRoute and berth at Moor waypoints
+            _navalMotionModule      = new Fdp.Toolkit.Motion.NavalMotionModule(_routes, _groundKinematicsModule.Vessels);   // ⭐ CE-5087 — boats sail FollowRoute and berth at Moor waypoints
 
             // Navigation bridge systems
             _navIntentBridge        = new NavigationIntentBridgeSystem { RouteSource = _routes };   // ⭐ CE-2171

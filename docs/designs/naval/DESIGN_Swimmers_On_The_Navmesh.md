@@ -447,7 +447,7 @@ graph TD
 | ⑥ the boarded hull | a goal inside the padded box is tested against the hull grown by his own half-width (bare if the goal is inside that too) | *"CLIPPED AT THE GOAL"* |
 | ⑥ a goal ABOARD | `Mover.Goal`: a vessel whose bare hull holds the move's goal is not steered round (rail `CE3866_AGoalAboard_*`) | — |
 | ⑦ the intercept | `Embarkation.TryInterceptAim` / `TryIntercept`; `EmbarkNodes` fails at once on a faster vessel and does not count a walk that closes the gap | — |
-| ⑧ the boxes | `VesselBoxes.Fill` from `CarKinematicsSystem`'s serial pre-pass (`CarKinematicsSystem.Vessels`): every vehicle whose centre lies over water; dimensions by `VehicleCover.DimensionsOf` | *"read by … `NavalMotionSystem`"* — ⏳ terrain OS-R8 wires the ship side |
+| ⑧ the boxes | `VesselBoxes.Fill` from `CarKinematicsSystem`'s serial pre-pass (`CarKinematicsSystem.Vessels`): every vehicle whose centre lies over water; dimensions by `VehicleCover.DimensionsOf` | *"read by … `NavalMotionSystem`"* — ⏳ terrain OS-R8 wires the ship side ⚠ CORRECTED `2026-12-25` (CE-5117, terrain): the filter was `IsVehicle` (ground only), so no boat or ship was in the table; Naval-domain bodies are now included |
 | ⑪ open water | a swimmer: `TerrainWater.Contains`; a ship passes its own `IOpenWater` | — |
 
 ⭐ **CE-3871** — a man on the BED beside a craft is traced LOW too (`CarKinematicsSystem.LowProbeM` 0.4 m): the hull below its deck is under the knee line, and `nv-board-and-stand` had a boarder walk into the bow through it once the bed rose 2 cm.
