@@ -298,3 +298,6 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - 📥 zones `NOTE_Zones_To_Backend_ShoreBand_Tiled.md` (CE-5118, a cross-lane edit in our `WaterCells.cs`: shore band tiled within 300 m of land, cell-for-cell oracle rail) — FYI, accepted, merged.
 - ⭐ **L-1** a tank stops on the near ramp of a span a bridge layer LAID (ui's `NOTE_Ui_To_Backend_A_Tank_Stops_On_A_Laid_Span.md`, T32) — realism defect in our BL-S3; new feature scenario *a tank crosses a laid span*.
 - ⭐ **L-2** two ferries (LCT with a bow ramp vehicles drive over) + a cutter with a twin gun turret (unreal-ig's `NOTE_UnrealIg_To_Backend_Ferries_And_Cutter.md`) — TKB types, DIS rows, the LCT's ramp opening; reply with DIS types.
+
+### `2026-12-25 12:xx` STARTED (second backend session) — zones `HANDOFF_Zones_To_Backend_Scenario_Load_Row.md`
+- 🔧 started at `7ab75140e3` (merged `zones@5c3b099a66`), user: *"merge to zones branch and take the handoff about scenario row"* — **Z-4** ① a run-level `load` row in `checks.json` (≤ s / ≤ MB, judged once) · **Z-5** ② generate a missing synth terrain before a run · **Z-6** ③ can a ground plan be partial yet `Following` → NOTE to zones. ⛔ The other backend session: leave these three to this one. Ids from CE-3880.
