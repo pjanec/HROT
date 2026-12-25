@@ -653,8 +653,8 @@ namespace Fdp.Toolkit.Tests.Motion
             // after a Moor the ship backs to the approach point: the next leg is judged from THERE, not from the berth
             var from = new Vector3(50f, 100f, 2f);
             Route((100f, 100f, RouteWaypointKind.Pass), (390f, 100f, RouteWaypointKind.Moor), (100f, 300f, RouteWaypointKind.Pass));
-            Assert.False(NavalRouteCheck.TryFindShallow(_w.GetSingletonManaged<TerrainWorld>(), from, routes.Points, false, 0.8f, out _));
-            Assert.True(NavalRouteCheck.TryFindShallow(_w.GetSingletonManaged<TerrainWorld>(), from, routes.Points, false, 1.8f, out var leg), "2 m of water, a 1.8 m draught");
+            Assert.False(NavalRouteCheck.TryFindShallow(_w.GetSingletonManaged<TerrainWorld>(), from, routes.Points, false, 0.8f, 0.5f, 90f, out _));
+            Assert.True(NavalRouteCheck.TryFindShallow(_w.GetSingletonManaged<TerrainWorld>(), from, routes.Points, false, 1.8f, 0.5f, 90f, out var leg), "2 m of water, a 1.8 m draught");
             Assert.Equal((0, 2f), (leg.Waypoint, MathF.Round(leg.DepthM)));
 
             // running, the same route is judged from its intent
@@ -662,6 +662,32 @@ namespace Fdp.Toolkit.Tests.Motion
             Route((460f, 100f, RouteWaypointKind.Pass));
             _w.SetComponent(boat, new NavigationIntent { Mode = NavigationMode.FollowRoute, RouteEntityId = 5, IntentId = 9 });
             Assert.Equal(1, Fdp.Toolkit.Scenario.ScenarioProblems.Collect(_w, problems, routes));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-5116</c> — the TURNS are swept too: on <c>sparse-sea-mini</c> a carrier backed out to an approach point near the shore (y 17750) turns right
+        /// about out of the dredged channel ⇒ warned at that turn, though every straight leg is deep; with the approach point at 17400, and on the committed
+        /// docks route, nothing is. 🔴 Red-proof: the turn not swept ⇒ no warning at 17750.
+        /// </summary>
+        [Fact]
+        public void CE5116_TheTurnAfterBackingOutOfABerth_IsSwept()
+        {
+            var folder = System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "sparse-sea-mini");
+            var world = TerrainWorldParser.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(folder, "sparse-sea-mini.world.geojson")), "sparse-sea-mini", TerrainAssets.ForFolder(folder));
+            var from = new Vector3(10000f, 16500f, 0f);
+            NavRouteWaypoint[] Berth(float approach, float? on) => new[]
+            {
+                new NavRouteWaypoint(new Vector3(10000f, approach, 0f), 6f, RouteWaypointKind.Pass, 0f, RouteHold.None, 0f, 0),
+                new NavRouteWaypoint(new Vector3(10000f, 18070f, 0f), 1.5f, RouteWaypointKind.Moor, 0f, RouteHold.Seconds, 60f, 0),
+            }.Concat(on is { } y ? new[] { new NavRouteWaypoint(new Vector3(10000f, y, 0f), 6f, RouteWaypointKind.Pass, 0f, RouteHold.None, 0f, 0) } : Array.Empty<NavRouteWaypoint>()).ToArray();
+            bool Shallow(NavRouteWaypoint[] route, out ShallowLeg leg) => NavalRouteCheck.TryFindShallow(world, from, route, false, 11f, 43.3f, 1.2f, out leg);
+
+            Assert.True(Shallow(Berth(17750f, 16800f), out var found), "the right-about turn from 17750 leaves the channel");
+            Assert.True(found.Turn);
+            Assert.Equal(0, found.Waypoint);
+            Assert.InRange(MathF.Abs(found.At.X - 10000f), 200f, 320f);
+            Assert.False(Shallow(Berth(17400f, 16800f), out var deep), $"{deep}");   // os-carrier-backs-out
+            Assert.False(Shallow(Berth(17750f, null), out var docks), $"{docks}");   // os-carrier-docks
         }
 
         /// <summary>
@@ -759,6 +785,52 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.Equal(NavigationResult.Arrived, result);
             Assert.False(overShoal, "an 11 m hull never crosses the 3 m shoal");
             Assert.True(Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(0f, 1400f)) <= NavalMotionModel.DefaultArrivalRadiusM + 1f);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5088</c> (Open-Sea Navigation OS-R8) — two deep hulls ordered through each other: each rounds the other by the ONE open-water detour (the
+        /// swimmers', with the vessel table filled once per tick as the kinematics pre-pass does), their centres never closer than a beam, both arrive; and a steady
+        /// frame with a detour on allocates nothing. 🔴 Red-proofs: ships left out of <c>VesselBoxes.Fill</c>, or the detour not asked ⇒ they sail through each other.
+        /// </summary>
+        [Fact]
+        public void CE5088_TwoShipsOrderedThroughEachOther_GiveWay_AndBothArrive()
+        {
+            OpenSeaWorld();
+            _w.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            var vessels = new VesselBoxes();
+            var system = new NavalMotionSystem { Vessels = vessels };
+            var water = TerrainWater.Of(_w.GetSingletonManaged<TerrainWorld>());
+            Entity Ship(float x, float toX, float yaw)
+            {
+                var e = Boat(new Vector3(x, -1500f, 0f));
+                _w.SetComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)DeepType });
+                _w.GetComponentRW<SimTransform>(e).Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw);
+                _w.AddComponent(e, new Fdp.Toolkit.Physics.Components.PhysicsCollider());
+                _w.SetComponent(e, new NavigationIntent { Mode = NavigationMode.PathToPoint, FinalDestination = new Vector3(toX, -1500f, 0f), IntentId = 21 });
+                return e;
+            }
+            var a = Ship(-1200f, 1200f, 0f);
+            var b = Ship(1200f, -1200f, MathF.PI);
+            bool Arrived(Entity e) => _w.GetComponentRO<NavigationStatus>(e).Result == NavigationResult.Arrived;
+            void Step() { vessels.Fill(_w, water); Tick(system); }
+            float closest = float.MaxValue; long allocated = -1;
+            for (int i = 0; i < 30 * 600 && !(Arrived(a) && Arrived(b)); i++)
+            {
+                Step();
+                var pa = _w.GetComponentRO<SimTransform>(a).Position; var pb = _w.GetComponentRO<SimTransform>(b).Position;
+                float d = Vector2.Distance(new Vector2(pa.X, pa.Y), new Vector2(pb.X, pb.Y));
+                closest = MathF.Min(closest, d);
+                if (allocated < 0 && d < 500f)
+                {
+                    long before = GC.GetAllocatedBytesForCurrentThread();
+                    system.Execute(_w, Dt);
+                    allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+                }
+            }
+            Assert.Equal(2, vessels.Count);
+            Assert.True(closest >= 20f, $"they came within {closest:0.0} m (beam 20)");
+            Assert.True(Arrived(a) && Arrived(b), "both reach their points");
+            Assert.Equal(0L, allocated);
         }
 
         /// <summary>

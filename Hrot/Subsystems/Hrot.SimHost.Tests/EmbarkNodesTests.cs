@@ -267,6 +267,45 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3875</c> (CE-5114; 📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §8.5 ⑫) — A SHIP IN THE WATER WITH NO SEAT FOR HIM IS REFUSED AT THE ORDER: a man on the quay
+        /// ordered aboard a crew-seats-only vessel lying in the sea gets Failure at once and issues NO walk (the walk would have swum to the hull — 📌 os-carrier-loads, a marine in the sea at
+        /// 857 s). The same vessel with a passenger seat is walked to (the swim may go on), and a seatless vehicle on LAND is unchanged (walked to; the executor refuses there).
+        /// 🔴 Red-proof: the refusal removed ⇒ the first Embark is Running with a MoveTo on his channel.
+        /// </summary>
+        [Fact]
+        public void CE3875_AVesselInTheWaterWithNoSeatForHim_IsRefused_AndHeNeverWalks()
+        {
+            _w.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":0,"label":"sea 0"},"geometry":{"type":"Polygon","coordinates":[[[-200,-200],[200,-200],[200,0],[-200,0],[-200,-200]]]}}]}""", "sea"));
+            Entity Ship(Vector3 at, SeatRole second)
+            {
+                var v = Vehicle(at);
+                var seats = new CarrierSeats { SeatCount = 2 };
+                seats.Roles[0] = SeatRole.Driver;
+                seats.Roles[1] = second;
+                _w.AddComponent(v, seats);
+                return v;
+            }
+            var crewOnly = Ship(new Vector3(0f, -60f, 0f), SeatRole.Commander);
+            Assert.NotEqual(0u, Embarkation.BoardingWaterMask(_w, crewOnly));   // the ship lies in the sea
+            var marine = Soldier(new Vector3(0f, 20f, 2f));                     // on the quay
+            var p = new EmbarkNodeParams { Vehicle = crewOnly };
+            Assert.Equal(NodeStatus.Failure, EmbarkNodes.Embark(ref p, marine, _w));
+            Assert.Equal(0, _w.GetComponentRO<LocomotionChannel>(marine).ActiveAction);   // no walk, no swim: he holds
+            Assert.Equal(0, p.Walking);
+
+            var withSeat = Ship(new Vector3(60f, -60f, 0f), SeatRole.Passenger);
+            var q = new EmbarkNodeParams { Vehicle = withSeat };
+            Assert.Equal(NodeStatus.Running, EmbarkNodes.Embark(ref q, Soldier(new Vector3(60f, 20f, 2f)), _w));
+
+            var truck = Ship(new Vector3(-60f, 80f, 0f), SeatRole.Commander);     // on land: unchanged, walked to
+            Assert.Equal(0u, Embarkation.BoardingWaterMask(_w, truck));
+            var r = new EmbarkNodeParams { Vehicle = truck };
+            var driver = Soldier(new Vector3(-60f, 20f, 0f));
+            Assert.Equal(NodeStatus.Running, EmbarkNodes.Embark(ref r, driver, _w));
+            Assert.Equal(NavigationConstants.ActionIdMoveTo, _w.GetComponentRO<LocomotionChannel>(driver).ActiveAction);
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-2176</c> (Weapon Systems §4b, W-B) — MANNING is boarding the Gunner seat. A two-man crew weapon (the 81 mm: a Gunner seat,
         /// then the loader's plain seat): a plain <c>Embark</c> takes the LOADER's seat and controls nothing; <c>ManWeapon</c> (the same node,
         /// <c>Role = Gunner</c>) takes seat 0 and is the weapon's one controller — the man a fire mission finds the tube through.

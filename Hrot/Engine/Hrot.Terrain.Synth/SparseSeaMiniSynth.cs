@@ -75,7 +75,7 @@ public static class SparseSeaMiniSynth
         new[] { new LayoutInset("harbour", InsetMinX, InsetMinY, InsetMaxX, InsetMaxY, InsetCell, InputSetLayout.InsetHeights("harbour")) });
 
     // one grid of the ground, north row first: the part's bounds widened by ring
-    private static void WriteHeights(string dir, LayoutPart p, double ring, UtmFrame frame)
+    internal static void WriteHeights(string dir, LayoutPart p, double ring, UtmFrame frame, Func<double, double, float> height)
     {
         double minX = p.MinX - ring, minY = p.MinY - ring, cell = p.CellM;
         int cols = (int)Math.Round((p.MaxX + ring - minX) / cell) + 1, rows = (int)Math.Round((p.MaxY + ring - minY) / cell) + 1;
@@ -84,7 +84,7 @@ public static class SparseSeaMiniSynth
         for (int r = 0; r < rows; r++)
         {
             double y = minY + (rows - 1 - r) * cell;
-            for (int c = 0; c < cols; c++) row[c] = Height(minX + c * cell, y);
+            for (int c = 0; c < cols; c++) row[c] = height(minX + c * cell, y);
             hw.WriteRow(row);
         }
     }
@@ -95,8 +95,8 @@ public static class SparseSeaMiniSynth
         Directory.CreateDirectory(dir);
         var frame = new UtmFrame(33, false, 500000, 4800000);
         var layout = Layout();
-        WriteHeights(dir, layout.Outer, 0, frame);
-        foreach (var inset in layout.Insets) WriteHeights(dir, inset, layout.RingM, frame);
+        WriteHeights(dir, layout.Outer, 0, frame, Height);
+        foreach (var inset in layout.Insets) WriteHeights(dir, inset, layout.RingM, frame, Height);
         GeoJsonWriter.WriteBuildings(Path.Combine(dir, InputSetLayout.Buildings), new List<Building>());
         GeoJsonWriter.WriteUnassigned(Path.Combine(dir, InputSetLayout.Unassigned), new List<Opening>());
         TreesCsv.Write(Path.Combine(dir, InputSetLayout.Trees), new List<(double, double, double)>());

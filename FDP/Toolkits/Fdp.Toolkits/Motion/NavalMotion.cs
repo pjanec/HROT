@@ -57,6 +57,13 @@ namespace Fdp.Toolkit.Motion
         public const float DefaultArrivalRadiusM = 12f;
         /// <summary>The rudder bites fully from this speed (m/s); below it the turn rate falls with speed.</summary>
         public const float FullRudderMps = 2f;
+
+        /// <summary>A hull far off its course (a turn after backing off) is held to this speed (m/s): a hard turn is a slow one.</summary>
+        public const float HardTurnSpeedMps = FullRudderMps * 1.5f;
+
+        /// <summary>⭐ <c>CE-5116</c> — the circle (m) a hull turns on at <see cref="HardTurnSpeedMps"/>: R = v / ω at its class turn rate. THE one figure the hard
+        /// turn and the route check's sweep share.</summary>
+        public static float HardTurnRadiusM(float turnRateDeg) => HardTurnSpeedMps / (MathF.Max(1f, turnRateDeg) * MathF.PI / 180f);
         /// <summary>⭐ CE-5092 — a hull at least this long (m) is a SHIP whose pursuit reaches its turning circle (the carrot); shorter hulls keep the short carrot.</summary>
         public const float LongHullM = 100f;
         /// <summary>The hull's length and beam when the type states no body.</summary>
@@ -255,6 +262,19 @@ namespace Fdp.Toolkit.Motion
             float look = MathF.Max(4f, MathF.Min(0.75f * length, MathF.Max(MathF.Abs(speed) * 1f, circle)));
             var carrot = AirRoute.Sample(path, fol.Progress + look).Point;
             float course = MathF.Atan2(carrot.Y - at.Y, carrot.X - at.X);
+            // ⭐⭐ CE-5088 (OS-R8) — a HULL across an open-sea ship's way: the one open-water detour (OpenWaterSteer, the swimmers'), its side kept by the way
+            //   already on. The bow check in Move stays the last guard.
+            if (p.DraughtM > NavalClasses.ShipDraughtM && f.Vessels is { Count: > 0 } vessels && f.Water != null)
+            {
+                float ahead = DetourLookHulls * length;
+                var far = AirRoute.Sample(path, MathF.Min(path.Length, fol.Progress + ahead)).Point;
+                var next = new Vector2(far.X, far.Y);
+                var mover = new Mover { Position = here, Speed = MathF.Max(1f, MathF.Abs(speed)), HalfLength = 0.5f * length, HalfWidth = 0.5f * beam,
+                                        Pad = beam, TurnRadius = 0.5f * length, LookAhead = ahead, Self = f.Self, Underway = true };
+                var detour = OpenWaterDetour.SideOfMotion(next - here, new Vector2(f.Velocity.Linear.X, f.Velocity.Linear.Y));
+                var head = OpenWaterSteer.Heading(in mover, next, vessels, ref detour, new HullWater(f.Water, p.DraughtM + NavalClasses.UnderKeelM));
+                if (detour.Active) course = MathF.Atan2(head.Y - here.Y, head.X - here.X);
+            }
             float off = MathF.Abs(MathF.IEEERemainder(course - yaw, 2f * MathF.PI));
             yaw = Turn(yaw, course, p.TurnRateDeg, speed, dt);
             float top = intent.TargetSpeed > 0f ? MathF.Min(intent.TargetSpeed, p.MaxSpeedMps) : p.MaxSpeedMps;
@@ -266,7 +286,7 @@ namespace Fdp.Toolkit.Motion
             float want = onBeachLeg ? BeachSpeedMps
                 : MathF.Min(MathF.Min(top, bend), MathF.Sqrt(2f * accel * MathF.Max(0f, remaining - arrive * 0.5f)));
             if (beach && !onBeachLeg) want = MathF.Min(want, MathF.Sqrt(BeachSpeedMps * BeachSpeedMps + 2f * accel * MathF.Max(0f, beachFrom - length - fol.Progress)));
-            if (off > MathF.PI / 3f) want = MathF.Min(want, FullRudderMps * 1.5f);   // far off its course (a turn after backing off): a hard turn is a slow one
+            if (off > MathF.PI / 3f) want = MathF.Min(want, HardTurnSpeedMps);   // far off its course (a turn after backing off): a hard turn is a slow one
             if (berth >= 0)   // ⭐ CE-5087 — braked to the berthing speed by the approach point
                 want = MathF.Min(want, MathF.Sqrt(BerthSpeedMps * BerthSpeedMps + 2f * accel * MathF.Max(0f, path.Stops[berth].S - path.Stops[berth].LegM - fol.Progress)));
             speed = Ease(speed, want, p.AccelMps2, dt);
@@ -279,6 +299,18 @@ namespace Fdp.Toolkit.Motion
                 return;
             }
             Report(ref f, in intent, NavigationResult.FailedBlocked, NavigationPhase.Aground);
+        }
+
+        /// <summary>⭐ CE-5088 — how far ahead a ship looks for a hull across its way, in its own lengths (a design value: the carrier 2 km).</summary>
+        private const float DetourLookHulls = 6f;
+
+        /// <summary>⭐ CE-5088 — open water for a ship: it floats there (a corner of its detour is never put off it).</summary>
+        private readonly struct HullWater : IOpenWater
+        {
+            private readonly TerrainWorld _world;
+            private readonly float _draught;
+            public HullWater(TerrainWorld world, float draught) { _world = world; _draught = draught; }
+            public bool IsOpen(Vector2 p) => Floats(_world, p.X, p.Y, _draught);
         }
 
         /// <summary>
@@ -498,6 +530,9 @@ namespace Fdp.Toolkit.Motion
         /// <summary>⭐ <c>CE-5087</c> — the routes a <c>FollowRoute</c> names (the host's, as <see cref="AirMotionSystem.RouteSource"/>); null = boats take point moves only.</summary>
         public IRouteSource? RouteSource { get; init; }
 
+        /// <summary>⭐ <c>CE-5088</c> (OS-R8) — the tick's vessel boxes (<c>GroundKinematicsModule.Vessels</c>, the one owner); null = no detour.</summary>
+        public VesselBoxes? Vessels { get; init; }
+
         // ⭐ CE-13129 — the planner's scratch (one per system: the naval phase is serial); allocations happen per ORDER, never per frame
         [Fdp.Core.WorldDerived("navmesh path scratch; refilled per order")]
         private readonly NavWaypoint[] _buf = new NavWaypoint[256];
@@ -609,7 +644,7 @@ namespace Fdp.Toolkit.Motion
                 if (world != null && intent.Mode is not (NavigationMode.None or NavigationMode.Manual))
                     EnsurePlan(repo, e, in intent, world, navmesh);   // ⭐ CE-13129; ⭐ CE-5092 — with no navmesh too: the open-water route needs none
                 var frame = new MotionFrame(repo, e, ref repo.GetComponentRW<SimTransform>(e), ref repo.GetComponentRW<SimVelocity>(e))
-                    { Terrain = terrain, Water = world, Sea = sea, Time = t };
+                    { Terrain = terrain, Water = world, Sea = sea, Time = t, Vessels = Vessels };
                 if (convoy)
                 {
                     // ⭐ CE-13124 — a FOLLOWER of a column with no move of its own: the road convoy's follow drives it (its FormationTarget)
@@ -667,9 +702,9 @@ namespace Fdp.Toolkit.Motion
             }
             var at = repo.GetComponentRO<SimTransform>(e).Position.AsVector3;
             var frame = new MotionFrame(repo, e, ref repo.GetComponentRW<SimTransform>(e), ref repo.GetComponentRW<SimVelocity>(e));
-            NavalMotionModel.Read(frame, out var p, out _, out _);
+            NavalMotionModel.Read(frame, out var p, out _, out float beam);
             // ⭐ CE-5115 (OS-R4) — sailed as drawn, but never silently aground: said once per order and route version
-            if (NavalRouteCheck.TryFindShallow(world, at, wps, loop, p.DraughtM, out var shallow))
+            if (NavalRouteCheck.TryFindShallow(world, at, wps, loop, p.DraughtM, beam, p.TurnRateDeg, out var shallow))
                 Fdp.Core.Logging.FdpLog<NavalMotionModel>.Warn(FormattableString.Invariant($"[Naval] entity {e.Index}: {NavalRouteCheck.Text(shallow, p.DraughtM)}"));
             float omega = MathF.Max(1f, p.TurnRateDeg) * MathF.PI / 180f;
             float radius = Math.Clamp(1.2f * NavalMotionModel.FullRudderMps / omega, 4f, 40f);
@@ -1030,7 +1065,7 @@ namespace Fdp.Toolkit.Motion
     [Fdp.Core.NotState("a system/module, classified on its own")]
     public sealed class NavalMotionModule
     {
-        public NavalMotionModule(IRouteSource? routes = null) => PostSimulationSystems = new IEcsModuleSystem[] { new NavalMotionSystem { RouteSource = routes } };
+        public NavalMotionModule(IRouteSource? routes, VesselBoxes? vessels) => PostSimulationSystems = new IEcsModuleSystem[] { new NavalMotionSystem { RouteSource = routes, Vessels = vessels } };
 
         /// <summary>Systems that run in the PostSimulation phase, in order.</summary>
         public IReadOnlyList<IEcsModuleSystem> PostSimulationSystems { get; }

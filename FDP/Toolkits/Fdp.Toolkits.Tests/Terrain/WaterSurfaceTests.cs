@@ -205,6 +205,23 @@ namespace Fdp.Toolkits.Tests.Terrain
 
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-5119</c> — the ground of a region of a 40 km SEA costs what the region needs, not what the sea covers: the water triangles are binned on a
+        /// bin's first ask. ⛔ Filed up front every 32 m bin of the sea got a list (~1.5 M lists, > 100 MB). 🔴 Red-proof: the bins filled eagerly ⇒ over budget.
+        /// </summary>
+        [Fact]
+        public void CE5119_ARegionOfAHugeSea_AllocatesForTheRegion_NotTheSea()
+        {
+            var surfaces = TerrainWorldParser.Parse("""{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":0},"geometry":{"type":"Polygon","coordinates":[[[-20000,-20000],[20000,-20000],[20000,19900],[-20000,19900],[-20000,-20000]]]}}]}""", "sea").Surfaces;
+            var world = new TerrainWorld { Name = "huge-sea", BoundsMin = new Vector2(-20000f), BoundsMax = new Vector2(20000f), Surfaces = surfaces };
+            var v = new System.Collections.Generic.List<System.Numerics.Vector3>(); var t = new System.Collections.Generic.List<int>();
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            TerrainWorldMesh.BuildRegion(world, new Vector2(-200f, 19800f), new Vector2(200f, 20000f), v, t);
+            long spent = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.NotEmpty(t);
+            Assert.True(spent < 90_000_000, $"{spent / 1_000_000} MB for a 400 x 200 m region");
+        }
+
         [Fact]
         public void CE13093_ASeaStateWithNoPeriod_GetsOneThatSuitsItsHeight()
         {

@@ -540,7 +540,9 @@ Rails `PathfindingSolverSystemTests.CE3848_*` (2, red-proved ×5).
 | ⭐ outer Ford links (CE-3853, R-3134) | a Ford link's area = `WaterCrossing.AreaOf(RoadWater.DeepestAlong(path))`; `PassFilter` opens a Ford poly only by `OpensRoadFordArea` (VW-13: band, no order); the composed filter of a banded vehicle adds `WithFords`. The outer gate equals the fine road ford at every depth (rail) |
 | ⭐ a PERSON at an outer Ford link (CE-3861; zones' D3 handoff) | the Ford link opens to a person's filter whose move MAY SWIM, at every depth band — the fine mesh's own answer at that place (Swimmers R3: no water without `MaySwim`, shallow included); `DoorAwareQueryFilter.OpenLinkFlags` + the Ford gate in `PassFilter`; a vehicle with no water band stays refused. Rail `CrossingLinksTests.CE3861_*` (outer = fine at 0.6 m and 1.6 m) |
 | ⭐ the water mark of a ford road (CE-3864, found by `sp-outer-ford`) | `WaterLegs` marks a leg that runs ON the ground (both ends on it, no deck) into a water polygon whatever its height: an imported ford road is kept above the level (land-mini: 60.4 … 61.6 m over a level of 60), and its entering leg was unmarked ⇒ the walker refused the step onto it (a HMMWV and an ordered man stuck at the polygon's edge) |
-| coast's brook at 1 : 5 (terrain CE-5108, `d5eb38378d`; coast re-imported) | `vf-tank-brook-car-round`: tank over in 8.5 s, pickup 11 s (F1–F4, R1, R2 pass). ⚠ the motorcycle stops in the brook (F5 red, CE-3867) |
+| coast's brook at 1 : 5 (terrain CE-5108, `d5eb38378d`; coast re-imported) | `vf-tank-brook-car-round`: tank over in 8.5 s, pickup 11 s (F1–F4, R1, R2 pass). the motorcycle stood in the brook (CE-3867, fixed below) |
+| ⭐ a shallow forder keeps its path in water (CE-3867) | fording ≤ 0.5 m, on a leg marked Water: the path's own step at 1 m/s (ahead, else back along it); any refused water step tries it too. The solver does not round a band-1 mover's corners on a path through water (`PathfindingSolverSystem`). ⛔ Before, the corner cut left a cell-wide corridor and the step rule held the vehicle in the water for good |
+| ⭐ A-3, at sea (CE-3870) | `PathfindingSolverSystem.GoesToSea`: a floater (band `Floats`) out of the band takes S-5's legs, water legs on `NavalClasses.AmphibianDraughtM` / `ClearanceM`; `CarKinematicsSystem`'s afloat step calls `OpenWaterSteer` (pad 1.5 m, corner set out 2 m) — which also covers the finding of §12 (an amphibian planned under a moored hull is steered round it) |
 
 ### 13e. CE-3850 as built — a truck's turn onto a bridge (`2026-12-24`)
 
@@ -571,4 +573,15 @@ Rails `VehicleFordingStepTests.CE3857_*` (z −1.1 ± 0.05 on a 2.5 m reach, ≤
 ✅ **`am-river-swim` passes (CE-3858)** — ⛔ SUPERSEDED "red": two causes — the type had no brain (no Gen.Behavior; the ingress now REFUSES an order to a brainless body,
 loudly), and an amphibian put in on the bed read its first rise to the float line as a wall (an afloat step is now exempt from the rise test). ⏳ ⛔ Not yet: the hull's pitch and roll afloat (the ground pose
 still reads the bed under its corners); an idle amphibian is not placed afloat until it moves.
+
+### 13h. A-4 as built (`CE-3874`, `2026-12-25`) — ship to beach
+
+| item | as built | ⛔ design said |
+|---|---|---|
+| the ship | ⭐ two landing craft (LCM), one AAV7 each in its well — one AAV7 fits the 12.1 × 4.6 m well; no larger well-deck ship exists. ≈ 430 m off coast's beach (the map's sea ends ≈ 650 m out) | *"two AAV7s off a ship's ramp 1 km out"* |
+| the ramp | lowered by a seated man's dismount (the one thing that lowers it); he swims ashore or stays in the water; order the amphibians while it is down | — |
+| the plan | `PathfindingSolverSystem.TryDeckExit`: an amphibian on a frame's floor over the water goes out straight past the BOW (frame max x + 5 m), then S-5's legs. ⚠ bow only, and the ramp's state is not asked (the solver's snapshot carries none) — a raised ramp holds the hull at the step | — |
+| the step | afloat only where the surface under the hull lies below its float position (on a deck or ramp it drives the deck); the hull's barrier trace stays level out over water (it dived from the ramp's lip to the bed and crossed the lip) | — |
+
+Rails `FrameReaderTests.CE3874_*`, `PathfindingSolverSystemTests.CE3874_*` (red-proved). Scenario `am-ship-to-beach`.
 

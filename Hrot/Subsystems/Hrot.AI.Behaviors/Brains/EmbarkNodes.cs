@@ -31,6 +31,8 @@ namespace Hrot.AI.Behaviors.Brains
         public Fdp.Toolkit.Behavior.Components.SeatRole Role;
         /// <summary>⭐ WS-6 — runtime: how many walks to the boarding point this node issued; never authored. Appended.</summary>
         [JsonIgnore] public byte Walks;
+        /// <summary>⭐ CE-3866 — runtime: the gap to the boarding point when the last walk was issued (a swimmer closing it keeps walking); never authored. Appended.</summary>
+        [JsonIgnore] public float Gap;
     }
 
     /// <summary>The params of <see cref="EmbarkNodes.Disembark"/>: the vehicle is the one the unit is aboard; HOW he leaves is authored
@@ -120,12 +122,31 @@ namespace Hrot.AI.Behaviors.Brains
             if (p.Role == SeatRole.Passenger && DeckNodes.Applies(world, vehicle, out int rampSlot, out var deckRamp))
                 return DeckNodes.Stand(ref p, self, world, vehicle, rampSlot, deckRamp);
 
+            // ⭐⭐ CE-3875 (CE-5114; DESIGN_Swimmers_On_The_Navmesh §8.5 ⑫) — a vessel IN THE WATER that has no seat for him (and no deck, above) cannot take him: the
+            //   embark is REFUSED at the order, before a step, and he holds where he stands. ⛔ Never a swim to a hull he cannot board (📌 os-carrier-loads: a marine on
+            //   the quay swam to the abeam point of a seatless carrier, the boarding failed, and he was left in the sea). Decided once, before the first walk.
+            if (p.Walking == 0 && p.Walks == 0 && Embarkation.BoardingWaterMask(world, vehicle) != 0u && Embarkation.FreeSeat(world, vehicle, p.Role) < 0)
+            {
+                Fdp.Core.Logging.FdpLog<EmbarkNodesLog>.Warn($"Embark: {vehicle} is in the water and has no seat for him - refused, he holds. (entity {self.Index})");
+                return NodeStatus.Failure;
+            }
+
             float range = Embarkation.BoardingRange(world, vehicle);
             var at = world.GetComponentRO<SimTransform>(self).Position;
             var centre = world.GetComponentRO<SimTransform>(vehicle).Position;
             if (Vector3.Distance(at, centre) > range)
             {
                 var point = Embarkation.BoardingPoint(world, vehicle);
+                // ⭐⭐ CE-3866 (DESIGN_Swimmers_On_The_Navmesh §8.2 ⑦) — a swimmer meets a moving vessel at the intercept; a faster one is not chased
+                if (!Embarkation.TryInterceptAim(world, self, vehicle, point, out point))
+                {
+                    Fdp.Core.Logging.FdpLog<EmbarkNodesLog>.Warn($"Embark: {vehicle} is faster than a swimmer - not chased. (entity {self.Index})");
+                    EndWalk(ref p, self, world);
+                    p.Walks = 0;
+                    return NodeStatus.Failure;
+                }
+                float gap = Vector3.Distance(at, point);
+                if (p.Walks > 0 && gap < p.Gap - 1f) p.Walks = 0;   // closing on it: not a walk that failed
                 if (p.Walking != 0 && Vector3.Distance(point, p.WalkTo) <= RewalkMetres)
                 {
                     var walk = LocomotionMoveTo.Status(world, self);
@@ -142,6 +163,7 @@ namespace Hrot.AI.Behaviors.Brains
                 }
                 p.Walking = 1;
                 p.WalkTo = point;
+                p.Gap = gap;
                 p.Walks++;
                 return NodeStatus.Running;
             }
