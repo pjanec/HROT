@@ -69,6 +69,19 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 
 ⭐ **CE-18019 / CE-18029 is FIXED and verified in a real walk** — the raw-input arm sent a `DragUpdate` on ANY pointer move (no button, no capture test), so moving the pointer across the Waypoint Editor dragged the waypoint under it. Now requires a held button.
 
+### ✅ TKB types re-verified against the models *(`2026-12-25`, after the `HMMWV (cabin)` scare)*
+
+⭐ I only started checking TYPES tonight, so I went back over every walked scenario and compared the platforms it holds with the ones its
+models pin. ⭐⭐ **No silent corruption:** every type I placed is the right one.
+
+| answer key | verdict |
+|---|---|
+| `tut-11-from-the-sea` · `tut-16-fighting-aboard` · `tut-26-water-crossing` · `tut-m2-kill-chain` | ✅ **every platform the model pins is present** |
+| `tut-10-air-assault` | ⚠ missing **204** (Paratrooper) — ⭐ *expected*: the walk did the assault half's cast; the drop half proved the `Hold: Drop` gesture, not the stick |
+| `tut-10b-heavy-drop-raid` | ⚠ missing **111** (HMMWV) and **204** — ⭐ *expected*: take 10b.7 (the manifest and the stick) is marked ⏸ |
+
+⇒ ⭐ the gaps line up exactly with the takes already marked unfinished, and nothing placed is the wrong variant.
+
 ## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
 
 | when | what it found | what I did |
