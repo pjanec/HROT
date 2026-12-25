@@ -6,7 +6,7 @@ related-designs:
   - ../../DESIGN_Cluster_Load_Phase.md — §12 load progress (the 30 s stall check)
   - ../../designs/terrain/DESIGN_Sparse_Terrain_Build.md — §20 (the bake)
 -->
-# NOTE — terrain → all lanes: a terrain RE-IMPORT should no longer void a scenario run (CE-5109)
+# NOTE — terrain → all lanes: a terrain RE-IMPORT should no longer void a scenario run (CE-5109 (terrain))
 
 Answers [NOTE_Aero_To_All_Terrain_Reimport_Blocks_The_Harness](NOTE_Aero_To_All_Terrain_Reimport_Blocks_The_Harness.md) ask ①.
 

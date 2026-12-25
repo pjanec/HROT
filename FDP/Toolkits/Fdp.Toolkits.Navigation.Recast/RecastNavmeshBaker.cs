@@ -361,7 +361,7 @@ public sealed class RecastNavmeshBaker
             for (int ti = 0, k = 0; ti < mark.Length; ti++) if (mark[ti]) visit[k++] = ti;   // row-major: the same order as the whole window's
         }
         int tileCount = visit?.Length ?? tilesX * tilesZ, tilesDone = 0;
-        // ⭐ CE-5109 (aero's NOTE_Aero_To_All_Terrain_Reimport_Blocks_The_Harness) — at most one worker per core: the tiles are CPU-bound, so more workers bake no faster,
+        // ⭐ CE-5109 (terrain) (aero's NOTE_Aero_To_All_Terrain_Reimport_Blocks_The_Harness) — at most one worker per core: the tiles are CPU-bound, so more workers bake no faster,
         //   and an unbounded Parallel.For floods the thread pool — 📐 a first-use airfield import (55 778 tiles) left OTHER pool work unrun for up to 63 s (the load's
         //   own detail moved every ≤ 3 s), so whatever relays a load's progress through the pool fell silent past the harness's 30 s and the run was void
         var parallel = new ParallelOptions { CancellationToken = Cancel, MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount) };
