@@ -1,4 +1,5 @@
 using System;
+using Fdp.Toolkit.Behavior.Components;
 using Fdp.Core;
 using Fdp.ModuleHost.Abstractions;
 using Xunit;
@@ -23,12 +24,13 @@ namespace Fdp.Tests
     /// </summary>
     public class PreviewRewindManagedComponentTests
     {
-        [DataPolicy(DataPolicy.Transient)]
-        [ComponentId(302)]
-        public sealed class RewindIntent
-        {
-            public string Label = string.Empty;
-        }
+        // ⭐⭐ CE-16024 — PRODUCTION ReplicatedBrainIntent, not a fixture. 302 is
+        //   GlobalComponentIds.BrainInterrupts, a LIVE component.
+        //   ⚠ The POLICY is this test's subject — it calls SyncFrom(includeTransient: true), which
+        //   only means anything for a Transient component — so the replacement had to be a MANAGED
+        //   TRANSIENT one, not merely any managed type. ReplicatedBrainIntent is exactly that
+        //   ("a network replica, never saved or recorded") and its UnitIntent carries the string
+        //   this test round-trips through the rewind.
 
         /// <summary>
         /// The exact shape of HN-001: capture, consume the intent through the command buffer, rewind.
@@ -37,10 +39,10 @@ namespace Fdp.Tests
         public void Rewind_restores_the_payload_of_a_component_removed_through_the_command_buffer()
         {
             using var live = new EntityRepository();
-            live.RegisterManagedComponent<RewindIntent>();
+            live.RegisterManagedComponent<ReplicatedBrainIntent>();
 
             var e = live.CreateEntity();
-            live.SetManagedComponent(e, new RewindIntent { Label = "targets" });
+            live.SetManagedComponent(e, new ReplicatedBrainIntent { Intent = new UnitIntent { Sop = new IntentSlot { Name = "targets" } } });
             live.Tick();
 
             // ── preview enter: snapshot the live world ──
@@ -50,17 +52,17 @@ namespace Fdp.Tests
             // ── inside the preview: a system consumes the intent via the command buffer ──
             using (var cmd = new EntityCommandBuffer())
             {
-                cmd.RemoveManagedComponent<RewindIntent>(e);
+                cmd.RemoveManagedComponent<ReplicatedBrainIntent>(e);
                 cmd.Playback(live);
             }
-            Assert.False(live.HasManagedComponent<RewindIntent>(e));
+            Assert.False(live.HasManagedComponent<ReplicatedBrainIntent>(e));
 
             // ── preview exit: rewind the live world from the snapshot ──
             live.SyncFrom(snap, includeTransient: true);
 
-            Assert.True(live.HasManagedComponent<RewindIntent>(e));
+            Assert.True(live.HasManagedComponent<ReplicatedBrainIntent>(e));
             var view = (ISimulationView)live;
-            Assert.Equal("targets", view.GetManagedComponentRO<RewindIntent>(e).Label);
+            Assert.Equal("targets", view.GetManagedComponentRO<ReplicatedBrainIntent>(e).Intent.Sop!.Name);
         }
 
         /// <summary>
@@ -71,10 +73,10 @@ namespace Fdp.Tests
         [Fact]
         public void ClearRaw_marks_the_chunk_dirty_so_a_later_sync_cannot_skip_it()
         {
-            using var source = new ManagedComponentTable<RewindIntent>();
-            using var dest = new ManagedComponentTable<RewindIntent>();
+            using var source = new ManagedComponentTable<ReplicatedBrainIntent>();
+            using var dest = new ManagedComponentTable<ReplicatedBrainIntent>();
 
-            source.Set(0, new RewindIntent { Label = "kept" }, 7);
+            source.Set(0, new ReplicatedBrainIntent { Intent = new UnitIntent { Sop = new IntentSlot { Name = "kept" } } }, 7);
             dest.SyncDirtyChunks(source);
             Assert.Equal(7u, dest.GetChunkVersion(0));
 
@@ -96,22 +98,22 @@ namespace Fdp.Tests
         public void A_snapshot_taken_after_the_removal_still_sees_the_component_gone()
         {
             using var live = new EntityRepository();
-            live.RegisterManagedComponent<RewindIntent>();
+            live.RegisterManagedComponent<ReplicatedBrainIntent>();
 
             var e = live.CreateEntity();
-            live.SetManagedComponent(e, new RewindIntent { Label = "targets" });
+            live.SetManagedComponent(e, new ReplicatedBrainIntent { Intent = new UnitIntent { Sop = new IntentSlot { Name = "targets" } } });
             live.Tick();
 
             using (var cmd = new EntityCommandBuffer())
             {
-                cmd.RemoveManagedComponent<RewindIntent>(e);
+                cmd.RemoveManagedComponent<ReplicatedBrainIntent>(e);
                 cmd.Playback(live);
             }
 
             using var snap = new EntityRepository();
             snap.SyncFrom(live, includeTransient: true);
 
-            Assert.False(snap.HasManagedComponent<RewindIntent>(e));
+            Assert.False(snap.HasManagedComponent<ReplicatedBrainIntent>(e));
         }
     }
 }
