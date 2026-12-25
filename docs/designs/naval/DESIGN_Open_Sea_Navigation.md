@@ -193,6 +193,10 @@ OS-R9); ③ **sparse spatial grids** (the `FrameEntityGrid` pattern) or a dense 
 | a ship with a stern ramp berths STERN-FIRST | OS-R5a below (CE-5132) |
 | ⚠ not built: "the side alongside faces the nearer quay" | the berth is placed by the author; the leg's heading is the only constraint |
 
+**CE-5112 (`2026-12-25`):** Cinderella (159) now has a stern ramp and a garage that reach a 2 m quay (Vehicles_With_Decks §5m). ⛔ The `os-carrier-*`
+scenarios are NOT re-pointed onto her: she must lie STERN-TO, and a Moor's heading is the leg into it, sailed FORWARD (`NavalMotion.Berth`) — the other way round
+is land. Lacking: a berth leg sailed astern (the same steering with the axis reversed and the throttle negative; `BackOut` becomes going ahead).
+
 **Terrain:** `sparse-sea-mini` — its harbour basin is 400 × 350 m, 15 m deep, with a 2 m quay. `coast`'s quay has 4.5 m at its foot: the carrier cannot float there.
 The 342 m carrier cannot manoeuvre side-on in a 400 m basin, so the scenarios berth it BOW-TO the quay (Moor at (10000, 18070), approach (10000, 17750)).
 Backing out to a turn needs an approach point in deep water: `os-carrier-backs-out` uses (10000, 17400); from 17750 the turn there grounds on the shelving shore.

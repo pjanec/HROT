@@ -523,6 +523,15 @@ carried (it lies in the world; the cloud leaves it with the vessel). A fire volu
 | drive-off | the same machinery as the LCM (CE-3753), no new code | `nv-ferry-jeep-drives-off` ✅ |
 | not built | the closed ramp's rake (CE-5122) · ~~driving ON~~ ⇒ **built, §5n (CE-5123)** · the side walkways at z +4.55 | — |
 
+**Cinderella's stern ramp and garage — CE-5112 (zones `2026-12-25`, the note's §②, HrotUnreal `c5bbc5e`):**
+
+| item | built | rail |
+|---|---|---|
+| the garage | `assets/buildings/cinderella-garage.building.json` — floor z +2.13, x −90.70 … +40, ±13, 8.86 m high; side walls and forward bulkhead (hull, merged); stern open; 10 passenger seats aft (x −80 … −72, y ±6.9) | `FrameReaderTests.CE11133_…` |
+| the ramp | hinge (−90.70, 0, 2.13), 9.12 × 19.3, `FacingDegrees` 180, **`DownDegrees` 91** (from vertical: 0.8° below level) ⇒ the lip at (−99.82, 0, +1.97), on the 2 m quay. The IG's 95° would put it under that quay; the door cuts the stern lip past 97.7° | `NedTkbBuilderCombatTests.CE5112_…` |
+| on foot | a man walks from the quay up onto the garage floor, and off it down to the quay | `FrameReaderTests.CE5112_AManWalksThroughCinderellasSternRamp` (red-proved) |
+| not built | ⛔ **no scenario yet**: a ship deeper than 4 m opens its ramp only MOORED, and a stern-to berth needs an ASTERN leg into a Moor the naval code does not have (the user's call). Closed it is drawn vertical (CE-5122); vehicles driving on: CE-5123 | — |
+
 ### ⛔ HISTORY — the first slice plan (superseded by the items above)
 
 | slice | was |

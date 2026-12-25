@@ -22,6 +22,8 @@
     }
   ],
   "expect": [
+    {"name": "(P1) its plan is whole, to the east bank, no long way round", "on": "route", "who": "Blue Tank", "after": 3, "before": 60, "planned": true, "length": ["<=", 2250], "ends": [3200, 4000], "within": 12},
+    {"name": "(P2) its plan crosses by the bridge (2500, 4000)", "on": "route", "who": "Blue Tank", "after": 3, "before": 60, "passes": [2500, 4000], "within": 30},
     {
       "name": "(F1) the tank reaches the east bank (3200, 4000) within 15 m",
       "on": "near",

@@ -1119,7 +1119,7 @@ namespace Hrot.Map.Common.Tests
         }
 
         /// <summary>
-        /// ⭐⭐ <c>CE-5121</c> — the LCT's car deck and bow ramp, and nothing of the kind on Cinderella: the ramp at the note's hinge, its lip at (33.0, 0, −1.7) when down
+        /// ⭐⭐ <c>CE-5121</c> — the LCT's car deck and bow ramp (Cinderella's: <see cref="CE5112_CinderellasGarageAndSternRamp"/>): the ramp at the note's hinge, its lip at (33.0, 0, −1.7) when down
         /// (105° from vertical = the note's 15° below level). 🔴 Red-proof: the ramp or the deck descriptor not added ⇒ red.
         /// </summary>
         [Fact]
@@ -1133,9 +1133,25 @@ namespace Hrot.Map.Common.Tests
             float a = ramp.DownDegrees * MathF.PI / 180f;
             Assert.Equal(33.0f, ramp.HingeX + ramp.LengthM * MathF.Sin(a), 1);
             Assert.Equal(-1.68f, ramp.HingeZ + ramp.LengthM * MathF.Cos(a), 1);
-            var cruise = db.GetByType(TkbEntityTypes.Ship_CruiseFerry)!;
-            Assert.Null(cruise.GetDescriptor<Fdp.Toolkit.Terrain.DeckLayoutDto>());
-            Assert.Empty(Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(cruise));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5112</c> — Cinderella's garage and STERN ramp: the note's hinge and size, facing aft, the lip on a 2 m quay (91° from vertical), and passenger
+        /// seats on the garage floor. 🔴 Red-proof: the ramp's <c>FacingDegrees</c> left 0 ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE5112_CinderellasGarageAndSternRamp()
+        {
+            var cruise = BuildDatabase().GetByType(TkbEntityTypes.Ship_CruiseFerry)!;
+            Assert.Equal("cinderella-garage", cruise.GetDescriptor<Fdp.Toolkit.Terrain.DeckLayoutDto>()!.Template);
+            var ramp = Assert.Single(Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(cruise));
+            Assert.Equal((OpeningKind.Ramp, 180f, -90.70f, 0f, 2.13f, 9.12f, 19.3f), (ramp.Kind, ramp.FacingDegrees, ramp.HingeX, ramp.HingeY, ramp.HingeZ, ramp.LengthM, ramp.WidthM));
+            float a = ramp.DownDegrees * MathF.PI / 180f;
+            Assert.InRange(ramp.HingeZ + ramp.LengthM * MathF.Cos(a), 1.9f, 2.05f);            // the lip on the quay
+            Assert.True(ramp.DownDegrees <= 97.7f);                                            // past it the door cuts the stern lip
+            var passengers = cruise.GetDescriptor<CarrierDefDto>()!.Seats.Where(s => s.Role == Fdp.Toolkit.Behavior.Components.SeatRole.Passenger).ToList();
+            Assert.Equal(10, passengers.Count);
+            Assert.All(passengers, s => Assert.Equal(2.13f, s.Z));
         }
 
         /// <summary>⭐ <c>CE-5121</c> — the cutter's twin gun turret aft: the note's ring, ±150° about astern (never forward), at rest facing aft, −5 … +60°.</summary>

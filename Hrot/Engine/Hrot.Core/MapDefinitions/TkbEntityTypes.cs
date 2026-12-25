@@ -92,7 +92,7 @@ namespace Hrot.Map.Common
         /// ears, no weapon. ⛔ A permanent wire value (157 measured free on every origin branch, 2026-12-25).</summary>
         public const long Post_CoastalLookout = 157;
         /// <summary>⭐ <c>CE-5121</c> (NOTE_UnrealIg_To_Backend_Ferries_And_Cutter) — unreal-ig's three ship kits (158 … 160; permanent wire values, measured free on
-        /// every origin branch 2026-12-25): the LCT car ferry (an open car deck and a bow ramp), the cruise ferry Cinderella (drawn only) and a cutter with a twin gun turret.</summary>
+        /// every origin branch 2026-12-25): the LCT car ferry (an open car deck and a bow ramp), the cruise ferry Cinderella (a garage and a stern ramp, CE-5112) and a cutter with a twin gun turret.</summary>
         public const long Ship_CarFerryLct = 158;
         public const long Ship_CruiseFerry = 159;
         public const long Ship_Cutter = 160;

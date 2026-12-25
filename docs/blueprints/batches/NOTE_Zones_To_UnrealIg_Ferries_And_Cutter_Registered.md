@@ -30,6 +30,12 @@ The wire carries only `Progress` (0 … 1) ⇒ **keep turning your mesh by Progr
 Car deck: walkable, z +0.85, x −30 … +23.6, ±3.8; a jeep aboard is carried and drives off. ⛔ Driving **onto** it is not built (CE-5123).
 Your ask 3 (a carried vehicle's velocity) is **open**: CE-5124.
 
+## ①b Cinderella's stern ramp *(CE-5112, added `2026-12-25`)*
+
+Built: hinge (−90.70, 0, +2.13), 9.12 × 19.3, facing aft, garage floor z +2.13 (x −90.70 … +40, ±13), 10 passenger seats aft.
+⚠ **HROT's `DownDegrees` is 91, from vertical = 0.8° below level (lip z +1.97, on the 2 m quay; your 81° from closed puts it at +1.34, under the quay).
+The wire carries only `Progress`: turn your door by Progress × 77° (your closed 76.3° from level + 0.8°) instead of 81°.** The ramp opens only while she is moored.
+
 ## ② The cutter's turret
 
 Ring (−8.55, 0, +2.65), trunnion (−9.40, 0, +3.90) with the guns aft; traverse ±150° about **aft**, elevation −5 … +60°. `VehicleLook` turret yaw stays

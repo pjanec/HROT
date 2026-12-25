@@ -201,6 +201,65 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - bytes);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-5130</c> follow-up — the LARGE-SEA concept, built in memory (no import, no files; ≤ 5 s with its bake): a 10 km sea on 50 m outer posts, a
+        /// 300 m harbour inset on the coast and one island. A boat's plan leaves the basin by a water portal, crosses the open sea round the island and ends at
+        /// its goal. The production planner (an order, one naval step). 🔴 Red-proof: the open-water grid calling every cell wet ⇒ the plan crosses the island.
+        /// </summary>
+        [Fact]
+        public void CE5130_Concept_ALargeSea_ABoatLeavesTheHarbour_RoundsTheIsland_ToItsGoal()
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var island = new Vector2(0f, -3000f);
+            const float islandR = 500f;
+            float Ground(float x, float y) => Vector2.Distance(new Vector2(x, y), island) <= islandR ? 30f : y < 0f ? -10f : 5f;
+            TerrainHeightGrid Grid(float x0, float cell, int posts)
+            {
+                var z = new float[posts * posts];
+                for (int r = 0; r < posts; r++) for (int c = 0; c < posts; c++) z[r * posts + c] = Ground(x0 + c * cell, x0 + r * cell);
+                return new TerrainHeightGrid(new Vector2(x0), cell, posts, posts, z);
+            }
+            var surfaces = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"water\":\"sea\",\"level\":0},"
+              + "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[-150,-150],[150,-150],[150,0],[-150,0],[-150,-150]]]}}]}", "harbour").Surfaces;
+            var world = new TerrainWorld
+            {
+                Name = "concept-sea", BoundsMin = new Vector2(-5000f, -8000f), BoundsMax = new Vector2(5000f, 2000f), Surfaces = surfaces,
+                Insets = new[] { new TerrainInset { Name = "harbour", Min = new Vector2(-150f), Max = new Vector2(150f), Height = Grid(-170f, 2f, 171) } },
+            };
+            var outer = new OuterGround(new TerrainHeightGrid(new Vector2(-5000f, -8000f), 50f, 201, 201,
+                Enumerable.Range(0, 201 * 201).Select(i => Ground(-5000f + i % 201 * 50f, -8000f + i / 201 * 50f)).ToArray()));
+            outer.AttachSea(0f);
+            world.AttachOuter(outer);
+            var mesh = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { TileCache = null, Layers = NavLayerMask.Naval }.Build(world);
+            _w.SetSingletonManaged(world);
+            _w.SetSingletonManaged<INavmeshProvider>(mesh);
+
+            var from = new Vector3(0f, -60f, 0f);
+            var goal = new Vector3(0f, -4600f, 0f);   // behind the island
+            var boat = Boat(from);
+            Order(boat, goal);
+            Tick();
+            var path = ((ISimulationView)_w).GetManagedComponentRO<AirPath>(boat);
+            clock.Stop();
+
+            Assert.True(path.Points.Length > 2, "a plan");
+            var last = path.Points[^1];
+            Assert.True(Vector2.Distance(new Vector2(last.X, last.Y), new Vector2(goal.X, goal.Y)) < 5f, $"… to its goal, not {last}");
+            float nearIsland = float.MaxValue, nearPortal = float.MaxValue;
+            var portals = NavalPortals.Of(world, mesh, (uint)NavLayerMask.Naval, 0.8f, 1.5f).OnLayer;
+            for (int i = 0; i < path.Points.Length; i++)
+            {
+                var p = new Vector2(path.Points[i].X, path.Points[i].Y);
+                nearIsland = MathF.Min(nearIsland, Vector2.Distance(p, island));
+                foreach (var q in portals) nearPortal = MathF.Min(nearPortal, Vector2.Distance(p, new Vector2(q.X, q.Y)));
+                if (i > 0) Assert.True(Vector3.Distance(path.Points[i - 1], path.Points[i]) < 100f, "one unbroken path");
+            }
+            Assert.True(nearPortal < 6f, $"out of the harbour by a water portal ({nearPortal:0.0} m off the nearest)");
+            Assert.True(nearIsland > islandR, $"round the island, not over it ({nearIsland:0} m from its centre)");
+            Assert.True(path.Length < 1.5f * Vector3.Distance(from, goal), $"no long way round: {path.Length:0} m");
+            Assert.True(clock.Elapsed.TotalSeconds < 5.0, $"the concept fixture takes {clock.Elapsed.TotalSeconds:0.0} s (budget 5 s)");
+        }
+
         /// <summary>Counts the queries on a navmesh provider, forwarding each.</summary>
         private sealed class CountingNavmesh : INavmeshProvider
         {
