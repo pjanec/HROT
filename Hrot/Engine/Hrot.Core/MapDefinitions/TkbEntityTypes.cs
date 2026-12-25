@@ -58,7 +58,7 @@ namespace Hrot.Map.Common
         /// value (117 measured free on every lane 2026-11-19).</summary>
         public const long Tank_FlameM67 = 117;
         /// <summary>⭐ <c>CE-4693</c> (BL-S3; docs/designs/engineering/DESIGN_Bridge_Laying.md §12) — the ASSAULT BRIDGE LAYER: an M1-chassis bridge launcher (the M104 Wolverine's
-        /// figures) carrying one assault span (8825). DIS 1.1.*.9.3 (beside the dozer 9.1 and the mine clearer 9.2), class <c>"AssaultBridgeLayer"</c>.
+        /// figures) carrying one assault span (8825). DIS 1.1.*.3.4 (SISO AVLB, R-1067; was HROT 1.1.*.9.3), class <c>"AssaultBridgeLayer"</c>.
         /// ⛔ A permanent wire value (118 measured free on every lane 2026-11-25).</summary>
         public const long Engineer_AssaultBridgeLayer = 118;
         /// <summary>⭐ <c>CE-4693</c> (BL-S4) — the FLOATING-BRIDGE ENGINEER: a wheeled bridge transporter laying a floating span (8826) as long as its river.
@@ -441,6 +441,8 @@ namespace Hrot.Map.Common
         public const long Heli_MH6 = 416;
         public const long Heli_RAH66 = 417;
         public const long Plane_Cessna172 = 418;
+        /// <summary>⭐ <c>CE-19003</c> (docs/designs/air-show/DESIGN_Air_Show.md; unreal-ig's note S-1) — the MB-339 PAN, the display team's jet trainer. ⛔ A permanent wire value.</summary>
+        public const long Jet_MB339 = 419;
 
         // Composite Units
         public const long Unit_TankPlatoon = 301;
@@ -454,6 +456,8 @@ namespace Hrot.Map.Common
         /// <summary>⭐ <c>CE-7021</c> (City Battle §11 C-1a) — an INFANTRY COMPANY: a body-less commander over <see cref="Unit_InfantryPlatoon"/>
         /// commanders (and a support element), running <c>CompanyAttack</c> / <c>CompanyDefend</c>. ⛔ A permanent wire value.</summary>
         public const long Unit_InfantryCompany = 306;
+        /// <summary>⭐ <c>CE-19004</c> (docs/designs/air-show/DESIGN_Air_Show.md) — an AIRCRAFT FLIGHT: a body-less commander over aircraft. ⛔ A permanent wire value.</summary>
+        public const long Unit_AircraftFlight = 307;
 
         // Civilian & Insurgent Types
         // ⛔ CE-3220 part 2 — 501 (CivilianPedestrian) retired: a person is the civilian family (Hrot.Core.Tkb.CivilianTkbCatalog 1101–1104).

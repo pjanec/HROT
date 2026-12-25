@@ -137,7 +137,13 @@ namespace Fdp.Toolkit.Motion
         /// </summary>
         private static bool Parked(EntityRepository repo, Entity e, in Fdp.Toolkit.Terrain.FramePose frame, float agl)
         {
-            if (agl > FlightGround.GroundClearanceM) return false;   // too high off this floor: not on it, and no longer on it
+            // ⭐⭐ CE-14026 (§34) — the GEAR clearance, not the 1 m ground one: measured, a UH-60 rests 1.1-2.1 m above a carrier's deck, so the
+            //   old gate said "too high" for an aircraft that was standing on her and it was NEVER marked Aboard - it did not ride her at all.
+            //   ⭐ Safe at 5 m because Parked ALSO requires the model to have put it down, or stillness, or that it is already aboard this frame.
+            // ⭐⭐ CE-14026, CORRECTED by CE-14027 (§36) — this airframe's OWN gear height, not a constant. ⛔ The 5 m constant I shipped first had
+            //   exactly the flaw CE-14027 then refuted: a quadcopter hovering STILL 4 m over a deck would have been marked Aboard and ridden her.
+            //   ⭐ RestingHeight is 0 for a body with no gear contacts, so the drone is excluded by construction.
+            if (agl > FlightGround.GroundClearanceM + FlightGround.RestHeightOf(repo, e)) return false;
             if (repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(e)
                 && repo.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(e).Frame.Resolve(repo) == frame.Entity) return true;   // ⭐ it STAYS
             if (repo.IsComponentTypeRegistered<FlightState>() && repo.HasComponent<FlightState>(e)
@@ -201,14 +207,18 @@ namespace Fdp.Toolkit.Motion
             if (!RouteSource.TryGetRoute(repo, intent.RouteEntityId, _waypoints, out bool loop, out int version)) return;
             bool table = repo.TryGetTable(typeof(AirPath), out _);
             int resumeAt = 0;
+            // ⭐ CE-19004 — its place in a display formation: a new start time is a new flight along the same route
+            bool inSlot = cls == LocomotionClass.FixedWing && repo.IsComponentTypeRegistered<DisplaySlot>() && repo.HasComponent<DisplaySlot>(e);
+            var slot = inSlot ? repo.GetComponentRO<DisplaySlot>(e) : default;
+            inSlot = slot.StartAt > 0 || slot.BackM != 0f || slot.LeftM != 0f || slot.UpM != 0f;   // an empty one is none
             if (table && !fresh && repo.HasManagedComponent<AirPath>(e))
             {
                 var have = ((ISimulationView)repo).GetManagedComponentRO<AirPath>(e);
-                if (have.IntentId == intent.IntentId && have.RouteEntityId == intent.RouteEntityId && have.RouteVersion == version) return;
+                if (have.IntentId == intent.IntentId && have.RouteEntityId == intent.RouteEntityId && have.RouteVersion == version && (!have.IsDisplay || have.StartAt == slot.StartAt)) return;
                 // ⭐ CE-10006 (AC-9, R-10030) — the SAME route ordered again while its follower was mid-way (a transit's missile defence broke
                 //   off it, then re-issued it): it RESUMES at the first waypoint not yet passed, from where the aircraft is — ⛔ never back to
                 //   the first waypoint (the recompile below starts from the body and would fly the whole route again)
-                if (have.RouteEntityId == intent.RouteEntityId && have.RouteVersion == version
+                if (!have.IsDisplay && have.RouteEntityId == intent.RouteEntityId && have.RouteVersion == version
                     && repo.IsComponentTypeRegistered<AirFollower>() && repo.HasComponent<AirFollower>(e))
                 {
                     var was = repo.GetComponentRO<AirFollower>(e);
@@ -244,8 +254,27 @@ namespace Fdp.Toolkit.Motion
                 ? p.ClimbMps / MathF.Max(1f, p.CruiseSpeedMps > 0f ? p.CruiseSpeedMps : p.MaxSpeedMps) : 0f;
             int routeCount = _waypoints.Count;
             if (resumeAt > 0) AirRoute.ResumeAt(_waypoints, resumeAt, loop);
-            var path = _waypoints.Count == 0 ? new AirPath() : AirRoute.Compile(repo.GetComponentRO<SimTransform>(e).Position, _waypoints, loop, p.TurnRadius, p.HoverHeightM,
-                terrain == null ? null : terrain.GroundHeightAt, climbSlope);
+            // ⭐ CE-19000 — figures or smoke on it: the 3-D line; one that cannot be flown is flown as the plain route, and says why
+            AirPath? display = null;
+            if (cls == LocomotionClass.FixedWing && !lands && DisplayFigures.Wanted(_waypoints))
+            {
+                var tf = repo.GetComponentRO<SimTransform>(e);
+                var nose = System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitX, tf.Rotation);
+                // a formation flies ONE line: it begins at the first waypoint, not at each aircraft
+                display = DisplayFigures.Compile(inSlot ? null : (System.Numerics.Vector3)tf.Position, nose, _waypoints, loop, in p,
+                    terrain == null ? null : terrain.GroundHeightAt, out string why);
+                if (display == null) Fdp.Core.Logging.FdpLog<AirMotionSystem>.Warn("[AIR] route {0}: its figures are not flown - {1}", intent.RouteEntityId, why);
+            }
+            if (display != null && slot.StartAt > 0)
+            {
+                var tf = repo.GetComponentRO<SimTransform>(e);
+                var place = FixedWingModel.Place(display, 0f, in slot, out var head, out _, out _);
+                float left = (float)(slot.StartAt - DescentRules.Now(repo));
+                display = display with { StartAt = slot.StartAt, LeadIn = left > 0f
+                    ? DisplayFigures.LeadIn(tf.Position, System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitX, tf.Rotation), place, System.Numerics.Vector2.Normalize(new(head.X, head.Y)), display.Speed[0], left, slot.JoinUpM) : null };
+            }
+            var path = display ?? (_waypoints.Count == 0 ? new AirPath() : AirRoute.Compile(repo.GetComponentRO<SimTransform>(e).Position, _waypoints, loop, p.TurnRadius, p.HoverHeightM,
+                terrain == null ? null : terrain.GroundHeightAt, climbSlope));
             if (resumeAt > 0) path = AirRoute.RenumberStops(path, resumeAt, routeCount);   // a stop still names its ROUTE waypoint (holds key on it)
             repo.SetManagedComponent(e, path with { IntentId = intent.IntentId, RouteEntityId = intent.RouteEntityId, RouteVersion = version,
                                                       Lands = lands, LandingSpot = spot, LandingWaits = waits });
@@ -344,6 +373,7 @@ namespace Fdp.Toolkit.Motion
                 motion,
                 new DescentLandingSystem(),
                 new CargoRigSystem(),   // ⭐ CE-13161 — a dropped vehicle is freed by the men beside it
+                new DisplaySmokeSystem(),   // ⭐ CE-19001 — display smoke switched by a trigger, a station or the gateway
             };
             if (after != null) list.AddRange(after);
             PostSimulationSystems = list;

@@ -2,8 +2,9 @@ using System;
 using System.Collections.Generic;
 using Fdp.Core;
 using Xunit;
-using A = Fdp.Tests.RecorderDeltaLogicTests.Position;
-using B = Fdp.Tests.RecorderDeltaLogicTests.Velocity;
+using System.Numerics;
+using A = Fdp.Core.SimTransform;      // ⭐ CE-16024 — production, not a fixture
+using B = Fdp.Core.SimVelocity;
 using C = Fdp.Tests.DeterministicSimulationTests.Position;
 using D = Fdp.Tests.DeterministicSimulationTests.Velocity;
 using E = Fdp.Tests.DeterministicSimulationTests.Acceleration;
@@ -27,8 +28,8 @@ namespace Fdp.Tests
             for (int i = 0; i < 3000; i++)
             {
                 var e = w.CreateEntity();
-                if (rng.Next(2) == 0) w.AddComponent(e, new A { X = i });
-                if (rng.Next(4) == 0) w.AddComponent(e, new B { VX = i });
+                if (rng.Next(2) == 0) w.AddComponent(e, new A { Position = new WorldPoint(i, 0f, 0f) });
+                if (rng.Next(4) == 0) w.AddComponent(e, new B { Linear = new Vector3(i, 0f, 0f) });
                 if (rng.Next(10) == 0) w.AddComponent(e, new C { X = i });
                 if (rng.Next(50) == 0) w.AddComponent(e, new D { VX = i });
                 if (rng.Next(200) == 0) w.AddComponent(e, new E { AX = i });
@@ -113,7 +114,7 @@ namespace Fdp.Tests
                 for (int i = 0; i < 200; i++)
                 {
                     var e = w.CreateEntity();
-                    w.AddComponent(e, new B { VX = i });
+                    w.AddComponent(e, new B { Linear = new Vector3(i, 0f, 0f) });
                     if (rng.Next(3) == 0) w.AddComponent(e, new D { VX = i });
                 }
                 w.Tick();

@@ -473,6 +473,8 @@ are in §Concepts 8 and 9; "Keyed" names the key *concept* only. Roots scanned: 
 | `Hrot.NED.Descriptors.EntityFighterPilotState` | descriptor | yes: entity id | S | Hrot.Network.NED | A fighter's REPORT from its motion node — g, throttle, GCAS (active, count, lowest height), the LIVE threat (inbound rounds, the nearest's bearing, seeker, closure, time to impact), the last-ditch time, rounds defeated, speed (`dtFighterPilotState` 217, CE-10000, AC-2 / AC-9a): the Muscle group's; sent on a change of its rounded values |
 | `Hrot.NED.Descriptors.EntityAirArena` | descriptor | yes: entity id | S | Hrot.Network.NED | The air-combat ARENA — centre, radius, floor, ceiling, the show's shot cap, the stalemate clock and the last hit (`dtAirArena` 218, CE-10000, AC-10): its creator's Brain |
 | `Hrot.NED.Descriptors.EntityCargoRig` | descriptor | yes: entity id | S | Hrot.Network.NED | A vehicle rigged for an airdrop (CE-13161): its canopies, its touchdown speed, how far it is freed. Muscle group: written by the node that moves it |
+| `Hrot.NED.Descriptors.EntityDisplaySmoke` | descriptor | yes: entity id | S | Hrot.Network.NED | An entity's coloured display smoke (CE-19001): on or off, the colour, since when; a picture only. Muscle group: written by the node that moves it |
+| `Hrot.NED.Descriptors.EntityDisplaySlot` | descriptor | yes: entity id | S | Hrot.Network.NED | An aircraft's place in a display formation (CE-19004): metres behind along the shared line, to the left and above. Brain group |
 | `Hrot.NED.Descriptors.EntityHeatSource` | descriptor | yes: entity id | S | Hrot.Network.NED | An engine's or a body's heat DECISION and its times — `State` 1 Off · 2 Idle · 3 Running · 4 Dead · 5 Standing · 6 Moving, `Since`, `MotionSince` (s; −∞ = never) — the node that moves it → every node, sent on a change; heat is computed from it (`dtHeatSource` 240, CE-4657) |
 | `Hrot.NED.Descriptors.EntityFightingPosition` | descriptor | yes: entity id | S | Hrot.Network.NED | A man IN a fighting position (a trench bay, a foxhole), the Muscle → every node: the brain's only view of a hole (`dtFightingPosition` 270, CE-13010; row added by backend CE-3725, it was missing) |
 | `Hrot.NED.Descriptors.EntityLinkTraversal` | descriptor | yes: entity id | S | Hrot.Network.NED | A body's CROSSING of an off-mesh link (a climb over a trench's edge, a ladder) — `Active` (1 on it, 0 ended), `Kind` (2 Climb · 5 Ladder), `From` / `To`, `Start` (sim s), `Duration` — the node that moves it → every node, sent at the start and the end only; progress = (now − Start) ÷ Duration (`dtLinkTraversal` 271, CE-3725; DESIGN_Link_Traversal LT-8) |
@@ -490,7 +492,7 @@ are in §Concepts 8 and 9; "Keyed" names the key *concept* only. Roots scanned: 
 | `Hrot.NED.Descriptors.AudioTargetDetected` | message | no | L | Hrot.Network.NED | Sound contact heard by a listener |
 | `Hrot.NED.Messages.EntityHitDamage` | message | no | Q | Hrot.Network.NED | Computed damage applied to a struck entity (+ `SourceEntityId` the last thrower, `OriginalSourceEntityId` the first when a round was thrown back, CE-4155) |
 | `Hrot.NED.Messages.EntityManDowned` | message | no | Q | Hrot.Network.NED | A man taken out of the fight by a hit (the `ManDownedEvent` of the node that applies his Health → every other node; CE-3364 D5, dt 175; the `EntityHitDamage` event shape) |
-| `Hrot.NED.Messages.EntityInteractionRequest` | message | no | Q | Hrot.Network.NED | Actor asks the target's owner to apply an interaction (kinds 1–16; 15 `OpeningRequest` a crewman's head out / in, 16 `LightsRequest` a light switch — CE-4670) |
+| `Hrot.NED.Messages.EntityInteractionRequest` | message | no | Q | Hrot.Network.NED | Actor asks the target's owner to apply an interaction (kinds 1–17; 15 `OpeningRequest` a crewman's head out / in, 16 `LightsRequest` a light switch — CE-4670; 17 `DisplaySmoke` coloured display smoke on / off — CE-19001) |
 | `Hrot.NED.Messages.FireInteractionEvent` | message | no | D | Hrot.Network.NED | Shooter-to-target line for the IG (2-D) |
 | `Hrot.NED.Messages.MeleeStrike` | message | no | L | Hrot.Network.NED | A blow was struck (cosmetic) |
 | `Hrot.NED.Messages.MissileWarning` | message | no | QN | Hrot.Network.NED | A guided missile was launched at an aircraft |
@@ -782,6 +784,8 @@ or its number differs.
 | 277 | `dtFibreOpticShare` | `Hrot.NED.Descriptors.EntityFibreOpticShare` | CE-6569: the scenario's fibre-optic share, the Brain → every node |
 | 278 | `dtStowedAboard` | `Hrot.NED.Descriptors.EntityStowedAboard` | CE-13110: the ship a squad's men are still aboard, the Brain → every node |
 | 279 | `dtCargoRig` | `Hrot.NED.Descriptors.EntityCargoRig` |  |
+| 280 | `dtDisplaySmoke` | `Hrot.NED.Descriptors.EntityDisplaySmoke` | CE-19001 |
+| 281 | `dtDisplaySlot` | `Hrot.NED.Descriptors.EntityDisplaySlot` | CE-19004 |
 
 ## SUMO traffic — a separate protocol on the same domain
 

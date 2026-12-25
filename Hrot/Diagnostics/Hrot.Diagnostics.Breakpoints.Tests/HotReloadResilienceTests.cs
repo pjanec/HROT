@@ -1,4 +1,5 @@
 using System;
+using Fdp.Toolkit.Combat.Components;
 using System.Linq;
 using Fdp.Core;
 using Fdp.Toolkit.ReplayBrowser.Search;
@@ -7,8 +8,7 @@ using Hrot.Diagnostics.Breakpoints;
 namespace Hrot.Diagnostics.Breakpoints.Tests;
 
 // ---- Test-only unmanaged component for P9T1 --------------------------------
-[ComponentId(230)]
-file struct ReloadTestComponent { public int Value; }
+// ⭐ CE-16024 — the PRODUCTION Health (float Current / Max), not a fixture. "Value" -> "Current".
 
 [Collection("ComponentRegistry")]
 public sealed class HotReloadResilienceTests
@@ -25,8 +25,8 @@ public sealed class HotReloadResilienceTests
         var id = mgr.AddBreakpoint(
             new PropertyMatchDto
             {
-                ComponentType = typeof(ReloadTestComponent),
-                PropertyPath  = "Value",
+                ComponentType = typeof(Health),
+                PropertyPath  = "Current",
                 Predicate     = new NumericPredicateDto { MinValue = 0, MaxValue = 10 },
             },
             displayName: "ReloadTestBP");
@@ -61,8 +61,8 @@ public sealed class HotReloadResilienceTests
         var id = mgr.AddBreakpoint(
             new PropertyMatchDto
             {
-                ComponentType = typeof(ReloadTestComponent),
-                PropertyPath  = "Value",
+                ComponentType = typeof(Health),
+                PropertyPath  = "Current",
                 Predicate     = new NumericPredicateDto { MinValue = 0, MaxValue = 10 },
             },
             displayName: "BreaksBP");
@@ -90,8 +90,8 @@ public sealed class HotReloadResilienceTests
             mgr.AddBreakpoint(
                 new PropertyMatchDto
                 {
-                    ComponentType = typeof(ReloadTestComponent),
-                    PropertyPath  = "Value",
+                    ComponentType = typeof(Health),
+                    PropertyPath  = "Current",
                     Predicate     = new NumericPredicateDto { MinValue = i, MaxValue = i + 1 },
                 },
                 displayName: $"BP{i}");
@@ -137,12 +137,12 @@ public sealed class HotReloadResilienceTests
         Assert.True(mgr.IsPaused);
 
         // Stage 3 mutations; StageMutation only requires a known component type id.
-        mgr.StageMutation(entity, typeof(ReloadTestComponent),
-            new ReloadTestComponent { Value = 42 });
-        mgr.StageMutation(entity, typeof(ReloadTestComponent),
-            new ReloadTestComponent { Value = 43 });
-        mgr.StageMutation(entity, typeof(ReloadTestComponent),
-            new ReloadTestComponent { Value = 44 });
+        mgr.StageMutation(entity, typeof(Health),
+            new Health { Current = 42 });
+        mgr.StageMutation(entity, typeof(Health),
+            new Health { Current = 43 });
+        mgr.StageMutation(entity, typeof(Health),
+            new Health { Current = 44 });
         Assert.Equal(3, mgr.PendingMutationsCount);
 
         // Act: hot reload begins.

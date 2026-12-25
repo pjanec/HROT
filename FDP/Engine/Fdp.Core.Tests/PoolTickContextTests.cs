@@ -3,7 +3,8 @@ using System.Threading;
 using Fdp.Core;
 using Fdp.Core.Jobs;
 using Xunit;
-using Pos = Fdp.Tests.RecorderDeltaLogicTests.Position;
+using System.Numerics;
+using Pos = Fdp.Core.SimTransform;    // ⭐ CE-16024 — production, not a fixture
 
 namespace Fdp.Tests
 {
@@ -46,7 +47,7 @@ namespace Fdp.Tests
             w.RegisterComponent<Pos>();
             const int N = 2048;
             var es = new Entity[N];
-            for (int i = 0; i < N; i++) { es[i] = w.CreateEntity(); w.AddComponent(es[i], new Pos { X = i }); }
+            for (int i = 0; i < N; i++) { es[i] = w.CreateEntity(); w.AddComponent(es[i], new Pos { Position = new WorldPoint(i, 0f, 0f) }); }
             var job = new RecordJob { Readers = new int[N], Currents = new int[N], Threads = new int[N], Threw = new bool[N], ClearCurrentAt = 1500, Repo = w };
             int expectedReader;
             long before = FdpWorkerPool.Shared.FrameBatchesOnWorkers;

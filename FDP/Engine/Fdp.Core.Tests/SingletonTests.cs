@@ -15,13 +15,8 @@ namespace Fdp.Tests
             public double TimeScale;
         }
         
-        [ComponentId(195)]
-        public struct TimeState
-        {
-            public float DeltaTime;
-            public double TotalTime;
-            public int FrameCount;
-        }
+        // ⭐ CE-16024 — the PRODUCTION GlobalTime, not a fixture. GlobalTime was a hand-rolled DUPLICATE
+        //   of it, field for field (DeltaTime, TotalTime, a frame counter) — exactly what this task removes.
         
         [ComponentId(196)]
         public record GlobalSettings
@@ -80,18 +75,18 @@ namespace Fdp.Tests
         public void GetSingleton_ReturnsReference_CanModifyInPlace()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<TimeState>();
+            repo.RegisterComponent<GlobalTime>();
             
-            repo.SetSingletonUnmanaged(new TimeState { DeltaTime = 0.016f, TotalTime = 0.0, FrameCount = 0 });
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 0.016f, TotalTime = 0.0, FrameNumber = 0 });
             
             // Get reference and modify
-            ref var time = ref repo.GetSingletonUnmanaged<TimeState>();
-            time.FrameCount++;
+            ref var time = ref repo.GetSingletonUnmanaged<GlobalTime>();
+            time.FrameNumber++;
             time.TotalTime += time.DeltaTime;
             
             // Verify modification persisted
-            ref var timeAgain = ref repo.GetSingletonUnmanaged<TimeState>();
-            Assert.Equal(1, timeAgain.FrameCount);
+            ref var timeAgain = ref repo.GetSingletonUnmanaged<GlobalTime>();
+            Assert.Equal(1, timeAgain.FrameNumber);
             Assert.Equal(0.016, timeAgain.TotalTime, 5);
         }
         
@@ -130,7 +125,7 @@ namespace Fdp.Tests
             repo.RegisterComponent<GameConfig>();
             
             Assert.False(repo.HasSingleton<GameConfig>());
-            Assert.False(repo.HasSingleton<TimeState>());
+            Assert.False(repo.HasSingleton<GlobalTime>());
         }
         
 #if FDP_PARANOID_MODE
@@ -185,25 +180,25 @@ namespace Fdp.Tests
         {
             using var repo = new EntityRepository();
             repo.RegisterComponent<GameConfig>();
-            repo.RegisterComponent<TimeState>();
+            repo.RegisterComponent<GlobalTime>();
             repo.RegisterComponent<GlobalSettings>();
             
             repo.SetSingletonUnmanaged(new GameConfig { Gravity = -9.81f, MaxPlayers = 64 });
-            repo.SetSingletonUnmanaged(new TimeState { DeltaTime = 0.016f, FrameCount = 100 });
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 0.016f, FrameNumber = 100 });
             repo.SetSingletonManaged(new GlobalSettings { GameName = "Test", Version = 1 });
             
             // Verify all are independent
             ref var config = ref repo.GetSingletonUnmanaged<GameConfig>();
             Assert.Equal(-9.81f, config.Gravity, 3);
             
-            ref var time = ref repo.GetSingletonUnmanaged<TimeState>();
+            ref var time = ref repo.GetSingletonUnmanaged<GlobalTime>();
             Assert.Equal(0.016f, time.DeltaTime, 5);
             
             var settings = repo.GetSingletonManaged<GlobalSettings>();
             Assert.Equal("Test", settings!.GameName);
             
             Assert.True(repo.HasSingleton<GameConfig>());
-            Assert.True(repo.HasSingleton<TimeState>());
+            Assert.True(repo.HasSingleton<GlobalTime>());
             Assert.True(repo.HasSingletonManaged<GlobalSettings>());
         }
         
@@ -211,20 +206,20 @@ namespace Fdp.Tests
         public void Singleton_PersistsAcrossFrames()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<TimeState>();
+            repo.RegisterComponent<GlobalTime>();
             
-            repo.SetSingletonUnmanaged(new TimeState { DeltaTime = 0.016f, TotalTime = 0.0, FrameCount = 0 });
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 0.016f, TotalTime = 0.0, FrameNumber = 0 });
             
             // Simulate multiple frames
             for (int i = 0; i < 100; i++)
             {
-                ref var time = ref repo.GetSingletonUnmanaged<TimeState>();
-                time.FrameCount++;
+                ref var time = ref repo.GetSingletonUnmanaged<GlobalTime>();
+                time.FrameNumber++;
                 time.TotalTime += time.DeltaTime;
             }
             
-            ref var finalTime = ref repo.GetSingletonUnmanaged<TimeState>();
-            Assert.Equal(100, finalTime.FrameCount);
+            ref var finalTime = ref repo.GetSingletonUnmanaged<GlobalTime>();
+            Assert.Equal(100, finalTime.FrameNumber);
             Assert.Equal(1.6, finalTime.TotalTime, 3);
         }
         
@@ -286,13 +281,13 @@ namespace Fdp.Tests
         {
             var repo = new EntityRepository();
             repo.RegisterComponent<GameConfig>();
-            repo.RegisterComponent<TimeState>();
+            repo.RegisterComponent<GlobalTime>();
             
             repo.SetSingletonUnmanaged(new GameConfig { Gravity = -9.81f });
-            repo.SetSingletonUnmanaged(new TimeState { DeltaTime = 0.016f });
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 0.016f });
             
             Assert.True(repo.HasSingleton<GameConfig>());
-            Assert.True(repo.HasSingleton<TimeState>());
+            Assert.True(repo.HasSingleton<GlobalTime>());
             
             repo.Dispose();
             
@@ -304,14 +299,14 @@ namespace Fdp.Tests
         public void Singleton_UseCase_GameLoop()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<TimeState>();
+            repo.RegisterComponent<GlobalTime>();
             
             // Initialize game time
-            repo.SetSingletonUnmanaged(new TimeState
+            repo.SetSingletonUnmanaged(new GlobalTime
             {
                 DeltaTime = 1.0f / 60.0f,
                 TotalTime = 0.0,
-                FrameCount = 0
+                FrameNumber = 0
             });
             
             // Simulate 60 frames
@@ -319,13 +314,13 @@ namespace Fdp.Tests
             {
                 repo.Tick(); // Increment global version
                 
-                ref var time = ref repo.GetSingletonUnmanaged<TimeState>();
-                time.FrameCount = frame + 1;
+                ref var time = ref repo.GetSingletonUnmanaged<GlobalTime>();
+                time.FrameNumber = frame + 1;
                 time.TotalTime += time.DeltaTime;
             }
             
-            ref var finalTime = ref repo.GetSingletonUnmanaged<TimeState>();
-            Assert.Equal(60, finalTime.FrameCount);
+            ref var finalTime = ref repo.GetSingletonUnmanaged<GlobalTime>();
+            Assert.Equal(60, finalTime.FrameNumber);
             Assert.Equal(1.0, finalTime.TotalTime, 3); // 60 frames at 1/60 sec = 1 sec
         }
     }

@@ -401,7 +401,7 @@ public sealed class MenuOrdersTests : IDisposable
 
     private const int EngineerId = 99;
 
-    /// <summary>An assault bridge layer (DIS 1.1.225.9.3, TKB 118) on a flat map with a river y 60 → 60 + <paramref name="riverWidth"/>; the TKB and terrain on the world.</summary>
+    /// <summary>An assault bridge layer (DIS 1.1.225.3.4.1 — R-1067, TKB 118) on a flat map with a river y 60 → 60 + <paramref name="riverWidth"/>; the TKB and terrain on the world.</summary>
     private Entity Engineer(float riverWidth = 12f)
     {
         if (!_w.IsComponentTypeRegistered<TkbIdentity>()) _w.RegisterComponent<TkbIdentity>();
@@ -410,7 +410,7 @@ public sealed class MenuOrdersTests : IDisposable
         _w.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-50,-50,300,300],\"groundZ\":0},\"features\":[" +
             "{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\"},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[-50,60],[300,60],[300," + y1 + "],[-50," + y1 + "],[-50,60]]]}}]}", "river"));
         var e = Add(EngineerId);
-        _w.SetDisType(e, new DISEntityType { Value = (1UL << 56) | (1UL << 48) | (225UL << 32) | (9UL << 24) | (3UL << 16) });
+        _w.SetDisType(e, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Engineer_AssaultBridgeLayer));   // ⭐ CE-6627 — the ONE table (R-1067 moved it to SISO 1.1.225.3.4.1; a literal 9.3 left the class unmatched)
         _w.AddComponent(e, new TkbIdentity { TkbType = (TkbTypeId)TkbEntityTypes.Engineer_AssaultBridgeLayer });
         return e;
     }

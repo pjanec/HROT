@@ -181,6 +181,9 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>⭐ <c>CE-13092</c> — the water body <paramref name="p"/> lies in (the first that contains it), or null on dry land. Allocation-free.</summary>
         public TerrainSurface? At(Vector2 p) => PolygonAt(p) ?? (_sea != null && _sea.Contains(p) ? _sea.Body : null);
 
+        /// <summary>Is <paramref name="p"/> inside a water POLYGON (the outer sea not counted)?</summary>
+        public bool InPolygon(Vector2 p) => PolygonAt(p) != null;
+
         private TerrainSurface? PolygonAt(Vector2 p)
         {
             if (_water.Length == 0) return null;

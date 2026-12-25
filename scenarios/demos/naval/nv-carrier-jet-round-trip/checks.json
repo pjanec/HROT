@@ -1,0 +1,100 @@
+{
+ "$doc": "docs/designs/naval/DESIGN_Shipboard_Aviation.md sections 46-51 - the FULL ROUND TRIP: born on her deck, launched off her bow, flown, recovered onto her, and PARKED on one of her declared spots. \u2b50 There is no 'send it home' order: once its move Completes the aircraft enters Landing BY ITSELF, because its HomeRunway is her deck. R-3130: (R) realism rows strict, (F) feature rows.",
+ "runFor": 600,
+ "golden": false,
+ "do": [
+  {
+   "name": "it is launched",
+   "at": 5,
+   "order": {
+    "who": "Jet",
+    "kind": "behavior",
+    "behavior": "AirPlatformMove",
+    "params": {
+     "target": [
+      5200.0,
+      220.0,
+      600.0
+     ],
+     "speed": 180,
+     "arrivalRadius": 50
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) it is back aboard the carrier at the end",
+   "on": "aboard",
+   "who": "Jet",
+   "of": "Carrier",
+   "how": "standing",
+   "atEnd": true
+  },
+  {
+   "name": "(F2) it is on one of her DECLARED spots, measured IN HER FRAME",
+   "on": "near",
+   "in": "Carrier",
+   "who": "Jet",
+   "point": [
+    -65.0,
+    26.0,
+    19.54
+   ],
+   "within": 60.0,
+   "dz": 4.0,
+   "atEnd": true
+  },
+  {
+   "name": "(F3) its model has put it down",
+   "on": "field",
+   "who": "Jet",
+   "path": "FlightState.Airborne",
+   "op": "==",
+   "value": 0,
+   "atEnd": true
+  },
+  {
+   "name": "(R1) it NEVER touches the water - neither off her bow nor coming home",
+   "never": {
+    "on": "field",
+    "who": "Jet",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 1.0
+   }
+  },
+  {
+   "name": "PROBE it really left - it was 3 km east at some point",
+   "on": "field",
+   "who": "Jet",
+   "path": "SimTransform.Position.0",
+   "op": ">",
+   "value": 3000.0,
+   "after": 30
+  },
+  {
+   "name": "(R2) it never ends past her bow or astern of her - it stops ON her deck",
+   "on": "near",
+   "in": "Carrier",
+   "who": "Jet",
+   "point": [
+    0.0,
+    0.0,
+    19.54
+   ],
+   "within": 175.0,
+   "dz": 6.0,
+   "atEnd": true
+  },
+  {
+   "name": "PROBE CE-14032 it has a RUNNING BEHAVIOUR at the end (BehaviorState.ActiveBehaviorHash != 0)",
+   "on": "field",
+   "who": "Jet",
+   "path": "BehaviorState.ActiveBehaviorHash",
+   "op": "!=",
+   "value": 0,
+   "atEnd": true
+  }
+ ]
+}

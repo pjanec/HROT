@@ -46,6 +46,34 @@ namespace Fdp.Toolkit.Navigation
         /// ⭐ Then it may enter ANY water unordered (it would be odd to swim a deep reach freely and need an order for a shallow ford of the same river).</summary>
         public static readonly bool FloaterWithoutOrder = true;
 
+        /// <summary>⏳ VW-13 (user) — may a vehicle cross a ROAD ford (a road built through the water) WITHOUT an order, when deep enough? Lean: yes — it is the road's own crossing (a brook's rule).</summary>
+        public static readonly bool RoadFordWithoutOrder = true;
+
+        /// <summary>
+        /// ⭐ VW-13 — does a ROAD segment through water <paramref name="depth"/> deep (≤ 0: its kept posts are dry) open to a mover of <paramref name="band"/>, ordered (<paramref name="mayEnter"/>) or
+        /// not? Its depth must be within the band (a band's top at least the depth; deeper than every ford band: a floater only), and — unless <see cref="RoadFordWithoutOrder"/> — the move ordered.
+        /// </summary>
+        /// <summary>⭐ CE-3853 (R-3134) — <see cref="OpensRoadFord"/> for a crossing that carries its depth as a ford AREA (an outer Ford link: <see cref="AreaOf"/> of its deepest water):
+        /// the band the area needs, ⛔ deep water never (but to a floater).</summary>
+        public static bool OpensRoadFordArea(int area, int band, bool mayEnter)
+        {
+            int a = PlainOf(area);
+            if (a < Ford1Area || a > DeepWaterArea) return false;
+            if (a == DeepWaterArea) return band >= Floats && (mayEnter || FloaterWithoutOrder);
+            return OpensRoadFord(BandTopM[a - Ford1Area], band, mayEnter);
+        }
+
+        public static bool OpensRoadFord(float depth, int band, bool mayEnter)
+        {
+            if (band <= 0) return false;
+            if (band >= Floats) return mayEnter || FloaterWithoutOrder || RoadFordWithoutOrder;
+            var tops = BandTopM;
+            int needed = 0;
+            for (int i = 0; i < tops.Length; i++) if (depth <= tops[i] + 1e-4f) { needed = i + 1; break; }
+            if (needed == 0 || band < needed) return false;
+            return RoadFordWithoutOrder || mayEnter;
+        }
+
         /// <summary>
         /// The BAND of a type: <see cref="Floats"/> for a floater; else the deepest ford band whose top is within its fording depth (rounded DOWN — §4 ③); 0 when it fords
         /// nothing (under 0.3 m, or no figure). A tiny tolerance keeps an authored 0.3 / 1.2 in its band despite float rounding.
@@ -102,6 +130,36 @@ namespace Fdp.Toolkit.Navigation
             if (band >= Floats && top > depth) return AfloatCost;
             return top <= depth * 0.5f + 1e-4f ? ShallowFordCost : DeepFordCost;
         }
+
+        // ── ⭐ VW-7 — the brook ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+        /// <summary>⭐ VW-7 — a brook is no deeper than this (m): a creek a section crosses on foot and a 4 × 4 drives through without engineers.</summary>
+        public const float BrookMaxDepthM = 0.75f;
+        /// <summary>⭐ VW-7 — the FALLBACK test's width (m), for a body with no kind (an old terrain): narrower than this ⇒ a brook (2·ΣA / ΣP over its reach group).</summary>
+        public const float BrookMaxWidthM = 8f;
+        /// <summary>⭐ VW-7 (coordinator `2026-12-24`) — the kind a stream imports as (terrain's CE-5105, <c>WaterBed.Stream</c>).</summary>
+        public const string StreamKind = Fdp.Toolkit.Terrain.WaterBed.Stream;
+
+        /// <summary>
+        /// ⭐ VW-3 — the vehicle layer's AREA of a water cell <paramref name="depth"/> deep (m; ≤ 0 = a carved bed's dry rim — band 1 of its kind): a brook band (23…25) in a brook, else a
+        /// ford band (16…21) up to the deepest ford top, else deep water (22).
+        /// </summary>
+        public static int AreaOf(float depth, bool brook)
+        {
+            var tops = BandTopM;
+            if (brook)
+            {
+                for (int i = 0; i < 3; i++) if (depth <= tops[i] + 1e-4f) return Brook1Area + i;
+                return Brook1Area + 2;   // a brook is ≤ 0.75 m by definition
+            }
+            for (int i = 0; i < tops.Length; i++) if (depth <= tops[i] + 1e-4f) return Ford1Area + i;
+            return DeepWaterArea;
+        }
+
+        /// <summary>⭐ VW-9 — a vehicle's speed in water (m/s): up to half its fording depth, and deeper.</summary>
+        public const float ShallowWaterSpeedMps = 4f, DeepWaterSpeedMps = 2f;
+
+        /// <summary>⭐ VW-9 — the speed cap of a vehicle of <paramref name="fordingDepthM"/> in water <paramref name="depth"/> deep (m; ≤ 0 = a dry rim — the shallow cap).</summary>
+        public static float SpeedCapMps(float depth, float fordingDepthM) => depth <= fordingDepthM * 0.5f + 1e-4f ? ShallowWaterSpeedMps : DeepWaterSpeedMps;
 
         /// <summary>The float depth used to price a floater's water (m) — the amphibian class default.</summary>
         public const float FloatDepthM = Fdp.Toolkit.Motion.Locomotions.AmphibiousFloatDepthM;

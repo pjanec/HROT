@@ -3,13 +3,14 @@ using Fdp.Core;
 using Fdp.Core.Internal; // For UnsafeShim in tests
 using Fdp.ModuleHost.Abstractions;
 using System;
+using Fdp.Toolkit.Behavior.Devices;
 
 namespace Fdp.Tests
 {
     public class EntityRepositoryAsViewTests
     {
-        [ComponentId(191)]
-        public record TestManagedData { public string Name { get; set; } = string.Empty; }
+        // ⭐ CE-16024 — the PRODUCTION DeviceParams (a managed record, [DataPolicy(NoScenario)] so it IS
+        //   recorded and replayed), not a fixture. Its one init-only string carries what Name carried.
 
         [Fact]
         public void EntityRepository_ImplementsISimulationView()
@@ -58,17 +59,17 @@ namespace Fdp.Tests
         public void GetManagedComponentRO_WorksThroughInterface()
         {
              using var repo = new EntityRepository();
-             repo.RegisterManagedComponent<TestManagedData>();
+             repo.RegisterManagedComponent<DeviceParams>();
              var e = repo.CreateEntity();
              
-             var data = new TestManagedData { Name = "Test" };
+             var data = new DeviceParams { Json = "Test" };
              repo.AddManagedComponent(e, data);
              
              var view = (ISimulationView)repo;
-             var retrieved = view.GetManagedComponentRO<TestManagedData>(e);
+             var retrieved = view.GetManagedComponentRO<DeviceParams>(e);
              
              Assert.Same(data, retrieved);
-             Assert.Equal("Test", retrieved.Name);
+             Assert.Equal("Test", retrieved.Json);
         }
         
         [Fact]

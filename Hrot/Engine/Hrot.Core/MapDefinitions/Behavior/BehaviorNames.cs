@@ -237,6 +237,9 @@ namespace Hrot.Map.Definitions.Behavior
         public const string CanopyTeamFlight = "CanopyTeamFlight";
         /// <summary>⭐ CE-13163 — a transport aircraft's drop run and release.</summary>
         public const string AirDrop = "AirDrop";
+        /// <summary>⭐ CE-19004 (docs/designs/air-show/DESIGN_Air_Show.md) — a flight performs one item of an air show · one aircraft's part in it.</summary>
+        public const string AirDisplay = "AirDisplay";
+        public const string FlyDisplay = "FlyDisplay";
 
         /// <summary>⭐ CE-1118 H-1 (§6, D-22) — the squad rallies in a ring round a point once every man is down.</summary>
         public const string AssembleAfterDrop = "AssembleAfterDrop";

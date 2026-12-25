@@ -1,4 +1,6 @@
 using System;
+using System.Numerics;
+using Fdp.Toolkit.Combat.Components;
 using System.Linq;
 using System.IO;
 using Xunit;
@@ -37,10 +39,10 @@ namespace Fdp.Tests
         {
             // Arrange
             using var recordRepo = new EntityRepository();
-            recordRepo.RegisterComponent<Position>();
+            recordRepo.RegisterComponent<SimTransform>();
             
             var entity = recordRepo.CreateEntity();
-            recordRepo.AddComponent(entity, new Position { X = 10, Y = 20, Z = 30 });
+            recordRepo.AddComponent(entity, new SimTransform { Position = new WorldPoint(10f, 20f, 30f) });
             
             // Act - Record
             using (var recorder = new AsyncRecorder(_testFilePath))
@@ -51,7 +53,7 @@ namespace Fdp.Tests
             
             // Act - Replay
             using var replayRepo = new EntityRepository();
-            replayRepo.RegisterComponent<Position>();
+            replayRepo.RegisterComponent<SimTransform>();
             
             using (var reader = new RecordingReader(_testFilePath))
             {
@@ -62,17 +64,17 @@ namespace Fdp.Tests
             // Assert
             Assert.Equal(1, replayRepo.EntityCount);
             
-            var query = replayRepo.Query().With<Position>().Build();
+            var query = replayRepo.Query().With<SimTransform>().Build();
             bool found = false;
             foreach (var e in query)
             {
-                ref readonly var pos = ref replayRepo.GetComponentRO<Position>(e);
-                Assert.Equal(10f, pos.X);
-                Assert.Equal(20f, pos.Y);
-                Assert.Equal(30f, pos.Z);
+                ref readonly var pos = ref replayRepo.GetComponentRO<SimTransform>(e);
+                Assert.Equal(10f, pos.Position.X);
+                Assert.Equal(20f, pos.Position.Y);
+                Assert.Equal(30f, pos.Position.Z);
                 found = true;
             }
-            Assert.True(found, "Entity with Position component should exist");
+            Assert.True(found, "Entity with SimTransform component should exist");
         }
         
         [Fact]
@@ -80,13 +82,13 @@ namespace Fdp.Tests
         {
             // Arrange
             using var recordRepo = new EntityRepository();
-            recordRepo.RegisterComponent<Position>();
+            recordRepo.RegisterComponent<SimTransform>();
             
             const int entityCount = 100;
             for (int i = 0; i < entityCount; i++)
             {
                 var e = recordRepo.CreateEntity();
-                recordRepo.AddComponent(e, new Position { X = i, Y = i * 2, Z = i * 3 });
+                recordRepo.AddComponent(e, new SimTransform { Position = new WorldPoint(i, (float)(i * 2), (float)(i * 3)) });
             }
             
             // Act - Record
@@ -98,7 +100,7 @@ namespace Fdp.Tests
             
             // Act - Replay
             using var replayRepo = new EntityRepository();
-            replayRepo.RegisterComponent<Position>();
+            replayRepo.RegisterComponent<SimTransform>();
             
             using (var reader = new RecordingReader(_testFilePath))
             {
@@ -114,12 +116,12 @@ namespace Fdp.Tests
         {
             // Arrange
             using var recordRepo = new EntityRepository();
-            recordRepo.RegisterComponent<Position>();
+            recordRepo.RegisterComponent<SimTransform>();
             
             var e1 = recordRepo.CreateEntity();
             var e2 = recordRepo.CreateEntity();
-            recordRepo.AddComponent(e1, new Position { X = 1, Y = 1, Z = 1 });
-            recordRepo.AddComponent(e2, new Position { X = 2, Y = 2, Z = 2 });
+            recordRepo.AddComponent(e1, new SimTransform { Position = new WorldPoint(1f, 1f, 1f) });
+            recordRepo.AddComponent(e2, new SimTransform { Position = new WorldPoint(2f, 2f, 2f) });
             
             // Act - Record keyframe, then modify only e1, then record delta
             using (var recorder = new AsyncRecorder(_testFilePath))
@@ -128,15 +130,15 @@ namespace Fdp.Tests
                 recorder.CaptureKeyframe(recordRepo, DateTime.UtcNow.Ticks);
                 
                 recordRepo.Tick();
-                ref var pos = ref recordRepo.GetComponentRW<Position>(e1);
-                pos.X = 100;
+                ref var pos = ref recordRepo.GetComponentRW<SimTransform>(e1);
+                pos.Position.X = 100;
                 
                 recorder.CaptureFrame(recordRepo, recordRepo.GlobalVersion - 1, DateTime.UtcNow.Ticks, blocking: true);
             }
             
             // Act - Replay
             using var replayRepo = new EntityRepository();
-            replayRepo.RegisterComponent<Position>();
+            replayRepo.RegisterComponent<SimTransform>();
             
             using (var reader = new RecordingReader(_testFilePath))
             {
@@ -145,14 +147,14 @@ namespace Fdp.Tests
             }
             
             // Assert - e1 should have updated position
-            var query = replayRepo.Query().With<Position>().Build();
+            var query = replayRepo.Query().With<SimTransform>().Build();
             int count = 0;
             foreach (var e in query)
             {
-                ref readonly var pos = ref replayRepo.GetComponentRO<Position>(e);
+                ref readonly var pos = ref replayRepo.GetComponentRO<SimTransform>(e);
                 if (e.Index == e1.Index)
                 {
-                    Assert.Equal(100f, pos.X);
+                    Assert.Equal(100f, pos.Position.X);
                 }
                 count++;
             }
@@ -168,12 +170,12 @@ namespace Fdp.Tests
         {
             // Arrange
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             var e1 = repo.CreateEntity();
             var e2 = repo.CreateEntity();
-            repo.AddComponent(e1, new Position { X = 1, Y = 1, Z = 1 });
-            repo.AddComponent(e2, new Position { X = 2, Y = 2, Z = 2 });
+            repo.AddComponent(e1, new SimTransform { Position = new WorldPoint(1f, 1f, 1f) });
+            repo.AddComponent(e2, new SimTransform { Position = new WorldPoint(2f, 2f, 2f) });
             
             // Act
             repo.DestroyEntity(e1);
@@ -236,7 +238,7 @@ namespace Fdp.Tests
         public void CE3335_TheRecorderWritesEachDeathOnce_AndLeavesItForTheOtherReaders()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             var e1 = repo.CreateEntity();
             var e2 = repo.CreateEntity();
             var recorder = new RecorderSystem();
@@ -258,19 +260,19 @@ namespace Fdp.Tests
         public void CE3332_A_write_of_the_same_value_does_not_mark_the_frame_changed()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             var e = repo.CreateEntity();
-            repo.AddComponent(e, new Position { X = 1, Y = 2, Z = 3 });
+            repo.AddComponent(e, new SimTransform { Position = new WorldPoint(1f, 2f, 3f) });
             var recorder = new RecorderSystem();
             using (var w = new BinaryWriter(new MemoryStream())) recorder.RecordKeyframe(repo, w, 0L);
 
-            Delta(() => repo.SetComponent(e, new Position { X = 1, Y = 2, Z = 3 }));
+            Delta(() => repo.SetComponent(e, new SimTransform { Position = new WorldPoint(1f, 2f, 3f) }));
             Assert.True(recorder.LastFrameChanged);    // the first delta after a keyframe has nothing to compare with
 
-            Delta(() => repo.SetComponent(e, new Position { X = 1, Y = 2, Z = 3 }));
+            Delta(() => repo.SetComponent(e, new SimTransform { Position = new WorldPoint(1f, 2f, 3f) }));
             Assert.False(recorder.LastFrameChanged);   // written again, the same bytes: a quiet frame
 
-            Delta(() => repo.SetComponent(e, new Position { X = 9, Y = 2, Z = 3 }));
+            Delta(() => repo.SetComponent(e, new SimTransform { Position = new WorldPoint(9f, 2f, 3f) }));
             Assert.True(recorder.LastFrameChanged);    // a real change
 
             void Delta(Action write)
@@ -290,13 +292,13 @@ namespace Fdp.Tests
         {
             using (var repo = new EntityRepository())
             {
-                repo.RegisterComponent<Position>();
+                repo.RegisterComponent<SimTransform>();
                 using var recorder = new AsyncRecorder(_testFilePath);
                 recorder.CaptureKeyframe(repo, 1_000_000L, blocking: true);
             }
             var meta = Fdp.Core.FlightRecorder.Metadata.MetadataSerializer.Deserialize(File.ReadAllText(_testFilePath + ".meta.json"));
-            var position = meta.SchemaManifest!.Values.Single(i => i.Name == typeof(Position).FullName);
-            Assert.Equal(typeof(Position).Assembly.GetName().Name, position.Assembly);
+            var position = meta.SchemaManifest!.Values.Single(i => i.Name == typeof(SimTransform).FullName);
+            Assert.Equal(typeof(SimTransform).Assembly.GetName().Name, position.Assembly);
 
             Assert.Empty(RecordedAssemblies.EnsureLoaded(meta));   // everything named is loadable here
             meta.SchemaManifest[987_654] = new ComponentSchemaInfo { Name = "Gone.Type", Assembly = "Not.An.Assembly.CE4050" };
@@ -323,9 +325,9 @@ namespace Fdp.Tests
         {
             using (var repo = new EntityRepository())
             {
-                repo.RegisterComponent<Position>();
+                repo.RegisterComponent<SimTransform>();
                 var e = repo.CreateEntity();
-                repo.AddComponent(e, new Position { X = 1, Y = 2, Z = 3 });
+                repo.AddComponent(e, new SimTransform { Position = new WorldPoint(1f, 2f, 3f) });
                 using var recorder = new AsyncRecorder(_testFilePath);
                 recorder.CaptureKeyframe(repo, 1_000_000L, blocking: true);
                 uint prev = repo.GlobalVersion;
@@ -333,13 +335,13 @@ namespace Fdp.Tests
                 {
                     repo.Tick();
                     // frames 0 and 1: a rewrite of the same value (a paused frame) · frame 2: a real change · frame 3: its rewrite
-                    repo.SetComponent(e, f < 2 ? new Position { X = 1, Y = 2, Z = 3 } : new Position { X = 9, Y = 2, Z = 3 });
+                    repo.SetComponent(e, f < 2 ? new SimTransform { Position = new WorldPoint(1f, 2f, 3f) } : new SimTransform { Position = new WorldPoint(9f, 2f, 3f) });
                     recorder.CaptureFrame(repo, prev, 2_000_000L + f, blocking: true);
                     prev = repo.GlobalVersion;
                 }
             }
             using var world = new EntityRepository();
-            world.RegisterComponent<Position>();
+            world.RegisterComponent<SimTransform>();
             using var playback = new PlaybackController(_testFilePath);
             Assert.Equal(5, playback.TotalFrames);
             // frame 0 the keyframe · 1 the first delta after it (the comparison starts there: written) · 2 a quiet rewrite · 3 a real
@@ -354,7 +356,7 @@ namespace Fdp.Tests
             {
                 playback.SeekToFrame(world, frame);
                 var e = world.GetEntityByIndex(0);
-                Assert.Equal(expect[frame], world.GetComponentRO<Position>(e).X);
+                Assert.Equal(expect[frame], world.GetComponentRO<SimTransform>(e).Position.X);
             }
         }
 
@@ -362,38 +364,38 @@ namespace Fdp.Tests
         /// ⭐ CE-4628 (docs/designs/animals/DESIGN_Animals.md §10a) — a recording with a component whose layout CHANGED since it was made still OPENS: that
         /// component's recorded data is skipped (named in <see cref="PlaybackSystem.LayoutChangedTypes"/>), and every other component plays as recorded.
         /// ⛔ SUPERSEDED: the whole recording was refused. 🔴 Red-proof: drop the skip in <c>PlaybackSystem.ResolveTable</c> ⇒ the drifted bytes are
-        /// restored into the current layout (the Position assertion fails).
+        /// restored into the current layout (the SimTransform assertion fails).
         /// </summary>
         [Fact]
         public void CE4628_A_component_whose_layout_changed_is_skipped_and_the_recording_still_plays()
         {
             using (var repo = new EntityRepository())
             {
-                repo.RegisterComponent<Position>();
-                repo.RegisterComponent<Velocity>();
+                repo.RegisterComponent<SimTransform>();
+                repo.RegisterComponent<SimVelocity>();
                 var e = repo.CreateEntity();
-                repo.AddComponent(e, new Position { X = 1, Y = 2, Z = 3 });
-                repo.AddComponent(e, new Velocity { X = 7, Y = 8, Z = 9 });
+                repo.AddComponent(e, new SimTransform { Position = new WorldPoint(1f, 2f, 3f) });
+                repo.AddComponent(e, new SimVelocity { Linear = new Vector3(7f, 8f, 9f) });
                 using var recorder = new AsyncRecorder(_testFilePath);
                 recorder.CaptureKeyframe(repo, 1_000_000L, blocking: true);
             }
-            // the recording says Position had another layout (an older build's)
+            // the recording says SimTransform had another layout (an older build's)
             string metaPath = _testFilePath + ".meta.json";
             var meta = Fdp.Core.FlightRecorder.Metadata.MetadataSerializer.Deserialize(File.ReadAllText(metaPath));
-            int positionId = meta.SchemaManifest!.Single(kv => kv.Value.Name == typeof(Position).FullName).Key;
+            int positionId = meta.SchemaManifest!.Single(kv => kv.Value.Name == typeof(SimTransform).FullName).Key;
             meta.SchemaManifest[positionId].LayoutHash ^= 0x5A5A5A5AUL;
             File.WriteAllText(metaPath, Fdp.Core.FlightRecorder.Metadata.MetadataSerializer.Serialize(meta));
 
             using var world = new EntityRepository();
-            world.RegisterComponent<Position>();
-            world.RegisterComponent<Velocity>();
+            world.RegisterComponent<SimTransform>();
+            world.RegisterComponent<SimVelocity>();
             using var playback = new PlaybackController(_testFilePath);   // ⛔ was: InvalidOperationException "layout has changed"
             Assert.Contains(positionId, playback.Playback.LayoutChangedTypes);
             playback.SeekToFrame(world, 0);
             var replayed = world.GetEntityByIndex(0);
-            Assert.Equal(7f, world.GetComponentRO<Velocity>(replayed).X);   // the rest plays
-            Assert.True(!world.HasComponent<Position>(replayed) || world.GetComponentRO<Position>(replayed).X == 0f,
-                $"the drifted component's recorded data must be skipped, not restored into today's layout (X = {(world.HasComponent<Position>(replayed) ? world.GetComponentRO<Position>(replayed).X : -1)})");
+            Assert.Equal(7f, world.GetComponentRO<SimVelocity>(replayed).Linear.X);   // the rest plays
+            Assert.True(!world.HasComponent<SimTransform>(replayed) || world.GetComponentRO<SimTransform>(replayed).Position.X == 0f,
+                $"the drifted component's recorded data must be skipped, not restored into today's layout (X = {(world.HasComponent<SimTransform>(replayed) ? world.GetComponentRO<SimTransform>(replayed).Position.X : -1)})");
         }
 
         private static int DestroyedCount(RecorderSystem recorder, EntityRepository repo)
@@ -410,12 +412,12 @@ namespace Fdp.Tests
         {
             // Arrange
             using var recordRepo = new EntityRepository();
-            recordRepo.RegisterComponent<Position>();
+            recordRepo.RegisterComponent<SimTransform>();
             
             var e1 = recordRepo.CreateEntity();
             var e2 = recordRepo.CreateEntity();
-            recordRepo.AddComponent(e1, new Position { X = 1, Y = 1, Z = 1 });
-            recordRepo.AddComponent(e2, new Position { X = 2, Y = 2, Z = 2 });
+            recordRepo.AddComponent(e1, new SimTransform { Position = new WorldPoint(1f, 1f, 1f) });
+            recordRepo.AddComponent(e2, new SimTransform { Position = new WorldPoint(2f, 2f, 2f) });
             
             // Act - Record keyframe, destroy e1, record delta
             using (var recorder = new AsyncRecorder(_testFilePath))
@@ -431,7 +433,7 @@ namespace Fdp.Tests
             
             // Act - Replay
             using var replayRepo = new EntityRepository();
-            replayRepo.RegisterComponent<Position>();
+            replayRepo.RegisterComponent<SimTransform>();
             
             using (var reader = new RecordingReader(_testFilePath))
             {
@@ -450,13 +452,13 @@ namespace Fdp.Tests
         {
             // Arrange
             using var recordRepo = new EntityRepository();
-            recordRepo.RegisterComponent<Position>();
+            recordRepo.RegisterComponent<SimTransform>();
             
             var entities = new Entity[10];
             for (int i = 0; i < 10; i++)
             {
                 entities[i] = recordRepo.CreateEntity();
-                recordRepo.AddComponent(entities[i], new Position { X = i, Y = i, Z = i });
+                recordRepo.AddComponent(entities[i], new SimTransform { Position = new WorldPoint(i, i, i) });
             }
             
             // Act - Record keyframe, destroy half, record delta
@@ -476,7 +478,7 @@ namespace Fdp.Tests
             
             // Act - Replay
             using var replayRepo = new EntityRepository();
-            replayRepo.RegisterComponent<Position>();
+            replayRepo.RegisterComponent<SimTransform>();
             
             using (var reader = new RecordingReader(_testFilePath))
             {
@@ -497,12 +499,12 @@ namespace Fdp.Tests
         {
             // Arrange
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
+            repo.RegisterComponent<SimTransform>();
             
             var e1 = repo.CreateEntity();
-            repo.AddComponent(e1, new Position { X = 123, Y = 456, Z = 789 });
+            repo.AddComponent(e1, new SimTransform { Position = new WorldPoint(123f, 456f, 789f) });
             
-            var table = repo.GetComponentTable<Position>();
+            var table = repo.GetComponentTable<SimTransform>();
             var chunkTable = table.GetChunkTable();
             
             // Destroy entity (leaves garbage in memory)
@@ -518,9 +520,9 @@ namespace Fdp.Tests
             
             // Assert - Data should be zeroed
             ref readonly var pos = ref chunkTable.GetRefRO(e1.Index);
-            Assert.Equal(0f, pos.X);
-            Assert.Equal(0f, pos.Y);
-            Assert.Equal(0f, pos.Z);
+            Assert.Equal(0f, pos.Position.X);
+            Assert.Equal(0f, pos.Position.Y);
+            Assert.Equal(0f, pos.Position.Z);
         }
         
         [Fact]
@@ -562,7 +564,7 @@ namespace Fdp.Tests
         {
             // Arrange
             using var recordRepo = new EntityRepository();
-            recordRepo.RegisterComponent<Position>();
+            recordRepo.RegisterComponent<SimTransform>();
             
             // Act - Record empty state
             using (var recorder = new AsyncRecorder(_testFilePath))
@@ -573,7 +575,7 @@ namespace Fdp.Tests
             
             // Act - Replay
             using var replayRepo = new EntityRepository();
-            replayRepo.RegisterComponent<Position>();
+            replayRepo.RegisterComponent<SimTransform>();
             
             using (var reader = new RecordingReader(_testFilePath))
             {
@@ -590,7 +592,7 @@ namespace Fdp.Tests
         {
             // Arrange
             using var recordRepo = new EntityRepository();
-            recordRepo.RegisterComponent<Position>();
+            recordRepo.RegisterComponent<SimTransform>();
             
             // Act - Record keyframe, then create and destroy in same frame
             using (var recorder = new AsyncRecorder(_testFilePath))
@@ -600,7 +602,7 @@ namespace Fdp.Tests
                 
                 recordRepo.Tick();
                 var temp = recordRepo.CreateEntity();
-                recordRepo.AddComponent(temp, new Position { X = 999, Y = 999, Z = 999 });
+                recordRepo.AddComponent(temp, new SimTransform { Position = new WorldPoint(999f, 999f, 999f) });
                 recordRepo.DestroyEntity(temp);
                 
                 recorder.CaptureFrame(recordRepo, recordRepo.GlobalVersion - 1, DateTime.UtcNow.Ticks, blocking: true);
@@ -608,7 +610,7 @@ namespace Fdp.Tests
             
             // Act - Replay
             using var replayRepo = new EntityRepository();
-            replayRepo.RegisterComponent<Position>();
+            replayRepo.RegisterComponent<SimTransform>();
             
             using (var reader = new RecordingReader(_testFilePath))
             {
@@ -625,13 +627,13 @@ namespace Fdp.Tests
         {
             // Arrange - Create entities, destroy some to create gaps
             using var recordRepo = new EntityRepository();
-            recordRepo.RegisterComponent<Position>();
+            recordRepo.RegisterComponent<SimTransform>();
             
             var entities = new Entity[10];
             for (int i = 0; i < 10; i++)
             {
                 entities[i] = recordRepo.CreateEntity();
-                recordRepo.AddComponent(entities[i], new Position { X = i, Y = i, Z = i });
+                recordRepo.AddComponent(entities[i], new SimTransform { Position = new WorldPoint(i, i, i) });
             }
             
             // Destroy every other entity to create sparse IDs
@@ -649,7 +651,7 @@ namespace Fdp.Tests
             
             // Act - Replay
             using var replayRepo = new EntityRepository();
-            replayRepo.RegisterComponent<Position>();
+            replayRepo.RegisterComponent<SimTransform>();
             
             using (var reader = new RecordingReader(_testFilePath))
             {
@@ -671,14 +673,14 @@ namespace Fdp.Tests
         {
             // Arrange
             using var recordRepo = new EntityRepository();
-            recordRepo.RegisterComponent<Position>();
-            recordRepo.RegisterComponent<Velocity>();
+            recordRepo.RegisterComponent<SimTransform>();
+            recordRepo.RegisterComponent<SimVelocity>();
             recordRepo.RegisterComponent<Health>();
             
             var entity = recordRepo.CreateEntity();
-            recordRepo.AddComponent(entity, new Position { X = 10, Y = 20, Z = 30 });
-            recordRepo.AddComponent(entity, new Velocity { X = 1, Y = 2, Z = 3 });
-            recordRepo.AddComponent(entity, new Health { Value = 100 });
+            recordRepo.AddComponent(entity, new SimTransform { Position = new WorldPoint(10f, 20f, 30f) });
+            recordRepo.AddComponent(entity, new SimVelocity { Linear = new Vector3(1f, 2f, 3f) });
+            recordRepo.AddComponent(entity, new Health { Current = 100 });
             
             // Act - Record
             using (var recorder = new AsyncRecorder(_testFilePath))
@@ -689,8 +691,8 @@ namespace Fdp.Tests
             
             // Act - Replay
             using var replayRepo = new EntityRepository();
-            replayRepo.RegisterComponent<Position>();
-            replayRepo.RegisterComponent<Velocity>();
+            replayRepo.RegisterComponent<SimTransform>();
+            replayRepo.RegisterComponent<SimVelocity>();
             replayRepo.RegisterComponent<Health>();
             
             using (var reader = new RecordingReader(_testFilePath))
@@ -699,17 +701,17 @@ namespace Fdp.Tests
             }
             
             // Assert
-            Assert.True(replayRepo.HasUnmanagedComponent<Position>(entity));
-            Assert.True(replayRepo.HasUnmanagedComponent<Velocity>(entity));
+            Assert.True(replayRepo.HasUnmanagedComponent<SimTransform>(entity));
+            Assert.True(replayRepo.HasUnmanagedComponent<SimVelocity>(entity));
             Assert.True(replayRepo.HasUnmanagedComponent<Health>(entity));
             
-            ref readonly var pos = ref replayRepo.GetComponentRO<Position>(entity);
-            ref readonly var vel = ref replayRepo.GetComponentRO<Velocity>(entity);
+            ref readonly var pos = ref replayRepo.GetComponentRO<SimTransform>(entity);
+            ref readonly var vel = ref replayRepo.GetComponentRO<SimVelocity>(entity);
             ref readonly var hp = ref replayRepo.GetComponentRO<Health>(entity);
             
-            Assert.Equal(10f, pos.X);
-            Assert.Equal(1f, vel.X);
-            Assert.Equal(100, hp.Value);
+            Assert.Equal(10f, pos.Position.X);
+            Assert.Equal(1f, vel.Linear.X);
+            Assert.Equal(100f, hp.Current);
         }
         
         [Fact]
@@ -717,11 +719,11 @@ namespace Fdp.Tests
         {
             // Arrange
             using var recordRepo = new EntityRepository();
-            recordRepo.RegisterComponent<Position>();
-            recordRepo.RegisterComponent<Velocity>();
+            recordRepo.RegisterComponent<SimTransform>();
+            recordRepo.RegisterComponent<SimVelocity>();
             
             var entity = recordRepo.CreateEntity();
-            recordRepo.AddComponent(entity, new Position { X = 10, Y = 20, Z = 30 });
+            recordRepo.AddComponent(entity, new SimTransform { Position = new WorldPoint(10f, 20f, 30f) });
             
             // Act - Record keyframe, add velocity, record delta, remove velocity, record delta
             using (var recorder = new AsyncRecorder(_testFilePath))
@@ -730,32 +732,32 @@ namespace Fdp.Tests
                 recorder.CaptureKeyframe(recordRepo, DateTime.UtcNow.Ticks);
                 
                 recordRepo.Tick();
-                recordRepo.AddComponent(entity, new Velocity { X = 1, Y = 2, Z = 3 });
+                recordRepo.AddComponent(entity, new SimVelocity { Linear = new Vector3(1f, 2f, 3f) });
                 recorder.CaptureFrame(recordRepo, recordRepo.GlobalVersion - 1, DateTime.UtcNow.Ticks, blocking: true);
                 
                 recordRepo.Tick();
-                recordRepo.RemoveUnmanagedComponent<Velocity>(entity);
+                recordRepo.RemoveUnmanagedComponent<SimVelocity>(entity);
                 recorder.CaptureFrame(recordRepo, recordRepo.GlobalVersion - 1, DateTime.UtcNow.Ticks, blocking: true);
             }
             
             // Act - Replay all frames
             using var replayRepo = new EntityRepository();
-            replayRepo.RegisterComponent<Position>();
-            replayRepo.RegisterComponent<Velocity>();
+            replayRepo.RegisterComponent<SimTransform>();
+            replayRepo.RegisterComponent<SimVelocity>();
             
             using (var reader = new RecordingReader(_testFilePath))
             {
-                reader.ReadNextFrame(replayRepo); // Frame 0: Position only
-                Assert.True(replayRepo.HasUnmanagedComponent<Position>(entity));
-                Assert.False(replayRepo.HasUnmanagedComponent<Velocity>(entity));
+                reader.ReadNextFrame(replayRepo); // Frame 0: SimTransform only
+                Assert.True(replayRepo.HasUnmanagedComponent<SimTransform>(entity));
+                Assert.False(replayRepo.HasUnmanagedComponent<SimVelocity>(entity));
                 
-                reader.ReadNextFrame(replayRepo); // Frame 1: Position + Velocity
-                Assert.True(replayRepo.HasUnmanagedComponent<Position>(entity));
-                Assert.True(replayRepo.HasUnmanagedComponent<Velocity>(entity));
+                reader.ReadNextFrame(replayRepo); // Frame 1: SimTransform + SimVelocity
+                Assert.True(replayRepo.HasUnmanagedComponent<SimTransform>(entity));
+                Assert.True(replayRepo.HasUnmanagedComponent<SimVelocity>(entity));
                 
-                reader.ReadNextFrame(replayRepo); // Frame 2: Position only
-                Assert.True(replayRepo.HasUnmanagedComponent<Position>(entity));
-                Assert.False(replayRepo.HasUnmanagedComponent<Velocity>(entity));
+                reader.ReadNextFrame(replayRepo); // Frame 2: SimTransform only
+                Assert.True(replayRepo.HasUnmanagedComponent<SimTransform>(entity));
+                Assert.False(replayRepo.HasUnmanagedComponent<SimVelocity>(entity));
             }
         }
         
@@ -768,7 +770,7 @@ namespace Fdp.Tests
         {
             // Arrange - Create enough entities to span multiple chunks
             using var recordRepo = new EntityRepository();
-            recordRepo.RegisterComponent<Position>();
+            recordRepo.RegisterComponent<SimTransform>();
             
             var entityIndex = recordRepo.GetEntityIndex();
             int chunkCapacity = entityIndex.GetChunkCapacity();
@@ -777,7 +779,7 @@ namespace Fdp.Tests
             for (int i = 0; i < entityCount; i++)
             {
                 var e = recordRepo.CreateEntity();
-                recordRepo.AddComponent(e, new Position { X = i, Y = i * 2, Z = i * 3 });
+                recordRepo.AddComponent(e, new SimTransform { Position = new WorldPoint(i, (float)(i * 2), (float)(i * 3)) });
             }
             
             // Act - Record
@@ -789,7 +791,7 @@ namespace Fdp.Tests
             
             // Act - Replay
             using var replayRepo = new EntityRepository();
-            replayRepo.RegisterComponent<Position>();
+            replayRepo.RegisterComponent<SimTransform>();
             
             using (var reader = new RecordingReader(_testFilePath))
             {
@@ -805,7 +807,7 @@ namespace Fdp.Tests
         {
             // Arrange - Create entities only in a high chunk index
             using var recordRepo = new EntityRepository();
-            recordRepo.RegisterComponent<Position>();
+            recordRepo.RegisterComponent<SimTransform>();
             
             var entityIndex = recordRepo.GetEntityIndex();
             int chunkCapacity = entityIndex.GetChunkCapacity();
@@ -820,8 +822,8 @@ namespace Fdp.Tests
             // Now create actual entities
             var e1 = recordRepo.CreateEntity();
             var e2 = recordRepo.CreateEntity();
-            recordRepo.AddComponent(e1, new Position { X = 100, Y = 200, Z = 300 });
-            recordRepo.AddComponent(e2, new Position { X = 400, Y = 500, Z = 600 });
+            recordRepo.AddComponent(e1, new SimTransform { Position = new WorldPoint(100f, 200f, 300f) });
+            recordRepo.AddComponent(e2, new SimTransform { Position = new WorldPoint(400f, 500f, 600f) });
             
             // Act - Record
             using (var recorder = new AsyncRecorder(_testFilePath))
@@ -832,7 +834,7 @@ namespace Fdp.Tests
             
             // Act - Replay
             using var replayRepo = new EntityRepository();
-            replayRepo.RegisterComponent<Position>();
+            replayRepo.RegisterComponent<SimTransform>();
             
             using (var reader = new RecordingReader(_testFilePath))
             {
@@ -852,7 +854,7 @@ namespace Fdp.Tests
         {
             // Arrange
             using var recordRepo = new EntityRepository();
-            recordRepo.RegisterComponent<Position>();
+            recordRepo.RegisterComponent<SimTransform>();
             
             using (var recorder = new AsyncRecorder(_testFilePath))
             {
@@ -905,7 +907,7 @@ namespace Fdp.Tests
         {
             // Arrange
             using var recordRepo = new EntityRepository();
-            recordRepo.RegisterComponent<Position>();
+            recordRepo.RegisterComponent<SimTransform>();
             
             using (var recorder = new AsyncRecorder(_testFilePath))
             {
@@ -915,7 +917,7 @@ namespace Fdp.Tests
             
             // Act
             using var replayRepo = new EntityRepository();
-            replayRepo.RegisterComponent<Position>();
+            replayRepo.RegisterComponent<SimTransform>();
             
             using var reader = new RecordingReader(_testFilePath);
             
@@ -946,15 +948,15 @@ namespace Fdp.Tests
         {
             // Arrange - Create many entities
             using var recordRepo = new EntityRepository();
-            recordRepo.RegisterComponent<Position>();
-            recordRepo.RegisterComponent<Velocity>();
+            recordRepo.RegisterComponent<SimTransform>();
+            recordRepo.RegisterComponent<SimVelocity>();
             
             const int entityCount = 1000;
             for (int i = 0; i < entityCount; i++)
             {
                 var e = recordRepo.CreateEntity();
-                recordRepo.AddComponent(e, new Position { X = i, Y = i, Z = i });
-                recordRepo.AddComponent(e, new Velocity { X = 1, Y = 1, Z = 1 });
+                recordRepo.AddComponent(e, new SimTransform { Position = new WorldPoint(i, i, i) });
+                recordRepo.AddComponent(e, new SimVelocity { Linear = new Vector3(1f, 1f, 1f) });
             }
             
             // Act
@@ -966,8 +968,8 @@ namespace Fdp.Tests
             
             // Assert - Replay and verify
             using var replayRepo = new EntityRepository();
-            replayRepo.RegisterComponent<Position>();
-            replayRepo.RegisterComponent<Velocity>();
+            replayRepo.RegisterComponent<SimTransform>();
+            replayRepo.RegisterComponent<SimVelocity>();
             
             using (var reader = new RecordingReader(_testFilePath))
             {

@@ -190,6 +190,11 @@ namespace GizmoMap.Presentation
                 break;
             }
 
+            // ⭐⭐ CE-18019 (tutorial) — remember whether THIS left gesture began over ImGui. 📌 An ARMED tool (Edit Route, Edit Shape …)
+            //   is handed every left drag and release below with no capture check, so a click in a PANEL moved the thing the tool was
+            //   editing: measured, setting a waypoint's Hold in the Waypoint Editor dragged that waypoint to the world point under the
+            //   panel click — (652,200) → (-214.7,625.1), and ui's own mapDrag guard named the pixel. ⛔ Silent data loss while editing.
+            //   ⭐ The press, not the frame, decides: a drag that STARTED on the map keeps running when the pointer crosses a panel.
             if (global::Fdp.Presentation.Raylib.WindowInput.IsMouseButtonPressed(MouseButton.Right))
             {
                 _rightPressScreenPos = screenPos;
@@ -315,6 +320,11 @@ namespace GizmoMap.Presentation
             // if the mouse strays over ImGui, otherwise drags would get stuck.
             if (_activeTool != null)
             {
+                // ⛔⛔ CE-18029 — a `_leftGestureFromUi` guard WAS added here and MEASURED WRONG twice over; do not re-add it.
+                //   ① The instrumented run showed the waypoint moved with NO release through this block at all — the culprit is the
+                //      raw-input arm below, not this one. ② On this editor `WantCaptureMouse` reads TRUE even over the map (the
+                //      hovered window is not the dock-space host), so such a flag is ALWAYS set and silently blocks every real
+                //      map drag — which is exactly the regression it produced (a waypoint could no longer be dragged at all).
                 if (global::Fdp.Presentation.Raylib.WindowInput.IsMouseButtonDown(MouseButton.Left))
                 {
                     if (delta.X != 0f || delta.Y != 0f)
@@ -331,7 +341,22 @@ namespace GizmoMap.Presentation
                     _activeTool.HandleKeyPressed(KeyboardKey.Escape);
             }
 
-            if ((exclusiveAnchorId.HasValue || routeRawInput) && (delta.X != 0f || delta.Y != 0f))
+            // ⭐⭐⭐ CE-18029 / CE-18019 — THE REAL CAUSE, measured with a log on both paths: this raw-input arm sends a
+            //   DragUpdate on ANY pointer move with a delta — no button held and NO capture check — and the route gizmo's
+            //   OnDragUpdate sets the selected waypoint to that world point. ⇒ merely MOVING the pointer across the
+            //   Waypoint Editor to reach its Hold combo dragged the waypoint under the panel: (652,200) → (-214.7,625.1).
+            //   📌 The instrumented run is unambiguous: two `OnDragUpdate vertex=0 … capture=True` with NO release through
+            //   the armed-tool block — ⇒ my earlier guard there was in the wrong place, which is why "verified" was wrong.
+            //   ⭐ A pointer over an ImGui panel is not the map's: ask the CURRENT frame's capture, because a hover has no press.
+            //   ⚠ Two guards were TRIED HERE AND MEASURED WRONG, recorded so nobody repeats them: `!isMouseCaptured` lets the
+            //   FIRST move onto a panel through (ImGui's capture is a frame behind on arrival — the waypoint landed on that
+            //   frame's point), and `ImGuiElements.PanelOver(screenPos)` also blocks a LEGITIMATE map drag (the hovered window
+            //   over the map is not the dock-space host, which is why `WantCaptureMouse` reads true everywhere on this editor).
+            //   ⭐⭐ THE RULE THAT HOLDS: a DRAG needs a HELD BUTTON. A pointer that merely moves — over the map or over a panel —
+            //   must not move the thing a tool is editing. That is what the event means everywhere else in this system.
+            if ((exclusiveAnchorId.HasValue || routeRawInput)
+                && global::Fdp.Presentation.Raylib.WindowInput.IsMouseButtonDown(MouseButton.Left)
+                && (delta.X != 0f || delta.Y != 0f))
             {
                 onInteraction?.Invoke(captureToken, GizmoInteractionEventKind.DragUpdate, dragPos3, 0, 0);
             }

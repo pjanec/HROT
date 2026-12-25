@@ -218,14 +218,16 @@ namespace Fdp.Toolkits.Tests.Navigation.Recast
             Assert.Equal(1f, NavDoorways.WaterCostFactor(NavDoorways.GroundArea));
         }
 
-        /// <summary>⭐⭐ <c>CE-3824</c> (R1) — THE VEHICLE LAYER HAS NO WATER: no vehicle polygon in the river, whatever the mask (the band is the infantry layer's second source only).
-        /// 🔴 Red-proof: the second source handed to every layer ⇒ a vehicle polygon in the river.</summary>
+        /// <summary>⭐⭐ <c>CE-3824</c> (R1) — the infantry band's water SURFACE never reaches the vehicle layer: no vehicle polygon at the water's level in the river. ⭐ <c>CE-3844</c> (DESIGN_Vehicles_In_Water VW-2,
+        /// SUPERSEDES "the vehicle layer has no water"): the vehicle layer holds the BED (2 m down here — deep water, area 22), CLOSED to a vehicle's mask with or without the order (only a floater's band opens it).
+        /// 🔴 Red-proof: the band's surface handed to every layer ⇒ a vehicle polygon at the level.</summary>
         [Fact]
-        public void CE3824_TheVehicleLayer_HasNoWater()
+        public void CE3824_TheVehicleLayer_HasNoWaterSurface_ItsBedIsClosed()
         {
             var (_, nav) = River();
-            Assert.Equal(-1, AreaAt(nav, new Vector3(0f, 0f, -0.15f), NavLayerMask.Vehicle));
-            Assert.False(nav.IsWalkable(new Vector3(0f, 0f, -0.15f), (uint)NavLayerMask.Vehicle | NavLayerSelection.WaterModifier));
+            Assert.Equal(-1, AreaAt(nav, new Vector3(0f, 0f, -0.15f), NavLayerMask.Vehicle, maxDz: 0.5f));
+            Assert.Equal(WaterCrossing.DeepWaterArea, AreaAt(nav, new Vector3(0.5f, 0f, -2f), NavLayerMask.Vehicle, maxDz: 0.5f));
+            Assert.False(nav.PathExists(new Vector3(-40f, 0f, 0f), new Vector3(0.5f, 0f, -2f), (uint)NavLayerMask.Vehicle | NavLayerSelection.WaterModifier | NavLayerSelection.BandBits(6)), "deep water: no ford band opens it");
             Assert.True(nav.IsWalkable(new Vector3(80f, 0f, 0f), (uint)NavLayerMask.Vehicle), "the land as before");
         }
 
@@ -256,7 +258,7 @@ namespace Fdp.Toolkits.Tests.Navigation.Recast
         {
             var parsed = TerrainWorldParser.Parse("""{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":-0.15,"label":"sea 0"},"geometry":{"type":"Polygon","coordinates":[[[-600,-600],[600,-600],[600,500],[-600,500],[-600,-600]]]}}]}""", "sea");
             var world = new TerrainWorld { Name = "sea", BoundsMin = new Vector2(-600f), BoundsMax = new Vector2(600f), Surfaces = parsed.Surfaces };
-            var band = BandWater.ShoreBand.Of(world);
+            var band = ShoreBand.Of(world);
             Assert.True(band.Contains(new Vector2(0f, 300f)), "200 m from the land shore (y 500)");
             Assert.False(band.Contains(new Vector2(0f, 100f)), "400 m from the land shore");
             Assert.False(band.Contains(new Vector2(-590f, -590f)), "beside the map's edge — the edge is no shore");

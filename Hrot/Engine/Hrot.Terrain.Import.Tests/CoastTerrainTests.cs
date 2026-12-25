@@ -154,6 +154,31 @@ public sealed class CoastTerrainTests : IDisposable
     }
 
     /// <summary>
+    /// ⭐⭐ <c>CE-3846</c> (📄 docs/designs/naval/DESIGN_Vehicles_In_Water.md §13 V-0b) — the coast's TEST FORD is entered at a vehicle's grade: across it (y −105) no metre of the ground from the
+    /// valley floor down to the bed is steeper than 1 : 3 (its authored bank, terrain's per-body seam CE-5105), while the deep reach (y −200) keeps the default 1 : 1 cut bank. 📐 Before (V-0): the
+    /// ford fell 1.20 → 1.08 → 0.11 → −0.60 m in three metres; after: 1.20 · 1.16 · 0.83 · 0.49 · 0.16 · −0.17 · −0.48 · −0.60 (the vehicle layer then crosses it in 81 m for a direct 80).
+    /// 🔴 Red-proof: the ford body's <c>Bank</c> dropped from <c>CoastSynth.Water</c> ⇒ the 1 : 1 cliff again.
+    /// </summary>
+    [Fact]
+    public async Task CE3846_TheTestFord_IsEnteredAtAVehiclesGrade_TheDeepReachKeepsItsCutBank()
+    {
+        var w = await World();
+        float Steepest(double y)
+        {
+            double cx = CoastSynth.RiverX(y); float m = 0;
+            for (double x = cx - CoastSynth.RiverHalfWidth - 4; x < cx + CoastSynth.RiverHalfWidth + 4; x += 1)
+            {
+                var a = L(x, y); var b = L(x + 1, y);
+                m = MathF.Max(m, MathF.Abs(w.GroundHeightAt(b.X, b.Y) - w.GroundHeightAt(a.X, a.Y)));
+            }
+            return m;
+        }
+        float ford = Steepest((CoastSynth.FordFromY + CoastSynth.FordToY) / 2), deep = Steepest(-200);
+        Assert.True(ford <= 1f / 3f + 0.05f, $"the ford's steepest metre {ford:0.00} m (1 : 3 authored)");
+        Assert.True(deep >= 0.8f, $"the deep reach's steepest metre {deep:0.00} m (the default cut bank)");
+    }
+
+    /// <summary>
     /// ⭐⭐ <c>CE-13127</c> (§9g, SR-5) — the coast's water is ONE network for a boat: on the small craft's layer a path runs from the sea through the estuary, up
     /// the river and along the channel into the lagoon (and round the lagoon's island); the tarn on the hill joins nothing, and the ford (0.6 m) closes the upper river.
     /// 🔴 Red-proof: the carve's depth measured to the body's own edge again (<c>WaterBedCarver</c> <c>Other</c> ⇒ false) ⇒ a bar at every seam ⇒ no path leaves the sea.

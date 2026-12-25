@@ -1,0 +1,77 @@
+{
+ "$doc": "docs/designs/naval/DESIGN_Shipboard_Aviation.md section 33 - the SAILING half: a UH-60 recovers onto a carrier that is UNDER WAY. R-3130: (R) realism rows strict, (F) feature rows. SA-R10: the stopped case passes first, so a red here is a moving-deck bug. NOTE: MoveToLocation is correct for the SHIP - CE-14020 forbids it for an AIRCRAFT, whose destination it would resolve to the surface. \u26d4 CURRENTLY RED, pinning CE-14030: the AIRCRAFT rows all pass (it recovers onto her and parks), but SHE no longer steams \u2014 F3 fails.",
+ "runFor": 180,
+ "golden": false,
+ "do": [
+  {
+   "name": "she gets under way",
+   "at": 1,
+   "order": {
+    "who": "Carrier",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      1900.0,
+      220.0,
+      0
+     ],
+     "speed": 4,
+     "arrivalRadius": 20
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) it is aboard the carrier at the end",
+   "on": "aboard",
+   "who": "Helo",
+   "of": "Carrier",
+   "how": "standing",
+   "atEnd": true
+  },
+  {
+   "name": "(F2) it ends on one of her DECLARED spots, measured IN HER FRAME",
+   "on": "near",
+   "in": "Carrier",
+   "who": "Helo",
+   "point": [
+    -65.0,
+    26.0,
+    19.54
+   ],
+   "within": 60.0,
+   "dz": 4.0,
+   "atEnd": true
+  },
+  {
+   "name": "(F4) its model has put it down",
+   "on": "field",
+   "who": "Helo",
+   "path": "FlightState.Airborne",
+   "op": "==",
+   "value": 0,
+   "atEnd": true
+  },
+  {
+   "name": "(R1) it is never below her deck",
+   "never": {
+    "on": "field",
+    "who": "Helo",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 19.0
+   }
+  },
+  {
+   "name": "(F3) she has steamed at least 150 m - WITHOUT THIS the scenario could pass against a moored ship",
+   "on": "field",
+   "who": "Carrier",
+   "path": "SimTransform.Position.0",
+   "op": ">",
+   "value": 1400.0,
+   "atEnd": true
+  }
+ ]
+}

@@ -69,3 +69,34 @@ public sealed class ReliefSource
         return new ReliefSource(z, cols, rows, origin, grid.CellSize * f, lo, hi, f, isFlat: false);
     }
 }
+
+/// <summary>⭐ <c>CE-5103</c> (sparse terrain B3 step 5, ui — docs/DESIGN_Map2D_Relief_Background.md §12) — one rectangle of the relief and the grid it is drawn from
+/// (null = the flat tint).</summary>
+public readonly record struct ReliefPart(Vector2 Min, Vector2 Max, TerrainHeightGrid? Grid);
+
+/// <summary>⭐ <c>CE-5103</c> — the relief's parts in DRAW order: a one-grid terrain is ONE part over its ground rectangle (unchanged by construction); a terrain with
+/// insets draws its OUTER first (the coarse ground round them, if it has one), then each inset over its own rectangle — the later part covers the earlier, so an inset's
+/// fine relief sits on the outer's. ⛔ Never one inset drawn as if it were the whole (DESIGN_Sparse_Terrain_Build §13).</summary>
+public static class ReliefParts
+{
+    /// <summary>The parts of <paramref name="terrain"/>, in draw order. Allocates — called once per ground (<see cref="TerrainWorld.GroundKey"/>), never per frame.</summary>
+    public static ReliefPart[] Of(TerrainWorld terrain)
+    {
+        var ins = terrain.Insets;
+        var (min, max, _) = terrain.GroundRect;
+        if (ins.Count == 0) return new[] { new ReliefPart(min, max, null) };
+        if (ins.Count == 1 && ins[0].Whole && terrain.Outer == null) return new[] { new ReliefPart(min, max, ins[0].Height) };
+        var parts = new System.Collections.Generic.List<ReliefPart>(ins.Count + 1);
+        if (terrain.Outer is { } outer) parts.Add(new ReliefPart(outer.Min, outer.Max, outer.Grid));
+        for (int i = 0; i < ins.Count; i++) parts.Add(new ReliefPart(ins[i].Min, ins[i].Max, ins[i].Height));
+        return parts.ToArray();
+    }
+
+    /// <summary>A contour label of part <paramref name="part"/> is drawn unless a LATER part (drawn over it) covers its anchor.</summary>
+    public static bool LabelVisible(ReliefPart[] parts, int part, Vector2 at)
+    {
+        for (int j = part + 1; j < parts.Length; j++)
+            if (at.X >= parts[j].Min.X && at.X <= parts[j].Max.X && at.Y >= parts[j].Min.Y && at.Y <= parts[j].Max.Y) return false;
+        return true;
+    }
+}

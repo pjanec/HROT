@@ -34,6 +34,9 @@ namespace Hrot.Editor.Director
         /// <c>test-fire</c>'s two Bradleys) — a name in a check matches every unit that carries it.</summary>
         IReadOnlyList<(int Id, string Name)> Named();
 
+        /// <summary>⭐ CE-19004 (acro) — where a unit was when <see cref="Named"/> was last read, every unit at the SAME moment; null where the host cannot say (then its own dump is read).</summary>
+        System.Numerics.Vector3? PositionNow(int networkId) => null;
+
         /// <summary>⭐ CE-13151 — the network ids of every unit of a TKB type, named or not (the <c>type:&lt;n&gt;</c> selector); empty where the host cannot say.</summary>
         IReadOnlyList<int> OfType(long type) => Array.Empty<int>();
 
@@ -1475,6 +1478,7 @@ namespace Hrot.Editor.Director
                 if (!e.IsNull && world.HasComponent<SimTransform>(e)) return world.GetComponentRO<SimTransform>(e).Position;
                 // ⭐ CE-4672 — a unit the repository does not hold (a rail's dumped unit beside a real cover database) is read from its dump below
             }
+            if (_w.PositionNow(id) is { } now) return now;   // ⭐ CE-19004 — all of one frame
             return Components(id) is { } comps && At(comps, "SimTransform.Position") is JsonArray pos && pos.Count >= 3
                 ? new System.Numerics.Vector3((float)(Num(pos[0]) ?? 0), (float)(Num(pos[1]) ?? 0), (float)(Num(pos[2]) ?? 0)) : null;
         }

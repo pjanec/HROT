@@ -33,6 +33,7 @@ public static class MapRouteWire
                 Hold              = (byte)wp.Hold,
                 HoldSeconds       = wp.HoldSeconds,
                 HoldUnit          = wp.HoldUnit.Ref.NetworkId,   // S9': the wire stays int
+                Figure = (byte)wp.Figure, FigureSizeM = wp.FigureSizeM, FigureAngleDeg = wp.FigureAngleDeg, Smoke = (byte)wp.Smoke, SmokeRgba = wp.SmokeRgba,   // ⭐ CE-19000
             });
         }
         return new MapRoute { EntityId = netId, Points = waypoints, IsLoop = plan.IsLoop, ExtensionJson = string.Empty };
@@ -58,6 +59,8 @@ public static class MapRouteWire
                     Hold          = (Fdp.Toolkit.Navigation.RouteHold)wp.Hold,
                     HoldSeconds   = wp.HoldSeconds,
                     HoldUnit      = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(wp.HoldUnit)),   // S9'
+                    Figure = (Fdp.Toolkit.Navigation.RouteFigure)wp.Figure, FigureSizeM = wp.FigureSizeM, FigureAngleDeg = wp.FigureAngleDeg,   // ⭐ CE-19000
+                    Smoke = (Fdp.Toolkit.Navigation.RouteSmoke)wp.Smoke, SmokeRgba = wp.SmokeRgba,
                 });
             }
         });

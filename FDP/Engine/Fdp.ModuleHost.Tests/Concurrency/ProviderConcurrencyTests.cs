@@ -9,24 +9,26 @@ namespace Fdp.ModuleHost.Tests.Concurrency
 {
     public class ProviderConcurrencyTests
     {
-        [ComponentId(89)]
-        struct Pos { public float X; }
+        // ⭐ CE-16024 — PRODUCTION components, not fixtures (SimTransform).
+        //   Nothing here reads a component NAME or asserts a literal id: the id is taken through
+        //   ComponentType<T>.ID / ComponentTypeRegistry.GetId, which is R-16000's own pattern and
+        //   works the same for a production type.
         
         [Fact]
         public async Task OnDemandProvider_ConcurrentAcquire_ThreadSafe()
         {
             using var live = new EntityRepository();
-            live.RegisterComponent<Pos>();
+            live.RegisterComponent<SimTransform>();
             
             for (int i = 0; i < 100; i++)
             {
                 var e = live.CreateEntity();
-                live.AddComponent(e, new Pos { X = i });
+                live.AddComponent(e, new SimTransform { Position = new WorldPoint(i, 0f, 0f) });
             }
             
             var acc = new EventAccumulator();
             var mask = new BitMask512();
-            mask.SetBit(ComponentType<Pos>.ID);
+            mask.SetBit(ComponentType<SimTransform>.ID);
             
             var provider = new OnDemandProvider(live, acc, mask);
             

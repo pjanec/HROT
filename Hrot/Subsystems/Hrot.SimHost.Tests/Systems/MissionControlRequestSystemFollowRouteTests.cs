@@ -208,6 +208,36 @@ public class MissionControlRequestSystemFollowRouteTests
         Assert.Equal(99L, (*(Fdp.Toolkit.Navigation.FollowRouteParams*)ch.Params).RouteEntityId);
     }
 
+    /// <summary>⭐⭐ CE-18027 — a non-looping route DONE finishes the task: the executor's Success (FollowRouteExecutor, at the route's end) is forwarded,
+    /// so the plan hands over to its next task (📐 tutorial T8a: a Bradley parked at its last waypoint for 240 s, the plan at task 0 of 2). And the NEXT
+    /// task's route is a new order: a new behaviour instance re-activates the channel (a new action instance, status Running) — the finished route's
+    /// Success never ends it at once. 🔴 Red-proofs: the forward dropped ⇒ Running for ever; the new-order activation dropped ⇒ the second route ends at once.</summary>
+    [Fact]
+    public void CE18027_ARouteDone_FinishesTheTask_AndTheNextRouteIsANewOrder()
+    {
+        using var repo = CreateWorld();
+        repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.LocomotionChannel>();
+        if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.BehaviorState>()) repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.BehaviorState>();
+        var (vehicle, route) = SetupEntities(repo, new NetworkEntityMap(), vehicleNetId: 1, routeNetId: 99, trajectoryId: 5);
+        repo.AddComponent(vehicle, new Fdp.Toolkit.Behavior.Components.LocomotionChannel());
+        repo.AddComponent(vehicle, new Fdp.Toolkit.Behavior.Components.BehaviorState { InstanceId = 11 });
+        var p = new Hrot.AI.Behaviors.Brains.CgfNodes.FollowRouteParams { TrajectoryId = 5, RouteNetworkId = 99, Speed = 5f };
+        Fbt.NodeStatus Tick() => Hrot.AI.Behaviors.Brains.CgfNodes.Action_WriteFollowRouteChannel(ref p, vehicle, repo);
+
+        Assert.Equal(Fbt.NodeStatus.Running, Tick());
+        Assert.Equal(Fbt.NodeStatus.Running, Tick());
+        repo.GetComponentRW<Fdp.Toolkit.Behavior.Components.LocomotionChannel>(vehicle).Status = Fbt.NodeStatus.Success;   // the executor: the route's end
+        Assert.Equal(Fbt.NodeStatus.Success, Tick());                                       // ★ the task finishes
+
+        uint first = repo.GetComponent<Fdp.Toolkit.Behavior.Components.LocomotionChannel>(vehicle).ActionInstanceId;
+        repo.SetComponent(vehicle, new Fdp.Toolkit.Behavior.Components.BehaviorState { InstanceId = 12 });   // the plan's next task: another route
+        Assert.Equal(Fbt.NodeStatus.Running, Tick());                                       // ★ not ended by the last route's Success
+        var ch = repo.GetComponent<Fdp.Toolkit.Behavior.Components.LocomotionChannel>(vehicle);
+        Assert.NotEqual(first, ch.ActionInstanceId);                                        // ★ a new order
+        Assert.Equal(Fbt.NodeStatus.Running, ch.Status);
+        Assert.Equal(Fbt.NodeStatus.Running, Tick());
+    }
+
     /// <summary>⭐ CE-2145's wait survives where it still means something: with NO route entity to send, the action waits (Running,
     /// the channel untouched) — there is nothing the motion side could resolve.</summary>
     [Fact]

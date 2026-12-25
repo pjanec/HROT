@@ -73,8 +73,44 @@ namespace Fdp.Toolkit.NetworkSpawning
             if (Fdp.Toolkit.World.WorldQuery.Of(world) is not { } terrain) return;   // ⭐ CE-1035 Q2
             var xf = world.GetComponent<SimTransform>(entity);
             float levelZ = terrain.ResolveLevel(xf.Position.X, xf.Position.Y, height.Level);
+            if (height.Mode != SpawnHeightMode.Absolute && height.Level == 0) levelZ = RestingOn(world, terrain, entity, xf.Position.X, xf.Position.Y, levelZ);   // ⭐ CE-6629 — on it, or a height above it (an aircraft placed airborne: 30 m over the SEA, not over its bed)
             xf.Position.Z = height.Apply(levelZ, xf.Position.Z);
             world.SetComponent(entity, xf);
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-6629</c> (found walking tutorial T18/T19, CE-13183; 📄 DESIGN_Vehicles_With_Decks §8a) — what a body born on "the ground" there actually RESTS on, when that is
+        /// above the ground: the WATER's surface (a ship placed on the sea was born on the sea bed, 25 m down — the sim floated it at once, but in Edit it lay
+        /// submerged and anything placed on it was wrong) and, above that, the highest DECK of a moving building whose box holds (x, y) (an aircraft placed on a
+        /// carrier's flight deck was born on the sea bed under it and never boarded). The deck is the frame's OWN world's highest surface under (x, y) (its pieces, in its coordinates —
+        /// the same pieces the air step's <c>FloorFrameAt</c> marks <c>Aboard</c> by), never its own frame. A birth, so the surface list may allocate.
+        /// </summary>
+        private static float RestingOn(EntityRepository world, Fdp.Toolkit.World.IWorldQuery terrain, Entity entity, float x, float y, float groundZ)
+        {
+            if (terrain is not Fdp.Toolkit.Terrain.TerrainWorldQuery q) return groundZ;
+            float z = groundZ;
+            float water = Fdp.Toolkit.Terrain.TerrainWater.Of(q.World).LevelAt(q.World, new System.Numerics.Vector2(x, y));
+            if (!float.IsNaN(water) && water > z) z = water;
+            // ⭐ the frame table read from the world itself, not the tick's Doors.Frames: a birth in Edit has no running tick (measured live — the deck was missed)
+            var frames = Fdp.Toolkit.Terrain.FramePoses.Of(world, q.World.FrameAssets);
+            for (int i = 0; i < frames.Count; i++)
+            {
+                ref readonly var f = ref frames[i];
+                if (f.Entity == entity || x < f.WorldMin.X || x > f.WorldMax.X || y < f.WorldMin.Y || y > f.WorldMax.Y) continue;
+                var local = f.ToLocal(new System.Numerics.Vector3(x, y, f.Position.Z));
+                var surfaces = f.Pieces.Local.SurfacesAt(local.X, local.Y, out _, f.Doors);   // the frame's OWN world: its floors in its coordinates (a birth allocates)
+                float top = float.NegativeInfinity;
+                for (int k = 0; k < surfaces.Length; k++) if (surfaces[k] > top) top = surfaces[k];
+                if (float.IsNegativeInfinity(top)) continue;
+                float deck = f.ToWorld(new System.Numerics.Vector3(local.X, local.Y, top)).Z;
+                if (deck > z + DeckOverGroundM) z = deck;
+            }
+            return z;
+        }
+
+        /// <summary>⭐ CE-6629 — a frame floor counts only this far above what is under it (a step): a vehicle's floor at the ground is the ground.</summary>
+        private const float DeckOverGroundM = 0.3f;
+
+
     }
 }

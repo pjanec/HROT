@@ -1,0 +1,143 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "coast",
+  "description": "What: CE-3852 (DESIGN_Vehicles_In_Water section 10; R-3132/R-3133) - on coast, between the tertiary road (y 850) and the brook (CE-5105: 5 m wide, its reaches up to 0.4 m deep, here at y ~818), a T-72 (fording depth 1.2 m), a Toyota pickup (0.7 m) and a motorcycle (0.3 m) stand on the beach below the road's embankment (y 828) and are each sent by a superior's plan (MoveToLocation, NO ford order) 28 m south across the brook to (92 / 100 / 108, 800). Judge: (F1, F2) the tank and the pickup reach their points and (F3, F4) each is in the brook on the way - a brook their depth allows is crossed without an order; (R1, R2) neither is stuck in it; (F5) the motorcycle gets there too - each reach of the brook holds one still level on the 4 % slope, so it shoals to under 0.3 m at its upstream end, and a 0.3 m vehicle may cross there (never deeper - the V-4 step rule, rails VehicleFordingStepTests). Fail: the tank or the pickup goes round (the brook closed to them), or a vehicle is stuck in the brook."
+ },
+ "entities": {
+  "cf385201-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     92.0,
+     828.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 103
+   },
+   "EntityInfo": {
+    "Name": "Tank",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Behavior": {
+    "Name": "MoveToLocation",
+    "Params": {
+     "speed": 6,
+     "arrivalRadius": 4,
+     "target": [
+      92.0,
+      800.0,
+      0
+     ]
+    },
+    "Origin": "Superior"
+   },
+   "Sop": {
+    "Name": "BasicVehicleSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "cf385201-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     100.0,
+     828.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 106
+   },
+   "EntityInfo": {
+    "Name": "Pickup",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Behavior": {
+    "Name": "MoveToLocation",
+    "Params": {
+     "speed": 6,
+     "arrivalRadius": 4,
+     "target": [
+      100.0,
+      800.0,
+      0
+     ]
+    },
+    "Origin": "Superior"
+   },
+   "Sop": {
+    "Name": "BasicVehicleSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "cf385201-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     108.0,
+     828.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 115
+   },
+   "EntityInfo": {
+    "Name": "Motorcycle",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Behavior": {
+    "Name": "MoveToLocation",
+    "Params": {
+     "speed": 6,
+     "arrivalRadius": 4,
+     "target": [
+      108.0,
+      800.0,
+      0
+     ]
+    },
+    "Origin": "Superior"
+   },
+   "Sop": {
+    "Name": "BasicVehicleSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  }
+ }
+}

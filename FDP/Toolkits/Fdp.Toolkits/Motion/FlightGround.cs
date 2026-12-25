@@ -16,6 +16,21 @@ namespace Fdp.Toolkit.Motion
     public static class FlightGround
     {
         public const float GroundClearanceM = 1f;
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-14026</c> / <c>CE-14027</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §34, §36) — how far THIS airframe's reference
+        /// point sits above what it stands on, because it rides on its GEAR and not on the surface.
+        /// <para>🔒 Measured: a UH-60 rests <b>1.75 m</b> above a carrier's deck (CE-13143: A-10 1.75, C-130 ≈ 4), so a flat 1 m clearance said
+        /// "airborne" for an aircraft that was standing on her.</para>
+        /// ⛔⛔ And a flat BIGGER constant is worse, not better: <see cref="Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft"/> is
+        /// <i>"a helicopter, a quadcopter"</i> — ONE class — so 5 m would call a drone hovering still at 4 m "on the ground" and blind air defence
+        /// to it. ⭐ <c>BodyGeometry.RestingHeight</c> answers per TYPE and returns <b>0</b> for a body with no gear contacts, so the drone keeps the
+        /// tight clearance by construction. ⇒ the question is never "which constant", it is "how tall is ITS undercarriage".
+        /// </summary>
+        public static float RestHeightOf(EntityRepository repo, Entity e)
+            => Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(repo, e, out var t)
+               && t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.BodyGeometryDto>() is { } g
+                   ? Fdp.Toolkit.Tkb.Domain.BodyGeometry.RestingHeight(g) : 0f;
         public const float StillMps = 0.5f;
 
         public static bool OnTheGround(EntityRepository repo, Entity e)
@@ -26,7 +41,9 @@ namespace Fdp.Toolkit.Motion
             var at = repo.GetComponentRO<SimTransform>(e).Position;
             var world = Fdp.Toolkit.World.WorldQuery.Of(repo);
             float surface = world?.SurfaceZ(at.X, at.Y, at.Z) ?? 0f;   // ⭐ CE-14005 — the deck / roof / ground under it, not the bare terrain
-            if (at.Z - surface > GroundClearanceM) return false;
+            // ⭐⭐ CE-14027 (§36) — the clearance is this airframe's OWN gear height plus the tolerance; a PLACED one reads Airborne 1 (CE-3819) and
+            //   only this arm answers for it, so with a flat 1 m a parked helicopter stayed an AIR CONTACT its own side could be cued at.
+            if (at.Z - surface > GroundClearanceM + RestHeightOf(repo, e)) return false;
             return !Fdp.Toolkit.Replication.ReplicatedMotion.Of(repo, e, out _, out var v) || v.Length() < StillMps;
         }
     }

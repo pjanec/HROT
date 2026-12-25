@@ -168,6 +168,39 @@ public sealed class EntityTypeCatalogTests
         }
     }
 
+    /// <summary>⭐ CE-6621 (moving rooms §7.13 TE-1; found walking T17) — a lift car and a train car are listed: side-less Map Graphics with the point tool (the ladder's shape).
+    /// 🔴 Red-proof (compiles): drop the two PlacementToolRegistry rows ⇒ neither is in the catalogue (their types carry no TkbMasterDto) ⇒ Assert.Single fails.</summary>
+    [Fact]
+    public void CE6621_ALiftCarAndATrainCar_AreListed_SideLess_WithThePointTool()
+    {
+        var c = EntityTypeCatalog.Build(BuiltIn(), gallery: ShippedGallery());
+        foreach (long t in new[] { TkbEntityTypes.LiftCar, TkbEntityTypes.TrainCar })
+        {
+            var e = Of(c, t);
+            Assert.False(e.HasSide);
+            Assert.Equal(PlacementToolKind.Point, e.Tool);
+            Assert.True(NodeEditor.Core.Widgets.Icons.TryGet(e.GlyphKey!, out _), e.GlyphKey + " has an icon");
+        }
+        Assert.Equal("graphic/liftcar", Of(c, TkbEntityTypes.LiftCar).GlyphKey);   // the mockup's own glyphs, never the generic pin
+        Assert.Equal("graphic/traincar", Of(c, TkbEntityTypes.TrainCar).GlyphKey);
+    }
+
+    /// <summary>⭐ CE-6622 (moving rooms §7.13 TE-2) — a building template a TKB type wears as its cabin (lift-cabin, the Lift Car's) is not offered in Buildings; an ordinary house is.
+    /// 🔴 Red-proof (compiles): the filter's condition made always-true (<c>t.Kind != TerrainPickKind.House || true</c>) ⇒ "Lift cabin" listed ⇒ red.</summary>
+    [Fact]
+    public void CE6622_ACarsCabinTemplate_IsNotABuildingToPlace()
+    {
+        var none = Array.Empty<(string Label, string Value)>();
+        var picks = new[]
+        {
+            new TerrainPick(TerrainPickKind.House, "lift-cabin", "Lift cabin", "Buildings", null, "", none),
+            new TerrainPick(TerrainPickKind.House, "lift-house", "Lift house", "Buildings", null, "", none),
+        };
+        var c = EntityTypeCatalog.Build(BuiltIn(), terrain: picks);
+        Assert.DoesNotContain(c, e => e.Terrain is { Id: "lift-cabin" });
+        Assert.Contains(c, e => e.Terrain is { Id: "lift-house" });
+    }
+
     [Fact]
     public void CE4142_GL1_MapGraphics_GoToTheirToolsGroup()
     {
@@ -371,8 +404,8 @@ public sealed class EntityTypeCatalogTests
         // ⭐ CE-4273 (Next_2 A-10) — the seed's 75 + the Car. ⛔ SUPERSEDED: "slot = position in sorted order" — true of the seed only; §2j says a name
         //   KEEPS its slot and an addition takes the next free one (the Car sorts among the C's and sits in slot 75). The invariant now: one cell per
         //   name, on the grid, inside the pages.
-        Assert.Equal(203, idx.Count);   // ⭐ CE-6616 — + the ten weapon systems listed for the first time (page 2-3); ⭐ CE-13178 — + the three small boats; ⭐ CE-3818 — + the aircraft carrier (page 2); ⭐ CE-3816 — + the ten unreal-ig vehicle models (page 2); ⭐ CE-6579 — + the Assault RHIB and the small ship (page 2); ⭐ CE-4987 — + the US grenadier (216, behaviors `3e91ad81`) and the infantry machine gunner (2028, ui `thumbnails.py --types 2028 --pack`); ⭐ CE-6521 — + the 21 terrain-pick renders (blocks, houses: page 2);// ⭐ U-1b — + the 6 shooting-range targets (page 1, row 7-8); ⭐ CE-4648 — + the 6 Afghan civilians and 3 Afghan fighters (R-1066); + the 6 Middle-East civilians and 3 fighters (the Insurgent REPLACED, not added); ⭐ CE-4623 AU-2 — + the 11 animal thumbnails (80cc7fdda); ⭐ CE-6007 — + the bulldozer (page 1, slot 4/1); ⭐ CE-4618 — + the radar SAM truck (page 1, slot 5/1); ⭐ CE-4621 — + the motorcycle (page 1, slot 0/2); ⭐ CE-4624 — + the mine clearer (page 1, slot 2/2)
-        Assert.Equal(203, ThumbnailAtlas.Shared.Count);   // ⭐ CE-4967 (W-2) — + the 30 captures of the types that had a model and no photo (page 2): animals, soldiers, aircraft, ground vehicles
+        Assert.Equal(204, idx.Count);   // ⭐ CE-6616 — + the ten weapon systems listed for the first time (page 2-3); ⭐ CE-13178 — + the three small boats; ⭐ CE-3818 — + the aircraft carrier (page 2); ⭐ CE-3816 — + the ten unreal-ig vehicle models (page 2); ⭐ CE-6579 — + the Assault RHIB and the small ship (page 2); ⭐ CE-4987 — + the US grenadier (216, behaviors `3e91ad81`) and the infantry machine gunner (2028, ui `thumbnails.py --types 2028 --pack`); ⭐ CE-6521 — + the 21 terrain-pick renders (blocks, houses: page 2);// ⭐ U-1b — + the 6 shooting-range targets (page 1, row 7-8); ⭐ CE-4648 — + the 6 Afghan civilians and 3 Afghan fighters (R-1066); + the 6 Middle-East civilians and 3 fighters (the Insurgent REPLACED, not added); ⭐ CE-4623 AU-2 — + the 11 animal thumbnails (80cc7fdda); ⭐ CE-6007 — + the bulldozer (page 1, slot 4/1); ⭐ CE-4618 — + the radar SAM truck (page 1, slot 5/1); ⭐ CE-4621 — + the motorcycle (page 1, slot 0/2); ⭐ CE-4624 — + the mine clearer (page 1, slot 2/2)
+        Assert.Equal(204, ThumbnailAtlas.Shared.Count);   // ⭐ CE-4967 (W-2) — + the 30 captures of the types that had a model and no photo (page 2): animals, soldiers, aircraft, ground vehicles
         Assert.True(idx.TryGet("Car", out _, out _, out _, out _, out _));
 
         var names = idx.Names.ToList();
@@ -753,6 +786,7 @@ public sealed class EntityTypeCatalogTests
         304 Artillery Battery | dis 11.1.225.4.5.1.0 | family Unit | folder Units/Land/United States/Artillery | icon _unit
         305 Infantry Platoon | dis 11.1.225.1.4.1.0 | family Unit | folder Units/Land/United States/Infantry | icon _unit
         306 Infantry Company | dis 11.1.225.1.5.1.0 | family Unit | folder Units/Land/United States/Infantry | icon _unit
+        307 Aircraft Flight | dis 11.2.225.1.3.1.0 | family Unit | folder Units/Air/United States/Aircraft | icon _unit
         400 UH-60A Black Hawk | dis 1.2.225.21.2.1.0 | family Helicopter | folder Platform/Air/United States/Utility Helicopter | icon -
         401 F-16C Fighting Falcon | dis 1.2.225.1.3.3.0 | family Jet | folder Platform/Air/United States/Fighter/Air Defense | icon -
         402 C-130H Hercules | dis 1.2.225.4.1.23.0 | family CargoPlane | folder Platform/Air/United States/Cargo/Tanker | icon -
@@ -772,6 +806,7 @@ public sealed class EntityTypeCatalogTests
         416 MH-6 Little Bird | dis 1.2.225.25.4.1.0 | family Helicopter | folder Platform/Air/United States/Special Operations Helicopter | icon -
         417 RAH-66 Comanche (attack helicopter) | dis 1.2.225.20.4.0.0 | family AttackHelicopter | folder Platform/Air/United States/Attack Helicopter | icon -
         418 Cessna 172 | dis 1.2.225.85.11.1.0 | family Jet | folder Platform/Air/United States/Civilian Fixed Wing Aircraft | icon -
+        419 MB-339 PAN | dis 1.2.106.40.200.0.0 | family Jet | folder Platform/Air/Italy/Trainer | icon -
         600 M2 HMG | dis 1.1.0.42.1.1.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
         601 DShK HMG | dis 1.1.0.42.1.2.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
         602 M134 minigun | dis 1.1.0.42.2.0.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
@@ -995,11 +1030,14 @@ public sealed class EntityTypeCatalogTests
         11.1.*.3 Mechanized Infantry
         11.1.*.4 Artillery
         11.1.*.5 Reconnaissance
+        11.2 Air
+        11.2.*.1 Aircraft
         country 1 Afghanistan
         country 71 France
         country 78 Germany
         country 102 Iraq
         country 105 Israel
+        country 106 Italy
         country 205 Sweden
         country 222 Russia
         country 224 United Kingdom

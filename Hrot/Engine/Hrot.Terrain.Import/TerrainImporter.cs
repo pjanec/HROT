@@ -249,6 +249,30 @@ public sealed partial class TerrainImporter : ITerrainImporter
     /// <see cref="TerrainCatalog.ResolveDefinition(string, string?)"/>); an older <c>versions/</c> stays where it is, never nested into the new version. A folder with no
     /// <c>terrain.json</c> (nothing to name a hash) is simply replaced. A failure while filing the old version leaves it in its <c>.old-</c> folder and warns — the new terrain is already in place.
     /// </summary>
+    /// <summary>
+    /// ⭐⭐⭐ <c>CE-14019</c> (aero; 📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §56) — carry the terrain's COMMITTED <c>preview.jpg</c> across a re-import.
+    /// <para>🔒 <c>R-4117</c> (user): a terrain's <c>preview.jpg</c> is one of the few images committed to git on purpose — it is embedded in the product.
+    /// ⛔ <b>No import produces one</b> (measured: a fresh <c>airfield</c> import writes heights, the net and roads, and no image), so
+    /// <see cref="Swap"/> either DELETED it with the old folder or buried it under <c>versions/&lt;hash&gt;/</c>. Either way the working tree lost a
+    /// committed file, silently, whenever another lane edited that terrain's input set.</para>
+    /// 📐 Measured `2026-12-24`: `assets/terrain-input/coast` changed at 13:21 (CE-3846) and the next coast run deleted
+    /// `assets/terrain/coast/preview.jpg`; four probes that ran once the terrain was WARM could not reproduce it, because a warm terrain is never re-imported.
+    /// ⚠ Deliberately NARROW — only this one named file, because it is the only one the user's ruling commits into an import's own target.
+    /// </summary>
+    private static void CarryCommittedPreview(string old, string target, ImportReport rep)
+    {
+        const string Preview = "preview.jpg";
+        try
+        {
+            string from = Path.Combine(old, Preview), to = Path.Combine(target, Preview);
+            if (File.Exists(from) && !File.Exists(to)) File.Copy(from, to);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            rep.Warnings.Add($"the terrain's committed {Preview} could not be carried across the re-import ({e.Message})");
+        }
+    }
+
     private void Swap(string tmp, string target, ImportReport rep)
     {
         if (!Directory.Exists(target)) { Move(tmp, target); return; }
@@ -257,6 +281,7 @@ public sealed partial class TerrainImporter : ITerrainImporter
         Move(target, old);
         try { Move(tmp, target); }
         catch { Move(old, target); throw; }
+        CarryCommittedPreview(old, target, rep);   // ⭐ CE-14019 — see below: the preview is COMMITTED, and no import produces it
         if (oldHash == null) { try { Directory.Delete(old, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } return; }
         try
         {
