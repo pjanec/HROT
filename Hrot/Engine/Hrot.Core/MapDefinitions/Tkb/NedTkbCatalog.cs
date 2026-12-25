@@ -2992,6 +2992,22 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithSignatures(TkbEntityTypes.Radar_TrmTruck, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))
                 .WithDisType(TkbEntityTypes.Radar_TrmTruck, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Radar_TrmTruck));
 
+            // ── ⭐ CE-5100 — the COASTAL LOOKOUT: a fixed mast with a day / thermal optic that sees to 20 km (the earth and the sea decide what of that it sees); no
+            //    ears (a 30 km hearing range would follow from the sensor range) and no weapon ──
+            builder
+                .DefineVehicle(TkbEntityTypes.Post_CoastalLookout, "Coastal EO lookout (mast)")
+                .WithVisual(TkbEntityTypes.Post_CoastalLookout, v => { v.SymbolCode = "SFGPUUS--------"; v.ColorHex = "#5A5E3A"; v.ShowLabel = true; })
+                .WithBodyGeometry(TkbEntityTypes.Post_CoastalLookout, OnGround(1.5f, 1.5f, 4.2f))   // ⛔ no kinematics: it does not drive
+                .WithCombat(TkbEntityTypes.Post_CoastalLookout, c =>
+                {
+                    c.MaxHealth = 100; c.BlastSusceptibility = 0.8f; c.EyeHeight = 4f; c.SensorRange = 20000; c.ThermalRange = 20000;
+                })
+                .OpticsOnly(TkbEntityTypes.Post_CoastalLookout)
+                .HiddenFromPalette(TkbEntityTypes.Post_CoastalLookout)   // ⚠ no photo yet (CE-4967: the picker shows no bare tile) — placed by scenarios
+                .WithFaction(TkbEntityTypes.Post_CoastalLookout, 1)
+                .WithBehavior(TkbEntityTypes.Post_CoastalLookout)
+                .WithDisType(TkbEntityTypes.Post_CoastalLookout, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Post_CoastalLookout));
+
             // ── the CH-47 CHINOOK — the flying UH-60's figures, heavier; twelve passengers (the buffer's width) inside, a rear ramp ──
             static Fdp.Toolkit.Tkb.Domain.GroundContactPoint Skid(string name, float x, float y)
                 => new() { Name = name, X = x, Y = y, Z = 0f, Kind = Fdp.Toolkit.Tkb.Domain.GroundContactKind.Skid };

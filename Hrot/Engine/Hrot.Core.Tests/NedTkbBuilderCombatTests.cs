@@ -1388,6 +1388,18 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal(0f, A(TkbEntityTypes.WeaponSystem_M2Hmg)!.DetonationAudibleRange);
         }
 
+        /// <summary>⭐ <c>CE-5100</c> — the coastal lookout sees to 20 km from 4 m and has no ears (a sound would betray a boat past the horizon).
+        /// 🔴 Red-proof: <c>OpticsOnly</c> dropped from its definition ⇒ a 30 km hearing range.</summary>
+        [Fact]
+        public void CE5100_TheCoastalLookout_SeesFar_AndHearsNothing()
+        {
+            var t = HrotEnvironment.CreateTkb().GetByType(TkbEntityTypes.Post_CoastalLookout)!;
+            var sensing = t.GetDescriptor<SensorCapabilitiesDto>()!;
+            Assert.Equal((20000f, 0f, 4f), (sensing.VisionRange, sensing.HearingRange, sensing.EyeHeightStanding));
+            Assert.Equal(new[] { Fdp.Toolkit.Perception.Components.SensorModality.Visual, Fdp.Toolkit.Perception.Components.SensorModality.Thermal },
+                         sensing.Sensors!.Select(s => s.Kind).ToArray());
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-3281</c> (user-approved `2026-10-20`; DESIGN_Thermal_And_Acoustic_Sensing §8.6) — NO BUILT-IN TYPE MOVES OR FIRES UNHEARD:
         /// every platform or person in the catalogue every host builds (a weapon system has BR-14's rail; a composite unit has no body) is heard
@@ -1405,7 +1417,7 @@ namespace Hrot.Map.Common.Tests
                 if (t.DisType.Kind is not (1 or 3) || t.GetDescriptor<WeaponSystemDto>() != null || t.GetDescriptor<TkbCompositionDef>() != null) continue;
                 // ⏳ SUMO background traffic: whether hundreds of cars are sound sources is the traffic programme's call (§8.6, asked) · a static
                 //   obstacle never moves
-                if ((long)t.TkbType is TkbEntityTypes.TrafficCar or TkbEntityTypes.Obstacle_Car) continue;
+                if ((long)t.TkbType is TkbEntityTypes.TrafficCar or TkbEntityTypes.Obstacle_Car or TkbEntityTypes.Post_CoastalLookout) continue;   // ⭐ CE-5100 — a fixed mast never moves and has no weapon
                 bodies++;
                 var a = t.GetDescriptor<SignaturesDto>()?.Acoustic;
                 if (a is not { MovingAudibleRange: > 0f } || a.MovingClass == SoundSourceClass.Unknown) silent.Add($"{t.Name} ({t.TkbType}) moves unheard");

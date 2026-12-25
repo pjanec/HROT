@@ -763,6 +763,7 @@ public sealed class EntityTypeCatalogTests
         140 Rescue inflatable | dis 1.3.0.101.3.0.0 | family AssaultRhib | folder Platform/Surface/Life-Saving Equipment | icon -
         141 Combat rubber raiding craft (CRRC) | dis 1.3.225.65.2.0.0 | family AssaultRhib | folder Platform/Surface/United States/Inflatable Boat | icon -
         142 Fast RIB | dis 1.3.225.65.200.0.0 | family AssaultRhib | folder Platform/Surface/United States/Inflatable Boat | icon -
+        157 Coastal EO lookout (mast) | dis 1.1.71.28.201.0.0 | family AirDefenceVehicle | folder Platform/Land/France/Air Defence Vehicle | icon _wheeled
         200 Rifleman | dis 3.1.225.11.5.42.0 | family Person | folder Life Form/Land/United States/Army | icon _person
         201 Officer | dis 3.1.225.11.150.30.0 | family Person | folder Life Form/Land/United States/Army | icon _person
         202 Rifleman (Stinger) | dis 3.1.225.11.85.2.0 | family Person | folder Life Form/Land/United States/Army | icon _person

@@ -88,6 +88,9 @@ namespace Hrot.Map.Common
         public const long AirDefence_PatriotTrailer = 136;
         public const long AirDefence_PatriotTruck = 137;
         public const long Radar_TrmTruck = 138;
+        /// <summary>⭐ <c>CE-5100</c> (sparse terrain B9) — the COASTAL ELECTRO-OPTICAL LOOKOUT: a fixed mast with a long-range day / thermal optic (20 km), no
+        /// ears, no weapon. ⛔ A permanent wire value (157 measured free on every origin branch, 2026-12-25).</summary>
+        public const long Post_CoastalLookout = 157;
         /// <summary>⭐ <c>CE-13116</c> (Small_Boat_Raids SR-4) — the SMALL SHIP: a ~60 m patrol / support vessel, draught ~3 m, that carries the raid's RHIBs (its stock: CE-13109, behaviors).
         /// ⛔ A permanent wire value (132 measured free on every origin branch, 2026-12-22).</summary>
         public const long Ship_Small = 132;
