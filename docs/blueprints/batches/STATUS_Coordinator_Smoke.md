@@ -32,6 +32,8 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `23:28` — ⚠ the container is reclaimed whenever the session goes idle (each wake finds `up 0 min`), so a DETACHED run dies at turn end. Now run as a harness-TRACKED background task (≤ 2 h), re-armed at each wake-up: `$SP/smoke-run.sh` with run_in_background. `af-takeoff` killed mid-run (258 s, no result) — re-runs.
+
 - `23:12` — the container restarted twice (16:09, 23:11); v0 had 3 canaries done. The run is now resumable (above) and re-launched.
 
 - `23:20` — step 5 finding: most gap capabilities are 'big' by SIM time with tiny casts (airfield 3–5 entities, 240–900 s; sparse 1–3 entities). A small cast steps faster than real time headless (§7: 12 s of sim in 7 s), so judge 'big' by v0's measured WALL time per canary, not runFor — step 5 builds small versions only where the wall time is really long.
