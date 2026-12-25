@@ -485,7 +485,7 @@ New `InputSetChecks`:
 |---|---|---|---|
 | Map3D | `TerrainChunkLayout` / `TerrainChunks3D` = ONE dense grid (`TerrainChunks3D.cs:71-80`) | `ITerrainChunkedGeometry` exposes a LIST of chunk sets: one per inset at its cell, one for the outer at its cell (20 m ⇒ `CellsPerChunk` 13). Outer chunks skip cells under rect ⊕ collar. Each inset's collar is the apron collar (`ApronLatticeOf(…, c: outer cell)`), and `BuildOutside` moves beyond the outer | `TerrainWorldMesh(.Chunks)`, `TerrainWorldQuery`: terrain · `TerrainChunks3D`, `TerrainLayer3D`: ui |
 | 2-D relief | `ReliefSource.From(terrain.Height)`, one texture | a list (rect, source): the outer first, each inset over it, contours traced per source. The ring is in the outer store, so contours do not jump | ui |
-| IG export | `GroundExport` dense over the bounds | one core per inset, plus `outer.heights` at its cell with posts inside any collar skipped (generalise `IsSkipped`), and the band beyond the outer · `ground.json` schemaVersion 2: `parts: [{name, kind: inset/outer/band, file, origin, cell, cols, rows, over, collar}]` — ⭐ FROZEN `2026-12-24` with unreal-ig's two fields (NOTE_UnrealIg_To_Terrain_Ground_Json_V2_Answer, branch `unreal-ig-zones`): `over` = the part it is drawn over, `collar` = `[minX, minY, maxX, maxY]` on the `over` part's lattice (`ApronLatticeOf`'s rule: the rect + 20 m, out to that lattice) — the skipped-post ranges become optional; the input set guarantees an inset's corner on its own lattice and the outer's cell a whole multiple of the inset's (`InputSetChecks`) | `GroundExport`: terrain · the `ground.json` reader: unreal-ig (a NOTE) |
+| IG export (✅ as built below) | `GroundExport` dense over the bounds | one core per inset, plus `outer.heights` at its cell with posts inside any collar skipped (generalise `IsSkipped`), and the band beyond the outer · `ground.json` schemaVersion 2: `parts: [{name, kind: inset/outer/band, file, origin, cell, cols, rows, over, collar}]` — ⭐ FROZEN `2026-12-24` with unreal-ig's two fields (NOTE_UnrealIg_To_Terrain_Ground_Json_V2_Answer, branch `unreal-ig-zones`): `over` = the part it is drawn over, `collar` = `[minX, minY, maxX, maxY]` on the `over` part's lattice (`ApronLatticeOf`'s rule: the rect + 20 m, out to that lattice) — the skipped-post ranges become optional; the input set guarantees an inset's corner on its own lattice and the outer's cell a whole multiple of the inset's (`InputSetChecks`) | `GroundExport`: terrain · the `ground.json` reader: unreal-ig (a NOTE) |
 | editor ground tools | `ctx.Base.Height` | `GroundEffect.CoarseGridWarning(InsetAt(p)?.Cell ?? outer.Cell)` (exists, G-37): D2's refusal shows AT THE CURSOR while drawing | ui |
 
 **As built — the DRAWING half (`2026-12-25`, CE-5103, zones; cross-lane: `Vis3D` is ui's):**
@@ -498,10 +498,31 @@ New `InputSetChecks`:
 | whole drawn mesh | `BuildDrawn` on a sparse terrain = outer only, one WARN (nothing in the map asks) | — |
 | load | while a sparse terrain's coarse picture builds, up to 64 builds are in flight (`SparseCoarseInFlight`): 📐 40 km land, the load's "3-D map built" 74 s → 10 s (the builds themselves ~0.6 s of CPU) | not designed |
 | 2-D relief | already built by ui (`ReliefParts`: the outer, then each inset) before this task | — |
-| not built | IG export v2 · editor ground tools · the whole-soup `GroundExport` for a sparse terrain | — |
+| not built | editor ground tools (the IG export was built after this table: below) | — |
 
 Rail `TheTerrainChunksTests.CE5103_ASparseTerrain_IsThreeChunkSets_WithNoGapAcrossAnInsetsEdge` (Xvfb; red-proved: no collar ⇒ sky along the edge).
 📐 Cluster tier (`--mode all`, 4 cores): `sp-two-insets-stand` passes; `sp-big-land-town-to-town` loads in 22.5 s with the 3-D map and no crash; its peak is 4.4 GB for ALL nodes of the one process (R-5079's 4 GB is per node).
+
+**As built — the IG EXPORT (`2026-12-25`, CE-5094 / CE-5103, zones).** `GroundExport.Parts` (Fdp.Toolkits) + `PartsManifest`; the verb writes them when the terrain has insets; a terrain without keeps v1 byte for byte.
+
+```mermaid
+classDiagram
+    class GroundExport { <<existing>> Core() · Band() v1 · Parts(world, bandCell, extent) · PartsManifest(world, parts, commit) }
+    class SparsePart { <<new>> Name · Kind · File · Origin · Cell · Cols · Rows · Over · Collar · Write(stream) }
+    class TerrainHeightGrid { <<existing>> WriteStore(stream) }
+    GroundExport --> SparsePart : inset(s), outer, band
+    SparsePart --> TerrainHeightGrid : inset.Height, outer.Grid (the compiled posts, no resampling)
+```
+
+| rule | as built |
+|---|---|
+| parts | one per inset (its rect's posts), `outer` (the outer store's posts, none skipped — the reader sinks them), `band`; `over` + `collar` on inset and outer |
+| frame | the compiled terrain's (south-west corner): the grids' own origins |
+| band cell | default = the outer's cell (20 m land-mini, 50 m sea-mini); `--band-cell` must divide the outer's |
+| lattice check | refused unless: each inset's origin on its own lattice · the outer's cell a multiple of every inset's · the outer's origin on its lattice · the band's cell divides the outer's |
+| ⚠ the seam | between an inset's edge and the outer cell beyond it HROT's ground is its blend; the parts meet there on the outer's posts only, so a drawn collar can differ from HROT's ground between posts |
+
+Rails: `SparseGroundExportTests` (`sparse-land-mini`, `sparse-sea-mini`; judged from the written files; red-proved with an inset origin one cell off).
 
 ## 14. Load and the cluster *(B3)*
 
