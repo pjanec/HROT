@@ -285,3 +285,8 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 ### `2026-12-25 09:xx` CE-5114 fixed — queue empty
 - ✅ **CE-5114 / CE-3875** (`56c2ec1347`): an embark onto a vessel in the water with no seat for his role and no deck for him is REFUSED before the first step (warning logged; he stays on the quay) — Swimmers §8.5 rule ⑫. `os-carrier-loads` realism rows pass ("nobody in the water"); its F row "all marines aboard" stays red on zones' CE-5112 (no ship takes passengers from a quay — outcome, R-3130). Gap left for CE-5112: a ship with a seat but a deck too high to climb from the water still draws a swim.
 - 💤 **idle — waiting for a handoff.** Open, not ours to build now: CE-3840 (drone's cut), CE-3869 (terrain), CE-5112 (zones), CE-3873 (intermittent), unordered-wade decision (lean keep).
+
+### `2026-12-25 10:xx` new notes to backend taken
+- ⭐ **H-1** harness: a terrain import (~170–220 s) voids scenario runs (30 s no-progress kill; our Revision 14→15 bump triggered it for everyone) — import counts as progress, a void run says VOID (aero's `NOTE_Aero_To_All_Terrain_Reimport_Blocks_The_Harness.md`).
+- ⭐ **H-2** a truck onto a drawn runway is FailedBlocked in the verify run but drives in the editor (ui's `NOTE_Ui_To_Backend_Truck_Move_Blocked_In_Verify.md`, tut-15) — the hosts must agree.
+- ⭐ **H-3** 26 + 10 IG models without TKB types (unreal-ig's notes) — inventory + plan, build the data-only ones, reply with DIS types; new machinery (submarines, torpedo, missiles) → DECISIONS with a lean.
