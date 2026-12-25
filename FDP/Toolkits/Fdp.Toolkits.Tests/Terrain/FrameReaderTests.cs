@@ -1150,6 +1150,24 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-19040</c> (NOTE_UnrealIg_To_Acro_Lsv_Deck_And_Gangway ①) — the Damen LSV's main deck: 3.7 m over the water line, and a man walks from the gangway's place at its port
+        /// rail forward between the cranes, round what stands there. 🔴 Red-proof: the cranes and boats left out ⇒ the lines through them are open.
+        /// </summary>
+        [Fact]
+        public void CE19040_TheDamenLsvsDeck_AManWalksRoundTheCranesAndTheBoats()
+        {
+            var pieces = FramePieces.Of(Assets(), "damen-lsv-deck");
+            Assert.True(pieces.PathsAboard);
+            Assert.InRange(pieces.Local.SurfaceZ(0f, 0f, 3.8f, null), 3.65f, 3.75f);
+            foreach (var (x, y) in new[] { (1f, -3.5f), (10f, -1.5f), (5.6f, 4f), (13f, 3.8f), (13f, -3.8f) })
+                Assert.True(pieces.Local.SegmentBlocked(new Vector3(x, y - 1.6f, 4.7f), new Vector3(x, y + 1.6f, 4.7f)), $"something stands at ({x}, {y})");
+            Assert.False(pieces.Local.SegmentBlocked(new Vector3(0f, 4.5f, 4.7f), new Vector3(0f, -2f, 4.7f)), "behind the gangway it is clear");
+            var nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { Layers = Fdp.Toolkit.Navigation.NavLayerMask.Infantry, TileCache = null }.Build(pieces.NavWorld)!;
+            float cost = nav.PathCost(new Vector3(0f, 4.3f, 3.7f), new Vector3(17f, 0f, 3.7f), (uint)Fdp.Toolkit.Navigation.NavLayerMask.Infantry);
+            Assert.True(cost > 17f && cost < 24f, $"from the gangway to the bow end of the deck: cost {cost}");
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-11133</c> rule 2 (unreal-ig's ask; design §7.8a) — a moving building's LAYOUT as a client builds it, in the VEHICLE's frame, each piece marked
         /// <c>Merged</c> when the vehicle's model draws it: ② the C-130's hold — its hull walls and roof merged, its cargo floor, flight deck and stairs not (⭐ CE-3785 — no ramp door: the
         /// aircraft's shaped ramp); ④ every piece of the LCM's well merged (its model draws it whole); ③ one result per template (the same instance on the next

@@ -34,7 +34,12 @@ Type **163** (CE-19040), 68.7 × 10.2 m, draught 3.0 m, so it lies at `coast`'s 
 | deck over the water | 2.7 m | **3.7 m**, x −4 … +18, side at ±5.1 |
 | down to a 2.0 m quay | 0.7 m | **1.7 m** |
 | gangway | 4.0 × 1.5 m, 10° | **5.0 × 1.5 m, 20°**, reaching 4.7 m out |
-| its x | −10 | ⏳ unreal-ig's: the crane and two boats stand on that deck |
+| hinge | (−10, +4.75, +2.7) | ✅ **(0.0, +5.06, +3.7)**, port side: [measured by unreal-ig](../../blueprints/batches/NOTE_UnrealIg_To_Acro_Lsv_Deck_And_Gangway.md) |
+| gap in the rail | 1.5 m | x −0.75 … +0.75; their model has no rail, so only ours is cut |
+| deck behind it | — | 7.3 m clear inboard; an arm 3.3 m over it, men pass under |
+| raised | upright at the rail | the same, top at z +8.7, clear of the arm |
+
+Unreal draws it as a plank with hand ropes as soon as the opening has its id. What stands on the deck (two boats, two cranes, a deck block, a davit post) is in `damen-lsv-deck` (CE-19040).
 
 ⚠ 20° is steeper than the ferry's ramps men walk today: the first thing CE-19038 measures.
 
