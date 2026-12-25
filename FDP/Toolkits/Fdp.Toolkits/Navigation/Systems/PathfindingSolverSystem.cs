@@ -319,7 +319,8 @@ namespace Fdp.Toolkit.Navigation.Systems
             byte[]? traversals = _planner.TraversalsOrNull();
             // ⭐⭐ CE-3029 / R-3006 (§5.2b) — a vehicle's corners are rounded for its turn radius, here at the one choke point every
             //   ground path passes (NOT inside RoutePlanner: the danger solve plans on it too, §5.2a D7).
-            if (req.TurnRadius > 0f
+            // ⭐ CE-3867 — but never a shallow forder's path through water (band 1, ≤ 0.3 m): his corridor there is about a cell wide, and the arc takes him out of it
+            if (req.TurnRadius > 0f && !(NavLayerSelection.BandOf(mask) == 1 && WaterLegs(_terrain, AsArray(points)) != null)
                 && CornerRounding.Round(points, traversals, req.TurnRadius, _navmesh, query.LayerMask & ~NavLayerSelection.WaterModifier, _roundedPoints, _roundedTraversals) > 0)   // ⭐ CE-3842 (VW-6b) — rounding never opens vehicle water
             {
                 points = _roundedPoints;
@@ -375,6 +376,13 @@ namespace Fdp.Toolkit.Navigation.Systems
         private readonly WaterRouteScratch _waterScratch = new();
         private readonly List<Vector2> _waterPoints = new();
         private readonly List<Vector3> _open = new();
+
+        private static Vector3[] AsArray(IReadOnlyList<Vector3> points)
+        {
+            var a = new Vector3[points.Count];
+            for (int i = 0; i < a.Length; i++) a[i] = points[i];
+            return a;
+        }
 
         private bool Arrives(Vector3 goal)
             => _planner.Points.Count > 0 && Vector2.Distance(Flat(_planner.Points[^1]), Flat(goal)) <= ArriveToleranceM;
