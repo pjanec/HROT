@@ -124,4 +124,70 @@ public sealed class TheTerrainChunksTests
         });
         Assert.Equal(0, allocated);
     }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-5103</c> (DESIGN_Sparse_Terrain_Build §13, §16) — a SPARSE terrain (<c>sparse-land-mini</c>, imported here: an 8 km outer with two fine insets) draws as THREE
+    /// chunk sets, and looking straight down across an inset's edge no pixel is sky: close (every level 0) and from high up (coarse levels, the collar).
+    /// 🔴 Red-proof: an inset set's collar left out (<c>BuildSetOutside</c> empty) ⇒ a sky strip along the inset's edge.
+    /// </summary>
+    [SkippableFact]
+    public async System.Threading.Tasks.Task CE5103_ASparseTerrain_IsThreeChunkSets_WithNoGapAcrossAnInsetsEdge()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var root = Path.Combine(Path.GetTempPath(), "ce5103-" + Guid.NewGuid().ToString("N")[..10]);
+        Directory.CreateDirectory(Path.Combine(root, "terrain")); Directory.CreateDirectory(Path.Combine(root, "scenarios"));
+        try
+        {
+            var set = Path.Combine(ContentLayout.TryFindSourceTree()!, "assets", "terrain-input", "sparse-land-mini");
+            var folder = await new Hrot.Terrain.Import.TerrainImporter(Path.Combine(root, "terrain"), Path.Combine(root, "scenarios")).ImportAsync(set, "land", false, null, default);
+            var definition = Path.Combine(folder, "terrain.json");
+            var terrain = TerrainFolderWorld.ReadWorld(definition, TerrainFolderWorld.ReadDefinition(definition), "land")!;
+            var shots = Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") ?? root;
+
+            using var frame = UiFrameHarness.Begin(640, 480);
+            LitShader.Reset();
+            var world = Map3DTests.WorldWith(terrain);
+            using var layer = new TerrainLayer3D(() => WorldQuery.RenderGeometryOf(world));
+            IMeshLayer3D mesh = layer;
+            var ctx = new RenderContext();
+            mesh.RequestBuild();
+            Assert.NotNull(layer.ChunkSets);
+            Assert.Equal(3, layer.ChunkSets!.Length);
+            var sw = Stopwatch.StartNew();
+            while (!mesh.IsBuilt && sw.Elapsed < TimeSpan.FromSeconds(240)) { mesh.PumpBuild(); Thread.Sleep(5); }
+            Assert.True(mesh.IsBuilt, "the coarse picture is built");
+
+            var inset = terrain.Insets[0];
+            foreach (var (height, name) in new[] { (180f, "close"), (3500f, "far") })
+            {
+                var at = new Vector2(inset.Min.X, (inset.Min.Y + inset.Max.Y) * 0.5f);   // on the inset's west edge
+                float gz = terrain.GroundHeightAt(at.X, at.Y);
+                var cam = new Camera3D
+                {
+                    Position = HrotToRaylib.Position(new Vector3(at.X, at.Y, gz + height)), Target = HrotToRaylib.Position(new Vector3(at.X, at.Y, gz)),
+                    Up = new Vector3(0f, 0f, -1f), FovY = 40f, Projection = CameraProjection.Perspective,   // straight down, north up
+                };
+                void Pass() => frame.Step(() => { Raylib.ClearBackground(Color.Magenta); Rlgl.SetClipPlanes(1.0, 20000.0); Raylib.BeginMode3D(cam); layer.Draw3D(ctx); Raylib.EndMode3D(); Rlgl.SetClipPlanes(0.05, 4000.0); });
+                sw.Restart();
+                do { Pass(); Thread.Sleep(5); } while (layer.ChunkSets!.Any(s => s.Pending > 0) && sw.Elapsed < TimeSpan.FromSeconds(240));
+                Pass(); Pass();
+                var png = Path.Combine(shots, $"ce5103-{name}.png");
+                frame.Screenshot(png);
+                var image = Raylib.LoadImage(png);
+                try
+                {
+                    int sky = 0;
+                    for (int y = 60; y < image.Height - 60; y += 4)
+                        for (int x = 0; x < image.Width; x++)
+                        {
+                            var c = Raylib.GetImageColor(image, x, y);
+                            if (c.R > 240 && c.G < 16 && c.B > 240) sky++;
+                        }
+                    Assert.True(sky == 0, $"{name}: {sky} sky pixels across the inset's edge ({png})");
+                }
+                finally { Raylib.UnloadImage(image); }
+            }
+        }
+        finally { try { Directory.Delete(root, true); } catch (IOException) { } }
+    }
 }

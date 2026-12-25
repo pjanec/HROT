@@ -10,6 +10,7 @@ related-designs:
   - ../naval/DESIGN_Swimmers_On_The_Navmesh.md — backend's: the shore band, OpenWaterSteer, VesselBoxes, MaySwim; its S-5 open-sea legs ask B1's water route
   - ../../DESIGN_Terrain_Import_UTM.md — the per-tile fine bake (CE-4366) an inset relies on
   - ../../DESIGN_Terrain_Zones_And_Assets.md — §11 fidelity zones (R-4042): an inset = full detail, outside = coarse (R-5074 Z-D2)
+  - ../../DESIGN_Terrain_Import_UTM.md §14 — OWNS the stamped navmesh LOAD design (CE-5120) for the 40 km load measured in §20 here
   - ../../DESIGN_Cluster_Load_Phase.md — §4.1a load only where read: the water grid and the outer navmesh build where the navmesh is built
 -->
 # Sparse terrain — the BUILD design: one world, high-resolution insets, a coarse outer ground
@@ -254,7 +255,8 @@ and the outer bake are built only where the navmesh is built (§4.1a of the load
 | **`sparse-land-mini`** | 8 × 8 km outer (20 m): hills, a 30° ridge with ONE pass, a river with ONE road bridge and ONE ford (0.6 m), a woods band; inset `village` 1 × 1 km (1 m) east of the ridge; inset `farm` 0.5 × 0.5 km ACROSS the river (⛔ SUPERSEDED `--part farm`: one set with a layout, §20 B4 ①) · ⭐ pass 4: a 12 m cliff (y −3500), a 16 m narrow pass with a road (y 2600), an outer hamlet of 10 houses, 8 village houses + one straddling the village's west edge (`Buildings()`); every part writes the river · measured: the farm part imports in **8.8 s, 259 MB, 882 navmesh tiles**, its 3 river reaches read (6 bed posts carved — the generator already sets the bed) | inset part: imports in **8.6 s, 411 MB peak**, 3 528 navmesh tiles · ⭐ the whole 8 km through TODAY's importer (1 m posts over the bounds): **480 s, 4.0 GB peak, 223 112 navmesh tiles, 329 MB written** — the baseline sparse terrain must beat · ⭐ **the same import WITHOUT the navmesh: 8.6 s, 2.5 GB** ⇒ ⭐⭐ **98 % of today's cost is the dense FINE BAKE over the whole bounds, not the 1 m posts** — B3's tile-list bake is the item that pays, B4's coarse posts the one that bounds memory · the bridge: the synth's road network now writes `bridge=yes` + `layer=1` on the crossing edge (`RoadEdge.Bridge`, `SumoWriter`, rail `Plain_BridgeSegment_CarriesTheBridgeParams`) ⇒ the importer decks it (1 bridge, 1 pier) |
 | **`sparse-sea-mini`** | 20 × 20 km sea (50 m), a 3 km coast with a 65 m BLUFF at (1200, 8150) (sentry B, `sp-hull-down`); inset `harbour` 1.5 × 1 km (1 m: basin 15 m, quay, beach); an island and a 3 m shoal on the line from the south | ⭐ ONE set with a layout, committed (`assets/terrain-input/sparse-sea-mini/`, 8.8 MB; ⛔ `--part` and `insets.json` are gone) |
 | **`sparse-sea-tiny`** | 4 × 4 km, ONE authored sea polygon, a coast at the north, an island (r 250 m) + a 3 m shoal on the line from the south (`SparseSeaTinySynth`) | generated, 16 MB (2 m posts); for B1 before B2–B4 exist |
-| `opensea` (CE-5090) | 40 km — the SCALE re-check after B4 | out of memory today |
+| ⭐ **`bigland`** (CE-5500, terrain `2026-12-25`; HANDOFF_Zones_To_Terrain_Big_Land_Preset) | 40 × 40 km outer (20 m): rolling hills, ONE river (x ≈ −3000) with ONE road bridge at y 0, two woods; three TOWN insets 2 × 2 km (1 m), each a 250 m street grid (7 × 7) with 416 houses and an OPEN SQUARE at its centre — **squares (input frame): `westford` (−6000, 0) · `midtown` (0, 0) · `eastvale` (5000, 3500)** (6.0 and 6.1 km apart); a secondary road west edge → westford → the bridge → midtown → eastvale → east edge, each town's main street on it. `BigLandSynth` (`--preset bigland`; always sparse) reuses `SparseLandMiniSynth.RiverReach` / `House` and `SparseSeaMiniSynth.WriteHeights` (land-mini's own byte-identical copy of the heights writer retired, its output byte-identical) | generated (72 MB, 1.6 s, deterministic — the same bytes every run), not committed. 📐 Import (`BigLandTests`, `HROT_BIGLAND_MEASURE=1`, 4 cores, SUMO 1.20.0 installed): **190 s** (navmesh 183.8 s, everything else 6 s), **peak working set 1 078 MB**, **44 394 navmesh tiles** (17.2 MB in 92 packs), output 91 MB; the SUMO net with **264 road corridors, 158 junctions levelled, 1 bridge laid on the outer** (1 pier) — not gated (R-5079). (Without `netconvert`: 202 s, 889 MB, no net, no bridge.) |
+| `opensea` (CE-5090) | 40 km — the SCALE re-check after B4; `--preset opensea --sparse`: 20 m outer, three 2 × 2 km insets at 1 m (generated, 71 MB, not committed) | ⚠ measured `2026-12-25` (§20): imports, peak 6 GB; does not load |
 
 ⭐ Roads need SUMO's `netconvert`: `scripts/install-sumo.sh` (installed on this VM `2026-12-24`); a bridge reaches the importer as a road edge flagged `bridge` in the net.
 
@@ -287,6 +289,33 @@ and the outer bake are built only where the navmesh is built (§4.1a of the load
 | `sp-river-ring` | land-mini | B6 | ⭐ inset `farm` moves to x [−1500, −1000] so the river crosses its edges and both ring sides (B0): a man from the farm to the far bank | F arrives by the bridge · R never `land is water` `while far` bridge 40 m (portal coverage when the ring is water) |
 | `sp-two-insets-stand` | land-mini | B3 (+B4) | men spawned in `village`, in `farm` and out on the outer | F each stands at `near [x, y, z]` `dz 0.5`, z a literal from `SparseLandMiniSynth.Height` |
 | Open-Sea `os-*` | sea-mini | B10 (+B4, B7) | as in Open-Sea §5, on `sparse-sea-mini` | as there |
+| ⭐ `sp-big-sea-loads-and-sails` ✅ (CE-5120) | `opensea --sparse` (40 km sea, insets `harbour` / `inland` / `island`; generated by the suite when missing) | scale | 🔒 user `2026-12-25`: *"I need minimalistic scenario, nothing that runs a ship over 30 kilometers. I just need to know that it can be loaded and that the coarse navigation on the OpenSea is working. And then the navigation around the land is working."* — a patrol boat on the `island` inset's shore: ① out to a point ≈ 3 km off in open sea (the water portal, then the coarse water route), ② to a point on the island's FAR shore inside the inset (round the island, then the inset's boats' layer) — ordered, NOT sailed | F the load row (R-5079: ≤ 30 s, ≤ 4 GB — ⏳ the row is new grammar) · F the order to the FAR-shore point is planned within 5 s: `field NavigationStatus.Phase == Following` + `RouteHandle != 0` (the boat planner refuses a partial path, `NavalMotion.cs:1035-1038`, so a plan means a whole one) · F never `Result == FailedNoRoute` · ⭐ 🔒 user, next message: *"I do not want to wait for a vehicle to travel the big distance. I just need to check that the navigation is working, that the pathfinding works."* ⇒ the run ENDS ≈ 10 s after the order; nobody sails it. A rail asserts the path itself: its corners leave the inset by a portal, cross the open-water grid and re-enter the inset round the island |
+| ⭐ `sp-big-land-town-to-town` ✅ (CE-5120 + a 40 km LAND preset) | a 40 km sparse LAND set (20 m outer, 2–3 town insets at 1 m with buildings and roads, ≈ 6 km apart; ⏳ the preset is new, the synth reuses land-mini's town and road writers) | scale | 🔒 user, same message: *"a large terrain which is not a sea but a large low res land with few high res insets (cities) and that the navigation from the city to another city across the low-res terrain is working as well, meaning that we can use the coarse navigation mesh"* — one jeep, `RoadUse` avoid, ordered from town A's square to town B's square; it is NOT driven there | F the load row · F the order is planned within 5 s (`Phase == Following`, `RouteHandle != 0`) · F never `FailedNoRoute` · the run ENDS ≈ 10 s after the order (user, as above) · ⚠ MEASURED (backend `2026-12-25`, [NOTE_Backend_To_Zones_Partial_Ground_Plan](../../blueprints/batches/NOTE_Backend_To_Zones_Partial_Ground_Plan.md)): a VEHICLE's plan CAN be partial and read `Following` + `RouteHandle != 0` — only when it ends 1–25 m from the goal (`RoutePlanner.cs:166-190`, CE-13007), or via the forced-road route; no field marks it ⇒ judge arrival, or ask backend for a `whole` bit · a rail asserts the path: on the coarse outer mesh between the two rings, ending at town B's square |
+
+### 7a. The `route` cue — the PATH checked without travel *(user `2026-12-25`, CE-5130)*
+
+> 🔒 User, verbatim: *"direct test running on terrain that takes quite a while to load, even if it is sparsely mini, will slow down the build if it runs on each build. So I would rather to put the check into the scenario, extend the grammar and run it as part of scenario checks."*
+
+⇒ ⛔ no per-build planner rail on a sparse terrain. ⭐ The path's SHAPE is judged by a new STATE cue in the scenario grammar (DESIGN_Scenario_Regression §3), read from the
+path the unit's mover actually holds after its order (ONE source per domain: the ground route the muscle follows, the naval / air `AirPath`; ⛔ never a second plan made
+for the check):
+
+| `{"on": "route", "who": "<unit>", …}` | holds when |
+|---|---|
+| `"planned": true` | the unit holds a route for its CURRENT order (a whole one: a partial plan is not planned) |
+| `"length": [op, metres]` | the route's length compares (e.g. `["<=", 1.5 × the straight line]`) |
+| `"ends": [x, y], "within": m` | its last point is within m of the point |
+| `"passes": [x, y], "within": m` | some point of it (corners and the legs between) comes within m of the point — e.g. a portal, the island's far side |
+| `"avoids": [x, y], "within": m` | no point of it comes within m — e.g. the island's centre |
+| `"outer": [op, fraction]` | ⏳ the share of its length on the coarse OUTER mesh (outside every inset ⊕ ring) — the land scale scenario's "it uses the coarse mesh" |
+
+**As built (`2026-12-25`, CE-5130):** ground — `NavState.TrajectoryId` under `CustomTrajectory`, with `NavigationStatus.IntentId` the order's; the points from the host's own
+`TrajectoryPoolManager` (`IVerifyWorld.TryGetPath`; ⚠ `PathTrace`, thinned to 32 points, where the host has no pool); boats and aircraft — `AirPath`. `planned`'s
+distances: 5 m ground, 250 m `AirPath` (or the arrival radius when larger). Read in the SIMULATION world (`IVerifyWorld.SimWorld`): ⚠ a boat's `AirPath` is not in the presentation copy (measured: both boat rows failed there). `outer` ⏳ not built. Rails `ScenarioChecksTests.CE5130_*` (red-proved). Rows in
+`sp-boat-leaves-the-inset`, `sp-cross-country-bridge`, `sp-walk-out-of-the-village` (there is no `sp-village-to-farm`).
+
+Rows use it as any state cue (`expect … after "ordered"`). The two scale scenarios (§7) end ≈ 10 s after the order. ⭐ The small sparse scenarios get the same rows
+(`sp-boat-leaves-the-inset`, `sp-village-to-farm` …), so the shape is checked on fast terrains too — in the scenario suite, not the build.
 
 ## 8. Rails that are not scenarios *(the grammar cannot say them, or they guard construction)*
 
@@ -456,10 +485,57 @@ New `InputSetChecks`:
 |---|---|---|---|
 | Map3D | `TerrainChunkLayout` / `TerrainChunks3D` = ONE dense grid (`TerrainChunks3D.cs:71-80`) | `ITerrainChunkedGeometry` exposes a LIST of chunk sets: one per inset at its cell, one for the outer at its cell (20 m ⇒ `CellsPerChunk` 13). Outer chunks skip cells under rect ⊕ collar. Each inset's collar is the apron collar (`ApronLatticeOf(…, c: outer cell)`), and `BuildOutside` moves beyond the outer | `TerrainWorldMesh(.Chunks)`, `TerrainWorldQuery`: terrain · `TerrainChunks3D`, `TerrainLayer3D`: ui |
 | 2-D relief | `ReliefSource.From(terrain.Height)`, one texture | a list (rect, source): the outer first, each inset over it, contours traced per source. The ring is in the outer store, so contours do not jump | ui |
-| IG export | `GroundExport` dense over the bounds | one core per inset, plus `outer.heights` at its cell with posts inside any collar skipped (generalise `IsSkipped`), and the band beyond the outer · `ground.json` schemaVersion 2: `parts: [{name, kind: inset/outer/band, file, origin, cell, cols, rows, over, collar}]` — ⭐ FROZEN `2026-12-24` with unreal-ig's two fields (NOTE_UnrealIg_To_Terrain_Ground_Json_V2_Answer, branch `unreal-ig-zones`): `over` = the part it is drawn over, `collar` = `[minX, minY, maxX, maxY]` on the `over` part's lattice (`ApronLatticeOf`'s rule: the rect + 20 m, out to that lattice) — the skipped-post ranges become optional; the input set guarantees an inset's corner on its own lattice and the outer's cell a whole multiple of the inset's (`InputSetChecks`) | `GroundExport`: terrain · the `ground.json` reader: unreal-ig (a NOTE) |
+| IG export (✅ as built below) | `GroundExport` dense over the bounds | one core per inset, plus `outer.heights` at its cell with posts inside any collar skipped (generalise `IsSkipped`), and the band beyond the outer · `ground.json` schemaVersion 2: `parts: [{name, kind: inset/outer/band, file, origin, cell, cols, rows, over, collar}]` — ⭐ FROZEN `2026-12-24` with unreal-ig's two fields (NOTE_UnrealIg_To_Terrain_Ground_Json_V2_Answer, branch `unreal-ig-zones`): `over` = the part it is drawn over, `collar` = `[minX, minY, maxX, maxY]` on the `over` part's lattice (`ApronLatticeOf`'s rule: the rect + 20 m, out to that lattice) — the skipped-post ranges become optional; the input set guarantees an inset's corner on its own lattice and the outer's cell a whole multiple of the inset's (`InputSetChecks`) | `GroundExport`: terrain · the `ground.json` reader: unreal-ig (a NOTE) |
 | editor ground tools | `ctx.Base.Height` | `GroundEffect.CoarseGridWarning(InsetAt(p)?.Cell ?? outer.Cell)` (exists, G-37): D2's refusal shows AT THE CURSOR while drawing | ui |
 
+**As built — the DRAWING half (`2026-12-25`, CE-5103, zones; cross-lane: `Vis3D` is ui's):**
+
+| consumer | built | ⚠ deviation from the table above |
+|---|---|---|
+| Map3D | `ITerrainChunkedGeometry.ChunkSets` (null = one set): a sparse terrain is the OUTER set, then one per inset on `GroundLayouts` (inset ⊕ ring). `TerrainLayer3D` draws one `TerrainChunks3D` per set; the picker one index per set. A one-grid terrain has exactly today's one set | outer chunks are 64 cells (1.28 km), not 13 (20 m × 13 would be ~24 000 chunks on 40 km); its levels go to 160 m cells. A coarse block the collar cuts is drawn at full cells and skirted; the collar skirts its outer line |
+| collar / apron | an inset set's "outside" is its collar (`BuildSetOutside`, the apron's `Zip` to the outer lattice); the apron goes round the OUTER, lattice 8 outer cells | — |
+| outer sea (CE-5098, no polygon) | flat water at its level per 8 × 8 outer-cell block it reaches (the soup already cuts the ground under it) | not designed |
+| whole drawn mesh | `BuildDrawn` on a sparse terrain = outer only, one WARN (nothing in the map asks) | — |
+| load | while a sparse terrain's coarse picture builds, up to 64 builds are in flight (`SparseCoarseInFlight`): 📐 40 km land, the load's "3-D map built" 74 s → 10 s (the builds themselves ~0.6 s of CPU) | not designed |
+| 2-D relief | already built by ui (`ReliefParts`: the outer, then each inset) before this task | — |
+| not built | editor ground tools (the IG export was built after this table: below) | — |
+
+Rail `TheTerrainChunksTests.CE5103_ASparseTerrain_IsThreeChunkSets_WithNoGapAcrossAnInsetsEdge` (Xvfb; red-proved: no collar ⇒ sky along the edge).
+📐 Cluster tier (`--mode all`, 4 cores): `sp-two-insets-stand` passes; `sp-big-land-town-to-town` loads in 22.5 s with the 3-D map and no crash; its peak is 4.4 GB for ALL nodes of the one process (R-5079's 4 GB is per node).
+
+**As built — the IG EXPORT (`2026-12-25`, CE-5094 / CE-5103, zones).** `GroundExport.Parts` (Fdp.Toolkits) + `PartsManifest`; the verb writes them when the terrain has insets; a terrain without keeps v1 byte for byte.
+
+```mermaid
+classDiagram
+    class GroundExport { <<existing>> Core() · Band() v1 · Parts(world, bandCell, extent) · PartsManifest(world, parts, commit) }
+    class SparsePart { <<new>> Name · Kind · File · Origin · Cell · Cols · Rows · Over · Collar · Write(stream) }
+    class TerrainHeightGrid { <<existing>> WriteStore(stream) }
+    GroundExport --> SparsePart : inset(s), outer, band
+    SparsePart --> TerrainHeightGrid : inset.Height, outer.Grid (the compiled posts, no resampling)
+```
+
+| rule | as built |
+|---|---|
+| parts | one per inset (its rect's posts), `outer` (the outer store's posts, none skipped — the reader sinks them), `band`; `over` + `collar` on inset and outer |
+| frame | the compiled terrain's (south-west corner): the grids' own origins |
+| band cell | default = the outer's cell (20 m land-mini, 50 m sea-mini); `--band-cell` must divide the outer's |
+| lattice check | refused unless: each inset's origin on its own lattice · the outer's cell a multiple of every inset's · the outer's origin on its lattice · the band's cell divides the outer's |
+| ⚠ the seam | between an inset's edge and the outer cell beyond it HROT's ground is its blend; the parts meet there on the outer's posts only, so a drawn collar can differ from HROT's ground between posts |
+
+Rails: `SparseGroundExportTests` (`sparse-land-mini`, `sparse-sea-mini`; judged from the written files; red-proved with an inset origin one cell off).
+
 ## 14. Load and the cluster *(B3)*
+
+**📐 Measured `2026-12-25` (zones, CE-5103 proof; 4 cores, `--mode all`):**
+
+| load | `opensea-sparse` | `bigland` |
+|---|---|---|
+| warm bake stamp (CE-5120) | navmesh 2.7 s · load 16.6 s | navmesh 1.8 s · load 20.3 s |
+| stale stamp = the FIRST load after `Fdp.Core` / `Fdp.Toolkits` / the Recast toolkit changed (their MVIDs are in the key) | ⛔ 458 s in the editor tier (all 43 936 tiles gathered from the tile cache, 0 baked) · ⛔ cluster tier fails: the load request has a fixed 30 s cap (`DebugApiHost.ScenarioReadyTimeoutSeconds`) | 62.8 s |
+| peak memory, the whole cluster in one process | 4.45 GB | 4.5 GB |
+
+The gather that finishes writes a new stamp (machine cache), so the next load is warm. ⚠ A cluster run killed at the cap writes none.
+
 
 - Insets and the outer load WHOLE in `TerrainLoadStep` through `TerrainResidency.Prepare`, on every ECS node: the world is universal (load design §4.1a).
   - 40 km: an outer at 20 m ≈ 16 MB; each 2 × 2 km inset at 1 m ≈ 16 MB. ⛔ Today's dense grid is 6.4 GB.
@@ -896,6 +972,14 @@ Every file is already named in §2.1's inventory, or in review 2b's list folded 
 | **B2 ①** CE-5093 | `OuterGround` attached once; `GroundHeightAt`: the fine grid inside, ONE outer cell of seam blending the edge, the outer beyond, `BeyondGround` past it; forwarded by merge, removal and obstacle derive | ✅ §2.1 / §15.1. ⏳ the parser's `hrot.outer` and the B0 fixture store (B2 ③) are next |
 | **B2 ②** CE-5093 | `GroundCrossesOuter`: the split at the rectangle, the seam band and the outer's edge; per-piece grids; the joint rule; the seam marched at 1 m; untraced past the outer; 0 B | ✅ §15.1, as Z4 prototyped. ⏳ **not yet composed**: the CRATER trace's plain pieces and the BURIED splitter still call the one grid (`GroundDamage.cs:412`; `GroundCrossesBuried` calls `GroundCrossesCore`, so it IS composed through it) ⇒ craters on the outer are B2 ②b |
 
+**The two scale scenarios (`2026-12-25`, zones):** `scenarios/demos/sparse/sp-big-sea-loads-and-sails` (load row, a whole plan out to open sea and one round the island) and
+`sp-big-land-town-to-town` (load row, a whole plan westford → midtown, `roadUse: Never`, by the one bridge). Terrains from `assets/terrain-input/<t>.synth.json` (CE-3881).
+Differences from the §7 rows: route rows (§7a) instead of `Phase == Following`; no separate rail. Found on the way: ① CE-3881 read `terrainName` at the file's top level, so nothing was ever
+generated; ② **`bigland` without `netconvert` writes no road net — no bridge, the jeep's move fails**; ③ the first-use import of a 40 km terrain inside a scenario run is ended by the 30 s
+no-progress stall (pre-import it, or see CE-5060); ④ the outer cut mask (15 s at 4 M cells) is now saved with the bake inputs.
+
+**CE-5120 (`2026-12-25`), the 40 km set:** the editor now loads it in 14–16 s at 1.1 GB and the preview starts (it was ejected after 425 s). As built: Terrain_Import_UTM §14.5.
+
 **Later deviations (folded `2026-12-24`, each found by a scenario):**
 
 | found by | the defect | the rule now |
@@ -931,7 +1015,7 @@ Every file is already named in §2.1's inventory, or in review 2b's list folded 
 | the tile list | `ITileTriangles.Regions` (default null) — `TerrainTileTriangles` names each inset ⊕ ring plus every prism / walkable box; the baker visits only the tiles meeting one (row-major, the window's own order); `BakeStats.Visited` | ⚠ §19.5 proposed the baker TAKE a region list; the SOURCE names its regions instead, so every bake of a world gets it by construction (no caller to forget it) |
 | rail | `TileSourceEqualityTests.CE5094_TwoInsets4kmApart_TheFineBakeVisitsOnlyTheirTiles` — two 240 m insets 4 km apart: ≤ 2 × 14² tiles visited (the window: ≈ 11 900), a mesh in each inset, none between; bake < 1 s (red-proved: the baker ignoring the regions) | ⏳ the §17 gate "the 8 km bake 480 s → ≈ 10 s" is measured on `sparse-land-mini` once B4 writes its outer store |
 | unchanged | one-grid terrains: `TileSourceEqualityTests` (byte-for-byte on 5 shipped terrains) + navmesh / mesh / merge suites 275/275 | — |
-| ⏳ still one-layout | the 3-D chunks (`RegionIndex.Layout` throws for a terrain with insets) and the whole-soup `Build` / apron — B3 step 5 (CE-5103) | loud |
+| ⏳ still one-layout | the whole-soup navmesh `Build` (by design). ✅ The 3-D chunks and apron: built by CE-5103 (§13 as built) | loud |
 
 **B4 — the world file names its insets (CE-5095 runtime half), as built `2026-12-24`:** `hrot.insets: [{name, heightGrid}]` (binary stores; an inset's rectangle IS its
 store's extent) + `hrot.outer.heightGrid`; both need `schemaVersion` 2 (`TerrainWorldParser.CurrentSchemaVersion` = 2 — a build that understands 1 refuses a sparse terrain
@@ -1277,3 +1361,97 @@ one sea over the whole map less the coast, the island and shoal inside it (CE-51
 ---
 
 **B9's cost on non-sparse terrains, measured `2026-12-25`** (stepped headless editor, one thread, B9 off vs on at the same head, 2 runs each): `city-battle` (1.1 M sight traces, mostly short) — no difference; `gb-duel` on `coast` — `terrain.SegmentBlocked` 14 → 96 µs, the sight test 0.5 → 2.7 ms, because every chord under the HILLS' height stepped the sea polygon (286 vertices) every 25 m. Fixed: the sea is stepped only when a chord dips below the highest sea level, the plane only when it can leave the traced ground ⇒ 14.3 µs, 0.48 ms (within noise of B9 off). One trace, B9 off → on: flat 1 / 5 / 20 km 0.8 → 1.9, 2.5 → 6.9, 9 → 24 µs; outer sea 0.9 → 2.9, 1.6 → 10, 4.3 → 36 µs.
+
+---
+
+## The memory limits, SPLIT *(user, `2026-12-25`, R-5079)*
+
+> 🔒 User, verbatim: *"import memory limit is not much of an issue; one time import cost (memory, time) is fine. the load is what matters (import on load falls into the import category limits) Target machines are 32GB or more. So for sure we need to split the limit."*
+
+| limit | applies to | value |
+|---|---|---|
+| **import** | every import, an import on first use included | not gated: one-time memory and time are accepted |
+| **load** | a node's load of an imported terrain | ✅ **approved** (user `2026-12-25`: *"yes, approved"*): ≤ 4 GB per node, ≤ 30 s for the 40 km set (32 GB machines, several nodes on one) |
+
+⛔ SUPERSEDED: §17 B4's "imports under 2 GB peak" and "a synthetic 40 km sparse set under 2 GB" were a designer's target, not a ruling. The load limit replaces them (CE-5120).
+
+## B4's §17 gate measured: importer peak memory *(`2026-12-25`, CE-5095, zones; 4 cores, 15 GB)*
+
+Peak = maximum resident set of the importer process, a full import from the input set (`hrot-terrain-import`, navmesh prefill on).
+
+| set | peak | wall | navmesh | gate (< 2 GB) |
+|---|---|---|---|---|
+| `sparse-land-mini` (8 km, 2 insets) | 441 MB | 13 s | 11.6 s, 5 036 tiles | ✅ |
+| `sparse-sea-mini` (20 km sea, 1 inset) | 1 422 MB | 32 s | 30.5 s, 5 548 tiles | ✅ |
+| `opensea --sparse` (40 km, 3 insets) | 🔴 **5 800–6 000 MB** (three runs) | 764–793 s | 757–786 s, 43 936 tiles, 19.8 MB | ❌ |
+| the same, `--no-navmesh` | 813 MB | 7 s | — | every ground stage is within the gate |
+
+**Where `opensea`'s time and memory go** (`dotnet-stack`, `dotnet-gcdump`, RSS sampled every 30 s):
+
+```mermaid
+graph TD
+  G["ground stages: 7 s, 813 MB"] --> SB["ShoreBand (serial, ~510 s): a 4 m distance field over the WHOLE map, 10 000 × 10 000 cells:<br/>800 MB double[] while built, 400 MB float[] kept; a polygon test per cell"]
+  SB --> BK["tile bake (parallel, ~250 s): RSS 2.5 → 6 GB; every layer's tiles held until the provider is assembled"]
+```
+*Caption: the importer's own stages are not the problem; the two large costs are inside the navmesh prefill, which the same code pays at load.*
+
+- ⚠ **The "every tile held" reading is NOT what the heap shows** (`2026-12-25`, the mid-bake dump: 853 MB, capped at 10 M objects): baked tiles are ~10 MB (23 120 `DtMeshData`); the bulk is 117 484 `Int32[]` of ~6.8 KB (804 MB), 2.37 M `List<Vector3>` (~130 MB with arrays) and 1.57 M `List<int>` (50 MB) — the INPUT side. Their owner is not found yet (CE-5119).
+- With a 1.9 GB GC hard limit the bake dies with `OutOfMemoryException` at 51 %: the live data is over the gate, so no GC setting passes it.
+- ⚠ `ShoreBand` is `FDP/…/Terrain/WaterCells.cs` (backend's water code), not the importer's ⇒ not fixed here (CE-5118). The bake's held tiles are CE-5119.
+- 🔴 **The editor does not load it:** headless, the load is aborted after 30 s without progress at `Terrain: navmesh inputs 1/11` (peak 1.3 GB at the abort). The importer's stack at that stage is `ShoreBand` (inference for the load).
+- ⛔ SUPERSEDED (tracker): "`SparseSeaMiniSynth` still writes the old two-part set" — it writes the layout set since `bc6fda83` (§20 above). Regenerated `2026-12-25`: identical to the committed input; a re-import gives byte-identical stores, net, roads and world file. The seven sea scenarios pass (7/7).
+
+### CE-5118 as built: the shore band is tiled *(`2026-12-25`, zones; cross-lane, backend's water code)*
+
+```mermaid
+graph TD
+  S[each 256 m tile of the water box + 300 m] -->|no water on its cell centres| A[all in: no storage]
+  S -->|centres wholly inside one water polygon| W[no land: not tested cell by cell]
+  S -->|else: mixed| M[each 4 m cell tested: its land cells]
+  A --> N{land within 2 tiles?}
+  W --> N
+  M --> N
+  N -->|no| O[all out: no storage]
+  N -->|yes| T[exact distance transform over the 5 x 5 tile window: one bit per cell]
+```
+*Caption: every reader asks only "within 300 m of a shore", so nothing farther is ever computed or kept.*
+
+| measured, 4 cores | before | after |
+|---|---|---|
+| band build, `opensea --sparse` (40 km) | ~510 s; 800 MB while built, 400 MB kept | 11 s; 1.6 MB allocated, 0.3 MB kept |
+| import, `opensea --sparse` | 764–793 s, peak 6 GB | 466 s, peak 3 703 MB, output byte-identical |
+| import, `sparse-sea-mini` | 32 s, peak 1 422 MB | 23 s, peak 560 MB, output byte-identical |
+| editor load, `opensea --sparse` | aborted as stalled at `navmesh inputs 1/11` | 🔴 past it: the terrain loads in ~6 min (peak 3.95 GB), then the node is ejected on a heartbeat timeout and the preview does not start |
+
+Rail `NavalLayerTests.CE5118_TheTiledBand_IsTheDenseBand_CellForCell`: the old dense transform kept in the test as the oracle, every cell of the field, on an islet sea
+and the committed terrains with water (red-proved: the apron one tile short).
+
+### CE-5119: what the bake's heap held, and the fix *(`2026-12-25`, zones; `dotnet-dump`, `gcroot`)*
+
+⛔ SUPERSEDED: "the prefill holds every baked tile" (above). The live arrays were rooted at
+`RecastNavmeshBaker` → `TerrainTileTriangles` → `TerrainWorld` → `RegionIndex` → **`GroundBins`** → `List<int>[]`: the water triangles of a sea were filed in EVERY 32 m
+bin of the map (1.57 M lists a world, four worlds); `TerrainWater`'s own bins had the same shape.
+
+| fix | |
+|---|---|
+| `GroundBins`: a bin's water-triangle list is made on its FIRST ask (only a clipped cell asks) | same lists, same order ⇒ same soup |
+| `TerrainWater`: a bin holding one body shares that body's one array | no list or array per bin |
+
+| `opensea --sparse`, 4 cores, 15 GB | before CE-5118 | after CE-5118 | after CE-5119 |
+|---|---|---|---|
+| import wall | 764–793 s | 466 s | 369 s |
+| import peak RSS | 6 GB | 3.7 GB | 4.3 GB (GC headroom; the runs vary) |
+| live heap mid-bake | — | 700 MB | 306 MB |
+| the same under `DOTNET_GCHeapHardLimit` 1.9 GB | OOM at 51 % | — | completes, peak 1 995 MB, 521 s |
+| editor load peak | — | 3.95 GB | 2.8 GB (still fails, CE-5120) |
+
+- The navmesh output is byte-identical on `opensea --sparse` and `sparse-sea-mini`.
+- ⚠ **§17's "< 2 GB" is met only when the GC is told to keep the heap under it.** Without a limit the process takes what the machine offers (garbage from the tile
+  bakes). Not set in the importer: a hard limit turns a bigger input into an out-of-memory failure — a user decision.
+
+### CE-5120: why the 40 km set does not load *(`2026-12-25`, zones; read from the logs, no new run)*
+
+425 s in the navmesh build (163 s gathering and hashing already-cached tiles, ~262 s preparing inputs), then the open-water grid runs without reporting progress and the
+node is ejected after 5 s. ⛔ No navmesh streaming is needed (19.8 MB). The design is **DESIGN_Terrain_Import_UTM §14** (stamped load + saved inputs); the load limit
+is R-5079 (imports not gated; ⛔ no GC hard limit). ⛔ SUPERSEDED above: "§17's < 2 GB is met only when the GC is told …" no longer gates anything.
+

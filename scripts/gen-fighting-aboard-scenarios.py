@@ -235,6 +235,124 @@ def gb_man_overboard(sid):
     s.save("What: A Swift runs along the shore at 4 m/s, one rider on its narrow side deck, another in the middle of the aft deck. A machine gunner ashore 120 m off shoots the man on the side deck. Judge: (F1) he is hit; (F2) the hit knocks him over the low gunwale into the sea, where he floats; (F3) the boat leaves him behind. (R1) he never sinks under the surface; (R2) the man in the middle of the aft deck stays aboard. Fail: a man shot at the rail who drops dead on the side deck as if on a lawn, or one who rides on through the water. FA-11.", 80)
 
 
+FERRY, JEEP = 158, 102   # the LCT car ferry (CE-5121), a HMMWV
+
+
+def ferry_drive_on(sid, prefix, description, extra, run_for):
+    s = S(sid, prefix, "beach-yard", "naval")
+    s.vehicle("Blue Car ferry", "Friend", FERRY, [200, 411, 0], 0)   # beached bow-north, as nv-ferry-jeep-drives-off
+    s.vehicle("Blue Jeep", "Friend", JEEP, [212, 487, 2.96], 90, health=300)   # 40 m up the beach, off the ramp's line and side on to it
+    s.order("the jeep onto the car deck", 2, "Blue Jeep", "MoveToLocation", on="unit:Blue Car ferry", target=[4, 0, 0.85], speed=4, arrivalRadius=1)
+    s.row("(F1) the jeep stands on the car deck, at its place", {"on": "near", "in": "Blue Car ferry", "who": "Blue Jeep", "point": [4, 0, 0.85], "within": 2, "dz": 0.3}, before=120)
+    s.row("(F2) it is aboard: carried by the ferry", {"on": "aboard", "who": "Blue Jeep", "of": "Blue Car ferry", "how": "standing"}, before=120)
+    s.row("(F5) the ramp came down for it and is up again behind it", at_end({"on": "field", "who": "Blue Car ferry", "path": "VehicleOpenings.Slots.0.State", "op": "==", "value": "Closing"}))
+    s.row("(R1) it is never under the water", {"on": "field", "who": "Blue Jeep", "path": "SimTransform.Position.2", "op": "<", "value": -0.5}, never=True)
+    s.row("(R2) it never passes the ferry's side", {"on": "throughwall", "who": "Blue Jeep", "of": "Blue Car ferry"}, never=True)
+    extra(s)
+    s.save(description, run_for)
+
+
+@scenario
+def nv_ferry_jeep_drives_on(sid):
+    ferry_drive_on(sid, "c5123001", "What: An LCT car ferry (type 158) lies beached bow-north on the beach-yard's sand, its bow ramp up. A HMMWV stands about 40 m up the beach, side on and off the ramp's line, and is ordered to a place on the ferry's open car deck. It drives round into line with the ramp, stops clear of it, the ramp comes down, and it drives up onto the deck. Judge: (F1) it stands at its place on the car deck within 120 s and (F2) is aboard. (R1) it is never under the water; (R2) it never goes through the ferry's side. Fail: the HMMWV held at the ramp's foot, in the sea, or under the ramp as it falls. CE-5123.", lambda s: None, 130)
+
+
+@scenario
+def nv_ferry_jeep_round_trip(sid):
+    def sail(s):
+        s.order("the ferry backs off the beach and sails", 125, "Blue Car ferry", "MoveToLocation", target=[200, 83, 0], speed=6, arrivalRadius=15)
+        s.row("(F3) the ferry has sailed 250 m or more", at_end({"on": "far", "who": "Blue Car ferry", "point": [200, 411], "m": 250}))
+        s.row("(F4) the jeep is still at its place on the deck at the end", at_end({"on": "near", "in": "Blue Car ferry", "who": "Blue Jeep", "point": [4, 0, 0.85], "within": 2, "dz": 0.3}))
+        s.row("(R3) it does not roll about on the deck: it is at its place all the time the ferry sails", at_end({"on": "share", "cue": {"on": "near", "in": "Blue Car ferry", "who": "Blue Jeep", "point": [4, 0, 0.85], "within": 2, "dz": 0.3}, "while": {"on": "far", "who": "Blue Car ferry", "point": [200, 411], "m": 5}, "op": ">=", "value": 0.99}))
+    ferry_drive_on(sid, "c5123002", "What: As nv-ferry-jeep-drives-on; then at 125 s the loaded car ferry backs off the beach and sails 300 m out. Judge: (F1, F2) the HMMWV drives aboard; (F3) the ferry sails; (F4, R3) the HMMWV rides at its place on the deck all the way. (R1, R2) never under water, never through the ship's side. Fail: a HMMWV left behind on the water, or sliding on the deck. CE-5123.", sail, 330)
+
+
+CRUISE = 159   # the Cinderella: 191 x 29 m, draught 6.6, a stern ramp (its lip 99.8 m aft of her centre) into a garage at z 2.13
+BERTH = [250, 902.5]   # harbour-yard: her stern 2 m off the quay (y 1000), the lip on it
+
+
+def harbour(sid, prefix, hold=None, out=None, swings=False):
+    """The Cinderella ordered along a route with a berth at harbour-yard's quay; the rows every berth has. Unless she `swings` (from off the quay, bow to it: 8 minutes), she lies stern-to, 40 m off."""
+    s = S(sid, prefix, "harbour-yard", "naval")
+    approach = [250, 700] if swings else [250, 862]
+    s.moored_by = 480 if swings else 60
+    s.vehicle("Cinderella", "Friend", CRUISE, [250, 560, 0] if swings else [250, 861, 0], 0 if swings else 180)
+    s.route = s.guid()
+    moor = {"X": BERTH[0], "Y": BERTH[1], "Z": 0, "TargetSpeed": 1.5, "Kind": "Moor", **(hold or {})}
+    points = [{"X": approach[0], "Y": approach[1], "Z": 0, "TargetSpeed": 6}, moor] + ([{"X": out[0], "Y": out[1], "Z": 0, "TargetSpeed": 6}] if out else [])
+    s.ents[s.route] = {"SimTransform": {"Position": approach + [0], "Rotation": [0, 0, 0, 1]}, "TkbIdentity": {"TkbType": 8802}, "EntityInfo": {"Name": "Berth route", "ForceId": "Friend"},
+                       "RoutePlan": {"Waypoints": points, "IsLoop": False}}
+    s.order("start", 1, "Cinderella", "FollowRoute", routeEntityId=s.route, speed=6)
+    s.anchors["moors"] = {"on": "field", "who": "Cinderella", "path": "Moored.State", "op": "==", "value": "Moored"}
+    s.row("(F1) she is moored within 0.5 m of the berth", {"on": "near", "who": "Cinderella", "point": BERTH, "within": 0.5}, before=s.moored_by)
+    s.row("(F2) moored", s.anchors["moors"], before=s.moored_by)
+    if swings: s.row("(F3) stern to the quay: turned right about, within 2 degrees", {"on": "heading", "who": "Cinderella", "since": "start", "op": ">=", "value": 178}, before=s.moored_by)
+    s.row("(R1) her stern never meets the quay", {"on": "field", "who": "Cinderella", "path": "SimTransform.Position.1", "op": ">", "value": BERTH[1] + 0.6}, never=True)
+    s.row("(R2) she is never aground or blocked", {"on": "field", "who": "Cinderella", "path": "NavigationStatus.Result", "op": "in", "value": ["FailedBlocked", "FailedUnreachable"]}, never=True)
+    return s
+
+
+def marines(s, n):
+    """n marines on the quay by the ramp, ordered to embark once she is moored; the ramp opens for them, and not before."""
+    men = []
+    for i in range(n):
+        g = s.guid(); men.append(g)
+        s.ents[g] = {"SimTransform": {"Position": [252 + 2 * i, 1012, 2], "Rotation": rot(180)}, "TkbIdentity": {"TkbType": MAN}, "EntityInfo": {"Name": f"Blue Marine {i + 1}", "ForceId": "Friend"},
+                     "Health": {"Current": 100, "Max": 100}}
+        s.order(f"marine {i + 1} embarks", s.moored_by + 5, f"Blue Marine {i + 1}", "Embark", vehicle="unit:Cinderella", speed=2)
+    ramp = {"on": "field", "who": "Cinderella", "path": "VehicleOpenings.Slots.0.State", "op": "in", "value": ["Opening", "Open"]}
+    s.row("(F4) her stern ramp opens once she is moored", ramp, after=s.moored_by)
+    s.row("(R3) no ramp open before that", ramp, never=True, before=s.moored_by - 10)
+    s.row("(R4) nobody is ever in the water", {"on": "field", "who": "*Blue Marine", "path": "StanceStatus.Swimming", "op": "==", "value": 1}, never=True)
+    return men
+
+
+ALL_ABOARD = {"on": "aboard", "who": "*Blue Marine", "of": "Cinderella", "how": "seated", "quantifier": "all"}
+
+
+@scenario
+def os_cinderella_berths_astern(sid):
+    s = harbour(sid, "c5132001", {"Hold": "Seconds", "HoldSeconds": 30}, [250, 450], swings=True)
+    s.row("(F4) she leaves ahead and reaches the last waypoint", at_end({"on": "near", "who": "Cinderella", "point": [250, 450], "within": 60}))
+    s.row("(R3) moored, she holds her heading until she has left the berth", {"on": "heading", "who": "Cinderella", "since": "moors", "op": ">", "value": 2}, never=True, before=600)
+    s.save("What: The Cinderella (type 159, 191 m, her ramp at the stern) lies off a quay, bow toward it, and sails a route with a berth. At the approach point 200 m off the berth she stops, swings on the spot until her stern faces the quay, goes astern and moors; after 30 s she leaves ahead. Judge: (F1-F3) moored within 0.5 m and 2 degrees, stern to the quay; (F4) she sails out again. (R1) her stern never touches the quay; (R2) never aground while swinging; (R3) she goes straight out. Fail: she lies bow to the quay, or swings over it. CE-5132.", 780)
+
+
+@scenario
+def os_carrier_docks(sid):
+    s = harbour(sid, "c5084002")
+    marines(s, 1)
+    s.save("What: The Cinderella, lying stern-to 40 m off the quay, goes astern into her berth and stays; at 65 s a marine waiting there is ordered aboard, and her stern ramp comes down onto the quay for him. Judge: (F1, F2) moored within 0.5 m; (F4) the ramp opens once she is moored, (R3) never before. (R1, R2) she never meets the quay and never goes aground; (R4) nobody in the water. CE-5084, CE-5132.", 110)
+
+
+@scenario
+def os_carrier_loads(sid):
+    s = harbour(sid, "c5084003")
+    marines(s, 4)
+    s.vehicle("Blue Jeep", "Friend", 111, [270, 1050, 2], 270)
+    s.order("the jeep into the garage", 125, "Blue Jeep", "MoveToLocation", on="unit:Cinderella", target=[-50, 0, 2.13], speed=4, arrivalRadius=1.5)
+    s.row("(F5) all four marines are aboard, in their seats", ALL_ABOARD, before=250)
+    s.row("(F6) the jeep stands in the garage, at its place", {"on": "near", "in": "Cinderella", "who": "Blue Jeep", "point": [-50, 0, 2.13], "within": 2.5, "dz": 0.3}, before=250)
+    s.row("(R5) the jeep never goes through her side", {"on": "throughwall", "who": "Blue Jeep", "of": "Cinderella"}, never=True)
+    s.row("(R6) the jeep is never in the water", {"on": "field", "who": "Blue Jeep", "path": "SimTransform.Position.2", "op": "<", "value": 1.5}, never=True)
+    s.row("(R7) she never moves while moored", {"on": "far", "who": "Cinderella", "point": BERTH, "m": 0.6}, never=True, after=s.moored_by)
+    s.save("What: The Cinderella berths stern-first at the quay, where four marines and a jeep wait. At 65 s the marines are ordered to embark, at 125 s, when they are in, the jeep to a place in her garage: the stern ramp comes down and they go aboard over it. Judge: (F5) all four marines aboard, in their seats, and (F6) the jeep parked in the garage before 250 s. (R4) nobody in the water; (R5, R6) the jeep never goes through her side or off the quay's edge; (R7) she lies still. Fail: anyone in the sea, or the jeep stuck on the quay. CE-5084, CE-5112, CE-5123.", 260)
+
+
+@scenario
+def os_carrier_sails(sid):
+    s = harbour(sid, "c5084004", {"Hold": "Pickup"}, [250, 450])
+    men = marines(s, 4)
+    squad = s.squad("Landing Squad", "Friend", [255, 1014, 2], 0)   # a Pickup waits for a UNIT: every man of it seated aboard
+    for i, g in enumerate(men): s.ents[g]["UnitSubordinate"] = {"CommanderGuid": squad, "Designation": "SquadLeader" if i == 0 else "Wingman"}
+    s.ents[s.route]["RoutePlan"]["Waypoints"][1]["HoldUnit"] = squad
+    s.row("(F5) the marines are aboard, in their seats, at the end", at_end(ALL_ABOARD))
+    s.row("(F6) she reaches the last waypoint", at_end({"on": "near", "who": "Cinderella", "point": [250, 450], "within": 60}))
+    s.row("(R5) no ramp open away from the berth", {"on": "share", "cue": {"on": "field", "who": "Cinderella", "path": "VehicleOpenings.Slots.0.State", "op": "in", "value": ["Opening", "Open"]},
+                                                      "while": {"on": "far", "who": "Cinderella", "point": BERTH, "m": 1}, "op": "<=", "value": 0, "atEnd": True})
+    s.save("What: The Cinderella berths stern-first at the quay with a Pickup hold for a squad of four marines. They embark over the stern ramp; with them aboard she shuts it, goes ahead to the approach point and sails on (OS-R7). Judge: (F5) they are still aboard at the end; (F6) she reaches the last waypoint. (R3, R5) the ramp is open only at the berth; (R4) nobody in the water. Fail: she leaves someone on the quay, or sails with the ramp down. CE-5084, CE-5132.", 340)
+
+
 # ── the bus ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 FLOOR = 0.35
