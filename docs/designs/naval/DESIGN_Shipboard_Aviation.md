@@ -2625,3 +2625,30 @@ start"* — ⛔ for me, several failed runs; ⭐ for them, a minute in the Order
 | **no threshold — 1, 2 and 4 m/s all fail** ⇒ the fault is BINARY | §72 |
 | **a runway claim is NOT required to land** — `DX5` fails in the success case | §71 |
 | **the whole pipeline works ashore** (`af-heli-park`, `ReturnToBaseTests` 12/12) | §70 |
+
+## 74. ⛔ DISPLACEMENT-vs-ACT IS NOT REACHABLE WITH HER — **both variants defeated by her SIZE** *(`2026-12-25`, aero + ui)*
+
+### 74.1 Two attempts, two physical defeats
+
+| variant | who | outcome |
+|---|---|---|
+| **there and back** — a short leg out, then back to her exact start | ⭐ **ui authored it** (`nv-carrier-heli-return-she-moved-back`) | ⛔ **a 310 m hull on an 80 m leg must TURN ROUND**: leg 1 overshoots to **y 357.7** (radius 5), leg 2 **stalls at (1309.3, 404.9), speed 0, task never ending** ⇒ she ends **190 m** from her start |
+| **a 4 m move** — inside the 5 m `ReAnchor` key | ⭐ ui proposed, aero ran (`nv-carrier-heli-return-she-moved-4m`) | ⛔ **she never moved**: `DX10` (y past 222) RED, `DX11` (under 226) green ⇒ **her arrival radius is 5 m and the move was 4 m — she was already "there"** |
+
+⇒ 🔒 **Both are defeated by the same fact: she is a 310 m ship and cannot be positioned finely.** ⭐ The 5 m `ReAnchor` key is *smaller than her own arrival
+tolerance*, so "move her, but less than the key" is **not expressible with this vessel**.
+
+### 74.2 ⭐ What the 4 m run DID confirm
+
+✅ **F1 aboard her · F2 its model put it down** — ⇒ a helicopter lands on her whenever she does not actually move, **a third independent sighting** of §71's
+moored result.
+
+### 74.3 ⭐ What would still settle it
+
+| | |
+|---|---|
+| ⭐ **a SMALLER framed vessel** — a boat or landing craft with a deck | its arrival tolerance and turning circle are small enough that "moved, but inside the key" is reachable ⚠ needs a framed-deck asset that is not the carrier |
+| ⭐ **or move the KEY, not the ship** — raise `TerrainRunway.MatchDistance` in a SCRATCH build and see whether the helicopter then lands after a 350 m sail | 🔒 **the same discriminator, reached from the other side**, and it needs no new asset. ⛔ Not run yet |
+
+⚠ **I am not proposing to raise the key as a FIX** — only as the measurement. ⭐ That second option is the cheapest remaining way to answer the question, and it
+is aero's to run.
