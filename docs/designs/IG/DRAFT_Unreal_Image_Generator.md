@@ -1386,7 +1386,7 @@ world's buildings), which would have drawn the C-130's floor at the map origin.*
 | canopies, seat, ropes | `hrot_parachutes.py` (OBJ) → `hrot_parachute_assets.py` (`/Game/Hrot/Airborne`, flat paint, fabric and lines two-sided); `TickDescent` runs the guide's three formulas: the canopy at his shoulders in his body frame scaled (opening, opening, 1), sinking with the collapse, the fallen sheet from collapse 0.5; the seat while Ejection + Exit; a rope per anchor down to the first static surface, the coil when ≥ 0.2 m is spare. ⏳ the seat's rocket flame, the empty seat tumbling (optional) |
 | ⏳ | pictures of each; the descent vectors (`descent-vectors-v1.json`) not yet run against our port |
 
-## ⭐ U-51 A vehicle's air drop and an air show's display smoke *(unreal-ig, `2026-12-24`, CE-11137 / CE-11136; build-state: BUILT, live ⏳)*
+## ⭐ U-51 A vehicle's air drop and an air show's display smoke *(unreal-ig, `2026-12-24`, CE-11137 / CE-11136; build-state: BUILT, live ✅ `2026-12-25`)*
 
 HrotUnreal `54a0d0a` (the platform mesh, the MB-339's nozzle at its tail cone x −5.30 / z 1.30; HROT's MB-339 is TKB 419 → `DA_Air_MB339`). HROT's notes: [cargo drop](../../blueprints/batches/NOTE_UiIntegration_To_UnrealIg_Render_Cargo_Drop.md) (gateway DD-049) · [display smoke](../../blueprints/batches/NOTE_UiIntegration_To_UnrealIg_Render_Display_Smoke.md) (DD-048); our ask: [MB-339 and smoke](../../blueprints/batches/NOTE_UnrealIg_To_Coordinator_MB339_And_Display_Smoke.md).
 
@@ -1431,7 +1431,7 @@ sequenceDiagram
   G->>W: DisplaySmokeOn / Rgba / Since
   loop every frame
     W->>W: the nozzle's world point from the kit SmokeNozzle, else the rear of the hull
-    W->>R: a puff every 3 m since the last in its colour, 1 m to 22 m over 45 s, tagged by the entity
+    W->>R: a puff every 1.5 m since the last in its colour, 3 m to 22 m over 45 s, tagged by the entity
   end
   Note over W,R: a new TimelineEpoch, a replay seek: RemovePuffs(Tag), the trail starts again
   G->>W: DescentKind CargoDrop, phase, start, rig
@@ -1442,7 +1442,9 @@ sequenceDiagram
 |---|---|
 | the cargo canopy = the man's round canopy ×2 across, its axis tilted from ONE confluence 5 m over the deck to a skirt 20 m up, 11.6 m out (one ahead, 120° apart) | its own lines meet at its origin ⇒ they ARE the guide's eight lines a canopy; only the four slings are drawn (the rope mesh, aimed) |
 | the platform = a unit box (`hrot_parachutes.py`) scaled to the vehicle's own box +1 m / +0.6 m, its top the deck | the box is measured ONCE before the platform is added (it would grow it) |
-| the smoke reuses the shot renderer's puffs (`MaxPuffs` 6000 → 14000) | ⛔ a second trail system; five 45 s trails ≈ 5 × 1100 puffs |
+| the smoke reuses the shot renderer's puffs (`MaxPuffs` 6000 → 24000) | ⛔ a second trail system; five 45 s trails ≈ 5 × 3600 puffs. ⛔ HISTORY: 1 m puffs every 3 m (`MaxPuffs` 14000) — live they drew a string of beads |
+| ✅ live `2026-12-25` (`demos/air/as-trio`, airfield) | smoke on at 44 s in HROT's three colours (#FFFFFF, #009246, #D0202A), off at 95 s, on again at 200 s: three continuous ribbons. Cargo drop (`ab-c130-heavy-drop-raid`): HMMWV 1005 / 1006 exit at 59 s, deploying 60.6 s, canopy 64.6 s, landed 110.7 s (touched down), descent off ~112.7 s; three canopies with lines, the platform under the rigged load, the collapse on landing |
+| ⚠ HROT finding (reported, [note](../../blueprints/batches/NOTE_UnrealIg_To_UiIntegration_Cargo_Drop_And_Smoke_Live.md)) | before the exit the rigged HMMWV is drawn ~10 m aft of where HROT holds it, under the tail: HROT places it in the hold (+1.26 m fwd, −1.65 m = the floor, probe at 30 s) but sends its velocity 0 while it flies with the Hercules at 65.6 m/s ⇒ the client dead-reckons it standing still. ⛔ Not masked here (no velocity borrowed from the carrier); the C-130's own frame is right (CG body, feet 2.70 m below, received) |
 | a seek clears the trail, never rebuilds it | one look sample cannot give the path flown before it (our note §3; the guide agrees) |
 | ⏳ not built | the client's own switch (`ControlFrame.SmokeSeq`, S-5): the smoke is switched by HROT / the gateway; the IG has no director UI. Wind drift: the puffs rise 0.15 m/s, no wind |
 
