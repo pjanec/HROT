@@ -23,3 +23,12 @@ related-designs:
 ⛔ A soldier would not fire on a car creeping up at walking pace and slowing further on the signal. ⭐ Lean (yours to decide): judge "ignored" by
 the speed it was TOLD (StopAtSignal's target, or the brake test against the line) rather than a fraction of its entry speed — e.g. a car at or below
 the signal's 5 m/s target is compliant. ⏸ ui's tutorial uses 12 m/s; the slow case is worth a feature row of its own (`cp-slow-car`).
+
+## 2. ⭐ A second finding, same walk — **the car's own order resumes after the signal-stop and drives it through the line**
+
+📐 Measured in the editor (2×, the car on *Move (378, 300) 12 m/s*): it peaks ~9.9 m/s, `StopAtSignal` slows it to 5 m/s and stops it at **x 361 —
+`Routines` 1**; then its paused *Move* goes on and it rolls to **x 379.7** past the line (`Verdict` 2); in the verify run the same moment counts
+**`Threats` 1 at 60 s** (row *"never judged a threat"* red), before the driver is told out (66.5 s).
+⭐ Per K-6 ⏭ `StopAtSignal` should stay Running *"while it stands; ends once its people got out and are ALL back in"* — here the car moved on before
+anyone got out. ⛔ Not measured which ends first (the 8 m arrival, or the task priority). ⭐ ui's tutorial now authors what the model's route does —
+fast up the road, then *Move (376, 300) 2 m/s* to the line — but a driver who is waved down should not drive through the line on his own order.
