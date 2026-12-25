@@ -72,9 +72,9 @@
    "at": "run+58",
    "seconds": 16,
    "follow": "Deck Gunner",
-   "distance": 9,
-   "yaw": 150,
-   "pitch": -12,
+   "distance": 10,
+   "yaw": -80,
+   "pitch": -14,
    "why": "the deck gun opens up at the missile boat"
   }
  ],
