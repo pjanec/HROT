@@ -536,3 +536,12 @@ moving it to a per-entity component. That is a structural choice, not a one-line
 aircraft flying circuits for ever with a usable runway 1.3 km away fails the realism bar (R-3130).
 ⚠ Also noted: the rail suite **cannot naturally reproduce this**, because it holds `ReturnToBaseState` itself — the reset comes from OUTSIDE the behaviour.
 ⛔ Not guessed, not waited on. CE-14035 stays open with the lean recorded.
+
+## `2026-12-25` — ⭐⭐ CE-14000 is GATED ON CE-14035 (found by reading the two rows together)
+
+🔒 CE-14000's lean is *hand the authored landing to `ReturnToBase`* — **the very path CE-14035 shows does not divert when it goes around.** Building it first
+would move the aeroplane onto a mechanism with the same symptom, and its `DONE WHEN` (*lands on the other runway*) could not be met.
+⭐⭐ **And the two were found independently**: CE-14000's *"af-divert: a truck on the strip ⇒ it went around for 900 s"* and ui's *"GoArounds 2 → 3 → 5, never
+diverts"* are the same behaviour from different entry paths ⇒ **one defect, sighted twice**, pointing at the go-around clock rather than the route handling.
+⇒ ⭐ **Order: CE-14035 first** (decision in `DECISIONS_Aero` §2, lean A), then CE-14000 — whose gate then becomes reachable.
+⚠ Unverified: `af-divert`'s 900 s observation is quoted from CE-14000's row, not re-run.
