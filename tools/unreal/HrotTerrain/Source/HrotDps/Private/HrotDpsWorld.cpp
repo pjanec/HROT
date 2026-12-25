@@ -3895,8 +3895,22 @@ void UHrotDpsWorld::DefaultLife()
 	auto Weapon = [](const TCHAR* Name) { return TSoftObjectPtr<UHrotVehicleKit>(FSoftObjectPath(FString::Printf(TEXT("/Game/Hrot/Weapons/%s.%s"), Name, Name))); };
 	{
 		const TPair<int64, const TCHAR*> Ground[] = { { 609, TEXT("DA_Ws_MortarM224") }, { 610, TEXT("DA_Ws_MortarM252") }, { 611, TEXT("DA_Ws_MortarM120") },
-			{ 612, TEXT("DA_Ws_HowitzerM10") } };
+			{ 612, TEXT("DA_Ws_HowitzerM10") },
+			// acro CE-19040 (NOTE_Acro_To_UnrealIg_Lsv_And_Crew_Weapons_Types): 630 the 88 mm Flak 18/36, 631 the 152 mm M-10 as its own type
+			{ 630, TEXT("DA_Ws_Flak88") }, { 631, TEXT("DA_Ws_HowitzerM10") } };
 		for (const TPair<int64, const TCHAR*>& T : Ground) if (!KitsByType.Contains(T.Key)) KitsByType.Add(T.Key, Weapon(T.Value));
+	}
+	// acro CE-19040: 163 the Damen LSV (a boat kit: its frame on the water line), 164 ZSU-23-4, 165 Fennek, 166 the police Defender, 426 F/A-18C
+	if (!KitsByType.Contains(163)) KitsByType.Add(163, TSoftObjectPtr<UHrotVehicleKit>(FSoftObjectPath(TEXT("/Game/Hrot/Vehicles/Boats/DA_Ship_DamenLSV.DA_Ship_DamenLSV"))));
+	{
+		const TPair<int64, const TCHAR*> Nc[] = { { 164, TEXT("NC/DA_Spaag_ZSU234") }, { 165, TEXT("NC/DA_Recon_Fennek") }, { 166, TEXT("NC/DA_Car_DefenderPolice") },
+			{ 426, TEXT("NC/DA_Air_FA18C") } };
+		for (const TPair<int64, const TCHAR*>& T : Nc)
+			if (!KitsByType.Contains(T.Key))
+			{
+				const FString Path(T.Value);
+				KitsByType.Add(T.Key, TSoftObjectPtr<UHrotVehicleKit>(FSoftObjectPath(FString::Printf(TEXT("/Game/Hrot/Vehicles/%s.%s"), T.Value, *Path.Mid(3)))));   // "NC/X" -> X
+			}
 	}
 	// HROT's MOTORCYCLE (TKB 115, NedTkbCatalog: seat 0 the driver, seat 1 the pillion - both astride and exposed - and a stowed cargo station):
 	// our motorcycle kit (U-17j), its seats in the same order (driver, passenger) with the riding clip
