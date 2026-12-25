@@ -2497,10 +2497,10 @@ namespace Hrot.Map.Definitions.Tkb
         /// <paramref name="fpvs"/> FPVs and the AUTONOMOUS control model — no seats, the mission goes on when the link is lost, the drone recognises its target (DW-25);
         /// the launch is <c>DroneStrikeGroups.Request</c>, the post's path (DW-28: one path, any platform). ⚠ Design values (the swarm scenarios' numbers, §14.11).
         /// </summary>
-        private static void DroneLauncher(TkbDatabase tkbDb, long type, int fpvs)
+        private static void DroneLauncher(TkbDatabase tkbDb, long type, int fpvs, Fdp.Toolkit.Tkb.Domain.DroneHqDto? release = null)
         {
             var t = tkbDb.GetByType(type)!;
-            t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto());
+            t.AddDescriptor(release ?? new Fdp.Toolkit.Tkb.Domain.DroneHqDto());   // ⭐ CE-19028 — release: out of a hatch, one by one
             t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneControlDto
             {
                 Mode = Fdp.Toolkit.Tkb.Domain.DroneControlMode.Autonomous, Seats = 0,
@@ -3291,11 +3291,13 @@ namespace Hrot.Map.Definitions.Tkb
             // ⭐ CE-19027 (NOTE_UnrealIg_To_Backend_Magura_V7_And_Fpv_Bay ①) — the V5 with an FPV bay under the foredeck instead of the charge: no seat of any kind, ONE hatch (the
             //   renderer turns its two leaves by the one progress), a drone leaves from the hatch's centre straight up. Id 1: 0 stays free for "no release hatch"
             Usv(TkbEntityTypes.Usv_MaguraV5Carrier, "Magura V5 drone carrier", 5.73f, 1.50f, 0.28f, 0.71f);
+            tkbDb.GetByType(TkbEntityTypes.Usv_MaguraV5Carrier)!.AddDescriptor(new CarrierDefDto());   // ⭐ CE-19028 — no seats, but a passenger LIST: its owner is the one who works a vehicle's openings (Embarkation.OwnsVehicle)
             tkbDb.GetByType(TkbEntityTypes.Usv_MaguraV5Carrier)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
             {
                 Openings = { new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = 1, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Hatch, OpenSeconds = 3f, HingeX = 1.25f, HingeY = 0f, HingeZ = 0.42f } },
             });
-            DroneLauncher(tkbDb, TkbEntityTypes.Usv_MaguraV5Carrier, fpvs: 4);
+            DroneLauncher(tkbDb, TkbEntityTypes.Usv_MaguraV5Carrier, fpvs: 4,   // ⭐ CE-19028 — two at a time through its hatch (opening 1), 2 s apart
+                          release: new Fdp.Toolkit.Tkb.Domain.DroneHqDto { ReleaseOpening = 1, PerLaunch = 2, ReleaseGapSeconds = 2f });
 
             // ── the FRIGATES: the small ship's hull pattern, the published beam, the note's draught and mast top; a bridge crew of two, unarmed ──
             void Frigate(long type, string name, byte faction, float length, float beam, float draft, float top)
