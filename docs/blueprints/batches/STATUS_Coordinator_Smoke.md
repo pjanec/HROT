@@ -17,7 +17,7 @@ merge `origin/coordinator` before every commit (the tutorial session shares the 
 
 | # | step | state |
 |---|---|---|
-| 1 | smoke v0 baseline — the smallest scenario per feature (76 canaries), coordinator `5c8e844b10` (zones merged) | 🔨 running since 22:53 UTC |
+| 1 | smoke v0 baseline — the smallest scenario per feature (76 canaries), coordinator `5eb60eb8e7` (zones merged) | 🔨 RESTARTED from zero 23:40 UTC in `/home/user/wt-smoke` (tracked background task) |
 | 2 | triage v0 — reds re-run alone (void vs real); red / slow / flaky canary swapped for its feature's next-smallest passing scenario; a real red → NOTE | ⏳ |
 | 3 | place the 7 new zones scenarios in the catalogue (`capability-catalogue.py --check` green) | ✅ 784/784, 617 capabilities (6 new: ferry drive-on, riding a sailing ferry, stern-first berthing, tank over a laid span, two 40 km sparse loads) |
 | 4 | tools — `scripts/regression-select.py`, `scripts/scenario-bisect.sh` | ✅ written; select checked against v0 (5 tie differences — v0's picks get pinned in `docs/smoke.json` after triage); bisect not yet proven on a real red |
@@ -31,6 +31,8 @@ canary: name, wall seconds, PASS/FAIL/VOID; results `artifacts/smoke-v0/each/<s>
 restarts every ~15–20 min and kills it — re-launch the same command; it skips finished canaries and loses only the one in flight.
 
 ## 2. Log
+
+- `23:40` — NEW SESSION (user: *"start smoke v0, set the hourly wakeup … run autonomously overnight"*). Fresh worktree `/home/user/wt-smoke` at `5eb60eb8e7`; v0 restarted from zero (the old artefacts died with the old machine). New hourly wake-up `trig_01HKZGctjyzVMUPjouk2TD6a` (:39 each hour) into this session; the old `trig_01H5vuJ5…` stays disabled. Each wake copies `run.log` here and pushes, so results survive a container reclaim.
 
 - `23:35` — the session ran out of disk/memory/time; STOPPED. v0: 4/76 run (2 PASS, `ac-gcas-inverted` FAIL 1/2, 2 killed). Hourly wake-up DISABLED. `scripts/smoke-run.sh` + `docs/smoke.json` committed; resume from [RESUME_Coordinator_Smoke_Suite.md](../RESUME_Coordinator_Smoke_Suite.md).
 
