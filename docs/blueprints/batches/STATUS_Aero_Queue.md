@@ -545,3 +545,13 @@ would move the aeroplane onto a mechanism with the same symptom, and its `DONE W
 diverts"* are the same behaviour from different entry paths ⇒ **one defect, sighted twice**, pointing at the go-around clock rather than the route handling.
 ⇒ ⭐ **Order: CE-14035 first** (decision in `DECISIONS_Aero` §2, lean A), then CE-14000 — whose gate then becomes reachable.
 ⚠ Unverified: `af-divert`'s 900 s observation is quoted from CE-14000's row, not re-run.
+
+## `2026-12-25` — ⭐⭐ CE-14035: ui's mechanism CONFIRMED in the SOP tree; a fourth option found
+
+📐 `PlaneSop`'s second row is `InTheAirWithAHome` + **`DoWhenIdle(ReturnToBase)`** — **that is the restart**. A go-around fails the landing move ⇒ `Land`
+returns `Failure` ⇒ the behaviour ends ⇒ the aircraft is idle ⇒ this row starts it again with fresh state ⇒ `GateSince` resets. ⭐ Exactly ui's journal line.
+⇒ **their account is now CONFIRMED by reading, not analysis.**
+⭐ **And it adds option D**: have `ReturnToBase` return `Running` through a go-around instead of `Failure` — then the behaviour never ends, `DoWhenIdle` never
+restarts it, and **the clock survives with no new state at all**. A go-around is part of landing, not a failure of the behaviour.
+⛔ **What I do NOT know, and it decides A vs D**: *why* `Land` returns `Failure` on a go-around. ⚠ Not guessing — recorded as the first question for whoever
+takes the row.
