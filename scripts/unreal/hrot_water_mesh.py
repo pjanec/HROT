@@ -51,6 +51,9 @@ def main():
         waves = 1.0 if pr.get("water") in ("sea", "lake") else 0.0   # HROT: waves on the sea and lakes; a river and a pond stay flat
         cell = a.cell if level is None else min(a.cell, 2.0)   # a moving sheet needs a finer grid (a 2.7 s wave is ~11 m long)
         fine = [float(v) for v in a.fine.split(",")] if a.fine else None   # local metres
+        if fine and a.far_cell > 0:   # ⚠ live 2026-12-26 (user: "a band cut out from the water surface"): a box edge off the far lattice (17 150 on 20 m)
+            #   dropped the far cell touching it and the fine grid started inside it - a 10 m strip of sea had no sheet. The box goes OUT to the far lattice
+            fc = a.far_cell; fine = [math.floor(fine[0] / fc) * fc, math.floor(fine[1] / fc) * fc, math.ceil(fine[2] / fc) * fc, math.ceil(fine[3] / fc) * fc]
         fx0, fy0, fx1, fy1 = (fine[0] + E0, fine[1] + N0, fine[2] + E0, fine[3] + N0) if fine else (0, 0, 0, 0)
         passes = [(cell, None)] if not (fine and a.far_cell > cell) else [(cell, "in"), (a.far_cell, "out")]
         for cell_, part in passes:
