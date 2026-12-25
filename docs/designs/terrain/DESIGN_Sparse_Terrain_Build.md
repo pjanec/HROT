@@ -1230,3 +1230,16 @@ one sea over the whole map less the coast, the island and shoal inside it (CE-51
 
 **`sp-boat-leaves-the-inset`** (`sparse-sea-mini`, input coordinates; terrain-local = + 10000): the boat at **(0, 8100)** in the harbour basin, ordered to **(0, 2000)**; its path (6.1 km) leaves the inset at y 7600 through the portal at about **(−25, 7575)**; ordered back, the same way in.
 
+---
+
+**CE-5100 (B9) as built** — far sight (§15.2).
+
+| piece | as built |
+|---|---|
+| home | `TerrainWorld.FarSight.cs`; both public `GroundCrosses` forms branch to it for a ground length ≥ 825 m, so sight, fire (`QueryFire`), `UnderFireSight` and the LOS strategy share it by construction |
+| ⚠ the bulge | deviation: the LINE is sagged, not each corner raised — the ray is cut into chords of ≤ 500 m (≤ 4 mm off the curve) and each chord runs the existing flat trace (insets, seam, outer, craters, buried). No second walk; the block-max skip is unchanged |
+| joints | a chord end under traced ground is a crossing there (bisected) |
+| the sea | asked beside the trace every 25 m where the sagged line is low enough: a `sea` body (outer mask or polygon) blocks below its level, unless an end of the line is itself under it |
+| no ground traced | a flat terrain, off the grid, past the outer: a plane at the edge's height (the outer's sea level past an outer with a sea). ⚠ So on a FLAT terrain long lines are now blocked by the horizon |
+| dead code removed | `TerrainWater.Drowns` (the mesh uses the shoreline-edge rule after the acro merge) |
+

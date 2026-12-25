@@ -183,8 +183,8 @@ namespace Fdp.Toolkits.Tests.Terrain
         }
 
         /// <summary>
-        /// ⭐ <c>CE-5098</c> — the fine ground soup: nothing under the outer sea in an inset's ring (no polygon there), the dry ring kept; a cell wholly under a
-        /// water polygon is dropped. 🔴 Red-proofs: the sea's clip dropped ⇒ seabed in the ring; <c>Drowns</c> answering a shore cell ⇒ the dry part goes.
+        /// ⭐ <c>CE-5098</c> — the fine ground soup: nothing under the outer sea in an inset's ring (no polygon there), the dry ring kept.
+        /// 🔴 Red-proof: the sea's clip dropped ⇒ seabed in the ring.
         /// </summary>
         [Fact]
         public void CE5098_TheFineGround_IsCutUnderTheOuterSea()
@@ -203,15 +203,6 @@ namespace Fdp.Toolkits.Tests.Terrain
             }
             Assert.True(ringDry, "the dry ring is ground");
 
-            var river = TerrainWater.Of(TerrainWorldParser.Parse(World));
-            Assert.True(river.Drowns(new Vector2(100f, 100f), new Vector2(101f, 101f)));
-            Assert.False(river.Drowns(new Vector2(399.5f, 100f), new Vector2(400.5f, 101f)), "a cell the shore crosses");
-            Assert.False(river.Drowns(new Vector2(450f, 100f), new Vector2(451f, 101f)));
-            // a 0.2 m spit of land into a pond: all four corners of the cell are wet, an edge runs through it
-            var spit = TerrainWater.Of(TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"level\":1},"
-                + "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[0,0],[10,0],[10,10],[4.6,10],[4.6,5],[4.4,5],[4.4,10],[0,10],[0,0]]]}}]}"));
-            Assert.False(spit.Drowns(new Vector2(4f, 6f), new Vector2(5f, 7f)), "the spit is dry land in the cell");
-            Assert.True(spit.Drowns(new Vector2(1f, 1f), new Vector2(2f, 2f)));
         }
 
         [Fact]

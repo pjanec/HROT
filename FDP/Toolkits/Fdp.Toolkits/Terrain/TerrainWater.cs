@@ -65,6 +65,9 @@ namespace Fdp.Toolkit.Terrain
         private TerrainWater(IReadOnlyList<TerrainSurface> surfaces, OuterSea? sea)
         {
             _sea = sea is { Any: true } ? sea : null;
+            SeaCeiling = _sea?.Level ?? float.NegativeInfinity;
+            for (int i = 0; i < surfaces.Count; i++)
+                if (surfaces[i] is { Type: TerrainSurfaceType.Water, WaterKind: WaterBed.Sea } s && float.IsFinite(s.WaterLevel)) SeaCeiling = MathF.Max(SeaCeiling, s.WaterLevel);
             var water = new List<TerrainSurface>();
             for (int i = 0; i < surfaces.Count; i++) if (surfaces[i].Type == TerrainSurfaceType.Water) water.Add(surfaces[i]);
             _water = water.ToArray();
@@ -85,6 +88,10 @@ namespace Fdp.Toolkit.Terrain
             _bins = new int[]?[bins.Length];
             for (int i = 0; i < bins.Length; i++) _bins[i] = bins[i]?.ToArray();
         }
+
+        /// <summary>⭐ <c>CE-5100</c> — the highest sea level stated anywhere (the outer sea's, a sea polygon's stored level); −∞ without one. A sight line wholly
+        /// above it cannot meet the sea.</summary>
+        public float SeaCeiling { get; }
 
         /// <summary>Whether the terrain has any water at all (a dry terrain answers every query at once).</summary>
         public bool Any => _water.Length > 0 || _sea != null;
@@ -115,28 +122,6 @@ namespace Fdp.Toolkit.Terrain
                         if (RectOverlapsPolygon(min, max, s.Polygon)) return true;
                     }
                 }
-            return false;
-        }
-
-        /// <summary>
-        /// ⭐ <c>CE-5098</c> — is the whole rectangle inside ONE water polygon (no edge of it through the rectangle)? Such a ground cell has nothing dry to keep,
-        /// so the soup drops it without clipping it (📐 <c>sparse-sea-mini</c>: ~26 ms of clipping per 32 m tile of sea). No allocation.
-        /// </summary>
-        public bool Drowns(Vector2 min, Vector2 max)
-        {
-            if (_water.Length == 0) return false;
-            var bin = _bins[Row(min.Y) * _nx + Col(min.X)];
-            if (bin == null) return false;
-            foreach (int i in bin)
-            {
-                var s = _water[i];
-                if (min.X <= s.Min.X || min.Y <= s.Min.Y || max.X >= s.Max.X || max.Y >= s.Max.Y || s.Polygon.Length < 3) continue;
-                if (!PolygonMath.Contains(s.Polygon, min) || !PolygonMath.Contains(s.Polygon, max)
-                    || !PolygonMath.Contains(s.Polygon, new Vector2(min.X, max.Y)) || !PolygonMath.Contains(s.Polygon, new Vector2(max.X, min.Y))) continue;
-                bool crossed = false;
-                for (int k = 0; k < s.Polygon.Length && !crossed; k++) crossed = SegmentCrossesRect(s.Polygon[k], s.Polygon[(k + 1) % s.Polygon.Length], min, max);
-                if (!crossed) return true;
-            }
             return false;
         }
 
