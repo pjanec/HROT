@@ -31,7 +31,7 @@ is laddered — and the rules of engagement a driver and a bomber are given in t
 | 20.7 | 🖥 | *Add Entity ▸ Neutral… ▸ CivilianCar* ▸ drag east from (60, 300) ▸ rename *VBIED*; *Add Entity ▸ Hostile… ▸ CivilianMiddleEastMan* ▸ rename *Bomber* ▸ *Aboard ▸ List… ▸ VBIED*; *Brain ▸ Assign ▸ SOP* **InertSop** | A second car; its driver is the enemy. | ✅ |
 | 20.8 | 🖥 | *Add Entity ▸ Neutral… ▸ Explosive charge* beside it ▸ rename *Car charge*; *VBIED ▸ Unit ▸ Carries ▸ List… ▸ Car charge* ▸ OK | 8 kg of explosive in the boot — hidden. | ✅ (into the concealed boot, seat 4); ⚠ the charge's own *Board…* and the car's *Put aboard* refuse — §2 |
 | 20.9 | 🖥 | *VBIED ▸ Orders ▸ + Wait* **1.5** min *+ Ram target* at **430, 300**, speed **16** ▸ Apply; *Bomber ▸ Orders ▸ + Trigger IED* ▸ *Charge* **Car charge**, kill zone **15**, *Any target* ✓ ▸ Apply | After the first car, it drives at the squad and will not stop. | ✅ |
-| 20.10 | 🖥 | *File ▸ Save*; Play | The routine car is signalled, stops, the driver gets out hands up, is searched and waved on; then the car bomb comes fast — signal, warning shot, the gun at the engine. | ⏳ §3 |
+| 20.10 | 🖥 | *File ▸ Save*; Play | The routine car is signalled, stops, the driver gets out hands up, is searched and waved on; then the car bomb comes fast — signal, warning shot, the gun at the engine. | ✅ in the key (§3) |
 
 ## 2. What the walk found
 
@@ -45,4 +45,20 @@ is laddered — and the rules of engagement a driver and a bomber are given in t
 
 ## 3. The answer key
 
-`scenarios/tutorials/tut-20-the-checkpoint` — the scenario the walk saved. ⏳ result pending.
+`scenarios/tutorials/tut-20-the-checkpoint` — the scenario the walk saved (description = What · Judge), `checks.json` 10 rows, `runFor` 200.
+**✅ PASS 10 / 10** (`scripts/scenario-regression.sh tut-20-the-checkpoint`, `2026-12-25`, ui `96196f14f7`).
+
+| row | kind | what | t |
+|---|---|---|---|
+| F1 | outcome | the car reads routine | 44.5 s |
+| F2 | outcome | the driver is told out, hands up (`ComplyAtCheckpoint`) | 66.5 s |
+| F3 | outcome | the car is searched and released | 75.5 s |
+| F4 | outcome | the driver boards again after the release | 75.5 s |
+| R1 | realism | nobody fires at the routine car (before the car bomb, 95 s) | never broken |
+| F5 | outcome | the car bomb is a threat by time — the squad's SECOND threat (the first is the routine car's verify-only count, NOTE) | 118.5 s |
+| F6 | outcome | the ladder's CURRENT rung is a warning shot or more on the car bomb (after 105 s — `MaxRung` was already 3 from that count) | 118.5 s |
+| F7 | outcome | the checkpoint fires on it | 118.53 s |
+| F8 | outcome | the VBIED is hit (Health < 300) | 119 s |
+| R2 | realism | no burst among the rear posts (x > 410) | never broken |
+
+⚠ Paused, with the NOTE to behaviors: *"the routine car is never judged a threat"* (the verify run counts one at 60 s, the editor none).
