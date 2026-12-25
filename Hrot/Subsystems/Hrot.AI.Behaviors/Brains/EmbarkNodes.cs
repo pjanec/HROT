@@ -122,6 +122,15 @@ namespace Hrot.AI.Behaviors.Brains
             if (p.Role == SeatRole.Passenger && DeckNodes.Applies(world, vehicle, out int rampSlot, out var deckRamp))
                 return DeckNodes.Stand(ref p, self, world, vehicle, rampSlot, deckRamp);
 
+            // ⭐⭐ CE-3875 (CE-5114; DESIGN_Swimmers_On_The_Navmesh §8.5 ⑫) — a vessel IN THE WATER that has no seat for him (and no deck, above) cannot take him: the
+            //   embark is REFUSED at the order, before a step, and he holds where he stands. ⛔ Never a swim to a hull he cannot board (📌 os-carrier-loads: a marine on
+            //   the quay swam to the abeam point of a seatless carrier, the boarding failed, and he was left in the sea). Decided once, before the first walk.
+            if (p.Walking == 0 && p.Walks == 0 && Embarkation.BoardingWaterMask(world, vehicle) != 0u && Embarkation.FreeSeat(world, vehicle, p.Role) < 0)
+            {
+                Fdp.Core.Logging.FdpLog<EmbarkNodesLog>.Warn($"Embark: {vehicle} is in the water and has no seat for him - refused, he holds. (entity {self.Index})");
+                return NodeStatus.Failure;
+            }
+
             float range = Embarkation.BoardingRange(world, vehicle);
             var at = world.GetComponentRO<SimTransform>(self).Position;
             var centre = world.GetComponentRO<SimTransform>(vehicle).Position;
