@@ -111,7 +111,7 @@ public static class VehicleWater
         var rowSolids = new List<TerrainPrism>();
         for (int iy = iy0; iy <= iy1 + 1; iy++)
         {
-            Fdp.Core.LoadProgress.Report();   // per row: a load reports within the heartbeat (CE-2603, CE-3835)
+            Fdp.Core.LoadProgress.ReportDetail("navmesh vehicle water", iy - iy0, iy1 - iy0 + 1);   // per row: a load reports within the heartbeat (CE-2603, CE-3835)
             seen.Clear();
             if (iy <= iy1)
             {

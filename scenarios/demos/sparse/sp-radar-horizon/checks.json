@@ -1,0 +1,29 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - the radar horizon over the sea (docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §15.2, CE-5100). Realism rows strict.",
+ "runFor": 300,
+ "golden": false,
+ "do": [],
+ "expect": [
+  {
+   "name": "(F1) the radar perceives the High Heli at 2 000 m, 20 km out",
+   "before": 290,
+   "on": "perceives",
+   "who": "Coastal Radar",
+   "truth": "High Heli",
+   "metric": "matched",
+   "op": ">=",
+   "value": 1
+  },
+  {
+   "name": "(R1) the radar never perceives the Low Heli skimming the sea 20 km out - below the horizon",
+   "never": {
+    "on": "perceives",
+    "who": "Coastal Radar",
+    "truth": "Low Heli",
+    "metric": "matched",
+    "op": ">",
+    "value": 0
+   }
+  }
+ ]
+}

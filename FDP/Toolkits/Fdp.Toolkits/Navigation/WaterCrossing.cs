@@ -11,8 +11,10 @@ namespace Fdp.Toolkit.Navigation
     /// </summary>
     public static class WaterCrossing
     {
-        /// <summary>The six FORD bands' tops (m) — a vehicle's unprepared fording depths cluster here (§4 ③). Band <c>k</c> (1…6) is water no deeper than <c>BandTopM[k − 1]</c>.</summary>
-        public static ReadOnlySpan<float> BandTopM => new[] { 0.3f, 0.5f, 0.75f, 1.0f, 1.2f, 1.5f };
+        /// <summary>The six FORD bands' tops (m) — a vehicle's unprepared fording depths cluster here (§4 ③). Band <c>k</c> (1…6) is water no deeper than <c>BandTopM[k − 1]</c>.
+        /// ⭐ <c>CE-3865</c> — the tops ARE the fleet's authored depths (0.3 cars · 0.7 pickups · 0.76 HMMWV · 1.0 bulldozer · 1.2 tanks · 1.4 T-62), so a type crosses any water no deeper
+        /// than its own figure; only the Bradley / M109 (1.07) is rounded down, by 0.07 m. ⛔ Was 0.3 · 0.5 · 0.75 · 1.0 · 1.2 · 1.5: a 0.7 m pickup was refused 0.6 m water.</summary>
+        public static ReadOnlySpan<float> BandTopM => new[] { 0.3f, 0.7f, 0.76f, 1.0f, 1.2f, 1.4f };
 
         /// <summary>The band value of a body that FLOATS (an amphibian): every water area is within its reach.</summary>
         public const int Floats = 7;
@@ -23,9 +25,9 @@ namespace Fdp.Toolkit.Navigation
         // ── the vehicle layer's water areas (VW-3, §4 ②): free ids, 2–15 in use, 63 the ground; the area field is 6 bits ─────────────────────────────────
         /// <summary>Ford band 1 (≤ 0.3 m); bands 2…6 follow (17…21).</summary>
         public const int Ford1Area = 16;
-        /// <summary>Water deeper than the deepest ford band (&gt; 1.5 m) — a floater's alone.</summary>
+        /// <summary>Water deeper than the deepest ford band (&gt; 1.4 m) — a floater's alone.</summary>
         public const int DeepWaterArea = 22;
-        /// <summary>Brook band 1 (≤ 0.3 m); bands 2, 3 follow (24, 25: ≤ 0.5, ≤ 0.75 m).</summary>
+        /// <summary>Brook band 1 (≤ 0.3 m); bands 2, 3 follow (24, 25: ≤ 0.7, ≤ 0.76 m).</summary>
         public const int Brook1Area = 23;
         /// <summary>The minefield composites of 16…25: the same order, offset by <see cref="MinefieldOffset"/> (26…35).</summary>
         public const int MinefieldOffset = 10;
@@ -149,7 +151,7 @@ namespace Fdp.Toolkit.Navigation
             if (brook)
             {
                 for (int i = 0; i < 3; i++) if (depth <= tops[i] + 1e-4f) return Brook1Area + i;
-                return Brook1Area + 2;   // a brook is ≤ 0.75 m by definition
+                return Brook1Area + 2;   // a brook is ≤ 0.75 m by definition (band 3's top is 0.76)
             }
             for (int i = 0; i < tops.Length; i++) if (depth <= tops[i] + 1e-4f) return Ford1Area + i;
             return DeepWaterArea;

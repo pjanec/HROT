@@ -64,7 +64,7 @@ namespace Hrot.SimHost
         // ⭐ CE-2171 / Air Ops slice 2 — ONE route source for the ground bridge and the air model: a route order names the route entity
         private readonly Hrot.Map.Common.Components.HrotRouteSource _routes = new();
         private readonly Fdp.Toolkit.Motion.AirMotionModule _airMotionModule;   // ⭐ M7 — after the motion
-        private readonly Fdp.Toolkit.Motion.NavalMotionModule _navalMotionModule = new();   // ⭐ CE-13094 part 2 — the boats
+        private readonly Fdp.Toolkit.Motion.NavalMotionModule _navalMotionModule;   // ⭐ CE-13094 part 2 — the boats
         private readonly NetworkEntityMap            _entityMap;
 
         // ── Navigation bridge systems ─────────────────────────────────────────
@@ -134,6 +134,7 @@ namespace Hrot.SimHost
                 formationTemplateManager,
                 TerrainSettling);   // ⭐ CE-3702 — ONE predicate for every host
             _airMotionModule        = new Fdp.Toolkit.Motion.AirMotionModule(_routes, new Fdp.Toolkit.Motion.DroneImpactSystem());   // ⭐ M7 + Air Ops slice 2
+            _navalMotionModule      = new Fdp.Toolkit.Motion.NavalMotionModule(_routes);   // ⭐ CE-5087 — boats sail FollowRoute and berth at Moor waypoints
 
             // Navigation bridge systems
             _navIntentBridge        = new NavigationIntentBridgeSystem { RouteSource = _routes };   // ⭐ CE-2171

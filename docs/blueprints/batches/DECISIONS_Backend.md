@@ -409,3 +409,11 @@ wheeled hull and (b) a barrel is modelled as a SOLID STEEL box (strength 540, ab
 - **C** — leave both; the scenario's row is rewritten to what is built (the car is HELD at the barrels). ⛔ Against RM-5 and the scenario's own Judge.
 
 **Meanwhile:** `cp-ram-barrier` stays honestly red (the row is not loosened); CE-3452 lands with it named as this exposed false green.
+
+## CE-3861 — may an UNORDERED man wade a shallow road ford? · `2026-12-24` · ⏳ not asked yet; built with the lean
+
+**Built (lean):** no — a man takes any water, a 0.6 m ford included, only when his move MAY SWIM (an explicit swim / ford order, a goal in the water, already wet:
+Swimmers R3). The fine mesh answers the same (a road ford's kept posts are stamped `ShallowArea`), so outer and fine agree (R-3134).
+**The alternative:** open ford / shallow road cells to an unordered man, as a capable vehicle takes a road ford (R-3133). It would change the fine mesh too
+(the road-ford cells need their own area) and what `nv-unordered-no-swim` rests on.
+**What would change the lean:** you saying that men on a road walk through a shallow ford without being told.

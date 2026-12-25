@@ -1,0 +1,86 @@
+{
+ "$doc": "docs/designs/naval/DESIGN_Open_Sea_Navigation.md section 5 (CE-5084); the open-water route (CE-5092). Realism rows strict.",
+ "runFor": 1200,
+ "golden": false,
+ "do": [
+  {
+   "name": "sail north",
+   "at": 2,
+   "order": {
+    "who": "Carrier",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      10000,
+      16000,
+      0
+     ],
+     "arrivalRadius": 100,
+     "speed": 15
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) it reaches (10000, 16000) within 150 m",
+   "on": "near",
+   "who": "Carrier",
+   "point": [
+    10000,
+    16000
+   ],
+   "within": 150,
+   "before": 1150
+  },
+  {
+   "name": "(R1) never over the shoal's shallow water",
+   "never": {
+    "on": "close",
+    "who": "Carrier",
+    "point": [
+     10000,
+     14000
+    ],
+    "m": 283
+   }
+  },
+  {
+   "name": "(R1b) never over the island's shallow water",
+   "never": {
+    "on": "close",
+    "who": "Carrier",
+    "point": [
+     10000,
+     10000
+    ],
+    "m": 631
+   }
+  },
+  {
+   "name": "(R) Carrier is never aground or blocked",
+   "never": {
+    "on": "field",
+    "who": "Carrier",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  },
+  {
+   "name": "(R3) never stopped 10 s on the way",
+   "never": {
+    "on": "still",
+    "who": "Carrier",
+    "m": 2,
+    "for": 10
+   },
+   "after": 20,
+   "before": 400
+  }
+ ]
+}

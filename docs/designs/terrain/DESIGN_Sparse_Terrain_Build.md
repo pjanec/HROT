@@ -80,7 +80,7 @@ classDiagram
   class OuterTileTriangles { <<NEW B5>> ITileTriangles, outer posts, inset-interior + water + steep cuts }
   class CrossingLinks { <<NEW B5>> beside JumpLinks, one link per cut run of a road edge, NavPolyFlags.Cross = Walk }
   class WaterRouteScratch { <<NEW B1>> caller-owned search buffers, sized to its grid }
-  class OuterCoverGenerator { <<NEW B6>> reverse-slope + wood-edge points }
+  class OuterCoverGenerator { <<BUILT B6 CE-5097>> outer lattice kept where the composed sight hides it: relief or woods }
   class PostGrid { <<NEW B4>> z, cols, rows, origin, cell for every import ground stage }
   DomainNavmeshFactory --> NavmeshBakeSettings : 2
   DomainNavmeshFactory ..> OuterTileTriangles
@@ -276,12 +276,12 @@ and the outer bake are built only where the navmesh is built (§4.1a of the load
 | `sp-aggregate-out-there` | land-mini | B6 | an aggregate unit routed across the outer | F arrives |
 | `sp-convoy-through-the-hamlet` | land-mini | B5, B6 | three trucks, a ROAD move from the village crossroads to the hamlet's south end, through its street | F the lead arrives · R `near` the hamlet centre on the way · R per truck never `still` 20 s `while near` the hamlet centre 100 m |
 | `sp-truck-to-the-hamlet-square` | land-mini | B5, B6 | a truck, `RoadUse` neutral, to a point on the hamlet's street from 1 km off-road | F arrives `near` the point 10 m (the egress leg lands on the open street) |
-| `sp-cover-out-there` | land-mini | B6 | a squad on the outer under fire, `TakeCover` | R never `exposed` by the shooter for 5 s, `after: 30` (`exposed` = the AI's own `SightNow.Sees`; ⛔ not `perceives`, which reads remembered belief) |
+| `sp-cover-out-there` ✅ | land-mini | B6 | ⚠ AS BUILT: ONE man just over the ridge's crest on the outer, a rifleman 70 m down the flank fires until his rifle is emptied at 4 s (an immortal man hit every second stays knocked down, CE-2571), `TakeCover` at 5 s | F the shooter fires · F back over the crest (x < 5500) by 40 s (22.75 s) · R never `exposed` by the shooter for 5 s, `after: 30` (`exposed` = the AI's own `SightNow.Sees`; ⛔ not `perceives`, which reads remembered belief). ⚠ Why one man close in: a soldier sees 150 m; a 30° climb is slow (Tobler, CE-13003), so the cover is DOWNHILL |
 | `sp-hit-far-out` | land-mini | B3 | a battery in `village` fires at a truck 3 km out | F the truck hit (`field Health.Current <`) |
 | `sp-deep-hull-round-the-island` | sea-tiny | B1 | a deep-draught ship south → north | F arrives · R never `near` the shoal's centre within its radius · R never `near` the island's centre within its radius |
 | `sp-swimmer-far-out` | ⭐ sea-tiny | B1 + backend S-1…S-3 | a man overboard at (0, −900), ordered to the beach — the island lies on his line | F reaches the beach · R never `land is dry` `"before": "ashore"` (an anchor `near` the beach), so reaching the beach does not break it |
 | `sp-boat-leaves-the-inset` | sea-mini | B7 (+B4) | a patrol boat from the harbour basin to a point 6 km out and back | F both points · R never `still` 20 s `while near` the water portal (0, 7600) 60 m |
-| `sp-carrier-off-the-inset` | sea-mini | B7, B10 | a carrier holds 2 km off the inset; two landing craft run to the beach | F both craft beached · R the carrier `never` inside: `field SimTransform.Position.0 > x0` with `also` for the other three edges |
+| `sp-carrier-off-the-inset` | sea-mini | B7, B10 | a carrier holds 2 km off the inset; two landing craft run to the beach | F both craft beached · R the carrier `never` inside: `field SimTransform.Position.0 > x0` with `also` for the other three edges · ✅ **BUILT, passes `2026-12-25`** (`scenarios/demos/sparse/sp-carrier-off-the-inset`; both craft beach at ~500 s; rows added: each craft never still 20 s off its beach, never Failed) |
 | `sp-hull-down` | sea-mini | B9 (+B7, B3, B4) | sentry A on the quay (eye 5 m, horizon for a 2 m target ≈ 15 km at R_eff 8 500 km), sentry B on a 65 m BLUFF at ≈ (1200, 8150) (B0 adds it); 2 m boats at (−4000, 1320) [8 km] and (−9000, −7340) [18 km] — that line clears the island by 4 km | F A perceives the 8 km boat · R A never the 18 km boat · F B perceives the 18 km boat (the control that isolates curvature — ⛔ no acuity model exists) |
 | `sp-radar-horizon` | sea-mini | B9 (+B3, B4, B7) | a coastal radar, ⭐ antenna 5 m (§15.2: a 50 m flier is hidden at 40 km only below 6.9 m); aircraft at ⭐ 15 m (its horizon 16 km + the antenna's 9 km < 40 km — review 3b: at 50 m it would be VISIBLE) and 2 000 m altitude, 40 km out | R the low one never perceived · F the high one perceived · ⏳ check `perceives` reads `RadarPerception` contacts before writing it |
 | `sp-river-ring` | land-mini | B6 | ⭐ inset `farm` moves to x [−1500, −1000] so the river crosses its edges and both ring sides (B0): a man from the farm to the far bank | F arrives by the bridge · R never `land is water` `while far` bridge 40 m (portal coverage when the ring is water) |
@@ -602,7 +602,7 @@ That is a safety rule, not a performance one, and the grown grid keeps it: it al
 | **B3** (CE-5094) | ① `TerrainInset` + the `[Obsolete(error)]` sweep of `Height` / `SimHeight` / `BareGroundHeightAt` ② ⭐ the TILE-LIST fine bake ③ soup and mesh per inset ④ `GroundExport` v2 (unreal-ig NOTE) ⑤ relief + Map3D (ui NOTE) | ① green build ② ⭐ **the 8 km bake 480 s → ≈ 10 s** (the highest single payoff) ③ a soup-extent rail (the soup = inset ⊕ ring cells) + the §8 Map3D frame rail ④ `ground.json` v2 parts round-trip ⑤ the §8 Map3D rail (ui) · scenario `sp-two-insets-stand` |
 | **B4** (CE-5095) | ① schema + checks + generators ② `PostGrid` threading (no behaviour change) ③ the per-inset pipeline + the inset stores ④ the OUTER store: box-mean + the baked ring + water / road post rules ⑤ the `steepest` byte, as a second store `<n>.outer.steep` (one byte per outer cell, the same header) ⑥ world-wide features ⑦ the coastal sea polygon | ① checks ② shipped goldens unchanged ③ the inset store = today's import over its rect ④ derived posts under an inset = the carved fine grid sampled; ring continuity ⑤ the 12 m cliff's cells marked ⑥–⑦ the CE-5095 rows |
 | **B5** (CE-5096) | ① settings (defaults = today's keys) ② outer soup + bake + `DomainNavmeshFactory` (it lives HERE: the prefill needs it) ③ `CrossingLinks` + `Cross` ④ areas ⑤ the live closure ⑥ fords — blocked on backend | ① keys unchanged ② M-1 at radius 0 ③ `sp-cross-country-bridge` ④ woods / built-up / STREET rails (a street through the hamlet is open to the vehicle layer; the blocks between the houses are not) ⑤ `sp-replan-bridge-blown` · ⭐ B6 ① ships INSIDE B5, so its scenarios can route |
-| **B6** (CE-5097) | ① point routing, `HasMeshAt`, per-domain versions — ⭐ BUILT INSIDE B5 (with `DomainNavmeshFactory`) ② portals + partials ③ the (domain, layer) under-fire slot ④ `OuterCoverGenerator : IEqsGenerator` (`EqsQueryTemplate.cs:27`, beside `CoverPointsGenerator`) picked by domain in `FindCoverPosts*` (behaviors NOTE) ⑤ outer point sampling | the §7 B6 rows, each · ⭐ one rail PER direct caller of §4's PLC box (`PlacementSolverSystem`, `CornerRounding`, `ManualMotion`, `TerrainFacts`, `NavmeshReachableTest`, `PathCostScoreTest`, `NavmeshSamplesGenerator`): a query on the outer answers from the outer mesh |
+| **B6** (CE-5097) | ① point routing, `HasMeshAt`, per-domain versions — ⭐ BUILT INSIDE B5 (with `DomainNavmeshFactory`) ② portals + partials ③ the (domain, layer) under-fire slot ④ `OuterCoverGenerator : IEqsGenerator` (`EqsQueryTemplate.cs:27`, beside `CoverPointsGenerator`) picked by domain in `FindCoverPosts*` (behaviors NOTE) ⑤ outer point sampling  ⭐ ④ **BUILT `2026-12-24` (behaviors)** — see *B6 ④ as built* below | the §7 B6 rows, each · ⭐ one rail PER direct caller of §4's PLC box (`PlacementSolverSystem`, `CornerRounding`, `ManualMotion`, `TerrainFacts`, `NavmeshReachableTest`, `PathCostScoreTest`, `NavmeshSamplesGenerator`): a query on the outer answers from the outer mesh |
 | **B7** (CE-5098, CE-5102, ⭐ CE-5104 — the importer keeps islands and bathymetry inside a sea, found building B1: today it erases them) | ① sea body + `SeaMask` + every reader of §8's `TerrainWater` row; the `TerrainWater.Of` cache (`TerrainWater.cs:27`, keyed on `world.Surfaces`) keys on the outer too ② boats' layers inside insets + the water PORTALS: COMPUTED at publish — the boats' layer's boundary cells on the inset's edge that border open `WaterGrid` cells, merged into runs, one portal per run (⛔ Z8: NOT merged into runs — every qualifying ring cell is a portal, chosen by the one-to-many search, §19.8) | ① reader rails ② `sp-boat-leaves-the-inset` |
 | **B8a** (CE-5101) | one batch | the 30 km query < 0.2 ms, order identical |
 | **B8b** (CE-5099) | ⓪ the stress-world measurement (picks the cap) ① max allocation + shared used size ② touched-cell clear + occupied walk ③ the dense-index readers | ⓪ the cap chosen ① rebase never reallocates (rail) ② `Clear` ∝ bodies, 30 km queries < 0.2 ms ③ result order identical on shipped terrains |
@@ -616,6 +616,21 @@ That is a safety rule, not a performance one, and the grown grid keeps it: it al
 4. B4 → B5 + B6 ① → B6 ②.
 5. B7 / B9 / B10.
 6. B8b after B3 (⓪ first).
+
+**B6 ④ as built (behaviors, `2026-12-24`, CE-5097).** `OuterCoverGenerator` (`FDP/Toolkits/Fdp.Toolkits/Spatial/Eqs/OuterCoverGenerator.cs`):
+
+| | as built | why |
+|---|---|---|
+| candidates | the OUTER MESH's lattice, `INavmeshProvider.SampleNavmeshPoints` (B6 ⑤'s evenly-strided lattice), 128 points read | ⭐ one lattice, never a second copy; every point is on the mesh, so the path test after it is meaningful (Z6: 98–100 % reachable) |
+| kept | only where the composed sight (`EqsTerrainSight.Sight` — the composed ground trace + the woods' loss) hides the point from the threat in context slot 1, at a crouched eye (else a prone eye ⇒ stance Prone, half the score); the hidden set strided evenly into the candidate span | ⛔ never invented: open ground answers EMPTY (Z6 finding 3); `TakeCover`'s `DownInTheOpen` then drops him where he is |
+| woods | ⚠ DEVIATION: no separate wood-edge source — a point in a wood is kept when the trees' own sight loss hides it (≈ 50 m in at 115 / ha) | the sight already models the trees; a second "wood" rule would be a second judge of the same thing |
+| picked by domain | inside `CoverPointsGenerator` (`OnOuter`: an outer attached, the point in no inset's rectangle and beyond every ring) for a man's plain cover ⇒ every cover template (`FindCoverFromTarget`, `FindCoverPosts*`) asks it by construction; a vehicle hide, a roof, a fighting position keep the soup | ⭐ one place, no template forks |
+| `CoverTowardTest` | keeps a point flagged `FlagOuterCover` (§4.2 bit 10) when it faces slot 1 | its 3 m low line cannot see a crest tens of metres off; the cover was already proven toward that slot |
+| ⏳ not built | built-up areas on the outer as cover (no buildings there, the sight sees through the area); vehicles' and craters' cover on the outer (the outer path returns before them) | nothing asks yet; a NOTE when a scenario needs it |
+
+Rails (`TerrainEqsTests`, each red-proved): `CE5097_OnTheOuter_TheCoverTemplate_AnswersTheReverseSlope_HiddenFromTheThreat` ·
+`CE5097_OpenGround_AnswersNothing_AndAWood_AnswersPointsDeepInTheTrees` · `CE5097_CoverPosts_OnTheOuter_KeepTheReverseSlope_AndTheGeneratorAllocatesNothingWarm` (0 bytes warm).
+Scenario: `sp-cover-out-there` (§7).
 
 **Notes to other lanes, and when:**
 
@@ -888,6 +903,7 @@ Every file is already named in §2.1's inventory, or in review 2b's list folded 
 | `nv-carrier-deck` red | a berth of HALF THE LENGTH (171 m ⇒ 4 eroded cells) closed `coast`'s 2 km sea to the carrier | the berth is **half the beam** (§11.1, as designed) |
 | the no-weave rail | at half the beam, the 342 m hull grounded its BOW at its own goal | ⭐ **the bow's room**: the route's end comes back along its last leg until the bow (half a length ahead) floats |
 | behaviors' `sr-gun-run` red | the open-water FALLBACK snapped an unreachable cove point up to three cells away; the Swift "arrived" outside the cove | ⭐ **an open-water route ends AT its goal (within one cell), else there is no route** — unreachable stays loud |
+| aero's `nv-carrier-plane-recovers-underway` (CE-14031) | a 310 m carrier ordered 100 m outside `coast`'s 2 km grid got no route and never moved — **silently**: aero bisected three of its own changes first | ⭐ **the refusal is LOGGED** (CE-5107): one WARN per order — the goal, *outside the grid* or *no open water joins them*, the grid's extent and cell, the hull; the hull holds as before |
 | `nav-ship-too-deep` red | the turning-circle carrot reached a landing craft too (36 m circle ⇒ its 16.5 m cap) and it cut the river's bends | ⭐ **the turning-circle carrot is for ships ≥ 100 m** (`NavalMotionModel.LongHullM`); small craft keep the short carrot |
 | `nv-carrier-deck` red (goal rule) | the carrier's deep goal sat in a 50 m cell the erosion closes; the strict goal rule refused it | ⭐ a DEEP hull reaches a goal that floats it with a straight last leg; the strict rule stays for a small craft's fallback |
 | `nv-carrier-deck` red (U-turn) | the start cell's centre lay 25 m BEHIND the carrier ⇒ a first leg that is a ~700 m-circle U-turn | ⭐ **a route starts at the hull and ends at the goal**, not at their cells' centres (joined straight when that floats the hull) |
@@ -1096,6 +1112,20 @@ footprint triangle now carries its box; one that misses the piece is skipped (it
 ⏳ Not fixed: a WARM load still gathers every tile to key it — land-mini's 2 518 fine tiles cost ~40 s of thread time (16 ms per tile in the parallel load against
 1–2 ms alone: contention, plausibly allocation / GC in the gather) — the next sparse speed item. A whole-cell-under-water shortcut was tried and dropped (no gain,
 and it changed one sliver).
+⭐ **Warm load, step 1 (`2026-12-25`, terrain, measured with `WarmNavmeshLoadTests` on the COMMITTED `sparse-land-mini`, `HROT_WARM_PROBE=1`):** a warm load
+allocated **3.66 GB** (≈ 1.45 MB per tile; ~30 gen-0 + 2–4 gen-2 collections). The baker's per-tile buffers (gather, clip, the infantry layer's joined copy, the doorway
+volumes, the key's bytes) are now one set per worker thread (`RecastNavmeshBaker.TileScratch`, a `ThreadLocal` per bake) and `TerrainTileTriangles.Gather`'s
+region lists are `[ThreadStatic]`; the Recast input arrays are made only for a tile that really bakes ⇒ **1.7 GB**, ~17 gen-0 / 1–2 gen-2. Keys are byte-identical
+(the same stream hashed; Fdp.Toolkits Navigation.Recast + TerrainBake 192 / 192). ⏳ **The rest (1.66 GB) is inside `TerrainWorldMesh.BuildRegion`** — the gather alone
+over the same tiles allocates it (5.1 M triangles ≈ 330 B each): the volume / water clip (`AddClipped`, `SubtractBand`, `ClipBy`'s lists and lambdas) and `Pieces`'
+`SortedSet` — step 2. ⚠ Wall times were measured with the scenario suite on the same 4 cores and are not comparable (warm 7–10 s before and after).
+⭐ **Warm load, step 2 (`2026-12-25`):** the clip RENTS every list from the thread's `ClipPool` and hands them all back at the end of `AddClipped` (nothing it makes
+outlives the call); its half-planes are structs (`RightOf` / `LeftOf` / `Under` / `Over`, each the very expression its lambda was — no closure per edge); `Pieces`
+sorts and de-duplicates the thread's one list (was a `SortedSet` + a list); `BuildRegion` walks its layouts by index (a `foreach` over the interface boxed an
+enumerator per tile). 📐 **The gather alone 1 663 MB → 1 MB; a whole warm load 3.66 GB → ~150 MB, gen-0 collections ~30 → 1–2** — what is left is the cache's
+tiles being read back (`DtMeshDataReader`, the load's real product). Keys unchanged (Fdp.Toolkits Navigation.Recast + TerrainBake + mesh 229 / 229, incl.
+`TileSourceEqualityTests`). Rail `TileGatherAllocationTests` — a second gather of every `test-town` tile (water clipped) allocates 0 B (red-proved: the pool handing
+out a new list ⇒ 8.4 MB). 📐 **Wall time, quiet machine, 4 cores** (the probe on `51d80656b6` before vs `b62697404f` after): warm **5.0–5.3 s → 3.5–4.3 s**; gather thread time ~40 s → ~15–18 s; allocation 3 664 MB → 100–128 MB; gen-0 28–29 → 1. Cold unchanged (11.7 vs 13.2 s, within noise).
 
 **B6 ② as-built `2026-12-24` (CE-5097) — ring portals.** `DomainNavmeshProvider.Portals.cs` (the same class; no other type, no second factory).
 
@@ -1184,3 +1214,61 @@ one sea over the whole map less the coast, the island and shoal inside it (CE-51
 
 ⇒ ⛔ **Do not load `sparse-sea-mini` in a scenario until B7 ② (boats' layers inside insets only) is built.** It is the measured case for that step.
 
+---
+
+**CE-5098 (B7 ①/②) as built `2026-12-24`** — the outer sea as water; the boats' layers on the insets only. Water PORTALS (CE-5102) are NOT built.
+
+| piece | as built |
+|---|---|
+| carried | the importer writes `hrot.outer.seaLevel` = the lowest level of the set's `sea` bodies (sparse sets only; importer revision 14); the parser puts it on `OuterGround.SeaLevel` |
+| the mask | `TerrainWater.Sea.cs`: a flood over the outer posts below the level from the outer's edge, once; a cell is sea when a corner is flooded; a point is sea when its cell is, the outer ground there is below the level, and it is outside every inset (§12: an inset's water is its polygons) |
+| readers | `At` returns polygons first, else one `sea` body — so `Contains` / `DepthAt` / `LevelAt` / `Any` / `Overlaps` and everything on them (surface and waves, naval bow check, `TerrainWaterGrid`, splashes, effects) see it unchanged. `TerrainWater.Of` caches per (outer, surfaces) |
+| fine ground | ⚠ deviation from "no change in the soup": the sea has no polygon, so the soup clips ground below the sea level in an inset's ring. A cell wholly inside one water polygon is now dropped without clipping (`Drowns`; fine gather 75 → 35 thread-s on `sparse-sea-mini`) |
+| boats' layers | `WaterTileTriangles.Regions` = the insets ⊕ ring that hold water; bounds and cells are clipped to them. Dense terrains: unchanged |
+| not drawn | ⏳ a mask-only outer sea has no drawn water surface (`sparse-sea-mini` still carries its polygon) |
+
+| `sparse-sea-mini`, 4 cores, measured | time |
+|---|---|
+| navmesh, cold (no cache) | 41 s: fine 16 s · Naval 7 s · Ship 9.5 s · outer 0.5 s · rest inputs/links |
+| import WITH navmesh prefill (was: not finished in 30 min) | 62 s |
+| load of that prefilled terrain | 13.6 s (4 583 of 5 548 tiles from the cache) |
+| water grid / world read | 2.7 s / 0.06 s |
+
+⇒ ⚠ the "loads in a few seconds" goal is **not met**: 14 s prefilled, 41 s cold.
+
+---
+
+**CE-5102 (B7 ②) as built `2026-12-24`** — the water portal (§17, §19.8). One `AirPath`, nothing new recorded.
+
+| piece | as built |
+|---|---|
+| portals | `Motion/NavalPortals.cs`: every open water-grid cell outside an inset, within its ring, whose centre projects onto the boats' layer (≤ 2 m). Built on first ask per (navmesh, its version, hull), ⚠ not at publish |
+| the ring | the boats' layer reaches `TerrainWaterGrid.BoatsRingM` = the inset's ring and at least one 50 m cell (a 20 m ring holds no cell centre) |
+| closed cells | the open-water leg of a joined path plans with every cell whose centre is inside an inset closed |
+| the choice | `NavalPlanner.ChoosePortal`: one `PathCosts` over all portals + one `WaterRoute.Distances` (a one-to-many Dijkstra); 0 B warm |
+| the cases | one end strictly inside an inset and the other past its ring ⇒ joined, either way. Both ends past every ring ⇒ the water route, the navmesh not asked. Anything else ⇒ as before (layer, else water route) |
+| ⚠ not joined | from one inset to another, and a deep hull (no layer): the plain water route |
+| found by the rail | the sea mask excluded an inset INCLUSIVELY, so samples on its edge were dry and closed the ring's grid cells ⇒ the edge is sea now |
+
+**`sp-boat-leaves-the-inset`** (`sparse-sea-mini`, input coordinates; terrain-local = + 10000): the boat at **(0, 8100)** in the harbour basin, ordered to **(0, 2000)**; its path (6.1 km) leaves the inset at y 7600 through the portal at about **(−25, 7575)**; ordered back, the same way in.
+
+---
+
+**CE-5100 (B9) as built** — far sight (§15.2).
+
+| piece | as built |
+|---|---|
+| home | `TerrainWorld.FarSight.cs`; both public `GroundCrosses` forms branch to it for a ground length ≥ 825 m, so sight, fire (`QueryFire`), `UnderFireSight` and the LOS strategy share it by construction |
+| ⚠ the bulge | deviation: the LINE is sagged, not each corner raised — the ray is cut into chords of ≤ 500 m (≤ 4 mm off the curve) and each chord runs the existing flat trace (insets, seam, outer, craters, buried). No second walk; the block-max skip is unchanged |
+| joints | a chord end under traced ground is a crossing there (bisected) |
+| the sea | asked beside the trace every 25 m where the sagged line is low enough: a `sea` body (outer mask or polygon) blocks below its level, unless an end of the line is itself under it |
+| no ground traced | a flat terrain, off the grid, past the outer: a plane at the edge's height (the outer's sea level past an outer with a sea). ⚠ So on a FLAT terrain long lines are now blocked by the horizon |
+| dead code removed | `TerrainWater.Drowns` (the mesh uses the shoreline-edge rule after the acro merge) |
+
+---
+
+**The load stall, `2026-12-25`** (found on `sparse-sea-tiny`, `sp-deep-hull-round-the-island`): the bake's tile loop already reported, but its INPUT stages (band water, vehicle water, links…) only advanced the count, and the director's stall clock compares the step's TEXT ⇒ 15 s of silence (over 30 s on a loaded machine). Now each stage and each water row calls `LoadProgress.ReportDetail` — worst silence 1.9 s. ⚠ The bake itself is NOT capped: a terrain with no outer still bakes the boats' layers over all its water (`sparse-sea-tiny`: 25 700 tiles per class, 82 + 147 s).
+
+---
+
+**B9's cost on non-sparse terrains, measured `2026-12-25`** (stepped headless editor, one thread, B9 off vs on at the same head, 2 runs each): `city-battle` (1.1 M sight traces, mostly short) — no difference; `gb-duel` on `coast` — `terrain.SegmentBlocked` 14 → 96 µs, the sight test 0.5 → 2.7 ms, because every chord under the HILLS' height stepped the sea polygon (286 vertices) every 25 m. Fixed: the sea is stepped only when a chord dips below the highest sea level, the plane only when it can leave the traced ground ⇒ 14.3 µs, 0.48 ms (within noise of B9 off). One trace, B9 off → on: flat 1 / 5 / 20 km 0.8 → 1.9, 2.5 → 6.9, 9 → 24 µs; outer sea 0.9 → 2.9, 1.6 → 10, 4.3 → 36 µs.

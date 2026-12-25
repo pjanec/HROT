@@ -1,0 +1,48 @@
+{
+ "$doc": "THE DISCRIMINATOR for CE-14032: the SAME plan-authored return as nv-carrier-heli-plan-authored-return, but SHE NEVER SAILS (her mission plan is emptied). Three differences separate a deck from a land field - it is FRAMED, it MOVES, and its spots are DeckSpots. This splits them: if the helicopter claims and lands here, the difference is that she MOVES; if it still never claims, it is FRAMED or DeckSpots.",
+ "runFor": 420,
+ "expect": [
+  {
+   "name": "PROBE it HAS a running behaviour at the end (ui saw doing:ReturnToBase for 100 s+)",
+   "on": "field",
+   "who": "Helo",
+   "path": "BehaviorState.ActiveBehaviorHash",
+   "op": "!=",
+   "value": 0,
+   "atEnd": true
+  },
+  {
+   "name": "(F1) it is back ABOARD her at the end",
+   "on": "aboard",
+   "who": "Helo",
+   "of": "Carrier",
+   "atEnd": true
+  },
+  {
+   "name": "(F2) its model has put it down",
+   "on": "field",
+   "who": "Helo",
+   "path": "FlightState.Airborne",
+   "op": "==",
+   "value": 0,
+   "atEnd": true
+  },
+  {
+   "name": "DX5 does it EVER hold a runway claim, at any moment? (not just atEnd)",
+   "on": "field",
+   "who": "Helo",
+   "path": "CoverClaim.RunwaySince",
+   "op": ">",
+   "value": 0
+  },
+  {
+   "name": "DX6 she really did NOT move (y stays at her start)",
+   "on": "field",
+   "who": "Carrier",
+   "path": "SimTransform.Position.1",
+   "op": "<",
+   "value": 300.0,
+   "atEnd": true
+  }
+ ]
+}
