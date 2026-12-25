@@ -17,6 +17,10 @@ namespace Fdp.Toolkit.Navigation
         public const float ShipDraughtM = 4.0f;
         /// <summary>Half a ship's beam (a ~60 m patrol / support ship, ~12 m): the ships' layer keeps this far from the bank (m).</summary>
         public const float ShipClearanceM = 6.0f;
+        /// <summary>⭐ CE-3870 (📄 docs/designs/naval/DESIGN_Vehicles_In_Water.md VW-12) — an AMPHIBIAN's class on the open-water route: at least its float depth (the AAV7's 1.1 m).</summary>
+        public const float AmphibianDraughtM = WaterCrossing.FloatDepthM;
+        /// <summary>⭐ CE-3870 (VW-12) — half the AAV7's beam (m): the open-water route keeps this far from the shallows.</summary>
+        public const float AmphibianClearanceM = 1.7f;
         /// <summary>
         /// ⭐ CE-13127 — the step a boat's layer crosses where two water bodies meet at different levels (m): every body's water is flat at ITS level, so a
         /// river split into reaches steps down by its fall over each (📐 the Vltava at Štěchovice: 0.78 m and 1.08 m) — a boat goes on; a dam (metres) stops it.
