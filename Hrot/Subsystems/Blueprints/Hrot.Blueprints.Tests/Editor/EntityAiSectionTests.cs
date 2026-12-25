@@ -83,6 +83,25 @@ public sealed class EntityAiSectionTests
         Assert.Null(f.Model.PendingIntent(f.Unit));
     }
 
+    /// <summary>⭐ <c>CE-6633</c> (found walking tutorial T20) — the ROE's FORCE LEVEL is authored like fire and reactions: into the intent, shown at once,
+    /// KEPT when the fire is changed after it, and on the unit's <see cref="Roe"/> once time advances (a checkpoint's ladder is capped by it).
+    /// 🔴 Red-proof: <c>ApplyForceLevel</c> writing nothing (returning true) ⇒ the read-back and the applied level are red.</summary>
+    [Fact]
+    public void CE6633_TheForceLevel_IsAuthored_Kept_AndAppliedWhenTimeAdvances()
+    {
+        var f = new Fixture();
+        Assert.Equal(RoeForceLevel.ForceUnset, f.Model.Read(f.Unit)!.Force);
+        Assert.True(f.Model.ApplyForceLevel(f.Unit, RoeForceLevel.Warn, running: false));
+        Assert.Equal(RoeForceLevel.Warn, f.Model.Read(f.Unit)!.Force);
+
+        Assert.True(f.Model.ApplyRoe(f.Unit, RoeFire.FireAtWill, RoeReactions.React, running: false));   // a later fire edit keeps the level
+        Assert.Equal(RoeForceLevel.Warn, f.Model.Read(f.Unit)!.Force);
+
+        new Fdp.Toolkit.Behavior.Systems.BehaviorIngressSystem(f.Registry).Execute(f.World, 0.016f);
+        Assert.Equal(RoeForceLevel.Warn, f.World.GetComponentRO<Roe>(f.Unit).ForceLevel);
+        Assert.Equal(RoeForceLevel.Warn, RoeOf.ForceLevel(f.World, f.Unit));
+    }
+
     /// <summary>
     /// ⭐ <c>CE-4219</c> ① — an EDIT-mode Apply is ONE entry on the editor's shared undo history (the precedent of <c>RuleDetails</c>): Undo restores the PREVIOUS task / SOP / ROE (or clears it when there was none), Redo re-applies;
     /// a LIVE edit (running) pushes nothing — it lasts the run only. 🔴 Red-proof: <c>ApplyTask</c> not pushing ⇒ the first assertion.
