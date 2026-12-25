@@ -1288,7 +1288,7 @@ one sea over the whole map less the coast, the island and shoal inside it (CE-51
 | limit | applies to | value |
 |---|---|---|
 | **import** | every import, an import on first use included | not gated: one-time memory and time are accepted |
-| **load** | a node's load of an imported terrain | ⏳ lean, not yet approved: ≤ about 4 GB per node, ≤ about 30 s for the 40 km set (32 GB machines, several nodes on one) |
+| **load** | a node's load of an imported terrain | ✅ **approved** (user `2026-12-25`: *"yes, approved"*): ≤ 4 GB per node, ≤ 30 s for the 40 km set (32 GB machines, several nodes on one) |
 
 ⛔ SUPERSEDED: §17 B4's "imports under 2 GB peak" and "a synthetic 40 km sparse set under 2 GB" were a designer's target, not a ruling. The load limit replaces them (CE-5120).
 
