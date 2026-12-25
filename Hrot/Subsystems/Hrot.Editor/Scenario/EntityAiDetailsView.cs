@@ -111,16 +111,21 @@ public sealed class EntityAiDetailsView : IDetailsViewInstance
         // ── ROE ─────────────────────────────────────────────────────────────────────────
         ImGui.Separator();
         ImGui.TextUnformatted("Rules of engagement");
-        int fire = (int)now.Fire, reactions = (int)now.Reactions;
-        bool changed = false;
+        int fire = (int)now.Fire, reactions = (int)now.Reactions, force = (int)now.Force;
+        bool changed = false, forceChanged = false;
         if (FormGrid.Begin("ai.roe", RoeLabels))
         {
             FormGrid.Row("Fire");
             changed = ImGui.Combo("##fire", ref fire, "(unset)\0Hold fire\0Return fire\0Fire at will\0");
             FormGrid.Row("Reactions");
             changed |= ImGui.Combo("##reactions", ref reactions, "(unset)\0Stay on task\0React\0");
+            // ⭐ CE-6633 — the force level: what weapons he may use at all (a checkpoint's ladder is capped by it)
+            FormGrid.Row("Force");
+            forceChanged = ImGui.Combo("##force", ref force, "(unset)\0Warn only\0Non-lethal\0Lethal\0");
             FormGrid.End();
         }
+        if (forceChanged)
+            _status = _model.ApplyForceLevel(entity, (RoeForceLevel)force, running) ? "Force level set — applies when time advances." : "Force level not set.";
         if (changed)
             _status = _model.ApplyRoe(entity, (RoeFire)fire, (RoeReactions)reactions, running) ? "ROE set — applies when time advances." : "ROE not set.";
         if (now.RoeSetBy != BehaviorOrigin.Unmarked) ImGui.TextDisabled($"Set by: {OriginWord(now.RoeSetBy)}");
@@ -160,7 +165,7 @@ public sealed class EntityAiDetailsView : IDetailsViewInstance
         return "  (" + (who.Length > 0 ? "set by " + who : "") + (faulted ? (who.Length > 0 ? ", " : "") + "FAULTED" : "") + ")";
     }
 
-    private static readonly string[] RoeLabels = { "Fire", "Reactions" };
+    private static readonly string[] RoeLabels = { "Fire", "Reactions", "Force" };   // ⭐ CE-6633 — the force row
     private static readonly System.Numerics.Vector4 PendingColour = new(0.95f, 0.75f, 0.2f, 1f);   // ⭐ CE-3494 — C.PEND
     private static readonly System.Numerics.Vector4 InfoColour = new(0.42f, 0.69f, 1f, 1f);        // ⭐ CE-3494 — C.INFO
 
