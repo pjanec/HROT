@@ -12,6 +12,18 @@ namespace Fdp.Toolkit.Scenario.Tests
     /// </summary>
     public sealed class NonFiniteNumbersTests : IDisposable
     {
+        // ⛔ CE-16024 EXCEPTION, measured 2026-12-25 — this fixture STAYS, and 497 is
+        //   GlobalComponentIds.RadarEmission, a LIVE id, so the squat is KNOWN and not resolved here.
+        //   Two substitutions were tried and both FAILED the test, which is why it is written down:
+        //     SquadMemberSense — the component this test's own comment cites as the real case. It is
+        //                        [DataPolicy(NoScenario)], i.e. excluded from the scenario file BY
+        //                        DESIGN, so the literals can never appear. ⇒ a substitution must match
+        //                        the POLICY, not just the field types.
+        //     PositionGeodetic + WeaponState — both scenario-SAVED, and "-Infinity" still did not
+        //                        reach the JSON. Cause NOT pinned (PositionGeodetic exposes its
+        //                        doubles as PROPERTIES, not fields, which is the first thing to check).
+        //   ⚠ Same shape as §4b (ScenarioSaveLoadTests): the scenario arm resists substitution for a
+        //   reason this programme has not yet established. Do not retry blind — pin the mechanism first.
         [ComponentId(497)]
         private struct Sense
         {
