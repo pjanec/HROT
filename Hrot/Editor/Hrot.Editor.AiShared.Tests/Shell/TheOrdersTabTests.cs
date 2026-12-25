@@ -264,6 +264,23 @@ public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper 
         Assert.False(tab.Conflicted);
     }
 
+    /// <summary>⭐ CE-6640 (found walking tutorial T24) — a draft belongs to one ENTITY, not one network id: ids restart in every scenario, so the next
+    /// scenario's unit with the same id must not inherit the last one's unsent edit. 🔴 Red-proof (compiles): the GUID left out of the key ⇒ the same draft ⇒ red.</summary>
+    [Fact]
+    public void CE6640_ADraftDoesNotOutliveItsEntity_TheSameIdInTheNextScenarioStartsClean()
+    {
+        var svc = new FakeMissions { Plan = new MissionPlan() };
+        var tab = new OrdersTab(() => svc, () => null);
+        Guid rifleman = Guid.NewGuid(), bradley = Guid.NewGuid();
+        var mine = tab.EnsureDraft(1007, rifleman);
+        mine.Tasks.Add(OrdersPlanEdits.NewWait()); tab.Touch();
+        Assert.Same(mine, tab.EnsureDraft(1007, rifleman));                                 // the same unit keeps its draft
+        var next = tab.EnsureDraft(1007, bradley);                                          // another scenario: the same id, another unit
+        Assert.NotSame(mine, next);
+        Assert.Empty(next.Tasks);
+        Assert.False(tab.Dirty);
+    }
+
     [Fact]
     public void P7b_ApplySendsTheWholePlanWithItsBaseVersion_AndRefusesAnEmptyWait()
     {
