@@ -18,7 +18,7 @@ public static class Program
                          : name == SparseSeaMiniSynth.Name ? SparseSeaMiniSynth.Write(dir, Console.Out)
                          : name == SparseSeaTinySynth.Name ? SparseSeaTinySynth.Write(dir, Console.Out)
                          : name == AirfieldSynth.Name ? AirfieldSynth.Write(dir, Console.Out)
-                         : name == OpenSeaSynth.Name ? OpenSeaSynth.Write(dir, Console.Out, cell)
+                         : name == OpenSeaSynth.Name ? OpenSeaSynth.Write(dir, Console.Out, cell, Array.IndexOf(args, "--sparse") >= 0)
                          : CoastSynth.Write(dir, Console.Out);
             foreach (var p in problems) Console.Error.WriteLine("PROBLEM " + p);
             Console.Out.WriteLine($"{name}: written to {dir}" + (problems.Count == 0 ? "" : $" with {problems.Count} problem(s)"));
