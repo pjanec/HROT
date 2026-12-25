@@ -10,7 +10,7 @@
   ],
   "groundZ": 0,
   "heightGrid": "beach-yard.heights",
-  "description": "The smallest beach for a boat and a car (scripts/gen-beach-yard.py): sand north of y 450, a sea to the south that deepens gently to 5 m."
+  "description": "The smallest beach for a boat and a car (scripts/gen-naval-yards.py): sand north of y 450, a sea to the south that deepens gently to 5 m."
  },
  "features": [
   {

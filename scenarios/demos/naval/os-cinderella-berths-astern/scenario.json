@@ -1,0 +1,84 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "harbour-yard",
+    "description": "What: The Cinderella (type 159, 191 m, her ramp at the stern) lies 450 m off a quay, bow toward it, and sails a route with a berth. At the approach point 200 m off the berth she stops, swings on the spot until her stern faces the quay, goes astern and moors; after 30 s she leaves ahead. Judge: (F1-F3) moored within 0.5 m and 2 degrees, stern to the quay; (F4) she sails out again. (R1) her stern never touches the quay; (R2) never aground while swinging; (R3) she goes straight out. Fail: she lies bow to the quay, or swings over it. CE-5132."
+  },
+  "entities": {
+    "c5132001-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          400,
+          450,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 159
+      },
+      "EntityInfo": {
+        "Name": "Cinderella",
+        "ForceId": "Friend"
+      }
+    },
+    "c5132001-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          400,
+          700,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Berth route",
+        "ForceId": "Friend"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": 400,
+            "Y": 700,
+            "Z": 0,
+            "TargetSpeed": 6
+          },
+          {
+            "X": 400,
+            "Y": 898,
+            "Z": 0,
+            "TargetSpeed": 1.5,
+            "Kind": "Moor",
+            "Hold": "Seconds",
+            "HoldSeconds": 30
+          },
+          {
+            "X": 400,
+            "Y": 450,
+            "Z": 0,
+            "TargetSpeed": 6
+          }
+        ],
+        "IsLoop": false
+      }
+    }
+  }
+}

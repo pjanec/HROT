@@ -267,6 +267,29 @@ def nv_ferry_jeep_round_trip(sid):
     ferry_drive_on(sid, "c5123002", "What: As nv-ferry-jeep-drives-on; then at 125 s the loaded car ferry backs off the beach and sails 300 m out. Judge: (F1, F2) the HMMWV drives aboard; (F3) the ferry sails; (F4, R3) the HMMWV rides at its place on the deck all the way. (R1, R2) never under water, never through the ship's side. Fail: a HMMWV left behind on the water, or sliding on the deck. CE-5123.", sail, 330)
 
 
+CRUISE = 159   # the Cinderella: 191 x 29 m, draught 6.6, a stern ramp
+
+
+@scenario
+def os_cinderella_berths_astern(sid):
+    s = S(sid, "c5132001", "harbour-yard", "naval")
+    s.vehicle("Cinderella", "Friend", CRUISE, [400, 450, 0], 0)
+    route = s.guid()
+    s.ents[route] = {"SimTransform": {"Position": [400, 700, 0], "Rotation": [0, 0, 0, 1]}, "TkbIdentity": {"TkbType": 8802}, "EntityInfo": {"Name": "Berth route", "ForceId": "Friend"},
+                     "RoutePlan": {"Waypoints": [{"X": 400, "Y": 700, "Z": 0, "TargetSpeed": 6}, {"X": 400, "Y": 898, "Z": 0, "TargetSpeed": 1.5, "Kind": "Moor", "Hold": "Seconds", "HoldSeconds": 30},
+                                                 {"X": 400, "Y": 450, "Z": 0, "TargetSpeed": 6}], "IsLoop": False}}
+    s.order("start", 1, "Cinderella", "FollowRoute", routeEntityId=route, speed=6)
+    s.anchors["moors"] = {"on": "field", "who": "Cinderella", "path": "Moored.State", "op": "==", "value": "Moored"}
+    s.row("(F1) she moors within 0.5 m of the berth", {"on": "near", "who": "Cinderella", "point": [400, 898], "within": 0.5}, before=600)
+    s.row("(F2) moored", s.anchors["moors"], before=600)
+    s.row("(F3) stern to the quay: turned right about, within 2 degrees", {"on": "heading", "who": "Cinderella", "since": "start", "op": ">=", "value": 178}, before=600)
+    s.row("(F4) she leaves ahead and reaches the last waypoint", at_end({"on": "near", "who": "Cinderella", "point": [400, 450], "within": 60}))
+    s.row("(R1) her stern never meets the quay", {"on": "field", "who": "Cinderella", "path": "SimTransform.Position.1", "op": ">", "value": 898.6}, never=True)
+    s.row("(R2) she is never aground or blocked", {"on": "field", "who": "Cinderella", "path": "NavigationStatus.Result", "op": "in", "value": ["FailedBlocked", "FailedUnreachable"]}, never=True)
+    s.row("(R3) moored, she holds her heading until she has left the berth", {"on": "heading", "who": "Cinderella", "since": "moors", "op": ">", "value": 2}, never=True, before=700)
+    s.save("What: The Cinderella (type 159, 191 m, her ramp at the stern) lies 450 m off a quay, bow toward it, and sails a route with a berth. At the approach point 200 m off the berth she stops, swings on the spot until her stern faces the quay, goes astern and moors; after 30 s she leaves ahead. Judge: (F1-F3) moored within 0.5 m and 2 degrees, stern to the quay; (F4) she sails out again. (R1) her stern never touches the quay; (R2) never aground while swinging; (R3) she goes straight out. Fail: she lies bow to the quay, or swings over it. CE-5132.", 900)
+
+
 # ── the bus ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 FLOOR = 0.35

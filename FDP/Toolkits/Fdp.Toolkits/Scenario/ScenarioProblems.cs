@@ -127,9 +127,11 @@ namespace Fdp.Toolkit.Scenario
             var waypoints = new List<Fdp.Toolkit.Navigation.NavRouteWaypoint>();
             if (!routes.TryGetRoute(world, route, waypoints, out bool loop, out _)) return false;
             draught = hull.DraughtM;
-            float beam = t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.BodyGeometryDto>() is { Width: > 0f } body ? body.Width : Fdp.Toolkit.Motion.NavalMotionModel.DefaultBeamM;
+            var body = t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.BodyGeometryDto>();
+            float beam = body is { Width: > 0f } ? body.Width : Fdp.Toolkit.Motion.NavalMotionModel.DefaultBeamM;
+            float sternTo = Fdp.Toolkit.Motion.SternRamp.Has(t) ? body is { Length: > 0f } ? body.Length : Fdp.Toolkit.Motion.NavalMotionModel.DefaultLengthM : 0f;   // ⭐ CE-5132
             return Fdp.Toolkit.Motion.NavalRouteCheck.TryFindShallow(world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()!,
-                world.GetComponentRO<SimTransform>(ship).Position.AsVector3, waypoints, loop, draught, beam, hull.TurnRateDeg, out leg);
+                world.GetComponentRO<SimTransform>(ship).Position.AsVector3, waypoints, loop, draught, beam, hull.TurnRateDeg, out leg, sternTo);
         }
 
         private static void ShallowRoutes(EntityRepository world, List<ScenarioProblem> into, Fdp.Toolkit.Navigation.IRouteSource? routes)

@@ -603,7 +603,7 @@ graph TD
 | `FrameReaderTests.CE5123_AParkedJeep_KeepsItsSpot_OnATurningShip` | the marker always re-reads the place (2.7 mm in the rail) |
 | scenarios `nv-ferry-jeep-drives-on` · `nv-ferry-jeep-round-trip` | — |
 
-⭐ **The terrain is `beach-yard`** (`scripts/gen-beach-yard.py`, 400 × 560 m, one sloping beach): its navmesh loads in 1–4 s where `coast` takes 24–62 s. Use it for boat and ferry work that needs only a beach. The times above were measured on `coast`; on `beach-yard` the jeep is at its place at 39 s.
+⭐ **The terrain is `beach-yard`** (`scripts/gen-naval-yards.py`, 400 × 560 m, one sloping beach): its navmesh loads in 1–4 s where `coast` takes 24–62 s. Use it for boat and ferry work that needs only a beach. The times above were measured on `coast`; on `beach-yard` the jeep is at its place at 39 s.
 
 ⚠ **Not covered:** a vehicle drives straight on a deck (the template's mesh is a man's), so it does not go round a vehicle already parked there; and a plain world point on a deck is still not a drive-on order — `on` names the ship.
 
