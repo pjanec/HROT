@@ -2680,3 +2680,14 @@ the claim — **the fact that her velocity is non-zero at all.**
 ⛔ Ruled out across §65–§75: the sensor anchor · the brain's absence · the spot claim · the runway object · the end/offset/heading · **the displacement**.
 ⇒ ⭐ **a velocity-gated branch, or a comparison that is exact only while she sits still** — e.g. something that compares a point in HER frame with one in the
 WORLD frame, which agree at her origin and diverge the moment she is under way. ⚠ **Named as a SHAPE, not a cause** — ⛔ I have not found the code that does it.
+
+### 75.4 ⛔ First search for the shape: NOT in the rotorcraft's own motion code
+
+⭐ Searched `RotorcraftModel`, `AirMotionSystem` and `AirHolds` for a velocity gate: **every `SimVelocity` / `.Linear` read there is the AIRCRAFT'S OWN**
+(its hold, its gust response, its touchdown zeroing). ⛔ **Nothing in the landing path reads the SHIP's velocity.** ⇒ the velocity-gated branch, if it exists,
+is **not in the rotorcraft's motion model**.
+
+⚠ **And one measured fact narrows where it can be**: under way the helicopter **follows her** (`DX4` green in every run but the 600 m one) and never descends
+⇒ **the failure is the FOLLOW → DESCEND transition**, not the descent itself.
+⛔ **I did not find it, and I am not guessing further** — ⭐ the next search should start at that transition (what decides the aircraft is over its spot and may
+come down), with the knowledge that it is **not** speed-dependent (§72) and **not** the handle (§75).

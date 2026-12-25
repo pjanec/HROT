@@ -600,3 +600,11 @@ key is actively harmful**, which is worth knowing because it was the obvious "fi
 ⇒ 🔒 **What remains is what the no-threshold sweep predicted: the ACT of her moving.** Ruled out now: the sensor anchor · the brain's absence · the claim · the
 runway object · end/offset/heading · **displacement**.
 ⭐ **The shape to look for**: a velocity-gated branch, or a comparison exact only while she is still (her frame vs the world frame). ⛔ A shape, not a cause.
+
+## `2026-12-25` — CE-14032: first search for the shape came up empty, and that narrows it
+
+⛔ `RotorcraftModel`, `AirMotionSystem`, `AirHolds`: **every velocity read is the AIRCRAFT'S OWN** (hold, gust, touchdown) — **nothing in the landing path reads
+the SHIP's velocity** ⇒ the velocity-gated branch is not in the rotorcraft's motion model.
+⚠ **And one measured fact says where to look**: under way it **follows her** and never descends ⇒ **the failure is the FOLLOW → DESCEND transition**, not the
+descent. ⭐ Next search starts there, knowing it is **not** speed-dependent and **not** the handle.
+⛔ Not guessed further.
