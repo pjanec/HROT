@@ -522,12 +522,28 @@ namespace Fdp.Toolkit.Motion
             if (navmesh == null && !deep) return;
             var path = (deep || navmesh == null ? null : Plan(world, navmesh, buf, scratch, wps, at, goal, layer, length, p.TurnRateDeg))
                        ?? PlanOnOpenWater(world, waterScratch, waterPoints, wps, at, goal, p.DraughtM, 0.5f * beam, p.TurnRateDeg, p.MaxSpeedMps, 0.5f * length, snappedEndOk: deep)   // the berth: half the beam (§11.1) — ⛔ half the LENGTH was tried: 4 eroded cells closed coast's 2 km sea to the carrier (nv-carrier-deck)
-                       ?? new AirPath();
+                       ?? Refused(world, e, at, goal, p.DraughtM, length, deep);
             if (!table) repo.RegisterManagedComponent<AirPath>();
             repo.SetManagedComponent(e, path with { IntentId = intent.IntentId, Goal = goal });
             if (!registered) repo.RegisterComponent<AirFollower>();
             // a hull beached by the last order backs off first (CE-13107)
             repo.SetComponent(e, was.Stage == AirStage.Beached ? AirFollower.Start with { Stage = AirStage.Refloating } : AirFollower.Start);
+        }
+
+        /// <summary>
+        /// ⭐ CE-5107 (aero's CE-14031) — no route to the goal: an EMPTY path (the hull holds where it is, as before), and a WARNING a scenario run's log carries —
+        /// the goal, the open-water grid's extent and the hull. ⛔ Before, the refusal was silent: 📐 a 310 m carrier ordered 100 m outside coast's 2 km grid never
+        /// moved and nothing said why (aero bisected three of its own changes first). Once per order (the path keeps the intent, so the next tick does not plan again).
+        /// </summary>
+        private static AirPath Refused(TerrainWorld world, Entity e, Vector3 at, Vector3 goal, float draughtM, float lengthM, bool deep)
+        {
+            var g = TerrainWaterGrid.Of(world);
+            float x1 = g.OriginX + g.Cols * g.CellM, y1 = g.OriginY + g.Rows * g.CellM;
+            bool inside = goal.X >= g.OriginX && goal.X <= x1 && goal.Y >= g.OriginY && goal.Y <= y1;
+            string why = inside ? "no open water deep enough joins them, or the goal is not within a cell of it" : "the goal is OUTSIDE the grid";
+            Fdp.Core.Logging.FdpLog<NavalMotionModel>.Warn(FormattableString.Invariant(
+                $"[NAVAL] no route for {e} (hull {lengthM:0} m, draught {draughtM:0.0} m{(deep ? ", open water only" : "")}) from ({at.X:0}, {at.Y:0}) to ({goal.X:0}, {goal.Y:0}): {why} — the open-water grid is ({g.OriginX:0}, {g.OriginY:0})..({x1:0}, {y1:0}) at {g.CellM:0} m cells; the hull holds"));
+            return new AirPath();
         }
 
         /// <summary>

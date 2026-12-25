@@ -155,7 +155,7 @@ public class TileSourceEqualityTests
     /// 🔴 Red-proof: the default's bytes folded into the key too.
     /// </summary>
     [Theory]
-    [InlineData("test-town", 610, "36DE0F00D8F9E4645AB87FFBCC06CB5FEFE3D69068991EF1079D66C49908CEEF")]   // ⭐ re-keyed twice `2026-12-24` (CE-5096): water cuts a cell by POLYGON overlap, and a footprint triangle that misses a piece is skipped — the same navmesh both times (0 of 574 tiles differ), new keys
+    [InlineData("test-town", 610, "57FBAF3E0CCDE09D3403CD30E20795131EBEAB4F63141F22E91FDB090CAB446E")]   // ⭐ re-keyed `2026-12-25` (CE-3862, backend merge): a cell is cut by the binned water TRIANGLES (CE-3840) instead of polygon overlap — the baked mesh is identical tile for tile (verts and polys compared), only the key's triangle bytes differ
     [InlineData("bt-range", 162, "151790B8C35795218986F596DC39AF0CAC857EDC8DD22C2007C008BBC552C6B2")]
     [InlineData("cqb-village", 280, "D5EE4C0E4D6DA74D3C68957BCA1F7909797B555F55AF46791D38533EA4A9B976")]
     public void CE5096_TheDefaultRecipe_KeepsEveryTileKey(string terrain, int tiles, string digest)
@@ -230,5 +230,51 @@ public class TileSourceEqualityTests
         var bad = Assert.Throws<ArgumentException>(() => new RecastNavmeshBaker { Settings = NavmeshBakeSettings.Default with { CoarseCellSize = 0.35f } }
             .Bake(new TerrainTileTriangles(w), NavLayerMask.Infantry));
         Assert.Contains("0.35", bad.Message);
+    }
+}
+
+/// <summary>
+/// ⭐ the warm-load gather (DESIGN_Sparse_Terrain_Build §20, step 2; CLAUDE.md "HOT PATH — NO ALLOCATION") — gathering a terrain's tiles a SECOND time allocates
+/// nothing: the region lists and the water / volume clip's lists are the thread's own, reused (📐 sparse-land-mini: 1 663 MB → 1 MB for the gather alone).
+/// 🔴 Red-proof: the clip's pool handing out a NEW list each time ⇒ bytes on the second pass.
+/// </summary>
+public class TileGatherAllocationTests
+{
+    [Fact]
+    public void TheSecondGatherOfEveryTile_AllocatesNothing_ClippedWaterCellsIncluded()
+    {
+        var folder = Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "test-town");
+        var w = TerrainWorldParser.Parse(File.ReadAllText(Directory.GetFiles(folder, "*.world.geojson").Single()), "test-town", TerrainAssets.ForFolder(folder));
+        var src = new TerrainTileTriangles(w);
+        Assert.True(src.TryGetBounds(out var mn, out var mx));
+        var v = new List<float>(); var i = new List<int>();
+        int tris = 0;
+        long Pass()
+        {
+            long a0 = GC.GetAllocatedBytesForCurrentThread();
+            for (float x = mn.X; x < mx.X; x += 24f)
+                for (float z = mn.Z; z < mx.Z; z += 24f)
+                { v.Clear(); i.Clear(); src.Gather(x - 3f, z - 3f, x + 27f, z + 27f, v, i); tris += i.Count / 3; }
+            return GC.GetAllocatedBytesForCurrentThread() - a0;
+        }
+        Pass();
+        tris = 0;
+        long bytes = Pass();
+        if (bytes != 0)   // name the tiles that still allocate (the diagnosis a red needs)
+        {
+            var hits = new System.Text.StringBuilder(); int calls = 0;
+            for (float x = mn.X; x < mx.X; x += 24f)
+                for (float z = mn.Z; z < mx.Z; z += 24f)
+                {
+                    calls++;
+                    long b0 = GC.GetAllocatedBytesForCurrentThread();
+                    v.Clear(); i.Clear(); src.Gather(x - 3f, z - 3f, x + 27f, z + 27f, v, i);
+                    long d = GC.GetAllocatedBytesForCurrentThread() - b0;
+                    if (d != 0 && hits.Length < 600) hits.Append(FormattableString.Invariant($"({x:0},{z:0}) {d} B; "));
+                }
+            Assert.Fail($"{bytes} B over {calls} gathers: {hits}");
+        }
+        Assert.True(tris > 10000, $"{tris} triangles");
+        Assert.Equal(0, bytes);
     }
 }
