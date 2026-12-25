@@ -515,3 +515,15 @@ blocks for terrain `airfield`. ⇒ CE-14033 is **parked behind CE-14034**, with 
 ⚠⚠ **And that scenario PASSES** — a helicopter given `MoveToLocation` lands on the carrier ⇒ *"an aircraft given a ground move flies into the sea"* is not what
 happens every time, though the row says so.
 ⭐ **Next, before building: find a case where it DOES fail.** The fix would reroute exactly one row, so that scenario is the whole gate — cheap, not frightening.
+
+## `2026-12-25` — 🐞 CE-14035 filed from ui's second T15 note: a go-around resets the divert clock
+
+📐 ui measured: `GoArounds` 2 → 3 → 5, and at t 1374 `Since` 1244.8 · `GateSince` 1246.4 · `Diverting` 0 · `Diverts` 0 — **it never diverts**.
+⭐ Their mechanism: a go-around fails the landing move ⇒ `Land` returns `Failure` ⇒ the SOP restarts `ReturnToBase` with fresh state ⇒ `GateSince` resets ⇒ the
+300 s divert clock never elapses while a circuit takes less than that. `af-divert` is green because its truck sits on the CENTRELINE from t 0, so the approach is
+never granted and the plane holds at the gate with the clock running.
+⛔ **Not established** (ui is explicit): which check grants an approach with a body **12 m off the centreline**, and whether a go-around is MEANT to count toward
+the 5 minutes — ⚠ §12b R-5 says *"near the gate for 5 min and still not down"*, and a go-around is exactly "not down". That reads like a DESIGN question, not
+only a bug.
+⭐ Next: ui's proposed feature test (`af-divert` with the truck 12 m off the centreline). ⚠ `af-divert` is on terrain `airfield` ⇒ **CE-14034 may block running it
+here**; the rail-level question (does `Land`'s `Failure` have to discard the clock?) is reachable without the harness.
