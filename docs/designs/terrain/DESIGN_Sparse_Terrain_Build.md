@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-24
+updated: 2026-12-25
 build-state: READY-TO-BUILD (all decisions made 2026-12-24: R-5076, R-5077; D3 open with backend, blocks B5 ⑥ only · pass 5: the whole design made consistent — review 4's 19 contradictions, diagram gaps, buildability holes and grammar errors folded, §10; decisions still open for the user: §9 → §18)
 current-answer: ⭐ §19 the SPIKES on branch `zones` — all eight done, §19.9 the summary · §17 build plan · §18 the decisions still the user's · §1 stages · §2 model (UML) · §2.1 composed ground + reader inventory · §3 sequences · §4 module map · §5 tracked items · §6 test terrains · §7 scenarios · §8 rails · §9 decisions · §10 review log · §11 navigation core · §12 import schema · §13 drawing + export · §14 load · §15 trace, bulge, grids · §16 outer bake
 stale-below: nothing — pass 0 is superseded IN PLACE (git history holds it)
@@ -483,10 +483,111 @@ New `InputSetChecks`:
 
 | consumer | today | after | lane |
 |---|---|---|---|
-| Map3D | `TerrainChunkLayout` / `TerrainChunks3D` = ONE dense grid (`TerrainChunks3D.cs:71-80`) | `ITerrainChunkedGeometry` exposes a LIST of chunk sets: one per inset at its cell, one for the outer at its cell (20 m ⇒ `CellsPerChunk` 13). Outer chunks skip cells under rect ⊕ collar. Each inset's collar is the apron collar (`ApronLatticeOf(…, c: outer cell)`), and `BuildOutside` moves beyond the outer | `TerrainWorldMesh(.Chunks)`, `TerrainWorldQuery`: terrain · `TerrainChunks3D`, `TerrainLayer3D`: ui |
+| Map3D ✅ built `2026-12-25` (§13.1, §20) | `TerrainChunkLayout` / `TerrainChunks3D` = ONE dense grid (`TerrainChunks3D.cs:71-80`) | `ITerrainChunkedGeometry` exposes a LIST of chunk sets: one per inset at its cell, one for the outer at its cell (20 m ⇒ `CellsPerChunk` 13). Outer chunks skip cells under rect ⊕ collar. Each inset's collar is the apron collar (`ApronLatticeOf(…, c: outer cell)`), and `BuildOutside` moves beyond the outer | `TerrainWorldMesh(.Chunks)`, `TerrainWorldQuery`: terrain · `TerrainChunks3D`, `TerrainLayer3D`: ui |
 | 2-D relief | `ReliefSource.From(terrain.Height)`, one texture | a list (rect, source): the outer first, each inset over it, contours traced per source. The ring is in the outer store, so contours do not jump | ui |
 | IG export | `GroundExport` dense over the bounds | one core per inset, plus `outer.heights` at its cell with posts inside any collar skipped (generalise `IsSkipped`), and the band beyond the outer · `ground.json` schemaVersion 2: `parts: [{name, kind: inset/outer/band, file, origin, cell, cols, rows, over, collar}]` — ⭐ FROZEN `2026-12-24` with unreal-ig's two fields (NOTE_UnrealIg_To_Terrain_Ground_Json_V2_Answer, branch `unreal-ig-zones`): `over` = the part it is drawn over, `collar` = `[minX, minY, maxX, maxY]` on the `over` part's lattice (`ApronLatticeOf`'s rule: the rect + 20 m, out to that lattice) — the skipped-post ranges become optional; the input set guarantees an inset's corner on its own lattice and the outer's cell a whole multiple of the inset's (`InputSetChecks`) | `GroundExport`: terrain · the `ground.json` reader: unreal-ig (a NOTE) |
 | editor ground tools | `ctx.Base.Height` | `GroundEffect.CoarseGridWarning(InsetAt(p)?.Cell ?? outer.Cell)` (exists, G-37): D2's refusal shows AT THE CURSOR while drawing | ui |
+
+### 13.1 Map3D — the CHUNK SETS *(CE-5103, ui; the classes and one frame; as built in §20 "CE-5103 Map3D")*
+
+**INVENTORY** (`scripts/cbm.sh`, `2026-12-25`; coverage not checkable through the CLI): `search_graph name_pattern=".*Chunk.*" label=Class` → 27, the terrain ones
+`TerrainWorldMesh.Chunks`, `TerrainChunks3D`, `ChunkPickGrids`, `TerrainChunkLayout` (+ test classes); `label=Interface` `.*(Chunk|Inset|OuterGround|Apron).*` → 1 terrain
+interface, `ITerrainChunkedGeometry`; `.*(ChunkSet|SetChunks|InsetChunk|OuterChunk).*` → 0. ⇒ nothing to reuse but these four; the set is a new INDEX on them, not a new class family.
+
+```mermaid
+classDiagram
+  class ITerrainChunkedGeometry {
+    <<existing · World/ITerrainRenderGeometry.cs>>
+    +Chunks TerrainChunkLayout
+    +BuildChunk(cx, cy, level, part, damage)
+    +BuildOutside()
+    +Damage object
+    +ChunksTouchedBy(before, after, into)
+    +ChunkSetCount int = 1  «new, default»
+    +ChunkSet(i) ITerrainChunkedGeometry = this  «new, default»
+  }
+  class TerrainWorldQuery {
+    <<existing · Terrain/TerrainWorldQuery.cs>>
+    set 0 = itself
+  }
+  class SetView {
+    <<new, nested in TerrainWorldQuery>>
+    one set of a sparse world
+  }
+  class ChunkSets {
+    <<new, nested in TerrainWorldMesh.Chunks.cs>>
+    +Sets Chunks[]
+    +OwnerOf(point) int
+  }
+  class Chunks {
+    <<existing, now per set>>
+    +Layout TerrainChunkLayout
+    +Ground layout
+    +Skipped(c, r) bool  «outer only»
+    +Prisms, Walkables, Water lists
+  }
+  class TerrainChunks3D {
+    <<existing · Vis3D/TerrainChunks3D.cs, one per set>>
+  }
+  class TerrainChunkSets3D {
+    <<new · Vis3D/TerrainChunks3D.cs>>
+    +Sets TerrainChunks3D[]
+    +Budget ChunkBuildBudget
+  }
+  class ChunkBuildBudget {
+    <<new>>
+    in flight · upload bytes · fine bytes
+  }
+  class TerrainLayer3D { <<existing>> }
+  class TerrainPicker { <<existing · Vis3D/Picking.cs>> }
+  class ChunkPickGrids { <<existing, one per set>> }
+  ITerrainChunkedGeometry <|.. TerrainWorldQuery
+  ITerrainChunkedGeometry <|.. SetView
+  TerrainWorldQuery "1" *-- "0..n" SetView
+  ChunkSets "1" *-- "1..n" Chunks
+  TerrainLayer3D --> TerrainChunkSets3D
+  TerrainChunkSets3D "1" *-- "1..n" TerrainChunks3D
+  TerrainChunkSets3D --> ChunkBuildBudget
+  TerrainChunks3D --> ChunkBuildBudget
+  TerrainPicker "1" *-- "1..n" ChunkPickGrids
+```
+*What the picture shows that prose hid:* the interface grows by two DEFAULT members only, so every implementation and test double keeps compiling and a one-grid
+terrain has exactly one set, the query itself (`ChunkSet(0) == this`) — bit-identical by construction. The per-set objects (`SetView`, `Chunks`, `TerrainChunks3D`,
+`ChunkPickGrids`) are the EXISTING single-set types, multiplied; only the composite and the shared budget are new.
+
+```mermaid
+sequenceDiagram
+  participant F as frame (Map3D)
+  participant L as TerrainLayer3D
+  participant S as TerrainChunkSets3D
+  participant B as ChunkBuildBudget
+  participant C as TerrainChunks3D (set i)
+  participant W as worker
+  F->>L: Draw3D
+  L->>S: For(geometry) — same identity: SetDamage per set
+  L->>S: Pump
+  S->>B: BeginFrame (upload bytes = 0)
+  loop every set i, starting at frame mod sets
+    S->>C: PumpCore — land builds while B has upload bytes
+    C->>B: Start only while B.InFlight below the cap
+    C-->>W: BuildChunk(set i) / BuildOutside(set i)
+  end
+  S->>C: Draw per set — cull, LOD, draw finest built
+  S->>F: TerrainDrawStats (sums)
+```
+*What the picture shows that prose hid:* the cap on builds and on uploads is ONE budget across the sets, so three sets do not triple the worker load or the
+frame's upload — and no set starves, because the walk starts at a rotating set.
+
+| piece | rule |
+|---|---|
+| the sets | insets `0..n-1` (layout = `GroundLayouts[i]`, its own cell, `CellsPerChunk = round(256 / cell)`, its levels), then the OUTER (layout = the outer grid's cells; 20 m ⇒ 13, one level) |
+| the outer's skip | outer cells under each inset's COLLAR rectangle: `ApronLatticeOf(inset layout − outer origin, 0, outer cell)` — the layout + 20 m out to the outer's lattice |
+| the collar | inset `i`'s `BuildOutside`: the apron's zip (one code path with `BuildApron`) from its fine edge to that lattice rectangle — no coarse grid; ⇒ no crack, no overlap. Drawn as plain ground (§20: not tagged `apron`) |
+| beyond | the OUTER's `BuildOutside`: the apron round the outer grid (the SUMO field as before) |
+| skirts | an inset hangs its skirt on its OUTER edges too (its coarse levels meet the fine collar); the outer hangs none along skipped cells |
+| objects | ONE owner set per box centre: the first inset whose layout holds it, else the outer — prisms, walkables, water, trees, craters, damage pieces; `ChunksTouchedBy` / `ChunksOfBuilding` per set |
+| picking | one `ChunkPickGrids` per set; a pick walks them all and keeps the nearest |
+| 0 B | the set walk is index loops over arrays sized when the terrain changes |
 
 ## 14. Load and the cluster *(B3)*
 
@@ -968,7 +1069,21 @@ no-progress stall (pre-import it, or see CE-5060); ④ the outer cut mask (15 s 
 | the tile list | `ITileTriangles.Regions` (default null) — `TerrainTileTriangles` names each inset ⊕ ring plus every prism / walkable box; the baker visits only the tiles meeting one (row-major, the window's own order); `BakeStats.Visited` | ⚠ §19.5 proposed the baker TAKE a region list; the SOURCE names its regions instead, so every bake of a world gets it by construction (no caller to forget it) |
 | rail | `TileSourceEqualityTests.CE5094_TwoInsets4kmApart_TheFineBakeVisitsOnlyTheirTiles` — two 240 m insets 4 km apart: ≤ 2 × 14² tiles visited (the window: ≈ 11 900), a mesh in each inset, none between; bake < 1 s (red-proved: the baker ignoring the regions) | ⏳ the §17 gate "the 8 km bake 480 s → ≈ 10 s" is measured on `sparse-land-mini` once B4 writes its outer store |
 | unchanged | one-grid terrains: `TileSourceEqualityTests` (byte-for-byte on 5 shipped terrains) + navmesh / mesh / merge suites 275/275 | — |
-| ⏳ still one-layout | the 3-D chunks (`RegionIndex.Layout` throws for a terrain with insets) and the whole-soup `Build` / apron — B3 step 5 (CE-5103) | loud |
+| ⏳ still one-layout | ~~the 3-D chunks (`RegionIndex.Layout` throws for a terrain with insets)~~ ✅ CE-5103 below · the whole-soup `Build` / `BuildApron` / `ApronLatticeOf(world)` — still one-layout (the IG export's and the plain whole-mesh path's, not the map's) | loud |
+
+**CE-5103 Map3D — the chunk sets, as built `2026-12-25` (ui; cross-lane FDP edits)** — the design is §13.1; what the build added or changed:
+
+| what | as built | ⚠ deviation from §13.1, and why |
+|---|---|---|
+| the interface | `ITerrainChunkedGeometry.ChunkSetCount` (default 1) + `ChunkSet(i)` (default `this`) — every implementation and test double unchanged; `Chunks` / `BuildChunk` / `BuildOutside` are set 0's | — |
+| the query | `TerrainWorldQuery`: set 0 is itself, sets 1… are `ChunkSetView`s made ONCE per query; one `BuildChunkIn(set, …)` / `BuildOutsideIn(set, …)` behind both | — |
+| the mesh | `TerrainWorldMesh.ChunkSets` (per world, memoised) holds the `Chunks` per set and `OwnerOf(point)`; set-indexed `ChunkLayout`, `BuildChunkGround`, `BuildChunkObjects`, `BuildChunkTrees`, `ChunksOfBuilding`, `BuildChunkOutside`; public `ChunkSetCount`, `OuterChunkSet`, `InsetCollars`, `OuterChunkCellSkipped`, `ChunkSetOf`. The old one-set signatures forward to set 0 | the RegionIndex `Layout` guard (the CE-5103 throw) is gone — nothing reads a single layout of a sparse world any more |
+| the collar | `BuildApron` became `ApronAround(ground, extent, C, origin, collarOnly)`: the apron = origin 0, 40 m (bit-identical: `0 + i·C`); an inset's collar = the outer's origin and cell, zip only; the outer's outside = the apron round the outer grid. A collar's material is plain ground (null), not `apron` | ⚠ §13.1 drew the collar as the apron's; its triangles were TAGGED apron too, which draws a darker band round every inset — plain ground instead |
+| the 3-D map | `TerrainChunkSets3D` (one `TerrainChunks3D` per set) under one `ChunkBuildBudget` (builds in flight, upload bytes per frame, resident fine bytes); a one-set terrain is the single `TerrainChunks3D` with its own budget, exactly as before. `TerrainLayer3D.Chunks` = set 0, `ChunkSets` = all | — |
+| picking | `TerrainPicker`: one `ChunkPickGrids` per set, the nearest hit of all | ⚠ the pick grids' in-flight cap (2) is per SET, not shared — picks are a ray's few chunks, not the frame's wall |
+| an inset with no outer | its outside is empty (nothing is drawn between insets) | no terrain does this today (the importer always writes an outer) |
+| measured on `sparse-land-mini` | 3 sets: village 5 × 5 chunks of 256 m (1 m, 4 levels), farm 3 × 3, outer 31 × 31 of 260 m (20 m, 1 level); 0.88 M / 0.32 M triangles at the two edge cameras; a steady frame 0 B | — |
+| rails | `SparseTerrainChunkSetsTests` (Fdp.Toolkits.Tests, ×3: the sets tile the outer with no overlap, the skipped cells = the collar rule from first principles, collar vertices meet outer and inset vertices, area sums to the outer's; every object in exactly one set; one-grid = one set) · `SparseTerrainMap3DFrameRail` (Xvfb: 3 sets, no sky on 45 rows across each inset's west edge, 0 B; a pick hits the ground in each set) — red-proved: the outer skipping one lattice cell too wide | the rail's terrain is the committed input set imported once per machine (by manifest hash) under the temp folder, no navmesh prefill |
 
 **B4 — the world file names its insets (CE-5095 runtime half), as built `2026-12-24`:** `hrot.insets: [{name, heightGrid}]` (binary stores; an inset's rectangle IS its
 store's extent) + `hrot.outer.heightGrid`; both need `schemaVersion` 2 (`TerrainWorldParser.CurrentSchemaVersion` = 2 — a build that understands 1 refuses a sparse terrain

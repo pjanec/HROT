@@ -347,16 +347,27 @@ namespace Fdp.Toolkit.Terrain
         public static void BuildApron(TerrainWorld world, out Vector3[] verts, out int[] indices, float cellSize = 0f, float extent = ApronDefaultExtent)
         {
             if (cellSize <= 0f) cellSize = DefaultCellSize(world);
-            var (min, max, cell, nx, ny) = GroundLayout(world, cellSize);
+            ApronAround(world, GroundLayout(world, cellSize), extent, ApronCoarseCell, Vector2.Zero, collarOnly: false, out verts, out indices);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-5103</c> (DESIGN_Sparse_Terrain_Build §13.1) — the apron round ANY ground grid <paramref name="ground"/>: the coarse lattice of cell <paramref name="C"/> anchored at
+        /// <paramref name="origin"/> (a vertex at <c>origin + (i, j)·C</c>) out to <paramref name="extent"/>, and the collar zipping the grid's own edge vertices to it. ONE code path:
+        /// <see cref="BuildApron"/> (origin 0, the apron's 40 m — unchanged) and a sparse terrain's chunk sets (<see cref="BuildChunkOutside"/>: the apron round the OUTER, and each
+        /// inset's collar alone — <paramref name="collarOnly"/> — on the outer's own lattice, so it meets the outer's chunks vertex for vertex).
+        /// </summary>
+        private static void ApronAround(TerrainWorld world, (Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny) ground, float extent, float C, Vector2 origin, bool collarOnly,
+                                        out Vector3[] verts, out int[] indices)
+        {
+            var (min, max, cell, nx, ny) = ground;
             // the edge's coordinates, exactly AddGround's: min + i·cell, the last one clipped to max
             float X(int i) => MathF.Min(min.X + i * cell, max.X);
             float Y(int j) => MathF.Min(min.Y + j * cell, max.Y);
-            const float C = ApronCoarseCell;
             float x0 = min.X, x1 = max.X, y0 = min.Y, y1 = max.Y;
-            var lat = ApronLatticeOf(min, max, extent, C);   // ⭐ CE-11121 — the ONE lattice rule, shared with GroundExport.Band
+            var lat = ApronLatticeOf(min - origin, max - origin, extent, C);   // ⭐ CE-11121 — the ONE lattice rule, shared with GroundExport.Band
             int ci0 = lat.Ci0, ci1 = lat.Ci1, cj0 = lat.Cj0, cj1 = lat.Cj1, gi0 = lat.Gi0, gi1 = lat.Gi1, gj0 = lat.Gj0, gj1 = lat.Gj1;
             int w = gi1 - gi0 + 1, h = gj1 - gj0 + 1;
-            var beyond = world.Beyond is { HasField: true } bg ? bg : null;
+            var beyond = !collarOnly && world.Beyond is { HasField: true } bg ? bg : null;
 
             var v = new List<Vector3>();
             var t = new List<int>();
@@ -366,12 +377,12 @@ namespace Fdp.Toolkit.Terrain
             if (beyond != null)
                 for (int j = 0; j < h; j++)
                     for (int i = 0; i < w; i++)
-                        latIn[j * w + i] = beyond.InField((gi0 + i) * C, (gj0 + j) * C);
+                        latIn[j * w + i] = beyond.InField(origin.X + ((gi0 + i) * C), origin.Y + ((gj0 + j) * C));
             int Lat(int i, int j)   // a coarse-lattice vertex, shared by every cell and the collar
             {
                 int k = (j - gj0) * w + (i - gi0);
                 if (latIdx[k] >= 0) return latIdx[k];
-                float x = i * C, y = j * C;
+                float x = origin.X + (i * C), y = origin.Y + (j * C);   // ⭐ CE-5103 — origin 0 for the apron (unchanged), the outer grid's for a collar: the outer chunks' own vertices
                 float z = world.GroundHeightAt(x, y) - (latIn[k] ? ApronOverlapDrop : 0f);
                 v.Add(new Vector3(x, y, z));
                 return latIdx[k] = v.Count - 1;
@@ -391,7 +402,7 @@ namespace Fdp.Toolkit.Terrain
                 int k = (j - gj0) * w + (i - gi0);
                 return latIn[k] && latIn[k + 1] && latIn[k + w] && latIn[k + w + 1];
             }
-            for (int j = gj0; j < gj1; j++)
+            for (int j = gj0; j < gj1 && !collarOnly; j++)   // ⭐ CE-5103 — a collar alone: the outer's chunks are its coarse grid
                 for (int i = gi0; i < gi1; i++)
                 {
                     if (i >= ci0 && i < ci1 && j >= cj0 && j < cj1) continue;   // under the collar and the terrain

@@ -18,7 +18,33 @@ namespace Fdp.Toolkit.Terrain
         /// ⭐ CE-3423 (docs/DESIGN_Map_3D_Mode.md §6ah L-1, L-2) — the chunk grid over the ground layout: a chunk is a whole number of the soup's ground cells, so its level 0
         /// is exactly the soup's cells there. Levels while the coarse cell stays ≤ <see cref="MaxLevelCell"/> (at least one).
         /// </summary>
-        public static TerrainChunkLayout ChunkLayout(TerrainWorld world) => Chunks.For(world).Layout;
+        public static TerrainChunkLayout ChunkLayout(TerrainWorld world) => ChunkLayout(world, 0);
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5103</c> (docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §13.1) — how many CHUNK SETS the world is drawn in: ONE for a one-grid or flat terrain (exactly the grid
+        /// above); a sparse terrain one per inset (its layout <see cref="GroundLayouts"/>, its own cell) and then one for the OUTER ground (at the outer's cell), whose chunks skip
+        /// the cells under each inset's collar (<see cref="InsetCollars"/>).
+        /// </summary>
+        public static int ChunkSetCount(TerrainWorld world) => ChunkSets.For(world).Sets.Length;
+
+        /// <summary>⭐ <c>CE-5103</c> — the chunk grid of set <paramref name="set"/>.</summary>
+        public static TerrainChunkLayout ChunkLayout(TerrainWorld world, int set) => ChunkSets.For(world).Sets[set].Layout;
+
+        /// <summary>⭐ <c>CE-5103</c> — the index of the OUTER's chunk set, −1 when the world has none (a one-grid terrain, or insets with no outer).</summary>
+        public static int OuterChunkSet(TerrainWorld world) => ChunkSets.For(world).Outer;
+
+        /// <summary>
+        /// ⭐ <c>CE-5103</c> — each inset's COLLAR on the outer's lattice, in OUTER cell indices (cell (c, r) spans <c>origin + (c, r)·cell</c>): the apron's rule
+        /// (<see cref="ApronLatticeOf(Vector2, Vector2, float, float)"/>, extent 0) round the inset's layout — its rectangle plus 20 m, out to the outer's lattice. The outer's
+        /// chunks skip <c>[Ci0, Ci1) × [Cj0, Cj1)</c>; the inset's outside zips its fine edge to that rectangle. Empty without an outer.
+        /// </summary>
+        public static IReadOnlyList<ApronLattice> InsetCollars(TerrainWorld world) => ChunkSets.For(world).Collars;
+
+        /// <summary>⭐ <c>CE-5103</c> — is outer cell (<paramref name="c"/>, <paramref name="r"/>) left out of the outer's chunks (under an inset's collar)?</summary>
+        public static bool OuterChunkCellSkipped(TerrainWorld world, int c, int r) => ChunkSets.For(world) is { Outer: >= 0 } cs && cs.Sets[cs.Outer].Skipped(c, r);
+
+        /// <summary>⭐ <c>CE-5103</c> — the chunk set that OWNS a point (a piece's box centre, a wood cell's centre): the first inset whose layout holds it, else the outer.</summary>
+        public static int ChunkSetOf(TerrainWorld world, Vector2 p) => ChunkSets.For(world).OwnerOf(p);
 
         /// <summary>
         /// ⭐ CE-3423 — one chunk's GROUND at <paramref name="level"/>: level 0 = the soup's own cells (<c>AddGroundCell</c>, the same cut and forest tag); a coarser level
@@ -26,10 +52,18 @@ namespace Fdp.Toolkit.Terrain
         /// <see cref="SkirtMaterial"/>, so two levels side by side leave no crack.
         /// </summary>
         public static void BuildChunkGround(TerrainWorld world, int cx, int cy, int level, List<Vector3> v, List<int> t, List<TerrainTriangleTag> g)
+            => BuildChunkGround(world, 0, cx, cy, level, v, t, g);
+
+        /// <summary>
+        /// ⭐ <c>CE-5103</c> — <see cref="BuildChunkGround(TerrainWorld, int, int, int, List{Vector3}, List{int}, List{TerrainTriangleTag})"/> of chunk set <paramref name="set"/>, on that
+        /// set's ground grid. The OUTER's chunks leave out the cells under each inset's collar (a coarse block that meets one is laid as its level-0 cells); an INSET hangs its
+        /// skirt on its outer edges too, where its coarse levels meet the fine collar.
+        /// </summary>
+        public static void BuildChunkGround(TerrainWorld world, int set, int cx, int cy, int level, List<Vector3> v, List<int> t, List<TerrainTriangleTag> g)
         {
-            var ch = Chunks.For(world);
+            var ch = ChunkSets.For(world).Sets[set];
             var ix = RegionIndex.For(world);
-            var (gmin, gmax, cell, nx, ny) = ix.Layout;
+            var (gmin, gmax, cell, nx, ny) = ch.Ground;
             int per = ch.CellsPerChunk;
             int x0 = cx * per, y0 = cy * per, x1 = Math.Min(nx, x0 + per), y1 = Math.Min(ny, y0 + per);
             if (x0 >= x1 || y0 >= y1) return;
@@ -38,16 +72,25 @@ namespace Fdp.Toolkit.Terrain
             {
                 for (int iy = y0; iy < y1; iy++)
                     for (int jx = x0; jx < x1; jx++)
-                        AddGroundCell(world, gmin, gmax, cell, jx, iy, ix.Bins, v, t, g);
+                        if (!ch.Skipped(jx, iy)) AddGroundCell(world, gmin, gmax, cell, jx, iy, ix.Bins, v, t, g);
             }
             else
             {
                 int step = 1 << level;
                 for (int iy = y0; iy < y1; iy += step)
                     for (int jx = x0; jx < x1; jx += step)
-                        AddCoarseCell(world, gmin, gmax, cell, jx, iy, Math.Min(step, x1 - jx), Math.Min(step, y1 - iy), ix.Bins, v, t, g);
+                    {
+                        int sx = Math.Min(step, x1 - jx), sy = Math.Min(step, y1 - iy);
+                        if (ch.BlockSkipped(jx, iy, sx, sy))
+                        {
+                            for (int r = iy; r < iy + sy; r++)
+                                for (int c = jx; c < jx + sx; c++)
+                                    if (!ch.Skipped(c, r)) AddGroundCell(world, gmin, gmax, cell, c, r, ix.Bins, v, t, g);
+                        }
+                        else AddCoarseCell(world, gmin, gmax, cell, jx, iy, sx, sy, ix.Bins, v, t, g);
+                    }
             }
-            AddSkirts(world, gmin, gmax, cell, x0, y0, x1, y1, 1 << level, nx, ny, v, t, g);
+            AddSkirts(world, ch, gmin, gmax, cell, x0, y0, x1, y1, 1 << level, nx, ny, v, t, g);
         }
 
         /// <summary>The material tag of a chunk's skirt (ground, never seen from above).</summary>
@@ -71,17 +114,19 @@ namespace Fdp.Toolkit.Terrain
             g.Add(tag); g.Add(tag);
         }
 
-        /// <summary>L-4 — a strip down each INTERIOR edge of the chunk (not the terrain's outer edge, where the apron meets it), sampled at the level's step.</summary>
-        private static void AddSkirts(TerrainWorld world, Vector2 min, Vector2 max, float cell, int x0, int y0, int x1, int y1, int step, int nx, int ny,
+        /// <summary>L-4 — a strip down each INTERIOR edge of the chunk (not the terrain's outer edge, where the apron meets it), sampled at the level's step.
+        /// ⭐ CE-5103 — an inset's chunk hangs one on its outer edges too (the collar meets it there); the outer's hangs none beside a cell it leaves out.</summary>
+        private static void AddSkirts(TerrainWorld world, Chunks ch, Vector2 min, Vector2 max, float cell, int x0, int y0, int x1, int y1, int step, int nx, int ny,
                                       List<Vector3> v, List<int> t, List<TerrainTriangleTag> g)
         {
             float depth = (2 * step * cell) + 1f;
             float X(int i) => MathF.Min(min.X + (i * cell), max.X);
             float Y(int i) => MathF.Min(min.Y + (i * cell), max.Y);
-            if (x0 > 0) for (int i = y0; i < y1; i += step) Skirt(world, new Vector2(X(x0), Y(i)), new Vector2(X(x0), Y(Math.Min(i + step, y1))), depth, v, t, g);
-            if (x1 < nx) for (int i = y0; i < y1; i += step) Skirt(world, new Vector2(X(x1), Y(i)), new Vector2(X(x1), Y(Math.Min(i + step, y1))), depth, v, t, g);
-            if (y0 > 0) for (int i = x0; i < x1; i += step) Skirt(world, new Vector2(X(i), Y(y0)), new Vector2(X(Math.Min(i + step, x1)), Y(y0)), depth, v, t, g);
-            if (y1 < ny) for (int i = x0; i < x1; i += step) Skirt(world, new Vector2(X(i), Y(y1)), new Vector2(X(Math.Min(i + step, x1)), Y(y1)), depth, v, t, g);
+            bool all = ch.EdgeSkirts;
+            if (x0 > 0 || all) for (int i = y0; i < y1; i += step) if (!ch.Skipped(x0, i)) Skirt(world, new Vector2(X(x0), Y(i)), new Vector2(X(x0), Y(Math.Min(i + step, y1))), depth, v, t, g);
+            if (x1 < nx || all) for (int i = y0; i < y1; i += step) if (!ch.Skipped(x1 - 1, i)) Skirt(world, new Vector2(X(x1), Y(i)), new Vector2(X(x1), Y(Math.Min(i + step, y1))), depth, v, t, g);
+            if (y0 > 0 || all) for (int i = x0; i < x1; i += step) if (!ch.Skipped(i, y0)) Skirt(world, new Vector2(X(i), Y(y0)), new Vector2(X(Math.Min(i + step, x1)), Y(y0)), depth, v, t, g);
+            if (y1 < ny || all) for (int i = x0; i < x1; i += step) if (!ch.Skipped(i, y1 - 1)) Skirt(world, new Vector2(X(i), Y(y1)), new Vector2(X(Math.Min(i + step, x1)), Y(y1)), depth, v, t, g);
         }
 
         private static void Skirt(TerrainWorld world, Vector2 a, Vector2 c, float depth, List<Vector3> v, List<int> t, List<TerrainTriangleTag> g)
@@ -108,8 +153,12 @@ namespace Fdp.Toolkit.Terrain
         /// the chunk of the panel's midpoint. ⛔ The world is not changed.
         /// </summary>
         public static void BuildChunkObjects(TerrainWorld world, int cx, int cy, BuildingDamageTable? damage, List<Vector3> v, List<int> t, List<TerrainTriangleTag> g, out int waterTriangles)
+            => BuildChunkObjects(world, 0, cx, cy, damage, v, t, g, out waterTriangles);
+
+        /// <summary>⭐ <c>CE-5103</c> — the objects of a chunk of set <paramref name="set"/>: each piece is drawn by the ONE set that owns its centre (<see cref="ChunkSetOf"/>).</summary>
+        public static void BuildChunkObjects(TerrainWorld world, int set, int cx, int cy, BuildingDamageTable? damage, List<Vector3> v, List<int> t, List<TerrainTriangleTag> g, out int waterTriangles)
         {
-            var ch = Chunks.For(world);
+            var ch = ChunkSets.For(world).Sets[set];
             int k = (cy * ch.Layout.Nx) + cx;
             waterTriangles = 0;
             if ((uint)k >= (uint)ch.Prisms.Length) return;
@@ -218,41 +267,151 @@ namespace Fdp.Toolkit.Terrain
         }
 
         /// <summary>⭐ CE-4392 X-3 — the chunk indices (<c>cy · Nx + cx</c>) whose objects show building <paramref name="building"/>.</summary>
-        public static IReadOnlyList<int> ChunksOfBuilding(TerrainWorld world, int building) => Chunks.For(world).OfBuilding(world, building);
+        public static IReadOnlyList<int> ChunksOfBuilding(TerrainWorld world, int building) => ChunksOfBuilding(world, 0, building);
 
-        /// <summary>⭐ CE-3423 — the chunk grid of a world and which pieces belong to which chunk (their box centre), built once per world.</summary>
+        /// <summary>⭐ <c>CE-5103</c> — the chunks of set <paramref name="set"/> that show building <paramref name="building"/> (a building on a set's edge shows in both sets).</summary>
+        public static IReadOnlyList<int> ChunksOfBuilding(TerrainWorld world, int set, int building) => ChunkSets.For(world).Sets[set].OfBuilding(world, building);
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5103</c> — what set <paramref name="set"/> draws OUTSIDE its chunk grid: a one-grid terrain the apron (<see cref="BuildApron"/>, unchanged); an INSET the collar
+        /// zipping its fine edge to the outer's lattice (<see cref="InsetCollars"/>) — no crack, no overlap with the outer's chunks; the OUTER the apron round the outer grid.
+        /// An inset of a world with no outer has nothing outside it.
+        /// </summary>
+        public static void BuildChunkOutside(TerrainWorld world, int set, out Vector3[] verts, out int[] indices)
+        {
+            var cs = ChunkSets.For(world);
+            if (cs.Sets.Length == 1) { BuildApron(world, out verts, out indices); return; }
+            var ch = cs.Sets[set];
+            if (set == cs.Outer) { ApronAround(world, ch.Ground, ApronDefaultExtent, ApronCoarseCell, Vector2.Zero, collarOnly: false, out verts, out indices); return; }
+            if (world.Outer is not { } outer) { verts = Array.Empty<Vector3>(); indices = Array.Empty<int>(); return; }
+            ApronAround(world, ch.Ground, 0f, outer.Grid.CellSize, outer.Grid.Origin, collarOnly: true, out verts, out indices);
+        }
+
+        /// <summary>
+        /// ⭐ CE-5103 (§13.1) — a world's CHUNK SETS (one for a one-grid terrain; a sparse one: each inset, then the outer) and which set owns which piece, built once per world.
+        /// ⭐ A one-grid terrain's single set is exactly CE-3423's grid: the same layout, the same pieces in the same order.
+        /// </summary>
+        private sealed class ChunkSets
+        {
+            private static readonly ConditionalWeakTable<TerrainWorld, ChunkSets> Memo = new();
+            public static ChunkSets For(TerrainWorld world) => Memo.GetValue(world, w => new ChunkSets(w));
+
+            public readonly Chunks[] Sets;
+            public readonly int Outer = -1;
+            public readonly ApronLattice[] Collars = Array.Empty<ApronLattice>();
+            private readonly (Vector2 Min, Vector2 Max)[] _insets = Array.Empty<(Vector2, Vector2)>();
+
+            private ChunkSets(TerrainWorld world)
+            {
+                var layouts = RegionIndex.For(world).Layouts;
+                var (_, _) = SoupExtent(world, out float zLo, out float zHi, out bool any);
+                if (!any) { zLo = 0f; zHi = 0f; }
+                var insets = world.Insets;
+                if (insets.Count == 0 || insets[0].Whole) Sets = new[] { new Chunks(this, 0, layouts[0], edgeSkirts: false, holes: null, zLo, zHi) };
+                else
+                {
+                    var outer = world.Outer;
+                    if (outer != null) { zLo = MathF.Min(zLo, outer.Grid.MinZ); zHi = MathF.Max(zHi, outer.Grid.MaxZ); }
+                    int n = layouts.Count;
+                    Sets = new Chunks[n + (outer != null ? 1 : 0)];
+                    _insets = new (Vector2, Vector2)[n];
+                    for (int i = 0; i < n; i++) { Sets[i] = new Chunks(this, i, layouts[i], edgeSkirts: true, holes: null, zLo, zHi); _insets[i] = (layouts[i].Min, layouts[i].Max); }
+                    if (outer != null)
+                    {
+                        var gr = outer.Grid; var o = gr.Origin; float c = gr.CellSize;
+                        Collars = new ApronLattice[n];
+                        for (int i = 0; i < n; i++) Collars[i] = ApronLatticeOf(layouts[i].Min - o, layouts[i].Max - o, 0f, c);
+                        Outer = n;
+                        Sets[n] = new Chunks(this, n, (o, gr.Max, c, gr.Cols - 1, gr.Rows - 1), edgeSkirts: false, holes: Collars, zLo, zHi);
+                    }
+                }
+                for (int k = 0; k < world.Prisms.Count; k++)
+                    if (IsDrawn(world.Prisms[k])) File(world.Prisms[k].Min, world.Prisms[k].Max, k, 0);   // ⭐ CE-4656 — never a self-drawn entity's box
+                for (int k = 0; k < world.Walkables.Count; k++) File(world.Walkables[k].Min, world.Walkables[k].Max, k, 1);
+                for (int k = 0; k < world.Surfaces.Count; k++)
+                    if (world.Surfaces[k].Type == TerrainSurfaceType.Water) File(world.Surfaces[k].Min, world.Surfaces[k].Max, k, 2);
+            }
+
+            private void File(Vector2 min, Vector2 max, int k, int list)
+            {
+                var s = Sets[OwnerOf((min + max) * 0.5f)];
+                int chunk = s.Of(min, max);
+                (list == 0 ? s.Prisms : list == 1 ? s.Walkables : s.Water)[chunk].Add(k);
+            }
+
+            /// <summary>The set owning point <paramref name="p"/>: the first inset whose layout holds it (min inclusive, max exclusive), else the outer, else the nearest inset.</summary>
+            public int OwnerOf(Vector2 p)
+            {
+                if (Sets.Length == 1) return 0;
+                var ins = _insets;
+                for (int i = 0; i < ins.Length; i++)
+                    if (p.X >= ins[i].Min.X && p.X < ins[i].Max.X && p.Y >= ins[i].Min.Y && p.Y < ins[i].Max.Y) return i;
+                if (Outer >= 0) return Outer;
+                int best = 0; float bd = float.MaxValue;
+                for (int i = 0; i < ins.Length; i++)
+                {
+                    var q = Vector2.Clamp(p, ins[i].Min, ins[i].Max);
+                    float d = Vector2.DistanceSquared(p, q);
+                    if (d < bd) { bd = d; best = i; }
+                }
+                return best;
+            }
+        }
+
+        /// <summary>⭐ CE-3423 — ONE chunk grid (⭐ CE-5103: of one chunk set) and which pieces belong to which chunk (their box centre).</summary>
         private sealed class Chunks
         {
-            private static readonly ConditionalWeakTable<TerrainWorld, Chunks> Memo = new();
-            public static Chunks For(TerrainWorld world) => Memo.GetValue(world, w => new Chunks(w));
+            public static Chunks For(TerrainWorld world) => ChunkSets.For(world).Sets[0];
 
+            private readonly ChunkSets _sets;
+            public readonly int Set;
             public readonly TerrainChunkLayout Layout;
             public readonly int CellsPerChunk;
+            /// <summary>⭐ CE-5103 — this set's ground grid (the soup's for a one-grid terrain; an inset's ⊕ ring; the outer grid's cells).</summary>
+            public readonly (Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny) Ground;
+            /// <summary>⭐ CE-5103 — an inset's chunks hang skirts on its outer edges too.</summary>
+            public readonly bool EdgeSkirts;
+            private readonly ApronLattice[]? _holes;
             public readonly List<int>[] Prisms, Walkables, Water;
 
-            private Chunks(TerrainWorld world)
+            public Chunks(ChunkSets sets, int set, (Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny) ground, bool edgeSkirts, ApronLattice[]? holes, float zLo, float zHi)
             {
-                var (gmin, _, cell, nx, ny) = RegionIndex.For(world).Layout;
+                _sets = sets; Set = set; Ground = ground; EdgeSkirts = edgeSkirts; _holes = holes;
+                var (gmin, _, cell, nx, ny) = ground;
                 CellsPerChunk = Math.Max(1, (int)MathF.Round(TargetChunkSize / cell));
                 int cnx = (nx + CellsPerChunk - 1) / CellsPerChunk, cny = (ny + CellsPerChunk - 1) / CellsPerChunk;
                 int levels = 1;
                 while (levels < 4 && cell * (1 << levels) <= MaxLevelCell + 1e-3f && (1 << levels) <= CellsPerChunk) levels++;
-                var (_, _) = SoupExtent(world, out float zLo, out float zHi, out bool any);
-                if (!any) { zLo = 0f; zHi = 0f; }
                 Layout = new TerrainChunkLayout(gmin, CellsPerChunk * cell, cell, cnx, cny, levels, zLo, zHi);
                 int n = cnx * cny;
                 Prisms = New(n); Walkables = New(n); Water = New(n);
-                for (int k = 0; k < world.Prisms.Count; k++)
-                    if (IsDrawn(world.Prisms[k])) Prisms[Of(world.Prisms[k].Min, world.Prisms[k].Max)].Add(k);   // ⭐ CE-4656 — never a self-drawn entity's box
-                for (int k = 0; k < world.Walkables.Count; k++) Walkables[Of(world.Walkables[k].Min, world.Walkables[k].Max)].Add(k);
-                for (int k = 0; k < world.Surfaces.Count; k++)
-                    if (world.Surfaces[k].Type == TerrainSurfaceType.Water) Water[Of(world.Surfaces[k].Min, world.Surfaces[k].Max)].Add(k);
             }
 
             private static List<int>[] New(int n) { var a = new List<int>[n]; for (int i = 0; i < n; i++) a[i] = new List<int>(); return a; }
 
-            /// <summary>The chunk holding a box's centre (the damage drawing's owner rule, CE-4392).</summary>
-            public int ChunkOf(Vector2 min, Vector2 max) => Of(min, max);
+            /// <summary>⭐ CE-5103 — ground cell (<paramref name="c"/>, <paramref name="r"/>) of this set is left out (the outer's, under an inset's collar). 0 B.</summary>
+            public bool Skipped(int c, int r)
+            {
+                var h = _holes;
+                if (h == null) return false;
+                for (int i = 0; i < h.Length; i++) if (c >= h[i].Ci0 && c < h[i].Ci1 && r >= h[i].Cj0 && r < h[i].Cj1) return true;
+                return false;
+            }
+
+            /// <summary>⭐ CE-5103 — a block of cells meets a left-out cell.</summary>
+            public bool BlockSkipped(int c, int r, int sx, int sy)
+            {
+                var h = _holes;
+                if (h == null) return false;
+                for (int i = 0; i < h.Length; i++) if (c < h[i].Ci1 && c + sx > h[i].Ci0 && r < h[i].Cj1 && r + sy > h[i].Cj0) return true;
+                return false;
+            }
+
+            /// <summary>⭐ CE-5103 — this set owns point <paramref name="p"/> (always, for a one-set world).</summary>
+            public bool Owns(Vector2 p) => _sets.OwnerOf(p) == Set;
+
+            /// <summary>The chunk holding a box's centre (the damage drawing's owner rule, CE-4392) — ⭐ CE-5103: −1 when another set owns the centre.</summary>
+            public int ChunkOf(Vector2 min, Vector2 max) => Owns((min + max) * 0.5f) ? Of(min, max) : -1;
 
             /// <summary>⭐ CE-4392 X-3 — the chunks holding a piece of building <paramref name="b"/> (its prisms, walkables, its panels' midpoints, its rubble's centre), built once per world.</summary>
             public IReadOnlyList<int> OfBuilding(TerrainWorld world, int b)
@@ -262,20 +421,20 @@ namespace Fdp.Toolkit.Terrain
                     if (_byBuilding == null)
                     {
                         var map = new Dictionary<int, List<int>>();
-                        void Add(int building, int chunk) { if (building < 0) return; if (!map.TryGetValue(building, out var l)) map[building] = l = new List<int>(2); if (!l.Contains(chunk)) l.Add(chunk); }
+                        void Add(int building, int chunk) { if (building < 0 || chunk < 0) return; if (!map.TryGetValue(building, out var l)) map[building] = l = new List<int>(2); if (!l.Contains(chunk)) l.Add(chunk); }
                         // ⭐ CE-4599 (V-16) — by WALL GROUP: a free-wall line's pieces and panels are found like a building's, so its breach redraws its chunks
                         for (int k = 0; k < Prisms.Length; k++)
                         {
                             foreach (int p in Prisms[k]) { var pr = world.Prisms[p]; Add(pr.Panel >= 0 ? WallGroups.Of(world, pr.Panel) : pr.Building, k); }
                             foreach (int w in Walkables[k]) Add(world.Walkables[w].Building, k);
                         }
-                        for (int pi = 0; pi < world.Panels.Count; pi++) { var mid = (world.Panels[pi].A + world.Panels[pi].B) * 0.5f; Add(WallGroups.Of(world, pi), Of(mid, mid)); }
+                        for (int pi = 0; pi < world.Panels.Count; pi++) { var mid = (world.Panels[pi].A + world.Panels[pi].B) * 0.5f; Add(WallGroups.Of(world, pi), ChunkOf(mid, mid)); }
                         for (int bi = 0; bi < world.Buildings.Count; bi++)
                         {
                             var fp = world.Buildings[bi].Footprint;
                             var min = new Vector2(float.MaxValue); var max = new Vector2(float.MinValue);
                             foreach (var q in fp) { min = Vector2.Min(min, q); max = Vector2.Max(max, q); }
-                            if (fp.Length > 0) Add(bi, Of(min, max));
+                            if (fp.Length > 0) Add(bi, ChunkOf(min, max));
                         }
                         _byBuilding = map;
                     }
@@ -286,7 +445,7 @@ namespace Fdp.Toolkit.Terrain
             private Dictionary<int, List<int>>? _byBuilding;
 
             /// <summary>The chunk holding a box's centre (clamped: a piece outside the grid belongs to the nearest edge chunk).</summary>
-            private int Of(Vector2 min, Vector2 max)
+            public int Of(Vector2 min, Vector2 max)
             {
                 var c = (min + max) * 0.5f;
                 int x = Math.Clamp((int)MathF.Floor((c.X - Layout.Origin.X) / Layout.ChunkSize), 0, Layout.Nx - 1);
