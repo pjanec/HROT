@@ -175,6 +175,7 @@ release by the aircraft's place on its run and lets go of vehicles and men that 
 | the boats' orders | `MoveToLocation` is offered to every surface platform, `FireAtTarget` and `DetonateCharge` to the crewless ones (class `Usv`) | 📐 all three already ran on a boat; a charge in a boat's hold is found as a man's vest is. ▶ `usv-orders` |
 | "hold until another has finished" | the task `Idle` with a *then* = "that unit's task N finished" and a *give up after* | nothing new in the engine. ▶ `usv-plans-wait` |
 | the ram boat waits for | the missile boat's task 3, as planned; in `usv-plans-wait` simply the task before it | — |
+| the charge | 250 kg, a type of its own (629, round 6076), in the three strike boats | the user, `2026-12-25`; it was 8 kg |
 | ⚠ the finale | the guns of §5 sink the ram boat about 100 m short of the ship, at any speed it has | open: the user decides. F4 is red until then |
 
 ## 4. The pictures

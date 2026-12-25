@@ -1094,7 +1094,15 @@ namespace Hrot.Map.Common.Tests
             var h = t.GetDescriptor<HullParamsDto>()!;
             Assert.Equal((draft, 20f), (h.DraughtM, h.MaxSpeedMps));
             var seat = Assert.Single(t.GetDescriptor<CarrierDefDto>()!.Seats);
-            Assert.Equal((Fdp.Toolkit.Behavior.Components.SeatRole.Station, MountKinds.Cargo, TkbEntityTypes.WeaponSystem_ExplosiveCharge), (seat.Role, seat.Accepts, seat.StartWith));
+            Assert.Equal((Fdp.Toolkit.Behavior.Components.SeatRole.Station, MountKinds.Cargo, TkbEntityTypes.WeaponSystem_SeaDroneCharge), (seat.Role, seat.Accepts, seat.StartWith));
+            // ⭐ CE-19037 — 250 kg, a charge nobody lifts. 🔴 Red-proof: the library entry renamed ⇒ no warhead ⇒ red
+            var full = new TkbDatabase();
+            Hrot.Map.Common.HrotEnvironment.RegisterBuiltInTkb(full);
+            var charge = full.GetByType(TkbEntityTypes.WeaponSystem_SeaDroneCharge)!;
+            Assert.Equal((true, WeaponPortability.Static), (charge.GetDescriptor<WeaponSystemDto>()!.Charge, charge.GetDescriptor<WeaponSystemDto>()!.Portable));
+            var round = unchecked((long)charge.GetDescriptor<WeaponSuiteDto>()!.Mounts[0].AmmoGuid);
+            Assert.Equal(TkbEntityTypes.Munition_SeaDroneCharge, round);
+            Assert.Equal(250f, Fdp.Toolkit.Tkb.Parameters.ParameterResolver.Warhead(full, round).Warhead!.ExplosiveKg);
         }
 
         /// <summary>

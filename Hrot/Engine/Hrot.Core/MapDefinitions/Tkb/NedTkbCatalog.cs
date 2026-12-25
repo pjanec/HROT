@@ -1052,6 +1052,12 @@ namespace Hrot.Map.Definitions.Tkb
                 new WeaponMount { WeaponType = "explosive_charge", Ammunition = 1, Category = WeaponCategory.Grenade,
                     AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_ExplosiveCharge) },
                 turret: null, new(0.05f, 0f, 20f));
+            // ⭐ CE-19037 — a sea drone's charge: 250 kg (the Magura V5 carries up to 320), only ever a boat's hold; nobody lifts it
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_SeaDroneCharge, "Sea drone charge",
+                new WeaponSystemDto { Portable = WeaponPortability.Static, MountKinds = MountKinds.Cargo, Charge = true, DeploySeconds = 0f, PackSeconds = 0f },
+                new WeaponMount { WeaponType = "explosive_charge", Ammunition = 1, Category = WeaponCategory.Grenade,
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_SeaDroneCharge) },
+                turret: null, new(0.3f, 0f, 250f));
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Zu23, "ZU-23-2", heavy with { DeploySeconds = 30f, PackSeconds = 20f, CarrySpeedFactor = 0.3f },
                 new WeaponMount { WeaponType = "2A14_23mm", Ammunition = 100, Range = 2500, RateOfFire = 400,
                     DamagePerHit = Hrot.Core.Tkb.MunitionTkbCatalog.LibraryDamage(Hrot.Core.Tkb.MunitionTkbCatalog.Zu23ApiLibraryName),
@@ -3388,7 +3394,7 @@ namespace Hrot.Map.Definitions.Tkb
                     .WithBehavior(type)
                     .WithRemoteLink(type, new Fdp.Toolkit.Tkb.Domain.RemoteLinkDto { RangeM = 3000f, FailsafeSeconds = 5f })
                     .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
-            // a STRIKE USV: one cargo station with the explosive charge (the kamikaze robot's, UG-12)
+            // a STRIKE USV: one cargo station with its 250 kg charge (CE-19037; was the kamikaze robot's 8 kg)
             void StrikeUsv(long type, string name, float length, float beam, float draft, float top)
             {
                 Usv(type, name, length, beam, draft, top);
@@ -3396,7 +3402,7 @@ namespace Hrot.Map.Definitions.Tkb
                 {
                     Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed,
                     Seats = { new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Cargo, Stowed = true, Concealed = true, Exposed = false,
-                                            StartWith = TkbEntityTypes.WeaponSystem_ExplosiveCharge } },
+                                            StartWith = TkbEntityTypes.WeaponSystem_SeaDroneCharge } },
                 });
             }
             StrikeUsv(TkbEntityTypes.Usv_MaguraV5, "Magura V5 USV", 5.73f, 1.50f, 0.28f, 0.71f);   // the note's tops are from the keel: 0.99 / 1.05 / 1.46 less the draught

@@ -142,6 +142,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.WeaponSystem_PickUpRifle] = D(1, 1, 0, 42, 6, 0, 0),   // Rifle (pick-up) — HROT Fixed gun · 6 pick-up rifle
             [TkbEntityTypes.WeaponSystem_PickUpPistol] = D(1, 1, 0, 42, 7, 0, 0),   // Pistol (pick-up) — HROT Fixed gun · 7 pick-up pistol
             [TkbEntityTypes.WeaponSystem_ExplosiveCharge] = D(1, 1, 0, 43, 4, 0, 0),   // Explosive charge — HROT Fixed launcher · 4 explosive charge
+            [TkbEntityTypes.WeaponSystem_SeaDroneCharge] = D(1, 1, 0, 43, 4, 1, 0),   // Sea drone charge — HROT … explosive charge · specific 1 (CE-19037)
             [TkbEntityTypes.WeaponSystem_TowTripodSight] = D(1, 1, 0, 43, 1, 3, 1),   // TOW (tripod, sight unit) — HROT … TOW (sight unit)
             [TkbEntityTypes.WeaponSystem_PintleMg] = D(1, 1, 0, 42, 8, 0, 0),   // ⭐ CE-13118 pintle 7.62 mm MG — HROT Fixed gun · 8 crewed GPMG
             [TkbEntityTypes.WeaponSystem_UgvMg] = D(1, 1, 0, 42, 3, 1, 0),   // Gun robot's 7.62 mm MG — HROT Fixed gun · 3 RWS 7.62 MG · specific 1 (CE-13067)
@@ -264,6 +265,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Munition_SmokeGrenade] = D(2, 9, 225, 2, 85, 11, 0),   // smoke grenade — SISO Smoke AN-M8HC
             [TkbEntityTypes.Munition_Pistol9mm] = D(2, 8, 225, 2, 3, 0, 0),   // 9x19 ball — SISO 9.0 mm (was 2.0 = ballistic generic)
             [TkbEntityTypes.Munition_ExplosiveCharge] = D(2, 9, 225, 3, 3, 1, 0),   // 8 kg demolition charge — SISO COMP C-4 M112 (8 kg demolition charge)
+            [TkbEntityTypes.Munition_SeaDroneCharge] = D(2, 9, 0, 3, 200, 0, 0),   // 250 kg sea drone charge — HROT battlefield support, fixed · 200 (CE-19037; SISO has none)
             [TkbEntityTypes.Munition_ThrowingHatchet] = D(2, 8, 0, 2, 202, 0, 0),   // throwing hatchet — HROT … 202 = throwing hatchet
             [TkbEntityTypes.Munition_ThrowingSpear] = D(2, 8, 0, 2, 203, 0, 0),   // throwing spear — HROT … 203 = throwing spear
             [TkbEntityTypes.Munition_ThrowingStar] = D(2, 8, 0, 2, 204, 0, 0),   // throwing star — HROT … 204 = throwing star

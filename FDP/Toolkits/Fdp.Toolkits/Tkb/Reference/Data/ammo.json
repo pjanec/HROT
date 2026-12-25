@@ -33,6 +33,7 @@
     "radar AAM warhead": {"type": "frag", "calibreMm": 178, "massG": 18000, "velocity": 1100, "explosiveKg": 7.0},
     "20mm HEI": {"type": "he", "calibreMm": 20, "massG": 100, "velocity": 1030, "explosiveKg": 0.01},
     "8 kg demolition charge": {"type": "frag", "calibreMm": 0, "massG": 12000, "velocity": 1, "explosiveKg": 8.0, "fuzeDelayS": 5},
+    "250 kg sea drone charge": {"type": "he", "calibreMm": 0, "massG": 280000, "velocity": 1, "explosiveKg": 250.0},
     "anti-personnel mine": {"type": "frag", "calibreMm": 0, "massG": 200, "velocity": 1, "explosiveKg": 0.1},
     "anti-tank mine": {"type": "he", "calibreMm": 0, "massG": 9000, "velocity": 1, "explosiveKg": 7.5},
     "line charge": {"type": "he", "calibreMm": 0, "massG": 60000, "velocity": 1, "explosiveKg": 60.0}

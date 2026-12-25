@@ -186,6 +186,9 @@ namespace Hrot.Map.Common
         /// <summary>⭐ CE-3233 (B-11b, AW-12; §7.13 ST-8) — an EXPLOSIVE CHARGE: worn in a hidden station, placed, or in a car's cargo
         /// station; never fired, only set off where it stands.</summary>
         public const long WeaponSystem_ExplosiveCharge = 618;
+        /// <summary>⭐ <c>CE-19037</c> (docs/designs/naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md §3; user, 2026-12-25) — a SEA DRONE's charge, 250 kg, in its hold: a charge as 618, too heavy to carry.
+        /// ⛔ A permanent wire value (629 measured free on every origin branch, 2026-12-25).</summary>
+        public const long WeaponSystem_SeaDroneCharge = 629;
         /// <summary>SD-S4 (devices sec 3.13b D-98) - the TOW tripod with a SIGHT UNIT in a device station its Gunner seat operates: the trainee variant (the AI TOW stays 607, untouched).</summary>
         public const long WeaponSystem_TowTripodSight = 619;
         /// <summary>SD-S4c (devices sec 3.13f D-155) - the REMOTE WEAPON STATION's 7.62 mm MG: uncrewed (<c>NeedsOperator = false</c>), no sensor of its own (it never fights by itself), a pintle in a vehicle's ring;
@@ -605,6 +608,8 @@ namespace Hrot.Map.Common
         /// <summary>⭐ <c>CE-3233</c> (civilians B-11b, AW-12; §7.13 ST-8) — an EXPLOSIVE CHARGE (a suicide vest, an IED, a car bomb's load): 8 kg
         /// and its shrapnel; its warhead is the reference library's entry of the same name (one formula for blast and fragments).</summary>
         public const long Munition_ExplosiveCharge = 6043;
+        /// <summary>⭐ <c>CE-19037</c> — the sea drone charge's burst (the library's <c>"250 kg sea drone charge"</c>). ⛔ Permanent (6076 measured free on every origin branch, 2026-12-25).</summary>
+        public const long Munition_SeaDroneCharge = 6076;
         /// <summary>⭐⭐ <c>CE-3247</c> (civilians B-17, TC-1…TC-5, R-3016; docs/DESIGN_Civilians_And_Crowd_Control.md §7.17) — a THROWING HATCHET: a
         /// <c>Kinetic</c> round on the throw's arc (the stone's path), struck by the first body on its line; it lies where it lands and is
         /// picked up again. ⛔ No throwing knife: a knife is melee (R-3016).</summary>

@@ -178,6 +178,7 @@
     "SPz_Puma_IFV": [3, 2, 3],
     "SUMO_car": [0, 0, 9],
     "Sea_Baby_USV": [3, 3, 3],
+    "Sea_drone_charge": [3, 1, 5],
     "SecurityBaton": [0, 1, 9],
     "SecurityLauncher": [0, 2, 9],
     "SecurityShield": [0, 3, 9],

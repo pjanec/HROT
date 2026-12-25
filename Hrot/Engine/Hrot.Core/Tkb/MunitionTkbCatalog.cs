@@ -43,6 +43,8 @@ namespace Hrot.Core.Tkb
         /// <summary>⭐ <c>CE-3231</c> — the 9 mm round's own numbers (the pistol mount states the same, LR-1).</summary>
         public const float Pistol9mmPenetrationMm = 2f, Pistol9mmDamage = 18f;
         public const string ExplosiveChargeName = "8 kg demolition charge";
+        /// <summary>⭐ <c>CE-19037</c> — a sea drone's charge (its library entry's name).</summary>
+        public const string SeaDroneChargeName = "250 kg sea drone charge";
         public const string MineAntiPersonnelName = "anti-personnel mine", MineAntiTankName = "anti-tank mine", LineChargeName = "line charge";
         /// <summary>⭐ CE-4624 (MS-T1) — an anti-tank mine's burst against the BELLY: penetration (mm RHA) and damage of its direct hit on the hull's bottom (starter values, tune with the armour's <c>ArmorBottom</c>).</summary>
         public const float AntiTankMinePenetrationMm = 120f, AntiTankMineDamage = 250f;
@@ -146,6 +148,7 @@ namespace Hrot.Core.Tkb
             Register(tkb, Pistol9mmName, TkbEntityTypes.Munition_Pistol9mm, BuiltInDisTypes.Of(TkbEntityTypes.Munition_Pistol9mm), penetrationMm: Pistol9mmPenetrationMm, damage: Pistol9mmDamage);
             // ⭐ CE-3233 (B-11b, §7.13 ST-8) — the charge: anti-personnel, its numbers the library's by name (calibre fields 0, R-3011)
             Register(tkb, ExplosiveChargeName, TkbEntityTypes.Munition_ExplosiveCharge, BuiltInDisTypes.Of(TkbEntityTypes.Munition_ExplosiveCharge));   // no entry: a demolition charge — battlefield support, no calibre
+            Register(tkb, SeaDroneChargeName, TkbEntityTypes.Munition_SeaDroneCharge, BuiltInDisTypes.Of(TkbEntityTypes.Munition_SeaDroneCharge));   // ⭐ CE-19037 — as the charge: its warhead is the library's by name
             Register(tkb, Apds25Name, TkbEntityTypes.Munition_25mmApdsT, BuiltInDisTypes.Of(TkbEntityTypes.Munition_25mmApdsT));                        // "25 mm / M791 APDS-T" (the Bradley's)
             Register(tkb, Apfsds120Name, TkbEntityTypes.Munition_120mmApfsds, BuiltInDisTypes.Of(TkbEntityTypes.Munition_120mmApfsds));                     // "120 mm"
             Register(tkb, Apfsds125Name, TkbEntityTypes.Munition_125mmApfsds, BuiltInDisTypes.Of(TkbEntityTypes.Munition_125mmApfsds));                  // "125 mm"
@@ -422,6 +425,7 @@ namespace Hrot.Core.Tkb
             {
                 [TkbEntityTypes.Munition_556Ball] = 1, [TkbEntityTypes.Munition_556Tracer] = 1, [TkbEntityTypes.Munition_762Ball] = 1, [TkbEntityTypes.Munition_762Tracer] = 1,     // small arms
                 [TkbEntityTypes.Munition_Pistol9mm] = 1,                                                              // ⭐ CE-3231 — the pistol's
+                [TkbEntityTypes.Munition_SeaDroneCharge] = 500,   // ⭐ CE-19037
                 [TkbEntityTypes.Munition_ExplosiveCharge] = 50,                                                       // ⭐ CE-3233 — the charge
                 [TkbEntityTypes.Munition_HmgAp] = 3,                                                                  // heavy MG
                 [TkbEntityTypes.Munition_M67Grenade] = 5,                                                             // hand grenade
