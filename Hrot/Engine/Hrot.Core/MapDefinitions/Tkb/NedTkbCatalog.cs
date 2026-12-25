@@ -1749,6 +1749,7 @@ namespace Hrot.Map.Definitions.Tkb
                 tkbDb.GetByType(robot)!.AddDescriptor(new Fdp.Toolkit.Motion.BatteryDto { EnduranceSeconds = 4f * 3600f });
             DroneTeamPost(builder, tkbDb);   // ⭐ CE-13027 (Drone_War §12.1 DW-9)
             Boats(builder, tkbDb);           // ⭐ CE-13094 (Water_And_Boats W2) — the four boats the IG has kits for
+            FerriesAndCutter(builder, tkbDb);   // ⭐ CE-5121 — unreal-ig's two ferries and the cutter
             
             // T-72 (OPFOR)
             builder
@@ -2550,6 +2551,105 @@ namespace Hrot.Map.Definitions.Tkb
             {
                 Entries = new() { new() { Type = TkbEntityTypes.Drone_Fpv, Count = 6 }, new() { Type = TkbEntityTypes.Drone_Recon, Count = 2 } },
             });
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5121</c> (docs/blueprints/batches/NOTE_UnrealIg_To_Backend_Ferries_And_Cutter.md) — the LCT car ferry (an open car deck and a bow ramp vehicles drive
+        /// off), the cruise ferry Cinderella (drawn only: a closed shell, no openings) and a cutter with a twin gun turret aft. Sizes, water lines, the deck, the ramp and the
+        /// turret are the note's (x forward, y left, z above the WATER LINE). ⚠ DESIGN values, not sourced: speeds, turn and acceleration, armour, health, sensor range,
+        /// crew and seat places, the cutter's twin mount (two barrels as one 25 mm with twice the rate).
+        /// </summary>
+        private static void FerriesAndCutter(NedTkbBuilder builder, TkbDatabase tkbDb)
+        {
+            const float BoatEngineRange = 600f;   // as Boats()
+            static Fdp.Toolkit.Tkb.Domain.BodyGeometryDto Afloat(float length, float beam, float draft, float top) => new()
+            {
+                ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.GroundCentre,
+                Length = length, Width = beam, Height = top + draft, BodyCentreZ = (top - draft) * 0.5f,
+            };
+            static SeatDto Stand(Fdp.Toolkit.Behavior.Components.SeatRole role, float x, float y, float z, long startWith = 0L)
+                => new() { Role = role, X = x, Y = y, Z = z, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, StartWith = startWith };
+
+            void Ship(long type, string name, string symbol, string color, byte faction, float maxSpeed, float turnRate, float accel, float draft,
+                      float length, float beam, float top, int armour, int health, float eyeHeight, CarrierDefDto carrier)
+                => builder.DefineVehicle(type, name)
+                    .WithVisual(type, v => { v.SymbolCode = symbol; v.ColorHex = color; v.ShowLabel = true; })
+                    .WithHull(type, new Fdp.Toolkit.Tkb.Domain.HullParamsDto { MaxSpeedMps = maxSpeed, TurnRateDeg = turnRate, AccelMps2 = accel, DraughtM = draft })
+                    .WithBodyGeometry(type, Afloat(length, beam, draft, top))
+                    .WithCombat(type, c =>
+                    {
+                        c.ArmorFront = armour; c.ArmorSide = armour; c.ArmorRear = armour; c.ArmorTop = 0;
+                        c.MaxHealth = health; c.BlastSusceptibility = 0.3f; c.EyeHeight = eyeHeight; c.SensorRange = 3000;
+                    })
+                    .WithCarrier(type, carrier)
+                    .WithSignatures(type, Heard(BoatEngineRange * 2f, SoundSourceClass.WheeledEngine))
+                    .WithFaction(type, faction)
+                    .WithBehavior(type)
+                    .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
+
+            // ── the LCT car ferry: 65.6 × 11.4, water line 1.65 above the keel, top 10.55. Draught under NavalClasses.ShipDraughtM (4 m) ⇒ a navmesh boat that can
+            //    beach like the LCM (not an open-sea hull: its ramp opens anywhere, not only MOORED). Its bridge house aft; passengers stand under the deck over the aft lane
+            var lct = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Open };
+            lct.Seats.Add(Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, -24f, 0f, 7.0f));
+            lct.Seats.Add(Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Commander, -24f, -1.5f, 7.0f));
+            foreach (float x in new[] { -16f, -14f, -12f, -10f, -8f })
+                foreach (float y in new[] { -2.8f, 2.8f })
+                    lct.Seats.Add(Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, x, y, 0.85f));
+            Ship(TkbEntityTypes.Ship_CarFerryLct, "Car ferry (LCT)", "SNSP-----------", "#D8D4C8", 3, 5f, 4f, 0.3f, 1.65f, 65.6f, 11.4f, 10.55f, 10, 6000, 9f, lct);
+            // ⭐ its CAR DECK (assets/buildings/lct-cardeck.building.json): z +0.85, x −30 … +23.6, ±3.8 — men stand on it and a jeep rides (CarrySystem / MarkAboard)
+            tkbDb.GetByType(TkbEntityTypes.Ship_CarFerryLct)!.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "lct-cardeck" });
+            // ⭐ the BOW RAMP. DownDegrees is measured from VERTICAL (OpeningDto): 105° = 15° below level, the note's "35° from closed" (its closed ramp rises 19.7°);
+            //    the lip then lies at (33.0, 0, −1.68) and stops on the ground (C-5)
+            tkbDb.GetByType(TkbEntityTypes.Ship_CarFerryLct)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
+            {
+                Openings = { new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = 0, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp, Roles = { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger },
+                    OpenSeconds = 10f, Socket = "Ramp", HingeX = 23.62f, HingeY = 0f, HingeZ = 0.84f, LengthM = 9.75f, WidthM = 7.6f, DownDegrees = 105f } },
+            });
+
+            // ── Cinderella (Viking Line): 191 × 29, draught 6.6 (an OPEN-SEA ship), top 44.8; a closed shell — no openings, no deck; a bridge crew of two
+            var cruise = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed };
+            cruise.Seats.Add(Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 70f, 0f, 24f));
+            cruise.Seats.Add(Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Commander, 70f, -1.5f, 24f));
+            Ship(TkbEntityTypes.Ship_CruiseFerry, "Cruise ferry (Cinderella)", "SNSP-----------", "#F2F2F2", 3, 11f, 1.5f, 0.1f, 6.6f, 191f, 29f, 44.8f, 12, 30000, 30f, cruise);
+
+            // ── the CUTTER: 26 × 7.5, draught 0.9, top 10.8; a twin gun turret aft, resting and facing AFT, traverse ±150° about astern (30° … 330°), elevation −5 … +60°
+            const long cutter = TkbEntityTypes.Ship_Cutter;
+            builder.DefineVehicle(cutter, "Coast guard cutter")
+                .WithVisual(cutter, v => { v.SymbolCode = "SFSPCP---------"; v.ColorHex = "#E4E6E8"; v.ShowLabel = true; })
+                .WithHull(cutter, new Fdp.Toolkit.Tkb.Domain.HullParamsDto { MaxSpeedMps = 13f, TurnRateDeg = 10f, AccelMps2 = 1f, DraughtM = 0.9f })
+                .WithBodyGeometry(cutter, Afloat(26f, 7.5f, 0.9f, 10.8f))
+                .WithCombat(cutter, c =>
+                {
+                    c.ArmorFront = 8; c.ArmorSide = 6; c.ArmorRear = 6; c.ArmorTop = 4;
+                    c.MaxHealth = 1500; c.BlastSusceptibility = 0.4f; c.EyeHeight = 6f; c.SensorRange = 4000;
+                    c.Weapons.Add(new WeaponMount
+                    {
+                        // the twin mount as one 25 mm with twice the Bradley's rate; the muzzle on the centre line between the barrels
+                        WeaponType = "25mm_M242", Ammunition = 800, Range = 2500, RateOfFire = 400, Penetration = 60, DamagePerHit = 60, DispersionMils = 1.5f, FireOnMove = true,
+                        AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_25mmApdsT), Category = WeaponCategory.Autocannon, TurretIndex = 0,
+                        MuzzleOffset = new System.Numerics.Vector3(3.6f, 0f, 0f),
+                    });
+                })
+                // the note's ring (−8.55, 0, 2.65) and trunnion (−9.40, 0, 3.90) with the guns facing AFT ⇒ 0.85 ahead of the ring in the turret's own frame
+                .WithTurrets(cutter, new TurretDto
+                {
+                    PivotX = -8.55f, PivotY = 0f, PivotZ = 2.65f, TrunnionX = 0.85f, TrunnionZ = 1.25f,
+                    TraverseMinDeg = 30f, TraverseMaxDeg = 330f, ElevationMinDeg = -5f, ElevationMaxDeg = 60f,
+                    TraverseRateDegPerSec = 40f, ElevationRateDegPerSec = 30f,
+                })
+                .WithCarrier(cutter, new CarrierDefDto
+                {
+                    Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed,
+                    Seats =
+                    {
+                        Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 3f, 0f, 4.0f, TkbEntityTypes.Infantry_Rifleman),
+                        Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Commander, 3f, -1f, 4.0f, TkbEntityTypes.Infantry_Officer),
+                    },
+                })
+                .WithSignatures(cutter, Heard(BoatEngineRange, SoundSourceClass.WheeledEngine, CannonReport))
+                .WithFaction(cutter, 1)
+                .WithBehavior(cutter)
+                .WithDisType(cutter, Hrot.Core.Tkb.BuiltInDisTypes.Of(cutter));
         }
 
         /// <summary>

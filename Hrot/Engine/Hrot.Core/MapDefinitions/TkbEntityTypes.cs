@@ -91,6 +91,11 @@ namespace Hrot.Map.Common
         /// <summary>⭐ <c>CE-5100</c> (sparse terrain B9) — the COASTAL ELECTRO-OPTICAL LOOKOUT: a fixed mast with a long-range day / thermal optic (20 km), no
         /// ears, no weapon. ⛔ A permanent wire value (157 measured free on every origin branch, 2026-12-25).</summary>
         public const long Post_CoastalLookout = 157;
+        /// <summary>⭐ <c>CE-5121</c> (NOTE_UnrealIg_To_Backend_Ferries_And_Cutter) — unreal-ig's three ship kits (158 … 160; permanent wire values, measured free on
+        /// every origin branch 2026-12-25): the LCT car ferry (an open car deck and a bow ramp), the cruise ferry Cinderella (drawn only) and a cutter with a twin gun turret.</summary>
+        public const long Ship_CarFerryLct = 158;
+        public const long Ship_CruiseFerry = 159;
+        public const long Ship_Cutter = 160;
         /// <summary>⭐ <c>CE-13116</c> (Small_Boat_Raids SR-4) — the SMALL SHIP: a ~60 m patrol / support vessel, draught ~3 m, that carries the raid's RHIBs (its stock: CE-13109, behaviors).
         /// ⛔ A permanent wire value (132 measured free on every origin branch, 2026-12-22).</summary>
         public const long Ship_Small = 132;

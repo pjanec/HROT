@@ -1056,6 +1056,10 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.All(lcm.Panels, p => Assert.True(p.Merged));
             Assert.All(lcm.Walkables, w => Assert.True(w.Merged, $"the LCM's {w.Kind} is its model's"));
             Assert.NotEmpty(lcm.Walkables);
+            var lct = Assert.Single(FrameLayouts.RecordsOf(Assets(), "lct-cardeck"));   // ⭐ CE-5121 — the car ferry's deck: two sides and the stern, the bow open
+            Assert.Equal(3, lct.Panels.Count);
+            Assert.All(lct.Panels, p => Assert.True(p.Merged));
+            Assert.Contains(lct.Walkables, w => w.Kind == "slab" && w.Vertices.All(v => MathF.Abs(v.Z - 0.85f) < 0.01f));   // the car deck
             Assert.Same(FrameLayouts.RecordsOf(Assets(), "c130-hold"), FrameLayouts.RecordsOf(Assets(), "c130-hold"));
         }
 
