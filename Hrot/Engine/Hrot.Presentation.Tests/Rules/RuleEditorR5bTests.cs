@@ -417,6 +417,24 @@ public sealed class RuleEditorR5bTests : IDisposable
         Assert.Null(ActionListEdit.WithOrderKind(list, 0, other)[0].Args!["params"]);                 // another kind: the Move settings do not carry over
     }
 
+    /// <summary>⭐ CE-6637 (found walking tutorial T21) — a Bring-in step's <c>Macro</c> (<c>[MacroPathPicker]</c>) is drawn by the macro-path pick, not the plain
+    /// FixedString64 text box; a chosen path writes the field, one too long for it writes nothing. 🔴 Red-proof (compiles): the rule not added ⇒ the type's own editor ⇒ red.</summary>
+    [Fact]
+    public void CE6637_ABringInStepsMacro_IsAPickOverTheMacroLibrary()
+    {
+        _ = typeof(Hrot.AI.Behaviors.Brains.Objectives.ObjectiveStateKeepers).Assembly;
+        var service = ComponentEditServices.CreateBuilder().Build();
+        var drawer = new ActionListFieldDrawer(service, new ActionListContext { MacroPaths = () => new[] { "forces/red-qrf" } });
+        var entry = ActionListEdit.EntryOf("InsertMacro");
+        Assert.NotNull(entry);
+        using var session = BehaviorParamsForm.Open(service, entry!.ParamsType, "{}");
+        var macro = session.Document.Root.Children.Single(c => c.Name == "Macro");
+        Assert.True(drawer.Types.TryGetFor(macro, out var editor), $"{macro.ClrType} kind {macro.Kind} attrs [{string.Join(',', macro.Metadata.CustomAttributes.Select(x => x.GetType().Name))}]");
+        Assert.IsType<MacroPathFieldDrawer>(((Fdp.Presentation.Editing.Types.IDrawerSource)editor).DrawerFor(macro));
+        Assert.Equal("forces/red-qrf", MacroPathFieldDrawer.ValueOf("forces/red-qrf"));
+        Assert.Null(MacroPathFieldDrawer.ValueOf(new string('x', 64)));
+    }
+
     /// <summary>⭐ CE-6638 (found walking tutorial T21) — a step whose args its action refuses (the check the scenario LOAD runs) says why under the row and blocks
     /// Apply (<see cref="ActionListFieldDrawer.StepsProblem"/>); a valid value clears it. ⛔ Before: <i>winner Friendly</i> was applied, saved, and the load refused the scenario.
     /// ✅ Red-proof (compiles): <c>ArgsProblemOf</c> returning null ⇒ red.</summary>
