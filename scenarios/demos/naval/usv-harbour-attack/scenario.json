@@ -293,7 +293,7 @@
           "Operator": "Equals",
           "Predicate": {
            "$type": "Numeric",
-           "MinValue": 6,
+           "MinValue": 4,
            "MaxValue": 1.7976931348623157e+308
           }
          }
@@ -307,10 +307,11 @@
        "behaviorParams": {
         "arrivalRadius": 15,
         "target": [
-         1800,
-         150,
+         1640,
+         120,
          0
-        ]
+        ],
+        "speed": 4
        },
        "triggers": []
       }
@@ -338,6 +339,10 @@
    "EntityInfo": {
     "Name": "Ram Boat",
     "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 800,
+    "Max": 800
    },
    "MissionPlan": {
     "PlanData": {
@@ -713,7 +718,7 @@
    "SimTransform": {
     "Position": [
      1525,
-     872,
+     860,
      2
     ],
     "Rotation": [

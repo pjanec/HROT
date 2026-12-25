@@ -42,8 +42,8 @@ but not trying to do any check if that was successful. It should be left to the 
 | 0:53 | The second, a blue-grey Magura V7, 400 m out, fires its two missiles. The first turns away |
 | 0:58 | **The alarm.** Three gunners at the back of the apron run: two to the quay's guns, one up the gangway to the deck gun, ducking when a drone comes over |
 | 1:44 | The third runs in at full speed and bursts at the ship's side |
-| 1:51 | The missile boat turns away |
-| 1:59 | The deck gun is ready and opens fire at it |
+| 1:50 | The missile boat turns away |
+| 1:53 | The deck gun is ready and opens fire at it |
 
 ## 3. What is missing — by lane
 
@@ -178,9 +178,10 @@ release by the aircraft's place on its run and lets go of vehicles and men that 
 | "hold until another has finished" | the task `Idle` with a *then* = "that unit's task N finished" and a *give up after* | nothing new in the engine. ▶ `usv-plans-wait` |
 | the ram boat waits for | the missile boat's task 3, as planned; in `usv-plans-wait` simply the task before it | — |
 | the charge | 250 kg, a type of its own (629, round 6076), in the three strike boats | the user, `2026-12-25`; it was 8 kg |
-| ⭐ the finale *(🔒 user: "guns unmanned at first")* | the guns stand unmanned; the gunners' plans wait for the missile boat's third task, and so does a trigger that sounds the alarm (`SetAmbience`, `alarm.airraid`) | manned from the start they sank the ram boat 100 m short. 📐 Now she is struck at 104 s and the first gun fires at 119 s |
+| ⭐ the finale *(🔒 user: "guns unmanned at first")* | the guns stand unmanned; the gunners' plans wait for the missile boat's third task, and so does a trigger that sounds the alarm (`SetAmbience`, `alarm.airraid`) | manned from the start they sank the ram boat 100 m short. 📐 Now she is struck at 104 s and the first gun fires at 113 s (cluster: 110 s and 123 s) |
 | the gunners | riflemen (type 200), told to stay on their task (`Roe` `StayOnTask`) | 📐 the insurgent type sees 150 m, so at his gun he never saw a boat 400 m out; without `StayOnTask` the burst sent them behind the radar truck |
-| the missile boat leaves | 8 s after the ram boat has struck, not at once | or nobody is left to fire at |
+| the missile boat leaves | about 5 s after the ram boat has struck, not at once | or nobody is left to fire at. It withdraws at 4 m/s, straight out from the deck gun, so it stays in its sector (between the crane and the step of the forecastle) and in the gunner's sight |
+| the ram boat | 800 of health, for this scenario only | 📐 on a cluster the sentries' rifles killed it in its last 50 m in one run and not in another |
 
 ## 4. The pictures
 
@@ -278,7 +279,7 @@ sequenceDiagram
 |---|---|
 | support ship *(Red, the Damen LSV, 163)* | (1525, 811.9), along the wall, bow east, port side to it, 3 m off; no orders; her gangway goes down by itself |
 | deck gun, a heavy machine gun | on her deck, 16 m ahead of her middle |
-| the three gunners | (1524, 880), (1470, 880) and (1525, 872): the back of the apron, which is flat only from x 1460 to 1600 and up to y 885 |
+| the three gunners | (1524, 880), (1470, 880) and (1525, 860): the back of the apron, which is flat only from x 1460 to 1600 and up to y 885 |
 | ZU-23 and heavy machine gun, unmanned | (1470, 828) and (1580, 828): beyond the ship's ends |
 | radar truck, four riflemen | the apron |
 | carrier *(Blue)* | (1480, 150) → (1480, 370) |

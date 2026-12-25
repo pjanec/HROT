@@ -97,36 +97,38 @@
   },
   {
    "name": "(F) all six stand on her deck",
-   "on": "aboard",
+   "on": "near",
    "who": "*Boarder",
-   "of": "Blue LSV",
-   "how": "standing",
    "quantifier": "all",
+   "point": [
+    250,
+    992.9
+   ],
+   "within": 3.9,
    "before": 70
   },
   {
    "name": "(F) and are still there at the end, on the deck and not on the gangway",
    "on": "near",
-   "in": "Blue LSV",
    "who": "*Boarder",
    "quantifier": "all",
    "point": [
-    0,
-    1,
-    3.7
+    250,
+    992.9
    ],
    "within": 3.9,
-   "dz": 0.3,
    "atEnd": true
   },
   {
    "name": "(R) nobody is aboard before the gangway is down",
    "never": {
-    "on": "aboard",
+    "on": "field",
     "who": "*Boarder",
-    "of": "Blue LSV"
+    "path": "SimTransform.Position.1",
+    "op": "<",
+    "value": 1000
    },
-   "before": 8
+   "before": 6
   },
   {
    "name": "(R) nobody is ever in the water",

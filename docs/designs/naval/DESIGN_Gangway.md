@@ -59,7 +59,7 @@ Unreal draws it as a plank with hand ropes: opening id 0. What stands on the dec
 
 📐 **Found on the way:** a man at a gun on its tripod fired his own rifle; fixed (CE-19043, DESIGN_Weapon_Systems §4b).
 
-⚠ **Not done:** type 132 and the other ships (each needs its numbers and a gap in its rail); a man leaving a SEAT still steps out beside the hull (`Disembark`), as on every ship; no cluster run yet.
+⚠ **Not done:** type 132 and the other ships (each needs its numbers and a gap in its rail); a man leaving a SEAT still steps out beside the hull (`Disembark`), as on every ship. ✅ On a cluster the three scenarios' men board, man the gun and go ashore too; ⚠ the "through her side" rows are not judged there (CE-19045).
 
 ## 2. Decisions *(approved `2026-12-25`)*
 
