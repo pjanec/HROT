@@ -514,6 +514,15 @@ outside this repo draws from the wire and must skip value 2 itself — not verif
 carried (it lies in the world; the cloud leaves it with the vessel). A fire volume (`burns`) inside a frame: not measured.
 ✅ Rails `FrameReaderTests.CE3768_…` (three); scenario `nv-ship-smoke`.
 
+### 5m AS BUILT — CE-5121, the LCT car ferry's deck and bow ramp *(zones `2026-12-25`; [NOTE unreal-ig](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Ferries_And_Cutter.md) — the note lives on the unreal-ig branch)*
+
+| item | built | rail |
+|---|---|---|
+| the deck | `assets/buildings/lct-cardeck.building.json` — floor z +0.85, x −30 … +23.62, ±3.8 lane, stern wall and two side walls (hull, merged), roof aft of x +3.4 (3.3 m headroom) | `FrameReaderTests.CE11133_…` |
+| the ramp | `Gen.Openings` hinge (23.62, 0, 0.84), 9.75 × 7.6, **`DownDegrees` 105** (from vertical = the note's 15° below level); C-5 stops the lip on the sand | `NedTkbBuilderCombatTests.CE5121_TheCarFerrysDeckAndRamp` |
+| drive-off | the same machinery as the LCM (CE-3753), no new code | `nv-ferry-jeep-drives-off` ✅ |
+| not built | the closed ramp's rake (CE-5122) · driving ON (CE-5123) · the side walkways at z +4.55 | — |
+
 ### ⛔ HISTORY — the first slice plan (superseded by the items above)
 
 | slice | was |
