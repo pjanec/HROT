@@ -179,16 +179,20 @@ namespace Fdp.Toolkits.Tests.Navigation.Recast
             Assert.Equal(2, WaterCrossing.BandOf(0.7f, false));
             Assert.Equal(3, WaterCrossing.BandOf(0.76f, false));
             Assert.Equal(4, WaterCrossing.BandOf(1.07f, false));
-            Assert.Equal(5, WaterCrossing.BandOf(1.4f, false));
+            Assert.Equal(5, WaterCrossing.BandOf(1.2f, false));
+            Assert.Equal(6, WaterCrossing.BandOf(1.4f, false));
+            // ⭐ CE-3865 — every fleet figure crosses water of its own depth (1.07 rounds down to 1.0, the one margin)
+            foreach (var depth in new[] { 0.3f, 0.7f, 0.76f, 1.0f, 1.2f, 1.4f })
+                Assert.True(WaterCrossing.BandTopM[WaterCrossing.AreaOf(depth, false) - WaterCrossing.Ford1Area] <= depth + 1e-4f, $"{depth}");
             Assert.Equal(6, WaterCrossing.BandOf(3f, false));
             Assert.Equal(7, WaterCrossing.BandOf(0f, true));
             Assert.Equal(Locomotions.AmphibiousFloatDepthM, WaterCrossing.FloatDepthM);
             for (int area = WaterCrossing.FirstArea; area <= WaterCrossing.LastArea; area++)
                 for (int band = 1; band <= 7; band++)
                     Assert.True(WaterCrossing.CostOf(area, band) >= 1f, $"area {area} band {band}");
-            Assert.Equal(WaterCrossing.ShallowFordCost, WaterCrossing.CostOf(Ford(2), 5));   // 0.5 m ≤ half of 1.2 m
-            Assert.Equal(WaterCrossing.DeepFordCost, WaterCrossing.CostOf(Ford(3), 5));      // 0.75 m > 0.6 m
-            Assert.Equal(WaterCrossing.AfloatCost, WaterCrossing.CostOf(Ford(6), 7));        // 1.5 m: deeper than the float depth
+            Assert.Equal(WaterCrossing.ShallowFordCost, WaterCrossing.CostOf(Ford(1), 5));   // 0.3 m ≤ half of 1.2 m
+            Assert.Equal(WaterCrossing.DeepFordCost, WaterCrossing.CostOf(Ford(2), 5));      // 0.7 m > 0.6 m
+            Assert.Equal(WaterCrossing.AfloatCost, WaterCrossing.CostOf(Ford(6), 7));        // 1.4 m: deeper than the float depth
             Assert.Equal(WaterCrossing.AfloatCost, WaterCrossing.CostOf(WaterCrossing.DeepWaterArea, 7));
             Assert.Equal(WaterCrossing.ShallowFordCost, WaterCrossing.CostOf(Ford(1), 7));   // the amphibian drives a shallow ford
             Assert.Equal(1f, WaterCrossing.CostOf(NavDoorways.GroundArea, 5));

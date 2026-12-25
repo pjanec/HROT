@@ -15,8 +15,8 @@ related-designs:
 | a man with an explicit SWIM / FORD order (`MaySwim`) | wades it, or swims a deep one — CE-3861 |
 | ⚠ a man WITHOUT that order | refused at every depth, 0.6 m included — the fine mesh's own answer (Swimmers R3). Your acceptance did not name the order; "a man wades it" needs it |
 
-**Proof.** `CrossingLinksTests.CE3861_*` (men, outer = fine) and `CE3863_*` (your acceptance at 0.6 m: 0.76 m HMMWV and the ordered man take it; 0.7 m pickup — band 0.5 — and a car
-do not). `SparseTerrainFixtureTests.CE5096_ABlownOuterBridge` now asserts the way over by the ford once the bridge falls. Scenario `sp-outer-ford` (green). There is no
+**Proof.** `CrossingLinksTests.CE3861_*` (men, outer = fine) and `CE3863_*` (your acceptance at 0.6 m: 0.76 m HMMWV, a 0.7 m pickup and the ordered man take it; a car and a 0.5 m
+vehicle do not — CE-3865 moved the band tops to the fleet's depths). `SparseTerrainFixtureTests.CE5096_ABlownOuterBridge` now asserts the way over by the ford once the bridge falls. Scenario `sp-outer-ford` (green). There is no
 `sp-replan-bridge-blown` on backend, and a scenario cannot drop a bridge (`BuildingDamage` is `NoScenario`), so the blown case is the rail.
 
 ⚠⚠ **Yours to decide — the imported land-mini's ford road is DRY.** 📐 Along the road through the ford the ground is 60.41 … 61.6 m and the water level is 60: the importer

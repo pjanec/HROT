@@ -238,11 +238,11 @@ public sealed class CrossingLinksTests
     }
 
     /// <summary>
-    /// ⭐⭐ <c>CE-3863</c> — zones' D3 ACCEPTANCE ON THE OUTER MESH, a 0.6 m road ford: a 0.76 m HMMWV takes it without an order; a 0.7 m pickup (band ≤ 0.5 m) and a car do not, ordered
-    /// or not; a man wades it when ordered. 🔴 Red-proof: the link's area a band too shallow ⇒ the pickup is let through.
+    /// ⭐⭐ <c>CE-3863</c> / <c>CE-3865</c> — zones' D3 ACCEPTANCE ON THE OUTER MESH, a 0.6 m road ford: a 0.76 m HMMWV and a 0.7 m pickup take it without an order; a car (0.3 m) and
+    /// a vehicle fording 0.5 m do not, ordered or not; a man wades it when ordered. 🔴 Red-proof: the link's area a band too shallow ⇒ the car is let through.
     /// </summary>
     [Fact]
-    public void CE3863_APoint6mOuterFord_TheHmmwvAndTheOrderedManTakeIt_ThePickupDoesNot()
+    public void CE3863_APoint6mOuterFord_TheHmmwvThePickupAndTheOrderedManTakeIt_TheCarDoesNot()
     {
         var w = World(30, 600, Road, Array.Empty<OverlayBridge>(), level: 0.6f);
         var nav = Bake(w);
@@ -250,8 +250,9 @@ public sealed class CrossingLinksTests
         uint Vehicle(float depth) => (uint)NavLayerMask.Vehicle | NavLayerSelection.BandBits(WaterCrossing.BandOf(depth, false));
         uint man = (uint)NavLayerMask.Infantry | NavLayerSelection.LadderModifier;
         Assert.True(nav.PathExists(from, to, Vehicle(0.76f)), "the HMMWV");
+        Assert.True(nav.PathExists(from, to, Vehicle(0.7f)), "the pickup");
         Assert.True(nav.PathExists(from, to, man | NavLayerSelection.WaterModifier), "the ordered man");
-        foreach (float depth in new[] { 0.3f, 0.7f })
+        foreach (float depth in new[] { 0.3f, 0.5f })
         {
             Assert.False(nav.PathExists(from, to, Vehicle(depth)), $"{depth} m");
             Assert.False(nav.PathExists(from, to, Vehicle(depth) | NavLayerSelection.WaterModifier), $"{depth} m ordered");
