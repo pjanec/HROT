@@ -743,3 +743,33 @@ graph TD
 | ⛔ rejected: a second behaviour for helicopters | the same three steps (ruling 9) |
 
 Scenario: `af-heli-park` — two UH-60s go home at the same moment, an A-10 on the first spot: each on its own free spot, never standing on the strip.
+
+## ⭐ CE-14033 — **ui's geometry is NOT the cause: it is the AUTHORED runway** *(aero, `2026-12-25`)*
+
+### 1. The reproduction attempt, and what it rules out
+
+⭐ `RunwayProcedureTests.CE14033_APlaneOnTheBEndPad_Departs` places a plane at **ui's exact snapped offset** — 12.5 m in from the **B** end, **67.5 m** off the
+centreline, **facing back down the strip** — on this fixture's 2 km runway, and orders it away:
+
+```
+CE14033_APlaneOnTheBEndPad_Departs        ✅ PASS   (it taxis and lifts off)
+AParkedPlane_TaxisAndTakesOff  ×3         ✅ PASS   (already covered Spot(1, 4))
+```
+
+| ⛔ ruled out | |
+|---|---|
+| **the END** | pad 1 was already covered and green |
+| **the OFFSET** | ui's 12.5 / 67.5 m works here |
+| **the HEADING** | facing back down the strip works here |
+
+⇒ 🔒 **The difference is ui's AUTHORED runway** — a Terrain-toolbar strip on terrain `airfield` whose pads are `TerrainFeature` Kind 17 — **not where the
+aeroplane stands on it.**
+
+### 2. ⭐ What that points the next measurement at
+
+⭐ Compare the AUTHORED runway's own fields against a constructed one: **`TakeOffRunAvailable`, `PadRun`, `SpotsPerPad`, the A/B order as the two clicks set it**
+(ui clicked **(2400,1100) then (4400,1100)**, so **A is west and B is east** — and it is the **B**-end pad that fails).
+⚠ `LocomotionChannel.Status = Failure` **at once**, with `FieldProcedure` never leaving stage None, says the refusal happens **before** the procedure starts —
+⛔ and `Depart`'s `Refuse` never runs, so **nothing is logged**, which is its own small defect.
+
+⛔ **No cause named.** ⭐ The rail stays as the control: whatever is wrong is in the authored strip, because the geometry alone departs.

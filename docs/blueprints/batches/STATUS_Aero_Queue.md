@@ -469,3 +469,11 @@ reason, with a red-proved rail. The rule is unchanged — only the silence is fi
 west pad ⇒ lifts off; east pad, where the snap puts it ⇒ never moves, `LocomotionChannel.Status = Failure` at once and nothing logged.
 ⚠ **Not simply "the far end"** — `AParkedPlane_TaxisAndTakesOff` already covers pad 1 and passes ⇒ the difference is ui's authored geometry.
 ⭐ **First step: a rail with ui's exact numbers.** Reproduces ⇒ a fast loop; does not ⇒ it is the authored `TerrainFeature` pad, not the end.
+
+## `2026-12-25` — ⭐ CE-14033: ui's geometry is NOT the cause; it is the AUTHORED runway
+
+⭐ `CE14033_APlaneOnTheBEndPad_Departs` places a plane at **ui's exact snapped offset** (12.5 m in from the B end, 67.5 m off the centreline, facing back down
+the strip) on a constructed 2 km runway ⇒ **it taxis and lifts off**. The 3 existing `AParkedPlane_TaxisAndTakesOff` cases stay green.
+⇒ ⛔ **end, offset and heading are all ruled out** ⇒ 🔒 **the difference is ui's AUTHORED runway** (Terrain toolbar, pads = `TerrainFeature` Kind 17).
+⭐ **Next**: compare the authored strip's own fields against a constructed one — `TakeOffRunAvailable`, `PadRun`, `SpotsPerPad`, the A/B order the clicks set.
+⚠ Also noted: `Depart`'s `Refuse` never runs, so **nothing is logged** — a small defect of its own.
