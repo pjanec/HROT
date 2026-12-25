@@ -92,6 +92,7 @@ public sealed class SourceImport : ITerrainSourceImport
                 string? recorded = RecordedSha(definition);
                 if (recorded == null || Current(definition, recorded, sha)) return definition;
             }
+            SweepAbandoned(targetRoot, terrainName, _log);   // ⭐ CE-3876 — what a killed import of this terrain left behind
             var sw = Stopwatch.StartNew();
             _log?.Invoke($"[TerrainImport] importing '{terrainName}' from {set} into {targetRoot} (first use{(exists ? ", the input or the importer changed" : "")})");
             var importer = _importerFor(targetRoot);
@@ -139,6 +140,34 @@ public sealed class SourceImport : ITerrainSourceImport
             if (!ReferenceEquals(p.Stage, _stage)) { _stage = p.Stage; _what = "import " + p.Stage; }   // once per stage
             Fdp.Core.LoadProgress.ReportDetail(_what!, (long)(Math.Clamp(p.Fraction, 0d, 1d) * 1000d), 1000);
         }
+    }
+
+    /// <summary>⭐ CE-3876 — an abandoned folder is one nobody has written into for this long (a running import writes into its own as it goes).</summary>
+    public static readonly TimeSpan AbandonedAfter = TimeSpan.FromMinutes(2);
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-3876</c> (aero's <c>NOTE_Aero_To_All_Terrain_Reimport_Blocks_The_Harness.md</c>) — the work folders (<c>&lt;name&gt;.import-&lt;id&gt;</c>, <see cref="TerrainImporter"/>) of
+    /// <paramref name="terrainName"/> that a KILLED import left in <paramref name="targetRoot"/> are deleted. The importer deletes its own on a failure; a process killed mid-import
+    /// (a harness timeout, Ctrl+C) cannot, and each left ~35–250 MB. ⭐ Safe: called only while THIS terrain's import lock is held (every import through here holds it, machine-wide),
+    /// and only for a folder untouched for <see cref="AbandonedAfter"/> (an import started elsewhere without the lock — the CLI — is still writing into its own). Returns how many went.
+    /// </summary>
+    public static int SweepAbandoned(string targetRoot, string terrainName, Action<string>? log = null, DateTime? nowUtc = null)
+    {
+        if (!Directory.Exists(targetRoot)) return 0;
+        var now = nowUtc ?? DateTime.UtcNow;
+        int gone = 0;
+        foreach (var dir in Directory.EnumerateDirectories(targetRoot, terrainName + ".import-*"))
+        {
+            try
+            {
+                if (now - Directory.GetLastWriteTimeUtc(dir) < AbandonedAfter) continue;
+                Directory.Delete(dir, true);
+                gone++;
+                log?.Invoke($"[TerrainImport] '{terrainName}': removed {Path.GetFileName(dir)}, left by an import that did not finish");
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+        return gone;
     }
 
     /// <summary>⭐ CE-5056 — the importer revision a terrain.json records; 1 when none is (an import from before revisions were recorded), 0 when unreadable.</summary>
