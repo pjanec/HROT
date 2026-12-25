@@ -2555,7 +2555,7 @@ namespace Hrot.Map.Definitions.Tkb
 
         /// <summary>
         /// ⭐⭐ <c>CE-5121</c> (docs/blueprints/batches/NOTE_UnrealIg_To_Backend_Ferries_And_Cutter.md) — the LCT car ferry (an open car deck and a bow ramp vehicles drive
-        /// off), the cruise ferry Cinderella (drawn only: a closed shell, no openings) and a cutter with a twin gun turret aft. Sizes, water lines, the deck, the ramp and the
+        /// off), the cruise ferry Cinderella (a garage and a stern ramp, CE-5112) and a cutter with a twin gun turret aft. Sizes, water lines, the deck, the ramp and the
         /// turret are the note's (x forward, y left, z above the WATER LINE). ⚠ DESIGN values, not sourced: speeds, turn and acceleration, armour, health, sensor range,
         /// crew and seat places, the cutter's twin mount (two barrels as one 25 mm with twice the rate).
         /// </summary>
@@ -2606,11 +2606,24 @@ namespace Hrot.Map.Definitions.Tkb
                     OpenSeconds = 10f, Socket = "Ramp", HingeX = 23.62f, HingeY = 0f, HingeZ = 0.84f, LengthM = 9.75f, WidthM = 7.6f, DownDegrees = 105f } },
             });
 
-            // ── Cinderella (Viking Line): 191 × 29, draught 6.6 (an OPEN-SEA ship), top 44.8; a closed shell — no openings, no deck; a bridge crew of two
+            // ── Cinderella (Viking Line): 191 × 29, draught 6.6 (an OPEN-SEA ship), top 44.8; a garage and a stern ramp; a bridge crew of two, passengers in the garage aft
             var cruise = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed };
             cruise.Seats.Add(Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 70f, 0f, 24f));
             cruise.Seats.Add(Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Commander, 70f, -1.5f, 24f));
+            foreach (float x in new[] { -80f, -78f, -76f, -74f, -72f })
+                foreach (float y in new[] { -6.9f, 6.9f })
+                    cruise.Seats.Add(Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, x, y, 2.13f));
             Ship(TkbEntityTypes.Ship_CruiseFerry, "Cruise ferry (Cinderella)", "SNSP-----------", "#F2F2F2", 3, 11f, 1.5f, 0.1f, 6.6f, 191f, 29f, 44.8f, 12, 30000, 30f, cruise);
+            // ⭐ CE-5112 — its GARAGE (assets/buildings/cinderella-garage.building.json): floor z +2.13, x −90.70 … +40, ±13
+            tkbDb.GetByType(TkbEntityTypes.Ship_CruiseFerry)!.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "cinderella-garage" });
+            // ⭐ the STERN RAMP (the note: the IG cut and hinged the transom door). DownDegrees is from VERTICAL: 91° = 0.8° below level, the lip at (−99.82, 0, +1.97) —
+            //    on a quay 2 m above the water (sparse-sea-mini's harbour); ⛔ not the IG's 95° (lip +1.34, under that quay), and far inside the note's 97.7° (84° from
+            //    closed) past which the door cuts the stern lip. ⚠ closed it is drawn vertical (CE-5122); the model's door leans 13.7° aft
+            tkbDb.GetByType(TkbEntityTypes.Ship_CruiseFerry)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
+            {
+                Openings = { new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = 0, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp, FacingDegrees = 180f, Roles = { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger },
+                    OpenSeconds = 20f, Socket = "Ramp", HingeX = -90.70f, HingeY = 0f, HingeZ = 2.13f, LengthM = 9.12f, WidthM = 19.3f, DownDegrees = 91f } },
+            });
 
             // ── the CUTTER: 26 × 7.5, draught 0.9, top 10.8; a twin gun turret aft, resting and facing AFT, traverse ±150° about astern (30° … 330°), elevation −5 … +60°
             const long cutter = TkbEntityTypes.Ship_Cutter;
