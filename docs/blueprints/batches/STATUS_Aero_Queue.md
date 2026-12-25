@@ -527,3 +527,12 @@ the 5 minutes — ⚠ §12b R-5 says *"near the gate for 5 min and still not dow
 only a bug.
 ⭐ Next: ui's proposed feature test (`af-divert` with the truck 12 m off the centreline). ⚠ `af-divert` is on terrain `airfield` ⇒ **CE-14034 may block running it
 here**; the rail-level question (does `Land`'s `Failure` have to discard the clock?) is reachable without the harness.
+
+## `2026-12-25` — CE-14035 has a DESIGN question inside it ⇒ recorded in `DECISIONS_Aero` §2 with a lean
+
+🔒 The divert clock lives in `ReturnToBase`'s own working state, **which the SOP is entitled to discard on a restart** — so making it survive a go-around means
+moving it to a per-entity component. That is a structural choice, not a one-liner, so it is a decision.
+⭐ **Lean A — the clock SURVIVES**: §12b R-5 already says *"near the gate for 5 min and still not down"* and **a go-around is exactly "not down"**; and a strike
+aircraft flying circuits for ever with a usable runway 1.3 km away fails the realism bar (R-3130).
+⚠ Also noted: the rail suite **cannot naturally reproduce this**, because it holds `ReturnToBaseState` itself — the reset comes from OUTSIDE the behaviour.
+⛔ Not guessed, not waited on. CE-14035 stays open with the lean recorded.
