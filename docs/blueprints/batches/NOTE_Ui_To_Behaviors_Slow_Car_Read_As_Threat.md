@@ -38,3 +38,6 @@ fast up the road, then *Move (376, 300) 2 m/s* to the line — but a driver who 
 `Threats` 1 at 60 s, every time** (three runs). The only increments are `CheckpointBehavior.cs:349` (the watch's Threat verdict) and `:371` (the
 ignored-signal rule — in the editor it needs ≥ 7.7 m/s, `ClosingAtSignal` 9.59 × 0.8). ⇒ the two hosts judge the resumption differently — itself a
 finding (the same world should give the same verdict). Nobody fires (`R1` holds); ui's key leaves the verdict row out until this lands.
+
+📐 **And in the same verify run the routine car's spurious threat drives the squad's ladder to `MaxRung` ≥ 3 (disabling) before 100 s** — with no
+shot fired (ui's row *"nobody fires at the routine car"* holds). ui's key reads the car bomb's rung from the CURRENT `Rung` after 105 s.

@@ -49,13 +49,13 @@
       "after": 100
     },
     {
-      "name": "F6 the ladder climbs to the disabling shots (rung 3+)",
+      "name": "F6 the ladder is past the signal on the car bomb (its CURRENT rung a warning shot or more)",
       "on": "field",
       "who": "Checkpoint",
-      "path": "CheckpointWatch.MaxRung",
+      "path": "CheckpointWatch.Rung",
       "op": ">=",
-      "value": 3,
-      "after": 100
+      "value": 2,
+      "after": 105
     },
     {
       "name": "F7 the checkpoint fires on it",
