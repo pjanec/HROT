@@ -1,0 +1,56 @@
+{
+ "$doc": "aero's ask (NOTE_Aero_To_Ui_Your_Walk_Is_Now_A_Scenario \u00a710), authored by ui in the Orders tab from tut-19-the-carrier: the carrier waits 30 s, sails 80 m north (Order.Move to 1250,300, 4 m/s, radius 5) and a SECOND Move brings her back to her exact start (1250,220) before the helo commits. Lands => the fault is her DISPLACEMENT from a captured pose; still fails => the ACT of having moved. R-3130: (F) rows; PROBE rows measure.",
+ "runFor": 300,
+ "expect": [
+  {
+   "name": "(F1) she really moved - 60 m north of her start at some point",
+   "on": "field",
+   "who": "Carrier",
+   "path": "SimTransform.Position.1",
+   "op": ">",
+   "value": 280.0
+  },
+  {
+   "name": "(F1b) and she is back at her start at the end - within 10 m",
+   "on": "field",
+   "who": "Carrier",
+   "path": "SimTransform.Position.1",
+   "op": "<",
+   "value": 230.0,
+   "atEnd": true
+  },
+  {
+   "name": "PROBE the helo really left her - 500 m north at some point",
+   "on": "field",
+   "who": "Helo",
+   "path": "SimTransform.Position.1",
+   "op": ">",
+   "value": 720.0
+  },
+  {
+   "name": "(F2) it is back ABOARD her at the end",
+   "on": "aboard",
+   "who": "Helo",
+   "atEnd": true,
+   "of": "Carrier"
+  },
+  {
+   "name": "(F3) its model has put it down",
+   "on": "field",
+   "who": "Helo",
+   "path": "FlightState.Airborne",
+   "op": "==",
+   "value": 0,
+   "atEnd": true
+  },
+  {
+   "name": "PROBE CE-14032 it has a RUNNING BEHAVIOUR at the end",
+   "on": "field",
+   "who": "Helo",
+   "path": "BehaviorState.ActiveBehaviorHash",
+   "op": "!=",
+   "value": 0,
+   "atEnd": true
+  }
+ ]
+}
