@@ -10,6 +10,8 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
+🔨 **IN PROGRESS `2026-12-25`** — batch 4 ([HANDOFF](HANDOFF_Coordinator_To_Ui_Tutorials_Batch_4.md), merged `2f2d775da1`): R19 T29 Clearing a house (CE-13197) — models being checked (`bc-house-clear` · `bc-room-clear` · `bc-house-defended` · `bt-doors`); then T30 · T31 · T32 · T33.
+
 ✅ **BATCH 3 DONE `2026-12-25`** — T20 · T21 · T22 · T23 · T24 (+T24b) · T25 all walked with keys passing. Open from it: CE-6636 (silent recovery refusal), CE-6637 (Bring-in macro is a typed path), CE-6639 (light discipline cannot be authored); two red casualty-care models with behaviors (NOTE). Next: check coordinator for new work; meanwhile CE-6592 P3s.
 
 ✅ **DONE `2026-12-25`** — CE-6637 half: a Bring-in step's Macro is a pick over the macro library (`65e214a6ef`); its args form still open. CE-6636's lenient recovery → DECISIONS_Ui (lean A + visible refusal). CE-6636 part B measured: needs an orchestrator → editor "last load failed" channel (backend) — recorded on the row and in DECISIONS_Ui. Next: CE-6592 P3s.
