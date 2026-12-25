@@ -555,3 +555,15 @@ returns `Failure` ⇒ the behaviour ends ⇒ the aircraft is idle ⇒ this row s
 restarts it, and **the clock survives with no new state at all**. A go-around is part of landing, not a failure of the behaviour.
 ⛔ **What I do NOT know, and it decides A vs D**: *why* `Land` returns `Failure` on a go-around. ⚠ Not guessing — recorded as the first question for whoever
 takes the row.
+
+## `2026-12-25` — ✅ CE-14035: the decisive question is ANSWERED; the lean is now **D**
+
+📐 `Land` line 213 is `if (status == NodeStatus.Failure) return NodeStatus.Failure;` — **a generic pass-through of the landing move's status**, with no
+go-around branch, no comment, nothing. ⇒ 🔒 **the behaviour ending on a go-around is a SIDE EFFECT, not a design choice**, which is exactly what A-vs-D hung on.
+⭐ **Lean D, refined**: when the landing move fails AND the aircraft is airborne with a fresh go-around, re-enter the approach and return `Running`, keeping
+`GateSince` ⇒ the behaviour never ends, `DoWhenIdle` never restarts it, **the clock survives and no new state is added**. ⛔ Every other failure still fails —
+D must not blanket-swallow `Failure`.
+⭐ Why D over A: A moves the clock into a component to survive an ending that should not happen; **D removes the spurious ending instead** (one implementation
+per concept).
+⚠ Still a lean. What would change it: a reason the behaviour SHOULD end on a go-around so a higher SOP row takes over — ⛔ I searched `PlaneSop`; its only other
+row is the fuel/ordnance one, which fires on its own condition anyway.
