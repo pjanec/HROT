@@ -555,3 +555,56 @@ returns `Failure` ⇒ the behaviour ends ⇒ the aircraft is idle ⇒ this row s
 restarts it, and **the clock survives with no new state at all**. A go-around is part of landing, not a failure of the behaviour.
 ⛔ **What I do NOT know, and it decides A vs D**: *why* `Land` returns `Failure` on a go-around. ⚠ Not guessing — recorded as the first question for whoever
 takes the row.
+
+## `2026-12-25` — ✅ CE-14035: the decisive question is ANSWERED; the lean is now **D**
+
+📐 `Land` line 213 is `if (status == NodeStatus.Failure) return NodeStatus.Failure;` — **a generic pass-through of the landing move's status**, with no
+go-around branch, no comment, nothing. ⇒ 🔒 **the behaviour ending on a go-around is a SIDE EFFECT, not a design choice**, which is exactly what A-vs-D hung on.
+⭐ **Lean D, refined**: when the landing move fails AND the aircraft is airborne with a fresh go-around, re-enter the approach and return `Running`, keeping
+`GateSince` ⇒ the behaviour never ends, `DoWhenIdle` never restarts it, **the clock survives and no new state is added**. ⛔ Every other failure still fails —
+D must not blanket-swallow `Failure`.
+⭐ Why D over A: A moves the clock into a component to survive an ending that should not happen; **D removes the spurious ending instead** (one implementation
+per concept).
+⚠ Still a lean. What would change it: a reason the behaviour SHOULD end on a go-around so a higher SOP row takes over — ⛔ I searched `PlaneSop`; its only other
+row is the fuel/ordnance one, which fires on its own condition anyway.
+
+---
+
+# ⭐⭐⭐ WHERE THE AERO LANE STANDS — read this first *(`2026-12-25`, consolidated)*
+
+⚠ The dated sections above are an append-only log and are long. **This is the state.**
+
+## Every open aero row, and what it is waiting for
+
+| row | state | waiting on |
+|---|---|---|
+| **CE-14035** a go-around resets the divert clock | ⭐ **worked up to the build boundary**: mechanism CONFIRMED in `PlaneSop` (`DoWhenIdle` is the restart), the design question ANSWERED from source (`Land`'s `Failure` is a generic pass-through, not a go-around decision), lean **D** with a concrete shape, and the one thing that would overturn it searched for and not found | 🔒 **a nod** — D changes how EVERY aircraft's landing failures behave |
+| **CE-14000** an authored landing route never diverts | gated: its lean hands the landing to `ReturnToBase`, the very path CE-14035 breaks | **CE-14035** |
+| **CE-14032** a helo never comes home to a carrier that moved | narrowed to ONE variable (moored she lands, under way she never does — at any speed); the deciding experiment is designed | **ui** — it needs an editor-authored plan variant I could not author |
+| **CE-14033** a plane on a B-end pad never departs | end, offset, heading and the runway object (flat AND sloped) all ruled out by rails ⇒ it is the terrain's pads or the ground | **CE-14034** — the real case is on terrain `airfield` |
+| **CE-14034** a terrain re-import voids every scenario on that terrain | filed to the harness/terrain owners with the mechanism and a workaround | **not aero's to fix** — but it blocks CE-14033 and CE-14035's feature test |
+| **CE-14020** a ground move on an aircraft | blast radius re-measured: **ONE row, aero's own, and it PASSES** ⇒ the premise itself is in doubt | **a case where it actually fails** |
+| **CE-14001 · CE-14002 · CE-14003** cluster sampling · air defence on a cluster · a run that rarely does not repeat | ⭐ **untouched — the lane's only unblocked work** | nothing |
+
+## 🔒 The one sentence
+
+⭐ **Everything aero has touched is worked up as far as it can go without either a decision, another lane, or the harness; the only unblocked work left is the
+three untouched cluster rows.**
+
+## `2026-12-25` — ✅ CE-14032: DISPLACEMENT RULED OUT; it is the ACT of her moving
+
+⭐ The measurement I had named as mine: a **scratch** build with `MatchDistance` **5 → 600 m** (120×, bigger than her whole 350 m sail; reverted). **She still
+does not land** (F1 ⛔ F2 ⛔) ⇒ **a key that cannot be stale does not help** — the stale-handle family is finished.
+⚠⚠ **And the loose key made it worse**: `DX4` (the helo follows her), green every earlier run, **fails** at 600 m — it matches the wrong runway. **Raising the
+key is actively harmful**, which is worth knowing because it was the obvious "fix".
+⇒ 🔒 **What remains is what the no-threshold sweep predicted: the ACT of her moving.** Ruled out now: the sensor anchor · the brain's absence · the claim · the
+runway object · end/offset/heading · **displacement**.
+⭐ **The shape to look for**: a velocity-gated branch, or a comparison exact only while she is still (her frame vs the world frame). ⛔ A shape, not a cause.
+
+## `2026-12-25` — CE-14032: first search for the shape came up empty, and that narrows it
+
+⛔ `RotorcraftModel`, `AirMotionSystem`, `AirHolds`: **every velocity read is the AIRCRAFT'S OWN** (hold, gust, touchdown) — **nothing in the landing path reads
+the SHIP's velocity** ⇒ the velocity-gated branch is not in the rotorcraft's motion model.
+⚠ **And one measured fact says where to look**: under way it **follows her** and never descends ⇒ **the failure is the FOLLOW → DESCEND transition**, not the
+descent. ⭐ Next search starts there, knowing it is **not** speed-dependent and **not** the handle.
+⛔ Not guessed further.

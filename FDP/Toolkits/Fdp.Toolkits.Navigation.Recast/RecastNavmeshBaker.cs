@@ -99,6 +99,13 @@ public sealed class RecastNavmeshBaker
     /// </summary>
     public IReadOnlyList<JumpLinks.Link>? JumpLinkList { get; init; }
 
+    /// <summary>⭐ CE-5120 — a STAMPED load: every tile must come from <see cref="Previous"/> (with <see cref="Dirty"/> empty); a tile that cannot stops the bake
+    /// (<see cref="Missed"/>) instead of being gathered, because this caller has no bake inputs for it.</summary>
+    public bool ReuseOnly { get; init; }
+
+    /// <summary>⭐ CE-5120 — with <see cref="ReuseOnly"/>: a tile's key or bytes were missing; the result is unusable.</summary>
+    public bool Missed { get; private set; }
+
     /// <summary>
     /// ⭐⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R1) — a SECOND geometry source baked into the INFANTRY layer only (the shore band's water,
     /// <see cref="BandWater.Source"/>): its triangles are appended after the tile's own for that layer, so a tile it does not reach keeps exactly the key it always had, and
@@ -443,6 +450,7 @@ public sealed class RecastNavmeshBaker
             Fdp.Core.LoadProgress.Report();   // ⭐ CE-2417 — the load advances (docs/DESIGN_Cluster_Load_Phase.md §12)
             if (OnlyWhere != null && !MeetsAny(OnlyWhere, ax, az, reach)) return;   // ⭐ CE-3829 — a carve refresh bakes only the tiles its hulls reach
             if (useDirty && !MeetsDirty(ax, az, reach) && TryReuse(ti, ax, az)) return;
+            if (ReuseOnly) { Missed = true; return; }
             long g0 = System.Diagnostics.Stopwatch.GetTimestamp();
             Interlocked.Increment(ref gathered);
             var sc = scratch.Value!;

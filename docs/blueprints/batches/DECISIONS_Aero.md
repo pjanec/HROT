@@ -152,3 +152,30 @@ starts it **again, with fresh state** ⇒ `GateSince` resets. ⭐ **That is ui's
 
 ⭐ **Still A if the `Failure` is deliberate; D if it is not** — ⛔ and I am not guessing which. ⚠ **What settles it is one read**: why does `Land` return
 `Failure` for a go-around rather than `Running`? ⭐ Whoever takes this row should answer that first; both options are small once it is known.
+
+
+### ✅ `2026-12-25` — **the decisive question is ANSWERED: the `Failure` is GENERIC, not a go-around decision**
+
+📐 `ReturnToBaseBehavior.Land`, line 213:
+
+```csharp
+var status = LocomotionMoveTo.Status(world, self);
+…
+if (status == NodeStatus.Failure) return NodeStatus.Failure;   // ⬅ the locomotion move's failure, propagated
+```
+
+🔒 **There is no go-around handling here at all** — no branch, no comment, no mention. ⭐ It is a **generic pass-through** of the landing move's status, which
+reads as *"if the move to the spot fails, give up"*. ⇒ ⛔ **the behaviour ending on a go-around is a SIDE EFFECT, not a design choice** — which is what the A-vs-D
+question hung on.
+
+### ⭐ So the lean is now **D**, with a shape
+
+| ⭐ D, refined | |
+|---|---|
+| **when the landing move fails AND the aircraft is airborne with a fresh go-around** (`GoArounds` just incremented), **re-enter the approach and return `Running`** — keeping `GateSince` | ⇒ the behaviour never ends, `DoWhenIdle` never restarts it, **the clock survives, and no new state is added anywhere** |
+| ⛔ **every OTHER failure still fails** | ⚠ **D must not blanket-swallow `Failure`** — that would hide real ones (no route, a dead engine, a refused move). The go-around case is the only one to absorb |
+| ⭐ why D over A | 🔒 A moves the clock into a per-entity component to survive an ending that **should not be happening**; D removes the spurious ending instead. ⭐ *One implementation per concept* — ⛔ A leaves the restart loop in place and works around it |
+
+⚠ **Still a lean, not a decision** — ⭐ but the question I said would settle it is now answered, and it points one way. ⛔ What would still change it: a reason
+the behaviour **should** end on a go-around (so a higher SOP row can take over) — ⚠ **I searched `PlaneSop` and found no such row**; its only other row is the
+fuel/ordnance one, which would fire on its own condition anyway.

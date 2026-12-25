@@ -180,6 +180,9 @@ namespace Hrot.Core.Tkb
             yield return C("LifeSavingCraft", "Life-Saving Equipment", "1.3.*.101");   // ⭐ CE-13178 — the rescue inflatable
             yield return C("Frigate", "Guided Missile Frigate", "1.3.*.6");           // ⭐ CE-13187 — FFG-7, Type 054A
             yield return C("Usv", "Unmanned Surface Vehicle (HROT)", "1.3.*.50");     // ⭐ CE-13187 — the strike USVs
+            yield return C("PassengerVessel", "Passenger Vessel", "1.3.*.80");        // ⭐ CE-5121 — the ferries (SISO Group 1 Merchant)
+            yield return C("Ferry", "Ferry", "1.3.*.80.4");                            // ⭐ CE-5121 — the LCT car ferry
+            yield return C("CruiseFerry", "Cruise Ferry", "1.3.*.80.2");               // ⭐ CE-5121 — Cinderella
 
             // Land platforms: groups, then categories
             yield return C("Armor", "Armor", "1.1.*.1,2");
@@ -337,6 +340,7 @@ namespace Hrot.Core.Tkb
         public const ushort UnitedKingdom = 224;
         public const ushort UnitedStates = 225;
         public const ushort China = 45;   // ⭐ CE-13187
+        public const ushort Finland = 70, SouthKorea = 120;   // ⭐ CE-5121 — SISO-REF-010 v37 (read 2026-12-25)
         /// <summary>⭐ CE-13187 — ⚠ country code unverified: the value the unreal-ig note suggested; no SISO table in the repo and none found. Change it here only.</summary>
         public const ushort Ukraine = 260;
         // ⭐ R-1067 (CE-6557) — the countries the SISO codes of the built-in types use (DisCodes.Country)
@@ -345,7 +349,7 @@ namespace Hrot.Core.Tkb
         private static readonly Dictionary<ushort, string> s_names = new()
         {
             [France] = "France", [Germany] = "Germany", [Italy] = "Italy", [Russia] = "Russia",
-            [UnitedKingdom] = "United Kingdom", [UnitedStates] = "United States", [China] = "China", [Ukraine] = "Ukraine",
+            [UnitedKingdom] = "United Kingdom", [UnitedStates] = "United States", [China] = "China", [Ukraine] = "Ukraine", [Finland] = "Finland", [SouthKorea] = "South Korea",
             [Afghanistan] = "Afghanistan", [Iraq] = "Iraq", [Israel] = "Israel", [Sweden] = "Sweden",
         };
 

@@ -316,6 +316,18 @@ namespace Hrot.AI.Behaviors.Brains
             return issued.RouteEntityId == routeNetworkId && (trajectoryId == 0 || issued.TrajectoryId == trajectoryId);
         }
 
+        /// <summary>⭐ CE-16000 — to a place on a vehicle, in its frame; ⭐⭐ CE-5123 — a VEHICLE outside a craft with a ramp drives aboard over it first (<see cref="DeckNodes.DriveOn"/>), and the ramp is asked
+        /// up behind it once it is there.</summary>
+        private static NodeStatus ToAPlaceAboard(ref MoveToLocationParams p, Entity self, EntityRepository world)
+        {
+            var place = new Vector3(p.X, p.Y, p.Z);
+            var craft = new Fdp.Toolkit.Replication.EntityRef(p.OnVehicle).Resolve(world);
+            if (DeckNodes.DrivesOn(world, self, craft, out int slot, out var ramp)) return DeckNodes.DriveOn(self, world, craft, slot, ramp, place, p.Speed, p.ArrivalRadius);
+            var status = LocomotionMoveTo.WalkAboard(world, self, p.OnVehicle, place, p.Speed, p.ArrivalRadius);
+            if (status == NodeStatus.Success && Fdp.Toolkit.Motion.Locomotions.IsVehicle(world, self)) DeckNodes.RampUp(world, self, craft);
+            return status;
+        }
+
         /// <summary>
         /// BTree action node for the MoveToLocation behavior.
         /// Writes the parsed destination into the <see cref="LocomotionChannel"/> every tick.
@@ -323,7 +335,7 @@ namespace Hrot.AI.Behaviors.Brains
         [SharedAiAction]
         public static NodeStatus Action_WriteMoveToChannel(ref MoveToLocationParams p, Entity self, EntityRepository world)
             // blueprint-authored 2-D destination: its height is not given — ⭐ CE-1035 Q0b (R-252): the motion side puts it on the surface
-            => p.OnVehicle != 0 ? LocomotionMoveTo.WalkAboard(world, self, p.OnVehicle, new Vector3(p.X, p.Y, p.Z), p.Speed, p.ArrivalRadius)   // ⭐ CE-16000 — a place on a vehicle
+            => p.OnVehicle != 0 ? ToAPlaceAboard(ref p, self, world)   // ⭐ CE-16000 — a place on a vehicle
             : WriteMoveTo(world, self, p.X, p.Y, new Vector3(p.X, p.Y, 0f), onSurface: true, p.Speed, p.ArrivalRadius, p.RoadUse,
                           layerMask: p.Ford != 0 ? Fdp.Toolkit.Navigation.NavLayerSelection.WaterModifier : 0u);   // ⭐ CE-3824 (R3 ①) — a ford order may swim
 

@@ -51,7 +51,9 @@ namespace Fdp.Toolkit.Navigation
             bool velocity = repo.IsComponentTypeRegistered<SimVelocity>();
             foreach (var e in repo.Query().With<SimTransform>().With<Fdp.Toolkit.Physics.Components.PhysicsCollider>().Build())
             {
-                if (!Fdp.Toolkit.Motion.Locomotions.IsVehicle(repo, e)) continue;
+                // ⭐ CE-5088 — a BOAT or SHIP too: IsVehicle is the GROUND's rule (a Surface body is not one), so without the second test no ship was ever in the table
+                if (!Fdp.Toolkit.Motion.Locomotions.IsVehicle(repo, e)
+                    && Fdp.Toolkit.Motion.Locomotions.DomainOf(Fdp.Toolkit.Motion.Locomotions.Of(repo, e)) != Fdp.Toolkit.Motion.MotionDomain.Naval) continue;
                 ref readonly var t = ref repo.GetComponentRO<SimTransform>(e);
                 var centre = new Vector2(t.Position.X, t.Position.Y);
                 if (!water.Contains(centre)) continue;
@@ -75,6 +77,17 @@ namespace Fdp.Toolkit.Navigation
         public sbyte Side;
 
         public readonly bool Active => Side != 0;
+
+        /// <summary>⭐ CE-3866 — the detour's side kept by the mover's own motion: already turned off its line, it stays on that side (no state of its own —
+        /// the velocity is it). Every mover of the one detour uses it (a swimmer, an amphibian, an open-sea ship, CE-5088).</summary>
+        public static OpenWaterDetour SideOfMotion(Vector2 line, Vector2 was)
+        {
+            float cross = line.X * was.Y - line.Y * was.X;
+            return new OpenWaterDetour
+            {
+                Side = was.LengthSquared() > 0.01f && MathF.Abs(cross) > 0.1f * line.Length() * was.Length() ? (sbyte)(cross > 0f ? 1 : -1) : (sbyte)0,
+            };
+        }
     }
 
     /// <summary>⭐ <c>CE-3866</c> — who is steering (design §8.2 ⑤): a swimmer and a ship differ only in these figures.</summary>
@@ -96,6 +109,10 @@ namespace Fdp.Toolkit.Navigation
         /// <summary>His move's goal, when <see cref="HasGoal"/>: a vessel whose BARE hull holds it is the one he goes aboard — not steered round (his path, its ramp and its walls take him in).</summary>
         public Vector2 Goal;
         public bool HasGoal;
+        /// <summary>⭐ CE-5088 — a SHIP under way (a swimmer: false): the point headed for is only an aim far along its way, never a boarding point, so a hull's
+        /// pad is kept even when it covers that point; and another hull is swept over the time until they MEET (its closing speed counted), not the time this
+        /// one alone would take to reach it — two ships closing would otherwise each find itself inside the other's swept box.</summary>
+        public bool Underway;
     }
 
     /// <summary>⭐ <c>CE-3866</c> — is a point open water for this mover (a corner is never placed off it)?</summary>
@@ -204,14 +221,16 @@ namespace Fdp.Toolkit.Navigation
             var side = new Vector2(-b.Axis.Y, b.Axis.X);
             float grow = m.Pad + m.HalfWidth;
             var q = new Quad { Centre = b.Centre, Axis = b.Axis, Half = new Vector2(b.HalfLength + grow, b.HalfWidth + grow) };
-            if (q.Contains(next))
+            if (!m.Underway && q.Contains(next))
             {
                 q.Half = new Vector2(b.HalfLength + m.HalfWidth, b.HalfWidth + m.HalfWidth);   // his own size still keeps him off it
                 if (q.Contains(next)) q.Half = new Vector2(b.HalfLength, b.HalfWidth);
             }
             if (b.Velocity != Vector2.Zero)
             {
-                float t = Vector2.Distance(m.Position, b.Centre) / MathF.Max(0.1f, m.Speed);
+                float apart = Vector2.Distance(m.Position, b.Centre);
+                float closing = m.Underway && apart > 0.1f ? MathF.Max(0f, Vector2.Dot(b.Velocity, (m.Position - b.Centre) / apart)) : 0f;
+                float t = apart / (MathF.Max(0.1f, m.Speed) + closing);
                 t = MathF.Min(t, 60f);
                 var sweep = b.Velocity * t;
                 float along = Vector2.Dot(sweep, b.Axis), across = Vector2.Dot(sweep, side);

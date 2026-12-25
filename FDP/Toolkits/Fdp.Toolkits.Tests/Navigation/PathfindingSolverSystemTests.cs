@@ -163,7 +163,43 @@ namespace Fdp.Toolkit.Navigation.Tests
             _world.Bus.Publish(step);
             var o = RunSolverPipeline(solver, step.RequestId);
             Assert.True(o.IsReachable && pool.TryGetTrajectory(o.RouteHandle, out var leg) && leg.Waypoints.Length == 2, "one straight leg out");
+
+            // ⭐ CE-5123 — a VEHICLE goes straight: the template's mesh is a man's (its stairs, its door widths). 🔴 Red-proof: the person test dropped ⇒ the way round
+            var jeep = req; jeep.RequestId = req.RequestId + 2; jeep.NavLayerMask = (int)NavLayerMask.Vehicle;
+            _world.Bus.Publish(jeep);
+            var j = RunSolverPipeline(solver, jeep.RequestId);
+            Assert.True(j.IsReachable && pool.TryGetTrajectory(j.RouteHandle, out var straight) && straight.Waypoints.Length == 2, "a vehicle on a deck: one straight leg");
             pool.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5123</c> (📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md §5n) — A VEHICLE BOARDING ACROSS THE WASH: its straight leg from the beach into the craft's frame crosses a strip of sea, and is
+        /// marked Water (the ground mover then lets it in, to its fording depth); a leg wholly aboard is not, nor a man's. 🔴 Red-proof: the mark dropped ⇒ the first row (the jeep stood at the water's edge).
+        /// </summary>
+        [Fact]
+        public void CE5123_AVehiclesLegAboard_OverTheWash_IsMarkedWater()
+        {
+            var assets = Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(System.IO.Path.Combine(
+                Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range"));
+            var t = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(
+                "{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-500,-500,500,500],\"groundZ\":0},\"features\":[{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"water\":\"sea\",\"level\":0.2},"
+                + "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[150,85],[250,85],[250,95],[150,95],[150,85]]]}}]}", "wash", assets);
+            var frame = FrameOn(t, new Vector3(200f, 100f, 0f), 0f);
+            if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>()) _world.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            _world.AddComponent(frame, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 5123 });
+            using var pool = new TrajectoryPoolManager();
+            var solver = new PathfindingSolverSystem(default, pool);
+            byte First(long id, uint mask, Vector3 from)
+            {
+                _world.Bus.Publish(new PathfindingRequestEvent { RequestId = id, FrameId = 5123, Start = from, End = new Vector3(2f, 4f, 0.3f), NavLayerMask = (int)mask });
+                var r = RunSolverPipeline(solver, id);
+                Assert.True(r.IsReachable && pool.TryGetTrajectory(r.RouteHandle, out _));
+                pool.TryGetTrajectory(r.RouteHandle, out var path);
+                return path.Waypoints[0].Surface;
+            }
+            Assert.Equal((byte)SurfaceType.Water, First(1, (uint)NavLayerMask.Vehicle, new Vector3(2f, -20f, 0f)));
+            Assert.NotEqual((byte)SurfaceType.Water, First(2, (uint)NavLayerMask.Vehicle, new Vector3(2f, 1f, 0.3f)));
+            Assert.NotEqual((byte)SurfaceType.Water, First(3, (uint)NavLayerMask.Infantry | NavLayerSelection.LadderModifier, new Vector3(2f, -20f, 0f)));
         }
 
         /// <summary>
@@ -844,6 +880,36 @@ namespace Fdp.Toolkit.Navigation.Tests
             Assert.Equal((byte)SurfaceType.Water, t1.Waypoints[0].Surface);
             var (tank, _) = Ask(92, 5);
             Assert.False(tank.IsReachable, "a tank does not swim in from the sea");
+            pool.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3874</c> (A-4) — AN AMPHIBIAN ON A CRAFT'S DECK AT SEA IS PLANNED OFF IT BY THE BOW: in the landing craft's well 700 m out, its route runs straight out past the bow
+        /// (frame x ≈ 12.5), over the open water and ashore. 🔴 Red-proof: the deck exit dropped ⇒ unreachable.
+        /// </summary>
+        [Fact]
+        public void CE3874_AnAmphibianOnADeckAtSea_LeavesByTheBow()
+        {
+            var (terrain, nav) = OpenSeaShore(beach: true);
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            _world.SetSingletonManaged(terrain);
+            _world.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
+            _world.RegisterComponent<SimTransform>();
+            _world.RegisterComponent<Fdp.Toolkit.Terrain.DoorState>();
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>();
+            var craft = _world.CreateEntity();
+            _world.AddComponent(craft, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("lcm-well") });
+            _world.AddComponent(craft, new SimTransform { Position = new Vector3(800f, 50f, 0f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI) });   // bow west, to the shore
+            var pool = new TrajectoryPoolManager();
+            var solver = new PathfindingSolverSystem(default, pool, nav);
+            var req = new PathfindingRequestEvent { RequestId = (95L << 32) | 1, Start = new Vector3(799f, 50f, 0.27f), End = new Vector3(40f, 50f, 1f),
+                                                    NavLayerMask = (int)((uint)NavLayerMask.Vehicle | NavLayerSelection.BandBits(WaterCrossing.Floats)) };
+            _world.Bus.Publish(req);
+            var r = RunSolverPipeline(solver, req.RequestId);
+            Assert.True(r.IsReachable, "off the deck and ashore");
+            Assert.True(pool.TryGetTrajectory(r.RouteHandle, out var t));
+            Assert.InRange(t.Waypoints[1].Position.X, 780f, 789f);   // out past the bow, on the water
+            Assert.InRange(t.Waypoints[1].Position.Y, 49.5f, 50.5f);
             pool.Dispose();
         }
 

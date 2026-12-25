@@ -78,6 +78,20 @@ namespace Fdp.Toolkit.Navigation.Systems
         private readonly RoutePlanner _planner = new();
         [Fdp.Core.WorldDerived("scratch reused per request")]
         private readonly List<Vector3> _roundedPoints = new();      // ⭐ CE-3029 — CornerRounding's output, reused per request
+        private readonly List<Vector3> _deckPoints = new();         // ⭐ CE-3879 — DeckApproach's output, reused per request
+        private readonly List<byte> _deckTraversals = new();
+        private readonly List<DeckApproach.Ramp> _deckRamps = new();
+        private Fdp.Toolkit.Terrain.TerrainWorld? _deckRampsOf;     // the world _deckRamps was read from (an immutable world: re-read only when it is replaced)
+        /// <summary>⭐ CE-3879 — the straight run before a deck's near ramp is the hull's turn radius plus this (m).</summary>
+        private const float DeckApproachSlackM = 2f;
+        /// <summary>⭐ CE-3879 — an approach point counts as drivable when it projects onto the vehicle's mesh within this (m).</summary>
+        private const float DeckApproachOpenM = 1f;
+
+        private List<DeckApproach.Ramp> DeckRampsOf(Fdp.Toolkit.Terrain.TerrainWorld terrain)
+        {
+            if (!ReferenceEquals(terrain, _deckRampsOf)) { DeckApproach.Of(terrain, _deckRamps); _deckRampsOf = terrain; }
+            return _deckRamps;
+        }
         [Fdp.Core.WorldDerived("scratch reused per request")]
         private readonly List<byte> _roundedTraversals = new();
 
@@ -286,6 +300,9 @@ namespace Fdp.Toolkit.Navigation.Systems
                 //   ⛔ SUPERSEDED: S-2's start half and S-3's end half (CE-3826, CE-3829), which kept the splice for a start / end in the band that the mesh did not reach.
                 // ⭐⭐ CE-3866 (S-5, §8.2) — a swimmer OUT OF THE BAND (the open sea), or a swim whose goal is out there, is planned by the open-sea legs: a marched leg over
                 //   open water (WaterRoute) to the band's entry, the band's plan, and out again. The bank leg stays for a deck over the water and a move that may not swim.
+                // ⭐⭐ CE-3874 (A-4) — an amphibian ON a craft's deck over the water with the ramp DOWN leaves by it: a straight leg out over the ramp, then the open sea's legs
+                if (onDeck && Floater(mask) && TryDeckExit(water, start, out var off))
+                    return SolveOpenSea(in req, handle, water, planMask, off, end, true, water.Contains(new Vector2(end.X, end.Y)) && !InBand(mask, end), tileSequence, off);
                 // ⭐⭐ CE-3870 (A-3, VW-12) — and an AMPHIBIAN (band Floats): the same legs, on WaterRoute's Amphibian class (no order needed, VW-6a)
                 if (!onDeck && GoesToSea(mask, planMask))
                 {
@@ -317,6 +334,18 @@ namespace Fdp.Toolkit.Navigation.Systems
 
             IReadOnlyList<Vector3> points = _planner.Points;
             byte[]? traversals = _planner.TraversalsOrNull();
+            // ⭐⭐ CE-3879 (fixes CE-4697; DESIGN_Bridge_Laying §12f row 13) — a vehicle's path over a laid / placed span runs along the deck's axis, with a
+            //   straight approach before its near ramp, so the hull is in line before it climbs (the corner rounding below rounds into that approach)
+            if (req.TurnRadius > 0f && _terrain != null && _terrain.HasObstacleDecks && DeckRampsOf(_terrain) is { Count: > 0 } ramps)
+            {
+                uint openMask = query.LayerMask & ~NavLayerSelection.WaterModifier;
+                if (DeckApproach.Apply(points, traversals, ramps, req.TurnRadius + DeckApproachSlackM,
+                        _navmesh == null ? null : p => _navmesh.ProjectNear(p, DeckApproachOpenM, out _, openMask), _deckPoints, _deckTraversals) > 0)
+                {
+                    points = _deckPoints;
+                    traversals = traversals != null ? _deckTraversals.ToArray() : null;
+                }
+            }
             // ⭐⭐ CE-3029 / R-3006 (§5.2b) — a vehicle's corners are rounded for its turn radius, here at the one choke point every
             //   ground path passes (NOT inside RoutePlanner: the danger solve plans on it too, §5.2a D7).
             // ⭐ CE-3867 — but never a shallow forder's path through water (band 1, ≤ 0.3 m): his corridor there is about a cell wide, and the arc takes him out of it
@@ -443,13 +472,15 @@ namespace Fdp.Toolkit.Navigation.Systems
         /// <summary>⭐ §8.2 ① ② ③ — a start and / or an end out of the band. Start out: open leg → the band's entry that reaches the goal → the band plan. Goal out: the band plan
         /// → the band's exit (marched from the goal back) → open leg. Both out, or no band reaches: one open leg, start to end.</summary>
         private PathfindingResultEvent SolveOpenSea(in PathfindingRequestEvent req, int handle, Fdp.Toolkit.Terrain.TerrainWater water, uint mask,
-                                                    Vector3 start, Vector3 end, bool startOpen, bool endOpen, uint tileSequence)
+                                                    Vector3 start, Vector3 end, bool startOpen, bool endOpen, uint tileSequence, Vector3? deckExit = null)
         {
             _open.Clear();
             _open.Add(req.Start);
+            var from = req.Start;
+            if (deckExit is { } out0) { _open.Add(out0); from = out0; }   // ⭐ CE-3874 — out over the ramp first
             if (startOpen && !endOpen && MarchToBand(start, end, end, mask, water, in req, out var entry))
             {
-                AppendWaterLeg(req.Start, entry, mask, water);
+                AppendWaterLeg(from, entry, mask, water);
                 if (BandPlanReaches(entry, end, mask, req.RoadUse, req.BackendForce))
                     for (int i = 1; i < _planner.Points.Count; i++) _open.Add(_planner.Points[i]);
             }
@@ -460,8 +491,28 @@ namespace Fdp.Toolkit.Navigation.Systems
                 for (int i = 0; i < _planner.Points.Count; i++) _open.Add(_planner.Points[i]);
                 AppendWaterLeg(_open[^1], end, mask, water);
             }
-            else AppendWaterLeg(req.Start, end, mask, water);
+            else AppendWaterLeg(from, end, mask, water);
             return AnswerOpen(in req, handle, tileSequence);
+        }
+
+        /// <summary>⭐ CE-3874 (A-4) — how far (m) past the craft's forward-most piece the leg off its deck ends (past a lowered bow ramp's lip).</summary>
+        private const float DeckExitMarginM = 5f;
+
+        /// <summary>⭐ CE-3874 (A-4) — the point straight out of the BOW of the craft whose floor <paramref name="start"/> stands on, on the water, on its centre line; false: on no such deck.
+        /// ⚠ The bow only (the LCM, the one craft a vehicle drives off at sea). The ramp's state is not asked here (the solver's snapshot carries none): a raised ramp holds the
+        /// hull at the step, as any closed barrier.</summary>
+        private bool TryDeckExit(Fdp.Toolkit.Terrain.TerrainWater water, Vector3 start, out Vector3 exit)
+        {
+            exit = default;
+            if (_doors?.Frames is not { Count: > 0 } decks) return false;
+            int i = Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(decks, start, FrameFloorToleranceM);
+            if (i < 0) return false;
+            ref readonly var f = ref decks[i];
+            var p = f.ToWorld(new Vector3(f.Pieces.Max.X + DeckExitMarginM, 0f, 0f));
+            float level = water.LevelAt(_terrain!, new Vector2(p.X, p.Y));
+            if (float.IsNaN(level)) return false;
+            exit = new Vector3(p.X, p.Y, level);
+            return true;
         }
 
         /// <summary>⭐ §8.2 ③ (R8) — two bands with open sea between: the goal's band entry marched from the goal, the start band's exit from the start.</summary>
@@ -655,6 +706,28 @@ namespace Fdp.Toolkit.Navigation.Systems
 
         private ISimulationView? _view;
 
+        /// <summary>⭐ CE-5123 (Vehicles_With_Decks §5n) — a VEHICLE boarding a craft crosses what lies before its ramp: a leg from outside the frame over a water polygon is marked Water (the entry an ordered ford
+        /// has, CE-3848), so the ground mover lets it into the wash — never deeper than its fording depth. 📐 nv-ferry-jeep-drives-on: without it the jeep stood at the water's edge before the lowered ramp.</summary>
+        private byte[]? BoardingWater(in Fdp.Toolkit.Terrain.FramePose f, Vector3[] local)
+        {
+            if (_terrain == null || Fdp.Toolkit.Terrain.TerrainWater.Of(_terrain) is not { Any: true } water) return null;
+            byte[]? marks = null;
+            for (int i = 0; i + 1 < local.Length; i++)
+            {
+                if (InBox(local[i], f.Pieces) && InBox(local[i + 1], f.Pieces)) continue;   // on the deck
+                var a = f.ToWorld(local[i]); var b = f.ToWorld(local[i + 1]);
+                int n = Math.Clamp((int)MathF.Ceiling(Vector3.Distance(a, b) / WaterSampleM), 1, 4096);
+                for (int k = 0; k <= n; k++)
+                {
+                    var p = Vector3.Lerp(a, b, (float)k / n);
+                    if (!water.Contains(new Vector2(p.X, p.Y))) continue;
+                    (marks ??= new byte[local.Length])[i] = (byte)SurfaceType.Water;
+                    break;
+                }
+            }
+            return marks;
+        }
+
         /// <summary>One path in a vehicle's frame, from <paramref name="ls"/> to <paramref name="le"/> (local), registered as a frame path (re-posed each tick).</summary>
         private PathfindingResultEvent PlanOnFrame(in PathfindingRequestEvent req, int handle, in Fdp.Toolkit.Terrain.FramePose f, Vector3 ls, Vector3 le)
         {
@@ -662,7 +735,8 @@ namespace Fdp.Toolkit.Navigation.Systems
             Vector3[] local;
             byte[]? traversals = null;
             float distance;
-            var mesh = f.Pieces.PathsAboard && InBox(ls, f.Pieces) && InBox(le, f.Pieces) ? FrameNavmeshes?.For(f.Pieces) : null;
+            // ⭐ CE-5123 — the template's mesh is baked for MEN: a vehicle on a deck goes straight, traced against the frame's walls
+            var mesh = f.Pieces.PathsAboard && NavLayerSelection.IsPerson((uint)req.NavLayerMask) && InBox(ls, f.Pieces) && InBox(le, f.Pieces) ? FrameNavmeshes?.For(f.Pieces) : null;
             var query = new RouteQuery(ls, le, RoadUse.Never, NavigationBackend.Navmesh, mask);
             if (mesh != null && _planner.Plan(in query, in _emptyRoads, mesh, f.Doors, out distance) != null)
             {
@@ -678,7 +752,7 @@ namespace Fdp.Toolkit.Navigation.Systems
                 distance = Vector2.Distance(new Vector2(ls.X, ls.Y), new Vector2(le.X, le.Y));
             }
             if (local.Length < 2) local = new[] { ls, le };
-            _trajectoryPool.RegisterFrameTrajectory(local, handle, f.Entity, in f, traversals);
+            _trajectoryPool.RegisterFrameTrajectory(local, handle, f.Entity, in f, traversals, NavLayerSelection.IsPerson((uint)req.NavLayerMask) ? null : BoardingWater(in f, local));
             return new PathfindingResultEvent
             {
                 RequestId = req.RequestId, IsReachable = true, TotalDistanceMeters = distance, RouteHandle = handle, SourceNodeId = req.SourceNodeId,

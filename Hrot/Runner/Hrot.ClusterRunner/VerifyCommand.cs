@@ -69,6 +69,7 @@ internal static class VerifyCommand
         var keep = StripVerify(args);
         var reports = new JsonArray();
         var failed = new List<string>();
+        var voided = new List<string>();   // ⭐ CE-3876 — runs that produced nothing (CommandLineVerify.IsVoid): NOT scenario failures, and never a pass
         Console.WriteLine($"[Verify] {scenarios.Count} scenarios, each in a fresh process; logs and reports in {dir}");
         foreach (var s in scenarios)
         {
@@ -111,13 +112,16 @@ internal static class VerifyCommand
                        };
             reports.Add(item);
             cases.Add((s, code, started.Elapsed.TotalSeconds, item as JsonObject, log));
-            if (code != 0) failed.Add(s);
-            Console.WriteLine($"[Verify] {(code == 0 ? "PASS" : "FAIL")} {s} — exit {code}, {started.Elapsed.TotalSeconds:0} s (log {log})");
+            bool isVoid = code != 0 && IsVoidItem(item as JsonObject);
+            if (isVoid) voided.Add(s);
+            else if (code != 0) failed.Add(s);
+            Console.WriteLine($"[Verify] {(code == 0 ? "PASS" : isVoid ? "VOID" : "FAIL")} {s} — exit {code}, {started.Elapsed.TotalSeconds:0} s (log {log})");
             CommandLineVerify.PrintItem(item as JsonObject, Console.Out, "    ");
         }
         var all = new JsonObject
         {
-            ["passed"] = failed.Count == 0, ["count"] = scenarios.Count, ["failed"] = new JsonArray(failed.Select(f => (JsonNode?)f).ToArray()),
+            ["passed"] = failed.Count == 0 && voided.Count == 0, ["count"] = scenarios.Count, ["failed"] = new JsonArray(failed.Select(f => (JsonNode?)f).ToArray()),
+            ["void"] = new JsonArray(voided.Select(f => (JsonNode?)f).ToArray()),   // ⭐ CE-3876 — the runs that produced nothing (a load that made no progress, a port in use)
             // ⭐ RT-3 — the scenarios that PASSED with a warning (a golden that differs in visible state, or none yet)
             ["warned"] = new JsonArray(reports.OfType<JsonObject>().Where(i => (i["warnings"] as JsonArray)?.Count > 0).Select(i => (JsonNode?)i["scenario"]?.ToString()).ToArray()),
             ["scenarios"] = reports,
@@ -126,9 +130,16 @@ internal static class VerifyCommand
         File.WriteAllText(Path.Combine(dir, "summary.json"), text);
         File.WriteAllText(Path.Combine(dir, "junit.xml"), JUnit(cases, started0.Elapsed.TotalSeconds));
         if (!string.IsNullOrWhiteSpace(report)) File.WriteAllText(Path.GetFullPath(report), text);
-        Console.WriteLine($"[Verify] {scenarios.Count - failed.Count} of {scenarios.Count} pass" + (failed.Count > 0 ? $"; failing: {string.Join(", ", failed)}" : ""));
-        return failed.Count == 0 ? 0 : 1;
+        Console.WriteLine($"[Verify] {scenarios.Count - failed.Count - voided.Count} of {scenarios.Count} pass" + (failed.Count > 0 ? $"; failing: {string.Join(", ", failed)}" : "")
+                          + (voided.Count > 0 ? $"; VOID (the run produced nothing — not a scenario failure; re-run): {string.Join(", ", voided)}" : ""));
+        return failed.Count == 0 && voided.Count == 0 ? 0 : 1;
     }
+
+    /// <summary>⭐⭐ <c>CE-3876</c> (aero's note ②) — a child's item that the child itself called VOID (<see cref="CommandLineVerify.IsVoid"/>, CE-15004: 0 steps and a run problem), or a
+    /// child that never reported a scenario at all ran nothing either. ⚠ The exit code stays non-zero — a void run is never a pass; it says what it is.</summary>
+    internal static bool IsVoidItem(JsonObject? item)
+        => item != null && ((bool?)item["void"] == true
+                            || (item["status"]?.ToString() is "failed" && item["steps"] is { } st && (long?)st == 0 && item["runProblems"] is JsonArray { Count: > 0 }));
 
     /// <summary>
     /// ⭐ JUnit XML — the report a CI server (GitHub, Jenkins, GitLab) shows as a test list: one test case per scenario, its failure the
@@ -138,10 +149,10 @@ internal static class VerifyCommand
     {
         static string X(string s) => System.Security.SecurityElement.Escape(s) ?? "";
         var sb = new System.Text.StringBuilder();
-        int failures = cases.Count(c => c.Code != 0);
+        int failures = cases.Count(c => c.Code != 0 && !IsVoidItem(c.Item)), errors = cases.Count(c => c.Code != 0 && IsVoidItem(c.Item));   // ⭐ CE-3876 — a void run is an ERROR (the harness), not a failure
         sb.Append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-        sb.Append($"<testsuites name=\"scenario-regression\" tests=\"{cases.Count}\" failures=\"{failures}\" time=\"{seconds:0.0}\">\n");
-        sb.Append($"  <testsuite name=\"scenario-regression\" tests=\"{cases.Count}\" failures=\"{failures}\" time=\"{seconds:0.0}\">\n");
+        sb.Append($"<testsuites name=\"scenario-regression\" tests=\"{cases.Count}\" failures=\"{failures}\" errors=\"{errors}\" time=\"{seconds:0.0}\">\n");
+        sb.Append($"  <testsuite name=\"scenario-regression\" tests=\"{cases.Count}\" failures=\"{failures}\" errors=\"{errors}\" time=\"{seconds:0.0}\">\n");
         foreach (var c in cases)
         {
             sb.Append($"    <testcase classname=\"scenarios\" name=\"{X(c.Scenario)}\" time=\"{c.Seconds:0.0}\">\n");
@@ -164,7 +175,8 @@ internal static class VerifyCommand
                 foreach (var p in (c.Item?["problems"] as JsonArray ?? new JsonArray())) lines.Add($"PROBLEM {p}");
                 foreach (var p in (c.Item?["runProblems"] as JsonArray ?? new JsonArray())) lines.Add($"PROBLEM {p}");
                 if (lines.Count == 0) lines.Add($"exit {c.Code} — {c.Item?["status"]}");
-                sb.Append($"      <failure message=\"{X(lines[0])}\">{X(string.Join("\n", lines))}</failure>\n");
+                if (IsVoidItem(c.Item)) sb.Append($"      <error type=\"void\" message=\"{X("VOID — the run produced nothing: " + lines[0])}\">{X(string.Join("\n", lines))}</error>\n");
+                else sb.Append($"      <failure message=\"{X(lines[0])}\">{X(string.Join("\n", lines))}</failure>\n");
             }
             // ⭐ RT-3 — a passing scenario's warnings (a golden that differs in visible state) are listed, never a failure
             var warn = (c.Item?["warnings"] as JsonArray ?? new JsonArray()).Select(x => "WARNING " + x).Concat(c.Code == 0 ? (c.Item?["goldenDiff"] as JsonArray ?? new JsonArray()).Take(10).Select(d => "  " + d) : Array.Empty<string>()).ToList();

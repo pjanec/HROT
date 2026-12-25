@@ -43,6 +43,7 @@
     <PackageReference Include="CycloneDDS.NET" Version="$(CycloneDdsNetVersion)" />
     <!-- Subsystem libraries (R2) -->
     <ProjectReference Include="..\..\Engine\Hrot.Common\Hrot.Common.csproj" />
+    <ProjectReference Include="..\..\Engine\Hrot.Terrain.Synth\Hrot.Terrain.Synth.csproj" />   <!-- CE-3881: the suite generates a scenario's missing synth terrain -->
     <ProjectReference Include="..\..\Subsystems\Hrot.CGF\Hrot.CGF.csproj" />
     <ProjectReference Include="..\..\Subsystems\Hrot.Orchestrator\Hrot.Orchestrator.csproj" />
     <ProjectReference Include="..\..\Subsystems\Hrot.SimHost\Hrot.SimHost.csproj" />

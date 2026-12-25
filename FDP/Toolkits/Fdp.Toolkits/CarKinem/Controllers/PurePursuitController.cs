@@ -62,7 +62,13 @@ namespace CarKinem.Controllers
             
             // 4. Compute curvature (bicycle model)
             // Curvature k = 2 * sin(alpha) / Ld
-            float kappa = (2.0f * MathF.Sin(alpha)) / lookaheadDist;
+            // ⭐⭐ CE-3877 (ui's NOTE_Ui_To_Backend_Truck_Move_Blocked_In_Verify) — a lookahead point BEHIND the hull (|alpha| > 90°) is turned toward at the
+            //   tightest curvature (sin taken as ±1), never by sin(alpha): that tends to 0 as the point comes round to dead astern, so a hull ordered to a point
+            //   exactly behind it steered 0 and drove straight AWAY until the stall watchdog failed it. 📌 tut-15-the-sortie: a box truck facing north, ordered
+            //   150 m due south, drove 60 m north and was FailedBlocked at 222 s; it turned only where a rounding error happened to put the point off the centre line.
+            //   Exactly astern (det ±0) the side is the sign Atan2 gives — deterministic for the same input on every host.
+            float sinAlpha = MathF.Abs(alpha) > MathF.PI * 0.5f ? (alpha >= 0f ? 1f : -1f) : MathF.Sin(alpha);
+            float kappa = (2.0f * sinAlpha) / lookaheadDist;
             
             // 5. Convert curvature to steering angle
             // tan(delta) = k * L

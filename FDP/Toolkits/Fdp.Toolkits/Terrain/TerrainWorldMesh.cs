@@ -513,6 +513,8 @@ namespace Fdp.Toolkit.Terrain
             private readonly List<(Vector2 Min, Vector2 Max, IReadOnlyList<Vector2> Poly)> _waterPolys = new();   // ⭐ CE-6614
             private Vector2[][] _waterTris = Array.Empty<Vector2[]>();                                             // ⭐ CE-3840 — each water triangle, CCW
             private Vector2[] _waterTriMin = Array.Empty<Vector2>(), _waterTriMax = Array.Empty<Vector2>();
+            // ⭐⭐ CE-5119 — a bin's triangle list is made ON ITS FIRST ASK (only a cell the clip reaches asks: shores, buried volumes). ⛔ Filed up front, a sea's
+            //   triangles filled a list in EVERY bin of the map: on a 40 km sea 1.57 M lists a world, four worlds, ~400 MB live.
             private List<int>?[]? _waterBins;
             // ⭐⭐ CE-3851 — the water polygons' EDGES, binned. 📌 Binning the fan TRIANGLES (CE-3840) was not enough: PolygonMath.Triangulate ear-clips a big
             //   ring into long slivers whose boxes overlap hugely — measured on coast, the sea's 200 triangles' boxes sum to ×40.5 the polygon's own box (one
@@ -618,13 +620,21 @@ namespace Fdp.Toolkit.Terrain
                             (_edgeBins[y * _nx + x] ??= new List<int>()).Add(i);
                 }
                 _waterBins = new List<int>?[_nx * _ny];
+            }
+
+            private static readonly List<int> s_noTriangles = new();
+
+            /// <summary>The water triangles whose box touches bin (<paramref name="x"/>, <paramref name="y"/>), in triangle order; made once, published atomically
+            /// (the parallel gather shares this index: two threads make the same list, one wins).</summary>
+            private List<int> WaterBin(int x, int y)
+            {
+                ref var slot = ref _waterBins![y * _nx + x];
+                if (System.Threading.Volatile.Read(ref slot) is { } made) return made;
+                List<int>? list = null;
                 for (int i = 0; i < _waterTris.Length; i++)
-                {
-                    int cx0 = Col(_waterTriMin[i].X), cx1 = Col(_waterTriMax[i].X), ry0 = Row(_waterTriMin[i].Y), ry1 = Row(_waterTriMax[i].Y);
-                    for (int y = ry0; y <= ry1; y++)
-                        for (int x = cx0; x <= cx1; x++)
-                            (_waterBins[y * _nx + x] ??= new List<int>()).Add(i);
-                }
+                    if (x >= Col(_waterTriMin[i].X) && x <= Col(_waterTriMax[i].X) && y >= Row(_waterTriMin[i].Y) && y <= Row(_waterTriMax[i].Y))
+                        (list ??= new List<int>()).Add(i);
+                return System.Threading.Interlocked.CompareExchange(ref slot, list ?? s_noTriangles, null) ?? list ?? s_noTriangles;
             }
 
             /// <summary>⭐⭐ CE-3851 — does a water polygon's EDGE meet the box (x0,y0)-(x1,y1)? Only then can the box be part wet and part dry.</summary>
@@ -665,9 +675,7 @@ namespace Fdp.Toolkit.Terrain
                 for (int y = ry0; y <= ry1; y++)
                     for (int x = cx0; x <= cx1; x++)
                     {
-                        var bin = _waterBins[y * _nx + x];
-                        if (bin == null) continue;
-                        foreach (int i in bin)
+                        foreach (int i in WaterBin(x, y))
                         {
                             if (_waterStamp[i] == _waterGen) continue;
                             _waterStamp[i] = _waterGen;

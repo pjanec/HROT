@@ -1,12 +1,13 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-25
-build-state: BUILT (OS-0 … OS-3; OS-4 waits on S-5; OS-3 loading waits on CE-5112)
+build-state: BUILT (OS-0 … OS-3, with loading over the stern ramp; OS-4 waits on S-5)
 current-answer: §1 the rules · §2 the diagrams (as built) · §3 claims · §5 scenarios · §7 the berth as built
 stale-below: §2's class names DeepWaterGrid / SeaRoute are gone (built as TerrainWaterGrid / WaterRoute, CE-5092); §5's "on coast" is superseded by sparse-sea-mini (§7)
 related-designs:
   - DESIGN_Harbour_Raid_And_Ship_Defence.md — OWNS the harbour under attack: nets, the gate, rings of defence (DESIGN, 2026-12-24)
   - ../undersea/DESIGN_Undersea_Warfare.md — OWNS a dived hull on the same open-water grid, its depth along the route (DESIGN, 2026-12-24)
+  - ../../blueprints/batches/HANDOFF_Zones_To_Ship_Astern_Berthing.md — the order for §7 OS-R5a (berthing stern-first)
   - ../../DESIGN_Terrain_World.md — §9 / §9a OWNS the world model: the sea is its OUTER GROUND, land its INSETS; the deep-water grid (OS-R2) is §9a's CoarseRouteGrid for a ship
   - DESIGN_Swimmers_On_The_Navmesh.md — OWNS the shore band (300 m of water in the infantry mesh) and R6 "the open sea is STEERED" for a SWIMMER (S-5); this design applies the same principle to SHIPS and proposes ONE shared open-water steering (the hull detour)
   - DESIGN_Water_And_Boats.md — OWNS the water network and the boats' navmesh layers (§9g: Naval 1.5 m, Ship 4 m); those stay for small craft and ships near shore; this design takes the hulls deeper than the Ship class off the navmesh
@@ -64,12 +65,16 @@ classDiagram
   class RoutePlan { <<existing, the route ENTITY>> Kind Pass · Ground · Moor NEW · Hold · HoldSeconds }
   class AirRoute { <<existing>> Compile · IsStop (Moor is a stop) · AirStop.LegM NEW }
   class AirPath { <<existing>> the compiled path }
-  class NavalMotionSystem { <<existing>> RouteSource · AtBerth }
+  class NavalMotionSystem { <<existing>> RouteSource · AtBerth · Vessels }
+  class OpenWaterSteer { <<existing, backend S-5>> Heading · Mover.Underway NEW }
+  class VesselBoxes { <<existing>> one table per tick · boats and ships included }
   class NavalMotionModel { <<existing>> Follow · Berth NEW · BackOut NEW }
   class Moored { <<NEW component, unmanaged, recorded>> State · berth pose · LegM · Hold · IntentId · Stop · Last }
   class VehicleOpeningsSystem { <<existing>> asks Moored.MayOpenRamps }
   class AirHolds { <<existing, brain>> releases Unload / Pickup }
   NavalMotionSystem --> IRouteSource
+  NavalMotionModel ..> OpenWaterSteer : a hull deeper than 4 m, every frame
+  OpenWaterSteer ..> VesselBoxes
   IRouteSource ..> RoutePlan
   NavalPlanner ..> AirRoute : compiles
   NavalPlanner ..> AirPath : writes
@@ -105,6 +110,8 @@ sequenceDiagram
 graph TD
   PK[SimHostCoreLogicPack] -->|registers, with the routes| NMS[NavalMotionSystem - PostSimulation, every frame]
   REG[HrotSharedComponentRegistry] -->|registers| MO[Moored]
+  CK[CarKinematicsSystem - PostSimulation, before the naval mover] -->|fills once per tick| VB[VesselBoxes]
+  NMS --> VB
   NMS --> PL[NavalPlanner - once per order]
   NMS --> MO
   VOS[VehicleOpeningsSystem - Simulation, the boarding arbiter] --> MO
@@ -119,7 +126,7 @@ graph TD
 |---|---|---|
 | the boats' layers bake ALL water | ✅ `RecastNavmeshFactory.cs:228` | ✅ Water and Boats §3a, §9g |
 | a hull over 1.5 m plans on `Ship` (carrier aground) | ✅ `NavalClasses.cs:27` | ✅ CE-3820 |
-| the open sea is steered for swimmers | ⛔ not built (S-5) | ✅ Swimmers R6 |
+| the open sea is steered, for swimmers and ships, by ONE detour | ✅ `OpenWaterSteer.cs` (backend S-5, CE-3866); `NavalMotion.cs` `Follow` (CE-5088) | ✅ Swimmers R6, §8.2 · OS-R8 |
 | boats share the route smoother | ✅ `AirRoute.cs:207` | ✅ Air Operations §5b |
 | the route entity serves flyers and vehicles, with kinds and brain-released holds | ✅ `RoutePlan.cs`, `RouteSource.cs:9-21`, `HrotRouteSource` | ✅ Air Ops §5 B1/B7, CE-2171, CE-9012 |
 | a frame standing still carries its riders | ✅ `CarrySystem` (CE-3610) | ✅ Buried Buildings §7 |
@@ -164,7 +171,11 @@ island off it. The input set at 20 m cells: 16 MB, written in under a second.
 | the navmesh, by area (extrapolated, not run) | 9 066 tiles, 37 s | ⛔ ~400 × the area ⇒ ~3.6 M tiles, hours of bake — the boats' layers bake ALL water (`RecastNavmeshFactory.cs:228`) |
 | the spatial grids (read, not run) | 5 m cells | collider 300 × 300 fitted to 40.5 km ⇒ ~135 m cells; perception 200 × 200 ⇒ ~200 m cells (`SpatialGridFit`) |
 
-⇒ ⭐ **Today one world CANNOT hold this.** Three things scale with the WHOLE map, not with what is on it: the 1 m height posts, the navmesh tiles and the dense spatial
+**Re-measured `2026-12-25` on the sparse importer** (`--preset opensea --sparse`, DESIGN_Sparse_Terrain_Build §20): it IMPORTS (764 s, peak 6 GB, 19.8 MB navmesh; 813 MB
+without the navmesh) and does NOT load (the editor's load stall). The 1 m height posts are gone; what still scales with the whole map is the shore band's 4 m field
+(CE-5118) and the held navmesh tiles (CE-5119). ⭐ CE-5118 fixed `2026-12-25`: the band is tiled; import 466 s, peak 3.7 GB; the load now passes that stage and fails later (heartbeat).
+
+⇒ ⭐ *(`2026-12-23`)* **Today one world CANNOT hold this.** Three things scale with the WHOLE map, not with what is on it: the 1 m height posts, the navmesh tiles and the dense spatial
 grids. ⭐ None of them is needed over open sea: the sea needs only coarse depths (the deep-water grid, OS-R2) and the sparse bodies on it.
 
 ⇒ the large-sea design (next) needs, each measured on this terrain: ① **heights at two resolutions** — fine posts over a LAND DETAIL AREA (the coast + the shore band),
@@ -179,7 +190,12 @@ OS-R9); ③ **sparse spatial grids** (the `FrameEntityGrid` pattern) or a dense 
 | the berth: braked to 1.5 m/s by the approach point, then steered on the leg's axis; `Moored` when within 0.5 m / 2°, else FailedBlocked | a last Moor reports Arrived and the ship stays moored until a new order |
 | a release by a NEW order backs out first, then the new order's path is planned from the approach point | OS-R7 |
 | ramps of a hull deeper than 4 m open only while `Moored` (`Moored.MayOpenRamps`); at release they are waited shut before the ship moves | a landing craft (1.45 m) is unaffected |
+| a ship with a stern ramp berths STERN-FIRST | OS-R5a below (CE-5132) |
 | ⚠ not built: "the side alongside faces the nearer quay" | the berth is placed by the author; the leg's heading is the only constraint |
+
+**CE-5112 (`2026-12-25`):** Cinderella (159) now has a stern ramp and a garage that reach a 2 m quay (Vehicles_With_Decks §5m). ⛔ The `os-carrier-*`
+scenarios are NOT re-pointed onto her: she must lie STERN-TO, and a Moor's heading is the leg into it, sailed FORWARD (`NavalMotion.Berth`) — the other way round
+is land. Lacking: a berth leg sailed astern (the same steering with the axis reversed and the throttle negative; `BackOut` becomes going ahead).
 
 **Terrain:** `sparse-sea-mini` — its harbour basin is 400 × 350 m, 15 m deep, with a 2 m quay. `coast`'s quay has 4.5 m at its foot: the carrier cannot float there.
 The 342 m carrier cannot manoeuvre side-on in a 400 m basin, so the scenarios berth it BOW-TO the quay (Moor at (10000, 18070), approach (10000, 17750)).
@@ -189,11 +205,74 @@ Backing out to a turn needs an approach point in deep water: `os-carrier-backs-o
 |---|---|
 | `os-carrier-backs-out` *(added: the release and the back-out in the product)* | ✅ passes |
 | `os-carrier-round-the-shoal` | ✅ passes |
-| `os-carrier-docks` | the berth rows green; 🔴 the ramp row (CE-5112) |
-| `os-carrier-loads` · `os-carrier-sails` | 🔴 the boarding rows (CE-5112); ordered to embark, a marine ends up in the water |
-| `os-ships-cross` | 🔴 the overlap row (CE-5088, backend's S-5) |
+| `os-carrier-docks` · `os-carrier-loads` · `os-carrier-sails` | ✅ re-pointed onto the Cinderella (OS-R5a) |
+| `os-ships-cross` | ✅ passes (CE-5088) |
 
 Rails: `NavalMotionTests.CE5087_*` (2), `VehicleOpeningsTests.CE5087_*`, each red-proved by a mutation.
+
+### OS-R5a as built: a ship berths STERN-FIRST *(CE-5132, ship lane, `2026-12-25`; [HANDOFF](../../blueprints/batches/HANDOFF_Zones_To_Ship_Astern_Berthing.md))*
+
+**INVENTORY** *(graph on `2d71e1b830`: `search_graph` name `.*(Moor|Berth|BackOut|Ramp).*`; grep `Moored|BackOut|BerthPose|LegM`)*: one mover (`NavalMotionModel.Berth` / `BackOut` / `Move`), one state (`Moored`, read by nobody but the mover and `MayOpenRamps`), one route check (`NavalRouteCheck`). Nothing else knows which end meets the quay.
+
+```mermaid
+classDiagram
+  class NavalMotionModel { <<existing>> Berth, +Swing, BackOut, Move }
+  class Moored { <<existing>> Yaw - the hull's heading, +Astern }
+  class SternRamp { <<new, static>> Has(type) - a ramp facing aft and none facing forward }
+  class NavalRouteCheck { <<existing>> TryFindShallow +astern +length }
+  class VehicleOpeningsCatalog { <<existing>> Of(type) }
+  NavalMotionModel --> SternRamp
+  NavalRouteCheck --> SternRamp : its two callers ask
+  SternRamp --> VehicleOpeningsCatalog
+  NavalMotionModel --> Moored
+```
+*No second berthing step: the leg into the berth and the way out are the same two methods with a sign.*
+
+```mermaid
+sequenceDiagram
+  participant R as the route
+  participant M as Berth
+  participant W as Moored
+  R->>M: at the approach point, 1.5 m/s
+  M->>M: stop, swing on the spot until the stern faces the quay
+  M->>M: astern down the axis, steered by the stern
+  M->>W: within 0.5 m and 2 degrees, moored (Astern)
+  Note over W: the stern ramp may open
+  W->>M: released, the ramp shut
+  M->>R: AHEAD to the approach point, the route goes on
+```
+
+```mermaid
+graph TD
+  NMS["NavalMotionSystem - each tick, the hull's owner"] --> B["Berth / BackOut"]
+  VOS["VehicleOpeningsSystem - each tick"] --> MO["Moored.MayOpenRamps"]
+  B --> MO
+  SP["ScenarioProblems · NavalPlanner"] --> RC["NavalRouteCheck"]
+```
+*Caption: no new system; every box already runs.*
+
+| decision | why | rejected |
+|---|---|---|
+| **which end meets the quay is DERIVED from the type**: a ramp facing aft and none facing forward ⇒ stern-to | the ramp is the reason to berth; an author cannot get it wrong and no old route changes (no deep ship has a ramp today) | a flag on the Moor waypoint: new wire and tool data that repeats what the type says |
+| **she swings ON THE SPOT at the approach point**, 0.75°/s (180° in 4 min) | a ship that size turns in harbour with bow thrusters and split screws. A turn under way at 1.5 m/s is a 150 m wide half circle that ends beside the axis | turning under way |
+| the swing needs water for the whole hull: bow and stern are tested at each step, and the route check judges the circle | realism: she never swings her bow over the quay | — |
+| leaving, she goes AHEAD to the approach point | the same step as backing out, with the sign | — |
+
+**Boarding her** (the Cinderella's ramp, garage and seats: [Vehicles_With_Decks §5m](DESIGN_Vehicles_With_Decks.md), zones):
+
+| as built | why (measured) |
+|---|---|
+| a man boards a hull deeper than 4 m **over its ramp**, then takes a seat (`DeckNodes.OverTheRamp`, the deck walk of CE-3738); its foot over water ⇒ refused, he holds | the small craft's boarding point, abeam of the middle, lay in the sea 95 m off the quay: a marine swam for it |
+| the ramp's own length counts into the reach of whoever asks it down | the lip is 9 m off the hull; four marines at its foot asked in vain |
+| the 45° ground rule is not asked on a craft's ramp or deck | the lip lies 3 cm over the quay: the rule read the quay's face ahead, and every marine stopped 0.4 m before the edge |
+| a releasing ship waits for the ramp by its PROGRESS | a shut ramp stays in the state `Closing`; asked for `Closed`, she never left |
+
+**Scenarios, all on `harbour-yard`** (500 × 1100 m, a 15 m basin, `scripts/gen-naval-yards.py`; generator `scripts/gen-fighting-aboard-scenarios.py`): `os-cinderella-berths-astern` 7 / 7 (swung about by 316 s, moored at 466 s, out again) ·
+`os-carrier-docks` 7 / 7 · `os-carrier-loads` 12 / 12 (four marines seated at 118 s, the jeep in the garage at 174 s) · `os-carrier-sails` 10 / 10. ⛔ The last three were on `sparse-sea-mini` with the carrier, which cannot load from a quay; they start stern-to, 40 m off.
+
+⚠ Open: CE-16032 (a vehicle ordered aboard while men crowd the ramp's foot gives up). A man still goes from the deck to his seat in one step (~7 m).
+
+Rails: `NavalMotionTests.CE5132_*`, `EmbarkNodesTests.CE5132_*`, `FrameReaderTests.CE5112_*` (the harbour cases), `VehicleOpeningsTests.CE5123_ARamp_*`; each red-proved.
 
 ### OS-R4 as built: the shallow-leg warning *(`2026-12-25`, CE-5115)*
 
@@ -210,9 +289,22 @@ graph TD
 
 | judged | not judged |
 |---|---|
-| the straight centre line of each sailed leg, sampled every 10 m, depth < draught + 0.3 m (`NavalClasses.UnderKeelM`) | the hull's beam, the sweep of its turns, a turn after backing out |
+| the straight centre line of each sailed leg, sampled every 10 m, depth < draught + 0.3 m (`NavalClasses.UnderKeelM`) | the beam along a straight leg |
+| ⭐ `CE-5116`: each corner's turn at the hard-turn circle (`NavalMotionModel.HardTurnRadiusM`, shared with the mover), centre line ± half beam: a fillet, or an arc from the corner (a sharp turn, short legs, a hull backed out of a berth; both ways at a right-about) | the turn from the hull's own starting heading onto the first leg |
 | after a Moor, the leg from the APPROACH point | a leg into or out of a `Ground` waypoint (a beaching) |
 
-⚠ **The carrier grounding with a near-shore approach point (17750) is NOT caught:** the straight leg south from there lies in the 16 m dredged approach; what
-grounds is the turn, which leaves the channel.
+⭐ **The carrier grounding with a near-shore approach point (17750) IS caught since `CE-5116`** (the right-about after backing out; rail `CE5116_*`, red-proved). ⛔ SUPERSEDED: "not caught".
+
+### OS-R8 as built: ships among ships *(`2026-12-25`, CE-5088)*
+
+| as built | why |
+|---|---|
+| a hull deeper than 4 m, following a path, asks `OpenWaterSteer.Heading` toward the path point 6 hull lengths ahead; the side is `OpenWaterDetour.SideOfMotion` (moved there from the kinematics system) — no per-ship state | the swimmers' own pattern |
+| pad = beam, corner set out half a length; the bow check stays last | design values |
+| `Mover.Underway` (new): the pad is kept when a hull covers the aim point, and a hull is swept over the time to MEET (closing speed counted) | 📐 without it two ships ordered through each other closed to 13 m: each found itself inside the other's swept box and slowed to 3 m/s head-on |
+| not while berthing, and not for small craft | the quay; a small craft's layer is narrow |
+| `VesselBoxes.Fill` now includes boats and ships (CE-5117): `IsVehicle` is the ground's rule, so no vessel of the Naval domain was ever in the table | swimmers and amphibians now see them too |
+
+Rail `NavalMotionTests.CE5088_*` (red-proved: vessels left out of the table). `os-ships-cross` 1 and 4 threads: state equal (`stepped-hash --verify`).
+⚠ CE-5114 after backend's embark intercept (`os-carrier-loads`): one marine still ends up in the water and is swimming at the end; none boards.
 

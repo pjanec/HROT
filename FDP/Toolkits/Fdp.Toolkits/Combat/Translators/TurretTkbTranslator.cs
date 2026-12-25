@@ -33,7 +33,7 @@ namespace Fdp.Toolkit.Combat.Translators
             if (suite == null || suite.Turrets.Count == 0) return;
             int count = Math.Min(suite.Turrets.Count, TurretParts.MaxTurrets);
             for (int i = 0; i < count; i++)
-                TurretParts.Ensure(repo, entity, i);
+                TurretParts.Ensure(repo, entity, i, TurretSlew.RestAzimuth(suite.Turrets[i]));
         }
     }
 }

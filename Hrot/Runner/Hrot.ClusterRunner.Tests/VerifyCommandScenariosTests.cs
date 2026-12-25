@@ -56,4 +56,24 @@ public sealed class VerifyCommandScenariosTests
         }
         finally { try { Directory.Delete(root, recursive: true); } catch (IOException) { } }
     }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-3876</c> (aero's NOTE_Aero_To_All_Terrain_Reimport_Blocks_The_Harness ②) — a run that produced nothing (the child's item says <c>"void"</c>, or: failed with 0 steps and a run
+    /// problem) is VOID in the parent's report: a JUnit ERROR of type "void", never a scenario FAILURE; a real failure stays a failure. 🔴 Red-proof: <c>IsVoidItem</c> always false ⇒
+    /// the void case is a failure, errors="0".
+    /// </summary>
+    [Fact]
+    public void CE3876_AVoidRun_IsAnErrorNamedVoid_NotAFailure()
+    {
+        var voidItem = System.Text.Json.Nodes.JsonNode.Parse("""{"scenario":"tut-15","status":"failed","steps":0,"simEnd":0,"runProblems":["the scenario's load made no progress for 30 s"],"void":true}""")!.AsObject();
+        var oldChild = System.Text.Json.Nodes.JsonNode.Parse("""{"scenario":"old","status":"failed","steps":0,"simEnd":0,"runProblems":["the preview did not start"]}""")!.AsObject();
+        var failItem = System.Text.Json.Nodes.JsonNode.Parse("""{"scenario":"red","status":"failed","steps":900,"simEnd":900,"verdicts":[{"name":"(R) nobody in the water","ok":false}]}""")!.AsObject();
+        Assert.True(VerifyCommand.IsVoidItem(voidItem));
+        Assert.True(VerifyCommand.IsVoidItem(oldChild));
+        Assert.False(VerifyCommand.IsVoidItem(failItem));
+        var xml = VerifyCommand.JUnit(new (string, int, double, System.Text.Json.Nodes.JsonObject?, string)[] { ("tut-15", 1, 30, voidItem, "a.log"), ("red", 1, 90, failItem, "b.log") }, 120);
+        Assert.Contains("failures=\"1\" errors=\"1\"", xml);
+        Assert.Contains("<error type=\"void\" message=\"VOID", xml);
+        Assert.Contains("<failure message=\"FAIL (R) nobody in the water\"", xml);
+    }
 }
