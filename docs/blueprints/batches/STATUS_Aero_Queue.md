@@ -477,3 +477,15 @@ the strip) on a constructed 2 km runway ⇒ **it taxis and lifts off**. The 3 ex
 ⇒ ⛔ **end, offset and heading are all ruled out** ⇒ 🔒 **the difference is ui's AUTHORED runway** (Terrain toolbar, pads = `TerrainFeature` Kind 17).
 ⭐ **Next**: compare the authored strip's own fields against a constructed one — `TakeOffRunAvailable`, `PadRun`, `SpotsPerPad`, the A/B order the clicks set.
 ⚠ Also noted: `Depart`'s `Refuse` never runs, so **nothing is logged** — a small defect of its own.
+
+## `2026-12-25` — ⚠ CE-14033 blocked by infrastructure; CE-14034 filed
+
+⭐ **CE-14033 narrowed** (previous entry): ui's geometry is NOT the cause — a rail at their exact snapped offset departs fine, so it is the AUTHORED runway.
+⛔ **The next measurement is blocked**: `tut-15-the-sortie` would be the real case, and it cannot be run here. First VOID (the `airfield` re-import vs the
+harness's 30 s no-progress kill); then, with the terrain warmed out of band, the run **went silent and never produced a report** (log ends mid-line, 31 minutes
+of nothing). ⚠ Not diagnosed — recorded as observed.
+🐞 **CE-14034 filed** (cross-lane note to all lanes): a terrain re-import silently voids every scenario on that terrain, and **an importer-revision bump triggers
+it for everyone**, not just a fresh VM. It has already cost three lanes. Asks: an importing load should not count as "no progress", and **a void run should say it
+is void**.
+⭐ **Aero's own next step that is NOT blocked**: compare the authored runway's fields (`TakeOffRunAvailable`, `PadRun`, `SpotsPerPad`, A/B order) against a
+constructed one — reachable from a rail without the harness.
