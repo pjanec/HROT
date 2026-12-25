@@ -62,7 +62,17 @@ habit of saying which of their commits the tree holds is what makes that stateme
 | 34.2 | ✅ | **resolve the cast from the models' TKB types** | ⭐⭐ **642 = `Drone station` · 2002 = `InfantrySoldier` · 407 = `Recon drone`** — all three named by `GET /tkb/types/{tkbType}` |
 | 34.3 | ⛔ | **place them** | ⛔⛔ **all three: *"no row matched in the picker"*** searching `Drone` / `InfantrySoldier` / `Recon` |
 
-### ⛔ The open question — **measured, NOT yet explained**
+### ✅ ANSWERED `2026-12-25` — **it was my harness, and the bug is in how I read `rect2D`**
+
+⭐⭐ **The picker is fine.** 📐 With the camera genuinely on the cast the menu opens: `['Add Entity', 'Measurement Tool']` → `['Friendly...',
+'Hostile...', 'Neutral...', 'Map Graphics...']`. ⇒ ⛔ **"the picker does not offer devices" was never true** — I did not file it, and this is why.
+
+⛔⛔ **The real defect: `rect2D` is `[minX, minY, maxX, maxY]`, and my "covers" test read it as `[x, y, w, h]`**
+*(`DebugApiService.View.cs:40` — `new JsonArray(lo.X, lo.Y, hi.X, hi.Y)`)*. ⇒ the pose loop judged a correct view wrong, gave up silently, and the
+walk then reported *"no row matched in the picker"* — ⚠ **which reads exactly like a catalogue problem.** ⭐ Written up in
+`DESIGN_Simulated_User_Input.md`, with the cheap check that needs no arithmetic: **an empty map menu is the real "the click landed nowhere" signal.**
+
+### ⛔ HISTORY — the open question, before it was answered
 
 📐 **What is known:** the three names are exact (from the TKB itself), the camera covered the spot, and the walk's own guard reported no row whose
 name equals the one asked for. ⛔ **What is NOT known:** whether the picker listed *other* rows (a different label, e.g. a category suffix) or

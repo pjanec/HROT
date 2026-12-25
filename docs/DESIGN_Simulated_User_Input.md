@@ -667,3 +667,20 @@ the model's HMMWV is **tkb 102** — the walk would have built a different vehic
 another lane caught them. ⭐ **Run `scripts/find.sh <topic>` as well** — it runs graph AND grep and prints what each missed — and for anything that
 reads like a RULE, look for the owning `DESIGN_*.md` before writing "there is nothing to author".
 
+## ⛔⛔⛔ `rect2D` IS `[minX, minY, maxX, maxY]` — **NOT `[x, y, w, h]`** *(measured `2026-12-25`; it had been read wrong all along)*
+
+📌 **Source of truth:** `Hrot.Editor/DebugApi/DebugApiService.View.cs:40` —
+`camera["rect2D"] = new JsonArray(lo.X, lo.Y, hi.X, hi.Y)` where `lo = Rect2DMin`, `hi = Rect2DMax`. ⭐ **Two corners.**
+
+| ⚠ what the wrong reading did | |
+|---|---|
+| ⛔ **a "covers" test built as `r[0] <= x <= r[0]+r[2]`** silently answers for a DIFFERENT rectangle | 📐 measured: `rect2D [-1334, -860.9, 944.2, 381.7]` contains `(-300, -295)` — ⛔ the w/h reading makes it `x -1334 … -390`, which does not. **The right-click opened the menu anyway**, which is what exposed the error |
+| ⛔ **it made every pose loop give up silently** after its tries and carry on with a view it had judged wrong | ⇒ the walk then reports *"no row matched in the picker"* — ⚠ **which looks exactly like a catalogue problem and is not** |
+| ⚠ **it mis-attributed real failures** | 📌 T34's three unplaceable entities were read as *"the picker may not offer devices"*; ⭐ the picker was never the problem |
+
+| ⭐ the rule | |
+|---|---|
+| ⭐⭐⭐ **`covers(x,y)` is `r[0] <= x <= r[2] and r[1] <= y <= r[3]`** | ⛔ never `+ r[2]` / `+ r[3]` |
+| ⭐⭐ **print it as `x r[0] … r[2] · y r[1] … r[3]`** | ⛔ a printed range built the other way is wrong by the width |
+| ⭐⭐ **an EMPTY map menu after a right-click is the real "the click landed nowhere" signal** | ⭐ it is direct and needs no arithmetic — ⇒ **assert the menu has items**, and only then blame the picker |
+
