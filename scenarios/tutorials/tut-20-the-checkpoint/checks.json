@@ -1,0 +1,52 @@
+{
+  "$doc": "T20 The checkpoint (CE-13188, PLAN_Tutorials R10) - the walk's answer key, part 1: the routine car. Mirrors cp-routine-car (docs/designs/vehicle-tactics/DESIGN_Checkpoint_And_Ramming.md CP-1/2/4). R-3130.",
+  "runFor": 150,
+  "golden": false,
+  "expect": [
+    {
+      "name": "F1 the car reads routine",
+      "on": "field",
+      "who": "Checkpoint",
+      "path": "CheckpointWatch.Routines",
+      "op": ">=",
+      "value": 1
+    },
+    {
+      "name": "F2 the driver is told out, hands up",
+      "on": "task",
+      "who": "Driver",
+      "is": "ComplyAtCheckpoint"
+    },
+    {
+      "name": "F3 the car is searched and released",
+      "on": "field",
+      "who": "Checkpoint",
+      "path": "CheckpointWatch.Released",
+      "op": ">=",
+      "value": 1
+    },
+    {
+      "name": "F4 the driver boards again after the release",
+      "on": "embark",
+      "who": "Driver",
+      "is": true,
+      "after": "F3 the car is searched and released"
+    },
+    {
+      "name": "R1 nobody fires at a routine car",
+      "never": {
+        "on": "shot"
+      }
+    },
+    {
+      "name": "R2 it is never judged a threat",
+      "never": {
+        "on": "field",
+        "who": "Checkpoint",
+        "path": "CheckpointWatch.Threats",
+        "op": ">=",
+        "value": 1
+      }
+    }
+  ]
+}
