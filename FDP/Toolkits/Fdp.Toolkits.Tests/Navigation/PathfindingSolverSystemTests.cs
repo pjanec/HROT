@@ -713,6 +713,26 @@ namespace Fdp.Toolkit.Navigation.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3864</c> — A FORD ROAD'S LEGS ARE WET FROM THE POLYGON'S EDGE: the imported land-mini's ford road is kept over its river (ground 61.3 at the edge, 60.4 in the
+        /// middle, level 60), sampled every 5 m — the leg that enters the polygon (z 61.6 → 61.3) is over level + 1, unmarked the walker refused the step onto the dry road
+        /// (sp-outer-ford: the man FailedBlocked at x 2784). A leg that runs ON the ground into the polygon is marked; one over it on a deck stays unmarked (CE3848_*).
+        /// 🔴 Red-proof: the on-the-ground exception removed ⇒ the entering leg is unmarked.
+        /// </summary>
+        [Fact]
+        public void CE3864_AFordRoadsEnteringLeg_IsMarkedWater_ThoughItRunsHigh()
+        {
+            const int n = 41; var o = new Vector2(-20f);
+            var z = new float[n * n];
+            for (int r = 0; r < n; r++)
+                for (int c = 0; c < n; c++) z[r * n + c] = 60.4f + 1.2f * MathF.Min(1f, MathF.Abs(o.X + c) / 20f);
+            var surfaces = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"river","level":60,"label":"river 0"},"geometry":{"type":"Polygon","coordinates":[[[-15,-20],[15,-20],[15,20],[-15,20],[-15,-20]]]}}]}""", "river").Surfaces;
+            var ford = new Fdp.Toolkit.Terrain.TerrainWorld { Name = "ford-road", BoundsMin = o, BoundsMax = -o, Height = new Fdp.Toolkit.Terrain.TerrainHeightGrid(o, 1f, n, n, z), Surfaces = surfaces };
+            var path = new[] { -20f, -15.4f, -10.4f, -5.4f }.Select(x => new Vector3(x, 0f, 60.4f + 1.2f * MathF.Abs(x) / 20f)).ToArray();
+            var marks = PathfindingSolverSystem.WaterLegs(ford, path);
+            Assert.True(marks != null && marks[1] == (byte)SurfaceType.Water, "the entering leg (-15.4 → -10.4) is wet");
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3812</c> (§9d) — A MOVE WHOLLY ABOARD STAYS ABOARD: a man standing in the landing craft's well over the sea, against its gunwale (off the eroded deck
         /// mesh), moved 0.75 m in the well is planned ON THE FRAME — never a world path through the bank into the sea (📌 nv-board-from-deep-water: a man walked off
         /// 60 s after boarding). Both ways (from and to the gunwale). A goal past the open bow is still not the frame's. 🔴 Red-proof: the floor rule dropped ⇒ a

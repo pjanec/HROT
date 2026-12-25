@@ -1,0 +1,92 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "sparse-land-mini",
+    "description": "What: CE-3863 (zones' D3 acceptance; DESIGN_Vehicles_In_Water, DESIGN_Sparse_Terrain_Build section 16 'Fords') - on sparse-land-mini's OUTER ground the river at y 6000 (x 2784-2814) is crossed by a road FORD; the bridge is 2 km south at (2500, 4000). A HMMWV, a rifleman ordered to FORD and a rifleman without that order are sent straight across. Judge: (F) the HMMWV and the ordered man cross AT the ford and reach the far side; (R) the unordered man never enters the river. The blown bridge is the rail SparseTerrainFixtureTests.CE5096_ABlownOuterBridge (a scenario cannot drop a bridge); the 0.6 m depth split is CrossingLinksTests.CE3863 (the imported road through this ford is dry)."
+  },
+  "entities": {
+    "5bb30000-0000-4000-8000-000000000201": {
+      "SimTransform": {
+        "Position": [
+          2700,
+          6000,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 102
+      },
+      "EntityInfo": {
+        "Name": "HMMWV",
+        "ForceId": "Friend"
+      }
+    },
+    "5bb30000-0000-4000-8000-000000000203": {
+      "SimTransform": {
+        "Position": [
+          2760,
+          6008,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Ford Man",
+        "ForceId": "Friend"
+      }
+    },
+    "5bb30000-0000-4000-8000-000000000204": {
+      "SimTransform": {
+        "Position": [
+          2760,
+          5996,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Dry Man",
+        "ForceId": "Friend"
+      }
+    }
+  }
+}

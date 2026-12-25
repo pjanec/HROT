@@ -238,6 +238,29 @@ public sealed class CrossingLinksTests
     }
 
     /// <summary>
+    /// ⭐⭐ <c>CE-3863</c> / <c>CE-3865</c> — zones' D3 ACCEPTANCE ON THE OUTER MESH, a 0.6 m road ford: a 0.76 m HMMWV and a 0.7 m pickup take it without an order; a car (0.3 m) and
+    /// a vehicle fording 0.5 m do not, ordered or not; a man wades it when ordered. 🔴 Red-proof: the link's area a band too shallow ⇒ the car is let through.
+    /// </summary>
+    [Fact]
+    public void CE3863_APoint6mOuterFord_TheHmmwvThePickupAndTheOrderedManTakeIt_TheCarDoesNot()
+    {
+        var w = World(30, 600, Road, Array.Empty<OverlayBridge>(), level: 0.6f);
+        var nav = Bake(w);
+        var from = new Vector3(-150f, 0f, 0f); var to = new Vector3(150f, 0f, 0f);
+        uint Vehicle(float depth) => (uint)NavLayerMask.Vehicle | NavLayerSelection.BandBits(WaterCrossing.BandOf(depth, false));
+        uint man = (uint)NavLayerMask.Infantry | NavLayerSelection.LadderModifier;
+        Assert.True(nav.PathExists(from, to, Vehicle(0.76f)), "the HMMWV");
+        Assert.True(nav.PathExists(from, to, Vehicle(0.7f)), "the pickup");
+        Assert.True(nav.PathExists(from, to, man | NavLayerSelection.WaterModifier), "the ordered man");
+        foreach (float depth in new[] { 0.3f, 0.5f })
+        {
+            Assert.False(nav.PathExists(from, to, Vehicle(depth)), $"{depth} m");
+            Assert.False(nav.PathExists(from, to, Vehicle(depth) | NavLayerSelection.WaterModifier), $"{depth} m ordered");
+        }
+        Assert.False(nav.PathExists(from, to, man), "a man without the order");
+    }
+
+    /// <summary>
     /// ⭐⭐ <c>CE-3861</c> — A MAN AT AN OUTER FORD LINK IS ANSWERED AS AT THE FINE MESH'S WATER (Swimmers R3): the 0.6 m ford and the 1.6 m one are closed to an unordered man and open to a
     /// move that MAY SWIM; the SAME river on a DENSE terrain's fine mesh (BandWater) answers the same at both depths. A vehicle with no water band stays refused, ordered or not.
     /// 🔴 Red-proofs: the man's branch of the Ford gate left closed (<c>_fordBand != 0 &amp;&amp; …</c>) ⇒ he has no way; the gate not asking <c>_water</c> ⇒ he wades unordered.
