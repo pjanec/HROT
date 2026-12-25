@@ -188,12 +188,8 @@ namespace Hrot.AI.Behaviors.Brains
             if (!world.HasSingletonManaged<TerrainWorld>() || world.GetSingletonManaged<TerrainWorld>() is not { } terrain) return along;
             var water = TerrainWater.Of(terrain);
             if (!water.Any) return along;
-            bool Wet(float d)
-            {
-                var p = World(world, vehicle, hinge + outward * d);
-                float level = water.LevelAt(terrain, Flat(p));
-                return !float.IsNaN(level) && terrain.GroundHeightAt(p.X, p.Y) < level;
-            }
+            // the polygon, not the bed's height: water drawn on ground with no carved bed is water too (📐 the beach-yard terrain)
+            bool Wet(float d) => water.Contains(Flat(World(world, vehicle, hinge + outward * d)));
             float dry = float.NaN;
             for (float d = along - DryM; d <= along + Fdp.Toolkit.Behavior.Systems.VehicleOpeningsSystem.RampWaitM - DryM; d += 1f)
             {

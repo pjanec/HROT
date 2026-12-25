@@ -31,8 +31,8 @@
     "behavior": "MoveToLocation",
     "params": {
      "target": [
-      300,
-      340,
+      200,
+      83,
       0
      ],
      "speed": 6,
@@ -96,8 +96,8 @@
    "on": "far",
    "who": "Blue Car ferry",
    "point": [
-    300,
-    668
+    200,
+    411
    ],
    "m": 250,
    "atEnd": true
@@ -135,8 +135,8 @@
     "on": "far",
     "who": "Blue Car ferry",
     "point": [
-     300,
-     668
+     200,
+     411
     ],
     "m": 5
    },

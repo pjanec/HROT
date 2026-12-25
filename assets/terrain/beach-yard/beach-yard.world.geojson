@@ -1,0 +1,54 @@
+{
+ "type": "FeatureCollection",
+ "hrot": {
+  "schemaVersion": 1,
+  "bounds": [
+   0,
+   0,
+   400,
+   560
+  ],
+  "groundZ": 0,
+  "heightGrid": "beach-yard.heights",
+  "description": "The smallest beach for a boat and a car (scripts/gen-beach-yard.py): sand north of y 450, a sea to the south that deepens gently to 5 m."
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "surface",
+    "surface": "water",
+    "label": "sea",
+    "water": "sea",
+    "level": 0
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       0,
+       0
+      ],
+      [
+       400,
+       0
+      ],
+      [
+       400,
+       450
+      ],
+      [
+       0,
+       450
+      ],
+      [
+       0,
+       0
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}
