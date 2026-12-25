@@ -772,7 +772,11 @@ def composite(order, extent, cell):
     xs = X0 + np.arange(int(round((X1 - X0) / cell)) + 1) * cell; ys = Y0 + np.arange(int(round((Y1 - Y0) / cell)) + 1) * cell
     gx, gy = np.meshgrid(xs, ys)
     z = np.zeros(gx.shape, dtype=np.float64)
-    for q in order:   # coarsest first: each finer part paints over the inside of its collar
+    # ⭐ b17 (2026-12-26, sparse-land-mini on HROT's export): drawn-over order by KIND (band, outer, insets), then coarsest cell - by cell alone a
+    #   band at the OUTER's cell (HROT's default since CE-5094) could paint after the outer, its sunk posts overwriting it (every tree 9.4 m, under the hill)
+    rank = {"band": 0, "outer": 1, "inset": 2}
+    order = sorted(order, key=lambda q: (rank.get(q.get("kind"), 2), -q["cell"]))
+    for q in order:   # each finer part paints over the inside of its collar
         inside = np.ones(gx.shape, bool) if q["keep"] is None else (
             (gx >= q["keep"][0]) & (gx <= q["keep"][2]) & (gy >= q["keep"][1]) & (gy <= q["keep"][3]))
         z = np.where(inside, bilinear(q["z"], q["x0"], q["y0"], q["cell"], gx, gy), z)
