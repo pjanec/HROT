@@ -7,6 +7,7 @@ stale-below: nothing.
 known-rot: none.
 known-conflict: DESIGN_FPV_Drone.md §2 draws FpvAttackNodes as its own behaviour — SUPERSEDED by B5 (the FPV attack is AirAttack's Dive profile); its Muscle half stands.
 related-designs:
+  - ../air-show/DESIGN_Air_Show.md — OWNS the air show: aerobatic figures on a route waypoint, a display team in slots, coloured smoke (proposed, `2026-12-24`)
   - ../naval/DESIGN_Open_Sea_Navigation.md — open-sea ships follow the SAME route entity (RoutePlan) and smoother (AirRoute.Compile); adds RouteWaypointKind.Moor beside Ground
   - ../airborne/DESIGN_Airborne_Insertion.md — §10 a parachute canopy flies this route (AB-1) and the C-130 gets the Drop hold for planes (AB-7)
   - DESIGN_Airfields_And_Runways.md — OWNS runways, take-off / landing for PLANES, the simple uncontrolled field, parking and runway claims, return to base (lifts B9 once built)
@@ -1516,3 +1517,43 @@ remembered — the circle, then the TANK picked (D-5), then the dive · ③ the 
 | **6b** | behaviors | ★ the showcase demo **`ua-air-attack`**, five vignettes side by side: ① the A-10 level-bombs a point (slice 5) · ② the A-10 gun-runs a vehicle column · ③ the attack helicopter rocket-runs a position · ④ it fires its minigun on the move (RunningFire) · ⑤ the doors-off UH-60 orbits a target while its door gunners fire the M134s — a door gunner shot ⇒ his gun falls silent | the demo's live rail; `ua-air-strike` stays the small first proof of the bomb |
 
 Slices 2 and 4 can run side by side on backend; slice 3 needs 1–2; slice 5 needs 4.
+
+## ⭐ CE-14020 — **`MoveToLocation` is DESIGNED to be offered to aircraft, so it must WORK for one** *(aero, `2026-12-24`; INVENTORY + lean, not yet built)*
+
+### 1. The defect
+
+🔒 An aircraft given **`MoveToLocation`** *by name* — a scenario `do` row, or `POST /entities/{id}/order` with `kind: behavior` — **drives a GROUND move and flies into
+the sea.** ⚠ Via an ORDER it is correct (`R-273` / `AQ90 A1`: orders publish KINDS and **the receiver picks** its own behaviour ⇒ an aircraft picks `AirPlatformMove`).
+
+### 2. INVENTORY — the queries, and what they KILLED
+
+| query | what it found |
+|---|---|
+| `scripts/find.sh MoveToLocation --glob '*.cs'` | **88 files, 238 lines** (graph 45 / grep 88) |
+| `grep ClassesOf --include=*.cs` (production) | ⭐ **the seam is `Hrot.Core/Tkb/BehaviorFit.cs`** — `Fits` / `FitsAnyClass` / `ClassesOf` — with **ONE production adopter**, `ScenarioMissionService.cs:150` (the editor's offer list) |
+| `DebugApiService.Orders.cs:123-127` | the `kind: behavior` branch checks the name **EXISTS** (`TryGetId`) and **never that it FITS** |
+| the scenario corpus | **124 `MoveToLocation` rows across 60 files** — the blast radius of any refusal |
+| `grep '\[Behavior(' … AirPlatform` | ⛔⛔ **only `MoveToLocation` and `DroneLaunchSwarm` declare `AirPlatform`** — and `FollowRoute`, its sibling, does **not** |
+
+### 3. ⛔⛔ TWO fixes KILLED before building, each by one measurement
+
+| ⛔ candidate | what killed it |
+|---|---|
+| **(a) adopt `BehaviorFit` at the order path and refuse a misfit** | 🔴 **`MoveToLocation` DECLARES `AirPlatform`** (`CgfNodes.cs:713`) ⇒ `Fits` returns **true** for an aircraft and the check **never fires.** The whole plan was inert |
+| **(b) drop `"AirPlatform"` from its `Classes`** | 🔴 **the claim is DELIBERATE and golden-backed** — `docs/DESIGN_Orders_Params_Entity_Classes.md:2761`: *"`AirPlatform` because the category also meant military aircraft (`MoveToLocation`, `Idle` were offered to a helicopter before); **the golden showed them vanish without it**"*, and **:2778** records the 7 aircraft types **keeping `MoveToLocation`** ⇒ dropping it **reverts a measured decision** |
+
+⇒ 🔒 **The design does not want `MoveToLocation` hidden from aircraft. It wants it to WORK on one.**
+
+### 4. ⭐ The lean — **(c) resolve by class at the attach, the way an ORDER already does**
+
+⭐ `R-273` / `AQ90 A1` already say **the receiver picks its own behaviour**; ⛔ the by-name path is the ONE place that bypasses it. ⇒ when `MoveToLocation` is attached
+to an entity whose class chain is `AirPlatform`, **resolve it to `AirPlatformMove`** (this design's own behaviour, `R-2015`) instead of running the ground tree.
+
+| ⭐ why (c) and not a refusal | |
+|---|---|
+| ⭐⭐ **it keeps every one of the 124 scenario rows working**, aircraft ones included — ⛔ a refusal breaks whichever of them name an aircraft | |
+| ⭐⭐ **it is the SHARED rule, not a second one** — the same "the receiver picks" that orders already obey (CLAUDE.md: one implementation per concept) | |
+| ⚠ **what would change the lean** | if resolution-at-attach turns out to belong to the registry rather than this behaviour, it moves there — the RULE is unchanged |
+
+⛔ **Not built.** ⚠ **Blast radius is 124 rows across 60 scenarios**, so it needs the naval + air scenario suites as its gate, and `TheOfferedBehavioursFitTheEntityTests`'s
+golden re-read (⛔ never regenerated blind).

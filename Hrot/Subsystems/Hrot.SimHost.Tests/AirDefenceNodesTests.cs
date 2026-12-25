@@ -262,6 +262,32 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-5109</c> — a surveillance radar (the TRM truck: a radar and no weapon) radiates in search; the radar SAM and a fighter manage their own emissions and
+        /// get no record; a radar switched off stays off. ✅ Red-proof: the system not run (or its rule returning 0) ⇒ the truck is silent.
+        /// </summary>
+        [Fact]
+        public void CE5109_ASurveillanceRadarRadiates_AManagedOneIsLeftAlone()
+        {
+            var sam = RadarSam(new Vector3(0, 0, 0));
+            var truck = Place(TkbEntityTypes.Radar_TrmTruck, new Vector3(100, 0, 0));
+            var jet = Place(TkbEntityTypes.Jet_F16, new Vector3(200, 0, 0));
+            if (!_w.IsComponentTypeRegistered<TkbIdentity>()) _w.RegisterComponent<TkbIdentity>();
+            var system = new Fdp.Toolkit.Perception.Radar.SurveillanceRadarSystem();
+            system.Execute(_w, Dt);
+
+            Assert.True(Fdp.Toolkit.Perception.Radar.RadarEmissions.IsOn(_w, truck));
+            var on = _w.GetComponentRO<Fdp.Toolkit.Perception.Radar.RadarEmission>(truck);
+            Assert.Equal((Fdp.Toolkit.Perception.Radar.RadarMode.Search, 40000f), (on.Mode, on.RangeM));
+            Assert.False(_w.HasComponent<Fdp.Toolkit.Perception.Radar.RadarEmission>(sam), "the SAM decides when to radiate");
+            Assert.False(_w.HasComponent<Fdp.Toolkit.Perception.Radar.RadarEmission>(jet), "so does the fighter");
+
+            Fdp.Toolkit.Perception.Radar.RadarEmissions.Set(_w, truck, Fdp.Toolkit.Perception.Radar.RadarMode.Off, Entity.Null,
+                Fdp.Toolkit.Perception.Radar.RadarEmitterClass.Unknown, 40000f, 1d);
+            system.Execute(_w, Dt);
+            Assert.False(Fdp.Toolkit.Perception.Radar.RadarEmissions.IsOn(_w, truck), "switched off stays off");
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-4617</c> (RV-1) — THE fire-control rule on real catalogue mounts: a helicopter held by the RADAR only is seen by the radar
         /// SAM's launcher (a radar-guided round) and NOT by the M2 on a technical, nor by a Stinger gunner's launcher (IR) — the eyes' rule
         /// (<see cref="Fdp.Toolkit.Perception.SightNow"/>) is unchanged for all of them; once the eyes hold it too, every mount sees it.

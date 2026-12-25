@@ -1,0 +1,587 @@
+{
+  "$doc": "docs/designs/air-show/DESIGN_Air_Show.md section 4; CE-19005. Realism rows strict (R-3130).",
+  "runFor": 900,
+  "golden": false,
+  "expect": [
+    {
+      "name": "F 1 the loop: aircraft 1 over the top, upside down",
+      "on": "field",
+      "who": "Pan 1 jet",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 1420,
+      "also": [
+        {
+          "path": "SimTransform.Rotation.2",
+          "op": ">",
+          "value": -0.12
+        },
+        {
+          "path": "SimTransform.Rotation.2",
+          "op": "<",
+          "value": 0.12
+        },
+        {
+          "path": "SimTransform.Rotation.3",
+          "op": ">",
+          "value": -0.12
+        },
+        {
+          "path": "SimTransform.Rotation.3",
+          "op": "<",
+          "value": 0.12
+        }
+      ],
+      "before": 110
+    },
+    {
+      "name": "F 1 the loop: aircraft 2 over the top, upside down",
+      "on": "field",
+      "who": "Pan 2 jet",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 1420,
+      "also": [
+        {
+          "path": "SimTransform.Rotation.2",
+          "op": ">",
+          "value": -0.12
+        },
+        {
+          "path": "SimTransform.Rotation.2",
+          "op": "<",
+          "value": 0.12
+        },
+        {
+          "path": "SimTransform.Rotation.3",
+          "op": ">",
+          "value": -0.12
+        },
+        {
+          "path": "SimTransform.Rotation.3",
+          "op": "<",
+          "value": 0.12
+        }
+      ],
+      "before": 110
+    },
+    {
+      "name": "F 1 the loop: aircraft 3 over the top, upside down",
+      "on": "field",
+      "who": "Pan 3 jet",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 1420,
+      "also": [
+        {
+          "path": "SimTransform.Rotation.2",
+          "op": ">",
+          "value": -0.12
+        },
+        {
+          "path": "SimTransform.Rotation.2",
+          "op": "<",
+          "value": 0.12
+        },
+        {
+          "path": "SimTransform.Rotation.3",
+          "op": ">",
+          "value": -0.12
+        },
+        {
+          "path": "SimTransform.Rotation.3",
+          "op": "<",
+          "value": 0.12
+        }
+      ],
+      "before": 110
+    },
+    {
+      "name": "F 1 the loop: aircraft 4 over the top, upside down",
+      "on": "field",
+      "who": "Pan 4 jet",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 1420,
+      "also": [
+        {
+          "path": "SimTransform.Rotation.2",
+          "op": ">",
+          "value": -0.12
+        },
+        {
+          "path": "SimTransform.Rotation.2",
+          "op": "<",
+          "value": 0.12
+        },
+        {
+          "path": "SimTransform.Rotation.3",
+          "op": ">",
+          "value": -0.12
+        },
+        {
+          "path": "SimTransform.Rotation.3",
+          "op": "<",
+          "value": 0.12
+        }
+      ],
+      "before": 110
+    },
+    {
+      "name": "F 1 the loop: aircraft 5 over the top, upside down",
+      "on": "field",
+      "who": "Pan 5 jet",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 1420,
+      "also": [
+        {
+          "path": "SimTransform.Rotation.2",
+          "op": ">",
+          "value": -0.12
+        },
+        {
+          "path": "SimTransform.Rotation.2",
+          "op": "<",
+          "value": 0.12
+        },
+        {
+          "path": "SimTransform.Rotation.3",
+          "op": ">",
+          "value": -0.12
+        },
+        {
+          "path": "SimTransform.Rotation.3",
+          "op": "<",
+          "value": 0.12
+        }
+      ],
+      "before": 110
+    },
+    {
+      "name": "F 2 the crossing: the two pass each other in front of the crowd, on edge",
+      "on": "close",
+      "who": "Pan 1 jet",
+      "from": "Pan 2 jet",
+      "m": 700,
+      "after": "F 2a east on edge",
+      "before": 330
+    },
+    {
+      "name": "F 2a east on edge",
+      "on": "field",
+      "who": "Pan 1 jet",
+      "path": "DisplaySmoke.Rgba",
+      "op": "==",
+      "value": 9586431,
+      "also": [
+        {
+          "path": "DisplaySmoke.On",
+          "op": "==",
+          "value": 1
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 3100
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 3700
+        },
+        {
+          "path": "SimVelocity.Linear.0",
+          "op": ">",
+          "value": 100
+        }
+      ],
+      "after": 110,
+      "before": 330
+    },
+    {
+      "name": "F 2b west on edge",
+      "on": "field",
+      "who": "Pan 2 jet",
+      "path": "DisplaySmoke.Rgba",
+      "op": "==",
+      "value": 3491769087,
+      "also": [
+        {
+          "path": "DisplaySmoke.On",
+          "op": "==",
+          "value": 1
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 3100
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 3700
+        },
+        {
+          "path": "SimVelocity.Linear.0",
+          "op": "<",
+          "value": -100
+        }
+      ],
+      "after": 110,
+      "before": 330
+    },
+    {
+      "name": "F 3 the heart: aircraft 1 round its lobe in red",
+      "on": "field",
+      "who": "Pan 1 jet",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 1300,
+      "also": [
+        {
+          "path": "DisplaySmoke.On",
+          "op": "==",
+          "value": 1
+        },
+        {
+          "path": "DisplaySmoke.Rgba",
+          "op": "==",
+          "value": 3491769087
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 3500
+        }
+      ],
+      "after": "F 2a east on edge",
+      "before": 500
+    },
+    {
+      "name": "F 3 the heart: aircraft 2 round its lobe in red",
+      "on": "field",
+      "who": "Pan 2 jet",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 1300,
+      "also": [
+        {
+          "path": "DisplaySmoke.On",
+          "op": "==",
+          "value": 1
+        },
+        {
+          "path": "DisplaySmoke.Rgba",
+          "op": "==",
+          "value": 3491769087
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 3300
+        }
+      ],
+      "after": "F 2a east on edge",
+      "before": 500
+    },
+    {
+      "name": "F 3 straight down into the notch, over the heart's tip",
+      "on": "field",
+      "who": "Pan 1 jet",
+      "path": "SimVelocity.Linear.2",
+      "op": "<",
+      "value": -60,
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 3360
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 3550
+        },
+        {
+          "path": "DisplaySmoke.On",
+          "op": "==",
+          "value": 1
+        }
+      ],
+      "after": "F 3 the heart: aircraft 1 round its lobe in red",
+      "before": 500
+    },
+    {
+      "name": "F 4 the barrel roll in a diamond, smoke on",
+      "on": "field",
+      "who": "Pan 5 jet",
+      "path": "DisplaySmoke.On",
+      "op": "==",
+      "value": 1,
+      "also": [
+        {
+          "path": "SimTransform.Position.2",
+          "op": ">",
+          "value": 560
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2700
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 4900
+        }
+      ],
+      "after": "F 3 the heart: aircraft 1 round its lobe in red",
+      "before": 680
+    },
+    {
+      "name": "F 5 the burst: aircraft 1 leaves 0 degrees round, high",
+      "on": "field",
+      "who": "Pan 1 jet",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 1400,
+      "also": [
+        {
+          "path": "DisplaySmoke.On",
+          "op": "==",
+          "value": 1
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 3520
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 1200
+        }
+      ],
+      "after": "F 4 the barrel roll in a diamond, smoke on",
+      "before": 890
+    },
+    {
+      "name": "F 5 the burst: aircraft 2 leaves 216 degrees round, high",
+      "on": "field",
+      "who": "Pan 2 jet",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 1400,
+      "also": [
+        {
+          "path": "DisplaySmoke.On",
+          "op": "==",
+          "value": 1
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 3280
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 980
+        }
+      ],
+      "after": "F 4 the barrel roll in a diamond, smoke on",
+      "before": 890
+    },
+    {
+      "name": "F 5 the burst: aircraft 3 leaves 144 degrees round, high",
+      "on": "field",
+      "who": "Pan 3 jet",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 1400,
+      "also": [
+        {
+          "path": "DisplaySmoke.On",
+          "op": "==",
+          "value": 1
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 3280
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 1220
+        }
+      ],
+      "after": "F 4 the barrel roll in a diamond, smoke on",
+      "before": 890
+    },
+    {
+      "name": "F 5 the burst: aircraft 4 leaves 288 degrees round, high",
+      "on": "field",
+      "who": "Pan 4 jet",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 1400,
+      "also": [
+        {
+          "path": "DisplaySmoke.On",
+          "op": "==",
+          "value": 1
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 3520
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 980
+        }
+      ],
+      "after": "F 4 the barrel roll in a diamond, smoke on",
+      "before": 890
+    },
+    {
+      "name": "F 5 the burst: aircraft 5 leaves 72 degrees round, high",
+      "on": "field",
+      "who": "Pan 5 jet",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 1400,
+      "also": [
+        {
+          "path": "DisplaySmoke.On",
+          "op": "==",
+          "value": 1
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 3520
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 1220
+        }
+      ],
+      "after": "F 4 the barrel roll in a diamond, smoke on",
+      "before": 890
+    },
+    {
+      "name": "R no two aircraft closer than 9 m",
+      "never": {
+        "on": "close",
+        "who": "*jet",
+        "from": "*jet",
+        "m": 9
+      }
+    },
+    {
+      "name": "R Pan 1 jet is never lost",
+      "never": {
+        "on": "field",
+        "who": "Pan 1 jet",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "R Pan 1 jet is never lower than 100 m over the field",
+      "never": {
+        "on": "field",
+        "who": "Pan 1 jet",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": 200
+      }
+    },
+    {
+      "name": "R Pan 2 jet is never lost",
+      "never": {
+        "on": "field",
+        "who": "Pan 2 jet",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "R Pan 2 jet is never lower than 100 m over the field",
+      "never": {
+        "on": "field",
+        "who": "Pan 2 jet",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": 200
+      }
+    },
+    {
+      "name": "R Pan 3 jet is never lost",
+      "never": {
+        "on": "field",
+        "who": "Pan 3 jet",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "R Pan 3 jet is never lower than 100 m over the field",
+      "never": {
+        "on": "field",
+        "who": "Pan 3 jet",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": 200
+      }
+    },
+    {
+      "name": "R Pan 4 jet is never lost",
+      "never": {
+        "on": "field",
+        "who": "Pan 4 jet",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "R Pan 4 jet is never lower than 100 m over the field",
+      "never": {
+        "on": "field",
+        "who": "Pan 4 jet",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": 200
+      }
+    },
+    {
+      "name": "R Pan 5 jet is never lost",
+      "never": {
+        "on": "field",
+        "who": "Pan 5 jet",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "R Pan 5 jet is never lower than 100 m over the field",
+      "never": {
+        "on": "field",
+        "who": "Pan 5 jet",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": 200
+      }
+    }
+  ]
+}

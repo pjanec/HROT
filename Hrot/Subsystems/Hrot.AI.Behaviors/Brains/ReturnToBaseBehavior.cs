@@ -98,17 +98,38 @@ namespace Hrot.AI.Behaviors.Brains
             }
         }
 
+        /// <summary>⭐ <c>CE-14032</c> — is the spot sensor still aimed at the runway we are going to? (A deck moves; a field never does.)</summary>
+        private static bool PointsAt(EntityRepository world, Entity child, in Vector3 runwayA)
+            => world.HasComponent<EqsSensor>(child)
+               && Vector3.DistanceSquared(world.GetComponentRO<EqsSensor>(child).ContextPoint1, runwayA) <= RepointM * RepointM;
+
+        /// <summary>⭐ <c>CE-14032</c> — how far the runway may drift before the spot sensor is re-aimed. Her own length is ~310 m; a tenth of it is well
+        /// inside the 500 m search and far above any jitter.</summary>
+        private const float RepointM = 30f;
+
         /// <summary>A free spot at the runway, then the landing move to it. No answer in time ⇒ it lands with no spot chosen: the motion node parks it on the first free one.</summary>
         private static NodeStatus Choose(ref ReturnToBaseState ws, Entity self, EntityRepository world, double now)
         {
             var spot = Vector3.Zero;
             var child = EqsChildSensor.Find(world, self, SpotSite, ws.Diverts);
-            if (child.IsNull)
-                EqsChildSensor.Ensure(world, self, SpotSite, new EqsSensor
-                {
-                    BlueprintId = FindParkingSpots.BlueprintId, Epoch = 1, SearchRadius = 500f, PublishPolicy = (byte)EqsPublishPolicy.AlwaysPush, ContextSlot0 = self,
-                    ContextPoint1 = ws.RunwayA, ContextPointMask = EqsSensor.Point1Bit,
-                }, ws.Diverts);
+            var config = new EqsSensor
+            {
+                BlueprintId = FindParkingSpots.BlueprintId, Epoch = 1, SearchRadius = 500f, PublishPolicy = (byte)EqsPublishPolicy.AlwaysPush, ContextSlot0 = self,
+                ContextPoint1 = ws.RunwayA, ContextPointMask = EqsSensor.Point1Bit,
+            };
+            if (child.IsNull) EqsChildSensor.Ensure(world, self, SpotSite, in config, ws.Diverts);
+            // ⭐⭐⭐ CE-14032 (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §64/§65) — RE-POINT IT WHEN THE RUNWAY HAS MOVED.
+            //   🔒 A DECK sails. The sensor used to be pointed ONCE, at ws.RunwayA as it stood when the child was created, and never again — so a
+            //   carrier that got under way left it searching where she WAS, it found no free spot, claimed nothing, and hovered for ever
+            //   (ui's tut-19 walk; measured: the aircraft DOES follow her, yet holds no claim after 400 s).
+            //   ⭐ Measured by CE14032_AParkingAskAnchoredWhereSheWas_VersusWhereSheIs: at her ORIGINAL threshold after a 350 m sail her declared
+            //   spots are OUT OF REACH (0), and re-pointed at her current one she offers them.
+            //   ⭐ This is the SIBLING's pattern, not a second mechanism — EqsTacticsNodes re-points the same way (CLAUDE.md: one implementation).
+            else if (!PointsAt(world, child, ws.RunwayA))
+            {
+                EqsChildSensor.Refresh(world, child, in config);
+                ws.Since = (SimInstant)now;            // its old answer named a place she has left: wait for the new one
+            }
             bool answered = !child.IsNull && world.HasComponent<EqsCognitiveBuffer>(child) && world.GetComponentRO<EqsCognitiveBuffer>(child).IsReady;
             if (!answered && now - (double)ws.Since < AskSeconds) return NodeStatus.Running;
             if (answered)

@@ -10,6 +10,7 @@ known-rot: (2026-10-19, CE-3271) §2e / §5 "NetworkSpawningSystem resolves" —
 known-rot: (2026-10-31, CE-259ax) §2e's "eleven direct SpawnEntityCommand publishers" was measured 2026-10-07; CE-259ax routed them through CreateEntityRequestSystem (docs/DESIGN_Scenario_Entity_Keys.md §00c)
 known-conflict: none
 related-designs:
+  - designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.13 — OWNS placing a lift car and a train (two Map Graphics rows), a train car's born route, its couplings; and the rule that a car's cabin template is not a Building
   - docs/DESIGN_Unique_Dis_Entity_Types.md — owns R-1067: no two entity types share a DIS (Extra numbering), the ONE DisCodes file for every DIS value code branches on, and a TKB type's DIS comes from its template on load
   - designs/devices/DESIGN_Simulated_Devices.md — §3.10b (SD-S5e Equip): the picker gains a Devices filter, opened by the Unit form's Equip…; device types keep HiddenFromPalette for the map palette
   - designs/person-looks/DESIGN_Person_Outfits.md — six new person types 1105–1110 need thumbnails (CE-4648)
@@ -1088,6 +1089,40 @@ T-72` with an icon. *Map Graphics… → Area* ⇒ the area tool is armed, no si
 | ⛔ left out | the ORBAT's **New group…** (a rooted request, no gallery) has no switch: it keeps placing the composite empty. One more host that wants men is one `men:` argument away |
 | ✅ live walk `2026-12-13` (editor under Xvfb, `test-move`) | *Add Entity ▸ Friendly… ▸ Units ▸ Infantry Squad*: switch ON ⇒ the ORBAT (`GET /panels/editor_shared_orbat`, chevron opened) shows *Infantry Squad 1* with **9 men** — Leader, A / B Team Leader, Automatic Rifleman, Grenadier, Rifleman each; the switch OFF (a second squad) ⇒ *Infantry Squad 2*, no chevron, +1 entity; the switch stayed OFF for the next open (session memory); `POST /scenario/save` + `POST /scenario/load/edit` ⇒ 49 entities again, the same 9 men, **no duplicate names**. Side-by-side with the mockup: the Men text and the switch row (checkbox, label, blue info mark, own row above *Place on map*) match; the picker's own button order is unchanged (R-4393) |
 | rails | `AddEntityActionTests.CE4953_W1_*` (the mark reaches the armed point tool ON, not OFF, not for a type that cannot have men; offered for a squad, not for a person / tank / child-blueprint platoon; the Men fact follows the switch) · `WithItsMenSwitchFrameRail` (the real gallery under Xvfb: the switch row measured — own row, left edge, one frame high, the info mark on the same row — squad only; ON/OFF → *Place on map* → the armed JSON) |
+
+### 2k.2a The men choice grows a third option — *as one unit* *(ui, `2026-12-24`; CE-6628, found walking tutorial T18 CE-13182, R-4436; build-state: BUILT)*
+
+📐 **The gap:** an author could not place a platoon as ONE aggregate (stochastic) unit. *with its men* OFF placed an empty unit with no
+`AggregateUnit`, and the Unit tab's Resolution section (DESIGN_Stochastic_Unit_UI UI-1) is shown only for a unit that already carries one; the
+live write cannot add it (`EcsPatchContext.GetUnmanagedComponent` is `GetComponentRW` — it throws on a missing component). **The creation patch
+can** (`ListPatchContext` starts from a default), so the place to decide it is the placement.
+
+**INVENTORY** (grep `WithItsMenSwitch`, `MembersBirth`, `AggregateUnit`, `StochasticUnitFill`, `Aggregate.Resolution`; graph unavailable — grep
+only, coverage not checked): the switch has ONE owner (`AddEntityAction.WithItsMen`) and ONE consumer (`Place` → `PlacementToolRegistry.Arm`);
+a stochastic unit needs only `AggregateUnit { Resolution = Stochastic }` at birth — `StochasticUnitFillSystem` fills `UnitSlotTable` /
+`UnitHoldings` / the echelon from the TKB composite on the sim side (`StochasticUnitFill.cs:259-290`).
+
+```mermaid
+classDiagram
+  class WithItsMenSwitch { +Mode : MenMode ⭐ +On (Mode == WithMen) +AsOneUnit ⭐ +FactFor(comp, tkb) ⭐ +AsOneText ⭐ +DrawFooter : three radio buttons ⭐ }
+  class MenMode { <<enum>> WithMen · AsOneUnit · Empty }
+  class AddEntityAction { Place → Arm(…, withMembers, asOneUnit ⭐) }
+  class PlacementToolRegistry { +Arm(spawn, type, side, withMembers, asOneUnit ⭐) +AsOneUnitJson(side) ⭐ }
+  class StochasticUnitFillSystem { existing — fills the slots from the composite }
+  WithItsMenSwitch --> MenMode
+  AddEntityAction --> WithItsMenSwitch
+  AddEntityAction ..> PlacementToolRegistry
+  PlacementToolRegistry ..> StochasticUnitFillSystem : "Aggregate.Resolution = 3 at birth ⇒ filled on the sim"
+```
+
+| ⭐ | as built |
+|---|---|
+| the choice | three radio buttons on the switch's own row: **with its men** (default; the mark, as §2k.2) · **as one unit** · **empty** (§2k.2's OFF); remembered per session; each says what it places on hover, ⓘ shows all three. Mockup updated: `docs/UX/with-its-men-visual.svg` |
+| as one unit | `PlacementToolRegistry.AsOneUnitJson(side)` = `{Affiliation, "Aggregate.Resolution": 3}` — the attribute the Unit tab's Resolution row writes, applied by the creation patch; never the men mark |
+| the Men fact | *27 - as one stochastic unit; it splits into its sub-units near the enemy* (a squad: *… into its men …*) |
+| the Echelon row | `UnitFacts.EchelonText` reads the TKB composite while the stored echelon is still 0 (the fill runs in the sim, not in Edit) — a platoon said *Squad* |
+| live `2026-12-24` | *Add Entity ▸ Infantry Platoon ▸ as one unit* ⇒ `AggregateUnit.Resolution = Stochastic`; the Unit tab shows the Resolution section; in Preview the fill gave 27 slots and the platoon split into `Blue Platoon/1..3` and then their men with a Red squad 550 m off (T18) |
+| rails | `AddEntityActionTests.CE13182_AsOneUnit_*` · `CE13182_AnUnfilledUnitsEchelon_*` (both red-proved) · `WithItsMenSwitchFrameRail` (the real gallery: *empty* places it alone, *as one unit* carries the resolution) |
 
 ### 2k.3 A unit of UNITS — *with its men* recurses (platoon → squads → men) *(ui, `2026-12-15`; CE-4980, walk 6 S-2, R-4397; build-state: BUILT)*
 

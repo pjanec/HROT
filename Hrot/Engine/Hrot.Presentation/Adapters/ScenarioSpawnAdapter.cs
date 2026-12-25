@@ -240,6 +240,7 @@ namespace Hrot.UI.Common.Adapters
                     if (withMembers) cmd.WithMembers = true;   // ⭐ CE-4953 — the creation tail spawns the composition's men
                     Hrot.UI.Common.AddEntity.MacroBirth.BornWith(cmd.TkbType, macroPath, cmd.InitialComponents);   // ⭐ CE-4210 MA-7 — the instance is born with its MacroInstance
                     Hrot.UI.Common.AddEntity.GameplayBirth.BornWith(cmd.TkbType, cmd.InitialComponents, cmd.InitialTransform?.Position);          // ⭐ Player Join S2-a — a Deploy Role is born with its DeployRole
+                    Hrot.UI.Common.AddEntity.TrackBirth.BornWith(_tkbDb, cmd.TkbType, cmd.InitialTransform?.Rotation ?? Hrot.ScenarioEditor.Gizmos.EntityPlacementGizmo.FacingNorth, cmd.InitialComponents);   // ⭐ CE-6623 — a train car is born with its route
                     if (terrainPlacement is not null)                                                              // ⭐ Terrain authoring U-2 — a block / house is born with its TerrainBlock / TerrainFeature: the seed its ghost showed, the heading the drag and R gave
                         Hrot.UI.Common.AddEntity.TerrainBirth.BornWith(cmd.TkbType, terrainSpec, cmd.InitialTransform?.Rotation ?? Hrot.ScenarioEditor.Gizmos.EntityPlacementGizmo.FacingNorth, cmd.InitialComponents, terrainPlacement.Seed, terrainPlacement.RotationDeg);
                     // ⭐ CE-5030 (BE-4, Base Edits D-5) — a building edit names the BAKED building under the click; a click on no building places nothing

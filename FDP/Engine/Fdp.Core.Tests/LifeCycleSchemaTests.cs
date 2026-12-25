@@ -1,4 +1,6 @@
 using System;
+using System.Numerics;
+using Fdp.Toolkit.Behavior.Devices;
 using System.Collections.Generic;
 using System.IO;
 using Xunit;
@@ -28,25 +30,11 @@ namespace Fdp.Tests
         {
             [Key(0)] public int Value { get; set; }
         }
-
-        [MessagePackObject]
-        [ComponentId(204)]
-        public record CompB
-        {
-            [Key(0)] public string? Name { get; set; }
-        }
-
-        [ComponentId(205)]
-        struct UnmanagedA
-        {
-            public int X;
-        }
-
-        [ComponentId(206)]
-        struct UnmanagedB
-        {
-            public float Y;
-        }
+        // ⭐ CE-16024 — the PRODUCTION managed record DeviceParams (one init-only string) replaces the
+        //   DeviceParams fixture; it is only constructed and read here. ⚠ CompA above STAYS a fixture: line
+        //   ~137 does `GetComponentRW<CompA>(e2).Value = 888` — an IN-PLACE mutation an init-only
+        //   production record cannot express (the ManagedComponentPlaybackTests.PlayerInfo exception).
+        // ⭐ CE-16024 — the PRODUCTION SimTransform / SimVelocity, not fixtures.
 
         private class FrameData
         {
@@ -59,8 +47,8 @@ namespace Fdp.Tests
             public bool HasMB;
             
             // storing values
-            public UnmanagedA ValUA;
-            public UnmanagedB ValUB;
+            public SimTransform ValUA;
+            public SimVelocity ValUB;
             public int ValMA_Value;
             public string? ValMB_Name;
         }
@@ -69,10 +57,10 @@ namespace Fdp.Tests
         public void EntityLifecycle_CreationDeletionRecreation_VerifiesSchemaAndState()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<UnmanagedA>();
-            repo.RegisterComponent<UnmanagedB>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             repo.RegisterComponent<CompA>();
-            repo.RegisterComponent<CompB>();
+            repo.RegisterComponent<DeviceParams>();
 
             var expectedStates = new Dictionary<int, FrameData>();
             
@@ -90,7 +78,7 @@ namespace Fdp.Tests
                 // Frame 1: Create Entity with UA and MA
                 repo.Tick();
                 currentHandle = repo.CreateEntity();
-                repo.AddComponent(currentHandle, new UnmanagedA { X = 10 });
+                repo.AddComponent(currentHandle, new SimTransform { Position = new WorldPoint(10, 0f, 0f) });
                 repo.AddManagedComponent(currentHandle, new CompA { Value = 100 });
                 
                 CaptureExpectedState(1);
@@ -98,7 +86,7 @@ namespace Fdp.Tests
 
                 // Frame 2: Add UB, Remove MA
                 repo.Tick();
-                repo.AddComponent(currentHandle, new UnmanagedB { Y = 2.5f });
+                repo.AddComponent(currentHandle, new SimVelocity { Linear = new Vector3(0f, 2.5f, 0f) });
                 repo.RemoveManagedComponent<CompA>(currentHandle);
                 
                 CaptureExpectedState(2);
@@ -124,16 +112,16 @@ namespace Fdp.Tests
                 Assert.Equal(currentHandle.Index, e2.Index); 
                 currentHandle = e2;
 
-                repo.AddComponent(e2, new UnmanagedA { X = 99 });
+                repo.AddComponent(e2, new SimTransform { Position = new WorldPoint(99, 0f, 0f) });
                 repo.AddManagedComponent(e2, new CompA { Value = 999 });
-                repo.AddManagedComponent(e2, new CompB { Name = "Reborn" });
+                repo.AddManagedComponent(e2, new DeviceParams { Json = "Reborn" });
 
                 CaptureExpectedState(5);
                 recorder.CaptureKeyframe(repo, DateTime.UtcNow.Ticks, blocking: true);
 
                 // Frame 6: Modify State
                 repo.Tick();
-                repo.SetUnmanagedComponent(e2, new UnmanagedA { X = 88 });
+                repo.SetUnmanagedComponent(e2, new SimTransform { Position = new WorldPoint(88, 0f, 0f) });
                 repo.GetComponentRW<CompA>(e2).Value = 888;
                 
                 CaptureExpectedState(6);
@@ -162,25 +150,25 @@ namespace Fdp.Tests
                 else
                 {
                     data.IsAlive = true;
-                    data.HasUA = repo.HasUnmanagedComponent<UnmanagedA>(currentHandle);
-                    data.HasUB = repo.HasUnmanagedComponent<UnmanagedB>(currentHandle);
+                    data.HasUA = repo.HasUnmanagedComponent<SimTransform>(currentHandle);
+                    data.HasUB = repo.HasUnmanagedComponent<SimVelocity>(currentHandle);
                     data.HasMA = repo.HasManagedComponent<CompA>(currentHandle);
-                    data.HasMB = repo.HasManagedComponent<CompB>(currentHandle);
+                    data.HasMB = repo.HasManagedComponent<DeviceParams>(currentHandle);
 
-                    if (data.HasUA) data.ValUA = repo.GetComponentRO<UnmanagedA>(currentHandle);
-                    if (data.HasUB) data.ValUB = repo.GetComponentRO<UnmanagedB>(currentHandle);
+                    if (data.HasUA) data.ValUA = repo.GetComponentRO<SimTransform>(currentHandle);
+                    if (data.HasUB) data.ValUB = repo.GetComponentRO<SimVelocity>(currentHandle);
                     if (data.HasMA) data.ValMA_Value = repo.GetComponentRO<CompA>(currentHandle).Value;
-                    if (data.HasMB) data.ValMB_Name = repo.GetComponentRO<CompB>(currentHandle).Name;
+                    if (data.HasMB) data.ValMB_Name = repo.GetComponentRO<DeviceParams>(currentHandle).Json;
                 }
                 expectedStates[frame] = data;
             }
 
             // Playback and Verify
             using var playbackRepo = new EntityRepository();
-            playbackRepo.RegisterComponent<UnmanagedA>();
-            playbackRepo.RegisterComponent<UnmanagedB>();
+            playbackRepo.RegisterComponent<SimTransform>();
+            playbackRepo.RegisterComponent<SimVelocity>();
             playbackRepo.RegisterComponent<CompA>();
-            playbackRepo.RegisterComponent<CompB>();
+            playbackRepo.RegisterComponent<DeviceParams>();
 
             using var controller = new PlaybackController(_testFilePath);
 
@@ -223,16 +211,16 @@ namespace Fdp.Tests
                 Assert.True(r.IsAlive(expected.EntityHandle), $"Frame {frame}: Entity {expected.EntityHandle} should be ALIVE but is DEAD.");
                 
                 // Verify Schema (Component Presence)
-                Assert.Equal(expected.HasUA, r.HasUnmanagedComponent<UnmanagedA>(expected.EntityHandle));
-                Assert.Equal(expected.HasUB, r.HasUnmanagedComponent<UnmanagedB>(expected.EntityHandle));
+                Assert.Equal(expected.HasUA, r.HasUnmanagedComponent<SimTransform>(expected.EntityHandle));
+                Assert.Equal(expected.HasUB, r.HasUnmanagedComponent<SimVelocity>(expected.EntityHandle));
                 Assert.Equal(expected.HasMA, r.HasManagedComponent<CompA>(expected.EntityHandle));
-                Assert.Equal(expected.HasMB, r.HasManagedComponent<CompB>(expected.EntityHandle));
+                Assert.Equal(expected.HasMB, r.HasManagedComponent<DeviceParams>(expected.EntityHandle));
 
                 // Verify State (Values)
-                if (expected.HasUA) Assert.Equal(expected.ValUA.X, r.GetComponentRO<UnmanagedA>(expected.EntityHandle).X);
-                if (expected.HasUB) Assert.Equal(expected.ValUB.Y, r.GetComponentRO<UnmanagedB>(expected.EntityHandle).Y);
+                if (expected.HasUA) Assert.Equal(expected.ValUA.Position.X, r.GetComponentRO<SimTransform>(expected.EntityHandle).Position.X);
+                if (expected.HasUB) Assert.Equal(expected.ValUB.Linear.Y, r.GetComponentRO<SimVelocity>(expected.EntityHandle).Linear.Y);
                 if (expected.HasMA) Assert.Equal(expected.ValMA_Value, r.GetComponentRO<CompA>(expected.EntityHandle).Value);
-                if (expected.HasMB) Assert.Equal(expected.ValMB_Name, r.GetComponentRO<CompB>(expected.EntityHandle).Name);
+                if (expected.HasMB) Assert.Equal(expected.ValMB_Name, r.GetComponentRO<DeviceParams>(expected.EntityHandle).Json);
             }
         }
     }

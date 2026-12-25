@@ -1,0 +1,36 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "sparse-sea-mini",
+  "description": "What: On sparse-sea-mini the carrier (CVN-65, draught 11 m) lies south of the island at (10000, 8500) and at 2 s is ordered to (10000, 16000), north of a 3 m shoal. The straight line crosses the island (10000, 10000) and the shoal (10000, 14000); it must take the open-water route round both (OS-R1..R3). Judge: (F1) it reaches the far point within 150 m before 1150 s; (R1) its keel is never over water shallower than its draught (never within 283 m of the shoal's centre or 631 m of the island's); (R2) its move never fails; (R3) it never lies still 10 s on the way. Fail: aground, through the island, or stopped."
+ },
+ "entities": {
+  "c5084001-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     10000,
+     8500,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 139
+   },
+   "EntityInfo": {
+    "Name": "Carrier",
+    "ForceId": "Friend"
+   }
+  }
+ }
+}

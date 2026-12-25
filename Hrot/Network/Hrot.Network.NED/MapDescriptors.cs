@@ -124,7 +124,7 @@ namespace Hrot.NED.Descriptors
         public string ExtensionJson;
 
         // ⭐ Air Ops B1 (DESIGN_Air_Operations §5; R-169: APPENDED, reported) — a ground unit ignores these, a flyer reads them.
-        // Waypoint kind (Fdp.Toolkit.Navigation.RouteWaypointKind: 0 Pass, 1 Ground).
+        // Waypoint kind (Fdp.Toolkit.Navigation.RouteWaypointKind: 0 Pass, 1 Ground, 2 Moor).
         public byte Kind;
         // > 0 ⇒ a flyer holds this height above the terrain (m); 0 ⇒ Position's altitude.
         public float HeightAgl;
@@ -134,6 +134,18 @@ namespace Hrot.NED.Descriptors
         public float HoldSeconds;
         // The unit a Pickup hold waits for (network id); 0 = none.
         public int HoldUnit;
+
+        // CE-19000 (air show; R-169: APPENDED) - a plane reads these, everyone else ignores them.
+        // The aerobatic figure flown from here (Fdp.Toolkit.Navigation.RouteFigure: 0 None, 1 AileronRoll, 2 BarrelRoll, 3 Loop, 4 Immelmann, 5 SplitS, 6 HalfCuban, 7 KnifeEdge, 8 Inverted, 9 Burst, 10 HalfHeart).
+        public byte Figure;
+        // Its size (m); 0 = by the entry speed.
+        public float FigureSizeM;
+        // Its angle (deg).
+        public float FigureAngleDeg;
+        // The coloured smoke here (Fdp.Toolkit.Navigation.RouteSmoke: 0 Keep, 1 Off, 2 On).
+        public byte Smoke;
+        // Its colour 0xRRGGBBAA; 0 = the aircraft's own.
+        public uint SmokeRgba;
     }
 
     // Defines a navigation route composed of multiple waypoints.

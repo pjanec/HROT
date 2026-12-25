@@ -126,6 +126,28 @@ public sealed class TheEditorComposesTheReviewBundleTests : IDisposable
         finally { editor.Shutdown(); }
     }
 
+    /// <summary>
+    /// ⭐ CE-6590 — the REAL editor in mode 3 (run as <c>HROT_THREADED_KERNEL=3 dotnet test … --filter CE6590</c>): the New Scenario service opens through the UI's logic, so the door it asks
+    /// through ("Recover unsaved changes?") is the one the DRAWN run choice binds — the Start screen's overlay draws that choice's question. 🔴 Red-proof (compiles): the service back on
+    /// <c>_editorApp</c> ⇒ its door is the sim session's ⇒ red. ⛔ Before: the question waited on the sim's run choice, nothing drew it, every later click was swallowed.
+    /// </summary>
+    [SkippableFact(Timeout = 60_000)]
+    public void CE6590_InMode3_TheNewScenarioService_AsksThroughTheDoorTheDrawnRunChoiceBinds()
+    {
+        Skip.IfNot(Fdp.ModuleHost.ThreadedKernelGate.ComposedWorlds, "run with HROT_THREADED_KERNEL=3 (read once per process)");
+        var editor = new EditorSubsystem();
+        try
+        {
+            editor.Initialize(new SubsystemConfig { Headless = true });
+            editor.RegisterWindows(new Fdp.Presentation.WindowManager.WindowManager(new IconAtlas(IntPtr.Zero, 512, 512)));
+            var drawn = editor.RunChoiceForTest;                                            // the UI transport's choice — what the toolbar and the Start screen draw
+            Assert.NotNull(drawn?.Door);
+            Assert.NotNull(editor.NewScenarioLogic);
+            Assert.Same(drawn!.Door, editor.NewScenarioLogic!.Door);                        // the New service asks through THAT door
+        }
+        finally { editor.Shutdown(); }
+    }
+
     [Fact]
     public void V2_AHit_GoesThroughTheOneSeek_WithTheFramesMoment_AndSelectsTheUnit()
     {

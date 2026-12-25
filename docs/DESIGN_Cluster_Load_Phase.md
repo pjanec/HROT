@@ -2285,3 +2285,10 @@ pump's *loading* condition widens to *a landing wait is in flight*, with the sam
 (which already beats on `IsActive` + progress) needs no change. ② 📐 the editor has NO pump (offline translator) and its master ticks on the frame its node
 blocks: it ejected the node 80–90 ms after each bake ended ⇒ `ClusterMaster.ForgiveOwnStall` — a gap > 1 s between the master's own ticks moves every
 node's last beat forward by the gap (a master that did not tick could not hear); a node silent across normal ticks is still ejected by the 5 s rule.
+
+### 12.x ⭐ `CE-5109 (terrain)` (terrain, `2026-12-25`) — a loader must not FLOOD the thread pool, or the progress it reports never arrives
+
+📐 A first-use `airfield` import inside a load (aero's NOTE_Aero_To_All_Terrain_Reimport_Blocks_The_Harness) voided every run: the load's own detail moved every
+≤ 3 s, yet thread-POOL work waited up to **63 s** — the navmesh bake's unbounded `Parallel.For` filled the pool for the whole prefill, so whatever carries a load's
+progress through the pool fell silent past the 30 s stall check. ⭐ **The rule:** a CPU-bound parallel loop inside a load is capped at `ProcessorCount` workers
+(`RecastNavmeshBaker`: pool silence 63 s → 7.6 s, the import 409 → 347 s). Probe: `ImportSilenceAsALoadProbeTests` (two watchers — a dedicated thread and the pool).

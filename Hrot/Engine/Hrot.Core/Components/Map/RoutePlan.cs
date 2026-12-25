@@ -47,6 +47,23 @@ public struct RouteWaypoint
 
     /// <summary>The unit whose members a <see cref="Fdp.Toolkit.Navigation.RouteHold.Pickup"/> waits for; None = none. S9': a reference a person authors is an <c>EntityLink</c> (the file holds the unit's GUID; the loader fills <c>.Ref</c>).</summary>
     public Fdp.Toolkit.Replication.EntityLink HoldUnit;
+
+    // ⭐⭐ CE-19000 (docs/designs/air-show/DESIGN_Air_Show.md) — a plane reads these, everyone else ignores them.
+
+    /// <summary>The aerobatic figure flown from here on.</summary>
+    public Fdp.Toolkit.Navigation.RouteFigure Figure;
+
+    /// <summary>Its size (m; what of it: <see cref="Fdp.Toolkit.Navigation.RouteFigure"/>); 0 = by the speed it is entered at.</summary>
+    public float FigureSizeM;
+
+    /// <summary>Its angle (deg): the side of a knife edge, the direction a burst leaves in.</summary>
+    public float FigureAngleDeg;
+
+    /// <summary>What the coloured smoke does here.</summary>
+    public Fdp.Toolkit.Navigation.RouteSmoke Smoke;
+
+    /// <summary>The smoke's colour (0xRRGGBBAA); 0 = the aircraft's own.</summary>
+    public uint SmokeRgba;
 }
 
 /// <summary>

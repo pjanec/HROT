@@ -61,6 +61,8 @@ for f in sorted(glob.glob(os.path.join(out, "shard-*", "*.json"))):
     except Exception: continue
     for s in d.get("scenarios", []):
         bad = [v["name"] for v in s.get("verdicts", []) if not v.get("ok")]
+        # CE-19004 (acro) - a scenario that never ran (refused checks, a load that hung) has no verdicts: without this the merge counted it as a pass
+        if not d.get("passed", True) and not bad: bad = s.get("runProblems") or [f"did not pass: {s.get('status')}"]
         rows.append({"scenario": os.path.basename(f)[:-5], "ok": not bad, "failing": bad})
 json.dump({"scenarios": rows, "pass": sum(r["ok"] for r in rows), "total": len(rows)}, open(os.path.join(out, "summary.json"), "w"), indent=1)
 print(f"[Verify] {sum(r['ok'] for r in rows)} of {len(rows)} pass (JOBS shards merged); failing: " + ", ".join(r["scenario"] for r in rows if not r["ok"]))

@@ -80,7 +80,7 @@ public sealed class OrdersTab : IDetailsViewInstance
     /// ("not available on this station") on a host without one, instead of missing.</summary>
     public bool WouldTakeAPlan(Entity entity)
         => _world() is { } w && w.IsAlive(entity) && w.HasComponent<NetworkIdentity>(entity)
-           && !Hrot.Presentation.Forms.EntityFacts.IsMapGraphic(w, entity)   // ⭐ CE-6592 ⑨ — a minefield / area / route takes no plan (its DIS type may still match an order's mask)
+           && Hrot.Common.Actions.Actors.IsActor(w, entity)   // ⭐ CE-6592 — THE one actor test: a minefield / area / route / house / lift car takes no plan (its DIS type may still match an order's mask)
            && Hrot.Common.Orders.OrderMenu.OfferedFor(w.GetDisType(entity)).Count > 0;
 
     public IReadOnlyList<OrdersTaskRow> RowsFor(Entity entity)
@@ -161,6 +161,10 @@ public sealed class OrdersTab : IDetailsViewInstance
 
     public void Draw(DetailsContext context, string idScope)
     {
+        ThenRects.Clear();   // ⭐ CE-18027 — rebuilt from the 'then' combos this frame actually draws
+        ButtonRects.Clear();   // ⭐ CE-18035 — and the plan's buttons
+        // ⭐ CE-18034 — measure the open task's own fields too, so a walk can give a Move its destination.
+        Hrot.Presentation.Behavior.BehaviorParamsForm.CaptureLayout = true;
         if (context.Entities.Count != 1 || _world() is not { } w) return;
         var entity = context.Entities[0];
         if (!w.IsAlive(entity) || !w.HasComponent<NetworkIdentity>(entity)) return;
@@ -277,11 +281,18 @@ public sealed class OrdersTab : IDetailsViewInstance
         ImGui.SameLine();
         ImGui.BeginDisabled(!_dirty || refusal != null || svc == null);
         if (ImGui.Button("Apply")) Apply();
+        // ⭐⭐ CE-18035 — the plan is STAGED until Apply: `CommitMissionAsync` publishes the intent and only then does
+        //   `MissionPlanQueue` gain the task. 📌 Measured: a Move authored and a destination picked left `TaskCount: 0`
+        //   and saved NO plan — because nothing had pressed this. ⇒ publish it (and Revert), with whether it is ENABLED
+        //   and any refusal, so a walk can press it or SAY WHY it cannot.
+        ButtonRects.Add(("Apply", !(!_dirty || refusal != null || svc == null), refusal,
+            ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));
         ImGui.EndDisabled();
         if (refusal != null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(refusal);
         ImGui.SameLine();
         ImGui.BeginDisabled(!_dirty);
         if (ImGui.Button("Revert")) _draft = null;
+        ButtonRects.Add(("Revert", _dirty, null, ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));
         ImGui.EndDisabled();
         if (svc != null && queue != null && !_dirty) { ImGui.SameLine(); if (ImGui.Button("Stop the plan")) _ = svc.SendControlCommandAsync(net, eMissionCommandType.CMD_ABORT_ALL, Guid.Empty); }
         if (Conflicted)
@@ -396,6 +407,18 @@ public sealed class OrdersTab : IDetailsViewInstance
 
     // ⭐ P-8 8b (§5.6, mission-plan-detail-visual.svg A) — the picker in the mockup's order: the plain presets, then a phase / a unit's task / a rule,
     //   then Advanced condition… and New rule…. A phase and a rule store the SAME condition (the trigger fired); which one shows is the target's phase.
+    /// <summary>
+    /// ⭐⭐ CE-18027 — each task's <i>then</i> combo as last drawn: the preset it reads and the rectangle a click lands on.
+    /// <para>⭐ Rebuilt every frame by <c>Draw</c>; the Details panel publishes it so an agent can set a hand-over the way a person does.</para>
+    /// </summary>
+    public static readonly List<(string Preset, System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> ThenRects = new();
+
+    /// <summary>
+    /// ⭐⭐ CE-18035 — the plan's own buttons as last drawn: the label, whether it is ENABLED, the refusal shown on hover,
+    /// and the rectangle. ⭐ Apply is what commits a staged plan, so a reader that cannot find it cannot author a plan at all.
+    /// </summary>
+    public static readonly List<(string Label, bool Enabled, string? Refusal, System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> ButtonRects = new();
+
     private enum ThenItem { WhenDone, After, UnderFire, StrengthBelow, PhaseBegins, UnitFinishesTask, RuleFires, Advanced, NewRule }
     private static readonly string[] ThenLabels = { "when done", "after", "when under fire", "when strength below", "when a phase begins", "when a unit finishes a task", "when a rule fires", "an advanced condition", "New rule..." };
 
@@ -453,7 +476,13 @@ public sealed class OrdersTab : IDetailsViewInstance
         bool changed = false;
         ImGui.SetNextItemWidth(190);
         int sel = (int)shown;
-        if (ImGui.Combo("then", ref sel, ThenLabels, ThenLabels.Length) && sel != (int)shown)
+        bool thenChanged = ImGui.Combo("then", ref sel, ThenLabels, ThenLabels.Length);
+        // ⭐⭐ CE-18027 — WHERE the 'then' combo is, and what it currently reads. 📌 A task with no 'then' is where a plan STOPS
+        //   (measured on T8a: the APC finished its route and sat at (652,318) for the whole run, CurrentTask 0/2), so this is the
+        //   control that decides whether a plan runs at all — and nothing published it. ⛔ `/ui/imgui/activate` does not work on a
+        //   combo (CE-18020), so a walker needs the rectangle to click.
+        ThenRects.Add((ThenLabels[sel], ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));
+        if (thenChanged && sel != (int)shown)
         {
             var item = (ThenItem)sel;
             switch (item)

@@ -280,6 +280,7 @@ namespace Hrot.CGF
             // ⭐ CE-4617 (B-5, DESIGN_Radar_SAM RS-7) — a radar radiating 30 s is located: a SPOT to the other sides' top commanders, before the inbox folds it
             // ⭐ CE-13044 (Trench_Fighting R-1) — a jammer that starts on transmits through the emission record, before the direction finding reads it
             simList.Add(new Fdp.Toolkit.Motion.JammerEmissionSystem(gateOnAuthority));
+            simList.Add(new Fdp.Toolkit.Perception.Radar.SurveillanceRadarSystem(gateOnAuthority));   // ⭐ CE-5109 — a radar no behaviour manages radiates
             simList.Add(new Fdp.Toolkit.Motion.ControlLinkEmissionSystem(gateOnAuthority));   // ⭐ CE-13068 (UG-11) — a driven robot's station radiates: the direction finding fixes the cell
             simList.Add(new Fdp.Toolkit.Squad.Command.EmitterLocatingSystem(gateOnAuthority));
             simList.Add(new Fdp.Toolkit.Squad.Command.StaffComposerSystem(gateOnAuthority));

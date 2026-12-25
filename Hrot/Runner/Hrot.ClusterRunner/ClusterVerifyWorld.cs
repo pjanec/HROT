@@ -66,14 +66,20 @@ internal sealed class ClusterVerifyWorld : IVerifyWorld, IShotWorld, IDisposable
     {
         if (Get("/entities") is not JsonArray rows) return;
         var named = new List<(int, string)>();
+        _at.Clear();
         foreach (var r in rows.OfType<JsonObject>())
         {
             var name = r["name"]?.ToString();
             int id = (int)(ConditionBook.Num(r["networkId"]) ?? 0);
             if (id != 0 && !string.IsNullOrEmpty(name)) named.Add((id, name));
+            if (id != 0 && r["position"] is JsonArray { Count: >= 3 } p) _at[id] = new((float)(ConditionBook.Num(p[0]) ?? 0), (float)(ConditionBook.Num(p[1]) ?? 0), (float)(ConditionBook.Num(p[2]) ?? 0));
         }
         _named = named;
     }
+
+    /// <summary>⭐ CE-19004 — every unit where it was in the last <c>/entities</c> answer: one frame for all.</summary>
+    public System.Numerics.Vector3? PositionNow(int networkId) => _at.TryGetValue(networkId, out var at) ? at : null;
+    private readonly Dictionary<int, System.Numerics.Vector3> _at = new();
 
     public IReadOnlyList<(int Id, string Name)> Named() { Refresh(); return _named; }
 

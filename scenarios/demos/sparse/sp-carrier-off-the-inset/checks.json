@@ -1,0 +1,174 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - ship to shore off a sparse inset (docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md section 7, CE-5102). Realism rows strict.",
+ "runFor": 900,
+ "golden": false,
+ "do": [
+  {
+   "name": "Blue Landing craft 1 to the beach",
+   "at": 2,
+   "order": {
+    "who": "Blue Landing craft 1",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      9550,
+      18030,
+      0
+     ],
+     "arrivalRadius": 3
+    }
+   }
+  },
+  {
+   "name": "Blue Landing craft 2 to the beach",
+   "at": 2,
+   "order": {
+    "who": "Blue Landing craft 2",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      10450,
+      18030,
+      0
+     ],
+     "arrivalRadius": 3
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F) craft 1 beaches: the phase is Unloading",
+   "on": "field",
+   "who": "Blue Landing craft 1",
+   "path": "NavigationStatus.Phase",
+   "op": "==",
+   "value": "Unloading",
+   "before": 880
+  },
+  {
+   "name": "(F) craft 1 is at its beach (9550, 18030) within 40 m",
+   "on": "near",
+   "who": "Blue Landing craft 1",
+   "point": [
+    9550,
+    18030
+   ],
+   "within": 40,
+   "before": 890
+  },
+  {
+   "name": "(R) craft 1 never lies still 20 s away from its beach",
+   "never": {
+    "on": "still",
+    "who": "Blue Landing craft 1",
+    "m": 2,
+    "for": 20
+   },
+   "while": {
+    "on": "far",
+    "who": "Blue Landing craft 1",
+    "point": [
+     9550,
+     18030
+    ],
+    "m": 60
+   },
+   "after": 5
+  },
+  {
+   "name": "(R) craft 1's move never fails",
+   "never": {
+    "on": "field",
+    "who": "Blue Landing craft 1",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  },
+  {
+   "name": "(F) craft 2 beaches: the phase is Unloading",
+   "on": "field",
+   "who": "Blue Landing craft 2",
+   "path": "NavigationStatus.Phase",
+   "op": "==",
+   "value": "Unloading",
+   "before": 880
+  },
+  {
+   "name": "(F) craft 2 is at its beach (10450, 18030) within 40 m",
+   "on": "near",
+   "who": "Blue Landing craft 2",
+   "point": [
+    10450,
+    18030
+   ],
+   "within": 40,
+   "before": 890
+  },
+  {
+   "name": "(R) craft 2 never lies still 20 s away from its beach",
+   "never": {
+    "on": "still",
+    "who": "Blue Landing craft 2",
+    "m": 2,
+    "for": 20
+   },
+   "while": {
+    "on": "far",
+    "who": "Blue Landing craft 2",
+    "point": [
+     10450,
+     18030
+    ],
+    "m": 60
+   },
+   "after": 5
+  },
+  {
+   "name": "(R) craft 2's move never fails",
+   "never": {
+    "on": "field",
+    "who": "Blue Landing craft 2",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  },
+  {
+   "name": "(R) the carrier is never inside the inset",
+   "never": {
+    "on": "field",
+    "who": "Carrier",
+    "path": "SimTransform.Position.0",
+    "op": ">",
+    "value": 9250,
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 10750
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": ">",
+      "value": 17600
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": "<",
+      "value": 18600
+     }
+    ]
+   }
+  }
+ ]
+}

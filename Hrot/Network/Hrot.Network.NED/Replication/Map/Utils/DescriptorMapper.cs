@@ -137,23 +137,7 @@ namespace Hrot.Map.Common.Replication.Utils
                         // Silently skip if Points is null/empty.
                         if (d.MapRoute.Points != null)
                         {
-                            var routePlan = new RoutePlan { IsLoop = d.MapRoute.IsLoop }.WithWaypoints(wps =>
-                            {
-                                foreach (var wp in d.MapRoute.Points)
-                                {
-                                    wps.Add(new RouteWaypoint
-                                    {
-                                        Position      = EnuWire.FromWire(wp.Position),   // ⭐ AQ107 B — local ENU, copied
-                                        TargetSpeed   = (float)wp.SpeedMetersPerSec,
-                                        ExtensionJson = string.IsNullOrEmpty(wp.ExtensionJson) ? null : wp.ExtensionJson,
-                                        Kind          = (Fdp.Toolkit.Navigation.RouteWaypointKind)wp.Kind,   // ⭐ Air Ops B1
-                                        HeightAgl     = wp.HeightAgl,
-                                        Hold          = (Fdp.Toolkit.Navigation.RouteHold)wp.Hold,
-                                        HoldSeconds   = wp.HoldSeconds,
-                                        HoldUnit      = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(wp.HoldUnit)),   // S9': wire int -> component link
-                                    });
-                                }
-                            });
+                            var routePlan = Hrot.Map.Common.Replication.MapRouteWire.Apply(new RoutePlan(), d.MapRoute);   // ⭐ CE-19000 — the one decoder (it was a second copy of it)
                             result.Add(routePlan);
                         }
                         break;

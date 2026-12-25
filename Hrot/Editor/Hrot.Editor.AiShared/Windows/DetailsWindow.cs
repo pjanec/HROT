@@ -36,6 +36,19 @@ namespace Hrot.Editor.AiShared.Windows;
 public readonly record struct DetailsTabRect(string ViewId, string Title, bool Selected, bool Enabled,
     float X, float Y, float X2, float Y2);
 
+/// <summary>
+/// ⭐⭐ CE-18026 (docs/DESIGN_Simulated_User_Input.md §7.2a) — one FORM FIELD of the shown view, with its label and the rectangle its
+/// control occupies.
+/// <para>📌 Why: a form's controls are the editor's main way of changing anything (a scenario's fibre-optic share, a unit's attributes),
+/// and until now an agent could read every VALUE and change none of them — nothing published where a field's slider or box is, and
+/// <c>/ui/imgui/activate</c> does not work on a slider or an input (it works on a plain Button; measured CE-18020).</para>
+/// <para>⭐⭐ The rectangles already EXISTED: <c>FormView.ItemRects</c> records them for the FIDELITY RAILS, but only while
+/// <c>CaptureLayout</c> is set, which production never set. ⇒ this turns that flag on for the shown view and publishes what it records —
+/// the seam law again, no new recording and ONE change for EVERY form (Unit · Scenario · Crew &amp; cargo · Weather · Shape).</para>
+/// </summary>
+/// <param name="Label">The field's label as a person reads it, e.g. <c>Fibre-optic drones (%)</c>.</param>
+public readonly record struct DetailsFieldRect(string Label, float X, float Y, float X2, float Y2);
+
 public sealed record DetailsWindowPanelViewModel(
     string PanelId,
     string PanelKind,
@@ -53,7 +66,8 @@ public sealed record DetailsWindowPanelViewModel(
     int EntityCount,
     string Layout = "Tabs",
     IReadOnlyList<string>? GreyedViews = null,
-    IReadOnlyList<DetailsTabRect>? Tabs = null) : IPanelViewModel   // ⭐ B-11 A7 — "viewId: reason" of each tab shown greyed; ⭐ CE-18010 — where each tab IS
+    IReadOnlyList<DetailsTabRect>? Tabs = null,
+    IReadOnlyList<DetailsFieldRect>? Fields = null) : IPanelViewModel   // ⭐ B-11 A7 — "viewId: reason" of each tab shown greyed; ⭐ CE-18010 — where each tab IS; ⭐ CE-18026 — where each FIELD is
 {
     /// <inheritdoc/>
     public JsonNode Dump() => PanelDump.Of(this);
@@ -458,7 +472,8 @@ public sealed class DetailsWindow
             ctx.Selection.Count, ctx.Entities.Count,
             Layout.ToString(),
             GreyedOf(frame.Choice),
-            _tabRects.Count > 0 ? _tabRects.ToArray() : null);   // ⭐ CE-18010 — a snapshot: the live list is rebuilt next frame
+            _tabRects.Count > 0 ? _tabRects.ToArray() : null,   // ⭐ CE-18010 — a snapshot: the live list is rebuilt next frame
+            FieldRectsOf(frame.Choice));                        // ⭐ CE-18026 — where each FORM FIELD's control is
 
         if (PanelSnapshot.CaptureEnabled) PanelSnapshot.Register(vm);
         return vm;
@@ -695,6 +710,67 @@ public sealed class DetailsWindow
     /// still returns when the pick stops applying (unchanged).</para>
     /// </summary>
     /// <summary>⭐ CE-18010 — the tabs as last drawn, rebuilt each frame (⛔ no per-frame allocation: the list is reused).</summary>
+    /// <summary>
+    /// ⭐⭐ CE-18026 — the shown view's form fields with their labels and rectangles, when that view is a FORM.
+    /// <para>⭐ `FormView` already records them for the fidelity rails (`ItemRects`), but only while `CaptureLayout` is set — production
+    /// never set it, so an agent could read every field's value and change none. This turns it on for the shown view and publishes what
+    /// it records: ONE change for every form in the editor (the seam law).</para>
+    /// </summary>
+    private readonly List<DetailsFieldRect> _fieldRects = new();
+
+    private IReadOnlyList<DetailsFieldRect>? FieldRectsOf(in DetailsViewSelector.Choice choice)
+    {
+        // ⛔⛔ CE-18032 — this used to RETURN EARLY on the 'then' combos, which SHADOWED every form's fields whenever
+        //   `OrdersTab.ThenRects` still held a stale entry (it is static and only the Orders tab clears it). ⇒ the Crew
+        //   form published `fields: []` and the walk could not find anything on it. ⭐ Now: the form first, the 'then'
+        //   combos APPENDED — one list, nothing hidden.
+        _fieldRects.Clear();
+        if (choice.View != null && _instances.TryGetValue(choice.View.Id, out var inst) && inst is Hrot.Editor.AiShared.Shell.FormDetailsView fv)
+        {
+            fv.View.CaptureLayout = true;   // ⭐ from the next frame; the rails' own flag, now on for the shown form
+            var decl = fv.Form;
+            var rects = fv.View.ItemRects;
+            for (int i = 0; i < rects.Count; i++)
+            {
+                var (field, min, max) = rects[i];
+                if ((uint)field >= (uint)decl.Fields.Count) continue;
+                _fieldRects.Add(new DetailsFieldRect(decl.Fields[field].Label ?? "", min.X, min.Y, max.X, max.Y));
+            }
+            // ⭐⭐ CE-18032 — and each LIST's add button by the label it SHOWS ("From the ORBAT…", "Equip…", "List…"),
+            //   which is the only way a walker can tell one form list's button from another's.
+            var lb = fv.View.ListButtonRects;
+            for (int i = 0; i < lb.Count; i++)
+                _fieldRects.Add(new DetailsFieldRect("button: " + lb[i].Label, lb[i].Min.X, lb[i].Min.Y, lb[i].Max.X, lb[i].Max.Y));
+        }
+        // ⛔⛔ CE-18034 — the Orders tab's rects live in STATICS, and a static outlives the tab that filled it: measured, the
+        //   SCENARIO form published its own 13 fields PLUS a stale `task: Location` and `then: when done`. ⚠ That is the same
+        //   shadowing CE-18032 fixed, re-made with new statics. ⇒ publish them ONLY while the Orders view is the chosen one,
+        //   and CLEAR them otherwise, so no other form can inherit them.
+        bool ordersShown = choice.View?.Id is { } vid && vid.Contains("orders", System.StringComparison.OrdinalIgnoreCase);
+        if (ordersShown)
+        {
+            var pf = Hrot.Presentation.Behavior.BehaviorParamsForm.LastFieldRects;
+            for (int i = 0; i < pf.Count; i++)
+                _fieldRects.Add(new DetailsFieldRect("task: " + pf[i].Label, pf[i].Min.X, pf[i].Min.Y, pf[i].Max.X, pf[i].Max.Y));
+            var tr = Hrot.Editor.AiShared.Shell.OrdersTab.ThenRects;
+            for (int i = 0; i < tr.Count; i++)
+                _fieldRects.Add(new DetailsFieldRect("then: " + tr[i].Preset, tr[i].Min.X, tr[i].Min.Y, tr[i].Max.X, tr[i].Max.Y));
+            // ⭐ CE-18035 — Apply / Revert, with enabled-ness and the refusal in the label, so a walk can press Apply or say why not.
+            var br = Hrot.Editor.AiShared.Shell.OrdersTab.ButtonRects;
+            for (int i = 0; i < br.Count; i++)
+                _fieldRects.Add(new DetailsFieldRect(
+                    "button: " + br[i].Label + (br[i].Enabled ? "" : " (disabled" + (br[i].Refusal is { } r ? ": " + r : "") + ")"),
+                    br[i].Min.X, br[i].Min.Y, br[i].Max.X, br[i].Max.Y));
+        }
+        else
+        {
+            Hrot.Editor.AiShared.Shell.OrdersTab.ThenRects.Clear();
+            Hrot.Editor.AiShared.Shell.OrdersTab.ButtonRects.Clear();
+            Hrot.Presentation.Behavior.BehaviorParamsForm.ClearLastFieldRects();
+        }
+        return _fieldRects.Count > 0 ? _fieldRects.ToArray() : null;
+    }
+
     private readonly List<DetailsTabRect> _tabRects = new();
 
     /// <summary>⭐ CE-18010 — the tabs of the last drawn frame; empty when none were drawn.</summary>

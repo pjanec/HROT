@@ -199,6 +199,19 @@ flowchart TD
 
 ⇒ ⭐⭐ **A scenario round-trip test needs a component that is SAVED but carries NO scenario meaning — and that may not exist in production, because a saved production component exists precisely to carry scenario meaning.**
 
+### ⛔⛔ `2026-12-24` — **THE STATED CAUSE IS NOT THE CAUSE. The exception is BROADER, and better founded**
+
+📌 **Re-measured by converting this same test again, deliberately to `SimVelocity` instead of `SimTransform`**
+*(precisely to step around the "special-cased by name" mechanism above)*. ⇒ 🔴 **it failed identically —
+`Expected: 3, Actual: 0`.**
+
+| ⭐ what that settles | |
+|---|---|
+| ⛔ **the recorded mechanism does NOT explain the failure** | `SimVelocity` is named nowhere in `ScenarioVariants` / `MacroValidator` / `PresetInPlace` / `ScenarioProblems`, and it fails the same way ⇒ *"the scenario layer special-cases `SimTransform` by name"* is a TRUE fact that is NOT this failure's cause |
+| ⭐⭐ **the EXCEPTION is stronger than its stated reason** | it is not *"`SimTransform` is unlucky"* — ⭐ **no production component tried so far round-trips here**, which is exactly what the ruling below claims |
+| ⚠ **the real mechanism is NOT pinned, and this says so rather than inventing one** | the 3 → 0 happens at **LOAD**, not save: the save path THROWS for an entity without `EntityGuid` (`ScenarioSerializer.cs:189-196`), so it is not silently dropping there. ⛔ Whoever next needs this must measure the load path; ⛔ do not quote a cause from this section |
+| ⭐ the cost of re-learning it | one conversion, one red, one revert — ⭐ and it would have been ZERO had the vetting script been run on the project first (`scen` flags this file) |
+
 ### ⭐ The ruling this adds
 
 > **Scenario round-trip / save-load tests are a DECLARED EXCEPTION CATEGORY**: they may keep a fixture, because the thing they test is "an arbitrary saved component survives", and production has no arbitrary saved component.
@@ -381,6 +394,24 @@ a schema dump, a diff view — must be run WITH ITS SWITCH ON before and after t
 not evidence for these.
 
 ## 6a. ⛔⛔⛔ CORRECTION — **the id space is FULL, and "freeing" an id mostly does not** *(measured `2026-12-24`)*
+
+> 🔒 **USER RULING, `2026-12-24` (`R-16001`):** *"bitmask will not widen."*
+> ⇒ ⛔ every answer to component-id pressure must fit inside `0..511`. ⭐ The levers that remain are **conversion**
+> (this design), **reclaiming a test-only id**, and an **id policy** for the irreducible fixtures (`CE-16028`).
+
+⭐⭐ **AND A CORRECTION TO THIS SECTION'S OWN HEADLINE** *(measured `2026-12-24`, later the same day)*: *"freeing an id mostly
+does not"* is **half right, and the half it gets wrong is the actionable half**. ⇒ 📐 the two populations behave differently:
+
+| converting a fixture whose id is… | frees a slot? |
+|---|---|
+| ⛔ **also a PRODUCTION id** *(100 ids, 125 declarations)* | **no** — production already owns it. ⭐ What it removes is the **latent collision**, which is the disease §1 names |
+| ⭐ **TEST-ONLY** *(23 ids, 42 declarations)* | ✅ **yes, a real slot.** 📐 Proof: free ids in `0..511` went **1 → 4** this session (`18`, `19`, `506`, `507`) purely by converting test-only-id fixtures |
+
+⛔⛔ **AND THE SECOND HALF OF THAT, MEASURED `2026-12-25` — the lever has a CEILING of SIX, so it is not an answer to
+exhaustion** *(`CE-16028` ②)*: 🔴 **an id comes back only when EVERY holder converts.** 📐 Of the **20** test-only ids in
+`0..511`, **ONE** (`504`) has all its holders convertible; the other **19** are each blocked by at least one holder that is a
+genuine exception. ⇒ **5 free now + 1 reachable = 6.** ⚠ And `504` costs three conversions in three projects to return one
+slot. ⇒ ⭐⭐ **convert for the COLLISION removal, which is this design's actual purpose; treat a freed id as incidental.**
 
 ⚠⚠ **§1 and §6's last row say production holds 474 of 512 with "38 free, growing ~5/week", and that the conversion
 grows production's headroom by ~165. 🔴 BOTH ARE WRONG, and the second is the load-bearing one.**

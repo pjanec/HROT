@@ -2792,6 +2792,29 @@ namespace Hrot.SimHost.Tests
         /// 🔒 User: <i>"Any entity which is just standing doing nothing is feeling weird … it should move a little bit here and there"</i>.
         /// ✅ Red-proof: the shift removed ⇒ no intent is written ⇒ red.
         /// </summary>
+        /// <summary>
+        /// ⭐ <c>CE-2605</c> — an idle soldier RIDING a moving room (<c>Aboard</c> a frame: a train car, a lift) takes no idle step: the step is planned on
+        /// the ground's mesh, which does not know the frame, and led a rider out through a stopped car's open door (📐 ui's T17, 1.9 m at 9.2 s). Off the
+        /// frame he steps again. ✅ Red-proof: the Aboard hold removed ⇒ a shift intent is written ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2605_AnIdleSoldierRidingAMovingRoom_TakesNoIdleStep_OffItHeStepsAgain()
+        {
+            var w = new World();
+            Idler(w);
+            if (!w.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>()) w.Repo.RegisterComponent<Fdp.Toolkit.Terrain.Aboard>();
+            w.Repo.AddComponent(w.Unit, new Fdp.Toolkit.Terrain.Aboard { Local = new System.Numerics.Vector3(1f, 0f, 0f) });
+            IdleAt(w, 0.0);
+            uint before = Intent(w).IntentId;
+            IdleAt(w, Restlessness.StillSeconds + 0.1);
+            IdleAt(w, Restlessness.StillSeconds + 30.0);
+            Assert.Equal(before, Intent(w).IntentId);                       // ★ aboard: no step
+            Assert.Equal(0, Settle(w).Moving);
+            w.Repo.RemoveComponent<Fdp.Toolkit.Terrain.Aboard>(w.Unit);
+            IdleAt(w, Restlessness.StillSeconds + 30.0 + Restlessness.HeldRecheckSeconds + 0.1);
+            Assert.NotEqual(before, Intent(w).IntentId);                    // off the frame: idle life again
+        }
+
         [Fact]
         public void CE2368_AnIdleSoldier_StepsALittle_NowAndThen_AndNeverStraysPast3m()
         {

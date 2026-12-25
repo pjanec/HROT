@@ -232,6 +232,29 @@ namespace Fdp.Toolkit.Terrain.Tests
         /// keeps that spacing along the route within 5 cm at every tick — standing, starting, running, braking — and faces the way it runs. 🔴 Red-proof: the trailing car placed from
         /// its own old place (not the leader's) ⇒ it never moves.
         /// </summary>
+        /// <summary>
+        /// ⭐ CE-6625 (R-184; found walking T17) — a coupling is AUTHORED as the car in front's scenario GUID and resolved by the ONE load walker: the file's
+        /// <c>{"Leader": "&lt;guid&gt;", "Behind": 8.6}</c> reads into <see cref="TrackCoupling"/> and <see cref="Fdp.Toolkit.Replication.EntityRefRemap.WalkObject"/> with the load's scope
+        /// names the car's network id; a save writes the GUID back. 🔴 Red-proof: <c>Leader</c> back on an <see cref="Entity"/> handle ⇒ the walker finds nothing to resolve ⇒ red
+        /// (and in a cluster load the scratch world's handle survived — a reloaded train's trailing car never moved).
+        /// </summary>
+        [Fact]
+        public void CE6625_ACouplingAuthoredByGuid_IsResolvedByTheOneLoadWalker_ToTheLeadersNetworkId()
+        {
+            var lead = Guid.Parse("3af38c77-14e1-4303-a4d2-50552fe398a4");
+            var opts = new System.Text.Json.JsonSerializerOptions { IncludeFields = true };
+            var c = System.Text.Json.JsonSerializer.Deserialize<TrackCoupling>($"{{\"Leader\":\"{lead}\",\"Behind\":8.6}}", opts);
+            Assert.True(c.Leader.Ref.IsNone);                            // authored, not yet resolved
+            var scope = new Fdp.Toolkit.Scenario.ScenarioRefScope("rail");
+            scope.Add(new Fdp.Toolkit.Replication.EntityRef(1005), null, lead, null);
+            object boxed = c;
+            Assert.True(Fdp.Toolkit.Replication.EntityRefRemap.WalkObject(boxed, new Fdp.Toolkit.Replication.RefResolve(scope)));
+            c = (TrackCoupling)boxed;
+            Assert.Equal(1005, c.Leader.Ref.NetworkId);
+            Assert.Equal(8.6f, c.Behind, 3);
+            Assert.Contains(lead.ToString(), System.Text.Json.JsonSerializer.Serialize(c, opts), StringComparison.OrdinalIgnoreCase);
+        }
+
         [Fact]
         public void CE3617_CoupledCars_KeepTheirSpacing_Within5cm()
         {
@@ -246,7 +269,8 @@ namespace Fdp.Toolkit.Terrain.Tests
             _w.AddComponent(tail, new SimTransform { Position = new Vector3(-28.6f, 0f, 0f), Rotation = Quaternion.Identity });
             _w.AddComponent(tail, new SimVelocity());
             _w.AddComponent(tail, new Track { Kind = TrackKind.Path, Speed = 8f, Dwell = 2f, DoorSeconds = 1f });
-            _w.AddComponent(tail, new TrackCoupling { Leader = lead, Behind = 8.6f });
+            _w.AddComponent(lead, new NetworkIdentity(77));   // ⭐ CE-6625 — the coupling names the car in front by its network id (an EntityLink, R-184)
+            _w.AddComponent(tail, new TrackCoupling { Leader = new Fdp.Toolkit.Replication.EntityRef(77), Behind = 8.6f });
             _w.SetAuthority<SimTransform>(tail, true);
             float worst = 0f, farthest = 0f;
             for (int i = 0; i < 30 * 20; i++)
@@ -300,7 +324,8 @@ namespace Fdp.Toolkit.Terrain.Tests
             var tail = _w.CreateEntity();
             _w.AddComponent(tail, new SimTransform { Position = new Vector3(-28.6f, 0f, 0f), Rotation = Quaternion.Identity });
             _w.AddComponent(tail, new Track { Kind = TrackKind.Path, Speed = 8f, Dwell = 1f, DoorSeconds = 0.5f });
-            _w.AddComponent(tail, new TrackCoupling { Leader = lead, Behind = 8.6f });
+            _w.AddComponent(lead, new NetworkIdentity(77));   // ⭐ CE-6625 — the coupling names the car in front by its network id (an EntityLink, R-184)
+            _w.AddComponent(tail, new TrackCoupling { Leader = new Fdp.Toolkit.Replication.EntityRef(77), Behind = 8.6f });
             _w.AddComponent(tail, new Health { Current = 300f, Max = 300f });
             _w.SetAuthority<SimTransform>(tail, true);
             Assert.True(Run(() => _w.GetComponentRO<SimTransform>(lead).Position.X > -15f, 20f), "the train is running");

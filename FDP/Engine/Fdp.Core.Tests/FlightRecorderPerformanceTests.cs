@@ -1,4 +1,5 @@
 using System;
+using Fdp.Toolkit.Combat.Components;
 using System.IO;
 using System.Diagnostics;
 using System.Collections.Generic;
@@ -300,7 +301,7 @@ namespace Fdp.Tests
             const int frameCount = 100;
             
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             
             _output.WriteLine($"=== Entity Lifecycle Throughput Test ===");
             _output.WriteLine($"Operations per frame: {operationsPerFrame}, Frames: {frameCount}");
@@ -319,7 +320,7 @@ namespace Fdp.Tests
                     for (int i = 0; i < operationsPerFrame; i++)
                     {
                         tempEntities[i] = repo.CreateEntity();
-                        repo.AddComponent(tempEntities[i], new IntComponent { Value = frame * 1000 + i });
+                        repo.AddComponent(tempEntities[i], new WeaponState { Ammo = frame * 1000 + i });
                         totalOperations++;
                     }
                     

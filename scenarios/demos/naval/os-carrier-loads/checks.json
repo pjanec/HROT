@@ -1,0 +1,117 @@
+{
+ "$doc": "docs/designs/naval/DESIGN_Open_Sea_Navigation.md section 5 (CE-5084); loading at a berth (CE-5087).",
+ "runFor": 900,
+ "golden": false,
+ "do": [
+  {
+   "name": "start",
+   "at": 1,
+   "order": {
+    "who": "Carrier",
+    "kind": "behavior",
+    "behavior": "FollowRoute",
+    "params": {
+     "routeEntityId": "c5084003-0000-4000-8000-000000000009",
+     "speed": 6
+    }
+   }
+  },
+  {
+   "name": "marine 1 embarks",
+   "at": 520,
+   "order": {
+    "who": "Blue Marine 1",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Carrier",
+     "speed": 2
+    }
+   }
+  },
+  {
+   "name": "marine 2 embarks",
+   "at": 520,
+   "order": {
+    "who": "Blue Marine 2",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Carrier",
+     "speed": 2
+    }
+   }
+  },
+  {
+   "name": "marine 3 embarks",
+   "at": 520,
+   "order": {
+    "who": "Blue Marine 3",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Carrier",
+     "speed": 2
+    }
+   }
+  },
+  {
+   "name": "marine 4 embarks",
+   "at": 520,
+   "order": {
+    "who": "Blue Marine 4",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Carrier",
+     "speed": 2
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F) moored within 0.5 m of the berth",
+   "on": "near",
+   "who": "Carrier",
+   "point": [
+    10000,
+    18070
+   ],
+   "within": 0.5,
+   "before": 560
+  },
+  {
+   "name": "(F) all marines aboard",
+   "on": "aboard",
+   "who": "*Blue Marine",
+   "of": "Carrier",
+   "how": "any",
+   "quantifier": "all",
+   "before": 890
+  },
+  {
+   "name": "(R) nobody in the water",
+   "never": {
+    "on": "field",
+    "who": "*Blue Marine",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "(R) the ship never moves while moored",
+   "never": {
+    "on": "far",
+    "who": "Carrier",
+    "point": [
+     10000,
+     18070
+    ],
+    "m": 0.6
+   },
+   "after": 560
+  }
+ ]
+}

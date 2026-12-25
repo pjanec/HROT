@@ -109,8 +109,8 @@ public sealed class AddEntityAction
             else
             {
                 // ⭐ CE-4953 (W-1) — the switch ON and the type can have men ⇒ the placement carries the mark
-                bool withMen = men is { On: true } && tkb is not null && tkb.TryGetByType((long)e.TkbType, out var t) && WithItsMenSwitch.Offered(t);
-                PlacementToolRegistry.Arm(spawn, e.TkbType, side ?? eForceIdentifier.FORCE_NEUTRAL, withMen);
+                bool offered = men is not null && tkb is not null && tkb.TryGetByType((long)e.TkbType, out var t) && WithItsMenSwitch.Offered(t);
+                PlacementToolRegistry.Arm(spawn, e.TkbType, side ?? eForceIdentifier.FORCE_NEUTRAL, offered && men!.On, asOneUnit: offered && men!.AsOneUnit);   // ⭐ CE-13182 — or as ONE stochastic unit
             }
         }
     }

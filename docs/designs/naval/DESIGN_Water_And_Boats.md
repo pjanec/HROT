@@ -7,6 +7,9 @@ stale-below: nothing
 known-rot: NV-12 (boats carried aboard and lowered) and §7's "Ship to shore" paragraph are SUPERSEDED by §10 NV-15 (user 2026-12-22): boats are created beside the ship; the lowering is a later realism step
 known-conflict: NV-11, §7's sequence and R-4426 say "a door + a ramp link" — ⭐ SUPERSEDED by DESIGN_Vehicles_With_Decks.md D-1 (approved 2026-12-21): the ramp is the vehicle's OPENING with a shape (a baked link cannot reach a moving frame); NV-2's ship-side ladder likewise becomes a crossing toward a moving target (its §7.2); the text below is amended when CE-3746 / CE-3749 land
 related-designs:
+  - DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md — OWNS crewless boats and the attack on `coast`'s quay (DESIGN, 2026-12-24)
+  - DESIGN_Harbour_Raid_And_Ship_Defence.md — OWNS attack boats without a crew, and a net that stops a hull (DESIGN, 2026-12-24)
+  - ../undersea/DESIGN_Undersea_Warfare.md — OWNS what is BELOW the surface: diving, the dry hull (the exception to §9f "a man under the surface swims"), sonar, torpedoes, sea mines (DESIGN, 2026-12-24)
   - DESIGN_Vehicles_In_Water.md — OWNS vehicles in water: fords and brooks on the vehicle mesh (R-3132) and amphibians (NV-14's "later", CE-3815) — reuses `HullFloat` for an amphibian afloat
   - DESIGN_Open_Sea_Navigation.md — OWNS open-sea SHIPS (deeper than the Ship class): no navmesh, a deep-water grid, berths as route waypoints (Moor); answers CE-3820
   - DESIGN_Swimmers_On_The_Navmesh.md — OWNS how a swimmer finds his way: the shore band in the infantry mesh, slow hulls carved, open sea by steering (replaces §9d's splice in the band)
@@ -217,7 +220,7 @@ is synthetic; the generator is the source (`hrot-terrain-synth --preset coast --
 | the SEA, south | level 0 m; one `sea` body | everything afloat |
 | a SANDY BEACH, west | shore near y −300; land 1 : 25 up from 0.4 m; the bed 1 : 40 (≈ 1 m deep 40 m out) | `nv-landing-craft-beach`, `nv-ship-to-shore` |
 | a ROCKY SHORE, east | a cliff to 16 m within 17 m; the bed −2 m at once, falling to 25 m | `nv-boat-aground`, a man climbing out |
-| a QUAY, x 450…600 | its wall along y −180; the apron 2 m up; 4.5 m of water at its foot; the LADDER spot (525, −180) facing south — ⏳ a template / placed ladder once link traversal's LT-4 is built (CE-3720…) | `nv-ladder-aboard`, a moored boat |
+| a QUAY, x 450…600 | its wall along y −180; the apron 2 m up; 4.5 m of water at its foot, the bed beyond deepening as along the rest of the shore (`2026-12-24`, CE-5104 — it was capped at 8 m out to the map edge, a strip the old sea carve hid and a carrier could not cross); the LADDER spot (525, −180) facing south — ⏳ a template / placed ladder once link traversal's LT-4 is built (CE-3720…) | `nv-ladder-aboard`, a moored boat |
 | a RIVER into the sea | 30 m wide in a flat valley (floor 1.2 m, banks 1 : 4 beyond 20 m); its water at sea level (an estuary); a DEEP reach (the river's 3 m), a FORD between y −120 and −90 (an authored 0.6 m), the upper river | `nv-boat-river`, `nv-swim-to-bank`, wading |
 | ROADS | a tertiary road behind the beach (y −150, west of the river), a lane down to the beach, a lane to the quay | vehicles ashore |
 | trees | lone trees on a lattice on the hills | cover, looks |

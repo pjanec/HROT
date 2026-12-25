@@ -438,6 +438,7 @@ of it.
   landing from the water, shifts its fire as the boats close, makes firing passes and drives through an ambush. ▶ `sr-ship-raid-quiet` ✅ ·
   `sr-river-transit` ✅ (a river column, the gunboat leading) · `sr-river-ambush` ✅ · `sr-gun-run` ✅ (a firing pass into a cove no stand-off point
   sees: braking into each end, turning out to seaward) · the raid set of [DESIGN_Small_Boat_Raids §8](designs/naval/DESIGN_Small_Boat_Raids.md)
+- ⚠ **Open-sea ships and their berth** (terrain, CE-5087): a ship deeper than 4 m takes the open-water route round islands and shoals; a route ending or pausing in a **Moor** waypoint berths it on that leg's heading, holds it (timed, or until unloaded / picked up) and backs it out. ▶ `os-carrier-round-the-shoal` ✅ · `os-carrier-backs-out` ✅ · ⚠ no open-sea ship type can load from a quay yet (CE-5112); ships do not give way to each other (CE-5088) · 📄 [DESIGN_Open_Sea_Navigation](designs/naval/DESIGN_Open_Sea_Navigation.md)
 - ✅ **Gunboats** *(`2026-12-22`)*: each gunner picks his own target and fires his own gun inside its arc, at what he or the boat's lookout sees
   ▶ `gb-two-guns-two-targets` ✅ · riflemen on deck fire over the side, duck when rounds come close and come up again ▶ `gb-deck-rifles` ✅ · a man knocked down at
   the rail goes into the sea and the boat goes on without him ▶ `gb-man-overboard` ✅ · a duel between two gunboats: they keep moving with the enemy on the beam,
@@ -752,6 +753,7 @@ of it.
 - **Parachute teams:** four men fly one route as a stack, from a high opening or a long free fall, land beside each other and assemble. ▶ `ab-haho-team` ✅ · `ab-halo-team` ✅
 - **Transport aircraft drop:** a C-130 flies a drop run and releases vehicles over its ramp under cargo parachutes, then men by its side doors; the squad frees the vehicles, mounts, drives off and clears a house. ▶ `ab-c130-static-line` ✅ · `ab-c130-heavy-drop-raid` ✅
 - **Going home:** a plane out of ammunition returns to its airfield, lands, parks and is rearmed, and diverts when its runway stays blocked; helicopters park at a free spot. ▶ `af-sortie` ✅ · `af-divert` ✅ · `af-heli-park` ✅ · `af-hq-sortie` ✅
+- **Air show:** a jet flies loops, rolls, half Cubans, split-S, knife-edge and upside-down passes named on its route's waypoints, with coloured smoke switched there; a flight leader runs a whole programme in formation - loop in a V, head-on crossing, heart, diamond roll, five-way burst - all on the second and never closer than 9 m. The figures are written in the scenario file; no editor for them yet. ▶ `as-solo` ✅ · `as-trio` ✅ · `as-full-show` ✅
 - **Falling hurts** above 6 m/s.
 
 ## 12a. Simulated devices — a trainee's equipment with its own logic and HUD *(added `2026-11-28`, extended the same day — [DESIGN_Simulated_Devices](designs/devices/DESIGN_Simulated_Devices.md))*

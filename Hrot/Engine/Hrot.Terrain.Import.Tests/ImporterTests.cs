@@ -1044,6 +1044,34 @@ public class ImporterTests : IDisposable
         Assert.Equal(material, TerrainImporter.WallMaterial(kind));
     }
 
+    /// <summary>
+    /// ⭐⭐⭐ <c>CE-14019</c> (aero) — a terrain's COMMITTED <c>preview.jpg</c> SURVIVES a re-import, and nothing else does.
+    /// <para>🔒 <c>R-4117</c> (user): a terrain's preview is one of the few images committed to git on purpose. ⛔ No import produces one, so
+    /// <c>Swap</c> used to carry it off with the old folder — deleted, or buried under <c>versions/&lt;hash&gt;/</c> — and the working tree silently lost a
+    /// committed file whenever another lane edited that terrain's input set.</para>
+    /// ⚠ The second half is the POINT: the carry is deliberately ONE named file. An ordinary file still does not survive.
+    /// 🔴 Red-proof: drop the <c>CarryCommittedPreview</c> call in <c>Swap</c> ⇒ the first two assertions fail.
+    /// </summary>
+    [Fact]
+    public async Task CE14019_TheCommittedPreviewSurvivesAReImport_ButNothingElseDoes()
+    {
+        var m1 = new MiniSet(); m1.Buildings.Add(MiniSet.Rect("b", 0, 0, 10, 8));
+        var m2 = new MiniSet(); m2.Buildings.Add(MiniSet.Rect("b", 0, 0, 12, 8));
+        string s1 = m1.Write(Path.Combine(_env.Root, "p1")), s2 = m2.Write(Path.Combine(_env.Root, "p2"));
+        var imp = _env.Importer();
+        string folder = await imp.ImportAsync(s1, "t", false, null, default);
+
+        var committed = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 7, 7, 7 };          // the committed preview (R-4117)
+        await File.WriteAllBytesAsync(Path.Combine(folder, "preview.jpg"), committed);
+        await File.WriteAllTextAsync(Path.Combine(folder, "marker.txt"), "v1");  // an ORDINARY file: must NOT be carried
+
+        await imp.ImportAsync(s2, "t", true, null, default);
+
+        Assert.True(File.Exists(Path.Combine(folder, "preview.jpg")));
+        Assert.Equal(committed, await File.ReadAllBytesAsync(Path.Combine(folder, "preview.jpg")));
+        Assert.False(File.Exists(Path.Combine(folder, "marker.txt")));
+    }
+
     // ---- all or nothing
     /// <summary>
     /// ⭐⭐ AQ112 A (R-4280, D-4) — a replacing import KEEPS the old terrain: its whole folder moves to <c>versions/&lt;oldHash&gt;/</c> (the hash <see cref="TerrainContentHash"/> gave it), the new one stands in its place, and a SECOND replace

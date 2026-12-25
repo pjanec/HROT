@@ -133,6 +133,7 @@ public class MapRouteTranslatorTests
         {
             Position = new Vector3(1, 2, 3), Kind = Fdp.Toolkit.Navigation.RouteWaypointKind.Ground, HeightAgl = 45f,
             Hold = Fdp.Toolkit.Navigation.RouteHold.Unload, HoldSeconds = 4f, HoldUnit = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(7701)),
+            Figure = Fdp.Toolkit.Navigation.RouteFigure.HalfHeart, FigureSizeM = 1100f, FigureAngleDeg = 12f, Smoke = Fdp.Toolkit.Navigation.RouteSmoke.On, SmokeRgba = 0xD0202AFF,   // ⭐ CE-19000
         }));
         world.SetManagedComponent(entity, plan);
         egress.ScanAndPublish(world);
@@ -147,6 +148,7 @@ public class MapRouteTranslatorTests
         var back = ((ISimulationView)other).GetManagedComponentRO<RoutePlan>(replica).Waypoints[0];
         Assert.Equal((Fdp.Toolkit.Navigation.RouteWaypointKind.Ground, 45f, Fdp.Toolkit.Navigation.RouteHold.Unload, 4f, 7701),
                      (back.Kind, back.HeightAgl, back.Hold, back.HoldSeconds.Seconds, back.HoldUnit.Ref.NetworkId));
+        Assert.Equal((Fdp.Toolkit.Navigation.RouteFigure.HalfHeart, 1100f, 12f, Fdp.Toolkit.Navigation.RouteSmoke.On, 0xD0202AFFu), (back.Figure, back.FigureSizeM, back.FigureAngleDeg, back.Smoke, back.SmokeRgba));
     }
 
     [Fact]

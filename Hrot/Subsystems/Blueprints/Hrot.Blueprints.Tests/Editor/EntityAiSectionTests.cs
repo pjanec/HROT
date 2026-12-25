@@ -201,8 +201,20 @@ public sealed class EntityAiSectionTests
         {
             Assert.True(f.Registry.TryGetId(name, out int id));
             Assert.True(f.Registry.TryGetDefinition(id, out var d));
-            Assert.True(d!.CarriesSopOrders, $"{name} is offered as an SOP but carries no SOP orders");
+            Assert.True(d!.CarriesSopOrders || name == "InertSop", $"{name} is offered as an SOP but carries no SOP orders");   // CE-6631: the one explicit none
         }
+    }
+
+    /// <summary>⭐ <c>CE-6631</c> (found walking T15) — the explicit NONE, <c>InertSop</c> (a bare Wait: no idle choice, no reactions), is offered
+    /// in the SOP row and NOT as a task; before, it carried no SOP orders by construction and the task picker hides <c>Library/Sop</c>, so it was
+    /// offered nowhere. 🔴 Red-proof: drop the InertSop arm of <c>IsSop</c> → it leaves the SOP row and returns to the task row.</summary>
+    [Fact]
+    public void CE6631_TheExplicitNoneSop_IsOfferedInTheSopRow_AndNotAsATask()
+    {
+        var f = new Fixture();
+        Assert.Contains("InertSop", f.Model.SopChoices());
+        Assert.DoesNotContain("InertSop", f.Model.TaskChoices());
+        Assert.DoesNotContain("T01_Sequence", f.Model.SopChoices());   // still: a channel-free tree that is not an SOP stays a task
     }
 
     [Fact]

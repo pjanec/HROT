@@ -6,7 +6,10 @@ namespace Fdp.Toolkit.Navigation
 {
     /// <summary>⭐ Air Ops B1 (docs/designs/air-attack/DESIGN_Air_Operations.md §5) — what a route waypoint IS: passed through, or a
     /// point on the ground a flyer lands on (a ground unit drives through both alike).</summary>
-    public enum RouteWaypointKind : byte { Pass = 0, Ground = 1 }
+    public enum RouteWaypointKind : byte { Pass = 0, Ground = 1,
+        /// <summary>⭐ <c>CE-5087</c> (docs/designs/naval/DESIGN_Open_Sea_Navigation.md OS-R5) — a ship's BERTH: it arrives along the leg into it (that leg's heading),
+        /// slowly, and is MOORED there; its <see cref="RouteHold"/> says until when.</summary>
+        Moor = 2 }
 
     /// <summary>⭐ Air Ops B1/B7 (§5) — how long a flyer stays on a <see cref="RouteWaypointKind.Ground"/> waypoint: not at all,
     /// <see cref="RouteHold.Seconds"/> (timed by the Muscle), until nobody is aboard (<see cref="RouteHold.Unload"/>) or until a unit
@@ -22,7 +25,14 @@ namespace Fdp.Toolkit.Navigation
 
     /// <summary>One waypoint of a route as the motion side reads it — the engine-neutral view of the route entity's waypoint.</summary>
     public readonly record struct NavRouteWaypoint(Vector3 Position, float TargetSpeed, RouteWaypointKind Kind, float HeightAgl,
-                                                   RouteHold Hold, float HoldSeconds, int HoldUnit);
+                                                   RouteHold Hold, float HoldSeconds, int HoldUnit)
+    {
+        public RouteFigure Figure { get; init; }
+        public float FigureSizeM { get; init; }
+        public float FigureAngleDeg { get; init; }
+        public RouteSmoke Smoke { get; init; }
+        public uint SmokeRgba { get; init; }
+    }
 
     /// <summary>
     /// ⭐⭐ <c>CE-2171</c> / Air Ops B1 (§5) — the route ENTITY, as the motion side resolves it from the network id the intent carries

@@ -1,0 +1,139 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - tutorial T17 Moving rooms (docs/presentation/tutorials/TUTORIAL_T17_Moving_Rooms.md), built through the editor UI. Models: mb-lift-ride, mb-train. R-3130: (R) realism rows strict, (F) feature rows.",
+  "runFor": 85,
+  "golden": false,
+  "expect": [
+    {
+      "name": "(L1) Rifleman 1 rides the lift to the top floor (727.5, 76, 8.0) within 1 m before 90 s",
+      "on": "near",
+      "who": "Rifleman 1",
+      "point": [
+        727.5,
+        76,
+        8.0
+      ],
+      "within": 1.0,
+      "dz": 0.6,
+      "before": 90
+    },
+    {
+      "name": "(L2) his move never fails",
+      "never": {
+        "on": "field",
+        "who": "Rifleman 1",
+        "path": "NavigationStatus.Result",
+        "op": "in",
+        "value": [
+          "FailedBlocked",
+          "FailedUnreachable"
+        ]
+      }
+    },
+    {
+      "name": "(L3) he never passes a wall of the cabin",
+      "never": {
+        "on": "throughwall",
+        "who": "Rifleman 1",
+        "of": "Lift Car 1"
+      }
+    },
+    {
+      "name": "(T1) the train reaches its second station (745, 55) before 40 s",
+      "on": "near",
+      "who": "Train Car 1",
+      "point": [
+        745,
+        55,
+        2
+      ],
+      "within": 0.3,
+      "before": 40
+    },
+    {
+      "name": "(T2) the coupled car runs 8.6 m behind it: at (736.4, 55) when car 1 stands at the second station",
+      "on": "near",
+      "who": "Train Car 2",
+      "point": [
+        736.4,
+        55,
+        2
+      ],
+      "within": 0.4,
+      "before": 40
+    },
+    {
+      "name": "(T3) Rifleman 2 rides car 1, standing, before 20 s",
+      "on": "aboard",
+      "who": "Rifleman 2",
+      "of": "Train Car 1",
+      "how": "standing",
+      "before": 20
+    },
+    {
+      "name": "(T4) Rifleman 3 rides car 2, standing, before 20 s",
+      "on": "aboard",
+      "who": "Rifleman 3",
+      "of": "Train Car 2",
+      "how": "standing",
+      "before": 20
+    },
+    {
+      "name": "(T5) Rifleman 2, holding, is carried to the second station in car 1 (near 745, 55) before 40 s",
+      "on": "near",
+      "who": "Rifleman 2",
+      "point": [
+        745,
+        55,
+        2
+      ],
+      "within": 2.0,
+      "dz": 0.8,
+      "before": 40
+    },
+    {
+      "name": "(T6) Rifleman 3, holding, is carried to the second station in car 2 (near 736.4, 55) before 40 s",
+      "on": "near",
+      "who": "Rifleman 3",
+      "point": [
+        736.4,
+        55,
+        2
+      ],
+      "within": 2.0,
+      "dz": 0.8,
+      "before": 40
+    },
+    {
+      "name": "(R3) a holding rider never steps off: nobody is left at the first station once the train has gone (near 700, 55) between 25 and 40 s",
+      "never": {
+        "on": "near",
+        "who": "*Rifleman",
+        "point": [
+          700.7,
+          55,
+          2
+        ],
+        "within": 5.0,
+        "dz": 1.0
+      },
+      "after": 25,
+      "before": 40
+    },
+    {
+      "name": "(R1) nobody passes a wall of car 1",
+      "never": {
+        "on": "throughwall",
+        "who": "*Rifleman",
+        "of": "Train Car 1"
+      }
+    },
+    {
+      "name": "(R2) nobody passes a wall of car 2",
+      "never": {
+        "on": "throughwall",
+        "who": "*Rifleman",
+        "of": "Train Car 2"
+      }
+    }
+  ]
+}

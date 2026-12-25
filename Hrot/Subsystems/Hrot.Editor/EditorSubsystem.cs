@@ -641,6 +641,10 @@ namespace Hrot.Editor
         }
 
         internal Hrot.UI.Common.RunMode.RunModeChoice? RunChoiceForTest => _timeTransport?.RunChoice;
+        /// <summary>⭐ CE-6590 — the logic the New Scenario service opens through (a rail asserts it is the UI's: its door is the one the drawn run choice binds).</summary>
+        internal IEditorLogic? NewScenarioLogic { get; private set; }
+        /// <summary>⭐ CE-6592 — the shell command behind <i>Edit ▸ Delete</i>.</summary>
+        internal const string EditDeleteId = "edit.delete-selection";
         /// <summary>⭐ CE-4102 — the host's ONE time transport (what the choice and the toolbar read: mode, recording flag, active exercise), for the end-to-end armed-mode rail.</summary>
         internal Hrot.UI.Common.Adapters.ClusterTimeTransportAdapter? TimeTransportForTest => _timeTransport;
         /// <summary>⭐ CE-4101 — the host's scenario session (the GUARDED surface every caller holds), for the constructed-host door rails.</summary>
@@ -4664,7 +4668,11 @@ namespace Hrot.Editor
                 //    re-read on every AvailableRecipes(), not snapshotted at composition.
                 _newAssetServices[Hrot.Editor.AiShared.AssetKind.Scenario] =
                     new ScenarioNewAssetService(
-                        new EditorLogicSessionAdapter(_editorApp),
+                        // ⭐ CE-6590 (found again walking T17 as CE-6626) — the UI's logic, never the raw sim-side app: in the threaded editor (mode 3) _editorApp opens through
+                        //   the SIM session's door, whose questions ("Recover unsaved changes?", "Overwrite?") are bound to the SIM transport's run choice, which no window draws —
+                        //   the Start screen draws the UI transport's. The door then stayed busy on an invisible question and swallowed every later New / Recent click (measured:
+                        //   the Start overlay's choice had no question while GET /status — the sim's — had one). The silent-default shape: the caller HELD _editorLogic.
+                        new EditorLogicSessionAdapter(NewScenarioLogic = _editorLogic ?? _editorApp!),
                         () => Fdp.Toolkit.Orchestration.ContentSeed.CuratedRelPaths(
                                   Hrot.Editor.AiShared.AssetRoots.ScenariosRecipesRoot),
                         () => _world);   // ⭐ CE-4210 MA-6 — New macro… stamps its header into the edit world
@@ -5808,6 +5816,11 @@ namespace Hrot.Editor
                 if (windowManager.ShellCommands.Get(Hrot.Editor.AiShared.Documents.EditUndoCommands.HistoryId) != null)   // ⭐ U5 — right under Redo
                     MenuCommandAdapter.Register(windowManager.GlobalMenu, windowManager.ShellCommands, Hrot.Editor.AiShared.Documents.EditUndoCommands.HistoryId, "Edit/History…");
             }
+            // ⭐ CE-6592 (found re-measuring CE-6611) — Edit ▸ Delete: the selection's ONE delete (SelectionInteractionSystem.DeleteSelected, the map key's path), reachable wherever the
+            //   keyboard is (an entity selected in the ORBAT tree had no Delete at all). ⛔ No key bound here: the map's own Delete (raw input) stays the key, so one press never deletes twice.
+            MenuCommandAdapter.RegisterAction(windowManager.GlobalMenu, windowManager.ShellCommands, EditDeleteId, "Edit/Delete",
+                () => _editorMapInteraction?.SelectionInteraction.DeleteSelected("Edit.Delete"),
+                enabled: () => _editorMapInteraction?.Selection.SelectedEntities.Count > 0);
 
             // ─────────────────────────────────────────────────────────────────────────
 

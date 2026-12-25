@@ -139,6 +139,50 @@ public sealed class TheUnitFormDrawsTests
         Assert.True(playable.Has!(world, man));
     }
 
+    /// <summary>⭐ CE-6624 (moving rooms §7.13 TE-4…TE-6; found walking T17) — a TRAIN CAR's Unit tab shows the Track rows and the <i>Coupled behind</i> list (with the
+    /// car in front and the gap once coupled), and none of a soldier's lists; a man keeps his. 🔴 Red-proof (compiles): <c>IsActor</c> without the car test ⇒ "Commander" offered ⇒ red.</summary>
+    [Fact]
+    public void CE6624_ATrainCar_ShowsItsTrack_AndCoupledBehind_AndNoSoldierRows()
+    {
+        ComponentTypeRegistry.Clear();
+        using var world = new EntityRepository();
+        world.RegisterComponent<EntityInfo>(); world.RegisterComponent<Fdp.Toolkit.Terrain.Track>(); world.RegisterComponent<Fdp.Toolkit.Terrain.TrackCoupling>();
+        world.RegisterComponent<Fdp.Toolkit.Perception.MapGraphic>(); world.RegisterComponent<Hrot.Common.Playable>();
+        world.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+        var front = world.CreateEntity();
+        world.AddComponent(front, new Fdp.Toolkit.Replication.Components.NetworkIdentity(42));
+        world.AddComponent(front, new EntityInfo { Name = new FixedString64("Train Car 1") });
+        world.AddComponent(front, new Fdp.Toolkit.Terrain.Track { Kind = Fdp.Toolkit.Terrain.TrackKind.Path, Speed = 8f, Dwell = 12f, DoorSeconds = 2f });
+        var car = world.CreateEntity();
+        world.AddComponent(car, new EntityInfo { Name = new FixedString64("Train Car 2") });
+        world.AddComponent(car, new Fdp.Toolkit.Terrain.Track { Kind = Fdp.Toolkit.Terrain.TrackKind.Path, Speed = 8f, Dwell = 12f, DoorSeconds = 2f });
+        var man = world.CreateEntity();
+        world.AddComponent(man, new EntityInfo { Name = new FixedString64("Rifleman") });
+        HrotForms.EnsureRegistered();
+
+        foreach (var label in new[] { "Aboard", "Knows about", "Commander", "Carried by", "Carries", "Second man" })
+        {
+            var list = Assert.Single(HrotForms.Unit.Lists, l => l.Label == label);
+            Assert.False(list.Has is null || list.Has(world, car), label + " offered on a train car");
+            Assert.True(list.Has is null || list.Has(world, man), label + " not offered on a man");
+        }
+        var kind = Assert.Single(HrotForms.Unit.Fields, f => f.Label == "Kind" && f.Section == "Track");
+        Assert.True(kind.Has!(world, car)); Assert.False(kind.Has!(world, man));
+        Assert.Equal("Train — runs its route, 12 s at each station", kind.ReadText!(world, car).ToString());
+        var coupled = Assert.Single(HrotForms.Unit.Lists, l => l.Label == "Coupled behind");
+        Assert.True(coupled.Has!(world, car)); Assert.False(coupled.Has!(world, man));
+        var rows = new System.Collections.Generic.List<Fdp.Presentation.Forms.FormListItem>();
+        coupled.Fill(world, car, rows);
+        Assert.Empty(rows);                                                     // leads: its own route
+        world.AddComponent(car, new Fdp.Toolkit.Terrain.TrackCoupling { Leader = new Fdp.Toolkit.Replication.EntityRef(42), Behind = 8.6f });   // ⭐ CE-6625 — an EntityLink
+        coupled.Fill(world, car, rows);
+        var row = Assert.Single(rows);
+        Assert.Equal("8.6 m behind", row.Role); Assert.Equal("Train Car 1", row.Who.ToString()); Assert.Equal(car, row.Item);
+        Assert.Equal("a car cannot couple behind itself", coupled.Add!(world, car, car));
+        Assert.Equal("it couples only behind another train car", Hrot.Presentation.Forms.TrackCars.CoupleBehind(world, front, man));
+        Assert.Equal("that would close a loop of cars", Hrot.Presentation.Forms.TrackCars.CoupleBehind(world, front, car));
+    }
+
     /// <summary>⭐ U-23 / D5 — the <b>Shape</b> form is offered for a spawn area (a weather region's weather is the Weather tab since CE-6602), and a spawn area's rows read the world.
     /// 🔴 Red-proof (compiles): <c>FormDecl.OffersFor</c> ignoring <c>Offers</c> ⇒ not offered (no Requires) ⇒ red.</summary>
     [Fact]

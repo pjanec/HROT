@@ -178,6 +178,8 @@ namespace Hrot.Core.Tkb
             yield return C("AircraftCarrier", "Carrier", "1.3.*.1");           // ⭐ CE-3818 — CVN-65
             yield return C("InflatableBoat", "Inflatable Boat", "1.3.*.65");   // ⭐ CE-13178 — the CRRC and the fast RIB
             yield return C("LifeSavingCraft", "Life-Saving Equipment", "1.3.*.101");   // ⭐ CE-13178 — the rescue inflatable
+            yield return C("Frigate", "Guided Missile Frigate", "1.3.*.6");           // ⭐ CE-13187 — FFG-7, Type 054A
+            yield return C("Usv", "Unmanned Surface Vehicle (HROT)", "1.3.*.50");     // ⭐ CE-13187 — the strike USVs
 
             // Land platforms: groups, then categories
             yield return C("Armor", "Armor", "1.1.*.1,2");
@@ -316,6 +318,9 @@ namespace Hrot.Core.Tkb
             yield return C("InfantryPlatoon", "Infantry Platoon", "11.1.*.1.4");
             yield return C("InfantryCompany", "Infantry Company", "11.1.*.1.5");
             yield return C("TankPlatoon", "Tank Platoon", "11.1.*.2.4");
+            yield return C("AirUnit", "Air", "11.2");   // ⭐ CE-19004
+            yield return C("AircraftUnit", "Aircraft", "11.2.*.1");
+            yield return C("AircraftFlight", "Aircraft Flight", "11.2.*.1.3");
         }
     }
 
@@ -326,17 +331,21 @@ namespace Hrot.Core.Tkb
     public static class CountryTable
     {
         public const ushort France = 71;
+        public const ushort Italy = 106;   // ⭐ CE-19003
         public const ushort Germany = 78;
         public const ushort Russia = 222;
         public const ushort UnitedKingdom = 224;
         public const ushort UnitedStates = 225;
+        public const ushort China = 45;   // ⭐ CE-13187
+        /// <summary>⭐ CE-13187 — ⚠ country code unverified: the value the unreal-ig note suggested; no SISO table in the repo and none found. Change it here only.</summary>
+        public const ushort Ukraine = 260;
         // ⭐ R-1067 (CE-6557) — the countries the SISO codes of the built-in types use (DisCodes.Country)
         public const ushort Afghanistan = DisCodes.Country.Afghanistan, Iraq = DisCodes.Country.Iraq, Israel = DisCodes.Country.Israel, Sweden = DisCodes.Country.Sweden;
 
         private static readonly Dictionary<ushort, string> s_names = new()
         {
-            [France] = "France", [Germany] = "Germany", [Russia] = "Russia",
-            [UnitedKingdom] = "United Kingdom", [UnitedStates] = "United States",
+            [France] = "France", [Germany] = "Germany", [Italy] = "Italy", [Russia] = "Russia",
+            [UnitedKingdom] = "United Kingdom", [UnitedStates] = "United States", [China] = "China", [Ukraine] = "Ukraine",
             [Afghanistan] = "Afghanistan", [Iraq] = "Iraq", [Israel] = "Israel", [Sweden] = "Sweden",
         };
 

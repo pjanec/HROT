@@ -1,4 +1,5 @@
 using Fdp.Core;
+using System.Numerics;
 using Xunit;
 using System;
 using System.Collections.Generic;
@@ -147,17 +148,17 @@ namespace Fdp.Tests
         public void Query_DisType_CombinedWithComponents()
         {
              // Verify that DIS filter works alongside component masks
-             _repo.RegisterComponent<Position>();
+             _repo.RegisterComponent<SimTransform>();
              var e1 = _repo.CreateEntity();
              _repo.SetDisType(e1, new DISEntityType { Kind=1 });
-             _repo.AddComponent(e1, new Position());
+             _repo.AddComponent(e1, new SimTransform());
              
              var e2 = _repo.CreateEntity();
              _repo.SetDisType(e2, new DISEntityType { Kind=1 });
-             // e2 has no Position
+             // e2 has no SimTransform
              
              var query = _repo.Query()
-                 .With<Position>()
+                 .With<SimTransform>()
                  .WithDisType(new DISEntityType { Kind=1 }, new DISEntityType { Kind=0xFF }.Value)
                  .Build();
                  

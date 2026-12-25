@@ -1,5 +1,5 @@
 {
- "$doc": "docs/designs/naval/DESIGN_Shipboard_Aviation.md section 41 - the FULL ROUND TRIP. \u26d4 THIS SCENARIO IS CURRENTLY RED ON PURPOSE: it pins CE-14029. The launch half and the RETURN half pass (it leaves, flies 3 km out, and comes back OVER her - so the saved HomeRunway finds her); the LANDING does not happen - it holds above 100 m and never descends. The probe rows are kept because they ARE the finding.",
+ "$doc": "docs/designs/naval/DESIGN_Shipboard_Aviation.md sections 46-51 - the FULL ROUND TRIP: born on her deck, launched off her bow, flown, recovered onto her, and PARKED on one of her declared spots. \u2b50 There is no 'send it home' order: once its move Completes the aircraft enters Landing BY ITSELF, because its HomeRunway is her deck. R-3130: (R) realism rows strict, (F) feature rows.",
  "runFor": 600,
  "golden": false,
  "do": [
@@ -19,16 +19,6 @@
      "speed": 180,
      "arrivalRadius": 50
     }
-   }
-  },
-  {
-   "name": "it is sent home - and home is HER",
-   "at": 90,
-   "order": {
-    "who": "Jet",
-    "kind": "behavior",
-    "behavior": "ReturnToBase",
-    "params": {}
    }
   }
  ],
@@ -84,39 +74,26 @@
    "after": 30
   },
   {
-   "name": "PROBE X<2000 (it came BACK west toward her)",
-   "on": "field",
+   "name": "(R2) it never ends past her bow or astern of her - it stops ON her deck",
+   "on": "near",
+   "in": "Carrier",
    "who": "Jet",
-   "path": "SimTransform.Position.0",
-   "op": "<",
-   "value": 2000.0,
+   "point": [
+    0.0,
+    0.0,
+    19.54
+   ],
+   "within": 175.0,
+   "dz": 6.0,
    "atEnd": true
   },
   {
-   "name": "PROBE X<1500 (it is over her)",
+   "name": "PROBE CE-14032 it has a RUNNING BEHAVIOUR at the end (BehaviorState.ActiveBehaviorHash != 0)",
    "on": "field",
    "who": "Jet",
-   "path": "SimTransform.Position.0",
-   "op": "<",
-   "value": 1500.0,
-   "atEnd": true
-  },
-  {
-   "name": "PROBE Z<100 (it has descended to the circuit)",
-   "on": "field",
-   "who": "Jet",
-   "path": "SimTransform.Position.2",
-   "op": "<",
-   "value": 100.0,
-   "atEnd": true
-  },
-  {
-   "name": "PROBE Z<30 (it is at deck height)",
-   "on": "field",
-   "who": "Jet",
-   "path": "SimTransform.Position.2",
-   "op": "<",
-   "value": 30.0,
+   "path": "BehaviorState.ActiveBehaviorHash",
+   "op": "!=",
+   "value": 0,
    "atEnd": true
   }
  ]
