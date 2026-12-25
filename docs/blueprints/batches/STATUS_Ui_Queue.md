@@ -12,6 +12,8 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ✅ **BATCH 3 DONE `2026-12-25`** — T20 · T21 · T22 · T23 · T24 (+T24b) · T25 all walked with keys passing. Open from it: CE-6636 (silent recovery refusal), CE-6637 (Bring-in macro is a typed path), CE-6639 (light discipline cannot be authored); two red casualty-care models with behaviors (NOTE). Next: check coordinator for new work; meanwhile CE-6592 P3s.
 
+✅ **DONE `2026-12-25`** — CE-6637 half: a Bring-in step's Macro is a pick over the macro library (`65e214a6ef`); its args form still open. CE-6636's lenient recovery → DECISIONS_Ui (lean A + visible refusal). Next: CE-6636 part B (the refusal shown on the Start screen), then CE-6592 P3s.
+
 ✅ **DONE `2026-12-25`** — T25 The wounded (CE-13193): key `tut-25-the-wounded` 9/9; the inject scaled to 6 HP (25-HP riflemen); the drill-ends row ⏸ (NOTE_Ui_To_Behaviors_Casualty_Care_Drill_Never_Ends).
 
 ✅ **DONE `2026-12-25`** — T24 Night, smoke and weather (CE-13192): keys `tut-24-night-smoke-and-weather` 4/4 (night lights + fog) and `tut-24b-pop-smoke` 6/6; fixed CE-6640 (an Orders draft outlived its entity); the blacked-out take ⏸ on CE-6639 (light discipline cannot be authored).
