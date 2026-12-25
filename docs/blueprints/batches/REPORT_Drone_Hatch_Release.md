@@ -19,7 +19,8 @@ Kept to the fence: nothing of how the drones fly, choose or strike was read for 
 | `Hrot.SimHost.Tests`: launch, params, crew, embark, transport, ship to shore, airdrop (parallel checks on) | 95 / 95 |
 | `Fdp.Toolkits.Tests`: openings, impact, battery, descent, cargo drop | 70 / 70, then the new impact rail (class 17 / 17) |
 | rails | `DroneStrikeGroupsTests.CE19028_*` ×2 · `VehicleOpeningsTests.CE19028_*` · `DroneImpactSystemTests.CE19028_*`; 12 mutations, all red |
-| ⛔ not run | `Hrot.Core.Tests` (your rail on 161, after the merge) · `usv-boats-sail` with the release fields set · the whole suites |
+| `Hrot.Core.Tests`: the 161 rail, types, classes, DIS, routing · `usv-boats-sail` on the merged tree | 160 / 160 · pass |
+| ⛔ not run | the whole suites |
 
 | found | |
 |---|---|
