@@ -27,7 +27,7 @@ One secondary road: west edge → westford → bridge → midtown → (2500, 120
 |---|---|
 | generator | `BigLandSynth` — `hrot-terrain-synth --preset bigland --out <dir>` (always sparse; `--sparse` changes nothing). Reuses `SparseLandMiniSynth.RiverReach` / `House` and `SparseSeaMiniSynth.WriteHeights` — land-mini's private copy of the heights writer retired (its output byte-identical, checked) |
 | set | ONE layout set (schemaVersion 2): outer 40 km at 20 m + 3 insets ⊕ 100 m ring at 1 m; 1 248 houses; 72 MB; **deterministic** (two writes ⇒ identical manifest, which carries every file's sha256); generated, not committed |
-| 📐 import (`BigLandTests`, `HROT_BIGLAND_MEASURE=1`, 4 cores) | **202 s** (navmesh 196.5 s), **peak working set 889 MB**, **44 376 navmesh tiles** (17.1 MB, 90 packs), output 85 MB — not gated (R-5079). ⚠ **No `netconvert` in this container ⇒ no SUMO net, no bridge laid** — on a machine with SUMO the roads and the bridge come with it (the plain road files are written) |
+| 📐 import (`BigLandTests`, `HROT_BIGLAND_MEASURE=1`, 4 cores, ⭐ SUMO 1.20.0 installed `2026-12-25`) | **190 s** (navmesh 183.8 s), **peak working set 1 078 MB**, **44 394 navmesh tiles** (17.2 MB, 92 packs), output 91 MB; the net: **264 road corridors, 158 junctions levelled, 1 bridge laid on the outer** — not gated (R-5079) |
 | rails | `BigLandTests.CE5500_BigLand_IsOneSparseLayoutSet_…` (layout, spacing, the open squares, determinism; red-proved: houses on the square) |
 
 _terrain lane, 2026-12-25_
