@@ -145,5 +145,5 @@ alone fixes nothing.
 **Options:** A — a RECOVERY load (only `RecoverAutosave = true`) admits a rule with problems DISABLED and lists them in the Problems window; the normal
 load stays strict · B — keep the load strict everywhere; only make the refusal VISIBLE (the Start screen says why) · C — never autosave a rule with problems.
 **Lean: A + the visible refusal of B.** The author was mid-edit by definition; a strict normal load still guards every saved scenario. Blast radius: the
-load step's behaviour check (shared, backend-owned) gains a recovery mode — hence asking. ⏸ Until decided, ui builds only B's visible refusal.
+load step's behaviour check (shared, backend-owned) gains a recovery mode — hence asking. ⏸ Until decided, ui builds only B's visible refusal. ⚠ Measured since (tracker row): B is itself cross-lane — the refusal's reason never reaches the UI (only `EditorDirector` reads `ClusterOpCompletedEvent`; a failed load's error is cleared on reaching Idle) — so B needs a small orchestrator → editor "last load failed" channel (backend) before ui can show it.
 
