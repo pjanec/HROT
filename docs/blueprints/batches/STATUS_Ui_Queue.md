@@ -10,7 +10,9 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
-🔨 **IN PROGRESS `2026-12-25`** — T23 Indirect fire (CE-13191, batch 3 row 4): models being checked (`ua-indirect-fire` · `bt-mortar-roof`).
+🔨 **IN PROGRESS `2026-12-25`** — T24 Night, smoke and weather (CE-13192, batch 3 row 5): models being checked (`va-lights-night` · `va-pop-smoke` · `th-man-at-dawn` · `ua-weather-sensing`).
+
+✅ **DONE `2026-12-25`** — T23 Indirect fire (CE-13191): key `tut-23-indirect-fire` 8/8 (adjust then fire for effect; the mission is refused until danger close is declared — realistic, a take); P3s on CE-6592.
 
 ✅ **DONE `2026-12-25`** — T22 The crowd (CE-13190): key `tut-22-the-crowd` 8/8 (incl. the realism row: no force before the instigator riots); P3s on CE-6592.
 
