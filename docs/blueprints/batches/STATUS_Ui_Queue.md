@@ -10,7 +10,9 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
-🔨 **IN PROGRESS `2026-12-25`** — T22 The crowd (CE-13190, batch 3 row 3): models being checked (`ua-civ-protest` · `ua-civ-police-line` · `ua-civ-escalation` · `ua-civ-cower`).
+🔨 **IN PROGRESS `2026-12-25`** — T23 Indirect fire (CE-13191, batch 3 row 4): models being checked (`ua-indirect-fire` · `bt-mortar-roof`).
+
+✅ **DONE `2026-12-25`** — T22 The crowd (CE-13190): key `tut-22-the-crowd` 8/8 (incl. the realism row: no force before the instigator riots); P3s on CE-6592.
 
 ✅ **DONE `2026-12-25`** — T21 Triggers and objectives (CE-13189): key `tut-21-triggers-and-objectives` 8/8; the walk fixed CE-6634 (nullable fields), CE-6635 (rules in the entity picker), CE-6638 (a step the load refuses blocks Apply); filed open CE-6636 (silent recovery refusal), CE-6637 (Bring-in macro is a typed path).
 
