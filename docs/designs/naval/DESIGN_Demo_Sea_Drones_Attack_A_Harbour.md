@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-25
-build-state: DESIGN (scope and finale set by the user 2026-12-25, §1; the lane split awaits a yes; nothing built)
+build-state: BUILDING (approved by the user 2026-12-25, surface missiles on the V7 included; three lanes: acro, drone, unreal-ig)
 current-answer: §1 the scope · §3 what is missing, by lane · §3a how the FPVs come out of the boat · §3b who commands whom, and when · §4 the pictures · §5 the scene · §6 what is checked
 stale-below: nothing
 known-rot: none
@@ -41,7 +41,7 @@ but not trying to do any check if that was successful. It should be left to the 
 | 2:00 | The third runs in at full speed and bursts at the ship's side |
 | 2:15 | The first two turn away |
 
-## 3. What is missing — two lanes
+## 3. What is missing — by lane
 
 **Already there** *(⭐ since `2026-12-24`, CE-13187)*: three crewless boats, Magura V5 (144), Magura V3 (145), Sea Baby (146), each with a charge in its hold and a look in Unreal · launching FPVs from a stock · the fire order and a missile · an explosive charge as cargo · plans with timers · the `coast` map with its quay · guns, crews, ship · the speedboat in Unreal.
 
@@ -49,7 +49,7 @@ but not trying to do any check if that was successful. It should be left to the 
 |---|---|---|---|
 | **CE-19026** | **acro** | the merged code compiled; naval, type-catalogue and scenario-loading tests run | green, or each red known from before |
 | **CE-19027** | **acro** | two new types *(numbers from [unreal-ig's note](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Magura_V7_And_Fpv_Bay.md), `2026-12-25`)*: **Magura V5 drone carrier** (the V5's hull, the bay hatch, four FPVs) · **Magura V7** (7.20 × 2.10 m, 3 400 kg, draught 0.48, two missiles on the raised rails). The ram boat is the existing **Magura V5** (144), charge inside | in the picker, and they sail. ⚠ type numbers 161 and 162 (158–160 are the ferries' on `ship`) |
-| **CE-19028** | **acro** | ⭐ the release, §3a: hatch open, one FPV every 2 s, gather, hatch shut, start; two per launch; the order is "done" only then | `usv-hatch-release`, `usv-plans-wait` |
+| **CE-19028** | **drone** *(user, `2026-12-25`; [handoff](../../blueprints/batches/HANDOFF_Acro_To_Drone_Hatch_Release.md))* | ⭐ the release, §3a: hatch open, one FPV every 2 s, gather, hatch shut, start; two per launch; the order is "done" only then | `usv-hatch-release`, `usv-plans-wait` |
 | **CE-19029** | **acro** | orders offered to boats: move, fire at a target, set off the charge (today a MAN's order) | each order is accepted by a boat |
 | **CE-19030** | **acro** | the scene, the three plans of §3b `usv-harbour-attack`; four cameras | it plays from Play, in the editor and on a cluster |
 | **CE-19031** | **unreal-ig** | ✅ **done** (its U-53): the V5 with a two-leaf bay hatch turned by HROT's ONE opening; the V7 with two missiles on its rails | ⏳ needs only the DIS numbers from CE-19027 |
@@ -134,10 +134,10 @@ stateDiagram-v2
 graph LR
   subgraph acro
     A26["19026 compile, test"] --> A27["19027 two types"]
-    A27 --> A28["19028 hatch and release"]
-    A27 --> A29["19029 orders for boats"]
-    A28 --> A30["19030 scene and plan"]
-    A29 --> A30
+    A27 --> A29["19029 orders for boats"] --> A30["19030 scene and plans"]
+  end
+  subgraph drone
+    D28["19028 hatch and release"]
   end
   subgraph unreal-ig
     U31["19031, 19032 models - done"]
@@ -145,12 +145,13 @@ graph LR
     U34["19034 damaged ship"]
     U35["19035 filmed run"]
   end
+  A27 --> D28 --> A30
   A30 --> U35
   U31 --> U35
   U33 --> U35
   U34 --> U35
 ```
-*What it shows: one meeting point, at the very end.*
+*What it shows: drone waits only for the type; the scene waits only for the release.*
 
 ```mermaid
 graph TD
