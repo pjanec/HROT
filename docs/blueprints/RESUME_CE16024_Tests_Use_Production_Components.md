@@ -104,11 +104,11 @@ and one needing a **collection AND a number** *(`string[] Items` + `int Gold`)*.
 
 | | |
 |---|---|
-| **converted and green** | **139 fixtures**, 52 commits |
+| **converted and green** | **140 fixtures**, 53 commits |
 | **ids returned to production** | **34** — the 32 before, plus `220, 221`. ⛔⛔ **But see the correction below: returning one usually frees NOTHING** |
 | 🔴 **the id space** | **FULL.** Measured `2026-12-24` (multi-declarator-aware scan): **484** production constants, **ONE** free id in `0..511` — `280`, and `CE-16025` has spent it. ⚠ The header's *"~38 free, ~5/week ⇒ ~8 weeks"* is VOID |
 | 🔴 **what a fixture usually is** | **squatting on a LIVE production id** — **188 sites across 135 ids** — dormant only because that assembly never loads the one declaring the production type. 📌 `220`/`221` were `AnimationChannel`/`LookAtChannel`. ⇒ the payoff is **removing a latent collision**, not headroom (design §6a) |
-| **declarations left** | **149** in 70 files |
+| **declarations left** | **148** in 69 files |
 | **projects at ZERO** | `Hrot.SimHost.Tests`, `Hrot.ClusterRunner.Tests`, `Hrot.SimHost.Integration.Tests` *(already — its only grep hit is a COMMENT)*, ⭐ **`Fdp.ModuleHost.Tests`** *(25 fixtures, 270/270)*, ⭐ **`Fdp.Network.Cyclone.Tests`** *(112/112)* |
 | **the rail** | ⭐ `scripts/test-component-ids-check.py` — **red-proved**, ratchets against a per-file baseline; re-baseline after each conversion |
 | **the magic number** | ⭐ gone: `mask.SetBit(297)` → `ComponentTypeRegistry.GetId(typeof(HarnessVelocity))` (R-16000) |
@@ -214,3 +214,15 @@ reasons already measured:
 
 ⚠ **Both still SQUAT on a live id** — they are exceptions to the conversion, not to the risk. ⭐ They are the
 population `CE-16028` ① has to answer for.
+
+### ⛔ Two further EXCEPTIONS, `2026-12-25` — one of them a FAILED conversion, kept as evidence
+
+| fixture | id | why it stays |
+|---|---|---|
+| `MutableClassRecordingTests.CombatHistory` | `173` = `ActiveSensorTracks` ⚠ live | ⭐ **the MUTABILITY is the subject** — the class mutates in place (`RecordDamage` does `TotalDamage += …; Events.Add(…)`), and the suite exists to pin how a mutable managed class records. ⛔ Production managed components are `record`/`init`-only **by standing rule** (CLAUDE.md "NEW COMPONENTS"), so no production component can play this part — and one that could would itself be a defect |
+| `NonFiniteNumbersTests.Sense` | `497` = `RadarEmission` ⚠ live | ⛔ **TRIED TWICE, FAILED TWICE, REVERTED.** ① `SquadMemberSense` — the component this test's own comment names as the real case — is `[DataPolicy(NoScenario)]`, excluded from the scenario file **by design**, so the literals can never appear. ⇒ ⭐ **a substitution must match the POLICY, not just the field types.** ② `PositionGeodetic` + `WeaponState`, both scenario-SAVED: `"-Infinity"` still did not reach the JSON, and **the cause is NOT pinned** (first thing to check: `PositionGeodetic` exposes its doubles as PROPERTIES, not fields) |
+
+⚠⚠ **`497` is the SECOND time the SCENARIO arm has resisted substitution for a reason this programme has not
+established** — §4b (`ScenarioSaveLoadTests`) is the first, and its recorded mechanism was already shown to be
+wrong. ⇒ ⭐⭐ **do not retry either blind. PIN THE MECHANISM FIRST** — one measurement of what the scenario
+serializer actually enumerates would likely unlock both, and that is worth more than the two declarations.
