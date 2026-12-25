@@ -6,7 +6,7 @@ public static class Program
     {
         // ⭐ CE-13104 (DESIGN_Water_And_Boats §3b) the coastal and CE-13132 (DESIGN_Airfields_And_Runways §14) the airfield test terrain: a designed layout, not a profile (no seed, no counts)
         int at = Array.IndexOf(args, "--preset");
-        if (at >= 0 && at + 1 < args.Length && args[at + 1] is CoastSynth.Name or AirfieldSynth.Name or OpenSeaSynth.Name or SparseLandMiniSynth.Name or SparseSeaMiniSynth.Name or SparseSeaTinySynth.Name)
+        if (at >= 0 && at + 1 < args.Length && args[at + 1] is CoastSynth.Name or AirfieldSynth.Name or OpenSeaSynth.Name or SparseLandMiniSynth.Name or BigLandSynth.Name or SparseSeaMiniSynth.Name or SparseSeaTinySynth.Name)
         {
             string name = args[at + 1];
             int o = Array.IndexOf(args, "--out");
@@ -15,6 +15,7 @@ public static class Program
             int ci = Array.IndexOf(args, "--cell");
             double cell = ci >= 0 && ci + 1 < args.Length ? double.Parse(args[ci + 1], System.Globalization.CultureInfo.InvariantCulture) : OpenSeaSynth.DefaultCell;
             var problems = name == SparseLandMiniSynth.Name ? SparseLandMiniSynth.Write(dir, Console.Out)
+                         : name == BigLandSynth.Name ? BigLandSynth.Write(dir, Console.Out)   // ⭐ CE-5500 — always sparse (--sparse accepted, changes nothing)
                          : name == SparseSeaMiniSynth.Name ? SparseSeaMiniSynth.Write(dir, Console.Out)
                          : name == SparseSeaTinySynth.Name ? SparseSeaTinySynth.Write(dir, Console.Out)
                          : name == AirfieldSynth.Name ? AirfieldSynth.Write(dir, Console.Out)
@@ -43,7 +44,7 @@ public static class Program
         catch (ArgumentException e)
         {
             Console.Error.WriteLine(e.Message);
-            Console.Error.WriteLine("usage: hrot-terrain-synth [--preset tiny|full|coast|airfield] [--seed N] [--out DIR] [--size M] [--height-spacing M] [--buildings N] [--trees N]");
+            Console.Error.WriteLine("usage: hrot-terrain-synth [--preset tiny|full|coast|airfield|bigland] [--seed N] [--out DIR] [--size M] [--height-spacing M] [--buildings N] [--trees N]");
             return 2;
         }
         return TerrainSynthesizer.Run(options, Console.Out);
