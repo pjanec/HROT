@@ -158,6 +158,8 @@ sequenceDiagram
 
 **Balance, so that the show does not depend on luck:** the boats wait beyond the machine gun's good range until the FPVs are down; the ZU-23 is the FPVs' first worry and may stop some of the six; two would still do. If the missile boat is sunk on its way in, that is the defenders' success and the run says so.
 
+**Why four missiles do not sink her:** the round is an ANTI-TANK missile (the whole Spike-LR weighs [about 13 kg](https://en.wikipedia.org/wiki/Spike_(missile))), a small hole in a 60 m hull. A real anti-ship missile weighs hundreds of kg, bursts inside and burns; how that is modelled: [ship defence §6](DESIGN_Harbour_Raid_And_Ship_Defence.md).
+
 ## 6. For other lanes
 - **Unreal:** boats without crew, FPVs rising from a deck, four launches from a boat, a damaged ship at a quay. Until there is a model, the speedboat stands in. ⏭ a note goes out with slice 2.
 - **Drone lane:** the corrected `IsDroneCell` and the two launch numbers are in its files: said in the commit and by note.
