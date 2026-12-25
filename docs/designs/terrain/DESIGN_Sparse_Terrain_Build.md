@@ -1097,6 +1097,13 @@ footprint triangle now carries its box; one that misses the piece is skipped (it
 ⏳ Not fixed: a WARM load still gathers every tile to key it — land-mini's 2 518 fine tiles cost ~40 s of thread time (16 ms per tile in the parallel load against
 1–2 ms alone: contention, plausibly allocation / GC in the gather) — the next sparse speed item. A whole-cell-under-water shortcut was tried and dropped (no gain,
 and it changed one sliver).
+⭐ **Warm load, step 1 (`2026-12-25`, terrain, measured with `WarmNavmeshLoadTests` on the COMMITTED `sparse-land-mini`, `HROT_WARM_PROBE=1`):** a warm load
+allocated **3.66 GB** (≈ 1.45 MB per tile; ~30 gen-0 + 2–4 gen-2 collections). The baker's per-tile buffers (gather, clip, the infantry layer's joined copy, the doorway
+volumes, the key's bytes) are now one set per worker thread (`RecastNavmeshBaker.TileScratch`, a `ThreadLocal` per bake) and `TerrainTileTriangles.Gather`'s
+region lists are `[ThreadStatic]`; the Recast input arrays are made only for a tile that really bakes ⇒ **1.7 GB**, ~17 gen-0 / 1–2 gen-2. Keys are byte-identical
+(the same stream hashed; Fdp.Toolkits Navigation.Recast + TerrainBake 192 / 192). ⏳ **The rest (1.66 GB) is inside `TerrainWorldMesh.BuildRegion`** — the gather alone
+over the same tiles allocates it (5.1 M triangles ≈ 330 B each): the volume / water clip (`AddClipped`, `SubtractBand`, `ClipBy`'s lists and lambdas) and `Pieces`'
+`SortedSet` — step 2. ⚠ Wall times were measured with the scenario suite on the same 4 cores and are not comparable (warm 7–10 s before and after).
 
 **B6 ② as-built `2026-12-24` (CE-5097) — ring portals.** `DomainNavmeshProvider.Portals.cs` (the same class; no other type, no second factory).
 

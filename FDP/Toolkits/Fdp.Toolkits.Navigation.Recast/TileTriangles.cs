@@ -123,12 +123,17 @@ public sealed class TerrainTileTriangles : ITileTriangles
         }
     }
 
+    // ⭐ the warm-load gather (zones → terrain handoff item 1): the region's buffers, one pair per worker thread, reused tile after tile (grown, never shrunk)
+    [ThreadStatic] private static List<Vector3>? _v;
+    [ThreadStatic] private static List<int>? _t;
+
     public void Gather(float x0, float z0, float x1, float z1, List<float> verts, List<int> indices)
     {
-        var v = new List<Vector3>(); var t = new List<int>();
+        var v = _v ??= new List<Vector3>(); var t = _t ??= new List<int>();
+        v.Clear(); t.Clear();
         TerrainWorldMesh.BuildRegion(_world, new Vector2(x0, z0), new Vector2(x1, z1), v, t);
         int baseV = verts.Count / 3;
-        foreach (var p in v) { verts.Add(p.X); verts.Add(p.Z); verts.Add(p.Y); }   // east, up, north
+        for (int i = 0; i < v.Count; i++) { var p = v[i]; verts.Add(p.X); verts.Add(p.Z); verts.Add(p.Y); }   // east, up, north
         for (int k = 0; k + 2 < t.Count; k += 3)
         {
             indices.Add(baseV + t[k]);
