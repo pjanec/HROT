@@ -1081,7 +1081,7 @@ graph LR
 | ⚠ applied to every `M_HrotGround*` (12) | the run also added U-21's grass rule (no grass blades on dug soil) to the 10 levels' materials that never had it, and the slope normal to the base `M_HrotGround` — the same patch, never run on them before |
 |---|---|
 
-## ⭐ U-39 Boats — four vehicle kits: gunner-aimed MGs, a turret, a lowering ramp, seated passengers *(unreal-ig, `2026-12-21`; build-state: BUILT, waits for HROT's types)*
+## ⭐ U-39 Boats — four vehicle kits: gunner-aimed MGs, a turret, a lowering ramp, seated passengers *(unreal-ig, `2026-12-21`; build-state: BUILT, waits for HROT's types; HrotUnreal `b93c2b2`)*
 
 🔒 User `2026-12-21`: *"swift boat is with 2 machine guns i need them to be turnable · Sweeden Military Boat has turrent with cannon - should be
 turnable · HROT did not yet assigned DIS types so it is now just about 3d model preparation · the landing craft shouldl support lowering the ramp ·
@@ -1386,7 +1386,19 @@ world's buildings), which would have drawn the C-130's floor at the map origin.*
 | canopies, seat, ropes | `hrot_parachutes.py` (OBJ) → `hrot_parachute_assets.py` (`/Game/Hrot/Airborne`, flat paint, fabric and lines two-sided); `TickDescent` runs the guide's three formulas: the canopy at his shoulders in his body frame scaled (opening, opening, 1), sinking with the collapse, the fallen sheet from collapse 0.5; the seat while Ejection + Exit; a rope per anchor down to the first static surface, the coil when ≥ 0.2 m is spare. ⏳ the seat's rocket flame, the empty seat tumbling (optional) |
 | ⏳ | pictures of each; the descent vectors (`descent-vectors-v1.json`) not yet run against our port |
 
-## ⭐ U-51 A vehicle's air drop and an air show's display smoke *(unreal-ig, `2026-12-24`, CE-11137 / CE-11136; build-state: BUILT, live ⏳)*
+## ⭐ U-52 Two ferries and a cutter — the LCT's bow ramp, the cutter's aft turret *(unreal-ig, `2026-12-25`; build-state: BUILT, waits for HROT's types; HrotUnreal `b93c2b2`)*
+
+🔒 User: *"pls import the ferry ship. i will need its front ramp tiltable so that vehicles can go in/out. tell HROT the technical parameters."* ·
+*"also one small ship with a gun turret"*. Note to HROT: [NOTE_UnrealIg_To_Backend_Ferries_And_Cutter](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Ferries_And_Cutter.md).
+⛔ Nothing new is drawn by new code (the converter reads a spec-gloss glTF's diffuse as its base colour now: the cutter was white): the ramp is U-39's hinged part (`OpenAngle` × the opening's progress), the turret U-39's `turretTurn` (modelled aft).
+
+| kit | from | moving parts | how it was cut |
+|---|---|---|---|
+| `Boats/DA_Ship_FerryLCT` 65.6 × 11.4, water line 1.65 (est. ~700 t) | *Korean LCT Type Car Ferry* (inches, 1:1) | the bow **ramp**: 35° down from closed about (2362, 0, 249) cm of its mesh = the car deck's forward edge, axis +Y | ⭐ every node is "Material2" ⇒ `hrot_gltf_kit.py` now matches a part pattern against `#<node index>` too (the ramp is node `#14`) + a cut box for its outer skin (\|y\| < 3.7: the bow walls' inner faces stay) |
+| `Boats/DA_Ship_FerryCinderella` 191 × 29, water line 6.60 (the published draught) | *Viking Line M/S Cinderella (1989)* | none | ⛔ a closed shell: no visor, door or car deck to split ⇒ drawn only (said to HROT) |
+| `Boats/DA_Ship_Cutter` 26 × 7.5 (⚠ estimated: a stylised model), water line 4.30 above the prop tips | *Coast Guard Cutter 3D* (one mesh) | twin turret aft (ring −855, 0, +265; trunnion −940, 0, +390 cm), `turretTurn` 180, muzzle 3.6 m | two cut boxes: the gun house (z ≥ 6.95: not the deck strip; x ≥ −10.95: not the stern rail) and the barrels (taken from the body too: their tips lie aft of the gun house box) |
+
+## ⭐ U-51 A vehicle's air drop and an air show's display smoke *(unreal-ig, `2026-12-24`, CE-11137 / CE-11136; build-state: BUILT, live ✅ `2026-12-25`)*
 
 HrotUnreal `54a0d0a` (the platform mesh, the MB-339's nozzle at its tail cone x −5.30 / z 1.30; HROT's MB-339 is TKB 419 → `DA_Air_MB339`). HROT's notes: [cargo drop](../../blueprints/batches/NOTE_UiIntegration_To_UnrealIg_Render_Cargo_Drop.md) (gateway DD-049) · [display smoke](../../blueprints/batches/NOTE_UiIntegration_To_UnrealIg_Render_Display_Smoke.md) (DD-048); our ask: [MB-339 and smoke](../../blueprints/batches/NOTE_UnrealIg_To_Coordinator_MB339_And_Display_Smoke.md).
 
@@ -1431,7 +1443,7 @@ sequenceDiagram
   G->>W: DisplaySmokeOn / Rgba / Since
   loop every frame
     W->>W: the nozzle's world point from the kit SmokeNozzle, else the rear of the hull
-    W->>R: a puff every 3 m since the last in its colour, 1 m to 22 m over 45 s, tagged by the entity
+    W->>R: a puff every 1.5 m since the last in its colour, 3 m to 22 m over 45 s, tagged by the entity
   end
   Note over W,R: a new TimelineEpoch, a replay seek: RemovePuffs(Tag), the trail starts again
   G->>W: DescentKind CargoDrop, phase, start, rig
@@ -1442,7 +1454,9 @@ sequenceDiagram
 |---|---|
 | the cargo canopy = the man's round canopy ×2 across, its axis tilted from ONE confluence 5 m over the deck to a skirt 20 m up, 11.6 m out (one ahead, 120° apart) | its own lines meet at its origin ⇒ they ARE the guide's eight lines a canopy; only the four slings are drawn (the rope mesh, aimed) |
 | the platform = a unit box (`hrot_parachutes.py`) scaled to the vehicle's own box +1 m / +0.6 m, its top the deck | the box is measured ONCE before the platform is added (it would grow it) |
-| the smoke reuses the shot renderer's puffs (`MaxPuffs` 6000 → 14000) | ⛔ a second trail system; five 45 s trails ≈ 5 × 1100 puffs |
+| the smoke reuses the shot renderer's puffs (`MaxPuffs` 6000 → 24000) | ⛔ a second trail system; five 45 s trails ≈ 5 × 3600 puffs. ⛔ HISTORY: 1 m puffs every 3 m (`MaxPuffs` 14000) — live they drew a string of beads |
+| ✅ live `2026-12-25` (`demos/air/as-trio`, airfield) | smoke on at 44 s in HROT's three colours (#FFFFFF, #009246, #D0202A), off at 95 s, on again at 200 s: three continuous ribbons. Cargo drop (`ab-c130-heavy-drop-raid`): HMMWV 1005 / 1006 exit at 59 s, deploying 60.6 s, canopy 64.6 s, landed 110.7 s (touched down), descent off ~112.7 s; three canopies with lines, the platform under the rigged load, the collapse on landing |
+| ⚠ HROT finding (reported, [note](../../blueprints/batches/NOTE_UnrealIg_To_UiIntegration_Cargo_Drop_And_Smoke_Live.md)) | before the exit the rigged HMMWV is drawn ~10 m aft of where HROT holds it, under the tail: HROT places it in the hold (+1.26 m fwd, −1.65 m = the floor, probe at 30 s) but sends its velocity 0 while it flies with the Hercules at 65.6 m/s ⇒ the client dead-reckons it standing still. ⛔ Not masked here (no velocity borrowed from the carrier); the C-130's own frame is right (CG body, feet 2.70 m below, received) |
 | a seek clears the trail, never rebuilds it | one look sample cannot give the path flown before it (our note §3; the guide agrees) |
 | ⏳ not built | the client's own switch (`ControlFrame.SmokeSeq`, S-5): the smoke is switched by HROT / the gateway; the IG has no director UI. Wind drift: the puffs rise 0.15 m/s, no wind |
 

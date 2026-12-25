@@ -74,6 +74,23 @@ public abstract class ToolStripWindow : ManagedWindow
     /// <summary>⭐ CE-1977 — the Select tile (drawn first when <see cref="DisarmTool"/> is set).</summary>
     public ToolStripEntry SelectEntry { get; }
 
+    private bool _wasOpen;
+
+    /// <summary>Marks the strip open this frame (the hook runs on every frame the window is open, collapsed or not).</summary>
+    protected sealed override void BeforeBegin() => _wasOpen = true;
+
+    /// <summary>
+    /// ⭐ CE-6643 (ui; found walking tutorial T32) — CLOSING A STRIP STOPS ITS ARMED TOOL. 📌 A terrain tool armed from the Terrain strip stayed armed after the strip
+    /// was closed — nothing showed it, Esc only cancels the shape in progress (the tools are sticky, TE-19), and a placement from the Add Entity picker silently fed it
+    /// points. ⇒ on the frame the strip goes from open to closed, an armed tool is disarmed through the ONE disarm (<see cref="DisarmTool"/>).
+    /// </summary>
+    protected sealed override void OnRenderWhileClosed()
+    {
+        if (!_wasOpen) return;
+        _wasOpen = false;
+        if (AnyToolArmed?.Invoke() == true) DisarmTool?.Invoke();
+    }
+
     /// <summary>The icons, in order. Read every frame — return a stable list.</summary>
     protected abstract IReadOnlyList<ToolStripEntry> Entries { get; }
 

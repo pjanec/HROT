@@ -1,4 +1,6 @@
 using System;
+using Fdp.Toolkit.Combat.Components;
+using CarKinem.Convoy;
 using Fdp.Core;
 using Fdp.Toolkit.Scenario;
 using Xunit;
@@ -12,25 +14,18 @@ namespace Fdp.Toolkit.Scenario.Tests
     /// </summary>
     public sealed class NonFiniteNumbersTests : IDisposable
     {
-        // ⛔ CE-16024 EXCEPTION, measured 2026-12-25 — this fixture STAYS, and 497 is
-        //   GlobalComponentIds.RadarEmission, a LIVE id, so the squat is KNOWN and not resolved here.
-        //   Two substitutions were tried and both FAILED the test, which is why it is written down:
-        //     SquadMemberSense — the component this test's own comment cites as the real case. It is
-        //                        [DataPolicy(NoScenario)], i.e. excluded from the scenario file BY
-        //                        DESIGN, so the literals can never appear. ⇒ a substitution must match
-        //                        the POLICY, not just the field types.
-        //     PositionGeodetic + WeaponState — both scenario-SAVED, and "-Infinity" still did not
-        //                        reach the JSON. Cause NOT pinned (PositionGeodetic exposes its
-        //                        doubles as PROPERTIES, not fields, which is the first thing to check).
-        //   ⚠ Same shape as §4b (ScenarioSaveLoadTests): the scenario arm resists substitution for a
-        //   reason this programme has not yet established. Do not retry blind — pin the mechanism first.
-        [ComponentId(497)]
-        private struct Sense
-        {
-            public double WindowStart;
-            public float Gap;
-            public double Ok;
-        }
+        // ⭐⭐ CE-16024 — PRODUCTION components, not a fixture. 497 was GlobalComponentIds.RadarEmission,
+        //   a LIVE id. ⚠ THE TARGET WAS CHOSEN ON A MEASURED MECHANISM, after two failures:
+        //     ① SquadMemberSense — the component this test's own comment names as the real case — is
+        //       [DataPolicy(NoScenario)]: excluded from the scenario file by design.
+        //     ② PositionGeodetic is [DataPolicy(NoPreview)], and that is ALSO unusable here, for a
+        //       reason that turned out to be a PRODUCTION DEFECT (CE-16029): ScenarioSerializer picks
+        //       components with GetSaveableMask() (!NoScenario) but EXTRACTS through FdpAutoSerializer,
+        //       whose _entries is built from GetSnapshotableTypeIds() (clone || !NoPreview) — so a
+        //       NoPreview component passes the mask, finds no entry, and is SILENTLY skipped.
+        //   ⇒ a scenario test's component must be SNAPSHOTABLE **and** SAVEABLE, i.e. DataPolicy.Default:
+        //     ConvoyProgress (double ArcS)  — carries the -Infinity
+        //     WeaponState    (two floats)   — carries the NaN and the ordinary 1.5
 
         private readonly EntityRepository _repo;
 
@@ -38,7 +33,8 @@ namespace Fdp.Toolkit.Scenario.Tests
         {
             ComponentTypeRegistry.Clear();
             _repo = new EntityRepository();
-            _repo.RegisterComponent<Sense>();
+            _repo.RegisterComponent<ConvoyProgress>();
+            _repo.RegisterComponent<WeaponState>();
         }
 
         public void Dispose() => _repo.Dispose();
@@ -47,7 +43,8 @@ namespace Fdp.Toolkit.Scenario.Tests
         public void CE1292_AComponentHoldingInfinityAndNaN_IsWrittenByName()
         {
             var e = _repo.CreateEntity();
-            _repo.AddComponent(e, new Sense { WindowStart = double.NegativeInfinity, Gap = float.NaN, Ok = 1.5 });
+            _repo.AddComponent(e, new ConvoyProgress { ArcS = double.NegativeInfinity });
+            _repo.AddComponent(e, new WeaponState { CooldownSecondsRemaining = float.NaN, MuzzleVelocity = 1.5f });
 
             var dom = new ScenarioSerializerBuilder("TestSubsystem").Build().Serialize(_repo, new ScenarioHeader("TestSubsystem"));
             var json = dom.ToJsonString();

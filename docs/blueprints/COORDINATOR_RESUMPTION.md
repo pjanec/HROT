@@ -4,7 +4,7 @@ doc-type: coordinator resumption snapshot — point-in-time state for picking up
   doc, not canon: every "in flight"/"merged" line is a snapshot dated below — ⛔ VERIFY against git before
   acting, never quote it as settled truth (per "THE LEDGER MAY NOT ASSERT WHAT THE CODE IS").
 updated: 2026-09-15
-known-conflict: ⛔⛔ THIS FILE IS NOT THE ONLY COORDINATOR SNAPSHOT. Since 2026-09-19 a SECOND coordinator
+known-conflict: ⭐⭐ 2026-12-25 — the CURRENT coordinator snapshot is docs/blueprints/RESUME_Coordinator_Tutorial_Watch.md (merging the lanes, the tutorial walkers); this file is 2026-09 history. ⛔⛔ THIS FILE IS NOT THE ONLY COORDINATOR SNAPSHOT. Since 2026-09-19 a SECOND coordinator
   programme pair runs on the same branch — asset management + occurrence-scoped storage — and NOTHING
   about them is in this file. If you were handed either, read
   docs/blueprints/RESUME_Assets_And_Occurrences.md INSTEAD. Neither file supersedes the other; they own
