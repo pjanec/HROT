@@ -134,6 +134,52 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3867</c> — A SHALLOW FORDER KEEPS TO HIS NARROW CORRIDOR: a river 0.9 m deep with a 2 m shallow strip (0.25 m) and a path that turns into the strip just before the
+        /// bank. The motorcycle's pure pursuit cuts that corner off the strip, where every further step was deeper than 0.3 m, and with no reverse he stood in the water for good (coast's
+        /// brook, vf-tank-brook-car-round). He takes the path's own steps in the water and gets out. 🔴 Red-proof: the path step dropped ⇒ he stands in the river.
+        /// </summary>
+        [Fact]
+        public void CE3867_AMotorcycle_KeepsToItsShallowCorridor_NeverStuckInTheWater()
+        {
+            const int N = 201; var o = new Vector2(-100f); var z = new float[N * N];
+            for (int i = 0; i < z.Length; i++)
+            {
+                float x = o.X + i % N, y = o.Y + i / N;
+                z[i] = y <= 10f || y >= 40f ? 0f : MathF.Abs(x) <= 1f ? -0.4f : -1.05f;
+            }
+            const string json = """{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"river","level":-0.15},"geometry":{"type":"Polygon","coordinates":[[[-30,10],[30,10],[30,40],[-30,40],[-30,10]]]}}]}""";
+            var world = new TerrainWorld { Name = "corridor", BoundsMin = o, BoundsMax = o + new Vector2(N - 1), Height = new TerrainHeightGrid(o, 1f, N, N, z), Surfaces = TerrainWorldParser.Parse(json, "corridor").Surfaces };
+            var r = new EntityRepository();
+            r.RegisterComponent<VehicleState>(); r.RegisterComponent<SimTransform>(); r.RegisterComponent<SimVelocity>(); r.RegisterComponent<VehicleParams>();
+            r.RegisterComponent<NavState>(); r.RegisterComponent<SpatialGridData>(); r.RegisterComponent<Locomotion>();
+            r.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f });
+            r.RegisterManagedComponent<TerrainWorld>(); r.SetSingletonManaged(world);
+            using var pool = new TrajectoryPoolManager();
+            var pts = new[] { new Vector3(-20, 8, 0), new Vector3(0, 8.5f, 0), new Vector3(0, 12, -0.4f), new Vector3(0, 38, -0.4f), new Vector3(0, 50, 0) };
+            pool.RegisterTrajectoryWithKey(pts, 9, null, new byte[] { 0, (byte)Fdp.Toolkit.Navigation.SurfaceType.Water, (byte)Fdp.Toolkit.Navigation.SurfaceType.Water, (byte)Fdp.Toolkit.Navigation.SurfaceType.Water, 0 });
+            var e = r.CreateEntity();
+            var bike = VehiclePresets.GetPreset(VehicleClass.PersonalCar); bike.Length = 2.1f; bike.Width = 0.8f;
+            r.AddComponent(e, new VehicleState { Speed = 8f });
+            r.AddComponent(e, new SimTransform { Position = pts[0], Rotation = SimMath.FromYaw(0f) });
+            r.SetAuthority<SimTransform>(e, true);
+            r.AddComponent(e, new SimVelocity()); r.AddComponent(e, bike);
+            r.AddComponent(e, new NavState { Mode = KinematicsMode.CustomTrajectory, TrajectoryId = 9, TargetSpeed = 8f, ArrivalRadius = 2f, FinalDestination = pts[^1] });
+            r.AddComponent(e, new Locomotion { Class = LocomotionClass.Wheeled, FordingDepthM = 0.3f });
+            var kin = new CarKinematicsSystem(pool); var sp = new SpatialHashSystem();
+            float deepest = 0f;
+            for (int i = 0; i < 90 * 60; i++)
+            {
+                sp.Execute(r, 1f / 60f); kin.Execute(r, 1f / 60f);
+                var at = r.GetComponent<SimTransform>(e).Position;
+                if (WaterCells.IsWetAt(world, new Vector2(at.X, at.Y), at.Z, out float d)) deepest = MathF.Max(deepest, d);
+            }
+            var end = r.GetComponent<SimTransform>(e).Position;
+            Assert.True(end.Y > 45f, $"he never got out (at {end.X:0.0}, {end.Y:0.0})");
+            Assert.True(deepest <= 0.3f + 0.01f, $"he stood in {deepest:0.00} m");
+            r.Dispose();
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3850</c> (R-3130: a truck slows for a sharp turn) — on dry ground, a truck sent at 8 m/s down a path that turns 90° slows BEFORE the corner to the speed its turn allows
         /// (√(a_lat · r), read ahead — <c>TurnAheadSpeed</c>) and is back up to speed on the straight after it. 🔴 Red-proof: the look-ahead limit dropped ⇒ it reaches the corner at 8 m/s.
         /// </summary>
@@ -216,6 +262,22 @@ namespace CarKinem.Tests.Systems
             }
             long afloat = Frames(25f, 55f), dry = Frames(-60f, -100f);
             Assert.True(afloat <= dry + 256, $"afloat frames allocate {afloat} B, dry ones {dry} B");
+        }
+
+        /// <summary>⭐ <c>CE-3858</c> — AN AMPHIBIAN PUT IN ON THE BED rises to its float line and swims away: placed on the 2.5 m reach's bed (z −2.5), it is afloat (−1.1) and moving within
+        /// seconds, out on the far bank. 📌 am-river-swim: its first rise off the bed read as a wall, every step refused, the move ended FailedBlocked at progress 0.
+        /// 🔴 Red-proof: the afloat exception to the rise test dropped ⇒ it never moves.</summary>
+        [Fact]
+        public void CE3858_AnAmphibianPutInOnTheBed_FloatsUp_AndSwimsAway()
+        {
+            var world = Fdp.Toolkits.Tests.Navigation.Recast.AmphibianTests.DeepRiver();
+            using var rig = new Rig(30f, 75f, waterLeg: true, fordingDepthM: 0f, cls: LocomotionClass.Amphibious, world: world, waterSpeed: 3.6f, tracks: 1);
+            Assert.True(rig.At.Z < -2.4f, "put in on the bed");
+            rig.Run(3f);
+            Assert.True(MathF.Abs(rig.At.Z + 1.1f) < 0.06f, $"afloat at {rig.At.Z:0.00}");
+            Assert.True(rig.At.Y > 33f, $"swimming (y {rig.At.Y:0.0})");
+            rig.Run(40f);
+            Assert.True(rig.At.Y > 65f, $"out on the far bank (y {rig.At.Y:0.0})");
         }
     }
 }

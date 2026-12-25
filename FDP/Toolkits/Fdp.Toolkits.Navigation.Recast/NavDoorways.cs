@@ -846,7 +846,7 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
     public bool OpensWater => _water;
 
     /// <summary>⭐ CE-3824 — the off-mesh link families this filter opens (a rail reads it).</summary>
-    public int OpenLinkFlags => _linkFlags | (_water ? Fdp.Toolkit.Navigation.NavPolyFlags.Shore : 0);
+    public int OpenLinkFlags => _linkFlags | (_water ? Fdp.Toolkit.Navigation.NavPolyFlags.Shore | (_canOpenDoors ? Fdp.Toolkit.Navigation.NavPolyFlags.Ford : 0) : 0);   // ⭐ CE-3861 — and a FORD link for a PERSON that may swim
 
     /// <summary>The same doorway polygons and agent class, judged by <paramref name="doors"/> instead. ⚠ Allocates — a per-query
     /// caller uses a <see cref="WorkingCopy"/> (R-220).</summary>
@@ -924,7 +924,9 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
         if (poly.GetArea() == NavDoorways.HullArea) return _boardHull == AnyHull || (_boardHull >= 0 && _hulls.TryGetValue(refs, out int hull) && hull == _boardHull);   // ⭐⭐ CE-3829 (R5) — a cut hull is closed but to a query boarding it
         if (!_water && NavDoorways.IsWater(poly.GetArea())) return false;   // ⭐⭐ CE-3824 (R3) — the band's water is closed unless the move MAY SWIM
         // ⭐⭐ CE-3853 (R-3134, VW-13) — a FORD link (the outer mesh's wet road run, its area = the water's depth band) opens as a ROAD ford: by band, with or without an order
-        if ((poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Ford) != 0) return _fordBand != 0 && Fdp.Toolkit.Navigation.WaterCrossing.OpensRoadFordArea(poly.GetArea(), _fordBand, _water);
+        // ⭐⭐ CE-3861 — and to a PERSON as the fine mesh's water at the same place does (Swimmers R3: at every depth band, only a move that MAY SWIM — he wades it, or swims the deep one)
+        if ((poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Ford) != 0)
+            return _fordBand != 0 ? Fdp.Toolkit.Navigation.WaterCrossing.OpensRoadFordArea(poly.GetArea(), _fordBand, _water) : _water && _canOpenDoors;
         if (NavDoorways.IsVehicleWater(poly.GetArea()) && (_fordBand == 0 || !Fdp.Toolkit.Navigation.WaterCrossing.Opens(poly.GetArea(), _fordBand, _water))) return false;   // ⭐⭐ CE-3842 (VW-6b) — closed but to a fording filter, which opens it by band and order
         if (NavDoorways.IsWoods(poly.GetArea()) && _woodsCost <= 0f) return false;   // ⭐ CE-4369 — a wheeled vehicle never enters a wood (Q-T1); ⭐ CE-4624 — a minefield over a wood is still a wood
         if (poly.GetArea() == NavDoorways.SteepArea && !_canOpenDoors) return false;   // ⭐ CE-5096 — no vehicle on a 20–46° flank (a street through it is stamped plain)

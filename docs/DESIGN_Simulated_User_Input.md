@@ -655,3 +655,15 @@ the model's HMMWV is **tkb 102** — the walk would have built a different vehic
 | ⭐⭐ **verify `chosenName` before placing** *(the guard that caught all five)* | ⛔ never trust the top hit |
 | ⭐ **and verify the placed entity's TkbType against the model** | ⛔ the name can match while the TYPE differs |
 
+## ⛔⛔ `search_graph label:"Class"` HIDES structs, fields and static rules — **three misses in one night** *(`2026-12-25`)*
+
+| what I asked | what I concluded | what was actually there |
+|---|---|---|
+| `.*AirDisplay.*`, `label:"Class"` | **0 results** | `AirDisplayParamsJsonDto` is a **struct** — found by `scripts/find.sh` (graph 1, grep 5) |
+| `.*Ford.*|.*WaterDepth.*`, `label:"Class"` | *"fording is emergent, nothing to name"* | ⛔ **backend corrected it**: `Gen.Locomotion.FordingDepthM` / `WaterSpeedMps` / `Tracks` are **FIELDS**, and `WaterCrossing` is a **static rule** |
+| `.*Swim.*`, `label:"Class"` | *"swimming is a terrain rule, nothing to order"* | ⛔ **half true**: the gait is, but ENTERING water needs `NavigationIntent.MaySwim` from an order (Swimmers §R3) |
+
+⇒ ⭐⭐⭐ **A `label:"Class"` query answers "which CLASSES exist", never "what governs this".** ⛔ Two of the three became claims in a design before
+another lane caught them. ⭐ **Run `scripts/find.sh <topic>` as well** — it runs graph AND grep and prints what each missed — and for anything that
+reads like a RULE, look for the owning `DESIGN_*.md` before writing "there is nothing to author".
+

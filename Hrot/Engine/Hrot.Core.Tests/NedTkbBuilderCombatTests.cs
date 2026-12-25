@@ -617,6 +617,7 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal(12, t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.CarrierDefDto>()!.Seats.Count);   // the passenger list's maximum (a spawn refuses more)
             Assert.Equal(CarKinem.Core.VehicleClass.Tank, NedTkbBuilder.MapMobility(TerrainMobility.Amphibious));
             Assert.Null(Fdp.Toolkit.Motion.MotionModelTable.Model(LocomotionClass.Amphibious));   // ⭐ VW-10 — CarKinematics moves it
+            Assert.NotNull(t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.BehaviorProfileDto>());   // ⭐ CE-3858 — a brain: its orders run
         }
 
         /// <summary>

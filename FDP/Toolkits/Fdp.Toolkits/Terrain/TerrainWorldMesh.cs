@@ -126,8 +126,9 @@ namespace Fdp.Toolkit.Terrain
         {
             var ix = RegionIndex.For(world);
             // ground: the cells whose square overlaps the rectangle (one cell of slack: the caller's test decides) — ⭐ CE-5094 (B3 ③) of EACH ground layout (one per inset)
-            foreach (var (gmin, gmax, cell, nx, ny) in ix.Layouts)
+            for (int li = 0; li < ix.Layouts.Count; li++)   // ⭐ the warm-load gather: an index loop (a foreach over the interface boxed its enumerator per tile)
             {
+                var (gmin, gmax, cell, nx, ny) = ix.Layouts[li];
                 if (max.X < gmin.X - cell || min.X > gmax.X + cell || max.Y < gmin.Y - cell || min.Y > gmax.Y + cell) continue;
                 int ix0 = Math.Max(0, (int)MathF.Floor((min.X - gmin.X) / cell) - 1), ix1 = Math.Min(nx - 1, (int)MathF.Floor((max.X - gmin.X) / cell) + 1);
                 int iy0 = Math.Max(0, (int)MathF.Floor((min.Y - gmin.Y) / cell) - 1), iy1 = Math.Min(ny - 1, (int)MathF.Floor((max.Y - gmin.Y) / cell) + 1);
@@ -207,14 +208,22 @@ namespace Fdp.Toolkit.Terrain
             }
 
             /// <summary>The pieces filed in a bin the rectangle touches, ascending (the soup's order), each once.</summary>
+            /// ⭐ the warm-load gather — the thread's ONE list, sorted and de-duplicated in place (⛔ was a SortedSet and a new list per call): read it before the next call.
             public List<int> Pieces(Dictionary<(int, int), List<int>> bins, Vector2 min, Vector2 max)
             {
-                var set = new SortedSet<int>();
+                var list = _pieces ??= new List<int>();
+                list.Clear();
                 for (int y = (int)MathF.Floor(min.Y / Bin) - 1; y <= (int)MathF.Floor(max.Y / Bin) + 1; y++)
                     for (int x = (int)MathF.Floor(min.X / Bin) - 1; x <= (int)MathF.Floor(max.X / Bin) + 1; x++)
-                        if (bins.TryGetValue((x, y), out var l)) foreach (int k in l) set.Add(k);
-                return new List<int>(set);
+                        if (bins.TryGetValue((x, y), out var l)) list.AddRange(l);
+                list.Sort();
+                int n = 0;
+                for (int k = 0; k < list.Count; k++) if (n == 0 || list[k] != list[n - 1]) list[n++] = list[k];
+                list.RemoveRange(n, list.Count - n);
+                return list;
             }
+
+            [ThreadStatic] private static List<int>? _pieces;
         }
 
         /// <summary>
@@ -438,7 +447,7 @@ namespace Fdp.Toolkit.Terrain
             float x0 = min.X + (ix * cell), y0 = min.Y + (iy * cell);
             float x1 = MathF.Min(x0 + cell, max.X), y1 = MathF.Min(y0 + cell, max.Y);
             if (excl.Excluded(new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f))) return;
-            if (excl.WaterCoversCell(x0, y0, x1, y1)) return;   // ⭐ CE-3851 — wholly under water: no ground, and no clipping needed to say so
+            if (excl.Drowns(x0, y0, x1, y1)) return;   // ⭐ CE-5098 — wholly under one water polygon: nothing to clip, nothing kept
 
             var p00 = new Vector3(x0, y0, world.GroundHeightAt(x0, y0)); var p10 = new Vector3(x1, y0, world.GroundHeightAt(x1, y0));
             var p11 = new Vector3(x1, y1, world.GroundHeightAt(x1, y1)); var p01 = new Vector3(x0, y1, world.GroundHeightAt(x0, y1));
@@ -504,15 +513,7 @@ namespace Fdp.Toolkit.Terrain
             private readonly List<(Vector2 Min, Vector2 Max, IReadOnlyList<Vector2> Poly)> _waterPolys = new();   // ⭐ CE-6614
             private Vector2[][] _waterTris = Array.Empty<Vector2[]>();                                             // ⭐ CE-3840 — each water triangle, CCW
             private Vector2[] _waterTriMin = Array.Empty<Vector2>(), _waterTriMax = Array.Empty<Vector2>();
-            private List<int>?[]? _waterBins;
-            // ⭐⭐ CE-3851 — the water polygons' EDGES, binned. 📌 Binning the fan TRIANGLES (CE-3840) was not enough: PolygonMath.Triangulate ear-clips a big
-            //   ring into long slivers whose boxes overlap hugely — measured on coast, the sea's 200 triangles' boxes sum to ×40.5 the polygon's own box (one
-            //   covers 1.42 km², nearly the whole sea) — so EVERY bin held nearly every sliver and a cell far from any shore still subtracted the whole fan.
-            //   ⇒ coast's navmesh load stayed 21.8 s → 119.7 s for both layers, the gather ×86 (backend's CE-3851 probe).
-            // ⭐ The edges answer the only question that matters per cell: does a SHORELINE cross it? A cell no edge crosses is wholly wet or wholly dry, and
-            //   one point test settles which — no subtraction at all. Only the few cells a shoreline really crosses reach the clip.
-            private Vector2[] _edgeA = Array.Empty<Vector2>(), _edgeB = Array.Empty<Vector2>();
-            private List<int>?[]? _edgeBins;                                                                      // bin → the triangles whose box touches it
+            private List<int>?[]? _waterBins;                                                                      // bin → the triangles whose box touches it
             [ThreadStatic] private static List<int>? _waterNear;                                                   // the per-call candidate list (bake time, one per thread)
             // ⭐ CE-3849 (backend, cross-lane) — the dedupe stamps are PER THREAD: one GroundBins is shared by the parallel tile gather, and instance stamps raced
             //   (a triangle stamped by another thread's call was skipped ⇒ the ground cut differed run to run: tile keys of two identical bakes disagreed)
@@ -595,19 +596,6 @@ namespace Fdp.Toolkit.Terrain
                     }
                 }
                 _waterTris = tris.ToArray(); _waterTriMin = mins.ToArray(); _waterTriMax = maxs.ToArray();
-                var ea = new List<Vector2>(); var eb = new List<Vector2>();
-                foreach (var (_, _, poly) in _waterPolys)
-                    for (int k = 0; k < poly.Count; k++) { ea.Add(poly[k]); eb.Add(poly[(k + 1) % poly.Count]); }
-                _edgeA = ea.ToArray(); _edgeB = eb.ToArray();
-                _edgeBins = new List<int>?[_nx * _ny];
-                for (int i = 0; i < _edgeA.Length; i++)
-                {
-                    var lo2 = Vector2.Min(_edgeA[i], _edgeB[i]); var hi2 = Vector2.Max(_edgeA[i], _edgeB[i]);
-                    int ex0 = Col(lo2.X), ex1 = Col(hi2.X), ey0 = Row(lo2.Y), ey1 = Row(hi2.Y);
-                    for (int y = ey0; y <= ey1; y++)
-                        for (int x = ex0; x <= ex1; x++)
-                            (_edgeBins[y * _nx + x] ??= new List<int>()).Add(i);
-                }
                 _waterBins = new List<int>?[_nx * _ny];
                 for (int i = 0; i < _waterTris.Length; i++)
                 {
@@ -617,33 +605,6 @@ namespace Fdp.Toolkit.Terrain
                             (_waterBins[y * _nx + x] ??= new List<int>()).Add(i);
                 }
             }
-
-            /// <summary>⭐⭐ CE-3851 — does a water polygon's EDGE meet the box (x0,y0)-(x1,y1)? Only then can the box be part wet and part dry.</summary>
-            private bool AWaterEdgeCrosses(float x0, float y0, float x1, float y1)
-            {
-                if (_edgeBins == null || _edgeA.Length == 0) return false;
-                int cx0 = Col(x0), cx1 = Col(x1), ry0 = Row(y0), ry1 = Row(y1);
-                for (int y = ry0; y <= ry1; y++)
-                    for (int x = cx0; x <= cx1; x++)
-                    {
-                        var bin = _edgeBins[y * _nx + x];
-                        if (bin == null) continue;
-                        foreach (int i in bin)
-                        {
-                            var lo2 = Vector2.Min(_edgeA[i], _edgeB[i]); var hi2 = Vector2.Max(_edgeA[i], _edgeB[i]);
-                            if (x1 >= lo2.X && x0 <= hi2.X && y1 >= lo2.Y && y0 <= hi2.Y) return true;
-                        }
-                    }
-                return false;
-            }
-
-            /// <summary>
-            /// ⭐⭐ <c>CE-3851</c> — is the whole cell UNDER WATER? True when no shoreline crosses it and its centre is wet ⇒ it has no ground at all and is
-            /// dropped without any clipping. ⛔ This is NOT the old centre rule (CE-6614): a cell a shoreline DOES cross never answers true here — it goes to
-            /// the clip and keeps its dry part. The centre is consulted only once the edges have said the cell is all of one kind.
-            /// </summary>
-            public bool WaterCoversCell(float x0, float y0, float x1, float y1)
-                => _edgeA.Length != 0 && !AWaterEdgeCrosses(x0, y0, x1, y1) && InWater(new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f));
 
             /// <summary>⭐ CE-3840 — the water triangles whose box meets (x0,y0)-(x1,y1), gathered from the bins (each at most once). Returns the count written into <paramref name="into"/>.</summary>
             private int WaterTrianglesNear(float x0, float y0, float x1, float y1, List<int> into)
@@ -722,9 +683,30 @@ namespace Fdp.Toolkit.Terrain
                 //   per footprint triangle, never by the body's box; the buried volumes (a short list) keep their box test.
                 for (int i = 0; i < _volumes.Length; i++)   // merge (backend): drone's binned water is not in _volumes, so every entry is a buried volume
                     if (x1 > _volumes[i].Min.X && x0 < _volumes[i].Max.X && y1 > _volumes[i].Min.Y && y0 < _volumes[i].Max.Y) return true;
-                // ⭐ CE-6614 / CE-3851 — water CLIPS only where a shoreline crosses the cell; wholly wet cells are dropped by WaterCoversCell and wholly dry
-                //   ones are kept untouched, so the fan is subtracted for the few cells on the bank alone.
-                return AWaterEdgeCrosses(x0, y0, x1, y1);
+                // ⭐ CE-6614 / CE-3840 — water, asked of the BINNED triangles: a cell far from the shore touches none, whatever the sea's box.
+                //   ⭐ CE-5098 (merge, backend) — and the OUTER SEA, which has no polygon
+                return WaterTrianglesNear(x0, y0, x1, y1, _waterNear ??= new List<int>()) > 0
+                    || _water.SeaOverlaps(new Vector2(x0, y0), new Vector2(x1, y1), out _);
+            }
+
+            /// <summary>
+            /// ⭐ CE-5098 — is the cell wholly under water (nothing to clip, nothing kept)? Merge (backend): asked of the BINNED triangles (CE-3840), ⛔ never of a whole
+            /// polygon ring (coast's sea is one ring of thousands of vertices). A cell no single triangle holds is clipped to nothing by <see cref="AddClipped"/>: the same soup.
+            /// </summary>
+            public bool Drowns(float x0, float y0, float x1, float y1)
+            {
+                var near = _waterNear ??= new List<int>();
+                if (WaterTrianglesNear(x0, y0, x1, y1, near) == 0) return false;
+                foreach (int i in near)
+                {
+                    var t = _waterTris[i];
+                    if (InTriangle(t, x0, y0) && InTriangle(t, x1, y0) && InTriangle(t, x1, y1) && InTriangle(t, x0, y1)) return true;
+                }
+                return false;
+
+                static bool InTriangle(Vector2[] t, float x, float y)   // counter-clockwise; strictly inside
+                    => Side(t[0], t[1], x, y) > 0f && Side(t[1], t[2], x, y) > 0f && Side(t[2], t[0], x, y) > 0f;
+                static float Side(Vector2 a, Vector2 b, float x, float y) => (b.X - a.X) * (y - a.Y) - (b.Y - a.Y) * (x - a.X);
             }
 
             /// <summary>
@@ -733,18 +715,31 @@ namespace Fdp.Toolkit.Terrain
             /// </summary>
             public void AddClipped(Vector3 a, Vector3 b, Vector3 c, List<Vector3> v, List<int> t, List<TerrainTriangleTag>? g, TerrainTriangleTag tag)
             {
-                var pieces = new List<List<Vector3>> { new List<Vector3> { a, b, c } };
+                // ⭐ the warm-load gather, step 2 (DESIGN_Sparse_Terrain_Build §20) — every list the clip makes is RENTED from this thread's pool and handed back at the end
+                //   (nothing the clip makes outlives the call: its corners are copied into v); ⛔ before, each clipped cell allocated its pieces, every SubtractBand step,
+                //   every ClipBy result and a closure per edge (📐 sparse-land-mini: ≈ 1.66 GB per warm load). Same lists, same order, same arithmetic ⇒ same soup.
+                var pool = ClipPool.Mine;
+                long mark = pool.Mark();
+                try { AddClippedPooled(a, b, c, v, t, g, tag, pool); }
+                finally { pool.Release(mark); }
+            }
+
+            private void AddClippedPooled(Vector3 a, Vector3 b, Vector3 c, List<Vector3> v, List<int> t, List<TerrainTriangleTag>? g, TerrainTriangleTag tag, ClipPool pool)
+            {
+                var pieces = pool.Set();
+                var first = pool.Poly(); first.Add(a); first.Add(b); first.Add(c);
+                pieces.Add(first);
                 for (int vi = 0; vi < _volumes.Length; vi++)
                 {
                     var vol = _volumes[vi];
-                    var next = new List<List<Vector3>>();
+                    var next = pool.Set();
                     foreach (var piece in pieces)
                     {
                         var min = new Vector2(float.MaxValue); var max = new Vector2(float.MinValue);
                         foreach (var q in piece) { min = Vector2.Min(min, new Vector2(q.X, q.Y)); max = Vector2.Max(max, new Vector2(q.X, q.Y)); }
                         if (max.X <= vol.Min.X || min.X >= vol.Max.X || max.Y <= vol.Min.Y || min.Y >= vol.Max.Y) { next.Add(piece); continue; }
                         // the footprint's triangles are disjoint: subtract each in turn from what is left of the piece
-                        var rest = new List<List<Vector3>> { piece };
+                        var rest = pool.Set(); rest.Add(piece);
                         var boxes = _volumeTriBoxes[vi];
                         var tris = _volumeTris[vi];
                         for (int ti = 0; ti < tris.Length; ti++)
@@ -754,8 +749,8 @@ namespace Fdp.Toolkit.Terrain
                             var (bmn, bmx) = boxes[ti];
                             if (bmx.X <= min.X || bmn.X >= max.X || bmx.Y <= min.Y || bmn.Y >= max.Y) continue;
                             var tri = tris[ti];
-                            var after = new List<List<Vector3>>();
-                            foreach (var r in rest) SubtractBand(r, tri, vol.FloorZ, vol.CeilingZ, after);
+                            var after = pool.Set();
+                            foreach (var r in rest) SubtractBand(r, tri, vol.FloorZ, vol.CeilingZ, after, pool);
                             rest = after;
                         }
                         next.AddRange(rest);
@@ -765,19 +760,19 @@ namespace Fdp.Toolkit.Terrain
                 // ⭐ CE-6614 / CE-3840 — then the WATER, with no floor and no ceiling so the whole wet part goes; only the triangles whose box meets this one
                 if (_waterTris.Length > 0)
                 {
-                    var box0 = new Vector2(float.MaxValue); var box1 = new Vector2(float.MinValue);
-                    foreach (var q in new[] { a, b, c }) { box0 = Vector2.Min(box0, new Vector2(q.X, q.Y)); box1 = Vector2.Max(box1, new Vector2(q.X, q.Y)); }
+                    var box0 = Vector2.Min(new Vector2(a.X, a.Y), Vector2.Min(new Vector2(b.X, b.Y), new Vector2(c.X, c.Y)));
+                    var box1 = Vector2.Max(new Vector2(a.X, a.Y), Vector2.Max(new Vector2(b.X, b.Y), new Vector2(c.X, c.Y)));
                     var near = _waterNear ??= new List<int>();
                     if (WaterTrianglesNear(box0.X, box0.Y, box1.X, box1.Y, near) > 0)
                     {
-                        var next = new List<List<Vector3>>();
+                        var next = pool.Set();
                         foreach (var piece0 in pieces)
                         {
-                            var rest = new List<List<Vector3>> { piece0 };
+                            var rest = pool.Set(); rest.Add(piece0);
                             foreach (int wi in near)
                             {
-                                var after = new List<List<Vector3>>();
-                                foreach (var r in rest) SubtractBand(r, _waterTris[wi], NoFloorZ, NoCeilingZ, after);
+                                var after = pool.Set();
+                                foreach (var r in rest) SubtractBand(r, _waterTris[wi], NoFloorZ, NoCeilingZ, after, pool);
                                 rest = after;
                                 if (rest.Count == 0) break;
                             }
@@ -788,7 +783,7 @@ namespace Fdp.Toolkit.Terrain
                 }
                 foreach (var raw in pieces)
                 {
-                    var piece = Merged(raw);   // ⭐ CE-3714 — corners a clip left within 1 mm of each other are ONE corner (float noise at hundreds of metres)
+                    var piece = AboveSea(Merged(raw, pool), pool);   // ⭐ CE-3714 — near-equal corners merged · ⭐ CE-5098 — the outer sea has no polygon: its wet part is what lies below its level
                     if (piece.Count < 3) continue;
                     float area = 0f; for (int i = 1; i + 1 < piece.Count; i++) area += (piece[i].X - piece[0].X) * (piece[i + 1].Y - piece[0].Y) - (piece[i + 1].X - piece[0].X) * (piece[i].Y - piece[0].Y);
                     if (MathF.Abs(area) < 1e-6f) continue;
@@ -804,21 +799,28 @@ namespace Fdp.Toolkit.Terrain
                 }
             }
 
+            private List<Vector3> AboveSea(List<Vector3> piece, ClipPool pool)
+            {
+                var min = new Vector2(float.MaxValue); var max = new Vector2(float.MinValue);
+                foreach (var q in piece) { min = Vector2.Min(min, new Vector2(q.X, q.Y)); max = Vector2.Max(max, new Vector2(q.X, q.Y)); }
+                return piece.Count >= 3 && _water.SeaOverlaps(min, max, out float level) ? ClipBy(piece, new Over(level), pool) : piece;
+            }
+
             /// <summary>Appends to <paramref name="into"/> what remains of the convex 3-D polygon <paramref name="p"/> after removing (the counter-clockwise 2-D triangle <paramref name="tri"/> ∩ the band floor ≤ z ≤ ceiling).</summary>
-            private static void SubtractBand(List<Vector3> p, Vector2[] tri, float floor, float ceiling, List<List<Vector3>> into)
+            private static void SubtractBand(List<Vector3> p, Vector2[] tri, float floor, float ceiling, List<List<Vector3>> into, ClipPool pool)
             {
                 var inside = p;
                 for (int e = 0; e < 3; e++)
                 {
                     var q0 = tri[e]; var q1 = tri[(e + 1) % 3];
-                    var outside = ClipBy(inside, pt => -((q1.X - q0.X) * (pt.Y - q0.Y) - (q1.Y - q0.Y) * (pt.X - q0.X)));   // right of the edge = outside the triangle
+                    var outside = ClipBy(inside, new RightOf(q0, q1), pool);   // right of the edge = outside the triangle
                     if (outside.Count >= 3) into.Add(outside);
-                    inside = ClipBy(inside, pt => (q1.X - q0.X) * (pt.Y - q0.Y) - (q1.Y - q0.Y) * (pt.X - q0.X));
+                    inside = ClipBy(inside, new LeftOf(q0, q1), pool);
                     if (inside.Count < 3) return;
                 }
-                var low = ClipBy(inside, pt => floor - pt.Z);       // under the floor: kept
+                var low = ClipBy(inside, new Under(floor), pool);       // under the floor: kept
                 if (low.Count >= 3) into.Add(low);
-                var high = ClipBy(inside, pt => pt.Z - ceiling);    // over the ceiling: kept
+                var high = ClipBy(inside, new Over(ceiling), pool);    // over the ceiling: kept
                 if (high.Count >= 3) into.Add(high);
             }
 
@@ -830,13 +832,13 @@ namespace Fdp.Toolkit.Terrain
             private const float MinFanArea2 = 1e-4f;
 
             /// <summary>⭐ CE-3714 — <paramref name="p"/> with consecutive corners closer than 1 mm merged (the closing pair included).</summary>
-            private static List<Vector3> Merged(List<Vector3> p)
+            private static List<Vector3> Merged(List<Vector3> p, ClipPool pool)
             {
                 const float Eps2 = 1e-6f;
                 bool any = false;
                 for (int i = 0; i < p.Count && !any; i++) any = Vector2.DistanceSquared(new Vector2(p[i].X, p[i].Y), new Vector2(p[(i + 1) % p.Count].X, p[(i + 1) % p.Count].Y)) < Eps2;
                 if (!any) return p;
-                var r = new List<Vector3>(p.Count);
+                var r = pool.Poly();
                 foreach (var q in p)
                     if (r.Count == 0 || Vector2.DistanceSquared(new Vector2(r[^1].X, r[^1].Y), new Vector2(q.X, q.Y)) >= Eps2) r.Add(q);
                 while (r.Count > 1 && Vector2.DistanceSquared(new Vector2(r[0].X, r[0].Y), new Vector2(r[^1].X, r[^1].Y)) < Eps2) r.RemoveAt(r.Count - 1);
@@ -846,16 +848,65 @@ namespace Fdp.Toolkit.Terrain
             /// <summary>The part of the convex polygon where <paramref name="f"/> ≥ 0 (Sutherland–Hodgman against one half-plane; f is linear).
             /// ⭐ CE-3714 — an edge is cut only on a STRICT sign change: a corner exactly ON the line is kept once (it used to be added again as the
             /// "crossing" at t = 0 — a duplicate corner, so a zero-area fan triangle).</summary>
-            private static List<Vector3> ClipBy(List<Vector3> poly, Func<Vector3, float> f)
+            private static List<Vector3> ClipBy<TF>(List<Vector3> poly, TF f, ClipPool pool) where TF : struct, IClipSide
             {
-                var r = new List<Vector3>(poly.Count + 2);
+                var r = pool.Poly();
                 for (int i = 0; i < poly.Count; i++)
                 {
-                    var a = poly[i]; var b = poly[(i + 1) % poly.Count]; float fa = f(a), fb = f(b);
+                    var a = poly[i]; var b = poly[(i + 1) % poly.Count]; float fa = f.At(a), fb = f.At(b);
                     if (fa >= 0f) r.Add(a);
                     if ((fa > 0f && fb < 0f) || (fa < 0f && fb > 0f)) r.Add(Vector3.Lerp(a, b, fa / (fa - fb)));
                 }
                 return r;
+            }
+
+            // the clip's half-planes as structs (no closure per edge) — each the very expression its lambda was, so the soup is bit-identical
+            private interface IClipSide { float At(Vector3 pt); }
+            private readonly struct RightOf : IClipSide
+            {
+                private readonly Vector2 q0, q1;
+                public RightOf(Vector2 a, Vector2 b) { q0 = a; q1 = b; }
+                public float At(Vector3 pt) => -((q1.X - q0.X) * (pt.Y - q0.Y) - (q1.Y - q0.Y) * (pt.X - q0.X));
+            }
+            private readonly struct LeftOf : IClipSide
+            {
+                private readonly Vector2 q0, q1;
+                public LeftOf(Vector2 a, Vector2 b) { q0 = a; q1 = b; }
+                public float At(Vector3 pt) => (q1.X - q0.X) * (pt.Y - q0.Y) - (q1.Y - q0.Y) * (pt.X - q0.X);
+            }
+            private readonly struct Under : IClipSide
+            {
+                private readonly float floor;
+                public Under(float f) => floor = f;
+                public float At(Vector3 pt) => floor - pt.Z;
+            }
+            private readonly struct Over : IClipSide
+            {
+                private readonly float ceiling;
+                public Over(float c) => ceiling = c;
+                public float At(Vector3 pt) => pt.Z - ceiling;
+            }
+
+            /// <summary>One thread's lists for the clip: rented in order, all handed back at once (<see cref="Release"/> to a <see cref="Mark"/>); grown, never shrunk.</summary>
+            private sealed class ClipPool
+            {
+                [ThreadStatic] private static ClipPool? _mine;
+                public static ClipPool Mine => _mine ??= new ClipPool();
+                private readonly List<List<Vector3>> _polys = new();
+                private readonly List<List<List<Vector3>>> _sets = new();
+                private int _polyUsed, _setUsed;
+                public long Mark() => ((long)_polyUsed << 32) | (uint)_setUsed;
+                public void Release(long mark) { _polyUsed = (int)(mark >> 32); _setUsed = (int)(uint)mark; }
+                public List<Vector3> Poly()
+                {
+                    if (_polyUsed == _polys.Count) _polys.Add(new List<Vector3>(8));
+                    var l = _polys[_polyUsed++]; l.Clear(); return l;
+                }
+                public List<List<Vector3>> Set()
+                {
+                    if (_setUsed == _sets.Count) _sets.Add(new List<List<Vector3>>(4));
+                    var l = _sets[_setUsed++]; l.Clear(); return l;
+                }
             }
 
             /// <summary>⭐ CE-3423 L-3 — under water only (a coarse level cuts nothing else).</summary>

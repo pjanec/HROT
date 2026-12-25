@@ -22,7 +22,13 @@ related-designs:
 
 ⭐ **Graph query run:** `search_graph {"name_pattern":".*Ford.*|.*Amphib.*|.*WaterDepth.*|.*Buoyan.*","label":"Class"}` → **total 6** — `AmphibiousAssaultBehavior` /
 `…Params` / `…State` (`Hrot.AI.Behaviors/Brains/ShipToShore.cs:334-486`), its DTO, and nothing else.
-⇒ ⭐⭐ **there is no "Ford" behaviour and no "WaterDepth" component to author** — fording and refusing are **emergent**, which is exactly the tutorial's claim.
+⇒ ⭐ **no "Ford" BEHAVIOUR to author** — ⛔⛔ **but my query missed the machinery, because it is FIELDS AND A STATIC RULE, not classes** *(backend's correction, `2026-12-25`)*:
+**`Gen.Locomotion.FordingDepthM` · `WaterSpeedMps` · `Tracks`** (per type, `VehicleFordingDepths.cs`) and the one rule **`WaterCrossing`** (`DESIGN_Vehicles_In_Water` VW-1…VW-14).
+⭐ The answer key should name them.
+
+⛔⛔ **AND THE ORDER MATTERS — my §1 claim needs this qualifier** *(R-3132 / R-3133)*: a vehicle enters a **RIVER** only on an **explicit ford order**, and only as deep as its fording depth;
+a **BROOK or a ROAD ford** it crosses **unordered** if it is deep enough. ⇒ ⭐ *"the same order, four outcomes"* holds **only if the order is the same KIND for all four** —
+`vf-truck-ford-ordered` · `vf-hmmwv-too-deep` · `vf-tank-brook-car-round` · `am-river-swim` are the four cases.
 *(T11's inventory found the other half: `Fdp.Toolkits.Terrain.Swim` — swimming is a terrain rule.)*
 
 | model (all on **`coast`**) | its rows |

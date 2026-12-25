@@ -888,6 +888,7 @@ Every file is already named in §2.1's inventory, or in review 2b's list folded 
 | `nv-carrier-deck` red | a berth of HALF THE LENGTH (171 m ⇒ 4 eroded cells) closed `coast`'s 2 km sea to the carrier | the berth is **half the beam** (§11.1, as designed) |
 | the no-weave rail | at half the beam, the 342 m hull grounded its BOW at its own goal | ⭐ **the bow's room**: the route's end comes back along its last leg until the bow (half a length ahead) floats |
 | behaviors' `sr-gun-run` red | the open-water FALLBACK snapped an unreachable cove point up to three cells away; the Swift "arrived" outside the cove | ⭐ **an open-water route ends AT its goal (within one cell), else there is no route** — unreachable stays loud |
+| aero's `nv-carrier-plane-recovers-underway` (CE-14031) | a 310 m carrier ordered 100 m outside `coast`'s 2 km grid got no route and never moved — **silently**: aero bisected three of its own changes first | ⭐ **the refusal is LOGGED** (CE-5107): one WARN per order — the goal, *outside the grid* or *no open water joins them*, the grid's extent and cell, the hull; the hull holds as before |
 | `nav-ship-too-deep` red | the turning-circle carrot reached a landing craft too (36 m circle ⇒ its 16.5 m cap) and it cut the river's bends | ⭐ **the turning-circle carrot is for ships ≥ 100 m** (`NavalMotionModel.LongHullM`); small craft keep the short carrot |
 | `nv-carrier-deck` red (goal rule) | the carrier's deep goal sat in a 50 m cell the erosion closes; the strict goal rule refused it | ⭐ a DEEP hull reaches a goal that floats it with a straight last leg; the strict rule stays for a small craft's fallback |
 | `nv-carrier-deck` red (U-turn) | the start cell's centre lay 25 m BEHIND the carrier ⇒ a first leg that is a ~700 m-circle U-turn | ⭐ **a route starts at the hull and ends at the goal**, not at their cells' centres (joined straight when that floats the hull) |
@@ -1096,6 +1097,20 @@ footprint triangle now carries its box; one that misses the piece is skipped (it
 ⏳ Not fixed: a WARM load still gathers every tile to key it — land-mini's 2 518 fine tiles cost ~40 s of thread time (16 ms per tile in the parallel load against
 1–2 ms alone: contention, plausibly allocation / GC in the gather) — the next sparse speed item. A whole-cell-under-water shortcut was tried and dropped (no gain,
 and it changed one sliver).
+⭐ **Warm load, step 1 (`2026-12-25`, terrain, measured with `WarmNavmeshLoadTests` on the COMMITTED `sparse-land-mini`, `HROT_WARM_PROBE=1`):** a warm load
+allocated **3.66 GB** (≈ 1.45 MB per tile; ~30 gen-0 + 2–4 gen-2 collections). The baker's per-tile buffers (gather, clip, the infantry layer's joined copy, the doorway
+volumes, the key's bytes) are now one set per worker thread (`RecastNavmeshBaker.TileScratch`, a `ThreadLocal` per bake) and `TerrainTileTriangles.Gather`'s
+region lists are `[ThreadStatic]`; the Recast input arrays are made only for a tile that really bakes ⇒ **1.7 GB**, ~17 gen-0 / 1–2 gen-2. Keys are byte-identical
+(the same stream hashed; Fdp.Toolkits Navigation.Recast + TerrainBake 192 / 192). ⏳ **The rest (1.66 GB) is inside `TerrainWorldMesh.BuildRegion`** — the gather alone
+over the same tiles allocates it (5.1 M triangles ≈ 330 B each): the volume / water clip (`AddClipped`, `SubtractBand`, `ClipBy`'s lists and lambdas) and `Pieces`'
+`SortedSet` — step 2. ⚠ Wall times were measured with the scenario suite on the same 4 cores and are not comparable (warm 7–10 s before and after).
+⭐ **Warm load, step 2 (`2026-12-25`):** the clip RENTS every list from the thread's `ClipPool` and hands them all back at the end of `AddClipped` (nothing it makes
+outlives the call); its half-planes are structs (`RightOf` / `LeftOf` / `Under` / `Over`, each the very expression its lambda was — no closure per edge); `Pieces`
+sorts and de-duplicates the thread's one list (was a `SortedSet` + a list); `BuildRegion` walks its layouts by index (a `foreach` over the interface boxed an
+enumerator per tile). 📐 **The gather alone 1 663 MB → 1 MB; a whole warm load 3.66 GB → ~150 MB, gen-0 collections ~30 → 1–2** — what is left is the cache's
+tiles being read back (`DtMeshDataReader`, the load's real product). Keys unchanged (Fdp.Toolkits Navigation.Recast + TerrainBake + mesh 229 / 229, incl.
+`TileSourceEqualityTests`). Rail `TileGatherAllocationTests` — a second gather of every `test-town` tile (water clipped) allocates 0 B (red-proved: the pool handing
+out a new list ⇒ 8.4 MB). 📐 **Wall time, quiet machine, 4 cores** (the probe on `51d80656b6` before vs `b62697404f` after): warm **5.0–5.3 s → 3.5–4.3 s**; gather thread time ~40 s → ~15–18 s; allocation 3 664 MB → 100–128 MB; gen-0 28–29 → 1. Cold unchanged (11.7 vs 13.2 s, within noise).
 
 **B6 ② as-built `2026-12-24` (CE-5097) — ring portals.** `DomainNavmeshProvider.Portals.cs` (the same class; no other type, no second factory).
 
@@ -1183,4 +1198,26 @@ one sea over the whole map less the coast, the island and shoal inside it (CE-51
 | ⚠ navmesh as a load or the prefill bakes it (with the boats' layers) | **not finished in 30 min** (stopped): over 150 000 tile files, 1.2 GB — the `Naval` / `Ship` layers cover all 400 km² of sea |
 
 ⇒ ⛔ **Do not load `sparse-sea-mini` in a scenario until B7 ② (boats' layers inside insets only) is built.** It is the measured case for that step.
+
+---
+
+**CE-5098 (B7 ①/②) as built `2026-12-24`** — the outer sea as water; the boats' layers on the insets only. Water PORTALS (CE-5102) are NOT built.
+
+| piece | as built |
+|---|---|
+| carried | the importer writes `hrot.outer.seaLevel` = the lowest level of the set's `sea` bodies (sparse sets only; importer revision 14); the parser puts it on `OuterGround.SeaLevel` |
+| the mask | `TerrainWater.Sea.cs`: a flood over the outer posts below the level from the outer's edge, once; a cell is sea when a corner is flooded; a point is sea when its cell is, the outer ground there is below the level, and it is outside every inset (§12: an inset's water is its polygons) |
+| readers | `At` returns polygons first, else one `sea` body — so `Contains` / `DepthAt` / `LevelAt` / `Any` / `Overlaps` and everything on them (surface and waves, naval bow check, `TerrainWaterGrid`, splashes, effects) see it unchanged. `TerrainWater.Of` caches per (outer, surfaces) |
+| fine ground | ⚠ deviation from "no change in the soup": the sea has no polygon, so the soup clips ground below the sea level in an inset's ring. A cell wholly inside one water polygon is now dropped without clipping (`Drowns`; fine gather 75 → 35 thread-s on `sparse-sea-mini`) |
+| boats' layers | `WaterTileTriangles.Regions` = the insets ⊕ ring that hold water; bounds and cells are clipped to them. Dense terrains: unchanged |
+| not drawn | ⏳ a mask-only outer sea has no drawn water surface (`sparse-sea-mini` still carries its polygon) |
+
+| `sparse-sea-mini`, 4 cores, measured | time |
+|---|---|
+| navmesh, cold (no cache) | 41 s: fine 16 s · Naval 7 s · Ship 9.5 s · outer 0.5 s · rest inputs/links |
+| import WITH navmesh prefill (was: not finished in 30 min) | 62 s |
+| load of that prefilled terrain | 13.6 s (4 583 of 5 548 tiles from the cache) |
+| water grid / world read | 2.7 s / 0.06 s |
+
+⇒ ⚠ the "loads in a few seconds" goal is **not met**: 14 s prefilled, 41 s cold.
 

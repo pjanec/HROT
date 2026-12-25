@@ -1,0 +1,88 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "coast",
+  "description": "What: CE-3866 (docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md section 5 and 8) - off coast's beach, past the 300 m shore band (open sea). A landing craft is under way slowly eastwards (0.4 m/s, slower than a man swims); a man who went over the side 25 m off its beam is ordered to embark. A second man out in the open sea is ordered ashore. Judge: (F1) the first man gets back aboard - he meets the craft where it will be; (F2) the second swims in through the shore band and lands; (R1) the first never passes through the hull; (R2) the second never turns back out to sea (no back-and-forth at the band)."
+ },
+ "entities": {
+  "cd386601-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     600,
+     300,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 126
+   },
+   "EntityInfo": {
+    "Name": "Blue Landing craft",
+    "ForceId": "Friend"
+   }
+  },
+  "cd386601-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     590,
+     325,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Overboard",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "cd386601-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     1000,
+     340,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Far Swimmer",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  }
+ }
+}

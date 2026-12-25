@@ -568,6 +568,19 @@ public sealed class SparseTerrainFixtureTests
             Assert.True(OverTheDeck(published.PlanPath(west, east, path, mask, null)), "and it goes over the deck");
         }
 
+        // ⭐⭐ CE-3863 (backend, zones' D3 acceptance) — the bridge gone, the FORD 2 km north is the way over for a fording-capable vehicle without an order (a road ford, R-3133) and a man
+        //   whose move may swim, ⛔ never a man without the order (Swimmers R3). ⚠ On the IMPORTED set the road through the ford is DRY (the importer keeps the road's posts, ≈ 0.4 m over
+        //   the water), so every band passes; the 0.6 m depth split (HMMWV yes, pickup no) is CrossingLinksTests.CE3863_* on the synthetic mesh
+        float fordY = (float)(SparseLandMiniSynth.FordY + SparseLandMiniSynth.Half);
+        foreach (uint mask in new[] { Truck | NavLayerSelection.BandBits(Fdp.Toolkit.Navigation.WaterCrossing.BandOf(0.76f, false)), Man | NavLayerSelection.WaterModifier })
+        {
+            Assert.True(published.PathExists(west, east, mask, doors), $"by the ford ({mask})");
+            int k = published.PlanPath(west, east, path, mask, doors);
+            Assert.Contains(path.Take(k), p => MathF.Abs(p.Position.Y - fordY) < 20f);
+            Assert.False(OverTheDeck(k), "never over the fallen deck");
+        }
+        Assert.False(published.PathExists(west, east, Man, doors), "a man without the order is refused at the ford");
+
         // the collapse's rebake (StaticObstacleBakeSystem → CommitObstacles) publishes a provider over the collapsed world: the outer is reused, still closed
         var damage = doors.Damage!;
         var after = TerrainObstacles.With(w, Array.Empty<TerrainPrism>(), damage);
@@ -807,6 +820,28 @@ public sealed class SparseTerrainFixtureTests
         Assert.False(water.Contains(bluff));
         Assert.True(w.GroundHeightAt(bluff.X, bluff.Y) > 55f, $"the bluff {w.GroundHeightAt(bluff.X, bluff.Y):0.0}");
         Assert.InRange(importer.LastReport!.SeaIslands, 1, 3);   // the island (and the shore posts on the coast edge of the ring)
+
+        // ⭐ CE-5098 (B7 ①) — the sea level is carried to the outer; loaded through the folder read, the navmesh bakes with the boats' layers on the inset only
+        Assert.Equal(0f, w.Outer.SeaLevel);
+        var sw = Stopwatch.StartNew();
+        string def = Path.Combine(folder, "terrain.json");
+        var loaded = TerrainFolderWorld.ReadWorld(def, TerrainFolderWorld.ReadDefinition(def), "sea-mini")!;
+        long read = sw.ElapsedMilliseconds;
+        var factory = new RecastNavmeshFactory { TileCache = new NavTileCache() };
+        var nav = Assert.IsType<DomainNavmeshProvider>(factory.Build(loaded));
+        long bake = sw.ElapsedMilliseconds - read;
+        var grid = TerrainWaterGrid.Of(loaded);
+        long gridMs = sw.ElapsedMilliseconds - read - bake;
+        _out.WriteLine($"sparse-sea-mini: read {read} ms, navmesh {bake} ms, water grid {gridMs} ms; fine {factory.LastStats.Tiles} layer-tiles, "
+                     + $"fine {factory.LastStats.Milliseconds} ms (gather {factory.LastStats.GatherMs} hash {factory.LastStats.HashMs} bake {factory.LastStats.BakeMs} thread-ms), outer {factory.LastOuterStats.Tiles} tiles {factory.LastOuterStats.Milliseconds} ms, boats {string.Join(", ", factory.LastWaterStats.Select(k => $"{k.Key} {k.Value.Visited} visited {k.Value.Milliseconds} ms"))}");
+        var inset = Assert.Single(loaded.Insets);
+        foreach (var (layer, st) in factory.LastWaterStats)
+            Assert.True(st.Visited < 2 * ((inset.Max.X - inset.Min.X + 2 * RingM + 32) / factory.TileMetres) * ((inset.Max.Y - inset.Min.Y + 2 * RingM + 32) / factory.TileMetres),
+                        $"{layer}: {st.Visited} tiles — the boats' layers are on the inset only");
+        Assert.True(nav.IsWalkable(new Vector3(Half, Half + 8100, 0), (uint)NavLayerMask.Naval), "the harbour carries the boats' mesh");
+        Assert.False(nav.IsWalkable(new Vector3(Half, Half - 5000, 0), (uint)NavLayerMask.Naval), "none out on the sea");
+        var points = new System.Collections.Generic.List<Vector2>();
+        Assert.True(WaterRoute.Plan(grid, new Vector2(Half, Half - 8000), new Vector2(Half + 6000, Half + 2000), 4f, 6f, new WaterRouteScratch(), points), "a route on the outer sea");
     }
 
     /// <summary>

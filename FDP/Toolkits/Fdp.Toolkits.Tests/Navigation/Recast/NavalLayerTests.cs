@@ -32,6 +32,34 @@ namespace Fdp.Toolkits.Tests.Navigation.Recast
             return Assert.IsType<DotRecastNavmeshProvider>(provider);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-5098</c> (sparse terrain B7 ①) — on a sparse terrain the boats' layers lie over the insets (⊕ their 20 m ring) only, even where a sea polygon
+        /// covers the whole outer (as <c>sparse-sea-mini</c>'s does): out there a boat plans on the open-water route.
+        /// 🔴 Red-proof: the regions dropped ⇒ the layer covers the outer sea.
+        /// </summary>
+        [Fact]
+        public void CE5098_TheBoatsLayers_LieOnTheInsetsOnly()
+        {
+            var world = Fdp.Toolkits.Tests.Terrain.WaterSurfaceTests.SparseSea(
+                "{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"water\":\"sea\",\"level\":0},"
+              + "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[-600,-600],[600,-600],[600,0],[-600,0],[-600,-600]]]}}");
+            var source = new WaterTileTriangles(world, 4f);
+            var region = Assert.Single(source.Regions!);
+            Assert.Equal((-120f, -120f, 120f, 120f), region);
+            Assert.True(source.TryGetBounds(out var min, out var max));
+            Assert.True(min.X >= -120f && min.Z >= -120f && max.X <= 120f && max.Z <= 120f, $"bounds {min} … {max}");
+            var v = new System.Collections.Generic.List<float>(); var idx = new System.Collections.Generic.List<int>();
+            source.Gather(-600f, -600f, 600f, 600f, v, idx);
+            Assert.NotEmpty(v);
+            for (int k = 0; k < v.Count; k += 3) Assert.True(MathF.Abs(v[k]) <= 120f && MathF.Abs(v[k + 2]) <= 120f, $"wet cell outside the inset at {v[k]}, {v[k + 2]}");
+
+            var factory = new RecastNavmeshFactory { TileCache = null, Layers = NavLayerMask.Naval | NavLayerMask.Ship };
+            var nav = Assert.IsType<DomainNavmeshProvider>(factory.Build(world));
+            Assert.True(nav.IsWalkable(new Vector3(-50f, -50f, 0f), (uint)NavLayerMask.Naval), "the inset's water carries the boats' mesh");
+            Assert.True(nav.IsWalkable(new Vector3(-50f, -50f, 0f), (uint)NavLayerMask.Ship));
+            Assert.False(nav.IsWalkable(new Vector3(-400f, -400f, 0f), (uint)NavLayerMask.Naval), "no layer out on the outer sea");
+        }
+
         [Fact]
         public void CE13092_ABoat_PlansAlongADeepRiver_NotIntoAShallowPondOrOntoLand()
         {

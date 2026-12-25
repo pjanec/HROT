@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using System;
 using System.Numerics;
@@ -538,6 +539,37 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.Equal(NavigationResult.Arrived, result);
             Assert.False(overShoal, "an 11 m hull never crosses the 3 m shoal");
             Assert.True(Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(0f, 1400f)) <= NavalMotionModel.DefaultArrivalRadiusM + 1f);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-5107</c> (aero's CE-14031) — a deep hull ordered OUTSIDE the open-water grid gets no route (it holds, as before) and a WARNING says so: the goal,
+        /// that it is outside, and the grid's extent — ONCE for the order, not every tick. 🔴 Red-proof: <c>Refused</c> returning the empty path without the warning.
+        /// </summary>
+        [Fact]
+        public void CE5107_ARefusedOpenWaterRoute_IsLoggedOnce_WithTheGoalAndTheGridsExtent()
+        {
+            OpenSeaWorld();
+            var ship = Boat(new Vector3(0f, -1800f, 0f));
+            _w.SetComponent(ship, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)DeepType });
+            var target = new NLog.Targets.MemoryTarget("ce5107") { Layout = "${message}" };
+            var old = NLog.LogManager.Configuration;
+            var cfg = new NLog.Config.LoggingConfiguration();
+            cfg.AddRule(NLog.LogLevel.Warn, NLog.LogLevel.Fatal, target, "*");
+            NLog.LogManager.Configuration = cfg;
+            try
+            {
+                _w.SetComponent(ship, new NavigationIntent { Mode = NavigationMode.PathToPoint, FinalDestination = new Vector3(2600f, 0f, 0f), IntentId = 22 });
+                for (int i = 0; i < 30; i++) Tick();
+                NLog.LogManager.Flush();
+                var lines = target.Logs.Where(l => l.Contains("[NAVAL] no route")).ToList();
+                Assert.Single(lines);
+                Assert.Contains("to (2600, 0)", lines[0]);
+                Assert.Contains("OUTSIDE the grid", lines[0]);
+                Assert.Matches(@"the open-water grid is \(-?\d+, -?\d+\)\.\.\(\d+, \d+\)", lines[0]);
+                var at = _w.GetComponentRO<SimTransform>(ship).Position;
+                Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(0f, -1800f)) < 5f, $"the hull holds: {at}");
+            }
+            finally { NLog.LogManager.Configuration = old; }
         }
 
         /// <summary>
