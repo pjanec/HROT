@@ -600,3 +600,20 @@ a session of B + a click + text written and replayed at the same frame offsets (
 | `POST /ui/input` takes `{drag:{from:{x,y}, to:{x,y}, button?, steps?}}`, `{buttonDown:n}`, `{buttonUp:n}`; in `events` the next event waits the drag's span | `DebugApiService.UiInput.cs`, `DebugApiRouteDocs.cs` |
 
 ⭐ It closes what the tutorial walk could not do (Lifecycle Review §2.9: the ORBAT drop, a plan marker, a gizmo handle). Rail: `WindowInputTests.CE4960_ADrag_*`.
+
+## ⛔⛔ A PICKER GIZMO cannot be completed by injected input *(measured `2026-12-25`, CE-18036)*
+
+📐 **The measurement.** A form's *Pick Map* calls `CanvasMapPickAdapter.PickLocalAsync` → `_pickers.RunPickAsync(ScenarioToolIds.PickLocation,
+FdpLocationPickerGizmo.WithHeight(onPicked …))`. With a log on both callbacks: pressing the button prints **`location pick ARMED`**, and then
+**neither `onPicked` NOR `onCancelled` ever fires** for a `POST /ui/input {"mapClick":…}`. ⇒ the pick waits for ever.
+
+| ⭐ what this costs a walk | |
+|---|---|
+| ⛔ a field whose value is PICKED ON THE MAP cannot be set | the order still commits — `TaskCount` reaches 1 — but with **`behaviorParams {}`** ⇒ ⚠ **check the SAVED params, never `TaskCount`** |
+| ⭐ what DOES work from injected input | the map's right-click **menu** (`POST /ui/map/menu {unit}` + `GET` + `choose`), a gizmo **drag** (`mapDrag`), every button and combo with a published rectangle |
+| ⭐ a walk's options today | mark the step ⏸ and go on; or author the value another way (a route's waypoint `Hold`, a typed field, a scenario built from a model) |
+
+⭐⭐ **A person is unaffected** — the gizmo arms and a real click presumably completes it. ⚠ **NOT proven here**: this session cannot click by hand.
+⇒ ⭐ the fix, when someone wants walks to cover picking: let injected input reach a picker gizmo, or give the debug API a route that resolves a
+pending pick directly (`POST /ui/map/pick {at}`), which would be the cheaper of the two.
+
