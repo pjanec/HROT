@@ -684,3 +684,13 @@ reads like a RULE, look for the owning `DESIGN_*.md` before writing "there is no
 | ⭐⭐ **print it as `x r[0] … r[2] · y r[1] … r[3]`** | ⛔ a printed range built the other way is wrong by the width |
 | ⭐⭐ **an EMPTY map menu after a right-click is the real "the click landed nowhere" signal** | ⭐ it is direct and needs no arithmetic — ⇒ **assert the menu has items**, and only then blame the picker |
 
+### ⭐⭐ The type rule gains a step — **a TKB type's NAME is not always the picker's LABEL** *(measured `2026-12-25`)*
+
+📐 `GET /tkb/types/2002` answers **`InfantrySoldier`** — ⛔ **no such row exists in the picker**, which offers `Rifleman`, `Officer`, `Pilot`,
+`Paratrooper`… ⭐ (642 → `Drone station` and 407 → `Recon drone` DO appear verbatim, so this is per-type, not a rule.)
+
+⇒ ⭐⭐⭐ **four steps now:** ① read the model's `TkbType` → ② `GET /tkb/types/{t}` for its name → ③ **confirm that name is in the picker's `listed`**
+*(and search by a word that is)* → ④ verify the placed entity's type against the model.
+⭐ **`listed` is the thing to read** — measured: `search "drone"` ⇒ `listedCount 54`, **54 of 54 with rectangles**, `rows 0` *(a Grid picker
+publishes no `rows`)*.
+

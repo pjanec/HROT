@@ -62,7 +62,22 @@ habit of saying which of their commits the tree holds is what makes that stateme
 | 34.2 | ✅ | **resolve the cast from the models' TKB types** | ⭐⭐ **642 = `Drone station` · 2002 = `InfantrySoldier` · 407 = `Recon drone`** — all three named by `GET /tkb/types/{tkbType}` |
 | 34.3 | ⛔ | **place them** | ⛔⛔ **all three: *"no row matched in the picker"*** searching `Drone` / `InfantrySoldier` / `Recon` |
 
-### ✅ ANSWERED `2026-12-25` — **it was my harness, and the bug is in how I read `rect2D`**
+### ✅ ANSWERED `2026-12-25` — **the product is FINE; both faults were mine**
+
+📐 **Measured with the editor up and the camera right** (`search "drone"`): **`isOpen true · listedCount 54 · layout Grid · 54 of 54 entries carry
+rectangles`**, and the list contains **`Drone station`**, **`Recon drone`**, `Drone team post`. ⭐ `search "soldier"` ⇒ 39, incl. `Rifleman`,
+`Officer`, `Pilot`, `Paratrooper`.
+⇒ ⛔⛔ **"the picker cannot place a device" was NEVER true** — ⭐ I declined to file it, and that was right: it would have been a false gap against
+another lane's work. **Four for four tonight: every "the editor cannot…" I was tempted by turned out to be my own harness.**
+
+⚠ **One real catalogue fact did come out of it:** ⛔ **TKB 2002's internal name `InfantrySoldier` is NOT a picker label** — the picker offers
+`Rifleman`, `Officer`, `Pilot`… ⇒ ⭐ **`GET /tkb/types/{t}` gives the TYPE's name, which is not always the CATALOGUE's label.** The type rule gains a
+step: resolve, then **confirm the name appears in the picker's `listed`**, and search by a word that does.
+
+⛔ **What is still unfinished is harness work, not product work:** with the picker proven healthy my `add_entity` still reports *"no row matched"*
+for `Drone station`. ⇒ the next session fixes the matcher (and the `Recon` → Scenario-Macro trap), then places the cast.
+
+### ⛔ The other fault — **how I read `rect2D`**
 
 ⭐⭐ **The picker is fine.** 📐 With the camera genuinely on the cast the menu opens: `['Add Entity', 'Measurement Tool']` → `['Friendly...',
 'Hostile...', 'Neutral...', 'Map Graphics...']`. ⇒ ⛔ **"the picker does not offer devices" was never true** — I did not file it, and this is why.
