@@ -600,3 +600,36 @@ a session of B + a click + text written and replayed at the same frame offsets (
 | `POST /ui/input` takes `{drag:{from:{x,y}, to:{x,y}, button?, steps?}}`, `{buttonDown:n}`, `{buttonUp:n}`; in `events` the next event waits the drag's span | `DebugApiService.UiInput.cs`, `DebugApiRouteDocs.cs` |
 
 ⭐ It closes what the tutorial walk could not do (Lifecycle Review §2.9: the ORBAT drop, a plan marker, a gizmo handle). Rail: `WindowInputTests.CE4960_ADrag_*`.
+
+## ⛔⛔ A PICKER GIZMO cannot be completed by injected input *(measured `2026-12-25`, CE-18036)*
+
+📐 **The measurement.** A form's *Pick Map* calls `CanvasMapPickAdapter.PickLocalAsync` → `_pickers.RunPickAsync(ScenarioToolIds.PickLocation,
+FdpLocationPickerGizmo.WithHeight(onPicked …))`. With a log on both callbacks: pressing the button prints **`location pick ARMED`**, and then
+**neither `onPicked` NOR `onCancelled` ever fires** for a `POST /ui/input {"mapClick":…}`. ⇒ the pick waits for ever.
+
+| ⭐ what this costs a walk | |
+|---|---|
+| ⛔ a field whose value is PICKED ON THE MAP cannot be set | the order still commits — `TaskCount` reaches 1 — but with **`behaviorParams {}`** ⇒ ⚠ **check the SAVED params, never `TaskCount`** |
+| ⭐ what DOES work from injected input | the map's right-click **menu** (`POST /ui/map/menu {unit}` + `GET` + `choose`), a gizmo **drag** (`mapDrag`), every button and combo with a published rectangle |
+| ⭐ a walk's options today | mark the step ⏸ and go on; or author the value another way (a route's waypoint `Hold`, a typed field, a scenario built from a model) |
+
+⭐⭐ **A person is unaffected** — the gizmo arms and a real click presumably completes it. ⚠ **NOT proven here**: this session cannot click by hand.
+⇒ ⭐ the fix, when someone wants walks to cover picking: let injected input reach a picker gizmo, or give the debug API a route that resolves a
+pending pick directly (`POST /ui/map/pick {at}`), which would be the cheaper of the two.
+
+## ⭐⭐⭐ POINTING THE 2-D CAMERA — **a click outside the view lands NOWHERE, and every picker then lies** *(measured `2026-12-25`)*
+
+⛔⛔ **The failure mode is badly misleading.** A `POST /ui/input {"mapClick":…}` at a world point the camera does not show does nothing at
+all — and the walk then reports *"nothing matched in the picker"* / *"the map-graphic picker did not open"*, which reads as a PICKER fault.
+📌 It cost three walks (T10 on `test-town`, T11, T10b on `airfield`) before I recognised it.
+
+| ⭐ the recipe, measured | |
+|---|---|
+| ⛔ `{"mapView":{"lookAt":[x,y],"distance":d}}` **on the 2-D map does nothing** | it answers *"The map is not in 3-D (a mapView pose needs the 3-D map: a mapView \"3d\" row first, and a few seconds for it to build)"* |
+| ⭐⭐ **switch to 3-D, pose, switch back** — the 2-D view INHERITS the pose | `{"mapView":"3d"}` · wait ~12 s · `{"mapView":{"lookAt":[2400,700],"distance":1500}}` · `{"mapView":"2d"}` |
+| 📐 measured on `airfield` | before: rect **x 4051..8560** (nowhere near the scenario) ⇒ no menu anywhere. After: **x 1366..5010, y 134..1510**, and `POST /ui/map/menu` at (2400, 700) answers `['Add Entity','Measurement Tool']` |
+| ⚠ **it does not survive everything** | a later `scenario/load/edit` or perspective switch can put the camera back — ⇒ **pose AFTER the load, and check `GET /view → rect2D` before the first click** |
+
+⭐⭐ **The habit:** every walk reads `GET /view` first and asserts the build area is inside `rect2D`. ⛔ Never trust a picker's *"nothing matched"*
+until that is true.
+
