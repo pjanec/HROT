@@ -2,6 +2,7 @@
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Threading;
@@ -358,6 +359,9 @@ public sealed class RecastNavmeshBaker
         // ⭐ O-7 — where the time of a bake goes: thread-time per stage (Stopwatch ticks, Interlocked), the parallel section's and the assembly's wall time. Allocation-free.
         long tGather = 0, tHash = 0, tCache = 0, tBake = 0;
         long parallelStart = System.Diagnostics.Stopwatch.GetTimestamp();
+        // ⭐ the warm-load gather (zones → terrain handoff item 1): each worker thread's buffers, reused tile after tile — ⛔ before, every tile allocated its gather,
+        //   clip and hash buffers anew (📐 sparse-land-mini warm: 3.66 GB per load, ~30 gen-0 + 2–4 gen-2 collections, the gather 16 ms per tile in parallel vs 1–2 alone)
+        using var scratch = new ThreadLocal<TileScratch>(() => new TileScratch());
         Parallel.For(0, tileCount, parallel, i =>
         {
             try { BakeOneTile(visit?[i] ?? i); }
@@ -432,18 +436,18 @@ public sealed class RecastNavmeshBaker
             if (useDirty && !MeetsDirty(ax, az, reach) && TryReuse(ti, ax, az)) return;
             long g0 = System.Diagnostics.Stopwatch.GetTimestamp();
             Interlocked.Increment(ref gathered);
-            bool anyTriangles = TileTriangles(source, ax, az, firstX, firstZ, tilesX, tilesZ, margin, out var tv, out var tidx);
-            // ⭐ CE-3824 — the infantry layer's own triangles: the tile's, then the second source's (the band water) appended — the same arrays when it adds none
-            float[] iv = tv; int[] iidx = tidx; bool anyInfantry = anyTriangles;
+            var sc = scratch.Value!;
+            bool anyTriangles = TileTriangles(source, ax, az, firstX, firstZ, tilesX, tilesZ, margin, sc.Gv, sc.Gi, sc.Tv, sc.Ti);
+            // ⭐ CE-3824 — the infantry layer's own triangles: the tile's, then the second source's (the band water) appended — the tile's own when it adds none
+            bool extra = false, anyInfantry = anyTriangles;
             if (InfantryExtra != null && layers.Contains(NavLayerMask.Infantry)
-                && TileTriangles(InfantryExtra, ax, az, firstX, firstZ, tilesX, tilesZ, margin, out var ev, out var eidx))
+                && TileTriangles(InfantryExtra, ax, az, firstX, firstZ, tilesX, tilesZ, margin, sc.Gv, sc.Gi, sc.Ev, sc.Ei))
             {
-                iv = new float[tv.Length + ev.Length]; iidx = new int[tidx.Length + eidx.Length];
-                Array.Copy(tv, iv, tv.Length); Array.Copy(ev, 0, iv, tv.Length, ev.Length);
-                Array.Copy(tidx, iidx, tidx.Length);
-                int vb = tv.Length / 3;
-                for (int k = 0; k < eidx.Length; k++) iidx[tidx.Length + k] = eidx[k] + vb;
-                anyInfantry = true;
+                sc.Iv.Clear(); sc.Iv.AddRange(sc.Tv); sc.Iv.AddRange(sc.Ev);
+                sc.Ii.Clear(); sc.Ii.AddRange(sc.Ti);
+                int vb = sc.Tv.Count / 3;
+                for (int k = 0; k < sc.Ei.Count; k++) sc.Ii.Add(sc.Ei[k] + vb);
+                extra = anyInfantry = true;
             }
             Interlocked.Add(ref tGather, System.Diagnostics.Stopwatch.GetTimestamp() - g0);
             if (!anyTriangles && !anyInfantry)
@@ -455,7 +459,8 @@ public sealed class RecastNavmeshBaker
             }
             present[ti] = true;
             // ⭐ CE-4366 — the Recast input (its chunky index) only when a layer must really bake: a warm load hashes and hits
-            var tileVolumes = new List<NavDoorways.Volume>();
+            var tileVolumes = sc.Volumes;
+            tileVolumes.Clear();
             // ⭐ Buildings Stage 5c — each doorway's spans get their own area (the mesh is baked with every door OPEN; the query filter
             //   judges those polygons by the door's live state, §3j "5c"). Only the volumes that can reach this tile (+ the hash's 3 m).
             float px = margin + Settings.VolumeReachMetres;
@@ -473,7 +478,8 @@ public sealed class RecastNavmeshBaker
                 var layer = layers[li];
                 // ⭐ CE-3824 — this layer's triangles (the infantry layer's carry the second source); none ⇒ no tile for this layer
                 bool infantry = layer == NavLayerMask.Infantry;
-                var lv = infantry ? iv : tv; var lidx = infantry ? iidx : tidx;
+                var lvList = infantry && extra ? sc.Iv : sc.Tv; var liList = infantry && extra ? sc.Ii : sc.Ti;
+                ReadOnlySpan<float> lv = CollectionsMarshal.AsSpan(lvList); ReadOnlySpan<int> lidx = CollectionsMarshal.AsSpan(liList);
                 if (lidx.Length == 0)
                 {
                     // ⭐⭐ CE-3828 — the layer has NO triangles in this tile (📐 coast: the 1 130 band-water tiles — the band is the infantry layer's alone): record that it is EMPTY,
@@ -493,7 +499,7 @@ public sealed class RecastNavmeshBaker
                 if (Cache != null)
                 {
                     long h0 = System.Diagnostics.Stopwatch.GetTimestamp();
-                    key = new NavTileKey(layer, ax, az, HashTile(lv, lidx, tileVolumes, layer, p, cs, ax, az, yMin, yMax, settingsKey, tileLinks));
+                    key = new NavTileKey(layer, ax, az, HashTile(ref sc.Hash, lv, lidx, tileVolumes, layer, p, cs, ax, az, yMin, yMax, settingsKey, tileLinks));
                     Interlocked.Add(ref tHash, System.Diagnostics.Stopwatch.GetTimestamp() - h0);
                     ulong kh = 1469598103934665603UL ^ (ulong)(int)layer;   // ⭐ CE-4391 — the tile's identity for P3-a, folded over its layers (xor: order-free)
                     foreach (char ch in key.Hash) { kh ^= ch; kh *= 1099511628211UL; }
@@ -505,10 +511,10 @@ public sealed class RecastNavmeshBaker
                     if (cached) { baked[ti, li] = hit; Interlocked.Increment(ref fromCache); continue; }
                 }
                 long b0 = System.Diagnostics.Stopwatch.GetTimestamp();
-                ref var g = ref (infantry && !ReferenceEquals(iv, tv) ? ref infantryGeom : ref geom);
+                ref var g = ref (infantry && extra ? ref infantryGeom : ref geom);
                 if (g == null)
                 {
-                    g = new RcSampleInputGeomProvider(lv, lidx);
+                    g = new RcSampleInputGeomProvider(lvList.ToArray(), liList.ToArray());   // the Recast input owns its arrays: only for a tile that must really bake
                     foreach (var d in tileVolumes) g.AddConvexVolume(d.Verts, d.MinY, d.MaxY, new RcAreaModification(d.Area));   // ⭐ CE-4369 — a door or a wood
                 }
                 var data = BakeTile(g, p, cs, ax, az, yMin, yMax, tileLinks);
@@ -572,12 +578,11 @@ public sealed class RecastNavmeshBaker
     /// into compact arrays (three fresh vertices per triangle). False when none.
     /// </summary>
     private bool TileTriangles(ITileTriangles source, int ax, int az, int firstX, int firstZ, int tilesX, int tilesZ, float margin,
-                               out float[] verts, out int[] indices)
+                               List<float> cv, List<int> ci, List<float> ov, List<int> oi)
     {
         int tx = ax - firstX, tz = az - firstZ;
-        var cv = new List<float>(); var ci = new List<int>();
+        cv.Clear(); ci.Clear(); ov.Clear(); oi.Clear();
         source.Gather(ax * TileMetres - margin, az * TileMetres - margin, (ax + 1) * TileMetres + margin, (az + 1) * TileMetres + margin, cv, ci);
-        var ov = new List<float>(); var oi = new List<int>();
         for (int t = 0; t + 2 < ci.Count; t += 3)
         {
             float minX = float.MaxValue, minZ = float.MaxValue, maxX = float.MinValue, maxZ = float.MinValue;
@@ -599,8 +604,7 @@ public sealed class RecastNavmeshBaker
                 ov.Add(cv[b]); ov.Add(cv[b + 1]); ov.Add(cv[b + 2]);
             }
         }
-        verts = ov.ToArray(); indices = oi.ToArray();
-        return indices.Length > 0;
+        return oi.Count > 0;
     }
 
     private static void CheckTileMetres(NavmeshBakeSettings s)
@@ -625,7 +629,7 @@ public sealed class RecastNavmeshBaker
     /// pass the walkable-height test), SNAPPED to the cell-height lattice — so neighbouring tiles quantise heights the
     /// same way, and the extent depends on the tile's geometry only (never on a far-away hill: the cache key stays local).
     /// </summary>
-    private void TileYRange(float[] v, int[] idx, LayerParams p, out float yMin, out float yMax)
+    private void TileYRange(ReadOnlySpan<float> v, ReadOnlySpan<int> idx, LayerParams p, out float yMin, out float yMax)
     {
         float lo = float.MaxValue, hi = float.MinValue;
         for (int t = 0; t + 2 < idx.Length; t += 3)
@@ -643,13 +647,14 @@ public sealed class RecastNavmeshBaker
     /// The content key of one tile: everything its bake reads — the bake format, the layer and its params, the cell, the tile's
     /// place and vertical extent, its triangles and the doorway volumes over it. Equal key ⇔ the same tile.
     /// </summary>
-    private string HashTile(float[] v, int[] idx, List<NavDoorways.Volume> volumes, NavLayerMask layer, LayerParams p,
+    private string HashTile(ref byte[] buffer, ReadOnlySpan<float> v, ReadOnlySpan<int> idx, List<NavDoorways.Volume> volumes, NavLayerMask layer, LayerParams p,
         float cs, int ax, int az, float yMin, float yMax, byte[] settingsKey, List<JumpLinks.Link>? links = null)
     {
         // ⭐ CE-4366 — the same byte stream as before (so every cached tile keeps its key), built in one buffer and hashed ONCE: four bytes
         //   per interop call made hashing the warm load's biggest cost (scale-1: 105 800 tiles)
         int n4 = 14 + idx.Length * 3 + volumes.Count * 64;
-        var bytes = new byte[n4 * 4];
+        if (buffer.Length < n4 * 4) buffer = new byte[Math.Max(n4 * 4, buffer.Length * 2)];   // ⭐ the thread's buffer, grown never shrunk
+        var bytes = buffer;
         int at = 0;
         void Grow() { if (at + 4 > bytes.Length) Array.Resize(ref bytes, bytes.Length * 2); }
         void F(float f) { Grow(); BinaryPrimitives.WriteSingleLittleEndian(bytes.AsSpan(at), f); at += 4; }
@@ -690,7 +695,19 @@ public sealed class RecastNavmeshBaker
             while (at + settingsKey.Length > bytes.Length) Array.Resize(ref bytes, bytes.Length * 2);
             settingsKey.CopyTo(bytes, at); at += settingsKey.Length;
         }
-        return Convert.ToHexString(SHA256.HashData(bytes.AsSpan(0, at)), 0, 12);
+        buffer = bytes;   // a resize above grew it: keep the bigger one
+        Span<byte> digest = stackalloc byte[32];
+        SHA256.HashData(bytes.AsSpan(0, at), digest);
+        return Convert.ToHexString(digest[..12]);
+    }
+
+    /// <summary>One worker thread's buffers for a bake's tiles (gather, clip, the infantry layer's joined copy, the doorway volumes, the key's bytes).</summary>
+    private sealed class TileScratch
+    {
+        public readonly List<float> Gv = new(), Tv = new(), Ev = new(), Iv = new();
+        public readonly List<int> Gi = new(), Ti = new(), Ei = new(), Ii = new();
+        public readonly List<NavDoorways.Volume> Volumes = new();
+        public byte[] Hash = new byte[64 * 1024];
     }
 
     // ── Layer enumeration ────────────────────────────────────────────────────
