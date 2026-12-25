@@ -127,13 +127,14 @@ public sealed class BehaviorParamsValidationTests
                 // ⭐ CE-13089 — the drone launchers' own classes (extra 201)
                 "DroneLauncherTruck" => new Fdp.Core.DISEntityType { Kind = 1, Domain = 1, Country = 225, Category = 6, Subcategory = 1, Specific = 18, Extra = 201 },
                 "DroneCarrierHelicopter" => new Fdp.Core.DISEntityType { Kind = 1, Domain = 2, Country = 225, Category = 21, Subcategory = 2, Specific = 1, Extra = 201 },
+                "DroneCarrierBoat" => new Fdp.Core.DISEntityType { Kind = 1, Domain = 3, Country = 260, Category = 50, Subcategory = 203 },   // ⭐ CE-19027
                 _ => new Fdp.Core.DISEntityType { Kind = 11, Domain = 1, Country = 225, Category = 1, Subcategory = echelon },
             };
             Assert.True(Hrot.Core.Tkb.EntityClassTable.Default.Chain(dis).Any(c => c.Name == cls.Name), "the rail's DIS is the row's class");
             var named = Hrot.Core.Tkb.OrderResolver.Resolve(Hrot.Core.Tkb.EntityClassTable.Default, dis, row.Order, x => registry.TryGetId(x, out _));
             Assert.Equal(Hrot.Core.Tkb.OrderResolution.NoBehaviour, named.Outcome);
         }
-        Assert.Equal(15, n);   // ⭐ CE-13089: + the two drone launchers' Defend   // the squad's Defend, BreakContact · ⭐ CE-8307: the platoon's 7 (Defend, Attack, Hold, Bound, SupportByFire, Move / BreakContact relays), the company's 4
+        Assert.Equal(16, n);   // ⭐ CE-19027: + the drone carrier boat's Defend · ⭐ CE-13089: + the two drone launchers' Defend   // the squad's Defend, BreakContact · ⭐ CE-8307: the platoon's 7 (Defend, Attack, Hold, Bound, SupportByFire, Move / BreakContact relays), the company's 4
     }
 
     /// <summary>
