@@ -39,6 +39,17 @@ related-designs:
 
 ⭐⭐ **Every row is a REALISM cue** (R-3130): upside down at the top, in its own colour, in its place in the formation. ⇒ the answer key copies that shape.
 
+### ✅ All three models pass — **62 rows, zero failures** *(`20261225-053628`)*
+
+| | |
+|---|---|
+| `as-solo` | ✅ **15/15** | 
+| `as-trio` | ✅ **18/18** |
+| `as-full-show` | ✅ **29/29** — incl. **R no two aircraft closer than 9 m** · **R each jet never lower than 100 m over the field** · the burst, each aircraft leaving at its own angle (144° / 288° / 72°) |
+
+⭐⭐ **The realism rows here are the richest in the repo** — separation, minimum height over the crowd, and each aircraft's own departure angle.
+⇒ the answer key copies that shape, not "it flew the route".
+
 ## 3 · Takes — ⏳ to be walked
 
 ⭐ Start as every walk now does: **pose the camera and assert `rect2D`** (airfield needs it — see T10b §3a), **verify `chosenName`**, and
