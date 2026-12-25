@@ -1081,7 +1081,7 @@ graph LR
 | ⚠ applied to every `M_HrotGround*` (12) | the run also added U-21's grass rule (no grass blades on dug soil) to the 10 levels' materials that never had it, and the slope normal to the base `M_HrotGround` — the same patch, never run on them before |
 |---|---|
 
-## ⭐ U-39 Boats — four vehicle kits: gunner-aimed MGs, a turret, a lowering ramp, seated passengers *(unreal-ig, `2026-12-21`; build-state: BUILT, waits for HROT's types)*
+## ⭐ U-39 Boats — four vehicle kits: gunner-aimed MGs, a turret, a lowering ramp, seated passengers *(unreal-ig, `2026-12-21`; build-state: BUILT, waits for HROT's types; HrotUnreal `b93c2b2`)*
 
 🔒 User `2026-12-21`: *"swift boat is with 2 machine guns i need them to be turnable · Sweeden Military Boat has turrent with cannon - should be
 turnable · HROT did not yet assigned DIS types so it is now just about 3d model preparation · the landing craft shouldl support lowering the ramp ·
@@ -1385,6 +1385,18 @@ world's buildings), which would have drawn the C-130's floor at the map origin.*
 | descent poses | `Descent.Rope` / `Hang` / `Seated` = the user's Mixamo *Hanging (rope)*, *Hanging (parachute)*, *Sitting Idle* (`hrot_person_kit.py`); `Arch`, `Flare` fall back to `Hang`, `Tuck`, `Roll` to the crouch, `SitOut` to `Seated` (a held frame) |
 | canopies, seat, ropes | `hrot_parachutes.py` (OBJ) → `hrot_parachute_assets.py` (`/Game/Hrot/Airborne`, flat paint, fabric and lines two-sided); `TickDescent` runs the guide's three formulas: the canopy at his shoulders in his body frame scaled (opening, opening, 1), sinking with the collapse, the fallen sheet from collapse 0.5; the seat while Ejection + Exit; a rope per anchor down to the first static surface, the coil when ≥ 0.2 m is spare. ⏳ the seat's rocket flame, the empty seat tumbling (optional) |
 | ⏳ | pictures of each; the descent vectors (`descent-vectors-v1.json`) not yet run against our port |
+
+## ⭐ U-52 Two ferries and a cutter — the LCT's bow ramp, the cutter's aft turret *(unreal-ig, `2026-12-25`; build-state: BUILT, waits for HROT's types; HrotUnreal `b93c2b2`)*
+
+🔒 User: *"pls import the ferry ship. i will need its front ramp tiltable so that vehicles can go in/out. tell HROT the technical parameters."* ·
+*"also one small ship with a gun turret"*. Note to HROT: [NOTE_UnrealIg_To_Backend_Ferries_And_Cutter](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Ferries_And_Cutter.md).
+⛔ Nothing new is drawn by new code (the converter reads a spec-gloss glTF's diffuse as its base colour now: the cutter was white): the ramp is U-39's hinged part (`OpenAngle` × the opening's progress), the turret U-39's `turretTurn` (modelled aft).
+
+| kit | from | moving parts | how it was cut |
+|---|---|---|---|
+| `Boats/DA_Ship_FerryLCT` 65.6 × 11.4, water line 1.65 (est. ~700 t) | *Korean LCT Type Car Ferry* (inches, 1:1) | the bow **ramp**: 35° down from closed about (2362, 0, 249) cm of its mesh = the car deck's forward edge, axis +Y | ⭐ every node is "Material2" ⇒ `hrot_gltf_kit.py` now matches a part pattern against `#<node index>` too (the ramp is node `#14`) + a cut box for its outer skin (\|y\| < 3.7: the bow walls' inner faces stay) |
+| `Boats/DA_Ship_FerryCinderella` 191 × 29, water line 6.60 (the published draught) | *Viking Line M/S Cinderella (1989)* | none | ⛔ a closed shell: no visor, door or car deck to split ⇒ drawn only (said to HROT) |
+| `Boats/DA_Ship_Cutter` 26 × 7.5 (⚠ estimated: a stylised model), water line 4.30 above the prop tips | *Coast Guard Cutter 3D* (one mesh) | twin turret aft (ring −855, 0, +265; trunnion −940, 0, +390 cm), `turretTurn` 180, muzzle 3.6 m | two cut boxes: the gun house (z ≥ 6.95: not the deck strip; x ≥ −10.95: not the stern rail) and the barrels (taken from the body too: their tips lie aft of the gun house box) |
 
 ## ⭐ U-51 A vehicle's air drop and an air show's display smoke *(unreal-ig, `2026-12-24`, CE-11137 / CE-11136; build-state: BUILT, live ✅ `2026-12-25`)*
 

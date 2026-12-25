@@ -8,7 +8,7 @@ metres -> cm, written as it is: Unreal's OBJ import flips y itself), the ground 
 --yaw       then turn it about the vertical (degrees, + = nose left) - for a model turned in its own file
 spec "measureBelow": f - length and middle measured on what lies below f of the height (a helicopter's fuselage, not its blades)
 --length    the real overall length (m) - the model is scaled to it
---spec      {"parts": {"Hull": ".*", "Turret": "Turret.*"},        node-name regexes, first match wins (a node matching none goes to the first part)
+--spec      {"parts": {"Hull": ".*", "Turret": "Turret.*"},        node-name regexes (or "#14" = node index 14), first match wins (a node matching none goes to the first part)
              "cuts": [{"from": "Turret", "to": "Gun", "box": [[x0, y0, z0], [x1, y1, z1]]}],   triangles whose centroid lies in the box (OUTPUT frame, m) move; "outside": [cx, cy, r] = and farther than r from that vertical axis
              "hull": "Hull"}                                       the part whose footprint centres the origin ("*" = the whole model)
 Prints and writes each part's bounds; the turret ring and the gun's trunnion are read off them by the caller (the kit job).
@@ -63,7 +63,8 @@ def main():
     names = list(spec["parts"]); tris = {p: [] for p in names}
     for i, n in enumerate(g["nodes"]):
         if "mesh" not in n: continue
-        part = next((p for p in names if re.fullmatch(spec["parts"][p], n.get("name", ""))), names[0])
+        # a regex matches the node's name OR "#<node index>" (the LCT ferry: every node is "Material2" - its bow ramp is node #14)
+        part = next((p for p in names if re.fullmatch(spec["parts"][p], n.get("name", "")) or re.fullmatch(spec["parts"][p], f"#{i}")), names[0])
         W = M(i)
         sk = g["skins"][n["skin"]] if "skin" in n else None   # a SKINNED mesh (the Pelican): its vertices follow its joints (bind pose), the node's own transform is ignored (glTF spec)
         if sk: JM = [M(j) @ ib for j, ib in zip(sk["joints"], acc(sk["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1))]
@@ -122,6 +123,8 @@ def main():
         print(f"{part}: {n_tris} triangles, x {P[:, 0].min():.2f}..{P[:, 0].max():.2f} y {P[:, 1].min():.2f}..{P[:, 1].max():.2f} z {P[:, 2].min():.2f}..{P[:, 2].max():.2f}")
     for mi, m in enumerate(g.get("materials", [])):
         t = m.get("pbrMetallicRoughness", {}).get("baseColorTexture"); f = m.get("pbrMetallicRoughness", {}).get("baseColorFactor")
+        sg = m.get("extensions", {}).get("KHR_materials_pbrSpecularGlossiness", {})   # the older spec-gloss model (the cutter): its diffuse IS the base colour
+        t = t or sg.get("diffuseTexture"); f = f or sg.get("diffuseFactor")
         look = {"twoSided": bool(m.get("doubleSided")), "alpha": m.get("alphaMode", "OPAQUE")}   # the glTF's own: a one-plane wall is TWO-sided
         if look["alpha"] == "BLEND" and (f or [1, 1, 1, 1])[3] < 0.5:   # see-through GLASS (the MH-6's canopy: 10 % opaque) - ⛔ the cut-out material drew it SOLID
             out["materials"][mi] = {"color": [0.03, 0.045, 0.05, 1], **look, "alpha": "OPAQUE", "glass": True}; continue   # a dark tinted pane, like the other kits' glass
