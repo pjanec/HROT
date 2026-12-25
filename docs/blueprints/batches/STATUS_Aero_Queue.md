@@ -608,3 +608,13 @@ the SHIP's velocity** ⇒ the velocity-gated branch is not in the rotorcraft's m
 ⚠ **And one measured fact says where to look**: under way it **follows her** and never descends ⇒ **the failure is the FOLLOW → DESCEND transition**, not the
 descent. ⭐ Next search starts there, knowing it is **not** speed-dependent and **not** the handle.
 ⛔ Not guessed further.
+
+## `2026-12-25` — ⭐⭐⭐ CE-14032: THERE IS A THRESHOLD; my own §72 is overturned
+
+📐 **At 0.1 m/s she LANDS** (F1 ✅ F2 ✅, and she really moved). At 1, 2 and 4 m/s she does not. ⇒ **the threshold is between 0.1 and 1 m/s.**
+⛔ **§72 said "no threshold ⇒ binary" and used it to rule out the whole chase family. That is WITHDRAWN.** My error: three samples **all above the threshold**,
+read as "no threshold anywhere". **Three points on one side of a boundary say nothing about where it is.**
+⭐ The lead was a code read: §75.4 narrowed it to the follow→descend transition, whose gate is `status == Success` on the move to the hover point ⇒ **the
+helicopter must ARRIVE, and a hold on a moving point lags it.** 0.1 m/s landing and 1 m/s not is exactly that shape.
+⭐ **Fix shape**: the arrival test for a landing on a moving deck should be **frame-relative**, not a world point it can never catch.
+⛔ **Not built** — where the test lives and whether the lag exceeds its radius are unmeasured. ⚠ §72 looked this solid too: **next is a trace, not a patch.**

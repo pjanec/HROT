@@ -2691,3 +2691,43 @@ is **not in the rotorcraft's motion model**.
 ⇒ **the failure is the FOLLOW → DESCEND transition**, not the descent itself.
 ⛔ **I did not find it, and I am not guessing further** — ⭐ the next search should start at that transition (what decides the aircraft is over its spot and may
 come down), with the knowledge that it is **not** speed-dependent (§72) and **not** the handle (§75).
+
+## 76. ⭐⭐⭐ THERE **IS** A THRESHOLD — **§72 was wrong, and the lead came from the follow→descend gate** *(`2026-12-25`, aero)*
+
+### 76.1 The measurement
+
+```
+she CRAWLS at 0.1 m/s   F1 back ABOARD ✅   F2 its model put it down ✅   DX12 she really moved ✅
+she sails at 1 m/s      F1 ⛔  F2 ⛔
+          at 2 m/s      F1 ⛔  F2 ⛔
+          at 4 m/s      F1 ⛔  F2 ⛔
+```
+
+🔒 **The helicopter lands on a deck moving at 0.1 m/s and on none moving at 1 m/s.** ⇒ ⭐⭐⭐ **there is a threshold between 0.1 and 1 m/s.**
+
+### 76.2 ⛔ This OVERTURNS §72, which I had written up as established
+
+⚠⚠ **§72 concluded *"no threshold ⇒ the fault is BINARY"* and used that to RULE OUT the whole *"the deck slides out from under the descent"* family.**
+⛔ **It was wrong**, and the reason is plain: **I sampled 1, 2 and 4 m/s — all three above the threshold** — and read three identical failures as "no threshold
+anywhere". 🔒 **Three points on one side of a boundary say nothing about where the boundary is.** ⇒ §72's exclusion is **withdrawn**, and the chase family is
+back.
+
+### 76.3 ⭐ And the lead that produced it was a code read, not a guess
+
+🔒 §75.4 narrowed the failure to the **follow → descend transition**. ⭐ Reading that gate in `Land`:
+
+```csharp
+if (status == NodeStatus.Success && ws.Down == 0 && !AirfieldUse.IsPlane(world, self)) { ws.Down = 1; … }
+```
+
+⇒ **the descent needs the move to the hover point to report `Success`** — i.e. the helicopter must ARRIVE. ⭐ A helicopter holding on a **moving** point lags it;
+**above some speed the lag exceeds the arrival radius, it never arrives, and it follows for ever.** 📐 **0.1 m/s lands and 1 m/s does not is exactly that
+shape.**
+
+### 76.4 ⭐ The fix direction, and what still must be measured
+
+| ⭐ | |
+|---|---|
+| **the shape of the fix** | the arrival test for a landing on a MOVING deck should be **frame-relative** — *"am I over the spot IN HER FRAME?"* — not a world-absolute point the aircraft can never catch |
+| ⛔ **not yet measured** | **where** the arrival test lives and what radius it uses; and whether the lag really exceeds it (a trace of the gap between the helicopter and its hover point while she sails) |
+| ⚠ **and I am not building on this yet** | 🔒 **§72 looked this solid too.** ⭐ The next step is the trace, not the patch |
