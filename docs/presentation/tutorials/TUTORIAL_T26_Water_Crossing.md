@@ -40,16 +40,20 @@ a **BROOK or a ROAD ford** it crosses **unordered** if it is deep enough. ⇒ �
 
 ⭐ **Each model is ONE vehicle and ONE destination.** ⇒ the tutorial is four short takes, not one long one.
 
-### ⚠ Models checked at the start — **3 of 4 pass; the swim is RED** *(`20261225-051200`)*
+### ✅ Models — **ALL FOUR PASS** *(re-run `20261225-072410`, after merging backend)*
 
 | | |
 |---|---|
-| ⛔ **`am-river-swim`** | **F2 it swims ✅ at 10 s** — but **R1 it never drives the deep bed is broken at t 0**, **R2 stuck in the water at 120 s**, and F1 never reaches the bank. ⇒ it enters the water and behaves as though on the bed. **NOTE sent to backend** (water is theirs); the take stays ⏸ |
+| ✅ **`am-river-swim`** | **4/4** — F1 the east bank at **110.75 s** · F2 it swims at 10 s · R1 never the deep bed · R2 never stuck. ⚠ **My first run was red**: the tree predated **CE-3858** (the AAV7 had no brain; it did not float up when put in on the bed). ⭐ Backend diagnosed it, I re-ran and confirmed |
 | ✅ `vf-truck-ford-ordered` | across the ford at **16.5 s**, never stuck |
 | ✅ `vf-hmmwv-too-deep` | the long way round at **114.5 s**, **never enters the deep reach** |
 | ✅ `vf-convoy-takes-bridge` | all three over by **148.25 s**, none ever below the water's level |
 
-⭐ **The tutorial still works:** the ford, the refusal and the bridge carry *"the water decides"* on their own — ⛔ only the swim take waits.
+⇒ ⭐⭐ **all four cases are demonstrable**: swim · ford on order · refuse when too deep · take the bridge.
+
+⚠⚠ **A lesson about MY OWN reporting.** I filed the red honestly and said *"I have not diagnosed it and cannot say whether it is a regression."*
+⭐ That was the right shape — ⛔ **but I never checked whether my tree was current**, the cheapest first question for a red another lane owns.
+📌 Backend answered it in one line. ⇒ ⭐ **before noting a red to another lane, say which of their commits the tree holds.**
 
 ## 3 · Takes — ⏳ to be walked
 
