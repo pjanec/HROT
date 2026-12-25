@@ -432,3 +432,48 @@ the spots are `DeckSpots` not generated pads.
 ⭐ **Next (no ninth hypothesis): run `af-heli-park` and the deck scenario with the SAME probes and diff the tables.**
 ⚠⚠ **The lesson: `af-heli-park` existed the whole time.** T-1 says find and run a feature's own rails FIRST; it would have given this control before the first
 hypothesis, instead of after eight.
+
+## `2026-12-25` — ⭐⭐⭐ CE-14032: THE SPLIT — moored she lands, under way she does not
+
+⭐ `nv-carrier-heli-return-she-is-MOORED` (same plan-authored return, her plan emptied): **F1 back aboard ✅ · F2 put down ✅ · DX6 she did not move ✅.**
+⇒ ① **the difference is HER MOTION** — framed and `DeckSpots` are both present here and it lands fine, so of the three differences only her motion survives.
+⇒ ② ⛔⛔ **the CLAIM was never the point**: `DX5` fails in the SUCCESS case too ⇒ a claim is **not required to land**. *"It never claims"*, chased for six
+sections, was **a red herring I introduced**.
+⚠ This revives §57 (her motion), which §63 dismissed because the helo *follows* her — true, but **following her is not landing on her**.
+⭐ **Next, one variable wide**: vary her SPEED (she sails at 4 m/s). A threshold is a mechanism's fingerprint.
+⭐⭐ **The first clean split of the whole chase came from REMOVING a variable, not adding an account.**
+
+## `2026-12-25` — ⭐⭐ CE-14032: the SWEEP — no threshold, the fault is BINARY
+
+Moored (0 m/s) it lands; at **1, 2 and 4 m/s** it never does, and `DX7` confirms she really moved each time.
+⇒ 🔒 **"she moves AT ALL", not "she moves too fast"** — at 1 m/s, slower than the helicopter's own `LandingMps` of 2.5, it still never lands.
+⭐⭐ **That rules out the entire *"the deck slides out from under the descent"* family**, which is exactly what I was about to reach for. A binary fault looks
+like a velocity-gated branch, a value captured while she was still (⚠ not the sensor anchor — already built and shown to change nothing), or **a test comparing a
+point in HER frame with one in the WORLD frame** — equal at her origin, divergent the moment she moves. ⛔ None named as the cause.
+⭐ **Next: move her and put her BACK** before the helicopter commits. Lands ⇒ the fault is her displacement from a captured pose; still fails ⇒ it is the act of
+having moved.
+
+## `2026-12-25` — ⚠ CE-14032: the next experiment is designed but I could not author it; asked of ui
+
+⛔ Two attempts, both invalid: a non-hex `taskId` (VOID, 0 steps), then a copied `Then` trigger that still did not sequence the third task — she moves out and
+never returns, which is just the §71 case again. 🔒 **The blocker is mine: I cannot hand-author a mission plan.**
+⭐ **Asked of ui**, who authored `tut-19` through the editor — a minute in the Orders tab. It settles: **lands ⇒ her DISPLACEMENT from a captured pose · still
+fails ⇒ the ACT of having moved.**
+✅ **Standing findings unaffected**: moored she lands · no threshold (1/2/4 m/s all fail) ⇒ binary · **a claim is NOT required to land** · the pipeline works ashore.
+
+## `2026-12-25` — ✅ CE-14031 closed by terrain · 🐞 CE-14033 filed from ui's T15 walk
+
+✅ **CE-14031 CLOSED by terrain (`CE-5107`)**: a refused open-water route now writes ONE `WARN` per order naming the hull, the goal, the grid's extent and the
+reason, with a red-proved rail. The rule is unchanged — only the silence is fixed, which is what aero asked for.
+🐞 **CE-14033 filed** from ui's NOTE (found walking T15): **a plane parked on a runway's B-end pad never departs.** Their A/B moved only the `SimTransform`:
+west pad ⇒ lifts off; east pad, where the snap puts it ⇒ never moves, `LocomotionChannel.Status = Failure` at once and nothing logged.
+⚠ **Not simply "the far end"** — `AParkedPlane_TaxisAndTakesOff` already covers pad 1 and passes ⇒ the difference is ui's authored geometry.
+⭐ **First step: a rail with ui's exact numbers.** Reproduces ⇒ a fast loop; does not ⇒ it is the authored `TerrainFeature` pad, not the end.
+
+## `2026-12-25` — ⭐ CE-14033: ui's geometry is NOT the cause; it is the AUTHORED runway
+
+⭐ `CE14033_APlaneOnTheBEndPad_Departs` places a plane at **ui's exact snapped offset** (12.5 m in from the B end, 67.5 m off the centreline, facing back down
+the strip) on a constructed 2 km runway ⇒ **it taxis and lifts off**. The 3 existing `AParkedPlane_TaxisAndTakesOff` cases stay green.
+⇒ ⛔ **end, offset and heading are all ruled out** ⇒ 🔒 **the difference is ui's AUTHORED runway** (Terrain toolbar, pads = `TerrainFeature` Kind 17).
+⭐ **Next**: compare the authored strip's own fields against a constructed one — `TakeOffRunAvailable`, `PadRun`, `SpotsPerPad`, the A/B order the clicks set.
+⚠ Also noted: `Depart`'s `Refuse` never runs, so **nothing is logged** — a small defect of its own.

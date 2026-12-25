@@ -2525,3 +2525,103 @@ with the same probes** (`DX5` "does it EVER claim", plus the behaviour probe) an
 📌 **`af-heli-park` existed the whole time.** 🔒 **T-1 — *"every feature has its own rails; FIND and RUN them FIRST"* — would have given me this control before the
 first hypothesis.** ⛔ Instead I ran eight accounts, four hand-rolled probes and a scratch build to arrive at a narrowing that **one existing green scenario
 delivers in 112 seconds.**
+
+## 71. ⭐⭐⭐ THE SPLIT — **moored she lands, under way she does not. And the CLAIM was never the point** *(`2026-12-25`, aero)*
+
+### 71.1 One variable removed, two things learned
+
+⭐ `nv-carrier-heli-return-she-is-MOORED` — the SAME plan-authored return, her mission plan emptied so she never sails:
+
+```
+PROBE  ReturnToBase running at the end     ✅        (F1) back ABOARD her        ✅  ← IT LANDS
+(F2)   its model has put it down           ✅        DX6 she really did NOT move ✅
+DX5    does it EVER hold a runway claim?   ⛔  ← and it lands WITHOUT one
+```
+
+| 🔒 what it settles | |
+|---|---|
+| **① the difference is that SHE MOVES** | ⭐ FRAMED and `DeckSpots` are **both present here and it lands fine** ⇒ neither is the defect. Of §70's three differences, **only her motion survives** |
+| **② the CLAIM was never the point** | ⛔⛔ **`DX5` fails in the SUCCESS case too.** ⇒ a runway claim is **not required to land**, so *"it never claims"* — which I chased from §63 to §69 — **was never the discriminator.** I introduced that red herring myself |
+
+### 71.2 ⚠ And it revives §57, which §63 dismissed
+
+📌 §57's original hypothesis was **her motion / the stale handle**; §63 dismissed it because *"the helicopter FOLLOWS her to her current position"* (`DX4`).
+🔒 **`DX4` was true and the inference was wrong**: **following her is not landing on her.** ⇒ her motion is back as the live cause — ⛔ **but not the 5 m
+re-anchor specifically**, which §63 did fairly rule out, and not the sensor anchor, which §65 red-proved and §69 showed changes nothing.
+
+### 71.3 ⭐ The question, now one variable wide
+
+🔒 **What about her MOTION stops a landing that succeeds when she is still?** ⭐ The landing is the motion model's (`RotorcraftModel` descends on a point);
+⚠ a point that moves under a descending helicopter is the obvious shape — ⛔ **and I am not asserting it.**
+
+⭐ **The next experiment is already set up**: the two scenarios differ in exactly one thing. ⭐ Vary her SPEED (she sails at 4 m/s) — a slow sail that still fails
+and a crawl that succeeds would give the threshold, and a threshold is a mechanism's fingerprint.
+
+### 71.4 The method note
+
+⭐⭐ **This is the first clean split of the whole chase, and it came from REMOVING a variable rather than adding an account.** ⛔ Eight accounts and four probes
+produced less than one copied scenario with one field emptied. ⚠ It also **retired a probe of my own that was measuring the wrong thing** — `DX5` looked like the
+heart of the matter for six sections and gates nothing.
+
+## 72. ⭐⭐ THE SWEEP — **no threshold: ANY motion breaks it. The fault is BINARY, not a chase that loses** *(`2026-12-25`, aero)*
+
+### 72.1 Three speeds, one answer
+
+```
+she is MOORED   (0 m/s)   F1 aboard ✅   F2 put down ✅
+she sails at    1 m/s     F1 ⛔          F2 ⛔        DX7 she really moved ✅
+she sails at    2 m/s     F1 ⛔          F2 ⛔        DX7 ✅
+she sails at    4 m/s     F1 ⛔          F2 ⛔        (§71)
+```
+
+### 72.2 🔒 What a NEGATIVE result buys here
+
+⭐⭐ **A threshold would have been a fingerprint** — *"it lands below X m/s"* points straight at a chase: a descent that cannot keep up with a moving point.
+⛔ **There is no threshold.** At **1 m/s** — a walking pace, slower than the helicopter's own `LandingMps` of 2.5 — it still never lands.
+
+⇒ 🔒 **The fault is BINARY: it is "she moves AT ALL", not "she moves too fast".** ⭐ That **rules out** the whole family of *"the deck slides out from under the
+descent"* explanations, which is the family I was about to reach for.
+
+| ⭐ what a binary fault looks like instead | |
+|---|---|
+| a branch taken only when her velocity is non-zero | e.g. a moving frame is treated differently from a still one |
+| a value cached while she was still and never refreshed once she starts | ⚠ **but NOT the sensor anchor** — §65 built and red-proved that repoint and §69 showed it changes nothing |
+| a test comparing a point in HER frame against one in the world frame | ⭐ equal while she is at her origin, divergent the moment she is not |
+
+⛔ **I am naming none of these as the cause.** ⭐ They are the SHAPE the next search should have, and the third is the one a frame-carried deck makes most likely.
+
+### 72.3 The next experiment, still removing variables
+
+⭐ **Move her and put her BACK**: let her sail, then return to her starting pose before the helicopter commits. ⚠ If it then lands, the fault is **her current
+displacement from where something was captured**; if it still fails, it is **the act of having moved** (a flag, a dirty bit, a branch). ⭐ One more copied
+scenario, one more field.
+
+## 73. ⚠ THE THERE-AND-BACK EXPERIMENT IS DESIGNED BUT I COULD NOT AUTHOR IT *(`2026-12-25`, aero)*
+
+### 73.1 Two attempts, both INVALID — and they tell nothing about the row
+
+```
+attempt 1   a third plan task appended           → VOID: 0 steps  (my taskId "…00000000back" is not hex)
+attempt 2   + a Then trigger on the out task     → she moves OUT (DX9 ✅ at t 52.75) and NEVER RETURNS (DX8 ⛔)
+```
+
+⛔ **Neither run answers displacement-vs-act**, because in both she ends away from her origin — ⭐ **which is just the §71 case again.**
+
+### 73.2 🔒 What actually blocked me: authoring a mission plan by hand
+
+⚠ **The failure is mine and it is specific**: a plan's tasks hand on through **triggers**, and copying the wait task's `Then`/`PropertyMatch` onto the move task
+**did not sequence the third task**. ⇒ 🔒 **I do not understand this plan format well enough to author a variant**, and two runs proving that is two too many.
+
+### 73.3 ⭐ Where it should go, and why that is not a dodge
+
+⭐⭐ **ui authored `tut-19-the-carrier` THROUGH THE EDITOR**, which is exactly the tool this needs. ⭐ The variant is *"give the carrier a second Move back to her
+start"* — ⛔ for me, several failed runs; ⭐ for them, a minute in the Orders tab. ⇒ **asked in the note, with the reason and the exact question it settles.**
+
+### 73.4 🔒 The findings that DO stand, unaffected
+
+| ✅ | |
+|---|---|
+| **moored she lands; under way she never does** | §71 |
+| **no threshold — 1, 2 and 4 m/s all fail** ⇒ the fault is BINARY | §72 |
+| **a runway claim is NOT required to land** — `DX5` fails in the success case | §71 |
+| **the whole pipeline works ashore** (`af-heli-park`, `ReturnToBaseTests` 12/12) | §70 |
