@@ -33,8 +33,17 @@ related-designs:
 | **`Raid Platoon`** (TKB **305**) | a **six-task** `MissionPlan`, each `then: BehaviorFinished` — `AirborneJump {}` → `AssembleAfterDrop {vehicles, timeoutSeconds 600}` → `SquadEmbark {vehicles, timeoutSeconds 180}` → `PlatoonConvoy {Route, Speed 12}` → `SquadDismount {}` → `ClearBuilding {Building [3300,700,100], Speed 2}` |
 | `Alpha` (302) + `Alpha 1…9` (204) · `HMMWV 1` / `HMMWV 2` (111) · `The house` (8818) | the cast |
 
-⚠⚠ **Its terrain `airfield` IMPORTS ON FIRST USE — measured ~220 s (161 MB)** — and `scenario-regression.sh` kills a load that makes no progress for 30 s.
-⇒ ⛔ **a cold red here means NOTHING** (aero confirmed: the run is VOID, 0 steps, 0 sim seconds). ⭐ Warm it first by opening the scenario once in the editor.
+### ⛔⛔ The terrain trap, measured properly — **"warm it first" is right but incomplete**
+
+| what the log actually says | |
+|---|---|
+| `'airfield': the import at …/.staging/…/assets/terrain/airfield is **stale (importer revision 11, now 13**; or its input changed) — it is passed over for /home/user/HROT/assets/terrain/airfield` | ⭐ the committed terrain that ships in the staging copy is at **revision 11**; the importer is now **13** ⇒ it is ignored |
+| `importing 'airfield' … into /home/user/HROT/assets/terrain (first use…)` | ⭐ it imports into the **SHARED source-tree root**, exactly as `Program.cs:68` (CE-11039) intends — *"once per machine, whatever staging root a run has"* |
+| `'airfield' imported in **224.0 s**` · the editor then loads **74 entities** | ⭐ and `scenario-regression.sh` kills a load with **no progress for 30 s** |
+
+⇒ ⭐⭐ **The rule, sharper than "warm it first":** the shared import goes stale **whenever the importer's revision bumps**, and the FIRST run after that always dies void.
+⭐ Warm it by opening the scenario once in the editor *(~4 min)*, then the verify is fine until the next bump.
+⛔⛔ **And do NOT delete `assets/terrain/airfield.import-*`** — 📌 I did, assuming they were abandoned partials, and threw away the import I had just paid 224 s for; the next run reported *"first use"* again and I nearly filed it as a harness defect.
 
 ## 3 · Takes — ⏳ to be walked
 
