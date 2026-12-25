@@ -1331,3 +1331,26 @@ graph TD
 Rail `NavalLayerTests.CE5118_TheTiledBand_IsTheDenseBand_CellForCell`: the old dense transform kept in the test as the oracle, every cell of the field, on an islet sea
 and the committed terrains with water (red-proved: the apron one tile short).
 
+### CE-5119: what the bake's heap held, and the fix *(`2026-12-25`, zones; `dotnet-dump`, `gcroot`)*
+
+⛔ SUPERSEDED: "the prefill holds every baked tile" (above). The live arrays were rooted at
+`RecastNavmeshBaker` → `TerrainTileTriangles` → `TerrainWorld` → `RegionIndex` → **`GroundBins`** → `List<int>[]`: the water triangles of a sea were filed in EVERY 32 m
+bin of the map (1.57 M lists a world, four worlds); `TerrainWater`'s own bins had the same shape.
+
+| fix | |
+|---|---|
+| `GroundBins`: a bin's water-triangle list is made on its FIRST ask (only a clipped cell asks) | same lists, same order ⇒ same soup |
+| `TerrainWater`: a bin holding one body shares that body's one array | no list or array per bin |
+
+| `opensea --sparse`, 4 cores, 15 GB | before CE-5118 | after CE-5118 | after CE-5119 |
+|---|---|---|---|
+| import wall | 764–793 s | 466 s | 369 s |
+| import peak RSS | 6 GB | 3.7 GB | 4.3 GB (GC headroom; the runs vary) |
+| live heap mid-bake | — | 700 MB | 306 MB |
+| the same under `DOTNET_GCHeapHardLimit` 1.9 GB | OOM at 51 % | — | completes, peak 1 995 MB, 521 s |
+| editor load peak | — | 3.95 GB | 2.8 GB (still fails, CE-5120) |
+
+- The navmesh output is byte-identical on `opensea --sparse` and `sparse-sea-mini`.
+- ⚠ **§17's "< 2 GB" is met only when the GC is told to keep the heap under it.** Without a limit the process takes what the machine offers (garbage from the tile
+  bakes). Not set in the importer: a hard limit turns a bigger input into an out-of-memory failure — a user decision.
+
