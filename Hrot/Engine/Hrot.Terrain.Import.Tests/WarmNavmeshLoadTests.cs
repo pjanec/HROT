@@ -103,3 +103,45 @@ public sealed class ImportSilenceProbeTests
         public void Report(ImportProgress value) { lock (this) _a(value); }
     }
 }
+
+/// <summary>⭐ the same, as a LOAD sees it: the ambient progress a node sets, the production importer and its <c>LoadDetailProgress</c>; another thread polls
+/// <see cref="Fdp.Core.LoadProgress.Detail"/> as the stall check does. Run with <c>HROT_IMPORT_PROBE=1</c>.</summary>
+public sealed class ImportSilenceAsALoadProbeTests
+{
+    private readonly ITestOutputHelper _out;
+    public ImportSilenceAsALoadProbeTests(ITestOutputHelper output) => _out = output;
+
+    [Fact]
+    public async System.Threading.Tasks.Task Import_Airfield_AsALoadSeesIt_Probe()
+    {
+        if (Environment.GetEnvironmentVariable("HROT_IMPORT_PROBE") != "1") return;
+        using var env = new Env();
+        string set = Path.Combine(Netconvert.RepoRoot()!, "assets", "terrain-input", Environment.GetEnvironmentVariable("HROT_IMPORT_PROBE_SET") ?? "airfield");
+        var lp = Fdp.Core.LoadProgress.For(new object());
+        string? seen = null; double seenAt = 0, worst = 0; string worstText = "";
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        using var stop = new CancellationTokenSource();
+        var poll = System.Threading.Tasks.Task.Run(async () =>
+        {
+            while (!stop.IsCancellationRequested)
+            {
+                string? d = lp.Detail; double now = sw.Elapsed.TotalSeconds;
+                if (!string.Equals(d, seen, StringComparison.Ordinal))
+                {
+                    if (now - seenAt > worst) { worst = now - seenAt; worstText = seen ?? "(none)"; }
+                    if (now - seenAt > 2) _out.WriteLine(FormattableString.Invariant($"{now,7:0.0} s (+{now - seenAt:0.0}) after '{seen}' → '{d}'"));
+                    seen = d; seenAt = now;
+                }
+                await System.Threading.Tasks.Task.Delay(100);
+            }
+        });
+        Fdp.Core.LoadProgress.Current = lp;
+        var importer = SourceImport.DefaultImporter(env.Terrains);
+        await System.Threading.Tasks.Task.Run(async () => await importer.ImportAsync(set, "probe", false, new SourceImport.LoadDetailProgress(), default));
+        Fdp.Core.LoadProgress.Current = null;
+        double end = sw.Elapsed.TotalSeconds;
+        stop.Cancel(); await poll;
+        if (end - seenAt > worst) { worst = end - seenAt; worstText = seen ?? "(none)"; }
+        _out.WriteLine(FormattableString.Invariant($"done at {end:0.0} s; LONGEST UNCHANGED DETAIL {worst:0.0} s, showing '{worstText}'"));
+    }
+}
