@@ -180,7 +180,7 @@
    "before": 30
   },
   {
-   "name": "launch 1: (4) the launch order is not done before that (up to the last 0.25 s sample before it)",
+   "name": "launch 1: (4) the launch order is not done before that (in no sample before the one that sees both)",
    "never": {
     "on": "field",
     "who": "Drone Boat",
@@ -276,7 +276,7 @@
    "before": 60
   },
   {
-   "name": "launch 2: (4) the launch order is not done before that (up to the last 0.25 s sample before it)",
+   "name": "launch 2: (4) the launch order is not done before that (in no sample before the one that sees both)",
    "never": {
     "on": "field",
     "who": "Drone Boat",

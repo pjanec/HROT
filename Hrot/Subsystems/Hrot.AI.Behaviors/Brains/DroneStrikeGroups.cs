@@ -240,13 +240,18 @@ namespace Hrot.AI.Behaviors.Brains
             for (int i = 0; i < groups.Count; i++)
             {
                 var p = groups[i];
-                if (p.Release != null)
+                if (p.Release is { Stage: HatchStage.HandedOver })
+                {
+                    if (HatchReleases.Runs(world, FindUnit(world, p.GroupName, force), p, now)) changed = true; else (keep ??= new List<PendingStrikeGroup>()).Add(p);
+                    continue;
+                }
+                if (p.Release is { Stage: < HatchStage.AllOut })
                 {
                     // ⭐ CE-19028 — still coming out of the hatch: the group is not waited for (nor given up) until the last one is clear
                     var q = HatchReleases.Step(world, hq, p, now);
                     if (!ReferenceEquals(q, p)) changed = true;
                     if (q == null) continue;
-                    if (q.Release != null) { (keep ??= new List<PendingStrikeGroup>()).Add(q); continue; }
+                    if (q.Release is { Stage: < HatchStage.AllOut }) { (keep ??= new List<PendingStrikeGroup>()).Add(q); continue; }
                     p = q;
                 }
                 var group = FindUnit(world, p.GroupName, force);
@@ -265,6 +270,7 @@ namespace Hrot.AI.Behaviors.Brains
                     if (p.Play.Length > 0 && world.Bus.IsRegisteredManaged<AssignBehaviorEvent>())
                         world.Bus.PublishManaged(new AssignBehaviorEvent { Entity = group, BehaviorName = p.Play, JsonParams = p.ParamsJson.Length > 0 ? p.ParamsJson : "{}", Origin = BehaviorOrigin.Superior });
                     if (ShipToShore.IsWaveName(p.GroupName)) ShipToShore.CoverLanding(world, hq, group, p.ParamsJson);   // ⭐ CE-13122 (SR-9) — the landing's own fires
+                    if (p.Release != null) (keep ??= new List<PendingStrikeGroup>()).Add(p with { Release = p.Release with { Stage = HatchStage.HandedOver, Since = (SimInstant)now } });   // ⭐ CE-19028 — done when it runs it
                     Assigned++;
                     changed = true;
                     continue;

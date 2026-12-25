@@ -25,12 +25,13 @@ namespace Fdp.Toolkit.Behavior.Components
         public string ParamsJson { get; init; } = "";
         public SimInstant AskedAt { get; init; }
 
-        /// <summary>⭐ <c>CE-19028</c> — set while its drones are still coming out of the carrier's hatch, one by one; null: all asked for (the post's way).</summary>
+        /// <summary>⭐ <c>CE-19028</c> — a launch out of the carrier's hatch, one by one, until its group runs its play; null: all asked for at once (the post's way).</summary>
         public HatchRelease? Release { get; init; }
     }
 
-    /// <summary>⭐ <c>CE-19028</c> — the stages of a release through a hatch: the carrier slows down · its hatch opens · the drones come out.</summary>
-    public enum HatchStage : byte { Stopping = 0, Opening = 1, Releasing = 2 }
+    /// <summary>⭐ <c>CE-19028</c> — the stages of a release through a hatch: the carrier slows down · its hatch opens · the drones come out · all are out, the group waits to be
+    /// given its play · it was given it, until it is seen running it (📐 the order to it lands a frame later: a launch that ended here was done before its group had anything).</summary>
+    public enum HatchStage : byte { Stopping = 0, Opening = 1, Releasing = 2, AllOut = 3, HandedOver = 4 }
 
     /// <summary>
     /// ⭐ <c>CE-19028</c> (📄 docs/designs/naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md §3a) — how far a release through a hatch has come. The release is a stage of the
