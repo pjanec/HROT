@@ -47,7 +47,8 @@ namespace Fdp.Toolkit.Terrain
             // nothing the two extra surfaces hold stands higher than this: a chord wholly above it is not walked for them
             float ceiling = MathF.Max(GroundZ, GroundZRange().Max);
             if (_outer is { } o) ceiling = MathF.Max(ceiling, o.Grid.MaxZ);
-            ceiling = MathF.Max(ceiling, water.SeaCeiling);
+            if (float.IsFinite(seaLevel)) ceiling = MathF.Max(ceiling, seaLevel);   // past the outer the plane is the sea's level
+            bool oneTracedRect = _outer != null || Insets.Count == 1;   // the traced ground is one rectangle: a chord with both ends in it never leaves it
 
             var pa = from; float ta = 0f;
             for (int i = 1; i <= chords; i++)
@@ -69,7 +70,12 @@ namespace Fdp.Toolkit.Terrain
                 }
                 else if (NearCrosses(pa, pb, doors, out float tp, out float cp)) { at = tp; top = cp; }
 
-                if (MathF.Min(pa.Z, pb.Z) <= ceiling && PlaneCrosses(water, seaLevel, from.Z, to.Z, pa, pb, out float sp, out float floor) && sp < at) { at = sp; top = floor; }
+                // ⭐ the extra surfaces are walked only where they can matter (📐 gb-duel on coast: stepping every chord under the HILLS' height cost 7× the whole
+                //   sight trace): the sea only when the chord dips below the highest sea level, the plane only when the chord can leave the traced ground
+                float low = MathF.Min(pa.Z, pb.Z);
+                bool sea = water.Any && low < water.SeaCeiling;
+                bool plane = low <= ceiling && !(oneTracedRect && Traced(pa.X, pa.Y) && Traced(pb.X, pb.Y));
+                if ((sea || plane) && PlaneCrosses(water, sea, seaLevel, from.Z, to.Z, pa, pb, out float sp, out float floor) && sp < at) { at = sp; top = floor; }
                 if (at <= 1f)
                 {
                     float t = ta + (tb - ta) * at;
@@ -102,7 +108,7 @@ namespace Fdp.Toolkit.Terrain
         }
 
         /// <summary>The first point of the chord under the sea's surface, or under the edge plane where no ground is traced.</summary>
-        private bool PlaneCrosses(TerrainWater water, float seaLevel, float fromZ, float toZ, Vector3 a, Vector3 b, out float at, out float floor)
+        private bool PlaneCrosses(TerrainWater water, bool seaPossible, float seaLevel, float fromZ, float toZ, Vector3 a, Vector3 b, out float at, out float floor)
         {
             at = 0f; floor = 0f;
             float dx = b.X - a.X, dy = b.Y - a.Y;
@@ -112,7 +118,7 @@ namespace Fdp.Toolkit.Terrain
                 float u = i / (float)steps;
                 var p = Vector3.Lerp(a, b, u);
                 bool traced = Traced(p.X, p.Y);
-                if (water.Any && water.At(new Vector2(p.X, p.Y)) is { WaterKind: WaterBed.Sea } sea)
+                if (seaPossible && p.Z < water.SeaCeiling && water.At(new Vector2(p.X, p.Y)) is { WaterKind: WaterBed.Sea } sea)
                 {
                     float level = TerrainWater.LevelOf(this, sea);
                     // an end under the sea's surface (a diver, a submarine's point) is not looking across it: the sea hides nothing from that line

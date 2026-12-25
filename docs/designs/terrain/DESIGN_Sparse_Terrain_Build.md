@@ -1269,3 +1269,6 @@ one sea over the whole map less the coast, the island and shoal inside it (CE-51
 
 **The load stall, `2026-12-25`** (found on `sparse-sea-tiny`, `sp-deep-hull-round-the-island`): the bake's tile loop already reported, but its INPUT stages (band water, vehicle water, links…) only advanced the count, and the director's stall clock compares the step's TEXT ⇒ 15 s of silence (over 30 s on a loaded machine). Now each stage and each water row calls `LoadProgress.ReportDetail` — worst silence 1.9 s. ⚠ The bake itself is NOT capped: a terrain with no outer still bakes the boats' layers over all its water (`sparse-sea-tiny`: 25 700 tiles per class, 82 + 147 s).
 
+---
+
+**B9's cost on non-sparse terrains, measured `2026-12-25`** (stepped headless editor, one thread, B9 off vs on at the same head, 2 runs each): `city-battle` (1.1 M sight traces, mostly short) — no difference; `gb-duel` on `coast` — `terrain.SegmentBlocked` 14 → 96 µs, the sight test 0.5 → 2.7 ms, because every chord under the HILLS' height stepped the sea polygon (286 vertices) every 25 m. Fixed: the sea is stepped only when a chord dips below the highest sea level, the plane only when it can leave the traced ground ⇒ 14.3 µs, 0.48 ms (within noise of B9 off). One trace, B9 off → on: flat 1 / 5 / 20 km 0.8 → 1.9, 2.5 → 6.9, 9 → 24 µs; outer sea 0.9 → 2.9, 1.6 → 10, 4.3 → 36 µs.

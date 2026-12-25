@@ -67,7 +67,8 @@ namespace Fdp.Toolkit.Terrain
             _sea = sea is { Any: true } ? sea : null;
             SeaCeiling = _sea?.Level ?? float.NegativeInfinity;
             for (int i = 0; i < surfaces.Count; i++)
-                if (surfaces[i] is { Type: TerrainSurfaceType.Water, WaterKind: WaterBed.Sea } s && float.IsFinite(s.WaterLevel)) SeaCeiling = MathF.Max(SeaCeiling, s.WaterLevel);
+                if (surfaces[i] is { Type: TerrainSurfaceType.Water, WaterKind: WaterBed.Sea } s)
+                    SeaCeiling = MathF.Max(SeaCeiling, float.IsFinite(s.WaterLevel) ? s.WaterLevel : float.PositiveInfinity);
             var water = new List<TerrainSurface>();
             for (int i = 0; i < surfaces.Count; i++) if (surfaces[i].Type == TerrainSurfaceType.Water) water.Add(surfaces[i]);
             _water = water.ToArray();
@@ -89,8 +90,8 @@ namespace Fdp.Toolkit.Terrain
             for (int i = 0; i < bins.Length; i++) _bins[i] = bins[i]?.ToArray();
         }
 
-        /// <summary>⭐ <c>CE-5100</c> — the highest sea level stated anywhere (the outer sea's, a sea polygon's stored level); −∞ without one. A sight line wholly
-        /// above it cannot meet the sea.</summary>
+        /// <summary>⭐ <c>CE-5100</c> — the highest sea level (the outer sea's, the sea polygons' stored levels); −∞ without a sea, +∞ when a sea polygon stores none
+        /// (its level is read from the ground). A sight line wholly above it cannot meet the sea.</summary>
         public float SeaCeiling { get; }
 
         /// <summary>Whether the terrain has any water at all (a dry terrain answers every query at once).</summary>
