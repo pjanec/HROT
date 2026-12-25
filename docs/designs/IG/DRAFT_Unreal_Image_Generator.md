@@ -1386,6 +1386,34 @@ world's buildings), which would have drawn the C-130's floor at the map origin.*
 | canopies, seat, ropes | `hrot_parachutes.py` (OBJ) → `hrot_parachute_assets.py` (`/Game/Hrot/Airborne`, flat paint, fabric and lines two-sided); `TickDescent` runs the guide's three formulas: the canopy at his shoulders in his body frame scaled (opening, opening, 1), sinking with the collapse, the fallen sheet from collapse 0.5; the seat while Ejection + Exit; a rope per anchor down to the first static surface, the coil when ≥ 0.2 m is spare. ⏳ the seat's rocket flame, the empty seat tumbling (optional) |
 | ⏳ | pictures of each; the descent vectors (`descent-vectors-v1.json`) not yet run against our port |
 
+## ⭐ U-54 Crew-served weapons as models — mortars, howitzer, minigun, Flak 88, sentry, the technical; five vehicles *(unreal-ig, `2026-12-25`; build-state: BUILT; 609–612 + the pickup wired, the gun-on-carrier kits ⏳)*
+
+🔒 User `2026-12-25`: *"could you please import these make them (the machine guns) turnable on their mounts and tell hrot their dimensions and types and
+for manned ones, the points where to seat a character with what pose to look right? maybe hrot already supports some"* ⇒ 📄
+[NOTE to backend: crew-served weapons](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Crew_Served_Weapons.md) (sizes, pivots, muzzles, seats with poses, the asks).
+
+```mermaid
+graph LR
+  W609["HROT 609 / 610 / 611 mortars · 612 105 mm (DIS class 10 / 5)"] -->|"KitsByType (NEW) - were the 5 m box"| WK["Weapons/DA_Ws_Mortar* · DA_Ws_HowitzerM10 (AHrotVehicle: turret = traverse, gun = elevation, seats)"]
+  T104["HROT 104-110 pickup / technicals"] -->|"KitsByType (was the city truck)"| PK["Vehicles/DA_Pickup_Technical (post top 1.88 m = HROT station 1.6 + 0.3)"]
+  G600["HROT 600 / 601 / 602 / 608 (fixed gun 42)"] -.->|"still the roof MG: GunOnCarrier draws a static mesh"| RM["SM_HrotRoofMg"]
+  G600 -.->|"⏳ kits built, not routed"| GK["DA_Ws_HmgPintle · DA_Ws_MinigunM134 · DA_Ws_SentryDarwin"]
+```
+
+*What the picture shows: a ground weapon is just a kit (no weapon class); the dashed edge is the work left - a gun ON a carrier still bypasses kits.*
+
+| decision | why |
+|---|---|
+| ⭐ every barrel laid LEVEL in its mesh about its trunnion (`b16_bake.py`: the PCA axis turned onto +X) | HROT's GunPitch is an elevation from the horizontal: a mortar modelled at 77° would draw 77 + 65° |
+| ⭐ a weapon kit's seats in HROT's order, the rider's hips at the seat (stand 0.95 / kneel 0.60 / sit 0.12 m over his feet / cushion); only SIT has a clip | 📐 the Lyra crouch clip as a seat pose tumbled the rider (lab) ⇒ a kneeling man is HROT's stance; ⚠ the lab's bare mannequin has its origin at the FEET (floated by its hip height) - the IG's soldier Blueprint, at the hips, is what the seats are for |
+| ⭐ the 81 mm = the M224 ×1.27, the 105 = the 152 mm M-10, the HMG = the technical's own gun | no model of those yet (the M2 and the 2A65 links were not downloaded) |
+| ⭐ converter (`hrot_gltf_kit.py`): `--up`, `--scale`, `_`-parts left out, `seg` cuts (a slanted cradle), mirrored nodes re-wound | the minigun's file, the M120's ammunition, the M-10's cradle inside its shield's mesh |
+| ⚠ a mortar's bipod yaws with the tube but does not fold; the Flak's pedestal drawn ×0.35 (trunnion 2.45 m, the model's 3.75) | drawing only |
+
+| ✅ pictured `2026-12-25` (`hrot_vehiclelab.py`, US soldier body in each seat) | the tubes at 65°, the M-10 at 15°, the Flak at 30°, ZSU / Fennek turned; gunners kneeling at the sights, loaders at the muzzles; the technical's driver seated, its gunner standing at the HMG on the post |
+|---|---|
+| ⏳ | HROT's seat places / poses (the NOTE's ③), types for ZSU-23-4 / Fennek / F/A-18C / police Defender / Flak 88; routing 600 / 601 / 602 / 608 to their kits (GunOnCarrier learns kits); live check of 609–612 |
+
 ## ⭐ U-53 Magura V5's FPV bay and the Magura V7 *(unreal-ig, `2026-12-25`; build-state: BUILT, waits for HROT's types; HrotUnreal `a7b5347`)*
 
 🔒 User: *"they should be able to carry a swarm of FPV drones … released using some kind of bay opening mechanism"* · *"just scale up the existing V5 …

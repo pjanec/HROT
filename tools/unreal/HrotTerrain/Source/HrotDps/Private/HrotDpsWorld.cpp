@@ -3885,7 +3885,19 @@ void UHrotDpsWorld::DefaultLife()
 	AddDis(*FString::Printf(TEXT("1.2.0.%d.%d"), HrotDisCodes::AirCategory::AttackHelicopter, HrotDisCodes::Hrot::DragonSub), TEXT("DA_Dragon"));   // CE-6557: 20.199 (was 20.99)          // UH-60: no Black Hawk - the OH-1 with doors cut, seats, door guns (CE-12008, hrot_heli_kit.py)
 	// U-19h 21: HROT's TECHNICALS and pickup (TKB 104 HMG, 105 ATGM, 106 bare pickup, 108 DShK, 109 minigun, 110 ZU-23-2; NedTkbCatalog Pickup(): 5.3 x 1.9 m, drives like a car) were
 	// a grey box. The city pack's truck (DA_City_vehicle04_Truck, 5.6 m, a cab and a bed) is the closest open-bed vehicle we have; their weapon is its own entity on the roof / bed.
-	for (const int64 Type : { 104, 105, 106, 108, 109, 110 }) if (!KitsByType.Contains(Type)) KitsByType.Add(Type, Kit(TEXT("DA_City_vehicle04_Truck")));
+	// U-54 (2026-12-25): the pickup technical (Sketchfab, Mateusz Wolinski, Standard licence): 5.3 x 1.9 m like HROT's, its pintle post's top 1.88 m up -
+	// HROT's station (1.6 + the weapon's 0.3 pivot) - so the gun entity stands on the drawn post; seats in HROT's order (driver, gunner, the station)
+	for (const int64 Type : { 104, 105, 106, 108, 109, 110 }) if (!KitsByType.Contains(Type)) KitsByType.Add(Type, Kit(TEXT("DA_Pickup_Technical")));
+	// U-54: the GROUND weapon systems as their own models (were a 5 x 2.5 x 2 m box: a mortar's DIS class 10 and a towed gun's 5 are not the
+	// fixed-gun 42 the weapon-system drawing keys on). Barrels laid level in the kit, so HROT's elevation (GunPitch) is the drawn one; their gunner /
+	// loader seats in HROT's order (NOTE_UnrealIg_To_Backend_Crew_Served_Weapons). 609 M224, 610 the M224 scaled to an 81 mm tube, 611 M120,
+	// 612 the 152 mm M-10 as the 105 mm's stand-in
+	auto Weapon = [](const TCHAR* Name) { return TSoftObjectPtr<UHrotVehicleKit>(FSoftObjectPath(FString::Printf(TEXT("/Game/Hrot/Weapons/%s.%s"), Name, Name))); };
+	{
+		const TPair<int64, const TCHAR*> Ground[] = { { 609, TEXT("DA_Ws_MortarM224") }, { 610, TEXT("DA_Ws_MortarM252") }, { 611, TEXT("DA_Ws_MortarM120") },
+			{ 612, TEXT("DA_Ws_HowitzerM10") } };
+		for (const TPair<int64, const TCHAR*>& T : Ground) if (!KitsByType.Contains(T.Key)) KitsByType.Add(T.Key, Weapon(T.Value));
+	}
 	// HROT's MOTORCYCLE (TKB 115, NedTkbCatalog: seat 0 the driver, seat 1 the pillion - both astride and exposed - and a stowed cargo station):
 	// our motorcycle kit (U-17j), its seats in the same order (driver, passenger) with the riding clip
 	if (!KitsByType.Contains(115)) KitsByType.Add(115, Kit(TEXT("DA_Motorcycle")));
