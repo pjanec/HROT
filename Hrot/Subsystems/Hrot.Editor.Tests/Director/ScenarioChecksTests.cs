@@ -2170,6 +2170,28 @@ public sealed class ScenarioChecksTests
         Assert.Single(RunLoad.Judge(new LoadLimit(30, null), null));
     }
 
+    /// <summary>⭐ <c>CE-5136</c> — where one process holds every node (the cluster tier's --mode all), the per-node memory bound is a skipped row with its reason —
+    /// whatever was measured, never red, never a pass; the time is judged as ever. 🔴 Red-proof: the flag ignored in <c>Judge</c> ⇒ the 5000 MB peak reds.</summary>
+    [Fact]
+    public void CE5136_AClusterInOneProcess_DoesNotJudgeThePerNodeMemoryBound()
+    {
+        var limit = new LoadLimit(30, 4096);
+        foreach (var measure in new LoadMeasure?[] { new LoadMeasure(12, 0, 5000, 4500), new LoadMeasure(12, 0, 100, 100), null })
+        {
+            var rows = RunLoad.Judge(limit, measure, oneProcessHoldsEveryNode: true);
+            Assert.Equal("skipped", rows[1].Kind);
+            Assert.Contains("the limit is per node", rows[1].Note);
+        }
+        Assert.False(RunLoad.Judge(limit, new LoadMeasure(31, 0, 100, 100), oneProcessHoldsEveryNode: true)[0].Ok);   // the time is still judged
+
+        var c = Parse("""{"runFor":1,"load":{"maxMb":10},"expect":[{"name":"alive","on":"health","who":"Tank","atEnd":true}]}""", out _);
+        var v = new ScenarioVerification(c, null, false, new FakeWorld().Unit("Tank", 7, 100, 0), 0) { Load = new LoadMeasure(1, 0, 999, 999), OneProcessHoldsEveryNode = true };
+        for (double t = 0; t <= 1; t += 0.25) v.Observe(t);
+        var done = v.Finish(1, 4);
+        Assert.All(done.Verdicts.Where(x => x.Name.StartsWith("load", StringComparison.Ordinal)), x => Assert.Equal("skipped", x.Kind));   // the run's result carries the skipped row
+        Assert.Single(done.Verdicts, x => x.Name.StartsWith("load", StringComparison.Ordinal));
+    }
+
     /// <summary>⭐ <c>CE-3880</c> — the load rows are in the run's verdicts (so in <c>&lt;scenario&gt;.json</c>, like any expect row) and fail it — ⛔ never in the GOLDEN
     /// (a load is the machine's, not the world's); a scenario without the entry gets no row; the cluster tier reads the node's numbers back as written.
     /// 🔴 Red-proof: the Judge call removed from <c>Finish</c> ⇒ no load row; moved before the golden's verdicts ⇒ the golden carries it.</summary>

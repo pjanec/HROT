@@ -56,7 +56,7 @@ namespace Hrot.Editor.Director
         /// this process (user, <c>2026-12-25</c>: a first import may need far more, R-5079): then the bound is NOT judged, a skipped row that says why. ⛔ No measure ⇒ red ("not measured"), never a pass.
         /// No limit ⇒ no verdicts (a scenario without the entry is judged as before).
         /// </summary>
-        public static IReadOnlyList<Verdict> Judge(LoadLimit? limit, LoadMeasure? measure)
+        public static IReadOnlyList<Verdict> Judge(LoadLimit? limit, LoadMeasure? measure, bool oneProcessHoldsEveryNode = false)
         {
             if (limit is null) return Array.Empty<Verdict>();
             var v = new List<Verdict>(2);
@@ -74,7 +74,10 @@ namespace Hrot.Editor.Director
             if (limit.MaxMb is { } maxMb)
             {
                 string name = $"load ≤ {F(maxMb)} MB";
-                if (measure is not { } m) v.Add(new Verdict(name, false, null, Kind, Note: "not measured"));
+                // ⭐ CE-5136 — the bound is per node (R-5079): a process holding the whole cluster (--mode all) measures no node's memory, so it is not judged
+                if (oneProcessHoldsEveryNode)
+                    v.Add(new Verdict(name, true, null, "skipped", Value: measure is { } all ? Math.Round(all.PeakMb, 0) : null, Note: "one process holds every node; the limit is per node (R-5079)"));
+                else if (measure is not { } m) v.Add(new Verdict(name, false, null, Kind, Note: "not measured"));
                 else if (m.ImportSeconds > 0.05)
                     v.Add(new Verdict(name, true, null, "skipped", Value: Math.Round(m.PeakMb, 0), Note: "a terrain import ran in this process (not limited, R-5079)"));
                 else v.Add(new Verdict(name, m.PeakMb <= maxMb, null, Kind, Value: Math.Round(m.PeakMb, 0), Note: "the peak working set at running"));

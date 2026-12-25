@@ -105,7 +105,7 @@ internal static class ClusterVerifyRunner
             world.Post("/perspective", new JsonObject { ["name"] = "Scenario" });
             world.Refresh();
             double t0 = Num(world.Get("/status")?["simTime"]) ?? 0;
-            var run = new ScenarioVerification(checks, golden: null, capture: false, world, t0);
+            var run = new ScenarioVerification(checks, golden: null, capture: false, world, t0) { OneProcessHoldsEveryNode = true };   // ⭐ CE-5136 — this tier boots --mode all
             // ⭐ CE-3880 — the load's cost, from the node itself (its process, not this parent's or xvfb-run's) once the run gate opened
             if (checks.Load != null) run.Load = RunLoad.FromProcessJson(world.Get("/diagnostics/architecture")?["process"]);
             var missing = ScenarioVerification.MissingNames(checks, world);
