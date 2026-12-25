@@ -450,6 +450,8 @@ graph TD
 | ⑧ the boxes | `VesselBoxes.Fill` from `CarKinematicsSystem`'s serial pre-pass (`CarKinematicsSystem.Vessels`): every vehicle whose centre lies over water; dimensions by `VehicleCover.DimensionsOf` | *"read by … `NavalMotionSystem`"* — ⏳ terrain OS-R8 wires the ship side |
 | ⑪ open water | a swimmer: `TerrainWater.Contains`; a ship passes its own `IOpenWater` | — |
 
+⭐ **CE-3871** — a man on the BED beside a craft is traced LOW too (`CarKinematicsSystem.LowProbeM` 0.4 m): the hull below its deck is under the knee line, and `nv-board-and-stand` had a boarder walk into the bow through it once the bed rose 2 cm.
+
 Rails: `OpenWaterSteerTests` (6, red-proved: no cluster, hull skipped, `IsOpen` ignored, no sweep), `PathfindingSolverSystemTests.CE3866_*` (2, red-proved: no open-sea branch, no march, no between-bands). Scenario `nv-man-overboard`.
 
 ## 9. Third independent review `2026-12-23` (§8 S-5 + §4 ① the carve) — ✅ resolved in place
