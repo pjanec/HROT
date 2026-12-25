@@ -2755,3 +2755,23 @@ predicts.
 🔒 §27.3 already names the cure for this whole family: **hold it frame-relative, as `Aboard` does.** ⇒ ⭐ **the arrival test should ask *"am I within 1.5 m of
 the spot IN HER FRAME?"***, where the deck's motion cancels and the lag is against her, not against the world. ⛔ Widening the radius would be the wrong fix: it
 would trade one magic number for another and still fail at a higher speed.
+
+### 76.7 ⛔ The lag is STILL unmeasured — **both probe sets were mis-designed, and that is the signal to stop**
+
+📐 Two attempts, both worthless:
+
+```
+LAG  within 2 / 5 / 10 / 25 / 60 m of ONE declared spot, in her frame   → all FAIL
+OVER within 50 m of her CENTRE, in her frame                           → FAIL
+OVER within 100 / 175 / 400 m                                          → PASS … at t 0 s
+```
+
+⛔ **`t 0 s` gives it away: the passes fired at SPAWN**, when the helicopter was parked on her deck — I omitted `atEnd`, so they are "ever" probes and were
+satisfied before the sortie began. ⚠ **They measure the spawn, not the hover.** ⛔ And the `LAG` set is suspect for the same reason in reverse: it never passed
+even at spawn, where the geometry says it should have, so its point or `dz` is wrong too.
+
+🔒 **So the lag is still unmeasured**, and §76.5's account — a 1.5 m radius against a moving deck — remains **read, not measured**, exactly as it was.
+
+⚠⚠ **And this is the moment to stop.** 📌 Two consecutive measurements invalidated by my own probe design is the same pattern that cost hours earlier
+(§60.5's four failed probes). ⭐ **The reliable signal is not the failure, it is the REPEAT** — ⇒ the next session should write the probe with `atEnd`, check its
+geometry against a known-good moment first, and only then trust it.

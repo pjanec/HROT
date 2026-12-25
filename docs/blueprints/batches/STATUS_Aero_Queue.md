@@ -627,3 +627,12 @@ reports `Success` ⇒ **the helicopter must hold within 1.5 m of a point sliding
 measured threshold sits.** ⚠ The lag is read, not measured.
 ⭐ **The fix is this design's own §27.3**: hold it FRAME-RELATIVE, as `Aboard` does — *"am I within 1.5 m of the spot IN HER FRAME?"*, where her motion cancels.
 ⛔ **Not widening the radius** — that trades one magic number for another and fails again at a higher speed.
+
+## `2026-12-25` — ⛔ CE-14032: the lag is STILL unmeasured; both probe sets were mine to get wrong
+
+⛔ The `LAG` and `OVER` probes are worthless: the passes report **`t 0 s`** ⇒ they fired at SPAWN, with the helicopter parked on her deck, because I omitted
+`atEnd` and they are "ever" probes. They measure the spawn, not the hover. The `LAG` set is wrong too — it never passed even at spawn, where the geometry says
+it should have.
+🔒 **So §76.5's account (a 1.5 m radius against a moving deck) stays READ, not measured** — unchanged.
+⚠⚠ **Two consecutive measurements invalidated by my own probe design is the signal to stop**, the same pattern as the four failed probes earlier. ⭐ Next
+session: write the probe with `atEnd`, verify its geometry against a moment whose answer is known, and only then trust it.
