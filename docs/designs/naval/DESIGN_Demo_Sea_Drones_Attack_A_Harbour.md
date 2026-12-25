@@ -130,6 +130,10 @@ classDiagram
 | — | a drone is not stopped by its own carrier's hull (`DroneImpactSystem`) | ⛔ it is born INSIDE it: the hull's circle would have burst it at once |
 | the boat is lost halfway | those out are the group; the rest stay in the count with the boat | as decided |
 | — | an order given while a launch is still coming out waits for it | one hatch |
+| — | type 161 carries an EMPTY `CarrierDefDto` | ⛔ with none a vehicle has no passenger list, and the owner of that list is who works its openings: the hatch would never open. Any other seatless type with an opening needs the same |
+
+📐 Measured (`usv-hatch-release`, editor): ordered at 2 s ⇒ first drone 5.25 s, second 7.25 s, their orders 8 s; the second launch the same after 30 s.
+Rails: `DroneStrikeGroupsTests.CE19028_*` (2) · `VehicleOpeningsTests.CE19028_*` · `DroneImpactSystemTests.CE19028_*`, eleven mutations red.
 
 ⭐ **Beside the C-130's drop** *(🔒 user, `2026-12-25`: "pretty similar to dropping cars … maybe we can use the same control mechanism or something similar")*: the pattern IS the same — open the
 way out, let one go, pause, the next, done at the last — and so is the part that opens it (`OpeningRequestEvent` → `VehicleOpeningsSystem`). `AirDropBehavior` itself is not used: it decides each
