@@ -94,7 +94,9 @@ namespace CarKinem.Systems
             {
                 _sea = Fdp.Toolkit.Terrain.SeaState.Of(Fdp.Toolkit.Weather.WeatherField.GlobalOf(repo, out _));
                 _seaTime = repo.HasSingleton<GlobalTime>() ? repo.GetSingleton<GlobalTime>().TotalTime : 0d;
+                Vessels.Fill(repo, _water);   // ⭐ CE-3866 (§8.2 ⑧) — the vessel boxes, ONCE per tick in this serial pre-pass; the parallel move only reads them
             }
+            else Vessels.Clear();
             // ⭐ CE-1034 H1 (R-249) — an entity's runtime ground-clamping flag decides whether the movement model holds it to the
             //   surface; no flag = clamped, as before. Read once per tick: the parallel update only reads it.
             _clampFlags = repo.IsComponentTypeRegistered<Fdp.Modules.Geographic.Components.GroundClampingConfig>();
@@ -195,6 +197,8 @@ namespace CarKinem.Systems
                 .Unmanaged<Fdp.Toolkit.Combat.Mountable>()
                 // ⭐ CE-8341 — a RAM order's target resolved by its network id (RamOrder.Target.Resolve): set at spawn / by the serial ingress, never in this phase
                 .Unmanaged<Fdp.Toolkit.Replication.Components.NetworkIdentity>()
+                // ⭐ CE-3457 — a car yields to an animal: is the neighbour one (AnimalState) — written by the animals' own systems, never in this phase (CE-3868, found under HROT_READ_CHECK=1)
+                .Unmanaged<Fdp.Toolkit.Animals.AnimalState>()
                 // ⭐ CE-3616 — a lift's rider reads his CAR's place and phase: written only by TrackMotionSystem, a serial system after this phase
                 .Unmanaged<Fdp.Toolkit.Terrain.Track>()
                 .Unmanaged<Fdp.Toolkit.Terrain.TrackState>();
@@ -1236,6 +1240,76 @@ namespace CarKinem.Systems
             return z > _terrainWorld!.GroundHeightAt(at.X, at.Y) + 1e-3f;
         }
 
+        /// <summary>⭐ CE-3866 — the vessel boxes of this tick (the one owner; a ship's step reads them too — terrain OS-R8).</summary>
+        public Fdp.Toolkit.Navigation.VesselBoxes Vessels { get; } = new();
+
+        /// <summary>⭐ CE-3866 — a swimmer's half size and the room he keeps off a hull (m, §8.2 ⑤).</summary>
+        private const float SwimmerHalfM = 0.3f, SwimmerPadM = 1f;
+
+        /// <summary>⭐ CE-3870 — the room an amphibian keeps off a hull, and how far out it sets a corner for its turn (m).</summary>
+        private const float AmphibianPadM = 1.5f, AmphibianTurnOutM = 2f;
+
+        /// <summary>⭐ CE-3866 — the detour's side kept by the mover's own motion: already turned off its line, it stays on that side (no state of its own — the velocity is it).</summary>
+        private static Fdp.Toolkit.Navigation.OpenWaterDetour SideOfMotion(Vector2 line, Vector2 was)
+        {
+            float cross = line.X * was.Y - line.Y * was.X;
+            return new Fdp.Toolkit.Navigation.OpenWaterDetour
+            {
+                Side = was.LengthSquared() > 0.01f && MathF.Abs(cross) > 0.1f * line.Length() * was.Length() ? (sbyte)(cross > 0f ? 1 : -1) : (sbyte)0,
+            };
+        }
+
+        /// <summary>⭐ CE-3866 (§8.2 ⑪) — open water for a swimmer: under a water body (his depth does not matter — he wades the shallows).</summary>
+        private readonly struct SwimWater : Fdp.Toolkit.Navigation.IOpenWater
+        {
+            private readonly Fdp.Toolkit.Terrain.TerrainWater? _water;
+            public SwimWater(Fdp.Toolkit.Terrain.TerrainWater? water) => _water = water;
+            public bool IsOpen(Vector2 p) => _water != null && _water.Contains(p);
+        }
+
+        /// <summary>⭐ CE-3866 — the next point of his path ahead of him (the end of the leg he swims).</summary>
+        private bool TryNextPathPoint(in NavState nav, Vector2 here, out Vector2 point)
+        {
+            point = default;
+            if (!_trajectoryPool.TryGetTrajectory(nav.TrajectoryId, out var traj)) return false;
+            var wps = traj.Waypoints;
+            for (int i = 0; i < wps.Length; i++)
+            {
+                if (wps[i].CumulativeDistance <= nav.ProgressS + 0.5f && i + 1 < wps.Length) continue;
+                point = new Vector2(wps[i].Position.X, wps[i].Position.Y);
+                return (point - here).LengthSquared() > 1e-2f;
+            }
+            return false;
+        }
+
+        /// <summary>⭐ CE-3867 — a vehicle fording no deeper than this (m) keeps to its path in water (the motorcycle, a car, a UGV).</summary>
+        private const float ShallowForderM = 0.5f;
+
+        private static readonly float[] s_pathStepsM = { 1f, 2f, -1f, -3f };
+
+        /// <summary>⭐ CE-3867 — the walking pace (m/s) a vehicle regains its path at in water.</summary>
+        private const float WaterRecoverMps = 1.0f;
+
+        /// <summary>⭐ CE-3867 — one step from <paramref name="from"/> toward his path a little ahead (1 m, then 2 m past his progress), when that step is dry or no deeper than
+        /// <paramref name="limit"/>. Own trajectory only; allocation-free.</summary>
+        private bool TryPathStepInWater(in NavState nav, Vector2 from, float dt, float limit, out Vector2 to, out Vector2 along)
+        {
+            to = from; along = default;
+            if (dt <= 0f || nav.Mode != KinematicsMode.CustomTrajectory || !_trajectoryPool.TryGetTrajectory(nav.TrajectoryId, out var traj)) return false;
+            foreach (float ahead in s_pathStepsM)   // ahead first; else back along the path he came, to line up again
+            {
+                var (p, _, _) = _trajectoryPool.SampleTrajectory(nav.TrajectoryId, Math.Clamp(nav.ProgressS + ahead, 0f, traj.TotalLength));
+                var d = new Vector2(p.X, p.Y) - from;
+                float len = d.Length();
+                if (len < 0.05f) continue;
+                along = d / len;
+                to = from + along * MathF.Min(len, WaterRecoverMps * dt);
+                if (!Fdp.Toolkit.Terrain.WaterCells.IsWetAt(_terrainWorld!, to, _terrainWorld!.GroundHeightAt(to.X, to.Y), out float depth) || depth <= limit + 1e-3f) return true;
+            }
+            to = from;
+            return false;
+        }
+
         private bool OnWaterLeg(in NavState nav)
         {
             if (!_trajectoryPool.TryGetTrajectory(nav.TrajectoryId, out var traj)) return false;   // as TryBeginClimb: the path he follows, whatever drives his step
@@ -1608,6 +1682,22 @@ namespace CarKinem.Systems
                     planar = Vector2.Normalize(step) * Fdp.Toolkit.Terrain.Swim.SpeedMps;
                 }
                 state.Speed = MathF.Min(state.Speed, Fdp.Toolkit.Terrain.Swim.SpeedMps);
+                // ⭐⭐ CE-3866 (§8.2 ⑤) — A HULL ACROSS HIS LINE: a swimmer on a leg marked Water rounds it (OpenWaterSteer, the one open-water detour, ships' too)
+                if (Vessels.Count > 0 && dt > 0f && OnWaterLeg(in nav) && TryNextPathPoint(in nav, here, out var ahead2))
+                {
+                    var mover = new Fdp.Toolkit.Navigation.Mover { Position = here, Speed = Fdp.Toolkit.Terrain.Swim.SpeedMps, HalfLength = SwimmerHalfM, HalfWidth = SwimmerHalfM,
+                                                                    Pad = SwimmerPadM, Self = entity,
+                                                                    Goal = new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y), HasGoal = true };
+                    var detour = SideOfMotion(ahead2 - here, new Vector2(vel.Linear.X, vel.Linear.Y));
+                    var at = Fdp.Toolkit.Navigation.OpenWaterSteer.Heading(in mover, ahead2, Vessels, ref detour, new SwimWater(_water));
+                    if (detour.Active && (at - here).LengthSquared() > 1e-4f)
+                    {
+                        var dir = Vector2.Normalize(at - here);
+                        pos2D = here + dir * most;
+                        planar = dir * Fdp.Toolkit.Terrain.Swim.SpeedMps;
+                        fwd2D = dir;
+                    }
+                }
                 float surface = Fdp.Toolkit.Terrain.WaterSurface.HeightAt(_terrainWorld!, _sea, pos2D.X, pos2D.Y, _seaTime);
                 if (!float.IsNaN(surface)) { z = surface; swimming = 1; }
             }
@@ -1626,6 +1716,23 @@ namespace CarKinem.Systems
                     pos2D = here + step * (most / step.Length());
                     planar = Vector2.Normalize(step) * waterSpeed;
                     AfloatZ(repo, entity, in hull, pos2D, fwd2D, out afloatZ, out _);
+                }
+                // ⭐⭐ CE-3870 (A-3) — a hull across its line: the ONE open-water detour, as a swimmer's (§8.2 ⑤) — a moored boat over the bed is never driven through
+                if (Vessels.Count > 0 && dt > 0f && OnWaterLeg(in nav) && TryNextPathPoint(in nav, here, out var ahead3))
+                {
+                    var mover = new Fdp.Toolkit.Navigation.Mover { Position = here, Speed = waterSpeed, HalfLength = 0.5f * hull.Length, HalfWidth = 0.5f * hull.Width,
+                                                                    Pad = AmphibianPadM, TurnRadius = AmphibianTurnOutM, Self = entity,
+                                                                    Goal = new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y), HasGoal = true };
+                    var detour = SideOfMotion(ahead3 - here, new Vector2(vel.Linear.X, vel.Linear.Y));
+                    var head = Fdp.Toolkit.Navigation.OpenWaterSteer.Heading(in mover, ahead3, Vessels, ref detour, new SwimWater(_water));
+                    if (detour.Active && (head - here).LengthSquared() > 1e-4f)
+                    {
+                        var dir = Vector2.Normalize(head - here);
+                        pos2D = here + dir * most;
+                        planar = dir * waterSpeed;
+                        fwd2D = dir;
+                        AfloatZ(repo, entity, in hull, pos2D, fwd2D, out afloatZ, out _);
+                    }
                 }
                 if (MathF.Abs(state.Speed) > waterSpeed) state.Speed = MathF.CopySign(waterSpeed, state.Speed);
                 z = afloatZ;
@@ -1723,7 +1830,19 @@ namespace CarKinem.Systems
                             refuse = !(OnWaterLeg(in nav) || Fdp.Toolkit.Navigation.WaterBodies.Of(_terrainWorld).IsBrook(water.At(pos2D))) || (!floats && depthNext > fording);   // ① entry
                         else if (wetNext)
                             refuse = !floats && depthNext > MathF.Max(fording, depthHere) + 1e-3f;   // ② inside: never deeper
-                        if (refuse)
+                        // ⭐⭐ CE-3867 — A SHALLOW FORDER KEEPS TO HIS PATH IN WATER, at walking pace: his allowed corridor there is about a cell wide, and the follower's corner cut left it
+                        //   (coast's brook: the motorcycle 1 m west of its path, every further step deeper than 0.3 m; with no reverse he stood in the water for good). Any vehicle whose step is
+                        //   refused takes the path's own step instead too
+                        if ((refuse || (!floats && fording <= ShallowForderM && OnWaterLeg(in nav))) && TryPathStepInWater(in nav, from, dt, MathF.Max(fording, depthHere), out var onPath, out var along))
+                        {
+                            pos2D = onPath;
+                            z = _terrainWorld.GroundHeightAt(pos2D.X, pos2D.Y);
+                            fwd2D = along;
+                            yawRate = 0f;
+                            state.Speed = WaterRecoverMps;
+                            planar = along * WaterRecoverMps;
+                        }
+                        else if (refuse)
                         {
                             pos2D = from;
                             z = tf.Position.Z;
