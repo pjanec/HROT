@@ -789,8 +789,10 @@ namespace Fdp.Toolkit.Terrain
                 // ⭐ CE-6614 / CE-3840 — then the WATER, with no floor and no ceiling so the whole wet part goes; only the triangles whose box meets this one
                 if (_waterTris.Length > 0)
                 {
-                    var box0 = Vector2.Min(new Vector2(a.X, a.Y), Vector2.Min(new Vector2(b.X, b.Y), new Vector2(c.X, c.Y)));
-                    var box1 = Vector2.Max(new Vector2(a.X, a.Y), Vector2.Max(new Vector2(b.X, b.Y), new Vector2(c.X, c.Y)));
+                    var box0 = new Vector2(float.MaxValue); var box1 = new Vector2(float.MinValue);
+                    box0 = Vector2.Min(box0, new Vector2(a.X, a.Y)); box1 = Vector2.Max(box1, new Vector2(a.X, a.Y));   // ⭐ the warm-load gather: no array per call
+                    box0 = Vector2.Min(box0, new Vector2(b.X, b.Y)); box1 = Vector2.Max(box1, new Vector2(b.X, b.Y));
+                    box0 = Vector2.Min(box0, new Vector2(c.X, c.Y)); box1 = Vector2.Max(box1, new Vector2(c.X, c.Y));
                     var near = _waterNear ??= new List<int>();
                     if (WaterTrianglesNear(box0.X, box0.Y, box1.X, box1.Y, near) > 0)
                     {
@@ -831,8 +833,8 @@ namespace Fdp.Toolkit.Terrain
             private List<Vector3> AboveSea(List<Vector3> piece, ClipPool pool)
             {
                 var min = new Vector2(float.MaxValue); var max = new Vector2(float.MinValue);
-                foreach (var q in piece) { min = Vector2.Min(min, new Vector2(q.X, q.Y)); max = Vector2.Max(max, new Vector2(q.X, q.Y)); }
-                return piece.Count >= 3 && _water.SeaOverlaps(min, max, out float level) ? ClipBy(piece, new Over(level), pool) : piece;
+                for (int i = 0; i < piece.Count; i++) { var q = piece[i]; min = Vector2.Min(min, new Vector2(q.X, q.Y)); max = Vector2.Max(max, new Vector2(q.X, q.Y)); }
+                return piece.Count >= 3 && _water.SeaOverlaps(min, max, out float level) ? ClipBy(piece, new Over(level), pool) : piece;   // pt.Z − level, as its lambda was (pooled)
             }
 
             /// <summary>Appends to <paramref name="into"/> what remains of the convex 3-D polygon <paramref name="p"/> after removing (the counter-clockwise 2-D triangle <paramref name="tri"/> ∩ the band floor ≤ z ≤ ceiling).</summary>
