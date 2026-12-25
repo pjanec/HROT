@@ -623,6 +623,9 @@ public sealed partial class ComponentEditDrawer
 
     // ── Primitive input controls ──────────────────────────────────────────────
 
+    /// <summary>⭐ CE-6634 — the three states of a nullable bool (index 0 = unset).</summary>
+    private const string NullableBoolChoices = "(default)\0Yes\0No\0";
+
     private bool DrawPrimitiveInput(Type type, ref object value, EditNode node)
     {
         if (_types.TryGetFor(node, out var typeEditor) && typeEditor.CanDraw)
@@ -735,6 +738,16 @@ public sealed partial class ComponentEditDrawer
             int v = value is sbyte sb ? sb : 0;
             bool ok = ImGuiApi.InputInt("##v", ref v);
             if (ok) value = (sbyte)Math.Clamp(v, sbyte.MinValue, (int)sbyte.MaxValue);
+            return ok;
+        }
+
+        // ⭐ CE-6634 — a nullable bool is THREE states: unset (the default applies — e.g. a rule's Start active, whose default is active), Yes, No.
+        //   ⛔ A checkbox would show unset as "No" and could not put it back.
+        if (type == typeof(bool?))
+        {
+            int idx = value is bool nb ? (nb ? 1 : 2) : 0;
+            bool ok = ImGuiApi.Combo("##v", ref idx, NullableBoolChoices);
+            if (ok) value = idx == 0 ? null! : idx == 1;
             return ok;
         }
 
