@@ -57,6 +57,8 @@ Unreal draws it as a plank with hand ropes: opening id 0. What stands on the dec
 
 📐 **The two worries of §4:** six men went up 1.5 m of plank at 20° in single file, all on deck 22 s after the order, nobody off its edge. No side rails were needed.
 
+📐 **Found on the way:** a man at a gun on its tripod fired his own rifle; fixed (CE-19043, DESIGN_Weapon_Systems §4b).
+
 ⚠ **Not done:** type 132 and the other ships (each needs its numbers and a gap in its rail); a man leaving a SEAT still steps out beside the hull (`Disembark`), as on every ship; no cluster run yet.
 
 ## 2. Decisions *(approved `2026-12-25`)*
