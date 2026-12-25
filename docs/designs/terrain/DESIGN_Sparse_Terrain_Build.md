@@ -281,7 +281,7 @@ and the outer bake are built only where the navmesh is built (§4.1a of the load
 | `sp-deep-hull-round-the-island` | sea-tiny | B1 | a deep-draught ship south → north | F arrives · R never `near` the shoal's centre within its radius · R never `near` the island's centre within its radius |
 | `sp-swimmer-far-out` | ⭐ sea-tiny | B1 + backend S-1…S-3 | a man overboard at (0, −900), ordered to the beach — the island lies on his line | F reaches the beach · R never `land is dry` `"before": "ashore"` (an anchor `near` the beach), so reaching the beach does not break it |
 | `sp-boat-leaves-the-inset` | sea-mini | B7 (+B4) | a patrol boat from the harbour basin to a point 6 km out and back | F both points · R never `still` 20 s `while near` the water portal (0, 7600) 60 m |
-| `sp-carrier-off-the-inset` | sea-mini | B7, B10 | a carrier holds 2 km off the inset; two landing craft run to the beach | F both craft beached · R the carrier `never` inside: `field SimTransform.Position.0 > x0` with `also` for the other three edges |
+| `sp-carrier-off-the-inset` | sea-mini | B7, B10 | a carrier holds 2 km off the inset; two landing craft run to the beach | F both craft beached · R the carrier `never` inside: `field SimTransform.Position.0 > x0` with `also` for the other three edges · ✅ **BUILT, passes `2026-12-25`** (`scenarios/demos/sparse/sp-carrier-off-the-inset`; both craft beach at ~500 s; rows added: each craft never still 20 s off its beach, never Failed) |
 | `sp-hull-down` | sea-mini | B9 (+B7, B3, B4) | sentry A on the quay (eye 5 m, horizon for a 2 m target ≈ 15 km at R_eff 8 500 km), sentry B on a 65 m BLUFF at ≈ (1200, 8150) (B0 adds it); 2 m boats at (−4000, 1320) [8 km] and (−9000, −7340) [18 km] — that line clears the island by 4 km | F A perceives the 8 km boat · R A never the 18 km boat · F B perceives the 18 km boat (the control that isolates curvature — ⛔ no acuity model exists) |
 | `sp-radar-horizon` | sea-mini | B9 (+B3, B4, B7) | a coastal radar, ⭐ antenna 5 m (§15.2: a 50 m flier is hidden at 40 km only below 6.9 m); aircraft at ⭐ 15 m (its horizon 16 km + the antenna's 9 km < 40 km — review 3b: at 50 m it would be VISIBLE) and 2 000 m altitude, 40 km out | R the low one never perceived · F the high one perceived · ⏳ check `perceives` reads `RadarPerception` contacts before writing it |
 | `sp-river-ring` | land-mini | B6 | ⭐ inset `farm` moves to x [−1500, −1000] so the river crosses its edges and both ring sides (B0): a man from the farm to the far bank | F arrives by the bridge · R never `land is water` `while far` bridge 40 m (portal coverage when the ring is water) |
@@ -1236,3 +1236,39 @@ one sea over the whole map less the coast, the island and shoal inside it (CE-51
 
 ⇒ ⚠ the "loads in a few seconds" goal is **not met**: 14 s prefilled, 41 s cold.
 
+---
+
+**CE-5102 (B7 ②) as built `2026-12-24`** — the water portal (§17, §19.8). One `AirPath`, nothing new recorded.
+
+| piece | as built |
+|---|---|
+| portals | `Motion/NavalPortals.cs`: every open water-grid cell outside an inset, within its ring, whose centre projects onto the boats' layer (≤ 2 m). Built on first ask per (navmesh, its version, hull), ⚠ not at publish |
+| the ring | the boats' layer reaches `TerrainWaterGrid.BoatsRingM` = the inset's ring and at least one 50 m cell (a 20 m ring holds no cell centre) |
+| closed cells | the open-water leg of a joined path plans with every cell whose centre is inside an inset closed |
+| the choice | `NavalPlanner.ChoosePortal`: one `PathCosts` over all portals + one `WaterRoute.Distances` (a one-to-many Dijkstra); 0 B warm |
+| the cases | one end strictly inside an inset and the other past its ring ⇒ joined, either way. Both ends past every ring ⇒ the water route, the navmesh not asked. Anything else ⇒ as before (layer, else water route) |
+| ⚠ not joined | from one inset to another, and a deep hull (no layer): the plain water route |
+| found by the rail | the sea mask excluded an inset INCLUSIVELY, so samples on its edge were dry and closed the ring's grid cells ⇒ the edge is sea now |
+
+**`sp-boat-leaves-the-inset`** (`sparse-sea-mini`, input coordinates; terrain-local = + 10000): the boat at **(0, 8100)** in the harbour basin, ordered to **(0, 2000)**; its path (6.1 km) leaves the inset at y 7600 through the portal at about **(−25, 7575)**; ordered back, the same way in.
+
+---
+
+**CE-5100 (B9) as built** — far sight (§15.2).
+
+| piece | as built |
+|---|---|
+| home | `TerrainWorld.FarSight.cs`; both public `GroundCrosses` forms branch to it for a ground length ≥ 825 m, so sight, fire (`QueryFire`), `UnderFireSight` and the LOS strategy share it by construction |
+| ⚠ the bulge | deviation: the LINE is sagged, not each corner raised — the ray is cut into chords of ≤ 500 m (≤ 4 mm off the curve) and each chord runs the existing flat trace (insets, seam, outer, craters, buried). No second walk; the block-max skip is unchanged |
+| joints | a chord end under traced ground is a crossing there (bisected) |
+| the sea | asked beside the trace every 25 m where the sagged line is low enough: a `sea` body (outer mask or polygon) blocks below its level, unless an end of the line is itself under it |
+| no ground traced | a flat terrain, off the grid, past the outer: a plane at the edge's height (the outer's sea level past an outer with a sea). ⚠ So on a FLAT terrain long lines are now blocked by the horizon |
+| dead code removed | `TerrainWater.Drowns` (the mesh uses the shoreline-edge rule after the acro merge) |
+
+---
+
+**The load stall, `2026-12-25`** (found on `sparse-sea-tiny`, `sp-deep-hull-round-the-island`): the bake's tile loop already reported, but its INPUT stages (band water, vehicle water, links…) only advanced the count, and the director's stall clock compares the step's TEXT ⇒ 15 s of silence (over 30 s on a loaded machine). Now each stage and each water row calls `LoadProgress.ReportDetail` — worst silence 1.9 s. ⚠ The bake itself is NOT capped: a terrain with no outer still bakes the boats' layers over all its water (`sparse-sea-tiny`: 25 700 tiles per class, 82 + 147 s).
+
+---
+
+**B9's cost on non-sparse terrains, measured `2026-12-25`** (stepped headless editor, one thread, B9 off vs on at the same head, 2 runs each): `city-battle` (1.1 M sight traces, mostly short) — no difference; `gb-duel` on `coast` — `terrain.SegmentBlocked` 14 → 96 µs, the sight test 0.5 → 2.7 ms, because every chord under the HILLS' height stepped the sea polygon (286 vertices) every 25 m. Fixed: the sea is stepped only when a chord dips below the highest sea level, the plane only when it can leave the traced ground ⇒ 14.3 µs, 0.48 ms (within noise of B9 off). One trace, B9 off → on: flat 1 / 5 / 20 km 0.8 → 1.9, 2.5 → 6.9, 9 → 24 µs; outer sea 0.9 → 2.9, 1.6 → 10, 4.3 → 36 µs.

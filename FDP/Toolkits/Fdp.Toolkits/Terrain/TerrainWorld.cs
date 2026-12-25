@@ -124,7 +124,7 @@ namespace Fdp.Toolkit.Terrain
     [DataPolicy(DataPolicy.NoScenario | DataPolicy.NoReplay | DataPolicy.NodeLocal)]
     [ComponentId(GlobalComponentIds.TerrainWorld)]
     [Fdp.Core.NotState("static authored terrain data")]
-    public sealed class TerrainWorld
+    public sealed partial class TerrainWorld
     {
         /// <summary>How far above its current Z an entity may step onto a surface (a kerb, a ramp start).</summary>
         public const float StepHeight = 0.6f;
@@ -1259,6 +1259,7 @@ namespace Fdp.Toolkit.Terrain
         /// </summary>
         public bool GroundCrosses(Vector3 from, Vector3 to, DoorStates? doors)
         {
+            if (IsFar(from, to)) return GroundCrossesFar(from, to, doors, wholeCrest: false, out _, out _);   // ⭐ CE-5100 — the bulge and the sea horizon
             if (Buried.Count == 0) return GroundCrossesCore(from, to, doors);
             return GroundCrossesBuried(from, to, doors, out _, out _, wholeCrest: false);
         }
@@ -1266,6 +1267,7 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>⭐ <c>CE-4591</c> — <see cref="GroundCrosses(Vector3, Vector3, DoorStates?)"/> with where the line enters the ground and the crest over its crossing.</summary>
         public bool GroundCrosses(Vector3 from, Vector3 to, DoorStates? doors, out float t, out float crest)
         {
+            if (IsFar(from, to)) return GroundCrossesFar(from, to, doors, wholeCrest: true, out t, out crest);
             if (Buried.Count == 0) return GroundCrossesCore(from, to, doors, out t, out crest);
             return GroundCrossesBuried(from, to, doors, out t, out crest, wholeCrest: true);
         }

@@ -132,13 +132,15 @@ public static class CoastSynth
         if (s < 0)
         {
             double d = -s;
-            if (AtQuay(x)) return (float)-Math.Min(8, QuayFoot + d * 0.05);   // the quay wall's foot: deep at once
             double beach = -d / 40.0, rocks = -Math.Min(25, 2 + d * 0.6);
             double bed = beach + (rocks - beach) * rock;
             // ⭐ CE-13127 (§9g) — the ESTUARY: the river's channel runs on through the beach, 3 m deep out to where the beach is as deep (a river scours
             //   its mouth; 📐 without it the 1 : 40 beach left 0.4 m in front of the mouth and no boat path joined the sea to the river)
             double off = Math.Abs(x - RiverX(-300));
             if (off < EstuaryHalfWidth + 6) bed = Math.Min(bed, -EstuaryDepth * Math.Clamp((EstuaryHalfWidth + 6 - off) / 6.0, 0, 1));
+            // ⭐ CE-5104 — the quay wall's foot is deep at once, and the sea beyond deepens as everywhere else: the DEEPER of the two (📐 the foot's formula alone
+            //   capped the quay's x-range at 8 m out to the map's edge — a strip the old carve hid, and a carrier could not cross)
+            if (AtQuay(x)) return (float)Math.Min(-Math.Min(8, QuayFoot + d * 0.05), bed);
             double cove = CoveLand(x, y, bed);   // ⭐ CE-13123 — the cove's spit and headland
             if (!double.IsNaN(cove)) return (float)cove;
             return (float)bed;

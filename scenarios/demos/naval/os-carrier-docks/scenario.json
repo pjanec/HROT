@@ -1,0 +1,76 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "sparse-sea-mini",
+  "description": "What: On sparse-sea-mini the carrier sails up the dredged approach into the harbour basin and berths bow-to against the quay (face at y 18250): its route ends in a Moor waypoint at (10000, 18070), approach point (10000, 17750) (OS-R5/R6). Judge: (F) it is moored within 0.5 m and 2 degrees of the berth; (F) its ramp opens once moored; (R) it never meets the quay and never goes aground. NOTE (CE-5087, measured): the carrier has no ramp and its flight deck is 19.54 m above the water against a 2 m quay, so the ramp row stays red until a ship with a quay-height ramp exists."
+ },
+ "entities": {
+  "c5084002-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     10000,
+     16500,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 139
+   },
+   "EntityInfo": {
+    "Name": "Carrier",
+    "ForceId": "Friend"
+   }
+  },
+  "c5084002-0000-4000-8000-000000000009": {
+   "SimTransform": {
+    "Position": [
+     10000,
+     17750,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8802
+   },
+   "EntityInfo": {
+    "Name": "Berth route",
+    "ForceId": "Friend"
+   },
+   "RoutePlan": {
+    "Waypoints": [
+     {
+      "X": 10000,
+      "Y": 17750,
+      "Z": 0,
+      "TargetSpeed": 6
+     },
+     {
+      "X": 10000,
+      "Y": 18070,
+      "Z": 0,
+      "TargetSpeed": 1.5,
+      "Kind": "Moor"
+     }
+    ],
+    "IsLoop": false
+   }
+  }
+ }
+}

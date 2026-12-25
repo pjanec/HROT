@@ -100,6 +100,7 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Malfunctions.MalfunctionReactions>();   // ⭐ CE-2510 (drone §13.4) — the reactions to an entity's malfunctions (its brain's judge; brain group)   // ⭐ CE-2509 (drone §13.10) — an aircraft's physical condition (its brain writes, the muscle applies; brain group)
         world.RegisterComponent<Fdp.Toolkit.Motion.FlightLog>();   // ⭐ CE-2515 (drone §9.6) — the drone's current flight segment (no topic: the sealed record travels)
         world.RegisterComponent<Fdp.Toolkit.Motion.FlightSegment>();   // ⭐ CE-2515 — a sealed flight segment record (dtFlightSegment 263)
+        world.RegisterComponent<Fdp.Toolkit.Motion.Moored>();         // ⭐ CE-5087 — a ship at its berth (the naval mover's own state, recorded)
         world.RegisterComponent<Fdp.Toolkit.Motion.HullFlooding>();   // ⭐ CE-13096 — a hull's water (the naval mover's own state, recorded)
         world.RegisterComponent<Fdp.Toolkit.Motion.RadioLink>();      // ⭐ CE-13077 — a drone's radio, modelled by the node that moves it (Muscle group)
         world.RegisterComponent<Fdp.Toolkit.Motion.DroneLink>();      // ⭐ devices SD-S2c (D-106) — a remotely piloted drone's link + telemetry (its brain, brain group)

@@ -260,42 +260,46 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
         public ITileTriangles? VehicleExtra { get; init; }
     }
 
+    // ⭐ CE-5100 — the input stages say WHICH one runs: the director's stall clock compares the step's TEXT, and Report() alone leaves it unchanged
+    //   (📐 sparse-sea-tiny: 15 s of inputs under the text "import write 1000/1000" — a loaded machine passed 30 s and the scenario failed as stalled)
+    private const int InputStages = 11;
+
     private InfantryInputs InfantryInputsFor(TerrainWorld world)
     {
         // ⭐ CE-4366 (L-4) — per TILE from the terrain (TerrainTileTriangles): the whole soup is never built here (scale-1 at 1 m: 61 M
         //   triangles, 7 GB peak); each tile gets exactly the triangles the whole-soup bake gave it
         var source = new TerrainTileTriangles(world);
         // ⭐ Stage 5c — the doorways become their own polygons, judged at query time by the door's live state (§3j "5c").
-        Fdp.Core.LoadProgress.Report();   // ⭐ CE-2417 — between the bake's stages (docs/DESIGN_Cluster_Load_Phase.md §12)
+        Fdp.Core.LoadProgress.ReportDetail("navmesh inputs", 1, InputStages);   // ⭐ CE-2417 — between the bake's stages (docs/DESIGN_Cluster_Load_Phase.md §12)
         var doorways = NavDoorways.For(world);
-        Fdp.Core.LoadProgress.Report();
+        Fdp.Core.LoadProgress.ReportDetail("navmesh inputs", 2, InputStages);
         // ⭐ CE-4623 AB-6 — the low free walls' jump links (excluded by every filter but a jumper's) + ⭐ CE-13037 (V-2) the climb links over earthwork edges (excluded unless the mover is allowed to climb)
-        Fdp.Core.LoadProgress.Report();   // ⭐ CE-2603 — between EVERY builder: this window ran 13.5 s silent on city-battle (> the master's 5 s heartbeat)
+        Fdp.Core.LoadProgress.ReportDetail("navmesh inputs", 3, InputStages);   // ⭐ CE-2603 — between EVERY builder: this window ran 13.5 s silent on city-battle (> the master's 5 s heartbeat)
         var links = JumpAndClimbLinks(world, shore: (Layers & NavLayerMask.Infantry) != 0 && BandWater && ShoreLinkBake);
-        Fdp.Core.LoadProgress.Report();
+        Fdp.Core.LoadProgress.ReportDetail("navmesh inputs", 4, InputStages);
         // ⭐⭐ CE-3824 (DESIGN_Swimmers_On_The_Navmesh §1 R1) — the shore band's water: a second source of the INFANTRY layer only (vehicles never see it)
         var extra = (Layers & NavLayerMask.Infantry) != 0 && BandWater ? Recast.BandWater.Source(world) : null;
         // ⭐ CE-4369 (L-7) — the woods first, the doorways after (a doorway's area wins where both overlap); the provider gets the doorways only
-        Fdp.Core.LoadProgress.Report();
+        Fdp.Core.LoadProgress.ReportDetail("navmesh inputs", 5, InputStages);
         var woods = NavDoorways.Woods(world);
-        Fdp.Core.LoadProgress.Report();
+        Fdp.Core.LoadProgress.ReportDetail("navmesh inputs", 6, InputStages);
         var craters = NavDoorways.Craters(world);   // ⭐ CE-4591 (D-2) — after the woods (a crater in a wood is a crater), before the doorways
-        Fdp.Core.LoadProgress.Report();
+        Fdp.Core.LoadProgress.ReportDetail("navmesh inputs", 7, InputStages);
         var ditches = NavDoorways.Ditches(world);   // ⭐ CE-4593 (G-28) — a ditch is the same area
         if (ditches.Count > 0) { var both = new List<NavDoorways.Volume>(craters.Count + ditches.Count); both.AddRange(craters); both.AddRange(ditches); craters = both; }
         // ⭐⭐ CE-3824 (R1) — the band water's depth classes (shallow / wade / swim), after the craters, before the minefields (a field under water is a composite)
-        Fdp.Core.LoadProgress.Report();
+        Fdp.Core.LoadProgress.ReportDetail("navmesh inputs", 8, InputStages);
         var band = (Layers & NavLayerMask.Infantry) != 0 && BandWater ? Recast.BandWater.Volumes(world) : Array.Empty<NavDoorways.Volume>();
-        Fdp.Core.LoadProgress.Report();
+        Fdp.Core.LoadProgress.ReportDetail("navmesh inputs", 9, InputStages);
         // ⭐⭐ CE-3844 (VW-2, VW-3) — the vehicle layer's water: the band's bed (a second source) and its areas by depth, marking the vehicle layer only — BEFORE the minefields (a mined ford is a composite)
         bool vehicleWater = (Layers & NavLayerMask.Vehicle) != 0 && BandWater && VehicleWater;
         var vehicleExtra = vehicleWater ? Recast.VehicleWater.Source(world) : null;
         var fords = vehicleWater ? Recast.VehicleWater.Volumes(world) : Array.Empty<NavDoorways.Volume>();
-        Fdp.Core.LoadProgress.Report();
+        Fdp.Core.LoadProgress.ReportDetail("navmesh inputs", 10, InputStages);
         IReadOnlyList<NavDoorways.Volume> waters = band;
         if (fords.Count > 0) { var both = new List<NavDoorways.Volume>(band.Count + fords.Count); both.AddRange(band); both.AddRange(fords); waters = both; }
         var mines = NavDoorways.Minefields(world, woods, craters, waters);   // ⭐ CE-4624 MS-T3 (MR-3) — AFTER the woods and craters (composites keep their rules), before the doorways
-        Fdp.Core.LoadProgress.Report();
+        Fdp.Core.LoadProgress.ReportDetail("navmesh inputs", 11, InputStages);
         IReadOnlyList<NavDoorways.Volume> volumes = doorways;
         if (woods.Count > 0 || craters.Count > 0 || waters.Count > 0 || mines.Count > 0)
         {

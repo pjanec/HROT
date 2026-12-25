@@ -1,0 +1,102 @@
+{
+ "$doc": "docs/designs/naval/DESIGN_Open_Sea_Navigation.md section 5 (CE-5084); the berth (CE-5087).",
+ "runFor": 600,
+ "golden": false,
+ "do": [
+  {
+   "name": "start",
+   "at": 1,
+   "order": {
+    "who": "Carrier",
+    "kind": "behavior",
+    "behavior": "FollowRoute",
+    "params": {
+     "routeEntityId": "c5084002-0000-4000-8000-000000000009",
+     "speed": 6
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F) moored within 0.5 m of the berth (10000, 18070)",
+   "on": "near",
+   "who": "Carrier",
+   "point": [
+    10000,
+    18070
+   ],
+   "within": 0.5,
+   "before": 560
+  },
+  {
+   "name": "(F) it is moored",
+   "on": "field",
+   "who": "Carrier",
+   "path": "Moored.State",
+   "op": "==",
+   "value": "Moored",
+   "before": 560
+  },
+  {
+   "name": "(F) on the leg's heading (north) within 2 degrees",
+   "on": "heading",
+   "who": "Carrier",
+   "since": "start",
+   "op": "<=",
+   "value": 2,
+   "after": 500,
+   "before": 560
+  },
+  {
+   "name": "(R) the hull never meets the quay (bow 8 m short of its face)",
+   "never": {
+    "on": "field",
+    "who": "Carrier",
+    "path": "SimTransform.Position.Y",
+    "op": ">",
+    "value": 18071
+   }
+  },
+  {
+   "name": "(R) Carrier is never aground or blocked",
+   "never": {
+    "on": "field",
+    "who": "Carrier",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  },
+  {
+   "name": "(F) its ramp opens once moored",
+   "on": "field",
+   "who": "Carrier",
+   "path": "VehicleOpenings.Slots.0.State",
+   "op": "in",
+   "value": [
+    "Opening",
+    "Open"
+   ],
+   "after": 500,
+   "before": 590
+  },
+  {
+   "name": "(R) no ramp open before it is moored",
+   "never": {
+    "on": "field",
+    "who": "Carrier",
+    "path": "VehicleOpenings.Slots.0.State",
+    "op": "in",
+    "value": [
+     "Opening",
+     "Open"
+    ]
+   },
+   "before": 480
+  }
+ ]
+}
