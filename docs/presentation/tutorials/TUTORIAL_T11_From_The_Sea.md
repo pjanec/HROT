@@ -23,7 +23,11 @@ related-designs:
 ⭐ **Graph query run:** `search_graph {"name_pattern":".*Swim.*|.*OverSide.*|.*Wade.*|.*Amphib.*","label":"Class"}` → **total 5**:
 `AmphibiousAssaultBehavior` + `AmphibiousAssaultParams` + `…State` (`Hrot.AI.Behaviors/Brains/…:334-486`), its `AmphibiousAssaultParamsJsonDto`, and
 **`Fdp.Toolkits.Terrain.Swim`** (`FDP/Toolkits/Fdp.Toolkits/Terrain/Swim.cs:13-42`).
-⇒ ⭐ **swimming is a TERRAIN rule, not a behaviour** — ⛔ nothing for the tutorial to author for it; the water decides.
+⛔⛔ **CORRECTED `2026-12-25` by backend — I had this HALF RIGHT and the wrong half matters.** `Fdp.Toolkits.Terrain.Swim` is the **GAIT** (how a man moves *once in* water).
+⭐⭐ **Whether he may ENTER water is an ORDER:** water — shallow included — is **CLOSED in the infantry navmesh** unless the move carries **`NavigationIntent.MaySwim`**, which only
+① an explicit **swim / ford order**, ② an **embark onto a vessel in the water**, or ③ **a man already in water** sets *(Swimmers §R3, built S-1; `nv-unordered-no-swim` proves an unordered man refuses)*.
+⇒ ⭐ **this model works because the divers are case ③** — they go over the side already in the water. ⛔ **But a take that sends a man from the BEACH into the sea needs the order**, or he routes round or refuses.
+⚠ My original line — *"swimming is a terrain rule, nothing to author"* — would have produced exactly that broken take.
 
 | model | what it holds |
 |---|---|

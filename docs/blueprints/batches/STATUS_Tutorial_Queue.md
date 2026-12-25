@@ -55,7 +55,7 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 | **B3 T10** | ⭐ **BOTH HALVES WALKED** — `Hold: Unload` (the landing) AND `Hold: Drop` + `Height 400 m` (the drop), through the UI, saved and persisted. ⏳ left: boarding (CE-18033, drone's) and the squad's post-landing order. ⚠ **assault half WALKED** — scenario, Black Hawk, squad, route, and **`Hold: Unload` set through the UI** (`scenarios/tutorials/tut-10-air-assault`, 16 entities). ⏳ left: boarding (CE-18032), the squad's order, and the drop half (`Hold: Drop` at 400 m AGL — same control) |
 | **B3b T10b** | ⭐ **WALKED `2026-12-25`** — C-130H Hercules + a 31-man platoon placed, the run-in drawn, **`Hold: Drop` at the DZ (2400,700)**, saved (34 entities). ⏸ left: the manifest and the six-task chain (its `Building` is a map pick — CE-18036). ⭐ The camera recipe and the `130`-not-`Herc` search trap are in its §3a |
 | **B4 T11** | 🔨 **STARTED `2026-12-25`** — design and INVENTORY written; **both models PASS** (`nv-speedboat-to-beach` 5/5, `nv-wade-ashore` 2/2), so the foundation is sound. ⏳ the walk itself next. ⭐ **UNBLOCKED** (coordinator's steer: backend built CE-3737 and three of CE-3739's scenarios on `2026-12-21`). At its start check `nv-speedboat-to-beach` / `nv-wade-ashore` green — ⛔ a red is a NOTE to backend, never a wait |
-| **T16 Fighting aboard** | 🔨 **STARTED `2026-12-25`** — design + INVENTORY written (a station is a `CarrierSeats` seat, a gun a TKB turret); **all three models PASS** (`gb-two-guns-two-targets`, `gb-deck-walk` 5/5, `sr-river-ambush` 5/5), with the best realism rows yet to copy. ⏳ the walk next |
+| **T16 Fighting aboard** | ⭐ **WALKED `2026-12-25`** — `Swift boat (PCF)` placed and it arrives **fully crewed from the TKB** (3 riflemen + 2 M2 HMG), a hostile `Speedboat` ahead; saved (7 entities). ⏳ left: the two-target engagement and the deck walk. ⚠ **STARTED** — design + INVENTORY written (a station is a `CarrierSeats` seat, a gun a TKB turret); **all three models PASS** (`gb-two-guns-two-targets`, `gb-deck-walk` 5/5, `sr-river-ambush` 5/5), with the best realism rows yet to copy. ⏳ the walk next |
 | ⭐⭐ **BATCH 3 — taken `2026-12-24`** (user: *"hrot added new handoff, add it to your plan, work autonomously overnight"*; coordinator `4f6d9ba477`) | ⭐ **self-dispatching: when the queue above empties I start the next row MYSELF**, setting its PLAN §2e cell 🔨 at the start and ✅ with the sha when done |
 | B3-1 **T26 Water crossing** (CE-13194) | 📋 an AAV7A1 swims, a truck fords when ordered, a HMMWV refuses water too deep, a convoy takes the bridge. Models `am-river-swim · vf-truck-ford-ordered · vf-hmmwv-too-deep · vf-convoy-takes-bridge` → key `tut-26-water-crossing` |
 | B3-2 **T27 The air show** (CE-13195) | 📋 three aircraft: a solo routine, a trio in formation, the full show — routes and formations in the UI. Models `as-solo · as-trio · as-full-show` → key `tut-27-the-air-show` |
@@ -68,6 +68,19 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 | ✅ **CE-18035 DONE** | a plan is **staged until *Apply*** — that button (and Revert) now publish with their enabled-ness and refusal text. Verified: add `Move` ▸ pick the destination ▸ Apply ⇒ **`TaskCount: 1`**. ⚠ It took **three** wrong versions of this row, all of them an absence I had not earned — ⭐ **an empty probe result is a claim about MY QUERY until I check the name it filters on** |
 
 ⭐ **CE-18019 / CE-18029 is FIXED and verified in a real walk** — the raw-input arm sent a `DragUpdate` on ANY pointer move (no button, no capture test), so moving the pointer across the Waypoint Editor dragged the waypoint under it. Now requires a held button.
+
+### ✅ TKB types re-verified against the models *(`2026-12-25`, after the `HMMWV (cabin)` scare)*
+
+⭐ I only started checking TYPES tonight, so I went back over every walked scenario and compared the platforms it holds with the ones its
+models pin. ⭐⭐ **No silent corruption:** every type I placed is the right one.
+
+| answer key | verdict |
+|---|---|
+| `tut-11-from-the-sea` · `tut-16-fighting-aboard` · `tut-26-water-crossing` · `tut-m2-kill-chain` | ✅ **every platform the model pins is present** |
+| `tut-10-air-assault` | ⚠ missing **204** (Paratrooper) — ⭐ *expected*: the walk did the assault half's cast; the drop half proved the `Hold: Drop` gesture, not the stick |
+| `tut-10b-heavy-drop-raid` | ⚠ missing **111** (HMMWV) and **204** — ⭐ *expected*: take 10b.7 (the manifest and the stick) is marked ⏸ |
+
+⇒ ⭐ the gaps line up exactly with the takes already marked unfinished, and nothing placed is the wrong variant.
 
 ## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
 
