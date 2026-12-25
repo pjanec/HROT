@@ -166,6 +166,53 @@ public sealed class ActionListContext
     public Func<ActionStep, string?>? InsertNow { get; set; }
     public Action? ClosePreview { get; set; }
     public Func<string?>? InsertNowRefusal { get; set; }
+    /// <summary>⭐ CE-6637 — the macro library's paths, from the host (a field marked <c>[MacroPathPicker]</c> is a pick over them); null ⇒ a text box.</summary>
+    public Func<IReadOnlyList<string>>? MacroPaths { get; set; }
+}
+
+/// <summary>
+/// ⭐ CE-6637 (found walking tutorial T21) — a <c>[MacroPathPicker]</c> text field (<c>InsertMacroParams.Macro</c>) as a combo over the macro library, with a filter;
+/// the paths are read when the combo OPENS (a disk listing — never per frame). ⛔ Was a bare text box: the author had to know <c>forces/red-qrf</c> by heart.
+/// No paths (no host listing) ⇒ the plain text box.
+/// </summary>
+public sealed class MacroPathFieldDrawer : IImGuiFieldDrawer
+{
+    private readonly Func<Func<IReadOnlyList<string>>?> _paths;
+    private IReadOnlyList<string> _list = Array.Empty<string>();
+    private string _filter = string.Empty;
+
+    public MacroPathFieldDrawer(Func<Func<IReadOnlyList<string>>?> paths) { _paths = paths ?? throw new ArgumentNullException(nameof(paths)); }
+
+    public Type TargetType => typeof(string);   // the params form shows a FixedString64 field as its text
+
+    /// <summary>The pick (pure): the value a chosen path writes; null when the path does not fit the field (over 63 characters — the step's own check).</summary>
+    public static object? ValueOf(string path) => path.Length is > 0 and <= 63 ? path : null;
+
+    public bool DrawInput(ref object value, EditNode node)
+    {
+        string current = value?.ToString() ?? "";
+        if (_paths() is not { } source)
+        {
+            string text = current;
+            if (!ImGui.InputText("##macro", ref text, 63)) return false;
+            value = text;
+            return true;
+        }
+        bool changed = false;
+        if (ImGui.BeginCombo("##macro", current.Length > 0 ? current : "(choose a macro)"))
+        {
+            if (ImGui.IsWindowAppearing()) { _list = source(); _filter = string.Empty; }   // read once per opening
+            ImGui.InputTextWithHint("##macrofilter", "filter", ref _filter, 64);
+            for (int i = 0; i < _list.Count; i++)
+            {
+                string p = _list[i];
+                if (_filter.Length > 0 && p.IndexOf(_filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                if (ImGui.Selectable(p, p == current) && ValueOf(p) is { } v) { value = v; changed = true; }
+            }
+            ImGui.EndCombo();
+        }
+        return changed;
+    }
 }
 
 /// <summary>What the step list drew — the rails and the panel snapshot read it.</summary>
@@ -234,7 +281,16 @@ public sealed class ActionListFieldDrawer : IImGuiFieldDrawer, IDisposable
     {
         _service = service ?? throw new ArgumentNullException(nameof(service));
         _ctx = context ?? throw new ArgumentNullException(nameof(context));
+        // ⭐ CE-6637 — the step forms' catalogue: the standard one plus the macro-path pick (a field RULE: the attribute, not the type, says what the text means)
+        _types = Fdp.Presentation.Editing.Types.TypeCatalogue.Standard.With();
+        _types.AddRule(typeof(Fdp.Toolkit.Behavior.Attributes.MacroPathPickerAttribute),
+            new Fdp.Presentation.Editing.Types.FieldTypeEditor(typeof(string), null, new MacroPathFieldDrawer(() => _ctx.MacroPaths)));
     }
+
+    private readonly Fdp.Presentation.Editing.Types.TypeCatalogue _types;
+
+    /// <summary>⭐ CE-6637 — for rails: the catalogue the step forms draw with.</summary>
+    internal Fdp.Presentation.Editing.Types.TypeCatalogue Types => _types;
 
     public Type TargetType => typeof(List<ActionStep>);
 
@@ -303,7 +359,7 @@ public sealed class ActionListFieldDrawer : IImGuiFieldDrawer, IDisposable
                 if (Fdp.Presentation.Editing.StructTable.Begin("##args"))
                 {
                     if (session.RebuildState == EditRebuildState.RebuildRequired) session.RebuildDocument();
-                    if (row.Drawer == null || !ReferenceEquals(row.DrawerPicks, _ctx.Picks)) { row.Drawer = new ComponentEditDrawer(session, _ctx.Picks, defaults: row.Entry != null ? TypeDefaults.For(row.Entry.ParamsType) : null); row.DrawerPicks = _ctx.Picks; }
+                    if (row.Drawer == null || !ReferenceEquals(row.DrawerPicks, _ctx.Picks)) { row.Drawer = new ComponentEditDrawer(session, _ctx.Picks, types: _types, defaults: row.Entry != null ? TypeDefaults.For(row.Entry.ParamsType) : null); row.DrawerPicks = _ctx.Picks; }
                     row.Drawer.DrawRoot(session.Document.Root);
                     Fdp.Presentation.Editing.StructTable.End();
                 }
