@@ -55,3 +55,107 @@ public sealed class WarmNavmeshLoadTests
         => _out.WriteLine(FormattableString.Invariant(
             $"{what}: {s.Milliseconds} ms wall; tiles {s.Tiles} (fine {s.FineTiles}), baked {s.Baked}, cache {s.FromCache}, gathered {s.Gathered}; thread-ms gather {s.GatherMs}, hash {s.HashMs}, cache {s.CacheMs}, bake {s.BakeMs}; parallel {s.ParallelMs} ms; alloc {bytes / 1048576.0:0} MB"));
 }
+
+/// <summary>
+/// ⭐ aero's NOTE_Aero_To_All_Terrain_Reimport_Blocks_The_Harness (CE-5060 follow-up) — where a first-use import of <c>airfield</c> goes SILENT: the import's own
+/// progress reports, then the navmesh prefill's steps timed one by one (read the world, the factory's setup before its first tile, the tiles). Run with
+/// <c>HROT_IMPORT_PROBE=1</c>. The harness voids a load that reports nothing for 30 s.
+/// </summary>
+public sealed class ImportSilenceProbeTests
+{
+    private readonly ITestOutputHelper _out;
+    public ImportSilenceProbeTests(ITestOutputHelper output) => _out = output;
+
+    [Fact]
+    public async System.Threading.Tasks.Task Import_Airfield_LongestSilence_Probe()
+    {
+        if (Environment.GetEnvironmentVariable("HROT_IMPORT_PROBE") != "1") return;
+        using var env = new Env();
+        string set = Path.Combine(Netconvert.RepoRoot()!, "assets", "terrain-input", Environment.GetEnvironmentVariable("HROT_IMPORT_PROBE_SET") ?? "airfield");
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        double last = 0, worst = 0; string worstAt = "";
+        var log = new System.Collections.Generic.List<string>();
+        void Mark(string what)
+        {
+            double now = sw.Elapsed.TotalSeconds;
+            if (now - last > worst) { worst = now - last; worstAt = what; }
+            if (now - last > 1) log.Add(FormattableString.Invariant($"{now,7:0.0} s (+{now - last:0.0}) {what}"));
+            last = now;
+        }
+        var progress = new Sync(p => Mark($"{p.Stage} {p.Fraction:0.000}"));
+        string folder = await env.Importer().ImportAsync(set, "probe", false, progress, default);
+        Mark("import done (no prefill)");
+        // the prefill, step by step (NavmeshPrefill.Bake's own steps)
+        string def = Path.Combine(folder, "terrain.json");
+        var w = TerrainFolderWorld.ReadWorld(def, TerrainFolderWorld.ReadDefinition(def), "probe")!;
+        Mark("prefill: world read");
+        var factory = new RecastNavmeshFactory { TileCache = new NavTileCache(), Progress = (done, total) => { lock (log) Mark($"navmesh {done}/{total}"); } };
+        factory.Build(w);
+        Mark("prefill: built");
+        foreach (var l in log) _out.WriteLine(l);
+        _out.WriteLine(FormattableString.Invariant($"LONGEST SILENCE {worst:0.0} s, ending at: {worstAt}"));
+    }
+
+    private sealed class Sync : IProgress<ImportProgress>
+    {
+        private readonly Action<ImportProgress> _a;
+        public Sync(Action<ImportProgress> a) => _a = a;
+        public void Report(ImportProgress value) { lock (this) _a(value); }
+    }
+}
+
+/// <summary>⭐ the same, as a LOAD sees it: the ambient progress a node sets, the production importer and its <c>LoadDetailProgress</c>; another thread polls
+/// <see cref="Fdp.Core.LoadProgress.Detail"/> as the stall check does. Run with <c>HROT_IMPORT_PROBE=1</c>.</summary>
+public sealed class ImportSilenceAsALoadProbeTests
+{
+    private readonly ITestOutputHelper _out;
+    public ImportSilenceAsALoadProbeTests(ITestOutputHelper output) => _out = output;
+
+    [Fact]
+    public async System.Threading.Tasks.Task Import_Airfield_AsALoadSeesIt_Probe()
+    {
+        if (Environment.GetEnvironmentVariable("HROT_IMPORT_PROBE") != "1") return;
+        using var env = new Env();
+        string set = Path.Combine(Netconvert.RepoRoot()!, "assets", "terrain-input", Environment.GetEnvironmentVariable("HROT_IMPORT_PROBE_SET") ?? "airfield");
+        var lp = Fdp.Core.LoadProgress.For(new object());
+        string? seen = null; double seenAt = 0, worst = 0; string worstText = "";
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        using var stop = new CancellationTokenSource();
+        // ⭐ two watchers: a DEDICATED thread (what the detail really does) and a thread-POOL loop (what pool work — a heartbeat, a timer — gets to see)
+        double poolWorst = 0; string poolText = "";
+        var pool = System.Threading.Tasks.Task.Run(async () =>
+        {
+            string? ps = null; double pa = 0;
+            while (!stop.IsCancellationRequested)
+            {
+                string? d = lp.Detail; double now = sw.Elapsed.TotalSeconds;
+                if (!string.Equals(d, ps, StringComparison.Ordinal)) { if (now - pa > poolWorst) { poolWorst = now - pa; poolText = ps ?? "(none)"; } ps = d; pa = now; }
+                await System.Threading.Tasks.Task.Delay(100);
+            }
+        });
+        var poll = new Thread(() =>
+        {
+            while (!stop.IsCancellationRequested)
+            {
+                string? d = lp.Detail; double now = sw.Elapsed.TotalSeconds;
+                if (!string.Equals(d, seen, StringComparison.Ordinal))
+                {
+                    if (now - seenAt > worst) { worst = now - seenAt; worstText = seen ?? "(none)"; }
+                    if (now - seenAt > 2) _out.WriteLine(FormattableString.Invariant($"{now,7:0.0} s (+{now - seenAt:0.0}) after '{seen}' → '{d}'"));
+                    seen = d; seenAt = now;
+                }
+                Thread.Sleep(100);
+            }
+        }) { IsBackground = true };
+        poll.Start();
+        Fdp.Core.LoadProgress.Current = lp;
+        var importer = SourceImport.DefaultImporter(env.Terrains);
+        await System.Threading.Tasks.Task.Run(async () => await importer.ImportAsync(set, "probe", false, new SourceImport.LoadDetailProgress(), default));
+        Fdp.Core.LoadProgress.Current = null;
+        double end = sw.Elapsed.TotalSeconds;
+        stop.Cancel(); poll.Join(); await pool;
+        _out.WriteLine(FormattableString.Invariant($"thread-POOL watcher: longest unchanged {poolWorst:0.0} s, showing '{poolText}'"));
+        if (end - seenAt > worst) { worst = end - seenAt; worstText = seen ?? "(none)"; }
+        _out.WriteLine(FormattableString.Invariant($"done at {end:0.0} s; LONGEST UNCHANGED DETAIL {worst:0.0} s, showing '{worstText}'"));
+    }
+}
