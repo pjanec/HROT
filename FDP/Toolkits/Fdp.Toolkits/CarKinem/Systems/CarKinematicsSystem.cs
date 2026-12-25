@@ -1588,6 +1588,7 @@ namespace CarKinem.Systems
             //   (WaterSurface.HeightAt — the waves too), and his stance says so (Swimming — no weapon, the IG's swim clip). Shallower he wades on the bed as before.
             //   ⛔ Entering is unchanged: CE-4695 below still keeps a walker from wading in from dry ground (he is in the water only where he was put, or thrown).
             byte swimming = 0;
+            bool afloat = false;   // ⭐ CE-3858 — an amphibian placed on the water this step: its rise off the bed is not a wall
             // ⭐⭐ CE-3747 (Vehicles_With_Decks H-4 / C-8, S3) — DEPTH IS MEASURED FROM WHAT HE STANDS ON: he swims or wades only on the BED (CE-4695's floor test:
             //   z within OnFloorTolerance of the ground, not in a volume) — a man on a boat's deck over the sea, or on a bridge's deck over a river, is DRY.
             //   ⛔ Before, depth was read under his x, y only and he fell through the boat into the sea the first tick he stood aboard.
@@ -1628,6 +1629,7 @@ namespace CarKinem.Systems
                 }
                 if (MathF.Abs(state.Speed) > waterSpeed) state.Speed = MathF.CopySign(waterSpeed, state.Speed);
                 z = afloatZ;
+                afloat = true;
             }
             // ⭐ CE-13095 — and in water up to his depth he WADES (user: out of a boat onto a beach, or swimming in, he stands up and wades): on the bed, slowed
             else if (person && onBed && _water is { Any: true } wadeWater && Fdp.Toolkit.Terrain.Swim.Wading(_terrainWorld!, wadeWater, pos2D))
@@ -1775,7 +1777,9 @@ namespace CarKinem.Systems
             {
                 var here = new Vector2(tf.Position.X, tf.Position.Y);
                 float rise = z - tf.Position.Z;
-                bool wall = !person && rise > VehicleMaxStepM && rise > VehicleMaxClimbSlope * Vector2.Distance(here, pos2D);
+                // ⭐ CE-3858 — ⛔ not for a hull the WATER lifted this step (an amphibian put in on the bed rises to its float line: 📐 am-river-swim — every step read as a wall,
+                //   the move ended FailedBlocked at progress 0)
+                bool wall = !person && !afloat && rise > VehicleMaxStepM && rise > VehicleMaxClimbSlope * Vector2.Distance(here, pos2D);
                 Vector2 hereFwd = fwd2D;
                 var barrier = wall && Vector2.DistanceSquared(here, pos2D) > 1e-8f
                     ? new CarKinem.Controllers.BarrierHit(true, -1, pos2D, Vector2.Normalize(here - pos2D)) : default;   // ⭐ CE-4600 — the centre rose into a solid piece

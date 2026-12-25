@@ -724,7 +724,9 @@ namespace Fdp.Toolkit.Terrain
                     if (x1 > _volumes[i].Min.X && x0 < _volumes[i].Max.X && y1 > _volumes[i].Min.Y && y0 < _volumes[i].Max.Y) return true;
                 // ⭐ CE-6614 / CE-3851 — water CLIPS only where a shoreline crosses the cell; wholly wet cells are dropped by WaterCoversCell and wholly dry
                 //   ones are kept untouched, so the fan is subtracted for the few cells on the bank alone.
-                return AWaterEdgeCrosses(x0, y0, x1, y1);
+                //   ⭐ CE-5098 (backend; merged at the coordinator with CE-3851) — and the OUTER SEA, which has no polygon and so no edge
+                return AWaterEdgeCrosses(x0, y0, x1, y1)
+                    || _water.SeaOverlaps(new Vector2(x0, y0), new Vector2(x1, y1), out _);
             }
 
             /// <summary>
@@ -788,7 +790,7 @@ namespace Fdp.Toolkit.Terrain
                 }
                 foreach (var raw in pieces)
                 {
-                    var piece = Merged(raw);   // ⭐ CE-3714 — corners a clip left within 1 mm of each other are ONE corner (float noise at hundreds of metres)
+                    var piece = AboveSea(Merged(raw));   // ⭐ CE-3714 — near-equal corners merged · ⭐ CE-5098 — the outer sea has no polygon: its wet part is what lies below its level
                     if (piece.Count < 3) continue;
                     float area = 0f; for (int i = 1; i + 1 < piece.Count; i++) area += (piece[i].X - piece[0].X) * (piece[i + 1].Y - piece[0].Y) - (piece[i + 1].X - piece[0].X) * (piece[i].Y - piece[0].Y);
                     if (MathF.Abs(area) < 1e-6f) continue;
@@ -802,6 +804,13 @@ namespace Fdp.Toolkit.Terrain
                         t.Add(b0); t.Add(b0 + i); t.Add(b0 + i + 1); g?.Add(tag);
                     }
                 }
+            }
+
+            private List<Vector3> AboveSea(List<Vector3> piece)
+            {
+                var min = new Vector2(float.MaxValue); var max = new Vector2(float.MinValue);
+                foreach (var q in piece) { min = Vector2.Min(min, new Vector2(q.X, q.Y)); max = Vector2.Max(max, new Vector2(q.X, q.Y)); }
+                return piece.Count >= 3 && _water.SeaOverlaps(min, max, out float level) ? ClipBy(piece, pt => pt.Z - level) : piece;
             }
 
             /// <summary>Appends to <paramref name="into"/> what remains of the convex 3-D polygon <paramref name="p"/> after removing (the counter-clockwise 2-D triangle <paramref name="tri"/> ∩ the band floor ≤ z ≤ ceiling).</summary>

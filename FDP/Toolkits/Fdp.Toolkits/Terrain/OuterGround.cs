@@ -60,6 +60,18 @@ namespace Fdp.Toolkit.Terrain
             Steep = steep;
         }
 
+        /// <summary>⭐ <c>CE-5098</c> (sparse terrain B7 ①) — the SEA LEVEL round the insets (<c>hrot.outer.seaLevel</c>): the outer ground below it and connected to
+        /// the outer's edge is water (<see cref="TerrainWater"/>); NaN = no sea.</summary>
+        public float SeaLevel { get; private set; } = float.NaN;
+
+        /// <summary>Set ONCE, before the world is published (by the parser).</summary>
+        public void AttachSea(float level)
+        {
+            if (float.IsFinite(SeaLevel)) throw new InvalidOperationException("The sea level of this outer ground is already attached (set once).");
+            if (!float.IsFinite(level)) throw new ArgumentException("A sea level is a finite number.", nameof(level));
+            SeaLevel = level;
+        }
+
         /// <summary>The seam's width (m): one outer cell outside the fine rectangle.</summary>
         public float SeamM => Grid.CellSize;
 

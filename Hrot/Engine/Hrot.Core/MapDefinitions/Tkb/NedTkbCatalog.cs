@@ -1720,6 +1720,7 @@ namespace Hrot.Map.Definitions.Tkb
                     c.SensorRange = 3000;
                 })
                 .WithFaction(TkbEntityTypes.Amphibian_AAV7A1, 1)
+                .WithBehavior(TkbEntityTypes.Amphibian_AAV7A1, Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop)   // ⭐ CE-3858 — a brain: without it its orders were dropped (now refused loudly)
                 .WithCarrier(TkbEntityTypes.Amphibian_AAV7A1, Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(12))   // ⚠ the passenger list (and its wire topic) carries at most 12 — the real AAV7 takes 21
                 .WithSignatures(TkbEntityTypes.Amphibian_AAV7A1, Heard(TrackedEngineRange, SoundSourceClass.TrackedEngine))
                 .WithDisType(TkbEntityTypes.Amphibian_AAV7A1, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Amphibian_AAV7A1));

@@ -17,6 +17,8 @@ related-designs:
 | 3 | `uc-convoy-hit` red that arrived on `terrain` in `67759555..563e8c0c` (not zones, not brooks) | queued (lower) — bisect; suspect CE-3842 (backend's vehicles in water V-3) |
 | — | brooks CE-5105 / CE-5106 | ✅ done (DESIGN_Water_And_Boats §3c.1 / §3c.2); the real Štěchovice brook run needs Overpass (blocked here) |
 
+Self-wake-up: `terrain self-wake-up` (`trig_01C7Z88EDQAkap49YKGFdCCM`, hourly at :37, into this session) — created `2026-12-24` with the user's approval; the older `trig_01MWxGq2irAJ7jQwQQZ4eRUR` no longer exists. ⭐ Kept when the queue empties (R-4292).
+
 ### history (before 2026-12-24)
 **idle — waiting for a handoff** (`2026-11-19` 14:57 UTC self-wake-up): the open rows wait on other lanes — CE-5040 (behaviors: a commanded squad never reacts MinefieldAhead ⇒ mf-clear-lane-and-cross, then CE-2443 / CE-4624 close + DESIGN_Minefields BUILT), CE-3424.
 
