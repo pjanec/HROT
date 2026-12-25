@@ -31,6 +31,17 @@ related-designs:
 | **`gb-deck-walk`** (9) | the same, plus **`Rider 1`** — the man who walks the deck under way |
 | **`sr-river-ambush`** | the ambush from the bank |
 
+### ✅ All three models pass — checked at the start *(`20261225-045210`)*
+
+| | |
+|---|---|
+| **`gb-two-guns-two-targets`** | ✅ incl. **R1 the aft gun never fires at the boat off the bow, outside its arc** · **R2 no round of the boat's guns strikes the boat itself** |
+| **`gb-deck-walk`** | ✅ **5/5** — all three on the aft deck at **23.25 s**, the boat turned **80°+ while they walked** (21 s), all three aboard and standing at 45 s, **nobody ever in the water**, **nobody walks through the pilot house** |
+| **`sr-river-ambush`** | ✅ **5/5** — the guns return fire at **1.17 s**, into the lagoon by **79.25 s**, **never stops in the kill zone**, never runs aground, its move never fails |
+
+⭐⭐ **These are the realism rows to copy** (R-3130): an arc the gun respects, a hull its own rounds do not hit, walls nobody walks through,
+a kill zone nobody loiters in. ⇒ the answer key should assert the same KINDS of thing, not just "it arrived".
+
 ## 3 · Takes — ⏳ to be walked
 
 ⭐ **Do T11 first** — same water, same boat family, and its `Hold` lesson carries over.
