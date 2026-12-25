@@ -1654,6 +1654,12 @@ sequenceDiagram
   L->>L: fix if theirs, else a NOTE to the culprit's lane
 ```
 
+### 23.5a The capability catalogue — what smoke must cover *(`2026-12-25`, R-4442)*
+
+🔒 User: *"what about re-designing the smoke test scenarios from a known set of capabilities?"* · *"every feature was developed with a testing scenario so that way it is almost impossible to miss something"* · *"we won't use the big showcase scenarios for regressions; for the tests anything that is big is the wrong one"*.
+
+⭐ [`docs/capabilities.json`](capabilities.json) → [`CAPABILITY_CATALOGUE.md`](CAPABILITY_CATALOGUE.md): **77 features · 611 capabilities · 777 / 777 scenarios**, derived from every scenario's description and check rows. ⭐ **Smoke is DESIGNED from it** — small purpose-built scenarios (≤ 30 entities, ≤ 180 s, a small or sparse terrain), each one mechanism group with independent stations, every row tagged with a capability id; a feature with no smoke row fails the check. ⛔ Showcases and big scenarios are never regression tests. ⚠ 7 features have small proof for under half their capabilities (airfield ops 0/10, parachuting 1/13, platoon attack, terrain scale, bridging, house clearing, defend area) — mostly long because of TIME, so the smoke version needs shorter distances. ⚠ The mapping SC-2 / §23.4 sketched by code path is SUPERSEDED by the catalogue's feature ids.
+
 ### 23.6 Tasks *(to file when the user names the lane)*
 
 | # | task | done when |
