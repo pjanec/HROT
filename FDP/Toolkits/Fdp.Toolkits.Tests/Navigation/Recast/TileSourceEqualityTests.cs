@@ -232,3 +232,49 @@ public class TileSourceEqualityTests
         Assert.Contains("0.35", bad.Message);
     }
 }
+
+/// <summary>
+/// ⭐ the warm-load gather (DESIGN_Sparse_Terrain_Build §20, step 2; CLAUDE.md "HOT PATH — NO ALLOCATION") — gathering a terrain's tiles a SECOND time allocates
+/// nothing: the region lists and the water / volume clip's lists are the thread's own, reused (📐 sparse-land-mini: 1 663 MB → 1 MB for the gather alone).
+/// 🔴 Red-proof: the clip's pool handing out a NEW list each time ⇒ bytes on the second pass.
+/// </summary>
+public class TileGatherAllocationTests
+{
+    [Fact]
+    public void TheSecondGatherOfEveryTile_AllocatesNothing_ClippedWaterCellsIncluded()
+    {
+        var folder = Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "test-town");
+        var w = TerrainWorldParser.Parse(File.ReadAllText(Directory.GetFiles(folder, "*.world.geojson").Single()), "test-town", TerrainAssets.ForFolder(folder));
+        var src = new TerrainTileTriangles(w);
+        Assert.True(src.TryGetBounds(out var mn, out var mx));
+        var v = new List<float>(); var i = new List<int>();
+        int tris = 0;
+        long Pass()
+        {
+            long a0 = GC.GetAllocatedBytesForCurrentThread();
+            for (float x = mn.X; x < mx.X; x += 24f)
+                for (float z = mn.Z; z < mx.Z; z += 24f)
+                { v.Clear(); i.Clear(); src.Gather(x - 3f, z - 3f, x + 27f, z + 27f, v, i); tris += i.Count / 3; }
+            return GC.GetAllocatedBytesForCurrentThread() - a0;
+        }
+        Pass();
+        tris = 0;
+        long bytes = Pass();
+        if (bytes != 0)   // name the tiles that still allocate (the diagnosis a red needs)
+        {
+            var hits = new System.Text.StringBuilder(); int calls = 0;
+            for (float x = mn.X; x < mx.X; x += 24f)
+                for (float z = mn.Z; z < mx.Z; z += 24f)
+                {
+                    calls++;
+                    long b0 = GC.GetAllocatedBytesForCurrentThread();
+                    v.Clear(); i.Clear(); src.Gather(x - 3f, z - 3f, x + 27f, z + 27f, v, i);
+                    long d = GC.GetAllocatedBytesForCurrentThread() - b0;
+                    if (d != 0 && hits.Length < 600) hits.Append(FormattableString.Invariant($"({x:0},{z:0}) {d} B; "));
+                }
+            Assert.Fail($"{bytes} B over {calls} gathers: {hits}");
+        }
+        Assert.True(tris > 10000, $"{tris} triangles");
+        Assert.Equal(0, bytes);
+    }
+}
