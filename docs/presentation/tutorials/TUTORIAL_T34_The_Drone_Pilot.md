@@ -41,6 +41,19 @@ related-designs:
 
 ⭐⭐ **Note the station carries `IsEmbarkedTag`** — it is *carried by the operator*, which is why the cast is three entities and not two.
 
+### ⚠ Models checked at the start — **3 of 4 pass** *(`20261225-093123`, after merging drone `efe879f4`)*
+
+| | |
+|---|---|
+| ✅ `dv-drone-fly` · ✅ `dv-drone-camera` · ✅ `dv-drone-jammed` | the link, the camera steps and the failsafe all hold |
+| ⛔ **`dv-drone-battery-out`** | 6 rows pass; **"far from home: it came down where it was" never fires** — at t 15 s the drone is **54 m further along** than the golden. **NOTE sent to drone** |
+| ⚠ two **stale goldens** | `dv-drone-jammed`'s jamming moved **`DroneLink` → `RadioLink`**, and LINK LOST shifted 22.75 → 30.75 s |
+
+⭐⭐ **I merged drone (236 commits) and re-ran: identical** ⇒ ⛔ **not the stale-tree case** that explained the AAV7 report this morning — ⭐ the
+habit of saying which of their commits the tree holds is what makes that statement worth anything.
+
+⭐ **The tutorial goes on against the three green models** — the battery take is written from `dv-drone-battery-out`'s six passing rows.
+
 ## 3 · Takes — ⏳ to be walked
 
 ⭐ The usual opening (`DESIGN_Simulated_User_Input.md`): pose the camera and assert `rect2D`; resolve **642 / 2002 / 407** through
