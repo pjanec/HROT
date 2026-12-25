@@ -26,7 +26,7 @@
  "FDP/Engine/Fdp.Core.Tests/MultiPartTests.cs": 3,
  "FDP/Engine/Fdp.Core.Tests/MutableClassRecordingTests.cs": 1,
  "FDP/Engine/Fdp.Core.Tests/ParallelEntitiesTests.cs": 2,
- "FDP/Engine/Fdp.Core.Tests/PerEntityRuleTests.cs": 5,
+ "FDP/Engine/Fdp.Core.Tests/PerEntityRuleTests.cs": 2,
  "FDP/Engine/Fdp.Core.Tests/PlaybackRegistersRecordedTypesTests.cs": 1,
  "FDP/Engine/Fdp.Core.Tests/PreviewRewindComponentMaskTests.cs": 2,
  "FDP/Engine/Fdp.Core.Tests/PreviewRewindManagedComponentTests.cs": 1,
