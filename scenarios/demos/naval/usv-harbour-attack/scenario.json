@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "coast",
-  "description": "What: The show. A patrol ship lies at the quay with two guns, a radar truck and four sentries beside her. Three crewless boats come in, each on its own plan, waiting for one another. The drone boat stops 450 m out and lets four FPVs out through its hatch, two for the west of the apron and two for the east; the missile boat runs in and fires two missiles; the explosive boat runs to the ship's side and is set off; the first two turn away. Judge: (F1) four FPVs come out; (F2) the drone boat stood still for it; (F3-F5) every attack order is GIVEN; (F6-F7) the first two boats turn away. NOT judged, on purpose (the user, 2026-12-25): what the drones, the missiles and the burst hit, and the ship's fate. In the demo the V7 carries surface missiles; the real one's are for aircraft. CE-19030."
+  "description": "What: The show. A support ship lies at the quay, her gangway down. Two guns on the quay and one on her deck stand unmanned; their gunners are 50 to 120 m away. Three crewless boats come in, each on its own plan, waiting for one another. The drone boat stops 450 m out and lets four FPVs out through its hatch; the missile boat fires two missiles, and the alarm sounds. The gunners run: two to the quay, one up the gangway to the deck gun. Meanwhile the explosive boat runs to the ship's side and is set off; the drone boat turns away once its drones are gone, the missile boat only after the strike, and the first gunner at his gun fires at it. Judge: (F1) four FPVs come out; (F2) the drone boat stood still for it; (F3-F5) every attack order is given; (F6-F7) the first two boats turn away; (F8) the alarm sounds after the missiles, (F9) and only then do the gunners run; (F10) a gun opens fire. NOT judged, on purpose (the user, 2026-12-25): what the drones, the missiles and the burst hit, and the ship's or the gunners' fate. In the demo the V7 carries surface missiles; the real one's are for aircraft. CE-19030."
  },
  "entities": {
   "ce190310-0000-4000-8000-000000000001": {
@@ -248,6 +248,61 @@
       {
        "taskId": "ce190310-0000-4000-8000-000000a00203",
        "executingEngine": "",
+       "behaviorName": "Idle",
+       "behaviorParams": {},
+       "triggers": [
+        {
+         "type": "Then",
+         "params": {
+          "$type": "TaskFinished",
+          "Unit": {
+           "NetworkId": 0,
+           "Ref": "ce190310-0000-4000-8000-000000000003"
+          },
+          "Task": 2
+         }
+        },
+        {
+         "type": "GiveUp",
+         "params": {
+          "$type": "PropertyMatch",
+          "ComponentType": "MissionPlanQueue",
+          "PropertyPath": "TaskElapsedSeconds.Seconds",
+          "Operator": "Equals",
+          "Predicate": {
+           "$type": "Numeric",
+           "MinValue": 70,
+           "MaxValue": 1.7976931348623157e+308
+          }
+         }
+        }
+       ]
+      },
+      {
+       "taskId": "ce190310-0000-4000-8000-000000a00204",
+       "executingEngine": "",
+       "behaviorName": "Idle",
+       "behaviorParams": {},
+       "triggers": [
+        {
+         "type": "Then",
+         "params": {
+          "$type": "PropertyMatch",
+          "ComponentType": "MissionPlanQueue",
+          "PropertyPath": "TaskElapsedSeconds.Seconds",
+          "Operator": "Equals",
+          "Predicate": {
+           "$type": "Numeric",
+           "MinValue": 6,
+           "MaxValue": 1.7976931348623157e+308
+          }
+         }
+        }
+       ]
+      },
+      {
+       "taskId": "ce190310-0000-4000-8000-000000a00205",
+       "executingEngine": "",
        "behaviorName": "MoveToLocation",
        "behaviorParams": {
         "arrivalRadius": 15,
@@ -329,7 +384,7 @@
         "arrivalRadius": 4,
         "target": [
          1535,
-         803,
+         801.5,
          0
         ],
         "speed": 20
@@ -372,7 +427,7 @@
    "SimTransform": {
     "Position": [
      1525,
-     813,
+     811.94,
      0
     ],
     "Rotation": [
@@ -383,10 +438,10 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 132
+    "TkbType": 163
    },
    "EntityInfo": {
-    "Name": "Patrol Ship",
+    "Name": "Support Ship",
     "ForceId": "Hostile"
    }
   },
@@ -442,12 +497,12 @@
     "Until": 0
    }
   },
-  "ce190310-0000-4000-8000-00000000000d": {
+  "ce190310-0000-4000-8000-000000000014": {
    "SimTransform": {
     "Position": [
-     1470,
-     831,
-     3
+     1541,
+     812.94,
+     3.7
     ],
     "Rotation": [
      0,
@@ -457,7 +512,33 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 2002
+    "TkbType": 600
+   },
+   "EntityInfo": {
+    "Name": "Deck Gun",
+    "ForceId": "Hostile"
+   },
+   "WeaponSystemState": {
+    "Deploy": "Stowed",
+    "Until": 0
+   }
+  },
+  "ce190310-0000-4000-8000-00000000000d": {
+   "SimTransform": {
+    "Position": [
+     1524,
+     880,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
    },
    "EntityInfo": {
     "Name": "West Gunner",
@@ -467,6 +548,11 @@
     "Current": 100,
     "Max": 100
    },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Superior"
+   },
    "MissionPlan": {
     "PlanData": {
      "activeTaskId": "00000000-0000-0000-0000-000000000000",
@@ -474,9 +560,43 @@
       {
        "taskId": "ce190310-0000-4000-8000-000000a00d00",
        "executingEngine": "",
+       "behaviorName": "Idle",
+       "behaviorParams": {},
+       "triggers": [
+        {
+         "type": "Then",
+         "params": {
+          "$type": "TaskFinished",
+          "Unit": {
+           "NetworkId": 0,
+           "Ref": "ce190310-0000-4000-8000-000000000002"
+          },
+          "Task": 3
+         }
+        },
+        {
+         "type": "GiveUp",
+         "params": {
+          "$type": "PropertyMatch",
+          "ComponentType": "MissionPlanQueue",
+          "PropertyPath": "TaskElapsedSeconds.Seconds",
+          "Operator": "Equals",
+          "Predicate": {
+           "$type": "Numeric",
+           "MinValue": 120,
+           "MaxValue": 1.7976931348623157e+308
+          }
+         }
+        }
+       ]
+      },
+      {
+       "taskId": "ce190310-0000-4000-8000-000000a00d01",
+       "executingEngine": "",
        "behaviorName": "SetUpWeapon",
        "behaviorParams": {
-        "weapon": "ce190310-0000-4000-8000-00000000000b"
+        "weapon": "ce190310-0000-4000-8000-00000000000b",
+        "speed": 6
        },
        "triggers": [
         {
@@ -486,7 +606,7 @@
        ]
       },
       {
-       "taskId": "ce190310-0000-4000-8000-000000a00d01",
+       "taskId": "ce190310-0000-4000-8000-000000a00d02",
        "executingEngine": "",
        "behaviorName": "WeaponSystemHold",
        "behaviorParams": {},
@@ -499,9 +619,9 @@
   "ce190310-0000-4000-8000-00000000000e": {
    "SimTransform": {
     "Position": [
-     1580,
-     831,
-     3
+     1470,
+     880,
+     2
     ],
     "Rotation": [
      0,
@@ -511,7 +631,7 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 2002
+    "TkbType": 200
    },
    "EntityInfo": {
     "Name": "East Gunner",
@@ -521,6 +641,11 @@
     "Current": 100,
     "Max": 100
    },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Superior"
+   },
    "MissionPlan": {
     "PlanData": {
      "activeTaskId": "00000000-0000-0000-0000-000000000000",
@@ -528,9 +653,43 @@
       {
        "taskId": "ce190310-0000-4000-8000-000000a00e00",
        "executingEngine": "",
+       "behaviorName": "Idle",
+       "behaviorParams": {},
+       "triggers": [
+        {
+         "type": "Then",
+         "params": {
+          "$type": "TaskFinished",
+          "Unit": {
+           "NetworkId": 0,
+           "Ref": "ce190310-0000-4000-8000-000000000002"
+          },
+          "Task": 3
+         }
+        },
+        {
+         "type": "GiveUp",
+         "params": {
+          "$type": "PropertyMatch",
+          "ComponentType": "MissionPlanQueue",
+          "PropertyPath": "TaskElapsedSeconds.Seconds",
+          "Operator": "Equals",
+          "Predicate": {
+           "$type": "Numeric",
+           "MinValue": 120,
+           "MaxValue": 1.7976931348623157e+308
+          }
+         }
+        }
+       ]
+      },
+      {
+       "taskId": "ce190310-0000-4000-8000-000000a00e01",
+       "executingEngine": "",
        "behaviorName": "SetUpWeapon",
        "behaviorParams": {
-        "weapon": "ce190310-0000-4000-8000-00000000000c"
+        "weapon": "ce190310-0000-4000-8000-00000000000c",
+        "speed": 6
        },
        "triggers": [
         {
@@ -540,7 +699,7 @@
        ]
       },
       {
-       "taskId": "ce190310-0000-4000-8000-000000a00e01",
+       "taskId": "ce190310-0000-4000-8000-000000a00e02",
        "executingEngine": "",
        "behaviorName": "WeaponSystemHold",
        "behaviorParams": {},
@@ -548,6 +707,141 @@
       }
      ]
     }
+   }
+  },
+  "ce190310-0000-4000-8000-000000000015": {
+   "SimTransform": {
+    "Position": [
+     1525,
+     872,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Deck Gunner",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Superior"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "ce190310-0000-4000-8000-000000a01500",
+       "executingEngine": "",
+       "behaviorName": "Idle",
+       "behaviorParams": {},
+       "triggers": [
+        {
+         "type": "Then",
+         "params": {
+          "$type": "TaskFinished",
+          "Unit": {
+           "NetworkId": 0,
+           "Ref": "ce190310-0000-4000-8000-000000000002"
+          },
+          "Task": 3
+         }
+        },
+        {
+         "type": "GiveUp",
+         "params": {
+          "$type": "PropertyMatch",
+          "ComponentType": "MissionPlanQueue",
+          "PropertyPath": "TaskElapsedSeconds.Seconds",
+          "Operator": "Equals",
+          "Predicate": {
+           "$type": "Numeric",
+           "MinValue": 120,
+           "MaxValue": 1.7976931348623157e+308
+          }
+         }
+        }
+       ]
+      },
+      {
+       "taskId": "ce190310-0000-4000-8000-000000a01501",
+       "executingEngine": "",
+       "behaviorName": "SetUpWeapon",
+       "behaviorParams": {
+        "weapon": "ce190310-0000-4000-8000-000000000014",
+        "speed": 6
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      },
+      {
+       "taskId": "ce190310-0000-4000-8000-000000a01502",
+       "executingEngine": "",
+       "behaviorName": "WeaponSystemHold",
+       "behaviorParams": {},
+       "triggers": []
+      }
+     ]
+    }
+   }
+  },
+  "ce190310-0000-4000-8000-000000000016": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "The alarm",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Params": {
+     "common": {
+      "title": "The alarm"
+     },
+     "when": {
+      "$type": "TaskFinished",
+      "Unit": {
+       "NetworkId": 0,
+       "Ref": "ce190310-0000-4000-8000-000000000002"
+      },
+      "Task": 3
+     },
+     "do": [
+      {
+       "act": "SetAmbience",
+       "args": {
+        "kind": "alarm.airraid",
+        "intensity": 1.0,
+        "place": [
+         1525,
+         850,
+         0
+        ],
+        "radius": 900,
+        "duration": 90
+       }
+      }
+     ]
+    },
+    "Origin": "Superior"
    }
   },
   "ce190310-0000-4000-8000-00000000000f": {

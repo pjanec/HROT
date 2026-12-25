@@ -3,6 +3,7 @@
  "runFor": 200,
  "golden": false,
  "later": [
+  "Ambience alarm.airraid",
   "Drone Boat strike 1",
   "Drone Boat strike 1 #1",
   "Drone Boat strike 1 #2",
@@ -25,12 +26,19 @@
    "op": ">=",
    "value": 3
   },
+  "fired": {
+   "on": "field",
+   "who": "Missile Boat",
+   "path": "MissionPlanQueue.CurrentTask",
+   "op": ">=",
+   "value": 3
+  },
   "alongside": {
    "on": "near",
    "who": "Ram Boat",
    "point": [
     1535,
-    803
+    801.5
    ],
    "within": 12
   }
@@ -83,7 +91,7 @@
    "who": "Ram Boat",
    "point": [
     1535,
-    803
+    801.5
    ],
    "within": 12,
    "before": 180
@@ -123,15 +131,69 @@
    "before": 198
   },
   {
-   "name": "(F7) the missile boat turns away",
-   "on": "near",
+   "name": "(F7) the missile boat turns away after the strike",
+   "on": "far",
    "who": "Missile Boat",
    "point": [
-    1800,
-    150
+    1581,
+    408
    ],
-   "within": 60,
-   "before": 198
+   "m": 15,
+   "after": "alongside",
+   "before": 160
+  },
+  {
+   "name": "(F8) the alarm sounds",
+   "on": "field",
+   "who": "Ambience alarm.airraid",
+   "path": "Ambience.Intensity",
+   "op": ">",
+   "value": 0.5,
+   "after": "fired",
+   "before": 70
+  },
+  {
+   "name": "(F9) the quay's gunners run to their guns",
+   "on": "near",
+   "who": "West Gunner",
+   "point": [
+    1470,
+    828
+   ],
+   "within": 4,
+   "after": "fired",
+   "before": 125
+  },
+  {
+   "name": "(R2) nobody runs before the missiles are fired",
+   "never": {
+    "on": "far",
+    "who": "West Gunner",
+    "point": [
+     1524,
+     880
+    ],
+    "m": 2
+   },
+   "before": "fired"
+  },
+  {
+   "name": "(F10) a gun opens fire",
+   "on": "shot",
+   "by": "*Gun",
+   "after": "fired",
+   "before": 170
+  },
+  {
+   "name": "(R3) no gunner is ever in the water",
+   "never": {
+    "on": "field",
+    "who": "*Gunner",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   },
+   "before": "alongside"
   }
  ]
 }

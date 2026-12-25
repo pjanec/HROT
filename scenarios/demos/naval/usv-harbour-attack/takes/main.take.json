@@ -26,7 +26,7 @@
   {
    "at": 0,
    "seconds": 8,
-   "follow": "Patrol Ship",
+   "follow": "Support Ship",
    "distance": 220,
    "yaw": 60,
    "pitch": -20,
@@ -51,13 +51,31 @@
    "why": "two missiles leave the rails"
   },
   {
-   "at": "run",
-   "seconds": 20,
+   "at": "fire+7",
+   "seconds": 10,
+   "follow": "Deck Gunner",
+   "distance": 14,
+   "yaw": -60,
+   "pitch": -15,
+   "why": "the alarm: the gunners run"
+  },
+  {
+   "at": "run+16",
+   "seconds": 24,
    "follow": "Ram Boat",
    "distance": 25,
    "yaw": 160,
    "pitch": -10,
    "why": "the ram boat's way in"
+  },
+  {
+   "at": "run+58",
+   "seconds": 16,
+   "follow": "Deck Gunner",
+   "distance": 9,
+   "yaw": 150,
+   "pitch": -12,
+   "why": "the deck gun opens up at the missile boat"
   }
  ],
  "state": "script"
