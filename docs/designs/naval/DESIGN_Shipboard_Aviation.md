@@ -2525,3 +2525,40 @@ with the same probes** (`DX5` "does it EVER claim", plus the behaviour probe) an
 📌 **`af-heli-park` existed the whole time.** 🔒 **T-1 — *"every feature has its own rails; FIND and RUN them FIRST"* — would have given me this control before the
 first hypothesis.** ⛔ Instead I ran eight accounts, four hand-rolled probes and a scratch build to arrive at a narrowing that **one existing green scenario
 delivers in 112 seconds.**
+
+## 71. ⭐⭐⭐ THE SPLIT — **moored she lands, under way she does not. And the CLAIM was never the point** *(`2026-12-25`, aero)*
+
+### 71.1 One variable removed, two things learned
+
+⭐ `nv-carrier-heli-return-she-is-MOORED` — the SAME plan-authored return, her mission plan emptied so she never sails:
+
+```
+PROBE  ReturnToBase running at the end     ✅        (F1) back ABOARD her        ✅  ← IT LANDS
+(F2)   its model has put it down           ✅        DX6 she really did NOT move ✅
+DX5    does it EVER hold a runway claim?   ⛔  ← and it lands WITHOUT one
+```
+
+| 🔒 what it settles | |
+|---|---|
+| **① the difference is that SHE MOVES** | ⭐ FRAMED and `DeckSpots` are **both present here and it lands fine** ⇒ neither is the defect. Of §70's three differences, **only her motion survives** |
+| **② the CLAIM was never the point** | ⛔⛔ **`DX5` fails in the SUCCESS case too.** ⇒ a runway claim is **not required to land**, so *"it never claims"* — which I chased from §63 to §69 — **was never the discriminator.** I introduced that red herring myself |
+
+### 71.2 ⚠ And it revives §57, which §63 dismissed
+
+📌 §57's original hypothesis was **her motion / the stale handle**; §63 dismissed it because *"the helicopter FOLLOWS her to her current position"* (`DX4`).
+🔒 **`DX4` was true and the inference was wrong**: **following her is not landing on her.** ⇒ her motion is back as the live cause — ⛔ **but not the 5 m
+re-anchor specifically**, which §63 did fairly rule out, and not the sensor anchor, which §65 red-proved and §69 showed changes nothing.
+
+### 71.3 ⭐ The question, now one variable wide
+
+🔒 **What about her MOTION stops a landing that succeeds when she is still?** ⭐ The landing is the motion model's (`RotorcraftModel` descends on a point);
+⚠ a point that moves under a descending helicopter is the obvious shape — ⛔ **and I am not asserting it.**
+
+⭐ **The next experiment is already set up**: the two scenarios differ in exactly one thing. ⭐ Vary her SPEED (she sails at 4 m/s) — a slow sail that still fails
+and a crawl that succeeds would give the threshold, and a threshold is a mechanism's fingerprint.
+
+### 71.4 The method note
+
+⭐⭐ **This is the first clean split of the whole chase, and it came from REMOVING a variable rather than adding an account.** ⛔ Eight accounts and four probes
+produced less than one copied scenario with one field emptied. ⚠ It also **retired a probe of my own that was measuring the wrong thing** — `DX5` looked like the
+heart of the matter for six sections and gates nothing.

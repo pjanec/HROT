@@ -432,3 +432,13 @@ the spots are `DeckSpots` not generated pads.
 ⭐ **Next (no ninth hypothesis): run `af-heli-park` and the deck scenario with the SAME probes and diff the tables.**
 ⚠⚠ **The lesson: `af-heli-park` existed the whole time.** T-1 says find and run a feature's own rails FIRST; it would have given this control before the first
 hypothesis, instead of after eight.
+
+## `2026-12-25` — ⭐⭐⭐ CE-14032: THE SPLIT — moored she lands, under way she does not
+
+⭐ `nv-carrier-heli-return-she-is-MOORED` (same plan-authored return, her plan emptied): **F1 back aboard ✅ · F2 put down ✅ · DX6 she did not move ✅.**
+⇒ ① **the difference is HER MOTION** — framed and `DeckSpots` are both present here and it lands fine, so of the three differences only her motion survives.
+⇒ ② ⛔⛔ **the CLAIM was never the point**: `DX5` fails in the SUCCESS case too ⇒ a claim is **not required to land**. *"It never claims"*, chased for six
+sections, was **a red herring I introduced**.
+⚠ This revives §57 (her motion), which §63 dismissed because the helo *follows* her — true, but **following her is not landing on her**.
+⭐ **Next, one variable wide**: vary her SPEED (she sails at 4 m/s). A threshold is a mechanism's fingerprint.
+⭐⭐ **The first clean split of the whole chase came from REMOVING a variable, not adding an account.**
