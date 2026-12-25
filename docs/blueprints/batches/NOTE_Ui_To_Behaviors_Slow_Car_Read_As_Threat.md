@@ -32,3 +32,9 @@ the signal's 5 m/s target is compliant. ⏸ ui's tutorial uses 12 m/s; the slow 
 ⭐ Per K-6 ⏭ `StopAtSignal` should stay Running *"while it stands; ends once its people got out and are ALL back in"* — here the car moved on before
 anyone got out. ⛔ Not measured which ends first (the 8 m arrival, or the task priority). ⭐ ui's tutorial now authors what the model's route does —
 fast up the road, then *Move (376, 300) 2 m/s* to the line — but a driver who is waved down should not drive through the line on his own order.
+
+📐 **Re-measured with the car authored as the model's route is (fast to x 300, then *Move (376, 300) 2 m/s*):** the editor at 1× still counts
+`Threats` 0 (the car stops at x 360 — `Routines` 1 at 56 s — and its 2 m/s move resumes at 60.7 s, verdict Routine); ⛔ **the verify run counts
+`Threats` 1 at 60 s, every time** (three runs). The only increments are `CheckpointBehavior.cs:349` (the watch's Threat verdict) and `:371` (the
+ignored-signal rule — in the editor it needs ≥ 7.7 m/s, `ClosingAtSignal` 9.59 × 0.8). ⇒ the two hosts judge the resumption differently — itself a
+finding (the same world should give the same verdict). Nobody fires (`R1` holds); ui's key leaves the verdict row out until this lands.
