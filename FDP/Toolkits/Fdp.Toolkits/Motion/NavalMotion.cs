@@ -57,6 +57,13 @@ namespace Fdp.Toolkit.Motion
         public const float DefaultArrivalRadiusM = 12f;
         /// <summary>The rudder bites fully from this speed (m/s); below it the turn rate falls with speed.</summary>
         public const float FullRudderMps = 2f;
+
+        /// <summary>A hull far off its course (a turn after backing off) is held to this speed (m/s): a hard turn is a slow one.</summary>
+        public const float HardTurnSpeedMps = FullRudderMps * 1.5f;
+
+        /// <summary>⭐ <c>CE-5116</c> — the circle (m) a hull turns on at <see cref="HardTurnSpeedMps"/>: R = v / ω at its class turn rate. THE one figure the hard
+        /// turn and the route check's sweep share.</summary>
+        public static float HardTurnRadiusM(float turnRateDeg) => HardTurnSpeedMps / (MathF.Max(1f, turnRateDeg) * MathF.PI / 180f);
         /// <summary>⭐ CE-5092 — a hull at least this long (m) is a SHIP whose pursuit reaches its turning circle (the carrot); shorter hulls keep the short carrot.</summary>
         public const float LongHullM = 100f;
         /// <summary>The hull's length and beam when the type states no body.</summary>
@@ -279,7 +286,7 @@ namespace Fdp.Toolkit.Motion
             float want = onBeachLeg ? BeachSpeedMps
                 : MathF.Min(MathF.Min(top, bend), MathF.Sqrt(2f * accel * MathF.Max(0f, remaining - arrive * 0.5f)));
             if (beach && !onBeachLeg) want = MathF.Min(want, MathF.Sqrt(BeachSpeedMps * BeachSpeedMps + 2f * accel * MathF.Max(0f, beachFrom - length - fol.Progress)));
-            if (off > MathF.PI / 3f) want = MathF.Min(want, FullRudderMps * 1.5f);   // far off its course (a turn after backing off): a hard turn is a slow one
+            if (off > MathF.PI / 3f) want = MathF.Min(want, HardTurnSpeedMps);   // far off its course (a turn after backing off): a hard turn is a slow one
             if (berth >= 0)   // ⭐ CE-5087 — braked to the berthing speed by the approach point
                 want = MathF.Min(want, MathF.Sqrt(BerthSpeedMps * BerthSpeedMps + 2f * accel * MathF.Max(0f, path.Stops[berth].S - path.Stops[berth].LegM - fol.Progress)));
             speed = Ease(speed, want, p.AccelMps2, dt);
@@ -695,9 +702,9 @@ namespace Fdp.Toolkit.Motion
             }
             var at = repo.GetComponentRO<SimTransform>(e).Position.AsVector3;
             var frame = new MotionFrame(repo, e, ref repo.GetComponentRW<SimTransform>(e), ref repo.GetComponentRW<SimVelocity>(e));
-            NavalMotionModel.Read(frame, out var p, out _, out _);
+            NavalMotionModel.Read(frame, out var p, out _, out float beam);
             // ⭐ CE-5115 (OS-R4) — sailed as drawn, but never silently aground: said once per order and route version
-            if (NavalRouteCheck.TryFindShallow(world, at, wps, loop, p.DraughtM, out var shallow))
+            if (NavalRouteCheck.TryFindShallow(world, at, wps, loop, p.DraughtM, beam, p.TurnRateDeg, out var shallow))
                 Fdp.Core.Logging.FdpLog<NavalMotionModel>.Warn(FormattableString.Invariant($"[Naval] entity {e.Index}: {NavalRouteCheck.Text(shallow, p.DraughtM)}"));
             float omega = MathF.Max(1f, p.TurnRateDeg) * MathF.PI / 180f;
             float radius = Math.Clamp(1.2f * NavalMotionModel.FullRudderMps / omega, 4f, 40f);

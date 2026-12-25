@@ -220,11 +220,11 @@ graph TD
 
 | judged | not judged |
 |---|---|
-| the straight centre line of each sailed leg, sampled every 10 m, depth < draught + 0.3 m (`NavalClasses.UnderKeelM`) | the hull's beam, the sweep of its turns, a turn after backing out |
+| the straight centre line of each sailed leg, sampled every 10 m, depth < draught + 0.3 m (`NavalClasses.UnderKeelM`) | the beam along a straight leg |
+| ⭐ `CE-5116`: each corner's turn at the hard-turn circle (`NavalMotionModel.HardTurnRadiusM`, shared with the mover), centre line ± half beam: a fillet, or an arc from the corner (a sharp turn, short legs, a hull backed out of a berth; both ways at a right-about) | the turn from the hull's own starting heading onto the first leg |
 | after a Moor, the leg from the APPROACH point | a leg into or out of a `Ground` waypoint (a beaching) |
 
-⚠ **The carrier grounding with a near-shore approach point (17750) is NOT caught:** the straight leg south from there lies in the 16 m dredged approach; what
-grounds is the turn, which leaves the channel.
+⭐ **The carrier grounding with a near-shore approach point (17750) IS caught since `CE-5116`** (the right-about after backing out; rail `CE5116_*`, red-proved). ⛔ SUPERSEDED: "not caught".
 
 ### OS-R8 as built: ships among ships *(`2026-12-25`, CE-5088)*
 

@@ -653,8 +653,8 @@ namespace Fdp.Toolkit.Tests.Motion
             // after a Moor the ship backs to the approach point: the next leg is judged from THERE, not from the berth
             var from = new Vector3(50f, 100f, 2f);
             Route((100f, 100f, RouteWaypointKind.Pass), (390f, 100f, RouteWaypointKind.Moor), (100f, 300f, RouteWaypointKind.Pass));
-            Assert.False(NavalRouteCheck.TryFindShallow(_w.GetSingletonManaged<TerrainWorld>(), from, routes.Points, false, 0.8f, out _));
-            Assert.True(NavalRouteCheck.TryFindShallow(_w.GetSingletonManaged<TerrainWorld>(), from, routes.Points, false, 1.8f, out var leg), "2 m of water, a 1.8 m draught");
+            Assert.False(NavalRouteCheck.TryFindShallow(_w.GetSingletonManaged<TerrainWorld>(), from, routes.Points, false, 0.8f, 0.5f, 90f, out _));
+            Assert.True(NavalRouteCheck.TryFindShallow(_w.GetSingletonManaged<TerrainWorld>(), from, routes.Points, false, 1.8f, 0.5f, 90f, out var leg), "2 m of water, a 1.8 m draught");
             Assert.Equal((0, 2f), (leg.Waypoint, MathF.Round(leg.DepthM)));
 
             // running, the same route is judged from its intent
@@ -662,6 +662,32 @@ namespace Fdp.Toolkit.Tests.Motion
             Route((460f, 100f, RouteWaypointKind.Pass));
             _w.SetComponent(boat, new NavigationIntent { Mode = NavigationMode.FollowRoute, RouteEntityId = 5, IntentId = 9 });
             Assert.Equal(1, Fdp.Toolkit.Scenario.ScenarioProblems.Collect(_w, problems, routes));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-5116</c> — the TURNS are swept too: on <c>sparse-sea-mini</c> a carrier backed out to an approach point near the shore (y 17750) turns right
+        /// about out of the dredged channel ⇒ warned at that turn, though every straight leg is deep; with the approach point at 17400, and on the committed
+        /// docks route, nothing is. 🔴 Red-proof: the turn not swept ⇒ no warning at 17750.
+        /// </summary>
+        [Fact]
+        public void CE5116_TheTurnAfterBackingOutOfABerth_IsSwept()
+        {
+            var folder = System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "sparse-sea-mini");
+            var world = TerrainWorldParser.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(folder, "sparse-sea-mini.world.geojson")), "sparse-sea-mini", TerrainAssets.ForFolder(folder));
+            var from = new Vector3(10000f, 16500f, 0f);
+            NavRouteWaypoint[] Berth(float approach, float? on) => new[]
+            {
+                new NavRouteWaypoint(new Vector3(10000f, approach, 0f), 6f, RouteWaypointKind.Pass, 0f, RouteHold.None, 0f, 0),
+                new NavRouteWaypoint(new Vector3(10000f, 18070f, 0f), 1.5f, RouteWaypointKind.Moor, 0f, RouteHold.Seconds, 60f, 0),
+            }.Concat(on is { } y ? new[] { new NavRouteWaypoint(new Vector3(10000f, y, 0f), 6f, RouteWaypointKind.Pass, 0f, RouteHold.None, 0f, 0) } : Array.Empty<NavRouteWaypoint>()).ToArray();
+            bool Shallow(NavRouteWaypoint[] route, out ShallowLeg leg) => NavalRouteCheck.TryFindShallow(world, from, route, false, 11f, 43.3f, 1.2f, out leg);
+
+            Assert.True(Shallow(Berth(17750f, 16800f), out var found), "the right-about turn from 17750 leaves the channel");
+            Assert.True(found.Turn);
+            Assert.Equal(0, found.Waypoint);
+            Assert.InRange(MathF.Abs(found.At.X - 10000f), 200f, 320f);
+            Assert.False(Shallow(Berth(17400f, 16800f), out var deep), $"{deep}");   // os-carrier-backs-out
+            Assert.False(Shallow(Berth(17750f, null), out var docks), $"{docks}");   // os-carrier-docks
         }
 
         /// <summary>
