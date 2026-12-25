@@ -1112,7 +1112,7 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal(v5.GetDescriptor<HullParamsDto>(), t.GetDescriptor<HullParamsDto>());
             var g = t.GetDescriptor<BodyGeometryDto>()!;
             Assert.Equal((5.73f, 1.50f), (g.Length, g.Width));
-            Assert.Null(t.GetDescriptor<CarrierDefDto>());
+            Assert.Empty(t.GetDescriptor<CarrierDefDto>()?.Seats ?? new());   // no seat; an EMPTY carrier is allowed (CE-19028: its own hatch needs one)
             var hatch = Assert.Single(t.GetDescriptor<VehicleOpeningsDto>()!.Openings);
             Assert.Equal(((byte)1, OpeningKind.Hatch, 3f), (hatch.Id, hatch.Kind, hatch.OpenSeconds));
             Assert.Equal((1.25f, 0f, 0.42f), (hatch.HingeX, hatch.HingeY, hatch.HingeZ));
