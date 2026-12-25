@@ -114,6 +114,9 @@ namespace Hrot.Map.Common
         public const long Mrap_Matv = 154;
         public const long Mrap_Foxhound = 155;
         public const long AirDefence_S400 = 156;
+        /// <summary>⭐ <c>CE-19027</c> (docs/designs/naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md §3) — the MAGURA V5 DRONE CARRIER: the V5's hull with a bay of FPVs under a deck hatch in
+        /// place of the charge. DIS 1.3.260.50.203. ⛔ A permanent wire value (161 measured free on every origin branch, 2026-12-25; 158–160 are the ferries' on `ship`).</summary>
+        public const long Usv_MaguraV5Carrier = 161;
         /// <summary>⭐ <c>CE-13090</c> (docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §14.11 DW-31) — the DRONE LAUNCHER TRUCK: an HMMWV carrying a stock of
         /// autonomous FPVs (<c>Gen.DroneStock</c>), released beside it when it stands. DIS 1.1.225.6.1.18 extra 201. ⛔ A permanent wire value (128 measured free on every
         /// origin branch's TkbEntityTypes.cs, 2026-12-21).</summary>

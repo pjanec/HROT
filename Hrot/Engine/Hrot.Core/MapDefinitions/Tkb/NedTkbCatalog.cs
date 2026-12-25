@@ -3258,8 +3258,8 @@ namespace Hrot.Map.Definitions.Tkb
                 Length = length, Width = beam, Height = top + draft, BodyCentreZ = (top - draft) * 0.5f,
             };
 
-            // ── the STRIKE USVs: the fast RIB's motion; no crew — one cargo station with the explosive charge (the kamikaze robot's, UG-12), driven by radio (UG-4) ──
-            void StrikeUsv(long type, string name, float length, float beam, float draft, float top)
+            // ── the USVs: the fast RIB's motion, no crew, driven by radio (UG-4) ──
+            void Usv(long type, string name, float length, float beam, float draft, float top)
                 => builder.DefineVehicle(type, name)
                     .WithVisual(type, v => { v.SymbolCode = "SFSPCU---------"; v.ColorHex = "#3A3F44"; v.ShowLabel = true; })
                     .WithHull(type, new Fdp.Toolkit.Tkb.Domain.HullParamsDto { MaxSpeedMps = 20f, TurnRateDeg = 35f, AccelMps2 = 3.5f, DraughtM = draft })
@@ -3269,20 +3269,33 @@ namespace Hrot.Map.Definitions.Tkb
                         c.ArmorFront = 1; c.ArmorSide = 1; c.ArmorRear = 1; c.ArmorTop = 0;
                         c.MaxHealth = 200; c.BlastSusceptibility = 1f; c.EyeHeight = top; c.SensorRange = 1500;
                     })
-                    .WithCarrier(type, new CarrierDefDto
-                    {
-                        Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed,
-                        Seats = { new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Cargo, Stowed = true, Concealed = true, Exposed = false,
-                                                StartWith = TkbEntityTypes.WeaponSystem_ExplosiveCharge } },
-                    })
                     .WithSignatures(type, Heard(BoatEngineRange, SoundSourceClass.WheeledEngine))
                     .WithFaction(type, 1)
                     .WithBehavior(type)
                     .WithRemoteLink(type, new Fdp.Toolkit.Tkb.Domain.RemoteLinkDto { RangeM = 3000f, FailsafeSeconds = 5f })
                     .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
+            // a STRIKE USV: one cargo station with the explosive charge (the kamikaze robot's, UG-12)
+            void StrikeUsv(long type, string name, float length, float beam, float draft, float top)
+            {
+                Usv(type, name, length, beam, draft, top);
+                builder.WithCarrier(type, new CarrierDefDto
+                {
+                    Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed,
+                    Seats = { new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Cargo, Stowed = true, Concealed = true, Exposed = false,
+                                            StartWith = TkbEntityTypes.WeaponSystem_ExplosiveCharge } },
+                });
+            }
             StrikeUsv(TkbEntityTypes.Usv_MaguraV5, "Magura V5 USV", 5.73f, 1.50f, 0.28f, 0.71f);   // the note's tops are from the keel: 0.99 / 1.05 / 1.46 less the draught
             StrikeUsv(TkbEntityTypes.Usv_MaguraV3, "Magura V3 USV", 5.51f, 1.52f, 0.26f, 0.79f);
             StrikeUsv(TkbEntityTypes.Usv_SeaBaby, "Sea Baby USV", 6.00f, 2.02f, 0.47f, 0.99f);
+            // ⭐ CE-19027 (NOTE_UnrealIg_To_Backend_Magura_V7_And_Fpv_Bay ①) — the V5 with an FPV bay under the foredeck instead of the charge: no seat of any kind, ONE hatch (the
+            //   renderer turns its two leaves by the one progress), a drone leaves from the hatch's centre straight up. Id 1: 0 stays free for "no release hatch"
+            Usv(TkbEntityTypes.Usv_MaguraV5Carrier, "Magura V5 drone carrier", 5.73f, 1.50f, 0.28f, 0.71f);
+            tkbDb.GetByType(TkbEntityTypes.Usv_MaguraV5Carrier)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
+            {
+                Openings = { new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = 1, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Hatch, OpenSeconds = 3f, HingeX = 1.25f, HingeY = 0f, HingeZ = 0.42f } },
+            });
+            DroneLauncher(tkbDb, TkbEntityTypes.Usv_MaguraV5Carrier, fpvs: 4);
 
             // ── the FRIGATES: the small ship's hull pattern, the published beam, the note's draught and mast top; a bridge crew of two, unarmed ──
             void Frigate(long type, string name, byte faction, float length, float beam, float draft, float top)
