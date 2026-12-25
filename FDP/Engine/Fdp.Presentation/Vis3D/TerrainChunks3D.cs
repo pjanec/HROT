@@ -15,6 +15,13 @@ namespace Fdp.Toolkit.Vis3D
     {
         /// <summary>L-7 — builds running at once.</summary>
         public static int MaxInFlight { get; set; } = Math.Clamp(Environment.ProcessorCount - 1, 2, 6);
+        /// <summary>⭐ <c>CE-5103</c> — builds running at once while a SPARSE terrain's coarse picture is not yet complete: thousands of chunks of a few hundred vertices,
+        /// where a slot of the usual few per frame made the load's "3-D map built" take the frame rate's time, not the CPU's (📐 40 km land: 74 s at 3 slots; the builds
+        /// themselves ~0.6 s).</summary>
+        public const int SparseCoarseInFlight = 64;
+        private readonly int _coarseInFlight;
+        private bool _coarseDone;
+
         /// <summary>L-7 — vertex bytes uploaded per frame (at least one mesh a frame).</summary>
         public const long UploadBytesPerFrame = 24L << 20;
         /// <summary>L-9 — the resident vertex bytes of the FINER levels before the least recently drawn are unloaded.</summary>
@@ -63,8 +70,9 @@ namespace Fdp.Toolkit.Vis3D
         private readonly Vector4[] _planes = new Vector4[6];   // raylib space
         private bool _hasPlanes;
 
-        public TerrainChunks3D(ITerrainChunkedGeometry geometry)
+        public TerrainChunks3D(ITerrainChunkedGeometry geometry, bool sparse = false)
         {
+            _coarseInFlight = sparse ? SparseCoarseInFlight : 0;
             _geometry = geometry;
             _identity = geometry.Identity;
             _layout = geometry.Chunks;
@@ -76,7 +84,7 @@ namespace Fdp.Toolkit.Vis3D
             for (int i = 0; i < _n; i++) _objects[i] = new Slot();
             _canopy = new Slot[_n]; _trees = new Slot[_n];
             for (int i = 0; i < _n; i++) { _canopy[i] = new Slot(); _trees[i] = new Slot { Fine = true }; }
-            _flight = new int[Math.Max(1, MaxInFlight)];
+            _flight = new int[Math.Max(1, Math.Max(MaxInFlight, _coarseInFlight))];
             _drawnLevel = new int[_n];
             Array.Fill(_drawnLevel, -1);
         }
@@ -173,7 +181,7 @@ namespace Fdp.Toolkit.Vis3D
         {
             get
             {
-                if (!_outside.Has && _outside.Build.State != MeshBuildState.Failed) return false;
+                if (!Done(_outside)) return false;   // ⭐ CE-5103 — an empty outside (insets with no outer) is built too
                 int coarse = _levels - 1;
                 for (int k = 0; k < _n; k++)
                 {
@@ -251,7 +259,9 @@ namespace Fdp.Toolkit.Vis3D
         /// <summary>Fills the free build slots: the outside, then every chunk's coarsest ground + objects (nearest first), then the wanted finer levels (nearest first).</summary>
         private void Schedule()
         {
-            while (_inFlight < _flight.Length)
+            if (!_coarseDone && _coarseInFlight > 0) _coarseDone = CoarseBuilt;
+            int limit = _coarseDone || _coarseInFlight == 0 ? Math.Max(1, MaxInFlight) : _coarseInFlight;
+            while (_inFlight < Math.Min(limit, _flight.Length))
             {
                 int pick = int.MinValue;
                 if (Idle(_outside)) pick = -1;

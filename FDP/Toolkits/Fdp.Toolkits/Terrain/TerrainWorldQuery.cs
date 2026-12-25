@@ -283,17 +283,57 @@ namespace Fdp.Toolkit.Terrain
         /// <inheritdoc/>
         public TerrainChunkLayout Chunks => TerrainWorldMesh.ChunkLayout(World);
 
+        private ITerrainChunkedGeometry[]? _sets;
+
+        /// <summary>⭐ CE-5103 — a terrain with insets is drawn as several chunk sets (the outer, then each inset); null for a one-grid terrain (this query is its one set).</summary>
+        public IReadOnlyList<ITerrainChunkedGeometry>? ChunkSets
+        {
+            get
+            {
+                if (_sets != null) return _sets;
+                int n = TerrainWorldMesh.ChunkSetCount(World);
+                if (n < 2) return null;
+                var sets = new ITerrainChunkedGeometry[n];
+                for (int i = 0; i < n; i++) sets[i] = new ChunkSet(this, i);
+                return _sets = sets;
+            }
+        }
+
+        /// <summary>One chunk set of a terrain with insets: the same world, damage and classification; its own chunk grid.</summary>
+        private sealed class ChunkSet : ITerrainChunkedGeometry
+        {
+            private readonly TerrainWorldQuery _q;
+            private readonly int _set;
+            public ChunkSet(TerrainWorldQuery q, int set) { _q = q; _set = set; }
+
+            object ITerrainRenderGeometry.Identity => _q.World;
+            public TerrainChunkLayout Chunks => TerrainWorldMesh.ChunkLayout(_q.World, _set);
+            object? ITerrainChunkedGeometry.Damage => _q.Doors?.Damage;
+            void ITerrainChunkedGeometry.ChunksTouchedBy(object? before, object? after, List<int> into) => _q.TouchedBy(before, after, _set, into);
+            public void Build(out Vector3[] vertices, out int[] indices, out TerrainSurfaceKind[] kinds) => _q.Build(out vertices, out indices, out kinds);
+            public void BuildTagged(out Vector3[] vertices, out int[] indices, out TerrainSurfaceKind[] kinds, out string?[] materials)
+                => _q.BuildTagged(out vertices, out indices, out kinds, out materials);
+            public void BuildChunk(int cx, int cy, int level, TerrainChunkPart part, out Vector3[] vertices, out int[] indices, out TerrainSurfaceKind[] kinds, out string?[] materials)
+                => _q.BuildSetChunk(_set, cx, cy, level, part, null, out vertices, out indices, out kinds, out materials);
+            public void BuildChunk(int cx, int cy, int level, TerrainChunkPart part, object? damage, out Vector3[] vertices, out int[] indices, out TerrainSurfaceKind[] kinds, out string?[] materials)
+                => _q.BuildSetChunk(_set, cx, cy, level, part, damage, out vertices, out indices, out kinds, out materials);
+            public void BuildOutside(out Vector3[] vertices, out int[] indices, out TerrainSurfaceKind[] kinds, out string?[] materials)
+                => _q.BuildSetOutside(_set, out vertices, out indices, out kinds, out materials);
+        }
+
         /// <summary>⭐ CE-4392 — this view's building damage (the table on its doors), opaque to the map.</summary>
         object? ITerrainChunkedGeometry.Damage => Doors?.Damage;
 
         /// <inheritdoc/>
-        void ITerrainChunkedGeometry.ChunksTouchedBy(object? before, object? after, List<int> into)
+        void ITerrainChunkedGeometry.ChunksTouchedBy(object? before, object? after, List<int> into) => TouchedBy(before, after, 0, into);
+
+        private void TouchedBy(object? before, object? after, int set, List<int> into)
         {
             var buildings = new HashSet<int>();
             DamagedBuildings.Touched(World, before as BuildingDamageTable, after as BuildingDamageTable, buildings);
             var seen = new HashSet<int>();
             foreach (int b in buildings)
-                foreach (int k in TerrainWorldMesh.ChunksOfBuilding(World, b))
+                foreach (int k in TerrainWorldMesh.ChunksOfBuilding(World, b, set))
                     if (seen.Add(k)) into.Add(k);
         }
 
@@ -303,13 +343,16 @@ namespace Fdp.Toolkit.Terrain
 
         /// <summary>⭐ CE-4392 — the chunk under <paramref name="damage"/> (a <see cref="BuildingDamageTable"/>, or null): only the objects part differs.</summary>
         public void BuildChunk(int cx, int cy, int level, TerrainChunkPart part, object? damage, out Vector3[] vertices, out int[] indices, out TerrainSurfaceKind[] kinds, out string?[] materials)
+            => BuildSetChunk(0, cx, cy, level, part, damage, out vertices, out indices, out kinds, out materials);
+
+        private void BuildSetChunk(int set, int cx, int cy, int level, TerrainChunkPart part, object? damage, out Vector3[] vertices, out int[] indices, out TerrainSurfaceKind[] kinds, out string?[] materials)
         {
             var v = new List<Vector3>(); var t = new List<int>(); var g = new List<TerrainTriangleTag>();
             int water = 0;
             bool trees = part is TerrainChunkPart.ChunkTrees or TerrainChunkPart.ChunkCanopy;
-            if (part == TerrainChunkPart.ChunkGround) TerrainWorldMesh.BuildChunkGround(World, cx, cy, level, v, t, g);
-            else if (trees) TerrainWorldMesh.BuildChunkTrees(World, cx, cy, part == TerrainChunkPart.ChunkTrees, v, t, g);   // ⭐ CE-4377 §6ai
-            else TerrainWorldMesh.BuildChunkObjects(World, cx, cy, damage as BuildingDamageTable, v, t, g, out water);
+            if (part == TerrainChunkPart.ChunkGround) TerrainWorldMesh.BuildChunkGround(World, cx, cy, level, v, t, g, set);
+            else if (trees) TerrainWorldMesh.BuildChunkTrees(World, cx, cy, part == TerrainChunkPart.ChunkTrees, v, t, g, set);   // ⭐ CE-4377 §6ai
+            else TerrainWorldMesh.BuildChunkObjects(World, cx, cy, damage as BuildingDamageTable, v, t, g, out water, set);
             vertices = v.ToArray(); indices = t.ToArray();
             int n = indices.Length / 3, solid = n - water;
             kinds = new TerrainSurfaceKind[n]; materials = new string?[n];
@@ -326,11 +369,15 @@ namespace Fdp.Toolkit.Terrain
 
         /// <inheritdoc/>
         public void BuildOutside(out Vector3[] vertices, out int[] indices, out TerrainSurfaceKind[] kinds, out string?[] materials)
+            => BuildSetOutside(0, out vertices, out indices, out kinds, out materials);
+
+        /// <summary>⭐ CE-5103 — the apron round the outer (or only) set; an inset set's collar, which is terrain ground (no apron tag).</summary>
+        private void BuildSetOutside(int set, out Vector3[] vertices, out int[] indices, out TerrainSurfaceKind[] kinds, out string?[] materials)
         {
-            TerrainWorldMesh.BuildApron(World, out vertices, out indices);
+            TerrainWorldMesh.BuildSetOutside(World, set, out vertices, out indices);
             kinds = new TerrainSurfaceKind[indices.Length / 3];   // Ground (0)
             materials = new string?[kinds.Length];
-            Array.Fill(materials, TerrainWorldMesh.ApronMaterial);
+            if (set == 0) Array.Fill(materials, TerrainWorldMesh.ApronMaterial);
         }
 
         /// <summary>⭐ CE-1033 S4 — <see cref="Build"/>, with each triangle's material from the mesh's tags (a prism's material,
