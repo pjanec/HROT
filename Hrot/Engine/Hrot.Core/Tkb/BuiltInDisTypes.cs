@@ -78,6 +78,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Usv_MaguraV3] = D(1, 3, CountryTable.Ukraine, 50, 201, 0, 0),   // Magura V3 — HROT surface Unmanned · 201
             [TkbEntityTypes.Usv_SeaBaby] = D(1, 3, CountryTable.Ukraine, 50, 202, 0, 0),    // Sea Baby — HROT surface Unmanned · 202
             [TkbEntityTypes.Usv_MaguraV5Carrier] = D(1, 3, CountryTable.Ukraine, 50, 203, 0, 0),   // Magura V5 drone carrier — HROT surface Unmanned · 203 (CE-19027)
+            [TkbEntityTypes.Usv_MaguraV7] = D(1, 3, CountryTable.Ukraine, 50, 204, 0, 0),   // Magura V7 — HROT surface Unmanned · 204 (CE-19027)
             [TkbEntityTypes.Ship_FrigateFfg7] = D(1, 3, 225, 6, 200, 0, 0),                 // FFG-7 — US Guided Missile Frigate · HROT 200
             [TkbEntityTypes.Ship_FrigateType054A] = D(1, 3, CountryTable.China, 6, 200, 0, 0),   // Type 054A — China Guided Missile Frigate · HROT 200
             [TkbEntityTypes.IFV_Puma] = D(1, 1, 78, 2, 200, 0, 0),                          // SPz Puma — Germany AFV · HROT 200

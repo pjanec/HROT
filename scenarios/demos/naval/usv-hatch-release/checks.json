@@ -2,6 +2,42 @@
  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - CE-19028. Realism rows (R-3130). The work ends at the hand-over: no row judges how the drones fly.",
  "runFor": 60,
  "golden": false,
+ "do": [
+  {
+   "name": "launch west",
+   "at": 2,
+   "order": {
+    "who": "Drone Boat",
+    "kind": "behavior",
+    "behavior": "DroneLaunchSwarm",
+    "params": {
+     "Position": [
+      500,
+      800,
+      0
+     ],
+     "SearchRadius": 50
+    }
+   }
+  },
+  {
+   "name": "launch east",
+   "at": 30,
+   "order": {
+    "who": "Drone Boat",
+    "kind": "behavior",
+    "behavior": "DroneLaunchSwarm",
+    "params": {
+     "Position": [
+      1100,
+      800,
+      0
+     ],
+     "SearchRadius": 50
+    }
+   }
+  }
+ ],
  "later": [
   "Drone Boat strike 1",
   "Drone Boat strike 1 #1",

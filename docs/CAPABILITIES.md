@@ -444,6 +444,8 @@ of it.
   the rail goes into the sea and the boat goes on without him ▶ `gb-man-overboard` ✅ · a duel between two gunboats: they keep moving with the enemy on the beam,
   change course and speed, and turn away when badly hit ▶ `gb-duel` ✅ · the Swift works round to the quarter of an RHIB that cannot fire astern ▶ `gb-duel-vs-rhib` ✅
   ([DESIGN_Fighting_Aboard](designs/naval/DESIGN_Fighting_Aboard.md))
+- ⏳ **Sea drones** *(`2026-12-25`, CE-19027)*: crewless boats, among them a Magura V5 with a bay of four FPVs and a Magura V7 with two missiles, sail where ordered
+  ▶ `usv-boats-sail` ✅ · ⏳ releasing the FPVs, firing and the harbour show are being built ([the demo](designs/naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md))
 
 ## 3. Civilians and crowds
 

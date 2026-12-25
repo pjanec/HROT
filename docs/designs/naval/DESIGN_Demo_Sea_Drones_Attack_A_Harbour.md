@@ -10,6 +10,7 @@ related-designs:
   - DESIGN_Harbour_Raid_And_Ship_Defence.md — OWNS the full raid (net, roles, guard) and ship defence; this is its first, smaller demonstration
   - ../modern-front/DESIGN_Drone_War_Behaviours.md — OWNS launch platforms and the autonomous swarm (DW-25, DW-30, DW-31), reused whole
   - ../vehicle-tactics/DESIGN_Missiles_And_Ammo.md — OWNS the guided round the boat fires
+  - ../../blueprints/batches/NOTE_Acro_To_UnrealIg_Magura_Types.md — the types' numbers and DIS, sent to unreal-ig
   - ../../blueprints/batches/NOTE_UnrealIg_To_Backend_Magura_V7_And_Fpv_Bay.md — OWNS the numbers of both Maguras: hatch, rails, water lines
   - DESIGN_Water_And_Boats.md — OWNS boat motion, the `coast` map with its quay (W1), and flooding (what a hit does to a ship)
   - ../../UX/DESIGN_Mission_Plan_Editor.md — OWNS mission plans, "when another unit's task is finished", "give up after"
@@ -48,7 +49,7 @@ but not trying to do any check if that was successful. It should be left to the 
 | task | lane | item | done when |
 |---|---|---|---|
 | **CE-19026** | **acro** | the merged code compiled; naval, type-catalogue and scenario-loading tests run | green, or each red known from before |
-| **CE-19027** | **acro** | two new types *(numbers from [unreal-ig's note](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Magura_V7_And_Fpv_Bay.md), `2026-12-25`)*: **Magura V5 drone carrier** (the V5's hull, the bay hatch, four FPVs) · **Magura V7** (7.20 × 2.10 m, 3 400 kg, draught 0.48, two missiles on the raised rails). The ram boat is the existing **Magura V5** (144), charge inside | in the picker, and they sail. ⚠ type numbers 161 and 162 (158–160 are the ferries' on `ship`) |
+| **CE-19027** | **acro** | two new types *(numbers from [unreal-ig's note](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Magura_V7_And_Fpv_Bay.md), `2026-12-25`)*: **Magura V5 drone carrier** (the V5's hull, the bay hatch, four FPVs) · **Magura V7** (7.20 × 2.10 m, 3 400 kg, draught 0.48, two missiles on the raised rails). The ram boat is the existing **Magura V5** (144), charge inside | ✅ **built** `2026-12-25`: types **161** and **162**, in the picker; `usv-boats-sail` passes |
 | **CE-19028** | **drone** *(user, `2026-12-25`; [handoff](../../blueprints/batches/HANDOFF_Acro_To_Drone_Hatch_Release.md))* | ⭐ the release, §3a: hatch open, one FPV every 2 s, both clear ⇒ they get their area and fly off, hatch shut; two per launch; the order is "done" only then | `usv-hatch-release` |
 | **CE-19029** | **acro** | orders offered to boats: move, fire at a target, set off the charge (today a MAN's order) | each order is accepted by a boat |
 | **CE-19030** | **acro** | the scene, the three plans of §3b `usv-harbour-attack`; four cameras | `usv-plans-wait`; it plays from Play, in the editor and on a cluster |
@@ -60,7 +61,7 @@ but not trying to do any check if that was successful. It should be left to the 
 
 **Nothing blocks acro now.** ⚠ Two things the note says, kept in sight: no source describes how a real V5 releases drones, the hatch is an invention; and a fired missile stays drawn on its rail, since HROT sends no count of rounds left. ⏸ Nothing is sent to unreal-ig until the user says so.
 
-⚠ **The V7's real missiles are anti-AIRCRAFT ones** (AIM-9 / R-73). HROT's refuse a ship as a target, rightly. ⭐ Lean: in the demo the V7 carries two of the existing surface missiles on the same rails, said openly in the scenario's text. The true V7, shooting at a helicopter, is a scenario of its own later: the same hull with the existing heat-seeking round.
+⚠ **The V7's real missiles are anti-AIRCRAFT ones** (AIM-9 / R-73). HROT's refuse a ship as a target, rightly. ⭐ Lean: in the demo the V7 carries two of the existing surface missiles on the same rails, said openly in the scenario's text. ⭐ As built (CE-19027): the Javelin's round (6014), fire-and-forget, so the boat may turn away at once; range 2 500 m, ±30° off the bow, two and no reload. The true V7, shooting at a helicopter, is a scenario of its own later: the same hull with the existing heat-seeking round.
 
 ### 3a. How the FPVs come out *(🔒 user, `2026-12-25`: hidden inside, a hatch that opens first, "certain that not all at once take off", "created on the fly … similarly to the drone post")*
 
@@ -202,8 +203,8 @@ graph TD
 ```mermaid
 classDiagram
   class Usv_MaguraV5 { <<existing type 144>> charge in the hold }
-  class Usv_MaguraV5_Carrier { <<NEW type 161>> hatch ; stock of four }
-  class Usv_MaguraV7 { <<NEW type 162>> two rounds }
+  class Usv_MaguraV5_Carrier { <<type 161, built>> hatch id 1 ; stock of four ; no seat }
+  class Usv_MaguraV7 { <<type 162, built>> two rounds }
   class DroneHqDto { <<existing, grows>> Release hatch id, how many per launch, pause ; zero = all at once as today }
   class DroneStock { <<existing>> a count, no entities }
   class HatchReleaseState { <<NEW component, unmanaged>> Stage ; Left ; NextAt ; GroupNumber }
