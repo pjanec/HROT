@@ -2595,8 +2595,8 @@ void UHrotDpsWorld::TickCargo(FEnt& E, AActor* A, double Now)
 
 void UHrotDpsWorld::TickDisplaySmoke(double Real)
 {
-	// CE-11136 (DD-048): a world-space trail of puffs from the kit's nozzle (the shot renderer's, as a missile's), one every 3 m of the path, in
-	// the received colour, from 1 m across to ~22 m (HROT's map: 0.5 m to ~11 m half width) over 45 s. A replay seek (a new TimelineEpoch)
+	// CE-11136 (DD-048): a world-space trail of puffs from the kit's nozzle (the shot renderer's, as a missile's), one every 1.5 m of the path (from 3 m across), in
+	// the received colour, to ~22 m (HROT's map: 0.5 m to ~11 m half width) over 45 s. A replay seek (a new TimelineEpoch)
 	// takes the trail away: one sample cannot rebuild the path flown before it (our note's §3; the guide: "start it fresh")
 	UHrotShotRenderer* SR = nullptr;
 	const int64 NowEpoch = TimelineEpochNow();
@@ -2621,12 +2621,12 @@ void UHrotDpsWorld::TickDisplaySmoke(double Real)
 		const uint32 C = E.SmokeRgba;
 		const FLinearColor Col = FLinearColor::FromSRGBColor(FColor(uint8(C >> 24), uint8(C >> 16), uint8(C >> 8)));
 		const float Alpha = (C & 0xFF) ? float(C & 0xFF) / 255.f : 1.f;
-		auto Puff = [&](const FVector& At) { SR->AddPuffTinted(At, 100.f, 2200.f, 45.f, Col, 15.f, 0.85f * Alpha, 0.05f, -1e9f, FVector::ZeroVector, 1.f, 0.f, Tag); };
+		auto Puff = [&](const FVector& At) { SR->AddPuffTinted(At, 300.f, 2200.f, 45.f, Col, 15.f, 0.85f * Alpha, 0.05f, -1e9f, FVector::ZeroVector, 1.f, 0.f, Tag); };
 		if (!E.bSmokeHasLast) { Puff(P); E.SmokeLastU = P; E.bSmokeHasLast = true; continue; }
 		const FVector D = P - E.SmokeLastU;
 		const double Len = D.Size();
 		if (Len > 50000.0) { E.SmokeLastU = P; continue; }   // a jump (a teleport, a respawn): no 500 m streak
-		const double Space = 300.0;
+		const double Space = 150.0;   // live 2026-12-25: 3 m between 1 m puffs drew a string of beads
 		const int32 N = FMath::Min(int32(Len / Space), 64);
 		for (int32 K = 1; K <= N; ++K) Puff(E.SmokeLastU + D * (K * Space / Len));
 		if (N > 0) E.SmokeLastU += D * (N * Space / Len);
