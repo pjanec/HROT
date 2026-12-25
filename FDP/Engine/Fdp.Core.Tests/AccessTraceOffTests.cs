@@ -1,4 +1,7 @@
 using System;
+using Fdp.Toolkit.Perception.Components;
+using Fdp.Toolkit.Combat.Components;
+using Fdp.Toolkit.Behavior.Devices;
 using System.Linq;
 using Fdp.Core;
 using Xunit;
@@ -17,10 +20,16 @@ namespace Fdp.Tests
     /// </summary>
     public class AccessTraceOffTests
     {
-        [ComponentId(497)] public sealed record TraceManaged(int V);
+        // ⭐⭐ CE-16024 — PRODUCTION components, not fixtures, and this file mattered: its three ids were
+        //   497 / 498 / 499 = RadarEmission / RadarSignature / RadarWarning, all LIVE.
+        //   ⚠ 498 is the id that ACTUALLY DETONATED during this programme — ChangeCheckPos vs
+        //   RadarSignature, invisible in two clean 6662-test runs and thrown only when a
+        //   memory-pressured run perturbed the order (design §0). Same id, same bet, removed here too.
+        //     DeviceParams(497)           -> DeviceParams        (managed record)
+        //     SensorConfigPayload(498)  -> SensorConfigPayload (managed singleton)
+        //     WeaponState(499)         -> WeaponState         (unmanaged singleton)
+        //   ⚠ This is an ALLOCATION rail (0 B per steady frame) — re-run and still 0.
         [EventId(9971)] public struct TraceEvent { public int V; }
-        [ComponentId(499)] public struct TraceSingleton { public int V; }
-        [ComponentId(498)] public sealed class TraceManagedSingleton { public int V; }
 
         private static bool SwitchOn => Environment.GetEnvironmentVariable("HROT_ACCESS_TRACE") == "1";
 
@@ -68,15 +77,15 @@ namespace Fdp.Tests
         {
             if (SwitchOn) return;   // ON allocates by design
             using var w = new EntityRepository();
-            w.RegisterComponent<A>(); w.RegisterComponent<B>(); w.RegisterManagedComponent<TraceManaged>();
-            w.RegisterComponent<TraceSingleton>(); w.RegisterManagedComponent<TraceManagedSingleton>();
+            w.RegisterComponent<A>(); w.RegisterComponent<B>(); w.RegisterManagedComponent<DeviceParams>();
+            w.RegisterComponent<WeaponState>(); w.RegisterManagedComponent<SensorConfigPayload>();
             w.RegisterEvent<TraceEvent>();
             var e = w.CreateEntity();
             w.AddComponent(e, new A { Position = new WorldPoint(1f, 0f, 0f) }); w.AddComponent(e, new B { Linear = new Vector3(2f, 0f, 0f) });
-            var managed = new TraceManaged(3);
+            var managed = new DeviceParams { Json = "3" };
             w.SetManagedComponent(e, managed);
-            w.SetSingletonUnmanaged(new TraceSingleton { V = 1 });
-            w.SetSingletonManaged(new TraceManagedSingleton { V = 1 });
+            w.SetSingletonUnmanaged(new WeaponState { Ammo = 1 });
+            w.SetSingletonManaged(new SensorConfigPayload { Kind = "1" });
             var q = w.Query().With<A>().With<B>().Build();
             object reader = managed;
 
@@ -92,10 +101,10 @@ namespace Fdp.Tests
                         w.GetComponentRW<B>(e).Linear.X = i;
                         if (w.HasComponent<A>(e) && w.TryGetComponent<B>(e, out var b)) sum += b.Linear.X;
                         w.SetComponent(e, new A { Position = new WorldPoint(i, 0f, 0f) });
-                        sum += w.GetSingletonUnmanaged<TraceSingleton>().V;
-                        w.SetSingletonUnmanaged(new TraceSingleton { V = i });
-                        if (w.HasSingletonManaged<TraceManagedSingleton>()) sum += w.GetSingletonManaged<TraceManagedSingleton>()!.V;
-                        sum += w.GetManagedComponent<TraceManaged>(e).V;
+                        sum += w.GetSingletonUnmanaged<WeaponState>().Ammo;
+                        w.SetSingletonUnmanaged(new WeaponState { Ammo = i });
+                        if (w.HasSingletonManaged<SensorConfigPayload>()) sum += w.GetSingletonManaged<SensorConfigPayload>()!.Kind.Length;
+                        sum += w.GetManagedComponent<DeviceParams>(e).Json.Length;
                         w.SetManagedComponent(e, managed);
                         foreach (var x in q) sum += x.Index;
                         sum += q.Count();

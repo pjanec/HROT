@@ -104,11 +104,11 @@ and one needing a **collection AND a number** *(`string[] Items` + `int Gold`)*.
 
 | | |
 |---|---|
-| **converted and green** | **125 fixtures**, 47 commits |
+| **converted and green** | **140 fixtures**, 53 commits |
 | **ids returned to production** | **34** — the 32 before, plus `220, 221`. ⛔⛔ **But see the correction below: returning one usually frees NOTHING** |
 | 🔴 **the id space** | **FULL.** Measured `2026-12-24` (multi-declarator-aware scan): **484** production constants, **ONE** free id in `0..511` — `280`, and `CE-16025` has spent it. ⚠ The header's *"~38 free, ~5/week ⇒ ~8 weeks"* is VOID |
 | 🔴 **what a fixture usually is** | **squatting on a LIVE production id** — **188 sites across 135 ids** — dormant only because that assembly never loads the one declaring the production type. 📌 `220`/`221` were `AnimationChannel`/`LookAtChannel`. ⇒ the payoff is **removing a latent collision**, not headroom (design §6a) |
-| **declarations left** | **163** in 75 files |
+| **declarations left** | **148** in 69 files |
 | **projects at ZERO** | `Hrot.SimHost.Tests`, `Hrot.ClusterRunner.Tests`, `Hrot.SimHost.Integration.Tests` *(already — its only grep hit is a COMMENT)*, ⭐ **`Fdp.ModuleHost.Tests`** *(25 fixtures, 270/270)*, ⭐ **`Fdp.Network.Cyclone.Tests`** *(112/112)* |
 | **the rail** | ⭐ `scripts/test-component-ids-check.py` — **red-proved**, ratchets against a per-file baseline; re-baseline after each conversion |
 | **the magic number** | ⭐ gone: `mask.SetBit(297)` → `ComponentTypeRegistry.GetId(typeof(HarnessVelocity))` (R-16000) |
@@ -204,3 +204,33 @@ reasons already measured:
 | ⭐ **the rail travels with you** | `scripts/test-component-ids-check.py` + `docs/blueprints/batches/.test-component-ids-baseline.json`. ⭐ After each conversion: `python3 scripts/test-component-ids-check.py --baseline` and commit the baseline WITH the code |
 | ⚠ **the hourly lane check** | ship runs one (`trig_016czDqP21uS54fEJBYwN1SJ`). ⛔ **R-4292: never delete it.** A new lane makes its own per `PROTOCOL_Autonomous_Lanes.md` §1a |
 | ⭐ **the gates to report** | the touched class · the WHOLE project with reds attributed against the base · `tracker-counts.py --check` · `rulings-check.py` · `test-component-ids-check.py` |
+
+### ⛔ Two more EXCEPTIONS, measured `2026-12-25` — **the POLICY is the subject and production has no match**
+
+| fixture | id | why it cannot convert |
+|---|---|---|
+| `BinaryMergerTests.MergerNodeLocalProbe` | `457` = `TrainingSeats` ⚠ live | ⭐ its own doc: *"a recorded, per-node type that must NEVER merge (`DataPolicy.NodeLocal`) — the rail's own, so the skip is proved on a RECORDED component."* ⛔ **Measured: NO production component carries `[DataPolicy(NodeLocal)]`** ⇒ §4j applies with no escape |
+| `ComponentCloningTests.SimpleCloneableClass` | `174` = `CourseDefinition` ⚠ live | ⭐ `[DataPolicy(SnapshotViaClone)]` is the subject. ⛔ The only production component carrying it is `EditablePolyline` in **`Hrot.Core`**, and `Fdp.Core.Tests` does not reference `Hrot.Core` (measured: 0) ⇒ unreachable from this project |
+
+⚠ **Both still SQUAT on a live id** — they are exceptions to the conversion, not to the risk. ⭐ They are the
+population `CE-16028` ① has to answer for.
+
+### ⛔ Two further EXCEPTIONS, `2026-12-25` — one of them a FAILED conversion, kept as evidence
+
+| fixture | id | why it stays |
+|---|---|---|
+| `MutableClassRecordingTests.CombatHistory` | `173` = `ActiveSensorTracks` ⚠ live | ⭐ **the MUTABILITY is the subject** — the class mutates in place (`RecordDamage` does `TotalDamage += …; Events.Add(…)`), and the suite exists to pin how a mutable managed class records. ⛔ Production managed components are `record`/`init`-only **by standing rule** (CLAUDE.md "NEW COMPONENTS"), so no production component can play this part — and one that could would itself be a defect |
+| `NonFiniteNumbersTests.Sense` | `497` = `RadarEmission` ⚠ live | ⛔ **TRIED TWICE, FAILED TWICE, REVERTED.** ① `SquadMemberSense` — the component this test's own comment names as the real case — is `[DataPolicy(NoScenario)]`, excluded from the scenario file **by design**, so the literals can never appear. ⇒ ⭐ **a substitution must match the POLICY, not just the field types.** ② `PositionGeodetic` + `WeaponState`, both scenario-SAVED: `"-Infinity"` still did not reach the JSON, and **the cause is NOT pinned** (first thing to check: `PositionGeodetic` exposes its doubles as PROPERTIES, not fields) |
+
+⭐⭐⭐ **`497`'s MECHANISM IS NOW PINNED — and it is a PRODUCTION defect, filed as `CE-16029`.** The scenario
+serializer picks components with `GetSaveableMask()` (`!NoScenario`) but EXTRACTS them through
+`FdpAutoSerializer`, whose `_entries` is built by walking `GetSnapshotableTypeIds()`
+(`clone || !NoPreview`). ⇒ a `[DataPolicy(NoPreview)]` component passes the mask, finds no entry, and is
+**SILENTLY skipped** (`ScenarioSerializer.cs:267`, `if (fieldObj == null) continue;`). `PositionGeodetic` is
+exactly that, which is why `"-Infinity"` never reached the JSON.
+⇒ ⭐ **For this fixture the practical consequence is simple: the replacement must be `DataPolicy.Default`
+(or at least snapshotable) AND carry a double.** That component may not exist; `497` stays an exception until
+someone looks.
+⚠⚠ **It does NOT explain §4b** (`ScenarioSaveLoadTests`): `SimTransform` / `SimVelocity` are both
+`DataPolicy.Default`, so they are snapshotable and saveable. ⛔ **§4b remains unpinned — do not let `CE-16029`
+close it.**

@@ -131,6 +131,9 @@ rule has fired (n) · time after / before / between. ⏳ **Not yet** (they read 
 host `Add`s it), *phase has begun* (E11), the generic *[property] [op] [value]* (needs PropertyNames). **Canonical readings** (same DTO, one reading):
 *none of S is not X* ⇒ *all of S are X*; a one-row *None* group ⇒ the row negated; *at least 1* ⇒ *any*. ⚠ The hook has no scope, so a collapsed
 node names a thing by its key or `#id`; the editor's rows (C3) pass the scope and say *Objective: Hold the bridge*.
+⭐ **As built `2026-12-25` (CE-6635, found walking tutorial T21):** a rule has no `EntityInfo.Name` — its name is `common.title` — so until then it was not in the WHO
+picker at all. The editor's scope (`AuthoredRules.ScopeOf`) now passes a host NAME delegate to `LiveRefScope` (beside `kinds`): `EntityKinds.NameOf` names a rule
+by its title, cached per params string. Rail `RuleEditorR5cTests.CE6635_ARule_IsInTheEntityPicker_ByItsTitle`.
 Rails: `ConditionProjectionTests` (5: the round-trip sweep over every fact × WHO × negation, several rows × And / Or / None, Custom byte-for-byte,
 the sentences, the cached summary at 0 B); `StructEditorReadableTests.U7_ACollapsedNodesSummary_…`; the breakpoints' summarizer suite.
 

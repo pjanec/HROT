@@ -166,6 +166,53 @@ public sealed class ActionListContext
     public Func<ActionStep, string?>? InsertNow { get; set; }
     public Action? ClosePreview { get; set; }
     public Func<string?>? InsertNowRefusal { get; set; }
+    /// <summary>⭐ CE-6637 — the macro library's paths, from the host (a field marked <c>[MacroPathPicker]</c> is a pick over them); null ⇒ a text box.</summary>
+    public Func<IReadOnlyList<string>>? MacroPaths { get; set; }
+}
+
+/// <summary>
+/// ⭐ CE-6637 (found walking tutorial T21) — a <c>[MacroPathPicker]</c> text field (<c>InsertMacroParams.Macro</c>) as a combo over the macro library, with a filter;
+/// the paths are read when the combo OPENS (a disk listing — never per frame). ⛔ Was a bare text box: the author had to know <c>forces/red-qrf</c> by heart.
+/// No paths (no host listing) ⇒ the plain text box.
+/// </summary>
+public sealed class MacroPathFieldDrawer : IImGuiFieldDrawer
+{
+    private readonly Func<Func<IReadOnlyList<string>>?> _paths;
+    private IReadOnlyList<string> _list = Array.Empty<string>();
+    private string _filter = string.Empty;
+
+    public MacroPathFieldDrawer(Func<Func<IReadOnlyList<string>>?> paths) { _paths = paths ?? throw new ArgumentNullException(nameof(paths)); }
+
+    public Type TargetType => typeof(string);   // the params form shows a FixedString64 field as its text
+
+    /// <summary>The pick (pure): the value a chosen path writes; null when the path does not fit the field (over 63 characters — the step's own check).</summary>
+    public static object? ValueOf(string path) => path.Length is > 0 and <= 63 ? path : null;
+
+    public bool DrawInput(ref object value, EditNode node)
+    {
+        string current = value?.ToString() ?? "";
+        if (_paths() is not { } source)
+        {
+            string text = current;
+            if (!ImGui.InputText("##macro", ref text, 63)) return false;
+            value = text;
+            return true;
+        }
+        bool changed = false;
+        if (ImGui.BeginCombo("##macro", current.Length > 0 ? current : "(choose a macro)"))
+        {
+            if (ImGui.IsWindowAppearing()) { _list = source(); _filter = string.Empty; }   // read once per opening
+            ImGui.InputTextWithHint("##macrofilter", "filter", ref _filter, 64);
+            for (int i = 0; i < _list.Count; i++)
+            {
+                string p = _list[i];
+                if (_filter.Length > 0 && p.IndexOf(_filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                if (ImGui.Selectable(p, p == current) && ValueOf(p) is { } v) { value = v; changed = true; }
+            }
+            ImGui.EndCombo();
+        }
+        return changed;
+    }
 }
 
 /// <summary>What the step list drew — the rails and the panel snapshot read it.</summary>
@@ -188,6 +235,7 @@ public sealed class ActionListFieldDrawer : IImGuiFieldDrawer, IDisposable
         public IEditSession? Session;
         public string? Committed;               // the session's value as JSON when last opened / committed
         public string? Problem;
+        public string? ArgsProblem;              // ⭐ CE-6638 — the action's own check of the args (what the LOAD would refuse), null = fine
         public string Sentence = "";            // ⭐ CE-4307 (RX5) — the step as words (ActionSentence), built once when the row opens
         public ComponentEditDrawer? Drawer;     // ⭐ CE-3378 (N-1) — the args table's drawer, built once per row session (it was `new ComponentEditDrawer(session, picks, StandardDrawers(session))` EVERY frame)
         public IMapPickContext? DrawerPicks;    // the pick context the drawer was built with (rebuilt when the host's changes)
@@ -233,7 +281,16 @@ public sealed class ActionListFieldDrawer : IImGuiFieldDrawer, IDisposable
     {
         _service = service ?? throw new ArgumentNullException(nameof(service));
         _ctx = context ?? throw new ArgumentNullException(nameof(context));
+        // ⭐ CE-6637 — the step forms' catalogue: the standard one plus the macro-path pick (a field RULE: the attribute, not the type, says what the text means)
+        _types = Fdp.Presentation.Editing.Types.TypeCatalogue.Standard.With();
+        _types.AddRule(typeof(Fdp.Toolkit.Behavior.Attributes.MacroPathPickerAttribute),
+            new Fdp.Presentation.Editing.Types.FieldTypeEditor(typeof(string), null, new MacroPathFieldDrawer(() => _ctx.MacroPaths)));
     }
+
+    private readonly Fdp.Presentation.Editing.Types.TypeCatalogue _types;
+
+    /// <summary>⭐ CE-6637 — for rails: the catalogue the step forms draw with.</summary>
+    internal Fdp.Presentation.Editing.Types.TypeCatalogue Types => _types;
 
     public Type TargetType => typeof(List<ActionStep>);
 
@@ -290,6 +347,7 @@ public sealed class ActionListFieldDrawer : IImGuiFieldDrawer, IDisposable
             string? note = _noteNow[i];   // ⭐ CE-4241
             if (note is { }) { ImGui.PushStyleColor(ImGuiCol.Text, ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]); ImGui.TextWrapped(note); ImGui.PopStyleColor(); if (stale) noted.Add($"{i + 1}. {note}"); }
             if (row.Problem != null) ImGui.TextColored(new Vector4(0.9f, 0.7f, 0.3f, 1f), row.Problem);
+            else if (row.ArgsProblem != null) ImGui.TextColored(new Vector4(0.9f, 0.7f, 0.3f, 1f), row.ArgsProblem);   // ⭐ CE-6638
 
             if (open && row.Problem == null && ActionListEdit.IsOrder(row.Act) && DrawOrderKind(list[i]) is { } kind)   // ⭐ CE-4307 (RX5) — Order by order KIND
             {
@@ -301,7 +359,7 @@ public sealed class ActionListFieldDrawer : IImGuiFieldDrawer, IDisposable
                 if (Fdp.Presentation.Editing.StructTable.Begin("##args"))
                 {
                     if (session.RebuildState == EditRebuildState.RebuildRequired) session.RebuildDocument();
-                    if (row.Drawer == null || !ReferenceEquals(row.DrawerPicks, _ctx.Picks)) { row.Drawer = new ComponentEditDrawer(session, _ctx.Picks, defaults: row.Entry != null ? TypeDefaults.For(row.Entry.ParamsType) : null); row.DrawerPicks = _ctx.Picks; }
+                    if (row.Drawer == null || !ReferenceEquals(row.DrawerPicks, _ctx.Picks)) { row.Drawer = new ComponentEditDrawer(session, _ctx.Picks, types: _types, defaults: row.Entry != null ? TypeDefaults.For(row.Entry.ParamsType) : null); row.DrawerPicks = _ctx.Picks; }
                     row.Drawer.DrawRoot(session.Document.Root);
                     Fdp.Presentation.Editing.StructTable.End();
                 }
@@ -468,6 +526,7 @@ public sealed class ActionListFieldDrawer : IImGuiFieldDrawer, IDisposable
         catch (System.Text.Json.JsonException) { row.Sentence = act; }
         if (row.Entry == null) { row.Problem = $"unknown action '{act}'"; return row; }
         if (row.Entry.Refusal != null) { row.Problem = row.Entry.Refusal; return row; }
+        row.ArgsProblem = ArgsProblemOf(act, argsJson);
         try
         {
             row.Session = BehaviorParamsForm.Open(_service, row.Entry.ParamsType, argsJson);
@@ -489,6 +548,33 @@ public sealed class ActionListFieldDrawer : IImGuiFieldDrawer, IDisposable
     internal string? SentenceOf(int i) => i < _rows.Count ? _rows[i].Sentence : null;
     internal void SyncForTest(List<ActionStep> list) => Sync(list);
 
+    /// <summary>
+    /// ⭐ CE-6638 (found walking tutorial T21) — the action's OWN check of a step's args (<see cref="Fdp.Toolkit.ScenarioRules.Actions.StepRunner.CheckArgs"/>: the one the scenario LOAD runs).
+    /// ⛔ It ran only at load: <i>End the exercise</i> with winner <i>Friendly</i> was applied and saved, then the load refused the whole scenario
+    /// (<i>winner 'Friendly' is not one of Friend, Hostile, Draw</i>). Run on a user edit only, never per frame.
+    /// </summary>
+    internal static string? ArgsProblemOf(string act, string? argsJson)
+    {
+        try { Fdp.Toolkit.ScenarioRules.Actions.ActionCatalogue.RunnerFor(act).CheckArgs(argsJson); return null; }
+        catch (InvalidOperationException) { return null; }   // an unknown act is the row's own Problem
+        catch (Exception ex) when (ex is FormatException or System.Text.Json.JsonException or ArgumentException)
+        {
+            string m = ex.Message;
+            int cut = m.IndexOf("': ", StringComparison.Ordinal);   // "'<fqn>': winner …" ⇒ "winner …" (the row already says which action)
+            return cut > 0 && m.StartsWith('\'') ? m[(cut + 3)..] : m;
+        }
+    }
+
+    /// <summary>⭐ CE-6638 — the first step whose args its action refuses, as "step N: why" (null = every step is fine): the rule cannot be applied while one is.</summary>
+    public string? StepsProblem
+    {
+        get
+        {
+            for (int i = 0; i < _rows.Count; i++) if (_rows[i].ArgsProblem is { } p) return $"step {i + 1}: {p}";
+            return null;
+        }
+    }
+
     /// <summary>⭐ CE-6609 — the line above an order's own settings.</summary>
     internal const string OrderSettingsLabel = "the order's settings";
 
@@ -497,6 +583,7 @@ public sealed class ActionListFieldDrawer : IImGuiFieldDrawer, IDisposable
     private void Resay(Row row, ActionStep step)
     {
         try { row.Sentence = Hrot.UI.Common.Rules.ActionSentence.Of(step, _ctx.Refs); } catch (System.Text.Json.JsonException) { row.Sentence = step.Act; }
+        row.ArgsProblem = row.Entry == null || row.Entry.Refusal != null ? null : ArgsProblemOf(step.Act, step.Args?.ToJsonString());   // ⭐ CE-6638
         _sentencesDirty = true;
     }
 
