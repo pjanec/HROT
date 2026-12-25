@@ -78,16 +78,23 @@ namespace Fdp.Toolkit.Terrain
             _min = lo;
             _nx = Math.Max(1, (int)MathF.Ceiling((hi.X - lo.X) / Bin) + 1);
             _ny = Math.Max(1, (int)MathF.Ceiling((hi.Y - lo.Y) / Bin) + 1);
-            var bins = new List<int>?[_nx * _ny];
+            // ⭐ CE-5119 — no list per bin: a bin holding ONE body shares that body's one array (a sea covers every bin of the map: ~1.5 M lists and arrays on 40 km)
+            _bins = new int[]?[_nx * _ny];
             for (int i = 0; i < _water.Length; i++)
             {
                 int x0 = Col(_water[i].Min.X), x1 = Col(_water[i].Max.X), y0 = Row(_water[i].Min.Y), y1 = Row(_water[i].Max.Y);
+                int[] alone = { i };
                 for (int y = y0; y <= y1; y++)
                     for (int x = x0; x <= x1; x++)
-                        (bins[y * _nx + x] ??= new List<int>()).Add(i);
+                    {
+                        ref var bin = ref _bins[y * _nx + x];
+                        if (bin == null) { bin = alone; continue; }
+                        var more = new int[bin.Length + 1];
+                        bin.CopyTo(more, 0);
+                        more[^1] = i;
+                        bin = more;   // the shared arrays are never written
+                    }
             }
-            _bins = new int[]?[bins.Length];
-            for (int i = 0; i < bins.Length; i++) _bins[i] = bins[i]?.ToArray();
         }
 
         /// <summary>⭐ <c>CE-5100</c> — the highest sea level (the outer sea's, the sea polygons' stored levels); −∞ without a sea, +∞ when a sea polygon stores none

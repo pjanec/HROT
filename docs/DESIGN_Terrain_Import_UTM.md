@@ -2,11 +2,13 @@
 state: LIVE
 build-state: §11 THE IMPORTER BUILT 2026-11-10 (CE-4368, as-built table §11.4) · DESIGN — §9.6 trees APPROVED (R-4190); the source-data answers are in (§5); Q-U8 decided (R-4186: open floors + a stair ramp); §5.4 ② decided (§7, R-4187); §8 destructible buildings APPROVED (R-4188: walls + collapse as a whole-building replacement); §6 re-bases the stages on Terrain World §9
 updated: 2026-11-25 (§8.3b each breach records its CAUSE, the collapse its cause / blast / kg, one outward-normal rule — CE-11054, ui) · 2026-11-25 (§11.5 the generated doors passable — 1.2 m, stairs clear, an importer revision; CE-5056, terrain) · 2026-11-24 (§8.3a the damage records carry WHEN and WHERE FROM — CE-11051, terrain) · 2026-11-10 (§8.2 the destruction build design, S-0 of CE-4391 — B-1…B-11; B-10 supersedes §8.1's NavRebuildRequester / P3-c / P3-d by the P-7a obstacle bake — coordinator) · 2026-11-10 (§11.4 as built — CE-4368) · 2026-11-09 (§8.1 L-8: the breach at runtime — sequence, modules, the P3 additions; READY-TO-BUILD — backend) · 2026-11-09 (§9 trees: questions — coordinator) · 2026-11-09 (§5 answers from the source-data session; §1 corrected — a height grid EXISTS; §2 / §3 revised — coordinator) · 2026-11-09 (first version — coordinator)
-current-answer: ⭐ §13 IMPORT ON FIRST USE (CE-11037, R-11017, BUILT — as built §13.1, ui) · ⭐ §12 the importer's navmesh (CE-4393) and UtmTransform (CE-4394) — BUILT, as built §12.3 (backend) · ⭐ §11 THE IMPORTER (design for the build, CE-4368, coordinator) · ⭐ §10 the import input set (§10.2 answers Q-X1…Q-X6 · §10.3 the real 5.5 km bounds · ⭐ §10.6 UNIQUE buildings, exact floors (R-4191; supersedes §10.4/§10.5's templates)) · §9.6 trees APPROVED (R-4190: woods polygons + 25 m density grid, lone trunks in the index, wheeled forbidden in woods, tracked slow, only lone trees destructible, no bush cover yet) · §9.5 the source-data answers · ⭐ §8.2 destructible buildings — THE BUILD DESIGN (CE-4391, READY-TO-BUILD; §8 decisions R-4188, §8.1 runtime with B-10's supersession) · §7 paths and units (DECIDED R-4187) · §7a the performance take · ⭐ §6 the prior designs this builds on (sweep 2026-11-09) · ⭐ §5 ANSWERS (source-data session) · §5.4 the two questions left · §2 the idea (UML, revised) · §3 the stages (revised) · §1 measured · §4 the questions as asked
+current-answer: ⭐ §14 A STAMPED NAVMESH LOAD (CE-5120, DESIGN, not built) · §13 IMPORT ON FIRST USE (CE-11037, R-11017, BUILT — as built §13.1, ui) · ⭐ §12 the importer's navmesh (CE-4393) and UtmTransform (CE-4394) — BUILT, as built §12.3 (backend) · ⭐ §11 THE IMPORTER (design for the build, CE-4368, coordinator) · ⭐ §10 the import input set (§10.2 answers Q-X1…Q-X6 · §10.3 the real 5.5 km bounds · ⭐ §10.6 UNIQUE buildings, exact floors (R-4191; supersedes §10.4/§10.5's templates)) · §9.6 trees APPROVED (R-4190: woods polygons + 25 m density grid, lone trunks in the index, wheeled forbidden in woods, tracked slow, only lone trees destructible, no bush cover yet) · §9.5 the source-data answers · ⭐ §8.2 destructible buildings — THE BUILD DESIGN (CE-4391, READY-TO-BUILD; §8 decisions R-4188, §8.1 runtime with B-10's supersession) · §7 paths and units (DECIDED R-4187) · §7a the performance take · ⭐ §6 the prior designs this builds on (sweep 2026-11-09) · ⭐ §5 ANSWERS (source-data session) · §5.4 the two questions left · §2 the idea (UML, revised) · §3 the stages (revised) · §1 measured · §4 the questions as asked
 stale-below: nothing
 known-rot: §8.1's NavRebuildRequester and P3-c / P3-d are superseded by §8.2 B-10 (the existing P-7a obstacle bake does both); §1's grid row said the grids were FIXED at 1.5 km — they already fit the terrain (Terrain World §4.4), corrected; the first version missed DESIGN_Terrain_World §9 (sparse terrain), the World Query Seam and the built NavTileCache — §6 corrects §2 / §3; §1's first-version row "⛔ no heightmap" was WRONG (corrected by §5.3) — a single-grid ESRI ASCII height grid exists (CE-1034)
 known-conflict: none
 related-designs:
+  - designs/terrain/DESIGN_Sparse_Terrain_Build.md — OWNS sparse terrain (insets, outer ground) and the measured 40 km load that §14 here answers (CE-5120)
+  - DESIGN_Cluster_Load_Phase.md — §12 OWNS the load's progress / heartbeat rule that §14.1's silent step breaks
   - designs/air-attack/DESIGN_Airfields_And_Runways.md — runways as terrain features; a later OSM `aeroway=runway` import
   - designs/naval/DESIGN_Water_And_Boats.md — the imported OSM water polygons and coastline become water bodies with a bed and a sea level (NV-6, NV-7)
   - designs/structure-damage/DESIGN_Solid_Building_Collapse.md — OWNS collapsing SOLID buildings (garages, sheds: R-4193's solid prisms) by an HE burst or a heavy vehicle's ram, into the house's rubble mound, recorded in its own per-cell `SolidDamage` (a `CellRecordSystem` sibling of `TreeDamage`, CE-11116)
@@ -1467,3 +1469,115 @@ through the hook (a rail per host kind on the constructed catalog). **Scenario:*
 **Measured (`2026-11-23`, 4-core VM shared with a profiling editor, Debug):** a verify child run from a checkout whose `assets/terrain` lacked Stechovice imported it ONCE into that checkout's `assets/terrain` (373.7 s, prefill included); the next run logged no `[TerrainImport]` and loaded. ⚠ **Open:** the first-use import runs on the frame thread and reports nothing, so a director/verify load that triggers it fails "no progress for 30 s" (25 polls) although the import then completes — import progress / off-frame import is NOT built (filed in the report).
 
 ⚠ **Found `2026-11-25` (terrain, CE-5060) — a STALE import defeats "once per machine":** the machine root's Stechovice predated `importerRevision` (⇒ 1 ≠ 4), the staging's mirrored copy was found first, and a stale HIT re-imports into the root it was FOUND in (`ResolveDefinition` → `TryImport(…, foundRoot, …)`), i.e. the run's private staging ⇒ every regression run imported again (207 s) and, with no step text reaching the director, failed its 30 s stall check. ✅ **Built `2026-11-26`** — the stale-hit row above (CE-11061). ⏳ The progress half stays open in CE-5060 — 📐 **measured `2026-11-26`: the import runs in the MASTER**, `ClusterMaster.NoteLoadGeoReference` (`ClusterMaster.GeoReference.cs:50`) resolving the terrain for its origin on the frame thread before any load step (no `LoadProgress.Current`, the gate not yet loading); the node's own resolves (`TerrainLoadStep.BeforePrepare` / `PrepareAsync`) carry the progress. Lean: the master reads the origin without importing, at round success.
+
+---
+
+## 14. ⭐ A STAMPED navmesh load — CE-5120 *(zones, `2026-12-25`; build-state: DESIGN — not approved, not built)*
+
+**Goal (R-5079):** the LOAD of an imported terrain is what is limited. **Acceptance on the 40 km sparse set: ≤ 4 GB peak per node, ≤ 30 s** (design values), and the preview starts.
+
+**No navmesh streaming:** the finished navmesh is 19.8 MB on disk. The cost of a "prefilled" load is the work AROUND reading it.
+
+### 14.1 What a prefilled load still does *(measured on the 40 km set, DESIGN_Sparse_Terrain_Build §20; no new run)*
+
+| stage | where | cost |
+|---|---|---|
+| parse, index | `TerrainResidency.Prepare` | 0.4 s |
+| **bake inputs** (doorways, links, band and vehicle water sources AND their volumes, woods, craters, ditches, mines, fine areas), serial | `RecastNavmeshFactory.InfantryInputsFor` (`:229-292`) | part of the ~262 s below; a stack at ~110 s into the load was in `VehicleWater.Volumes` |
+| file the volumes by tile; the boats' layers; the outer (53 ms) | `RecastNavmeshBaker.Bake`, `BakeOuter` | part of the ~262 s |
+| **per tile: gather the triangles, hash them, read the cached tile** | `RecastNavmeshBaker.BakeOneTile` | **163 s wall** (gather 633 thread-s, hash 11, read 2); 43 936 tiles, 0 baked |
+| assemble the meshes | `Assemble` | 0.23 s |
+| the whole `Build` | log: `Navmesh … baked in 424795 ms` | **425 s** ⇒ ~262 s outside the tile loop, ⚠ its split is NOT measured |
+| **open-water grid** | `TerrainWaterGrid.Of` → `WaterGrid.Build`: 800 × 800 cells × up to 36 samples, ⛔ no `LoadProgress` report | the node is **ejected 4.97 s after the navmesh line** (heartbeat 5 s); its own log line never appears |
+| cover points; commit (publish, `DoorStates.Of`) | `TerrainResidency` | not reached |
+
+⛔ **CORRECTED:** "the load's cost is re-gathering to hash-check the tiles" holds for 163 s of 425 s only. The larger part is preparing inputs that a load whose tiles all
+hit never bakes with.
+
+### 14.2 Claim table
+
+| claim | code | design |
+|---|---|---|
+| a load with every tile cached still gathers and hashes each one | ✅ `BakeOneTile`: `TileTriangles` → `HashTile` → `Cache.TryGet` | ✅ §12.1: the key is content, "a stale one is simply a miss" |
+| the provider needs tiles, doorways and (outer) crossings only | ✅ `BuildWithKeys` | ✅ §8.2 |
+| the full inputs are needed AGAIN at runtime: hull carve, obstacle rebake | ✅ `Carve` uses `_lastInputs`, else `InfantryInputsFor` on the step it must land in; a rebake builds them off-thread | ✅ Swimmers R5 · §8.5 |
+| the silent step is the water grid | ✅ no `Report` in `WaterGrid.Build`; `ClusterConfiguration.cs:22` = 5 s; the missing log line | ✅ DESIGN_Cluster_Load_Phase §12: a loader must report |
+| half of the stamp exists | ✅ `NavTilePack`'s index lists (layer, x, z, hash); `TerrainContentHash.OfTerrain` hashes every terrain file but `navtiles/`, cached in `terrain.hash`; `TileKeys` is in memory only | ✅ §12.4, Terrain Authoring §18a |
+| no stamp exists | ✅ `search_graph` + grep `BakeStamp\|NavStamp\|TileIndex`: none (coverage not checkable from the CLI) | ✅ searched `docs/`: none found |
+| recipes outside the terrain folder shape the geometry | ✅ `TerrainAssets.RecipesSibling` | ✅ Building Interiors |
+| a deterministic build keeps the assembly ids stable across machines | ⛔ **assumed** — check before relying on it | — |
+| the proven solution | engines load baked navmesh tiles as they are, guarded by a build version; no re-voxelising at load | ⇒ **adopt, with today's path as the fallback** |
+
+### 14.3 The design
+
+```mermaid
+classDiagram
+  class NavBakeStamp { <<NEW>> Key · Of(terrain hash, overlay, recipes, settings, layers, BakeFormat, code ids) }
+  class NavBakeInputs { <<NEW, saved form of InfantryInputs>> doorways · volumes · links · fine areas · outer crossings · shore band bits · water grid }
+  class NavTilePack { <<existing>> index: layer, x, z, hash · NEW the empty keys }
+  class RecastNavmeshFactory { <<existing>> BuildWithKeys · Carve · LoadStamped NEW }
+  class RecastNavmeshBaker { <<existing>> Previous keys · TryReuse · Assemble }
+  class TerrainContentHash { <<existing>> OfTerrain }
+  class NavmeshPrefill { <<existing>> writes navtiles }
+  class TerrainResidency { <<existing>> Prepare }
+  NavmeshPrefill --> RecastNavmeshFactory
+  RecastNavmeshFactory ..> NavBakeStamp
+  RecastNavmeshFactory ..> NavBakeInputs
+  NavBakeStamp ..> TerrainContentHash
+  RecastNavmeshFactory --> RecastNavmeshBaker
+  RecastNavmeshBaker ..> NavTilePack
+  TerrainResidency --> RecastNavmeshFactory
+```
+*What it adds: one key and one file of products beside the packs that exist. Tile keys, packs and the reuse path are the ones the dirty rebake already uses.*
+
+```mermaid
+sequenceDiagram
+  participant R as TerrainResidency.Prepare
+  participant F as RecastNavmeshFactory
+  participant N as navtiles (packs, stamp, inputs)
+  participant B as baker
+  R->>F: Build(world)
+  F->>F: stamp key of this world and this build
+  F->>N: read stamp
+  alt key equal
+    F->>N: pack indexes give the previous keys and tile ids
+    F->>N: read the tiles (parallel, reporting)
+    F->>N: read the inputs
+    F->>B: Assemble
+  else differs or absent
+    F->>B: today's path (inputs, gather, hash, content cache)
+    F->>N: save stamp and inputs into this machine's cache
+  end
+```
+*What it shows: the fallback is today's code unchanged, and it heals itself (the next load is stamped).*
+
+```mermaid
+graph TD
+  IMP[Importer: NavmeshPrefill, once] --> FAC[RecastNavmeshFactory]
+  FAC --> NT[(navtiles: packs + NEW stamp + NEW inputs)]
+  LOAD[TerrainResidency.Prepare, off-thread, per node with navigation] --> FAC
+  OB[obstacle bake, off-thread] -->|dirty tiles, previous keys from the load| FAC
+  HC[HullCarveSystem, BeforeSync, lands by the next step] -->|inputs from the load| FAC
+  WG[TerrainWaterGrid - today silent] -.->|NEW reports, or comes from the inputs| LOAD
+```
+*What it shows: both runtime users of the inputs get them from the load, so no stamped load turns into a stall at the first carve or crater.*
+
+| ⭐ rule | |
+|---|---|
+| **the key** | `TerrainContentHash.OfTerrain` · the overlay's hash and the variant's absent features · the recipe folder's hash · `NavmeshBakeSettings.Encode()` (fine and outer) · layers, tile size, draughts, the band / vehicle-water / link switches · `BakeFormat` · the module version ids of the two assemblies that make geometry. ⛔ No hand-kept "input revision": it rots |
+| **a hit** | the previous-keys map and `TileKeys` are filled from the index exactly as a bake fills them ⇒ the first obstacle bake and carve behave as today |
+| **empty layers** | the index must also hold the `EmptyLayerHash` keys, or the first dirty bake re-gathers every clean empty tile |
+| **overlay** | v1: an overlay makes the key differ ⇒ today's path, then stamped in the machine cache |
+| **never silently** | the load logs `stamped` or why not |
+
+### 14.4 Build order and checks
+
+| step | what | done when |
+|---|---|---|
+| L1 | `WaterGrid.Build` reports per row (and runs its rows in parallel) | the 40 km load is not ejected there |
+| L2 | time each input stage in the load's log line | the ~262 s is split; a stage that is cheap stays computed, not saved |
+| L3 | stamp + index keys + the fallback | tiles read without a gather; **rail: a stamped load and a gathered load give equal tile keys and byte-equal tiles**; a changed world file, setting or recipe ⇒ fallback |
+| L4 | the saved inputs (and, if L2 says so, the shore band and water grid) | rail: a carve and a dirty rebake after a stamped load equal those after a gathered one |
+| L5 | measure | 40 km: ≤ 30 s, ≤ 4 GB, preview starts |
+
+⚠ The 30 s is a lean, not a measurement: it assumes the inputs, shore band (11 s) and water grid are all saved or cheap.

@@ -170,7 +170,11 @@ island off it. The input set at 20 m cells: 16 MB, written in under a second.
 | the navmesh, by area (extrapolated, not run) | 9 066 tiles, 37 s | ⛔ ~400 × the area ⇒ ~3.6 M tiles, hours of bake — the boats' layers bake ALL water (`RecastNavmeshFactory.cs:228`) |
 | the spatial grids (read, not run) | 5 m cells | collider 300 × 300 fitted to 40.5 km ⇒ ~135 m cells; perception 200 × 200 ⇒ ~200 m cells (`SpatialGridFit`) |
 
-⇒ ⭐ **Today one world CANNOT hold this.** Three things scale with the WHOLE map, not with what is on it: the 1 m height posts, the navmesh tiles and the dense spatial
+**Re-measured `2026-12-25` on the sparse importer** (`--preset opensea --sparse`, DESIGN_Sparse_Terrain_Build §20): it IMPORTS (764 s, peak 6 GB, 19.8 MB navmesh; 813 MB
+without the navmesh) and does NOT load (the editor's load stall). The 1 m height posts are gone; what still scales with the whole map is the shore band's 4 m field
+(CE-5118) and the held navmesh tiles (CE-5119). ⭐ CE-5118 fixed `2026-12-25`: the band is tiled; import 466 s, peak 3.7 GB; the load now passes that stage and fails later (heartbeat).
+
+⇒ ⭐ *(`2026-12-23`)* **Today one world CANNOT hold this.** Three things scale with the WHOLE map, not with what is on it: the 1 m height posts, the navmesh tiles and the dense spatial
 grids. ⭐ None of them is needed over open sea: the sea needs only coarse depths (the deep-water grid, OS-R2) and the sparse bodies on it.
 
 ⇒ the large-sea design (next) needs, each measured on this terrain: ① **heights at two resolutions** — fine posts over a LAND DETAIL AREA (the coast + the shore band),
@@ -216,11 +220,11 @@ graph TD
 
 | judged | not judged |
 |---|---|
-| the straight centre line of each sailed leg, sampled every 10 m, depth < draught + 0.3 m (`NavalClasses.UnderKeelM`) | the hull's beam, the sweep of its turns, a turn after backing out |
+| the straight centre line of each sailed leg, sampled every 10 m, depth < draught + 0.3 m (`NavalClasses.UnderKeelM`) | the beam along a straight leg |
+| ⭐ `CE-5116`: each corner's turn at the hard-turn circle (`NavalMotionModel.HardTurnRadiusM`, shared with the mover), centre line ± half beam: a fillet, or an arc from the corner (a sharp turn, short legs, a hull backed out of a berth; both ways at a right-about) | the turn from the hull's own starting heading onto the first leg |
 | after a Moor, the leg from the APPROACH point | a leg into or out of a `Ground` waypoint (a beaching) |
 
-⚠ **The carrier grounding with a near-shore approach point (17750) is NOT caught:** the straight leg south from there lies in the 16 m dredged approach; what
-grounds is the turn, which leaves the channel.
+⭐ **The carrier grounding with a near-shore approach point (17750) IS caught since `CE-5116`** (the right-about after backing out; rail `CE5116_*`, red-proved). ⛔ SUPERSEDED: "not caught".
 
 ### OS-R8 as built: ships among ships *(`2026-12-25`, CE-5088)*
 

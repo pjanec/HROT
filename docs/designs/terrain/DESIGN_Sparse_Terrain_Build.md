@@ -10,6 +10,7 @@ related-designs:
   - ../naval/DESIGN_Swimmers_On_The_Navmesh.md — backend's: the shore band, OpenWaterSteer, VesselBoxes, MaySwim; its S-5 open-sea legs ask B1's water route
   - ../../DESIGN_Terrain_Import_UTM.md — the per-tile fine bake (CE-4366) an inset relies on
   - ../../DESIGN_Terrain_Zones_And_Assets.md — §11 fidelity zones (R-4042): an inset = full detail, outside = coarse (R-5074 Z-D2)
+  - ../../DESIGN_Terrain_Import_UTM.md §14 — OWNS the stamped navmesh LOAD design (CE-5120) for the 40 km load measured in §20 here
   - ../../DESIGN_Cluster_Load_Phase.md — §4.1a load only where read: the water grid and the outer navmesh build where the navmesh is built
 -->
 # Sparse terrain — the BUILD design: one world, high-resolution insets, a coarse outer ground
@@ -254,7 +255,7 @@ and the outer bake are built only where the navmesh is built (§4.1a of the load
 | **`sparse-land-mini`** | 8 × 8 km outer (20 m): hills, a 30° ridge with ONE pass, a river with ONE road bridge and ONE ford (0.6 m), a woods band; inset `village` 1 × 1 km (1 m) east of the ridge; inset `farm` 0.5 × 0.5 km ACROSS the river (⛔ SUPERSEDED `--part farm`: one set with a layout, §20 B4 ①) · ⭐ pass 4: a 12 m cliff (y −3500), a 16 m narrow pass with a road (y 2600), an outer hamlet of 10 houses, 8 village houses + one straddling the village's west edge (`Buildings()`); every part writes the river · measured: the farm part imports in **8.8 s, 259 MB, 882 navmesh tiles**, its 3 river reaches read (6 bed posts carved — the generator already sets the bed) | inset part: imports in **8.6 s, 411 MB peak**, 3 528 navmesh tiles · ⭐ the whole 8 km through TODAY's importer (1 m posts over the bounds): **480 s, 4.0 GB peak, 223 112 navmesh tiles, 329 MB written** — the baseline sparse terrain must beat · ⭐ **the same import WITHOUT the navmesh: 8.6 s, 2.5 GB** ⇒ ⭐⭐ **98 % of today's cost is the dense FINE BAKE over the whole bounds, not the 1 m posts** — B3's tile-list bake is the item that pays, B4's coarse posts the one that bounds memory · the bridge: the synth's road network now writes `bridge=yes` + `layer=1` on the crossing edge (`RoadEdge.Bridge`, `SumoWriter`, rail `Plain_BridgeSegment_CarriesTheBridgeParams`) ⇒ the importer decks it (1 bridge, 1 pier) |
 | **`sparse-sea-mini`** | 20 × 20 km sea (50 m), a 3 km coast with a 65 m BLUFF at (1200, 8150) (sentry B, `sp-hull-down`); inset `harbour` 1.5 × 1 km (1 m: basin 15 m, quay, beach); an island and a 3 m shoal on the line from the south | ⭐ ONE set with a layout, committed (`assets/terrain-input/sparse-sea-mini/`, 8.8 MB; ⛔ `--part` and `insets.json` are gone) |
 | **`sparse-sea-tiny`** | 4 × 4 km, ONE authored sea polygon, a coast at the north, an island (r 250 m) + a 3 m shoal on the line from the south (`SparseSeaTinySynth`) | generated, 16 MB (2 m posts); for B1 before B2–B4 exist |
-| `opensea` (CE-5090) | 40 km — the SCALE re-check after B4 | out of memory today |
+| `opensea` (CE-5090) | 40 km — the SCALE re-check after B4; `--preset opensea --sparse`: 20 m outer, three 2 × 2 km insets at 1 m (generated, 71 MB, not committed) | ⚠ measured `2026-12-25` (§20): imports, peak 6 GB; does not load |
 
 ⭐ Roads need SUMO's `netconvert`: `scripts/install-sumo.sh` (installed on this VM `2026-12-24`); a bridge reaches the importer as a road edge flagged `bridge` in the net.
 
@@ -1277,3 +1278,97 @@ one sea over the whole map less the coast, the island and shoal inside it (CE-51
 ---
 
 **B9's cost on non-sparse terrains, measured `2026-12-25`** (stepped headless editor, one thread, B9 off vs on at the same head, 2 runs each): `city-battle` (1.1 M sight traces, mostly short) — no difference; `gb-duel` on `coast` — `terrain.SegmentBlocked` 14 → 96 µs, the sight test 0.5 → 2.7 ms, because every chord under the HILLS' height stepped the sea polygon (286 vertices) every 25 m. Fixed: the sea is stepped only when a chord dips below the highest sea level, the plane only when it can leave the traced ground ⇒ 14.3 µs, 0.48 ms (within noise of B9 off). One trace, B9 off → on: flat 1 / 5 / 20 km 0.8 → 1.9, 2.5 → 6.9, 9 → 24 µs; outer sea 0.9 → 2.9, 1.6 → 10, 4.3 → 36 µs.
+
+---
+
+## The memory limits, SPLIT *(user, `2026-12-25`, R-5079)*
+
+> 🔒 User, verbatim: *"import memory limit is not much of an issue; one time import cost (memory, time) is fine. the load is what matters (import on load falls into the import category limits) Target machines are 32GB or more. So for sure we need to split the limit."*
+
+| limit | applies to | value |
+|---|---|---|
+| **import** | every import, an import on first use included | not gated: one-time memory and time are accepted |
+| **load** | a node's load of an imported terrain | ⏳ lean, not yet approved: ≤ about 4 GB per node, ≤ about 30 s for the 40 km set (32 GB machines, several nodes on one) |
+
+⛔ SUPERSEDED: §17 B4's "imports under 2 GB peak" and "a synthetic 40 km sparse set under 2 GB" were a designer's target, not a ruling. The load limit replaces them (CE-5120).
+
+## B4's §17 gate measured: importer peak memory *(`2026-12-25`, CE-5095, zones; 4 cores, 15 GB)*
+
+Peak = maximum resident set of the importer process, a full import from the input set (`hrot-terrain-import`, navmesh prefill on).
+
+| set | peak | wall | navmesh | gate (< 2 GB) |
+|---|---|---|---|---|
+| `sparse-land-mini` (8 km, 2 insets) | 441 MB | 13 s | 11.6 s, 5 036 tiles | ✅ |
+| `sparse-sea-mini` (20 km sea, 1 inset) | 1 422 MB | 32 s | 30.5 s, 5 548 tiles | ✅ |
+| `opensea --sparse` (40 km, 3 insets) | 🔴 **5 800–6 000 MB** (three runs) | 764–793 s | 757–786 s, 43 936 tiles, 19.8 MB | ❌ |
+| the same, `--no-navmesh` | 813 MB | 7 s | — | every ground stage is within the gate |
+
+**Where `opensea`'s time and memory go** (`dotnet-stack`, `dotnet-gcdump`, RSS sampled every 30 s):
+
+```mermaid
+graph TD
+  G["ground stages: 7 s, 813 MB"] --> SB["ShoreBand (serial, ~510 s): a 4 m distance field over the WHOLE map, 10 000 × 10 000 cells:<br/>800 MB double[] while built, 400 MB float[] kept; a polygon test per cell"]
+  SB --> BK["tile bake (parallel, ~250 s): RSS 2.5 → 6 GB; every layer's tiles held until the provider is assembled"]
+```
+*Caption: the importer's own stages are not the problem; the two large costs are inside the navmesh prefill, which the same code pays at load.*
+
+- ⚠ **The "every tile held" reading is NOT what the heap shows** (`2026-12-25`, the mid-bake dump: 853 MB, capped at 10 M objects): baked tiles are ~10 MB (23 120 `DtMeshData`); the bulk is 117 484 `Int32[]` of ~6.8 KB (804 MB), 2.37 M `List<Vector3>` (~130 MB with arrays) and 1.57 M `List<int>` (50 MB) — the INPUT side. Their owner is not found yet (CE-5119).
+- With a 1.9 GB GC hard limit the bake dies with `OutOfMemoryException` at 51 %: the live data is over the gate, so no GC setting passes it.
+- ⚠ `ShoreBand` is `FDP/…/Terrain/WaterCells.cs` (backend's water code), not the importer's ⇒ not fixed here (CE-5118). The bake's held tiles are CE-5119.
+- 🔴 **The editor does not load it:** headless, the load is aborted after 30 s without progress at `Terrain: navmesh inputs 1/11` (peak 1.3 GB at the abort). The importer's stack at that stage is `ShoreBand` (inference for the load).
+- ⛔ SUPERSEDED (tracker): "`SparseSeaMiniSynth` still writes the old two-part set" — it writes the layout set since `bc6fda83` (§20 above). Regenerated `2026-12-25`: identical to the committed input; a re-import gives byte-identical stores, net, roads and world file. The seven sea scenarios pass (7/7).
+
+### CE-5118 as built: the shore band is tiled *(`2026-12-25`, zones; cross-lane, backend's water code)*
+
+```mermaid
+graph TD
+  S[each 256 m tile of the water box + 300 m] -->|no water on its cell centres| A[all in: no storage]
+  S -->|centres wholly inside one water polygon| W[no land: not tested cell by cell]
+  S -->|else: mixed| M[each 4 m cell tested: its land cells]
+  A --> N{land within 2 tiles?}
+  W --> N
+  M --> N
+  N -->|no| O[all out: no storage]
+  N -->|yes| T[exact distance transform over the 5 x 5 tile window: one bit per cell]
+```
+*Caption: every reader asks only "within 300 m of a shore", so nothing farther is ever computed or kept.*
+
+| measured, 4 cores | before | after |
+|---|---|---|
+| band build, `opensea --sparse` (40 km) | ~510 s; 800 MB while built, 400 MB kept | 11 s; 1.6 MB allocated, 0.3 MB kept |
+| import, `opensea --sparse` | 764–793 s, peak 6 GB | 466 s, peak 3 703 MB, output byte-identical |
+| import, `sparse-sea-mini` | 32 s, peak 1 422 MB | 23 s, peak 560 MB, output byte-identical |
+| editor load, `opensea --sparse` | aborted as stalled at `navmesh inputs 1/11` | 🔴 past it: the terrain loads in ~6 min (peak 3.95 GB), then the node is ejected on a heartbeat timeout and the preview does not start |
+
+Rail `NavalLayerTests.CE5118_TheTiledBand_IsTheDenseBand_CellForCell`: the old dense transform kept in the test as the oracle, every cell of the field, on an islet sea
+and the committed terrains with water (red-proved: the apron one tile short).
+
+### CE-5119: what the bake's heap held, and the fix *(`2026-12-25`, zones; `dotnet-dump`, `gcroot`)*
+
+⛔ SUPERSEDED: "the prefill holds every baked tile" (above). The live arrays were rooted at
+`RecastNavmeshBaker` → `TerrainTileTriangles` → `TerrainWorld` → `RegionIndex` → **`GroundBins`** → `List<int>[]`: the water triangles of a sea were filed in EVERY 32 m
+bin of the map (1.57 M lists a world, four worlds); `TerrainWater`'s own bins had the same shape.
+
+| fix | |
+|---|---|
+| `GroundBins`: a bin's water-triangle list is made on its FIRST ask (only a clipped cell asks) | same lists, same order ⇒ same soup |
+| `TerrainWater`: a bin holding one body shares that body's one array | no list or array per bin |
+
+| `opensea --sparse`, 4 cores, 15 GB | before CE-5118 | after CE-5118 | after CE-5119 |
+|---|---|---|---|
+| import wall | 764–793 s | 466 s | 369 s |
+| import peak RSS | 6 GB | 3.7 GB | 4.3 GB (GC headroom; the runs vary) |
+| live heap mid-bake | — | 700 MB | 306 MB |
+| the same under `DOTNET_GCHeapHardLimit` 1.9 GB | OOM at 51 % | — | completes, peak 1 995 MB, 521 s |
+| editor load peak | — | 3.95 GB | 2.8 GB (still fails, CE-5120) |
+
+- The navmesh output is byte-identical on `opensea --sparse` and `sparse-sea-mini`.
+- ⚠ **§17's "< 2 GB" is met only when the GC is told to keep the heap under it.** Without a limit the process takes what the machine offers (garbage from the tile
+  bakes). Not set in the importer: a hard limit turns a bigger input into an out-of-memory failure — a user decision.
+
+### CE-5120: why the 40 km set does not load *(`2026-12-25`, zones; read from the logs, no new run)*
+
+425 s in the navmesh build (163 s gathering and hashing already-cached tiles, ~262 s preparing inputs), then the open-water grid runs without reporting progress and the
+node is ejected after 5 s. ⛔ No navmesh streaming is needed (19.8 MB). The design is **DESIGN_Terrain_Import_UTM §14** (stamped load + saved inputs); the load limit
+is R-5079 (imports not gated; ⛔ no GC hard limit). ⛔ SUPERSEDED above: "§17's < 2 GB is met only when the GC is told …" no longer gates anything.
+
