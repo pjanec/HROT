@@ -78,6 +78,20 @@ namespace Fdp.Toolkit.Navigation.Systems
         private readonly RoutePlanner _planner = new();
         [Fdp.Core.WorldDerived("scratch reused per request")]
         private readonly List<Vector3> _roundedPoints = new();      // ⭐ CE-3029 — CornerRounding's output, reused per request
+        private readonly List<Vector3> _deckPoints = new();         // ⭐ CE-3879 — DeckApproach's output, reused per request
+        private readonly List<byte> _deckTraversals = new();
+        private readonly List<DeckApproach.Ramp> _deckRamps = new();
+        private Fdp.Toolkit.Terrain.TerrainWorld? _deckRampsOf;     // the world _deckRamps was read from (an immutable world: re-read only when it is replaced)
+        /// <summary>⭐ CE-3879 — the straight run before a deck's near ramp is the hull's turn radius plus this (m).</summary>
+        private const float DeckApproachSlackM = 2f;
+        /// <summary>⭐ CE-3879 — an approach point counts as drivable when it projects onto the vehicle's mesh within this (m).</summary>
+        private const float DeckApproachOpenM = 1f;
+
+        private List<DeckApproach.Ramp> DeckRampsOf(Fdp.Toolkit.Terrain.TerrainWorld terrain)
+        {
+            if (!ReferenceEquals(terrain, _deckRampsOf)) { DeckApproach.Of(terrain, _deckRamps); _deckRampsOf = terrain; }
+            return _deckRamps;
+        }
         [Fdp.Core.WorldDerived("scratch reused per request")]
         private readonly List<byte> _roundedTraversals = new();
 
@@ -320,6 +334,18 @@ namespace Fdp.Toolkit.Navigation.Systems
 
             IReadOnlyList<Vector3> points = _planner.Points;
             byte[]? traversals = _planner.TraversalsOrNull();
+            // ⭐⭐ CE-3879 (fixes CE-4697; DESIGN_Bridge_Laying §12f row 13) — a vehicle's path over a laid / placed span runs along the deck's axis, with a
+            //   straight approach before its near ramp, so the hull is in line before it climbs (the corner rounding below rounds into that approach)
+            if (req.TurnRadius > 0f && _terrain != null && _terrain.HasObstacleDecks && DeckRampsOf(_terrain) is { Count: > 0 } ramps)
+            {
+                uint openMask = query.LayerMask & ~NavLayerSelection.WaterModifier;
+                if (DeckApproach.Apply(points, traversals, ramps, req.TurnRadius + DeckApproachSlackM,
+                        _navmesh == null ? null : p => _navmesh.ProjectNear(p, DeckApproachOpenM, out _, openMask), _deckPoints, _deckTraversals) > 0)
+                {
+                    points = _deckPoints;
+                    traversals = traversals != null ? _deckTraversals.ToArray() : null;
+                }
+            }
             // ⭐⭐ CE-3029 / R-3006 (§5.2b) — a vehicle's corners are rounded for its turn radius, here at the one choke point every
             //   ground path passes (NOT inside RoutePlanner: the danger solve plans on it too, §5.2a D7).
             // ⭐ CE-3867 — but never a shallow forder's path through water (band 1, ≤ 0.3 m): his corridor there is about a cell wide, and the arc takes him out of it
