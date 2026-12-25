@@ -24,6 +24,8 @@ namespace Fdp.Toolkit.Motion
         public Fdp.Toolkit.Terrain.TerrainWorld? Water;
         public Fdp.Toolkit.Terrain.SeaState Sea;
         public double Time;
+        /// <summary>⭐ <c>CE-5088</c> — this tick's vessel boxes (the one open-water detour's table); null ⇒ none. Set by <c>NavalMotionSystem</c>.</summary>
+        public Fdp.Toolkit.Navigation.VesselBoxes? Vessels;
 
         /// <summary>The ground height under (x, y).</summary>
         public readonly float Ground(float x, float y) => Terrain?.GroundHeightAt(x, y) ?? 0f;
@@ -49,6 +51,7 @@ namespace Fdp.Toolkit.Motion
             Water = null;
             Sea = default;
             Time = 0d;
+            Vessels = null;
         }
     }
 

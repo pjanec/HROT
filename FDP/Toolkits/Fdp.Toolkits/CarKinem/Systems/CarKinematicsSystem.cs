@@ -1249,16 +1249,6 @@ namespace CarKinem.Systems
         /// <summary>⭐ CE-3870 — the room an amphibian keeps off a hull, and how far out it sets a corner for its turn (m).</summary>
         private const float AmphibianPadM = 1.5f, AmphibianTurnOutM = 2f;
 
-        /// <summary>⭐ CE-3866 — the detour's side kept by the mover's own motion: already turned off its line, it stays on that side (no state of its own — the velocity is it).</summary>
-        private static Fdp.Toolkit.Navigation.OpenWaterDetour SideOfMotion(Vector2 line, Vector2 was)
-        {
-            float cross = line.X * was.Y - line.Y * was.X;
-            return new Fdp.Toolkit.Navigation.OpenWaterDetour
-            {
-                Side = was.LengthSquared() > 0.01f && MathF.Abs(cross) > 0.1f * line.Length() * was.Length() ? (sbyte)(cross > 0f ? 1 : -1) : (sbyte)0,
-            };
-        }
-
         /// <summary>⭐ CE-3866 (§8.2 ⑪) — open water for a swimmer: under a water body (his depth does not matter — he wades the shallows).</summary>
         private readonly struct SwimWater : Fdp.Toolkit.Navigation.IOpenWater
         {
@@ -1688,7 +1678,7 @@ namespace CarKinem.Systems
                     var mover = new Fdp.Toolkit.Navigation.Mover { Position = here, Speed = Fdp.Toolkit.Terrain.Swim.SpeedMps, HalfLength = SwimmerHalfM, HalfWidth = SwimmerHalfM,
                                                                     Pad = SwimmerPadM, Self = entity,
                                                                     Goal = new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y), HasGoal = true };
-                    var detour = SideOfMotion(ahead2 - here, new Vector2(vel.Linear.X, vel.Linear.Y));
+                    var detour = Fdp.Toolkit.Navigation.OpenWaterDetour.SideOfMotion(ahead2 - here, new Vector2(vel.Linear.X, vel.Linear.Y));
                     var at = Fdp.Toolkit.Navigation.OpenWaterSteer.Heading(in mover, ahead2, Vessels, ref detour, new SwimWater(_water));
                     if (detour.Active && (at - here).LengthSquared() > 1e-4f)
                     {
@@ -1706,7 +1696,8 @@ namespace CarKinem.Systems
             //   the bed as any hull. Continuous by construction: at the float depth the water line less the float depth IS the bed. Its plan is the vehicle layer's (band 7), never NavalMotionModel.
             else if (!person && _water is { Any: true } floatWater && !inVolume && floatWater.Contains(pos2D) && _terrainWorld != null
                      && Fdp.Toolkit.Motion.Locomotions.Of(repo, entity) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.Amphibious
-                     && AfloatZ(repo, entity, in hull, pos2D, fwd2D, out float afloatZ, out float waterSpeed))
+                     && AfloatZ(repo, entity, in hull, pos2D, fwd2D, out float afloatZ, out float waterSpeed)
+                     && z < afloatZ)   // ⭐ CE-3874 — only where what is under it lies BELOW the float position: on a craft's deck or ramp it drives the deck, never drops to the water line
             {
                 var here = new Vector2(tf.Position.X, tf.Position.Y);
                 var step = pos2D - here;
@@ -1723,7 +1714,7 @@ namespace CarKinem.Systems
                     var mover = new Fdp.Toolkit.Navigation.Mover { Position = here, Speed = waterSpeed, HalfLength = 0.5f * hull.Length, HalfWidth = 0.5f * hull.Width,
                                                                     Pad = AmphibianPadM, TurnRadius = AmphibianTurnOutM, Self = entity,
                                                                     Goal = new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y), HasGoal = true };
-                    var detour = SideOfMotion(ahead3 - here, new Vector2(vel.Linear.X, vel.Linear.Y));
+                    var detour = Fdp.Toolkit.Navigation.OpenWaterDetour.SideOfMotion(ahead3 - here, new Vector2(vel.Linear.X, vel.Linear.Y));
                     var head = Fdp.Toolkit.Navigation.OpenWaterSteer.Heading(in mover, ahead3, Vessels, ref detour, new SwimWater(_water));
                     if (detour.Active && (head - here).LengthSquared() > 1e-4f)
                     {
@@ -1920,7 +1911,8 @@ namespace CarKinem.Systems
                     hereFwd = FacingOf(tf.Rotation);
                     bool sized = HullClearance.HasBody(in hull);   // ⭐ CE-1958 — an animal by its body too (HasHull leaves it out: no backing)
                     wall = HullClearance.StepBarrier(_terrain, here, hereFwd, tf.Position.Z, pos2D, fwd2D, z,
-                                                     sized ? hull.Length : 0f, sized ? hull.Width : 0f, out barrier);
+                                                     sized ? hull.Length : 0f, sized ? hull.Width : 0f, out barrier,
+                                                     sized && _water is { Any: true } && Fdp.Toolkit.Motion.Locomotions.Of(repo, entity) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.Amphibious ? _water : null);
                 }
                 // ⭐ CE-4623 AB-6 — a JUMPER (a horse; a temperament that Jumps) clears a LOW FREE wall / fence (≤ JumpLinks.MaxHeightM) where it stands: not held, no break,
                 //   no speed lost (the arc is the presentation's). Any other animal, a building's wall and a taller one hold as before. Not in a replay (as the breach).

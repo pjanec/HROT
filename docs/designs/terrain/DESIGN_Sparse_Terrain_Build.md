@@ -989,8 +989,13 @@ graph TD
 - **A road on the outer (§15):** `Corridors.Apply` runs on the outer `PostGrid` first (the same rule, at the coarse cell); the inset ⊕ ring posts are then taken
   from the fine grids. ⚠ Its profile reads the NEAREST outer post, so on a coarse grid it is the outer source smoothed along the road — with a box-meaned source a
   narrow cut is already averaged away, and this does not bring it back.
-- ⏳ **Open:** B4 ⑤ (the
-  `steepest` byte) and ⑦ (the coastal sea polygon); `WetThreshold`'s 20-post interior is a count, so a narrow river on the outer takes the median rule.
+- ⛔ SUPERSEDED as open items: B4 ⑤ (the `steepest` byte) is built (below); B4 ⑦ (the coastal sea polygon) needs no building, see the end of this section.
+- ⭐ **B4 ⑦, measured `2026-12-25` (zones): there is no "mask but no polygon" sea to fill.** The importer writes `hrot.outer.seaLevel` ONLY from the set's `sea`
+  water polygons (`TerrainImporter.Ground.cs:205-207`), and writes those polygons whole (§12) — so every imported sea has its drawn body; an OSM coast is assembled
+  into a polygon before it (`CE13092`). 📐 `sparse-sea-mini`, outside its inset, mask-only vs polygon-only answers on a 50 m grid (159 184 points): 30 and 41
+  differ, none farther than 50 m from the coast. ⚠ What is still possible: an AUTHOR's sea polygon smaller than the low ground connected to the edge — that
+  part is sea to the readers and is not drawn. No shipped terrain has it.
+- ⏳ **Still open:** `WetThreshold`'s 20-post interior is a count, so a narrow river on the outer takes the median rule.
 - ⚠ Each inset's corridors read heights clamped at its ring edge; the outer 30 m of a ring can differ from a dense import.
 
 Rails: `SparseTerrainFixtureTests` (land-mini imports, its river bridge a deck with the net's lanes on it; the village store equals a dense import of the village,
