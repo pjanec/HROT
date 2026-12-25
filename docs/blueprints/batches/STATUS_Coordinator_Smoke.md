@@ -32,6 +32,8 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `23:35` — the session ran out of disk/memory/time; STOPPED. v0: 4/76 run (2 PASS, `ac-gcas-inverted` FAIL 1/2, 2 killed). Hourly wake-up DISABLED. `scripts/smoke-run.sh` + `docs/smoke.json` committed; resume from [RESUME_Coordinator_Smoke_Suite.md](../RESUME_Coordinator_Smoke_Suite.md).
+
 - `23:28` — ⚠ the container is reclaimed whenever the session goes idle (each wake finds `up 0 min`), so a DETACHED run dies at turn end. Now run as a harness-TRACKED background task (≤ 2 h), re-armed at each wake-up: `$SP/smoke-run.sh` with run_in_background. `af-takeoff` killed mid-run (258 s, no result) — re-runs.
 
 - `23:12` — the container restarted twice (16:09, 23:11); v0 had 3 canaries done. The run is now resumable (above) and re-launched.
