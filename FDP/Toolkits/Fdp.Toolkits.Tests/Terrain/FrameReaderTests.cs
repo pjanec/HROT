@@ -756,6 +756,50 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3874</c> (📄 docs/designs/naval/DESIGN_Vehicles_In_Water.md A-4) — AN AMPHIBIAN DRIVES OFF A RAMP INTO THE SEA: in the landing craft's well with the bow ramp down
+        /// over 5 m of water, an AAV7 drives out, over the lip, and floats at −1.1. 🔴 Red-proofs: the hull's barrier trace diving from the lip to the bed ⇒ it stops at
+        /// the bow; the afloat rule overriding the deck ⇒ it drops to −1.1 inside the well.
+        /// </summary>
+        [Fact]
+        public void CE3874_AnAmphibian_DrivesOffTheLoweredRamp_IntoTheSea()
+        {
+            var (repo, _, _) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Open, 0, groundZ: -5f, sea: true);
+            using var _r = repo;
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleState>();
+            repo.RegisterComponent<global::CarKinem.Core.NavState>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+            repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<global::CarKinem.Spatial.SpatialGridData>();
+            repo.RegisterComponent<Aboard>();
+            repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+            var aav = repo.CreateEntity();
+            var hull = global::CarKinem.Core.VehiclePresets.GetPreset(global::CarKinem.Core.VehicleClass.Truck); hull.Length = 7.9f; hull.Width = 3.27f;
+            repo.AddComponent(aav, new global::CarKinem.Core.VehicleState());
+            repo.AddComponent(aav, new SimTransform { Position = new Vector3(1f, 0f, 0.3f), Rotation = Quaternion.Identity });
+            repo.SetAuthority<SimTransform>(aav, true);
+            repo.AddComponent(aav, new SimVelocity());
+            repo.AddComponent(aav, hull);
+            repo.AddComponent(aav, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Amphibious, FordingDepthM = 1.1f, WaterSpeedMps = 3.6f, Tracks = 1 });
+            repo.AddComponent(aav, new global::CarKinem.Core.NavState { Mode = global::CarKinem.Core.KinematicsMode.Direct, FinalDestination = new Vector3(60f, 0f, 0f), TargetSpeed = 4f, ArrivalRadius = 2f });
+            using var pool = new global::CarKinem.Trajectory.TrajectoryPoolManager();
+            var spatial = new global::CarKinem.Systems.SpatialHashSystem();
+            var kin = new global::CarKinem.Systems.CarKinematicsSystem(pool);
+            const float dt = 1f / 60f;
+            float wellDrop = 0f;
+            for (int i = 0; i < 60 * 30; i++)
+            {
+                repo.Tick(); spatial.Execute(repo, dt); kin.Execute(repo, dt);
+                var p = repo.GetComponent<SimTransform>(aav).Position;
+                if (p.X < 7f) wellDrop = MathF.Min(wellDrop, p.Z);
+            }
+            var end = repo.GetComponent<SimTransform>(aav).Position;
+            Assert.True(wellDrop > -0.1f, $"it dropped inside the well (z {wellDrop:0.00})");
+            Assert.True(end.X > 20f, $"it never left the craft: at ({end.X:0.0}, {end.Y:0.0}, {end.Z:0.00})");
+            Assert.InRange(end.Z, -1.2f, -1.0f);
+        }
+
+        /// <summary>
         /// ⭐ C2 ③ — a vehicle's hull finds a frame's deck (a truck on a ferry): the hull surface over the deck is the deck, 6 m up; under the deck,
         /// at the ground, it is the ground (the deck is far above its step). 🔴 Red-proof: the frames skipped for a hull (<c>hull</c> ⇒ no frames) ⇒ red.
         /// </summary>

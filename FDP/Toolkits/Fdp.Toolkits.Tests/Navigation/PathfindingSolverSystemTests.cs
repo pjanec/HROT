@@ -848,6 +848,36 @@ namespace Fdp.Toolkit.Navigation.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3874</c> (A-4) — AN AMPHIBIAN ON A CRAFT'S DECK AT SEA IS PLANNED OFF IT BY THE BOW: in the landing craft's well 700 m out, its route runs straight out past the bow
+        /// (frame x ≈ 12.5), over the open water and ashore. 🔴 Red-proof: the deck exit dropped ⇒ unreachable.
+        /// </summary>
+        [Fact]
+        public void CE3874_AnAmphibianOnADeckAtSea_LeavesByTheBow()
+        {
+            var (terrain, nav) = OpenSeaShore(beach: true);
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            _world.SetSingletonManaged(terrain);
+            _world.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
+            _world.RegisterComponent<SimTransform>();
+            _world.RegisterComponent<Fdp.Toolkit.Terrain.DoorState>();
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>();
+            var craft = _world.CreateEntity();
+            _world.AddComponent(craft, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("lcm-well") });
+            _world.AddComponent(craft, new SimTransform { Position = new Vector3(800f, 50f, 0f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI) });   // bow west, to the shore
+            var pool = new TrajectoryPoolManager();
+            var solver = new PathfindingSolverSystem(default, pool, nav);
+            var req = new PathfindingRequestEvent { RequestId = (95L << 32) | 1, Start = new Vector3(799f, 50f, 0.27f), End = new Vector3(40f, 50f, 1f),
+                                                    NavLayerMask = (int)((uint)NavLayerMask.Vehicle | NavLayerSelection.BandBits(WaterCrossing.Floats)) };
+            _world.Bus.Publish(req);
+            var r = RunSolverPipeline(solver, req.RequestId);
+            Assert.True(r.IsReachable, "off the deck and ashore");
+            Assert.True(pool.TryGetTrajectory(r.RouteHandle, out var t));
+            Assert.InRange(t.Waypoints[1].Position.X, 780f, 789f);   // out past the bow, on the water
+            Assert.InRange(t.Waypoints[1].Position.Y, 49.5f, 50.5f);
+            pool.Dispose();
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3812</c> (§9d) — A MOVE WHOLLY ABOARD STAYS ABOARD: a man standing in the landing craft's well over the sea, against its gunwale (off the eroded deck
         /// mesh), moved 0.75 m in the well is planned ON THE FRAME — never a world path through the bank into the sea (📌 nv-board-from-deep-water: a man walked off
         /// 60 s after boarding). Both ways (from and to the gunwale). A goal past the open bow is still not the frame's. 🔴 Red-proof: the floor rule dropped ⇒ a
