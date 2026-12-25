@@ -448,6 +448,76 @@ namespace Fdp.Toolkit.Terrain.Tests
             return (repo, t, DoorStates.Of(repo, t));
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-5112</c> — Cinderella's lowered STERN RAMP is a way in and out on foot: a man on a quay 2 m over the water (where her lip rests) walks up it onto the garage
+        /// floor (z 2.13), and a man in the garage walks down it onto the quay. Numbers as the catalog's (`NedTkbCatalog`, type 159). 🔴 Red-proof: the ramp's
+        /// <c>FacingDegrees</c> left 0 ⇒ no slope astern (the stern is open in the template, so he passes, but never on the ramp).
+        /// </summary>
+        [Theory]
+        [InlineData(-108f, -80f)]   // in: from the quay to the garage
+        [InlineData(-80f, -112f)]   // out: from the garage to the quay
+        public void CE5112_AManWalksThroughCinderellasSternRamp(float fromX, float toX)
+        {
+            var t = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-500,-500,500,500],\"groundZ\":1.97},\"features\":[]}", "c5112", Assets());
+            using var repo = World(t, false, Vector3.Zero, Quaternion.Identity);
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.VehicleOpenings>();
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var ferry = new Fdp.Interfaces.TkbTemplate("Cinderella", 159) { DisType = new Fdp.Core.DISEntityType { Kind = 1, Domain = 3, Category = 80 } };
+            ferry.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto { Openings = new List<Fdp.Toolkit.Tkb.Domain.OpeningDto> {
+                new() { Id = 0, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp, Roles = new() { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger }, OpenSeconds = 20f,
+                        HingeX = -90.70f, HingeZ = 2.13f, LengthM = 9.12f, WidthM = 19.3f, DownDegrees = 91f, FacingDegrees = 180f } } });
+            ferry.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto
+            {
+                ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.GroundCentre, Length = 191f, Width = 29f, Height = 51.4f, BodyCentreZ = (44.8f - 6.6f) * 0.5f,
+            });
+            db.Register(ferry);
+            repo.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var craft = repo.CreateEntity();
+            repo.AddComponent(craft, new FramedBuilding { Template = new FixedString32("cinderella-garage") });
+            repo.AddComponent(craft, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            repo.AddComponent(craft, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)159 });
+            var o = new Fdp.Toolkit.Behavior.Components.VehicleOpenings { Count = 1 };
+            o.Slots[0] = new Fdp.Toolkit.Behavior.Components.OpeningSlot { State = Fdp.Toolkit.Behavior.Components.OpeningState.Open };
+            repo.AddComponent(craft, o);
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            repo.AddComponent(craft, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 5112 });
+            repo.RegisterComponent<global::CarKinem.Core.VehicleState>();
+            repo.RegisterComponent<global::CarKinem.Core.NavState>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+            repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<global::CarKinem.Spatial.SpatialGridData>();
+            repo.RegisterComponent<Aboard>();
+            repo.SetSingletonUnmanaged(new GlobalTime { TotalTime = 30.0, DeltaTime = 1f / 60f, TimeScale = 1f });
+            DoorStates.Of(repo, t);
+            bool inside = fromX > -90f;
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new global::CarKinem.Core.VehicleState());
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(fromX, 2f, inside ? 2.13f : 1.97f), Rotation = inside ? Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI) : Quaternion.Identity });
+            repo.SetAuthority<SimTransform>(man, true);
+            repo.AddComponent(man, new SimVelocity());
+            repo.AddComponent(man, global::CarKinem.Core.VehiclePresets.GetPreset(global::CarKinem.Core.VehicleClass.Pedestrian));
+            repo.AddComponent(man, new global::CarKinem.Core.NavState { Mode = global::CarKinem.Core.KinematicsMode.Direct, FinalDestination = new Vector3(toX, 2f, inside ? 1.97f : 2.13f), TargetSpeed = 1.5f, ArrivalRadius = 1f });
+            using var pool = new global::CarKinem.Trajectory.TrajectoryPoolManager();
+            var spatial = new global::CarKinem.Systems.SpatialHashSystem();
+            var kin = new global::CarKinem.Systems.CarKinematicsSystem(pool);
+            const float dt = 1f / 60f;
+            bool onRamp = false;
+            for (int i = 0; i < 60 * 30; i++)
+            {
+                repo.Tick();
+                spatial.Execute(repo, dt); kin.Execute(repo, dt);
+                var p = repo.GetComponent<SimTransform>(man).Position;
+                if (p.X < -92f && p.X > -98f && p.Z > 1.98f && p.Z < 2.12f) onRamp = true;   // on its slope, between the quay (1.97) and the sill (2.13)
+            }
+            var end = repo.GetComponent<SimTransform>(man).Position;
+            string at = System.FormattableString.Invariant($"ends ({end.X:F2}, {end.Y:F2}, {end.Z:F2}), aboard {repo.HasComponent<Aboard>(man)}");
+            Assert.True(MathF.Abs(end.X - toX) < 2f, "he did not get there: " + at);
+            Assert.True(onRamp, "he never stood on the ramp: " + at);
+            if (!inside) Assert.True(repo.HasComponent<Aboard>(man) && MathF.Abs(end.Z - 2.13f) < 0.05f, "he is not on the garage floor: " + at);
+            else Assert.False(repo.HasComponent<Aboard>(man), "he is still aboard: " + at);
+        }
+
         /// <summary>⭐⭐ <c>CE-13162</c> — an aircraft with a LAYOUT does not fly into its own walls, however long the step (0.25 s at 67 m/s = 17 m, longer than its hold). 🔴 Red-proof: the crash rule not asking as itself ⇒ the C-130 is destroyed (measured: a cluster's first step, `ab-c130-static-line`).</summary>
         [Theory, InlineData(1f / 60f), InlineData(0.25f)]
         public void CE13162_AnAircraftDoesNotCrashIntoItsOwnHold(float dt)
@@ -1060,6 +1130,10 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(3, lct.Panels.Count);
             Assert.All(lct.Panels, p => Assert.True(p.Merged));
             Assert.Contains(lct.Walkables, w => w.Kind == "slab" && w.Vertices.All(v => MathF.Abs(v.Z - 0.85f) < 0.01f));   // the car deck
+            var garage = Assert.Single(FrameLayouts.RecordsOf(Assets(), "cinderella-garage"));   // ⭐ CE-5112 — two sides and the bulkhead, the stern open
+            Assert.Equal(3, garage.Panels.Count);
+            Assert.All(garage.Panels, p => Assert.True(p.Merged));
+            Assert.Contains(garage.Walkables, w => w.Kind == "slab" && w.Vertices.All(v => MathF.Abs(v.Z - 2.13f) < 0.01f));
             Assert.Same(FrameLayouts.RecordsOf(Assets(), "c130-hold"), FrameLayouts.RecordsOf(Assets(), "c130-hold"));
         }
 
