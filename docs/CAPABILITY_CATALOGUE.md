@@ -68,11 +68,11 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | perception | `SIGHT-CONCEALMENT` | Line of sight and concealment | 8 | 6 |
 | perception | `WEATHER-NIGHT-THERMAL` | Night, weather and thermal sight | 6 | 6 |
 | rules-objectives | `OBJECTIVES-TRIGGERS` | Scenario objectives, triggers and match rules | 4 | 2 |
-| terrain-change | ⚠ `BRIDGING` | Military bridging | 12 | 5 |
+| terrain-change | ⚠ `BRIDGING` | Military bridging | 13 | 5 |
 | terrain-change | `DESTRUCTIBLE-BUILDINGS` | Destroying buildings and walls | 8 | 8 |
 | terrain-change | `GROUND-CHANGE` | Breaching, cutting and shaping the ground | 9 | 8 |
 | terrain-change | `MINEFIELDS` | Minefields and mine clearing | 12 | 8 |
-| terrain-change | ⚠ `TERRAIN-SCALE` | Large and sparse terrains | 8 | 3 |
+| terrain-change | `TERRAIN-SCALE` | Large and sparse terrains | 10 | 5 |
 | training | `DRONE-COURSE` | Drone operator training course | 8 | 7 |
 | training | `EPISODES-EVALUATION` | Per-trainee course attempts and verdicts | 9 | 9 |
 | training | `FIRE-CONTROL-COURSE` | Vehicle fire-control course | 7 | 7 |
@@ -81,14 +81,14 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | training | `STATION-UI-DEBRIEF` | Trainee station screens and debrief | 5 | 5 |
 | training | `TRAINEE-CHECK-IN` | A trainee checks in at a station | 12 | 11 |
 | training | `TRAINING-PLANS` | Training plans, progression and navigation exercises | 7 | 6 |
-| vehicles-riding | `BOAT-BOARDING` | Boarding, leaving and landing from boats | 10 | 6 |
+| vehicles-riding | `BOAT-BOARDING` | Boarding, leaving and landing from boats | 11 | 7 |
 | vehicles-riding | `CONVOYS-TRAFFIC` | Convoys and road traffic | 8 | 7 |
 | vehicles-riding | `CREW-CABIN` | A crew trains in a shared vehicle cabin | 10 | 10 |
-| vehicles-riding | `MOVING-PLATFORMS` | Riding moving decks, lifts and trains | 8 | 8 |
+| vehicles-riding | `MOVING-PLATFORMS` | Riding moving decks, lifts and trains | 9 | 8 |
 | vehicles-riding | `TANK-TACTICS` | Armoured fighting tactics | 7 | 5 |
 | vehicles-riding | `VEHICLE-PASSENGERS` | Riding in buses and carriers | 7 | 6 |
 | water-boats | `BOAT-COMBAT` | Fighting from and between boats | 8 | 4 |
-| water-boats | ⚠ `WATER-NAVIGATION` | Boats and ships navigating | 9 | 4 |
+| water-boats | `WATER-NAVIGATION` | Boats and ships navigating | 10 | 5 |
 
 ## `AGG-COMBAT` — Aggregate units fighting
 
@@ -817,6 +817,7 @@ Engineers lay, recover and blow assault and floating bridges, and units cross br
 - ⚠ `TERRAIN-ENGINEERING-ASSAULT-DEFEND` — Blue seizes a far bank and holds it against a sapper sent to blow the bridge. · `bl-river-crossing`
 - `TERRAIN-OSM-BRIDGE-DECK` — An imported road bridge becomes one deck that tanks and squads cross without dropping into the river. · `te-osm-bridge`
 - `TERRAIN-RIVER-BARRIER` — A river without a crossing stops vehicles and men. · `bl-placed-bridge-absent`, `bl-recover`, `bl-too-wide`
+- ⚠ `TERRAIN-TANK-CROSSES-LAID-SPAN` — A tank crosses a span a bridge layer has just laid, over the deck and never in the river · `bl-tank-crosses-laid-span`
 
 ## `DESTRUCTIBLE-BUILDINGS` — Destroying buildings and walls
 
@@ -874,6 +875,8 @@ Large towns, front lines and battles load, and units cross seams between fine in
 - `PEOPLE-TOWN-LOADS` — A large hand-planned town terrain loads and units stand on it · `town-loads`
 - ⚠ `FRONT-TERRAIN-LOAD-TRENCHES` — A large front-line terrain loads with carved trenches and ditches and a squad spawns on it · `front-line-terrain`
 - ⚠ `PEOPLE-BIG-BATTLE` — A large combined-arms battle loads and runs with civilians, drones and fire on both sides · `city-battle`, `stechovice-battle`
+- `TERRAIN-BIG-SPARSE-LAND-PLANS` — A 40 km sparse land with town insets loads in budget and a vehicle plans 6 km across it by the one bridge in seconds · `sp-big-land-town-to-town`
+- `TERRAIN-BIG-SPARSE-SEA-PLANS` — A 40 km sparse sea with insets loads in budget and a boat plans to open sea and round an island in seconds · `sp-big-sea-loads-and-sails`
 
 ## `DRONE-COURSE` — Drone operator training course
 
@@ -988,11 +991,12 @@ Troops and vehicles board and leave boats and ships over quays, ramps and sides,
 - `SEA-BOARD-CRAFT-OVER-RAMP` — Soldiers walk up a landing craft's ramp, taking seats or standing on the deck when seats are full · `nv-board-and-stand`
 - `SEA-LEAVE-BOAT-OVER-SIDE` — Seated soldiers leave a boat over the side and get ashore, wading in shallows and swimming in deep water · `nv-speedboat-to-beach`, `nv-wade-ashore`
 - `SEA-DISEMBARK-OVER-RAMP` — A landing craft lowers its ramp and troops walk off the bow onto the beach, not before the ramp is down · `nv-landing-craft-beach-standing`, `nv-landing-craft-seated`
-- `SEA-VEHICLE-OFF-LANDING-CRAFT` — A vehicle rides in a landing craft's well and drives down the ramp ashore · `nv-landing-craft-jeep`, `am-ship-to-beach`
+- `SEA-VEHICLE-OFF-LANDING-CRAFT` — A vehicle rides in a landing craft's well and drives down the ramp ashore · `nv-landing-craft-jeep`, `am-ship-to-beach`, `nv-ferry-jeep-drives-off`
 - `SEA-BOARD-FROM-WATER` — A swimmer gets back aboard by swimming round the hull and climbing the lowered ramp · `nv-board-from-deep-water`, `nv-man-overboard`, `nv-swim-round-the-hull`
 - ⚠ `SEA-BOAT-BEACHING` — A landing craft beaches, holds on the shore and backs off again · `nav-beach`, `sr-raid-opposed`, `sr-ship-raid-quiet`, `sp-carrier-off-the-inset`
 - ⚠ `SEA-AMPHIBIOUS-RAID` — A platoon asks its ship for lift, the ship launches RHIBs with the stowed squads, and they land dry and hold offshore · `sr-raid-opposed`, `sr-ship-raid-quiet`
 - ⚠ `SEA-LANDING-FIRES` — A gunboat covers a landing and shifts its fire off the beach as the boats close · `sr-raid-opposed`
+- `SEA-VEHICLE-DRIVES-ABOARD-FERRY` — A vehicle lines up with a beached ferry's ramp, waits for it to come down and drives onto the car deck · `nv-ferry-jeep-drives-on`, `nv-ferry-jeep-round-trip`
 
 ## `CONVOYS-TRAFFIC` — Convoys and road traffic
 
@@ -1034,6 +1038,7 @@ Men stand, walk and go below on moving ships and ride lifts and trains as moving
 - `TERRAIN-LIFT-RIDE` — A man takes a lift to an upper floor: calls it, boards, rides and walks out. · `mb-lift-ride`
 - `TERRAIN-LIFT-DOOR-SAFETY` — A lift does not move while someone stands in its landing doorway. · `mb-lift-safety`
 - `TERRAIN-TRAIN-RIDE` — Men ride a two-car train through a tunnel, walk between cars and get off at the other station. · `mb-train`
+- ⚠ `SEA-VEHICLE-RIDES-SAILING-FERRY` — A vehicle parked on a ferry's car deck rides with it as it backs off the beach and sails, never sliding · `nv-ferry-jeep-round-trip`
 
 ## `TANK-TACTICS` — Armoured fighting tactics
 
@@ -1082,6 +1087,7 @@ Boats run rivers and harbours, ships take open-sea routes, avoid each other, doc
 - `SEA-BOAT-UNREACHABLE` — A boat ordered to unconnected water reports the move unreachable and stays put · `nav-unreachable`
 - ⚠ `SEA-BOAT-CONVOY` — Boats sail a river in column, the leader first, without ramming or grounding · `sr-river-transit`
 - ⚠ `SEA-SHIP-OPEN-SEA-ROUTE` — A deep-draught ship takes an open-water route round islands and shoals · `os-carrier-round-the-shoal`, `sp-deep-hull-round-the-island`
-- ⚠ `SEA-SHIP-DOCKS-AT-QUAY` — A ship sails a dredged approach and moors at an exact berth and heading · `os-carrier-backs-out`, `os-carrier-docks`, `os-carrier-loads`, `os-carrier-sails`
+- `SEA-SHIP-DOCKS-AT-QUAY` — A ship sails a dredged approach and moors at an exact berth and heading · `os-carrier-backs-out`, `os-carrier-docks`, `os-carrier-loads`, `os-carrier-sails`
 - ⚠ `SEA-SHIP-BACKS-OUT` — A moored ship releases after a timed hold, backs straight out and sails on · `os-carrier-backs-out`, `os-carrier-sails`
 - ⚠ `SEA-SHIPS-AVOID-EACH-OTHER` — Two ships on crossing courses give way so their hulls never overlap · `os-ships-cross`
+- ⚠ `SEA-SHIP-BERTHS-ASTERN` — A large ship swings on the spot and berths stern-first at a quay, then leaves ahead · `os-cinderella-berths-astern`

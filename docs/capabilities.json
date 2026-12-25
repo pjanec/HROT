@@ -4327,6 +4327,14 @@
       "scenarios/demos/engineering/bl-recover",
       "scenarios/demos/engineering/bl-too-wide"
      ]
+    },
+    {
+     "id": "TERRAIN-TANK-CROSSES-LAID-SPAN",
+     "capability": "A tank crosses a span a bridge layer has just laid, over the deck and never in the river",
+     "mechanism": "terrain-change",
+     "scenarios": [
+      "scenarios/demos/engineering/bl-tank-crosses-laid-span"
+     ]
     }
    ]
   },
@@ -4677,6 +4685,22 @@
      "scenarios": [
       "scenarios/showcases/city-battle/city-battle",
       "scenarios/showcases/stechovice-battle"
+     ]
+    },
+    {
+     "id": "TERRAIN-BIG-SPARSE-LAND-PLANS",
+     "capability": "A 40 km sparse land with town insets loads in budget and a vehicle plans 6 km across it by the one bridge in seconds",
+     "mechanism": "terrain-change",
+     "scenarios": [
+      "scenarios/demos/sparse/sp-big-land-town-to-town"
+     ]
+    },
+    {
+     "id": "TERRAIN-BIG-SPARSE-SEA-PLANS",
+     "capability": "A 40 km sparse sea with insets loads in budget and a boat plans to open sea and round an island in seconds",
+     "mechanism": "water-boats",
+     "scenarios": [
+      "scenarios/demos/sparse/sp-big-sea-loads-and-sails"
      ]
     }
    ]
@@ -5392,7 +5416,8 @@
      "mechanism": "vehicles-riding",
      "scenarios": [
       "scenarios/demos/naval/nv-landing-craft-jeep",
-      "scenarios/demos/vehicles-in-water/am-ship-to-beach"
+      "scenarios/demos/vehicles-in-water/am-ship-to-beach",
+      "scenarios/demos/naval/nv-ferry-jeep-drives-off"
      ]
     },
     {
@@ -5431,6 +5456,15 @@
      "mechanism": "command-orders",
      "scenarios": [
       "scenarios/demos/naval/sr-raid-opposed"
+     ]
+    },
+    {
+     "id": "SEA-VEHICLE-DRIVES-ABOARD-FERRY",
+     "capability": "A vehicle lines up with a beached ferry's ramp, waits for it to come down and drives onto the car deck",
+     "mechanism": "vehicles-riding",
+     "scenarios": [
+      "scenarios/demos/naval/nv-ferry-jeep-drives-on",
+      "scenarios/demos/naval/nv-ferry-jeep-round-trip"
      ]
     }
    ]
@@ -5683,6 +5717,14 @@
      "mechanism": "vehicles-riding",
      "scenarios": [
       "scenarios/demos/underground/mb-train"
+     ]
+    },
+    {
+     "id": "SEA-VEHICLE-RIDES-SAILING-FERRY",
+     "capability": "A vehicle parked on a ferry's car deck rides with it as it backs off the beach and sails, never sliding",
+     "mechanism": "vehicles-riding",
+     "scenarios": [
+      "scenarios/demos/naval/nv-ferry-jeep-round-trip"
      ]
     }
    ]
@@ -5985,6 +6027,14 @@
      "mechanism": "water-boats",
      "scenarios": [
       "scenarios/demos/naval/os-ships-cross"
+     ]
+    },
+    {
+     "id": "SEA-SHIP-BERTHS-ASTERN",
+     "capability": "A large ship swings on the spot and berths stern-first at a quay, then leaves ahead",
+     "mechanism": "water-boats",
+     "scenarios": [
+      "scenarios/demos/naval/os-cinderella-berths-astern"
      ]
     }
    ]

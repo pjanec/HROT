@@ -19,8 +19,8 @@ merge `origin/coordinator` before every commit (the tutorial session shares the 
 |---|---|---|
 | 1 | smoke v0 baseline — the smallest scenario per feature (76 canaries), coordinator `5c8e844b10` (zones merged) | 🔨 running since 22:53 UTC |
 | 2 | triage v0 — reds re-run alone (void vs real); red / slow / flaky canary swapped for its feature's next-smallest passing scenario; a real red → NOTE | ⏳ |
-| 3 | place the 7 new zones scenarios in the catalogue (`capability-catalogue.py --check` green) | ⏳ |
-| 4 | tools — `scripts/regression-select.py`, `scripts/scenario-bisect.sh` | ⏳ |
+| 3 | place the 7 new zones scenarios in the catalogue (`capability-catalogue.py --check` green) | ✅ 784/784, 617 capabilities (6 new: ferry drive-on, riding a sailing ferry, stern-first berthing, tank over a laid span, two 40 km sparse loads) |
+| 4 | tools — `scripts/regression-select.py`, `scripts/scenario-bisect.sh` | ✅ written; select checked against v0 (5 tie differences — v0's picks get pinned in `docs/smoke.json` after triage); bisect not yet proven on a real red |
 | 5 | the 7 gap features — small scenarios (shorter distances, smaller casts), design note in §23 first | ⏳ |
 | 6 | test boards — design + one pilot board, measured against separate runs | ⏳ |
 | 7 | smoke v1 — the list, one full run, its total time | ⏳ |
@@ -30,5 +30,7 @@ Machine notes: the run is a detached chain in `/home/user/wt-suite` (`$SP/smoke-
 `artifacts/smoke-v0`), SP = /tmp/claude-0/s/245927832342/scratchpad. ⚠ A container restart kills it — re-launch the chain.
 
 ## 2. Log
+
+- `23:15` — steps 3 and 4 done (above); v0 running, first canary `ac-gcas-inverted`.
 
 - `22:55` — v0 launched (76 canaries over 77 features; `PARACHUTING`/`AIRFIELD-OPS` etc. use their smallest even if big). Zones merged into coordinator (`5c8e844b10`); the zones-only scenario check dropped (user).
