@@ -32,6 +32,15 @@ related-designs:
 
 ⭐ **R2 is the realism row worth copying into the answer key** — *"a man created aboard starts in his seat"* is exactly the kind of cue R-3130 wants.
 
+### ✅ Both models pass — checked at the start, as PLAN §1 asks *(`20261225-033655`)*
+
+| | |
+|---|---|
+| **`nv-speedboat-to-beach`** | ✅ **5 / 5** — F1 over the side at **3.25 s** · F2 swims at **4.75 s** · F3 all four at the beach point by **86 s** · R1 never below the sea bed · R2 nobody climbs over before the order |
+| **`nv-wade-ashore`** | ✅ **2 / 2** — F1 all four ashore by **31.75 s** · **R1 nobody swims in 0.6 m of water — they wade** |
+
+⭐ Backend's CE-3737 / CE-3739 work holds, so the foundation under this tutorial is sound and a red in the walk is the WALK's problem, not the sim's.
+
 ## 3 · Takes — ⏳ to be walked
 
 | step | what it needs | state |
