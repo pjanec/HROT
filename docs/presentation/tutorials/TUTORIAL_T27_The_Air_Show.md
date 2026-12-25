@@ -57,11 +57,16 @@ related-designs:
 | 27.1 | ✅ | **New scenario** on **`airfield`**, then **pose the camera** | `airfield` needs it: pose try 1 `no`, try 2 `yes` (T10b §3a) |
 | 27.2 | ✅ | **Place the display jet** — *Add Entity ▸ Friendly… ▸* **`MB-339 PAN`** | ⭐⭐ **resolved from the model, not guessed**: the model pins TKB **419** and `GET /tkb/types/419` named it ⇒ **placed first time, and the saved type is 419** |
 | 27.3 | ✅ | **Draw the programme** — a route the aircraft will fly | `(1800,700) → (1900,700) → (2400,900) → (2900,700)` |
-| 27.4 | ⏳ | **give each waypoint its HEIGHT** — a loop is a route that climbs and comes over the top | the Waypoint Editor's `##height`; ⚠ **select all before typing** (T10's trap: `400` into `0.000` gives `0.400`) |
+| 27.4 | ✅ | **give each waypoint its HEIGHT** — a loop is a route that climbs and comes over the top | ⭐⭐ **the saved route is `(1800,700,0) → (1900,700,**150**) → (2400,900,**900**) → (2900,700,**150**)`** — in low, over the top high, out low. ⭐ `Ctrl+A` before typing (T10's trap) worked on all three |
 | 27.5 | ⏳ | **the trio**: an `AirDisplay` task per item, each naming its route and **`Formation`** (`Vic` / `Trail` / `Abreast`) and `Spacing` | the formation is a parameter, the manoeuvre is the route |
 | 27.6 | ⏳ | **smoke, a colour per aircraft, off for the knife edge** | `as-solo`'s rows name each colour |
 
 ⭐ **Saved as `tut-27-the-air-show`** (3 entities) — `scenarios/tutorials/tut-27-the-air-show/`.
+
+### ⭐⭐ Take 27.4 is the tutorial's whole point, made visible
+
+📐 **The route's own numbers say "loop"**: `0 → 150 → 900 → 150`. ⇒ ⭐⭐⭐ **nothing was ordered and no manoeuvre was named** — the shape of the
+climb IS the manoeuvre, exactly as §1 claims. ⭐ A reader who changes only the middle number gets a different display; that is the lesson in one edit.
 
 ### ⭐⭐ The TKB-type rule earned its keep here
 
