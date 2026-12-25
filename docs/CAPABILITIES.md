@@ -454,7 +454,7 @@ of it.
   change course and speed, and turn away when badly hit ▶ `gb-duel` ✅ · the Swift works round to the quarter of an RHIB that cannot fire astern ▶ `gb-duel-vs-rhib` ✅
   ([DESIGN_Fighting_Aboard](designs/naval/DESIGN_Fighting_Aboard.md))
 - ⏳ **Sea drones** *(`2026-12-25`, CE-19027)*: crewless boats, among them a Magura V5 with a bay of four FPVs and a Magura V7 with two missiles, sail where ordered
-  ▶ `usv-boats-sail` ✅ · FPVs leave through the hatch ▶ `usv-hatch-release` ✅ · they fire missiles and set off their charge when told ▶ `usv-orders` ✅ · they wait for one another ▶ `usv-plans-wait` ✅ · ⏳ the harbour show `usv-harbour-attack`: its finale is not right yet ([the demo](designs/naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md))
+  ▶ `usv-boats-sail` ✅ · FPVs leave through the hatch ▶ `usv-hatch-release` ✅ · they fire missiles and set off their charge when told ▶ `usv-orders` ✅ · they wait for one another ▶ `usv-plans-wait` ✅ · ✅ the harbour show `usv-harbour-attack` (no cluster run yet) ([the demo](designs/naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md))
 
 ## 3. Civilians and crowds
 

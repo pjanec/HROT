@@ -37,11 +37,13 @@ but not trying to do any check if that was successful. It should be left to the 
 
 | time | |
 |---|---|
-| 0:00 | Morning. A patrol ship lies at the quay, two guns and a radar truck beside her. Three small boats with nobody aboard come in |
+| 0:00 | Morning. A support ship (the Damen LSV) lies at the quay, her gangway down. One gun on her deck and two on the quay stand unmanned; a radar truck and four sentries. Three small boats with nobody aboard come in |
 | 0:20 | The first, a Magura V5, stops 450 m out. The two leaves of its foredeck hatch lift; four FPVs come out one after another; each pair flies off to its own area as soon as both are clear; the hatch shuts |
-| 1:15 | The second, a blue-grey Magura V7, runs in to 400 m and fires its two missiles |
-| 2:00 | The third runs in at full speed and bursts at the ship's side |
-| 2:15 | The first two turn away |
+| 0:53 | The second, a blue-grey Magura V7, 400 m out, fires its two missiles. The first turns away |
+| 0:58 | **The alarm.** Three gunners at the back of the apron run: two to the quay's guns, one up the gangway to the deck gun, ducking when a drone comes over |
+| 1:44 | The third runs in at full speed and bursts at the ship's side |
+| 1:51 | The missile boat turns away |
+| 1:59 | The deck gun is ready and opens fire at it |
 
 ## 3. What is missing — by lane
 
@@ -176,7 +178,9 @@ release by the aircraft's place on its run and lets go of vehicles and men that 
 | "hold until another has finished" | the task `Idle` with a *then* = "that unit's task N finished" and a *give up after* | nothing new in the engine. ▶ `usv-plans-wait` |
 | the ram boat waits for | the missile boat's task 3, as planned; in `usv-plans-wait` simply the task before it | — |
 | the charge | 250 kg, a type of its own (629, round 6076), in the three strike boats | the user, `2026-12-25`; it was 8 kg |
-| ⚠ the finale | the guns of §5 sink the ram boat about 100 m short of the ship, at any speed it has | open: the user decides. F4 is red until then |
+| ⭐ the finale *(🔒 user: "guns unmanned at first")* | the guns stand unmanned; the gunners' plans wait for the missile boat's third task, and so does a trigger that sounds the alarm (`SetAmbience`, `alarm.airraid`) | manned from the start they sank the ram boat 100 m short. 📐 Now she is struck at 104 s and the first gun fires at 119 s |
+| the gunners | riflemen (type 200), told to stay on their task (`Roe` `StayOnTask`) | 📐 the insurgent type sees 150 m, so at his gun he never saw a boat 400 m out; without `StayOnTask` the burst sent them behind the radar truck |
+| the missile boat leaves | 8 s after the ram boat has struck, not at once | or nobody is left to fire at |
 
 ## 4. The pictures
 
@@ -272,8 +276,10 @@ sequenceDiagram
 
 | who | where |
 |---|---|
-| patrol ship *(Red)* | (1525, 813), along the wall, bow east, no orders |
-| ZU-23 and heavy machine gun, crews | (1470, 828) and (1580, 828): beyond the ship's ends, she is 60 m long and 16 m high |
+| support ship *(Red, the Damen LSV, 163)* | (1525, 811.9), along the wall, bow east, port side to it, 3 m off; no orders; her gangway goes down by itself |
+| deck gun, a heavy machine gun | on her deck, 16 m ahead of her middle |
+| the three gunners | (1524, 880), (1470, 880) and (1525, 872): the back of the apron, which is flat only from x 1460 to 1600 and up to y 885 |
+| ZU-23 and heavy machine gun, unmanned | (1470, 828) and (1580, 828): beyond the ship's ends |
 | radar truck, four riflemen | the apron |
 | carrier *(Blue)* | (1480, 150) → (1480, 370) |
 | missile boat *(Blue)* | (1600, 100) → (1580, 415) |
@@ -287,7 +293,7 @@ sequenceDiagram
 | `usv-boats-sail` | F each of the three arrives · R none aground |
 | `usv-plans-wait` | F the missile boat leaves its hold only after the carrier's task 3 · F with the carrier removed, it leaves after its give-up |
 | `usv-hatch-release` | R no drone exists before the hatch is fully open · R never two created within 1.5 s · R none under water, none inside another · F after each launch its pair HAS its assignment, and the launch order is done only then · F both pairs leave the boat, each towards its own point · F the count is 0 and the hatch shuts · ⛔ the run ends there. ⭐ **The assignment:** the same launch order as in the demo, with two small areas over empty water, 300 m off to the west and to the east; with no enemy on the map the drones just fly there. No new order is needed |
-| `usv-harbour-attack` | F the carrier has stopped before the release · F four drones exist · F the two launches and the charge's order are GIVEN · F the carrier and the missile boat leave, if afloat · ⛔ **no row on any hit, any target or the ship's fate** |
+| `usv-harbour-attack` | F the carrier has stopped before the release · F four drones exist · F the two launches and the charge's order are GIVEN · F the carrier and the missile boat turn away · F the alarm sounds, a quay gunner reaches his gun, a gun fires · R nobody runs before the missiles are away · R no gunner in the water · ⛔ **no row on any hit, any target or the ship's fate** |
 
 ⚠ This departs from R-4277 (a feature is proven by its scenario) on purpose and only here: the user has put the attacks' results outside the work.
 
