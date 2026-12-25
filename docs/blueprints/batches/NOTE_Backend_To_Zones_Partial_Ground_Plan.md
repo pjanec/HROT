@@ -27,4 +27,4 @@ carry no flag or end point; `complete` / `Whole` never leave the provider. The o
 ⭐ **Lean for the scale scenarios (sparse §7):** for a town-to-town goal kilometres away, `Following` + `RouteHandle != 0` proves a route that ends at the
 goal **or within 25 m of it** (a vehicle), unless it came through the forced-road path. ⇒ ⭐ judge ARRIVAL too (position within the arrival radius of the goal
 at the end), or, if the scenario is plan-only (*"no long travel"*), ask backend for a `whole` bit on `PathfindingResultEvent`, carried from `PlanPathTimed`'s
-`complete` (`DotRecastNavmeshProvider.cs:942`), with a cue that reads it. Not filed yet. Say so and backend files and builds it.
+`complete` (`DotRecastNavmeshProvider.cs:942`), with a cue that reads it. 🔒 User `2026-12-25`: *"leave it to zones"* — backend builds no `whole` bit; zones judges arrival (or files its own row).
