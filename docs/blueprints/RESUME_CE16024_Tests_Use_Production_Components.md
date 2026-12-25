@@ -222,7 +222,15 @@ population `CE-16028` ① has to answer for.
 | `MutableClassRecordingTests.CombatHistory` | `173` = `ActiveSensorTracks` ⚠ live | ⭐ **the MUTABILITY is the subject** — the class mutates in place (`RecordDamage` does `TotalDamage += …; Events.Add(…)`), and the suite exists to pin how a mutable managed class records. ⛔ Production managed components are `record`/`init`-only **by standing rule** (CLAUDE.md "NEW COMPONENTS"), so no production component can play this part — and one that could would itself be a defect |
 | `NonFiniteNumbersTests.Sense` | `497` = `RadarEmission` ⚠ live | ⛔ **TRIED TWICE, FAILED TWICE, REVERTED.** ① `SquadMemberSense` — the component this test's own comment names as the real case — is `[DataPolicy(NoScenario)]`, excluded from the scenario file **by design**, so the literals can never appear. ⇒ ⭐ **a substitution must match the POLICY, not just the field types.** ② `PositionGeodetic` + `WeaponState`, both scenario-SAVED: `"-Infinity"` still did not reach the JSON, and **the cause is NOT pinned** (first thing to check: `PositionGeodetic` exposes its doubles as PROPERTIES, not fields) |
 
-⚠⚠ **`497` is the SECOND time the SCENARIO arm has resisted substitution for a reason this programme has not
-established** — §4b (`ScenarioSaveLoadTests`) is the first, and its recorded mechanism was already shown to be
-wrong. ⇒ ⭐⭐ **do not retry either blind. PIN THE MECHANISM FIRST** — one measurement of what the scenario
-serializer actually enumerates would likely unlock both, and that is worth more than the two declarations.
+⭐⭐⭐ **`497`'s MECHANISM IS NOW PINNED — and it is a PRODUCTION defect, filed as `CE-16029`.** The scenario
+serializer picks components with `GetSaveableMask()` (`!NoScenario`) but EXTRACTS them through
+`FdpAutoSerializer`, whose `_entries` is built by walking `GetSnapshotableTypeIds()`
+(`clone || !NoPreview`). ⇒ a `[DataPolicy(NoPreview)]` component passes the mask, finds no entry, and is
+**SILENTLY skipped** (`ScenarioSerializer.cs:267`, `if (fieldObj == null) continue;`). `PositionGeodetic` is
+exactly that, which is why `"-Infinity"` never reached the JSON.
+⇒ ⭐ **For this fixture the practical consequence is simple: the replacement must be `DataPolicy.Default`
+(or at least snapshotable) AND carry a double.** That component may not exist; `497` stays an exception until
+someone looks.
+⚠⚠ **It does NOT explain §4b** (`ScenarioSaveLoadTests`): `SimTransform` / `SimVelocity` are both
+`DataPolicy.Default`, so they are snapshotable and saveable. ⛔ **§4b remains unpinned — do not let `CE-16029`
+close it.**
