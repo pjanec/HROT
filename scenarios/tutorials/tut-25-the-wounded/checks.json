@@ -1,0 +1,95 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 tutorial T25 (docs/presentation/tutorials/TUTORIAL_T25_The_Wounded.md), built in the editor on the model ua-casualty-care; its rows and its do-inject (Rifleman 3 to 25 HP at contact). \u26a0 Left out: 'the squad then leaves CasualtyCare' - RED in the model itself tonight (the squad stays in the drill after the man is put down; NOTE_Ui_To_Behaviors_Casualty_Care_Drill_Never_Ends). The inject drops Rifleman 3 to 6 HP, not the model's 25: this squad's men are Army riflemen of 25 HP max (the model's InfantrySoldier has 100), so 25 left him unhurt - 6 is the same quarter.",
+  "runFor": 90,
+  "golden": {
+    "every": 10
+  },
+  "anchors": {
+    "contact": {
+      "on": "shot",
+      "at": "*Hostile"
+    }
+  },
+  "do": [
+    {
+      "name": "the check drops Rifleman 3 to 6 HP",
+      "at": "contact",
+      "set": {
+        "who": "Rifleman 3",
+        "component": "Health",
+        "patch": {
+          "Current": 6
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the squad makes contact (a round at the Hostile)",
+      "on": "shot",
+      "at": "*Hostile"
+    },
+    {
+      "name": "the squad runs the care drill (CasualtyCare)",
+      "on": "field",
+      "who": "Squad",
+      "path": "SquadDrillTrace.Kind",
+      "op": "==",
+      "value": 11,
+      "after": "the check drops Rifleman 3 to 6 HP"
+    },
+    {
+      "name": "the Medic goes for him (CarryCasualty)",
+      "on": "task",
+      "who": "Medic",
+      "is": "CarryCasualty",
+      "after": "the check drops Rifleman 3 to 6 HP"
+    },
+    {
+      "name": "the coverers' rounds go down before the Medic goes",
+      "on": "shot",
+      "by": "*Rifleman",
+      "after": "the check drops Rifleman 3 to 6 HP",
+      "before": "the Medic goes for him (CarryCasualty)"
+    },
+    {
+      "name": "the Medic takes the man (the casualty is carried)",
+      "on": "embark",
+      "who": "Rifleman 3",
+      "is": true,
+      "after": "the Medic goes for him (CarryCasualty)"
+    },
+    {
+      "name": "he puts him down (no longer carried)",
+      "on": "embark",
+      "who": "Rifleman 3",
+      "is": false,
+      "after": "the Medic takes the man (the casualty is carried)"
+    },
+    {
+      "name": "the casualty is alive",
+      "on": "field",
+      "who": "Rifleman 3",
+      "path": "Health.Current",
+      "op": ">",
+      "value": 0,
+      "atEnd": true
+    },
+    {
+      "name": "nobody but the Medic carries (a rifleman)",
+      "never": {
+        "on": "task",
+        "who": "*Rifleman",
+        "is": "CarryCasualty"
+      }
+    },
+    {
+      "name": "nobody but the Medic carries (the Leader)",
+      "never": {
+        "on": "task",
+        "who": "Leader",
+        "is": "CarryCasualty"
+      }
+    }
+  ]
+}

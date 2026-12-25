@@ -596,7 +596,26 @@ namespace Hrot.Map.Common.Tests
             }
             Assert.Equal(0.76f, db.GetByType(TkbEntityTypes.Truck_HMMWV)!.GetDescriptor<LocomotionDto>()!.FordingDepthM, 3);
             Assert.Equal(1.4f, db.GetByType(TkbEntityTypes.Tank_T62A)!.GetDescriptor<LocomotionDto>()!.FordingDepthM, 3);
-            Assert.Equal(0f, db.GetByType(TkbEntityTypes.Radar_TrmTruck)!.GetDescriptor<LocomotionDto>()!.FordingDepthM);   // not listed ⇒ the class default
+            // not listed ⇒ the class default: some wheeled type the table does not list (the TRM truck was the example until CE-3878 listed it)
+            var unlisted = typeof(TkbEntityTypes).GetFields().Where(f => f.IsLiteral && f.FieldType == typeof(long)).Select(f => (long)f.GetRawConstantValue()!)
+                .Where(t => !VehicleFordingDepths.All.ContainsKey(t)).Select(t => db.GetByType(t)?.GetDescriptor<LocomotionDto>())
+                .First(l => l is { Class: LocomotionClass.Wheeled });
+            Assert.Equal(0f, unlisted!.FordingDepthM);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3878</c> (DESIGN_Unreal_Ig_Models_To_Types §2 row 1) — every DRIVEN ground type made for unreal-ig's models (CE-3816, CE-13187) has its own fording depth: a 10 t HEMTT
+        /// or a radar truck fording only the 0.3 m wheeled default was a data gap. The static launchers (Patriot trailer, S-400) are not driven. 🔴 Red-proof: the HEMTT row removed ⇒ 0.
+        /// </summary>
+        [Fact]
+        public void CE3878_EveryDrivenGroundTypeFromTheIgModels_HasItsOwnFordingDepth()
+        {
+            var db = BuildDatabase();
+            foreach (var type in new[] { TkbEntityTypes.Tank_Leopard2, TkbEntityTypes.Tank_T62A, TkbEntityTypes.Afv_Jaguar, TkbEntityTypes.AirDefence_PatriotTruck, TkbEntityTypes.Radar_TrmTruck,
+                                         TkbEntityTypes.IFV_Puma, TkbEntityTypes.Tank_T72B3, TkbEntityTypes.Truck_Eq240, TkbEntityTypes.Truck_HemttTanker, TkbEntityTypes.Car_GazTigr,
+                                         TkbEntityTypes.Mrap_Matv, TkbEntityTypes.Mrap_Foxhound })
+                Assert.True(db.GetByType(type)!.GetDescriptor<LocomotionDto>()!.FordingDepthM > 0.3f, $"type {type} fords only the class default");
+            Assert.Equal(1.22f, db.GetByType(TkbEntityTypes.Truck_HemttTanker)!.GetDescriptor<LocomotionDto>()!.FordingDepthM, 3);
         }
 
         /// <summary>

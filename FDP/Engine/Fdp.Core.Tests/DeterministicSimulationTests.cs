@@ -1,4 +1,6 @@
 using System;
+using Fdp.Toolkit.Motion;
+using System.Numerics;
 using System.Diagnostics;
 using System.Threading;
 using Xunit;
@@ -20,13 +22,13 @@ namespace Fdp.Tests
         {
             _output = output;
         }
-
-        [ComponentId(222)]
-        public struct Position { public float X, Y, Z; }
-        [ComponentId(223)]
-        public struct Velocity { public float VX, VY, VZ; }
-        [ComponentId(224)]
-        public struct Acceleration { public float AX, AY, AZ; }
+        // ⭐ CE-16024 — PRODUCTION components, not fixtures. ⚠ 222 / 223 / 224 were
+        //   GlobalComponentIds.StanceIntent / StanceStatus / AnimationMontageQueue — all LIVE.
+        //     SimTransform -> SimTransform (SimTransform.X/Y/Z) · SimVelocity -> SimVelocity (Linear.X/Y/Z)
+        //     AirArena -> AirArena (Centre, a Vector3). ⭐ AirArena carries more fields than the
+        //     fixture did, which is harmless HERE: this suite hashes the values it writes and compares
+        //     runs against each other — it never enumerates a component's field set (contrast the
+        //     export tests, where that difference is exactly why FdpRecordingHarness was reverted).
 
         [Fact]
         public void FixedTimestep_SameInput_ProducesIdenticalOutput()
@@ -90,9 +92,9 @@ namespace Fdp.Tests
             _output.WriteLine($"Long simulation: {stepCount} steps");
             
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
-            repo.RegisterComponent<Acceleration>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<AirArena>();
             
             var entities = new Entity[entityCount];
             var random = new Random(42);
@@ -101,19 +103,9 @@ namespace Fdp.Tests
             for (int i = 0; i < entityCount; i++)
             {
                 entities[i] = repo.CreateEntity();
-                repo.AddComponent(entities[i], new Position { X = i * 10f, Y = 0, Z = 0 });
-                repo.AddComponent(entities[i], new Velocity 
-                { 
-                    VX = (float)(random.NextDouble() * 2 - 1),
-                    VY = (float)(random.NextDouble() * 2 - 1),
-                    VZ = (float)(random.NextDouble() * 2 - 1)
-                });
-                repo.AddComponent(entities[i], new Acceleration
-                {
-                    AX = 0,
-                    AY = -9.81f, // Gravity
-                    AZ = 0
-                });
+                repo.AddComponent(entities[i], new SimTransform { Position = new WorldPoint(i * 10f, 0, 0) });
+                repo.AddComponent(entities[i], new SimVelocity { Linear = new Vector3((float)(random.NextDouble() * 2 - 1), (float)(random.NextDouble() * 2 - 1), (float)(random.NextDouble() * 2 - 1)) });
+                repo.AddComponent(entities[i], new AirArena { Centre = new Vector3(0f, -9.81f /* gravity */, 0f) });
             }
             
             float minY = float.MaxValue;
@@ -127,31 +119,31 @@ namespace Fdp.Tests
                 
                 for (int i = 0; i < entityCount; i++)
                 {
-                    ref var pos = ref repo.GetComponentRW<Position>(entities[i]);
-                    ref var vel = ref repo.GetComponentRW<Velocity>(entities[i]);
-                    var acc = repo.GetComponentRO<Acceleration>(entities[i]);
+                    ref var pos = ref repo.GetComponentRW<SimTransform>(entities[i]);
+                    ref var vel = ref repo.GetComponentRW<SimVelocity>(entities[i]);
+                    var acc = repo.GetComponentRO<AirArena>(entities[i]);
                     
                     // Euler integration (simple but prone to instability if not careful)
-                    vel.VX += acc.AX * fixedDeltaTime;
-                    vel.VY += acc.AY * fixedDeltaTime;
-                    vel.VZ += acc.AZ * fixedDeltaTime;
+                    vel.Linear.X += acc.Centre.X * fixedDeltaTime;
+                    vel.Linear.Y += acc.Centre.Y * fixedDeltaTime;
+                    vel.Linear.Z += acc.Centre.Z * fixedDeltaTime;
                     
-                    pos.X += vel.VX * fixedDeltaTime;
-                    pos.Y += vel.VY * fixedDeltaTime;
-                    pos.Z += vel.VZ * fixedDeltaTime;
+                    pos.Position.X += vel.Linear.X * fixedDeltaTime;
+                    pos.Position.Y += vel.Linear.Y * fixedDeltaTime;
+                    pos.Position.Z += vel.Linear.Z * fixedDeltaTime;
                     
                     // Ground collision (bounce)
-                    if (pos.Y < 0)
+                    if (pos.Position.Y < 0)
                     {
-                        pos.Y = 0;
-                        vel.VY = -vel.VY * 0.8f; // Bounce with damping
+                        pos.Position.Y = 0;
+                        vel.Linear.Y = -vel.Linear.Y * 0.8f; // Bounce with damping
                     }
                     
-                    minY = MathF.Min(minY, pos.Y);
-                    maxY = MathF.Max(maxY, pos.Y);
+                    minY = MathF.Min(minY, pos.Position.Y);
+                    maxY = MathF.Max(maxY, pos.Position.Y);
                     
                     // Check for numerical explosion
-                    if (MathF.Abs(pos.X) > 1_000_000 || MathF.Abs(pos.Y) > 1_000_000 || MathF.Abs(pos.Z) > 1_000_000)
+                    if (MathF.Abs(pos.Position.X) > 1_000_000 || MathF.Abs(pos.Position.Y) > 1_000_000 || MathF.Abs(pos.Position.Z) > 1_000_000)
                     {
                         explosions++;
                     }
@@ -183,8 +175,8 @@ namespace Fdp.Tests
             _output.WriteLine($"Delta time range: [{minDeltaTime * 1000:F2}ms, {maxDeltaTime * 1000:F2}ms]");
             
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             
             var entities = new Entity[entityCount];
             var random = new Random(42);
@@ -192,13 +184,8 @@ namespace Fdp.Tests
             for (int i = 0; i < entityCount; i++)
             {
                 entities[i] = repo.CreateEntity();
-                repo.AddComponent(entities[i], new Position { X = i * 10f, Y = 0, Z = 0 });
-                repo.AddComponent(entities[i], new Velocity 
-                { 
-                    VX = (float)(random.NextDouble() * 10),
-                    VY = 0,
-                    VZ = 0
-                });
+                repo.AddComponent(entities[i], new SimTransform { Position = new WorldPoint(i * 10f, 0, 0) });
+                repo.AddComponent(entities[i], new SimVelocity { Linear = new Vector3((float)(random.NextDouble() * 10), 0, 0) });
             }
             
             var sw = Stopwatch.StartNew();
@@ -221,10 +208,10 @@ namespace Fdp.Tests
                 // Update with variable delta time
                 for (int i = 0; i < entityCount; i++)
                 {
-                    ref var pos = ref repo.GetComponentRW<Position>(entities[i]);
-                    var vel = repo.GetComponentRO<Velocity>(entities[i]);
+                    ref var pos = ref repo.GetComponentRW<SimTransform>(entities[i]);
+                    var vel = repo.GetComponentRO<SimVelocity>(entities[i]);
                     
-                    pos.X += vel.VX * deltaTime;
+                    pos.Position.X += vel.Linear.X * deltaTime;
                 }
                 
                 // Simulate frame drops occasionally
@@ -315,8 +302,8 @@ namespace Fdp.Tests
             int entityCount, int stepCount, float fixedDeltaTime, int seed)
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             
             var entities = new Entity[entityCount];
             var random = new Random(seed);
@@ -324,13 +311,8 @@ namespace Fdp.Tests
             for (int i = 0; i < entityCount; i++)
             {
                 entities[i] = repo.CreateEntity();
-                repo.AddComponent(entities[i], new Position { X = i * 10f, Y = 0, Z = 0 });
-                repo.AddComponent(entities[i], new Velocity 
-                { 
-                    VX = (float)(random.NextDouble() * 2 - 1),
-                    VY = (float)(random.NextDouble() * 2 - 1),
-                    VZ = (float)(random.NextDouble() * 2 - 1)
-                });
+                repo.AddComponent(entities[i], new SimTransform { Position = new WorldPoint(i * 10f, 0, 0) });
+                repo.AddComponent(entities[i], new SimVelocity { Linear = new Vector3((float)(random.NextDouble() * 2 - 1), (float)(random.NextDouble() * 2 - 1), (float)(random.NextDouble() * 2 - 1)) });
             }
             
             for (int step = 0; step < stepCount; step++)
@@ -339,12 +321,12 @@ namespace Fdp.Tests
                 
                 for (int i = 0; i < entityCount; i++)
                 {
-                    ref var pos = ref repo.GetComponentRW<Position>(entities[i]);
-                    var vel = repo.GetComponentRO<Velocity>(entities[i]);
+                    ref var pos = ref repo.GetComponentRW<SimTransform>(entities[i]);
+                    var vel = repo.GetComponentRO<SimVelocity>(entities[i]);
                     
-                    pos.X += vel.VX * fixedDeltaTime;
-                    pos.Y += vel.VY * fixedDeltaTime;
-                    pos.Z += vel.VZ * fixedDeltaTime;
+                    pos.Position.X += vel.Linear.X * fixedDeltaTime;
+                    pos.Position.Y += vel.Linear.Y * fixedDeltaTime;
+                    pos.Position.Z += vel.Linear.Z * fixedDeltaTime;
                 }
             }
             
@@ -355,8 +337,8 @@ namespace Fdp.Tests
             int entityCount, int stepCount, int seed)
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Position>();
-            repo.RegisterComponent<Velocity>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
             
             var entities = new Entity[entityCount];
             var random = new Random(seed);
@@ -364,13 +346,8 @@ namespace Fdp.Tests
             for (int i = 0; i < entityCount; i++)
             {
                 entities[i] = repo.CreateEntity();
-                repo.AddComponent(entities[i], new Position { X = i * 10f, Y = 0, Z = 0 });
-                repo.AddComponent(entities[i], new Velocity 
-                { 
-                    VX = (float)(random.NextDouble() * 2 - 1),
-                    VY = (float)(random.NextDouble() * 2 - 1),
-                    VZ = (float)(random.NextDouble() * 2 - 1)
-                });
+                repo.AddComponent(entities[i], new SimTransform { Position = new WorldPoint(i * 10f, 0, 0) });
+                repo.AddComponent(entities[i], new SimVelocity { Linear = new Vector3((float)(random.NextDouble() * 2 - 1), (float)(random.NextDouble() * 2 - 1), (float)(random.NextDouble() * 2 - 1)) });
             }
             
             // Use predictable "random" delta times based on seed
@@ -387,12 +364,12 @@ namespace Fdp.Tests
                 
                 for (int i = 0; i < entityCount; i++)
                 {
-                    ref var pos = ref repo.GetComponentRW<Position>(entities[i]);
-                    var vel = repo.GetComponentRO<Velocity>(entities[i]);
+                    ref var pos = ref repo.GetComponentRW<SimTransform>(entities[i]);
+                    var vel = repo.GetComponentRO<SimVelocity>(entities[i]);
                     
-                    pos.X += vel.VX * deltaTime;
-                    pos.Y += vel.VY * deltaTime;
-                    pos.Z += vel.VZ * deltaTime;
+                    pos.Position.X += vel.Linear.X * deltaTime;
+                    pos.Position.Y += vel.Linear.Y * deltaTime;
+                    pos.Position.Z += vel.Linear.Z * deltaTime;
                 }
             }
             
@@ -405,15 +382,15 @@ namespace Fdp.Tests
             
             foreach (var entity in entities)
             {
-                if (repo.IsAlive(entity) && repo.HasUnmanagedComponent<Position>(entity))
+                if (repo.IsAlive(entity) && repo.HasUnmanagedComponent<SimTransform>(entity))
                 {
-                    var pos = repo.GetComponentRO<Position>(entity);
+                    var pos = repo.GetComponentRO<SimTransform>(entity);
                     
-                    hash ^= BitConverter.ToUInt32(BitConverter.GetBytes(pos.X), 0);
+                    hash ^= BitConverter.ToUInt32(BitConverter.GetBytes(pos.Position.X), 0);
                     hash *= 1099511628211UL;
-                    hash ^= BitConverter.ToUInt32(BitConverter.GetBytes(pos.Y), 0);
+                    hash ^= BitConverter.ToUInt32(BitConverter.GetBytes(pos.Position.Y), 0);
                     hash *= 1099511628211UL;
-                    hash ^= BitConverter.ToUInt32(BitConverter.GetBytes(pos.Z), 0);
+                    hash ^= BitConverter.ToUInt32(BitConverter.GetBytes(pos.Position.Z), 0);
                     hash *= 1099511628211UL;
                 }
             }
@@ -427,10 +404,10 @@ namespace Fdp.Tests
             
             foreach (var entity in entities)
             {
-                if (repo.IsAlive(entity) && repo.HasUnmanagedComponent<Position>(entity))
+                if (repo.IsAlive(entity) && repo.HasUnmanagedComponent<SimTransform>(entity))
                 {
-                    var pos = repo.GetComponentRO<Position>(entity);
-                    total += MathF.Sqrt(pos.X * pos.X + pos.Y * pos.Y + pos.Z * pos.Z);
+                    var pos = repo.GetComponentRO<SimTransform>(entity);
+                    total += MathF.Sqrt(pos.Position.X * pos.Position.X + pos.Position.Y * pos.Position.Y + pos.Position.Z * pos.Position.Z);
                 }
             }
             

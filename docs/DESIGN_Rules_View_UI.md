@@ -554,6 +554,13 @@ classDiagram
 
 Rails: `RunnableRulesTests` — `TheEndButton_IsDisabledSayingWhy_WhenThereIsNoInstructorEndTrigger` (a trigger titled *End* / a wrong key is not it) · `…FindsTheTriggerByItsKey…` · `…RefusesWithTheOwnersReason_AfterTheEnd_OnARecording_AndWhileTheTriggerIsNotRunning` · `TheEndControl_AsksBeforeFiring_CancelWritesNothing` · `TheRulesAndSummaryWindows_BothCarryTheSameEndControl` · `ABriefingToAll_NamesItsRecipientsAndWhen` · `Recipients_ResolveSideUnitStationAndInstructor` · `AMessageStep_ShowsItsAuthoredAddress_NotSentYet_ThenWhenItWasSent_ASubjectTemplateMatches` · `ThePlayerMessageStore_KeepsTheSource_AndStillAddressesByViewer`.
 
+### 7.x As built `2026-12-25` — the Apply gate also checks the STEPS (CE-6638, found walking tutorial T21)
+
+⭐ Apply was gated on the condition's blanks only (U-15). ⛔ A step whose args its action refuses (`IActionArgsCheck`, run by `StepRunner.CheckArgs` at LOAD) could
+be applied and saved — *End the exercise* winner *Friendly* — and the load then refused the whole scenario. ⭐ `ActionListFieldDrawer` now runs the same check when a
+row opens or its args commit (never per frame), shows the reason under the step, and `StepsProblem` disables Apply beside `ConditionProblem`
+(`RuleDetails.DrawApplyBar`). Rail `RuleEditorR5bTests.CE6638_AStepTheLoadWouldRefuse_SaysWhy_AndBlocksApply`.
+
 ## 8. The game-master palette *(DESIGN, `2026-11-03`; `HANDOFF_Coordinator_To_Ui_Rules_Runnable.md` ⑥; SR-104 Z2 · Z3 · Z4; leans GM-1 … GM-5)*
 
 ### 8.1 INVENTORY *(`2026-11-03`)*

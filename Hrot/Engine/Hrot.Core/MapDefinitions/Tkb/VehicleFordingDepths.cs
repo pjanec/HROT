@@ -49,6 +49,10 @@ namespace Hrot.Map.Definitions.Tkb
             [TkbEntityTypes.Car_GazTigr] = 0.76f,     // the HMMWV's
             [TkbEntityTypes.Mrap_Matv] = 0.76f,
             [TkbEntityTypes.Mrap_Foxhound] = 0.76f,
+            // ⭐ CE-3878 (unreal-ig's two model notes, the inventory in DESIGN_Unreal_Ig_Models_To_Types) — the driven wheeled types that took the 0.3 m class default
+            [TkbEntityTypes.Truck_HemttTanker] = 1.22f,   // the HEMTT's published 48 in
+            [TkbEntityTypes.Radar_TrmTruck] = 1.2f,       // the Renault TRM 10000's (⏳ VW-4)
+            [TkbEntityTypes.Truck_Eq240] = 0.9f,          // a 2.5 t 6×6's, the M35 class (⏳ VW-4 — no published EQ240 figure found)
         };
 
         /// <summary>The type's authored fording depth (m); 0 when the table has none (⇒ the class default).</summary>
