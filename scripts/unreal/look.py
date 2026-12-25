@@ -86,6 +86,7 @@ def main():
     ap.add_argument("--placeholders", action="store_true", help="ignore the project's real assets (pass 1/2 look)")
     ap.add_argument("--min-free-gb", type=float, default=3.0, help="stop the editor when free memory falls below this")
     ap.add_argument("--width", type=int, default=1920); ap.add_argument("--height", type=int, default=1080)
+    ap.add_argument("--water-args", default="", help="b17: passed to hrot_water_mesh.py (a 20 km sea: '--fine=x0,y0,x1,y1 --far-cell 20')")
     ap.add_argument("--terrain", help="HROT's imported terrain folder (its world.geojson): its OSM bridge decks are built (hrot_bridge_mesh.py) and laid")
     a = ap.parse_args()
     folder = os.path.abspath(a.export); name = os.path.basename(folder)
@@ -95,7 +96,7 @@ def main():
     # them and no error said so. ⇒ the look build MAKES both itself, every time, from the export it builds (and --terrain for the bridge decks)
     vec = os.path.join(folder, f"{name}.vectors.geojson")
     if os.path.exists(vec) and '"water"' in open(vec, encoding="utf-8").read():
-        r = subprocess.run([sys.executable, os.path.join(HERE, "hrot_water_mesh.py"), folder], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        r = subprocess.run([sys.executable, os.path.join(HERE, "hrot_water_mesh.py"), folder] + (a.water_args.split() if a.water_args else []), capture_output=True, text=True, encoding="utf-8", errors="replace")
         print("water tiles: " + (r.stdout.strip().splitlines() or ["(none)"])[-1] + (f" - exit {r.returncode}: {r.stderr[-300:]}" if r.returncode else ""))
     if a.terrain:
         r = subprocess.run([sys.executable, os.path.join(HERE, "hrot_bridge_mesh.py"), os.path.abspath(a.terrain), folder], capture_output=True, text=True, encoding="utf-8", errors="replace")
