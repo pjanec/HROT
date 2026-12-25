@@ -440,7 +440,7 @@ namespace Hrot.Editor.DebugApi
         {
             using var p = System.Diagnostics.Process.GetCurrentProcess();
             var gc = GC.GetGCMemoryInfo();
-            return new JsonObject
+            var o = new JsonObject
             {
                 ["workingSetBytes"]     = p.WorkingSet64,
                 ["peakWorkingSetBytes"] = p.PeakWorkingSet64,
@@ -452,6 +452,8 @@ namespace Hrot.Editor.DebugApi
                 ["pauseTimePercent"]    = Math.Round(gc.PauseTimePercentage, 2),
                 ["threads"]             = p.Threads.Count,   // ⭐ POC 4 J-2 (DESIGN_Parallel_Simulation §13) — the process's OS threads: one worker pool or two
             };
+            Hrot.Editor.Director.RunLoad.Write(o, Hrot.Editor.Director.RunLoad.Now());   // ⭐ CE-3880 — what a cluster verify run's load row reads
+            return o;
         }
     }
 }

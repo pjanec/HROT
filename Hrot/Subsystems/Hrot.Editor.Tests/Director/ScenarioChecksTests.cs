@@ -2031,6 +2031,89 @@ public sealed class ScenarioChecksTests
     }
 
     /// <summary>A host with no UI — every member but the ones the interface must have, so its DEFAULT <c>Ui</c> answers.</summary>
+    /// <summary>⭐ <c>CE-3880</c> (zones handoff ①, R-5079; DESIGN_Scenario_Regression §3) — <c>"load": {"maxSeconds", "maxMb"}</c> parses, either bound alone; every mistake is named.
+    /// 🔴 Red-proof: "load" removed from the known keys ⇒ "unknown key 'load'".</summary>
+    [Fact]
+    public void CE3880_ALoadEntry_ParsesEitherBound_AndNamesEveryMistake()
+    {
+        var c = Parse("""{"runFor":5,"load":{"maxSeconds":30,"maxMb":4096},"expect":[{"name":"alive","on":"health","who":"Tank","atEnd":true}]}""", out var problems);
+        Assert.Empty(problems);
+        Assert.Equal(new LoadLimit(30, 4096), c.Load);
+        Assert.Equal(new LoadLimit(null, 512), Parse("""{"runFor":5,"load":{"maxMb":512},"expect":[{"name":"alive","on":"health","who":"Tank","atEnd":true}]}""", out var p1).Load);
+        Assert.Empty(p1);
+        Assert.Null(Parse("""{"runFor":5}""", out _).Load);
+        Parse("""{"runFor":5,"load":{"maxSeconds":0,"maxMb":"x","limit":3}}""", out var bad);
+        Assert.Contains("load.maxSeconds must be a number > 0", bad);
+        Assert.Contains("load.maxMb must be a number > 0", bad);
+        Assert.Contains("load: unknown key 'limit'", bad);
+        Parse("""{"runFor":5,"load":{}}""", out var empty);
+        Assert.Contains("load needs maxSeconds or maxMb (or both)", empty);
+        Parse("""{"runFor":5,"load":30}""", out var shape);
+        Assert.Contains(shape, x => x.StartsWith("load is {", StringComparison.Ordinal));
+    }
+
+    /// <summary>⭐ <c>CE-3880</c> — ONE judge, one verdict per bound: the time to running LESS the import time (R-5079 limits the load, not the import); the PEAK memory,
+    /// or the working set when an import ran in the process (its peak is the import's); no measure is red, never a pass; no limit, no rows.
+    /// 🔴 Red-proof: <c>s &lt;= maxS</c> → <c>s &lt; 0</c> ⇒ the in-bound row reds; the import subtraction removed ⇒ the 40 s run with a 15 s import reds;
+    /// the peak used after an import ⇒ the 5000 MB import peak reds.</summary>
+    [Fact]
+    public void CE3880_TheLoad_IsJudgedPerBound_TheTimeLessTheImport_TheMemoryPeakUnlessAnImportRan()
+    {
+        var limit = new LoadLimit(30, 4096);
+        var ok = RunLoad.Judge(limit, new LoadMeasure(Seconds: 12, ImportSeconds: 0, PeakMb: 3000, WorkingSetMb: 2500));
+        Assert.Equal(new[] { "load ≤ 30 s", "load ≤ 4096 MB" }, ok.Select(v => v.Name));
+        Assert.All(ok, v => { Assert.True(v.Ok); Assert.Equal(RunLoad.Kind, v.Kind); });
+        Assert.Equal(12, ok[0].Value);
+        Assert.Equal(3000, ok[1].Value);                                     // the PEAK, not the working set
+
+        var slow = RunLoad.Judge(limit, new LoadMeasure(31, 0, 3000, 2500));
+        Assert.False(slow[0].Ok); Assert.True(slow[1].Ok);
+        var big = RunLoad.Judge(limit, new LoadMeasure(12, 0, 4097, 2500));
+        Assert.True(big[0].Ok); Assert.False(big[1].Ok);
+
+        var imported = RunLoad.Judge(limit, new LoadMeasure(Seconds: 40, ImportSeconds: 15, PeakMb: 5000, WorkingSetMb: 3500));
+        Assert.True(imported[0].Ok);                                         // 40 − 15 = 25 s of LOAD
+        Assert.Equal(25, imported[0].Value);
+        Assert.Contains("terrain import", imported[0].Note);
+        Assert.True(imported[1].Ok);                                         // 3500 MB now; the 5000 MB peak was the import's
+        Assert.Equal(3500, imported[1].Value);
+
+        var unmeasured = RunLoad.Judge(limit, null);
+        Assert.All(unmeasured, v => { Assert.False(v.Ok); Assert.Equal("not measured", v.Note); });
+        Assert.Empty(RunLoad.Judge(null, new LoadMeasure(99, 0, 99999, 99999)));
+        Assert.Single(RunLoad.Judge(new LoadLimit(30, null), null));
+    }
+
+    /// <summary>⭐ <c>CE-3880</c> — the load rows are in the run's verdicts (so in <c>&lt;scenario&gt;.json</c>, like any expect row) and fail it — ⛔ never in the GOLDEN
+    /// (a load is the machine's, not the world's); a scenario without the entry gets no row; the cluster tier reads the node's numbers back as written.
+    /// 🔴 Red-proof: the Judge call removed from <c>Finish</c> ⇒ no load row; moved before the golden's verdicts ⇒ the golden carries it.</summary>
+    [Fact]
+    public void CE3880_TheLoadRows_AreInTheResultAndFailIt_NeverInTheGolden_AndAbsentWithoutTheEntry()
+    {
+        var c = Parse("""{"runFor":2,"golden":{"every":1},"load":{"maxSeconds":30},"expect":[{"name":"alive","on":"health","who":"Tank","atEnd":true}]}""", out var problems);
+        Assert.Empty(problems);
+        var w = new FakeWorld().Unit("Tank", 7, 100, 0);
+        var v = new ScenarioVerification(c, null, true, w, 0) { Load = new LoadMeasure(45, 0, 100, 100) };
+        for (double t = 0; t <= 2; t += 0.25) v.Observe(t);
+        var r = v.Finish(2, 8);
+        var row = Assert.Single(r.Verdicts, x => x.Kind == RunLoad.Kind);
+        Assert.False(row.Ok);
+        Assert.False(r.Passed);
+        Assert.Equal(45d, (double)r.ToJson()["verdicts"]!.AsArray().Single(x => (string?)x!["kind"] == "load")!["value"]!);
+        Assert.False(((JsonObject)r.GoldenJson!["verdicts"]!).ContainsKey(row.Name));
+        Assert.Equal("not-captured", r.Golden);                              // a failing load blesses nothing
+
+        var plain = Parse("""{"runFor":1,"expect":[{"name":"alive","on":"health","who":"Tank","atEnd":true}]}""", out _);
+        var v2 = new ScenarioVerification(plain, null, false, new FakeWorld().Unit("Tank", 7, 100, 0), 0) { Load = new LoadMeasure(999, 0, 1, 1) };
+        v2.Observe(1);
+        Assert.DoesNotContain(v2.Finish(1, 4).Verdicts, x => x.Kind == RunLoad.Kind);
+
+        var process = new JsonObject { ["peakWorkingSetBytes"] = 3L * 1024 * 1024 * 1024, ["workingSetBytes"] = 2L * 1024 * 1024 * 1024 };
+        RunLoad.Write(process, new LoadMeasure(21.5, 4, 0, 0));
+        Assert.Equal(new LoadMeasure(21.5, 4, 3072, 2048), RunLoad.FromProcessJson(process));
+        Assert.Null(RunLoad.FromProcessJson(new JsonObject { ["workingSetBytes"] = 1 }));
+    }
+
     private sealed class NoWindowWorld : IVerifyWorld
     {
         public EntityRepository? World => null;

@@ -484,6 +484,8 @@ namespace Hrot.Editor.Director
         /// <summary>⭐ The units that appear DURING the run (a trigger's <c>InsertMacro</c>, the showcase QRF) — named here so the start-of-run cast
         /// check does not refuse them; a cue resolves them when they appear (<c>WorldUnits</c> re-indexes on a miss). ⛔ Every other name must be there at the start.</summary>
         public IReadOnlyList<string> Later { get; init; } = Array.Empty<string>();
+        /// <summary>⭐ <c>CE-3880</c> (R-5079) — <c>"load": {"maxSeconds": s, "maxMb": mb}</c>: the bounds of the scenario's load (null = not judged).</summary>
+        public LoadLimit? Load { get; init; }
 
         /// <summary>Every unit a cue or an action names (to validate against the scenario's cast).</summary>
         /// <summary>⭐ RT-3 — the component paths the expectations read (a golden keeps them as visible state).</summary>
@@ -510,7 +512,7 @@ namespace Hrot.Editor.Director
         {
             json = RealismPack.Merge(json, problems);   // ⭐ CE-2539 — "realism": "combat" adds the shared pack's rows (every tier passes through here)
             foreach (var (k, _) in json)
-                if (k is not ("$doc" or "runFor" or "live" or "variant" or "review" or "windowed" or "golden" or "sampleEvery" or "anchors" or "do" or "expect" or "later" or "listener"))
+                if (k is not ("$doc" or "runFor" or "live" or "variant" or "review" or "windowed" or "golden" or "sampleEvery" or "anchors" or "do" or "expect" or "later" or "listener" or "load"))
                     problems.Add($"unknown key '{k}'");
 
             double? every = null;
@@ -775,6 +777,7 @@ namespace Hrot.Editor.Director
                 Windowed = windowed,
                 Scenario = scenario, RunFor = runFor, Live = live, Variant = variant, Review = review, GoldenEvery = every, GoldenFull = full, SampleEvery = sample,
                 Anchors = anchors, Do = actions, Expect = expect, Later = later,
+                Load = RunLoad.Parse(json["load"], problems),   // ⭐ CE-3880 (R-5079)
             };
         }
 
