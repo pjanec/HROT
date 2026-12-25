@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-23 (revision 3 — the second review resolved; user: "yes, write revision 3, accepted both your leans")
+updated: 2026-12-25 (§8.5 ⑫ CE-3875: an embark onto a vessel in the water that has no seat for him is refused, no swim) · 2026-12-23 (revision 3 — the second review resolved; user: "yes, write revision 3, accepted both your leans")
 build-state: PER TASK (§5) — S-0 ✅ DONE (2026-12-23, verdict §4 ①: COPY-ON-WRITE at the mesh level; the tile cache rejected); S-1 ✅ BUILT (2026-12-24, CE-3824 — §1a); S-2 ✅ BUILT (2026-12-24, CE-3826 — §1a); S-3 ✅ BUILT (2026-12-24, CE-3829 — §1a, §4 ①); S-6 ✅ BUILT (2026-12-24, CE-3831 — §1a); S-5 (open sea) READY (§8, third review §9 resolved)
 current-answer: §1 (REVISION 3) + §1a (S-1 / S-2 / S-3 / S-6 as built), §3, §5 — §6 / §7 the two reviews and how each finding is resolved
 stale-below: § HISTORY at the end (revisions 1 and 2 — superseded by the reviews)
@@ -450,6 +450,7 @@ graph TD
 | ⑦ the intercept | `Embarkation.TryInterceptAim` / `TryIntercept`; `EmbarkNodes` fails at once on a faster vessel and does not count a walk that closes the gap | — |
 | ⑧ the boxes | `VesselBoxes.Fill` from `CarKinematicsSystem`'s serial pre-pass (`CarKinematicsSystem.Vessels`): every vehicle whose centre lies over water; dimensions by `VehicleCover.DimensionsOf` | *"read by … `NavalMotionSystem`"* — ⏳ terrain OS-R8 wires the ship side ⚠ CORRECTED `2026-12-25` (CE-5117, terrain): the filter was `IsVehicle` (ground only), so no boat or ship was in the table; Naval-domain bodies are now included |
 | ⑪ open water | a swimmer: `TerrainWater.Contains`; a ship passes its own `IOpenWater` | — |
+| ⑫ **a vessel that cannot take him** *(CE-3875, fixing CE-5114, `2026-12-25`)* | ⭐ R3 ② opens the water for an embark onto a vessel in the water ONLY when the boarding can end aboard: `EmbarkNodes.Embark`, before the first walk, REFUSES (Failure + a warning, no walk) a vessel in the water (`BoardingWaterMask` ≠ 0) with no seat for his role (`Embarkation.FreeSeat` < 0) and no deck for him (`DeckNodes.Applies`, tested first) — he holds where he stands. 📌 `os-carrier-loads`: a marine on the quay swam to the abeam point of the crew-seats-only CVN-65, the executor refused (no seat), and he was left in the sea. On land nothing changes (walked to; the executor refuses there). Rail `EmbarkNodesTests.CE3875_*` | R3 ② *"an embark onto a vessel in the water"* — read as ANY such vessel. ⚠ Still open, with CE-5112: a vessel WITH a seat but a deck too high to climb from the water (no ramp / ladder / gangway) still opens the swim — the boarding opening of an open-sea ship is CE-5112's decision |
 
 ⭐ **CE-3871** — a man on the BED beside a craft is traced LOW too (`CarKinematicsSystem.LowProbeM` 0.4 m): the hull below its deck is under the knee line, and `nv-board-and-stand` had a boarder walk into the bow through it once the bed rose 2 cm.
 

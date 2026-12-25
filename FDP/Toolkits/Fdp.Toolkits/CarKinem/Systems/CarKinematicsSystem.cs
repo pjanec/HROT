@@ -1696,7 +1696,8 @@ namespace CarKinem.Systems
             //   the bed as any hull. Continuous by construction: at the float depth the water line less the float depth IS the bed. Its plan is the vehicle layer's (band 7), never NavalMotionModel.
             else if (!person && _water is { Any: true } floatWater && !inVolume && floatWater.Contains(pos2D) && _terrainWorld != null
                      && Fdp.Toolkit.Motion.Locomotions.Of(repo, entity) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.Amphibious
-                     && AfloatZ(repo, entity, in hull, pos2D, fwd2D, out float afloatZ, out float waterSpeed))
+                     && AfloatZ(repo, entity, in hull, pos2D, fwd2D, out float afloatZ, out float waterSpeed)
+                     && z < afloatZ)   // ⭐ CE-3874 — only where what is under it lies BELOW the float position: on a craft's deck or ramp it drives the deck, never drops to the water line
             {
                 var here = new Vector2(tf.Position.X, tf.Position.Y);
                 var step = pos2D - here;
@@ -1910,7 +1911,8 @@ namespace CarKinem.Systems
                     hereFwd = FacingOf(tf.Rotation);
                     bool sized = HullClearance.HasBody(in hull);   // ⭐ CE-1958 — an animal by its body too (HasHull leaves it out: no backing)
                     wall = HullClearance.StepBarrier(_terrain, here, hereFwd, tf.Position.Z, pos2D, fwd2D, z,
-                                                     sized ? hull.Length : 0f, sized ? hull.Width : 0f, out barrier);
+                                                     sized ? hull.Length : 0f, sized ? hull.Width : 0f, out barrier,
+                                                     sized && _water is { Any: true } && Fdp.Toolkit.Motion.Locomotions.Of(repo, entity) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.Amphibious ? _water : null);
                 }
                 // ⭐ CE-4623 AB-6 — a JUMPER (a horse; a temperament that Jumps) clears a LOW FREE wall / fence (≤ JumpLinks.MaxHeightM) where it stands: not held, no break,
                 //   no speed lost (the arc is the presentation's). Any other animal, a building's wall and a taller one hold as before. Not in a replay (as the breach).

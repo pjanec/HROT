@@ -574,3 +574,14 @@ Rails `VehicleFordingStepTests.CE3857_*` (z −1.1 ± 0.05 on a 2.5 m reach, ≤
 loudly), and an amphibian put in on the bed read its first rise to the float line as a wall (an afloat step is now exempt from the rise test). ⏳ ⛔ Not yet: the hull's pitch and roll afloat (the ground pose
 still reads the bed under its corners); an idle amphibian is not placed afloat until it moves.
 
+### 13h. A-4 as built (`CE-3874`, `2026-12-25`) — ship to beach
+
+| item | as built | ⛔ design said |
+|---|---|---|
+| the ship | ⭐ two landing craft (LCM), one AAV7 each in its well — one AAV7 fits the 12.1 × 4.6 m well; no larger well-deck ship exists. ≈ 430 m off coast's beach (the map's sea ends ≈ 650 m out) | *"two AAV7s off a ship's ramp 1 km out"* |
+| the ramp | lowered by a seated man's dismount (the one thing that lowers it); he swims ashore or stays in the water; order the amphibians while it is down | — |
+| the plan | `PathfindingSolverSystem.TryDeckExit`: an amphibian on a frame's floor over the water goes out straight past the BOW (frame max x + 5 m), then S-5's legs. ⚠ bow only, and the ramp's state is not asked (the solver's snapshot carries none) — a raised ramp holds the hull at the step | — |
+| the step | afloat only where the surface under the hull lies below its float position (on a deck or ramp it drives the deck); the hull's barrier trace stays level out over water (it dived from the ramp's lip to the bed and crossed the lip) | — |
+
+Rails `FrameReaderTests.CE3874_*`, `PathfindingSolverSystemTests.CE3874_*` (red-proved). Scenario `am-ship-to-beach`.
+

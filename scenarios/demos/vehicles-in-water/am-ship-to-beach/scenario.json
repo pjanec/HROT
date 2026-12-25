@@ -1,0 +1,180 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "coast",
+  "description": "What: CE-3874 (docs/designs/naval/DESIGN_Vehicles_In_Water.md A-4) - two landing craft lie in the open sea about 430 m off coast's beach (the longest run coast offers), each with an AAV7A1 amphibian in its well. A seated man's dismount lowers each bow ramp; then both amphibians are ordered up the beach to y 735. Judge: (F1) each drives off its ramp, swims and reaches the beach; (F2) both end on dry ground; (R1) neither passes through a craft's hull; (R2) neither is stuck in the water; (R3) neither drives the sea bed."
+ },
+ "entities": {
+  "cd3a0400-0000-4000-8000-000000000100": {
+   "SimTransform": {
+    "Position": [
+     300,
+     260,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 126
+   },
+   "EntityInfo": {
+    "Name": "Craft A",
+    "ForceId": "Friend"
+   },
+   "PassengerBuffer": {
+    "Count": 1,
+    "Passengers": [
+     "cd3a0400-0000-4000-8000-000000000101"
+    ],
+    "Seats": [
+     1
+    ]
+   }
+  },
+  "cd3a0400-0000-4000-8000-000000000101": {
+   "SimTransform": {
+    "Position": [
+     300,
+     260,
+     1.2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Ramp Man A",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "cd3a0400-0000-4000-8000-000000000100",
+    "Seat": 1
+   }
+  },
+  "cd3a0400-0000-4000-8000-000000000102": {
+   "SimTransform": {
+    "Position": [
+     300,
+     261,
+     0.3
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 143
+   },
+   "EntityInfo": {
+    "Name": "Amtrac A",
+    "ForceId": "Friend"
+   }
+  },
+  "cd3a0400-0000-4000-8000-000000001100": {
+   "SimTransform": {
+    "Position": [
+     330,
+     260,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 126
+   },
+   "EntityInfo": {
+    "Name": "Craft B",
+    "ForceId": "Friend"
+   },
+   "PassengerBuffer": {
+    "Count": 1,
+    "Passengers": [
+     "cd3a0400-0000-4000-8000-000000001101"
+    ],
+    "Seats": [
+     1
+    ]
+   }
+  },
+  "cd3a0400-0000-4000-8000-000000001101": {
+   "SimTransform": {
+    "Position": [
+     330,
+     260,
+     1.2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Ramp Man B",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "cd3a0400-0000-4000-8000-000000001100",
+    "Seat": 1
+   }
+  },
+  "cd3a0400-0000-4000-8000-000000001102": {
+   "SimTransform": {
+    "Position": [
+     330,
+     261,
+     0.3
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 143
+   },
+   "EntityInfo": {
+    "Name": "Amtrac B",
+    "ForceId": "Friend"
+   }
+  }
+ }
+}
