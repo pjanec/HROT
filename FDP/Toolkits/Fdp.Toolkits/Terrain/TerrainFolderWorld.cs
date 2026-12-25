@@ -42,7 +42,9 @@ namespace Fdp.Toolkit.Terrain
                     finally { blob.Dispose(); }
                 }
             }
-            return BaseFeatures.Expand(world, text, assets, TerrainRecipe.RootsFor(folder));   // ⭐ CE-13038 (V-3, VT-8) — its declared features (a trench, a bridge …) expanded here, nothing stored
+            var built = BaseFeatures.Expand(world, text, assets, TerrainRecipe.RootsFor(folder));   // ⭐ CE-13038 (V-3, VT-8) — its declared features (a trench, a bridge …) expanded here, nothing stored
+            built.BakeSource = Path.GetFullPath(definitionPath);   // ⭐ CE-5120 — THE folder's own world: only it may take a stamped load (a derived world is a new object)
+            return built;
         }
 
         /// <summary>
