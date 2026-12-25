@@ -201,13 +201,18 @@ public sealed class EntityAiEditModel
     {
         if (_registry() is not { } r) return Array.Empty<string>();
         return r.GetRegisteredNames()
-            .Where(n => r.TryGetId(n, out int id) && r.TryGetDefinition(id, out var d)
-                        && d.CarriesSopOrders && d.WritesChannels is { Count: 0 })
+            .Where(n => IsSop(r, n) && r.TryGetId(n, out int id) && r.TryGetDefinition(id, out var d)
+                        && d.WritesChannels is { Count: 0 })
             .OrderBy(n => n, StringComparer.Ordinal).ToList();
     }
 
+    /// <summary>⭐ <c>CE-1019</c> — an SOP carries SOP orders (the generator's ruled mark). ⭐ <c>CE-6631</c> — plus the ONE explicit none,
+    /// <c>InertSop</c> (CE-2322, AQ97 C: "assign this to keep a unit doing exactly what it is told"): a bare Wait carries no SOP orders by
+    /// construction, so the mark alone left it offered NOWHERE (the task picker hides the <c>Library/Sop</c> folder) — a spotter, a scripted
+    /// driver could not be kept from reacting (found walking T15).</summary>
     private static bool IsSop(BehaviorRegistry r, string name)
-        => r.TryGetId(name, out int id) && r.TryGetDefinition(id, out var d) && d is { CarriesSopOrders: true };
+        => r.TryGetId(name, out int id) && r.TryGetDefinition(id, out var d)
+           && (d is { CarriesSopOrders: true } || name == Hrot.Map.Definitions.Behavior.BehaviorNames.InertSop);
 
     /// <summary>⭐ <c>CE-3164</c> (R-268) — <paramref name="names"/> as picker choices: each with its technology and folder.</summary>
     public IReadOnlyList<Hrot.UI.Common.Facades.BehaviorChoice> AsChoices(IReadOnlyList<string> names)
