@@ -121,7 +121,19 @@ public sealed class ImportSilenceAsALoadProbeTests
         string? seen = null; double seenAt = 0, worst = 0; string worstText = "";
         var sw = System.Diagnostics.Stopwatch.StartNew();
         using var stop = new CancellationTokenSource();
-        var poll = System.Threading.Tasks.Task.Run(async () =>
+        // ⭐ two watchers: a DEDICATED thread (what the detail really does) and a thread-POOL loop (what pool work — a heartbeat, a timer — gets to see)
+        double poolWorst = 0; string poolText = "";
+        var pool = System.Threading.Tasks.Task.Run(async () =>
+        {
+            string? ps = null; double pa = 0;
+            while (!stop.IsCancellationRequested)
+            {
+                string? d = lp.Detail; double now = sw.Elapsed.TotalSeconds;
+                if (!string.Equals(d, ps, StringComparison.Ordinal)) { if (now - pa > poolWorst) { poolWorst = now - pa; poolText = ps ?? "(none)"; } ps = d; pa = now; }
+                await System.Threading.Tasks.Task.Delay(100);
+            }
+        });
+        var poll = new Thread(() =>
         {
             while (!stop.IsCancellationRequested)
             {
@@ -132,15 +144,17 @@ public sealed class ImportSilenceAsALoadProbeTests
                     if (now - seenAt > 2) _out.WriteLine(FormattableString.Invariant($"{now,7:0.0} s (+{now - seenAt:0.0}) after '{seen}' → '{d}'"));
                     seen = d; seenAt = now;
                 }
-                await System.Threading.Tasks.Task.Delay(100);
+                Thread.Sleep(100);
             }
-        });
+        }) { IsBackground = true };
+        poll.Start();
         Fdp.Core.LoadProgress.Current = lp;
         var importer = SourceImport.DefaultImporter(env.Terrains);
         await System.Threading.Tasks.Task.Run(async () => await importer.ImportAsync(set, "probe", false, new SourceImport.LoadDetailProgress(), default));
         Fdp.Core.LoadProgress.Current = null;
         double end = sw.Elapsed.TotalSeconds;
-        stop.Cancel(); await poll;
+        stop.Cancel(); poll.Join(); await pool;
+        _out.WriteLine(FormattableString.Invariant($"thread-POOL watcher: longest unchanged {poolWorst:0.0} s, showing '{poolText}'"));
         if (end - seenAt > worst) { worst = end - seenAt; worstText = seen ?? "(none)"; }
         _out.WriteLine(FormattableString.Invariant($"done at {end:0.0} s; LONGEST UNCHANGED DETAIL {worst:0.0} s, showing '{worstText}'"));
     }
