@@ -63,6 +63,22 @@ namespace Fdp.Toolkit.Navigation
             return new WaterGrid(minX, minY, cellM, cols, rows, z);
         }
 
+        /// <summary>⭐ CE-5120 — the grid as saved beside a navmesh stamp (<see cref="Read"/> reads it back).</summary>
+        public void Write(System.IO.BinaryWriter w)
+        {
+            w.Write(OriginX); w.Write(OriginY); w.Write(CellM); w.Write(Cols); w.Write(Rows);
+            foreach (var d in _shallowDm) w.Write(d);
+        }
+
+        public static WaterGrid Read(System.IO.BinaryReader r)
+        {
+            float ox = r.ReadSingle(), oy = r.ReadSingle(), cell = r.ReadSingle();
+            int cols = r.ReadInt32(), rows = r.ReadInt32();
+            var z = new short[cols * rows];
+            for (int i = 0; i < z.Length; i++) z[i] = r.ReadInt16();
+            return new WaterGrid(ox, oy, cell, cols, rows, z);
+        }
+
         /// <summary>The cell's shallowest depth (m), or null when it is dry.</summary>
         public float? Shallowest(int c, int r) => _shallowDm[r * Cols + c] == Dry ? null : _shallowDm[r * Cols + c] / 10f;
 

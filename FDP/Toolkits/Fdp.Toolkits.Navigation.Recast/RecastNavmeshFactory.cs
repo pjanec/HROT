@@ -363,7 +363,7 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
         string? stampKey = dirty == null && TileCache != null && !IgnoreStamp ? NavBakeStamp.KeyFor(this, world) : null;
         if (stampKey != null && TileCache!.Mode == NavTileCacheMode.Normal && NavBakeStamp.Find(stampKey, stampFolders, TileCache.Folder) is { } saved)
         {
-            if (BakeStamped(world, seed, saved) is { } stamped) return stamped;
+            if (BakeStamped(world, seed, saved, stampFolders) is { } stamped) return stamped;
             Fdp.Core.Logging.FdpLog<RecastNavmeshFactory>.Info($"[Navmesh] '{world.Name}': the bake stamp matches but a tile is missing — the ordinary bake (CE-5120).");
         }
         var inputs = InfantryInputsFor(world);
@@ -405,6 +405,9 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
         if (stampKey != null && TileCache!.Folder is { } cacheFolder && TileCache.Mode != NavTileCacheMode.Seed)
             new NavBakeStamp(stampKey, keys, outerBake?.Keys ?? new Dictionary<(NavLayerMask, int, int), NavTileKey>())
                 .Write(TileCache.Mode == NavTileCacheMode.Prefill ? System.IO.Path.Combine(cacheFolder, NavBakeStamp.FileName) : NavBakeStamp.MachinePath(cacheFolder, stampKey));
+        if (stampKey != null && TileCache!.Folder is { } inputsFolder && TileCache.Mode != NavTileCacheMode.Seed)
+            NavBakeInputs.Write(TileCache.Mode == NavTileCacheMode.Prefill ? System.IO.Path.Combine(inputsFolder, NavBakeInputs.FileName) : NavBakeInputs.MachinePath(inputsFolder, stampKey),
+                stampKey, world, this);
         _lastTileKeys = tileKeys;   // ⭐ CE-4391 S-3 (P3-a)
         _previousKeys = keys; _previousFor = (world.BoundsMin, world.BoundsMax, Layers, TileMetres); long serial = ++BakeSerial;
         var st = LastStats;
@@ -419,9 +422,10 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
     /// Only what the provider itself needs is built: the doorways, the fine areas, the outer's crossings. The full bake inputs are built when something asks
     /// for them (a hull carve, an obstacle rebake). Null = a tile was missing.
     /// </summary>
-    private BakeOutput? BakeStamped(TerrainWorld world, NavTileCache? seed, NavBakeStamp saved)
+    private BakeOutput? BakeStamped(TerrainWorld world, NavTileCache? seed, NavBakeStamp saved, IReadOnlyList<string>? stampFolders)
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();
+        bool primed = NavBakeInputs.Prime(saved.Key, world, stampFolders, TileCache!.Folder);
         var doorways = NavDoorways.For(world);
         var fine = FineAreas(world, Settings.DoorFineHalfMetres);
         var none = Array.Empty<(Vector2 Min, Vector2 Max)>();
@@ -459,7 +463,7 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
         _previousKeys = keys; _previousFor = (world.BoundsMin, world.BoundsMax, Layers, TileMetres); long serial = ++BakeSerial;
         LastStamped = true;
         Fdp.Core.Logging.FdpLog<RecastNavmeshFactory>.Info(string.Create(System.Globalization.CultureInfo.InvariantCulture,
-            $"[Navmesh] '{world.Name}': stamped load — {LastStats.Tiles} tiles taken by the bake stamp in {watch.ElapsedMilliseconds} ms (CE-5120)."));
+            $"[Navmesh] '{world.Name}': stamped load — {LastStats.Tiles} tiles taken by the bake stamp in {watch.ElapsedMilliseconds} ms{(primed ? ", bake inputs read" : ", no saved inputs")} (CE-5120)."));
         return new BakeOutput(meshes, doorways, serial, tileKeys, keys, LastStats, outer);
     }
 

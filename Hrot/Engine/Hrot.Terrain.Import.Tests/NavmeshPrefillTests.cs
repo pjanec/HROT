@@ -159,12 +159,28 @@ public sealed class NavmeshPrefillTests : IDisposable
         return all;
     }
 
-    private static (RecastNavmeshFactory Factory, RecastNavmeshFactory.BuildResult Built) Build(string folder, bool ignoreStamp = false)
+    /// <summary>The bake's expensive products as a world answers them — band, band water, vehicle water, open-water grid.</summary>
+    private static string Inputs(TerrainWorld world)
+    {
+        using var ms = new MemoryStream();
+        using var w = new BinaryWriter(ms);
+        ShoreBand.Of(world).Write(w);
+        foreach (var list in new[] { BandWater.Volumes(world), VehicleWater.Volumes(world) })
+        {
+            w.Write(list.Count);
+            foreach (var v in list) { foreach (var f in v.Verts) w.Write(f); w.Write(v.MinY); w.Write(v.MaxY); w.Write(v.Area); w.Write((int)v.Layers); w.Write(v.Door); }
+        }
+        TerrainWaterGrid.Of(world).Write(w);
+        w.Flush();
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(ms.ToArray()));
+    }
+
+    private static (RecastNavmeshFactory Factory, RecastNavmeshFactory.BuildResult Built, TerrainWorld World) Build(string folder, bool ignoreStamp = false)
     {
         string def = Path.Combine(folder, "terrain.json");
         var world = TerrainFolderWorld.ReadWorld(def, TerrainFolderWorld.ReadDefinition(def), Path.GetFileName(folder))!;
         var factory = new RecastNavmeshFactory { TileCache = new NavTileCache(null), IgnoreStamp = ignoreStamp };
-        return (factory, factory.BuildWithKeys(world, null));
+        return (factory, factory.BuildWithKeys(world, null), world);
     }
 
     /// <summary>
@@ -179,9 +195,12 @@ public sealed class NavmeshPrefillTests : IDisposable
         string folder = await Importer().ImportAsync(committed, "sea-mini", false, null, default);
         Assert.True(File.Exists(Path.Combine(folder, NavTileCache.TerrainFolderName, NavBakeStamp.FileName)), "the import writes the stamp");
 
-        var (fast, stamped) = Build(folder);
+        Assert.True(File.Exists(Path.Combine(folder, NavTileCache.TerrainFolderName, NavBakeInputs.FileName)), "and the bake inputs");
+        var (fast, stamped, fastWorld) = Build(folder);
         Assert.True(fast.LastStamped, "the load takes the importer's stamp");
-        var (slow, gathered) = Build(folder, ignoreStamp: true);
+        var (slow, gathered, slowWorld) = Build(folder, ignoreStamp: true);
+        Assert.True(BandWater.Volumes(fastWorld).Count > 0, "the fixture has band water");
+        Assert.Equal(Inputs(slowWorld), Inputs(fastWorld));                     // ⭐ the saved inputs are the computed ones
         Assert.False(slow.LastStamped);
         Assert.Equal(0, slow.LastStats.Baked);
         Assert.Equal(gathered.Keys.OrderBy(k => k.Key).Select(k => k.Value), stamped.Keys.OrderBy(k => k.Key).Select(k => k.Value));
@@ -195,7 +214,7 @@ public sealed class NavmeshPrefillTests : IDisposable
 
         string worldFile = Directory.GetFiles(folder, "*.world.geojson").Single();
         File.AppendAllText(worldFile, "\n");
-        var (changed, _) = Build(folder);
+        var (changed, _, _) = Build(folder);
         Assert.False(changed.LastStamped, "a changed terrain file is never stamped");
     }
 
