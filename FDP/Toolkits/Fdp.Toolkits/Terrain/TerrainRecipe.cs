@@ -116,7 +116,7 @@ namespace Fdp.Toolkit.Terrain
                 if (string.IsNullOrWhiteSpace(root)) continue;
                 var path = Path.Combine(root, id + Suffix);
                 tried.Add(root);
-                if (File.Exists(path)) return Parse(File.ReadAllText(path), path);
+                if (File.Exists(path)) { TerrainReadLog.Record(id + Suffix, path); return Parse(File.ReadAllText(path), path); }
             }
             throw new FileNotFoundException($"[Terrain] Block recipe '{id}' was not found in [{string.Join(", ", tried)}].");
         }

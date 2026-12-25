@@ -70,9 +70,12 @@ namespace Fdp.Toolkit.Terrain
                 var water = TerrainWater.Of(world);
                 var insets = world.Insets;
                 var steep = world.Outer.Steep;
-                for (int r = 0; r < rows; r++)
+                // ⭐ CE-5120 — by rows in parallel: a pure function of the world, and on a 40 km sea 640 k cells against the water took ~25 s on one core, silent
+                //   to the load (a stamped load reaches it first, for the outer crossings)
+                int done = 0;
+                var cuts = Cut;
+                System.Threading.Tasks.Parallel.For(0, rows, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount) }, r =>
                 {
-                    Fdp.Core.LoadProgress.Report();   // ⭐ CE-2417 — one per row of the outer
                     for (int c = 0; c < cols; c++)
                     {
                         var mn = new Vector2(o.X + c * cell, o.Y + r * cell); var mx = mn + new Vector2(cell);
@@ -84,9 +87,10 @@ namespace Fdp.Toolkit.Terrain
                         }
                         if (!cut && water.Any && water.Overlaps(mn, mx)) cut = true;
                         if (!cut && steep != null && steep[c, r] > TerrainSteepGrid.InfantryCutDegrees) cut = true;   // ⭐ CE-5095 — a cliff the posts hide
-                        Cut[r * cols + c] = cut;
+                        cuts[r * cols + c] = cut;
                     }
-                }
+                    Fdp.Core.LoadProgress.ReportDetail("outer cells", System.Threading.Interlocked.Increment(ref done), rows);   // ⭐ CE-2417 — one per row of the outer
+                });
             }
         }
     }
