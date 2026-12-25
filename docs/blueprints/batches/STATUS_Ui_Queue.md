@@ -10,7 +10,9 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
-🔨 **IN PROGRESS `2026-12-25`** — T24 Night, smoke and weather (CE-13192, batch 3 row 5): models being checked (`va-lights-night` · `va-pop-smoke` · `th-man-at-dawn` · `ua-weather-sensing`).
+🔨 **IN PROGRESS `2026-12-25`** — T25 The wounded (CE-13193, batch 3 row 6): models being checked (`ua-casualty-care` · `ua-casualty-care-leader` · `ua-casualty-care-heavy`).
+
+✅ **DONE `2026-12-25`** — T24 Night, smoke and weather (CE-13192): keys `tut-24-night-smoke-and-weather` 4/4 (night lights + fog) and `tut-24b-pop-smoke` 6/6; fixed CE-6640 (an Orders draft outlived its entity); the blacked-out take ⏸ on CE-6639 (light discipline cannot be authored).
 
 ✅ **DONE `2026-12-25`** — T23 Indirect fire (CE-13191): key `tut-23-indirect-fire` 8/8 (adjust then fire for effect; the mission is refused until danger close is declared — realistic, a take); P3s on CE-6592.
 
