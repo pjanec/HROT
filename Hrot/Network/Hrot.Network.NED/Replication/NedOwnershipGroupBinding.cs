@@ -131,6 +131,8 @@ public static class NedOwnershipGroupBinding
         map.RegisterMapping((long)EDescriptorType.dtUnderFireKnowledge, GlobalComponentIds.UnderFireKnowledge);   // ⭐ CE-2468 UF-2
         map.RegisterMapping((long)EDescriptorType.dtMinefieldLanes, GlobalComponentIds.MinefieldLanes);        // ⭐ CE-4624 MS-T4 — the runtime lanes record (no group: the clearing node keeps it)
         map.RegisterMapping((long)EDescriptorType.dtRamOrder, GlobalComponentIds.RamOrder);                  // ⭐ CE-4622 K-2 — the hull's ram order: the Brain group's, read by the mover
+        map.RegisterMapping((long)EDescriptorType.dtDiveOrder, GlobalComponentIds.DiveOrder);                // ⭐ CE-19010 — a submarine's ordered depth: its brain
+        map.RegisterMapping((long)EDescriptorType.dtHullState, GlobalComponentIds.HullFlooding);             // ⭐ CE-19010 — a hull's water and depth: the node that moves it
         map.RegisterMapping((long)EDescriptorType.dtStowedAboard, GlobalComponentIds.StowedAboard);          // ⭐ CE-13110 (naval §10.10) — a stowed squad's ship (Brain)
         map.RegisterMapping((long)EDescriptorType.dtAirWatch, GlobalComponentIds.AirWatch);                  // ⭐ CE-13030 (Drone_War §6.2a) — the sky-watcher's mark: the Brain group's, read by the perception node
         map.RegisterMapping((long)EDescriptorType.dtPlaceRequest, GlobalComponentIds.PlaceRequest);          // ⭐ CE-6512 (training §48) — a brain's request to put a body at a point: the Brain group's, applied by the SimTransform owner

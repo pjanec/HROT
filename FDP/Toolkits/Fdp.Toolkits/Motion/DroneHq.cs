@@ -57,20 +57,20 @@ namespace Fdp.Toolkit.Motion
         /// </summary>
         public static bool CanLaunch(EntityRepository w, Entity hq, double now, Fdp.Toolkit.Tkb.Domain.DroneHqDto? type)
         {
-            if (!Stands(w, hq)) return false;
+            if (!Stands(w, hq) || Dives.DepthOf(w, hq) > 1f) return false;   // ⭐ CE-19048 — nothing leaves a dived hull
             if (type == null || !w.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>() || !w.HasComponent<Fdp.Toolkit.Combat.Components.Health>(hq)) return true;
             ref readonly var h = ref w.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(hq);
             return h.Current >= h.Max || now - h.StateSince >= type.RepairSeconds;
         }
 
         /// <summary>⭐ <c>CE-13088</c> — where <paramref name="hq"/>'s drones launch and land: <paramref name="forwardM"/> ahead of it on its heading, at its height.</summary>
-        public static Vector3 LaunchPointOf(EntityRepository w, Entity hq, float forwardM)
+        public static Vector3 LaunchPointOf(EntityRepository w, Entity hq, float forwardM, float sideM = 0f)
         {
             ref readonly var tf = ref w.GetComponentRO<SimTransform>(hq);
             var fwd = Vector3.Transform(Vector3.UnitX, tf.Rotation);
             fwd.Z = 0f;
             if (fwd.LengthSquared() < 1e-6f) fwd = Vector3.UnitX; else fwd = Vector3.Normalize(fwd);
-            return tf.Position + fwd * forwardM;
+            return tf.Position + fwd * forwardM + new Vector3(-fwd.Y, fwd.X, 0f) * sideM;   // ⭐ CE-19048 — to its left
         }
 
         public static (Entity Station, Vector3? At) StationOf(EntityRepository w, Entity drone)

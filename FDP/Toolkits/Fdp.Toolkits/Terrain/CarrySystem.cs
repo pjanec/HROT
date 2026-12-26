@@ -244,8 +244,12 @@ namespace Fdp.Toolkit.Terrain
                 t.Rotation = rot;
             }
             Placed++;
+            if (stance && kinds && Upright(repo, e, stance, kinds)) Jolts.Check(repo, _world, e, frame, pos, repo.SimulationTime);   // ⭐ CE-3763 — a hard stop, a low bridge
             return true;
         }
+
+        /// <summary>⭐ CE-3763 — the carry meets the world: hard stops and low bridges knock a standing rider down (Vehicles_With_Decks §5o).</summary>
+        public RiderJolts Jolts { get; } = new();
 
         /// <summary>Men this system sent over the rail (rails, diagnostics).</summary>
         [field: Fdp.Core.WorldDerived("diagnostic counter")]

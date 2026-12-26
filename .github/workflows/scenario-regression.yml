@@ -6,6 +6,11 @@
 #   cluster-tier    one job per scenario: a fresh --mode all cluster, judged over HTTP in sim time, + replication sanity
 #
 # Each job is its own red / green in the Actions view, with junit.xml and the logs as its artifact. Nightly and manual.
+#
+# ⭐⭐ R-4443 / R-4441 (user, 2026-12-26: "run the small set (canaries) and not those more than 700 scenarios"):
+#   the NIGHTLY run is the SMOKE list (one canary per feature, docs/smoke.json via scripts/regression-select.py --smoke, ~76 scenarios),
+#   EDITOR tier only, on the `coordinator` branch (the integration branch — main lags it). The FULL set and the cluster tier run only
+#   when asked: workflow_dispatch with scenarios=all and / or tiers=both|cluster.
 # scripts/scenario-regression.sh runs exactly the same locally (TIER=cluster for the cluster tier).
 name: scenario-regression
 
@@ -15,16 +20,21 @@ on:
   workflow_dispatch:
     inputs:
       scenarios:
-        description: "scenarios to verify (a,b,c or all)"
-        default: "all"
+        description: "smoke (one canary per feature), all (the full set, ~800), group:FEATURE[,FEATURE] or a,b,c"
+        default: "smoke"
       tiers:
         description: "editor, cluster or both"
-        default: "both"
+        default: "editor"
+      ref:
+        description: "the branch to test"
+        default: "coordinator"
 
 env:
   DOTNET_NOLOGO: "1"
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   RUNNER_BIN: Hrot/Runner/Hrot.ClusterRunner/bin/Debug/net8.0
+  # ⭐ the branch every job checks out: a manual run's `ref`, else coordinator (a scheduled run would otherwise test main's stale tree)
+  TEST_REF: ${{ github.event.inputs.ref || 'coordinator' }}
 
 jobs:
   build:
@@ -32,6 +42,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TEST_REF }}
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
@@ -55,15 +67,22 @@ jobs:
       shards: ${{ steps.list.outputs.shards }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TEST_REF }}
       - id: list
         run: |
-          want="${{ github.event.inputs.scenarios || 'all' }}"
+          want="${{ github.event.inputs.scenarios || 'smoke' }}"
           if [ "$want" = "all" ]; then
             # CE-4360 — scenarios are filed in category sub-folders: the leaf folder is the scenario's name
             names=$(find scenarios -name checks.json -not -path '*/.*' | xargs -n1 dirname | xargs -n1 basename | sort)
+          elif [ "$want" = "smoke" ]; then
+            names=$(python3 scripts/regression-select.py --smoke | tr ',' '\n')        # ⭐ R-4441 — one canary per feature
+          elif [ "${want#group:}" != "$want" ]; then
+            names=$(python3 scripts/regression-select.py --group $(echo "${want#group:}" | tr ',' ' ') | tr ',' '\n')
           else
             names=$(echo "$want" | tr ',' '\n')
           fi
+          { echo "### scenarios: $want on ${{ env.TEST_REF }} — $(echo "$names" | grep -c .)"; } >> "$GITHUB_STEP_SUMMARY"
           echo "scenarios=$(echo "$names" | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
           # ⭐ R-2141 — a matrix holds at most 256 jobs and the set is 260+ (📐 run #1, 2026-11-21, failed before any scenario ran):
           # each tier is SHARDS jobs, shard k runs every SHARDS-th scenario from k (fewer shards when fewer scenarios)
@@ -82,6 +101,8 @@ jobs:
         shard: ${{ fromJson(needs.list.outputs.shards) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TEST_REF }}
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
@@ -108,7 +129,7 @@ jobs:
 
   cluster-tier:
     needs: [build, list]
-    if: ${{ github.event.inputs.tiers != 'editor' }}
+    if: ${{ github.event.inputs.tiers == 'cluster' || github.event.inputs.tiers == 'both' }}   # ⭐ never on the nightly (R-4443): asked for only
     runs-on: ubuntu-latest
     timeout-minutes: 300
     strategy:
@@ -118,6 +139,8 @@ jobs:
         shard: ${{ fromJson(needs.list.outputs.shards) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TEST_REF }}
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"

@@ -1236,6 +1236,8 @@ counts it as one man).
 
 ### 10.11 CE-13111 / CE-13112 — how the landing force's request reaches the ship *(behaviors `2026-12-22`; build-state: READY-TO-BUILD — D-1 and D-2 ✅ APPROVED by the user `2026-12-22`: "approved")*
 
+⭐ **CE-19048 (aero, `2026-12-26`):** a submarine uses this path too, surfaced only; a squad takes as many boats as it needs; it leaves the beach in line ([DESIGN_Undersea_Warfare §10.7](../undersea/DESIGN_Undersea_Warfare.md)).
+
 📐 **INVENTORY** (`2026-12-22`): `search_graph` `.*(DroneStrikeGroup|SupportCommand|RequestKind|StrikeRequest).*` Class ⇒ 5 (`SupportCommandBehavior` + its
 params/state/DTO); ⚠ the graph predates `DroneStrikeGroups` (grep: `Brains/DroneStrikeGroups.cs`, `DroneStrikeGroupSystem`, `PendingStrikeGroups`). grep:
 `RequestKind` (`Squad/Command/CommandReports.cs:59` — Casevac … Engineers, no `Lift`), `CarriedLoad` (`EntityCreation/SeatPresets.cs:96`, consumed in

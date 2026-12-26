@@ -475,6 +475,8 @@ are in §Concepts 8 and 9; "Keyed" names the key *concept* only. Roots scanned: 
 | `Hrot.NED.Descriptors.EntityCargoRig` | descriptor | yes: entity id | S | Hrot.Network.NED | A vehicle rigged for an airdrop (CE-13161): its canopies, its touchdown speed, how far it is freed. Muscle group: written by the node that moves it |
 | `Hrot.NED.Descriptors.EntityDisplaySmoke` | descriptor | yes: entity id | S | Hrot.Network.NED | An entity's coloured display smoke (CE-19001): on or off, the colour, since when; a picture only. Muscle group: written by the node that moves it |
 | `Hrot.NED.Descriptors.EntityDisplaySlot` | descriptor | yes: entity id | S | Hrot.Network.NED | An aircraft's place in a display formation (CE-19004): metres behind along the shared line, to the left and above. Brain group |
+| `Hrot.NED.Descriptors.EntityDiveOrder` | descriptor | yes: entity id | S | Hrot.Network.NED | A submarine's ordered depth (CE-19010): the depth, its crew's standing rule, a quick dive or not — Brain group → the node that moves it |
+| `Hrot.NED.Descriptors.EntityHullState` | descriptor | yes: entity id | S | Hrot.Network.NED | A hull's water and a submarine's depth as measured (CE-19010): flooding, how low it rides, the depth, how fast it sinks. Muscle group: written by the node that moves it; the submarine's brain reads its depth (it reads no terrain, R-2037) |
 | `Hrot.NED.Descriptors.EntityHeatSource` | descriptor | yes: entity id | S | Hrot.Network.NED | An engine's or a body's heat DECISION and its times — `State` 1 Off · 2 Idle · 3 Running · 4 Dead · 5 Standing · 6 Moving, `Since`, `MotionSince` (s; −∞ = never) — the node that moves it → every node, sent on a change; heat is computed from it (`dtHeatSource` 240, CE-4657) |
 | `Hrot.NED.Descriptors.EntityFightingPosition` | descriptor | yes: entity id | S | Hrot.Network.NED | A man IN a fighting position (a trench bay, a foxhole), the Muscle → every node: the brain's only view of a hole (`dtFightingPosition` 270, CE-13010; row added by backend CE-3725, it was missing) |
 | `Hrot.NED.Descriptors.EntityLinkTraversal` | descriptor | yes: entity id | S | Hrot.Network.NED | A body's CROSSING of an off-mesh link (a climb over a trench's edge, a ladder) — `Active` (1 on it, 0 ended), `Kind` (2 Climb · 5 Ladder), `From` / `To`, `Start` (sim s), `Duration` — the node that moves it → every node, sent at the start and the end only; progress = (now − Start) ÷ Duration (`dtLinkTraversal` 271, CE-3725; DESIGN_Link_Traversal LT-8) |
@@ -786,6 +788,8 @@ or its number differs.
 | 279 | `dtCargoRig` | `Hrot.NED.Descriptors.EntityCargoRig` |  |
 | 280 | `dtDisplaySmoke` | `Hrot.NED.Descriptors.EntityDisplaySmoke` | CE-19001 |
 | 281 | `dtDisplaySlot` | `Hrot.NED.Descriptors.EntityDisplaySlot` | CE-19004 |
+| 282 | `dtDiveOrder` | `Hrot.NED.Descriptors.EntityDiveOrder` | CE-19010 |
+| 283 | `dtHullState` | `Hrot.NED.Descriptors.EntityHullState` | CE-19010 |
 
 ## SUMO traffic — a separate protocol on the same domain
 

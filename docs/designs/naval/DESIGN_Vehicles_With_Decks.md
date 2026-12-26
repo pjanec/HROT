@@ -619,6 +619,57 @@ graph TD
 
 ⚠ **Not covered:** a vehicle drives straight on a deck (the template's mesh is a man's), so it does not go round a vehicle already parked there; and a plain world point on a deck is still not a drive-on order — `on` names the ship.
 
+### 5o AS BUILT (① ③) / DESIGN (②) — CE-3763, the carry meets the world *(backend `2026-12-26`)*
+
+**INVENTORY** (graph `search_graph` Class `.*(Aboard|Carry|Carried|Rider|RidesWith).*` → 24 incl. `CarrySystem`, `Aboard`, `AboardMarking`;
+`.*(Stagger|Knock|Stumble|FallOff|KnockedDown).*` → **0**; `.*(InheritVelocity|FrameVelocity|LeaveFrame|StepOff|JumpOff|Disembark).*` → 9, none a carry; + grep):
+`CarrySystem.Place` (`Terrain/CarrySystem.cs:215`, a man = frame × `Aboard.Local`, upright) · `CarrySystem.GoesOverTheRail` (CE-16001, a man down at a low rail goes over) ·
+`AboardMarking.Mark` (on / off a frame's floor) · `VehicleState.Accel` (longitudinal, written by `BicycleModel` / `HumanGait` — ⛔ not by the naval mover) ·
+`TerrainWorld.SegmentBlocked` (world solids) · the knock-down path `DamageAssessedEvent { Effect = Impact | Push }` → `HealthApplicationSystem` → `Effects.Apply`
+(`EffectState.KnockedDownUntil`), as `FrameContacts.Crush`, `VehicleImpactSystem`, `Melee` publish it. ⇒ ⭐ **nothing new owns a knock-down: the carry PUBLISHES one.**
+
+```mermaid
+classDiagram
+    class CarrySystem { existing: Place(), GoesOverTheRail() }
+    class RiderJolts { NEW static: Check(repo, world, man, frame, standing) bool ; HardStopMs2 4 ; HeadClearM 1.75 }
+    class DamageAssessedEvent { existing: HitEntity, Effect, EffectSeconds, Source }
+    class HealthApplicationSystem { existing: the man's Health owner applies it }
+    class VehicleState { existing: Accel }
+    class TerrainWorld { existing: SegmentBlocked(from, to) }
+    CarrySystem --> RiderJolts : after Place, a STANDING rider
+    RiderJolts --> VehicleState : the frame's Accel
+    RiderJolts --> TerrainWorld : chest to head
+    RiderJolts --> DamageAssessedEvent : publishes a knock-down
+    HealthApplicationSystem --> DamageAssessedEvent : applies
+```
+*What the picture shows that prose hid: the jolt adds NO owner — it is one more publisher on the existing knock-down path, so a rider's Health owner (any node) applies it.*
+
+```mermaid
+sequenceDiagram
+    participant Mover as BicycleModel (the bus)
+    participant Carry as CarrySystem
+    participant Jolt as RiderJolts
+    participant Bus as event bus
+    participant HA as HealthApplicationSystem (his owner)
+    Mover->>Mover: VehicleState.Accel = -6 m/s² (a hard stop)
+    Carry->>Carry: Place(man) on the bus
+    Carry->>Jolt: Check(man, bus)
+    Jolt->>Jolt: standing and Accel ≤ -4, or chest→head blocked (a bridge)
+    Jolt->>Bus: DamageAssessedEvent Push (stop) / Impact (bridge)
+    Bus->>HA: next frame
+    HA->>HA: EffectState.KnockedDownUntil = now + 1.5 s
+    Note over Carry: next frame a man down at a low rail over water goes over it (CE-16001, unchanged)
+```
+
+| rule | ⭐ lean (TAKEN — say if any should change) | why |
+|---|---|---|
+| ③ a hard stop | a STANDING rider of a frame whose `Accel ≤ −4 m/s²` (0.4 g — hard braking; ordinary braking is ~2–3) is knocked down (`Push`, no damage, 1.5 s); crouched at −8; lying / seated never | 📐 the knock-down already stops his moving and firing (`Effects.IsDown`); ⚠ boats carry no `Accel` — not covered until the naval mover writes it |
+| ① a low bridge | a STANDING rider whose chest → head (1.0 → 1.75 m over his feet) is blocked by a WORLD solid is struck (`Impact`, a small damage, 1.5 s down) — down, he lies on the deck under it; ⛔ never carried through standing | 📐 `SegmentBlocked` without frames (his own frame is not the bridge). ⚠ Thrown OFF the roof is not built: lying on the deck clears the bridge, which is what "never through it" asks |
+| once | a man already down is not jolted again (`Effects.IsKnockedDown`) | no repeat per frame without a second state |
+| ② leaving keeps the speed | ⏳ DESIGN only: a man whose `Aboard` ends on a frame moving > 0.5 m/s keeps the frame's velocity, decaying over ~1 s in his step; above ~3 m/s he lands knocked down | ⚠ touches the walker step (`HumanGait`) — its own slice |
+
+**As built** (① ③, exactly as the diagrams): `Terrain/RiderJolts.cs`, called from `CarrySystem.Place` for an upright body it placed. **Rails** (`CarrySystemTests`, red-proved: the call removed ⇒ both red; the bridge test removed ⇒ ① red): `CE3763_AHardStop_KnocksAStandingRiderDown_NotOnOrdinaryBraking_ACrouchedOneOnlyHarder` (−2 nothing · −6 the standing man, `Push`, once · −9 the crouched one · never the lying one) · `CE3763_ALowBridge_StrikesAStandingRider_ACrouchedOrLyingOnePassesUnder` (a slab at 2.2 m, his head at 2.4: struck once at its edge, `Impact` 5 %). ⏳ **Not built:** ② (leaving keeps the speed) and the scenario `bus-roof-bridge` (it needs ② and a bus roof a man can stand on).
+
 ## 7. Independent review — findings and corrections *(`2026-12-21`, user: "run independent review to find gaps and flaws")*
 
 Two reviewers, fresh, given the files not the conclusions: ① gaps and flaws of the design, ② every code claim re-verified. ✅ The verifier CONFIRMED every
