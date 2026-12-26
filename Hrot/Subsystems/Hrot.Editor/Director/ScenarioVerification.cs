@@ -2753,6 +2753,8 @@ namespace Hrot.Editor.Director
                     case "publish": refusal = svc.PublishPlanAsync(s, i.Plan, page?.Published?.Version ?? 0).GetAwaiter().GetResult().Refusal; break;
                     case "discard": refusal = svc.DiscardDraftAsync(s, i.Plan).GetAwaiter().GetResult().Refusal; break;
                     case "retire": refusal = svc.RetirePlanAsync(s, i.Plan, i.On ?? true).GetAwaiter().GetResult().Refusal; break;
+                    case "create": refusal = svc.CreatePlanAsync(s, i.Plan, i.Name!).GetAwaiter().GetResult().Refusal; break;   // ⭐ CE-6654
+                    case "assign": refusal = svc.AssignPlanAsync(s, i.Trainee!, i.Plan, i.On ?? true).GetAwaiter().GetResult().Refusal; break;
                     default: refusal = svc.ReleaseStepAsync(s, i.Trainee!, i.Plan, i.Step!, i.Reason!).GetAwaiter().GetResult().Refusal; break;
                 }
                 if (a.Name != null) answers.Instructor[a.Name] = refusal is null ? "ok" : System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(refusal.Code.ToString());

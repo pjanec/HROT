@@ -334,7 +334,7 @@ namespace Hrot.Editor.Director
     /// ⭐ CE-3567 (training §50, backend; cross-lane: the checks grammar) — the <c>instructor</c> row: <c>{as, call, plan, draft?, on?, trainee?, step?, reason?}</c>. It logs in as <see cref="As"/> with the dev seed's password and makes
     /// the ONE call through the run host's embedded service (the one the HTTP face forwards to); the answer (<c>ok</c> or the refusal code) is kept under the row's name (<c>instructor(&lt;row&gt;).result</c>).
     /// </summary>
-    public sealed record InstructorAction(string As, string Call, string Plan, JsonObject? Draft, bool? On, string? Trainee, string? Step, string? Reason);
+    public sealed record InstructorAction(string As, string Call, string Plan, JsonObject? Draft, bool? On, string? Trainee, string? Step, string? Reason, string? Name = null);
 
     /// <summary>
     /// ⭐ backend — the <c>deploy</c> row: <c>{station, stationId?, role | implicit, point?, kit?, side?, trainee?, checkIn? | checkInId?, twice?}</c> or <c>{station, leave: true}</c>.
@@ -1026,15 +1026,15 @@ namespace Hrot.Editor.Director
             return null;
         }
 
-        public static readonly string[] InstructorCalls = { "saveDraft", "publish", "discard", "retire", "releaseStep" };
+        public static readonly string[] InstructorCalls = { "create", "saveDraft", "publish", "discard", "retire", "releaseStep", "assign" };   // ⭐ CE-6654 — create / assign: the web app's New plan and a trainee's Plans card
 
-        /// <summary>⭐ CE-3567 — <c>training: {instructor: {as, call, plan, draft?, on?, trainee?, step?, reason?}}</c> (a named row).</summary>
+        /// <summary>⭐ CE-3567 — <c>training: {instructor: {as, call, plan, draft?, on?, trainee?, step?, reason?, name?}}</c> (a named row). ⭐ CE-6654: <c>create</c> takes <c>name</c>; <c>assign</c> takes <c>trainee</c> and <c>on</c> (default true).</summary>
         private static TrainingAction? InstructorActionOf(JsonObject a, JsonObject t, string where, List<string> problems)
         {
             foreach (var (k, _) in t) if (k != "instructor") problems.Add($"{where}: training: unknown key '{k}' beside instructor");
             if (a["name"]?.ToString() is not { Length: > 0 }) problems.Add($"{where}: an instructor row needs a name (its answer is kept under it: instructor(<row>).result)");
-            if (t["instructor"] is not JsonObject io) { problems.Add($"{where}: instructor is {{as, call, plan, draft?, on?, trainee?, step?, reason?}}"); return null; }
-            foreach (var (k, _) in io) if (k is not ("as" or "call" or "plan" or "draft" or "on" or "trainee" or "step" or "reason")) problems.Add($"{where}: instructor: unknown key '{k}'");
+            if (t["instructor"] is not JsonObject io) { problems.Add($"{where}: instructor is {{as, call, plan, draft?, on?, trainee?, step?, reason?, name?}}"); return null; }
+            foreach (var (k, _) in io) if (k is not ("as" or "call" or "plan" or "draft" or "on" or "trainee" or "step" or "reason" or "name")) problems.Add($"{where}: instructor: unknown key '{k}'");
             string? S(string key) => io[key] is JsonValue v && v.TryGetValue<string>(out var s) && s.Length > 0 ? s : null;
             string? who = S("as"), call = S("call"), plan = S("plan");
             if (who is null) problems.Add($"{where}: instructor.as is a dev-seed instructor login (dev-admin, dev-instructor)");
@@ -1047,8 +1047,11 @@ namespace Hrot.Editor.Director
             if (call == "retire" && on is null) problems.Add($"{where}: instructor.on is true (retire) or false (restore)");
             string? trainee = S("trainee"), step = S("step"), reason = S("reason");
             if (call == "releaseStep" && (trainee is null || step is null || reason is null)) problems.Add($"{where}: releaseStep needs trainee, step and reason");
+            string? name = S("name");
+            if (call == "create" && name is null) problems.Add($"{where}: create needs name (the plan's shown name)");
+            if (call == "assign" && trainee is null) problems.Add($"{where}: assign needs trainee");
             if (who is null || call is null || plan is null) return null;
-            return new TrainingAction { Kind = "instructor", Instructor = new InstructorAction(who, call, plan, draft, on, trainee, step, reason) };
+            return new TrainingAction { Kind = "instructor", Instructor = new InstructorAction(who, call, plan, draft, on, trainee, step, reason, name) };
         }
 
         /// <summary>⭐ backend — <c>training: {deploy: {station, stationId?, role | implicit, point?, kit?, side?, trainee?, checkIn? | checkInId?, twice?}}</c> or <c>{deploy: {station, leave: true}}</c>.</summary>

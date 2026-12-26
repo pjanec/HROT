@@ -1,0 +1,609 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T39_Training_Plan_Operations.md - the pages' calls replayed through the run host's service (DESIGN_Training_Data_And_Rules \u00a750, CE-6654); the station rows as tr-mk-debrief. Windowed (ui rows); no golden. The station run is done in the first 17 s: the T38 course ends on session time 18 s (CE-6655).",
+  "windowed": true,
+  "runFor": 34,
+  "do": [
+    {
+      "name": "bind",
+      "at": 0.1,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "new plan",
+      "at": 0.2,
+      "training": {
+        "instructor": {
+          "as": "dev-admin",
+          "call": "create",
+          "plan": "rifle-range",
+          "name": "Rifle range"
+        }
+      }
+    },
+    {
+      "name": "save bad draft",
+      "at": 0.5,
+      "training": {
+        "instructor": {
+          "as": "dev-admin",
+          "call": "saveDraft",
+          "plan": "rifle-range",
+          "draft": {
+            "schemaVersion": 1,
+            "id": "rifle-range",
+            "version": 1,
+            "name": "Rifle range",
+            "recommend": {
+              "policy": "weakest-skill",
+              "rehearsalWhen": "ready",
+              "maxSuggestions": 3,
+              "staleDays": 21
+            },
+            "guided": false,
+            "parts": [
+              {
+                "id": "p1",
+                "name": "Rifle",
+                "unlock": {
+                  "always": true
+                },
+                "steps": [
+                  {
+                    "id": "RR-1",
+                    "scenario": null,
+                    "run": null,
+                    "unlock": {
+                      "always": true
+                    }
+                  }
+                ]
+              }
+            ],
+            "retired": false
+          }
+        }
+      }
+    },
+    {
+      "name": "publish bad",
+      "at": 0.8,
+      "training": {
+        "instructor": {
+          "as": "dev-admin",
+          "call": "publish",
+          "plan": "rifle-range"
+        }
+      }
+    },
+    {
+      "name": "save good draft",
+      "at": 1.1,
+      "training": {
+        "instructor": {
+          "as": "dev-admin",
+          "call": "saveDraft",
+          "plan": "rifle-range",
+          "draft": {
+            "schemaVersion": 1,
+            "id": "rifle-range",
+            "version": 1,
+            "name": "Rifle range",
+            "recommend": {
+              "policy": "weakest-skill",
+              "rehearsalWhen": "ready",
+              "maxSuggestions": 3,
+              "staleDays": 21
+            },
+            "guided": false,
+            "parts": [
+              {
+                "id": "p1",
+                "name": "Rifle",
+                "unlock": {
+                  "always": true
+                },
+                "steps": [
+                  {
+                    "id": "RR-1",
+                    "scenario": null,
+                    "run": {
+                      "scenario": "tutorials/tut-38-rifle-range",
+                      "episode": null,
+                      "host": null,
+                      "args": null
+                    },
+                    "unlock": {
+                      "always": true
+                    }
+                  },
+                  {
+                    "id": "RR-2",
+                    "scenario": null,
+                    "run": {
+                      "scenario": "rehearsal/marksmanship/mk-basic-check",
+                      "episode": null,
+                      "host": null,
+                      "args": null
+                    },
+                    "unlock": {
+                      "anyOf": [
+                        {
+                          "stepPassed": "RR-1"
+                        },
+                        {
+                          "released": true
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ],
+            "retired": false
+          }
+        }
+      }
+    },
+    {
+      "name": "publish good",
+      "at": 1.4,
+      "training": {
+        "instructor": {
+          "as": "dev-admin",
+          "call": "publish",
+          "plan": "rifle-range"
+        }
+      }
+    },
+    {
+      "name": "assign one",
+      "at": 1.7,
+      "training": {
+        "instructor": {
+          "as": "dev-admin",
+          "call": "assign",
+          "plan": "rifle-range",
+          "trainee": "dev-trainee-1"
+        }
+      }
+    },
+    {
+      "name": "assign two",
+      "at": 1.9,
+      "training": {
+        "instructor": {
+          "as": "dev-admin",
+          "call": "assign",
+          "plan": "rifle-range",
+          "trainee": "dev-trainee-2"
+        }
+      }
+    },
+    {
+      "name": "type the id",
+      "at": 2.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_id",
+        "type": "DEV-001"
+      }
+    },
+    {
+      "name": "tick the rifle",
+      "at": 2.2,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_rack_R-V01"
+      }
+    },
+    {
+      "name": "release second",
+      "at": 2.3,
+      "training": {
+        "instructor": {
+          "as": "dev-instructor",
+          "call": "releaseStep",
+          "plan": "rifle-range",
+          "trainee": "dev-trainee-2",
+          "step": "RR-2",
+          "reason": "passed M-3 on the live range"
+        }
+      }
+    },
+    {
+      "name": "log in",
+      "at": 2.4,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_pin",
+        "type": "000000",
+        "enter": true
+      }
+    },
+    {
+      "name": "no-go",
+      "at": 2.6,
+      "training": {
+        "history": {
+          "trainee": "dev-trainee-2",
+          "attempts": [
+            {
+              "step": "RR-1",
+              "outcome": "noGo",
+              "ago": "PT1H"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "release first",
+      "at": 3.0,
+      "training": {
+        "instructor": {
+          "as": "dev-instructor",
+          "call": "releaseStep",
+          "plan": "rifle-range",
+          "trainee": "dev-trainee-2",
+          "step": "RR-1",
+          "reason": "passed on the live range"
+        }
+      }
+    },
+    {
+      "name": "train",
+      "at": 3.8,
+      "ui": {
+        "imgui": "##mt_training_station/\uf061  Train##ts_train1"
+      }
+    },
+    {
+      "name": "select RR-1",
+      "at": 5.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_steps/##ts_step_RR-1"
+      }
+    },
+    {
+      "name": "open briefing",
+      "at": 6.0,
+      "ui": {
+        "imgui": "##mt_training_station/\uf518  Open briefing##ts_brief"
+      }
+    },
+    {
+      "name": "start",
+      "at": 7.0,
+      "ui": {
+        "imgui": "##mt_training_station/\uf04b  Start##ts_start"
+      }
+    },
+    {
+      "name": "viewed",
+      "at": 9.0,
+      "view": {
+        "station": 1,
+        "source": "trainee:flow(1)/device:1"
+      }
+    },
+    {
+      "name": "single",
+      "at": 9.5,
+      "control": {
+        "station": 1,
+        "press": "MODE"
+      }
+    },
+    {
+      "name": "aim 1",
+      "at": 10.0,
+      "control": {
+        "station": 1,
+        "aim": [
+          105.0,
+          100.0,
+          0.9841
+        ]
+      }
+    },
+    {
+      "name": "press 1",
+      "at": 11.05,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 2",
+      "at": 11.25,
+      "control": {
+        "station": 1,
+        "aim": [
+          105.0,
+          99.98,
+          0.9991
+        ]
+      }
+    },
+    {
+      "name": "press 2",
+      "at": 12.3,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 3",
+      "at": 12.5,
+      "control": {
+        "station": 1,
+        "aim": [
+          105.0,
+          100.025,
+          0.9741
+        ]
+      }
+    },
+    {
+      "name": "press 3",
+      "at": 13.55,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 4",
+      "at": 13.75,
+      "control": {
+        "station": 1,
+        "aim": [
+          105.0,
+          99.97,
+          0.9841
+        ]
+      }
+    },
+    {
+      "name": "press 4",
+      "at": 14.8,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 5",
+      "at": 15.0,
+      "control": {
+        "station": 1,
+        "aim": [
+          105.0,
+          100.0,
+          0.9841
+        ]
+      }
+    },
+    {
+      "name": "press 5",
+      "at": 16.05,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "close",
+      "at": 24.0,
+      "training": {
+        "closeDebrief": true
+      }
+    },
+    {
+      "name": "retire",
+      "at": 30.0,
+      "training": {
+        "instructor": {
+          "as": "dev-admin",
+          "call": "retire",
+          "plan": "rifle-range",
+          "on": true
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "new plan: ok",
+      "on": "training",
+      "path": "instructor(new plan).result",
+      "op": "==",
+      "value": "ok",
+      "atEnd": true
+    },
+    {
+      "name": "save bad draft: ok",
+      "on": "training",
+      "path": "instructor(save bad draft).result",
+      "op": "==",
+      "value": "ok",
+      "atEnd": true
+    },
+    {
+      "name": "the check counts the draft's one error",
+      "on": "training",
+      "path": "plan(rifle-range).errors",
+      "op": "==",
+      "value": 1,
+      "after": "save bad draft",
+      "before": "save good draft"
+    },
+    {
+      "name": "publish bad: invalidInput",
+      "on": "training",
+      "path": "instructor(publish bad).result",
+      "op": "==",
+      "value": "invalidInput",
+      "atEnd": true
+    },
+    {
+      "name": "nothing published yet",
+      "on": "training",
+      "path": "plan(rifle-range).version",
+      "op": "==",
+      "value": 0,
+      "after": "publish bad",
+      "before": "publish good"
+    },
+    {
+      "name": "the fixed plan publishes: version 1",
+      "on": "training",
+      "path": "plan(rifle-range).version",
+      "op": "==",
+      "value": 1,
+      "after": "publish good",
+      "before": "retire"
+    },
+    {
+      "name": "and has no errors",
+      "on": "training",
+      "path": "plan(rifle-range).errors",
+      "op": "==",
+      "value": 0,
+      "after": "publish good",
+      "before": "retire"
+    },
+    {
+      "name": "assigned: RR-1 is open for DEV-001",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).step(RR-1).state",
+      "op": "==",
+      "value": "open",
+      "after": "assign one",
+      "before": "start"
+    },
+    {
+      "name": "RR-2 is locked before RR-1 is passed",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).step(RR-2).state",
+      "op": "==",
+      "value": "locked",
+      "after": "assign one",
+      "before": "start"
+    },
+    {
+      "name": "RR-2 is locked for trainee 2 before the release",
+      "on": "training",
+      "path": "trainee(dev-trainee-2).step(RR-2).state",
+      "op": "==",
+      "value": "locked",
+      "after": "assign two",
+      "before": "release second"
+    },
+    {
+      "name": "the release opens it",
+      "on": "training",
+      "path": "trainee(dev-trainee-2).step(RR-2).state",
+      "op": "==",
+      "value": "open",
+      "after": "release second",
+      "before": "retire"
+    },
+    {
+      "name": "a NO-GO gates the rehearsal: cool-down and owed training",
+      "on": "training",
+      "path": "trainee(dev-trainee-2).step(RR-1).state",
+      "op": "==",
+      "value": "gated",
+      "after": "no-go",
+      "before": "release first"
+    },
+    {
+      "name": "the instructor's release lifts the gate",
+      "on": "training",
+      "path": "trainee(dev-trainee-2).step(RR-1).state",
+      "op": "==",
+      "value": "open",
+      "after": "release first",
+      "before": "retire"
+    },
+    {
+      "name": "DEV-001 runs RR-1 at the station",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "running",
+      "after": "start",
+      "before": "close"
+    },
+    {
+      "name": "five rounds, each with its own record",
+      "on": "shot",
+      "n": 5,
+      "where": {
+        "zone": [
+          "!=",
+          null
+        ]
+      },
+      "after": "start"
+    },
+    {
+      "name": "the debrief counts all five rounds",
+      "on": "training",
+      "path": "flow(1).debrief.rounds",
+      "op": "==",
+      "value": 5,
+      "after": "press 5",
+      "before": "close"
+    },
+    {
+      "name": "his attempt is recorded as a GO",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).lastAttempt.outcome",
+      "op": "==",
+      "value": "go",
+      "after": "close",
+      "atEnd": true
+    },
+    {
+      "name": "the GO opens RR-2",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).step(RR-2).state",
+      "op": "==",
+      "value": "open",
+      "after": "close",
+      "before": "retire"
+    },
+    {
+      "name": "retire: ok",
+      "on": "training",
+      "path": "instructor(retire).result",
+      "op": "==",
+      "value": "ok",
+      "atEnd": true
+    },
+    {
+      "name": "retiring publishes version 2",
+      "on": "training",
+      "path": "plan(rifle-range).version",
+      "op": "==",
+      "value": 2,
+      "after": "retire",
+      "atEnd": true
+    },
+    {
+      "name": "a retired plan is offered to nobody",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).step(RR-1).state",
+      "op": "==",
+      "value": null,
+      "after": "retire",
+      "atEnd": true
+    }
+  ]
+}
