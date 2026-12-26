@@ -34,3 +34,12 @@ Started at `5b6ab6d95` (merged `coordinator@3c7cc4e8aa`); scope frozen there. Ha
 | ids | `tracker-counts.py --check` | OK. Allocated: **CE-2610** (behaviors block). A duplicate CE-5103 row (a tracker merge artefact of mine) removed |
 | CAPABILITIES | trench line already ⏳ (`front-trench-occupy`, `front-trench-exit`) | no ✅ to correct |
 | merge | `coordinator` NOT merged at the end | its atlas page `entities-3.jpg` conflicts with ours (two lanes each added a picture) — a re-pack with both (`scripts/thumbnails.py`), not a hand merge |
+
+## B-5 follow-up `2026-12-26` (after the user approved lean ①, R-4444)
+
+| | |
+|---|---|
+| built | `bf834961e` — a man back in TakeCover keeps the hide he stands on against a point under `MinRelocateMetres` (and the memory keeps that hide through Choose); `fe843f952` — the same for a man in cover with no remembered hide. Rails `PeekAndFireNodesTests.CE13206_*`, red-proved; SimHost 703/703 and PeekAndFire + TacticsTrees + Stress 231/231 under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1` |
+| ⛔ scenario | `front-trench-occupy` row 3 still red at the SAME 34.75 s, the A Rifleman (two runs, `20261226-115721`, `20261226-123128`) |
+| 📐 why (live probe) | the 617 → 620 move still runs (no fighting position, no cover point at his spot ⇒ neither branch fires); the 5 s upright is a STANCE PEEK — standing at 620 from 21.6 to 25.9 s live — rise + `ExposeFor` + drop |
+| open | ⏳ the two other trench scenarios not run; world-guard run, the map box and `--smoke` not done — waiting on the user's call (CE-13206 row) |
