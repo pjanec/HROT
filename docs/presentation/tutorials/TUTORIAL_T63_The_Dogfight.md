@@ -11,7 +11,7 @@ related-designs:
 
 ## 1 · The models
 
-`ac-skill-decides` · `ac-radar-chaff-beam` · `ac-two-missiles` pass (`2026-12-26`). `ac-sam-dodge` is red in one row, *a SAM missile is defeated*: the jet beams, drops decoys and lives, but the missiles end as *Detonated*. Red before this lane touched anything (ship and ui both recorded it, by `2026-12-02`); it is aero's. The third key therefore asks that no missile hits.
+`ac-skill-decides` · `ac-radar-chaff-beam` · `ac-two-missiles` pass (`2026-12-26`). `ac-sam-dodge` is red in one row, *a SAM missile is defeated*: the jet beams, drops decoys and lives, but the missiles end as *Detonated*. Not new: ship recorded the same scenario red and traced it to aero (`STATUS_Ship_HasComponent.md`); it is aero's. The third key therefore asks that no missile hits.
 
 ## 2 · Takes — walked `2026-12-27`, UI only
 
