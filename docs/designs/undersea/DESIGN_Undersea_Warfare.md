@@ -4,7 +4,7 @@ updated: 2026-12-26
 build-state: §10 BUILDING (slice 1, diving and hiding, BUILT 2026-12-26: §10.6); the rest DESIGN. US-1…US-16 APPROVED by the user 2026-12-26, with two weapons added (§10.1)
 current-answer: ⭐⭐⭐ §10 the FIRST version (what is being built, and where it differs from §3 to §8) · §3 the decisions · §4 the pictures · §5 the parts · §7 scenarios · §8 the build order · §9 re-checked against the code 2026-12-26, with the first step proposed
 stale-below: nothing
-known-rot: §3 US-11 and §5d (a torpedo is an entity like the FPV drone) are replaced by §10.2 (a guided round); §8's order by §10.5
+known-rot: §3 US-11 and §5d (a torpedo is an entity like the FPV drone) are replaced by §10.2 (a guided round); §8's order by §10.5; the weapon parts of §10.2 / §10.4 by the scope note in §10.5
 known-conflict: DESIGN_Water_And_Boats NV-10 / §9f ("a man whose floor is under the surface swims", CE-3762, CE-16005) is right for a sinking boat and wrong for a watertight hull: US-4 adds the exception there
 related-designs:
   - ../naval/DESIGN_Harbour_Raid_And_Ship_Defence.md — OWNS slice 1: the attack boats, the net, the raid and the harbour's guard; anti-ship missiles and a ship's own defence
@@ -425,6 +425,9 @@ sequenceDiagram
 | light torpedo | 20 m/s, 300 s, the same ears at 1 000 m; warhead 45 kg |
 
 ### 10.5 Slices and what judges them
+
+> ⚠ **SCOPE CHANGED BY THE USER, `2026-12-26`.** Order: the submarine without weapons first, *"then add wepons"*. No homing and no tuning of target navigation: *"Avoid building torpedo navigation"*; a torpedo runs straight,
+> *"same as bullets"*; missiles use *"same mechanism"* and what the engine already has. ⇒ **SUPERSEDED, do not build from them: F-4, F-5, F-6 in §10.2 and the weapon rows of §10.4.** Slices 2, 3 and 4 need a new design before they are built.
 
 | slice | delivers | judged by |
 |---|---|---|
