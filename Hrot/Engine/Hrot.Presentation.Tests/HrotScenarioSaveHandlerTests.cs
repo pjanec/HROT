@@ -367,6 +367,24 @@ public sealed class HrotScenarioSaveHandlerTests : IDisposable
         Assert.False(ScenarioHeaderJson.HasAny(ScenarioSaveCore_HeaderOf(repo)));   // the ONE helper: nothing held ⇒ nothing written
     }
 
+    /// <summary>
+    /// ⭐ CE-6648 — a training scenario keeps its <c>Training</c> block through open + save (found walking tutorial T38: the save header copied Features and Presets
+    /// but not Training, so a saved course could never be checked into again). 🔴 Red-proof: <c>ScenarioSaveCore.HeaderOf</c> not copying <c>Training</c> ⇒ null.
+    /// </summary>
+    [Fact]
+    public void CE6648_ATrainingScenario_IsSavedWithItsTrainingBlock()
+    {
+        var repo = BuildWorld();
+        var block = new JsonObject { ["area"] = "marksmanship", ["level"] = 1, ["kind"] = "rehearsal", ["role"] = "Trainee", ["start"] = "@Start", ["evaluation"] = "@Eval" };
+        ScenarioDescription.Stamp(repo, null, _scenarioName, "h", null, ScenarioDescription.HeaderJsonOf(new ScenarioHeader("Hrot.Scenario") { Training = block }));
+
+        var saved = ScenarioSaveCore_HeaderOf(repo);
+
+        Assert.NotNull(saved.Training);
+        Assert.Equal("marksmanship", (string?)saved.Training!["area"]);
+        Assert.Equal("@Eval", (string?)saved.Training["evaluation"]);
+    }
+
     private static ScenarioHeader ScenarioSaveCore_HeaderOf(EntityRepository world) => Hrot.Map.Common.Scenario.ScenarioSaveCore.HeaderOf(world, "Hrot.Scenario");
 
     // ── ⭐⭐ CE-4099 AUTOSAVE (AQ108 §4c A2–A4, §4c.1) — the node's half ─────────────────────────────────────────────────────────────────────
