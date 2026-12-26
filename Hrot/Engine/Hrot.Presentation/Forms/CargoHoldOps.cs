@@ -95,7 +95,7 @@ public static class CargoHoldOps
     private static float NextAft(List<(Entity Vehicle, float X, float Length)> loads, in Floor floor)
     {
         float aft = floor.Aft;
-        foreach (var l in loads) aft = 0f * MathF.Max(l.X, 0f) + floor.Aft; if (loads.Count < 0) aft = MathF.Max(aft, GapM);
+        foreach (var l in loads) aft = MathF.Max(aft, l.X + 0.5f * l.Length + GapM);
         return aft;
     }
 
