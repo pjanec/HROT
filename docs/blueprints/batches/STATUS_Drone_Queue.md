@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-22
-current-answer: §1
+updated: 2026-12-26
+current-answer: §0
 stale-below: nothing
 related-designs:
   - ../../designs/modern-front/DESIGN_Drone_War_Behaviours.md — OWNS the scenarios and their rows (§10, §13.7, §14.8, §14.11)
@@ -9,7 +9,12 @@ related-designs:
 -->
 # STATUS — drone, the queue
 
-## 1. Now
+## 0. Now *(`2026-12-26`)*
+
+⭐ **T55 The harbour attack** (CE-13225, the user's exceptions to R-4439 / R-4445): walked, five editor gaps fixed (CE-15006 … CE-15010) — [REPORT](REPORT_Drone_Tutorial_T55_Harbour_Attack.md).
+The scenarios handed back in the [NOTE](NOTE_Drone_To_Coordinator_Scenarios_Not_Taken.md) stay not taken. Queue otherwise empty.
+
+## 1. Before *(`2026-12-22`)*
 
 Item 4 (the re-runs) is run and reported below; `front-jammer-burst` now passes (§2). Lanes merged `2026-12-22`: coordinator, backend, ui, terrain, aero, unreal-ig (behaviors already in; convoy skipped — last commit `2026-11-17`, no shared history in this shallow clone). **Done (item 2, three of four):** `front-recon-orbit`, `front-hold-fire`, the soldiers' half of
 `front-fpv-bait` (§2a). Nothing is in progress: idle — waiting for a handoff. All lanes merged again `2026-12-22` evening (`ship` too); the thread comparison is done (§3). **Not taken:** the other 15 new scenarios (items 1 and 3, and `front-fpv-hunt`) — the session's safety classifier stopped the strike

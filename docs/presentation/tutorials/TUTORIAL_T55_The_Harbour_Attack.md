@@ -53,3 +53,19 @@ engine's business: the tutorial ends each attack at the order (user, demo design
 | 🟡 **CE-15009** | the ambience kind was a text box: the author had to know `alarm.airraid` | ✅ fixed: a pick over the known kinds |
 | 🟡 **CE-15010** | every waiting row read *"Idle, then A task finished"* — not whose, not which | ✅ fixed: *"Idle, then Drone Boat has finished task 3"* |
 | P3 | the *Fire at target* form labels its target *Target network id* · the carrier's *Defend* form shows a soldier's fields (sector, fall back, shoot and move) · its description says the *whole* stock is launched, a carrier with a hatch launches two · *Add a step* finds an action by its code name only (*alarm*, *sound* find nothing) · `GET /view`'s `rect2D` is shifted in y by twice the toolbar (a walker's tool only) | noted |
+
+⚠ Checked and NOT a gap: the show's gunners end their plans with an extra "fight the gun" task the picker does not offer a man. It is not needed — a gunner who has
+set his gun up fires it on his own (§3, F10).
+
+## 3. The answer key — `scenarios/tutorials/tut-55-harbour-attack`
+
+The stage as the walk saved it (`Description` = What · Judge). `checks.json` = the rows of the show `usv-harbour-attack` (F1–F10, R1–R3), `runFor` 200.
+⛔ As there, no row on any hit, any target or the ship's fate.
+
+@@RESULT@@
+
+| where the walked stage differs from the show | why |
+|---|---|
+| the sentries are the picker's **Riflemen** (type 200) — the show's plain soldier is not offered | they see farther: two of them open fire at the drone boat from 17 s, 450 m out. In the first run one drone was lost within a second of leaving the hatch — the fight's outcome. ⇒ F1a / F1b ask that each drone comes out, not that a pair is alive together (R-3130) |
+| the ram boat has its type's 200 of strength; the show gives it 800 | the *Strength* box stops at the type's most. In the editor run she reaches the ship anyway. ⚠ On a cluster the show measured her shot down in her last 50 m in one run and not in another |
+| the guns are placed ready to fire, not stowed | what the editor places; the gunner mans it and fires |
