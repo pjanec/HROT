@@ -70,7 +70,7 @@
         "to": "MilitaryAPC 2",
         "m": 1.6
       },
-      "before": "L2 the tail crosses the junction in the red"
+      "before": 92
     },
     {
       "name": "R4 the column never splits (MilitaryAPC 2 never more than 60 m behind MilitaryAPC 1)",
@@ -91,7 +91,7 @@
         "to": "MilitaryAPC 3",
         "m": 1.6
       },
-      "before": "L2 the tail crosses the junction in the red"
+      "before": 92
     },
     {
       "name": "R5 the column never splits (MilitaryAPC 3 never more than 60 m behind MilitaryAPC 2)",
@@ -112,7 +112,7 @@
         "to": "MilitaryAPC 4",
         "m": 1.6
       },
-      "before": "L2 the tail crosses the junction in the red"
+      "before": 92
     },
     {
       "name": "R6 the column never splits (MilitaryAPC 4 never more than 60 m behind MilitaryAPC 3)",
