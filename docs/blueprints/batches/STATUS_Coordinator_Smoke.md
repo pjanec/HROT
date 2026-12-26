@@ -32,6 +32,10 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `18:05` — **ship:** all but its last commit (`88cfb996b9`, CE-16032 / CE-16031, 164 lines; reviewed — its `lock (men)` copies `UnderFireMoveSystem`'s existing
+  lazy-grid pattern) is in `coordinator` (through behaviors). Idle ⇒ [handoff](HANDOFF_Coordinator_To_Ship_Reds_And_Group_Run.md): S-1 CE-18062 (one empty HMMWV boards
+  three of five) · S-2 CE-18054 (*Hold fire* on a boat — a USER decision, measure only until answered) · S-3 the GROUP run of its five features (66 scenarios).
+
 - `16:45` — **tutorial's batch 5 done** ([REPORT](https://github.com/pjanec/HROT/blob/tutorial/docs/blueprints/batches/REPORT_Tutorial_Batch_5.md)): T42 14/14 · T43 16/16 ·
   T44 17/17 · T45 11/11 · T28 Sea drones (boats only, R-4445) 10/10 · plus T34b 6/6 and T10b 13/13; seven editor gaps built; four open rows
   (CE-18053 the battalion fight's census · CE-18054 *Hold fire* on a boat · CE-18059 panicked cattle · CE-18062 an HMMWV boards three of five) already
