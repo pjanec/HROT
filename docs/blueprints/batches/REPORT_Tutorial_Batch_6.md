@@ -55,4 +55,4 @@ Branch `tutorial`. Ids used: CE-18063 … CE-18074, attribute 515; next free CE-
 | gate | result |
 |---|---|
 | the keys of §1, one run each on their final state | all pass |
-| smoke | SMOKE6 |
+| smoke | **77 / 77**, 0 void, 66 min, on tree `d81fb7af18` (coordinator merged, runner built complete) |
