@@ -122,6 +122,37 @@ namespace Hrot.Presentation.Tests.Gizmos
             Assert.Contains(shown.GetFrame().ToArray(), p => p.Shape == DebugPrimitiveShape.SpatialAnchor && p.NetworkId == 12L);
         }
 
+        /// <summary>⭐ CE-18039 (tutorial T34) — a device in a PERSON's kit draws nothing of its own on the 2-D map (it stood on top of him and took his clicks), as on the 3-D map; the
+        /// same device lying loose, or mounted on a vehicle, keeps its anchor and pick box. 🔴 Red-proof: without <c>PhysicalPresence.IsCarriedDevice</c> ⇒ red.</summary>
+        [Fact]
+        public void CE18039_ADeviceInAMansKit_DrawsNothing_LooseOrOnAVehicleItDraws()
+        {
+            _repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            _repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PersonCarrier>();
+            _repo.RegisterComponent<Fdp.Toolkit.Behavior.Devices.DeviceInfo>();
+            var man = Spawn(20, new Vector3(5f, 5f, 0f));
+            _repo.AddComponent(man, new Fdp.Toolkit.Behavior.Components.PersonCarrier());
+            var vehicle = Spawn(21, new Vector3(5f, 5f, 0f));
+            Entity Device(int net, Entity holder)
+            {
+                var d = Spawn(net, new Vector3(5f, 5f, 0f));
+                _repo.AddComponent(d, new Fdp.Toolkit.Behavior.Devices.DeviceInfo());
+                if (!holder.IsNull) _repo.AddComponent(d, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = holder, Exposed = 1 });
+                return d;
+            }
+            int Drawn(Entity e)
+            {
+                var b = new DebugPrimitiveBuffer();
+                new EntityPresentationGizmo().Draw(_repo, e, b);
+                new EntityEditorLabelGizmo().Draw(_repo, e, b);
+                return b.GetFrame().Length;
+            }
+            Assert.Equal(0, Drawn(Device(22, man)));
+            Assert.NotEqual(0, Drawn(man));
+            Assert.NotEqual(0, Drawn(Device(23, Entity.Null)));
+            Assert.NotEqual(0, Drawn(Device(24, vehicle)));
+        }
+
         /// <summary>⭐ <c>CE-1068</c> — a TERRAIN OBJECT (a door) keeps its anchor and pick box (it is selectable — the door commands
         /// hang off it) but draws NO symbol: it used to draw the unknown-type fallback (magenta) for every door. 📄
         /// DESIGN_Building_Interiors.md §3j 5b: "no symbol, no palette entry".</summary>

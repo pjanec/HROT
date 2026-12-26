@@ -46,6 +46,7 @@ namespace Hrot.ScenarioEditor.Gizmos
             if (!view.HasComponent<SimTransform>(entity))      return;
             if (!view.HasComponent<NetworkIdentity>(entity))   return;
             if (Fdp.Toolkit.Perception.PhysicalPresence.IsEnclosedPassenger(view, entity)) return;   // ⭐ CE-1058: no card for an unseen passenger
+            if (Fdp.Toolkit.Perception.PhysicalPresence.IsCarriedDevice(view, entity)) return;   // ⭐ CE-18039: nor for a device in a man's kit
             if (!Hrot.Common.Diagnostics.Gizmos.Seeable.OnMap(view, entity)) return;   // ⭐ CE-4239   // ⭐ CE-1165: no label for a cloud, a round, the camera
 
             int net = view.GetComponentRO<NetworkIdentity>(entity).Value;

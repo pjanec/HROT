@@ -42,5 +42,17 @@ namespace Fdp.Toolkit.Perception
         /// draw nothing for it, by this one rule, while a body-less unit keeps its 2-D unit symbol.</summary>
         public static bool IsEnclosedPassenger(ISimulationView view, Entity entity)
             => view.HasComponent<IsEmbarkedTag>(entity) && view.GetComponentRO<IsEmbarkedTag>(entity).Exposed == 0;
+
+        /// <summary>⭐ CE-18039 (found walking tutorial T34) — a DEVICE a person carries (binoculars, a drone station in his kit): it stands exactly where he stands, so on the 2-D map its
+        /// symbol and pick box took his clicks. It has none while he carries it — as the 3-D map already has it (<c>EntityBodyLayer3D</c>, SD-S5d / D-64) — and is reached from his Kit list
+        /// or the ORBAT. A device at a vehicle's station, stacked, or lying loose keeps its own. ⛔ A map rule only: it is not part of <see cref="IsHidden"/>. 0 B.</summary>
+        public static bool IsCarriedDevice(ISimulationView view, Entity entity)
+        {
+            if (view is EntityRepository repo && !(repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Devices.DeviceInfo>()
+                && repo.IsComponentTypeRegistered<IsEmbarkedTag>() && repo.IsComponentTypeRegistered<PersonCarrier>())) return false;
+            if (!view.HasComponent<Fdp.Toolkit.Behavior.Devices.DeviceInfo>(entity) || !view.HasComponent<IsEmbarkedTag>(entity)) return false;
+            var holder = view.GetComponentRO<IsEmbarkedTag>(entity).VehicleEntity;
+            return !holder.IsNull && view.IsAlive(holder) && view.HasComponent<PersonCarrier>(holder);
+        }
     }
 }
