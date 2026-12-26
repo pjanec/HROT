@@ -1880,6 +1880,16 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(UnderFirePhase.Moving, Reflex(seen).Phase);   // 3.5 s down: up and on
             Assert.Equal(0, Reflex(seen).Bounding);
 
+            // ⭐ CE-13206 — his drop STARTS its blend before his BoundUp is out, so he is down (the blend done) within the 3–5 s up
+            var timed = Moving(UnderFire.ExposureSeen);
+            double due = 5.0 + UnderFire.BoundUp(timed.Unit, 5.0), downAt = double.NaN;
+            for (double t = 7.0; t <= 11.0 && double.IsNaN(downAt); t += 0.05)
+            {
+                StepAt(timed, t);
+                if (Reflex(timed).Phase == UnderFirePhase.Down) downAt = t;
+            }
+            Assert.InRange(downAt, due - UnderFire.DropBlendSeconds - 0.06, due - UnderFire.DropBlendSeconds + 0.06);
+
             var open = Moving(UnderFire.ExposureNoThreat);   // no known threat position: the open ground (no cover at hand) decides
             StepAt(open, 10.5);
             Assert.Equal(UnderFirePhase.Down, Reflex(open).Phase);

@@ -1240,7 +1240,7 @@ own knowledge says he is seen.*
 |---|---|---|
 | when | a THREATENED move (`TacticalGait.Threatened`), on his feet, outdoors (`GrenadeRules.Indoors` false), not within `ArrivingMetres` of its end | the decision (D-16); indoors the crouched rush stays (CE-2366) |
 | exposed | the EQS `ThreatExposureTest` on his own spot: flagged exposed ⇒ yes, flagged hidden ⇒ no; no known threat (only heard, a near miss) ⇒ open ground (no cover at hand) | 🔒 user: *"How does he know he is in enemy sight?"* — by his own knowledge, never the check's ground truth, never a terrain ask from the brain |
-| up | seeded per man 3–5 s from `UpSince` | Squad Tactics §7.6: the rush 3–5 s |
+| up | seeded per man 3–5 s from `UpSince` — ⭐ the drop is issued its blend (`DropBlendSeconds` 0.3 s) EARLY, so he is DOWN within it (CE-13206, `2026-12-26`: 📐 `front-trench-assault-under-drone`, a 5 s bound stood the B Rifleman 5.4 s in an enemy's sight) | Squad Tactics §7.6: the rush 3–5 s |
 | down | seeded per man 2–3 s, then up and on — even under fire | a man who waits for the fire to lapse never arrives (the reactive drop keeps its own lapse rule) |
 | the ask | one `MoverExposure` child sensor per moving threatened man, re-asked every ~1 s; dropped when the move ends | the answer is a tick stale at most — a bound timer, not an instant |
 

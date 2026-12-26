@@ -223,7 +223,9 @@ namespace Hrot.AI.Behaviors.Brains
                         return;
                     }
                     // ── ⭐ CE-13015 (D-16, Squad Tactics §7.6.5) — the BOUND: up BoundUp (3–5 s), seen by his own knowledge, in the open, not arriving ⇒ down ──
-                    if (threatened && now - u.UpSince >= BoundUp(self, u.UpSince) && Flat(move.Destination - at).Length() > ArrivingMetres
+                    // ⭐ CE-13206 — the drop is due its blend EARLY, so the whole time off the ground (the drop's blend included) stays within the 3–5 s up.
+                    //   📐 front-trench-assault-under-drone: a 5 s bound kept the B Rifleman up 5.4 s in an enemy's sight, crossing to his trench bay
+                    if (threatened && now - u.UpSince >= BoundUp(self, u.UpSince) - DropBlendSeconds && Flat(move.Destination - at).Length() > ArrivingMetres
                         && CarryLoad.Factor(world, self) >= 1f && !Fdp.Toolkit.Combat.GrenadeRules.Indoors(world, at, out _) && Exposed(world, self, in u, at))
                     {
                         GoDown(world, self, ref u, now);
