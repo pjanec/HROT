@@ -218,7 +218,7 @@ namespace Hrot.Editor.Director
     {
         private readonly ScenarioChecks _checks;
         private readonly IVerifyWorld _w;
-        private readonly double _t0;
+        private double _t0;   // ⭐ CE-6655 — moves back with a mid-run world load (ClockRebased)
         private readonly Dictionary<string, double> _times = new(StringComparer.Ordinal);
         private readonly Dictionary<string, double> _broken = new(StringComparer.Ordinal);
         private readonly Dictionary<string, double> _outside = new(StringComparer.Ordinal);
@@ -290,6 +290,9 @@ namespace Hrot.Editor.Director
         public IReadOnlyList<JsonObject> BlastRows => _blasts;
 
         public void Record(string name, double rel) => _times.TryAdd(name, rel);
+
+        /// <summary>⭐ CE-6655 — see <see cref="ScenarioVerification.ClockRebased"/>.</summary>
+        public void ClockRebased(double shift) => _t0 -= shift;
 
         public double? TimeOf(AtExpr? at) => at?.Resolve(n => _times.TryGetValue(n, out var t) ? t : null);
 
@@ -2424,6 +2427,10 @@ namespace Hrot.Editor.Director
 
         public ScenarioChecks Checks => _checks;
         public ConditionBook Book => _book;
+
+        /// <summary>⭐ CE-6655 (DESIGN_Scenario_Regression §3) — a mid-run world load reset the sim clock and the host moved the run's zero back by
+        /// <paramref name="shift"/>: rows stamped by the new world (<c>firedAt</c>, <c>$now</c>) map onto the same run-time line.</summary>
+        public void ClockRebased(double shift) => _book.ClockRebased(shift);
 
         /// <summary>⭐ <c>CE-3880</c> — what the load cost, set by the host when the scenario starts running (<see cref="RunLoad"/>); judged at <see cref="Finish"/> against
         /// the checks' <c>load</c>. Null with a <c>load</c> entry ⇒ its rows are red ("not measured").</summary>

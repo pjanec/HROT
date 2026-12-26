@@ -44,7 +44,7 @@ a training course, and what a checked-in trainee then gets: every round its own 
 | **CE-6650** | P2 | *Add condition ▸ it is after ...* added *before 0:00* | ✅ FIXED, rail red-proved |
 | P3 | — | the Person list has no filter · *+ Add* search does not reach *More…* · the evaluation's fields are free text · a course no training plan names is judged but not kept | in CE-6592 |
 
-⚠ **The 18 s count from the session's start, not the course's** (CE-6655, found by T39): in a session older than that the course ends as it loads.
+✅ **The 18 s count from the course's own load** (R: a trainee's load is his Start). What T39 saw as CE-6655 was the VERIFY run's clock, not the course: fixed (Scenario Regression §24).
 
 ⚠ **Not kept:** a check-in on a course that no training plan names is a free exercise — judged and shown, no attempt stored. Adding it to a plan is T39's
 (the web app's Plans page).

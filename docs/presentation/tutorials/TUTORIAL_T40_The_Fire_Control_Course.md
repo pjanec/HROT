@@ -26,7 +26,7 @@ Walked through the editor UI only (`POST /ui/input`), editor on `ui`, on **basic
 | 40.3 | 🖥 | *Map Graphics… ▸ **Spawn Area*** ▸ draw on the lane; *Name* `Start`; *Shape ▸ **Training site** ▸ Lane1* | Where the crew starts, and which lane. | ✅ (**CE-6657**: no field existed; added) |
 | 40.4 | 🖥 | *Map Graphics… ▸ **Deploy Role*** ▸ place | Who the trainee will be. | ✅ |
 | 40.5 | 🖥 | *Rules* ▸ *+ Add ▸ More… ▸ **MemberEvaluation*** ▸ Title `Trainee evaluation`, Library `macros/evaluation/firecontrol-basic`, Members `trainees`, At `self` ▸ Apply | What judges him: procedure, hits, time. | ✅ |
-| 40.6 | 🖥 | *+ Add ▸ **End the exercise when ...*** ▸ *it is after* 1:00 ▸ Apply | The course ends by itself. | ✅ (⚠ counted from the session's start, CE-6655) |
+| 40.6 | 🖥 | *+ Add ▸ **End the exercise when ...*** ▸ *it is after* 1:00 ▸ Apply | The course ends by itself. | ✅ (counted from the course's own load; CE-6655 was the key's clock, fixed) |
 | 40.7 | 🖥 | *Scenario ▸ **Training course*** ▸ tick · Area **firecontrol** · Role name `Trainee` · Person **TraineeBody** ▸ Ctrl+S | A fire-control course. | ✅ |
 | 40.8 | 🎬 | the crew (the key's hands): DEV-001 Driver and DEV-002 Gunner check in at cabin-fc; the course *fc-c1-procedure* starts on Lane1 | One truck, 200 m ahead. | ✅ (**CE-6658**: no attempt was recorded; fixed) |
 | 40.9 | 🎬 | POWER ▸ ARM during the self-test (refused) ▸ MODE ×2 (auto) ▸ ARM ▸ FIRE | The order matters. | ✅ (key) |

@@ -1877,7 +1877,8 @@ namespace Hrot.Editor
                     // ⭐ CE-11090 (ST-4) — the director's host seeks exactly when the event timeline's cursor does (Review / Replay, through the ONE time facade; MarksCursor is that
                     //   cursor, built below) — and not while a verify run holds the director (its look-back drives review itself)
                     canSeek: () => MarksCursor?.CanSeek ?? false,
-                    seekOutcome: id => _orchestratorCore?.UiCache.View.OutcomeOf(id),   // ⭐ CE-11092 — a seek has landed when the master's round COMPLETED (the cluster view's outcome ring, folded every frame — a one-frame event is not missed)
+                    seekOutcome: id => _orchestratorCore?.UiCache.View.OutcomeOf(id),
+                    worldLoads: () => _orchestratorCore?.ScenarioLoads ?? 0,   // ⭐ CE-6655   // ⭐ CE-11092 — a seek has landed when the master's round COMPLETED (the cluster view's outcome ring, folded every frame — a one-frame event is not missed)
                     verifyRunning: () => _directorPack?.Runner is { Busy: true, Request.Mode: Hrot.UI.Common.Map3D.Director.DirectorMode.Plan })
                 {   // ⭐ CE-3887 (CE-15005) — the verify report names what the load ignored (the node's ONE serializer)
                     LoadDropped = () => _bootstrapper?.ScenarioSerializer.LastDropped,
