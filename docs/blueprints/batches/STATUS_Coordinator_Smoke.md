@@ -18,12 +18,12 @@ merge `origin/coordinator` before every commit (the tutorial session shares the 
 | # | step | state |
 |---|---|---|
 | 1 | smoke v0 baseline — the smallest scenario per feature (76 canaries), coordinator `5eb60eb8e7` (zones merged) | ✅ ran 23:40–00:35 UTC (55 min wall, 3 274 s): **66 PASS · 10 FAIL · 0 VOID** — list and reds in §2 `00:50` |
-| 2 | triage v0 — 🔨 the 9 new reds re-run at the clone's oldest commit `517d14d769` (12-24 17:19) to split regressions from older reds; then bisect the regressions · — reds re-run alone (void vs real); red / slow / flaky canary swapped for its feature's next-smallest passing scenario; a real red → NOTE | ⏳ |
+| 2 | triage v0 | ✅ `01:45` — 9 of the 10 reds fail identically at `517d14d769` (12-24 17:19, the clone's oldest commit) ⇒ older, not bisectable here; `af-takeoff` did not start there (age unknown). 10 canaries pinned to their feature's smallest PASSING scenario (`docs/smoke.json`); notes to behaviors / air / aero / backend; CE-13206 (trench realism, ours) |
 | 3 | place the 7 new zones scenarios in the catalogue (`capability-catalogue.py --check` green) | ✅ 784/784, 617 capabilities (6 new: ferry drive-on, riding a sailing ferry, stern-first berthing, tank over a laid span, two 40 km sparse loads) |
 | 4 | tools — `scripts/regression-select.py`, `scripts/scenario-bisect.sh` | ✅ written; select checked against v0 (5 tie differences — v0's picks get pinned in `docs/smoke.json` after triage); bisect not yet proven on a real red |
 | 5 | the 7 gap features — small scenarios (shorter distances, smaller casts), design note in §23 first | ⏳ |
 | 6 | test boards — design + one pilot board, measured against separate runs | ⏳ |
-| 7 | smoke v1 — the list, one full run, its total time | ⏳ |
+| 7 | smoke v1 — the list, one full run, its total time | 🔨 running since 01:50 (estimate 3 022 s ≈ 50 min, every canary measured passing) |
 | 8 | morning report to the user; stop the hourly wake-up | ⏳ |
 
 Machine notes: the run is a detached, RESUMABLE chain in `/home/user/wt-suite`: `setsid nohup $SP/smoke-run.sh &` (log `$SP/smoke-v0.log`, one line per
@@ -31,6 +31,26 @@ canary: name, wall seconds, PASS/FAIL/VOID; results `artifacts/smoke-v0/each/<s>
 restarts every ~15–20 min and kills it — re-launch the same command; it skips finished canaries and loses only the one in flight.
 
 ## 2. Log
+
+- `01:45` — **triage done.** Two candidate runs (`smoke-v0-alt`, `-alt2`, 24 scenarios) found a PASSING canary for every red feature:
+
+  | feature | v0 canary (red) | pinned | the feature's other reds (→ note) |
+  |---|---|---|---|
+  | FLIGHT | `ac-gcas-inverted` | `ac-gcas-steep-ridge` 23 s | `ac-gcas-ridge` (GCAS) → air |
+  | AGG-SPLIT-MERGE | `agg-split-keeps-order` | `agg-recorded` 19 s | `agg-squad-holds-house` (same roster table) → behaviors |
+  | SIGHT-CONCEALMENT | `front-log-cover` | `gw-fire-out` 26 s | `front-still-vs-recon`, `tt-nav-los` → backend (acquisition slower? `sp-hull-down`, `sp-radar-horizon` pass) |
+  | SHOT-SCORING | `mk-engage-record` | `mk-shot-record` 15 s | — (ours, CE-4809's records) |
+  | HEARING-CONTACTS | `pe-steps-round-corner` | `ld-sentry-surprise` 26 s | → behaviors |
+  | CIVILIAN-LIFE-FEAR | `ua-civ-routine-alarm` | `df-civilian-ordered` 25 s | → behaviors |
+  | ORDERS / MARCH-DANGER-CROSSING | `ua-universal-soldier` | `test-move` / `ua-danger-crossing` 59 s | → backend |
+  | REACT-TO-CONTACT | `uf-alone-under-fire` | `front-open-fire` 136 s | `df-lone-soldier-reflex`, `rf-pinned-in-open` → behaviors |
+  | AIRFIELD-OPS | `af-takeoff` | `af-ground` 65 s | → aero |
+  | TRENCH-FIGHTING | `front-trench-occupy` | `front-line-terrain` ⚠ 444 s | `front-trench-exit`, `-assault-under-drone` — CE-13206 (ours) |
+
+  Also pinned: v0's own picks for AIR-TO-GROUND-ATTACK, MINEFIELDS, TERRAIN-SCALE (the selector's tie-break would have swapped in
+  `sp-big-land-town-to-town`). Notes: [behaviors](NOTE_Coordinator_To_Behaviors_Smoke_Reds.md) · [air](NOTE_Coordinator_To_Air_Smoke_Gcas.md) ·
+  [aero](NOTE_Coordinator_To_Aero_Smoke_Takeoff.md) · [backend](NOTE_Coordinator_To_Backend_Smoke_Reds.md). ⚠ Pinning hides those reds from smoke:
+  they are now watched only by the notes and CAPABILITIES (still marked ✅ there — the owning lanes correct it).
 
 - `00:50` — **smoke v0 done at `5eb60eb8e7`: 66 / 76 PASS, 10 FAIL, 0 VOID, 55 min wall** (one at a time). ⚠ `smoke-run.sh` logged every canary NORESULT —
   its parser read `pass`/`total`, the summary has `passed`/`failed`/`void`, and a `windowed` scenario reports into `windowed/` — fixed; results
