@@ -32,6 +32,12 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `16:45` — **tutorial's batch 5 done** ([REPORT](https://github.com/pjanec/HROT/blob/tutorial/docs/blueprints/batches/REPORT_Tutorial_Batch_5.md)): T42 14/14 · T43 16/16 ·
+  T44 17/17 · T45 11/11 · T28 Sea drones (boats only, R-4445) 10/10 · plus T34b 6/6 and T10b 13/13; seven editor gaps built; four open rows
+  (CE-18053 the battalion fight's census · CE-18054 *Hold fire* on a boat · CE-18059 panicked cattle · CE-18062 an HMMWV boards three of five) already
+  noted to behaviors / backend. **Behaviors: `front-trench-occupy` GREEN** (B-5); the drone assault's last red measured (a bay move ends on the lip).
+  Backend: CE-3889 ① measured — nothing to build; on its standing queue (Vehicles_With_Decks). Tutorial goes on to batch 6.
+
 - `15:55` — user: *"Yes merge"* — **`backend` merged into `coordinator`** (12 commits from backend + coordinator only; 371 lines; one scan hit, the once-per-run
   verify report). No conflicts; tracker / catalogue (796 / 796) / ledger checks green. Backend's smoke row covers it (76 / 76 at `37cde84c0f`).
 
