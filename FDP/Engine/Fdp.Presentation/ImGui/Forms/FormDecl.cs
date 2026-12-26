@@ -131,6 +131,10 @@ public sealed class FormField
     /// <summary>A bounded number drawn as a slider (the mockup's Character rows) instead of an input; written when the drag ends.</summary>
     public bool Slider { get; init; }
 
+    /// <summary>⭐ CE-18052 — a <see cref="Slider"/> whose stored value is a fraction (<see cref="Min"/> 0 … <see cref="Max"/> 1) but which a person reads and types in PER CENT: 3 means 3 %. Only what is drawn and typed
+    /// is scaled; the attribute, the range and every reader keep the fraction.</summary>
+    public bool Percent { get; init; }
+
     /// <summary>The vocabulary row this field writes (resolved once), or null for a read-only field.</summary>
     public AttributeDefinition? Definition => _definition ??= Attribute == null ? null : FormCatalogue.AttributeOf(Attribute);
     private AttributeDefinition? _definition;
@@ -234,7 +238,8 @@ public sealed class FormField
 
     /// <summary>Out of range ⇒ the reason (§2.3: red with the reason, ⛔ never silently clamped); null = fine.</summary>
     public string? RangeProblem(double v)
-        => v < Min ? $"at least {Min:0.##}{(Unit == null ? "" : " " + Unit)}" : v > Max ? $"at most {Max:0.##}{(Unit == null ? "" : " " + Unit)}" : null;
+        => Percent && (v < Min || v > Max) ? $"{Min * 100:0.##} to {Max * 100:0.##} %"   // ⭐ CE-18052
+         : v < Min ? $"at least {Min:0.##}{(Unit == null ? "" : " " + Unit)}" : v > Max ? $"at most {Max:0.##}{(Unit == null ? "" : " " + Unit)}" : null;
 }
 
 /// <summary>⭐ U-23 / D4 — one row of a <see cref="FormList"/>: the item's role word (cached by the declarer), who it is, and the entity the row's action acts on.</summary>
@@ -257,6 +262,9 @@ public sealed class FormList
     public string? RemoveLabel { get; init; }
     /// <summary>The row's action (e.g. take the item off); null = no per-row action.</summary>
     public Action<EntityRepository, FormListItem>? Remove { get; init; }
+    /// <summary>⭐ CE-18038 — a click on a row opens the thing it names (a Kit row selects the device, so its own form shows); null ⇒ the row only highlights.
+    /// ⚠ A read-only form (a replay) is disabled whole, its rows too: there the ORBAT selects it.</summary>
+    public Action<EntityRepository, FormListItem>? Open { get; init; }
     public string? AddLabel { get; init; }
 
     /// <summary>
@@ -269,6 +277,9 @@ public sealed class FormList
     public string? ListLabel { get; init; }
     /// <summary>The add action for a picked entity; returns the refusal reason, or null when sent.</summary>
     public Func<EntityRepository, Entity, Entity, string?>? Add { get; init; }
+    /// <summary>⭐ CE-18047 (R-4440's follow-up, D-2 option A) — the add for SEVERAL entities chosen as one row (a squad's fire team): set ⇒ the <see cref="ListLabel"/> button also offers such parts
+    /// (<see cref="Fdp.Presentation.Editing.IMapPickContext.PartsPreset"/>). All or none: the refusal reason, or null when sent.</summary>
+    public Func<EntityRepository, Entity, IReadOnlyList<Entity>, string?>? AddMany { get; init; }
     /// <summary>⭐ SD-S5e (D-174) — a TYPE add: <see cref="AddLabel"/> opens the ONE type picker (the Add Entity gallery, on <see cref="TypeGroup"/>) instead of a map pick,
     /// and the chosen type goes here; returns the refusal reason, or null when sent. ⛔ Its own write path is still the domain's (<c>DeviceEquip.Equip</c>).</summary>
     public Func<EntityRepository, Entity, long, string?>? AddType { get; init; }

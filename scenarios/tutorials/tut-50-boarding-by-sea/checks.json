@@ -1,0 +1,191 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T50_Boarding_By_Sea.md - the answer key of tutorial T50 (CE-13220), built in the editor UI only on sparse-sea-tiny, off its island's south beach. What: (A) four men swim out to a speedboat and climb in; (B) a landing craft lowers its ramp, a jeep and three men go up the beach; (C) three men board a second craft, which sails when the last is aboard. Judge: they swim and climb (A), the jeep and the men come ashore dry (B, R), nobody is left behind (C). Rows from the models nv-board-speedboat, nv-board-and-stand, nv-landing-craft-beach-standing, nv-landing-craft-jeep.",
+  "runFor": 180,
+  "golden": {
+    "every": 20
+  },
+  "expect": [
+    {
+      "name": "A1 a man swims out to the speedboat",
+      "on": "field",
+      "who": "Rifleman 4",
+      "path": "StanceStatus.Swimming",
+      "op": "==",
+      "value": 1,
+      "before": 60
+    },
+    {
+      "name": "A2 he climbs in over the side",
+      "on": "field",
+      "who": "Rifleman 4",
+      "path": "LinkTraversal.Kind",
+      "op": "==",
+      "value": "OverSide"
+    },
+    {
+      "name": "A3 Rifleman 4 is aboard at the end",
+      "on": "embark",
+      "who": "Rifleman 4",
+      "is": true,
+      "atEnd": true
+    },
+    {
+      "name": "A4 Rifleman 5 is aboard at the end",
+      "on": "embark",
+      "who": "Rifleman 5",
+      "is": true,
+      "atEnd": true
+    },
+    {
+      "name": "A5 Rifleman 6 is aboard at the end",
+      "on": "embark",
+      "who": "Rifleman 6",
+      "is": true,
+      "atEnd": true
+    },
+    {
+      "name": "A6 Rifleman 7 is aboard at the end",
+      "on": "embark",
+      "who": "Rifleman 7",
+      "is": true,
+      "atEnd": true
+    },
+    {
+      "name": "B1 the jeep drives down the ramp and up the beach",
+      "on": "near",
+      "who": "HMMWV (M2, crewed) 1",
+      "point": [
+        2030,
+        1562
+      ],
+      "within": 8
+    },
+    {
+      "name": "R1 the jeep is never under water",
+      "never": {
+        "on": "field",
+        "who": "HMMWV (M2, crewed) 1",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": -0.5
+      }
+    },
+    {
+      "name": "B2 Rifleman 1 reaches his place up the beach",
+      "on": "near",
+      "who": "Rifleman 1",
+      "point": [
+        1994,
+        1560
+      ],
+      "within": 6
+    },
+    {
+      "name": "R2 Rifleman 1 comes ashore dry",
+      "never": {
+        "on": "field",
+        "who": "Rifleman 1",
+        "path": "StanceStatus.Swimming",
+        "op": "==",
+        "value": 1
+      }
+    },
+    {
+      "name": "B3 Rifleman 2 reaches his place up the beach",
+      "on": "near",
+      "who": "Rifleman 2",
+      "point": [
+        1990,
+        1560
+      ],
+      "within": 6
+    },
+    {
+      "name": "R3 Rifleman 2 comes ashore dry",
+      "never": {
+        "on": "field",
+        "who": "Rifleman 2",
+        "path": "StanceStatus.Swimming",
+        "op": "==",
+        "value": 1
+      }
+    },
+    {
+      "name": "B4 Rifleman 3 reaches his place up the beach",
+      "on": "near",
+      "who": "Rifleman 3",
+      "point": [
+        1996,
+        1566
+      ],
+      "within": 6
+    },
+    {
+      "name": "R4 Rifleman 3 comes ashore dry",
+      "never": {
+        "on": "field",
+        "who": "Rifleman 3",
+        "path": "StanceStatus.Swimming",
+        "op": "==",
+        "value": 1
+      }
+    },
+    {
+      "name": "C1 Rifleman 8 boards the second craft",
+      "on": "embark",
+      "who": "Rifleman 8",
+      "is": true
+    },
+    {
+      "name": "C2 Rifleman 9 boards the second craft",
+      "on": "embark",
+      "who": "Rifleman 9",
+      "is": true
+    },
+    {
+      "name": "C3 Rifleman 10 boards the second craft",
+      "on": "embark",
+      "who": "Rifleman 10",
+      "is": true
+    },
+    {
+      "name": "C4 it sails",
+      "on": "far",
+      "who": "Landing craft (LCM) 2",
+      "point": [
+        2075,
+        1530
+      ],
+      "m": 40
+    },
+    {
+      "name": "R5 nobody passes through a wall of the second craft",
+      "never": {
+        "on": "throughwall",
+        "who": "Rifleman 8",
+        "of": "Landing craft (LCM) 2"
+      }
+    },
+    {
+      "name": "R6 Rifleman 8 is still aboard at the end",
+      "on": "embark",
+      "who": "Rifleman 8",
+      "is": true,
+      "atEnd": true
+    },
+    {
+      "name": "R7 Rifleman 9 is still aboard at the end",
+      "on": "embark",
+      "who": "Rifleman 9",
+      "is": true,
+      "atEnd": true
+    },
+    {
+      "name": "R8 Rifleman 10 is still aboard at the end",
+      "on": "embark",
+      "who": "Rifleman 10",
+      "is": true,
+      "atEnd": true
+    }
+  ]
+}

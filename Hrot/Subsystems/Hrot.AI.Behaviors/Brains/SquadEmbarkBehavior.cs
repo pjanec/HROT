@@ -77,7 +77,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.SquadEmbark, Classes = new[] { "InfantrySquad" } /* CE-6558 */, Params = typeof(SquadEmbarkParamsJsonDto), Fulfils = nameof(Hrot.AI.Behaviors.Orders.OrderKind.Embark), Categories = BehaviorCategory.Commander)]
+        [Behavior(BehaviorNames.SquadEmbark, Classes = new[] { "InfantrySquad", "InfantryPlatoon" } /* CE-6558 · CE-18060 */, Params = typeof(SquadEmbarkParamsJsonDto), Fulfils = nameof(Hrot.AI.Behaviors.Orders.OrderKind.Embark), Categories = BehaviorCategory.Commander)]
         [BTreeDefinition(BehaviorNames.SquadEmbark, Curated = true, Group = "Library/Weapons and vehicles", ParamsType = typeof(SquadEmbarkBlackboard))]
         public static BTreeBuilder<SquadEmbarkBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<SquadEmbarkBlackboard, BTreeContext>()

@@ -47,6 +47,10 @@ namespace Hrot.Map.Definitions.Behavior.Orders
         public string Group { get; }
     }
 
+    /// <summary>⭐ <c>CE-18044</c> — an order field only GUNS read (a battery, a mortar, a self-propelled gun): the order's form does not offer it to an aircraft, which ignores it.</summary>
+    [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property, Inherited = true, AllowMultiple = false)]
+    public sealed class GunsOnlyAttribute : Attribute { }
+
     /// <summary>⭐ <c>CE-2140</c> — the map gestures an order DTO may claim, so no order name is written in UI code (AQ90 §2.3k ①).</summary>
     public enum OrderGesture : byte
     {

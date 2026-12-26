@@ -119,4 +119,42 @@ public sealed class ScenarioClockEditTests : IDisposable
         var e = w.CreateEntity();
         Assert.Equal(1.0, row.ReadNumber!(w, e));
     }
+
+    private static Fdp.Presentation.Forms.FormField Row(string label) => Hrot.Presentation.Forms.HrotForms.Scenario.Fields.Single(f => f.Label == label);
+
+    /// <summary>
+    /// ⭐ CE-18040 (AQ93 §16) — the Scenario form's <b>Traffic</b> section: on a terrain with a traffic net the tick reads off and adds the ONE settings entity through a creation request
+    /// (type 8850, the default values); with the settings there the rows read THEM and a value is written to THEM, not to the World Environment the form is for; the tick takes them out;
+    /// on a terrain without a net it says why and refuses. 🔴 Red-proof: <c>TrafficSettings.HasNet</c> answering true, or the write aimed at the form's entity ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE18040_TheTrafficSection_AddsReadsWritesAndRemoves_TheOneSettingsEntity()
+    {
+        _w.RegisterComponent<Fdp.Toolkit.Traffic.TrafficDemand>();
+        _w.RegisterComponent<TkbIdentity>();
+        var env = Environment();
+        var tick = Row("Civilian traffic"); var none = Row("Civilian traffic (none)"); var cars = Row("Cars");
+        _w.SetSingletonManaged(new Fdp.Toolkit.Terrain.TerrainDefinition { Name = "plain" });
+        Assert.False(tick.Has!(_w, env)); Assert.True(none.Has!(_w, env));
+        Assert.Equal(Hrot.Common.EntityCreation.TrafficSettings.NoNet, Hrot.Common.EntityCreation.TrafficSettings.Set(_w, true));
+
+        _w.SetSingletonManaged(new Fdp.Toolkit.Terrain.TerrainDefinition { Name = "city", SumoNet = new Fdp.Toolkit.Terrain.TerrainSumoNet("a.net.xml", 0, 0) });
+        Assert.True(tick.Has!(_w, env)); Assert.False(none.Has!(_w, env)); Assert.False(cars.Has!(_w, env));
+        Assert.Equal(0, tick.ReadNumber!(_w, env));
+        Assert.Null(tick.Apply!(_w, env, 1, null));
+        _w.Bus.SwapBuffers();
+        var asked = Assert.Single(_w.Bus.ReadManaged<Fdp.Toolkit.NetworkSpawning.Events.EntityCreationRequest>());
+        Assert.Equal(Hrot.Map.Common.TkbEntityTypes.TrafficDemand, (long)asked.TkbType);
+        Assert.Equal(200, Assert.IsType<Fdp.Toolkit.Traffic.TrafficDemand>(Assert.Single(asked.InitialComponents!)).TargetCars);
+
+        var t = _w.CreateEntity();   // what the request creates
+        _w.AddComponent(t, Fdp.Toolkit.Traffic.TrafficDemand.Default); _w.AddComponent(t, new NetworkIdentity(9)); _w.SetAuthority<Fdp.Toolkit.Traffic.TrafficDemand>(t, true);
+        Assert.Equal(1, tick.ReadNumber!(_w, env)); Assert.True(cars.Has!(_w, env)); Assert.Equal(200, cars.ReadNumber!(_w, env));
+        Assert.Null(cars.Apply!(_w, env, 60, null));
+        Assert.Equal(60, _w.GetComponentRO<Fdp.Toolkit.Traffic.TrafficDemand>(t).TargetCars);
+        Assert.False(_w.HasComponent<Fdp.Toolkit.Traffic.TrafficDemand>(env));
+        long before = GC.GetAllocatedBytesForCurrentThread();   // R-2084 — the rows are read every frame of an open form
+        for (int i = 0; i < 50; i++) { _ = tick.Has!(_w, env); _ = tick.ReadNumber!(_w, env); _ = cars.ReadNumber!(_w, env); }
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
 }

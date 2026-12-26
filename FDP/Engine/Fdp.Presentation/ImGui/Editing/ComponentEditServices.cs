@@ -51,6 +51,7 @@ namespace Fdp.Presentation.Editing
             => _inner.TryConsumeLocationPick(Path(jsonPath), out location);
         public bool CanListEntities => _inner.CanListEntities;   // ⭐ CE-1059
         public void RequestEntityListPick(string jsonPath, string[]? filterPresets) => _inner.RequestEntityListPick(Path(jsonPath), filterPresets);
+        public bool TryConsumeEntityGroupPick(string jsonPath, out System.Collections.Generic.IReadOnlyList<int> networkIds) => _inner.TryConsumeEntityGroupPick(Path(jsonPath), out networkIds);   // ⭐ CE-18047
         public bool CanPickTypes => _inner.CanPickTypes;   // ⭐ SD-S5e — the type chooser (a form list's Equip…)
         public void RequestTypePick(string jsonPath, string? group, string title, string actionLabel) => _inner.RequestTypePick(Path(jsonPath), group, title, actionLabel);
         public bool TryConsumeTypePick(string jsonPath, out long tkbType) => _inner.TryConsumeTypePick(Path(jsonPath), out tkbType);

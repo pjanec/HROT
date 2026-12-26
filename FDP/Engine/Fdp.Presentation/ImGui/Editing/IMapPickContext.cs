@@ -48,6 +48,13 @@ namespace Fdp.Presentation.Editing
         /// <paramref name="filterPresets"/> as a map pick is. A no-op where <see cref="CanListEntities"/> is false.</summary>
         void RequestEntityListPick(string jsonPath, string[]? filterPresets) { }
 
+        /// <summary>⭐ CE-18047 — a <see cref="RequestEntityListPick"/> preset: the list also offers PARTS of a unit that are no entity of their own (a squad's fire teams). Choosing one answers several entities at
+        /// once, through <see cref="TryConsumeEntityGroupPick"/>; every other row still answers one, as before. ⛔ Only a field that can take several may ask.</summary>
+        public const string PartsPreset = "parts";
+
+        /// <summary>⭐ CE-18047 — the entities (network ids, two or more) a chosen PART stands for; false when none was chosen for <paramref name="jsonPath"/>. Consumed once.</summary>
+        bool TryConsumeEntityGroupPick(string jsonPath, out System.Collections.Generic.IReadOnlyList<int> networkIds) { networkIds = System.Array.Empty<int>(); return false; }
+
         /// <summary>⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-174) — <see langword="true"/> when this context can open the ONE type picker (the Add Entity gallery) as a
         /// CHOOSER: a form list's <i>Equip…</i> picks a TYPE, not an entity. False (the default) for a host with no gallery: the list then offers no type add.</summary>
         bool CanPickTypes => false;

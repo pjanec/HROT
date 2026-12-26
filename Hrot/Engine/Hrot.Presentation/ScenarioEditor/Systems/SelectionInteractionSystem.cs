@@ -409,7 +409,9 @@ public sealed class SelectionInteractionSystem
             foreach (var u in units) Fdp.Core.CommandHierarchy.UnitRoster.CollectMembers(world, u, all, seen);
             all.Reverse();   // the deepest first
         }
-        foreach (var u in units) all.Add(u);
+        // ⭐ CE-18058 (found walking tutorial T45) — what a placement brought goes with it: a deleted APC left its driver and its gun standing on the ground. Before their host, in the same step
+        foreach (var u in units) Hrot.Common.EntityCreation.SeatPresets.CameWith(world, u, all);
+        foreach (var u in units) if (!all.Contains(u)) all.Add(u);
         bool bracket = all.Count > 1;
         if (bracket) Fdp.Toolkit.Replication.Edits.EditSteps.Begin(world, "Delete");
         try { foreach (var e in all) DeleteEntity(world, e); }

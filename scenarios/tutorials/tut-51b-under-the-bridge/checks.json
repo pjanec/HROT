@@ -1,0 +1,63 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T51_Boats_That_Find_Their_Way.md - the answer key of tutorial T51's bridge (CE-13221), built in the editor UI only on te-osm-bridge (200 x 200 m). What: a bridge with one pier is drawn over a 20 m river and a speedboat is ordered up the river past it. Judge: it arrives (D), beside the pier and never aground (R). Rows from the model br-boat-under-bridge.",
+  "runFor": 50,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "D1 the boat reaches its point beyond the bridge",
+      "on": "near",
+      "who": "Speedboat 1",
+      "point": [
+        100,
+        180
+      ],
+      "within": 8,
+      "before": 45
+    },
+    {
+      "name": "D2 its move reports Arrived",
+      "on": "field",
+      "who": "Speedboat 1",
+      "path": "NavigationStatus.Result",
+      "op": "==",
+      "value": "Arrived"
+    },
+    {
+      "name": "R1 it passes beside the pier, never through it",
+      "never": {
+        "on": "near",
+        "who": "Speedboat 1",
+        "point": [
+          104,
+          145
+        ],
+        "within": 2.5
+      }
+    },
+    {
+      "name": "R2 it never runs aground",
+      "never": {
+        "on": "field",
+        "who": "Speedboat 1",
+        "path": "NavigationStatus.Phase",
+        "op": "==",
+        "value": "Aground"
+      }
+    },
+    {
+      "name": "R3 its move never fails",
+      "never": {
+        "on": "field",
+        "who": "Speedboat 1",
+        "path": "NavigationStatus.Result",
+        "op": "in",
+        "value": [
+          "FailedBlocked",
+          "FailedUnreachable"
+        ]
+      }
+    }
+  ]
+}

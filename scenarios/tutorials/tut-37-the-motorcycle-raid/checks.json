@@ -1,0 +1,69 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T37_The_Motorcycle_Raid.md - the answer key of tutorial T37 (CE-13205), built in the editor UI only on test-town. What: two hostile riflemen are put aboard an empty motorcycle (a pillion, then the rider) and it is ordered to Drive by a two-man post whose rules of engagement say Return fire: it slows as it passes, the pillion fires first, a sentry fires back, and it rides off east. Judge: the pass, the fire and the escape (D); the post never shoots first (R); both men still aboard, alive or not (C). R-3130: who is hit is an outcome and is not judged.",
+  "runFor": 80,
+  "golden": {
+    "every": 20
+  },
+  "expect": [
+    {
+      "name": "D1 the pillion fires while passing",
+      "on": "shot",
+      "by": "Rifleman 1"
+    },
+    {
+      "name": "D2 the post fires back",
+      "on": "shot",
+      "by": "Rifleman 3",
+      "after": "D1 the pillion fires while passing"
+    },
+    {
+      "name": "R1 Return fire holds: Rifleman 3 does not shoot first",
+      "never": {
+        "on": "shot",
+        "by": "Rifleman 3"
+      },
+      "before": "D1 the pillion fires while passing"
+    },
+    {
+      "name": "R2 nor does Rifleman 4",
+      "never": {
+        "on": "shot",
+        "by": "Rifleman 4"
+      },
+      "before": "D1 the pillion fires while passing"
+    },
+    {
+      "name": "D3 the bike passes the post",
+      "on": "near",
+      "who": "Motorcycle 1",
+      "point": [
+        200,
+        200
+      ],
+      "within": 20
+    },
+    {
+      "name": "D4 it escapes past x = 340 once it has passed",
+      "on": "field",
+      "who": "Motorcycle 1",
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 340,
+      "after": "D3 the bike passes the post"
+    },
+    {
+      "name": "C1 the rider put aboard in the editor is still aboard at the end",
+      "on": "embark",
+      "who": "Rifleman 2",
+      "is": true,
+      "atEnd": true
+    },
+    {
+      "name": "C2 so is the pillion",
+      "on": "embark",
+      "who": "Rifleman 1",
+      "is": true,
+      "atEnd": true
+    }
+  ]
+}

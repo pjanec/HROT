@@ -1,0 +1,133 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T51_Boats_That_Find_Their_Way.md - the answer key of tutorial T51 (CE-13221), built in the editor UI only on sparse-sea-tiny. What: (A) a speedboat is ordered to the far side of an island; (B) a Swift boat leads two speedboats round it in column; (C) a cruise ferry backs into a berth at the quay. Judge: the boat goes round, never ashore (A, R1); the column keeps its order and nobody is rammed or aground (B, R2-R4); the ferry is moored within half a metre (C, R5). The bridge is tut-51b-under-the-bridge. Rows from the models nav-around-island, sr-river-transit, os-carrier-docks.",
+  "runFor": 160,
+  "golden": {
+    "every": 20
+  },
+  "expect": [
+    {
+      "name": "A1 the lone boat reaches the island's far side",
+      "on": "near",
+      "who": "Speedboat 1",
+      "point": [
+        2240,
+        1700
+      ],
+      "within": 12,
+      "before": 90
+    },
+    {
+      "name": "A2 its move reports Arrived",
+      "on": "field",
+      "who": "Speedboat 1",
+      "path": "NavigationStatus.Result",
+      "op": "==",
+      "value": "Arrived"
+    },
+    {
+      "name": "R1 it goes round the island, never onto its bank",
+      "never": {
+        "on": "near",
+        "who": "Speedboat 1",
+        "point": [
+          2000,
+          1700
+        ],
+        "within": 175
+      }
+    },
+    {
+      "name": "B1 the Swift reaches the end of the column's way",
+      "on": "near",
+      "who": "Swift boat (PCF) 1",
+      "point": [
+        1760,
+        1850
+      ],
+      "within": 12
+    },
+    {
+      "name": "B2 the second boat closes up behind it",
+      "on": "near",
+      "who": "Speedboat 2",
+      "point": [
+        1760,
+        1850
+      ],
+      "within": 35
+    },
+    {
+      "name": "B3 the third boat closes up behind that",
+      "on": "near",
+      "who": "Speedboat 3",
+      "point": [
+        1760,
+        1850
+      ],
+      "within": 50
+    },
+    {
+      "name": "R2 no boat runs aground",
+      "never": {
+        "on": "field",
+        "who": "*oat",
+        "path": "NavigationStatus.Phase",
+        "op": "==",
+        "value": "Aground"
+      }
+    },
+    {
+      "name": "R3 nobody rams the Swift",
+      "never": {
+        "on": "close",
+        "who": "*Speedboat",
+        "from": "Swift boat (PCF) 1",
+        "m": 4
+      }
+    },
+    {
+      "name": "R4 the column keeps its order: the third boat never passes the second",
+      "never": {
+        "on": "near",
+        "who": "Speedboat 3",
+        "point": [
+          1760,
+          1850
+        ],
+        "within": 30
+      },
+      "before": "B2 the second boat closes up behind it"
+    },
+    {
+      "name": "C1 the ferry lies at her berth within half a metre",
+      "on": "near",
+      "who": "Cruise ferry (Cinderella) 1",
+      "point": [
+        2600,
+        3598
+      ],
+      "within": 0.5
+    },
+    {
+      "name": "C2 she is moored",
+      "on": "field",
+      "who": "Cruise ferry (Cinderella) 1",
+      "path": "Moored.State",
+      "op": "==",
+      "value": "Moored"
+    },
+    {
+      "name": "R5 she never touches the bottom or fails to dock",
+      "never": {
+        "on": "field",
+        "who": "Cruise ferry (Cinderella) 1",
+        "path": "NavigationStatus.Result",
+        "op": "in",
+        "value": [
+          "FailedBlocked",
+          "FailedUnreachable"
+        ]
+      }
+    }
+  ]
+}
