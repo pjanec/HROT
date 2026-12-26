@@ -23,7 +23,7 @@ merge `origin/coordinator` before every commit (the tutorial session shares the 
 | 4 | tools — `scripts/regression-select.py`, `scripts/scenario-bisect.sh` | ✅ written; select checked against v0 (5 tie differences — v0's picks get pinned in `docs/smoke.json` after triage); bisect not yet proven on a real red |
 | 5 | the 7 gap features — small scenarios (shorter distances, smaller casts), design note in §23 first | ⏳ |
 | 6 | test boards — design + one pilot board, measured against separate runs | ⏳ |
-| 7 | smoke v1 — the list, one full run, its total time | 🔨 running since 01:50 (estimate 3 022 s ≈ 50 min, every canary measured passing) |
+| 7 | smoke v1 — the list, one full run, its total time | ✅ `02:28` — **76 / 76 PASS in 3 107 s (52 min)** at `5eb60eb8e7`, the pinned list |
 | 8 | morning report to the user; stop the hourly wake-up | ⏳ |
 
 Machine notes: the run is a detached, RESUMABLE chain in `/home/user/wt-suite`: `setsid nohup $SP/smoke-run.sh &` (log `$SP/smoke-v0.log`, one line per
@@ -31,6 +31,11 @@ canary: name, wall seconds, PASS/FAIL/VOID; results `artifacts/smoke-v0/each/<s>
 restarts every ~15–20 min and kills it — re-launch the same command; it skips finished canaries and loses only the one in flight.
 
 ## 2. Log
+
+- `02:28` — **smoke v1 (the pinned list, `docs/smoke.json`): 76 / 76 PASS, 0 VOID, 3 107 s wall (52 min)**, one at a time, `5eb60eb8e7`.
+  Slowest: `front-line-terrain` 444 s (15 % of the run) — `front-line-terrain-short` (same rows, 194 s of sim) is being proven to replace it.
+  Step 5 answered from the measurements instead of a pilot: DESIGN_Scenario_Regression §23.5b (lean: no test boards yet — ~9 s saved per merged
+  scenario; the user decides).
 
 - `01:45` — **triage done.** Two candidate runs (`smoke-v0-alt`, `-alt2`, 24 scenarios) found a PASSING canary for every red feature:
 
