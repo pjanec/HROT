@@ -12,7 +12,7 @@ related-designs:
 
 ## 1 · The models
 
-`nv-board-speedboat` · `nv-board-and-stand` · `nv-landing-craft-beach-standing` · `nv-landing-craft-jeep` — MODELS50. They stand on `coast`; the tutorial stands on `sparse-sea-tiny`, on the south beach of its island (centre (2000, 1700), about 360 m across, 1.5 m up for every 10 m in).
+`nv-board-speedboat` · `nv-board-and-stand` · `nv-landing-craft-beach-standing` · `nv-landing-craft-jeep` — all pass (`2026-12-26`). They stand on `coast`; the tutorial stands on `sparse-sea-tiny`, on the south beach of its island (centre (2000, 1700), about 360 m across, 1.5 m up for every 10 m in).
 
 ## 2 · Takes — walked `2026-12-26`, UI only
 
