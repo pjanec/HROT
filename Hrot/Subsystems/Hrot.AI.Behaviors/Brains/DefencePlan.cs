@@ -275,12 +275,16 @@ namespace Hrot.AI.Behaviors.Brains
                     atEnd ? FindFightingPositionNearPoint.BlueprintId : FindFightingPosition.BlueprintId, SquadDefendPlay.HoleSite, reach, asker,
                     atEnd ? end : hasEa ? ea : position, out var holes);
                 int before = posts.Count;
-                if (Settle(ref posts, ref holeAsk, in crew, answered, in holes, window: false, dedupe: true, within: position, withinRadius: radius))
+                if (Settle(ref posts, ref holeAsk, in crew, answered, in holes, window: false, dedupe: true, within: position, withinRadius: radius, spacing: DefencePostPicker.SpacingMetres))
                 {
                     for (int k = before; k < posts.Count; k++) unsafe { posts.Hole[k] = 1; }   // ⭐ CE-13040 — his move there may climb in
                     posts.HoleStage = 2;
                     if (posts.Count > 0) PickAll(ref posts, in crew);
-                    int next = posts.Count > before && ++posts.HoleRound < HoleRounds ? FirstWithoutPost(ref posts, in crew) : -1;
+                    // ⭐ CE-13206 — an end round that found nothing new still lets the OTHER end be asked (rounds 1, 3, … are the first end of a pair):
+                    //   📐 the first end lay at the defended area's edge, the far end had free bays, and the rounds stopped before asking it
+                    bool grew = posts.Count > before;
+                    bool otherEnd = !grew && atEnd && posts.HoleRound % 2 == 1;
+                    int next = (grew || otherEnd) && ++posts.HoleRound < HoleRounds ? FirstWithoutPost(ref posts, in crew) : -1;
                     if (next >= 0 && !crew.Member(next).IsNull)   // ⭐ CE-2604 — the same man may ask again: the round is aimed at the other end
                     {
                         posts.HoleAsker = (byte)(next + 1);
@@ -588,7 +592,7 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>True once the ask is over: its points kept (append), or it timed out (the sensor goes).</summary>
         private static bool Settle<TCrew>(ref DefencePosts posts, ref DefenceAsk ask, in TCrew crew, bool answered, in EqsCognitiveBuffer buffer, bool window, bool roof = false,
-                                          bool dedupe = false, WorldSurveyPayload? home = null, Vector3 within = default, float withinRadius = 0f)
+                                          bool dedupe = false, WorldSurveyPayload? home = null, Vector3 within = default, float withinRadius = 0f, float spacing = 0f)
             where TCrew : struct, IDefenceCrew
         {
             if (!answered)
@@ -607,6 +611,10 @@ namespace Hrot.AI.Behaviors.Brains
                 if (shallow && posts.FrameWanted == 0) continue;
                 var p = new Vector3(points[k].PositionX, points[k].PositionY, points[k].PositionZ);
                 if (dedupe && Known(ref posts, p)) continue;   // ⭐ CE-2555 (DA-104) — a window an earlier pass already gave
+                // ⭐⭐ CE-13206 — a trench's bays are closer than the post spacing (📐 front-trench-occupy: 2.25 m), so a bay within it of a stored one can
+                //   never take a man (the picker keeps them SpacingMetres apart): stored, it only fills the list (DefencePosts.Capacity 16). 📐 the first
+                //   round's 16 bays filled it, 8 men got one, and the end round's 7 new bays had no room — the 9th man held in the open 25 m behind
+                if (spacing > 0f && NearAPost(ref posts, p, spacing)) continue;
                 if (withinRadius > 0f && new Vector2(p.X - within.X, p.Y - within.Y).Length() > withinRadius) continue;   // ⭐ CE-13015 — inside the defended area only
                 if (home != null && !HouseSurvey.Holds(home, posts.HomePlusOne - 1, p)) continue;   // ⭐ CE-2555 (DA-105) — inside the house only
                 int added = posts.Count;
@@ -683,6 +691,13 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>⭐ <c>CE-2555</c> (DA-104) — a point an earlier pass of the window ask already gave (within 0.5 m).</summary>
+        private static bool NearAPost(ref DefencePosts posts, Vector3 p, float metres)
+        {
+            float m2 = metres * metres - 1e-3f;
+            for (int k = 0; k < posts.Count; k++) if (Vector3.DistanceSquared(posts.Point(k), p) < m2) return true;
+            return false;
+        }
+
         private static bool Known(ref DefencePosts posts, Vector3 p)
         {
             for (int k = 0; k < posts.Count; k++) if (Vector3.DistanceSquared(posts.Point(k), p) < 0.25f) return true;

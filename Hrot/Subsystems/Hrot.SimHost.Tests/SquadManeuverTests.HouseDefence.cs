@@ -384,6 +384,30 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13206</c> — a trench whose bays are CLOSER than the post spacing (2.25 m): nine men, each answer the 16 bays nearest the ask —
+        /// every man gets a bay, the ninth included. 📐 front-trench-occupy: the first round's 16 bays filled the post list (capacity 16), only 8 men
+        /// fit them at 2.5 m, and the end round's new bays had no room ⇒ the A Rifleman held in the open 25 m behind. 🔴 Red-proof: store every
+        /// answered bay ⇒ a man without one.
+        /// </summary>
+        [Fact]
+        public void CE13206_BaysCloserThanThePostSpacing_DoNotFillThePostList_TheNinthManGetsABay()
+        {
+            var s = new Squad(members: 9);
+            NorthArc(s, new Vector3(5, 20, 0));
+            for (int i = 0; i < 8; i++) s.Teleport(s.Members[i], new Vector3(-3f + 2f * i, 14f, 0f));
+            s.Teleport(s.Members[8], new Vector3(2f, -5f, 0f));   // 25 m behind the trench
+            var trench = Enumerable.Range(0, 27).Select(k => new Vector3(-25f + 2.25f * k, 24f, -1.5f)).ToArray();
+            s.HolesNear = at => trench.OrderBy(b => Vector3.Distance(b, at)).Take(16).ToArray();
+            s.Order("{\"Position\":[5,20,0],\"SearchRadius\":30}", BehaviorNames.SquadDefend);
+            s.Sense(Fdp.Toolkit.Perception.Events.SensorChange.SquadUnderFire);
+            AnswerAsks(s, 80, (site, q) => Array.Empty<Vector3>());
+            var posts = s.Members.Select(m => (Vector3)PostureOf(s, m).Post.Point).ToArray();
+            Assert.All(posts, p => Assert.Contains(p, trench));   // ★ all nine in the trench
+            for (int i = 0; i < posts.Length; i++)
+                for (int j = i + 1; j < posts.Length; j++) Assert.True(Vector3.Distance(posts[i], posts[j]) >= DefencePostPicker.SpacingMetres - 1e-3f, $"{posts[i]} {posts[j]}");
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13015</c> (DA-108) — a squad 16 m short of its defended point but inside its area (radius 25): marching in while quiet; once
         /// it is FIRED ON it stops the march and takes its posts from where it stands (the post asks go out). 📐 front-trench-occupy: fired on 20 m
         /// short of its trench, the march never arrived and the squad stood in the open for 180 s. 🔴 Red-proof: drop the rule ⇒ still Moving.
