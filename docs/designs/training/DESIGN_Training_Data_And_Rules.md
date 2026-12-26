@@ -4002,6 +4002,7 @@ graph TD
 | CE-6647-1 | the section writes the block with the §27 field names; `debrief` stays as loaded (null on a new course) |
 | CE-6647-2 | picking a start / evaluation gives the entity a `RefKey` from its name (letters and digits, ≤ 31 bytes, suffixed until unique) — only when it has none; an authored key is never renamed |
 | CE-6647-3 | *Starts at* offers the spawn areas; *Scored by* offers the `MemberEvaluation` rules; *Role* offers the Deploy Roles, with its name and person edited in place |
+| CE-6647-5 | every write goes through the host's writer (`WriteScenarioWorld`: a sim-thread job in the threaded editor — the UI's world is a copy the next tick overwrites, CE-6649); ticking the course and taking the only start / evaluation is ONE step |
 | CE-6647-4 | the status line is `TrainingBlocks.ParseScenario` plus the three lookups the station flow makes — never a second validator of the block |
 
 ### 51.4 AS BUILT

@@ -23,9 +23,13 @@ public sealed class TrainingCourseAuthoring
     private readonly Func<EntityRepository?> _world;
     private readonly Hrot.Presentation.Edits.EditHistory _history;
     private readonly Func<ITkbDatabase?> _tkb;
+    private readonly Action<string, Action<EntityRepository>> _write;
 
-    public TrainingCourseAuthoring(Func<EntityRepository?> world, Hrot.Presentation.Edits.EditHistory history, Func<ITkbDatabase?> tkb)
+    /// <param name="world">The world the section READS (the UI's).</param>
+    /// <param name="write">Applies an edit to the world the scenario is saved from (the threaded editor: a job on the sim thread).</param>
+    public TrainingCourseAuthoring(Func<EntityRepository?> world, Hrot.Presentation.Edits.EditHistory history, Func<ITkbDatabase?> tkb, Action<string, Action<EntityRepository>> write)
     {
+        _write = write ?? throw new ArgumentNullException(nameof(write));
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _history = history ?? throw new ArgumentNullException(nameof(history));
         _tkb = tkb ?? throw new ArgumentNullException(nameof(tkb));
@@ -160,31 +164,32 @@ public sealed class TrainingCourseAuthoring
     }
 
     // ── edits ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    // ⭐ CE-6649 — every write goes through the host's writer: in the threaded editor the UI's world is a copy the next tick overwrites, so a write there is lost.
 
-    /// <summary>Makes the scenario a course, or a plain scenario again (the block is kept by Undo).</summary>
+    /// <summary>Makes the scenario a course (taking the only role / spawn area / evaluation there is), or a plain scenario again — ONE undo step.</summary>
     public void SetCourse(bool on)
     {
         if (_world() is not { } w) return;
         var before = Block();
         if (on == (before is not null)) return;
-        JsonObject? after = null;
-        if (on)
+        if (!on) { Do("Make this a plain scenario", x => Stamp(x, null), x => Stamp(x, before)); return; }
+        var roles = Roles(w);
+        var starts = Starts(w);
+        var evals = Evaluations(w);
+        var after = new JsonObject
         {
-            var roles = Roles(w);
-            var starts = Starts(w);
-            var evals = Evaluations(w);
-            after = new JsonObject
-            {
-                ["schemaVersion"] = 1, ["version"] = 1, ["area"] = DefaultArea, ["level"] = 1, ["kind"] = "training", ["debrief"] = null,
-                ["role"] = roles.Length == 1 ? w.GetComponentRO<DeployRole>(roles[0].Entity).Name.ToString() : "", ["start"] = "", ["evaluation"] = "",
-                ["timeLimitSeconds"] = 1800,
-            };
-            Apply("Make this a training course", before, after);
-            if (starts.Length == 1) PickStart(starts[0].Entity);
-            if (evals.Length == 1) PickEvaluation(evals[0].Entity);
-            return;
-        }
-        Apply("Make this a plain scenario", before, after);
+            ["schemaVersion"] = 1, ["version"] = 1, ["area"] = DefaultArea, ["level"] = 1, ["kind"] = "training", ["debrief"] = null,
+            ["role"] = roles.Length == 1 ? w.GetComponentRO<DeployRole>(roles[0].Entity).Name.ToString() : "", ["start"] = "", ["evaluation"] = "",
+            ["timeLimitSeconds"] = 1800,
+        };
+        var taken = TakenKeys(w);
+        var start = starts.Length == 1 ? Key(w, starts[0].Entity, taken) : default;
+        var eval = evals.Length == 1 ? Key(w, evals[0].Entity, taken) : default;
+        if (start.Name is not null) after["start"] = "@" + start.Name;
+        if (eval.Name is not null) after["evaluation"] = "@" + eval.Name;
+        Do("Make this a training course",
+           x => { start.Add?.Invoke(x); eval.Add?.Invoke(x); Stamp(x, after); },
+           x => { start.Remove?.Invoke(x); eval.Remove?.Invoke(x); Stamp(x, null); });
     }
 
     /// <summary>One field of the block (<c>area</c>, <c>level</c>, <c>kind</c>, <c>timeLimitSeconds</c>).</summary>
@@ -194,7 +199,7 @@ public sealed class TrainingCourseAuthoring
         if (JsonNode.DeepEquals(before[name], value)) return;
         var after = (JsonObject)before.DeepClone();
         after[name] = value?.DeepClone();
-        Apply(label, before, after);
+        Do(label, x => Stamp(x, after), x => Stamp(x, before));
     }
 
     public void PickRole(Entity role)
@@ -212,7 +217,7 @@ public sealed class TrainingCourseAuthoring
         if (name.Length == 0 || Encoding.UTF8.GetByteCount(name) > 31 || was.Name.ToString() == name) return;
         var now = was; now.Name = new FixedString32(name);
         var after = (JsonObject)before.DeepClone(); after["role"] = name;
-        _history.Do("Rename the trainee's role", () => { Set(role, now); Stamp(after); }, () => { Set(role, was); Stamp(before); });
+        Do("Rename the trainee's role", x => { Set(x, role, now); Stamp(x, after); }, x => { Set(x, role, was); Stamp(x, before); });
     }
 
     public void SetPerson(Entity role, long tkbType)
@@ -221,7 +226,7 @@ public sealed class TrainingCourseAuthoring
         var was = w.GetComponentRO<DeployRole>(role);
         if (was.PersonTkbType.Value == tkbType) return;
         var now = was; now.PersonTkbType = (TkbTypeId)tkbType;
-        _history.Do("Set the trainee's person", () => Set(role, now), () => Set(role, was));
+        Do("Set the trainee's person", x => Set(x, role, now), x => Set(x, role, was));
     }
 
     public void PickStart(Entity area) => PickKeyed("start", area, "Pick where the trainee starts");
@@ -231,19 +236,24 @@ public sealed class TrainingCourseAuthoring
     private void PickKeyed(string field, Entity entity, string label)
     {
         if (_world() is not { } w || !w.IsAlive(entity) || Block() is not { } before) return;
-        if (!w.IsComponentTypeRegistered<RefKey>()) w.RegisterComponent<RefKey>();
-        bool had = w.HasComponent<RefKey>(entity);
-        string key = had ? w.GetComponentRO<RefKey>(entity).Value.ToString() : NewKey(w, entity);
+        var key = Key(w, entity, TakenKeys(w));
         var after = (JsonObject)before.DeepClone();
-        after[field] = "@" + key;
-        if (!had) _history.Do(label, () => { if (_world() is { } x && x.IsAlive(entity)) x.AddComponent(entity, new RefKey(key)); Stamp(after); },
-                                     () => { if (_world() is { } x && x.IsAlive(entity) && x.HasComponent<RefKey>(entity)) x.RemoveComponent<RefKey>(entity); Stamp(before); });
-        else Apply(label, before, after);
+        after[field] = "@" + key.Name;
+        Do(label, x => { key.Add?.Invoke(x); Stamp(x, after); }, x => { key.Remove?.Invoke(x); Stamp(x, before); });
     }
 
-    /// <summary>A key from the entity's shown name: letters and digits, ≤ 31 bytes, suffixed until no entity carries it.</summary>
-    private static string NewKey(EntityRepository w, Entity entity)
+    private static HashSet<string> TakenKeys(EntityRepository w)
     {
+        var taken = new HashSet<string>(StringComparer.Ordinal);
+        if (!w.IsComponentTypeRegistered<RefKey>()) return taken;
+        foreach (var e in w.Query().With<RefKey>().Build()) taken.Add(w.GetComponentRO<RefKey>(e).Value.ToString());
+        return taken;
+    }
+
+    /// <summary>The entity's key: its own when it has one (never renamed), else a new one from its shown name and how to add / remove it.</summary>
+    private static (string Name, Action<EntityRepository>? Add, Action<EntityRepository>? Remove) Key(EntityRepository w, Entity entity, HashSet<string> taken)
+    {
+        if (w.IsComponentTypeRegistered<RefKey>() && w.HasComponent<RefKey>(entity)) return (w.GetComponentRO<RefKey>(entity).Value.ToString(), null, null);
         string source = RuleSentence.ParamsOf(w, entity) is { } p && TitleOf(p.Json) is { Length: > 0 } t ? t : NameOf(w, entity);
         var b = new StringBuilder();
         bool up = true;
@@ -255,21 +265,21 @@ public sealed class TrainingCourseAuthoring
             if (b.Length >= 27) break;
         }
         string stem = b.Length > 0 ? b.ToString() : "Entity";
-        var taken = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var e in w.Query().With<RefKey>().Build()) taken.Add(w.GetComponentRO<RefKey>(e).Value.ToString());
         string key = stem;
-        for (int i = 2; taken.Contains(key); i++) key = stem + i.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        return key;
+        for (int i = 2; !taken.Add(key); i++) key = stem + i.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return (key,
+                x => { if (!x.IsComponentTypeRegistered<RefKey>()) x.RegisterComponent<RefKey>(); if (x.IsAlive(entity) && !x.HasComponent<RefKey>(entity)) x.AddComponent(entity, new RefKey(key)); },
+                x => { if (x.IsAlive(entity) && x.HasComponent<RefKey>(entity)) x.RemoveComponent<RefKey>(entity); });
     }
 
-    private void Set(Entity e, DeployRole role) { if (_world() is { } w && w.IsAlive(e)) w.SetComponent(e, role); }
+    private static void Set(EntityRepository w, Entity e, DeployRole role) { if (w.IsAlive(e)) w.SetComponent(e, role); }
 
-    private void Apply(string label, JsonObject? before, JsonObject? after) => _history.Do(label, () => Stamp(after), () => Stamp(before));
+    private void Do(string label, Action<EntityRepository> apply, Action<EntityRepository> undo)
+        => _history.Do(label, () => _write(label, apply), () => _write("Undo " + label, undo));
 
-    /// <summary>The ONE writer: a NEW header carrying a copy of <paramref name="training"/> (the Parameters table's own path).</summary>
-    private void Stamp(JsonObject? training)
+    /// <summary>A NEW header carrying a copy of <paramref name="training"/> (the Parameters table's own shape).</summary>
+    private static void Stamp(EntityRepository w, JsonObject? training)
     {
-        if (_world() is not { } w) return;
         var header = ScenarioDescription.HeaderOf(w) ?? new ScenarioHeader("");
         var next = header with { Training = training is null ? null : (JsonObject)training.DeepClone() };
         var held = w.HasSingletonManaged<ScenarioDescriptionResident>() ? w.GetSingletonManaged<ScenarioDescriptionResident>() : null;

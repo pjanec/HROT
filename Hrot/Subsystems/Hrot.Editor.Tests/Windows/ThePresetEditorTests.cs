@@ -33,6 +33,24 @@ public sealed class ThePresetEditorTests
         return (repo, src, new ParametersDrawer(src));
     }
 
+    /// <summary>⭐ CE-6649 — in the threaded editor the parameters table writes through the sim-side writer: a parameter added was lost (written to the UI's copy of the world).
+    /// 🔴 Red-proof: <c>SetState</c> stamping the read world ⇒ the decl appears before the writer runs ⇒ red.</summary>
+    [Fact]
+    public void CE6649_AParameterEditGoesThroughTheHostsWriter()
+    {
+        var repo = new EntityRepository();
+        repo.RegisterManagedComponent<ParamBindings>();
+        using var _r = repo;
+        ScenarioDescription.Stamp(repo, "desc", "scenario", "h", null, "");
+        var posted = new System.Collections.Generic.List<Action<EntityRepository>>();
+        var src = new HeaderParamsSchemaSource(() => repo, new Hrot.Presentation.Edits.EditHistory(), write: (_, edit) => posted.Add(edit));
+
+        src.AddVariable(new BlackboardVariableEntry("count", typeof(int), null, DefaultValueJson: "3"));
+        Assert.Empty(src.Decls());
+        foreach (var edit in posted) edit(repo);
+        Assert.Equal("count", Assert.Single(src.Decls()).Name);
+    }
+
     private static Action<Action<ImGuiNET.ImGuiIOPtr>?, int> Stepper(UiFrameSession frame, ParametersDrawer drawer) => (inject, times) =>
     {
         for (int i = 0; i < times; i++)

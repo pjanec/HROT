@@ -49,7 +49,7 @@ public sealed class TheTrainingCourseSectionTests
         repo.AddComponent(eval, new EntityInfo { Name = new FixedString64("Trainee evaluation") });
         repo.SetManagedComponent(eval, new BehaviorStartRecord { BehaviorName = "MemberEvaluation", InstanceId = 1,
             JsonParams = """{"common":{"title":"Trainee evaluation"},"library":"macros/evaluation/marksmanship"}""" });
-        var model = new TrainingCourseAuthoring(() => repo, history, () => null);
+        var model = new TrainingCourseAuthoring(() => repo, history, () => null, (_, edit) => edit(repo));
         return new Fx(repo, model, history, role, area, eval);
     }
 
@@ -111,6 +111,24 @@ public sealed class TheTrainingCourseSectionTests
         Assert.Equal("Shooter", f.Repo.GetComponentRO<DeployRole>(f.Role).Name.ToString());
         Assert.Equal("Shooter", (string?)f.Block!["role"]);
         Assert.Equal(0, f.Model.Read().RoleIndex);
+    }
+
+    /// <summary>⭐ CE-6649 — every edit goes through the host's writer (the threaded editor's sim-side job), never straight into the read world.
+    /// 🔴 Red-proof: an edit stamping the read world itself ⇒ the block appears ⇒ red.</summary>
+    [Fact]
+    public void EveryEditGoesThroughTheHostsWriter()
+    {
+        using var f = Fixture();
+        var posted = new System.Collections.Generic.List<Action<EntityRepository>>();
+        var model = new TrainingCourseAuthoring(() => f.Repo, f.History, () => null, (_, edit) => posted.Add(edit));
+        model.SetCourse(true);
+        model.SetPerson(f.Role, 2017);
+        Assert.Null(f.Block);
+        Assert.Equal(0L, f.Repo.GetComponentRO<DeployRole>(f.Role).PersonTkbType.Value);
+
+        foreach (var edit in posted) edit(f.Repo);
+        Assert.Equal("@FiringPoint", (string?)f.Block!["start"]);
+        Assert.Equal(2017L, f.Repo.GetComponentRO<DeployRole>(f.Role).PersonTkbType.Value);
     }
 
     [Fact]
