@@ -29,7 +29,7 @@
     "Max": 100
    },
    "TkbIdentity": {
-    "TkbType": 2002
+    "TkbType": 2029
    },
    "EntityInfo": {
     "Name": "Sentry",
@@ -42,11 +42,6 @@
     "Name": "PersonHold",
     "Params": {},
     "Origin": "Superior"
-   },
-   "PerceptionReceptor": {
-    "HearingRange": 4000,
-    "VisionRange": 300,
-    "FieldOfViewCos": -0.173648
    },
    "Sop": {
     "Name": "InertSop",

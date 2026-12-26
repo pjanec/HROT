@@ -2297,7 +2297,13 @@ namespace Hrot.Editor.Director
         public string Kind => "verify";
 
         /// <summary>⭐ RT-3 (R-4279) — what the run reports but does NOT fail on: a golden that differs (in VISIBLE state) or is missing.</summary>
-        public IReadOnlyList<string> Warnings => Golden is "different" or "missing" ? new[] { $"golden {Golden} — re-capture with --verify-capture if the change is intended" } : Array.Empty<string>();
+        public IReadOnlyList<string> Warnings => Golden is "different" or "missing"
+            ? new[] { $"golden {Golden} — re-capture with --verify-capture if the change is intended" }.Concat(LoadWarnings).ToArray()
+            : LoadWarnings;
+
+        /// <summary>⭐ <c>CE-3887</c> (CE-15005) — what the scenario's load IGNORED under CE-168, one line per component type (<see cref="Fdp.Toolkit.Scenario.ScenarioSerializer.DropText"/>):
+        /// a value authored there on purpose was lost. A WARNING, never a failure (an old save's leftover is common and harmless).</summary>
+        public List<string> LoadWarnings { get; } = new();
 
         public bool Passed => Problems.Count == 0 && Verdicts.All(v => v.Ok) && Golden is not "not-captured" && Replay is (null or "same")
                               && Review is (null or { Verdict: "same" }) && ReturnDiff.Count == 0 && Playback is (null or { Verdict: "same" }) && Seek is (null or { Verdict: "same" })
