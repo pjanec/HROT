@@ -149,6 +149,15 @@ public sealed class TheOfferedBehavioursFitTheEntityTests : IDisposable
         Assert.DoesNotContain("InfantrySquadMove", OfferedByTkb(TkbEntityTypes.Unit_TankPlatoon));
     }
 
+    /// <summary>⭐ CE-18060 (found walking tutorial T10b) — an infantry PLATOON is offered every step of the airborne raid its model runs (<c>ab-c130-heavy-drop-raid</c>): jump, assemble, mount, convoy, dismount, clear.
+    /// 🔴 Three of the six named the squad only, so the plan could not be authored. Red-proof: <c>InfantryPlatoon</c> out of <c>SquadEmbark</c>'s Classes ⇒ red.</summary>
+    [Fact]
+    public void CE18060_AnInfantryPlatoon_IsOfferedEveryStepOfTheAirborneRaid()
+    {
+        var platoon = OfferedByTkb(TkbEntityTypes.Unit_InfantryPlatoon);
+        foreach (var step in new[] { "AirborneJump", "AssembleAfterDrop", "SquadEmbark", "PlatoonConvoy", "SquadDismount", "ClearBuilding" }) Assert.Contains(step, platoon);
+    }
+
     [Fact]
     public void CE4350_ARifleman_IsOfferedPersonMove_AndNotPlatformMove()
     {
