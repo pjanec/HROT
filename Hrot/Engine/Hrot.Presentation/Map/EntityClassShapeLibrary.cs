@@ -23,6 +23,7 @@ public sealed class EntityClassShapeLibrary : IEntityShapeLibrary
         ["Helicopter"] = DefaultEntityShapeLibrary.RotaryWing,
         ["AirPlatform"] = DefaultEntityShapeLibrary.FixedWing,
         ["LandPlatform"] = DefaultEntityShapeLibrary.GroundVehicle,
+        ["SubsurfacePlatform"] = Vessel,                                   // ⭐ CE-18074 — a submarine: the same hull from above
         ["SurfacePlatform"] = Vessel,                                      // ⭐ CE-18063 — a boat or ship: it drew the magenta unknown-type box, which never turns with the heading
         ["Person"] = DefaultEntityShapeLibrary.Humanoid,
         ["CulturalFeature"] = DefaultEntityShapeLibrary.CulturalFeature,   // ⭐ CE-3148 — a static obstacle's footprint

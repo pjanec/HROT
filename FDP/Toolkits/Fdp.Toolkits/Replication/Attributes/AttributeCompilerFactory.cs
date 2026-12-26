@@ -195,6 +195,14 @@ public static class AttributeCompilerFactory
                 "Energy.Left",
                 (ref Fdp.Toolkit.Motion.DroneBattery c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.Remaining01 = (float)Math.Clamp(r.GetDouble(), 0.0, 1.0),
                 kind: KindOf("Energy.Left"))
+            .RegisterValuePath<Fdp.Toolkit.Motion.CargoRig>(   // ⭐ CE-18061 — the JSON arm, missed with the binary one
+                "Cargo.DeRigSeconds",
+                (ref Fdp.Toolkit.Motion.CargoRig c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.DeRigSeconds = (float)Math.Clamp(r.GetDouble(), 0.0, 3600.0),
+                kind: KindOf("Cargo.DeRigSeconds"))
+            .RegisterValuePath<Fdp.Toolkit.Motion.AirCombatState>(   // ⭐ CE-18067
+                "AirCombat.Skill",
+                (ref Fdp.Toolkit.Motion.AirCombatState c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => { if (FormAttributes.TryEnum<Fdp.Toolkit.Motion.PilotSkill>(ref r, out var skill)) c.Skill = skill; },
+                kind: KindOf("AirCombat.Skill"))
             .RegisterValuePath<Hrot.Common.Playable>(
                 "Playable.Side",
                 (ref Hrot.Common.Playable c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.Side = FormAttributes.Force(ref r),

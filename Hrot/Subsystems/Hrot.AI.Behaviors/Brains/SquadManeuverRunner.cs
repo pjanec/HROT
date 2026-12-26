@@ -835,7 +835,7 @@ namespace Hrot.AI.Behaviors.Brains
             }
             Publish(world, commander, member, BehaviorNames.Disembark, JsonSerializer.Serialize(new DisembarkParamsJsonDto
             {
-                Exit = (byte)order.Exit, AnchorIndex = order.AnchorIndex,
+                Exit = order.Exit, AnchorIndex = order.AnchorIndex,
                 Landing = order.Exit == Fdp.Toolkit.Motion.ExitKind.JumpOut ? order.Point : Vector3.Zero,
             }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed));
         }

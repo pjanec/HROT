@@ -1,0 +1,235 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T54_Steering_A_Canopy.md - the answer key of tutorial T54 (CE-13224), built in the editor UI only on airfield, wind 3 m/s from the west. What: (A) a jumper leaves a UH-60 at 2 000 m with a route of three waypoints and a landing point; (B) another is released 800 m up, only 400 m from his point. Judge: the first flies his waypoints in order (A), the second spirals before his pattern (B); both land within 20 m, into the wind and softly (R). Rows from the models ab-canopy-route, ab-too-high.",
+  "runFor": 480,
+  "anchors": {
+    "canopy": {
+      "on": "field",
+      "who": "SF operator 2",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Canopy"
+    }
+  },
+  "golden": {
+    "every": 40
+  },
+  "expect": [
+    {
+      "name": "A1 he passes his first waypoint",
+      "on": "near",
+      "who": "SF operator 1",
+      "point": [
+        800,
+        700
+      ],
+      "within": 100
+    },
+    {
+      "name": "A2 then the second",
+      "on": "near",
+      "who": "SF operator 1",
+      "point": [
+        2270,
+        400
+      ],
+      "within": 100,
+      "after": "A1 he passes his first waypoint"
+    },
+    {
+      "name": "A3 then the third",
+      "on": "near",
+      "who": "SF operator 1",
+      "point": [
+        3740,
+        700
+      ],
+      "within": 100,
+      "after": "A2 then the second"
+    },
+    {
+      "name": "A4 he lands within 20 m of his point",
+      "on": "field",
+      "who": "SF operator 1",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 4280
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 4320
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 680
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 720
+        }
+      ]
+    },
+    {
+      "name": "R1 below 40 m he only flies into the wind",
+      "never": {
+        "on": "field",
+        "who": "SF operator 1",
+        "path": "SimVelocity.Linear.0",
+        "op": ">",
+        "value": 1,
+        "also": [
+          {
+            "path": "SimTransform.Position.2",
+            "op": "<",
+            "value": 140
+          },
+          {
+            "path": "Descent.Phase",
+            "op": "==",
+            "value": "Canopy"
+          }
+        ]
+      }
+    },
+    {
+      "name": "R2 he lands softly",
+      "never": {
+        "on": "field",
+        "who": "SF operator 1",
+        "path": "SimVelocity.Linear.2",
+        "op": "<",
+        "value": -8,
+        "also": [
+          {
+            "path": "SimTransform.Position.2",
+            "op": "<",
+            "value": 150
+          }
+        ]
+      }
+    },
+    {
+      "name": "R3 he is never lost",
+      "never": {
+        "on": "field",
+        "who": "SF operator 1",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "B1 the second man, too high, turns half round",
+      "on": "heading",
+      "who": "SF operator 2",
+      "since": "canopy",
+      "op": ">",
+      "value": 160,
+      "after": "canopy"
+    },
+    {
+      "name": "B2 and round again: a spiral",
+      "on": "heading",
+      "who": "SF operator 2",
+      "since": "canopy",
+      "op": "<",
+      "value": 20,
+      "after": "B1 the second man, too high, turns half round"
+    },
+    {
+      "name": "B3 he is still above 300 m after that turn",
+      "on": "field",
+      "who": "SF operator 2",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 400,
+      "after": "B2 and round again: a spiral"
+    },
+    {
+      "name": "B4 he lands within 20 m of his point",
+      "on": "field",
+      "who": "SF operator 2",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2380
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2420
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 2180
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 2220
+        }
+      ]
+    },
+    {
+      "name": "R4 below 40 m he too only flies into the wind",
+      "never": {
+        "on": "field",
+        "who": "SF operator 2",
+        "path": "SimVelocity.Linear.0",
+        "op": ">",
+        "value": 1,
+        "also": [
+          {
+            "path": "SimTransform.Position.2",
+            "op": "<",
+            "value": 140
+          },
+          {
+            "path": "Descent.Phase",
+            "op": "==",
+            "value": "Canopy"
+          }
+        ]
+      }
+    },
+    {
+      "name": "R5 he lands softly",
+      "never": {
+        "on": "field",
+        "who": "SF operator 2",
+        "path": "SimVelocity.Linear.2",
+        "op": "<",
+        "value": -8,
+        "also": [
+          {
+            "path": "SimTransform.Position.2",
+            "op": "<",
+            "value": 150
+          }
+        ]
+      }
+    },
+    {
+      "name": "R6 he is never lost",
+      "never": {
+        "on": "field",
+        "who": "SF operator 2",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    }
+  ]
+}

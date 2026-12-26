@@ -168,6 +168,47 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(near, ShipToShore.HoldingPoint(Lane, near));
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-19048</c> (📄 docs/designs/undersea/DESIGN_Undersea_Warfare.md §10 F-7) — A SUBMARINE'S BOATS: dived, it launches nothing and nothing is lost; surfaced, a squad of three goes into two boats of two
+        /// seats, every man once; the boats appear 8 m to the left of the hull, one behind the other. 🔴 Red-proofs: the depth not asked ⇒ a boat from 25 m down; one boat per squad ⇒ a man never created.
+        /// </summary>
+        [Fact]
+        public void CE19048_ASubmarine_LaunchesOnlySurfaced_BesideItsHull_AndNoManIsLeftBehind()
+        {
+            _w.RegisterComponent<HullFlooding>();
+            var db = _w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>();
+            var sub = new Fdp.Interfaces.TkbTemplate("TestSub", 7167);
+            sub.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto { LaunchForwardM = 0f, LaunchSideM = 8f });
+            db.Register(sub);
+            var craft = new Fdp.Interfaces.TkbTemplate("TestCraft", TkbEntityTypes.Boat_Crrc);
+            var seats = new Fdp.Toolkit.Tkb.Domain.CarrierDefDto();
+            seats.Seats.Add(new() { Role = SeatRole.Driver, StartWith = Man });
+            seats.Seats.Add(new() { Role = SeatRole.Passenger }); seats.Seats.Add(new() { Role = SeatRole.Passenger });
+            craft.AddDescriptor(seats);
+            db.Register(craft);
+            var ship = Ship();
+            _w.AddComponent(ship, new TkbIdentity { TkbType = new TkbTypeId(7167) });
+            _w.SetComponent(ship, DroneStocks.From(new Fdp.Toolkit.Tkb.Domain.DroneStockDto { Entries = new() { new() { Type = TkbEntityTypes.Boat_Crrc, Count = 4 } } }));
+            var raid = Squad("Raid 1", 8201, ship);
+            var platoon = Platoon(raid);
+
+            _w.AddComponent(ship, new HullFlooding { DepthM = 25f });
+            Assert.False(ShipToShore.Answer(_w, ship, platoon, Lane));
+            Assert.True(_w.HasComponent<StowedAboard>(raid));
+            Assert.Equal(4, DroneStocks.CountOf(_w.GetComponentRO<DroneStock>(ship), TkbEntityTypes.Boat_Crrc));
+
+            _w.SetComponent(ship, new HullFlooding());
+            Assert.True(ShipToShore.Answer(_w, ship, platoon, Lane));
+            var boats = Asked().Where(r => r.TkbType == TkbEntityTypes.Boat_Crrc).ToArray();
+            Assert.Equal(2, boats.Length);
+            Assert.Equal(2, DroneStocks.CountOf(_w.GetComponentRO<DroneStock>(ship), TkbEntityTypes.Boat_Crrc));
+            var men = boats.SelectMany(b => ((Hrot.Common.EntityCreation.CarriedLoad)b.InitialComponents!.Single(c => c is Hrot.Common.EntityCreation.CarriedLoad)).Names!).ToArray();
+            Assert.Equal(new[] { "Raid 1 Leader", "Raid 1 A Rifleman 1", "Raid 1 A Rifleman 2" }, men);
+            Vector3 At(int k) => ((SimTransform)boats[k].InitialComponents!.Single(c => c is SimTransform)).Position;   // the hull lies at (300, 150), its bow east: its left is north
+            Assert.Equal((158f, 158f), (At(0).Y, At(1).Y));
+            Assert.Equal((-7.5f, 7.5f), (At(0).X - 300f, At(1).X - 300f));
+        }
+
         /// <summary>⭐ <c>CE-13111</c> (A5) — short stock: as many squads as boats; the rest stay stowed (and ask again). 🔴 Red-proof: no stock check ⇒ three boats.</summary>
         [Fact]
         public void CE13111_ShortStock_TheRestStayStowed()

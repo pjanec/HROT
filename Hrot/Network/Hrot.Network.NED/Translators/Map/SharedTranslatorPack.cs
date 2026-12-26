@@ -105,6 +105,10 @@ namespace Hrot.Map.Common.Translators
             yield return new EntityBridgeCarriedIngressTranslator(participant, entityMap);
             yield return new EntityRamOrderEgressTranslator(participant);                        // ⭐ CE-4622 K-2 — the hull's ram order (Brain group, the MineClearing pair)
             yield return new EntityRamOrderIngressTranslator(participant, entityMap);
+            yield return new EntityDiveOrderEgressTranslator(participant);                       // ⭐ CE-19010 — a submarine's ordered depth (Brain group, the mover reads it)
+            yield return new EntityDiveOrderIngressTranslator(participant, entityMap);
+            yield return new EntityHullStateEgressTranslator(participant);                       // ⭐ CE-19010 — a hull's water and a submarine's depth (Muscle group; its brain reads the depth)
+            yield return new EntityHullStateIngressTranslator(participant, entityMap);
             yield return new EntityPlaceRequestEgressTranslator(participant);                    // ⭐ CE-6512 (training §48) — a brain's request to put a body at a point (Brain group → the SimTransform owner, the ManualDrive pair)
             yield return new EntityPlaceRequestIngressTranslator(participant, entityMap);
             yield return new EntityAirWatchEgressTranslator(participant);                        // ⭐ CE-13030 (Drone_War §6.2a) — the sky-watcher's mark (Brain group → the perception node)

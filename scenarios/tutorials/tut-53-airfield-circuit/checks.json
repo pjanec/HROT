@@ -1,0 +1,152 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T53_The_Airfield_Circuit.md - the answer key of tutorial T53 (CE-13223), built in the editor UI only on airfield. What: an A-10 parked on the west pad of a drawn runway is ordered to a point 4 km past the far end, then back to base, with an 8 m/s wind from the east. Judge: it lifts off in time and fast enough (A1, R1), flies out (A2), lands from the west into the wind (A3) and parks (A4); it never leaves the strip at speed (R). Rows from the models af-takeoff, af-landing, af-wind-east.",
+  "runFor": 460,
+  "golden": {
+    "every": 40
+  },
+  "expect": [
+    {
+      "name": "A1 it lifts off before the far end of the runway",
+      "on": "field",
+      "who": "A-10C Thunderbolt II 1",
+      "path": "RunwayLog.LiftOffs",
+      "op": ">=",
+      "value": 1,
+      "also": [
+        {
+          "path": "RunwayLog.LiftOffPoint.0",
+          "op": "<",
+          "value": 4400
+        },
+        {
+          "path": "RunwayLog.LiftOffPoint.0",
+          "op": ">",
+          "value": 2400
+        }
+      ]
+    },
+    {
+      "name": "R1 it never lifts off below its rotation speed",
+      "never": {
+        "on": "field",
+        "who": "A-10C Thunderbolt II 1",
+        "path": "RunwayLog.LiftOffs",
+        "op": ">=",
+        "value": 1,
+        "also": [
+          {
+            "path": "RunwayLog.LiftOffSpeed",
+            "op": "<",
+            "value": 69
+          }
+        ]
+      }
+    },
+    {
+      "name": "A2 it flies out to its point",
+      "on": "near",
+      "who": "A-10C Thunderbolt II 1",
+      "point": [
+        8400,
+        1100
+      ],
+      "within": 1500
+    },
+    {
+      "name": "A3 it comes back and touches down in the first third, from the west: into the wind",
+      "on": "field",
+      "who": "A-10C Thunderbolt II 1",
+      "path": "RunwayLog.Touchdowns",
+      "op": ">=",
+      "value": 1,
+      "also": [
+        {
+          "path": "RunwayLog.TouchdownPoint.0",
+          "op": ">=",
+          "value": 2400
+        },
+        {
+          "path": "RunwayLog.TouchdownPoint.0",
+          "op": "<=",
+          "value": 3066.7
+        }
+      ]
+    },
+    {
+      "name": "A4 it parks on the west pad",
+      "on": "field",
+      "who": "A-10C Thunderbolt II 1",
+      "path": "FlightState.Airborne",
+      "op": "==",
+      "value": 0,
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2560
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 1070
+        }
+      ],
+      "for": 5,
+      "after": "A3 it comes back and touches down in the first third, from the west: into the wind"
+    },
+    {
+      "name": "R2 the plane is never lost",
+      "never": {
+        "on": "field",
+        "who": "A-10C Thunderbolt II 1",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "R3 never fast on the ground north of the strip",
+      "never": {
+        "on": "field",
+        "who": "A-10C Thunderbolt II 1",
+        "path": "SimVelocity.Linear.0",
+        "op": ">",
+        "value": 12.0,
+        "also": [
+          {
+            "path": "FlightState.Airborne",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "path": "SimTransform.Position.1",
+            "op": ">",
+            "value": 1122.5
+          }
+        ]
+      }
+    },
+    {
+      "name": "R4 never fast on the ground south of the strip",
+      "never": {
+        "on": "field",
+        "who": "A-10C Thunderbolt II 1",
+        "path": "SimVelocity.Linear.0",
+        "op": ">",
+        "value": 12.0,
+        "also": [
+          {
+            "path": "FlightState.Airborne",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "path": "SimTransform.Position.1",
+            "op": "<",
+            "value": 1077.5
+          }
+        ]
+      }
+    }
+  ]
+}

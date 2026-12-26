@@ -130,6 +130,9 @@ namespace Hrot.Map.Common
         public const long Spaag_Zsu234 = 164;
         public const long Recon_Fennek = 165;
         public const long Car_DefenderPolice = 166;
+        /// <summary>⭐ <c>CE-19010</c> (docs/designs/undersea/DESIGN_Undersea_Warfare.md §10) — the Type 209 submarine, unreal-ig's <c>Boats/DA_Sub_Type209</c>. ⛔ A permanent wire value (167 measured free on every
+        /// origin branch, 2026-12-26).</summary>
+        public const long Sub_Type209 = 167;
         /// <summary>⭐ <c>CE-13090</c> (docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §14.11 DW-31) — the DRONE LAUNCHER TRUCK: an HMMWV carrying a stock of
         /// autonomous FPVs (<c>Gen.DroneStock</c>), released beside it when it stands. DIS 1.1.225.6.1.18 extra 201. ⛔ A permanent wire value (128 measured free on every
         /// origin branch's TkbEntityTypes.cs, 2026-12-21).</summary>
