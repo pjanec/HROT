@@ -520,6 +520,7 @@ public sealed class EntityTypeCatalogTests
     [InlineData(TkbEntityTypes.TerrainZone, "zone")]
     [InlineData(TkbEntityTypes.WeatherRegion, "area:8811")]   // ⭐ CE-1161 — an area born as a Weather Region
     [InlineData(TkbEntityTypes.StoneSource, "area:8812")]     // ⭐ CE-3235 — an area born as a Stone Source
+    [InlineData(TkbEntityTypes.AnimalArea, "area:712")]       // ⭐ CE-18057 — an area born with animals in it. 🔴 Red-proof: its row out of Graphics ⇒ the point tool is armed ⇒ red
     [InlineData(TkbEntityTypes.SpawnArea, "area:8814")]       // ⭐ Player Join S2-b — an area born as a Spawn Area
     public void CE1017_Arm_AGraphic_ArmsItsOwnTool_NoSideAsked(long tkbType, string expected)
     {
