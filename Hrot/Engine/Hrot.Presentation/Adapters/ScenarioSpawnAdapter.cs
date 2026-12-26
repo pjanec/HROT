@@ -297,7 +297,8 @@ namespace Hrot.UI.Common.Adapters
              && _tkbDb.TryGetByType(cmd.TkbType, out var template)
              && !string.IsNullOrWhiteSpace(template.Name))
             {
-                defaultName = template.Name;
+                // ⭐ CE-6592 — a tactical graphic's template name is an internal one: a drawn route was "TacGraphic_Route 1", it is "Route 1"
+                defaultName = template.Name switch { "TacGraphic_Route" => "Route", "TacGraphic_Area" => "Area", "TacGraphic_FireLine" => "Fire line", var n => n };
             }
 
             // ⭐ G2 — a resolver-supplied name (the gizmo put an EntityInfo on the command) replaces the TKB default.

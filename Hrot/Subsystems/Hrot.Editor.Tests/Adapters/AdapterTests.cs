@@ -509,6 +509,23 @@ namespace Hrot.Editor.Tests.Adapters
             Assert.False(string.IsNullOrWhiteSpace(info.Name.ToString()));
         }
 
+        /// <summary>⭐ CE-6592 (walking T20) — a drawn route is named "Route", not after its internal template. 🔴 Red-proof: NameNew using the template name ⇒ "TacGraphic_Route".</summary>
+        [Fact]
+        public void CE6592_ADrawnRoute_IsNamedRoute_NotItsTemplate()
+        {
+            var manager = MakeManager();
+            var tkb = new Fdp.Toolkit.Tkb.TkbDatabase();
+            tkb.Register(new Fdp.Interfaces.TkbTemplate("TacGraphic_Route", TkbEntityTypes.TacGraphic_Route));
+            var adapter = new ScenarioSpawnAdapter(_creation, tkbDb: tkb, globalGizmoManager: manager);
+            adapter.ArmRouteAuthoring();
+            foreach (var (x, y) in new[] { (60f, 300f), (380f, 300f) })
+                Click(manager, Fdp.Toolkit.Diagnostics.Gizmos.Interaction.MapMouseButton.Left, false, x, y);
+            PressEnter(manager);
+
+            var info = Assert.Single(Assert.Single(Requests()).InitialComponents!.OfType<EntityInfo>());
+            Assert.Equal("Route 1", info.Name.ToString());
+        }
+
         [Fact]
         public void CE259ax_AnAuthoredRoute_ReachesTheRequestPath_WithItsPlan()
         {
