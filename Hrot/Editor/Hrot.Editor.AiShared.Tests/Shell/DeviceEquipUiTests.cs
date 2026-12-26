@@ -288,10 +288,9 @@ public sealed class DeviceEquipUiTests : IDisposable
         Assert.False(Row("Controls 1").Has!(_w, Of(TkbEntityTypes.Device_LaserRangefinder, "Laser rangefinder")));
     }
 
-    /// <summary>⭐ CE-18038 (tutorial T34; D-175 "opened by selecting a Kit row") — a CLICK on a Kit row, in a real frame, publishes the one selection command for the DEVICE, in a
-    /// read-only form too, and leaves the row folded. 🔴 Red-proof: <c>FormView</c> not calling <c>Open</c> ⇒ red.</summary>
-    [SkippableTheory, InlineData(true), InlineData(false)]
-    public void CE18038_AClickOnAKitRow_SelectsTheDevice(bool editable)
+    /// <summary>⭐ CE-18038 (tutorial T34; D-175 "opened by selecting a Kit row") — a CLICK on a Kit row, in a real frame, publishes the one selection command for the DEVICE. 🔴 Red-proof: <c>FormView</c> not calling <c>Open</c> ⇒ red.</summary>
+    [SkippableFact]
+    public void CE18038_AClickOnAKitRow_SelectsTheDevice()
     {
         Skip.IfNot(Hrot.Editor.UiFrameRail.UiFrameHarness.IsAvailable(), Hrot.Editor.UiFrameRail.UiFrameHarness.UnavailableReason);
         if (!_w.Bus.IsRegistered<Hrot.Common.Events.SelectEntityCommand>()) _w.RegisterEvent<Hrot.Common.Events.SelectEntityCommand>();
@@ -307,7 +306,7 @@ public sealed class DeviceEquipUiTests : IDisposable
                 input?.Invoke(ImGuiNET.ImGui.GetIO());
                 ImGuiNET.ImGui.SetNextWindowPos(new Vector2(10, 10)); ImGuiNET.ImGui.SetNextWindowSize(new Vector2(460, 260));
                 ImGuiNET.ImGui.Begin("Details##kitclick");
-                view.Draw(form, _w, new[] { man }, editable);
+                view.Draw(form, _w, new[] { man }, editable: true);
                 ImGuiNET.ImGui.End();
             });
         Step(null); Step(null);

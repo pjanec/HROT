@@ -984,7 +984,7 @@ through the same one-pending-pick broker the entity list uses; the form never ta
 | what the build did | ⛔ why it was wrong | ⭐ now |
 |---|---|---|
 | the Device form showed *Controls 1–4* only for a device that already HAD `ControlledEntities` | the component is added by the FIRST pairing (`WriteDeviceRef`) ⇒ a station equipped in the editor could never be paired; every paired station came from a generated scenario | the device's TYPE decides: `DeviceDefDto.RemoteStation` or `ControlUnit` (or paired already) |
-| a Kit row only highlighted | D-175: the form is *"opened by selecting a Kit row"* — a carried device has no body on the map | `FormList.Open` (new, optional): a click on a row of *Kit* / *Device stations* / *Carries* publishes the one `SelectEntityCommand`, as an ORBAT row does; ⭐ not an edit ⇒ also in a read-only form |
+| a Kit row only highlighted | D-175: the form is *"opened by selecting a Kit row"* — a carried device has no body on the map | `FormList.Open` (new, optional): a click on a row of *Kit* / *Device stations* / *Carries* publishes the one `SelectEntityCommand`, as an ORBAT row does; ⚠ in a read-only form (a replay) the whole form is disabled, rows included — the ORBAT is the way in there |
 
 ##### ⭐ CE-11080 / CE-11081 AS BUILT — the device data the IG gateway sends *(ui, `2026-11-30`; handoff [`HANDOFF_UiIntegration_To_Ui_Device_And_Thermal_Data_For_Gateway.md`](../../blueprints/batches/HANDOFF_UiIntegration_To_Ui_Device_And_Thermal_Data_For_Gateway.md))*
 
