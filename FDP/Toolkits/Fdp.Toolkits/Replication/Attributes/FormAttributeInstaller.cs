@@ -22,6 +22,8 @@ public sealed class FormAttributeInstaller : IBinaryAttributeInstaller<EntityAtt
 
         builder.RegisterHandler<Fdp.Toolkit.Motion.DroneBattery>(AttributeIds.EnergyLeft, (ctx, r) =>   // ⭐ CE-18051
             ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Motion.DroneBattery>().Remaining01 = (float)Math.Clamp(FormAttributes.AsDouble(r.Value), 0.0, 1.0));
+        builder.RegisterHandler<Fdp.Toolkit.Motion.CargoRig>(AttributeIds.CargoDeRigSeconds, (ctx, r) =>   // ⭐ CE-18061
+            ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Motion.CargoRig>().DeRigSeconds = (float)Math.Clamp(FormAttributes.AsDouble(r.Value), 0.0, 3600.0));
         builder.RegisterHandler<Playable>(AttributeIds.PlayableSide, (ctx, r) =>
             ctx.PatchContext.GetUnmanagedComponent<Playable>().Side = FormAttributes.Force(r.Value));
         builder.RegisterHandler<Playable>(AttributeIds.PlayableSlotName, (ctx, r) =>

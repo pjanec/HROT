@@ -116,6 +116,7 @@ public static class AttributeVocabulary
         new("World.FibreOpticShare",          AttributeIds.WorldFibreOpticShare,          AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Motion.FibreOpticShare), Unit: "0-1"),   // ⭐ CE-13022 (FS-5)
         // ⭐ CE-18040 (AQ93 §16) — the traffic settings entity's values
         new("Energy.Left", AttributeIds.EnergyLeft, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Motion.DroneBattery), Unit: "0-1"),   // ⭐ CE-18051
+        new("Cargo.DeRigSeconds", AttributeIds.CargoDeRigSeconds, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Motion.CargoRig), Unit: "s"),   // ⭐ CE-18061 — also what makes the rig a form component (ComponentEdits.Editable)
         new("Traffic.Cars", AttributeIds.TrafficCars, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Traffic.TrafficDemand)),
         new("Traffic.Pedestrians", AttributeIds.TrafficPedestrians, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Traffic.TrafficDemand)),
         new("Traffic.Seed", AttributeIds.TrafficSeed, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Traffic.TrafficDemand)),

@@ -232,6 +232,8 @@ public static class HrotForms
                             InfoTip = "What the drone starts with. It drains in the air; empty, it comes down where it is." },
             new FormField { Label = "Fuel (%)", Attribute = "Energy.Left", Min = 0, Max = 1, Slider = true, Percent = true, Has = static (w, e) => HasEnergy(w, e) && !Fdp.Toolkit.Motion.DroneBatteries.IsUnmannedAir(w.GetDisType(e)),
                             InfoTip = "What the plane starts with. It drains in the air; a turnaround fills it." },
+            // ⭐ CE-18061 (tutorial T10b) — a vehicle rigged for an airdrop (Crew & cargo ▸ Cargo hold of the aircraft rigs it): how long its men take to free it once it is down
+            new FormField { Label = "Time to free it", Attribute = "Cargo.DeRigSeconds", Min = 1, Max = 3600, InfoTip = "It is lashed to a platform for the drop. Two men beside it free it in this time; until then it cannot move." },
             // ⭐ CE-6501 (DESIGN_Bridge_Laying §13, mockup ③) — a bridge engineer: what it does with its span, and the last refusal in its own words (read-only)
             new FormField { Label = "Bridge", Kind = FieldKind.Text, Has = BridgeFacts.IsBridgeLayer, ReadText = BridgeFacts.StateText },
             new FormField { Label = "Refused", Kind = FieldKind.Text, Has = BridgeFacts.IsRefused, ReadText = BridgeFacts.RefusalText },
@@ -848,6 +850,20 @@ public static class HrotForms
                 ListLabel = "From the ORBAT...",   // ⭐ CE-18022 — a UNIT has no body to click, so naming it from the list is the ONLY way to put a whole squad aboard
                 Add = PutAboard,
                 AddMany = PutMenAboard,   // ⭐ CE-18047 — a fire team
+            },
+            // ⭐ CE-18061 (tutorial T10b; DESIGN_Airborne_Insertion §11.15, mockup blueprints/img/cargo-hold.svg) — an aircraft's CARGO HOLD: the vehicles rigged for a drop that stand in it, ramp first
+            new FormList
+            {
+                Label = "Cargo hold",
+                Has = CargoHoldOps.HasHold,
+                Fill = CargoHoldOps.Fill,
+                Footer = CargoHoldOps.FreeText,
+                Open = SelectItem,
+                RemoveLabel = "Unload",
+                Remove = (w, it) => CargoHoldOps.Unload(w, it.Item),
+                AddLabel = "Load a vehicle...",
+                ListLabel = "From the ORBAT...",
+                Add = CargoHoldOps.Load,
             },
             // ⭐ SD-S5e (D-173 ②) — the vehicle's DEVICE STATIONS: what is mounted on them (DeviceEquip.KitOf), Take away; Mount device… opens the ONE type picker on Devices
             //   and the chosen type goes to the ONE DeviceEquip.Equip (its first free station that takes it). Shown only for a host with a device station.

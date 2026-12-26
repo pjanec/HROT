@@ -1,0 +1,43 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='980' height='330' viewBox='0 0 980 330'>
+<rect x='0' y='0' width='980' height='330' fill='#1B1B1F' rx='0' opacity='1'/>
+<text x='20' y='26' fill='#E8E8EE' font-size='14' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Loading a vehicle for the drop (CE-18061)</text>
+<text x='20' y='44' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Full colour = SPECIFIED: Cargo hold, Time to free it. Grey = unchanged.</text>
+<rect x='20' y='80' width='480' height='200' fill='#0F0F0F' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='20' y='80' width='480' height='20' fill='#294A7A' rx='0' opacity='1'/>
+<text x='28' y='94' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Details</text>
+<path d='M26 127 L26 110 Q26 106 30 106 L70.4 106 Q74.4 106 74.4 110 L74.4 127 Z' fill='#24242C'/>
+<text x='34' y='121' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Unit</text>
+<path d='M76.4 127 L76.4 110 Q76.4 106 80.4 106 L175.0 106 Q179.0 106 179.0 110 L179.0 127 Z' fill='#3A3A48'/>
+<rect x='78.4' y='106' width='98.60000000000001' height='2' fill='#3369AD' rx='0' opacity='1'/>
+<text x='84.4' y='121' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Crew &amp; cargo</text>
+<path d='M181.0 127 L181.0 110 Q181.0 106 185.0 106 L242.1 106 Q246.1 106 246.1 110 L246.1 127 Z' fill='#24242C'/>
+<text x='189.0' y='121' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Orders</text>
+<rect x='26' y='127' width='468' height='1.5' fill='#3369AD' rx='0' opacity='1'/>
+<text x='34' y='148' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Seats</text>
+<text x='120' y='148' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>5 aboard</text>
+<text x='34' y='178' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Cargo hold</text>
+<text x='120' y='178' fill='#C8C8D0' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Rigged</text>
+<text x='180' y='178' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>HMMWV (M2, no crew) 1</text>
+<rect x='400' y='163' width='70' height='20' fill='#23415F' rx='3' opacity='1'/>
+<text x='435.0' y='177.5' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>Unload</text>
+<text x='120' y='204' fill='#C8C8D0' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>4.7 m of the floor free</text>
+<rect x='120' y='216' width='130' height='20' fill='#23415F' rx='3' opacity='1'/>
+<text x='185.0' y='230.5' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>Load a vehicle...</text>
+<rect x='258' y='216' width='130' height='20' fill='#23415F' rx='3' opacity='1'/>
+<text x='323.0' y='230.5' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>From the ORBAT...</text>
+<text x='34' y='266' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>No room, too wide, not a ground vehicle: refused in words, nothing changes.</text>
+<rect x='530' y='80' width='420' height='120' fill='#0F0F0F' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='530' y='80' width='420' height='20' fill='#294A7A' rx='0' opacity='1'/>
+<text x='538' y='94' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Details</text>
+<path d='M536 127 L536 110 Q536 106 540 106 L580.4 106 Q584.4 106 584.4 110 L584.4 127 Z' fill='#3A3A48'/>
+<rect x='538' y='106' width='44.4' height='2' fill='#3369AD' rx='0' opacity='1'/>
+<text x='544' y='121' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Unit</text>
+<rect x='536' y='127' width='408' height='1.5' fill='#3369AD' rx='0' opacity='1'/>
+<text x='544' y='148' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Strength</text>
+<text x='680' y='148' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>350 / 350</text>
+<text x='544' y='176' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Time to free it</text>
+<rect x='680' y='160' width='240' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='685' y='174' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>30 s</text>
+<text x='530' y='226' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Only on a vehicle that is rigged. Two men beside it free it</text>
+<text x='530' y='242' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>in this time; until then it cannot move.</text>
+</svg>

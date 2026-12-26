@@ -259,6 +259,9 @@ public static class AttributeIds
     /// <summary>⭐ CE-18051 — <c>DroneBattery.Remaining01</c>: a drone's battery, a plane's fuel — the fraction it has left (0 … 1). <c>Float64</c>.</summary>
     public const ushort EnergyLeft = 512;
 
+    /// <summary>⭐ CE-18061 — <c>Cargo.DeRigSeconds</c>: how long two men take to free an air-dropped vehicle (s; 0 = the default, <c>CargoRig.DefaultDeRigSeconds</c>). Carried by a vehicle rigged for a drop (<c>CargoRig</c>).</summary>
+    public const ushort CargoDeRigSeconds = 514;
+
     /// <summary>⭐ <c>WeatherConditions.VisibilityM</c>. <c>Float64</c>.</summary>
     public const ushort WeatherVisibilityM = 61;
 
