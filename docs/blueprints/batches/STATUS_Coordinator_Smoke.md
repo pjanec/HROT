@@ -32,6 +32,10 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `23:20` — **registry rails, first run on `coordinator`** (R-4450): SimHost routing tables 362 / 362 · Fdp.Core component ids 2 / 2 · Toolkits registry audit 4 / 4 ·
+  ClusterRunner ⛔ 2 / 3 — the data-policy and immutable-records reds backend has as K-11. **Submarines:** the Type 209 exists (TKB 167, aero) — unreal-ig told NOT to lower
+  its mesh (HROT's origin is the hull axis, as the kit's); the generic small submarine → aero with its numbers worked out; the archipelago terrain → terrain.
+
 - `22:45` — **backend done** (K-9 not CE-168 — the new roster; K-10 split, CE-3763 ② BUILT, 1/4/8 threads equal; smoke 76 / 76). ⚠ It found two WHOLE-REGISTRY rails red on the
   shared line for days — six components with no `[DataPolicy]` (five lanes, 12-17…12-25) and `CourseDefinition.Rows` mutable — because no lane's own gates include them
   ⇒ [K-11 to backend](NOTE_Coordinator_To_Backend_Registry_Rails_And_CE18059.md); CE-18059 decided here (nudge at a walk after 8 s, no harm — animals only).
