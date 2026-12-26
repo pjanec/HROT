@@ -37,6 +37,8 @@ public static class AssetSaveAsRequests
     /// <summary>The directory part of an asset's relative path for the given kind; <c>""</c> at the root.</summary>
     public static string FolderOf(IEditableAsset asset, AssetKind kind, Func<AssetKind, string?> baseFolderFor)
     {
+        // ⭐ CE-6663 — a catalog entry that says where it is filed (a scenario's category) is believed: its Name is a leaf
+        if (asset is ICategorizedAsset { Category: { Length: > 0 } category }) return category;
         var rel = AssetRelPath.RelPath(asset, baseFolderFor(kind));
         int lastSlash = rel.LastIndexOf('/');
         return lastSlash >= 0 ? rel.Substring(0, lastSlash) : "";

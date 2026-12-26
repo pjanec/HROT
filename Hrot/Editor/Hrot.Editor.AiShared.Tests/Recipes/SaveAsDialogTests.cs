@@ -861,6 +861,9 @@ public sealed class SaveAsDialogTests
         var r = AssetSaveAsRequests.ForScenario(catalog, "tut-46");
         Assert.Equal("tutorials", r.InitialDestination);
         Assert.Equal("tut-46", r.InitialName);
+        Assert.True(r.NameExists("tut-46", "tutorials"));   // the folder's own file is seen, so Save asks before it overwrites
+        Assert.False(r.NameExists("tut-46", ""));
+        Assert.Equal("tut-46", Assert.Single(r.GetFolderContents("tutorials")).Name);
     }
 
     private sealed class FiledScenario : IEditableAsset, Hrot.Editor.AiShared.Catalog.ICategorizedAsset
