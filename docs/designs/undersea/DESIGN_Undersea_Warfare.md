@@ -1,10 +1,10 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-26
-build-state: §10 BUILDING (the first version the user asked for); the rest DESIGN. US-1…US-16 APPROVED by the user 2026-12-26, with two weapons added (§10.1)
+build-state: §10 BUILDING (slice 1, diving and hiding: §10.6, and slice 5, the team ashore: §10.7, BUILT 2026-12-26); the rest DESIGN. US-1…US-16 APPROVED by the user 2026-12-26, with two weapons added (§10.1)
 current-answer: ⭐⭐⭐ §10 the FIRST version (what is being built, and where it differs from §3 to §8) · §3 the decisions · §4 the pictures · §5 the parts · §7 scenarios · §8 the build order · §9 re-checked against the code 2026-12-26, with the first step proposed
 stale-below: nothing
-known-rot: §3 US-11 and §5d (a torpedo is an entity like the FPV drone) are replaced by §10.2 (a guided round); §8's order by §10.5
+known-rot: §3 US-11 and §5d (a torpedo is an entity like the FPV drone) are replaced by §10.2 (a guided round); §8's order by §10.5; the weapon parts of §10.2 / §10.4 by the scope note in §10.5
 known-conflict: DESIGN_Water_And_Boats NV-10 / §9f ("a man whose floor is under the surface swims", CE-3762, CE-16005) is right for a sinking boat and wrong for a watertight hull: US-4 adds the exception there
 related-designs:
   - ../naval/DESIGN_Harbour_Raid_And_Ship_Defence.md — OWNS slice 1: the attack boats, the net, the raid and the harbour's guard; anti-ship missiles and a ship's own defence
@@ -374,9 +374,8 @@ classDiagram
   class NavalMotionModel { <<existing>> Move + depth step }
   class HullParamsDto { <<existing>> }
   class DiveParamsDto { <<NEW, Gen.Dive>> AxisBelowWaterM ; MaxDepthM ; PeriscopeDepthM ; KeelClearanceM ; DiveAngleDeg ; QuickAngleDeg ; BallastMps ; MastM }
-  class DiveOrder { <<NEW component, brain, replicated>> DepthM ; Quick }
-  class DiveRule { <<NEW component, brain>> Standing Auto-Surface-Periscope-Deep }
-  class DiveState { <<NEW component, motion>> DepthM ; RateMps }
+  class DiveOrder { <<NEW component, brain, to every node>> DepthM ; Quick ; Standing Auto-Surface-Periscope-Deep }
+  class HullFlooding { <<existing, grows, motion, now to every node>> DepthM ; SinkingMps }
   class WaterHaze { <<NEW, pure>> Transmittance ; Submerged }
   class TerrainWorldQuery { <<existing>> SightBlocked ; Trace }
   class MissileDto { <<existing, grows>> Underwater ; HearsM ; VerticalLaunch }
@@ -385,13 +384,13 @@ classDiagram
   class DroneHqDto { <<existing, grows>> LaunchSideM }
   NavalMotionModel --> DiveParamsDto
   NavalMotionModel --> DiveOrder : reads
-  NavalMotionModel --> DiveState : writes
+  NavalMotionModel --> HullFlooding : writes
   SubmarineSop --> DiveOrder : writes
-  SubmarineSop --> DiveRule : reads
+  SubmarineSop --> HullFlooding : reads its depth
   TerrainWorldQuery --> WaterHaze
   GuidedRound ..> MissileDto
 ```
-*What it shows: three small components, each with ONE writer.*
+*What it shows: ONE new component (ids are nearly used up: 509 and 510 are left of 512). The brain writes the order, the motion node the depth; each has one writer.*
 
 ```mermaid
 sequenceDiagram
@@ -405,6 +404,7 @@ sequenceDiagram
   A->>A: keeps the last place it saw
   S->>S: quiet for 60 s
   S->>N: DiveOrder periscope depth
+  N-->>S: the depth it measured
   P->>S: 15 s of looking, nobody
   S->>N: DiveOrder surface
   alt somebody is seen
@@ -426,11 +426,57 @@ sequenceDiagram
 
 ### 10.5 Slices and what judges them
 
+> ⚠ **SCOPE CHANGED BY THE USER, `2026-12-26`.** Order: the submarine without weapons first, *"then add wepons"*. No homing and no tuning of target navigation: *"Avoid building torpedo navigation"*; a torpedo runs straight,
+> *"same as bullets"*; missiles use *"same mechanism"* and what the engine already has. ⇒ **SUPERSEDED, do not build from them: F-4, F-5, F-6 in §10.2 and the weapon rows of §10.4.** Slices 2, 3 and 4 need a new design before they are built.
+
 | slice | delivers | judged by |
 |---|---|---|
 | **1** CE-19009, CE-19010 | dive, water haze, radar, the Type 209, `SubmarineSop`, `SetDepth` | `us-dive-and-hide` |
 | **2** CE-19015 | the torpedo; from a submarine at a ship | `us-torpedo` |
 | **3** CE-19046 | the submarine's missile, at a ship and at a place ashore | `us-missile` |
 | **4** CE-19047 | a helicopter's torpedo and `TorpedoAttack` | `us-hunted-from-the-air` |
-| **5** CE-19048 | `PutTeamAshore` | `us-land-the-team` |
+| **5** CE-19048 | the ships' own `AmphibiousAssault`, from a submarine (✅ §10.7) | `us-land-the-team`, `us-raid-ashore` |
 
+### 10.6 Slice 1 as built *(`2026-12-26`, CE-19009, CE-19010)*
+
+| | |
+|---|---|
+| the split | 🔒 User: *"Note motion is on muscle and intents sent from brain."* The brain sends `DiveOrder` (`dtDiveOrder`, 282); the motion node dives and sends back the depth it measured (`HullFlooding`, `dtHullState`, 283). ⛔ The first draft worked the depth out on the brain from the water level: R-2037 forbids it. The look round starts when the REPORTED depth is periscope depth |
+| hiding | `WaterHaze`, in both sight arms. Radar gets no echo from a hull under water. Its engine is heard on the surface only (`SoundEmissionSystem`) |
+| its eyes | dived, it looks through its mast (14.3 m above the axis), so it is blind below periscope depth |
+| rails | `CE19010_ASubmarine_DivesUnderWay_KeepsOffTheBed_AndSurfaces` · `CE19009_WaterHidesADivedHull_FromTheAirAndFromAShip` · `CE19010_ASubmarine_DivesFromAnEnemy_LooksRound_AndSurfacesWhenNobodyIsThere` (all three red-proved) · `CE19010_ASubmarinesOrderedDepth_AndItsMeasuredDepth_CrossTheWire` |
+| scenario | ▶ `us-dive-and-hide`: 8 of 8 in the editor. On the cluster the same dive, look and surfacing; its two `exposed` rows judge nothing there (the cue is editor only) |
+| ⚠ found | the UH-60 types have no sight at all (no `SensorRange`): `SightNow.Sees` answers yes for such a unit. The scenario flies an AH-64 |
+
+⏳ **Not in slice 1:** a depth on a route's waypoint (US-2) · the mast as a small target (US-10): at periscope depth it is as hidden as the rest · sound under water (US-6), beyond its silence in the air · no rail for the radar and the engine sound yet.
+
+### 10.7 Slice 5 as built: a squad put ashore *(`2026-12-26`, CE-19048)*
+
+⛔ `PutTeamAshore` was not built: the ships already do it. A squad `StowedAboard` the submarine, its platoon under it with the task `AmphibiousAssault`; the lift, the boat wave and the landing are the ships'
+([DESIGN_Water_And_Boats §10.11](../naval/DESIGN_Water_And_Boats.md)).
+
+```mermaid
+sequenceDiagram
+  participant P as Raid platoon (AmphibiousAssault)
+  participant S as Submarine (ShipToShore.Answer)
+  participant W as BoatWave
+  P->>S: Lift, every 30 s
+  S-->>P: nothing while the reported depth is over 1 m (DroneHqs.CanLaunch)
+  Note over S: surfaced
+  S->>W: as many CRRCs as the men need, created beside the hull with them aboard
+  W->>W: each boat to the beach, the men out, the empty boat back offshore
+  P->>P: the squad 40 m inland, in LINE, then the platoon's next task
+```
+
+| what is new | |
+|---|---|
+| beside the hull | `DroneHqDto.LaunchSideM` (the Type 209: 8 m to its left), boats one behind the other. 0 keeps the ships as they were |
+| nobody lost | a squad bigger than a boat's passenger seats takes as many boats as it needs, all of it or none. ⛔ Before, men past the last seat were never created, with no word |
+| the CRRC | has a coxswain, who brings it back |
+| off the beach in line | `SquadMarch`, line, 3 m apart. 📐 The formation before put a team behind its leader, back in 1.2 m of water, and a man swam |
+| ⛔ tried and dropped | a strip of beach per boat: 📐 not needed once the squad leaves in line. The boats' collision on the way back is older than this and stays with it or without (CE-19052) |
+| rail | `CE19048_ASubmarine_LaunchesOnlySurfaced_BesideItsHull_AndNoManIsLeftBehind`, red on two mutations (the depth not asked · one boat per squad) |
+| scenarios | ▶ `us-land-the-team` 7 of 7 · `us-raid-ashore` 7 of 7: at night, against two guards on `PersonHold`; the post is taken by about 300 s (on `CombatPosture` they left it: CE-19051). 📐 By day the same guards killed everyone in both boats, 59 and 24 m off the beach |
+| terrain | `beach-deep` (400 × 1000 m, `gen-naval-yards.py`): the smallest beach a submarine can lie dived off |
+
+📐 **Hand-back check** (`2026-12-26`): the smoke set, 77 of 77 (`regression-select.py --smoke`, one per feature; runner built at `6896ed6aa2`).

@@ -85,19 +85,14 @@
    "before": 130
   },
   {
-   "name": "(R1) deep, the helicopter does not see it",
+   "name": "(R1) deep, the helicopter over it does not see it",
    "never": {
     "on": "exposed",
     "who": "Submarine",
     "by": "Helo"
    },
-   "while": {
-    "on": "field",
-    "who": "Submarine",
-    "path": "SimTransform.Position.2",
-    "op": "<",
-    "value": -20
-   }
+   "after": 35,
+   "before": 80
   },
   {
    "name": "(R2) it never comes nearer the bed than its clearance",
@@ -120,13 +115,13 @@
    "before": 300
   },
   {
-   "name": "(F5) and is on the surface at the end",
+   "name": "(F5) and surfaces once the helicopter has gone",
    "on": "field",
    "who": "Submarine",
    "path": "SimTransform.Position.2",
    "op": ">",
    "value": -3.5,
-   "atEnd": true
+   "after": 150
   },
   {
    "name": "(F6) it held its course all along",

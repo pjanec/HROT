@@ -1,0 +1,54 @@
+{
+ "type": "FeatureCollection",
+ "hrot": {
+  "schemaVersion": 1,
+  "bounds": [
+   0,
+   0,
+   400,
+   1000
+  ],
+  "groundZ": 0,
+  "heightGrid": "beach-deep.heights",
+  "description": "The smallest beach a submarine can lie dived off (scripts/gen-naval-yards.py): beach-yard's sand north of y 600, a sea to the south that deepens gently to 25 m."
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "surface",
+    "surface": "water",
+    "label": "sea",
+    "water": "sea",
+    "level": 0
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       0,
+       0
+      ],
+      [
+       400,
+       0
+      ],
+      [
+       400,
+       600
+      ],
+      [
+       0,
+       600
+      ],
+      [
+       0,
+       0
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

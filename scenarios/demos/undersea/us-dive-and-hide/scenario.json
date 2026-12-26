@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "sparse-sea-tiny",
-  "description": "What: A submarine sails on the surface. An enemy helicopter comes over: the submarine dives where it is, goes on along its course under water, and the helicopter loses it. The helicopter flies away. The submarine comes up to periscope depth, looks round, sees nobody and surfaces. Judge: it goes under within a minute of seeing the helicopter, the helicopter does not see it while it is deep, it never stops on its course, and it is on the surface again at the end. Fail: it stays on top, it is seen through 25 m of water, or it comes up under the helicopter."
+  "description": "What: A submarine sails on the surface. An enemy helicopter comes over: the submarine dives where it is, goes on along its course under water, and the helicopter loses it. The helicopter flies away. The submarine comes up to periscope depth, looks round, sees nobody and surfaces. Judge: it goes under within a minute of seeing the helicopter, the helicopter does not see it while it is deep, it never stops on its course, and it surfaces again once the helicopter has gone. Fail: it stays on top, it is seen through 25 m of water, or it comes up under the helicopter."
  },
  "entities": {
   "c1901000-0000-4000-8000-000000000001": {
@@ -55,7 +55,7 @@
     "ForceId": "Friend"
    },
    "TkbIdentity": {
-    "TkbType": 404
+    "TkbType": 406
    },
    "Health": {
     "Current": 2000,

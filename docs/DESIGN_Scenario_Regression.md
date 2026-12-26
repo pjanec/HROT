@@ -1686,6 +1686,8 @@ walks 30 % of the trench — 194 s of sim instead of 480.
 once before handing back or merging; `--group <FEATURE>` for a red canary; the full set only with `ALL=1` (no names now prints these tiers and
 stops). The report's gate table carries a SMOKE row (CLAUDE.md gate contract row 9).
 
+⭐ **CI (`2026-12-26`, user: *"run the small set (canaries) and not those more than 700 scenarios"*):** `.github/workflows/scenario-regression.yml`'s NIGHTLY run is the smoke list, editor tier only, on `coordinator`; the full set (`scenarios=all`), a group (`group:FEATURE`) and the cluster tier run only on a manual dispatch. ⚠ A schedule runs the DEFAULT branch's copy of the file (`main`).
+
 ### 23.6 Tasks *(to file when the user names the lane)*
 
 | # | task | done when |

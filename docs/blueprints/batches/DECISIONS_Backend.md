@@ -5,7 +5,7 @@ related-designs:
 -->
 # DECISIONS — backend (newest at the top)
 
-## CE-3889 — a PLAYER-driven soldier in a V-trench (unreal-ig's board note, addendum; coordinator's K-7) · `2026-12-26` · ⛔ **OPEN — nothing built until answered**
+## CE-3889 — a PLAYER-driven soldier in a V-trench (unreal-ig's board note, addendum; coordinator's K-7) · `2026-12-26` · ✅ **DECIDED `2026-12-26` (coordinator, [NOTE](NOTE_Coordinator_To_Backend_CE3889_Answered.md)): ① measure first — approved; ② the premise was wrong, already built (CE-3726)** · ⭐ **① MEASURED: he walks back onto the boards unaided ⇒ nothing to build** (rail `LinkTraversalTests.CE3889_*`)
 
 📐 Verified at HEAD: the boards are unchanged since CE-13056 (12-18) and stay as ruled (user: *"No widening of the boards, no decreasing the steepness of the walls"*).
 `ManualMotion.KeepOnNavmesh` (`FDP/Toolkits/Fdp.Toolkits/CarKinem/Controllers/ManualMotion.cs:63-76`) is unchanged: a manual person's step is projected onto the WALKABLE
@@ -14,7 +14,7 @@ mesh; ⚠ **a body already off it moves free (`:66`)**, and a manual step never 
 | # | the question | ⭐ lean | what changes the lean |
 |---|---|---|---|
 | ① | a possessed man put INTO the slot under the boards (a spawn, a blast push, a replica correction) — must the controls bring him back? | **measure first** — a rail: a possessed man placed in the slot, W toward the board: does he come back onto it (the ground follows him, the walls are not colliders) or is he held? Only if he is held: **off the mesh, a step is allowed when it brings him NEARER the mesh** (never "free", never refused) | if the rail shows he walks out unaided — nothing to build |
-| ② | can a possessed soldier CLIMB OUT of a trench (W at the wall)? Today: no — a manual step never starts a climb link | **yes, the AI's own crossing**: pressing into the wall where a climb link starts (within ~0.5 m, facing it) starts that link's traversal (the same `TraversalKind.Climb`, the IG already draws it) — one rule in `ManualMotion`, written into `DESIGN_Entity_Control` §6 | if the player should only leave by the trench's ramps / exits |
+| ② | ~~can a possessed soldier CLIMB OUT of a trench (W at the wall)? Today: no — a manual step never starts a climb link~~ ⛔ **WRONG — I missed CE-3726 (`2026-12-22`): Space at a link is the one climb (`ClimbReach.TryFindUp`), `front-player-trench` passes both ways** | **yes, the AI's own crossing**: pressing into the wall where a climb link starts (within ~0.5 m, facing it) starts that link's traversal (the same `TraversalKind.Climb`, the IG already draws it) — one rule in `ManualMotion`, written into `DESIGN_Entity_Control` §6 | if the player should only leave by the trench's ramps / exits |
 
 ## CE-3839 — vehicles in water V-0: the river banks are 1 : 1 cliffs to a vehicle · `2026-12-24` · ⛔ **OPEN — V-2…V-4 HELD until answered** ([DESIGN_Vehicles_In_Water](../../designs/naval/DESIGN_Vehicles_In_Water.md) §12)
 
