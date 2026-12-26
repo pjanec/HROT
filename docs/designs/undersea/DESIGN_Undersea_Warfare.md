@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-26
-build-state: §10 BUILDING (slice 1, diving and hiding, BUILT 2026-12-26: §10.6); the rest DESIGN. US-1…US-16 APPROVED by the user 2026-12-26, with two weapons added (§10.1)
+build-state: §10 BUILDING (slice 1, diving and hiding: §10.6, and slice 5, the team ashore: §10.7, BUILT 2026-12-26); the rest DESIGN. US-1…US-16 APPROVED by the user 2026-12-26, with two weapons added (§10.1)
 current-answer: ⭐⭐⭐ §10 the FIRST version (what is being built, and where it differs from §3 to §8) · §3 the decisions · §4 the pictures · §5 the parts · §7 scenarios · §8 the build order · §9 re-checked against the code 2026-12-26, with the first step proposed
 stale-below: nothing
 known-rot: §3 US-11 and §5d (a torpedo is an entity like the FPV drone) are replaced by §10.2 (a guided round); §8's order by §10.5; the weapon parts of §10.2 / §10.4 by the scope note in §10.5
@@ -435,7 +435,7 @@ sequenceDiagram
 | **2** CE-19015 | the torpedo; from a submarine at a ship | `us-torpedo` |
 | **3** CE-19046 | the submarine's missile, at a ship and at a place ashore | `us-missile` |
 | **4** CE-19047 | a helicopter's torpedo and `TorpedoAttack` | `us-hunted-from-the-air` |
-| **5** CE-19048 | `PutTeamAshore` | `us-land-the-team` |
+| **5** CE-19048 | the ships' own `AmphibiousAssault`, from a submarine (✅ §10.7) | `us-land-the-team`, `us-raid-ashore` |
 
 ### 10.6 Slice 1 as built *(`2026-12-26`, CE-19009, CE-19010)*
 
@@ -450,3 +450,31 @@ sequenceDiagram
 
 ⏳ **Not in slice 1:** a depth on a route's waypoint (US-2) · the mast as a small target (US-10): at periscope depth it is as hidden as the rest · sound under water (US-6), beyond its silence in the air · no rail for the radar and the engine sound yet.
 
+### 10.7 Slice 5 as built: a squad put ashore *(`2026-12-26`, CE-19048)*
+
+⛔ `PutTeamAshore` was not built: the ships already do it. A squad `StowedAboard` the submarine, its platoon under it with the task `AmphibiousAssault`; the lift, the boat wave and the landing are the ships'
+([DESIGN_Water_And_Boats §10.11](../naval/DESIGN_Water_And_Boats.md)).
+
+```mermaid
+sequenceDiagram
+  participant P as Raid platoon (AmphibiousAssault)
+  participant S as Submarine (ShipToShore.Answer)
+  participant W as BoatWave
+  P->>S: Lift, every 30 s
+  S-->>P: nothing while the reported depth is over 1 m (DroneHqs.CanLaunch)
+  Note over S: surfaced
+  S->>W: as many CRRCs as the men need, created beside the hull with them aboard
+  W->>W: each boat to the beach, the men out, the empty boat back offshore
+  P->>P: the squad 40 m inland, in LINE, then the platoon's next task
+```
+
+| what is new | |
+|---|---|
+| beside the hull | `DroneHqDto.LaunchSideM` (the Type 209: 8 m to its left), boats one behind the other. 0 keeps the ships as they were |
+| nobody lost | a squad bigger than a boat's passenger seats takes as many boats as it needs, all of it or none. ⛔ Before, men past the last seat were never created, with no word |
+| the CRRC | has a coxswain, who brings it back |
+| off the beach in line | `SquadMarch`, line, 3 m apart. 📐 The formation before put a team behind its leader, back in 1.2 m of water, and a man swam |
+| ⛔ tried and dropped | a strip of beach per boat: 📐 the boats backed into each other and one sank (`sr-ship-raid-quiet`) |
+| rail | `CE19048_ASubmarine_LaunchesOnlySurfaced_BesideItsHull_AndNoManIsLeftBehind` |
+| scenarios | ▶ `us-land-the-team` 7 of 7 · `us-raid-ashore`: at night, against two guards. 📐 By day the same guards killed everyone in both boats, 59 and 24 m off the beach |
+| terrain | `beach-deep` (400 × 1000 m, `gen-naval-yards.py`): the smallest beach a submarine can lie dived off |
