@@ -32,6 +32,10 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `02:45` — `af-takeoff` cannot be judged at `517d14d769`: the airfield import outlasts the 30 s no-progress window, and the head's import is refused
+  there as stale (importer revision 15 vs 11) ⇒ its age stays unknown; said in the aero note. ⚠ Trap for any old-commit check on a terrain whose
+  importer changed. Now: smoke v2 (the final pinned list, trench-short included), one full run to measure the real total.
+
 - `02:40` — `mk-engage-record` (ours): a probe copy with `runFor` 20 (not 9.5) fails the same two rows ⇒ a real defect, not the run length —
   filed **CE-13207** (a missed round at a figure carries no record). `af-takeoff` at `517d14d769`: twice "load made no progress for 30 s" (the first-use
   airfield import never finishes there); now re-run with the head's imported airfield copied in.
