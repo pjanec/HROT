@@ -353,6 +353,7 @@ public sealed class FormView
         FieldKind.Text or FieldKind.Pick or FieldKind.Gauge or FieldKind.ListChoice => text.ToString(),
         FieldKind.Choice => field.Choices != null && (int)number >= 0 && (int)number < field.Choices.Count ? field.Choices[(int)number] : number.ToString(CultureInfo.InvariantCulture),
         FieldKind.Toggle => number != 0 ? "yes" : "no",
+        _ when field.Percent => (number * 100).ToString("0.##", CultureInfo.InvariantCulture) + " %",   // ⭐ CE-18052
         _ => number.ToString("0.##", CultureInfo.InvariantCulture) + (field.Unit == null ? "" : " " + field.Unit),
     };
 
@@ -681,9 +682,10 @@ public sealed class FormView
         double v = _editing == i ? _editNumber : s.Number;
         if (field.Slider)
         {
-            float f = (float)v;
-            ImGui.SliderFloat("##n", ref f, (float)field.Min, (float)field.Max, s.SliderFormat);
-            v = f;
+            float scale = field.Percent ? 100f : 1f;   // ⭐ CE-18052 — "(%)" rows showed 0.03 and refused a typed 3
+            float f = (float)v * scale;
+            ImGui.SliderFloat("##n", ref f, (float)field.Min * scale, (float)field.Max * scale, field.Percent ? "%.0f %%" : s.SliderFormat);
+            v = f / scale;
         }
         else ImGui.InputDouble("##n", ref v, 0, 0, s.NumberFormat ?? NumberInput.FormatFor(field.Unit));
         if (ImGui.IsItemActivated()) { _editing = i; _editNumber = s.Number; }

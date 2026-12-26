@@ -228,9 +228,9 @@ public static class HrotForms
                 Action = Revive,   // ⭐ CE-11061 (Injury States §9) — the trailing Revive; the number above sets ONLY the number (R-11021)
             },
             // ⭐ CE-18051 (tutorial T34; mockup blueprints/img/drone-battery-row.svg) — what a drone or a plane has left to fly on: ONE state (DroneBattery), named by what it is on this type
-            new FormField { Label = "Battery (%)", Attribute = "Energy.Left", Min = 0, Max = 1, Slider = true, Has = static (w, e) => HasEnergy(w, e) && Fdp.Toolkit.Motion.DroneBatteries.IsUnmannedAir(w.GetDisType(e)),
+            new FormField { Label = "Battery (%)", Attribute = "Energy.Left", Min = 0, Max = 1, Slider = true, Percent = true, Has = static (w, e) => HasEnergy(w, e) && Fdp.Toolkit.Motion.DroneBatteries.IsUnmannedAir(w.GetDisType(e)),
                             InfoTip = "What the drone starts with. It drains in the air; empty, it comes down where it is." },
-            new FormField { Label = "Fuel (%)", Attribute = "Energy.Left", Min = 0, Max = 1, Slider = true, Has = static (w, e) => HasEnergy(w, e) && !Fdp.Toolkit.Motion.DroneBatteries.IsUnmannedAir(w.GetDisType(e)),
+            new FormField { Label = "Fuel (%)", Attribute = "Energy.Left", Min = 0, Max = 1, Slider = true, Percent = true, Has = static (w, e) => HasEnergy(w, e) && !Fdp.Toolkit.Motion.DroneBatteries.IsUnmannedAir(w.GetDisType(e)),
                             InfoTip = "What the plane starts with. It drains in the air; a turnaround fills it." },
             // ⭐ CE-6501 (DESIGN_Bridge_Laying §13, mockup ③) — a bridge engineer: what it does with its span, and the last refusal in its own words (read-only)
             new FormField { Label = "Bridge", Kind = FieldKind.Text, Has = BridgeFacts.IsBridgeLayer, ReadText = BridgeFacts.StateText },
@@ -1146,7 +1146,7 @@ public static class HrotForms
             //   scenario was created, never changed. Read from the TerrainDefinition singleton every host's terrain commit publishes (the name the scenario resolved by).
             new FormField { Label = "Terrain", Section = "Terrain", Kind = FieldKind.Text, Has = HasTerrain, ReadText = (w, _) => TerrainText(w) },
             // ⭐ CE-13022 (FS-5; NOTE_Backend_To_Ui_Fibre_Optic_Share_Form) — the share of drones guided by fibre (a jammer cannot down those); an absent component reads 100 %
-            new FormField { Label = "Fibre-optic drones (%)", Section = "Drones", Attribute = "World.FibreOpticShare", Min = 0, Max = 1, Slider = true,
+            new FormField { Label = "Fibre-optic drones (%)", Section = "Drones", Attribute = "World.FibreOpticShare", Min = 0, Max = 1, Slider = true, Percent = true,
                             ReadNumber = static (w, e) => w.IsComponentTypeRegistered<Fdp.Toolkit.Motion.FibreOpticShare>() && w.HasComponent<Fdp.Toolkit.Motion.FibreOpticShare>(e) ? w.GetComponentRO<Fdp.Toolkit.Motion.FibreOpticShare>(e).Share : 1.0,   // absent = 1
                             InfoTip = "Share of drones guided by fibre - a jammer cannot down those. 100 % = no drone is jammable; 0 % = every drone is radio-guided." },
             // ⭐ CE-18040 (AQ93 §16, mockup blueprints/img/traffic-form.svg) — civilian traffic: the rows read and write the ONE settings entity, not the World Environment this form is for

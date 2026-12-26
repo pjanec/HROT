@@ -131,6 +131,10 @@ public sealed class FormField
     /// <summary>A bounded number drawn as a slider (the mockup's Character rows) instead of an input; written when the drag ends.</summary>
     public bool Slider { get; init; }
 
+    /// <summary>⭐ CE-18052 — a <see cref="Slider"/> whose stored value is a fraction (<see cref="Min"/> 0 … <see cref="Max"/> 1) but which a person reads and types in PER CENT: 3 means 3 %. Only what is drawn and typed
+    /// is scaled; the attribute, the range and every reader keep the fraction.</summary>
+    public bool Percent { get; init; }
+
     /// <summary>The vocabulary row this field writes (resolved once), or null for a read-only field.</summary>
     public AttributeDefinition? Definition => _definition ??= Attribute == null ? null : FormCatalogue.AttributeOf(Attribute);
     private AttributeDefinition? _definition;
@@ -234,7 +238,8 @@ public sealed class FormField
 
     /// <summary>Out of range ⇒ the reason (§2.3: red with the reason, ⛔ never silently clamped); null = fine.</summary>
     public string? RangeProblem(double v)
-        => v < Min ? $"at least {Min:0.##}{(Unit == null ? "" : " " + Unit)}" : v > Max ? $"at most {Max:0.##}{(Unit == null ? "" : " " + Unit)}" : null;
+        => Percent && (v < Min || v > Max) ? $"{Min * 100:0.##} to {Max * 100:0.##} %"   // ⭐ CE-18052
+         : v < Min ? $"at least {Min:0.##}{(Unit == null ? "" : " " + Unit)}" : v > Max ? $"at most {Max:0.##}{(Unit == null ? "" : " " + Unit)}" : null;
 }
 
 /// <summary>⭐ U-23 / D4 — one row of a <see cref="FormList"/>: the item's role word (cached by the declarer), who it is, and the entity the row's action acts on.</summary>

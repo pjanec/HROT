@@ -195,6 +195,43 @@ public sealed class FormViewTests : IDisposable
         Assert.Empty(plain.TrailerRects);
     }
 
+    /// <summary>⭐ CE-18052 (tutorial T34) — a per-cent row reads and TAKES per cent while the stored value stays a fraction: 0.4 reads <i>40 %</i>, a typed 3 commits 0.03, a typed 130 is refused in per cent.
+    /// 🔴 It showed 0.40 and refused the 3 as out of range. Red-proof (compiles): the slider's scale fixed at 1 ⇒ nothing is committed ⇒ red.</summary>
+    [Fact]
+    public void CE18052_APercentRow_ReadsAndTakesPercent_AndStoresAFraction()
+    {
+        double stored = 0.4;
+        var form = new FormDecl { Id = "rail-percent", Title = "P", Requires = new[] { typeof(EntityInfo) }, Fields = new[]
+            { new FormField { Label = "Battery (%)", Min = 0, Max = 1, Slider = true, Percent = true, ReadNumber = (_, _) => stored, Apply = (_, _, v, _) => { stored = v; return null; } } } };
+        var view = new FormView { CaptureLayout = true };
+        var unit = Unit("Drone", 10);
+        using var imgui = new ImGuiTestFixture();
+        void Step(Action<ImGuiNET.ImGuiIOPtr>? input = null)
+        {
+            input?.Invoke(ImGuiNET.ImGui.GetIO());
+            imgui.NewFrame();
+            ImGuiNET.ImGui.SetNextWindowPos(default); ImGuiNET.ImGui.SetNextWindowSize(new System.Numerics.Vector2(500, 300));
+            ImGuiNET.ImGui.Begin("CE18052"); view.Draw(form, _world, new[] { unit }, true); ImGuiNET.ImGui.End();
+            imgui.Render();
+        }
+        void Type(string text)
+        {
+            var (_, min, max) = view.ItemRects[0];
+            Step(io => io.AddMousePosEvent((min.X + max.X) / 2, (min.Y + max.Y) / 2)); Step();
+            Step(io => { io.AddKeyEvent(ImGuiNET.ImGuiKey.ModCtrl, true); io.AddMouseButtonEvent(0, true); });
+            Step(io => { io.AddMouseButtonEvent(0, false); io.AddKeyEvent(ImGuiNET.ImGuiKey.ModCtrl, false); }); Step();
+            Step(io => io.AddInputCharactersUTF8(text)); Step();
+            Step(io => io.AddKeyEvent(ImGuiNET.ImGuiKey.Enter, true)); Step(io => io.AddKeyEvent(ImGuiNET.ImGuiKey.Enter, false)); Step();
+        }
+        Step(); Step();
+        Assert.Equal(new[] { "Battery (%) = 40 %" }, view.Rows);
+        Type("3");
+        Assert.Equal(0.03, stored, 4);
+        Type("130");
+        Assert.Equal(0.03, stored, 4);
+        Assert.Equal("0 to 100 %", form.Fields[0].RangeProblem(1.3));
+    }
+
     private sealed class ListPicks : Fdp.Presentation.Editing.IMapPickContext
     {
         public bool IsPickPendingFor(string p) => false;
