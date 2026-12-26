@@ -1,7 +1,7 @@
 {
-  "$doc": "docs/presentation/tutorials/TUTORIAL_T39_Training_Plan_Operations.md - the pages' calls replayed through the run host's service (DESIGN_Training_Data_And_Rules \u00a750, CE-6654); the station rows as tr-mk-debrief. Windowed (ui rows); no golden. The station run is done in the first 17 s: the T38 course ends on session time 18 s (CE-6655).",
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T39_Training_Plan_Operations.md - the pages' calls replayed through the run host's service (DESIGN_Training_Data_And_Rules \u00a750, CE-6654); the station rows as tr-mk-debrief. Windowed (ui rows); no golden. Takes are session time (monotonic across the course's load, CE-6655): the course loads at about 7 s and ends 18 s of sim time after its load.",
   "windowed": true,
-  "runFor": 34,
+  "runFor": 41,
   "do": [
     {
       "name": "bind",
@@ -282,7 +282,7 @@
     },
     {
       "name": "viewed",
-      "at": 9.0,
+      "at": 16.0,
       "view": {
         "station": 1,
         "source": "trainee:flow(1)/device:1"
@@ -290,7 +290,7 @@
     },
     {
       "name": "single",
-      "at": 9.5,
+      "at": 16.5,
       "control": {
         "station": 1,
         "press": "MODE"
@@ -298,7 +298,7 @@
     },
     {
       "name": "aim 1",
-      "at": 10.0,
+      "at": 17.0,
       "control": {
         "station": 1,
         "aim": [
@@ -310,7 +310,7 @@
     },
     {
       "name": "press 1",
-      "at": 11.05,
+      "at": 18.05,
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -318,7 +318,7 @@
     },
     {
       "name": "aim 2",
-      "at": 11.25,
+      "at": 18.25,
       "control": {
         "station": 1,
         "aim": [
@@ -330,7 +330,7 @@
     },
     {
       "name": "press 2",
-      "at": 12.3,
+      "at": 19.3,
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -338,7 +338,7 @@
     },
     {
       "name": "aim 3",
-      "at": 12.5,
+      "at": 19.5,
       "control": {
         "station": 1,
         "aim": [
@@ -350,7 +350,7 @@
     },
     {
       "name": "press 3",
-      "at": 13.55,
+      "at": 20.55,
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -358,7 +358,7 @@
     },
     {
       "name": "aim 4",
-      "at": 13.75,
+      "at": 20.75,
       "control": {
         "station": 1,
         "aim": [
@@ -370,7 +370,7 @@
     },
     {
       "name": "press 4",
-      "at": 14.8,
+      "at": 21.8,
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -378,7 +378,7 @@
     },
     {
       "name": "aim 5",
-      "at": 15.0,
+      "at": 22.0,
       "control": {
         "station": 1,
         "aim": [
@@ -390,7 +390,7 @@
     },
     {
       "name": "press 5",
-      "at": 16.05,
+      "at": 23.05,
       "control": {
         "station": 1,
         "press": "TRIGGER"
@@ -398,14 +398,14 @@
     },
     {
       "name": "close",
-      "at": 24.0,
+      "at": 31.0,
       "training": {
         "closeDebrief": true
       }
     },
     {
       "name": "retire",
-      "at": 30.0,
+      "at": 37.0,
       "training": {
         "instructor": {
           "as": "dev-admin",

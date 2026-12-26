@@ -41,7 +41,7 @@ how a plan is retired.
 | **CE-6652** | P2 | a trainee's plan rows named no step id, the lock reasons name ids | ✅ FIXED, rail red-proved |
 | **CE-6653** | P2 | *Release step* recorded an event and opened nothing when the rule names no release | ✅ FIXED (refused with the reason), rails red-proved |
 | **CE-6654** | P2 | the checks grammar had no *create* / *assign* | ✅ FIXED, rail red-proved |
-| **CE-6655** | P2 | a course's *after N s* end counts from the session's start — T38's course ends as it loads in an older session | ⏳ backend ([note](../../blueprints/batches/NOTE_Ui_To_Backend_Course_Time_Rule_Counts_From_Session_Start.md)) |
+| **CE-6655** | P2 | read as: a course's *after N s* end counts from the session's start. Measured by backend: the course counts from its own load; the VERIFY key's clock jumped back at the load | ✅ FIXED — the run's time is monotonic across a mid-run load ([Scenario Regression §24](../../DESIGN_Scenario_Regression.md)) |
 | **CE-6656** | — | no key row can judge a web page (§3) | ⏳ proposal |
 | P3 | — | step picker lists test scenarios and cuts its columns · an empty plan passes the check · *Step passed* offers the step itself · a trainee's Plans card sits under empty charts | in CE-6592 |
 

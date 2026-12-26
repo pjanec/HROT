@@ -63,6 +63,10 @@ namespace Hrot.UI.Common.Map3D.Director
         /// <summary>The sim clock (the world's).</summary>
         double SimTime { get; }
 
+        /// <summary>⭐ CE-6655 — how many world loads this host's cluster has committed (monotonic). A load resets <see cref="SimTime"/>; the runner uses a
+        /// change to keep a run's time monotonic across a mid-run load. Default 0: a host that never loads mid-run.</summary>
+        long WorldLoads => 0;
+
         /// <summary>A wall clock, in seconds.</summary>
         double WallNow { get; }
 
