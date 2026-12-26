@@ -1,0 +1,128 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T35_Traffic_And_The_Convoy.md - the answer key of tutorial T35 (CE-13203), built in the editor UI only on demo-city. What: four APCs in a column on a three-lane avenue, each with its own Convoy order (one lead with priority, three followers by rank), and 300 civilian cars from the Scenario form's Traffic section. They drive south through a traffic light in the red. Judge: the convoy runs in the traffic (A, T), crosses on red as one body (L), no car cuts in and it never splits (R). Rows copied from the models cv-red-lights and cv-no-cut-in; REALISM rows (R-3130). Golden off, as in the models: SUMO's traffic is a live background process.",
+  "runFor": 95,
+  "golden": false,
+  "later": [
+    "SUMO traffic"
+  ],
+  "expect": [
+    {
+      "name": "A1 the lead runs the convoy order given in the editor",
+      "on": "task",
+      "who": "MilitaryAPC 1",
+      "is": "PlatformConvoy"
+    },
+    {
+      "name": "T1 the lead drives in the civilian traffic (handed to SUMO)",
+      "on": "field",
+      "who": "MilitaryAPC 1",
+      "path": "NavigationIntent.Mode",
+      "op": "==",
+      "value": "Traffic"
+    },
+    {
+      "name": "T2 civilian cars come close to the column (the no-cut-in rows are not vacuous)",
+      "on": "close",
+      "who": "*SUMO ",
+      "from": "*MilitaryAPC",
+      "m": 12
+    },
+    {
+      "name": "L1 the lead, its beacon on, crosses the junction in the red",
+      "on": "near",
+      "who": "MilitaryAPC 1",
+      "point": [
+        145.2,
+        870
+      ],
+      "within": 8,
+      "after": 45,
+      "before": 89
+    },
+    {
+      "name": "L2 the tail crosses the junction in the red",
+      "on": "near",
+      "who": "MilitaryAPC 4",
+      "point": [
+        145.2,
+        870
+      ],
+      "within": 8,
+      "after": 45,
+      "before": 90
+    },
+    {
+      "name": "A2 the lead reaches its destination past the junction",
+      "on": "near",
+      "who": "MilitaryAPC 1",
+      "point": [
+        145.2,
+        735
+      ],
+      "within": 20
+    },
+    {
+      "name": "R1 no car cuts in between MilitaryAPC 1 and MilitaryAPC 2",
+      "never": {
+        "on": "between",
+        "who": "*SUMO ",
+        "from": "MilitaryAPC 1",
+        "to": "MilitaryAPC 2",
+        "m": 1.6
+      },
+      "before": "L2 the tail crosses the junction in the red"
+    },
+    {
+      "name": "R4 the column never splits (MilitaryAPC 2 never more than 60 m behind MilitaryAPC 1)",
+      "never": {
+        "on": "far",
+        "who": "MilitaryAPC 2",
+        "from": "MilitaryAPC 1",
+        "m": 60
+      },
+      "before": "L2 the tail crosses the junction in the red"
+    },
+    {
+      "name": "R2 no car cuts in between MilitaryAPC 2 and MilitaryAPC 3",
+      "never": {
+        "on": "between",
+        "who": "*SUMO ",
+        "from": "MilitaryAPC 2",
+        "to": "MilitaryAPC 3",
+        "m": 1.6
+      },
+      "before": "L2 the tail crosses the junction in the red"
+    },
+    {
+      "name": "R5 the column never splits (MilitaryAPC 3 never more than 60 m behind MilitaryAPC 2)",
+      "never": {
+        "on": "far",
+        "who": "MilitaryAPC 3",
+        "from": "MilitaryAPC 2",
+        "m": 60
+      },
+      "before": "L2 the tail crosses the junction in the red"
+    },
+    {
+      "name": "R3 no car cuts in between MilitaryAPC 3 and MilitaryAPC 4",
+      "never": {
+        "on": "between",
+        "who": "*SUMO ",
+        "from": "MilitaryAPC 3",
+        "to": "MilitaryAPC 4",
+        "m": 1.6
+      },
+      "before": "L2 the tail crosses the junction in the red"
+    },
+    {
+      "name": "R6 the column never splits (MilitaryAPC 4 never more than 60 m behind MilitaryAPC 3)",
+      "never": {
+        "on": "far",
+        "who": "MilitaryAPC 4",
+        "from": "MilitaryAPC 3",
+        "m": 60
+      },
+      "before": "L2 the tail crosses the junction in the red"
+    }
+  ]
+}

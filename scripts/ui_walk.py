@@ -186,6 +186,19 @@ class Walk:
         self.click(b[0]["centreX"], b[0]["centreY"])
         self.pick(search, name, "Add")
 
+    def slots(self, name):
+        """The kit's inner clickables of this kind that are on screen NOW."""
+        return [s for s in self.get("/ui/probe")["slots"] if s["name"] == name and s["ageFrames"] < 5]
+
+    def open_task(self):
+        """Unfold the plan's (last) task. The list remembers its open rows from unit to unit, so a blind click may CLOSE it."""
+        row = self.slots("list.body")
+        if not row:
+            raise WalkError("the plan shows no task")
+        if not (self.slots("entityField.chip") or self.slots("row.pickMap")):
+            self.press(row[0])
+            time.sleep(0.4)
+
     def apply_orders(self):
         self.press(self.field("button: Apply"))
 
