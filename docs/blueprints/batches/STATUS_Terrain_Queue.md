@@ -1,13 +1,34 @@
 <!--STATUS
-state: LIVE · updated: 2026-11-19 · current-answer: §1
+state: LIVE · updated: 2026-12-24 · current-answer: §1 (the 2026-12-24 overnight block first)
 related-designs:
   - HANDOFF_Coordinator_To_Terrain_Bug_Queue.md — the queue (11 rows)
   - PROTOCOL_Autonomous_Lanes.md — how this lane works it
+  - NOTE_Zones_To_Terrain_Warm_Load_And_Shipped_Suite.md — the handoff worked overnight 2026-12-24 (items 1 and 2)
 -->
 
 # STATUS — terrain, the queue
 
 ## 1. Now
+### ⭐ `2026-12-24` overnight (user: *"work on that autonomously overnight"*) — NOTE_Zones_To_Terrain_Warm_Load_And_Shipped_Suite
+| # | row | state |
+|---|---|---|
+| 1 | **item 2 — the FULL scenario suite on the zones merge** | ⏸ **PAUSED by the user `2026-12-25` 10:44** (the hourly self-wake-up disabled, not deleted). **311 of 722 judged**; every red A/B'd on `86e110d236` is red the same way there **except `gb-duel`** (F2 Blue breaks off below 40 %: SKIP on the base, FAIL on the merge — NOTE_Terrain_To_Zones_Suite_Gb_Duel_Differs; lead zones' CE-5100 `37c6d04476`). Undecided (void on the base, which lacks the import fixes): front-still-vs-recon, hill-attack, ifv-standoff. To resume: `scratchpad/run-next.sh` with the next `batch-NN` (lists in the scratchpad; `tally.py` counts from the shard logs). |
+| 2 | **item 1 — the WARM navmesh load** | ✅ steps 1 + 2 DONE (`8d0e29895f`, `b62697404f`): a warm `sparse-land-mini` load 3.66 GB → ~150 MB, gen-0 ~30 → 1–2, keys unchanged; 0-B rail red-proved; DESIGN_Sparse_Terrain_Build §20. ⏳ wall time on a quiet machine (after the suite) |
+| 3 | `uc-convoy-hit` red that arrived on `terrain` in `67759555..563e8c0c` (not zones, not brooks) | queued (lower) — bisect; suspect CE-3842 (backend's vehicles in water V-3) |
+| ✅ | **CE-5107** — a refused naval route is LOGGED (aero's CE-14031) | `1c97de81a6` · rail red-proved · NOTE_Terrain_To_Aero_Route_Refusal_Logged |
+| ✅ | **CE-5108** — stream banks 1 : 5 so vehicles cross (backend CE-3854) | `d5eb38378d` · water 97 % → 87 % · DESIGN_Water_And_Boats §3c.3 · NOTE_Terrain_To_Backend_Brook_Banks_1_to_5 (backend re-runs vf-tank-brook-car-round) |
+| ⚠ | **8 `SparseTerrainFixtureTests` red here** — not ours: no `netconvert` in this container ⇒ the regenerated sparse sets lack `roads/roads.net.xml` and their manifests differ from the committed ones | to tell zones (the tests should skip without netconvert, as `CoastTerrainTests` reads the committed set) |
+| — | NOTE_Ui_To_Terrain_Sparse_Terrain_Drawing_Done (chunk sets per inset) · NOTE_UnrealIg_To_Terrain_Ground_Json_V2_Answer | sparse-terrain topics — **zones' work** (they wrote the asks), left to zones |
+| ✅ | **merged `coordinator`** — the baker / clip conflict with backend's CE-3844 reconciled on terrain's buffers (`433cc062c4`); NOTE_Terrain_To_Coordinator_Drone_Backend_Baker_Reconciled (coordinator + drone can merge terrain). ⚠ `test-town`'s key digest rail is red on coordinator alone too (same new digest) ⇒ backend to re-pin | `433cc062c4` · `3525b70ace` |
+| ✅ | **CE-5109 (terrain) — a re-import no longer voids runs** (aero's ask ①): the bake's unbounded Parallel.For starved the thread pool 63 s ⇒ capped at ProcessorCount (7.6 s; import 409 → 347 s) | `19eaeee138` · NOTE_Terrain_To_All_Reimport_No_Longer_Voids · DESIGN_Cluster_Load_Phase §12.x |
+| ✅ | merged `backend` (importer revision 15 — every terrain re-imports once) | `85026fca09`; Fdp.Toolkits nav / bake / mesh / water 625 / 625 (test-town digest re-pinned by backend) |
+| ✅ | **CE-5500 — the `bigland` preset** (HANDOFF_Zones_To_Terrain_Big_Land_Preset): squares westford (−6000, 0) · midtown (0, 0) · eastvale (5000, 3500); import 190 s / 1 078 MB / 44 394 tiles with the SUMO net and the bridge | `6c5e21b41d` · `d66f4c45c5` · NOTE_Terrain_To_Zones_Big_Land_Preset_Built |
+| ✅ | **SUMO 1.20.0 installed on this VM** (user: *"install the sumo whatever you need"*; `scripts/install-sumo.sh` → `.local/sumo/1.20.0`, gitignored; ⚠ per VM — re-run on a fresh one) ⇒ `SparseTerrainFixtureTests` 16 / 16 | — |
+| — | brooks CE-5105 / CE-5106 | ✅ done (DESIGN_Water_And_Boats §3c.1 / §3c.2); the real Štěchovice brook run needs Overpass (blocked here) |
+
+Self-wake-up: `terrain self-wake-up` (`trig_01C7Z88EDQAkap49YKGFdCCM`, hourly at :37, into this session) — created `2026-12-24` with the user's approval; the older `trig_01MWxGq2irAJ7jQwQQZ4eRUR` no longer exists. ⭐ Kept when the queue empties (R-4292).
+
+### history (before 2026-12-24)
 **idle — waiting for a handoff** (`2026-11-19` 14:57 UTC self-wake-up): the open rows wait on other lanes — CE-5040 (behaviors: a commanded squad never reacts MinefieldAhead ⇒ mf-clear-lane-and-cross, then CE-2443 / CE-4624 close + DESIGN_Minefields BUILT), CE-3424.
 
 **MINEFIELD SCENARIOS (HANDOFF_Coordinator_To_Terrain_Minefield_Scenarios, `2026-11-19`)** — `mf-clear-lane-and-cross` authored, ⏳ RED at S3: terrain's half fixed (CE-2443 / KG-7: the route's minefield area also fires on cells the side does not know clear, `31872471f`; the checks grammar's `also` cue, `84114d73c`) and measured green to the sensor buffer; a squad under an HQ never reacts `MinefieldAhead` ⇒ **CE-5040 → behaviors** (NOTE_Terrain_To_Behaviors_Commanded_Squad_Ignores_Minefield.md). ⭐ `mf-knowledge-survives` ✅ 15 / 15 (`248739a57`; red-proved without its saved section; `--verify-replay` REPLAY + PLAYBACK same, the shuffled seeks timed out for every scenario ⇒ CE-5041 → backend, ✅ fixed `e0321b64f`, re-run: REPLAY + PLAYBACK + SEEK same, 121 snapshots). The lane passage (MF-10) + the checks' `Lane` cue `e342aef7c`; design §3g. ⏳ CE-2443 / CE-4624 close and DESIGN_Minefields BUILT wait on CE-5040.

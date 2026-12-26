@@ -1,0 +1,83 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 tutorial T21 (docs/presentation/tutorials/TUTORIAL_T21_Triggers_And_Objectives.md), the rules built in the editor's Rules window on the model sr-triggers-march: Briefing at 5 s; Reach the crossroads (4 men within 15 m, 300 s) Achieved; then Phase 2 activates Hold (authored start inactive) and the enemy QRF macro is brought in; Hold (20 s, required) Achieved; then End. \u26a0 Left out: 'the Red QRF appears' \u2014 a checks row may only name a unit the scenario has at load, and the QRF is inserted by the macro mid-run; the trigger's FireCount stands for it.",
+  "runFor": 240,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "the Briefing trigger fires at 5 s",
+      "on": "field",
+      "who": "Briefing",
+      "path": "ObjectiveStatus.FireCount",
+      "op": ">=",
+      "value": 1,
+      "after": 4.5,
+      "before": 8
+    },
+    {
+      "name": "Hold stays Inactive until Reach is Achieved",
+      "never": {
+        "on": "field",
+        "who": "Hold the crossroads",
+        "path": "ObjectiveStatus.State",
+        "op": "==",
+        "value": "Active"
+      },
+      "before": "Reach the crossroads is Achieved"
+    },
+    {
+      "name": "Reach the crossroads is Achieved",
+      "on": "field",
+      "who": "Reach the crossroads",
+      "path": "ObjectiveStatus.State",
+      "op": "==",
+      "value": "Achieved"
+    },
+    {
+      "name": "Phase 2 fires once Reach is Achieved",
+      "on": "field",
+      "who": "Phase 2: hold",
+      "path": "ObjectiveStatus.FireCount",
+      "op": ">=",
+      "value": 1,
+      "after": "Reach the crossroads is Achieved"
+    },
+    {
+      "name": "the enemy reinforcements are brought in once Reach is Achieved",
+      "on": "field",
+      "who": "Enemy reinforcements",
+      "path": "ObjectiveStatus.FireCount",
+      "op": ">=",
+      "value": 1,
+      "after": "Reach the crossroads is Achieved"
+    },
+    {
+      "name": "Hold becomes Active after Reach",
+      "on": "field",
+      "who": "Hold the crossroads",
+      "path": "ObjectiveStatus.State",
+      "op": "==",
+      "value": "Active",
+      "after": "Reach the crossroads is Achieved"
+    },
+    {
+      "name": "Hold is Achieved after it",
+      "on": "field",
+      "who": "Hold the crossroads",
+      "path": "ObjectiveStatus.State",
+      "op": "==",
+      "value": "Achieved",
+      "after": "Hold becomes Active after Reach"
+    },
+    {
+      "name": "the End trigger fires after Hold",
+      "on": "field",
+      "who": "End",
+      "path": "ObjectiveStatus.FireCount",
+      "op": ">=",
+      "value": 1,
+      "after": "Hold is Achieved after it"
+    }
+  ]
+}

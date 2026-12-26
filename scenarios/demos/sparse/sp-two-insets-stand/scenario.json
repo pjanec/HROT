@@ -1,0 +1,92 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "sparse-land-mini",
+    "description": "What: On sparse-land-mini (an 8 km terrain: two FINE insets at 1 m \u2014 the village and the farm \u2014 inside a COARSE 20 m outer, DESIGN_Sparse_Terrain_Build \u00a76), three riflemen are placed at z 0: one in the village inset (7200, 4300), one in the farm inset (2900, 5300), one out on the outer ground between them (4000, 5000). Judge: each stands ON the ground of the part he is in \u2014 the village's fine ground (z 66.3), the farm's (64.6), the outer's (104.9) \u2014 within 0.5 m, from 5 s to the end: never under it, never floating, never put on the wrong part's height. The heights are literals read from the imported terrain's composed ground (TerrainWorld.GroundHeightAt). CE-5094 / CE-5095 (B3 + B4)."
+  },
+  "entities": {
+    "5bb30000-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          7200,
+          4300,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Village Rifleman",
+        "ForceId": "Friend"
+      }
+    },
+    "5bb30000-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          2900,
+          5300,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Farm Rifleman",
+        "ForceId": "Friend"
+      }
+    },
+    "5bb30000-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          4000,
+          5000,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Outer Rifleman",
+        "ForceId": "Friend"
+      }
+    }
+  }
+}

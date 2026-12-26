@@ -1,0 +1,179 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - CE-5121, the LCT car ferry's deck and bow ramp (docs/designs/naval/DESIGN_Vehicles_With_Decks.md, as nv-landing-craft-jeep). R-3130: realism rows strict.",
+  "runFor": 200,
+  "golden": false,
+  "do": [
+    {
+      "name": "Trooper 1 out (lowers the ramp)",
+      "at": 2,
+      "order": {
+        "who": "Blue Trooper 1",
+        "kind": "behavior",
+        "behavior": "Disembark",
+        "params": {}
+      }
+    },
+    {
+      "name": "the HMMWV up the beach",
+      "at": 14,
+      "order": {
+        "who": "Blue Jeep",
+        "kind": "behavior",
+        "behavior": "MoveToLocation",
+        "params": {
+          "speed": 4,
+          "arrivalRadius": 4,
+          "target": [
+            300,
+            735,
+            1.4
+          ]
+        }
+      }
+    },
+    {
+      "name": "Trooper 1 up the beach",
+      "at": 18,
+      "order": {
+        "who": "Blue Trooper 1",
+        "kind": "behavior",
+        "behavior": "MoveToLocation",
+        "params": {
+          "speed": 2,
+          "arrivalRadius": 3,
+          "target": [
+            300,
+            740,
+            1.4
+          ]
+        }
+      }
+    },
+    {
+      "name": "Trooper 2 up the beach",
+      "at": 18,
+      "order": {
+        "who": "Blue Trooper 2",
+        "kind": "behavior",
+        "behavior": "MoveToLocation",
+        "params": {
+          "speed": 2,
+          "arrivalRadius": 3,
+          "target": [
+            300,
+            740,
+            1.4
+          ]
+        }
+      }
+    },
+    {
+      "name": "Trooper 3 up the beach",
+      "at": 18,
+      "order": {
+        "who": "Blue Trooper 3",
+        "kind": "behavior",
+        "behavior": "MoveToLocation",
+        "params": {
+          "speed": 2,
+          "arrivalRadius": 3,
+          "target": [
+            300,
+            740,
+            1.4
+          ]
+        }
+      }
+    },
+    {
+      "name": "Trooper 4 up the beach",
+      "at": 18,
+      "order": {
+        "who": "Blue Trooper 4",
+        "kind": "behavior",
+        "behavior": "MoveToLocation",
+        "params": {
+          "speed": 2,
+          "arrivalRadius": 3,
+          "target": [
+            300,
+            740,
+            1.4
+          ]
+        }
+      }
+    },
+    {
+      "name": "Trooper 5 up the beach",
+      "at": 18,
+      "order": {
+        "who": "Blue Trooper 5",
+        "kind": "behavior",
+        "behavior": "MoveToLocation",
+        "params": {
+          "speed": 2,
+          "arrivalRadius": 3,
+          "target": [
+            300,
+            740,
+            1.4
+          ]
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "(F0) the HMMWV stands on the car deck (z over 0.6) at the start",
+      "on": "field",
+      "who": "Blue Jeep",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 0.6,
+      "before": 1
+    },
+    {
+      "name": "(F1) the HMMWV reaches (300, 735) up the beach within 6 m",
+      "on": "near",
+      "who": "Blue Jeep",
+      "point": [
+        300,
+        735
+      ],
+      "within": 6,
+      "before": 120
+    },
+    {
+      "name": "(F2) all five troopers reach (300, 740) within 6 m",
+      "on": "near",
+      "who": "*Trooper",
+      "quantifier": "all",
+      "point": [
+        300,
+        740
+      ],
+      "within": 6,
+      "before": 175
+    },
+    {
+      "name": "(R1) the HMMWV is never under the water (z below -0.5)",
+      "never": {
+        "on": "field",
+        "who": "Blue Jeep",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": -0.5
+      }
+    },
+    {
+      "name": "(R2) nobody swims",
+      "never": {
+        "on": "field",
+        "who": "*Trooper",
+        "path": "StanceStatus.Swimming",
+        "op": "==",
+        "value": 1
+      }
+    }
+  ]
+}

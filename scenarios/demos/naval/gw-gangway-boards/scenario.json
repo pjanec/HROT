@@ -1,0 +1,192 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "harbour-yard",
+  "description": "What: A landing / support ship lies at the quay. Her gangway goes down to port by itself, and six men waiting on the quay are ordered aboard. She has no seats for them, so they walk up it and stand on her deck. Judge: (F) the gangway is down within 10 s and all six stand on the deck before 70 s. (R) nobody is in the water, nobody drops off the gangway's edge, nobody goes through her side or her rail. Fail: a man in the sea, a man left on the quay, or men pushing each other off. CE-19038."
+ },
+ "entities": {
+  "ce190381-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     250,
+     991.94,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 163
+   },
+   "EntityInfo": {
+    "Name": "Blue LSV",
+    "ForceId": "Friend"
+   }
+  },
+  "ce190381-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     246.0,
+     1016.0,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Boarder 1",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "ce190381-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     247.6,
+     1017.5,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Boarder 2",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "ce190381-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     249.2,
+     1016.0,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Boarder 3",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "ce190381-0000-4000-8000-000000000005": {
+   "SimTransform": {
+    "Position": [
+     250.8,
+     1017.5,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Boarder 4",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "ce190381-0000-4000-8000-000000000006": {
+   "SimTransform": {
+    "Position": [
+     252.4,
+     1016.0,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Boarder 5",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "ce190381-0000-4000-8000-000000000007": {
+   "SimTransform": {
+    "Position": [
+     254.0,
+     1017.5,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Boarder 6",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  }
+ }
+}

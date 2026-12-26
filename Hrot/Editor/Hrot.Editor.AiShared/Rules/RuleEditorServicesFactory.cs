@@ -116,6 +116,7 @@ public static class RuleEditorServicesFactory
             OpenPicker: host.Pickers is { } pk ? () => pk() is { } pickers ? pickers.OpenPicker : null : null,
             Live: live,
             MacroPreview: macro,
+            MacroPaths: Hrot.Editor.AiShared.Browser.MacroPickerEntries.Paths,   // ⭐ CE-6637 — the SAME listing the asset picker's Macros group shows
             CreateRule: (tkb, kind, json) =>
             {
                 if (host.EntityCreation?.Invoke() is not { } creation) return false;

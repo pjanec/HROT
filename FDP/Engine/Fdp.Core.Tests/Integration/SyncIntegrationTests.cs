@@ -1,4 +1,5 @@
 using Xunit;
+using Fdp.Toolkit.Behavior.Devices;
 using Fdp.Core;
 using System.Linq;
 
@@ -6,8 +7,8 @@ namespace Fdp.Tests.Integration
 {
     public class SyncIntegrationTests
     {
-        [ComponentId(239)]
-        record Identity(string Callsign);
+        // ⭐ CE-16024 — the PRODUCTION managed record DeviceParams, not a fixture. ⚠ 239 was
+        //   GlobalComponentIds.AnimationExecutorState, a LIVE production id.
 
         [Fact]
          public void FullSystemSync_GDB_Scenario()
@@ -18,11 +19,11 @@ namespace Fdp.Tests.Integration
              
              live.RegisterComponent<SimTransform>();
              live.RegisterComponent<SimVelocity>();
-             live.RegisterManagedComponent<Identity>();
+             live.RegisterManagedComponent<DeviceParams>();
              
              replica.RegisterComponent<SimTransform>();
              replica.RegisterComponent<SimVelocity>();
-             replica.RegisterManagedComponent<Identity>();
+             replica.RegisterManagedComponent<DeviceParams>();
              
              // Create 1000 entities in live
              for (int i = 0; i < 1000; i++)
@@ -30,7 +31,7 @@ namespace Fdp.Tests.Integration
                  var e = live.CreateEntity();
                  live.AddComponent(e, new SimTransform { Position = new WorldPoint((float)(i), (float)(i * 2), (float)(0f)) });
                  live.AddComponent(e, new SimVelocity { Linear = new System.Numerics.Vector3((float)(1), (float)(1), (float)(0f)) });
-                 live.AddComponent(e, new Identity($"Unit_{i}"));
+                 live.AddComponent(e, new DeviceParams { Json = $"Unit_{i}" });
              }
              
              // Execute: GDB sync (full, no mask)
@@ -49,8 +50,8 @@ namespace Fdp.Tests.Integration
                  Assert.Equal(livePos.Position.X, replicaPos.Position.X);
                  Assert.Equal(livePos.Position.Y, replicaPos.Position.Y);
                  
-                 var liveIdentity = live.GetManagedComponentRO<Identity>(liveEntity);
-                 var replicaIdentity = replica.GetManagedComponentRO<Identity>(replicaEntity);
+                 var liveIdentity = live.GetManagedComponentRO<DeviceParams>(liveEntity);
+                 var replicaIdentity = replica.GetManagedComponentRO<DeviceParams>(replicaEntity);
                  Assert.Same(liveIdentity, replicaIdentity);  // Shallow copy!
              }
              

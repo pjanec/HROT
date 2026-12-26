@@ -1,4 +1,5 @@
 using System;
+using Fdp.Toolkit.Combat.Components;
 using System.IO;
 using Xunit;
 using Fdp.Core;
@@ -47,13 +48,13 @@ namespace Fdp.Tests
         {
              // Arrange
             using var sourceRepo = new EntityRepository();
-            sourceRepo.RegisterComponent<IntComponent>();
+            sourceRepo.RegisterComponent<WeaponState>();
             
             // Advance tick to 20
             for(int i=0; i<20; i++) sourceRepo.Tick();
 
             var e0 = sourceRepo.CreateEntity();
-            sourceRepo.AddComponent(e0, new IntComponent { Value = 999 });
+            sourceRepo.AddComponent(e0, new WeaponState { Ammo = 999 });
             
             // Record
             using var ms = new MemoryStream();
@@ -64,7 +65,7 @@ namespace Fdp.Tests
             
             // Act
             using var destRepo = new EntityRepository();
-            destRepo.RegisterComponent<IntComponent>(); // Must register same components
+            destRepo.RegisterComponent<WeaponState>(); // Must register same components
             
             var playback = new PlaybackSystem();
             
@@ -77,10 +78,10 @@ namespace Fdp.Tests
 
             var entity = new Entity(0, e0.Generation);
             Assert.True(destRepo.IsAlive(entity));
-            Assert.True(destRepo.HasComponent<IntComponent>(entity));
+            Assert.True(destRepo.HasComponent<WeaponState>(entity));
             
-            ref IntComponent val = ref destRepo.GetComponentRW<IntComponent>(entity);
-            Assert.Equal(999, val.Value);
+            ref WeaponState val = ref destRepo.GetComponentRW<WeaponState>(entity);
+            Assert.Equal(999, val.Ammo);
         }
 
         // -----------------------------------------------------------------------
@@ -95,12 +96,12 @@ namespace Fdp.Tests
         public void RoundTrip_EntityIndexHotAndColdMatchOriginal()
         {
             using var sourceRepo = new EntityRepository();
-            sourceRepo.RegisterComponent<IntComponent>();
+            sourceRepo.RegisterComponent<WeaponState>();
 
             for (int i = 0; i < 5; i++) sourceRepo.Tick(); // advance generation counter
 
             var e0 = sourceRepo.CreateEntity();
-            sourceRepo.AddComponent(e0, new IntComponent { Value = 77 });
+            sourceRepo.AddComponent(e0, new WeaponState { Ammo = 77 });
 
             // Capture generation and IsActive BEFORE recording.
             ushort srcGen = sourceRepo.GetEntityIndex().GetMetadata(e0.Index).Generation;
@@ -112,7 +113,7 @@ namespace Fdp.Tests
             recorder.RecordKeyframe(sourceRepo, writer, 0L);
 
             using var destRepo = new EntityRepository();
-            destRepo.RegisterComponent<IntComponent>();
+            destRepo.RegisterComponent<WeaponState>();
             var playback = new PlaybackSystem();
             ms.Position = 0;
             using var reader = new BinaryReader(ms);
@@ -121,9 +122,11 @@ namespace Fdp.Tests
             // SC-1: active entity count matches.
             Assert.Equal(sourceRepo.EntityCount, destRepo.EntityCount);
 
-            // SC-2: hot mask bit for IntComponent (ID 164) is set after playback.
-            Assert.True(destRepo.GetEntityIndex().GetComponentMask(e0.Index).IsSet(164),
-                "Hot chunk must be applied: bit 164 must be set after playback");
+            // SC-2: the hot mask bit for WeaponState is set after playback.
+            // ⭐ R-16000 — from the registry, never a literal (it used to hard-code 164).
+            int bit = ComponentType<WeaponState>.ID;
+            Assert.True(destRepo.GetEntityIndex().GetComponentMask(e0.Index).IsSet(bit),
+                $"Hot chunk must be applied: bit {bit} must be set after playback");
 
             // SC-3: cold metadata Generation and IsActive match.
             ref readonly var dstMeta = ref destRepo.GetEntityIndex().GetMetadata(e0.Index);

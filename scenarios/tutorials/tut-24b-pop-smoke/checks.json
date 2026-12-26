@@ -1,0 +1,82 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 tutorial T24 part 2 (docs/presentation/tutorials/TUTORIAL_T24_Night_Smoke_And_Weather.md), built in the editor on the model va-pop-smoke; its rows unchanged.",
+  "runFor": 60,
+  "anchors": {
+    "tow": {
+      "on": "shot",
+      "by": "Shooter",
+      "at": "Tank",
+      "where": {
+        "weaponIndex": 1
+      }
+    }
+  },
+  "expect": [
+    {
+      "name": "the Bradley launches a TOW at the tank",
+      "on": "shot",
+      "by": "Shooter",
+      "at": "Tank",
+      "where": {
+        "weaponIndex": 1
+      }
+    },
+    {
+      "name": "the tank pops smoke within 3 s of the launch",
+      "on": "shot",
+      "by": "Tank",
+      "where": {
+        "weaponIndex": 2
+      },
+      "after": "tow",
+      "before": "tow+3"
+    },
+    {
+      "name": "never a salvo before a launch",
+      "never": {
+        "on": "shot",
+        "by": "Tank",
+        "where": {
+          "weaponIndex": 2
+        }
+      },
+      "before": "tow"
+    },
+    {
+      "name": "one salvo, not two within 30 s",
+      "never": {
+        "on": "shot",
+        "by": "Tank",
+        "n": 2,
+        "where": {
+          "weaponIndex": 2
+        }
+      },
+      "before": "tow+30"
+    },
+    {
+      "name": "the tank backs out of sight behind the block (its own hide there: ~258,164 live, ~257,156 at fixed step)",
+      "on": "close",
+      "who": "Tank",
+      "point": [
+        258,
+        160
+      ],
+      "m": 7,
+      "after": "tow"
+    },
+    {
+      "name": "the Bradley never hits the tank again once it is screened",
+      "never": {
+        "on": "shot",
+        "by": "Shooter",
+        "at": "Tank",
+        "hit": "Tank"
+      },
+      "after": "tow+5"
+    }
+  ],
+  "golden": {
+    "every": 10
+  }
+}

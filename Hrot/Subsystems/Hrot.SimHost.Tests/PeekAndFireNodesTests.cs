@@ -851,6 +851,37 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(Vector3.Zero, d.Moves[^1]);
         }
 
+        /// <summary>⭐⭐ smoke B-5 / CE-13206 (user: "not to change position in trench often unless having good reason") — the node re-entered (TakeCover chosen
+        /// again) while he still stands on the hide he took: a new best point closer than <c>MinRelocateMetres</c> is not worth leaving cover for, he
+        /// keeps his; a point further off is. 📐 front-trench-occupy: each re-entry moved him 1–2 m along the trench, up in an enemy's sight.
+        /// 🔴 Red-proof: the keep rule dropped ⇒ he walks to the near point.</summary>
+        [Fact]
+        public void CE13206_ReEnteringTakeCover_OnHisHide_HeKeepsIt_AgainstANearPoint_ButNotAFarOne()
+        {
+            var d = new Duel(Window());
+            d.Repo.AddComponent(d.Self, new SimTransform { Position = new Vector3(2f, 3f, 0f), Rotation = Quaternion.Identity });
+            d.Step();
+            d.Answer(PeekAndFireNodes.CoverSite, 5, (2f, 3f, StanceId.Crouched));
+            Assert.Equal(PeekPhase.Hidden, d.RunUntil(PeekPhase.Hidden));
+            Assert.Equal(new Vector3(2f, 3f, 0f), d.Moves[^1]);
+
+            void ReEnter(uint tick, float x)
+            {
+                PeekAndFireNodes.Deactivate_PeekAndFire(ref d.P, ref d.Ws, d.Self, d.Repo);
+                d.Repo.FlushCommandBuffers();
+                d.Ws = default;                               // the posture leaves PeekAndFire and comes back to it; the position memory stays
+                d.Step();
+                d.Answer(PeekAndFireNodes.CoverSite, tick, (x, 3f, StanceId.Crouched));
+                d.RunUntil(PeekPhase.Hidden);
+            }
+            int before = d.Moves.Count;
+            ReEnter(9, 3.5f);                                // a point 1.5 m along the trench (the relocation minimum is 4 m)
+            Assert.True(d.Moves.Count == before + 1, $"one move on re-entry, got {d.Moves.Count - before}: {string.Join(" ", d.Moves)} phase {d.Ws.Phase}");
+            Assert.Equal(new Vector3(2f, 3f, 0f), d.Moves[^1]);   // ★ he keeps his cover
+            ReEnter(11, 8f);                                 // a point 6 m off
+            Assert.Equal(new Vector3(8f, 3f, 0f), d.Moves[^1]);   // ★ that one is worth the move
+        }
+
         /// <summary>⭐⭐ <c>P6_R4</c> — the exposure counter alone also moves the unit (D8): three exposures, a cool window, the next one.</summary>
         [Fact]
         public void P6_R4_ExposuresPerPosition_RelocatesToTheNextWindow()

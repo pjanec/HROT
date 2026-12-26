@@ -190,6 +190,11 @@ namespace GizmoMap.Presentation
                 break;
             }
 
+            // ⭐⭐ CE-18019 (tutorial) — remember whether THIS left gesture began over ImGui. 📌 An ARMED tool (Edit Route, Edit Shape …)
+            //   is handed every left drag and release below with no capture check, so a click in a PANEL moved the thing the tool was
+            //   editing: measured, setting a waypoint's Hold in the Waypoint Editor dragged that waypoint to the world point under the
+            //   panel click — (652,200) → (-214.7,625.1), and ui's own mapDrag guard named the pixel. ⛔ Silent data loss while editing.
+            //   ⭐ The press, not the frame, decides: a drag that STARTED on the map keeps running when the pointer crosses a panel.
             if (global::Fdp.Presentation.Raylib.WindowInput.IsMouseButtonPressed(MouseButton.Right))
             {
                 _rightPressScreenPos = screenPos;
@@ -315,6 +320,11 @@ namespace GizmoMap.Presentation
             // if the mouse strays over ImGui, otherwise drags would get stuck.
             if (_activeTool != null)
             {
+                // ⛔⛔ CE-18029 — a `_leftGestureFromUi` guard WAS added here and MEASURED WRONG twice over; do not re-add it.
+                //   ① The instrumented run showed the waypoint moved with NO release through this block at all — the culprit is the
+                //      raw-input arm below, not this one. ② On this editor `WantCaptureMouse` reads TRUE even over the map (the
+                //      hovered window is not the dock-space host), so such a flag is ALWAYS set and silently blocks every real
+                //      map drag — which is exactly the regression it produced (a waypoint could no longer be dragged at all).
                 if (global::Fdp.Presentation.Raylib.WindowInput.IsMouseButtonDown(MouseButton.Left))
                 {
                     if (delta.X != 0f || delta.Y != 0f)
@@ -331,7 +341,12 @@ namespace GizmoMap.Presentation
                     _activeTool.HandleKeyPressed(KeyboardKey.Escape);
             }
 
-            if ((exclusiveAnchorId.HasValue || routeRawInput) && (delta.X != 0f || delta.Y != 0f))
+            // ⭐ A tool that holds the input follows the pointer — button held or not: this is the ONE cursor channel every preview reads (the placement ghost and its
+            //   level hint, a pick's crosshair, the rubber band of a drawn shape). ⛔ CE-6592 — CE-18029 narrowed it to a HELD button, to stop a hover over the Waypoint
+            //   Editor moving the selected waypoint; every ghost then stayed at the world origin (📐 measured: the placement's hint lines at (0,-10)). The defect was the
+            //   gizmo's: an editor moves a point only while its handle is held (RouteWaypointGizmo, VertexEditGizmo).
+            if ((exclusiveAnchorId.HasValue || routeRawInput)
+                && (delta.X != 0f || delta.Y != 0f))
             {
                 onInteraction?.Invoke(captureToken, GizmoInteractionEventKind.DragUpdate, dragPos3, 0, 0);
             }

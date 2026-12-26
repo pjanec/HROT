@@ -130,7 +130,7 @@ public sealed class EditorToolStripsTests : IDisposable
         Assert.Equal(new[] { "Remove building", "Make enterable", "Add door" }, Names("buildings"));
         Assert.Equal(new[] { "Wood", "Scrub" }, Names("wood"));
         Assert.Equal(new[] { "Tree", "Tree row", "Tree group" }, Names("trees"));   // ⭐ CE-5008 (TE-3): One · Row · Group
-        Assert.Equal(new[] { "Wall", "Wall around a plot", "Fence", "Hedge" }, Names("walls"));   // ⭐ CE-5012 (TE-7) added the closed-wall pick
+        Assert.Equal(new[] { "Wall", "Wall around a plot", "Fence", "Netting", "Hedge" }, Names("walls"));   // ⭐ CE-5012 (TE-7) added the closed-wall pick
         // ⭐ CE-5008 (TE-5): every obstacle type of the ONE table, then the row tool (the table grows — 📐 water- and sand-filled barrels arrived; a hard-coded list went stale)
         Assert.Equal(TerrainToolsWindow.ObstacleMembers.Select(o => o.Label).Append("Row of obstacles…").ToArray(), Names("obstacles"));
         Assert.Contains("Sandbag wall", Names("obstacles"));
@@ -214,6 +214,54 @@ public sealed class EditorToolStripsTests : IDisposable
         var (w, _) = Terrain();
         Assert.Equal("Terrain", w.Title);
         Assert.False((bool)typeof(ToolStripWindow).GetProperty("ShowPinButton", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(w)!);
+    }
+
+    /// <summary>⭐ CE-6643 (ui; found walking tutorial T32) — CLOSING the Terrain strip disarms a tool it left armed (once, on the closing frame); a strip that was
+    /// never open, or a later closed frame, disarms nothing. 📌 A Water tool stayed armed after the strip closed and swallowed a picker placement. 🔴 Red-proof:
+    /// drop the disarm in <c>ToolStripWindow.OnRenderWhileClosed</c> ⇒ red.</summary>
+    [SkippableFact]
+    public void CE6643_ClosingTheTerrainStrip_DisarmsTheToolItLeftArmed()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var (terrain, _) = Terrain();
+        int disarmed = 0;
+        _armed = ScenarioToolIds.Spawn;
+        terrain.DisarmTool = () => { disarmed++; _armed = null; };
+        terrain.AnyToolArmed = () => _armed != null;
+        using var frame = UiFrameHarness.Begin();
+        frame.StepN(2, () => terrain.Render("Scenario", null!));   // closed by default, never opened: nothing to stop
+        Assert.Equal(0, disarmed);
+        terrain.IsOpen = true;
+        frame.StepN(2, () => terrain.Render("Scenario", null!));
+        Assert.Equal(0, disarmed);                                   // open: the tool stays armed
+        terrain.IsOpen = false;
+        frame.StepN(3, () => terrain.Render("Scenario", null!));
+        Assert.Equal(1, disarmed);                                   // closed: stopped once
+        Assert.Null(_armed);
+    }
+
+    /// <summary>⭐ CE-6592 — with no saved place the strip opens as a ROW over the map's top-left, not at ImGui's corner over the ORBAT tree. 🔴 Red-proof: drop the default place ⇒ it opens at (60, 60).</summary>
+    [SkippableFact]
+    public void CE6592_AStripWithNoSavedPlace_OpensOverTheMap_InARow()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var (terrain, _) = Terrain(); terrain.IsOpen = true;
+        terrain.DisarmTool = () => { }; terrain.AnyToolArmed = () => false;
+        System.IO.File.Delete("imgui.ini");   // no saved place (a sibling rail's ini would give the strip one)
+        using var frame = UiFrameHarness.Begin();
+        var saved = OpenMapArea.Current;
+        try
+        {
+            OpenMapArea.Current = (460f, 90f, 700f, 500f);   // the map's hole, right of a docked tree
+            frame.StepN(3, () => terrain.Render("Scenario", null!));
+        }
+        finally { OpenMapArea.Current = saved; }
+        var (min, _) = terrain.StripEntries[^1].LastFace;
+        var (first, _) = terrain.StripEntries[0].LastFace;
+        Assert.InRange(first.X, 460f, 560f);
+        Assert.InRange(first.Y, 90f, 160f);
+        Assert.Equal(first.Y, min.Y, 1);   // one row
+        Assert.Equal(ToolStripOrientation.Row, terrain.LastOrientation);
     }
 
     /// <summary>A real frame of both strips: the Scenario strip wide ⇒ a ROW, the Terrain strip tall ⇒ a COLUMN (and a screenshot when <c>HROT_RAIL_SHOTS</c> names a folder). 🔴 Red-proof: flip the orientation test in <c>ToolStripLayout.Compute</c> ⇒ red.</summary>

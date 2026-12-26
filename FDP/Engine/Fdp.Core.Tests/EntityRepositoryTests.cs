@@ -498,38 +498,45 @@ namespace Fdp.Tests
         // TASK-E007: BitMask512 hot-mask integration tests
         // ================================================
 
-        [ComponentId(350)]
-        private struct Comp350 { public int Value; }
+        // ⭐⭐ CE-16024 — the fixture here WAS [ComponentId(350)] CoverClaim, and 350 is
+        //   GlobalComponentIds.CoverClaim — a live production component. ⚠ These two rails want a
+        //   component whose id is specifically 350 (they assert the hot-mask bit at that index, which
+        //   is BitMask512 word 5), so §4j's "the id value is the subject" applies — but the right
+        //   answer is not an exception here: PRODUCTION ALREADY HAS A COMPONENT AT 350. Borrowing
+        //   CoverClaim keeps the bit index the rails are about AND removes the squat.
+        //   ⭐ R-16000 — the literal 350 is gone from the assertions too; the bit is read from the type.
 
         [Fact]
-        public void AddComponent_SetsHotMaskBit_TypeId350()
+        public void AddComponent_SetsHotMaskBit_ForAHighComponentId()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Comp350>();
+            repo.RegisterComponent<CoverClaim>();
 
             var entity = repo.CreateEntity();
-            repo.AddComponent(entity, new Comp350 { Value = 42 });
+            repo.AddComponent(entity, new CoverClaim());
 
+            int bit = ComponentType<CoverClaim>.ID;
             var mask = repo.GetEntityIndex().GetComponentMask(entity.Index);
-            Assert.True(mask.IsSet(350));
+            Assert.True(mask.IsSet(bit), $"the hot-mask bit for CoverClaim (id {bit}) must be set");
         }
 
         [Fact]
-        public void RemoveComponent_ClearsHotMaskBit_TypeId350()
+        public void RemoveComponent_ClearsHotMaskBit_ForAHighComponentId()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<Comp350>();
+            repo.RegisterComponent<CoverClaim>();
 
             var entity = repo.CreateEntity();
-            repo.AddComponent(entity, new Comp350 { Value = 1 });
+            repo.AddComponent(entity, new CoverClaim());
 
             // Confirm bit is set
-            Assert.True(repo.GetEntityIndex().GetComponentMask(entity.Index).IsSet(350));
+            int bit = ComponentType<CoverClaim>.ID;
+            Assert.True(repo.GetEntityIndex().GetComponentMask(entity.Index).IsSet(bit));
 
-            repo.RemoveComponent<Comp350>(entity);
+            repo.RemoveComponent<CoverClaim>(entity);
 
             // Bit must be cleared after removal
-            Assert.False(repo.GetEntityIndex().GetComponentMask(entity.Index).IsSet(350));
+            Assert.False(repo.GetEntityIndex().GetComponentMask(entity.Index).IsSet(bit));
         }
 
         [Fact]
@@ -537,13 +544,17 @@ namespace Fdp.Tests
         {
             using var repo = new EntityRepository();
 
-            // Register IntComponent (ID 164) with the default policy, which is recordable.
-            repo.RegisterComponent<IntComponent>();
+            // Register the production WeaponState with the default policy, which is recordable.
+            repo.RegisterComponent<WeaponState>();
 
             var mask = repo.GetRecordableMask();
 
-            // Bit 164 must be set because IntComponent is recordable.
-            Assert.True(mask.IsSet(164), "Recordable component bit 164 must be set in the recordable mask");
+            // ⭐ R-16000 — the bit is the component's id, taken from the registry, NEVER a literal.
+            //   (This assertion used to hard-code 164 — the id of the IntComponent fixture that used to
+            //   stand here — so it broke the moment the fixture was replaced. A magic number is what
+            //   R-16000 forbids; the fix is the registry lookup, not a new literal.)
+            int bit = ComponentType<WeaponState>.ID;
+            Assert.True(mask.IsSet(bit), $"Recordable component bit {bit} must be set in the recordable mask");
             // The mask is BitMask512 — also confirm it is not empty.
             Assert.False(mask.IsEmpty());
         }

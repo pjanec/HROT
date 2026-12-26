@@ -161,5 +161,60 @@ namespace Hrot.SimHost.Tests
         // ⭐ and it is never told to stop: OffHim already asserts Speed > 1, so the boat keeps way on throughout
     }
 
+    private void SeaOf(string ring) => _w.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(
+        "{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"water\":\"sea\",\"level\":3,\"label\":\"sea\"},"
+        + "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[" + ring + "]]}}]}"));
+
+    private Vector2 LegEnd(Entity me)
+    {
+        ref readonly var ch = ref _w.GetComponentRO<LocomotionChannel>(me);
+        unsafe { MoveToParams m; fixed (byte* src = ch.Params) m = *(MoveToParams*)src; return new Vector2(m.Destination.X, m.Destination.Y); }
+    }
+
+    /// <summary>⭐⭐ <c>CE-3882</c> (zones' gb-duel handoff; R-3130 realism) — a boat that has BROKEN OFF and finds the water ahead refused runs along the shore,
+    /// ⛔ never back at him: 📐 <c>gb-duel</c>'s Red, broken off with its engine whole, met refused water and was sent straight at Blue. Here the sea is a strip
+    /// along the shore south of him: the way straight away (west, onto the land) is refused, so the course must open the range along the strip, at most 90° off
+    /// him, its leg in the water. 🔴 Red-proof: <c>Escape(…)</c> replaced by CE-16023's <c>bearing</c> ⇒ 0° off him.</summary>
+    [Fact]
+    public void CE3882_BrokenOffAndBlocked_ItRunsAlongTheShore_NeverBackAtHim()
+    {
+        SeaOf("[-2000,-60],[2000,-60],[2000,60],[-2000,60],[-2000,-60]");     // a 120 m strip along x; land north and south
+        var me = Boat(new Vector2(0f, 0f), 180f, health: 0.3f);             // badly hurt: below BreakOffHealth
+        var him = Boat(new Vector2(600f, 0f), 180f);
+        _p.Target = him;
+        Step(me);
+        for (int i = 0; i < 4; i++)
+        {
+            _w.GetComponentRW<LocomotionChannel>(me).Status = NodeStatus.Failure;   // the helm refuses the leg it had
+            Step(me);
+            float off = OffHim(me, him);
+            Assert.True(off >= BoatDuelBehavior.BeamDeg - 1f, $"blocked look {i}: {off:0}° off him — it turned back toward the gun that hurt it");
+            var end = LegEnd(me);
+            Assert.True(Fdp.Toolkit.Motion.NavalMotionModel.Floats(_w.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>(), end.X, end.Y, 1f), $"blocked look {i}: its leg ends ashore at {end}");
+        }
+    }
+
+    /// <summary>⭐ <c>CE-3882</c> keeps CE-16023's promise: a broken-off boat whose ONLY water is toward him still steers at him rather than lie stopped; and a
+    /// boat still FIGHTING keeps CE-16023 as it was. 🔴 Red-proof: the final <c>return bearing</c> in <c>Escape</c> → a course away ⇒ a leg ashore.</summary>
+    [Fact]
+    public void CE3882_WhenTheOnlyWaterIsTowardHim_ItStillMoves_AndAFightingBoatIsAsBefore()
+    {
+        SeaOf("[-20,-20],[700,-20],[700,20],[-20,20],[-20,-20]");            // a channel that leads only to him
+        var me = Boat(new Vector2(0f, 0f), 0f, health: 0.3f);
+        var him = Boat(new Vector2(600f, 0f), 180f);
+        _p.Target = him;
+        Step(me);
+        _w.GetComponentRW<LocomotionChannel>(me).Status = NodeStatus.Failure;
+        Step(me);
+        Assert.True(OffHim(me, him) < 1f, "no water but toward him: CE-16023's line, never stopped");
+
+        _s = default;
+        var fighter = Boat(new Vector2(0f, 0f), 0f);
+        Step(fighter);
+        _w.GetComponentRW<LocomotionChannel>(fighter).Status = NodeStatus.Failure;
+        Step(fighter);
+        Assert.True(OffHim(fighter, him) < 1f, "a fighting boat blocked: CE-16023 as before");
+    }
+
     }
 }

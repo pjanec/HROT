@@ -32,6 +32,8 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// <summary>⭐ <c>CE-4623</c> AB-2 (Animals AR-2) — a BIRD in the air (a flock entity or a lone bird): a light point-mass model, ⛔ NOT an
         /// aircraft (radar, the radar warning, air contacts and air defence never see it).</summary>
         Bird = 11,
+        /// <summary>⭐ <c>CE-19010</c> (docs/designs/undersea/DESIGN_Undersea_Warfare.md US-1, §10 F-1) — a submarine: a boat (<see cref="Surface"/>'s motion model) that can also dive (<c>Gen.Dive</c>).</summary>
+        Subsurface = 12,
     }
 
     /// <summary>⭐ CE-2168 (MD-A) — the TKB descriptor <c>Gen.Locomotion</c>: the type's <see cref="LocomotionClass"/>.</summary>

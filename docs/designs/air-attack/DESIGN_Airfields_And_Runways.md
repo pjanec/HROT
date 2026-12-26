@@ -410,7 +410,7 @@ spot (B2).
 
 | # | scenario | setup | pass conditions |
 |---|---|---|---|
-| **S1** | `af-takeoff` | an A-10 parked on runway 1's west pad, ordered to a point 6 km east | F ⚠ a LIFT-OFF event before the far threshold · R lift-off speed ≥ Vr · R `never` on the ground off the strip / pads above taxi speed · F heading within 5° of the runway's until 150 m above it · F `near` the point before T |
+| **S1** | `af-takeoff` | an A-10 parked on runway 1's west pad, ordered to a point 6 km east | F ⚠ a LIFT-OFF event before the far threshold · R lift-off speed ≥ Vr · R `never` on the ground off the strip / pads above taxi speed · F heading within 5° of the runway's until 150 m above it *(⚠ `2026-12-26`: read as the END of the climb-out stage. The check waited for 155 m, which a plane that levels at its 120 m cruise passes only when it circles at its point: it passed by a few seconds' timing, then not)* · F `near` the point before T |
 | **S2** | `af-landing` | an A-10 airborne 8 km out, a `Land` on runway 1 | F ⚠ a TOUCHDOWN event inside the first third · R on final, `never` more than 30 m below the 3° path · F stopped before the far threshold · F parked: `field` Airborne == 0 and `near` a pad spot ≤ 5 m before T |
 | **S3** | `af-go-around` | S2 with a truck driving onto the strip as the A-10 passes 200 m | F ⚠ a GO-AROUND event · F a TOUCHDOWN on the next approach · R `never` on the ground with the truck on the strip |
 | **S4** | `af-wind` | S2 twice: the wind from the east, then the west (8 m/s) | F the touchdown end flips with the wind (the touchdown point near the east threshold in one run, the west in the other) |
@@ -578,6 +578,7 @@ classDiagram
 | — | a placed runway the terrain did not build (< 300 m or < 10 m wide) is listed too | `…_TheScenarioProblems_…` |
 | a plane placed on a pad | within 60 m of a FREE spot (no body within 12 m) the ghost stands on it and the click parks it there, nose along the pad's end; Ctrl = free. Only a fixed-wing type with gear | `…CE13144_APlaneNearAPad_…`, `…TheAdapter_…` |
 | the `HomeRunway` field | **Home runway** tab of Details for a fixed-wing type with gear (edit mode): a pick of the terrain's runways, named by the placed feature (`name · 09/27 (700 m)`), or *none (the one it starts at)* = the default component. A plane placed on a pad spot is BORN with that runway (a birth has no earlier choice; later picks are the author's). Written only by `HomeRunwayOps` (AF-18 canonical key, one undo step). ⛔ SUPERSEDES *"NOT built"* | `TheRunwayAuthoringTests.CE13144_TheHomeRunway_…` (red-proved: key as drawn; includes the save / load), `…APlaneNearAPad_…` (born with it, Ctrl: not), `TerrainFeatureDetailsViewTests.CE13144_APlanesHomeRunwayTab_…` (frame; red-proved) |
+| ⭐ `2026-12-24` (ui, CE-6630, found walking tutorial T19) | the tab is offered for a **helicopter** too (`LocomotionClass.Rotorcraft` — *Return to base* fits it and fails with no home), and its pick lists the terrain's runways **plus the framed ones** — a carrier's flight deck, posed where she is (`HomeRunwayOps.Runways` = `FramePoses.RunwaysWith`, the list the air step and EQS read); `Find` takes the world for a deck home. Rail `TheRunwayAuthoringTests.CE6630_*` (both arms red-proved) |
 
 ⚠ **Found, not fixed:** an aircraft parked on the ground in the editor is drawn half sunk (its reference point is the centre of gravity, placed at the ground; the muscle lifts it onto its gear only when the sim runs) — true of the existing Shift-parked placement and of `af-takeoff`'s authored A-10 too.
 
@@ -742,3 +743,83 @@ graph TD
 | ⛔ rejected: a second behaviour for helicopters | the same three steps (ruling 9) |
 
 Scenario: `af-heli-park` — two UH-60s go home at the same moment, an A-10 on the first spot: each on its own free spot, never standing on the strip.
+
+## ⭐ CE-14033 — **ui's geometry is NOT the cause: it is the AUTHORED runway** *(aero, `2026-12-25`)*
+
+### 1. The reproduction attempt, and what it rules out
+
+⭐ `RunwayProcedureTests.CE14033_APlaneOnTheBEndPad_Departs` places a plane at **ui's exact snapped offset** — 12.5 m in from the **B** end, **67.5 m** off the
+centreline, **facing back down the strip** — on this fixture's 2 km runway, and orders it away:
+
+```
+CE14033_APlaneOnTheBEndPad_Departs        ✅ PASS   (it taxis and lifts off)
+AParkedPlane_TaxisAndTakesOff  ×3         ✅ PASS   (already covered Spot(1, 4))
+```
+
+| ⛔ ruled out | |
+|---|---|
+| **the END** | pad 1 was already covered and green |
+| **the OFFSET** | ui's 12.5 / 67.5 m works here |
+| **the HEADING** | facing back down the strip works here |
+
+⇒ 🔒 **The difference is ui's AUTHORED runway** — a Terrain-toolbar strip on terrain `airfield` whose pads are `TerrainFeature` Kind 17 — **not where the
+aeroplane stands on it.**
+
+### 2. ⭐ What that points the next measurement at
+
+⭐ Compare the AUTHORED runway's own fields against a constructed one: **`TakeOffRunAvailable`, `PadRun`, `SpotsPerPad`, the A/B order as the two clicks set it**
+(ui clicked **(2400,1100) then (4400,1100)**, so **A is west and B is east** — and it is the **B**-end pad that fails).
+⚠ `LocomotionChannel.Status = Failure` **at once**, with `FieldProcedure` never leaving stage None, says the refusal happens **before** the procedure starts —
+⛔ and `Depart`'s `Refuse` never runs, so **nothing is logged**, which is its own small defect.
+
+⛔ **No cause named.** ⭐ The rail stays as the control: whatever is wrong is in the authored strip, because the geometry alone departs.
+
+### CE-14033 — the AUTHORED runway OBJECT is not the difference either *(aero, `2026-12-25`)*
+
+⭐ `CE14033_AnAuthoredStrip_HasTheSameDepartureFieldsAsAConstructedOne` builds ui's strip **the authored way** (`TerrainRunway.Fit`, what the Terrain toolbar
+uses) from their two clicks **(2400,1100) → (4400,1100)** and compares it with a constructed twin:
+
+```
+Length · HalfWidth · PadRun · SpotsPerPad · TakeOffRunAvailable · LandingRunAvailable   ✅ all equal
+the end order the clicks set (A west 2400, B east 4400)                                 ✅
+every Spot(end, k) within 0.5 m                                                          ✅
+```
+
+| ⛔ now ruled out | |
+|---|---|
+| the end · the offset · the heading | the earlier departure rail |
+| **the authored runway OBJECT** | this one — `Fit` and the constructor agree on everything a departure reads |
+
+⇒ ⭐ **What is left is OUTSIDE the `TerrainRunway`**: the terrain's own pads (`TerrainFeature` Kind 17) that ui's toolbar lays down, or the ground beneath the
+strip on terrain `airfield`.
+
+⭐ **The slope was the stated gap, and it is now closed**: the same rail fits a third strip to **rising ground** (1 in 100, as `airfield` gives it) and its
+`Length`, `PadRun`, `SpotsPerPad`, `TakeOffRunAvailable` and end order all match the flat one, while `B.Z > A.Z` as it must. ⇒ 🔒 **the `TerrainRunway` is
+identical whether it is constructed, fitted flat, or fitted to a slope** — the object is fully cleared.
+
+## ⭐⭐ CE-14000 DEPENDS ON CE-14035 — **its lean would not fix its own symptom** *(aero, `2026-12-25`)*
+
+### The two rows, read together
+
+| row | what it says |
+|---|---|
+| **CE-14000** (aero, `2026-12-22`) | *a hand-drawn landing route never diverts*: a plane whose authored route ends on a runway flies **its own** landing, not `ReturnToBase`, so it claims nothing and never diverts. 📐 Evidence: *"`af-divert` first run: a truck on the strip ⇒ **it went around for 900 s**"*. ⭐ Lean: **hand a route's last leg to `ReturnToBase`** |
+| **CE-14035** (ui, `2026-12-25`) | *a plane that goes around never diverts*, **even on `ReturnToBase`**: each go-around makes `Land` fail ⇒ the SOP restarts the behaviour ⇒ `GateSince` resets ⇒ the 300 s clock never elapses |
+
+### 🔒 The dependency
+
+⛔ **CE-14000's lean hands the landing to `ReturnToBase` — the very path CE-14035 shows does not divert when it goes around.** ⇒ **building CE-14000 first would
+move the aeroplane onto a mechanism with the same symptom**, and its `DONE WHEN` — *"an authored landing route on a blocked strip lands on the other runway"* —
+**could not be met**.
+
+⭐⭐ **And the two were found independently**: CE-14000's *"went around for 900 s"* on a blocked strip and ui's *"`GoArounds` 2 → 3 → 5, never diverts"* are the
+same behaviour seen from two different entry paths. ⇒ 🔒 **one underlying defect, sighted twice** — which raises the confidence that the go-around clock, not the
+route handling, is the root.
+
+### ⭐ What this changes
+
+| | |
+|---|---|
+| ⭐ **order the work: `CE-14035` first** | its decision (does the clock survive a restart? — `DECISIONS_Aero` §2, lean **A**) must land before CE-14000's lean is worth building |
+| ⭐ **and CE-14000's gate gets easier** | once a go-around keeps the clock, *"lands on the other runway"* becomes reachable — ⛔ before that it is not |
+| ⚠ **unverified** | I have NOT re-run `af-divert` to confirm CE-14000's 900 s observation still holds; it is quoted from its own row |

@@ -94,7 +94,24 @@ public sealed partial class ClusterMaster
         bool loadInFlight = false;
         foreach (var t in _pendingTransactions.Values) if (t.IsLoadRound) { loadInFlight = true; break; }
         string progress = loading?.ToString() ?? (loadInFlight ? "the load is starting" : string.Empty);
-        return (any && all && !loadInFlight, progress);
+        // ⭐⭐ CE-3876 — a load PARKED for its staging (L8) says so, with the staging's detail (a first-use terrain import's stage and fraction), so the text MOVES while it works
+        if (progress.Length == 0 && _parked != null && _eventBus != null)
+            progress = StagingText(StagingProgress.Of(_eventBus).Detail);
+        return (any && all && !loadInFlight && _parked == null, progress);   // ⭐ CE-3876 — a parked load is a load in flight: the gate is closed while it stages
+    }
+
+    private string? _stagedDetail;
+    private string _stagedText = "staging the scenario";
+
+    /// <summary>⭐ CE-3876 — the parked load's text for <paramref name="detail"/>; built only when the detail changed (it is read every frame).</summary>
+    private string StagingText(string? detail)
+    {
+        if (!ReferenceEquals(detail, _stagedDetail))
+        {
+            _stagedDetail = detail;
+            _stagedText = detail is null ? "staging the scenario" : "staging the scenario: " + detail;
+        }
+        return _stagedText;
     }
 
     /// <summary>I1 — a node entering the roster while the cluster is at rest in Idle has nothing to catch up.</summary>

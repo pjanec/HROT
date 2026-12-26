@@ -100,6 +100,7 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Malfunctions.MalfunctionReactions>();   // ⭐ CE-2510 (drone §13.4) — the reactions to an entity's malfunctions (its brain's judge; brain group)   // ⭐ CE-2509 (drone §13.10) — an aircraft's physical condition (its brain writes, the muscle applies; brain group)
         world.RegisterComponent<Fdp.Toolkit.Motion.FlightLog>();   // ⭐ CE-2515 (drone §9.6) — the drone's current flight segment (no topic: the sealed record travels)
         world.RegisterComponent<Fdp.Toolkit.Motion.FlightSegment>();   // ⭐ CE-2515 — a sealed flight segment record (dtFlightSegment 263)
+        world.RegisterComponent<Fdp.Toolkit.Motion.Moored>();         // ⭐ CE-5087 — a ship at its berth (the naval mover's own state, recorded)
         world.RegisterComponent<Fdp.Toolkit.Motion.HullFlooding>();   // ⭐ CE-13096 — a hull's water (the naval mover's own state, recorded)
         world.RegisterComponent<Fdp.Toolkit.Motion.RadioLink>();      // ⭐ CE-13077 — a drone's radio, modelled by the node that moves it (Muscle group)
         world.RegisterComponent<Fdp.Toolkit.Motion.DroneLink>();      // ⭐ devices SD-S2c (D-106) — a remotely piloted drone's link + telemetry (its brain, brain group)
@@ -211,6 +212,7 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Terrain.BridgeCarried>();   // ⭐ CE-4693 (BL-S3) — a bridge engineer's span and its brain's order (Brain group, dtBridgeCarried): read by the mover's BridgeWorkSystem
         world.RegisterComponent<Fdp.Toolkit.Terrain.MineBreadcrumbs>();   // ⭐ CE-4624 MS-T2 (MR-5) — a unit's back-out track near a field (its brain node writes it)
         world.RegisterComponent<CarKinem.Core.RamOrder>();   // ⭐ CE-4622 K-2 — a hull's ram order (Brain group, dtRamOrder): read by the mover's avoidance and breach gate
+        world.RegisterComponent<Fdp.Toolkit.Motion.DiveOrder>();   // ⭐ CE-19010 — a submarine's ordered depth (Brain group, dtDiveOrder)
         world.RegisterComponent<Fdp.Toolkit.Squad.Components.StowedAboard>();   // ⭐ CE-13110 (naval §10.10) — a squad whose men are still aboard a ship (authored; Brain group, dtStowedAboard)
         world.RegisterComponent<Fdp.Toolkit.Motion.HomeRunway>();   // ⭐ CE-13141 (Airfields §12a B2) — an aircraft's home runway (authored / saved; brain-local)
         world.RegisterComponent<Fdp.Toolkit.Perception.Components.AirWatch>();   // ⭐ CE-13030 (Drone_War §6.2a) — the sky-watcher's mark (Brain group, dtAirWatch): read by the perception node on the observer

@@ -1,0 +1,36 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "sparse-sea-mini",
+  "description": "What: On sparse-sea-mini (a 20 km sparse sea with one fine harbour inset), a speedboat lies in the harbour basin at (10000, 18100) and at 2 s is ordered 6 km out to (10000, 12000) on the open sea; at 900 s it is ordered back to the basin. The boats' navmesh covers the inset and its ring only; past it the boat follows the open-water route. ONE plan joins them through a WATER PORTAL in the ring, near (9975, 17575) (docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §17, §19.8, CE-5102). Judge: (F1) it reaches the open-sea point within 60 m before 880 s; (F2) it is back in the basin within 30 m between 900 and 1780 s; (R1) its move never fails; (R2) it never lies still 20 s at the portal (within 60 m) - the hand-over between the navmesh and the open-water route is seamless. Fail: no plan out of the inset (FailedUnreachable), or the boat stops at the ring."
+ },
+ "entities": {
+  "c5102000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     10000,
+     18100,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 127
+   },
+   "EntityInfo": {
+    "Name": "Blue Speedboat",
+    "ForceId": "Friend"
+   }
+  }
+ }
+}

@@ -4,9 +4,9 @@ namespace Fdp.Tests
 {
     // Shared test component types used across multiple test files
 
-    /// <summary>Wrapper allowing <c>int</c> to be used as an ECS component in tests.</summary>
-    [ComponentId(164)]
-    public struct IntComponent { public int Value; }
+    // ⭐ CE-16024 — the IntComponent (164) wrapper is GONE: its 16 users take the PRODUCTION
+    //   Fdp.Toolkit.Combat.Components.WeaponState, whose `int Ammo` keeps the exact integers the
+    //   old `int Value` carried (a float-backed component would not).
 
     // ⭐ CE-16024 — StringComponent (165) DELETED, not converted: nothing referenced it anywhere in the
     //   repo, and a topic search of docs/ and .dev/ found no design record claiming it. Deleting a

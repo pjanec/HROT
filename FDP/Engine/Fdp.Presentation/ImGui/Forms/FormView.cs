@@ -89,6 +89,10 @@ public sealed class FormView
     private readonly Dictionary<long, (FixedString64 Who, string Shown)> _who = new();   // a row's name, built once per change (0 B steady)
     private readonly List<string> _listRows = new();
     private readonly List<(int Field, System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> _itemRects = new();
+    /// <summary>⭐ CE-18032 — each drawn list ADD button's label and screen rectangle (only while <see cref="CaptureLayout"/>).</summary>
+    private readonly List<(string Label, System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> _listButtonRects = new();
+    /// <summary>The last frame's list add buttons, in draw order — the label shown on the button and its rectangle.</summary>
+    public IReadOnlyList<(string Label, System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> ListButtonRects => _listButtonRects;
 
     /// <summary>⭐ U-24 / S5 — a rail switch: record each drawn field control's screen rectangle in <see cref="ItemRects"/> (the fidelity rail MEASURES the mockup's alignment; off in the app — nothing is recorded).</summary>
     public bool CaptureLayout { get; set; }
@@ -99,7 +103,7 @@ public sealed class FormView
     public void Draw(FormDecl decl, EntityRepository world, IReadOnlyList<Entity> selection, bool editable)
     {
         if (!ReferenceEquals(decl, _decl)) Bind(decl);
-        _itemRects.Clear(); _trailerRects.Clear(); _infoRects.Clear();
+        _itemRects.Clear(); _trailerRects.Clear(); _infoRects.Clear(); _listButtonRects.Clear();
         _trailerOn = Trailer != null && Trailer.Available(selection);
         int stamp = Stamp(selection);
         if (stamp != _selectionStamp) { _selectionStamp = stamp; _editing = -1; foreach (var s in _state) { s.Known = false; s.Tickets.Clear(); s.Refusal = null; s.Problem = null; } Array.Clear(_listProblem); }   // ⭐ CE-4958 (U-7): a list's refusal (Put aboard / Commander) belongs to the selection it was said for
@@ -202,7 +206,16 @@ public sealed class FormView
         if (Pick != null && list.Add != null)
         {
             if (Pick.IsPickPendingFor(id)) ImGui.TextDisabled("pick on the map...");
-            else if (Pick.CanListEntities && ImGui.SmallButton("List...")) { Pick.RequestEntityListPick(id, null); _listProblem[li] = null; }
+            else if (Pick.CanListEntities)
+            {
+                // ⭐⭐ CE-18032 — a form LIST's add button (e.g. drone's "From the ORBAT…", CE-18022) is drawn here and its
+                //   rectangle was recorded NOWHERE: `_itemRects` holds FIELD controls only. ⇒ a walker (and a fidelity rail)
+                //   could not find it, and `/ui/probe` is no help because KitProbe keeps ONE slot per KIND — with several
+                //   lists on one form that is whichever drew last, not the one you mean.
+                bool pressed = ImGui.SmallButton(list.ListLabel ?? "List...");
+                if (CaptureLayout) _listButtonRects.Add((list.ListLabel ?? "List...", ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));
+                if (pressed) { Pick.RequestEntityListPick(id, null); _listProblem[li] = null; }
+            }   // ⭐ CE-18022 — the seats name it "From the ORBAT…": the only way to reach a UNIT, which has no body to click
         }
         if (_listProblem[li] is { } problem) RowMarks.ErrorLine(problem);
         ImGui.PopID();

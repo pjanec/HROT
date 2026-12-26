@@ -1,0 +1,98 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - plans that wait for each other (docs/designs/naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md section 3b, 6, CE-19030).",
+ "runFor": 80,
+ "golden": false,
+ "anchors": {
+  "lead's third leg over": {
+   "on": "field",
+   "who": "Lead Boat",
+   "path": "MissionPlanQueue.CurrentTask",
+   "op": ">=",
+   "value": 3
+  },
+  "second set off": {
+   "on": "field",
+   "who": "Second Boat",
+   "path": "MissionPlanQueue.CurrentTask",
+   "op": ">=",
+   "value": 1
+  }
+ },
+ "expect": [
+  {
+   "name": "(F1) the second boat leaves",
+   "on": "far",
+   "who": "Second Boat",
+   "point": [
+    900,
+    300
+   ],
+   "m": 30,
+   "after": "lead's third leg over",
+   "before": 70
+  },
+  {
+   "name": "(R1) not before the lead's third leg is over",
+   "never": {
+    "on": "far",
+    "who": "Second Boat",
+    "point": [
+     900,
+     300
+    ],
+    "m": 5
+   },
+   "before": "lead's third leg over"
+  },
+  {
+   "name": "(F2) the third boat leaves",
+   "on": "far",
+   "who": "Third Boat",
+   "point": [
+    1000,
+    300
+   ],
+   "m": 30,
+   "after": "second set off",
+   "before": 75
+  },
+  {
+   "name": "(R2) not before the second has set off",
+   "never": {
+    "on": "far",
+    "who": "Third Boat",
+    "point": [
+     1000,
+     300
+    ],
+    "m": 5
+   },
+   "before": "second set off"
+  },
+  {
+   "name": "(F3) the lonely boat leaves by its give-up",
+   "on": "far",
+   "who": "Lonely Boat",
+   "point": [
+    1200,
+    300
+   ],
+   "m": 30,
+   "after": 50,
+   "before": 65
+  },
+  {
+   "name": "(R3) it holds until then",
+   "never": {
+    "on": "far",
+    "who": "Lonely Boat",
+    "point": [
+     1200,
+     300
+    ],
+    "m": 5
+   },
+   "before": 49
+  }
+ ]
+}

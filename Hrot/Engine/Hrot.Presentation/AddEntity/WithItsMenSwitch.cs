@@ -23,10 +23,27 @@ public sealed class WithItsMenSwitch
     public const string CheckboxId = Label + "##withItsMen";
 
     /// <summary>The hover text.</summary>
-    public const string Hover = "Places the squad with its men around the click.";
+    public const string Hover = "Places the unit with its men around the click.";   // ⭐ CE-13182 — "the unit" (it was "the squad" on a platoon too)
 
-    /// <summary>Whether the next placement brings its men. Default ON — an author placing a squad wants its men.</summary>
-    public bool On { get; set; } = true;
+    /// <summary>⭐ CE-13182 (found walking tutorial T18, R-4436) — what the next placement of a unit that can have men brings: its men around the click (default), the unit
+    /// as ONE STOCHASTIC unit standing for its men (it splits into its squads when an enemy comes near — DESIGN_Stochastic_Unit_UI UI-1's authored start resolution, set at birth), or nothing.</summary>
+    public enum MenMode : byte { WithMen = 0, AsOneUnit = 1, Empty = 2 }
+
+    /// <summary>The choice for the next placement; remembered for the session. Default <see cref="MenMode.WithMen"/> — an author placing a squad wants its men.</summary>
+    public MenMode Mode { get; set; } = MenMode.WithMen;
+
+    /// <summary>Whether the next placement brings its men (<see cref="MenMode.WithMen"/>); setting it picks with its men (true) or empty (false), as the original switch.</summary>
+    public bool On { get => Mode == MenMode.WithMen; set => Mode = value ? MenMode.WithMen : MenMode.Empty; }
+
+    /// <summary>⭐ CE-13182 — whether the next placement is ONE stochastic unit (<see cref="MenMode.AsOneUnit"/>).</summary>
+    public bool AsOneUnit => Mode == MenMode.AsOneUnit;
+
+    /// <summary>⭐ CE-13182 — the two other choices' labels and ids (constants: nothing is concatenated per frame), and the three hovers.</summary>
+    public const string AsOneUnitLabel = "as one unit", EmptyLabel = "empty";
+    public const string AsOneUnitId = AsOneUnitLabel + "##menMode", EmptyId = EmptyLabel + "##menMode";
+    public const string AsOneUnitHover = "Places ONE unit standing for all its men (stochastic): it splits into its squads, then its men, when an enemy comes near, and merges back when it is quiet again.";
+    public const string EmptyHover = "Places the unit alone, with no men; attach its men after placing it.";
+    public const string AllHover = Hover + "\n" + AsOneUnitHover + "\n" + EmptyHover;   // the info mark: all three
 
     /// <summary>True when the type can have men: a <see cref="TkbCompositionDef"/> and NO child blueprints (backend's rule, §2k.1 — a type with child blueprints already brings its children; a person or a vehicle has no composition).</summary>
     public static bool Offered(TkbTemplate? t)
@@ -95,6 +112,24 @@ public sealed class WithItsMenSwitch
     /// <summary>The <i>Men</i> fact when the switch is OFF (today's text, CE-4958).</summary>
     public const string OffText = "none - it comes empty; attach its men after placing it";
 
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TkbCompositionDef, string> _asOneText = new();
+
+    /// <summary>⭐ CE-13182 — the <i>Men</i> fact for <see cref="MenMode.AsOneUnit"/>: <c>27 - as one stochastic unit; it splits into its squads near the enemy</c>. Cached per composition (HOT PATH, R-2084).</summary>
+    public static string AsOneText(TkbCompositionDef comp, ITkbDatabase? tkb = null)
+        => _asOneText.GetValue(comp, c => MenCount(c, tkb).ToString(System.Globalization.CultureInfo.InvariantCulture)
+                                       + (HasSubUnits(c, tkb) ? " - as one stochastic unit; it splits into its sub-units near the enemy" : " - as one stochastic unit; it splits into its men near the enemy"));
+
+    private static bool HasSubUnits(TkbCompositionDef comp, ITkbDatabase? tkb)
+    {
+        if (tkb is null) return false;
+        foreach (var m in CompositeMembers.Of(comp, "", CompositeMembers.UnitsIn(tkb))) if (m.Composition is not null) return true;
+        return false;
+    }
+
+    /// <summary>⭐ CE-13182 — the <i>Men</i> fact for the current choice.</summary>
+    public string FactFor(TkbCompositionDef comp, ITkbDatabase? tkb = null)
+        => Mode switch { MenMode.WithMen => OnText(comp, tkb), MenMode.AsOneUnit => AsOneText(comp, tkb), _ => OffText };
+
     private static string Number(int n) => n switch { 1 => "one", 2 => "two", 3 => "three", 4 => "four", 5 => "five", 6 => "six", 7 => "seven", 8 => "eight", 9 => "nine", _ => n.ToString(System.Globalization.CultureInfo.InvariantCulture) };
 
     /// <summary>The switch's own row above the picker's buttons (mockup): the checkbox and a blue info mark with the hover. For a type that cannot have men the row stays empty (a Dummy), so the layout does not jump.</summary>
@@ -107,15 +142,22 @@ public sealed class WithItsMenSwitch
             return;
         }
         var rowTop = ImGui.GetCursorScreenPos();
-        bool on = On;
-        if (ImGui.Checkbox(CheckboxId, ref on)) On = on;
+        // ⭐ CE-13182 — three choices on the one row (radio buttons): with its men · as one unit · empty; each says what it places on hover
+        if (ImGui.RadioButton(CheckboxId, Mode == MenMode.WithMen)) Mode = MenMode.WithMen;
         var min = ImGui.GetItemRectMin(); var max = ImGui.GetItemRectMax();
-        bool hover = ImGui.IsItemHovered();
+        string? hover = ImGui.IsItemHovered() ? Hover : null;
+        ImGui.SameLine();
+        if (ImGui.RadioButton(AsOneUnitId, Mode == MenMode.AsOneUnit)) Mode = MenMode.AsOneUnit;
+        if (ImGui.IsItemHovered()) hover = AsOneUnitHover;
+        ImGui.SameLine();
+        if (ImGui.RadioButton(EmptyId, Mode == MenMode.Empty)) Mode = MenMode.Empty;
+        if (ImGui.IsItemHovered()) hover = EmptyHover;
         ImGui.SameLine();
         ImGui.PushStyleColor(ImGuiCol.Text, NodeEditor.Core.Widgets.IconPalette.Blue);
         ImGui.TextUnformatted(Fdp.Presentation.Fonts.IconsFontAwesome6.CircleInfo);
         ImGui.PopStyleColor();
-        if (hover || ImGui.IsItemHovered()) ImGui.SetTooltip(Hover);
+        if (ImGui.IsItemHovered()) hover = AllHover;
+        if (hover is not null) ImGui.SetTooltip(hover);
         LastDrawn = new Drawn(rowTop, min, max, ImGui.GetItemRectMin());
     }
 

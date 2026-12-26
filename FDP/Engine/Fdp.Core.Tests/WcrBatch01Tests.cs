@@ -1,4 +1,5 @@
 using System;
+using Fdp.Toolkit.Combat.Components;
 using System.IO;
 using System.Runtime.InteropServices;
 using Xunit;
@@ -101,9 +102,9 @@ namespace Fdp.Tests
         {
             // Arrange: Record one keyframe (blocking) and capture surrounding timestamps
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             var e = repo.CreateEntity();
-            repo.AddComponent(e, new IntComponent { Value = 1 });
+            repo.AddComponent(e, new WeaponState { Ammo = 1 });
 
             long captureTimeBefore = DateTime.UtcNow.Ticks;
 
@@ -142,9 +143,9 @@ namespace Fdp.Tests
         {
             // Arrange: Record 3 frames in quick succession
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             var e = repo.CreateEntity();
-            repo.AddComponent(e, new IntComponent { Value = 0 });
+            repo.AddComponent(e, new WeaponState { Ammo = 0 });
 
             using (var recorder = new AsyncRecorder(_testFilePath))
             {
@@ -156,8 +157,8 @@ namespace Fdp.Tests
                 for (int i = 1; i <= 2; i++)
                 {
                     repo.Tick();
-                    ref var val = ref repo.GetComponentRW<IntComponent>(e);
-                    val.Value = i;
+                    ref var val = ref repo.GetComponentRW<WeaponState>(e);
+                    val.Ammo = i;
                     recorder.CaptureFrame(repo, (uint)(repo.GlobalVersion - 1), DateTime.UtcNow.Ticks, blocking: true);
                 }
             }
@@ -193,9 +194,9 @@ namespace Fdp.Tests
         {
             // Arrange: Record keyframe + 2 delta frames
             using var sourceRepo = new EntityRepository();
-            sourceRepo.RegisterComponent<IntComponent>();
+            sourceRepo.RegisterComponent<WeaponState>();
             var e = sourceRepo.CreateEntity();
-            sourceRepo.AddComponent(e, new IntComponent { Value = 0 });
+            sourceRepo.AddComponent(e, new WeaponState { Ammo = 0 });
 
             using (var recorder = new AsyncRecorder(_testFilePath))
             {
@@ -205,8 +206,8 @@ namespace Fdp.Tests
                 for (int i = 1; i <= 2; i++)
                 {
                     sourceRepo.Tick();
-                    ref var val = ref sourceRepo.GetComponentRW<IntComponent>(e);
-                    val.Value = i;
+                    ref var val = ref sourceRepo.GetComponentRW<WeaponState>(e);
+                    val.Ammo = i;
                     recorder.CaptureFrame(sourceRepo, (uint)(sourceRepo.GlobalVersion - 1), DateTime.UtcNow.Ticks, blocking: true);
                 }
             }
@@ -230,9 +231,9 @@ namespace Fdp.Tests
         {
             // Arrange: Record keyframe + 2 delta frames
             using var sourceRepo = new EntityRepository();
-            sourceRepo.RegisterComponent<IntComponent>();
+            sourceRepo.RegisterComponent<WeaponState>();
             var e = sourceRepo.CreateEntity();
-            sourceRepo.AddComponent(e, new IntComponent { Value = 0 });
+            sourceRepo.AddComponent(e, new WeaponState { Ammo = 0 });
 
             using (var recorder = new AsyncRecorder(_testFilePath))
             {
@@ -242,15 +243,15 @@ namespace Fdp.Tests
                 for (int i = 1; i <= 2; i++)
                 {
                     sourceRepo.Tick();
-                    ref var val = ref sourceRepo.GetComponentRW<IntComponent>(e);
-                    val.Value = i;
+                    ref var val = ref sourceRepo.GetComponentRW<WeaponState>(e);
+                    val.Ammo = i;
                     recorder.CaptureFrame(sourceRepo, (uint)(sourceRepo.GlobalVersion - 1), DateTime.UtcNow.Ticks, blocking: true);
                 }
             }
 
             // Act: Open with PlaybackController, step through all frames
             using var targetRepo = new EntityRepository();
-            targetRepo.RegisterComponent<IntComponent>();
+            targetRepo.RegisterComponent<WeaponState>();
 
             using var playback = new PlaybackController(_testFilePath);
 
@@ -277,12 +278,12 @@ namespace Fdp.Tests
             long testStartTicks = DateTime.UtcNow.Ticks;
 
             using var sourceRepo = new EntityRepository();
-            sourceRepo.RegisterComponent<IntComponent>();
+            sourceRepo.RegisterComponent<WeaponState>();
 
             var e1 = sourceRepo.CreateEntity();
-            sourceRepo.AddComponent(e1, new IntComponent { Value = 10 });
+            sourceRepo.AddComponent(e1, new WeaponState { Ammo = 10 });
             var e2 = sourceRepo.CreateEntity();
-            sourceRepo.AddComponent(e2, new IntComponent { Value = 20 });
+            sourceRepo.AddComponent(e2, new WeaponState { Ammo = 20 });
 
             using (var recorder = new AsyncRecorder(_testFilePath))
             {
@@ -292,14 +293,14 @@ namespace Fdp.Tests
 
                 // Frame 1: delta – modify e1
                 sourceRepo.Tick();
-                ref var v1 = ref sourceRepo.GetComponentRW<IntComponent>(e1);
-                v1.Value = 11;
+                ref var v1 = ref sourceRepo.GetComponentRW<WeaponState>(e1);
+                v1.Ammo = 11;
                 recorder.CaptureFrame(sourceRepo, (uint)(sourceRepo.GlobalVersion - 1), DateTime.UtcNow.Ticks, blocking: true);
 
                 // Frame 2: delta – modify e2
                 sourceRepo.Tick();
-                ref var v2 = ref sourceRepo.GetComponentRW<IntComponent>(e2);
-                v2.Value = 21;
+                ref var v2 = ref sourceRepo.GetComponentRW<WeaponState>(e2);
+                v2.Ammo = 21;
                 recorder.CaptureFrame(sourceRepo, (uint)(sourceRepo.GlobalVersion - 1), DateTime.UtcNow.Ticks, blocking: true);
             }
 
@@ -307,7 +308,7 @@ namespace Fdp.Tests
 
             // Act: Open with PlaybackController and replay to end
             using var targetRepo = new EntityRepository();
-            targetRepo.RegisterComponent<IntComponent>();
+            targetRepo.RegisterComponent<WeaponState>();
 
             using var playback = new PlaybackController(_testFilePath);
             playback.PlayToEnd(targetRepo);
@@ -327,7 +328,7 @@ namespace Fdp.Tests
 
             // Also verify entity state was correctly replayed (proves full round-trip integrity)
             Assert.Equal(2, targetRepo.EntityCount);
-            Assert.Equal(21, targetRepo.GetComponentRO<IntComponent>(e2).Value);
+            Assert.Equal(21, targetRepo.GetComponentRO<WeaponState>(e2).Ammo);
         }
     }
 }

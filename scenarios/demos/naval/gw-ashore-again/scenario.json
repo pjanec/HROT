@@ -1,0 +1,114 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "harbour-yard",
+  "description": "What: Three men stand on the deck of a ship at the quay. At 3 s they are ordered to a place inland and walk down her gangway. At 60 s she is ordered to sail: the gangway comes up first, then she leaves. Judge: (F) all three are ashore before 50 s, and she is 60 m on her way before 130 s. (R) nobody is in the water or goes through her rail; the gangway is never down while she moves. Fail: men waiting at the rail for good, a man in the sea, or a ship leaving with her gangway out. CE-19039."
+ },
+ "entities": {
+  "ce190383-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     150,
+     991.94,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 163
+   },
+   "EntityInfo": {
+    "Name": "Blue LSV",
+    "ForceId": "Friend"
+   }
+  },
+  "ce190383-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     148,
+     993.44,
+     3.7
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Shore Man 1",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "ce190383-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     150,
+     993.44,
+     3.7
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Shore Man 2",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "ce190383-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     152,
+     993.44,
+     3.7
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Shore Man 3",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  }
+ }
+}

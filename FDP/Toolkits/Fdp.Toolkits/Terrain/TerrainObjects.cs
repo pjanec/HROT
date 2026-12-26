@@ -147,7 +147,7 @@ namespace Fdp.Toolkit.Terrain
             var r = OfCore(view, world);
             // ⭐ CE-4391 S-1 (B-3) — the breaches of this view ride along. The door table (above) is cached on its own; the damage table has its
             //   own stamp, so a breach written this frame forces a rebuild of IT and of nothing else, and an unchanged frame hands back the same instance.
-            var damage = world.Panels.Count > 0 ? BuildingDamageTable.Of(view, world) : null;   // ⭐ CE-4599 — free walls too
+            var damage = world.Panels.Count > 0 || world.Buildings.Count > 0 ? BuildingDamageTable.Of(view, world) : null;   // ⭐ CE-4599 — free walls too; ⭐ CE-5096 — and a structure with no panel (a bridge's deck)
             var craters = CraterTable.Of(view);   // ⭐ CE-4591 (D-1) — the craters, the same way: their own stamp, the same instance while unchanged
             var trees = FelledTrees.Of(view);   // ⭐ CE-4603 (B-6) — the felled trunks, the same way
             var solids = CollapsedSolids.Of(view);   // ⭐ CE-11116 — the collapsed solid buildings, the same way

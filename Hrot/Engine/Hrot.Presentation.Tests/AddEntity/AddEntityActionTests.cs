@@ -374,6 +374,51 @@ public sealed class AddEntityActionTests
         Assert.DoesNotContain("$members", Assert.Single(rig.Spawn.Calls));
     }
 
+    /// <summary>⭐ CE-13182 (found walking tutorial T18) — <i>as one unit</i>: the armed point tool's JSON carries the side and <c>Aggregate.Resolution</c> = Stochastic (3), never the men mark;
+    /// the Men fact says it stands for its 27 men and splits into its sub-units. 🔴 Red-proof (compiles): <c>Place</c> passing <c>asOneUnit: false</c> ⇒ no resolution in the JSON ⇒ red.</summary>
+    [Fact]
+    public void CE13182_AsOneUnit_PlacesOneStochasticUnit_AndTheMenFactSaysSo()
+    {
+        var rig = new Rig(EntityTypeCatalogTests.ShippedGallery());
+        rig.Action.WithItsMen.Mode = WithItsMenSwitch.MenMode.AsOneUnit;
+        rig.Action.Open(GlobalActionIds.AddEntityFriendly);
+        rig.OnChosen!(new PickerResult(new[] { SquadEntry(rig) }));
+        var json = Assert.Single(rig.Spawn.Calls);
+        Assert.Contains("\"Aggregate.Resolution\":3", json);
+        Assert.Contains("FORCE_FRIENDLY", json);
+        Assert.DoesNotContain("$members", json);
+        Assert.False(rig.Action.WithItsMen.On);
+
+        Assert.True(rig.Tkb.TryGetByType(TkbEntityTypes.Unit_InfantryPlatoon, out var platoon));
+        Assert.Contains(("Men", "27 - as one stochastic unit; it splits into its sub-units near the enemy"), EntityRoleLine.Facts(platoon, null, rig.Action.WithItsMen, rig.Tkb));
+
+        rig.Spawn.Calls.Clear();   // a type that cannot have men is placed plainly, whatever the choice
+        rig.Action.Open(GlobalActionIds.AddEntityFriendly);
+        rig.Pick("T-72");
+        Assert.DoesNotContain("Aggregate.Resolution", Assert.Single(rig.Spawn.Calls));
+    }
+
+    /// <summary>⭐ CE-13182 — a unit placed as one unit has Echelon 0 until the sim's fill runs (Edit shows it before that): the Resolution section's Echelon reads the TKB composite then —
+    /// a platoon says Platoon, not Squad; a set echelon wins. 🔴 Red-proof (compiles): <c>EchelonText</c> without the TypeEchelon fallback ⇒ "Squad" ⇒ red.</summary>
+    [Fact]
+    public void CE13182_AnUnfilledUnitsEchelon_IsReadFromItsComposite()
+    {
+        var rig = new Rig();
+        using var w = new Fdp.Core.EntityRepository();
+        w.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(); w.RegisterComponent<Fdp.Toolkit.Aggregate.AggregateUnit>();
+        w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(rig.Tkb);
+        Fdp.Core.Entity Unit(long type, byte echelon)
+        {
+            var e = w.CreateEntity();
+            w.AddComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)type });
+            w.AddComponent(e, new Fdp.Toolkit.Aggregate.AggregateUnit { Resolution = Fdp.Toolkit.Aggregate.AggregateResolution.Stochastic, Echelon = echelon });
+            return e;
+        }
+        Assert.Equal("Platoon", Hrot.Presentation.Forms.UnitFacts.EchelonText(w, Unit(TkbEntityTypes.Unit_InfantryPlatoon, 0)).ToString());
+        Assert.Equal("Squad", Hrot.Presentation.Forms.UnitFacts.EchelonText(w, Unit(TkbEntityTypes.Unit_InfantrySquad, 0)).ToString());
+        Assert.Equal("Company", Hrot.Presentation.Forms.UnitFacts.EchelonText(w, Unit(TkbEntityTypes.Unit_InfantryPlatoon, 2)).ToString());
+    }
+
     /// <summary>⭐ CE-4980 (walk 6 S-2) — a platoon's <i>Men</i> fact counts down to the men of its squads, as the creation tail places them: 27, three squads of nine; a company 81.
     /// ✅ Red-proof: drop the TKB from <c>AddEntityPane.Rows</c> ⇒ the platoon says "3".</summary>
     [Fact]

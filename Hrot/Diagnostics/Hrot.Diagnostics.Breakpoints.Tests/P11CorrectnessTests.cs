@@ -1,4 +1,5 @@
 using System.Numerics;
+using Fdp.Toolkit.Combat.Components;
 using Fdp.Core;
 using Fdp.ModuleHost.Abstractions;
 using Fdp.Toolkit.ReplayBrowser.Search;
@@ -11,12 +12,18 @@ namespace Hrot.Diagnostics.Breakpoints.Tests;
 
 // ---- Test-only components (file-scoped to avoid ID conflicts) ---------------
 
-[ComponentId(260)]
-file struct TestPosition2D
-{
-    public float X;
-    public float Y;
-}
+// ⭐ CE-16024 — the fixture here was [ComponentId(260)] SimTransform, and 260 is
+//   GlobalComponentIds.NavigationPathDetailsBuffer — a LIVE production component. It is now
+//   production SimTransform. ⚠ The watched paths move WITH the field: "X"/"Y" become
+//   "Position.X"/"Position.Y". BOTH path compilers resolve a nested path by splitting on '.':
+//   PredicateCompiler.Measure.cs (FieldAccess) and PredicateCompiler.Level.cs:55
+//   (BuildSpatialReader, which is the one THIS file exercises) — so nested paths are first-class
+//   watch targets on the spatial arm too.
+//   ⚠ EVERY path site must move with the field: this file has THREE, and one is written on a
+//   single line, so a whitespace-shaped replace silently misses it and the compiler cannot see it
+//   (the path is a STRING). It fails at run time as
+//   "'X' is not a member of type 'Fdp.Core.SimTransform'" — rewrite each site from its
+//   PositionComponentType, never by blanket text replace.
 
 // =============================================================================
 // Class 1: StageMutationSizeTests (P11T8)
@@ -30,21 +37,21 @@ file struct TestPosition2D
 public sealed class StageMutationSizeTests
 {
     /// <summary>
-    /// Verifies that the staged size equals Unsafe.SizeOf&lt;TestHealth&gt;().
+    /// Verifies that the staged size equals Unsafe.SizeOf&lt;Health&gt;().
     /// </summary>
     [Fact]
     public void StageMutation_SimpleStruct_SizeMatchesUnsafeSizeOf()
     {
         ComponentTypeRegistry.Clear();
         var (manager, liveRepo, _, _) = ManagerFactory.Create();
-        liveRepo.RegisterComponent<TestHealth>();
+        liveRepo.RegisterComponent<Health>();
 
         var entity = liveRepo.CreateEntity();
-        var value  = new TestHealth { Current = 42 };
-        manager.StageMutation(entity, typeof(TestHealth), value);
+        var value  = new Health { Current = 42 };
+        manager.StageMutation(entity, typeof(Health), value);
 
         var mutation = manager.PendingMutationsQueue.Peek();
-        int expected = System.Runtime.CompilerServices.Unsafe.SizeOf<TestHealth>();
+        int expected = System.Runtime.CompilerServices.Unsafe.SizeOf<Health>();
         Assert.Equal(expected, mutation.SizeBytes);
     }
 
@@ -58,17 +65,17 @@ public sealed class StageMutationSizeTests
     {
         ComponentTypeRegistry.Clear();
         var (manager, liveRepo, _, _) = ManagerFactory.Create();
-        liveRepo.RegisterComponent<TestHealth>();
+        liveRepo.RegisterComponent<Health>();
 
         var entity = liveRepo.CreateEntity();
-        manager.StageMutation(entity, typeof(TestHealth), new TestHealth { Current = 10 });
+        manager.StageMutation(entity, typeof(Health), new Health { Current = 10 });
 
         var mutation = manager.PendingMutationsQueue.Peek();
         // The stored size must equal Unsafe.SizeOf<T>() (CLR managed / chunk stride),
         // NOT Marshal.SizeOf<T>() (interop layout -- may differ for fixed-buffer components).
-        int clrSize = System.Runtime.CompilerServices.Unsafe.SizeOf<TestHealth>();
+        int clrSize = System.Runtime.CompilerServices.Unsafe.SizeOf<Health>();
         Assert.Equal(clrSize, mutation.SizeBytes);
-        // For TestHealth (simple int field), both sizes happen to be equal.
+        // For Health (simple int field), both sizes happen to be equal.
         // For fixed-buffer components like BTreeTraceWorkingMemory1024, they would differ.
     }
 }
@@ -103,16 +110,16 @@ public sealed class SpatialPositionAccessorTests
         var liveRepo = new EntityRepository();
         var manager  = CreateManager(liveRepo);
 
-        liveRepo.RegisterComponent<TestPosition2D>();
+        liveRepo.RegisterComponent<SimTransform>();
 
         var entity = liveRepo.CreateEntity();
-        liveRepo.AddComponent(entity, new TestPosition2D { X = 3.0f, Y = 7.5f });
+        liveRepo.AddComponent(entity, new SimTransform { Position = new WorldPoint(3.0f, 7.5f, 0f) });
 
         manager.AddBreakpoint(new SpatialBoundingPredicateDto
         {
-            PositionComponentType = typeof(TestPosition2D),
-            PositionXPath         = "X",
-            PositionYPath         = "Y",
+            PositionComponentType = typeof(SimTransform),
+            PositionXPath         = "Position.X",
+            PositionYPath         = "Position.Y",
             TriggerEvent          = BoundaryEvent.EntryOrExit,
             Bounds                = AreaBoxes.FromBox(new BoundingBox2D
             {
@@ -137,16 +144,16 @@ public sealed class SpatialPositionAccessorTests
         var liveRepo = new EntityRepository();
         var manager  = CreateManager(liveRepo);
 
-        liveRepo.RegisterComponent<TestPosition2D>();
+        liveRepo.RegisterComponent<SimTransform>();
 
         var entity = liveRepo.CreateEntity();
-        liveRepo.AddComponent(entity, new TestPosition2D { X = 50.0f, Y = 50.0f }); // outside
+        liveRepo.AddComponent(entity, new SimTransform { Position = new WorldPoint(50.0f, 50.0f, 0f) }); // outside
 
         manager.AddBreakpoint(new SpatialBoundingPredicateDto
         {
-            PositionComponentType = typeof(TestPosition2D),
-            PositionXPath         = "X",
-            PositionYPath         = "Y",
+            PositionComponentType = typeof(SimTransform),
+            PositionXPath         = "Position.X",
+            PositionYPath         = "Position.Y",
             TriggerEvent          = BoundaryEvent.EntryOrExit,
             Bounds                = AreaBoxes.FromBox(new BoundingBox2D
             {
@@ -175,13 +182,13 @@ public sealed class SpatialPositionAccessorTests
         var compiler = new PredicateCompiler(new ComponentEditServiceBuilder().Build());
         var preTick  = new EntityRepository();
         var manager  = new DataBreakpointManager(liveRepo, preTick, new DebugSnapshotProvider(preTick), new MockDebugTimeController(), compiler);
-        liveRepo.RegisterComponent<TestPosition2D>();
+        liveRepo.RegisterComponent<SimTransform>();
         var entity = liveRepo.CreateEntity();
-        liveRepo.AddComponent(entity, new TestPosition2D { X = x, Y = y });
+        liveRepo.AddComponent(entity, new SimTransform { Position = new WorldPoint(x, y, 0f) });
 
         var dto = new SpatialBoundingPredicateDto
         {
-            PositionComponentType = typeof(TestPosition2D), PositionXPath = "X", PositionYPath = "Y",
+            PositionComponentType = typeof(SimTransform), PositionXPath = "Position.X", PositionYPath = "Position.Y",
             TriggerEvent = BoundaryEvent.Entry,
             Bounds = AreaBoxes.FromBox(new BoundingBox2D { Min = new Vector2(0f, 0f), Max = new Vector2(10f, 10f) }),
         };
@@ -240,11 +247,11 @@ public sealed class LifecycleNetworkIdTests
         var liveRepo = new EntityRepository();
         var manager  = CreateManager(liveRepo);
 
-        liveRepo.RegisterComponent<TestHealth>();
+        liveRepo.RegisterComponent<Health>();
         liveRepo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
 
         var entity = liveRepo.CreateEntity();
-        liveRepo.AddComponent(entity, new TestHealth { Current = 10 });
+        liveRepo.AddComponent(entity, new Health { Current = 10 });
         liveRepo.AddComponent(entity, new Fdp.Toolkit.Replication.Components.NetworkIdentity(42));
 
         int hits = 0;
@@ -273,11 +280,11 @@ public sealed class LifecycleNetworkIdTests
         var liveRepo = new EntityRepository();
         var manager  = CreateManager(liveRepo);
 
-        liveRepo.RegisterComponent<TestHealth>();
+        liveRepo.RegisterComponent<Health>();
         liveRepo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
 
         var entity = liveRepo.CreateEntity();
-        liveRepo.AddComponent(entity, new TestHealth { Current = 10 });
+        liveRepo.AddComponent(entity, new Health { Current = 10 });
         liveRepo.AddComponent(entity, new Fdp.Toolkit.Replication.Components.NetworkIdentity(7));
 
         int hits = 0;

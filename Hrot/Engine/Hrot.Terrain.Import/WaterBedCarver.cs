@@ -36,7 +36,18 @@ internal static class WaterBedCarver
     /// <summary>Posts this far (m) from the polygon's edge are its INTERIOR: the sample that tells how high the wet ground stands above the level.</summary>
     public const float InteriorMetres = 25f;
 
-    public static List<WorldWater> Carve(PostGrid posts, IReadOnlyList<WorldWater> water, bool[]? roadLock, ImportReport rep)
+    /// <summary>⭐ <c>CE-5104</c> — in a SEA, only a post the DEM shows at the surface (within this below the level) gets the bed profile; a deeper one is real
+    /// bathymetry and is kept (m).</summary>
+    public const float SeaSurfaceBandM = 0.5f;
+
+    /// <summary>A sea post this far (m) over the level still counts as the surface, not as land (float noise).</summary>
+    private const float SeaNoiseM = 0.001f;
+
+    /// <summary>An island smaller than this many posts of its grid stays part of the sea polygon (its height is kept all the same).</summary>
+    private const int MinIslandPosts = 4;
+
+    /// <param name="islands">⭐ CE-5104 — receives the outlines of the LAND found inside sea bodies (<see cref="SeaIslands.Cut"/> takes it out of their polygons).</param>
+    public static List<WorldWater> Carve(PostGrid posts, IReadOnlyList<WorldWater> water, bool[]? roadLock, ImportReport rep, PathsD? islands = null)
     {
         var ground = posts.Sampler();   // the final dry ground, before the carve (a copy)
         var levels = Levelled(water, ground.Sample, rep);   // ALL levels first: a carve never moves another body's bank
@@ -46,12 +57,17 @@ internal static class WaterBedCarver
         var anyWater = new bool[(long)posts.Cols * posts.Rows];
         foreach (var body in levels)
             if (body.Ring.Count >= 3 && float.IsFinite(body.Level))
-                Fill(posts, body.Ring, 0, posts.Cols - 1, 0, posts.Rows - 1, (r, c) => anyWater[posts.Index(c, r)] = true);
+            {
+                // ⭐ CE-5104 — an island inside a sea is LAND, for its neighbours' distances too
+                float top = body.Kind == WaterBed.Sea ? body.Level + SeaNoiseM : float.PositiveInfinity;
+                Fill(posts, body.Ring, 0, posts.Cols - 1, 0, posts.Rows - 1, (r, c) => { long i = posts.Index(c, r); if (posts.Z[i] <= top) anyWater[i] = true; });
+            }
         for (int b = 0; b < levels.Count; b++)
         {
             var body = levels[b];
             if (body.Ring.Count < 3 || !float.IsFinite(body.Level)) continue;
             rep.WaterPostsCarved += CarveOne(posts, body, roadLock, anyWater, b, levels.Count);
+            if (islands != null && body.Kind == WaterBed.Sea) SeaIslands.Find(posts, body, SeaNoiseM, MinIslandPosts, Fill, islands);
         }
         rep.WaterBodies = levels.Count;
         return levels;
@@ -177,7 +193,9 @@ internal static class WaterBedCarver
             all.Add(above);
             if (edge[i] >= InteriorMetres) interior.Add(above);
         }
-        float wetAbove = body.Kind == WaterBed.Sea ? float.PositiveInfinity : WetThreshold(interior, all);   // the sea's level is authored: every post inside is sea
+        // ⭐ CE-5104 — the sea's level is authored: a post above it is an ISLAND (never carved), every other post inside is sea
+        bool sea = body.Kind == WaterBed.Sea;
+        float wetAbove = sea ? SeaNoiseM : WetThreshold(interior, all);
         var wet = new bool[cells];
         for (long i = 0; i < cells; i++) wet[i] = inside[i] && z[Post(i)] - body.Level <= wetAbove;
 
@@ -193,12 +211,14 @@ internal static class WaterBedCarver
             if (!inside[i]) continue;
             long post = Post(i);
             if (roadLock != null && roadLock[post]) continue;   // a ford: the road is kept
+            // ⭐ CE-5104 — in a sea only the posts the DEM shows AT the surface take the profile: an island is land, a deeper post is real bathymetry
+            if (sea && (!wet[i] || z[post] < body.Level - SeaSurfaceBandM)) continue;
             float target = wet[i]
                 ? body.Level - WaterBed.DepthAt(body.Kind, body.Depth, body.Slope, shore[i])
                 : body.Level + bank * fromWater[i];
             // ⭐ CE-5069 — never steeper than the bank (1 : 1) down from the ground just outside the polygon (the outside is never carved): no step at the polygon's edge
             //   (📐 Štěchovice's hill lakes: their level sits at the lowest rim, the rest of the rim up to 2 m higher — a 1–2 m step where the wet posts met it)
-            if (body.Kind != WaterBed.Sea) target = MathF.Max(target, edgeHeight![i] - bank * edge[i]);
+            if (!sea) target = MathF.Max(target, edgeHeight![i] - bank * edge[i]);
             if (target < z[post]) { z[post] = target; carved++; }
         }
         return carved;
@@ -209,7 +229,7 @@ internal static class WaterBedCarver
     /// when <paramref name="value"/> is given, that nearest cell's value carried along (null otherwise).
     /// </summary>
     /// <summary>The posts (row, col) inside <paramref name="ring"/> (terrain-local) within the box of posts, by scanline: per row the ring's crossings, filled between pairs (even-odd).</summary>
-    private static void Fill(PostGrid posts, IReadOnlyList<(double X, double Y)> ring, int c0, int c1, int r0, int r1, Action<int, int> post)
+    internal static void Fill(PostGrid posts, IReadOnlyList<(double X, double Y)> ring, int c0, int c1, int r0, int r1, Action<int, int> post)
     {
         double minY = double.MaxValue, maxY = double.MinValue;
         foreach (var (_, y) in ring) { minY = Math.Min(minY, y); maxY = Math.Max(maxY, y); }

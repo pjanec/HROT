@@ -1,0 +1,57 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - a man on the OUTER of a sparse terrain takes cover back over the ridge's crest from a rifleman 70 m down the flank (DESIGN_Sparse_Terrain_Build \u00a77 sp-cover-out-there, CE-5097 B6 \u2463: OuterCoverGenerator).",
+  "runFor": 90,
+  "golden": false,
+  "do": [
+    {
+      "name": "Hostile 1 runs dry",
+      "at": 4,
+      "set": {
+        "who": "Hostile 1",
+        "component": "WeaponState",
+        "patch": {
+          "Ammo": 0,
+          "MagazineRounds": 0
+        }
+      }
+    },
+    {
+      "name": "take cover",
+      "at": 5,
+      "order": {
+        "who": "Runner",
+        "kind": "behavior",
+        "behavior": "TakeCover",
+        "params": {}
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "(F1) Hostile 1 fires (before he runs dry at 4 s)",
+      "on": "shot",
+      "by": "Hostile 1",
+      "before": 4
+    },
+    {
+      "name": "(F2) Runner gets back over the crest (x < 5500) by 40 s",
+      "on": "field",
+      "who": "Runner",
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 5500,
+      "after": 5,
+      "before": 40
+    },
+    {
+      "name": "(R) from 30 s on Runner is never exposed to Hostile 1 for 5 s",
+      "never": {
+        "on": "exposed",
+        "who": "Runner",
+        "by": "Hostile 1",
+        "for": 5
+      },
+      "after": 30
+    }
+  ]
+}

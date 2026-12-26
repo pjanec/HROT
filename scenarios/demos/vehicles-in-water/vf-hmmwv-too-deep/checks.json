@@ -1,0 +1,45 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - docs/designs/naval/DESIGN_Vehicles_In_Water.md section 10 (CE-3847). R-3130: realism rows strict.",
+ "runFor": 240,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) the HMMWV reaches the east bank (520, 700) within 15 m before 230 s",
+   "on": "near",
+   "who": "HMMWV",
+   "point": [
+    520.0,
+    700.0
+   ],
+   "within": 15,
+   "before": 230
+  },
+  {
+   "name": "(R1) it never drives into the deep reach: never in the river's band (x 440-530) below the bank (z < 0.6) north of the ford (y > 915)",
+   "never": {
+    "on": "field",
+    "who": "HMMWV",
+    "path": "SimTransform.Position.1",
+    "op": ">",
+    "value": 915.0,
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 440.0
+     },
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 530.0
+     },
+     {
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 0.6
+     }
+    ]
+   }
+  }
+ ]
+}

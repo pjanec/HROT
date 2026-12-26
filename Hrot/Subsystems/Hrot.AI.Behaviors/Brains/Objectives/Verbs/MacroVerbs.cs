@@ -20,7 +20,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
     /// </summary>
     public struct InsertMacroParams : IActionArgsCheck
     {
-        public FixedString64 Macro;
+        [Fdp.Toolkit.Behavior.Attributes.MacroPathPicker] public FixedString64 Macro;   // ⭐ CE-6637 (ui) — drawn as a pick over the macro library
         public PointLink At;
         public Bearing Heading;
         public int ArgsRef;

@@ -1,0 +1,41 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - docs/designs/naval/DESIGN_Vehicles_In_Water.md section 10 (CE-3847). R-3130: realism rows strict.",
+ "runFor": 250,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) all three trucks reach the east bank objective (555, 840) within 15 m before 240 s",
+   "on": "near",
+   "who": "*Blue Truck",
+   "quantifier": "all",
+   "point": [
+    555,
+    840
+   ],
+   "within": 15,
+   "before": 240
+  },
+  {
+   "name": "(R1) no truck is ever down in the river - below the water's level (z < -0.1; the level is 0, the bed below it, the bank and the deck above) anywhere over its x band 466-545; a ford wants an order",
+   "never": {
+    "on": "field",
+    "who": "*Blue Truck",
+    "path": "SimTransform.Position.0",
+    "op": ">",
+    "value": 466.0,
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 545.0
+     },
+     {
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": -0.1
+     }
+    ]
+   }
+  }
+ ]
+}

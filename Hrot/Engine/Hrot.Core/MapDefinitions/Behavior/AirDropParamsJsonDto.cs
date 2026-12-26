@@ -1,9 +1,11 @@
 using System.Text.Json.Serialization;
+using Fdp.Core;
 using Fdp.Toolkit.Replication;
 
 namespace Hrot.Map.Definitions.Behavior
 {
     /// <summary>⭐ <c>CE-13163</c> (docs/designs/airborne/DESIGN_Airborne_Insertion.md §11.13) — <c>AirDrop</c>: a transport aircraft flies a drop run over a point and releases what the manifest names, in its order.</summary>
+    [ParamsDto]
     public struct AirDropParamsJsonDto
     {
         public const string BehaviorId = BehaviorNames.AirDrop;

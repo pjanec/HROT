@@ -697,6 +697,35 @@ namespace Fdp.Toolkit.Navigation.Tests
             }
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3850</c> — A TRUCK'S TURN ONTO A BRIDGE ENDS ON THE DECK'S AXIS BEFORE THE DECK: the straight path from the north to a deck running east (📌 vf-convoy-takes-bridge,
+        /// as Detour gave it — the corner as six vertices within 3 m) rounded for a HEMTT (R 21.6 m): the close vertices are one corner, the arc lies on the APPROACH side and ends on the
+        /// deck's axis at its start heading along it — no point of the turn past the deck's start, none off its axis once on it. 🔴 Red-proofs: no collapse ⇒ the corner is kept as
+        /// Detour's 2 m wiggle (nothing rounded); the C3 arc instead ⇒ its tail runs 20 m along the deck from its side.
+        /// </summary>
+        [Fact]
+        public void CE3850_ATrucksTurnOntoABridge_EndsOnTheDecksAxis_BeforeTheDeck()
+        {
+            var path = new[] { new Vector3(445f, 835f, 6f), new Vector3(434.1f, 733.6f, 1.9f), new Vector3(434.3f, 732.7f, 1.9f), new Vector3(434.8f, 732.0f, 1.9f),
+                               new Vector3(435.6f, 731.4f, 2f), new Vector3(436.5f, 731.2f, 2f), new Vector3(532.9f, 728.8f, 2f) };
+            var pts = new System.Collections.Generic.List<Vector3>(); var trav = new System.Collections.Generic.List<byte>();
+            float r = CornerRounding.TurnRadius(9.12f, 0.4f);
+            Assert.True(CornerRounding.Round(path, null, r, null, 0xFFFFFFFFu, pts, trav) > 0, "rounded: " + string.Join(" ", pts.ConvertAll(q => FormattableString.Invariant($"({q.X:0.0},{q.Y:0.0})"))));
+            var deckDir = Vector2.Normalize(new Vector2(532.9f - 436.5f, 728.8f - 731.2f));
+            int deck = pts.Count - 1;   // the deck's far end
+            Assert.True(deck > 2);
+            // the corner the turn ends at: where the leg in meets the deck's axis (~434 m)
+            var end = new Vector2(pts[deck - 1].X, pts[deck - 1].Y);
+            Assert.True(MathF.Abs(Cross(end - new Vector2(436.5f, 731.2f), deckDir)) < 0.2f, $"the turn ends on the deck's axis ({end})");
+            var lastStep = Vector2.Normalize(end - new Vector2(pts[deck - 2].X, pts[deck - 2].Y));
+            Assert.True(Vector2.Dot(lastStep, deckDir) > MathF.Cos(8f * MathF.PI / 180f), "it ends heading along the deck (the last chord: half an arc step)");
+            for (int k = 1; k < deck - 1; k++)
+                Assert.True(Vector2.Dot(new Vector2(pts[k].X, pts[k].Y) - end, deckDir) <= 0.01f, $"point {k} ({pts[k]}) of the turn is past the deck's start");
+            Assert.True(pts.FindAll(q => q.Y < 765f && q.X < 434f).Count >= 5, "an arc on the approach side, not a wiggle");
+        }
+
+        private static float Cross(Vector2 a, Vector2 b) => a.X * b.Y - a.Y * b.X;
+
         private static float ToSegment(Vector2 p, Vector2 a, Vector2 b)
         {
             var ab = b - a; float l2 = ab.LengthSquared();

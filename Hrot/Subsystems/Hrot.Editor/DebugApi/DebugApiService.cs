@@ -955,6 +955,9 @@ namespace Hrot.Editor.DebugApi
                     ["name"]       = ExtractEntityName(d),
                     ["components"] = comps,
                 };
+                // ⭐ CE-19004 (acro) — where it is: every row of one answer is of one frame, so distances BETWEEN units read from it are true (asked for one by one, they move in between)
+                if (_entityMap.TryGetEntity((int)d.NetworkId, out var placed) && _world.IsAlive(placed) && _world.HasComponent<SimTransform>(placed) && (Vector3)_world.GetComponentRO<SimTransform>(placed).Position is var at)
+                    row["position"] = new JsonArray(at.X, at.Y, at.Z);
                 if (d.Error is { } broken) row["error"] = broken;   // ⭐ CE-4966 — a broken entity is named IN the answer, the rest still listed
                 arr.Add(row);
             }

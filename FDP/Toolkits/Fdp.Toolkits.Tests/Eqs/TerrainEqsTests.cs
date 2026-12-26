@@ -1547,5 +1547,103 @@ namespace Fdp.Toolkit.Spatial.Eqs.Tests
 
             static EqsResult Frame(float x, float y, float z) => new() { PositionX = x, PositionY = y, PositionZ = z, Flags = CoverPointsGenerator.FlagOnFrame, FlagsMeaningful = CoverPointsGenerator.FlagOnFrame };
         }
+
+        // ── ⭐⭐ CE-5097 (sparse terrain B6 ④) — cover on the OUTER ────────────────────────────────────────────────────────────
+
+        /// <summary>An outer of 1 200 m (20 m posts) with a north–south RIDGE along x 0 (30 m high, 17° flanks) and a WOOD (x 300…550, y −550…−300) on flat ground;
+        /// no inset (every point is on the outer). Its domain navmesh is registered, as a sparse host does.</summary>
+        private TerrainWorld OuterWorld(bool ridge = true)
+        {
+            const string wood = "{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"forest\"},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[300,-550],[550,-550],[550,-300],[300,-300],[300,-550]]]}}";
+            var surfaces = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"features\":[" + wood + "]}", "outer").Surfaces;
+            var w = new TerrainWorld { Name = "outer", BoundsMin = new Vector2(700f), BoundsMax = new Vector2(710f), Surfaces = surfaces };
+            var z = new float[61 * 61];
+            for (int j = 0; j < 61; j++)
+                for (int i = 0; i < 61; i++)
+                    z[j * 61 + i] = ridge ? MathF.Max(0f, 30f - MathF.Abs(-600f + i * 20f) * 0.3f) : 0f;
+            w.AttachOuter(new OuterGround(new TerrainHeightGrid(new Vector2(-600f), 20f, 61, 61, z)));
+            _repo.SetSingletonManaged(w);
+            _repo.SetSingletonManaged<INavmeshProvider>(new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory
+            {
+                TileCache = null, Layers = NavLayerMask.Infantry, NavalDraughtM = 0f, ShipDraughtM = 0f, BandWater = false,
+            }.Build(w));
+            return w;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5097</c> — A MAN ON THE OUTER FINDS COVER BEHIND THE RIDGE, ASKED THROUGH THE ORDINARY COVER TEMPLATE: west of a 30 m ridge with the threat 300 m
+        /// east, <see cref="FindCoverFromTarget"/> (its <see cref="CoverPointsGenerator"/> — no cover soup registered at all) answers points on the WEST flank only,
+        /// every one hidden from the threat at its stance, each flagged <see cref="OuterCoverGenerator.FlagOuterCover"/>. 🔴 Red-proof: the domain pick in
+        /// <see cref="CoverPointsGenerator"/> removed ⇒ no provider ⇒ nothing.
+        /// </summary>
+        [Fact]
+        public void CE5097_OnTheOuter_TheCoverTemplate_AnswersTheReverseSlope_HiddenFromTheThreat()
+        {
+            var w = OuterWorld();
+            var threat = At(300f, 0f, 0f);
+            var sensor = new EqsSensor { SearchRadius = 150f, ContextSlot0 = At(-60f, 0f, w.GroundHeightAt(-60f, 0f)), ContextSlot1 = threat };
+
+            var answer = Run(FindCoverFromTarget.Build((IEqsTemplateBuilder)new EqsTemplateBuilder()), sensor);
+
+            Assert.True(answer.Length >= 4, $"{answer.Length} answers");
+            var eye = new Vector3(300f, 0f, 0f + Fdp.Toolkit.Perception.LineOfSight.TerrainWorldLosStrategy.DefaultMount.Standing);
+            Assert.All(answer, r =>
+            {
+                Assert.True(r.PositionX < 0f, $"({r.PositionX:F0},{r.PositionY:F0}) is on the threat's flank");
+                Assert.True(r.TryGetStance(out var stance));
+                Assert.True(w.SegmentBlocked(eye, new Vector3(r.PositionX, r.PositionY, r.PositionZ + Fdp.Toolkit.Perception.LineOfSight.TerrainWorldLosStrategy.DefaultMount.For(stance))),
+                    $"({r.PositionX:F0},{r.PositionY:F0}) is seen by the threat");
+                Assert.Equal(OuterCoverGenerator.FlagOuterCover, r.Flags & OuterCoverGenerator.FlagOuterCover);
+                Assert.Equal(System.Math.Round(w.GroundHeightAt(r.PositionX, r.PositionY), 1), System.Math.Round(r.PositionZ, 1));
+            });
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-5097</c> (§19.6 finding 3) — OPEN GROUND HAS NO COVER, AND THE GENERATOR SAYS SO: on flat outer ground with the threat 250 m off, the answer is
+        /// EMPTY (never a point the threat sees). And a WOOD is cover: a man in it with the threat to the north gets points deep in the trees, none at the edge
+        /// facing the threat. 🔴 Red-proof: keeping SEEN points (the hidden check removed) ⇒ the open-ground answer is not empty.
+        /// </summary>
+        [Fact]
+        public void CE5097_OpenGround_AnswersNothing_AndAWood_AnswersPointsDeepInTheTrees()
+        {
+            OuterWorld(ridge: false);
+            var open = new EqsSensor { SearchRadius = 100f, ContextSlot0 = At(-300f, 300f), ContextSlot1 = At(-300f, 50f) };
+            var generated = new EqsResult[48];
+            Assert.Equal(0, new OuterCoverGenerator().Generate(Entity.Null, ref open, _repo, generated));
+            Assert.Empty(Run(FindCoverFromTarget.Build((IEqsTemplateBuilder)new EqsTemplateBuilder()), open));
+
+            var inWood = new EqsSensor { SearchRadius = 100f, ContextSlot0 = At(425f, -430f), ContextSlot1 = At(425f, -150f) };
+            int n = new OuterCoverGenerator().Generate(Entity.Null, ref inWood, _repo, generated);
+            Assert.True(n > 0);
+            for (int i = 0; i < n; i++)
+            {
+                Assert.True(generated[i].PositionX is >= 300f and <= 550f && generated[i].PositionY is >= -550f and <= -300f,
+                    $"({generated[i].PositionX:F0},{generated[i].PositionY:F0}) is outside the wood");
+                Assert.True(generated[i].PositionY < -320f, $"({generated[i].PositionX:F0},{generated[i].PositionY:F0}) is at the edge facing the threat");
+            }
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-5097</c> — <see cref="FindCoverPosts"/> on the outer keeps the reverse-slope points: its <see cref="CoverTowardTest"/> (a 3 m low line) cannot see a
+        /// crest tens of metres off, so an outer point's proven cover passes it. 🔴 Red-proof: the test's outer-cover pass removed ⇒ no posts.
+        /// And the query allocates nothing warm (CLAUDE.md hot path).
+        /// </summary>
+        [Fact]
+        public void CE5097_CoverPosts_OnTheOuter_KeepTheReverseSlope_AndTheGeneratorAllocatesNothingWarm()
+        {
+            var w = OuterWorld();
+            var sensor = new EqsSensor { SearchRadius = 150f, ContextSlot0 = At(-60f, 0f, w.GroundHeightAt(-60f, 0f)), ContextSlot1 = At(300f, 0f) };
+            var posts = Run(FindCoverPosts.Build(new EqsTemplateBuilder()), sensor);
+            Assert.NotEmpty(posts);
+            Assert.All(posts, r => Assert.True(r.PositionX < 0f));
+
+            var gen = new CoverPointsGenerator();
+            var buf = new EqsResult[48];
+            gen.Generate(Entity.Null, ref sensor, _repo, buf);   // warm
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            int n = gen.Generate(Entity.Null, ref sensor, _repo, buf);
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+            Assert.True(n > 0);
+        }
     }
 }

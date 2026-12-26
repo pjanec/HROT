@@ -1,3 +1,4 @@
+using System;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using Fdp.Toolkit.Navigation;
@@ -18,7 +19,14 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>The sampling step inside a cell (m): a cell's shallowest depth is the least of its samples.</summary>
         public const float SampleM = 10f;
 
+        /// <summary>⭐ <c>CE-5102</c> — how far past an inset the boats' layer reaches: the inset's ring, and at least one grid cell, so that the ring holds
+        /// water-grid cell centres for the water portals to sit on.</summary>
+        public static float BoatsRingM(TerrainWorld world) => MathF.Max(TerrainWorldMesh.InsetRingMetres(world), CellM);
+
         private static readonly ConditionalWeakTable<TerrainWorld, WaterGrid> Cache = new();
+
+        /// <summary>⭐ CE-5120 — the grid of <paramref name="world"/> read from a stamped load's saved inputs.</summary>
+        public static void Prime(TerrainWorld world, WaterGrid grid) => Cache.AddOrUpdate(world, grid);
 
         /// <summary>The world's open-water grid (built on first ask).</summary>
         public static WaterGrid Of(TerrainWorld world) => Cache.GetValue(world, static w =>

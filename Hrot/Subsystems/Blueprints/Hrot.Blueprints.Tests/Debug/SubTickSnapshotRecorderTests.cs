@@ -1,4 +1,6 @@
 using Fdp.Core;
+using Fdp.Toolkit.Spatial.Eqs;
+using Fdp.Toolkit.Combat.Components;
 using Fdp.Core.FlightRecorder;
 using Hrot.Blueprints.Core.Debug;
 
@@ -18,12 +20,10 @@ public sealed class SubTickSnapshotRecorderTests
     // ── Test component types ────────────────────────────────────────────────
 
     /// <summary>Unmanaged integer component for basic counter/attribution tests.</summary>
-    [ComponentId(501)]
-    private struct SnapshotInt { public int Value; }
+    // ⭐ CE-16024 — PRODUCTION components, not fixtures: WeaponState (int Ammo) and EqsContextPoints
+    //   (int Count), both reachable here through Hrot.Editor's transitive Fdp.Toolkits reference.
 
     /// <summary>Second unmanaged component for multi-entity tests.</summary>
-    [ComponentId(502)]
-    private struct SnapshotInt2 { public int Value; }
 
     /// <summary>Managed component for managed-capture test.</summary>
     [ComponentId(503)]
@@ -34,28 +34,28 @@ public sealed class SubTickSnapshotRecorderTests
 
     // ── Helpers ──────────────────────────────────────────────────────────────
 
-    /// <summary>Create a fresh EntityRepository with SnapshotInt registered.</summary>
+    /// <summary>Create a fresh EntityRepository with WeaponState registered.</summary>
     private static EntityRepository MakeRepo()
     {
         var repo = new EntityRepository();
-        repo.RegisterComponent<SnapshotInt>();
+        repo.RegisterComponent<WeaponState>();
         return repo;
     }
 
-    /// <summary>Create a fresh EntityRepository with both SnapshotInt and SnapshotInt2 registered.</summary>
+    /// <summary>Create a fresh EntityRepository with both WeaponState and EqsContextPoints registered.</summary>
     private static EntityRepository MakeRepoTwo()
     {
         var repo = new EntityRepository();
-        repo.RegisterComponent<SnapshotInt>();
-        repo.RegisterComponent<SnapshotInt2>();
+        repo.RegisterComponent<WeaponState>();
+        repo.RegisterComponent<EqsContextPoints>();
         return repo;
     }
 
-    /// <summary>Create a fresh EntityRepository with SnapshotInt and SnapshotManagedString registered.</summary>
+    /// <summary>Create a fresh EntityRepository with WeaponState and SnapshotManagedString registered.</summary>
     private static EntityRepository MakeRepoManaged()
     {
         var repo = new EntityRepository();
-        repo.RegisterComponent<SnapshotInt>();
+        repo.RegisterComponent<WeaponState>();
         repo.RegisterManagedComponent<SnapshotManagedString>();
         return repo;
     }
@@ -76,7 +76,7 @@ public sealed class SubTickSnapshotRecorderTests
         using var repo = MakeRepo();
         repo.Tick(); // advance to a real frame
         var entity = repo.CreateEntity();
-        repo.AddComponent(entity, new SnapshotInt { Value = 5 });
+        repo.AddComponent(entity, new WeaponState { Ammo = 5 });
 
         var sut = new SubTickSnapshotRecorder(capacity: 8);
 
@@ -86,12 +86,12 @@ public sealed class SubTickSnapshotRecorderTests
         // n0 entry (before n0 writes anything)
         sut.RecordNodeEntry(repo, "n0");
         // n0 runs and mutates value → 6
-        repo.SetComponent(entity, new SnapshotInt { Value = 6 });
+        repo.SetComponent(entity, new WeaponState { Ammo = 6 });
 
         // n1 entry (before n1 writes anything)
         sut.RecordNodeEntry(repo, "n1");
         // n1 runs and mutates value → 7
-        repo.SetComponent(entity, new SnapshotInt { Value = 7 });
+        repo.SetComponent(entity, new WeaponState { Ammo = 7 });
 
         // n2 entry (before n2 writes anything)
         sut.RecordNodeEntry(repo, "n2");
@@ -104,17 +104,17 @@ public sealed class SubTickSnapshotRecorderTests
         // Restore index 0: state before n0 ran = 5
         using var scratch0 = MakeRepo();
         sut.RestoreTo(0, scratch0);
-        Assert.Equal(5, scratch0.GetComponent<SnapshotInt>(entity).Value);
+        Assert.Equal(5, scratch0.GetComponent<WeaponState>(entity).Ammo);
 
         // Restore index 1: state before n1 ran = 6
         using var scratch1 = MakeRepo();
         sut.RestoreTo(1, scratch1);
-        Assert.Equal(6, scratch1.GetComponent<SnapshotInt>(entity).Value);
+        Assert.Equal(6, scratch1.GetComponent<WeaponState>(entity).Ammo);
 
         // Restore index 2: state before n2 ran = 7
         using var scratch2 = MakeRepo();
         sut.RestoreTo(2, scratch2);
-        Assert.Equal(7, scratch2.GetComponent<SnapshotInt>(entity).Value);
+        Assert.Equal(7, scratch2.GetComponent<WeaponState>(entity).Ammo);
     }
 
     // ── Test 2: Attribution guard (off-by-one) ───────────────────────────────
@@ -130,7 +130,7 @@ public sealed class SubTickSnapshotRecorderTests
         using var repo = MakeRepo();
         repo.Tick();
         var entity = repo.CreateEntity();
-        repo.AddComponent(entity, new SnapshotInt { Value = 100 });
+        repo.AddComponent(entity, new WeaponState { Ammo = 100 });
 
         var sut = new SubTickSnapshotRecorder(capacity: 8);
         sut.BeginTick(repo);
@@ -138,7 +138,7 @@ public sealed class SubTickSnapshotRecorderTests
         // n0 entry
         sut.RecordNodeEntry(repo, "n0");
         // Mutation between n0 and n1 (attributed to n0's execution)
-        repo.SetComponent(entity, new SnapshotInt { Value = 200 });
+        repo.SetComponent(entity, new WeaponState { Ammo = 200 });
 
         // n1 entry
         sut.RecordNodeEntry(repo, "n1");
@@ -146,12 +146,12 @@ public sealed class SubTickSnapshotRecorderTests
         // Restore to n0: must NOT see value 200 (mutation happened AFTER n0's entry point)
         using var scratch0 = MakeRepo();
         sut.RestoreTo(0, scratch0);
-        Assert.Equal(100, scratch0.GetComponent<SnapshotInt>(entity).Value);
+        Assert.Equal(100, scratch0.GetComponent<WeaponState>(entity).Ammo);
 
         // Restore to n1: MUST see value 200 (mutation was captured in delta for n1)
         using var scratch1 = MakeRepo();
         sut.RestoreTo(1, scratch1);
-        Assert.Equal(200, scratch1.GetComponent<SnapshotInt>(entity).Value);
+        Assert.Equal(200, scratch1.GetComponent<WeaponState>(entity).Ammo);
     }
 
     // ── Test 3: Whole-repo / multi-entity ───────────────────────────────────
@@ -168,25 +168,25 @@ public sealed class SubTickSnapshotRecorderTests
         repo.Tick();
 
         var entityA = repo.CreateEntity();
-        repo.AddComponent(entityA, new SnapshotInt  { Value = 10 });
-        repo.AddComponent(entityA, new SnapshotInt2 { Value = 0  });
+        repo.AddComponent(entityA, new WeaponState { Ammo = 10 });
+        repo.AddComponent(entityA, new EqsContextPoints { Count = 0  });
 
         var entityB = repo.CreateEntity();
-        repo.AddComponent(entityB, new SnapshotInt  { Value = 0  });
-        repo.AddComponent(entityB, new SnapshotInt2 { Value = 20 });
+        repo.AddComponent(entityB, new WeaponState { Ammo = 0 });
+        repo.AddComponent(entityB, new EqsContextPoints { Count = 20 });
 
         var sut = new SubTickSnapshotRecorder(capacity: 8);
         sut.BeginTick(repo);
 
         // n0 entry — before any mutations
         sut.RecordNodeEntry(repo, "n0");
-        // Node n0 mutates entity A's SnapshotInt (A changes, B unchanged)
-        repo.SetComponent(entityA, new SnapshotInt { Value = 11 });
+        // Node n0 mutates entity A's WeaponState (A changes, B unchanged)
+        repo.SetComponent(entityA, new WeaponState { Ammo = 11 });
 
         // n1 entry — entity A has changed; entity B still 0
         sut.RecordNodeEntry(repo, "n1");
-        // Node n1 mutates entity B's SnapshotInt2 (B changes, A unchanged)
-        repo.SetComponent(entityB, new SnapshotInt2 { Value = 21 });
+        // Node n1 mutates entity B's EqsContextPoints (B changes, A unchanged)
+        repo.SetComponent(entityB, new EqsContextPoints { Count = 21 });
 
         // n2 entry — both entities mutated
         sut.RecordNodeEntry(repo, "n2");
@@ -194,26 +194,26 @@ public sealed class SubTickSnapshotRecorderTests
         // Restore to n0: both entities at initial values
         using var scratch0 = MakeRepoTwo();
         sut.RestoreTo(0, scratch0);
-        Assert.Equal(10, scratch0.GetComponent<SnapshotInt>(entityA).Value);
-        Assert.Equal(0,  scratch0.GetComponent<SnapshotInt2>(entityA).Value);
-        Assert.Equal(0,  scratch0.GetComponent<SnapshotInt>(entityB).Value);
-        Assert.Equal(20, scratch0.GetComponent<SnapshotInt2>(entityB).Value);
+        Assert.Equal(10, scratch0.GetComponent<WeaponState>(entityA).Ammo);
+        Assert.Equal(0,  scratch0.GetComponent<EqsContextPoints>(entityA).Count);
+        Assert.Equal(0,  scratch0.GetComponent<WeaponState>(entityB).Ammo);
+        Assert.Equal(20, scratch0.GetComponent<EqsContextPoints>(entityB).Count);
 
         // Restore to n1: entity A mutated (11), entity B unchanged (20)
         using var scratch1 = MakeRepoTwo();
         sut.RestoreTo(1, scratch1);
-        Assert.Equal(11, scratch1.GetComponent<SnapshotInt>(entityA).Value);
-        Assert.Equal(0,  scratch1.GetComponent<SnapshotInt2>(entityA).Value);
-        Assert.Equal(0,  scratch1.GetComponent<SnapshotInt>(entityB).Value);
-        Assert.Equal(20, scratch1.GetComponent<SnapshotInt2>(entityB).Value);
+        Assert.Equal(11, scratch1.GetComponent<WeaponState>(entityA).Ammo);
+        Assert.Equal(0,  scratch1.GetComponent<EqsContextPoints>(entityA).Count);
+        Assert.Equal(0,  scratch1.GetComponent<WeaponState>(entityB).Ammo);
+        Assert.Equal(20, scratch1.GetComponent<EqsContextPoints>(entityB).Count);
 
-        // Restore to n2: entity A (11) and entity B's SnapshotInt2 (21) both updated
+        // Restore to n2: entity A (11) and entity B's EqsContextPoints (21) both updated
         using var scratch2 = MakeRepoTwo();
         sut.RestoreTo(2, scratch2);
-        Assert.Equal(11, scratch2.GetComponent<SnapshotInt>(entityA).Value);
-        Assert.Equal(0,  scratch2.GetComponent<SnapshotInt2>(entityA).Value);
-        Assert.Equal(0,  scratch2.GetComponent<SnapshotInt>(entityB).Value);
-        Assert.Equal(21, scratch2.GetComponent<SnapshotInt2>(entityB).Value);
+        Assert.Equal(11, scratch2.GetComponent<WeaponState>(entityA).Ammo);
+        Assert.Equal(0,  scratch2.GetComponent<EqsContextPoints>(entityA).Count);
+        Assert.Equal(0,  scratch2.GetComponent<WeaponState>(entityB).Ammo);
+        Assert.Equal(21, scratch2.GetComponent<EqsContextPoints>(entityB).Count);
     }
 
     // ── Test 4: Managed component ────────────────────────────────────────────
@@ -277,7 +277,7 @@ public sealed class SubTickSnapshotRecorderTests
         using var repo = MakeRepo();
         repo.Tick(); // GV=2, ST=2
         var entity = repo.CreateEntity();
-        repo.AddComponent(entity, new SnapshotInt { Value = 1 });
+        repo.AddComponent(entity, new WeaponState { Ammo = 1 });
 
         uint stBefore = repo.SimulationTick;
         uint gvBefore = repo.GlobalVersion;
@@ -313,7 +313,7 @@ public sealed class SubTickSnapshotRecorderTests
         using var repo = MakeRepo();
         repo.Tick();
         var entity = repo.CreateEntity();
-        repo.AddComponent(entity, new SnapshotInt { Value = 0 });
+        repo.AddComponent(entity, new WeaponState { Ammo = 0 });
 
         var sut = new SubTickSnapshotRecorder(capacity: cap);
         sut.BeginTick(repo);
@@ -322,14 +322,14 @@ public sealed class SubTickSnapshotRecorderTests
         for (int i = 0; i < cap; i++)
         {
             sut.RecordNodeEntry(repo, $"n{i}");
-            repo.SetComponent(entity, new SnapshotInt { Value = i + 1 });
+            repo.SetComponent(entity, new WeaponState { Ammo = i + 1 });
         }
         Assert.Equal(cap, sut.Count);
         Assert.Equal(0, sut.DroppedFrameCount);
 
         // Record one more — this should overflow, drop n0, and signal
         sut.RecordNodeEntry(repo, "nOverflow");
-        repo.SetComponent(entity, new SnapshotInt { Value = 99 });
+        repo.SetComponent(entity, new WeaponState { Ammo = 99 });
 
         // Count stays at cap (oldest was dropped)
         Assert.Equal(cap, sut.Count);
@@ -353,7 +353,7 @@ public sealed class SubTickSnapshotRecorderTests
         using var repo = MakeRepo();
         repo.Tick();
         var entity = repo.CreateEntity();
-        repo.AddComponent(entity, new SnapshotInt { Value = 42 });
+        repo.AddComponent(entity, new WeaponState { Ammo = 42 });
 
         var sut = new SubTickSnapshotRecorder(capacity: 4);
         sut.BeginTick(repo);

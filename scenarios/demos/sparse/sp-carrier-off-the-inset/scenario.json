@@ -1,0 +1,80 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "sparse-sea-mini",
+  "description": "What: On sparse-sea-mini the carrier holds on the open sea 2 km south of the harbour inset, at (10000, 15600); two landing craft alongside it are ordered at 2 s to the beach inside the inset, (9550, 18030) and (10450, 18030), west and east of the harbour basin. Each crosses the inset's edge through a water portal (CE-5102) and beaches (CE-5104 keeps the shelf). Judge: (F) both craft beach; (R) the carrier is never inside the inset; (R) neither craft lies still 20 s away from its beach; (R) neither move fails. Fail: a craft stuck at the ring or in the shallows, or the carrier drifting in. docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md section 7."
+ },
+ "entities": {
+  "c5084900-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     10000,
+     15600,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 139
+   },
+   "EntityInfo": {
+    "Name": "Carrier",
+    "ForceId": "Friend"
+   }
+  },
+  "c5084900-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     9960,
+     15600,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 126
+   },
+   "EntityInfo": {
+    "Name": "Blue Landing craft 1",
+    "ForceId": "Friend"
+   }
+  },
+  "c5084900-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     10040,
+     15600,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 126
+   },
+   "EntityInfo": {
+    "Name": "Blue Landing craft 2",
+    "ForceId": "Friend"
+   }
+  }
+ }
+}

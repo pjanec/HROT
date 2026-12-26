@@ -125,6 +125,23 @@ namespace Fdp.Toolkit.Behavior.Tests
             world.Dispose();
         }
 
+        /// <summary>⭐ <c>CE-3858</c> — A BEHAVIOUR FOR A BODY WITH NO BRAIN IS REFUSED, NOT DROPPED: an assign to an entity without <c>BehaviorState</c> (its TKB type declares no
+        /// Gen.Behavior) answers Refused with the reason (and logs it once). 📌 The AAV7A1 took its scenario's MoveToLocation and never moved, with no line anywhere.
+        /// 🔴 Red-proof: the old silent <c>continue</c> ⇒ no outcome ⇒ red.</summary>
+        [Fact]
+        public void CE3858_AnAssignToABodyWithNoBrain_IsRefusedWithTheReason()
+        {
+            var (world, sys, registry) = CreateFixture();
+            registry.Register(3012, "Patrol", new BehaviorDefinition { Name = "Patrol", BrainTier = BehaviorConstants.BrainTierBTree });
+            var e = world.CreateEntity();   // no BehaviorState
+            var id = Guid.NewGuid();
+            AssignWithId(world, sys, e, "Patrol", BehaviorOrigin.Superior, id);
+            Assert.True(Fdp.Toolkit.Replication.Edits.EditOutcomeLog.Of(world).TryGet(id, out var o), "the asker is answered");
+            Assert.Equal(Fdp.Toolkit.Replication.Edits.EditStatus.Refused, o.Status);
+            Assert.Contains("no brain", o.Reason);
+            world.Dispose();
+        }
+
         /// <summary>⭐ <c>CE-4668</c> — an assign to a DEAD unit (Health 0) is refused, whoever sends it; the same unit alive accepts it.
         /// 🔴 Red-proof: without the dead gate in <c>Admit</c> the dead unit takes the task.</summary>
         [Fact]

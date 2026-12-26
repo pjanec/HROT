@@ -58,6 +58,35 @@ public sealed class SourceImportTests : IDisposable
         Assert.Empty(Directory.GetDirectories(TerrainRoot, "*.import-*"));
     }
 
+    /// <summary>
+    /// ⭐⭐ <c>CE-3876</c> (aero's NOTE_Aero_To_All_Terrain_Reimport_Blocks_The_Harness) — a KILLED import's work folders (<c>mini.import-*</c>, 📐 ~35–250 MB each) are removed by the next
+    /// import of that terrain, under its lock; a folder written into within <see cref="SourceImport.AbandonedAfter"/> (an import running elsewhere) and another terrain's are kept.
+    /// 🔴 Red-proof: the sweep call removed from TryImport ⇒ the abandoned folder survives.
+    /// </summary>
+    [Fact]
+    public void CE3876_AKilledImportsLeftovers_AreRemovedByTheNextImport_ARecentOneAndAnotherTerrainsAreKept()
+    {
+        Input("mini");
+        Directory.CreateDirectory(TerrainRoot);
+        string Left(string name, TimeSpan age)
+        {
+            var d = Directory.CreateDirectory(Path.Combine(TerrainRoot, name)).FullName;
+            File.WriteAllText(Path.Combine(d, "partial.bin"), "x");
+            Directory.SetLastWriteTimeUtc(d, DateTime.UtcNow - age);
+            return d;
+        }
+        var abandoned = Left("mini.import-0badf00d", TimeSpan.FromHours(1));
+        var running = Left("mini.import-1234abcd", TimeSpan.FromSeconds(5));
+        var other = Left("coast.import-0badf00d", TimeSpan.FromHours(1));
+
+        Assert.NotNull(Install().ResolveDefinition("mini"));
+        Assert.Equal(1, _imports);
+        Assert.False(Directory.Exists(abandoned));
+        Assert.True(Directory.Exists(running));
+        Assert.True(Directory.Exists(other));
+        Assert.Contains(_log, l => l.Contains("removed mini.import-0badf00d"));
+    }
+
     [Fact]
     public void AFirstUseImport_PrefillsTheNavmesh_AndTheFollowingLoadBakesNothing()
     {

@@ -258,6 +258,10 @@ public sealed class LoadPhaseChain : ITickableClusterStateHandler, IIdleResetHan
         if (context.IsWorldBoundary && _world != null)
             WorldBoundaryReset.Clear(_world, _entityMap, _hostLabel);
 
+        // ⭐ CE-5103 — where the LOAD of the world starts (the boundary load, not a late joiner's catch-up): what a scenario's load row times from, so a host's own boot
+        //   is not counted. Recorded once per boundary load.
+        if (context.IsWorldBoundary && !context.IsCatchUp) Fdp.Core.LoadClock.Start();
+
         var steps = StepsFor(context).ToArray();
 
         // ⭐⭐⭐ CE-2417 — every step works inside an ACTIVE scope of the node's progress (set by its ClusterSlave), and entity creation in this

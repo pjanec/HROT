@@ -40,7 +40,9 @@ namespace Hrot.Editor.DebugApi
         private readonly System.Threading.CancellationTokenSource _shutdown = new();
 
         /// <summary>Maximum wall-clock seconds to wait for a scenario load to reach OperatingEdit.</summary>
-        private const double ScenarioReadyTimeoutSeconds = 30.0;
+        // ⭐ CE-5135 — no fixed cap on a ready wait: it follows the load's progress (LoadWait: CE-11023's stall rule, and a 30 min ceiling)
+        private async Task<(string? Progress, int Count)> LoadSignalAsync()
+            => await _jobQueue.RunOnMainThread(() => (Service().LoadProgressNow(), Service().WorldEntityCountOrNull() ?? -1)).ConfigureAwait(false);
 
         /// <summary>
         /// ⚠⚠ <b><c>HN-015</c> — REGISTERING THE SAFE-FLOAT CONVERTERS HERE DOES NOT FIX THE 500. Measured,
@@ -666,13 +668,17 @@ namespace Hrot.Editor.DebugApi
                     if (sw.Elapsed.TotalSeconds > 2) return set;
                     await Task.Delay(20).ConfigureAwait(false);
                 }
-                while (sw.Elapsed.TotalSeconds < ScenarioReadyTimeoutSeconds)
+                var wait = new Hrot.UI.Common.Map3D.Director.LoadWait();
+                string? why;
+                do
                 {
                     if (await _jobQueue.RunOnMainThread(() => Service().PollClusterStateIs(Fdp.Toolkit.Orchestration.ClusterState.OperatingLive)).ConfigureAwait(false))
                         return set;
                     await Task.Delay(50).ConfigureAwait(false);
-                }
-                return Fail(504, $"Live was armed, but the live load it started did not reach OperatingLive within {ScenarioReadyTimeoutSeconds}s.");
+                    var (progress, count) = await LoadSignalAsync().ConfigureAwait(false);
+                    why = wait.GiveUp(sw.Elapsed.TotalSeconds, progress, count);
+                } while (why == null);
+                return Fail(504, $"Live was armed, but the live load it started did not reach OperatingLive: {why}.");
             }));
             // ⭐⭐⭐ CE-104 — THE PAUSE ACK MEANS *APPLIED*, NOT *ACCEPTED*.
             //
@@ -2528,7 +2534,9 @@ namespace Hrot.Editor.DebugApi
             catch (Hrot.Presentation.DebugApi.NotSupportedHereException e) { return Fail(501, e.Message, DebugApiHints.Scenario); }
 
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            while (sw.Elapsed.TotalSeconds < ScenarioReadyTimeoutSeconds)
+            var wait = new Hrot.UI.Common.Map3D.Director.LoadWait();
+            string? gaveUp = null;
+            while (gaveUp == null)
             {
                 var phase = await _jobQueue.RunOnMainThread(() => Service().LoadPhaseOf(request)).ConfigureAwait(false);
                 if (phase is { Phase: "Failed" } refused) return Fail(409, $"Scenario '{name}' was not created: {refused.Reason}", DebugApiHints.Scenario);
@@ -2541,8 +2549,10 @@ namespace Hrot.Editor.DebugApi
                                                ["note"] = "an empty scenario on the terrain, saved; GET /status shows the load" });
                 }
                 await Task.Delay(50).ConfigureAwait(false);
+                var (progress, count) = await LoadSignalAsync().ConfigureAwait(false);
+                gaveUp = wait.GiveUp(sw.Elapsed.TotalSeconds, progress, count);
             }
-            return Fail(504, $"Scenario '{name}': the master did not answer the create within {ScenarioReadyTimeoutSeconds}s.", DebugApiHints.Scenario);
+            return Fail(504, $"Scenario '{name}': the master did not answer the create: {gaveUp}.", DebugApiHints.Scenario);
         }
 
         private async Task<RouteResult> HandleScenarioLoad(RequestContext ctx, Fdp.Toolkit.Orchestration.ClusterState target)
@@ -2630,14 +2640,18 @@ namespace Hrot.Editor.DebugApi
             {
                 var unload = System.Diagnostics.Stopwatch.StartNew();
                 bool sent = false;
-                while (!sent && unload.Elapsed.TotalSeconds < ScenarioReadyTimeoutSeconds)
+                var idleWait = new Hrot.UI.Common.Map3D.Director.LoadWait();
+                string? idleGaveUp = null;
+                while (!sent && idleGaveUp == null)
                 {
                     sent = await _jobQueue.RunOnMainThread(() => Service().PumpScenarioLoad()).ConfigureAwait(false);
-                    if (!sent) await Task.Delay(50).ConfigureAwait(false);
+                    if (sent) break;
+                    await Task.Delay(50).ConfigureAwait(false);
+                    var (progress, count) = await LoadSignalAsync().ConfigureAwait(false);
+                    idleGaveUp = idleWait.GiveUp(unload.Elapsed.TotalSeconds, progress, count);
                 }
                 if (!sent)
-                    return Fail(504, $"Scenario '{name}': the cluster did not reach Idle (the unload before the load) within "
-                                   + $"{ScenarioReadyTimeoutSeconds}s.");
+                    return Fail(504, $"Scenario '{name}': the cluster did not reach Idle (the unload before the load): {idleGaveUp}.");
             }
 
             if (!waitForReady)
@@ -2663,7 +2677,9 @@ namespace Hrot.Editor.DebugApi
             //   ⛔ The state alone is not "loaded": the master advances it at the round's start. A host with no cluster view keeps today's rule.
             Guid? loadRequest = Guid.TryParse(requested?["requestId"]?.GetValue<string>(), out var rid) ? rid : null;
             bool settled = false;
-            while (sw.Elapsed.TotalSeconds < ScenarioReadyTimeoutSeconds)
+            var readyWait = new Hrot.UI.Common.Map3D.Director.LoadWait();
+            string? notReady = null;
+            while (notReady == null)
             {
                 var (ready, count, phase) = await _jobQueue
                     .RunOnMainThread(() => (Service().PollClusterStateIs(target), Service().WorldEntityCountOrNull(),
@@ -2688,9 +2704,12 @@ namespace Hrot.Editor.DebugApi
                         // ⭐ CE-1025 — the run this load stopped ("a live run" / "a dry run"), or null (non-interactive: no prompt).
                         ["stoppedRun"] = requested?["stoppedRun"]?.DeepClone(),
                     });
+                await Task.Delay(50).ConfigureAwait(false);
+                var (progress, _) = await LoadSignalAsync().ConfigureAwait(false);
+                notReady = readyWait.GiveUp(sw.Elapsed.TotalSeconds, progress, count ?? -1);
             }
-            return Fail(504, $"Scenario '{name}' did not reach a settled {target} within "
-                           + $"{ScenarioReadyTimeoutSeconds}s ({probe.Polls} polls, entityCount {probe.LastCount}, "
+            return Fail(504, $"Scenario '{name}' did not reach a settled {target}: {notReady} "
+                           + $"({probe.Polls} polls, entityCount {probe.LastCount}, "
                            + $"sawWorldChange={probe.SawWorldChange}, hadWorldAnchor={probe.HadWorldAnchor}). "
                            // ⭐ CE-4087 — a load needs a Brain and a MuscleGround node; the master WAITS for them, then refuses. The
                            //   reason ("waiting for: MuscleGround (SimHost)") is on the node that hosts the master.
@@ -2802,7 +2821,9 @@ namespace Hrot.Editor.DebugApi
             //   cluster view keeps the state-only rule).
             Guid? round = Guid.TryParse(r.Result?["transactionId"]?.GetValue<string>(), out var tx) ? tx : null;
             var sw = Stopwatch.StartNew();
-            while (sw.Elapsed.TotalSeconds < ScenarioReadyTimeoutSeconds)
+            var roundWait = new Hrot.UI.Common.Map3D.Director.LoadWait();
+            string? gaveUp = null;
+            while (gaveUp == null)
             {
                 var (reached, phase) = await _jobQueue.RunOnMainThread(() =>
                     (Service().PollClusterStateIs(waitFor.Value), round is { } id ? Service().LoadPhaseOf(id) : null)).ConfigureAwait(false);
@@ -2815,8 +2836,10 @@ namespace Hrot.Editor.DebugApi
                     return Ok(r.Result);
                 }
                 await Task.Delay(50).ConfigureAwait(false);
+                var (progress, count) = await LoadSignalAsync().ConfigureAwait(false);
+                gaveUp = roundWait.GiveUp(sw.Elapsed.TotalSeconds, progress, count);
             }
-            return Fail(504, $"The cluster did not reach {waitFor.Value} within {ScenarioReadyTimeoutSeconds}s.");
+            return Fail(504, $"The cluster did not reach {waitFor.Value}: {gaveUp}.");
         }
 
         /// <summary>

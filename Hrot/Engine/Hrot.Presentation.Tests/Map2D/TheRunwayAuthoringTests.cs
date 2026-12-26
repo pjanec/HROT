@@ -48,6 +48,22 @@ public sealed class TheRunwayAuthoringTests
         Assert.Equal("Runway", comps.OfType<EntityInfo>().Single().Name.ToString());
     }
 
+    /// <summary>⭐ CE-6592 (walking T15) — a drawn runway (its terrain label is the feature's guid) is named by its feature, not by the guid. 🔴 Red-proof: without the guid match the list reads the guid.</summary>
+    [Fact]
+    public void CE6592_ADrawnRunway_IsNamedByItsFeature_NotItsGuid()
+    {
+        using var w = World();
+        w.RegisterComponent<Fdp.Toolkit.Scenario.EntityGuid>(); w.RegisterComponent<EntityInfo>();
+        var guid = Guid.NewGuid();
+        var e = w.CreateEntity();
+        w.AddComponent(e, new SimTransform { Position = new Vector3(600, 0, 0), Rotation = Quaternion.Identity });   // the middle of the line
+        w.AddComponent(e, new Fdp.Toolkit.Scenario.EntityGuid { Value = guid });
+        w.AddComponent(e, new EntityInfo { Name = new FixedString64("Runway 1") });
+        var drawn = new TerrainRunway(guid.ToString(), new Vector3(0, 0, 0), new Vector3(1200, 0, 0), 45f);
+
+        Assert.StartsWith("Runway 1 ·", HomeRunwayOps.Name(w, drawn));
+    }
+
     [Fact]
     public void CE13144_APlaneNearAPad_ParksOnTheNearestFreeSpot_NoseAlongTheRunway_CtrlFree()
     {
@@ -98,6 +114,36 @@ public sealed class TheRunwayAuthoringTests
     /// The Home runway write (<see cref="HomeRunwayOps"/>): canonical thresholds whichever end was drawn first, ONE undo step, "none" clears <c>IsSet</c>, and a scenario save / load keeps it.
     /// 🔴 Red-proof: the thresholds written as drawn (not through <c>RunwayClaimKey</c>) ⇒ the east end first.
     /// </summary>
+    /// <summary>
+    /// ⭐ CE-6630 (found walking tutorial T19) — a HELICOPTER takes a home too (Return to base fits it and needs one), and the home can be a CARRIER'S DECK: with a CVN-65 frame
+    /// in the world the runways offered are the terrain's plus her flight deck's, and a home set on it is found again.
+    /// 🔴 Red-proofs (compile): <c>Applies</c> without the rotorcraft arm ⇒ the helicopter refused; <c>Runways</c> = the terrain's alone ⇒ one runway ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE6630_AHelicopter_TakesAHome_AndACarriersDeck_IsOffered()
+    {
+        var strip = new TerrainRunway("r", new Vector3(1200, 0, 0), Vector3.Zero, 45f);
+        using var w = World();
+        w.RegisterComponent<Fdp.Toolkit.Motion.HomeRunway>(); w.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(); w.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
+        w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(Map3DTests.BuiltIn());
+        var terrain = new TerrainWorld { Name = "t", BoundsMin = new Vector2(-9000), BoundsMax = new Vector2(9000), Runways = new[] { strip } };
+        w.SetSingletonManaged(terrain);
+        var helo = w.CreateEntity();
+        w.AddComponent(helo, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)TkbEntityTypes.Heli_UH60_DoorsOff });
+        Assert.True(HomeRunwayOps.Applies(w, helo));
+        Assert.Single(HomeRunwayOps.Runways(w, terrain));                       // no deck yet: the terrain's own
+        var ship = w.CreateEntity();
+        w.AddComponent(ship, new SimTransform { Position = new Vector3(3000, 500, 0), Rotation = Quaternion.Identity });
+        w.AddComponent(ship, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new Fdp.Core.FixedString32("cvn65-flight-deck") });
+        var runways = HomeRunwayOps.Runways(w, terrain);
+        Assert.Equal(2, runways.Count);
+        var deck = runways[1];
+        Assert.InRange(deck.A.Z, 19f, 20f);                                     // her flight deck, posed where she is
+        var home = HomeRunwayOps.Of(deck);
+        Assert.Same(deck, HomeRunwayOps.Find(terrain, in home, w));
+        Assert.Null(HomeRunwayOps.Find(terrain, in home));                      // the terrain alone does not have it
+    }
+
     [Fact]
     public void CE13144_TheHomeRunway_IsWrittenCanonical_NoneClearsIt_AndAReloadKeepsIt()
     {

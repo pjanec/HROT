@@ -1,4 +1,5 @@
 using System.IO;
+using Fdp.Toolkit.Combat.Components;
 using Xunit;
 using Fdp.Core;
 using Fdp.Core.FlightRecorder;
@@ -31,23 +32,23 @@ namespace Fdp.Tests
             using (var writer = new BinaryWriter(ms, System.Text.Encoding.UTF8, leaveOpen: true))
             using (var source = new EntityRepository())
             {
-                source.RegisterComponent<IntComponent>();
+                source.RegisterComponent<WeaponState>();
                 var e = source.CreateEntity();
-                source.AddComponent(e, new IntComponent { Value = 42 });
+                source.AddComponent(e, new WeaponState { Ammo = 42 });
                 new RecorderSystem().RecordKeyframe(source, writer, 0L);
             }
 
-            using var fresh = new EntityRepository();   // ⛔ IntComponent not registered here
-            Assert.False(fresh.TryGetTable(typeof(IntComponent), out _));
+            using var fresh = new EntityRepository();   // ⛔ WeaponState not registered here
+            Assert.False(fresh.TryGetTable(typeof(WeaponState), out _));
             ms.Position = 0;
             using var reader = new BinaryReader(ms);
             new PlaybackSystem().ApplyFrame(fresh, reader);
 
-            Assert.True(fresh.TryGetTable(typeof(IntComponent), out _));
+            Assert.True(fresh.TryGetTable(typeof(WeaponState), out _));
             int found = 0;
-            foreach (var restored in fresh.Query().With<IntComponent>().Build())
+            foreach (var restored in fresh.Query().With<WeaponState>().Build())
             {
-                Assert.Equal(42, fresh.GetComponentRO<IntComponent>(restored).Value);
+                Assert.Equal(42, fresh.GetComponentRO<WeaponState>(restored).Ammo);
                 found++;
             }
             Assert.Equal(1, found);

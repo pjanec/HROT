@@ -364,9 +364,9 @@ public sealed class ReferenceHandlerTests
         try
         {
             using var world = new EntityRepository();
-            world.RegisterComponent<Fdp.Toolkits.Tests.Replay.KeyframeTestPos>();
+            world.RegisterComponent<SimTransform>();
             var unit = world.CreateEntity();
-            world.AddComponent(unit, new Fdp.Toolkits.Tests.Replay.KeyframeTestPos { X = 7f });
+            world.AddComponent(unit, new SimTransform { Position = new WorldPoint(7f, 0f, 0f) });
             world.SetSingletonUnmanaged(new Fdp.Toolkits.Tests.Replay.KeyframeTestWorldState { Value = 42 });
             world.SetSingletonUnmanaged(new GlobalTime { TotalTime = 12.0, DeltaTime = 0f, TimeScale = 1f, TotalWallTicks = 5_000 });   // paused
 
@@ -398,9 +398,9 @@ public sealed class ReferenceHandlerTests
             Assert.Equal(("review-1", 12.0), episode.Suspended);                                    // ⭐ row 44 — an episode's history too
 
             // ── THE REVIEW: the playback rewrites the world (a moved unit, a unit that did not exist at L, a past singleton) ──
-            world.GetComponentRW<Fdp.Toolkits.Tests.Replay.KeyframeTestPos>(unit).X = -1f;
+            world.GetComponentRW<SimTransform>(unit).Position.X = -1f;
             var ghost = world.CreateEntity();
-            world.AddComponent(ghost, new Fdp.Toolkits.Tests.Replay.KeyframeTestPos { X = 99f });
+            world.AddComponent(ghost, new SimTransform { Position = new WorldPoint(99f, 0f, 0f) });
             world.SetSingletonUnmanaged(new Fdp.Toolkits.Tests.Replay.KeyframeTestWorldState { Value = 3 });
             long sizeBefore = new FileInfo(Path.Combine(dir, "node.fdp")).Length;
             Frame(); Frame();
@@ -415,7 +415,7 @@ public sealed class ReferenceHandlerTests
             Assert.False(review.InReview);
             Assert.Equal(1, controller.ExitReleases);                                                // ⭐ W5 — the gates' release discards the readers
             Assert.Equal(12.0, episode.ResumedAt);                                                   // ⭐ row 44 — resumed at L
-            Assert.Equal(7f, world.GetComponentRO<Fdp.Toolkits.Tests.Replay.KeyframeTestPos>(unit).X);
+            Assert.Equal(7f, world.GetComponentRO<SimTransform>(unit).Position.X);
             Assert.False(world.IsAlive(ghost));
             Assert.Equal(42, world.GetSingletonUnmanaged<Fdp.Toolkits.Tests.Replay.KeyframeTestWorldState>().Value);   // F1
 
@@ -457,9 +457,9 @@ public sealed class ReferenceHandlerTests
         try
         {
             using var world = new EntityRepository();
-            world.RegisterComponent<Fdp.Toolkits.Tests.Replay.KeyframeTestPos>();
+            world.RegisterComponent<SimTransform>();
             var unit = world.CreateEntity();
-            world.AddComponent(unit, new Fdp.Toolkits.Tests.Replay.KeyframeTestPos { X = 7f });
+            world.AddComponent(unit, new SimTransform { Position = new WorldPoint(7f, 0f, 0f) });
             world.SetSingletonUnmanaged(new GlobalTime { TotalTime = 12.0, DeltaTime = 0f, TimeScale = 1f, TotalWallTicks = 5_000 });   // paused
 
             var recording = new Fdp.Toolkit.Replay.RecordingModule(new Fdp.Toolkit.Replay.RecordingConfiguration
@@ -481,18 +481,18 @@ public sealed class ReferenceHandlerTests
             while (!prepare.IsCompleted)
             {
                 await Task.Delay(40);   // ⚠ the handler polls every 10 ms: it reacts to each frame before the next one
-                if (++paused == 2) world.GetComponentRW<Fdp.Toolkits.Tests.Replay.KeyframeTestPos>(unit).X = 55f;   // the in-flight sample lands
+                if (++paused == 2) world.GetComponentRW<SimTransform>(unit).Position.X = 55f;   // the in-flight sample lands
                 Frame();
             }
             await prepare;
             review.Commit(enter, null);
 
-            world.GetComponentRW<Fdp.Toolkits.Tests.Replay.KeyframeTestPos>(unit).X = -1f;   // the review's playback
+            world.GetComponentRW<SimTransform>(unit).Position.X = -1f;   // the review's playback
             var exit = new ExecuteNodeOpIntent { TransactionId = Guid.NewGuid(), TargetNodeId = (Fdp.Core.NodeId)(1), Operation = NodeOpType.FinalizeReview };
             await review.PrepareAsync(exit, CancellationToken.None);
             review.Commit(exit, null);
 
-            Assert.Equal(55f, world.GetComponentRO<Fdp.Toolkits.Tests.Replay.KeyframeTestPos>(unit).X);
+            Assert.Equal(55f, world.GetComponentRO<SimTransform>(unit).Position.X);
             Assert.True(paused > ReferenceReviewHandler.QuiesceFrames);
             recording.Dispose();
         }

@@ -80,7 +80,7 @@ public sealed class OrdersTab : IDetailsViewInstance
     /// ("not available on this station") on a host without one, instead of missing.</summary>
     public bool WouldTakeAPlan(Entity entity)
         => _world() is { } w && w.IsAlive(entity) && w.HasComponent<NetworkIdentity>(entity)
-           && !Hrot.Presentation.Forms.EntityFacts.IsMapGraphic(w, entity)   // ⭐ CE-6592 ⑨ — a minefield / area / route takes no plan (its DIS type may still match an order's mask)
+           && Hrot.Common.Actions.Actors.IsActor(w, entity)   // ⭐ CE-6592 — THE one actor test: a minefield / area / route / house / lift car takes no plan (its DIS type may still match an order's mask)
            && Hrot.Common.Orders.OrderMenu.OfferedFor(w.GetDisType(entity)).Count > 0;
 
     public IReadOnlyList<OrdersTaskRow> RowsFor(Entity entity)
@@ -94,9 +94,11 @@ public sealed class OrdersTab : IDetailsViewInstance
 
     // ── 7b: the draft the user edits (one per selected unit), applied as ONE plan with its base version ─────────────────────
     private int _draftNet;
+    private Guid _draftGuid;   // ⭐ CE-6640
     private MissionPlan? _draft;
     private long _baseVersion;
     private bool _dirty;
+    private int _openNew = -1;   // the row to open on the next draw (CE-6592)
     private string? _status;
 
     /// <summary>The draft being edited (a rail reads and drives it), or null.</summary>
@@ -104,9 +106,17 @@ public sealed class OrdersTab : IDetailsViewInstance
     public bool Dirty => _dirty;
 
     /// <summary>Starts (or keeps) the draft of <paramref name="net"/> from the service's snapshot.</summary>
-    public MissionPlan EnsureDraft(int net)
+    public MissionPlan EnsureDraft(int net) => EnsureDraft(net, Guid.Empty);
+
+    /// <summary>
+    /// ⭐ CE-6640 (found walking tutorial T24) — the draft belongs to ONE entity: its network id AND its GUID. ⛔ Keyed by the id alone, a draft outlived a
+    /// scenario switch — ids restart at 1001 in every scenario, so the new scenario's #1007 (a Bradley) showed the old #1007's order (a rifleman's Move), and Apply
+    /// would have sent it. <paramref name="guid"/> is the entity's <c>EntityGuid</c> (unique across scenarios); <see cref="Guid.Empty"/> = none known.
+    /// </summary>
+    public MissionPlan EnsureDraft(int net, Guid guid)
     {
-        if (_draft != null && _draftNet == net) return _draft;
+        if (_draft != null && _draftNet == net && _draftGuid == guid) return _draft;
+        _draftGuid = guid;
         var (plan, version) = _missions()?.GetMissionSnapshot(net) ?? (null, 0);
         _draft = plan is null ? new MissionPlan() : OrdersPlanEdits.Copy(plan);
         _draftNet = net; _baseVersion = version; _dirty = false; _status = null;
@@ -162,12 +172,15 @@ public sealed class OrdersTab : IDetailsViewInstance
     public void Draw(DetailsContext context, string idScope)
     {
         ThenRects.Clear();   // ⭐ CE-18027 — rebuilt from the 'then' combos this frame actually draws
+        ButtonRects.Clear();   // ⭐ CE-18035 — and the plan's buttons
+        // ⭐ CE-18034 — measure the open task's own fields too, so a walk can give a Move its destination.
+        Hrot.Presentation.Behavior.BehaviorParamsForm.CaptureLayout = true;
         if (context.Entities.Count != 1 || _world() is not { } w) return;
         var entity = context.Entities[0];
         if (!w.IsAlive(entity) || !w.HasComponent<NetworkIdentity>(entity)) return;
         int net = w.GetComponentRO<NetworkIdentity>(entity).Value;
         PollCommit();
-        var draft = EnsureDraft(net);
+        var draft = EnsureDraft(net, w.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.EntityGuid>() && w.HasComponent<Fdp.Toolkit.Scenario.EntityGuid>(entity) ? w.GetComponentRO<Fdp.Toolkit.Scenario.EntityGuid>(entity).Value : Guid.Empty);   // ⭐ CE-6640
         _pickFor = (entity, w);
         if (_picked is { } picked) { _picked = null; AddPicked(draft, picked); }
         MissionPlanQueue? queue = w.IsComponentTypeRegistered<MissionPlanQueue>() && w.HasComponent<MissionPlanQueue>(entity) ? w.GetComponentRO<MissionPlanQueue>(entity) : null;
@@ -203,6 +216,7 @@ public sealed class OrdersTab : IDetailsViewInstance
         // The ops go to the EXISTING draft edits (OrdersPlanEdits.Move, draft.Tasks.RemoveAt, the add menu\'s NewWait / NewOrder / NewBehaviour).
         int hash = _summariesHash;
         ListBlock.Begin("tasks", _summaries, TaskOptions, hash);
+        if (_openNew >= 0 && _openNew < rows.Count) { ListBlock.SetOpen(_openNew, true); _openNew = -1; }   // ⭐ CE-6592 — a task just added opens: its fields are what comes next
         for (int v = 0; v < ListBlock.VisibleCount; v++)
         {
             int i = ListBlock.VisibleIndex(v);
@@ -254,12 +268,12 @@ public sealed class OrdersTab : IDetailsViewInstance
         {
             _addMenu.Clear();   // ⭐ CE-4350 — what this popup lists (a rail reads it); only while the popup is open
             _addMenu.Add("Wait");
-            if (ImGui.Selectable("Wait")) { draft.Tasks.Add(OrdersPlanEdits.NewWait()); _dirty = true; }   // E9: Wait first
+            if (ImGui.Selectable("Wait")) { draft.Tasks.Add(OrdersPlanEdits.NewWait()); _dirty = true; _openNew = draft.Tasks.Count - 1; }   // E9: Wait first
             ImGui.Separator();
             foreach (var o in Hrot.Common.Orders.OrderMenu.OfferedFor(w.GetDisType(entity)))
             {
                 _addMenu.Add("Order." + o.Name);
-                if (ImGui.Selectable(o.Name)) { draft.Tasks.Add(OrdersPlanEdits.NewOrder(o.Name)); _dirty = true; }
+                if (ImGui.Selectable(o.Name)) { draft.Tasks.Add(OrdersPlanEdits.NewOrder(o.Name)); _dirty = true; _openNew = draft.Tasks.Count - 1; }
             }
             if (svc != null)
             {
@@ -268,7 +282,7 @@ public sealed class OrdersTab : IDetailsViewInstance
                 for (int b = 0; b < behaviours.Count; b++)
                 {
                     _addMenu.Add(behaviours[b].Name);
-                    if (ImGui.Selectable(behaviours[b].Name)) { draft.Tasks.Add(OrdersPlanEdits.NewBehaviour(behaviours[b].Name)); _dirty = true; }
+                    if (ImGui.Selectable(behaviours[b].Name)) { draft.Tasks.Add(OrdersPlanEdits.NewBehaviour(behaviours[b].Name)); _dirty = true; _openNew = draft.Tasks.Count - 1; }
                 }
             }
             ImGui.EndPopup();
@@ -278,11 +292,18 @@ public sealed class OrdersTab : IDetailsViewInstance
         ImGui.SameLine();
         ImGui.BeginDisabled(!_dirty || refusal != null || svc == null);
         if (ImGui.Button("Apply")) Apply();
+        // ⭐⭐ CE-18035 — the plan is STAGED until Apply: `CommitMissionAsync` publishes the intent and only then does
+        //   `MissionPlanQueue` gain the task. 📌 Measured: a Move authored and a destination picked left `TaskCount: 0`
+        //   and saved NO plan — because nothing had pressed this. ⇒ publish it (and Revert), with whether it is ENABLED
+        //   and any refusal, so a walk can press it or SAY WHY it cannot.
+        ButtonRects.Add(("Apply", !(!_dirty || refusal != null || svc == null), refusal,
+            ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));
         ImGui.EndDisabled();
         if (refusal != null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(refusal);
         ImGui.SameLine();
         ImGui.BeginDisabled(!_dirty);
         if (ImGui.Button("Revert")) _draft = null;
+        ButtonRects.Add(("Revert", _dirty, null, ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));
         ImGui.EndDisabled();
         if (svc != null && queue != null && !_dirty) { ImGui.SameLine(); if (ImGui.Button("Stop the plan")) _ = svc.SendControlCommandAsync(net, eMissionCommandType.CMD_ABORT_ALL, Guid.Empty); }
         if (Conflicted)
@@ -315,6 +336,7 @@ public sealed class OrdersTab : IDetailsViewInstance
             default: draft.Tasks.Add(OrdersPlanEdits.NewBehaviour(pick.Name)); break;
         }
         _dirty = true;
+        _openNew = draft.Tasks.Count - 1;
     }
 
     private readonly List<string> _addMenu = new();
@@ -402,6 +424,19 @@ public sealed class OrdersTab : IDetailsViewInstance
     /// <para>⭐ Rebuilt every frame by <c>Draw</c>; the Details panel publishes it so an agent can set a hand-over the way a person does.</para>
     /// </summary>
     public static readonly List<(string Preset, System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> ThenRects = new();
+
+    /// <summary>
+    /// ⭐⭐ CE-18035 — the plan's own buttons as last drawn: the label, whether it is ENABLED, the refusal shown on hover,
+    /// and the rectangle. ⭐ Apply is what commits a staged plan, so a reader that cannot find it cannot author a plan at all.
+    /// </summary>
+    public static readonly List<(string Label, bool Enabled, string? Refusal, System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> ButtonRects = new();
+
+    /// <summary>⭐ CE-6644 — the hover text of the <i>when a unit finishes a task</i> warning.</summary>
+    internal const string WaitsForeverTip = "Waits until that unit's task ends. If the unit is lost first (killed, or its task never ends), this never fires — tick \"give up after\" to move on anyway.";
+
+    /// <summary>⭐ CE-6644 — the row warns that it may wait forever: its <i>then</i> waits on another unit's task, and it has no give-up.</summary>
+    internal static bool WarnsWaitsForever(MissionTask task)
+        => OrdersPlanEdits.ThenOf(task).Preset == ThenPreset.UnitFinishesTask && !OrdersPlanEdits.GiveUpOf(task).HasValue;
 
     private enum ThenItem { WhenDone, After, UnderFire, StrengthBelow, PhaseBegins, UnitFinishesTask, RuleFires, Advanced, NewRule }
     private static readonly string[] ThenLabels = { "when done", "after", "when under fire", "when strength below", "when a phase begins", "when a unit finishes a task", "when a rule fires", "an advanced condition", "New rule..." };
@@ -538,6 +573,14 @@ public sealed class OrdersTab : IDetailsViewInstance
             int n = (int)Math.Max(1, number);
             if (ImGui.InputInt("##then-task", ref n, 1) && n >= 1 && n <= MissionPlanQueue.MaxTasks)
             { OrdersPlanEdits.WithThen(task, OrdersPlanEdits.ThenUnitFinishes(target, n)); changed = true; }
+            // ⭐ CE-6644 (DESIGN_Mission_Plan_Editor §5.2) — a chain on another unit's task waits for that task to END: if the unit is lost first (a sapper killed by the charge
+            //   he lays), it never fires. Said on the row while the task has no give-up (the way out); constant text, no allocation per frame.
+            if (WarnsWaitsForever(task))
+            {
+                ImGui.SameLine(); ImGui.AlignTextToFramePadding();
+                ImGui.TextColored(new System.Numerics.Vector4(0.95f, 0.75f, 0.2f, 1f), Fdp.Presentation.Fonts.IconsFontAwesome6.TriangleExclamation);
+                if (ImGui.IsItemHovered()) ImGui.SetTooltip(WaitsForeverTip);
+            }
         }
         else if (preset == ThenPreset.After)
         {

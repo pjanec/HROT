@@ -115,6 +115,7 @@ namespace Hrot.Editor.Director
             o["simEnd"] = Math.Round(r.SimEnd, 3);
             o["wallSeconds"] = Math.Round(r.WallSeconds, 1);
             if (r.Problems.Count > 0) o["runProblems"] = new JsonArray(r.Problems.Select(p => (JsonNode?)p).ToArray());
+            if (IsVoid(r.Steps, r.Problems.Count)) o["void"] = true;   // ⭐ CE-15004 — say it, do not leave it to be read off the step count
             return o;
         }
 
@@ -156,11 +157,21 @@ namespace Hrot.Editor.Director
             return psi;
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-15004</c> (asked for by aero, `2026-12-25`) — a run that produced NOTHING is VOID, not a failing scenario: the sim never stepped
+        /// (<paramref name="steps"/> 0) and the harness said why (a run problem — a load that made no progress, a terrain re-import, a port in use).
+        /// ⛔ The distinction is not cosmetic: a void run reported as <c>failed</c> has already been misread as a scenario defect by THREE lanes
+        /// (aero's note: tutorial read `ab-c130-heavy-drop-raid` as RED when it was void; `tut-15-the-sortie` the same), and drone discarded three of its
+        /// own naval runs for the same shape. ⚠ The exit code is UNCHANGED — a void run is still not a pass; it simply says what it is.
+        /// </summary>
+        public static bool IsVoid(long steps, int problems) => steps == 0 && problems > 0;
+
         /// <summary>One scenario's report as lines: each verdict, the golden, what went wrong.</summary>
         public static void PrintItem(JsonObject? item, TextWriter w, string indent)
         {
             if (item is null) return;
-            w.WriteLine($"{indent}{item["scenario"]}: {item["status"]} — {item["steps"]} steps, sim {item["simEnd"]} s, wall {item["wallSeconds"]} s");
+            string status = (bool?)item["void"] == true ? "VOID (the run produced nothing — see PROBLEM below; NOT a scenario failure)" : item["status"]?.ToString() ?? "";
+            w.WriteLine($"{indent}{item["scenario"]}: {status} — {item["steps"]} steps, sim {item["simEnd"]} s, wall {item["wallSeconds"]} s");
             foreach (var v in (item["verdicts"] as JsonArray ?? new JsonArray()).OfType<JsonObject>())
                 w.WriteLine($"{indent}  {(v["kind"]?.ToString() == "skipped" ? "SKIP" : (bool?)v["ok"] == true ? "PASS" : "FAIL")}  {v["name"]}{(v["t"] is { } t ? $"  (t {t} s)" : "")}{(v["kind"]?.ToString() == "never" && (bool?)v["ok"] != true ? "  ← broken" + (v["by"] is { } bw ? $" by {bw}" : "") : "")}{(v["heldOutsideItsWindowAt"] is { } o ? $"  ← held at {o} s, outside its window" : "")}");
             if (item["golden"] is { } g) w.WriteLine($"{indent}  GOLDEN {g}{(g.ToString() is "different" or "missing" ? "  (a WARNING, not a fail — RT-3; re-capture: --verify-capture)" : "")}");

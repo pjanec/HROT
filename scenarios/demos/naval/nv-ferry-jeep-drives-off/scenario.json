@@ -1,0 +1,201 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "coast",
+    "description": "What: An LCT car ferry (type 158) lies beached bow-north at (300, 668) on coast's sandy beach, its bow 9 m short of the shore; a HMMWV stands on its open car deck, four troopers stand behind it and one sits aft. At 2 s the seated trooper is ordered out - his dismount lowers the bow ramp (~10 s), which stops on the sand. At 14 s the HMMWV drives 62 m off the ramp and up the beach to (300, 735); at 18 s the troopers follow to (300, 740). Judge: (F0) the HMMWV starts on the car deck; (F1) it drives down the ramp and up the beach - it never climbs onto the ship's own structure or stalls at the bow; (F2) the troopers follow over the ramp. (R1) the HMMWV is never under the water; (R2) nobody swims. Fail: the HMMWV stuck on the deck or in the sea. CE-5121 (the LCT's deck and ramp)."
+  },
+  "entities": {
+    "c5121301-0000-4000-8000-000000000700": {
+      "SimTransform": {
+        "Position": [
+          300,
+          668.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 158
+      },
+      "EntityInfo": {
+        "Name": "Blue Car ferry",
+        "ForceId": "Friend"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "c5121301-0000-4000-8000-000000000701"
+        ],
+        "Seats": [
+          2
+        ]
+      }
+    },
+    "c5121301-0000-4000-8000-000000000701": {
+      "SimTransform": {
+        "Position": [
+          302.8,
+          652.0,
+          0.85
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Trooper 1",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "c5121301-0000-4000-8000-000000000700",
+        "Seat": 2
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "c5121301-0000-4000-8000-000000000702": {
+      "SimTransform": {
+        "Position": [
+          300,
+          674.0,
+          0.85
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 102
+      },
+      "EntityInfo": {
+        "Name": "Blue Jeep",
+        "ForceId": "Friend"
+      }
+    },
+    "c5121301-0000-4000-8000-000000000703": {
+      "SimTransform": {
+        "Position": [
+          301.0,
+          662.0,
+          0.85
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Trooper 2",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "c5121301-0000-4000-8000-000000000704": {
+      "SimTransform": {
+        "Position": [
+          299.0,
+          662.0,
+          0.85
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Trooper 3",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "c5121301-0000-4000-8000-000000000705": {
+      "SimTransform": {
+        "Position": [
+          301.0,
+          659.0,
+          0.85
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Trooper 4",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "c5121301-0000-4000-8000-000000000706": {
+      "SimTransform": {
+        "Position": [
+          299.0,
+          659.0,
+          0.85
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Trooper 5",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    }
+  }
+}

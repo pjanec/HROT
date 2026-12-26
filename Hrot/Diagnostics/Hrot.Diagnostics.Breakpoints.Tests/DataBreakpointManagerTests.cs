@@ -1,5 +1,6 @@
 ﻿using System;
 using Fdp.Core;
+using Fdp.Toolkit.Combat.Components;
 using Fdp.Interfaces;
 using Fdp.ModuleHost.Abstractions;
 using Fdp.Toolkit.ReplayBrowser.Search;
@@ -12,12 +13,11 @@ namespace Hrot.Diagnostics.Breakpoints.Tests;
 // ---- Test-only components and events ------------------------------------
 
 /// <summary>Test component for snapshot and repo-state tests (ID 200).</summary>
-[ComponentId(200)]
-internal struct TestHealth { public int Current; }
-
-/// <summary>Test component for predicate-compiler tests (ID 201).</summary>
-[ComponentId(201)]
-internal struct TestDamage { public float Value; }
+// ⭐ CE-16024 — PRODUCTION components, not fixtures.
+//   Health -> Fdp.Toolkit.Combat.Components.Health: the field is `Current` in BOTH, so every
+//   nameof(...Current) and every watched path is unchanged by the conversion.
+//   SimTransform -> SimTransform, watched at "Position.X" (the breakpoint predicate compiler splits a
+//   path on '.', PredicateCompiler.Measure.cs:23, so a nested path is a first-class watch target).
 
 /// <summary>Test event for event-scanner tests (ID 99201).</summary>
 [EventId(99201)]
@@ -123,19 +123,19 @@ public sealed class DebugSnapshotProviderTests
         var snapshot = new EntityRepository();
         var live     = new EntityRepository();
 
-        live.RegisterComponent<TestHealth>();
-        snapshot.RegisterComponent<TestHealth>();
+        live.RegisterComponent<Health>();
+        snapshot.RegisterComponent<Health>();
 
         var entity = live.CreateEntity();
-        live.AddComponent(entity, new TestHealth { Current = 42 });
+        live.AddComponent(entity, new Health { Current = 42 });
 
         var provider = new DebugSnapshotProvider(snapshot);
         provider.SetEnabled(true);
 
         provider.Execute(live, 0f);
 
-        Assert.True(snapshot.HasComponent<TestHealth>(entity));
-        Assert.Equal(42, snapshot.GetComponent<TestHealth>(entity).Current);
+        Assert.True(snapshot.HasComponent<Health>(entity));
+        Assert.Equal(42, snapshot.GetComponent<Health>(entity).Current);
     }
 
     /// <summary>
@@ -327,12 +327,12 @@ public sealed class TripleBufferPauseTests
         ComponentTypeRegistry.Clear();
         var liveRepo        = new EntityRepository();
         var preTickSnapshot = new EntityRepository();
-        liveRepo.RegisterComponent<TestHealth>();
-        preTickSnapshot.RegisterComponent<TestHealth>();
+        liveRepo.RegisterComponent<Health>();
+        preTickSnapshot.RegisterComponent<Health>();
 
         // Create entity and set pre-tick state (value = 100).
         var entity = liveRepo.CreateEntity();
-        liveRepo.AddComponent(entity, new TestHealth { Current = 100 });
+        liveRepo.AddComponent(entity, new Health { Current = 100 });
         preTickSnapshot.SyncFrom(liveRepo);
 
         // Advance the global version so GetComponentRW bumps the chunk version above
@@ -341,7 +341,7 @@ public sealed class TripleBufferPauseTests
         liveRepo.Tick();
 
         // Simulate mid-tick mutation: live repo advances to 50.
-        ref var h = ref liveRepo.GetComponentRW<TestHealth>(entity);
+        ref var h = ref liveRepo.GetComponentRW<Health>(entity);
         h.Current = 50;
 
         var tc               = new MockDebugTimeController();
@@ -363,9 +363,9 @@ public sealed class TripleBufferPauseTests
         manager.OnHit(bp, entity);
 
         // (a) postTickSnapshot captured live value (50) at hit time.
-        Assert.Equal(50, manager.PostTickSnapshot.GetComponent<TestHealth>(entity).Current);
+        Assert.Equal(50, manager.PostTickSnapshot.GetComponent<Health>(entity).Current);
         // (b) liveRepo rewound to pre-tick (100).
-        Assert.Equal(100, liveRepo.GetComponent<TestHealth>(entity).Current);
+        Assert.Equal(100, liveRepo.GetComponent<Health>(entity).Current);
         // (c) clock paused.
         Assert.True(tc.IsPausedByDebugger);
         Assert.True(manager.IsPaused);
@@ -552,11 +552,11 @@ public sealed class TripleBufferPauseTests
         ComponentTypeRegistry.Clear();
         var liveRepo        = new EntityRepository();
         var preTickSnapshot = new EntityRepository();
-        liveRepo.RegisterComponent<TestHealth>();
-        preTickSnapshot.RegisterComponent<TestHealth>();
+        liveRepo.RegisterComponent<Health>();
+        preTickSnapshot.RegisterComponent<Health>();
 
         var entity = liveRepo.CreateEntity();
-        liveRepo.AddComponent(entity, new TestHealth { Current = 100 });
+        liveRepo.AddComponent(entity, new Health { Current = 100 });
         preTickSnapshot.SyncFrom(liveRepo);
 
         // Advance the global version so GetComponentRW bumps the chunk version above
@@ -565,7 +565,7 @@ public sealed class TripleBufferPauseTests
         liveRepo.Tick();
 
         // Simulate post-tick state: live moves to 50.
-        ref var h = ref liveRepo.GetComponentRW<TestHealth>(entity);
+        ref var h = ref liveRepo.GetComponentRW<Health>(entity);
         h.Current = 50;
 
         var tc               = new MockDebugTimeController();
@@ -576,12 +576,12 @@ public sealed class TripleBufferPauseTests
         manager.OnHit(manager.AllBreakpoints[0], entity);
 
         // After OnHit: liveRepo rewound to pre-tick (100).
-        Assert.Equal(100, liveRepo.GetComponent<TestHealth>(entity).Current);
+        Assert.Equal(100, liveRepo.GetComponent<Health>(entity).Current);
 
         manager.RequestStep();
 
         // After RequestStep: liveRepo restored to post-tick (50).
-        Assert.Equal(50, liveRepo.GetComponent<TestHealth>(entity).Current);
+        Assert.Equal(50, liveRepo.GetComponent<Health>(entity).Current);
     }
 
     /// <summary>
@@ -594,11 +594,11 @@ public sealed class TripleBufferPauseTests
         ComponentTypeRegistry.Clear();
         var liveRepo        = new EntityRepository();
         var preTickSnapshot = new EntityRepository();
-        liveRepo.RegisterComponent<TestHealth>();
-        preTickSnapshot.RegisterComponent<TestHealth>();
+        liveRepo.RegisterComponent<Health>();
+        preTickSnapshot.RegisterComponent<Health>();
 
         var entity = liveRepo.CreateEntity();
-        liveRepo.AddComponent(entity, new TestHealth { Current = 100 });
+        liveRepo.AddComponent(entity, new Health { Current = 100 });
         preTickSnapshot.SyncFrom(liveRepo);
 
         // Advance the global version so GetComponentRW bumps the chunk version above
@@ -607,7 +607,7 @@ public sealed class TripleBufferPauseTests
         liveRepo.Tick();
 
         // Simulate post-tick state: live moves to 50.
-        ref var h = ref liveRepo.GetComponentRW<TestHealth>(entity);
+        ref var h = ref liveRepo.GetComponentRW<Health>(entity);
         h.Current = 50;
 
         var tc               = new MockDebugTimeController();
@@ -618,12 +618,12 @@ public sealed class TripleBufferPauseTests
         manager.OnHit(manager.AllBreakpoints[0], entity);
 
         // After OnHit: liveRepo rewound to pre-tick (100).
-        Assert.Equal(100, liveRepo.GetComponent<TestHealth>(entity).Current);
+        Assert.Equal(100, liveRepo.GetComponent<Health>(entity).Current);
 
         manager.RequestContinue();
 
         // After RequestContinue: liveRepo restored to post-tick (50).
-        Assert.Equal(50, liveRepo.GetComponent<TestHealth>(entity).Current);
+        Assert.Equal(50, liveRepo.GetComponent<Health>(entity).Current);
     }
 
     // -------------------------------------------------------------------------
@@ -768,9 +768,9 @@ public sealed class DataBreakpointSystemTests
     {
         var (manager, system, repo) = Setup();
 
-        repo.RegisterComponent<TestDamage>();
+        repo.RegisterComponent<SimTransform>();
         var entity = repo.CreateEntity();
-        repo.AddComponent(entity, new TestDamage { Value = 5.0f });
+        repo.AddComponent(entity, new SimTransform { Position = new WorldPoint(5.0f, 0f, 0f) });
 
         bool hitFired = false;
         manager.OnBreakpointHit += (_, _) => hitFired = true;
@@ -783,8 +783,8 @@ public sealed class DataBreakpointSystemTests
             DisplayName        = "T",
             Condition          = new PropertyMatchDto
             {
-                ComponentType = typeof(TestDamage),
-                PropertyPath  = "Value",
+                ComponentType = typeof(SimTransform),
+                PropertyPath  = "Position.X",
                 Operator      = SearchOperator.LessThan,
                 Predicate     = new NumericPredicateDto { MaxValue = 10.0 }
             }
@@ -805,11 +805,11 @@ public sealed class DataBreakpointSystemTests
     {
         var (manager, system, repo) = Setup();
 
-        repo.RegisterComponent<TestDamage>();
+        repo.RegisterComponent<SimTransform>();
         var e1 = repo.CreateEntity();
         var e2 = repo.CreateEntity();
-        repo.AddComponent(e1, new TestDamage { Value = 5.0f });
-        repo.AddComponent(e2, new TestDamage { Value = 5.0f });
+        repo.AddComponent(e1, new SimTransform { Position = new WorldPoint(5.0f, 0f, 0f) });
+        repo.AddComponent(e2, new SimTransform { Position = new WorldPoint(5.0f, 0f, 0f) });
 
         int hitCount = 0;
         manager.OnBreakpointHit += (_, _) => hitCount++;
@@ -823,8 +823,8 @@ public sealed class DataBreakpointSystemTests
             FilterEntity       = e1,
             Condition          = new PropertyMatchDto
             {
-                ComponentType = typeof(TestDamage),
-                PropertyPath  = "Value",
+                ComponentType = typeof(SimTransform),
+                PropertyPath  = "Position.X",
                 Operator      = SearchOperator.LessThan,
                 Predicate     = new NumericPredicateDto { MaxValue = 10.0 }
             }
@@ -844,9 +844,9 @@ public sealed class DataBreakpointSystemTests
     {
         var (manager, system, repo) = Setup();
 
-        repo.RegisterComponent<TestDamage>();
+        repo.RegisterComponent<SimTransform>();
         var entity = repo.CreateEntity();
-        repo.AddComponent(entity, new TestDamage { Value = 5.0f });
+        repo.AddComponent(entity, new SimTransform { Position = new WorldPoint(5.0f, 0f, 0f) });
 
         manager.Add(new Breakpoint
         {
@@ -856,8 +856,8 @@ public sealed class DataBreakpointSystemTests
             DisplayName        = "T",
             Condition          = new PropertyMatchDto
             {
-                ComponentType = typeof(TestDamage),
-                PropertyPath  = "Value",
+                ComponentType = typeof(SimTransform),
+                PropertyPath  = "Position.X",
                 Operator      = SearchOperator.LessThan,
                 Predicate     = new NumericPredicateDto { MaxValue = 10.0 }
             }
@@ -871,14 +871,14 @@ public sealed class DataBreakpointSystemTests
         // the LastScanVersion stored after tick 1.  In production this happens naturally
         // because each simulation tick calls repo.Tick() and ECS systems call GetComponentRW.
         repo.Tick();
-        repo.GetComponentRW<TestDamage>(entity);
+        repo.GetComponentRW<SimTransform>(entity);
 
         // Tick 2: component chunk changed -> entity re-detected; HitCount = 2.
         system.Execute(repo, 0f);
         Assert.False(manager.IsPaused);
 
         repo.Tick();
-        repo.GetComponentRW<TestDamage>(entity);
+        repo.GetComponentRW<SimTransform>(entity);
 
         // Tick 3: entity re-detected; HitCount = 3 >= OccurrenceThreshold -> pause.
         system.Execute(repo, 0f);
@@ -1000,10 +1000,10 @@ public sealed class TheChangedConditionIsPerEntityTests
         ComponentTypeRegistry.Clear();
         var live     = new EntityRepository();
         var snapshot = new EntityRepository();
-        live.RegisterComponent<TestHealth>();
-        snapshot.RegisterComponent<TestHealth>();
-        var a = live.CreateEntity(); live.AddComponent(a, new TestHealth { Current = 10 });
-        var b = live.CreateEntity(); live.AddComponent(b, new TestHealth { Current = 10 });
+        live.RegisterComponent<Health>();
+        snapshot.RegisterComponent<Health>();
+        var a = live.CreateEntity(); live.AddComponent(a, new Health { Current = 10 });
+        var b = live.CreateEntity(); live.AddComponent(b, new Health { Current = 10 });
 
         var provider = new DebugSnapshotProvider(snapshot);
         var manager  = new DataBreakpointManager(live, snapshot, provider, new MockDebugTimeController(),
@@ -1011,7 +1011,7 @@ public sealed class TheChangedConditionIsPerEntityTests
             new EventScannerCompiler(new ComponentEditServiceBuilder().Build()));
         manager.AddBreakpoint(new PropertyMatchDto
         {
-            ComponentType = typeof(TestHealth), PropertyPath = nameof(TestHealth.Current), Operator = SearchOperator.Changed,
+            ComponentType = typeof(Health), PropertyPath = nameof(Health.Current), Operator = SearchOperator.Changed,
             Predicate = new NumericPredicateDto(),
         }, a);
         var system = new DataBreakpointSystem(manager, null);
@@ -1023,13 +1023,13 @@ public sealed class TheChangedConditionIsPerEntityTests
 
         live.Tick();
         provider.Execute(live, 0f);
-        live.GetComponentRW<TestHealth>(b).Current = 5;   // the NEIGHBOUR writes (same chunk)
+        live.GetComponentRW<Health>(b).Current = 5;   // the NEIGHBOUR writes (same chunk)
         system.Execute(live, 0f);
         Assert.False(manager.IsPaused);
 
         live.Tick();
         provider.Execute(live, 0f);
-        live.GetComponentRW<TestHealth>(a).Current = 7;   // the unit itself writes
+        live.GetComponentRW<Health>(a).Current = 7;   // the unit itself writes
         system.Execute(live, 0f);
         Assert.True(manager.IsPaused);
     }
@@ -1042,10 +1042,10 @@ public sealed class TheChangedConditionIsPerEntityTests
     public void CE1284_AWriteInInput_IsAChange_BecauseTheBaselineIsTakenInPreFrame()
     {
         ComponentTypeRegistry.Clear();
-        EntityRepository World() { var w = new EntityRepository(); w.RegisterComponent<TestHealth>(); return w; }
+        EntityRepository World() { var w = new EntityRepository(); w.RegisterComponent<Health>(); return w; }
         var live = World();
         var snapshot = World();
-        var a = live.CreateEntity(); live.AddComponent(a, new TestHealth { Current = 10 });
+        var a = live.CreateEntity(); live.AddComponent(a, new Health { Current = 10 });
 
         var provider = new DebugSnapshotProvider(snapshot);
         var manager  = new DataBreakpointManager(live, snapshot, provider, new MockDebugTimeController(),
@@ -1053,7 +1053,7 @@ public sealed class TheChangedConditionIsPerEntityTests
             new EventScannerCompiler(new ComponentEditServiceBuilder().Build()));
         manager.AddBreakpoint(new PropertyMatchDto
         {
-            ComponentType = typeof(TestHealth), PropertyPath = nameof(TestHealth.Current), Operator = SearchOperator.Changed,
+            ComponentType = typeof(Health), PropertyPath = nameof(Health.Current), Operator = SearchOperator.Changed,
             Predicate = new NumericPredicateDto(),
         }, a);
         var baseline = new ChangeBaselineSystem(manager, World());
@@ -1070,7 +1070,7 @@ public sealed class TheChangedConditionIsPerEntityTests
 
         Frame(null);
         Assert.False(manager.IsPaused);
-        Frame(() => live.GetComponentRW<TestHealth>(a).Current = 7);
+        Frame(() => live.GetComponentRW<Health>(a).Current = 7);
         Assert.True(manager.IsPaused, "a change written in Input must hit");
     }
 }

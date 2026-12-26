@@ -1,4 +1,5 @@
 using System;
+using Fdp.Toolkit.Combat.Components;
 using System.Linq;
 using Fdp.Core;
 using Fdp.ModuleHost;
@@ -8,12 +9,13 @@ using Hrot.Diagnostics.Breakpoints;
 namespace Hrot.Diagnostics.Breakpoints.Tests;
 
 /// <summary>A component with one field the DESIGNER edits, at a known offset (ID 264).</summary>
-[ComponentId(264)]
-internal struct ToolbarPausedComp
-{
-    public int Edited;     // offset 0
-    public int Untouched;  // offset 4
-}
+// ⭐⭐ CE-16024 — PRODUCTION WeaponState, not a fixture. 264 is GlobalComponentIds.FakeCrowdAgentState,
+//   a LIVE component (production, despite the "Fake" name: it is the fake NAVIGATION backend).
+//   ⚠ The LAYOUT is this test's subject — it writes 4 raw bytes at a byte OFFSET and proves the
+//   neighbouring field is untouched. WeaponState is [StructLayout(Sequential)] with
+//   `int Ammo` at offset 0 and `float CooldownSecondsRemaining` at offset 4, so the two offsets
+//   below still name the two fields they did before. ⛔ A target with a different field order
+//   would silently corrupt the wrong field instead of failing to compile.
 
 /// <summary>
 /// ⭐⭐⭐ <b><c>MIN</c> — a live edit made while time is paused FROM THE TOOLBAR actually lands.</b>
@@ -45,8 +47,8 @@ internal struct ToolbarPausedComp
 [Collection("ComponentRegistry")]
 public sealed class TheToolbarPauseWriteLandsTests
 {
-    private const int Edited = 0;   // ToolbarPausedComp.Edited
-    private const int Untouched = 4;
+    private const int Edited = 0;   // WeaponState.Ammo
+    private const int Untouched = 4;   // WeaponState.CooldownSecondsRemaining
 
     /// <summary>⭐ A clock that reports whatever delta the test asks for. ⚠ It is the ONLY fake here —
     /// and it stands in for the toolbar, which sets the scale to zero.</summary>
@@ -100,13 +102,13 @@ public sealed class TheToolbarPauseWriteLandsTests
         var live    = new EntityRepository();
         var preTick = new EntityRepository();
         live.RegisterComponent<GlobalTime>();
-        live.RegisterComponent<ToolbarPausedComp>();
+        live.RegisterComponent<WeaponState>();
         preTick.RegisterComponent<GlobalTime>();
-        preTick.RegisterComponent<ToolbarPausedComp>();
+        preTick.RegisterComponent<WeaponState>();
         live.SetSingletonUnmanaged(new GlobalTime { DeltaTime = dt });
 
         var entity = live.CreateEntity();
-        live.AddComponent(entity, new ToolbarPausedComp { Edited = 1, Untouched = 10 });
+        live.AddComponent(entity, new WeaponState { Ammo = 1, CooldownSecondsRemaining = 10f });
         preTick.SyncFrom(live);
 
         var clock  = new FixedDeltaClock(dt);
@@ -198,25 +200,25 @@ public sealed class TheToolbarPauseWriteLandsTests
         Assert.Same(rig.Live, rig.Manager.ActiveView);
 
         rig.Manager.StageFieldMutation(
-            rig.Target, typeof(ToolbarPausedComp), Edited, BitConverter.GetBytes(4242));
+            rig.Target, typeof(WeaponState), Edited, BitConverter.GetBytes(4242));
 
         // ⭐⭐⭐ STAGED, NOT APPLIED — and it stays that way for as long as the clock is stopped.
         //    📌 R-130: this is exactly the window in which StagedWriteView paints the row yellow.
         Assert.Equal(1, rig.Manager.PendingMutationsCount);
         for (int i = 0; i < 5; i++) rig.Kernel.Update();
         Assert.Equal(1,    rig.Manager.PendingMutationsCount);
-        Assert.Equal(1,    rig.Live.GetComponent<ToolbarPausedComp>(rig.Target).Edited);
+        Assert.Equal(1,    rig.Live.GetComponent<WeaponState>(rig.Target).Ammo);
 
         // ⭐⭐ The designer un-pauses. ONE advancing frame is enough.
         rig.Clock.Dt = 0.016f;
         rig.Kernel.Update();
 
-        var after = rig.Live.GetComponent<ToolbarPausedComp>(rig.Target);
-        Assert.Equal(4242, after.Edited);
+        var after = rig.Live.GetComponent<WeaponState>(rig.Target);
+        Assert.Equal(4242, after.Ammo);
         Assert.Equal(0,    rig.Manager.PendingMutationsCount);   // ⭐ the auto-clear W4's yellow rides on
 
         // ⛔ R-65: the field beside it is untouched — the write was surgical, not a component clobber.
-        Assert.Equal(10, after.Untouched);
+        Assert.Equal(10f, after.CooldownSecondsRemaining);
     }
 
     /// <summary>
@@ -240,12 +242,12 @@ public sealed class TheToolbarPauseWriteLandsTests
         var rig = Halted(dt: 0.016f, drain: false);
 
         rig.Manager.StageFieldMutation(
-            rig.Target, typeof(ToolbarPausedComp), Edited, BitConverter.GetBytes(4242));
+            rig.Target, typeof(WeaponState), Edited, BitConverter.GetBytes(4242));
 
         for (int i = 0; i < 5; i++) rig.Kernel.Update();
 
         Assert.Equal(1, rig.Manager.PendingMutationsCount);   // ⛔ still waiting, for ever
-        Assert.Equal(1, rig.Live.GetComponent<ToolbarPausedComp>(rig.Target).Edited);
+        Assert.Equal(1, rig.Live.GetComponent<WeaponState>(rig.Target).Ammo);
     }
 
     /// <summary>
@@ -278,7 +280,7 @@ public sealed class TheToolbarPauseWriteLandsTests
         Assert.True(rig.Manager.IsPaused);
 
         rig.Manager.StageFieldMutation(
-            rig.Target, typeof(ToolbarPausedComp), Edited, BitConverter.GetBytes(4242));
+            rig.Target, typeof(WeaponState), Edited, BitConverter.GetBytes(4242));
         Assert.Equal(1, rig.Manager.PendingMutationsCount);
 
         // ⭐⭐ Resume restores from the post-tick snapshot and does NOT drain (W5). The clock then
@@ -289,7 +291,7 @@ public sealed class TheToolbarPauseWriteLandsTests
         rig.Clock.Dt = 0.016f;
         rig.Kernel.Update();
 
-        Assert.Equal(4242, rig.Live.GetComponent<ToolbarPausedComp>(rig.Target).Edited);
+        Assert.Equal(4242, rig.Live.GetComponent<WeaponState>(rig.Target).Ammo);
     }
 
     /// <summary>
@@ -315,7 +317,7 @@ public sealed class TheToolbarPauseWriteLandsTests
         Assert.True(rig.Manager.IsPaused);
 
         rig.Manager.StageFieldMutation(
-            rig.Target, typeof(ToolbarPausedComp), Edited, BitConverter.GetBytes(4242));
+            rig.Target, typeof(WeaponState), Edited, BitConverter.GetBytes(4242));
 
         // ⛔ The clock is advancing, but the view is rewound — the drain must NOT run.
         for (int i = 0; i < 3; i++) rig.Kernel.Update();
@@ -323,7 +325,7 @@ public sealed class TheToolbarPauseWriteLandsTests
 
         rig.Manager.RequestContinue();
         rig.Kernel.Update();
-        Assert.Equal(4242, rig.Live.GetComponent<ToolbarPausedComp>(rig.Target).Edited);
+        Assert.Equal(4242, rig.Live.GetComponent<WeaponState>(rig.Target).Ammo);
     }
 
     // ══ the corruption gate applies to BOTH arms ═════════════════════════════
@@ -343,7 +345,7 @@ public sealed class TheToolbarPauseWriteLandsTests
         var rig = Halted();
 
         Assert.Throws<ArgumentOutOfRangeException>(() => rig.Manager.StageFieldMutation(
-            rig.Target, typeof(ToolbarPausedComp), byteOffset, BitConverter.GetBytes(4242)));
+            rig.Target, typeof(WeaponState), byteOffset, BitConverter.GetBytes(4242)));
     }
 
     /// <summary>⛔ A managed component has no byte layout to patch — loud, because forwarding to a

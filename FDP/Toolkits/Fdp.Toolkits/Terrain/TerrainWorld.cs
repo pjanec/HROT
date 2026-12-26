@@ -124,7 +124,7 @@ namespace Fdp.Toolkit.Terrain
     [DataPolicy(DataPolicy.NoScenario | DataPolicy.NoReplay | DataPolicy.NodeLocal)]
     [ComponentId(GlobalComponentIds.TerrainWorld)]
     [Fdp.Core.NotState("static authored terrain data")]
-    public sealed class TerrainWorld
+    public sealed partial class TerrainWorld
     {
         /// <summary>How far above its current Z an entity may step onto a surface (a kerb, a ramp start).</summary>
         public const float StepHeight = 0.6f;
@@ -136,6 +136,13 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>⭐ CE-4393 (UTM §12.1 N-1a) — the terrain folder this world was read from (null for a world built in code); a derived world
         /// (obstacles, damage) keeps it. The navmesh bake reads the tiles the importer baked into <c>&lt;SourceFolder&gt;/navtiles</c>.</summary>
         public string? SourceFolder { get; init; }
+
+        /// <summary>⭐ CE-5120 (DESIGN_Terrain_Import_UTM §14) — the <c>terrain.json</c> this world is EXACTLY the reading of: set by the one folder → world step,
+        /// never copied to a derived world (an overlay merge, obstacles, damage), so only the folder's own world can take a stamped navmesh load.</summary>
+        public string? BakeSource { get; internal set; }
+
+        /// <summary>⭐ CE-5120 — the recipe / template files that reading used (<see cref="TerrainReadLog"/>); empty for a world with none.</summary>
+        public IReadOnlyList<string> BakeRecipes { get; internal set; } = System.Array.Empty<string>();
 
         /// <summary>⭐ O-2 (CE-4416, DESIGN_Terrain_Authoring §18a) — every folder whose prefilled <c>navtiles/</c> seed this world's navmesh bake, in order
         /// (the base terrain's, then an overlay's): defaults to <see cref="SourceFolder"/> alone; <see cref="TerrainWorldMerge.Merge"/> sets the list.</summary>
@@ -1259,6 +1266,7 @@ namespace Fdp.Toolkit.Terrain
         /// </summary>
         public bool GroundCrosses(Vector3 from, Vector3 to, DoorStates? doors)
         {
+            if (IsFar(from, to)) return GroundCrossesFar(from, to, doors, wholeCrest: false, out _, out _);   // ⭐ CE-5100 — the bulge and the sea horizon
             if (Buried.Count == 0) return GroundCrossesCore(from, to, doors);
             return GroundCrossesBuried(from, to, doors, out _, out _, wholeCrest: false);
         }
@@ -1266,6 +1274,7 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>⭐ <c>CE-4591</c> — <see cref="GroundCrosses(Vector3, Vector3, DoorStates?)"/> with where the line enters the ground and the crest over its crossing.</summary>
         public bool GroundCrosses(Vector3 from, Vector3 to, DoorStates? doors, out float t, out float crest)
         {
+            if (IsFar(from, to)) return GroundCrossesFar(from, to, doors, wholeCrest: true, out t, out crest);
             if (Buried.Count == 0) return GroundCrossesCore(from, to, doors, out t, out crest);
             return GroundCrossesBuried(from, to, doors, out t, out crest, wholeCrest: true);
         }

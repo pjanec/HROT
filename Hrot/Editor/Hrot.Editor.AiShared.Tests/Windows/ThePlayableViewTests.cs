@@ -77,6 +77,26 @@ public sealed class ThePlayableViewTests : IDisposable
         Assert.False(EntityPlayableViewDescriptor.For(() => bare).AppliesTo(DetailsContext.Empty("Scenario") with { Entities = new[] { e } }));
     }
 
+    /// <summary>⭐ CE-6641 (DESIGN_Building_Interiors §3j 5f, mockup door-state-visual.svg B) — a terrain DOOR's tabs are Door · Components: neither this tab (a door is
+    /// never playable) nor Summary; the Door form is offered. 🔴 Red-proof (compiles): the door test dropped from this tab's AppliesTo ⇒ offered ⇒ red.</summary>
+    [Fact]
+    public void CE6641_ADoor_GetsTheDoorTab_NotPlayableNorSummary()
+    {
+        using var w = World();
+        if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.DoorState>()) w.RegisterComponent<Fdp.Toolkit.Terrain.DoorState>();
+        w.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>();
+        var door = w.CreateEntity();
+        w.AddComponent(door, new Fdp.Toolkit.Terrain.DoorState { State = Fdp.Toolkit.Terrain.TerrainDoorState.Locked });
+        w.SetManagedComponent(door, new Fdp.Toolkit.Terrain.TerrainObjectKey { Key = "bt-range/CQB House/back" });
+        Hrot.Presentation.Forms.HrotForms.EnsureRegistered();
+        var ctx = DetailsContext.Empty("Scenario") with { Entities = new[] { door } };
+        Assert.False(EntityPlayableViewDescriptor.For(() => w).AppliesTo(ctx));
+        Assert.False(EntitySummaryViewDescriptor.For(() => w).AppliesTo(ctx));
+        Assert.True(Hrot.Presentation.Forms.DoorEdits.Decl.OffersFor(w, door));
+        var thing = w.CreateEntity();
+        Assert.True(EntityPlayableViewDescriptor.For(() => w).AppliesTo(DetailsContext.Empty("Scenario") with { Entities = new[] { thing } }));
+    }
+
     /// <summary>The view dumps what a frame showed (<c>GET /panels</c>). ✅ Red-proof: the dump reading a stale state ⇒ red.</summary>
     [Fact]
     public void TheView_DumpsItsState()

@@ -145,6 +145,8 @@ class Program
         if (!string.IsNullOrWhiteSpace(config.Verify))
         {
             var verify = Hrot.ClusterRunner.VerifyCommand.Scenarios(config.Verify);
+            // ⭐ CE-3881 (zones handoff ②) — a scenario's synth terrain is generated before any tier runs it, when its input set is missing and a committed recipe names the preset
+            foreach (var p in Hrot.ClusterRunner.ScenarioTerrains.EnsureGenerated(verify, Console.Out)) Console.Error.WriteLine("[Verify] " + p);
             // ⭐ RT-5 (R-4279) — the CLUSTER tier: --verify <s> --mode all boots a fresh --mode all cluster per scenario and judges it over HTTP
             //   in sim time, with the same checks and no golden (docs/DESIGN_Scenario_Regression.md §11.3)
             if (string.Equals(config.ModeString, "all", StringComparison.OrdinalIgnoreCase))

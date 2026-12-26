@@ -113,12 +113,32 @@ public static class OpenSeaSynth
         return trees;
     }
 
+    /// <summary>
+    /// ⭐ <c>CE-5095</c> — the SPARSE variant for the scale check (DESIGN_Sparse_Terrain_Build §7 <c>opensea</c>): the same ground, the 40 km outer at
+    /// <paramref name="cell"/> m and three 2 × 2 km insets at 1 m — the harbour, a piece of the coast's inland, and the island on the line.
+    /// </summary>
+    public static SetLayout Layout(double cell = DefaultCell) => new(
+        new LayoutPart(MinX, MinY, MaxX, MaxY, cell, InputSetLayout.OuterHeights), SparseSeaMiniSynth.RingM,
+        new[]
+        {
+            new LayoutInset("harbour", -1000, 14500, 1000, 16500, 1, InputSetLayout.InsetHeights("harbour")),
+            new LayoutInset("inland", -2800, 17500, -800, 19500, 1, InputSetLayout.InsetHeights("inland")),
+            new LayoutInset("island", -1000, 1000, 1000, 3000, 1, InputSetLayout.InsetHeights("island")),
+        });
+
     /// <summary>Writes the input set to <paramref name="dir"/> at <paramref name="cell"/> m (heights, water, roads, trees, empty buildings / walls, the manifest).</summary>
-    public static IReadOnlyList<string> Write(string dir, TextWriter log, double cell = DefaultCell)
+    public static IReadOnlyList<string> Write(string dir, TextWriter log, double cell = DefaultCell, bool sparse = false)
     {
         Directory.CreateDirectory(dir);
         var frame = new UtmFrame(33, false, 500000, 4790000);
         int cols = (int)Math.Round((MaxX - MinX) / cell) + 1, rows = (int)Math.Round((MaxY - MinY) / cell) + 1;
+        if (sparse)
+        {
+            var layout = Layout(cell);
+            SparseSeaMiniSynth.WriteHeights(dir, layout.Outer, 0, frame, Height);
+            foreach (var inset in layout.Insets) SparseSeaMiniSynth.WriteHeights(dir, inset, layout.RingM, frame, Height);
+        }
+        else
         using (var hw = new HeightsWriter(Path.Combine(dir, "heights"), new HeightsInfo(MinX, MinY, cell, cols, rows, frame)))
         {
             var row = new float[cols];
@@ -138,7 +158,7 @@ public static class OpenSeaSynth
         string roads = Path.Combine(dir, "roads");
         SumoWriter.WritePlain(net, roads);
         SumoWriter.TryNetconvert(roads, log);
-        Manifest.Write(dir, new ManifestHead(Name, frame, MinX, MinY, MaxX, MaxY), "generator", w => { w.WriteString("name", Name); w.WriteString("design", "docs/designs/naval/DESIGN_Open_Sea_Navigation.md §6"); });
+        Manifest.Write(dir, new ManifestHead(Name, frame, MinX, MinY, MaxX, MaxY) { Layout = sparse ? Layout(cell) : null }, "generator", w => { w.WriteString("name", Name); w.WriteString("design", "docs/designs/naval/DESIGN_Open_Sea_Navigation.md §6"); });
         return InputSetChecks.Check(dir);
     }
 }

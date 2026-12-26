@@ -1517,3 +1517,72 @@ remembered — the circle, then the TANK picked (D-5), then the dive · ③ the 
 | **6b** | behaviors | ★ the showcase demo **`ua-air-attack`**, five vignettes side by side: ① the A-10 level-bombs a point (slice 5) · ② the A-10 gun-runs a vehicle column · ③ the attack helicopter rocket-runs a position · ④ it fires its minigun on the move (RunningFire) · ⑤ the doors-off UH-60 orbits a target while its door gunners fire the M134s — a door gunner shot ⇒ his gun falls silent | the demo's live rail; `ua-air-strike` stays the small first proof of the bomb |
 
 Slices 2 and 4 can run side by side on backend; slice 3 needs 1–2; slice 5 needs 4.
+
+## ⭐ CE-14020 — **`MoveToLocation` is DESIGNED to be offered to aircraft, so it must WORK for one** *(aero, `2026-12-24`; INVENTORY + lean, not yet built)*
+
+### 1. The defect
+
+🔒 An aircraft given **`MoveToLocation`** *by name* — a scenario `do` row, or `POST /entities/{id}/order` with `kind: behavior` — **drives a GROUND move and flies into
+the sea.** ⚠ Via an ORDER it is correct (`R-273` / `AQ90 A1`: orders publish KINDS and **the receiver picks** its own behaviour ⇒ an aircraft picks `AirPlatformMove`).
+
+### 2. INVENTORY — the queries, and what they KILLED
+
+| query | what it found |
+|---|---|
+| `scripts/find.sh MoveToLocation --glob '*.cs'` | **88 files, 238 lines** (graph 45 / grep 88) |
+| `grep ClassesOf --include=*.cs` (production) | ⭐ **the seam is `Hrot.Core/Tkb/BehaviorFit.cs`** — `Fits` / `FitsAnyClass` / `ClassesOf` — with **ONE production adopter**, `ScenarioMissionService.cs:150` (the editor's offer list) |
+| `DebugApiService.Orders.cs:123-127` | the `kind: behavior` branch checks the name **EXISTS** (`TryGetId`) and **never that it FITS** |
+| the scenario corpus | **124 `MoveToLocation` rows across 60 files** — the blast radius of any refusal |
+| `grep '\[Behavior(' … AirPlatform` | ⛔⛔ **only `MoveToLocation` and `DroneLaunchSwarm` declare `AirPlatform`** — and `FollowRoute`, its sibling, does **not** |
+
+### 3. ⛔⛔ TWO fixes KILLED before building, each by one measurement
+
+| ⛔ candidate | what killed it |
+|---|---|
+| **(a) adopt `BehaviorFit` at the order path and refuse a misfit** | 🔴 **`MoveToLocation` DECLARES `AirPlatform`** (`CgfNodes.cs:713`) ⇒ `Fits` returns **true** for an aircraft and the check **never fires.** The whole plan was inert |
+| **(b) drop `"AirPlatform"` from its `Classes`** | 🔴 **the claim is DELIBERATE and golden-backed** — `docs/DESIGN_Orders_Params_Entity_Classes.md:2761`: *"`AirPlatform` because the category also meant military aircraft (`MoveToLocation`, `Idle` were offered to a helicopter before); **the golden showed them vanish without it**"*, and **:2778** records the 7 aircraft types **keeping `MoveToLocation`** ⇒ dropping it **reverts a measured decision** |
+
+⇒ 🔒 **The design does not want `MoveToLocation` hidden from aircraft. It wants it to WORK on one.**
+
+### 4. ⭐ The lean — **(c) resolve by class at the attach, the way an ORDER already does**
+
+⭐ `R-273` / `AQ90 A1` already say **the receiver picks its own behaviour**; ⛔ the by-name path is the ONE place that bypasses it. ⇒ when `MoveToLocation` is attached
+to an entity whose class chain is `AirPlatform`, **resolve it to `AirPlatformMove`** (this design's own behaviour, `R-2015`) instead of running the ground tree.
+
+| ⭐ why (c) and not a refusal | |
+|---|---|
+| ⭐⭐ **it keeps every one of the 124 scenario rows working**, aircraft ones included — ⛔ a refusal breaks whichever of them name an aircraft | |
+| ⭐⭐ **it is the SHARED rule, not a second one** — the same "the receiver picks" that orders already obey (CLAUDE.md: one implementation per concept) | |
+| ⚠ **what would change the lean** | if resolution-at-attach turns out to belong to the registry rather than this behaviour, it moves there — the RULE is unchanged |
+
+⛔ **Not built.** ⚠ **Blast radius is 124 rows across 60 scenarios**, so it needs the naval + air scenario suites as its gate, and `TheOfferedBehavioursFitTheEntityTests`'s
+golden re-read (⛔ never regenerated blind).
+
+## ⭐⭐ CE-14020 RE-MEASURED — **the blast radius is ONE row, and the premise needs checking** *(aero, `2026-12-25`)*
+
+### 1. The number I had been treating as the risk
+
+📐 I recorded the blast radius as *"124 `MoveToLocation` rows across 60 scenarios"* and let it hold the row back. ⭐ **Measured properly** — every `do` row's
+`who` resolved to its entity's TKB type:
+
+```
+MoveToLocation do-rows        119 total
+   ground / ship              118
+   AIRCRAFT                     1     ← nv-carrier-heli-land  (Helo, TKB 404)
+```
+
+🔒 **One aircraft row in the whole corpus, and it is aero's own.** ⇒ ⛔ the "124 rows" figure counted every use of the behaviour, **not the uses the fix would
+change** — a classic over-count, and it had been deterring the work.
+
+### 2. ⚠⚠ And it puts the ROW'S PREMISE in question
+
+🔒 **`nv-carrier-heli-land` gives a helicopter `MoveToLocation` and PASSES** — it lands on the carrier. ⇒ ⛔ *"an aircraft given a ground move flies into the
+sea"* is **not what happens every time**, and the row is worded as if it were.
+
+| ⭐ what to establish before building | |
+|---|---|
+| **when does it actually fail?** | ⚠ the original report was a ground-move behaviour given **by name**; this passing case is the same shape ⇒ the difference is something else (the target's height? the aircraft being parked vs airborne?) |
+| **does the fix change the passing case?** | ⭐ resolving to `AirPlatformMove` would reroute **exactly this one row** — ⇒ **its scenario is the whole gate**, which is a cheap gate, not a frightening one |
+
+⇒ ⭐ **CE-14020 is much smaller than it looked, and less certain.** ⛔ Neither is a reason to build it blind: the next step is to find a case where it DOES fail,
+since the one case in the corpus works.

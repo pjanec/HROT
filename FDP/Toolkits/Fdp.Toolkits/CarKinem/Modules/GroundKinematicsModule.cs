@@ -77,6 +77,9 @@ namespace Fdp.Toolkit.CarKinem.Modules
         /// <summary>⭐ CE-3702 — the paused-time clamp this module registers (a rail reads its predicate).</summary>
         public GroundClampWhilePausedSystem ClampWhilePaused { get; }
 
+        /// <summary>⭐ CE-3866 / CE-5088 — this tick's vessel boxes (filled by the kinematics system's serial pre-pass); the naval mover reads them.</summary>
+        public Fdp.Toolkit.Navigation.VesselBoxes Vessels { get; }
+
         public GroundKinematicsModule(
             RoadNetworkBlob roadNetwork = default,
             TrajectoryPoolManager? trajectoryPool = null,
@@ -104,9 +107,11 @@ namespace Fdp.Toolkit.CarKinem.Modules
                 // ⭐ Buildings 5d-3 — stops at a closed door on the path, opens it, walks on; replans round a locked one
                 new DoorPassageSystem(TrajectoryPool),
             };
+            var kinematics = new CarKinematicsSystem(TrajectoryPool);
+            Vessels = kinematics.Vessels;
             PostSimulationSystems = new IEcsModuleSystem[]
             {
-                new CarKinematicsSystem(TrajectoryPool),
+                kinematics,
                 new Fdp.Toolkit.Motion.VehicleImpactSystem(),   // ⭐ CE-4622 K-1 (RM-1) — after the move: a hull that reached a person this frame strikes him
                 ClampWhilePaused,   // ⭐ CE-3293 S5 — the movement model's paused-time half: a drag lands on the surface
                 new Fdp.Toolkit.Terrain.FightingPositionOccupancySystem(),   // ⭐ CE-13010 (MF-1 B-3) — after the move: is he in a hole? (serial; the muscle tells the brain, R-4405)

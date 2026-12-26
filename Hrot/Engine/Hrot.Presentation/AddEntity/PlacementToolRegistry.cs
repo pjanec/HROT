@@ -90,13 +90,13 @@ public static class PlacementToolRegistry
     /// (carried as <c>{"Affiliation": "FORCE_…"}</c>, the shape <c>SpawnerPanel</c> and the placement ghost read).
     /// Returns false when the type has no tool (<see cref="PlacementToolKind.None"/>) — nothing is armed.
     /// </summary>
-    public static bool Arm(ISpawnController spawn, long tkbType, eForceIdentifier side, bool withMembers = false)
+    public static bool Arm(ISpawnController spawn, long tkbType, eForceIdentifier side, bool withMembers = false, bool asOneUnit = false)
     {
         ArgumentNullException.ThrowIfNull(spawn);
         switch (ToolFor(tkbType))
         {
             case PlacementToolKind.Point:
-                spawn.StartPlacementMode(tkbType, withMembers ? MembersBirth.Mark(AffiliationJson(side)) : AffiliationJson(side));   // ⭐ CE-4953 — ON ⇒ the one mark, before the point tool is armed
+                spawn.StartPlacementMode(tkbType, withMembers ? MembersBirth.Mark(AffiliationJson(side)) : asOneUnit ? AsOneUnitJson(side) : AffiliationJson(side));   // ⭐ CE-4953 — ON ⇒ the one mark, before the point tool is armed
                 return true;
             case PlacementToolKind.Area:
                 if (tkbType == TkbEntityTypes.TacGraphic_Area) spawn.StartAreaAuthoringMode();
@@ -149,4 +149,10 @@ public static class PlacementToolRegistry
 
     public static string AffiliationJson(eForceIdentifier side)
         => JsonSerializer.Serialize(new { Affiliation = side.ToString() }, FdpJsonOptionsRegistry.DefaultRelaxed);
+
+    /// <summary>⭐ CE-13182 (found walking tutorial T18) — the initial properties of a unit placed AS ONE STOCHASTIC UNIT: its side and <c>Aggregate.Resolution</c> = Stochastic — the attribute the
+    /// Unit tab's Resolution row writes (UI-1), applied at birth (the creation patch adds <c>AggregateUnit</c>); <c>StochasticUnitFillSystem</c> then fills its slots from the TKB composite.</summary>
+    public static string AsOneUnitJson(eForceIdentifier side)
+        => JsonSerializer.Serialize(new Dictionary<string, object> { ["Affiliation"] = side.ToString(), ["Aggregate.Resolution"] = (int)Fdp.Toolkit.Aggregate.AggregateResolution.Stochastic },
+                                    FdpJsonOptionsRegistry.DefaultRelaxed);
 }

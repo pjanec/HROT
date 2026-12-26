@@ -1,5 +1,5 @@
 {
- "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - fighting aboard (docs/designs/naval/DESIGN_Fighting_Aboard.md §8/§10, CE-13146). R-3130: (R) realism rows strict, (F) feature rows, (O) outcome bands.",
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - fighting aboard (docs/designs/naval/DESIGN_Fighting_Aboard.md §8/§10, CE-13146). R-3130: (R) realism rows strict, (F) feature rows, (O) outcome bands. CE-3882 (R-3130): F2 is judged only on a boat hurt while it can still move — a Swift whose engine was knocked out first (Blue, 132 s, before it was hurt at 172 s) cannot turn away.",
  "runFor": 240,
  "golden": false,
  "anchors": {
@@ -34,6 +34,34 @@
    "path": "ActorCapabilityState.Capabilities",
    "op": "==",
    "value": "CanShoot, CanInteract"
+  },
+  "Blue Swift badly hurt, still under way": {
+   "on": "field",
+   "who": "Blue Swift",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 280,
+   "also": [
+    {
+     "path": "ActorCapabilityState.Capabilities",
+     "op": "contains",
+     "value": "CanMove"
+    }
+   ]
+  },
+  "Red Swift badly hurt, still under way": {
+   "on": "field",
+   "who": "Red Swift",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 280,
+   "also": [
+    {
+     "path": "ActorCapabilityState.Capabilities",
+     "op": "contains",
+     "value": "CanMove"
+    }
+   ]
   }
  },
  "do": [
@@ -163,15 +191,15 @@
    "before": "Blue Swift badly hurt"
   },
   {
-   "name": "(F2) Blue Swift below 40 % health turns away from the enemy",
+   "name": "(F2) Blue Swift below 40 % health, its engine still running, turns away from the enemy",
    "on": "bearing",
    "who": "Blue Swift",
    "of": "Red Swift",
    "min": 100,
    "max": 180,
    "for": 5,
-   "after": "Blue Swift badly hurt",
-   "if": "Blue Swift badly hurt"
+   "after": "Blue Swift badly hurt, still under way",
+   "if": "Blue Swift badly hurt, still under way"
   },
   {
    "name": "(F1) Red Swift keeps the enemy where both guns bear (30-150 degrees off its bow) for half the time inside 900 m",
@@ -195,15 +223,15 @@
    "before": "Red Swift badly hurt"
   },
   {
-   "name": "(F2) Red Swift below 40 % health turns away from the enemy",
+   "name": "(F2) Red Swift below 40 % health, its engine still running, turns away from the enemy",
    "on": "bearing",
    "who": "Red Swift",
    "of": "Blue Swift",
    "min": 100,
    "max": 180,
    "for": 5,
-   "after": "Red Swift badly hurt",
-   "if": "Red Swift badly hurt"
+   "after": "Red Swift badly hurt, still under way",
+   "if": "Red Swift badly hurt, still under way"
   },
   {
    "name": "(O) one of the two is badly hurt within 240 s",

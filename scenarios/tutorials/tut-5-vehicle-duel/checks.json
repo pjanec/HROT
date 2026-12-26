@@ -1,0 +1,50 @@
+{
+  "$doc": "T5 Vehicle duel (CE-13185) \u2014 the first live measurement of CE-2232 (the exposure cycle). Realism rows: the scoot after the shot, never out in the open avenue. Outcome band: the Bradley is destroyed.",
+  "runFor": 90,
+  "golden": {
+    "every": 15
+  },
+  "anchors": {
+    "fired": {
+      "on": "shot",
+      "by": "*Kornet"
+    }
+  },
+  "expect": [
+    {
+      "name": "S1 the ATGM technical fires its Kornet",
+      "on": "shot",
+      "by": "*Kornet",
+      "before": 60
+    },
+    {
+      "name": "S2 after firing it pulls back toward its hide (north of y 645) within 10 s",
+      "on": "field",
+      "who": "Technical (ATGM) 1",
+      "path": "SimTransform.Position.1",
+      "op": ">=",
+      "value": 645.0,
+      "after": "fired",
+      "before": "fired+10"
+    },
+    {
+      "name": "R1 it fights from the corner: never out in the open avenue (x > 310)",
+      "never": {
+        "on": "field",
+        "who": "Technical (ATGM) 1",
+        "path": "SimTransform.Position.0",
+        "op": ">",
+        "value": 310.0
+      }
+    },
+    {
+      "name": "O1 outcome band: the Bradley, caught in the open, is destroyed",
+      "on": "field",
+      "who": "M2 Bradley IFV 1",
+      "path": "Health.Current",
+      "op": "<=",
+      "value": 0.0,
+      "before": 80
+    }
+  ]
+}

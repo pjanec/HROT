@@ -160,6 +160,10 @@ public sealed class EntityPickerGizmo : IEntityStatefulGizmo
     {
         if (button == MapMouseButton.Left && !isPressed)
         {
+            // ⭐ CE-6642 (ui; found walking tutorial T32) — THE CLICK'S OWN POSITION decides, as every other picker takes it (the location picker, the banner:
+            //   "a click carries the cursor too"). 📌 The hover is only refreshed by GizmoDragUpdateEvent, which the map does not send for a plain hover — so a
+            //   release read a stale (or never-set) hover and every map pick of a unit did nothing, with no refusal (the crosshair sat at the origin).
+            OnDragUpdate(worldPos);
             if (_hoveredValid)
             {
                 var picked = _hoveredEntity;

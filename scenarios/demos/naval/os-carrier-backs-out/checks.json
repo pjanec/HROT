@@ -1,0 +1,101 @@
+{
+ "$doc": "docs/designs/naval/DESIGN_Open_Sea_Navigation.md section 5 (CE-5084); backing out of a berth (CE-5087, an extra to the design's five).",
+ "runFor": 1400,
+ "golden": false,
+ "do": [
+  {
+   "name": "start",
+   "at": 1,
+   "order": {
+    "who": "Carrier",
+    "kind": "behavior",
+    "behavior": "FollowRoute",
+    "params": {
+     "routeEntityId": "c5084005-0000-4000-8000-000000000009",
+     "speed": 6
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "moors",
+   "on": "field",
+   "who": "Carrier",
+   "path": "Moored.State",
+   "op": "==",
+   "value": "Moored",
+   "before": 660
+  },
+  {
+   "name": "(F) moored within 0.5 m",
+   "on": "near",
+   "who": "Carrier",
+   "point": [
+    10000,
+    18070
+   ],
+   "within": 0.5,
+   "before": 660
+  },
+  {
+   "name": "(F) back at the approach point",
+   "on": "near",
+   "who": "Carrier",
+   "point": [
+    10000,
+    17400
+   ],
+   "within": 5,
+   "after": 600,
+   "before": 1200
+  },
+  {
+   "name": "(R) heading held while backing out",
+   "never": {
+    "on": "heading",
+    "who": "Carrier",
+    "since": "moors",
+    "op": ">",
+    "value": 2
+   },
+   "after": 500,
+   "before": 840
+  },
+  {
+   "name": "(F) it reaches the last waypoint",
+   "on": "near",
+   "who": "Carrier",
+   "point": [
+    10000,
+    16800
+   ],
+   "within": 100,
+   "after": 900,
+   "before": 1390
+  },
+  {
+   "name": "(R) never meets the quay",
+   "never": {
+    "on": "field",
+    "who": "Carrier",
+    "path": "SimTransform.Position.Y",
+    "op": ">",
+    "value": 18071
+   }
+  },
+  {
+   "name": "(R) Carrier is never aground or blocked",
+   "never": {
+    "on": "field",
+    "who": "Carrier",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  }
+ ]
+}

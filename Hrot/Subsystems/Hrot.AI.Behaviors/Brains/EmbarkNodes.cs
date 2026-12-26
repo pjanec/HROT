@@ -31,6 +31,8 @@ namespace Hrot.AI.Behaviors.Brains
         public Fdp.Toolkit.Behavior.Components.SeatRole Role;
         /// <summary>⭐ WS-6 — runtime: how many walks to the boarding point this node issued; never authored. Appended.</summary>
         [JsonIgnore] public byte Walks;
+        /// <summary>⭐ CE-3866 — runtime: the gap to the boarding point when the last walk was issued (a swimmer closing it keeps walking); never authored. Appended.</summary>
+        [JsonIgnore] public float Gap;
     }
 
     /// <summary>The params of <see cref="EmbarkNodes.Disembark"/>: the vehicle is the one the unit is aboard; HOW he leaves is authored
@@ -103,6 +105,15 @@ namespace Hrot.AI.Behaviors.Brains
                 if (p.Started == 0 || !OwnsInteraction(world, self, p.Started, BehaviorConstants.ActionIdEmbark)) return CabinNodes.Board(ref p, self, world, vehicle, cabin);
             }
 
+            // ⭐⭐ CE-19039 (DESIGN_Gangway G-6) — a ship with a gangway, or a gun on her deck: whatever seat he is to take, he goes aboard over the gangway first
+            var ship = DeckNodes.CraftOf(world, vehicle);
+            bool byGangway = !ship.IsNull && Fdp.Toolkit.Motion.Gangways.Of(world, ship, out _, out _);
+            if (byGangway && p.Started == 0 && DeckNodes.ByTheGangway(world, self, ship, out int gwSlot, out var gangway))
+            {
+                var over = DeckNodes.GoAboard(self, world, ship, gwSlot, gangway, p.Speed > 0f ? p.Speed : DefaultSpeed);
+                if (over != NodeStatus.Success) return over;
+            }
+
             // The boarding action this node started: forward its answer once.
             if (p.Started != 0 && OwnsInteraction(world, self, p.Started, BehaviorConstants.ActionIdEmbark))
             {
@@ -120,12 +131,58 @@ namespace Hrot.AI.Behaviors.Brains
             if (p.Role == SeatRole.Passenger && DeckNodes.Applies(world, vehicle, out int rampSlot, out var deckRamp))
                 return DeckNodes.Stand(ref p, self, world, vehicle, rampSlot, deckRamp);
 
+            // ⭐⭐ CE-5132 (Open_Sea_Navigation §7 OS-R5a) — a deep ship at its berth: over the ramp onto its deck, then to his seat; not at a quay ⇒ refused, he holds
+            if (p.Role == SeatRole.Passenger && DeckNodes.OverTheRamp(world, vehicle, out int berthSlot, out var berthRamp))
+            {
+                if (VehicleCabins.StandsIn(world, self) != vehicle && !DeckNodes.FootAshore(world, vehicle, berthRamp))
+                {
+                    Fdp.Core.Logging.FdpLog<EmbarkNodesLog>.Warn($"Embark: {vehicle} is not at a quay (its ramp's foot is over water) - refused, he holds. (entity {self.Index})");
+                    EndWalk(ref p, self, world);
+                    return NodeStatus.Failure;
+                }
+                var walked = DeckNodes.Stand(ref p, self, world, vehicle, berthSlot, berthRamp);
+                if (walked != NodeStatus.Success) return walked;
+                return TakeSeatFromDeck(ref p, self, world, vehicle);
+            }
+            // ⭐ CE-19039 — on her deck: a seat of the ship's is taken from there (none free ⇒ refused below); a gun on it is walked to over the deck
+            if (byGangway && VehicleCabins.StandsIn(world, self) == ship)
+            {
+                if (ship == vehicle) { if (Embarkation.FreeSeat(world, vehicle, p.Role) >= 0) return TakeSeatFromDeck(ref p, self, world, vehicle); }
+                else if (Vector3.Distance(world.GetComponentRO<SimTransform>(self).Position, world.GetComponentRO<SimTransform>(vehicle).Position) > Embarkation.BoardingRange(world, vehicle))
+                {
+                    var beside = VehicleCabins.ToLocal(world, ship, Embarkation.BoardingPoint(world, vehicle));
+                    beside.Z = VehicleCabins.ToLocal(world, ship, world.GetComponentRO<SimTransform>(vehicle).Position).Z;
+                    var on = LocomotionMoveTo.WalkAboard(world, self, (int)world.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(ship).Value, beside, p.Speed > 0f ? p.Speed : DefaultSpeed, 0.4f);
+                    return on == NodeStatus.Failure ? NodeStatus.Failure : NodeStatus.Running;
+                }
+                else LocomotionMoveTo.StopAboard(world, self);
+            }
+
+            // ⭐⭐ CE-3875 (CE-5114; DESIGN_Swimmers_On_The_Navmesh §8.5 ⑫) — a vessel IN THE WATER that has no seat for him (and no deck, above) cannot take him: the
+            //   embark is REFUSED at the order, before a step, and he holds where he stands. ⛔ Never a swim to a hull he cannot board (📌 os-carrier-loads: a marine on
+            //   the quay swam to the abeam point of a seatless carrier, the boarding failed, and he was left in the sea). Decided once, before the first walk.
+            if (p.Walking == 0 && p.Walks == 0 && Embarkation.BoardingWaterMask(world, vehicle) != 0u && Embarkation.FreeSeat(world, vehicle, p.Role) < 0)
+            {
+                Fdp.Core.Logging.FdpLog<EmbarkNodesLog>.Warn($"Embark: {vehicle} is in the water and has no seat for him - refused, he holds. (entity {self.Index})");
+                return NodeStatus.Failure;
+            }
+
             float range = Embarkation.BoardingRange(world, vehicle);
             var at = world.GetComponentRO<SimTransform>(self).Position;
             var centre = world.GetComponentRO<SimTransform>(vehicle).Position;
             if (Vector3.Distance(at, centre) > range)
             {
                 var point = Embarkation.BoardingPoint(world, vehicle);
+                // ⭐⭐ CE-3866 (DESIGN_Swimmers_On_The_Navmesh §8.2 ⑦) — a swimmer meets a moving vessel at the intercept; a faster one is not chased
+                if (!Embarkation.TryInterceptAim(world, self, vehicle, point, out point))
+                {
+                    Fdp.Core.Logging.FdpLog<EmbarkNodesLog>.Warn($"Embark: {vehicle} is faster than a swimmer - not chased. (entity {self.Index})");
+                    EndWalk(ref p, self, world);
+                    p.Walks = 0;
+                    return NodeStatus.Failure;
+                }
+                float gap = Vector3.Distance(at, point);
+                if (p.Walks > 0 && gap < p.Gap - 1f) p.Walks = 0;   // closing on it: not a walk that failed
                 if (p.Walking != 0 && Vector3.Distance(point, p.WalkTo) <= RewalkMetres)
                 {
                     var walk = LocomotionMoveTo.Status(world, self);
@@ -142,6 +199,7 @@ namespace Hrot.AI.Behaviors.Brains
                 }
                 p.Walking = 1;
                 p.WalkTo = point;
+                p.Gap = gap;
                 p.Walks++;
                 return NodeStatus.Running;
             }
@@ -152,6 +210,17 @@ namespace Hrot.AI.Behaviors.Brains
             Start(world, self, ref channel, BehaviorConstants.ActionIdEmbark);
             Unsafe.As<byte, EmbarkParams>(ref channel.Params[0]) = new EmbarkParams { VehicleEntity = vehicle, MaxBoardingRange = range, Role = p.Role };
             p.Started = channel.ActionInstanceId;
+            return NodeStatus.Running;
+        }
+
+        /// <summary>He stands on the vehicle's deck: he takes his seat from where he is, however far along the hull it is.</summary>
+        private static unsafe NodeStatus TakeSeatFromDeck(ref EmbarkNodeParams p, Entity self, EntityRepository world, Entity vehicle)
+        {
+            ref var seat = ref world.GetComponentRW<InteractionChannel>(self);
+            Start(world, self, ref seat, BehaviorConstants.ActionIdEmbark);
+            float across = Vector3.Distance(world.GetComponentRO<SimTransform>(self).Position, world.GetComponentRO<SimTransform>(vehicle).Position);
+            Unsafe.As<byte, EmbarkParams>(ref seat.Params[0]) = new EmbarkParams { VehicleEntity = vehicle, MaxBoardingRange = MathF.Max(Embarkation.BoardingRange(world, vehicle), across + 1f), Role = p.Role };
+            p.Started = seat.ActionInstanceId;
             return NodeStatus.Running;
         }
 

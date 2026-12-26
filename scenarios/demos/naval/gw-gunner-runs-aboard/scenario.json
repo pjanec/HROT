@@ -1,0 +1,143 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "harbour-yard",
+  "description": "What: A ship lies at the quay with an unmanned heavy machine gun standing on her deck; its gunner is 60 m inland. He runs to the ship, up her gangway, forward between the cranes to the gun, sets it up and fires at an enemy boat in the bay. Judge: (F) he is at the gun before 60 s, and it fires before 100 s. (R) he is never in the water, never drops off the gangway and never goes through her side, a crane or a rail. Fail: he runs straight at the gun and into the sea, or stops on the quay. CE-19039."
+ },
+ "entities": {
+  "ce190382-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     250,
+     991.94,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 163
+   },
+   "EntityInfo": {
+    "Name": "Blue LSV",
+    "ForceId": "Friend"
+   }
+  },
+  "ce190382-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     250,
+     1060,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Deck Gunner",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "ce190382-0000-4000-8000-000000000901",
+       "executingEngine": "",
+       "behaviorName": "SetUpWeapon",
+       "behaviorParams": {
+        "weapon": "ce190382-0000-4000-8000-000000000003",
+        "speed": 4
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      },
+      {
+       "taskId": "ce190382-0000-4000-8000-000000000902",
+       "executingEngine": "",
+       "behaviorName": "WeaponSystemHold",
+       "behaviorParams": {},
+       "triggers": []
+      }
+     ]
+    }
+   }
+  },
+  "ce190382-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     266,
+     992.94,
+     3.7
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 600
+   },
+   "EntityInfo": {
+    "Name": "Deck Gun",
+    "ForceId": "Friend"
+   },
+   "WeaponSystemState": {
+    "Deploy": "Stowed",
+    "Until": 0
+   }
+  },
+  "ce190382-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     320,
+     700,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 161
+   },
+   "EntityInfo": {
+    "Name": "Red Boat",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   }
+  }
+ }
+}

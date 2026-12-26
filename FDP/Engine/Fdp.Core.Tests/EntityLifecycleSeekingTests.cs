@@ -1,4 +1,5 @@
 using System;
+using Fdp.Toolkit.Combat.Components;
 using System.IO;
 using Xunit;
 using Fdp.Core;
@@ -38,7 +39,7 @@ namespace Fdp.Tests
         {
             // Test seeking to frames before an entity was created
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             
             Entity entity;
             
@@ -57,21 +58,21 @@ namespace Fdp.Tests
                 // Frame 5: Entity created
                 repo.Tick();
                 entity = repo.CreateEntity();
-                repo.AddComponent(entity, new IntComponent { Value = 100 });
+                repo.AddComponent(entity, new WeaponState { Ammo = 100 });
                 recorder.CaptureKeyframe(repo, DateTime.UtcNow.Ticks, blocking: true);
                 
                 // Frames 6-10: Entity exists
                 for (int i = 6; i <= 10; i++)
                 {
                     repo.Tick();
-                    repo.SetUnmanagedComponent(entity, new IntComponent { Value = i * 10 });
+                    repo.SetUnmanagedComponent(entity, new WeaponState { Ammo = i * 10 });
                     recorder.CaptureFrame(repo, repo.GlobalVersion - 1, DateTime.UtcNow.Ticks, blocking: true);
                 }
             }
             
             using var controller = new PlaybackController(_testFilePath);
             using var targetRepo = new EntityRepository();
-            targetRepo.RegisterComponent<IntComponent>();
+            targetRepo.RegisterComponent<WeaponState>();
             
             // Seek to frame 2: Entity should NOT exist
             controller.SeekToFrame(targetRepo, 2);
@@ -81,7 +82,7 @@ namespace Fdp.Tests
             // Seek to frame 5: Entity should NOW exist
             controller.SeekToFrame(targetRepo, 5);
             Assert.True(targetRepo.IsAlive(entity));
-            Assert.Equal(100, targetRepo.GetComponentRO<IntComponent>(entity).Value);
+            Assert.Equal(100, targetRepo.GetComponentRO<WeaponState>(entity).Ammo);
             
             // Seek back to frame 0: Entity should NOT exist again
             controller.SeekToFrame(targetRepo, 0);
@@ -90,7 +91,7 @@ namespace Fdp.Tests
             // Seek forward to frame 8: Entity should exist
             controller.SeekToFrame(targetRepo, 8);
             Assert.True(targetRepo.IsAlive(entity));
-            Assert.Equal(80, targetRepo.GetComponentRO<IntComponent>(entity).Value);
+            Assert.Equal(80, targetRepo.GetComponentRO<WeaponState>(entity).Ammo);
         }
 
         [Fact]
@@ -98,7 +99,7 @@ namespace Fdp.Tests
         {
             // Test seeking to frames after an entity has been deleted
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             
             Entity entity;
             
@@ -111,14 +112,14 @@ namespace Fdp.Tests
                 // Frame 1: Create entity
                 repo.Tick();
                 entity = repo.CreateEntity();
-                repo.AddComponent(entity, new IntComponent { Value = 100 });
+                repo.AddComponent(entity, new WeaponState { Ammo = 100 });
                 recorder.CaptureFrame(repo, repo.GlobalVersion - 1, DateTime.UtcNow.Ticks, blocking: true);
                 
                 // Frames 2-4: Entity exists
                 for (int i = 2; i <= 4; i++)
                 {
                     repo.Tick();
-                    repo.SetUnmanagedComponent(entity, new IntComponent { Value = i * 100 });
+                    repo.SetUnmanagedComponent(entity, new WeaponState { Ammo = i * 100 });
                     recorder.CaptureFrame(repo, repo.GlobalVersion - 1, DateTime.UtcNow.Ticks, blocking: true);
                 }
                 
@@ -137,12 +138,12 @@ namespace Fdp.Tests
             
             using var controller = new PlaybackController(_testFilePath);
             using var targetRepo = new EntityRepository();
-            targetRepo.RegisterComponent<IntComponent>();
+            targetRepo.RegisterComponent<WeaponState>();
             
             // Seek to frame 3: Entity should be ALIVE
             controller.SeekToFrame(targetRepo, 3);
             Assert.True(targetRepo.IsAlive(entity));
-            Assert.Equal(300, targetRepo.GetComponentRO<IntComponent>(entity).Value);
+            Assert.Equal(300, targetRepo.GetComponentRO<WeaponState>(entity).Ammo);
             
             // Seek to frame 7: Entity should be DEAD
             controller.SeekToFrame(targetRepo, 7);
@@ -152,7 +153,7 @@ namespace Fdp.Tests
             // Seek back to frame 2: Entity should be alive again
             controller.SeekToFrame(targetRepo, 2);
             Assert.True(targetRepo.IsAlive(entity));
-            Assert.Equal(200, targetRepo.GetComponentRO<IntComponent>(entity).Value);
+            Assert.Equal(200, targetRepo.GetComponentRO<WeaponState>(entity).Ammo);
             
             // Seek forward to frame 10: Entity should be dead
             controller.SeekToFrame(targetRepo, 10);
@@ -164,7 +165,7 @@ namespace Fdp.Tests
         {
             // THE KEY TEST: Seek through the complete lifecycle of slot reuse
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             repo.RegisterComponent<DeviceParams>();
             
             Entity firstGen, secondGen, thirdGen;
@@ -177,12 +178,12 @@ namespace Fdp.Tests
                 // Cycle 1: Create, use, delete
                 repo.Tick(); // Frame 1
                 firstGen = repo.CreateEntity();
-                repo.AddComponent(firstGen, new IntComponent { Value = 100 });
+                repo.AddComponent(firstGen, new WeaponState { Ammo = 100 });
                 repo.AddManagedComponent(firstGen, new DeviceParams { Json = "FirstGen" });
                 recorder.CaptureFrame(repo, repo.GlobalVersion - 1, DateTime.UtcNow.Ticks, blocking: true);
                 
                 repo.Tick(); // Frame 2
-                repo.SetUnmanagedComponent(firstGen, new IntComponent { Value = 200 });
+                repo.SetUnmanagedComponent(firstGen, new WeaponState { Ammo = 200 });
                 recorder.CaptureFrame(repo, repo.GlobalVersion - 1, DateTime.UtcNow.Ticks, blocking: true);
                 
                 repo.Tick(); // Frame 3
@@ -192,12 +193,12 @@ namespace Fdp.Tests
                 // Cycle 2: Recreate same slot (higher generation)
                 repo.Tick(); // Frame 4
                 secondGen = repo.CreateEntity();
-                repo.AddComponent(secondGen, new IntComponent { Value = 300 });
+                repo.AddComponent(secondGen, new WeaponState { Ammo = 300 });
                 repo.AddManagedComponent(secondGen, new DeviceParams { Json = "SecondGen" });
                 recorder.CaptureKeyframe(repo, DateTime.UtcNow.Ticks, blocking: true);
                 
                 repo.Tick(); // Frame 5
-                repo.SetUnmanagedComponent(secondGen, new IntComponent { Value = 400 });
+                repo.SetUnmanagedComponent(secondGen, new WeaponState { Ammo = 400 });
                 recorder.CaptureFrame(repo, repo.GlobalVersion - 1, DateTime.UtcNow.Ticks, blocking: true);
                 
                 repo.Tick(); // Frame 6
@@ -207,7 +208,7 @@ namespace Fdp.Tests
                 // Cycle 3: Recreate again
                 repo.Tick(); // Frame 7
                 thirdGen = repo.CreateEntity();
-                repo.AddComponent(thirdGen, new IntComponent { Value = 500 });
+                repo.AddComponent(thirdGen, new WeaponState { Ammo = 500 });
                 repo.AddManagedComponent(thirdGen, new DeviceParams { Json = "ThirdGen" });
                 recorder.CaptureFrame(repo, repo.GlobalVersion - 1, DateTime.UtcNow.Ticks, blocking: true);
             }
@@ -220,7 +221,7 @@ namespace Fdp.Tests
             
             using var controller = new PlaybackController(_testFilePath);
             using var targetRepo = new EntityRepository();
-            targetRepo.RegisterComponent<IntComponent>();
+            targetRepo.RegisterComponent<WeaponState>();
             targetRepo.RegisterComponent<DeviceParams>();
             
             // Frame 0: Nothing exists
@@ -236,13 +237,13 @@ namespace Fdp.Tests
             Assert.True(targetRepo.IsAlive(firstGen));
             Assert.False(targetRepo.IsAlive(secondGen));
             Assert.False(targetRepo.IsAlive(thirdGen));
-            Assert.Equal(100, targetRepo.GetComponentRO<IntComponent>(firstGen).Value);
+            Assert.Equal(100, targetRepo.GetComponentRO<WeaponState>(firstGen).Ammo);
             Assert.Equal("FirstGen", targetRepo.GetComponentRO<DeviceParams>(firstGen).Json);
             
             // Frame 2: FirstGen modified
             controller.SeekToFrame(targetRepo, 2);
             Assert.True(targetRepo.IsAlive(firstGen));
-            Assert.Equal(200, targetRepo.GetComponentRO<IntComponent>(firstGen).Value);
+            Assert.Equal(200, targetRepo.GetComponentRO<WeaponState>(firstGen).Ammo);
             
             // Frame 3: FirstGen deleted
             controller.SeekToFrame(targetRepo, 3);
@@ -255,13 +256,13 @@ namespace Fdp.Tests
             Assert.Equal(1, targetRepo.EntityCount);
             Assert.False(targetRepo.IsAlive(firstGen)); // OLD gen still dead
             Assert.True(targetRepo.IsAlive(secondGen)); // NEW gen alive
-            Assert.Equal(300, targetRepo.GetComponentRO<IntComponent>(secondGen).Value);
+            Assert.Equal(300, targetRepo.GetComponentRO<WeaponState>(secondGen).Ammo);
             Assert.Equal("SecondGen", targetRepo.GetComponentRO<DeviceParams>(secondGen).Json);
             
             // Frame 5: SecondGen modified
             controller.SeekToFrame(targetRepo, 5);
             Assert.True(targetRepo.IsAlive(secondGen));
-            Assert.Equal(400, targetRepo.GetComponentRO<IntComponent>(secondGen).Value);
+            Assert.Equal(400, targetRepo.GetComponentRO<WeaponState>(secondGen).Ammo);
             
             // Frame 6: SecondGen deleted
             controller.SeekToFrame(targetRepo, 6);
@@ -276,7 +277,7 @@ namespace Fdp.Tests
             Assert.False(targetRepo.IsAlive(firstGen));
             Assert.False(targetRepo.IsAlive(secondGen));
             Assert.True(targetRepo.IsAlive(thirdGen));
-            Assert.Equal(500, targetRepo.GetComponentRO<IntComponent>(thirdGen).Value);
+            Assert.Equal(500, targetRepo.GetComponentRO<WeaponState>(thirdGen).Ammo);
             Assert.Equal("ThirdGen", targetRepo.GetComponentRO<DeviceParams>(thirdGen).Json);
             
             // Seek backward through critical points
@@ -397,7 +398,7 @@ namespace Fdp.Tests
         {
             // Stress test: Random seeking through complex lifecycle
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             
             const int totalFrames = 20;
             var entities = new Entity[10];
@@ -416,7 +417,7 @@ namespace Fdp.Tests
                     {
                         // Create entity
                         entities[frame / 3] = repo.CreateEntity();
-                        repo.AddComponent(entities[frame / 3], new IntComponent { Value = frame * 10 });
+                        repo.AddComponent(entities[frame / 3], new WeaponState { Ammo = frame * 10 });
                     }
                     else if (frame % 3 == 0 && frame / 3 - 1 >= 0 && frame / 3 - 1 < entities.Length)
                     {
@@ -436,7 +437,7 @@ namespace Fdp.Tests
             
             using var controller = new PlaybackController(_testFilePath);
             using var targetRepo = new EntityRepository();
-            targetRepo.RegisterComponent<IntComponent>();
+            targetRepo.RegisterComponent<WeaponState>();
             
             // Random seek pattern
             var random = new Random(42); // Fixed seed for reproducibility

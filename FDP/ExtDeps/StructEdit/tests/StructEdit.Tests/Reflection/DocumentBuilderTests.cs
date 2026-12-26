@@ -55,6 +55,8 @@ file class StringPropClass { public string? Label { get; set; } }
 file class InnerRefClass { public int Value { get; set; } }
 file class ClassRefHolder { public InnerRefClass? Inner { get; set; } }
 file class ClassBoolPropClass { public bool IsEnabled { get; set; } }
+// ⭐ CE-6634 — nullable primitives (a rule's Start active / Scored are bool?)
+file class NullablePropsClass { public bool? StartActive { get; set; } public int? Count { get; set; } }
 file class MetaPropertyClass
 {
     [EditRange(0.0, 10.0)]
@@ -342,6 +344,28 @@ public class DocumentBuilderTests
         var child = Assert.Single(doc.Root.Children);
         Assert.Equal("IsEnabled", child.Name);
         Assert.Equal(EditNodeKind.Boolean, child.Kind);
+    }
+
+    // ⭐ CE-6634 (found walking HROT tutorial T21): a NULLABLE bool / number gets its underlying kind (Boolean / Scalar), not an empty Struct
+    //   whose form printed "null"; and the binding writes null back (the default) as well as a value.
+    //   Red-proof: drop the Nullable arm of DetermineKind ⇒ both kinds are Struct ⇒ red.
+    [Fact]
+    public void CE6634_NullablePrimitives_TakeTheirUnderlyingKind_AndNullRoundTrips()
+    {
+        var obj = new NullablePropsClass();
+        var buf = new ManagedObjectEditBuffer(typeof(NullablePropsClass), obj);
+        var doc = Builder.Build(buf, typeof(NullablePropsClass), EditScope.WholeComponent, null);
+
+        var start = doc.Root.Children.Single(c => c.Name == "StartActive");
+        var count = doc.Root.Children.Single(c => c.Name == "Count");
+        Assert.Equal(EditNodeKind.Boolean, start.Kind);
+        Assert.Equal(EditNodeKind.Scalar, count.Kind);
+
+        Assert.Null(start.Binding!.GetBoxed());
+        start.Binding.SetBoxed(false);
+        Assert.False(((NullablePropsClass)buf.Box()).StartActive!.Value);
+        start.Binding.SetBoxed(null);
+        Assert.Null(((NullablePropsClass)buf.Box()).StartActive);
     }
 
     // T002-20: EditRange attribute on a property → Metadata.Min and Max populated

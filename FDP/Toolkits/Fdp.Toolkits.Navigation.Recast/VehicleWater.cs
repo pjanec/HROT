@@ -51,6 +51,14 @@ public static class VehicleWater
     private static readonly object FlatKey = new();
     private static readonly ConditionalWeakTable<IReadOnlyList<TerrainSurface>, ConditionalWeakTable<object, Dictionary<long, IReadOnlyList<NavDoorways.Volume>>>> VolumeCache = new();
 
+    /// <summary>⭐ CE-5120 — the volumes of <paramref name="world"/> as a stamped load saved them: the cache <see cref="Volumes"/> answers from.</summary>
+    internal static void Prime(TerrainWorld world, IReadOnlyList<NavDoorways.Volume> volumes)
+    {
+        var bySurfaces = VolumeCache.GetValue(world.Surfaces, _ => new ConditionalWeakTable<object, Dictionary<long, IReadOnlyList<NavDoorways.Volume>>>());
+        var byHeight = bySurfaces.GetValue(world.GroundKey ?? FlatGroundKey, _ => new Dictionary<long, IReadOnlyList<NavDoorways.Volume>>());
+        lock (byHeight) byHeight[SolidsSignature(world)] = volumes;
+    }
+
     private static long SolidsSignature(TerrainWorld world)
     {
         unchecked
@@ -75,7 +83,10 @@ public static class VehicleWater
         hi = MathF.Max(bedHi, level) + AboveM;   // a rim higher than level + 0.5 is still covered (review #5)
         var body = water.At(new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f));
         bool brook = WaterBodies.Of(world).IsBrook(body);
-        return WaterCrossing.AreaOf(kind == WaterCells.Cell.Rim ? 0f : depth, brook);   // a rim cell is band 1 of its kind
+        // ⭐ CE-3852 — a WATER cell is as deep as its DEEPEST corner, not its centre: a narrow body laid at an angle to the 1 m cells (coast's 5 m brook) has rows whose
+        //   centres all miss its deep middle, and a shallower band read there would open gaps a vehicle too shallow for the water could be planned through
+        float deepest = kind == WaterCells.Cell.Rim ? 0f : MathF.Max(depth, level - bedLo);
+        return WaterCrossing.AreaOf(deepest, brook);   // a rim cell is band 1 of its kind
     }
 
     private static IReadOnlyList<NavDoorways.Volume> Build(TerrainWorld world)
@@ -84,11 +95,19 @@ public static class VehicleWater
         if (band.Empty) return Array.Empty<NavDoorways.Volume>();
         var water = TerrainWater.Of(world);
         _ = WaterBodies.Of(world);   // built here, at the bake (VW-7: never lazily mid-tick)
-        var (min, max, cell, nx, ny) = TerrainWorldMesh.GroundCells(world);
         var solids = WaterCells.SolidsIn(world, band.Min, band.Max);
+        var list = new List<NavDoorways.Volume>();
+        foreach (var part in WaterCells.Parts(world)) VolumesOf(world, water, band, solids, part, list);   // ⭐ CE-5096 (zones) — part by part
+        return list;
+    }
+
+    private static void VolumesOf(TerrainWorld world, TerrainWater water, ShoreBand band, List<TerrainPrism> solids,
+                                  (Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny) part, List<NavDoorways.Volume> list)
+    {
+        var (min, max, cell, nx, ny) = part;
         int ix0 = Math.Max(0, (int)MathF.Floor((band.Min.X - min.X) / cell)), ix1 = Math.Min(nx - 1, (int)MathF.Floor((band.Max.X - min.X) / cell));
         int iy0 = Math.Max(0, (int)MathF.Floor((band.Min.Y - min.Y) / cell)), iy1 = Math.Min(ny - 1, (int)MathF.Floor((band.Max.Y - min.Y) / cell));
-        var list = new List<NavDoorways.Volume>();
+        if (ix0 > ix1 || iy0 > iy1) return;
         var open = new Dictionary<(int C0, int C1, int Area), (int Row0, float Lo, float Hi)>();
         var seen = new Dictionary<(int C0, int C1, int Area), (float Lo, float Hi)>();
         void Close((int C0, int C1, int Area) k, int row0, int row1, float lo, float hi)
@@ -100,7 +119,7 @@ public static class VehicleWater
         var rowSolids = new List<TerrainPrism>();
         for (int iy = iy0; iy <= iy1 + 1; iy++)
         {
-            Fdp.Core.LoadProgress.Report();   // per row: a load reports within the heartbeat (CE-2603, CE-3835)
+            Fdp.Core.LoadProgress.ReportDetail("navmesh vehicle water", iy - iy0, iy1 - iy0 + 1);   // per row: a load reports within the heartbeat (CE-2603, CE-3835)
             seen.Clear();
             if (iy <= iy1)
             {
@@ -126,7 +145,6 @@ public static class VehicleWater
             foreach (var (k, span) in seen)
                 open[k] = open.TryGetValue(k, out var o) ? (o.Row0, MathF.Min(o.Lo, span.Lo), MathF.Max(o.Hi, span.Hi)) : (iy, span.Lo, span.Hi);
         }
-        return list;
     }
 
     /// <summary>The band's bed as triangles (the vehicle layer's second source), on the ground mesh's own cells: the ground's quad at the bed's heights.</summary>
@@ -148,7 +166,13 @@ public static class VehicleWater
         public void Gather(float x0, float z0, float x1, float z1, List<float> verts, List<int> indices)
         {
             if (x1 < _band.Min.X || x0 > _band.Max.X || z1 < _band.Min.Y || z0 > _band.Max.Y) return;
-            var (min, max, cell, nx, ny) = TerrainWorldMesh.GroundCells(_world);
+            var parts = WaterCells.Parts(_world);   // ⭐ CE-5096 (zones) — part by part
+            for (int i = 0; i < parts.Length; i++) Gather(parts[i], x0, z0, x1, z1, verts, indices);
+        }
+
+        private void Gather((Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny) part, float x0, float z0, float x1, float z1, List<float> verts, List<int> indices)
+        {
+            var (min, max, cell, nx, ny) = part;
             int ix0 = Math.Max(0, (int)MathF.Floor((x0 - min.X) / cell)), ix1 = Math.Min(nx - 1, (int)MathF.Floor((x1 - min.X) / cell));
             int iy0 = Math.Max(0, (int)MathF.Floor((z0 - min.Y) / cell)), iy1 = Math.Min(ny - 1, (int)MathF.Floor((z1 - min.Y) / cell));
             if (ix0 > ix1 || iy0 > iy1) return;

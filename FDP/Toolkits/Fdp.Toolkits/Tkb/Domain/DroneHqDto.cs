@@ -14,7 +14,21 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// <summary>Where its drones launch and land: this far (m) ahead of it, on the ground.</summary>
         public float LaunchForwardM { get; init; } = 6f;
 
+        /// <summary>⭐ <c>CE-19048</c> (📄 docs/designs/undersea/DESIGN_Undersea_Warfare.md §10 F-7) — and this far (m) to its LEFT (negative: right): a hull's boats appear BESIDE it, one behind the other along it,
+        /// never ahead of a bow under way. 0 = straight ahead, side by side, as before.</summary>
+        public float LaunchSideM { get; init; }
+
         /// <summary>Damaged (below its health's full value): no launch until this long (s) has passed since the last damage.</summary>
         public float RepairSeconds { get; init; } = 120f;
+
+        /// <summary>⭐ <c>CE-19028</c> (📄 docs/designs/naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md §3a) — the <c>Id</c> of the vehicle's own opening its drones come out
+        /// of, one by one, once it is fully open; the place is that opening's hinge point (vehicle frame). −1: none — all at once beside it, as a post does.</summary>
+        public int ReleaseOpening { get; init; } = -1;
+
+        /// <summary>Through a hatch: how many drones one launch order releases (0 = the whole stock).</summary>
+        public int PerLaunch { get; init; }
+
+        /// <summary>Through a hatch: the least pause (s) between two drones; the next one also waits until the last is clear of the hatch.</summary>
+        public float ReleaseGapSeconds { get; init; } = 2f;
     }
 }

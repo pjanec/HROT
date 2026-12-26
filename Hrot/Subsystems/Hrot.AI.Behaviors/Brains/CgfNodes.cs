@@ -316,6 +316,22 @@ namespace Hrot.AI.Behaviors.Brains
             return issued.RouteEntityId == routeNetworkId && (trajectoryId == 0 || issued.TrajectoryId == trajectoryId);
         }
 
+        /// <summary>⭐ CE-16000 — to a place on a vehicle, in its frame; ⭐⭐ CE-5123 — a VEHICLE outside a craft with a ramp drives aboard over it first (<see cref="DeckNodes.DriveOn"/>), and the ramp is asked
+        /// up behind it once it is there.</summary>
+        private static NodeStatus ToAPlaceAboard(ref MoveToLocationParams p, Entity self, EntityRepository world)
+        {
+            var place = new Vector3(p.X, p.Y, p.Z);
+            var craft = new Fdp.Toolkit.Replication.EntityRef(p.OnVehicle).Resolve(world);
+            if (DeckNodes.DrivesOn(world, self, craft, out int slot, out var ramp)) return DeckNodes.DriveOn(self, world, craft, slot, ramp, place, p.Speed, p.ArrivalRadius);
+            // ⭐⭐ CE-19039 (DESIGN_Gangway G-6) — a MAN ashore goes aboard a ship over her gangway first; ⛔ not one in the water (he climbs over the side)
+            if (DeckNodes.ByTheGangway(world, self, craft, out slot, out ramp) && !(world.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceStatus>()
+                    && world.HasComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(self) && world.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(self).Swimming != 0)
+                && DeckNodes.GoAboard(self, world, craft, slot, ramp, p.Speed) is var going && going != NodeStatus.Success) return going;
+            var status = LocomotionMoveTo.WalkAboard(world, self, p.OnVehicle, place, p.Speed, p.ArrivalRadius);
+            if (status == NodeStatus.Success && Fdp.Toolkit.Motion.Locomotions.IsVehicle(world, self)) DeckNodes.RampUp(world, self, craft);
+            return status;
+        }
+
         /// <summary>
         /// BTree action node for the MoveToLocation behavior.
         /// Writes the parsed destination into the <see cref="LocomotionChannel"/> every tick.
@@ -323,7 +339,7 @@ namespace Hrot.AI.Behaviors.Brains
         [SharedAiAction]
         public static NodeStatus Action_WriteMoveToChannel(ref MoveToLocationParams p, Entity self, EntityRepository world)
             // blueprint-authored 2-D destination: its height is not given — ⭐ CE-1035 Q0b (R-252): the motion side puts it on the surface
-            => p.OnVehicle != 0 ? LocomotionMoveTo.WalkAboard(world, self, p.OnVehicle, new Vector3(p.X, p.Y, p.Z), p.Speed, p.ArrivalRadius)   // ⭐ CE-16000 — a place on a vehicle
+            => p.OnVehicle != 0 ? ToAPlaceAboard(ref p, self, world)   // ⭐ CE-16000 — a place on a vehicle
             : WriteMoveTo(world, self, p.X, p.Y, new Vector3(p.X, p.Y, 0f), onSurface: true, p.Speed, p.ArrivalRadius, p.RoadUse,
                           layerMask: p.Ford != 0 ? Fdp.Toolkit.Navigation.NavLayerSelection.WaterModifier : 0u);   // ⭐ CE-3824 (R3 ①) — a ford order may swim
 
@@ -426,7 +442,21 @@ namespace Hrot.AI.Behaviors.Brains
             }
 
             if (OwnRouteFailed(world, self, p.TrajectoryId, p.RouteNetworkId)) return NodeStatus.Failure;   // ⭐ CE-3458 / CE-9023 — a route that cannot be driven fails up
-            WriteFollowRoute(world, self, p.TrajectoryId, p.RouteNetworkId, p.Loop);
+            // ⭐⭐ CE-18027 — the route DONE: the executor reports Success at the end of a non-looping route (FollowRouteExecutor); forward it, as the move
+            //   does (WriteMoveTo), so the task finishes and the plan hands over. 📐 tutorial T8a: a Bradley parked at its route's last waypoint for 240 s,
+            //   its plan at task 0 of 2 — the action returned Running for ever. Only THIS task's order (its behaviour instance on the channel).
+            bool newOrder;
+            {
+                ref readonly var cur = ref world.GetComponentRO<LocomotionChannel>(self);
+                uint mine = world.HasComponent<BehaviorState>(self) ? world.GetComponentRO<BehaviorState>(self).InstanceId : 0u;
+                if (cur.ActiveAction == NavigationConstants.ActionIdFollowRoute && cur.BehaviorInstanceId == mine && cur.Status == NodeStatus.Success)
+                    return NodeStatus.Success;
+                // ⭐ CE-18027 — a NEW task's route is a new order (a finished one's Success never carries over). ⛔ Only HERE, never in the shared writer: a convoy
+                //   lead's channel is written by its commander's play (PlatoonConvoy), so its own instance differs every tick and the route restarted for good
+                //   (📐 ab-c130-heavy-drop-raid: the HMMWVs never stopped at the dismount point)
+                newOrder = cur.ActiveAction == NavigationConstants.ActionIdFollowRoute && cur.BehaviorInstanceId != mine;
+            }
+            WriteFollowRoute(world, self, p.TrajectoryId, p.RouteNetworkId, p.Loop, newOrder);
             return NodeStatus.Running;
         }
 
@@ -435,7 +465,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// and a convoy lead on an authored route, <see cref="PlatformConvoyBehavior"/> — one writer for both): the route entity, its compiled trajectory when
         /// this node has one (0 ⇒ the motion side resolves its own, CE-2171), a new action instance when the channel held another action or failed.
         /// </summary>
-        public static void WriteFollowRoute(EntityRepository world, Entity self, int trajectoryId, int routeNetworkId, bool loop)
+        public static void WriteFollowRoute(EntityRepository world, Entity self, int trajectoryId, int routeNetworkId, bool loop, bool newOrder = false)
         {
             ref var channel = ref world.GetComponentRW<LocomotionChannel>(self);
             if (world.HasComponent<BehaviorState>(self))
@@ -445,9 +475,12 @@ namespace Hrot.AI.Behaviors.Brains
             }
 
             bool needsActivation = channel.ActiveAction != NavigationConstants.ActionIdFollowRoute
-                || channel.Status == NodeStatus.Failure;
+                || channel.Status == NodeStatus.Failure || newOrder;
             if (needsActivation)
+            {
                 unchecked { channel.ActionInstanceId++; }
+                channel.Status = NodeStatus.Running;   // ⭐ CE-18027 — the last order's terminal status is not this one's (the executor may run a frame later, or on another node)
+            }
 
             channel.ActiveAction = NavigationConstants.ActionIdFollowRoute;
 
@@ -710,7 +743,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>
         /// Exposes the MoveToLocation BTree structure for Fbt.SourceGen static analysis.
         /// </summary>
-        [Behavior(BehaviorNames.MoveToLocation, Classes = new[] { "Infantry", "SecurityForce", "Civilian", "LandPlatform", "AirPlatform" } /* CE-6558 */, Params = typeof(global::Hrot.Map.Definitions.Behavior.MoveToLocationParamsJsonDto), Categories = BehaviorCategory.AllMilitary | BehaviorCategory.Civilian, Description = "Moves to a location.")]   // ⭐ CE-2134
+        [Behavior(BehaviorNames.MoveToLocation, Classes = new[] { "Infantry", "SecurityForce", "Civilian", "LandPlatform", "AirPlatform", "SurfacePlatform", "SubsurfacePlatform" } /* CE-6558, CE-19029 */, Params = typeof(global::Hrot.Map.Definitions.Behavior.MoveToLocationParamsJsonDto), Categories = BehaviorCategory.AllMilitary | BehaviorCategory.Civilian, Description = "Moves to a location.")]   // ⭐ CE-2134
         [BTreeDefinition("MoveToLocation", Curated = true, Group = "Library/Movement", ParamsType = typeof(MoveToLocationParams))]
         public static BTreeBuilder<MoveToBlackboard, BTreeContext> BuildMoveToLocationTree()
         {
@@ -721,7 +754,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>
         /// Exposes the FollowRoute BTree structure for Fbt.SourceGen static analysis.
         /// </summary>
-        [Behavior(BehaviorNames.FollowRoute, Classes = new[] { "Infantry", "SecurityForce", "LandPlatform" } /* CE-6558 */, Params = typeof(global::Hrot.Map.Definitions.Behavior.FollowRouteParamsJsonDto), Categories = BehaviorCategory.AllMilitary, Description = "Follows a route of points in order.")]   // ⭐ CE-2134
+        [Behavior(BehaviorNames.FollowRoute, Classes = new[] { "Infantry", "SecurityForce", "LandPlatform", "SubsurfacePlatform" } /* CE-6558 */, Params = typeof(global::Hrot.Map.Definitions.Behavior.FollowRouteParamsJsonDto), Categories = BehaviorCategory.AllMilitary, Description = "Follows a route of points in order.")]   // ⭐ CE-2134
         [BTreeDefinition("FollowRoute", Curated = true, Group = "Library/Movement", ParamsType = typeof(FollowRouteParams))]
         public static BTreeBuilder<FollowRouteBlackboard, BTreeContext> BuildFollowRouteTree()
         {
@@ -759,7 +792,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>
         /// Exposes the FireAtTarget BTree structure for Fbt.SourceGen static analysis.
         /// </summary>
-        [Behavior(BehaviorNames.FireAtTarget, Classes = new[] { "Infantry", "SecurityForce", "Armor", "WheeledUtility", "SelfPropelledArtillery", "AirDefenceVehicle", "Helicopter" } /* CE-6558 */, Params = typeof(global::Hrot.Map.Definitions.Behavior.FireAtTargetParamsJsonDto), Categories = BehaviorCategory.AllMilitary, Description = "Fires at a chosen target.")]   // ⭐ CE-2134
+        [Behavior(BehaviorNames.FireAtTarget, Classes = new[] { "Infantry", "SecurityForce", "Armor", "WheeledUtility", "SelfPropelledArtillery", "AirDefenceVehicle", "Helicopter", "Usv" } /* CE-6558, CE-19029 */, Params = typeof(global::Hrot.Map.Definitions.Behavior.FireAtTargetParamsJsonDto), Categories = BehaviorCategory.AllMilitary, Description = "Fires at a chosen target.")]   // ⭐ CE-2134
         [BTreeDefinition("FireAtTarget", Curated = true, Group = "Library/Combat", ParamsType = typeof(FireAtTargetParams))]
         public static BTreeBuilder<FireAtTargetBlackboard, BTreeContext> BuildFireAtTargetTree()
         {

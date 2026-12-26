@@ -1780,7 +1780,7 @@ namespace Hrot.UI.Common.Map3D
             {
                 Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft => ControlScheme.Rotorcraft,
                 Fdp.Toolkit.Tkb.Domain.LocomotionClass.FixedWing => ControlScheme.FixedWing,   // ⭐ CE-1095 (§8f P-1)
-                Fdp.Toolkit.Tkb.Domain.LocomotionClass.Wheeled or Fdp.Toolkit.Tkb.Domain.LocomotionClass.Tracked => ControlScheme.Vehicle,
+                Fdp.Toolkit.Tkb.Domain.LocomotionClass.Wheeled or Fdp.Toolkit.Tkb.Domain.LocomotionClass.Tracked or Fdp.Toolkit.Tkb.Domain.LocomotionClass.Amphibious => ControlScheme.Vehicle,   // ⭐ CE-3856 (VW-11a) — an amphibian drives
                 _ => ControlScheme.Person,
             };
 

@@ -1,0 +1,333 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - CE-19028. Realism rows (R-3130). The work ends at the hand-over: no row judges how the drones fly.",
+ "runFor": 60,
+ "golden": false,
+ "do": [
+  {
+   "name": "launch west",
+   "at": 2,
+   "order": {
+    "who": "Drone Boat",
+    "kind": "behavior",
+    "behavior": "DroneLaunchSwarm",
+    "params": {
+     "Position": [
+      500,
+      800,
+      0
+     ],
+     "SearchRadius": 50
+    }
+   }
+  },
+  {
+   "name": "launch east",
+   "at": 30,
+   "order": {
+    "who": "Drone Boat",
+    "kind": "behavior",
+    "behavior": "DroneLaunchSwarm",
+    "params": {
+     "Position": [
+      1100,
+      800,
+      0
+     ],
+     "SearchRadius": 50
+    }
+   }
+  }
+ ],
+ "later": [
+  "Drone Boat strike 1",
+  "Drone Boat strike 1 #1",
+  "Drone Boat strike 1 #2",
+  "Drone Boat strike 3",
+  "Drone Boat strike 3 #1",
+  "Drone Boat strike 3 #2"
+ ],
+ "anchors": {
+  "opening1": {
+   "on": "field",
+   "who": "Drone Boat",
+   "path": "VehicleOpenings.Slots.0.State",
+   "op": "==",
+   "value": "Opening",
+   "also": [
+    {
+     "path": "VehicleOpenings.Slots.0.Since",
+     "op": ">",
+     "value": 1
+    }
+   ]
+  },
+  "first1": {
+   "on": "field",
+   "who": "Drone Boat strike 1 #1",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": -100
+  },
+  "second1": {
+   "on": "field",
+   "who": "Drone Boat strike 1 #2",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": -100
+  },
+  "handed1": {
+   "on": "task",
+   "who": "Drone Boat strike 1",
+   "is": "SwarmDefendArea"
+  },
+  "opening2": {
+   "on": "field",
+   "who": "Drone Boat",
+   "path": "VehicleOpenings.Slots.0.State",
+   "op": "==",
+   "value": "Opening",
+   "also": [
+    {
+     "path": "VehicleOpenings.Slots.0.Since",
+     "op": ">",
+     "value": 29
+    }
+   ]
+  },
+  "first2": {
+   "on": "field",
+   "who": "Drone Boat strike 3 #1",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": -100
+  },
+  "second2": {
+   "on": "field",
+   "who": "Drone Boat strike 3 #2",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": -100
+  },
+  "handed2": {
+   "on": "task",
+   "who": "Drone Boat strike 3",
+   "is": "SwarmDefendArea"
+  }
+ },
+ "expect": [
+  {
+   "on": "field",
+   "who": "Drone Boat strike 1 #1",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": -100,
+   "name": "launch 1: (1) setup: the first drone is created"
+  },
+  {
+   "name": "launch 1: (1) no drone exists before the hatch is fully open",
+   "never": {
+    "on": "field",
+    "who": "Drone Boat strike 1 #1",
+    "path": "SimTransform.Position.2",
+    "op": ">",
+    "value": -100
+   },
+   "before": "opening1+2.9"
+  },
+  {
+   "on": "field",
+   "who": "Drone Boat strike 1 #2",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": -100,
+   "name": "launch 1: (2) setup: the second drone is created"
+  },
+  {
+   "name": "launch 1: (2) never two created within 1.5 s",
+   "never": {
+    "on": "field",
+    "who": "Drone Boat strike 1 #2",
+    "path": "SimTransform.Position.2",
+    "op": ">",
+    "value": -100
+   },
+   "before": "first1+1.5"
+  },
+  {
+   "name": "launch 1: (3) none is under water",
+   "never": {
+    "on": "field",
+    "who": "*Drone Boat strike 1 #",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 0.2
+   }
+  },
+  {
+   "name": "launch 1: (3) none inside the other (never within 1 m)",
+   "never": {
+    "on": "close",
+    "who": "Drone Boat strike 1 #2",
+    "from": "Drone Boat strike 1 #1",
+    "m": 1
+   }
+  },
+  {
+   "name": "launch 1: (4) the pair has its assignment",
+   "on": "task",
+   "who": "Drone Boat strike 1",
+   "is": "SwarmDefendArea",
+   "before": 30
+  },
+  {
+   "name": "launch 1: (4) the launch order is not done before that (in no sample before the one that sees both)",
+   "never": {
+    "on": "field",
+    "who": "Drone Boat",
+    "path": "BehaviorState.ActiveBehaviorHash",
+    "op": "==",
+    "value": 0
+   },
+   "after": 3,
+   "before": "handed1-0.25"
+  },
+  {
+   "name": "launch 1: (5) the first flies off west",
+   "on": "near",
+   "who": "Drone Boat strike 1 #1",
+   "point": [
+    500,
+    800
+   ],
+   "within": 150
+  },
+  {
+   "name": "launch 1: (5) the second flies off west",
+   "on": "near",
+   "who": "Drone Boat strike 1 #2",
+   "point": [
+    500,
+    800
+   ],
+   "within": 150
+  },
+  {
+   "on": "field",
+   "who": "Drone Boat strike 3 #1",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": -100,
+   "name": "launch 2: (1) setup: the first drone is created"
+  },
+  {
+   "name": "launch 2: (1) no drone exists before the hatch is fully open",
+   "never": {
+    "on": "field",
+    "who": "Drone Boat strike 3 #1",
+    "path": "SimTransform.Position.2",
+    "op": ">",
+    "value": -100
+   },
+   "before": "opening2+2.9"
+  },
+  {
+   "on": "field",
+   "who": "Drone Boat strike 3 #2",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": -100,
+   "name": "launch 2: (2) setup: the second drone is created"
+  },
+  {
+   "name": "launch 2: (2) never two created within 1.5 s",
+   "never": {
+    "on": "field",
+    "who": "Drone Boat strike 3 #2",
+    "path": "SimTransform.Position.2",
+    "op": ">",
+    "value": -100
+   },
+   "before": "first2+1.5"
+  },
+  {
+   "name": "launch 2: (3) none is under water",
+   "never": {
+    "on": "field",
+    "who": "*Drone Boat strike 3 #",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 0.2
+   }
+  },
+  {
+   "name": "launch 2: (3) none inside the other (never within 1 m)",
+   "never": {
+    "on": "close",
+    "who": "Drone Boat strike 3 #2",
+    "from": "Drone Boat strike 3 #1",
+    "m": 1
+   }
+  },
+  {
+   "name": "launch 2: (4) the pair has its assignment",
+   "on": "task",
+   "who": "Drone Boat strike 3",
+   "is": "SwarmDefendArea",
+   "before": 60
+  },
+  {
+   "name": "launch 2: (4) the launch order is not done before that (in no sample before the one that sees both)",
+   "never": {
+    "on": "field",
+    "who": "Drone Boat",
+    "path": "BehaviorState.ActiveBehaviorHash",
+    "op": "==",
+    "value": 0
+   },
+   "after": 31,
+   "before": "handed2-0.25"
+  },
+  {
+   "name": "launch 2: (5) the first flies off east",
+   "on": "near",
+   "who": "Drone Boat strike 3 #1",
+   "point": [
+    1100,
+    800
+   ],
+   "within": 150
+  },
+  {
+   "name": "launch 2: (5) the second flies off east",
+   "on": "near",
+   "who": "Drone Boat strike 3 #2",
+   "point": [
+    1100,
+    800
+   ],
+   "within": 150
+  },
+  {
+   "on": "field",
+   "who": "Drone Boat",
+   "path": "DroneStock.Count0",
+   "op": "==",
+   "value": 0,
+   "name": "(6) the count is 0",
+   "atEnd": true
+  },
+  {
+   "name": "(6) the hatch is shut (closing for longer than it takes)",
+   "on": "field",
+   "who": "Drone Boat",
+   "path": "VehicleOpenings.Slots.0.State",
+   "op": "in",
+   "value": [
+    "Closing",
+    "Closed"
+   ],
+   "for": 4,
+   "after": "handed2"
+  }
+ ]
+}

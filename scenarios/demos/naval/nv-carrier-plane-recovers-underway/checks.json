@@ -1,5 +1,5 @@
 {
- "$doc": "docs/designs/naval/DESIGN_Shipboard_Aviation.md section 33 - the SAILING half: a UH-60 recovers onto a carrier that is UNDER WAY. R-3130: (R) realism rows strict, (F) feature rows. SA-R10: the stopped case passes first, so a red here is a moving-deck bug. NOTE: MoveToLocation is correct for the SHIP - CE-14020 forbids it for an AIRCRAFT, whose destination it would resolve to the surface.",
+ "$doc": "docs/designs/naval/DESIGN_Shipboard_Aviation.md section 33 - the SAILING half: a UH-60 recovers onto a carrier that is UNDER WAY. R-3130: (R) realism rows strict, (F) feature rows. SA-R10: the stopped case passes first, so a red here is a moving-deck bug. NOTE: MoveToLocation is correct for the SHIP - CE-14020 forbids it for an AIRCRAFT, whose destination it would resolve to the surface. \u26d4 CURRENTLY RED, pinning CE-14030: the AIRCRAFT rows all pass (it recovers onto her and parks), but SHE no longer steams \u2014 F3 fails.",
  "runFor": 180,
  "golden": false,
  "do": [
@@ -12,7 +12,7 @@
     "behavior": "MoveToLocation",
     "params": {
      "target": [
-      2100.0,
+      1900.0,
       220.0,
       0
      ],

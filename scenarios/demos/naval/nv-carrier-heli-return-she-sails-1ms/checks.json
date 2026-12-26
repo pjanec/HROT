@@ -1,0 +1,40 @@
+{
+ "$doc": "CE-14032 SPEED SWEEP: the same plan-authored return, her sail speed set to 1 m/s (the original is 4). Moored she lands; at 4 m/s she does not. A threshold between them is a mechanism's fingerprint.",
+ "runFor": 420,
+ "expect": [
+  {
+   "name": "PROBE it HAS a running behaviour at the end (ui saw doing:ReturnToBase for 100 s+)",
+   "on": "field",
+   "who": "Helo",
+   "path": "BehaviorState.ActiveBehaviorHash",
+   "op": "!=",
+   "value": 0,
+   "atEnd": true
+  },
+  {
+   "name": "(F1) it is back ABOARD her at the end",
+   "on": "aboard",
+   "who": "Helo",
+   "of": "Carrier",
+   "atEnd": true
+  },
+  {
+   "name": "(F2) its model has put it down",
+   "on": "field",
+   "who": "Helo",
+   "path": "FlightState.Airborne",
+   "op": "==",
+   "value": 0,
+   "atEnd": true
+  },
+  {
+   "name": "DX7 she DID move (y past 300), so this is a real sail",
+   "on": "field",
+   "who": "Carrier",
+   "path": "SimTransform.Position.1",
+   "op": ">",
+   "value": 300.0,
+   "atEnd": true
+  }
+ ]
+}

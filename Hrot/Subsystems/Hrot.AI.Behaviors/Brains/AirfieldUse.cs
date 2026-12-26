@@ -13,7 +13,7 @@ namespace Hrot.AI.Behaviors.Brains
     /// <summary>
     /// ⭐⭐ <c>CE-13141</c> (📄 docs/designs/air-attack/DESIGN_Airfields_And_Runways.md §14b; AF-8, AF-9, R-2, R-3) — a plane's USE OF ITS AIRFIELD, the take-off half:
     /// the runway it uses (its <see cref="HomeRunway"/>, else the nearest one the EQS answers from where it stands — <c>FindRunways</c>, never the terrain: R-4405), the END
-    /// (the holder's while anyone holds the runway, R-2; else into the wind, <see cref="Airfields.IntoWind"/> — the motion node's own rule; calm ⇒ the nearer threshold),
+    /// (the holder's while anyone holds the runway, R-2; else into the wind, <see cref="Airfields.IntoWind(EntityRepository, Vector3, Vector3, out int)"/> — the motion node's own rule; calm ⇒ the nearer threshold),
     /// the runway CLAIM on its own <see cref="CoverClaim"/> (<see cref="ClaimUse.TakeOff"/>, refreshed each tick for <see cref="ClaimSeconds"/>, its
     /// <see cref="CoverClaim.RunwaySince"/> kept while it lasts), and its own <see cref="NavigationIntent"/>: <see cref="NavigationIntent.RunwayEnd"/> named, and
     /// <see cref="NavigationIntent.ReleaseHold"/> = it holds the runway (<see cref="RunwayClaims.Holds"/>) — so the motion node holds it short until then.
@@ -96,6 +96,22 @@ namespace Hrot.AI.Behaviors.Brains
             RunwayClaims.WorldEnds(world, in c, out a, out b);   // ⭐ CE-14024 — posed when she is framed, world ashore
             if (Flat(a, at) > CacheMetres && Flat(b, at) > CacheMetres) { a = b = default; return false; }   // ⭐ judged on TODAY's position
             return true;
+        }
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-14032</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §77) — an aircraft's HOME follows its ship, EVERY tick, whatever the aircraft is and whatever it is doing. The home is two
+        /// world points matched within 5 m, so it must never go unread while she sails. ⛔ Before, only <see cref="RunwayOf"/> did it, and only a PLANE's claim step or a running return called that:
+        /// 📐 a helicopter away on a sortie kept the place she had LEFT (77 m astern at 1 m/s), matched no runway, was offered no spot, and hovered at its last waypoint for good.
+        /// Writes its own component only; ashore nothing moves and nothing is written.
+        /// </summary>
+        public static void TrackHome(EntityRepository world, Entity aircraft)
+        {
+            if (!world.IsComponentTypeRegistered<HomeRunway>() || !world.HasComponent<HomeRunway>(aircraft)) return;
+            var home = world.GetComponentRO<HomeRunway>(aircraft);
+            if (!home.IsSet) return;
+            var a = home.RunwayA; var b = home.RunwayB;
+            if (Airfields.ReAnchor(world, ref a, ref b) && (a != home.RunwayA || b != home.RunwayB))
+                world.GetComponentRW<HomeRunway>(aircraft) = new HomeRunway { RunwayA = a, RunwayB = b };
         }
 
         /// <summary>Asks the EQS for the runways around the plane; once answered, the nearest is cached on its claim (not live). Call while it knows none.</summary>
@@ -257,11 +273,16 @@ namespace Hrot.AI.Behaviors.Brains
             if (view is not EntityRepository repo || !repo.IsComponentTypeRegistered<NavigationIntent>() || !repo.IsComponentTypeRegistered<Locomotion>()) return;
             double now = repo.HasSingleton<GlobalTime>() ? repo.GetSingleton<GlobalTime>().TotalTime : 0.0;
             _movers ??= repo.Query().With<NavigationIntent>().With<Locomotion>().Build();
+            foreach (var e in _movers) if (Keeps(repo, e)) AirfieldUse.TrackHome(repo, e);
             foreach (var e in _movers)
                 if (Decides(repo, e)) AirfieldUse.Claim(repo, e, now);
             foreach (var e in _movers)
                 if (Decides(repo, e)) AirfieldUse.Release(repo, e, now, pass2: true);
         }
+
+        /// <summary>⭐ CE-14032 — an aircraft with a home, of any kind, brain or none yet: its <see cref="HomeRunway"/> is this node's to keep (brain-local), unless another node owns its brain.</summary>
+        private bool Keeps(EntityRepository repo, Entity e)
+            => !_gateOnAuthority || !repo.HasComponent<BehaviorState>(e) || repo.HasAuthority<BehaviorState>(e);
 
         private bool Decides(EntityRepository repo, Entity e)
             => AirfieldUse.IsPlane(repo, e) && (!_gateOnAuthority || repo.HasComponent<BehaviorState>(e) && repo.HasAuthority<BehaviorState>(e));

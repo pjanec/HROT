@@ -7,6 +7,24 @@ namespace CarKinem.Tests.Algorithms
 {
     public class PurePursuitTests
     {
+        /// <summary>
+        /// ⭐⭐ CE-3877 (ui's NOTE_Ui_To_Backend_Truck_Move_Blocked_In_Verify) — a point DEAD ASTERN, or anywhere behind, is turned toward at full lock, never with 0
+        /// steer (📌 tut-15-the-sortie: a truck facing north, ordered due south, drove straight north until it was FailedBlocked). A point behind on the left steers
+        /// left, behind on the right steers right. 🔴 Red-proof: back to sin(alpha) ⇒ dead astern steers 0.
+        /// </summary>
+        [Theory]
+        [InlineData(0f, -10f, 0)]     // dead astern: full lock (either side), never 0
+        [InlineData(-3f, -10f, 1)]    // behind, on the left (y left of +x forward is +y; here forward is +y, left is -x)
+        [InlineData(3f, -10f, -1)]    // behind, on the right
+        public void CE3877_APointBehind_IsTurnedTowardAtFullLock_NeverDrivenAwayFrom(float x, float y, int side)
+        {
+            float steer = PurePursuitController.CalculateSteering(
+                Vector2.Zero, new Vector2(0, 1), new Vector2(x, y),
+                currentSpeed: 0f, wheelBase: 6.96f, lookaheadMin: 2f, lookaheadMax: 10f, maxSteerAngle: 0.6f, isReversing: false);
+            Assert.Equal(0.6f, MathF.Abs(steer), precision: 3);
+            if (side != 0) Assert.Equal(side, Math.Sign(steer));
+        }
+
         [Fact]
         public void PurePursuit_StraightPath_ReturnsZeroSteering()
         {

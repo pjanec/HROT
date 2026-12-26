@@ -1,0 +1,79 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 tutorial T22 (docs/presentation/tutorials/TUTORIAL_T22_The_Crowd.md), built in the editor on the model ua-civ-police-line: a police line (shield, baton, launcher; default HoldTheLine, Non-lethal) 12 m from an Instigator and four protesters round a stone source, and three bystanders 20-25 m off. Rows: the riot starts, the police use force, nobody dies (police, protesters, the Instigator), a bystander cowers, the riot breaks up.",
+  "runFor": 90,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "the riot starts",
+      "on": "field",
+      "who": "*Protester",
+      "path": "CivilianState.Mode",
+      "op": "==",
+      "value": "Riot"
+    },
+    {
+      "name": "the Instigator riots before the police use force (realism: no force on a peaceful crowd)",
+      "on": "field",
+      "who": "Instigator",
+      "path": "CivilianState.Mode",
+      "op": "==",
+      "value": "Riot",
+      "before": "the police use force"
+    },
+    {
+      "name": "the police use force",
+      "on": "shot",
+      "by": "*Police"
+    },
+    {
+      "name": "nobody among the police dies",
+      "never": {
+        "on": "field",
+        "who": "*Police",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "no protester dies",
+      "never": {
+        "on": "field",
+        "who": "*Protester",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "the Instigator does not die",
+      "never": {
+        "on": "field",
+        "who": "Instigator",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "a bystander cowers",
+      "on": "field",
+      "who": "*Bystander",
+      "path": "CivilianState.Mode",
+      "op": "==",
+      "value": "Cower"
+    },
+    {
+      "name": "the riot breaks up (no protester in Riot at the end)",
+      "on": "field",
+      "who": "*Protester",
+      "path": "CivilianState.Mode",
+      "op": "!=",
+      "value": "Riot",
+      "quantifier": "all",
+      "atEnd": true
+    }
+  ]
+}

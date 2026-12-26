@@ -27,6 +27,11 @@ namespace Hrot.Map.Common.Replication.Egress
 
         public string TopicName { get; } = CycloneDDS.Schema.DdsTopicName.Of<EntityDoorState>();
         public long DescriptorOrdinal => OrdinalValue;
+
+        // ⭐ CE-6641 — the component this descriptor carries, declared like every peer egress (FibreOpticShare, WeaponPosture …): the attribute route's
+        //   Door.State write marks dtDoorState touched, and the descriptor map covers DoorState. DoorState carries no [PerInstanceValue] ⇒ the ghost gate is unchanged.
+        private static readonly int[] s_targetIds = { GlobalComponentIds.DoorState };
+        public IReadOnlyList<int> TargetComponentIds => s_targetIds;
         public long ReceivedSampleCount { get; private set; }
         public long SentSampleCount { get; private set; }
         public TranslatorDirection Direction => TranslatorDirection.Egress;

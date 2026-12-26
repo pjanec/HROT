@@ -94,6 +94,24 @@ public class RouteWaypointGizmoTests : IDisposable
         Assert.Equal(3, plan.Waypoints!.Count);
     }
 
+    /// <summary>⭐ CE-6592 — the pointer streams to a tool with no button held (hover), and a SELECTED waypoint stays selected after its drag: it must not follow.
+    /// 🔴 Red-proof: drop the <c>_held</c> guard in OnDragUpdate ⇒ the waypoint jumps to the hover (the CE-18019 symptom).</summary>
+    [Fact]
+    public void CE6592_AHoverAfterADrag_DoesNotMoveTheSelectedWaypoint()
+    {
+        using var gizmo = CreateGizmo();
+        gizmo.OnInteractionStarted(Token(1), Vector3.Zero);
+        gizmo.OnDragUpdate(new Vector3(50f, 60f, 0f));
+        gizmo.OnCommit(Vector3.Zero);
+
+        gizmo.OnDragUpdate(new Vector3(-214f, 625f, 0f));   // the pointer moves on (to the Waypoint Editor)
+        gizmo.CommitEdits();
+
+        var wp0 = ((ISimulationView)_repo).GetManagedComponentRO<RoutePlan>(_entity).Waypoints![0];
+        Assert.Equal(50f, wp0.Position.X, precision: 3);
+        Assert.Equal(60f, wp0.Position.Y, precision: 3);
+    }
+
     // -- RWG-003 --
 
     /// <summary>

@@ -136,12 +136,36 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>A carriageway's half-width: all its lanes (the same rule as <c>VehicleCommandSystem.OnRoadHeight</c>).</summary>
         private static float HalfWidth(in RoadSegment g) => MathF.Max(g.LaneWidth, 2.5f) * Math.Max(1, g.LaneCount) * 0.5f;
 
+        /// <summary>Every cell of the surface whose centre the polygon holds gets <paramref name="value"/>. ⭐ <c>CE-5120</c> — by ROWS: a row's edge crossings are
+        /// computed once (<see cref="PolygonMath.Contains"/>'s own expression, so the same cells) and each cell is judged by how many lie past it. Per cell
+        /// against every edge cost minutes on a 40 km sea (64 M cells).</summary>
         private static void Stamp(TerrainSurface s, Vector2 origin, float cell, int nx, int ny, byte[] cls, GroundClass value)
         {
             Range(s.Min, s.Max, origin, cell, nx, ny, out int c0, out int c1, out int r0, out int r1);
+            var poly = s.Polygon;
+            int n = poly.Length;
+            var xs = new float[n];
             for (int r = r0; r <= r1; r++)
+            {
+                float y = origin.Y + (r + 0.5f) * cell;
+                int hits = 0;
+                for (int i = 0, j = n - 1; i < n; j = i++)
+                {
+                    var a = poly[i];
+                    var b = poly[j];
+                    if ((a.Y > y) != (b.Y > y)) xs[hits++] = a.X + ((y - a.Y) / (b.Y - a.Y) * (b.X - a.X));
+                }
+                if (hits == 0) continue;
+                Array.Sort(xs, 0, hits);
+                int passed = 0;
                 for (int c = c0; c <= c1; c++)
-                    if (PolygonMath.Contains(s.Polygon, origin + new Vector2((c + 0.5f) * cell, (r + 0.5f) * cell))) cls[r * nx + c] = (byte)value;
+                {
+                    float x = origin.X + (c + 0.5f) * cell;
+                    while (passed < hits && !(x < xs[passed])) passed++;
+                    if (passed == hits) break;
+                    if (((hits - passed) & 1) != 0) cls[r * nx + c] = (byte)value;
+                }
+            }
         }
 
         private static void Range(Vector2 min, Vector2 max, Vector2 origin, float cell, int nx, int ny, out int c0, out int c1, out int r0, out int r1)

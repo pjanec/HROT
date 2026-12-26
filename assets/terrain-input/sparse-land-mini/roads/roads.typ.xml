@@ -1,0 +1,10 @@
+<types>
+    <type id="highway.motorway" numLanes="2" speed="36" priority="13" width="15"/>
+    <type id="highway.trunk" numLanes="2" speed="28" priority="12" width="10"/>
+    <type id="highway.primary" numLanes="2" speed="25" priority="11" width="8"/>
+    <type id="highway.secondary" numLanes="2" speed="22" priority="10" width="7"/>
+    <type id="highway.tertiary" numLanes="2" speed="19" priority="9" width="6.5"/>
+    <type id="highway.unclassified" numLanes="1" speed="14" priority="4" width="5"/>
+    <type id="highway.residential" numLanes="1" speed="14" priority="3" width="5"/>
+    <type id="railway.rail" numLanes="1" speed="33" priority="15" width="4" allow="rail"/>
+</types>

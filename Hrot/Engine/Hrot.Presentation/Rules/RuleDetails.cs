@@ -36,7 +36,8 @@ public sealed record RuleEditorServices(
     Func<Entity, IReadOnlyList<RuleJournalEntry>> Journal, Func<IMapPickContext?>? Picks = null,
     Func<Action<PickerRequest, Action<PickerResult>>?>? OpenPicker = null, RuleLiveServices? Live = null,
     Func<long, string, string, bool>? CreateRule = null, MacroPreviewServices? MacroPreview = null,
-    Func<string?>? SeatRefusal = null);   // ⭐ CE-4292 (Rules bundle §3) — why THIS station's seat may not edit rules (null = it may); read every frame (the seat is a live feature)
+    Func<string?>? SeatRefusal = null,
+    Func<IReadOnlyList<string>>? MacroPaths = null);   // ⭐ CE-6637 — the macro library's paths (a Bring-in step's Macro is a pick over them); null ⇒ the field stays a text box   // ⭐ CE-4292 (Rules bundle §3) — why THIS station's seat may not edit rules (null = it may); read every frame (the seat is a live feature)
 
 /// <summary>⭐ CE-4244 (MA-10 MP-2 b) — what the host gives the Do tab's <i>Preview</i> of an <c>InsertMacro</c> step: show the ghosts of the step of rule <c>Entity</c> (returns the bar text, null = nothing to show), the bar text while open,
 /// <i>Insert now</i> (null = done, else why not), <i>Close</i>, and why <i>Insert now</i> is not offered (null = it is: a live exercise).</summary>
@@ -195,6 +196,7 @@ public sealed class RuleDetails
         }
         _stepCtx.OpenPicker = _svc.OpenPicker?.Invoke();
         _stepCtx.Picks = _svc.Picks?.Invoke();
+        _stepCtx.MacroPaths = _svc.MacroPaths;   // ⭐ CE-6637
     }
 
     // ── RE-3 live: the Live strip ────────────────────────────────────────────────────────────────────────────────────────
@@ -598,7 +600,7 @@ public sealed class RuleDetails
         ImGui.Separator();
         bool live = IsLive(row);
         bool dirty = _probe.Dirty;
-        bool blank = ConditionProblem != null;   // ⭐ U-15 — an unfilled blank: the rule cannot be applied (§4)
+        bool blank = ConditionProblem != null || _steps.StepsProblem != null;   // ⭐ U-15 — an unfilled blank: the rule cannot be applied (§4); ⭐ CE-6638 — nor a step the load would refuse
         if (ro != null || !dirty || blank) ImGui.BeginDisabled();
         if (ImGui.Button(live ? "Apply live" : "Apply")) Apply(row);
         if (ro != null || !dirty || blank) ImGui.EndDisabled();

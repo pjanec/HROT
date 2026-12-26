@@ -1,0 +1,32 @@
+<edges>
+    <edge id="e0" from="n0" to="n1" type="highway.secondary"/>
+    <edge id="e0-r" from="n1" to="n0" type="highway.secondary"/>
+    <edge id="e1" from="n1" to="n2" type="highway.secondary">
+        <param key="bridge" value="yes"/>
+        <param key="layer" value="1"/>
+    </edge>
+    <edge id="e1-r" from="n2" to="n1" type="highway.secondary">
+        <param key="bridge" value="yes"/>
+        <param key="layer" value="1"/>
+    </edge>
+    <edge id="e2" from="n2" to="n3" type="highway.secondary"/>
+    <edge id="e2-r" from="n3" to="n2" type="highway.secondary"/>
+    <edge id="e3" from="n3" to="n4" type="highway.secondary"/>
+    <edge id="e3-r" from="n4" to="n3" type="highway.secondary"/>
+    <edge id="e4" from="n4" to="n5" type="highway.secondary"/>
+    <edge id="e4-r" from="n5" to="n4" type="highway.secondary"/>
+    <edge id="e5" from="n5" to="n6" type="highway.secondary"/>
+    <edge id="e5-r" from="n6" to="n5" type="highway.secondary"/>
+    <edge id="e6" from="n7" to="n8" type="highway.tertiary"/>
+    <edge id="e6-r" from="n8" to="n7" type="highway.tertiary"/>
+    <edge id="e7" from="n9" to="n10" type="highway.unclassified"/>
+    <edge id="e7-r" from="n10" to="n9" type="highway.unclassified"/>
+    <edge id="e8" from="n10" to="n11" type="highway.unclassified"/>
+    <edge id="e8-r" from="n11" to="n10" type="highway.unclassified"/>
+    <edge id="e9" from="n12" to="n13" type="highway.tertiary"/>
+    <edge id="e9-r" from="n13" to="n12" type="highway.tertiary"/>
+    <edge id="e10" from="n3" to="n14" type="highway.residential"/>
+    <edge id="e10-r" from="n14" to="n3" type="highway.residential"/>
+    <edge id="e11" from="n14" to="n15" type="highway.residential"/>
+    <edge id="e11-r" from="n15" to="n14" type="highway.residential"/>
+</edges>

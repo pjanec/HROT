@@ -6,7 +6,8 @@ namespace Hrot.Map.Definitions.Tkb
         Wheeled,   // Trucks, light vehicles
         Infantry,  // Dismounted soldiers
         Air,       // Helicopters, fixed-wing
-        Naval      // Ships, boats
+        Naval,     // Ships, boats
+        Amphibious // ⭐ CE-3856 (DESIGN_Vehicles_In_Water A-1) — drives on the ground and swims (the AAV7); its running gear is the Locomotion's Tracks fact
     }
     
     /// <summary>
@@ -64,6 +65,12 @@ namespace Hrot.Map.Definitions.Tkb
         /// Terrain mobility type.
         /// </summary>
         public TerrainMobility Mobility { get; set; }
+
+        /// <summary>⭐ <c>CE-3856</c> (DESIGN_Vehicles_In_Water VW-11a) — it runs on TRACKS whatever its class (an amphibian on tracks: the AAV7); a Tracked type is tracked anyway.</summary>
+        public bool Tracks { get; set; }
+
+        /// <summary>⭐ <c>CE-3856</c> (VW-10) — its speed afloat (m/s); 0 = the class default (<c>Locomotions.DefaultWaterSpeedMps</c>).</summary>
+        public float WaterSpeedMps { get; set; }
 
         /// <summary>⭐ <c>CE-2336</c> (R-2065) — how far it keeps from others it walks round (m); 0 = the class preset's.</summary>
         public float AvoidanceRadius { get; set; }

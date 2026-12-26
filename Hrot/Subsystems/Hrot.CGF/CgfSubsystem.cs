@@ -2184,6 +2184,7 @@ public sealed class CgfSubsystem : ISubsystem, Hrot.Training.Station.IProvidesTr
             string dest = result.DestinationPath.TrimStart('/');
             string fullName = string.IsNullOrEmpty(dest) ? result.Name : dest + "/" + result.Name;
             onNamed(fullName);
+            if (!asRecipe) Hrot.Editor.AiShared.Browser.AssetRecents.RememberScenario(fullName);   // ⭐ CE-6592 — into Recent
         });
     }
 

@@ -201,7 +201,7 @@ public sealed class FollowCameraDriver : ICameraDriver, ICameraSuggests
     private ControlScheme SchemeOf(EntityRepository w) => Fdp.Toolkit.Motion.Locomotions.Of(w, Unit) switch
     {
         Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft or Fdp.Toolkit.Tkb.Domain.LocomotionClass.FixedWing => ControlScheme.Rotorcraft,
-        Fdp.Toolkit.Tkb.Domain.LocomotionClass.Wheeled or Fdp.Toolkit.Tkb.Domain.LocomotionClass.Tracked => ControlScheme.Vehicle,
+        Fdp.Toolkit.Tkb.Domain.LocomotionClass.Wheeled or Fdp.Toolkit.Tkb.Domain.LocomotionClass.Tracked or Fdp.Toolkit.Tkb.Domain.LocomotionClass.Amphibious => ControlScheme.Vehicle,   // ⭐ CE-3856
         _ => ControlScheme.Person,
     };
 

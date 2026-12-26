@@ -1,0 +1,84 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "sparse-sea-mini",
+  "description": "What: As os-carrier-docks with a 60 s timed hold at the berth and a last waypoint at (10000, 16800): after the hold the carrier backs straight out to the approach point (10000, 17400), then sails on (OS-R5/R7). Judge: (F) it moors within 0.5 m; (F) it is back at the approach point; (F) it reaches the last waypoint; (R) its heading stays north while it backs out; (R) it never meets the quay or goes aground."
+ },
+ "entities": {
+  "c5084005-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     10000,
+     16500,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 139
+   },
+   "EntityInfo": {
+    "Name": "Carrier",
+    "ForceId": "Friend"
+   }
+  },
+  "c5084005-0000-4000-8000-000000000009": {
+   "SimTransform": {
+    "Position": [
+     10000,
+     17400,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8802
+   },
+   "EntityInfo": {
+    "Name": "Back-out route",
+    "ForceId": "Friend"
+   },
+   "RoutePlan": {
+    "Waypoints": [
+     {
+      "X": 10000,
+      "Y": 17400,
+      "Z": 0,
+      "TargetSpeed": 6
+     },
+     {
+      "X": 10000,
+      "Y": 18070,
+      "Z": 0,
+      "TargetSpeed": 1.5,
+      "Kind": "Moor",
+      "Hold": "Seconds",
+      "HoldSeconds": 60
+     },
+     {
+      "X": 10000,
+      "Y": 16800,
+      "Z": 0,
+      "TargetSpeed": 6
+     }
+    ],
+    "IsLoop": false
+   }
+  }
+ }
+}

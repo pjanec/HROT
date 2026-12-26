@@ -83,6 +83,7 @@ namespace Fdp.Toolkit.Perception.Signatures
                 // ⭐ M7 (DESIGN_FPV_Drone §2) — a flyer is loud while airborne at ANY speed: a hovering drone is not silent
                 if (flight && repo.HasComponent<Fdp.Toolkit.Motion.FlightState>(e) && repo.GetComponentRO<Fdp.Toolkit.Motion.FlightState>(e).Airborne != 0)
                     a.CurrentMovingRange = a.MovingAudibleRange;
+                if (Fdp.Toolkit.Motion.Dives.DepthOf(repo, e) > 1f) a.CurrentMovingRange = 0f;   // ⭐ CE-19010 (US-6) — a dived hull: the surface stops its sound, nobody in the air hears it
                 a.ShotTimeLeft       = MathF.Max(0f, a.ShotTimeLeft - deltaTime);
                 a.DetonationTimeLeft = MathF.Max(0f, a.DetonationTimeLeft - deltaTime);
                 a.RoarTimeLeft       = MathF.Max(0f, a.RoarTimeLeft - deltaTime);
@@ -192,7 +193,7 @@ namespace Fdp.Toolkit.Perception.Signatures
                 if (b.IsRemote) continue;   // ⭐ CE-5001 — heard where it was decided; a copy off the wire is for the HUD, not the ears (once, not twice)
                 if (b.Kind != (byte)Fdp.Toolkit.Terrain.ContactBreachKind.Broke && b.Kind != (byte)Fdp.Toolkit.Terrain.ContactBreachKind.Bumped) continue;
                 if (!repo.IsAlive(b.Vehicle)) continue;
-                byte cls = Fdp.Toolkit.Motion.Locomotions.Of(repo, b.Vehicle) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.Tracked
+                byte cls = Fdp.Toolkit.Motion.Locomotions.HasTracks(repo, b.Vehicle)   // ⭐ CE-3856 (VW-11a) — the running gear
                     ? (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.TrackedEngine : (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.WheeledEngine;
                 ring.Append(Emission(repo, b.Vehicle, SoundKind.Movement, cls, new System.Numerics.Vector3(b.X, b.Y, b.Z), BreakAudibleMetres, ring.Now, TypeOf(repo, b.Vehicle), 0));
             }

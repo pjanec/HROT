@@ -1,4 +1,5 @@
 using System;
+using Fdp.Toolkit.Combat.Components;
 using System.IO;
 using Xunit;
 using Fdp.Core;
@@ -216,12 +217,12 @@ namespace Fdp.Tests
             // After restore: component value correct AND restored repo's GV/ST both equal
             // the SimulationTick written into the frame header.
             using var srcRepo = new EntityRepository();
-            srcRepo.RegisterComponent<IntComponent>();
+            srcRepo.RegisterComponent<WeaponState>();
             srcRepo.ResetGlobalVersion(1);
 
             // Frame 0: keyframe at ST=2
             var entity = srcRepo.CreateEntity();
-            srcRepo.AddComponent(entity, new IntComponent { Value = 10 });
+            srcRepo.AddComponent(entity, new WeaponState { Ammo = 10 });
             srcRepo.Tick(); // GV=2, ST=2
 
             var recorder = new RecorderSystem();
@@ -232,7 +233,7 @@ namespace Fdp.Tests
 
             // Frame 1: advance tick, then mutate (stamps chunk at GV=3), then bump to diverge clocks
             srcRepo.Tick(); // GV=3, ST=3
-            srcRepo.SetComponent(entity, new IntComponent { Value = 20 }); // stamps chunk at GV=3
+            srcRepo.SetComponent(entity, new WeaponState { Ammo = 20 }); // stamps chunk at GV=3
             srcRepo.BumpMemoryVersion(); // GV=4, ST=3  (diverge: GV ahead of ST)
 
             using var deltaMs = new MemoryStream();
@@ -241,7 +242,7 @@ namespace Fdp.Tests
 
             // Restore into a fresh repo
             using var dstRepo = new EntityRepository();
-            dstRepo.RegisterComponent<IntComponent>();
+            dstRepo.RegisterComponent<WeaponState>();
 
             var playback = new PlaybackSystem();
 
@@ -254,8 +255,8 @@ namespace Fdp.Tests
             playback.ApplyFrame(dstRepo, deltaReader);
 
             // Restored component value must be correct
-            ref readonly var restored = ref dstRepo.GetComponent<IntComponent>(entity);
-            Assert.Equal(20, restored.Value);
+            ref readonly var restored = ref dstRepo.GetComponent<WeaponState>(entity);
+            Assert.Equal(20, restored.Ammo);
 
             // Restored frame's GV and ST must both equal SimulationTick (3), not inflated GV (4)
             Assert.Equal(srcRepo.SimulationTick, dstRepo.GlobalVersion);  // both = 3
@@ -268,11 +269,11 @@ namespace Fdp.Tests
             // After BumpMemoryVersion, a write to a component stamps GV (e.g. 3).
             // The delta frame header still carries ST (e.g. 2), confirming they are independent.
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             repo.ResetGlobalVersion(1);
 
             var entity = repo.CreateEntity();
-            repo.AddComponent(entity, new IntComponent { Value = 5 });
+            repo.AddComponent(entity, new WeaponState { Ammo = 5 });
             repo.Tick(); // GV=2, ST=2
 
             uint prevTick = repo.SimulationTick; // 2
@@ -281,7 +282,7 @@ namespace Fdp.Tests
             repo.BumpMemoryVersion(); // GV=3, ST=2
 
             // Write after the bump — chunk version stamped at GV=3
-            repo.SetComponent(entity, new IntComponent { Value = 99 });
+            repo.SetComponent(entity, new WeaponState { Ammo = 99 });
 
             var recorder = new RecorderSystem();
             using var ms = new MemoryStream();

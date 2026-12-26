@@ -5,6 +5,17 @@ related-designs:
 -->
 # DECISIONS — backend (newest at the top)
 
+## CE-3889 — a PLAYER-driven soldier in a V-trench (unreal-ig's board note, addendum; coordinator's K-7) · `2026-12-26` · ✅ **DECIDED `2026-12-26` (coordinator, [NOTE](NOTE_Coordinator_To_Backend_CE3889_Answered.md)): ① measure first — approved; ② the premise was wrong, already built (CE-3726)** · ⭐ **① MEASURED: he walks back onto the boards unaided ⇒ nothing to build** (rail `LinkTraversalTests.CE3889_*`)
+
+📐 Verified at HEAD: the boards are unchanged since CE-13056 (12-18) and stay as ruled (user: *"No widening of the boards, no decreasing the steepness of the walls"*).
+`ManualMotion.KeepOnNavmesh` (`FDP/Toolkits/Fdp.Toolkits/CarKinem/Controllers/ManualMotion.cs:63-76`) is unchanged: a manual person's step is projected onto the WALKABLE
+mesh; ⚠ **a body already off it moves free (`:66`)**, and a manual step never takes a climb LINK (links are not polygons).
+
+| # | the question | ⭐ lean | what changes the lean |
+|---|---|---|---|
+| ① | a possessed man put INTO the slot under the boards (a spawn, a blast push, a replica correction) — must the controls bring him back? | **measure first** — a rail: a possessed man placed in the slot, W toward the board: does he come back onto it (the ground follows him, the walls are not colliders) or is he held? Only if he is held: **off the mesh, a step is allowed when it brings him NEARER the mesh** (never "free", never refused) | if the rail shows he walks out unaided — nothing to build |
+| ② | ~~can a possessed soldier CLIMB OUT of a trench (W at the wall)? Today: no — a manual step never starts a climb link~~ ⛔ **WRONG — I missed CE-3726 (`2026-12-22`): Space at a link is the one climb (`ClimbReach.TryFindUp`), `front-player-trench` passes both ways** | **yes, the AI's own crossing**: pressing into the wall where a climb link starts (within ~0.5 m, facing it) starts that link's traversal (the same `TraversalKind.Climb`, the IG already draws it) — one rule in `ManualMotion`, written into `DESIGN_Entity_Control` §6 | if the player should only leave by the trench's ramps / exits |
+
 ## CE-3839 — vehicles in water V-0: the river banks are 1 : 1 cliffs to a vehicle · `2026-12-24` · ⛔ **OPEN — V-2…V-4 HELD until answered** ([DESIGN_Vehicles_In_Water](../../designs/naval/DESIGN_Vehicles_In_Water.md) §12)
 
 📐 Measured (V-0): with VW-2's bed in the vehicle mesh, coast's river bed IS drivable — but no bank joins it to the land: the importer cuts every bank above the
@@ -409,3 +420,24 @@ wheeled hull and (b) a barrel is modelled as a SOLID STEEL box (strength 540, ab
 - **C** — leave both; the scenario's row is rewritten to what is built (the car is HELD at the barrels). ⛔ Against RM-5 and the scenario's own Judge.
 
 **Meanwhile:** `cp-ram-barrier` stays honestly red (the row is not loosened); CE-3452 lands with it named as this exposed false green.
+
+## CE-3861 — may an UNORDERED man wade a shallow road ford? · `2026-12-24` · ⏳ not asked yet; built with the lean
+
+**Built (lean):** no — a man takes any water, a 0.6 m ford included, only when his move MAY SWIM (an explicit swim / ford order, a goal in the water, already wet:
+Swimmers R3). The fine mesh answers the same (a road ford's kept posts are stamped `ShallowArea`), so outer and fine agree (R-3134).
+**The alternative:** open ford / shallow road cells to an unordered man, as a capable vehicle takes a road ford (R-3133). It would change the fine mesh too
+(the road-ford cells need their own area) and what `nv-unordered-no-swim` rests on.
+**What would change the lean:** you saying that men on a road walk through a shallow ford without being told.
+
+## CE-3878 — unreal-ig's models that need MACHINERY: submarines, the UUV, the torpedo, anti-ship missiles, the Pelican · `2026-12-25` · ⏳ not asked yet; nothing built (the lean)
+
+📄 [DESIGN_Unreal_Ig_Models_To_Types](../../designs/IG/DESIGN_Unreal_Ig_Models_To_Types.md) §1 inventory, §2 plan. All the other 30 models already have TKB types and DIS (CE-3816, CE-13187).
+
+| model | what is missing | lean |
+|---|---|---|
+| Type 209, the generic submarine, the Sea Trident UUV | Subsurface motion: no `LocomotionClass` for it, no depth, no dive / surface | **wait** for [DESIGN_Undersea_Warfare](../../designs/undersea/DESIGN_Undersea_Warfare.md) US-1…US-16 (your decisions), then type them with it. ⛔ Not as Surface hulls now: a TKB type is a permanent wire value with one DIS (R-1068), and a boat that cannot dive would be a wrong type for good |
+| the 533 mm torpedo | as a MUNITION (unreal-ig's lean too): an underwater weapon and its run | the same wait (Undersea Warfare owns it); its munition type id then goes to unreal-ig for `MissileKindsByType` |
+| Harpoon, Angel Arrow | anti-ship munitions and a launcher that fires them | **wait** for [DESIGN_Harbour_Raid_And_Ship_Defence](../../designs/naval/DESIGN_Harbour_Raid_And_Ship_Defence.md) (owns anti-ship missiles); then the munition ids go to unreal-ig |
+| D77-TC Pelican | nothing technical: it is a fictional game vehicle | **no type**, unless you want it as a show piece (it would be a rotorcraft copy, data only) |
+
+**What would change the lean:** your US decisions for the subsurface three. If you want a show piece, the Pelican.

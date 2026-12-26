@@ -85,10 +85,6 @@
         "Current": 100000,
         "Max": 100000
       },
-      "NavigationIntent": {
-        "Mode": "AirCombat",
-        "IntentId": 1
-      },
       "AirCombatSteer": {
         "Manoeuvre": "Break",
         "Point": [

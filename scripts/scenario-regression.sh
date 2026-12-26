@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # scenario-regression.sh — the NIGHTLY scenario regression (CE-4042, docs/DESIGN_Scenario_Regression.md).
 #
-#   scripts/scenario-regression.sh                    # every scenario with a checks.json
+#   ALL=1 scripts/scenario-regression.sh              # every scenario with a checks.json (⛔ overnight only — R-4443; no names = the tiers, below)
+#   scripts/scenario-regression.sh --smoke            # one canary per feature · --group <FEATURE>… every scenario of a feature
 #   scripts/scenario-regression.sh ua-tank-ammo       # one (or a,b,c)
-#   OUT=artifacts/regression NO_BUILD=1 scripts/scenario-regression.sh
+#   OUT=artifacts/regression NO_BUILD=1 scripts/scenario-regression.sh test-move
 #   TIER=cluster scripts/scenario-regression.sh farm-under-fire   # ⭐ RT-5: the CLUSTER tier (--mode all, no golden, replication sanity)
-#   JOBS=2 scripts/scenario-regression.sh             # ⭐ R-2141: N runner processes side by side, the list split round-robin (NIGHTLY only)
+#   ALL=1 JOBS=2 scripts/scenario-regression.sh       # ⭐ R-2141: N runner processes side by side, the list split round-robin (NIGHTLY only)
 #
 # ⭐⭐ R-2141 (user, 2026-11-21): after a change run ONLY the changed features' own scenarios (docs/CAPABILITIES.md); the whole set runs
 # overnight, several at once — "only overnight, not after every little change in every behavior".
@@ -20,7 +21,31 @@ cd "$(dirname "$0")/.."
 #   📌 Why: every tutorial gate in the docs is written `scenario-regression.sh a b c` (PLAN_Tutorials §1 and three handoffs),
 #   and with only "${1}" read that silently ran scenario `a` ALONE and reported "1 of 1 pass" — a green gate that tested a third
 #   of what it named. ⇒ accept both forms rather than correct four documents and hope (CLAUDE.md: make it right BY CONSTRUCTION).
-if [[ $# -gt 1 ]]; then WHAT="$(IFS=,; echo "$*")"; else WHAT="${1:-all}"; fi
+# ⭐⭐ R-4443 (user, 2026-12-26: "how to make sure the lanes run those canaries and not so many individual scenarios") — the cheap command is
+#   the right one: NO names no longer means "all 785" (~7 h serial); it prints the tiers and stops. The full set needs ALL=1.
+#     scripts/scenario-regression.sh <a> [b …]          # the scenarios you ADDED or CHANGED (the R-4277 DONE proof)
+#     scripts/scenario-regression.sh --smoke            # once before handing back / merging: one canary per feature (docs/smoke.json, ~47 min)
+#     scripts/scenario-regression.sh --group <FEATURE>… # a red canary's feature, every scenario of it (docs/capabilities.json)
+#     ALL=1 JOBS=2 scripts/scenario-regression.sh       # the FULL set — overnight / weekly only, never after a change
+usage() { cat <<'U'
+the tiers (R-4443):
+  scripts/scenario-regression.sh <a> [b …]          # the scenarios you ADDED or CHANGED (the R-4277 DONE proof)
+  scripts/scenario-regression.sh --smoke            # once before handing back / merging: one canary per feature (~47 min)
+  scripts/scenario-regression.sh --group <FEATURE>… # a red canary's feature: every scenario of it
+  ALL=1 JOBS=2 scripts/scenario-regression.sh       # the FULL set: overnight / weekly only
+U
+}
+if [[ $# -eq 0 ]]; then
+  if [[ "${ALL:-0}" == "1" ]]; then WHAT=all; else usage; echo "⛔ no scenarios named — pick a tier above (the full set needs ALL=1)"; exit 2; fi
+elif [[ "$1" == "--smoke" ]]; then
+  WHAT="$(python3 "$(dirname "$0")/regression-select.py" --smoke)" || exit 2
+elif [[ "$1" == "--group" ]]; then
+  shift; [[ $# -ge 1 ]] || { echo "⛔ --group needs a feature id (docs/CAPABILITY_CATALOGUE.md)"; exit 2; }
+  WHAT="$(python3 "$(dirname "$0")/regression-select.py" --group "$@")" || exit 2
+elif [[ $# -gt 1 ]]; then WHAT="$(IFS=,; echo "$*")"
+elif [[ -z "$1" ]]; then echo "scenario regression: an empty list — nothing to run"; exit 0   # a CI shard with nothing assigned
+elif [[ "$1" == "all" && "${ALL:-0}" != "1" ]]; then echo "⛔ 'all' needs ALL=1 — the full set is overnight / weekly only (R-4443)"; exit 2
+else WHAT="$1"; fi
 OUT="${OUT:-artifacts/scenario-regression/$(date -u +%Y%m%d-%H%M%S)}"
 RUNNER=Hrot/Runner/Hrot.ClusterRunner/bin/Debug/net8.0/Hrot.ClusterRunner.dll
 
@@ -63,9 +88,12 @@ for f in sorted(glob.glob(os.path.join(out, "shard-*", "*.json"))):
         bad = [v["name"] for v in s.get("verdicts", []) if not v.get("ok")]
         # CE-19004 (acro) - a scenario that never ran (refused checks, a load that hung) has no verdicts: without this the merge counted it as a pass
         if not d.get("passed", True) and not bad: bad = s.get("runProblems") or [f"did not pass: {s.get('status')}"]
-        rows.append({"scenario": os.path.basename(f)[:-5], "ok": not bad, "failing": bad})
-json.dump({"scenarios": rows, "pass": sum(r["ok"] for r in rows), "total": len(rows)}, open(os.path.join(out, "summary.json"), "w"), indent=1)
-print(f"[Verify] {sum(r['ok'] for r in rows)} of {len(rows)} pass (JOBS shards merged); failing: " + ", ".join(r["scenario"] for r in rows if not r["ok"]))
+        # CE-3876 - a run that produced nothing (the child says "void": 0 steps + a run problem) is VOID, not a failing scenario
+        void = bool(s.get("void")) or (not d.get("passed", True) and s.get("steps") == 0 and bool(s.get("runProblems")))
+        rows.append({"scenario": os.path.basename(f)[:-5], "ok": not bad and not void, "void": void, "failing": bad})
+json.dump({"scenarios": rows, "pass": sum(r["ok"] for r in rows), "void": [r["scenario"] for r in rows if r["void"]], "total": len(rows)}, open(os.path.join(out, "summary.json"), "w"), indent=1)
+print(f"[Verify] {sum(r['ok'] for r in rows)} of {len(rows)} pass (JOBS shards merged); failing: " + ", ".join(r["scenario"] for r in rows if not r["ok"] and not r["void"])
+      + ("; VOID (the run produced nothing - not a scenario failure; re-run): " + ", ".join(r["scenario"] for r in rows if r["void"]) if any(r["void"] for r in rows) else ""))
 PY
   grep -h "\[Verify\] [0-9]* of" "$OUT"/shard-*.txt || true   # each shard's own count — a scenario that never loaded has no verdicts to merge
   echo "shards: $OUT/shard-*/junit.xml · summary: $OUT/summary.json · exit $code"

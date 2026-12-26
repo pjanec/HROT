@@ -1,4 +1,5 @@
 using System.Linq;
+using Fdp.Toolkit.Combat.Components;
 using System.Runtime.CompilerServices;
 using Fdp.Core;
 using Fdp.ModuleHost.Abstractions;
@@ -22,16 +23,16 @@ public sealed class PendingMutationTests
     {
         ComponentTypeRegistry.Clear();
         var (manager, liveRepo, _, _) = ManagerFactory.Create();
-        liveRepo.RegisterComponent<TestHealth>();
+        liveRepo.RegisterComponent<Health>();
 
         var entity = liveRepo.CreateEntity();
-        manager.StageMutation(entity, typeof(TestHealth), new TestHealth { Current = 5 });
+        manager.StageMutation(entity, typeof(Health), new Health { Current = 5 });
 
         Assert.Equal(1, manager.PendingMutationsCount);
         var m = manager.PendingMutationsQueue.Peek();
         Assert.False(m.IsManaged);
-        Assert.Equal(Unsafe.SizeOf<TestHealth>(), m.SizeBytes);
-        Assert.Equal(ComponentTypeRegistry.GetId(typeof(TestHealth)), m.ComponentTypeId);
+        Assert.Equal(Unsafe.SizeOf<Health>(), m.SizeBytes);
+        Assert.Equal(ComponentTypeRegistry.GetId(typeof(Health)), m.ComponentTypeId);
     }
 
     [Fact]
@@ -59,15 +60,15 @@ public sealed class PendingMutationTests
         ComponentTypeRegistry.Clear();
         var liveRepo        = new EntityRepository();
         var preTickSnapshot = new EntityRepository();
-        liveRepo.RegisterComponent<TestHealth>();
-        preTickSnapshot.RegisterComponent<TestHealth>();
+        liveRepo.RegisterComponent<Health>();
+        preTickSnapshot.RegisterComponent<Health>();
 
         var entity = liveRepo.CreateEntity();
-        liveRepo.AddComponent(entity, new TestHealth { Current = 0 });
+        liveRepo.AddComponent(entity, new Health { Current = 0 });
         preTickSnapshot.SyncFrom(liveRepo);
 
         liveRepo.Tick();
-        ref var h = ref liveRepo.GetComponentRW<TestHealth>(entity);
+        ref var h = ref liveRepo.GetComponentRW<Health>(entity);
         h.Current = 50;
 
         var tc       = new MockDebugTimeController();
@@ -78,7 +79,7 @@ public sealed class PendingMutationTests
         var bp   = manager.AllBreakpoints.First(b => b.Id == bpId);
         manager.OnHit(bp, entity);
 
-        manager.StageMutation(entity, typeof(TestHealth), new TestHealth { Current = 999 });
+        manager.StageMutation(entity, typeof(Health), new Health { Current = 999 });
 
         var ecb = (EntityCommandBuffer)((ISimulationView)liveRepo).GetCommandBuffer();
         manager.StepAndDrain(liveRepo);          // ⭐ W5: two steps, not one — see ResumeThenDrain
@@ -86,7 +87,7 @@ public sealed class PendingMutationTests
 
         Assert.False(manager.IsPaused);
         Assert.Equal(0, manager.PendingMutationsCount);
-        Assert.Equal(999, liveRepo.GetComponent<TestHealth>(entity).Current);
+        Assert.Equal(999, liveRepo.GetComponent<Health>(entity).Current);
     }
 
     [Fact]
@@ -132,15 +133,15 @@ public sealed class PendingMutationTests
         ComponentTypeRegistry.Clear();
         var liveRepo        = new EntityRepository();
         var preTickSnapshot = new EntityRepository();
-        liveRepo.RegisterComponent<TestHealth>();
-        preTickSnapshot.RegisterComponent<TestHealth>();
+        liveRepo.RegisterComponent<Health>();
+        preTickSnapshot.RegisterComponent<Health>();
 
         var entity = liveRepo.CreateEntity();
-        liveRepo.AddComponent(entity, new TestHealth { Current = 0 });
+        liveRepo.AddComponent(entity, new Health { Current = 0 });
         preTickSnapshot.SyncFrom(liveRepo);
 
         liveRepo.Tick();
-        ref var h = ref liveRepo.GetComponentRW<TestHealth>(entity);
+        ref var h = ref liveRepo.GetComponentRW<Health>(entity);
         h.Current = 50;
 
         var tc       = new MockDebugTimeController();
@@ -152,19 +153,19 @@ public sealed class PendingMutationTests
         manager.OnHit(bp, entity);
 
         // At tick N (after rewind): liveRepo restored to preTick (Current=0)
-        Assert.Equal(0, liveRepo.GetComponent<TestHealth>(entity).Current);
+        Assert.Equal(0, liveRepo.GetComponent<Health>(entity).Current);
 
-        manager.StageMutation(entity, typeof(TestHealth), new TestHealth { Current = 777 });
+        manager.StageMutation(entity, typeof(Health), new Health { Current = 777 });
 
         // Still at tick N: mutation not yet applied
-        Assert.Equal(0, liveRepo.GetComponent<TestHealth>(entity).Current);
+        Assert.Equal(0, liveRepo.GetComponent<Health>(entity).Current);
 
         var ecb = (EntityCommandBuffer)((ISimulationView)liveRepo).GetCommandBuffer();
 
         // ⭐⭐⭐ W5 SPLIT THIS, and the split makes the rail STRONGER: the restore and the drain are now
         //    separately observable, so this can assert that the restore alone does NOT apply the edit.
         manager.RequestStep();
-        Assert.Equal(50, liveRepo.GetComponent<TestHealth>(entity).Current);   // restored, not drained
+        Assert.Equal(50, liveRepo.GetComponent<Health>(entity).Current);   // restored, not drained
         Assert.Equal(1,  manager.PendingMutationsCount);                        // ⛔ still queued
 
         ((Fdp.ModuleHost.Abstractions.IStagedWrites)manager).DrainInto(liveRepo);
@@ -172,7 +173,7 @@ public sealed class PendingMutationTests
         ecb.Playback(liveRepo);
 
         // After Playback: N+1 boundary, staged mutation applied
-        Assert.Equal(777, liveRepo.GetComponent<TestHealth>(entity).Current);
+        Assert.Equal(777, liveRepo.GetComponent<Health>(entity).Current);
     }
 
     [Fact]
@@ -180,11 +181,11 @@ public sealed class PendingMutationTests
     {
         ComponentTypeRegistry.Clear();
         var (manager, liveRepo, _, _) = ManagerFactory.Create();
-        liveRepo.RegisterComponent<TestHealth>();
+        liveRepo.RegisterComponent<Health>();
 
         // Pause by triggering a hit.
         var entity = liveRepo.CreateEntity();
-        liveRepo.AddComponent(entity, new TestHealth { Current = 0 });
+        liveRepo.AddComponent(entity, new Health { Current = 0 });
         var preTick = manager.PreTickSnapshot;
         preTick.SyncFrom(liveRepo);
 
@@ -199,11 +200,11 @@ public sealed class PendingMutationTests
         // Use via interface.
         IMutationInterceptor interceptor = manager;
         Assert.True(interceptor.IsPaused);
-        interceptor.StageMutation(entity, typeof(TestHealth), new TestHealth { Current = 77 });
+        interceptor.StageMutation(entity, typeof(Health), new Health { Current = 77 });
 
         Assert.Equal(1, manager.PendingMutationsCount);
         // Live repo is rewound; original value unchanged by staging.
-        Assert.Equal(0, liveRepo.GetComponent<TestHealth>(entity).Current);
+        Assert.Equal(0, liveRepo.GetComponent<Health>(entity).Current);
     }
 
     [Fact]

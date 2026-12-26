@@ -1,4 +1,5 @@
 using Fdp.Core;
+using Fdp.Toolkit.Combat.Components;
 using Fdp.ModuleHost.Abstractions;
 using Hrot.Diagnostics.Breakpoints;
 using Xunit;
@@ -29,10 +30,10 @@ public sealed class TheDrainResumesAfterTheHolderIsGoneTests
     {
         ComponentTypeRegistry.Clear();
         var (manager, liveRepo, _, _) = ManagerFactory.Create();
-        liveRepo.RegisterComponent<TestHealth>();
+        liveRepo.RegisterComponent<Health>();
 
         var entity = liveRepo.CreateEntity();
-        liveRepo.AddComponent(entity, new TestHealth { Current = 1 });
+        liveRepo.AddComponent(entity, new Health { Current = 1 });
 
         var id = manager.Add(ManagerFactory.MakeBreakpoint(name: "holder"));
         manager.OnHit(manager.AllBreakpoints[0], entity);
@@ -67,7 +68,7 @@ public sealed class TheDrainResumesAfterTheHolderIsGoneTests
         var (manager, repo, entity, id) = Fired();
 
         manager.Remove(id);
-        manager.StageMutation(entity, typeof(TestHealth), new TestHealth { Current = 42 });
+        manager.StageMutation(entity, typeof(Health), new Health { Current = 42 });
 
         var staged = (IStagedWrites)manager;
         Assert.True(staged.HasPending);
@@ -80,7 +81,7 @@ public sealed class TheDrainResumesAfterTheHolderIsGoneTests
         staged.DrainInto((ISimulationView)repo);
         ecb.Playback(repo);
 
-        Assert.Equal(42, repo.GetComponent<TestHealth>(entity).Current);
+        Assert.Equal(42, repo.GetComponent<Health>(entity).Current);
         Assert.False(staged.HasPending);
     }
 

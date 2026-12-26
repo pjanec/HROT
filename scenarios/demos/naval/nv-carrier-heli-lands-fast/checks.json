@@ -1,0 +1,104 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - docs/designs/naval/DESIGN_Shipboard_Aviation.md section 77 (CE-14032). R-3130: (R) realism rows strict, (F) feature rows.",
+ "runFor": 215,
+ "golden": false,
+ "do": [
+  {
+   "name": "she gets under way",
+   "at": 1,
+   "order": {
+    "who": "Carrier",
+    "kind": "behavior",
+    "behavior": "FollowRoute",
+    "params": {
+     "routeEntityId": "c1403200-0000-4000-8000-000000000002",
+     "speed": 12
+    }
+   }
+  },
+  {
+   "name": "it takes off",
+   "at": 25,
+   "order": {
+    "who": "Helo",
+    "kind": "behavior",
+    "behavior": "AirPlatformMove",
+    "params": {
+     "Location": [
+      1500,
+      900,
+      150
+     ],
+     "Speed": 30,
+     "ArrivalRadius": 40
+    }
+   }
+  },
+  {
+   "name": "and is told to come home",
+   "at": 95,
+   "order": {
+    "who": "Helo",
+    "kind": "behavior",
+    "behavior": "ReturnToBase",
+    "params": {}
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) it left her",
+   "on": "field",
+   "who": "Helo",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 70,
+   "before": 94
+  },
+  {
+   "name": "(F2) it comes down onto her deck (the landing phase) before 200 s",
+   "on": "field",
+   "who": "Helo",
+   "path": "NavigationStatus.Phase",
+   "op": "==",
+   "value": "Landing",
+   "after": 95,
+   "before": 200
+  },
+  {
+   "name": "(F3) it is aboard her, down",
+   "on": "aboard",
+   "who": "Helo",
+   "of": "Carrier",
+   "after": 96,
+   "before": 200
+  },
+  {
+   "name": "(F4) and still aboard at the end",
+   "on": "aboard",
+   "who": "Helo",
+   "of": "Carrier",
+   "atEnd": true
+  },
+  {
+   "name": "(R1) it is never below her deck",
+   "never": {
+    "on": "field",
+    "who": "Helo",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 19
+   }
+  },
+  {
+   "name": "(R2) she never stops for it",
+   "never": {
+    "on": "field",
+    "who": "Carrier",
+    "path": "NavigationStatus.Result",
+    "op": "==",
+    "value": "Arrived"
+   }
+  }
+ ]
+}

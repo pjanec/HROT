@@ -44,9 +44,9 @@ namespace Hrot.Editor.Director
         /// </summary>
         public static LiveVerifyDriver Attach(Hrot.Editor.DebugApi.DebugApiService service, Func<Fdp.Core.EntityRepository?> world, Func<int, string?> behaviourName,
             Func<Hrot.Training.Station.TrainingHostSlot?>? trainingSlot = null, Action? resetSeats = null, Func<Hrot.Presentation.DebugApi.IClusterMasterControl?>? master = null,
-            Func<bool>? inReview = null, Func<int, Hrot.UI.Common.Panels.IDebriefController?>? debriefOf = null, Func<Hrot.Training.Hosting.TrainingHost?>? trainingHost = null, Func<int, IVerifyWorld?>? combatSourceOf = null, Func<Hrot.Common.Infrastructure.NodeFeatures?>? features = null)
+            Func<bool>? inReview = null, Func<int, Hrot.UI.Common.Panels.IDebriefController?>? debriefOf = null, Func<Hrot.Training.Hosting.TrainingHost?>? trainingHost = null, Func<int, IVerifyWorld?>? combatSourceOf = null, Func<Hrot.Common.Infrastructure.NodeFeatures?>? features = null, Func<CarKinem.Trajectory.TrajectoryPoolManager?>? trajectories = null)
         {
-            var verifyWorld = new EditorVerifyWorld(world, new Hrot.UI.Common.Map3D.Director.WorldUnits(world), behaviourName, () => service, trainingSlot, resetSeats, master, inReview, debriefOf, trainingHost);
+            var verifyWorld = new EditorVerifyWorld(world, new Hrot.UI.Common.Map3D.Director.WorldUnits(world), behaviourName, () => service, trainingSlot, resetSeats, master, inReview, debriefOf, trainingHost, trajectories);
             var driver = new LiveVerifyDriver(verifyWorld, () => service.SimTimeNow, LoadChecksFromSource)
             {
                 CombatSourceOf = combatSourceOf, FeaturesOf = features,

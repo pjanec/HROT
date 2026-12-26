@@ -6,6 +6,7 @@ current-answer: ⭐ §7.6a stage D + §7.6b AS BUILT (terrain, the lifts and the
 stale-below: nothing yet
 known-conflict: ../../blueprints/batches/NOTE_Coordinator_To_Backend_Side_Dugout_Earth_Lid.md — leans to an EARTH LID (a slab over a carve) and asked that terrain holes wait for the user; the user decided for the ground exception (§0, R-3131), so the lid is rejected (§2)
 related-designs:
+  - ../undersea/DESIGN_Undersea_Warfare.md — OWNS a moving building under water: dry inside, a ladder climbed while it moves (DESIGN, 2026-12-24)
   - ../../blueprints/Architect_Question_103_Idle_Life.md — OWNS idle life (the restless step); it holds the step while a man is Aboard a frame (CE-2605)
   - ../../DESIGN_Add_Entity_Picker.md — OWNS the picker's groups and Map Graphics; §7.13 here adds the two cars to it and drops the cabin templates from Buildings
   - ../naval/DESIGN_Swimmers_On_The_Navmesh.md — OWNS how a swimmer finds his way round a vehicle in the water (slow hulls carved into the infantry mesh, a hull detour at sea)
@@ -1044,7 +1045,7 @@ sequenceDiagram
   K->>K: the frame put back where it stood last tick (it stops: every mover reads it next tick)
   K->>D: both hurt once per contact: (closing / 10 m/s)² × 2 × the other's share of the mass
   C->>C: ① seats · ② riders (Aboard) placed on the frames' poses · ③ team carries
-  C->>K: ④ PushOutBodies: a man (not riding, not crossing) inside a frame's box, feet to head
+  C->>K: ④ PushOutBodies: a man (not riding, not crossing, not this frame's PASSENGER) the frame moved INTO this tick (outside its box where it stood), feet to head
   K->>K: put at the nearest point OUTSIDE (never into it), ≤ 1 m, the way not shut by a wall or another frame
   K->>D: no room ⇒ CRUSHED: the run-over's lethal blow, the frame its source
   C->>K: Remember every frame's pose (next tick's "where it stood")
@@ -1057,7 +1058,7 @@ Muscle but applied by the man's Health owner (the brain) through the existing ch
 | the vehicles | ground and water hulls (`Locomotions`: Wheeled, Tracked, Amphibious, Surface); ⛔ a SUMO car (`TrafficCar`) is passed over; ⛔ a frame against a frame waits for CE-5076; its own cargo (`Riding.CarriedBy`) is never met |
 | the hull | `EntityFootprint.HullDimensions` — the TKB's: `VehicleParams` (from the type's `VehicleParametersDto`), else `BodyGeometryDto`; ⛔ no guessed fallback (a contact on a made-up box would stop a building on air) |
 | a contact | only a NEW one (the frame moved into the hull this tick) — a vehicle already overlapping never freezes a frame; ⛔ the vehicle is never moved |
-| the man | `PushOutBodies`; the band is his whole height (1.7 m) — a hull over the quay reaches him under its deck; ⚠ a man standing at the deck's own height is ON its floor and becomes a rider (his step), never pushed |
+| the man | `PushOutBodies`; ⭐⭐ CE-2606 (behaviors, `2026-12-24`): **only a NEW contact** — the frame moved INTO him this tick (he was outside its box where it stood; on its first tick nothing moved), as for a vehicle; and a man in THIS frame's own passenger list is never pushed. 📐 the C-130's nine paratroopers in `ab-c130-heavy-drop-raid` were all crushed at t 0: on the run's first tick the Hercules' list is empty and no tag is set (the load boards them after the Muscle's first tick); the band is his whole height (1.7 m) — a hull over the quay reaches him under its deck; ⚠ a man standing at the deck's own height is ON its floor and becomes a rider (his step), never pushed |
 | things at rest | `RestAboard.Mark` from `BallisticsSystem.NoteLying` (a grenade, a stone) and `Embarkation.Leave` (a load set down, a charge placed); a thing picked up again: its seat carries it, the deck's mark goes |
 | rails | `FrameContactTests` (7, each red-proved) |
 

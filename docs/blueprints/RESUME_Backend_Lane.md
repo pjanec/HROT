@@ -34,6 +34,7 @@ Pause any hourly wake up here."*
 | 4 | CE-3817 — air-defence vehicles' body-part profile | ✅ DONE `2026-12-24` | the CE-3788 drawn-vs-hit shape; a profile from the drawn kits + the parity rail |
 | 5 | CE-3734 — on a split cluster the trench crossing is not seen low (intermittent) | OPEN | long cluster investigation; CE-3725's split-cluster proof is folded into it |
 | 6 | CE-3815 — amphibians plan on one mesh (Motion_Domains §5l) | DESIGNED | the user will break it into tracked items later; needs MD-F's motion model; shares the swimmer's water source (R1) |
+| 7 | zones' handoff (`NOTE_Terrain_To_Backend_D3_Fords_Capability.md`): Z-1 men wade the outer Ford links · Z-2 the sparse-land-mini acceptance (truck 0.8 m crosses with the bridge blown, a man wades, a 0.5 m vehicle does not) · Z-3 S-5 on zones' WaterRoute + the one OpenWaterSteer for swimmers and open-sea ships | ⭐ QUEUED after the amphibians (`2026-12-25`) | see STATUS_Backend_Queue |
 
 ## 3. What this lane did `2026-12-22 … 23` (for context, all pushed)
 

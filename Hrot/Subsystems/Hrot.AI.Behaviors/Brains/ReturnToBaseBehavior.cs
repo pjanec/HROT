@@ -33,6 +33,9 @@ namespace Hrot.AI.Behaviors.Brains
         public Vector3 RunwayA, RunwayB;
         /// <summary>When this stage began · when it first came near the gate (0 = not yet).</summary>
         public SimInstant Since, GateSince;
+        /// <summary>⭐ <c>CE-14032</c> (§77) — a helicopter's spot on a SHIP: her network id (0 = ashore) and the place in her frame. She sails; a world point would not.</summary>
+        public int SpotShip;
+        public Vector3 SpotOnShip;
         /// <summary>Diverts made (a test / diagnostics probe).</summary>
         public int Diverts;
     }
@@ -98,17 +101,38 @@ namespace Hrot.AI.Behaviors.Brains
             }
         }
 
+        /// <summary>⭐ <c>CE-14032</c> — is the spot sensor still aimed at the runway we are going to? (A deck moves; a field never does.)</summary>
+        private static bool PointsAt(EntityRepository world, Entity child, in Vector3 runwayA)
+            => world.HasComponent<EqsSensor>(child)
+               && Vector3.DistanceSquared(world.GetComponentRO<EqsSensor>(child).ContextPoint1, runwayA) <= RepointM * RepointM;
+
+        /// <summary>⭐ <c>CE-14032</c> — how far the runway may drift before the spot sensor is re-aimed. Her own length is ~310 m; a tenth of it is well
+        /// inside the 500 m search and far above any jitter.</summary>
+        private const float RepointM = 30f;
+
         /// <summary>A free spot at the runway, then the landing move to it. No answer in time ⇒ it lands with no spot chosen: the motion node parks it on the first free one.</summary>
         private static NodeStatus Choose(ref ReturnToBaseState ws, Entity self, EntityRepository world, double now)
         {
             var spot = Vector3.Zero;
             var child = EqsChildSensor.Find(world, self, SpotSite, ws.Diverts);
-            if (child.IsNull)
-                EqsChildSensor.Ensure(world, self, SpotSite, new EqsSensor
-                {
-                    BlueprintId = FindParkingSpots.BlueprintId, Epoch = 1, SearchRadius = 500f, PublishPolicy = (byte)EqsPublishPolicy.AlwaysPush, ContextSlot0 = self,
-                    ContextPoint1 = ws.RunwayA, ContextPointMask = EqsSensor.Point1Bit,
-                }, ws.Diverts);
+            var config = new EqsSensor
+            {
+                BlueprintId = FindParkingSpots.BlueprintId, Epoch = 1, SearchRadius = 500f, PublishPolicy = (byte)EqsPublishPolicy.AlwaysPush, ContextSlot0 = self,
+                ContextPoint1 = ws.RunwayA, ContextPointMask = EqsSensor.Point1Bit,
+            };
+            if (child.IsNull) EqsChildSensor.Ensure(world, self, SpotSite, in config, ws.Diverts);
+            // ⭐⭐⭐ CE-14032 (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §64/§65) — RE-POINT IT WHEN THE RUNWAY HAS MOVED.
+            //   🔒 A DECK sails. The sensor used to be pointed ONCE, at ws.RunwayA as it stood when the child was created, and never again — so a
+            //   carrier that got under way left it searching where she WAS, it found no free spot, claimed nothing, and hovered for ever
+            //   (ui's tut-19 walk; measured: the aircraft DOES follow her, yet holds no claim after 400 s).
+            //   ⭐ Measured by CE14032_AParkingAskAnchoredWhereSheWas_VersusWhereSheIs: at her ORIGINAL threshold after a 350 m sail her declared
+            //   spots are OUT OF REACH (0), and re-pointed at her current one she offers them.
+            //   ⭐ This is the SIBLING's pattern, not a second mechanism — EqsTacticsNodes re-points the same way (CLAUDE.md: one implementation).
+            else if (!PointsAt(world, child, ws.RunwayA))
+            {
+                EqsChildSensor.Refresh(world, child, in config);
+                ws.Since = (SimInstant)now;            // its old answer named a place she has left: wait for the new one
+            }
             bool answered = !child.IsNull && world.HasComponent<EqsCognitiveBuffer>(child) && world.GetComponentRO<EqsCognitiveBuffer>(child).IsReady;
             if (!answered && now - (double)ws.Since < AskSeconds) return NodeStatus.Running;
             if (answered)
@@ -131,8 +155,12 @@ namespace Hrot.AI.Behaviors.Brains
                 HoldSpot(world, self, spot, now);
             }
             // a helicopter's point move goes to the point's HEIGHT at once: sent to the ground from 2 km it skims into it at full speed ⇒ first over the spot, then down (Land)
-            if (!LocomotionMoveTo.Issue(world, self, plane ? spot : spot + new Vector3(0f, 0f, OverSpotM), 0f, plane ? 5f : SpotRadiusM, landing: plane)) return NodeStatus.Failure;
-            ws.Down = 0;
+            ws.Down = 0; ws.SpotShip = 0;
+            if (!plane && Airfields.SpotOnDeck(world, ws.RunwayA, ws.RunwayB, spot, out var ship, out var local) && world.HasComponent<NetworkIdentity>(ship))
+            {
+                ws.SpotShip = (int)world.GetComponentRO<NetworkIdentity>(ship).Value; ws.SpotOnShip = local;   // ⭐ CE-14032 — over and onto a place on HER (Land flies it)
+            }
+            else if (!LocomotionMoveTo.Issue(world, self, plane ? spot : spot + new Vector3(0f, 0f, OverSpotM), 0f, plane ? 5f : SpotRadiusM, landing: plane)) return NodeStatus.Failure;
             ws.Stage = 1; ws.Since = (SimInstant)now; ws.GateSince = SimInstant.Zero;
             return NodeStatus.Running;
         }
@@ -159,7 +187,8 @@ namespace Hrot.AI.Behaviors.Brains
             if (!world.IsComponentTypeRegistered<CoverClaim>()) return;
             bool has = world.HasComponent<CoverClaim>(self);
             var claim = has ? world.GetComponentRO<CoverClaim>(self) : default;
-            if (claim.Use != ClaimUse.Parked || claim.Until <= (SimInstant)now || claim.Hide != spot) claim = new CoverClaim { Use = ClaimUse.Parked, Hide = spot, Peek = spot, Since = (SimInstant)now };
+            if (claim.Use != ClaimUse.Parked || claim.Until <= (SimInstant)now || Flat(claim.Hide, spot) >= SpotTakenM) claim = new CoverClaim { Use = ClaimUse.Parked, Since = (SimInstant)now };
+            claim.Hide = claim.Peek = spot;   // ⭐ CE-14032 — the same spot of a ship that sails on: still the same claim
             claim.Until = (SimInstant)(now + AirfieldUse.ClaimSeconds);
             if (has) world.GetComponentRW<CoverClaim>(self) = claim; else world.AddComponent(self, claim);
         }
@@ -179,9 +208,26 @@ namespace Hrot.AI.Behaviors.Brains
             return false;
         }
 
+        /// <summary>⭐ <c>CE-14032</c> (§77) — the move to its spot on the ship, in HER frame (the one order a man walks a moving deck by): <see cref="OverSpotM"/> above it, then onto it.</summary>
+        private static NodeStatus ToTheDeck(in ReturnToBaseState ws, Entity self, EntityRepository world)
+            => ws.Down == 0 ? LocomotionMoveTo.WalkAboard(world, self, ws.SpotShip, ws.SpotOnShip + new Vector3(0f, 0f, OverSpotM), 0f, SpotRadiusM)
+                            : LocomotionMoveTo.WalkAboard(world, self, ws.SpotShip, ws.SpotOnShip, 0f, SpotRadiusM * 2f);
+
         private static NodeStatus Land(ref ReturnToBaseState ws, Entity self, EntityRepository world, Vector3 at, double now)
         {
-            var status = LocomotionMoveTo.Status(world, self);
+            var spotNow = Vector3.Zero;
+            if (ws.SpotShip != 0)
+            {
+                // ⭐ CE-14032 — she is gone (sunk, out of the world): it chooses again
+                if (!Airfields.PoseOf(world, new Fdp.Toolkit.Replication.EntityRef(ws.SpotShip).Resolve(world), out var pose)) { ws.SpotShip = 0; ws.Stage = 0; ws.Since = (SimInstant)now; return NodeStatus.Running; }
+                spotNow = pose.ToWorld(ws.SpotOnShip);
+            }
+            var status = ws.SpotShip != 0 ? ToTheDeck(in ws, self, world) : LocomotionMoveTo.Status(world, self);
+            if (ws.SpotShip != 0 && status == NodeStatus.Success && ws.Down == 0)
+            {
+                ws.Down = 1;
+                return ToTheDeck(in ws, self, world) == NodeStatus.Failure ? NodeStatus.Failure : NodeStatus.Running;
+            }
             if (status == NodeStatus.Success && ws.Down == 0 && !AirfieldUse.IsPlane(world, self))
             {
                 ws.Down = 1;
@@ -195,7 +241,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 // a tie is only possible at the choice
                 if (now - (double)ws.Since <= AirfieldUse.ClaimSeconds && Yields(world, self, now)) { ws.Stage = 0; ws.Since = (SimInstant)now; return NodeStatus.Running; }
-                if (world.IsComponentTypeRegistered<CoverClaim>() && world.HasComponent<CoverClaim>(self)) HoldSpot(world, self, world.GetComponentRO<CoverClaim>(self).Hide, now);
+                if (world.IsComponentTypeRegistered<CoverClaim>() && world.HasComponent<CoverClaim>(self)) HoldSpot(world, self, ws.SpotShip != 0 ? spotNow : world.GetComponentRO<CoverClaim>(self).Hide, now);
                 return NodeStatus.Running;
             }
 

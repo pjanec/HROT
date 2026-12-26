@@ -1,4 +1,5 @@
 using System;
+using Fdp.Toolkit.Combat.Components;
 using System.IO;
 using Xunit;
 using Fdp.Core;
@@ -29,45 +30,45 @@ namespace Fdp.Tests
         {
             // This test validates the correct order: Tick() -> Modify -> Record
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             
             var e = repo.CreateEntity();
-            repo.AddComponent(e, new IntComponent { Value = 0 });
+            repo.AddComponent(e, new WeaponState { Ammo = 0 });
             
             using (var recorder = new AsyncRecorder(_testFilePath))
             {
                 // Frame 0: Keyframe
                 repo.Tick(); // V=2
-                repo.SetUnmanagedComponent(e, new IntComponent { Value = 100 });
+                repo.SetUnmanagedComponent(e, new WeaponState { Ammo = 100 });
                 recorder.CaptureKeyframe(repo, DateTime.UtcNow.Ticks, blocking: true);
                 uint prevTick = repo.GlobalVersion;
                 
                 // Frame 1: Delta (CORRECT ORDER)
                 repo.Tick(); // V=3
-                repo.SetUnmanagedComponent(e, new IntComponent { Value = 200 }); // Modified at V=3
+                repo.SetUnmanagedComponent(e, new WeaponState { Ammo = 200 }); // Modified at V=3
                 recorder.CaptureFrame(repo, prevTick, DateTime.UtcNow.Ticks, blocking: true); // Record against V=2
                 prevTick = repo.GlobalVersion;
                 
                 // Frame 2: Delta
                 repo.Tick(); // V=4
-                repo.SetUnmanagedComponent(e, new IntComponent { Value = 300 }); // Modified at V=4
+                repo.SetUnmanagedComponent(e, new WeaponState { Ammo = 300 }); // Modified at V=4
                 recorder.CaptureFrame(repo, prevTick, DateTime.UtcNow.Ticks, blocking: true); // Record against V=3
             }
             
             // Verify: Playback all frames
             using var targetRepo = new EntityRepository();
-            targetRepo.RegisterComponent<IntComponent>();
+            targetRepo.RegisterComponent<WeaponState>();
             
             using var reader = new RecordingReader(_testFilePath);
             
             Assert.True(reader.ReadNextFrame(targetRepo)); // Frame 0
-            Assert.Equal(100, targetRepo.GetComponentRO<IntComponent>(e).Value);
+            Assert.Equal(100, targetRepo.GetComponentRO<WeaponState>(e).Ammo);
             
             Assert.True(reader.ReadNextFrame(targetRepo)); // Frame 1
-            Assert.Equal(200, targetRepo.GetComponentRO<IntComponent>(e).Value);
+            Assert.Equal(200, targetRepo.GetComponentRO<WeaponState>(e).Ammo);
             
             Assert.True(reader.ReadNextFrame(targetRepo)); // Frame 2
-            Assert.Equal(300, targetRepo.GetComponentRO<IntComponent>(e).Value);
+            Assert.Equal(300, targetRepo.GetComponentRO<WeaponState>(e).Ammo);
         }
 
         [Fact]
@@ -76,21 +77,21 @@ namespace Fdp.Tests
             // This test documents the WRONG order and shows it fails
             // ORDER: Modify -> Tick() -> Record (WRONG!)
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             
             var e = repo.CreateEntity();
-            repo.AddComponent(e, new IntComponent { Value = 0 });
+            repo.AddComponent(e, new WeaponState { Ammo = 0 });
             
             using (var recorder = new AsyncRecorder(_testFilePath))
             {
                 // Frame 0: Keyframe
                 repo.Tick(); // V=2
-                repo.SetUnmanagedComponent(e, new IntComponent { Value = 100 });
+                repo.SetUnmanagedComponent(e, new WeaponState { Ammo = 100 });
                 recorder.CaptureKeyframe(repo, DateTime.UtcNow.Ticks, blocking: true);
                 
                 // Frame 1: Delta (WRONG ORDER - will fail)
                 uint prevTick = repo.GlobalVersion; // V=2
-                repo.SetUnmanagedComponent(e, new IntComponent { Value = 200 }); // Modified at V=2
+                repo.SetUnmanagedComponent(e, new WeaponState { Ammo = 200 }); // Modified at V=2
                 repo.Tick(); // V=3
                 // Now currentVersion=3, modification wasAt V=2, prevTick=2
                 // Check: 2 > 2? FALSE - change not captured!
@@ -99,16 +100,16 @@ namespace Fdp.Tests
             
             // Verify: The delta frame will be empty (no data captured)
             using var targetRepo = new EntityRepository();
-            targetRepo.RegisterComponent<IntComponent>();
+            targetRepo.RegisterComponent<WeaponState>();
             
             using var reader = new RecordingReader(_testFilePath);
             
             Assert.True(reader.ReadNextFrame(targetRepo)); // Frame 0
-            Assert.Equal(100, targetRepo.GetComponentRO<IntComponent>(e).Value);
+            Assert.Equal(100, targetRepo.GetComponentRO<WeaponState>(e).Ammo);
             
             Assert.True(reader.ReadNextFrame(targetRepo)); // Frame 1 (delta is empty!)
             // Value should still be 100 because delta didn't capture the change to 200
-            Assert.Equal(100, targetRepo.GetComponentRO<IntComponent>(e).Value);
+            Assert.Equal(100, targetRepo.GetComponentRO<WeaponState>(e).Ammo);
         }
 
         [Fact]
@@ -167,20 +168,20 @@ namespace Fdp.Tests
         {
             // Verify that modifying a component updates its chunk version correctly
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             
             var e = repo.CreateEntity();
-            repo.AddComponent(e, new IntComponent { Value = 42 });
+            repo.AddComponent(e, new WeaponState { Ammo = 42 });
             
             repo.Tick(); // V=2
             uint tickBeforeModification = repo.GlobalVersion;
             
             // Get the component table to check version
-            var table = repo.GetComponentTable<IntComponent>();
+            var table = repo.GetComponentTable<WeaponState>();
             uint versionBefore = table.GetVersionForEntity(e.Index);
             
             // Modify the component
-            repo.SetUnmanagedComponent(e, new IntComponent { Value = 100 });
+            repo.SetUnmanagedComponent(e, new WeaponState { Ammo = 100 });
             
             uint versionAfter = table.GetVersionForEntity(e.Index);
             

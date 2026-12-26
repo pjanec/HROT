@@ -28,7 +28,11 @@ public sealed partial class TerrainImporter : ITerrainImporter
         return new Fdp.Toolkit.Terrain.OverlayBridge(d.Id, true, segs.ToArray(), edges);
     }
 
-    public const int Revision = 11;   // ⭐ CE-5070 — 11: the bridges' PIERS (concrete prisms, as data or the shared default)
+    public const int Revision = 15;   // ⭐ CE-5108 (bumped by backend, CE-3854) — 15: a stream's bed and banks are 1 : 5; an existing import (1 : 3 brooks) must re-import
+    // ⭐ CE-5098 — 14: a sparse terrain writes hrot.outer.seaLevel (the sea round the insets)
+    // ⭐ CE-5104 — 13: a sea keeps its islands and bathymetry (only the surface posts are carved; an island is cut out of the polygon)
+    // 12: ⭐ CE-5095 — 12: a sparse terrain's steepest-slope store (<name>.outer.steep, hrot.outer.steep)
+    // ⭐ CE-5070 — 11: the bridges' PIERS (concrete prisms, as data or the shared default)
     // ⭐ CE-13127 — 10: across an edge two water bodies share the water goes on (the bed is measured to the LAND — no bar at a river mouth)
     // ⭐ CE-12038 — 9: a deck part's `above` is measured on the carved (stored) ground, so a deck over water no longer sags
     // ⭐ CE-5069 — 8: the bed carves only the WET posts (the bank inside OSM's area stays, cut to 1 : 1 at the waterline) and overlapping water bodies are one
@@ -117,10 +121,12 @@ public sealed partial class TerrainImporter : ITerrainImporter
             ct.ThrowIfCancellationRequested();
 
             var buildings = set.ReadBuildings();
+            List<List<(double X, double Y)>>? builtUp = null;
             if (layout != null)
             {
-                // ⭐ CE-5095 (§12) — a sparse terrain keeps the buildings an inset holds WITH their pads; the rest become a built-up area later (G9)
+                // ⭐ CE-5095 (§12) — a sparse terrain keeps the buildings an inset holds WITH their pads; the rest become BUILT-UP areas (CE-5096, G9)
                 int all = buildings.Count;
+                builtUp = BuiltUpOf(buildings.Where(b => !layout.Insets.Any(i => Holds(i, b.Footprint))), swX, swY);
                 buildings = buildings.Where(b => layout.Insets.Any(i => Holds(i, b.Footprint))).ToList();
                 rep.BuildingsOutsideInsets = all - buildings.Count;
             }
@@ -203,7 +209,7 @@ public sealed partial class TerrainImporter : ITerrainImporter
             ct.ThrowIfCancellationRequested();
 
             string worldFile = name + ".world.geojson";
-            TerrainFolderWriter.WriteWorld(Path.Combine(tmp, worldFile), Describe(set), width, height, heightsFile, water, veg.Woods, built, walls, veg.LoneTrees, entrances, bridgeParts, earthworks, bridgePiers, sparseGround);
+            TerrainFolderWriter.WriteWorld(Path.Combine(tmp, worldFile), Describe(set), width, height, heightsFile, water, veg.Woods, built, walls, veg.LoneTrees, entrances, bridgeParts, earthworks, bridgePiers, sparseGround, builtUp);
             TerrainFolderWriter.WriteTerrainJson(Path.Combine(tmp, "terrain.json"), name, worldFile, m.Frame, swX, swY, netFile, ax, ay, roadsFile, Hrot.Terrain.InputSet.Manifest.Sha256(set.PathOf(InputSetLayout.Manifest)), Revision, bridgeRows);
             progress?.Report(new ImportProgress("write", 1));
             Stage("write");
@@ -244,6 +250,30 @@ public sealed partial class TerrainImporter : ITerrainImporter
     /// <see cref="TerrainCatalog.ResolveDefinition(string, string?)"/>); an older <c>versions/</c> stays where it is, never nested into the new version. A folder with no
     /// <c>terrain.json</c> (nothing to name a hash) is simply replaced. A failure while filing the old version leaves it in its <c>.old-</c> folder and warns — the new terrain is already in place.
     /// </summary>
+    /// <summary>
+    /// ⭐⭐⭐ <c>CE-14019</c> (aero; 📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §56) — carry the terrain's COMMITTED <c>preview.jpg</c> across a re-import.
+    /// <para>🔒 <c>R-4117</c> (user): a terrain's <c>preview.jpg</c> is one of the few images committed to git on purpose — it is embedded in the product.
+    /// ⛔ <b>No import produces one</b> (measured: a fresh <c>airfield</c> import writes heights, the net and roads, and no image), so
+    /// <see cref="Swap"/> either DELETED it with the old folder or buried it under <c>versions/&lt;hash&gt;/</c>. Either way the working tree lost a
+    /// committed file, silently, whenever another lane edited that terrain's input set.</para>
+    /// 📐 Measured `2026-12-24`: `assets/terrain-input/coast` changed at 13:21 (CE-3846) and the next coast run deleted
+    /// `assets/terrain/coast/preview.jpg`; four probes that ran once the terrain was WARM could not reproduce it, because a warm terrain is never re-imported.
+    /// ⚠ Deliberately NARROW — only this one named file, because it is the only one the user's ruling commits into an import's own target.
+    /// </summary>
+    private static void CarryCommittedPreview(string old, string target, ImportReport rep)
+    {
+        const string Preview = "preview.jpg";
+        try
+        {
+            string from = Path.Combine(old, Preview), to = Path.Combine(target, Preview);
+            if (File.Exists(from) && !File.Exists(to)) File.Copy(from, to);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            rep.Warnings.Add($"the terrain's committed {Preview} could not be carried across the re-import ({e.Message})");
+        }
+    }
+
     private void Swap(string tmp, string target, ImportReport rep)
     {
         if (!Directory.Exists(target)) { Move(tmp, target); return; }
@@ -252,6 +282,7 @@ public sealed partial class TerrainImporter : ITerrainImporter
         Move(target, old);
         try { Move(tmp, target); }
         catch { Move(old, target); throw; }
+        CarryCommittedPreview(old, target, rep);   // ⭐ CE-14019 — see below: the preview is COMMITTED, and no import produces it
         if (oldHash == null) { try { Directory.Delete(old, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } return; }
         try
         {

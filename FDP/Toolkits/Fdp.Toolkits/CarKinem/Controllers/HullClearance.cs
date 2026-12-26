@@ -86,23 +86,24 @@ namespace CarKinem.Controllers
         /// ⭐ <c>CE-4600</c> (B-3; 📄 docs/DESIGN_Vehicle_Breaching.md §3.1, §7.2 V-12) — <see cref="StepBlocked"/> that also says WHAT held the step: the first
         /// barrier the centre or a corner met (<see cref="BarrierHit"/>). The contact rule reads it; the plain guard ignores it.
         /// </summary>
+        /// <param name="floatsOn">⭐ <c>CE-3874</c> — a mover that FLOATS: the water it rides (its barrier trace stays level out over it). Null for every other mover.</param>
         public static bool StepBarrier(IWorldQuery world, Vector2 from, Vector2 fromFwd, float fromZ, Vector2 to, Vector2 toFwd, float toZ,
-                                       float length, float width, out BarrierHit hit)
+                                       float length, float width, out BarrierHit hit, Fdp.Toolkit.Terrain.TerrainWater? floatsOn = null)
         {
-            if (Enters(world, from, fromZ, to, toZ, out hit)) return true;
+            if (Enters(world, from, fromZ, to, toZ, out hit, floatsOn)) return true;
             if (length <= 0f || width <= 0f) return false;
             float a = length * 0.5f, b = width * 0.5f;
             for (int i = 0; i < 4; i++)
             {
                 float along = (i & 1) == 0 ? a : -a, side = (i & 2) == 0 ? b : -b;
-                if (Enters(world, Corner(from, fromFwd, along, side), fromZ, Corner(to, toFwd, along, side), toZ, out hit)) return true;
+                if (Enters(world, Corner(from, fromFwd, along, side), fromZ, Corner(to, toFwd, along, side), toZ, out hit, floatsOn)) return true;
             }
             // ⭐ CE-3473 — and the NOSE and the TAIL (the front and rear edges' middles): an obstacle narrower than the hull, on its line (a drum, a post),
             //   passes between the corners and met only the centre — 📌 measured: a car held at a 0.6 m drum with its nose 2.25 m inside it
             for (int i = 0; i < 2; i++)
             {
                 float along = i == 0 ? a : -a;
-                if (Enters(world, Corner(from, fromFwd, along, 0f), fromZ, Corner(to, toFwd, along, 0f), toZ, out hit)) return true;
+                if (Enters(world, Corner(from, fromFwd, along, 0f), fromZ, Corner(to, toFwd, along, 0f), toZ, out hit, floatsOn)) return true;
             }
             // ⭐ CE-5052 — and the hull's four EDGES at the new pose: a convex building corner between two traced points (a long side is 7.9 m on an M1)
             //   is met by no point's line when the hull TURNS — 📐 measured live (Stechovice): a recovery reversing while turning swung the tail onto a
@@ -161,7 +162,7 @@ namespace CarKinem.Controllers
         /// not a "closed barrier", which is a blast meaning — W-7′) where it did not under <paramref name="a"/>; ② the line ENTERS a closed
         /// barrier (a building's wall panel, a closed door).
         /// </summary>
-        private static bool Enters(IWorldQuery world, Vector2 a, float za, Vector2 b, float zb, out BarrierHit hit)
+        private static bool Enters(IWorldQuery world, Vector2 a, float za, Vector2 b, float zb, out BarrierHit hit, Fdp.Toolkit.Terrain.TerrainWater? floatsOn = null)
         {
             hit = default;
             if (Vector2.DistanceSquared(a, b) < 1e-8f) return false;
@@ -194,6 +195,8 @@ namespace CarKinem.Controllers
             //   on a slope ran INTO the ramp (measured: held at the ramp's foot with the rise test fixed)
             // ⭐ CE-4598 (B-1, V-1) — the HULL purpose: every wall panel blocks, a free wall's too (the fire purpose's ClosedBarrier is the
             //   blast meaning and saw only buildings, so every hull passed every garden wall); a building's breach never opens for a hull (V-5)
+            // ⭐ CE-3874 — a floater going out over water stays level: its ground there is the water it rides, not the bed (a probe diving from a ramp's lip to the bed crossed the lip)
+            if (floatsOn is { } sea && sea.Contains(b) && groundB < ground) groundB = ground;
             world.Trace(new Vector3(a, ground + probe), new Vector3(b, groundB + probe), TracePurpose.Hull, crossings);
             foreach (var c in crossings)
                 // ⭐⭐ CE-3471 — a point that starts ON a wall's face or inside it (its crossing at T ≤ EnterEpsilon) may move OUT, never DEEPER:

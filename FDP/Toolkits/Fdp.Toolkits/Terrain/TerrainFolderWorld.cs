@@ -28,9 +28,25 @@ namespace Fdp.Toolkit.Terrain
                 throw new FileNotFoundException(
                     $"[Terrain] Terrain '{terrainName}' declares world '{definition.World}', which does not exist at '{worldPath}'.", worldPath);
             string text = Fdp.Core.ProgressStream.ReadAllText(worldPath);
+            TerrainReadLog.Begin();   // ⭐ CE-5120 — which recipes and templates this reading takes from outside the folder
             var assets = TerrainAssets.ForFolder(folder);
             var world = TerrainWorldParser.Parse(text, terrainName, assets, groundOf: null, carveOwnGround: true);   // ⭐ CE-11122 (R-11028) — the terrain's own ground shapes carved
-            return BaseFeatures.Expand(world, text, assets, TerrainRecipe.RootsFor(folder));   // ⭐ CE-13038 (V-3, VT-8) — its declared features (a trench, a bridge …) expanded here, nothing stored
+            // ⭐ CE-5096 (B5 ③) — a sparse terrain's roads travel with its outer ground: the outer mesh's crossing links follow them. Read here, the one folder → world
+            //   step, so a load and the importer's prefill bake the same links (and so the same tile keys)
+            if (world.Outer is { } outer && definition.RoadNetworks.Count > 0)
+            {
+                string roadPath = Path.GetFullPath(Path.Combine(folder, definition.RoadNetworks[0]));
+                if (File.Exists(roadPath))
+                {
+                    var blob = global::CarKinem.Road.RoadNetworkLoader.LoadFromJson(roadPath);
+                    try { outer.AttachRoads(Fdp.Toolkit.Navigation.CrossingLinks.Chains(in blob), definition.Bridges); }
+                    finally { blob.Dispose(); }
+                }
+            }
+            var built = BaseFeatures.Expand(world, text, assets, TerrainRecipe.RootsFor(folder));   // ⭐ CE-13038 (V-3, VT-8) — its declared features (a trench, a bridge …) expanded here, nothing stored
+            built.BakeRecipes = TerrainReadLog.End();
+            built.BakeSource = Path.GetFullPath(definitionPath);   // ⭐ CE-5120 — THE folder's own world: only it may take a stamped load (a derived world is a new object)
+            return built;
         }
 
         /// <summary>

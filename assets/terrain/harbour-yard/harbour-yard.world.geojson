@@ -1,0 +1,54 @@
+{
+ "type": "FeatureCollection",
+ "hrot": {
+  "schemaVersion": 1,
+  "bounds": [
+   0,
+   0,
+   500,
+   1100
+  ],
+  "groundZ": 0,
+  "heightGrid": "harbour-yard.heights",
+  "description": "The smallest harbour for a big ship (scripts/gen-naval-yards.py): a basin 15 m deep, a quay 2 m above the water along y 1000."
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "surface",
+    "surface": "water",
+    "label": "sea",
+    "water": "sea",
+    "level": 0
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       0,
+       0
+      ],
+      [
+       500,
+       0
+      ],
+      [
+       500,
+       1000
+      ],
+      [
+       0,
+       1000
+      ],
+      [
+       0,
+       0
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

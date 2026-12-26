@@ -220,7 +220,7 @@ namespace CarKinem.Controllers
             float massKg = 0f; bool tracked = false;
             if (Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(repo, vehicle, out var template)
                 && template.GetDescriptor<Fdp.Toolkit.Tkb.Domain.VehicleParametersDto>() is { } dto) massKg = dto.Mass;
-            tracked = Fdp.Toolkit.Motion.Locomotions.Of(repo, vehicle) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.Tracked;
+            tracked = Fdp.Toolkit.Motion.Locomotions.HasTracks(repo, vehicle);   // ⭐ CE-3856 (VW-11a)
             bool animal = Fdp.Toolkit.Animals.AnimalFear.PanicBreaks(repo, vehicle);   // ⭐ CE-4623 AB-7 — the panic breach: the animal row only
             var dis = repo.GetDisType(vehicle);   // ⭐ CE-4629 — the bulldozer's row is matched by its DIS type
             bool ramming = CarKinem.Core.RamOrder.On(repo, vehicle, out _);   // ⭐ CE-3473 (RM-5) — a car on RamTarget takes the ram row

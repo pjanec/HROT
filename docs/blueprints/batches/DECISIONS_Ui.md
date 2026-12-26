@@ -137,3 +137,13 @@ alone fixes nothing.
 **DECIDED `2026-12-24` (user, via coordinator: *"approve the cutting the ground at water's edge. backend is busy, drone lane seems idle, it could take it."*): option A — R-4438. ⭐ Built by the DRONE lane ([handoff](HANDOFF_Coordinator_To_Drone_Bank_Cut.md)), not ui; T13's R1 stays red until drone's note says re-run it.**
 
 **⛔ RETRACTED `2026-12-24` (ui) — the claim table's "basic-desert `cellsize 10`" was WRONG.** I read `assets/terrain/basic-desert/basic-desert.height.asc` (the 10 m SOURCE grid); the ground mesh is built from the imported `.heights` grid, which is **1.0 m** (drone measured its `HRTH` header: 601 × 601 posts — [NOTE](NOTE_Drone_To_Coordinator_And_Ui_CE6614_T13_Premise.md)). ⇒ the half-cell error is ≤ 0.5 m, and the T13 leader 1.9 m inside the water stands on a cell that was ALREADY dropped. The cut (R-4438, built by drone `848e94b2f9`) is still right for its own reason; ⛔ it is not the cause of R1. ui re-probes R1 (what is he standing on, may his move wade) — row CE-6614.
+
+## CE-6636 — may a RECOVERY load admit a half-built rule? *(ui, `2026-12-25`; found walking T21)*
+
+**Question:** an autosave holding a rule the author was still filling (no condition, a step with no macro) is refused whole by the scenario load
+(`ScenarioLoadStep.cs:189`, *N behaviour problem(s) — the load is refused*), and *Recover* silently does nothing — the work since the last save is lost.
+**Options:** A — a RECOVERY load (only `RecoverAutosave = true`) admits a rule with problems DISABLED and lists them in the Problems window; the normal
+load stays strict · B — keep the load strict everywhere; only make the refusal VISIBLE (the Start screen says why) · C — never autosave a rule with problems.
+**Lean: A + the visible refusal of B.** The author was mid-edit by definition; a strict normal load still guards every saved scenario. Blast radius: the
+load step's behaviour check (shared, backend-owned) gains a recovery mode — hence asking. ⏸ Until decided, ui builds only B's visible refusal. ⚠ Measured since (tracker row): B is itself cross-lane — the refusal's reason never reaches the UI (only `EditorDirector` reads `ClusterOpCompletedEvent`; a failed load's error is cleared on reaching Idle) — so B needs a small orchestrator → editor "last load failed" channel (backend) before ui can show it.
+

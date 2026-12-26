@@ -166,6 +166,26 @@ namespace Fdp.Toolkit.Motion
             return false;
         }
 
+        /// <summary>⭐ <c>CE-14032</c> (§77) — a parking spot of the runway <paramref name="a"/>–<paramref name="b"/> as a place ON ITS SHIP: the declared deck spot nearest <paramref name="spot"/> (an answer is a
+        /// moment old and she sails on), in her frame. False ashore.</summary>
+        public static bool SpotOnDeck(EntityRepository world, Vector3 a, Vector3 b, Vector3 spot, out Entity ship, out Vector3 local)
+        {
+            ship = default; local = default;
+            if (!Resolve(world, a, b, out var r) || r is null || r.Frame.IsNull || !PoseOf(world, r.Frame, out var pose)) return false;
+            var at = spot; float best = DeckSpotSnapM * DeckSpotSnapM;
+            var spots = r.DeckSpots;
+            for (int i = 0; i < spots.Length; i++)
+            {
+                float d = Vector2.DistanceSquared(new Vector2(spots[i].X, spots[i].Y), new Vector2(spot.X, spot.Y));
+                if (d < best) { best = d; at = spots[i]; }
+            }
+            ship = r.Frame; local = pose.ToLocal(at);
+            return true;
+        }
+
+        /// <summary>How far (m) an answered spot may lie from the declared one it names.</summary>
+        private const float DeckSpotSnapM = 12f;
+
         /// <summary>⭐ <c>CE-14024</c> (§28) — the pose of a frame entity, for turning a frame-local handle back into world. False when she is gone.</summary>
         public static bool PoseOf(EntityRepository world, Entity frame, out Fdp.Toolkit.Terrain.FramePose pose)
         {
@@ -188,9 +208,33 @@ namespace Fdp.Toolkit.Motion
         /// ⭐ ONE rule for the motion node (its own pick when no end is named) and the brain (the end it names and claims); reads the weather, never the terrain.
         /// </summary>
         public static bool IntoWind(EntityRepository world, Vector3 a, Vector3 b, out int end)
+            => IntoWindOver(world, a, b, Resolve(world, a, b, out var r) && r is not null ? r.Frame : default, out end);
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14011</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §55) — the same rule for a caller that ALREADY HOLDS the runway.
+        /// <para>⭐⭐⭐ <c>R-2084</c>: the motion node asks this EVERY FRAME and already has <paramref name="r"/> in hand, so it must NOT pay
+        /// <see cref="Resolve"/>'s table walk. ⛔ The endpoint overload above is for the BRAIN, which holds only two points from an EQS answer and
+        /// runs at brain cadence.</para>
+        /// </summary>
+        public static bool IntoWind(EntityRepository world, TerrainRunway r, out int end)
+            => IntoWindOver(world, r.A, r.B, r.Frame, out end);
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-14011</c> — the ONE wind rule, over a strip that may be MOVING: <b>the apparent wind over the deck is the true wind MINUS
+        /// her own velocity.</b>
+        /// <para>🔒 Why minus: <c>toward</c> is the direction the wind blows TOWARD. A ship steaming INTO the wind moves against that vector, so
+        /// subtracting her velocity LENGTHENS it — which is exactly what a carrier turning into the wind buys her aircraft.</para>
+        /// ⚠ Ashore <paramref name="frame"/> is null and this is the true wind, unchanged — ⭐ the ashore behaviour is bit-for-bit what it was.
+        /// </summary>
+        private static bool IntoWindOver(EntityRepository world, Vector3 a, Vector3 b, Entity frame, out int end)
         {
             end = 0;
             var toward = Fdp.Toolkit.Weather.WeatherField.WindOf(Fdp.Toolkit.Weather.WeatherField.GlobalOf(world, out _), a.Z + 10f, a.Z, out _);
+            if (!frame.IsNull && world.HasComponent<SimVelocity>(frame))
+            {
+                var v = world.GetComponentRO<SimVelocity>(frame).Linear;   // ⭐ CE-14011 — wind over the deck
+                toward -= new Vector2(v.X, v.Y);
+            }
             var d = new Vector2(b.X - a.X, b.Y - a.Y);
             float len = d.Length();
             float along = len > 0f ? Vector2.Dot(toward, d / len) : 0f;

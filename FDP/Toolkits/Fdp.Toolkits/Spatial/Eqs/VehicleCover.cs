@@ -53,9 +53,10 @@ namespace Fdp.Toolkit.Spatial.Eqs
             return boxes;
         }
 
-        private static TerrainPrism BoxOf(ISimulationView view, Entity e, in PhysicsCollider collider, TerrainMaterial material)
+        /// <summary>⭐ CE-3866 — THE ONE RULE of a vehicle's box dimensions (length, width): its <c>VehicleParams</c>, else the square inside its collider's circle. Shared by the
+        /// cover boxes and the open-water vessel boxes (<c>VesselBoxes</c>).</summary>
+        public static (float Length, float Width) DimensionsOf(ISimulationView view, Entity e, in PhysicsCollider collider)
         {
-            ref readonly var t = ref view.GetComponentRO<SimTransform>(e);
             float length = 0f, width = 0f;
             var repo = view as EntityRepository;
             if ((repo == null || repo.IsComponentTypeRegistered<global::CarKinem.Core.VehicleParams>())
@@ -64,7 +65,14 @@ namespace Fdp.Toolkit.Spatial.Eqs
                 ref readonly var vp = ref view.GetComponentRO<global::CarKinem.Core.VehicleParams>(e);
                 length = vp.Length; width = vp.Width;
             }
-            if (length <= 0f || width <= 0f) length = width = collider.Radius * MathF.Sqrt(2f);   // the square inside its circle
+            if (length <= 0f || width <= 0f) length = width = collider.Radius * MathF.Sqrt(2f);
+            return (length, width);
+        }
+
+        private static TerrainPrism BoxOf(ISimulationView view, Entity e, in PhysicsCollider collider, TerrainMaterial material)
+        {
+            ref readonly var t = ref view.GetComponentRO<SimTransform>(e);
+            var (length, width) = DimensionsOf(view, e, collider);
             return TerrainObstacles.PrismOf(t.Position, TerrainObstacles.Yaw(t.Rotation),
                 new ObstacleShape { Length = length, Width = width, Height = collider.Height }, material, "vehicle:" + e.Index);
         }

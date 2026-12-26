@@ -1,0 +1,80 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "sparse-sea-tiny",
+  "description": "What: Three sea drones with nobody aboard, an explosive Magura V5, a Magura V5 drone carrier and a Magura V7 with two missiles, lie 100 m apart on open water and at 2 s are each ordered 800 m north. Judge: (F1-F3) each arrives within 30 m and stops; (R1) none runs aground; (R2) no move fails. Fail: a boat with no crew that never moves. CE-19027."
+ },
+ "entities": {
+  "ce190270-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     900,
+     300,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 144
+   },
+   "EntityInfo": {
+    "Name": "Magura V5",
+    "ForceId": "Friend"
+   }
+  },
+  "ce190270-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     1000,
+     300,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 161
+   },
+   "EntityInfo": {
+    "Name": "Magura V5 Carrier",
+    "ForceId": "Friend"
+   }
+  },
+  "ce190270-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     1100,
+     300,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 162
+   },
+   "EntityInfo": {
+    "Name": "Magura V7",
+    "ForceId": "Friend"
+   }
+  }
+ }
+}

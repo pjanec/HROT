@@ -389,7 +389,7 @@ namespace Hrot.UI.Common.Audio
                 if (!had) _followUp = true;   // first heard: the next frame searches again, so it moves (and sounds) at once, not a search later
                 if (embarked && w.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(e)) continue;   // its vehicle is heard
                 var loco = Fdp.Toolkit.Motion.Locomotions.Of(w, e);
-                var a = AcousticCached(tkb, type) is { MovingAudibleRange: > 0f } own_ ? own_ : MovingDefault(loco);
+                var a = AcousticCached(tkb, type) is { MovingAudibleRange: > 0f } own_ ? own_ : MovingDefault(loco, Fdp.Toolkit.Motion.Locomotions.HasTracks(w, e));   // ⭐ CE-3856 — the running gear
                 bool animalMover = loco is LocomotionClass.Quadruped or LocomotionClass.Bird;   // ⭐ CE-4623 — hooves by gait, wings: the animals' own clips
                 // ⭐ CE-4560 — what this type's bodies are heard at, learned from the bodies themselves (a silent locomotion counts as 0)
                 float heard = a?.MovingAudibleRange ?? 0f;
@@ -618,11 +618,11 @@ namespace Hrot.UI.Common.Audio
         /// <summary>The kind of a held mover loop: its body's engine / steps, a mine clearer's flail (CE-4624), a flamethrower's roar (CE-4635).</summary>
         private const byte LoopEngine = 0, LoopFlail = 1, LoopFlame = 2, LoopSteps = 3;
 
-        public static AcousticSignatureDto? MovingDefault(LocomotionClass loco) => loco switch
+        public static AcousticSignatureDto? MovingDefault(LocomotionClass loco, bool tracks = false) => loco switch
         {
             // ⭐ CE-4560 — one instance each (it was a new one per entity per frame); ⛔ never mutated
             LocomotionClass.Pedestrian => DefaultSteps,
-            LocomotionClass.Wheeled => DefaultWheeled,
+            LocomotionClass.Wheeled or LocomotionClass.Amphibious => tracks ? DefaultTracked : DefaultWheeled,   // ⭐ CE-3856 (VW-11a) — by its running gear
             LocomotionClass.Tracked => DefaultTracked,
             LocomotionClass.Rotorcraft => DefaultRotor,
             LocomotionClass.FixedWing => DefaultJet,

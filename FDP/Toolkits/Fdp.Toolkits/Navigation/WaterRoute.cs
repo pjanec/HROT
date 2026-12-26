@@ -18,6 +18,12 @@ namespace Fdp.Toolkit.Navigation
         internal readonly PriorityQueue<int, (float F, int Index)> Heap = new();
         internal readonly List<int> Cells = new();
 
+        private float[] _layer = Array.Empty<float>(), _sea = Array.Empty<float>();
+
+        /// <summary>⭐ <c>CE-5102</c> — the portal choice's two cost rows (grown, never shrunk).</summary>
+        internal Span<float> LayerCosts(int n) { if (_layer.Length < n) _layer = new float[n]; return _layer.AsSpan(0, n); }
+        internal Span<float> SeaCosts(int n) { if (_sea.Length < n) _sea = new float[n]; return _sea.AsSpan(0, n); }
+
         internal void Fit(int n)
         {
             if (G.Length == n) return;
@@ -43,9 +49,13 @@ namespace Fdp.Toolkit.Navigation
         /// returns true; false when either end has no open cell within <see cref="SnapCells"/> or no open path joins them.
         /// </summary>
         public static bool Plan(WaterGrid grid, Vector2 from, Vector2 to, float draughtM, float clearanceM, WaterRouteScratch scratch, List<Vector2> points)
+            => Plan(grid, grid.OpenMask(draughtM, clearanceM), from, to, scratch, points);
+
+        /// <summary>⭐ <c>CE-5102</c> — <see cref="Plan(WaterGrid, Vector2, Vector2, float, float, WaterRouteScratch, List{Vector2})"/> over a caller's mask of
+        /// open cells (the hull's <see cref="WaterGrid.OpenMask"/> with some cells closed: an inset whose water the boats' layer owns).</summary>
+        public static bool Plan(WaterGrid grid, bool[] open, Vector2 from, Vector2 to, WaterRouteScratch scratch, List<Vector2> points)
         {
             points.Clear();
-            var open = grid.OpenMask(draughtM, clearanceM);
             int cols = grid.Cols, rows = grid.Rows;
             if (!Snap(grid, open, from, out int s) || !Snap(grid, open, to, out int t)) return false;
             scratch.Fit(cols * rows);
@@ -98,6 +108,44 @@ namespace Fdp.Toolkit.Navigation
             {
                 int dc = Math.Abs(i % cols - tc), dr = Math.Abs(i / cols - tr);
                 return Math.Max(dc, dr) + 0.41421356f * Math.Min(dc, dr);
+            }
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-5102</c> (sparse terrain B7 ②, §19.8) — the ONE-TO-MANY choice's water half: the open-water distance (m) from <paramref name="from"/> to each of
+        /// <paramref name="cells"/> (indices <c>r · Cols + c</c>) over <paramref name="open"/>, in one Dijkstra that stops when all are reached;
+        /// <see cref="float.MaxValue"/> = not reached. 0 B in the steady state.
+        /// </summary>
+        public static void Distances(WaterGrid grid, bool[] open, Vector2 from, ReadOnlySpan<int> cells, Span<float> metres, WaterRouteScratch scratch)
+        {
+            metres[..cells.Length].Fill(float.MaxValue);
+            if (cells.IsEmpty || !Snap(grid, open, from, out int s)) return;
+            int cols = grid.Cols, rows = grid.Rows;
+            scratch.Fit(cols * rows);
+            if (++scratch.Generation == int.MaxValue) { Array.Clear(scratch.Gen); Array.Clear(scratch.Closed); scratch.Generation = 1; }
+            int gen = scratch.Generation;
+            var g = scratch.G; var seen = scratch.Gen; var closed = scratch.Closed; var heap = scratch.Heap;
+            heap.Clear();
+            g[s] = 0; seen[s] = gen; heap.Enqueue(s, (0f, s));
+            int left = cells.Length;
+            while (left > 0 && heap.TryDequeue(out int u, out _))
+            {
+                if (closed[u] == gen) continue;
+                closed[u] = gen;
+                for (int i = 0; i < cells.Length; i++) if (cells[i] == u) { metres[i] = g[u] * grid.CellM; left--; }
+                int uc = u % cols, ur = u / cols;
+                for (int b = -1; b <= 1; b++)
+                    for (int a = -1; a <= 1; a++)
+                    {
+                        if (a == 0 && b == 0) continue;
+                        int vc = uc + a, vr = ur + b;
+                        if (vc < 0 || vr < 0 || vc >= cols || vr >= rows) continue;
+                        int v = vr * cols + vc;
+                        if (!open[v] || closed[v] == gen) continue;
+                        if (a != 0 && b != 0 && (!open[ur * cols + vc] || !open[vr * cols + uc])) continue;
+                        float nd = g[u] + (a != 0 && b != 0 ? 1.41421356f : 1f);
+                        if (seen[v] != gen || nd < g[v]) { g[v] = nd; seen[v] = gen; heap.Enqueue(v, (nd, v)); }
+                    }
             }
         }
 

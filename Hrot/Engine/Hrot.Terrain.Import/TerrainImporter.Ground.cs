@@ -13,7 +13,11 @@ public sealed partial class TerrainImporter
 {
     private sealed record GroundJob(InputSetReader Set, string Name, string Folder, double SwX, double SwY, double Width, double Height, string? Net, double Ax, double Ay,
                                     IReadOnlyList<BuiltBuilding> Built, List<WorldWater> Water, ImportReport Rep, Action<string> Stage,
-                                    IProgress<ImportProgress>? Progress, CancellationToken Cancel);
+                                    IProgress<ImportProgress>? Progress, CancellationToken Cancel)
+    {
+        /// <summary>⭐ CE-5104 — the land found inside the sea bodies, from every grid carved.</summary>
+        public PathsD Islands { get; } = new();
+    }
 
     /// <summary>What the ground hands the rest of the import. <paramref name="Stored"/> is the terrain's ground as STORED (terrain-local x, y).</summary>
     private sealed record GroundResult(List<EntranceSteps.Ramp> Entrances, List<Bridges.Deck> Decks, List<WorldWater> Water, Func<float, float, float> Stored,
@@ -68,7 +72,7 @@ public sealed partial class TerrainImporter
         foreach (var g in grids)
         {
             var part = new ImportReport();
-            water = WaterBedCarver.Carve(g.Posts, bodies, g.RoadLock, part);
+            water = WaterBedCarver.Carve(g.Posts, bodies, g.RoadLock, part, job.Islands);
             rep.Absorb(part);
         }
         job.Stage("water"); job.Progress?.Report(new ImportProgress("levelling", 0.7));
@@ -90,6 +94,7 @@ public sealed partial class TerrainImporter
     private static GroundResult DenseGround(GroundJob job, PostGrid posts)
     {
         var (entrances, decks, water) = GroundStages(job, new[] { new FineGrid(posts, job.Built, _ => true) }, elsewhere: null);
+        water = SeaIslands.Cut(water, job.Islands, job.Rep);   // ⭐ CE-5104 — an island is not water
         string heightsFile = job.Name + TerrainHeightGrid.StoreSuffix;
         HeightStage.Write(posts, Path.Combine(job.Folder, heightsFile), job.Rep);
         var stored = posts.Sampler();
@@ -104,6 +109,25 @@ public sealed partial class TerrainImporter
     /// <summary>Does the inset hold the building: its footprint grown by the pad's skirt inside the inset's bounds (input frame)?</summary>
     private static bool Holds(LayoutInset i, IReadOnlyList<(double X, double Y)> footprint)
         => footprint.All(p => p.X - PadReach >= i.MinX && p.X + PadReach <= i.MaxX && p.Y - PadReach >= i.MinY && p.Y + PadReach <= i.MaxY);
+
+    /// <summary>A house's share of a built-up area reaches this far round it (m): houses up to twice this apart are one area.</summary>
+    private const double BuiltUpReachM = 25;
+
+    /// <summary>⭐ <c>CE-5096</c> (G9) — the buildings no inset holds as built-up AREAS (terrain-local): their footprints grown by <see cref="BuiltUpReachM"/> and
+    /// united; a hole in an area (a yard ringed by houses) is filled.</summary>
+    private static List<List<(double X, double Y)>> BuiltUpOf(IEnumerable<Building> buildings, double swX, double swY)
+    {
+        var paths = new PathsD();
+        foreach (var b in buildings)
+        {
+            var ring = new PathD(b.Footprint.Select(p => new PointD(p.X - swX, p.Y - swY)));
+            paths.AddRange(Clipper.InflatePaths(new PathsD { ring }, BuiltUpReachM, JoinType.Miter, EndType.Polygon, 2.0, 3));
+        }
+        var areas = new List<List<(double X, double Y)>>();
+        foreach (var path in Clipper.Union(paths, new PathsD(), FillRule.NonZero, 3))
+            if (Clipper.Area(path) > 0) areas.Add(path.Select(p => (Math.Round(p.x, 3), Math.Round(p.y, 3))).ToList());
+        return areas;
+    }
 
     /// <summary>An inset's rectangle in the terrain's local frame.</summary>
     private readonly record struct Rect(double MinX, double MinY, double MaxX, double MaxY)
@@ -162,13 +186,26 @@ public sealed partial class TerrainImporter
         for (int k = 0; k < grids.Length; k++) Derive(outer, grids[k].Posts.Sampler(), rects[k], layout.RingM, locked);
         if (job.Net is string roadNet) Lock(outer, Corridors.Outlines(roadNet, job.Ax, job.Ay), locked);
         var part = new ImportReport();
-        WaterBedCarver.Carve(outer, water, locked, part);
+        WaterBedCarver.Carve(outer, water, locked, part, job.Islands);
         rep.Absorb(part);
+        water = SeaIslands.Cut(water, job.Islands, rep);   // ⭐ CE-5104 — an island is not water
         string outerFile = $"{job.Name}.outer{TerrainHeightGrid.StoreSuffix}";
         HeightStage.Write(outer, Path.Combine(job.Folder, outerFile), rep);   // last: the report's height posts are the outer's
+        // ⑤ the steepest source slope per outer cell: the carved fine grids under the insets and their rings, the outer's source (at its own resolution) elsewhere
+        string? steepFile = null;
+        if (SteepStage.Measure(job.Set, layout.Outer.Heights, grids.Select(g => g.Posts).ToList(), outer, job.SwX, job.SwY, job.Cancel) is { } steep)
+        {
+            steepFile = $"{job.Name}.outer{TerrainSteepGrid.StoreSuffix}";
+            using var store = File.Create(Path.Combine(job.Folder, steepFile));
+            steep.WriteStore(store);
+        }
         job.Stage("outer");
 
-        var sparse = new SparseGround(layout.RingM, outerFile, stores);
+        // ⭐ CE-5098 (B7 ①) — the set's sea level is the outer sea's: the lowest of its sea bodies' (none ⇒ the outer has no sea)
+        float seaLevel = float.NaN;
+        foreach (var w in water)
+            if (w.Kind == Fdp.Toolkit.Terrain.WaterBed.Sea && float.IsFinite(w.Level)) seaLevel = float.IsNaN(seaLevel) ? w.Level : MathF.Min(seaLevel, w.Level);
+        var sparse = new SparseGround(layout.RingM, outerFile, stores, steepFile, seaLevel);
         var stored = Composed(job, sparse);
         // ⭐ D8 (R-5077) — a deck no inset holds is BUILT too: planned on the composed ground (a deck the insets' plans already laid covers this one's middle)
         if (job.Net is string net)

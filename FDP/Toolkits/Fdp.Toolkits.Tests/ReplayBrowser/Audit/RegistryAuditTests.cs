@@ -1,30 +1,26 @@
 using System;
+using Fdp.Toolkit.Combat.Components;
 using Fdp.Core;
 using Xunit;
 
 namespace Fdp.Toolkit.ReplayBrowser.Audit
 {
-    // Component IDs 290, 291 reserved for this file (Fdp.Toolkits.Tests/ReplayBrowser/Audit)
-    // NOTE: 201 = GlobalComponentIds.ZoneEnvironmentData (production); use 291 instead.
+    // ⭐⭐ CE-16024 — PRODUCTION components (WeaponState / Health), not fixtures. This file is the
+    //   programme's own case file, so its history is kept rather than deleted:
     //
-    // 🔴🔴 290 was 200, and 200 WAS THE SUITE'S LONG-RUNNING INTERMITTENT FAILURE (trap ㉗).
-    //   ScenarioComponentIds.ScenarioIgnoreTag also declares [ComponentId(200)], and
-    //   ComponentTypeRegistry is PROCESS-GLOBAL and THROWS on a collision:
-    //     "Component ID collision: AuditCompA and ScenarioIgnoreTag both declare [ComponentId(200)]"
-    //   Whichever type registers first wins and the second throws, so the failure moved with xUnit's
-    //   collection order and NEVER reproduced in isolation — only one of the two registers there.
-    //   It cost ~6 red runs across a session before the raw assertion text was finally captured.
-    // ⚠ The "reserved for this file" comment above was TRUE WHEN WRITTEN and rotted: the Scenario
-    //   toolkit claimed 200 afterwards (GlobalComponentIds.cs:382 says so in production).
-    // ⇒ Before reserving a test id, grep BOTH GlobalComponentIds.cs AND the per-toolkit *ComponentIds
-    //   classes — a comment reserving an id is a claim about the whole process, not about this file.
-    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
-    [ComponentId(506)]   // ⭐ CE-4670 — was 290, now VehicleOpenings in production (the registry is process-wide; see the warning above)
-    internal struct AuditCompA { public int Value; }
-
-    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
-    [ComponentId(507)] // was 201 (ZoneEnvironmentData), then 291 — now VehicleLights in production (CE-4670)
-    internal struct AuditCompB { public float Value; }
+    //   🔴 WeaponState sat on 200, and 200 WAS THIS SUITE'S LONG-RUNNING INTERMITTENT FAILURE.
+    //     ScenarioComponentIds.ScenarioIgnoreTag also declares [ComponentId(200)]; the registry is
+    //     PROCESS-GLOBAL and throws on a collision — "Component ID collision: WeaponState and
+    //     ScenarioIgnoreTag both declare [ComponentId(200)]". Whichever type registered first won, so
+    //     the failure moved with xUnit's collection order and NEVER reproduced in isolation. It cost
+    //     ~6 red runs across a session before the assertion text was captured.
+    //   ⚠ It was then moved to 290, which production later took (VehicleOpenings), and Health went
+    //     201 -> 291 -> 507, with 291 later taken too (VehicleLights). THREE MOVES FOR ONE FIXTURE.
+    //   ⇒ That is why the fix is not another id. These tests need "two registered types to audit",
+    //     and a production component IS a registered type. Nothing here reads a name or an id value.
+    //
+    //   ⛔ The old note "Component IDs 290, 291 reserved for this file" was TRUE WHEN WRITTEN and
+    //     rotted: a comment reserving an id is a claim about the whole PROCESS, not about one file.
 
     // Event IDs 99001-99002 reserved for this file
     [EventId(99001)]
@@ -46,13 +42,13 @@ namespace Fdp.Toolkit.ReplayBrowser.Audit
         public void GetAllRegistered_ComponentTypes_ContainsRegisteredTypes()
         {
             // Trigger registration via ComponentType<T>.ID
-            _ = ComponentType<AuditCompA>.ID;
-            _ = ComponentType<AuditCompB>.ID;
+            _ = ComponentType<WeaponState>.ID;
+            _ = ComponentType<Health>.ID;
 
             var registered = ComponentTypeRegistry.GetAllRegistered();
 
-            Assert.Contains(typeof(AuditCompA), registered);
-            Assert.Contains(typeof(AuditCompB), registered);
+            Assert.Contains(typeof(WeaponState), registered);
+            Assert.Contains(typeof(Health), registered);
         }
 
         [Fact]
@@ -72,10 +68,10 @@ namespace Fdp.Toolkit.ReplayBrowser.Audit
         public void HasComponentByTypeId_ReturnsTrue_WhenComponentPresent()
         {
             var repo = new EntityRepository();
-            repo.RegisterComponent<AuditCompA>();
+            repo.RegisterComponent<WeaponState>();
             var entity = repo.CreateEntity();
-            repo.AddComponent(entity, new AuditCompA { Value = 42 });
-            int typeId = ComponentType<AuditCompA>.ID;
+            repo.AddComponent(entity, new WeaponState { Ammo = 42 });
+            int typeId = ComponentType<WeaponState>.ID;
 
             bool result = repo.HasComponentByTypeId(entity, typeId);
 
@@ -86,11 +82,11 @@ namespace Fdp.Toolkit.ReplayBrowser.Audit
         public void HasComponentByTypeId_ReturnsFalse_WhenComponentAbsent()
         {
             var repo = new EntityRepository();
-            repo.RegisterComponent<AuditCompA>();
-            repo.RegisterComponent<AuditCompB>();
+            repo.RegisterComponent<WeaponState>();
+            repo.RegisterComponent<Health>();
             var entity = repo.CreateEntity();
-            repo.AddComponent(entity, new AuditCompA { Value = 1 });
-            int typeId = ComponentType<AuditCompB>.ID;
+            repo.AddComponent(entity, new WeaponState { Ammo = 1 });
+            int typeId = ComponentType<Health>.ID;
 
             bool result = repo.HasComponentByTypeId(entity, typeId);
 

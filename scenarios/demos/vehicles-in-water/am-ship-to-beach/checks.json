@@ -1,0 +1,171 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - DESIGN_Vehicles_In_Water A-4. R-3130: (R) realism rows strict, (F) feature rows.",
+ "runFor": 320,
+ "golden": false,
+ "do": [
+  {
+   "name": "ramp A down (his dismount lowers it)",
+   "at": 2,
+   "order": {
+    "who": "Ramp Man A",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {}
+   }
+  },
+  {
+   "name": "amtrac A ashore",
+   "at": 11,
+   "order": {
+    "who": "Amtrac A",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 8,
+     "arrivalRadius": 6,
+     "target": [
+      300,
+      735,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "ramp B down (his dismount lowers it)",
+   "at": 2,
+   "order": {
+    "who": "Ramp Man B",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {}
+   }
+  },
+  {
+   "name": "amtrac B ashore",
+   "at": 11,
+   "order": {
+    "who": "Amtrac B",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 8,
+     "arrivalRadius": 6,
+     "target": [
+      330,
+      735,
+      1.4
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) amtrac A reaches the beach (300, 735) within 10 m before 300 s",
+   "on": "near",
+   "who": "Amtrac A",
+   "point": [
+    300,
+    735
+   ],
+   "within": 10,
+   "before": 300
+  },
+  {
+   "name": "(F2) amtrac A ends on dry ground",
+   "on": "land",
+   "who": "Amtrac A",
+   "is": "dry",
+   "atEnd": true
+  },
+  {
+   "name": "(R2) amtrac A is never in the water 200 s on end (it does not stick)",
+   "never": {
+    "on": "land",
+    "who": "Amtrac A",
+    "is": "water",
+    "for": 200
+   }
+  },
+  {
+   "name": "(R3) amtrac A never goes deep under the water (z below -1.3: afloat it rides at -1.1)",
+   "never": {
+    "on": "field",
+    "who": "Amtrac A",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -1.3
+   }
+  },
+  {
+   "name": "(R1) amtrac A never passes a wall of craft A",
+   "never": {
+    "on": "throughwall",
+    "who": "Amtrac A",
+    "of": "Craft A"
+   }
+  },
+  {
+   "name": "(R1) amtrac A never passes a wall of craft B",
+   "never": {
+    "on": "throughwall",
+    "who": "Amtrac A",
+    "of": "Craft B"
+   }
+  },
+  {
+   "name": "(F1) amtrac B reaches the beach (330, 735) within 10 m before 300 s",
+   "on": "near",
+   "who": "Amtrac B",
+   "point": [
+    330,
+    735
+   ],
+   "within": 10,
+   "before": 300
+  },
+  {
+   "name": "(F2) amtrac B ends on dry ground",
+   "on": "land",
+   "who": "Amtrac B",
+   "is": "dry",
+   "atEnd": true
+  },
+  {
+   "name": "(R2) amtrac B is never in the water 200 s on end (it does not stick)",
+   "never": {
+    "on": "land",
+    "who": "Amtrac B",
+    "is": "water",
+    "for": 200
+   }
+  },
+  {
+   "name": "(R3) amtrac B never goes deep under the water (z below -1.3: afloat it rides at -1.1)",
+   "never": {
+    "on": "field",
+    "who": "Amtrac B",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -1.3
+   }
+  },
+  {
+   "name": "(R1) amtrac B never passes a wall of craft A",
+   "never": {
+    "on": "throughwall",
+    "who": "Amtrac B",
+    "of": "Craft A"
+   }
+  },
+  {
+   "name": "(R1) amtrac B never passes a wall of craft B",
+   "never": {
+    "on": "throughwall",
+    "who": "Amtrac B",
+    "of": "Craft B"
+   }
+  }
+ ]
+}

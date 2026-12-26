@@ -44,7 +44,7 @@ namespace Fdp.Toolkit.Motion
             if (after >= path.Length + slot.BackM)
             {
                 if (path.Loop && path.Length > 0f) after -= path.Length;
-                else { End(ref f, in intent, in p, ref fol, path); return; }
+                else { End(ref f, in intent, in p, ref fol, path, in slot, off * left, speed, dt); return; }
             }
             fol.Progress = after;
             var next = Place(path, after, in slot, out var nose, out var up, out float g) + off * left;
@@ -99,14 +99,19 @@ namespace Fdp.Toolkit.Motion
             }
         }
 
-        /// <summary>The line is flown: on in a level left-hand circle, as after any route.</summary>
-        private static void End(ref MotionFrame f, in NavigationIntent intent, in FlightParams p, ref AirFollower fol, AirPath path)
+        /// <summary>The line is flown: on in a level left-hand circle, as after any route. ⭐ What is left of the step is flown on the circle: standing still for it let the next in line fly into it (16 m at a 0.1 s step; lost an aircraft of <c>as-full-show</c> on a cluster).</summary>
+        private static void End(ref MotionFrame f, in NavigationIntent intent, in FlightParams p, ref AirFollower fol, AirPath path, in DisplaySlot slot, Vector3 off, float speed, float dt)
         {
-            var v = f.Velocity.Linear; float yaw = MathF.Atan2(v.Y, v.X), r = MathF.Max(1f, p.TurnRadius);
+            float end = path.Length + slot.BackM, rest = Math.Clamp(fol.Progress + speed * dt - end, 0f, speed * dt);
+            var was = f.Transform.Position; var at = Place(path, end, in slot, out var v, out _, out _) + off;
+            f.Transform.Position = at;
+            float yaw = MathF.Atan2(v.Y, v.X), r = MathF.Max(1f, p.TurnRadius);
             fol.Progress = path.Length; fol.Stage = AirStage.Done;
             fol.OrbitCenter = new Vector2(f.Transform.Position.X - MathF.Sin(yaw) * r, f.Transform.Position.Y + MathF.Cos(yaw) * r);
             fol.OrbitAngle = yaw - MathF.PI / 2f;
             fol.Roll = default;
+            Orbit(ref f, in p, ref fol, Math.Clamp(speed, Stall(in p), Top(in p)), speed > 0f ? rest / speed : 0f);
+            f.Velocity.Linear = StepVelocity.Of(was, f.Transform.Position, dt, f.Velocity.Linear);
             f.Velocity.Angular = Vector3.Zero;
             Report(ref f, intent, NavigationResult.Arrived, NavigationPhase.Completed, fol.Progress);
         }

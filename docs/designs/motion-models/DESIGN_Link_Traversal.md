@@ -6,6 +6,7 @@ current-answer: §1 the concept · §2 classes · §3 the sequence · §3a modul
 stale-below: nothing
 known-conflict: the V-trench design §9 VT-11 names the traversal `EarthworkClimb` (trench-only); this design generalises it — VT-11's behaviour is kept, its name is not
 related-designs:
+  - ../undersea/DESIGN_Undersea_Warfare.md — OWNS a ladder crossing kept in a moving hull's own coordinates (DESIGN, 2026-12-24)
   - ../naval/DESIGN_Water_And_Boats.md — a swimmer leaves the water by a climb or a ship's side LADDER (LT-4) and a landing craft's bow ramp is a link (NV-2, NV-11)
   - ../modern-front/DESIGN_Earthworks_V_Trench.md — §4, §9 VT-11…VT-17: the trench climb (low, the brain's stance at the end) — the FIRST kind built on this
   - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7.6 lift links and the ride step: a later kind (Lift) on the same entry

@@ -34,11 +34,11 @@ namespace Fdp.Presentation.Tests;
 public class ComponentReflectorTests
 {
     // ── Helper value-type component ───────────────────────────────────────────
-    [ComponentId(247)]
-    private struct TestValueComponent
-    {
-        public int Value;
-    }
+    // ⭐ CE-16024 — the PRODUCTION SimTransform, not a fixture.
+    // ⛔ TestManagedComponent below STAYS, for a reason that is about REACHABILITY, not shape: this
+    //   project references only Fdp.Core / Fdp.ModuleHost / Fdp.Presentation — NOT Fdp.Toolkits — and
+    //   the only managed production component in that closure is SimLink, which is
+    //   [DataPolicy(Transient | NodeLocal)] and holds a SimJobQueue and an EntityRepository.
 
     // ── Helper managed class component ────────────────────────────────────────
     [ComponentId(248)]
@@ -115,8 +115,8 @@ public class ComponentReflectorTests
         var reflector = CreateReflector();
         var entity    = MakeEntity(1);
         var session   = new SingleComponentSession(
-            typeof(TestValueComponent),
-            new TestValueComponent { Value = 42 });
+            typeof(SimTransform),
+            new SimTransform { Position = new WorldPoint(42, 0f, 0f) });
 
         fixture.NewFrame();
 
@@ -126,7 +126,7 @@ public class ComponentReflectorTests
 
         // Assert: cache is populated after first render.
         var cache = GetCache(reflector);
-        Assert.True(cache.ContainsKey(typeof(TestValueComponent)),
+        Assert.True(cache.ContainsKey(typeof(SimTransform)),
             "Cache must be populated with baseline bytes on first render.");
 
         // Assert: entity is tracked.
@@ -146,8 +146,8 @@ public class ComponentReflectorTests
         using var fixture = new ImGuiTestFixture();
         var reflector = CreateReflector();
         var entity    = MakeEntity(1);
-        var component = new TestValueComponent { Value = 10 };
-        var session   = new SingleComponentSession(typeof(TestValueComponent), component);
+        var component = new SimTransform { Position = new WorldPoint(10, 0f, 0f) };
+        var session   = new SingleComponentSession(typeof(SimTransform), component);
 
         fixture.NewFrame();
         reflector.DrawComponents(session, entity);
@@ -155,14 +155,14 @@ public class ComponentReflectorTests
 
         var cacheAfterFrame1 = new Dictionary<Type, byte[]>(
             GetCache(reflector)); // copy of cache after frame 1
-        byte[] bytesFrame1 = (byte[])cacheAfterFrame1[typeof(TestValueComponent)].Clone();
+        byte[] bytesFrame1 = (byte[])cacheAfterFrame1[typeof(SimTransform)].Clone();
 
         // Frame 2: same data.
         fixture.NewFrame();
         reflector.DrawComponents(session, entity);
         fixture.Render();
 
-        byte[] bytesFrame2 = GetCache(reflector)[typeof(TestValueComponent)];
+        byte[] bytesFrame2 = GetCache(reflector)[typeof(SimTransform)];
 
         // Bytes must be identical.
         Assert.Equal(bytesFrame1, bytesFrame2);
@@ -182,18 +182,18 @@ public class ComponentReflectorTests
         var reflector = CreateReflector();
         var entity    = MakeEntity(1);
         var session   = new SingleComponentSession(
-            typeof(TestValueComponent),
-            new TestValueComponent { Value = 1 });
+            typeof(SimTransform),
+            new SimTransform { Position = new WorldPoint(1, 0f, 0f) });
 
         // Frame 1: establish baseline.
         fixture.NewFrame();
         reflector.DrawComponents(session, entity);
         fixture.Render();
 
-        byte[] bytesFrame1 = (byte[])GetCache(reflector)[typeof(TestValueComponent)].Clone();
+        byte[] bytesFrame1 = (byte[])GetCache(reflector)[typeof(SimTransform)].Clone();
 
         // Mutate the component.
-        session.SetData(new TestValueComponent { Value = 99 });
+        session.SetData(new SimTransform { Position = new WorldPoint(99, 0f, 0f) });
 
         // Frame 2: changed data — highlight should fire, then pop.
         // If PushStyleColor / PopStyleColor are imbalanced ImGui would assert.
@@ -201,7 +201,7 @@ public class ComponentReflectorTests
         reflector.DrawComponents(session, entity); // must NOT throw
         fixture.Render();
 
-        byte[] bytesFrame2 = GetCache(reflector)[typeof(TestValueComponent)];
+        byte[] bytesFrame2 = GetCache(reflector)[typeof(SimTransform)];
 
         // Cache must reflect the new bytes.
         Assert.NotEqual(bytesFrame1, bytesFrame2);
@@ -256,8 +256,8 @@ public class ComponentReflectorTests
         var entityA   = MakeEntity(1);
         var entityB   = MakeEntity(2);
         var session   = new SingleComponentSession(
-            typeof(TestValueComponent),
-            new TestValueComponent { Value = 7 });
+            typeof(SimTransform),
+            new SimTransform { Position = new WorldPoint(7, 0f, 0f) });
 
         // Render entity A — cache should be populated.
         fixture.NewFrame();
@@ -275,7 +275,7 @@ public class ComponentReflectorTests
         // (populated fresh as baseline) and must NOT carry over entity A's stale bytes.
         // The key test: GetLastInspected is now entityB, and cache was re-seeded.
         Assert.Equal(entityB, GetLastInspected(reflector));
-        Assert.True(GetCache(reflector).ContainsKey(typeof(TestValueComponent)),
+        Assert.True(GetCache(reflector).ContainsKey(typeof(SimTransform)),
             "Cache must be re-seeded with entity B's baseline after the switch.");
     }
 
@@ -297,32 +297,32 @@ public class ComponentReflectorTests
         var reflector = CreateReflector();
         var entity    = MakeEntity(1);
         var session   = new SingleComponentSession(
-            typeof(TestValueComponent),
-            new TestValueComponent { Value = 1 });
+            typeof(SimTransform),
+            new SimTransform { Position = new WorldPoint(1, 0f, 0f) });
 
         // Frame 1: establish baseline — no highlight expected.
         fixture.NewFrame();
         reflector.DrawComponents(session, entity);
         fixture.Render();
 
-        byte[] afterFrame1 = (byte[])GetCache(reflector)[typeof(TestValueComponent)].Clone();
+        byte[] afterFrame1 = (byte[])GetCache(reflector)[typeof(SimTransform)].Clone();
 
         // Frame 2: mutate — highlight must fire; cache updated to Value=2 bytes.
-        session.SetData(new TestValueComponent { Value = 2 });
+        session.SetData(new SimTransform { Position = new WorldPoint(2, 0f, 0f) });
         fixture.NewFrame();
         reflector.DrawComponents(session, entity);
         fixture.Render();
 
-        byte[] afterFrame2 = (byte[])GetCache(reflector)[typeof(TestValueComponent)].Clone();
+        byte[] afterFrame2 = (byte[])GetCache(reflector)[typeof(SimTransform)].Clone();
         Assert.NotEqual(afterFrame1, afterFrame2);
 
         // Frame 3: revert back to Value=1 — bytes differ from frame-2 cache, must highlight again.
-        session.SetData(new TestValueComponent { Value = 1 });
+        session.SetData(new SimTransform { Position = new WorldPoint(1, 0f, 0f) });
         fixture.NewFrame();
         reflector.DrawComponents(session, entity);
         fixture.Render();
 
-        byte[] afterFrame3 = GetCache(reflector)[typeof(TestValueComponent)];
+        byte[] afterFrame3 = GetCache(reflector)[typeof(SimTransform)];
         // Frame 3 bytes should equal frame 1 bytes (both Value=1).
         Assert.Equal(afterFrame1, afterFrame3);
         // And frame 3 bytes should differ from frame 2 bytes (Value=2).
@@ -344,8 +344,8 @@ public class ComponentReflectorTests
         var reflector = CreateReflector();
         var entity    = MakeEntity(1);
         var session   = new SingleComponentSession(
-            typeof(TestValueComponent),
-            new TestValueComponent { Value = 1 },
+            typeof(SimTransform),
+            new SimTransform { Position = new WorldPoint(1, 0f, 0f) },
             authority: true);
 
         fixture.NewFrame();
@@ -369,8 +369,8 @@ public class ComponentReflectorTests
         var reflector = CreateReflector();
         var entity    = MakeEntity(1);
         var session   = new SingleComponentSession(
-            typeof(TestValueComponent),
-            new TestValueComponent { Value = 1 },
+            typeof(SimTransform),
+            new SimTransform { Position = new WorldPoint(1, 0f, 0f) },
             authority: false);
 
         fixture.NewFrame();
@@ -392,8 +392,8 @@ public class ComponentReflectorTests
         var reflector = CreateReflector();
         var entity    = MakeEntity(1);
         var session   = new SingleComponentSession(
-            typeof(TestValueComponent),
-            new TestValueComponent { Value = 1 },
+            typeof(SimTransform),
+            new SimTransform { Position = new WorldPoint(1, 0f, 0f) },
             authority: true);
 
         // Frame 1: establish baseline.
@@ -402,7 +402,7 @@ public class ComponentReflectorTests
         fixture.Render();
 
         // Frame 2: mutate and keep authority — 1 Text + 3 Header colours pushed.
-        session.SetData(new TestValueComponent { Value = 99 });
+        session.SetData(new SimTransform { Position = new WorldPoint(99, 0f, 0f) });
         fixture.NewFrame();
         reflector.DrawComponents(session, entity); // must NOT throw
         fixture.Render();

@@ -9,6 +9,7 @@ known-conflict:
   - docs/HROT-Engine-Guide/HROT-Engine-Guide.md §12.2 and docs/projects/FDP/Toolkits/Fdp.Toolkits.md:732 claim acoustic detection
     "with terrain occlusion" — never built; corrected when CE-3062 lands.
 related-designs:
+  - designs/undersea/DESIGN_Undersea_Warfare.md — OWNS sound in WATER: a medium per sound, sonar tracks with a bearing and no range (DESIGN, 2026-12-24)
   - designs/modern-front/DESIGN_Drone_War_Behaviours.md — the drone war's named behaviours (DroneRecon / DroneFpvHunt / DroneBomberRaid, ShelterFromAir revised, SkyWatch, the kill chain); adds the face and a thermal cloak to ContrastOf (DW-7)
   - blueprints/RESUME_Sixth_Sense_Room_Alert.md — the frame and measurements of §8.8b (CE-2583)
   - DESIGN_World_Survey_Sensor.md — OWNS BuildingLayout (rooms, portals, stairs) that §8.8b's RoomAlert reads on the muscle

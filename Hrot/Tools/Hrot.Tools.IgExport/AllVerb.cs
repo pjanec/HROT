@@ -15,6 +15,6 @@ internal static class AllVerb
         var cache = Loaded.PrepareNet(definition, folder, name, world);   // after the panels: the panels are the base world, as the retired tool wrote them
         if (cache is null) Console.WriteLine($"{name}: no SUMO net - no road tiles");
         else RoadsVerb.Write(cache, name, world, Path.Combine(outDir, "roads"), 500, 0.08, sw.ElapsedMilliseconds);
-        return GroundVerb.Write(folder, name, world, Path.Combine(outDir, "ground"), 1f, TerrainWorldMesh.ApronCoarseCell, TerrainWorldMesh.ApronDefaultExtent);
+        return GroundVerb.Write(folder, name, world, Path.Combine(outDir, "ground"), 1f, GroundVerb.DefaultBandCell(world), TerrainWorldMesh.ApronDefaultExtent);
     }
 }

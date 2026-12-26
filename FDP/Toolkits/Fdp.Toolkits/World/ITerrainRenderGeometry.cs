@@ -63,6 +63,7 @@ namespace Fdp.Toolkit.World
     /// </summary>
     public interface ITerrainChunkedGeometry : ITerrainRenderGeometry
     {
+        /// <summary>The chunk grid — of set 0 (<see cref="ChunkSet"/>): the whole terrain unless it is sparse.</summary>
         TerrainChunkLayout Chunks { get; }
 
         void BuildChunk(int cx, int cy, int level, TerrainChunkPart part, out Vector3[] vertices, out int[] indices, out TerrainSurfaceKind[] kinds, out string?[] materials);
@@ -82,5 +83,15 @@ namespace Fdp.Toolkit.World
 
         /// <summary>⭐ CE-4392 X-3 — the chunks (<c>cy · Nx + cx</c>) whose objects differ between two <see cref="Damage"/> values (a superset is fine). Allocates — on a change only.</summary>
         void ChunksTouchedBy(object? before, object? after, List<int> into) { }
+
+        /// <summary>
+        /// ⭐ <c>CE-5103</c> (docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §13.1) — how many CHUNK SETS the terrain draws: a sparse terrain has one per inset (its own grid)
+        /// and one for the outer ground; anything else has ONE, this geometry itself. Each set is a whole <see cref="ITerrainChunkedGeometry"/> (<see cref="ChunkSet"/>): its chunk grid,
+        /// its chunks, its outside (an inset's: the collar to the outer; the outer's: the apron beyond it).
+        /// </summary>
+        int ChunkSetCount => 1;
+
+        /// <summary>⭐ <c>CE-5103</c> — set <paramref name="set"/> (0 ≤ set &lt; <see cref="ChunkSetCount"/>); set 0 of a one-set geometry is this geometry. The same instance on every ask of one geometry (0 B).</summary>
+        ITerrainChunkedGeometry ChunkSet(int set) => this;
     }
 }

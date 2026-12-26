@@ -341,6 +341,23 @@ public sealed class RuleEditorR5cTests : IDisposable
         Assert.Equal(500, row.MacroInstance);
     }
 
+    /// <summary>
+    /// ⭐ CE-6635 (found walking tutorial T21) — a rule has no unit name, so the entity picker (a condition's WHO: <i>objective … is achieved</i>) did not list it
+    /// at all. ⭐ The editor's reference scope names a rule by its title: it is in the picker's rows and its chip reads <i>Objective: Reach the crossroads</i>;
+    /// a retitled rule reads its new title. ✅ Red-proof: <c>ScopeOf</c> without <c>names:</c> ⇒ the rule is not in <c>NamedIds</c> ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE6635_ARule_IsInTheEntityPicker_ByItsTitle()
+    {
+        var e = Rule(10, "ReachArea", """{"common":{"title":"Reach the crossroads"}}""");
+        var scope = AuthoredRules.ScopeOf(_world);
+        Assert.Contains(10, scope.NamedIds());
+        Assert.Equal("Reach the crossroads", scope.NameOf(new EntityRef(10)));
+        _world.SetManagedComponent(e, new BehaviorStartRecord { BehaviorName = "ReachArea", JsonParams = """{"common":{"title":"Reach the bridge"}}""", InstanceId = 1 });
+        scope.Invalidate();
+        Assert.Equal("Reach the bridge", scope.NameOf(new EntityRef(10)));
+    }
+
     // ── CE-4225: the stable link form, and reading it back ───────────────────────────────────────────────────
 
     /// <summary>

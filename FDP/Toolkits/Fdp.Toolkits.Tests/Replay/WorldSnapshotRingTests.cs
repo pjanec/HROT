@@ -18,7 +18,7 @@ namespace Fdp.Toolkits.Tests.Replay
         private static EntityRepository NewWorld()
         {
             var repo = new EntityRepository();
-            repo.RegisterComponent<KeyframeTestPos>();
+            repo.RegisterComponent<SimTransform>();
             return repo;
         }
 
@@ -64,20 +64,20 @@ namespace Fdp.Toolkits.Tests.Replay
             using var repo = NewWorld();
             var counter = new Counter { Value = 3 };
             var ring = new WorldSnapshotRing(new IPreviewRewindable[] { counter });
-            var a = repo.CreateEntity(); repo.SetComponent(a, new KeyframeTestPos { X = 1f });
+            var a = repo.CreateEntity(); repo.SetComponent(a, new SimTransform { Position = new WorldPoint(1f, 0f, 0f) });
             repo.Tick();
 
             long before = ring.Capture(repo);
             int epoch = WorldEpoch.Of(repo), seen = 0;
             WorldEpoch.Moved(repo, ref seen);
 
-            repo.SetComponent(a, new KeyframeTestPos { X = 99f });
-            var made = repo.CreateEntity(); repo.SetComponent(made, new KeyframeTestPos { X = 5f });
+            repo.SetComponent(a, new SimTransform { Position = new WorldPoint(99f, 0f, 0f) });
+            var made = repo.CreateEntity(); repo.SetComponent(made, new SimTransform { Position = new WorldPoint(5f, 0f, 0f) });
             counter.Value = 7;
             uint version = repo.GlobalVersion;
 
             Assert.True(ring.Restore(repo, before));
-            Assert.Equal(1f, repo.GetComponent<KeyframeTestPos>(a).X);
+            Assert.Equal(1f, repo.GetComponent<SimTransform>(a).Position.X);
             Assert.False(repo.IsAlive(made));
             Assert.Equal(3, counter.Value);
             Assert.True(repo.GlobalVersion >= version);          // ⭐ D8 — versions only grow
@@ -89,7 +89,7 @@ namespace Fdp.Toolkits.Tests.Replay
         public void B13_TheDepthAndTheBudget_EvictTheOldest_AndAnEvictedSlotRefusesToRestore()
         {
             using var repo = NewWorld();
-            var e = repo.CreateEntity(); repo.SetComponent(e, new KeyframeTestPos { X = 0f });
+            var e = repo.CreateEntity(); repo.SetComponent(e, new SimTransform { Position = new WorldPoint(0f, 0f, 0f) });
             var ring = new WorldSnapshotRing(maxDepth: 3);
             long first = ring.Capture(repo);
             for (int i = 0; i < 3; i++) ring.Capture(repo);

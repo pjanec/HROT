@@ -1,4 +1,5 @@
 using System.Linq;
+using Fdp.Toolkit.Combat.Components;
 using Fdp.Core;
 using Fdp.Toolkit.ReplayBrowser.Search;
 using Hrot.Diagnostics.Breakpoints;
@@ -33,10 +34,10 @@ public sealed class ReentrancyTests
         ComponentTypeRegistry.Clear();
         var (manager, liveRepo, _, tc) = ManagerFactory.Create();
 
-        liveRepo.RegisterComponent<TestHealth>();
+        liveRepo.RegisterComponent<Health>();
 
         var entity = liveRepo.CreateEntity();
-        liveRepo.AddComponent(entity, new TestHealth { Current = 100 });
+        liveRepo.AddComponent(entity, new Health { Current = 100 });
 
         // Register two breakpoints.
         var idA = manager.AddBreakpoint(new ExternalHitTagPredicateDto { Tag = "tagA" },
@@ -86,14 +87,14 @@ public sealed class ReentrancyTests
         var compiler = new PredicateCompiler(new ComponentEditServiceBuilder().Build());
         var mgr      = new DataBreakpointManager(repo, preTick, provider, tc, compiler);
 
-        repo.RegisterComponent<TestHealth>();
+        repo.RegisterComponent<Health>();
 
-        // Register 3 structural breakpoints all watching TestHealth Added.
+        // Register 3 structural breakpoints all watching Health Added.
         for (int i = 0; i < 3; i++)
         {
             mgr.AddBreakpoint(new StructuralPredicateDto
             {
-                ComponentType        = typeof(TestHealth),
+                ComponentType        = typeof(Health),
                 ModificationType     = StructuralModification.Added,
                 AuthorityRequirement = AuthorityRequirement.AnyAuthority
             }, displayName: $"StructBP{i}");
@@ -101,7 +102,7 @@ public sealed class ReentrancyTests
 
         // Add an entity so all 3 structural trackers will detect a new component.
         var entity = repo.CreateEntity();
-        repo.AddComponent(entity, new TestHealth { Current = 50 });
+        repo.AddComponent(entity, new Health { Current = 50 });
 
         // Track OnPauseStateChanged events.
         int pauseChangedCount = 0;

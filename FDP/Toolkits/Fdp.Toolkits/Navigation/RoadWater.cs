@@ -41,6 +41,32 @@ namespace Fdp.Toolkit.Navigation
         /// <summary>How many segments cross water (a rail reads it).</summary>
         public int WetSegments { get { int n = 0; foreach (var d in _depth) if (!float.IsNaN(d)) n++; return n; } }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3853</c> (R-3134) — the deepest water along a road run given as its own polyline (an outer mesh's Ford link: <c>CrossingLinks</c>), m (0 when none): the V-6 rule — a sample every
+        /// <see cref="SampleM"/>, the level of the water body there over the ROAD's own height (the path's), a stretch more than <see cref="ClearM"/> above the level dry. The outer has no fine
+        /// ground cells, so the body is the water polygon (<see cref="TerrainWater.At"/>), not <see cref="WaterCells.CellAt"/>.
+        /// </summary>
+        public static float DeepestAlong(TerrainWorld world, Vector3[] path)
+        {
+            var water = TerrainWater.Of(world);
+            float deepest = 0f;
+            if (!water.Any) return deepest;
+            for (int i = 0; i + 1 < path.Length; i++)
+            {
+                var a = path[i]; var b = path[i + 1];
+                int steps = Math.Max(1, (int)MathF.Ceiling(Vector2.Distance(new Vector2(a.X, a.Y), new Vector2(b.X, b.Y)) / SampleM));
+                for (int k = 0; k <= steps; k++)
+                {
+                    var p = Vector3.Lerp(a, b, (float)k / steps);
+                    if (water.At(new Vector2(p.X, p.Y)) is not { } body) continue;
+                    float level = TerrainWater.LevelOf(world, body);
+                    if (!float.IsFinite(level) || p.Z > level + ClearM) continue;
+                    deepest = MathF.Max(deepest, level - p.Z);
+                }
+            }
+            return deepest;
+        }
+
         private unsafe RoadWater Ensure(in RoadNetworkBlob roads, TerrainWorld world)
         {
             int m = roads.Segments.Length;

@@ -154,6 +154,55 @@ namespace Hrot.SimHost.Tests
             Assert.True(_world.GetSingletonManaged<ICoverProvider>()!.GetCoverPointsInRadius(new Vector2(10, 0), 5f, pts) > 0);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-6644</c> — a STEPPED run (Deterministic, 1/60) that waits a non-advancing frame for its step to land every few steps — Preview <i>Run to …</i>'s turbo,
+        /// an ACK-gated networked run — still starts the bake of a new obstacle after the 0.5 s quiet period of SIM time. 📐 Measured before (T32): each waiting frame flipped
+        /// the debounce to the wall clock and back, restarting the quiet period, so a laid deck stayed Constructing until the run stopped. A real PAUSE (no step for longer
+        /// than <see cref="StaticObstacleBakeSystem.StepGapWallSeconds"/>) still bakes on the wall clock. 🔴 Red-proof: before the fix (the waiting frame = a wall-clock frame) no
+        /// bake starts in 600 steps ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(1f / 60f, 6)]
+        [InlineData(1f / 6f, 6)]
+        [InlineData(1f / 60f, 2)]
+        public void CE6644_AStepThatWaitsAFrameToLand_DoesNotRestartTheQuietPeriod(float step, int waitEvery)
+        {
+            var mode = Fdp.Core.Jobs.ParallelEntities.Mode;
+            try
+            {
+                Fdp.Core.Jobs.ParallelEntities.Mode = Fdp.Core.Jobs.SimulationMode.Deterministic;
+                Terrain();
+                var sys = System();
+                double t = 300.0; long frame = 1000;
+                void Frame(bool advance)
+                {
+                    _wall += 0.0005;   // a turbo frame: half a millisecond of wall clock
+                    if (advance) t += step;
+                    _world.SetSingletonUnmanaged(new GlobalTime { TotalTime = t, DeltaTime = advance ? step : 0f, FrameNumber = ++frame });
+                    sys.Execute(_world, advance ? step : 0f);
+                }
+                for (int i = 0; i < 10; i++) Frame(true);
+                Obstacle(10f);
+                double laidAt = t;
+                int steps = 0;
+                while (!sys.Baking && sys.Bakes == 0 && steps < 600)
+                {
+                    Frame(true); steps++;
+                    if (steps % waitEvery == 0) Frame(false);   // the frame that waits for the step to land
+                }
+                Assert.True(sys.Baking || sys.Bakes > 0, $"no bake started in {steps} steps of {step:0.###} s");
+                Assert.InRange(t - laidAt, 0.5, 0.5 + 2 * step + 1e-6);   // the quiet period, in sim time
+
+                // a PAUSE (no step for longer than the gap) bakes the next change on the wall clock
+                RunUntilBaked(sys, 1);
+                Obstacle(20f);
+                _wall += 1.0; Frame(false);
+                _wall += 1.0; Frame(false);
+                Assert.True(sys.Baking || sys.Bakes == 2, "a paused world still bakes on the wall clock");
+            }
+            finally { Fdp.Core.Jobs.ParallelEntities.Mode = mode; }
+        }
+
         /// <summary>⭐⭐ <c>P7a_B2</c> — obstacles arriving in quick succession (a scenario's) are baked in ONE bake, all acked together.</summary>
         [Fact]
         public void P7a_B2_ObstaclesArrivingTogether_AreBakedOnce()

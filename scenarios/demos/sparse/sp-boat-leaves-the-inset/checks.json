@@ -1,0 +1,99 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - a small craft leaves a fine inset for the open sea and returns, through a water portal (docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §17, §19.8, CE-5102). Realism rows strict.",
+ "runFor": 1800,
+ "golden": false,
+ "do": [
+  {
+   "name": "out to sea",
+   "at": 2,
+   "order": {
+    "who": "Blue Speedboat",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 20,
+     "target": [
+      10000,
+      12000,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "name": "back to the basin",
+   "at": 900,
+   "order": {
+    "who": "Blue Speedboat",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 20,
+     "target": [
+      10000,
+      18100,
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {"name": "(P1) its plan is whole, out of the basin to the open sea", "on": "route", "who": "Blue Speedboat", "after": 3, "before": 60, "planned": true, "length": ["<=", 9200], "ends": [10000, 12000], "within": 60},
+  {"name": "(P2) its plan leaves by the water portal (9975, 17575)", "on": "route", "who": "Blue Speedboat", "after": 3, "before": 60, "passes": [9975, 17575], "within": 100},
+  {
+   "name": "(F1) it reaches (10000, 12000) on the open sea within 60 m",
+   "on": "near",
+   "who": "Blue Speedboat",
+   "point": [
+    10000,
+    12000
+   ],
+   "within": 60,
+   "before": 880
+  },
+  {
+   "name": "(F2) it is back in the basin (10000, 18100) within 30 m",
+   "on": "near",
+   "who": "Blue Speedboat",
+   "point": [
+    10000,
+    18100
+   ],
+   "within": 30,
+   "after": 900,
+   "before": 1780
+  },
+  {
+   "name": "(R1) its move never fails",
+   "never": {
+    "on": "field",
+    "who": "Blue Speedboat",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  },
+  {
+   "name": "(R2) it never lies still 20 s at the water portal (within 60 m of (9975, 17575))",
+   "never": {
+    "on": "still",
+    "who": "Blue Speedboat",
+    "m": 2,
+    "for": 20
+   },
+   "while": {
+    "on": "near",
+    "who": "Blue Speedboat",
+    "point": [
+     9975,
+     17575
+    ],
+    "within": 60
+   }
+  }
+ ]
+}

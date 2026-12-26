@@ -195,6 +195,8 @@ namespace Hrot.ScenarioEditor.Gizmos
             return true;
         }
 
+        private bool _held;   // ⭐ CE-6592 — the handle is held (pressed, not yet released): only then does the pointer move the point
+
         public void OnInteractionStarted(GizmoPickToken token, Vector3 worldPos)
         {
             _session.ClearReason();
@@ -211,18 +213,20 @@ namespace Hrot.ScenarioEditor.Gizmos
             if (idx < 0 || idx >= _points.Count) return;
             _activeVertex = idx;
             _savedPos     = _points[idx];
+            _held = true;
         }
 
         public void OnDragUpdate(Vector3 worldPos)
         {
             if (_refusing) return;
             if (_session.CentreDragging) { _session.UpdateCentreDrag(new Vector2(worldPos.X, worldPos.Y)); return; }
-            if (_activeVertex < 0 || _activeVertex >= _points.Count) return;
+            if (!_held || _activeVertex < 0 || _activeVertex >= _points.Count) return;
             _session.Set(_activeVertex, new Vector2(worldPos.X, worldPos.Y));
         }
 
         public void OnCommit(Vector3 worldPos)
         {
+            _held = false;
             if (_refusing) { _refusing = false; return; }
             // ⭐ B-17 P6 — a centre drag is ONE edit (a click on the handle that moved nothing is none)
             if (_session.CentreDragging)
@@ -237,6 +241,7 @@ namespace Hrot.ScenarioEditor.Gizmos
 
         public void OnCancel()
         {
+            _held = false;
             if (_session.CentreDragging) _session.CancelCentreDrag();
             if (_activeVertex >= 0 && _activeVertex < _points.Count)
                 _session.Set(_activeVertex, _savedPos);

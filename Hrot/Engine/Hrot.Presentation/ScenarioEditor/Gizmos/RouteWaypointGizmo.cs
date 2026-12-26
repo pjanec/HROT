@@ -145,6 +145,8 @@ namespace Hrot.ScenarioEditor.Gizmos
             }
         }
 
+        private bool _held;   // ⭐ CE-6592 — the handle is held (pressed, not yet released): only then does the pointer move the point
+
         public void OnInteractionStarted(GizmoPickToken token, Vector3 worldPos)
         {
             _session.ClearReason();
@@ -160,6 +162,7 @@ namespace Hrot.ScenarioEditor.Gizmos
             if (idx < 0 || idx >= _waypoints.Count) return;
             _activeVertex  = idx;
             _savedWaypoint = _waypoints[idx];
+            _held = true;
         }
 
         public void OnDragUpdate(Vector3 worldPos)
@@ -177,7 +180,7 @@ namespace Hrot.ScenarioEditor.Gizmos
                 }
                 return;
             }
-            if (_activeVertex < 0 || _activeVertex >= _waypoints.Count) return;
+            if (!_held || _activeVertex < 0 || _activeVertex >= _waypoints.Count) return;
             var wp = _waypoints[_activeVertex];
             // ⭐ CE-2172 — the map's X / Y are the waypoint's; its height (Z) is not the drag's to change
             wp.Position = new Vector3(worldPos.X, worldPos.Y, wp.Position.Z);
@@ -187,6 +190,7 @@ namespace Hrot.ScenarioEditor.Gizmos
 
         public void OnCommit(Vector3 worldPos)
         {
+            _held = false;
             // Finalize drag. Marker stays so more waypoints can be edited.
             // ⭐ CE-1096 (ROUTES1 §11.4 W-4) — and the waypoint STAYS SELECTED: a click is a press and a release, so deselecting here
             //   left the waypoint panel empty the moment the mouse came up (Escape / a deletion clear it)
@@ -205,6 +209,7 @@ namespace Hrot.ScenarioEditor.Gizmos
 
         public void OnCancel()
         {
+            _held = false;
             if (_session.CentreDragging)
             {
                 _session.CancelCentreDrag();

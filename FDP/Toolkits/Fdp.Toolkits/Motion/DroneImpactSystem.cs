@@ -92,6 +92,7 @@ namespace Fdp.Toolkit.Motion
             bool health = repo.IsComponentTypeRegistered<Health>();
             bool statuses = repo.IsComponentTypeRegistered<NavigationStatus>();
             bool flightStates = repo.IsComponentTypeRegistered<FlightState>(), descents = repo.IsComponentTypeRegistered<Descent>();
+            bool hqLinks = repo.IsComponentTypeRegistered<DroneHqLink>();
             var flyers = repo.Query().With<FlightState>().With<FlightParams>().With<SimTransform>().WithOwned<SimTransform>().With<SimVelocity>().Build();
             foreach (var d in flyers)
             {
@@ -125,6 +126,7 @@ namespace Fdp.Toolkit.Motion
                         //   inside its own hold and was destroyed with everyone aboard
                         //   — and what THAT carries: the gun on the HMMWV's roof is an entity of its own (the third flight)
                         if (descents && LetGo(repo, b, d)) continue;
+                        if (hqLinks && FromItsHatch(repo, d, b)) continue;   // ⭐ CE-19028 — it is born inside the hatch of the carrier it leaves
                         if (Fdp.Toolkit.Terrain.TerrainObstacles.IsFramed(repo, b)) continue;   // ⭐ CE-3748 (C-2) — its layout's pieces are the terrain test's (SightBlocked sees frames)
                         // ⭐ CE-4860 (unreal-ig, `ac-dogfight-2v2`) — a DEAD flyer falls THROUGH another aircraft in flight: it cannot come to rest on
                         //   a body that is itself airborne. 📐 Before, the winner chasing the falling wreck (R-10028's own note) put its collider on the
@@ -210,6 +212,18 @@ namespace Fdp.Toolkit.Motion
         {
             for (int i = 0; i <= Fdp.Toolkit.Behavior.Riding.MaxDepth && !body.IsNull; i++, body = Fdp.Toolkit.Behavior.Riding.CarrierOf(repo, body))
                 if (repo.HasComponent<Descent>(body) && repo.GetComponentRO<Descent>(body).Anchor == aircraft) return true;
+            return false;
+        }
+
+        /// <summary>⭐ <c>CE-19028</c> — is <paramref name="body"/> the carrier <paramref name="drone"/> came out of through a hatch (its HQ, whose type releases through an
+        /// opening), or something riding on it? A post's or a truck's drone is never born inside it: for them nothing changes.</summary>
+        private static bool FromItsHatch(EntityRepository repo, Entity drone, Entity body)
+        {
+            if (!repo.HasComponent<DroneHqLink>(drone)) return false;
+            var hq = DroneHqs.HqOf(repo, drone);
+            if (hq.IsNull || !CombatTkb.TryGetTemplate(repo, hq, out var t) || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneHqDto>() is not { ReleaseOpening: >= 0 }) return false;
+            for (int i = 0; i <= Fdp.Toolkit.Behavior.Riding.MaxDepth && !body.IsNull; i++, body = Fdp.Toolkit.Behavior.Riding.CarrierOf(repo, body))
+                if (body == hq) return true;
             return false;
         }
 

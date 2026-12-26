@@ -543,6 +543,37 @@ namespace Fdp.Toolkit.Behavior
         public static Vector3 BoardingPoint(EntityRepository repo, Entity vehicle) => DismountPoint(repo, vehicle, 0, 1);
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3866</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §8.2 ⑦) — WHERE A SWIMMER AIMS to meet a moving vessel: <paramref name="point"/> (its boarding
+        /// point) moved on by the vessel's velocity to where he can reach it at swim speed (the intercept). A man not in the water aims at the point itself. False: the vessel is faster
+        /// than he swims — it cannot be chased. Allocation-free.
+        /// </summary>
+        public static bool TryInterceptAim(EntityRepository repo, Entity swimmer, Entity vehicle, Vector3 point, out Vector3 aim)
+        {
+            aim = point;
+            if (!repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() || repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is not { } terrain) return true;
+            if (!Has<SimTransform>(repo, swimmer) || !Has<SimVelocity>(repo, vehicle)) return true;
+            Vector3 from = repo.GetComponentRO<SimTransform>(swimmer).Position;
+            if (!Fdp.Toolkit.Terrain.Swim.InTheWater(terrain, Fdp.Toolkit.Terrain.TerrainWater.Of(terrain), from)) return true;
+            var lin = repo.GetComponentRO<SimVelocity>(vehicle).Linear;
+            return TryIntercept(new Vector2(from.X, from.Y), Fdp.Toolkit.Terrain.Swim.SpeedMps, point, new Vector2(lin.X, lin.Y), out aim);
+        }
+
+        /// <summary>⭐ CE-3866 — the intercept of a point moving at <paramref name="velocity"/> by a mover of <paramref name="speed"/> from <paramref name="from"/>: |point + v t − from| = speed t.
+        /// A still point (under 0.05 m/s) is itself; false when it is at least as fast as the mover.</summary>
+        public static bool TryIntercept(Vector2 from, float speed, Vector3 point, Vector2 velocity, out Vector3 aim)
+        {
+            aim = point;
+            float v2 = velocity.LengthSquared();
+            if (v2 < 0.05f * 0.05f) return true;
+            if (v2 >= speed * speed) return false;
+            var d = new Vector2(point.X, point.Y) - from;
+            float a = v2 - speed * speed, b = 2f * Vector2.Dot(d, velocity), c = d.LengthSquared();
+            float t = (-b - MathF.Sqrt(MathF.Max(0f, b * b - 4f * a * c))) / (2f * a);   // a < 0: the one positive root
+            aim = new Vector3(point.X + velocity.X * t, point.Y + velocity.Y * t, point.Z);
+            return true;
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R3 ②) — the layer-mask bit a walk to board <paramref name="vehicle"/> carries: <see cref="Fdp.Toolkit.Navigation.NavLayerSelection.WaterModifier"/>
         /// when the vessel stands IN the water (its position under a water polygon) — a boarding there may swim to it (an SOP embark to a boat in the band still works); 0 otherwise.
         /// </summary>

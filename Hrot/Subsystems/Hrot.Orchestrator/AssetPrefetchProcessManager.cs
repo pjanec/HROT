@@ -157,7 +157,17 @@ public sealed class AssetPrefetchProcessManager
                     if (autosave.Refusal is { } why) throw new InvalidOperationException($"cannot recover '{scenarioId}': {why}");
                     return _gateway.PrefetchScenarioAsync(scenarioId, targets, nas, _tkbName, copy.Token, scenarioFileFrom: autosave.DataPath);
                 });   // Task.Run of a Task-returning lambda already unwraps
-            var copying = stager == null
+            // ⭐⭐ CE-3876 (aero's NOTE_Aero_To_All_Terrain_Reimport_Blocks_The_Harness ①) — the staging's work (a first-use terrain IMPORT inside the overlay compile, minutes) reports
+            //   into THIS master's staging progress: the ambient is captured by every task started below (the importer's own Task.Run included) and restored at once, so
+            //   nothing else on this thread reports into it. The master's readiness text carries its detail while the load is parked (ClusterMaster.Readiness).
+            var staging = StagingProgress.Of(_bus);
+            staging.Active("staging").Dispose();   // a new staging: the last one's detail is cleared
+            var outer = LoadProgress.Current;
+            LoadProgress.Current = staging;
+            System.Threading.Tasks.Task<GatewayResult> copying;
+            try
+            {
+            copying = stager == null
                 ? CopyAsync()
                 : System.Threading.Tasks.Task.Run(() => stager(scenarioId))
                     .ContinueWith(staged => staged.IsFaulted
@@ -165,6 +175,8 @@ public sealed class AssetPrefetchProcessManager
                             : CopyAsync(),
                         System.Threading.Tasks.TaskScheduler.Default)
                     .Unwrap();
+            }
+            finally { LoadProgress.Current = outer; }
             _ = copying
                 .ContinueWith(task =>
                 {

@@ -1,0 +1,57 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "coast",
+  "description": "What: CE-3857 (DESIGN_Vehicles_In_Water A-2, VW-10) - an AAV7A1 amphibian (float depth 1.1 m, 3.6 m/s afloat) put in coast's river's DEEP reach at (489, 760) is sent by a superior's plan (MoveToLocation, no order - an amphibian swims deep water unordered, R-3133) to the east bank of the test ford (547, 895), 140 m up the river. Its only way out is the ford (the deep reach's banks are 1 : 1 cliffs). Judge: (F1) it reaches the point within 15 m; (F2) it swims - in the water 10 s on end; (R1) it is never on the deep bed (z < -1.3: afloat it rides at the level - 1.1); (R2) it is never stuck in the water 120 s on end. Fail: it sinks to the bed and drives it, stops in the water, or never gets out."
+ },
+ "entities": {
+  "cf385701-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     489.4,
+     760.0,
+     -1.1
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 143
+   },
+   "EntityInfo": {
+    "Name": "AAV7",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Behavior": {
+    "Name": "MoveToLocation",
+    "Params": {
+     "speed": 6,
+     "arrivalRadius": 6,
+     "target": [
+      547.0,
+      895.0,
+      0
+     ]
+    },
+    "Origin": "Superior"
+   },
+   "Sop": {
+    "Name": "BasicVehicleSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  }
+ }
+}

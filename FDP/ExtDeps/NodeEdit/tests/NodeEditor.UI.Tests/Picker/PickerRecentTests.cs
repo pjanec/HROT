@@ -43,13 +43,30 @@ public sealed class PickerRecentTests : IDisposable
         var recent = RecentStore.Load(FilePath);
         recent.Push("entity", "Mine Clearer (engineer tank)");
         recent.Push("entity", "Recon pod");
-        var state = StateWith(recent, "entity", E("Mine Clearer (engineer tank)", category: "Ground vehicles/Armored Utility Vehicle"), E("Recon drone", category: "Aircraft"), E("Recon pod", category: "Aircraft"));
+        var state = StateWith(recent, "entity", E("Mine Clearer (engineer tank)", category: "Ground vehicles/Armored Utility Vehicle"), E("Recon drone", category: "Aircraft"), E("Recon pod", category: "Aircraft"), E("Rescue wagon", category: "Ground vehicles"));
 
         state.SearchText = "recon";
         state.Refilter();
 
-        state.Filtered.Select(f => f.Entry.Name).Should().Equal(new[] { "Recon pod", "Recon drone", "Mine Clearer (engineer tank)" },
-            "the two Recon entries name the query (the recent one first); the Mine Clearer only spells it in order");
+        state.Filtered.Select(f => f.Entry.Name).Should().Equal(new[] { "Recon pod", "Recon drone", "Rescue wagon" },
+            "the two Recon entries name the query (the recent one first); the Rescue wagon only spells it in order (the Mine Clearer only across folders: dropped, CE-6592)");
+    }
+
+    // ⭐ CE-6592 (walking T12) — `engineer` listed two insurgent machine gunners: the letters in order, collected from three folders of the path.
+    //   🔴 Red-proof (compiles): drop IsScatteredAcrossFolders in PickerState.Refilter ⇒ the gunner is listed.
+    [Fact]
+    public void CE6592_A_weak_match_scattered_across_folders_is_not_a_match()
+    {
+        var state = StateWith(RecentStore.Load(FilePath), "entity",
+            E("Mine Clearer (engineer tank)", category: "Ground vehicles/Armored"), E("MiddleEastMachineGunner", category: "Life Form/Land/Insurgent"), E("Grenadier", category: "Soldiers"));
+
+        state.SearchText = "engineer";
+        state.Refilter();
+        state.Filtered.Select(f => f.Entry.Name).Should().Equal("Mine Clearer (engineer tank)");
+
+        state.SearchText = "lifeinsmiddle";   // nothing names it strongly: a deep-path abbreviation still reaches it
+        state.Refilter();
+        state.Filtered.Select(f => f.Entry.Name).Should().Equal("MiddleEastMachineGunner");
     }
 
     // ── the store: persisted, per kind ───────────────────────────────────────

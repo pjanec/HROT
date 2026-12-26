@@ -12,6 +12,21 @@ related-designs:
 -->
 # STATUS — drone lane — **the old-bug sweep is COMPLETE; now on `CE-6614` (the bank cut), coordinator's handoff**
 
+## ✅ `2026-12-25 06:45` — **both held merges are TAKEN; all eight lanes integrated** (`79a69e61ff`)
+
+| | |
+|---|---|
+| ⭐ **the holds cleared themselves** | backend repacked the atlas page, terrain reconciled the baker loop — ⭐ both merges then went through **with no conflict at all**, so nothing had to be guessed and no lane's work was dropped |
+| 📐 **cost of holding** | ~6 h of integration lag on two lanes, against silently deleting a thumbnail (atlas) or the vehicle layer (baker) |
+| ⭐ **verified on FRESH binaries** | `EntityTypeCatalog` + `PutASquadAboard` + `UnitInThePickList` **56 / 56** · terrain incl. the water cut **113 / 113** |
+| ⚠ **a near-miss worth keeping** | the first post-merge check reported tests PASSING **and** 14 build errors — the suites had run `--no-build` against STALE binaries. ⭐ Rebuilding showed the tree is clean (the 14 were from the first build, before dependencies compiled in order) and the suites really pass. ⛔ Reading only the green line would have called a possibly-broken merge verified — the **third** time today this family nearly produced a false green |
+
+### Still open
+| | |
+|---|---|
+| `DECISIONS_Drone` §7 | the fire-team row (lean: resolve by `UnitSubordinate.FireTeam`, no new entities) |
+| the band's edge | `WaterCells.CellOf` — standing offer to backend |
+
 ## ✅ DONE — `CE-6614` the ground is cut at the water's edge (R-4438), built at `848e94b2f9`
 
 | | |

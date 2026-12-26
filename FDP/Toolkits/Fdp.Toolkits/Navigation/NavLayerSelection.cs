@@ -156,7 +156,7 @@ namespace Fdp.Toolkit.Navigation
                 uint woods = WoodsFactorBits(vp.OffRoadForest);   // ⭐ CE-4621 MC-2a — the type's own forest factor prices the woods
                 // ⭐ CE-4369 (R-4190 Q-T1 / Q-T2) — a TRACKED vehicle plans on the vehicle layer with the tracked modifier: woods open to
                 //   it at a high cost, closed to a wheeled one (the provider's per-mover filter). The ONE locomotion rule decides.
-                return Fdp.Toolkit.Motion.Locomotions.Of(repo, entity) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.Tracked
+                return Fdp.Toolkit.Motion.Locomotions.HasTracks(repo, entity)   // ⭐ CE-3856 (VW-11a) — the running gear
                     ? (NavLayerMask)((uint)NavLayerMask.Vehicle | TrackedModifier | woods) : (NavLayerMask)((uint)NavLayerMask.Vehicle | woods);
             }
             return repo.HasComponent<VehicleState>(entity) ? NavLayerMask.Vehicle : NavLayerMask.Infantry;

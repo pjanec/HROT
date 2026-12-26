@@ -13,8 +13,7 @@
     "Blue Stochastic Squad/6",
     "Blue Stochastic Squad/7",
     "Blue Stochastic Squad/8",
-    "Blue Stochastic Squad/9",
-    "Blue Stochastic Squad/10"
+    "Blue Stochastic Squad/9"
   ],
   "expect": [
     {
@@ -44,12 +43,12 @@
       "after": "split+3"
     },
     {
-      "name": "X2-B: its 10 men are in its roster (the handover assigned them)",
+      "name": "X2-B: its 9 men are in its roster (the handover assigned them)",
       "on": "field",
       "who": "Blue Stochastic Squad",
       "path": "UnitRoster.Count",
       "op": "==",
-      "value": 10,
+      "value": 9,
       "after": "split",
       "before": "split+3"
     },

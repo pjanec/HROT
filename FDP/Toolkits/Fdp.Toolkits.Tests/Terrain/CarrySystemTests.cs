@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -83,6 +84,122 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(carry >= 0 && m >= 0 && m < carry, $"{mover} must run before the carry: {string.Join(", ", order)}");
         }
 
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-14032</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §77) — A HELICOPTER LANDS ON A DECK UNDER WAY: ordered to a place in the ship's frame, 30 m over it and then onto it, it comes to
+        /// that place while she makes 12 m/s and turns, and rides her from there. 🔴 Red-proof: the deck's velocity not carried (<c>DeckVelocity</c> zero) ⇒ it trails by v²/2a, never over the spot ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE14032_AHelicopter_LandsOnItsSpotOfADeck_ThatSailsAndTurns()
+        {
+            using var repo = Repo();
+            repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>(); repo.RegisterComponent<Fdp.Toolkit.Motion.FlightState>();
+            repo.RegisterComponent<Fdp.Toolkit.Navigation.NavigationIntent>(); repo.RegisterComponent<Fdp.Toolkit.Navigation.NavigationStatus>();
+            repo.RegisterComponent<Fdp.Toolkit.Motion.FlightParams>(); repo.RegisterComponent<DoorState>();
+            repo.RegisterManagedComponent<TerrainObjectKey>();
+            const float dt = 1f / 60f;
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = dt, TimeScale = 1.0f });
+            repo.SetSingletonManaged(Flat());
+            var ship = repo.CreateEntity();
+            repo.AddComponent(ship, new FramedBuilding { Template = new FixedString32("cvn65-flight-deck") });
+            repo.AddComponent(ship, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            repo.AddComponent(ship, new NetworkIdentity { Value = 7777 });
+            repo.AddComponent(ship, new SimVelocity());
+            var heli = repo.CreateEntity();
+            repo.AddComponent(heli, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
+            repo.AddComponent(heli, new Fdp.Toolkit.Motion.FlightState { Airborne = 1 });
+            repo.AddComponent(heli, Fdp.Toolkit.Motion.FlightParams.From(new Fdp.Toolkit.Tkb.Domain.FlightParamsDto()));
+            repo.AddComponent(heli, new Fdp.Toolkit.Navigation.NavigationStatus());
+            repo.AddComponent(heli, new SimTransform { Position = new Vector3(150f, 120f, 70f), Rotation = Quaternion.Identity });
+            repo.SetAuthority<SimTransform>(heli, true);
+            repo.AddComponent(heli, new SimVelocity());
+            var spot = new Vector3(40f, 10f, 19.54f);
+            Fdp.Toolkit.Navigation.NavigationIntent To(uint id, Vector3 local, float radius) => new()
+                { IntentId = id, Mode = Fdp.Toolkit.Navigation.NavigationMode.PathToPoint, RouteEntityId = 7777, FinalDestination = local, ArrivalRadius = radius };
+            repo.AddComponent(heli, To(1, spot + new Vector3(0f, 0f, 30f), 1.5f));
+
+            var air = new Fdp.Toolkit.Motion.AirMotionSystem();
+            var carry = new CarrySystem();
+            float yaw = 0f; const float turn = 0.02f; bool over = false; int down = -1;
+            for (int i = 0; i < 60 * 90; i++)
+            {
+                repo.Tick();
+                air.Execute(repo, dt);   // the program's order: the aircraft, the ship, then what she carries
+                yaw += turn * dt;
+                var v = 12f * new Vector3(MathF.Cos(yaw), MathF.Sin(yaw), 0f);
+                var st = repo.GetComponent<SimTransform>(ship);
+                st.Position = st.Position.AsVector3 + v * dt; st.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw);
+                repo.SetComponent(ship, st);
+                repo.SetComponent(ship, new SimVelocity { Linear = v, Angular = new Vector3(0f, 0f, turn) });
+                carry.Execute(repo, dt);
+                var status = repo.GetComponent<Fdp.Toolkit.Navigation.NavigationStatus>(heli);
+                if (!over && status.IntentId == 1 && status.Result == Fdp.Toolkit.Navigation.NavigationResult.Arrived) { over = true; repo.SetComponent(heli, To(2, spot, 3f)); }
+                if (over && down < 0 && repo.GetComponent<Fdp.Toolkit.Motion.FlightState>(heli).Airborne == 0) down = i;
+            }
+            Assert.True(over, "it comes over its spot while she sails");
+            Assert.True(down >= 0, "and down");
+            Assert.True(repo.HasComponent<Aboard>(heli), "she carries it");
+            var at = repo.GetComponent<Aboard>(heli).Local;
+            Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(spot.X, spot.Y)) < 3f, $"it stands on its spot, long after: {at}");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14037</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §77) — A HELICOPTER PLACED ON A DECK UNDER WAY TAKES OFF: ordered away while she makes 10 m/s, it reports the take-off (what tells the
+        /// crash rule the deck is no accident), lets go of her at once and climbs straight up from its spot in HER frame. 🔴 Red-proofs: <c>StandsAboard</c> out of <c>OnGear</c> ⇒ no take-off phase; the
+        /// climb out of <c>Parked</c> ⇒ held on the deck; the deck's velocity not carried ⇒ she slides away under it.
+        /// </summary>
+        [Fact]
+        public void CE14037_AHelicopterPlacedOnADeckUnderWay_TakesOff_StraightUpFromItsSpot()
+        {
+            using var repo = Repo();
+            repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>(); repo.RegisterComponent<Fdp.Toolkit.Motion.FlightState>();
+            repo.RegisterComponent<Fdp.Toolkit.Navigation.NavigationIntent>(); repo.RegisterComponent<Fdp.Toolkit.Navigation.NavigationStatus>();
+            repo.RegisterComponent<Fdp.Toolkit.Motion.FlightParams>(); repo.RegisterComponent<DoorState>();
+            repo.RegisterManagedComponent<TerrainObjectKey>();
+            const float dt = 1f / 60f; const long Uh = 9140331;
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = dt, TimeScale = 1.0f });
+            repo.SetSingletonManaged(Flat());
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var type = new Fdp.Interfaces.TkbTemplate("Helo", Uh);
+            var geo = new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto { Length = 15f, Width = 3f, Height = 4f };
+            foreach (var (x, y) in new[] { (3f, 0f), (-2f, 1.4f), (-2f, -1.4f) }) geo.GroundContacts.Add(new() { Name = "wheel", X = x, Y = y, Z = 0f, WheelRadius = 0.3f });
+            type.AddDescriptor(geo); db.Register(type);
+            repo.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            if (!repo.IsComponentTypeRegistered<TkbIdentity>()) repo.RegisterComponent<TkbIdentity>();
+            var ship = repo.CreateEntity();
+            repo.AddComponent(ship, new FramedBuilding { Template = new FixedString32("cvn65-flight-deck") });
+            repo.AddComponent(ship, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            repo.AddComponent(ship, new NetworkIdentity { Value = 7777 });
+            repo.AddComponent(ship, new SimVelocity());
+            var heli = repo.CreateEntity();
+            repo.AddComponent(heli, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)Uh });
+            repo.AddComponent(heli, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
+            repo.AddComponent(heli, new Fdp.Toolkit.Motion.FlightState { Airborne = 1 });
+            repo.AddComponent(heli, Fdp.Toolkit.Motion.FlightParams.From(new Fdp.Toolkit.Tkb.Domain.FlightParamsDto()));
+            repo.AddComponent(heli, new Fdp.Toolkit.Navigation.NavigationIntent()); repo.AddComponent(heli, new Fdp.Toolkit.Navigation.NavigationStatus());
+            repo.AddComponent(heli, new SimTransform { Position = new Vector3(40f, 10f, 19.54f), Rotation = Quaternion.Identity });
+            repo.SetAuthority<SimTransform>(heli, true);
+            repo.AddComponent(heli, new SimVelocity());
+            var air = new Fdp.Toolkit.Motion.AirMotionSystem(); var carry = new CarrySystem();
+            var v = new Vector3(10f, 0f, 0f);
+            void Tick()
+            {
+                repo.Tick(); air.Execute(repo, dt);
+                var st = repo.GetComponent<SimTransform>(ship); st.Position = st.Position.AsVector3 + v * dt; repo.SetComponent(ship, st);
+                repo.SetComponent(ship, new SimVelocity { Linear = v }); carry.Execute(repo, dt);
+            }
+            air.Execute(repo, dt); carry.Execute(repo, dt);
+            for (int i = 0; i < 60; i++) Tick();
+            Assert.True(repo.HasComponent<Aboard>(heli), "premise: it rides her");
+            repo.SetComponent(heli, new Fdp.Toolkit.Navigation.NavigationIntent { IntentId = 1, Mode = Fdp.Toolkit.Navigation.NavigationMode.PathToPoint, FinalDestination = new Vector3(900f, 10f, 60f), ArrivalRadius = 5f });
+            Tick();
+            Assert.Equal(Fdp.Toolkit.Navigation.NavigationPhase.TakingOff, repo.GetComponent<Fdp.Toolkit.Navigation.NavigationStatus>(heli).Phase);
+            for (int i = 0; i < 90; i++) Tick();
+            var local = repo.GetComponent<SimTransform>(heli).Position.AsVector3 - repo.GetComponent<SimTransform>(ship).Position.AsVector3;
+            Assert.False(repo.HasComponent<Aboard>(heli), "it has let go of her");
+            Assert.True(local.Z > 24f, $"it climbs: {local}");
+            Assert.True(MathF.Abs(local.X - 40f) < 1f && MathF.Abs(local.Y - 10f) < 1f, $"straight up from its spot: {local}");
+        }
 
         /// <summary>
         /// ⭐⭐⭐ <c>CE-14006</c> / closes <c>CE-3819</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §3 SA-R3) — A PARKED AIRCRAFT RIDES
@@ -515,6 +632,112 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(sea.Y > 2.5f && MathF.Abs(sea.Z - 2f) < 0.05f, $"into the water beside the hull, not under it: {sea}");
             Assert.True(repo.HasComponent<Aboard>(aft) && repo.HasComponent<Aboard>(lying), "③");
             Assert.Equal(1, carry.Overboard);
+        }
+
+        // ── ⭐ CE-3763 (Vehicles_With_Decks §5o) — the carry meets the world ─────────────────────────────────────────────
+
+        private static (EntityRepository repo, Entity frame, Func<Fdp.Toolkit.Tkb.Domain.StanceId, Vector3, Entity> man) JoltWorld(TerrainWorld world)
+        {
+            var repo = Repo();
+            repo.RegisterComponent<VehicleState>();
+            repo.RegisterComponent<Fdp.Toolkit.Combat.EffectState>();
+            repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+            repo.RegisterEvent<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>();
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f, TotalTime = 10.0 });
+            repo.SetSingletonManaged(world);
+            var frame = Frame(repo, 3763, new Vector3(0f, 0f, 0.6f), Quaternion.Identity);
+            repo.AddComponent(frame, new VehicleState());
+            Entity Man(Fdp.Toolkit.Tkb.Domain.StanceId stance, Vector3 local)
+            {
+                var m = repo.CreateEntity();
+                repo.AddComponent(m, new SimTransform { Position = Posed(repo, frame, local), Rotation = Quaternion.Identity });
+                repo.SetAuthority<SimTransform>(m, true);
+                repo.AddComponent(m, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+                repo.AddComponent(m, new Hrot.MuscleCharacter.Animation.Components.StanceStatus { CurrentStance = stance });
+                repo.AddComponent(m, new Fdp.Toolkit.Combat.EffectState());
+                repo.AddComponent(m, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+                repo.AddComponent(m, new Aboard { Frame = Fdp.Toolkit.Replication.EntityRef.Of(repo, frame), Local = local });
+                return m;
+            }
+            return (repo, frame, Man);
+        }
+
+        private static List<Fdp.Toolkit.Combat.Events.DamageAssessedEvent> Jolted(EntityRepository repo)
+        {
+            repo.Bus.SwapBuffers();
+            var list = new List<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>();
+            foreach (var e in repo.Bus.Read<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>()) list.Add(e);
+            return list;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3763</c> ③ — a HARD STOP (the frame's <c>VehicleState.Accel</c> ≤ −4 m/s²) knocks a STANDING rider down through the ordinary knock-down event
+        /// (<c>Push</c>, no damage); ordinary braking (−2) does not; a crouched man holds to −8; a lying man and a seated man never; and a jolt is published once.
+        /// 🔴 Red-proof: the carry's <c>Jolts.Check</c> call removed ⇒ no event.
+        /// </summary>
+        [Fact]
+        public void CE3763_AHardStop_KnocksAStandingRiderDown_NotOnOrdinaryBraking_ACrouchedOneOnlyHarder()
+        {
+            var (repo, frame, man) = JoltWorld(Flat());
+            using var _ = repo;
+            var standing = man(Fdp.Toolkit.Tkb.Domain.StanceId.Standing, new Vector3(1f, 0f, 0f));
+            var crouched = man(Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, new Vector3(-1f, 0f, 0f));
+            man(Fdp.Toolkit.Tkb.Domain.StanceId.Prone, new Vector3(0f, 1f, 0f));
+            var carry = new CarrySystem();
+            void Brake(float accel) { repo.GetComponentRW<VehicleState>(frame).Accel = accel; carry.Execute(repo, 1f / 60f); }
+
+            Brake(-2f);
+            Assert.Empty(Jolted(repo));
+            Brake(-6f);
+            var hits = Jolted(repo);
+            var hit = Assert.Single(hits);
+            Assert.Equal(standing, hit.HitEntity);
+            Assert.Equal(Fdp.Toolkit.Combat.HitEffect.Push, hit.Effect);
+            Assert.Equal(0f, hit.TotalDamage);
+            Assert.Equal(frame, hit.Source);
+            Brake(-6f);
+            Assert.Empty(Jolted(repo));   // once: the event lands a frame later, he is not jolted again meanwhile
+            Brake(-9f);
+            Assert.Equal(crouched, Assert.Single(Jolted(repo)).HitEntity);
+            Assert.Equal(2, carry.Jolts.Stopped);   // the standing and the crouched man — never the lying one
+            Assert.Equal(0, carry.Jolts.Struck);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3763</c> ① — a LOW BRIDGE: a rider STANDING on a frame that carries him under a world solid (a slab 2.2 m over the ground, his head at 2.4) is struck — the
+        /// ordinary knock-down (<c>Impact</c>, 5 % of his Health), once — and never carried through it standing; a crouched man (head 1.85) and a lying man pass under.
+        /// 🔴 Red-proof: the bridge test removed from <c>RiderJolts</c> ⇒ no event.
+        /// </summary>
+        [Fact]
+        public void CE3763_ALowBridge_StrikesAStandingRider_ACrouchedOrLyingOnePassesUnder()
+        {
+            var world = TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-200,-200,200,200],"groundZ":0},"features":[""" +
+                """{"type":"Feature","properties":{"kind":"building","height":1.0,"baseZ":2.2,"label":"bridge"},"geometry":{"type":"Polygon","coordinates":[[[10,-20],[14,-20],[14,20],[10,20],[10,-20]]]}}]}""", "c4",
+                TerrainAssets.ForFolder(Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "bt-range")));
+            var (repo, frame, man) = JoltWorld(world);
+            using var _ = repo;
+            var standing = man(Fdp.Toolkit.Tkb.Domain.StanceId.Standing, new Vector3(0f, 1f, 0f));
+            var crouched = man(Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, new Vector3(0f, -1f, 0f));
+            man(Fdp.Toolkit.Tkb.Domain.StanceId.Prone, new Vector3(0f, 0f, 0f));
+            var carry = new CarrySystem();
+            var all = new List<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>();
+            int firstAt = -1;
+            for (int i = 0; i < 240; i++)   // 4 s at 5 m/s: x 0 → 20, under the bridge from x 10 to 14
+            {
+                repo.Tick();
+                var t = repo.GetComponent<SimTransform>(frame); t.Position = t.Position.AsVector3 + new Vector3(5f / 60f, 0f, 0f); repo.SetComponent(frame, t);
+                carry.Execute(repo, 1f / 60f);
+                var got = Jolted(repo);
+                if (got.Count > 0 && firstAt < 0) firstAt = i;
+                all.AddRange(got);
+            }
+            var hit = Assert.Single(all);   // once (the knock-down window covers his time under it)
+            Assert.Equal(standing, hit.HitEntity);
+            Assert.Equal(Fdp.Toolkit.Combat.HitEffect.Impact, hit.Effect);
+            Assert.Equal(5f, hit.TotalDamage, 3);
+            Assert.True(firstAt >= 0 && firstAt * 5f / 60f >= 9f && firstAt * 5f / 60f <= 10.5f, $"struck as he meets its edge, not before or deep under it: frame {firstAt}");
+            Assert.Equal(1, carry.Jolts.Struck);
+            Assert.NotEqual(crouched, hit.HitEntity);
         }
 
         /// <summary>⭐ <c>CE-3747</c> (H-1, S1) — a type naming a deck layout gets its <see cref="FramedBuilding"/> from the translator (every node runs it: a ghost too);

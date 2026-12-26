@@ -1,0 +1,27 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - docs/designs/naval/DESIGN_Vehicles_In_Water.md section 10 (CE-3847). R-3130: realism rows strict.",
+ "runFor": 140,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) the truck reaches the east bank (547, 895) within 15 m before 120 s - across the ford",
+   "on": "near",
+   "who": "Patriot Truck",
+   "point": [
+    547.1,
+    895.0
+   ],
+   "within": 15,
+   "before": 120
+  },
+  {
+   "name": "(R1) it never stands in the water 40 s on end (stuck in the ford)",
+   "never": {
+    "on": "land",
+    "who": "Patriot Truck",
+    "is": "water",
+    "for": 40
+   }
+  }
+ ]
+}

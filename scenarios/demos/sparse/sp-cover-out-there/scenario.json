@@ -1,0 +1,97 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "sparse-land-mini",
+  "description": "What: On sparse-land-mini's OUTER (the coarse 20 m ground, no buildings or cover soup \u2014 DESIGN_Sparse_Terrain_Build \u00a77, B6 \u2463), a rifleman 'Runner' stands just over the crest of the north\u2013south ridge (crest x 5500, 200 m over the hills, 30\u00b0 flanks) at (5505, 5200), on its EAST side; a hostile rifleman 'Hostile 1' stands 70 m down the east flank at (5575, 5200), 81 m off in 3-D (a soldier's eyes reach 150 m), and fires at him (CombatPosture, Stay; both immortal) \u2014 until his rifle is emptied at 4 s (an immortal man hit every second is knocked down for good, CE-2571, and could never move). At 5 s Runner is ordered to TakeCover (the EQS cover search, 60 m). On the outer the cover generator is OuterCoverGenerator (CE-5097): the outer mesh's lattice, kept only where the composed ground hides a point from the threat \u2014 here only the points back over the crest on the WEST flank (x 5490 and below, 9\u201329 m under Hostile 1's line), a few steps up and then downhill (a 30\u00b0 climb is slow by Tobler's rule, CE-13003). Judge: (F1) Hostile 1 fires before 4 s; (F2) Runner gets back over the crest (x < 5500) by 40 s \u2014 measured 22.75 s; he lies just behind it, out of the shooter's sight; (R) from 30 s on he is never exposed to Hostile 1 for 5 s (exposed = Hostile 1's own sight, SightNow.Sees). CE-5097 (B6 \u2463)."
+ },
+ "entities": {
+  "5bb30000-0000-4000-8000-000000000301": {
+   "SimTransform": {
+    "Position": [
+     5505,
+     5200,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Runner",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "5bb30000-0000-4000-8000-000000000302": {
+   "SimTransform": {
+    "Position": [
+     5575,
+     5200,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     1,
+     0
+    ]
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Hostile 1",
+    "ForceId": "Hostile"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Behavior": {
+    "Name": "CombatPosture",
+    "Params": {
+     "Advance": {
+      "Objective": [
+       5575,
+       5200,
+       0
+      ],
+      "ArrivalRadius": 3
+     },
+     "Stay": true
+    },
+    "Origin": "Superior"
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  }
+ }
+}

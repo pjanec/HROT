@@ -1,0 +1,74 @@
+{
+ "$doc": "docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md \u00a77 sp-big-land-town-to-town - the scale check: it loads, and the coarse mesh joins two towns; nobody travels.",
+ "runFor": 12,
+ "golden": false,
+ "load": {
+  "maxSeconds": 30,
+  "maxMb": 4096
+ },
+ "do": [
+  {
+   "name": "to midtown",
+   "at": 2,
+   "order": {
+    "who": "Blue Jeep",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 8,
+     "speed": 10,
+     "roadUse": "Never",
+     "target": [
+      20000,
+      20000,
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the plan to midtown is whole, no long way round",
+   "on": "route",
+   "who": "Blue Jeep",
+   "after": 2,
+   "before": 7,
+   "planned": true,
+   "ends": [
+    20000,
+    20000
+   ],
+   "within": 10,
+   "length": [
+    "<=",
+    9000
+   ]
+  },
+  {
+   "name": "(F2) it crosses the river by the bridge",
+   "on": "route",
+   "who": "Blue Jeep",
+   "after": 2,
+   "before": 7,
+   "passes": [
+    17000,
+    20000
+   ],
+   "within": 60
+  },
+  {
+   "name": "(R) Blue Jeep's move never fails",
+   "never": {
+    "on": "field",
+    "who": "Blue Jeep",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  }
+ ]
+}

@@ -264,6 +264,23 @@ public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper 
         Assert.False(tab.Conflicted);
     }
 
+    /// <summary>⭐ CE-6640 (found walking tutorial T24) — a draft belongs to one ENTITY, not one network id: ids restart in every scenario, so the next
+    /// scenario's unit with the same id must not inherit the last one's unsent edit. 🔴 Red-proof (compiles): the GUID left out of the key ⇒ the same draft ⇒ red.</summary>
+    [Fact]
+    public void CE6640_ADraftDoesNotOutliveItsEntity_TheSameIdInTheNextScenarioStartsClean()
+    {
+        var svc = new FakeMissions { Plan = new MissionPlan() };
+        var tab = new OrdersTab(() => svc, () => null);
+        Guid rifleman = Guid.NewGuid(), bradley = Guid.NewGuid();
+        var mine = tab.EnsureDraft(1007, rifleman);
+        mine.Tasks.Add(OrdersPlanEdits.NewWait()); tab.Touch();
+        Assert.Same(mine, tab.EnsureDraft(1007, rifleman));                                 // the same unit keeps its draft
+        var next = tab.EnsureDraft(1007, bradley);                                          // another scenario: the same id, another unit
+        Assert.NotSame(mine, next);
+        Assert.Empty(next.Tasks);
+        Assert.False(tab.Dirty);
+    }
+
     [Fact]
     public void P7b_ApplySendsTheWholePlanWithItsBaseVersion_AndRefusesAnEmptyWait()
     {
@@ -328,6 +345,22 @@ public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper 
         Assert.Equal(42, OrdersPlanEdits.TargetOf(t).Ref.NetworkId);
         Assert.IsType<TaskFinishedPredicateDto>(ConditionCache.Parse(Assert.Single(t.Triggers).Params));
         Assert.Equal(1, ((TaskFinishedPredicateDto)OrdersPlanEdits.ThenUnitFinishes(unit, 0)).Task);   // a task number is 1-based
+    }
+
+    /// <summary>⭐ CE-6644 (DESIGN_Mission_Plan_Editor §5.2) — <i>when a unit finishes a task</i> waits for that task to END, so the row warns while it has no give-up (a sapper
+    /// killed by the charge he lays never finishes it); a give-up silences it, and another <i>then</i> never warns. 🔴 Red-proof (compiles): the give-up test dropped ⇒ red.</summary>
+    [Fact]
+    public void CE6644_AChainOnAnotherUnitsTask_WarnsItMayWaitForever_UntilItHasAGiveUp()
+    {
+        var t = new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = "Order.Hold" };
+        OrdersPlanEdits.WithThen(t, OrdersPlanEdits.ThenUnitFinishes(new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(42)), 1));
+        Assert.True(OrdersTab.WarnsWaitsForever(t));
+        Assert.Contains("never fires", OrdersTab.WaitsForeverTip);
+        OrdersPlanEdits.WithGiveUp(t, 600);
+        Assert.False(OrdersTab.WarnsWaitsForever(t));
+        var timer = new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = "Order.Hold" };
+        OrdersPlanEdits.WithThen(timer, OrdersPlanEdits.Then(ThenPreset.After, 60));
+        Assert.False(OrdersTab.WarnsWaitsForever(timer));
     }
 
     /// <summary>⭐ The picker's rules: the phases first by number, then the other triggers by title — authored (Edit) rules too; objectives are not offered.</summary>

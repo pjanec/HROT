@@ -59,6 +59,9 @@ namespace Fdp.Toolkit.Spatial.Eqs
             {
                 ref var c = ref candidates[i];
                 if (c.EntityId == -1L) continue;
+                // ⭐ CE-5097 — an outer cover point's cover toward this slot was proven by the composed sight (a crest or a wood, often tens of metres off):
+                //   this 3 m low line cannot see it
+                if ((c.FlagsMeaningful & OuterCoverGenerator.FlagOuterCover) != 0 && (c.Flags & OuterCoverGenerator.FlagOuterCover) != 0 && ContextSlotIndex == 1) continue;
                 var at = new Vector3(c.PositionX, c.PositionY, c.PositionZ);
                 if (world != null && InsideTest.IsInside(world, new Vector2(at.X, at.Y), out _)) { c.EntityId = -1; continue; }   // ⭐ CE-2592 — a room is not cover
                 var d = new Vector2(toward.X - at.X, toward.Y - at.Y);

@@ -720,25 +720,53 @@ public sealed class DetailsWindow
 
     private IReadOnlyList<DetailsFieldRect>? FieldRectsOf(in DetailsViewSelector.Choice choice)
     {
-        // ⭐ CE-18027 — the Orders view is not a FORM: publish its tasks' 'then' combos here, under the same `fields` list.
-        if (choice.View != null && Hrot.Editor.AiShared.Shell.OrdersTab.ThenRects.Count > 0)
+        // ⛔⛔ CE-18032 — this used to RETURN EARLY on the 'then' combos, which SHADOWED every form's fields whenever
+        //   `OrdersTab.ThenRects` still held a stale entry (it is static and only the Orders tab clears it). ⇒ the Crew
+        //   form published `fields: []` and the walk could not find anything on it. ⭐ Now: the form first, the 'then'
+        //   combos APPENDED — one list, nothing hidden.
+        _fieldRects.Clear();
+        if (choice.View != null && _instances.TryGetValue(choice.View.Id, out var inst) && inst is Hrot.Editor.AiShared.Shell.FormDetailsView fv)
         {
-            _fieldRects.Clear();
+            fv.View.CaptureLayout = true;   // ⭐ from the next frame; the rails' own flag, now on for the shown form
+            var decl = fv.Form;
+            var rects = fv.View.ItemRects;
+            for (int i = 0; i < rects.Count; i++)
+            {
+                var (field, min, max) = rects[i];
+                if ((uint)field >= (uint)decl.Fields.Count) continue;
+                _fieldRects.Add(new DetailsFieldRect(decl.Fields[field].Label ?? "", min.X, min.Y, max.X, max.Y));
+            }
+            // ⭐⭐ CE-18032 — and each LIST's add button by the label it SHOWS ("From the ORBAT…", "Equip…", "List…"),
+            //   which is the only way a walker can tell one form list's button from another's.
+            var lb = fv.View.ListButtonRects;
+            for (int i = 0; i < lb.Count; i++)
+                _fieldRects.Add(new DetailsFieldRect("button: " + lb[i].Label, lb[i].Min.X, lb[i].Min.Y, lb[i].Max.X, lb[i].Max.Y));
+        }
+        // ⛔⛔ CE-18034 — the Orders tab's rects live in STATICS, and a static outlives the tab that filled it: measured, the
+        //   SCENARIO form published its own 13 fields PLUS a stale `task: Location` and `then: when done`. ⚠ That is the same
+        //   shadowing CE-18032 fixed, re-made with new statics. ⇒ publish them ONLY while the Orders view is the chosen one,
+        //   and CLEAR them otherwise, so no other form can inherit them.
+        bool ordersShown = choice.View?.Id is { } vid && vid.Contains("orders", System.StringComparison.OrdinalIgnoreCase);
+        if (ordersShown)
+        {
+            var pf = Hrot.Presentation.Behavior.BehaviorParamsForm.LastFieldRects;
+            for (int i = 0; i < pf.Count; i++)
+                _fieldRects.Add(new DetailsFieldRect("task: " + pf[i].Label, pf[i].Min.X, pf[i].Min.Y, pf[i].Max.X, pf[i].Max.Y));
             var tr = Hrot.Editor.AiShared.Shell.OrdersTab.ThenRects;
             for (int i = 0; i < tr.Count; i++)
                 _fieldRects.Add(new DetailsFieldRect("then: " + tr[i].Preset, tr[i].Min.X, tr[i].Min.Y, tr[i].Max.X, tr[i].Max.Y));
-            return _fieldRects.ToArray();
+            // ⭐ CE-18035 — Apply / Revert, with enabled-ness and the refusal in the label, so a walk can press Apply or say why not.
+            var br = Hrot.Editor.AiShared.Shell.OrdersTab.ButtonRects;
+            for (int i = 0; i < br.Count; i++)
+                _fieldRects.Add(new DetailsFieldRect(
+                    "button: " + br[i].Label + (br[i].Enabled ? "" : " (disabled" + (br[i].Refusal is { } r ? ": " + r : "") + ")"),
+                    br[i].Min.X, br[i].Min.Y, br[i].Max.X, br[i].Max.Y));
         }
-        if (choice.View == null || !_instances.TryGetValue(choice.View.Id, out var inst) || inst is not Hrot.Editor.AiShared.Shell.FormDetailsView fv) return null;
-        fv.View.CaptureLayout = true;   // ⭐ from the next frame; the rails' own flag, now on for the shown form
-        var decl = fv.Form;
-        var rects = fv.View.ItemRects;
-        _fieldRects.Clear();
-        for (int i = 0; i < rects.Count; i++)
+        else
         {
-            var (field, min, max) = rects[i];
-            if ((uint)field >= (uint)decl.Fields.Count) continue;
-            _fieldRects.Add(new DetailsFieldRect(decl.Fields[field].Label ?? "", min.X, min.Y, max.X, max.Y));
+            Hrot.Editor.AiShared.Shell.OrdersTab.ThenRects.Clear();
+            Hrot.Editor.AiShared.Shell.OrdersTab.ButtonRects.Clear();
+            Hrot.Presentation.Behavior.BehaviorParamsForm.ClearLastFieldRects();
         }
         return _fieldRects.Count > 0 ? _fieldRects.ToArray() : null;
     }
@@ -879,6 +907,7 @@ public sealed class DetailsWindow
         "Slots"      => NodeEditor.Core.Widgets.Icons.Get("tab/slots"),       // ⭐ CE-8612 (UI-7, mockup ②) — a stochastic unit's slot table
         "Device"     => NodeEditor.Core.Widgets.Icons.Get("device/binoculars"),   // ⭐ SD-S5e (mockup 30) — a device's tab
         "Block"      => NodeEditor.Core.Widgets.Icons.Get("terrain/block"),   // ⭐ terrain authoring (mockup 2): the placed block's tab
+        "Door"       => NodeEditor.Core.Widgets.Icons.Get("door/close"),      // ⭐ CE-6641 (door-state-visual.svg B): a terrain door's tab
         "Ground"     => NodeEditor.Core.Widgets.Icons.Get("earth/mound"),     // ⭐ CE-4592 (mockup ground-shaping C): a ground shape's tab
         "Malfunctions" => NodeEditor.Core.Widgets.Icons.Get("tab/malfunctions"),   // ⭐ CE-2507 (malfunctions-instructor.svg) — the instructor's tab
         _ => null,

@@ -89,15 +89,22 @@ namespace Fdp.Toolkit.Spatial.Eqs
         public int Generate(Entity observer, ref EqsSensor sensor, ISimulationView view, Span<EqsResult> candidates)
         {
             if (view is not EntityRepository repo) return 0;
-            if (!repo.HasSingletonManaged<ICoverProvider>()) return 0;
-
-            ICoverProvider provider = repo.GetSingletonManaged<ICoverProvider>()!;
 
             // ⭐ §19 H3 — the self, not the observer: a child sensor's carrier has no position.
             if (!EqsContext.SelfPosition(repo, observer, sensor, out var selfPos)) return 0;
-            var center = AroundPoint1 && (sensor.ContextPointMask & EqsSensor.Point1Bit) != 0
+            bool aroundPoint = AroundPoint1 && (sensor.ContextPointMask & EqsSensor.Point1Bit) != 0;
+            var center = aroundPoint
                 ? new Vector2(sensor.ContextPoint1.X, sensor.ContextPoint1.Y)   // ⭐ CE-6605 — round the ask's point
                 : new Vector2(selfPos.X, selfPos.Y);
+
+            // ⭐⭐ CE-5097 (sparse terrain B6 ④) — on the OUTER of a sparse terrain the fine cover soup holds nothing: the outer cover generator answers (picked by
+            //   DOMAIN here, so every cover template asks it by construction). A man's plain cover only; a vehicle's hide, a roof, a fighting position keep the soup.
+            if (Kind == CoverKind.Cover && !RoofOnly && !FreeOnly && !VehicleFootprint
+                && EqsTerrainSight.World(repo) is { } sparse && OuterCoverGenerator.OnOuter(sparse, center.X, center.Y))
+                return OuterCoverGenerator.Fill(repo, observer, ref sensor, aroundPoint ? sensor.ContextPoint1 : selfPos, threatSlot: 1, candidates);
+
+            if (!repo.HasSingletonManaged<ICoverProvider>()) return 0;
+            ICoverProvider provider = repo.GetSingletonManaged<ICoverProvider>()!;
 
             // Intermediate stackalloc buffer for raw cover points.
             Span<CoverPoint> rawPoints = stackalloc CoverPoint[RoofOnly ? Math.Max(candidates.Length, RoofRawPoints) : candidates.Length];

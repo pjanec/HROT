@@ -1,0 +1,74 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md §3 — tutorial T30 Shaping the ground (CE-13198; PLAN_Tutorials §2e R20), built in the editor UI only (docs/presentation/tutorials/TUTORIAL_T30_Shaping_The_Ground.md). Models: tt-dozer-breach (a dozer cuts a wall, men walk through the cut), tt-ground-shaping (a Raise area), ua-squad-danger-crossing (the road-crossing drill).",
+  "runFor": 420,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "the dozer reaches the wall",
+      "on": "near",
+      "who": "Dozer",
+      "point": [
+        166,
+        65
+      ],
+      "within": 4
+    },
+    {
+      "name": "the squad waits behind the wall while the dozer cuts: no man past it before 40 s (the first walks through at ~44 s)",
+      "never": {
+        "on": "field",
+        "who": "*Infantry Squad 2 ",
+        "path": "SimTransform.Position.0",
+        "op": ">",
+        "value": 171
+      },
+      "before": 40
+    },
+    {
+      "name": "a man walks through the cut",
+      "on": "near",
+      "who": "*Infantry Squad 2 ",
+      "point": [
+        172,
+        65
+      ],
+      "within": 3,
+      "after": "the dozer reaches the wall"
+    },
+    {
+      "name": "the first man reaches the road",
+      "on": "near",
+      "who": "*Infantry Squad 2 ",
+      "point": [
+        200,
+        72
+      ],
+      "within": 12
+    },
+    {
+      "name": "all nine are across the road",
+      "on": "field",
+      "who": "*Infantry Squad 2 ",
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 215,
+      "quantifier": "all"
+    },
+    {
+      "name": "a man stands on the raised ground (2 m)",
+      "on": "field",
+      "who": "*Infantry Squad 2 ",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 1.5
+    },
+    {
+      "name": "realism: nobody fires (no enemy — watching, not shooting)",
+      "never": {
+        "on": "shot"
+      }
+    }
+  ]
+}

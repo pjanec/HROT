@@ -24,6 +24,9 @@ namespace Fdp.Toolkit.Terrain
     /// </summary>
     public static class AboardMarking
     {
+        /// <summary>A move this small in one tick (m; rad) is rounding, not a step (0.1 mm at 60 Hz is 6 mm/s).</summary>
+        private const float StillM = 0.0001f, StillRad = 0.00002f;
+
         public static void Mark(EntityRepository repo, Entity entity, FramePoses? frames, Vector3 restsAt, float yaw, float tolerance,
                                 Fdp.Core.Jobs.BatchContext? ctx = null)
         {
@@ -38,7 +41,18 @@ namespace Fdp.Toolkit.Terrain
             ref readonly var f = ref frames![i];
             float local = MathF.IEEERemainder(yaw - f.Yaw, 2f * MathF.PI);
             var value = new Aboard { Frame = Fdp.Toolkit.Replication.EntityRef.Of(repo, f.Entity), Local = f.ToLocal(restsAt), LocalYaw = local };
-            if (has) repo.SetComponent(entity, value);
+            if (has)
+            {
+                // ⭐⭐ CE-5123 (Vehicles_With_Decks §5n) — WHO DID NOT MOVE HIMSELF KEEPS HIS PLACE: the carry put him at frame × Local, so reading Local back from that rounded world position adds a rounding
+                //   error every tick. 📐 nv-ferry-jeep-round-trip: a parked jeep crept 7 cm on the ferry's deck in two minutes. Within the rounding (a few float steps of the coordinates) ⇒ nothing to write
+                var was = repo.GetComponentRO<Aboard>(entity);
+                float noise = MathF.Max(StillM, 4f * 1.2e-7f * (MathF.Abs(restsAt.X) + MathF.Abs(restsAt.Y)));
+                bool still = was.Frame == value.Frame && Vector3.DistanceSquared(was.Local, value.Local) <= noise * noise;
+                bool faces = still && MathF.Abs(MathF.IEEERemainder(local - was.LocalYaw, 2f * MathF.PI)) <= StillRad;
+                if (faces) return;
+                if (still) value.Local = was.Local;
+                repo.SetComponent(entity, value);
+            }
             else if (ctx is { } c) c.Commands.AddComponent(entity, in value);
             else repo.AddComponent(entity, value);
         }

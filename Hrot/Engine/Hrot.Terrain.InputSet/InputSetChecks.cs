@@ -109,17 +109,18 @@ public static class InputSetChecks
     private static void CheckLayout(List<string> problems, InputSetReader set, SetLayout l)
     {
         const double Eps = 1e-6;
-        void Part(LayoutPart p, double ring, string who)
+        // ⭐ CE-5095 (§12) — the OUTER's heights may be FINER than its posts (the importer takes its posts from them and the steep store sees what they hide)
+        void Part(LayoutPart p, double ring, string who, bool finer = false)
         {
             if (CheckHeights(problems, set, p.Heights, who) is not { } h) return;
             if ((long)h.Cols * h.Rows > MaxPosts) problems.Add($"{who}: {h.Cols} × {h.Rows} posts is more than {MaxPosts}");
-            if (Math.Abs(h.CellSize - p.CellM) > Eps) problems.Add($"{who}: the heights cell {InputSetReader.F(h.CellSize)} differs from the layout's cellM {InputSetReader.F(p.CellM)}");
+            if (finer ? h.CellSize - p.CellM > Eps : Math.Abs(h.CellSize - p.CellM) > Eps) problems.Add($"{who}: the heights cell {InputSetReader.F(h.CellSize)} differs from the layout's cellM {InputSetReader.F(p.CellM)}");
             if (h.OriginX > p.MinX - ring + Eps || h.OriginY > p.MinY - ring + Eps
                 || h.OriginX + (h.Cols - 1) * h.CellSize < p.MaxX + ring - Eps || h.OriginY + (h.Rows - 1) * h.CellSize < p.MaxY + ring - Eps)
                 problems.Add($"{who}: the heights do not cover its bounds{(ring > 0 ? " and ring" : "")}");
         }
 
-        Part(l.Outer, 0, "layout outer");
+        Part(l.Outer, 0, "layout outer", finer: true);
         var names = new HashSet<string>(StringComparer.Ordinal);
         for (int i = 0; i < l.Insets.Count; i++)
         {

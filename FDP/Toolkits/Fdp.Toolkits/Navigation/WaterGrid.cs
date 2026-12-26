@@ -40,7 +40,11 @@ namespace Fdp.Toolkit.Navigation
             if (cellM <= 0 || sampleM <= 0) throw new ArgumentOutOfRangeException(nameof(cellM));
             int cols = Math.Max(1, (int)MathF.Ceiling((maxX - minX) / cellM)), rows = Math.Max(1, (int)MathF.Ceiling((maxY - minY) / cellM));
             var z = new short[cols * rows];
-            for (int r = 0; r < rows; r++)
+            // ⭐ CE-5120 — rows in parallel (each writes its own cells; the depth is a pure function of the terrain) and each row reported: on a 40 km terrain this ran
+            //   silent past the master's 5 s heartbeat and the loading node was ejected
+            int done = 0;
+            System.Threading.Tasks.Parallel.For(0, rows, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount) }, r =>
+            {
                 for (int c = 0; c < cols; c++)
                 {
                     float x0 = minX + c * cellM, y0 = minY + r * cellM, shallow = float.MaxValue;
@@ -54,7 +58,25 @@ namespace Fdp.Toolkit.Navigation
                         }
                     z[r * cols + c] = dry ? Dry : (short)Math.Clamp((int)MathF.Floor(shallow * 10f), 0, short.MaxValue);
                 }
+                Fdp.Core.LoadProgress.ReportDetail("open-water grid", System.Threading.Interlocked.Increment(ref done), rows);
+            });
             return new WaterGrid(minX, minY, cellM, cols, rows, z);
+        }
+
+        /// <summary>⭐ CE-5120 — the grid as saved beside a navmesh stamp (<see cref="Read"/> reads it back).</summary>
+        public void Write(System.IO.BinaryWriter w)
+        {
+            w.Write(OriginX); w.Write(OriginY); w.Write(CellM); w.Write(Cols); w.Write(Rows);
+            foreach (var d in _shallowDm) w.Write(d);
+        }
+
+        public static WaterGrid Read(System.IO.BinaryReader r)
+        {
+            float ox = r.ReadSingle(), oy = r.ReadSingle(), cell = r.ReadSingle();
+            int cols = r.ReadInt32(), rows = r.ReadInt32();
+            var z = new short[cols * rows];
+            for (int i = 0; i < z.Length; i++) z[i] = r.ReadInt16();
+            return new WaterGrid(ox, oy, cell, cols, rows, z);
         }
 
         /// <summary>The cell's shallowest depth (m), or null when it is dry.</summary>

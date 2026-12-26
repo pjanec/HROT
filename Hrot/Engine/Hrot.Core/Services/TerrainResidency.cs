@@ -1144,6 +1144,7 @@ public sealed class TerrainResidency
         if (folder != null)
             foreach (var f in Directory.EnumerateFiles(folder))
             {
+                if (Path.GetFileName(f) == Fdp.Toolkit.Terrain.TerrainContentHash.CacheFileName) continue;   // ⭐ CE-5120 — a cache the load writes, not terrain content
                 var t = File.GetLastWriteTimeUtc(f);
                 if (t > latest) latest = t;
             }

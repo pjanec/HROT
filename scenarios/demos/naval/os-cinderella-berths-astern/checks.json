@@ -1,0 +1,105 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - fighting aboard (docs/designs/naval/DESIGN_Fighting_Aboard.md §8/§10, CE-13146). R-3130: (R) realism rows strict, (F) feature rows, (O) outcome bands.",
+ "runFor": 780,
+ "golden": false,
+ "anchors": {
+  "moors": {
+   "on": "field",
+   "who": "Cinderella",
+   "path": "Moored.State",
+   "op": "==",
+   "value": "Moored"
+  }
+ },
+ "do": [
+  {
+   "name": "start",
+   "at": 1,
+   "order": {
+    "who": "Cinderella",
+    "kind": "behavior",
+    "behavior": "FollowRoute",
+    "params": {
+     "routeEntityId": "c5132001-0000-4000-8000-000000000002",
+     "speed": 6
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) she is moored within 0.5 m of the berth",
+   "on": "near",
+   "who": "Cinderella",
+   "point": [
+    250,
+    902.5
+   ],
+   "within": 0.5,
+   "before": 480
+  },
+  {
+   "name": "(F2) moored",
+   "on": "field",
+   "who": "Cinderella",
+   "path": "Moored.State",
+   "op": "==",
+   "value": "Moored",
+   "before": 480
+  },
+  {
+   "name": "(F3) stern to the quay: turned right about, within 2 degrees",
+   "on": "heading",
+   "who": "Cinderella",
+   "since": "start",
+   "op": ">=",
+   "value": 178,
+   "before": 480
+  },
+  {
+   "name": "(R1) her stern never meets the quay",
+   "never": {
+    "on": "field",
+    "who": "Cinderella",
+    "path": "SimTransform.Position.1",
+    "op": ">",
+    "value": 903.1
+   }
+  },
+  {
+   "name": "(R2) she is never aground or blocked",
+   "never": {
+    "on": "field",
+    "who": "Cinderella",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  },
+  {
+   "name": "(F4) she leaves ahead and reaches the last waypoint",
+   "on": "near",
+   "who": "Cinderella",
+   "point": [
+    250,
+    450
+   ],
+   "within": 60,
+   "atEnd": true
+  },
+  {
+   "name": "(R3) moored, she holds her heading until she has left the berth",
+   "never": {
+    "on": "heading",
+    "who": "Cinderella",
+    "since": "moors",
+    "op": ">",
+    "value": 2
+   },
+   "before": 600
+  }
+ ]
+}

@@ -1,0 +1,112 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - three men on the three parts of a sparse terrain (DESIGN_Sparse_Terrain_Build \u00a77 sp-two-insets-stand, CE-5094/CE-5095).",
+  "runFor": 20,
+  "golden": false,
+  "expect": [
+    {
+      "name": "(F) the Village Rifleman stands on the village inset: within 2 m of (7200, 4300) and 0.5 m of z 66.3, from 5 s",
+      "on": "near",
+      "who": "Village Rifleman",
+      "point": [
+        7200,
+        4300,
+        66.3
+      ],
+      "within": 2,
+      "dz": 0.5,
+      "after": 5
+    },
+    {
+      "name": "(R) the Village Rifleman never sinks below z 65.8 after 5 s (under the ground of his part)",
+      "never": {
+        "on": "field",
+        "who": "Village Rifleman",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": 65.8
+      },
+      "after": 5
+    },
+    {
+      "name": "(R) the Village Rifleman never floats above z 66.8 after 5 s",
+      "never": {
+        "on": "field",
+        "who": "Village Rifleman",
+        "path": "SimTransform.Position.2",
+        "op": ">",
+        "value": 66.8
+      },
+      "after": 5
+    },
+    {
+      "name": "(F) the Farm Rifleman stands on the farm inset (across the river from the village side): within 2 m of (2900, 5300) and 0.5 m of z 64.63, from 5 s",
+      "on": "near",
+      "who": "Farm Rifleman",
+      "point": [
+        2900,
+        5300,
+        64.63
+      ],
+      "within": 2,
+      "dz": 0.5,
+      "after": 5
+    },
+    {
+      "name": "(R) the Farm Rifleman never sinks below z 64.13 after 5 s (under the ground of his part)",
+      "never": {
+        "on": "field",
+        "who": "Farm Rifleman",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": 64.13
+      },
+      "after": 5
+    },
+    {
+      "name": "(R) the Farm Rifleman never floats above z 65.13 after 5 s",
+      "never": {
+        "on": "field",
+        "who": "Farm Rifleman",
+        "path": "SimTransform.Position.2",
+        "op": ">",
+        "value": 65.13
+      },
+      "after": 5
+    },
+    {
+      "name": "(F) the Outer Rifleman stands on the outer ground between the insets: within 2 m of (4000, 5000) and 0.5 m of z 104.89, from 5 s",
+      "on": "near",
+      "who": "Outer Rifleman",
+      "point": [
+        4000,
+        5000,
+        104.89
+      ],
+      "within": 2,
+      "dz": 0.5,
+      "after": 5
+    },
+    {
+      "name": "(R) the Outer Rifleman never sinks below z 104.39 after 5 s (under the ground of his part)",
+      "never": {
+        "on": "field",
+        "who": "Outer Rifleman",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": 104.39
+      },
+      "after": 5
+    },
+    {
+      "name": "(R) the Outer Rifleman never floats above z 105.39 after 5 s",
+      "never": {
+        "on": "field",
+        "who": "Outer Rifleman",
+        "path": "SimTransform.Position.2",
+        "op": ">",
+        "value": 105.39
+      },
+      "after": 5
+    }
+  ]
+}

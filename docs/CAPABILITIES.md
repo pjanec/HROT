@@ -21,6 +21,8 @@ related-designs:
 
 # What HROT can do
 
+> ⭐ **The complete set is [CAPABILITY_CATALOGUE.md](CAPABILITY_CATALOGUE.md)** — 77 features, 611 capabilities and every one of the 777 scenarios that prove them, derived from the scenarios themselves (`2026-12-25`, R-4442; `scripts/capability-catalogue.py --check`). This file is the readable selection and may lag it.
+
 A short tour of the simulation's capabilities, one chapter per area. Each bullet is one capability; **▶** names the scenario that shows
 it best (`scenarios/<category>/<name>/scenario.json` — showcases, demos by area, tests; a plain name finds it, R-4185). Every scenario carries a `description` saying what happens and how to judge it, and most have
 a live check: `python3 scripts/utility-demo-check.py --launch <name>`.
@@ -376,6 +378,8 @@ little a soldier shows. Every bullet below runs on all nodes and reaches the ima
   🚧 built, its scenario in work (drone lane): the recon drone that follows, lingers and reports (`front-recon-orbit`); holding fire under a recon drone
   (`front-hold-fire`); the attacked man firing at a diving drone from 50 m — the outcome band (`front-fpv-vs-rifles-share`, 3 of 5, outside the band);
   an FPV hunting an area picks the drone crew before closer riflemen, circles a man who drops into a hole instead of forgetting him, and commits when he re-emerges ▶ `front-fpv-hunt` ✅ (12 / 12, `2026-12-22`).
+- **Drones out of a boat's hatch:** a crewless boat (Magura V5 drone carrier) stops, opens its hatch and lets its drones out one by one; each pair is given its orders
+  once clear and flies off, the hatch shuts; the same order again releases the next pair. ▶ `usv-hatch-release` ✅ (22 / 22, cluster too)
 - 🚧 **Coordinated drone strikes and swarms — built, scenarios not yet written**: a vehicle stopped by its tracks or engine and finished by follow-up
   drones, several drones converging from different directions at once; drones as a stock at the post or a launch platform (a truck, a helicopter), each
   strike creating its own group; ⭐ **the same code carries autonomous swarms** (supervised over a satellite link, or fully autonomous after launch) — the
@@ -424,21 +428,43 @@ of it.
   the men standing aboard swim off as the deck goes under. ▶ `nv-boat-under-fire` ✅ · `nv-lcm-engine-hit` ✅ · `nv-boat-sinks` ✅
 - **People and water:** a man out of his depth swims (slowly, no weapon), wades where he can stand; a landing craft carries a squad standing in its well,
   beaches and lets it out over the ramp; the squad fights from the well; a squad under fire stays in a boat that is still afloat. ▶ `nv-deck-ride` ✅ ·
-  `nv-landing-craft-beach-standing` ✅ · `nv-well-firefight` ✅ · ⚠ `nv-landing-craft-jeep` (a jeep driving off the ramp stalls at its foot)
+  `nv-landing-craft-beach-standing` ✅ · `nv-well-firefight` ✅ · `nv-landing-craft-jeep` ✅
+- **A submarine dives and hides** (aero, CE-19009 / CE-19010; [DESIGN_Undersea_Warfare §10](designs/undersea/DESIGN_Undersea_Warfare.md)): the Type 209 goes down when it sees an enemy, keeps its course, comes up
+  to look round and surfaces when nobody is there. Aircraft and ships do not see it through deep water. `SetDepth` orders the depth. ⏳ No weapons yet. ▶ `us-dive-and-hide`.
+- **A submarine puts a squad ashore** (aero, CE-19048; [DESIGN_Undersea_Warfare §10.7](designs/undersea/DESIGN_Undersea_Warfare.md)): once it is on the surface, rubber boats appear beside it with the soldiers in them; they land,
+  go inland and carry on with their platoon's next task, an attack for one. ▶ `us-land-the-team` · `us-raid-ashore`.
+- **A helicopter and a ship under way** (aero, CE-14032 / CE-14037; [DESIGN_Shipboard_Aviation §77](designs/naval/DESIGN_Shipboard_Aviation.md)): it climbs off her moving deck, comes home to wherever she
+  has sailed, lands on a free spot while she makes way or turns, and rides along. ▶ `nv-carrier-heli-lands-fast` · `nv-carrier-heli-plan-authored-return`.
+- **A ship's gangway** (acro, CE-19038 / CE-19039; [DESIGN_Gangway §1b](designs/naval/DESIGN_Gangway.md)): the Damen LSV lowers it by herself when she lies still at a quay and raises it before she
+  sails; men on foot go aboard over it (to the deck, to a seat, to a gun standing on her deck) and ashore again. `gw-gangway-boards` · `gw-gunner-runs-aboard` · `gw-ashore-again` (on `harbour-yard`).
+- **Vehicles on a ferry's deck** (ship, CE-5123; [DESIGN_Vehicles_With_Decks §5n](designs/naval/DESIGN_Vehicles_With_Decks.md)): a car ordered to a place on a beached car
+  ferry's deck (`MoveToLocation`, `on` = the ferry) drives into line with the bow ramp, waits clear of it on dry sand while it comes down, drives up through the wash and parks at its
+  place; the ramp goes up behind it and it rides along. It also drives off. ▶ `nv-ferry-jeep-drives-on` ✅ · `nv-ferry-jeep-round-trip` ✅ · `nv-ferry-jeep-drives-off` ✅ ·
+  ⚠ it does not steer round a vehicle already parked on the deck
+- **A big ship loads at a quay** (ship, CE-5132; [DESIGN_Open_Sea_Navigation §7](designs/naval/DESIGN_Open_Sea_Navigation.md)): the Cinderella swings round off the quay, berths stern-first,
+  lowers her stern ramp; soldiers walk aboard to their seats and a jeep drives into the garage; with the squad aboard she shuts the ramp and sails.
+  ▶ `os-cinderella-berths-astern` ✅ · `os-carrier-docks` ✅ · `os-carrier-loads` ✅ · `os-carrier-sails` ✅
 - **Swimmers on the navmesh — the shore band** (backend, CE-3824, S-1 of [DESIGN_Swimmers_On_The_Navmesh](designs/naval/DESIGN_Swimmers_On_The_Navmesh.md)): the water within 300 m of a
   shore is in the infantry mesh, by depth (shallow / wade / swim, priced by the gait), and a path may cross it only when the move MAY SWIM — a ford order, a boarding in the water, a
   goal in the water, a man already in it; a mission-plan move takes the bridge. ▶ `nv-unordered-no-swim` ✅ · `nv-archipelago` ✅ (coast's closest case: the river's deep reach at the
   lagoon channel — the lagoon's island is not reachable: CE-3827); a swimmer climbs out onto a steep bank or a quay by a SHORE LINK, an ordered man drops in off it (S-2, CE-3826) ▶ `nv-quay-climb` ✅; a slow vessel (< 1 m/s) is CUT from the swimmers' mesh every 20 s of sim time, the same on every node — a swimmer goes ROUND a landing craft to its ramp and climbs aboard, never through it, never by the bank (S-3, CE-3829) ▶ `nv-swim-round-the-hull` ✅
+- ⚠ **Vehicles in water** (backend, CE-3841…CE-3848, [DESIGN_Vehicles_In_Water](designs/naval/DESIGN_Vehicles_In_Water.md)): each vehicle type has a fording depth; the
+  vehicle mesh carries the river's bed, a ford open only to an ordered vehicle deep enough for it (a brook always), the road graph through a road's ford; in the water a
+  vehicle never goes deeper than it can ford and slows (≤ 4 m/s, ≤ 2 m/s past half its depth). ▶ `vf-truck-ford-ordered` ✅ · `vf-hmmwv-too-deep` ✅ (round by the ford) ·
+  ⚠ `vf-convoy-takes-bridge` (no truck fords unordered ✅; they do not reach the far bank — they overshoot the bridge's corner, CE-3850)
 - 🚧 **Ship to shore and small-boat raids** (behaviors, ship): the landing force's commander plans waves (by time or on call), beach lanes and an exit
   line; a small ship answers as a support asset and creates the boats with their squads beside it — no soldiers stored on board; a gunboat covers the
   landing from the water, shifts its fire as the boats close, makes firing passes and drives through an ambush. ▶ `sr-ship-raid-quiet` ✅ ·
   `sr-river-transit` ✅ (a river column, the gunboat leading) · `sr-river-ambush` ✅ · `sr-gun-run` ✅ (a firing pass into a cove no stand-off point
   sees: braking into each end, turning out to seaward) · the raid set of [DESIGN_Small_Boat_Raids §8](designs/naval/DESIGN_Small_Boat_Raids.md)
+- ⚠ **Open-sea ships and their berth** (terrain, CE-5087): a ship deeper than 4 m takes the open-water route round islands and shoals; a route ending or pausing in a **Moor** waypoint berths it on that leg's heading, holds it (timed, or until unloaded / picked up) and backs it out. ▶ `os-carrier-round-the-shoal` ✅ · `os-carrier-backs-out` ✅ · ⚠ no open-sea ship type can load from a quay yet (CE-5112); ships give way to each other (CE-5088) ▶ `os-ships-cross` ✅ · 📄 [DESIGN_Open_Sea_Navigation](designs/naval/DESIGN_Open_Sea_Navigation.md)
 - ✅ **Gunboats** *(`2026-12-22`)*: each gunner picks his own target and fires his own gun inside its arc, at what he or the boat's lookout sees
   ▶ `gb-two-guns-two-targets` ✅ · riflemen on deck fire over the side, duck when rounds come close and come up again ▶ `gb-deck-rifles` ✅ · a man knocked down at
   the rail goes into the sea and the boat goes on without him ▶ `gb-man-overboard` ✅ · a duel between two gunboats: they keep moving with the enemy on the beam,
   change course and speed, and turn away when badly hit ▶ `gb-duel` ✅ · the Swift works round to the quarter of an RHIB that cannot fire astern ▶ `gb-duel-vs-rhib` ✅
   ([DESIGN_Fighting_Aboard](designs/naval/DESIGN_Fighting_Aboard.md))
+- ⏳ **Sea drones** *(`2026-12-25`, CE-19027)*: crewless boats, among them a Magura V5 with a bay of four FPVs and a Magura V7 with two missiles, sail where ordered
+  ▶ `usv-boats-sail` ✅ · FPVs leave through the hatch ▶ `usv-hatch-release` ✅ · they fire missiles and set off their charge when told ▶ `usv-orders` ✅ · they wait for one another ▶ `usv-plans-wait` ✅ · ✅ the harbour show `usv-harbour-attack` (editor and cluster) ([the demo](designs/naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md))
 
 ## 3. Civilians and crowds
 

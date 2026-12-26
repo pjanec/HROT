@@ -65,7 +65,7 @@ public static class EntityRoleLine
         //   and who, OFF says it comes empty. Without a switch (the tree, a type chooser) it stays keyed on the flag, as before.
         if (t.GetDescriptor<Hrot.Map.Definitions.Tkb.TkbCompositionDef>() is { Subordinates.Count: > 0 } comp)
         {
-            if (men is not null && WithItsMenSwitch.Offered(t)) facts.Add(("Men", men.On ? WithItsMenSwitch.OnText(comp, tkb) : WithItsMenSwitch.OffText));
+            if (men is not null && WithItsMenSwitch.Offered(t)) facts.Add(("Men", men.FactFor(comp, tkb)));   // ⭐ CE-13182 — the three choices
             else if (!comp.AutoCreateChildren) facts.Add(("Men", WithItsMenSwitch.OffText));
         }
         var weapons = Weapons(t);

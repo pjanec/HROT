@@ -1,4 +1,4 @@
-using Hrot.Terrain.InputSet;
+﻿using Hrot.Terrain.InputSet;
 
 namespace Hrot.Tools.TerrainSynth;
 
@@ -47,17 +47,11 @@ public static class SparseSeaTinySynth
         GeoJsonWriter.WriteUnassigned(Path.Combine(dir, InputSetLayout.Unassigned), new List<Opening>());
         TreesCsv.Write(Path.Combine(dir, InputSetLayout.Trees), new List<(double, double, double)>());
         GeoJsonWriter.WriteWalls(Path.Combine(dir, InputSetLayout.Walls), new List<WallFeature>(), "none");
-        // ⭐ the sea as FOUR rectangles round the island's square (±200 m round it): ⚠ CE-5104 — the importer treats EVERY post inside a sea polygon as wet and lowers it
-        //   to the bed (CE-13092), so an island INSIDE the polygon is erased (measured: +15 m → −30 m); outside every water body it stays land. (The shoal is still
-        //   carved away — the same gap; the route's shoal rule is proven by its rails.)
-        double ix0 = Island.X - 200, ix1 = Island.X + 200, iy0 = Island.Y - 200, iy1 = Island.Y + 200;
-        List<(double, double)> Rect(double x0, double y0, double x1, double y1) => new() { (x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0) };   // counter-clockwise
+        // ⭐ CE-5104 — ONE sea over the whole map up to the shore: the island and the shoal are inside it, as the DEM says (the importer keeps the island as land, out of
+        //   the sea's polygon, and the shoal at its 3 m)
         GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Water), new List<AreaFeature>
         {
-            new(Rect(-Half, -Half, Half, iy0), "sea") { Level = 0 },
-            new(Rect(-Half, iy1, Half, ShoreY), "sea") { Level = 0 },
-            new(Rect(-Half, iy0, ix0, iy1), "sea") { Level = 0 },
-            new(Rect(ix1, iy0, Half, iy1), "sea") { Level = 0 },
+            new(new List<(double X, double Y)> { (-Half, -Half), (Half, -Half), (Half, ShoreY), (-Half, ShoreY), (-Half, -Half) }, "sea") { Level = 0 },
         });
         var net = RoadNetwork.FromPolylines(SynthProfile.Tiny, new (RoadClass, IReadOnlyList<(double X, double Y)>)[] { (RoadClass.Tertiary, new (double, double)[] { (-1500, ShoreY + 100), (1500, ShoreY + 100) }) });
         string rd = Path.Combine(dir, "roads");

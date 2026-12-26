@@ -4,6 +4,38 @@
   "golden": {
     "every": 10
   },
+  "do": [
+    {
+      "name": "flies: Viper Low",
+      "at": 0,
+      "set": {
+        "who": "Viper Low",
+        "component": "NavigationIntent",
+        "patch": {
+          "Mode": "DirectPoint",
+          "IntentId": 1,
+          "FinalDestination": [
+            3000.0,
+            0.0,
+            149.1
+          ],
+          "TargetSpeed": 220
+        }
+      }
+    },
+    {
+      "name": "flies: Viper Dive",
+      "at": 0,
+      "set": {
+        "who": "Viper Dive",
+        "component": "NavigationIntent",
+        "patch": {
+          "Mode": "AirCombat",
+          "IntentId": 1
+        }
+      }
+    }
+  ],
   "expect": [
     {
       "name": "GCAS saves Viper Low",

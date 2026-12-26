@@ -333,7 +333,7 @@ namespace Fdp.Toolkit.Tests.Motion
             Run(1);
             Assert.IsType<FixedWingModel>(MotionModelTable.Model(LocomotionClass.FixedWing));
             Assert.NotEqual<System.Numerics.Vector3>(new Vector3(0, 0, 100), _w.GetComponent<SimTransform>(plane).Position);
-            Assert.Throws<NotSupportedException>(() => MotionModelTable.Model(LocomotionClass.Amphibious));   // ⭐ CE-13094 part 2 — Surface is built (NavalMotionModel)
+            Assert.Null(MotionModelTable.Model(LocomotionClass.Amphibious));   // ⭐ CE-3856 (VW-10) — an amphibian is a ground body: CarKinematics moves it, never a model of its own (CE-3872: the row kept throwing here)
             Assert.Null(MotionModelTable.Model(LocomotionClass.Tracked));   // v1: the ground still runs CarKinematics
             Assert.Equal(MotionDomain.Air, Locomotions.DomainOf(LocomotionClass.Rotorcraft));
             Assert.Equal(MotionDomain.Ground, Locomotions.DomainOf(LocomotionClass.Amphibious));

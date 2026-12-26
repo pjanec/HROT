@@ -1,7 +1,7 @@
 <svg xmlns='http://www.w3.org/2000/svg' width='1400' height='640' viewBox='0 0 1400 640'>
 <rect x='0' y='0' width='1400' height='640' fill='#1B1B1F' rx='0' opacity='1'/>
-<text x='20' y='26' fill='#E8E8EE' font-size='14' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Add Entity — place a squad WITH ITS MEN (CE-4953, W-1)</text>
-<text x='20' y='44' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Scope: the switch and the Men fact (green frames). The picker's layout is unchanged (R-4393). Grey = annotation.</text>
+<text x='20' y='26' fill='#E8E8EE' font-size='14' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Add Entity — place a unit WITH ITS MEN, AS ONE UNIT, or EMPTY (CE-4953 W-1, CE-13182)</text>
+<text x='20' y='44' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Scope: the men choice and the Men fact (green frames). The picker's layout is unchanged (R-4393). Grey = annotation.</text>
 <rect x='20' y='70' width='640' height='430' fill='#0F0F0F' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
 <rect x='20' y='70' width='640' height='20' fill='#294A7A' rx='0' opacity='1'/>
 <text x='28' y='84' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Add Friendly Entity</text>
@@ -33,17 +33,21 @@
 <text x='166' y='300' fill='#808080' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>DIS</text>
 <text x='256' y='300' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>1.1.225.3.0.0.0</text>
 <rect x='160' y='422' width='480' height='27' fill='none' rx='3' stroke='#5BD06A' stroke-width='1.6' opacity='1'/>
-<rect x='166' y='426' width='19' height='19' fill='#1D2F48' rx='0' opacity='1'/>
-<path d='M170 436 l4 4 l7 -9' stroke='#4296FA' stroke-width='2.2' fill='none'/>
-<text x='192' y='440' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>with its men</text>
-<path d='M256 -64Q326 -63 384 -30Q442 4 478 64Q512 125 512 192Q512 259 478 320Q442 380 384 414Q326 447 256 448Q186 447 128 414Q70 380 34 320Q0 259 0 192Q0 125 34 64Q70 4 128 -30Q186 -63 256 -64ZM216 112H240H216H240V176H216Q194 178 192 200Q194 222 216 224H264Q286 222 288 200V112H296Q318 110 320 88Q318 66 296 64H216Q194 66 192 88Q194 110 216 112ZM256 320Q270 320 279 311Q288 302 288 288Q288 274 279 265Q270 256 256 256Q242 256 233 265Q224 274 224 288Q224 302 233 311Q242 320 256 320Z' fill='#7FB5E6' fill-opacity='1' transform='translate(286,439.7578125) scale(0.0234375,-0.0234375)'/>
+<circle cx="174" cy="435" r="7" fill="#1E2A3C" stroke="#56627A"/>
+<circle cx="174" cy="435" r="3.6" fill="#E8E8EE"/>
+<text x='188' y='440' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>with its men</text>
+<circle cx="292" cy="435" r="7" fill="#1E2A3C" stroke="#56627A"/>
+<text x='306' y='440' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>as one unit</text>
+<circle cx="404" cy="435" r="7" fill="#1E2A3C" stroke="#56627A"/>
+<text x='418' y='440' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>empty</text>
+<path d='M256 -64Q326 -63 384 -30Q442 4 478 64Q512 125 512 192Q512 259 478 320Q442 380 384 414Q326 447 256 448Q186 447 128 414Q70 380 34 320Q0 259 0 192Q0 125 34 64Q70 4 128 -30Q186 -63 256 -64ZM216 112H240H216H240V176H216Q194 178 192 200Q194 222 216 224H264Q286 222 288 200V112H296Q318 110 320 88Q318 66 296 64H216Q194 66 192 88Q194 110 216 112ZM256 320Q270 320 279 311Q288 302 288 288Q288 274 279 265Q270 256 256 256Q242 256 233 265Q224 274 224 288Q224 302 233 311Q242 320 256 320Z' fill='#7FB5E6' fill-opacity='1' transform='translate(468,439.7578125) scale(0.0234375,-0.0234375)'/>
 <rect x='520' y='466' width='126' height='20' fill='#23415F' rx='3' opacity='1'/>
 <text x='583.0' y='480.5' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>Place on map</text>
 <rect x='440' y='466' width='70' height='20' fill='#23415F' rx='3' opacity='1'/>
 <text x='475.0' y='480.5' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>Cancel</text>
-<text x='34' y='525' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>THE SWITCH — only for a type that CAN have men (a TkbCompositionDef with no child blueprints); default ON.</text>
-<text x='34' y='541' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>ON ⇒ MembersBirth.Mark(pendingJson) before the point tool is armed; OFF ⇒ nothing (placed empty, as today).</text>
-<text x='34' y='557' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>ⓘ hover: "Places the squad with its men around the click."  ·  THE MEN FACT follows the switch (the preview never lies).</text>
+<text x='34' y='525' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>THE CHOICE — only for a type that CAN have men (a TkbCompositionDef with no child blueprints); default WITH ITS MEN; remembered per session.</text>
+<text x='34' y='541' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>with its men ⇒ MembersBirth.Mark(pendingJson) · as one unit ⇒ Aggregate.Resolution = Stochastic in the placement (the one stochastic unit, CE-13182) · empty ⇒ nothing.</text>
+<text x='34' y='557' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>each choice's hover says what it places; ⓘ shows all three  ·  THE MEN FACT follows the choice (the preview never lies).</text>
 <rect x='740' y='70' width='640' height='430' fill='#0F0F0F' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
 <rect x='740' y='70' width='640' height='20' fill='#294A7A' rx='0' opacity='1'/>
 <text x='748' y='84' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Add Friendly Entity</text>
@@ -71,16 +75,22 @@
 <text x='976' y='244' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Squad</text>
 <rect x='880' y='260' width='480' height='24' fill='none' rx='3' stroke='#5BD06A' stroke-width='1.6' opacity='1'/>
 <text x='886' y='276' fill='#808080' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Men</text>
-<text x='976' y='276' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>none — it comes empty; attach its men after placing it</text>
+<text x='976' y='276' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>9 — as one stochastic unit; it splits into its men near the enemy</text>
 <text x='886' y='300' fill='#808080' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>DIS</text>
 <text x='976' y='300' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>1.1.225.3.0.0.0</text>
 <rect x='880' y='422' width='480' height='27' fill='none' rx='3' stroke='#5BD06A' stroke-width='1.6' opacity='1'/>
-<rect x='886' y='426' width='19' height='19' fill='#1D2F48' rx='0' opacity='1'/>
-<text x='912' y='440' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>with its men</text>
-<path d='M256 -64Q326 -63 384 -30Q442 4 478 64Q512 125 512 192Q512 259 478 320Q442 380 384 414Q326 447 256 448Q186 447 128 414Q70 380 34 320Q0 259 0 192Q0 125 34 64Q70 4 128 -30Q186 -63 256 -64ZM216 112H240H216H240V176H216Q194 178 192 200Q194 222 216 224H264Q286 222 288 200V112H296Q318 110 320 88Q318 66 296 64H216Q194 66 192 88Q194 110 216 112ZM256 320Q270 320 279 311Q288 302 288 288Q288 274 279 265Q270 256 256 256Q242 256 233 265Q224 274 224 288Q224 302 233 311Q242 320 256 320Z' fill='#7FB5E6' fill-opacity='1' transform='translate(1006,439.7578125) scale(0.0234375,-0.0234375)'/>
+<circle cx="894" cy="435" r="7" fill="#1E2A3C" stroke="#56627A"/>
+<text x='908' y='440' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>with its men</text>
+<circle cx="1012" cy="435" r="7" fill="#1E2A3C" stroke="#56627A"/>
+<circle cx="1012" cy="435" r="3.6" fill="#E8E8EE"/>
+<text x='1026' y='440' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>as one unit</text>
+<circle cx="1124" cy="435" r="7" fill="#1E2A3C" stroke="#56627A"/>
+<text x='1138' y='440' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>empty</text>
+<path d='M256 -64Q326 -63 384 -30Q442 4 478 64Q512 125 512 192Q512 259 478 320Q442 380 384 414Q326 447 256 448Q186 447 128 414Q70 380 34 320Q0 259 0 192Q0 125 34 64Q70 4 128 -30Q186 -63 256 -64ZM216 112H240H216H240V176H216Q194 178 192 200Q194 222 216 224H264Q286 222 288 200V112H296Q318 110 320 88Q318 66 296 64H216Q194 66 192 88Q194 110 216 112ZM256 320Q270 320 279 311Q288 302 288 288Q288 274 279 265Q270 256 256 256Q242 256 233 265Q224 274 224 288Q224 302 233 311Q242 320 256 320Z' fill='#7FB5E6' fill-opacity='1' transform='translate(1188,439.7578125) scale(0.0234375,-0.0234375)'/>
 <rect x='1240' y='466' width='126' height='20' fill='#23415F' rx='3' opacity='1'/>
 <text x='1303.0' y='480.5' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>Place on map</text>
 <rect x='1160' y='466' width='70' height='20' fill='#23415F' rx='3' opacity='1'/>
 <text x='1195.0' y='480.5' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>Cancel</text>
-<text x='34' y='590' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>OFF: the Men fact says it comes empty — exactly today's text (CE-4958). The switch is remembered per session.</text>
+<text x='34' y='590' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>AS ONE UNIT: one stochastic unit standing for its men; it splits into its squads / men near the enemy and merges back when quiet (DESIGN_Stochastic_Unit_UI UI-1).</text>
+<text x='34' y='606' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>EMPTY: the Men fact says it comes empty — CE-4958's text, unchanged.</text>
 </svg>

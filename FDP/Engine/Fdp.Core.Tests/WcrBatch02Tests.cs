@@ -1,4 +1,5 @@
 using System;
+using Fdp.Toolkit.Combat.Components;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
@@ -40,9 +41,9 @@ namespace Fdp.Tests
         private void CreateSyntheticRecording()
         {
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             var e = repo.CreateEntity();
-            repo.AddComponent(e, new IntComponent { Value = 0 });
+            repo.AddComponent(e, new WeaponState { Ammo = 0 });
 
             using var recorder = new AsyncRecorder(_testFilePath);
 
@@ -83,7 +84,7 @@ namespace Fdp.Tests
             // Arrange: recording with WallClockTicks [100, 200, 300, 400, 500]
             CreateSyntheticRecording();
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             using var controller = new PlaybackController(_testFilePath);
 
             // Pre-condition check
@@ -102,7 +103,7 @@ namespace Fdp.Tests
             // Arrange: recording with WallClockTicks [100, 200, 300, 400, 500]
             CreateSyntheticRecording();
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             using var controller = new PlaybackController(_testFilePath);
 
             // Act: seek to 250 (between frame 1 ticks=200 and frame 2 ticks=300)
@@ -118,7 +119,7 @@ namespace Fdp.Tests
             // Arrange: recording with WallClockTicks [100, 200, 300, 400, 500]
             CreateSyntheticRecording();
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             using var controller = new PlaybackController(_testFilePath);
 
             // Act: seek to 50, which is before the first frame's ticks (100)
@@ -134,7 +135,7 @@ namespace Fdp.Tests
             // Arrange: recording with WallClockTicks [100, 200, 300, 400, 500]
             CreateSyntheticRecording();
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             using var controller = new PlaybackController(_testFilePath);
 
             // Act: seek to 999 (beyond all frames)
@@ -168,7 +169,7 @@ namespace Fdp.Tests
             // Arrange: recording with FrameMetadata.Tick values spaced 10 apart
             CreateSyntheticRecording();
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             using var controller = new PlaybackController(_testFilePath);
 
             // Use the actual tick of frame 2 (avoids hardcoding GlobalVersion start value)
@@ -187,7 +188,7 @@ namespace Fdp.Tests
             // Arrange: recording with FrameMetadata.Tick values spaced 10 apart
             CreateSyntheticRecording();
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             using var controller = new PlaybackController(_testFilePath);
 
             ulong tick1 = controller.GetFrameMetadata(1).Tick; // e.g. 21
@@ -209,7 +210,7 @@ namespace Fdp.Tests
             // Arrange: recording with FrameMetadata.Tick values spaced 10 apart
             CreateSyntheticRecording();
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             using var controller = new PlaybackController(_testFilePath);
 
             ulong tick0 = controller.GetFrameMetadata(0).Tick;
@@ -229,7 +230,7 @@ namespace Fdp.Tests
             // Arrange: recording with FrameMetadata.Tick values [10, 20, 30, 40, 50]
             CreateSyntheticRecording();
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             using var controller = new PlaybackController(_testFilePath);
 
             // Act: seek to tick 100 (beyond all frames — no frame has tick >= 100)
@@ -260,7 +261,7 @@ namespace Fdp.Tests
             // reference linear scan (old O(N) algorithm) for every possible tick value.
             CreateSyntheticRecording();
             using var repo = new EntityRepository();
-            repo.RegisterComponent<IntComponent>();
+            repo.RegisterComponent<WeaponState>();
             using var controller = new PlaybackController(_testFilePath);
 
             int totalFrames = controller.TotalFrames;

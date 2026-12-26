@@ -1,0 +1,94 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - boats accept the demo's orders (docs/designs/naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md section 6, CE-19029). No row on any hit or on the ship's fate.",
+ "runFor": 60,
+ "golden": false,
+ "do": [
+  {
+   "name": "fire two",
+   "at": 5,
+   "order": {
+    "who": "Missile Boat",
+    "kind": "behavior",
+    "behavior": "FireAtTarget",
+    "params": {
+     "targetNetworkId": "unit:Red Ship",
+     "maxRounds": 2,
+     "cooldownSeconds": 2
+    }
+   }
+  },
+  {
+   "name": "run north",
+   "at": 2,
+   "order": {
+    "who": "Ram Boat",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 10,
+     "target": [
+      1300,
+      500,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "name": "set off",
+   "at": 30,
+   "order": {
+    "who": "Ram Boat",
+    "kind": "behavior",
+    "behavior": "DetonateCharge",
+    "params": {
+     "Seconds": 0
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the second missile leaves the V7",
+   "on": "shot",
+   "by": "Missile Boat",
+   "n": 2,
+   "after": "fire two",
+   "before": 45
+  },
+  {
+   "name": "(R1) no third missile",
+   "never": {
+    "on": "shot",
+    "by": "Missile Boat",
+    "n": 3
+   }
+  },
+  {
+   "name": "(F2) the ram boat stands at (1300, 500) before it is told",
+   "on": "near",
+   "who": "Ram Boat",
+   "point": [
+    1300,
+    500
+   ],
+   "within": 25,
+   "before": "set off"
+  },
+  {
+   "name": "(F3) its charge goes off",
+   "on": "blast",
+   "by": "Ram Boat",
+   "after": "set off",
+   "before": 35
+  },
+  {
+   "name": "(R2) not before it is told",
+   "never": {
+    "on": "blast",
+    "by": "Ram Boat"
+   },
+   "before": "set off"
+  }
+ ]
+}

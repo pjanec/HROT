@@ -102,7 +102,7 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>
         /// Whole shows as the scenario files have them - programme, commander, orders, routes, joining - flown to the end by the real behaviours and the real motion: every item is finished, no route is refused, and no two aircraft ever come within 9 m.
-        /// As on one node, and as on a cluster: the orders reach one aircraft after another, and between two items they fly on without any for some seconds.
+        /// As on one node, and as on a cluster: the orders reach one aircraft after another, between two items they fly on without any for some seconds, and the steps are long and uneven (found by the cluster: a jet that had reached the end of its line lost one step, and the next flew into it).
         /// 🔴 Red-proof: <c>JoinStepM</c> 0 ⇒ a near miss between two items of <c>as-trio</c>.
         /// </summary>
         [Theory]
@@ -150,7 +150,7 @@ namespace Hrot.SimHost.Tests
             var flight = Make(flightId, default); _w.AddComponent(flight, roster); _w.AddComponent(flight, new BehaviorState { InstanceId = 5 });
             var air = new AirMotionSystem { RouteSource = new Hrot.Map.Common.Components.HrotRouteSource() };
             var part = new AirDisplayBehaviors.FlyDisplayParams[aircraft]; var mind = new AirDisplayBehaviors.FlyDisplayState[aircraft]; var done = new bool[aircraft];
-            const double dt = 1 / 60.0; var misses = new List<string>(); uint intent = 0;
+            double dt = 1 / 60.0; int step = 0; var misses = new List<string>(); uint intent = 0;
             for (int item = 0; item < plan!.Count; item++)
             {
                 var b = plan[item]!["behaviorParams"]!;
@@ -161,6 +161,7 @@ namespace Hrot.SimHost.Tests
                 if (free > 0) foreach (var jet in jets) _w.SetComponent(jet, new NavigationIntent { IntentId = ++intent });
                 while (true)
                 {
+                    if (cluster) dt = ++step % 7 == 0 ? 0.2 : step % 3 == 0 ? 0.1 : 1 / 30.0;   // a loaded node's steps
                     Clock(_t + dt);
                     Assert.True(_t - began < 400, $"item {item + 1} never ends");
                     if (_t < free) { }   // the last orders are over, the next not there yet

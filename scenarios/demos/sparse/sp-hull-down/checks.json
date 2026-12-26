@@ -1,0 +1,39 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - far sight over the sea: the earth's bulge, the sea as the horizon (docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §15.2, CE-5100). Realism rows strict.",
+ "runFor": 300,
+ "golden": false,
+ "do": [],
+ "expect": [
+  {
+   "name": "(F1) Lookout A sees the Near Boat at 8 km",
+   "before": 290,
+   "on": "perceives",
+   "who": "Lookout A",
+   "truth": "Near Boat",
+   "metric": "matched",
+   "op": ">=",
+   "value": 1
+  },
+  {
+   "name": "(R1) Lookout A never sees the Far Boat at 18 km - hull-down below its horizon",
+   "never": {
+    "on": "perceives",
+    "who": "Lookout A",
+    "truth": "Far Boat",
+    "metric": "matched",
+    "op": ">",
+    "value": 0
+   }
+  },
+  {
+   "name": "(F2) Lookout B on the bluff sees the Far Boat at 18.5 km",
+   "before": 290,
+   "on": "perceives",
+   "who": "Lookout B",
+   "truth": "Far Boat",
+   "metric": "matched",
+   "op": ">=",
+   "value": 1
+  }
+ ]
+}

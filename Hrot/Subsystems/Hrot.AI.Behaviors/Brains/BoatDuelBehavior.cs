@@ -133,7 +133,7 @@ namespace Hrot.AI.Behaviors.Brains
             //   steer STRAIGHT AT HIM: he floats and we float, so the line between us is navigable by construction, and it is the
             //   design's own "beyond the band it closes straight at him" mode. `ws.Side` still flips, so the next UNBLOCKED look
             //   resumes on the other side — the "try the other side" rule is kept for the case it was written for (ONE side shut).
-            if (blocked) course = bearing;
+            if (blocked) course = ws.BrokenOff != 0 ? Escape(world, self, at, bearing, ref ws) : bearing;
 
             bool leg = moving != NodeStatus.Running || blocked
                        || MathF.Abs(MathF.IEEERemainder(course - ws.Course, 2f * MathF.PI)) > WorthDeg * (MathF.PI / 180f)
@@ -145,6 +145,35 @@ namespace Hrot.AI.Behaviors.Brains
             var there = at + new Vector2(MathF.Cos(course), MathF.Sin(course)) * legM;
             return LocomotionMoveTo.Issue(world, self, new Vector3(there, me.Position.Z), speed * TopSpeed(world, self), 20f) ? NodeStatus.Running : NodeStatus.Failure;
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3882</c> (zones' gb-duel handoff; R-3130) — a boat that has BROKEN OFF and finds the water ahead refused runs along the shore, never back at the
+        /// gun that hurt it. 📐 Measured in <c>gb-duel</c>: Red, broken off at 46 s with its engine whole, met refused water at 55.65 s and CE-16023's
+        /// <c>course = bearing</c> sent it straight at Blue for that look. ⭐ The break-off course first (150°), then straight away (180°), then 130°, 110°,
+        /// 90° off his bearing, on the side it keeps and then the other: the first whose leg floats at its draught. Only when no water lies anywhere but
+        /// toward him does CE-16023's line stand (he floats and we float — it never stops). ⭐ No terrain to ask (a unit test) ⇒ the side flipped, away.
+        /// </summary>
+        private static float Escape(EntityRepository world, Entity self, Vector2 at, float bearing, ref BoatDuelState ws)
+        {
+            var terrain = world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() ? world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() : null;
+            if (terrain is null) return bearing - ws.Side * (AwayDeg * (MathF.PI / 180f));
+            float draught = (CombatTkb.TryGetTemplate(world, self, out var t) && t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.HullParamsDto>() is { } hull ? hull.DraughtM : 1f) + 0.3f;
+            for (int k = 0; k < EscapeDeg.Length; k++)
+                for (int side = 0; side < 2; side++)
+                {
+                    sbyte s = side == 0 ? ws.Side : (sbyte)-ws.Side;
+                    float c = bearing - s * (EscapeDeg[k] * (MathF.PI / 180f));
+                    var dir = new Vector2(MathF.Cos(c), MathF.Sin(c));
+                    if (!Fdp.Toolkit.Motion.NavalMotionModel.Floats(terrain, at.X + dir.X * LegM * 0.5f, at.Y + dir.Y * LegM * 0.5f, draught)
+                        || !Fdp.Toolkit.Motion.NavalMotionModel.Floats(terrain, at.X + dir.X * LegM, at.Y + dir.Y * LegM, draught)) continue;
+                    ws.Side = s;
+                    return c;
+                }
+            return bearing;   // CE-16023 — the only water is toward him
+        }
+
+        /// <summary>⭐ CE-3882 — the escape courses tried, most away from him first (degrees off his bearing).</summary>
+        private static readonly float[] EscapeDeg = { AwayDeg, 180f, 130f, 110f, BeamDeg };
 
         /// <summary>The angle (degrees) the enemy is kept off the bow now; <paramref name="speed"/> is raised to full when it runs or works round him.</summary>
         private static float Off(ref BoatDuelParams p, ref BoatDuelState ws, EntityRepository world, double now, float range, in SimTransform him, Vector2 at, ref float speed)

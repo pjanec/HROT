@@ -62,6 +62,20 @@ namespace Hrot.Map.Definitions.Tkb
             return this;
         }
 
+        /// <summary>⭐ <c>CE-5100</c> — the type senses with its optics only: its listed sensors are the eyes and, if it has one, the thermal sight — no ears.
+        /// Call after <c>WithCombat</c>.</summary>
+        public NedTkbBuilder OpticsOnly(long tkbId)
+        {
+            var template = _db.GetByType(tkbId) ?? throw new InvalidOperationException($"Template {tkbId} not found");
+            var sensing = template.GetDescriptor<SensorCapabilitiesDto>() ?? throw new InvalidOperationException($"Template {tkbId} has no sensors: call WithCombat first");
+            var optics = new List<SensorEntryDto> { Fdp.Toolkit.Perception.Sensors.VisualPerception.ImplicitEntry(sensing) };
+            if (sensing.Sensors is { } listed)
+                foreach (var s in listed)
+                    if (s.Kind == SensorModality.Thermal) optics.Add(s);
+            template.AddDescriptor(sensing with { HearingRange = 0f, Sensors = optics });
+            return this;
+        }
+
         /// <summary>
         /// Assigns a DIS Entity Type to the template.
         /// The type is stamped onto the entity header via
@@ -192,8 +206,11 @@ namespace Hrot.Map.Definitions.Tkb
             {
                 TerrainMobility.Tracked  => LocomotionClass.Tracked,
                 TerrainMobility.Infantry => LocomotionClass.Pedestrian,
+                TerrainMobility.Amphibious => LocomotionClass.Amphibious,   // ⭐ CE-3856 (A-1)
                 _                        => LocomotionClass.Wheeled,
-            }, FordingDepthM = VehicleFordingDepths.Of(tkbId) });   // ⭐ CE-3841 (VW-4) — the one fording table; 0 ⇒ the class default
+            }, FordingDepthM = VehicleFordingDepths.Of(tkbId),   // ⭐ CE-3841 (VW-4) — the one fording table; 0 ⇒ the class default
+               Tracks = physicsDef.Tracks ? (byte)1 : (byte)0,   // ⭐ CE-3856 (VW-11a) — the running gear, a fact apart from the class
+               WaterSpeedMps = physicsDef.WaterSpeedMps });
             // Height stays out of VehicleParametersDto on purpose -- nothing on the
             // kinematics path consumes it (VehicleParams has no height field,
             // PhysicsCollider carries only Radius).  Its home is the render/collider
@@ -487,6 +504,16 @@ namespace Hrot.Map.Definitions.Tkb
             return this;
         }
 
+        /// <summary>⭐ <c>CE-19010</c> — a SUBMARINE: a boat (<see cref="WithHull"/>, called first) that dives: class Subsurface and <c>Gen.Dive</c>.</summary>
+        public NedTkbBuilder WithDive(long tkbId, DiveParamsDto dive)
+        {
+            var template = _db.GetByType(tkbId) ?? throw new InvalidOperationException($"Template {tkbId} not found");
+            if (template.GetDescriptor<HullParamsDto>() == null) throw new InvalidOperationException($"Template {tkbId}: WithDive needs WithHull first");
+            template.AddDescriptor(new LocomotionDto { Class = LocomotionClass.Subsurface });
+            template.AddDescriptor(dive ?? throw new ArgumentNullException(nameof(dive)));
+            return this;
+        }
+
         /// <summary>⭐ M7 / CE-2168 (Motion Domains MD-A) — a FLYER: <c>Gen.Locomotion</c> (<paramref name="cls"/>, an air class) and
         /// <c>Gen.Flight</c>. ⛔ Not <see cref="WithPhysics"/> — that is ground physics.</summary>
         public NedTkbBuilder WithFlight(long tkbId, LocomotionClass cls, FlightParamsDto flight)
@@ -710,6 +737,7 @@ namespace Hrot.Map.Definitions.Tkb
         internal static VehicleClass MapMobility(TerrainMobility mobility) => mobility switch
         {
             TerrainMobility.Tracked  => VehicleClass.Tank,
+            TerrainMobility.Amphibious => VehicleClass.Tank,   // ⭐ CE-3856 (A-1) — an amphibious APC drives as a tracked hull (the AAV7); its float is the Locomotion's
             TerrainMobility.Wheeled  => VehicleClass.Truck,
             TerrainMobility.Infantry => VehicleClass.Pedestrian,
             // ⭐ CE-2168 (MD-A) — the lossy "Air / Naval → PersonalCar" mapping ends: a flyer or a boat is not ground physics — it states

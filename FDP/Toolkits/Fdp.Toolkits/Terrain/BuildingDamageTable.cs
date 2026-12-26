@@ -136,6 +136,20 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>The collapsed buildings' indices, ascending.</summary>
         public IReadOnlyList<int> CollapsedBuildings => _collapsed;
 
+        /// <summary>⭐ <c>CE-5096</c> — true when a collapsed building carries one of <paramref name="labels"/> (a bridge's key is its structure's label, the
+        /// match <c>BridgeClosureSystem</c> makes). Allocation-free.</summary>
+        public bool AnyCollapsedLabelled(string[] labels)
+        {
+            for (int i = 0; i < _collapsed.Length; i++)
+            {
+                if ((uint)_collapsed[i] >= (uint)_world.Buildings.Count) continue;
+                string label = _world.Buildings[_collapsed[i]].Label;
+                for (int k = 0; k < labels.Length; k++)
+                    if (string.Equals(label, labels[k], StringComparison.Ordinal)) return true;
+            }
+            return false;
+        }
+
         /// <summary>How many buildings have collapsed.</summary>
         public int CollapsedCount => _collapsed.Length;
 

@@ -45,7 +45,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.DetonateCharge, Classes = new[] { "Infantry", "Civilian" } /* CE-6558 */, Params = typeof(DetonateChargeParamsJsonDto), Categories = BehaviorCategory.AllMilitary | BehaviorCategory.Civilian, Description = "Detonates a placed charge.")]
+        [Behavior(BehaviorNames.DetonateCharge, Classes = new[] { "Infantry", "Civilian", "Usv" } /* CE-6558; CE-19029: a sea drone sets off the charge in its hold */, Params = typeof(DetonateChargeParamsJsonDto), Categories = BehaviorCategory.AllMilitary | BehaviorCategory.Civilian, Description = "Detonates a placed charge.")]
         [BTreeDefinition(BehaviorNames.DetonateCharge, Curated = true, Group = "Library/Casualties and engineering", ParamsType = typeof(DetonateChargeBlackboard))]
         public static BTreeBuilder<DetonateChargeBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<DetonateChargeBlackboard, BTreeContext>()

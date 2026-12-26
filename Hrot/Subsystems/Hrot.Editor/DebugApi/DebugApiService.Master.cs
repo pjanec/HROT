@@ -76,6 +76,12 @@ namespace Hrot.Editor.DebugApi
             };
         }
 
+        /// <summary>⭐ CE-5135 — what the load is doing now (the run gate's progress, the same CE-11023 source; a host with no run choice: the cluster view's), else null.</summary>
+        public string? LoadProgressNow()
+            => RunChoiceOrNull?.Gate is { } g
+                ? (g.Loading ? g.Progress : null)
+                : (_editorClusterView?.Invoke() ?? _dispatcher?.ClusterViewAnyNode)?.LoadProgress;
+
         /// <summary>⭐ CE-1451 — <c>GET /status.runGate</c>: the run gate the host's controls read (<c>RunModeChoice.Gate</c>); null where the host has no run choice.</summary>
         private JsonNode? RunGateOrNull()
             => RunChoiceOrNull?.Gate is { } g

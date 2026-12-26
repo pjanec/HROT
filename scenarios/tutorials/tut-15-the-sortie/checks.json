@@ -1,0 +1,62 @@
+{
+  "$doc": "T15 The sortie (CE-13186, PLAN_Tutorials R5) - the walk's answer key. R-3130: realism rows strict, outcome rows bands. The divert takes (the truck closes runway 1, the A-10 lands on runway 2) are paused: the truck's Move is FailedBlocked in a verify run (NOTE_Ui_To_Backend_Truck_Move_Blocked_In_Verify) and a go-around restarts ReturnToBase's divert clock (NOTE_Ui_To_Aero_Go_Arounds_Reset_The_Divert_Clock); rows to add back when both land are in TUTORIAL_T15_The_Sortie.md section 3.",
+  "runFor": 300,
+  "golden": false,
+  "anchors": {
+    "lifted": {
+      "on": "field",
+      "who": "A-10",
+      "path": "RunwayLog.LiftOffs",
+      "op": ">=",
+      "value": 1
+    }
+  },
+  "expect": [
+    {
+      "name": "F1 the battery's fire on the platoon brings the HQ's sortie: the A-10 lifts off",
+      "on": "field",
+      "who": "A-10",
+      "path": "RunwayLog.LiftOffs",
+      "op": ">=",
+      "value": 1,
+      "before": 200
+    },
+    {
+      "name": "F2 it bombs the battery",
+      "on": "blast",
+      "by": "A-10",
+      "where": {
+        "burst.0": [
+          ">",
+          5700
+        ],
+        "burst.1": [
+          ">",
+          1450
+        ]
+      },
+      "after": "lifted",
+      "before": 300
+    },
+    {
+      "name": "R1 the spotter holds his fire: he stays Neutral",
+      "never": {
+        "on": "field",
+        "who": "Spotter",
+        "path": "EntityInfo.ForceId",
+        "op": "==",
+        "value": "Hostile"
+      }
+    },
+    {
+      "name": "R2 the A-10 is never lost",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    }
+  ]
+}

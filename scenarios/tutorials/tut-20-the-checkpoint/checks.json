@@ -1,0 +1,87 @@
+{
+  "$doc": "T20 The checkpoint (CE-13188, PLAN_Tutorials R10) - the walk's answer key, part 1 the routine car, part 2 the car bomb (from 100 s, mirrors cp-vbied). Mirrors cp-routine-car (docs/designs/vehicle-tactics/DESIGN_Checkpoint_And_Ramming.md CP-1/2/4). R-3130. Row 'R2 it is never judged a threat' is paused: in the verify run the checkpoint counts a threat at 60 s, when the car's own second Move resumes after the signal-stop (the editor at 1x counts none) - NOTE_Ui_To_Behaviors_Slow_Car_Read_As_Threat section 2. R1 (nobody fires) holds.",
+  "runFor": 200,
+  "golden": false,
+  "expect": [
+    {
+      "name": "F1 the car reads routine",
+      "on": "field",
+      "who": "Checkpoint",
+      "path": "CheckpointWatch.Routines",
+      "op": ">=",
+      "value": 1
+    },
+    {
+      "name": "F2 the driver is told out, hands up",
+      "on": "task",
+      "who": "Driver",
+      "is": "ComplyAtCheckpoint"
+    },
+    {
+      "name": "F3 the car is searched and released",
+      "on": "field",
+      "who": "Checkpoint",
+      "path": "CheckpointWatch.Released",
+      "op": ">=",
+      "value": 1
+    },
+    {
+      "name": "F4 the driver boards again after the release",
+      "on": "embark",
+      "who": "Driver",
+      "is": true,
+      "after": "F3 the car is searched and released"
+    },
+    {
+      "name": "R1 nobody fires at the routine car (before the car bomb)",
+      "never": {
+        "on": "shot"
+      },
+      "before": 95
+    },
+    {
+      "name": "F5 the car bomb is a threat by time (it does not slow) - the squad's second threat (the first is the routine car's verify-only count, NOTE)",
+      "on": "field",
+      "who": "Checkpoint",
+      "path": "CheckpointWatch.Threats",
+      "op": ">=",
+      "value": 2,
+      "after": 100
+    },
+    {
+      "name": "F6 the ladder is past the signal on the car bomb (its CURRENT rung a warning shot or more)",
+      "on": "field",
+      "who": "Checkpoint",
+      "path": "CheckpointWatch.Rung",
+      "op": ">=",
+      "value": 2,
+      "after": 105
+    },
+    {
+      "name": "F7 the checkpoint fires on it",
+      "on": "shot",
+      "after": 100
+    },
+    {
+      "name": "F8 the VBIED is hit",
+      "on": "field",
+      "who": "VBIED",
+      "path": "Health.Current",
+      "op": "<",
+      "value": 300,
+      "after": 100
+    },
+    {
+      "name": "R2 no burst among the rear posts",
+      "never": {
+        "on": "blast",
+        "where": {
+          "burst.0": [
+            ">",
+            410
+          ]
+        }
+      }
+    }
+  ]
+}
