@@ -602,6 +602,26 @@ namespace Hrot.Editor.Tests.Adapters
             Assert.NotNull(Fdp.Toolkit.Replication.Edits.EditJournal.Of(_world).Find(req.RequestId));   // the caller's id is the journalled one
         }
 
+        /// <summary>⭐⭐ <c>CE-18056</c> (found walking tutorial T45) — a rule added in the Rules window is one undo step of its own, asked for under the journalled id. 🔴 It recorded none, and undo restores a
+        /// whole-world snapshot: one Ctrl+Z removed two rules and the target placed before them. Red-proof: the creation sent directly, past <c>Edits.Submit</c> ⇒ nothing recorded ⇒ red.</summary>
+        [Fact]
+        public void CE18056_AddingARule_IsOneUndoStep()
+        {
+            var history = new Hrot.Presentation.Edits.EditHistory();
+            var recorder = new Hrot.Presentation.Edits.WorldUndoRecorder(history, new Fdp.Toolkit.Replay.WorldSnapshotRing(maxDepth: 8), recording: () => true);
+            Fdp.Toolkit.Replication.Edits.EditSteps.Install(_world, recorder);
+            var svc = Hrot.Editor.AiShared.Rules.RuleEditorServicesFactory.Build(new Hrot.Editor.AiShared.Rules.RulesHostServices(
+                World: () => _world, TimelineSource: () => null, Cursor: () => null, IdPrefix: "t", Perspective: "Scenario", Colour: default,
+                SelectEntity: _ => { }, ShowOnMap: _ => { }, Seat: () => Hrot.Common.Infrastructure.Seat.Instructor, EntityCreation: () => _creation, History: history))!;
+
+            Assert.True(svc.CreateRule!(Hrot.UI.Common.Rules.RuleAdd.TkbOf("Points"), "Points", "{\"common\":{\"title\":\"Points\"}}"));
+
+            var req = Assert.Single(Requests());
+            Assert.Equal(1, recorder.Recorded);
+            Assert.True(history.CanUndo);
+            Assert.NotNull(Fdp.Toolkit.Replication.Edits.EditJournal.Of(_world).Find(req.RequestId));
+        }
+
         /// <summary>🔴 <c>G2</c> / acceptance ⑨ — the resolver's string reaches the request's EntityInfo (it used to be dropped).</summary>
         [Fact]
         public void CE259ax_TheNameResolver_ReachesTheRequestsEntityInfo()

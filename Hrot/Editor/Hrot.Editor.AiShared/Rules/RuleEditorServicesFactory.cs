@@ -122,10 +122,14 @@ public static class RuleEditorServicesFactory
                 if (host.EntityCreation?.Invoke() is not { } creation) return false;
                 // ⭐⭐ CE-3494 (S4, Rules View §8.3) — a new rule is AUTHORED: its UnitIntent (saved, shown pending, started when time advances).
                 //   ⛔ SUPERSEDED: a bare BehaviorStartRecord — it looked authored but nothing ever started it.
-                creation.RequestEntityCreation(tkb, initialComponents: new object[] { new Fdp.Toolkit.Behavior.Components.UnitIntent
+                void Send(Guid id) => creation.RequestEntityCreation(tkb, requestId: id, initialComponents: new object[] { new Fdp.Toolkit.Behavior.Components.UnitIntent
                 {
                     Behavior = new Fdp.Toolkit.Behavior.Components.IntentSlot { Name = kind, Params = json, Origin = Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Superior },
                 } });
+                // ⭐⭐ CE-18056 — through Edits.Submit, as a placement goes (CE-6556): the gate, the journal and its OWN undo step. ⛔ Was sent directly: undo restores a whole-world snapshot, so the next
+                //   Ctrl+Z took back the step before AND every rule added since, silently.
+                var submitOn = StagedPresentation.PresentationOf(creation.World) ?? creation.World;
+                Fdp.Toolkit.Replication.Edits.Edits.Submit(submitOn, Fdp.Toolkit.Replication.Edits.EditOp.Create(Send, "Add a rule"));
                 return true;
             },
             SeatRefusal: () => SeatRefusal(host.Seat()));

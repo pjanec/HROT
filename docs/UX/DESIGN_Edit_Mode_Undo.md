@@ -118,6 +118,10 @@ no bracket (§1.4 "`Edits.Submit` brackets every accepted authoring edit"), no j
 every creation, on the presentation world when the node is threaded (`StagedPresentation.PresentationOf`), whose bracket `EditSteps` posts to the
 sim world's recorder (CE-4342). ⇒ placements, areas, zones and routes are one step each. Rail: `EditorSpawnAdapterTests.CE6556_…` (Editor.Tests).
 
+⭐ **Found again `2026-12-26` (tutorial, CE-18056): *Rules ▸ + Add*** created its rule past `Edits.Submit`. ⚠ The cost is worse than "nothing to undo": the restore is a
+whole-world snapshot, so the next Ctrl+Z wiped every rule added since the last recorded step. Same fix. ⇒ **any authoring path that creates an entity goes through `Edits.Submit`.**
+⚠ Not checked: the zone obstacle tool (`EditorZoneAuthoringSystem`).
+
 ### 1.5 ⭐ AS-BUILT — U4 + U5 *Edit ▸ History…* *(ui, `2026-11-08`, Z-2)*
 
 Queries: `search_graph .*(Undo|History).*` Class (70) + Interface (7) — the only step lists are `EditHistory` and the Message Log's edit-journal source (`EditHistoryMessageLogSource`, a different thing: outcomes of edits, not undoable steps); grep `GizmoUndoStack`, `EditHistory`, `TakeEditor(`. Coverage could not be checked (`check_index_coverage` is not in the CLI).

@@ -242,7 +242,7 @@ authored args now drop `ArgsRef` beside `params`, and `ActionList.ExtractParams`
 
 **The gallery** (as the Add Entity picker): *Objectives* (Take and hold an area · Reach an area · Destroy · Protect · Survive), *Phases and
 timing* (Begin phase when … · End the exercise when …), *Reinforcements* (Bring in … when …), *Messages* (Brief Blue when …), *Scoring*
-(measures — hit ratio, report latency, archery score, target score, *Add scores up*, *Name the best* (the last four CE-18055, `2026-12-26`: a contest can be built by hand) — a separate group, for exercise designers). Each opens pre-filled in Details.
+(measures — hit ratio, report latency, archery score, target score, *Add scores up*, *Name the best* (the last four CE-18055, `2026-12-26`: before, only by engine name under *More…*) — a separate group, for exercise designers). Each opens pre-filled in Details.
 
 **As-built — RX6** *(behaviors, `2026-11-07`, CE-4308)*:
 
