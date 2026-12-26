@@ -32,5 +32,5 @@ related-designs:
 
 ## 3 · The answer keys
 
-`scenarios/tutorials/tut-54-steering-a-canopy` — KEY54
-`scenarios/tutorials/tut-54b-against-the-wind` — KEYB54
+`scenarios/tutorials/tut-54-steering-a-canopy` — ⭐ **PASS 14 / 14**, golden recorded (`2026-12-26`): three waypoints and the landing point at 448 s; the second man round in 34 s and down at 221 s.
+`scenarios/tutorials/tut-54b-against-the-wind` — ⭐ **PASS 5 / 5**, golden recorded (`2026-12-26`): the route given up at 3 s, down within 50 m at 400 s.
