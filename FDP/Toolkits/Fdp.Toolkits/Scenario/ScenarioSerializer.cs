@@ -722,7 +722,7 @@ namespace Fdp.Toolkit.Scenario
 
         /// <summary>The one sentence a dropped type is named by (the log and the verify report say the same).</summary>
         public static string DropText(string component, int entities) => FormattableString.Invariant(
-            $"the scenario file authors {component} on {entities} entit{(entities == 1 ? "y" : "ies")} — ignored on load (CE-168: a scenario does not keep it); the value comes from the entity's TKB type or its order instead, so a value written there on purpose is lost — author it as a type or an order (DESIGN_Entity_State_Sourcing §3.0)");
+            $"the scenario file authors {component} on {entities} entit{(entities == 1 ? "y" : "ies")} — ignored on load (CE-168: a scenario does not keep it); the value comes from the entity's TKB type or its order instead (or, for run-time state, from the running node), so a value written there on purpose is lost — author it as a type or an order (DESIGN_Entity_State_Sourcing §3.0)");
 
         private static int FindTypeIdByName(string componentName)
         {
