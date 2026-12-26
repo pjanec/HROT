@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-27
+updated: 2026-12-26
 current-answer: §1 the models · §2 the takes · §3 the answer keys
 related-designs:
   - ../PLAN_Tutorials.md — §1 what done means · R54 (this row, CE-13234)
@@ -13,7 +13,7 @@ related-designs:
 
 `ua-squad-march-loose` · `ua-danger-crossing` · `ua-squad-danger-crossing-contact` pass (`2026-12-26`). `ua-squad-danger-crossing-hold` is red: the squad does not go on holding. Long known, reported by backend to behaviors (`NOTE_Backend_To_Behaviors_RouteSteerPoint_Done.md` §2). ⇒ **the low-ammunition hold is not in this tutorial**; it comes when the model is green.
 
-## 2 · Takes — walked `2026-12-27`, UI only
+## 2 · Takes — walked `2026-12-26`, UI only
 
 | # | type | on screen — the gesture | subtitle (≈ 3 s) | walked |
 |---|---|---|---|---|
@@ -30,4 +30,4 @@ related-designs:
 ## 3 · The answer keys
 
 `scenarios/tutorials/tut-64-crossing-danger` — ⭐ **PASS 5 / 5**, golden recorded (`2026-12-26`): over the unwatched road at 88 s, the watcher gone at 137 s, across at 221 s.
-`scenarios/tutorials/tut-64b-contact-in-the-street` — ⭐ **PASS 5 / 5**, golden recorded (`2026-12-27`): the leader over at 61 s, contact at 68.5 s with men on both sides, first shot 1.3 s later.
+`scenarios/tutorials/tut-64b-contact-in-the-street` — ⭐ **PASS 5 / 5**, golden recorded (`2026-12-26`): the leader over at 61 s, contact at 68.5 s with men on both sides, first shot 1.3 s later.

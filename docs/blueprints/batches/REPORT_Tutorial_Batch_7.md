@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-27
+updated: 2026-12-26
 current-answer: whole file
 related-designs:
   - HANDOFF_Coordinator_To_Tutorial_Tutorials_Batch_7.md — the dispatch
@@ -37,7 +37,7 @@ Branch `tutorial`. Scope frozen at `45723fc924`. Ids used: CE-18075 … CE-18081
 
 | id | what | owner |
 |---|---|---|
-| **CE-18078 P1** | a man on foot stops at a parked car on his line and gives up; `fl-napalm-strike` is red by it. Fixed once in November for live play (CE-11057) | backend |
+| **CE-18078 P1** | a man on foot stops at a parked car on his line and gives up; `fl-napalm-strike` is red by it. Fixed once in November for live play (CE-11057). Backend bisected it to the 1 m remake of `basic-desert` (`1a4a190e90`); cause next | backend |
 | CE-18079 | at 8× speed-up ground units weave and make about half speed | backend |
 | CE-18081 | a squad's man has 25 health, a single soldier 100 | ⏳ the user: D-3 |
 | CE-18077 | *Fire at point* takes typed numbers, no *Pick Map* | this lane, behaviors |

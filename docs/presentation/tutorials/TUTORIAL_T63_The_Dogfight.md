@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-27
+updated: 2026-12-26
 current-answer: §1 the models · §2 the takes · §3 the answer keys
 related-designs:
   - ../PLAN_Tutorials.md — §1 what done means · R53 (this row, CE-13233)
@@ -13,7 +13,7 @@ related-designs:
 
 `ac-skill-decides` · `ac-radar-chaff-beam` · `ac-two-missiles` pass (`2026-12-26`). `ac-sam-dodge` is red in one row, *a SAM missile is defeated*: the jet beams, drops decoys and lives, but the missiles end as *Detonated*. Not new: ship recorded the same scenario red and traced it to aero (`STATUS_Ship_HasComponent.md`); it is aero's. The third key therefore asks that no missile hits.
 
-## 2 · Takes — walked `2026-12-27`, UI only
+## 2 · Takes — walked `2026-12-26`, UI only
 
 | # | type | on screen — the gesture | subtitle (≈ 3 s) | walked |
 |---|---|---|---|---|
@@ -30,5 +30,5 @@ related-designs:
 ## 3 · The answer keys
 
 `scenarios/tutorials/tut-63-the-dogfight` — ⭐ **PASS 7 / 7**, golden recorded (`2026-12-26`): the rookie down at 15 s; two missiles inbound at 2.3 s.
-`scenarios/tutorials/tut-63b-low-and-hunted` — ⭐ **PASS 4 / 4**, golden recorded (`2026-12-27`): he turns at 2.8 s, chaff from 8 s, no hit in 20 s.
-`scenarios/tutorials/tut-63c-past-the-sams` — ⭐ **PASS 6 / 6**, golden recorded (`2026-12-27`): the SAM fires at 37 s, no missile hits, he flies on.
+`scenarios/tutorials/tut-63b-low-and-hunted` — ⭐ **PASS 4 / 4**, golden recorded (`2026-12-26`): he turns at 2.8 s, chaff from 8 s, no hit in 20 s.
+`scenarios/tutorials/tut-63c-past-the-sams` — ⭐ **PASS 6 / 6**, golden recorded (`2026-12-26`): the SAM fires at 37 s, no missile hits, he flies on.

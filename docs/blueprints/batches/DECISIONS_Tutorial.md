@@ -83,7 +83,7 @@ I can build it, and drone is closer to the seam.
 
 ⛔ **Not guessed and not built.** T8a stays 4/6 with A1 marked; the rectangles half of CE-18033 is done and pushed.
 
-## D-3 (`2026-12-27`, from T64 / CE-18081) — **a squad's man has 25 health, a single soldier 100. Which is meant?**
+## D-3 (`2026-12-26`, from T64 / CE-18081) — **a squad's man has 25 health, a single soldier 100. Which is meant?**
 
 📐 **Measured:** place *Infantry Squad* and *InfantrySoldier* from the picker: 25 and 100. The squad's man states front armour 5 ("Body armor",
 `NedTkbCatalog.cs:123`) and no health, so the engine derives 5 × 5 = 25 (`EngineFallbacks.HealthFromArmour`); a type with no armour at all gets 100.
