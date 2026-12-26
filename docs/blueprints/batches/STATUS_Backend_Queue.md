@@ -305,4 +305,7 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 
 ### `2026-12-25 13:xx` STARTED (second backend session) — zones `HANDOFF_Zones_To_Backend_Gb_Duel_Regression.md`
 - 🔧 started at `HEAD` (merged `zones@8160d3982b`) — **Z-7** bisect `gb-duel`'s F2 (Blue below 40 % does not turn away) · judge it by R-3130 · fix or reword · NOTE to zones. ⛔ The other backend session: leave this one to this session. Ids from CE-3882.
-- ✅ **Z-7 / CE-3882** `gb-duel`: Blue's F2 red is REALISTIC (its engine was shot out 40 s before it was hurt) ⇒ F2 judged on a boat that can move; a real defect found on the way — a broken-off boat whose leg is refused was sent straight at the enemy (CE-16023) ⇒ `BoatDuel.Escape` (cross-lane: behaviors). Far sight (both CE-5100 commits) and CE-5088 cleared; bisect ⏳. `NOTE_Backend_To_Zones_Gb_Duel.md`.
+- ✅ **Z-7 / CE-3882** `gb-duel`: Blue's F2 red is REALISTIC (its engine was shot out 40 s before it was hurt) ⇒ F2 judged on a boat that can move; a real defect found on the way — a broken-off boat whose leg is refused was sent straight at the enemy (CE-16023) ⇒ `BoatDuel.Escape` (cross-lane: behaviors). Bisect: first bad `f719b07685` CE-5104 (new `coast` sea data — an outcome change); far sight and CE-5088 cleared. All five acceptance scenarios PASS. `NOTE_Backend_To_Zones_Gb_Duel.md`.
+
+### `2026-12-26 08:5x` STARTED (second backend session) — coordinator `HANDOFF_Coordinator_To_Backend_Smoke_Reds.md` (scope frozen at `3c7cc4e8aa`)
+- 🔧 merged `coordinator` (`676b39c81d`) — **K-1** acquisition (front-log-cover, front-still-vs-recon, tt-nav-los) · **K-2** ua-universal-soldier · **K-3** CE-13207 mk-engage-record's missing miss record. Hourly self-wake-up re-enabled (user). Ids from CE-3883.
