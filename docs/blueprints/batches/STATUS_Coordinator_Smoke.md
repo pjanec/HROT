@@ -32,6 +32,10 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `21:45` — wire ids clean across all lanes (behaviors merged ui's renumbering). backend building CE-3763 ② (R-4446); drone started T65; tutorial merged batch 7;
+  ship's group run found `sr-gun-run` red (the Swift grounds turning out at the cove's east end → NOTE to behaviors) — ⚠ also a model of drone's T67.
+  ⚠ ui: no commit since 20:08 and batch 7 not merged — its wake-up may have stopped.
+
 - `21:10` — **drone becomes a third tutorial walker (R-4449)**: its batch 1 — T65 The submarine · T66 The amphibious raid · T67 The gunboat fight · T68 Eject and evade ·
   T69 Free-fall teams (CE-13235…13239; every model checked free of FPV / bomber / swarm). ui is free with batch 7 waiting on `coordinator`; tutorial is on its
   batch-6 smoke run, batch 7 waiting.
