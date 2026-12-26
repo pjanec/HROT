@@ -48,6 +48,22 @@ public sealed class TheRunwayAuthoringTests
         Assert.Equal("Runway", comps.OfType<EntityInfo>().Single().Name.ToString());
     }
 
+    /// <summary>⭐ CE-6592 (walking T15) — a drawn runway (its terrain label is the feature's guid) is named by its feature, not by the guid. 🔴 Red-proof: without the guid match the list reads the guid.</summary>
+    [Fact]
+    public void CE6592_ADrawnRunway_IsNamedByItsFeature_NotItsGuid()
+    {
+        using var w = World();
+        w.RegisterComponent<Fdp.Toolkit.Scenario.EntityGuid>(); w.RegisterComponent<EntityInfo>();
+        var guid = Guid.NewGuid();
+        var e = w.CreateEntity();
+        w.AddComponent(e, new SimTransform { Position = new Vector3(600, 0, 0), Rotation = Quaternion.Identity });   // the middle of the line
+        w.AddComponent(e, new Fdp.Toolkit.Scenario.EntityGuid { Value = guid });
+        w.AddComponent(e, new EntityInfo { Name = new FixedString64("Runway 1") });
+        var drawn = new TerrainRunway(guid.ToString(), new Vector3(0, 0, 0), new Vector3(1200, 0, 0), 45f);
+
+        Assert.StartsWith("Runway 1 ·", HomeRunwayOps.Name(w, drawn));
+    }
+
     [Fact]
     public void CE13144_APlaneNearAPad_ParksOnTheNearestFreeSpot_NoseAlongTheRunway_CtrlFree()
     {

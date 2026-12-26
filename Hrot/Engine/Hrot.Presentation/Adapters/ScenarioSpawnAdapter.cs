@@ -40,6 +40,11 @@ namespace Hrot.UI.Common.Adapters
         private readonly Func<string>?      _nameResolver;
         /// <summary>⭐ CE-4312 — the numbered names handed out by recent placements (a placement's entities are created a frame later).</summary>
         private readonly System.Collections.Generic.List<string> _handedOut = new();
+        private readonly System.Collections.Generic.List<long> _handedAt = new();
+        /// <summary>⭐ CE-6592 — a handed-out name counts only while its creation can still be on the way; after this it is the WORLD's (or gone with a scenario load).
+        /// Without it a new scenario in the same session numbered on from the last one ("Infantry Squad 2" first).</summary>
+        internal const long HandedOutMs = 5_000;
+        internal System.Func<long> NowMs = () => System.Environment.TickCount64;
         private readonly JsonAttributeCompiler? _jsonCompiler;
         private readonly ITkbDatabase?      _tkbDb;
         private readonly GlobalGizmoManager? _globalGizmoManager;
@@ -297,7 +302,8 @@ namespace Hrot.UI.Common.Adapters
              && _tkbDb.TryGetByType(cmd.TkbType, out var template)
              && !string.IsNullOrWhiteSpace(template.Name))
             {
-                defaultName = template.Name;
+                // ⭐ CE-6592 — a tactical graphic's template name is an internal one: a drawn route was "TacGraphic_Route 1", it is "Route 1"
+                defaultName = template.Name switch { "TacGraphic_Route" => "Route", "TacGraphic_Area" => "Area", "TacGraphic_FireLine" => "Fire line", var n => n };
             }
 
             // ⭐ G2 — a resolver-supplied name (the gizmo put an EntityInfo on the command) replaces the TKB default.
@@ -321,9 +327,11 @@ namespace Hrot.UI.Common.Adapters
             int infoAt = cmd.InitialComponents.FindIndex(c => c is EntityInfo);
             if (infoAt >= 0 && cmd.InitialComponents[infoAt] is EntityInfo info && info.Name.ToString() == defaultName)
             {
+                long now = NowMs();
+                while (_handedAt.Count > 0 && now - _handedAt[0] > HandedOutMs) { _handedAt.RemoveAt(0); _handedOut.RemoveAt(0); }
                 string numbered = Hrot.Common.EntityCreation.EntityNames.Next(_creation.World, defaultName, _handedOut);
-                _handedOut.Add(numbered);
-                if (_handedOut.Count > 256) _handedOut.RemoveAt(0);
+                _handedOut.Add(numbered); _handedAt.Add(now);
+                if (_handedOut.Count > 256) { _handedOut.RemoveAt(0); _handedAt.RemoveAt(0); }
                 info.Name = new Fdp.Core.FixedString64(numbered);
                 cmd.InitialComponents[infoAt] = info;
             }
