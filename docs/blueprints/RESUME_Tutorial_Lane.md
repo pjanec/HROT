@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-25
+updated: 2026-12-26
 current-answer: §1 START HERE — what is in flight and what blocks it
 stale-below: nothing yet; §4 is a log and is not instructions
 related-designs:
@@ -12,7 +12,7 @@ related-designs:
 -->
 # RESUME — tutorial lane
 
-⭐ **Branch `tutorial`. HEAD `80d6ac93`, tree clean, everything pushed.**
+⭐ **Branch `tutorial`. Tree clean, everything pushed.** ⭐ Refreshed `2026-12-26` against `origin/*` — ⚠ **one blocker CLEARED overnight (T28), see §2.**
 ⏸ **PAUSED by the user `2026-12-25`** (*"Pause when you finish current tutorial"*, then *"pause hourly wakeup"*).
 ⛔ **The hourly self-wake-up `trig_01TqUFTuQnjwZ26s1o8du1hp` is DISABLED, not deleted** — ⭐ re-enable it (`update_trigger enabled=true`) when autonomous running resumes.
 
@@ -33,7 +33,8 @@ related-designs:
 | ✅ **walked** | **M2** · **T10** · **T11** · **T10b** · **T16** · **T26** *(4/4 models)* · **T27** *(3 models, 62 rows, loop profile built)* |
 | 🔨 **T34 The drone pilot** (CE-13202) | design + INVENTORY written; models **3/4** *(battery row noted to drone)*; walk blocked on **③** above |
 | 📋 **batch 4 remaining** | **T35** Traffic and the convoy (CE-13203) · **T36** Attack from the air (CE-13204) · **T37** The motorcycle raid (CE-13205) — ⚠ its models are `ua-moto-**drive-by**` *(hyphen)*, not `ua-moto-driveby` |
-| ⏸ **blocked elsewhere** | **T28** Sea drones — CE-13187 open, **no USV types in the repo** · **T8a A5** — behaviors CE-18027 (`FollowRoute` never reports done) · **T3 re-walk** — behaviors CE-4992 |
+| ⭐⭐ **T28 Sea drones (CE-13196) — UNBLOCKED `2026-12-26`** | ⛔ it was blocked on CE-13187 *(the unreal-ig types)*; that is now **BUILT** and the types are registered: 📐 **`Usv_MaguraV5 = 144` · `Usv_MaguraV3 = 145` · `Usv_SeaBaby = 146`** (`Hrot.Core/MapDefinitions/TkbEntityTypes.cs:109-111`). ⚠ **It still has NO model scenarios** — per the batch-3 handoff I write its first with ship lane's review, so it is the one row needing a design conversation before a walk |
+| ⏸ **blocked elsewhere** | **T8a A5** — behaviors CE-18027 (`FollowRoute` never reports done) · **T3 re-walk** — behaviors CE-4992 |
 | 📮 **notes sent, no reply needed** | drone *(T34's battery row + two stale goldens)* · backend *(AAV7 — ✅ resolved, it was my stale tree)* |
 
 ## 3 · ⛔⛔ The four traps every walk now depends on — **in `DESIGN_Simulated_User_Input.md`**
@@ -50,3 +51,15 @@ related-designs:
 ⭐⭐⭐ **Four times on `2026-12-25` I was about to report an editor defect and the cause was MY OWN HARNESS**: CE-18030 *(“the editor publishes no panels”)*, CE-18035 *(twice)*, CE-18036 *(filed P1, really a walker limit)*, and T34 *(“the picker cannot place a device”)*.
 ⇒ ⭐ **the one that went right is the model: I declined to file T34's until a probe settled it, and the probe proved the product fine.**
 ⭐⭐ **And before noting a red to another lane, say which of THEIR commits the tree holds** — 📌 the AAV7 swim was my stale tree *(backend answered in one line)*; T34's battery row survived merging **236** drone commits, which is what makes that report worth reading.
+
+## 5 · ⭐ Suggested order when work resumes
+
+| | |
+|---|---|
+| **①** | ⭐ **the five rails** — the moment the `Bash` permission is given (§1 ①). ⛔ They are the only unprotected work this lane has produced |
+| **②** | ⭐ **finish T34** — one harness fix (§1 ③), then place the cast and write the takes. The models and design are already done |
+| **③** | **T35 · T36 · T37** — batch 4's remainder, in that order. ⚠ T37's models are `ua-moto-**drive-by**` (hyphen) |
+| **④** | ⭐⭐ **T28** — now unblocked, but it needs its **first model scenarios written with ship lane**, so start it with that conversation, not with a walk |
+
+⚠ **Checked `2026-12-26`:** no new `HANDOFF_*`/`STEER_*`/`NOTE_*` addressed to `tutorial`, and no new `DECIDED:` in `DECISIONS_Tutorial.md` — **D-2 is still open.**
+
