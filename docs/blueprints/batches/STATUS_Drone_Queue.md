@@ -12,7 +12,7 @@ related-designs:
 ## 0. Now *(`2026-12-26`)*
 
 ⭐ **T55 The harbour attack** (CE-13225, the user's exceptions to R-4439 / R-4445): walked, five editor gaps fixed (CE-15006 … CE-15010) — [REPORT](REPORT_Drone_Tutorial_T55_Harbour_Attack.md).
-The scenarios handed back in the [NOTE](NOTE_Drone_To_Coordinator_Scenarios_Not_Taken.md) stay not taken. Queue otherwise empty.
+The scenarios handed back in the [NOTE](NOTE_Drone_To_Coordinator_Scenarios_Not_Taken.md) stay not taken. CE-3552 is backend's to fix ([NOTE](NOTE_Drone_To_Backend_And_Ui_CE3552_Fix_Is_Backends.md)). idle — waiting for a handoff.
 
 ## 1. Before *(`2026-12-22`)*
 
