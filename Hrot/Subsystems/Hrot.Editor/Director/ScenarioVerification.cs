@@ -2423,6 +2423,9 @@ namespace Hrot.Editor.Director
         /// the checks' <c>load</c>. Null with a <c>load</c> entry ⇒ its rows are red ("not measured").</summary>
         public LoadMeasure? Load { get; set; }
 
+        /// <summary>⭐ <c>CE-5136</c> — the measured process holds every node of the cluster (--mode all): the per-node memory bound is not judged.</summary>
+        public bool OneProcessHoldsEveryNode { get; set; }
+
         /// <summary>⭐ CE-4045 H5 — the run's own snapshots so far (null when the checks snapshot nothing).</summary>
         public ScenarioGolden? Run => _run;
 
@@ -2893,12 +2896,12 @@ namespace Hrot.Editor.Director
             r.Verdicts.AddRange(_book.Verdicts());
             r.Problems.AddRange(ActionProblems);
             foreach (var a in _checks.Do.Where(a => !_done.Contains(a))) r.Problems.Add($"an action never ran (its time '{a.At}' was not reached)");
-            if (_run == null) { r.Verdicts.AddRange(RunLoad.Judge(_checks.Load, Load)); return r; }
+            if (_run == null) { r.Verdicts.AddRange(RunLoad.Judge(_checks.Load, Load, OneProcessHoldsEveryNode)); return r; }
             if (_run.LastTime < rel - 1e-6) _run.Snapshot(rel);   // the end state is always in the golden
             var json = _run.ToJson(_checks.Scenario, steps, _book);
             json["verdicts"] = new JsonObject(r.Verdicts.Select(v => KeyValuePair.Create(v.Name, (JsonNode?)(v.Time is { } t ? Math.Round(t, 4) : null))));
             r.GoldenJson = json;
-            r.Verdicts.AddRange(RunLoad.Judge(_checks.Load, Load));   // ⭐ CE-3880 — after the golden's verdicts: what a load costs is the machine's, never part of the world's golden
+            r.Verdicts.AddRange(RunLoad.Judge(_checks.Load, Load, OneProcessHoldsEveryNode));   // ⭐ CE-3880 — after the golden's verdicts: what a load costs is the machine's, never part of the world's golden
             if (_capture)
             {
                 bool ok = r.Problems.Count == 0 && r.Verdicts.All(v => v.Ok);

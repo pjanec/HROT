@@ -21,6 +21,8 @@ related-designs:
 
 # What HROT can do
 
+> ⭐ **The complete set is [CAPABILITY_CATALOGUE.md](CAPABILITY_CATALOGUE.md)** — 77 features, 611 capabilities and every one of the 777 scenarios that prove them, derived from the scenarios themselves (`2026-12-25`, R-4442; `scripts/capability-catalogue.py --check`). This file is the readable selection and may lag it.
+
 A short tour of the simulation's capabilities, one chapter per area. Each bullet is one capability; **▶** names the scenario that shows
 it best (`scenarios/<category>/<name>/scenario.json` — showcases, demos by area, tests; a plain name finds it, R-4185). Every scenario carries a `description` saying what happens and how to judge it, and most have
 a live check: `python3 scripts/utility-demo-check.py --launch <name>`.
