@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-10-22 (§3j 5d-5 ⑥⑦⑧ — a walker through the door is not held for the next man's turn; the funnel orients by the path's side; a path from the doorway takes its side from where it goes, CE-2259 · §3j 5d-5 — turns at a doorway and the door funnel, CE-4040) · 2026-10-18 (§3g.1 UI-1 shared templates folder + UI-2 roof storey: roof rings, low walls, house-3f — ui, CE-1181/1182) · 2026-10-16 (§3d late results: an impact round waits the grace (CE-2203), a RayId carries the generation and a round hits once (CE-2204) · §3k.1 W-6″ CE-3203: ONE fragment law for people, hulls and weapons — designed and BUILT · DoorCommandSystem moved to the cross-role Interactions capability, §3j 5d graph · §3l Stage 7a BUILT — §3l.7 as built · §3k Stage 6 warheads BUILT — as-built table; CE-3116 body profile · designed + approved, R-225 · 5d-3/5d-4 as built: the mover crosses doors, §3j; rev 8 — §3d approved and built: §3h penetration as built; rev 7 — blast/fragment exposure by wall height and posture, §3f; §3g Stage 1 as built)
+updated: 2026-12-26 (§3j 5f — the author sets a door's state in the editor: the Door.State attribute, the Door tab, the door menu, the 2-D pick, CE-6641 — ui) · 2026-10-22 (§3j 5d-5 ⑥⑦⑧ — a walker through the door is not held for the next man's turn; the funnel orients by the path's side; a path from the doorway takes its side from where it goes, CE-2259 · §3j 5d-5 — turns at a doorway and the door funnel, CE-4040) · 2026-10-18 (§3g.1 UI-1 shared templates folder + UI-2 roof storey: roof rings, low walls, house-3f — ui, CE-1181/1182) · 2026-10-16 (§3d late results: an impact round waits the grace (CE-2203), a RayId carries the generation and a round hits once (CE-2204) · §3k.1 W-6″ CE-3203: ONE fragment law for people, hulls and weapons — designed and BUILT · DoorCommandSystem moved to the cross-role Interactions capability, §3j 5d graph · §3l Stage 7a BUILT — §3l.7 as built · §3k Stage 6 warheads BUILT — as-built table; CE-3116 body profile · designed + approved, R-225 · 5d-3/5d-4 as built: the mover crosses doors, §3j; rev 8 — §3d approved and built: §3h penetration as built; rev 7 — blast/fragment exposure by wall height and posture, §3f; §3g Stage 1 as built)
 build-state: READY-TO-BUILD for B-0…B-2 — §3/§3a/§3b leans APPROVED by the user 2026-10-07; §3c materials APPROVED 2026-10-07; §3d APPROVED 2026-10-07 (R-217) and BUILT (§3h)
-current-answer: §3g.1 shared templates + the roof storey (UI-1/UI-2) · §3k.1 W-6″ one fragment law for every target (CE-3203) · §3l Stage 7a cover per storey + window firing positions (APPROVED, R-232 — BUILT, §3l.7 as built; §3l.2 diagram updated) · §3k Stage 6 warheads (BUILT — "Stage 6 as built") · §3j Stage 5 doors (5a, 5b, 5c, 5d-1…5d-4, 5e as built; 5b′ R-219 supersedes the mirror) · §3i Stage 4 posture · §3h penetration as built · §3g Stage 1 as built · §7 programme summary · §3f (rev 7) > §3e (rev 6) > §3d (rev 5) > §3c (rev 4) > §3b (rev 3) > §3a (rev 2) > §3 where they differ · §4 change map · §6 slices
+current-answer: §3g.1 shared templates + the roof storey (UI-1/UI-2) · §3k.1 W-6″ one fragment law for every target (CE-3203) · §3l Stage 7a cover per storey + window firing positions (APPROVED, R-232 — BUILT, §3l.7 as built; §3l.2 diagram updated) · §3k Stage 6 warheads (BUILT — "Stage 6 as built") · §3j Stage 5 doors (5a, 5b, 5c, 5d-1…5d-4, 5e, 5f as built; 5b′ R-219 supersedes the mirror) · §3i Stage 4 posture · §3h penetration as built · §3g Stage 1 as built · §7 programme summary · §3f (rev 7) > §3e (rev 6) > §3d (rev 5) > §3c (rev 4) > §3b (rev 3) > §3a (rev 2) > §3 where they differ · §4 change map · §6 slices
 stale-below: §3 rows B1, B5, B6, B9 are rev 1 — superseded by §3a
 known-rot: ⛔ 2026-10-13 (CE-3193 sweep) — superseded vocabulary in this file: [BehaviorContract] is deleted (CE-2134) → [Behavior(Params=…)] / the asset's ParamsDtoTypeId + ParamsDtoRegistry; blueprints declare no Parameters / Get Parameter (R-2004); no generated Inputs/_Blackboard mirror (CE-2135). Current model: docs/DESIGN_Orders_Params_Entity_Classes.md §13.10. Read older statements here as history.
   §3j's top classDiagram and "5b as built" still draw DoorStateMirrorSystem / TerrainWorld.SetDoorState — removed by 5b′ (R-219); the banner there says so
@@ -24,6 +24,7 @@ related-designs:
   - docs/designs/structure-damage/DESIGN_Structure_Damage.md — OWNS structure damage (collapse, breach from a heavy charge); its geometry change is §14's
   - docs/designs/indirect-fire/DESIGN_Indirect_Fire.md — OWNS mortars and artillery: who calls fire (§3k hands it on), the fire solution (charge, low / high arc) and the battery's fire mission
   - DESIGN_Map_3D_Mode.md §6k — CE-1068: how a door entity is DRAWN (a hinged leaf in 3-D, no symbol in 2-D, gone when destroyed)
+  - UX/DESIGN_Details_Forms.md — OWNS the form model and the one form write (Edits.Submit); §3j 5f adds the Door form and the Door.State attribute (CE-6641)
   - docs/designs/vehicle-tactics/DESIGN_Missiles_And_Ammo.md — R-217's penetration lookup keyed by the LOADED round (a mount's ammo loadout)
   - docs/designs/vehicle-tactics/DESIGN_Armour_Hit_Model.md — the penetrator kind (kinetic / shaped charge / tandem) read beside R-217's lookup
   - DESIGN_Visual_Effects.md — draws the detonations §3k's warheads make (explosion and decal sized by the ammo's TKB type).
@@ -1205,6 +1206,130 @@ sequenceDiagram
 | schema version | unchanged (3): the section is optional and older readers ignore an unknown top-level key | a version bump — would need a migration for an additive optional section |
 
 | rails | `ScenarioSerializerTests.Stage5e_TheSaveWritesTheOwnedDoorsThatDifferFromTheTerrain_KeyedByTerrainObjectKey` · `ScenarioMergeCoreTests.Stage5e_TerrainObjects_UnionAcrossSlices_AndAKeyInTwoSlicesFailsLoud` · `ScenarioLoadStepTests.Stage5e_ADoorsStateSurvivesSaveAndLoad_AnUntouchedDoorStartsAsAuthored` |
+|---|---|
+
+### 5f — the author sets a door's state in the editor *(ui, `2026-12-26`, `CE-6641`; build-state: BUILT — as built below)*
+
+🔒 Approved `2026-10-07` (B5, §5 Q2): *"the scenario author sets a door's initial state."* 5e built the save / load half; nothing in the editor wrote a
+door's state (found walking tutorial T29). Mockup: [`UX/door-state-visual.svg`](UX/door-state-visual.svg) (generator `scripts/gen-door-state-mockup.py`; its
+caption names its scope — the door's pick, its menu rows and its Details tab; the map, the menu chrome and the Details window are context, unchanged).
+
+#### INVENTORY *(graph CLI + grep, `2026-12-26`)*
+
+| query | total | what it settles |
+|---|---|---|
+| `search_graph name_pattern=.*Door.* label=Class` | 61 (`has_more:false`) | the door machinery: `DoorState`/`DoorStates`, `DoorCommandEvent`/`DoorCommandSystem`/`DoorRules`, `DoorLeafGizmo`, `DoorLeaf3D`/`DoorSwing`, the NED `EntityDoorState*Translator`s, `TerrainObjectRequests` — ⛔ no door edit, form or menu |
+| `search_graph name_pattern=.*Door.* label=Interface` | 2 | `IDoorAsker`, `IHasScenarioDoor` — the run-mode START GATE ("scenario door"), not a terrain door: does not apply |
+| `search_graph name_pattern=.*(DetailsView\|FormDecl\|HostActions\|MenuActions).* label=Class` | 95 | the Details surfaces (28 `*DetailsView`s, the `FormDecl` forms), `SharedHostActions`, `MapMenuActions` — the shared places a new surface plugs into |
+| `search_code DoorState` | 1 419 matches / 822 files | readers everywhere; writers: the loader (`TerrainObjectRequests.ForDoors`), `DoorCommandSystem`, the ingress translator |
+| grep `Edits.Submit(` (production) | 28 sites | ⭐ every form / menu edit in the editor (Playable, Proficiency, Couple behind, Move to level, Delete …) is ONE `Edits.Submit` |
+
+| claim the build rests on | code — how it IS | design — how it was MEANT |
+|---|---|---|
+| a paused Edit world never applies `DoorCommandEvent` | ✅ `DoorCommandSystem` is `TickPolicy.WhenTimeAdvances` (`DoorCommands.cs`) | ✅ 5d: the event is the ACTOR's verb (time, reach, rules) |
+| the editor's edit-time writes go through ONE route, applied at once by the owner | ✅ `Edits.Submit` → `EditRequests.Write` → `EntityWriteRouter` → the installer's handler; `Direct` when this node owns the component (`Edits.cs`, `EntityWriteRouter.cs`) | ✅ `UX/DESIGN_Edit_Framework.md` §2.1 *"ONE entry point (Edits.Submit)"*; `UX/DESIGN_Details_Forms.md` *"every form commit is one Write"* |
+| that route is one undo step, and the undo capture keeps a door's state | ✅ `Edits.Route` brackets `EditSteps.Begin/End`; CE-3439 (`BlockOperationsTests.CE3439_*`) | ✅ `UX/DESIGN_Edit_Mode_Undo.md` *"one user action = one step"* (R-4133) |
+| a save writes the owned doors that differ from the terrain | ✅ `TerrainObjectsSection.Write` | ✅ §3j 5e |
+| the proven solution for "edit a component from the editor" here is an attribute in the ONE vocabulary | ✅ `AttributeVocabulary` + the four tables (`TheFourRoutingTablesAgreeTests`) | ✅ `Architect_Question_59` *"a row HERE FIRST"* — adopted, not a new path |
+| a door is picked in 3-D, not in 2-D | ✅ `EntityBodyLayer3D.TryGetBoxCore` boxes the leaf (CE-1068); `DoorLeafGizmo` is a stateless global gizmo with no pick | ✅ `DESIGN_Map_3D_Mode.md` §6k *"no symbol in 2-D"* |
+
+#### Classes
+
+```mermaid
+classDiagram
+    direction LR
+    class DoorEdits { <<NEW, Hrot.Presentation/Forms>> Set(world, door, state) · StateOf(actionId) · Register(actions) · Decl : FormDecl "Door" }
+    class DoorPickGizmo { <<NEW, ScenarioEditor/Gizmos>> per door entity: the leaf as a pick segment; selected ⇒ blue leaf }
+    class Edits { <<existing, Fdp.Toolkits Edits.cs>> Submit(world, EditOp.Write) }
+    class FormAttributeInstaller { <<existing>> + Door.State handler (gate: DoorState's owner) }
+    class AttributeVocabulary { <<existing>> + "Door.State" 504 }
+    class AttributeReaders { <<existing>> + Door.State }
+    class MapMenuActions { <<existing, Hrot.Common>> + ActionTarget.Door · Open/Close/Lock/Unlock/Break rows }
+    class SharedHostActions { <<existing>> + DoorEdits.Register }
+    class EntityDoorStateEgressTranslator { <<existing, NED>> + TargetComponentIds = DoorState }
+    class DoorLeafGizmo { <<existing>> the leaf lines · Leaf() · OpenTip() }
+    class EntityBodyLayer3D { <<existing>> the 3-D leaf, picked (CE-1068) }
+    class TerrainObjectsSection { <<existing, 5e>> Write · ReadDoors }
+    class DoorCommandSystem { <<existing, untouched>> the actor's verb, when time advances }
+    DoorEdits ..> Edits : one Write
+    Edits ..> FormAttributeInstaller : router → handler
+    FormAttributeInstaller ..> AttributeVocabulary
+    MapMenuActions ..> DoorEdits : row ids
+    SharedHostActions ..> DoorEdits : handlers
+    DoorPickGizmo ..> DoorLeafGizmo : Leaf / OpenTip
+    TerrainObjectsSection ..> DoorEdits : saves what it wrote
+```
+*What it shows that prose hid:* every surface (the menu, the Details tab) ends in `DoorEdits.Set`, and that is an ordinary attribute write — no door-specific
+write path beside the one every form uses; `DoorCommandSystem` is left alone (it is the actor's, with rules the author does not want).
+
+#### Sequence — pick, lock, undo, save
+
+```mermaid
+sequenceDiagram
+    participant A as author (map / Details)
+    participant M as map pick (DoorPickGizmo 2-D · EntityBodyLayer3D 3-D)
+    participant H as menu row / Door tab State
+    participant E as Edits.Submit
+    participant O as owner (router → Door.State handler)
+    participant U as EditSteps (undo ring)
+    participant S as TerrainObjectsSection
+    A->>M: click the back door (paused, Edit)
+    M-->>A: selected — Details shows the Door tab
+    A->>H: right-click ▸ Lock (or State ▸ Locked)
+    H->>E: DoorEdits.Set(door, Locked) = EditOp.Write(Door.State = 2)
+    E->>U: Begin("Lock the door") — the before-state
+    E->>O: this node owns DoorState ⇒ Direct
+    O->>O: DoorState.State = Locked (no tick needed)
+    E->>U: End — one step
+    Note over A,O: the leaf turns purple at once (DoorLeafGizmo / DoorLeaf3D read DoorState)
+    A->>U: Ctrl+Z ⇒ Closed · Ctrl+Y ⇒ Locked
+    A->>S: File ▸ Save ⇒ TerrainObjects { "bt-range/CQB House/back": { "door": "Locked" } }
+```
+
+#### Modules — who runs the write, paused
+
+```mermaid
+graph TD
+    CAT[MapMenuActions catalogue - Hrot.Common] -->|menu JSON, per right-click| MENU[map context menu]
+    MENU -->|action id| DISP[GlobalActionDispatchSystem - every host, EveryFrame]
+    DISP --> SHA[SharedHostActions handlers - DoorEdits]
+    FORM[Details bundle FormView - per UI frame] --> DE[DoorEdits.Set]
+    SHA --> DE
+    DE --> SUB[Edits.Submit - runs NOW, in the UI call]
+    SUB --> ROUTER[EntityWriteRouter - threaded node: a sim job]
+    ROUTER --> HANDLER[Door.State handler - writes DoorState]
+    DCS[DoorCommandSystem - WhenTimeAdvances]:::dead
+    classDef dead fill:#5a2a2a,stroke:#e65555,color:#fff
+```
+*Caption:* the write needs NO system to tick — `Edits.Submit` applies it in the call (on a threaded node as a sim job, CE-11060). ⛔ Red: `DoorCommandSystem`
+never ticks in a paused Edit session, which is why the actor's verb could not be the author's gesture.
+
+#### Decisions
+
+| # | decision | rejected (one line each) |
+|---|---|---|
+| D1 | ⭐ the write is a new attribute `Door.State` (504) in the ONE vocabulary, applied by the door's owner — the route every Details form row uses | `DoorCommandEvent` from the editor — never applied paused, and its rules refuse an author's state (Open a locked door) · a direct `SetComponent` from the UI — a second write path, no owner routing, no journal |
+| D2 | ⭐ the author sets a STATE, the menu names verbs: Open · Close · Lock · Unlock · Break, only the rows that change it; Edit mode only | the four states as menu rows — reads oddly ("Destroyed") · offered in Live — an actor opens a door there (5d) |
+| D3 | ⭐ a Details **Door** tab (a `FormDecl`): the door (read-only key) and State as four glyph toggles | a hand-drawn `IDetailsViewInstance` (as the Block tab) — forms are the shared path (R-4120) |
+| D4 | ⭐ 2-D pick: a per-door `DoorPickGizmo` emitting the leaf as a pick segment, in the leaf lines' zoom band | a pick in `DoorLeafGizmo` itself — a global gizmo has no entity to attribute the pick to |
+| D5 | ⭐ `EntityDoorStateEgressTranslator` declares `TargetComponentIds = DoorState` (cross-lane, NED) | mark `Door.State` brain-local — false: DoorState is replicated (dt 120); ⚠ no ghost-gate change: DoorState has no `[PerInstanceValue]` |
+
+#### As built *(ui, `2026-12-26`)*
+
+Built as drawn, with three findings folded in:
+
+| finding (measured while building) | what was done |
+|---|---|
+| ⭐ D5 is LOAD-BEARING, not tidiness: a node's claim on a component (the kernel's per-component authority bit) is set ONLY from the descriptor map (`OwnershipApplier`, `OwnershipRecomputeSystem` — "translator targets + group links"); with no `dtDoorState ↔ DoorState` pairing NO node ever claimed DoorState, so the attribute write was only *Requested*, to nobody | `EntityDoorStateEgressTranslator.TargetComponentIds = { DoorState }`; the editor run then applied the write Direct (live: `1017` Locked at once, paused) |
+| the Details window also offered *Playable*, *Summary* and *Brain* for a door (a door made playable) | the three tabs exclude a door (`DoorEdits.IsDoor`) ⇒ Door · Components, as the mockup |
+| ⚠ the 3-D leaf did not swing when the author opened a door in a paused session: `DoorSwing` turns on SIM time, which stands still in Edit | `DoorSwing`: a state set while the clock STANDS stands in it at once; a pause mid-swing still holds the leaf (`Map3DTests.CE6641_AStateSetWhileTheClockStands_IsDrawnAtOnce`) |
+
+The menu as built has no header row and keeps the shared View rows (Center View · Select · Properties…); a destroyed door offers Open · Close · Lock
+(the mockup now says so). Live walk (`--mode editor`, T29, paused): a 2-D click selects the back door (the leaf blue, the Door tab), *State ▸ Locked* writes it,
+Ctrl+Z / Ctrl+Y undo and redo it, right-click ▸ *Lock* on the north and south doors, the 3-D leaf picked and tinted, *File ▸ Save* wrote
+`TerrainObjects { back, north, south: Locked }`, and a reload starts them Locked.
+
+| rails | `DoorStateEditTests` ×4 (paused write = one undo step · the saved section reads back · the menu rows by state, never in Live, every host runs them · the Door tab reads the state) · `DoorPickGizmoTests` (the leaf is the pick, shut or open; selected ⇒ blue) · `Map3DTests.CE6641_*` (the paused swing) · `ThePlayableViewTests.CE6641_*` (Door · Components) · `TheFourRoutingTablesAgreeTests` (Door.State in all four tables) · `TheDescriptorMapIsWiredTests` (DoorState covered) |
 |---|---|
 
 ## 3k. Stage 6 — warheads: blast and fragments *(backend, `2026-10-08`; `CE-1032`; 🔒 user: *"approved"*, R-225)*

@@ -5,6 +5,7 @@ build-state: BUILT (OS-0 … OS-3, with loading over the stern ramp; OS-4 waits 
 current-answer: §1 the rules · §2 the diagrams (as built) · §3 claims · §5 scenarios · §7 the berth as built
 stale-below: §2's class names DeepWaterGrid / SeaRoute are gone (built as TerrainWaterGrid / WaterRoute, CE-5092); §5's "on coast" is superseded by sparse-sea-mini (§7)
 related-designs:
+  - DESIGN_Gangway.md — OWNS the narrow ramp at a ship's side: men from a quay onto a deck, to a place, a seat or a gun aboard (DESIGN, 2026-12-25)
   - DESIGN_Harbour_Raid_And_Ship_Defence.md — OWNS the harbour under attack: nets, the gate, rings of defence (DESIGN, 2026-12-24)
   - ../undersea/DESIGN_Undersea_Warfare.md — OWNS a dived hull on the same open-water grid, its depth along the route (DESIGN, 2026-12-24)
   - ../../blueprints/batches/HANDOFF_Zones_To_Ship_Astern_Berthing.md — the order for §7 OS-R5a (berthing stern-first)

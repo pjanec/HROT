@@ -32,5 +32,5 @@ public:
 	/** The same with an explicit effect (a Cascade ParticleSystem or a Niagara system) at `EffectScale` — the lab tries candidates
 	 *  this way; Explode() uses the per-kind table */
 	UFUNCTION(BlueprintCallable, Category = "HROT|Blast", meta = (WorldContext = "WorldContext"))
-	static bool ExplodeWith(UObject* WorldContext, FVector Location, FVector Normal, EHrotBlast Kind, UFXSystemAsset* Effect, float EffectScale);
+	static bool ExplodeWith(UObject* WorldContext, FVector Location, FVector Normal, EHrotBlast Kind, UFXSystemAsset* Effect, float EffectScale, bool bScorch = true);
 };

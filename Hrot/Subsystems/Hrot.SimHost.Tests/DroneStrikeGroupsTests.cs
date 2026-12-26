@@ -504,5 +504,155 @@ namespace Hrot.SimHost.Tests
                 Assert.DoesNotContain(d.InitialComponents!, c => c is SimVelocity);
             }
         }
+
+        // ── CE-19028: out of a hatch (📄 docs/designs/naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md §3a) ─────────────────────────────────
+
+        private const long HatchBoat = 990161;
+        private readonly Fdp.Toolkit.Behavior.Systems.VehicleOpeningsSystem _openings = new();
+        private readonly DroneStrikeGroupSystem _groups = new();
+        private double _t;
+        private readonly System.Collections.Generic.List<(Entity Group, double At)> _given = new();
+
+        /// <summary>A crewless boat (one cargo station) with a hatch at (1.25, 0, 0.42) that opens in 3 s, two drones per launch, 2 s apart.</summary>
+        private Entity Boat(int fpv = 4)
+        {
+            _w.RegisterComponent<PassengerBuffer>();
+            _w.RegisterComponent<CarrierSeats>();
+            _w.RegisterComponent<VehicleOpenings>();
+            _w.RegisterComponent<NetworkAuthority>();
+            _w.RegisterComponent<LocomotionChannel>();
+            _w.RegisterEvent<OpeningRequestEvent>();
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var t = new Fdp.Interfaces.TkbTemplate("Hatch boat", HatchBoat) { DisType = new DISEntityType { Kind = 1, Domain = 3, Category = 50 } };
+            t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto { ReleaseOpening = 4, PerLaunch = 2, ReleaseGapSeconds = 2f });
+            t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
+            {
+                Openings = new() { new() { Id = 4, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Hatch, OpenSeconds = 3f, HingeX = 1.25f, HingeZ = 0.42f } },
+            });
+            db.Register(t);
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            _w.SetSingletonUnmanaged(new GlobalTime { TotalTime = 0 });
+            var b = Post(fpv, 0);
+            _w.AddComponent(b, new TkbIdentity { TkbType = (TkbTypeId)HatchBoat });
+            _w.AddComponent(b, new PassengerBuffer());
+            _w.AddComponent(b, new SimVelocity());
+            var seats = new CarrierSeats { SeatCount = 1 };
+            seats.Roles[0] = SeatRole.Station;
+            _w.AddComponent(b, seats);
+            return b;
+        }
+
+        /// <summary>One 0.1 s tick: the boat's brain, the group system, the hatch, then what was asked for is created and every flying drone climbs 3 m/s.</summary>
+        private System.Collections.Generic.List<Entity> Tick(Entity boat, ref DroneLaunchSwarmBehavior.LaunchState order, out Fbt.NodeStatus status, bool create = true)
+        {
+            _t += 0.1;
+            _w.SetSingletonUnmanaged(new GlobalTime { TotalTime = _t });
+            status = DroneLaunchSwarmBehavior.Launch(ref order, boat, _w);
+            _groups.Execute(_w, 0.1f);
+            _w.Bus.SwapBuffers();
+            _openings.Execute(_w, 0.1f);
+            foreach (var a in _w.Bus.ReadManaged<AssignBehaviorEvent>().ToArray()) _given.Add((a.Entity, _t));   // it takes its play up some frames later
+            foreach (var (g, at) in _given) if (_t >= at + 0.45 && !_w.HasComponent<BehaviorState>(g)) _w.AddComponent(g, new BehaviorState { ActiveBehaviorHash = 77 });
+            var made = new System.Collections.Generic.List<Entity>();
+            foreach (var r in _w.Bus.ReadManaged<EntityCreationRequest>().ToArray())
+            {
+                if (!create && r.TkbType != TkbEntityTypes.Unit_InfantrySquad) continue;
+                var e = Create(r);
+                if (r.TkbType == TkbEntityTypes.Unit_InfantrySquad) continue;
+                _w.AddComponent(e, new LocomotionChannel());
+                made.Add(e);
+            }
+            foreach (var d in _w.Query().With<DroneHqLink>().With<LocomotionChannel>().Build())
+                if (_w.GetComponentRO<LocomotionChannel>(d).ActiveAction != 0) _w.GetComponentRW<SimTransform>(d).Position.Z += 0.3f;
+            return made;
+        }
+
+        private static DroneLaunchSwarmBehavior.LaunchState Order(float x) => new() { Location = new Vector3(x, 0f, 0f), RadiusM = 50f };
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-19028</c> — a launch out of a hatch: nothing before the hatch is fully open; each drone is born IN the hatch, rising; never two within the pause nor while the
+        /// last is within 3 m; the stock falls one by one; the group gets its play only when both are clear, the order is Success only then; the hatch shuts; the same order again
+        /// releases the next two as a second group; an empty stock fails. 🔴 Red-proof: the hatch not waited for · the clear test dropped · Success when asked.
+        /// </summary>
+        [Fact]
+        public void CE19028_ALaunchOutOfAHatch_OpensIt_ReleasesOneByOne_AndIsDoneAtTheHandover()
+        {
+            var boat = Boat();
+            for (int launch = 0; launch < 2; launch++)
+            {
+                double t0 = _t;
+                var order = Order(launch == 0 ? -300f : 300f);
+                var bornAt = new System.Collections.Generic.List<double>();
+                Entity last = Entity.Null;
+                Fbt.NodeStatus status = default;
+                double done = 0;
+                while (_t < t0 + 30 && done == 0)
+                {
+                    var lastZ = last.IsNull ? float.MaxValue : _w.GetComponentRO<SimTransform>(last).Position.Z;
+                    var made = Tick(boat, ref order, out status);
+                    Assert.NotEqual(Fbt.NodeStatus.Failure, status);
+                    Assert.True(made.Count <= 1, "never two at once");
+                    if (made.Count == 1)
+                    {
+                        var o = _w.GetComponentRO<VehicleOpenings>(boat);
+                        Assert.True(o.ProgressAt(0, 3f, _t) >= 1f, "the hatch is fully open first");
+                        Assert.True(lastZ >= 0.42f + HatchReleases.ClearM, $"the last one is clear ({lastZ})");
+                        var at = _w.GetComponentRO<SimTransform>(made[0]).Position.AsVector3;
+                        Assert.True(Vector3.Distance(at, new Vector3(101.25f, 100f, 0.42f)) < 0.01f, $"born in the hatch ({at})");
+                        bornAt.Add(_t);
+                        last = made[0];
+                        Assert.Equal(4 - launch * 2 - bornAt.Count, DroneStocks.CountOf(Stock(boat), Fpv));
+                    }
+                    if (status == Fbt.NodeStatus.Success)
+                    {
+                        done = _t;
+                        Assert.True(_w.HasComponent<BehaviorState>(_given[launch].Group), "done only once the group RUNS its play, not when it was sent");
+                    }
+                }
+                Assert.True(done > 0, "the order ends");
+                Assert.Equal(2, bornAt.Count);
+                Assert.True(bornAt[1] - bornAt[0] >= 1.95, $"the pause ({bornAt[1] - bornAt[0]})");
+                Assert.True(_w.GetComponentRO<SimTransform>(last).Position.Z >= 0.42f + HatchReleases.ClearM, "the last one is clear at the handover");
+                Assert.Equal(launch + 1, _groups.Assigned);
+                Assert.False(HatchReleases.UnderWay(_w, boat));
+                for (int i = 0; i < 40; i++) Tick(boat, ref order, out _);
+                Assert.Equal(0f, _w.GetComponentRO<VehicleOpenings>(boat).ProgressAt(0, 3f, _t));   // shut
+            }
+            var none = Order(0f);
+            Tick(boat, ref none, out var s);
+            Assert.Equal(Fbt.NodeStatus.Failure, s);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-19028</c> — a moving boat opens nothing; a boat lost after the first drone: that one gets the play, the rest stay with the boat; a drone asked for that never
+        /// comes is the stock's again and the launch fails. 🔴 Red-proof: each branch of <c>HatchReleases.Step</c> dropped.
+        /// </summary>
+        [Fact]
+        public void CE19028_ABoatThatMoves_IsLost_OrWhoseDroneNeverComes()
+        {
+            var boat = Boat();
+            var order = Order(300f);
+            _w.SetComponent(boat, new SimVelocity { Linear = new Vector3(5f, 0f, 0f) });
+            for (int i = 0; i < 60; i++) Assert.Empty(Tick(boat, ref order, out _));
+            Assert.False(_w.HasComponent<VehicleOpenings>(boat) && _w.GetComponentRO<VehicleOpenings>(boat).IsOpenOrOpening(0));
+            _w.SetComponent(boat, new SimVelocity());
+            int made = 0;
+            for (int i = 0; i < 60 && made == 0; i++) made += Tick(boat, ref order, out _).Count;
+            Assert.Equal(1, made);
+            _w.SetComponent(boat, new Health { Current = 0f, Max = 800f });
+            for (int i = 0; i < 30; i++) Assert.Empty(Tick(boat, ref order, out _));
+            Assert.Equal(1, _groups.Assigned);
+            Assert.Equal(3, DroneStocks.CountOf(Stock(boat), Fpv));
+
+            _w.SetComponent(boat, new Health { Current = 800f, Max = 800f });
+            var again = Order(300f);
+            var status = Fbt.NodeStatus.Running;
+            bool taken = false;
+            for (int i = 0; i < 400 && status != Fbt.NodeStatus.Failure; i++) { Tick(boat, ref again, out status, create: false); taken |= DroneStocks.CountOf(Stock(boat), Fpv) == 2; }
+            Assert.True(taken, "one was asked for");
+            Assert.Equal(Fbt.NodeStatus.Failure, status);
+            Assert.Equal(3, DroneStocks.CountOf(Stock(boat), Fpv));
+            Assert.Equal(1, _groups.Assigned);
+        }
     }
 }

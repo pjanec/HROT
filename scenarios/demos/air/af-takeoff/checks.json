@@ -28,9 +28,16 @@
     "up150": {
       "on": "field",
       "who": "A-10",
-      "path": "SimTransform.Position.2",
-      "op": ">",
-      "value": 255
+      "path": "FieldProcedure.Stage",
+      "op": "==",
+      "value": "None",
+      "also": [
+        {
+          "path": "SimTransform.Position.2",
+          "op": ">",
+          "value": 240
+        }
+      ]
     }
   },
   "expect": [
@@ -73,14 +80,21 @@
       }
     },
     {
-      "name": "F it climbs through 150 m",
+      "name": "F its climb-out ends 150 m over the runway (stage None, seen above 140 m)",
       "on": "field",
       "who": "A-10",
-      "path": "SimTransform.Position.2",
-      "op": ">",
-      "value": 255,
+      "path": "FieldProcedure.Stage",
+      "op": "==",
+      "value": "None",
+      "also": [
+        {
+          "path": "SimTransform.Position.2",
+          "op": ">",
+          "value": 240
+        }
+      ],
       "after": "rolling",
-      "before": 180
+      "before": 80
     },
     {
       "name": "R the heading holds the runway's until 150 m",

@@ -1,11 +1,14 @@
 <!--STATUS
-state: LIVE
+state: SUPERSEDED
+superseded-by: HANDOFF_Coordinator_To_Drone_Smoke_Flight_Reds.md
 updated: 2026-12-26
 current-answer: the row
 related-designs:
   - ../../designs/air-attack/DESIGN_Airfields_And_Runways.md — the take-off scenario
   - STATUS_Coordinator_Smoke.md — the run log
 -->
+> ⛔ **SUPERSEDED `2026-12-26`** by [HANDOFF_Coordinator_To_Drone_Smoke_Flight_Reds.md](HANDOFF_Coordinator_To_Drone_Smoke_Flight_Reds.md) — the red is now a work item for an idle lane. ⭐ Aero: FYI only — the user has aero on maritime features, so drone takes this red.
+
 # NOTE coordinator → aero: af-takeoff leaves the runway heading
 
 Dispatched at `35656627b9` (coordinator). FYI-shaped: the coordinator does not fix product code overnight (STATUS_Coordinator_Smoke limits).

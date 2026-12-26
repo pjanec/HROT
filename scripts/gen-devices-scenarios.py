@@ -479,13 +479,13 @@ write("dv-drone-jammed", scenario(
 write("dv-drone-battery-out", scenario(
     "dv-drone-battery-out",
     "Simulated devices SD-S2c (§3.13c D-107 / D-108). The dv-drone-fly start with a BOMBER quadcopter (TKB 408, a 1200 s battery) authored at 3 % (36 s of "
-    "flight); the right stick at 0.4 for 20 s flies it ~240 m north, then it hovers until its battery runs out.",
+    "flight); the right stick at 0.8 for 20 s (its top speed is 15 m/s, CE-13024) flies it ~240 m north, then it hovers until its battery runs out.",
     "(1) the battery empties (DroneBattery 0) and the pilot goes BatteryDown (DroneLink.Phase); (2) it comes down WHERE IT IS - never home: at the end it is "
     "down (FlightState.Airborne 0) more than 150 m from its launch point; (3) the station shows it LANDING; (4) the OSD warns BATTERY LOW - RETURN HOME, "
     "then BATTERY EMPTY (SD-S2d). Fail: it flies on empty, or returns home.",
     drone_station_world(23, drone_type=BOMBER, battery=0.03)), drone_checks({
     "runFor": 60, "golden": {"every": 15},
-    "do": START + [{"name": "fly", "at": "is hovering+0.5", "control": {"axis": {"3": 0.4}, "for": 20}}],
+    "do": START + [{"name": "fly", "at": "is hovering+0.5", "control": {"axis": {"3": 0.8}, "for": 20}}],
     "expect": [
         drone_field("the battery runs out", "DroneBattery.Remaining01", "==", 0, after="fly"),
         drone_field("down where it is", "DroneLink.Phase", "==", "BatteryDown", after="fly"),

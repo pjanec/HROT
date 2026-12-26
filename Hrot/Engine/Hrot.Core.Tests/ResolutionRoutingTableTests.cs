@@ -114,6 +114,8 @@ namespace Hrot.Core.Tests
             var heli = new DISEntityType { Kind = 1, Domain = 2, Country = 225, Category = 21, Subcategory = 2, Specific = 1, Extra = 201 };
             Assert.Equal("DroneLaunchSwarm", Of(truck).Behaviour);
             Assert.Equal("DroneLaunchSwarm", Of(heli).Behaviour);
+            Assert.Equal("DroneLaunchSwarm", Of(new DISEntityType { Kind = 1, Domain = 3, Country = 260, Category = 50, Subcategory = 203 }).Behaviour);   // ⭐ CE-19027 — the drone carrier boat
+            Assert.Equal(OrderResolution.NoBehaviour, Of(new DISEntityType { Kind = 1, Domain = 3, Country = 260, Category = 50, Subcategory = 200 }).Outcome);   // the explosive V5
             Assert.Equal(OrderResolution.NoBehaviour, Of(new DISEntityType { Kind = 1, Domain = 1, Country = 225, Category = 6, Subcategory = 1, Specific = 18, Extra = 0 }).Outcome);   // the plain HMMWV
             Assert.Equal(OrderResolution.NoBehaviour, Of(new DISEntityType { Kind = 1, Domain = 2, Country = 225, Category = 21, Subcategory = 2, Specific = 1, Extra = 200 }).Outcome);  // the doors-off UH-60
         }

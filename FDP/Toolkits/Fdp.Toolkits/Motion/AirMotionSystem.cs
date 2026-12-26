@@ -77,6 +77,28 @@ namespace Fdp.Toolkit.Motion
             }
             if (intent.Mode == NavigationMode.FollowRoute && !onField) EnsurePath(repo, e, in intent, terrain, cls, fresh);
             else if (intent.Mode == NavigationMode.FlyIndoors) EnsureIndoor(repo, e, in intent, terrain);   // ⭐ CE-13076
+            // ⭐⭐ CE-14032 (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §77) — a point move to a place ON A SHIP (the frame-local destination of LocomotionMoveTo.WalkAboard): flown to where that place is
+            //   NOW, and near her IN HER FRAME — she carries it, its own speed is measured against her deck. ⛔ Braking for a point that slides away leaves it behind by v²/2a (📐 10 m at 8 m/s): it never arrives
+            var deck = System.Numerics.Vector3.Zero;
+            if (cls == LocomotionClass.Rotorcraft && Fdp.Toolkit.Navigation.NavigationDestination.TryFrame(repo, in intent, out var ship))
+            {
+                intent.FinalDestination = Fdp.Toolkit.Navigation.NavigationDestination.Of(repo, e, in intent);
+                if (Flying(repo, e)) deck = DeckVelocity(repo, e, in intent, in ship);
+            }
+            // ⭐ CE-14037 — and it CLIMBS OFF her in her frame: straight up from its spot, not from a point the deck slides away under
+            else if (cls == LocomotionClass.Rotorcraft && Flying(repo, e) && repo.IsComponentTypeRegistered<NavigationStatus>() && repo.HasComponent<NavigationStatus>(e)
+                     && repo.GetComponentRO<NavigationStatus>(e) is { Phase: NavigationPhase.TakingOff } off && off.IntentId == intent.IntentId
+                     && (terrain as Fdp.Toolkit.Terrain.TerrainWorldQuery)?.Doors?.Frames is { Count: > 0 } decks)
+            {
+                var at = repo.GetComponentRO<SimTransform>(e).Position.AsVector3;
+                int i = Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(decks, new System.Numerics.Vector3(at.X, at.Y, terrain!.SurfaceZ(at.X, at.Y, at.Z)), global::CarKinem.Systems.CarKinematicsSystem.AboardFloorTolerance);
+                if (i >= 0) deck = VelocityAt(repo, decks[i].Entity, decks[i].Position, at);
+            }
+            if (deck != System.Numerics.Vector3.Zero)
+            {
+                repo.GetComponentRW<SimTransform>(e).Position += deck * deltaTime;
+                repo.GetComponentRW<SimVelocity>(e).Linear -= deck;
+            }
             var frame = new MotionFrame(repo, e, ref repo.GetComponentRW<SimTransform>(e), ref repo.GetComponentRW<SimVelocity>(e)) { Terrain = terrain };
             var before = Fdp.Toolkit.Terrain.TerrainWorld.Asker;
             Fdp.Toolkit.Terrain.TerrainWorld.Asker = e;   // ⭐ CE-13162 — its own hold's floor is no ground under it (CE-3753's rule, for flyers)
@@ -86,6 +108,7 @@ namespace Fdp.Toolkit.Motion
                     model.Manual(ref frame, in repo.GetComponentRO<ManualDrive>(e), deltaTime);
                 else
                     model.Autonomous(ref frame, in intent, deltaTime);
+                if (deck != System.Numerics.Vector3.Zero && Flying(repo, e)) repo.GetComponentRW<SimVelocity>(e).Linear += deck;   // ⭐ CE-14032 — down on her: she carries it from here
                 MarkAboard(repo, e, terrain);   // ⭐ CE-14006 — inside the Asker scope, so a carrier never boards its own deck
             }
             finally { Fdp.Toolkit.Terrain.TerrainWorld.Asker = before; }
@@ -144,11 +167,40 @@ namespace Fdp.Toolkit.Motion
             //   exactly the flaw CE-14027 then refuted: a quadcopter hovering STILL 4 m over a deck would have been marked Aboard and ridden her.
             //   ⭐ RestingHeight is 0 for a body with no gear contacts, so the drone is excluded by construction.
             if (agl > FlightGround.GroundClearanceM + FlightGround.RestHeightOf(repo, e)) return false;
+            // ⭐ CE-14037 — it CLIMBS: it has let go of her. ⛔ Kept aboard within its gear's height, the carry put it back on her deck every tick (📐 40 s at full climb, 220 m along the deck, off the bow)
+            if (repo.IsComponentTypeRegistered<FlightState>() && repo.HasComponent<FlightState>(e) && repo.GetComponentRO<FlightState>(e) is { Airborne: not 0, VerticalSpeed: > 0f }) return false;
             if (repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(e)
                 && repo.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(e).Frame.Resolve(repo) == frame.Entity) return true;   // ⭐ it STAYS
             if (repo.IsComponentTypeRegistered<FlightState>() && repo.HasComponent<FlightState>(e)
                 && repo.GetComponentRO<FlightState>(e).Airborne == 0) return true;   // its model put it down HERE
             return Velocity(repo, e).Length() < FlightGround.StillMps;   // ⭐ still in the world: it BEGINS aboard
+        }
+
+        /// <summary>⭐ <c>CE-14032</c> — within this of its place on a ship (m) a helicopter flies in her frame.</summary>
+        public const float InHerFrameM = 200f;
+
+        private static bool Flying(EntityRepository repo, Entity e)
+            => !repo.IsComponentTypeRegistered<FlightState>() || !repo.HasComponent<FlightState>(e) || repo.GetComponentRO<FlightState>(e).Airborne != 0;
+
+        /// <summary>The velocity of the ship's deck where the aircraft is (her way and her turn); zero farther than <see cref="InHerFrameM"/> from its place on her.</summary>
+        private static System.Numerics.Vector3 DeckVelocity(EntityRepository repo, Entity e, in NavigationIntent intent, in SimTransform ship)
+        {
+            var at = repo.GetComponentRO<SimTransform>(e).Position.AsVector3;
+            var to = (System.Numerics.Vector3)intent.FinalDestination - at;
+            if (to.X * to.X + to.Y * to.Y > InHerFrameM * InHerFrameM) return System.Numerics.Vector3.Zero;
+            var her = new Fdp.Toolkit.Replication.EntityRef(intent.RouteEntityId).Resolve(repo);
+            if (her.IsNull) return System.Numerics.Vector3.Zero;
+            return VelocityAt(repo, her, ship.Position.AsVector3, at);
+        }
+
+        /// <summary>How fast the point <paramref name="at"/> of a ship at <paramref name="origin"/> moves: her way and her turn.</summary>
+        private static System.Numerics.Vector3 VelocityAt(EntityRepository repo, Entity her, System.Numerics.Vector3 origin, System.Numerics.Vector3 at)
+        {
+            if (!repo.IsComponentTypeRegistered<SimVelocity>() || !repo.HasComponent<SimVelocity>(her)) return System.Numerics.Vector3.Zero;
+            var v = repo.GetComponentRO<SimVelocity>(her);
+            var arm = at - origin;
+            float turn = v.Angular.Z;
+            return new System.Numerics.Vector3(v.Linear.X - turn * arm.Y, v.Linear.Y + turn * arm.X, 0f);
         }
 
         private static System.Numerics.Vector3 Velocity(EntityRepository repo, Entity x)

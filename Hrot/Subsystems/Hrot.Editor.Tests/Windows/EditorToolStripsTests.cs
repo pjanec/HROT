@@ -240,6 +240,30 @@ public sealed class EditorToolStripsTests : IDisposable
         Assert.Null(_armed);
     }
 
+    /// <summary>⭐ CE-6592 — with no saved place the strip opens as a ROW over the map's top-left, not at ImGui's corner over the ORBAT tree. 🔴 Red-proof: drop the default place ⇒ it opens at (60, 60).</summary>
+    [SkippableFact]
+    public void CE6592_AStripWithNoSavedPlace_OpensOverTheMap_InARow()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var (terrain, _) = Terrain(); terrain.IsOpen = true;
+        terrain.DisarmTool = () => { }; terrain.AnyToolArmed = () => false;
+        System.IO.File.Delete("imgui.ini");   // no saved place (a sibling rail's ini would give the strip one)
+        using var frame = UiFrameHarness.Begin();
+        var saved = OpenMapArea.Current;
+        try
+        {
+            OpenMapArea.Current = (460f, 90f, 700f, 500f);   // the map's hole, right of a docked tree
+            frame.StepN(3, () => terrain.Render("Scenario", null!));
+        }
+        finally { OpenMapArea.Current = saved; }
+        var (min, _) = terrain.StripEntries[^1].LastFace;
+        var (first, _) = terrain.StripEntries[0].LastFace;
+        Assert.InRange(first.X, 460f, 560f);
+        Assert.InRange(first.Y, 90f, 160f);
+        Assert.Equal(first.Y, min.Y, 1);   // one row
+        Assert.Equal(ToolStripOrientation.Row, terrain.LastOrientation);
+    }
+
     /// <summary>A real frame of both strips: the Scenario strip wide ⇒ a ROW, the Terrain strip tall ⇒ a COLUMN (and a screenshot when <c>HROT_RAIL_SHOTS</c> names a folder). 🔴 Red-proof: flip the orientation test in <c>ToolStripLayout.Compute</c> ⇒ red.</summary>
     [SkippableFact]
     public void TheStrips_DrawInARowWhenWide_AndAColumnWhenTall()

@@ -1,0 +1,256 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "sparse-sea-tiny",
+  "description": "What: A helicopter climbs straight up from its spot on a carrier under way, flies out ahead, and is told to come home while she makes 6 to 10 m/s. It flies to a free spot on her deck, keeps over it as she moves, comes down on it and rides along. Judge: (F) it left her, and it is back aboard, down, well before she stops. (R) it is never below her deck, it stays put on the deck once down. Fail: it is dragged along the deck or destroyed as it lifts off, hovers where she was, chases her, or lands in the sea. CE-14032, CE-14037."
+ },
+ "entities": {
+  "c1403200-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     500.0,
+     600.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 139
+   },
+   "EntityInfo": {
+    "Name": "Carrier",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 60000,
+    "Max": 60000
+   }
+  },
+  "c1403200-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     500.0,
+     600.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8802
+   },
+   "EntityInfo": {
+    "Name": "Her course",
+    "ForceId": "Friend"
+   },
+   "RoutePlan": {
+    "Waypoints": [
+     {
+      "X": 650.0,
+      "Y": 600.0,
+      "Z": 0,
+      "TargetSpeed": 12
+     },
+     {
+      "X": 800.0,
+      "Y": 600.0,
+      "Z": 0,
+      "TargetSpeed": 12
+     },
+     {
+      "X": 950.0,
+      "Y": 600.0,
+      "Z": 0,
+      "TargetSpeed": 12
+     },
+     {
+      "X": 1100.0,
+      "Y": 600.0,
+      "Z": 0,
+      "TargetSpeed": 12
+     },
+     {
+      "X": 1250.0,
+      "Y": 600.0,
+      "Z": 0,
+      "TargetSpeed": 12
+     },
+     {
+      "X": 1400.0,
+      "Y": 600.0,
+      "Z": 0,
+      "TargetSpeed": 12
+     },
+     {
+      "X": 1550.0,
+      "Y": 600.0,
+      "Z": 0,
+      "TargetSpeed": 12
+     },
+     {
+      "X": 1700.0,
+      "Y": 600.0,
+      "Z": 0,
+      "TargetSpeed": 12
+     },
+     {
+      "X": 1850.0,
+      "Y": 600.0,
+      "Z": 0,
+      "TargetSpeed": 12
+     },
+     {
+      "X": 1999.6,
+      "Y": 610.5,
+      "Z": 0,
+      "TargetSpeed": 12
+     },
+     {
+      "X": 2148.2,
+      "Y": 631.3,
+      "Z": 0,
+      "TargetSpeed": 12
+     },
+     {
+      "X": 2294.9,
+      "Y": 662.5,
+      "Z": 0,
+      "TargetSpeed": 12
+     },
+     {
+      "X": 2439.1,
+      "Y": 703.9,
+      "Z": 0,
+      "TargetSpeed": 12
+     },
+     {
+      "X": 2580.0,
+      "Y": 755.2,
+      "Z": 0,
+      "TargetSpeed": 12
+     },
+     {
+      "X": 2717.1,
+      "Y": 816.2,
+      "Z": 0,
+      "TargetSpeed": 12
+     },
+     {
+      "X": 2849.5,
+      "Y": 886.6,
+      "Z": 0,
+      "TargetSpeed": 12
+     },
+     {
+      "X": 2976.7,
+      "Y": 966.1,
+      "Z": 0,
+      "TargetSpeed": 12
+     },
+     {
+      "X": 3098.1,
+      "Y": 1054.3,
+      "Z": 0,
+      "TargetSpeed": 12
+     },
+     {
+      "X": 3213.0,
+      "Y": 1150.7,
+      "Z": 0,
+      "TargetSpeed": 12
+     },
+     {
+      "X": 3320.9,
+      "Y": 1254.9,
+      "Z": 0,
+      "TargetSpeed": 12
+     },
+     {
+      "X": 3421.3,
+      "Y": 1366.4,
+      "Z": 0,
+      "TargetSpeed": 12
+     },
+     {
+      "X": 3513.6,
+      "Y": 1484.6,
+      "Z": 0,
+      "TargetSpeed": 12
+     },
+     {
+      "X": 3597.5,
+      "Y": 1608.9,
+      "Z": 0,
+      "TargetSpeed": 12
+     },
+     {
+      "X": 3672.5,
+      "Y": 1738.8,
+      "Z": 0,
+      "TargetSpeed": 12
+     }
+    ],
+    "IsLoop": false
+   }
+  },
+  "c1403200-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     400.0,
+     600.0,
+     19.54
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 404
+   },
+   "EntityInfo": {
+    "Name": "Helo",
+    "ForceId": "Friend"
+   },
+   "SimVelocity": {
+    "Linear": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Health": {
+    "Current": 2000,
+    "Max": 2000
+   },
+   "HomeRunway": {
+    "RunwayA": [
+     340.0,
+     600.0,
+     19.54
+    ],
+    "RunwayB": [
+     650.0,
+     600.0,
+     19.54
+    ]
+   }
+  }
+ }
+}

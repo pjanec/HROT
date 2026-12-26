@@ -1,0 +1,80 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "sparse-sea-tiny",
+  "description": "What: Two crewless boats on open water take the harbour demo's two attack orders. The Magura V7 lies 400 m from a ship and is ordered to fire two missiles at it; the explosive Magura V5 runs 200 m north and is ordered to set off the charge in its hold. Judge: (F1) two missiles leave the V7; (F2) the ram boat gets where it is sent; (F3) the charge goes off where the boat is, and not before it is told. What the missiles or the burst do is NOT judged (the user, 2026-12-25). Fail: a boat that ignores the order. CE-19029."
+ },
+ "entities": {
+  "ce190290-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     900,
+     300,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 162
+   },
+   "EntityInfo": {
+    "Name": "Missile Boat",
+    "ForceId": "Friend"
+   }
+  },
+  "ce190290-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     1300,
+     300,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 144
+   },
+   "EntityInfo": {
+    "Name": "Ram Boat",
+    "ForceId": "Friend"
+   }
+  },
+  "ce190290-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     900,
+     700,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 132
+   },
+   "EntityInfo": {
+    "Name": "Red Ship",
+    "ForceId": "Hostile"
+   }
+  }
+ }
+}

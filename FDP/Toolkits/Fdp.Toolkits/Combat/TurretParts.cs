@@ -32,10 +32,10 @@ namespace Fdp.Toolkit.Combat
 
         /// <summary>
         /// Builds turret <paramref name="index"/> of <paramref name="parent"/> unless it exists (a translator can run twice for one
-        /// entity — spawn and ghost promotion). The pose starts at <paramref name="restAzimuth"/> (radians; <see cref="TurretSlew.RestAzimuth"/>) and level. Returns the child, or <see cref="Entity.Null"/>
+        /// entity — spawn and ghost promotion). The pose starts at <paramref name="restAzimuth"/> (radians; <see cref="TurretSlew.RestAzimuth"/>) and <paramref name="restElevation"/> (<see cref="TurretSlew.RestElevation"/>). Returns the child, or <see cref="Entity.Null"/>
         /// when this node does not host turrets or the index is out of range.
         /// </summary>
-        public static Entity Ensure(EntityRepository repo, Entity parent, int index, float restAzimuth = 0f)
+        public static Entity Ensure(EntityRepository repo, Entity parent, int index, float restAzimuth = 0f, float restElevation = 0f)
         {
             if (!HostsTurrets(repo) || index < 0 || index >= MaxTurrets) return Entity.Null;
             var existing = Find(repo, parent, index);
@@ -43,7 +43,7 @@ namespace Fdp.Toolkit.Combat
 
             var child = repo.CreateEntity();
             repo.AddComponent(child, new PartMetadata { ParentEntity = parent, InstanceId = FirstPartId + index });
-            repo.AddComponent(child, new TurretPose { Azimuth = (Fdp.Core.Angle)(restAzimuth) });
+            repo.AddComponent(child, new TurretPose { Azimuth = (Fdp.Core.Angle)(restAzimuth), Elevation = (Fdp.Core.Angle)(restElevation) });
             DerivedParts.MarkNotSaved(repo, child);   // CE-3045 — rebuilt from the TKB on load
             return child;
         }

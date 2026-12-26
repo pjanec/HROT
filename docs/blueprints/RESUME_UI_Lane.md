@@ -1,7 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-10
-current-answer: ⭐⭐⭐ 2026-11-12 — SUMO heights + ImGui renderer: "SESSION 2026-11-12"; before it 2026-11-11 (c) — gizmo inputs + terrain authoring: "SESSION 2026-11-11 (c)"; before it "SESSION 2026-11-11 (b)". The OSM wizard strand (other ui session): "SESSION 2026-11-10 (c) — THE OSM WIZARD LIVE, E-1…E-3".
+updated: 2026-12-25
+current-answer: ⭐⭐⭐ 2026-12-25 — PAUSED after the tutorial batch 4 walks: "SESSION 2026-12-25 — TUTORIAL WALKS, PAUSED" directly below this STATUS block. The live queue is batches/STATUS_Ui_Queue.md §1.
+  ⛔ OLDER: ⭐⭐⭐ 2026-11-12 — SUMO heights + ImGui renderer: "SESSION 2026-11-12"; before it 2026-11-11 (c) — gizmo inputs + terrain authoring: "SESSION 2026-11-11 (c)"; before it "SESSION 2026-11-11 (b)". The OSM wizard strand (other ui session): "SESSION 2026-11-10 (c) — THE OSM WIZARD LIVE, E-1…E-3".
   ⛔ OLDER: ⭐⭐⭐ 2026-11-10 (b) — START AT "SESSION 2026-11-10 (b) — DRAWING THE LARGE TERRAIN, D-1…D-4 DONE".
   ⛔ OLDER: ⭐⭐⭐ 2026-11-10 — START AT "SESSION 2026-11-10 — THE OSM TERRAIN WIZARD (CE-4375), BUILT AGAINST THE FAKES".
   ⛔ OLDER: ⭐⭐⭐ 2026-11-09 (b) — START AT "SESSION 2026-11-09 (b) — NEXT_2 A-1…A-10, DONE".
@@ -181,6 +182,37 @@ related-designs:
 
 > ⛔ **HISTORY note (R-4223, CE-4528, `2026-11-14`)** — the Node MCP server (`tools/ai-debug-mcp`: its tool catalog, generated `SKILL.md`, skill parts and generators) named in this document is **removed**. The debug API is plain HTTP and describes itself: `GET /help` (or `Hrot.ClusterRunner --help-api` before anything is started) and `GET /capabilities` — [`DESIGN_Debug_Api_Http_Only.md`](../DESIGN_Debug_Api_Http_Only.md). Every mention of the server, its tools or its generated files below is HISTORY; tool names map to routes in `GET /help`.
 
+
+
+## ⭐⭐⭐ SESSION 2026-12-25 — TUTORIAL WALKS, PAUSED *(tutorial strand at `ui` `be4a8c34f0`; branch at `988ba8fe9a` with the other ui session's CE-5103 work — pushed, tree clean)*
+
+⏸ **The user said "pause when you finish current tutorial", then "pause hourly wakeup".** The hourly self-wake-up `trig_01UfbD9GVsN7d8mvXAZcfVJt`
+(cron `53 * * * *`) is **DISABLED, not deleted** (R-4292). ⇒ ⭐ On resume: re-enable it (`update_trigger enabled=true`) only when the user says resume.
+
+⚠ **TWO ui sessions share this branch.** The other one (`session_01LUo7ZUvjqJtXwv1B39x11y`, its own hourly wake-up `trig_01GvCYzQ23HCAw1cumGaHcRB` at :15 — NOT paused by this session) ran the zones handoff while this one walked tutorials: ✅ CE-5103's Map3D half `b4bfee802` (one chunk set per inset + the outer, picking across them — [HANDOFF](batches/HANDOFF_Zones_To_Ui_Sparse_Terrain_3D_Map.md), [NOTE → zones](batches/NOTE_Ui_To_Zones_Sparse_Terrain_3D_Map_Done.md)); the IG export stays open. State at `ui` `988ba8fe9a`. ⭐ Before resuming, `git fetch origin ui` and read STATUS §1 — both sessions write it.
+
+**Where the work is** — ⭐ the live queue is [`batches/STATUS_Ui_Queue.md`](batches/STATUS_Ui_Queue.md) §1; the tutorial queue is
+[`../presentation/PLAN_Tutorials.md`](../presentation/PLAN_Tutorials.md) §2e.
+
+| done this stretch | |
+|---|---|
+| batch 4 ([HANDOFF](batches/HANDOFF_Coordinator_To_Ui_Tutorials_Batch_4.md)) — **all five walks** | T29 `tut-29-clearing-a-house` 7/7 · T30 `tut-30-shaping-the-ground` 7/7 · T31 `tut-31-fire-and-movement` 6/6 · ⚠ T32 `tut-32-blow-the-bridge` 6/6 (two crossing rows wait on backend) · T33 `tut-33-the-trainees-devices` 5/5 |
+| fixed with red-proved rails | CE-6637 (macro path picker) · CE-6642 (a map click completes an entity pick — verified live) · CE-6643 (a closed Terrain strip disarms its tool) · CE-6645 (a Brain-tab task pick lands only on its own unit) · `TheTaskPickerTests` H5 + CE4954 (stale, red at base `299f561340`) |
+| takes | `docs/presentation/tutorials/TUTORIAL_T29…T33_*.md` |
+
+| ⭐ next, in order (on resume) | |
+|---|---|
+| ~~CE-6641~~ | ✅ DONE `2026-12-26` (`65bd26efc`) — the Door tab, the door menu, the 2-D pick, Door.State (Building Interiors §3j 5f); T29 re-walked with locked doors, 7/7 |
+| ~~CE-6644~~ | ✅ DONE `2026-12-26` (`044800ee7`) — the bake's quiet period restarted on every in-flight turbo frame (Time Architecture §20.1); the chain warning on the Orders row; T32 back on the chain, 6/6 |
+| **CE-6592** | the walks' P3 list |
+| waiting on others | CE-6636 (lenient recovery load) — user decision in [`DECISIONS_Ui.md`](batches/DECISIONS_Ui.md), part B needs a backend channel · [NOTE to backend](batches/NOTE_Ui_To_Backend_A_Tank_Stops_On_A_Laid_Span.md) (a tank stops on a laid span's ramp — T32's crossing rows wait on it) · CE-6639 (light discipline) |
+
+| ⭐ the walker, if the scratchpad was cleared | |
+|---|---|
+| display + editor | `Xvfb :99 -screen 0 2400x1300x24 &` · `cd Hrot/Runner/Hrot.ClusterRunner/bin/Debug/net8.0 && DISPLAY=:99 HROT_DEBUG_API_PORT=8131 nohup dotnet Hrot.ClusterRunner.dll --mode editor` (~60 s); rebuild the runner first if `ui` moved |
+| input | `POST /ui/input` — `click`, `move`, `wheel`, `text`, `key`, `mapClick {at:[x,y]}`, `mapDrag`; the editor runs ~20 fps, so wait for the queue to drain between gestures |
+| ⚠ traps measured | a map click outside the shown view is dropped (wheel out first) · Terrain-strip ▾ only picks the variant; the button arms; tools are sticky · an aircraft's Details open on *Home runway* (Unit/Brain one tab right) · Brain ▸ Assign moves down when Settings is expanded · *Equip…* confirms with the action button, a rail's `ConfirmEntry` needs the `"add"` action id |
+| answer key | copy `data/shared/scenarios/tutorials/<name>/scenario.json` into `scenarios/tutorials/<name>/`, add `checks.json`, edit only `Header.Description`; `OUT=… NO_BUILD=1 scripts/scenario-regression.sh <name>` |
 
 ## SESSION 2026-11-10 (c) — THE OSM WIZARD LIVE, E-1…E-3
 

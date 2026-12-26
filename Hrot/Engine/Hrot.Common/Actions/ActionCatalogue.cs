@@ -110,6 +110,8 @@ namespace Hrot.Common.Actions
         public ForceId? UnitSide { get; init; }
         /// <summary>⭐ CE-6591 (DESIGN_Terrain_Editor_UX §5a TE-20 ②) — an <see cref="ActionTarget.Area"/> that is a placed POINT earthwork (<c>PointEarthwork.Is</c>): Rotate, never Edit Shape.</summary>
         public bool PointEarthwork { get; init; }
+        /// <summary>⭐ CE-6641 — a <see cref="ActionTarget.Door"/>'s current state (<c>TerrainDoorState</c>): the door rows offered are the ones that CHANGE it.</summary>
+        public Fdp.Toolkit.Terrain.TerrainDoorState DoorState { get; init; }
 
         /// <summary>⭐ Seats H2 — why this station may not run <paramref name="decl"/> here (greyed with it), or null. The ONE rule the composer applies.</summary>
         public string? SeatRefusal(ActionDecl decl)

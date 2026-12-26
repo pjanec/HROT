@@ -341,21 +341,11 @@ namespace GizmoMap.Presentation
                     _activeTool.HandleKeyPressed(KeyboardKey.Escape);
             }
 
-            // ⭐⭐⭐ CE-18029 / CE-18019 — THE REAL CAUSE, measured with a log on both paths: this raw-input arm sends a
-            //   DragUpdate on ANY pointer move with a delta — no button held and NO capture check — and the route gizmo's
-            //   OnDragUpdate sets the selected waypoint to that world point. ⇒ merely MOVING the pointer across the
-            //   Waypoint Editor to reach its Hold combo dragged the waypoint under the panel: (652,200) → (-214.7,625.1).
-            //   📌 The instrumented run is unambiguous: two `OnDragUpdate vertex=0 … capture=True` with NO release through
-            //   the armed-tool block — ⇒ my earlier guard there was in the wrong place, which is why "verified" was wrong.
-            //   ⭐ A pointer over an ImGui panel is not the map's: ask the CURRENT frame's capture, because a hover has no press.
-            //   ⚠ Two guards were TRIED HERE AND MEASURED WRONG, recorded so nobody repeats them: `!isMouseCaptured` lets the
-            //   FIRST move onto a panel through (ImGui's capture is a frame behind on arrival — the waypoint landed on that
-            //   frame's point), and `ImGuiElements.PanelOver(screenPos)` also blocks a LEGITIMATE map drag (the hovered window
-            //   over the map is not the dock-space host, which is why `WantCaptureMouse` reads true everywhere on this editor).
-            //   ⭐⭐ THE RULE THAT HOLDS: a DRAG needs a HELD BUTTON. A pointer that merely moves — over the map or over a panel —
-            //   must not move the thing a tool is editing. That is what the event means everywhere else in this system.
+            // ⭐ A tool that holds the input follows the pointer — button held or not: this is the ONE cursor channel every preview reads (the placement ghost and its
+            //   level hint, a pick's crosshair, the rubber band of a drawn shape). ⛔ CE-6592 — CE-18029 narrowed it to a HELD button, to stop a hover over the Waypoint
+            //   Editor moving the selected waypoint; every ghost then stayed at the world origin (📐 measured: the placement's hint lines at (0,-10)). The defect was the
+            //   gizmo's: an editor moves a point only while its handle is held (RouteWaypointGizmo, VertexEditGizmo).
             if ((exclusiveAnchorId.HasValue || routeRawInput)
-                && global::Fdp.Presentation.Raylib.WindowInput.IsMouseButtonDown(MouseButton.Left)
                 && (delta.X != 0f || delta.Y != 0f))
             {
                 onInteraction?.Invoke(captureToken, GizmoInteractionEventKind.DragUpdate, dragPos3, 0, 0);

@@ -184,6 +184,14 @@ namespace Hrot.Common.Constants
         public const int TerrainChangeRecipe  = 2433;
         public const int TerrainMove          = 2434;   // an informational row: a block moves by drag (never runs)
 
+        // --- ⭐ CE-6641 (docs/DESIGN_Building_Interiors.md §3j 5f) — a door's map menu: the AUTHOR sets its state (the Door.State attribute, one undo step).
+        //     ⚠ 6641–6645 (the ui CE- id) measured free on ui, coordinator, behaviors and backend 2026-12-26.
+        public const int DoorOpen   = 6641;
+        public const int DoorClose  = 6642;
+        public const int DoorLock   = 6643;
+        public const int DoorUnlock = 6644;
+        public const int DoorBreak  = 6645;
+
         // --- ⭐ CE-8615 (exp/agg-ui, DESIGN_Stochastic_Unit_UI UI-9, mockup ⑤) — a unit's Resolution › request: writes AggregateUnit.Pin (SV-14). 2440–2444 free on this lane 2026-11-16.
         public const int ResolutionPhysical  = 2440;
         public const int ResolutionFusion    = 2441;   // ⛔ RESERVED (R-8008): never offered, never reuse 2441

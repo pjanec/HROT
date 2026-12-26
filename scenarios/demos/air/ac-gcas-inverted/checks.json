@@ -4,6 +4,20 @@
   "golden": {
     "every": 5
   },
+  "do": [
+    {
+      "name": "flies: Viper",
+      "at": 0,
+      "set": {
+        "who": "Viper",
+        "component": "NavigationIntent",
+        "patch": {
+          "Mode": "AirCombat",
+          "IntentId": 1
+        }
+      }
+    }
+  ],
   "expect": [
     {
       "name": "GCAS takes the stick",

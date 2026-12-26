@@ -133,6 +133,22 @@ public class VertexEditGizmoTests : IDisposable
         Assert.Equal(3, poly.Points.Count);
     }
 
+    /// <summary>⭐ CE-6592 — a hover (the pointer streams with no button held) does not move the vertex that stays selected after its drag.
+    /// 🔴 Red-proof: drop the <c>_held</c> guard ⇒ the vertex follows the hover.</summary>
+    [Fact]
+    public void CE6592_AHoverAfterADrag_DoesNotMoveTheSelectedVertex()
+    {
+        using var gizmo = CreateGizmo();
+        gizmo.OnInteractionStarted(Token(1), Vector3.Zero);
+        gizmo.OnDragUpdate(new Vector3(55f, 55f, 0f));
+        gizmo.OnCommit(Vector3.Zero);
+
+        gizmo.OnDragUpdate(new Vector3(-214f, 625f, 0f));
+        gizmo.OnMenuAction(1);   // an edit (insert after) writes the shape back
+
+        Assert.Equal(new Vector2(55f, 55f), ((ISimulationView)_repo).GetManagedComponentRO<EditablePolyline>(_entity).Points[0]);
+    }
+
     // -- VEG-003 --
 
     /// <summary>

@@ -166,6 +166,26 @@ namespace Fdp.Toolkit.Motion
             return false;
         }
 
+        /// <summary>⭐ <c>CE-14032</c> (§77) — a parking spot of the runway <paramref name="a"/>–<paramref name="b"/> as a place ON ITS SHIP: the declared deck spot nearest <paramref name="spot"/> (an answer is a
+        /// moment old and she sails on), in her frame. False ashore.</summary>
+        public static bool SpotOnDeck(EntityRepository world, Vector3 a, Vector3 b, Vector3 spot, out Entity ship, out Vector3 local)
+        {
+            ship = default; local = default;
+            if (!Resolve(world, a, b, out var r) || r is null || r.Frame.IsNull || !PoseOf(world, r.Frame, out var pose)) return false;
+            var at = spot; float best = DeckSpotSnapM * DeckSpotSnapM;
+            var spots = r.DeckSpots;
+            for (int i = 0; i < spots.Length; i++)
+            {
+                float d = Vector2.DistanceSquared(new Vector2(spots[i].X, spots[i].Y), new Vector2(spot.X, spot.Y));
+                if (d < best) { best = d; at = spots[i]; }
+            }
+            ship = r.Frame; local = pose.ToLocal(at);
+            return true;
+        }
+
+        /// <summary>How far (m) an answered spot may lie from the declared one it names.</summary>
+        private const float DeckSpotSnapM = 12f;
+
         /// <summary>⭐ <c>CE-14024</c> (§28) — the pose of a frame entity, for turning a frame-local handle back into world. False when she is gone.</summary>
         public static bool PoseOf(EntityRepository world, Entity frame, out Fdp.Toolkit.Terrain.FramePose pose)
         {

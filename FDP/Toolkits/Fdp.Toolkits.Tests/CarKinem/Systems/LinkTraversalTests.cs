@@ -252,6 +252,31 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
+        /// ⭐ <c>CE-3889</c> ① (unreal-ig's board note; coordinator: "the rail first") — A POSSESSED MAN PUT INTO THE SLOT beside the boards (0.56 m off the centreline, the V's
+        /// ground there 0.26 m under the boards' top — off the walkable mesh, where <c>ManualMotion.KeepOnNavmesh</c> lets a step go free) who presses forward TOWARD the boards
+        /// comes back onto them: within 3 s he stands on the boards (z at their top, inside their width). A measurement first — it decides whether the off-mesh step needs a rule.
+        /// </summary>
+        [Fact]
+        public void CE3889_APossessedManInTheSlotBesideTheBoards_WalksBackOntoThem()
+        {
+            const float off = 0.56f;
+            float ground = -DitchPresets.VDepth * (1f - off / Fdp.Toolkit.Terrain.GroundShapes.VHalfWidth);
+            var slot = new Vector3(0f, off, ground);
+            using var w = Walk(slot, slot, Infantry);
+            float yaw = -MathF.PI / 2f;   // facing −y: toward the boards' centreline
+            w.Repo.RegisterComponent<ManualDrive>();
+            w.Repo.AddComponent(w.Man, new ManualDrive { Forward = 1f, Yaw = yaw });
+            w.Repo.SetComponent(w.Man, new SimTransform { Position = slot, Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw) });
+            var navState = w.Repo.GetComponent<NavState>(w.Man); navState.Mode = KinematicsMode.Manual; w.Repo.SetComponent(w.Man, navState);
+            var start = At(w);
+            Assert.True(start.Z < Boards - 0.1f, $"the premise: he starts below the boards' top, in the slot: {start}");
+            for (int i = 0; i < 3 * 60; i++) Tick(w);
+            var end = At(w);
+            Assert.True(MathF.Abs(end.Y) < DitchPresets.BoardWidth / 2f && MathF.Abs(end.Z - Boards) < 0.1f,
+                $"he did not come back onto the boards: from {start} to {end}");
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13062</c> (V-trench VT-13 — 🔒 <i>"going down is something automatic"</i>) — THE PLAYER WALKS IN: an operator's man on the ground at a trench's lip walking TOWARD it (no key)
         /// goes down by the one climb onto the boards; walking ALONG the lip he stays on the ground. 🔴 Red-proof: the drop never begun ⇒ the mesh holds him at the lip.
         /// </summary>

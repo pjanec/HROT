@@ -4,6 +4,7 @@ updated: 2026-12-24
 current-answer: whole file
 stale-below: nothing
 related-designs:
+  - NOTE_UnrealIg_To_Backend_Magura_V7_And_Fpv_Bay.md — the Magura V5's FPV bay doors and the Magura V7 (missiles), `2026-12-25`
   - NOTE_UnrealIg_To_Backend_Small_Boats.md — the boat frame (origin on the water line) and the format these USV rows follow
   - NOTE_UnrealIg_To_Backend_New_Vehicle_Models.md — the earlier ten kits waiting for types; the same ask
   - ../../designs/IG/DRAFT_Unreal_Image_Generator.md — U-50: the IG's converted models

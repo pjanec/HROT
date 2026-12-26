@@ -442,7 +442,11 @@ def write_look(out, name, feats, z, x0, y0, cell, rows, cols, unreal, de, dn, tr
         lanes = tl.sumo_lanes(os.path.join(folder, terrain["sumoNet"]["file"]), de, dn, (terrain.get("frame") or {}).get("utm"),
                               on_deck=lambda x, y, zz: zz - ground(x, y) > tl.DECK_RISE)
     roads_img = tl.roads_mask(lanes, x0, y0, W, H, 1.0)
-    roads_img.save(os.path.join(out, f"{name}.roads.png"))
+    # b17 (sparse-sea-mini, 20 km): at 1 m the texture was 20 400 px a side - Unreal estimated 45 GB to build it and the look editor ran out of
+    # memory. The material reads it in 0..1 UVs over the area, so Unreal gets a copy at most ROADS_TEX_MAX a side; the 1 m mask stays for the scatter below
+    ROADS_TEX_MAX = 8192
+    (roads_img if max(roads_img.size) <= ROADS_TEX_MAX else roads_img.resize(tuple(max(1, round(v * ROADS_TEX_MAX / max(roads_img.size))) for v in roads_img.size),
+                                                                             resample=__import__("PIL.Image").Image.BILINEAR)).save(os.path.join(out, f"{name}.roads.png"))
     roads = np.asarray(roads_img)[..., :2].max(-1) > 127
 
     # U-31 BURNT woods (user 2026-12-18): standing dead trees at HROT's own density (one per 10000 / density m²) in three kinds with REAL
@@ -768,7 +772,11 @@ def composite(order, extent, cell):
     xs = X0 + np.arange(int(round((X1 - X0) / cell)) + 1) * cell; ys = Y0 + np.arange(int(round((Y1 - Y0) / cell)) + 1) * cell
     gx, gy = np.meshgrid(xs, ys)
     z = np.zeros(gx.shape, dtype=np.float64)
-    for q in order:   # coarsest first: each finer part paints over the inside of its collar
+    # ⭐ b17 (2026-12-26, sparse-land-mini on HROT's export): drawn-over order by KIND (band, outer, insets), then coarsest cell - by cell alone a
+    #   band at the OUTER's cell (HROT's default since CE-5094) could paint after the outer, its sunk posts overwriting it (every tree 9.4 m, under the hill)
+    rank = {"band": 0, "outer": 1, "inset": 2}
+    order = sorted(order, key=lambda q: (rank.get(q.get("kind"), 2), -q["cell"]))
+    for q in order:   # each finer part paints over the inside of its collar
         inside = np.ones(gx.shape, bool) if q["keep"] is None else (
             (gx >= q["keep"][0]) & (gx <= q["keep"][2]) & (gy >= q["keep"][1]) & (gy <= q["keep"][3]))
         z = np.where(inside, bilinear(q["z"], q["x0"], q["y0"], q["cell"], gx, gy), z)
@@ -789,6 +797,7 @@ def main():
                     help="pad to whole components of this many quads (default: 255 above 2 000 quads, 127 above 400, else 63)")
     ap.add_argument("--tree-spacing", type=float, default=8.0, help="metres between trees in our forests (8 ⇒ one per ~64 m²)")
     ap.add_argument("--look", action="store_true", help="also the look inputs: the cover mask, the tree scatter, the views (UL-10)")
+    ap.add_argument("--look-cell-max", type=float, default=2.0)   # the coarsest look grid allowed over a sparse terrain (m); 2 = the guard (trees / water in an inset on the wrong heights beyond it)
     ap.add_argument("--panels", default=None, help="U-20: `hrot-ig-export panels` output (panels.json); template houses are built from HROT's panels")
     ap.add_argument("--no-pad", action="store_true", help="write the grid as it is (Unreal may resample it - UL-7)")
     ap.add_argument("--ground", default=None, help="U-29: `hrot-ig-export ground` output folder - the core (1 m) + HROT's own band, two landscapes")
@@ -813,7 +822,7 @@ def main():
         ext = (outer["x0"], outer["y0"], outer["x0"] + (outer["z"].shape[1] - 1) * outer["cell"], outer["y0"] + (outer["z"].shape[0] - 1) * outer["cell"])
         fine = min(q["cell"] for q in v2)
         ccell = fine * max(1, int(np.ceil(max(ext[2] - ext[0], ext[3] - ext[1]) / fine / 4096)))
-        if a.look and ccell > 2.0:
+        if a.look and ccell > a.look_cell_max:   # --look-cell-max: a sea terrain whose inset holds little to place (sparse-sea-mini: no buildings) may take a coarser look grid
             raise SystemExit(f"--look over a sparse terrain this large needs a {ccell:g} m composite: the look over a large outer is open (DRAFT_Unreal_Image_Generator U-29 v2, item 2)")
         z, x0, y0, cell = composite(v2, ext, ccell)
         print(f"ground v2: the look's composite grid {z.shape[1]} x {z.shape[0]} at {cell:g} m over the outer")

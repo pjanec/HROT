@@ -69,10 +69,18 @@ public static class HomeRunwayOps
     public static string Name(EntityRepository w, TerrainRunway r)
     {
         string name = r.Label;
+        // ⭐ CE-6592 (walking T15) — a DRAWN runway's label is its feature's GUID, and its entity stands at the middle of the line (RunwayOf matches a threshold): match the guid first
+        if (System.Guid.TryParse(r.Label, out var drawn) && w.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.EntityGuid>() && w.IsComponentTypeRegistered<EntityInfo>())
+            foreach (var f in w.Query().With<Fdp.Toolkit.Scenario.EntityGuid>().With<EntityInfo>().Build())
+                if (w.GetComponentRO<Fdp.Toolkit.Scenario.EntityGuid>(f).Value == drawn)
+                    return Name(w.GetComponentRO<EntityInfo>(f).Name.ToString(), r);
         if (w.IsComponentTypeRegistered<TerrainFeature>() && w.IsComponentTypeRegistered<EntityInfo>())
             foreach (var f in w.Query().With<TerrainFeature>().With<EntityInfo>().Build())
                 if (w.GetComponentRO<TerrainFeature>(f).Kind == TerrainFeature.Runway && ReferenceEquals(RunwayChecks.RunwayOf(w, f), r))
                 { name = w.GetComponentRO<EntityInfo>(f).Name.ToString(); break; }
-        return $"{name} · {RunwayChecks.Designator(r, 0)}/{RunwayChecks.Designator(r, 1)} ({r.Length.ToString("0", CultureInfo.InvariantCulture)} m)";
+        return Name(name, r);
     }
+
+    private static string Name(string name, TerrainRunway r)
+        => $"{name} · {RunwayChecks.Designator(r, 0)}/{RunwayChecks.Designator(r, 1)} ({r.Length.ToString("0", CultureInfo.InvariantCulture)} m)";
 }

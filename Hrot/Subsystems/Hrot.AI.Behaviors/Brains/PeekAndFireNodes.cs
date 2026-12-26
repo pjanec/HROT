@@ -379,7 +379,7 @@ namespace Hrot.AI.Behaviors.Brains
             mem.Phase = (byte)ws.Phase;
             mem.PhaseAt = (SimInstant)now;
             mem.PhaseUntil = ws.PhaseUntil;
-            mem.HidePoint = ws.HidePoint;
+            if (ws.HidePoint != default) mem.HidePoint = ws.HidePoint;   // ⭐ CE-13206 — a fresh run's Choose keeps the hide he last held (KeepsHisCover)
             mem.PeekPoint = ws.PeekPoint;
             return NodeStatus.Running;
         }
@@ -402,6 +402,11 @@ namespace Hrot.AI.Behaviors.Brains
             if (TakeTheHole(ref ws, in p, self, world)) return true;
             if (PickHide(ref ws, in p, ref mem, world, now, relocating: false, out var point, out var stance, out byte kind, self))
             {
+                // ⭐⭐ smoke B-5 / CE-13206 (user, `2026-12-26`: "not to change position in trench often unless having good reason") — he still STANDS on the
+                //   hide he took (his position memory outlives the node) and the best new point is no further than a relocation's own minimum
+                //   (MinRelocateMetres): he keeps his cover. 📐 front-trench-occupy: each re-entry of TakeCover re-chose a point 1–2 m along the trench
+                //   (617 → 620 → 622 → 624 → 625) and every shuffle stood him up in an enemy's sight (5 s off the ground at 34.75 s)
+                if (KeepsHisCover(in mem, in p, self, world, point)) point = mem.HidePoint;
                 if (ws.Waiting != 0) PostureNodes.StopFiring(world, self, ref ws.Fire);   // CE-13008: the wait's fire too
                 ws.Waiting = 0;
                 GoToHide(ref ws, in p, self, world, point, stance, kind);
@@ -436,6 +441,20 @@ namespace Hrot.AI.Behaviors.Brains
         /// once type 200 had a body: the wait's fired-on drop laid Blue Foxhole flat from 2 s and he never fired), and he never relocates
         /// out of it (<see cref="InAHole"/> in Hidden). False when he is not in one.
         /// </summary>
+        /// <summary>⭐ CE-13206 — he stands on his remembered hide (within <see cref="HeldHideMetres"/>) and <paramref name="point"/> is closer than
+        /// <c>MinRelocateMetres</c> to it: not worth leaving cover for (the same minimum a relocation keeps).</summary>
+        public static bool KeepsHisCover(in FiringPositionMemory mem, in PeekAndFireParams p, Entity self, EntityRepository world, Vector3 point)
+        {
+            if (mem.HidePoint == default || !world.HasComponent<SimTransform>(self)) return false;
+            var here = (Vector3)world.GetComponentRO<SimTransform>(self).Position;
+            return Flat(here - mem.HidePoint) <= HeldHideMetres && Flat(point - mem.HidePoint) < p.MinRelocateMetres;
+        }
+
+        /// <summary>⭐ CE-13206 — within this (m) of his remembered hide he still holds it.</summary>
+        public const float HeldHideMetres = 1.5f;
+
+        private static float Flat(Vector3 v) => new Vector2(v.X, v.Y).Length();
+
         private static bool TakeTheHole(ref PeekAndFireState ws, in PeekAndFireParams p, Entity self, EntityRepository world)
         {
             if (!InAHole(world, self)) return false;

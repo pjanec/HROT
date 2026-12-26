@@ -1,0 +1,36 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "sparse-sea-tiny",
+    "description": "What: CE-19028 (docs/designs/naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md section 3a) - a crewless Magura V5 drone carrier (161) lies stopped on open water with four FPV drones inside, as a count, not as entities. At 2 s it is given a launch order with a small area over empty water 300 m WEST; at 30 s the same order 300 m EAST. Its hatch opens, two drones are created in the hatch one after the other, climb clear, the pair gets its assignment and flies off, the hatch shuts. Judge, for each launch: (1) no drone exists before the hatch is fully open (3 s); (2) never two created within 1.5 s; (3) none is under water or inside another; (4) the pair has its assignment, and the launch order is done only then; (5) both leave towards their own point. (6) At the end the count is 0 and the hatch is shut. The run ends there: how the drones fly is not judged. Check: scripts/scenario-regression.sh usv-hatch-release"
+  },
+  "entities": {
+    "f1902800-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          800,
+          800,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 161
+      },
+      "EntityInfo": {
+        "Name": "Drone Boat",
+        "ForceId": "Friend"
+      }
+    }
+  }
+}

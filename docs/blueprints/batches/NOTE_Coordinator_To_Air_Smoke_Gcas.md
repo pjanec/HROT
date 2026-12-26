@@ -1,11 +1,14 @@
 <!--STATUS
-state: LIVE
+state: SUPERSEDED
+superseded-by: HANDOFF_Coordinator_To_Drone_Smoke_Flight_Reds.md
 updated: 2026-12-26
 current-answer: the table
 related-designs:
   - ../../designs/air-attack/DESIGN_Air_Combat.md — §6 S1, the GCAS scenarios
   - STATUS_Coordinator_Smoke.md — the run log
 -->
+> ⛔ **SUPERSEDED `2026-12-26`** by [HANDOFF_Coordinator_To_Drone_Smoke_Flight_Reds.md](HANDOFF_Coordinator_To_Drone_Smoke_Flight_Reds.md) — the red is now a work item for an idle lane.
+
 # NOTE coordinator → air: GCAS does not take the stick in 2 of 3 scenarios
 
 Dispatched at `35656627b9` (coordinator). FYI-shaped: the coordinator does not fix product code overnight (STATUS_Coordinator_Smoke limits).

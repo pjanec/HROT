@@ -48,6 +48,10 @@ namespace Fdp.Toolkit.Combat
         public static float RestAzimuth(TurretDto t)
             => AzimuthInArc(t, 0f) ? 0f : Wrap((t.TraverseMinDeg + t.TraverseMaxDeg) * 0.5f * Deg);
 
+        /// <summary>⭐ <c>CE-19040</c> (NOTE_UnrealIg_To_Backend_Crew_Served_Weapons ⑤ 2) — the elevation a turret is built at: level, or the nearest it can go when level is outside its window
+        /// (a mortar's 45°: an un-laid tube stands on its bipod, never lies flat).</summary>
+        public static float RestElevation(TurretDto t) => Math.Clamp(0f, t.ElevationMinDeg, Math.Max(t.ElevationMinDeg, t.ElevationMaxDeg)) * Deg;
+
         /// <summary>True when the turret can point at (<paramref name="azimuth"/>, <paramref name="elevation"/>).</summary>
         public static bool InArc(TurretDto t, float azimuth, float elevation)
         {

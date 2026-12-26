@@ -4,6 +4,26 @@
   "golden": {
     "every": 10
   },
+  "do": [
+    {
+      "name": "flies: Drone",
+      "at": 0,
+      "set": {
+        "who": "Drone",
+        "component": "NavigationIntent",
+        "patch": {
+          "Mode": "DirectPoint",
+          "IntentId": 1,
+          "FinalDestination": [
+            0,
+            20000,
+            1300.0
+          ],
+          "TargetSpeed": 40
+        }
+      }
+    }
+  ],
   "expect": [
     {
       "name": "Viper's gun fires",

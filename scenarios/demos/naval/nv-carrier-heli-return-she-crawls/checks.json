@@ -1,0 +1,40 @@
+{
+ "$doc": "CE-14032: is there a threshold BELOW 1 m/s? The follow-to-descend gate needs the move to the hover point to report Success, and a helicopter holding on a MOVING point lags it. If the lag exceeds the arrival radius at any speed tested so far, the fault looks binary while really being a lag. She crawls at 0.1 m/s here. LANDS => there IS a threshold and it is the arrival lag. STILL FAILS => truly binary, the lag is not it.",
+ "runFor": 420,
+ "expect": [
+  {
+   "name": "PROBE it HAS a running behaviour at the end (ui saw doing:ReturnToBase for 100 s+)",
+   "on": "field",
+   "who": "Helo",
+   "path": "BehaviorState.ActiveBehaviorHash",
+   "op": "!=",
+   "value": 0,
+   "atEnd": true
+  },
+  {
+   "name": "(F1) it is back ABOARD her at the end",
+   "on": "aboard",
+   "who": "Helo",
+   "of": "Carrier",
+   "atEnd": true
+  },
+  {
+   "name": "(F2) its model has put it down",
+   "on": "field",
+   "who": "Helo",
+   "path": "FlightState.Airborne",
+   "op": "==",
+   "value": 0,
+   "atEnd": true
+  },
+  {
+   "name": "DX12 she really did move at the crawl (y past 230)",
+   "on": "field",
+   "who": "Carrier",
+   "path": "SimTransform.Position.1",
+   "op": ">",
+   "value": 230.0,
+   "atEnd": true
+  }
+ ]
+}

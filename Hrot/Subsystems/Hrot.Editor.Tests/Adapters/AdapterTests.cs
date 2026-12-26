@@ -509,6 +509,46 @@ namespace Hrot.Editor.Tests.Adapters
             Assert.False(string.IsNullOrWhiteSpace(info.Name.ToString()));
         }
 
+        /// <summary>⭐ CE-6592 (walking T20) — a drawn route is named "Route", not after its internal template. 🔴 Red-proof: NameNew using the template name ⇒ "TacGraphic_Route".</summary>
+        [Fact]
+        public void CE6592_ADrawnRoute_IsNamedRoute_NotItsTemplate()
+        {
+            var manager = MakeManager();
+            var tkb = new Fdp.Toolkit.Tkb.TkbDatabase();
+            tkb.Register(new Fdp.Interfaces.TkbTemplate("TacGraphic_Route", TkbEntityTypes.TacGraphic_Route));
+            var adapter = new ScenarioSpawnAdapter(_creation, tkbDb: tkb, globalGizmoManager: manager);
+            adapter.ArmRouteAuthoring();
+            foreach (var (x, y) in new[] { (60f, 300f), (380f, 300f) })
+                Click(manager, Fdp.Toolkit.Diagnostics.Gizmos.Interaction.MapMouseButton.Left, false, x, y);
+            PressEnter(manager);
+
+            var info = Assert.Single(Assert.Single(Requests()).InitialComponents!.OfType<EntityInfo>());
+            Assert.Equal("Route 1", info.Name.ToString());
+        }
+
+        /// <summary>⭐ CE-6592 (walking T30) — a name handed out long ago no longer counts: a later scenario in the same session starts at 1 again.
+        /// 🔴 Red-proof: drop the expiry ⇒ the second route is "Route 2".</summary>
+        [Fact]
+        public void CE6592_AHandedOutNameExpires_SoANewScenarioStartsAtOne()
+        {
+            var manager = MakeManager();
+            var tkb = new Fdp.Toolkit.Tkb.TkbDatabase();
+            tkb.Register(new Fdp.Interfaces.TkbTemplate("TacGraphic_Route", TkbEntityTypes.TacGraphic_Route));
+            long clock = 1_000;
+            var adapter = new ScenarioSpawnAdapter(_creation, tkbDb: tkb, globalGizmoManager: manager) { NowMs = () => clock };
+            adapter.StartPlacementMode(TkbEntityTypes.TacGraphic_Route);   // the multi placement stays armed: each click places one more
+            var names = new System.Collections.Generic.List<string>();
+            void Place(float x)
+            {
+                Click(manager, Fdp.Toolkit.Diagnostics.Gizmos.Interaction.MapMouseButton.Left, true, x, 300f);
+                Click(manager, Fdp.Toolkit.Diagnostics.Gizmos.Interaction.MapMouseButton.Left, false, x, 300f);
+                names.Add(Assert.Single(Requests()).InitialComponents!.OfType<EntityInfo>().Single().Name.ToString());
+            }
+            Place(60f); clock += 100; Place(160f); clock += 60_000; Place(260f);
+
+            Assert.Equal(new[] { "Route 1", "Route 2", "Route 1" }, names);
+        }
+
         [Fact]
         public void CE259ax_AnAuthoredRoute_ReachesTheRequestPath_WithItsPlan()
         {

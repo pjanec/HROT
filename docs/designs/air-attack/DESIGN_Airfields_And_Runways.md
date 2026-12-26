@@ -410,7 +410,7 @@ spot (B2).
 
 | # | scenario | setup | pass conditions |
 |---|---|---|---|
-| **S1** | `af-takeoff` | an A-10 parked on runway 1's west pad, ordered to a point 6 km east | F ⚠ a LIFT-OFF event before the far threshold · R lift-off speed ≥ Vr · R `never` on the ground off the strip / pads above taxi speed · F heading within 5° of the runway's until 150 m above it · F `near` the point before T |
+| **S1** | `af-takeoff` | an A-10 parked on runway 1's west pad, ordered to a point 6 km east | F ⚠ a LIFT-OFF event before the far threshold · R lift-off speed ≥ Vr · R `never` on the ground off the strip / pads above taxi speed · F heading within 5° of the runway's until 150 m above it *(⚠ `2026-12-26`: read as the END of the climb-out stage. The check waited for 155 m, which a plane that levels at its 120 m cruise passes only when it circles at its point: it passed by a few seconds' timing, then not)* · F `near` the point before T |
 | **S2** | `af-landing` | an A-10 airborne 8 km out, a `Land` on runway 1 | F ⚠ a TOUCHDOWN event inside the first third · R on final, `never` more than 30 m below the 3° path · F stopped before the far threshold · F parked: `field` Airborne == 0 and `near` a pad spot ≤ 5 m before T |
 | **S3** | `af-go-around` | S2 with a truck driving onto the strip as the A-10 passes 200 m | F ⚠ a GO-AROUND event · F a TOUCHDOWN on the next approach · R `never` on the ground with the truck on the strip |
 | **S4** | `af-wind` | S2 twice: the wind from the east, then the west (8 m/s) | F the touchdown end flips with the wind (the touchdown point near the east threshold in one run, the west in the other) |

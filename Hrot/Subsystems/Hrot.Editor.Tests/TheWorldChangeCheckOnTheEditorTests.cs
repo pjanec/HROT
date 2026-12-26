@@ -15,6 +15,11 @@ using Xunit.Abstractions;
 
 namespace Hrot.Editor.Tests;
 
+/// <summary>⭐ CE-3886 — these rails set <c>HROT_DEBUG_API_PORT</c> process-wide while their editor initialises, so another class's editor starting at that moment
+/// claimed the same port (📐 measured: <c>HttpListenerException</c> in <c>CE1446B2</c> when the two classes ran side by side). The class runs ALONE, as
+/// <c>TheTestInputWorldTests</c> does for its process-wide gate.</summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class TheEditorDebugPortCollection { public const string Name = "The editor debug-API port"; }
 /// <summary>
 /// ⭐⭐⭐ <c>CE-4093</c> (AQ108 D20) — THE NOISE TEST, on a real scenario in a real (headless) <see cref="EditorSubsystem"/>: the node's
 /// unsaved-changes check answers "unchanged" for a world nobody edited — however much the camera, the selection and the panels move — "changed"
@@ -25,6 +30,7 @@ namespace Hrot.Editor.Tests;
 /// <c>CullingState</c>'s own flag (the camera's culling).</para>
 /// 📄 docs/blueprints/Architect_Question_108_Run_Mode_Picker.md D20.
 /// </summary>
+[Collection(TheEditorDebugPortCollection.Name)]
 public sealed class TheWorldChangeCheckOnTheEditorTests
 {
     private readonly ITestOutputHelper _out;
@@ -332,6 +338,68 @@ public sealed class TheWorldChangeCheckOnTheEditorTests
             }
             Assert.True(changed == false, $"[after the editor's own save] the master still said changed: {body}");
             Assert.False(Dirty());
+        }, httpPort: port);
+    }
+
+    /// <summary>What the content hash covers of each live entity beside its components: the cold metadata (every field but <c>LastChangeTick</c>) and the component mask.</summary>
+    private static Dictionary<int, string> EntityIndex(EntityRepository world)
+    {
+        var d = new Dictionary<int, string>();
+        for (int i = 0; i <= world.MaxEntityIndex; i++)
+        {
+            ref var m = ref world.GetMetadata(i);
+            if (!m.IsActive) continue;
+            d[i] = $"gen {m.Generation} flags {m.Flags} life {m.LifecycleState} dis {m.DisType} auth {m.AuthorityMask} mask {world.GetComponentMask(i)}";
+        }
+        return d;
+    }
+
+    private static string IndexDiff(Dictionary<int, string> a, Dictionary<int, string> b)
+    {
+        var lines = new List<string>();
+        foreach (var (i, v) in a) if (!b.TryGetValue(i, out var w)) lines.Add($"#{i} gone ({v})"); else if (w != v) lines.Add($"#{i}: {v} -> {w}");
+        foreach (var (i, w) in b) if (!a.ContainsKey(i)) lines.Add($"#{i} new ({w})");
+        return lines.Count == 0 ? "none" : $"{lines.Count}: " + string.Join(" | ", lines.Take(6));
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-3885</c> (ui's NOTE_Ui_To_Backend_Preview_Stop_Marks_Dirty, CE-6592) — a plain PREVIEW (Play, a few seconds, Stop) with no edit leaves the scenario
+    /// UNCHANGED: the restore puts back every component AND the entity index the content hash covers. 📐 Found on <c>tut-9-underground</c>: <c>check-unsaved</c> said
+    /// changed after Play → Stop: the entity index and every authored value identical, 26 RUNTIME types re-initialised by the first steps after the put-back.
+    /// ⭐ A world unchanged at Play is re-baselined after the put-back (a settling, as after a load); an edited one keeps its baseline (D20). 🔴 Red-proof: the
+    /// handler's <c>ChangeCheck?.BeginSettling()</c> removed ⇒ "changed" after the first Stop, naming the 26 types; <c>_unchangedAtPlay</c> forced true ⇒ the
+    /// renamed world reads "unchanged" after its Stop.
+    /// </summary>
+    [Fact(Timeout = 400_000)]
+    public void CE3885_PlayThenStop_WithNoEdit_LeavesTheScenarioUnchanged()
+    {
+        int port = DebugApiTestHost.FreePort();
+        using var client = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(120) };
+        WithTheScenarioLoaded("tut-9-underground", (editor, world) =>
+        {
+            var reference = PerType(world);
+            var index = EntityIndex(world);
+            Expect(editor, world, reference, "unchanged", "loaded");
+            void PlayThenStop()
+            {
+                Assert.Equal(System.Net.HttpStatusCode.OK, Call(editor, client, port, "POST", "/preview/enter").Status);
+                Call(editor, client, port, "POST", "/sim/play");
+                Frames(editor, 180, sleepMs: 5);
+                Assert.Equal(System.Net.HttpStatusCode.OK, Call(editor, client, port, "POST", "/preview/exit").Status);
+                var until = DateTime.UtcNow.AddSeconds(60);
+                while ((int)editor.ClusterMasterForTest!.CurrentClusterState != (int)ClusterState.OperatingEdit && DateTime.UtcNow < until) Frames(editor, 5, sleepMs: 10);
+                Frames(editor, 30, sleepMs: 5);   // the settling after the put-back (at most WorldChangeCheck.DefaultMaxSettleFrames)
+            }
+            PlayThenStop();
+            string answer = Answer(editor);
+            Assert.True(answer == "unchanged",
+                $"[after Play → Stop] the node answered '{answer}'; types whose content moved: {Churners(reference, PerType(world))}; the entity index: {IndexDiff(index, EntityIndex(world))}");
+
+            // ⭐ D20 — an EDIT is never thrown away by a Preview: renamed, then Play → Stop, it still reads changed
+            Rename(editor, world, AUnit(world), "ce3885-renamed");
+            Expect(editor, world, reference, "changed", "renamed");
+            PlayThenStop();
+            Assert.Equal("changed", Answer(editor));
         }, httpPort: port);
     }
 

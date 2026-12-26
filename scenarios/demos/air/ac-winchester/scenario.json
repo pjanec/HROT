@@ -87,16 +87,6 @@
       "Health": {
         "Current": 100000,
         "Max": 100000
-      },
-      "NavigationIntent": {
-        "Mode": "DirectPoint",
-        "IntentId": 1,
-        "FinalDestination": [
-          60000,
-          0,
-          2100
-        ],
-        "TargetSpeed": 200
       }
     }
   }

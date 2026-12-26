@@ -29,6 +29,7 @@ public static class HrotForms
             FormCatalogue.Register(CrewAndCargo);
             FormCatalogue.Register(DeviceForm.Decl);   // ⭐ SD-S5e (D-175) — a device's links, stacking and what it controls
             FormCatalogue.Register(Shape);
+            FormCatalogue.Register(DoorEdits.Decl);   // ⭐ CE-6641 — a terrain door's state (Building Interiors §3j 5f)
             FormCatalogue.Register(Weather);   // ⭐ CE-6602
             FormCatalogue.Register(Scenario);
         }

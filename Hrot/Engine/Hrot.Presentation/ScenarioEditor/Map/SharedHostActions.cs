@@ -32,6 +32,8 @@ namespace Hrot.ScenarioEditor.Map
             Hrot.Common.Diagnostics.Gizmos.GizmoPins.RegisterActions(actions);
             // ⭐ CE-3123 (R-228) — the AI-trace toggles.
             Hrot.Common.Diagnostics.Gizmos.AiTraceActions.RegisterActions(actions);
+            // ⭐ CE-6641 (Building Interiors §3j 5f) — a door's menu: the author sets its state (Open · Close · Lock · Unlock · Break), one Door.State edit each.
+            Hrot.Presentation.Forms.DoorEdits.Register(actions);
             return host;
         }
     }

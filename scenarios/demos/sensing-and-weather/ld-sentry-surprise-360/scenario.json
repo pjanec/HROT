@@ -43,11 +43,6 @@
     "Params": {},
     "Origin": "Superior"
    },
-   "PerceptionReceptor": {
-    "HearingRange": 4000,
-    "VisionRange": 300,
-    "FieldOfViewCos": -1.0
-   },
    "Sop": {
     "Name": "InertSop",
     "Params": {},

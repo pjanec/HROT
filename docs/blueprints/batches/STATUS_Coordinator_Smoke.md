@@ -32,6 +32,60 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `18:05` — **ship:** all but its last commit (`88cfb996b9`, CE-16032 / CE-16031, 164 lines; reviewed — its `lock (men)` copies `UnderFireMoveSystem`'s existing
+  lazy-grid pattern) is in `coordinator` (through behaviors). Idle ⇒ [handoff](HANDOFF_Coordinator_To_Ship_Reds_And_Group_Run.md): S-1 CE-18062 (one empty HMMWV boards
+  three of five) · S-2 CE-18054 (*Hold fire* on a boat — a USER decision, measure only until answered) · S-3 the GROUP run of its five features (66 scenarios).
+
+- `16:45` — **tutorial's batch 5 done** ([REPORT](https://github.com/pjanec/HROT/blob/tutorial/docs/blueprints/batches/REPORT_Tutorial_Batch_5.md)): T42 14/14 · T43 16/16 ·
+  T44 17/17 · T45 11/11 · T28 Sea drones (boats only, R-4445) 10/10 · plus T34b 6/6 and T10b 13/13; seven editor gaps built; four open rows
+  (CE-18053 the battalion fight's census · CE-18054 *Hold fire* on a boat · CE-18059 panicked cattle · CE-18062 an HMMWV boards three of five) already
+  noted to behaviors / backend. **Behaviors: `front-trench-occupy` GREEN** (B-5); the drone assault's last red measured (a bay move ends on the lip).
+  Backend: CE-3889 ① measured — nothing to build; on its standing queue (Vehicles_With_Decks). Tutorial goes on to batch 6.
+
+- `15:55` — user: *"Yes merge"* — **`backend` merged into `coordinator`** (12 commits from backend + coordinator only; 371 lines; one scan hit, the once-per-run
+  verify report). No conflicts; tracker / catalogue (796 / 796) / ledger checks green. Backend's smoke row covers it (76 / 76 at `37cde84c0f`).
+
+- `15:45` — **backend's K-4…K-8 done** ([NOTE](https://github.com/pjanec/HROT/blob/backend/docs/blueprints/batches/NOTE_Backend_To_Coordinator_Silent_Drops_Done.md); smoke 76 / 76):
+  **CE-3887 — every load now NAMES what CE-168 drops** (one warning per type, in the log and the verify report); CE-3890 the audit (12 scenarios differed,
+  stale blocks removed from 13 files; the 200° sentry is TKB type 2029); ⚠ **CE-3891 → behaviors: the hill-attack family is red BECAUSE of CE-168** — with
+  real eyes the platoon re-dispatches its attack ~1758 times and never fires (a realism red; no block restored). K-6 green; K-8 swimming already on the wire,
+  the slide filed (CE-3888). CE-3889's two questions answered here, not by the user: ① measure first (approved) · ② already built (CE-3726, Space at a link)
+  — [NOTE](NOTE_Coordinator_To_Backend_CE3889_Answered.md). behaviors still on B-5 (a bound's drop issued its blend early). Not yet merged into `coordinator`.
+
+- `13:01` — **smoke on the MERGED `coordinator` (`9e547dfb5e`: drone + backend + behaviors): 76 / 76 PASS, 0 VOID, 2 795 s (47 min)** — the three lanes'
+  work holds together. (R-4445 narrowed the same hour: sea drones allowed; FPV / bomber / swarm items paused.)
+
+- `12:10` — user: *"Yes"* (merge both · B-5's hysteresis). **`backend` and `behaviors` merged into `coordinator`** (reviewed: their merge origins + a
+  hot-path hazard scan of every added production line — two hits, both pre-existing or build-time; each lane's smoke row 76 / 76). Tracker conflicts only
+  (CE-13207 closed by backend · CE-13206 behaviors' text); the atlas page 3 + index are behaviors' (byte-equal). Catalogue 796 / 796 (nine new scenarios
+  placed: gangways, the gunner running aboard, carrier recovery under way, the USV orders / plans / harbour show, T33's key). **B-5 dispatched:**
+  [hysteresis on the cover search](HANDOFF_Coordinator_To_Behaviors_Cover_Search_Hysteresis.md) (R-4444).
+
+- `11:45` — **behaviors and backend reported** ([behaviors](https://github.com/pjanec/HROT/blob/behaviors/docs/blueprints/batches/REPORT_Behaviors_Smoke_Reds.md) ·
+  [backend](https://github.com/pjanec/HROT/blob/backend/docs/blueprints/batches/NOTE_Backend_To_Coordinator_Smoke_Reds_Done.md)); each lane's smoke row 76 / 76.
+  B-1…B-4 green (2 not reproduced at their HEAD, 1 fixed — idle life stepped an `InertSop` man; 2 rows reworded for realism; B-4 the squad is 9 since
+  CE-4953 + CE-2610 fixed). K-1…K-3 green: two sight reds bisected to **CE-168** (a `PerceptionReceptor` block in a scenario is ignored on load since 12-22 —
+  fixed with a TKB type `Infantry_Observer` 217 and an ROE setting), one a timing row (CE-13025 still-man dwell), K-2 a renamed field, **CE-13207 was no
+  defect** (the miss was fired after the man collapsed). ⛔ **B-5 / CE-13206 still red — a user decision**: a trench defender's cover search re-runs
+  every 3–6 s and moves him 1–2 m, exposed each time; behaviors' lean: hysteresis on the search. ⚠ Backend's finding: 16 scenarios still carry a sight
+  block beyond 500 m that CE-168 ignores — any red among them ⇒ suspect this first (with drone's `NavigationIntent` finding: two components CE-168
+  drops silently; CE-15005 asks the loader to NAME what it drops). Neither branch merged into `coordinator` yet.
+
+- `11:05` — **`drone` merged into `coordinator`** (user: *"yes merge drone into coordinator"*), reviewed by its diff (rule 8): the flight fixes, CE-19027
+  Magura sea drones, CE-19028 FPVs out of a hatch (managed `HatchRelease` replaced whole; the hull exception only for a drone's own carrier, after the
+  broad phase; the release serial on the carrier's node — no static state, no LINQ). Its gate: smoke 76 / 76 on `3c7cc4e8aa` + this work; `coordinator`
+  had only documents since. The catalogue places its two new scenarios (787 / 787: `SEA-USV-CREWLESS-SAIL`, `SEA-FPV-OUT-OF-HATCH`). Pins unchanged:
+  `ac-gcas-steep-ridge` and `af-ground` prove FLIGHT / AIRFIELD-OPS as cheaply as the fixed scenarios.
+
+- `10:45` — **drone's [REPORT](https://github.com/pjanec/HROT/blob/drone/docs/blueprints/batches/REPORT_Drone_Smoke_Flight_Reds.md): D-1 and D-2 GREEN on `drone`, no product code.** D-1: since CE-168 (12-21)
+  a `NavigationIntent` in a `scenario.json` is dropped on load, silently — the jets had no order; fixed as an opening `do` action. D-2: the
+  *150 m up* anchor was reworded to the end of the climb-out (R-3130). Their smoke row: 76 / 76, 50 min. ⭐ Audited here: of 54 scenarios that
+  author a `NavigationIntent`, **only 7 lose a real order** (the six air scenarios drone fixed + `tt-nav-los`'s Observer, `DirectPoint` — in backend's
+  K-1, drone noted it); every other one is an empty intent (`Mode: None`) on an entity ordered otherwise ⇒ no further scenario is affected.
+  Not merged into `coordinator`: `drone` also carries its own product work (impacts, vehicle openings, the TKB catalogue). The two features keep
+  their pinned canaries until the fix reaches `coordinator` by an ordinary merge; then `ac-gcas-inverted` (~23 s) can go back into smoke.
+  behaviors (B-4, B-5) and backend (K-1…K-3) are working; no report yet.
+
 - `03:25` — **smoke v2 (the final pinned list, 76 canaries, `front-line-terrain-short` in): 76 / 76 PASS, 0 VOID, 2 846 s wall (47 min)**, `5eb60eb8e7`.
   ⭐ The overnight plan is done (steps 1–7); step 8 = the report to the user. No lane wrote to the coordinator since.
 

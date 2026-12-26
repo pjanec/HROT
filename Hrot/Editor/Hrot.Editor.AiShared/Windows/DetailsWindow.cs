@@ -907,6 +907,7 @@ public sealed class DetailsWindow
         "Slots"      => NodeEditor.Core.Widgets.Icons.Get("tab/slots"),       // ⭐ CE-8612 (UI-7, mockup ②) — a stochastic unit's slot table
         "Device"     => NodeEditor.Core.Widgets.Icons.Get("device/binoculars"),   // ⭐ SD-S5e (mockup 30) — a device's tab
         "Block"      => NodeEditor.Core.Widgets.Icons.Get("terrain/block"),   // ⭐ terrain authoring (mockup 2): the placed block's tab
+        "Door"       => NodeEditor.Core.Widgets.Icons.Get("door/close"),      // ⭐ CE-6641 (door-state-visual.svg B): a terrain door's tab
         "Ground"     => NodeEditor.Core.Widgets.Icons.Get("earth/mound"),     // ⭐ CE-4592 (mockup ground-shaping C): a ground shape's tab
         "Malfunctions" => NodeEditor.Core.Widgets.Icons.Get("tab/malfunctions"),   // ⭐ CE-2507 (malfunctions-instructor.svg) — the instructor's tab
         _ => null,

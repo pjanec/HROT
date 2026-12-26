@@ -229,6 +229,12 @@ public static class Icons
             case "terrain/remove-building": icon = new("\uf1f8", IconPalette.Red); return true;   // Trash
             case "terrain/make-enterable": icon = new("\uf0d0", IconPalette.Green); return true;   // WandMagicSparkles
             case "terrain/add-door": icon = new("\uf52b", IconPalette.Teal); return true;   // DoorOpen
+            // ⭐ CE-6641 (DESIGN_Building_Interiors §3j 5f, docs/UX/door-state-visual.svg) — a door's state rows (the map menu and the Details Door tab), in the doors layer's colours
+            case "door/open": icon = new("\uf52b", IconPalette.Green); return true;     // DoorOpen
+            case "door/close": icon = new("\uf52a", IconPalette.Grey); return true;     // DoorClosed
+            case "door/lock": icon = new("\uf023", IconPalette.Violet); return true;    // Lock
+            case "door/unlock": icon = new("\uf09c", IconPalette.Amber); return true;   // Unlock
+            case "door/break": icon = new("\uf6e3", IconPalette.Red); return true;      // Hammer
             case "clutter/car": icon = new("\uf1b9", IconPalette.Grey); return true;   // Car
             case "clutter/barrel": icon = new("\uf613", IconPalette.Amber); return true;   // OilCan
             case "clutter/crate": icon = new("\uf466", IconPalette.Orange); return true;   // Box

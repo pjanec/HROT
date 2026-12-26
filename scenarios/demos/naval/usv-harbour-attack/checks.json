@@ -1,0 +1,199 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - the harbour demo (docs/designs/naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md section 5, 6, CE-19030). No row on any hit, any target or the ship's fate: the user put the attacks' results outside the work.",
+ "runFor": 200,
+ "golden": false,
+ "later": [
+  "Ambience alarm.airraid",
+  "Drone Boat strike 1",
+  "Drone Boat strike 1 #1",
+  "Drone Boat strike 1 #2",
+  "Drone Boat strike 3",
+  "Drone Boat strike 3 #1",
+  "Drone Boat strike 3 #2"
+ ],
+ "anchors": {
+  "launching": {
+   "on": "field",
+   "who": "Drone Boat",
+   "path": "MissionPlanQueue.CurrentTask",
+   "op": ">=",
+   "value": 1
+  },
+  "launched": {
+   "on": "field",
+   "who": "Drone Boat",
+   "path": "MissionPlanQueue.CurrentTask",
+   "op": ">=",
+   "value": 3
+  },
+  "fired": {
+   "on": "field",
+   "who": "Missile Boat",
+   "path": "MissionPlanQueue.CurrentTask",
+   "op": ">=",
+   "value": 3
+  },
+  "alongside": {
+   "on": "near",
+   "who": "Ram Boat",
+   "point": [
+    1535,
+    801.5
+   ],
+   "within": 12
+  }
+ },
+ "expect": [
+  {
+   "name": "(F1a) the first two FPVs exist",
+   "on": "exists",
+   "who": "*Drone Boat strike 1 #",
+   "quantifier": "atLeast:2",
+   "before": 120
+  },
+  {
+   "name": "(F1b) the second two FPVs exist",
+   "on": "exists",
+   "who": "*Drone Boat strike 3 #",
+   "quantifier": "atLeast:2",
+   "before": 160
+  },
+  {
+   "name": "(F2) the drone boat keeps its place while it launches",
+   "never": {
+    "on": "far",
+    "who": "Drone Boat",
+    "point": [
+     1480,
+     370
+    ],
+    "m": 40
+   },
+   "after": "launching",
+   "before": "launched"
+  },
+  {
+   "name": "(F3) the missile boat is told to fire",
+   "on": "task",
+   "who": "Missile Boat",
+   "is": "FireAtTarget"
+  },
+  {
+   "name": "(F3b) both missiles leave the rails",
+   "on": "shot",
+   "by": "Missile Boat",
+   "n": 2,
+   "before": 80
+  },
+  {
+   "name": "(F4a) the ram boat comes alongside",
+   "on": "near",
+   "who": "Ram Boat",
+   "point": [
+    1535,
+    801.5
+   ],
+   "within": 12,
+   "before": 180
+  },
+  {
+   "name": "(F4) the ram boat's charge is set off",
+   "on": "blast",
+   "by": "Ram Boat",
+   "before": 190
+  },
+  {
+   "name": "(R1) not before it is alongside",
+   "never": {
+    "on": "blast",
+    "by": "Ram Boat"
+   },
+   "before": "alongside"
+  },
+  {
+   "name": "(F5) the two launches are given and over",
+   "on": "field",
+   "who": "Drone Boat",
+   "path": "MissionPlanQueue.CurrentTask",
+   "op": ">=",
+   "value": 3,
+   "before": 110
+  },
+  {
+   "name": "(F6) the drone boat turns away",
+   "on": "near",
+   "who": "Drone Boat",
+   "point": [
+    1200,
+    150
+   ],
+   "within": 60,
+   "before": 198
+  },
+  {
+   "name": "(F7) the missile boat turns away after the strike",
+   "on": "far",
+   "who": "Missile Boat",
+   "point": [
+    1581,
+    408
+   ],
+   "m": 4,
+   "after": "alongside",
+   "before": 160
+  },
+  {
+   "name": "(F8) the alarm sounds",
+   "on": "field",
+   "who": "Ambience alarm.airraid",
+   "path": "Ambience.Intensity",
+   "op": ">",
+   "value": 0.5,
+   "after": "fired",
+   "before": 70
+  },
+  {
+   "name": "(F9) the quay's gunners run to their guns",
+   "on": "near",
+   "who": "West Gunner",
+   "point": [
+    1470,
+    828
+   ],
+   "within": 4,
+   "after": "fired",
+   "before": 125
+  },
+  {
+   "name": "(R2) nobody runs before the missiles are fired",
+   "never": {
+    "on": "far",
+    "who": "West Gunner",
+    "point": [
+     1524,
+     880
+    ],
+    "m": 2
+   },
+   "before": "fired"
+  },
+  {
+   "name": "(F10) a gun opens fire",
+   "on": "shot",
+   "by": "*Gun",
+   "after": "fired",
+   "before": 170
+  },
+  {
+   "name": "(R3) no gunner is ever in the water",
+   "never": {
+    "on": "field",
+    "who": "*Gunner",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   },
+   "before": "alongside"
+  }
+ ]
+}

@@ -106,4 +106,34 @@ public sealed class UnitInThePickListTests : IDisposable
         Assert.Equal(3, aboard);
         Assert.False(squadAboard);
     }
+
+    /// <summary>⭐ CE-6592 (M1 / T5) — an ATTACK target list offers no earthwork, no drawn area and nobody on the ordered unit's own side; an enemy and a civilian stay.
+    /// 🔴 Red-proof: drop the <c>targets</c> preset from the list and every one of them is offered.</summary>
+    [Fact]
+    public void CE6592_AnAttackTargetList_OffersNoEarthwork_NoDrawnArea_AndNobodyOnTheOrderedSide()
+    {
+        _world.RegisterComponent<EntityInfo>();
+        _world.RegisterComponent<NetworkIdentity>();
+        _world.RegisterComponent<SimTransform>();
+        _world.RegisterComponent<Fdp.Toolkit.Terrain.TerrainFeature>();
+        _world.RegisterComponent<Fdp.Toolkit.Perception.MapGraphic>();
+        Entity Put(string name, int net, Fdp.Core.ForceId side)
+        {
+            var e = _world.CreateEntity();
+            _world.AddComponent(e, new EntityInfo { Name = new FixedString64(name), ForceId = side });
+            _world.AddComponent(e, new NetworkIdentity(net));
+            return e;
+        }
+        Put("Tank", 1, Fdp.Core.ForceId.Friend);
+        Put("Tank gunner", 2, Fdp.Core.ForceId.Friend);
+        Put("Enemy", 3, Fdp.Core.ForceId.Hostile);
+        Put("Civilian", 4, Fdp.Core.ForceId.Neutral);
+        _world.AddComponent(Put("Foxhole", 5, Fdp.Core.ForceId.Neutral), new Fdp.Toolkit.Terrain.TerrainFeature());
+        _world.AddComponent(Put("Area", 6, Fdp.Core.ForceId.Neutral), new Fdp.Toolkit.Perception.MapGraphic());
+
+        var names = Hrot.Presentation.Orders.EntityListSource
+            .Entries(_world, new[] { "targets" }, new HashSet<int> { 1 }).Select(e => e.Name).ToArray();
+
+        Assert.Equal(new[] { "Civilian", "Enemy" }, names);
+    }
 }

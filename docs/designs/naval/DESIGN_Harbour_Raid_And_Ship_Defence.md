@@ -224,7 +224,11 @@ sequenceDiagram
 - **Radar off** hides the ship from emission finders, and costs the first 60 of the 100 seconds. That trade is the captain's.
 - **Hit by pieces:** a missile stopped inside 500 m still throws its pieces on; they start fires, not holes.
 
-**Damage:** a hit takes a room, not the ship: fire and flooding by room come with undersea slice 7; until then hull health and the parts that exist.
+**Damage** *(added `2026-12-25` on the user's question: "do the missiles aim under the waterline?")*: no. A skimmer strikes the SIDE, above the water, breaks through and bursts INSIDE; blast and above all fire do the killing, and the ship may sink hours or days later
+([Sheffield](https://en.wikipedia.org/wiki/HMS_Sheffield_(D80)): one hit, foundered under tow; [Stark](https://www.military.com/history/only-missile-attack-modern-us-navy-was-fired-iraqi-business-plane.html): two hits, one burst, the fuel burned for hours, she survived). Under the water line strike torpedoes, mines and ram boats.
+- ⛔ `Flooding.Share` (a hole above the water line counts a tenth) is right for bullets and small shaped charges and WRONG for this round: 1 500 damage would become 150.
+- ⭐ Lean, to settle in slice 2 (CE-19022): a warhead that bursts inside a hull is not a hole. It takes its full damage, knocks out the parts near it, and starts a FIRE that eats the hull for minutes unless fought. Not every hit bursts. ✅ `FireState` exists (CE-4660): a DESTROYED vehicle burns, the same on every node, and hurts the men beside it ⇒ extend it to a ship still afloat, whose own health the fire eats; ⏳ to measure: whether a boat may hold one.
+- By room (fire, smoke, flooding, men fighting it): with undersea slice 7.
 
 ## 7. What a person does
 

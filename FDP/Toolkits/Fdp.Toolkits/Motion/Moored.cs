@@ -59,6 +59,80 @@ namespace Fdp.Toolkit.Motion
         }
     }
 
+    /// <summary>
+    /// ⭐⭐ <c>CE-19038</c> (docs/designs/naval/DESIGN_Gangway.md G-4, G-5) — a ship's GANGWAY (<see cref="OpeningDto.Gangway"/>): down while she lies still with its foot ashore and has no order to
+    /// sail, shut before she moves. Reads the ship's own state only; allocation-free.
+    /// </summary>
+    public static class Gangways
+    {
+        /// <summary>Slower than this she lies still (m/s).</summary>
+        public const float StillMps = 0.2f;
+
+        /// <summary>The gangway of <paramref name="ship"/>'s type; false when it has none.</summary>
+        public static bool Of(EntityRepository repo, Entity ship, out int slot, out OpeningDto gangway)
+        {
+            slot = -1; gangway = null!;
+            return Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(repo, ship, out var t) && Of(VehicleOpeningsCatalog.Of(t), out slot, out gangway);
+        }
+
+        /// <summary>The gangway among <paramref name="openings"/> (one per ship, G-7).</summary>
+        public static bool Of(OpeningDto[] openings, out int slot, out OpeningDto gangway)
+        {
+            for (int i = 0; i < openings.Length; i++)
+                if (openings[i].Gangway && openings[i].Kind == OpeningKind.Ramp && openings[i].LengthM > 0f) { slot = i; gangway = openings[i]; return true; }
+            slot = -1; gangway = null!;
+            return false;
+        }
+
+        /// <summary>May it be down now: she lies still, has no order to sail, and its foot lies ashore.</summary>
+        public static bool MayBeDown(EntityRepository repo, Entity ship, OpeningDto gangway)
+            => Moored.MayOpenRamps(repo, ship) && !Sails(repo, ship) && FootAshore(repo, ship, gangway);
+
+        /// <summary>Is it down or moving (she waits for it)?</summary>
+        public static bool IsOut(EntityRepository repo, Entity ship)
+            => Of(repo, ship, out int slot, out var g) && VehicleOpeningsCatalog.RampProgress(repo, ship, slot, g, repo.HasSingletonUnmanaged<GlobalTime>() ? repo.GetSingletonUnmanagedRO<GlobalTime>().TotalTime : 0d) > 0f;
+
+        /// <summary>She is under way, or ordered to go somewhere she has not reached.</summary>
+        public static bool Sails(EntityRepository repo, Entity ship)
+        {
+            if (repo.IsComponentTypeRegistered<SimVelocity>() && repo.HasComponent<SimVelocity>(ship))
+            {
+                var v = repo.GetComponentRO<SimVelocity>(ship).Linear;
+                if (v.X * v.X + v.Y * v.Y > StillMps * StillMps) return true;
+            }
+            if (!repo.IsComponentTypeRegistered<NavigationIntent>() || !repo.HasComponent<NavigationIntent>(ship)) return false;
+            ref readonly var intent = ref repo.GetComponentRO<NavigationIntent>(ship);
+            if (intent.Mode == NavigationMode.None) return false;
+            if (intent.Mode == NavigationMode.Manual)
+                return repo.IsComponentTypeRegistered<ManualDrive>() && repo.HasComponent<ManualDrive>(ship) && repo.GetComponentRO<ManualDrive>(ship).Forward != 0f;
+            if (repo.IsComponentTypeRegistered<Moored>() && repo.HasComponent<Moored>(ship)) return repo.GetComponentRO<Moored>(ship).State != MooredState.Moored;
+            return !repo.IsComponentTypeRegistered<NavigationStatus>() || !repo.HasComponent<NavigationStatus>(ship)
+                || repo.GetComponentRO<NavigationStatus>(ship) is var s && (s.IntentId != intent.IntentId || s.Result == NavigationResult.InProgress);
+        }
+
+        /// <summary>Does the ramp's foot lie on land (a quay) — is there anywhere to walk aboard from?</summary>
+        public static bool FootAshore(EntityRepository repo, Entity ship, OpeningDto ramp)
+        {
+            if (!repo.HasComponent<SimTransform>(ship)) return false;
+            if (!repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() || repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is not { } terrain) return true;
+            var foot = Foot(repo, ship, ramp, FootM);
+            return !Fdp.Toolkit.Terrain.TerrainWater.Of(terrain).Contains(new System.Numerics.Vector2(foot.X, foot.Y));
+        }
+
+        /// <summary>Beyond the ramp's lip, where the walk up starts (m). ⭐ CE-3801: OUTSIDE the lip, or a ramp lowering comes down over a man waiting there.</summary>
+        public const float FootM = 0.35f;
+
+        /// <summary>The point <paramref name="beyond"/> metres outside the lowered ramp's lip, on its middle line, in the world.</summary>
+        public static System.Numerics.Vector3 Foot(EntityRepository repo, Entity ship, OpeningDto ramp, float beyond)
+        {
+            float a = ramp.DownDegrees * (System.MathF.PI / 180f), facing = ramp.FacingDegrees * (System.MathF.PI / 180f);
+            float reach = ramp.LengthM * System.MathF.Sin(a) + beyond;
+            ref readonly var v = ref repo.GetComponentRO<SimTransform>(ship);
+            return v.Position.AsVector3 + System.Numerics.Vector3.Transform(
+                new System.Numerics.Vector3(ramp.HingeX + reach * System.MathF.Cos(facing), ramp.HingeY + reach * System.MathF.Sin(facing), 0f), v.Rotation);
+        }
+    }
+
     /// <summary>⭐ <c>CE-5132</c> (docs/designs/naval/DESIGN_Open_Sea_Navigation.md OS-R5a) — which end of a ship meets the quay, from its type.</summary>
     public static class SternRamp
     {

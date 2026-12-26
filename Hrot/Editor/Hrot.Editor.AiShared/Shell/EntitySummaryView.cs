@@ -198,7 +198,8 @@ public static class EntitySummaryViewDescriptor
             Title:     "Summary",
             Rank:      Rank,
             AppliesTo: ctx => DetailsViewPredicates.ExactlyOneEntity(ctx) && world() is { } w
-                       && !(w.IsAlive(ctx.Entities[0]) && Hrot.Presentation.Forms.HrotForms.Unit.OffersFor(w, ctx.Entities[0])),   // ⭐ U-23 part 5 — the Unit form shows position, kind, DIS type, shown-as and strength; Summary stays for an entity the form is not offered for
+                       && !(w.IsAlive(ctx.Entities[0]) && (Hrot.Presentation.Forms.HrotForms.Unit.OffersFor(w, ctx.Entities[0])
+                                                          || Hrot.Presentation.Forms.DoorEdits.IsDoor(w, ctx.Entities[0]))),   // ⭐ CE-6641 — a door's tab is Door (which door, its state)   // ⭐ U-23 part 5 — the Unit form shows position, kind, DIS type, shown-as and strength; Summary stays for an entity the form is not offered for
             Create:    () => instance);   // ⚠ no per-window state, as the Components view
     }
 }

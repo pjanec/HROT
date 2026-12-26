@@ -89,7 +89,13 @@ cd Hrot/Runner/Hrot.ClusterRunner/bin/Debug/net8.0 && dotnet Hrot.ClusterRunner.
 - R-4440 / CE-18022 — *Put aboard* on a unit embarks its men (drone built it, `7abeba2f49`).
 - TerrainWorldMesh water: CE-3851 (edge bins) + backend's CE-5098 (outer sea) combined at the coordinator; terrain's later refinements on top.
 
-## 3. Proposing more tutorials (the reserve is used up through R27)
+## 3. Proposing more tutorials (the reserve is used up through R44)
+
+⭐ **`2026-12-26` — batch 6 dispatched** (R36–R44, CE-13216…13224; [ui](batches/HANDOFF_Coordinator_To_Ui_Tutorials_Batch_6.md) T46–T49 · [tutorial](batches/HANDOFF_Coordinator_To_Tutorial_Tutorials_Batch_6.md) T50–T54): every feature had a tutorial after batch 5, so batch 6 picks from the 337 CAPABILITIES no tutorial touches (largest clusters). ⛔ R-4445: no FPV / bomber / swarm.
+
+
+⭐ **`2026-12-26` — batch 5 dispatched by the smoke-suite coordinator session** (user: *"Check the ui and tutorial lane thay migt need new work"*): R28–R35 ([ui](batches/HANDOFF_Coordinator_To_Ui_Tutorials_Batch_5.md) T38–T41 · [tutorial](batches/HANDOFF_Coordinator_To_Tutorial_Tutorials_Batch_5.md) T42–T45), CE-13208…13215, chosen as the capability catalogue's 14 features no tutorial teaches. ⭐ For batch 6, start from the same catalogue check instead of browsing folders.
+
 
 ⭐ Method that worked: list `scenarios/demos/<category>/` for features with green models and no tutorial; write rows into PLAN §2e (next R-number,
 `teaches` / `model scenarios` / `theme` / dispatched cell), ONE `HANDOFF_Coordinator_To_<Lane>_Tutorials_Batch_<N>.md` per lane listing them in order
@@ -97,7 +103,7 @@ cd Hrot/Runner/Hrot.ClusterRunner/bin/Debug/net8.0 && dotnet Hrot.ClusterRunner.
 shields), animals, urban-fight (`uf-*`), the LLM commanders (`llm-*`), more `devices/` (rifle sights, RWS modes), sensing-and-weather (`pe-*` hearing / sight),
 traversal (ladders, towers), aggregates (`agg-defend-fires`, `agg-march-mounted`), weapons-and-fires (flamethrower, mortar roof).
 
-**Ids:** coordinator CE block next free **`CE-13206`** (CE-13000–13999); rulings next free **`R-4441`** (R-4000–4999).
+**Ids:** coordinator CE block next free **`CE-13225`** (CE-13000–13999); rulings next free **`R-4441`** (R-4000–4999).
 
 ## 4. ⏳ Open — waiting on the USER (lean in each)
 

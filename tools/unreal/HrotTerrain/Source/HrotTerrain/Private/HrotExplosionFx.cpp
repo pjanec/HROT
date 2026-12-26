@@ -82,7 +82,7 @@ bool UHrotExplosionFx::Explode(UObject* WorldContext, FVector Location, FVector 
 	return ExplodeWith(WorldContext, Location, Normal, Kind, LoadEffect(Kind), Effect(Kind).Scale);
 }
 
-bool UHrotExplosionFx::ExplodeWith(UObject* WorldContext, FVector Location, FVector Normal, EHrotBlast Kind, UFXSystemAsset* Fx, float EffectScale)
+bool UHrotExplosionFx::ExplodeWith(UObject* WorldContext, FVector Location, FVector Normal, EHrotBlast Kind, UFXSystemAsset* Fx, float EffectScale, bool bScorch)
 {
 	UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
 	if (!World) return false;
@@ -128,7 +128,7 @@ bool UHrotExplosionFx::ExplodeWith(UObject* WorldContext, FVector Location, FVec
 		}
 	}
 	static UMaterialInterface* Scorch = HrotLoadRooted<UMaterialInterface>(ScorchMaterial);   // rooted (a plain static dangles)
-	if (Scorch)   // the scorch stays two minutes (a decal per blast: budgeted with it)
+	if (Scorch && bScorch)   // the scorch stays two minutes (a decal per blast: budgeted with it)
 		UGameplayStatics::SpawnDecalAtLocation(World, Scorch, FVector(60.f, L.ScorchSize, L.ScorchSize), Location, (-Normal).Rotation(), 120.f);
 	return true;
 }

@@ -252,6 +252,15 @@ internal sealed class PickerState
     }
     private List<int>? _stableCache; private int _stableCacheVersion = -1;
 
+    /// <summary>⭐ <c>CE-6592</c> — a WEAK match (the query's letters merely in order) that collects them from two folders: <i>engineer</i> found the insurgent machine
+    /// gunners as L-if[e]/La[n]d/Insur[g]ent/… Dropped when the query names something strongly; a query that itself names a path (<c>/</c>) is kept.</summary>
+    private static bool IsScatteredAcrossFolders(string query, string fullPath, in FuzzyMatcher.Result result)
+    {
+        if (result.Score >= StrongMatchScore || query.Length == 0 || query.Contains('/') || result.MatchPositions.Count < 2) return false;
+        int first = result.MatchPositions[0], last = result.MatchPositions[^1];
+        return fullPath.IndexOf('/', first, last - first) >= 0;
+    }
+
     public void Refilter()
     {
         LastQuery = SearchText;
@@ -261,6 +270,8 @@ internal sealed class PickerState
 
         FilteredVersion++;
         int order = -1;
+        bool anyStrong = false;
+        HashSet<int>? scattered = null;
         foreach (var entry in AllEntries)
         {
             order++;
@@ -290,7 +301,12 @@ internal sealed class PickerState
             bool isRec = recentRank >= 0;
 
             Filtered.Add(new RankedEntry(entry, result.Score, adjustedPositions, isFav, isRec, recentRank) { Order = order });
+            if (result.Score >= StrongMatchScore) anyStrong = true;
+            else if (IsScatteredAcrossFolders(q, fullPath, result) && !FuzzyMatcher.Score(q, entry.Name).HasMatch) (scattered ??= new()).Add(order);
         }
+
+        // ⭐ CE-6592 — once the query NAMES something, letters scattered across folders are noise (with nothing named, they stay: deep-path abbreviations).
+        if (anyStrong && scattered != null) Filtered.RemoveAll(r => scattered.Contains(r.Order));
 
         // Sort: favorites first, then recents (the last picked first), then by score desc, then name asc.
         // ⭐ CE-6618 (tutorials T14 / M3) — while SEARCHING, a weak match (only the query's letters in order, FuzzyMatcher's last tier) never

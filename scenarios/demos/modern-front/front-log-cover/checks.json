@@ -1,11 +1,11 @@
 {
- "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 CE-13046 (TF-12, \u00a714 VS-2/VS-3). Blue Log is put PRONE at 1 s (StanceIntent). (1) is the REALISM row on the terrain (strict; red with the log moved away, measured); (2) is the control. \u26d4 No 'never seen behind the log' row: a prone man is never seen at 21 m even in the open (CE-3588) \u2014 it could not fail.",
+ "$doc": "docs/DESIGN_Scenario_Regression.md §3 — CE-13046 (TF-12, §14 VS-2/VS-3). Blue Log is put PRONE at 2 s (StanceIntent). (1) is the REALISM row on the terrain (strict; red with the log moved away, measured); (2) is the control. ⛔ No 'never seen behind the log' row: a prone man is never seen at 21 m even in the open (CE-3588) — it could not fail. CE-3884 (backend 2026-12-26, smoke K-1; R-3130): he lies down at 2 s, not 1 — since CE-13025 a man standing STILL takes 1.25x the acquisition dwell (by design: ~0.94 s here, sampled at 1.0), so a 1 s control window was too tight; the control still proves he is seen standing.",
  "runFor": 30,
  "golden": false,
  "do": [
   {
    "name": "Blue Log lies down",
-   "at": 1,
+   "at": 2,
    "set": {
     "who": "Blue Log",
     "component": "StanceIntent",
@@ -23,14 +23,14 @@
    "who": "Blue Log",
    "is": "in",
    "m": 1,
-   "after": 3
+   "after": 4
   },
   {
-   "name": "(2) the control: standing, Blue Log is seen by Red North in the first second",
+   "name": "(2) the control: standing, Blue Log is seen by Red North before he lies down (2 s)",
    "on": "exposed",
    "who": "Blue Log",
    "by": "Red North",
-   "before": 1
+   "before": 2
   }
  ]
 }

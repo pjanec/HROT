@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.5 makes a frame's ramp a DOOR (C5) and DESIGN_Water_And_Boats.md NV-11 / R-4426 a "door + a ramp link"; this design makes the ramp a piece driven by the vehicle's OPENING (§3 H-7) — resolved here once the user approves, then both are marked
 related-designs:
+  - DESIGN_Gangway.md — OWNS the narrow ramp at a ship's side: men from a quay onto a deck, to a place, a seat or a gun aboard (DESIGN, 2026-12-25)
   - ../undersea/DESIGN_Undersea_Warfare.md — OWNS a watertight layout (a submarine), hatches that open only above the water, flooding by room (DESIGN, 2026-12-24)
   - DESIGN_Shipboard_Aviation.md — OWNS the AIR half of a deck: how an aircraft lands on a moving deck, rides it (CE-3819) and takes off again, and the framed runway a carrier is
   - DESIGN_Open_Sea_Navigation.md — brings an open-sea ship to a berth and holds it MOORED (a standing frame) so its ramp meets the quay
@@ -532,6 +533,8 @@ carried (it lies in the world; the cloud leaves it with the vessel). A fire volu
 | on foot | a man walks from the quay up onto the garage floor, and off it down to the quay | `FrameReaderTests.CE5112_AManWalksThroughCinderellasSternRamp` (red-proved) |
 | in use | she berths stern-first, men and a jeep board over the ramp (ship, CE-5132): [Open_Sea_Navigation §7 OS-R5a](DESIGN_Open_Sea_Navigation.md); `os-carrier-loads` ✅. Not built: closed it is drawn vertical (CE-5122) | — |
 
+**The Damen LSV's main deck — CE-19040 (acro `2026-12-25`, [their note](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Damen_LSV.md)):** type 163, `assets/buildings/damen-lsv-deck.building.json`, z +3.7, x −4 … +18, ±5.1, a 1.0 m rail, men walk on it. The cranes, the davit boats, the deck block and the davit post stand on it as [unreal-ig measured them](../../blueprints/batches/NOTE_UnrealIg_To_Acro_Lsv_Deck_And_Gangway.md). ⚠ Not in it: the forecastle, the low aft deck.
+
 ### ⛔ HISTORY — the first slice plan (superseded by the items above)
 
 | slice | was |
@@ -617,6 +620,57 @@ graph TD
 ⭐ **Men on foot go first** (CE-16032, `2026-12-26`): in line, the vehicle stands off while a man is on the ramp or on its line in front of it (`DeckNodes.MenInTheLane`, over the men's per-frame grid the under-fire code already keeps); after a leg that ended blocked it goes round again. Both share one budget of 3 minutes, so a bystander does not hold it for ever. 📐 Before, it drove in among four marines at the ramp's foot, avoidance bent it off the line, and it gave up on the quay. Proof: `os-carrier-loads` (all ordered at once), rail `EmbarkNodesTests.CE5123_…`.
 
 ⚠ **Not covered:** a vehicle drives straight on a deck (the template's mesh is a man's), so it does not go round a vehicle already parked there; and a plain world point on a deck is still not a drive-on order — `on` names the ship.
+
+### 5o AS BUILT (① ③) / DESIGN (②) — CE-3763, the carry meets the world *(backend `2026-12-26`)*
+
+**INVENTORY** (graph `search_graph` Class `.*(Aboard|Carry|Carried|Rider|RidesWith).*` → 24 incl. `CarrySystem`, `Aboard`, `AboardMarking`;
+`.*(Stagger|Knock|Stumble|FallOff|KnockedDown).*` → **0**; `.*(InheritVelocity|FrameVelocity|LeaveFrame|StepOff|JumpOff|Disembark).*` → 9, none a carry; + grep):
+`CarrySystem.Place` (`Terrain/CarrySystem.cs:215`, a man = frame × `Aboard.Local`, upright) · `CarrySystem.GoesOverTheRail` (CE-16001, a man down at a low rail goes over) ·
+`AboardMarking.Mark` (on / off a frame's floor) · `VehicleState.Accel` (longitudinal, written by `BicycleModel` / `HumanGait` — ⛔ not by the naval mover) ·
+`TerrainWorld.SegmentBlocked` (world solids) · the knock-down path `DamageAssessedEvent { Effect = Impact | Push }` → `HealthApplicationSystem` → `Effects.Apply`
+(`EffectState.KnockedDownUntil`), as `FrameContacts.Crush`, `VehicleImpactSystem`, `Melee` publish it. ⇒ ⭐ **nothing new owns a knock-down: the carry PUBLISHES one.**
+
+```mermaid
+classDiagram
+    class CarrySystem { existing: Place(), GoesOverTheRail() }
+    class RiderJolts { NEW static: Check(repo, world, man, frame, standing) bool ; HardStopMs2 4 ; HeadClearM 1.75 }
+    class DamageAssessedEvent { existing: HitEntity, Effect, EffectSeconds, Source }
+    class HealthApplicationSystem { existing: the man's Health owner applies it }
+    class VehicleState { existing: Accel }
+    class TerrainWorld { existing: SegmentBlocked(from, to) }
+    CarrySystem --> RiderJolts : after Place, a STANDING rider
+    RiderJolts --> VehicleState : the frame's Accel
+    RiderJolts --> TerrainWorld : chest to head
+    RiderJolts --> DamageAssessedEvent : publishes a knock-down
+    HealthApplicationSystem --> DamageAssessedEvent : applies
+```
+*What the picture shows that prose hid: the jolt adds NO owner — it is one more publisher on the existing knock-down path, so a rider's Health owner (any node) applies it.*
+
+```mermaid
+sequenceDiagram
+    participant Mover as BicycleModel (the bus)
+    participant Carry as CarrySystem
+    participant Jolt as RiderJolts
+    participant Bus as event bus
+    participant HA as HealthApplicationSystem (his owner)
+    Mover->>Mover: VehicleState.Accel = -6 m/s² (a hard stop)
+    Carry->>Carry: Place(man) on the bus
+    Carry->>Jolt: Check(man, bus)
+    Jolt->>Jolt: standing and Accel ≤ -4, or chest→head blocked (a bridge)
+    Jolt->>Bus: DamageAssessedEvent Push (stop) / Impact (bridge)
+    Bus->>HA: next frame
+    HA->>HA: EffectState.KnockedDownUntil = now + 1.5 s
+    Note over Carry: next frame a man down at a low rail over water goes over it (CE-16001, unchanged)
+```
+
+| rule | ⭐ lean (TAKEN — say if any should change) | why |
+|---|---|---|
+| ③ a hard stop | a STANDING rider of a frame whose `Accel ≤ −4 m/s²` (0.4 g — hard braking; ordinary braking is ~2–3) is knocked down (`Push`, no damage, 1.5 s); crouched at −8; lying / seated never | 📐 the knock-down already stops his moving and firing (`Effects.IsDown`); ⚠ boats carry no `Accel` — not covered until the naval mover writes it |
+| ① a low bridge | a STANDING rider whose chest → head (1.0 → 1.75 m over his feet) is blocked by a WORLD solid is struck (`Impact`, a small damage, 1.5 s down) — down, he lies on the deck under it; ⛔ never carried through standing | 📐 `SegmentBlocked` without frames (his own frame is not the bridge). ⚠ Thrown OFF the roof is not built: lying on the deck clears the bridge, which is what "never through it" asks |
+| once | a man already down is not jolted again (`Effects.IsKnockedDown`) | no repeat per frame without a second state |
+| ② leaving keeps the speed | ⏳ DESIGN only: a man whose `Aboard` ends on a frame moving > 0.5 m/s keeps the frame's velocity, decaying over ~1 s in his step; above ~3 m/s he lands knocked down | ⚠ touches the walker step (`HumanGait`) — its own slice |
+
+**As built** (① ③, exactly as the diagrams): `Terrain/RiderJolts.cs`, called from `CarrySystem.Place` for an upright body it placed. **Rails** (`CarrySystemTests`, red-proved: the call removed ⇒ both red; the bridge test removed ⇒ ① red): `CE3763_AHardStop_KnocksAStandingRiderDown_NotOnOrdinaryBraking_ACrouchedOneOnlyHarder` (−2 nothing · −6 the standing man, `Push`, once · −9 the crouched one · never the lying one) · `CE3763_ALowBridge_StrikesAStandingRider_ACrouchedOrLyingOnePassesUnder` (a slab at 2.2 m, his head at 2.4: struck once at its edge, `Impact` 5 %). ⏳ **Not built:** ② (leaving keeps the speed) and the scenario `bus-roof-bridge` (it needs ② and a bus roof a man can stand on).
 
 ## 7. Independent review — findings and corrections *(`2026-12-21`, user: "run independent review to find gaps and flaws")*
 

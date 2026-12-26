@@ -394,6 +394,14 @@ def landscape_grass(m, E, link, op, c1, ts, steep, roads):
         if roads is not None:
             w = op(unreal.MaterialExpressionMultiply, w, inv(roads, "R", -800, 2200), -500, 2050)
             w = op(unreal.MaterialExpressionMultiply, w, inv(roads, "G", -800, 2300), -400, 2100)
+        if JOB.get("seaBedLevelCm") is not None:   # b17: no grass below the water sheet's surface (it showed through the shallows)
+            gwp = E(unreal.MaterialExpressionWorldPosition, -1000, 2400)
+            gz = E(unreal.MaterialExpressionComponentMask, -900, 2400)
+            for p_, v in (("r", False), ("g", False), ("b", True), ("a", False)): gz.set_editor_property(p_, v)
+            link(gwp, gz, "")
+            above = E(unreal.MaterialExpressionSaturate, -700, 2400)
+            link(op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionSubtract, gz, c1(float(JOB["seaBedLevelCm"]) + 10.0, -900, 2450), -800, 2400), c1(0.05, -800, 2450), -750, 2400), above, "")
+            w = op(unreal.MaterialExpressionMultiply, w, above, -650, 2350)
         if state.get("ground_soil") is not None:   # U-21: no grass on HROT's dug soil
             w = op(unreal.MaterialExpressionMultiply, w, op(unreal.MaterialExpressionSubtract, one, state["ground_soil"], -450, 2200), -350, 2150)
         sat = E(unreal.MaterialExpressionSaturate, -300, 2100); link(w, sat, "")
@@ -482,10 +490,19 @@ def textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, road
             if dv is None: continue
             if ch == "B": dv = op(unreal.MaterialExpressionMultiply, dv, c3((0.62, 0.50, 0.40), -580, -1300 + k * 40), -560, -1290 + k * 40)
             res[ch] = lerp(res[ch], dv, dug, -540, -1200 + k * 500)
-    water = c3((0.02, 0.05, 0.06), -800, 900)
+    sea = JOB.get("seaBedLevelCm")   # b17 (user 2026-12-25, sparse-sea-mini: "the sea bed ... not covered with water is blueish", "the cliff looks half blue"):
+    # a level drawn UNDER a water sheet - the bed is wet sand (the sheet is the water), and wet only BELOW the sheet's surface, by the pixel's height
+    water = c3((0.05, 0.045, 0.035) if sea is not None else (0.02, 0.05, 0.06), -800, 900)
     # U-40 (user 2026-12-21: "some brown rock texture would help there"): a steep face inside the water mask is a bank, not water - its rock shows
     dry = E(unreal.MaterialExpressionOneMinus, -800, 1000); link(steep, dry, "")
     wet = op(unreal.MaterialExpressionMultiply, ts, dry, -650, 950, out_a="G")
+    if sea is not None:
+        wz = E(unreal.MaterialExpressionComponentMask, -800, 1100)
+        for p_, v in (("r", False), ("g", False), ("b", True), ("a", False)): wz.set_editor_property(p_, v)
+        link(wp, wz, "")
+        below = E(unreal.MaterialExpressionSaturate, -600, 1100)   # 1 under the surface, 0 from 10 cm above it
+        link(op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionSubtract, c1(float(sea) + 10.0, -800, 1150), wz, -700, 1100), c1(0.1, -700, 1150), -650, 1100), below, "")
+        wet = op(unreal.MaterialExpressionMultiply, wet, below, -550, 1000)
     res["B"] = lerp(res["B"], water, wet, -600, -1200)
     rough = E(unreal.MaterialExpressionComponentMask, -600, -200)
     for p_, v in (("r", False), ("g", True), ("b", False), ("a", False)): rough.set_editor_property(p_, v)
@@ -493,7 +510,7 @@ def textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, road
     ao = E(unreal.MaterialExpressionComponentMask, -600, -100)
     for p_, v in (("r", True), ("g", False), ("b", False), ("a", False)): ao.set_editor_property(p_, v)
     link(res["ORM"], ao, "")
-    rough_w = lerp(rough, c1(0.05, -600, 0), wet, -400, -200)
+    rough_w = lerp(rough, c1(0.35 if sea is not None else 0.05, -600, 0), wet, -400, -200)   # b17: a wet bed, not a mirror
     return res["B"], res["N"], rough_w, ao
 
 

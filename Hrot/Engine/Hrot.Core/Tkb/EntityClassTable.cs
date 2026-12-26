@@ -210,6 +210,7 @@ namespace Hrot.Core.Tkb
             //   launch play reaches these two types only — never every vehicle (ResolutionRoutingTable: Defend ⇒ DroneLaunchSwarm)
             yield return C("DroneLauncherTruck", "Drone Launcher Truck (HROT)", "1.1.*.6.1.18.201");
             yield return C("DroneCarrierHelicopter", "Drone Carrier Helicopter (HROT)", "1.2.*.21.2.1.201");
+            yield return C("DroneCarrierBoat", "Drone Carrier Boat (HROT)", "1.3.*.50.203");   // ⭐ CE-19027 — the Magura V5 drone carrier
             yield return C("Mortar", "Mortar", "1.1.*.10");
             yield return C("Car", "Car", "1.1.*.81");
             // ⭐ CE-11042 (R-11020) — the civilian bus and the single-unit cargo truck (delivery van, box truck): SISO-REF-010 categories 82 / 83
@@ -334,6 +335,7 @@ namespace Hrot.Core.Tkb
     public static class CountryTable
     {
         public const ushort France = 71;
+        public const ushort Netherlands = 153;   // ⭐ CE-19040
         public const ushort Italy = 106;   // ⭐ CE-19003
         public const ushort Germany = 78;
         public const ushort Russia = 222;
@@ -348,7 +350,7 @@ namespace Hrot.Core.Tkb
 
         private static readonly Dictionary<ushort, string> s_names = new()
         {
-            [France] = "France", [Germany] = "Germany", [Italy] = "Italy", [Russia] = "Russia",
+            [France] = "France", [Germany] = "Germany", [Italy] = "Italy", [Netherlands] = "Netherlands", [Russia] = "Russia",
             [UnitedKingdom] = "United Kingdom", [UnitedStates] = "United States", [China] = "China", [Ukraine] = "Ukraine", [Finland] = "Finland", [SouthKorea] = "South Korea",
             [Afghanistan] = "Afghanistan", [Iraq] = "Iraq", [Israel] = "Israel", [Sweden] = "Sweden",
         };

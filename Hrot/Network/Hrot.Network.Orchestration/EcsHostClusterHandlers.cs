@@ -154,8 +154,10 @@ namespace Hrot.SimHost.Modules.Orchestration
                 ? PreviewParticipants.EntityMap(h.EntityMap)
                 : PreviewParticipants.EntityMapFromRepository(h.World));
             // ⭐ CE-3565 — the ELM is NOT a bracket participant any more: the ONE put-back resets it for every restore (restore.WorldReplaced — the same two calls)
+            var changeCheck = new Fdp.Toolkit.Replay.WorldChangeCheck();   // ⭐ CE-4093 (6b below) — made here so the dry run shares it (CE-3885)
             var dryRun = new ReferencePreviewHandler(h.World, rewindables, restore: restore,
-                                                  scenarioSerializer: h.ScenarioSerializer);   // ⭐ CE-4326 §9a.2 — a preset's params, in place
+                                                  scenarioSerializer: h.ScenarioSerializer)   // ⭐ CE-4326 §9a.2 — a preset's params, in place
+                         { ChangeCheck = changeCheck };   // ⭐ CE-3885 — a Preview of an unchanged world leaves it unchanged
             slave.RegisterHandler(dryRun);
 
             // 4. Prefetch — stage scenario files and ACK.
@@ -172,7 +174,6 @@ namespace Hrot.SimHost.Modules.Orchestration
             //     world (a baseline in the world would itself change it). The handler answers a master's CHECK ROUND; the load chain (7) takes the
             //     baseline when a load into editing resolves — a late joiner's catch-up is the same chain — and the save wrapper (8) after a
             //     completed save round: every host passes through all three by construction.
-            var changeCheck = new Fdp.Toolkit.Replay.WorldChangeCheck();
             slave.RegisterHandler(new WorldChangeCheckHandler(changeCheck, h.World));
 
             // 7. The load-phase chain (L2) — once, after every provider is known; before live load, which keeps FinalizeLive.

@@ -193,6 +193,8 @@ sequenceDiagram
   Note over WB: the M2's own brain stays silent, the soldier's posture (R-272) is the gunner's
 ```
 
+⭐ **Once at the gun he fires the gun** (CE-19043, `2026-12-25`): a machine gun or cannon he mans is chosen before the rifle on his back while it is loaded and can fire (`WeaponSystems.StationGunOf`, first in `WeaponChoice.Choose`), as CE-13148 has it for a gun in a vehicle's station. Mortars, howitzers and missiles keep the scoring.
+
 ### 4c. An automatic turret fights on its own
 
 ```mermaid

@@ -29,7 +29,7 @@
         "Max": 100
       },
       "TkbIdentity": {
-        "TkbType": 2002
+        "TkbType": 217
       },
       "EntityInfo": {
         "Name": "Blue Observer",
@@ -42,11 +42,6 @@
         "Name": "PersonHold",
         "Params": {},
         "Origin": "Superior"
-      },
-      "PerceptionReceptor": {
-        "HearingRange": 0,
-        "VisionRange": 700,
-        "FieldOfViewCos": -0.173648
       },
       "Sop": {
         "Name": "InertSop",

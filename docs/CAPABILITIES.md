@@ -378,6 +378,8 @@ little a soldier shows. Every bullet below runs on all nodes and reaches the ima
   🚧 built, its scenario in work (drone lane): the recon drone that follows, lingers and reports (`front-recon-orbit`); holding fire under a recon drone
   (`front-hold-fire`); the attacked man firing at a diving drone from 50 m — the outcome band (`front-fpv-vs-rifles-share`, 3 of 5, outside the band);
   an FPV hunting an area picks the drone crew before closer riflemen, circles a man who drops into a hole instead of forgetting him, and commits when he re-emerges ▶ `front-fpv-hunt` ✅ (12 / 12, `2026-12-22`).
+- **Drones out of a boat's hatch:** a crewless boat (Magura V5 drone carrier) stops, opens its hatch and lets its drones out one by one; each pair is given its orders
+  once clear and flies off, the hatch shuts; the same order again releases the next pair. ▶ `usv-hatch-release` ✅ (22 / 22, cluster too)
 - 🚧 **Coordinated drone strikes and swarms — built, scenarios not yet written**: a vehicle stopped by its tracks or engine and finished by follow-up
   drones, several drones converging from different directions at once; drones as a stock at the post or a launch platform (a truck, a helicopter), each
   strike creating its own group; ⭐ **the same code carries autonomous swarms** (supervised over a satellite link, or fully autonomous after launch) — the
@@ -427,6 +429,10 @@ of it.
 - **People and water:** a man out of his depth swims (slowly, no weapon), wades where he can stand; a landing craft carries a squad standing in its well,
   beaches and lets it out over the ramp; the squad fights from the well; a squad under fire stays in a boat that is still afloat. ▶ `nv-deck-ride` ✅ ·
   `nv-landing-craft-beach-standing` ✅ · `nv-well-firefight` ✅ · `nv-landing-craft-jeep` ✅
+- **A helicopter and a ship under way** (aero, CE-14032 / CE-14037; [DESIGN_Shipboard_Aviation §77](designs/naval/DESIGN_Shipboard_Aviation.md)): it climbs off her moving deck, comes home to wherever she
+  has sailed, lands on a free spot while she makes way or turns, and rides along. ▶ `nv-carrier-heli-lands-fast` · `nv-carrier-heli-plan-authored-return`.
+- **A ship's gangway** (acro, CE-19038 / CE-19039; [DESIGN_Gangway §1b](designs/naval/DESIGN_Gangway.md)): the Damen LSV lowers it by herself when she lies still at a quay and raises it before she
+  sails; men on foot go aboard over it (to the deck, to a seat, to a gun standing on her deck) and ashore again. `gw-gangway-boards` · `gw-gunner-runs-aboard` · `gw-ashore-again` (on `harbour-yard`).
 - **Vehicles on a ferry's deck** (ship, CE-5123; [DESIGN_Vehicles_With_Decks §5n](designs/naval/DESIGN_Vehicles_With_Decks.md)): a car ordered to a place on a beached car
   ferry's deck (`MoveToLocation`, `on` = the ferry) drives into line with the bow ramp, waits clear of it on dry sand while it comes down, drives up through the wash and parks at its
   place; the ramp goes up behind it and it rides along. It also drives off. ▶ `nv-ferry-jeep-drives-on` ✅ · `nv-ferry-jeep-round-trip` ✅ · `nv-ferry-jeep-drives-off` ✅ ·
@@ -453,6 +459,8 @@ of it.
   the rail goes into the sea and the boat goes on without him ▶ `gb-man-overboard` ✅ · a duel between two gunboats: they keep moving with the enemy on the beam,
   change course and speed, and turn away when badly hit ▶ `gb-duel` ✅ · the Swift works round to the quarter of an RHIB that cannot fire astern ▶ `gb-duel-vs-rhib` ✅
   ([DESIGN_Fighting_Aboard](designs/naval/DESIGN_Fighting_Aboard.md))
+- ⏳ **Sea drones** *(`2026-12-25`, CE-19027)*: crewless boats, among them a Magura V5 with a bay of four FPVs and a Magura V7 with two missiles, sail where ordered
+  ▶ `usv-boats-sail` ✅ · FPVs leave through the hatch ▶ `usv-hatch-release` ✅ · they fire missiles and set off their charge when told ▶ `usv-orders` ✅ · they wait for one another ▶ `usv-plans-wait` ✅ · ✅ the harbour show `usv-harbour-attack` (editor and cluster) ([the demo](designs/naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md))
 
 ## 3. Civilians and crowds
 

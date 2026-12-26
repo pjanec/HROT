@@ -195,6 +195,9 @@ namespace Hrot.AI.Behaviors.Brains
             public Vector3 Location;
             public float RadiusM;
             public byte Asked;
+            /// <summary>⭐ <c>CE-19028</c> — out of a hatch: the stock when asked (a release that brought nothing out leaves it unchanged) and when it was asked.</summary>
+            public ushort StockBefore;
+            public SimInstant AskedAt;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -210,7 +213,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.Launch = new LaunchState { Location = (Vector3)order.Position, RadiusM = order.SearchRadius };
         }
 
-        [Behavior(BehaviorNames.DroneLaunchSwarm, Classes = new[] { "LandPlatform", "AirPlatform", "CulturalFeature" }, Params = typeof(Hrot.AI.Behaviors.Orders.DefendOrder),
+        [Behavior(BehaviorNames.DroneLaunchSwarm, Classes = new[] { "LandPlatform", "AirPlatform", "CulturalFeature", "SurfacePlatform" }, Params = typeof(Hrot.AI.Behaviors.Orders.DefendOrder),
                   Fulfils = nameof(Hrot.AI.Behaviors.Orders.OrderKind.Defend),   // ⭐ CE-13089 — a launcher's Defend (ResolutionRoutingTable row)
                   Categories = BehaviorCategory.MilitaryApc,
                   Description = "A drone launcher launches its whole FPV stock as an autonomous swarm defending an area.")]
@@ -219,19 +222,44 @@ namespace Hrot.AI.Behaviors.Brains
             => new BTreeBuilder<Blackboard, BTreeContext>()
                 .Action(bb => bb.Launch, Launch);
 
-        /// <summary>One tick: ask once (the whole FPV stock), then Success.</summary>
+        /// <summary>⭐ <c>CE-19028</c> — <c>LaunchState.Asked</c> of a launch out of a hatch: asked for · seen under way. It is Running until the group has its play.</summary>
+        private const byte HatchAsked = 2, HatchUnderWay = 3;
+
+        /// <summary>A hatch launch asked for that is not under way after this long (s) was refused.</summary>
+        private const double RefusedSeconds = 1.0;
+
+        /// <summary>One tick: ask once (the whole FPV stock), then Success. ⭐ <c>CE-19028</c>: a carrier with a hatch stops, asks for its type's <c>PerLaunch</c>, and is done
+        /// only when they are out and have their play (Failure: none came out).</summary>
         [Fbt.Kernel.SharedAiAction]
         public static NodeStatus Launch(ref LaunchState b, Entity self, EntityRepository world)
         {
-            if (b.Asked != 0) return NodeStatus.Success;
+            if (b.Asked == 1) return NodeStatus.Success;
             if (!world.IsComponentTypeRegistered<DroneStock>() || !world.HasComponent<DroneStock>(self)) return NodeStatus.Failure;
             int n = DroneStocks.CountOf(world.GetComponentRO<DroneStock>(self), Hrot.Map.Common.TkbEntityTypes.Drone_Fpv);
+            var hatch = HatchReleases.TypeOf(world, self);
+            if (hatch != null)
+            {
+                bool underWay = HatchReleases.UnderWay(world, self);
+                double now = OneManCommand.Now(world);
+                if (b.Asked != 0)
+                {
+                    if (underWay) { b.Asked = HatchUnderWay; return NodeStatus.Running; }
+                    if (b.Asked == HatchUnderWay) return n < b.StockBefore ? NodeStatus.Success : NodeStatus.Failure;
+                    return now - (double)b.AskedAt < RefusedSeconds ? NodeStatus.Running : NodeStatus.Failure;
+                }
+                if (underWay) return NodeStatus.Running;   // an earlier launch is still coming out: this one is next
+                if (n <= 0) return NodeStatus.Failure;
+                if (world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.LocomotionChannel>()) LocomotionMoveTo.Stop(world, self);
+                b.StockBefore = (ushort)n;
+                b.AskedAt = (SimInstant)now;
+                if (hatch.PerLaunch > 0) n = Math.Min(n, hatch.PerLaunch);
+            }
             if (n <= 0) return NodeStatus.Failure;
-            b.Asked = 1;
+            b.Asked = hatch != null ? HatchAsked : (byte)1;
             long packed = ((long)BitConverter.SingleToInt32Bits(b.Location.X) << 32) | (uint)BitConverter.SingleToInt32Bits(b.Location.Y);
             int code = Math.Min(n, 255) | ((int)Math.Clamp(b.RadiusM, 0f, 8_000_000f) << 8);
-            if (ParallelReadCheck.Defers(world)) { ParallelReadCheck.CurrentBatch!.Later(LaunchAfterPhase.Instance, self, code, packed); return NodeStatus.Success; }
-            return Request(world, self, code, packed) ? NodeStatus.Success : NodeStatus.Failure;
+            if (ParallelReadCheck.Defers(world)) { ParallelReadCheck.CurrentBatch!.Later(LaunchAfterPhase.Instance, self, code, packed); return hatch != null ? NodeStatus.Running : NodeStatus.Success; }
+            return !Request(world, self, code, packed) ? NodeStatus.Failure : hatch != null ? NodeStatus.Running : NodeStatus.Success;
         }
 
         private static bool Request(EntityRepository world, Entity launcher, int code, long packed)

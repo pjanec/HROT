@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 build-state: BUILT
-updated: 2026-12-03 (§17.y.1: CE-4794 BUILT and proven — StepLanding, STATE EQUAL at 1,1 and 1,4,8 on three scenarios, coordinator) · 2026-12-01 (§17.y: CE-4794 measured, why a verify run is not bit-repeatable: the obstacle bake, the training check-in poll and frame-keyed GUIDs land at a wall-chosen step; lean = CE-3292's step-pinned landing for every frame-polled result, coordinator) · 2026-11-25 (§22: CE-11057 the resume frame is ~3 µs — clock UNCHANGED (change reverted, CE-4689 / CE-4690); motion survives a too-short frame, backend) · 2026-11-21 (§21: CE-11019 a rate change while running re-anchors every slave; CE-11022 the docs describe the anchor model, backend) · 2026-11-10 (§17: CE-3427 C-1 — live play paces slow modules by wall clock from dispatch, backend) · 2026-11-07 (§20: CE-4316 Run to …'s TURBO, the one documented exception, the networkless editor node only; the step a per-run setting, backend) · 2026-10-28 (§18: CE-4087 — a resume to a running master is re-announced and logged, never swallowed; the step set admits a node when it is IN SYNC; the reported stuck clock was NOT reproduced, root cause unproven, backend) · 2026-10-21 (§17: stepped mode is deterministic — sim-time cadence and the step wait for background modules, CE-3292, R-3035, backend) · 2026-10-19 (P8 ① superseded: a module's snapshot carries the frame's clock, CE-3267, backend) · 2026-10-07 (§12a: SnapAndPause is the ONE time discontinuity, takes the whole GlobalTime, keeps the slave roster; ResetForLoadedScenario deleted) · 2026-08-22
+updated: 2026-12-26 (§20.1: CE-6644 a frame between steps is not a pause — the obstacle bake's debounce, ui) · 2026-12-03 (§17.y.1: CE-4794 BUILT and proven — StepLanding, STATE EQUAL at 1,1 and 1,4,8 on three scenarios, coordinator) · 2026-12-01 (§17.y: CE-4794 measured, why a verify run is not bit-repeatable: the obstacle bake, the training check-in poll and frame-keyed GUIDs land at a wall-chosen step; lean = CE-3292's step-pinned landing for every frame-polled result, coordinator) · 2026-11-25 (§22: CE-11057 the resume frame is ~3 µs — clock UNCHANGED (change reverted, CE-4689 / CE-4690); motion survives a too-short frame, backend) · 2026-11-21 (§21: CE-11019 a rate change while running re-anchors every slave; CE-11022 the docs describe the anchor model, backend) · 2026-11-10 (§17: CE-3427 C-1 — live play paces slow modules by wall clock from dispatch, backend) · 2026-11-07 (§20: CE-4316 Run to …'s TURBO, the one documented exception, the networkless editor node only; the step a per-run setting, backend) · 2026-10-28 (§18: CE-4087 — a resume to a running master is re-announced and logged, never swallowed; the step set admits a node when it is IN SYNC; the reported stuck clock was NOT reproduced, root cause unproven, backend) · 2026-10-21 (§17: stepped mode is deterministic — sim-time cadence and the step wait for background modules, CE-3292, R-3035, backend) · 2026-10-19 (P8 ① superseded: a module's snapshot carries the frame's clock, CE-3267, backend) · 2026-10-07 (§12a: SnapAndPause is the ONE time discontinuity, takes the whole GlobalTime, keeps the slave roster; ResetForLoadedScenario deleted) · 2026-08-22
 merged: T1-T7 + W1/W2 (the drain) are BUILT and MERGED into the coordinator branch. Open per PLAN:
   T4 path-C (debugger->intents) and T5's remaining pause-notion sites. X1/X2 deferred.
 verified: coordinator post-merge run 2026-08-22 (HEAD c7fb299d vs 34deca154^) - TimeControlIntegrationTests
@@ -2020,6 +2020,21 @@ landed: 0.3× measured, lifecycle §2.8), the turbo pays ~2 cheap node frames an
 1/60 → 5.49 s wall = 0.9×** (was 0.3× networked-style); **+5 s at 1/20 → 2.68 s wall = 1.9×**. ⚠ Smaller than hoped: a step now costs ≈ 18 ms
 — about **two node frames** (the step's own, plus one more for its ACK to be read) of ≈ 9 ms each, which is the scenario's kernel tick itself.
 ⇒ the remaining levers, ⛔ not built: ① let the ACK land in the step's own frame (halves the cost), ② a bigger step (linear, measured).
+
+### 20.1 ⛔ `CE-6644` — a frame BETWEEN steps is not a pause *(ui, `2026-12-26`; build-state: BUILT)*
+
+📐 **Measured (tutorial T32, Preview *Run to …* at 1/60):** the turbo's in-flight frames (`TurboStep(step, false)` above — the frame that only lets the step
+land) came every ~6–10 steps, i.e. every 0.1–0.17 s of sim time. `StaticObstacleBakeSystem.Now` (§17.y.1) took each one for a PAUSE and flipped its debounce to
+the wall clock and back, restarting the 0.5 s quiet period every time — so a laid deck stayed `Constructing` until the run stopped, the bridge layer never saw
+it, its task never finished, and a unit chained on it (*when Layer A finishes task 1*) never moved. At 1/6 the steps between two in-flight frames covered more
+than 0.5 s, and the headless verify run has no in-flight frames — which is why the same scenario passed there.
+
+| decision | ⭐ as built | rejected (one line each) |
+|---|---|---|
+| what a non-advancing frame is | ⭐ in Deterministic mode, a frame within `StepGapWallSeconds` (0.25 s wall) of the last step is BETWEEN steps: the debounce keeps the sim clock; a longer stop is a pause (the wall clock, R-244) | make the turbo land every step in its own frame — the networked ACK-gated run has the same in-flight frames · count the quiet period in wall time while stepping — the bake would start at a wall-chosen step (§17.y) |
+
+Rail: `StaticObstacleBakeTests.CE6644_AStepThatWaitsAFrameToLand_DoesNotRestartTheQuietPeriod` (1/60 and 1/6, an in-flight frame every 2 or 6 steps; red at 1/60
+before the fix, green at 1/6 — the field's split exactly). Live: the T32 chain at 1/60 in a Preview run-to now fires (318 s), also under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`.
 
 ## 21. ⭐⭐ `CE-11019` + `CE-11022` — **a rate change re-anchors the slaves; the docs describe the anchor model** *(AS-BUILT `2026-11-21`, backend)*
 

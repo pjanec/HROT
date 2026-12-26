@@ -22,9 +22,14 @@ namespace Fdp.Toolkit.Terrain
         /// <c>density × cell area</c> of each wood cell whose centre lies in the chunk, placed by a hash of the cell. Far: the lone crowns + the wood as a CANOPY sheet
         /// (corners at the ground + the cell's canopy) with walls down to the crown base where the neighbour cell is not wood. Deterministic.
         /// </summary>
-        public static void BuildChunkTrees(TerrainWorld world, int cx, int cy, bool near, List<Vector3> v, List<int> t, List<TerrainTriangleTag> g, int set = 0)
+        public static void BuildChunkTrees(TerrainWorld world, int cx, int cy, bool near, List<Vector3> v, List<int> t, List<TerrainTriangleTag> g)
+            => BuildChunkTrees(world, 0, cx, cy, near, v, t, g);
+
+        /// <summary>⭐ <c>CE-5103</c> (DESIGN_Sparse_Terrain_Build §13.1) — <see cref="BuildChunkTrees(TerrainWorld, int, int, bool, List{Vector3}, List{int}, List{TerrainTriangleTag})"/> of chunk set
+        /// <paramref name="set"/>: a wood cell is drawn by the chunk of the set that OWNS its centre (one set per point), so the outer's chunks over an inset draw none of its trees.</summary>
+        public static void BuildChunkTrees(TerrainWorld world, int set, int cx, int cy, bool near, List<Vector3> v, List<int> t, List<TerrainTriangleTag> g)
         {
-            var ch = Chunks.For(world, set);
+            var ch = ChunkSets.For(world).Sets[set];
             int k = (cy * ch.Layout.Nx) + cx;
             if ((uint)k >= (uint)ch.Prisms.Length) return;
             foreach (int p in ch.Prisms[k])
@@ -37,7 +42,7 @@ namespace Fdp.Toolkit.Terrain
             }
             if (world.Woods is not { } woods) return;
 
-            var min = ch.Layout.ChunkMin(cx, cy); var max = Vector2.Min(ch.Layout.ChunkMax(cx, cy), ch.Max);
+            var min = ch.Layout.ChunkMin(cx, cy); var max = ch.Layout.ChunkMax(cx, cy);
             float cell = TerrainWoods.Cell;
             var o = woods.Origin;
             int c0 = Math.Max(0, (int)MathF.Ceiling(((min.X - o.X) / cell) - 0.5f)), c1 = Math.Min(woods.Columns - 1, (int)MathF.Ceiling(((max.X - o.X) / cell) - 0.5f) - 1);
@@ -50,7 +55,7 @@ namespace Fdp.Toolkit.Terrain
                     var (density, canopy) = woods.CellAt(c, r);
                     if (density <= 0f || canopy <= 0f || woods.BurntAt(c, r)) continue;
                     float x0 = o.X + (c * cell), y0 = o.Y + (r * cell);
-                    if (!ch.Owns(new Vector2(x0 + cell * 0.5f, y0 + cell * 0.5f))) continue;   // ⭐ CE-5103 — another set's ground
+                    if (!ch.Owns(new Vector2(x0 + (cell * 0.5f), y0 + (cell * 0.5f)))) continue;   // ⭐ CE-5103 — another set draws it
                     AddCanopyCell(world, woods, c, r, x0, y0, cell, canopy, v, t, g);
                 }
         }
@@ -77,7 +82,8 @@ namespace Fdp.Toolkit.Terrain
                     {
                         float x0 = o.X + (c * cell), y0 = o.Y + (r * cell);
                         float mx = x0 + (cell * 0.5f), my = y0 + (cell * 0.5f);
-                        if (mx < min.X || mx >= max.X || my < min.Y || my >= max.Y || !ch.Owns(new Vector2(mx, my))) continue;   // the chunk that holds the cell's centre owns it
+                        if (mx < min.X || mx >= max.X || my < min.Y || my >= max.Y) continue;   // the chunk that holds the cell's centre owns it
+                        if (!ch.Owns(new Vector2(mx, my))) continue;   // ⭐ CE-5103 — and the chunk SET that owns the point
                         int n = (int)MathF.Round(s.Density * cell * cell / 10000f);
                         for (int i = 0; i < n; i++)
                         {

@@ -633,7 +633,12 @@ namespace Fdp.Toolkit.Motion
         /// <summary>⭐⭐ CE-2524 (CE-4866) — on its gear: put down by its model (<c>Airborne</c> 0) OR standing on the ground still — <see cref="FlightGround.OnTheGround"/>,
         /// the ONE answer (a drone PLACED beside its operator reads <c>Airborne</c> 1, the translator's default). 📐 City battle: every FPV a <c>DroneOperator</c>
         /// launched got a plain point move from the ground (no <c>TakingOff</c>), the impact system met the ground and its warhead burst on the spot (8 / 8).</summary>
-        private static bool OnGear(ref MotionFrame f) => (IsDown(f) || FlightGround.OnTheGround(f.World, f.Self)) && Alive(f) && Geometry(f) != null;
+        /// <summary>On its wheels. ⭐ <c>CE-14037</c> — or standing ABOARD a ship (<see cref="Fdp.Toolkit.Terrain.Aboard"/>): she makes way, so it is not still in the world. 📐 A helicopter PLACED on a deck making
+        /// 3.6 m/s lifted off with no take-off phase, and the deck under it read as a crash: destroyed at once.</summary>
+        private static bool OnGear(ref MotionFrame f) => (IsDown(f) || FlightGround.OnTheGround(f.World, f.Self) || StandsAboard(f)) && Alive(f) && Geometry(f) != null;
+
+        private static bool StandsAboard(in MotionFrame f)
+            => f.World.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>() && f.World.HasComponent<Fdp.Toolkit.Terrain.Aboard>(f.Self);
 
         private static bool IsDown(in MotionFrame f)
             => f.World.IsComponentTypeRegistered<FlightState>() && f.World.HasComponent<FlightState>(f.Self)
