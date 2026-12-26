@@ -202,7 +202,7 @@ related-designs:
 
 | ⭐ next, in order (on resume) | |
 |---|---|
-| **CE-6641** | a door's starting state cannot be set in the editor — design approved it (DESIGN_Building_Interiors §3j B5), 5e built only save/load. Design (UML + mockup + INVENTORY) then build; crosses into terrain (`DoorCommandSystem` runs only when time advances; `DoorState` has no attribute id) |
+| ~~CE-6641~~ | ✅ DONE `2026-12-26` (`65bd26efc`) — the Door tab, the door menu, the 2-D pick, Door.State (Building Interiors §3j 5f); T29 re-walked with locked doors, 7/7 |
 | **CE-6644** | a cross-unit *"when a unit finishes a task"* chain fired in some runs and not others (T32) — investigate |
 | **CE-6592** | the walks' P3 list |
 | waiting on others | CE-6636 (lenient recovery load) — user decision in [`DECISIONS_Ui.md`](batches/DECISIONS_Ui.md), part B needs a backend channel · [NOTE to backend](batches/NOTE_Ui_To_Backend_A_Tank_Stops_On_A_Laid_Span.md) (a tank stops on a laid span's ramp — T32's crossing rows wait on it) · CE-6639 (light discipline) |
