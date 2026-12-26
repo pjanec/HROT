@@ -28,6 +28,11 @@ namespace Fdp.Toolkit.Replication.Edits
         {
             ArgumentNullException.ThrowIfNull(repo);
             ArgumentNullException.ThrowIfNull(changes);
+            // ⭐⭐ CE-6660 — a caller that writes HERE from a THREADED node's presentation world (the Malfunctions tab, the rule commands) goes through the
+            //   one edit entry, which routes on the sim thread (CE-11060). ⛔ Writing the UI's copy "applied" the edit where nothing reads it, silently.
+            //   On the sim thread (Edits.Submit's own route) and on a single-world host LinkOf is null or OnSimThread: the direct write below.
+            if (Fdp.Core.Threading.SimJobs.LinkOf(repo) is { } link && !link.Jobs.OnSimThread)
+                return Edits.Submit(repo, EditOp.Write(entity, changes, "attribute edit"), requestId);
             var id = requestId == Guid.Empty ? Guid.NewGuid() : requestId;
             var writer = new AttributeEntityComponentWriter(repo, AttributeInterpreterProvider.GetOrCreate(repo), EntityAttributeChangeRequests.PublishOnto(repo, id, wantOutcome: true)) { RequestId = id };
             var route = writer.Write(entity, changes);

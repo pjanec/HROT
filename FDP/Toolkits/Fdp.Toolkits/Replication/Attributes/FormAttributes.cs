@@ -40,6 +40,23 @@ public static class FormAttributes
             : new Fdp.Toolkit.Replication.EntityLink(r);
     }
 
+    /// <summary>⭐ CE-6657 — a training site is named by its <c>RefKey</c> at run time (an episode starts "at <c>@Lane1</c>", training §47), so choosing a lane gives it one
+    /// from its name when it has none (unique, ASCII letters and digits, as the Training course section does). A repo that does not register RefKey is left alone.</summary>
+    public static void EnsureRefKey(EntityRepository repo, Entity entity)
+    {
+        if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.RefKey>() || repo.HasComponent<Fdp.Toolkit.Scenario.RefKey>(entity)) return;
+        var b = new System.Text.StringBuilder();
+        if (repo.IsComponentTypeRegistered<EntityInfo>() && repo.HasComponent<EntityInfo>(entity))
+            foreach (char c in repo.GetComponentRO<EntityInfo>(entity).Name.ToString())
+                if (char.IsAsciiLetterOrDigit(c) && b.Length < 27) b.Append(c);
+        if (b.Length == 0) b.Append("Site");
+        var taken = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
+        foreach (var e in repo.Query().With<Fdp.Toolkit.Scenario.RefKey>().Build()) taken.Add(repo.GetComponentRO<Fdp.Toolkit.Scenario.RefKey>(e).Value.ToString());
+        string name = b.ToString(), key = name;
+        for (int n = 2; taken.Contains(key); n++) key = name + n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        repo.AddComponent(entity, new Fdp.Toolkit.Scenario.RefKey(key));
+    }
+
     /// <summary>⭐ CE-6657 — the link a network id authors (0 or out of range = none); the scenario save turns it into the entity's reference.</summary>
     public static Fdp.Toolkit.Replication.EntityLink LinkOf(long networkId)
         => networkId is > 0 and <= int.MaxValue ? new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef((int)networkId)) : Fdp.Toolkit.Replication.EntityLink.None;

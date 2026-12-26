@@ -1,0 +1,285 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T40_The_Fire_Control_Course.md - the cabin's two trainees on the course a course author set up in the editor; the procedure as fc-procedure-record. Live; no golden.",
+  "runFor": 45,
+  "live": true,
+  "do": [
+    {
+      "name": "bound2",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 2,
+          "id": "cabin-fc"
+        }
+      }
+    },
+    {
+      "name": "bound3",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 3,
+          "id": "cabin-fc"
+        }
+      }
+    },
+    {
+      "name": "drv",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "cabin-fc",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "position": "Driver"
+        }
+      }
+    },
+    {
+      "name": "gun",
+      "at": 2,
+      "training": {
+        "checkIn": {
+          "station": "cabin-fc",
+          "trainee": {
+            "militaryId": "DEV-002"
+          },
+          "position": "Gunner"
+        }
+      }
+    },
+    {
+      "name": "gview",
+      "at": "onsite+1",
+      "view": {
+        "station": 3,
+        "source": "trainee:gun/seat"
+      }
+    },
+    {
+      "name": "power",
+      "at": "attempt+1",
+      "control": {
+        "station": 3,
+        "press": "POWER"
+      }
+    },
+    {
+      "name": "arm early",
+      "at": "attempt+1.5",
+      "control": {
+        "station": 3,
+        "press": "ARM"
+      }
+    },
+    {
+      "name": "armed",
+      "at": "attempt+6",
+      "control": {
+        "station": 3,
+        "press": "ARM"
+      }
+    },
+    {
+      "name": "fire",
+      "at": "attempt+7",
+      "control": {
+        "station": 3,
+        "hold": "FIRE",
+        "for": 0.3
+      }
+    },
+    {
+      "name": "mode burst",
+      "at": "attempt+4.5",
+      "control": {
+        "station": 3,
+        "press": "MODE"
+      }
+    },
+    {
+      "name": "mode auto",
+      "at": "attempt+4.8",
+      "control": {
+        "station": 3,
+        "press": "MODE"
+      }
+    },
+    {
+      "name": "c1 begin",
+      "at": "onsite+0.5",
+      "episode": {
+        "start": {
+          "name": "c1",
+          "course": "courses/fc-c1-procedure",
+          "at": "@Lane1"
+        }
+      }
+    },
+    {
+      "name": "laid",
+      "at": "attempt+9",
+      "control": {
+        "station": 3,
+        "aim": {
+          "at": "Truck 1"
+        }
+      }
+    },
+    {
+      "name": "burst",
+      "at": "attempt+11.5",
+      "control": {
+        "station": 3,
+        "hold": "FIRE",
+        "for": 1.5
+      }
+    },
+    {
+      "name": "c1 halt",
+      "at": "attempt+20",
+      "episode": {
+        "stop": {
+          "name": "c1"
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "POWER starts the self-test",
+      "on": "field",
+      "who": "RWS console",
+      "memory": "FireControlUnitState",
+      "field": "Phase",
+      "op": "==",
+      "value": "Test",
+      "after": "power+0.5",
+      "before": "power+1.8"
+    },
+    {
+      "name": "ARM inside the self-test is refused (the console stays in Test)",
+      "on": "field",
+      "who": "RWS console",
+      "memory": "FireControlUnitState",
+      "field": "Phase",
+      "op": "==",
+      "value": "Test",
+      "after": "arm early+0.2",
+      "before": "arm early+1.0"
+    },
+    {
+      "name": "the second ARM, after the test, arms it",
+      "on": "field",
+      "who": "RWS console",
+      "memory": "FireControlUnitState",
+      "field": "Phase",
+      "op": "==",
+      "value": "Armed",
+      "after": "armed+0.3"
+    },
+    {
+      "name": "ProcedureOrder is set and BELOW 1: the first ARM came before POWER + the self-test (an order error; a later good press does not undo it)",
+      "on": "field",
+      "who": "Procedure order",
+      "path": "ObjectiveStatus.Value",
+      "op": "<",
+      "value": 1.0,
+      "after": "fire+2"
+    },
+    {
+      "name": "and it is not 0: POWER (and FIRE after an ARM) were in order \u2014 steps in order / steps taken is at least 1/3",
+      "on": "field",
+      "who": "Procedure order",
+      "path": "ObjectiveStatus.Value",
+      "op": ">=",
+      "value": 0.33,
+      "after": "fire+2"
+    },
+    {
+      "name": "the course starts on the lane (the episode's entities exist)",
+      "on": "training",
+      "path": "episode(c1).entities",
+      "op": ">",
+      "value": 0,
+      "after": "attempt"
+    },
+    {
+      "name": "Truck 1 has its engagement row (the gunner's lane meets it)",
+      "on": "figure",
+      "who": "Truck 1",
+      "path": "windows",
+      "op": ">=",
+      "value": 0,
+      "after": "attempt+3"
+    },
+    {
+      "name": "the gun is on target before the burst",
+      "on": "field",
+      "who": "RWS console",
+      "memory": "FireControlUnitState",
+      "field": "OnTarget",
+      "op": "==",
+      "value": 1,
+      "after": "laid+2",
+      "before": "burst"
+    },
+    {
+      "name": "the burst hits the truck",
+      "on": "shot",
+      "n": 1,
+      "hit": "Truck 1",
+      "after": "burst",
+      "before": "burst+3"
+    },
+    {
+      "name": "hits per enemy reaches its target (1)",
+      "on": "field",
+      "who": "Hits per enemy",
+      "path": "ObjectiveStatus.Value",
+      "op": ">=",
+      "value": 1.0,
+      "after": "burst+3"
+    },
+    {
+      "name": "the gunner's attempt on the course keeps Procedure order below 1 (the early ARM)",
+      "on": "training",
+      "path": "trainee(dev-trainee-2).lastAttempt.indicator(procedureOrder).value",
+      "op": "<",
+      "value": 1.0,
+      "atEnd": true
+    },
+    {
+      "name": "and not 0 (POWER and FIRE after an ARM were in order)",
+      "on": "training",
+      "path": "trainee(dev-trainee-2).lastAttempt.indicator(procedureOrder).value",
+      "op": ">=",
+      "value": 0.33,
+      "atEnd": true
+    }
+  ],
+  "later": [
+    "Procedure order",
+    "Truck 1",
+    "Hits per enemy",
+    "RWS console"
+  ],
+  "anchors": {
+    "onsite": {
+      "on": "training",
+      "path": "flow(3).state",
+      "op": "in",
+      "value": [
+        "running",
+        "onSite"
+      ]
+    },
+    "attempt": {
+      "on": "training",
+      "path": "episode(c1).entities",
+      "op": ">",
+      "value": 0
+    }
+  }
+}

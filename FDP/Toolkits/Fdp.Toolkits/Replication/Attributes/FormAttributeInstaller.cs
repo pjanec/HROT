@@ -39,6 +39,7 @@ public sealed class FormAttributeInstaller : IBinaryAttributeInstaller<EntityAtt
                 var site = Fdp.Toolkit.Replication.Services.NetworkIdResolver.FindEntityByNetworkId(repo, (int)id);
                 if (site.IsNull) { ctx.Refusal = $"network id {id} names nothing alive on this node"; return; }
                 link = FormAttributes.AuthoredLink(repo, site, (int)id);   // saved by GUID, resolved on load
+                FormAttributes.EnsureRefKey(repo, site);                    // an episode names its place by RefKey
             }
             ctx.PatchContext.GetUnmanagedComponent<SpawnArea>().Site = link;
         });
