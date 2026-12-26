@@ -17,8 +17,8 @@ merge `origin/coordinator` before every commit (the tutorial session shares the 
 
 | # | step | state |
 |---|---|---|
-| 1 | smoke v0 baseline — the smallest scenario per feature (76 canaries), coordinator `5eb60eb8e7` (zones merged) | 🔨 RESTARTED from zero 23:40 UTC in `/home/user/wt-smoke` (tracked background task) |
-| 2 | triage v0 — reds re-run alone (void vs real); red / slow / flaky canary swapped for its feature's next-smallest passing scenario; a real red → NOTE | ⏳ |
+| 1 | smoke v0 baseline — the smallest scenario per feature (76 canaries), coordinator `5eb60eb8e7` (zones merged) | ✅ ran 23:40–00:35 UTC (55 min wall, 3 274 s): **66 PASS · 10 FAIL · 0 VOID** — list and reds in §2 `00:50` |
+| 2 | triage v0 — 🔨 the 9 new reds re-run at the clone's oldest commit `517d14d769` (12-24 17:19) to split regressions from older reds; then bisect the regressions · — reds re-run alone (void vs real); red / slow / flaky canary swapped for its feature's next-smallest passing scenario; a real red → NOTE | ⏳ |
 | 3 | place the 7 new zones scenarios in the catalogue (`capability-catalogue.py --check` green) | ✅ 784/784, 617 capabilities (6 new: ferry drive-on, riding a sailing ferry, stern-first berthing, tank over a laid span, two 40 km sparse loads) |
 | 4 | tools — `scripts/regression-select.py`, `scripts/scenario-bisect.sh` | ✅ written; select checked against v0 (5 tie differences — v0's picks get pinned in `docs/smoke.json` after triage); bisect not yet proven on a real red |
 | 5 | the 7 gap features — small scenarios (shorter distances, smaller casts), design note in §23 first | ⏳ |
@@ -31,6 +31,28 @@ canary: name, wall seconds, PASS/FAIL/VOID; results `artifacts/smoke-v0/each/<s>
 restarts every ~15–20 min and kills it — re-launch the same command; it skips finished canaries and loses only the one in flight.
 
 ## 2. Log
+
+- `00:50` — **smoke v0 done at `5eb60eb8e7`: 66 / 76 PASS, 10 FAIL, 0 VOID, 55 min wall** (one at a time). ⚠ `smoke-run.sh` logged every canary NORESULT —
+  its parser read `pass`/`total`, the summary has `passed`/`failed`/`void`, and a `windowed` scenario reports into `windowed/` — fixed; results
+  reclassified from the `summary.json` files. Slowest by WALL: `front-trench-occupy` 662 s · `af-takeoff` 213 · `ad-radar-hit` 154 · `front-team-post`
+  130 · `gb-man-overboard` 104; everything else ≤ 86 s (most 11–50 s).
+  The reds (failing row):
+
+  | canary | score | the failing row | kind (R-3130) |
+  |---|---|---|---|
+  | `ac-gcas-inverted` | 1/2 | GCAS takes the stick (`GcasCount ≥ 1` never) | mechanism |
+  | `af-takeoff` | 11/12 | the heading holds the runway's until 150 m (broken at t 83.5) | realism |
+  | `agg-split-keeps-order` | 5/6 | X2-B: its 10 men are in its roster | mechanism |
+  | `front-log-cover` | 1/2 | the CONTROL: standing, Blue Log is seen by Red North in the first second | sensing control |
+  | `front-trench-occupy` | 3/4 | once the enemy fires, no defender upright in enemy sight for 5 s | realism — ⚠ already known red (CAPABILITIES ⏳ 1/4; now 3/4) |
+  | `mk-engage-record` | 10/12 | a miss that names the man · all three rounds carry a figureRange | record |
+  | `pe-steps-round-corner` | 2/3 | no listener ever holds a SPOT for him (`Blue Squad Ear 1` at t 10.25) | realism (hearing) |
+  | `ua-civ-routine-alarm` | 7/8 | once the firing stops both near civilians calm | behaviour |
+  | `ua-universal-soldier` | 0/4 | unseen approach · second leg · rounds reach · a hostile hurt | everything — likely broken |
+  | `uf-alone-under-fire` | 6/7 | pinned by steady fire he stays down (`Runner` moves at t 6) | ⛔ realism |
+
+  All but `front-trench-occupy` are marked ✅ in CAPABILITIES. Several logs warn of entities outside the perception grid (seen by nobody;
+  CE-2194 — by design an authoring error, the grid follows the terrain) — not yet shown to be the cause.
 
 - `23:40` — NEW SESSION (user: *"start smoke v0, set the hourly wakeup … run autonomously overnight"*). Fresh worktree `/home/user/wt-smoke` at `5eb60eb8e7`; v0 restarted from zero (the old artefacts died with the old machine). New hourly wake-up `trig_01HKZGctjyzVMUPjouk2TD6a` (:39 each hour) into this session; the old `trig_01H5vuJ5…` stays disabled. Each wake copies `run.log` here and pushes, so results survive a container reclaim.
 

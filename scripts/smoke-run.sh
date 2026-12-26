@@ -11,10 +11,12 @@ OUT="${OUT:-artifacts/smoke-v0}"; mkdir -p "$OUT/each"
 LIST="${LIST:-$(python3 scripts/regression-select.py --smoke)}"
 echo "== $(date -u +%T) resume $OUT tree=$(git rev-parse --short HEAD)" >> "$OUT/run.log"
 for s in ${LIST//,/ }; do
-  [ -f "$OUT/each/$s/summary.json" ] && continue
+  [ -f "$OUT/each/$s/summary.json" ] || [ -f "$OUT/each/$s/windowed/summary.json" ] && continue
   t0=$(date +%s); rm -rf "$OUT/each/$s"
   NO_BUILD=1 JOBS=1 OUT="$OUT/each/$s" nice -n 19 scripts/scenario-regression.sh "$s" > /dev/null 2>&1
-  r=$(python3 -c "import json;d=json.load(open('$OUT/each/$s/summary.json'));print('PASS' if d['pass']==d['total'] else ('VOID' if d.get('void') else 'FAIL'))" 2>/dev/null || echo NORESULT)
+  # summary.json (scenario-regression.sh): {passed, failed[], void[], scenarios[{verdicts[{name, ok}]}]}; a "windowed" scenario reports into windowed/
+  f="$OUT/each/$s/summary.json"; [ -f "$f" ] || f="$OUT/each/$s/windowed/summary.json"
+  r=$(python3 -c "import json;d=json.load(open('$f'));v=[x for c in d['scenarios'] for x in c['verdicts']];print(('VOID' if d['void'] else 'PASS' if d['passed'] else 'FAIL')+' %d/%d'%(sum(x['ok'] for x in v),len(v)))" 2>/dev/null || echo NORESULT)
   echo "$s $(( $(date +%s) - t0 ))s $r" >> "$OUT/run.log"
 done
 echo "== $(date -u +%T) done" >> "$OUT/run.log"
