@@ -454,6 +454,7 @@ namespace Fdp.Toolkit.Scenario
                     return; // Graceful subsystem mismatch — no entities created.
             }
 
+            BeginDrops();   // ⭐ CE-3887
             var entitiesNode = (dom["Entities"] ?? dom["entities"]) as JsonObject;
             if (entitiesNode == null)
                 throw new InvalidOperationException(
@@ -530,7 +531,7 @@ namespace Fdp.Toolkit.Scenario
                     int typeId = FindTypeIdByName(compKvp.Key);
                     if (typeId < 0 && HandleUnknownComponent("Deserialize", compKvp.Key))
                         continue;
-                    if (NotScenarioState(typeId)) continue;   // ⭐ CE-168 — an old file's derived / runtime block is ignored
+                    if (NotScenarioState(typeId)) { Dropped(compKvp.Key); continue; }   // ⭐ CE-168 — an old file's derived / runtime block is ignored; ⭐ CE-3887 — and NAMED
 
                     AutoSerializer.TryInject(repo, entity, typeId, compKvp.Value, loadResolver);
                 }
@@ -541,6 +542,7 @@ namespace Fdp.Toolkit.Scenario
                     repo.SetComponent(entity, new Fdp.Core.EpisodeTag { EpisodeId = (Fdp.Core.EpisodeId)episodeId!.Value });
                 }
             }
+            EndDrops("Deserialize");   // ⭐ CE-3887
         }
 
         // ── DeserializeWith ──────────────────────────────────────────────────────
@@ -573,6 +575,7 @@ namespace Fdp.Toolkit.Scenario
             IGuidResolver loadResolver,
             Dictionary<string, Entity> preAllocated)
         {
+            BeginDrops();   // ⭐ CE-3887
             if (repo         == null) throw new ArgumentNullException(nameof(repo));
             if (dom          == null) throw new ArgumentNullException(nameof(dom));
             if (loadResolver == null) throw new ArgumentNullException(nameof(loadResolver));
@@ -622,11 +625,12 @@ namespace Fdp.Toolkit.Scenario
                     int typeId = FindTypeIdByName(compKvp.Key);
                     if (typeId < 0 && HandleUnknownComponent("DeserializeWith", compKvp.Key))
                         continue;
-                    if (NotScenarioState(typeId)) continue;   // ⭐ CE-168
+                    if (NotScenarioState(typeId)) { Dropped(compKvp.Key); continue; }   // ⭐ CE-168 · ⭐ CE-3887 — named
 
                     AutoSerializer.TryInject(repo, entity, typeId, compKvp.Value, loadResolver);
                 }
             }
+            EndDrops("DeserializeWith");   // ⭐ CE-3887
         }
 
         // ── Helpers ──────────────────────────────────────────────────────────────
@@ -692,6 +696,33 @@ namespace Fdp.Toolkit.Scenario
         /// or runtime state) found in a FILE saved before it was marked is IGNORED on load: the type (its translators) or the run derives it. ⛔ Applying
         /// it let a fossil override the type — 📐 CE-2596's men frozen upright, CE-167's MaxSpeedRev 8 vs 12, hill-attack's 100 m vision.</summary>
         private static bool NotScenarioState(int typeId) => typeId >= 0 && !ComponentTypeRegistry.IsSaveable(typeId);
+
+        // ── ⭐ CE-3887 (CE-15005; coordinator's K-4) — the load NAMES what CE-168 drops ─────────────────────────────────────────────────
+        private readonly Dictionary<string, int> _dropped = new(StringComparer.Ordinal);
+        private Dictionary<string, int> _lastDropped = new(StringComparer.Ordinal);
+
+        /// <summary>
+        /// ⭐ <c>CE-3887</c> (CE-15005) — what the LAST load ignored under CE-168: component name → how many entities carried it in the file. 📐 Two kinds cost red
+        /// scenarios silently: <c>NavigationIntent</c> (seven lost their order) and <c>PerceptionReceptor</c> (two lost their authored sight, CE-3884). Empty when
+        /// nothing was dropped. ⭐ The verify run reports it as warnings (<c>VerifyResult.LoadWarnings</c>); the load logs one warning per type.
+        /// </summary>
+        public IReadOnlyDictionary<string, int> LastDropped => _lastDropped;
+
+        private void Dropped(string component) => _dropped[component] = _dropped.TryGetValue(component, out int n) ? n + 1 : 1;
+
+        private void BeginDrops() => _dropped.Clear();
+
+        /// <summary>One warning per dropped type, then <see cref="LastDropped"/> is this load's.</summary>
+        private void EndDrops(string how)
+        {
+            _lastDropped = new Dictionary<string, int>(_dropped, StringComparer.Ordinal);
+            foreach (var (name, n) in _lastDropped)
+                Fdp.Core.Logging.FdpLog<ScenarioSerializer>.Warn(DropText(name, n) + " [{0}]", how);
+        }
+
+        /// <summary>The one sentence a dropped type is named by (the log and the verify report say the same).</summary>
+        public static string DropText(string component, int entities) => FormattableString.Invariant(
+            $"the scenario file authors {component} on {entities} entit{(entities == 1 ? "y" : "ies")} — ignored on load (CE-168: a scenario does not keep it); the value comes from the entity's TKB type or its order instead, so a value written there on purpose is lost — author it as a type or an order (DESIGN_Entity_State_Sourcing §3.0)");
 
         private static int FindTypeIdByName(string componentName)
         {
