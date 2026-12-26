@@ -2,7 +2,7 @@
 """gen-naval-yards.py - the smallest naval terrains: feature development uses minimal data (CLAUDE.md). Local metres, X east, Y north, Z up.
 
 beach-yard   (CE-5123)  400 x 560 m: one shoreline at y 450, sand rising 1 : 12.5 to 3 m north of it, a sea bed falling 1 : 12.5 to 5 m deep south of it
-beach-deep   (CE-19048) 400 x 700 m: the same beach with its shoreline at y 600, falling on to 25 m deep: room for a submarine to lie dived 330 m off it
+beach-deep   (CE-19048) 400 x 1000 m: the same beach with its shoreline at y 600, falling on to 25 m deep: room for a submarine to lie dived 330 m off it
 harbour-yard (CE-5132)  500 x 1100 m: a basin 15 m deep, a quay 2 m above the water along y 1000"""
 import json, os, struct
 
@@ -37,7 +37,7 @@ def terrain(name, w, h, cell, shore, height, description):
 
 terrain("beach-yard", 400, 560, 4, 450, lambda y: max(-5.0, min(3.0, 0.08 * (y - 450))),
         "The smallest beach for a boat and a car (scripts/gen-naval-yards.py): sand north of y 450, a sea to the south that deepens gently to 5 m.")
-terrain("beach-deep", 400, 700, 4, 600, lambda y: max(-25.0, min(3.0, 0.08 * (y - 600))),
+terrain("beach-deep", 400, 1000, 4, 600, lambda y: max(-25.0, min(3.0, 0.08 * (y - 600))),
         "The smallest beach a submarine can lie dived off (scripts/gen-naval-yards.py): beach-yard's sand north of y 600, a sea to the south that deepens gently to 25 m.")
 terrain("harbour-yard", 500, 1100, 2, 1000, lambda y: 2.0 if y >= 1000 else -15.0,
         "The smallest harbour for a big ship (scripts/gen-naval-yards.py): a basin 15 m deep, a quay 2 m above the water along y 1000.")

@@ -1,0 +1,193 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "beach-deep",
+  "description": "What: A submarine lies at periscope depth off a coast held by the enemy, a raiding squad aboard. It surfaces, two rubber boats appear beside it with the nine soldiers in them, they land and attack a guard post of two men 200 m inland, who are looking the other way. Judge: no boat before the submarine is up, the soldiers land dry, go inland and fire on the guards from the land, and the submarine is down again while they fight. Outcome (a band, never blocking): both guards are out of action. Fail: the soldiers stay on the beach after landing, or nobody ever fires on the post."
+ },
+ "entities": {
+  "c1904810-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     200,
+     250,
+     -12.84
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EntityInfo": {
+    "Name": "Submarine",
+    "ForceId": "Hostile"
+   },
+   "TkbIdentity": {
+    "TkbType": 167
+   },
+   "Health": {
+    "Current": 5000,
+    "Max": 5000
+   },
+   "DiveOrder": {
+    "DepthM": 10.3,
+    "Standing": "Periscope",
+    "Quick": 0
+   }
+  },
+  "c1904810-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     200,
+     250,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EntityInfo": {
+    "Name": "Raid Platoon",
+    "ForceId": "Hostile"
+   },
+   "TkbIdentity": {
+    "TkbType": 305
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "c1904810-0000-4000-8000-000000000161",
+       "executingEngine": "",
+       "behaviorName": "AmphibiousAssault",
+       "behaviorParams": {
+        "Lane": [
+         200,
+         602,
+         0
+        ]
+       },
+       "triggers": []
+      },
+      {
+       "taskId": "c1904810-0000-4000-8000-000000000162",
+       "executingEngine": "",
+       "behaviorName": "Order.Attack",
+       "behaviorParams": {
+        "Target": {
+         "NetworkId": 0
+        },
+        "Position": [
+         200,
+         800,
+         3
+        ],
+        "SearchRadius": 40,
+        "Speed": 0,
+        "HoldBack": false
+       },
+       "triggers": []
+      }
+     ]
+    }
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "c1904810-0000-4000-8000-000000000001",
+    "Designation": "SquadLeader"
+   }
+  },
+  "c1904810-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     200,
+     250,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EntityInfo": {
+    "Name": "Raid 1",
+    "ForceId": "Hostile"
+   },
+   "TkbIdentity": {
+    "TkbType": 302
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "c1904810-0000-4000-8000-000000000002",
+    "Designation": "SquadLeader"
+   },
+   "StowedAboard": {
+    "Ship": "c1904810-0000-4000-8000-000000000001"
+   }
+  },
+  "c1904810-0000-4000-8000-000000000021": {
+   "SimTransform": {
+    "Position": [
+     196,
+     800,
+     3
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "EntityInfo": {
+    "Name": "Post Guard 1",
+    "ForceId": "Friend"
+   },
+   "TkbIdentity": {
+    "TkbType": 2003
+   },
+   "Behavior": {
+    "Name": "CombatPosture",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "c1904810-0000-4000-8000-000000000022": {
+   "SimTransform": {
+    "Position": [
+     204,
+     800,
+     3
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "EntityInfo": {
+    "Name": "Post Guard 2",
+    "ForceId": "Friend"
+   },
+   "TkbIdentity": {
+    "TkbType": 2003
+   },
+   "Behavior": {
+    "Name": "CombatPosture",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  }
+ }
+}
