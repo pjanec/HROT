@@ -56,9 +56,7 @@ public sealed class EditorToolStripsTests : IDisposable
     [Fact]
     public void CE6592_TheBuildingsFamily_HasTheHouses_AfterTheEdits()
     {
-        var dir = new System.IO.DirectoryInfo(AppContext.BaseDirectory);
-        while (!System.IO.File.Exists(System.IO.Path.Combine(dir!.FullName, "HROT.sln"))) dir = dir.Parent;
-        var catalogue = TerrainPickCatalog.Build(Array.Empty<string?>(), new[] { System.IO.Path.Combine(dir.FullName, "assets", "buildings") });
+        var catalogue = TerrainPickCatalog.Build(Array.Empty<string?>(), new[] { System.IO.Path.Combine(Fdp.Testing.TestRepo.Root, "assets", "buildings") });
         var spawn = new Mock<ISpawnController>();
         var w = new TerrainToolsWindow(() => _world, () => spawn.Object, () => _armed,
             TerrainPickCatalog.FeaturePicks().Concat(TerrainPickCatalog.Houses(catalogue)).ToList(), Array.Empty<(string, string, float)>());
