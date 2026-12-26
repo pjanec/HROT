@@ -52,6 +52,7 @@ namespace Fdp.Toolkit.Motion
             LocomotionClass.Rotorcraft or LocomotionClass.FixedWing => MotionDomain.Air,
             LocomotionClass.Rope or LocomotionClass.Parachute => MotionDomain.Air,   // ⭐ airborne insertion D-2 — moved by AirMotionSystem
             LocomotionClass.Surface => MotionDomain.Naval,
+            LocomotionClass.Subsurface => MotionDomain.Naval,   // ⭐ CE-19010 — a boat that dives
             _ => MotionDomain.None,
         };
 

@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Linq;
 using Fbt;
 using Fdp.Core;
@@ -52,6 +53,59 @@ namespace Hrot.SimHost.Tests
 
         private OpeningRequestEvent[] Hatches() { _w.Bus.SwapBuffers(); var r = _w.Bus.Read<OpeningRequestEvent>().ToArray(); return r; }
         private LightsRequestEvent[] Lights() { _w.Bus.SwapBuffers(); var r = _w.Bus.Read<LightsRequestEvent>().ToArray(); return r; }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-19010</c> (📄 docs/designs/undersea/DESIGN_Undersea_Warfare.md §10 F-3) — a SUBMARINE's crew: an enemy its lookout sees ⇒ deep, quickly; a friend or a neutral ⇒ nothing; quiet for a minute ⇒ periscope
+        /// depth; a look round that shows nobody ⇒ the surface, one that shows the enemy ⇒ deep again; a standing order overrides it all.
+        /// 🔴 Red-proofs: <c>Danger</c> always false ⇒ it never dives; the look skipped ⇒ it surfaces blind.
+        /// </summary>
+        [Fact]
+        public unsafe void CE19010_ASubmarine_DivesFromAnEnemy_LooksRound_AndSurfacesWhenNobodyIsThere()
+        {
+            _w.RegisterComponent<SimTransform>(); _w.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>(); _w.RegisterComponent<Fdp.Toolkit.Motion.DiveOrder>(); _w.RegisterComponent<Fdp.Toolkit.Motion.HullFlooding>();
+            _w.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(); _w.RegisterComponent<EntityInfo>(); _w.RegisterComponent<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>();
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var type = new Fdp.Interfaces.TkbTemplate("sub", 9128);
+            type.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DiveParamsDto { AxisBelowWaterM = 2.5f, PeriscopeDepthM = 10f, DeepM = 25f });
+            db.Register(type);
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            Entity Other(ForceId side) { var o = _w.CreateEntity(); _w.AddComponent(o, new EntityInfo { Name = "other", ForceId = side }); return o; }
+            Entity friend = Other(ForceId.Hostile), neutral = Other(ForceId.Neutral), enemy = Other(ForceId.Friend);
+            var sub = _w.CreateEntity();
+            _w.AddComponent(sub, new SimTransform { Position = new Vector3(400f, 400f, 57.5f), Rotation = Quaternion.Identity });
+            _w.AddComponent(sub, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Subsurface });
+            _w.AddComponent(sub, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)9128 });
+            _w.AddComponent(sub, new EntityInfo { Name = "sub", ForceId = ForceId.Hostile });
+            _w.AddComponent(sub, new RecentSenses()); _w.AddComponent(sub, new Fdp.Toolkit.Perception.Components.ActiveSensorTracks());
+            void Sees(Entity e)
+            {
+                var t = new Fdp.Toolkit.Perception.Components.ActiveSensorTracks();
+                if (!e.IsNull) { t.Count = 1; t.EntityIds[0] = (long)e.PackedValue; t.Modalities[0] = (byte)Fdp.Toolkit.Perception.Components.SensorModality.Visual; }
+                _w.SetComponent(sub, t);
+            }
+            void Depth(float d) => _w.SetComponent(sub, new Fdp.Toolkit.Motion.HullFlooding { DepthM = d });   // what the muscle reports; ⛔ no terrain in this world (R-2037)
+            var p = new SubmarineDepthParams();
+            Fdp.Toolkit.Motion.DiveOrder Tick(double at) { At(at); Assert.Equal(NodeStatus.Success, SubmarineCrewNodes.DepthByThreat(ref p, sub, _w)); return _w.GetComponentRO<Fdp.Toolkit.Motion.DiveOrder>(sub); }
+
+            Sees(friend); Assert.Equal(0f, Tick(1).DepthM);
+            Sees(neutral); Assert.Equal(0f, Tick(2).DepthM);
+            Sees(enemy); var down = Tick(10);
+            Assert.Equal((25f, (byte)1), (down.DepthM, down.Quick));
+            Sees(Entity.Null); Depth(25f);
+            Assert.Equal(25f, Tick(69).DepthM);
+            Assert.Equal(10f, Tick(71).DepthM);
+            Assert.Equal(10f, Tick(200).DepthM);   // still coming up: the look has not begun
+            Depth(10f);
+            Tick(201); Assert.Equal(10f, Tick(210).DepthM);
+            Sees(enemy); Assert.Equal(25f, Tick(212).DepthM);
+            Sees(Entity.Null); Tick(273); Tick(274);
+            Assert.Equal(0f, Tick(290).DepthM);
+
+            _w.SetComponent(sub, new Fdp.Toolkit.Motion.DiveOrder { Standing = Fdp.Toolkit.Motion.DiveStanding.Surface });
+            Sees(enemy); Assert.Equal(0f, Tick(300).DepthM);
+            _w.SetComponent(sub, new Fdp.Toolkit.Motion.DiveOrder { Standing = Fdp.Toolkit.Motion.DiveStanding.Periscope });
+            Assert.Equal(10f, Tick(301).DepthM);
+        }
 
         /// <summary>
         /// A — calm: the commander is asked OUT once (a second tick asks nothing); a near miss: IN; 29 s later still in (nothing asked); 31 s after

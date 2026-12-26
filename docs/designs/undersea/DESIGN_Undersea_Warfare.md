@@ -1,10 +1,10 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-26
-build-state: DESIGN (decisions US-1…US-16 await the user; nothing built)
-current-answer: §3 the decisions · §4 the pictures · §5 the parts · §7 scenarios · §8 the build order · §9 re-checked against the code 2026-12-26, with the first step proposed
+build-state: §10 BUILDING (the first version the user asked for); the rest DESIGN. US-1…US-16 APPROVED by the user 2026-12-26, with two weapons added (§10.1)
+current-answer: ⭐⭐⭐ §10 the FIRST version (what is being built, and where it differs from §3 to §8) · §3 the decisions · §4 the pictures · §5 the parts · §7 scenarios · §8 the build order · §9 re-checked against the code 2026-12-26, with the first step proposed
 stale-below: nothing
-known-rot: none
+known-rot: §3 US-11 and §5d (a torpedo is an entity like the FPV drone) are replaced by §10.2 (a guided round); §8's order by §10.5
 known-conflict: DESIGN_Water_And_Boats NV-10 / §9f ("a man whose floor is under the surface swims", CE-3762, CE-16005) is right for a sinking boat and wrong for a watertight hull: US-4 adds the exception there
 related-designs:
   - ../naval/DESIGN_Harbour_Raid_And_Ship_Defence.md — OWNS slice 1: the attack boats, the net, the raid and the harbour's guard; anti-ship missiles and a ship's own defence
@@ -310,3 +310,127 @@ Code graph, label Class: `.*(Submarine|Sonar|Torpedo|Underwater|Submerge|Ballast
 | the test sea | ⚠ `sparse-sea-tiny` is 40 m deep at most (Sparse_Terrain_Build), so §7's "not at 60 m" cannot be asked there. At a clear depth of 8 m, 25 m asks the same and needs no larger terrain |
 
 ⭐ **Proposed first step (awaits the user):** the ladder proof of slice 0, then slice 2 whole: diving, water that hides, a crew inside that stays dry. Then slice 3 (a team landed at night). The harbour raid's remaining parts, mines, sonar and torpedoes follow as §8 has them.
+
+## 10. ⭐⭐⭐ THE FIRST VERSION *(approved `2026-12-26`; built by aero)*
+
+### 10.1 What the user asked for
+
+🔒 *"Approved with both weapons added, no depth charges. What i will need first is a submarine that can dive to hide from aircraft and ships, firing torpedos and missiles, and aicraft firing homing torpedos. And behaviors for hiding when enemy spotted and surfacing when no danger. And submarine allowing to dismount soldiers on inflatable boat - boat just materializes next to the submarine, with soldiers created in it."*
+
+⇒ All of US-1…US-16 approved. **Added:** torpedoes dropped from aircraft; missiles launched by a submarine at ships and land. **Out:** depth charges.
+⇒ The soldiers are CREATED in the boat, so the first version needs **no interior, no crew men, no ladder, no dry-hull rule** (US-4, slice 2c wait).
+
+### 10.2 INVENTORY and the decisions it leads to
+
+Graph (`search_graph`, Class): `.*(Guided|Seeker|Missile|…|DroneLaunch|Bomb).*` 85 · `.*(Withdraw|Hide|Evade|Threat|…).*` 102 · `.*(CreateEntityRequest|SpawnRequest|…).*` 14. Coverage could not be checked; grep confirms the call sites below.
+
+| # | decision | reuses | why · rejected |
+|---|---|---|---|
+| **F-1** | diving is a DEPTH STEP in the boat's own `Move`; class `Subsurface` runs the same `NavalMotionModel` | `NavalMotion.cs` `Move`, route, turn, flooding | at depth 0 it is the boat. Rejected: a second model class: every line but one would be a copy |
+| **F-2** | the ordered depth is a component of the brain, `DiveOrder`, sent like `RamOrder` | `EntityRamOrder…Translator` | the move order and the depth have different writers. Rejected: a field in `NavigationIntent`: a new move would reset the depth |
+| **F-3** | who decides: a SIDE STEP of the submarine's standing orders | `BasicVehicleSop`'s hatch, lights and smoke steps (`VehicleCrewNodes`) | it runs beside any task: a submarine on a route dives without losing its route. Rejected: a reaction that replaces the task |
+| **F-4** | ⭐ **a torpedo is a GUIDED ROUND** (changes US-11) | launch, seeker cone, lifetime, ammunition, `GuidedRoundSystem`, the network's drawn round | the same finding as HR-7: an entity would write seeker, launch and magazine twice. The one obstacle, rounds stop at the water (`BallisticsSystem`, CE-3769), is one exception. Nobody steers a torpedo by hand, which is what an entity is for |
+| **F-5** | the missile is a guided round that LEAVES the water: straight up, then its existing climb, cruise and dive | `GuidedRoundSystem` top attack | radar search over water stays with HR-8 |
+| **F-6** | an aircraft's torpedo is the same round on its rack: it falls, and starts to run in the water | bomb mounts, `Arc` flight | |
+| **F-7** | the team: the ship's launch path with a load of men | `DroneStrikeGroups.Launch`, `CarriedLoad`, `BoatWave` (`ShipToShore`) | exactly "the boat appears beside it with soldiers in it"; new: the launch point beside the hull and a squad created with them |
+| **F-8** | sight under water in `TerrainWorldQuery` (US-5) | beside the smoke clouds | both arms: `SightBlocked` and the sight trace |
+
+### 10.3 The pictures
+
+```mermaid
+graph TD
+  subgraph Brain node
+    SOP["SubmarineSop side step: DepthByThreat - NEW"]
+    ORD["SetDepth order - NEW"]
+    TEAM["PutTeamAshore order - NEW"]
+    FIRE["AimAndFire - existing"]
+    HUNT["TorpedoAttack, aircraft - NEW"]
+    LAUNCH["DroneStrikeGroups.Launch - existing"]
+    MEM["TargetMemory - existing"]
+  end
+  subgraph Motion node
+    NAV["NavalMotionSystem - existing, + depth step"]
+    FP["FireProcessingSystem - existing, + launch under water"]
+    GR["GuidedRoundSystem - existing, + torpedo steering"]
+    BAL["BallisticsSystem - existing, torpedoes pass the surface"]
+  end
+  subgraph Every node
+    WQ["TerrainWorldQuery - existing, + water haze"]
+  end
+  MEM --> SOP
+  ORD -->|"standing rule"| SOP
+  SOP -->|"DiveOrder, over the network"| NAV
+  TEAM --> LAUNCH
+  TEAM -->|surface| SOP
+  HUNT --> FIRE
+  FIRE -->|"weapon task"| FP --> GR --> BAL
+  WQ --> MEM
+  WQ --> GR
+```
+*What it shows: no new per-frame system. Each new part hangs on something that already runs every frame on that node.*
+
+```mermaid
+classDiagram
+  class NavalMotionModel { <<existing>> Move + depth step }
+  class HullParamsDto { <<existing>> }
+  class DiveParamsDto { <<NEW, Gen.Dive>> AxisBelowWaterM ; MaxDepthM ; PeriscopeDepthM ; KeelClearanceM ; DiveAngleDeg ; QuickAngleDeg ; BallastMps ; MastM }
+  class DiveOrder { <<NEW component, brain, replicated>> DepthM ; Quick }
+  class DiveRule { <<NEW component, brain>> Standing Auto-Surface-Periscope-Deep }
+  class DiveState { <<NEW component, motion>> DepthM ; RateMps }
+  class WaterHaze { <<NEW, pure>> Transmittance ; Submerged }
+  class TerrainWorldQuery { <<existing>> SightBlocked ; Trace }
+  class MissileDto { <<existing, grows>> Underwater ; HearsM ; VerticalLaunch }
+  class GuidedRound { <<existing, grows>> Underwater ; HearsM }
+  class SubmarineSop { <<NEW>> DepthByThreat }
+  class DroneHqDto { <<existing, grows>> LaunchSideM }
+  NavalMotionModel --> DiveParamsDto
+  NavalMotionModel --> DiveOrder : reads
+  NavalMotionModel --> DiveState : writes
+  SubmarineSop --> DiveOrder : writes
+  SubmarineSop --> DiveRule : reads
+  TerrainWorldQuery --> WaterHaze
+  GuidedRound ..> MissileDto
+```
+*What it shows: three small components, each with ONE writer.*
+
+```mermaid
+sequenceDiagram
+  participant P as its lookout
+  participant S as SubmarineSop
+  participant N as motion node
+  participant A as aircraft
+  P->>S: hostile seen
+  S->>N: DiveOrder deep, quick
+  Note over N: the nose tilts, the hull goes under, the aircraft loses it
+  A->>A: keeps the last place it saw
+  S->>S: quiet for 60 s
+  S->>N: DiveOrder periscope depth
+  P->>S: 15 s of looking, nobody
+  S->>N: DiveOrder surface
+  alt somebody is seen
+    S->>N: DiveOrder deep again
+  end
+```
+*What it shows: under water it is blind, so it cannot know the danger has passed. It must come up and look, and that is the risk.*
+
+### 10.4 First values *(⚠ design values unless marked)*
+
+| | |
+|---|---|
+| Type 209 | 📐 from Unreal's note: 56.0 × 5.92 m, axis 3.33 m above the keel and 2.54 m under the water line when surfaced, sail top 8.17 m and masts 14.33 m above the axis. Speed 10 m/s |
+| depths (of the axis, below its surfaced place) | periscope 10.3 m (the mast 1.5 m out of the water) · deep 25 m, or as deep as the bed allows · limit 250 m |
+| sight | half gone every 3 m of water; nothing seen through more than about 8 m |
+| the rule | danger = a hostile seen within its sensor range. Quiet 60 s, look 15 s |
+| 533 mm torpedo | 18 m/s, 600 s, hears a hull under way at 1 500 m, one that lies still at a third of that; warhead 260 kg |
+| light torpedo | 20 m/s, 300 s, the same ears at 1 000 m; warhead 45 kg |
+
+### 10.5 Slices and what judges them
+
+| slice | delivers | judged by |
+|---|---|---|
+| **1** CE-19009, CE-19010 | dive, water haze, radar, the Type 209, `SubmarineSop`, `SetDepth` | `us-dive-and-hide` |
+| **2** CE-19015 | the torpedo; from a submarine at a ship | `us-torpedo` |
+| **3** CE-19046 | the submarine's missile, at a ship and at a place ashore | `us-missile` |
+| **4** CE-19047 | a helicopter's torpedo and `TorpedoAttack` | `us-hunted-from-the-air` |
+| **5** CE-19048 | `PutTeamAshore` | `us-land-the-team` |
+

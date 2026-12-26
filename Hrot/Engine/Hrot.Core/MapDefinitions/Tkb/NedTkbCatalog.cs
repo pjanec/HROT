@@ -3432,7 +3432,7 @@ namespace Hrot.Map.Definitions.Tkb
         /// (the Su-75 and UH-1Y join the MiG-29's and UH-60's own lists; the P1-SUN is <see cref="DefineFpvDrone"/>). The box is the body a round meets, as
         /// <see cref="DefineIgModelVehicles"/>; a boat's frame has its origin on the water line. All other numbers are design values, not sourced.
         /// <para>⚠ HROT carries no mass for a boat (<c>Gen.Hull</c> has none): the note's USV displacements (V5 1000 kg, V3 1000 kg, Sea Baby 2000 kg) show only in
-        /// their draughts. ⛔ Not registered: the submarines, the UUV, the torpedo and the anti-ship missiles (no subsurface motion, no anti-ship munitions), the fictional Pelican.</para>
+        /// their draughts. ⭐ The Type 209 submarine is CE-19010's. ⛔ Not registered: the generic submarine, the UUV, the torpedo and the anti-ship missiles (no subsurface motion, no anti-ship munitions), the fictional Pelican.</para>
         /// </summary>
         private static void DefineIgModelBoatsDronesVehicles(NedTkbBuilder builder, TkbDatabase tkbDb)
         {
@@ -3528,6 +3528,26 @@ namespace Hrot.Map.Definitions.Tkb
                     .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
             Frigate(TkbEntityTypes.Ship_FrigateFfg7, "Frigate (FFG-7 Oliver Hazard Perry)", 1, 135.6f, 13.7f, 4.7f, 29.8f);
             Frigate(TkbEntityTypes.Ship_FrigateType054A, "Frigate (Type 054A)", 2, 135.5f, 16.0f, 5.2f, 29.0f);
+
+            // ── ⭐ CE-19010 (DESIGN_Undersea_Warfare §10; NOTE_UnrealIg_To_Backend_Usvs_Drones_And_Vehicles ②b) — the TYPE 209 SUBMARINE. Its frame is the note's: the origin on the hull's
+            //   AXIS, 3.33 m above its foot, 2.54 m under the water line surfaced; the sail's top 8.17 m and the raised masts 14.33 m above it. No seats, no crew men (§10.1). No engine a
+            //   sentry could hear. ⚠ Speed, armour, health and depths are design values ──
+            builder.DefineVehicle(TkbEntityTypes.Sub_Type209, "Submarine (Type 209)")
+                .WithVisual(TkbEntityTypes.Sub_Type209, v => { v.SymbolCode = "SFUPSCP--------"; v.ColorHex = "#2F3A40"; v.ShowLabel = true; })
+                .WithHull(TkbEntityTypes.Sub_Type209, new Fdp.Toolkit.Tkb.Domain.HullParamsDto { MaxSpeedMps = 10f, TurnRateDeg = 3f, AccelMps2 = 0.25f, DraughtM = 5.5f, SinkRateMps = 1f })
+                .WithDive(TkbEntityTypes.Sub_Type209, new Fdp.Toolkit.Tkb.Domain.DiveParamsDto { AxisBelowWaterM = 2.54f, PeriscopeDepthM = 10.3f, DeepM = 25f, MaxDepthM = 250f, KeelClearanceM = 5f, MastM = 14.33f })
+                .WithBodyGeometry(TkbEntityTypes.Sub_Type209, new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto
+                {
+                    ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.GroundCentre, Length = 56f, Width = 5.92f, Height = 11.5f, BodyCentreZ = 2.42f,
+                })
+                .WithCombat(TkbEntityTypes.Sub_Type209, c =>
+                {
+                    c.ArmorFront = 25; c.ArmorSide = 25; c.ArmorRear = 25; c.ArmorTop = 25;
+                    c.MaxHealth = 5000; c.BlastSusceptibility = 0.3f; c.EyeHeight = 9f; c.SensorRange = 8000;
+                })
+                .WithFaction(TkbEntityTypes.Sub_Type209, 2)
+                .WithBehavior(TkbEntityTypes.Sub_Type209, Hrot.Map.Definitions.Behavior.BehaviorNames.SubmarineSop)
+                .WithDisType(TkbEntityTypes.Sub_Type209, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Sub_Type209));
 
             // ── the SPz PUMA — the Bradley's armour, weapons (the 25 mm stands for the MK30, the TOW for Spike) and six dismounts; the note's size, turret and trunnion ──
             builder

@@ -396,6 +396,8 @@ namespace Hrot.Map.Definitions.Behavior
         public const string PilotSop = "PilotSop";
         /// <summary>⭐ CE-13142 — a plane's standing orders: go home when idle in the air, or out of fuel or ordnance.</summary>
         public const string PlaneSop = "PlaneSop";
+        /// <summary>⭐ CE-19010 (docs/designs/undersea/DESIGN_Undersea_Warfare.md §10) — a submarine's standing orders (its crew's depth rule), and the order that sets the rule.</summary>
+        public const string SubmarineSop = "SubmarineSop", SetDepth = "SetDepth";
         /// <summary>⭐ CE-13142 — a plane lands at its home runway, diverts when it cannot, and is turned round.</summary>
         public const string ReturnToBase = "ReturnToBase";
         public const string TakeCover = "TakeCover";

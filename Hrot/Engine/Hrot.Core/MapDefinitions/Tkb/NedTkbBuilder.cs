@@ -504,6 +504,16 @@ namespace Hrot.Map.Definitions.Tkb
             return this;
         }
 
+        /// <summary>⭐ <c>CE-19010</c> — a SUBMARINE: a boat (<see cref="WithHull"/>, called first) that dives: class Subsurface and <c>Gen.Dive</c>.</summary>
+        public NedTkbBuilder WithDive(long tkbId, DiveParamsDto dive)
+        {
+            var template = _db.GetByType(tkbId) ?? throw new InvalidOperationException($"Template {tkbId} not found");
+            if (template.GetDescriptor<HullParamsDto>() == null) throw new InvalidOperationException($"Template {tkbId}: WithDive needs WithHull first");
+            template.AddDescriptor(new LocomotionDto { Class = LocomotionClass.Subsurface });
+            template.AddDescriptor(dive ?? throw new ArgumentNullException(nameof(dive)));
+            return this;
+        }
+
         /// <summary>⭐ M7 / CE-2168 (Motion Domains MD-A) — a FLYER: <c>Gen.Locomotion</c> (<paramref name="cls"/>, an air class) and
         /// <c>Gen.Flight</c>. ⛔ Not <see cref="WithPhysics"/> — that is ground physics.</summary>
         public NedTkbBuilder WithFlight(long tkbId, LocomotionClass cls, FlightParamsDto flight)
