@@ -8,13 +8,13 @@ from mockup_kit import Svg, C, FA
 
 CAP = 0xf19d  # GraduationCap
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-W, H = 1120, 620
+W, H = 1120, 666
 s = Svg(W, H, "Scenario tab - Training course (new section)", "Only the Training course section is new. Grey rows are the existing Scenario tab, unchanged.")
 
 
 def panel(x, title, on, status, sok):
     s.text(x, 70, title, C.SUB, 12)
-    s.window(x, 80, 520, 510, "Details", None)
+    s.window(x, 80, 520, 556, "Details", None)
     y = 106
     s.tabs(x + 4, y, 512, [("Scenario", FA.EARTH, C.BLUE)])
     y += 30
@@ -33,6 +33,9 @@ def panel(x, title, on, status, sok):
         s.text(lx, y + 14, "Role"); s.combo(cx, y, cw, "Trainee"); y += 24
         s.text(lx + 16, y + 14, "Role name"); s.field(cx, y, cw, "Trainee"); y += 24
         s.text(lx + 16, y + 14, "Person"); s.combo(cx, y, cw, "Rifleman"); y += 24
+        # CE-13216: up to three extra kits (a name and a person), then "+ Add kit"
+        s.text(lx + 16, y + 14, "Kit 1"); s.field(cx, y, 96, "Grenadier"); s.combo(cx + 104, y, cw - 104, "Grenadier"); y += 24
+        s.text(cx, y + 14, "+ Add kit", C.BLUE); y += 22
         s.text(lx, y + 14, "Starts at"); s.combo(cx, y, cw, "Firing point"); y += 24
         s.text(lx, y + 14, "Scored by"); s.combo(cx, y, cw, "Trainee evaluation"); y += 28
     if on:
@@ -48,5 +51,5 @@ def panel(x, title, on, status, sok):
 
 panel(20, "State 1 - ready", True, "A check-in can run this course", True)
 panel(570, "State 2 - a plain scenario (default)", False, "Tick to let a trainee check in and be scored", False)
-s.text(20, 608, "State 3 (not drawn): something missing - the status line says it, amber: \"Pick where the trainee starts\" / \"The role has no person\".", C.NOTE, 11.5)
+s.text(20, 654, "State 3 (not drawn): something missing - the status line says it, amber: \"Pick where the trainee starts\" / \"The role has no person\".", C.NOTE, 11.5)
 s.save(os.path.join(ROOT, "docs/designs/training/mockups/training-course-editor.svg"))

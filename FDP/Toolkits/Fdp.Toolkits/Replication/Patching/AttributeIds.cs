@@ -236,6 +236,14 @@ public static class AttributeIds
     /// (stations E-20 / E-23). <c>Int64</c>.</summary>
     public const ushort SpawnAreaSite = 505;
 
+    /// <summary>⭐ CE-6662 (ui) — <c>SpawnArea.Mode</c>: an area (0, a random free point inside the outline) or a spawn point (1, exactly here, one man at a time). 506 measured free on
+    /// behaviors, backend, coordinator and ui <c>2026-12-26</c>. <c>Int32</c>.</summary>
+    public const ushort SpawnAreaMode = 506;
+
+    /// <summary>⭐ CE-6639 (ui) — <c>VehicleLights.Discipline</c>, the crew's light discipline: a <c>LightDiscipline</c> (0 Normal · 1 Convoy · 2 Blackout · 3 Off) as a number or
+    /// its name; the owner adds the component when the vehicle has none yet. 515 measured free on behaviors, backend, coordinator and ui <c>2026-12-26</c> (backend holds 507–514). <c>Int32</c>.</summary>
+    public const ushort LightsDiscipline = 515;
+
     /// <summary>⭐ <c>WeatherConditions.VisibilityM</c>. <c>Float64</c>.</summary>
     public const ushort WeatherVisibilityM = 61;
 

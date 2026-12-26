@@ -131,6 +131,27 @@ public sealed class TheTrainingCourseSectionTests
         Assert.Equal(2017L, f.Repo.GetComponentRO<DeployRole>(f.Role).PersonTkbType.Value);
     }
 
+    /// <summary>⭐ CE-13216 — a role's extra kits are set, named and removed as one undo step each (the station's kit picker reads them).
+    /// 🔴 Red-proof: <c>SetKit</c> writing Kit1 for every index ⇒ the second kit replaces the first ⇒ red.</summary>
+    [Fact]
+    public void CE13216_TheRolesKits_AreSetNamedAndRemoved_OneStepEach()
+    {
+        using var f = Fixture();
+        f.Model.SetCourse(true);
+        f.Model.SetPerson(f.Role, 2017);
+        int steps = f.History.Count;
+        f.Model.SetKit(f.Role, 1, 2004, "Grenadier");
+        f.Model.SetKit(f.Role, 2, 2003, "");
+        Assert.Equal(steps + 2, f.History.Count);
+        var r = f.Repo.GetComponentRO<DeployRole>(f.Role);
+        Assert.Equal((2004L, "Grenadier", 2003L), (r.Kit1Tkb.Value, r.Kit1Name.ToString(), r.Kit2Tkb.Value));
+        Assert.Equal(new[] { ("Grenadier", 2004L), ("", 2003L) }, f.Model.Read().Kits);
+        f.Model.SetKit(f.Role, 2, 0, "x");
+        Assert.Single(f.Model.Read().Kits);
+        Assert.True(f.History.Undo());
+        Assert.Equal(2003L, f.Repo.GetComponentRO<DeployRole>(f.Role).Kit2Tkb.Value);
+    }
+
     [Fact]
     public void TheSection_DrawsItsControlsInOneColumn_AndAPlainScenarioShowsOnlyTheTick()
     {
@@ -177,6 +198,13 @@ public sealed class TheTrainingCourseSectionTests
             Assert.Equal(x, r.Min.X, 0.5f);
         Assert.Equal(section.AreaRect.Max.Y - section.AreaRect.Min.Y, section.StartRect.Max.Y - section.StartRect.Min.Y, 0.5f);
         Assert.Equal("The role has no person", section.Status);
+        f.Model.SetPerson(f.Role, 2017);
+        f.Model.SetKit(f.Role, 1, 2004, "Grenadier");
+        System.Threading.Thread.Sleep(300);
+        Step(3);
+        Assert.Equal(x, section.KitNameRect.Min.X, 0.5f);   // CE-13216 — the kit row starts in the same column, its person beside it
+        Assert.True(section.KitPersonRect.Min.X > section.KitNameRect.Max.X);
+        Assert.Equal(x, section.AddKitRect.Min.X, 0.5f);
 
         if (Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } dir)
         {

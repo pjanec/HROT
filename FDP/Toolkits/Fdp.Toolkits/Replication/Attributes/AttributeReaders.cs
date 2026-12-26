@@ -220,6 +220,7 @@ public static class AttributeReaders
         Of<Playable>(AttributeIds.PlayableSlotName, (EntityRepository _, Entity _, in Playable c, int _, out AttributeValue v) => { v = AttributeValue.FromText(Widen(c.SlotName)); return true; });
         Of<SpawnArea>(AttributeIds.SpawnAreaSide, (EntityRepository _, Entity _, in SpawnArea c, int _, out AttributeValue v) => { v = AttributeValue.FromText(ForceToken(c.Side)); return true; });
         D<SpawnArea>(AttributeIds.SpawnAreaFacingDeg, static c => c.FacingDeg);
+        Of<SpawnArea>(AttributeIds.SpawnAreaMode, (EntityRepository _, Entity _, in SpawnArea c, int _, out AttributeValue v) => { v = AttributeValue.FromInt((int)c.Mode); return true; });
         Of<SpawnArea>(AttributeIds.SpawnAreaSite, (EntityRepository _, Entity _, in SpawnArea c, int _, out AttributeValue v) => { v = AttributeValue.FromLong(c.Site.Ref.NetworkId); return true; });
         // Ammo.<mount>: mount 0 is the unit's own WeaponState; mounts 1–3 are CHILD entities (FormAttributes.TryFindMount — a query, so not a per-frame path)
         t[AttributeIds.Ammo] = (EntityRepository r, Entity e, int mount, out AttributeValue v) =>
@@ -253,6 +254,7 @@ public static class AttributeReaders
             return true;
         });
         I<WeaponPosture>(AttributeIds.WeaponHeldItem, static c => (int)c.HeldItem);
+        I<Fdp.Toolkit.Behavior.Components.VehicleLights>(AttributeIds.LightsDiscipline, static c => (int)c.Discipline);
 
         // ── ⭐ CE-6624 — a train car's coupling: the car in front's network id (0 = not coupled); only a car (Track) answers ──
         t[AttributeIds.TrackCoupleTo] = (EntityRepository r, Entity e, int slot, out AttributeValue v) =>

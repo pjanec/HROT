@@ -852,6 +852,35 @@ public sealed class SaveAsDialogTests
         Assert.Equal(("", ""), AssetSaveAsRequests.SplitScenarioName(null));
     }
 
+    /// <summary>⭐ CE-6663 (ui; found walking tutorial T48) — a scenario opened by its LEAF name (Open scenario…, the recent list) still saves-as into the folder it is filed in.
+    /// 🔴 Red-proof: <c>ForScenario</c> not looking the category up ⇒ destination <c>""</c> ⇒ red.</summary>
+    [Fact]
+    public void CE6663_SaveScenarioAs_OfALeafName_OpensInItsCatalogFolder()
+    {
+        var catalog = new StubCatalog(new FiledScenario("tut-46", "tutorials"));
+        var r = AssetSaveAsRequests.ForScenario(catalog, "tut-46");
+        Assert.Equal("tutorials", r.InitialDestination);
+        Assert.Equal("tut-46", r.InitialName);
+        Assert.True(r.NameExists("tut-46", "tutorials"));   // the folder's own file is seen, so Save asks before it overwrites
+        Assert.False(r.NameExists("tut-46", ""));
+        Assert.Equal("tut-46", Assert.Single(r.GetFolderContents("tutorials")).Name);
+    }
+
+    private sealed class FiledScenario : IEditableAsset, Hrot.Editor.AiShared.Catalog.ICategorizedAsset
+    {
+        public FiledScenario(string name, string category) { Name = name; Category = category; }
+        public string? Category { get; }
+        public Guid AssetId { get; } = Guid.NewGuid();
+        public string Name { get; }
+        public AssetKind Kind => AssetKind.Scenario;
+        public string SourceFilePath => "";
+        public bool IsDirty => false;
+        public bool IsEditorOwned => false;
+#pragma warning disable CS0067
+        public event Action? Changed;
+#pragma warning restore CS0067
+    }
+
     private sealed class StubCatalog : Hrot.Editor.AiShared.Catalog.IAssetCatalog
     {
         private readonly IReadOnlyList<IEditableAsset> _all;

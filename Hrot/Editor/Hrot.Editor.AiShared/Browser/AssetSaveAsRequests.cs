@@ -37,6 +37,8 @@ public static class AssetSaveAsRequests
     /// <summary>The directory part of an asset's relative path for the given kind; <c>""</c> at the root.</summary>
     public static string FolderOf(IEditableAsset asset, AssetKind kind, Func<AssetKind, string?> baseFolderFor)
     {
+        // ⭐ CE-6663 — a catalog entry that says where it is filed (a scenario's category) is believed: its Name is a leaf
+        if (asset is ICategorizedAsset { Category: { Length: > 0 } category }) return category;
         var rel = AssetRelPath.RelPath(asset, baseFolderFor(kind));
         int lastSlash = rel.LastIndexOf('/');
         return lastSlash >= 0 ? rel.Substring(0, lastSlash) : "";
@@ -96,6 +98,10 @@ public static class AssetSaveAsRequests
     public static SaveAsRequest ForScenario(IAssetCatalog catalog, string? loadedScenarioName, string title = "Save Scenario As", string confirmLabel = "Save")
     {
         var (folder, leaf) = SplitScenarioName(loadedScenarioName);
+        // ⭐ CE-6663 — a scenario opened by its LEAF (Open scenario…, the recent list) is filed in the folder the catalog says (its category): without it the dialog opened at the root and
+        //   claimed a root copy "already exists" (walking tutorial T48)
+        if (folder.Length == 0 && leaf.Length > 0)
+            folder = catalog.All.Where(a => a.Kind == AssetKind.Scenario && a.Name == leaf).OfType<ICategorizedAsset>().Select(a => a.Category).FirstOrDefault(c => !string.IsNullOrEmpty(c)) ?? "";
         var picker = new FolderPickerState(AssetFolderDerivation.KnownSubfolders(catalog.All, AssetKind.Scenario, DefaultBaseFolderFor));
         return Build(catalog, AssetKind.Scenario, title, leaf, folder, confirmLabel, picker);
     }

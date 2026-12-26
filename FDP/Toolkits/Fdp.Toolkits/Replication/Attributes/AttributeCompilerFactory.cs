@@ -208,6 +208,10 @@ public static class AttributeCompilerFactory
                 (ref Hrot.Common.SpawnArea c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.FacingDeg = (float)r.GetDouble(),
                 kind: KindOf("SpawnArea.FacingDeg"))
             .RegisterValuePath<Hrot.Common.SpawnArea>(
+                "SpawnArea.Mode",
+                (ref Hrot.Common.SpawnArea c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.Mode = r.GetInt32() == 1 ? Hrot.Common.SpawnAreaMode.Point : Hrot.Common.SpawnAreaMode.Area,
+                kind: KindOf("SpawnArea.Mode"))
+            .RegisterValuePath<Hrot.Common.SpawnArea>(
                 "SpawnArea.Site",
                 (ref Hrot.Common.SpawnArea c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.Site = FormAttributes.LinkOf(r.GetInt64()),
                 kind: KindOf("SpawnArea.Site"))
@@ -251,6 +255,13 @@ public static class AttributeCompilerFactory
                     if (FormAttributes.TryEnum<Fdp.Toolkit.Combat.Components.HeldItemKind>(ref r, out var item)) c.HeldItem = item;
                 },
                 kind: KindOf("Weapon.HeldItem"))
+            .RegisterValuePath<Fdp.Toolkit.Behavior.Components.VehicleLights>(
+                "Lights.Discipline",
+                (ref Fdp.Toolkit.Behavior.Components.VehicleLights c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) =>
+                {
+                    if (FormAttributes.TryEnum<Fdp.Toolkit.Behavior.Components.LightDiscipline>(ref r, out var discipline)) c.Discipline = discipline;
+                },
+                kind: KindOf("Lights.Discipline"))
             // ⚠ a creation request cannot aim at a LIVE unit (no world to resolve the id in): the path is registered so the edge carries it, and the
             //   value is applied only by the binary handler on a live entity (FormAttributeInstaller) — on a creation request it is consumed and ignored
             .RegisterValuePath<Fdp.Toolkit.Combat.Components.WeaponPosture>(

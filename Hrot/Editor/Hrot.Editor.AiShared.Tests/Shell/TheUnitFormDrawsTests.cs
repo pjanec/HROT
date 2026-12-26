@@ -183,6 +183,28 @@ public sealed class TheUnitFormDrawsTests
         Assert.Equal("that would close a loop of cars", Hrot.Presentation.Forms.TrackCars.CoupleBehind(world, front, car));
     }
 
+    /// <summary>⭐ CE-6662 (ui; found walking tutorial T46) — a spawn area's <i>Spawn at</i> row makes it a one-man spawn POINT through the edit path (a drawn area defaults to anywhere
+    /// inside). 🔴 Red-proof: the installer's handler removed ⇒ the mode stays Area ⇒ red.</summary>
+    [Fact]
+    public void CE6662_ASpawnArea_IsMadeAOneManPoint()
+    {
+        ComponentTypeRegistry.Clear();
+        using var world = new EntityRepository();
+        world.RegisterComponent<Hrot.Common.SpawnArea>(); world.RegisterComponent<NetworkIdentity>();
+        var spawn = world.CreateEntity();
+        world.AddComponent(spawn, new NetworkIdentity(23));
+        world.AddComponent(spawn, new Hrot.Common.SpawnArea { Side = ForceId.Friend });
+        world.SetAuthority<Hrot.Common.SpawnArea>(spawn, true);
+        HrotForms.EnsureRegistered();
+        var row = Assert.Single(HrotForms.Shape.Fields, f => f.Label == "Spawn at");
+        Assert.NotNull(row.Definition);
+        Assert.Equal(0, row.TryReadNumber(world, spawn, out var mode) ? (int)mode : -1);
+
+        Fdp.Toolkit.Replication.Edits.Edits.Submit(world, Fdp.Toolkit.Replication.Edits.EditOp.Write(spawn,
+            new Fdp.Toolkit.Replication.Patching.EntityAttributeChange { AttributeId = Fdp.Toolkit.Replication.Patching.AttributeIds.SpawnAreaMode, Value = row.ChoiceValue!(1) }, "Set the spawn mode"));
+        Assert.Equal(Hrot.Common.SpawnAreaMode.Point, world.GetComponentRO<Hrot.Common.SpawnArea>(spawn).Mode);
+    }
+
     /// <summary>⭐ CE-6657 (ui; found walking tutorial T40) — a spawn area's <i>Training site</i> row offers the named places (areas and points, never a man), writes
     /// <c>SpawnArea.Site</c> through the edit path, names the chosen one and clears on <i>none</i>. 🔴 Red-proof (compiles): <c>SetSite</c> not submitting ⇒ the site stays 0 ⇒ red.</summary>
     [Fact]
@@ -1479,6 +1501,32 @@ public sealed class TheUnitFormDrawsTests
         w.AddComponent(e, new NetworkIdentity(++_roleNet));
         if (tkb != 0) w.AddComponent(e, new TkbIdentity { TkbType = (TkbTypeId)tkb });
         return e;
+    }
+
+    /// <summary>⭐ CE-6639 — the Lights row: a tank (light groups) reads Normal before the light rule has judged it, writes <c>Lights.Discipline</c> (the component is
+    /// added with it), then reads Blackout; a rifleman has no such row. 🔴 Red-proof (compiles): the handler's <c>AddComponent</c> removed ⇒ nothing is written ⇒ red.</summary>
+    [Fact]
+    public void CE6639_TheLightsRow_IsOnAVehicleWithLights_AndWritesTheDiscipline()
+    {
+        using var world = RoleWorld();
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Components.VehicleLights>();
+        var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+        Hrot.Map.Definitions.Tkb.NedTkbCatalog.RegisterAll(db);
+        world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+        var tank = Named(world, "Tank 1", Hrot.Map.Common.TkbEntityTypes.Tank_M1Abrams);
+        var man = Named(world, "Rifleman 1", Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman);
+        HrotForms.EnsureRegistered();
+        var lights = HrotForms.Unit.Fields[FieldIdx("Lights")];
+        Assert.False(lights.Has!(world, man));
+        Assert.True(lights.Has!(world, tank));
+        Assert.Equal("Normal", lights.Choices![(int)Num(lights, world, tank)]);
+
+        var ticket = Fdp.Toolkit.Replication.Edits.Edits.Submit(world, Fdp.Toolkit.Replication.Edits.EditOp.Write(tank,
+            new[] { new Fdp.Toolkit.Replication.Patching.EntityAttributeChange { AttributeId = Fdp.Toolkit.Replication.Patching.AttributeIds.LightsDiscipline, Value = lights.ChoiceValue!(2) } }, "Set the lights"));
+
+        Assert.NotEqual(Fdp.Toolkit.Replication.Patching.EntityWriteRoute.Refused, ticket.Route);
+        Assert.Equal(Fdp.Toolkit.Behavior.Components.LightDiscipline.Blackout, world.GetComponentRO<Fdp.Toolkit.Behavior.Components.VehicleLights>(tank).Discipline);
+        Assert.Equal("Blackout", lights.Choices![(int)Num(lights, world, tank)]);
     }
 
     /// <summary>⭐ CE-4951 — the Role row: absent for a man with no commander, there once he has one; reads <i>Rifleman (no special role)</i> for Undefined; a change goes through the ONE op — it re-sends the SAME commander with the new role (the

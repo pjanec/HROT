@@ -1,0 +1,291 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T49_Fair_Judging.md - rows from tr-episode-checkout-mid / late-join (training design 43-44); death/respawn left out (CE-3552 red model). Live; no golden.",
+  "runFor": 30,
+  "live": true,
+  "sampleEvery": 0.01,
+  "do": [
+    {
+      "name": "new plan",
+      "at": 0.1,
+      "training": {
+        "instructor": {
+          "as": "dev-admin",
+          "plan": "fair-judging",
+          "call": "create",
+          "name": "Fair judging"
+        }
+      }
+    },
+    {
+      "name": "save draft",
+      "at": 0.2,
+      "training": {
+        "instructor": {
+          "as": "dev-admin",
+          "plan": "fair-judging",
+          "call": "saveDraft",
+          "draft": {
+            "schemaVersion": 1,
+            "id": "fair-judging",
+            "version": 1,
+            "name": "Fair judging",
+            "recommend": {
+              "policy": "in-order",
+              "rehearsalWhen": "ready",
+              "maxSuggestions": 3,
+              "staleDays": 21
+            },
+            "guided": false,
+            "parts": [
+              {
+                "id": "p1",
+                "name": "Level 1",
+                "unlock": {
+                  "always": true
+                },
+                "steps": [
+                  {
+                    "id": "FJ-1",
+                    "scenario": null,
+                    "run": {
+                      "scenario": null,
+                      "episode": "test/tr-episode-late-course",
+                      "host": "tutorials/tut-49-fair-judging",
+                      "args": null
+                    },
+                    "unlock": {
+                      "always": true
+                    }
+                  }
+                ]
+              }
+            ],
+            "retired": false
+          }
+        }
+      }
+    },
+    {
+      "name": "publish",
+      "at": 0.3,
+      "training": {
+        "instructor": {
+          "as": "dev-admin",
+          "plan": "fair-judging",
+          "call": "publish"
+        }
+      }
+    },
+    {
+      "name": "assign 1",
+      "at": 0.4,
+      "training": {
+        "instructor": {
+          "as": "dev-admin",
+          "plan": "fair-judging",
+          "call": "assign",
+          "trainee": "dev-trainee-1"
+        }
+      }
+    },
+    {
+      "name": "assign 2",
+      "at": 0.4,
+      "training": {
+        "instructor": {
+          "as": "dev-admin",
+          "plan": "fair-judging",
+          "call": "assign",
+          "trainee": "dev-trainee-2"
+        }
+      }
+    },
+    {
+      "name": "bound 1",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci1",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": []
+        }
+      }
+    },
+    {
+      "name": "c1 begin",
+      "at": 6,
+      "episode": {
+        "start": {
+          "name": "c1",
+          "course": "test/tr-episode-late-course",
+          "at": "@Lane1"
+        }
+      }
+    },
+    {
+      "name": "out",
+      "at": 10,
+      "training": {
+        "checkOut": "ci1"
+      }
+    },
+    {
+      "name": "ci2",
+      "at": 12,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-002"
+          },
+          "replicas": []
+        }
+      }
+    },
+    {
+      "name": "c1 halt",
+      "at": 24,
+      "episode": {
+        "stop": {
+          "name": "c1"
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the instructor's plan is published",
+      "on": "training",
+      "path": "instructor(publish).result",
+      "op": "==",
+      "value": "ok",
+      "atEnd": true
+    },
+    {
+      "name": "DEV-001 is accepted",
+      "on": "training",
+      "path": "refusal(ci1).code",
+      "op": "==",
+      "value": null,
+      "after": "ci1",
+      "atEnd": true
+    },
+    {
+      "name": "he stands on the lane's point",
+      "on": "near",
+      "who": "trainee:ci1",
+      "point": [
+        100,
+        100
+      ],
+      "within": 1,
+      "after": "ci1+2",
+      "before": "out"
+    },
+    {
+      "name": "leaving is recorded when he leaves",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempts",
+      "op": "==",
+      "value": 1,
+      "after": "out",
+      "atEnd": true
+    },
+    {
+      "name": "it is Aborted",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).outcome",
+      "op": "==",
+      "value": "aborted",
+      "after": "out",
+      "atEnd": true
+    },
+    {
+      "name": "and says he left",
+      "on": "training",
+      "path": "trainee(dev-trainee-1).attempt(1).endReason",
+      "op": "contains",
+      "value": "left",
+      "after": "out",
+      "atEnd": true
+    },
+    {
+      "name": "the course goes on without him",
+      "on": "training",
+      "path": "episode(c1).phase",
+      "op": "==",
+      "value": "Running",
+      "after": "out+3",
+      "before": "c1 halt"
+    },
+    {
+      "name": "the late check-in is accepted on the freed point",
+      "on": "training",
+      "path": "refusal(ci2).code",
+      "op": "==",
+      "value": null,
+      "after": "ci2",
+      "atEnd": true
+    },
+    {
+      "name": "one attempt of his own",
+      "on": "training",
+      "path": "trainee(dev-trainee-2).attempts",
+      "op": "==",
+      "value": 1,
+      "after": "c1 halt"
+    },
+    {
+      "name": "step 1 ended before he joined: not observed",
+      "on": "training",
+      "path": "trainee(dev-trainee-2).attempt(1).indicator(step-1).state",
+      "op": "==",
+      "value": "notObserved",
+      "after": "c1 halt"
+    },
+    {
+      "name": "he is judged on the steps he saw: step 2 achieved",
+      "on": "training",
+      "path": "trainee(dev-trainee-2).attempt(1).indicator(step-2).state",
+      "op": "==",
+      "value": "achieved",
+      "after": "c1 halt"
+    },
+    {
+      "name": "his verdict is GO",
+      "on": "training",
+      "path": "trainee(dev-trainee-2).attempt(1).outcome",
+      "op": "==",
+      "value": "go",
+      "after": "c1 halt"
+    },
+    {
+      "name": "he joined after 10 s",
+      "on": "training",
+      "path": "trainee(dev-trainee-2).attempt(1).joinedAt",
+      "op": ">",
+      "value": 10,
+      "after": "c1 halt"
+    },
+    {
+      "name": "the stop ends the course",
+      "on": "training",
+      "path": "episode(c1).phase",
+      "op": "==",
+      "value": "Ended",
+      "after": "c1 halt"
+    }
+  ]
+}
