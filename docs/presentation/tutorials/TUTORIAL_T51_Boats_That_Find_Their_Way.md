@@ -13,7 +13,7 @@ related-designs:
 
 ## 1 · The models
 
-`nav-around-island` · `br-boat-under-bridge` · `sr-river-transit` · `os-carrier-docks` — MODELS51. They stand on `coast`; the tutorial stands on `sparse-sea-tiny` and, for the bridge, on `te-osm-bridge` (200 × 200 m, a 20 m river).
+`nav-around-island` · `br-boat-under-bridge` · `sr-river-transit` · `os-carrier-docks` — all pass (`2026-12-26`). They stand on `coast`; the tutorial stands on `sparse-sea-tiny` and, for the bridge, on `te-osm-bridge` (200 × 200 m, a 20 m river).
 
 ## 2 · Takes — walked `2026-12-26`, UI only
 
