@@ -2,8 +2,8 @@
 state: LIVE
 updated: 2026-12-26
 build-state: READY-TO-BUILD
-current-answer: §1 the map · §2 decisions · §3 the parts · §4 UML · §5 scenarios · §6 build order
-stale-below: nothing
+current-answer: ⭐ §0 REAL ISLANDS COMPOSED (v2, OVERRIDES §1–§3 and the synthetic generator of §4) · §2 rows E, F, H still hold · §5 scenarios · §6 build order as amended in §0
+stale-below: §1's map and §3's synthetic parts and the ArchipelagoSynth shapes in §4 — SUPERSEDED by §0 (user, 2026-12-26: real shapes, not synthetic)
 known-rot: none
 known-conflict: none
 related-designs:
@@ -18,6 +18,32 @@ related-designs:
 
 🔒 User, `2026-12-26`: *"Can the archipelago be much bigger, like 20x20km of coarse open sea terrain with island insets, some [close] to each other like in Phang Nga Bay
 for impressive speed boat runs and chasing and beaches …"* · *"Shrink to 10x10km if 20x20km not achievable"* (when taking the handoff).
+
+## 0. ⭐ v2 — REAL ISLANDS, COMPOSED *(user `2026-12-26`, OVERRIDES §1–§3)*
+
+🔒 User: *"take inspiration from real world island shapes and roads etc, not fully synthetic, that does not look real"* · *"Just per partes real, can combine real
+islands from different parts of the world placed closer together to fit into this 20x20km area"*.
+
+⭐ **Each island is a REAL place** — its OSM coastline, roads, buildings, piers, runway and its Copernicus GLO-30 heights — **lifted out of its own location and placed,
+translated only (no rotation, no scaling), into one 20 × 20 km sea.** What no data gives is designed: the sea bed between them, the karst cliffs' steepness, nothing else.
+
+| island (real place) | why | source box (S, W, N, E) | measured `2026-12-26` (OSM API) |
+|---|---|---|---|
+| **Peleliu**, Palau — the airport + landing island | ⭐ a real **1 829 m runway (04/22)**, the WWII **landing beaches** (Orange One/Two, White One/Two), roads, the limestone ridge for a defence | 6.98, 134.21, 7.07, 134.27 (inset: the airfield + the beaches, ~5 × 4 km) | aerodrome + runway `length 1829`, 62 roads, 22 buildings |
+| **Phang Nga Bay**, Thailand — the karst cluster | sheer limestone towers: James Bond Island (Ko Tapu), Ko Khao Phing Kan, a dozen named islets, Ko Panyi stilt village | 8.24, 98.47, 8.34, 98.53 (inset ~4 × 3 km) | 1 island + 12 islets with coastlines in a 4 × 4 km test box |
+| **Ko Lipe**, Thailand — the resort / beach island | white beaches (Pattaya, Sunrise), a village, resorts, ferry piers | 6.475, 99.28, 6.505, 99.32 (inset ~2.5 × 2 km) | **992 buildings**, 163 roads |
+| skerries | small rocks from the same three sources' outlying islets | — | — |
+
+| what is designed (no free data) | how |
+|---|---|
+| the sea bed | distance-to-shore shelving + the depth bands of §2 D: the deep channel ≥ 30 m for the submarine, the reef < 5 m, the ferry route ≥ 8 m (⚠ not the real bathymetry; Phang Nga Bay is shallow) |
+| karst cliffs | inside each Phang Nga islet's OSM outline the DEM's soft 30 m hill is steepened to near-vertical sides (a height field) |
+| the placement | the three placed so the channels between them are 0.5–3 km (§1's spirit: close together), the runway's approaches over open sea |
+
+⭐ **Reuse, not a second pipeline:** each island is fetched and built by the EXISTING `hrot-terrain-osm` (DESIGN_Terrain_From_OSM; `--osm-file` from the OSM API
+`/map` — the Overpass mirror timed out here — and `--dem-dir`) into a DENSE input set of its own box; ONE new step, the **composer**, translates each into an inset of
+one sparse set (outer 50 m sea + the designed bed) and keeps what the OSM pipeline made (buildings, roads, runway via `RunwayRules`, water, woods). The sand surface
+(§2 E, CE-5503) comes from OSM `natural=beach` / `natural=sand`. Licence: ODbL (OSM) and Copernicus — credited in the manifest.
 
 ## 1. The map
 
