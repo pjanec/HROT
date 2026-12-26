@@ -41,16 +41,6 @@
       "Health": {
         "Current": 400,
         "Max": 400
-      },
-      "NavigationIntent": {
-        "Mode": "DirectPoint",
-        "IntentId": 1,
-        "FinalDestination": [
-          3000.0,
-          0.0,
-          149.1
-        ],
-        "TargetSpeed": 220
       }
     },
     "ac000002-0000-4000-8000-000000000002": {
@@ -84,10 +74,6 @@
       "Health": {
         "Current": 400,
         "Max": 400
-      },
-      "NavigationIntent": {
-        "Mode": "AirCombat",
-        "IntentId": 1
       },
       "AirCombatSteer": {
         "Manoeuvre": "PurePursuit",

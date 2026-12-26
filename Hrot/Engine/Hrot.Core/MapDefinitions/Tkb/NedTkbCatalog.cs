@@ -2498,10 +2498,10 @@ namespace Hrot.Map.Definitions.Tkb
         /// <paramref name="fpvs"/> FPVs and the AUTONOMOUS control model — no seats, the mission goes on when the link is lost, the drone recognises its target (DW-25);
         /// the launch is <c>DroneStrikeGroups.Request</c>, the post's path (DW-28: one path, any platform). ⚠ Design values (the swarm scenarios' numbers, §14.11).
         /// </summary>
-        private static void DroneLauncher(TkbDatabase tkbDb, long type, int fpvs)
+        private static void DroneLauncher(TkbDatabase tkbDb, long type, int fpvs, Fdp.Toolkit.Tkb.Domain.DroneHqDto? release = null)
         {
             var t = tkbDb.GetByType(type)!;
-            t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto());
+            t.AddDescriptor(release ?? new Fdp.Toolkit.Tkb.Domain.DroneHqDto());   // ⭐ CE-19028 — release: out of a hatch, one by one
             t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneControlDto
             {
                 Mode = Fdp.Toolkit.Tkb.Domain.DroneControlMode.Autonomous, Seats = 0,
@@ -3371,8 +3371,8 @@ namespace Hrot.Map.Definitions.Tkb
                 Length = length, Width = beam, Height = top + draft, BodyCentreZ = (top - draft) * 0.5f,
             };
 
-            // ── the STRIKE USVs: the fast RIB's motion; no crew — one cargo station with the explosive charge (the kamikaze robot's, UG-12), driven by radio (UG-4) ──
-            void StrikeUsv(long type, string name, float length, float beam, float draft, float top)
+            // ── the USVs: the fast RIB's motion, no crew, driven by radio (UG-4) ──
+            void Usv(long type, string name, float length, float beam, float draft, float top, WeaponMount? weapon = null)
                 => builder.DefineVehicle(type, name)
                     .WithVisual(type, v => { v.SymbolCode = "SFSPCU---------"; v.ColorHex = "#3A3F44"; v.ShowLabel = true; })
                     .WithHull(type, new Fdp.Toolkit.Tkb.Domain.HullParamsDto { MaxSpeedMps = 20f, TurnRateDeg = 35f, AccelMps2 = 3.5f, DraughtM = draft })
@@ -3381,21 +3381,48 @@ namespace Hrot.Map.Definitions.Tkb
                     {
                         c.ArmorFront = 1; c.ArmorSide = 1; c.ArmorRear = 1; c.ArmorTop = 0;
                         c.MaxHealth = 200; c.BlastSusceptibility = 1f; c.EyeHeight = top; c.SensorRange = 1500;
+                        if (weapon is { } mount) c.Weapons.Add(mount);
                     })
-                    .WithCarrier(type, new CarrierDefDto
-                    {
-                        Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed,
-                        Seats = { new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Cargo, Stowed = true, Concealed = true, Exposed = false,
-                                                StartWith = TkbEntityTypes.WeaponSystem_ExplosiveCharge } },
-                    })
-                    .WithSignatures(type, Heard(BoatEngineRange, SoundSourceClass.WheeledEngine))
+                    .WithSignatures(type, Heard(BoatEngineRange, SoundSourceClass.WheeledEngine, weapon is null ? default : AtgmReport))
                     .WithFaction(type, 1)
                     .WithBehavior(type)
                     .WithRemoteLink(type, new Fdp.Toolkit.Tkb.Domain.RemoteLinkDto { RangeM = 3000f, FailsafeSeconds = 5f })
                     .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
+            // a STRIKE USV: one cargo station with the explosive charge (the kamikaze robot's, UG-12)
+            void StrikeUsv(long type, string name, float length, float beam, float draft, float top)
+            {
+                Usv(type, name, length, beam, draft, top);
+                builder.WithCarrier(type, new CarrierDefDto
+                {
+                    Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed,
+                    Seats = { new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Cargo, Stowed = true, Concealed = true, Exposed = false,
+                                            StartWith = TkbEntityTypes.WeaponSystem_ExplosiveCharge } },
+                });
+            }
             StrikeUsv(TkbEntityTypes.Usv_MaguraV5, "Magura V5 USV", 5.73f, 1.50f, 0.28f, 0.71f);   // the note's tops are from the keel: 0.99 / 1.05 / 1.46 less the draught
             StrikeUsv(TkbEntityTypes.Usv_MaguraV3, "Magura V3 USV", 5.51f, 1.52f, 0.26f, 0.79f);
             StrikeUsv(TkbEntityTypes.Usv_SeaBaby, "Sea Baby USV", 6.00f, 2.02f, 0.47f, 0.99f);
+            // ⭐ CE-19027 (NOTE_UnrealIg_To_Backend_Magura_V7_And_Fpv_Bay ①) — the V5 with an FPV bay under the foredeck instead of the charge: no seat of any kind, ONE hatch (the
+            //   renderer turns its two leaves by the one progress), a drone leaves from the hatch's centre straight up. Id 1: 0 stays free for "no release hatch"
+            Usv(TkbEntityTypes.Usv_MaguraV5Carrier, "Magura V5 drone carrier", 5.73f, 1.50f, 0.28f, 0.71f);
+            tkbDb.GetByType(TkbEntityTypes.Usv_MaguraV5Carrier)!.AddDescriptor(new CarrierDefDto());   // ⭐ CE-19028 — no seats, but a passenger LIST: its owner is the one who works a vehicle's openings (Embarkation.OwnsVehicle)
+            tkbDb.GetByType(TkbEntityTypes.Usv_MaguraV5Carrier)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
+            {
+                Openings = { new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = 1, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Hatch, OpenSeconds = 3f, HingeX = 1.25f, HingeY = 0f, HingeZ = 0.42f } },
+            });
+            DroneLauncher(tkbDb, TkbEntityTypes.Usv_MaguraV5Carrier, fpvs: 4,   // ⭐ CE-19028 — two at a time through its hatch (opening 1), 2 s apart
+                          release: new Fdp.Toolkit.Tkb.Domain.DroneHqDto { ReleaseOpening = 1, PerLaunch = 2, ReleaseGapSeconds = 2f });
+            // ⭐ CE-19027 (the note ②) — the V7: 7.20 × 2.10 m, 3 400 kg ⇒ 0.48 m of draught, the missiles' noses 1.87 m above the keel. ⚠ The real one carries AIM-9 / R-73, which
+            //   refuse a ship; the demo's stands with two SURFACE missiles on the same rails (the user, 2026-12-25): the Javelin's round, fire-and-forget, so the boat may turn away at
+            //   once. No magazine: two on the rails, no reload. The rails are fixed 8° up; the turret slews the round's aim only (the renderer draws them fixed)
+            Usv(TkbEntityTypes.Usv_MaguraV7, "Magura V7 USV", 7.20f, 2.10f, 0.48f, 1.39f, new WeaponMount
+            {
+                WeaponType = "Javelin_ATGM", Ammunition = 2, Range = 2500, RateOfFire = 12, DamagePerHit = 1500, AimSeconds = 2f, FireOnMove = false,
+                AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_JavelinMissile), Category = WeaponCategory.Atgm, TurretIndex = 0,
+                MuzzleOffset = new System.Numerics.Vector3(1.5f, 0.36f, 0f),   // the missile's nose: half its 3.0 m ahead of its centre
+            });
+            builder.WithTurrets(TkbEntityTypes.Usv_MaguraV7, new TurretDto { PivotX = -0.80f, PivotZ = 1.06f,
+                TraverseMinDeg = -30f, TraverseMaxDeg = 30f, ElevationMinDeg = -5f, ElevationMaxDeg = 30f, TraverseRateDegPerSec = 60f, ElevationRateDegPerSec = 40f });
 
             // ── the FRIGATES: the small ship's hull pattern, the published beam, the note's draught and mast top; a bridge crew of two, unarmed ──
             void Frigate(long type, string name, byte faction, float length, float beam, float draft, float top)

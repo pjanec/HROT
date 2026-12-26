@@ -1761,6 +1761,14 @@
      "scenarios": [
       "scenarios/demos/modern-front/front-drone-house-look"
      ]
+    },
+    {
+     "id": "SEA-FPV-OUT-OF-HATCH",
+     "capability": "A crewless drone carrier stops, opens its hatch and releases its FPV drones one by one, then the group flies its ordered area",
+     "mechanism": "drones",
+     "scenarios": [
+      "scenarios/demos/naval/usv-hatch-release"
+     ]
     }
    ]
   },
@@ -6040,6 +6048,14 @@
      "mechanism": "water-boats",
      "scenarios": [
       "scenarios/demos/naval/os-cinderella-berths-astern"
+     ]
+    },
+    {
+     "id": "SEA-USV-CREWLESS-SAIL",
+     "capability": "A sea drone with nobody aboard (Magura V5 / V5 carrier / V7) sails an ordered point and stops there without grounding",
+     "mechanism": "water-boats",
+     "scenarios": [
+      "scenarios/demos/naval/usv-boats-sail"
      ]
     }
    ]

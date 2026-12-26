@@ -70,6 +70,33 @@ namespace Fdp.Toolkit.Behavior.Tests
 
         public void Dispose() => _w.Dispose();
 
+        /// <summary>
+        /// ⭐ <c>CE-19028</c> (DESIGN_Demo_Sea_Drones_Attack_A_Harbour §3a) — a vehicle with no seat for a person asks for its OWN hatch: it opens, stays open past the idle close,
+        /// and shuts when asked; one with a driver's seat may not (a man asks there). 🔴 Red-proof: <c>SeatsPeople</c> ignored ⇒ the crewed one opens too; the self branch dropped ⇒ nothing opens.
+        /// </summary>
+        [Fact]
+        public void CE19028_ACrewlessVehicle_AsksForItsOwnHatch_ACrewedOneMayNot()
+        {
+            const long Usv = 391;
+            var type = new TkbTemplate("Usv", Usv) { DisType = new DISEntityType { Kind = 1, Domain = 3, Category = 50 } };
+            type.AddDescriptor(new VehicleOpeningsDto { Openings = new List<OpeningDto> { new() { Id = 4, Kind = OpeningKind.Hatch, OpenSeconds = 3f } } });
+            _w.GetSingletonManaged<ITkbDatabase>().Register(type);
+            var alone = Vehicle(Usv, SeatRole.Station);
+            var crewed = Vehicle(Usv, SeatRole.Driver);
+            void Ask(Entity v, OpeningVerb verb) { _w.Bus.Publish(new OpeningRequestEvent { Vehicle = v, Man = v, Verb = verb, DoorPlus1 = 5 }); _w.Bus.SwapBuffers(); }
+            void Run(double seconds) { for (double until = _t + seconds; _t < until;) { _t += 0.1; _w.SetSingletonUnmanaged(new GlobalTime { TotalTime = _t }); _sys.Execute(_w, 0.1f); _w.Bus.SwapBuffers(); } }
+            Run(0.2);
+            Ask(alone, OpeningVerb.HeadOut);
+            Run(0.1);
+            Ask(crewed, OpeningVerb.HeadOut);
+            Run(20);
+            Assert.Equal(1f, _w.GetComponentRO<VehicleOpenings>(alone).ProgressAt(0, 3f, _t));
+            Assert.Equal(0f, _w.GetComponentRO<VehicleOpenings>(crewed).ProgressAt(0, 3f, _t));
+            Ask(alone, OpeningVerb.HeadIn);
+            Run(4);
+            Assert.Equal(0f, _w.GetComponentRO<VehicleOpenings>(alone).ProgressAt(0, 3f, _t));
+        }
+
         private Entity Vehicle(long type, params SeatRole[] roles)
         {
             var v = _w.CreateEntity();
