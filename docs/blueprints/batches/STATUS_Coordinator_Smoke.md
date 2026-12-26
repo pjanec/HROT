@@ -32,6 +32,10 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `02:40` — `mk-engage-record` (ours): a probe copy with `runFor` 20 (not 9.5) fails the same two rows ⇒ a real defect, not the run length —
+  filed **CE-13207** (a missed round at a figure carries no record). `af-takeoff` at `517d14d769`: twice "load made no progress for 30 s" (the first-use
+  airfield import never finishes there); now re-run with the head's imported airfield copied in.
+
 - `02:32` — `front-line-terrain-short` **13 / 13 PASS, 192 s** (the full walk: 444 s) ⇒ pinned as TRENCH-FIGHTING's canary; smoke ≈ **2 855 s (48 min)**.
   Its distance row settles at 108.75 s of a 194 s run. Now: `af-takeoff` alone at `517d14d769`, to see whether it can be bisected.
 

@@ -32,13 +32,13 @@ scenario so that way it is almost impossible to miss something"* · *"set up the
 | the catalogue | ✅ 785 / 785 (`python3 scripts/capability-catalogue.py --check`; re-run after every merge) |
 | the tools | ✅ `regression-select.py` · ✅ `smoke-run.sh` (parser FIXED `2026-12-26`: it reads `passed`/`failed`/`void` and `windowed/`) · ⏳ `scenario-bisect.sh` still unproven on a real red |
 | **smoke** | ✅ **v1 = the pinned list (`docs/smoke.json`, 14 pins): 76 / 76 PASS in 3 107 s at `5eb60eb8e7`**; with `front-line-terrain-short` (13/13, 192 s) pinned since ⇒ ≈ 48 min |
-| the reds v0 found | 10 canaries, every one replaced by its feature's smallest PASSING scenario; 9 fail identically at `517d14d769` (the clone's oldest commit) ⇒ older, not bisectable from a clone. Notes: `NOTE_Coordinator_To_{Behaviors,Air,Aero,Backend}_Smoke*.md`; ours: CE-13206 (trench defenders upright in enemy sight) + `mk-engage-record` (CE-4809's records, 10/12) |
+| the reds v0 found | 10 canaries, every one replaced by its feature's smallest PASSING scenario; 9 fail identically at `517d14d769` (the clone's oldest commit) ⇒ older, not bisectable from a clone. Notes: `NOTE_Coordinator_To_{Behaviors,Air,Aero,Backend}_Smoke*.md`; ours: CE-13206 (trench defenders upright in enemy sight) + CE-13207 (`mk-engage-record`: a missed round has no record) |
 | the hourly wake-up | `trig_01HKZGctjyzVMUPjouk2TD6a` (:39) into session `017kP9xr…`; the old `trig_01H5…` disabled. ⛔ Never delete either |
 
 ## 3. Next, in order
 
 1. `af-takeoff` (aero's red, 11/12): its age is unknown — if it PASSES at `517d14d769`, bisect it (`scripts/scenario-bisect.sh af-takeoff 517d14d769`, ~1 h) — that also proves the bisect tool.
-2. `mk-engage-record` is OURS (CE-4809): look at the two record rows (*a miss that names the man*, *figureRange never null*) — file a row or fix the scenario if the rows are stale.
+2. `mk-engage-record` is OURS: filed **CE-13207** (a missed round at a figure carries no record; not the run length — measured). Fixing it is product code (`CombatReport.cs:138` / `AimedShotSystem`) — a day task, not overnight.
 3. Report to the user: v1 green in ~48 min, the reds and their lanes, the board lean (their decision), and that CAPABILITIES still marks the noted reds ✅.
 4. Later (user decision): run smoke on every merge to `coordinator`; the GROUP tier for a feature whose canary goes red.
 
