@@ -62,7 +62,7 @@ set his gun up fires it on his own (§3, F10).
 The stage as the walk saved it (`Description` = What · Judge). `checks.json` = the rows of the show `usv-harbour-attack` (F1–F10, R1–R3), `runFor` 200.
 ⛔ As there, no row on any hit, any target or the ship's fate.
 
-@@RESULT@@
+**✅ PASS 18 / 18** (`scripts/scenario-regression.sh tut-55-harbour-attack`, `2026-12-26`): the drones out by 27.25 s · both missiles 52.5 s · the alarm 53 s · the ram boat set off 98 s · a gunner at his gun 95.25 s · a gun opens fire 106.2 s.
 
 | where the walked stage differs from the show | why |
 |---|---|

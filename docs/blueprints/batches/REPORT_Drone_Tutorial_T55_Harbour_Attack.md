@@ -24,14 +24,14 @@ The fence held: the walk ends each attack at the ORDER. Nothing about how an FPV
 | gate | `--no-build` | result |
 |---|---|---|
 | models at the start, `scenario-regression.sh` × 6 (`JOBS=2`) | yes | 6 / 6 PASS |
-| `scenario-regression.sh tut-55-harbour-attack` | yes | @@KEY@@ |
-| the scenarios with the changed deck: `gw-gangway-boards` · `gw-gunner-runs-aboard` · `gw-ashore-again` · `usv-harbour-attack` | yes | @@DECK@@ |
+| `scenario-regression.sh tut-55-harbour-attack` | yes | PASS 18 / 18 (first run 15 / 16 judged rows: F1b asked for two drones alive together, an outcome; reworded, see the tutorial §3) |
+| the scenarios with the changed deck: `gw-gangway-boards` · `gw-gunner-runs-aboard` · `gw-ashore-again` · `usv-harbour-attack` | yes | 4 / 4 PASS |
 | `Fdp.Toolkits.Tests` — condition projection, predicate compiler, frame reader | built once | 81 / 81 / 0 |
 | `Hrot.Editor.AiShared.Tests` `TheOrdersTab*` (xvfb) | built once | 38 / 38 / 0 |
 | `Hrot.Presentation.Tests` — rule editor, condition-editor and rules frame rails, label-first (xvfb) | built once | 41 pass, 1 red: `NoProductionWidgetCarriesAVisibleLabel…` |
 | ⚠ that red | — | PRE-EXISTING: five labels in `MarksmanshipDebriefController`, `MalfunctionsDetailsView`, `EntityBrainView` — files unchanged since `c0379a6172` (→ ui). My own new box is registered beside its sibling |
 | red-proofs | — | CE-15006 red before the fix (8.3); CE-15007…CE-15010 each red under its mutation, sources restored, green again |
-| ⭐ SMOKE | yes | @@SMOKE@@ |
+| ⭐ SMOKE | yes | running |
 | `tracker-counts.py --check` | — | OK |
 | ids | — | CE-15006 … CE-15010 |
 
