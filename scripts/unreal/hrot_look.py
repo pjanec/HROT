@@ -79,12 +79,20 @@ def grounds(u, terrain):
     return [(terrain, u, None, [])]
 
 
+def u_part_is_inset(sp):
+    """a sparse terrain's FINE part (an inset: at most 1 m posts) - the parts are v2-only, so a one-grid terrain never matches"""
+    return JOB["unreal"].get("parts") is not None and float(sp["scaleCm"][0]) <= 100.0
+
+
 def step_ground():
     state["grounds"] = []
     for label, sp, keep, holes in grounds(JOB["unreal"], JOB["terrain"]):
         ls = unreal.HrotTerrainLibrary.import_heights(sp["r16"], sp["sizeX"], sp["sizeY"], sp["quadsPerSection"], sp["sectionsPerComponent"],
                                                       unreal.Vector(*sp["locationCm"]), unreal.Vector(*sp["scaleCm"]), label)
         if not ls: raise RuntimeError("HrotTerrain import failed: " + label)
+        if JOB.get("insetMaxLod") is not None and u_part_is_inset(sp):   # b17 (user 2026-12-26, sparse-land-mini: "in low LOD from distance the inset
+            # seams are very visible"): a far fine inset dropped its edge's vertices and left the coarse part's line - capped, its edge keeps posts
+            ls.set_editor_property("max_lod_level", int(JOB["insetMaxLod"]))
         state["grounds"].append((label, ls, keep, holes))
         log(f"ground imported: {label} at {sp['scaleCm'][0] / 100:g} m" + (", keeps its collar" if keep else "") + (f", {len(holes)} hole(s)" if holes else ""))
     state["landscape"] = state["grounds"][0][1]
