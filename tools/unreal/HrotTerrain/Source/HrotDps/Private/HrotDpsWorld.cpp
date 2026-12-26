@@ -1050,6 +1050,28 @@ void UHrotDpsWorld::OnManDowned(const FHrotDpsSample& S)
 	Count(TEXT("man downed"));   // the fall itself is his PersonState (Injury) — this event is for a HUD / a log
 }
 
+FVector2D UHrotDpsWorld::AwayFromHull(const FVector& At) const
+{
+	// CE-19033: the nearest large boat whose hull is within 25 m of the point - the column leans to the side of her the burst is on
+	const AHrotVehicle* Best = nullptr; double BestD = 2500.0;
+	for (const TPair<int32, FEnt>& It : Ents)
+	{
+		const AHrotVehicle* V = Cast<AHrotVehicle>(It.Value.Actor.Get());
+		if (!V || !IsBoat(It.Value)) continue;
+		FVector O, X; V->GetActorBounds(true, O, X);
+		if (FMath::Max(X.X, X.Y) < 1000.0) continue;   // a ship, not a boat (the ram boat itself, gone or not)
+		const FVector L = V->GetActorTransform().InverseTransformPosition(At);
+		const FVector Ext = V->GetActorTransform().InverseTransformVector(X).GetAbs();
+		const double Dx = FMath::Max(0.0, FMath::Abs(L.X) - Ext.X), Dy = FMath::Max(0.0, FMath::Abs(L.Y) - Ext.Y * 0.5);
+		const double Dist = FMath::Sqrt(Dx * Dx + Dy * Dy);
+		if (Dist < BestD) { BestD = Dist; Best = V; }
+	}
+	if (!Best) return FVector2D::ZeroVector;
+	const FVector Right = Best->GetActorRightVector();
+	const double Side = FVector::DotProduct(At - Best->GetActorLocation(), Right) >= 0 ? 1.0 : -1.0;
+	return FVector2D(Right.X * Side, Right.Y * Side);
+}
+
 void UHrotDpsWorld::OnEffect(const FHrotDpsSample& S)
 {
 	if (!S.bValid) return;
@@ -1086,6 +1108,15 @@ void UHrotDpsWorld::OnEffect(const FHrotDpsSample& S)
 		const EBlastLook Look = BlastLookOf(D.EffectType, D.Size);
 		const bool bOnMetal = D.Surface == SimNetGateway_Protocol_DdsPlayer_EffectSurfaceVehicle;
 		// U-45: on WATER (HROT's surface) a splash instead of dust; a larger blast keeps its own fire and sound above it
+		// CE-19033: a LARGE blast on the water (a sea drone's charge, a shell) is white water, not the ground's dirt and fire: a column leaning
+		// away from a hull beside it; the explosion keeps only its flash and its sound (no fireball, no scorch)
+		if (D.Surface == SimNetGateway_Protocol_DdsPlayer_EffectSurfaceWater && R && (Look == EBlastLook::Mortar || Look == EBlastLook::TankHE))
+		{
+			R->AddWaterBurst(At, D.Size, AwayFromHull(At));
+			UHrotExplosionFx::ExplodeWith(GetWorld(), At, FVector::UpVector, Look == EBlastLook::TankHE ? EHrotBlast::TankHE : EHrotBlast::Mortar, nullptr, 1.f, false);
+			Count(TEXT("water burst"));
+			return;
+		}
 		if (D.Surface == SimNetGateway_Protocol_DdsPlayer_EffectSurfaceWater && R)
 		{
 			R->AddSplash(At, D.Size * (Look == EBlastLook::Puff ? PuffSizeScale : 1.f));
@@ -2012,6 +2043,7 @@ bool UHrotDpsWorld::MountedGunOfSeated(int32 PersonId, FVector& OutGunCm) const
 
 UHrotVehicleKit* UHrotDpsWorld::KitFor(int32 Id, const FEnt& E) const
 {
+	if (E.bStanding) if (const TSoftObjectPtr<UHrotVehicleKit>* K = StandingKitsByType.Find(E.TypeId)) return K->LoadSynchronous();
 	if (const TSoftObjectPtr<UHrotVehicleKit>* K = KitsByType.Find(E.TypeId)) return K->LoadSynchronous();
 	const TSoftObjectPtr<UHrotVehicleKit>* Best = nullptr;
 	int32 BestLen = -1;
@@ -2034,6 +2066,25 @@ UHrotVehicleKit* UHrotDpsWorld::KitFor(int32 Id, const FEnt& E) const
 void UHrotDpsWorld::SpawnIfReady(int32 Id, FEnt& E)
 {
 	if (E.Actor.IsValid() || !E.bHasEntity || !E.bHasState || E.bIsUnit) return;   // a body-less commander gets no stand-in body (DD-024)
+	if (StandingKitsByType.Contains(E.TypeId) && !E.bStandingDecided)
+	{
+		// user, usv-harbour-attack: the M2 and the ZU-23 standing on a quay and a deck drew as the roof gun. A weapon system with a standing kit
+		// waits a second after it first appears (the vehicles of the same load arrive meanwhile), then takes it if no vehicle stands within 4 m
+		const double Now = RealNow();
+		if (E.FirstSeenReal < 0) E.FirstSeenReal = Now;
+		if (Now - E.FirstSeenReal < 1.0) { DeferredSpawns.Add(Id); return; }
+		const FVector P = HrotDpsMotion::ToUnreal(E.Shown, OriginCm).GetLocation();
+		bool bNear = false;
+		for (const TPair<int32, FEnt>& It : Ents)
+		{
+			const FEnt& O = It.Value;
+			if (It.Key == Id || !O.bHasState || O.bHasPerson || O.Domain == SimNetGateway_Protocol_DdsPlayer_DomainPerson || StandingKitsByType.Contains(O.TypeId)) continue;
+			const bool bVehicle = Cast<AHrotVehicle>(O.Actor.Get()) != nullptr || KitsByType.Contains(O.TypeId);
+			if (bVehicle && FVector::DistSquared2D(HrotDpsMotion::ToUnreal(O.Shown, OriginCm).GetLocation(), P) < 400.0 * 400.0) { bNear = true; break; }
+		}
+		E.bStanding = !bNear; E.bStandingDecided = true;   // decided once, either way
+		UE_LOG(LogHrotDpsWorld, Display, TEXT("weapon system %d (type %lld): %s"), Id, E.TypeId, bNear ? TEXT("on a vehicle - the roof gun") : TEXT("standing on its own - its standing kit"));
+	}
 	if (E.Domain == SimNetGateway_Protocol_DdsPlayer_DomainAnimal)
 	{
 		AActor* A = SpawnAnimal(E, HrotDpsMotion::ToUnreal(E.Shown, OriginCm));
@@ -3353,7 +3404,9 @@ void UHrotDpsWorld::TickWaves(double SimNow)
 bool UHrotDpsWorld::IsBoat(const FEnt& E) const
 {
 	const TSoftObjectPtr<UHrotVehicleKit>* K = KitsByType.Find(E.TypeId);
-	return K && K->ToSoftObjectPath().ToString().Contains(TEXT("/Vehicles/Boats/"));
+	if (!K) return false;
+	const FString Path = K->ToSoftObjectPath().ToString();   // the non-commercial sea drones live under NC/ (user, usv-harbour-attack: no wake behind the Maguras)
+	return Path.Contains(TEXT("/Vehicles/Boats/")) || Path.Contains(TEXT("/DA_Usv_"));
 }
 
 void UHrotDpsWorld::TickWakes(double SimNow, float Dt)
@@ -3885,7 +3938,39 @@ void UHrotDpsWorld::DefaultLife()
 	AddDis(*FString::Printf(TEXT("1.2.0.%d.%d"), HrotDisCodes::AirCategory::AttackHelicopter, HrotDisCodes::Hrot::DragonSub), TEXT("DA_Dragon"));   // CE-6557: 20.199 (was 20.99)          // UH-60: no Black Hawk - the OH-1 with doors cut, seats, door guns (CE-12008, hrot_heli_kit.py)
 	// U-19h 21: HROT's TECHNICALS and pickup (TKB 104 HMG, 105 ATGM, 106 bare pickup, 108 DShK, 109 minigun, 110 ZU-23-2; NedTkbCatalog Pickup(): 5.3 x 1.9 m, drives like a car) were
 	// a grey box. The city pack's truck (DA_City_vehicle04_Truck, 5.6 m, a cab and a bed) is the closest open-bed vehicle we have; their weapon is its own entity on the roof / bed.
-	for (const int64 Type : { 104, 105, 106, 108, 109, 110 }) if (!KitsByType.Contains(Type)) KitsByType.Add(Type, Kit(TEXT("DA_City_vehicle04_Truck")));
+	// U-54 (2026-12-25): the pickup technical (Sketchfab, Mateusz Wolinski, Standard licence): 5.3 x 1.9 m like HROT's, its pintle post's top 1.88 m up -
+	// HROT's station (1.6 + the weapon's 0.3 pivot) - so the gun entity stands on the drawn post; seats in HROT's order (driver, gunner, the station)
+	for (const int64 Type : { 104, 105, 106, 108, 109, 110 }) if (!KitsByType.Contains(Type)) KitsByType.Add(Type, Kit(TEXT("DA_Pickup_Technical")));
+	// U-54: the GROUND weapon systems as their own models (were a 5 x 2.5 x 2 m box: a mortar's DIS class 10 and a towed gun's 5 are not the
+	// fixed-gun 42 the weapon-system drawing keys on). Barrels laid level in the kit, so HROT's elevation (GunPitch) is the drawn one; their gunner /
+	// loader seats in HROT's order (NOTE_UnrealIg_To_Backend_Crew_Served_Weapons). 609 M224, 610 the M224 scaled to an 81 mm tube, 611 M120,
+	// 612 the 152 mm M-10 as the 105 mm's stand-in
+	auto Weapon = [](const TCHAR* Name) { return TSoftObjectPtr<UHrotVehicleKit>(FSoftObjectPath(FString::Printf(TEXT("/Game/Hrot/Weapons/%s.%s"), Name, Name))); };
+	{
+		const TPair<int64, const TCHAR*> Ground[] = { { 609, TEXT("DA_Ws_MortarM224") }, { 610, TEXT("DA_Ws_MortarM252") }, { 611, TEXT("DA_Ws_MortarM120") },
+			{ 612, TEXT("DA_Ws_HowitzerM10") },
+			// acro CE-19040 (NOTE_Acro_To_UnrealIg_Lsv_And_Crew_Weapons_Types): 630 the 88 mm Flak 18/36, 631 the 152 mm M-10 as its own type
+			{ 630, TEXT("DA_Ws_Flak88") }, { 631, TEXT("DA_Ws_HowitzerM10") } };
+		// user, usv-harbour-attack (2026-12-26): 600 the M2 on its tripod and 615 the ZU-23-2 on its carriage, when they STAND ON THEIR OWN
+		const TPair<int64, const TCHAR*> Standing[] = { { 600, TEXT("DA_Ws_HmgM2Tripod") }, { 615, TEXT("DA_Ws_Zu23") } };
+		for (const TPair<int64, const TCHAR*>& T : Standing) if (!StandingKitsByType.Contains(T.Key)) StandingKitsByType.Add(T.Key, Weapon(T.Value));
+		for (const TPair<int64, const TCHAR*>& T : Ground) if (!KitsByType.Contains(T.Key)) KitsByType.Add(T.Key, Weapon(T.Value));
+	}
+	// acro CE-19040: 163 the Damen LSV (a boat kit: its frame on the water line), 164 ZSU-23-4, 165 Fennek, 166 the police Defender, 426 F/A-18C
+	if (!KitsByType.Contains(146)) KitsByType.Add(146, TSoftObjectPtr<UHrotVehicleKit>(FSoftObjectPath(TEXT("/Game/Hrot/Vehicles/Boats/DA_Usv_SeaBaby.DA_Usv_SeaBaby"))));   // 146 the Sea Baby
+	if (!KitsByType.Contains(163)) KitsByType.Add(163, TSoftObjectPtr<UHrotVehicleKit>(FSoftObjectPath(TEXT("/Game/Hrot/Vehicles/Boats/DA_Ship_DamenLSV.DA_Ship_DamenLSV"))));
+	{
+		const TPair<int64, const TCHAR*> Nc[] = { { 164, TEXT("NC/DA_Spaag_ZSU234") }, { 165, TEXT("NC/DA_Recon_Fennek") }, { 166, TEXT("NC/DA_Car_DefenderPolice") },
+			{ 426, TEXT("NC/DA_Air_FA18C") },
+			// the crewless boats (CE-13187 / acro CE-19027): 144 Magura V5 (explosive), 145 V3, 161 the V5 drone carrier (the same kit: its bay hatch is opening 1), 162 V7
+			{ 144, TEXT("NC/DA_Usv_MaguraV5") }, { 145, TEXT("NC/DA_Usv_MaguraV3") }, { 161, TEXT("NC/DA_Usv_MaguraV5") }, { 162, TEXT("NC/DA_Usv_MaguraV7") } };
+		for (const TPair<int64, const TCHAR*>& T : Nc)
+			if (!KitsByType.Contains(T.Key))
+			{
+				const FString Path(T.Value);
+				KitsByType.Add(T.Key, TSoftObjectPtr<UHrotVehicleKit>(FSoftObjectPath(FString::Printf(TEXT("/Game/Hrot/Vehicles/%s.%s"), T.Value, *Path.Mid(3)))));   // "NC/X" -> X
+			}
+	}
 	// HROT's MOTORCYCLE (TKB 115, NedTkbCatalog: seat 0 the driver, seat 1 the pillion - both astride and exposed - and a stowed cargo station):
 	// our motorcycle kit (U-17j), its seats in the same order (driver, passenger) with the riding clip
 	if (!KitsByType.Contains(115)) KitsByType.Add(115, Kit(TEXT("DA_Motorcycle")));
