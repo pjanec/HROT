@@ -42,7 +42,7 @@ Two stages, as T14: **A** the landing (`beach-deep`, 400 × 1000 m), **B** the d
 |---|---|---|---|---|
 | 65.11 | 🖥 | *File ▸ New ▸ New Scenario… ▸* **sparse-sea-tiny** ▸ OK ▸ `tutorials` ▸ `tut-65b-dive-and-hide` ▸ Create | Open sea. | ✅ (the folder's list: **CE-15012**) |
 | 65.12 | 🖥 | *Hostile… ▸* **Submarine (Type 209)** ▸ drag east at (600, 600); *Orders ▸* **Move to location** 3500, 600, speed 8 ▸ Apply | A submarine on the surface, sailing east. | ✅ |
-| 65.13 | 🖥 | *Friendly… ▸* **AH-64 Apache** ▸ drag west at (2600, 1500); *Orders ▸* **Platform move** 1100, 700, height **90**, speed 35 ▸ **Wait** 1 min ▸ **Platform move** 1100, 3800, height **250**, speed 70 ▸ Apply | A helicopter comes to look, stays a minute, and leaves. | ✅ |
+| 65.13 | 🖥 | *Friendly… ▸* **AH-64 Apache** ▸ drag west at (2600, 1500); *Orders ▸* **Move** 1100, 700, speed 35 ▸ **Wait** 1 min ▸ **Move** 1100, 3800, speed 70 ▸ Apply | A helicopter comes to look, stays a minute, and leaves. | ✅ after **CE-15013** (the first walk picked *Platform move*: it never left) |
 | 65.14 | 🖥 | *File ▸ Save*; Play | Nobody told the submarine to hide. | ✅ |
 | 65.15 | 🎬 | watch: beside the submarine, then under water | She sees the helicopter — and is gone. When the sky is clear she looks round, and comes up. | §3 |
 
@@ -54,6 +54,8 @@ Two stages, as T14: **A** the landing (`beach-deep`, 400 × 1000 m), **B** the d
 | 🔴 **CE-15012** | *New Scenario* and *Save As* said *(empty)* for `tutorials`, which holds forty scenarios — and gave no warning when a name in it was taken | ✅ fixed: one rule says which folder a scenario is in |
 | 🟠 **CE-15011** | the landing lane was three bare number boxes; the gunboat's *Support by fire* target too | ✅ fixed: a map point with *Pick Map* |
 | 🟡 (with CE-13114) | a squad placed empty showed a man's rows: *Carried by*, *Second man*, *In hand* | ✅ fixed: it is a unit by its type, with or without men |
+| 🟠 **CE-15013** | the helicopter's task list held *Platform move*, a ground vehicle's order, beside its own *Move*: picked, it did nothing | ✅ fixed: another class's way of the same order is not listed |
+| 🟡 **CE-15016** | a *Move* order's height is ignored by an aircraft: it flies at its own 120 m | → aero (their scenarios pass a height today; honouring it changes them) |
 | P3 | an *empty* unit's strength reads *1 / 1 men* once it commands a squad · *Set depth* rows do not say which depth when folded | noted |
 
 ## 3. The answer keys

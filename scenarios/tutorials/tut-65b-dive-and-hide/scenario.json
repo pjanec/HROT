@@ -157,14 +157,14 @@
           "activeTaskId": "00000000-0000-0000-0000-000000000000",
           "tasks": [
             {
-              "taskId": "8ca33d27-b476-4fa2-a59e-80a84631aa8b",
+              "taskId": "6c71d080-037d-4c60-aae0-2d0f1430b60d",
               "executingEngine": "",
-              "behaviorName": "PlatformMove",
+              "behaviorName": "Order.Move",
               "behaviorParams": {
                 "Location": [
                   1100,
                   700,
-                  90
+                  0
                 ],
                 "Speed": 35,
                 "ArrivalRadius": 0,
@@ -174,7 +174,7 @@
               "triggers": []
             },
             {
-              "taskId": "8c7f0cb2-d5d7-4c9c-803b-5871c0ef32dc",
+              "taskId": "ea771ff0-ef35-41b4-8054-dded8e92a893",
               "executingEngine": "",
               "behaviorName": "",
               "behaviorParams": "",
@@ -196,14 +196,14 @@
               ]
             },
             {
-              "taskId": "e694a627-dbab-4fa2-ad12-babcbe1205e1",
+              "taskId": "7b3aa27d-0716-4663-a29f-5979f00bcbf0",
               "executingEngine": "",
-              "behaviorName": "PlatformMove",
+              "behaviorName": "Order.Move",
               "behaviorParams": {
                 "Location": [
                   1100,
                   3800,
-                  250
+                  0
                 ],
                 "Speed": 70,
                 "ArrivalRadius": 0,
@@ -312,6 +312,7 @@
   },
   "Header": {
     "TerrainName": "sparse-sea-tiny",
+    "Description": "What: tutorial T65, second stage, built in the editor UI only. A Type 209 submarine sails east on the surface. A Blue attack helicopter flies up from the east, hovers near it for a minute and flies away. Nobody orders the submarine to hide: seeing the helicopter it dives and goes deep on its own, keeps its course, comes up to look round and surfaces once the sky is clear. Judge: on the surface at first and seen there; down below 24 m; once deep the helicopter does not see it; never closer to the bed than its clearance; it looks round, then surfaces; it held its course. Takes: docs/presentation/tutorials/TUTORIAL_T65_The_Submarine.md. CE-13235.",
     "World": {
       "ScenarioClock": {
         "Start": "2025-06-21T06:00:00+00:00"
@@ -398,7 +399,6 @@
           0
         ]
       }
-    },
-    "Description": "What: tutorial T65, second stage, built in the editor UI only. A Type 209 submarine sails east on the surface. A Blue attack helicopter flies up from the east, hovers near it for a minute and flies away. Nobody orders the submarine to hide: seeing the helicopter it dives and goes deep on its own, keeps its course, comes up to look round and surfaces once the sky is clear. Judge: on the surface at first and seen there; down below 24 m; once deep the helicopter does not see it; never closer to the bed than its clearance; it looks round, then surfaces; it held its course. Takes: docs/presentation/tutorials/TUTORIAL_T65_The_Submarine.md. CE-13235."
+    }
   }
 }

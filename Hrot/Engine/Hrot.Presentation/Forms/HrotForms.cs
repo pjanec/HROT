@@ -255,6 +255,21 @@ public static class HrotForms
             },
             new FormField
             {
+                // ⭐ CE-15015 (found walking tutorial T68) — a drawn route could not be CLOSED: a plane's racetrack, a patrol's round
+                Label = "Closed loop", Kind = FieldKind.Toggle, InfoTip = "a line from the last waypoint back to the first, round and round",
+                Has = (w, e) => w.HasManagedComponent<Hrot.Map.Common.Components.RoutePlan>(e),
+                ReadNumber = (w, e) => ((Fdp.ModuleHost.Abstractions.ISimulationView)w).GetManagedComponentRO<Hrot.Map.Common.Components.RoutePlan>(e) is { IsLoop: true } ? 1 : 0,
+                Apply = (w, e, v, _) =>
+                {
+                    Fdp.Toolkit.Replication.Edits.EditSteps.Run(w, e, "Route loop", (sim, x) =>
+                    {
+                        if (((Fdp.ModuleHost.Abstractions.ISimulationView)sim).GetManagedComponentRO<Hrot.Map.Common.Components.RoutePlan>(x) is { } plan) sim.SetManagedComponent(x, plan with { IsLoop = v != 0, Version = plan.Version + 1 });
+                    });
+                    return null;
+                },
+            },
+            new FormField
+            {
                 // ⭐ U-23 part 5 — the make-playable toggle (was the Playable tab's): an owner-side add / remove, the ONE op (PlayableOps)
                 Label = "Playable", Kind = FieldKind.Toggle,
                 Has = (w, e) => w.IsComponentTypeRegistered<Hrot.Common.Playable>() && IsActor(w, e),   // ⭐ CE-6592 ⑨ — not a map graphic
