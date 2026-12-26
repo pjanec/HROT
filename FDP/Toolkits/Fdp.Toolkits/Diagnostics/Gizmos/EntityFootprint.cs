@@ -83,6 +83,13 @@ namespace Fdp.Toolkit.Diagnostics.Gizmos
                 lengthMetres = vp.Length;
                 widthMetres  = vp.Width;
             }
+            // ⭐ CE-18063 — a boat or ship: its hull, as the placed one is drawn
+            else if (template.GetDescriptor<Fdp.Toolkit.Tkb.Domain.HullParamsDto>() is not null
+                     && template.GetDescriptor<Fdp.Toolkit.Tkb.Domain.BodyGeometryDto>() is { Length: > 0f, Width: > 0f } hull)
+            {
+                lengthMetres = hull.Length;
+                widthMetres  = hull.Width;
+            }
             ApplyFallback(ref lengthMetres, ref widthMetres);
         }
 
