@@ -176,7 +176,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-19048</c> — how many men of a load a boat type seats (the seats <c>SeatPresets.LoadSeats</c> fills); a type that states none takes them all.</summary>
         private static int PassengerSeats(Fdp.Interfaces.ITkbDatabase db, long boat)
         {
-            if (!db.TryGetByType(boat, out var t) || t?.GetDescriptor<CarrierDefDto>() is not { } carrier) return int.MaxValue / 2;
+            if (!db.TryGetByType(boat, out var t) || t?.GetDescriptor<Fdp.Toolkit.Tkb.Domain.CarrierDefDto>() is not { } carrier) return int.MaxValue / 2;
             int n = 0;
             foreach (var seat in carrier.Seats) if (seat.Role == SeatRole.Passenger && seat.StartWith == 0) n++;
             return n > 0 ? n : int.MaxValue / 2;
