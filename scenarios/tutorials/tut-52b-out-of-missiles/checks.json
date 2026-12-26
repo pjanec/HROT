@@ -1,0 +1,93 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T52_Air_To_Air.md - the answer key of tutorial T52's second scenario (CE-13222), built in the editor UI only on air-range. What: an F-16 with an empty gun and its four missiles is ordered onto two MiGs that only fly on, then home. Judge: it fires from inside 6 km, turns to the second MiG, breaks off once the last missile is gone, and goes home. How many MiGs fall is not judged (R-3130). Rows from the models ac-winchester, ac-head-on-shot.",
+  "runFor": 200,
+  "golden": {
+    "every": 20
+  },
+  "expect": [
+    {
+      "name": "A1 he fires at the first MiG",
+      "on": "shot",
+      "by": "F-16C Fighting Falcon 1",
+      "n": 1,
+      "at": "MiG-29 Fulcrum 1"
+    },
+    {
+      "name": "A2 he turns to the second",
+      "on": "shot",
+      "by": "F-16C Fighting Falcon 1",
+      "n": 1,
+      "at": "MiG-29 Fulcrum 2"
+    },
+    {
+      "name": "A3 his fourth missile is his last",
+      "on": "shot",
+      "by": "F-16C Fighting Falcon 1",
+      "n": 4
+    },
+    {
+      "name": "A4 with nothing left he breaks off",
+      "on": "field",
+      "who": "F-16C Fighting Falcon 1",
+      "path": "AirCombatState.Manoeuvre",
+      "op": "in",
+      "value": [
+        "Disengage",
+        12
+      ]
+    },
+    {
+      "name": "A5 and flies home",
+      "on": "near",
+      "who": "F-16C Fighting Falcon 1",
+      "point": [
+        -6000,
+        0
+      ],
+      "within": 2500
+    },
+    {
+      "name": "R1 he never fires beyond 6 km",
+      "never": {
+        "on": "shot",
+        "by": "F-16C Fighting Falcon 1",
+        "n": 1,
+        "where": {
+          "range": [
+            ">",
+            6000
+          ]
+        }
+      }
+    },
+    {
+      "name": "R2 his empty gun never fires",
+      "never": {
+        "on": "shot",
+        "by": "F-16C Fighting Falcon 1",
+        "n": 1,
+        "where": {
+          "weaponIndex": 0
+        }
+      }
+    },
+    {
+      "name": "R3 he never fires a fifth missile",
+      "never": {
+        "on": "shot",
+        "by": "F-16C Fighting Falcon 1",
+        "n": 5
+      }
+    },
+    {
+      "name": "R4 he never flies into the ground",
+      "never": {
+        "on": "field",
+        "who": "F-16C Fighting Falcon 1",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": 130
+      }
+    }
+  ]
+}
