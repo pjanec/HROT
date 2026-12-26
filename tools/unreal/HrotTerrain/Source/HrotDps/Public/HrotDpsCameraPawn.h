@@ -191,6 +191,9 @@ private:
 	double LookYawOffset = 0, LookPitchOffset = 0;
 	float Arm = 0;
 	bool bPlaced = false;
+	/** U-57: the free camera starts where HROT's 3-D map camera is (its first View sample), once - not when the command line placed it */
+	bool bStationViewTaken = false;
+	void TakeStationViewOnce();
 	// free flight
 	FVector FlyVelocity = FVector::ZeroVector;   // cm/s
 	float FlyHeld = 0, WheelTravel = 0, WheelIdle = 10, WheelSign = 0;

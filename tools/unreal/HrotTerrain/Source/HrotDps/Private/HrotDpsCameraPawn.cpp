@@ -54,6 +54,9 @@ void AHrotDpsCamera::BeginPlay()
 		PC->ClientSetHUD(AHrotDpsHud::StaticClass());   // U-18m — the menu, the crosshair, the player's lines
 	}
 	FreeFov = Cam->FieldOfView;
+	// U-57: a camera asked for on the command line wins over HROT's map camera
+	const TCHAR* Cl = FCommandLine::Get(); FString S; int32 I = 0;
+	bStationViewTaken = FParse::Value(Cl, TEXT("HrotIgView="), S, false) || FParse::Value(Cl, TEXT("HrotIgFollow="), I) || FParse::Param(Cl, TEXT("HrotIgDirector"));
 	// no controller (Simulate, a test, a render node): the same HUD through the debug-draw service, onto the viewport looking through us
 	if (!Cast<APlayerController>(GetController()))
 		DebugHud = UDebugDrawService::Register(TEXT("Game"), FDebugDrawDelegate::CreateUObject(this, &AHrotDpsCamera::DrawDebugHud));
@@ -155,6 +158,27 @@ void AHrotDpsCamera::PlaceDirector(float Dt)
 	Cam->SetWorldLocationAndRotation(W->EnuMToUnreal(FVector(V.P)), HrotDpsMotion::ToUnreal(V.Q));
 }
 
+void AHrotDpsCamera::TakeStationViewOnce()
+{
+	// U-57 (user: "position the initial camera to what hrot is publishing as map camera"): HROT writes its 3-D map camera's pose every frame
+	// (CameraSuggestions.Write - the operator's free camera when nothing drives it); the gateway sends it as View. The first sample places
+	// our free camera there; after that the camera is the operator's own (V still follows the station's view).
+	if (bStationViewTaken) return;
+	if (Mode != EHrotCameraMode::Free || !FlyVelocity.IsNearlyZero()) { bStationViewTaken = true; return; }   // the user took the camera first
+	UHrotDpsWorld* W = UHrotDpsWorld::Get(this);
+	if (!W) return;
+	const UHrotDpsWorld::FViewNow V = W->ViewNow();
+	if (!V.bHas) return;
+	bStationViewTaken = true;
+	FVector2D Vp(16, 9); if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Vp);
+	const double Aspect = Vp.Y > 0 ? Vp.X / Vp.Y : 16.0 / 9.0;
+	const float HFov = float(FMath::RadiansToDegrees(2.0 * FMath::Atan(FMath::Tan(FMath::DegreesToRadians(double(V.FovDeg)) * 0.5) * Aspect)));
+	const FVector At = W->EnuMToUnreal(FVector(V.P));
+	PlaceAt(At, HrotDpsMotion::ToUnreal(V.Q), HFov);
+	FreeFov = HFov;
+	UE_LOG(LogTemp, Display, TEXT("HROT camera: started at HROT's map camera (source %d, mode %d) %s, vertical fov %.0f"), V.Source, V.Mode, *At.ToString(), V.FovDeg);
+}
+
 void AHrotDpsCamera::Orbit(float YawDeg, float PitchDeg)
 {
 	if (FollowDistance < EyesBelow) { LookYawOffset += FMath::DegreesToRadians(YawDeg); LookPitchOffset = FMath::Clamp(LookPitchOffset + FMath::DegreesToRadians(PitchDeg), -1.2, 1.2); }
@@ -208,6 +232,7 @@ void AHrotDpsCamera::Tick(float Dt)
 		}
 	}
 	if (Mode == EHrotCameraMode::Player) { TickPlayer(Dt, Cast<APlayerController>(GetController())); NoteCarry(); return; }
+	TakeStationViewOnce();
 	TickInput(Dt);
 	if (Mode == EHrotCameraMode::Follow) PlaceFollow(Dt);
 	else if (Mode == EHrotCameraMode::Director) PlaceDirector(Dt);
