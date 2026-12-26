@@ -50,8 +50,9 @@ bare on a shore → sand; OSM wins where both exist). The sand surface (§2 E, C
 
 ![the archipelago — 20 × 20 km, input frame](archipelago-map.svg)
 
-*What the picture shows that prose could not: where each 1 m inset sits against the deep channel, the reef and the ferry route — i.e. that the submarine's channel runs
-between the karst and the harbour island, the reef lies across the karst ↔ beach-island short cut, and the ferry crosses open water clear of both.*
+*⭐ v2 (§0): the picture is DRAWN FROM OSM — each real island's coastline, roads, buildings, woods and Peleliu's runway, moved to its place; the deep channel is designed.
+What it shows that prose could not: how close the real islands sit once composed (Ko Lipe 2 km from Peleliu's north tip, the karst cluster across the channel), and
+that Peleliu's runway's approaches lie over open water. ⛔ The synthetic sketch it replaced is gone.*
 
 ## 2. Decisions — the handoff's leans, measured
 
