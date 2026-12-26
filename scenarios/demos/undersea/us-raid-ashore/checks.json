@@ -74,13 +74,14 @@
    "path": "SimTransform.Position.1",
    "op": ">",
    "value": 660,
-   "quantifier": "atLeast:4"
+   "quantifier": "atLeast:7"
   },
   {
-   "name": "(F4) they fire on the guard post",
+   "name": "(F4) ashore, they fire on the guard post",
    "on": "shot",
    "by": "*Raid ",
-   "at": "*Post Guard"
+   "at": "*Post Guard",
+   "after": 150
   },
   {
    "name": "(F5) the submarine is down again",
