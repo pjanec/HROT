@@ -32,6 +32,12 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `12:10` — user: *"Yes"* (merge both · B-5's hysteresis). **`backend` and `behaviors` merged into `coordinator`** (reviewed: their merge origins + a
+  hot-path hazard scan of every added production line — two hits, both pre-existing or build-time; each lane's smoke row 76 / 76). Tracker conflicts only
+  (CE-13207 closed by backend · CE-13206 behaviors' text); the atlas page 3 + index are behaviors' (byte-equal). Catalogue 796 / 796 (nine new scenarios
+  placed: gangways, the gunner running aboard, carrier recovery under way, the USV orders / plans / harbour show, T33's key). **B-5 dispatched:**
+  [hysteresis on the cover search](HANDOFF_Coordinator_To_Behaviors_Cover_Search_Hysteresis.md) (R-4444).
+
 - `11:45` — **behaviors and backend reported** ([behaviors](https://github.com/pjanec/HROT/blob/behaviors/docs/blueprints/batches/REPORT_Behaviors_Smoke_Reds.md) ·
   [backend](https://github.com/pjanec/HROT/blob/backend/docs/blueprints/batches/NOTE_Backend_To_Coordinator_Smoke_Reds_Done.md)); each lane's smoke row 76 / 76.
   B-1…B-4 green (2 not reproduced at their HEAD, 1 fixed — idle life stepped an `InertSop` man; 2 rows reworded for realism; B-4 the squad is 9 since

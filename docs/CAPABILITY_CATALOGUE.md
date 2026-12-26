@@ -31,10 +31,10 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | command-orders | `ORDERS-AND-COMMANDERS` | Orders, missions and commander seats | 8 | 6 |
 | command-orders | `SCENARIO-AUTHORING-TOOLS` | Runtime force insertion and blueprint behaviours | 7 | 6 |
 | command-orders | `SUPPORT-REQUESTS` | Calling for fire and support | 8 | 5 |
-| devices | `CREWED-WEAPONS` | Crewed and automatic weapons | 4 | 4 |
-| devices | `DEVICE-OPERATION` | Operating handheld and mounted devices | 15 | 15 |
+| devices | `CREWED-WEAPONS` | Crewed and automatic weapons | 5 | 5 |
+| devices | `DEVICE-OPERATION` | Operating handheld and mounted devices | 16 | 16 |
 | devices | `REPLICAS-MALFUNCTIONS` | Physical replicas and device malfunctions | 6 | 6 |
-| drones | `COMBAT-DRONES` | FPV and recon drones in combat | 13 | 12 |
+| drones | `COMBAT-DRONES` | FPV and recon drones in combat | 14 | 13 |
 | drones | `DRONE-LINK-JAMMING` | Drone radio links and counter-drone jamming | 6 | 6 |
 | drones | `TRAINEE-DRONE-FLIGHT` | A trainee flies a drone with a ground station | 11 | 11 |
 | fire | `AIR-TO-GROUND-ATTACK` | Aircraft attacking ground targets | 5 | 4 |
@@ -81,14 +81,14 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | training | `STATION-UI-DEBRIEF` | Trainee station screens and debrief | 5 | 5 |
 | training | `TRAINEE-CHECK-IN` | A trainee checks in at a station | 12 | 11 |
 | training | `TRAINING-PLANS` | Training plans, progression and navigation exercises | 7 | 6 |
-| vehicles-riding | `BOAT-BOARDING` | Boarding, leaving and landing from boats | 11 | 7 |
+| vehicles-riding | `BOAT-BOARDING` | Boarding, leaving and landing from boats | 12 | 8 |
 | vehicles-riding | `CONVOYS-TRAFFIC` | Convoys and road traffic | 8 | 7 |
 | vehicles-riding | `CREW-CABIN` | A crew trains in a shared vehicle cabin | 10 | 10 |
 | vehicles-riding | `MOVING-PLATFORMS` | Riding moving decks, lifts and trains | 9 | 8 |
 | vehicles-riding | `TANK-TACTICS` | Armoured fighting tactics | 7 | 5 |
 | vehicles-riding | `VEHICLE-PASSENGERS` | Riding in buses and carriers | 7 | 6 |
 | water-boats | `BOAT-COMBAT` | Fighting from and between boats | 8 | 4 |
-| water-boats | `WATER-NAVIGATION` | Boats and ships navigating | 11 | 6 |
+| water-boats | `WATER-NAVIGATION` | Boats and ships navigating | 12 | 7 |
 
 ## `AGG-COMBAT` — Aggregate units fighting
 
@@ -164,7 +164,7 @@ Helicopters and jets ride, launch from and recover onto a moving carrier deck.
 - `SEA-CARRIER-DECK-CARRIES-AIRCRAFT` — A parked aircraft is carried with a sailing carrier · `nv-carrier-heli-ride`
 - `SEA-CARRIER-HELI-LAUNCH` — A helicopter takes off from a sailing carrier's deck · `nv-carrier-heli-launch`
 - `SEA-CARRIER-HELI-LAND` — A helicopter ordered to a deck point lands on a stopped carrier · `nv-carrier-heli-land`
-- `SEA-CARRIER-RECOVERY` — A helicopter returning to base claims a deck spot and lands on a carrier, moored or under way · `nv-carrier-heli-returns-after-she-moved`, `nv-carrier-plane-recovers`, `nv-carrier-plane-recovers-underway`
+- `SEA-CARRIER-RECOVERY` — A helicopter returning to base claims a deck spot and lands on a carrier, moored or under way · `nv-carrier-heli-returns-after-she-moved`, `nv-carrier-plane-recovers`, `nv-carrier-plane-recovers-underway`, `nv-carrier-heli-lands-fast` …
 - ⚠ `SEA-CARRIER-RECOVERY-PLAN-STEP` — A helicopter whose plan step is return-to-base recovers onto a carrier that moves, returns or changes speed · `nv-carrier-heli-plan-authored-return`, `nv-carrier-heli-return-she-is-MOORED`, `nv-carrier-heli-return-she-moved-4m`, `nv-carrier-heli-return-she-moved-and-came-BACK` …
 - `SEA-CARRIER-JET-LAUNCH` — A jet launches from a carrier deck without touching the water · `nv-carrier-jet-launch`, `nv-carrier-jet-round-trip`
 - ⚠ `SEA-CARRIER-JET-ROUND-TRIP` — A jet born on deck flies out and recovers onto the same carrier unordered · `nv-carrier-jet-round-trip`
@@ -337,6 +337,7 @@ Men man and deploy heavy MGs, carry launchers, and sentry guns fire by themselve
 - `FIRES-CREWED-WEAPON` — A man takes the seat of a stowed heavy machine gun, deploys it and fires it at an intruder. · `ua-m2-engage`, `ua-weapon-systems`
 - `FIRES-SENTRY-GUN` — An automatic sentry gun detects and fires on an intruder by itself. · `ua-weapon-systems`
 - `FIRES-CARRY-WEAPON` — A man picks up a stowed portable launcher and carries it. · `ua-weapon-systems`
+- `SEA-GUNNER-RUNS-TO-DECK-GUN` — A gunner runs aboard a ship over her gangway to an unmanned deck gun, mans it and engages a boat · `gw-gunner-runs-aboard`
 
 ## `DEVICE-OPERATION` — Operating handheld and mounted devices
 
@@ -357,6 +358,7 @@ A trainee picks up and works devices by buttons, sensor modes and HUDs, ranges a
 - `DEVICES-TARGET-HANDOFF` — A target measured by a rangefinder is sent over a link to another device (binoculars, designator), which shows a cue; unaddressed devices get nothing. · `dv-linked-target`, `dv-ltd-linked`, `dv-stacked-devices`
 - `DEVICES-LASE-DUTY` — A laser designator powers, sets its PRF code, lases within its duty limit and cools down, refusing invalid presses. · `dv-hud-click`, `dv-ltd-procedure`
 - `TRAINING-DEVICE-LINKED` — Linked devices hand a measured target from a rangefinder to binoculars. · `tr-device-linked-pair`
+- `TUTORIAL-T33-TRAINEE-DEVICES` — The trainee's devices set up in the editor (tutorial T33 answer key): designator, remote weapon station, range targets · `tut-33-the-trainees-devices`
 
 ## `REPLICAS-MALFUNCTIONS` — Physical replicas and device malfunctions
 
@@ -386,6 +388,7 @@ FPV drones hunt, loiter and strike vehicles, foxholes, dugouts and houses, while
 - `FRONT-DRONE-BATTERY-RETURN` — A drone flies home at its battery reserve and lands at its post · `front-recon-orbit`
 - `FRONT-DRONE-INDOOR-LOOK` — A drone enters a house by the open door, looks through rooms on both storeys and comes out · `front-drone-house-look`
 - `SEA-FPV-OUT-OF-HATCH` — A crewless drone carrier stops, opens its hatch and releases its FPV drones one by one, then the group flies its ordered area · `usv-hatch-release`
+- `SEA-USV-ATTACK-ORDERS` — A crewless boat takes an attack order: a missile boat fires at a ship, an explosive boat sets off its charge · `usv-orders`, `usv-harbour-attack`
 
 ## `DRONE-LINK-JAMMING` — Drone radio links and counter-drone jamming
 
@@ -998,6 +1001,7 @@ Troops and vehicles board and leave boats and ships over quays, ramps and sides,
 - ⚠ `SEA-AMPHIBIOUS-RAID` — A platoon asks its ship for lift, the ship launches RHIBs with the stowed squads, and they land dry and hold offshore · `sr-raid-opposed`, `sr-ship-raid-quiet`
 - ⚠ `SEA-LANDING-FIRES` — A gunboat covers a landing and shifts its fire off the beach as the boats close · `sr-raid-opposed`
 - `SEA-VEHICLE-DRIVES-ABOARD-FERRY` — A vehicle lines up with a beached ferry's ramp, waits for it to come down and drives onto the car deck · `nv-ferry-jeep-drives-on`, `nv-ferry-jeep-round-trip`
+- `SEA-GANGWAY-BOARD-AND-LEAVE` — Men walk up a ship's gangway to stand on her deck, and down it ashore; the gangway comes up before she sails · `gw-gangway-boards`, `gw-ashore-again`
 
 ## `CONVOYS-TRAFFIC` — Convoys and road traffic
 
@@ -1093,3 +1097,4 @@ Boats run rivers and harbours, ships take open-sea routes, avoid each other, doc
 - ⚠ `SEA-SHIPS-AVOID-EACH-OTHER` — Two ships on crossing courses give way so their hulls never overlap · `os-ships-cross`
 - ⚠ `SEA-SHIP-BERTHS-ASTERN` — A large ship swings on the spot and berths stern-first at a quay, then leaves ahead · `os-cinderella-berths-astern`
 - `SEA-USV-CREWLESS-SAIL` — A sea drone with nobody aboard (Magura V5 / V5 carrier / V7) sails an ordered point and stops there without grounding · `usv-boats-sail`
+- `SEA-USV-PLANS-WAIT` — Crewless boats coordinate by mission plans that wait for each other's legs · `usv-plans-wait`
