@@ -279,6 +279,8 @@ namespace Hrot.Editor
         private StructEdit.Core.IComponentEditService? _runSetupEditService;   // ⭐ AQ108 D24 — built on first use by the scenario picker's Run setup
         private readonly Hrot.Editor.Scenario.HeaderParamsSchemaSource _headerParams;   // ⭐ CE-4210 P2 (MA-5)
         private Hrot.Editor.Scenario.ParametersDrawer? _parametersDrawer;
+        private Hrot.Editor.Scenario.TrainingCourseSection? _trainingCourse;   // ⭐ CE-6647 — the Scenario tab's Training course section
+        internal Hrot.Editor.Scenario.TrainingCourseSection? TrainingCourseSectionForTest => _trainingCourse;
         private Hrot.Editor.Scenario.SaveSelectionAsMacroWindow? _saveSelectionWindow;   // ⭐ CE-4210 MA-9
         private Hrot.Presentation.Windows.ProblemsWindow? _problemsWindow;   // ⭐ CE-4318 (L-6)
         /// <summary>⭐ CE-4318 — the Problems count sits right after the time control group (0) and its separator (10).</summary>
@@ -4092,7 +4094,7 @@ namespace Hrot.Editor
                 EventFocus:     _eventFocus,           // ⭐ CE-4263 — Details ▸ Event for a clicked timeline event
                 SelectNetworkEntity: n => SelectNetworkEntity(n),
                 Rules:          () => _rulesWindow,     // ⭐ U-18 / RX2 — the rule's detail in Details, through the one window
-                ScenarioFooter: () => _parametersDrawer?.DrawHeader(),   // ⭐ CE-4346 — the Parameters header under the ONE Scenario tab (the form)
+                ScenarioFooter: () => { _trainingCourse?.DrawHeader(); _parametersDrawer?.DrawHeader(); },   // ⭐ CE-4346 — the Parameters header under the ONE Scenario tab (the form); ⭐ CE-6647 the Training course above it
                 Pick:           () => FormsPick,   // ⭐ P-7 7d — + the CE-1059 entity list the retired Mission panel had   // ⭐ U-23 / D4 — Put aboard… picks on the map
                 Missions:       () => _missionService,   // ⭐ P-7 / 7a — the Orders tab over the one mission facade
                 ParamsTypeOf:   name => Hrot.Presentation.Behavior.BehaviorParamsForm.ParamsTypeOf(name, _behaviorRegistry),   // ⭐ P-7 7b — a task's fields
@@ -4133,6 +4135,7 @@ namespace Hrot.Editor
             // ⭐⭐ CE-4346 — the MAP-BACKGROUND views: the ONE Scenario tab is the Scenario FORM (EntityDetailsBundle, every host) with this editor's Parameters
             //   header under it (ScenarioFooter); ⛔ SUPERSEDED (CE-1161): a second raw "Scenario" view (ScenarioEnvironmentView) beside it — retired. The Zones view stays.
             _parametersDrawer ??= WireParametersDrawer(new Hrot.Editor.Scenario.ParametersDrawer(_headerParams, () => macroArgsEditService));   // ⭐ CE-4253 — the parameter editor
+            _trainingCourse ??= new Hrot.Editor.Scenario.TrainingCourseSection(new Hrot.Editor.Scenario.TrainingCourseAuthoring(() => _world, EditHistory, () => _tkbDatabase));   // ⭐ CE-6647 (training §51)
             _scenarioWorkspace.DetailsViews.Add(
                 Hrot.Editor.AiShared.Shell.ZonesDetailsViewDescriptor.For(
                     rows:     () => Hrot.Presentation.Zones.ZoneStatusReader.Read(_world!),

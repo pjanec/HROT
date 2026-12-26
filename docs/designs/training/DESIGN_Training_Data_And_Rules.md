@@ -2,7 +2,7 @@
 state: LIVE
 build-state: §19 the store BUILT (CE-4716); §20 the rules engine BUILT (CE-4718, CE-4717); the rest DESIGN — a pre-implementation DRAFT of every file format, rule and API shape, written to expose gaps (user, `2026-11-29`); not built
 updated: 2026-11-29 (§20 the RULES ENGINE ready to build — pure functions, CE-4718 before CE-4717) · 2026-11-29 (§19 the STORE ready to build — ITrainingStore, JsonFolderTrainingStore, the records, ST-1–ST-8 and its rails; CE-4716) · 2026-11-29 (§18 the second review folded in: one id table (runId per run, the station mints the attempt id, the role in runKey), MacroInsertion copies EpisodeTag, every verdict is his member root, a per-instance close, the episode payload grows and Stop is two steps, late joiners evaluated over their own window, death / respawn, the replication table; ids prefixed TDR-) · 2026-11-29 (§17 the stored attempt distinguishes scenario and episode runs: the run union, runKey, runId, verdictSource, the sim window, the recording union, attempt schemaVersion 2) · 2026-11-29 (§16 the episode's final evaluation: the exercise's closing machinery scoped by ONE PhaseOf(world, self), EpisodeResult, EndEpisode sharing EndExercise's code, ending ≠ removing) · 2026-11-29 (§15 a plan step runs a SCENARIO or an EPISODE (run: {scenario} | {episode, host, args}); the training block in the run's own file; host scenarios; the flow's two load paths; EpisodeResult; slice 1 builds the scenario path only) · 2026-11-29 (§14 a worked example: the nav-basic plan, one trainee through 8 attempts with exact numbers, the variants guided / in-order / release / no re-training; the TR-S2a rails) · 2026-11-29 (§13 unlocking / recommending / imposing in one picture — criteria are data, evaluation only in the service, the recommender's policy chosen per plan) · 2026-11-29 (§12 the async ITrainingService, simplified: Task + Result<T> with refusals as values, the flow polls in its tick) · 2026-11-29 (§11 the exchange end to end — the station flow the only caller, Preview for the debrief, recommendations and series only from the service, guided plans) · 2026-11-29 (§10 round 2: the trainee SPAWNED at a trainee start, StartAttempt when his station first possesses him (TrainingAttemptBinder, TraineeOf), the verdict = his MemberEvaluation member root, indicators in the evaluation macro, plans on the trainee record (seeded), deleted not erased) · 2026-11-29 (first draft — the NAS tree, every file with an example, the scenario header's training block, the rules (proficiency, levels, unlocks, the rehearsal gate, the recommender), the API, machine drivability, and the gaps the drafting exposed)
-current-answer: ⭐ §50 plans maintained in the web app — draft, one check, publish, retire, the installed copy, assignment (CE-3567, R-3125, READY-TO-BUILD) · ⭐ §49 the way in for a tester — the dev-account hint, File › Training management…, the demo trainees (CE-3566, BUILT) · ⭐ §48 the lane reset between two courses (CE-6512, BUILT — see its AS BUILT) · ⭐ §43 one check-in, many episodes — site members, the flow's episode path, run ids, the recording window (CE-4776/4743p2/4739/4768, READY-TO-BUILD) · ⭐ §42 episodes ③ — the two-step stop (CE-4766, READY-TO-BUILD) · ⭐ §41 the cluster half — the deploy server's node hosts the service (CE-4761 part 2, READY-TO-BUILD) · ⭐ §40 episodes ①+② — one handler on both hosts, a course at a lane, EpisodeSpec (CE-4764/4765, READY-TO-BUILD) · ⭐ §39 navigation level 2 — AvoidArea + ordered checkpoints by triggers (CE-4763, READY-TO-BUILD) · ⭐ §38 who hosts the HTTP host + web app (CE-4761, editor half READY-TO-BUILD) · ⭐ §36 the instructor service (CE-4753 A, READY-TO-BUILD) · ⭐ §37 the web app (CE-4753 B, READY-TO-BUILD) · ⭐ §35 the management rules end to end (CE-4727, BUILT — see its AS BUILT) · ⭐ §34 the station flow part C + the navigation scenarios (CE-4726c + CE-4725 part 2, BUILT — see its AS BUILT) · ⭐ §33 the station flow part B — the state machine (CE-4726b, BUILT — see its AS BUILT) · ⭐ §32 the station flow part A — a training seat (CE-4726a, BUILT — see its AS BUILT) · ⭐ §31 per-trainee evaluation (CE-4743 part 1, BUILT — see its AS BUILT) · ⭐ §30 the HTTP host + remote client (CE-4752, BUILT — see its AS BUILT; the WaitCheckIn cursor fix) · ⭐ §29 CE-4741 measured, parked (D-2) · ⭐ §28 the per-instance close (CE-4742, BUILT — see its AS BUILT) · ⭐ §27 the header Training block + header step catalogue (CE-4725 part 1, BUILT — see its AS BUILT) · ⭐ §26 macro insertion carries the episode (CE-4740, BUILT — see its AS BUILT) · ⭐ §25 the spool (CE-4721, BUILT — see its AS BUILT) · ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
+current-answer: ⭐ §51 a course set up in the editor (CE-6647, BUILT) · ⭐ §50 plans maintained in the web app — draft, one check, publish, retire, the installed copy, assignment (CE-3567, R-3125, READY-TO-BUILD) · ⭐ §49 the way in for a tester — the dev-account hint, File › Training management…, the demo trainees (CE-3566, BUILT) · ⭐ §48 the lane reset between two courses (CE-6512, BUILT — see its AS BUILT) · ⭐ §43 one check-in, many episodes — site members, the flow's episode path, run ids, the recording window (CE-4776/4743p2/4739/4768, READY-TO-BUILD) · ⭐ §42 episodes ③ — the two-step stop (CE-4766, READY-TO-BUILD) · ⭐ §41 the cluster half — the deploy server's node hosts the service (CE-4761 part 2, READY-TO-BUILD) · ⭐ §40 episodes ①+② — one handler on both hosts, a course at a lane, EpisodeSpec (CE-4764/4765, READY-TO-BUILD) · ⭐ §39 navigation level 2 — AvoidArea + ordered checkpoints by triggers (CE-4763, READY-TO-BUILD) · ⭐ §38 who hosts the HTTP host + web app (CE-4761, editor half READY-TO-BUILD) · ⭐ §36 the instructor service (CE-4753 A, READY-TO-BUILD) · ⭐ §37 the web app (CE-4753 B, READY-TO-BUILD) · ⭐ §35 the management rules end to end (CE-4727, BUILT — see its AS BUILT) · ⭐ §34 the station flow part C + the navigation scenarios (CE-4726c + CE-4725 part 2, BUILT — see its AS BUILT) · ⭐ §33 the station flow part B — the state machine (CE-4726b, BUILT — see its AS BUILT) · ⭐ §32 the station flow part A — a training seat (CE-4726a, BUILT — see its AS BUILT) · ⭐ §31 per-trainee evaluation (CE-4743 part 1, BUILT — see its AS BUILT) · ⭐ §30 the HTTP host + remote client (CE-4752, BUILT — see its AS BUILT; the WaitCheckIn cursor fix) · ⭐ §29 CE-4741 measured, parked (D-2) · ⭐ §28 the per-instance close (CE-4742, BUILT — see its AS BUILT) · ⭐ §27 the header Training block + header step catalogue (CE-4725 part 1, BUILT — see its AS BUILT) · ⭐ §26 macro insertion carries the episode (CE-4740, BUILT — see its AS BUILT) · ⭐ §25 the spool (CE-4721, BUILT — see its AS BUILT) · ⭐ §24 the editor's service + debug routes + test clock (CE-4722, BUILT — see its AS BUILT) · ⭐ §23 the embedded service (CE-4720, BUILT — see its AS BUILT) · ⭐ §22 the seed (CE-4719, BUILT — see its AS BUILT) · ⭐ §21 the service contract + fake (H-1, BUILT — see its AS BUILT) · ⭐ §20 the rules engine (CE-4718 + CE-4717, BUILT — see its AS BUILT) · ⭐ §19 the store (CE-4716, BUILT — see its AS BUILT) · ⭐ §18 the review folded in (TDR-1–TDR-15, WINS over §15–§17) · ⭐ the spawn / episode / attempt model is DESIGN_Training_Stations_And_Equipment.md §6 · ⭐ §17 the attempt's run union (S-1–S-7) · ⭐ §16 episode evaluation (V-1–V-7) · ⭐ §15 runs: scenarios and episodes (P-1–P-8) · ⭐ §14 the worked example · ⭐ §13 (R-1–R-5) · ⭐ §12 the async API (A-1–A-4) · ⭐ §11 the exchange (X-1–X-5) · ⭐ §10 (WINS over §3's trainee / root / indicators, §6's StartAttempt timing, §9 G-1 / G-4 / G-5 / G-14) · the whole document · §9 lists the GAPS found while drafting (each with a lean) — the point of the exercise
 stale-below: nothing
 known-rot: ⛔ SUPERSEDED by §50 (R-3125) — §13's "DEFINED — data, authored in git, seeded" for PLANS and §22's "plans/** always replaced": plans are edited in the web app, the repo copy seeds only an absent plan · ⛔ SUPERSEDED by §22 — §8's `data/shared/training/` (the seed's source is `<repo>/training/`, SD-1) · ⛔ SUPERSEDED by §21 — §12's `AttemptId(Guid)`, its server-issued id, `ScenarioStamp` in StartAttempt and the DTO names StepState / Recommendation (SC-2, SC-3) · ⛔ SUPERSEDED by §18 — S-3 and §17.1's id rows (one id table, TDR-1) · V-3's episode Outcome as the verdict (TDR-3) · G-4b's station-side TraineeOf stamp (stations §19 TST-4) · P-3 / P-6 where they mint ids (TDR-1) · ⛔ SUPERSEDED by §17 — §4.5's attempt `scenario` field and §12's ScenarioStamp / AttemptDraft shape (now the run union, schemaVersion 2) · ⛔ SUPERSEDED by §15 — §4.2's step field "scenario" (now "run", read compatibly) · §12's ScenarioStamp (now RunStamp) · ⛔ SUPERSEDED by §10 — §3's `trainee` / `root` / in-scenario `indicators` (G-5c) · §6 StartAttempt at the Start button (G-4b) · §9 G-14 erase (deleted instead) · the §7 sequence's StartAttempt position
 known-conflict: none
@@ -3939,3 +3939,71 @@ Built as drawn (the class, sequence and module diagrams hold); the deviations an
 | shared | `Shared/PlainSelect.razor` (a native `<select>` — MudBlazor 7.15 has no native select) · `wwwroot/css/app.css` | — | the mockup's underline selects are drawn with it |
 
 ⚠ Cross-lane touches (backend files, minimal): `Hrot.Training/Testing/DemoInstructorService.cs` — `TraineePage.Assigned` carries the mockup's two plans and `AssignPlanAsync` records its call (the W8 rails need both). `InstructorPage.Done(Result<bool>)` was added beside `Take`. Facts for the next reader: the fidelity side-by-sides were produced by rendering each page with bUnit inside `MainLayout` (the theme provider emits the palette), wrapping `cut.Markup` in HTML with MudBlazor's own CSS and `app.css`, and screenshotting with Playwright — no server; ⚠ bUnit leaves the drawer closed (no breakpoint JS), so the harness flips its open classes. The demo's draft steps (N-1…N-5) name paths the demo content list does not hold, so W6 shows them as *not in the content* where the mockup shows resolved titles.
+
+## 51. CE-6647 — a training course is SET UP IN THE EDITOR: the Scenario tab's *Training course* section *(ui, `2026-12-26`; found walking tutorial T38 (CE-13208); mockup [`mockups/training-course-editor.svg`](mockups/training-course-editor.svg); build-state: BUILT — see §51.4)*
+
+**The gap** (measured, editor UI only): a scenario becomes a course by `header.training` (§27) naming a deploy role, a spawn point `@Key` and an evaluation `@Key`. ⛔ No editor surface wrote the block, no
+surface wrote an entity's `RefKey`, and a Deploy Role's person was a bare TKB number in the raw *Components* tab. A course could only be hand-written JSON.
+
+**INVENTORY** (grep + `search_graph`, `ui` 2026-12-26): `ScenarioHeader.Training` (opaque `JsonObject`, carried and round-tripped — HB-1) · `ScenarioDescription.HeaderOf / Stamp / HeaderJsonOf`
+(the resident header) · `ScenarioSaveCore.HeaderOf` (⛔ did NOT copy `Training` — a save dropped the block) · `HeaderParamsSchemaSource` (the header writer with the ONE `EditHistory`) ·
+`ParametersDrawer` (the collapsing header under the Scenario tab, `ScenarioFooter`) · `TrainingBlocks.ParseScenario` (the ONE reader) · `StochasticUnitFill.IsPerson` · `RefKey` (read by
+`TrainingFlow.TryFindSpawn`; no editor writer) · `DeployRole` (born by `GameplayBirth`, Person 0; no form).
+
+```mermaid
+classDiagram
+  direction LR
+  class TrainingCourseSection { <<NEW, Hrot.Editor>> Draw(): the collapsing header under the Scenario tab }
+  class TrainingCourseAuthoring { <<NEW, Hrot.Editor, no ImGui>> Read() Course · SetOn() · SetField() · PickRole() · SetRoleName() · SetPerson() · PickStart() · PickEvaluation() · Problem() }
+  class ScenarioDescription { <<existing>> HeaderOf · Stamp : header.Training }
+  class EditHistory { <<existing, ONE undo>> Do(label, apply, undo) }
+  class TrainingBlocks { <<existing>> ParseScenario : the refusal line }
+  class DeployRole { <<existing component>> Name · PersonTkbType }
+  class RefKey { <<existing component>> Value : written when an entity is first picked }
+  class ScenarioSaveCore { <<existing, FIXED>> HeaderOf now copies Training }
+  TrainingCourseSection --> TrainingCourseAuthoring
+  TrainingCourseAuthoring --> ScenarioDescription
+  TrainingCourseAuthoring --> EditHistory
+  TrainingCourseAuthoring ..> TrainingBlocks
+  TrainingCourseAuthoring --> DeployRole
+  TrainingCourseAuthoring --> RefKey
+```
+
+*What the picture shows: one new model and one new drawer; the block, the undo, the reader and the save are the existing ones.*
+
+```mermaid
+sequenceDiagram
+  participant U as author
+  participant S as TrainingCourseSection
+  participant A as TrainingCourseAuthoring
+  participant W as editor world
+  U->>S: tick Training course
+  S->>A: SetOn(true)
+  A->>W: Stamp(header + training block) — one undo step
+  U->>S: Starts at ▸ Firing point
+  S->>A: PickStart(entity)
+  A->>W: RefKey "FiringPoint" on the area (if none) + training.start "@FiringPoint" — one undo step
+  U->>S: File ▸ Save
+  Note over W: ScenarioSaveCore.HeaderOf copies Training ⇒ the file carries the block
+```
+
+```mermaid
+graph TD
+  ES[EditorSubsystem.RegisterWindows] -->|constructs, passes the world + EditHistory + TKB db| S[TrainingCourseSection]
+  SF[EntityDetailsBundle.ScenarioFooter] -->|every frame the Scenario tab draws| S
+  SF --> P[ParametersDrawer]
+  CGF[CGF / player hosts] -.never compose it — authoring is the editor's.-> S
+```
+
+*What the picture shows: the section exists only in the editor, under the one Scenario tab, above Parameters.*
+
+| # | decision |
+|---|---|
+| CE-6647-1 | the section writes the block with the §27 field names; `debrief` stays as loaded (null on a new course) |
+| CE-6647-2 | picking a start / evaluation gives the entity a `RefKey` from its name (letters and digits, ≤ 31 bytes, suffixed until unique) — only when it has none; an authored key is never renamed |
+| CE-6647-3 | *Starts at* offers the spawn areas; *Scored by* offers the `MemberEvaluation` rules; *Role* offers the Deploy Roles, with its name and person edited in place |
+| CE-6647-4 | the status line is `TrainingBlocks.ParseScenario` plus the three lookups the station flow makes — never a second validator of the block |
+
+### 51.4 AS BUILT
+Filled by the batch: see `TheTrainingCourseSectionTests` (Hrot.Editor.Tests). ⚠ Not built here: the evaluation's `args` (e.g. `faceA` for the two-face basic check) stay JSON-only — the generic
+library `macros/evaluation/marksmanship` needs none.
