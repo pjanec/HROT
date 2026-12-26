@@ -67,7 +67,7 @@ related-designs:
 
 ## 4 · The answer key
 
-`scenarios/tutorials/tut-10b-heavy-drop-raid` — KEY10B
+`scenarios/tutorials/tut-10b-heavy-drop-raid` — ⭐ **PASS 13 / 13** on its first run, golden recorded (`2026-12-26`; 900 simulated seconds, ~10 min): out at 42 s, the men 8 s later, down at 81 s, freed at 304 s, at the house at 367 s, inside at 451 s, nobody lost.
 
 ## 5 · Found
 
