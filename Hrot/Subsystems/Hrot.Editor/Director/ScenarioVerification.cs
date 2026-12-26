@@ -1084,6 +1084,10 @@ namespace Hrot.Editor.Director
                 if (me.IsNull || !world.IsAlive(me)) continue;
                 units++;
                 bool prone = Components(id)?["StanceStatus"]?["CurrentStance"]?.ToString() == "Prone";
+                // ⭐ CE-13206 (user, `2026-12-26`: "count the trench as cover. firing over the trench lip counts as a firing position" — if he stands
+                //   INSIDE it, feet below the ground) — "upright" also passes over a man in a fighting position (the occupant state the muscle writes
+                //   only while he stands in a bay or a hole): seen over its lip is a firing position, not standing in the open
+                if (Components(id)?["FightingPositionOccupant"] is JsonObject) prone = true;
                 bool seen = false;
                 bool sheltered = cover != null && PositionOf(id) is { } at && NearCover(world, cover, at, c.M, found);
                 if (!(c.Upright && prone) && !sheltered)

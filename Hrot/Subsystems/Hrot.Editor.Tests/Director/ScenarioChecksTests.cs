@@ -3691,7 +3691,9 @@ public sealed class ScenarioChecksTests
                 {"name": "prone", "on": "exposed", "who": "Prone Man", "by": "*Red "},
                 {"name": "seen by the dead only", "on": "exposed", "who": "Watched By Dead", "by": "*Red "},
                 {"name": "seen beside cover, cover counted", "on": "exposed", "who": "Seen Man", "by": "*Red ", "m": 2},
-                {"name": "seen in the open, cover counted", "on": "exposed", "who": "Open Man", "by": "*Red ", "m": 2}] }
+                {"name": "seen in the open, cover counted", "on": "exposed", "who": "Open Man", "by": "*Red ", "m": 2},
+                {"name": "in his bay, upright", "on": "exposed", "who": "Bay Man", "by": "*Red ", "upright": true},
+                {"name": "in his bay", "on": "exposed", "who": "Bay Man", "by": "*Red "}] }
             """, out var problems);
         Assert.Empty(problems);
         var world = new EntityRepository();
@@ -3718,6 +3720,8 @@ public sealed class ScenarioChecksTests
         var seen = Unit("Seen Man", 101); Unit("Hidden Man", 102);
         var prone = Unit("Prone Man", 103, "Prone"); var watched = Unit("Watched By Dead", 104);
         var open = Unit("Open Man", 105, x: 60);
+        var bay = Unit("Bay Man", 106, "Crouched");   // ⭐ CE-13206 — crouched in a trench bay, firing over its lip
+        w.Comps[106]!["FightingPositionOccupant"] = new JsonObject { ["Depth"] = 1.5 };
         var red = Unit("Red Eye", 201, x: 100); var dead = Unit("Red Dead", 202, hp: 0f, x: 100);
         void Track(Entity eye, params Entity[] targets)
         {
@@ -3729,7 +3733,7 @@ public sealed class ScenarioChecksTests
             }
             world.AddComponent(eye, t);
         }
-        Track(red, seen, prone, open);
+        Track(red, seen, prone, open, bay);
         Track(dead, watched);
         var book = new ConditionBook(checks, w, 0);
         book.Observe(1);
@@ -3738,6 +3742,8 @@ public sealed class ScenarioChecksTests
         Assert.False(v["unseen"].Ok);
         Assert.False(v["prone, upright"].Ok);
         Assert.True(v["prone"].Ok);
+        Assert.False(v["in his bay, upright"].Ok);   // ⭐ CE-13206 — a fighting position is a firing position, not standing in the open
+        Assert.True(v["in his bay"].Ok);
         Assert.False(v["seen by the dead only"].Ok);
         Assert.False(v["seen beside cover, cover counted"].Ok);   // ⭐ CE-2459 — firing over cover is a firing position
         Assert.True(v["seen in the open, cover counted"].Ok);
