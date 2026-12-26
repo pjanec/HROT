@@ -1,0 +1,82 @@
+{
+ "title": "Sea drones attack a harbour",
+ "caption": "Three crewless boats: one lets drones out of its hatch, one fires missiles, one rams",
+ "anchors": {
+  "stop": {
+   "on": "field",
+   "who": "Drone Boat",
+   "path": "MissionPlanQueue.CurrentTask",
+   "op": ">=",
+   "value": 1
+  },
+  "fire": {
+   "on": "task",
+   "who": "Missile Boat",
+   "is": "FireAtTarget"
+  },
+  "run": {
+   "on": "field",
+   "who": "Ram Boat",
+   "path": "MissionPlanQueue.CurrentTask",
+   "op": ">=",
+   "value": 1
+  }
+ },
+ "shots": [
+  {
+   "at": 0,
+   "seconds": 8,
+   "follow": "Support Ship",
+   "distance": 220,
+   "yaw": 60,
+   "pitch": -20,
+   "why": "the ship at her berth, from high over all"
+  },
+  {
+   "at": "stop-1",
+   "seconds": 14,
+   "follow": "Drone Boat",
+   "distance": 18,
+   "yaw": 120,
+   "pitch": -20,
+   "why": "the hatch opens and the drones come out"
+  },
+  {
+   "at": "fire-1",
+   "seconds": 8,
+   "follow": "Missile Boat",
+   "distance": 22,
+   "yaw": 150,
+   "pitch": -12,
+   "why": "two missiles leave the rails"
+  },
+  {
+   "at": "fire+7",
+   "seconds": 10,
+   "follow": "Deck Gunner",
+   "distance": 14,
+   "yaw": -60,
+   "pitch": -15,
+   "why": "the alarm: the gunners run"
+  },
+  {
+   "at": "run+16",
+   "seconds": 24,
+   "follow": "Ram Boat",
+   "distance": 25,
+   "yaw": 160,
+   "pitch": -10,
+   "why": "the ram boat's way in"
+  },
+  {
+   "at": "run+58",
+   "seconds": 16,
+   "follow": "Deck Gunner",
+   "distance": 10,
+   "yaw": -80,
+   "pitch": -14,
+   "why": "the deck gun opens up at the missile boat"
+  }
+ ],
+ "state": "script"
+}

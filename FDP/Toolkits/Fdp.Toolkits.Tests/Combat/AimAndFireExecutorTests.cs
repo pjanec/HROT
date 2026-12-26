@@ -3938,6 +3938,40 @@ namespace Fdp.Toolkit.Combat.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-19043</c> — a man at a CREWED gun (a machine gun on its tripod: no station, no host) fires IT, never the rifle on his back; the gun dry, his rifle; a mortar's gunner is left to the scoring.
+        /// 🔴 Red-proof: the crewed branch of <c>StationGunOf</c> removed ⇒ no gun ⇒ red. 📐 gw-gunner-runs-aboard: 199 rifle rounds at 290 m, the M2 silent.
+        /// </summary>
+        [Theory]
+        [InlineData(Fdp.Toolkit.Tkb.Domain.WeaponCategory.MachineGun, true)]
+        [InlineData(Fdp.Toolkit.Tkb.Domain.WeaponCategory.Mortar, false)]
+        public void CE19043_AtACrewedGun_HeFiresTheGun_NotHisRifle(Fdp.Toolkit.Tkb.Domain.WeaponCategory category, bool theGun)
+        {
+            WeaponSystemTypes();
+            const long Tripod = 9190431;
+            var db = (Fdp.Toolkit.Tkb.TkbDatabase)_world.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>()!;
+            var t = new Fdp.Interfaces.TkbTemplate("Tripod gun", Tripod);
+            t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto { Mounts = { new Fdp.Toolkit.Tkb.Domain.WeaponMountDto { Category = category, TurretIndex = 0 } } });
+            t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.TurretSuiteDto { Turrets = { new Fdp.Toolkit.Tkb.Domain.TurretDto { TraverseMinDeg = -180f, TraverseMaxDeg = 180f, ElevationMaxDeg = 60f } } });
+            t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WeaponSystemDto { MountKinds = Fdp.Toolkit.Tkb.Domain.MountKinds.Ground });
+            t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.CarrierDefDto { Exposure = PassengerExposure.Open, Seats = { new Fdp.Toolkit.Tkb.Domain.SeatDto { Role = SeatRole.Gunner } } });
+            db.Register(t);
+            var gun = WeaponSystemOf(Tripod, Vector3.Zero);
+            new Fdp.Toolkit.Behavior.Translators.CarrierTkbTranslator().Inject(_world, gun, t);
+            var man = WsSoldier(Vector3.Zero);
+            _world.AddComponent(man, new WeaponState { Ammo = 30, MaxAmmo = 30 });
+            Assert.Equal(Fdp.Toolkit.Behavior.EmbarkResult.Applied, Fdp.Toolkit.Behavior.Embarkation.TryEmbark(_world, man, gun, SeatRole.Gunner));
+            Assert.Equal(man, WeaponSystems.ControllerOf(_world, gun));
+            Assert.True(WeaponSystems.CanFire(_world, gun, out var why), $"held by {why}");
+            Assert.Equal(theGun, WeaponSystems.StationGunOf(_world, man, out var his) >= 0);
+            if (!theGun) return;
+            Assert.Equal(gun, his);
+            Assert.True(WeaponSystems.IsControlledIndex(WeaponChoice.Choose(_world, man, SpawnTarget(new Vector3(0f, 100f, 1f)), out var chosen)));
+            Assert.Equal(gun, chosen);
+            _world.GetComponentRW<WeaponState>(gun).Ammo = 0;
+            Assert.True(WeaponSystems.StationGunOf(_world, man, out _) < 0, "a dry gun is no gun");
+        }
+
+        /// <summary>
         /// ⭐⭐ WS-3 (W-E; §4c) — an AUTOMATIC weapon system nobody operates is its own controller: its own brain fires its mount 0. A
         /// MANUAL one nobody mans has no controller: its brain holds (W-D — a brain on the weapon never fights its operator's).
         /// ✅ Red-proof: ControllerOf returning the weapon for a manual one too ⇒ the manual sentry fires ⇒ red.

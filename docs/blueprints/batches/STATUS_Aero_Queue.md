@@ -608,3 +608,36 @@ the SHIP's velocity** ⇒ the velocity-gated branch is not in the rotorcraft's m
 ⚠ **And one measured fact says where to look**: under way it **follows her** and never descends ⇒ **the failure is the FOLLOW → DESCEND transition**, not the
 descent. ⭐ Next search starts there, knowing it is **not** speed-dependent and **not** the handle.
 ⛔ Not guessed further.
+
+## `2026-12-25` — ⭐⭐⭐ CE-14032: THERE IS A THRESHOLD; my own §72 is overturned
+
+📐 **At 0.1 m/s she LANDS** (F1 ✅ F2 ✅, and she really moved). At 1, 2 and 4 m/s she does not. ⇒ **the threshold is between 0.1 and 1 m/s.**
+⛔ **§72 said "no threshold ⇒ binary" and used it to rule out the whole chase family. That is WITHDRAWN.** My error: three samples **all above the threshold**,
+read as "no threshold anywhere". **Three points on one side of a boundary say nothing about where it is.**
+⭐ The lead was a code read: §75.4 narrowed it to the follow→descend transition, whose gate is `status == Success` on the move to the hover point ⇒ **the
+helicopter must ARRIVE, and a hold on a moving point lags it.** 0.1 m/s landing and 1 m/s not is exactly that shape.
+⭐ **Fix shape**: the arrival test for a landing on a moving deck should be **frame-relative**, not a world point it can never catch.
+⛔ **Not built** — where the test lives and whether the lag exceeds its radius are unmeasured. ⚠ §72 looked this solid too: **next is a trace, not a patch.**
+
+## `2026-12-25` — ⭐⭐ CE-14032: the number — a **1.5 m** arrival radius against a moving deck
+
+🔒 `SpotRadiusM = 1.5f`. `Choose` issues the move to the hover point (30 m above the spot) with that radius, and `Land` will not start the descent until it
+reports `Success` ⇒ **the helicopter must hold within 1.5 m of a point sliding away at the deck's speed.**
+📐 At **1 m/s** a hold's steady-state lag exceeds 1.5 m ⇒ never arrives, follows for ever. At **0.1 m/s** it does not ⇒ it lands. **That is exactly where the
+measured threshold sits.** ⚠ The lag is read, not measured.
+⭐ **The fix is this design's own §27.3**: hold it FRAME-RELATIVE, as `Aboard` does — *"am I within 1.5 m of the spot IN HER FRAME?"*, where her motion cancels.
+⛔ **Not widening the radius** — that trades one magic number for another and fails again at a higher speed.
+
+## `2026-12-25` — ⛔ CE-14032: the lag is STILL unmeasured; both probe sets were mine to get wrong
+
+⛔ The `LAG` and `OVER` probes are worthless: the passes report **`t 0 s`** ⇒ they fired at SPAWN, with the helicopter parked on her deck, because I omitted
+`atEnd` and they are "ever" probes. They measure the spawn, not the hover. The `LAG` set is wrong too — it never passed even at spawn, where the geometry says
+it should have.
+🔒 **So §76.5's account (a 1.5 m radius against a moving deck) stays READ, not measured** — unchanged.
+⚠⚠ **Two consecutive measurements invalidated by my own probe design is the signal to stop**, the same pattern as the four failed probes earlier. ⭐ Next
+session: write the probe with `atEnd`, verify its geometry against a moment whose answer is known, and only then trust it.
+
+## `2026-12-26` — ✅✅ CE-14032 SOLVED: a helicopter comes home to a carrier under way
+
+📐 A live trace showed it never chased the deck at all: it had **lost its home**, which stayed where she had lain. Behind that, three more: a spot fixed in the world, braking that
+trails a moving point, and (CE-14037) a helicopter destroyed as it lifted off a deck under way. All four are fixed. 📄 [§77](../../designs/naval/DESIGN_Shipboard_Aviation.md)

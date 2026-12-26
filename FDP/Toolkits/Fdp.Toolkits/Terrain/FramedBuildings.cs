@@ -307,6 +307,8 @@ namespace Fdp.Toolkit.Terrain
         public readonly float RampSide(Vector3 local) => -(local.X - RampHinge.X) * RampDirY + (local.Y - RampHinge.Y) * RampDirX;
         /// <summary>Its length and width (m).</summary>
         public float RampLength, RampWidth;
+        /// <summary>⭐ CE-19038 — 1 when the ramp is a ship's GANGWAY (<see cref="Fdp.Toolkit.Tkb.Domain.OpeningDto.Gangway"/>).</summary>
+        public byte RampGangway;
 
         /// <summary>⭐ CE-3750 (C-7) — 1 when the frame's vehicle has a combat platform: its shell pieces resist by its armour.</summary>
         public byte HasArmour;
@@ -479,7 +481,7 @@ namespace Fdp.Toolkit.Terrain
             p.RampHinge = new Vector3(ramp.HingeX, ramp.HingeY, ramp.HingeZ);
             float facing = ramp.FacingDegrees * (MathF.PI / 180f);   // ⭐ CE-3785 — the way it opens (0 = forward)
             p.RampDirX = MathF.Cos(facing); p.RampDirY = MathF.Sin(facing);
-            p.RampLength = ramp.LengthM; p.RampWidth = ramp.WidthM;
+            p.RampLength = ramp.LengthM; p.RampWidth = ramp.WidthM; p.RampGangway = ramp.Gangway ? (byte)1 : (byte)0;
             // C-5 — the lip stops on the ground (the bed under water, the sand on a beach): the first angle at which it touches
             if (repo.HasSingletonManaged<TerrainWorld>() && repo.GetSingletonManaged<TerrainWorld>() is { } world && a > 0f)
             {

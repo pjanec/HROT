@@ -78,6 +78,14 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Usv_MaguraV5] = D(1, 3, CountryTable.Ukraine, 50, 200, 0, 0),   // Magura V5 — HROT surface Unmanned · 200
             [TkbEntityTypes.Usv_MaguraV3] = D(1, 3, CountryTable.Ukraine, 50, 201, 0, 0),   // Magura V3 — HROT surface Unmanned · 201
             [TkbEntityTypes.Usv_SeaBaby] = D(1, 3, CountryTable.Ukraine, 50, 202, 0, 0),    // Sea Baby — HROT surface Unmanned · 202
+            [TkbEntityTypes.Usv_MaguraV5Carrier] = D(1, 3, CountryTable.Ukraine, 50, 203, 0, 0),   // Magura V5 drone carrier — HROT surface Unmanned · 203 (CE-19027)
+            [TkbEntityTypes.Usv_MaguraV7] = D(1, 3, CountryTable.Ukraine, 50, 204, 0, 0),   // Magura V7 — HROT surface Unmanned · 204 (CE-19027)
+            // ⭐ CE-19040 — unreal-ig's LSV and vehicles (⚠ HROT-picked subcategories, 200 and up, where no SISO row was looked up)
+            [TkbEntityTypes.Ship_DamenLsv] = D(1, 3, 153, 16, 200, 0, 0),        // Damen LSV — Netherlands Auxiliary · HROT 200 (class SmallShip)
+            [TkbEntityTypes.Spaag_Zsu234] = D(1, 1, 222, 2, 202, 0, 0),          // ZSU-23-4 Shilka — Russia AFV · HROT 202. ⚠ AFV on purpose: category 28 is a wheeled missile truck to the 3-D family, the hit shape and the firing smoke
+            [TkbEntityTypes.Recon_Fennek] = D(1, 1, 78, 2, 201, 0, 0),           // Fennek — Germany AFV · HROT 201
+            [TkbEntityTypes.Car_DefenderPolice] = D(1, 1, 0, 81, 210, 0, 0),     // Land Rover Defender, police — Car · HROT 210
+            [TkbEntityTypes.Jet_FA18C] = D(1, 2, 225, 1, 9, 3, 0),               // F/A-18C Hornet — US Fighter
             [TkbEntityTypes.Ship_FrigateFfg7] = D(1, 3, 225, 6, 200, 0, 0),                 // FFG-7 — US Guided Missile Frigate · HROT 200
             [TkbEntityTypes.Ship_FrigateType054A] = D(1, 3, CountryTable.China, 6, 200, 0, 0),   // Type 054A — China Guided Missile Frigate · HROT 200
             [TkbEntityTypes.IFV_Puma] = D(1, 1, 78, 2, 200, 0, 0),                          // SPz Puma — Germany AFV · HROT 200
@@ -141,6 +149,9 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.WeaponSystem_PickUpRifle] = D(1, 1, 0, 42, 6, 0, 0),   // Rifle (pick-up) — HROT Fixed gun · 6 pick-up rifle
             [TkbEntityTypes.WeaponSystem_PickUpPistol] = D(1, 1, 0, 42, 7, 0, 0),   // Pistol (pick-up) — HROT Fixed gun · 7 pick-up pistol
             [TkbEntityTypes.WeaponSystem_ExplosiveCharge] = D(1, 1, 0, 43, 4, 0, 0),   // Explosive charge — HROT Fixed launcher · 4 explosive charge
+            [TkbEntityTypes.WeaponSystem_SeaDroneCharge] = D(1, 1, 0, 43, 4, 1, 0),   // Sea drone charge — HROT … explosive charge · specific 1 (CE-19037)
+            [TkbEntityTypes.WeaponSystem_Flak88] = D(1, 1, 78, 42, 200, 0, 0),   // 88 mm Flak 18/36 — Germany Fixed gun · HROT 200 (CE-19040)
+            [TkbEntityTypes.WeaponSystem_HowitzerM10] = D(1, 1, 222, 5, 200, 0, 0),   // 152 mm M-10 — Russia towed artillery · HROT 200 (CE-19040)
             [TkbEntityTypes.WeaponSystem_TowTripodSight] = D(1, 1, 0, 43, 1, 3, 1),   // TOW (tripod, sight unit) — HROT … TOW (sight unit)
             [TkbEntityTypes.WeaponSystem_PintleMg] = D(1, 1, 0, 42, 8, 0, 0),   // ⭐ CE-13118 pintle 7.62 mm MG — HROT Fixed gun · 8 crewed GPMG
             [TkbEntityTypes.WeaponSystem_UgvMg] = D(1, 1, 0, 42, 3, 1, 0),   // Gun robot's 7.62 mm MG — HROT Fixed gun · 3 RWS 7.62 MG · specific 1 (CE-13067)
@@ -263,6 +274,11 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Munition_SmokeGrenade] = D(2, 9, 225, 2, 85, 11, 0),   // smoke grenade — SISO Smoke AN-M8HC
             [TkbEntityTypes.Munition_Pistol9mm] = D(2, 8, 225, 2, 3, 0, 0),   // 9x19 ball — SISO 9.0 mm (was 2.0 = ballistic generic)
             [TkbEntityTypes.Munition_ExplosiveCharge] = D(2, 9, 225, 3, 3, 1, 0),   // 8 kg demolition charge — SISO COMP C-4 M112 (8 kg demolition charge)
+            [TkbEntityTypes.Munition_SeaDroneCharge] = D(2, 9, 0, 3, 200, 0, 0),   // 250 kg sea drone charge — HROT battlefield support, fixed · 200 (CE-19037; SISO has none)
+            [TkbEntityTypes.Munition_88mmHe] = D(2, 9, 78, 2, 200, 0, 0),   // 88mm HE — HROT (CE-19040)
+            [TkbEntityTypes.Munition_88mmAp] = D(2, 2, 78, 2, 200, 0, 0),   // 88mm AP — HROT (CE-19040)
+            [TkbEntityTypes.Munition_152mmHowitzerHe] = D(2, 9, 222, 2, 200, 0, 0),   // 152mm howitzer HE — HROT (CE-19040)
+            [TkbEntityTypes.Munition_40mmHedp] = D(2, 9, 225, 2, 4, 200, 0),   // 40mm HEDP — 40 mm · HROT specific 200 (CE-19040)
             [TkbEntityTypes.Munition_ThrowingHatchet] = D(2, 8, 0, 2, 202, 0, 0),   // throwing hatchet — HROT … 202 = throwing hatchet
             [TkbEntityTypes.Munition_ThrowingSpear] = D(2, 8, 0, 2, 203, 0, 0),   // throwing spear — HROT … 203 = throwing spear
             [TkbEntityTypes.Munition_ThrowingStar] = D(2, 8, 0, 2, 204, 0, 0),   // throwing star — HROT … 204 = throwing star

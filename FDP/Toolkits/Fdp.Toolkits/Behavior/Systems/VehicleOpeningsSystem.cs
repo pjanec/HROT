@@ -27,11 +27,14 @@ namespace Fdp.Toolkit.Behavior.Systems
     {
         /// <summary>How long an opening stays open after its last use before it closes (s).</summary>
         public const double HoldSeconds = 2.0;
+        /// <summary>⭐ CE-19038 — how long a ship lies still at the quay before her gangway goes down (s).</summary>
+        public const double GangwayAfterSeconds = 3.0;
 
         private sealed class Track
         {
             public readonly Entity[] Occupant = new Entity[PassengerBuffer.Capacity];
             public readonly double[] LastUse = new double[VehicleOpenings.Capacity];
+            public double LiesSince = -1;   // ⭐ CE-19038 — since when the gangway may be down; −1 = it may not
         }
 
         [Fdp.Core.SimulationMemory("per-vehicle LastUse times drive closing idle openings after OpenSeconds+HoldSeconds; empty closes hatches")]
@@ -95,6 +98,16 @@ namespace Fdp.Toolkit.Behavior.Systems
                 // ⭐ CE-5087 (OS-R6) — an open-sea hull's ramps open only while it is moored; elsewhere they are shut (never on a man on them)
                 bool berthed = Fdp.Toolkit.Motion.Moored.MayOpenRamps(repo, v);
                 if (!berthed) used &= ~Ramps(openings);
+                // ⭐⭐ CE-19038 (DESIGN_Gangway G-4, G-5) — a ship's gangway goes down by itself once she lies still at the quay, stays down, and comes up when she is ordered to sail
+                int gangway = -1; bool gangwayDown = false;
+                if (Fdp.Toolkit.Motion.Gangways.Of(openings, out int gw, out var gwo))
+                {
+                    gangway = gw;
+                    gangwayDown = Fdp.Toolkit.Motion.Gangways.MayBeDown(repo, v, gwo);
+                    if (!gangwayDown) { track.LiesSince = -1; used &= ~(1 << gw); }
+                    else if (track.LiesSince < 0) track.LiesSince = now;
+                    if (gangwayDown && now - track.LiesSince >= GangwayAfterSeconds) used |= 1 << gw;
+                }
                 for (int i = 0; i < openings.Length; i++) if ((used & (1 << i)) != 0) track.LastUse[i] = now;
 
                 // ② open what is used; close what has been idle past its open time + the hold
@@ -105,7 +118,8 @@ namespace Fdp.Toolkit.Behavior.Systems
                 for (int i = 0; i < openings.Length && i < cur.Count; i++)
                 {
                     bool open = cur.IsOpenOrOpening(i);
-                    if (open && !berthed && openings[i].Kind == OpeningKind.Ramp && !SomeoneOnRamp(repo, v, openings[i])) { toClose |= 1 << i; continue; }
+                    if (open && (!berthed || (i == gangway && !gangwayDown)) && openings[i].Kind == OpeningKind.Ramp && !SomeoneOnRamp(repo, v, openings[i])) { toClose |= 1 << i; continue; }
+                    if (i == gangway) { if (!open && (used & (1 << i)) != 0) toOpen |= 1 << i; continue; }   // it never idles shut
                     if ((used & (1 << i)) != 0) { if (!open) toOpen |= 1 << i; }
                     else if (open && !cur.Slots[i].CrewExposed && now - track.LastUse[i] >= openings[i].OpenSeconds + HoldSeconds)
                     {
@@ -200,7 +214,7 @@ namespace Fdp.Toolkit.Behavior.Systems
         /// sit in the vehicle; the HATCHES serving his seat's role open (Opening since now, unless already open) and are marked exposed, or — head in — close
         /// (Closing since now) and are unmarked.
         /// <para>⭐ <c>CE-3757</c> — a request may NAME an opening (<see cref="OpeningRequestEvent.DoorPlus1"/>): a man seated, standing <c>Aboard</c> or within
-        /// <see cref="ReachM"/> of the hull asks. A door of the vehicle's layout (a template door naming it) opens only while the vehicle is slower than
+        /// <see cref="ReachM"/> of the hull asks, or (⭐ CE-19028) a vehicle with no seat for a person, for itself. A door of the vehicle's layout (a template door naming it) opens only while the vehicle is slower than
         /// <see cref="MovingMps"/>, is not pinned open (the idle close shuts it after the hold) and never closes on a man in its doorway.</para>
         /// </summary>
         private void ApplyRequests(EntityRepository repo, ITkbDatabase tkb, double now, bool seatRoles)
@@ -221,7 +235,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                 {
                     int named = -1;
                     for (int i = 0; i < openings.Length; i++) if (openings[i].Id == req.DoorPlus1 - 1) { named = i; break; }
-                    if (named < 0 || (seat < 0 && !(way && Reaches(repo, v, type, req.Man)))) continue;
+                    if (named < 0 || (seat < 0 && !(req.Man == v && !SeatsPeople(repo, v)) && !(way && Reaches(repo, v, type, req.Man)))) continue;   // ⭐ CE-19028 — a crewless vehicle asks for itself
                     mask = 1 << named;
                 }
                 else
@@ -234,6 +248,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                 for (int i = 0; i < openings.Length; i++) if ((openings[i].Kind == OpeningKind.Hatch) == way) mask &= ~(1 << i);
                 if (mask == 0) continue;   // no such opening for him (a passenger in the back, a car)
                 bool opens = req.Verb == OpeningVerb.HeadOut || req.Verb == OpeningVerb.Lower;
+                if (Fdp.Toolkit.Motion.Gangways.Of(openings, out int gw, out var gwo) && (!opens || !Fdp.Toolkit.Motion.Gangways.MayBeDown(repo, v, gwo))) mask &= ~(1 << gw);   // ⭐ CE-19038 — no man shuts it behind him, none lowers it at sea
                 if (opens && !Fdp.Toolkit.Motion.Moored.MayOpenRamps(repo, v)) mask &= ~Ramps(openings);   // ⭐ CE-5087 — no ramp lowered at sea
                 int layout = LayoutDoors(repo, v, openings);
                 if (opens && (mask & layout) != 0 && Speed(repo, v) >= MovingMps && !Fdp.Toolkit.Motion.Locomotions.IsAircraft(repo, v)) mask &= ~layout;   // ⭐ CE-3757 — no door opens on a moving vehicle; ⭐ CE-13163 — an aircraft's do: they are its jump doors
@@ -390,6 +405,15 @@ namespace Fdp.Toolkit.Behavior.Systems
 
         [Fdp.Core.WorldDerived("a cached query, rebuilt from the world")]
         private EntityQuery? _people;
+
+        /// <summary>⭐ CE-19028 — has the vehicle a seat for a person (any seat but a weapon / cargo station)? One without may ask for its own openings.</summary>
+        private static bool SeatsPeople(EntityRepository repo, Entity v)
+        {
+            if (!repo.IsComponentTypeRegistered<CarrierSeats>() || !repo.HasComponent<CarrierSeats>(v)) return false;
+            ref readonly var seats = ref repo.GetComponentRO<CarrierSeats>(v);
+            for (int s = 0; s < seats.SeatCount && s < PassengerBuffer.Capacity; s++) if (seats.Roles[s] != SeatRole.Station) return true;
+            return false;
+        }
 
         private static int SeatOf(in PassengerBuffer list, Entity man)
         {

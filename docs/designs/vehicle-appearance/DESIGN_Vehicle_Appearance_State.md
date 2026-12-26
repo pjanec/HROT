@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none
 related-designs:
+  - ../naval/DESIGN_Gangway.md — a ship's gangway as one more opening (a side ramp)
   - ../air-show/DESIGN_Air_Show.md — OWNS the air show: aerobatic figures on a route waypoint, a display team in slots, coloured smoke (proposed, `2026-12-24`)
   - ../vehicle-tactics/DESIGN_Vehicle_Collisions.md — adds DestructionKind.Crushed (a car a tank drove over: drawn flat)
   - ../sensor-view/DESIGN_Sensor_View.md — the sensor views show the lit lamps (seen, never lighting)
