@@ -162,11 +162,6 @@
       "EntityInfo": {
         "Name": "E2E Driving (Open=false)",
         "ForceId": "Friend"
-      },
-      "PerceptionReceptor": {
-        "HearingRange": 2500,
-        "VisionRange": 5000,
-        "FieldOfViewCos": 0
       }
     },
     "61e2e000-0000-0000-0000-000000000002": {
@@ -321,11 +316,6 @@
       "EntityInfo": {
         "Name": "E2E Firing (Open=true)",
         "ForceId": "Friend"
-      },
-      "PerceptionReceptor": {
-        "HearingRange": 2500,
-        "VisionRange": 5000,
-        "FieldOfViewCos": 0
       }
     },
     "61e2e000-0000-0000-0000-000000000003": {
@@ -467,11 +457,6 @@
       "EntityInfo": {
         "Name": "E2E Target (static)",
         "ForceId": "Hostile"
-      },
-      "PerceptionReceptor": {
-        "HearingRange": 2500,
-        "VisionRange": 5000,
-        "FieldOfViewCos": 0
       }
     }
   }
