@@ -104,6 +104,8 @@ public static class AttributeVocabulary
         new("Weapon.AimPoint.*",     AttributeIds.WeaponAimPoint,      AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Combat.Components.WeaponPosture), Unit: "m"),
         new("Weapon.AimTarget",      AttributeIds.WeaponAimTarget,     AttributeValueKind.CsInt64,   typeof(Fdp.Toolkit.Combat.Components.WeaponPosture)),
         new("Weapon.HeldItem",       AttributeIds.WeaponHeldItem,      AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Combat.Components.WeaponPosture)),
+        // ⭐ CE-6639 — a vehicle's light discipline; VehicleLights is replicated (dtVehicleLights), applied by its owner
+        new("Lights.Discipline",     AttributeIds.LightsDiscipline,    AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Behavior.Components.VehicleLights)),
         // ⭐ Initial state S5 (docs/UX/DESIGN_Initial_State.md §3) — the damage per part, and the mobility kill as one switch (1 / 0)
         new("Damage.Part.*",              AttributeIds.DamagePart,                 AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Physics.BodyParts.PartDamage), Unit: "0-255"),
         new("Damage.MobilityKill",        AttributeIds.DamageMobilityKill,         AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Physics.BodyParts.PartDamage)),

@@ -1503,6 +1503,32 @@ public sealed class TheUnitFormDrawsTests
         return e;
     }
 
+    /// <summary>⭐ CE-6639 — the Lights row: a tank (light groups) reads Normal before the light rule has judged it, writes <c>Lights.Discipline</c> (the component is
+    /// added with it), then reads Blackout; a rifleman has no such row. 🔴 Red-proof (compiles): the handler's <c>AddComponent</c> removed ⇒ nothing is written ⇒ red.</summary>
+    [Fact]
+    public void CE6639_TheLightsRow_IsOnAVehicleWithLights_AndWritesTheDiscipline()
+    {
+        using var world = RoleWorld();
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Components.VehicleLights>();
+        var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+        Hrot.Map.Definitions.Tkb.NedTkbCatalog.RegisterAll(db);
+        world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+        var tank = Named(world, "Tank 1", Hrot.Map.Common.TkbEntityTypes.Tank_M1Abrams);
+        var man = Named(world, "Rifleman 1", Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman);
+        HrotForms.EnsureRegistered();
+        var lights = HrotForms.Unit.Fields[FieldIdx("Lights")];
+        Assert.False(lights.Has!(world, man));
+        Assert.True(lights.Has!(world, tank));
+        Assert.Equal("Normal", lights.Choices![(int)Num(lights, world, tank)]);
+
+        var ticket = Fdp.Toolkit.Replication.Edits.Edits.Submit(world, Fdp.Toolkit.Replication.Edits.EditOp.Write(tank,
+            new[] { new Fdp.Toolkit.Replication.Patching.EntityAttributeChange { AttributeId = Fdp.Toolkit.Replication.Patching.AttributeIds.LightsDiscipline, Value = lights.ChoiceValue!(2) } }, "Set the lights"));
+
+        Assert.NotEqual(Fdp.Toolkit.Replication.Patching.EntityWriteRoute.Refused, ticket.Route);
+        Assert.Equal(Fdp.Toolkit.Behavior.Components.LightDiscipline.Blackout, world.GetComponentRO<Fdp.Toolkit.Behavior.Components.VehicleLights>(tank).Discipline);
+        Assert.Equal("Blackout", lights.Choices![(int)Num(lights, world, tank)]);
+    }
+
     /// <summary>⭐ CE-4951 — the Role row: absent for a man with no commander, there once he has one; reads <i>Rifleman (no special role)</i> for Undefined; a change goes through the ONE op — it re-sends the SAME commander with the new role (the
     /// published assignment carries it, never a hard-coded Undefined); a man with no commander refuses. 🔴 Red-proof (compiles): <c>Edits.WriteCommander</c> publishing <c>Designation = Undefined</c> again ⇒ the event's role is 0 ⇒ red.</summary>
     [Fact]

@@ -254,6 +254,7 @@ public static class AttributeReaders
             return true;
         });
         I<WeaponPosture>(AttributeIds.WeaponHeldItem, static c => (int)c.HeldItem);
+        I<Fdp.Toolkit.Behavior.Components.VehicleLights>(AttributeIds.LightsDiscipline, static c => (int)c.Discipline);
 
         // ── ⭐ CE-6624 — a train car's coupling: the car in front's network id (0 = not coupled); only a car (Track) answers ──
         t[AttributeIds.TrackCoupleTo] = (EntityRepository r, Entity e, int slot, out AttributeValue v) =>

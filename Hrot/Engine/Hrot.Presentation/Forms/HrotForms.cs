@@ -60,6 +60,7 @@ public static class HrotForms
 
     // ⭐ before Unit: static fields initialise in textual order
     private static readonly string[] WeaponPostures = { "At ease", "Ready", "Aimed" };
+    private static readonly string[] Disciplines = { "Normal", "Convoy", "Blackout" };
     private static readonly string[] HeldItems = { "Nothing", "Weapon", "Throwable", "Phone", "Binoculars" };
     private static readonly string[] CarriedAsWords = { "Carried", "Dragged", "Stretcher" };   // CarryMode.Carried / Dragged / Stretcher, minus the Seated offset
     private static readonly string[] SeedWords = { "Pending", "Applied", "Refused", "Sent" };   // by outcome; "Sent" = the journal no longer holds the request
@@ -221,6 +222,14 @@ public static class HrotForms
             {
                 Label = "In hand", Kind = FieldKind.Choice, Attribute = "Weapon.HeldItem", Choices = HeldItems,
                 Has = IsMan,   // ⭐ CE-4973
+            },
+            // ⭐ CE-6639 — a vehicle's light discipline (authored state, Vehicle Appearance §6b): only a type with light groups has lights to discipline
+            new FormField
+            {
+                Label = "Lights", Kind = FieldKind.Choice, Attribute = "Lights.Discipline", Choices = Disciplines,
+                Has = HasLights,
+                ReadNumber = ReadDiscipline,   // a vehicle the light rule has not judged yet has no component: it is Normal
+                ChoiceValue = i => AttributeValue.FromInt(i),
             },
             new FormField
             {
@@ -924,6 +933,16 @@ public static class HrotForms
     }
 
     /// <summary>⭐ CE-18022 — a body-less commander with a roster (<see cref="Fdp.Toolkit.Squad.CombatEffective.IsUnit"/>, the ONE copy of that test).</summary>
+    private static bool HasLights(EntityRepository w, Entity e)
+        => w.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.TkbIdentity>() && w.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(e)
+           && w.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>() && w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() is { } tkb
+           && tkb.TryGetByType(w.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(e).TkbType, out var type)
+           && Fdp.Toolkit.Behavior.VehicleLightsCatalog.Of(type).Length > 0;
+
+    private static double ReadDiscipline(EntityRepository w, Entity e)
+        => w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.VehicleLights>() && w.HasComponent<Fdp.Toolkit.Behavior.Components.VehicleLights>(e)
+            ? (byte)w.GetComponentRO<Fdp.Toolkit.Behavior.Components.VehicleLights>(e).Discipline : 0;
+
     private static bool IsUnitEntity(EntityRepository w, Entity e) => Fdp.Toolkit.Squad.CombatEffective.IsUnit(w, e);
 
     /// <summary>

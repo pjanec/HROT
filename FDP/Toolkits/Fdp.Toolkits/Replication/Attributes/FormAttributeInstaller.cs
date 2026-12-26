@@ -79,6 +79,25 @@ public sealed class FormAttributeInstaller : IBinaryAttributeInstaller<EntityAtt
             Fdp.Toolkit.Combat.HeldItems.Set(repo, ctx.Entity, item);
         });
 
+        // ⭐ CE-6639 — the light discipline (as the station's U, but authored: applied at once, paused or not). A vehicle the light rule has not judged yet gets
+        //   the component here, on its lights' owner (the rule computes the mask on its next step)
+        builder.RegisterHandler(AttributeIds.LightsDiscipline, (ctx, r) =>
+        {
+            if (!FormAttributes.TryEnum<Fdp.Toolkit.Behavior.Components.LightDiscipline>(r.Value, out var discipline)) return;
+            var repo = ctx.Repo;
+            if (repo != null)
+            {
+                if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.VehicleLights>()) return;
+                if (!repo.HasComponent<Fdp.Toolkit.Behavior.Components.VehicleLights>(ctx.Entity) && Fdp.Toolkit.Behavior.Systems.LightRuleSystem.OwnsLights(repo, ctx.Entity))
+                {
+                    repo.AddComponent(ctx.Entity, new Fdp.Toolkit.Behavior.Components.VehicleLights { Discipline = discipline });
+                    repo.SetAuthority<Fdp.Toolkit.Behavior.Components.VehicleLights>(ctx.Entity, true);
+                }
+            }
+            if (!ctx.PatchContext.CanWrite<Fdp.Toolkit.Behavior.Components.VehicleLights>()) return;
+            ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Behavior.Components.VehicleLights>().Discipline = discipline;
+        });
+
         // ⭐ Initial state S5 — the damage per part; ONE body, FormAttributes.WriteDamage (no RegisterHandler<T>: it also ADDS the component, owner proven by Health)
         builder.RegisterHandler(AttributeIds.DamagePart, (ctx, r) => FormAttributes.WriteDamage(ctx, r.AttributeId, r.SubIndex1, FormAttributes.AsDouble(r.Value)));
         builder.RegisterHandler(AttributeIds.DamageMobilityKill, (ctx, r) => FormAttributes.WriteDamage(ctx, r.AttributeId, 0, FormAttributes.AsDouble(r.Value)));
