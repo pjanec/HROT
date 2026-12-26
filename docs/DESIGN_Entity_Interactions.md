@@ -893,6 +893,7 @@ As the class and sequence diagrams (§7.4.1, §7.4.2), the B-b half. `Mode` and 
 | the executor | `EmbarkExecutor` fails at once when `FreeSeat(vehicle) < 0` (no free passenger seat) |
 
 **Deviations:**
+- ⭐ **B4 in the editor** *(tutorial, `2026-12-26`, CE-18042)*: *Crew & cargo ▸ Put aboard…* fills the free PASSENGER seats, then the free crew seats, each asked for by its own role. ⛔ Before, it sent only plain boardings, so an empty vehicle could get no driver and the refusal was silent.
 - ① **B4's "`Any` default" is `Passenger`.** Under "a Passenger seat takes anyone, a crew seat only its role", an `Any` request and a `Passenger` request accept exactly the same seats, so no `Any` value was added. A crew request prefers its own seat and falls back to a passenger seat; the design's "first free seat whose role accepts" would have put a driver in the back whenever a passenger seat had a lower index.
 - ② **No template declares a crew seat yet.** B5 keeps crew abstract, so the seat roles are exercised only by rails.
 - ③ **Save/load does not keep the seat.** The save keeps the occupants, not their seat or role, and genesis boards them as plain passengers. This is harmless while no template has a crew seat; it needs a seat field in `InitialPassengersIntent` once one does.

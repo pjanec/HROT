@@ -240,6 +240,21 @@ class Walk:
         e = self.get("/entities")
         return e if isinstance(e, list) else e.get("entities", [])
 
+    def add_many(self, points, side, search, name, tkb):
+        """One pick, several clicks: the placement tool stays armed until Escape. Returns the new units in the order placed."""
+        out = []
+        self.menu_at(*points[0], "Add Entity", side + "...")
+        self.pick(search, name, "Place on map")
+        for x, y in points:
+            before = {e["networkId"] for e in self.entities()}
+            self.map_click(x, y)
+            new = self.until(f"{name} at ({x}, {y})", lambda: [e for e in self.entities() if e["networkId"] and e["networkId"] not in before and e["name"]], 15)
+            if self.tkb_type(new[0]["networkId"]) != tkb:
+                raise WalkError(f"placed {name!r} but got {new}")
+            out.append(new[0]["networkId"])
+        self.key("Escape")
+        return out
+
     def component(self, unit, name):
         d = self.get(f"/entities/{unit}")
         return (d.get("components") or d.get("Components") or {}).get(name)

@@ -885,13 +885,7 @@ public static class HrotForms
         }
     }
 
-    private static string? FreeSeatsText(EntityRepository w, Entity e)
-    {
-        ref readonly var buf = ref w.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(e);
-        int seats = SeatCountOf(w, e), free = 0;
-        for (int i = 0; i < seats; i++) if (buf.Passengers[i].IsNull) free++;
-        return FreeWords[Math.Min(free, FreeWords.Length - 1)];
-    }
+    private static string? FreeSeatsText(EntityRepository w, Entity e) => FreeWords[Math.Min(FreeSeatsOf(w, e), FreeWords.Length - 1)];   // ⭐ CE-18042 — men's seats only, never a cargo station
 
     /// <summary>
     /// ⭐⭐ <c>CE-18022</c> (R-4440, D-1 option A) — <i>Put aboard…</i> on a UNIT puts its MEN aboard, never the unit entity.
@@ -913,11 +907,37 @@ public static class HrotForms
             if (men.Count == 0) return all.Count == 0 ? "no men to put aboard" : "its men cannot be put aboard (already aboard?)";
             int free = FreeSeatsOf(w, vehicle);
             if (men.Count > free) return $"{men.Count} men, {free} free seat{(free == 1 ? "" : "s")}";
-            foreach (var man in men) Hrot.Common.Orders.EmbarkOrders.Embark(w, man, vehicle);
+            Span<Fdp.Toolkit.Behavior.Components.SeatRole> seats = stackalloc Fdp.Toolkit.Behavior.Components.SeatRole[Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity];
+            FreeSeatRoles(w, vehicle, seats);
+            for (int i = 0; i < men.Count; i++) Hrot.Common.Orders.EmbarkOrders.Embark(w, men[i], vehicle, Fdp.Toolkit.Behavior.Components.CarryMode.Seated, default, seats[i]);
             return null;
         }
         if (!Hrot.Common.Orders.EmbarkOrders.CanOffer(w, unit)) return "this cannot be put aboard (already aboard, a vehicle or a weapon)";
-        return Hrot.Common.Orders.EmbarkOrders.Embark(w, unit, vehicle) ? null : "not sent";
+        Span<Fdp.Toolkit.Behavior.Components.SeatRole> one = stackalloc Fdp.Toolkit.Behavior.Components.SeatRole[Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity];
+        if (FreeSeatRoles(w, vehicle, one) == 0) return "no seat free";
+        return Hrot.Common.Orders.EmbarkOrders.Embark(w, unit, vehicle, Fdp.Toolkit.Behavior.Components.CarryMode.Seated, default, one[0]) ? null : "not sent";
+    }
+
+    /// <summary>
+    /// ⭐ CE-18042 (found walking tutorial T37) — the seats a MAN can still take, in the order <i>Put aboard…</i> fills them: the passenger seats, then the crew seats, each by its own role
+    /// (Entity Interactions B4: a crew seat takes only its role, so a plain boarding never filled a motorcycle's rider seat and the second man was dropped without a word). A station holds a
+    /// thing, never a man: not a seat here. Returns how many. 0 B.
+    /// </summary>
+    private static int FreeSeatRoles(EntityRepository w, Entity e, Span<Fdp.Toolkit.Behavior.Components.SeatRole> into)
+    {
+        if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PassengerBuffer>() || !w.HasComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(e)) return 0;
+        ref readonly var buf = ref w.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(e);
+        bool declared = w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.CarrierSeats>() && w.HasComponent<Fdp.Toolkit.Behavior.Components.CarrierSeats>(e);
+        var roles = declared ? w.GetComponentRO<Fdp.Toolkit.Behavior.Components.CarrierSeats>(e) : default;
+        int seats = SeatCountOf(w, e), n = 0;
+        for (int pass = 0; pass < 2; pass++)
+            for (int i = 0; i < seats && n < into.Length; i++)
+            {
+                var role = declared ? roles.Roles[i] : Fdp.Toolkit.Behavior.Components.SeatRole.Passenger;
+                if (!buf.Passengers[i].IsNull || role == Fdp.Toolkit.Behavior.Components.SeatRole.Station) continue;
+                if ((role == Fdp.Toolkit.Behavior.Components.SeatRole.Passenger) == (pass == 0)) into[n++] = role;
+            }
+        return n;
     }
 
     /// <summary>⭐ CE-18022 — <i>Take off</i> on a UNIT takes its MEN off (the reverse of <see cref="PutAboard"/>); on anything else, that one passenger.</summary>
@@ -955,13 +975,7 @@ public static class HrotForms
 
     /// <summary>⭐ CE-18022 — the carrier's free seats (the count <see cref="FreeSeatsText"/> words).</summary>
     private static int FreeSeatsOf(EntityRepository w, Entity e)
-    {
-        if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PassengerBuffer>() || !w.HasComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(e)) return 0;
-        ref readonly var buf = ref w.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(e);
-        int seats = SeatCountOf(w, e), free = 0;
-        for (int i = 0; i < seats; i++) if (buf.Passengers[i].IsNull) free++;
-        return free;
-    }
+        => FreeSeatRoles(w, e, stackalloc Fdp.Toolkit.Behavior.Components.SeatRole[Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity]);
 
     /// <summary>
     /// ⭐ D5 — the <b>Shape</b> form (§3): offered for a spawn area — side, facing. ⏳ Not yet: kind / name / point count / length (read-only), a route's legs
