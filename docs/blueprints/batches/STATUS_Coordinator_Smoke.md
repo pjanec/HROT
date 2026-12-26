@@ -32,6 +32,31 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `11:45` — **behaviors and backend reported** ([behaviors](https://github.com/pjanec/HROT/blob/behaviors/docs/blueprints/batches/REPORT_Behaviors_Smoke_Reds.md) ·
+  [backend](https://github.com/pjanec/HROT/blob/backend/docs/blueprints/batches/NOTE_Backend_To_Coordinator_Smoke_Reds_Done.md)); each lane's smoke row 76 / 76.
+  B-1…B-4 green (2 not reproduced at their HEAD, 1 fixed — idle life stepped an `InertSop` man; 2 rows reworded for realism; B-4 the squad is 9 since
+  CE-4953 + CE-2610 fixed). K-1…K-3 green: two sight reds bisected to **CE-168** (a `PerceptionReceptor` block in a scenario is ignored on load since 12-22 —
+  fixed with a TKB type `Infantry_Observer` 217 and an ROE setting), one a timing row (CE-13025 still-man dwell), K-2 a renamed field, **CE-13207 was no
+  defect** (the miss was fired after the man collapsed). ⛔ **B-5 / CE-13206 still red — a user decision**: a trench defender's cover search re-runs
+  every 3–6 s and moves him 1–2 m, exposed each time; behaviors' lean: hysteresis on the search. ⚠ Backend's finding: 16 scenarios still carry a sight
+  block beyond 500 m that CE-168 ignores — any red among them ⇒ suspect this first (with drone's `NavigationIntent` finding: two components CE-168
+  drops silently; CE-15005 asks the loader to NAME what it drops). Neither branch merged into `coordinator` yet.
+
+- `11:05` — **`drone` merged into `coordinator`** (user: *"yes merge drone into coordinator"*), reviewed by its diff (rule 8): the flight fixes, CE-19027
+  Magura sea drones, CE-19028 FPVs out of a hatch (managed `HatchRelease` replaced whole; the hull exception only for a drone's own carrier, after the
+  broad phase; the release serial on the carrier's node — no static state, no LINQ). Its gate: smoke 76 / 76 on `3c7cc4e8aa` + this work; `coordinator`
+  had only documents since. The catalogue places its two new scenarios (787 / 787: `SEA-USV-CREWLESS-SAIL`, `SEA-FPV-OUT-OF-HATCH`). Pins unchanged:
+  `ac-gcas-steep-ridge` and `af-ground` prove FLIGHT / AIRFIELD-OPS as cheaply as the fixed scenarios.
+
+- `10:45` — **drone's [REPORT](https://github.com/pjanec/HROT/blob/drone/docs/blueprints/batches/REPORT_Drone_Smoke_Flight_Reds.md): D-1 and D-2 GREEN on `drone`, no product code.** D-1: since CE-168 (12-21)
+  a `NavigationIntent` in a `scenario.json` is dropped on load, silently — the jets had no order; fixed as an opening `do` action. D-2: the
+  *150 m up* anchor was reworded to the end of the climb-out (R-3130). Their smoke row: 76 / 76, 50 min. ⭐ Audited here: of 54 scenarios that
+  author a `NavigationIntent`, **only 7 lose a real order** (the six air scenarios drone fixed + `tt-nav-los`'s Observer, `DirectPoint` — in backend's
+  K-1, drone noted it); every other one is an empty intent (`Mode: None`) on an entity ordered otherwise ⇒ no further scenario is affected.
+  Not merged into `coordinator`: `drone` also carries its own product work (impacts, vehicle openings, the TKB catalogue). The two features keep
+  their pinned canaries until the fix reaches `coordinator` by an ordinary merge; then `ac-gcas-inverted` (~23 s) can go back into smoke.
+  behaviors (B-4, B-5) and backend (K-1…K-3) are working; no report yet.
+
 - `03:25` — **smoke v2 (the final pinned list, 76 canaries, `front-line-terrain-short` in): 76 / 76 PASS, 0 VOID, 2 846 s wall (47 min)**, `5eb60eb8e7`.
   ⭐ The overnight plan is done (steps 1–7); step 8 = the report to the user. No lane wrote to the coordinator since.
 

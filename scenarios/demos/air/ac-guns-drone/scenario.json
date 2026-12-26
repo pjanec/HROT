@@ -80,16 +80,6 @@
       "EntityInfo": {
         "Name": "Drone",
         "ForceId": "Hostile"
-      },
-      "NavigationIntent": {
-        "Mode": "DirectPoint",
-        "IntentId": 1,
-        "FinalDestination": [
-          0,
-          20000,
-          1300.0
-        ],
-        "TargetSpeed": 40
       }
     }
   }

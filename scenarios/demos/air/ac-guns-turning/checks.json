@@ -4,6 +4,20 @@
   "golden": {
     "every": 10
   },
+  "do": [
+    {
+      "name": "flies: Fulcrum",
+      "at": 0,
+      "set": {
+        "who": "Fulcrum",
+        "component": "NavigationIntent",
+        "patch": {
+          "Mode": "AirCombat",
+          "IntentId": 1
+        }
+      }
+    }
+  ],
   "expect": [
     {
       "name": "a Viper gun round hits the turning MiG",

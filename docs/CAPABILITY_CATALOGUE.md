@@ -34,7 +34,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | devices | `CREWED-WEAPONS` | Crewed and automatic weapons | 4 | 4 |
 | devices | `DEVICE-OPERATION` | Operating handheld and mounted devices | 15 | 15 |
 | devices | `REPLICAS-MALFUNCTIONS` | Physical replicas and device malfunctions | 6 | 6 |
-| drones | `COMBAT-DRONES` | FPV and recon drones in combat | 12 | 11 |
+| drones | `COMBAT-DRONES` | FPV and recon drones in combat | 13 | 12 |
 | drones | `DRONE-LINK-JAMMING` | Drone radio links and counter-drone jamming | 6 | 6 |
 | drones | `TRAINEE-DRONE-FLIGHT` | A trainee flies a drone with a ground station | 11 | 11 |
 | fire | `AIR-TO-GROUND-ATTACK` | Aircraft attacking ground targets | 5 | 4 |
@@ -88,7 +88,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | vehicles-riding | `TANK-TACTICS` | Armoured fighting tactics | 7 | 5 |
 | vehicles-riding | `VEHICLE-PASSENGERS` | Riding in buses and carriers | 7 | 6 |
 | water-boats | `BOAT-COMBAT` | Fighting from and between boats | 8 | 4 |
-| water-boats | `WATER-NAVIGATION` | Boats and ships navigating | 10 | 5 |
+| water-boats | `WATER-NAVIGATION` | Boats and ships navigating | 11 | 6 |
 
 ## `AGG-COMBAT` — Aggregate units fighting
 
@@ -385,6 +385,7 @@ FPV drones hunt, loiter and strike vehicles, foxholes, dugouts and houses, while
 - `FRONT-RECON-ORBIT` — A recon drone circles an area at height and moves its circle to follow a walking man · `front-recon-orbit`
 - `FRONT-DRONE-BATTERY-RETURN` — A drone flies home at its battery reserve and lands at its post · `front-recon-orbit`
 - `FRONT-DRONE-INDOOR-LOOK` — A drone enters a house by the open door, looks through rooms on both storeys and comes out · `front-drone-house-look`
+- `SEA-FPV-OUT-OF-HATCH` — A crewless drone carrier stops, opens its hatch and releases its FPV drones one by one, then the group flies its ordered area · `usv-hatch-release`
 
 ## `DRONE-LINK-JAMMING` — Drone radio links and counter-drone jamming
 
@@ -1091,3 +1092,4 @@ Boats run rivers and harbours, ships take open-sea routes, avoid each other, doc
 - ⚠ `SEA-SHIP-BACKS-OUT` — A moored ship releases after a timed hold, backs straight out and sails on · `os-carrier-backs-out`, `os-carrier-sails`
 - ⚠ `SEA-SHIPS-AVOID-EACH-OTHER` — Two ships on crossing courses give way so their hulls never overlap · `os-ships-cross`
 - ⚠ `SEA-SHIP-BERTHS-ASTERN` — A large ship swings on the spot and berths stern-first at a quay, then leaves ahead · `os-cinderella-berths-astern`
+- `SEA-USV-CREWLESS-SAIL` — A sea drone with nobody aboard (Magura V5 / V5 carrier / V7) sails an ordered point and stops there without grounding · `usv-boats-sail`
