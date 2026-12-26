@@ -264,6 +264,26 @@ public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper 
         Assert.False(tab.Conflicted);
     }
 
+    /// <summary>⭐ CE-18041 (found walking tutorial T35) — an unedited draft follows the unit's plan (a Paste plan on the unit the tab already shows appears at once); an edited one is kept for its
+    /// conflict; an unchanged version re-reads nothing. 🔴 Red-proof: <c>FollowPlan</c> not dropping the draft ⇒ the tab still says "No plan" ⇒ red.</summary>
+    [Fact]
+    public void CE18041_AnUneditedDraft_FollowsAPlanChangedElsewhere_AnEditedOneIsKept()
+    {
+        var svc = new FakeMissions { Plan = null, Version = 0 };
+        var tab = new OrdersTab(() => svc, () => null);
+        tab.FollowPlan(42, 0);
+        Assert.Empty(tab.EnsureDraft(42).Tasks);                                             // shown while the unit has no plan
+        svc.Plan = new MissionPlan { Tasks = { new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = "Order.Convoy" } } }; svc.Version = 1;   // pasted
+        tab.FollowPlan(42, 1);
+        Assert.Single(tab.EnsureDraft(42).Tasks);
+        int asked = svc.AskedAbout.Count;
+        tab.FollowPlan(42, 1); tab.EnsureDraft(42);
+        Assert.Equal(asked, svc.AskedAbout.Count);                                           // steady: no re-read
+        var mine = tab.EnsureDraft(42); mine.Tasks.Add(OrdersPlanEdits.NewWait()); tab.Touch();
+        svc.Version = 2; tab.FollowPlan(42, 2);
+        Assert.Same(mine, tab.EnsureDraft(42));                                              // the user's edit is never thrown away
+    }
+
     /// <summary>⭐ CE-6640 (found walking tutorial T24) — a draft belongs to one ENTITY, not one network id: ids restart in every scenario, so the next
     /// scenario's unit with the same id must not inherit the last one's unsent edit. 🔴 Red-proof (compiles): the GUID left out of the key ⇒ the same draft ⇒ red.</summary>
     [Fact]

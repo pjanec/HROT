@@ -122,6 +122,21 @@ public sealed class OrdersTab : IDetailsViewInstance
         return _draft;
     }
 
+    private int _seenNet;
+    private long _seenVersion;
+
+    /// <summary>
+    /// ⭐ CE-18041 (found walking tutorial T35) — an UNEDITED draft follows its unit's plan: when the plan's version moved (a <i>Paste plan</i>, another station, an undo) the draft is dropped and
+    /// re-read. ⛔ An edited one is kept — its Apply answers the conflict (7c: Reload / Overwrite). 📐 Before: a right-click selects the unit, the tab read its empty plan, the paste landed, and
+    /// the tab went on saying "No plan". Called each frame with the executor's own version: 0 B, and one re-read per change.
+    /// </summary>
+    public void FollowPlan(int net, long version)
+    {
+        if (_seenNet == net && _seenVersion == version) return;
+        _seenNet = net; _seenVersion = version;
+        if (_draft != null && _draftNet == net && !_dirty && _pending is null && !Conflicted && version != _baseVersion) _draft = null;
+    }
+
     /// <summary>Marks the draft changed (a rail calls it after an edit it made).</summary>
     public void Touch() => _dirty = true;
 
@@ -174,11 +189,13 @@ public sealed class OrdersTab : IDetailsViewInstance
         ButtonRects.Clear();   // ⭐ CE-18035 — and the plan's buttons
         // ⭐ CE-18034 — measure the open task's own fields too, so a walk can give a Move its destination.
         Hrot.Presentation.Behavior.BehaviorParamsForm.CaptureLayout = true;
+        Hrot.Presentation.Behavior.BehaviorParamsForm.ClearLastFieldRects();   // ⭐ CE-18041 — with no task open nothing redraws them: the last unit's fields stayed published
         if (context.Entities.Count != 1 || _world() is not { } w) return;
         var entity = context.Entities[0];
         if (!w.IsAlive(entity) || !w.HasComponent<NetworkIdentity>(entity)) return;
         int net = w.GetComponentRO<NetworkIdentity>(entity).Value;
         PollCommit();
+        FollowPlan(net, Hrot.Common.Systems.MissionControlExecutionSystem.VersionOf(w, entity));
         var draft = EnsureDraft(net, w.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.EntityGuid>() && w.HasComponent<Fdp.Toolkit.Scenario.EntityGuid>(entity) ? w.GetComponentRO<Fdp.Toolkit.Scenario.EntityGuid>(entity).Value : Guid.Empty);   // ⭐ CE-6640
         _pickFor = (entity, w);
         if (_picked is { } picked) { _picked = null; AddPicked(draft, picked); }

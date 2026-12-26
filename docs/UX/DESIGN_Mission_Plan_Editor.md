@@ -446,6 +446,7 @@ keeps the draft and offers *Reload* (drop it, re-read) / *Overwrite* (re-send ov
 `MissionControlExecutionSystem.VersionOf` (the one definition); (2) the snapshot mapped every task's triggers to an EMPTY list — the Orders tab
 showed every task as *when done* and an Apply WIPED the *then* / *give up* conditions. ⚠ Not closed in ui: the version is not on the wire, so a
 REPLICA (the editor in Live over CGF's units) still sends base 0 — asked of backend in `NOTE_Ui_To_Backend_Mission_Plan_Version_On_The_Wire.md`.
+⭐ **An UNEDITED draft follows the plan** *(tutorial, `2026-12-26`, CE-18041)*: when the version moves elsewhere (*Paste plan*, another station, an undo) the tab re-reads it (`OrdersTab.FollowPlan`); only an edited draft waits for its conflict. ⛔ Before, a paste on the unit being shown left the tab saying *No plan*.
 Rails: `EditorMissionServiceTests.P7c_*` (2), `TheOrdersTabEditsTests.P7c_AConflict_*`, both red-proved.
 
 **7d as built (ui, `2026-11-07`) — DONE (the two stopped claims were built the same day, below):** ⭐ **Deleted:** `ScenarioMissionView` (`details.mission`), `MissionPanelWindow`, the ids
