@@ -160,23 +160,31 @@ void AHrotDpsCamera::PlaceDirector(float Dt)
 
 void AHrotDpsCamera::TakeStationViewOnce()
 {
-	// U-57 (user: "position the initial camera to what hrot is publishing as map camera"): HROT writes its 3-D map camera's pose every frame
-	// (CameraSuggestions.Write - the operator's free camera when nothing drives it); the gateway sends it as View. The first sample places
-	// our free camera there; after that the camera is the operator's own (V still follows the station's view).
+	// U-57 (user: "Hrot saves the initial camera location to scenario and this is the starting location for unreals camera when starting in its free
+	// flight mode" - "it should not depend on what camera hrot is switched to"): the scenario's saved camera is HROT's Map Camera entity (TKB 7201,
+	// R-260, NOTE_Ui_To_UnrealIg_Scenario_Initial_Camera), sent like any entity. The free camera starts there, once. ⛔ SUPERSEDED (same day): the first
+	// build took HROT's live View (CameraSuggestions) - that is whatever HROT's map shows, and it is sent only while HROT's map is 3-D.
+	// A scenario with no saved camera keeps the level's start; we stop waiting a few seconds after the first entity arrives.
 	if (bStationViewTaken) return;
 	if (Mode != EHrotCameraMode::Free || !FlyVelocity.IsNearlyZero()) { bStationViewTaken = true; return; }   // the user took the camera first
 	UHrotDpsWorld* W = UHrotDpsWorld::Get(this);
 	if (!W) return;
-	const UHrotDpsWorld::FViewNow V = W->ViewNow();
-	if (!V.bHas) return;
+	FVector P; FQuat Q;
+	if (!W->MapCameraNow(P, Q))
+	{
+		const double Since = W->SecondsSinceFirstEntity();
+		if (Since > MapCameraWaitSeconds)
+		{
+			bStationViewTaken = true;
+			UE_LOG(LogTemp, Display, TEXT("HROT camera: the scenario has no saved camera (no Map Camera entity %.0f s after the first entity) - the level's start kept"), Since);
+		}
+		return;
+	}
 	bStationViewTaken = true;
-	FVector2D Vp(16, 9); if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Vp);
-	const double Aspect = Vp.Y > 0 ? Vp.X / Vp.Y : 16.0 / 9.0;
-	const float HFov = float(FMath::RadiansToDegrees(2.0 * FMath::Atan(FMath::Tan(FMath::DegreesToRadians(double(V.FovDeg)) * 0.5) * Aspect)));
-	const FVector At = W->EnuMToUnreal(FVector(V.P));
-	PlaceAt(At, HrotDpsMotion::ToUnreal(V.Q), HFov);
-	FreeFov = HFov;
-	UE_LOG(LogTemp, Display, TEXT("HROT camera: started at HROT's map camera (source %d, mode %d) %s, vertical fov %.0f"), V.Source, V.Mode, *At.ToString(), V.FovDeg);
+	const FVector At = W->EnuMToUnreal(P);
+	const FQuat R = HrotDpsMotion::ToUnreal(Q);
+	PlaceAt(At, R, FreeFov);
+	UE_LOG(LogTemp, Display, TEXT("HROT camera: started at the scenario's saved camera %s, looking %s"), *At.ToString(), *R.Rotator().ToString());
 }
 
 void AHrotDpsCamera::Orbit(float YawDeg, float PitchDeg)
