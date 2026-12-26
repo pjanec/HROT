@@ -12,5 +12,6 @@ related-designs:
 |---|---|---|---|
 | **behaviors** | CE-18046 | `ua-moto-drive-by` and `ua-moto-drive-by-grenade` are red: the two sentries shoot the riders dead first. ⭐ They act realistically; the scene is what is out of date. Lean: *Return fire* on both sentries (T37's copy passes 8 / 8 with it) | `scripts/scenario-regression.sh ua-moto-drive-by ua-moto-drive-by-grenade` |
 | **backend** | CE-18045 | a sentry in cover at a solid building's wall slides 0.1 m into its footprint and stands on the roof, 20 m up. Not traced further | `tut-37-the-motorcycle-raid`, *Rifleman 3*, 57–60 s |
+| **behaviors** | CE-18049 | *(added from T8a)* a ground vehicle on *Follow route* ignores the route's *Hold: Unload* and says nothing. CE-4993's taxi counts on it | any carrier, a route with an *Unload* waypoint |
 
 ⚠ Nothing of mine waits on either. The full detail is in the tracker rows.

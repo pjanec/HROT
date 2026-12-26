@@ -36,13 +36,15 @@ related-designs:
 | 1.4 | 🖥 | **right-click open ground ▸ Add Entity ▸ Friendly…** ▸ search *Bradley* ▸ **M2 Bradley IFV** ▸ *Place on map* ▸ click the street at (652,140) | Right-click the ground to add anything. | ✅ |
 | 1.5 | 🖥 | the same again at an EMPTY spot ▸ search *Infantry Squad* ▸ *Place on map* ▸ click at (620,185) | The squad that will ride — and its nine men come with it. | ✅ ⚠ right-click too near a placed unit and you get THAT unit's menu instead, with no *Add Entity* |
 | 1.6 | 🖥 | right-click the carrier ▸ *Select* ▸ **Details ▸ Crew & cargo** | A carrier has seats; a squad does not. | ✅ — the answer to ① |
-| 1.7 | 🖥 | **Seats ▸ *Put aboard…*** ▸ then **click the squad on the map** | Put the squad aboard: press *Put aboard…*, then pick the squad on the map. | ✅ — `PassengerBuffer` 0 → 1 |
+| 1.7 | 🖥 | **Seats ▸ *From the ORBAT…*** ▸ *Infantry Squad 1 (A Team)* ▸ **OK** · the same again ▸ *Infantry Squad 1 Leader* | A Bradley seats six. Take the leader and one fire team. | ✅ `2026-12-26` — five men aboard (CE-18047); B Team is refused: *4 men, 1 free seat* |
 | 1.8 | 🖥 | right-click open ground ▸ *Add Entity ▸ Map Graphics… ▸ **Route*** ▸ *Place on map* ▸ click each waypoint up Avenue E ▸ **Enter** | Draw the road it will take, and press Enter to finish. | ✅ — a route entity (TKB 8802) with its waypoints. ⚠ the FIRST click after *Place on map* can be eaten — click one more than you need |
-| 1.9 | ⏳ | **RE-SHOOT WHEN CE-18019 LANDS.** right-click the route's **waypoint** ▸ *Edit Route* ▸ click the waypoint ▸ *Waypoint Editor ▸ Hold = Unload* | Mark the stop where the squad gets out. | ⏳ — the Hold DOES set (CE-18018 made the form reachable), 🔴 **but the same click MOVES the waypoint** (CE-18019, measured to the pixel) ⇒ **T8a uses the squad's own *Dismount* order instead**, which PLAN §3.5 allows and which a person can do today |
+| 1.9 | 🖥 | right-click the route ▸ *Edit Route* ▸ drag its last waypoint to the drop (652, 220) ▸ **Esc** | The road ends where they get out. | ✅ `2026-12-26` (dragging is safe since CE-18029). ⛔ *Hold = Unload* is not used: a ground vehicle ignores it (CE-18049) |
 | 1.10 | 🖥 | select the carrier ▸ **Details ▸ Orders ▸ Add task** ▸ **Follow route** ▸ *Add* ▸ **Apply** | Tell the APC to drive the road you drew. | ✅ — `MissionPlanQueue.TaskCount` 0 → 1 |
 | 1.11 | 🖥 | expand that task ▸ its **entity chip** ▸ **Pick on the map** ▸ click a **waypoint** of the route | Say WHICH route. | ✅ — `FollowRoute.routeEntityId = {NetworkId: 1519}`. ⚠ the chip opens a small menu first (*Pick on the map · By key · Clear · Search*) — a map click without choosing *Pick on the map* does nothing |
 | 1.12 | 🖥 | **Add task ▸ Move**, expand it ▸ **Pick on the map** ▸ click past the drop | The APC's withdrawal leg. | ✅ — `Order.Move.Location = [652, 340, 0]` |
 | 1.13 | 🖥 | **ORBAT ▸ click *Infantry Squad 1*** (it is ABOARD, so the map cannot select it) ▸ *Orders ▸ Add task ▸ **Move*** ▸ pick the objective ▸ *Apply* | The squad's own job once it is down. | ✅ — `Order.Move.Location = [700, 250, 0]`. ⚠ an embarked unit has NO map presence: a map click selects the carrier and Alt-click does not cycle to it — the ORBAT is the only way in (CE-18021 published its row rects so a walker can click it) |
+| 1.13a | 🖥 | the squad's plan ▸ *Add task* ▸ **Wait** ▸ *then* **when a unit finishes a task** ▸ *M2 Bradley IFV 1*, task **1** ▸ row menu ▸ *Move up* · *Add task* ▸ **Squad dismount** ▸ *Move up* ▸ **Apply** | The squad waits for the ride to end, gets out, then goes. | ✅ `2026-12-26` — Wait · Squad dismount · Move. ⚠ the unit list opens on the squad's own men; the Bradley is last |
+| 1.13b | 🖥 | the Bradley's plan ▸ *Add task* ▸ **Wait** ▸ *then* **when a unit finishes a task** ▸ *Infantry Squad 1*, task **2** ▸ *Move up* ▸ **Apply** | The APC waits until the last man is out. | ✅ `2026-12-26` — Follow route · Wait · Move |
 | 1.14 | 🖥 | **File ▸ Save Scenario** | Keep it. | ✅ — the saved `scenario.json` carries both plans |
 | 1.15 | ⛔ | ~~on the carrier's FIRST task, set its *then*~~ — **WITHDRAWN: there was nothing to set.** | — | 🔴 **I had this wrong.** The *then* already reads **`when done`**, and an empty trigger list IS that: `ResolveTrigger` — *"no condition = when done"* (CE-4298). ⇒ the hand-over was authored all along; what actually happens is that **`FollowRoute` never reports done**, so the APC stops at its route's end (652, 318) with `CurrentTask 0/2` for the whole run — **CE-18027**, a behaviour row, not an authoring step |
 
@@ -72,3 +74,13 @@ glued together (CE-18014). Re-open the picker, or type once and check `listedCou
 it is a MAP PICK. Four labels and three gestures were guessed wrong here at 10–20 minutes each; the one read cost two and was right.
 ⛔ **A bodiless `POST /panels/{id}/focus` is HTTP 411** and the window never opens.
 ⛔ **A panel can publish a model while its window is not drawn** — a model is not evidence of a window.
+
+## 5. The answer key — `2026-12-26`
+
+`scenarios/tutorials/tut-8a-apc-dropoff` — KEY8A
+
+| found on this walk | state |
+|---|---|
+| CE-18047 a fire team can be named when putting men aboard · CE-18048 a man's fire team on his form | ✅ built, seen live |
+| CE-18050 tasks put in front of a plan were skipped by the next Preview | ✅ fixed |
+| CE-18049 a ground vehicle ignores a route's stops | 📋 behaviors |

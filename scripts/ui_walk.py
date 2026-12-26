@@ -137,6 +137,15 @@ class Walk:
         d = self.get(f"/panels/{name}")
         return d.get("model") or d.get("viewModel") or d
 
+    def orbat_front(self):
+        """The Waypoint Editor FLOATS over the ORBAT (and stays open between runs): close it with its x, found from its own controls."""
+        d = self.get("/panels/editor_waypoint_editor", ok=False)
+        controls = (d.get("model") or {}).get("controls")
+        if controls:
+            self.click(controls[0]["x2"] + 1, controls[0]["y"] - 50)
+            self.frames(8)
+        self.panel("editor_shared_orbat")
+
     def orbat(self, text):
         """Click a row of the ORBAT - the way to anything that has no body on the map (a carried device, a unit)."""
         rows = self.panel("editor_shared_orbat")["rows"]
@@ -221,6 +230,14 @@ class Walk:
         self.frames()
         if self.get("/selection")["primary"] != unit:
             raise WalkError("the pick was not armed: the map click deselected the unit")
+
+    def then_choice(self, index):
+        """The open task's 'then' combo: its index-th choice (when done, after, under fire, strength below, a phase begins, a unit finishes a task ...)."""
+        f = [f for f in self.panel("scenario_details")["fields"] if f["label"].startswith("then:")][-1]
+        self.press(f)
+        self.frames(6)
+        self.click(f["x"] + 40, f["y2"] + 4 + (index + 0.5) * 17)
+        self.frames(10)
 
     def open_task(self):
         """Unfold the plan's (last) task. The list remembers its open rows from unit to unit, so a blind click may CLOSE it."""
