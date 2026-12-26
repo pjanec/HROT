@@ -81,9 +81,17 @@ class Walk:
         r = None
         for _ in range(3):
             self.post("/ui/input", {"mapView": "3d"})
-            # refused (409) until the 3-D map is built: poll that answer, never a fixed sleep
-            self.until("the 3-D map to take a pose", lambda: self.post("/ui/input", aim, ok=False).get("ok") is not False, 40)
-            time.sleep(0.5)
+            # a pose sent while the map is still switching is accepted and then lost: wait for 3-D, pose, and see the camera's distance take it
+            self.until("the 3-D map", lambda: self.get("/view").get("mode") == "3D", 40)
+            def took():
+                self.post("/ui/input", aim, ok=False)
+                time.sleep(0.5)
+                c = self.get("/view").get("camera") or {}
+                if not c.get("eye") or not c.get("distance"):
+                    return False
+                at = [c["eye"][i] + c["forward"][i] * c["distance"] for i in (0, 1)]   # what it looks at: the zoom alone can match an older pose
+                return abs(c["distance"] - distance) < 0.1 * distance and abs(at[0] - x) < 5 and abs(at[1] - y) < 5
+            self.until("the camera to take the pose", took, 25)
             self.post("/ui/input", {"mapView": "2d"})
             time.sleep(0.5)
             for _ in range(12):   # rect2D is absent until the 2-D map is back
@@ -151,6 +159,11 @@ class Walk:
         if not f:
             raise WalkError(f"the form has no field {label!r}: {[f['label'] for f in fs]}")
         return f[0]
+
+    def set_number(self, label, value):
+        """A form's number field: click it, select all, type, Enter."""
+        self.press(self.field(label))
+        self.type_number(value)
 
     def pick_field(self, label, x, y):
         """An entity field: its chip > Pick on the map > the unit."""
@@ -222,8 +235,9 @@ class Walk:
         t = self.component(unit, "TkbIdentity")
         return t and (t.get("TkbType") or t.get("tkbType"))
 
-    def add_entity(self, x, y, side, search, name, tkb, parked=False):
-        """parked: Shift is held at the click - an aircraft is otherwise placed in the AIR at its cruise height.
+    def add_entity(self, x, y, side, search, name, tkb, parked=False, facing=None):
+        """facing: a point to drag toward - the unit is born looking at it (a plain click faces north).
+        parked: Shift is held at the click - an aircraft is otherwise placed in the AIR at its cruise height.
         Right-click ground, Add Entity, <side>, the type, Place on map, click. Returns the new unit; checks its TKB type."""
         before = {e["networkId"] for e in self.entities()}
         self.menu_at(x, y, "Add Entity", side + "...")
@@ -231,7 +245,11 @@ class Walk:
         if parked:
             self.post("/ui/input", {"keyDown": "Shift"})
             time.sleep(0.2)
-        self.map_click(x, y)
+        if facing:
+            self.post("/ui/input", {"mapDrag": {"from": [x, y], "to": list(facing)}})
+            time.sleep(1.2)
+        else:
+            self.map_click(x, y)
         if parked:
             self.post("/ui/input", {"keyUp": "Shift"})
         new = self.until(f"{name} to appear", lambda: [e for e in self.entities() if e["networkId"] not in before], 20)
