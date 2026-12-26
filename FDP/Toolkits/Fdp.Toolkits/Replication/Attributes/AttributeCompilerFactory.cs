@@ -207,6 +207,10 @@ public static class AttributeCompilerFactory
                 "SpawnArea.FacingDeg",
                 (ref Hrot.Common.SpawnArea c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.FacingDeg = (float)r.GetDouble(),
                 kind: KindOf("SpawnArea.FacingDeg"))
+            .RegisterValuePath<Hrot.Common.SpawnArea>(
+                "SpawnArea.Site",
+                (ref Hrot.Common.SpawnArea c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.Site = FormAttributes.LinkOf(r.GetInt64()),
+                kind: KindOf("SpawnArea.Site"))
             // ⭐ the mount index is indices[0]; mount 0 is this component. A mount CHILD (1–3) is another entity — a component setter cannot reach it, and a creation request has none yet;
             //   mounts 1–3 are written by the BINARY handler only (it has the world).
             .RegisterValuePath<Fdp.Toolkit.Combat.Components.WeaponState>(

@@ -183,6 +183,46 @@ public sealed class TheUnitFormDrawsTests
         Assert.Equal("that would close a loop of cars", Hrot.Presentation.Forms.TrackCars.CoupleBehind(world, front, car));
     }
 
+    /// <summary>⭐ CE-6657 (ui; found walking tutorial T40) — a spawn area's <i>Training site</i> row offers the named places (areas and points, never a man), writes
+    /// <c>SpawnArea.Site</c> through the edit path, names the chosen one and clears on <i>none</i>. 🔴 Red-proof (compiles): <c>SetSite</c> not submitting ⇒ the site stays 0 ⇒ red.</summary>
+    [Fact]
+    public void CE6657_ASpawnArea_IsGivenATrainingSite()
+    {
+        ComponentTypeRegistry.Clear();
+        using var world = new EntityRepository();
+        world.RegisterComponent<EntityInfo>(); world.RegisterComponent<Hrot.Common.SpawnArea>(); world.RegisterComponent<NetworkIdentity>();
+        world.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+        world.RegisterComponent<Fdp.Toolkit.Scenario.EntityGuid>();
+        var laneGuid = System.Guid.NewGuid();
+        var lane = world.CreateEntity();
+        world.AddComponent(lane, new Fdp.Toolkit.Scenario.EntityGuid(laneGuid));
+        world.AddComponent(lane, new EntityInfo { Name = new FixedString64("Lane1") });
+        world.AddComponent(lane, new NetworkIdentity(21));
+        world.AddComponent(lane, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)8803 });
+        var man = world.CreateEntity();
+        world.AddComponent(man, new NetworkIdentity(22));
+        world.AddComponent(man, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)2017 });
+        var spawn = world.CreateEntity();
+        world.AddComponent(spawn, new NetworkIdentity(23));
+        world.AddComponent(spawn, new Hrot.Common.SpawnArea { Side = ForceId.Friend });
+        world.SetAuthority<Hrot.Common.SpawnArea>(spawn, true);
+        HrotForms.EnsureRegistered();
+        var row = Assert.Single(HrotForms.Shape.Fields, f => f.Label == "Training site");
+        Assert.NotNull(row.Definition);
+
+        Span<Entity> into = stackalloc Entity[8];
+        int n = row.EntityChoices!(world, spawn, into);
+        Assert.Equal(1, n); Assert.Equal(lane, into[0]);
+
+        Assert.Null(row.EntityChoiceApply!(world, spawn, lane));
+        Assert.Equal(21, world.GetComponentRO<Hrot.Common.SpawnArea>(spawn).Site.Ref.NetworkId);
+        Assert.Contains(laneGuid.ToString(), world.GetComponentRO<Hrot.Common.SpawnArea>(spawn).Site.Spec.ToString());   // saved by GUID, not by network id
+        Assert.Equal("Lane1", row.ReadText!(world, spawn).ToString());
+
+        Assert.Null(row.EntityChoiceApply!(world, spawn, Entity.Null));
+        Assert.Equal(0, world.GetComponentRO<Hrot.Common.SpawnArea>(spawn).Site.Ref.NetworkId);
+    }
+
     /// <summary>⭐ U-23 / D5 — the <b>Shape</b> form is offered for a spawn area (a weather region's weather is the Weather tab since CE-6602), and a spawn area's rows read the world.
     /// 🔴 Red-proof (compiles): <c>FormDecl.OffersFor</c> ignoring <c>Offers</c> ⇒ not offered (no Requires) ⇒ red.</summary>
     [Fact]

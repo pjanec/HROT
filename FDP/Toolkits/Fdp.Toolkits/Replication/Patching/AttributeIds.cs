@@ -232,6 +232,10 @@ public static class AttributeIds
     /// actor's verb (<c>DoorCommandEvent</c>, which keeps its rules, its time and its reach). 504 measured free on behaviors, backend, coordinator and ui <c>2026-12-26</c>. <c>Int32</c>.</summary>
     public const ushort DoorState = 504;
 
+    /// <summary>⭐ CE-6657 — <c>SpawnArea.Site</c>: the training site (lane) a spawn point belongs to, as the site entity's NETWORK id (0 = none); a trainee spawned there is associated with it
+    /// (stations E-20 / E-23). <c>Int64</c>.</summary>
+    public const ushort SpawnAreaSite = 505;
+
     /// <summary>⭐ <c>WeatherConditions.VisibilityM</c>. <c>Float64</c>.</summary>
     public const ushort WeatherVisibilityM = 61;
 
