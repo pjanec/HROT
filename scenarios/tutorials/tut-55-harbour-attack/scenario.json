@@ -755,6 +755,14 @@
         "Seats": [],
         "Modes": []
       },
+      "Roe": {
+        "Fire": "ReturnFire",
+        "Reactions": "React",
+        "SetBy": "Superior",
+        "ReturnFireWindowSeconds": 0,
+        "ForceLevel": "ForceUnset",
+        "Incendiary": "IncendiaryUnset"
+      },
       "SimTransform": {
         "Position": [
           1490,
@@ -889,6 +897,14 @@
         "Passengers": [],
         "Seats": [],
         "Modes": []
+      },
+      "Roe": {
+        "Fire": "ReturnFire",
+        "Reactions": "React",
+        "SetBy": "Superior",
+        "ReturnFireWindowSeconds": 0,
+        "ForceLevel": "ForceUnset",
+        "Incendiary": "IncendiaryUnset"
       },
       "SimTransform": {
         "Position": [
@@ -1025,6 +1041,14 @@
         "Seats": [],
         "Modes": []
       },
+      "Roe": {
+        "Fire": "ReturnFire",
+        "Reactions": "React",
+        "SetBy": "Superior",
+        "ReturnFireWindowSeconds": 0,
+        "ForceLevel": "ForceUnset",
+        "Incendiary": "IncendiaryUnset"
+      },
       "SimTransform": {
         "Position": [
           1534,
@@ -1159,6 +1183,14 @@
         "Passengers": [],
         "Seats": [],
         "Modes": []
+      },
+      "Roe": {
+        "Fire": "ReturnFire",
+        "Reactions": "React",
+        "SetBy": "Superior",
+        "ReturnFireWindowSeconds": 0,
+        "ForceLevel": "ForceUnset",
+        "Incendiary": "IncendiaryUnset"
       },
       "SimTransform": {
         "Position": [
@@ -2816,6 +2848,7 @@
   },
   "Header": {
     "TerrainName": "coast",
+    "Description": "What: tutorial T55, built in the editor UI only. A support ship lies at the quay, her gangway down; two guns on the quay and one on her foredeck stand unmanned, their gunners 50 to 120 m away. Her four sentries fire only if fired upon. Three crewless boats come in, each on its own plan, waiting for one another's tasks: the drone boat stops 450 m out, lets two pairs of drones out through its hatch and gives each pair its own target zone; the missile boat fires two missiles, and the alarm sounds; the gunners run, one of them up the gangway; the ram boat runs to the ship's side and is set off. Judge: (F1) four drones come out; (F2) the drone boat stood still for it; (F3-F5) every order is given; (F6-F7) the first two boats turn away; (F8) the alarm sounds after the missiles, (F9) and only then do the gunners run; (F10) a gun opens fire. NOT judged, on purpose: what the drones, the missiles and the burst hit, and the ship's or the gunners' fate. Takes: docs/presentation/tutorials/TUTORIAL_T55_The_Harbour_Attack.md. CE-13225.",
     "World": {
       "ScenarioClock": {
         "Start": "2025-06-21T06:00:00+00:00"
@@ -2902,7 +2935,6 @@
           0
         ]
       }
-    },
-    "Description": "What: tutorial T55, built in the editor UI only. A support ship lies at the quay, her gangway down; two guns on the quay and one on her foredeck stand unmanned, their gunners 50 to 120 m away. Three crewless boats come in, each on its own plan, waiting for one another's tasks: the drone boat stops 450 m out, lets two pairs of drones out through its hatch and gives each pair its own target zone; the missile boat fires two missiles, and the alarm sounds; the gunners run, one of them up the gangway; the ram boat runs to the ship's side and is set off. Judge: (F1) four drones come out; (F2) the drone boat stood still for it; (F3-F5) every order is given; (F6-F7) the first two boats turn away; (F8) the alarm sounds after the missiles, (F9) and only then do the gunners run; (F10) a gun opens fire. NOT judged, on purpose: what the drones, the missiles and the burst hit, and the ship's or the gunners' fate. Takes: docs/presentation/tutorials/TUTORIAL_T55_The_Harbour_Attack.md. CE-13225."
+    }
   }
 }

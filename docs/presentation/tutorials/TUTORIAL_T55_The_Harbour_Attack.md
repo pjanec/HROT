@@ -39,6 +39,7 @@ engine's business: the tutorial ends each attack at the order (user, demo design
 | 55.11 | 🖥 | *Move* 1580, 415 ▸ **Fire at target** ▸ target `Support Ship`, *Max rounds* 2, *Cooldown* 2, *give up after* 0.7 ▸ *Idle* until `Ram Boat` finishes task 2 (give up 1.2) ▸ *Wait* 0.1 min ▸ *Move* 1640, 120, speed 4 ▸ **Apply** | It closes to 400 metres, fires its two missiles at the ship — and leaves only after the third boat has struck. | ✅ |
 | 55.12 | 🖥 | Ram Boat ▸ *Idle* until `Missile Boat` finishes task 3 (give up 2.5) ▸ *Move* 1535, 801.5, speed **20**, arrival **4** (give up 1.5) ▸ **Detonate charge** ▸ **Apply** | The third goes last: full speed to the ship's side, and there its charge is set off. | ✅ |
 | 55.13 | 🖥 | each gunner ▸ *Orders ▸ Idle* until `Missile Boat` finishes task 3 (give up 2) ▸ **Set up weapon** ▸ his gun, speed **6** ▸ Apply; *Brain ▸ Assign ▸ Reactions ▸* **Stay on task** | The gunners wait for the missiles too. Then they run — one of them up the gangway. | ✅ |
+| 55.13b | 🖥 | each sentry ▸ *Brain ▸ Assign ▸ Rules of engagement ▸ Fire ▸* **Return fire** | The sentries fire only if fired upon: nobody has raised the alarm yet. | ✅ added after the key ran on the merged code (§3) |
 | 55.14 | 🖥 | *View ▸ Windows ▸ Scenario ▸ Rules* ▸ **+ Add** ▸ *More… ▸ Trigger* ▸ *When ▸ Add condition ▸* **has finished task** ▸ who `Missile Boat`, task **3** ▸ *Do ▸ + Add step ▸* **SetAmbience** ▸ *Kind* `alarm.airraid`, place 1525, 850, radius 900, 90 s ▸ *Settings ▸ Title* **The alarm** ▸ Apply | One rule: when the missiles are away, the air-raid alarm sounds over the quay. | ✅ after **CE-15007**, **CE-15008**, **CE-15009** (it could not be authored) |
 | 55.15 | 🖥 | *File ▸ Save*; Play | — | ✅ |
 | 55.16 | 🎬 | watch: behind the drone boat · on the quay · beside the ram boat's way in | The hatch opens; the drones leave two by two, each pair for its zone. Two missiles. The alarm. The gunners run — one up the gangway. The last boat comes in. | §3 |
@@ -62,10 +63,11 @@ set his gun up fires it on his own (§3, F10).
 The stage as the walk saved it (`Description` = What · Judge). `checks.json` = the rows of the show `usv-harbour-attack` (F1–F10, R1–R3), `runFor` 200.
 ⛔ As there, no row on any hit, any target or the ship's fate.
 
-**✅ PASS 18 / 18** (`scripts/scenario-regression.sh tut-55-harbour-attack`, `2026-12-26`): the drones out by 27.25 s · both missiles 52.5 s · the alarm 53 s · the ram boat set off 98 s · a gunner at his gun 95.25 s · a gun opens fire 106.2 s.
+⏳ **The result of the corrected stage (take 55.13b) is being measured.** Before it: 18 / 18, then 17 / 18 on the merged code (F6 red: the boat was lost to its own drones, shot down over the hatch).
 
 | where the walked stage differs from the show | why |
 |---|---|
-| the sentries are the picker's **Riflemen** (type 200) — the show's plain soldier is not offered | they see farther: two of them open fire at the drone boat from 17 s, 450 m out. In the first run one drone was lost within a second of leaving the hatch — the fight's outcome. ⇒ F1a / F1b ask that each drone comes out, not that a pair is alive together (R-3130) |
+| the sentries are the picker's **Riflemen** (type 200; the show's plain soldier is not offered) and only **return fire** | they see farther: free to fire, two of them shot at the drones over the hatch from 17 s, 450 m out, and 35 s before the alarm. 📐 Two drones burst there and once took the boat with them; with the sentries holding fire (a probe) nothing bursts and the boat is unharmed. ⇒ the stage was wrong, not the release: take 55.13b |
+| F1a / F1b ask that each drone comes out | not that a pair is alive together: what is hit is not judged (R-3130) |
 | the ram boat has its type's 200 of strength; the show gives it 800 | the *Strength* box stops at the type's most. In the editor run she reaches the ship anyway. ⚠ On a cluster the show measured her shot down in her last 50 m in one run and not in another |
 | the guns are placed ready to fire, not stowed | what the editor places; the gunner mans it and fires |
