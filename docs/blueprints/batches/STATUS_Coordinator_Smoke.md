@@ -32,6 +32,9 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `13:01` — **smoke on the MERGED `coordinator` (`9e547dfb5e`: drone + backend + behaviors): 76 / 76 PASS, 0 VOID, 2 795 s (47 min)** — the three lanes'
+  work holds together. (R-4445 narrowed the same hour: sea drones allowed; FPV / bomber / swarm items paused.)
+
 - `12:10` — user: *"Yes"* (merge both · B-5's hysteresis). **`backend` and `behaviors` merged into `coordinator`** (reviewed: their merge origins + a
   hot-path hazard scan of every added production line — two hits, both pre-existing or build-time; each lane's smoke row 76 / 76). Tracker conflicts only
   (CE-13207 closed by backend · CE-13206 behaviors' text); the atlas page 3 + index are behaviors' (byte-equal). Catalogue 796 / 796 (nine new scenarios
