@@ -119,6 +119,9 @@ public static class ListBlock
     /// <summary>Whether item <paramref name="i"/>'s fields are open (state owned here).</summary>
     public static bool IsOpen(string id, int i) => States.TryGetValue(IdOf(id), out var s) && s.Open.Get(i);
 
+    /// <summary>Folds item <paramref name="i"/> of the current list again — for a host whose rows have no fields and take the click as "open this". Between <see cref="Begin"/> and <see cref="End"/>.</summary>
+    public static void Close(int i) => Cur.St.Open.Set(i, false);
+
     private static uint IdOf(string id) => ImGui.GetID(id);
 
     internal static int BitIndex(ListCmd cmd) => cmd switch

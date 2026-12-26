@@ -257,6 +257,9 @@ public sealed class FormList
     public string? RemoveLabel { get; init; }
     /// <summary>The row's action (e.g. take the item off); null = no per-row action.</summary>
     public Action<EntityRepository, FormListItem>? Remove { get; init; }
+    /// <summary>⭐ CE-18038 — a click on a row opens the thing it names (a Kit row selects the device, so its own form shows); null ⇒ the row only highlights.
+    /// ⭐ Not an edit: it works in a read-only form too.</summary>
+    public Action<EntityRepository, FormListItem>? Open { get; init; }
     public string? AddLabel { get; init; }
 
     /// <summary>

@@ -979,6 +979,13 @@ through the same one-pending-pick broker the entity list uses; the form never ta
 | 5 | **fidelity, fixed from the rendered frames** (`DeviceEquipUiTests.D173_TheKitListAndTheDeviceForm_DrawInAFrame_…`, `kit-list.png` / `device-form.png`): a choice row reads as TEXT (it was read as a number ⇒ never drawn); nothing chosen shows its none word; the form strings are ASCII (the forms font has no em dash — it drew `?`); a list with no add shows no Add chip (`ListOptions.NoAdd`); the Unit form's *Carries* leaves out the devices in his kit stations (they are the Kit list's) | ⚠ panel 28's per-row device icon is still not drawn (`FormListItem` carries no icon) |
 | ⏳ | **`dv-equip-roundtrip`** ([CE-6505](../../blueprints/Blueprint_Issues_Tracker.md)) — the scenario grammar has no verb to Equip, link, Save or reload, and a reload inside one run is the CE-3294 leak the regression suite avoids with a fresh process ⇒ it needs a grammar extension (lean: `do: {"equip": …}`, `{"link": …}` and a `save-reload` step that restarts the run on the saved file); · frame rails for panels 27, 29, 31 (27 and 31 are covered by `DeviceEquipUiTests` / `DeviceLooksFrameRail` without a picture; 29 is the gallery's own frame) | — |
 
+##### ⭐ Two corrections found by walking the tutorial T34 *(tutorial, `2026-12-26`; CE-18037, CE-18038)*
+
+| what the build did | ⛔ why it was wrong | ⭐ now |
+|---|---|---|
+| the Device form showed *Controls 1–4* only for a device that already HAD `ControlledEntities` | the component is added by the FIRST pairing (`WriteDeviceRef`) ⇒ a station equipped in the editor could never be paired; every paired station came from a generated scenario | the device's TYPE decides: `DeviceDefDto.RemoteStation` or `ControlUnit` (or paired already) |
+| a Kit row only highlighted | D-175: the form is *"opened by selecting a Kit row"* — a carried device has no body on the map | `FormList.Open` (new, optional): a click on a row of *Kit* / *Device stations* / *Carries* publishes the one `SelectEntityCommand`, as an ORBAT row does; ⭐ not an edit ⇒ also in a read-only form |
+
 ##### ⭐ CE-11080 / CE-11081 AS BUILT — the device data the IG gateway sends *(ui, `2026-11-30`; handoff [`HANDOFF_UiIntegration_To_Ui_Device_And_Thermal_Data_For_Gateway.md`](../../blueprints/batches/HANDOFF_UiIntegration_To_Ui_Device_And_Thermal_Data_For_Gateway.md))*
 
 ```mermaid

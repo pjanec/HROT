@@ -77,13 +77,15 @@ class Walk:
     # -- the map ----------------------------------------------------------------------------------------------------
     def pose(self, x, y, distance=300):
         """The 2-D view inherits the 3-D pose. Asserts the point is in rect2D = [minX, minY, maxX, maxY]."""
-        for _ in range(4):
+        aim = {"mapView": {"lookAt": [x, y], "distance": distance}}
+        r = None
+        for _ in range(3):
             self.post("/ui/input", {"mapView": "3d"})
-            time.sleep(8)
-            self.post("/ui/input", {"mapView": {"lookAt": [x, y], "distance": distance}}, ok=False)
-            time.sleep(2)
+            # refused (409) until the 3-D map is built: poll that answer, never a fixed sleep
+            self.until("the 3-D map to take a pose", lambda: self.post("/ui/input", aim, ok=False).get("ok") is not False, 40)
+            time.sleep(0.5)
             self.post("/ui/input", {"mapView": "2d"})
-            time.sleep(2)
+            time.sleep(1)
             r = (self.get("/view").get("camera") or {}).get("rect2D")
             if r and r[0] <= x <= r[2] and r[1] <= y <= r[3]:
                 return r
@@ -116,6 +118,34 @@ class Walk:
         time.sleep(0.8)
         for label in labels:
             self.choose(label)
+
+    # -- the ORBAT and the Details -------------------------------------------------------------------------------------
+    def panel(self, name):
+        d = self.get(f"/panels/{name}")
+        return d.get("model") or d.get("viewModel") or d
+
+    def orbat(self, text):
+        """Click a row of the ORBAT - the way to anything that has no body on the map (a carried device, a unit)."""
+        rows = self.panel("editor_shared_orbat")["rows"]
+        hit = [r for r in rows if r["text"] == text]
+        if not hit:
+            raise WalkError(f"the ORBAT has no row {text!r}: {[r['text'] for r in rows]}")
+        self.press(hit[0])
+        time.sleep(0.5)
+
+    def tab(self, title):
+        t = [t for t in self.panel("scenario_details")["tabs"] if t["title"] == title]
+        if not t:
+            raise WalkError(f"the Details offer no tab {title!r}: {[t['title'] for t in self.panel('scenario_details')['tabs']]}")
+        self.press(t[0])
+        time.sleep(0.5)
+
+    def field(self, label):
+        fs = self.panel("scenario_details")["fields"]
+        f = [f for f in fs if f["label"] == label]
+        if not f:
+            raise WalkError(f"the form has no field {label!r}: {[f['label'] for f in fs]}")
+        return f[0]
 
     # -- the picker -------------------------------------------------------------------------------------------------
     def picker(self):
@@ -151,6 +181,14 @@ class Walk:
         e = self.get("/entities")
         return e if isinstance(e, list) else e.get("entities", [])
 
+    def component(self, unit, name):
+        d = self.get(f"/entities/{unit}")
+        return (d.get("components") or d.get("Components") or {}).get(name)
+
+    def tkb_type(self, unit):
+        t = self.component(unit, "TkbIdentity")
+        return t and (t.get("TkbType") or t.get("tkbType"))
+
     def add_entity(self, x, y, side, search, name, tkb):
         """Right-click ground, Add Entity, <side>, the type, Place on map, click. Returns the new unit; checks its TKB type."""
         before = {e["networkId"] for e in self.entities()}
@@ -159,7 +197,7 @@ class Walk:
         self.map_click(x, y)
         new = self.until(f"{name} to appear", lambda: [e for e in self.entities() if e["networkId"] not in before], 20)
         self.key("Escape")
-        got = [e for e in new if e.get("tkbType") == tkb]
+        got = [e for e in new if e["networkId"] and self.tkb_type(e["networkId"]) == tkb]
         if not got:
             raise WalkError(f"placed {name!r} but no new entity has TKB type {tkb}: {new}")
         return got[0]

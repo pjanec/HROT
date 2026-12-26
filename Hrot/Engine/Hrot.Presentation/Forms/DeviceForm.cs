@@ -60,7 +60,7 @@ public static class DeviceForm
             // D-182 — Carries: the device on THIS one's stacking station; Take off → the one unstack
             new FormList
             {
-                Label = "Carries", RowLabels = CarriesWords,
+                Label = "Carries", RowLabels = CarriesWords, Open = HrotForms.SelectItem,
                 Fill = (w, d, into) => { var top = DeviceEquip.StackedOn(w, d); if (!top.IsNull) into.Add(new FormListItem(CarriesWords[0], NameOf(w, top), top)); },
                 Footer = (w, d) => DeviceEquip.StackedOn(w, d).IsNull ? "nothing on its stacking station" : null,
                 RemoveLabel = "Take off",
@@ -74,12 +74,16 @@ public static class DeviceForm
     private static FormField Controlled(int slot) => new()
     {
         Label = ControlsLabels[slot], Kind = FieldKind.Pick, Has = Controls,
-        ReadText = (w, d) => { var e = w.GetComponentRO<ControlledEntities>(d).Resolve(w, slot); return e.IsNull ? default : NameOf(w, e); },
+        ReadText = (w, d) => { if (!w.HasComponent<ControlledEntities>(d)) return default; var e = w.GetComponentRO<ControlledEntities>(d).Resolve(w, slot); return e.IsNull ? default : NameOf(w, e); },
         PickApply = (w, d, picked) => DeviceEquip.SetControlled(w, d, slot, picked),
         Apply = (w, d, _, _) => DeviceEquip.SetControlled(w, d, slot, Entity.Null),   // the field's Clear
     };
 
-    private static bool Controls(EntityRepository w, Entity d) => w.IsComponentTypeRegistered<ControlledEntities>() && w.HasComponent<ControlledEntities>(d);
+    /// <summary>⭐⭐ CE-18037 (found walking tutorial T34) — what a device MAY control is its TYPE's fact (a ground station, a control unit), never whether it is paired already:
+    /// <c>ControlledEntities</c> is added by the first pairing (<c>FormAttributes.WriteDeviceRef</c>), so asking for it here made a freshly equipped station unpairable.</summary>
+    private static bool Controls(EntityRepository w, Entity d)
+        => w.IsComponentTypeRegistered<ControlledEntities>()
+           && (w.HasComponent<ControlledEntities>(d) || DeviceTypes.Of(w, d) is { } type && (type.RemoteStation || type.ControlUnit));
 
     // ── names (fixed strings: 0 B) ──────────────────────────────────────────────────────────────────────────────────────────
 

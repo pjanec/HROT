@@ -393,6 +393,7 @@ public static class HrotForms
                 Label = "Kit", RowLabels = KitWords,
                 Has = HasDeviceStations,
                 Fill = FillKit,
+                Open = SelectItem,   // ⭐ CE-18038 — D-175: the Device form is opened by selecting a Kit row
                 Footer = KitFooter,
                 RemoveLabel = "Take away",
                 Remove = TakeAwayDevice,
@@ -737,6 +738,15 @@ public static class HrotForms
         return total > 0;
     }
 
+    /// <summary>⭐ CE-18038 (found walking tutorial T34) — a clicked row SELECTS its entity through the one selection command, as an ORBAT row does: a carried device has no body
+    /// on the map, so its row is where a person opens its form (DESIGN_Simulated_Devices §3.10b D-175).</summary>
+    internal static void SelectItem(EntityRepository w, FormListItem it)
+    {
+        if (it.Item.IsNull || !w.IsAlive(it.Item) || !w.IsComponentTypeRegistered<NetworkIdentity>() || !w.HasComponent<NetworkIdentity>(it.Item)) return;
+        if (w.Bus.IsRegistered<Hrot.Common.Events.SelectEntityCommand>())
+            w.Bus.Publish(new Hrot.Common.Events.SelectEntityCommand { NetworkId = w.GetComponentRO<NetworkIdentity>(it.Item).Value });
+    }
+
     private static void TakeAwayDevice(EntityRepository w, FormListItem it)
     {
         if (Hrot.Common.EntityCreation.DeviceEquip.TakeAway(w, it.Item) is { } why) Fdp.Core.Logging.FdpLog<FormDecl>.Warn("[Kit] Take away refused: {0}", why);
@@ -829,6 +839,7 @@ public static class HrotForms
                 Label = "Device stations", RowLabels = StationNumberWords,
                 Has = HasDeviceStations,
                 Fill = FillMounted,
+                Open = SelectItem,   // ⭐ CE-18038
                 Footer = MountedFooter,
                 RemoveLabel = "Take away",
                 Remove = TakeAwayDevice,

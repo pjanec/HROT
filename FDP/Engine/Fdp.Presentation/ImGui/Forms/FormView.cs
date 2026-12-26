@@ -194,8 +194,15 @@ public sealed class FormView
             _listVersion[li]++;
         }
         ListBlock.Begin(_listGridIds[li], sums, _listOpts[li], _listVersion[li]);
-        for (int v = 0; v < ListBlock.VisibleCount; v++) { ListBlock.ItemBegin(ListBlock.VisibleIndex(v)); ListBlock.ItemEnd(); }
+        int opened = -1;
+        for (int v = 0; v < ListBlock.VisibleCount; v++)
+        {
+            int at = ListBlock.VisibleIndex(v);
+            if (ListBlock.ItemBegin(at) && list.Open != null) { ListBlock.Close(at); opened = at; }   // ⭐ CE-18038 — a row with nothing of its own to unfold opens what it names
+            ListBlock.ItemEnd();
+        }
         var op = ListBlock.End();
+        if (opened >= 0 && opened < _items.Count) list.Open!(world, _items[opened]);
         if (editable)
         {
             if (op.Kind == ListOpKind.Delete && list.Remove != null && op.Index >= 0 && op.Index < _items.Count && !_items[op.Index].Passive) { list.Remove(world, _items[op.Index]); _listProblem[li] = null; }

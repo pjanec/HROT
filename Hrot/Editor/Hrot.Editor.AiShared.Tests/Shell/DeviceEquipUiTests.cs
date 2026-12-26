@@ -271,4 +271,55 @@ public sealed class DeviceEquipUiTests : IDisposable
         Assert.Contains("Stacked on = (not stacked)", dview.Rows);
         if (dir != null) frame.Screenshot(System.IO.Path.Combine(dir, "device-form.png"));
     }
+
+    /// <summary>⭐⭐ CE-18037 (tutorial T34) — a FRESHLY EQUIPPED ground station, never paired (it has no <c>ControlledEntities</c>), offers its Controls rows, reading (none): its TYPE says
+    /// it controls. A control unit too; a rangefinder still says it controls nothing. 🔴 Red-proof: <c>Controls</c> asking only for the component ⇒ red (the shipped defect).</summary>
+    [Fact]
+    public void CE18037_AStationNeverPaired_OffersItsControlsRows()
+    {
+        foreach (long type in new long[] { TkbEntityTypes.Device_DroneStation, TkbEntityTypes.Device_RwsConsole })
+        {
+            var d = Of(type, "Console");
+            Assert.False(_w.HasComponent<ControlledEntities>(d), "anti-vacuity: nothing paired it yet");
+            Assert.True(Row("Controls 1").Has!(_w, d));
+            Assert.False(Row("Controls").Has!(_w, d), "it must not say it controls nothing");
+            Assert.Equal("", Row("Controls 1").ReadText!(_w, d).ToString());
+        }
+        Assert.False(Row("Controls 1").Has!(_w, Of(TkbEntityTypes.Device_LaserRangefinder, "Laser rangefinder")));
+    }
+
+    /// <summary>⭐ CE-18038 (tutorial T34; D-175 "opened by selecting a Kit row") — a CLICK on a Kit row, in a real frame, publishes the one selection command for the DEVICE, in a
+    /// read-only form too, and leaves the row folded. 🔴 Red-proof: <c>FormView</c> not calling <c>Open</c> ⇒ red.</summary>
+    [SkippableTheory, InlineData(true), InlineData(false)]
+    public void CE18038_AClickOnAKitRow_SelectsTheDevice(bool editable)
+    {
+        Skip.IfNot(Hrot.Editor.UiFrameRail.UiFrameHarness.IsAvailable(), Hrot.Editor.UiFrameRail.UiFrameHarness.UnavailableReason);
+        if (!_w.Bus.IsRegistered<Hrot.Common.Events.SelectEntityCommand>()) _w.RegisterEvent<Hrot.Common.Events.SelectEntityCommand>();
+        var man = Of(TkbEntityTypes.Infantry_Rifleman, "Rifleman 2");
+        var station = Of(TkbEntityTypes.Device_DroneStation, "Drone station");
+        InKit(man, station, KitSeats(man)[0]);
+        var form = new FormDecl { Id = "form.kitonly", Title = "Kit", Fields = Array.Empty<FormField>(), Lists = new[] { Kit } };
+        var view = new FormView();
+        using var frame = Hrot.Editor.UiFrameRail.UiFrameHarness.Begin(500, 300);
+        void Step(Action<ImGuiNET.ImGuiIOPtr>? input)
+            => frame.StepN(1, () =>
+            {
+                input?.Invoke(ImGuiNET.ImGui.GetIO());
+                ImGuiNET.ImGui.SetNextWindowPos(new Vector2(10, 10)); ImGuiNET.ImGui.SetNextWindowSize(new Vector2(460, 260));
+                ImGuiNET.ImGui.Begin("Details##kitclick");
+                view.Draw(form, _w, new[] { man }, editable);
+                ImGuiNET.ImGui.End();
+            });
+        Step(null); Step(null);
+        Assert.True(NodeEditor.Core.Widgets.KitProbe.TryGet(NodeEditor.Core.Widgets.KitProbe.ListBody, out var min, out var max));
+        var at = (min + max) * 0.5f;
+        void Pos(ImGuiNET.ImGuiIOPtr io) { Raylib_cs.Raylib.SetMousePosition((int)at.X, (int)at.Y); io.AddMousePosEvent(at.X, at.Y); }
+        Step(Pos); Step(Pos);
+        Step(io => { Pos(io); io.AddMouseButtonEvent(0, true); });
+        Step(io => { Pos(io); io.AddMouseButtonEvent(0, false); });
+        Step(Pos); Step(Pos);
+        _w.Bus.SwapBuffers();
+        var sent = _w.ReadEvents<Hrot.Common.Events.SelectEntityCommand>().ToArray();
+        Assert.Equal(new[] { _w.GetComponentRO<NetworkIdentity>(station).Value }, sent.Select(c => c.NetworkId));
+    }
 }
