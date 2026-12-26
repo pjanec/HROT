@@ -1,10 +1,13 @@
 <!--STATUS
-state: LIVE
+state: SUPERSEDED
+superseded-by: HANDOFF_Coordinator_To_Terrain_Archipelago_Showcase.md
 updated: 2026-12-26
 current-answer: whole file
 related-designs:
   - NOTE_UnrealIg_To_Coordinator_Surfaced_Submarines_And_Archipelago.md — unreal-ig's ask ② (on `unreal-ig`), its full wish list
 -->
+> ⛔ **SUPERSEDED `2026-12-26`** by [the archipelago showcase frame](HANDOFF_Coordinator_To_Terrain_Archipelago_Showcase.md) — the user wants 20 × 20 km, Phang Nga-style.
+
 # NOTE coordinator → terrain: unreal-ig asks for an ARCHIPELAGO terrain (TerrainSynth) — routed to you, the TerrainSynth owner
 
 FYI-shaped: take it when your queue allows. unreal-ig's leans (its note ②): ~10 × 10 km; 6–12 islands — one large (2–3 km, a harbour, a village, roads), a few medium (beaches, a jetty),
