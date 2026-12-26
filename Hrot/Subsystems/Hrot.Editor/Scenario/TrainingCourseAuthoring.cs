@@ -45,7 +45,14 @@ public sealed class TrainingCourseAuthoring
     /// <summary>What the section shows now.</summary>
     public sealed record Course(bool IsCourse, string Area, int Level, string Kind, double? TimeLimit, string Role, string Start, string Evaluation,
                                 Choice[] Roles, Choice[] Starts, Choice[] Evaluations, int RoleIndex, int StartIndex, int EvaluationIndex,
-                                string RoleName, long Person, string? Problem);
+                                string RoleName, long Person, string? Problem)
+    {
+        /// <summary>⭐ CE-13216 — the role's extra kits (<see cref="DeployRole"/> Kit1..3), up to the last one set: name and person type (0 = a gap).</summary>
+        public (string Name, long Person)[] Kits { get; init; } = Array.Empty<(string, long)>();
+    }
+
+    /// <summary>How many extra kits a role can offer beside its own (<see cref="DeployRole"/>).</summary>
+    public const int MaxKits = 3;
 
     // ── read ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -64,12 +71,19 @@ public sealed class TrainingCourseAuthoring
             for (int i = 0; i < roles.Length; i++)
                 if (string.Equals(w.GetComponentRO<DeployRole>(roles[i].Entity).Name.ToString(), role, StringComparison.Ordinal)) { ri = i; break; }
         string roleName = ""; long person = 0;
-        if (ri >= 0) { var r = w!.GetComponentRO<DeployRole>(roles[ri].Entity); roleName = r.Name.ToString(); person = r.PersonTkbType.Value; }
+        var kits = Array.Empty<(string, long)>();
+        if (ri >= 0)
+        {
+            var r = w!.GetComponentRO<DeployRole>(roles[ri].Entity); roleName = r.Name.ToString(); person = r.PersonTkbType.Value;
+            int last = r.Kit3Tkb.Value != 0 ? 3 : r.Kit2Tkb.Value != 0 ? 2 : r.Kit1Tkb.Value != 0 ? 1 : 0;
+            kits = new (string, long)[last];
+            for (int k = 1; k <= last; k++) kits[k - 1] = (KitName(r, k), r.KitTkb(k));
+        }
         int si = IndexOfKey(w, starts, start), ei = IndexOfKey(w, evaluations, eval);
         double? limit = block?["timeLimitSeconds"] is JsonValue tv && tv.TryGetValue<double>(out var t) ? t : null;
         int level = block?["level"] is JsonValue lv && lv.TryGetValue<int>(out var l) ? l : 1;
         return new Course(block is not null, Str(block, "area"), level, Str(block, "kind"), limit, role, start, eval,
-                          roles, starts, evaluations, ri, si, ei, roleName, person, Problem(block, ri, person, start, si, eval, ei, w, evaluations));
+                          roles, starts, evaluations, ri, si, ei, roleName, person, Problem(block, ri, person, start, si, eval, ei, w, evaluations)) { Kits = kits };
     }
 
     private static string? Problem(JsonObject? block, int roleIndex, long person, string start, int startIndex, string eval, int evalIndex, EntityRepository? w, Choice[] evaluations)
@@ -228,6 +242,26 @@ public sealed class TrainingCourseAuthoring
         var now = was; now.PersonTkbType = (TkbTypeId)tkbType;
         Do("Set the trainee's person", x => Set(x, role, now), x => Set(x, role, was));
     }
+
+    /// <summary>⭐ CE-13216 — sets extra kit <paramref name="kit"/> (1..3) of the role: the person it spawns (0 removes the kit) and its name ("" = "Kit n"). ONE undo step.</summary>
+    public void SetKit(Entity role, int kit, long tkbType, string name)
+    {
+        if (_world() is not { } w || !w.IsAlive(role) || kit < 1 || kit > MaxKits) return;
+        name = name.Trim();
+        if (Encoding.UTF8.GetByteCount(name) > 31) return;
+        var was = w.GetComponentRO<DeployRole>(role);
+        if (tkbType == 0) name = "";
+        if (was.KitTkb(kit) == tkbType && KitName(was, kit) == name) return;
+        var now = was;
+        var type = (TkbTypeId)tkbType;
+        var label = new FixedString32(name);
+        if (kit == 1) { now.Kit1Tkb = type; now.Kit1Name = label; }
+        else if (kit == 2) { now.Kit2Tkb = type; now.Kit2Name = label; }
+        else { now.Kit3Tkb = type; now.Kit3Name = label; }
+        Do(tkbType == 0 ? "Remove the role's kit" : "Set the role's kit", x => Set(x, role, now), x => Set(x, role, was));
+    }
+
+    private static string KitName(in DeployRole r, int kit) => (kit == 1 ? r.Kit1Name : kit == 2 ? r.Kit2Name : r.Kit3Name).ToString();
 
     public void PickStart(Entity area) => PickKeyed("start", area, "Pick where the trainee starts");
 

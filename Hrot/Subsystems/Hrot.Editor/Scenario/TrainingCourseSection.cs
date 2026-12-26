@@ -20,11 +20,13 @@ public sealed class TrainingCourseSection
     private string _roleName = "";
     private int _roleNameFor = -1;
     private bool _editingName;
+    private readonly string[] _kitNames = { "", "", "" };
+    private int _editingKit = -1;
 
     public TrainingCourseSection(TrainingCourseAuthoring model) => _model = model ?? throw new ArgumentNullException(nameof(model));
 
     // probes (rails): where each control was drawn
-    internal (Vector2 Min, Vector2 Max) HeaderRect, ToggleRect, AreaRect, LevelRect, KindRect, LimitRect, RoleRect, RoleNameRect, PersonRect, StartRect, EvaluationRect, StatusRect;
+    internal (Vector2 Min, Vector2 Max) HeaderRect, ToggleRect, AreaRect, LevelRect, KindRect, LimitRect, RoleRect, RoleNameRect, PersonRect, StartRect, EvaluationRect, StatusRect, KitNameRect, KitPersonRect, AddKitRect;
     internal bool Open { get; private set; }
     internal string? Status { get; private set; }
     internal TrainingCourseAuthoring Model => _model;
@@ -116,6 +118,7 @@ public sealed class TrainingCourseSection
                 ImGui.EndCombo();
             }
             PersonRect = Rect();
+            DrawKits(c, roleEntity, column);
         }
 
         Label("Starts at", column);
@@ -133,6 +136,50 @@ public sealed class TrainingCourseSection
         ImGui.TextWrapped(c.Problem ?? "A check-in can run this course");
         ImGui.PopStyleColor();
         StatusRect = Rect();
+    }
+
+    /// <summary>⭐ CE-13216 — the role's extra kits (mockup: a name and a person per row, "+ Add kit" below up to three).</summary>
+    private void DrawKits(TrainingCourseAuthoring.Course c, Fdp.Core.Entity role, float column)
+    {
+        for (int k = 1; k <= c.Kits.Length; k++)
+        {
+            var (name, person) = c.Kits[k - 1];
+            ImGui.PushID(k);
+            Label(k == 1 ? "   Kit 1" : k == 2 ? "   Kit 2" : "   Kit 3", column);
+            if (_editingKit != k) _kitNames[k - 1] = name;
+            ImGui.SetNextItemWidth(ImGui.GetFontSize() * 7f);
+            ImGui.InputTextWithHint("##tc_kitname", "name", ref _kitNames[k - 1], 31);
+            if (ImGui.IsItemActive()) _editingKit = k; else if (_editingKit == k) _editingKit = -1;
+            if (ImGui.IsItemDeactivatedAfterEdit()) { _model.SetKit(role, k, person, _kitNames[k - 1]); Changed(); }
+            if (k == 1) KitNameRect = Rect();
+            ImGui.SameLine();
+            ImGui.SetNextItemWidth(ImGui.GetFontSize() * 10.5f);
+            if (ImGui.BeginCombo("##tc_kitperson", PersonName(person)))
+            {
+                if (ImGui.Selectable("(remove the kit)", false)) { _model.SetKit(role, k, 0, ""); Changed(); }
+                for (int i = 0; i < _persons!.Length; i++)
+                {
+                    ImGui.PushID(i);
+                    if (ImGui.Selectable(_persons[i].Name, _persons[i].Type == person)) { _model.SetKit(role, k, _persons[i].Type, name); Changed(); }
+                    ImGui.PopID();
+                }
+                ImGui.EndCombo();
+            }
+            if (k == 1) KitPersonRect = Rect();
+            ImGui.PopID();
+        }
+        if (c.Kits.Length < TrainingCourseAuthoring.MaxKits && c.Person != 0)
+        {
+            Label("", column);
+            if (ImGui.SmallButton("+ Add kit")) { _model.SetKit(role, c.Kits.Length + 1, c.Person, ""); Changed(); }
+            AddKitRect = Rect();
+        }
+    }
+
+    private string PersonName(long type)
+    {
+        for (int i = 0; i < _persons!.Length; i++) if (_persons[i].Type == type) return _persons[i].Name;
+        return type == 0 ? "(none)" : "(unknown)";
     }
 
     private static (Vector2 Min, Vector2 Max) Rect() => (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());

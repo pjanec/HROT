@@ -4008,6 +4008,8 @@ graph TD
 | CE-6647-5 | every write goes through the host's writer (`WriteScenarioWorld`: a sim-thread job in the threaded editor — the UI's world is a copy the next tick overwrites, CE-6649); ticking the course and taking the only start / evaluation is ONE step |
 | CE-6647-4 | the status line is `TrainingBlocks.ParseScenario` plus the three lookups the station flow makes — never a second validator of the block |
 
+| CE-6647-6 | ⭐ CE-6661 (T46) — the role's extra kits (`DeployRole` Kit1…3) are rows under *Person*: a name and a person, `+ Add kit` up to three (`(remove the kit)` empties one); one undo step each. Rails `TheTrainingCourseSectionTests.CE13216_…` (mockup updated) |
+
 ### 51.4 AS BUILT
 Filled by the batch: see `TheTrainingCourseSectionTests` (Hrot.Editor.Tests). ⚠ Not built here: the evaluation's `args` (e.g. `faceA` for the two-face basic check) stay JSON-only — the generic
 library `macros/evaluation/marksmanship` needs none.
