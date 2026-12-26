@@ -66,6 +66,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static string LabelOf(long type) => type switch
         {
             Hrot.Map.Common.TkbEntityTypes.Boat_AssaultRhib => "RHIB",
+            Hrot.Map.Common.TkbEntityTypes.Boat_Crrc => "Boat",
             _ => "Boat" + type.ToString(CultureInfo.InvariantCulture),
         };
 
@@ -119,14 +120,21 @@ namespace Hrot.AI.Behaviors.Brains
                 var men = new long[members.Count];
                 var manNames = new string[members.Count];
                 for (int m = 0; m < members.Count; m++) { men[m] = members[m].TkbType; manNames[m] = members[m].Name; }
-                DroneStocks.TryTake(ref stock, boat, 1);
-                names.Add(BoatName(wave, boat, names.Count + 1));
-                types.Add(boat);
-                loads.Add(new Hrot.Common.EntityCreation.CarriedLoad(men, squadNid, manNames));
+                // ⭐ CE-19048 — a squad too big for one boat goes in as many as it needs, evenly, all of it or none. ⛔ Before, the men past the last seat were silently never created
+                int seats = PassengerSeats(db, boat), need = Math.Max(1, (men.Length + seats - 1) / seats);
+                if (names.Count + need > MaxWaveBoats || !DroneStocks.TryTake(ref stock, boat, need)) break;
+                for (int b = 0, at = 0; b < need; b++)
+                {
+                    int n = (men.Length - at + need - b - 1) / (need - b);
+                    names.Add(BoatName(wave, boat, names.Count + 1));
+                    types.Add(boat);
+                    loads.Add(new Hrot.Common.EntityCreation.CarriedLoad(men[at..(at + n)], squadNid, manNames[at..(at + n)]));
+                    at += n;
+                }
                 world.RemoveComponent<StowedAboard>(squad);   // ⭐ A6 — the men are asked for: a save from now on holds them, never the squad stowed twice
             }
             if (names.Count == 0) return false;
-            var home = HoldingPoint(lane, DroneHqs.LaunchPointOf(world, ship, hqType?.LaunchForwardM ?? 6f));   // ⭐ CE-13124 SR-12 — empty, they hold offshore
+            var home = HoldingPoint(lane, DroneHqs.LaunchPointOf(world, ship, hqType?.LaunchForwardM ?? 6f, hqType?.LaunchSideM ?? 0f));   // ⭐ CE-13124 SR-12 — empty, they hold offshore
             string json = JsonSerializer.Serialize(new BoatWaveParamsJsonDto { Lane = lane, Home = home }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
             DroneStrikeGroups.Launch(world, ship, shipNid, hqType, ref stock, wave, names.ToArray(), types.ToArray(), loads.ToArray(), BehaviorNames.BoatWave, json);
             return true;
@@ -164,6 +172,15 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ <c>CE-13122</c> — the landing site lies this far (m) inland of the lane · the landing fires last this long (s).</summary>
         public const float LandingSiteMetres = 150f, LandingFiresSeconds = 600f;
+
+        /// <summary>⭐ <c>CE-19048</c> — how many men of a load a boat type seats (the seats <c>SeatPresets.LoadSeats</c> fills); a type that states none takes them all.</summary>
+        private static int PassengerSeats(Fdp.Interfaces.ITkbDatabase db, long boat)
+        {
+            if (!db.TryGetByType(boat, out var t) || t?.GetDescriptor<Fdp.Toolkit.Tkb.Domain.CarrierDefDto>() is not { } carrier) return int.MaxValue / 2;
+            int n = 0;
+            foreach (var seat in carrier.Seats) if (seat.Role == SeatRole.Passenger && seat.StartWith == 0) n++;
+            return n > 0 ? n : int.MaxValue / 2;
+        }
 
         /// <summary>The first type the stock still holds (a ship's stock holds boats; ⏳ a mixed stock picks by type later).</summary>
         private static long FirstBoat(in DroneStock stock)
@@ -208,9 +225,9 @@ namespace Hrot.AI.Behaviors.Brains
             }
             var ship = DroneHqs.HqOf(world, boat);
             if (ship.IsNull || !world.HasComponent<DroneStock>(ship) || !DroneHqs.Stands(world, ship) || !world.HasComponent<TkbIdentity>(boat)) return false;
-            float fwd = 6f;
-            if (Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, ship, out var t) && t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneHqDto>() is { } dto) fwd = dto.LaunchForwardM;
-            var home = DroneHqs.LaunchPointOf(world, ship, fwd);
+            float fwd = 6f, aside = 0f;
+            if (Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, ship, out var t) && t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneHqDto>() is { } dto) { fwd = dto.LaunchForwardM; aside = dto.LaunchSideM; }
+            var home = DroneHqs.LaunchPointOf(world, ship, fwd, aside);
             Vector3 to = world.GetComponentRO<NavigationIntent>(boat).FinalDestination;
             if (Flat(to, home) > RecoverMetres) return false;   // not on its way home
             if (Flat(world.GetComponentRO<SimTransform>(boat).Position, home) > RecoverMetres) return false;
@@ -418,7 +435,11 @@ namespace Hrot.AI.Behaviors.Brains
                     allAtExit = false;
                     if (!world.HasComponent<StowedAboard>(squad) && Out(world, squad))
                     {
-                        SquadManeuverRunner.Move(world, self, squad, exit, 0f, ExitArrivalMetres);
+                        // ⭐ CE-19048 — off the beach IN LINE: a file or a wedge puts its rear men behind the leader, which here is out at sea (📐 a team waded back to 1.2 m and swam)
+                        CommandOrders.Assign(world, self, squad, BehaviorNames.SquadMarch, JsonSerializer.Serialize(new SquadMarchParamsJsonDto
+                        {
+                            Objective = exit, Shape = 2, Spacing = ExitLineSpacingMetres, ArrivalRadius = ExitArrivalMetres,
+                        }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed), newOrder: true);
                         st.Inland |= bit;
                     }
                     continue;
@@ -430,7 +451,7 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>How far past the lane's beach point (m) the beach exit lies, how far apart the squads' exits are, and how near counts as there.</summary>
-        public const float ExitMetres = 40f, ExitSpacingMetres = 15f, ExitArrivalMetres = 8f;
+        public const float ExitMetres = 40f, ExitSpacingMetres = 30f, ExitArrivalMetres = 8f, ExitLineSpacingMetres = 3f;   // ⭐ CE-19048 — a squad in line is 24 m wide
 
         /// <summary>The run-in direction (flat): from the ship (the landing force's superior, D-1) to the lane; +Y when there is no ship.</summary>
         public static Vector3 RunIn(EntityRepository world, Entity self, Vector3 lane)

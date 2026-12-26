@@ -448,8 +448,7 @@
       "scenarios/demos/naval/nv-carrier-heli-returns-after-she-moved",
       "scenarios/demos/naval/nv-carrier-plane-recovers",
       "scenarios/demos/naval/nv-carrier-plane-recovers-underway",
-      "scenarios/demos/naval/nv-carrier-heli-lands-fast",
-      "scenarios/demos/naval/nv-carrier-heli-return-she-crawls"
+      "scenarios/demos/naval/nv-carrier-heli-lands-fast"
      ]
     },
     {
@@ -459,11 +458,7 @@
      "scenarios": [
       "scenarios/demos/naval/nv-carrier-heli-plan-authored-return",
       "scenarios/demos/naval/nv-carrier-heli-return-she-is-MOORED",
-      "scenarios/demos/naval/nv-carrier-heli-return-she-moved-4m",
-      "scenarios/demos/naval/nv-carrier-heli-return-she-moved-and-came-BACK",
-      "scenarios/demos/naval/nv-carrier-heli-return-she-moved-back",
-      "scenarios/demos/naval/nv-carrier-heli-return-she-sails-1ms",
-      "scenarios/demos/naval/nv-carrier-heli-return-she-sails-2ms"
+      "scenarios/demos/naval/nv-carrier-heli-return-she-sails-1ms"
      ]
     },
     {
@@ -5991,6 +5986,39 @@
      "mechanism": "infantry-tactics",
      "scenarios": [
       "scenarios/demos/naval/nv-deck-cover"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "SUBMARINES",
+   "feature": "Submarines",
+   "description": "A submarine dives and hides, looks round, surfaces, and puts soldiers ashore in rubber boats.",
+   "mechanism": "water-boats",
+   "capabilities": [
+    {
+     "id": "SEA-SUBMARINE-DIVES-AND-HIDES",
+     "capability": "A submarine dives when it sees an enemy, is hidden by the water, looks round at periscope depth and surfaces when the enemy has gone",
+     "mechanism": "water-boats",
+     "scenarios": [
+      "scenarios/demos/undersea/us-dive-and-hide"
+     ]
+    },
+    {
+     "id": "SEA-SUBMARINE-LANDS-A-SQUAD",
+     "capability": "A surfaced submarine puts a squad ashore in rubber boats created beside it, and never while it is dived",
+     "mechanism": "water-boats",
+     "scenarios": [
+      "scenarios/demos/undersea/us-land-the-team",
+      "scenarios/demos/undersea/us-raid-ashore"
+     ]
+    },
+    {
+     "id": "SEA-SUBMARINE-RAID",
+     "capability": "A squad landed from a submarine at night goes inland and attacks a guard post",
+     "mechanism": "water-boats",
+     "scenarios": [
+      "scenarios/demos/undersea/us-raid-ashore"
      ]
     }
    ]

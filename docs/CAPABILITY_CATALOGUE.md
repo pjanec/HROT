@@ -88,6 +88,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | vehicles-riding | `TANK-TACTICS` | Armoured fighting tactics | 7 | 5 |
 | vehicles-riding | `VEHICLE-PASSENGERS` | Riding in buses and carriers | 8 | 8 |
 | water-boats | `BOAT-COMBAT` | Fighting from and between boats | 8 | 4 |
+| water-boats | ⚠ `SUBMARINES` | Submarines | 3 | 0 |
 | water-boats | `WATER-NAVIGATION` | Boats and ships navigating | 12 | 7 |
 
 ## `AGG-COMBAT` — Aggregate units fighting
@@ -164,8 +165,8 @@ Helicopters and jets ride, launch from and recover onto a moving carrier deck.
 - `SEA-CARRIER-DECK-CARRIES-AIRCRAFT` — A parked aircraft is carried with a sailing carrier · `nv-carrier-heli-ride`
 - `SEA-CARRIER-HELI-LAUNCH` — A helicopter takes off from a sailing carrier's deck · `nv-carrier-heli-launch`
 - `SEA-CARRIER-HELI-LAND` — A helicopter ordered to a deck point lands on a stopped carrier · `nv-carrier-heli-land`
-- `SEA-CARRIER-RECOVERY` — A helicopter returning to base claims a deck spot and lands on a carrier, moored or under way · `nv-carrier-heli-returns-after-she-moved`, `nv-carrier-plane-recovers`, `nv-carrier-plane-recovers-underway`, `nv-carrier-heli-lands-fast` …
-- ⚠ `SEA-CARRIER-RECOVERY-PLAN-STEP` — A helicopter whose plan step is return-to-base recovers onto a carrier that moves, returns or changes speed · `nv-carrier-heli-plan-authored-return`, `nv-carrier-heli-return-she-is-MOORED`, `nv-carrier-heli-return-she-moved-4m`, `nv-carrier-heli-return-she-moved-and-came-BACK` …
+- `SEA-CARRIER-RECOVERY` — A helicopter returning to base claims a deck spot and lands on a carrier, moored or under way · `nv-carrier-heli-returns-after-she-moved`, `nv-carrier-plane-recovers`, `nv-carrier-plane-recovers-underway`, `nv-carrier-heli-lands-fast`
+- ⚠ `SEA-CARRIER-RECOVERY-PLAN-STEP` — A helicopter whose plan step is return-to-base recovers onto a carrier that moves, returns or changes speed · `nv-carrier-heli-plan-authored-return`, `nv-carrier-heli-return-she-is-MOORED`, `nv-carrier-heli-return-she-sails-1ms`
 - `SEA-CARRIER-JET-LAUNCH` — A jet launches from a carrier deck without touching the water · `nv-carrier-jet-launch`, `nv-carrier-jet-round-trip`
 - ⚠ `SEA-CARRIER-JET-ROUND-TRIP` — A jet born on deck flies out and recovers onto the same carrier unordered · `nv-carrier-jet-round-trip`
 - `PEOPLE-CARRIER-OPS` — A helicopter and jet ride a moving carrier and take off from its deck · `tut-19-the-carrier`
@@ -1082,6 +1083,14 @@ Gunboats manoeuvre and make firing passes, gunners respect mount arcs and men fi
 - `SEA-FIRE-FROM-MOVING-DECK` — Riflemen on a fast moving deck engage an enemy without hitting their own boat · `gb-deck-rifles`
 - `SEA-FIRE-INTO-WELL` — Men standing in an open well deck fight over its sides and are fired on, their own craft not blocking them · `nv-lcm-he-hole`, `nv-well-firefight`
 - `SEA-DECK-COVER` — A sailor under fire takes cover behind the deckhouse on a sailing ship · `nv-deck-cover`
+
+## `SUBMARINES` — Submarines
+
+A submarine dives and hides, looks round, surfaces, and puts soldiers ashore in rubber boats.
+
+- ⚠ `SEA-SUBMARINE-DIVES-AND-HIDES` — A submarine dives when it sees an enemy, is hidden by the water, looks round at periscope depth and surfaces when the enemy has gone · `us-dive-and-hide`
+- ⚠ `SEA-SUBMARINE-LANDS-A-SQUAD` — A surfaced submarine puts a squad ashore in rubber boats created beside it, and never while it is dived · `us-land-the-team`, `us-raid-ashore`
+- ⚠ `SEA-SUBMARINE-RAID` — A squad landed from a submarine at night goes inland and attacks a guard post · `us-raid-ashore`
 
 ## `WATER-NAVIGATION` — Boats and ships navigating
 

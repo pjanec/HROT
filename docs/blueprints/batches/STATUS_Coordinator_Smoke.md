@@ -32,6 +32,18 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `19:10` — user: *"merge aero … update capabilities and readme to include the submarines and push the coordinator to main"*. **`aero` merged** (the submarine:
+  CE-19009 / 19010 dive and hide, CE-19048 a squad ashore by boat; one new unmanaged component `DiveOrder` 504; hazard scan clean) — its catalogue already held
+  the SUBMARINES feature (78 features, 627 capabilities, 794 / 794) and a 77th canary (smoke list 77). README gains a ✅ **Submarines** row; CAPABILITIES already
+  had both entries. **`main` fast-forwarded to `coordinator` `4330b10bf8`** (was `fbb58a4b49`, 12-07; GitHub: 4 426 ahead, 0 behind). ⇒ tonight's scheduled
+  run uses the NEW workflow: the smoke canaries, editor tier, on `coordinator`.
+
+- `18:45` — **drone: T55 The harbour attack walked** ([REPORT](https://github.com/pjanec/HROT/blob/drone/docs/blueprints/batches/REPORT_Drone_Tutorial_T55_Harbour_Attack.md)):
+  key 18 / 18, models 6 / 6, five editor gaps built (CE-15006…15010); the fence held (each attack ends at the ORDER — nothing of how an FPV flies or strikes);
+  its smoke row still running; a pre-existing label-rail red named to ui. **ship** started its handoff (CE-18062, CE-18054 now approved as R-4447, the
+  group run); **backend** queued CE-3763 ② after K-9; **behaviors** still on B-5; ui on batch 7; tutorial on batch 6. ⏳ The CI workflow change waits on
+  the user's permission to put the file on `main`.
+
 - `18:05` — **ship:** all but its last commit (`88cfb996b9`, CE-16032 / CE-16031, 164 lines; reviewed — its `lock (men)` copies `UnderFireMoveSystem`'s existing
   lazy-grid pattern) is in `coordinator` (through behaviors). Idle ⇒ [handoff](HANDOFF_Coordinator_To_Ship_Reds_And_Group_Run.md): S-1 CE-18062 (one empty HMMWV boards
   three of five) · S-2 CE-18054 (*Hold fire* on a boat — a USER decision, measure only until answered) · S-3 the GROUP run of its five features (66 scenarios).
