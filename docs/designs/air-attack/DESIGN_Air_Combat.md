@@ -7,6 +7,7 @@ stale-below: none
 known-rot: none (the review's corrections are folded)
 known-conflict: Air Operations §5 (the route: a height above the ground on every 20 m sample) — AC-1 replaces it for cruise legs; §5 keeps it for low flight
 related-designs:
+  - ../../UX/DESIGN_Initial_State.md — §4.4 OWNS the Unit form's Pilot row that writes AC-12's skill
   - ../naval/DESIGN_Harbour_Raid_And_Ship_Defence.md — OWNS a SHIP's missile defence: it shoots, where an aircraft manoeuvres (DESIGN, 2026-12-24)
   - ../air-show/DESIGN_Air_Show.md — OWNS the air show: aerobatic figures on a route waypoint, a display team in slots, coloured smoke (proposed, `2026-12-24`)
   - ../devices/DESIGN_Simulated_Devices.md — simulated devices: the pilot station device and its HUD

@@ -90,7 +90,8 @@ class Walk:
                 if not c.get("eye") or not c.get("distance"):
                     return False
                 at = [c["eye"][i] + c["forward"][i] * c["distance"] for i in (0, 1)]   # what it looks at: the zoom alone can match an older pose
-                return abs(c["distance"] - distance) < 0.1 * distance and abs(at[0] - x) < 5 and abs(at[1] - y) < 5
+                near = max(5, 0.01 * distance)   # /view rounds the direction to 0.01: at 8 km that is metres
+                return abs(c["distance"] - distance) < 0.1 * distance and abs(at[0] - x) < near and abs(at[1] - y) < near
             self.until("the camera to take the pose", took, 25)
             self.post("/ui/input", {"mapView": "2d"})
             time.sleep(0.5)

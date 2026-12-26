@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — top-level, ✅ APPROVED Q1–Q9 by the user 2026-11-06 (R-4137); backend saves the state, ui builds the rows (R-4123)
-updated: 2026-11-07 (Q4a: the current knowledge is Brain-tab monitoring on the brain's node only — user, R-4157) · 2026-11-06 (✅ Q1–Q9 approved — R-4137) · 2026-11-06 (§3a the AI character overrides — user: "overriding the AI brain setting like the skill level or aggressivity"; measured; Q8–Q9) · 2026-11-06 (first version — coordinator; editing-UX design queue 7b: E15)
+updated: 2026-12-26 (§4.4 an aircraft's height and pilot — tutorial) · 2026-11-07 (Q4a: the current knowledge is Brain-tab monitoring on the brain's node only — user, R-4157) · 2026-11-06 (✅ Q1–Q9 approved — R-4137) · 2026-11-06 (§3a the AI character overrides — user: "overriding the AI brain setting like the skill level or aggressivity"; measured; Q8–Q9) · 2026-11-06 (first version — coordinator; editing-UX design queue 7b: E15)
 current-answer: §2 the model · §3 the rows · §4 stages · §5 questions with leans
 stale-below: nothing
 known-rot: none
@@ -9,7 +9,8 @@ known-conflict: none
 related-designs:
   - DESIGN_Editing_UX.md — §1.8 OWNS the user's topics and the first measurement; slice E15
   - DESIGN_Details_Forms.md — the forms these rows join (R-4136); the start-state pattern was first set there for posture (Q7)
-  - DESIGN_Map_Interaction.md — placing; airborne aircraft get their height from placement, not from a row (§1.2 here)
+  - DESIGN_Map_Interaction.md — placing: an aircraft is BORN at its type's flight height; the Unit form then changes it (§4.4 here, D16)
+  - ../designs/air-attack/DESIGN_Air_Combat.md — AC-12 OWNS a fighter pilot's skill (Rookie / Veteran / Ace); its row is §4.4 here
   - DESIGN_Edit_Framework.md — every row commits through Edits.Submit (Write / Command)
   - ../DESIGN_Entity_Interactions.md — §7 OWNS embarkation (EmbarkEntityCommand, EmbarkationSystem) and §7.5 team carry
   - ../DESIGN_Civilians_And_Crowd_Control.md — §7.13 OWNS the carry stations (Hands / Back / Hidden) and HeldItem
@@ -230,6 +231,19 @@ Rail `TheUnitFormDrawsTests.U24_S5_…` (a real frame).
 Rails `NamedPointGizmoTests` (both red-proved), `EntityTypeCatalogTests` (the golden gains 8816; the group assertion moved).
 
 ⭐ **The Points LIST *(ui, `2026-11-07`, U-25 part 5)*:** every location pick (`ReferenceLeafDrawers.DrawLocationPickButton`, the one button of the `PointLink` and `WorldPoint` leaves) now shows **List…** beside *Pick Map* where the context `CanListEntities`, asking the list for the preset `IMapPickContext.NamedPointsPreset` (`"tkb:8816"`); `EntityListSource.Entries` reads a `tkb:<type>` preset as "only entities of that TKB type" (the rest are layer names, as before), so the list offers only the scenario's named Points. The choice completes as an entity pick for the path; `MapPickBroker.TryConsumeLocationPick` converts it with the SAME `PointOf(networkId)` that `SnapToNamedPoint` now calls — `PointLink(the point's position, RefSpec.ByExact(its GUID))` — so a list choice and a click on the point give an identical link (one conversion; a point with no GUID stores its position only). A choice that is not in the world is not consumed. Rail `NamedPointGizmoTests.U25_ChoosingANamedPointFromTheList_…` (red-proved).
+
+### 4.4 ⭐ AS-BUILT — how an aircraft starts: height and pilot *(tutorial, `2026-12-26`, CE-18066 / CE-18067, found walking T52)*
+
+Mockup: [`img/aircraft-start-rows.svg`](../blueprints/img/aircraft-start-rows.svg) (`scripts/gen-aircraft-start-mockup.py`). Scope: the two new rows; the rest is context, unchanged.
+
+| row (*State*) | shown for | reads / writes |
+|---|---|---|
+| **Height above ground** (m) | anything that flies (`Locomotions.IsAircraft`) | the unit's Z over the ground under it; writes `PositionZ` alone |
+| **Pilot**: Rookie · Veteran · Ace | a fighter (`Fighters.Is`: fixed wing with an air-to-air mount) | attribute 515 `AirCombat.Skill` → `AirCombatState.Skill` (AC-12); a fighter that has never fought gets the state first, in the same undo step |
+
+⚠ **Q6 below and D16 (`DESIGN_Editing_UX.md` §4.3, approved) read as if they disagreed; they do not.** Q6 refuses a row for the engine's *airborne flag* and it still has none. D16 asked for *"altitude + speed in the Unit form"* and the altitude was never built: every jet of every scenario made in the editor started 300 m up. **Speed** is still not a row: a placed plane starts at its type's cruise.
+
+A pilot's skill is not the man's *Skill* slider (`Proficiency`, §3a): an aircraft type has no crew entity, and AC-12 keeps three named levels. Rails `AircraftStartTests`, `TheFourRoutingTablesAgreeTests`.
 
 ## 5. Questions — ✅ all nine APPROVED (R-4137, user `2026-11-06`: *"Approved."*)
 
