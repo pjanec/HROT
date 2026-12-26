@@ -1542,7 +1542,7 @@ procedural buildings). Rail `EnterableShelterTests.CE4028_DemoCity_EverySidewalk
 **Live (cluster, domain 89, `2026-10-18`): slice 5 17/17, and every converted civilian SHELTERS** — the two converted pedestrians born
 in `Shelter`, then `Inside` (at ~(429, 380), a house beside their street); the hit car's driver `Shelter` → `Inside`. ⛔ Before: `Cower` → calm (CE-4028).
 
-## 16. Civilian traffic in the Scenario form *(tutorial, `2026-12-26`, CE-18040 — build-state: BUILDING)*
+## 16. Civilian traffic in the Scenario form *(tutorial, `2026-12-26`, CE-18040 — build-state: BUILT)*
 
 🖼 **[`img/traffic-form.svg`](img/traffic-form.svg)** (`scripts/gen-traffic-form-mockup.py`). It specifies the three states of the *Traffic* section; the expert rows (panic radii, fill rate, conversion cap, step) go in the form's own *Details for experts*, not drawn.
 
@@ -1591,6 +1591,8 @@ graph TD
   TP["TrafficPack (editor or traffic node)"] -->|each step, settings present| SUMO["the SUMO engine"]
 ```
 *Who calls it each frame:* the form only reads; the traffic pack is unchanged and picks the values up from the entity as it does today.
+
+⭐ **As built, seen live `2026-12-26`:** the tick adds the entity with its defaults, the rows appear under it at the form's control column, *Cars 300* is written, the tick takes it out again. The eight values are one vocabulary block (`Traffic.*`, 504–511) and one clamp (`FormAttributes.SetTraffic`). Rails: `ScenarioClockEditTests.CE18040_*` · `TheFourRoutingTablesAgreeTests` 397 / 397. ⚠ A networked cluster (the settings granted to a traffic node) was not tried.
 
 | decision | why | rejected |
 |---|---|---|
