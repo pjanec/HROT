@@ -85,4 +85,4 @@ habit of saying which of their commits the tree holds is what makes that stateme
 
 ## 5 · The answer key
 
-`scenarios/tutorials/tut-34-the-drone-pilot` — its first run on this scene is in progress; the verdict is written here when it ends.
+`scenarios/tutorials/tut-34-the-drone-pilot` — ⭐ **PASS 14 / 14** (`scripts/scenario-regression.sh tut-34-the-drone-pilot`, 59 s, `2026-12-26`): LINKED at 2 s, the camera −30° then −15°, flying at 8 s, JAMMED and FAILSAFE at 33.5 s, turning home at 38.5 s, down within 30 m of its launch point at the end. ⚠ Judged by its rows; not yet watched as a picture.
