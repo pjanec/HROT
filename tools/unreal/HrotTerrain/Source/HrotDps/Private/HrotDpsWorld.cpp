@@ -1050,6 +1050,28 @@ void UHrotDpsWorld::OnManDowned(const FHrotDpsSample& S)
 	Count(TEXT("man downed"));   // the fall itself is his PersonState (Injury) — this event is for a HUD / a log
 }
 
+FVector2D UHrotDpsWorld::AwayFromHull(const FVector& At) const
+{
+	// CE-19033: the nearest large boat whose hull is within 25 m of the point - the column leans to the side of her the burst is on
+	const AHrotVehicle* Best = nullptr; double BestD = 2500.0;
+	for (const TPair<int32, FEnt>& It : Ents)
+	{
+		const AHrotVehicle* V = Cast<AHrotVehicle>(It.Value.Actor.Get());
+		if (!V || !IsBoat(It.Value)) continue;
+		FVector O, X; V->GetActorBounds(true, O, X);
+		if (FMath::Max(X.X, X.Y) < 1000.0) continue;   // a ship, not a boat (the ram boat itself, gone or not)
+		const FVector L = V->GetActorTransform().InverseTransformPosition(At);
+		const FVector Ext = V->GetActorTransform().InverseTransformVector(X).GetAbs();
+		const double Dx = FMath::Max(0.0, FMath::Abs(L.X) - Ext.X), Dy = FMath::Max(0.0, FMath::Abs(L.Y) - Ext.Y * 0.5);
+		const double Dist = FMath::Sqrt(Dx * Dx + Dy * Dy);
+		if (Dist < BestD) { BestD = Dist; Best = V; }
+	}
+	if (!Best) return FVector2D::ZeroVector;
+	const FVector Right = Best->GetActorRightVector();
+	const double Side = FVector::DotProduct(At - Best->GetActorLocation(), Right) >= 0 ? 1.0 : -1.0;
+	return FVector2D(Right.X * Side, Right.Y * Side);
+}
+
 void UHrotDpsWorld::OnEffect(const FHrotDpsSample& S)
 {
 	if (!S.bValid) return;
@@ -1086,6 +1108,15 @@ void UHrotDpsWorld::OnEffect(const FHrotDpsSample& S)
 		const EBlastLook Look = BlastLookOf(D.EffectType, D.Size);
 		const bool bOnMetal = D.Surface == SimNetGateway_Protocol_DdsPlayer_EffectSurfaceVehicle;
 		// U-45: on WATER (HROT's surface) a splash instead of dust; a larger blast keeps its own fire and sound above it
+		// CE-19033: a LARGE blast on the water (a sea drone's charge, a shell) is white water, not the ground's dirt and fire: a column leaning
+		// away from a hull beside it; the explosion keeps only its flash and its sound (no fireball, no scorch)
+		if (D.Surface == SimNetGateway_Protocol_DdsPlayer_EffectSurfaceWater && R && (Look == EBlastLook::Mortar || Look == EBlastLook::TankHE))
+		{
+			R->AddWaterBurst(At, D.Size, AwayFromHull(At));
+			UHrotExplosionFx::ExplodeWith(GetWorld(), At, FVector::UpVector, Look == EBlastLook::TankHE ? EHrotBlast::TankHE : EHrotBlast::Mortar, nullptr, 1.f, false);
+			Count(TEXT("water burst"));
+			return;
+		}
 		if (D.Surface == SimNetGateway_Protocol_DdsPlayer_EffectSurfaceWater && R)
 		{
 			R->AddSplash(At, D.Size * (Look == EBlastLook::Puff ? PuffSizeScale : 1.f));
@@ -3353,7 +3384,9 @@ void UHrotDpsWorld::TickWaves(double SimNow)
 bool UHrotDpsWorld::IsBoat(const FEnt& E) const
 {
 	const TSoftObjectPtr<UHrotVehicleKit>* K = KitsByType.Find(E.TypeId);
-	return K && K->ToSoftObjectPath().ToString().Contains(TEXT("/Vehicles/Boats/"));
+	if (!K) return false;
+	const FString Path = K->ToSoftObjectPath().ToString();   // the non-commercial sea drones live under NC/ (user, usv-harbour-attack: no wake behind the Maguras)
+	return Path.Contains(TEXT("/Vehicles/Boats/")) || Path.Contains(TEXT("/DA_Usv_"));
 }
 
 void UHrotDpsWorld::TickWakes(double SimNow, float Dt)

@@ -691,6 +691,8 @@ private:
 	void TickWaves(double SimNow);
 	/** U-39: each kit vehicle's hinged parts (a ramp) follow its opening 0 (VehicleLook.Openings) */
 	void TickOpenings(double SimNow);
+	/** CE-19033: which way a burst on the water leans - away from the side of the nearest ship it is beside (zero: none near) */
+	FVector2D AwayFromHull(const FVector& At) const;
 	FString WavesShown;
 	bool NearestMountedGunTip(const FVector& Around, AActor* Prefer, FVector& OutTip, FVector& OutDir) const;
 	UPROPERTY(Transient) TObjectPtr<class UHrotBuildingDamage> BuildingDamage;
