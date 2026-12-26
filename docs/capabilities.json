@@ -3572,6 +3572,7 @@
      "mechanism": "infantry-tactics",
      "scenarios": [
       "scenarios/demos/modern-front/front-line-terrain",
+      "scenarios/demos/modern-front/front-line-terrain-short",
       "scenarios/demos/modern-front/front-trench-exit",
       "scenarios/demos/modern-front/front-trench-occupy"
      ]
@@ -3786,6 +3787,7 @@
      "scenarios": [
       "scenarios/demos/modern-front/front-bunker",
       "scenarios/demos/modern-front/front-line-terrain",
+      "scenarios/demos/modern-front/front-line-terrain-short",
       "scenarios/demos/modern-front/front-side-dugout",
       "scenarios/demos/modern-front/front-trench-move"
      ]
@@ -3862,6 +3864,7 @@
      "mechanism": "movement",
      "scenarios": [
       "scenarios/demos/modern-front/front-line-terrain",
+      "scenarios/demos/modern-front/front-line-terrain-short",
       "scenarios/demos/modern-front/front-slope-vehicles"
      ]
     },
@@ -4077,7 +4080,8 @@
      "capability": "A man crouched in a tree line is not seen across a field while one in the open is",
      "mechanism": "perception",
      "scenarios": [
-      "scenarios/demos/modern-front/front-line-terrain"
+      "scenarios/demos/modern-front/front-line-terrain",
+      "scenarios/demos/modern-front/front-line-terrain-short"
      ]
     },
     {
@@ -4675,7 +4679,8 @@
      "capability": "A large front-line terrain loads with carved trenches and ditches and a squad spawns on it",
      "mechanism": "terrain-change",
      "scenarios": [
-      "scenarios/demos/modern-front/front-line-terrain"
+      "scenarios/demos/modern-front/front-line-terrain",
+      "scenarios/demos/modern-front/front-line-terrain-short"
      ]
     },
     {

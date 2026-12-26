@@ -689,7 +689,7 @@ Squads bound by halves and buddy pairs, keep a base of fire, flank and repositio
 Squads occupy and fight from trenches, leave them on order and assault enemy trenches.
 
 - `FRONT-TRENCH-FIRE` — A squad defends and returns fire from a trench · `front-trench-assault-under-drone`, `front-trench-occupy`
-- `FRONT-TRENCH-OCCUPY` — A squad takes up fighting positions standing on a trench's boards · `front-line-terrain`, `front-trench-exit`, `front-trench-occupy`
+- `FRONT-TRENCH-OCCUPY` — A squad takes up fighting positions standing on a trench's boards · `front-line-terrain`, `front-line-terrain-short`, `front-trench-exit`, `front-trench-occupy`
 - ⚠ `FRONT-TRENCH-ASSAULT` — A squad assaults a trench: fire, grenade into it, get in and clear it · `front-trench-assault`
 - `PEOPLE-DEFEND-TRENCH` — A squad occupies trench fighting positions and fights from them without standing upright in sight · `tut-m1-ground`
 - ⚠ `FRONT-TRENCH-EXIT` — A squad climbs out of a trench together on an order and not before · `front-trench-exit`
@@ -726,7 +726,7 @@ Men get in and out of trenches low, move along boards and walk tunnels under riv
 - `TERRAIN-TRENCH-CLIMB-OUT` — A man climbs out of a V trench without standing upright on its edge. · `lt-trench-climb-out`
 - `TERRAIN-TRENCH-GET-IN` — A man gets down into a V trench from the ground, staying low over the lip. · `lt-trench-jump-in`
 - `TERRAIN-PLAYER-TRENCH-CLIMB` — A player-possessed soldier climbs out of a trench with the up key and walks back down. · `front-player-trench`
-- `FRONT-TRENCH-MOVE` — A man moves along a trench on its board floor without climbing out · `front-bunker`, `front-line-terrain`, `front-side-dugout`, `front-trench-move`
+- `FRONT-TRENCH-MOVE` — A man moves along a trench on its board floor without climbing out · `front-bunker`, `front-line-terrain`, `front-line-terrain-short`, `front-side-dugout` …
 - `TERRAIN-TUNNEL-UNDER-RIVER` — A man walks an infantry tunnel under a river without climbing out over the top. · `ug-tunnel-under-river`
 - ⚠ `PEOPLE-TUNNEL-UNDERGROUND` — Men cross under a river through a tunnel from trench to trench, and a drone reaches into a buried dugout · `tut-9-underground`
 - `FRONT-TRENCH-LOW-POSTURE` — A man moving in a trench crouches so he is not upright in enemy sight · `front-trench-move`
@@ -739,7 +739,7 @@ Vehicles drive and route round obstacles within their grade, stop at each other,
 - `TERRAIN-LOW-WALL-VEHICLE-BARRIER` — Vehicles roll over a 10 cm kerb but are stopped by a 1 m garden wall. · `tt-dozer-breach`
 - `TERRAIN-VEHICLE-ROUTES-ROUND-BUILDING` — A vehicle drives around a building on the vehicle route to reach its point. · `tt-nav-los`
 - `FRONT-VEHICLE-GRADE-LIMIT` — A vehicle only drives slopes its type's grade allows and slows on steep ones · `front-slope-vehicles`, `front-vehicle-unreachable`
-- `FRONT-VEHICLE-ROUTE-OBSTACLES` — Vehicles route around anti-tank ditches and berms · `front-line-terrain`, `front-slope-vehicles`
+- `FRONT-VEHICLE-ROUTE-OBSTACLES` — Vehicles route around anti-tank ditches and berms · `front-line-terrain`, `front-line-terrain-short`, `front-slope-vehicles`
 - `FRONT-VEHICLE-NEAREST-REACHABLE` — A vehicle sent somewhere it cannot go drives to the nearest point it can reach · `front-vehicle-unreachable`
 - `FRONT-VEHICLE-HULL-TILT` — A vehicle hull pitches to follow the ground and stays level on the flat · `front-slope-vehicles`
 - `GROUND-VEH-CREW-SWITCHES` — Vehicle lights, light discipline and crew hatches follow the crew's settings, including blackout at night · `va-crew-switches`, `va-lights-night`
@@ -776,7 +776,7 @@ Walls, earth, vegetation, roofs and the sea horizon block sight, glass does not,
 - `TERRAIN-WALL-BLOCKS-SIGHT` — A high wall blocks sight while a target in the open is seen. · `tt-nav-los`
 - `TERRAIN-EARTH-BLOCKS-SIGHT` — Men in buried rooms or dugouts are not visible through the earth, while men in trenches are. · `ug-dugout-hidden`, `ug-earth-rules`
 - `FRONT-LOG-COVER` — A fallen trunk is recorded as cover a man can use · `front-log-cover`
-- ⚠ `FRONT-VEGETATION-HIDES` — A man crouched in a tree line is not seen across a field while one in the open is · `front-line-terrain`
+- ⚠ `FRONT-VEGETATION-HIDES` — A man crouched in a tree line is not seen across a field while one in the open is · `front-line-terrain`, `front-line-terrain-short`
 - `FRONT-MOTION-CAMOUFLAGE` — A still, camouflaged man takes longer to be seen than a moving one but is still seen · `front-still-vs-recon`
 - `FRONT-THIN-ROOF` — A thin branch roof hides a man from a drone overhead but does not protect him from its burst · `front-dugout-vs-bomber`
 - ⚠ `SEA-RADAR-SEA-HORIZON` — Sensors cannot see targets below the earth's curved sea horizon, and height extends the range · `sp-hull-down`, `sp-radar-horizon`
@@ -873,7 +873,7 @@ Large towns, front lines and battles load, and units cross seams between fine in
 - ⚠ `SEA-CROSS-BY-BRIDGE-OUTER` — A vehicle plans across the coarse outer terrain and crosses a river by its bridge · `sp-cross-country-bridge`
 - `SEA-SPARSE-COVER-OUTER` — A man takes cover behind terrain on the coarse outer ground · `sp-cover-out-there`
 - `PEOPLE-TOWN-LOADS` — A large hand-planned town terrain loads and units stand on it · `town-loads`
-- ⚠ `FRONT-TERRAIN-LOAD-TRENCHES` — A large front-line terrain loads with carved trenches and ditches and a squad spawns on it · `front-line-terrain`
+- ⚠ `FRONT-TERRAIN-LOAD-TRENCHES` — A large front-line terrain loads with carved trenches and ditches and a squad spawns on it · `front-line-terrain`, `front-line-terrain-short`
 - ⚠ `PEOPLE-BIG-BATTLE` — A large combined-arms battle loads and runs with civilians, drones and fire on both sides · `city-battle`, `stechovice-battle`
 - `TERRAIN-BIG-SPARSE-LAND-PLANS` — A 40 km sparse land with town insets loads in budget and a vehicle plans 6 km across it by the one bridge in seconds · `sp-big-land-town-to-town`
 - `TERRAIN-BIG-SPARSE-SEA-PLANS` — A 40 km sparse sea with insets loads in budget and a boat plans to open sea and round an island in seconds · `sp-big-sea-loads-and-sails`
