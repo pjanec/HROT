@@ -68,6 +68,9 @@ public:
 	// ── what a type looks like (set before Start) ──
 	/** the contract's type id (Entity.TypeId) → its vehicle kit */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") TMap<int64, TSoftObjectPtr<UHrotVehicleKit>> KitsByType;
+	/** a weapon system's kit when it STANDS ON ITS OWN (no vehicle within 4 m): the M2 on its tripod, the ZU-23 on its carriage. On a vehicle the same type
+	 *  keeps the drawn roof gun (GunOnCarrier) - an HMMWV's M2 is type 600 too */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") TMap<int64, TSoftObjectPtr<UHrotVehicleKit>> StandingKitsByType;
 	/** a DIS type prefix "kind.domain.country.category.subcategory.specific.extra" (e.g. "1.1.222.1") → its kit; the longest match wins */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") TMap<FString, TSoftObjectPtr<UHrotVehicleKit>> KitsByDis;
 	/** the contract's domain ("Ground", "Air", "Surface", "Subsurface", "Other") → the kit when nothing more specific matches */
@@ -393,6 +396,7 @@ private:
 		bool bStreaked = false;
 		FVector3d Muzzle = FVector3d::ZeroVector;   // U-25: the Round's muzzle (ENU m) - a tracer's streak never reaches behind it
 		int64 MunitionType = 0;
+		bool bStanding = false, bStandingDecided = false; double FirstSeenReal = -1.0;   // a weapon system with a standing kit, no vehicle near it (decided 1 s after it first appears)
 		bool bGun = false; int32 GunCarrier = 0;   // U-19h: a weapon system drawn as a gun - it sits on the vehicle it stands on (HROT sends no mount height)
 		double LaunchedAt = 0;
 		float BurnSeconds = 0;

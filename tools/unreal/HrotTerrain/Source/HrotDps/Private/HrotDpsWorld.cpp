@@ -2043,6 +2043,7 @@ bool UHrotDpsWorld::MountedGunOfSeated(int32 PersonId, FVector& OutGunCm) const
 
 UHrotVehicleKit* UHrotDpsWorld::KitFor(int32 Id, const FEnt& E) const
 {
+	if (E.bStanding) if (const TSoftObjectPtr<UHrotVehicleKit>* K = StandingKitsByType.Find(E.TypeId)) return K->LoadSynchronous();
 	if (const TSoftObjectPtr<UHrotVehicleKit>* K = KitsByType.Find(E.TypeId)) return K->LoadSynchronous();
 	const TSoftObjectPtr<UHrotVehicleKit>* Best = nullptr;
 	int32 BestLen = -1;
@@ -2065,6 +2066,25 @@ UHrotVehicleKit* UHrotDpsWorld::KitFor(int32 Id, const FEnt& E) const
 void UHrotDpsWorld::SpawnIfReady(int32 Id, FEnt& E)
 {
 	if (E.Actor.IsValid() || !E.bHasEntity || !E.bHasState || E.bIsUnit) return;   // a body-less commander gets no stand-in body (DD-024)
+	if (StandingKitsByType.Contains(E.TypeId) && !E.bStandingDecided)
+	{
+		// user, usv-harbour-attack: the M2 and the ZU-23 standing on a quay and a deck drew as the roof gun. A weapon system with a standing kit
+		// waits a second after it first appears (the vehicles of the same load arrive meanwhile), then takes it if no vehicle stands within 4 m
+		const double Now = RealNow();
+		if (E.FirstSeenReal < 0) E.FirstSeenReal = Now;
+		if (Now - E.FirstSeenReal < 1.0) { DeferredSpawns.Add(Id); return; }
+		const FVector P = HrotDpsMotion::ToUnreal(E.Shown, OriginCm).GetLocation();
+		bool bNear = false;
+		for (const TPair<int32, FEnt>& It : Ents)
+		{
+			const FEnt& O = It.Value;
+			if (It.Key == Id || !O.bHasState || O.bHasPerson || O.Domain == SimNetGateway_Protocol_DdsPlayer_DomainPerson || StandingKitsByType.Contains(O.TypeId)) continue;
+			const bool bVehicle = Cast<AHrotVehicle>(O.Actor.Get()) != nullptr || KitsByType.Contains(O.TypeId);
+			if (bVehicle && FVector::DistSquared2D(HrotDpsMotion::ToUnreal(O.Shown, OriginCm).GetLocation(), P) < 400.0 * 400.0) { bNear = true; break; }
+		}
+		E.bStanding = !bNear; E.bStandingDecided = true;   // decided once, either way
+		UE_LOG(LogHrotDpsWorld, Display, TEXT("weapon system %d (type %lld): %s"), Id, E.TypeId, bNear ? TEXT("on a vehicle - the roof gun") : TEXT("standing on its own - its standing kit"));
+	}
 	if (E.Domain == SimNetGateway_Protocol_DdsPlayer_DomainAnimal)
 	{
 		AActor* A = SpawnAnimal(E, HrotDpsMotion::ToUnreal(E.Shown, OriginCm));
@@ -3931,6 +3951,9 @@ void UHrotDpsWorld::DefaultLife()
 			{ 612, TEXT("DA_Ws_HowitzerM10") },
 			// acro CE-19040 (NOTE_Acro_To_UnrealIg_Lsv_And_Crew_Weapons_Types): 630 the 88 mm Flak 18/36, 631 the 152 mm M-10 as its own type
 			{ 630, TEXT("DA_Ws_Flak88") }, { 631, TEXT("DA_Ws_HowitzerM10") } };
+		// user, usv-harbour-attack (2026-12-26): 600 the M2 on its tripod and 615 the ZU-23-2 on its carriage, when they STAND ON THEIR OWN
+		const TPair<int64, const TCHAR*> Standing[] = { { 600, TEXT("DA_Ws_HmgM2Tripod") }, { 615, TEXT("DA_Ws_Zu23") } };
+		for (const TPair<int64, const TCHAR*>& T : Standing) if (!StandingKitsByType.Contains(T.Key)) StandingKitsByType.Add(T.Key, Weapon(T.Value));
 		for (const TPair<int64, const TCHAR*>& T : Ground) if (!KitsByType.Contains(T.Key)) KitsByType.Add(T.Key, Weapon(T.Value));
 	}
 	// acro CE-19040: 163 the Damen LSV (a boat kit: its frame on the water line), 164 ZSU-23-4, 165 Fennek, 166 the police Defender, 426 F/A-18C
