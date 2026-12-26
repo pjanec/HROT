@@ -48,6 +48,9 @@ public sealed class HrotEntityFilterFactory : IEntityFilterFactory
     /// </remarks>
     public IEntityFilter CreateFilter(string[] filterPresets)
     {
+        if (Hrot.Presentation.Orders.AttackableTargets.Asked(filterPresets))   // ⭐ CE-6592 — a click for an attack target takes no earthwork or drawn area
+            return new TargetFilter(_world);
+
         if (filterPresets == null || filterPresets.Length == 0)
         {
             // No restriction: any entity with a MapDisplayComponent passes.
@@ -104,4 +107,12 @@ public sealed class LayerMaskFilter : IEntityFilter
         ref readonly var display = ref _world.GetComponentRO<MapDisplayComponent>(entity);
         return (display.LayerMask & _allowedMask) != 0;
     }
+}
+
+/// <summary>⭐ <c>CE-6592</c> — the map pick of an attack target (<see cref="Hrot.Presentation.Orders.AttackableTargets"/>; the side rule is the list's — a click names exactly what was clicked).</summary>
+internal sealed class TargetFilter : IEntityFilter
+{
+    private readonly EntityRepository _world;
+    internal TargetFilter(EntityRepository world) => _world = world;
+    public bool IsMatch(Entity entity) => Hrot.Presentation.Orders.AttackableTargets.IsTarget(_world, entity);
 }

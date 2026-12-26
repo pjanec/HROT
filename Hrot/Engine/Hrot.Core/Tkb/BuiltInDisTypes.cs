@@ -70,7 +70,8 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Infantry_AntiDrone] = D(3, 1, 225, 11, 25, 41, 0),   // Rifleman (anti-drone shotgun) — SISO Army · shotgun · Mossberg 590 12 ga (anti-drone)
             [TkbEntityTypes.Infantry_AntiDroneRed] = D(3, 1, 222, 11, 25, 41, 0),   // Rifleman (anti-drone shotgun, red) — SISO Army · shotgun · Mossberg 590 12 ga (anti-drone, red)
             [TkbEntityTypes.Infantry_Hunter] = D(3, 1, 225, 130, 25, 38, 0),   // Hunter (12-gauge) — SISO Civilian · shotgun · Mossberg 500 12 ga (hunter)
-            [TkbEntityTypes.Infantry_ThermalObserver] = D(3, 1, 225, 11, 151, 0, 0),   // Observer (thermal sight) — SISO Army · sensors (thermal sight)
+            [TkbEntityTypes.Infantry_ThermalObserver] = D(3, 1, 225, 11, 151, 0, 0),
+            [TkbEntityTypes.Infantry_Observer] = D(3, 1, 225, 11, 150, 0, 0),   // Observer (binoculars) — SISO Army · sensors (binoculars) ⚠ CE-3884: subcategory 150 unverified against SISO (no row in-repo); thermal sight is 151   // Observer (thermal sight) — SISO Army · sensors (thermal sight)
             [TkbEntityTypes.Infantry_Grenadier] = D(3, 1, 225, 11, 1, 20, 0),   // Rifleman (grenadier) — SISO Army · weapon non-specific · hand grenade (CE-4987: the rifleman's body + M67 grenades; the 2004 row's pattern, US Army) — added by coordinator at the ui (CE-6557) × backend (CE-4987) merge
             // ⭐ CE-13187 (NOTE_UnrealIg_To_Backend_Usvs_Drones_And_Vehicles) — unreal-ig's new models. The category is SISO's; a subcategory ≥ 200 is HROT-local
             //   (no SISO row looked up in-repo). ⚠ country code unverified: CountryTable.Ukraine; China 45 is the note's figure (first use in this table).

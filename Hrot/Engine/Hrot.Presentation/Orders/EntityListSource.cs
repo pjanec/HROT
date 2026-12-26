@@ -36,11 +36,14 @@ public static class EntityListSource
             : null;
         bool typed = onlyType > 0 && world.IsComponentTypeRegistered<TkbIdentity>();
         bool info = world.IsComponentTypeRegistered<EntityInfo>();
+        bool targets = AttackableTargets.Asked(presets);   // ⭐ CE-6592 — an ATTACK target list
+        var ownSides = targets ? AttackableTargets.SidesOf(world, exclude) : 0;
         foreach (var e in world.Query().With<NetworkIdentity>().Build())
         {
             int id = world.GetComponentRO<NetworkIdentity>(e).Value;
             if (id <= 0 || (exclude != null && exclude.Contains(id))) continue;
-            if (filter != null && !filter.IsMatch(e)) continue;
+            if (targets) { if (!AttackableTargets.IsTarget(world, e, ownSides)) continue; }
+            else if (filter != null && !filter.IsMatch(e)) continue;
             if (onlyType > 0 && (!typed || !world.HasComponent<TkbIdentity>(e) || world.GetComponentRO<TkbIdentity>(e).TkbType.Value != onlyType)) continue;
             string idText = "#" + id.ToString(CultureInfo.InvariantCulture);
             string name = idText;
@@ -84,7 +87,7 @@ public static class EntityListSource
         => new()
         {
             ContextKey = ContextKey,
-            Title = presets is { Length: > 0 } ? (TkbTypeOf(presets, out _) > 0 && presets.Length == 1 ? "Choose a named point" : "Choose: " + string.Join(", ", presets)) : "Choose an entity",
+            Title = AttackableTargets.Asked(presets) ? "Choose a target" : presets is { Length: > 0 } ? (TkbTypeOf(presets, out _) > 0 && presets.Length == 1 ? "Choose a named point" : "Choose: " + string.Join(", ", presets)) : "Choose an entity",
             ItemsProvider = () => Entries(world, presets, exclude),
             FoldSingleChildFolders = true,
         };
@@ -109,5 +112,47 @@ public static class EntityListSource
             });
             return true;
         };
+    }
+}
+
+/// <summary>
+/// ⭐ <c>CE-6592</c> (walking tutorials M1 / T5) — what an ATTACK target list / pick offers: <c>[MapPickableEntity(<see cref="Preset"/>)]</c>. 📌 The list offered the placed
+/// earthworks as Neutral targets and the attacker's own gunner and Kornet. ⇒ a target is never a terrain AUTHORING mark (a placed feature / block — a placed obstacle
+/// still is one) nor a map graphic, and — in the LIST, which knows who is ordered — never on the ordered units' own side.
+/// </summary>
+public static class AttackableTargets
+{
+    public const string Preset = "targets";
+
+    /// <summary>Does the field ask for a target?</summary>
+    public static bool Asked(string[]? presets)
+    {
+        if (presets != null)
+            foreach (var p in presets)
+                if (string.Equals(p, Preset, StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
+    /// <summary>The sides (bit per <see cref="ForceId"/>) of the units being ordered; only Friend and Hostile have an "own side".</summary>
+    public static int SidesOf(EntityRepository world, ICollection<int>? units)
+    {
+        int sides = 0;
+        if (units is null || !world.IsComponentTypeRegistered<EntityInfo>() || !world.IsComponentTypeRegistered<NetworkIdentity>()) return 0;
+        foreach (var e in world.Query().With<NetworkIdentity>().With<EntityInfo>().Build())
+            if (units.Contains(world.GetComponentRO<NetworkIdentity>(e).Value))
+            {
+                var f = world.GetComponentRO<EntityInfo>(e).ForceId;
+                if (f is ForceId.Friend or ForceId.Hostile) sides |= 1 << (int)f;
+            }
+        return sides;
+    }
+
+    /// <summary>Is <paramref name="e"/> a thing one can attack (from the sides <paramref name="ownSides"/>)? Allocates nothing (the map pick asks it per candidate).</summary>
+    public static bool IsTarget(EntityRepository world, Entity e, int ownSides = 0)
+    {
+        if (world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.TerrainFeature>() && Fdp.Toolkit.Terrain.TerrainLock.IsAuthoringMark(world, e)) return false;
+        if (world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.MapGraphic>() && world.HasComponent<Fdp.Toolkit.Perception.MapGraphic>(e)) return false;
+        return ownSides == 0 || !world.IsComponentTypeRegistered<EntityInfo>() || !world.HasComponent<EntityInfo>(e)
+               || (ownSides & (1 << (int)world.GetComponentRO<EntityInfo>(e).ForceId)) == 0;
     }
 }

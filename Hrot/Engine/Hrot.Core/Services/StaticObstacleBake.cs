@@ -127,6 +127,12 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
     private long _runningFrame = -1;
     [Fdp.Core.WorldDerived("which clock the debounce timestamps are in (CE-4794); a flip restarts them")]
     private bool _simClock;
+    [Fdp.Core.WorldDerived("wall clock of the last advancing frame (CE-6644): a non-advancing frame within StepGapWallSeconds of it is between steps, not a pause")]
+    private double _lastStepWall = double.NegativeInfinity;
+
+    /// <summary>⭐ CE-6644 — how long (wall-clock s) a stepped run may stand between two steps and still be "running" (the sim clock keeps counting the quiet period):
+    /// a turbo / ACK-gated run waits microseconds to a frame for a step to land; a person's pause is longer.</summary>
+    public const double StepGapWallSeconds = 0.25;
     [Fdp.Core.WorldDerived("live-overlay signature of the in-flight bake (CE-5039); re-derived by the next bake")]
     private ulong _runningOverlay = LiveOverlay.EmptySignature;
     [Fdp.Core.FrameScratch("the live overlay's signature this frame, set by SignatureNow before every use")]
@@ -269,15 +275,25 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
     /// ⭐ CE-4794 (Time Architecture §17.y.1) — the clock the debounce and the latency cap count: SIM time on an advancing frame in Deterministic mode
     /// (the start step is then the sim's, as the landing is), the wall clock otherwise (live play, R-244; and a paused frame, where a load before step 1
     /// must still bake). A flip between the two restarts the timers, in the new clock — in a verify run that flip is at step 1, every run alike.
+    /// ⭐ CE-6644 — a non-advancing frame BETWEEN steps (within <see cref="StepGapWallSeconds"/> of the last step) keeps the sim clock: a stepped run that waits a frame
+    /// for its step to land is not paused (📄 docs/blueprints/DESIGN_Time_Architecture.md §20).
     /// </summary>
     private double Now(EntityRepository world)
     {
         // ⭐ CE-4863 (Windows re-check, `2026-12-10`) — ⛔ never the SIM clock in a replay / review: the world there is a recording, not a simulation, and a held frame
         //   (a director still) keeps IsAdvancing with the clock frozen — 📐 measured: the crater gone in the review at 27.9 s, the bake due ("changed") every second, never
         //   started (the quiet period counted in a sim time that never moved), so the still drew the 31.9 s crater
-        bool sim = Fdp.Core.Jobs.ParallelEntities.Mode == Fdp.Core.Jobs.SimulationMode.Deterministic && world.HasSingletonUnmanaged<GlobalTime>()
-                   && world.GetSingletonUnmanagedRO<GlobalTime>().IsAdvancing && !Fdp.Toolkit.Replay.ReplayState.IsActive(world);
-        double now = sim ? world.GetSingletonUnmanagedRO<GlobalTime>().TotalTime : _wallSeconds();
+        bool stepping = Fdp.Core.Jobs.ParallelEntities.Mode == Fdp.Core.Jobs.SimulationMode.Deterministic && world.HasSingletonUnmanaged<GlobalTime>()
+                        && !Fdp.Toolkit.Replay.ReplayState.IsActive(world);
+        bool advancing = stepping && world.GetSingletonUnmanagedRO<GlobalTime>().IsAdvancing;
+        double wall = _wallSeconds();
+        if (advancing) _lastStepWall = wall;
+        // ⭐⭐ CE-6644 — a frame that does not advance BETWEEN steps (Run to …'s turbo / an ACK-gated run waits a frame for its step to land, every few steps) is not a
+        //   pause: the clock stays the sim's. 📐 Measured (T32, Preview Run to … at 1/60): those frames flipped the clock every 0.1–0.17 s of sim time, each flip
+        //   restarted the 0.5 s quiet period, so a laid deck stayed Constructing until the run ended — the layer never saw its bridge, its task never finished, and a
+        //   chain waiting on it never fired. Only a stop of more than StepGapWallSeconds of wall clock is a pause (then the wall clock counts, R-244).
+        bool sim = advancing || (stepping && _simClock && wall - _lastStepWall < StepGapWallSeconds);
+        double now = sim ? world.GetSingletonUnmanagedRO<GlobalTime>().TotalTime : wall;
         if (sim != _simClock)
         {
             _simClock = sim;

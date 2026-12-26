@@ -77,7 +77,33 @@ public abstract class ToolStripWindow : ManagedWindow
     private bool _wasOpen;
 
     /// <summary>Marks the strip open this frame (the hook runs on every frame the window is open, collapsed or not).</summary>
-    protected sealed override void BeforeBegin() => _wasOpen = true;
+    protected sealed override void BeforeBegin()
+    {
+        _wasOpen = true;
+        DefaultPlace();
+    }
+
+    /// <summary>
+    /// ⭐ CE-6592 (walking M1 / T15 / T30) — a strip with NO saved place opens as one row over the MAP's top-left, never at ImGui's default corner, which is over the
+    /// ORBAT tree (it covered the tree's rows). <c>FirstUseEver</c>: a place the user (or a shipped layout) gave it is kept.
+    /// </summary>
+    private void DefaultPlace()
+    {
+        if (OpenMapArea.Current is not { } map) return;
+        var entries = Entries;
+        float scale = Gui.GetFontSize() / 14f;
+        var style = Gui.GetStyle();
+        float tile = TileWidth * scale, split = tile + Fdp.Presentation.Icons.SplitArrow.BarGap + Fdp.Presentation.Icons.SplitArrow.BarWidthNow;
+        float width = 2f * style.WindowPadding.X;
+        if (DisarmTool is not null) width += tile + style.ItemSpacing.X;
+        for (int i = 0; i < entries.Count; i++) width += (entries[i].Family is { Count: > 0 } ? split : tile) + style.ItemSpacing.X;
+        width = MathF.Min(width, map.W - 2f * Inset);
+        float height = Gui.GetFrameHeight() + TileHeight * scale + 2f * style.WindowPadding.Y + style.ItemSpacing.Y;
+        Gui.SetNextWindowPos(new Vector2(map.X + Inset, map.Y + Inset), ImGuiCond.FirstUseEver);
+        Gui.SetNextWindowSize(new Vector2(width, height), ImGuiCond.FirstUseEver);
+    }
+
+    private const float Inset = 8f;
 
     /// <summary>
     /// ⭐ CE-6643 (ui; found walking tutorial T32) — CLOSING A STRIP STOPS ITS ARMED TOOL. 📌 A terrain tool armed from the Terrain strip stayed armed after the strip

@@ -152,7 +152,7 @@ namespace Hrot.Map.Definitions.Tkb
         /// as mount 0. DIS type the rifleman's (3.1.country.1) — the role rides <c>TacticalDesignation</c>, never the type. ⭐ <c>CE-3254</c>:
         /// the sniper and the marksmen are the same man with a scoped rifle.</summary>
         private static void MachineGunner(NedTkbBuilder builder, long type, string name, WeaponMount lmg, ushort country, byte faction,
-                                          WeaponMount? second = null, float thermalRange = 0f, float thermalMin = 0f)
+                                          WeaponMount? second = null, float thermalRange = 0f, float thermalMin = 0f, float sensorRange = 500f)
         {
             builder
                 .DefineVehicle(type, name)
@@ -162,7 +162,7 @@ namespace Hrot.Map.Definitions.Tkb
                     p.Mass = 100; p.Length = 0.6f; p.Width = 0.4f; p.Height = 1.75f;
                     p.MaxSpeed = PersonRunSpeed; p.Acceleration = PersonAcceleration; p.TurnRate = 90.0f; p.Mobility = TerrainMobility.Infantry; p.AvoidanceRadius = Fdp.Toolkit.Tkb.Domain.VehicleParametersDto.CloseOrderAvoidanceRadius;   // ⭐ R-2065
                 })
-                .WithCombat(type, c => { c.ArmorFront = 5; c.Weapons.Add(lmg); if (second is { } w2) c.Weapons.Add(w2); c.SensorRange = 500;
+                .WithCombat(type, c => { c.ArmorFront = 5; c.Weapons.Add(lmg); if (second is { } w2) c.Weapons.Add(w2); c.SensorRange = sensorRange;   // ⭐ CE-3884 — 500 m unless the type says (an observer's binoculars)
                                          c.ThermalRange = thermalRange; c.ThermalMinContrastK = thermalMin; })   // ⭐ CE-4658 — a hand-held thermal sight (0 = none)
                 .WithFaction(type, faction)
                 .WithInjury(type, new Fdp.Toolkit.Tkb.Domain.InjuryDefDto())
@@ -1880,6 +1880,8 @@ namespace Hrot.Map.Definitions.Tkb
             //   (Gen.HuntingRules — read through Animals.MayEngage by the weapon brain's target choice; a dog is never listed).
             MachineGunner(builder, TkbEntityTypes.Infantry_Hunter, "Hunter (12-gauge)", AntiDroneShotgun(), UnitedStates, faction: 1);
             // ⭐ CE-4658 (thermal drivers TD-S2) — the thermal observer: a rifleman with a hand-held thermal sight (th-idling-tank's observer)
+            // ⭐ CE-3884 (smoke K-1) — the observer with BINOCULARS: an 800 m eye, no thermal (front-still-vs-recon's Blue Observer: concealment delays him, never hides from him)
+            MachineGunner(builder, TkbEntityTypes.Infantry_Observer, "Observer (binoculars)", M4Carbine(), UnitedStates, faction: 1, sensorRange: 800f);
             MachineGunner(builder, TkbEntityTypes.Infantry_ThermalObserver, "Observer (thermal sight)", M4Carbine(), UnitedStates, faction: 1, thermalRange: 1500f, thermalMin: 4f);   // ⭐ CE-1987 (R-1058) — 4 K of contrast (was a 0.3 signature)
             {   // his standing orders are the hunter's own SOP (the soldier's reaction takes cover in the open and never fires at game)
                 var hunter = tkbDb.GetByType(TkbEntityTypes.Infantry_Hunter)!;

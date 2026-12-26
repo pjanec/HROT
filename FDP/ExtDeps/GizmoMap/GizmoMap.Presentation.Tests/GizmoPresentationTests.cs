@@ -716,5 +716,18 @@ namespace GizmoMap.Presentation.Tests
             Assert.True(Cross(DebugPrimitiveRenderer2D.KeptWinding(a, b, c, mirrored: true)) > 0f);
             Assert.True(Cross(DebugPrimitiveRenderer2D.KeptWinding(a, c, b, mirrored: true)) > 0f);
         }
+
+        /// <summary>⭐ CE-6592 — a menu with no items opens nothing (a locked terrain thing's menu is "[]"); one with an item opens.
+        /// ✅ Red-proof: Schedule without the empty check ⇒ red.</summary>
+        [Fact]
+        public void CE6592_AnEmptyMenu_OpensNothing()
+        {
+            var menu = new ContextMenuAdapter();
+            menu.Schedule(5, "[]");
+            menu.Schedule(5, " [ ] ");
+            Assert.False(menu.IsScheduled);
+            menu.Schedule(5, "[{\"id\":1,\"label\":\"Go\"}]");
+            Assert.True(menu.IsScheduled);
+        }
     }
 }

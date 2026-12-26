@@ -115,6 +115,7 @@ namespace Fdp.Toolkit.Orchestration.Handlers
         public void TriggerForgetPreview()
         {
             _keyframe = null;
+            _unchangedAtPlay = false;   // ⭐ CE-3885
             _bracket?.Discard();
         }
 
@@ -175,6 +176,16 @@ namespace Fdp.Toolkit.Orchestration.Handlers
         /// </summary>
         public WorldKeyframe? TestHook_Keyframe => _keyframe;
 
+        /// <summary>
+        /// ⭐ <c>CE-3885</c> (ui's CE-6592; AQ108 D20 + R-4166) — the node's unsaved-changes check (one per node, the host composition's). A Preview THROWS AWAY what it
+        /// did (R-4166: "changes are thrown away on Stop"), so a world that was UNCHANGED when Play was pressed reads unchanged after Stop: the put-back starts a
+        /// SETTLING, exactly as a load does (the first steps after the put-back re-run every slow module and re-initialise runtime state — 📐 26 types on
+        /// <c>tut-9-underground</c>, the entity index and every authored value identical). ⭐ A world with unsaved edits at Play keeps its old baseline and still
+        /// reads changed (D20: anything that changes counts — the edits are not thrown away). Null on a host with no check (a test) ⇒ nothing is re-baselined.
+        /// </summary>
+        public Fdp.Toolkit.Replay.WorldChangeCheck? ChangeCheck { get; init; }
+        private bool _unchangedAtPlay;
+
         /// <summary>⭐ CE-4326 §9a.2 — the serializer a preset's params are bound through (exposed for the forwarding rail — the CONSTRUCTED object).</summary>
         public Fdp.Toolkit.Scenario.ScenarioSerializer? ScenarioSerializer { get; }
 
@@ -205,6 +216,7 @@ namespace Fdp.Toolkit.Orchestration.Handlers
             }
 
             _keyframe = WorldKeyframes.Capture(_liveRepo, CaptureOptions.DryRun);
+            _unchangedAtPlay = ChangeCheck is { HasBaseline: true, IsSettling: false } check && !check.HasChanged(_liveRepo);   // ⭐ CE-3885 — before the run touches anything
             // ⭐⭐ CE-3565 (restore design §1n) — and what no step has read yet: in a paused Edit the step history holds every event since the load (a
             //   unit's SOP and default behaviour arrive as events at spawn) for the first step. The exit hands them back to that first step, as a
             //   checkpoint's unconsumed events are (CE-3316). ⛔ Dropped before (D2): the second Play's brains never started (measured).
@@ -257,6 +269,8 @@ namespace Fdp.Toolkit.Orchestration.Handlers
             WorldPutBack.Run(_liveRepo, _keyframe, _restore, _bracket, _owed, slotsRan: false);
             _keyframe = null;
             _owed = null;
+            if (_unchangedAtPlay) ChangeCheck?.BeginSettling();   // ⭐ CE-3885 — the run is thrown away: the world that was saved is the baseline again, once it settles
+            _unchangedAtPlay = false;
 
             FdpLog<ReferencePreviewHandler>.Info(
                 "[ReferencePreviewHandler] UnloadingPreview: live repo rewound to snapshot.");
