@@ -15,6 +15,11 @@ using Xunit.Abstractions;
 
 namespace Hrot.Editor.Tests;
 
+/// <summary>⭐ CE-3886 — these rails set <c>HROT_DEBUG_API_PORT</c> process-wide while their editor initialises, so another class's editor starting at that moment
+/// claimed the same port (📐 measured: <c>HttpListenerException</c> in <c>CE1446B2</c> when the two classes ran side by side). The class runs ALONE, as
+/// <c>TheTestInputWorldTests</c> does for its process-wide gate.</summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class TheEditorDebugPortCollection { public const string Name = "The editor debug-API port"; }
 /// <summary>
 /// ⭐⭐⭐ <c>CE-4093</c> (AQ108 D20) — THE NOISE TEST, on a real scenario in a real (headless) <see cref="EditorSubsystem"/>: the node's
 /// unsaved-changes check answers "unchanged" for a world nobody edited — however much the camera, the selection and the panels move — "changed"
@@ -25,6 +30,7 @@ namespace Hrot.Editor.Tests;
 /// <c>CullingState</c>'s own flag (the camera's culling).</para>
 /// 📄 docs/blueprints/Architect_Question_108_Run_Mode_Picker.md D20.
 /// </summary>
+[Collection(TheEditorDebugPortCollection.Name)]
 public sealed class TheWorldChangeCheckOnTheEditorTests
 {
     private readonly ITestOutputHelper _out;
