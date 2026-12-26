@@ -25,7 +25,7 @@ namespace Hrot.Editor.Scenario;
 public sealed class EntityAiDetailsView : IDetailsViewInstance, Hrot.Editor.AiShared.Windows.IPublishesFieldRects
 {
     // ⭐ CE-18043 (tutorial T37) — where the three rules-of-engagement drop-downs are, by the label a person reads: nothing published them, so a walk could not set Return fire
-    private readonly Hrot.Editor.AiShared.Windows.DetailsFieldRect[] _roeRects = new Hrot.Editor.AiShared.Windows.DetailsFieldRect[3];
+    private readonly Hrot.Editor.AiShared.Windows.DetailsFieldRect[] _roeRects = new Hrot.Editor.AiShared.Windows.DetailsFieldRect[4];
     private int _roeCount;
 
     /// <inheritdoc/>
@@ -134,8 +134,8 @@ public sealed class EntityAiDetailsView : IDetailsViewInstance, Hrot.Editor.AiSh
         // ── ROE ─────────────────────────────────────────────────────────────────────────
         ImGui.Separator();
         ImGui.TextUnformatted("Rules of engagement");
-        int fire = (int)now.Fire, reactions = (int)now.Reactions, force = (int)now.Force;
-        bool changed = false, forceChanged = false;
+        int fire = (int)now.Fire, reactions = (int)now.Reactions, force = (int)now.Force, incendiary = (int)now.Incendiary;
+        bool changed = false, forceChanged = false, incendiaryChanged = false;
         if (FormGrid.Begin("ai.roe", RoeLabels))
         {
             FormGrid.Row("Fire");
@@ -145,10 +145,15 @@ public sealed class EntityAiDetailsView : IDetailsViewInstance, Hrot.Editor.AiSh
             // ⭐ CE-6633 — the force level: what weapons he may use at all (a checkpoint's ladder is capped by it)
             FormGrid.Row("Force");
             forceChanged = ImGui.Combo("##force", ref force, "(unset)\0Warn only\0Non-lethal\0Lethal\0"); RecordRoe(2);
+            // ⭐ CE-18075 — may he use fire (a flamethrower, napalm); a civilian in the flame holds it whatever this says
+            FormGrid.Row("Incendiary");
+            incendiaryChanged = ImGui.Combo("##incendiary", ref incendiary, "(unset)\0Forbidden\0Allowed\0"); RecordRoe(3);
             FormGrid.End();
         }
         if (forceChanged)
             _status = _model.ApplyForceLevel(entity, (RoeForceLevel)force, running) ? "Force level set — applies when time advances." : "Force level not set.";
+        if (incendiaryChanged)
+            _status = _model.ApplyIncendiary(entity, (RoeIncendiary)incendiary, running) ? "Incendiary rule set — applies when time advances." : "Incendiary rule not set.";
         if (changed)
             _status = _model.ApplyRoe(entity, (RoeFire)fire, (RoeReactions)reactions, running) ? "ROE set — applies when time advances." : "ROE not set.";
         if (now.RoeSetBy != BehaviorOrigin.Unmarked) ImGui.TextDisabled($"Set by: {OriginWord(now.RoeSetBy)}");
@@ -188,7 +193,7 @@ public sealed class EntityAiDetailsView : IDetailsViewInstance, Hrot.Editor.AiSh
         return "  (" + (who.Length > 0 ? "set by " + who : "") + (faulted ? (who.Length > 0 ? ", " : "") + "FAULTED" : "") + ")";
     }
 
-    private static readonly string[] RoeLabels = { "Fire", "Reactions", "Force" };   // ⭐ CE-6633 — the force row
+    private static readonly string[] RoeLabels = { "Fire", "Reactions", "Force", "Incendiary" };   // ⭐ CE-6633 — the force row; ⭐ CE-18075 — the incendiary row
     private static readonly System.Numerics.Vector4 PendingColour = new(0.95f, 0.75f, 0.2f, 1f);   // ⭐ CE-3494 — C.PEND
     private static readonly System.Numerics.Vector4 InfoColour = new(0.42f, 0.69f, 1f, 1f);        // ⭐ CE-3494 — C.INFO
 

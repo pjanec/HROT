@@ -102,6 +102,21 @@ public sealed class EntityAiSectionTests
         Assert.Equal(RoeForceLevel.Warn, RoeOf.ForceLevel(f.World, f.Unit));
     }
 
+    /// <summary>⭐ <c>CE-18075</c> (found walking tutorial T60) — the ROE's INCENDIARY rule is authored as the force level is: shown at once, kept beside the other fields, on the unit once
+    /// time advances. 🔴 Red-proof: <c>ApplyIncendiary</c> writing nothing (returning true) ⇒ red.</summary>
+    [Fact]
+    public void CE18075_TheIncendiaryRule_IsAuthored_Kept_AndAppliedWhenTimeAdvances()
+    {
+        var f = new Fixture();
+        Assert.Equal(RoeIncendiary.IncendiaryUnset, f.Model.Read(f.Unit)!.Incendiary);
+        Assert.True(f.Model.ApplyIncendiary(f.Unit, RoeIncendiary.IncendiaryForbidden, running: false));
+        Assert.True(f.Model.ApplyForceLevel(f.Unit, RoeForceLevel.Lethal, running: false));   // a later edit keeps the rule
+        Assert.Equal((RoeIncendiary.IncendiaryForbidden, RoeForceLevel.Lethal), (f.Model.Read(f.Unit)!.Incendiary, f.Model.Read(f.Unit)!.Force));
+
+        new Fdp.Toolkit.Behavior.Systems.BehaviorIngressSystem(f.Registry).Execute(f.World, 0.016f);
+        Assert.Equal(RoeIncendiary.IncendiaryForbidden, RoeOf.Incendiary(f.World, f.Unit));
+    }
+
     /// <summary>
     /// ⭐ <c>CE-4219</c> ① — an EDIT-mode Apply is ONE entry on the editor's shared undo history (the precedent of <c>RuleDetails</c>): Undo restores the PREVIOUS task / SOP / ROE (or clears it when there was none), Redo re-applies;
     /// a LIVE edit (running) pushes nothing — it lasts the run only. 🔴 Red-proof: <c>ApplyTask</c> not pushing ⇒ the first assertion.
