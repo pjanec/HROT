@@ -41,7 +41,7 @@ And an HMMWV's own brain fires its roof gun, so there the vehicle's rule already
 | own scenarios | `hv-squad-boards-one`, `gb-gunner-holds-fire`, `gb-two-guns-two-targets` also pass with the read check and the world guard on |
 | threads 1 / 4 / 8 | STATE EQUAL: `hv-squad-boards-one`, `gb-gunner-holds-fire` |
 | new rails | CE18062 red-proved by 2 mutations, CE18054 by 3 |
-| suites on the merged tree | ⏳ running (`SquadManeuverTests|Embark`, `~Roe`); 551 and 34 passed before the last coordinator merge |
+| suites on the merged tree | `SquadManeuverTests|Embark` 551 passed, `~Roe` 34 passed, 0 failed |
 | `tracker-counts --check` | OK; ids allocated CE-16033, CE-16034, CE-16035 |
 | ⛔ not run | the full SimHost and Toolkits suites; `ab-c130-heavy-drop-raid` (two-vehicle boarding: its rail `CE13165` passes) |
 
