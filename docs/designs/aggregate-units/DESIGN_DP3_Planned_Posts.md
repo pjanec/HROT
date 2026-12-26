@@ -4,7 +4,7 @@ build-state: BUILT end to end (agg-behaviors' planner + PlannedPosts 138, agg-ba
 updated: 2026-11-17 (§9 the end-to-end verdict; CE-8307: the planner's scope is "a unit whose split makes men, with a person in its table", cached per type — DESIGN_Split_One_Level.md §10 F7 / F11)
 current-answer: §9 AS BUILT (read first) · §0 the decision · §2 the claim table · §3 classes (as built) · §4 sequence · §5 modules · §6 the sub-questions with leans · §7 acceptance
 stale-below: nothing.
-known-rot: none.
+known-rot: the squad (TKB 302) is 9 men since CE-4953 (`2026-12-13`, a leader and two fire teams of four): every "10 men / 10 slots" measurement here predates it (smoke B-4, `2026-12-26`, reworded the scenarios' rows) · none.
 known-conflict: DESIGN_Stochastic_Units_And_Resolution.md §16 P-1 / P-2 (posts surveyed ONCE when the unit settles) — already SUPERSEDED there by §16a; this design follows §16a / SV-5 (posts planned during the split's Planning stage)
 related-designs:
   - DESIGN_Split_One_Level.md — OWNS the one-level split (CE-8307): a split platoon's SQUADS are stochastic units that then split into men, so this design's squad plan applies at every echelon's leaf; the planner's scope becomes "a unit whose split makes men" (R-8388)
