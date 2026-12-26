@@ -330,13 +330,13 @@ def os_carrier_loads(sid):
     s = harbour(sid, "c5084003")
     marines(s, 4)
     s.vehicle("Blue Jeep", "Friend", 111, [270, 1050, 2], 270)
-    s.order("the jeep into the garage", 125, "Blue Jeep", "MoveToLocation", on="unit:Cinderella", target=[-50, 0, 2.13], speed=4, arrivalRadius=1.5)
+    s.order("the jeep into the garage", s.moored_by + 5, "Blue Jeep", "MoveToLocation", on="unit:Cinderella", target=[-50, 0, 2.13], speed=4, arrivalRadius=1.5)
     s.row("(F5) all four marines are aboard, in their seats", ALL_ABOARD, before=250)
     s.row("(F6) the jeep stands in the garage, at its place", {"on": "near", "in": "Cinderella", "who": "Blue Jeep", "point": [-50, 0, 2.13], "within": 2.5, "dz": 0.3}, before=250)
     s.row("(R5) the jeep never goes through her side", {"on": "throughwall", "who": "Blue Jeep", "of": "Cinderella"}, never=True)
     s.row("(R6) the jeep is never in the water", {"on": "field", "who": "Blue Jeep", "path": "SimTransform.Position.2", "op": "<", "value": 1.5}, never=True)
     s.row("(R7) she never moves while moored", {"on": "far", "who": "Cinderella", "point": BERTH, "m": 0.6}, never=True, after=s.moored_by)
-    s.save("What: The Cinderella berths stern-first at the quay, where four marines and a jeep wait. At 65 s the marines are ordered to embark, at 125 s, when they are in, the jeep to a place in her garage: the stern ramp comes down and they go aboard over it. Judge: (F5) all four marines aboard, in their seats, and (F6) the jeep parked in the garage before 250 s. (R4) nobody in the water; (R5, R6) the jeep never goes through her side or off the quay's edge; (R7) she lies still. Fail: anyone in the sea, or the jeep stuck on the quay. CE-5084, CE-5112, CE-5123.", 260)
+    s.save("What: The Cinderella berths stern-first at the quay, where four marines and a jeep wait. At 65 s, all at once, the marines are ordered to embark and the jeep to a place in her garage: the men wait at the ramp's foot, the jeep stands off behind them, and when the stern ramp is down the men go aboard first, then the jeep (CE-16032). Judge: (F5) all four marines aboard, in their seats, and (F6) the jeep parked in the garage before 250 s. (R4) nobody in the water; (R5, R6) the jeep never goes through her side or off the quay's edge; (R7) she lies still. Fail: anyone in the sea, or the jeep stuck on the quay. CE-5084, CE-5112, CE-5123.", 260)
 
 
 @scenario

@@ -268,9 +268,9 @@ graph TD
 | a releasing ship waits for the ramp by its PROGRESS | a shut ramp stays in the state `Closing`; asked for `Closed`, she never left |
 
 **Scenarios, all on `harbour-yard`** (500 × 1100 m, a 15 m basin, `scripts/gen-naval-yards.py`; generator `scripts/gen-fighting-aboard-scenarios.py`): `os-cinderella-berths-astern` 7 / 7 (swung about by 316 s, moored at 466 s, out again) ·
-`os-carrier-docks` 7 / 7 · `os-carrier-loads` 12 / 12 (four marines seated at 118 s, the jeep in the garage at 174 s) · `os-carrier-sails` 10 / 10. ⛔ The last three were on `sparse-sea-mini` with the carrier, which cannot load from a quay; they start stern-to, 40 m off.
+`os-carrier-docks` 7 / 7 · `os-carrier-loads` 12 / 12 (four marines and the jeep, all ordered at 65 s: the men first, the jeep after them) · `os-carrier-sails` 10 / 10. ⛔ The last three were on `sparse-sea-mini` with the carrier, which cannot load from a quay; they start stern-to, 40 m off.
 
-⚠ Open: CE-16032 (a vehicle ordered aboard while men crowd the ramp's foot gives up). A man still goes from the deck to his seat in one step (~7 m).
+Men and vehicle ordered together: the vehicle waits for the men ([Vehicles_With_Decks §5n](DESIGN_Vehicles_With_Decks.md)). ⚠ Open: a man still goes from the deck to his seat in one step (~7 m).
 
 Rails: `NavalMotionTests.CE5132_*`, `EmbarkNodesTests.CE5132_*`, `FrameReaderTests.CE5112_*` (the harbour cases), `VehicleOpeningsTests.CE5123_ARamp_*`; each red-proved.
 

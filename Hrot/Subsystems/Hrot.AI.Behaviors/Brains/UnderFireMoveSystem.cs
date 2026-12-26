@@ -485,6 +485,19 @@ namespace Hrot.AI.Behaviors.Brains
             return men.Grid.AnyCandidate(new Vector2(at.X, at.Y), radius + MovedSlackMetres, ref friend);
         }
 
+        /// <summary>⭐ <c>CE-16032</c> — does any man near <paramref name="at"/> pass <paramref name="test"/>: the same per-frame grid of the men as <see cref="FriendNear"/> (any side; the test re-reads him live).</summary>
+        internal static bool AnyMan<T>(EntityRepository world, Vector2 at, float radius, ref T test) where T : struct, Fdp.Toolkit.Spatial.FrameEntityGrid.ICandidateTest
+        {
+            if (!world.IsComponentTypeRegistered<EntityInfo>() || !world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>()) return false;
+            var men = Men.Of(world);
+            lock (men)
+            {
+                men.Query ??= world.Query().With<EntityInfo>().With<SimTransform>().With<Fdp.Toolkit.Combat.Components.Health>().Build();
+                men.Grid.EnsureFresh(world, men.Query, Men.Member);
+            }
+            return men.Grid.AnyCandidate(at, radius + MovedSlackMetres, ref test);
+        }
+
         /// <summary>The exact rule, applied LIVE to each candidate the grid gives (a friend, alive, not down, within the radius).</summary>
         private struct FriendTest : Fdp.Toolkit.Spatial.FrameEntityGrid.ICandidateTest
         {

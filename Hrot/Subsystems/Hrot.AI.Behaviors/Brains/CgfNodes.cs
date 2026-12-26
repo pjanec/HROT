@@ -82,6 +82,8 @@ namespace Hrot.AI.Behaviors.Brains
             public RoadUse RoadUse;
             /// <summary>⭐ CE-3824 — 1: an explicit swim / ford order (the move may cross the shore band's water). In the padding after <see cref="RoadUse"/>: the size is unchanged.</summary>
             public byte Ford;
+            /// <summary>⭐ CE-16032 — a vehicle driving aboard: the sim second (+ 1) it first had to wait or try again; 0 = not yet. The node's own, never authored. In the padding: the size is unchanged.</summary>
+            public ushort HeldSince;
             /// <summary>⭐ CE-16000 — the network id of the vehicle X / Y / <see cref="Z"/> are a place on (0 = the world).</summary>
             public int OnVehicle;
             /// <summary>⭐ CE-16000 — the place's height in the vehicle's frame (read only with <see cref="OnVehicle"/>).</summary>
@@ -322,7 +324,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             var place = new Vector3(p.X, p.Y, p.Z);
             var craft = new Fdp.Toolkit.Replication.EntityRef(p.OnVehicle).Resolve(world);
-            if (DeckNodes.DrivesOn(world, self, craft, out int slot, out var ramp)) return DeckNodes.DriveOn(self, world, craft, slot, ramp, place, p.Speed, p.ArrivalRadius);
+            if (DeckNodes.DrivesOn(world, self, craft, out int slot, out var ramp)) return DeckNodes.DriveOn(self, world, craft, slot, ramp, place, p.Speed, p.ArrivalRadius, ref p.HeldSince);
             var status = LocomotionMoveTo.WalkAboard(world, self, p.OnVehicle, place, p.Speed, p.ArrivalRadius);
             if (status == NodeStatus.Success && Fdp.Toolkit.Motion.Locomotions.IsVehicle(world, self)) DeckNodes.RampUp(world, self, craft);
             return status;

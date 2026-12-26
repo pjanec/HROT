@@ -234,6 +234,15 @@ namespace Hrot.AI.Behaviors.Brains
                 }
                 to = behind;
             }
+            // ⭐⭐ CE-16031 — nor INTO a vehicle or a moving room he stands beside: its floor is ground to the step's planner. 📐 bus-stand-and-sit: out of the bus, 15 cm from its side, a man's idle step led him back in
+            //   through the open door, and his next order walked him into its wall. He tries another step later
+            if (InsideAFrame(world, to))
+            {
+                r.NextAt = (SimInstant)(now + HeldRecheckSeconds);
+                r.LastPos = at;
+                r.Moves++;
+                return;
+            }
             var move = new MoveToParams
             {
                 Destination = to, ArrivalRadius = 0.3f, Speed = underFire ? UnderFire.RushSpeed : ShiftSpeed,
@@ -243,6 +252,24 @@ namespace Hrot.AI.Behaviors.Brains
             r.Moving = 1;
             r.StillSince = (SimInstant)now;   // the shift's own clock (ShiftSeconds)
             r.Moves++;
+        }
+
+        /// <summary>How far from a vehicle's side an idle step keeps (m).</summary>
+        private const float FrameMarginM = 0.3f;
+
+        /// <summary>⭐ <c>CE-16031</c> — is <paramref name="p"/> within the plan of a vehicle with an interior, or of a moving room, at his height?</summary>
+        private static bool InsideAFrame(EntityRepository world, Vector3 p)
+        {
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FramedBuilding>() || !world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()
+                || world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is not { } terrain || Fdp.Toolkit.Terrain.DoorStates.Of(world, terrain).Frames is not { Count: > 0 } frames) return false;
+            for (int i = 0; i < frames.Count; i++)
+            {
+                ref readonly var f = ref frames[i];
+                if (f.Pieces == null || !f.BoxHolds(p, 2f)) continue;
+                var l = f.ToLocal(p);
+                if (l.X >= f.Pieces.Min.X - FrameMarginM && l.X <= f.Pieces.Max.X + FrameMarginM && l.Y >= f.Pieces.Min.Y - FrameMarginM && l.Y <= f.Pieces.Max.Y + FrameMarginM) return true;
+            }
+            return false;
         }
 
         /// <summary>⭐ AQ103 I (ui's ask, <c>NOTE_Ui_To_Behaviors_Idle_Gestures_Drawn</c>) — <see cref="GestureKind.IdleLookAbout"/>'s glance: the

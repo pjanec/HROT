@@ -275,6 +275,35 @@ namespace Hrot.SimHost.Tests
             CgfNodes.Action_WriteMoveToChannel(ref p, man, _w);
             Assert.Equal(NavigationConstants.ActionIdMoveAboard, _w.GetComponent<LocomotionChannel>(man).ActiveAction);
 
+            // ⭐ CE-16032 — a man on foot waits at the ramp's foot: the next jeep, in line at the far point, stands off (never in among the men); he gone, it goes on; he stays, it goes on after its three minutes.
+            //   🔴 Red-proof: the lane not looked at ⇒ it drives up behind him at once
+            void Reg<T>() where T : unmanaged { if (!_w.IsComponentTypeRegistered<T>()) _w.RegisterComponent<T>(); }
+            Reg<EntityInfo>(); Reg<Fdp.Toolkit.Combat.Components.Health>(); Reg<Fdp.Toolkit.Motion.Locomotion>();
+            var waiting = Soldier(new Vector3(34.5f, 0.5f, 0f));
+            _w.AddComponent(waiting, new EntityInfo());
+            _w.AddComponent(waiting, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+            _w.AddComponent(waiting, new Fdp.Toolkit.Motion.Locomotion { Class = LocomotionClass.Pedestrian });
+            void At(double t) { _w.SetSingleton(new GlobalTime { TotalTime = t, DeltaTime = 0.1f, TimeScale = 1f }); _w.Tick(); }
+            bool GoesNear(double leaves, double until)
+            {
+                var second = Soldier(far); _w.AddComponent(second, hull);
+                _w.SetComponent(second, new SimTransform { Position = far, Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI) });
+                var r = new CgfNodes.MoveToLocationParams { OnVehicle = 5123, X = 4f, Y = 0f, Z = 0.85f, Speed = 4f, ArrivalRadius = 1f };
+                bool went = false;
+                for (double t = 200; t <= until; t += 5)
+                {
+                    At(t);
+                    _w.SetComponent(waiting, new SimTransform { Position = new Vector3(34.5f, t >= leaves ? 20f : 0.5f, 0f), Rotation = Quaternion.Identity });
+                    Assert.Equal(NodeStatus.Running, CgfNodes.Action_WriteMoveToChannel(ref r, second, _w));
+                    went = _w.GetComponentRO<LocomotionChannel>(second).ActiveAction == NavigationConstants.ActionIdMoveTo;
+                    if (t < leaves && t < 370) Assert.False(went, $"t {t}: it drove in among the men");
+                }
+                _w.DestroyEntity(second);
+                return went;
+            }
+            Assert.True(GoesNear(leaves: 230, until: 240), "the lane is clear and it still stands");
+            Assert.True(GoesNear(leaves: 9999, until: 390), "it waits for a man who never leaves for ever");
+
             OpeningRequestEvent[] Asked() { _w.Bus.SwapBuffers(); return _w.Bus.Read<OpeningRequestEvent>().ToArray(); }
         }
 

@@ -2815,6 +2815,36 @@ namespace Hrot.SimHost.Tests
             Assert.NotEqual(before, Intent(w).IntentId);                    // off the frame: idle life again
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-16031</c> — an idle soldier standing BESIDE a bus (its side 0.2 m from him) goes on taking idle steps, and none of them ends inside it. 📐 bus-stand-and-sit: just out of the bus, he stepped
+        /// back in through its open door. 🔴 Red-proof: the vehicle not looked at ⇒ a step into the bus.
+        /// </summary>
+        [Fact]
+        public void CE16031_AnIdleSoldierBesideABus_NeverStepsIntoIt()
+        {
+            var w = new World();
+            Idler(w);
+            var assets = Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(System.IO.Path.Combine(
+                Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range"));
+            w.Repo.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"features\":[]}", "beside", assets));
+            if (!w.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FramedBuilding>()) w.Repo.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
+            var bus = w.Repo.CreateEntity();
+            w.Repo.AddComponent(bus, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("bus-saloon") });
+            w.Repo.AddComponent(bus, new SimTransform { Position = new System.Numerics.Vector3(0f, 1.45f, 0f), Rotation = System.Numerics.Quaternion.Identity });
+            uint last = Intent(w).IntentId;
+            int steps = 0;
+            for (double t = 0; t < 900; t += 0.5)
+            {
+                IdleAt(w, t);
+                if (Intent(w).IntentId == last) continue;
+                last = Intent(w).IntentId;
+                steps++;
+                var to = (System.Numerics.Vector3)Intent(w).FinalDestination;
+                Assert.False(to.Y > 0f && to.Y < 2.9f && System.Math.Abs(to.X) < 5.7f, $"step {steps} at {t} s ends in the bus: {to}");
+            }
+            Assert.True(steps > 5, $"he stands like a statue beside it: {steps} steps in 15 minutes");
+        }
+
         [Fact]
         public void CE2368_AnIdleSoldier_StepsALittle_NowAndThen_AndNeverStraysPast3m()
         {

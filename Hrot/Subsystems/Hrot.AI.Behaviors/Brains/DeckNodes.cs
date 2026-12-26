@@ -137,7 +137,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// One tick of driving aboard: into the ramp's line, to a point clear of its swing, the ramp asked down and waited for, then up it to <paramref name="goal"/> in the craft's frame. Stateless: where
         /// the vehicle stands and the move it runs say which leg is next. Once it stands aboard the ordinary walk in the frame goes on (<see cref="LocomotionMoveTo.WalkAboard"/>).
         /// </summary>
-        public static NodeStatus DriveOn(Entity self, EntityRepository world, Entity vehicle, int slot, OpeningDto ramp, Vector3 goal, float speed, float arrivalRadius)
+        public static NodeStatus DriveOn(Entity self, EntityRepository world, Entity vehicle, int slot, OpeningDto ramp, Vector3 goal, float speed, float arrivalRadius, ref ushort heldSince)
         {
             if (!world.HasComponent<SimTransform>(self) || !world.HasComponent<SimTransform>(vehicle) || !world.HasComponent<LocomotionChannel>(self)
                 || !world.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(vehicle)) return NodeStatus.Failure;
@@ -166,7 +166,7 @@ namespace Hrot.AI.Behaviors.Brains
 
             if (along >= near - 2f && along <= near + 1.5f && MathF.Abs(side) <= OnAxisM && facesIt)
             {
-                if (RampDown(world, vehicle, slot, ramp)) return LocomotionMoveTo.WalkAboard(world, self, id, goal, speed, arrivalRadius) == NodeStatus.Failure ? NodeStatus.Failure : NodeStatus.Running;
+                if (RampDown(world, vehicle, slot, ramp) && !(MenInTheLane(world, self, vehicle, ramp, along) && MayHold(world, ref heldSince))) return LocomotionMoveTo.WalkAboard(world, self, id, goal, speed, arrivalRadius) == NodeStatus.Failure ? NodeStatus.Failure : NodeStatus.Running;
                 LocomotionMoveTo.Stop(world, self);
                 bool stands = !world.HasComponent<SimVelocity>(vehicle) || world.GetComponentRO<SimVelocity>(vehicle).Linear.Length() < CraftStandsMps;
                 if (stands && !RampMoving(world, vehicle, slot)) Ask(world, self, vehicle, ramp, OpeningVerb.Lower);
@@ -178,15 +178,64 @@ namespace Hrot.AI.Behaviors.Brains
             var farAt = World(world, vehicle, hinge + outward * (near + lineUp));
             bool inLine = along > near && MathF.Abs(side) <= OnAxisM * 1.5f + (along - near) * 0.15f && facesIt;
             var to = inLine || Heading(world, self, nearAt) || (Heading(world, self, farAt) && LocomotionMoveTo.Status(world, self) == NodeStatus.Success) ? nearAt : farAt;
+            // ⭐⭐ CE-16032 — men on foot at the ramp go first: in line, it stands off until nobody is between it and the deck. 📐 os-carrier-loads: driving in among four marines waiting at the ramp's foot, avoidance
+            //   bent the jeep off the line, and it went round again and gave up on the quay
+            if (to == nearAt && MenInTheLane(world, self, vehicle, ramp, along) && MayHold(world, ref heldSince))
+            {
+                LocomotionMoveTo.Stop(world, self);
+                return NodeStatus.Running;
+            }
             if (Heading(world, self, to))
             {
                 var going = LocomotionMoveTo.Status(world, self);
+                if (going == NodeStatus.Failure && Blocked(world, self) && MayHold(world, ref heldSince)) { LocomotionMoveTo.Stop(world, self); return NodeStatus.Running; }   // blocked on the way: round again
                 if (going != NodeStatus.Success) return going;   // on its way there — or no way there (Failure)
                 to = farAt;                                      // there, but not in line: round again
             }
             // the far point is only passed (a wide arrival); standing too near to turn away from the water, it backs off
             return LocomotionMoveTo.Issue(world, self, to, speed, to == farAt ? ArriveM * 6f : ArriveM * 2f, reverseAllowed: to == farAt && along < near + lineUp * 0.5f, onSurface: true,
                                           source: MoveSource.Embark) ? NodeStatus.Running : NodeStatus.Failure;
+        }
+
+        /// <summary>⭐ CE-16032 — how long (s) it waits for men and tries again after a blocked leg, all told; then it drives on, or fails.</summary>
+        private const float HoldS = 180f;
+        /// <summary>How far beside the vehicle's own width a man still stands in its way (m).</summary>
+        private const float LaneM = 1f;
+
+        /// <summary>True while its time to wait is not used up (from the first time it had to).</summary>
+        private static bool MayHold(EntityRepository world, ref ushort heldSince)
+        {
+            int now = world.HasSingletonUnmanaged<GlobalTime>() ? (int)world.GetSingletonUnmanagedRO<GlobalTime>().TotalTime % ushort.MaxValue : 0;
+            if (heldSince == 0) heldSince = (ushort)(now + 1);
+            int held = now + 1 - heldSince;
+            return (held < 0 ? held + ushort.MaxValue : held) < HoldS;
+        }
+
+        private static bool Blocked(EntityRepository world, Entity self)
+            => world.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.NavigationStatus>() && world.HasComponent<Fdp.Toolkit.Navigation.NavigationStatus>(self)
+               && world.GetComponentRO<Fdp.Toolkit.Navigation.NavigationStatus>(self).Result == Fdp.Toolkit.Navigation.NavigationResult.FailedBlocked;
+
+        /// <summary>Is a man on foot between the vehicle (its nose <paramref name="along"/> − half its length out) and the deck, on the ramp's line?</summary>
+        private static bool MenInTheLane(EntityRepository world, Entity self, Entity vehicle, OpeningDto ramp, float along)
+        {
+            float width = world.HasComponent<global::CarKinem.Core.VehicleParams>(self) ? world.GetComponentRO<global::CarKinem.Core.VehicleParams>(self).Width : 2.5f;
+            var lane = new InTheLane { World = world, Self = self, Craft = vehicle, Ramp = ramp, To = along, Half = width * 0.5f + LaneM };
+            float a = ramp.FacingDegrees * (MathF.PI / 180f), mid = MathF.Max(0f, along) * 0.5f;
+            var centre = World(world, vehicle, new Vector2(ramp.HingeX + mid * MathF.Cos(a), ramp.HingeY + mid * MathF.Sin(a)));
+            return UnderFire.AnyMan(world, Flat(centre), mid + lane.Half, ref lane);
+        }
+
+        private struct InTheLane : Fdp.Toolkit.Spatial.FrameEntityGrid.ICandidateTest
+        {
+            public EntityRepository World; public Entity Self, Craft; public OpeningDto Ramp; public float To, Half;
+            public bool Test(Entity e)
+            {
+                if (e.Equals(Self) || !World.IsAlive(e) || !World.HasComponent<SimTransform>(e)
+                    || Fdp.Toolkit.Motion.Locomotions.Of(World, e) != LocomotionClass.Pedestrian
+                    || (World.IsComponentTypeRegistered<IsEmbarkedTag>() && World.HasComponent<IsEmbarkedTag>(e))) return false;
+                float along = Along(Ramp, VehicleCabins.ToLocal(World, Craft, World.GetComponentRO<SimTransform>(e).Position), out float side);
+                return along > 0f && along < To && MathF.Abs(side) <= Half;
+            }
         }
 
         /// <summary>How far in from the bow a place off the ramp's line is turned to (m, past the vehicle's half length).</summary>

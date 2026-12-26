@@ -614,6 +614,8 @@ graph TD
 
 ⭐ **The terrain is `beach-yard`** (`scripts/gen-naval-yards.py`, 400 × 560 m, one sloping beach): its navmesh loads in 1–4 s where `coast` takes 24–62 s. Use it for boat and ferry work that needs only a beach. The times above were measured on `coast`; on `beach-yard` the jeep is at its place at 39 s.
 
+⭐ **Men on foot go first** (CE-16032, `2026-12-26`): in line, the vehicle stands off while a man is on the ramp or on its line in front of it (`DeckNodes.MenInTheLane`, over the men's per-frame grid the under-fire code already keeps); after a leg that ended blocked it goes round again. Both share one budget of 3 minutes, so a bystander does not hold it for ever. 📐 Before, it drove in among four marines at the ramp's foot, avoidance bent it off the line, and it gave up on the quay. Proof: `os-carrier-loads` (all ordered at once), rail `EmbarkNodesTests.CE5123_…`.
+
 ⚠ **Not covered:** a vehicle drives straight on a deck (the template's mesh is a man's), so it does not go round a vehicle already parked there; and a plain world point on a deck is still not a drive-on order — `on` names the ship.
 
 ## 7. Independent review — findings and corrections *(`2026-12-21`, user: "run independent review to find gaps and flaws")*
