@@ -375,6 +375,47 @@ namespace Fdp.Toolkit.Scenario.Tests
             Assert.Contains(stranger.ToString(), ex.Message);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-3887</c> (CE-15005; coordinator's K-4) — a block the scenario does not keep (CE-168, here <c>NoSaveVelocity</c>, <c>NoScenario</c>) that an OLD file carries
+        /// is ignored on load — and now NAMED: <see cref="ScenarioSerializer.LastDropped"/> holds the component and how many entities carried it, the sentence says where the
+        /// value comes from instead, a kept component is untouched, and the next clean load reports nothing. 📐 Two kinds cost red scenarios silently
+        /// (<c>NavigationIntent</c>, <c>PerceptionReceptor</c>). 🔴 Red-proof: <c>Dropped(...)</c> removed from the skip ⇒ the count is empty.
+        /// </summary>
+        [Fact]
+        public void CE3887_ABlockTheScenarioDoesNotKeep_IsIgnoredAndNamed_WithItsEntityCount()
+        {
+            var e1 = _repo.CreateEntity(); _repo.SetComponent(e1, new DummyPosition { X = 1f });
+            var e2 = _repo.CreateEntity(); _repo.SetComponent(e2, new DummyPosition { X = 2f });
+            var e3 = _repo.CreateEntity(); _repo.SetComponent(e3, new DummyPosition { X = 3f });
+            var serializer = BuildSerializer();
+            var clean = serializer.Serialize(_repo, new ScenarioHeader("TestSubsystem"));
+            var old = JsonNode.Parse(clean.ToJsonString())!.AsObject();   // an old save: two entities still carry the runtime block
+            var entities = ((old["Entities"] ?? old["entities"]) as JsonObject)!;
+            int added = 0;
+            foreach (var (_, node) in entities)
+                if (added < 2 && node is JsonObject o) { o[nameof(NoSaveVelocity)] = new JsonObject { ["Speed"] = 9f }; added++; }
+            Assert.Equal(2, added);
+
+            var fresh = new EntityRepository();
+            RegisterCommonComponents(fresh);
+            serializer.Deserialize(fresh, old);
+            Assert.Equal(3, fresh.EntityCount);
+            var dropped = Assert.Single(serializer.LastDropped);
+            Assert.Equal(nameof(NoSaveVelocity), dropped.Key);
+            Assert.Equal(2, dropped.Value);
+            for (int i = 0; i <= fresh.MaxEntityIndex; i++)
+                if (fresh.IsAlive(fresh.GetEntityByIndex(i))) Assert.False(fresh.HasComponent<NoSaveVelocity>(fresh.GetEntityByIndex(i)), "the block is still ignored (CE-168)");
+            string text = ScenarioSerializer.DropText(dropped.Key, dropped.Value);
+            Assert.Contains("NoSaveVelocity on 2 entities", text);
+            Assert.Contains("TKB type or its order", text);
+
+            var again = new EntityRepository();
+            RegisterCommonComponents(again);
+            serializer.Deserialize(again, clean);
+            Assert.Empty(serializer.LastDropped);   // a clean file names nothing
+            again.Dispose(); fresh.Dispose();
+        }
+
         // �� DataPolicyNoSave_ComponentExcluded �����������������������������������
 
         /// <summary>

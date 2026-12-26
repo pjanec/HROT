@@ -65,6 +65,7 @@ namespace Hrot.Editor.Director
 
         private ScenarioVerification? _verification;
         private bool _firstLoad;
+        private Dictionary<string, int>? _loadDropped;   // ⭐ CE-3887
         private double _t0;
         private string _phase = "";
         // ⭐ CE-3299 B5 — R1: the clock a restored checkpoint moves to, the frames waited for it, and whether the checkpoint was written
@@ -213,6 +214,7 @@ namespace Hrot.Editor.Director
             if (_look == LookMode.Branch && _branchStage == 2) { FinishBranch(r); return true; }   // ⭐ H3 — the branch ran to runFor
             if (_verification == null) return false;
             var v = _verification.Finish(_ctx.Rel, r.Steps);
+            if (_loadDropped != null) foreach (var (name, n) in _loadDropped) v.LoadWarnings.Add(Fdp.Toolkit.Scenario.ScenarioSerializer.DropText(name, n));   // ⭐ CE-3887
             if (!_firstLoad) v.MarkReload();
             if (Options.R1 is { } r1)   // ⭐ B5 — the run goes to the command line, which compares the two halves
             {
@@ -299,6 +301,7 @@ namespace Hrot.Editor.Director
             if (Options.BranchAt is { } bt) _branchT = Math.Ceiling(bt / _every - 1e-4) * _every;
             _verification = new ScenarioVerification(checks, golden, Options.Capture, _verifyWorld!, _t0, startAt: at, snapshotEvery: every);
             if (restored) _verification.MarkDone(ReadSidecar(r1!).Done);
+            _loadDropped = _vhost.LastLoadDropped is { Count: > 0 } dropped ? new Dictionary<string, int>(dropped) : null;   // ⭐ CE-3887 — the load this run stands on
             if (checks.Load != null) _verification.Load = RunLoad.Now();   // ⭐ CE-3880 — the scenario is running now: its load's time and memory (a fresh child per scenario, VerifyCommand)
             return new RunStart(take, _t0);
         }
