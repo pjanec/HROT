@@ -31,5 +31,5 @@ related-designs:
 
 ## 3 · The answer keys
 
-`scenarios/tutorials/tut-53-airfield-circuit` — KEY53
-`scenarios/tutorials/tut-53b-runway-blocked` — KEYB53
+`scenarios/tutorials/tut-53-airfield-circuit` — ⭐ **PASS 8 / 8**, golden recorded (`2026-12-26`): lift-off at 52 s, touchdown heading east at 261 s, parked at 408 s.
+`scenarios/tutorials/tut-53b-runway-blocked` — ⭐ **PASS 9 / 9**, golden recorded (`2026-12-26`): the truck on the strip at 57 s, the go-around at 82 s, down at 242 s once it is gone.

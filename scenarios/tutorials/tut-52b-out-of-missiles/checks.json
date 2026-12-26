@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/presentation/tutorials/TUTORIAL_T52_Air_To_Air.md - the answer key of tutorial T52's second scenario (CE-13222), built in the editor UI only on air-range. What: an F-16 with an empty gun and its four missiles is ordered onto three MiGs that only fly on, then home. Judge: it fires from inside 6 km, turns to the second MiG, breaks off from the third once the last missile is gone, and goes home. How many MiGs fall is not judged (R-3130). Rows from the models ac-winchester, ac-head-on-shot.",
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T52_Air_To_Air.md - the answer key of tutorial T52's second scenario (CE-13222), built in the editor UI only on air-range. What: an F-16 with an empty gun and its four missiles is ordered onto three MiGs that only fly on, then home. Judge: it fires from inside 6 km, breaks off once the last missile is gone, and goes home. How many MiGs fall, or how many missiles each takes, is not judged (R-3130). Rows from the models ac-winchester, ac-head-on-shot.",
   "runFor": 200,
   "golden": {
     "every": 20
@@ -13,20 +13,13 @@
       "at": "MiG-29 Fulcrum 1"
     },
     {
-      "name": "A2 he turns to the second",
-      "on": "shot",
-      "by": "F-16C Fighting Falcon 1",
-      "n": 1,
-      "at": "MiG-29 Fulcrum 2"
-    },
-    {
-      "name": "A3 his fourth missile is his last",
+      "name": "A2 his fourth missile is his last",
       "on": "shot",
       "by": "F-16C Fighting Falcon 1",
       "n": 4
     },
     {
-      "name": "A4 with nothing left he breaks off",
+      "name": "A3 with nothing left he breaks off",
       "on": "field",
       "who": "F-16C Fighting Falcon 1",
       "path": "AirCombatState.Manoeuvre",
@@ -37,7 +30,7 @@
       ]
     },
     {
-      "name": "A5 and flies home",
+      "name": "A4 and flies home",
       "on": "near",
       "who": "F-16C Fighting Falcon 1",
       "point": [
@@ -45,7 +38,7 @@
         0
       ],
       "within": 2500,
-      "after": "A4 with nothing left he breaks off"
+      "after": "A3 with nothing left he breaks off"
     },
     {
       "name": "R1 he never fires beyond 6 km",

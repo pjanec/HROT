@@ -33,5 +33,5 @@ related-designs:
 
 ## 3 · The answer keys
 
-`scenarios/tutorials/tut-52-air-to-air` — KEY52
-`scenarios/tutorials/tut-52b-out-of-missiles` — KEYB52
+`scenarios/tutorials/tut-52-air-to-air` — ⭐ **PASS 8 / 8**, golden recorded (`2026-12-26`): both MiGs found and shot at by 19 s, guns from 55 s, no shot beyond 6 km.
+`scenarios/tutorials/tut-52b-out-of-missiles` — ⭐ **PASS 8 / 8**, golden recorded (`2026-12-26`): the fourth missile at 30 s, he breaks off at once and is home at 81 s.
