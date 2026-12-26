@@ -173,9 +173,9 @@ namespace Hrot.Map.Definitions.Behavior
     {
         public const string BehaviorId = BehaviorNames.Disembark;
 
-        /// <summary>How he leaves (<c>Fdp.Toolkit.Motion.ExitKind</c>: 0 step out, 1 down a rope, 2 out of the door under a parachute).</summary>
-        [JsonPropertyName("exit")]
-        public byte Exit;
+        /// <summary>How he leaves: step out, down a rope, out of the door under a parachute, or stand up aboard. ⭐ CE-18073 — a named choice in the editor (it was a bare number); a file's <c>"exit": 2</c> still reads.</summary>
+        [JsonPropertyName("exit"), JsonConverter(typeof(JsonStringEnumConverter<Fdp.Toolkit.Motion.ExitKind>))]   // names and numbers both read (the engine's own enum rule refuses a number)
+        public Fdp.Toolkit.Motion.ExitKind Exit;
 
         /// <summary>Which rope or door (the carrier's <c>RopeAnchors</c> index; 0 = the first).</summary>
         [JsonPropertyName("anchorIndex")]
