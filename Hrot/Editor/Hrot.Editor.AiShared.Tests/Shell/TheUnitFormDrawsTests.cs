@@ -961,7 +961,7 @@ public sealed class TheUnitFormDrawsTests
         });
         Assert.Equal(2, Hrot.UI.Common.Weather.WeatherLayersEditor.DrawnWindRows);
         Assert.Equal(1, Hrot.UI.Common.Weather.WeatherLayersEditor.DrawnCloudRows);
-        Assert.Equal(new[] { "Scenario time", "Terrain", "Drones", "Global weather" }, HrotForms.Scenario.Fields.Where(f => f.Section != null).Select(f => f.Section!).ToArray());
+        Assert.Equal(new[] { "Scenario time", "Terrain", "Drones", "Traffic", "Traffic", "Global weather" }, HrotForms.Scenario.Fields.Where(f => f.Section != null).Select(f => f.Section!).ToArray());   // ⭐ CE-18040 — Traffic: the tick, or the line saying why there is none; never both
         var dir = Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } d ? d : System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrot-frames");
         System.IO.Directory.CreateDirectory(dir);
         frame.Screenshot(System.IO.Path.Combine(dir, "ce4346-scenario-tab.png"));

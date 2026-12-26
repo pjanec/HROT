@@ -106,4 +106,61 @@ public sealed class UnitInThePickListTests : IDisposable
         Assert.Equal(3, aboard);
         Assert.False(squadAboard);
     }
+
+    /// <summary>
+    /// ⭐ CE-18047 (user `2026-12-26`, D-2 option A) — a squad's FIRE TEAMS are rows of the list behind <i>From the ORBAT…</i>, right under the squad: <i>Infantry Squad 1 (A Team)</i> stands for the men whose
+    /// record says A (never a name), only where a field asks for parts; choosing it hands the seats exactly those men, and only they board; too few seats is refused with the count.
+    /// 🔴 Red-proofs (compile): <c>AddFireTeams</c> dropping its team test ⇒ every man in every team ⇒ red; the broker taking <c>chosen[0]</c> alone ⇒ no group ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE18047_AFireTeam_IsARowOfTheList_AndOnlyItsMenBoard()
+    {
+        _world.RegisterComponent<EntityInfo>(); _world.RegisterComponent<NetworkIdentity>(); _world.RegisterComponent<SimTransform>();
+        _world.RegisterComponent<Fdp.Toolkit.Behavior.Components.ActorCapabilityState>(); _world.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+        _world.RegisterComponent<Fdp.Toolkit.Behavior.Components.CarrierSeats>(); _world.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+        _world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitEntity>(); _world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitRoster>(); _world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>();
+        _world.RegisterEvent<Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand>(); _world.RegisterEvent<Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand>();
+        Entity Carrier(int id, byte seats)
+        {
+            var v = _world.CreateEntity();
+            _world.AddComponent(v, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity }); _world.AddComponent(v, new Fdp.Toolkit.Behavior.Components.PassengerBuffer());
+            _world.AddComponent(v, new Fdp.Toolkit.Behavior.Components.CarrierSeats { SeatCount = seats }); _world.AddComponent(v, new NetworkIdentity(id));
+            return v;
+        }
+        var squad = Make("Infantry Squad 1", 100, unit: true);
+        var roster = new Fdp.Core.CommandHierarchy.UnitRoster();
+        var men = new Entity[5];
+        var teams = new[] { Fdp.Core.CommandHierarchy.FireTeam.None, Fdp.Core.CommandHierarchy.FireTeam.A, Fdp.Core.CommandHierarchy.FireTeam.B, Fdp.Core.CommandHierarchy.FireTeam.A, Fdp.Core.CommandHierarchy.FireTeam.A };
+        for (int i = 0; i < 5; i++)
+        {
+            men[i] = Make("Infantry Squad 1 Man " + i, 101 + i, unit: false);   // the names say nothing about the teams
+            _world.AddComponent(men[i], new Fdp.Toolkit.Behavior.Components.ActorCapabilityState { Capabilities = Fdp.Toolkit.Behavior.Components.ActorCapabilities.CanMove });
+            _world.AddComponent(men[i], new Fdp.Core.CommandHierarchy.UnitSubordinate { Commander = squad, FireTeam = teams[i] });
+            roster.SubordinateEntities[i] = men[i];
+        }
+        roster.Count = 5; _world.AddComponent(squad, roster);
+
+        string[] parts = { Fdp.Presentation.Editing.IMapPickContext.PartsPreset };
+        var rows = Hrot.Presentation.Orders.EntityListSource.Entries(_world, parts);
+        Assert.Equal(new[] { "Infantry Squad 1", "Infantry Squad 1 (A Team)", "Infantry Squad 1 (B Team)" }, System.Linq.Enumerable.Take(System.Linq.Enumerable.Select(rows, r => r.Name), 3));
+        Assert.Equal("3 men", rows[1].Description);
+        Assert.Equal(new[] { 102, 104, 105 }, (int[])rows[1].Tag!);
+        Assert.Equal(6, Hrot.Presentation.Orders.EntityListSource.Entries(_world, null).Count);   // a field that takes ONE entity is never offered a team
+        Assert.Equal("Choose an entity", Hrot.Presentation.Orders.EntityListSource.Request(_world, parts).Title);
+
+        // the chosen row, through the one broker and a form's own scope, to the seats' own delegate
+        var broker = new Hrot.Presentation.Facades.MapPickBroker(() => null) { EntityList = (_, chosen) => { chosen((int[])rows[1].Tag!); return true; } };
+        var pick = new Fdp.Presentation.Editing.ScopedMapPickContext(broker, "$.seats");
+        ((Fdp.Presentation.Editing.IMapPickContext)pick).RequestEntityListPick("$.x", parts);
+        Assert.False(pick.TryConsumeEntityPick("$.x", out _));                                     // not ONE entity
+        Assert.True(((Fdp.Presentation.Editing.IMapPickContext)pick).TryConsumeEntityGroupPick("$.x", out var ids));
+        Assert.False(((Fdp.Presentation.Editing.IMapPickContext)pick).TryConsumeEntityGroupPick("$.x", out _));   // once
+        var team = System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(ids, id => men[id - 101]));
+        var seats = Hrot.Presentation.Forms.HrotForms.CrewAndCargo.Lists[0];
+        Entity jeep = Carrier(50, 2), apc = Carrier(51, 6);
+        Assert.Equal("3 men, 2 free seats", seats.AddMany!(_world, jeep, team));
+        Assert.Null(seats.AddMany!(_world, apc, team));
+        _world.Bus.SwapBuffers(); new Fdp.Toolkit.Behavior.Systems.EmbarkationSystem().Execute(_world, 0f);
+        for (int i = 0; i < 5; i++) Assert.Equal(teams[i] == Fdp.Core.CommandHierarchy.FireTeam.A, _world.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(men[i]));
+    }
 }

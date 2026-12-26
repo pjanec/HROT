@@ -530,7 +530,7 @@ public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper 
     public void P7d_EachTasksPickIsScopedToThatTask_TheEntityListReachesIt_TheScopeIsCached()
     {
         string[]? asked = null;
-        var broker = new Hrot.Presentation.Facades.MapPickBroker(() => null) { EntityList = (presets, chosen) => { asked = presets; chosen(42); return true; } };
+        var broker = new Hrot.Presentation.Facades.MapPickBroker(() => null) { EntityList = (presets, chosen) => { asked = presets; chosen(new[] { 42 }); return true; } };
         var tab = new OrdersTab(() => null, () => null, pick: () => broker);
         Guid a = Guid.NewGuid(), b = Guid.NewGuid();
 

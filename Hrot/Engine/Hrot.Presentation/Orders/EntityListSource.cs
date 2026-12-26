@@ -30,6 +30,7 @@ public static class EntityListSource
         // ⚠ The layer filter reads MapDisplayComponent (assigned by MapLayerAssignmentSystem on every map host); no presets, or a
         //   world without it (a test), is not narrowed — the same rule as CanvasMapPickAdapter's default.
         // ⭐ U-25 / S4 — a "tkb:<type>" preset (Fdp.Presentation.Editing.IMapPickContext.NamedPointsPreset) admits only entities of that TKB type (the Points list); the rest are layer names, as before
+        bool parts = TakeParts(ref presets);   // ⭐ CE-18047
         int onlyType = TkbTypeOf(presets, out var layerPresets);
         IEntityFilter? filter = layerPresets is { Length: > 0 } && world.IsComponentTypeRegistered<MapDisplayComponent>()
             ? new Hrot.Presentation.Map.HrotEntityFilterFactory(world).CreateFilter(layerPresets)
@@ -60,9 +61,46 @@ public static class EntityListSource
                 Keywords: new[] { idText },
                 IconTextureId: null,
                 Tag: id));
+            if (parts) AddFireTeams(world, e, id, name, category, list);
         }
         list.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
         return list;
+    }
+
+    /// <summary>⭐ CE-18047 — whether <paramref name="presets"/> ask for parts; takes that word out, so it is never read as a layer's name.</summary>
+    private static bool TakeParts(ref string[]? presets)
+    {
+        if (presets is null || Array.IndexOf(presets, Fdp.Presentation.Editing.IMapPickContext.PartsPreset) < 0) return false;
+        presets = Array.FindAll(presets, p => p != Fdp.Presentation.Editing.IMapPickContext.PartsPreset);
+        if (presets.Length == 0) presets = null;
+        return true;
+    }
+
+    /// <summary>
+    /// ⭐ CE-18047 (user `2026-12-26`, D-2 option A) — one row per FIRE TEAM of <paramref name="unit"/>: <i>Infantry Squad 1 (A Team)</i>, which stands for the living men whose
+    /// <see cref="Fdp.Core.CommandHierarchy.UnitSubordinate.FireTeam"/> says so. ⛔ A team is no entity and is never read from a name. A unit whose men carry no team gets no such row.
+    /// </summary>
+    private static void AddFireTeams(EntityRepository world, Entity unit, int unitId, string unitName, string category, List<PickerEntry> into)
+    {
+        if (!world.IsComponentTypeRegistered<Fdp.Core.CommandHierarchy.UnitRoster>() || !world.IsComponentTypeRegistered<Fdp.Core.CommandHierarchy.UnitSubordinate>()
+            || !world.HasComponent<Fdp.Core.CommandHierarchy.UnitRoster>(unit)) return;
+        ref readonly var roster = ref world.GetComponentRO<Fdp.Core.CommandHierarchy.UnitRoster>(unit);
+        for (var team = Fdp.Core.CommandHierarchy.FireTeam.A; team <= Fdp.Core.CommandHierarchy.FireTeam.D; team++)
+        {
+            var men = new List<int>();
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var m = roster.SubordinateEntities[i];
+                if (m.IsNull || !world.IsAlive(m) || !world.HasComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>(m) || !world.HasComponent<NetworkIdentity>(m)) continue;
+                if (world.GetComponentRO<Fdp.Core.CommandHierarchy.UnitSubordinate>(m).FireTeam == team) men.Add(world.GetComponentRO<NetworkIdentity>(m).Value);
+            }
+            if (men.Count == 0) continue;
+            into.Add(new PickerEntry(
+                Id: unitId.ToString(CultureInfo.InvariantCulture) + "/" + team,
+                Name: unitName + " (" + team + " Team)",
+                Description: men.Count.ToString(CultureInfo.InvariantCulture) + (men.Count == 1 ? " man" : " men"),
+                Category: category, Keywords: new[] { "fire team" }, IconTextureId: null, Tag: men.ToArray()));
+        }
     }
 
     /// <summary>⭐ CE-4973 (LC-47) — the network ids of the SELECTED entities: what a Details form edits, so its entity list does not offer a unit itself
@@ -81,13 +119,16 @@ public static class EntityListSource
 
     /// <summary>The picker request for <see cref="Entries"/> (built lazily, so the list is fresh when it opens).</summary>
     public static PickerRequest Request(EntityRepository world, string[]? presets, ICollection<int>? exclude = null)
-        => new()
+    {
+        var titled = presets; TakeParts(ref titled);
+        return new()
         {
             ContextKey = ContextKey,
-            Title = presets is { Length: > 0 } ? (TkbTypeOf(presets, out _) > 0 && presets.Length == 1 ? "Choose a named point" : "Choose: " + string.Join(", ", presets)) : "Choose an entity",
+            Title = titled is { Length: > 0 } ? (TkbTypeOf(titled, out _) > 0 && titled.Length == 1 ? "Choose a named point" : "Choose: " + string.Join(", ", titled)) : "Choose an entity",
             ItemsProvider = () => Entries(world, presets, exclude),
             FoldSingleChildFolders = true,
         };
+    }
 
     /// <summary>
     /// ⭐ THE opener a <see cref="Hrot.Presentation.Facades.MapPickBroker.EntityList"/> takes: opens the list in the map's picker
@@ -95,7 +136,7 @@ public static class EntityListSource
     /// read at OPEN time — hosts build their panels before their world, ⭐ <c>CE-1059</c>). <paramref name="exclude"/> null ⇒ the selected units
     /// (<see cref="SelectedUnits"/>, CE-4973): the form being filled is theirs.
     /// </summary>
-    public static Func<string[]?, Action<int>, bool> Opener(Func<EntityRepository?> world, Func<PickerRegistry?> pickers,
+    public static Func<string[]?, Action<IReadOnlyList<int>>, bool> Opener(Func<EntityRepository?> world, Func<PickerRegistry?> pickers,
         Func<ICollection<int>?>? exclude = null)
     {
         if (world is null) throw new ArgumentNullException(nameof(world));
@@ -105,7 +146,9 @@ public static class EntityListSource
             if (world() is not { } w || pickers() is not { } registry) return false;
             registry.OpenPicker(Request(w, presets, exclude?.Invoke() ?? SelectedUnits(w)), result =>   // ⭐ CE-4973 — no exclusion of the host's own ⇒ the selected units (every host, by construction)
             {
-                if (result.Selection.Count > 0 && result.Selection[0].Tag is int id) onChosen(id);
+                if (result.Selection.Count == 0) return;
+                if (result.Selection[0].Tag is int id) onChosen(new[] { id });
+                else if (result.Selection[0].Tag is int[] several) onChosen(several);   // ⭐ CE-18047 — a fire team
             });
             return true;
         };

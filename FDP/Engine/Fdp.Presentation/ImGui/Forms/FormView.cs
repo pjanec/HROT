@@ -166,12 +166,20 @@ public sealed class FormView
 
     // ── ⭐ U-23 / D4 — a list with actions (the seats): rows, a per-row action, an add through the one pick context ───────────────────────────
 
+    private static readonly string[] WithParts = { Fdp.Presentation.Editing.IMapPickContext.PartsPreset };
+
     private void DrawList(int li, FormList list, EntityRepository world, Entity e, bool editable)
     {
         if (list.Has != null && !list.Has(world, e)) return;   // ⭐ SD-S5e — not this entity's list (a man with no kit station)
         string id = _listIds[li];
         if (editable && Pick != null && list.Add != null && Pick.TryConsumeEntityPick(id, out var picked) && picked.TryResolve(world, out var pickedEntity))
             _listProblem[li] = list.Add(world, e, pickedEntity);
+        if (editable && Pick != null && list.AddMany != null && Pick.TryConsumeEntityGroupPick(id, out var group))   // ⭐ CE-18047 — a row that stands for several (a fire team)
+        {
+            var several = new List<Entity>(group.Count);
+            for (int g = 0; g < group.Count; g++) if (new Fdp.Toolkit.Replication.EntityRef(group[g]).TryResolve(world, out var one)) several.Add(one);
+            _listProblem[li] = list.AddMany(world, e, several);
+        }
         if (editable && Pick != null && list.AddType != null && Pick.TryConsumeTypePick(id, out long pickedType))   // ⭐ SD-S5e — a type chosen in the gallery
             _listProblem[li] = list.AddType(world, e, pickedType);
         _items.Clear();
@@ -221,7 +229,7 @@ public sealed class FormView
                 //   lists on one form that is whichever drew last, not the one you mean.
                 bool pressed = ImGui.SmallButton(list.ListLabel ?? "List...");
                 if (CaptureLayout) _listButtonRects.Add((list.ListLabel ?? "List...", ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));
-                if (pressed) { Pick.RequestEntityListPick(id, null); _listProblem[li] = null; }
+                if (pressed) { Pick.RequestEntityListPick(id, list.AddMany != null ? WithParts : null); _listProblem[li] = null; }
             }   // ⭐ CE-18022 — the seats name it "From the ORBAT…": the only way to reach a UNIT, which has no body to click
         }
         if (_listProblem[li] is { } problem) RowMarks.ErrorLine(problem);

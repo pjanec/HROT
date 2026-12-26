@@ -1289,7 +1289,7 @@ public sealed class MenuOrdersTests : IDisposable
         var broker = new Hrot.Presentation.Facades.MapPickBroker(new FakePick());
         Assert.False(broker.CanListEntities);
         string[]? asked = null;
-        broker.EntityList = (presets, chosen) => { asked = presets; chosen((int)EnemyId); return true; };
+        broker.EntityList = (presets, chosen) => { asked = presets; chosen(new[] { (int)EnemyId }); return true; };
         Assert.True(broker.CanListEntities);
         var scoped = new Fdp.Presentation.Editing.ScopedMapPickContext(broker, "$.orderForm1");
         Assert.True(scoped.CanListEntities);

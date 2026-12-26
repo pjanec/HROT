@@ -98,7 +98,7 @@ public sealed class NamedPointGizmoTests : IDisposable
 
         var broker = new Hrot.Presentation.Facades.MapPickBroker(new PointsAt(41)) { References = new Fdp.Toolkit.Scenario.LiveRefScope(_repo) };
         string[]? asked = null; int choose = 41;
-        broker.EntityList = (presets, chosen) => { asked = presets; chosen(choose); return true; };
+        broker.EntityList = (presets, chosen) => { asked = presets; chosen(new[] { choose }); return true; };
         Assert.True(broker.CanListEntities);
 
         broker.RequestEntityListPick("$.at", new[] { Fdp.Presentation.Editing.IMapPickContext.NamedPointsPreset });

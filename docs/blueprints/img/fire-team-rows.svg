@@ -1,0 +1,36 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='860' height='330' viewBox='0 0 860 330'>
+<rect x='0' y='0' width='860' height='330' fill='#1B1B1F' rx='0' opacity='1'/>
+<text x='20' y='26' fill='#E8E8EE' font-size='14' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>A fire team in From the ORBAT... (CE-18047)</text>
+<text x='20' y='44' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Full colour = SPECIFIED: the two team rows. Grey = unchanged: the list, the Crew &amp; cargo tab.</text>
+<rect x='20' y='80' width='380' height='200' fill='#0F0F0F' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='20' y='80' width='380' height='20' fill='#294A7A' rx='0' opacity='1'/>
+<text x='28' y='94' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Details</text>
+<path d='M26 127 L26 110 Q26 106 30 106 L70.4 106 Q74.4 106 74.4 110 L74.4 127 Z' fill='#24242C'/>
+<text x='34' y='121' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Unit</text>
+<path d='M76.4 127 L76.4 110 Q76.4 106 80.4 106 L175.0 106 Q179.0 106 179.0 110 L179.0 127 Z' fill='#3A3A48'/>
+<rect x='78.4' y='106' width='98.60000000000001' height='2' fill='#3369AD' rx='0' opacity='1'/>
+<text x='84.4' y='121' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Crew &amp; cargo</text>
+<rect x='26' y='127' width='368' height='1.5' fill='#3369AD' rx='0' opacity='1'/>
+<text x='34' y='150' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Seats</text>
+<text x='34' y='172' fill='#808080' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>6 seats free</text>
+<rect x='34' y='184' width='110' height='20' fill='#23415F' rx='3' opacity='1'/>
+<text x='89.0' y='198.5' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>Put aboard...</text>
+<rect x='150' y='184' width='140' height='20' fill='#23415F' rx='3' opacity='1'/>
+<text x='220.0' y='198.5' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>From the ORBAT...</text>
+<rect x='440' y='80' width='400' height='200' fill='#0F0F0F' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='440' y='80' width='400' height='20' fill='#294A7A' rx='0' opacity='1'/>
+<text x='448' y='94' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Choose an entity</text>
+<text x='456' y='124' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Infantry Squad 1</text>
+<text x='826' y='124' fill='#808080' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>#1010</text>
+<text x='456' y='148' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Infantry Squad 1 (A Team)</text>
+<text x='826' y='148' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>4 men</text>
+<text x='456' y='172' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Infantry Squad 1 (B Team)</text>
+<text x='826' y='172' fill='#FFFFFF' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>4 men</text>
+<text x='456' y='196' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Infantry Squad 1 A Automatic Rifleman</text>
+<text x='826' y='196' fill='#808080' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>#1013</text>
+<text x='456' y='220' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Infantry Squad 1 A Grenadier</text>
+<text x='826' y='220' fill='#808080' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'>#1014</text>
+<text x='456' y='244' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>...</text>
+<text x='826' y='244' fill='#808080' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'></text>
+<text x='440' y='304' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>A team loads its men only. Too few seats: refused, with the count.</text>
+</svg>

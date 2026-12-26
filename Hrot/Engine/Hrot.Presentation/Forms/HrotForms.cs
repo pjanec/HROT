@@ -832,6 +832,7 @@ public static class HrotForms
                 AddLabel = "Put aboard...",
                 ListLabel = "From the ORBAT...",   // ⭐ CE-18022 — a UNIT has no body to click, so naming it from the list is the ONLY way to put a whole squad aboard
                 Add = PutAboard,
+                AddMany = PutMenAboard,   // ⭐ CE-18047 — a fire team
             },
             // ⭐ SD-S5e (D-173 ②) — the vehicle's DEVICE STATIONS: what is mounted on them (DeviceEquip.KitOf), Take away; Mount device… opens the ONE type picker on Devices
             //   and the chosen type goes to the ONE DeviceEquip.Equip (its first free station that takes it). Shown only for a host with a device station.
@@ -902,20 +903,26 @@ public static class HrotForms
         {
             var all = new List<Entity>();
             CollectMen(w, unit, all, 0);
-            var men = new List<Entity>();
-            foreach (var m in all) if (Hrot.Common.Orders.EmbarkOrders.CanOffer(w, m)) men.Add(m);   // ⭐ those that can still board (one already aboard is simply left)
-            if (men.Count == 0) return all.Count == 0 ? "no men to put aboard" : "its men cannot be put aboard (already aboard?)";
-            int free = FreeSeatsOf(w, vehicle);
-            if (men.Count > free) return $"{men.Count} men, {free} free seat{(free == 1 ? "" : "s")}";
-            Span<Fdp.Toolkit.Behavior.Components.SeatRole> seats = stackalloc Fdp.Toolkit.Behavior.Components.SeatRole[Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity];
-            FreeSeatRoles(w, vehicle, seats);
-            for (int i = 0; i < men.Count; i++) Hrot.Common.Orders.EmbarkOrders.Embark(w, men[i], vehicle, Fdp.Toolkit.Behavior.Components.CarryMode.Seated, default, seats[i]);
-            return null;
+            return PutMenAboard(w, vehicle, all);
         }
         if (!Hrot.Common.Orders.EmbarkOrders.CanOffer(w, unit)) return "this cannot be put aboard (already aboard, a vehicle or a weapon)";
         Span<Fdp.Toolkit.Behavior.Components.SeatRole> one = stackalloc Fdp.Toolkit.Behavior.Components.SeatRole[Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity];
         if (FreeSeatRoles(w, vehicle, one) == 0) return "no seat free";
         return Hrot.Common.Orders.EmbarkOrders.Embark(w, unit, vehicle, Fdp.Toolkit.Behavior.Components.CarryMode.Seated, default, one[0]) ? null : "not sent";
+    }
+
+    /// <summary>⭐ CE-18047 — these men aboard, all or none: a whole unit's (<see cref="PutAboard"/>) or one fire team's. One ordinary boarding each.</summary>
+    private static string? PutMenAboard(EntityRepository w, Entity vehicle, IReadOnlyList<Entity> all)
+    {
+        var men = new List<Entity>();
+        foreach (var m in all) if (Hrot.Common.Orders.EmbarkOrders.CanOffer(w, m)) men.Add(m);   // ⭐ those that can still board (one already aboard is simply left)
+        if (men.Count == 0) return all.Count == 0 ? "no men to put aboard" : "its men cannot be put aboard (already aboard?)";
+        int free = FreeSeatsOf(w, vehicle);
+        if (men.Count > free) return $"{men.Count} men, {free} free seat{(free == 1 ? "" : "s")}";
+        Span<Fdp.Toolkit.Behavior.Components.SeatRole> seats = stackalloc Fdp.Toolkit.Behavior.Components.SeatRole[Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity];
+        FreeSeatRoles(w, vehicle, seats);
+        for (int i = 0; i < men.Count; i++) Hrot.Common.Orders.EmbarkOrders.Embark(w, men[i], vehicle, Fdp.Toolkit.Behavior.Components.CarryMode.Seated, default, seats[i]);
+        return null;
     }
 
     /// <summary>

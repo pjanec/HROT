@@ -272,6 +272,9 @@ public sealed class FormList
     public string? ListLabel { get; init; }
     /// <summary>The add action for a picked entity; returns the refusal reason, or null when sent.</summary>
     public Func<EntityRepository, Entity, Entity, string?>? Add { get; init; }
+    /// <summary>⭐ CE-18047 (R-4440's follow-up, D-2 option A) — the add for SEVERAL entities chosen as one row (a squad's fire team): set ⇒ the <see cref="ListLabel"/> button also offers such parts
+    /// (<see cref="Fdp.Presentation.Editing.IMapPickContext.PartsPreset"/>). All or none: the refusal reason, or null when sent.</summary>
+    public Func<EntityRepository, Entity, IReadOnlyList<Entity>, string?>? AddMany { get; init; }
     /// <summary>⭐ SD-S5e (D-174) — a TYPE add: <see cref="AddLabel"/> opens the ONE type picker (the Add Entity gallery, on <see cref="TypeGroup"/>) instead of a map pick,
     /// and the chosen type goes here; returns the refusal reason, or null when sent. ⛔ Its own write path is still the domain's (<c>DeviceEquip.Equip</c>).</summary>
     public Func<EntityRepository, Entity, long, string?>? AddType { get; init; }
