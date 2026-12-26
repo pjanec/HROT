@@ -77,7 +77,7 @@ it is a MAP PICK. Four labels and three gestures were guessed wrong here at 10�
 
 ## 5. The answer key — `2026-12-26`
 
-`scenarios/tutorials/tut-8a-apc-dropoff` — KEY8A
+`scenarios/tutorials/tut-8a-apc-dropoff` — ⭐ **PASS 8 / 8**, golden recorded (`2026-12-26`): the APC is at the drop at 9.2 s, the last man is down at 11.4 s, it is gone at 24.8 s, and the squad is at its objective at 45 s.
 
 | found on this walk | state |
 |---|---|
