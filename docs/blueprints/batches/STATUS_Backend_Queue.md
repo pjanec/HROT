@@ -339,3 +339,6 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - 🔧 **CE-18078** (tutorial) a man on foot stops at a parked car and gives up — a regression (`fl-napalm-strike`'s golden steps aside and goes on). Then **CE-18064** the open-water detour sees every ship as a 3.5 m square (yours to decide).
 - ⏸ **CE-18064** measured: sizing vessel boxes by the TKB hull is right, but then CE-5088's two 120 m ships close to 0.1 m — the detour has only ever met 3.5 m squares ⇒ a detour rework (ships, swimmers, amphibians), reverted, needs its design. 🔧 CE-18078 bisecting.
 - 🔧 **CE-18078 bisected**: first bad = `1a4a190e90` (basic-desert remade at 1 m, CE-11122 / CE-11123) — the walker code unchanged; ⏳ NEXT: root cause on the 1 m ground. NOTE to tutorial. ⏸ CE-18059 (decision) · CE-18064 (needs a detour design).
+
+### `2026-12-26 23:1x` self-wake-up (second backend session) — merged coordinator + tutorial
+- 🔧 **CE-18059** DECIDED (coordinator): the yielding vehicle nudges at a walk after 8 s, no harm — building. Then **K-11** (the two registry rails: six `[DataPolicy]` choices + `CourseDefinition.Rows` immutable), **CE-18078** root cause, ui's `mk-qualification` / `mk-positions` reds, tutorial's **CE-18079** (8× weave).

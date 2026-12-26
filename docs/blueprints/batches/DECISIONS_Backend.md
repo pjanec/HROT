@@ -5,7 +5,7 @@ related-designs:
 -->
 # DECISIONS — backend (newest at the top)
 
-## CE-18059 (K-10) — the vehicle that yields to an animal that never leaves: its way out · `2026-12-26` · ⛔ **OPEN — not built until answered**
+## CE-18059 (K-10) — the vehicle that yields to an animal that never leaves: its way out · `2026-12-26` · ✅ **DECIDED `2026-12-26` (coordinator): ① ② as leaned** ([NOTE](NOTE_Coordinator_To_Backend_Registry_Rails_And_CE18059.md))
 
 📐 Reproduced 3 / 3 (`tut-45` as first committed, `b06ded2ce0`, 12 cattle in a 30 × 15 m area, two MilitaryAPCs at 6 m/s): **APC 1 still stopped and yielding at 180 s**
 (`FrustrationTicks.YieldingToAnimal` 1, speed < 0.2), APC 2 queued behind it; neither reaches the far side. The yield (`CarKinematicsSystem.AnimalYieldSpeed`, CE-3457) waits as
