@@ -10,7 +10,7 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
-⏳ **RESUMED `2026-12-26` (user: "continue in the tutorials")** — the tutorial strand's next items in order: CE-6641 (a door's starting state set in the editor — design + mockup + build, T29 re-authored) IN WORK · then CE-6644 (a cross-unit *when a unit finishes a task* chain fired in some runs only) · then CE-6592 (the walks' P3 list). T34–T37 are the tutorial lane's (CE-13202…13205).
+⏳ **RESUMED `2026-12-26` (user: "continue in the tutorials")** — the tutorial strand's next items in order: ✅ CE-6641 `65bd26efc` + `e6988de32` (a door picked and set Closed / Open / Locked / Destroyed in Edit, undoable, saved; T29 re-authored, key 7/7) · CE-6644 IN WORK (a cross-unit *when a unit finishes a task* chain fired in some runs only) · then CE-6592 (the walks' P3 list). T34–T37 are the tutorial lane's (CE-13202…13205).
 
 ✅ **DONE `2026-12-25`** — [HANDOFF zones → ui](HANDOFF_Zones_To_Ui_Sparse_Terrain_3D_Map.md) CE-5103's Map3D half `b4bfee802`: one chunk set per inset + the outer, picking across them; [NOTE → zones](NOTE_Ui_To_Zones_Sparse_Terrain_3D_Map_Done.md). The IG export stays open. Idle — waiting for a handoff.
 
