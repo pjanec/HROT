@@ -44,7 +44,8 @@
         -6000,
         0
       ],
-      "within": 2500
+      "within": 2500,
+      "after": "A4 with nothing left he breaks off"
     },
     {
       "name": "R1 he never fires beyond 6 km",
