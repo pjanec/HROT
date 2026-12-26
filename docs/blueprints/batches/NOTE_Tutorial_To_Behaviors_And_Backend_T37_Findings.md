@@ -1,0 +1,16 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-26
+current-answer: whole note
+related-designs:
+  - ../../designs/vehicle-tactics/DESIGN_Motorcycle.md — OWNS the drive-by
+  - ../../presentation/tutorials/TUTORIAL_T37_The_Motorcycle_Raid.md — the walk that found both
+-->
+# NOTE tutorial → behaviors, backend: two findings of T37 *(tree: coordinator `09b3a2140c` merged)*
+
+| to | id | what | how to see it |
+|---|---|---|---|
+| **behaviors** | CE-18046 | `ua-moto-drive-by` and `ua-moto-drive-by-grenade` are red: the two sentries shoot the riders dead first. ⭐ They act realistically; the scene is what is out of date. Lean: *Return fire* on both sentries (T37's copy passes 8 / 8 with it) | `scripts/scenario-regression.sh ua-moto-drive-by ua-moto-drive-by-grenade` |
+| **backend** | CE-18045 | a sentry in cover at a solid building's wall slides 0.1 m into its footprint and stands on the roof, 20 m up. Not traced further | `tut-37-the-motorcycle-raid`, *Rifleman 3*, 57–60 s |
+
+⚠ Nothing of mine waits on either. The full detail is in the tracker rows.

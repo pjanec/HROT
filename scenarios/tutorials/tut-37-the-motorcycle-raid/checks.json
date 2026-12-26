@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/presentation/tutorials/TUTORIAL_T37_The_Motorcycle_Raid.md - the answer key of tutorial T37 (CE-13205), built in the editor UI only on test-town. What: two hostile riflemen are put aboard an empty motorcycle (a pillion, then the rider) and it is ordered to Drive by a two-man post: it slows as it passes, the pillion fires, and it rides off east. Judge: the pass, the fire and the escape (D); both men still aboard (C). Rows from the model ua-moto-drive-by. R-3130: 'a sentry is hit' (D2) is an OUTCOME row, the rest are what the ride must look like.",
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T37_The_Motorcycle_Raid.md - the answer key of tutorial T37 (CE-13205), built in the editor UI only on test-town. What: two hostile riflemen are put aboard an empty motorcycle (a pillion, then the rider) and it is ordered to Drive by a two-man post whose rules of engagement say Return fire: it slows as it passes, the pillion fires first, a sentry fires back, and it rides off east. Judge: the pass, the fire and the escape (D); the post never shoots first (R); both men still aboard, alive or not (C). R-3130: who is hit is an outcome and is not judged.",
   "runFor": 80,
   "golden": {
     "every": 20
@@ -11,10 +11,26 @@
       "by": "Rifleman 1"
     },
     {
-      "name": "D2 a sentry is hit",
+      "name": "D2 the post fires back",
       "on": "shot",
-      "by": "Rifleman 1",
-      "hit": "Rifleman 3"
+      "by": "Rifleman 3",
+      "after": "D1 the pillion fires while passing"
+    },
+    {
+      "name": "R1 Return fire holds: Rifleman 3 does not shoot first",
+      "never": {
+        "on": "shot",
+        "by": "Rifleman 3"
+      },
+      "before": "D1 the pillion fires while passing"
+    },
+    {
+      "name": "R2 nor does Rifleman 4",
+      "never": {
+        "on": "shot",
+        "by": "Rifleman 4"
+      },
+      "before": "D1 the pillion fires while passing"
     },
     {
       "name": "D3 the bike passes the post",
