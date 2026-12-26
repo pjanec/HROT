@@ -101,6 +101,17 @@ public sealed class TraineePageRails : PageRailBase
         Assert.Contains("Pass N-4 first.", rows[4].QuerySelector(".pstep-state")!.TextContent);
     }
 
+    /// <summary>⭐ CE-6652 — every plan row names its step id, so a reason like "Pass N-4 first." points at a row. A title that already starts with the id is not doubled.</summary>
+    [Fact]
+    public void CE6652_APlanRow_NamesItsStepId()
+    {
+        Demo.BareStepTitles = true;
+        var cut = Open();
+        var titles = cut.FindAll(".planprog-card .pstep-row").Select(r => (Step: r.GetAttribute("data-step")!, Title: r.QuerySelector(".pstep-title")!.TextContent.Trim())).ToList();
+        Assert.All(titles, t => Assert.StartsWith(t.Step, t.Title));
+        Assert.All(titles, t => Assert.DoesNotContain(t.Step + " · " + t.Step, t.Title));
+    }
+
     [Fact]
     public void PlansTab_ReleaseStep_IsOnShutStepsOnly_AndOffersReleasingTheLevel()
     {
