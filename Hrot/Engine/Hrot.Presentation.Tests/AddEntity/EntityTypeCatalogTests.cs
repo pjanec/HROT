@@ -1107,6 +1107,21 @@ public sealed class EntityTypeCatalogTests
         return (EntityTypeCatalog.Build(db, gallery: g, symbolSide: GizmoMap.Contracts.Symbology.SymbolAffiliation.Friend), db);
     }
 
+    /// <summary>
+    /// ⭐ CE-18076 (found walking tutorial T60) — whoever the picker places can be HURT: every person, vehicle, aircraft and boat it offers gets its health from its type (a scenario file
+    /// used to write it by hand; a man placed in the editor stood in a flame unharmed). 🔴 Red-proof: the UnarmedFighter's health out ⇒ he is named here.
+    /// </summary>
+    [Fact]
+    public void CE18076_EveryPersonAndPlatformThePickerOffers_HasHealth()
+    {
+        var db = new TkbDatabase(); Hrot.Map.Common.HrotEnvironment.RegisterBuiltInTkb(db);
+        var without = EntityTypeCatalog.Build(db).Where(e => e.HasSide && e.Terrain is null && e.MacroPath is null)
+            .Select(e => db.TryGetByType(e.TkbType, out var t) ? t : null)
+            .Where(t => t is not null && t.DisType.Kind is 1 or 3 && !(t!.GetDescriptor<Fdp.Toolkit.Tkb.Domain.CombatPlatformDefDto>() is { MaxHealth: > 0 }))
+            .Select(t => $"{t!.TkbType} {t.Name} {t.DisType}").ToList();
+        Assert.True(without.Count == 0, "placed without health: " + string.Join(" · ", without));
+    }
+
     /// <summary>The types the picker offers (every built-in TKB type and map graphic) whose tile has NO picture: no photo (the atlas / a loose capture), no unit symbol, no glyph. ⭐ The count is the rail; the list is the message.</summary>
     internal static List<string> TypesWithoutAPicture(GalleryData g)
         => AllBuiltIn(g).Catalog.Where(e => e.Terrain is null && e.MacroPath is null && e.Thumbnail is null && e.GlyphKey is null).Select(e => $"{e.TkbType} {e.Name} [{e.Group}]").ToList();
