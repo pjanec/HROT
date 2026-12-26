@@ -78,7 +78,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static void Resolve(in DisembarkParamsJsonDto authored, ref DisembarkBlackboard block, EntityRepository world, Entity self)
             => block.Leave = new DisembarkNodeParams
             {
-                Exit = (Fdp.Toolkit.Motion.ExitKind)authored.Exit, AnchorIndex = authored.AnchorIndex, Landing = authored.Landing,
+                Exit = authored.Exit, AnchorIndex = authored.AnchorIndex, Landing = authored.Landing,
             };
 
         [Behavior(BehaviorNames.Disembark, Classes = new[] { "Infantry", "SecurityForce", "Civilian" } /* CE-6558 */, Params = typeof(DisembarkParamsJsonDto), Categories = BehaviorCategory.Infantry | BehaviorCategory.Insurgent | BehaviorCategory.Civilian, Description = "Gets out of a vehicle.")]   // ⭐ CE-1118 — was NoParams (CE-2134)

@@ -256,7 +256,7 @@ public static class HrotForms
             new FormField
             {
                 // ⭐ CE-15017 (found walking tutorial T69) — an aircraft's height above the ground: where a flight, or a jump, starts
-                Label = "Height", Unit = "m", Min = 0, InfoTip = "above the ground under it",
+                Label = "Height", Unit = "m", Min = 0, InfoTip = "above the ground under it; 0 = parked, on its wheels",
                 Has = FlightHeight.Has,
                 ReadNumber = FlightHeight.Read,
                 Apply = (w, e, v, _) => FlightHeight.Set(w, e, v),

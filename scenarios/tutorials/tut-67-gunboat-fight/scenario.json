@@ -51,8 +51,8 @@
                   "NetworkId": 1008,
                   "Ref": "76e15b6f-dfec-4fc6-8e13-87d833454912"
                 },
-                "nearM": 0,
-                "farM": 0
+                "nearM": 200,
+                "farM": 300
               },
               "triggers": []
             }
@@ -887,8 +887,8 @@
                   "NetworkId": 1002,
                   "Ref": "309c8364-490b-4e82-9b6e-a6c7adbcbc84"
                 },
-                "nearM": 0,
-                "farM": 0
+                "nearM": 200,
+                "farM": 300
               },
               "triggers": []
             }
@@ -2252,6 +2252,7 @@
   },
   "Header": {
     "TerrainName": "sparse-sea-tiny",
+    "Description": "What: tutorial T67, built in the editor UI only. Two gunboats meet at sea 900 m apart, one Blue and one Red, each with a crew of three and two heavy machine guns; four riflemen stand on the Blue boat's open deck; the Red boat is already damaged. Each boat is ordered to fight the other, from 200 to 300 m away. Judge: both boats' bow guns are in the fight within a minute; each keeps moving and keeps the enemy where both its guns bear for half the time; neither closes to 150 m of a boat still fighting; a badly hurt boat turns away; the riflemen fire from the moving deck, never into their own boat, never stay upright under fire, and none falls into the sea. NOT judged: who wins. Takes: docs/presentation/tutorials/TUTORIAL_T67_The_Gunboat_Fight.md. CE-13237.",
     "World": {
       "ScenarioClock": {
         "Start": "2025-06-21T06:00:00+00:00"
@@ -2338,7 +2339,6 @@
           0
         ]
       }
-    },
-    "Description": "What: tutorial T67, built in the editor UI only. Two gunboats meet at sea 900 m apart, one Blue and one Red, each with a crew of three and two heavy machine guns; four riflemen stand on the Blue boat's open deck; the Red boat is already damaged. Each boat is ordered to fight the other. Judge: both boats' bow guns are in the fight within a minute; each keeps moving and keeps the enemy where both its guns bear for half the time; neither closes to 150 m of a boat still fighting; a badly hurt boat turns away; the riflemen fire from the moving deck, never into their own boat, never stay upright under fire, and none falls into the sea. NOT judged: who wins. Takes: docs/presentation/tutorials/TUTORIAL_T67_The_Gunboat_Fight.md. CE-13237."
+    }
   }
 }

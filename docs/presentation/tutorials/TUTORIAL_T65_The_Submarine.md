@@ -31,8 +31,8 @@ Two stages, as T14: **A** the landing (`beach-deep`, 400 × 1000 m), **B** the d
 | 65.4 | 🖥 | *Hostile… ▸* **Infantry Platoon** ▸ **empty** ▸ *Place on map*, a click beside her; **Infantry Squad** ▸ **empty**, the same; names `Raid Platoon`, `Raid 1` | The raiders: a platoon and a squad — placed empty. Their men are not on the map yet. | ✅ |
 | 65.5 | 🖥 | `Raid 1` ▸ *Unit ▸ Stowed aboard ▸* **Stow aboard… ▸ List…** ▸ `Submarine`; *Commander… ▸* `Raid Platoon` | The squad waits aboard the submarine. Its men appear when she launches her boats. | ✅ **CE-13114** |
 | 65.6 | 🖥 | `Raid Platoon` ▸ *Commander… ▸* `Submarine` | And the platoon is under the submarine: it will ask her for the boats. | ✅ **CE-13114** |
-| 65.7 | 🖥 | `Raid Platoon` ▸ *Orders ▸ + Add task ▸* **Amphibious assault** ▸ *Lane ▸* **Pick Map** ▸ the waterline (200, 602); **Attack** ▸ *Position* 200, 800, *Search radius* 40 ▸ **Apply** | Its orders: land here — then attack the post. | ✅ **CE-15011** |
-| 65.8 | 🖥 | `Submarine` ▸ *Orders ▸* **Set depth** *Periscope* ▸ **Wait** 0.5 min ▸ **Set depth** *Surface* ▸ **Idle** ▸ *when a unit finishes a task* ▸ `Raid Platoon`, task **1**, *give up after* 4 min ▸ **Set depth** *Deep* ▸ **Apply** | The submarine looks round through the periscope, comes up, and waits. Her team ashore — she goes deep. | ✅ |
+| 65.7 | 🖥 | `Raid Platoon` ▸ *Orders ▸ + Add task ▸* **Idle** ▸ *when a unit finishes a task* ▸ `Submarine`, task **3**, *give up after* 3 min ▸ **Amphibious assault** ▸ *Lane ▸* **Pick Map** ▸ the waterline (200, 602); **Attack** ▸ *Position* 200, 800, *Search radius* 40 ▸ **Apply** | Its orders: wait until she is up. Land here — then attack the post. | ✅ **CE-15011** |
+| 65.8 | 🖥 | `Submarine` ▸ *Orders ▸* **Set depth** *Periscope* ▸ **Wait** 0.5 min ▸ **Set depth** *Surface* ▸ **Idle** ▸ *when a unit finishes a task* ▸ `Raid Platoon`, task **2**, *give up after* 4 min ▸ **Set depth** *Deep* ▸ **Apply** | The submarine looks round through the periscope, comes up, and waits. Her team ashore — she goes deep. | ✅ |
 | 65.9 | 🖥 | *File ▸ Save*; Play | — | ✅ |
 | 65.10 | 🎬 | watch: beside the hull · the boats' run in, from the beach · behind the squad inland | She dives. She rises. Two boats — and nine men who were not there before. | §3 |
 
@@ -60,3 +60,11 @@ Two stages, as T14: **A** the landing (`beach-deep`, 400 × 1000 m), **B** the d
 
 ## 3. The answer keys
 
+`scripts/scenario-regression.sh tut-65-the-submarine tut-65b-dive-and-hide` — both green.
+
+| key | what it checks |
+|---|---|
+| `tut-65-the-submarine` | periscope depth, then up; two boats launched only once she is up, beside her; nine men on dry ground, nobody ever swimming; they go inland and fire on the post; she is down again at the end |
+| `tut-65b-dive-and-hide` | seen on the surface by the helicopter; dives; deep, the helicopter over her does not see her; keeps her clearance from the bed and her course; looks round, and surfaces once it has gone |
+
+⭐ The first run launched the boats a quarter of a second in, from a submarine still diving to periscope depth: the platoon now waits (*Idle*) until she has finished coming up (65.7).

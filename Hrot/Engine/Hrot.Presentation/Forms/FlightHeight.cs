@@ -19,11 +19,11 @@ public static class FlightHeight
         => w.IsAlive(e) && w.IsComponentTypeRegistered<SimTransform>() && w.HasComponent<SimTransform>(e) && Fdp.Toolkit.Motion.Locomotions.IsAircraft(w, e)
            && !(w.IsComponentTypeRegistered<IsEmbarkedTag>() && w.HasComponent<IsEmbarkedTag>(e));
 
-    /// <summary>Metres above the ground under it.</summary>
+    /// <summary>Metres its wheels (or skids) are above the ground under it: 0 = standing on them, parked.</summary>
     public static double Read(EntityRepository w, Entity e)
     {
         var p = w.GetComponentRO<SimTransform>(e).Position;
-        return Math.Round(p.Z - GroundAt(w, p.X, p.Y), 1);
+        return Math.Round(p.Z - GroundAt(w, p.X, p.Y) - Fdp.Toolkit.Motion.FlightGround.RestHeightOf(w, e), 1);
     }
 
     /// <summary>Puts it <paramref name="metres"/> above the ground, where it is. The refusal, or null when sent.</summary>
@@ -32,7 +32,7 @@ public static class FlightHeight
         if (!Has(w, e)) return "only an aircraft has a height";
         if (metres < 0) return "a height above the ground, 0 or more";
         var p = w.GetComponentRO<SimTransform>(e).Position;
-        Fdp.Toolkit.Replication.Edits.Edits.Submit(w, EditOp.Write(e, new EntityAttributeChange { AttributeId = AttributeIds.PositionZ, Value = AttributeValue.FromDouble(GroundAt(w, p.X, p.Y) + metres) }, "Set the height"));
+        Fdp.Toolkit.Replication.Edits.Edits.Submit(w, EditOp.Write(e, new EntityAttributeChange { AttributeId = AttributeIds.PositionZ, Value = AttributeValue.FromDouble(GroundAt(w, p.X, p.Y) + Fdp.Toolkit.Motion.FlightGround.RestHeightOf(w, e) + metres) }, "Set the height"));
         return null;
     }
 

@@ -173,9 +173,9 @@ namespace Hrot.Map.Definitions.Behavior
     {
         public const string BehaviorId = BehaviorNames.Disembark;
 
-        /// <summary>How he leaves (<c>Fdp.Toolkit.Motion.ExitKind</c>: 0 step out, 1 down a rope, 2 out of the door under a parachute).</summary>
+        /// <summary>How he leaves: step out beside the vehicle, down a rope, jump under his parachute.</summary>
         [JsonPropertyName("exit")]
-        public byte Exit;
+        public Fdp.Toolkit.Motion.ExitKind Exit;   // ⭐ CE-15023 (tutorial T69) — a named list, as Embark's role; it was a bare number (a stored number still reads)
 
         /// <summary>Which rope or door (the carrier's <c>RopeAnchors</c> index; 0 = the first).</summary>
         [JsonPropertyName("anchorIndex")]

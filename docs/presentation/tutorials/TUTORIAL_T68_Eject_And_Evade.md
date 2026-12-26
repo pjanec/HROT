@@ -52,7 +52,14 @@ Two stages: **A** the ejections (`basic-desert`, 600 m of ground with open plain
 | 🔴 **CE-15014** | no aircraft and no boat was offered *Follow route*: no flight could be authored | ✅ fixed: the order fits aircraft and boats |
 | 🟠 **CE-15015** | a drawn route could not be closed into a loop | ✅ fixed: the *Closed loop* tick |
 | 🟡 **CE-15018** | typing *route* listed the whole folder *Areas & routes*, a recent *Point* first | ✅ fixed: what the word names comes first |
+| 🔴 **CE-15020** | the shot-down jet hung in the air at 145 m for good: it "stood" on its own pilot, who was drifting under his canopy below it | ✅ fixed: a wreck falls past a man in the air |
 | P3 | *Edit Route* selects a waypoint, but its speed, height and *Hold* are in a window the author must know to open (*View ▸ Windows ▸ Scenario ▸ Waypoint Editor*), whose labels are cut · a squad's own page has no *Board…* — it goes aboard from the vehicle's page only | noted |
 
 ## 3. The answer keys
 
+`scripts/scenario-regression.sh tut-68-eject-and-evade tut-68b-fast-rope` — both green.
+
+| key | what it checks |
+|---|---|
+| `tut-68-eject-and-evade` | the A-10 is fired at, hit, and crashes; two pilots get out — one on his own decision, one on the order, never two from one aircraft; the first canopy opens within 4.5 s; both come down alive |
+| `tut-68b-fast-rope` | all eight leave by the ropes, the helicopter waits for the last man and flies on; all eight end on the roof, none on the ground |

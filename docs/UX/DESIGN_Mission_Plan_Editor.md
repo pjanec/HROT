@@ -758,6 +758,10 @@ surrender 2 · Reactions 3 — the re-filing list is part of the build (each cur
 - ⚠ the harness `UiFrameHarness.OpenOrBind` now retries a window that is not ready (the first window of a process failed about one run in two).
 
 
+⭐ **Two corrections from the tutorial walks *(drone, `2026-12-26`)*.** `CE-15013`: another class's WAY of an order this unit has is not listed (a helicopter was offered
+*Platform move*, the ground vehicle's way of its own *Move*; picked, it did nothing). `CE-15018` (the shared picker): while searching, an item whose OWN name matches
+stands above one found through its folder's name, recents included.
+
 ### 5.13a AS BUILT — the Brain tab reuses the picker *(ui, `2026-12-13`, CE-4954 / LC-26, `15485c00b4`)*
 
 The Brain tab's *Assign* section (*What he does* ▸ *Choose…*) calls `TaskPicker.OpenFor(registry, world, entity, missionService, onPick)` — the one entry *+ Add task* also calls. An *Order* pick is resolved to the unit's behaviour (`OrderMenu.Resolve`); *Wait* is a plan step and is refused there. Hosts with no picker registry keep the plain folder tree. No mockup of the Brain tab exists (only `unit-intent-mockup.svg`, the Intent section): the existing look is kept.

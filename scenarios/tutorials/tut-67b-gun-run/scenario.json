@@ -50,7 +50,7 @@
                 "Target": [
                   1700,
                   813,
-                  0
+                  3.1261189
                 ],
                 "Seconds": 280,
                 "Speed": 0,
@@ -2621,6 +2621,7 @@
   },
   "Header": {
     "TerrainName": "coast",
+    "Description": "What: tutorial T67, second stage, built in the editor UI only. On the rocky shore of the coast map a rifleman stands at the back of a cove; no water in range outside the cove sees him. A gunboat is ordered to support by fire on him: it runs into the cove past him at speed, its guns firing, turns out and runs again. Far to the west a landing craft lies off the beach with six soldiers standing in its open well and four riflemen on the shore: nobody is ordered, they see each other and fight. Judge: the gunboat goes in, fires, makes a second run, never runs aground, never lies still inside; the men in the well fire and are fired at, none falls into the sea. NOT judged: who is hit. Takes: docs/presentation/tutorials/TUTORIAL_T67_The_Gunboat_Fight.md. CE-13237.",
     "World": {
       "ScenarioClock": {
         "Start": "2025-06-21T06:00:00+00:00"
@@ -2707,7 +2708,6 @@
           0
         ]
       }
-    },
-    "Description": "What: tutorial T67, second stage, built in the editor UI only. On the rocky shore of the coast map a rifleman stands at the back of a cove; no water in range outside the cove sees him. A gunboat is ordered to support by fire on him: it runs into the cove past him at speed, its guns firing, turns out and runs again. Far to the west a landing craft lies off the beach with six soldiers standing in its open well and four riflemen on the shore: nobody is ordered, they see each other and fight. Judge: the gunboat goes in, fires, makes a second run, never runs aground, never lies still inside; the men in the well fire and are fired at, none falls into the sea. NOT judged: who is hit. Takes: docs/presentation/tutorials/TUTORIAL_T67_The_Gunboat_Fight.md. CE-13237."
+    }
   }
 }
