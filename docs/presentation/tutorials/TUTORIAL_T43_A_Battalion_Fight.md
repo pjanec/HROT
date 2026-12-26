@@ -30,4 +30,4 @@ related-designs:
 
 ## 3 · The answer key
 
-`scenarios/tutorials/tut-43-battalion-fight` — ⭐ **PASS 16 / 16**, golden recorded (`2026-12-26`): both battalions run their plays and every company has its order at 0.25 s; the fire tells on both sides; the company held back loses nobody. ⛔ Who wins is not judged.
+`scenarios/tutorials/tut-43-battalion-fight` — ⭐ **PASS 16 / 16**, golden recorded (`2026-12-26`): both battalions run their plays and every company has its order at 0.25 s; the fire tells on both sides; the company held back stays put and is never sent to attack. ⛔ Who wins, and who is hit, is not judged. ⚠ Walked twice: the first build stood at y −400, beyond the terrain's edge (`basic-desert` is 0 … 600 m); this one stands at x 20 … 588, y 170 … 430.

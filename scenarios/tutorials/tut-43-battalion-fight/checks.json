@@ -84,26 +84,18 @@
       "on": "near",
       "who": "Infantry Company 1",
       "point": [
-        60,
-        -400
+        80,
+        300
       ],
       "within": 20,
       "atEnd": true
     },
     {
-      "name": "R2 ... and loses nobody",
+      "name": "R2 ... and is never sent to attack",
       "never": {
-        "on": "field",
+        "on": "task",
         "who": "Infantry Company 1",
-        "path": "UnitSlotTable.Slots.*.Health",
-        "op": "<",
-        "value": 0.5,
-        "where": {
-          "CompositeSlot": [
-            ">",
-            0
-          ]
-        }
+        "is": "StochasticUnitAttack"
       }
     },
     {
