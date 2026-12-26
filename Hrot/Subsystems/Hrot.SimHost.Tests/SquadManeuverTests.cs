@@ -775,6 +775,26 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13206</c> — a coverer POSTED by the squad's defence (his last order a CombatPosture with a post) is not stopped to suppress: he
+        /// keeps his post (Stay — no new order); an unposted coverer still suppresses. 📐 front-trench-assault-under-drone: the drill's suppress stopped
+        /// a man 4 m short of his trench bay and he stood on the bank above it. 🔴 Red-proof: the posted check dropped ⇒ the posted man is sent Suppress.
+        /// </summary>
+        [Fact]
+        public void CE13206_CasualtyCare_APostedCovererKeepsHisPost_AnUnpostedOneSuppresses()
+        {
+            var (s, casualty, medic, enemy) = CareSquad();
+            // the squad's defence posted him (its run's record: a CombatPosture with a post — a trench bay)
+            if (!s.Repo.TryGetTable(typeof(SubordinateOrders), out _)) s.Repo.RegisterManagedComponent<SubordinateOrders>();
+            s.Repo.SetManagedComponent(s.Commander, new SubordinateOrders(new[] { new SubordinateOrders.Entry(s.Members[0], BehaviorNames.CombatPosture,
+                BehaviorOrigin.Superior, 1u, "{\"Post\":{\"Set\":true,\"Point\":[2,6,0],\"Radius\":0.6,\"Hole\":true}}") }));
+            s.Order("{}", BehaviorNames.CasualtyCare);
+            s.Tick(); s.Tick(); s.Tick();
+            Assert.Equal(CasualtyCareManeuver.PhaseSuppress, s.Phase);
+            Assert.DoesNotContain(s.Orders, o => o.Entity.Equals(s.Members[0]) && o.IntentId == BehaviorNames.Suppress);   // ★ posted: no stop-and-suppress, he keeps his post (Stay)
+            Assert.Equal(BehaviorNames.Suppress, LastIntent(s, s.Members[3]));        // unposted: suppresses as before
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-2173</c> slice 3c (Air Operations §9j) — <c>SquadRecover</c>: a downed pilot who is NOT of the squad is brought to the
         /// named point (the LZ — no cover query) and KEPT on his carrier: the medic's <c>CarryCasualty</c> says <c>keep</c>, and the drill
         /// is done when the medic carries him there (not when he lies there). 🔴 Red-proof: the outsider branch off ⇒ the play fails at

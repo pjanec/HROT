@@ -747,6 +747,12 @@ more option. Nothing reaches a member except an order.*
 
 #### 7.5.3 Sequence — a man goes down, the squad decides, the medic goes
 
+⭐⭐ **`2026-12-26` (CE-13206) — a coverer POSTED by the squad's defence is not sent Suppress: he gets `Stay` and keeps fighting from his post**
+(his last order from the commander a CombatPosture with a post, `SquadCasualtyCarePlay.PostedDefender`, read from the commander's own order record).
+📐 `front-trench-assault-under-drone`: the coverers' "hold where you stand and suppress" stopped a man 4 m short of his trench bay, and its firing
+spot put him upright on the bank above it in an enemy's sight. Doctrine: the squad fights from its positions while the casualty is cared for. ⭐ The
+covering gate is unchanged — it reads his rounds, not his order. An unposted coverer (an attack, an open move) still gets Suppress, as drawn below.
+
 ```mermaid
 sequenceDiagram
   participant SS as SquadSensing (commander's node)
