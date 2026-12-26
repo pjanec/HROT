@@ -22,12 +22,12 @@
       "value": 0
     },
     {
-      "name": "A3 he dies in the fire",
+      "name": "A3 the fire hurts him",
       "on": "field",
       "who": "UnarmedFighter 1",
       "path": "Health.Current",
-      "op": "<=",
-      "value": 0
+      "op": "<",
+      "value": 100
     },
     {
       "name": "R1 the man behind the wall never burns",

@@ -30,5 +30,5 @@ related-designs:
 
 ## 3 · The answer keys
 
-`scenarios/tutorials/tut-60-flame` — KEY60
-`scenarios/tutorials/tut-60b-bunker-and-napalm` — KEYB60
+`scenarios/tutorials/tut-60-flame` — ⭐ **PASS 14 / 14**, golden recorded (`2026-12-26`): the man in the jet alight at 1 s, the car at 2.5 s; no flame until the civilian is clear; the forbidden tank never fires.
+`scenarios/tutorials/tut-60b-bunker-and-napalm` — ⭐ **PASS 12 / 12**, golden recorded (`2026-12-26`): in by the window at 0.5 s; the bomb bursts at 27 s, and the ground it lit kills the late walker at 71 s.
