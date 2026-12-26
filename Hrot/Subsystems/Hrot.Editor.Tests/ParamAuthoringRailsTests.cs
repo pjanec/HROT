@@ -178,7 +178,7 @@ public sealed class ParamAuthoringRailsTests
         var strike = typeof(Hrot.AI.Behaviors.Orders.StrikeOrder);
         var all = strike.GetFields().Select(f => f.Name).ToArray();
         string[] Offered(Hrot.Presentation.Behavior.ParamFieldNotes n) => all.Where(f => !n.Hidden(strike, f)).ToArray();
-        var tkb = Hrot.CGF.Configuration.HrotEnvironment.CreateTkb();
+        var tkb = Hrot.Map.Common.HrotEnvironment.CreateTkb();
         DISEntityType Dis(long type) { Assert.True(tkb.TryGetByType((Fdp.Core.TkbTypeId)type, out var t)); return t.DisType; }
 
         Assert.Equal(new[] { "Location", "Target", "DangerClose", "TargetKind" }, Offered(new() { HasUnit = true, Dis = Dis(405) }));   // the A-10

@@ -155,13 +155,13 @@ namespace Fdp.Toolkit.Vis2D.Tests.Layers
         [Fact]
         public void CE18029_AnArmedTool_IsDraggedOnlyWhileTheButtonIsHeld()
         {
-            using var imgui = new Fdp.Presentation.Tests.ImGui.ImGuiTestFixture();
+            using var imgui = new global::Fdp.Presentation.Tests.ImGuiTestFixture();
             var mouse = new Mouse { Moved = new Vector2(5, 0) };
             var before = Fdp.Presentation.Raylib.WindowInput.Current;
             Fdp.Presentation.Raylib.WindowInput.Current = new Fdp.Presentation.Raylib.InputFrame(mouse);
             try
             {
-                var terminal = new GizmoMap.Presentation.Layers.DebugGizmoLayer(null!);
+                var terminal = new global::GizmoMap.Presentation.DebugGizmoLayer(null!);
                 var tool = new[] { DebugPrimitive.MakeInputCaptureBinding(7, 0, exclusive: true, wantsRawInput: true) };
                 int Drags()
                 {
