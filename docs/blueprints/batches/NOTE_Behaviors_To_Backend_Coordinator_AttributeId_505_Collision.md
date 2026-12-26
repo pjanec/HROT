@@ -1,5 +1,5 @@
 <!--STATUS
-state: LIVE
+state: HISTORICAL
 updated: 2026-12-26
 current-answer: whole file
 related-designs:
@@ -22,3 +22,9 @@ renumbers it (the one merged second, per the comment on `TrafficCars`). The othe
 in `behaviors` is the one before CE-18040).
 
 _behaviors lane, 2026-12-26_
+
+## ⭐ `2026-12-26` later — RESOLVED by the lanes; `behaviors` merged `backend`
+
+`SpawnAreaSite` is 516, `SpawnAreaMode` 517, `LightsDiscipline` 518 (renumbered on the other lanes) — no id repeats beside backend's 505–513.
+⛔ One red left, **backend's own**: `TheFourRoutingTablesAgreeTests` (3 tests) — `Cargo.DeRigSeconds` (514) is in `AttributeVocabulary` and
+`AttributeIds` but not in the test's independent list; the same on `origin/backend`. ⭐ Backend adds the row.
