@@ -98,6 +98,7 @@ public sealed class OrdersTab : IDetailsViewInstance
     private MissionPlan? _draft;
     private long _baseVersion;
     private bool _dirty;
+    private int _openNew = -1;   // the row to open on the next draw (CE-6592)
     private string? _status;
 
     /// <summary>The draft being edited (a rail reads and drives it), or null.</summary>
@@ -215,6 +216,7 @@ public sealed class OrdersTab : IDetailsViewInstance
         // The ops go to the EXISTING draft edits (OrdersPlanEdits.Move, draft.Tasks.RemoveAt, the add menu\'s NewWait / NewOrder / NewBehaviour).
         int hash = _summariesHash;
         ListBlock.Begin("tasks", _summaries, TaskOptions, hash);
+        if (_openNew >= 0 && _openNew < rows.Count) { ListBlock.SetOpen(_openNew, true); _openNew = -1; }   // ⭐ CE-6592 — a task just added opens: its fields are what comes next
         for (int v = 0; v < ListBlock.VisibleCount; v++)
         {
             int i = ListBlock.VisibleIndex(v);
@@ -266,12 +268,12 @@ public sealed class OrdersTab : IDetailsViewInstance
         {
             _addMenu.Clear();   // ⭐ CE-4350 — what this popup lists (a rail reads it); only while the popup is open
             _addMenu.Add("Wait");
-            if (ImGui.Selectable("Wait")) { draft.Tasks.Add(OrdersPlanEdits.NewWait()); _dirty = true; }   // E9: Wait first
+            if (ImGui.Selectable("Wait")) { draft.Tasks.Add(OrdersPlanEdits.NewWait()); _dirty = true; _openNew = draft.Tasks.Count - 1; }   // E9: Wait first
             ImGui.Separator();
             foreach (var o in Hrot.Common.Orders.OrderMenu.OfferedFor(w.GetDisType(entity)))
             {
                 _addMenu.Add("Order." + o.Name);
-                if (ImGui.Selectable(o.Name)) { draft.Tasks.Add(OrdersPlanEdits.NewOrder(o.Name)); _dirty = true; }
+                if (ImGui.Selectable(o.Name)) { draft.Tasks.Add(OrdersPlanEdits.NewOrder(o.Name)); _dirty = true; _openNew = draft.Tasks.Count - 1; }
             }
             if (svc != null)
             {
@@ -280,7 +282,7 @@ public sealed class OrdersTab : IDetailsViewInstance
                 for (int b = 0; b < behaviours.Count; b++)
                 {
                     _addMenu.Add(behaviours[b].Name);
-                    if (ImGui.Selectable(behaviours[b].Name)) { draft.Tasks.Add(OrdersPlanEdits.NewBehaviour(behaviours[b].Name)); _dirty = true; }
+                    if (ImGui.Selectable(behaviours[b].Name)) { draft.Tasks.Add(OrdersPlanEdits.NewBehaviour(behaviours[b].Name)); _dirty = true; _openNew = draft.Tasks.Count - 1; }
                 }
             }
             ImGui.EndPopup();
@@ -334,6 +336,7 @@ public sealed class OrdersTab : IDetailsViewInstance
             default: draft.Tasks.Add(OrdersPlanEdits.NewBehaviour(pick.Name)); break;
         }
         _dirty = true;
+        _openNew = draft.Tasks.Count - 1;
     }
 
     private readonly List<string> _addMenu = new();

@@ -264,18 +264,21 @@ public sealed class TheTaskPickerTests : IDisposable
         var ctx = new DetailsContext(SelectionOrigin.Unknown, Array.Empty<IAssetSubSelection>(), new[] { u.Entity }, null, "Scenario", VariableRunState.Planning);
         using var frame = UiFrameHarness.Begin(1240, 640);
         new Fdp.Presentation.Fonts.EditorFontService().Initialize(1f, 1f);
+        int probe = 0; bool lastOpen = false;
         void Draw() => frame.Step(() =>
         {
             ImGuiNET.ImGui.SetNextWindowPos(new Vector2(10, 10), ImGuiNET.ImGuiCond.Always);
             ImGuiNET.ImGui.SetNextWindowSize(new Vector2(620, 480), ImGuiNET.ImGuiCond.Always);
             ImGuiNET.ImGui.Begin("Orders");
             tab.Draw(ctx, "t");
+            lastOpen = NodeEditor.Core.Widgets.ListBlock.IsOpen("tasks", probe);
             ImGuiNET.ImGui.End();
             registry.DrawFrame();
         });
         Draw(); Draw();
         var draft = tab.Draft!;
         int before = draft.Tasks.Count;
+        probe = before;
         tab.ApplyTaskOp(draft, new NodeEditor.Core.Widgets.ListOp(NodeEditor.Core.Widgets.ListOpKind.Add));       // the list's [+ Add task]
         Draw();
         Assert.NotEmpty(registry.TreeRows());                                                                       // the picker is open, the plain popup is not used
@@ -284,6 +287,7 @@ public sealed class TheTaskPickerTests : IDisposable
         Assert.Equal(before + 1, tab.Draft!.Tasks.Count);
         Assert.Equal("Order.Attack", tab.Draft.Tasks[^1].BehaviorId);
         Assert.True(tab.Dirty);
+        Assert.True(lastOpen, "the task just added is open (CE-6592)");
     }
 
     // ── the Brain tab's Assign = the Orders tab's list (CE-4954, LC-26) ────────────────────
