@@ -154,6 +154,28 @@ public sealed class AirArenaGizmoRail
         return (w, e, rec);
     }
 
+    /// <summary>⭐ CE-18080 — a placed arena is selected by a click on its ring (it is no unit: no symbol, no ORBAT row), as a minefield by its outline; a click INSIDE it reaches the
+    /// fighters, never the arena; a steady frame allocates nothing.</summary>
+    [Fact]
+    public void CE18080_TheRingIsClickable_TheMiddleIsNot()
+    {
+        var (w, e, _) = ArenaWorld();
+        w.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+        w.AddComponent(e, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 77 });
+        var b = new DebugPrimitiveBuffer(capacity: 1 << 14); var g = new AirArenaProjector();
+        g.Draw(w, e, b);
+        int picks = 0; var f = b.GetFrame();
+        for (int i = 0; i < f.Length; i++)
+        {
+            if (f[i].Shape != DebugPrimitiveShape.Box2D || f[i].BoxAnchorId != 77) continue;
+            picks++;
+            Assert.InRange(Vector2.Distance(new Vector2(f[i].BoxCenterX, f[i].BoxCenterY), new Vector2(1000f, 2000f)), 5900f, 6001f);   // on the ring, none across the middle
+        }
+        Assert.Equal(AirArenaGizmo.Segments, picks);
+        b.Clear(); long before = GC.GetAllocatedBytesForCurrentThread(); g.Draw(w, e, b);
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
     [Fact]
     public void TheProjector_DrawsTheRealComponent_NoHandlesOfItsOwn_AndTheArenaIsNoUnit()
     {
