@@ -1,0 +1,134 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T10b_Heavy_Drop_Raid.md - the answer key of tutorial T10b (CE-13184), built in the editor UI only on airfield. What: a C-130 drops one HMMWV and then three men; they free it, mount, drive a route to a house, dismount and clear it - one air order and a six-step plan. Judge: the drop's order (D), the raid step by step (G), nothing unreal (R). Rows from the model ab-c130-heavy-drop-raid. ONE vehicle, not two: a convoy's second car rams its lead (CE-2607, open); three men, not five: an empty HMMWV boards only its passenger seats (CE-18062, open).",
+  "runFor": 900,
+  "golden": {
+    "every": 60
+  },
+  "expect": [
+    {
+      "name": "D1 the C-130 makes its run over the drop zone",
+      "on": "field",
+      "who": "C-130H Hercules 1",
+      "path": "NavigationStatus.Phase",
+      "op": "==",
+      "value": "Dropping",
+      "before": 150
+    },
+    {
+      "name": "D2 the vehicle goes out",
+      "on": "field",
+      "who": "HMMWV (M2, no crew) 1",
+      "path": "Descent.PhaseSince",
+      "op": ">=",
+      "value": 0
+    },
+    {
+      "name": "D3 the first man goes out after it",
+      "on": "field",
+      "who": "*Infantry Squad 1 ",
+      "path": "Descent.PhaseSince",
+      "op": ">=",
+      "value": 0,
+      "after": "D2 the vehicle goes out"
+    },
+    {
+      "name": "R1 no man is out within 7 s of the vehicle",
+      "never": {
+        "on": "field",
+        "who": "*Infantry Squad 1 ",
+        "path": "Descent.PhaseSince",
+        "op": ">=",
+        "value": 0
+      },
+      "before": "D2 the vehicle goes out+7"
+    },
+    {
+      "name": "G1 the vehicle lands",
+      "on": "field",
+      "who": "HMMWV (M2, no crew) 1",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "after": "D2 the vehicle goes out"
+    },
+    {
+      "name": "R2 the landing does not damage it",
+      "never": {
+        "on": "field",
+        "who": "HMMWV (M2, no crew) 1",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 350
+      }
+    },
+    {
+      "name": "G2 the men free it from its platform",
+      "on": "field",
+      "who": "HMMWV (M2, no crew) 1",
+      "path": "CargoRig.DeRigged01",
+      "op": ">=",
+      "value": 1,
+      "after": "G1 the vehicle lands",
+      "before": 600
+    },
+    {
+      "name": "G3 all three are aboard",
+      "on": "embark",
+      "who": "*Infantry Squad 1 ",
+      "is": true,
+      "quantifier": "all",
+      "after": "G2 the men free it from its platform"
+    },
+    {
+      "name": "R3 it does not move before they are aboard",
+      "never": {
+        "on": "field",
+        "who": "HMMWV (M2, no crew) 1",
+        "path": "NavState.Mode",
+        "op": "==",
+        "value": "CustomTrajectory"
+      },
+      "before": "G2 the men free it from its platform"
+    },
+    {
+      "name": "G4 it drives to the house",
+      "on": "near",
+      "who": "HMMWV (M2, no crew) 1",
+      "point": [
+        3200,
+        700
+      ],
+      "within": 40,
+      "after": "G3 all three are aboard"
+    },
+    {
+      "name": "G5 they dismount",
+      "on": "embark",
+      "who": "*Infantry Squad 1 ",
+      "is": false,
+      "quantifier": "all",
+      "after": "G4 it drives to the house"
+    },
+    {
+      "name": "G6 they go into the house",
+      "on": "near",
+      "who": "*Infantry Squad 1 ",
+      "point": [
+        3300,
+        700
+      ],
+      "within": 8,
+      "after": "G5 they dismount"
+    },
+    {
+      "name": "R4 nobody is lost",
+      "never": {
+        "on": "field",
+        "who": "*Infantry Squad 1 ",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    }
+  ]
+}

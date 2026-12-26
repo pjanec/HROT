@@ -351,7 +351,7 @@ class Walk:
 
 
 def launch(port):
-    env = dict(os.environ, HROT_DEBUG_API_PORT=str(port), HROT_HIDDEN_WINDOW="1")
+    env = dict(os.environ, HROT_DEBUG_API_PORT=str(port), HROT_HIDDEN_WINDOW=os.environ.get("HROT_HIDDEN_WINDOW", "1"))   # "0": visible on the virtual screen, for a picture of it
     log = open(os.environ.get("HROT_WALK_LOG", "/tmp/hrot-walk.log"), "w")
     p = subprocess.Popen(["xvfb-run", "-a", "--server-args=-screen 0 2200x1200x24", "dotnet", RUNNER, "--mode", "editor", "--no-wait"],
                          cwd=ROOT, env=env, stdout=log, stderr=log, start_new_session=True)
