@@ -202,6 +202,8 @@ namespace Hrot.NED.Descriptors.Orchestration
         public int StartLiveImmediately;
         /// <summary>⭐ CE-4099 phase 2 — the cluster's <i>Autosave</i> interval in minutes; 0 = off, or an older sender (the default). ⭐ APPENDED LAST (R-42); additive on the wire.</summary>
         public int AutosaveMinutes;
+        /// <summary>⭐ CE-6636 — why the current scenario load failed; empty = it has not (or an older sender). ⭐ APPENDED LAST (R-42); additive on the wire.</summary>
+        [DdsManaged] public string LastLoadError;
     }
 
     /// <summary>⭐ Node Features F-16 (R-134) — the wire twin of <c>FeatureOverrideSpec</c>; only the translators convert.</summary>

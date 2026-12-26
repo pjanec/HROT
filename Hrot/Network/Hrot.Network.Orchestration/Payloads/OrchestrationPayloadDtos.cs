@@ -496,7 +496,12 @@ public record NodeTransitionPayloadDto(
     [property: JsonPropertyName("Autosave")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     bool Autosave = false
-);
+,
+
+    // ⭐ CE-6636 — a recovery load (the staged file is the autosave). Additive; written only when true, omitted ⇒ false.
+    [property: JsonPropertyName("RecoveryLoad")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    bool           RecoveryLoad = false);
 
 /// <summary>Node-level episode payload DTO for <c>StartEpisode</c> / <c>StopEpisode</c>.</summary>
 public record NodeEpisodePayloadDto(

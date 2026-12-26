@@ -145,7 +145,8 @@ public sealed class NodeOpMasterTranslator
                     CheckpointingSeconds: p.CheckpointingSeconds,   // D17
                     RecordingOff: p.RecordingOff,                   // CE-4090 D14
                     FeatureConfigsAtLoad: p.FeatureConfigsAtLoad is null ? null : new Dictionary<string, string>(p.FeatureConfigsAtLoad),   // Node Features F-14
-                    ScenarioArgs: p.ScenarioArgsJson),   // macros S3a ⑦
+                    ScenarioArgs: p.ScenarioArgsJson,     // macros S3a ⑦
+                    RecoveryLoad: p.RecoveryLoad),        // CE-6636
                 _jsonOptions),
 
             EpisodeSpec p => JsonSerializer.Serialize(NodeEpisodePayloadDto.From(p), _jsonOptions),

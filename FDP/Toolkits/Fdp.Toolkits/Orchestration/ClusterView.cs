@@ -85,6 +85,9 @@ namespace Fdp.Toolkit.Orchestration
         /// <summary>⭐ CE-3354 ⑦ — the scenario that load named; null before any.</summary>
         public string? LastLoadScenario { get; private set; }
 
+        /// <summary>⭐ CE-6636 — why the current scenario load failed (any node's reason, as the master broadcast it); empty = it has not.</summary>
+        public string LastLoadError { get; private set; } = string.Empty;
+
         // ── cluster ready (CE-3344, R-3069) ─────────────────────────────────────
 
         /// <summary>⭐⭐ <c>CE-3344</c> (R-3069) — what the cluster is still WAITING FOR before it is ready, as the master's last broadcast said
@@ -323,6 +326,7 @@ namespace Fdp.Toolkit.Orchestration
                     LastLoadMode = ev.LastLoadMode;            // ⭐ R-1043
                     LastLoadRequestId = ev.LastLoadRequestId;  // ⭐ CE-3354 ⑦
                     LastLoadScenario = ev.LastLoadScenario;
+                    LastLoadError = ev.LastLoadError ?? string.Empty;   // ⭐ CE-6636
                     WaitingFor = ev.WaitingFor ?? string.Empty; // ⭐ CE-3344 R-3069
                     ErrorReason = ev.ErrorReason ?? string.Empty; // ⭐ CE-3345 R-3073
                     ClusterPlayReady = ev.ClusterPlayReady;        // ⭐ CE-3345 R-3070

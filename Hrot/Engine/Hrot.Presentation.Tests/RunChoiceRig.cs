@@ -125,10 +125,10 @@ internal static class RunChoiceRig
     }
 
     /// <summary>⭐ CE-1442 — the master's broadcast with the readiness facts the run gate reads (the view folds them as in production), then the facade's frame.</summary>
-    internal static void HearGate(Rig rig, ClusterState state, string waitingFor = "", string errorReason = "", string loadProgress = "", bool clusterPlayReady = false)
+    internal static void HearGate(Rig rig, ClusterState state, string waitingFor = "", string errorReason = "", string loadProgress = "", bool clusterPlayReady = false, string lastLoadError = "")
     {
         rig.Bus.PublishManaged(new ClusterStateUpdateEvent { CurrentState = state, ExerciseId = (Fdp.Core.ExerciseId)(RunId), ArmedMode = rig.View.ArmedMode,
-            WaitingFor = waitingFor, ErrorReason = errorReason, LoadProgress = loadProgress, ClusterPlayReady = clusterPlayReady });
+            WaitingFor = waitingFor, ErrorReason = errorReason, LoadProgress = loadProgress, ClusterPlayReady = clusterPlayReady, LastLoadError = lastLoadError });
         rig.Bus.SwapBuffers();
         rig.View.Update();
         rig.F.Update();

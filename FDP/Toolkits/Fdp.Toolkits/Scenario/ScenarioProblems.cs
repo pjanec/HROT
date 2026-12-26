@@ -26,6 +26,8 @@ namespace Fdp.Toolkit.Scenario
         RunwayNotBuilt = 7,
         /// <summary>⭐ CE-5115 (OS-R4) — a ship's authored route has a leg too shallow for it (<see cref="Fdp.Toolkit.Motion.NavalRouteCheck"/>; <c>Other</c> = the route's network id).</summary>
         ShallowRoute = 8,
+        /// <summary>⭐ CE-6636 — a rule (or unit) whose behaviour a recovery load admitted DISABLED (its params have problems; the text says which).</summary>
+        DisabledByRecovery = 9,
     }
 
     /// <summary>⭐ <c>CE-4318</c> — one problem: its kind, the entity a click selects, and one number the text names (a network id, a side).</summary>
@@ -51,7 +53,32 @@ namespace Fdp.Toolkit.Scenario
             Objectives(world, into);
             Runways(world, into);
             ShallowRoutes(world, into, routes);
+            Disabled(world, into);
             return into.Count;
+        }
+
+        private static void Disabled(EntityRepository world, List<ScenarioProblem> into)
+        {
+            if (!world.TryGetTable(typeof(Fdp.Toolkit.Behavior.Components.UnitIntent), out _)) return;
+            foreach (var e in world.Query().WithManaged<Fdp.Toolkit.Behavior.Components.UnitIntent>().Build())
+                if (DisabledText(world, e) != null) into.Add(new(ScenarioProblemKind.DisabledByRecovery, e, 0));
+        }
+
+        // a rule entity has no name: its title is in its params (common.title)
+        private static string? RuleTitle(EntityRepository world, Entity e)
+        {
+            if (!world.IsAlive(e) || !world.HasManagedComponent<Fdp.Toolkit.Behavior.Components.UnitIntent>(e)) return null;
+            var json = ((Fdp.ModuleHost.Abstractions.ISimulationView)world).GetManagedComponentRO<Fdp.Toolkit.Behavior.Components.UnitIntent>(e).Behavior?.Params;
+            if (string.IsNullOrEmpty(json)) return null;
+            try { return System.Text.Json.Nodes.JsonNode.Parse(json)?["common"]?["title"]?.GetValue<string>() is { Length: > 0 } t ? t : null; }
+            catch (Exception) { return null; }
+        }
+
+        private static string? DisabledText(EntityRepository world, Entity e)
+        {
+            if (!world.IsAlive(e) || !world.HasManagedComponent<Fdp.Toolkit.Behavior.Components.UnitIntent>(e)) return null;
+            var intent = ((Fdp.ModuleHost.Abstractions.ISimulationView)world).GetManagedComponentRO<Fdp.Toolkit.Behavior.Components.UnitIntent>(e);
+            return intent.Behavior?.DisabledBy ?? intent.Sop?.DisabledBy;
         }
 
         /// <summary>The one line a problem says (allocates — call it for a row that is drawn).</summary>
@@ -68,6 +95,7 @@ namespace Fdp.Toolkit.Scenario
                 ScenarioProblemKind.Runway => $"{who}: {RunwayText(world, p)}",
                 ScenarioProblemKind.ShallowRoute => $"{who}: {ShallowText(world, p, routes)}",
                 ScenarioProblemKind.RunwayNotBuilt => $"{who}: not built - a runway is at least 300 m long and 10 m wide",
+                ScenarioProblemKind.DisabledByRecovery => $"{RuleTitle(world, p.Culprit) ?? who}: disabled by the recovery - {DisabledText(world, p.Culprit)}",
                 _ => who,
             };
         }
