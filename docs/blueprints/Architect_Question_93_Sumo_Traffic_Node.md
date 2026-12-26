@@ -4,7 +4,7 @@ updated: 2026-10-28
 build-state: BUILDING — slice 1 (SUMO embedded in the networkless editor, R-4047) BUILT 2026-10-17: §3.0 is its as-built;
   slice 2 (the networked pack + the traffic node, §12) BUILT 2026-10-17: §12.1 is its as-built; the rest of §6 is DESIGN. Cars: decisions RULED (§0, R-4020…R-4031). Pedestrians (§8): P1–P8 ACCEPTED (R-4032); civilians
   moved to docs/DESIGN_Civilians_And_Crowd_Control.md (R-4033).
-current-answer: §15.8 (SUMO people and cars drawn as ours, CE-4031) · §15.9 (demo-city houses, CE-4028) · §15.7 (slice 5a/5b AS BUILT — pedestrians, panic, conversion) · §14.6 (slice 4) · §13.7 (slice 3) · §12.1 (slice 2 AS BUILT — the networked pack, who serves, the deviations table) · §12 (the dedicated node built alongside — R-4053; N1–N3 approved R-4054; any number of traffic nodes R-4055, N4–N8 / T1–T3 / S1–S3 approved R-4056) · §3.0 (slice 1 AS BUILT — classes, modules, the deviations table) · §11 (how SumoSharp enters HROT — vendored sources, an optional build switch, the first slice and when it runs; R-4046/R-4047) · §9 (how SUMO and HROT entities treat each other — the summary) · §10 (SUMO embedded in any host, the networkless editor included — R-4044, leans EM-1…EM-5) · §0 (the approved decisions) over §3 (the diagrams); §4 the sub-decisions; §5 the known limits; §8 pedestrians and panic.
+current-answer: §16 (civilian traffic in the Scenario form, CE-18040) · §15.8 (SUMO people and cars drawn as ours, CE-4031) · §15.9 (demo-city houses, CE-4028) · §15.7 (slice 5a/5b AS BUILT — pedestrians, panic, conversion) · §14.6 (slice 4) · §13.7 (slice 3) · §12.1 (slice 2 AS BUILT — the networked pack, who serves, the deviations table) · §12 (the dedicated node built alongside — R-4053; N1–N3 approved R-4054; any number of traffic nodes R-4055, N4–N8 / T1–T3 / S1–S3 approved R-4056) · §3.0 (slice 1 AS BUILT — classes, modules, the deviations table) · §11 (how SumoSharp enters HROT — vendored sources, an optional build switch, the first slice and when it runs; R-4046/R-4047) · §9 (how SUMO and HROT entities treat each other — the summary) · §10 (SUMO embedded in any host, the networkless editor included — R-4044, leans EM-1…EM-5) · §0 (the approved decisions) over §3 (the diagrams); §4 the sub-decisions; §5 the known limits; §8 pedestrians and panic.
 stale-below: nothing. ⚠ The first chat draft (2026-10-16) published SUMO cars through NED as Lightweight entities and
   carried traffic lights as door-like entities — both SUPERSEDED the same day by R-4020; recorded in §7 HISTORY only.
 known-rot: §3.0's red "not composed in slice 1" box is slice 1's state — SimHost, CGF and IG compose the mirror since slice 2 (§12.1);
@@ -1541,6 +1541,61 @@ every lane and data building, so every sidewalk point is within 70 m of a front 
 procedural buildings). Rail `EnterableShelterTests.CE4028_DemoCity_EverySidewalkPoint_HasAnEnterableHouseWithinTheShelterRadius`.
 **Live (cluster, domain 89, `2026-10-18`): slice 5 17/17, and every converted civilian SHELTERS** — the two converted pedestrians born
 in `Shelter`, then `Inside` (at ~(429, 380), a house beside their street); the hit car's driver `Shelter` → `Inside`. ⛔ Before: `Cower` → calm (CE-4028).
+
+## 16. Civilian traffic in the Scenario form *(tutorial, `2026-12-26`, CE-18040 — build-state: BUILDING)*
+
+🖼 **[`img/traffic-form.svg`](img/traffic-form.svg)** (`scripts/gen-traffic-form-mockup.py`). It specifies the three states of the *Traffic* section; the expert rows (panic radii, fill rate, conversion cap, step) go in the form's own *Details for experts*, not drawn.
+
+**INVENTORY** (`2026-12-26`): `search_graph .*TrafficDemand.*` → 42 results · `search_code TrafficDemand` → 77 · grep. The component, its wire, its TKB template (8850), and one New Scenario **recipe** (`demo-city`: 200 cars, 160 pedestrians). In those results nothing under `Hrot.Presentation`, `Hrot.Editor` or `Hrot.Editor.AiShared` reads or writes it ⇒ a scenario begun from the recipe has traffic nobody can see or change; a blank one cannot get any. ⚠ Coverage cannot be checked through the CLI. Precedent followed end to end: `World.FibreOpticShare` (CE-13022).
+
+```mermaid
+classDiagram
+  class HrotForms { <<existing>> Scenario form + section Traffic }
+  class TrafficSettings { <<NEW, Hrot.Common>> HasNet · Find · Set(on) · Write(attribute, value) }
+  class TrafficDemand { <<existing, 451>> the ONE settings entity (R-4021) }
+  class Edits { <<existing>> Create · Delete · Write }
+  class FormAttributes { <<existing, grows>> SetTraffic, the ONE clamp }
+  class AttributeVocabulary { <<existing, grows>> Traffic.* ids 504-511 }
+  class TerrainDefinition { <<existing>> SumoNet }
+  HrotForms --> TrafficSettings
+  TrafficSettings ..> TerrainDefinition : offered only with a net (R-4047)
+  TrafficSettings --> Edits
+  Edits --> FormAttributes : on the owner
+  FormAttributes --> TrafficDemand
+  AttributeVocabulary ..> FormAttributes
+```
+*What the picture shows that prose hid:* the form belongs to the World Environment, but these rows act on ANOTHER entity — so they go through one helper, never through the form's own selected-entity write.
+
+```mermaid
+sequenceDiagram
+  participant U as person, nothing selected
+  participant F as Scenario form
+  participant T as TrafficSettings
+  participant E as Edits
+  participant O as the owner of the settings
+  U->>F: tick Civilian traffic
+  F->>T: Set(on)
+  T->>E: Create(type 8850, TrafficDemand.Default)
+  E->>O: the entity
+  U->>F: Cars 60
+  F->>T: Write(Traffic.Cars, 60)
+  T->>E: Write(the settings entity)
+  E->>O: SetTraffic, clamped
+```
+*What it shows:* the add, the removal and each value are ordinary edits — undo, the owner's apply and the read-only replay come with them.
+
+```mermaid
+graph TD
+  DW["Details window, each frame"] -->|nothing selected| SF["Scenario form"]
+  SF --> TS["TrafficSettings.Find / HasNet, 0 B"]
+  TP["TrafficPack (editor or traffic node)"] -->|each step, settings present| SUMO["the SUMO engine"]
+```
+*Who calls it each frame:* the form only reads; the traffic pack is unchanged and picks the values up from the entity as it does today.
+
+| decision | why | rejected |
+|---|---|---|
+| a section of the Scenario form | R-4021: traffic belongs to the scenario; it has no place on the map | an *Add Entity ▸ Traffic* item: a click position that means nothing, and a second one could be placed |
+| the tick says why it is missing on a terrain without a net | the Device form's *"controls nothing"* precedent | hiding the section: a person would look for it |
 
 ## 7. ⛔ HISTORY
 

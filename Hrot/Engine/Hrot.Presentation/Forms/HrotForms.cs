@@ -5,6 +5,7 @@ using Fdp.Toolkit.Combat.Components;
 using Fdp.Toolkit.Replication.Components;
 using Fdp.Toolkit.Replication.Patching;
 using Fdp.Toolkit.Tkb.Domain;
+using Hrot.Common.EntityCreation;
 
 namespace Hrot.Presentation.Forms;
 
@@ -1071,6 +1072,19 @@ public static class HrotForms
         return _terrainText;
     }
 
+    private static readonly FixedString64 NoTrafficNet = new("(" + TrafficSettings.NoNet + ")");
+
+    private static bool HasTraffic(EntityRepository w) => !TrafficSettings.Find(w).IsNull;
+
+    /// <summary>⭐ CE-18040 — one value of the traffic settings entity, shown only while the scenario has it.</summary>
+    private static FormField Traffic(string label, ushort attribute, double max, Func<Fdp.Toolkit.Traffic.TrafficDemand, double> read, bool expert = false, string? unit = null, string? tip = null, double min = 0)
+        => new()
+        {
+            Label = label, Min = min, Max = max, Expert = expert, Unit = unit, InfoTip = tip, Has = static (w, _) => HasTraffic(w),
+            ReadNumber = (w, _) => read(w.GetComponentRO<Fdp.Toolkit.Traffic.TrafficDemand>(TrafficSettings.Find(w))),
+            Apply = (w, _, v, _) => TrafficSettings.Write(w, attribute, v, label),
+        };
+
     private static bool HasClock(EntityRepository w, Entity e) => w.IsComponentTypeRegistered<Fdp.Toolkit.Weather.ScenarioClock>() && w.HasComponent<Fdp.Toolkit.Weather.ScenarioClock>(e);
 
     /// <summary>
@@ -1097,6 +1111,20 @@ public static class HrotForms
             new FormField { Label = "Fibre-optic drones (%)", Section = "Drones", Attribute = "World.FibreOpticShare", Min = 0, Max = 1, Slider = true,
                             ReadNumber = static (w, e) => w.IsComponentTypeRegistered<Fdp.Toolkit.Motion.FibreOpticShare>() && w.HasComponent<Fdp.Toolkit.Motion.FibreOpticShare>(e) ? w.GetComponentRO<Fdp.Toolkit.Motion.FibreOpticShare>(e).Share : 1.0,   // absent = 1
                             InfoTip = "Share of drones guided by fibre - a jammer cannot down those. 100 % = no drone is jammable; 0 % = every drone is radio-guided." },
+            // ⭐ CE-18040 (AQ93 §16, mockup blueprints/img/traffic-form.svg) — civilian traffic: the rows read and write the ONE settings entity, not the World Environment this form is for
+            new FormField { Label = "Civilian traffic", Section = "Traffic", Kind = FieldKind.Toggle, Has = static (w, _) => TrafficSettings.HasNet(w) || HasTraffic(w),
+                            ReadNumber = static (w, _) => HasTraffic(w) ? 1 : 0, Apply = static (w, _, on, _) => TrafficSettings.Set(w, on != 0),
+                            InfoTip = "Cars and pedestrians on the terrain's own streets. They run in Preview and Live." },
+            new FormField { Label = "Civilian traffic (none)", Section = "Traffic", Kind = FieldKind.Text, Has = static (w, _) => HasTerrain(w, default) && !TrafficSettings.HasNet(w) && !HasTraffic(w),
+                            LabelFor = static (_, _) => "Civilian traffic", ReadText = static (_, _) => NoTrafficNet },
+            Traffic("Cars", AttributeIds.TrafficCars, 20000, static d => d.TargetCars),
+            Traffic("Pedestrians", AttributeIds.TrafficPedestrians, 20000, static d => d.TargetPedestrians),
+            Traffic("Seed", AttributeIds.TrafficSeed, uint.MaxValue, static d => d.Seed, tip: "The same seed gives the same traffic."),
+            Traffic("Cars added per step", AttributeIds.TrafficCarsPerStep, 1000, static d => d.CarSpawnPerStep, expert: true, tip: "How fast the streets fill; 0 = the default."),
+            Traffic("Shot panic radius", AttributeIds.TrafficShotPanicRadius, 5000, static d => d.ShotRadius, expert: true, unit: "m"),
+            Traffic("Blast panic radius", AttributeIds.TrafficBlastPanicRadius, 5000, static d => d.BlastRadius, expert: true, unit: "m"),
+            Traffic("Most pedestrians converted", AttributeIds.TrafficMaxConverted, 1000, static d => d.ConversionCap, expert: true, tip: "At most this many panicking pedestrians become civilians of the scenario."),
+            Traffic("Traffic step", AttributeIds.TrafficStepSeconds, 1, static d => d.StepSeconds, expert: true, unit: "s", min: 0.1),
         }, WeatherRows("Global weather")),
         // ⭐ CE-4346 — the global weather's wind levels and cloud layers, each with its own editor (lists travel whole: Hrot.UI.Common.Weather.WeatherEdit)
         After = Hrot.UI.Common.Weather.WeatherLayersEditor.Draw,

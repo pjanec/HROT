@@ -114,6 +114,15 @@ public static class AttributeVocabulary
         new("Temperament.Resolve",        AttributeIds.TemperamentResolve,        AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Behavior.Components.CombatTemperament), BrainLocal: true, Unit: "0-1"),
         // the authored scalars of the GLOBAL weather and of a weather region (one component, DESIGN_Weather_And_Time §2); the wind levels and cloud layers are lists, not scalars — not attributes (yet)
         new("World.FibreOpticShare",          AttributeIds.WorldFibreOpticShare,          AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Motion.FibreOpticShare), Unit: "0-1"),   // ⭐ CE-13022 (FS-5)
+        // ⭐ CE-18040 (AQ93 §16) — the traffic settings entity's values
+        new("Traffic.Cars", AttributeIds.TrafficCars, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Traffic.TrafficDemand)),
+        new("Traffic.Pedestrians", AttributeIds.TrafficPedestrians, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Traffic.TrafficDemand)),
+        new("Traffic.Seed", AttributeIds.TrafficSeed, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Traffic.TrafficDemand)),
+        new("Traffic.StepSeconds", AttributeIds.TrafficStepSeconds, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Traffic.TrafficDemand), Unit: "s"),
+        new("Traffic.ShotPanicRadius", AttributeIds.TrafficShotPanicRadius, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Traffic.TrafficDemand), Unit: "m"),
+        new("Traffic.BlastPanicRadius", AttributeIds.TrafficBlastPanicRadius, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Traffic.TrafficDemand), Unit: "m"),
+        new("Traffic.MaxConverted", AttributeIds.TrafficMaxConverted, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Traffic.TrafficDemand)),
+        new("Traffic.CarsPerStep", AttributeIds.TrafficCarsPerStep, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Traffic.TrafficDemand)),
         new("Weather.GroundTemperatureC",     AttributeIds.WeatherGroundTemperatureC,     AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Weather.WeatherConditions), Unit: "°C"),
         new("Weather.LapseRateKPerKm",        AttributeIds.WeatherLapseRateKPerKm,        AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Weather.WeatherConditions), Unit: "K/km"),
         new("Weather.SeaLevelPressureHpa",    AttributeIds.WeatherSeaLevelPressureHpa,    AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Weather.WeatherConditions), Unit: "hPa"),

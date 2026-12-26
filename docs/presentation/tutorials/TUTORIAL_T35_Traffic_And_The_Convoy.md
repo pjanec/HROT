@@ -26,4 +26,4 @@ related-designs:
 | # | question | state |
 |---|---|---|
 | ① | how is a convoy ordered? | each vehicle takes its own *Convoy* order: *Destination · Lead · Rank · Gap · Mode · Priority · Speed* (`OrderDtos.cs`, `ConvoyOrder`) — ⏳ not walked yet |
-| ② | how is civilian traffic added? | ⏳ **SUSPECTED GAP, not confirmed:** *Add Entity ▸ Map Graphics / Neutral* does not list it (live), and grep finds no editor code that reads or writes `TrafficDemand`. The graph query is still owed before a row is filed |
+| ② | how is civilian traffic added? | ⭐ **by the recipe**: *New Scenario ▸ demo-city (recipe)* holds the traffic settings (200 cars, 160 pedestrians). ⛔ **CE-18040 (P2):** after that they are invisible — no form shows, changes or removes them, and a scenario that began blank cannot get any. ⚠ I first suspected "no way at all" from grep; `search_graph .*TrafficDemand.*` (42 results) found the recipe |

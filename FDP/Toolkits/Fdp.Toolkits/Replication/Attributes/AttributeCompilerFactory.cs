@@ -314,6 +314,16 @@ public static class AttributeCompilerFactory
                 kind: def.Kind);
         }
 
+        foreach (var id in FormAttributeInstaller.TrafficIds)   // ⭐ CE-18040 — the traffic settings
+        {
+            ushort attribute = id;
+            var def = AttributeVocabulary.All.Single(d => d.AttributeId == attribute);
+            builder.RegisterValuePath<Fdp.Toolkit.Traffic.TrafficDemand>(
+                def.JsonPath,
+                (ref Fdp.Toolkit.Traffic.TrafficDemand c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => FormAttributes.SetTraffic(ref c, attribute, r.GetDouble()),
+                kind: def.Kind);
+        }
+
         {   // ⭐ CE-13022 (FS-5) — the world's fibre-optic share (0..1)
             var def = AttributeVocabulary.All.Single(d => d.AttributeId == AttributeIds.WorldFibreOpticShare);
             builder.RegisterValuePath<Fdp.Toolkit.Motion.FibreOpticShare>(

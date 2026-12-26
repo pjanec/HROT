@@ -266,6 +266,22 @@ public static class FormAttributes
         return false;
     }
 
+    /// <summary>⭐ CE-18040 (AQ93 §16) — one value of the traffic settings, clamped to what SUMO takes (the JSON and the binary route share it).</summary>
+    public static void SetTraffic(ref Fdp.Toolkit.Traffic.TrafficDemand c, ushort attributeId, double v)
+    {
+        switch (attributeId)
+        {
+            case AttributeIds.TrafficCars: c.TargetCars = (int)Math.Round(Math.Clamp(v, 0.0, 20000.0)); break;
+            case AttributeIds.TrafficPedestrians: c.TargetPedestrians = (int)Math.Round(Math.Clamp(v, 0.0, 20000.0)); break;
+            case AttributeIds.TrafficSeed: c.Seed = (uint)Math.Round(Math.Clamp(v, 0.0, 4294967295.0)); break;
+            case AttributeIds.TrafficStepSeconds: c.StepSeconds = (float)Math.Clamp(v, 0.1, 1); break;
+            case AttributeIds.TrafficShotPanicRadius: c.ShotPanicRadius = (float)Math.Clamp(v, 0, 5000); break;
+            case AttributeIds.TrafficBlastPanicRadius: c.BlastPanicRadius = (float)Math.Clamp(v, 0, 5000); break;
+            case AttributeIds.TrafficMaxConverted: c.MaxConverted = (int)Math.Round(Math.Clamp(v, 0.0, 1000.0)); break;
+            case AttributeIds.TrafficCarsPerStep: c.CarSpawnPerStep = (int)Math.Round(Math.Clamp(v, 0.0, 1000.0)); break;
+        }
+    }
+
     /// <summary>⭐ CE-13022 (FS-5) — writes the World Environment's <see cref="Fdp.Toolkit.Motion.FibreOpticShare"/>: adds it when absent (this node must hold the entity's authority), clamps 0..1.</summary>
     public static void WriteFibreShare(BinaryPatchContext ctx, double share)
     {

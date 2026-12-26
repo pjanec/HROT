@@ -227,6 +227,30 @@ public static class AttributeIds
     /// adds <c>TrackCoupling</c> with <c>Behind</c> = the two cars' distance there (WYSIWYG); 0 is refused (uncoupling removes the component). <c>Int64</c>.</summary>
     public const ushort TrackCoupleTo = 503;
 
+    /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.TargetCars</c> on the traffic settings entity: how many cars SUMO keeps on the net. <c>Float64</c>.</summary>
+    public const ushort TrafficCars = 504;
+
+    /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.TargetPedestrians</c> on the traffic settings entity: how many pedestrians SUMO keeps walking. <c>Float64</c>.</summary>
+    public const ushort TrafficPedestrians = 505;
+
+    /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.Seed</c> on the traffic settings entity: the trip generator's seed. <c>Float64</c>.</summary>
+    public const ushort TrafficSeed = 506;
+
+    /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.StepSeconds</c> on the traffic settings entity: SUMO's step (s). <c>Float64</c>.</summary>
+    public const ushort TrafficStepSeconds = 507;
+
+    /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.ShotPanicRadius</c> on the traffic settings entity: a shot panics pedestrians within this many metres (0 = the default). <c>Float64</c>.</summary>
+    public const ushort TrafficShotPanicRadius = 508;
+
+    /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.BlastPanicRadius</c> on the traffic settings entity: a blast panics pedestrians within this many metres (0 = the default). <c>Float64</c>.</summary>
+    public const ushort TrafficBlastPanicRadius = 509;
+
+    /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.MaxConverted</c> on the traffic settings entity: at most this many pedestrians become our civilians (0 = the default). <c>Float64</c>.</summary>
+    public const ushort TrafficMaxConverted = 510;
+
+    /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.CarSpawnPerStep</c> on the traffic settings entity: cars added per step while below the target (0 = the default). <c>Float64</c>.</summary>
+    public const ushort TrafficCarsPerStep = 511;
+
     /// <summary>⭐ <c>WeatherConditions.VisibilityM</c>. <c>Float64</c>.</summary>
     public const ushort WeatherVisibilityM = 61;
 

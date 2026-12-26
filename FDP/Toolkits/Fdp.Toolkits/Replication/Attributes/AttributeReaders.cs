@@ -333,6 +333,16 @@ public static class AttributeReaders
 
         D<Fdp.Toolkit.Motion.FibreOpticShare>(AttributeIds.WorldFibreOpticShare, static c => c.Share);   // ⭐ CE-13022 (FS-5) — absent reads nothing (the form shows the default 1 itself)
 
+        // ── ⭐ CE-18040 — the traffic settings ──
+        D<Fdp.Toolkit.Traffic.TrafficDemand>(AttributeIds.TrafficCars, static c => c.TargetCars);
+        D<Fdp.Toolkit.Traffic.TrafficDemand>(AttributeIds.TrafficPedestrians, static c => c.TargetPedestrians);
+        D<Fdp.Toolkit.Traffic.TrafficDemand>(AttributeIds.TrafficSeed, static c => c.Seed);
+        D<Fdp.Toolkit.Traffic.TrafficDemand>(AttributeIds.TrafficStepSeconds, static c => c.StepSeconds);
+        D<Fdp.Toolkit.Traffic.TrafficDemand>(AttributeIds.TrafficShotPanicRadius, static c => c.ShotPanicRadius);
+        D<Fdp.Toolkit.Traffic.TrafficDemand>(AttributeIds.TrafficBlastPanicRadius, static c => c.BlastPanicRadius);
+        D<Fdp.Toolkit.Traffic.TrafficDemand>(AttributeIds.TrafficMaxConverted, static c => c.MaxConverted);
+        D<Fdp.Toolkit.Traffic.TrafficDemand>(AttributeIds.TrafficCarsPerStep, static c => c.CarSpawnPerStep);
+
         // ── the weather scalars ──
         D<Fdp.Toolkit.Weather.WeatherConditions>(AttributeIds.WeatherGroundTemperatureC, static c => c.GroundTemperatureC);
         D<Fdp.Toolkit.Weather.WeatherConditions>(AttributeIds.WeatherLapseRateKPerKm, static c => c.LapseRateKPerKm);
