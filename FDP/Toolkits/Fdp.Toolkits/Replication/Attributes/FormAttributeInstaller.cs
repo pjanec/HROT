@@ -28,6 +28,8 @@ public sealed class FormAttributeInstaller : IBinaryAttributeInstaller<EntityAtt
             ctx.PatchContext.GetUnmanagedComponent<SpawnArea>().Side = FormAttributes.Force(r.Value));
         builder.RegisterHandler<SpawnArea>(AttributeIds.SpawnAreaFacingDeg, (ctx, r) =>
             ctx.PatchContext.GetUnmanagedComponent<SpawnArea>().FacingDeg = (float)FormAttributes.AsDouble(r.Value));
+        builder.RegisterHandler<SpawnArea>(AttributeIds.SpawnAreaMode, (ctx, r) =>   // ⭐ CE-6662 — an area or a one-man spawn point
+            ctx.PatchContext.GetUnmanagedComponent<SpawnArea>().Mode = (int)FormAttributes.AsDouble(r.Value) == 1 ? SpawnAreaMode.Point : SpawnAreaMode.Area);
         // ⭐ CE-6657 — the lane a spawn point belongs to; the site is a network id (0 clears)
         builder.RegisterHandler<SpawnArea>(AttributeIds.SpawnAreaSite, (ctx, r) =>
         {

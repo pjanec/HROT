@@ -208,6 +208,10 @@ public static class AttributeCompilerFactory
                 (ref Hrot.Common.SpawnArea c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.FacingDeg = (float)r.GetDouble(),
                 kind: KindOf("SpawnArea.FacingDeg"))
             .RegisterValuePath<Hrot.Common.SpawnArea>(
+                "SpawnArea.Mode",
+                (ref Hrot.Common.SpawnArea c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.Mode = r.GetInt32() == 1 ? Hrot.Common.SpawnAreaMode.Point : Hrot.Common.SpawnAreaMode.Area,
+                kind: KindOf("SpawnArea.Mode"))
+            .RegisterValuePath<Hrot.Common.SpawnArea>(
                 "SpawnArea.Site",
                 (ref Hrot.Common.SpawnArea c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.Site = FormAttributes.LinkOf(r.GetInt64()),
                 kind: KindOf("SpawnArea.Site"))

@@ -91,6 +91,7 @@ public class TheFourRoutingTablesAgreeTests
         ("SpawnArea.Side",     AttributeIds.SpawnAreaSide,      "{\"SpawnArea\":{\"Side\":\"FORCE_FRIENDLY\"}}"),
         ("SpawnArea.FacingDeg",AttributeIds.SpawnAreaFacingDeg, "{\"SpawnArea\":{\"FacingDeg\":90.0}}"),
         ("SpawnArea.Site",     AttributeIds.SpawnAreaSite,      "{\"SpawnArea\":{\"Site\":1}}"),   // ⭐ CE-6657
+        ("SpawnArea.Mode",     AttributeIds.SpawnAreaMode,      "{\"SpawnArea\":{\"Mode\":1}}"),   // ⭐ CE-6662
         ("Ammo.*",             AttributeIds.Ammo,               "{\"Ammo\":{\"2\":5}}"),
         ("Stance",             AttributeIds.Stance,             "{\"Stance\":1}"),
         // ⭐ Initial state S2 — the weapon's start state
@@ -172,7 +173,7 @@ public class TheFourRoutingTablesAgreeTests
                            "\"ScenarioStartUtcTicks\":638450000000000000,\"ScenarioUtcOffsetMinutes\":120," +
                            "\"Fear\":1.0,\"FrightFrom\":{\"X\":10.0,\"Y\":20.0,\"Z\":1.0},\"Rule\":{\"Request\":2,\"Seq\":1,\"Origin\":1,\"Params\":\"{}\",\"EditSeq\":1,\"EditOrigin\":3}," +
                            "\"Malfunction\":{\"Op\":1,\"Kind\":7,\"RowId\":2,\"Severity\":0.5,\"Duration\":10.0,\"Expected\":3,\"Within\":30.0,\"Source\":2,\"Seq\":1}," +
-                           "\"Health\":{\"Current\":50.0},\"Playable\":{\"Side\":\"FORCE_OPPOSING\",\"SlotName\":\"Alpha\"},\"SpawnArea\":{\"Side\":\"FORCE_FRIENDLY\",\"FacingDeg\":90.0,\"Site\":1},\"Ammo\":{\"2\":5},\"Stance\":1," +
+                           "\"Health\":{\"Current\":50.0},\"Playable\":{\"Side\":\"FORCE_OPPOSING\",\"SlotName\":\"Alpha\"},\"SpawnArea\":{\"Side\":\"FORCE_FRIENDLY\",\"FacingDeg\":90.0,\"Site\":1,\"Mode\":1},\"Ammo\":{\"2\":5},\"Stance\":1," +
                            "\"Weapon\":{\"Posture\":2,\"AimPoint\":{\"0\":12.5},\"AimTarget\":1,\"HeldItem\":1}," +
                            "\"Damage\":{\"Part\":{\"3\":128},\"MobilityKill\":1}," +
                            "\"Proficiency\":0.8,\"Temperament\":{\"RiskAcceptance\":0.7,\"Obedience\":0.6,\"Nerve\":0.5,\"Resolve\":0.4}," +
@@ -555,6 +556,7 @@ public class TheFourRoutingTablesAgreeTests
         ("SpawnArea.Side", 0, "{\"SpawnArea\":{\"Side\":\"FORCE_FRIENDLY\"}}", Want.Text, 0, "FORCE_FRIENDLY"),
         ("SpawnArea.FacingDeg", 0, "{\"SpawnArea\":{\"FacingDeg\":90.0}}", Want.Number, 90.0, ""),
         ("SpawnArea.Site", 0, "{\"SpawnArea\":{\"Site\":1}}", Want.Long, 1, ""),   // ⭐ CE-6657
+        ("SpawnArea.Mode", 0, "{\"SpawnArea\":{\"Mode\":1}}", Want.Number, 1.0, ""),   // ⭐ CE-6662
         ("Ammo.*", 0, "{\"Ammo\":{\"0\":5}}", Want.Number, 5, ""),
         ("Stance", 0, "{\"Stance\":1}", Want.Number, 1, ""),
         ("Weapon.Posture", 0, "{\"Weapon\":{\"Posture\":2}}", Want.Number, 2, ""),
@@ -726,7 +728,7 @@ public class TheFourRoutingTablesAgreeTests
             "Name", "Affiliation", "Rule.Request", "Rule.Seq", "Rule.Origin", "Rule.Params", "Rule.EditSeq", "Rule.EditOrigin", "Health.Current",
             "Playable.Side", "Playable.SlotName", "SpawnArea.Side", "Stance", "Weapon.Posture", "Weapon.AimTarget", "Weapon.HeldItem", "Damage.MobilityKill", "Weather.Precipitation",
             "Aggregate.Resolution", "Aggregate.Pin", "Aggregate.Echelon", "Aggregate.Formation", "Aggregate.Posture", "Aggregate.Prepared",   // ⭐ CE-8015 — codes
-            "Device.Link.*", "Device.Controls.*", "SpawnArea.Site",   // ⭐ SD-S5e — references (network ids); ⭐ CE-6657 — the lane
+            "Device.Link.*", "Device.Controls.*", "SpawnArea.Site", "SpawnArea.Mode",   // ⭐ SD-S5e — references (network ids); ⭐ CE-6657 — the lane; CE-6662 — a code
             "Track.CoupleTo",                       // ⭐ CE-6624 — a reference (the car in front's network id)
             "Door.State",                           // ⭐ CE-6641 — a code (TerrainDoorState)
             "Malfunction.Op", "Malfunction.Kind", "Malfunction.RowId", "Malfunction.Severity", "Malfunction.Expected", "Malfunction.Source", "Malfunction.Seq",   // ⭐ CE-2503 — codes; a severity is in its kind's own unit

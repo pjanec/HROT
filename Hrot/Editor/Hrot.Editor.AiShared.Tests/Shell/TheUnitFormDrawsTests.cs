@@ -183,6 +183,28 @@ public sealed class TheUnitFormDrawsTests
         Assert.Equal("that would close a loop of cars", Hrot.Presentation.Forms.TrackCars.CoupleBehind(world, front, car));
     }
 
+    /// <summary>⭐ CE-6662 (ui; found walking tutorial T46) — a spawn area's <i>Spawn at</i> row makes it a one-man spawn POINT through the edit path (a drawn area defaults to anywhere
+    /// inside). 🔴 Red-proof: the installer's handler removed ⇒ the mode stays Area ⇒ red.</summary>
+    [Fact]
+    public void CE6662_ASpawnArea_IsMadeAOneManPoint()
+    {
+        ComponentTypeRegistry.Clear();
+        using var world = new EntityRepository();
+        world.RegisterComponent<Hrot.Common.SpawnArea>(); world.RegisterComponent<NetworkIdentity>();
+        var spawn = world.CreateEntity();
+        world.AddComponent(spawn, new NetworkIdentity(23));
+        world.AddComponent(spawn, new Hrot.Common.SpawnArea { Side = ForceId.Friend });
+        world.SetAuthority<Hrot.Common.SpawnArea>(spawn, true);
+        HrotForms.EnsureRegistered();
+        var row = Assert.Single(HrotForms.Shape.Fields, f => f.Label == "Spawn at");
+        Assert.NotNull(row.Definition);
+        Assert.Equal(0, row.TryReadNumber(world, spawn, out var mode) ? (int)mode : -1);
+
+        Fdp.Toolkit.Replication.Edits.Edits.Submit(world, Fdp.Toolkit.Replication.Edits.EditOp.Write(spawn,
+            new Fdp.Toolkit.Replication.Patching.EntityAttributeChange { AttributeId = Fdp.Toolkit.Replication.Patching.AttributeIds.SpawnAreaMode, Value = row.ChoiceValue!(1) }, "Set the spawn mode"));
+        Assert.Equal(Hrot.Common.SpawnAreaMode.Point, world.GetComponentRO<Hrot.Common.SpawnArea>(spawn).Mode);
+    }
+
     /// <summary>⭐ CE-6657 (ui; found walking tutorial T40) — a spawn area's <i>Training site</i> row offers the named places (areas and points, never a man), writes
     /// <c>SpawnArea.Site</c> through the edit path, names the chosen one and clears on <i>none</i>. 🔴 Red-proof (compiles): <c>SetSite</c> not submitting ⇒ the site stays 0 ⇒ red.</summary>
     [Fact]

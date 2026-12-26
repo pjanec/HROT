@@ -46,6 +46,8 @@ public static class HrotForms
 
     private static readonly string[] Stances = { "Standing", "Crouched", "Prone" };
 
+    private static readonly string[] SpawnModes = { "Anywhere in the area", "This point, one man" };
+
     // ⭐ CE-8614 (UI-1) — the Resolution section's closed sets (AggregateComponents' enums, in their order)
     private static readonly string[] Resolutions = { "Physical", "Stochastic" };   // ⛔ R-8008: Fusion is never offered (the enum value 2 stays, recorded and on the wire)
     private static readonly string[] Formations = { "None", "Column", "Line", "Assault" };
@@ -970,6 +972,9 @@ public static class HrotForms
                 ChoiceValue = SideChoiceValue,
             },
             new FormField { Label = "Facing", Attribute = "SpawnArea.FacingDeg", Min = 0, Max = 360 },
+            // ⭐ CE-6662 (ui; tutorial T46) — a spawn AREA picks a free point inside the outline; a spawn POINT puts the man exactly there, one at a time (stations TST-1), and
+            //   is what refuses a second trainee. ⛔ Without this row no editor surface could make a point.
+            new FormField { Label = "Spawn at", Kind = FieldKind.Choice, Attribute = "SpawnArea.Mode", Choices = SpawnModes, ChoiceValue = i => AttributeValue.FromInt(i) },
             // ⭐ CE-6657 (ui; tutorial T40) — the lane this spawn point belongs to: a trainee spawned here is associated with it (stations E-20 / E-23); episodes and
             //   fire-control figures are the site's. ⛔ Without this row no editor surface could set it (the Components tab only reads).
             new FormField
