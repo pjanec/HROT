@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/presentation/tutorials/TUTORIAL_T8a_APC_Dropoff.md — the answer key of tutorial T8a (CE-13171), built in the UI only (takes 1.1–1.14). An M2 Bradley carries Infantry Squad 1 up Avenue E on a drawn route, the squad gets down and takes its objective, and the APC withdraws. ⭐ The rows are REALISM-first (R-3130): what the men DO. ⚠ The route's Hold: Unload is NOT part of this key — CE-18019 (a click in the Waypoint Editor moves the waypoint) made that step destructive, so the drop is taught by the squad's own Move; take 1.9 is marked re-shoot. ⚠ The PASSENGER is the SQUAD entity, not its nine men (R-272 notwithstanding: the editor's Put aboard… embarks the unit) — the aboard rows name 'Infantry Squad 1'. Golden off until a measured run shows it repeats.",
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T8a_APC_Dropoff.md — the answer key of tutorial T8a (CE-13171), built in the UI only (takes 1.1–1.14). An M2 Bradley carries Infantry Squad 1's leader and A Team up Avenue E on a drawn route, the squad gets down and takes its objective, and the APC withdraws. ⭐ The rows are REALISM-first (R-3130): what the men DO. ⚠ The route's Hold: Unload is NOT part of this key — CE-18019 (a click in the Waypoint Editor moves the waypoint) made that step destructive, so the drop is taught by the squad's own Move; take 1.9 is marked re-shoot. ⭐ The passengers are MEN: the leader and A Team, put aboard by naming the team (CE-18047); a Bradley seats six, B Team walks. Golden off until a measured run shows it repeats.",
   "runFor": 240,
   "golden": false,
   "anchors": {
@@ -15,11 +15,12 @@
   },
   "expect": [
     {
-      "name": "A1 the squad rides INSIDE the APC — it does not walk",
+      "name": "A1 the leader and A Team ride INSIDE the APC - five men, they do not walk",
       "on": "aboard",
-      "who": "Infantry Squad 1",
+      "who": "*Infantry Squad 1 ",
       "of": "M2 Bradley IFV 1",
-      "how": "seated"
+      "how": "seated",
+      "quantifier": "atLeast:5"
     },
     {
       "name": "A2 the APC drives its route to the drop",
@@ -35,7 +36,7 @@
       "name": "A3 the men are DOWN after the drop, not still seated",
       "never": {
         "on": "aboard",
-        "who": "Infantry Squad 1",
+        "who": "Infantry Squad 1 A Team Leader",
         "of": "M2 Bradley IFV 1",
         "how": "seated"
       },
@@ -68,7 +69,7 @@
       "name": "R1 nobody is left seated in an APC that has driven away",
       "never": {
         "on": "aboard",
-        "who": "Infantry Squad 1",
+        "who": "Infantry Squad 1 A Rifleman",
         "of": "M2 Bradley IFV 1",
         "how": "seated"
       },

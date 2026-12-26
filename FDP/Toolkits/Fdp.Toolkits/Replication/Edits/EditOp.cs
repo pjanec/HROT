@@ -42,6 +42,8 @@ namespace Fdp.Toolkit.Replication.Edits
         public Entity Commander { get; init; }
         /// <summary>⭐ CE-4951 (LC-23) — his ROLE in the commander's unit for <see cref="SetCommander"/> (what the squad's plays read: <c>UnitSubordinate.Designation</c>); default <c>Undefined</c> (a rifleman).</summary>
         public Fdp.Core.CommandHierarchy.TacticalDesignation Designation { get; init; }
+        /// <summary>⭐ CE-18048 — his FIRE TEAM for <see cref="SetCommander"/>; null = keep it: under the same commander he stays in his team, under another he has none (<see cref="Edits.TeamFor"/>).</summary>
+        public Fdp.Core.CommandHierarchy.FireTeam? FireTeam { get; init; }
         /// <summary>What the user did, in their words ("Rename Alpha 1-1").</summary>
         public string Label { get; init; } = string.Empty;
 
@@ -108,8 +110,9 @@ namespace Fdp.Toolkit.Replication.Edits
         /// hierarchy, else asked of the owner (with the role, <c>"CommanderRole"</c>).
         /// <para>⭐ CE-4951 (LC-23) — <paramref name="designation"/> is the man's ROLE in that unit; the same commander with another role re-assigns in place (a role change, never a second roster entry).
         /// ⛔ The default <c>Undefined</c> is for a detach and for callers with no role to give — every attach a user makes passes the role the form / ORBAT worked out.</para></summary>
-        public static EditOp SetCommander(Entity subordinate, Entity commander, string label, Fdp.Core.CommandHierarchy.TacticalDesignation designation = Fdp.Core.CommandHierarchy.TacticalDesignation.Undefined)
-            => new() { Kind = EditKind.Write, Target = subordinate, Commander = commander, Designation = designation, IsCommanderWrite = true, Label = label ?? string.Empty };
+        public static EditOp SetCommander(Entity subordinate, Entity commander, string label, Fdp.Core.CommandHierarchy.TacticalDesignation designation = Fdp.Core.CommandHierarchy.TacticalDesignation.Undefined,
+                                          Fdp.Core.CommandHierarchy.FireTeam? fireTeam = null)
+            => new() { Kind = EditKind.Write, Target = subordinate, Commander = commander, Designation = designation, FireTeam = fireTeam, IsCommanderWrite = true, Label = label ?? string.Empty };
     }
 
     /// <summary>

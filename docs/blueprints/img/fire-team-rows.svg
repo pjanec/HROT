@@ -1,7 +1,7 @@
-<svg xmlns='http://www.w3.org/2000/svg' width='860' height='330' viewBox='0 0 860 330'>
-<rect x='0' y='0' width='860' height='330' fill='#1B1B1F' rx='0' opacity='1'/>
-<text x='20' y='26' fill='#E8E8EE' font-size='14' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>A fire team in From the ORBAT... (CE-18047)</text>
-<text x='20' y='44' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Full colour = SPECIFIED: the two team rows. Grey = unchanged: the list, the Crew &amp; cargo tab.</text>
+<svg xmlns='http://www.w3.org/2000/svg' width='1280' height='330' viewBox='0 0 1280 330'>
+<rect x='0' y='0' width='1280' height='330' fill='#1B1B1F' rx='0' opacity='1'/>
+<text x='20' y='26' fill='#E8E8EE' font-size='14' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Fire teams in the editor (CE-18047, CE-18048)</text>
+<text x='20' y='44' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Full colour = SPECIFIED: the two team rows and the Fire team row. Grey = unchanged.</text>
 <rect x='20' y='80' width='380' height='200' fill='#0F0F0F' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
 <rect x='20' y='80' width='380' height='20' fill='#294A7A' rx='0' opacity='1'/>
 <text x='28' y='94' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Details</text>
@@ -33,4 +33,24 @@
 <text x='456' y='244' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>...</text>
 <text x='826' y='244' fill='#808080' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='end' font-weight='normal' xml:space='preserve'></text>
 <text x='440' y='304' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>A team loads its men only. Too few seats: refused, with the count.</text>
+<rect x='860' y='80' width='400' height='200' fill='#0F0F0F' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='860' y='80' width='400' height='20' fill='#294A7A' rx='0' opacity='1'/>
+<text x='868' y='94' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Details</text>
+<path d='M866 127 L866 110 Q866 106 870 106 L910.4 106 Q914.4 106 914.4 110 L914.4 127 Z' fill='#3A3A48'/>
+<rect x='868' y='106' width='44.4' height='2' fill='#3369AD' rx='0' opacity='1'/>
+<text x='874' y='121' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Unit</text>
+<rect x='866' y='127' width='388' height='1.5' fill='#3369AD' rx='0' opacity='1'/>
+<text x='874' y='150' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Commander</text>
+<text x='990' y='150' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Infantry Squad 1</text>
+<text x='874' y='176' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Role</text>
+<rect x='990' y='160' width='200' height='19' fill='#1D2F48' rx='0' opacity='0.55'/>
+<rect x='1171' y='160' width='19' height='19' fill='#23415F' rx='0' opacity='0.55'/>
+<path d='M1176 167 l4.5 5 l4.5 -5 z' fill='#808080'/>
+<text x='995' y='174' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Grenadier</text>
+<text x='874' y='202' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Fire team</text>
+<rect x='990' y='186' width='200' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<rect x='1171' y='186' width='19' height='19' fill='#23415F' rx='0' opacity='1'/>
+<path d='M1176 193 l4.5 5 l4.5 -5 z' fill='#FFFFFF'/>
+<text x='995' y='200' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>A</text>
+<text x='860' y='304' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>None, A, B, C or D; for a man in a unit. His role stays as it is.</text>
 </svg>

@@ -509,6 +509,11 @@ reads them too.
 | on attach | ⛔ no new dialog — *Commander…* and an ORBAT drop stay one step; the default role is read from his kit (MG → Machine gunner · automatic rifle → Automatic rifleman · medkit → Medic · AT launcher → Anti-tank · grenade launcher → Grenadier · DMR → Marksman, else Rifleman; a unit's first man → Squad leader only when it has none) |
 | done when | set a man's role in the UI, save, reload: the role is in the file (handoff U-2) |
 
+### 7.0a The fire team, under the role *(tutorial, `2026-12-26`, CE-18048; user, D-2's second step)*
+
+![fire team](../blueprints/img/fire-team-rows.svg) — `scripts/gen-fire-team-mockup.py`, the third frame. A *Fire team* choice (None · A · B · C · D) right under *Role*, for a man in a unit (not for a squad in a
+platoon). It is sent as the role is: `EditOp.SetCommander` with the same commander and role. ⭐ A team nobody names is KEPT under the same commander and dropped under another (`Edits.TeamFor`) — before, a role change cleared it.
+
 ### 7.1 As built *(ui, `2026-12-13`, CE-4951 — ✅ DONE; the rest of §7 above is the approved design and stands)*
 
 | | |

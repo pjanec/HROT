@@ -306,6 +306,44 @@ public sealed class EditOutcomeOwnerTests
         Assert.Equal((otherCmd, Fdp.Core.CommandHierarchy.TacticalDesignation.Medic), (asked.Commander, asked.Designation));
     }
 
+    /// <summary>⭐ CE-18048 — the FIRE TEAM rides the same edit, local and asked: a change of ROLE keeps the man's team (🔴 it cleared it), a team change arrives, another commander clears it, and a patch from an older
+    /// sender (no <c>"CommanderTeam"</c>) keeps it. 🔴 Red-proof (compiles): <c>Edits.TeamFor</c> answering <c>asked ?? None</c> ⇒ the first case is red.</summary>
+    [Fact]
+    public void CE18048_TheFireTeamRidesTheAssignment_AndARoleChangeKeepsIt()
+    {
+        const int CmdNet = 4713;
+        Entity Commander(Node n) { var c = n.World.CreateEntity(); n.World.AddComponent(c, new NetworkIdentity { Value = CmdNet }); n.Map.Register(CmdNet, c); return c; }
+        (Node Node, Entity Cmd) InTeamB(bool owns)
+        {
+            var n = new Node(owns, owns ? OwnerNode : OtherNode); var c = Commander(n);
+            n.World.AddComponent(n.Entity, new Fdp.Core.CommandHierarchy.UnitSubordinate { Commander = c, FireTeam = Fdp.Core.CommandHierarchy.FireTeam.B });
+            return (n, c);
+        }
+        Fdp.Core.CommandHierarchy.FireTeam Sent(Node n) { n.World.Bus.SwapBuffers(); return Assert.Single(n.World.Bus.Read<Fdp.Core.CommandHierarchy.CmdAssignSubordinate>().ToArray()).FireTeam; }
+        var medic = Fdp.Core.CommandHierarchy.TacticalDesignation.Medic;
+
+        var (own, cmd) = InTeamB(true);
+        Edits.Submit(own.World, EditOp.SetCommander(own.Entity, cmd, "Set role", medic));
+        Assert.Equal(Fdp.Core.CommandHierarchy.FireTeam.B, Sent(own));                       // a role change keeps the team
+        Edits.Submit(own.World, EditOp.SetCommander(own.Entity, cmd, "Set fire team", medic, Fdp.Core.CommandHierarchy.FireTeam.A));
+        Assert.Equal(Fdp.Core.CommandHierarchy.FireTeam.A, Sent(own));
+        var elsewhere = own.World.CreateEntity(); own.World.AddComponent(elsewhere, new NetworkIdentity { Value = 4714 });
+        Edits.Submit(own.World, EditOp.SetCommander(own.Entity, elsewhere, "Assign to a commander"));
+        Assert.Equal(Fdp.Core.CommandHierarchy.FireTeam.None, Sent(own));                    // another squad: its teams are not his
+
+        var (asker, askerCmd) = InTeamB(false);
+        Edits.Submit(asker.World, EditOp.SetCommander(asker.Entity, askerCmd, "Set fire team", medic, Fdp.Core.CommandHierarchy.FireTeam.A));
+        var req = SentBy(asker);
+        Assert.Contains("\"CommanderTeam\":1", req.AttributePatchJson);
+        var (owner, _) = InTeamB(true);
+        owner.Run(req);
+        Assert.Equal(Fdp.Core.CommandHierarchy.FireTeam.A, Assert.Single(owner.World.Bus.Read<Fdp.Core.CommandHierarchy.CmdAssignSubordinate>().ToArray()).FireTeam);
+        var (older, _) = InTeamB(true);
+        req.AttributePatchJson = req.AttributePatchJson.Replace(",\"CommanderTeam\":1", "");
+        older.Run(req);
+        Assert.Equal(Fdp.Core.CommandHierarchy.FireTeam.B, Assert.Single(older.World.Bus.Read<Fdp.Core.CommandHierarchy.CmdAssignSubordinate>().ToArray()).FireTeam);
+    }
+
     /// <summary>⭐ The gate — a replaying world refuses every edit on every host (Review mode), and an installed gate refuses with ITS reason; nothing is sent
     /// either way and the journal holds the reason. ✅ Red-proof: the ReplayState check removed ⇒ the first edit is Requested ⇒ red.</summary>
     [Fact]

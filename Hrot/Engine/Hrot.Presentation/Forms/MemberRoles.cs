@@ -138,4 +138,20 @@ public static class MemberRoles
         Fdp.Toolkit.Replication.Edits.Edits.Submit(w, Fdp.Toolkit.Replication.Edits.EditOp.SetCommander(man, commander, "Set role", role));
         return null;
     }
+
+    /// <summary>⭐ CE-18048 — the <i>Fire team</i> row's words, indexed by the <see cref="FireTeam"/> value.</summary>
+    public static readonly string[] TeamWords = { "None", "A", "B", "C", "D" };
+
+    /// <summary>⭐ CE-18048 — his fire team now; <c>None</c> without a commander.</summary>
+    public static FireTeam TeamOf(EntityRepository w, Entity man)
+        => w.IsComponentTypeRegistered<UnitSubordinate>() && w.HasComponent<UnitSubordinate>(man) ? w.GetComponentRO<UnitSubordinate>(man).FireTeam : FireTeam.None;
+
+    /// <summary>⭐ CE-18048 — the <i>Fire team</i> row's write: the same commander and role, the new team, through the one path <see cref="SetRole"/> uses. Returns the refusal, or null when sent.</summary>
+    public static string? SetTeam(EntityRepository w, Entity man, FireTeam team)
+    {
+        var commander = HrotForms.CommanderOf(w, man);
+        if (commander.IsNull) return "he has no commander — attach him to a unit first";
+        Fdp.Toolkit.Replication.Edits.Edits.Submit(w, Fdp.Toolkit.Replication.Edits.EditOp.SetCommander(man, commander, "Set fire team", RoleOf(w, man), team));
+        return null;
+    }
 }

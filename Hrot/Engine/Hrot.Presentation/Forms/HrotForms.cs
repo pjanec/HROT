@@ -289,6 +289,15 @@ public static class HrotForms
                 ReadNumber = (w, e) => (double)(ushort)MemberRoles.RoleOf(w, e),   // derived: UnitSubordinate.Designation — no attribute
                 Apply = (w, e, v, _) => MemberRoles.SetRole(w, e, (Fdp.Core.CommandHierarchy.TacticalDesignation)(ushort)v),
             },
+            // ⭐ CE-18048 (user, D-2's second step; mockup docs/blueprints/img/fire-team-rows.svg) — his FIRE TEAM under his role, for a man in a unit (a squad in a platoon has none): what From the ORBAT… lists
+            //   and the squad's own drills split by. Sent as the role is.
+            new FormField
+            {
+                Label = "Fire team", Kind = FieldKind.Choice, Choices = MemberRoles.TeamWords, AfterList = "Commander",
+                Has = (w, e) => !CommanderOf(w, e).IsNull && !IsUnitEntity(w, e),
+                ReadNumber = (w, e) => (double)(byte)MemberRoles.TeamOf(w, e),   // derived: UnitSubordinate.FireTeam — no attribute
+                Apply = (w, e, v, _) => MemberRoles.SetTeam(w, e, (Fdp.Core.CommandHierarchy.FireTeam)(byte)v),
+            },
             // ⭐ U-24 / S6 (DESIGN_Initial_State §4.2) — the Character section: the EFFECTIVE value shown, a blue reset arrow when an authored value differs from the type's (a NEGATIVE write clears the authored bit)
             Character("Skill", "Proficiency", "Character",
                 type: (w, e) =>   // derived: the TYPE's value (the reader gives the effective one)

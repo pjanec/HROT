@@ -1466,6 +1466,29 @@ public sealed class TheUnitFormDrawsTests
         Assert.Equal((man, squad, Fdp.Core.CommandHierarchy.TacticalDesignation.MachineGunner), (sent.Subordinate, sent.Commander, sent.Designation));
     }
 
+    /// <summary>⭐ CE-18048 — the Fire team row under the Role: absent for a man with no commander and for a squad in a platoon; reads his team's word; a change re-sends the same commander and ROLE with the new team.
+    /// 🔴 Red-proof (compiles): <c>MemberRoles.SetTeam</c> passing no role ⇒ his role is lost ⇒ red.</summary>
+    [Fact]
+    public void CE18048_TheFireTeamRow_ShowsForAManInAUnit_AndKeepsHisRole()
+    {
+        using var world = RoleWorld();
+        var squad = Named(world, "Alpha 1"); world.AddComponent(squad, new Fdp.Core.CommandHierarchy.UnitRoster());
+        var man = Named(world, "Rifleman 3");
+        HrotForms.EnsureRegistered();
+        int at = FieldIdx("Fire team");
+        Assert.Equal(FieldIdx("Role") + 1, at);
+        var team = HrotForms.Unit.Fields[at];
+        Assert.Equal(("Commander", FieldKind.Choice), (team.AfterList, team.Kind));
+        Assert.False(team.Has!(world, man));
+        world.AddComponent(man, new Fdp.Core.CommandHierarchy.UnitSubordinate { Commander = squad, Designation = Fdp.Core.CommandHierarchy.TacticalDesignation.Medic, FireTeam = Fdp.Core.CommandHierarchy.FireTeam.B });
+        Assert.True(team.Has!(world, man));
+        Assert.Equal("B", team.Choices![(int)Num(team, world, man)]);
+        Assert.Null(team.Apply!(world, man, 1, null));
+        world.Bus.SwapBuffers();
+        var sent = Assert.Single(world.Bus.Read<Fdp.Core.CommandHierarchy.CmdAssignSubordinate>().ToArray());
+        Assert.Equal((man, squad, Fdp.Core.CommandHierarchy.TacticalDesignation.Medic, Fdp.Core.CommandHierarchy.FireTeam.A), (sent.Subordinate, sent.Commander, sent.Designation, sent.FireTeam));
+    }
+
     /// <summary>⭐ CE-4951 — the menu is the mockup's: three groups (Leads · Fights as · a rule, then Medic and Wingman), every entry a glyph in its own colour (the <c>role/…</c> keys), every word the squad plays read; Support (nothing reads it) is not offered,
     /// but a saved Support still READS as its word. 🔴 Red-proof (compiles): the Menu's Marksman entry dropped ⇒ red.</summary>
     [Fact]
