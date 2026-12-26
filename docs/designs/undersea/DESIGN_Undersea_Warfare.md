@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-26
-build-state: §10 BUILDING (the first version the user asked for); the rest DESIGN. US-1…US-16 APPROVED by the user 2026-12-26, with two weapons added (§10.1)
+build-state: §10 BUILDING (slice 1, diving and hiding, BUILT 2026-12-26: §10.6); the rest DESIGN. US-1…US-16 APPROVED by the user 2026-12-26, with two weapons added (§10.1)
 current-answer: ⭐⭐⭐ §10 the FIRST version (what is being built, and where it differs from §3 to §8) · §3 the decisions · §4 the pictures · §5 the parts · §7 scenarios · §8 the build order · §9 re-checked against the code 2026-12-26, with the first step proposed
 stale-below: nothing
 known-rot: §3 US-11 and §5d (a torpedo is an entity like the FPV drone) are replaced by §10.2 (a guided round); §8's order by §10.5
@@ -374,9 +374,8 @@ classDiagram
   class NavalMotionModel { <<existing>> Move + depth step }
   class HullParamsDto { <<existing>> }
   class DiveParamsDto { <<NEW, Gen.Dive>> AxisBelowWaterM ; MaxDepthM ; PeriscopeDepthM ; KeelClearanceM ; DiveAngleDeg ; QuickAngleDeg ; BallastMps ; MastM }
-  class DiveOrder { <<NEW component, brain, replicated>> DepthM ; Quick }
-  class DiveRule { <<NEW component, brain>> Standing Auto-Surface-Periscope-Deep }
-  class DiveState { <<NEW component, motion>> DepthM ; RateMps }
+  class DiveOrder { <<NEW component, brain, to every node>> DepthM ; Quick ; Standing Auto-Surface-Periscope-Deep }
+  class HullFlooding { <<existing, grows, motion, now to every node>> DepthM ; SinkingMps }
   class WaterHaze { <<NEW, pure>> Transmittance ; Submerged }
   class TerrainWorldQuery { <<existing>> SightBlocked ; Trace }
   class MissileDto { <<existing, grows>> Underwater ; HearsM ; VerticalLaunch }
@@ -385,13 +384,13 @@ classDiagram
   class DroneHqDto { <<existing, grows>> LaunchSideM }
   NavalMotionModel --> DiveParamsDto
   NavalMotionModel --> DiveOrder : reads
-  NavalMotionModel --> DiveState : writes
+  NavalMotionModel --> HullFlooding : writes
   SubmarineSop --> DiveOrder : writes
-  SubmarineSop --> DiveRule : reads
+  SubmarineSop --> HullFlooding : reads its depth
   TerrainWorldQuery --> WaterHaze
   GuidedRound ..> MissileDto
 ```
-*What it shows: three small components, each with ONE writer.*
+*What it shows: ONE new component (ids are nearly used up: 509 and 510 are left of 512). The brain writes the order, the motion node the depth; each has one writer.*
 
 ```mermaid
 sequenceDiagram
@@ -405,6 +404,7 @@ sequenceDiagram
   A->>A: keeps the last place it saw
   S->>S: quiet for 60 s
   S->>N: DiveOrder periscope depth
+  N-->>S: the depth it measured
   P->>S: 15 s of looking, nobody
   S->>N: DiveOrder surface
   alt somebody is seen
@@ -433,4 +433,17 @@ sequenceDiagram
 | **3** CE-19046 | the submarine's missile, at a ship and at a place ashore | `us-missile` |
 | **4** CE-19047 | a helicopter's torpedo and `TorpedoAttack` | `us-hunted-from-the-air` |
 | **5** CE-19048 | `PutTeamAshore` | `us-land-the-team` |
+
+### 10.6 Slice 1 as built *(`2026-12-26`, CE-19009, CE-19010)*
+
+| | |
+|---|---|
+| the split | 🔒 User: *"Note motion is on muscle and intents sent from brain."* The brain sends `DiveOrder` (`dtDiveOrder`, 282); the motion node dives and sends back the depth it measured (`HullFlooding`, `dtHullState`, 283). ⛔ The first draft worked the depth out on the brain from the water level: R-2037 forbids it. The look round starts when the REPORTED depth is periscope depth |
+| hiding | `WaterHaze`, in both sight arms. Radar gets no echo from a hull under water. Its engine is heard on the surface only (`SoundEmissionSystem`) |
+| its eyes | dived, it looks through its mast (14.3 m above the axis), so it is blind below periscope depth |
+| rails | `CE19010_ASubmarine_DivesUnderWay_KeepsOffTheBed_AndSurfaces` · `CE19009_WaterHidesADivedHull_FromTheAirAndFromAShip` · `CE19010_ASubmarine_DivesFromAnEnemy_LooksRound_AndSurfacesWhenNobodyIsThere` (all three red-proved) · `CE19010_ASubmarinesOrderedDepth_AndItsMeasuredDepth_CrossTheWire` |
+| scenario | ▶ `us-dive-and-hide`: 8 of 8 in the editor. On the cluster the same dive, look and surfacing; its two `exposed` rows judge nothing there (the cue is editor only) |
+| ⚠ found | the UH-60 types have no sight at all (no `SensorRange`): `SightNow.Sees` answers yes for such a unit. The scenario flies an AH-64 |
+
+⏳ **Not in slice 1:** a depth on a route's waypoint (US-2) · the mast as a small target (US-10): at periscope depth it is as hidden as the rest · sound under water (US-6), beyond its silence in the air · no rail for the radar and the engine sound yet.
 

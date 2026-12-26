@@ -429,6 +429,8 @@ of it.
 - **People and water:** a man out of his depth swims (slowly, no weapon), wades where he can stand; a landing craft carries a squad standing in its well,
   beaches and lets it out over the ramp; the squad fights from the well; a squad under fire stays in a boat that is still afloat. ▶ `nv-deck-ride` ✅ ·
   `nv-landing-craft-beach-standing` ✅ · `nv-well-firefight` ✅ · `nv-landing-craft-jeep` ✅
+- **A submarine dives and hides** (aero, CE-19009 / CE-19010; [DESIGN_Undersea_Warfare §10](designs/undersea/DESIGN_Undersea_Warfare.md)): the Type 209 goes down when it sees an enemy, keeps its course, comes up
+  to look round and surfaces when nobody is there. Aircraft and ships do not see it through deep water. `SetDepth` orders the depth. ⏳ No weapons yet. ▶ `us-dive-and-hide`.
 - **A helicopter and a ship under way** (aero, CE-14032 / CE-14037; [DESIGN_Shipboard_Aviation §77](designs/naval/DESIGN_Shipboard_Aviation.md)): it climbs off her moving deck, comes home to wherever she
   has sailed, lands on a free spot while she makes way or turns, and rides along. ▶ `nv-carrier-heli-lands-fast` · `nv-carrier-heli-plan-authored-return`.
 - **A ship's gangway** (acro, CE-19038 / CE-19039; [DESIGN_Gangway §1b](designs/naval/DESIGN_Gangway.md)): the Damen LSV lowers it by herself when she lies still at a quay and raises it before she
