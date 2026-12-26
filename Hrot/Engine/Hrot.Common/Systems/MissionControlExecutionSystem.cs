@@ -360,6 +360,10 @@ namespace Hrot.Common.Systems
             if (old?.Tasks is not { Count: > 0 } oldTasks) return;
             ref readonly var was = ref repo.GetComponentRO<MissionPlanQueue>(entity);
 
+            // ⭐ CE-18050 (tutorial T8a) — a plan that never STARTED (edit mode: task 1, no time on it) runs nothing: there is no task to keep. 🔴 Its first task was taken for a running one, so tasks put in FRONT
+            //   of it were skipped by the next Preview.
+            bool started = was.CurrentTask != 0 || was.TaskElapsedSeconds > 0f || was.Halted != 0;
+
             Span<MissionPhaseOutcome> outcomes = queue.Outcomes;
             int lastEnded = -1, running = -1;
             for (int i = 0; i < queue.TaskCount && i < next.Tasks.Count; i++)
@@ -371,7 +375,7 @@ namespace Hrot.Common.Systems
                     outcomes[i] = was.Outcomes[j];
                     lastEnded = i;
                 }
-                if (j == was.CurrentTask && SameContent(oldTasks[j], next.Tasks[i])) running = i;
+                if (started && j == was.CurrentTask && SameContent(oldTasks[j], next.Tasks[i])) running = i;
             }
             if (running >= 0)
             {
