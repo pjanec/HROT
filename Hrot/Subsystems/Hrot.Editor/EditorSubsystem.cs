@@ -5846,7 +5846,8 @@ namespace Hrot.Editor
             var scenarioTools = new ScenarioToolsWindow(
                 () => _editorMapInteraction is { } mi && Hrot.Common.Interactions.HostActions.For(mi.InteractionBus) is { } host ? host.Actions : null,
                 () => _world, () => _editorToolController?.ActiveModal?.Id);
-            IReadOnlyList<Hrot.UI.Common.AddEntity.TerrainPick> terrainPicks = Hrot.UI.Common.AddEntity.TerrainPickCatalog.FeaturePicks();
+            IReadOnlyList<Hrot.UI.Common.AddEntity.TerrainPick> terrainPicks = Hrot.UI.Common.AddEntity.TerrainPickCatalog.FeaturePicks()
+                .Concat(Hrot.UI.Common.AddEntity.TerrainPickCatalog.Houses(Hrot.UI.Common.AddEntity.TerrainPickCatalog.Shipped())).ToList();   // ⭐ CE-6592 — the strip's house rows
             IReadOnlyList<(string Id, string Name, float Density)> scatterRecipes = Array.Empty<(string, string, float)>();
             try { scatterRecipes = Hrot.UI.Common.AddEntity.TerrainPickCatalog.ScatterRecipes(new[] { Fdp.Toolkit.Orchestration.ContentLayout.TerrainRecipeAssets(Fdp.Toolkit.Orchestration.ContentLayout.NasRoot) }); }
             catch (Exception e) when (e is InvalidOperationException or System.IO.IOException or UnauthorizedAccessException) { }

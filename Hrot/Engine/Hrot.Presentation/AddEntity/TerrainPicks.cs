@@ -21,7 +21,7 @@ public enum TerrainShape { Point, Line, Area }
 /// <param name="FeatureKind">⭐ U-7 — the <see cref="Fdp.Toolkit.Terrain.TerrainFeature"/> kind a <see cref="TerrainPickKind.Feature"/> places; <paramref name="Template"/> its material / clutter type / recipe; <paramref name="Shape"/> how it is drawn; <paramref name="Disabled"/> why it cannot be placed yet (null = it can).</param>
 /// <param name="Picture">The tile's PNG (the recipe at its default seed, <see cref="TerrainThumbnails"/>), or null when none was asked for.</param>
 public sealed record TerrainPick(TerrainPickKind Kind, string Id, string Name, string Group, string? Chip, string Line, IReadOnlyList<(string Label, string Value)> Facts, string? Picture = null,
-    byte FeatureKind = 0, string Template = "", TerrainShape Shape = TerrainShape.Point, string? Disabled = null)
+    byte FeatureKind = 0, string Template = "", TerrainShape Shape = TerrainShape.Point, string? Disabled = null, bool VehiclePart = false)
 {
     /// <summary>
     /// ⭐ Terrain authoring follow-up 2 (mockup 3, the Clutter and single-feature tiles) — the shared icon key (<see cref="NodeEditor.Core.Widgets.Icons"/>) of a single-feature pick's tile: a clutter type its own coloured glyph (a car, a barrel, a crate…), a wall / fence / hedge the walls
@@ -132,6 +132,17 @@ public static class TerrainPickCatalog
         foreach (var t in Fdp.Toolkit.Terrain.ClutterTypes.All)
             l.Add(F(Clutter, TerrainFeature.Clutter, t.Name, t.Id, TerrainShape.Point, $"{t.Length:0.#} × {t.Width:0.#} m, {t.Material}"));
         return l;
+    }
+
+    // the cabins a lift car and a train car carry (NedTkbCatalog.CarTemplate) — a room inside a vehicle, not a house
+    private static readonly string[] CabinTemplates = { "lift-cabin", "train-car" };
+
+    /// <summary>⭐ CE-6592 — the HOUSE rows of the Terrain strip's Buildings family (mockup <c>docs/UX/terrain-strip-houses.svg</c>): the catalogue's house picks except
+    /// vehicle decks (<see cref="TerrainPick.VehiclePart"/>), the lift / train cabins and the ones the Earthworks family places (bunker, underground post).</summary>
+    public static IReadOnlyList<TerrainPick> Houses(IReadOnlyList<TerrainPick> catalogue)
+    {
+        var earthworks = FeaturePicks().Where(p => p.Group == Earthworks).Select(p => p.Template).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return catalogue.Where(p => p.Kind == TerrainPickKind.House && !p.VehiclePart && !CabinTemplates.Contains(p.Id) && !earthworks.Contains(p.Id)).ToList();
     }
 
     /// <summary>⭐ The recipes that can be SCATTERED (they carry a <c>scatter</c> section) — (id, name, items per 100 m²): what the drawing panel's <i>What</i> lists. Empty until backend ships one (T-3).</summary>
@@ -277,7 +288,7 @@ public static class TerrainPickCatalog
         if (storeys > 0) facts.Add(("Storeys", storeys.ToString()));
         if (material.Length > 0) facts.Add(("Walls", material));
         facts.Add(("Placed as", "one house, fitted to the ground"));
-        return new TerrainPick(TerrainPickKind.House, id, Title(id), Buildings, null, line, facts);
+        return new TerrainPick(TerrainPickKind.House, id, Title(id), Buildings, null, line, facts, VehiclePart: obj?["frameZ"] != null);
     }
 
     /// <summary>
