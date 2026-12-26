@@ -78,6 +78,7 @@ public static class IconsFontAwesome6
     public const string TriangleExclamation = "\uf071"; // warning
     public const string BatteryFull         = "\uf240"; // ⭐ CE-2512 — a drone's battery margin (indicator)
     public const string Signal              = "\uf012"; // ⭐ CE-2512 — a drone's link losses (indicator)
+    public const string PlaneDeparture      = "\uf5b0"; // ⭐ CE-13144 — a runway (terrain/runway): baked into the canvas face
     public const string PlaneArrival        = "\uf5af"; // ⭐ CE-2512 — a drone's landing accuracy (indicator)
     public const string CircleInfo          = "\uf05a";
     public const string Eye                 = "\uf06e";
