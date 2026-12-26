@@ -1,0 +1,146 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T53_The_Airfield_Circuit.md - the answer key of tutorial T53's second scenario (CE-13223), built in the editor UI only on airfield. What: an A-10 returns to base from the west while a truck drives onto the runway, stands there for a minute and drives on. Judge: the plane goes around (B2), never touches the ground while the truck is there (R1), then lands and parks (B4, B5). Rows from the model af-go-around.",
+  "runFor": 480,
+  "golden": {
+    "every": 40
+  },
+  "expect": [
+    {
+      "name": "B1 the truck stands on the runway",
+      "on": "near",
+      "who": "BoxTruck 1",
+      "point": [
+        3300,
+        1100
+      ],
+      "within": 22
+    },
+    {
+      "name": "B2 the plane goes around",
+      "on": "field",
+      "who": "A-10C Thunderbolt II 1",
+      "path": "RunwayLog.GoArounds",
+      "op": ">=",
+      "value": 1
+    },
+    {
+      "name": "B3 the truck drives on",
+      "on": "near",
+      "who": "BoxTruck 1",
+      "point": [
+        3300,
+        1000
+      ],
+      "within": 15,
+      "after": "B2 the plane goes around"
+    },
+    {
+      "name": "B4 it lands on a later approach, in the first third",
+      "on": "field",
+      "who": "A-10C Thunderbolt II 1",
+      "path": "RunwayLog.Touchdowns",
+      "op": ">=",
+      "value": 1,
+      "also": [
+        {
+          "path": "RunwayLog.TouchdownPoint.0",
+          "op": ">=",
+          "value": 2400
+        },
+        {
+          "path": "RunwayLog.TouchdownPoint.0",
+          "op": "<=",
+          "value": 3066.7
+        }
+      ],
+      "after": "B3 the truck drives on"
+    },
+    {
+      "name": "B5 it parks on the west pad",
+      "on": "field",
+      "who": "A-10C Thunderbolt II 1",
+      "path": "FlightState.Airborne",
+      "op": "==",
+      "value": 0,
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2560
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 1070
+        }
+      ],
+      "for": 5
+    },
+    {
+      "name": "R1 it is never on the ground while the truck is on the runway",
+      "never": {
+        "on": "field",
+        "who": "A-10C Thunderbolt II 1",
+        "path": "FlightState.Airborne",
+        "op": "==",
+        "value": 0
+      },
+      "after": "B1 the truck stands on the runway",
+      "before": "B3 the truck drives on"
+    },
+    {
+      "name": "R2 the plane is never lost",
+      "never": {
+        "on": "field",
+        "who": "A-10C Thunderbolt II 1",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "R3 never fast on the ground north of the strip",
+      "never": {
+        "on": "field",
+        "who": "A-10C Thunderbolt II 1",
+        "path": "SimVelocity.Linear.0",
+        "op": ">",
+        "value": 12.0,
+        "also": [
+          {
+            "path": "FlightState.Airborne",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "path": "SimTransform.Position.1",
+            "op": ">",
+            "value": 1122.5
+          }
+        ]
+      }
+    },
+    {
+      "name": "R4 never fast on the ground south of the strip",
+      "never": {
+        "on": "field",
+        "who": "A-10C Thunderbolt II 1",
+        "path": "SimVelocity.Linear.0",
+        "op": ">",
+        "value": 12.0,
+        "also": [
+          {
+            "path": "FlightState.Airborne",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "path": "SimTransform.Position.1",
+            "op": "<",
+            "value": 1077.5
+          }
+        ]
+      }
+    }
+  ]
+}
