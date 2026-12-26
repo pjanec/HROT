@@ -5,6 +5,21 @@ related-designs:
 -->
 # DECISIONS — backend (newest at the top)
 
+## CE-3763 ② — a man leaving a moving frame keeps its speed: where it goes and how it is fenced · `2026-12-26` · ⛔ **OPEN — not built until answered** (Vehicles_With_Decks §5o)
+
+📐 Measured: a man is unmarked `Aboard` inside the walker's OWN step (`CarKinematicsSystem.MarkAboard` → `AboardMarking.Mark`, `CarKinematicsSystem.cs:2039`), a per-entity
+PARALLEL phase; ⛔ reading the frame's `SimVelocity` there is an undeclared cross-entity read. The frame snapshot the step already uses (`FramePoses`, filled before the phase from
+`SimTransform`) has a pose but no velocity. The step resolves his ground height from `pos2D` BEFORE `MarkAboard` — a drift added after it would put him at the wrong ground.
+
+| # | the question | ⭐ lean | what changes the lean |
+|---|---|---|---|
+| ① | where does the frame's speed come from? | **`FramePose.Velocity`**, filled in `FramePoses.Fill` from the frame's `SimVelocity` (the cache also keyed on `SimVelocity`) — the same legal snapshot as its pose | if the phase should declare the read instead |
+| ② | what carries it after he leaves? | a new unmanaged `FrameMomentum { Velocity, Until }` (`[DataPolicy(NoScenario)]`), ADDED WITH ITS VALUE through the batch's command buffer when the mark comes off a frame moving > 0.5 m/s | — |
+| ③ | how is it applied? | in the person step, added to `pos2D` BEFORE his ground is resolved, fading linearly to 0 over 1 s; ⛔ never through a wall: the drift is cut where `TerrainWorld.SegmentBlocked` (waist height) stops it, and a manual man keeps `ManualMotion.KeepOnNavmesh`'s rule | if a drift off a ledge should be allowed to drop him (today the step's slot / ground rules decide) |
+| ④ | above ~3 m/s he lands knocked down? | **yes**, published as a follow-up (`BatchContext.Later`) on the ordinary knock-down event | if it should be a separate item |
+
+⚠ Blast radius: every walker leaving every moving frame (boats beaching, ferries, carriers) — the MOVING-PLATFORMS and BOAT-BOARDING groups gate it, run under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`.
+
 ## CE-3889 — a PLAYER-driven soldier in a V-trench (unreal-ig's board note, addendum; coordinator's K-7) · `2026-12-26` · ✅ **DECIDED `2026-12-26` (coordinator, [NOTE](NOTE_Coordinator_To_Backend_CE3889_Answered.md)): ① measure first — approved; ② the premise was wrong, already built (CE-3726)** · ⭐ **① MEASURED: he walks back onto the boards unaided ⇒ nothing to build** (rail `LinkTraversalTests.CE3889_*`)
 
 📐 Verified at HEAD: the boards are unchanged since CE-13056 (12-18) and stay as ruled (user: *"No widening of the boards, no decreasing the steepness of the walls"*).
