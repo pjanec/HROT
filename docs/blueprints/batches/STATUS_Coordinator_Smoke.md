@@ -32,6 +32,10 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `23:50` — **ship done** (S-1 CE-18062, S-2 CE-18054 built; group run 58 / 63, five older reds filed — CE-16033 / 16034 / 16035 new; smoke 77 / 77) ⇒ CE-19052 to ship.
+  Ship caught my R-4447 scan missing `tutorial`'s `tut-44` (it sets *Hold fire* on a crewed boat) — corrected. **tutorial walked batch 7** (T60–T64, every key green) ⇒
+  **batch 8** (T70 Animals in the field · T71 Seeing and hiding · T72 What they hear · T73 Units that fight as one · T74 Panic in the street). ui on batch 7 (T56 23 / 23).
+
 - `23:20` — **registry rails, first run on `coordinator`** (R-4450): SimHost routing tables 362 / 362 · Fdp.Core component ids 2 / 2 · Toolkits registry audit 4 / 4 ·
   ClusterRunner ⛔ 2 / 3 — the data-policy and immutable-records reds backend has as K-11. **Submarines:** the Type 209 exists (TKB 167, aero) — unreal-ig told NOT to lower
   its mesh (HROT's origin is the hull axis, as the kit's); the generic small submarine → aero with its numbers worked out; the archipelago terrain → terrain.
