@@ -1387,6 +1387,18 @@ world's buildings), which would have drawn the C-130's floor at the map origin.*
 | canopies, seat, ropes | `hrot_parachutes.py` (OBJ) → `hrot_parachute_assets.py` (`/Game/Hrot/Airborne`, flat paint, fabric and lines two-sided); `TickDescent` runs the guide's three formulas: the canopy at his shoulders in his body frame scaled (opening, opening, 1), sinking with the collapse, the fallen sheet from collapse 0.5; the seat while Ejection + Exit; a rope per anchor down to the first static surface, the coil when ≥ 0.2 m is spare. ⏳ the seat's rocket flame, the empty seat tumbling (optional) |
 | ⏳ | pictures of each; the descent vectors (`descent-vectors-v1.json`) not yet run against our port |
 
+## ⭐ U-57 The client starts where HROT's 3-D map camera is *(unreal-ig, `2026-12-26`; build-state: BUILT, live ✅ `usv-harbour-attack`)*
+
+🔒 User: *"Can we position the initial camera to what hrot is (hopefully) publishing as map camera?"* · *"Hrot should be publishing its 3d map camera initial loc"*.
+
+| decision | why |
+|---|---|
+| ⭐ the free camera takes the FIRST `DPS_View` sample's pose and field of view, once (`AHrotDpsCamera::TakeStationViewOnce`, `HrotDpsCameraPawn.cpp`); after that the camera is the operator's (V still follows HROT's view) | HROT already sends it: `CameraSuggestions.Write` (`Hrot.Presentation/Map3D/CameraSuggestions.cs`) writes the 3-D map camera every frame - source Operator / mode Free when nothing drives it - and the gateway sends it as View. ⛔ no new wire |
+| ⭐ skipped when the command line places the camera (`HrotIgView=`, `HrotIgFollow=`, `-HrotIgDirector`) or the user has already flown | an explicit camera wins |
+| ⚠ HROT writes the suggestion only while its map is 3-D (`MapViewModeLayer.cs:82`) | 📐 the editor starts 2-D (GET /diagnostics/render: `mode 2D`, straight down from 1.2 km) ⇒ no View at all, and the client keeps the level's start until HROT goes 3-D. Whether HROT should publish its 3-D camera while the map is 2-D is HROT's call |
+
+📐 Live: with HROT's map put 3-D (`POST /view/follow` 1003, 120 m) the client logged *"started at HROT's map camera (source 2, mode 2) X=141227.5 Y=−81194.0 Z=4194.8, vertical fov 45"* = HROT's eye (1412.28, 811.94, 41.95) m, y flipped.
+
 ## ⭐ U-56 The harbour demo drawn — standing guns, the Damen's gangway, white water, the sea drones' wakes *(unreal-ig, `2026-12-26`; build-state: BUILT, live ✅ `usv-harbour-attack`; HrotUnreal `b77d664`, `9898cc1`)*
 
 🔒 User, after watching `usv-harbour-attack` (acro's [demo design](https://github.com/pjanec/HROT/blob/acro/docs/designs/naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md)): *"ramp from damen to quay not shown.
