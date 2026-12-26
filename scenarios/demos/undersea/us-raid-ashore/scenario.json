@@ -7,7 +7,90 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "beach-deep",
-  "description": "What: A submarine lies at periscope depth off a coast held by the enemy, a raiding squad aboard. It surfaces, two rubber boats appear beside it with the nine soldiers in them, they land and attack a guard post of two men 200 m inland, who are looking the other way. Judge: no boat before the submarine is up, the soldiers land dry, go inland and fire on the guards from the land, and the submarine is down again while they fight. Outcome (a band, never blocking): both guards are out of action. Fail: the soldiers stay on the beach after landing, or nobody ever fires on the post."
+  "description": "What: At night, a submarine lies at periscope depth off a coast held by the enemy, a raiding squad aboard. It surfaces, two rubber boats appear beside it with the nine soldiers in them, they land and attack a guard post of two men 200 m inland, who are looking the other way. The guards see only about 40 m in the dark. Judge: no boat before the submarine is up, the soldiers land dry, go inland and fire on the guards from the land, and the submarine is down again while they fight. Outcome (a band, never blocking): both guards are out of action. Fail: the soldiers stay on the beach after landing, or nobody ever fires on the post.",
+  "world": {
+   "ScenarioClock": {
+    "Start": "2025-06-22T00:30:00+02:00"
+   },
+   "WeatherConditions": {
+    "GroundTemperatureC": 15,
+    "LapseRateKPerKm": 6.5,
+    "SeaLevelPressureHpa": 1013.25,
+    "RelativeHumidity": 0.6,
+    "WindCount": 0,
+    "CloudCount": 1,
+    "VisibilityM": 25000,
+    "FogTopM": 0,
+    "FogVisibilityM": 200,
+    "Precipitation": 0,
+    "PrecipitationMmPerHour": 0,
+    "FeatherM": 0,
+    "WindAltitudeM": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "WindFromDeg": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "WindSpeedMps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "WindGustMps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "CloudBaseM": [
+     1500,
+     0,
+     0,
+     0
+    ],
+    "CloudThicknessM": [
+     600,
+     0,
+     0,
+     0
+    ],
+    "CloudOctas": [
+     1,
+     0,
+     0,
+     0
+    ],
+    "CloudKind": [
+     1,
+     0,
+     0,
+     0
+    ]
+   }
+  }
  },
  "entities": {
   "c1904810-0000-4000-8000-000000000001": {
