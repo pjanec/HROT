@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/presentation/tutorials/TUTORIAL_T36_Attack_From_The_Air.md - the answer key of tutorial T36 (CE-13204), built in the editor UI only on basic-desert. What: an A-10 is ordered to Strike a technical and drops one bomb on it; an Apache is ordered to Attack a pickup that has a Stinger gunner 400 m away, is fired on, warned, and breaks off low. Judge: the bomb and where it falls (B), the air defence that answers and the break-away (D). Rows from the models ua-air-strike and ua-air-defence; REALISM rows (R-3130).",
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T36_Attack_From_The_Air.md - the answer key of tutorial T36 (CE-13204), built in the editor UI only on basic-desert. What: an Apache is ordered to Attack a pickup that has a Stinger gunner 400 m away, is fired on, warned, and breaks off low; an A-10 that starts 9 km out is ordered to Strike the place where a technical stood and drops one bomb on it. Judge: the air defence that answers and the break-away (D); the bomb and where it falls (B). Rows from the models ua-air-strike and ua-air-defence; REALISM rows (R-3130).",
   "runFor": 120,
   "golden": {
     "every": 20
@@ -68,12 +68,13 @@
       }
     },
     {
-      "name": "B7 the technical is hit",
+      "name": "B7 the bomb damages the technical, though it has driven off meanwhile (300 when whole)",
       "on": "field",
       "who": "Technical (HMG) 1",
       "path": "Health.Current",
       "op": "<",
-      "value": 100
+      "value": 300,
+      "after": "B2 the bomb bursts"
     },
     {
       "name": "D1 the Apache comes in to attack: within 1500 m of the pickup",

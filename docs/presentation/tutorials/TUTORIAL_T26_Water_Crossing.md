@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-25
-current-answer: §1 what it teaches · §2 the INVENTORY · §3 takes (to be walked)
+updated: 2026-12-26
+current-answer: §1 what it teaches · §2 the INVENTORY · §3 the takes · §4 the answer key
 related-designs:
   - docs/presentation/PLAN_Tutorials.md — §1 what done means · R16 (this row, CE-13194)
   - docs/blueprints/batches/HANDOFF_Coordinator_To_Tutorial_Tutorials_Batch_3.md — batch 3, self-dispatched
@@ -55,8 +55,24 @@ a **BROOK or a ROAD ford** it crosses **unordered** if it is deep enough. ⇒ �
 ⭐ That was the right shape — ⛔ **but I never checked whether my tree was current**, the cheapest first question for a red another lane owns.
 📌 Backend answered it in one line. ⇒ ⭐ **before noting a red to another lane, say which of their commits the tree holds.**
 
-## 3 · Takes — ⏳ to be walked
+## 3 · Takes — walked `2026-12-26`, UI only
 
-⭐ **Start as every walk now does** (`DESIGN_Simulated_User_Input.md`): check `GET /view → rect2D` covers the crossing before the first click,
-and verify each picker's `chosenName` — ⚠ three names have bitten already (`Swift boat (PCF)`, `C-130H Hercules` via `130`, `UH-60A Black Hawk (doors off)`).
-⚠ The destination is an **`Order.Move`**, so the walk must check the SAVED params, and the map-pick step is a walker limit (CE-18036), not a product one.
+| # | type | on screen — the gesture | subtitle (≈ 3 s) | walked |
+|---|---|---|---|---|
+| 26.1 | 🖥 | `coast`; *Add Entity ▸ Friendly…* ▸ **HMMWV (M2, crewed)** at (470, 880) by the ford; **AAV7A1** at (435, 700), on the beach by the river mouth | One river. Two vehicles. | ✅ TKB 102 crewed · 143 |
+| 26.2 | 🖥 | the HMMWV ▸ *Orders ▸ + Add task* ▸ **Move to location** ▸ *Pick Map* on the far bank (547, 895) ▸ tick **Ford** ▸ **Apply** | Ford: only when you say so. | ✅ |
+| 26.3 | 🖥 | the AAV7 ▸ the same order to the far beach (525, 700), **Ford left alone** | The same order. This one swims. | ✅ |
+| 26.4 | 🖥 | *Ctrl+S* | Save. | ✅ |
+| 26.5 | 🎬 | Preview: the HMMWV wades through the ford | It drives on the bottom. | the key's rows F |
+| 26.6 | 🎬 | the AAV7 goes into the sea, round the river mouth and up the far beach | It never touches the bottom. | the key's rows S |
+
+⏸ The refusal (`vf-hmmwv-too-deep`) and the bridge (`vf-convoy-takes-bridge`) stay as their models; not walked.
+
+⭐⭐ **Where the swimmer starts decides whether it swims.** Beside the ford it takes the ford too: swimming costs its planner three times the road. And away from the ford the river has cut banks (45°) no vehicle can enter (Vehicles in Water §12) — so it starts on the beach, the one gentle shore.
+
+⚠ **A lesson about the walker:** once *Pick Map* is pressed the button is replaced by the text *"[Picking…]"*. A probe that then finds no button under the pointer
+means the pick is ARMED — I read it as a dead button for half a day.
+
+## 4 · The answer key
+
+`scenarios/tutorials/tut-26-water-crossing` — ⭐ **PASS 7 / 7** (`2026-12-26`): the HMMWV is over the ford by 21 s; the AAV7 swims from 14 s on and is ashore on the far side at 55 s.

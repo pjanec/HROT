@@ -165,6 +165,13 @@ class Walk:
         self.press(self.field(label))
         self.type_number(value)
 
+    def then_minutes(self, minutes):
+        """The open task's 'after N min': a drag number beside the 'then' combo - Ctrl+click types into it. An open popup would eat the click."""
+        f = self.field("then: after")
+        self.post("/ui/input", {"events": [{"keyDown": "Ctrl"}, {"click": {"x": f["x2"] + 45, "y": (f["y"] + f["y2"]) / 2, "button": 0}}, {"keyUp": "Ctrl"}]})
+        self.frames(8)
+        self.type_number(minutes)
+
     def pick_field(self, label, x, y):
         """An entity field: its chip > Pick on the map > the unit."""
         self.press(self.field(label))
@@ -172,6 +179,15 @@ class Walk:
         s = self.until("the field's 'Pick on the map'", slot, 6)[0]
         self.click(s["centreX"], s["centreY"])
         self.map_click(x, y)
+
+    def pick_task_unit(self, label, x, y):
+        """An entity field of the open TASK: its chip stands left of the published rectangle. By name - 'the chip on screen' is the LAST one."""
+        f = self.field("task: " + label)
+        self.click(f["x"] - 40, (f["y"] + f["y2"]) / 2)
+        s = self.until("the field's 'Pick on the map'", lambda: self.slots("entityField.pickOnMap"), 6)[0]
+        self.click(s["centreX"], s["centreY"])
+        self.map_click(x, y)
+        self.frames(8)
 
     def save(self):
         self.post("/ui/input", {"events": [{"keyDown": "Ctrl"}, {"key": "S"}, {"keyUp": "Ctrl"}]})
@@ -198,8 +214,9 @@ class Walk:
     def pick_location(self, x, y):
         """The open task's 'Pick Map', then the point. A press that did not arm makes the map click DESELECT the unit: that is checked."""
         unit = self.get("/selection")["primary"]
-        self.press(self.slots("row.pickMap")[0])
-        self.frames()
+        if self.slots("row.pickMap"):   # once pressed the button is the text "[Picking...]" - no button there means the pick IS armed
+            self.press(self.slots("row.pickMap")[0])
+        self.frames(10)
         self.map_click(x, y)
         self.frames()
         if self.get("/selection")["primary"] != unit:
