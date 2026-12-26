@@ -39,7 +39,7 @@ could not be given a home, and her deck could not be anyone's (CE-6630); plus *E
 | 19.8 | 🖥 | *Jet ▸ Orders ▸ + Wait* **0.1** min *+ Move* **1250, 4300, 600**, speed **150** ▸ Apply | The jet goes first, off the stopped ship. | ✅ (a launch off her while she is UNDER WAY does not roll — §2, NOTE to aero) |
 | 19.9 | 🖥 | *Helo ▸ Home runway* ▸ her deck; *Orders ▸ + Wait* **0.8** min *+ Move* **1250, 900, 150**, speed **30** *+ Return to base* ▸ Apply | Then the helicopter, off her moving deck. | ✅ after CE-6630 (no Home runway tab for a helicopter) |
 | 19.10 | 🖥 | *File ▸ Save*; Play | The jet rolls off her bow and climbs; she gets under way; the helicopter lifts off her moving deck with the men inside and flies north. | ✅ in the key (§3) |
-| 19.11 | ⏸ | (watch) the helo comes back and lands on her; the men step off | Home again. | ⏸ the helo hovers waiting for a spot once she has moved ([NOTE → aero](../../blueprints/batches/NOTE_Ui_To_Aero_Helo_Recovery_Underway_Never_Lands.md)); the jet's recovery waits on CE-14029 |
+| 19.11 | ⏸ | (watch) the helo comes back and lands on her; the men step off | Home again. | ✅ lands on her deck wherever she has sailed, about 112 s (aero CE-14032, [NOTE](../../blueprints/batches/NOTE_Aero_To_Ui_The_Helicopter_Comes_Home.md)); the men stepping off: not checked |
 
 ## 2. What the walk found
 
@@ -48,7 +48,7 @@ could not be given a home, and her deck could not be anyone's (CE-6630); plus *E
 | [CE-6629](../../blueprints/Blueprint_Issues_Tracker.md) | ⛔ a ship placed on the sea was born on the SEA BED (z −25); an aircraft clicked onto her deck was born under her, never boarded; an aircraft placed flying over her was 5 m up (bed + 30) | ✅ the one birth-level place rests a level-0 birth on the water or a moving deck (DESIGN_Vehicles_With_Decks §8a; cross-lane, NOTE to backend + aero) |
 | [CE-6630](../../blueprints/Blueprint_Issues_Tracker.md) | ⛔ *Return to base* fits a helicopter but needs a home; the **Home runway** tab was fixed-wing only and listed only the terrain's runways | ✅ offered for rotorcraft; lists her deck (`FramePoses.RunwaysWith`) |
 | CE-6592 (used) | *Edit ▸ Delete* — the walk deleted and re-placed units from the ORBAT tree | ✅ built earlier today |
-| NOTE → aero | the helo's *Return to base* onto a carrier that has MOVED never lands; `nv-carrier-plane-recovers-underway`'s F3 is red, so it never tests it · a jet's take-off roll off her while she sails does not start | open (aero) |
+| NOTE → aero | the helo's *Return to base* onto a carrier that has MOVED never lands; `nv-carrier-plane-recovers-underway`'s F3 is red, so it never tests it · a jet's take-off roll off her while she sails does not start | ✅ the helo half fixed by aero (CE-14032; key H3 ends 105 s, new H4 "back aboard"); also CE-14037 (a hand-placed helo on a moving deck destroyed at lift-off) · the jet's roll: not answered |
 | P3 (CE-6592) | *Board…* into a vehicle with no seats (UH-60 400) does nothing, then a stale *"Embark got no answer"* toast · the *Board… List…* offers every unit · the carrier draws as a point symbol in 2-D, not her deck outline (deck placement is blind) · the deck runway is named after its template (`cvn65-flight-deck`), not the ship · the Playable slot keeps the old name after a rename · deleting the carrier leaves her two crew standing · the carrier's gallery picture is a plain box · a task handle drag did not reorder | noted |
 | watch | `assets/terrain/coast/preview.jpg` was deleted from the working tree once during the walk (restored from git) | watch |
 
