@@ -231,6 +231,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Urban_HeadTarget] = D(5, 1, 0, 5, 25, 204, 0),   // HeadTarget — HROT Target · 204 = head target
             [TkbEntityTypes.Urban_NoShootSilhouette] = D(5, 1, 0, 5, 25, 205, 0),   // NoShootSilhouette — HROT Target · 205 = no-shoot silhouette
             [TkbEntityTypes.Urban_InfantryMachineGunner] = D(3, 1, 0, 10, 35, 0, 0),   // InfantryMachineGunner — SISO Conventional forces · machine gun
+            [TkbEntityTypes.Urban_InfantrySoldierHumanEyes] = D(3, 1, 0, 10, 5, 0, 201),   // ⭐ CE-3890 InfantrySoldierHumanEyes — the rifleman, 200° eyes · HROT extra 201
             [TkbEntityTypes.Munition_M67Grenade] = D(2, 9, 225, 2, 85, 1, 0),   // M67 grenade — SISO Fragmentation M67
             [TkbEntityTypes.Munition_81mmMortarHe] = D(2, 9, 225, 2, 8, 11, 0),   // 81mm mortar HE — SISO M374 81 mm HE
             [TkbEntityTypes.Munition_556Ball] = D(2, 8, 225, 2, 1, 5, 0),   // 5.56x45 ball — SISO M855 (5.56 ball; was 1.4)

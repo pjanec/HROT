@@ -32,6 +32,22 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `16:45` — **tutorial's batch 5 done** ([REPORT](https://github.com/pjanec/HROT/blob/tutorial/docs/blueprints/batches/REPORT_Tutorial_Batch_5.md)): T42 14/14 · T43 16/16 ·
+  T44 17/17 · T45 11/11 · T28 Sea drones (boats only, R-4445) 10/10 · plus T34b 6/6 and T10b 13/13; seven editor gaps built; four open rows
+  (CE-18053 the battalion fight's census · CE-18054 *Hold fire* on a boat · CE-18059 panicked cattle · CE-18062 an HMMWV boards three of five) already
+  noted to behaviors / backend. **Behaviors: `front-trench-occupy` GREEN** (B-5); the drone assault's last red measured (a bay move ends on the lip).
+  Backend: CE-3889 ① measured — nothing to build; on its standing queue (Vehicles_With_Decks). Tutorial goes on to batch 6.
+
+- `15:55` — user: *"Yes merge"* — **`backend` merged into `coordinator`** (12 commits from backend + coordinator only; 371 lines; one scan hit, the once-per-run
+  verify report). No conflicts; tracker / catalogue (796 / 796) / ledger checks green. Backend's smoke row covers it (76 / 76 at `37cde84c0f`).
+
+- `15:45` — **backend's K-4…K-8 done** ([NOTE](https://github.com/pjanec/HROT/blob/backend/docs/blueprints/batches/NOTE_Backend_To_Coordinator_Silent_Drops_Done.md); smoke 76 / 76):
+  **CE-3887 — every load now NAMES what CE-168 drops** (one warning per type, in the log and the verify report); CE-3890 the audit (12 scenarios differed,
+  stale blocks removed from 13 files; the 200° sentry is TKB type 2029); ⚠ **CE-3891 → behaviors: the hill-attack family is red BECAUSE of CE-168** — with
+  real eyes the platoon re-dispatches its attack ~1758 times and never fires (a realism red; no block restored). K-6 green; K-8 swimming already on the wire,
+  the slide filed (CE-3888). CE-3889's two questions answered here, not by the user: ① measure first (approved) · ② already built (CE-3726, Space at a link)
+  — [NOTE](NOTE_Coordinator_To_Backend_CE3889_Answered.md). behaviors still on B-5 (a bound's drop issued its blend early). Not yet merged into `coordinator`.
+
 - `13:01` — **smoke on the MERGED `coordinator` (`9e547dfb5e`: drone + backend + behaviors): 76 / 76 PASS, 0 VOID, 2 795 s (47 min)** — the three lanes'
   work holds together. (R-4445 narrowed the same hour: sea drones allowed; FPV / bomber / swarm items paused.)
 

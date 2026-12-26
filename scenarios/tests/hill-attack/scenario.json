@@ -99,16 +99,6 @@
       "TkbIdentity": {
         "TkbType": 303
       },
-      "NavigationIntent": {
-        "Mode": "None",
-        "ReverseAllowed": 0,
-        "FinalDestination": [0, 0, 0],
-        "TargetSpeed": 0,
-        "ArrivalRadius": 0,
-        "IntentId": 0,
-        "TargetNodeId": 0,
-        "TrajectoryId": 0
-      },
       "MapDisplayComponent": {
         "LayerMask": 5
       },
@@ -230,16 +220,6 @@
       "TkbIdentity": {
         "TkbType": 100
       },
-      "NavigationIntent": {
-        "Mode": "DirectPoint",
-        "ReverseAllowed": 0,
-        "FinalDestination": [523, 401, 0],
-        "TargetSpeed": 15,
-        "ArrivalRadius": 5,
-        "IntentId": 3,
-        "TargetNodeId": 0,
-        "TrajectoryId": 0
-      },
       "MapDisplayComponent": {
         "LayerMask": 5
       },
@@ -252,11 +232,6 @@
       "EntityInfo": {
         "Name": "Tank Platoon (Auto Spawn)-1",
         "ForceId": "Friend"
-      },
-      "PerceptionReceptor": {
-        "HearingRange": 4000,
-        "VisionRange": 100,
-        "FieldOfViewCos": 0
       }
     },
     "7ffac85c-0871-4e12-8c61-b810c0d9faa2": {
@@ -366,16 +341,6 @@
       "TkbIdentity": {
         "TkbType": 100
       },
-      "NavigationIntent": {
-        "Mode": "DirectPoint",
-        "ReverseAllowed": 0,
-        "FinalDestination": [526, 450, 0],
-        "TargetSpeed": 15,
-        "ArrivalRadius": 5,
-        "IntentId": 3,
-        "TargetNodeId": 0,
-        "TrajectoryId": 0
-      },
       "MapDisplayComponent": {
         "LayerMask": 5
       },
@@ -388,11 +353,6 @@
       "EntityInfo": {
         "Name": "Tank Platoon (Auto Spawn)-2",
         "ForceId": "Friend"
-      },
-      "PerceptionReceptor": {
-        "HearingRange": 4000,
-        "VisionRange": 100,
-        "FieldOfViewCos": 0
       }
     },
     "3c735b11-677c-4c39-a8f1-c33246a83a33": {
@@ -502,16 +462,6 @@
       "TkbIdentity": {
         "TkbType": 100
       },
-      "NavigationIntent": {
-        "Mode": "DirectPoint",
-        "ReverseAllowed": 0,
-        "FinalDestination": [529, 499, 0],
-        "TargetSpeed": 15,
-        "ArrivalRadius": 5,
-        "IntentId": 3,
-        "TargetNodeId": 0,
-        "TrajectoryId": 0
-      },
       "MapDisplayComponent": {
         "LayerMask": 5
       },
@@ -524,11 +474,6 @@
       "EntityInfo": {
         "Name": "Tank Platoon (Auto Spawn)-3",
         "ForceId": "Friend"
-      },
-      "PerceptionReceptor": {
-        "HearingRange": 4000,
-        "VisionRange": 100,
-        "FieldOfViewCos": 0
       }
     },
     "7a36b131-20ad-4ea7-a519-040ffc55c31f": {
@@ -638,16 +583,6 @@
       "TkbIdentity": {
         "TkbType": 100
       },
-      "NavigationIntent": {
-        "Mode": "DirectPoint",
-        "ReverseAllowed": 0,
-        "FinalDestination": [532, 548, 0],
-        "TargetSpeed": 15,
-        "ArrivalRadius": 5,
-        "IntentId": 3,
-        "TargetNodeId": 0,
-        "TrajectoryId": 0
-      },
       "MapDisplayComponent": {
         "LayerMask": 5
       },
@@ -660,11 +595,6 @@
       "EntityInfo": {
         "Name": "Tank Platoon (Auto Spawn)-4",
         "ForceId": "Friend"
-      },
-      "PerceptionReceptor": {
-        "HearingRange": 4000,
-        "VisionRange": 100,
-        "FieldOfViewCos": 0
       }
     },
     "5525100c-8237-4b0a-ab47-be43a2b30dce": {
@@ -845,16 +775,6 @@
       "TkbIdentity": {
         "TkbType": 100
       },
-      "NavigationIntent": {
-        "Mode": "None",
-        "ReverseAllowed": 0,
-        "FinalDestination": [0, 0, 0],
-        "TargetSpeed": 0,
-        "ArrivalRadius": 0,
-        "IntentId": 0,
-        "TargetNodeId": 0,
-        "TrajectoryId": 0
-      },
       "MapDisplayComponent": {
         "LayerMask": 5
       },
@@ -867,11 +787,6 @@
       "EntityInfo": {
         "Name": "M1 Abrams",
         "ForceId": "Hostile"
-      },
-      "PerceptionReceptor": {
-        "HearingRange": 4000,
-        "VisionRange": 100,
-        "FieldOfViewCos": 0
       }
     },
     "fd267b0c-72db-400d-8174-3bff96460ae8": {
@@ -977,16 +892,6 @@
       "TkbIdentity": {
         "TkbType": 100
       },
-      "NavigationIntent": {
-        "Mode": "None",
-        "ReverseAllowed": 0,
-        "FinalDestination": [0, 0, 0],
-        "TargetSpeed": 0,
-        "ArrivalRadius": 0,
-        "IntentId": 0,
-        "TargetNodeId": 0,
-        "TrajectoryId": 0
-      },
       "MapDisplayComponent": {
         "LayerMask": 5
       },
@@ -999,11 +904,6 @@
       "EntityInfo": {
         "Name": "M1 Abrams",
         "ForceId": "Hostile"
-      },
-      "PerceptionReceptor": {
-        "HearingRange": 4000,
-        "VisionRange": 100,
-        "FieldOfViewCos": 0
       }
     }
   }

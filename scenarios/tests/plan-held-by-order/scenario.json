@@ -170,11 +170,6 @@
       "EntityInfo": {
         "Name": "M2 Bradley IFV",
         "ForceId": "Friend"
-      },
-      "PerceptionReceptor": {
-        "HearingRange": 2500,
-        "VisionRange": 5000,
-        "FieldOfViewCos": 0
       }
     }
   }

@@ -739,6 +739,10 @@ namespace Hrot.Map.Common
         public const long Urban_FlamethrowerSoldier = 2022;
         /// <summary>⭐ <c>CE-2562</c> — the regular infantry machine gunner: the InfantrySoldier with the squad's machine gun (2028 measured free repo-wide, 2026-12-14; ⛔ a permanent wire value).</summary>
         public const long Urban_InfantryMachineGunner = 2028;
+        /// <summary>⭐ <c>CE-3890</c> (coordinator K-5) — the InfantrySoldier with a HUMAN field of view (200°) instead of the type's 360°: what <c>ld-sentry-surprise</c>
+        /// authored as a <c>PerceptionReceptor</c> block, which CE-168 ignores on load (DESIGN_Entity_State_Sourcing §3.0). ⚠ LD-4 (narrow every human to ~200°) makes it
+        /// 2002 again. 2029 measured free on every lane, 2026-12-26; ⛔ a permanent wire value.</summary>
+        public const long Urban_InfantrySoldierHumanEyes = 2029;
         /// <summary>⭐ <c>CE-4649</c> (BW-11) — the ARCHERY TARGET prop: a straw boss on a stand (a thin box with an <see cref="ArcheryTargetDto"/> scoring face).</summary>
         public const long Urban_ArcheryTarget = 2015;
         /// <summary>⭐ B-2 (CE-4798; marksmanship §15 B2-5) — the SCORING-FACE targets, beside 2015 (2023…2027 measured free on every lane's catalogue, repo-wide, <c>2026-12-02</c>; ⛔ permanent wire values): a round 10-ring face, a full and a half silhouette, a head target, a no-shoot silhouette.</summary>

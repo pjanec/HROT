@@ -231,6 +231,9 @@ namespace Hrot.Core.Tkb
             //   soldier's parts (stance, stress, look, under-fire move) — they walked to their posts and never fired. A scenario gives him the role
             //   ("Designation": "MachineGunner"); the post plan puts him on the longest view (D-2h), FireBursts fires his bursts (R-2167).
             Soldier(tkb, "InfantryMachineGunner", TkbEntityTypes.Urban_InfantryMachineGunner, MachineGun(), Pistol());
+            // ⭐ CE-3890 (K-5) — InfantrySoldierHumanEyes (2029): the SAME soldier with a 200° field of view (LD-1's human eyes, before LD-4 narrows 2002 itself).
+            //   📐 ld-sentry-surprise authored 200° as a PerceptionReceptor block, ignored on load since CE-168 — its sentry saw all round, the same as its 360° control.
+            SoldierCore(tkb, "InfantrySoldierHumanEyes", TkbEntityTypes.Urban_InfantrySoldierHumanEyes, HumanFieldOfViewDegrees, Rifle(), Pistol());
 
             // ⭐ CE-3510 (training §22 RW-1 / RW-5) — TraineeBody (2017): the InfantrySoldier with NO WeaponSuiteDto. His weapon channel comes from his brain
             //   tier (BehaviorTkbTranslator), so he fires the weapon in his hands (WeaponSystems.PrimaryMount: no own mount 0 ⇒ his first controlled,
@@ -377,7 +380,12 @@ namespace Hrot.Core.Tkb
 
         /// <summary>⭐ <c>CE-2562</c> — THE regular infantry soldier's template (the InfantrySoldier 2002, extracted unchanged): his body, gait, brain
         /// tier, health, injury, carrier, senses, sounds and animation, with <paramref name="mounts"/> as his weapons.</summary>
-        private static void Soldier(ITkbDatabase tkb, string name, long type, params WeaponMountDto[] mounts)
+        private static void Soldier(ITkbDatabase tkb, string name, long type, params WeaponMountDto[] mounts) => SoldierCore(tkb, name, type, 360f, mounts);
+
+        /// <summary>⭐ CE-3890 — a human's field of view (DESIGN_Look_Direction_And_FOV, the decision: "narrow humans to ~200°").</summary>
+        public const float HumanFieldOfViewDegrees = 200f;
+
+        private static void SoldierCore(ITkbDatabase tkb, string name, long type, float fieldOfViewDegrees, params WeaponMountDto[] mounts)
         {
             var t = new TkbTemplate(name, type);
             Master(t, name);
@@ -390,7 +398,7 @@ namespace Hrot.Core.Tkb
             var suite = new WeaponSuiteDto();
             foreach (var m in mounts) suite.Mounts.Add(m);
             t.AddDescriptor(suite);
-            t.AddDescriptor(new SensorCapabilitiesDto { VisionRange = SoldierVisionRange, HearingRange = SoldierHearingRange, FieldOfViewDegrees = 360f });
+            t.AddDescriptor(new SensorCapabilitiesDto { VisionRange = SoldierVisionRange, HearingRange = SoldierHearingRange, FieldOfViewDegrees = fieldOfViewDegrees });
             t.AddDescriptor(Sounds(FootstepsRange, SoundSourceClass.Footsteps, RifleShotRange, SoundSourceClass.SmallArms));
             t.AddDescriptor(BuildMannequinAnimationDef());  // ST-011
             tkb.Register(t);
