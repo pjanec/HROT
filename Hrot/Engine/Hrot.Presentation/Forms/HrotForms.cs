@@ -59,6 +59,7 @@ public static class HrotForms
 
     // ⭐ before Unit: static fields initialise in textual order
     private static readonly string[] WeaponPostures = { "At ease", "Ready", "Aimed" };
+    private static readonly string[] PilotSkills = { "Rookie", "Veteran", "Ace" };   // ⭐ CE-18067 — PilotSkill's order
     private static readonly string[] HeldItems = { "Nothing", "Weapon", "Throwable", "Phone", "Binoculars" };
     private static readonly string[] CarriedAsWords = { "Carried", "Dragged", "Stretcher" };   // CarryMode.Carried / Dragged / Stretcher, minus the Seated offset
     private static readonly string[] SeedWords = { "Pending", "Applied", "Refused", "Sent" };   // by outcome; "Sent" = the journal no longer holds the request
@@ -232,6 +233,11 @@ public static class HrotForms
                             InfoTip = "What the drone starts with. It drains in the air; empty, it comes down where it is." },
             new FormField { Label = "Fuel (%)", Attribute = "Energy.Left", Min = 0, Max = 1, Slider = true, Percent = true, Has = static (w, e) => HasEnergy(w, e) && !Fdp.Toolkit.Motion.DroneBatteries.IsUnmannedAir(w.GetDisType(e)),
                             InfoTip = "What the plane starts with. It drains in the air; a turnaround fills it." },
+            // ⭐ CE-18066 / CE-18067 (tutorial T52) — how an aircraft starts: the height a type is placed at (300 m for a jet) was fixed, and a pilot's skill had no control
+            new FormField { Label = "Height above ground", Has = AircraftStart.Flies, ReadNumber = AircraftStart.HeightAboveGround, Apply = AircraftStart.SetHeight, Min = 0, Max = 15000, Unit = "m",
+                            InfoTip = "Where it starts, over the ground under it. 0 is parked." },
+            new FormField { Label = "Pilot", Kind = FieldKind.Choice, Choices = PilotSkills, Has = Fdp.Toolkit.Motion.Fighters.Is, ReadNumber = AircraftStart.Skill, Apply = AircraftStart.SetSkill,
+                            InfoTip = "How fast he reacts, how hard he turns and how well he decides in an air fight." },
             // ⭐ CE-18061 (tutorial T10b) — a vehicle rigged for an airdrop (Crew & cargo ▸ Cargo hold of the aircraft rigs it): how long its men take to free it once it is down
             new FormField { Label = "Time to free it", Attribute = "Cargo.DeRigSeconds", Min = 1, Max = 3600, InfoTip = "It is lashed to a platform for the drop. Two men beside it free it in this time; until then it cannot move." },
             // ⭐ CE-6501 (DESIGN_Bridge_Laying §13, mockup ③) — a bridge engineer: what it does with its span, and the last refusal in its own words (read-only)

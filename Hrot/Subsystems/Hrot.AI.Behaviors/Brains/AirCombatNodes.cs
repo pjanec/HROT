@@ -77,17 +77,7 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>⭐ CE-10005 — a fighter: a fixed-wing that carries an air-to-air mount on its type.</summary>
-        public static bool IsFighter(EntityRepository world, Entity self)
-        {
-            if (Locomotions.Of(world, self) != LocomotionClass.FixedWing) return false;
-            for (int i = 0; i < 8; i++)
-            {
-                var m = CombatTkb.MountOf(world, self, i);
-                if (m == null) break;
-                if (m.Category == WeaponCategory.AirToAir) return true;
-            }
-            return false;
-        }
+        public static bool IsFighter(EntityRepository world, Entity self) => Fighters.Is(world, self);
 
         /// <summary>One tick of the fight (the profile's whole stage machine). Success: the target is down or the fighter is out; Failure: no weapon.</summary>
         public static NodeStatus Fight(ref AirAttackParams p, ref AirAttackState ws, Entity self, EntityRepository world, double now)
