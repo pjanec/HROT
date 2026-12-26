@@ -332,6 +332,41 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.Equal(-1, TurretParts.IndexOf(1000));   // a TKB sensor's part id is not a turret's
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-5121</c> — an arc that crosses straight astern (30° … 330°, the cutter's): the turret is built facing aft, never traverses through the dead zone
+        /// ahead, turns from −170° to +170° through astern, and clamps an aim ahead to the nearer limit. 🔴 Red-proof: <c>CrossesAstern</c> false ⇒ InArc(170°) false.
+        /// </summary>
+        [Fact]
+        public void CE5121_ATurretFacingAft_RestsAstern_AndTraversesAcrossIt()
+        {
+            const float d = MathF.PI / 180f;
+            var aft = new TurretDto { TraverseMinDeg = 30f, TraverseMaxDeg = 330f, TraverseRateDegPerSec = 90f, ElevationMinDeg = -5f, ElevationMaxDeg = 60f };
+            _repo.RegisterComponent<TurretPose>();
+            var template = new TkbTemplate("Cutter", 3);
+            var suite = new TurretSuiteDto();
+            suite.Turrets.Add(aft);
+            template.AddDescriptor(suite);
+            var owner = _repo.CreateEntity();
+            new TurretTkbTranslator().Inject(_repo, owner, template);
+
+            var rest = _repo.GetComponentRO<TurretPose>(TurretParts.Find(_repo, owner, 0));
+            Assert.Equal(180f * d, MathF.Abs(rest.Azimuth), 3);
+            Assert.True(TurretSlew.InArc(aft, 170f * d, 0f));
+            Assert.True(TurretSlew.InArc(aft, -170f * d, 0f));
+            Assert.False(TurretSlew.InArc(aft, 0f, 0f));
+            Assert.False(TurretSlew.InArc(aft, 20f * d, 0f));
+
+            var pose = new TurretPose { Azimuth = (Fdp.Core.Angle)(-170f * d) };
+            var next = TurretSlew.Step(pose, 170f * d, 0f, aft, 0.1f);   // 20° apart across astern: 9° of it in this step
+            Assert.Equal(-179f * d, (float)next.Azimuth, 3);
+            var left = new TurretPose { Azimuth = (Fdp.Core.Angle)(40f * d) };
+            Assert.Equal(49f * d, (float)TurretSlew.Step(left, -40f * d, 0f, aft, 0.1f).Azimuth, 3);   // the long way, astern — never through ahead
+
+            var (az, _) = TurretSlew.ClampToArc(aft, 10f * d, 0f);
+            Assert.Equal(30f * d, az, 3);
+            Assert.Equal(-30f * d, TurretSlew.ClampToArc(aft, -10f * d, 0f).Azimuth, 3);
+        }
+
         /// <summary>⭐ WL-1 — a turret is not a weapon mount: the mount enumeration (weapon choice, utility scoring) does not see it,
         /// and a turret pose set on the part reads back through <see cref="TurretParts.PoseOf"/>.</summary>
         [Fact]

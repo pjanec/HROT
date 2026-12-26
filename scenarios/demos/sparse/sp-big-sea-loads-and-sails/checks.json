@@ -1,0 +1,107 @@
+{
+ "$doc": "docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md \u00a77 sp-big-sea-loads-and-sails - the scale check: it loads, and the paths are planned; nobody travels.",
+ "runFor": 20,
+ "golden": false,
+ "load": {
+  "maxSeconds": 30,
+  "maxMb": 4096
+ },
+ "do": [
+  {
+   "name": "out to sea",
+   "at": 2,
+   "order": {
+    "who": "Blue Speedboat",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 20,
+     "target": [
+      20000,
+      18000,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "name": "round the island",
+   "at": 10,
+   "order": {
+    "who": "Blue Speedboat",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 20,
+     "target": [
+      20000,
+      22950,
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the plan out to the open sea is whole",
+   "on": "route",
+   "who": "Blue Speedboat",
+   "after": 2,
+   "before": 7,
+   "planned": true,
+   "ends": [
+    20000,
+    18000
+   ],
+   "within": 60,
+   "length": [
+    "<=",
+    4600
+   ]
+  },
+  {
+   "name": "(F2) the plan to the far shore is whole",
+   "on": "route",
+   "who": "Blue Speedboat",
+   "after": 10,
+   "before": 15,
+   "planned": true,
+   "ends": [
+    20000,
+    22950
+   ],
+   "within": 60,
+   "length": [
+    "<=",
+    5000
+   ]
+  },
+  {
+   "name": "(F3) it goes round the island, not over it",
+   "on": "route",
+   "who": "Blue Speedboat",
+   "after": 10,
+   "before": 15,
+   "planned": true,
+   "avoids": [
+    20000,
+    22000
+   ],
+   "within": 800
+  },
+  {
+   "name": "(R) Blue Speedboat's move never fails",
+   "never": {
+    "on": "field",
+    "who": "Blue Speedboat",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  }
+ ]
+}

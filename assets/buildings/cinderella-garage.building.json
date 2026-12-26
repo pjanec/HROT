@@ -1,0 +1,93 @@
+{
+ "$comment": "CE-5112 (NOTE_UnrealIg_To_Backend_Ferries_And_Cutter \u00a7\u2461) - the cruise ferry CINDERELLA's (type 159) GARAGE, carried by the ship (Gen.DeckLayout -> FramedBuilding): a steel floor x -90.70 ... +40.0, y +-13.0, ceiling 8.86 m above it, the stern open (the ramp is the type's opening, hinge -90.70 / z 2.13). Local metres in the ship's frame (x forward, origin mid-length on the water line); frameZ lifts the floor 2.13 m above it. The sides and the forward bulkhead resist as the HULL. Every piece merged (the ship's model draws it). Lanes at y 0, +-4.6 are paint.",
+ "name": "cinderella-garage",
+ "material": "steel-plate",
+ "roof": [
+  [
+   [
+    -90.7,
+    -13.3
+   ],
+   [
+    40.0,
+    -13.3
+   ],
+   [
+    40.0,
+    13.3
+   ],
+   [
+    -90.7,
+    13.3
+   ]
+  ]
+ ],
+ "frameZ": 2.13,
+ "footprint": [
+  [
+   -90.7,
+   -13.3
+  ],
+  [
+   40.0,
+   -13.3
+  ],
+  [
+   40.0,
+   13.3
+  ],
+  [
+   -90.7,
+   13.3
+  ]
+ ],
+ "storeys": [
+  {
+   "height": 8.86,
+   "floorMerged": true,
+   "walls": [
+    {
+     "from": [
+      -90.7,
+      -13.15
+     ],
+     "to": [
+      40.0,
+      -13.15
+     ],
+     "thickness": 0.3,
+     "material": "hull-side",
+     "merged": true
+    },
+    {
+     "from": [
+      40.0,
+      13.15
+     ],
+     "to": [
+      -90.7,
+      13.15
+     ],
+     "thickness": 0.3,
+     "material": "hull-side",
+     "merged": true
+    },
+    {
+     "from": [
+      40.0,
+      -13.15
+     ],
+     "to": [
+      40.0,
+      13.15
+     ],
+     "thickness": 0.3,
+     "material": "hull-front",
+     "merged": true
+    }
+   ]
+  }
+ ],
+ "roofMerged": true,
+ "pathsAboard": true
+}

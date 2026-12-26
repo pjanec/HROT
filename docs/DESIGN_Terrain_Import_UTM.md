@@ -1472,7 +1472,7 @@ through the hook (a rail per host kind on the constructed catalog). **Scenario:*
 
 ---
 
-## 14. ⭐ A STAMPED navmesh load — CE-5120 *(zones, `2026-12-25`; build-state: DESIGN — not approved, not built)*
+## 14. ⭐ A STAMPED navmesh load — CE-5120 *(zones, `2026-12-25`; build-state: BUILT `2026-12-25`; as-built §14.5)*
 
 **Goal (R-5079):** the LOAD of an imported terrain is what is limited. **Acceptance on the 40 km sparse set: ≤ 4 GB peak per node, ≤ 30 s** (design values), and the preview starts.
 
@@ -1564,7 +1564,7 @@ graph TD
 
 | ⭐ rule | |
 |---|---|
-| **the key** | `TerrainContentHash.OfTerrain` · the overlay's hash and the variant's absent features · the recipe folder's hash · `NavmeshBakeSettings.Encode()` (fine and outer) · layers, tile size, draughts, the band / vehicle-water / link switches · `BakeFormat` · the module version ids of the two assemblies that make geometry. ⛔ No hand-kept "input revision": it rots |
+| **the key** | `TerrainContentHash.OfTerrain` · the overlay's hash and the variant's absent features · the recipe folder's hash · `NavmeshBakeSettings.Encode()` (fine and outer) · layers, tile size, draughts, the band / vehicle-water / link switches · `BakeFormat` · ⛔ SUPERSEDED by §14.5 (`CE-5134`): module version ids, and *"no hand-kept input revision"* |
 | **a hit** | the previous-keys map and `TileKeys` are filled from the index exactly as a bake fills them ⇒ the first obstacle bake and carve behave as today |
 | **empty layers** | the index must also hold the `EmptyLayerHash` keys, or the first dirty bake re-gathers every clean empty tile |
 | **overlay** | v1: an overlay makes the key differ ⇒ today's path, then stamped in the machine cache |
@@ -1581,3 +1581,19 @@ graph TD
 | L5 | measure | 40 km: ≤ 30 s, ≤ 4 GB, preview starts |
 
 ⚠ The 30 s is a lean, not a measurement: it assumes the inputs, shore band (11 s) and water grid are all saved or cheap.
+
+### 14.5 As built *(zones-ce5120, `2026-12-25`)*
+
+**Measured on the 40 km sparse set (editor, 4 cores, two runs): load 14.0 s and 15.5 s, peak 1.1 GB, the preview starts. Before: 425 s for the navmesh, then ejected.**
+Stages of the stamped load: inputs read 0.05 s · land tiles 1.2 s · boats' layers 1.1 s · outer crossings 10–13 s · outer tiles 0.005 s.
+
+| item | built | deviation from §14.3, and why |
+|---|---|---|
+| the stamp | `NavBakeStamp`: `navtiles/bake.stamp` (import) or `stamps/<key>.stamp` (machine cache); the keys of every tile and empty layer. `TerrainWorld.BakeSource` marks a world read from a folder; a derived world is never stamped | the keys are saved, not read back from the pack indexes |
+| recipes in the key | the NAMES and content of the recipes and templates the reading used (`TerrainReadLog`, `TerrainWorld.BakeRecipes`) | ⚠ not the recipe folders: a node's folders are not the importer's, so the key never matched across processes |
+| code in the key | ⭐ `CE-5134` (zones, `2026-12-25`): **none from the build.** `RecastNavmeshBaker.BakeFormat` and the stamp's `Version` (2) only — **a change to what the gather or bake produces must bump `BakeFormat`**; `NavBakeStampTests` pins a small world's tile keys and fails until it does. ⚠ The tile cache's own key hashes the gathered triangles, the stamp skips the gather: the pin covers only what that small world contains. ⛔ SUPERSEDED: module version ids of `Fdp.Core`, `Fdp.Toolkits`, Recast, DotRecast (every rebuild unstamped every import: 458 s on `opensea-sparse`) | user-approved trade: a forgotten bump serves stale tiles |
+| saved inputs | `NavBakeInputs` (`bake.inputs`, 2.9 MB): shore band, band water, vehicle water, open-water grid, the outer cells' cut mask (added with the scale scenarios) — priming their caches | links, doorways and fine areas are cheap and stay computed; outer crossings are computed (parallel cut mask) |
+| found by measuring | ① `WaterGrid.Build` was silent ⇒ the ejection. ② `SurfaceClassGrid` tested each 5 m cell against every edge: minutes on the first stepped frame. ③ the outer cut mask: ~25 s, one core, silent. All three now by rows and, ①③, parallel | not in the design |
+| not built | a carve or rebake after a stamped load still computes its inputs (the volumes and band are primed; links are not) | the design's L4 carve-equality rail is replaced by equality of the saved products |
+
+Rails: `NavmeshPrefillTests.CE5120_AStampedLoad_IsTheGatheredLoad_TileForTile` (tile bytes, keys, saved products; a changed world file is not stamped; red-proved), `SurfaceClassGridTests` (red-proved).

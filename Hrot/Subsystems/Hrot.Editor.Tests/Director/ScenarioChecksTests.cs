@@ -1194,6 +1194,88 @@ public sealed class ScenarioChecksTests
             Assert.True(all.Contains(expected, StringComparison.Ordinal), expected + " — got: " + all);
     }
 
+    /// <summary>
+    /// ⭐⭐ <c>CE-5130</c> (DESIGN_Sparse_Terrain_Build §7a) — the <c>route</c> cue reads the path the mover HOLDS: planned (whole, ending at the order's point),
+    /// length, ends, passes, avoids; a partial plan is not planned; a host with no pool reads the recorded <c>PathTrace</c>.
+    /// 🔴 Red-proofs: planned without the end-of-path test ⇒ the partial plan reads planned; avoids inverted ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE5130_TheRouteCue_JudgesThePathTheMoverHolds()
+    {
+        var c = Parse("""
+            { "runFor": 10, "expect": [
+              {"name": "planned", "on": "route", "who": "A", "planned": true},
+              {"name": "length", "on": "route", "who": "A", "length": ["<=", 1500]},
+              {"name": "long", "on": "route", "who": "A", "length": ["<=", 1100]},
+              {"name": "ends", "on": "route", "who": "A", "ends": [1000, 0], "within": 5},
+              {"name": "passes", "on": "route", "who": "A", "passes": [250, 200], "within": 5},
+              {"name": "misses", "on": "route", "who": "A", "passes": [500, 0], "within": 100},
+              {"name": "avoids", "on": "route", "who": "A", "avoids": [500, 0], "within": 100},
+              {"name": "hits", "on": "route", "who": "A", "avoids": [500, 400], "within": 100}] }
+            """, out var problems);
+        Assert.Empty(problems);
+
+        using var pool = new CarKinem.Trajectory.TrajectoryPoolManager();
+        using var repo = new EntityRepository();
+        repo.RegisterComponent<Fdp.Toolkit.Navigation.NavigationIntent>();
+        repo.RegisterComponent<Fdp.Toolkit.Navigation.NavigationStatus>();
+        repo.RegisterComponent<CarKinem.Core.NavState>();
+        repo.RegisterComponent<CarKinem.Core.PathTrace>();
+        repo.RegisterComponent<NetworkIdentity>();
+        repo.RegisterComponent<EntityInfo>();
+        var e = repo.CreateEntity();
+        repo.AddComponent(e, new NetworkIdentity { Value = 7 });
+        repo.AddComponent(e, new EntityInfo { Name = new FixedString64("A") });
+        int path = pool.RegisterTrajectory(new Vector3[] { new(0, 0, 0), new(500, 400, 0), new(1000, 0, 0) }, null);
+        repo.AddComponent(e, new Fdp.Toolkit.Navigation.NavigationIntent { IntentId = 3, Mode = Fdp.Toolkit.Navigation.NavigationMode.PathToPoint, FinalDestination = new Vector3(1000, 0, 0), ArrivalRadius = 2f });
+        repo.AddComponent(e, new Fdp.Toolkit.Navigation.NavigationStatus { IntentId = 3 });
+        repo.AddComponent(e, new CarKinem.Core.NavState { Mode = CarKinem.Core.KinematicsMode.CustomTrajectory, TrajectoryId = path });
+
+        Dictionary<string, bool> Judge(bool withPool)
+        {
+            var world = new EditorVerifyWorld(() => repo, new Units(), _ => null, () => null, trajectories: withPool ? () => pool : null);
+            var run = new ScenarioVerification(c, null, false, new FakeWorld { World = repo, Paths = world }.Unit("A", 7, 0, 0), 0);
+            run.Observe(1);
+            return run.Book.Verdicts().ToDictionary(v => v.Name, v => v.Ok);
+        }
+
+        var whole = Judge(true);
+        foreach (var name in new[] { "planned", "length", "ends", "passes", "avoids" }) Assert.True(whole[name], name);
+        foreach (var name in new[] { "long", "misses", "hits" }) Assert.False(whole[name], name);
+
+        // a partial plan: 20 m short of the order's point
+        int partial = pool.RegisterTrajectory(new Vector3[] { new(0, 0, 0), new(500, 400, 0), new(980, 0, 0) }, null);
+        repo.SetComponent(e, new CarKinem.Core.NavState { Mode = CarKinem.Core.KinematicsMode.CustomTrajectory, TrajectoryId = partial });
+        Assert.False(Judge(true)["planned"]);
+        Assert.True(Judge(true)["length"]);
+
+        // no pool (a host that holds none): the recorded trace
+        Assert.False(Judge(false)["length"]);
+        Assert.True(pool.TryGetTrajectory(path, out var traj));
+        repo.SetComponent(e, new CarKinem.Core.NavState { Mode = CarKinem.Core.KinematicsMode.CustomTrajectory, TrajectoryId = path });
+        repo.AddComponent(e, CarKinem.Systems.PathTraceSystem.Build(in traj));
+        Assert.True(Judge(false)["planned"]);
+        Assert.True(Judge(false)["passes"]);
+
+        // an order the plan is not for yet: no route
+        repo.SetComponent(e, new Fdp.Toolkit.Navigation.NavigationStatus { IntentId = 2 });
+        Assert.DoesNotContain(Judge(true), kv => kv.Value);
+
+        // ⭐ CE-5103 — a host with no world (the cluster tier) does not judge the cue: skipped, not red
+        var cluster = new ScenarioVerification(c, null, false, new FakeWorld().Unit("A", 7, 0, 0), 0);
+        cluster.Observe(1);
+        Assert.All(cluster.Book.Verdicts(), v => Assert.Equal("skipped", v.Kind));
+    }
+
+    [Fact]
+    public void CE5130_TheRouteKeys_AreRefusedWithAReason()
+    {
+        Parse("""{ "runFor": 1, "expect": [{"name": "a", "on": "route", "who": "A"}, {"name": "b", "on": "route", "who": "A", "passes": [1, 2]}, {"name": "c", "on": "near", "who": "A", "point": [0, 0], "planned": true}] }""", out var problems);
+        string all = string.Join(" | ", problems);
+        foreach (var expected in new[] { "a route cue needs planned", "need within", "unknown key 'planned'" })
+            Assert.True(all.Contains(expected, StringComparison.Ordinal), expected + " — got: " + all);
+    }
+
     private sealed class Units : IShotWorld
     {
         public readonly Dictionary<string, int> Ids = new(StringComparer.Ordinal);
@@ -2052,12 +2134,11 @@ public sealed class ScenarioChecksTests
         Assert.Contains(shape, x => x.StartsWith("load is {", StringComparison.Ordinal));
     }
 
-    /// <summary>⭐ <c>CE-3880</c> — ONE judge, one verdict per bound: the time to running LESS the import time (R-5079 limits the load, not the import); the PEAK memory,
-    /// or the working set when an import ran in the process (its peak is the import's); no measure is red, never a pass; no limit, no rows.
-    /// 🔴 Red-proof: <c>s &lt;= maxS</c> → <c>s &lt; 0</c> ⇒ the in-bound row reds; the import subtraction removed ⇒ the 40 s run with a 15 s import reds;
-    /// the peak used after an import ⇒ the 5000 MB import peak reds.</summary>
+    /// <summary>⭐ <c>CE-3880</c> / <c>CE-5103</c> — ONE judge, one verdict per bound: the load's time to running LESS the import inside it (R-5079 limits the load, not the
+    /// import); the PEAK memory, and NOT judged (a skipped row, never red, never a pass) when an import ran in the process; no measure is red, never a pass; no limit, no rows.
+    /// 🔴 Red-proof: <c>s &lt;= maxS</c> → <c>s &lt; 0</c> ⇒ the in-bound row reds; the memory judged after an import ⇒ the 5000 MB import peak reds.</summary>
     [Fact]
-    public void CE3880_TheLoad_IsJudgedPerBound_TheTimeLessTheImport_TheMemoryPeakUnlessAnImportRan()
+    public void CE3880_TheLoad_IsJudgedPerBound_TheTimeLessTheImport_TheMemoryNotJudgedAfterOne()
     {
         var limit = new LoadLimit(30, 4096);
         var ok = RunLoad.Judge(limit, new LoadMeasure(Seconds: 12, ImportSeconds: 0, PeakMb: 3000, WorkingSetMb: 2500));
@@ -2071,17 +2152,44 @@ public sealed class ScenarioChecksTests
         var big = RunLoad.Judge(limit, new LoadMeasure(12, 0, 4097, 2500));
         Assert.True(big[0].Ok); Assert.False(big[1].Ok);
 
-        var imported = RunLoad.Judge(limit, new LoadMeasure(Seconds: 40, ImportSeconds: 15, PeakMb: 5000, WorkingSetMb: 3500));
-        Assert.True(imported[0].Ok);                                         // 40 − 15 = 25 s of LOAD
+        // 40 s from the load's start, 15 s of it an import: 25 s of LOAD; the memory is not judged (the peak is the import's)
+        var imported = RunLoad.Judge(limit, new LoadMeasure(Seconds: 40, ImportSeconds: 15, PeakMb: 5000, WorkingSetMb: 4500, LoadImportSeconds: 15));
+        Assert.True(imported[0].Ok);
         Assert.Equal(25, imported[0].Value);
         Assert.Contains("terrain import", imported[0].Note);
-        Assert.True(imported[1].Ok);                                         // 3500 MB now; the 5000 MB peak was the import's
-        Assert.Equal(3500, imported[1].Value);
+        Assert.Equal("skipped", imported[1].Kind);
+        Assert.Contains("terrain import ran", imported[1].Note);
+        // an import BEFORE the load (the master's): the time is all load, the memory still not judged
+        var before = RunLoad.Judge(limit, new LoadMeasure(Seconds: 31, ImportSeconds: 200, PeakMb: 5000, WorkingSetMb: 4500));
+        Assert.False(before[0].Ok);
+        Assert.Equal("skipped", before[1].Kind);
 
         var unmeasured = RunLoad.Judge(limit, null);
         Assert.All(unmeasured, v => { Assert.False(v.Ok); Assert.Equal("not measured", v.Note); });
         Assert.Empty(RunLoad.Judge(null, new LoadMeasure(99, 0, 99999, 99999)));
         Assert.Single(RunLoad.Judge(new LoadLimit(30, null), null));
+    }
+
+    /// <summary>⭐ <c>CE-5136</c> — where one process holds every node (the cluster tier's --mode all), the per-node memory bound is a skipped row with its reason —
+    /// whatever was measured, never red, never a pass; the time is judged as ever. 🔴 Red-proof: the flag ignored in <c>Judge</c> ⇒ the 5000 MB peak reds.</summary>
+    [Fact]
+    public void CE5136_AClusterInOneProcess_DoesNotJudgeThePerNodeMemoryBound()
+    {
+        var limit = new LoadLimit(30, 4096);
+        foreach (var measure in new LoadMeasure?[] { new LoadMeasure(12, 0, 5000, 4500), new LoadMeasure(12, 0, 100, 100), null })
+        {
+            var rows = RunLoad.Judge(limit, measure, oneProcessHoldsEveryNode: true);
+            Assert.Equal("skipped", rows[1].Kind);
+            Assert.Contains("the limit is per node", rows[1].Note);
+        }
+        Assert.False(RunLoad.Judge(limit, new LoadMeasure(31, 0, 100, 100), oneProcessHoldsEveryNode: true)[0].Ok);   // the time is still judged
+
+        var c = Parse("""{"runFor":1,"load":{"maxMb":10},"expect":[{"name":"alive","on":"health","who":"Tank","atEnd":true}]}""", out _);
+        var v = new ScenarioVerification(c, null, false, new FakeWorld().Unit("Tank", 7, 100, 0), 0) { Load = new LoadMeasure(1, 0, 999, 999), OneProcessHoldsEveryNode = true };
+        for (double t = 0; t <= 1; t += 0.25) v.Observe(t);
+        var done = v.Finish(1, 4);
+        Assert.All(done.Verdicts.Where(x => x.Name.StartsWith("load", StringComparison.Ordinal)), x => Assert.Equal("skipped", x.Kind));   // the run's result carries the skipped row
+        Assert.Single(done.Verdicts, x => x.Name.StartsWith("load", StringComparison.Ordinal));
     }
 
     /// <summary>⭐ <c>CE-3880</c> — the load rows are in the run's verdicts (so in <c>&lt;scenario&gt;.json</c>, like any expect row) and fail it — ⛔ never in the GOLDEN
@@ -2109,9 +2217,23 @@ public sealed class ScenarioChecksTests
         Assert.DoesNotContain(v2.Finish(1, 4).Verdicts, x => x.Kind == RunLoad.Kind);
 
         var process = new JsonObject { ["peakWorkingSetBytes"] = 3L * 1024 * 1024 * 1024, ["workingSetBytes"] = 2L * 1024 * 1024 * 1024 };
-        RunLoad.Write(process, new LoadMeasure(21.5, 4, 0, 0));
-        Assert.Equal(new LoadMeasure(21.5, 4, 3072, 2048), RunLoad.FromProcessJson(process));
+        RunLoad.Write(process, new LoadMeasure(21.5, 4, 0, 0, 3));
+        Assert.Equal(new LoadMeasure(21.5, 4, 3072, 2048, 3), RunLoad.FromProcessJson(process));
         Assert.Null(RunLoad.FromProcessJson(new JsonObject { ["workingSetBytes"] = 1 }));
+    }
+
+    /// <summary>⭐ <c>CE-5103</c> — the load is timed from the LOAD's start (<see cref="LoadClock"/>), an import inside it counted apart.
+    /// 🔴 Red-proof: <c>Now</c> timing from the process start ⇒ the time is the test run's age, red.</summary>
+    [Fact]
+    public void CE5103_TheLoadsTime_IsFromTheLoadsStart_NotTheProcess()
+    {
+        System.Threading.Thread.Sleep(1500);
+        LoadClock.Start();
+        LoadClock.AddImport(System.Diagnostics.Stopwatch.Frequency * 2);
+        System.Threading.Thread.Sleep(60);
+        var m = RunLoad.Now();
+        Assert.InRange(m.Seconds, 0.05, 1.0);
+        Assert.Equal(2.0, m.LoadImportSeconds, 2);
     }
 
     private sealed class NoWindowWorld : IVerifyWorld
@@ -2483,6 +2605,8 @@ public sealed class ScenarioChecksTests
 
     private sealed class FakeWorld : IVerifyWorld
     {
+        public IVerifyWorld? Paths { get; init; }   // ⭐ CE-5130 — the host's own path reader
+        public bool TryGetPath(int id, List<Vector2> into, out float length) { length = 0f; return Paths?.TryGetPath(id, into, out length) ?? false; }
         public readonly Units U = new();
         public readonly Dictionary<long, JsonObject> Comps = new();
         public readonly JsonArray ShotRows = new();

@@ -35,7 +35,7 @@ public static class Program
         catch (ArgumentException e)
         {
             Console.Error.WriteLine(e.Message);
-            Console.Error.WriteLine("usage: hrot-terrain-synth [--preset tiny|full|coast|airfield] [--seed N] [--out DIR] [--size M] [--height-spacing M] [--buildings N] [--trees N]");
+            Console.Error.WriteLine("usage: hrot-terrain-synth [--preset tiny|full|coast|airfield|bigland] [--seed N] [--out DIR] [--size M] [--height-spacing M] [--buildings N] [--trees N]");
             return 2;
         }
         return TerrainSynthesizer.Run(options, Console.Out);

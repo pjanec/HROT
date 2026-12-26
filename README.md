@@ -133,11 +133,16 @@ from real places, navigation meshes, physics, line of sight — is a sophisticat
 | | |
 |---|---|
 | ✅ **Boats** | a patrol boat with two machine guns, a combat boat with a mortar turret, a landing craft with a bow ramp, a speedboat, an assault RHIB and a small ship; they float and ride the waves |
-| ✅ **Navigation on water** | routes over sea, river mouths, rivers and lakes as one network, only where deep enough for the hull; round islands, along winding rivers, under bridges between the piers; a ship refused a shallow river; beaching on a gentle shore |
-| ✅ **Damage at sea** | hits through the hull count on the boat, an engine can be knocked out, a flooded boat settles to the bottom and the men aboard swim off as the deck goes under |
+| ✅ **Navigation on water** | routes over sea, river mouths, rivers and lakes as one network, only where deep enough for the hull; round islands, along winding rivers, under bridges between the piers; a ship refused a shallow river; beaching on a gentle shore; boats in column up a river; a ship sails a dredged approach, moors at an exact berth and heading, backs out and sails on; two ships on crossing courses give way; water with no connection is reported unreachable |
+| ✅ **Damage at sea** | hits through the hull count on the boat by its armour; hits reach the engine or the magazine behind the plating; a rocket opens a hole that later rifle fire passes through; a flooded boat settles to the bottom and the men aboard swim off as the deck goes under; a man hit at the rail falls overboard and is left behind |
 | ✅ **People and water** | soldiers swim out of their depth and wade in it; a landing craft carries a squad standing in its well, beaches and lets it out; a squad fights from the well |
-| 🚧 **Ship to shore** | a small ship sends boats with one squad each, waves by time or on call, a gunboat covering the landing from the water and shifting its fire as the boats close; the same plan scales to a large landing |
-| 🚧 **Gunboats** | a patrol boat's two guns fight independently; a duel between gunboats — hold the range, keep the guns bearing, never stop under fire |
+| ✅ **Boarding and landing** | troops board a ship from a quay over a ramp; wade and swim out to a boat and climb over its side; walk up a landing craft's ramp to a seat, or stand on deck when the seats are full; leave over the side, wading in the shallows and swimming in deep water; walk off the bow only once the ramp is down; a vehicle rides in the well and drives down the ramp ashore; a swimmer gets back aboard up the lowered ramp |
+| ✅ **Life aboard a moving ship** | men on deck are carried with the ship and stay dry; they walk round obstacles while it turns, go through a door and down a stair into a cabin under way; smoke thrown inside moves with the ship; a sailor under fire takes cover behind the deckhouse |
+| ✅ **Fords, swimmers and amphibians** | infantry swim only when ordered to ford, otherwise they take the bridge; a swimmer hauls himself onto a quay wall; vehicles ford within their depth and go round deeper water; an amphibious vehicle swims deep water and climbs out |
+| ✅ **Carriers** | an aircraft parked on deck is carried as the carrier sails; helicopters take off from it under way, claim a deck spot and land on it moored or moving; jets launch from the deck and recover onto it |
+| ✅ **Harbour and open sea in one world** | a detailed harbour inset joined to a coarse open sea and outer land; a boat's single route runs from the harbour out to sea; men walk and vehicles drive between the fine and the coarse ground on one route |
+| 🚧 **Ship to shore** | a platoon asks its ship for lift, the ship launches RHIBs with the stowed squads, and they land dry and hold offshore until called in; a small ship sends boats with one squad each, waves by time or on call, a gunboat covering the landing from the water and shifting its fire off the beach as the boats close; the same plan scales to a large landing |
+| 🚧 **Gunboats** | a patrol boat's gunners each pick a target within their mount's arc and never fire on their own boat; riflemen fire from a fast deck; a duel between gunboats — hold the range, keep the guns bearing, never stop under fire, turn away when badly hurt; firing passes past a target hidden from stand-off range; a boat ambushed in a river returns fire and drives through |
 
 ### Fires, obstacles and effects
 | | |
@@ -353,7 +358,7 @@ safe: the unit tests and the feature-test scenarios catch any change that would 
 
 | | |
 |---|---|
-| ✅ **Every feature proves itself** | each feature ships its own unit tests and a set of feature-test scenarios (over 600 today) whose expected outcome is stated as machine-checked conditions — a feature is done only when its scenarios pass |
+| ✅ **Every feature proves itself** | each feature ships its own unit tests and a set of feature-test scenarios (over 770 today, catalogued feature by feature in [docs/CAPABILITY_CATALOGUE.md](docs/CAPABILITY_CATALOGUE.md)) whose expected outcome is stated as machine-checked conditions — a feature is done only when its scenarios pass |
 | ✅ **Regressions cannot slip through** | the scenarios stay in the suite as regression tests, so a new feature that breaks an old one turns its scenarios red at once |
 | ✅ **Judged by machine, not by eye** | a scenario's verdict comes from its checks and its recording, never from a person or an agent reading a log — the same answer every run |
 | ✅ **Safe in parallel** | automatic checks catch the mistakes that would break the deterministic parallel simulation the moment the code is written |

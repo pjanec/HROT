@@ -1,0 +1,77 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - fighting aboard (docs/designs/naval/DESIGN_Fighting_Aboard.md §8/§10, CE-13146). R-3130: (R) realism rows strict, (F) feature rows, (O) outcome bands.",
+ "runFor": 130,
+ "golden": false,
+ "do": [
+  {
+   "name": "the jeep onto the car deck",
+   "at": 2,
+   "order": {
+    "who": "Blue Jeep",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "on": "unit:Blue Car ferry",
+     "target": [
+      4,
+      0,
+      0.85
+     ],
+     "speed": 4,
+     "arrivalRadius": 1
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the jeep stands on the car deck, at its place",
+   "on": "near",
+   "in": "Blue Car ferry",
+   "who": "Blue Jeep",
+   "point": [
+    4,
+    0,
+    0.85
+   ],
+   "within": 2,
+   "dz": 0.3,
+   "before": 120
+  },
+  {
+   "name": "(F2) it is aboard: carried by the ferry",
+   "on": "aboard",
+   "who": "Blue Jeep",
+   "of": "Blue Car ferry",
+   "how": "standing",
+   "before": 120
+  },
+  {
+   "name": "(F5) the ramp came down for it and is up again behind it",
+   "on": "field",
+   "who": "Blue Car ferry",
+   "path": "VehicleOpenings.Slots.0.State",
+   "op": "==",
+   "value": "Closing",
+   "atEnd": true
+  },
+  {
+   "name": "(R1) it is never under the water",
+   "never": {
+    "on": "field",
+    "who": "Blue Jeep",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.5
+   }
+  },
+  {
+   "name": "(R2) it never passes the ferry's side",
+   "never": {
+    "on": "throughwall",
+    "who": "Blue Jeep",
+    "of": "Blue Car ferry"
+   }
+  }
+ ]
+}

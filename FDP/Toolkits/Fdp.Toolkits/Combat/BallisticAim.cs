@@ -97,7 +97,7 @@ namespace Fdp.Toolkit.Combat
             var (azimuth, _) = Solve(world, hullEntity, turret, mount, aimPoint);
             const float deg = MathF.PI / 180f;
             float az = TurretSlew.Wrap(azimuth), lo = turret.TraverseMinDeg * deg, hi = turret.TraverseMaxDeg * deg;
-            if (az >= lo && az <= hi) return false;
+            if (TurretSlew.AzimuthInArc(turret, az)) return false;
             float off = MathF.Min(MathF.Abs(TurretSlew.Wrap(az - lo)), MathF.Abs(TurretSlew.Wrap(az - hi)));
             return off > OperatorTraverseToleranceDeg * deg;
         }

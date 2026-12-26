@@ -387,6 +387,22 @@ on every new behaviour.
 | ⭐⭐ **every handoff lists its scenarios and their expect rows UPFRONT**, and `docs/CAPABILITIES.md` marks the feature by them (✅ / ⚠ / ⏳) | the suite runs in the background (T3), never a foreground blocker |
 
 
+
+### ⭐⭐⭐ WHICH SCENARIOS TO RUN — **your own, then the SMOKE canaries; never a hand-made list of other features'** *(user, `2026-12-26`, R-4443)*
+
+> 🔒 **User, verbatim:** *"how to make sure the lanes run those canaries and not so many individual scenarios when developing features?"*
+
+| ⭐ when | ⭐ run | |
+|---|---|---|
+| ⭐ **while building** | `scripts/scenario-regression.sh <a> [b …]` — **only the scenarios you ADDED or CHANGED** | the R-4277 DONE proof; a tutorial's answer keys count as its own |
+| ⭐⭐ **once, before handing back or merging into another lane** | `scripts/scenario-regression.sh --smoke` *(one canary per feature, `docs/smoke.json`; ~47 min, background, one process at a time; `scripts/smoke-run.sh` is the resumable form)* | ⭐ this replaces "run the other features' scenarios to be sure" |
+| ⭐ **a canary goes red** | `scripts/scenario-regression.sh --group <FEATURE>` *(every scenario of that feature, `docs/capabilities.json`)* | ⛔ nothing wider; a red older than your change is NOTED to its lane, never chased |
+| ⛔ **never after a change** | the full set (`ALL=1`, ~785 scenarios) · a hand-written list of other features' scenarios | ⭐ the full set runs overnight / weekly, split across sessions (R-4441) |
+
+⭐ **By construction:** the script with NO names prints these tiers and stops — it no longer runs all 785 (`ALL=1` does). ⭐ **The checkable
+artefact:** every report's gate table has a SMOKE row (*76 / 76, wall time*), plus the group of any red feature (gate contract row 9).
+⚠ **A handoff that names 30+ scenarios outside the feature it builds is a smell** — name the tier instead. 📄 [DESIGN_Scenario_Regression §23](../docs/DESIGN_Scenario_Regression.md).
+
 ### ⭐⭐⭐ A BEHAVIOUR CHANGE IS JUDGED BY REALISM, NOT BY WHETHER AN OLD SCENARIO STILL ENDS THE SAME *(user, `2026-12-16`, R-3130)*
 
 > 🔒 **User, verbatim:** *"the measure of success is not whether a scenario which was created before the change is still passing. What we
@@ -1018,6 +1034,14 @@ ROOT-CAUSED something and touched no design is.**
 chat, and would still have been lost.** ⇒ ⭐ the rule is about the DESTINATION of a finding, not the effort
 of making it.
 
+## ⭐⭐⭐ DEVELOP ON MINIMAL DATA — **no big terrain unless the feature needs one** *(user, `2026-12-25`)*
+
+> 🔒 **User, verbatim:** *"feature development should use minimalistic data to avoid unnecessarily long loading times"* · *"we do not use any big
+> terrains for development of features unless the feature requires a big terrain."*
+
+⭐ A scenario, rail or test run uses the SMALLEST data that shows the feature — terrain first, then units and run time. 📌 Measured: `coast` (2 × 2 km)
+loads in 24–62 s on every run, `indirect-fire-range` in 0.6 s. ⭐ No small terrain has what the feature needs ⇒ make a small one, before the first run.
+
 ## ⭐⭐⭐ THE THREE TEST TIERS — **run what the change earns** *(user, `2026-08-20`)*
 
 > ⭐⭐ **User:** *"the amount of tests run for every small fix is rendering the iteration time
@@ -1304,6 +1328,7 @@ me** — that is the contract below, and **a missing row is the one thing that s
 | **6** | ⭐ **both quarantine counts**, and ⛔ **a new skip is a finding, not a fix** | |
 | **7** | ⭐ **`tracker-counts.py --check`** and **every id allocated** | |
 | **8** | ⛔⛔⛔ **A CROSS-CUTTING / SYSTEM-LEVEL change NAMES the INTEGRATION suite that exercises its invariant, and reports RUNNING it** — or states, with evidence, WHY it cannot gate | ⭐ **unit rails prove a class; only an integration suite proves the SYSTEM still holds together.** 📌 `2026-08-22`: the TIME lane changed cluster-time control and gated `Fdp.ModuleHost.Tests` + filtered rails but **never named `SimTimeSyncIntegrationTests` / `ClusterRunner.Integration.Tests`** — the suites that assert *nodes stay time-synced*. ⇒ the coordinator had to run them to answer *"did cluster time rot?"* |
+| **9** | ⭐⭐ **THE SMOKE ROW** *(R-4443)*: `scripts/scenario-regression.sh --smoke` once before the hand-back — **pass / total, VOID count, wall time**; ⭐ a red canary ⇒ its `--group` result, and whether the red is OLDER than the change (the same row at the base sha) | ⭐ replaces every "I also ran these 40 other scenarios" — ⛔ a hand-made list of other features' scenarios is not a gate row |
 
 ⛔⛔ **Row 8, stated as a checkable habit:** if the change touches the clock, the kernel schedule, the
 orchestrator, transport, or anything cross-node, the §Gates table has a row for the INTEGRATION suite

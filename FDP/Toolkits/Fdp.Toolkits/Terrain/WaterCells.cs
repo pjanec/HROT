@@ -291,6 +291,42 @@ namespace Fdp.Toolkit.Terrain
                 }
         }
 
+        /// <summary>⭐ CE-5120 — the band as saved beside a navmesh stamp (<see cref="Prime"/> reads it back).</summary>
+        public void Write(System.IO.BinaryWriter w)
+        {
+            w.Write(Empty);
+            w.Write(_origin.X); w.Write(_origin.Y); w.Write(_nx); w.Write(_ny); w.Write(_tx); w.Write(_ty);
+            w.Write(Min.X); w.Write(Min.Y); w.Write(Max.X); w.Write(Max.Y);
+            w.Write(_state.Length); w.Write(_state);
+            for (int t = 0; t < _state.Length; t++)
+                if (_state[t] == Bits) foreach (var word in _bits[t]!) w.Write(word);
+        }
+
+        /// <summary>⭐ CE-5120 — the band of <paramref name="world"/> read from a stamped load's saved inputs: whoever asks for it (the bake inputs, the vehicle
+        /// step) gets this one and computes nothing.</summary>
+        public static void Prime(TerrainWorld world, System.IO.BinaryReader r)
+        {
+            var band = new ShoreBand(r);
+            Cache.AddOrUpdate(world.Surfaces, band);
+        }
+
+        private ShoreBand(System.IO.BinaryReader r)
+        {
+            Empty = r.ReadBoolean();
+            _origin = new Vector2(r.ReadSingle(), r.ReadSingle()); _nx = r.ReadInt32(); _ny = r.ReadInt32(); _tx = r.ReadInt32(); _ty = r.ReadInt32();
+            Min = new Vector2(r.ReadSingle(), r.ReadSingle()); Max = new Vector2(r.ReadSingle(), r.ReadSingle());
+            int n = r.ReadInt32();
+            _state = r.ReadBytes(n);
+            _bits = new ulong[]?[n];
+            for (int t = 0; t < n; t++)
+                if (_state[t] == Bits)
+                {
+                    var words = new ulong[Words];
+                    for (int i = 0; i < words.Length; i++) words[i] = r.ReadUInt64();
+                    _bits[t] = words;
+                }
+        }
+
         private Vector2 Centre(int x, int y) => new(_origin.X + (x + 0.5f) * FieldCellM, _origin.Y + (y + 0.5f) * FieldCellM);
 
         /// <summary>Is the whole rectangle inside ONE water polygon (its corners in it, none of its edges or vertices in the rectangle)?</summary>

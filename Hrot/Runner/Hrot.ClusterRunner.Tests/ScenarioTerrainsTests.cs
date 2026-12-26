@@ -61,6 +61,16 @@ public sealed class ScenarioTerrainsTests : IDisposable
         Assert.Empty(Directory.GetDirectories(_root, "failing.generating-*"));
     }
 
+    /// <summary>🔴 Red-proof: the terrain read from the top level of the file ⇒ null.</summary>
+    [Fact]
+    public void CE3881_TheTerrain_IsReadFromTheScenariosHeader()
+    {
+        var real = Directory.GetParent(AppContext.BaseDirectory)!;
+        while (!File.Exists(Path.Combine(real.FullName, "scenarios", "demos", "sparse", "sp-big-land-town-to-town", "scenario.json"))) real = real.Parent!;
+        Assert.Equal("bigland", ScenarioTerrains.TerrainNameOf(File.ReadAllText(Path.Combine(real.FullName, "scenarios", "demos", "sparse", "sp-big-land-town-to-town", "scenario.json"))));
+        Assert.Null(ScenarioTerrains.TerrainNameOf("{}"));
+    }
+
     /// <summary>⭐ The REAL preset list: a recipe naming the smallest designed preset writes a whole input set (what the run then imports on first use).
     /// 🔴 Red-proof: <c>SynthPresets.Write</c>'s <c>sparse-sea-tiny</c> arm removed ⇒ "not a designed preset".</summary>
     [Fact]

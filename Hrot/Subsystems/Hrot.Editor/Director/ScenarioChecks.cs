@@ -147,6 +147,15 @@ namespace Hrot.Editor.Director
         public static bool IsEvent(string on) => on is "shot" or "hit" or "blast" or "report";
 
         /// <summary>This cue and the cues inside it (<see cref="While"/>, <see cref="Inner"/>).</summary>
+        /// <summary>⭐ <c>CE-5130</c> (docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §7a) <c>route</c> — the SHAPE of the path the unit's mover holds for its
+        /// order: <see cref="Planned"/> (a whole one, ending at the order's point) · <see cref="RouteLength"/> (m) · <see cref="Ends"/> / <see cref="Passes"/> (within
+        /// <see cref="AnchorSpec.Within"/> of the point) · <see cref="Avoids"/> (nowhere within it).</summary>
+        public bool? Planned { get; init; }
+        public (string Op, JsonNode? Value)? RouteLength { get; init; }
+        public System.Numerics.Vector2? Ends { get; init; }
+        public System.Numerics.Vector2? Passes { get; init; }
+        public System.Numerics.Vector2? Avoids { get; init; }
+
         public IEnumerable<CheckCue> Tree()
         {
             yield return this;
@@ -159,7 +168,7 @@ namespace Hrot.Editor.Director
         /// <c>op</c> / <c>value</c>, default <c>&gt;= 1</c>).</summary>
         /// <summary>⭐ CE-2504 — what a <c>request</c> cue's <c>is</c> may name: the edit outcome's status.</summary>
         public static readonly IReadOnlyList<string> RequestStates = new[] { "Applied", "Refused", "Pending" };
-        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "solid", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo", "view", "figure", "flight", "request", "flicker", "slow", "audio", "grade", "exists", "land", "aboard", "throughwall", "bearing", "share" }).ToArray();
+        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "solid", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo", "view", "figure", "flight", "request", "flicker", "slow", "audio", "grade", "exists", "land", "aboard", "throughwall", "bearing", "share", "route" }).ToArray();
         /// <summary>⭐ <c>CE-4672</c> <c>cover</c>: <c>in</c> — a cover point (the terrain's cover database) within <see cref="M"/> of the unit; <c>open</c> — none.</summary>
         public static readonly IReadOnlyList<string> CoverStates = new[] { "in", "open" };
         /// <summary>⭐ <c>CE-13113</c> — a <c>land</c> cue's states: on DRY ground, or standing in WATER (the terrain's water, the one rule <c>BridgeLaying.InWater</c>).</summary>
@@ -1386,6 +1395,7 @@ namespace Hrot.Editor.Director
             int viewStation = 1; string? display = null, yawOf = null; double tol = 1d; bool stationGiven = false, tolGiven = false;   // ⭐ CE-4751 — view
             string? memory = null, source = null, element = null; (string, JsonNode?)? text = null, count = null, reason = null;   // ⭐ S1e-2 · CE-4754 element · CE-2504 reason
             bool? inReview = null;   // ⭐ U-3 — gizmo
+            bool? planned = null; (string, JsonNode?)? routeLength = null; System.Numerics.Vector2? ends = null, passes = null, avoids = null;   // ⭐ CE-5130 — route
             string? what = null; int changes = 0; double over = 0d, deg = 45d, speed = 0d;   // ⭐ CE-2539 — flicker / slow
             double forSeconds = 0d;
             var also = new List<(string, string, JsonNode?)>();
@@ -1477,6 +1487,21 @@ namespace Hrot.Editor.Director
                         if (v is JsonValue tv && tv.TryGetValue<bool>(out var tb)) through = tb;
                         else problems.Add($"{where}: through is true or false (perceives); a material or kind text belongs to a shot");
                         break;
+                    case "planned" when on == "route":   // ⭐ CE-5130
+                        if (v is JsonValue plv && plv.TryGetValue<bool>(out var plb)) planned = plb; else problems.Add($"{where}: planned is true or false");
+                        break;
+                    case "length" when on == "route":
+                        if (v is JsonArray lp && lp.Count == 2 && lp[0] is JsonValue lop && CheckCue.Ops.Contains(lop.ToString())) routeLength = (lop.ToString(), lp[1]?.DeepClone());
+                        else problems.Add($"{where}: length is [op, metres] (op one of {string.Join(" ", CheckCue.Ops)})");
+                        break;
+                    case "ends" or "passes" or "avoids" when on == "route":
+                        if (v is JsonArray xy && xy.Count == 2 && xy[0] is JsonValue xv && xy[1] is JsonValue yv && xv.TryGetValue<double>(out var xd) && yv.TryGetValue<double>(out var yd))
+                        {
+                            var at = new System.Numerics.Vector2((float)xd, (float)yd);
+                            if (k == "ends") ends = at; else if (k == "passes") passes = at; else avoids = at;
+                        }
+                        else problems.Add($"{where}: {k} is [x, y]");
+                        break;
                     case "dead": dead = v is JsonValue dv && dv.TryGetValue<bool>(out var db) && db; break;
                     case "upright": upright = v is JsonValue uv && uv.TryGetValue<bool>(out var ub) && ub; break;   // ⭐ CE-8316
                     case "fighting": fighting = v is JsonValue fv && fv.TryGetValue<bool>(out var fb) && fb; break;   // ⭐ CE-2455
@@ -1511,7 +1536,7 @@ namespace Hrot.Editor.Director
             // a take anchor's parser checks the take keys; "field" is the verifier's own, so it is checked here
             var anchorProblems = new List<string>();
             var parsed = TakeJson.ParseAnchor(spec, where, anchorProblems);
-            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "solid" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo" or "view" or "audio" or "figure" or "flight" or "request" or "flicker" or "slow" or "grade" or "exists" or "land" or "aboard" or "throughwall" or "bearing" or "share") || !p.Contains("is not one of", StringComparison.Ordinal)));
+            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "solid" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo" or "view" or "audio" or "figure" or "flight" or "request" or "flicker" or "slow" or "grade" or "exists" or "land" or "aboard" or "throughwall" or "bearing" or "share" or "route") || !p.Contains("is not one of", StringComparison.Ordinal)));
             if (on == "training")   // ⭐ CE-4723 part 1 (TG-3) — a value read through the training service; the path grammar is checked at load
             {
                 if (string.IsNullOrWhiteSpace(path) || !TrainingPath.Parse(path).Ok)
@@ -1555,6 +1580,12 @@ namespace Hrot.Editor.Director
                 if (value is not JsonValue hv || !hv.TryGetValue<double>(out var hd) || hd < 0d || hd > 180d) problems.Add($"{where}: a heading cue's value is a number of degrees, 0..180");
             }
             else if (frame != null || since != null) problems.Add($"{where}: frame and since belong to a heading cue");
+            if (on == "route")   // ⭐ CE-5130 — the path the unit's mover holds
+            {
+                if (parsed.Who == null) problems.Add($"{where}: a route cue needs who");
+                if (planned is null && routeLength is null && ends is null && passes is null && avoids is null) problems.Add($"{where}: a route cue needs planned, length, ends, passes or avoids");
+                if ((ends ?? passes ?? avoids) != null && !o.ContainsKey("within")) problems.Add($"{where}: ends, passes and avoids need within (m)");
+            }
             if (memory != null && on != "field") problems.Add($"{where}: memory belongs to a field cue");
             if (on == "request")   // ⭐ CE-2504 (DESIGN_Malfunctions.md §8b) — the latest outcome of the malfunction requests this run's do-rows sent to who
             {
@@ -1741,7 +1772,7 @@ namespace Hrot.Editor.Director
             if (hit != null && on != "shot") problems.Add($"{where}: hit belongs to a shot cue");
             return new CheckCue { Spec = parsed, Where = where_, Hit = hit, Path = path, Op = op, Value = value, Quantifier = quantifier, Elements = elements, Side = side, From = from, To = to, Margin = margin, M = m, Building = building, Dead = dead, Upright = upright, Also = also, For = forSeconds, Fighting = fighting, Men = men,
                                  Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Element = element, Text = text, Count = count, Reason = reason, InReview = inReview, Frame = frame ?? "world", Since = since, ViewStation = viewStation, Display = display, YawOf = yawOf, Tol = tol, What = what, Changes = changes, Over = over, Deg = deg, Speed = speed,
-                                 In = inVehicle, Of = of, How = how ?? "any", Min = min, Max = max, WithinM = withinM, BeyondM = beyondM, Inner = inner, While = gateCue, AtLeastSeconds = atLeast, ThroughText = throughText, NotThrough = notThrough };
+                                 In = inVehicle, Of = of, How = how ?? "any", Min = min, Max = max, WithinM = withinM, BeyondM = beyondM, Inner = inner, While = gateCue, AtLeastSeconds = atLeast, Planned = planned, RouteLength = routeLength, Ends = ends, Passes = passes, Avoids = avoids, ThroughText = throughText, NotThrough = notThrough };
         }
     }
 }

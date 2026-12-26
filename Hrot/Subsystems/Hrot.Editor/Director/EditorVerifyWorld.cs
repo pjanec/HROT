@@ -28,8 +28,9 @@ namespace Hrot.Editor.Director
         private readonly Func<bool>? _inReview;   // ⭐ U-4 — the editor's time facade's Mode == Review (the station's own source)
 
         public EditorVerifyWorld(Func<EntityRepository?> world, IShotWorld units, Func<int, string?> behaviourName, Func<DebugApiService?> service,
-                                 Func<TrainingHostSlot?>? trainingSlot = null, Action? resetSeats = null, Func<Hrot.Presentation.DebugApi.IClusterMasterControl?>? master = null, Func<bool>? inReview = null, Func<int, Hrot.UI.Common.Panels.IDebriefController?>? debriefOf = null, Func<Hrot.Training.Hosting.TrainingHost?>? trainingHost = null)
+                                 Func<TrainingHostSlot?>? trainingSlot = null, Action? resetSeats = null, Func<Hrot.Presentation.DebugApi.IClusterMasterControl?>? master = null, Func<bool>? inReview = null, Func<int, Hrot.UI.Common.Panels.IDebriefController?>? debriefOf = null, Func<Hrot.Training.Hosting.TrainingHost?>? trainingHost = null, Func<CarKinem.Trajectory.TrajectoryPoolManager?>? trajectories = null)
         {
+            _trajectories = trajectories;
             _trainingHost = trainingHost;
             _master = master; _inReview = inReview; _debriefOf = debriefOf;
             _trainingSlot = trainingSlot;
@@ -41,6 +42,18 @@ namespace Hrot.Editor.Director
         }
 
         public EntityRepository? World => _world();
+
+        private readonly Func<CarKinem.Trajectory.TrajectoryPoolManager?>? _trajectories;
+
+        /// <summary>⭐ CE-5130 — the editor's own trajectory pool: the whole path, where the recorded <c>PathTrace</c> keeps 32 points.</summary>
+        public bool TryGetPath(int trajectoryId, System.Collections.Generic.List<System.Numerics.Vector2> into, out float length)
+        {
+            length = 0f;
+            if (_trajectories?.Invoke() is not { } pool || !pool.TryGetTrajectory(trajectoryId, out var t) || !t.Waypoints.IsCreated) return false;
+            for (int i = 0; i < t.Waypoints.Length; i++) into.Add(new System.Numerics.Vector2(t.Waypoints[i].Position.X, t.Waypoints[i].Position.Y));
+            length = t.TotalLength;
+            return true;
+        }
         /// <summary>⭐ CE-4767 — the editor's own cluster master (its core, on its bus): the one issuer path of an <c>episode</c> do-row.</summary>
         public Hrot.Presentation.DebugApi.IClusterMasterControl? Master => _master?.Invoke();
         /// <summary>⭐ CE-4778 (TI-1; R-4305) — where TEST input enters, as a person's does: the presentation world A on a composed / threaded node, else the node's world; the shown world when there is no service.</summary>
