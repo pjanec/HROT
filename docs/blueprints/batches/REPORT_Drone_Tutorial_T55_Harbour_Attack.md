@@ -24,7 +24,7 @@ The fence held: the walk ends each attack at the ORDER. Nothing about how an FPV
 | gate | `--no-build` | result |
 |---|---|---|
 | models at the start, `scenario-regression.sh` × 6 (`JOBS=2`) | yes | 6 / 6 PASS |
-| `scenario-regression.sh tut-55-harbour-attack` | yes | PASS 18 / 18 (first run 15 / 16 judged rows: F1b asked for two drones alive together, an outcome; reworded, see the tutorial §3) |
+| `scenario-regression.sh tut-55-harbour-attack`, coordinator merged | yes | **editor 18 / 18, cluster (`TIER=cluster`) 18 / 18**. Before: 18 / 18 unmerged, then 17 / 18 merged — the sentries, free to fire, shot the drones over the hatch before the alarm and the boat burst with them; now they only return fire (take 55.13b) |
 | the scenarios with the changed deck: `gw-gangway-boards` · `gw-gunner-runs-aboard` · `gw-ashore-again` · `usv-harbour-attack` | yes | 4 / 4 PASS |
 | `Fdp.Toolkits.Tests` — condition projection, predicate compiler, frame reader | built once | 81 / 81 / 0 |
 | `Hrot.Editor.AiShared.Tests` `TheOrdersTab*` (xvfb) | built once | 38 / 38 / 0 |
@@ -36,5 +36,6 @@ The fence held: the walk ends each attack at the ORDER. Nothing about how an FPV
 | ids | — | CE-15006 … CE-15010 |
 
 ⚠ `trace_path` / graph queries: the graph index did not finish on this VM in time; the inventory (11 deck templates, the uses of each seam) is grep only.
-⚠ Not run: the cluster tier. The ram boat has 200 of strength here (the *Strength* box stops at the type's most; the show gives it 800), and the show measured
-her shot down on a cluster in one run of two.
+⚠ The cluster tier was run once. The ram boat has 200 of strength here (the *Strength* box stops at the type's most; the show gives it 800), and the show measured her
+shot down on a cluster in one run of two: F4 may be red there some day, an outcome.
+⚠ Smoke ran before the coordinator merge (`5bd2772fed`); after it: this key in both tiers and `usv-hatch-release`.

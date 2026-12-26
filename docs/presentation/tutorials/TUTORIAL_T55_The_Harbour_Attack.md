@@ -63,11 +63,12 @@ set his gun up fires it on his own (§3, F10).
 The stage as the walk saved it (`Description` = What · Judge). `checks.json` = the rows of the show `usv-harbour-attack` (F1–F10, R1–R3), `runFor` 200.
 ⛔ As there, no row on any hit, any target or the ship's fate.
 
-⏳ **The result of the corrected stage (take 55.13b) is being measured.** Before it: 18 / 18, then 17 / 18 on the merged code (F6 red: the boat was lost to its own drones, shot down over the hatch).
+**✅ PASS 18 / 18 in the editor and 18 / 18 on the cluster** (`2026-12-26`, coordinator merged). Editor times: the drones out by 27.25 s · both missiles 52.5 s · the alarm 53 s · the ram boat set off 98 s · a gunner at his gun 95.25 s · a gun opens fire 106.2 s.
+⚠ History: 18 / 18, then 17 / 18 on the merged code (F6: the boat lost with its own drones, shot down over the hatch) — before take 55.13b.
 
 | where the walked stage differs from the show | why |
 |---|---|
 | the sentries are the picker's **Riflemen** (type 200; the show's plain soldier is not offered) and only **return fire** | they see farther: free to fire, two of them shot at the drones over the hatch from 17 s, 450 m out, and 35 s before the alarm. 📐 Two drones burst there and once took the boat with them; with the sentries holding fire (a probe) nothing bursts and the boat is unharmed. ⇒ the stage was wrong, not the release: take 55.13b |
 | F1a / F1b ask that each drone comes out | not that a pair is alive together: what is hit is not judged (R-3130) |
-| the ram boat has its type's 200 of strength; the show gives it 800 | the *Strength* box stops at the type's most. In the editor run she reaches the ship anyway. ⚠ On a cluster the show measured her shot down in her last 50 m in one run and not in another |
+| the ram boat has its type's 200 of strength; the show gives it 800 | the *Strength* box stops at the type's most. She reaches the ship in the editor and in one cluster run. ⚠ The show measured her shot down in her last 50 m in one cluster run and not in another |
 | the guns are placed ready to fire, not stowed | what the editor places; the gunner mans it and fires |
