@@ -475,6 +475,6 @@ sequenceDiagram
 | the CRRC | has a coxswain, who brings it back |
 | off the beach in line | `SquadMarch`, line, 3 m apart. 📐 The formation before put a team behind its leader, back in 1.2 m of water, and a man swam |
 | ⛔ tried and dropped | a strip of beach per boat: 📐 not needed once the squad leaves in line. The boats' collision on the way back is older than this and stays with it or without (CE-19052) |
-| rail | `CE19048_ASubmarine_LaunchesOnlySurfaced_BesideItsHull_AndNoManIsLeftBehind` |
+| rail | `CE19048_ASubmarine_LaunchesOnlySurfaced_BesideItsHull_AndNoManIsLeftBehind`, red on two mutations (the depth not asked · one boat per squad) |
 | scenarios | ▶ `us-land-the-team` 7 of 7 · `us-raid-ashore` 7 of 7: at night, against two guards on `PersonHold`; the post is taken by about 300 s (on `CombatPosture` they left it: CE-19051). 📐 By day the same guards killed everyone in both boats, 59 and 24 m off the beach |
 | terrain | `beach-deep` (400 × 1000 m, `gen-naval-yards.py`): the smallest beach a submarine can lie dived off |
