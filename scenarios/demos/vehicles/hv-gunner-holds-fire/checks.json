@@ -1,0 +1,41 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - fighting aboard (docs/designs/naval/DESIGN_Fighting_Aboard.md §8/§10, CE-13146). R-3130: (R) realism rows strict, (F) feature rows, (O) outcome bands.",
+ "runFor": 50,
+ "golden": false,
+ "do": [
+  {
+   "name": "released",
+   "at": 25,
+   "set": {
+    "who": "Held HMMWV",
+    "component": "Roe",
+    "patch": {
+     "Fire": "FireAtWill"
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the gunner whose own order is to fire at will fires, though his vehicle holds",
+   "on": "shot",
+   "by": "Own Gun",
+   "before": 20
+  },
+  {
+   "name": "(R1) the gunner of the vehicle told to hold fire does not fire",
+   "never": {
+    "on": "shot",
+    "by": "Held Gun"
+   },
+   "before": "released"
+  },
+  {
+   "name": "(F2) told to fire at will, the same vehicle's gunner opens fire",
+   "on": "shot",
+   "by": "Held Gun",
+   "after": "released",
+   "before": 45
+  }
+ ]
+}

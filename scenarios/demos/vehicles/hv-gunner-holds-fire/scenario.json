@@ -1,0 +1,286 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "indirect-fire-range",
+    "description": "What: Two HMMWVs, a gunner at the roof gun of each, an enemy standing 150 m in front of each. Both vehicles are set to Hold fire; the second one's gunner has an order of his own to fire at will. At 25 s the first vehicle is set to Fire at will. Judge: (F1) the second gunner fires - his own order wins; (R1) the first does not fire while his vehicle holds, and (F2) opens fire once it is released."
+  },
+  "entities": {
+    "fb180541-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          600,
+          150,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 102
+      },
+      "EntityInfo": {
+        "Name": "Held HMMWV",
+        "ForceId": "Friend"
+      },
+      "SeatPresetsFilled": {
+        "Filled": 1
+      },
+      "Roe": {
+        "Fire": "HoldFire",
+        "Reactions": "React",
+        "SetBy": "Superior",
+        "ForceLevel": "Lethal"
+      },
+      "PassengerBuffer": {
+        "Count": 2,
+        "Passengers": [
+          "fb180541-0000-4000-8000-000000000002",
+          "fb180541-0000-4000-8000-000000000003"
+        ],
+        "Seats": [
+          3,
+          4
+        ]
+      }
+    },
+    "fb180541-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          599.6,
+          150.0,
+          0.7
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Held Gunner",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb180541-0000-4000-8000-000000000001",
+        "Seat": 3
+      }
+    },
+    "fb180541-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          600.05,
+          150.0,
+          2.0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 600
+      },
+      "EntityInfo": {
+        "Name": "Held Gun",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb180541-0000-4000-8000-000000000001",
+        "Seat": 4
+      }
+    },
+    "fb180541-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          750,
+          150,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -1.0,
+          0.0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2003
+      },
+      "EntityInfo": {
+        "Name": "Held Target",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Roe": {
+        "Fire": "HoldFire",
+        "Reactions": "StayOnTask",
+        "SetBy": "Superior",
+        "ForceLevel": "Lethal"
+      }
+    },
+    "fb180541-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          600,
+          270,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 102
+      },
+      "EntityInfo": {
+        "Name": "Own HMMWV",
+        "ForceId": "Friend"
+      },
+      "SeatPresetsFilled": {
+        "Filled": 1
+      },
+      "Roe": {
+        "Fire": "HoldFire",
+        "Reactions": "React",
+        "SetBy": "Superior",
+        "ForceLevel": "Lethal"
+      },
+      "PassengerBuffer": {
+        "Count": 2,
+        "Passengers": [
+          "fb180541-0000-4000-8000-000000000006",
+          "fb180541-0000-4000-8000-000000000007"
+        ],
+        "Seats": [
+          3,
+          4
+        ]
+      }
+    },
+    "fb180541-0000-4000-8000-000000000006": {
+      "SimTransform": {
+        "Position": [
+          599.6,
+          270.0,
+          0.7
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Own Gunner",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "Roe": {
+        "Fire": "FireAtWill",
+        "Reactions": "React",
+        "SetBy": "Superior",
+        "ForceLevel": "Lethal"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb180541-0000-4000-8000-000000000005",
+        "Seat": 3
+      }
+    },
+    "fb180541-0000-4000-8000-000000000007": {
+      "SimTransform": {
+        "Position": [
+          600.05,
+          270.0,
+          2.0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 600
+      },
+      "EntityInfo": {
+        "Name": "Own Gun",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb180541-0000-4000-8000-000000000005",
+        "Seat": 4
+      }
+    },
+    "fb180541-0000-4000-8000-000000000008": {
+      "SimTransform": {
+        "Position": [
+          750,
+          270,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -1.0,
+          0.0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2003
+      },
+      "EntityInfo": {
+        "Name": "Own Target",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Roe": {
+        "Fire": "HoldFire",
+        "Reactions": "StayOnTask",
+        "SetBy": "Superior",
+        "ForceLevel": "Lethal"
+      }
+    }
+  }
+}

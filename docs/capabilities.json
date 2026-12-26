@@ -5895,6 +5895,14 @@
      ]
     },
     {
+     "id": "GROUND-GUNNER-OBEYS-VEHICLE-RULE",
+     "capability": "A crewman follows the fire rule set on the vehicle he mans; his own order wins over it",
+     "mechanism": "fire",
+     "scenarios": [
+      "scenarios/demos/vehicles/hv-gunner-holds-fire"
+     ]
+    },
+    {
      "id": "GROUND-CONVOY-DISMOUNT",
      "capability": "Troops in a halted carrier dismount through its ramp and fight",
      "mechanism": "vehicles-riding",
