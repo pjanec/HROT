@@ -5,6 +5,19 @@ related-designs:
 -->
 # DECISIONS — backend (newest at the top)
 
+## CE-18059 (K-10) — the vehicle that yields to an animal that never leaves: its way out · `2026-12-26` · ⛔ **OPEN — not built until answered**
+
+📐 Reproduced 3 / 3 (`tut-45` as first committed, `b06ded2ce0`, 12 cattle in a 30 × 15 m area, two MilitaryAPCs at 6 m/s): **APC 1 still stopped and yielding at 180 s**
+(`FrustrationTicks.YieldingToAnimal` 1, speed < 0.2), APC 2 queued behind it; neither reaches the far side. The yield (`CarKinematicsSystem.AnimalYieldSpeed`, CE-3457) waits as
+long as an animal stands in the hull's lane, and the watchdog exempts it — so **nothing ends the wait**. ⚠ Why the cow never leaves is behaviors' half (its flee move restarts every 2.05 s,
+tutorial's journal); read, not proven: it flees AWAY FROM WHAT FRIGHTENED IT (the fire), which can be toward the hull that then blocks it — two correct rules in a deadlock.
+
+| # | the question | ⭐ lean | what changes the lean |
+|---|---|---|---|
+| ① | how does a yielding vehicle get out? | **it NUDGES**: after 8 s yielding to an animal that has not moved, it edges on at a walk (≤ 1 m/s) — how drivers move livestock; its approach is the fright that turns the animal away from it (the animal side reads a near vehicle as a threat) | if it should back off and drive round instead (a re-plan round the herd) |
+| ② | may the nudge touch the animal? | **no harm**: under 1 m/s the hull's contact is the PUSH a moving building gives a man (no damage), never `VehicleImpactSystem`'s strike | if a nudge should also knock the animal down |
+| ③ | the row | split: backend = the yield's way out (①②); behaviors = the flee that never moves (its NOTE) | — |
+
 ## CE-3763 ② — a man leaving a moving frame keeps its speed: where it goes and how it is fenced · `2026-12-26` · ✅ **DECIDED `2026-12-26` (user, R-4446): all four leans** ([NOTE](NOTE_Coordinator_To_Backend_CE3763_Part2_Approved.md)) (Vehicles_With_Decks §5o)
 
 📐 Measured: a man is unmarked `Aboard` inside the walker's OWN step (`CarKinematicsSystem.MarkAboard` → `AboardMarking.Mark`, `CarKinematicsSystem.cs:2039`), a per-entity
