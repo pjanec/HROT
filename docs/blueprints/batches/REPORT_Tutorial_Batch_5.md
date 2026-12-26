@@ -43,7 +43,7 @@ Branch `tutorial`. Merged `coordinator` `98b5c2e0c4` (batch 6's dispatch; docume
 | CE-18054 | *Hold fire* on a boat does not reach her gunners | behaviors |
 | CE-18059 | panicked cattle stand "fleeing" on the spot; the vehicle yielding to them waits for ever (T45 does not judge it) | behaviors, backend |
 | CE-18062 | one empty HMMWV that seats five boards three | behaviors |
-| CE-18058 P3 | deleting a vehicle leaves its driver and gun; placing beyond the terrain's edge says nothing | this lane, next |
+| CE-18058 P3 | part 1 built after the smoke run (deleting a vehicle takes its own crew and gun); part 2 open: placing beyond the terrain's edge says nothing | this lane, next |
 
 ## 4. Models at the start
 
@@ -65,6 +65,6 @@ Not run: `m2-engage` (its terrain, Štěchovice, is not imported here).
 | `Hrot.Editor.AiShared.Tests` Rules | 20 / 20 |
 | `Hrot.Presentation.Tests` AddEntity | 161 / 163 — red: `CE4967_*`, `CE2138_*`, both on type 217 *Observer (binoculars)*; behaviors' branch has its row |
 | `tracker-counts.py --check` | OK |
-| **SMOKE** (R-4443) | SMOKEROW |
+| **SMOKE** (R-4443) | ⭐ **76 / 76 pass**, 0 void, 66 min (tree `45812b863e`; every canary, one at a time, `scripts/smoke-run.sh`) |
 
 ⚠ A slip, corrected: `CargoHoldOps.cs` was pushed once while its red-proof had it broken (`CE-18061 (tests running)`); the next commit restores it.
