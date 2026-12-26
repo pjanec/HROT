@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Hrot.UI.Common.Map3D.Director;
 
 namespace Hrot.Editor.Director
@@ -14,6 +15,9 @@ namespace Hrot.Editor.Director
         /// <summary>⭐ CE-4042 — this process has loaded a scenario already (by the director or the user): the next load is a RELOAD, and a
         /// reload is not where a golden may be recorded (CE-3294; Regression_Net §6 ④).</summary>
         bool HasLoadedAScenario { get; }
+
+        /// <summary>⭐ <c>CE-3887</c> (CE-15005) — what the last scenario load ignored under CE-168 (component → entities), or null on a host that cannot say.</summary>
+        IReadOnlyDictionary<string, int>? LastLoadDropped => null;
 
         /// <summary>⭐ <c>CE-3299</c> B5 (R1, restore design §1k) — writes the world as it is NOW as checkpoint <paramref name="label"/> at
         /// <paramref name="path"/> (a one-frame recording, <c>CheckpointFile</c>).</summary>

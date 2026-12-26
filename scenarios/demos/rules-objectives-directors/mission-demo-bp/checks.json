@@ -16,11 +16,10 @@
       "within": 8
     },
     {
-      "name": "the tank fires at the M1 Abrams",
+      "name": "the tank fires at the M1 Abrams (on the way or at the point: it engages the M1 as soon as it sees it — R-3130, CE-3890)",
       "on": "shot",
       "by": "Tank Platoon (Auto Spawn)-1",
-      "at": "M1 Abrams",
-      "after": "the tank drives to about (600,427)"
+      "at": "M1 Abrams"
     },
     {
       "name": "the hostile M1 Abrams reaches Health 0",

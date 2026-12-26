@@ -331,6 +331,10 @@ namespace Hrot.Editor.Director
         public bool IsOperatingEdit => _operatingEdit() || CanSeek;   // ⭐ CE-11090 — a review is the world the director works on, as the Replay Browser's open recording
         /// <summary>The director loaded one, or the user did (the editor is then OperatingEdit).</summary>
         public bool HasLoadedAScenario => _loaded || _operatingEdit();
+
+        /// <summary>⭐ CE-3887 — the editor node's serializer's <c>LastDropped</c> (set where the host is built).</summary>
+        public Func<IReadOnlyDictionary<string, int>?>? LoadDropped { get; init; }
+        public IReadOnlyDictionary<string, int>? LastLoadDropped => LoadDropped?.Invoke();
         public int? EntityCount => CanSeek ? null : _world()?.EntityCount;   // ⭐ CE-11090 — nothing reloads in a review: no edge for the ready probe to watch
         /// <summary>⭐ R-1046 — the editor's shown map's 3-D build (null headless: no map).</summary>
         public Fdp.Toolkit.Vis3D.Map3DBuild? MapBuild => _mapBuild?.Invoke();
