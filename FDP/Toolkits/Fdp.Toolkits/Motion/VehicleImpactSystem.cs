@@ -50,8 +50,26 @@ namespace Fdp.Toolkit.Motion
         public const float CrushFraction = 1.2f;
         /// <summary>A heavy hull moving at least this fast (m/s) crushes what it drives over — a creeping dozer's tracks too.</summary>
         public const float CrushBelowMps = 0.3f;
+        /// <summary>⭐ CE-18059 — how far clear of a nudging hull's side (m) an animal it pushes aside is put.</summary>
+        public const float NudgeClearM = 0.3f;
 
-        private struct Body { public Entity E; public Vector2 P; public float Z; public float R; public Vector2 V; }
+        /// <summary>⭐ CE-18059 — an animal in a nudging hull's way put out to <paramref name="side"/> of it (+1 its right), where its position is owned (serial: this system). Pushes counted.</summary>
+        private void PushAside(EntityRepository repo, ref Body b, Vector2 c, Vector2 fwd, float along, float side, float keep)
+        {
+            if (!Fdp.Toolkit.Behavior.Embarkation.OwnsPosition(repo, b.E)) return;
+            var right = new Vector2(fwd.Y, -fwd.X);
+            var to = c + fwd * along + right * (side * keep);
+            ref var t = ref repo.GetComponentRW<SimTransform>(b.E);
+            t.Position = new Vector3(to.X, to.Y, t.Position.Z);
+            b.P = to;
+            Nudged++;
+        }
+
+        /// <summary>⭐ CE-18059 — animals pushed aside by a nudging hull (rails, diagnostics).</summary>
+        [field: Fdp.Core.WorldDerived("diagnostic counter")]
+        public long Nudged { get; private set; }
+
+        private struct Body { public Entity E; public Vector2 P; public float Z; public float R; public Vector2 V; public bool Animal; }
         [Fdp.Core.FrameScratch("per-run body array filled from n=0 in the scan, read in the same Execute")]
         private Body[] _bodies = new Body[64];
         [Fdp.Core.SimulationMemory("per-pair strike/crush cooldown (RepeatSeconds); stale entries swept every 256 frames")]
@@ -95,6 +113,7 @@ namespace Fdp.Toolkit.Motion
             bool embarked = repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
             bool colliders = repo.IsComponentTypeRegistered<PhysicsCollider>();
             bool velocities = repo.IsComponentTypeRegistered<SimVelocity>();
+            bool frustration = repo.IsComponentTypeRegistered<global::CarKinem.Core.FrustrationTicks>();   // ⭐ CE-18059
 
             // the bodies a hull can strike: persons and animals on foot, alive, not aboard anything — gathered once (a reused buffer, 0 B steady)
             int n = 0;
@@ -108,7 +127,7 @@ namespace Fdp.Toolkit.Motion
                 if (n == _bodies.Length) Array.Resize(ref _bodies, n * 2);
                 _bodies[n++] = new Body
                 {
-                    E = e, P = new Vector2(p.X, p.Y), Z = p.Z,
+                    E = e, P = new Vector2(p.X, p.Y), Z = p.Z, Animal = cls == LocomotionClass.Quadruped,
                     R = colliders && repo.HasComponent<PhysicsCollider>(e) ? MathF.Max(0.1f, repo.GetComponentRO<PhysicsCollider>(e).Radius) : PersonRadiusM,
                     V = velocities && repo.HasComponent<SimVelocity>(e) ? new Vector2(repo.GetComponentRO<SimVelocity>(e).Linear.X, repo.GetComponentRO<SimVelocity>(e).Linear.Y) : Vector2.Zero,
                 };
@@ -133,11 +152,25 @@ namespace Fdp.Toolkit.Motion
                 float halfL = MathF.Max(0.5f, len * 0.5f), halfW = MathF.Max(0.4f, wid * 0.5f), reach = halfL + halfW + sp * deltaTime + 2f;
                 var c = new Vector2(t.Position.X, t.Position.Y);
                 float mass = -1f;
+                // ⭐⭐ CE-18059 (decided by the coordinator) — a hull NUDGING through animals that would not leave (CarKinematicsSystem: yielding past NudgeAfterSeconds) never
+                //   strikes or crushes one: it pushes it aside, out of its lane (the moving building's push, no damage)
+                bool nudging = frustration && repo.HasComponent<global::CarKinem.Core.FrustrationTicks>(v)
+                               && repo.GetComponentRO<global::CarKinem.Core.FrustrationTicks>(v).YieldingToAnimal != 0
+                               && (float)repo.GetComponentRO<global::CarKinem.Core.FrustrationTicks>(v).YieldingSeconds >= global::CarKinem.Systems.CarKinematicsSystem.NudgeAfterSeconds;
                 for (int i = 0; i < n; i++)
                 {
                     ref var b = ref _bodies[i];
                     if (MathF.Abs(b.P.X - c.X) > reach || MathF.Abs(b.P.Y - c.Y) > reach || MathF.Abs(b.Z - t.Position.Z) > LevelBandM) continue;
                     if (Fdp.Toolkit.Behavior.Riding.CarriedBy(repo, b.E, v)) continue;   // ⭐ CE-3748 (C-1) — a man standing on its bed rides with it
+                    if (nudging && b.Animal)
+                    {
+                        var rel = b.P - c;
+                        float along = Vector2.Dot(rel, fwd), across = rel.X * fwd.Y - rel.Y * fwd.X;   // + = right of the hull
+                        float keep = halfW + MathF.Max(b.R + NudgeClearM, global::CarKinem.Systems.CarKinematicsSystem.AnimalYieldSideM + 0.1f);   // clear of the yield's lane, so the yield ends
+                        if (along > -halfL && along < halfL + sp * deltaTime + b.R + NudgeClearM && MathF.Abs(across) < keep)
+                            PushAside(repo, ref b, c, fwd, along, across >= 0f ? 1f : -1f, keep);
+                        continue;
+                    }
                     if (!Intersection2D.SweptFrontMeetsCircle(c, fwd, halfL, halfW, sp * deltaTime, b.P, b.R, out _))
                     {
                         // ⭐⭐ CE-1967 (R-2138) — RUN OVER: the front did not reach it this frame, but its centre is UNDER a heavy hull ⇒ crushed, once

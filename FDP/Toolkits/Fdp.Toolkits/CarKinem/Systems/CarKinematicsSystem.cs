@@ -773,14 +773,32 @@ namespace CarKinem.Systems
             //   first animal body ahead in its hull's lane (a cow on the road, a dog in the street), and stands until it moves off. Never a walker, an
             //   animal, a possessed hull (the player decides) or a rammer (RM-2). 📌 Before, a convoy drove at 6 m/s into a herd and only the herd's own
             //   fear cleared the lane (ua-animal-herd-road).
+            bool nudging = false;   // ⭐ CE-18059 — at a walk past an animal that would not leave: never faster, whatever the avoidance asks
             if (_animals && targetSpeed > 0f && !down && @params.Class != VehicleClass.Pedestrian && @params.Class != VehicleClass.Quadruped
                 && nav.Mode != KinematicsMode.Manual && !RamOrder.On(repo, entity, out _))
             {
                 float yieldSpeed = AnimalYieldSpeed(repo, entity, pos2D, state.Speed < 0f ? -fwd2D : fwd2D, targetSpeed, spatialGrid, in @params);
                 byte yielding = yieldSpeed < targetSpeed ? (byte)1 : (byte)0;
+                // ⭐⭐ CE-18059 (decided by the coordinator, `2026-12-26`) — an animal that never leaves: after NudgeAfterSeconds of yielding the vehicle NUDGES on at a walk
+                //   (how drivers move livestock); VehicleImpactSystem pushes the animal aside, never strikes or crushes it. ⛔ Before: it waited for ever (the watchdog exempts the yield)
+                bool frustration = _recovery && repo.HasComponent<FrustrationTicks>(entity);
+                if (yielding != 0 && frustration && (float)repo.GetComponentRO<FrustrationTicks>(entity).YieldingSeconds >= NudgeAfterSeconds)
+                {
+                    yieldSpeed = MathF.Max(yieldSpeed, MathF.Min(NudgeMps, targetSpeed));
+                    nudging = true;
+                }
                 targetSpeed = MathF.Min(targetSpeed, yieldSpeed);
-                if (_recovery && repo.HasComponent<FrustrationTicks>(entity) && repo.GetComponentRO<FrustrationTicks>(entity).YieldingToAnimal != yielding)
-                    repo.GetComponentRW<FrustrationTicks>(entity).YieldingToAnimal = yielding;   // the watchdog's exemption (its own entity)
+                if (frustration)
+                {
+                    ref readonly var yt = ref repo.GetComponentRO<FrustrationTicks>(entity);
+                    float was = (float)yt.YieldingSeconds, now2 = yielding != 0 ? was + dt : 0f;
+                    if (yt.YieldingToAnimal != yielding || was != now2)
+                    {
+                        ref var rw = ref repo.GetComponentRW<FrustrationTicks>(entity);   // the watchdog's exemption and the yield's clock (its own entity)
+                        rw.YieldingToAnimal = yielding;
+                        rw.YieldingSeconds = (SimDuration)now2;
+                    }
+                }
             }
             Vector2 desiredVelocity = targetHeading * targetSpeed;
             
@@ -797,6 +815,7 @@ namespace CarKinem.Systems
             
             // Speed control
             float targetSpeedAfterAvoidance = avoidanceVelocity.Length();
+            if (nudging && targetSpeedAfterAvoidance > NudgeMps) { avoidanceVelocity *= NudgeMps / targetSpeedAfterAvoidance; targetSpeedAfterAvoidance = NudgeMps; }   // ⭐ CE-18059
             float speedSign = 1f;
 
             if (nav.ReverseAllowed == 1 && targetSpeedAfterAvoidance > 0.01f)
@@ -2430,6 +2449,9 @@ namespace CarKinem.Systems
             }
             return best;
         }
+
+        /// <summary>⭐ <c>CE-18059</c> — after this long (s) yielding to an animal that has not left, a vehicle nudges on at <see cref="NudgeMps"/> (a walk).</summary>
+        public const float NudgeAfterSeconds = 8f, NudgeMps = 1f;
 
         /// <summary>⭐ <c>CE-4622</c> K-3 (KV-2) — a coasting hull's deceleration (m/s²): rolling resistance, no brakes.</summary>
         public const float CoastDecel = 0.7f;

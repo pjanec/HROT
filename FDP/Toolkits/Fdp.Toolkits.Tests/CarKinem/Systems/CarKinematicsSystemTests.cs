@@ -4376,6 +4376,46 @@ namespace CarKinem.Tests.Systems
             repo.Dispose();
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-18059</c> (decided by the coordinator, `2026-12-26`) — A COW THAT NEVER LEAVES: the car yields (stands short of it) for <c>NudgeAfterSeconds</c>, then NUDGES on at a
+        /// walk (≤ 1 m/s, whatever its avoidance asks); it steers round the cow or <see cref="Fdp.Toolkit.Motion.VehicleImpactSystem"/> pushes it aside — never over it, no strike, no crush — and drives on past it.
+        /// 🔴 Red-proof: the nudge removed ⇒ it stands for ever (x stays short of the cow).
+        /// </summary>
+        [Fact]
+        public void CE18059_ACarYieldingToACowThatNeverLeaves_NudgesOnAtAWalk_AndPushesItAsideUnhurt()
+        {
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar);
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 8f, startSpeed: 8f, vehicle: car);
+            repo.RegisterComponent<FrustrationTicks>();
+            repo.AddComponent(e, new FrustrationTicks());
+            repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+            repo.RegisterEvent<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>();
+            var cow = Cow(repo, new Vector3(40f, 0f, 0f));
+            repo.AddComponent(cow, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+            repo.SetAuthority<SimTransform>(cow, true);
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool); var impact = new Fdp.Toolkit.Motion.VehicleImpactSystem();
+            float fastestNudging = 0f; int hits = 0, overlapped = 0; float standAt7 = -1f;
+            for (int i = 0; i < 30 * 60; i++)
+            {
+                var gt = repo.GetSingletonUnmanaged<GlobalTime>(); gt.TotalTime = i / 60.0; gt.DeltaTime = 1f / 60f; repo.SetSingletonUnmanaged(gt);
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); impact.Execute(repo, 1f / 60f);
+                repo.Bus.SwapBuffers(); foreach (var _ in repo.Bus.Read<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>()) hits++;
+                var ft = repo.GetComponent<FrustrationTicks>(e);
+                if (i == 7 * 60) standAt7 = MathF.Abs(repo.GetComponent<VehicleState>(e).Speed);
+                if (ft.YieldingToAnimal != 0 && (float)ft.YieldingSeconds >= CarKinematicsSystem.NudgeAfterSeconds) fastestNudging = MathF.Max(fastestNudging, MathF.Abs(repo.GetComponent<VehicleState>(e).Speed));
+                var ct = repo.GetComponent<SimTransform>(e); var f3 = Vector3.Transform(Vector3.UnitX, (Quaternion)ct.Rotation); var fw = Vector2.Normalize(new Vector2(f3.X, f3.Y));
+                var rel = new Vector2(repo.GetComponent<SimTransform>(cow).Position.X - ct.Position.X, repo.GetComponent<SimTransform>(cow).Position.Y - ct.Position.Y);
+                if (MathF.Abs(Vector2.Dot(rel, fw)) < car.Length * 0.5f && MathF.Abs(rel.X * fw.Y - rel.Y * fw.X) < car.Width * 0.5f) overlapped++;
+            }
+            Assert.True(standAt7 >= 0f && standAt7 < 0.3f, $"it first stands for the cow: {standAt7:F2} m/s at 7 s");
+            Assert.True(fastestNudging > 0.3f && fastestNudging <= CarKinematicsSystem.NudgeMps + 0.05f, $"then nudges at a walk: {fastestNudging:F2} m/s");
+            Assert.True(repo.GetComponent<SimTransform>(e).Position.X > 46f, $"and drives on past it: x={repo.GetComponent<SimTransform>(e).Position.X:F1}");
+            Assert.Equal(0, overlapped);   // never over the cow: pushed aside or steered round
+            Assert.Equal(0, hits);         // no strike, no crush
+            Assert.Equal(100f, repo.GetComponent<Fdp.Toolkit.Combat.Components.Health>(cow).Current);
+            repo.Dispose();
+        }
+
         // ── ⭐⭐ CE-13003 (MF-1a SL-1…SL-3, D-1; 📄 docs/DESIGN_Terrain_Height.md §10) — a man feels the grade: Tobler's speed, a scramble, never above 45° ──
 
         /// <summary>A 1 m grid, flat for y ≤ 0 and rising northwards at <paramref name="degrees"/> beyond (z = tan θ · y).</summary>
