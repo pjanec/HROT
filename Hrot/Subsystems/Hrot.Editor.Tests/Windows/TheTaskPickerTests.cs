@@ -70,6 +70,20 @@ public sealed class TheTaskPickerTests : IDisposable
         return TaskPicker.Entries(u.Dis, u.Svc.GetAvailableBehaviorChoices(u.Net), ParamsDtoRegistry.Default, developer: true);   // ⭐ CE-6558 — these rails count the tests behind the tick
     }
 
+    /// <summary>⭐ CE-6592 — a stochastic unit runs a generic play, so the order's grey line names the order the author chose, not the split unit's physical
+    /// behaviour (<c>PlatoonDefend</c>). ✅ Red-proof: the <c>stochastic</c> arm in <c>Entries</c> removed ⇒ the line reads the behaviour again.</summary>
+    [Fact]
+    public void CE6592_AStochasticUnitsOrder_IsNamedByTheOrder_NotThePhysicalBehaviour()
+    {
+        var u = Unit(TkbEntityTypes.Unit_InfantryPlatoon);
+        var choices = u.Svc.GetAvailableBehaviorChoices(u.Net);
+        string Line(bool stochastic) => ((TaskInfo)TaskPicker.Entries(u.Dis, choices, ParamsDtoRegistry.Default, developer: false, stochastic: stochastic)
+            .Single(e => e.Id == "order:Hold").Tag!).Subtitle;
+
+        Assert.Contains("PlatoonHold", Line(false));
+        Assert.Equal(TaskPicker.OrdersFolder + " · Hold", Line(true));
+    }
+
     private static Dictionary<string, List<string>> Folders(IEnumerable<PickerEntry> entries, bool hidden)
     {
         var d = new Dictionary<string, List<string>>();

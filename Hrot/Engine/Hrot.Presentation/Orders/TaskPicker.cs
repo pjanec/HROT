@@ -97,8 +97,10 @@ public static class TaskPicker
 
     /// <summary>The picker's entries for a unit of DIS type <paramref name="dis"/>. Allocates — built once, when the picker opens.
     /// ⭐ CE-6558 (§14.7 D5) — <paramref name="developer"/> (default: <see cref="DeveloperSettings.Current"/>): off ⇒ the tests, samples and demos are
-    /// not listed at all; on ⇒ listed behind the <see cref="HideLabel"/> tick.</summary>
-    public static List<PickerEntry> Entries(DISEntityType dis, IReadOnlyList<BehaviorChoice> behaviours, ParamsDtoRegistry registry, bool? developer = null)
+    /// not listed at all; on ⇒ listed behind the <see cref="HideLabel"/> tick.
+    /// ⭐ CE-6592 — <paramref name="stochastic"/>: a unit simulated as one stochastic unit runs a generic play, so an order's grey line names the ORDER the author
+    /// chose (<c>Orders — the unit's own · Defend</c>), never the physical behaviour of the split unit (<c>PlatoonDefend</c>).</summary>
+    public static List<PickerEntry> Entries(DISEntityType dis, IReadOnlyList<BehaviorChoice> behaviours, ParamsDtoRegistry registry, bool? developer = null, bool stochastic = false)
     {
         bool dev = developer ?? Hrot.UI.Common.DeveloperSettings.Current.DeveloperMode;
         var list = new List<PickerEntry>();
@@ -119,7 +121,7 @@ public static class TaskPicker
             skip.Add(code);
             registry.TryGetBehavior(code, out var decl);
             string? cls = res.Behaviour != null ? OrderResolver.ClassOfBehaviour(EntityClassTable.Default, res.Behaviour, o.Name) : null;
-            var info = new TaskInfo(new TaskPick(TaskPickKind.Order, o.Name), TaskNames.OrderWords(o.Name), OrdersFolder + " · " + code,
+            var info = new TaskInfo(new TaskPick(TaskPickKind.Order, o.Name), TaskNames.OrderWords(o.Name), OrdersFolder + " · " + (stochastic ? o.Name : code),
                 decl?.Description ?? "", ParamsOf(o.Dto), cls ?? FitsOf(decl), Hidden: false);
             list.Add(new PickerEntry("order:" + o.Name, info.Title, info.Description, OrdersFolder, new[] { o.Name, code, "order" }, null, info));
         }
@@ -144,7 +146,7 @@ public static class TaskPicker
     }
 
     /// <summary>The picker request for <i>+ Add task</i> on <paramref name="unitTitle"/>.</summary>
-    public static PickerRequest Request(string unitTitle, DISEntityType dis, IReadOnlyList<BehaviorChoice> behaviours, ParamsDtoRegistry registry, bool? developer = null)
+    public static PickerRequest Request(string unitTitle, DISEntityType dis, IReadOnlyList<BehaviorChoice> behaviours, ParamsDtoRegistry registry, bool? developer = null, bool stochastic = false)
     {
         bool dev = developer ?? Hrot.UI.Common.DeveloperSettings.Current.DeveloperMode;
         return new()
@@ -152,7 +154,7 @@ public static class TaskPicker
             ContextKey = ContextKey,
             Title = "Add a task — " + unitTitle,
             Layout = PickerLayout.Tree,
-            ItemsProvider = () => Entries(dis, behaviours, registry, dev),
+            ItemsProvider = () => Entries(dis, behaviours, registry, dev, stochastic),
             FolderOrder = FolderOrder,
             InitiallyOpenFolders = new[] { OrdersFolder, "Movement" },   // the unit's own orders and the movement tasks are the first thing in view (mockup)
             KeepEntryOrder = true,
@@ -171,7 +173,8 @@ public static class TaskPicker
         if (!world.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(entity)) return false;
         int net = world.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(entity).Value;
         string title = world.IsComponentTypeRegistered<EntityInfo>() && world.HasComponent<EntityInfo>(entity) ? world.GetComponentRO<EntityInfo>(entity).Name.ToString() : "unit " + net;
-        registry.OpenPicker(Request(title, world.GetDisType(entity), svc.GetAvailableBehaviorChoices(net), ParamsDtoRegistry.Default),
+        registry.OpenPicker(Request(title, world.GetDisType(entity), svc.GetAvailableBehaviorChoices(net), ParamsDtoRegistry.Default,
+                stochastic: Fdp.Toolkit.Aggregate.AggregateUnits.IsStochastic(world, entity)),
             result => { if (PickOf(result) is { } pick) onPick(pick); });
         return true;
     }
