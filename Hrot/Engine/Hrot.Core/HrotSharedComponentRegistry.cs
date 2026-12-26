@@ -254,6 +254,7 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
         // ⭐ CE-3607 (underground stage C3) — a body standing in a moving building (design §7.2): set by its own step, carried by its frame (C4).
         world.RegisterComponent<Fdp.Toolkit.Terrain.Aboard>();
+        world.RegisterComponent<Fdp.Toolkit.Terrain.FrameMomentum>();   // ⭐ CE-3763 ② — the speed kept after stepping off a moving frame
         world.RegisterComponent<Fdp.Toolkit.Terrain.Track>();          // ⭐ CE-3613 (stage D, §7.6a) — a lift or a train car on its track
         world.RegisterComponent<Fdp.Toolkit.Terrain.TrackState>();
         world.RegisterComponent<Fdp.Toolkit.Terrain.TrackCoupling>();   // ⭐ CE-3617 — a train's trailing car

@@ -845,6 +845,10 @@ namespace Fdp.Core
         /// terrain and unreal-ig <c>2026-12-20</c> (the catalogue rail's FREE list + a per-branch scan); its only other use is a test struct in
         /// Fdp.Core.Tests, which never registers toolkit types.</summary>
         public const int Aboard = 196;
+        /// <summary><c>FrameMomentum</c> — ⭐ <c>CE-3763</c> ② (R-4446; docs/designs/naval/DESIGN_Vehicles_With_Decks.md §5o): the speed a man keeps for a moment after he steps off
+        /// a moving frame. 243 measured FREE <c>2026-12-26</c> by <c>ComponentIdCatalogueTests</c> (its FREE list) and on coordinator, behaviors, ui, zones and tutorial
+        /// (backend's block 434–449 is full; 243 sits in the reserved 200–255 block).</summary>
+        public const int FrameMomentum = 243;
         /// <summary>⭐ <c>CE-3613</c> (underground stage D1, terrain lane; docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.6a) — <c>Track</c> (a lift or a train car
         /// runs on a track: its kind, speed, dwell — from its type), <c>TrackState</c> (where the car is on it, its calls, its doors' phase) and <c>TrackCoupling</c> (a train's
         /// trailing car: its leader and how far behind). 15–17 measured production-free on backend, behaviors, ui, coordinator, aero, ship, unreal-ig and terrain

@@ -80,6 +80,7 @@ namespace CarKinem.Systems
             _frames = (_terrain as Fdp.Toolkit.Terrain.TerrainWorldQuery)?.Doors?.Frames;
             _trajectoryPool.PoseFrameTrajectories(_frames);   // ⭐ CE-3620 (E2) — a path on a moving building: its world points from the frame's tick-start pose (serial, before the move)
             _aboard = repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>();
+            _momentum = repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FrameMomentum>();   // ⭐ CE-3763 ②
             // ⭐ CE-16015 — the once-per-pair refusal latch names entities of the world it was logged in
             if (Fdp.Toolkit.Replication.Services.WorldEpoch.Moved(repo, ref _epoch)) _tooDeepLogged.Clear();
             // ⭐ CE-13062 (V-trench VT-11) — the earthwork climb: registered ⇒ a walker's path may cross a climb link; the stance it holds him in
@@ -1643,6 +1644,35 @@ namespace CarKinem.Systems
             return true;
         }
 
+        private bool _momentum;
+
+        /// <summary>A man's waist over his feet (m): where a wall stops the speed he kept off a frame.</summary>
+        public const float MomentumWaistM = 0.9f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3763</c> ② (R-4446; Vehicles_With_Decks §5o) — the speed a man KEPT stepping off a moving frame (<see cref="Fdp.Toolkit.Terrain.FrameMomentum"/>), added to this step's
+        /// place, fading linearly to nothing by its <c>Until</c>; then the component goes (through the batch's buffer). ⛔ Never through a wall: the drift is cut where
+        /// <see cref="Fdp.Toolkit.Terrain.TerrainWorld.SegmentBlocked"/> at his waist stops it; a manual man's drift must stay on the walkable mesh (the CE-3181 rule). Aboard
+        /// again ⇒ the frame carries him and the drift ends. Writes only his own entity. 0 B.
+        /// </summary>
+        private Vector2 Drift(EntityRepository repo, Entity entity, in SimTransform tf, in NavState nav, Vector2 pos2D, float dt)
+        {
+            var m = repo.GetComponentRO<Fdp.Toolkit.Terrain.FrameMomentum>(entity);
+            double now = repo.HasSingletonUnmanaged<GlobalTime>() ? repo.GetSingletonUnmanagedRO<GlobalTime>().TotalTime : repo.SimulationTime;
+            double left = (double)m.Until - now;
+            if (left <= 0d || (_aboard && repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(entity)))
+            {
+                if (t_ctx is { } c) c.Commands.RemoveComponent<Fdp.Toolkit.Terrain.FrameMomentum>(entity); else repo.RemoveComponent<Fdp.Toolkit.Terrain.FrameMomentum>(entity);
+                return pos2D;
+            }
+            float fade = (float)Math.Clamp(left / Fdp.Toolkit.Terrain.AboardMarking.MomentumFadeSeconds, 0d, 1d);
+            var to = pos2D + m.Velocity * (fade * MathF.Max(dt, 0f));
+            if (_terrainWorld != null && _terrainWorld.SegmentBlocked(new Vector3(pos2D, tf.Position.Z + MomentumWaistM), new Vector3(to, tf.Position.Z + MomentumWaistM))) return pos2D;
+            if (nav.Mode == KinematicsMode.Manual && repo.HasSingletonManaged<Fdp.Toolkit.Navigation.INavmeshProvider>()
+                && !ManualMotion.IsOnMesh(repo.GetSingletonManaged<Fdp.Toolkit.Navigation.INavmeshProvider>()!, (uint)Fdp.Toolkit.Navigation.NavLayerMask.Infantry, to, tf.Position.Z)) return pos2D;
+            return to;
+        }
+
         private static bool IsAboard(EntityRepository repo, Entity body, Entity frame)
             => repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(body) && repo.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(body).Frame.Resolve(repo) == frame;
 
@@ -1657,6 +1687,7 @@ namespace CarKinem.Systems
         {
             bool held = false;
             bool crushing = false;   // ⭐ CE-13011 — this step broke through an obstacle whose box still stands
+            if (person && _momentum && repo.HasComponent<Fdp.Toolkit.Terrain.FrameMomentum>(entity)) pos2D = Drift(repo, entity, in tf, in nav, pos2D, dt);   // ⭐ CE-3763 ② — before his ground
             // Output conversion
             // ⭐⭐ W8 (R-182) — the movement model itself puts the vehicle on the surface under it: the
             //   ground, a roof, or the floor nearest its current Z (a garage deck). There is NO separate
