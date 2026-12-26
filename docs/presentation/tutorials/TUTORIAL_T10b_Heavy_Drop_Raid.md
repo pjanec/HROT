@@ -1,7 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-25
-current-answer: §1 what it teaches · §2 the INVENTORY · §3 takes (to be walked)
+updated: 2026-12-26
+current-answer: §1 what it teaches · §2 the INVENTORY · §3 the takes · §4 the answer key
+stale-below: the HISTORY heading (the first walk)
 related-designs:
   - docs/presentation/PLAN_Tutorials.md — §1 what done means · §2b B3b
   - docs/blueprints/batches/HANDOFF_Coordinator_To_Tutorial_Tutorial_T10b_Heavy_Drop_Raid.md — the dispatch (CE-13184)
@@ -45,19 +46,40 @@ related-designs:
 ⭐ Warm it by opening the scenario once in the editor *(~4 min)*, then the verify is fine until the next bump.
 ⛔⛔ **And do NOT delete `assets/terrain/airfield.import-*`** — 📌 I did, assuming they were abandoned partials, and threw away the import I had just paid 224 s for; the next run reported *"first use"* again and I nearly filed it as a harness defect.
 
-## 3 · Takes — ⭐ **walked `2026-12-25`, UI only** *(the placement and the drop; the six-task chain next)*
+## 3 · Takes — ⭐ walked whole `2026-12-26`, UI only
 
-| # | ✓ | what the person does | measured |
-|---|---|---|---|
-| 10b.1 | ✅ | **New scenario** on **`airfield`** | ⚠ warm the terrain first (§2) |
-| 10b.2 | ✅ | **POINT THE MAP at the drop axis before anything** | ⛔⛔ **the step that cost this walk four runs** — see §3a |
-| 10b.3 | ✅ | **Place the C-130** — *Add Entity ▸ Friendly… ▸* **`C-130H Hercules`** | at (1900, 700) ⚠ **search `130`, NOT `Herc`** — see §3a |
-| 10b.4 | ✅ | **Place the platoon** | at (2400, 760) — a platoon is **31 entities**, so the scenario is 34 |
-| 10b.5 | ✅ | **Draw the run-in along the drop axis** | `(2000,700) → (2100,700) → (2400,700) → (2900,700)` |
-| 10b.6 | ✅ | **Mark the drop** — *Edit Route* ▸ the waypoint over the DZ ▸ *Hold* ▸ **`Drop`** | saved **`(2400, 700, 'Drop')`** ⇒ ⭐ the same control as T10's, third tutorial running |
-| 10b.7 | ⏸ | the **manifest** (two HMMWVs in the hold) and the **six-task chain** | the chain's params are mostly entity lists and numbers — ⭐ authorable; ⛔ `Building` is a map PICK (CE-18036, a walker limit) |
+⚠ **One vehicle and three men, where the model has two and nine.** A convoy's second car rams its lead (CE-2607, open: the model itself is red on it), and one empty HMMWV boards only its three passenger seats (CE-18062, open).
 
-⭐ **Saved as `tut-10b-heavy-drop-raid`** (34 entities) — `scenarios/tutorials/tut-10b-heavy-drop-raid/`.
+| # | type | on screen — the gesture | subtitle (≈ 3 s) | walked |
+|---|---|---|---|---|
+| 10b.1 | 🖥 | a blank scenario on `airfield` | A runway, a road, and a house at the far end. | ✅ ⚠ from `POST /scenario/new`; warm the terrain first (§2) |
+| 10b.2 | 🖥 | *Friendly* **HMMWV (M2, no crew)** at (2400, 700) · **Infantry Squad** with its men · an **empty Infantry Platoon** ▸ *ORBAT*: drag the squad onto the platoon | A car, a squad, and someone to command them. | ✅ TKB 111 · 302 · 305 |
+| 10b.3 | 🖥 | keep the leader and two men, delete the rest | Three seats, three men. | ✅ |
+| 10b.4 | 🖥 | *Neutral* **House 2f** at (3300, 700) · *Map Graphics* **Route** from (2420, 700) to (3200, 700) | The house, and the way to it. | ✅ |
+| 10b.5 | 🖥 | **C-130H Hercules** at (−1200, 700), dragged east ⚠ about 3.5 km out, on the line: nearer, it flies off to line up | It needs room to line up. | ✅ TKB 402; search `130` |
+| 10b.6 | 🖥 | *Crew & cargo ▸ Seats ▸ From the ORBAT…* ▸ the squad ▸ OK | The men are aboard. | ✅ |
+| 10b.7 | 🖥 | *Crew & cargo ▸* **Cargo hold** *▸ From the ORBAT…* ▸ the HMMWV ▸ OK | And the car, lashed to its platform. | ✅ after CE-18061 ⚠ load it last: moving the aircraft leaves it behind |
+| 10b.8 | 🖥 | the HMMWV ▸ *Unit ▸* **Time to free it** ▸ 30 | Half a minute to cut it loose. | ✅ |
+| 10b.9 | 🖥 | the C-130 ▸ **Air drop** ▸ *Drop zone ▸ Pick Map* (2400, 700) · *Manifest*: the HMMWV, then the squad ▸ **Apply** | First the car, then the men. | ✅ |
+| 10b.10 | 🖥 | the platoon ▸ six tasks: **Airborne jump · Assemble after drop** (*Vehicles*: the HMMWV) **· Squad embark** (*Vehicle*) **· Platoon convoy** (*Route*) **· Squad dismount · Clear building** (*Pick Map*) ▸ **Apply** | Jump. Gather. Mount. Drive. Dismount. Clear. Each starts when the last is done. | ✅ after CE-18060 |
+| 10b.11 | 🎬 | Preview: the drop | It goes out under three canopies. Eight seconds later, they follow. | rows D |
+| 10b.12 | 🎬 | freeing the car, the drive, the house | No car moves until its men have cut it loose. | rows G |
+
+## 4 · The answer key
+
+`scenarios/tutorials/tut-10b-heavy-drop-raid` — KEY10B
+
+## 5 · Found
+
+| id | what |
+|---|---|
+| **CE-18061** ✅ | a heavy drop could not be authored: nothing rigged a vehicle or stood it in the hold |
+| **CE-18060** ✅ | a platoon was not offered *Squad embark*, *Squad dismount* or *Clear building* |
+| CE-18062 → behaviors | one empty HMMWV that seats five boards three |
+| CE-2607 → behaviors | known: a convoy's follower rams its lead |
+| P3, not filed apart | a list of entities says *Add entity link* and adds an empty folded row: *Add vehicle*, opened, would read better |
+
+## ⛔ HISTORY — the first walk, `2026-12-25` (a platoon on the ground, no cargo): superseded by §3. Its two traps stay true
 
 ### ⛔⛔ §3a — two traps, both of which READ AS SOMETHING ELSE
 
@@ -65,8 +87,3 @@ related-designs:
 |---|---|
 | *"no row matched in the picker"*, *"the map-graphic picker did not open"* | ⭐⭐ **the camera is not looking at the build area.** A `mapClick` outside `rect2D` lands nowhere. 📌 `airfield`'s default 2-D rect is **x 4051..8560**; the scenario is at x ≈ 2400. ⇒ pose **3-D → `lookAt` → 2-D**, and **ASSERT** `rect2D` covers the point: measured, the pose is swallowed the first time and takes on the second (`pose try 1 -> no`, `try 2 -> yes`) |
 | the type is not in the picker | ⭐ **the search term is.** `Herc` lists **nothing**; **`130`** lists `C-130H Hercules`. ⚠ Nor is the name what the model calls it (`Hercules`). ⇒ **always verify `chosenName` before placing** — the harness does, which is why this failed safe instead of placing the wrong thing |
-
-## 4 · Takes still to walk
-
-⭐ **Do T10 first.** It teaches the two things this one leans on: a waypoint's **Hold**, and that a task plan is **STAGED UNTIL *Apply*** (`TaskCount` stays 0 until it is pressed).
-⚠ **Known gap that will bite this walk:** **CE-18036** — a `Move` authored in the UI commits with **empty params**. A six-task chain is mostly params (`vehicles`, `timeoutSeconds`, `Route`, `Building`), so the walk must check each task's saved params, not just that the task exists.
