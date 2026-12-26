@@ -32,6 +32,12 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `19:10` — user: *"merge aero … update capabilities and readme to include the submarines and push the coordinator to main"*. **`aero` merged** (the submarine:
+  CE-19009 / 19010 dive and hide, CE-19048 a squad ashore by boat; one new unmanaged component `DiveOrder` 504; hazard scan clean) — its catalogue already held
+  the SUBMARINES feature (78 features, 627 capabilities, 794 / 794) and a 77th canary (smoke list 77). README gains a ✅ **Submarines** row; CAPABILITIES already
+  had both entries. **`main` fast-forwarded to `coordinator` `4330b10bf8`** (was `fbb58a4b49`, 12-07; GitHub: 4 426 ahead, 0 behind). ⇒ tonight's scheduled
+  run uses the NEW workflow: the smoke canaries, editor tier, on `coordinator`.
+
 - `18:45` — **drone: T55 The harbour attack walked** ([REPORT](https://github.com/pjanec/HROT/blob/drone/docs/blueprints/batches/REPORT_Drone_Tutorial_T55_Harbour_Attack.md)):
   key 18 / 18, models 6 / 6, five editor gaps built (CE-15006…15010); the fence held (each attack ends at the ORDER — nothing of how an FPV flies or strikes);
   its smoke row still running; a pre-existing label-rail red named to ui. **ship** started its handoff (CE-18062, CE-18054 now approved as R-4447, the
