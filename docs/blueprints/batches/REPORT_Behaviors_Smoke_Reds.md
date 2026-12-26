@@ -51,3 +51,4 @@ Started at `5b6ab6d95` (merged `coordinator@3c7cc4e8aa`); scope frozen there. Ha
 | `front-trench-occupy` | ✅ 4/4 | `d93b24116` bay hand-out posts the ninth man · `0d935ec15` the exposed cue passes over a man in a fighting position (user ruling) · `da1565a3b` a bound drops its blend early |
 | `front-trench-assault-under-drone` | ✅ 6/6 | `cc2ad4b55` no kept spot off his post · `6e6d6a787` casualty care leaves a posted coverer on his post |
 | `front-trench-exit` | ⛔ 2/4 | row 4 red as at dispatch; ⭐ row 3 newly red (6 out by 198.5 s, not 135 s). A/B: not the casualty-care Stay, not the bay hand-out alone — open, CE-13206 row |
+| row 9 SMOKE (evening) | ✅ **77 / 77** (75 + 2 windowed), 0 VOID, ~63 min (20:42–21:45), at `f9e30a868` + the lanes merged since | after every B-5 fix of the day |
