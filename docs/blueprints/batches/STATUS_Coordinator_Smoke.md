@@ -32,6 +32,12 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `11:05` — **`drone` merged into `coordinator`** (user: *"yes merge drone into coordinator"*), reviewed by its diff (rule 8): the flight fixes, CE-19027
+  Magura sea drones, CE-19028 FPVs out of a hatch (managed `HatchRelease` replaced whole; the hull exception only for a drone's own carrier, after the
+  broad phase; the release serial on the carrier's node — no static state, no LINQ). Its gate: smoke 76 / 76 on `3c7cc4e8aa` + this work; `coordinator`
+  had only documents since. The catalogue places its two new scenarios (787 / 787: `SEA-USV-CREWLESS-SAIL`, `SEA-FPV-OUT-OF-HATCH`). Pins unchanged:
+  `ac-gcas-steep-ridge` and `af-ground` prove FLIGHT / AIRFIELD-OPS as cheaply as the fixed scenarios.
+
 - `10:45` — **drone's [REPORT](https://github.com/pjanec/HROT/blob/drone/docs/blueprints/batches/REPORT_Drone_Smoke_Flight_Reds.md): D-1 and D-2 GREEN on `drone`, no product code.** D-1: since CE-168 (12-21)
   a `NavigationIntent` in a `scenario.json` is dropped on load, silently — the jets had no order; fixed as an opening `do` action. D-2: the
   *150 m up* anchor was reworded to the end of the climb-out (R-3130). Their smoke row: 76 / 76, 50 min. ⭐ Audited here: of 54 scenarios that
