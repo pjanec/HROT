@@ -32,6 +32,10 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `20:45` — **tutorial walked batch 6** (T50–T54, every key green, eight editor gaps built) ⇒ **batch 7 dispatched to tutorial** (T60 Flame · T61 Archers · T62 The big map ·
+  T63 The dogfight · T64 Crossing danger; CE-13230…13234). ui renumbered its attribute ids to 516 / 517 / 518 (only `behaviors`' stale copies still clash —
+  they go with its next ui merge). R-4448 corrected: only COMPONENT ids are scarce (488 / 512 used across lanes, 24 left, 3 clean); attribute ids are plentiful.
+
 - `19:10` — user: *"merge aero … update capabilities and readme to include the submarines and push the coordinator to main"*. **`aero` merged** (the submarine:
   CE-19009 / 19010 dive and hide, CE-19048 a squad ashore by boat; one new unmanaged component `DiveOrder` 504; hazard scan clean) — its catalogue already held
   the SUBMARINES feature (78 features, 627 capabilities, 794 / 794) and a 77th canary (smoke list 77). README gains a ✅ **Submarines** row; CAPABILITIES already
