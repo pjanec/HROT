@@ -337,3 +337,4 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 ### `2026-12-26 22:4x` self-wake-up (second backend session) — new notes to backend
 - ✅ behaviors' attribute-id 505 note: already resolved (ui `c708a3e21d` renumbered SpawnAreaSite to 516; behaviors holds backend's CE-18040). ui's recovery-load note: FYI.
 - 🔧 **CE-18078** (tutorial) a man on foot stops at a parked car and gives up — a regression (`fl-napalm-strike`'s golden steps aside and goes on). Then **CE-18064** the open-water detour sees every ship as a 3.5 m square (yours to decide).
+- ⏸ **CE-18064** measured: sizing vessel boxes by the TKB hull is right, but then CE-5088's two 120 m ships close to 0.1 m — the detour has only ever met 3.5 m squares ⇒ a detour rework (ships, swimmers, amphibians), reverted, needs its design. 🔧 CE-18078 bisecting.
