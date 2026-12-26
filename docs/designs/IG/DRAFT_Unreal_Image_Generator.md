@@ -1505,7 +1505,9 @@ control it like one single"*. Note to HROT: [NOTE_UnrealIg_To_Backend_Magura_V7_
 | `NC/DA_Usv_MaguraV5` (one kit for the strike and the FPV types) | `BayDoorL` / `BayDoorR`: 100° about (125, ∓32, 70) cm of their meshes, axes ±X (the OBJ import flips y: the port leaf is at Unreal y < 0) | the deck's top skin (z > 0.6, normal up) clipped to the hatch x 0.85 … 1.65, \|y\| ≤ 0.32 and split at y 0 into the two leaves (the deck's own texture); a dark bay box under (floor 0.30 above the keel) |
 | `NC/DA_Usv_MaguraV7` | none (the missiles are fixed: no stores-left on the wire) | the V5 body scaled (x 1.257, y 1.40, z 1.30) to the published 7.2 × 2.1, its texture tinted blue-grey; a launcher (boxes); the Harpoon mesh scaled (x 0.648, across 0.45) to 3.0 m × Ø 0.12, twice, 8° up; water line 0.476 at 3400 kg |
 
-## ⭐ U-52 Two ferries and a cutter — the LCT's bow ramp, the cutter's aft turret *(unreal-ig, `2026-12-25`; build-state: BUILT, waits for HROT's types; HrotUnreal `b93c2b2`)*
+## ⭐ U-52 Two ferries and a cutter — the LCT's bow ramp, the cutter's aft turret *(unreal-ig, `2026-12-25`; build-state: BUILT, routed `2026-12-26` by TKB type 158 / 159 / 160; HrotUnreal `b93c2b2`)*
+
+⚠ **`2026-12-26`, live (user, `os-carrier-sails`: *"Cinderella is rendered as gray block"*):** HROT gave the kits their types after they were built (CE-5121: `TkbEntityTypes.Ship_CarFerryLct` 158, `Ship_CruiseFerry` 159, `Ship_Cutter` 160) and the client's type table never got them, so all three fell to the box. Now in `KitsByType` beside the carrier (139).
 
 🔒 User: *"pls import the ferry ship. i will need its front ramp tiltable so that vehicles can go in/out. tell HROT the technical parameters."* ·
 *"also one small ship with a gun turret"*. Note to HROT: [NOTE_UnrealIg_To_Backend_Ferries_And_Cutter](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Ferries_And_Cutter.md).

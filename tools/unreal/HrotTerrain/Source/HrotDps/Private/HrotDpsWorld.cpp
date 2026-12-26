@@ -3997,6 +3997,11 @@ void UHrotDpsWorld::DefaultLife()
 	if (!KitsByType.Contains(141)) KitsByType.Add(141, Boat(TEXT("DA_Boat_AssaultBoat")));
 	if (!KitsByType.Contains(142)) KitsByType.Add(142, Boat(TEXT("DA_Boat_Zodiac")));
 	if (!KitsByType.Contains(139)) KitsByType.Add(139, Boat(TEXT("DA_Ship_CVN65")));
+	// U-52 (CE-5121, TkbEntityTypes Ship_CarFerryLct / Ship_CruiseFerry / Ship_Cutter): the two ferries and the cutter - live 2026-12-26 (user, os-carrier-sails:
+	// "Cinderella is rendered as gray block"): the kits were built and never routed, HROT's types came later
+	if (!KitsByType.Contains(158)) KitsByType.Add(158, Boat(TEXT("DA_Ship_FerryLCT")));
+	if (!KitsByType.Contains(159)) KitsByType.Add(159, Boat(TEXT("DA_Ship_FerryCinderella")));
+	if (!KitsByType.Contains(160)) KitsByType.Add(160, Boat(TEXT("DA_Ship_Cutter")));
 	// U-50 (CE-3816, NOTE_Backend_To_UnrealIg_New_Vehicle_Types): the ten new models by TKB id, so a DIS change on HROT's side never re-routes one
 	// (by DIS they fell to the F-16D, the AH-64 and the T-72). Kits keep the model's own size (HROT's body box is for hits only)
 	{
