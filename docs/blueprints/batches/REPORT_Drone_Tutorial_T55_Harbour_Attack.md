@@ -31,7 +31,7 @@ The fence held: the walk ends each attack at the ORDER. Nothing about how an FPV
 | `Hrot.Presentation.Tests` — rule editor, condition-editor and rules frame rails, label-first (xvfb) | built once | 41 pass, 1 red: `NoProductionWidgetCarriesAVisibleLabel…` |
 | ⚠ that red | — | PRE-EXISTING: five labels in `MarksmanshipDebriefController`, `MalfunctionsDetailsView`, `EntityBrainView` — files unchanged since `c0379a6172` (→ ui). My own new box is registered beside its sibling |
 | red-proofs | — | CE-15006 red before the fix (8.3); CE-15007…CE-15010 each red under its mutation, sources restored, green again |
-| ⭐ SMOKE | yes | running |
+| ⭐ SMOKE | yes | **76 / 76 PASS, 0 VOID, 67 min wall**, tree `8373282f35` |
 | `tracker-counts.py --check` | — | OK |
 | ids | — | CE-15006 … CE-15010 |
 
