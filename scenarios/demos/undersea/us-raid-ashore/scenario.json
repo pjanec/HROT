@@ -240,7 +240,7 @@
     "TkbType": 2003
    },
    "Behavior": {
-    "Name": "CombatPosture",
+    "Name": "PersonHold",
     "Params": {},
     "Origin": "Superior"
    }
@@ -267,7 +267,7 @@
     "TkbType": 2003
    },
    "Behavior": {
-    "Name": "CombatPosture",
+    "Name": "PersonHold",
     "Params": {},
     "Origin": "Superior"
    }
