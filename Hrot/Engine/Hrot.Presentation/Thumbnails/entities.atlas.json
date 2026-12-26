@@ -129,6 +129,8 @@
     "Machine_gunner__PKM_": [0, 1, 6],
     "Magura_V3_USV": [3, 2, 2],
     "Magura_V5_USV": [3, 3, 2],
+    "Magura_V5_drone_carrier": [3, 5, 4],
+    "Magura_V7_USV": [3, 0, 5],
     "Malyutka__suitcase_": [3, 0, 0],
     "Marksman__M110_": [0, 2, 6],
     "Marksman__SVD_": [0, 3, 6],

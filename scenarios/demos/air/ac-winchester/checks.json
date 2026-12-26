@@ -4,6 +4,26 @@
   "golden": {
     "every": 10
   },
+  "do": [
+    {
+      "name": "flies: Fulcrum",
+      "at": 0,
+      "set": {
+        "who": "Fulcrum",
+        "component": "NavigationIntent",
+        "patch": {
+          "Mode": "DirectPoint",
+          "IntentId": 1,
+          "FinalDestination": [
+            60000,
+            0,
+            2100
+          ],
+          "TargetSpeed": 200
+        }
+      }
+    }
+  ],
   "anchors": {
     "winchester": {
       "on": "field",

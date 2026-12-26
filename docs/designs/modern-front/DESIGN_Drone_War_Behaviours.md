@@ -8,7 +8,7 @@ supersedes: IDEA_Drones_Hide_Spot_Fire.md (the idea, its independent review §8 
 known-rot: §7's DroneTeam-takes-the-order path is superseded by §14 (CE-13023 decided B, 2026-12-21) · §6 assumed every shot at a drone goes through EngageAircraft / ShelterFromAir — measured `2026-12-20` (CE-13075) the firefight target lock fires at drones too, with no drone gate; §6.4 records it
 known-conflict: none
 related-designs:
-  - ../naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md — OWNS a BOAT as launch platform (DW-31), and a drone cell only where the stock holds drones (DESIGN, 2026-12-24)
+  - ../naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md — OWNS a BOAT as launch platform (DW-31): the release only (DESIGN, 2026-12-24)
   - ../naval/DESIGN_Harbour_Raid_And_Ship_Defence.md — OWNS sea drones as launch platforms (FPVs from a boat on the waves) and the harbour raid (DESIGN, 2026-12-24)
   - ../undersea/DESIGN_Undersea_Warfare.md — OWNS drones on and under the sea; no radio under water (DESIGN, 2026-12-24)
   - ../air-attack/DESIGN_Airfields_And_Runways.md — extends the drones' return home and endurance to planes

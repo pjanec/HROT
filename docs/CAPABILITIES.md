@@ -378,6 +378,8 @@ little a soldier shows. Every bullet below runs on all nodes and reaches the ima
   🚧 built, its scenario in work (drone lane): the recon drone that follows, lingers and reports (`front-recon-orbit`); holding fire under a recon drone
   (`front-hold-fire`); the attacked man firing at a diving drone from 50 m — the outcome band (`front-fpv-vs-rifles-share`, 3 of 5, outside the band);
   an FPV hunting an area picks the drone crew before closer riflemen, circles a man who drops into a hole instead of forgetting him, and commits when he re-emerges ▶ `front-fpv-hunt` ✅ (12 / 12, `2026-12-22`).
+- **Drones out of a boat's hatch:** a crewless boat (Magura V5 drone carrier) stops, opens its hatch and lets its drones out one by one; each pair is given its orders
+  once clear and flies off, the hatch shuts; the same order again releases the next pair. ▶ `usv-hatch-release` ✅ (22 / 22, cluster too)
 - 🚧 **Coordinated drone strikes and swarms — built, scenarios not yet written**: a vehicle stopped by its tracks or engine and finished by follow-up
   drones, several drones converging from different directions at once; drones as a stock at the post or a launch platform (a truck, a helicopter), each
   strike creating its own group; ⭐ **the same code carries autonomous swarms** (supervised over a satellite link, or fully autonomous after launch) — the
@@ -453,6 +455,8 @@ of it.
   the rail goes into the sea and the boat goes on without him ▶ `gb-man-overboard` ✅ · a duel between two gunboats: they keep moving with the enemy on the beam,
   change course and speed, and turn away when badly hit ▶ `gb-duel` ✅ · the Swift works round to the quarter of an RHIB that cannot fire astern ▶ `gb-duel-vs-rhib` ✅
   ([DESIGN_Fighting_Aboard](designs/naval/DESIGN_Fighting_Aboard.md))
+- ⏳ **Sea drones** *(`2026-12-25`, CE-19027)*: crewless boats, among them a Magura V5 with a bay of four FPVs and a Magura V7 with two missiles, sail where ordered
+  ▶ `usv-boats-sail` ✅ · ⏳ releasing the FPVs, firing and the harbour show are being built ([the demo](designs/naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md))
 
 ## 3. Civilians and crowds
 

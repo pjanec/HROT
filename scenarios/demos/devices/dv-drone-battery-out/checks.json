@@ -48,7 +48,7 @@
       "at": "is hovering+0.5",
       "control": {
         "axis": {
-          "3": 0.4
+          "3": 0.8
         },
         "for": 20
       }

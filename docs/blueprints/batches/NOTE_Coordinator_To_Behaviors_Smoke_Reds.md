@@ -1,11 +1,14 @@
 <!--STATUS
-state: LIVE
+state: SUPERSEDED
+superseded-by: HANDOFF_Coordinator_To_Behaviors_Smoke_Reds.md
 updated: 2026-12-26
 current-answer: the table
 related-designs:
   - ../../DESIGN_Scenario_Regression.md — §23 the smoke tier these came from
   - STATUS_Coordinator_Smoke.md — the run log (v0 at `5eb60eb8e7`)
 -->
+> ⛔ **SUPERSEDED `2026-12-26`** by [HANDOFF_Coordinator_To_Behaviors_Smoke_Reds.md](HANDOFF_Coordinator_To_Behaviors_Smoke_Reds.md) — the red is now a work item for an idle lane.
+
 # NOTE coordinator → behaviors: four smoke reds in behaviour features
 
 Dispatched at `35656627b9` (coordinator). FYI-shaped: the coordinator does not fix product code overnight (STATUS_Coordinator_Smoke limits).

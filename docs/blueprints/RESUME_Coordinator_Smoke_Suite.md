@@ -35,6 +35,17 @@ scenario so that way it is almost impossible to miss something"* · *"set up the
 | the reds v0 found | 10 canaries, every one replaced by its feature's smallest PASSING scenario; 9 fail identically at `517d14d769` (the clone's oldest commit) ⇒ older, not bisectable from a clone. Notes: `NOTE_Coordinator_To_{Behaviors,Air,Aero,Backend}_Smoke*.md`; ours: CE-13206 (trench defenders upright in enemy sight) + CE-13207 (`mk-engage-record`: a missed round has no record) |
 | the hourly wake-up | `trig_01HKZGctjyzVMUPjouk2TD6a` (:39) into session `017kP9xr…`; the old `trig_01H5…` disabled. ⛔ Never delete either |
 
+## 2a. Lanes (user, `2026-12-26`)
+
+| lane | state |
+|---|---|
+| behaviors · backend · drone | were idle ⇒ the smoke reds handed to them: [behaviors](batches/HANDOFF_Coordinator_To_Behaviors_Smoke_Reds.md) (B-1…B-5, incl. CE-13206) · [backend](batches/HANDOFF_Coordinator_To_Backend_Smoke_Reds.md) (K-1…K-3, incl. CE-13207) · [drone](batches/HANDOFF_Coordinator_To_Drone_Smoke_Flight_Reds.md) (GCAS + `af-takeoff`) — dispatched at `3c7cc4e8aa` |
+| aero | absorbed `acro`; preparing maritime features (submarines) — FYI only on `af-takeoff` |
+| terrain | absorbed `zones` |
+| ship | the heli landing on the carrier, a bus red — no smoke red is ship's |
+| ui · tutorial | building tutorials |
+| air | no branch any more — its GCAS red went to drone |
+
 ## 3. Next, in order
 
 1. `af-takeoff` (aero's red, 11/12): its age cannot be measured at `517d14d769` (the airfield import outlasts the verifier's 30 s no-progress window there; a copied import is stale) ⇒ left to aero. ⏳ `scenario-bisect.sh` is still unproven: prove it on the next red that is NEW (passes at an older commit).
