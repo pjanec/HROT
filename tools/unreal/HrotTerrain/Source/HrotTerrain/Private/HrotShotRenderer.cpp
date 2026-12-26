@@ -161,6 +161,53 @@ void UHrotShotRenderer::AddSplash(const FVector& At, float SizeM)
 	}
 }
 
+void UHrotShotRenderer::AddWaterBurst(const FVector& At, float SizeM, const FVector2D& Away)
+{
+	// CE-19033 (acro's handoff, user: "it might need different look than what happens on the ground"): white water, never soil. The column
+	// rises to about the effect's size (a 250 kg charge ~20-40 m, over a ship's deck), leans away from the hull that stands in its way, falls back.
+	const float S = FMath::Clamp(SizeM, 4.f, 60.f);
+	const float H = 100.f * S;                                                        // the column's height, cm
+	const FVector2D Lean = Away.IsNearlyZero() ? FVector2D::ZeroVector : Away.GetSafeNormal() * 0.35f;
+	const FLinearColor White(0.93f, 0.95f, 0.96f), Spray(0.82f, 0.86f, 0.88f), Foam(0.86f, 0.89f, 0.90f), Smoke(0.10f, 0.10f, 0.10f);
+	// the first instant: a dome of white water at the water line
+	for (int32 i = 0; i < 12; ++i)
+	{
+		const float A = i * UE_TWO_PI / 12.f, Out = H * 0.9f;
+		AddPuffTinted(At, 30.f * S, 22.f * S, FMath::FRandRange(0.7f, 1.0f), White, 0.f, 0.95f, 0.2f, At.Z,
+			FVector(FMath::Cos(A) * Out, FMath::Sin(A) * Out, H * 1.6f), 5.f);
+	}
+	// the column: water thrown up (a throw V with drag D peaks near V / D), leaning, then sinking back to the water
+	for (int32 i = 0; i < 40; ++i)
+	{
+		const float D = 1.6f, Up = H * D * FMath::FRandRange(0.55f, 1.15f);
+		const FVector2D Side = FVector2D(FMath::FRandRange(-1.f, 1.f), FMath::FRandRange(-1.f, 1.f)) * 0.12f + Lean;
+		AddPuffTinted(At, 12.f * S, 34.f * S, FMath::FRandRange(2.6f, 4.0f), i % 3 ? White : Spray, -H * 0.6f, 0.92f, 0.25f, At.Z,
+			FVector(Side.X * Up, Side.Y * Up, Up), D, i * 0.012f);
+	}
+	// dark smoke through it, after the water has risen, drifting up and lingering
+	for (int32 i = 0; i < 14; ++i)
+	{
+		const FVector2D Side = FVector2D(FMath::FRandRange(-1.f, 1.f), FMath::FRandRange(-1.f, 1.f)) * 0.3f + Lean * 1.5f;
+		const float Up = H * FMath::FRandRange(0.3f, 0.9f);
+		AddPuffTinted(At + FVector(0, 0, H * 0.15f), 15.f * S, 55.f * S, FMath::FRandRange(7.f, 11.f), Smoke, 120.f, 0.7f, 0.15f, At.Z,
+			FVector(Side.X * Up, Side.Y * Up, Up), 0.8f, 0.35f + i * 0.06f);
+	}
+	// the water falling back: sheets of spray over a wide circle, coming down
+	for (int32 i = 0; i < 16; ++i)
+	{
+		const float A = FMath::FRand() * UE_TWO_PI, R = H * FMath::FRandRange(0.2f, 0.7f);
+		AddPuffTinted(At + FVector(FMath::Cos(A) * R + Lean.X * H, FMath::Sin(A) * R + Lean.Y * H, H * FMath::FRandRange(0.5f, 0.9f)), 25.f * S, 40.f * S,
+			FMath::FRandRange(1.8f, 2.6f), Spray, -H * 0.9f, 0.6f, 0.1f, At.Z, FVector::ZeroVector, 1.f, FMath::FRandRange(1.6f, 2.6f));
+	}
+	// the foam ring: low white water spreading on the sea, then fading
+	for (int32 i = 0; i < 20; ++i)
+	{
+		const float A = (i + FMath::FRand() * 0.5f) * UE_TWO_PI / 20.f, Out = H * 0.8f;
+		AddPuffTinted(At + FVector(0, 0, 10.f), 20.f * S, 45.f * S, FMath::FRandRange(6.f, 9.f), Foam, 2.f, 0.55f, 0.3f, At.Z,
+			FVector(FMath::Cos(A) * Out, FMath::Sin(A) * Out, 0.f), 1.2f, 0.4f + 0.02f * i);
+	}
+}
+
 void UHrotShotRenderer::PlaySound(USoundBase* Sound, const FVector& At, USoundAttenuation* Attenuation, USoundConcurrency* Concurrency, float Volume, float Pitch)
 {
 	if (!Sound || !GetWorld()) return;

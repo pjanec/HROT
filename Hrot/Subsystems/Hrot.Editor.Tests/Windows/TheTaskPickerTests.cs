@@ -50,6 +50,9 @@ public sealed class TheTaskPickerTests : IDisposable
 
     public void Dispose() => _repo.Dispose();
 
+    /// <summary>What a rifleman's picker lists with the tests hidden: its tasks + Wait (2026-12-25: 50 + 1; the behaviors lane adds tasks — recount when one lands).</summary>
+    private const int Offered = 51;
+
     private (Entity Entity, int Net, DISEntityType Dis, ScenarioMissionService Svc) Unit(long tkbType)
     {
         Assert.True(_tkb.TryGetByType((TkbTypeId)tkbType, out var t));
@@ -211,7 +214,7 @@ public sealed class TheTaskPickerTests : IDisposable
         var roots = rows.Where(r => r.IsFolder && r.Depth == 0).Select(r => r.Label).ToArray();
         Assert.Equal(new[] { TaskPicker.OrdersFolder, "Movement", "Combat", "Weapons and vehicles", "Casualties and engineering", "Crowd and surrender", "Reactions" }, roots);
         Assert.Equal("Wait", rows[^1].Label);                                                                  // the plan's pause: a root leaf after the folders
-        Assert.Equal(48, registry.ListedCount);                                                                // 47 tasks + Wait (CE-6558, 2026-12-17; was 53); the tests are hidden
+        Assert.Equal(Offered, registry.ListedCount);                                                           // 50 tasks + Wait (2026-12-25; 48 on 2026-12-17, CE-6558; was 53); the tests are hidden
 
         for (int i = 0; i < 3; i++) frame.Step(registry.DrawFrame);
         Assert.Contains("Move to location", registry.TreeRows().Select(r => r.Label));                           // Orders and Movement start open, the rest closed
@@ -223,9 +226,9 @@ public sealed class TheTaskPickerTests : IDisposable
         Assert.Equal(new[] { "Move", "Hold", "Attack", "Observe and fire" }, labels.Skip(o + 1).Take(4).ToArray());
 
         registry.ShowHidden = true;                                                                            // the tick
-        Assert.Equal(48 + 44, registry.ListedCount);
+        Assert.Equal(Offered + 44, registry.ListedCount);
         registry.ShowHidden = false;
-        Assert.Equal(48, registry.ListedCount);
+        Assert.Equal(Offered, registry.ListedCount);
 
         // 0 B: a drawn idle frame (the tree is built once per list, so the frames after a refilter are the warm-up)
         Action drawPicker = registry.DrawFrame;   // one delegate: a method group converted per call allocates
@@ -261,18 +264,21 @@ public sealed class TheTaskPickerTests : IDisposable
         var ctx = new DetailsContext(SelectionOrigin.Unknown, Array.Empty<IAssetSubSelection>(), new[] { u.Entity }, null, "Scenario", VariableRunState.Planning);
         using var frame = UiFrameHarness.Begin(1240, 640);
         new Fdp.Presentation.Fonts.EditorFontService().Initialize(1f, 1f);
+        int probe = 0; bool lastOpen = false;
         void Draw() => frame.Step(() =>
         {
             ImGuiNET.ImGui.SetNextWindowPos(new Vector2(10, 10), ImGuiNET.ImGuiCond.Always);
             ImGuiNET.ImGui.SetNextWindowSize(new Vector2(620, 480), ImGuiNET.ImGuiCond.Always);
             ImGuiNET.ImGui.Begin("Orders");
             tab.Draw(ctx, "t");
+            lastOpen = NodeEditor.Core.Widgets.ListBlock.IsOpen("tasks", probe);
             ImGuiNET.ImGui.End();
             registry.DrawFrame();
         });
         Draw(); Draw();
         var draft = tab.Draft!;
         int before = draft.Tasks.Count;
+        probe = before;
         tab.ApplyTaskOp(draft, new NodeEditor.Core.Widgets.ListOp(NodeEditor.Core.Widgets.ListOpKind.Add));       // the list's [+ Add task]
         Draw();
         Assert.NotEmpty(registry.TreeRows());                                                                       // the picker is open, the plain popup is not used
@@ -281,6 +287,7 @@ public sealed class TheTaskPickerTests : IDisposable
         Assert.Equal(before + 1, tab.Draft!.Tasks.Count);
         Assert.Equal("Order.Attack", tab.Draft.Tasks[^1].BehaviorId);
         Assert.True(tab.Dirty);
+        Assert.True(lastOpen, "the task just added is open (CE-6592)");
     }
 
     // ── the Brain tab's Assign = the Orders tab's list (CE-4954, LC-26) ────────────────────
@@ -316,7 +323,58 @@ public sealed class TheTaskPickerTests : IDisposable
         var fromOrders = ordersReg.TreeRows(); var fromBrain = brainReg.TreeRows();
         Assert.NotEmpty(fromOrders);
         Assert.Equal(fromOrders.Count, fromBrain.Count);
-        for (int i = 0; i < fromOrders.Count; i++) Assert.Equal(fromOrders[i], fromBrain[i]);
+        // ⭐ the same rows — folder, label, depth; ⛔ not the screen rectangle (each picker's window sits where it opened)
+        for (int i = 0; i < fromOrders.Count; i++)
+            Assert.Equal((fromOrders[i].IsFolder, fromOrders[i].Label, fromOrders[i].Depth), (fromBrain[i].IsFolder, fromBrain[i].Label, fromBrain[i].Depth));
+    }
+
+    /// <summary>⭐ CE-6645 — a task picked in the Brain tab's <i>What he does ▸ Choose…</i> lands on the unit it was opened FOR: confirmed after the author selected another
+    /// unit, it is dropped (the T33 walk found the A-10's row holding a task picked for a truck). The same unit still gets its pick (positive control).
+    /// 🔴 Red-proof (compiles): the drop line removed ⇒ the second unit's draft holds the first unit's task ⇒ red.</summary>
+    [SkippableFact]
+    public void CE6645_ATaskPickedForOneUnit_NeverLandsOnTheNextUnitsDraft()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var a = Unit(TkbEntityTypes.Infantry_Rifleman); var b = Unit(TkbEntityTypes.Infantry_Rifleman);
+        _repo.RegisterComponent<BehaviorState>();
+        _repo.AddComponent(a.Entity, new BehaviorState()); _repo.AddComponent(b.Entity, new BehaviorState());   // a brain (the view draws Assign only for one)
+        var reg = new PickerRegistry(); reg.SetServices(new NoIcons(), new NodeEditor.Core.DefaultTheme());
+        var brain = Assert.IsType<Hrot.Editor.Scenario.EntityAiDetailsView>(Hrot.Editor.Scenario.EntityAiDetailsViewDescriptor.For(
+            () => _repo, () => _registry, () => null, missions: () => a.Svc, pickers: () => reg).Create());
+        DetailsContext Ctx(Entity e) => new(SelectionOrigin.Unknown, Array.Empty<IAssetSubSelection>(), new[] { e }, null, "Scenario", VariableRunState.Planning);
+        using var frame = UiFrameHarness.Begin(1240, 640);
+        new Fdp.Presentation.Fonts.EditorFontService().Initialize(1f, 1f);
+        var shown = a.Entity;
+        void Draw() => frame.Step(() =>
+        {
+            ImGuiNET.ImGui.SetNextWindowPos(new Vector2(10, 10), ImGuiNET.ImGuiCond.Always);
+            ImGuiNET.ImGui.SetNextWindowSize(new Vector2(620, 480), ImGuiNET.ImGuiCond.Always);
+            ImGuiNET.ImGui.Begin("Brain");
+            brain.Draw(Ctx(shown), "b");
+            ImGuiNET.ImGui.End();
+            reg.DrawFrame();
+        });
+        string PickFirst()
+        {
+            Draw(); Draw();
+            Assert.True(reg.ConfirmEntry("beh:MoveToLocation", "add"));   // a standing task (an order resolves per type; Wait is a plan step)
+            return "MoveToLocation";
+        }
+
+        // positive control: picked for A while A is shown ⇒ A's draft holds it
+        Draw();
+        Assert.True(brain.ChooseTask(a.Entity));
+        PickFirst();
+        Draw(); Draw();
+        Assert.Equal("MoveToLocation", brain.TaskDraft);
+
+        // the defect: opened for A, the author selects B, then confirms ⇒ B's draft stays empty
+        shown = b.Entity; Draw();
+        Assert.Equal("", brain.TaskDraft);
+        Assert.True(brain.ChooseTask(a.Entity));
+        PickFirst();
+        Draw(); Draw();
+        Assert.Equal("", brain.TaskDraft);
     }
 
     /// <summary>⭐ CE-18043 (tutorial T37) — the Brain tab publishes its three rules-of-engagement drop-downs by the label a person reads, each with a real rectangle, one below the other; a selection of no unit

@@ -1,5 +1,5 @@
 {
-  "$doc": "mk-engage-record: E-1 (CE-4809) the AimedShot record for a figure; CE-3520: a held man, every round's figureRange derived; no golden.",
+  "$doc": "mk-engage-record: E-1 (CE-4809) the AimedShot record for a figure; CE-3520: a held man, every round's figureRange derived; no golden. CE-3883 (2026-12-26): the MISS is fired first, while he stands — a man hit twice now COLLAPSES (realistic), and a round aimed beside a man lying down passes 3.5° from his torso centre, outside the 3° cone, so no record named him (the design's proof: a miss beside a STANDING enemy).",
   "runFor": 9.5,
   "do": [
     {
@@ -19,14 +19,14 @@
       }
     },
     {
-      "name": "aim head",
+      "name": "aim beside",
       "at": "is operated+2.25",
       "control": {
         "station": 1,
         "aim": [
           -425.0,
-          -80.0,
-          1.68
+          -79.0,
+          1.2
         ]
       }
     },
@@ -39,7 +39,7 @@
       }
     },
     {
-      "name": "press head",
+      "name": "press beside",
       "at": "is operated+3.3",
       "control": {
         "station": 1,
@@ -47,8 +47,28 @@
       }
     },
     {
-      "name": "aim torso",
+      "name": "aim head",
       "at": "is operated+4.05",
+      "control": {
+        "station": 1,
+        "aim": [
+          -425.0,
+          -80.0,
+          1.68
+        ]
+      }
+    },
+    {
+      "name": "press head",
+      "at": "is operated+4.5",
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim torso",
+      "at": "is operated+5.25",
       "control": {
         "station": 1,
         "aim": [
@@ -60,26 +80,6 @@
     },
     {
       "name": "press torso",
-      "at": "is operated+4.5",
-      "control": {
-        "station": 1,
-        "press": "TRIGGER"
-      }
-    },
-    {
-      "name": "aim beside",
-      "at": "is operated+5.25",
-      "control": {
-        "station": 1,
-        "aim": [
-          -425.0,
-          -79.0,
-          1.2
-        ]
-      }
-    },
-    {
-      "name": "press beside",
       "at": "is operated+5.7",
       "control": {
         "station": 1,

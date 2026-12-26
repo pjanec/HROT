@@ -24,7 +24,7 @@ namespace Hrot.Common.Actions
         /// <summary>Declares today's map menu actions into <paramref name="catalogue"/>.</summary>
         public static void DeclareInto(ActionCatalogue catalogue)
         {
-            const ActionTarget Unit = ActionTarget.Unit, Graphic = ActionTarget.Graphic, Everything = Unit | Graphic, Block = ActionTarget.TerrainBlock;
+            const ActionTarget Unit = ActionTarget.Unit, Graphic = ActionTarget.Graphic, Everything = Unit | Graphic, Block = ActionTarget.TerrainBlock, Door = ActionTarget.Door;
 
             // ── Orders (a unit, while the map offers orders) ────────────────────────────────────────────────────────────────────────────
             // ⭐⭐ CE-2143 (D4-D) — the orders THIS entity's class fulfils (the receiver's own answer), as data: one declaration, many rows.
@@ -121,10 +121,10 @@ namespace Hrot.Common.Actions
             });
 
             // ── View ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-            catalogue.Declare(new ActionDecl(GlobalActionIds.CenterOnEntity, "Center View", ActionGroup.View, First, Everything) { Shortcut = "C" });
+            catalogue.Declare(new ActionDecl(GlobalActionIds.CenterOnEntity, "Center View", ActionGroup.View, First, Everything | Door) { Shortcut = "C" });
             catalogue.Declare(new ActionDecl(GlobalActionIds.FollowUnit, "Follow with the camera", ActionGroup.View, First + 1, Unit));   // ⭐ CE-1293 (UC-2)
-            catalogue.Declare(new ActionDecl(GlobalActionIds.Select, "Select", ActionGroup.View, First + 2, Everything) { Shortcut = "Space" });
-            catalogue.Declare(new ActionDecl(GlobalActionIds.Properties, "Properties…", ActionGroup.View, First + 3, Everything));   // ⭐ CE-1135
+            catalogue.Declare(new ActionDecl(GlobalActionIds.Select, "Select", ActionGroup.View, First + 2, Everything | Door) { Shortcut = "Space" });
+            catalogue.Declare(new ActionDecl(GlobalActionIds.Properties, "Properties…", ActionGroup.View, First + 3, Everything | Door));   // ⭐ CE-1135
             catalogue.Declare(new ActionDecl(GlobalActionIds.SaveSelectionAsMacro, "Save selection as macro…", ActionGroup.View, First + 4, Unit) { Level = EditingLevel.Full, Modes = ActionModes.InEdit });   // ⭐ CE-4210 MA-9 · R-4162: authoring only
 
             // ── Edit ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -155,6 +155,19 @@ namespace Hrot.Common.Actions
             catalogue.Declare(new ActionDecl(GlobalActionIds.TerrainUnpack, "Unpack into houses and features", ActionGroup.Edit, First + 3, Block) { Icon = "terrain/unpack", Modes = ActionModes.InEdit });   // ⭐ T-4 (BlockOperations.Unpack): ONE undo step
             catalogue.Declare(new ActionDecl(GlobalActionIds.TerrainChangeRecipe, "Change recipe…", ActionGroup.Edit, First + 4, Block) { Icon = "terrain/block", Modes = ActionModes.InEdit });
 
+            // ── Door (CE-6641, Building Interiors §3j 5f): the AUTHOR's state — only the rows that change it; one Door.State write each (DoorEdits). Authoring only:
+            //    in Live a door is opened by an actor (DoorCommandEvent: its rules, its time, its reach), never set.
+            catalogue.Declare(new ActionDecl(GlobalActionIds.DoorOpen, "Open", ActionGroup.Edit, First, Door) { Icon = "door/open", Modes = ActionModes.InEdit,
+                Offer = ctx => ctx.DoorState != Fdp.Toolkit.Terrain.TerrainDoorState.Open ? DoorRow(GlobalActionIds.DoorOpen, "Open", "door/open") : null });
+            catalogue.Declare(new ActionDecl(GlobalActionIds.DoorClose, "Close", ActionGroup.Edit, First + 1, Door) { Icon = "door/close", Modes = ActionModes.InEdit,
+                Offer = ctx => ctx.DoorState is Fdp.Toolkit.Terrain.TerrainDoorState.Open or Fdp.Toolkit.Terrain.TerrainDoorState.Destroyed ? DoorRow(GlobalActionIds.DoorClose, "Close", "door/close") : null });
+            catalogue.Declare(new ActionDecl(GlobalActionIds.DoorLock, "Lock", ActionGroup.Edit, First + 2, Door) { Icon = "door/lock", Modes = ActionModes.InEdit,
+                Offer = ctx => ctx.DoorState != Fdp.Toolkit.Terrain.TerrainDoorState.Locked ? DoorRow(GlobalActionIds.DoorLock, "Lock", "door/lock") : null });
+            catalogue.Declare(new ActionDecl(GlobalActionIds.DoorUnlock, "Unlock", ActionGroup.Edit, First + 3, Door) { Icon = "door/unlock", Modes = ActionModes.InEdit,
+                Offer = ctx => ctx.DoorState == Fdp.Toolkit.Terrain.TerrainDoorState.Locked ? DoorRow(GlobalActionIds.DoorUnlock, "Unlock", "door/unlock") : null });
+            catalogue.Declare(new ActionDecl(GlobalActionIds.DoorBreak, "Break", ActionGroup.Edit, First + 4, Door) { Icon = "door/break", Modes = ActionModes.InEdit,
+                Offer = ctx => ctx.DoorState != Fdp.Toolkit.Terrain.TerrainDoorState.Destroyed ? DoorRow(GlobalActionIds.DoorBreak, "Break", "door/break") : null });
+
             // ── Debug (a unit) ────────────────────────────────────────────────────────────────────────────────────────────────────────
             catalogue.Declare(new ActionDecl(0, "Pin gizmos", ActionGroup.Debug, First, Unit)
             {
@@ -169,6 +182,8 @@ namespace Hrot.Common.Actions
             catalogue.Declare(new ActionDecl(GlobalActionIds.Delete, "Delete", ActionGroup.Destructive, First, Everything | Block) { Shortcut = "Delete", Style = "destructive", Modes = ActionModes.InEdit | ActionModes.InLive, Execution = ActionExecution.PerEntity,
                 Offer = ctx => new ContextMenuItemDto { Id = GlobalActionIds.Delete, Label = "Delete", Shortcut = "Delete", Style = "destructive", Icon = ctx.Target == Block ? "terrain/delete" : null } });   // ⭐ A4 — every selected one · ⭐ CE-4410 — a UNIT too (it was offered on a graphic only, so a right-click on an entity had no Delete); the handler is the Delete key's: Edits.Submit(EditOp.Delete)
         }
+
+        private static ContextMenuItemDto DoorRow(int id, string label, string icon) => new() { Id = id, Label = label, Icon = icon };
 
         private static IEnumerable<ContextMenuItemDto> OrderRows(ActionContext ctx)
         {
@@ -275,7 +290,8 @@ namespace Hrot.Common.Actions
             var ctx = ContextFor(view, entity);
             var u = ctx.Unit;
             int modeBits = (int)ctx.Mode | ((int)ctx.Level << 2) | (ctx.Side is ForceId sd && ctx.UnitSide != sd ? 1 << 5 : 0);   // ⭐ Seats H2 — the seat greys rows: part of the key
-            int flags = ctx.Target != ActionTarget.Unit ? (ctx.PointEarthwork ? 1 : 0)   // ⭐ CE-6591 — a point earthwork's menu differs from an area's: part of the key
+            int flags = ctx.Target == ActionTarget.Door ? (int)ctx.DoorState   // ⭐ CE-6641 — a door's menu differs by its state: part of the key
+                : ctx.Target != ActionTarget.Unit ? (ctx.PointEarthwork ? 1 : 0)   // ⭐ CE-6591 — a point earthwork's menu differs from an area's: part of the key
                 : (u.Degraded ? 1 : 0) | (u.Brain ? 2 : 0) | (u.Orders ? 4 : 0) | (u.Form ? 8 : 0) | (u.Manned ? 16 : 0)
                   | ((int)u.Embark << 5) | ((int)u.Pins << 8) | (u.TraceOn ? 1 << 24 : 0) | (u.Plan ? 1 << 25 : 0);
             var key = (ctx.Target, (long)flags | ((long)modeBits << 26) | (SeatHats.Allows(ctx.Seat, Hat.Embodied) ? 0L : 1L << 40) | ((long)u.Aggregate << 41) | (u.NotActor ? 1L << 49 : 0L), u.Orders ? u.Dis.Value : 0UL, u.Orders && u.IsUnit);   // ⭐ H6 — the seat's hats grey Possess: part of the key
@@ -292,6 +308,12 @@ namespace Hrot.Common.Actions
             var level = StationMode.LevelOf(view);   // ⭐ Seats H2 — and the ONE seat: its level and side bound what the menu offers
             var side = StationMode.SideOf(view);
             var seat = StationMode.SeatOf(view);   // ⭐ Seats H6
+
+            // ⭐ CE-6641 — a terrain DOOR has its own menu (the door entity: DoorState + TerrainObjectKey)
+            if (repo != null && repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.DoorState>() && view.HasComponent<Fdp.Toolkit.Terrain.DoorState>(entity)
+                && view.HasManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>(entity))
+                return new ActionContext(view, entity, ActionTarget.Door, mode, default) { Level = level, Side = side, Seat = seat,
+                    DoorState = view.GetComponentRO<Fdp.Toolkit.Terrain.DoorState>(entity).State };
 
             // ⭐ Terrain authoring U-3 — a placed block has its own menu (the TerrainBlock component decides, not the TKB type: a block is one on every host that loads the scenario)
             if (repo != null && repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.TerrainBlock>() && view.HasComponent<Fdp.Toolkit.Terrain.TerrainBlock>(entity))

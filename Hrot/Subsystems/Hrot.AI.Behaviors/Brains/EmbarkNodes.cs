@@ -105,6 +105,15 @@ namespace Hrot.AI.Behaviors.Brains
                 if (p.Started == 0 || !OwnsInteraction(world, self, p.Started, BehaviorConstants.ActionIdEmbark)) return CabinNodes.Board(ref p, self, world, vehicle, cabin);
             }
 
+            // ⭐⭐ CE-19039 (DESIGN_Gangway G-6) — a ship with a gangway, or a gun on her deck: whatever seat he is to take, he goes aboard over the gangway first
+            var ship = DeckNodes.CraftOf(world, vehicle);
+            bool byGangway = !ship.IsNull && Fdp.Toolkit.Motion.Gangways.Of(world, ship, out _, out _);
+            if (byGangway && p.Started == 0 && DeckNodes.ByTheGangway(world, self, ship, out int gwSlot, out var gangway))
+            {
+                var over = DeckNodes.GoAboard(self, world, ship, gwSlot, gangway, p.Speed > 0f ? p.Speed : DefaultSpeed);
+                if (over != NodeStatus.Success) return over;
+            }
+
             // The boarding action this node started: forward its answer once.
             if (p.Started != 0 && OwnsInteraction(world, self, p.Started, BehaviorConstants.ActionIdEmbark))
             {
@@ -133,12 +142,20 @@ namespace Hrot.AI.Behaviors.Brains
                 }
                 var walked = DeckNodes.Stand(ref p, self, world, vehicle, berthSlot, berthRamp);
                 if (walked != NodeStatus.Success) return walked;
-                ref var seat = ref world.GetComponentRW<InteractionChannel>(self);
-                Start(world, self, ref seat, BehaviorConstants.ActionIdEmbark);
-                float across = Vector3.Distance(world.GetComponentRO<SimTransform>(self).Position, world.GetComponentRO<SimTransform>(vehicle).Position);
-                Unsafe.As<byte, EmbarkParams>(ref seat.Params[0]) = new EmbarkParams { VehicleEntity = vehicle, MaxBoardingRange = MathF.Max(Embarkation.BoardingRange(world, vehicle), across + 1f), Role = p.Role };
-                p.Started = seat.ActionInstanceId;
-                return NodeStatus.Running;
+                return TakeSeatFromDeck(ref p, self, world, vehicle);
+            }
+            // ⭐ CE-19039 — on her deck: a seat of the ship's is taken from there (none free ⇒ refused below); a gun on it is walked to over the deck
+            if (byGangway && VehicleCabins.StandsIn(world, self) == ship)
+            {
+                if (ship == vehicle) { if (Embarkation.FreeSeat(world, vehicle, p.Role) >= 0) return TakeSeatFromDeck(ref p, self, world, vehicle); }
+                else if (Vector3.Distance(world.GetComponentRO<SimTransform>(self).Position, world.GetComponentRO<SimTransform>(vehicle).Position) > Embarkation.BoardingRange(world, vehicle))
+                {
+                    var beside = VehicleCabins.ToLocal(world, ship, Embarkation.BoardingPoint(world, vehicle));
+                    beside.Z = VehicleCabins.ToLocal(world, ship, world.GetComponentRO<SimTransform>(vehicle).Position).Z;
+                    var on = LocomotionMoveTo.WalkAboard(world, self, (int)world.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(ship).Value, beside, p.Speed > 0f ? p.Speed : DefaultSpeed, 0.4f);
+                    return on == NodeStatus.Failure ? NodeStatus.Failure : NodeStatus.Running;
+                }
+                else LocomotionMoveTo.StopAboard(world, self);
             }
 
             // ⭐⭐ CE-3875 (CE-5114; DESIGN_Swimmers_On_The_Navmesh §8.5 ⑫) — a vessel IN THE WATER that has no seat for him (and no deck, above) cannot take him: the
@@ -193,6 +210,17 @@ namespace Hrot.AI.Behaviors.Brains
             Start(world, self, ref channel, BehaviorConstants.ActionIdEmbark);
             Unsafe.As<byte, EmbarkParams>(ref channel.Params[0]) = new EmbarkParams { VehicleEntity = vehicle, MaxBoardingRange = range, Role = p.Role };
             p.Started = channel.ActionInstanceId;
+            return NodeStatus.Running;
+        }
+
+        /// <summary>He stands on the vehicle's deck: he takes his seat from where he is, however far along the hull it is.</summary>
+        private static unsafe NodeStatus TakeSeatFromDeck(ref EmbarkNodeParams p, Entity self, EntityRepository world, Entity vehicle)
+        {
+            ref var seat = ref world.GetComponentRW<InteractionChannel>(self);
+            Start(world, self, ref seat, BehaviorConstants.ActionIdEmbark);
+            float across = Vector3.Distance(world.GetComponentRO<SimTransform>(self).Position, world.GetComponentRO<SimTransform>(vehicle).Position);
+            Unsafe.As<byte, EmbarkParams>(ref seat.Params[0]) = new EmbarkParams { VehicleEntity = vehicle, MaxBoardingRange = MathF.Max(Embarkation.BoardingRange(world, vehicle), across + 1f), Role = p.Role };
+            p.Started = seat.ActionInstanceId;
             return NodeStatus.Running;
         }
 

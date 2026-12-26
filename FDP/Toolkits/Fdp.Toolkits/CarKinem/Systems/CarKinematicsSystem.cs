@@ -669,10 +669,10 @@ namespace CarKinem.Systems
             //   whose ramp is DOWN, his way leading off its bow, walks to the ramp's FOOT first (through the middle of the bow, never into a gunwale), then on his
             //   path. No navmesh link can reach a moving frame (R11), and the path solver runs on a snapshot with no ramp in it.
             if (@params.Class == VehicleClass.Pedestrian && !down && targetSpeed > 0f && _frames != null && _frames.Count > 0
-                && RampLeg(repo, entity, tf.Position, targetPos, out var rampLeg))
+                && RampLeg(repo, entity, tf.Position, targetPos, out var rampLeg, out bool rampWaits))
             {
-                targetHeading = Vector2.Normalize(rampLeg - pos2D);
-                targetPos = rampLeg;
+                if (rampWaits) targetSpeed = 0f;
+                else { targetHeading = Vector2.Normalize(rampLeg - pos2D); targetPos = rampLeg; }
                 progressTangent = null;
             }
 
@@ -1096,24 +1096,41 @@ namespace CarKinem.Systems
             return false;
         }
 
+        /// <summary>⭐ CE-19039 — a man waits for a raised gangway this near its inner end (m), at a point this far inside the hinge (m).</summary>
+        private const float GangwayWaitM = 1.6f, GangwayInsideM = 1.2f;
+
         /// <summary>
         /// ⭐⭐ CE-3749 (H-12) — the next point of a man LEAVING a frame over its lowered ramp: the middle of the bow while he is still in the well beside it, then the
         /// ramp's foot (its lip and a step on, on the ground); none when he is not aboard a frame with a ramp down, his way does not lead off its bow, or he is
         /// already past the hinge. 0 B.
         /// </summary>
-        private bool RampLeg(EntityRepository repo, Entity entity, Vector3 at, Vector2 target, out Vector2 leg)
+        private bool RampLeg(EntityRepository repo, Entity entity, Vector3 at, Vector2 target, out Vector2 leg, out bool waits)
         {
-            leg = default;
+            leg = default; waits = false;
             if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>() || !repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(entity)) return false;
             var frame = repo.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(entity).Frame.Resolve(repo);
             int i = frame.IsNull ? -1 : _frames!.IndexOf(frame);
             if (i < 0) return false;
             ref readonly var f = ref _frames![i];
-            if (f.RampDown == 0) return false;
             var me = f.ToLocal(at);
             var goal = f.ToLocal(new Vector3(target, at.Z));
+            if (f.RampDown == 0)
+            {
+                // ⭐⭐ CE-19039 (DESIGN_Gangway G-5, G-6) — his way leads off a ship whose GANGWAY is still up, and she lies at a quay: he goes to it and waits there (it comes down by itself), never at the rail.
+                //   ⛔ Over water (no quay) nothing waits: a man ordered overboard goes as before. The frame's tick-start pose and the terrain only: no other body is read
+                if (f.RampOn == 0 || f.RampGangway == 0 || f.RampAlong(goal) <= 0f || f.RampAlong(me) > 0.1f || _water is not { Any: true } sea || _terrainWorld == null) return false;
+                var foot = f.ToWorld(f.RampHinge + (f.RampLength + 0.35f) * new Vector3(f.RampDirX, f.RampDirY, 0f));
+                if (sea.Contains(new Vector2(foot.X, foot.Y))) return false;
+                var inner = f.ToWorld(f.RampHinge - GangwayInsideM * new Vector3(f.RampDirX, f.RampDirY, 0f));
+                leg = new Vector2(inner.X, inner.Y);
+                waits = Vector2.Distance(leg, new Vector2(at.X, at.Y)) <= GangwayWaitM;
+                return true;
+            }
             // ⭐ CE-3785 — measured along the way the ramp opens (forward for the LCM's bow, aft for a cargo aircraft's rear ramp)
-            if (f.RampAlong(goal) <= 0f || f.RampAlong(me) >= 0.2f) return false;   // his way is not over the ramp's edge, or he is on the ramp already
+            // ⭐ CE-19038 — a GANGWAY (1.5 m wide) is walked down its middle to the foot; on a wide ramp his own way takes over once he is on it
+            float leaves = f.RampGangway != 0 ? f.RampLength * f.RampSin : 0.2f;
+            if (f.RampAlong(goal) <= 0f || f.RampAlong(me) >= leaves) return false;   // his way is not over the ramp's edge, or he is on the ramp already
+            if (f.RampAlong(me) >= 0.2f && f.RampAlong(goal) <= f.RampAlong(me)) return false;   // on it and going UP: his own way
             float half = f.RampWidth * 0.5f - 0.4f;
             var outward = new Vector3(f.RampDirX, f.RampDirY, 0f);
             Vector3 next = MathF.Abs(f.RampSide(me)) > half && f.RampAlong(me) < -0.3f

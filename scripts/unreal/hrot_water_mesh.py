@@ -2,7 +2,10 @@
 """hrot_water_mesh.py - CE-4651 (U-19h): a terrain's WATER as mesh tiles for the Unreal look level (the user, 2026-11-23: "There is no water in
 Vltava, just grass (dry river)").
 
-    python scripts/unreal/hrot_water_mesh.py <export folder> [--cell 3] [--lift 0.3] [--tile 500]
+    python scripts/unreal/hrot_water_mesh.py <export folder> [--cell 3] [--lift 0.3] [--tile 500] [--fine x0,y0,x1,y1 --far-cell 20]
+
+--fine / --far-cell (b17, 2026-12-25, sparse-sea-mini: a 20 km sea at 2 m was ~100 M cells - 25 min and 5 GB before it was stopped): the fine grid
+only inside the box (HROT local metres: the inset and its ring), `far-cell` metres outside it; a far cell touching the box is left to the fine grid.
 
 Reads the terrain-to-unreal export (<name>.vectors.geojson: surfaces of class "water"; <name>.height.tif: the ground the Unreal landscape is
 built from; <name>.frame.json: localToProjected). A grid of `cell` metres is laid over each water polygon; a cell whose centre lies inside is
@@ -23,6 +26,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("export"); ap.add_argument("--cell", type=float, default=3.0); ap.add_argument("--lift", type=float, default=0.3)
     ap.add_argument("--tile", type=float, default=500.0)
+    ap.add_argument("--fine", default=None); ap.add_argument("--far-cell", type=float, default=0.0)
     a = ap.parse_args()
     name = os.path.basename(os.path.normpath(a.export))
     frame = json.load(open(os.path.join(a.export, f"{name}.frame.json"), encoding="utf-8"))
@@ -46,24 +50,41 @@ def main():
         level = pr.get("level")   # U-40: HROT's still level (W1) - the bed is carved below it, so the sheet is FLAT at it
         waves = 1.0 if pr.get("water") in ("sea", "lake") else 0.0   # HROT: waves on the sea and lakes; a river and a pond stay flat
         cell = a.cell if level is None else min(a.cell, 2.0)   # a moving sheet needs a finer grid (a 2.7 s wave is ~11 m long)
-        x0, y0, x1, y1 = poly.bounds
-        xs = np.arange(math.floor(x0 / cell) * cell - cell, x1 + cell, cell); ys = np.arange(math.floor(y0 / cell) * cell - cell, y1 + cell, cell)
-        gx, gy = np.meshgrid(xs, ys)
-        if level is None: inside = shapely.contains_xy(poly, gx + cell / 2, gy + cell / 2)
-        else: inside = shapely.intersects_xy(poly.buffer(cell * 1.5), gx + cell / 2, gy + cell / 2)   # one cell past the shore: the beach hides the edge
-        for e, n in zip(gx[inside], gy[inside]):
-            lx, ly = e - E0, n - N0   # local metres
-            key = (int(lx // a.tile), int(ly // a.tile))
-            V, T, X = tiles.setdefault(key, ([], [], []))
-            ox, oy = key[0] * a.tile, key[1] * a.tile
-            base = len(V)
-            for de, dn in ((0, 0), (cell, 0), (cell, cell), (0, cell)):
-                g = float(height(np.array([e + de]), np.array([n + dn]))[0])
-                z = g + a.lift if level is None else float(level)
-                V.append(((lx + de - ox) * 100.0, -(ly + dn - oy) * 100.0, z * 100.0))
-                X.append((min(1.0, max(0.0, (float(level) - g) / 3.0)) if level is not None else 0.0, waves))   # HROT's shoal: the last 3 m of depth
-            T.append((base, base + 1, base + 2)); T.append((base, base + 2, base + 3))
-            cells += 1
+        fine = [float(v) for v in a.fine.split(",")] if a.fine else None   # local metres
+        if fine and a.far_cell > 0:   # ⚠ live 2026-12-26 (user: "a band cut out from the water surface"): a box edge off the far lattice (17 150 on 20 m)
+            #   dropped the far cell touching it and the fine grid started inside it - a 10 m strip of sea had no sheet. The box goes OUT to the far lattice
+            fc = a.far_cell; fine = [math.floor(fine[0] / fc) * fc, math.floor(fine[1] / fc) * fc, math.ceil(fine[2] / fc) * fc, math.ceil(fine[3] / fc) * fc]
+        fx0, fy0, fx1, fy1 = (fine[0] + E0, fine[1] + N0, fine[2] + E0, fine[3] + N0) if fine else (0, 0, 0, 0)
+        passes = [(cell, None)] if not (fine and a.far_cell > cell) else [(cell, "in"), (a.far_cell, "out")]
+        for cell_, part in passes:
+            x0, y0, x1, y1 = poly.bounds
+            if part == "in": x0, y0, x1, y1 = max(x0, fx0), max(y0, fy0), min(x1, fx1), min(y1, fy1)
+            if x1 <= x0 or y1 <= y0: continue
+            xs = np.arange(math.floor(x0 / cell_) * cell_ - cell_, x1 + cell_, cell_); ys = np.arange(math.floor(y0 / cell_) * cell_ - cell_, y1 + cell_, cell_)
+            gx, gy = np.meshgrid(xs, ys)
+            if level is None: inside = shapely.contains_xy(poly, gx + cell_ / 2, gy + cell_ / 2)
+            else: inside = shapely.intersects_xy(poly.buffer(cell_ * 1.5), gx + cell_ / 2, gy + cell_ / 2)   # one cell past the shore: the beach hides the edge
+            if part == "in": inside &= (gx >= fx0) & (gx + cell_ <= fx1) & (gy >= fy0) & (gy + cell_ <= fy1)
+            if part == "out": inside &= ~((gx + cell_ > fx0) & (gx < fx1) & (gy + cell_ > fy0) & (gy < fy1))   # the box is the fine grid's
+            es, ns = gx[inside], gy[inside]
+            if not len(es): continue
+            # ⭐ b17: vectorised - the four corners of every cell at once (was a Python loop per vertex)
+            CE = np.stack([es, es + cell_, es + cell_, es], 1); CN = np.stack([ns, ns, ns + cell_, ns + cell_], 1)
+            G = height(CE.ravel(), CN.ravel()).reshape(-1, 4)
+            Z = G + a.lift if level is None else np.full_like(G, float(level))
+            SH = np.clip((float(level) - G) / 3.0, 0, 1) if level is not None else np.zeros_like(G)   # HROT's shoal: the last 3 m of depth
+            lx, ly = es - E0, ns - N0
+            kx, ky = np.floor(lx / a.tile).astype(int), np.floor(ly / a.tile).astype(int)
+            for key in set(zip(kx.tolist(), ky.tolist())):
+                m = (kx == key[0]) & (ky == key[1]); n_ = int(m.sum())
+                V, T, X = tiles.setdefault(key, ([], [], []))
+                ox, oy = key[0] * a.tile, key[1] * a.tile; base = len(V)
+                vx = (CE[m] - E0 - ox) * 100.0; vy = -(CN[m] - N0 - oy) * 100.0; vz = Z[m] * 100.0
+                V.extend(map(tuple, np.stack([vx.ravel(), vy.ravel(), vz.ravel()], 1).tolist()))
+                X.extend(map(tuple, np.stack([SH[m].ravel(), np.full(n_ * 4, waves)], 1).tolist()))
+                b = base + 4 * np.arange(n_)
+                T.extend(map(tuple, np.concatenate([np.stack([b, b + 1, b + 2], 1), np.stack([b, b + 2, b + 3], 1)]).tolist()))
+                cells += n_
     spec = {"terrain": name, "tileMetres": a.tile, "cell": a.cell, "lift": a.lift, "polygons": len(polys), "cells": cells, "tiles": []}
     for (tx, ty), (V, T, X) in sorted(tiles.items()):
         fn = f"{name}.water_{tx}_{ty}.bin"

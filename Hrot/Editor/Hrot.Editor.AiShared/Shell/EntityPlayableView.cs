@@ -126,7 +126,8 @@ public static class EntityPlayableViewDescriptor
             Title:     "Playable",
             Rank:      Rank,
             AppliesTo: ctx => DetailsViewPredicates.ExactlyOneEntity(ctx) && world() is { } w && w.IsComponentTypeRegistered<Playable>() && w.IsAlive(ctx.Entities[0])
-                       && !Hrot.Presentation.Forms.HrotForms.Unit.OffersFor(w, ctx.Entities[0]),   // ⭐ U-23 part 5 — the Unit form's Playable toggle replaces this tab where the form is offered
+                       && !Hrot.Presentation.Forms.HrotForms.Unit.OffersFor(w, ctx.Entities[0])   // ⭐ U-23 part 5 — the Unit form's Playable toggle replaces this tab where the form is offered
+                       && !Hrot.Presentation.Forms.DoorEdits.IsDoor(w, ctx.Entities[0]),   // ⭐ CE-6641 — a terrain door is never playable: its tabs are Door · Components
             Create:    () => instance);
     }
 }

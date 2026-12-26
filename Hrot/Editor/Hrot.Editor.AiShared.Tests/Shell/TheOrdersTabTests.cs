@@ -367,6 +367,22 @@ public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper 
         Assert.Equal(1, ((TaskFinishedPredicateDto)OrdersPlanEdits.ThenUnitFinishes(unit, 0)).Task);   // a task number is 1-based
     }
 
+    /// <summary>⭐ CE-6644 (DESIGN_Mission_Plan_Editor §5.2) — <i>when a unit finishes a task</i> waits for that task to END, so the row warns while it has no give-up (a sapper
+    /// killed by the charge he lays never finishes it); a give-up silences it, and another <i>then</i> never warns. 🔴 Red-proof (compiles): the give-up test dropped ⇒ red.</summary>
+    [Fact]
+    public void CE6644_AChainOnAnotherUnitsTask_WarnsItMayWaitForever_UntilItHasAGiveUp()
+    {
+        var t = new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = "Order.Hold" };
+        OrdersPlanEdits.WithThen(t, OrdersPlanEdits.ThenUnitFinishes(new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(42)), 1));
+        Assert.True(OrdersTab.WarnsWaitsForever(t));
+        Assert.Contains("never fires", OrdersTab.WaitsForeverTip);
+        OrdersPlanEdits.WithGiveUp(t, 600);
+        Assert.False(OrdersTab.WarnsWaitsForever(t));
+        var timer = new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = "Order.Hold" };
+        OrdersPlanEdits.WithThen(timer, OrdersPlanEdits.Then(ThenPreset.After, 60));
+        Assert.False(OrdersTab.WarnsWaitsForever(timer));
+    }
+
     /// <summary>⭐ The picker's rules: the phases first by number, then the other triggers by title — authored (Edit) rules too; objectives are not offered.</summary>
     [Fact]
     public void P8b_ThePickerOffersThePhasesFirst_ThenTheOtherTriggers_AuthoredToo()

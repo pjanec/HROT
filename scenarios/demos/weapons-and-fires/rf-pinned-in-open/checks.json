@@ -6,10 +6,10 @@
   },
   "expect": [
     {
-      "name": "the Gunman fires at Pinned",
+      "name": "the Gunman fires at Pinned: low, at where he lies (a prone chest, not over him)",
       "on": "shot",
       "by": "Gunman",
-      "at": "Pinned"
+      "where": { "aim.1": ["<", 115], "aim.2": ["<", 0.6] }
     },
     {
       "name": "(1) Pinned drops prone",

@@ -264,6 +264,9 @@ public static class AttributeReaders
             return true;
         };
 
+        // ── ⭐ CE-6641 — a door's state (the Details Door tab reads it) ──
+        I<Fdp.Toolkit.Terrain.DoorState>(AttributeIds.DoorState, static c => (int)c.State);
+
         // ── ⭐ SD-S5e — a device's pairings: the network id each slot names (0 = none); a device with no pairing yet reads 0 in every slot ──
         t[AttributeIds.DeviceLink] = (EntityRepository r, Entity e, int slot, out AttributeValue v) =>
         {

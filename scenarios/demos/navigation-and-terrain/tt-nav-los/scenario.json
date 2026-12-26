@@ -19,7 +19,15 @@
               "taskId": "57e4221b-65d0-46ce-861f-093fe49cb439",
               "executingEngine": "",
               "behaviorName": "MoveToLocation",
-              "behaviorParams": {"speed":5,"arrivalRadius":5,"target":[100,255,0]},
+              "behaviorParams": {
+                "speed": 5,
+                "arrivalRadius": 5,
+                "target": [
+                  100,
+                  255,
+                  0
+                ]
+              },
               "triggers": [
                 {
                   "type": "BehaviorFinished",
@@ -163,10 +171,10 @@
         "Name": "M2 Bradley IFV",
         "ForceId": "Friend"
       },
-      "PerceptionReceptor": {
-        "HearingRange": 2500,
-        "VisionRange": 5000,
-        "FieldOfViewCos": 0
+      "Roe": {
+        "Fire": "FireUnset",
+        "Reactions": "StayOnTask",
+        "SetBy": "Superior"
       }
     },
     "e6256559-2ef3-4202-bb86-c7a34815849f": {
@@ -302,11 +310,6 @@
       "EntityInfo": {
         "Name": "Observer",
         "ForceId": "Friend"
-      },
-      "PerceptionReceptor": {
-        "HearingRange": 4000,
-        "VisionRange": 500,
-        "FieldOfViewCos": 0
       }
     },
     "6a123a20-32fc-48ac-89e7-b5a811862c79": {
@@ -442,11 +445,6 @@
       "EntityInfo": {
         "Name": "Hostile A (behind High Wall)",
         "ForceId": "Hostile"
-      },
-      "PerceptionReceptor": {
-        "HearingRange": 4000,
-        "VisionRange": 100,
-        "FieldOfViewCos": 0
       }
     },
     "50acd855-6bec-4ebc-82af-8f8bccf38069": {
@@ -582,11 +580,6 @@
       "EntityInfo": {
         "Name": "Hostile B (open)",
         "ForceId": "Hostile"
-      },
-      "PerceptionReceptor": {
-        "HearingRange": 4000,
-        "VisionRange": 100,
-        "FieldOfViewCos": 0
       }
     }
   }

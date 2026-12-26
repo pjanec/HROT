@@ -228,7 +228,7 @@ public static class TaskPicker
         return list;
     }
 
-    private static string Format(object? v) => v switch
+    internal static string Format(object? v) => v switch
     {
         null => "—",
         string s => s.Length == 0 ? "—" : s,
@@ -236,6 +236,19 @@ public static class TaskPicker
         float f => f.ToString("0.##", CultureInfo.InvariantCulture),
         double d => d.ToString("0.##", CultureInfo.InvariantCulture),
         IFormattable x => x.ToString(null, CultureInfo.InvariantCulture),
-        _ => v.ToString() ?? "—",
+        _ => v.ToString() is { } t && t != v.GetType().ToString() ? t : Nested(v),
     };
+
+    /// <summary>⭐ CE-6592 — a nested params struct (Combat posture's Advance / Post) read by its fields, never as its type name.</summary>
+    private static string Nested(object v)
+    {
+        var parts = new List<string>();
+        foreach (var f in v.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance))
+        {
+            object? value;
+            try { value = f.GetValue(v); } catch (Exception ex) when (ex is TargetInvocationException or FieldAccessException) { continue; }
+            parts.Add(TaskNames.Words(f.Name).ToLowerInvariant() + " " + Format(value));
+        }
+        return parts.Count == 0 ? "—" : string.Join(", ", parts);
+    }
 }

@@ -9,7 +9,7 @@ related-designs:
 -->
 # NOTE backend → zones: `gb-duel`'s F2 — why it went red, and what changed (CE-3882)
 
-Answers `HANDOFF_Zones_To_Backend_Gb_Duel_Regression.md` (Z-7). Measured on `backend` with zones merged (`8160d3982b`), editor tier, cloud VM.
+Answers `HANDOFF_Zones_To_Backend_Gb_Duel_Regression.md` (Z-7) — all four items. ⭐ **In one line: the first bad commit is your `f719b07685` CE-5104 (new `coast` sea data); the red was REALISTIC (Blue's engine went first) and the row is reworded; a real defect found on the way is fixed (`BoatDuel.Escape`).** Measured on `backend` with zones merged (`8160d3982b`), editor tier, cloud VM.
 
 ## ② What the boats do differently — and is it realistic (R-3130)?
 
@@ -39,7 +39,7 @@ Answers `HANDOFF_Zones_To_Backend_Gb_Duel_Regression.md` (Z-7). Measured on `bac
 | `37c6d04476` CE-5100 cost fix | reverted ⇒ identical verdicts | ✅ cleared — same answers, as claimed |
 | CE-5100 B9 far sight | `FarSightM` = ∞ (off) ⇒ identical verdicts | ✅ cleared |
 | `a7d3e7be9b` CE-5088 vessel boxes | not run: the detour is for hulls drawing > 4.0 m (`NavalClasses.ShipDraughtM`); a Swift draws 1.25 m | ✅ cleared by construction |
-| ⏳ `git bisect run` `86e110d236` (good) … `6152272b8a` (bad) | running — so far `a5b7183f68` good, `ca218c0f66` bad | ⏳ the next note names the first bad commit |
+| ⭐ `git bisect run` `86e110d236` (good) … `6152272b8a` (bad) — 11 runs | `a5b7183f68` ✅ · `ca218c0f66` ⛔ · `dbe0429bea` ⛔ · `092270164c` ⛔ · `616c446414` ⛔ · `2d9fd0ea6c` ✅ · `bc6fda83e0` ⛔ · **`05258e525d` ✅ · `f719b07685` ⛔** | ⭐⭐ **FIRST BAD: `f719b07685` CE-5104** *the importer keeps islands and bathymetry inside a sea* (importer revision 13): `coast` re-imports with its real sea depths and its islands cut out of the sea ⇒ the two boats fight over different WATER, Blue takes more fire and loses its engine first. ⇒ an OUTCOME change from new terrain data, not a code defect (R-3130: outcome rows never block) |
 
 ## Acceptance
 
@@ -49,6 +49,6 @@ Answers `HANDOFF_Zones_To_Backend_Gb_Duel_Regression.md` (Z-7). Measured on `bac
 | `gb-duel-vs-rhib` | ✅ PASS |
 | `gb-two-guns-two-targets` | ✅ PASS |
 | `sp-hull-down` | ✅ PASS |
-| `sp-radar-horizon` | ⏳ VOID twice — the editor node was ejected on a heartbeat timeout during the load (a machine loaded with the bisect's builds); re-run alone after the bisect |
+| `sp-radar-horizon` | ✅ PASS (re-run alone; VOID twice before — the editor node ejected on a heartbeat timeout while the machine ran the bisect's builds) |
 
 _backend lane (second session), 2026-12-25_

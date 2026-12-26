@@ -119,8 +119,8 @@ public static class ListBlock
     /// <summary>Whether item <paramref name="i"/>'s fields are open (state owned here).</summary>
     public static bool IsOpen(string id, int i) => States.TryGetValue(IdOf(id), out var s) && s.Open.Get(i);
 
-    /// <summary>Folds item <paramref name="i"/> of the current list again — for a host whose rows have no fields and take the click as "open this". Between <see cref="Begin"/> and <see cref="End"/>.</summary>
-    public static void Close(int i) => Cur.St.Open.Set(i, false);
+    /// <summary>⭐ CE-6592 — opens (or closes) item <paramref name="i"/> of the current list: a host opens the item it has just added. Call between <see cref="Begin"/> and <see cref="End"/>.</summary>
+    public static void SetOpen(int i, bool open) => Cur.St.Open.Set(i, open);
 
     private static uint IdOf(string id) => ImGui.GetID(id);
 

@@ -1,0 +1,178 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - docs/designs/naval/DESIGN_Gangway.md §5. R-3130: (R) realism rows strict, (F) feature rows.",
+ "runFor": 135,
+ "golden": false,
+ "do": [
+  {
+   "name": "shore man 1 goes ashore",
+   "at": 3,
+   "order": {
+    "who": "Shore Man 1",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      146,
+      1035,
+      2
+     ],
+     "speed": 1.5,
+     "arrivalRadius": 1
+    }
+   }
+  },
+  {
+   "name": "shore man 2 goes ashore",
+   "at": 3,
+   "order": {
+    "who": "Shore Man 2",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      150,
+      1035,
+      2
+     ],
+     "speed": 1.5,
+     "arrivalRadius": 1
+    }
+   }
+  },
+  {
+   "name": "shore man 3 goes ashore",
+   "at": 3,
+   "order": {
+    "who": "Shore Man 3",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      154,
+      1035,
+      2
+     ],
+     "speed": 1.5,
+     "arrivalRadius": 1
+    }
+   }
+  },
+  {
+   "name": "she sails",
+   "at": 60,
+   "order": {
+    "who": "Blue LSV",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      400,
+      930,
+      0
+     ],
+     "speed": 4,
+     "arrivalRadius": 10
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F) her gangway goes down by itself",
+   "on": "field",
+   "who": "Blue LSV",
+   "path": "VehicleOpenings.Slots.0.State",
+   "op": "in",
+   "value": [
+    "Opening",
+    "Open"
+   ],
+   "before": 10
+  },
+  {
+   "name": "(F) all three reach their place ashore",
+   "on": "near",
+   "who": "*Shore Man",
+   "quantifier": "all",
+   "point": [
+    150,
+    1035
+   ],
+   "within": 6,
+   "before": 50
+  },
+  {
+   "name": "(F) she sails",
+   "on": "near",
+   "who": "Blue LSV",
+   "point": [
+    400,
+    930
+   ],
+   "within": 190,
+   "after": 61,
+   "before": 130
+  },
+  {
+   "name": "(R) the gangway is never down while she moves",
+   "never": {
+    "on": "field",
+    "who": "Blue LSV",
+    "path": "VehicleOpenings.Slots.0.State",
+    "op": "in",
+    "value": [
+     "Opening",
+     "Open"
+    ],
+    "also": [
+     {
+      "path": "SimVelocity.Linear.0",
+      "op": ">",
+      "value": 0.2
+     }
+    ]
+   }
+  },
+  {
+   "name": "(R) she does not move before it is up",
+   "never": {
+    "on": "far",
+    "who": "Blue LSV",
+    "point": [
+     150,
+     991.94
+    ],
+    "m": 0.5
+   },
+   "before": 64
+  },
+  {
+   "name": "(R) nobody is ever in the water",
+   "never": {
+    "on": "field",
+    "who": "*Shore Man",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "(R) nobody is ever below the quay's top, off the gangway's edge",
+   "never": {
+    "on": "field",
+    "who": "*Shore Man",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 1.5
+   }
+  },
+  {
+   "name": "(R) nobody goes through her side or her rail",
+   "never": {
+    "on": "throughwall",
+    "who": "*Shore Man",
+    "of": "Blue LSV"
+   }
+  }
+ ]
+}

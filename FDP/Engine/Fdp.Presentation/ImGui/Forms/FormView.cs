@@ -206,7 +206,7 @@ public sealed class FormView
         for (int v = 0; v < ListBlock.VisibleCount; v++)
         {
             int at = ListBlock.VisibleIndex(v);
-            if (ListBlock.ItemBegin(at) && list.Open != null) { ListBlock.Close(at); opened = at; }   // ⭐ CE-18038 — a row with nothing of its own to unfold opens what it names
+            if (ListBlock.ItemBegin(at) && list.Open != null) { ListBlock.SetOpen(at, false); opened = at; }   // ⭐ CE-18038 — a row with nothing of its own to unfold opens what it names
             ListBlock.ItemEnd();
         }
         var op = ListBlock.End();

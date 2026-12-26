@@ -447,7 +447,9 @@
      "scenarios": [
       "scenarios/demos/naval/nv-carrier-heli-returns-after-she-moved",
       "scenarios/demos/naval/nv-carrier-plane-recovers",
-      "scenarios/demos/naval/nv-carrier-plane-recovers-underway"
+      "scenarios/demos/naval/nv-carrier-plane-recovers-underway",
+      "scenarios/demos/naval/nv-carrier-heli-lands-fast",
+      "scenarios/demos/naval/nv-carrier-heli-return-she-crawls"
      ]
     },
     {
@@ -1444,6 +1446,14 @@
      "scenarios": [
       "scenarios/demos/weapons-and-fires/ua-weapon-systems"
      ]
+    },
+    {
+     "id": "SEA-GUNNER-RUNS-TO-DECK-GUN",
+     "capability": "A gunner runs aboard a ship over her gangway to an unmanned deck gun, mans it and engages a boat",
+     "mechanism": "infantry-tactics",
+     "scenarios": [
+      "scenarios/demos/naval/gw-gunner-runs-aboard"
+     ]
     }
    ]
   },
@@ -1589,6 +1599,14 @@
      "mechanism": "devices",
      "scenarios": [
       "scenarios/tests/tr-device-linked-pair"
+     ]
+    },
+    {
+     "id": "TUTORIAL-T33-TRAINEE-DEVICES",
+     "capability": "The trainee's devices set up in the editor (tutorial T33 answer key): designator, remote weapon station, range targets",
+     "mechanism": "devices",
+     "scenarios": [
+      "scenarios/tutorials/tut-33-the-trainees-devices"
      ]
     }
    ]
@@ -1768,6 +1786,15 @@
      "mechanism": "drones",
      "scenarios": [
       "scenarios/demos/naval/usv-hatch-release"
+     ]
+    },
+    {
+     "id": "SEA-USV-ATTACK-ORDERS",
+     "capability": "A crewless boat takes an attack order: a missile boat fires at a ship, an explosive boat sets off its charge",
+     "mechanism": "drones",
+     "scenarios": [
+      "scenarios/demos/naval/usv-orders",
+      "scenarios/demos/naval/usv-harbour-attack"
      ]
     }
    ]
@@ -5479,6 +5506,15 @@
       "scenarios/demos/naval/nv-ferry-jeep-drives-on",
       "scenarios/demos/naval/nv-ferry-jeep-round-trip"
      ]
+    },
+    {
+     "id": "SEA-GANGWAY-BOARD-AND-LEAVE",
+     "capability": "Men walk up a ship's gangway to stand on her deck, and down it ashore; the gangway comes up before she sails",
+     "mechanism": "vehicles-riding",
+     "scenarios": [
+      "scenarios/demos/naval/gw-gangway-boards",
+      "scenarios/demos/naval/gw-ashore-again"
+     ]
     }
    ]
   },
@@ -6056,6 +6092,14 @@
      "mechanism": "water-boats",
      "scenarios": [
       "scenarios/demos/naval/usv-boats-sail"
+     ]
+    },
+    {
+     "id": "SEA-USV-PLANS-WAIT",
+     "capability": "Crewless boats coordinate by mission plans that wait for each other's legs",
+     "mechanism": "command-orders",
+     "scenarios": [
+      "scenarios/demos/naval/usv-plans-wait"
      ]
     }
    ]

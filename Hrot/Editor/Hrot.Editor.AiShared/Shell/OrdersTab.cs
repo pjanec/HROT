@@ -98,6 +98,7 @@ public sealed class OrdersTab : IDetailsViewInstance
     private MissionPlan? _draft;
     private long _baseVersion;
     private bool _dirty;
+    private int _openNew = -1;   // the row to open on the next draw (CE-6592)
     private string? _status;
 
     /// <summary>The draft being edited (a rail reads and drives it), or null.</summary>
@@ -232,6 +233,7 @@ public sealed class OrdersTab : IDetailsViewInstance
         // The ops go to the EXISTING draft edits (OrdersPlanEdits.Move, draft.Tasks.RemoveAt, the add menu\'s NewWait / NewOrder / NewBehaviour).
         int hash = _summariesHash;
         ListBlock.Begin("tasks", _summaries, TaskOptions, hash);
+        if (_openNew >= 0 && _openNew < rows.Count) { ListBlock.SetOpen(_openNew, true); _openNew = -1; }   // ⭐ CE-6592 — a task just added opens: its fields are what comes next
         for (int v = 0; v < ListBlock.VisibleCount; v++)
         {
             int i = ListBlock.VisibleIndex(v);
@@ -283,12 +285,12 @@ public sealed class OrdersTab : IDetailsViewInstance
         {
             _addMenu.Clear();   // ⭐ CE-4350 — what this popup lists (a rail reads it); only while the popup is open
             _addMenu.Add("Wait");
-            if (ImGui.Selectable("Wait")) { draft.Tasks.Add(OrdersPlanEdits.NewWait()); _dirty = true; }   // E9: Wait first
+            if (ImGui.Selectable("Wait")) { draft.Tasks.Add(OrdersPlanEdits.NewWait()); _dirty = true; _openNew = draft.Tasks.Count - 1; }   // E9: Wait first
             ImGui.Separator();
             foreach (var o in Hrot.Common.Orders.OrderMenu.OfferedFor(w.GetDisType(entity)))
             {
                 _addMenu.Add("Order." + o.Name);
-                if (ImGui.Selectable(o.Name)) { draft.Tasks.Add(OrdersPlanEdits.NewOrder(o.Name)); _dirty = true; }
+                if (ImGui.Selectable(o.Name)) { draft.Tasks.Add(OrdersPlanEdits.NewOrder(o.Name)); _dirty = true; _openNew = draft.Tasks.Count - 1; }
             }
             if (svc != null)
             {
@@ -297,7 +299,7 @@ public sealed class OrdersTab : IDetailsViewInstance
                 for (int b = 0; b < behaviours.Count; b++)
                 {
                     _addMenu.Add(behaviours[b].Name);
-                    if (ImGui.Selectable(behaviours[b].Name)) { draft.Tasks.Add(OrdersPlanEdits.NewBehaviour(behaviours[b].Name)); _dirty = true; }
+                    if (ImGui.Selectable(behaviours[b].Name)) { draft.Tasks.Add(OrdersPlanEdits.NewBehaviour(behaviours[b].Name)); _dirty = true; _openNew = draft.Tasks.Count - 1; }
                 }
             }
             ImGui.EndPopup();
@@ -351,6 +353,7 @@ public sealed class OrdersTab : IDetailsViewInstance
             default: draft.Tasks.Add(OrdersPlanEdits.NewBehaviour(pick.Name)); break;
         }
         _dirty = true;
+        _openNew = draft.Tasks.Count - 1;
     }
 
     private readonly List<string> _addMenu = new();
@@ -444,6 +447,13 @@ public sealed class OrdersTab : IDetailsViewInstance
     /// and the rectangle. ⭐ Apply is what commits a staged plan, so a reader that cannot find it cannot author a plan at all.
     /// </summary>
     public static readonly List<(string Label, bool Enabled, string? Refusal, System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> ButtonRects = new();
+
+    /// <summary>⭐ CE-6644 — the hover text of the <i>when a unit finishes a task</i> warning.</summary>
+    internal const string WaitsForeverTip = "Waits until that unit's task ends. If the unit is lost first (killed, or its task never ends), this never fires — tick \"give up after\" to move on anyway.";
+
+    /// <summary>⭐ CE-6644 — the row warns that it may wait forever: its <i>then</i> waits on another unit's task, and it has no give-up.</summary>
+    internal static bool WarnsWaitsForever(MissionTask task)
+        => OrdersPlanEdits.ThenOf(task).Preset == ThenPreset.UnitFinishesTask && !OrdersPlanEdits.GiveUpOf(task).HasValue;
 
     private enum ThenItem { WhenDone, After, UnderFire, StrengthBelow, PhaseBegins, UnitFinishesTask, RuleFires, Advanced, NewRule }
     private static readonly string[] ThenLabels = { "when done", "after", "when under fire", "when strength below", "when a phase begins", "when a unit finishes a task", "when a rule fires", "an advanced condition", "New rule..." };
@@ -580,6 +590,14 @@ public sealed class OrdersTab : IDetailsViewInstance
             int n = (int)Math.Max(1, number);
             if (ImGui.InputInt("##then-task", ref n, 1) && n >= 1 && n <= MissionPlanQueue.MaxTasks)
             { OrdersPlanEdits.WithThen(task, OrdersPlanEdits.ThenUnitFinishes(target, n)); changed = true; }
+            // ⭐ CE-6644 (DESIGN_Mission_Plan_Editor §5.2) — a chain on another unit's task waits for that task to END: if the unit is lost first (a sapper killed by the charge
+            //   he lays), it never fires. Said on the row while the task has no give-up (the way out); constant text, no allocation per frame.
+            if (WarnsWaitsForever(task))
+            {
+                ImGui.SameLine(); ImGui.AlignTextToFramePadding();
+                ImGui.TextColored(new System.Numerics.Vector4(0.95f, 0.75f, 0.2f, 1f), Fdp.Presentation.Fonts.IconsFontAwesome6.TriangleExclamation);
+                if (ImGui.IsItemHovered()) ImGui.SetTooltip(WaitsForeverTip);
+            }
         }
         else if (preset == ThenPreset.After)
         {

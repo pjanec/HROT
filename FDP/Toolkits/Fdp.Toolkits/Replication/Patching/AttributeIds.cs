@@ -227,8 +227,13 @@ public static class AttributeIds
     /// adds <c>TrackCoupling</c> with <c>Behind</c> = the two cars' distance there (WYSIWYG); 0 is refused (uncoupling removes the component). <c>Int64</c>.</summary>
     public const ushort TrackCoupleTo = 503;
 
+    /// <summary>⭐ <c>CE-6641</c> (docs/DESIGN_Building_Interiors.md §3j "5f") — a DOOR's state, <c>DoorState.State</c>: a <c>TerrainDoorState</c> (0 Closed · 1 Open · 2 Locked ·
+    /// 3 Destroyed) as a number or its name. The AUTHOR's write (the Details Door tab, the door's map menu): applied at once on the door's owner, paused or not — never the
+    /// actor's verb (<c>DoorCommandEvent</c>, which keeps its rules, its time and its reach). 504 measured free on behaviors, backend, coordinator and ui <c>2026-12-26</c>. <c>Int32</c>.</summary>
+    public const ushort DoorState = 504;
+
     /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.TargetCars</c> on the traffic settings entity: how many cars SUMO keeps on the net. <c>Float64</c>.</summary>
-    public const ushort TrafficCars = 504;
+    public const ushort TrafficCars = 513;   // ⚠ was 504 until the merge: ui's DoorState has it
 
     /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.TargetPedestrians</c> on the traffic settings entity: how many pedestrians SUMO keeps walking. <c>Float64</c>.</summary>
     public const ushort TrafficPedestrians = 505;

@@ -254,8 +254,10 @@ public sealed class TheEditorRunsTheOrchestratorCoreTests
         "Fdp.Toolkit.Navigation.Systems.PlacementSolverSystem",   // ⭐ macros S3a ⑤ — every frame, NavigationSolverModule (DESIGN_Scenario_Macros §15.2)
         "Hrot.MuscleCharacter.Animation.Systems.AnimationCapabilityChangeReactorSystem",
         "Fdp.ModuleHost.Scheduling.TogglablePostSimulationGroup",
+        "Fdp.Toolkit.Replication.Systems.LightweightRoundIdentitySystem",   // ⭐ CE-3886 — added to the shared frame since the pin (see its own CE id); in place, nothing else moved
         "Hrot.Common.Systems.EntityRequestFinalizationSystem",
         "Fdp.Toolkit.NetworkSpawning.Systems.SpawnLevelSystem",
+        "Fdp.Toolkit.Replication.Systems.SubEntityCleanupSystem",   // ⭐ CE-3886 — added to the shared frame since the pin (see its own CE id); in place, nothing else moved
         "Fdp.ModuleHost.Diagnostics.EventHistoryCaptureSystem",
         "Fdp.ModuleHost.Diagnostics.EventHistoryCaptureSystem",
         "Hrot.Presentation.Map.MapLayerAssignmentSystem",
@@ -275,6 +277,7 @@ public sealed class TheEditorRunsTheOrchestratorCoreTests
         "Hrot.Player.Systems.StyleResolutionSystem",
         "Fdp.Toolkit.Replication.Systems.GhostPromotionSystem",
         "Hrot.Map.Common.Services.StaticObstacleBakeSystem",
+        "Hrot.Map.Common.Services.HullCarveSystem",   // ⭐ CE-3886 — added to the shared frame since the pin (see its own CE id); in place, nothing else moved
         "Fdp.Toolkit.Aggregate.HeldChildParticipant",          // ⭐ CE-3451-style re-pin (ui, 2026-11-18) — added since the pin: CE-8013 ② (the shared EntityCreationPack)
         "Hrot.Diagnostics.Breakpoints.DebugSnapshotProvider",
         "Fdp.Toolkit.Behavior.Diagnostics.TraceBufferLifecycleSystem",
@@ -291,6 +294,7 @@ public sealed class TheEditorRunsTheOrchestratorCoreTests
         "Hrot.MuscleCharacter.Animation.Systems.MontageQueueAdvanceSystem",
         "Hrot.MuscleCharacter.Animation.Systems.AnimationRuntimeBridgeSystem",
         "Hrot.MuscleCharacter.Animation.Systems.StanceTransitionSystem",
+        "Hrot.MuscleCharacter.Animation.Systems.ProneClearanceSystem",   // ⭐ CE-3886 — added to the shared frame since the pin (see its own CE id); in place, nothing else moved
         "Hrot.Editor.Systems.EditorZoneAuthoringSystem",
         "Fdp.Toolkit.Perception.Systems.LocalGridBuilderSystem",
         "Hrot.SimHost.Systems.EqsSolverSystem",

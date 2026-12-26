@@ -156,6 +156,7 @@ namespace Hrot.AI.Behaviors.Orders
         /// <summary>The entity to attack. ⭐ <c>CE-2148</c> — required unless a <see cref="Position"/> is given (R-8316).</summary>
         [RequiredAnyOf("Objective")]
         [JsonPropertyName("Target")]
+        [Fdp.Toolkit.Behavior.Attributes.MapPickableEntity("targets")]   // ⭐ CE-6592 (ui) — no earthwork / drawn area / own-side entry in its list
         public Fdp.Toolkit.Replication.EntityLink Target;
 
         /// <summary>⭐ R-8316 — the place to attack (local metres) when there is no entity; the objective is then the place itself.</summary>

@@ -150,6 +150,8 @@ public static class AttributeVocabulary
         new("Device.Controls.*",              AttributeIds.DeviceControls,                AttributeValueKind.CsInt64,   typeof(Fdp.Toolkit.Behavior.Devices.ControlledEntities), BrainLocal: true),
         // ⭐ CE-6624 (moving rooms §7.13) — a train car's coupling names a LIVE car (a network id); scenario-authored, no translator ⇒ BrainLocal, as the device links
         new("Track.CoupleTo",                 AttributeIds.TrackCoupleTo,                 AttributeValueKind.CsInt64,   typeof(Fdp.Toolkit.Terrain.TrackCoupling), BrainLocal: true),
+        // ⭐ CE-6641 (Building Interiors §3j 5f) — the author sets a door's state; DoorState is replicated (dtDoorState 120, EntityDoorStateEgressTranslator)
+        new("Door.State",                     AttributeIds.DoorState,                     AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Terrain.DoorState)),
     };
 
     /// <summary>
