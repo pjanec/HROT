@@ -77,6 +77,26 @@ namespace Hrot.Common.EntityCreation
             return seats;
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-18058</c> — who and what CAME WITH <paramref name="host"/> and still sits where its type put it: each occupant of a seat with a preset, of the preset's own type and under no commander (the driver and the mounted gun of a
+        /// placed APC). Appended to <paramref name="into"/>, each once. ⛔ Never a man put aboard by hand, nor one taken into a squad: he is somebody's.
+        /// </summary>
+        public static void CameWith(EntityRepository world, Entity host, List<Entity> into)
+        {
+            if (!world.IsAlive(host) || !world.IsComponentTypeRegistered<PassengerBuffer>() || !world.HasComponent<PassengerBuffer>(host)
+                || !Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, host, out var type)) return;
+            var buf = world.GetComponentRO<PassengerBuffer>(host);
+            bool ranked = world.IsComponentTypeRegistered<Fdp.Core.CommandHierarchy.UnitSubordinate>();
+            foreach (var (seat, preset) in Of(type))
+            {
+                var who = buf.Passengers[seat];
+                if (who.IsNull || !world.IsAlive(who) || into.Contains(who) || !world.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(who)
+                    || (long)world.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(who).TkbType != preset) continue;
+                if (ranked && world.HasComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>(who) && !world.GetComponentRO<Fdp.Core.CommandHierarchy.UnitSubordinate>(who).Commander.IsNull) continue;
+                into.Add(who);
+            }
+        }
+
         /// <summary>The force a host's preset crew takes: the request's <see cref="EntityInfo"/>, else its type's faction.</summary>
         public static ForceId ForceOf(TkbTemplate? template, IReadOnlyList<object>? components)
         {
