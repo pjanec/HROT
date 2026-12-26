@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none
 related-designs:
+  - DESIGN_Gangway.md — OWNS the narrow ramp at a ship's side: men from a quay onto a deck, to a place, a seat or a gun aboard (DESIGN, 2026-12-25)
   - DESIGN_Vehicles_With_Decks.md — OWNS a vehicle's deck / saloon (D-1…D-5), the merged shell (§5f, CE-3750), windows and holes (CE-3754 / CE-3755), seats at their places and stand / sit (CE-3758 / CE-3759), the planned bus scenarios this design extends
   - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7 OWNS moving buildings: the frame, `Aboard`, the carry, walking inside and the per-template navmesh (§7.4b, `pathsAboard`)
   - DESIGN_Water_And_Boats.md — the boat types (§9a: the Swift's two gun stations), the naval motion (§9b), swimming (§9c)

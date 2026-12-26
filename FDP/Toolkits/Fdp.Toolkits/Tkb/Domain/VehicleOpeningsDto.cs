@@ -56,6 +56,8 @@ namespace Fdp.Toolkit.Tkb.Domain
         // ⭐ CE-3785 — which way it opens, in the vehicle's frame: 0 = forward (+x, the LCM's bow ramp), 180 = aft (a cargo aircraft's or an APC's rear ramp), 90 = to the left
         [Description("Ramp: the way it opens, in the vehicle's frame (degrees, 0 = forward, 180 = aft, 90 = left).")]
         public float FacingDegrees { get; init; }
+        [Description("Ramp: a ship's GANGWAY - down by itself while she lies still with its foot ashore, up before she sails.")]
+        public bool Gangway { get; init; }   // ⭐ CE-19038 (docs/designs/naval/DESIGN_Gangway.md G-4)
     }
 
     /// <summary>

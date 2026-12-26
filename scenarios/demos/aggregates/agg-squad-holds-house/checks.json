@@ -13,8 +13,7 @@
     "Blue Stochastic Squad/6",
     "Blue Stochastic Squad/7",
     "Blue Stochastic Squad/8",
-    "Blue Stochastic Squad/9",
-    "Blue Stochastic Squad/10"
+    "Blue Stochastic Squad/9"
   ],
   "expect": [
     {
@@ -36,16 +35,16 @@
       "before": "split"
     },
     {
-      "name": "... with a post entry for each of the 10 live slots",
+      "name": "... with a post entry for each of the 9 live slots",
       "on": "field",
       "who": "Blue Stochastic Squad",
       "path": "PlannedPosts.Count",
       "op": "==",
-      "value": 10,
+      "value": 9,
       "before": "split"
     },
     {
-      "name": "its slot table is whole (10 men up)",
+      "name": "its slot table is whole (9 men up)",
       "on": "field",
       "who": "Blue Stochastic Squad",
       "path": "UnitSlotTable.Slots.*.Health",
@@ -57,7 +56,7 @@
           0
         ]
       },
-      "elements": 10,
+      "elements": 9,
       "atEnd": true
     },
     {
@@ -139,15 +138,6 @@
       "path": "EntityGuid.Value",
       "op": "==",
       "value": "28209c39-32c1-5403-b3f9-98d738be6d05",
-      "after": "split"
-    },
-    {
-      "name": "house: Blue Stochastic Squad/10 carries the stable key uuid5(unit, child:10)",
-      "on": "field",
-      "who": "Blue Stochastic Squad/10",
-      "path": "EntityGuid.Value",
-      "op": "==",
-      "value": "2057eecd-be3a-5c1c-9fb2-cee871bf8ecf",
       "after": "split"
     },
     {

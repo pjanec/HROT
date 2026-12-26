@@ -22,9 +22,7 @@ namespace Hrot.AI.Behaviors.Brains
     {
         /// <summary>His pace up the ramp and on the deck (m/s); how near his place counts as there (m).</summary>
         private const float Pace = 1.4f, ThereM = 0.8f;
-        /// <summary>Beyond the ramp's lip, where the walk up starts (m) — within the arbiter's reach of the hull. ⭐ CE-3801 (backend, cross-lane): OUTSIDE the lip — it was
-        /// 0.3 m inside, so a ramp lowering came down over a man waiting there (and from the water he could not climb onto what was above him).</summary>
-        private const float FootM = 0.35f, ArriveM = 0.5f, AtFootM = 1.2f;
+        private const float ArriveM = 0.5f, AtFootM = 1.2f;
 
         /// <summary>True when <paramref name="vehicle"/> has no free passenger seat and a deck a man can walk onto over its ramp.</summary>
         public static bool Applies(EntityRepository world, Entity vehicle, out int slot, out OpeningDto ramp)
@@ -46,19 +44,79 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>Does the ramp's foot lie on land (a quay) — is there anywhere to walk aboard from?</summary>
-        public static bool FootAshore(EntityRepository world, Entity vehicle, OpeningDto ramp)
-        {
-            if (!world.HasComponent<SimTransform>(vehicle)) return false;
-            if (!world.HasSingletonManaged<TerrainWorld>() || world.GetSingletonManaged<TerrainWorld>() is not { } terrain) return true;
-            return !TerrainWater.Of(terrain).Contains(Flat(Foot(world, vehicle, ramp)));
-        }
+        public static bool FootAshore(EntityRepository world, Entity vehicle, OpeningDto ramp) => Fdp.Toolkit.Motion.Gangways.FootAshore(world, vehicle, ramp);
 
         /// <summary>The ramp's foot in the world: just outside its lip, where the arbiter still counts him as at the hull.</summary>
-        private static Vector3 Foot(EntityRepository world, Entity vehicle, OpeningDto ramp)
+        private static Vector3 Foot(EntityRepository world, Entity vehicle, OpeningDto ramp) => Fdp.Toolkit.Motion.Gangways.Foot(world, vehicle, ramp, Fdp.Toolkit.Motion.Gangways.FootM);
+
+        // ── ⭐⭐ CE-19039 (📄 docs/designs/naval/DESIGN_Gangway.md G-6) — a man on foot goes aboard a ship over her GANGWAY, whatever he is to do there ──
+
+        /// <summary>On its middle line: this near it (m), and how far inside the hinge he is aboard (m).</summary>
+        private const float OnLineM = 0.4f, InsideHingeM = 0.5f;
+
+        /// <summary>The ship <paramref name="target"/> is, or stands on; null when neither.</summary>
+        public static Entity CraftOf(EntityRepository world, Entity target)
         {
-            float a = ramp.DownDegrees * (MathF.PI / 180f), facing = ramp.FacingDegrees * (MathF.PI / 180f);
-            float reach = ramp.LengthM * MathF.Sin(a) + FootM;
-            return World(world, vehicle, new Vector2(ramp.HingeX + reach * MathF.Cos(facing), ramp.HingeY + reach * MathF.Sin(facing)));
+            if (!world.IsComponentTypeRegistered<FramedBuilding>()) return Entity.Null;
+            if (world.HasComponent<FramedBuilding>(target)) return target;
+            if (VehicleCabins.StandsIn(world, target) is { IsNull: false } frame) return frame;
+            if (!world.HasComponent<SimTransform>(target) || (Fdp.Toolkit.World.WorldQuery.Of(world) as TerrainWorldQuery)?.Doors?.Frames is not { Count: > 0 } frames) return Entity.Null;
+            int i = TerrainWorld.FloorFrameAt(frames, world.GetComponentRO<SimTransform>(target).Position.AsVector3, 0.3f);   // a gun set down on her deck
+            return i >= 0 ? frames[i].Entity : Entity.Null;
+        }
+
+        /// <summary>True while <paramref name="self"/>, a man on foot, still has the gangway of <paramref name="craft"/> before him: he is ashore, or on it.</summary>
+        public static bool ByTheGangway(EntityRepository world, Entity self, Entity craft, out int slot, out OpeningDto gangway)
+        {
+            slot = -1; gangway = null!;
+            if (craft.IsNull || !world.HasComponent<SimTransform>(self) || !world.HasComponent<SimTransform>(craft) || Fdp.Toolkit.Motion.Locomotions.IsVehicle(world, self)
+                || !world.IsComponentTypeRegistered<FramedBuilding>() || !world.HasComponent<FramedBuilding>(craft)
+                || !Fdp.Toolkit.Motion.Gangways.Of(world, craft, out slot, out gangway)) return false;
+            var on = VehicleCabins.StandsIn(world, self);
+            if (on.IsNull) return true;
+            return on == craft && Along(gangway, VehicleCabins.ToLocal(world, craft, world.GetComponentRO<SimTransform>(self).Position), out float side) > -InsideHingeM && MathF.Abs(side) < gangway.WidthM;
+        }
+
+        /// <summary>
+        /// One tick of going aboard over the gangway: to its foot, wait for it to be down, up its middle line. Success = he stands on the deck inside it. Failure = she lies at no quay (he holds) or he
+        /// cannot get there. Stateless: where he stands and the move he runs say which leg is next.
+        /// </summary>
+        public static NodeStatus GoAboard(Entity self, EntityRepository world, Entity craft, int slot, OpeningDto gangway, float speed)
+        {
+            if (!world.HasComponent<LocomotionChannel>(self) || !world.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(craft)) return NodeStatus.Failure;
+            int id = (int)world.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(craft).Value;
+            float a = gangway.FacingDegrees * (MathF.PI / 180f);
+            var inside = new Vector3(gangway.HingeX - 1.2f * MathF.Cos(a), gangway.HingeY - 1.2f * MathF.Sin(a), gangway.HingeZ);
+            float along = Along(gangway, VehicleCabins.ToLocal(world, craft, world.GetComponentRO<SimTransform>(self).Position), out float side);
+            bool climbing = VehicleCabins.StandsIn(world, self) == craft
+                || world.GetComponentRO<LocomotionChannel>(self) is { ActiveAction: Fdp.Toolkit.Navigation.NavigationConstants.ActionIdMoveAboard, Status: NodeStatus.Running };
+            if (!climbing)
+            {
+                if (!FootAshore(world, craft, gangway))
+                {
+                    Fdp.Core.Logging.FdpLog<EmbarkNodesLog>.Warn($"{craft} lies at no quay (her gangway's foot is over water) - refused, he holds. (entity {self.Index})");
+                    LocomotionMoveTo.Stop(world, self);
+                    return NodeStatus.Failure;
+                }
+                float lip = gangway.LengthM * MathF.Sin(gangway.DownDegrees * (MathF.PI / 180f));
+                if (along < lip - 0.1f || along > lip + 1.5f || MathF.Abs(side) > OnLineM)
+                {
+                    var foot = Foot(world, craft, gangway);
+                    if (Heading(world, self, foot))
+                    {
+                        var going = LocomotionMoveTo.Status(world, self);
+                        if (going != NodeStatus.Success) return going;   // on his way — or no way there (Failure)
+                    }
+                    return LocomotionMoveTo.Issue(world, self, foot, speed, OnLineM * 0.75f, onSurface: true, source: MoveSource.Embark) ? NodeStatus.Running : NodeStatus.Failure;
+                }
+                if (!RampDown(world, craft, slot, gangway))
+                {
+                    if (!RampMoving(world, craft, slot)) Ask(world, self, craft, gangway, OpeningVerb.Lower);
+                    LocomotionMoveTo.Stop(world, self);
+                    return NodeStatus.Running;
+                }
+            }
+            return LocomotionMoveTo.WalkAboard(world, self, id, inside, Pace, 0.3f);
         }
 
         /// <summary>One tick: Success once he stands on the deck at his place.</summary>
@@ -254,6 +312,7 @@ namespace Hrot.AI.Behaviors.Brains
                 for (int i = 0; i < carrier.Seats.Count; i++)
                     if (carrier.Seats[i].Role == SeatRole.Passenger) seats = MathF.Max(seats, Vector2.Dot(new Vector2(carrier.Seats[i].X, carrier.Seats[i].Y) - hinge, inward));
             double f = self.Index * 0.6180339887498949;
+            if (ramp.Gangway) seats = 1.3f;   // ⭐ CE-19039 — a narrow deck: near the gangway, clear of its end
             var p = hinge + inward * (seats + 1.2f + 3f * (float)(f - Math.Floor(f))) + across * (((self.Index % 3) - 1) * 1.1f);
             return new Vector3(p.X, p.Y, ramp.HingeZ);
         }

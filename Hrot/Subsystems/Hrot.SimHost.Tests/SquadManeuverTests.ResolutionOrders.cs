@@ -276,7 +276,7 @@ namespace Hrot.SimHost.Tests
             var plan = new PlannedPosts { Count = 10, Ready = 1, Stage = PlannedPosts.StageReady };
             for (int k = 0; k < 10; k++)
             {
-                var post = X2Post + new Vector3(-9f + 2f * k, 6f, 0f);
+                var post = X2Post + new Vector3(-13.5f + 3f * k, 6f, 0f);   // ⭐ CE-2610 — 3 m apart: the post picker keeps posts ≥ 2.5 m apart (DefencePostPicker.SpacingMetres; the planner's own are ≥ 2.75 m). 📐 At 2 m half the men got none and the window ask ran — hidden until the in-place order let the play reach its posting phase within the 40 frames
                 plan.Set(k, post, Vector3.Zero, (byte)(PlannedPosts.PostedFlag | PlannedPosts.WindowFlag));
                 repo.GetComponentRW<SimTransform>(men[k]).Position = post;     // DP3-D ①: Materialise placed each man on his post
             }
@@ -440,6 +440,25 @@ namespace Hrot.SimHost.Tests
                     Assert.DoesNotContain("HoldBack", carried);
                 }
         }
-    }
+    
+        /// <summary>⭐⭐ smoke B-4 / CE-2610 — a handover's Defend carries the planned posts AND is an in-place order (CE-8327): the men are created on those
+        /// posts (DP3-D), so the play takes them where the men stand. 📐 agg-squad-holds-house: no InPlace ⇒ 13 s of the march-in phase, three defenders
+        /// walked out of the house. No posted entry ⇒ the order is left as it was. 🔴 Red-proof: InPlace not set ⇒ red.</summary>
+        [Fact]
+        public unsafe void CE2610_AHandoversDefend_CarriesThePlannedPosts_AsAnInPlaceOrder()
+        {
+            var plan = new PlannedPosts { Count = 2, Ready = 1, Stage = PlannedPosts.StageReady };
+            plan.Set(0, new Vector3(115.5f, 160.4f, 3f), Vector3.Zero, (byte)(PlannedPosts.PostedFlag | PlannedPosts.WindowFlag));
+            plan.Set(1, new Vector3(121.9f, 153.5f, 0f), Vector3.Zero, PlannedPosts.PostedFlag);
+            var json = OrderReissue.WithPlannedPosts("{\"Position\":[125,161,0],\"SearchRadius\":10}", in plan);
+            var obj = System.Text.Json.Nodes.JsonNode.Parse(json)!.AsObject();
+            Assert.Equal(2, obj["Posts"]!.AsArray().Count);
+            Assert.True(obj["InPlace"]!.GetValue<bool>());                          // ★ the squad does not march in: it stands on its posts
+            var dto = System.Text.Json.JsonSerializer.Deserialize<Hrot.Map.Definitions.Behavior.SquadDefendParamsJsonDto>(json, Fdp.Toolkit.Behavior.BehaviorParams.JsonOptions)!;
+            Assert.True(dto.InPlace);                                               // ★ and the play's own DTO reads it
+            var none = new PlannedPosts { Count = 0, Ready = 1 };
+            Assert.Equal("{\"Position\":[1,2,0]}", OrderReissue.WithPlannedPosts("{\"Position\":[1,2,0]}", in none));   // no posts ⇒ unchanged
+        }
+}
 }
 
