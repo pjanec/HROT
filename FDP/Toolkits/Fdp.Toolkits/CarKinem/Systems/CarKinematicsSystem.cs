@@ -94,7 +94,9 @@ namespace CarKinem.Systems
             {
                 _sea = Fdp.Toolkit.Terrain.SeaState.Of(Fdp.Toolkit.Weather.WeatherField.GlobalOf(repo, out _));
                 _seaTime = repo.HasSingleton<GlobalTime>() ? repo.GetSingleton<GlobalTime>().TotalTime : 0d;
+                Vessels.Fill(repo, _water);   // ⭐ CE-3866 (§8.2 ⑧) — the vessel boxes, ONCE per tick in this serial pre-pass; the parallel move only reads them
             }
+            else Vessels.Clear();
             // ⭐ CE-1034 H1 (R-249) — an entity's runtime ground-clamping flag decides whether the movement model holds it to the
             //   surface; no flag = clamped, as before. Read once per tick: the parallel update only reads it.
             _clampFlags = repo.IsComponentTypeRegistered<Fdp.Modules.Geographic.Components.GroundClampingConfig>();
@@ -195,6 +197,8 @@ namespace CarKinem.Systems
                 .Unmanaged<Fdp.Toolkit.Combat.Mountable>()
                 // ⭐ CE-8341 — a RAM order's target resolved by its network id (RamOrder.Target.Resolve): set at spawn / by the serial ingress, never in this phase
                 .Unmanaged<Fdp.Toolkit.Replication.Components.NetworkIdentity>()
+                // ⭐ CE-3457 — a car yields to an animal: is the neighbour one (AnimalState) — written by the animals' own systems, never in this phase (CE-3868, found under HROT_READ_CHECK=1)
+                .Unmanaged<Fdp.Toolkit.Animals.AnimalState>()
                 // ⭐ CE-3616 — a lift's rider reads his CAR's place and phase: written only by TrackMotionSystem, a serial system after this phase
                 .Unmanaged<Fdp.Toolkit.Terrain.Track>()
                 .Unmanaged<Fdp.Toolkit.Terrain.TrackState>();
@@ -665,10 +669,10 @@ namespace CarKinem.Systems
             //   whose ramp is DOWN, his way leading off its bow, walks to the ramp's FOOT first (through the middle of the bow, never into a gunwale), then on his
             //   path. No navmesh link can reach a moving frame (R11), and the path solver runs on a snapshot with no ramp in it.
             if (@params.Class == VehicleClass.Pedestrian && !down && targetSpeed > 0f && _frames != null && _frames.Count > 0
-                && RampLeg(repo, entity, tf.Position, targetPos, out var rampLeg))
+                && RampLeg(repo, entity, tf.Position, targetPos, out var rampLeg, out bool rampWaits))
             {
-                targetHeading = Vector2.Normalize(rampLeg - pos2D);
-                targetPos = rampLeg;
+                if (rampWaits) targetSpeed = 0f;
+                else { targetHeading = Vector2.Normalize(rampLeg - pos2D); targetPos = rampLeg; }
                 progressTangent = null;
             }
 
@@ -1092,24 +1096,41 @@ namespace CarKinem.Systems
             return false;
         }
 
+        /// <summary>⭐ CE-19039 — a man waits for a raised gangway this near its inner end (m), at a point this far inside the hinge (m).</summary>
+        private const float GangwayWaitM = 1.6f, GangwayInsideM = 1.2f;
+
         /// <summary>
         /// ⭐⭐ CE-3749 (H-12) — the next point of a man LEAVING a frame over its lowered ramp: the middle of the bow while he is still in the well beside it, then the
         /// ramp's foot (its lip and a step on, on the ground); none when he is not aboard a frame with a ramp down, his way does not lead off its bow, or he is
         /// already past the hinge. 0 B.
         /// </summary>
-        private bool RampLeg(EntityRepository repo, Entity entity, Vector3 at, Vector2 target, out Vector2 leg)
+        private bool RampLeg(EntityRepository repo, Entity entity, Vector3 at, Vector2 target, out Vector2 leg, out bool waits)
         {
-            leg = default;
+            leg = default; waits = false;
             if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>() || !repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(entity)) return false;
             var frame = repo.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(entity).Frame.Resolve(repo);
             int i = frame.IsNull ? -1 : _frames!.IndexOf(frame);
             if (i < 0) return false;
             ref readonly var f = ref _frames![i];
-            if (f.RampDown == 0) return false;
             var me = f.ToLocal(at);
             var goal = f.ToLocal(new Vector3(target, at.Z));
+            if (f.RampDown == 0)
+            {
+                // ⭐⭐ CE-19039 (DESIGN_Gangway G-5, G-6) — his way leads off a ship whose GANGWAY is still up, and she lies at a quay: he goes to it and waits there (it comes down by itself), never at the rail.
+                //   ⛔ Over water (no quay) nothing waits: a man ordered overboard goes as before. The frame's tick-start pose and the terrain only: no other body is read
+                if (f.RampOn == 0 || f.RampGangway == 0 || f.RampAlong(goal) <= 0f || f.RampAlong(me) > 0.1f || _water is not { Any: true } sea || _terrainWorld == null) return false;
+                var foot = f.ToWorld(f.RampHinge + (f.RampLength + 0.35f) * new Vector3(f.RampDirX, f.RampDirY, 0f));
+                if (sea.Contains(new Vector2(foot.X, foot.Y))) return false;
+                var inner = f.ToWorld(f.RampHinge - GangwayInsideM * new Vector3(f.RampDirX, f.RampDirY, 0f));
+                leg = new Vector2(inner.X, inner.Y);
+                waits = Vector2.Distance(leg, new Vector2(at.X, at.Y)) <= GangwayWaitM;
+                return true;
+            }
             // ⭐ CE-3785 — measured along the way the ramp opens (forward for the LCM's bow, aft for a cargo aircraft's rear ramp)
-            if (f.RampAlong(goal) <= 0f || f.RampAlong(me) >= 0.2f) return false;   // his way is not over the ramp's edge, or he is on the ramp already
+            // ⭐ CE-19038 — a GANGWAY (1.5 m wide) is walked down its middle to the foot; on a wide ramp his own way takes over once he is on it
+            float leaves = f.RampGangway != 0 ? f.RampLength * f.RampSin : 0.2f;
+            if (f.RampAlong(goal) <= 0f || f.RampAlong(me) >= leaves) return false;   // his way is not over the ramp's edge, or he is on the ramp already
+            if (f.RampAlong(me) >= 0.2f && f.RampAlong(goal) <= f.RampAlong(me)) return false;   // on it and going UP: his own way
             float half = f.RampWidth * 0.5f - 0.4f;
             var outward = new Vector3(f.RampDirX, f.RampDirY, 0f);
             Vector3 next = MathF.Abs(f.RampSide(me)) > half && f.RampAlong(me) < -0.3f
@@ -1234,6 +1255,66 @@ namespace CarKinem.Systems
             if (!Fdp.Toolkit.Motion.HullFloat.Place(_terrainWorld!, _sea, at.X, at.Y, yaw, hull.Length, hull.Width, _seaTime, out float line, out _, out _)) return false;
             z = line - floatDepth;
             return z > _terrainWorld!.GroundHeightAt(at.X, at.Y) + 1e-3f;
+        }
+
+        /// <summary>⭐ CE-3866 — the vessel boxes of this tick (the one owner; a ship's step reads them too — terrain OS-R8).</summary>
+        public Fdp.Toolkit.Navigation.VesselBoxes Vessels { get; } = new();
+
+        /// <summary>⭐ CE-3866 — a swimmer's half size and the room he keeps off a hull (m, §8.2 ⑤).</summary>
+        private const float SwimmerHalfM = 0.3f, SwimmerPadM = 1f;
+
+        /// <summary>⭐ CE-3870 — the room an amphibian keeps off a hull, and how far out it sets a corner for its turn (m).</summary>
+        private const float AmphibianPadM = 1.5f, AmphibianTurnOutM = 2f;
+
+        /// <summary>⭐ CE-3866 (§8.2 ⑪) — open water for a swimmer: under a water body (his depth does not matter — he wades the shallows).</summary>
+        private readonly struct SwimWater : Fdp.Toolkit.Navigation.IOpenWater
+        {
+            private readonly Fdp.Toolkit.Terrain.TerrainWater? _water;
+            public SwimWater(Fdp.Toolkit.Terrain.TerrainWater? water) => _water = water;
+            public bool IsOpen(Vector2 p) => _water != null && _water.Contains(p);
+        }
+
+        /// <summary>⭐ CE-3866 — the next point of his path ahead of him (the end of the leg he swims).</summary>
+        private bool TryNextPathPoint(in NavState nav, Vector2 here, out Vector2 point)
+        {
+            point = default;
+            if (!_trajectoryPool.TryGetTrajectory(nav.TrajectoryId, out var traj)) return false;
+            var wps = traj.Waypoints;
+            for (int i = 0; i < wps.Length; i++)
+            {
+                if (wps[i].CumulativeDistance <= nav.ProgressS + 0.5f && i + 1 < wps.Length) continue;
+                point = new Vector2(wps[i].Position.X, wps[i].Position.Y);
+                return (point - here).LengthSquared() > 1e-2f;
+            }
+            return false;
+        }
+
+        /// <summary>⭐ CE-3867 — a vehicle fording no deeper than this (m) keeps to its path in water (the motorcycle, a car, a UGV).</summary>
+        private const float ShallowForderM = 0.5f;
+
+        private static readonly float[] s_pathStepsM = { 1f, 2f, -1f, -3f };
+
+        /// <summary>⭐ CE-3867 — the walking pace (m/s) a vehicle regains its path at in water.</summary>
+        private const float WaterRecoverMps = 1.0f;
+
+        /// <summary>⭐ CE-3867 — one step from <paramref name="from"/> toward his path a little ahead (1 m, then 2 m past his progress), when that step is dry or no deeper than
+        /// <paramref name="limit"/>. Own trajectory only; allocation-free.</summary>
+        private bool TryPathStepInWater(in NavState nav, Vector2 from, float dt, float limit, out Vector2 to, out Vector2 along)
+        {
+            to = from; along = default;
+            if (dt <= 0f || nav.Mode != KinematicsMode.CustomTrajectory || !_trajectoryPool.TryGetTrajectory(nav.TrajectoryId, out var traj)) return false;
+            foreach (float ahead in s_pathStepsM)   // ahead first; else back along the path he came, to line up again
+            {
+                var (p, _, _) = _trajectoryPool.SampleTrajectory(nav.TrajectoryId, Math.Clamp(nav.ProgressS + ahead, 0f, traj.TotalLength));
+                var d = new Vector2(p.X, p.Y) - from;
+                float len = d.Length();
+                if (len < 0.05f) continue;
+                along = d / len;
+                to = from + along * MathF.Min(len, WaterRecoverMps * dt);
+                if (!Fdp.Toolkit.Terrain.WaterCells.IsWetAt(_terrainWorld!, to, _terrainWorld!.GroundHeightAt(to.X, to.Y), out float depth) || depth <= limit + 1e-3f) return true;
+            }
+            to = from;
+            return false;
         }
 
         private bool OnWaterLeg(in NavState nav)
@@ -1588,6 +1669,7 @@ namespace CarKinem.Systems
             //   (WaterSurface.HeightAt — the waves too), and his stance says so (Swimming — no weapon, the IG's swim clip). Shallower he wades on the bed as before.
             //   ⛔ Entering is unchanged: CE-4695 below still keeps a walker from wading in from dry ground (he is in the water only where he was put, or thrown).
             byte swimming = 0;
+            bool afloat = false;   // ⭐ CE-3858 — an amphibian placed on the water this step: its rise off the bed is not a wall
             // ⭐⭐ CE-3747 (Vehicles_With_Decks H-4 / C-8, S3) — DEPTH IS MEASURED FROM WHAT HE STANDS ON: he swims or wades only on the BED (CE-4695's floor test:
             //   z within OnFloorTolerance of the ground, not in a volume) — a man on a boat's deck over the sea, or on a bridge's deck over a river, is DRY.
             //   ⛔ Before, depth was read under his x, y only and he fell through the boat into the sea the first tick he stood aboard.
@@ -1607,6 +1689,22 @@ namespace CarKinem.Systems
                     planar = Vector2.Normalize(step) * Fdp.Toolkit.Terrain.Swim.SpeedMps;
                 }
                 state.Speed = MathF.Min(state.Speed, Fdp.Toolkit.Terrain.Swim.SpeedMps);
+                // ⭐⭐ CE-3866 (§8.2 ⑤) — A HULL ACROSS HIS LINE: a swimmer on a leg marked Water rounds it (OpenWaterSteer, the one open-water detour, ships' too)
+                if (Vessels.Count > 0 && dt > 0f && OnWaterLeg(in nav) && TryNextPathPoint(in nav, here, out var ahead2))
+                {
+                    var mover = new Fdp.Toolkit.Navigation.Mover { Position = here, Speed = Fdp.Toolkit.Terrain.Swim.SpeedMps, HalfLength = SwimmerHalfM, HalfWidth = SwimmerHalfM,
+                                                                    Pad = SwimmerPadM, Self = entity,
+                                                                    Goal = new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y), HasGoal = true };
+                    var detour = Fdp.Toolkit.Navigation.OpenWaterDetour.SideOfMotion(ahead2 - here, new Vector2(vel.Linear.X, vel.Linear.Y));
+                    var at = Fdp.Toolkit.Navigation.OpenWaterSteer.Heading(in mover, ahead2, Vessels, ref detour, new SwimWater(_water));
+                    if (detour.Active && (at - here).LengthSquared() > 1e-4f)
+                    {
+                        var dir = Vector2.Normalize(at - here);
+                        pos2D = here + dir * most;
+                        planar = dir * Fdp.Toolkit.Terrain.Swim.SpeedMps;
+                        fwd2D = dir;
+                    }
+                }
                 float surface = Fdp.Toolkit.Terrain.WaterSurface.HeightAt(_terrainWorld!, _sea, pos2D.X, pos2D.Y, _seaTime);
                 if (!float.IsNaN(surface)) { z = surface; swimming = 1; }
             }
@@ -1615,7 +1713,8 @@ namespace CarKinem.Systems
             //   the bed as any hull. Continuous by construction: at the float depth the water line less the float depth IS the bed. Its plan is the vehicle layer's (band 7), never NavalMotionModel.
             else if (!person && _water is { Any: true } floatWater && !inVolume && floatWater.Contains(pos2D) && _terrainWorld != null
                      && Fdp.Toolkit.Motion.Locomotions.Of(repo, entity) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.Amphibious
-                     && AfloatZ(repo, entity, in hull, pos2D, fwd2D, out float afloatZ, out float waterSpeed))
+                     && AfloatZ(repo, entity, in hull, pos2D, fwd2D, out float afloatZ, out float waterSpeed)
+                     && z < afloatZ)   // ⭐ CE-3874 — only where what is under it lies BELOW the float position: on a craft's deck or ramp it drives the deck, never drops to the water line
             {
                 var here = new Vector2(tf.Position.X, tf.Position.Y);
                 var step = pos2D - here;
@@ -1626,8 +1725,26 @@ namespace CarKinem.Systems
                     planar = Vector2.Normalize(step) * waterSpeed;
                     AfloatZ(repo, entity, in hull, pos2D, fwd2D, out afloatZ, out _);
                 }
+                // ⭐⭐ CE-3870 (A-3) — a hull across its line: the ONE open-water detour, as a swimmer's (§8.2 ⑤) — a moored boat over the bed is never driven through
+                if (Vessels.Count > 0 && dt > 0f && OnWaterLeg(in nav) && TryNextPathPoint(in nav, here, out var ahead3))
+                {
+                    var mover = new Fdp.Toolkit.Navigation.Mover { Position = here, Speed = waterSpeed, HalfLength = 0.5f * hull.Length, HalfWidth = 0.5f * hull.Width,
+                                                                    Pad = AmphibianPadM, TurnRadius = AmphibianTurnOutM, Self = entity,
+                                                                    Goal = new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y), HasGoal = true };
+                    var detour = Fdp.Toolkit.Navigation.OpenWaterDetour.SideOfMotion(ahead3 - here, new Vector2(vel.Linear.X, vel.Linear.Y));
+                    var head = Fdp.Toolkit.Navigation.OpenWaterSteer.Heading(in mover, ahead3, Vessels, ref detour, new SwimWater(_water));
+                    if (detour.Active && (head - here).LengthSquared() > 1e-4f)
+                    {
+                        var dir = Vector2.Normalize(head - here);
+                        pos2D = here + dir * most;
+                        planar = dir * waterSpeed;
+                        fwd2D = dir;
+                        AfloatZ(repo, entity, in hull, pos2D, fwd2D, out afloatZ, out _);
+                    }
+                }
                 if (MathF.Abs(state.Speed) > waterSpeed) state.Speed = MathF.CopySign(waterSpeed, state.Speed);
                 z = afloatZ;
+                afloat = true;
             }
             // ⭐ CE-13095 — and in water up to his depth he WADES (user: out of a boat onto a beach, or swimming in, he stands up and wades): on the bed, slowed
             else if (person && onBed && _water is { Any: true } wadeWater && Fdp.Toolkit.Terrain.Swim.Wading(_terrainWorld!, wadeWater, pos2D))
@@ -1672,7 +1789,10 @@ namespace CarKinem.Systems
             {
                 var here = new Vector2(tf.Position.X, tf.Position.Y);
                 var step = pos2D - here;
-                if (step.LengthSquared() > 1e-8f && GroundGrade.OnGround(_terrain, here, tf.Position.Z) && GroundGrade.OnGround(_terrain, pos2D, z))
+                if (step.LengthSquared() > 1e-8f && GroundGrade.OnGround(_terrain, here, tf.Position.Z) && GroundGrade.OnGround(_terrain, pos2D, z)
+                    // ⭐ CE-5132 — not on a craft's ramp or deck lying a few cm over the ground: that is a floor. 📐 os-carrier-loads: on the Cinderella's lip, 3 cm over the quay, the rule read the quay's face
+                    //   half a metre ahead and every marine stopped 0.4 m before the edge
+                    && !(_frames is { Count: > 0 } floors && Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(floors, new Vector3(pos2D, z), AboardFloorTolerance) >= 0))
                 {
                     var dir = Vector2.Normalize(step);
                     // ⭐ CE-3589 — the grade of the ground he steps ONTO: AHEAD of the new point (a forward difference). 📐 measured: the centred grade (±0.5 m) read the V's cut
@@ -1721,7 +1841,19 @@ namespace CarKinem.Systems
                             refuse = !(OnWaterLeg(in nav) || Fdp.Toolkit.Navigation.WaterBodies.Of(_terrainWorld).IsBrook(water.At(pos2D))) || (!floats && depthNext > fording);   // ① entry
                         else if (wetNext)
                             refuse = !floats && depthNext > MathF.Max(fording, depthHere) + 1e-3f;   // ② inside: never deeper
-                        if (refuse)
+                        // ⭐⭐ CE-3867 — A SHALLOW FORDER KEEPS TO HIS PATH IN WATER, at walking pace: his allowed corridor there is about a cell wide, and the follower's corner cut left it
+                        //   (coast's brook: the motorcycle 1 m west of its path, every further step deeper than 0.3 m; with no reverse he stood in the water for good). Any vehicle whose step is
+                        //   refused takes the path's own step instead too
+                        if ((refuse || (!floats && fording <= ShallowForderM && OnWaterLeg(in nav))) && TryPathStepInWater(in nav, from, dt, MathF.Max(fording, depthHere), out var onPath, out var along))
+                        {
+                            pos2D = onPath;
+                            z = _terrainWorld.GroundHeightAt(pos2D.X, pos2D.Y);
+                            fwd2D = along;
+                            yawRate = 0f;
+                            state.Speed = WaterRecoverMps;
+                            planar = along * WaterRecoverMps;
+                        }
+                        else if (refuse)
                         {
                             pos2D = from;
                             z = tf.Position.Z;
@@ -1775,7 +1907,9 @@ namespace CarKinem.Systems
             {
                 var here = new Vector2(tf.Position.X, tf.Position.Y);
                 float rise = z - tf.Position.Z;
-                bool wall = !person && rise > VehicleMaxStepM && rise > VehicleMaxClimbSlope * Vector2.Distance(here, pos2D);
+                // ⭐ CE-3858 — ⛔ not for a hull the WATER lifted this step (an amphibian put in on the bed rises to its float line: 📐 am-river-swim — every step read as a wall,
+                //   the move ended FailedBlocked at progress 0)
+                bool wall = !person && !afloat && rise > VehicleMaxStepM && rise > VehicleMaxClimbSlope * Vector2.Distance(here, pos2D);
                 Vector2 hereFwd = fwd2D;
                 var barrier = wall && Vector2.DistanceSquared(here, pos2D) > 1e-8f
                     ? new CarKinem.Controllers.BarrierHit(true, -1, pos2D, Vector2.Normalize(here - pos2D)) : default;   // ⭐ CE-4600 — the centre rose into a solid piece
@@ -1787,13 +1921,18 @@ namespace CarKinem.Systems
                     //   UNDER the C-130's 0.88 m belly — the knee line ran under the closed ramp's hinge and the cargo floor. Upright or not, a man fits under neither.
                     if (!wall && nearFrame)
                         wall = Fdp.Toolkit.Terrain.TerrainWorld.FramesBlock(_frames!, new Vector3(here, tf.Position.Z + HeadProbeM), new Vector3(pos2D, z + HeadProbeM));
+                    // ⭐⭐ CE-3871 — and LOW for a man on the BED beside a craft (wading, or standing under its side): the hull below its deck is under his knee line, so he walked
+                    //   into the bow through the hull side (📐 nv-board-and-stand: a bed 2 cm higher than before, Boarder 5 at (301.6, 699), z −0.25; the probe at z + 0.4)
+                    if (!wall && nearFrame && onBed)
+                        wall = Fdp.Toolkit.Terrain.TerrainWorld.FramesBlock(_frames!, new Vector3(here, tf.Position.Z + LowProbeM), new Vector3(pos2D, z + LowProbeM));
                 }
                 else if (!wall && !person)
                 {
                     hereFwd = FacingOf(tf.Rotation);
                     bool sized = HullClearance.HasBody(in hull);   // ⭐ CE-1958 — an animal by its body too (HasHull leaves it out: no backing)
                     wall = HullClearance.StepBarrier(_terrain, here, hereFwd, tf.Position.Z, pos2D, fwd2D, z,
-                                                     sized ? hull.Length : 0f, sized ? hull.Width : 0f, out barrier);
+                                                     sized ? hull.Length : 0f, sized ? hull.Width : 0f, out barrier,
+                                                     sized && _water is { Any: true } && Fdp.Toolkit.Motion.Locomotions.Of(repo, entity) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.Amphibious ? _water : null);
                 }
                 // ⭐ CE-4623 AB-6 — a JUMPER (a horse; a temperament that Jumps) clears a LOW FREE wall / fence (≤ JumpLinks.MaxHeightM) where it stands: not held, no break,
                 //   no speed lost (the arc is the presentation's). Any other animal, a building's wall and a taller one hold as before. Not in a replay (as the breach).
@@ -2156,6 +2295,8 @@ namespace CarKinem.Systems
         /// <summary>⭐ CE-3793 — the height above his feet at which a man's step near a moving building is traced a second time (his head): a frame's shell
         /// stands on its floor, above the knee-height <see cref="HullProbeM"/> line.</summary>
         public const float HeadProbeM = 1.5f;
+        /// <summary>⭐ CE-3871 — the low line a man's step on the BED is traced at beside a moving building (a hull's side under its deck).</summary>
+        public const float LowProbeM = 0.4f;
 
         /// <summary>⭐ CE-3286 — one list PER THREAD: the update runs ForEachParallel (the single shared list since CE-2198 was a latent race).</summary>
         [Fdp.Core.WorldDerived("thread-static scratch list for trace results")]

@@ -32,6 +32,51 @@ namespace Fdp.Toolkits.Tests.Navigation.Recast
             return Assert.IsType<DotRecastNavmeshProvider>(provider);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-5098</c> (sparse terrain B7 ①) — on a sparse terrain the boats' layers lie over the insets (⊕ 50 m: their ring, at least a water-grid cell) only, even where a sea polygon
+        /// covers the whole outer (as <c>sparse-sea-mini</c>'s does): out there a boat plans on the open-water route.
+        /// 🔴 Red-proof: the regions dropped ⇒ the layer covers the outer sea.
+        /// </summary>
+        [Fact]
+        public void CE5098_TheBoatsLayers_LieOnTheInsetsOnly()
+        {
+            var world = Fdp.Toolkits.Tests.Terrain.WaterSurfaceTests.SparseSea(
+                "{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"water\":\"sea\",\"level\":0},"
+              + "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[-600,-600],[600,-600],[600,0],[-600,0],[-600,-600]]]}}");
+            var source = new WaterTileTriangles(world, 4f);
+            var region = Assert.Single(source.Regions!);
+            Assert.Equal((-150f, -150f, 150f, 150f), region);
+            Assert.True(source.TryGetBounds(out var min, out var max));
+            Assert.True(min.X >= -150f && min.Z >= -150f && max.X <= 150f && max.Z <= 150f, $"bounds {min} … {max}");
+            var v = new System.Collections.Generic.List<float>(); var idx = new System.Collections.Generic.List<int>();
+            source.Gather(-600f, -600f, 600f, 600f, v, idx);
+            Assert.NotEmpty(v);
+            for (int k = 0; k < v.Count; k += 3) Assert.True(MathF.Abs(v[k]) <= 150f && MathF.Abs(v[k + 2]) <= 150f, $"wet cell outside the inset at {v[k]}, {v[k + 2]}");
+
+            var factory = new RecastNavmeshFactory { TileCache = null, Layers = NavLayerMask.Naval | NavLayerMask.Ship };
+            var nav = Assert.IsType<DomainNavmeshProvider>(factory.Build(world));
+            Assert.True(nav.IsWalkable(new Vector3(-50f, -50f, 0f), (uint)NavLayerMask.Naval), "the inset's water carries the boats' mesh");
+            Assert.True(nav.IsWalkable(new Vector3(-50f, -50f, 0f), (uint)NavLayerMask.Ship));
+            Assert.False(nav.IsWalkable(new Vector3(-400f, -400f, 0f), (uint)NavLayerMask.Naval), "no layer out on the outer sea");
+        }
+
+        /// <summary>⭐ <c>CE-5100</c> — the water inputs of a bake say how far they are (the director's stall clock compares the load step's TEXT).
+        /// 🔴 Red-proof: a plain <c>Report()</c> in <c>BandWater</c>'s rows ⇒ no text.</summary>
+        [Fact]
+        public void CE5100_TheBandWaterStage_ReportsItsRows()
+        {
+            var progress = Fdp.Core.LoadProgress.For(new object());
+            var was = Fdp.Core.LoadProgress.Current;
+            Fdp.Core.LoadProgress.Current = progress;
+            try
+            {
+                using var active = progress.Active("nav");
+                BandWater.Volumes(TerrainWorldParser.Parse(World));
+                Assert.StartsWith("navmesh band water ", progress.Detail);
+            }
+            finally { Fdp.Core.LoadProgress.Current = was; }
+        }
+
         [Fact]
         public void CE13092_ABoat_PlansAlongADeepRiver_NotIntoAShallowPondOrOntoLand()
         {
@@ -234,6 +279,100 @@ namespace Fdp.Toolkits.Tests.Navigation.Recast
             Assert.True(band.Contains(new Vector2(0f, 300f)), "200 m from the land shore (y 500)");
             Assert.False(band.Contains(new Vector2(0f, 100f)), "400 m from the land shore");
             Assert.False(band.Contains(new Vector2(-590f, -590f)), "beside the map's edge — the edge is no shore");
+        }
+
+        /// <summary>⭐ The oracle of <c>CE-5118</c>: the band as it was computed before the tiles — ONE dense exact distance transform over the whole field
+        /// (every cell tested against the water). Kept here only.</summary>
+        private static (bool[] In, int Nx, int Ny, bool Empty) DenseBand(TerrainWorld world, Vector2 lo, Vector2 hi)
+        {
+            var water = TerrainWater.Of(world);
+            int nx = Math.Max(1, (int)MathF.Ceiling((hi.X - lo.X) / ShoreBand.FieldCellM)), ny = Math.Max(1, (int)MathF.Ceiling((hi.Y - lo.Y) / ShoreBand.FieldCellM));
+            const float Far = 1e12f;
+            var f = new float[nx * ny];
+            bool anyLand = false;
+            for (int y = 0; y < ny; y++)
+                for (int x = 0; x < nx; x++)
+                {
+                    var c = new Vector2(lo.X + (x + 0.5f) * ShoreBand.FieldCellM, lo.Y + (y + 0.5f) * ShoreBand.FieldCellM);
+                    bool land = c.X <= world.BoundsMax.X && c.Y <= world.BoundsMax.Y && !water.Contains(c);
+                    f[y * nx + x] = land ? 0f : Far;
+                    anyLand |= land;
+                }
+            if (!anyLand) return (Array.Empty<bool>(), nx, ny, true);
+            // the band is 75 cells: a brute two-pass — per column the distance to land, then the rows within the band
+            const int R = (int)(ShoreBand.BandM / ShoreBand.FieldCellM);
+            var col = new int[nx * ny];
+            for (int x = 0; x < nx; x++)
+            {
+                int d = 10_000;
+                for (int y = 0; y < ny; y++) { d = f[y * nx + x] == 0f ? 0 : Math.Min(10_000, d + 1); col[y * nx + x] = d; }
+                d = 10_000;
+                for (int y = ny - 1; y >= 0; y--) { d = f[y * nx + x] == 0f ? 0 : Math.Min(10_000, d + 1); col[y * nx + x] = Math.Min(col[y * nx + x], d); }
+            }
+            var inBand = new bool[nx * ny];
+            for (int y = 0; y < ny; y++)
+                for (int x = 0; x < nx; x++)
+                {
+                    bool near = col[y * nx + x] <= R;
+                    for (int dx = 1; dx <= R && !near; dx++)
+                    {
+                        int left = x - dx >= 0 ? col[y * nx + x - dx] : 10_000, right = x + dx < nx ? col[y * nx + x + dx] : 10_000;
+                        int c = Math.Min(left, right);
+                        near = c <= R && dx * dx + c * c <= R * R;
+                    }
+                    inBand[y * nx + x] = near;
+                }
+            return (inBand, nx, ny, false);
+        }
+
+        /// <summary>A 3 km sea off a land shore with a 40 m islet far out: whole tiles of land, of water and of both, and a band that only a neighbouring tile's land reaches.</summary>
+        private static TerrainWorld SeaWithAnIslet()
+        {
+            var parsed = TerrainWorldParser.Parse("""{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":0},"geometry":{"type":"Polygon","coordinates":[[[-1500,-1500],[1500,-1500],[1500,900],[37,700],[-1500,900],[-1500,-1500]]]}},{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"river","level":0},"geometry":{"type":"Polygon","coordinates":[[[-1500,1100],[-200,1100],[-200,1130],[-1500,1130],[-1500,1100]]]}}]}""", "islet");
+            var islet = TerrainWorldParser.Parse("""{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":0},"geometry":{"type":"Polygon","coordinates":[[[-1500,-1500],[1500,-1500],[1500,900],[37,700],[-1500,900],[-1500,-500],[-300,-500],[-300,-460],[-260,-460],[-260,-500],[-300,-500],[-1500,-501],[-1500,-1500]]]}}]}""", "islet");
+            return new TerrainWorld { Name = "islet", BoundsMin = new Vector2(-1500f), BoundsMax = new Vector2(1500f), Surfaces = new[] { islet.Surfaces[0], parsed.Surfaces[1] } };
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5118</c> (Sparse Terrain §20) — the TILED narrow band answers exactly what the dense field answered, on every cell of the field: a sea with an
+        /// islet, and the committed terrains with water. 🔴 Red-proof: the apron one tile short ⇒ a cell near another tile's land is missed.
+        /// </summary>
+        [Theory]
+        [InlineData("islet")]
+        [InlineData("coast")]
+        [InlineData("test-town")]
+        [InlineData("vltava-reach")]
+        [InlineData("te-osm-bridge")]
+        [InlineData("city-battle")]
+        [InlineData("sparse-sea-mini")]
+        public void CE5118_TheTiledBand_IsTheDenseBand_CellForCell(string terrain)
+        {
+            TerrainWorld world;
+            if (terrain == "islet") world = SeaWithAnIslet();
+            else
+            {
+                var folder = System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), terrain);
+                var file = System.IO.Directory.GetFiles(folder, "*.world.geojson")[0];
+                world = TerrainWorldParser.Parse(System.IO.File.ReadAllText(file), terrain, TerrainAssets.ForFolder(folder));
+            }
+            var band = ShoreBand.Of(world);
+            if (!TerrainWater.Of(world).Any) { Assert.True(band.Empty); return; }
+            var (inBand, nx, ny, empty) = DenseBand(world, band.Min, band.Max);
+            Assert.Equal(empty, band.Empty);
+            if (empty) return;
+            int wrong = 0, yes = 0; string first = "";
+            for (int y = 0; y < ny; y++)
+                for (int x = 0; x < nx; x++)
+                {
+                    var c = new Vector2(band.Min.X + (x + 0.5f) * ShoreBand.FieldCellM, band.Min.Y + (y + 0.5f) * ShoreBand.FieldCellM);
+                    bool was = inBand[y * nx + x];
+                    if (was) yes++;
+                    if (band.Contains(c) == was) continue;
+                    if (wrong++ == 0) first = $"({c.X}, {c.Y}) dense {was}";
+                }
+            Assert.True(wrong == 0, $"{wrong} of {nx * ny} cells differ, the first {first}");
+            Assert.InRange(yes, 1, nx * ny);
+            Assert.False(band.Contains(band.Min - new Vector2(1f)));
         }
 
         /// <summary>

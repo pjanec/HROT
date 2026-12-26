@@ -1,0 +1,364 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "sparse-sea-tiny",
+  "description": "What: The harbour demo's coordination, on open water. The lead boat sails three legs; the second boat holds until the lead has finished its third; the third boat holds until the second has finished holding. A lonely boat waits for a boat that has no plan and never answers. Judge: (F1) the second boat leaves, and (R1) not before the lead's third leg is over; (F2) the third leaves, and (R2) not before the second; (F3) the lonely boat leaves by its 50 s give-up, and (R3) not before it. Fail: a boat that starts with the others, or one that waits for ever. CE-19030."
+ },
+ "entities": {
+  "ce190300-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     800,
+     300,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 161
+   },
+   "EntityInfo": {
+    "Name": "Lead Boat",
+    "ForceId": "Friend"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "ce190300-0000-4000-8000-000000a00100",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "arrivalRadius": 15,
+        "target": [
+         800,
+         400,
+         0
+        ]
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      },
+      {
+       "taskId": "ce190300-0000-4000-8000-000000a00101",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "arrivalRadius": 15,
+        "target": [
+         800,
+         500,
+         0
+        ]
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      },
+      {
+       "taskId": "ce190300-0000-4000-8000-000000a00102",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "arrivalRadius": 15,
+        "target": [
+         800,
+         600,
+         0
+        ]
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      },
+      {
+       "taskId": "ce190300-0000-4000-8000-000000a00103",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "arrivalRadius": 15,
+        "target": [
+         700,
+         600,
+         0
+        ]
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  },
+  "ce190300-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     900,
+     300,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 162
+   },
+   "EntityInfo": {
+    "Name": "Second Boat",
+    "ForceId": "Friend"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "ce190300-0000-4000-8000-000000a00200",
+       "executingEngine": "",
+       "behaviorName": "Idle",
+       "behaviorParams": {},
+       "triggers": [
+        {
+         "type": "Then",
+         "params": {
+          "$type": "TaskFinished",
+          "Unit": {
+           "NetworkId": 0,
+           "Ref": "ce190300-0000-4000-8000-000000000001"
+          },
+          "Task": 3
+         }
+        },
+        {
+         "type": "GiveUp",
+         "params": {
+          "$type": "PropertyMatch",
+          "ComponentType": "MissionPlanQueue",
+          "PropertyPath": "TaskElapsedSeconds.Seconds",
+          "Operator": "Equals",
+          "Predicate": {
+           "$type": "Numeric",
+           "MinValue": 150,
+           "MaxValue": 1.7976931348623157e+308
+          }
+         }
+        }
+       ]
+      },
+      {
+       "taskId": "ce190300-0000-4000-8000-000000a00201",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "arrivalRadius": 15,
+        "target": [
+         900,
+         500,
+         0
+        ]
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  },
+  "ce190300-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     1000,
+     300,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 144
+   },
+   "EntityInfo": {
+    "Name": "Third Boat",
+    "ForceId": "Friend"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "ce190300-0000-4000-8000-000000a00300",
+       "executingEngine": "",
+       "behaviorName": "Idle",
+       "behaviorParams": {},
+       "triggers": [
+        {
+         "type": "Then",
+         "params": {
+          "$type": "TaskFinished",
+          "Unit": {
+           "NetworkId": 0,
+           "Ref": "ce190300-0000-4000-8000-000000000002"
+          },
+          "Task": 1
+         }
+        },
+        {
+         "type": "GiveUp",
+         "params": {
+          "$type": "PropertyMatch",
+          "ComponentType": "MissionPlanQueue",
+          "PropertyPath": "TaskElapsedSeconds.Seconds",
+          "Operator": "Equals",
+          "Predicate": {
+           "$type": "Numeric",
+           "MinValue": 150,
+           "MaxValue": 1.7976931348623157e+308
+          }
+         }
+        }
+       ]
+      },
+      {
+       "taskId": "ce190300-0000-4000-8000-000000a00301",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "arrivalRadius": 15,
+        "target": [
+         1000,
+         500,
+         0
+        ]
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  },
+  "ce190300-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     1100,
+     300,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 161
+   },
+   "EntityInfo": {
+    "Name": "Lost Boat",
+    "ForceId": "Friend"
+   }
+  },
+  "ce190300-0000-4000-8000-000000000005": {
+   "SimTransform": {
+    "Position": [
+     1200,
+     300,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 162
+   },
+   "EntityInfo": {
+    "Name": "Lonely Boat",
+    "ForceId": "Friend"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "ce190300-0000-4000-8000-000000a00500",
+       "executingEngine": "",
+       "behaviorName": "Idle",
+       "behaviorParams": {},
+       "triggers": [
+        {
+         "type": "Then",
+         "params": {
+          "$type": "TaskFinished",
+          "Unit": {
+           "NetworkId": 0,
+           "Ref": "ce190300-0000-4000-8000-000000000004"
+          },
+          "Task": 3
+         }
+        },
+        {
+         "type": "GiveUp",
+         "params": {
+          "$type": "PropertyMatch",
+          "ComponentType": "MissionPlanQueue",
+          "PropertyPath": "TaskElapsedSeconds.Seconds",
+          "Operator": "Equals",
+          "Predicate": {
+           "$type": "Numeric",
+           "MinValue": 50,
+           "MaxValue": 1.7976931348623157e+308
+          }
+         }
+        }
+       ]
+      },
+      {
+       "taskId": "ce190300-0000-4000-8000-000000a00501",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "arrivalRadius": 15,
+        "target": [
+         1200,
+         500,
+         0
+        ]
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  }
+ }
+}

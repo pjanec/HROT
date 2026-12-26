@@ -51,6 +51,14 @@ public static class VehicleWater
     private static readonly object FlatKey = new();
     private static readonly ConditionalWeakTable<IReadOnlyList<TerrainSurface>, ConditionalWeakTable<object, Dictionary<long, IReadOnlyList<NavDoorways.Volume>>>> VolumeCache = new();
 
+    /// <summary>⭐ CE-5120 — the volumes of <paramref name="world"/> as a stamped load saved them: the cache <see cref="Volumes"/> answers from.</summary>
+    internal static void Prime(TerrainWorld world, IReadOnlyList<NavDoorways.Volume> volumes)
+    {
+        var bySurfaces = VolumeCache.GetValue(world.Surfaces, _ => new ConditionalWeakTable<object, Dictionary<long, IReadOnlyList<NavDoorways.Volume>>>());
+        var byHeight = bySurfaces.GetValue(world.GroundKey ?? FlatGroundKey, _ => new Dictionary<long, IReadOnlyList<NavDoorways.Volume>>());
+        lock (byHeight) byHeight[SolidsSignature(world)] = volumes;
+    }
+
     private static long SolidsSignature(TerrainWorld world)
     {
         unchecked
@@ -111,7 +119,7 @@ public static class VehicleWater
         var rowSolids = new List<TerrainPrism>();
         for (int iy = iy0; iy <= iy1 + 1; iy++)
         {
-            Fdp.Core.LoadProgress.Report();   // per row: a load reports within the heartbeat (CE-2603, CE-3835)
+            Fdp.Core.LoadProgress.ReportDetail("navmesh vehicle water", iy - iy0, iy1 - iy0 + 1);   // per row: a load reports within the heartbeat (CE-2603, CE-3835)
             seen.Clear();
             if (iy <= iy1)
             {

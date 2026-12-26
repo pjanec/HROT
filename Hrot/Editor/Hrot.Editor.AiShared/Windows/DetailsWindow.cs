@@ -755,10 +755,17 @@ public sealed class DetailsWindow
             var tr = Hrot.Editor.AiShared.Shell.OrdersTab.ThenRects;
             for (int i = 0; i < tr.Count; i++)
                 _fieldRects.Add(new DetailsFieldRect("then: " + tr[i].Preset, tr[i].Min.X, tr[i].Min.Y, tr[i].Max.X, tr[i].Max.Y));
+            // ⭐ CE-18035 — Apply / Revert, with enabled-ness and the refusal in the label, so a walk can press Apply or say why not.
+            var br = Hrot.Editor.AiShared.Shell.OrdersTab.ButtonRects;
+            for (int i = 0; i < br.Count; i++)
+                _fieldRects.Add(new DetailsFieldRect(
+                    "button: " + br[i].Label + (br[i].Enabled ? "" : " (disabled" + (br[i].Refusal is { } r ? ": " + r : "") + ")"),
+                    br[i].Min.X, br[i].Min.Y, br[i].Max.X, br[i].Max.Y));
         }
         else
         {
             Hrot.Editor.AiShared.Shell.OrdersTab.ThenRects.Clear();
+            Hrot.Editor.AiShared.Shell.OrdersTab.ButtonRects.Clear();
             Hrot.Presentation.Behavior.BehaviorParamsForm.ClearLastFieldRects();
         }
         return _fieldRects.Count > 0 ? _fieldRects.ToArray() : null;

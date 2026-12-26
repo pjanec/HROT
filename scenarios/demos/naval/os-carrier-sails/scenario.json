@@ -1,0 +1,226 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "harbour-yard",
+    "description": "What: The Cinderella berths stern-first at the quay with a Pickup hold for a squad of four marines. They embark over the stern ramp; with them aboard she shuts it, goes ahead to the approach point and sails on (OS-R7). Judge: (F5) they are still aboard at the end; (F6) she reaches the last waypoint. (R3, R5) the ramp is open only at the berth; (R4) nobody in the water. Fail: she leaves someone on the quay, or sails with the ramp down. CE-5084, CE-5132."
+  },
+  "entities": {
+    "c5084004-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          250,
+          861,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 159
+      },
+      "EntityInfo": {
+        "Name": "Cinderella",
+        "ForceId": "Friend"
+      }
+    },
+    "c5084004-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          250,
+          862,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Berth route",
+        "ForceId": "Friend"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": 250,
+            "Y": 862,
+            "Z": 0,
+            "TargetSpeed": 6
+          },
+          {
+            "X": 250,
+            "Y": 902.5,
+            "Z": 0,
+            "TargetSpeed": 1.5,
+            "Kind": "Moor",
+            "Hold": "Pickup",
+            "HoldUnit": "c5084004-0000-4000-8000-000000000007"
+          },
+          {
+            "X": 250,
+            "Y": 450,
+            "Z": 0,
+            "TargetSpeed": 6
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "c5084004-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          252,
+          1012,
+          2
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Marine 1",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "c5084004-0000-4000-8000-000000000007",
+        "Designation": "SquadLeader"
+      }
+    },
+    "c5084004-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          254,
+          1012,
+          2
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Marine 2",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "c5084004-0000-4000-8000-000000000007",
+        "Designation": "Wingman"
+      }
+    },
+    "c5084004-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          256,
+          1012,
+          2
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Marine 3",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "c5084004-0000-4000-8000-000000000007",
+        "Designation": "Wingman"
+      }
+    },
+    "c5084004-0000-4000-8000-000000000006": {
+      "SimTransform": {
+        "Position": [
+          258,
+          1012,
+          2
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Marine 4",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "c5084004-0000-4000-8000-000000000007",
+        "Designation": "Wingman"
+      }
+    },
+    "c5084004-0000-4000-8000-000000000007": {
+      "SimTransform": {
+        "Position": [
+          255,
+          1014,
+          2
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 302
+      },
+      "EntityInfo": {
+        "Name": "Landing Squad",
+        "ForceId": "Friend"
+      }
+    }
+  }
+}

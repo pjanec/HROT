@@ -568,6 +568,19 @@ public sealed class SparseTerrainFixtureTests
             Assert.True(OverTheDeck(published.PlanPath(west, east, path, mask, null)), "and it goes over the deck");
         }
 
+        // ⭐⭐ CE-3863 (backend, zones' D3 acceptance) — the bridge gone, the FORD 2 km north is the way over for a fording-capable vehicle without an order (a road ford, R-3133) and a man
+        //   whose move may swim, ⛔ never a man without the order (Swimmers R3). ⚠ On the IMPORTED set the road through the ford is DRY (the importer keeps the road's posts, ≈ 0.4 m over
+        //   the water), so every band passes; the 0.6 m depth split (HMMWV yes, pickup no) is CrossingLinksTests.CE3863_* on the synthetic mesh
+        float fordY = (float)(SparseLandMiniSynth.FordY + SparseLandMiniSynth.Half);
+        foreach (uint mask in new[] { Truck | NavLayerSelection.BandBits(Fdp.Toolkit.Navigation.WaterCrossing.BandOf(0.76f, false)), Man | NavLayerSelection.WaterModifier })
+        {
+            Assert.True(published.PathExists(west, east, mask, doors), $"by the ford ({mask})");
+            int k = published.PlanPath(west, east, path, mask, doors);
+            Assert.Contains(path.Take(k), p => MathF.Abs(p.Position.Y - fordY) < 20f);
+            Assert.False(OverTheDeck(k), "never over the fallen deck");
+        }
+        Assert.False(published.PathExists(west, east, Man, doors), "a man without the order is refused at the ford");
+
         // the collapse's rebake (StaticObstacleBakeSystem → CommitObstacles) publishes a provider over the collapsed world: the outer is reused, still closed
         var damage = doors.Damage!;
         var after = TerrainObstacles.With(w, Array.Empty<TerrainPrism>(), damage);
@@ -807,6 +820,75 @@ public sealed class SparseTerrainFixtureTests
         Assert.False(water.Contains(bluff));
         Assert.True(w.GroundHeightAt(bluff.X, bluff.Y) > 55f, $"the bluff {w.GroundHeightAt(bluff.X, bluff.Y):0.0}");
         Assert.InRange(importer.LastReport!.SeaIslands, 1, 3);   // the island (and the shore posts on the coast edge of the ring)
+
+        // ⭐ CE-5098 (B7 ①) — the sea level is carried to the outer; loaded through the folder read, the navmesh bakes with the boats' layers on the inset only
+        Assert.Equal(0f, w.Outer.SeaLevel);
+        var sw = Stopwatch.StartNew();
+        string def = Path.Combine(folder, "terrain.json");
+        var loaded = TerrainFolderWorld.ReadWorld(def, TerrainFolderWorld.ReadDefinition(def), "sea-mini")!;
+        long read = sw.ElapsedMilliseconds;
+        var factory = new RecastNavmeshFactory { TileCache = new NavTileCache() };
+        var nav = Assert.IsType<DomainNavmeshProvider>(factory.Build(loaded));
+        long bake = sw.ElapsedMilliseconds - read;
+        var grid = TerrainWaterGrid.Of(loaded);
+        long gridMs = sw.ElapsedMilliseconds - read - bake;
+        _out.WriteLine($"sparse-sea-mini: read {read} ms, navmesh {bake} ms, water grid {gridMs} ms; fine {factory.LastStats.Tiles} layer-tiles, "
+                     + $"fine {factory.LastStats.Milliseconds} ms (gather {factory.LastStats.GatherMs} hash {factory.LastStats.HashMs} bake {factory.LastStats.BakeMs} thread-ms), outer {factory.LastOuterStats.Tiles} tiles {factory.LastOuterStats.Milliseconds} ms, boats {string.Join(", ", factory.LastWaterStats.Select(k => $"{k.Key} {k.Value.Visited} visited {k.Value.Milliseconds} ms"))}");
+        var inset = Assert.Single(loaded.Insets);
+        foreach (var (layer, st) in factory.LastWaterStats)
+            Assert.True(st.Visited < 2 * ((inset.Max.X - inset.Min.X + 2 * RingM + 32) / factory.TileMetres) * ((inset.Max.Y - inset.Min.Y + 2 * RingM + 32) / factory.TileMetres),
+                        $"{layer}: {st.Visited} tiles — the boats' layers are on the inset only");
+        Assert.True(nav.IsWalkable(new Vector3(Half, Half + 8100, 0), (uint)NavLayerMask.Naval), "the harbour carries the boats' mesh");
+        Assert.False(nav.IsWalkable(new Vector3(Half, Half - 5000, 0), (uint)NavLayerMask.Naval), "none out on the sea");
+        var points = new System.Collections.Generic.List<Vector2>();
+        Assert.True(WaterRoute.Plan(grid, new Vector2(Half, Half - 8000), new Vector2(Half + 6000, Half + 2000), 4f, 6f, new WaterRouteScratch(), points), "a route on the outer sea");
+
+        // ⭐ CE-5102 (B7 ②) — a boat ordered from the harbour basin to 6 km out, and back: ONE path each way, through a water portal in the inset's ring
+        Vector2 basin = new(Half, Half + 8100), out6 = new(Half, Half + 2000);
+        foreach (var (from, to) in new[] { (basin, out6), (out6, basin) })
+        {
+            var path = Sail(loaded, nav, from, to);
+            Assert.True(Vector2.Distance(new Vector2(path.Points[^1].X, path.Points[^1].Y), to) < 3f, $"{from} → {to} ends {path.Points[^1]}");
+            Vector3? join = null;
+            for (int i = 1; i < path.Points.Length; i++)
+            {
+                Assert.True(Vector3.Distance(path.Points[i - 1], path.Points[i]) < 20f, "one unbroken path");
+                bool a = InRect(inset, path.Points[i - 1]), b = InRect(inset, path.Points[i]);
+                if (a != b) { Assert.Null(join); join = path.Points[i]; }
+            }
+            Assert.NotNull(join);   // it leaves (or enters) the inset once
+            _out.WriteLine($"sea-mini boat {from - new Vector2(Half)} → {to - new Vector2(Half)} (input): {path.Length:0} m, crosses the inset's edge at {join!.Value.X - Half:0},{join.Value.Y - Half:0}");
+        }
+    }
+
+    private static bool InRect(TerrainInset s, Vector3 p) => p.X >= s.Min.X && p.X <= s.Max.X && p.Y >= s.Min.Y && p.Y <= s.Max.Y;
+
+    // a small craft (8 m, 1.45 m draught) ordered from one point to another; the path its planner made
+    private static Fdp.Toolkit.Motion.AirPath Sail(TerrainWorld world, INavmeshProvider navmesh, Vector2 from, Vector2 to)
+    {
+        using var repo = new EntityRepository();
+        repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<SimVelocity>(); repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+        repo.RegisterComponent<NavigationIntent>(); repo.RegisterComponent<NavigationStatus>();
+        repo.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+        repo.SetSingletonManaged(world);
+        repo.SetSingletonManaged(navmesh);
+        var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+        var t = new Fdp.Interfaces.TkbTemplate("boat", 9127);
+        t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto { ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.GroundCentre, Length = 8f, Width = 3f, Height = 2f });
+        t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.HullParamsDto { MaxSpeedMps = 12f, TurnRateDeg = 20f, AccelMps2 = 2f, DraughtM = 1.45f });
+        db.Register(t);
+        repo.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+        repo.SetSingleton(new GlobalTime { TotalTime = 0 });
+        var e = repo.CreateEntity();
+        repo.AddComponent(e, new SimTransform { Position = new Vector3(from, 0f), Rotation = Quaternion.Identity });
+        repo.AddComponent(e, new SimVelocity());
+        repo.AddComponent(e, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Surface });
+        repo.AddComponent(e, new NavigationIntent { Mode = NavigationMode.DirectPoint, FinalDestination = new Vector3(to, 0f), IntentId = 7 });
+        repo.AddComponent(e, new NavigationStatus());
+        repo.AddComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)9127 });
+        repo.SetAuthority<SimTransform>(e, true);
+        new Fdp.Toolkit.Motion.NavalMotionSystem().Execute(repo, 1f / 30f);
+        return ((Fdp.ModuleHost.Abstractions.ISimulationView)repo).GetManagedComponentRO<Fdp.Toolkit.Motion.AirPath>(e);
     }
 
     /// <summary>

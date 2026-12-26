@@ -22,9 +22,7 @@ namespace Hrot.AI.Behaviors.Brains
     {
         /// <summary>His pace up the ramp and on the deck (m/s); how near his place counts as there (m).</summary>
         private const float Pace = 1.4f, ThereM = 0.8f;
-        /// <summary>Beyond the ramp's lip, where the walk up starts (m) — within the arbiter's reach of the hull. ⭐ CE-3801 (backend, cross-lane): OUTSIDE the lip — it was
-        /// 0.3 m inside, so a ramp lowering came down over a man waiting there (and from the water he could not climb onto what was above him).</summary>
-        private const float FootM = 0.35f, ArriveM = 0.5f, AtFootM = 1.2f;
+        private const float ArriveM = 0.5f, AtFootM = 1.2f;
 
         /// <summary>True when <paramref name="vehicle"/> has no free passenger seat and a deck a man can walk onto over its ramp.</summary>
         public static bool Applies(EntityRepository world, Entity vehicle, out int slot, out OpeningDto ramp)
@@ -35,6 +33,92 @@ namespace Hrot.AI.Behaviors.Brains
                 && VehicleOpeningsCatalog.RampServing(world, vehicle, -1, out slot, out ramp);
         }
 
+        /// <summary>⭐⭐ <c>CE-5132</c> (📄 docs/designs/naval/DESIGN_Open_Sea_Navigation.md §7 OS-R5a) — an OPEN-SEA hull (deeper than the ships' class: its ramp opens only at a berth) with a deck and a ramp: a man
+        /// boards it over the ramp, seat or no seat. ⛔ Never at the point abeam of its middle, a small craft's rule: 📐 os-carrier-loads, that point lay in the sea 95 m off the quay, and a marine swam for it.</summary>
+        public static bool OverTheRamp(EntityRepository world, Entity vehicle, out int slot, out OpeningDto ramp)
+        {
+            slot = -1; ramp = null!;
+            return Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, vehicle, out var type) && type.GetDescriptor<HullParamsDto>() is { } hull && hull.DraughtM > Fdp.Toolkit.Navigation.NavalClasses.ShipDraughtM
+                && world.IsComponentTypeRegistered<FramedBuilding>() && world.HasComponent<FramedBuilding>(vehicle)
+                && VehicleOpeningsCatalog.RampServing(world, vehicle, -1, out slot, out ramp);
+        }
+
+        /// <summary>Does the ramp's foot lie on land (a quay) — is there anywhere to walk aboard from?</summary>
+        public static bool FootAshore(EntityRepository world, Entity vehicle, OpeningDto ramp) => Fdp.Toolkit.Motion.Gangways.FootAshore(world, vehicle, ramp);
+
+        /// <summary>The ramp's foot in the world: just outside its lip, where the arbiter still counts him as at the hull.</summary>
+        private static Vector3 Foot(EntityRepository world, Entity vehicle, OpeningDto ramp) => Fdp.Toolkit.Motion.Gangways.Foot(world, vehicle, ramp, Fdp.Toolkit.Motion.Gangways.FootM);
+
+        // ── ⭐⭐ CE-19039 (📄 docs/designs/naval/DESIGN_Gangway.md G-6) — a man on foot goes aboard a ship over her GANGWAY, whatever he is to do there ──
+
+        /// <summary>On its middle line: this near it (m), and how far inside the hinge he is aboard (m).</summary>
+        private const float OnLineM = 0.4f, InsideHingeM = 0.5f;
+
+        /// <summary>The ship <paramref name="target"/> is, or stands on; null when neither.</summary>
+        public static Entity CraftOf(EntityRepository world, Entity target)
+        {
+            if (!world.IsComponentTypeRegistered<FramedBuilding>()) return Entity.Null;
+            if (world.HasComponent<FramedBuilding>(target)) return target;
+            if (VehicleCabins.StandsIn(world, target) is { IsNull: false } frame) return frame;
+            if (!world.HasComponent<SimTransform>(target) || (Fdp.Toolkit.World.WorldQuery.Of(world) as TerrainWorldQuery)?.Doors?.Frames is not { Count: > 0 } frames) return Entity.Null;
+            int i = TerrainWorld.FloorFrameAt(frames, world.GetComponentRO<SimTransform>(target).Position.AsVector3, 0.3f);   // a gun set down on her deck
+            return i >= 0 ? frames[i].Entity : Entity.Null;
+        }
+
+        /// <summary>True while <paramref name="self"/>, a man on foot, still has the gangway of <paramref name="craft"/> before him: he is ashore, or on it.</summary>
+        public static bool ByTheGangway(EntityRepository world, Entity self, Entity craft, out int slot, out OpeningDto gangway)
+        {
+            slot = -1; gangway = null!;
+            if (craft.IsNull || !world.HasComponent<SimTransform>(self) || !world.HasComponent<SimTransform>(craft) || Fdp.Toolkit.Motion.Locomotions.IsVehicle(world, self)
+                || !world.IsComponentTypeRegistered<FramedBuilding>() || !world.HasComponent<FramedBuilding>(craft)
+                || !Fdp.Toolkit.Motion.Gangways.Of(world, craft, out slot, out gangway)) return false;
+            var on = VehicleCabins.StandsIn(world, self);
+            if (on.IsNull) return true;
+            return on == craft && Along(gangway, VehicleCabins.ToLocal(world, craft, world.GetComponentRO<SimTransform>(self).Position), out float side) > -InsideHingeM && MathF.Abs(side) < gangway.WidthM;
+        }
+
+        /// <summary>
+        /// One tick of going aboard over the gangway: to its foot, wait for it to be down, up its middle line. Success = he stands on the deck inside it. Failure = she lies at no quay (he holds) or he
+        /// cannot get there. Stateless: where he stands and the move he runs say which leg is next.
+        /// </summary>
+        public static NodeStatus GoAboard(Entity self, EntityRepository world, Entity craft, int slot, OpeningDto gangway, float speed)
+        {
+            if (!world.HasComponent<LocomotionChannel>(self) || !world.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(craft)) return NodeStatus.Failure;
+            int id = (int)world.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(craft).Value;
+            float a = gangway.FacingDegrees * (MathF.PI / 180f);
+            var inside = new Vector3(gangway.HingeX - 1.2f * MathF.Cos(a), gangway.HingeY - 1.2f * MathF.Sin(a), gangway.HingeZ);
+            float along = Along(gangway, VehicleCabins.ToLocal(world, craft, world.GetComponentRO<SimTransform>(self).Position), out float side);
+            bool climbing = VehicleCabins.StandsIn(world, self) == craft
+                || world.GetComponentRO<LocomotionChannel>(self) is { ActiveAction: Fdp.Toolkit.Navigation.NavigationConstants.ActionIdMoveAboard, Status: NodeStatus.Running };
+            if (!climbing)
+            {
+                if (!FootAshore(world, craft, gangway))
+                {
+                    Fdp.Core.Logging.FdpLog<EmbarkNodesLog>.Warn($"{craft} lies at no quay (her gangway's foot is over water) - refused, he holds. (entity {self.Index})");
+                    LocomotionMoveTo.Stop(world, self);
+                    return NodeStatus.Failure;
+                }
+                float lip = gangway.LengthM * MathF.Sin(gangway.DownDegrees * (MathF.PI / 180f));
+                if (along < lip - 0.1f || along > lip + 1.5f || MathF.Abs(side) > OnLineM)
+                {
+                    var foot = Foot(world, craft, gangway);
+                    if (Heading(world, self, foot))
+                    {
+                        var going = LocomotionMoveTo.Status(world, self);
+                        if (going != NodeStatus.Success) return going;   // on his way — or no way there (Failure)
+                    }
+                    return LocomotionMoveTo.Issue(world, self, foot, speed, OnLineM * 0.75f, onSurface: true, source: MoveSource.Embark) ? NodeStatus.Running : NodeStatus.Failure;
+                }
+                if (!RampDown(world, craft, slot, gangway))
+                {
+                    if (!RampMoving(world, craft, slot)) Ask(world, self, craft, gangway, OpeningVerb.Lower);
+                    LocomotionMoveTo.Stop(world, self);
+                    return NodeStatus.Running;
+                }
+            }
+            return LocomotionMoveTo.WalkAboard(world, self, id, inside, Pace, 0.3f);
+        }
+
         /// <summary>One tick: Success once he stands on the deck at his place.</summary>
         public static NodeStatus Stand(ref EmbarkNodeParams p, Entity self, EntityRepository world, Entity vehicle, int slot, OpeningDto ramp)
         {
@@ -42,7 +126,6 @@ namespace Hrot.AI.Behaviors.Brains
                 || !world.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(vehicle)) return NodeStatus.Failure;
             int id = (int)world.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(vehicle).Value;
             float speed = p.Speed > 0f ? p.Speed : EmbarkNodes.DefaultSpeed;
-            ref readonly var v = ref world.GetComponentRO<SimTransform>(vehicle);
             var at = world.GetComponentRO<SimTransform>(self).Position.AsVector3;
 
             // where he stands on the deck: behind the rearmost passenger seat, each man his own place (by his index — no one reads another's)
@@ -56,10 +139,7 @@ namespace Hrot.AI.Behaviors.Brains
                 return NodeStatus.Success;
             }
 
-            // the ramp's foot in the world: just outside its lip, where the arbiter still counts him as at the hull
-            float a = ramp.DownDegrees * (MathF.PI / 180f), facing = ramp.FacingDegrees * (MathF.PI / 180f);
-            float reach = ramp.LengthM * MathF.Sin(a) + FootM;
-            var foot = v.Position.AsVector3 + Vector3.Transform(new Vector3(ramp.HingeX + reach * MathF.Cos(facing), ramp.HingeY + reach * MathF.Sin(facing), 0f), v.Rotation);
+            var foot = Foot(world, vehicle, ramp);
             if (!aboard && p.Walking != 2)
             {
                 // ⛔ let a walk to the foot END: sent again, or cut short, from the water he is planned by way of the bank
@@ -88,6 +168,138 @@ namespace Hrot.AI.Behaviors.Brains
             return LocomotionMoveTo.WalkAboard(world, self, id, spot, Pace, ThereM * 0.5f) == NodeStatus.Failure ? NodeStatus.Failure : NodeStatus.Running;
         }
 
+        // ── ⭐⭐ CE-5123 (📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md §5n) — a VEHICLE drives aboard over the ramp ──
+
+        /// <summary>How clear of the swinging ramp a vehicle's nose waits (m); how much farther out it comes into the ramp's line first (m).</summary>
+        private const float SwingClearM = 1.5f, LineUpM = 14f;
+        /// <summary>…or this many of its turn radii, whichever is more. 📐 a HMMWV coming round onto the line needs ~25 m: with 14 it stood 3.5 m beside it.</summary>
+        private const float LineUpRadii = 3.5f;
+        /// <summary>In line with the ramp: this near its axis (m), and the nose within this of straight at it (cosine, 25°).</summary>
+        private const float OnAxisM = 1.5f, OnAxisCos = 0.9f;
+        /// <summary>Dry ground (m) between the waiting vehicle and the water: the vehicles' navmesh ends short of it.</summary>
+        private const float DryM = 3f;
+        /// <summary>The craft must be slower than this (m/s) before its ramp is asked for.</summary>
+        private const float CraftStandsMps = 0.5f;
+
+        /// <summary>True when <paramref name="self"/> is a vehicle outside <paramref name="vehicle"/>, a craft with a ramp to its deck — or still on its ramp.</summary>
+        public static bool DrivesOn(EntityRepository world, Entity self, Entity vehicle, out int slot, out OpeningDto ramp)
+        {
+            slot = -1; ramp = null!;
+            if (vehicle.IsNull || !Fdp.Toolkit.Motion.Locomotions.IsVehicle(world, self) || !world.HasComponent<SimTransform>(self) || !world.HasComponent<SimTransform>(vehicle)
+                || !world.IsComponentTypeRegistered<FramedBuilding>() || !world.HasComponent<FramedBuilding>(vehicle)
+                || !VehicleOpeningsCatalog.RampServing(world, vehicle, -1, out slot, out ramp)) return false;
+            return VehicleCabins.StandsIn(world, self) != vehicle || Along(ramp, VehicleCabins.ToLocal(world, vehicle, world.GetComponentRO<SimTransform>(self).Position), out _) > -HalfLength(world, self);
+        }
+
+        /// <summary>
+        /// One tick of driving aboard: into the ramp's line, to a point clear of its swing, the ramp asked down and waited for, then up it to <paramref name="goal"/> in the craft's frame. Stateless: where
+        /// the vehicle stands and the move it runs say which leg is next. Once it stands aboard the ordinary walk in the frame goes on (<see cref="LocomotionMoveTo.WalkAboard"/>).
+        /// </summary>
+        public static NodeStatus DriveOn(Entity self, EntityRepository world, Entity vehicle, int slot, OpeningDto ramp, Vector3 goal, float speed, float arrivalRadius)
+        {
+            if (!world.HasComponent<SimTransform>(self) || !world.HasComponent<SimTransform>(vehicle) || !world.HasComponent<LocomotionChannel>(self)
+                || !world.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(vehicle)) return NodeStatus.Failure;
+            int id = (int)world.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(vehicle).Value;
+            float half = HalfLength(world, self);
+            // a place off the ramp's line: through the middle of the bow first, never across a corner of the side wall
+            if (Along(ramp, goal, out float off) > -(half + InsideM) || MathF.Abs(off) > OnAxisM)
+            {
+                float a = ramp.FacingDegrees * (MathF.PI / 180f);
+                goal = new Vector3(ramp.HingeX - (half + InsideM) * MathF.Cos(a), ramp.HingeY - (half + InsideM) * MathF.Sin(a), goal.Z);
+            }
+            // on its way up already, or on the ramp: the climb is one move, never cut short half way
+            if (VehicleCabins.StandsIn(world, self) == vehicle
+                || world.GetComponentRO<LocomotionChannel>(self) is { ActiveAction: Fdp.Toolkit.Navigation.NavigationConstants.ActionIdMoveAboard, Status: NodeStatus.Running })
+                return LocomotionMoveTo.WalkAboard(world, self, id, goal, speed, arrivalRadius) == NodeStatus.Failure ? NodeStatus.Failure : NodeStatus.Running;
+
+            ref readonly var craft = ref world.GetComponentRO<SimTransform>(vehicle);
+            ref readonly var me = ref world.GetComponentRO<SimTransform>(self);
+            float facing = ramp.FacingDegrees * (MathF.PI / 180f);
+            var outward = new Vector2(MathF.Cos(facing), MathF.Sin(facing));
+            var hinge = new Vector2(ramp.HingeX, ramp.HingeY);
+            float along = Along(ramp, VehicleCabins.ToLocal(world, vehicle, me.Position), out float side);
+            var nose = Vector3.Transform(Vector3.Transform(Vector3.UnitX, me.Rotation), Quaternion.Conjugate(Quaternion.Normalize(craft.Rotation)));
+            bool facesIt = -(nose.X * outward.X + nose.Y * outward.Y) >= OnAxisCos;
+            float near = DryFrom(world, vehicle, hinge, outward, ramp.LengthM * MathF.Sin(MathF.Min(ramp.DownDegrees, 90f) * (MathF.PI / 180f)) + half + SwingClearM);
+
+            if (along >= near - 2f && along <= near + 1.5f && MathF.Abs(side) <= OnAxisM && facesIt)
+            {
+                if (RampDown(world, vehicle, slot, ramp)) return LocomotionMoveTo.WalkAboard(world, self, id, goal, speed, arrivalRadius) == NodeStatus.Failure ? NodeStatus.Failure : NodeStatus.Running;
+                LocomotionMoveTo.Stop(world, self);
+                bool stands = !world.HasComponent<SimVelocity>(vehicle) || world.GetComponentRO<SimVelocity>(vehicle).Linear.Length() < CraftStandsMps;
+                if (stands && !RampMoving(world, vehicle, slot)) Ask(world, self, vehicle, ramp, OpeningVerb.Lower);
+                return NodeStatus.Running;
+            }
+            // in line and farther out ⇒ straight to the near point; else to the far one first, to come round into the line
+            var nearAt = World(world, vehicle, hinge + outward * near);
+            float lineUp = MathF.Max(LineUpM, LineUpRadii * Fdp.Toolkit.Navigation.PathRequests.TurnRadiusOf(world, self));
+            var farAt = World(world, vehicle, hinge + outward * (near + lineUp));
+            bool inLine = along > near && MathF.Abs(side) <= OnAxisM * 1.5f + (along - near) * 0.15f && facesIt;
+            var to = inLine || Heading(world, self, nearAt) || (Heading(world, self, farAt) && LocomotionMoveTo.Status(world, self) == NodeStatus.Success) ? nearAt : farAt;
+            if (Heading(world, self, to))
+            {
+                var going = LocomotionMoveTo.Status(world, self);
+                if (going != NodeStatus.Success) return going;   // on its way there — or no way there (Failure)
+                to = farAt;                                      // there, but not in line: round again
+            }
+            // the far point is only passed (a wide arrival); standing too near to turn away from the water, it backs off
+            return LocomotionMoveTo.Issue(world, self, to, speed, to == farAt ? ArriveM * 6f : ArriveM * 2f, reverseAllowed: to == farAt && along < near + lineUp * 0.5f, onSurface: true,
+                                          source: MoveSource.Embark) ? NodeStatus.Running : NodeStatus.Failure;
+        }
+
+        /// <summary>How far in from the bow a place off the ramp's line is turned to (m, past the vehicle's half length).</summary>
+        private const float InsideM = 2f;
+
+        private static float HalfLength(EntityRepository world, Entity self)
+            => world.HasComponent<global::CarKinem.Core.VehicleParams>(self) ? world.GetComponentRO<global::CarKinem.Core.VehicleParams>(self).Length * 0.5f : 2.5f;
+
+        /// <summary>How far <paramref name="local"/> (the craft's frame) lies out from the ramp's hinge, the way it opens; and across it.</summary>
+        private static float Along(OpeningDto ramp, Vector3 local, out float side)
+        {
+            float a = ramp.FacingDegrees * (MathF.PI / 180f), x = local.X - ramp.HingeX, y = local.Y - ramp.HingeY;
+            side = x * MathF.Sin(a) - y * MathF.Cos(a);
+            return x * MathF.Cos(a) + y * MathF.Sin(a);
+        }
+
+        /// <summary>The first place on the ramp's line, from <paramref name="along"/> outward, that is dry ground with <see cref="DryM"/> of it behind: a ground vehicle's plan never ends in the wash a beached
+        /// craft's ramp comes down in. 📐 nv-ferry-jeep-drives-on: the ferry's foot is 5 m short of the water's edge. None within <c>RampWaitM</c> ⇒ <paramref name="along"/> (its plan then says no).</summary>
+        private static float DryFrom(EntityRepository world, Entity vehicle, Vector2 hinge, Vector2 outward, float along)
+        {
+            if (!world.HasSingletonManaged<TerrainWorld>() || world.GetSingletonManaged<TerrainWorld>() is not { } terrain) return along;
+            var water = TerrainWater.Of(terrain);
+            if (!water.Any) return along;
+            // the polygon, not the bed's height: water drawn on ground with no carved bed is water too (📐 the beach-yard terrain)
+            bool Wet(float d) => water.Contains(Flat(World(world, vehicle, hinge + outward * d)));
+            float dry = float.NaN;
+            for (float d = along - DryM; d <= along + Fdp.Toolkit.Behavior.Systems.VehicleOpeningsSystem.RampWaitM - DryM; d += 1f)
+            {
+                if (Wet(d)) dry = float.NaN;
+                else if (float.IsNaN(dry)) dry = d;
+                if (d >= along && d - dry >= DryM) return d;
+            }
+            return along;
+        }
+
+        /// <summary>It is there: the ramp goes up behind it (the arbiter refuses while anything is on it).</summary>
+        public static void RampUp(EntityRepository world, Entity self, Entity vehicle)
+        {
+            if (VehicleOpeningsCatalog.RampServing(world, vehicle, -1, out _, out var ramp)) Ask(world, self, vehicle, ramp, OpeningVerb.Raise);
+        }
+
+        private static Vector3 World(EntityRepository world, Entity vehicle, Vector2 local)
+        {
+            ref readonly var v = ref world.GetComponentRO<SimTransform>(vehicle);
+            return v.Position.AsVector3 + Vector3.Transform(new Vector3(local, 0f), v.Rotation);
+        }
+
+        /// <summary>Its running (or ended) ground move goes to <paramref name="point"/> — within what a moored craft swings.</summary>
+        private static unsafe bool Heading(EntityRepository world, Entity self, Vector3 point)
+        {
+            ref readonly var c = ref world.GetComponentRO<LocomotionChannel>(self);
+            if (c.ActiveAction != Fdp.Toolkit.Navigation.NavigationConstants.ActionIdMoveTo) return false;
+            fixed (byte* src = c.Params) return Vector2.Distance(Flat(((Fdp.Toolkit.Navigation.MoveToParams*)src)->Destination), Flat(point)) <= EmbarkNodes.RewalkMetres;
+        }
+
         /// <summary>His place on the deck (the craft's frame): further in from the ramp than the innermost passenger seat.</summary>
         private static Vector3 Place(EntityRepository world, Entity vehicle, OpeningDto ramp, Entity self)
         {
@@ -100,6 +312,7 @@ namespace Hrot.AI.Behaviors.Brains
                 for (int i = 0; i < carrier.Seats.Count; i++)
                     if (carrier.Seats[i].Role == SeatRole.Passenger) seats = MathF.Max(seats, Vector2.Dot(new Vector2(carrier.Seats[i].X, carrier.Seats[i].Y) - hinge, inward));
             double f = self.Index * 0.6180339887498949;
+            if (ramp.Gangway) seats = 1.3f;   // ⭐ CE-19039 — a narrow deck: near the gangway, clear of its end
             var p = hinge + inward * (seats + 1.2f + 3f * (float)(f - Math.Floor(f))) + across * (((self.Index % 3) - 1) * 1.1f);
             return new Vector3(p.X, p.Y, ramp.HingeZ);
         }

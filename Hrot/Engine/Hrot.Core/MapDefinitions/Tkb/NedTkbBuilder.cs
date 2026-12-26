@@ -62,6 +62,20 @@ namespace Hrot.Map.Definitions.Tkb
             return this;
         }
 
+        /// <summary>⭐ <c>CE-5100</c> — the type senses with its optics only: its listed sensors are the eyes and, if it has one, the thermal sight — no ears.
+        /// Call after <c>WithCombat</c>.</summary>
+        public NedTkbBuilder OpticsOnly(long tkbId)
+        {
+            var template = _db.GetByType(tkbId) ?? throw new InvalidOperationException($"Template {tkbId} not found");
+            var sensing = template.GetDescriptor<SensorCapabilitiesDto>() ?? throw new InvalidOperationException($"Template {tkbId} has no sensors: call WithCombat first");
+            var optics = new List<SensorEntryDto> { Fdp.Toolkit.Perception.Sensors.VisualPerception.ImplicitEntry(sensing) };
+            if (sensing.Sensors is { } listed)
+                foreach (var s in listed)
+                    if (s.Kind == SensorModality.Thermal) optics.Add(s);
+            template.AddDescriptor(sensing with { HearingRange = 0f, Sensors = optics });
+            return this;
+        }
+
         /// <summary>
         /// Assigns a DIS Entity Type to the template.
         /// The type is stamped onto the entity header via

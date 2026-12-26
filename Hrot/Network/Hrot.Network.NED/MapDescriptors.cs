@@ -124,7 +124,7 @@ namespace Hrot.NED.Descriptors
         public string ExtensionJson;
 
         // ⭐ Air Ops B1 (DESIGN_Air_Operations §5; R-169: APPENDED, reported) — a ground unit ignores these, a flyer reads them.
-        // Waypoint kind (Fdp.Toolkit.Navigation.RouteWaypointKind: 0 Pass, 1 Ground).
+        // Waypoint kind (Fdp.Toolkit.Navigation.RouteWaypointKind: 0 Pass, 1 Ground, 2 Moor).
         public byte Kind;
         // > 0 ⇒ a flyer holds this height above the terrain (m); 0 ⇒ Position's altitude.
         public float HeightAgl;

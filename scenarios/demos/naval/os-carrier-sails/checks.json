@@ -1,0 +1,208 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - fighting aboard (docs/designs/naval/DESIGN_Fighting_Aboard.md §8/§10, CE-13146). R-3130: (R) realism rows strict, (F) feature rows, (O) outcome bands.",
+ "runFor": 340,
+ "golden": false,
+ "anchors": {
+  "moors": {
+   "on": "field",
+   "who": "Cinderella",
+   "path": "Moored.State",
+   "op": "==",
+   "value": "Moored"
+  }
+ },
+ "do": [
+  {
+   "name": "start",
+   "at": 1,
+   "order": {
+    "who": "Cinderella",
+    "kind": "behavior",
+    "behavior": "FollowRoute",
+    "params": {
+     "routeEntityId": "c5084004-0000-4000-8000-000000000002",
+     "speed": 6
+    }
+   }
+  },
+  {
+   "name": "marine 1 embarks",
+   "at": 65,
+   "order": {
+    "who": "Blue Marine 1",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Cinderella",
+     "speed": 2
+    }
+   }
+  },
+  {
+   "name": "marine 2 embarks",
+   "at": 65,
+   "order": {
+    "who": "Blue Marine 2",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Cinderella",
+     "speed": 2
+    }
+   }
+  },
+  {
+   "name": "marine 3 embarks",
+   "at": 65,
+   "order": {
+    "who": "Blue Marine 3",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Cinderella",
+     "speed": 2
+    }
+   }
+  },
+  {
+   "name": "marine 4 embarks",
+   "at": 65,
+   "order": {
+    "who": "Blue Marine 4",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Cinderella",
+     "speed": 2
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) she is moored within 0.5 m of the berth",
+   "on": "near",
+   "who": "Cinderella",
+   "point": [
+    250,
+    902.5
+   ],
+   "within": 0.5,
+   "before": 60
+  },
+  {
+   "name": "(F2) moored",
+   "on": "field",
+   "who": "Cinderella",
+   "path": "Moored.State",
+   "op": "==",
+   "value": "Moored",
+   "before": 60
+  },
+  {
+   "name": "(R1) her stern never meets the quay",
+   "never": {
+    "on": "field",
+    "who": "Cinderella",
+    "path": "SimTransform.Position.1",
+    "op": ">",
+    "value": 903.1
+   }
+  },
+  {
+   "name": "(R2) she is never aground or blocked",
+   "never": {
+    "on": "field",
+    "who": "Cinderella",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  },
+  {
+   "name": "(F4) her stern ramp opens once she is moored",
+   "on": "field",
+   "who": "Cinderella",
+   "path": "VehicleOpenings.Slots.0.State",
+   "op": "in",
+   "value": [
+    "Opening",
+    "Open"
+   ],
+   "after": 60
+  },
+  {
+   "name": "(R3) no ramp open before that",
+   "never": {
+    "on": "field",
+    "who": "Cinderella",
+    "path": "VehicleOpenings.Slots.0.State",
+    "op": "in",
+    "value": [
+     "Opening",
+     "Open"
+    ]
+   },
+   "before": 50
+  },
+  {
+   "name": "(R4) nobody is ever in the water",
+   "never": {
+    "on": "field",
+    "who": "*Blue Marine",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "(F5) the marines are aboard, in their seats, at the end",
+   "on": "aboard",
+   "who": "*Blue Marine",
+   "of": "Cinderella",
+   "how": "seated",
+   "quantifier": "all",
+   "atEnd": true
+  },
+  {
+   "name": "(F6) she reaches the last waypoint",
+   "on": "near",
+   "who": "Cinderella",
+   "point": [
+    250,
+    450
+   ],
+   "within": 60,
+   "atEnd": true
+  },
+  {
+   "name": "(R5) no ramp open away from the berth",
+   "on": "share",
+   "cue": {
+    "on": "field",
+    "who": "Cinderella",
+    "path": "VehicleOpenings.Slots.0.State",
+    "op": "in",
+    "value": [
+     "Opening",
+     "Open"
+    ]
+   },
+   "while": {
+    "on": "far",
+    "who": "Cinderella",
+    "point": [
+     250,
+     902.5
+    ],
+    "m": 1
+   },
+   "op": "<=",
+   "value": 0,
+   "atEnd": true
+  }
+ ]
+}

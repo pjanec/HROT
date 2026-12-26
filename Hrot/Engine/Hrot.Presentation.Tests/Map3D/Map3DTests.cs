@@ -453,6 +453,9 @@ public sealed class Map3DTests
     [InlineData(TkbEntityTypes.Boat_Crrc, VisualFamily.AssaultRhib)]
     [InlineData(TkbEntityTypes.Boat_FastRib, VisualFamily.AssaultRhib)]
     [InlineData(TkbEntityTypes.Ship_Small, VisualFamily.SmallShip)]
+    [InlineData(TkbEntityTypes.Ship_CarFerryLct, VisualFamily.SmallShip)]   // ⭐ CE-5121
+    [InlineData(TkbEntityTypes.Ship_CruiseFerry, VisualFamily.SmallShip)]
+    [InlineData(TkbEntityTypes.Ship_Cutter, VisualFamily.CombatBoat)]
     [InlineData(TkbEntityTypes.Ugv_Gun, VisualFamily.Ugv)]
     [InlineData(TkbEntityTypes.Ugv_Kamikaze, VisualFamily.Ugv)]
     [InlineData(TkbEntityTypes.Facility_DroneTeamPost, VisualFamily.DroneTeamPost)]
@@ -740,6 +743,8 @@ public sealed class Map3DTests
                         if (now == VisualFamily.BridgeLayer && d.Kind == 1 && d.Domain == 1 && d.Category == 9) continue;   // ⭐ CE-6502 — 1.1.*.9.3 is the assault bridge layer's own family now, on purpose
                         if (now == VisualFamily.Ugv && d.Kind == 1 && d.Domain == 1 && d.Category == 50) continue;   // ⭐ CE-3781 — the combat robots (1.1.*.50) have their own family now, on purpose
                         if (now is VisualFamily.PatrolCraft or VisualFamily.CombatBoat or VisualFamily.LandingCraft or VisualFamily.Motorboat or VisualFamily.AssaultRhib or VisualFamily.SmallShip && d.Kind == 1 && d.Domain == 3 && d.Category is 7 or 11 or 84 or 18 or 16 or 1 or 65 or 101) continue;   // ⭐ CE-3781 — the boats (1.3.*.7 / .11 / .84) and the raid's (.18 the Assault RHIB, .16 the small ship — CE-6579), likewise
+                        if ((now == VisualFamily.SmallShip && d.Category == 6 || now == VisualFamily.Motorboat && d.Category == 50) && d.Kind == 1 && d.Domain == 3) continue;   // ⭐ CE-13187 — the frigates (1.3.*.6) and the strike USVs (1.3.*.50), the nearest families, on purpose
+                        if (now == VisualFamily.SmallShip && d.Kind == 1 && d.Domain == 3 && d.Category == 80) continue;   // ⭐ CE-5121 — the passenger vessels (1.3.*.80), the nearest family, on purpose
                         if (now == VisualFamily.Jet && d.Kind == 1 && d.Domain == 2 && d.Category == 85) continue;   // ⭐ CE-3816 — the civil light aircraft (SISO air 85, the Cessna) are drawn as the nearest family, on purpose
                         if (now != OldFamily(d)) moved.Add($"{d}: {OldFamily(d)} -> {now}");
                     }
@@ -3542,16 +3547,16 @@ public sealed class Map3DTests
     }
 
     /// <summary>
-    /// ⭐ CE-1108 — the gunner of every armed preset has a PLACE at his gun: the technicals' (104 / 105 / 108 / 109) kneels in the bed
+    /// ⭐ CE-1108 — the gunner of every armed preset has a PLACE at his gun: the technicals' (104 / 105 / 108 / 109) stands (⭐ CE-19040; knelt before) in the bed
     /// behind the pintle (without a place he was drawn at the pickup's reference point, inside the body); the HMMWV's (102) stands in the
     /// roof hatch (seated at 1.2 m only his head cleared the roof). The place is his feet; the gun's pivot is at his chest height.
     /// </summary>
     [Theory]
     [InlineData(TkbEntityTypes.Truck_HMMWV, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand)]
-    [InlineData(TkbEntityTypes.Technical_Hmg, Fdp.Toolkit.Tkb.Domain.SeatPose.Kneel)]
-    [InlineData(TkbEntityTypes.Technical_Atgm, Fdp.Toolkit.Tkb.Domain.SeatPose.Kneel)]
-    [InlineData(TkbEntityTypes.Technical_Dshk, Fdp.Toolkit.Tkb.Domain.SeatPose.Kneel)]
-    [InlineData(TkbEntityTypes.Technical_Minigun, Fdp.Toolkit.Tkb.Domain.SeatPose.Kneel)]
+    [InlineData(TkbEntityTypes.Technical_Hmg, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand)]
+    [InlineData(TkbEntityTypes.Technical_Atgm, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand)]
+    [InlineData(TkbEntityTypes.Technical_Dshk, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand)]
+    [InlineData(TkbEntityTypes.Technical_Minigun, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand)]
     public void CE1108_AnArmedPresetsGunner_StandsOrKneelsAtHisGun(long type, Fdp.Toolkit.Tkb.Domain.SeatPose pose)
     {
         var db = BuiltIn();

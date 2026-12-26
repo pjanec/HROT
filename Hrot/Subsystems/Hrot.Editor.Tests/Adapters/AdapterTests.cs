@@ -492,6 +492,23 @@ namespace Hrot.Editor.Tests.Adapters
             Assert.False(string.IsNullOrWhiteSpace(info.Name.ToString()));
         }
 
+        /// <summary>⭐ CE-6632 (found walking tutorial T20) — a drawn ROUTE is born NAMED like the other drawn graphics (CE-6600): born nameless it read
+        /// "#1003" in the Checkpoint's Approach pick and every other list. 🔴 Red-proof (compiles): drop <c>NameNew(ref cmd)</c> from the route commit ⇒ no EntityInfo ⇒ red.</summary>
+        [Fact]
+        public void CE6632_ADrawnRoute_IsBornNamed()
+        {
+            var manager = MakeManager();
+            var adapter = new ScenarioSpawnAdapter(_creation, globalGizmoManager: manager);
+            Assert.Equal(ToolActivationOutcome.Armed, adapter.ArmRouteAuthoring());
+            foreach (var (x, y) in new[] { (60f, 300f), (380f, 300f) })
+                Click(manager, Fdp.Toolkit.Diagnostics.Gizmos.Interaction.MapMouseButton.Left, false, x, y);
+            PressEnter(manager);
+
+            var req = Assert.Single(Requests());
+            var info = Assert.Single(req.InitialComponents!.OfType<EntityInfo>());
+            Assert.False(string.IsNullOrWhiteSpace(info.Name.ToString()));
+        }
+
         [Fact]
         public void CE259ax_AnAuthoredRoute_ReachesTheRequestPath_WithItsPlan()
         {

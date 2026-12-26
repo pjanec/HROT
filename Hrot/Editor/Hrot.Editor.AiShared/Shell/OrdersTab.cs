@@ -94,6 +94,7 @@ public sealed class OrdersTab : IDetailsViewInstance
 
     // ── 7b: the draft the user edits (one per selected unit), applied as ONE plan with its base version ─────────────────────
     private int _draftNet;
+    private Guid _draftGuid;   // ⭐ CE-6640
     private MissionPlan? _draft;
     private long _baseVersion;
     private bool _dirty;
@@ -104,9 +105,17 @@ public sealed class OrdersTab : IDetailsViewInstance
     public bool Dirty => _dirty;
 
     /// <summary>Starts (or keeps) the draft of <paramref name="net"/> from the service's snapshot.</summary>
-    public MissionPlan EnsureDraft(int net)
+    public MissionPlan EnsureDraft(int net) => EnsureDraft(net, Guid.Empty);
+
+    /// <summary>
+    /// ⭐ CE-6640 (found walking tutorial T24) — the draft belongs to ONE entity: its network id AND its GUID. ⛔ Keyed by the id alone, a draft outlived a
+    /// scenario switch — ids restart at 1001 in every scenario, so the new scenario's #1007 (a Bradley) showed the old #1007's order (a rifleman's Move), and Apply
+    /// would have sent it. <paramref name="guid"/> is the entity's <c>EntityGuid</c> (unique across scenarios); <see cref="Guid.Empty"/> = none known.
+    /// </summary>
+    public MissionPlan EnsureDraft(int net, Guid guid)
     {
-        if (_draft != null && _draftNet == net) return _draft;
+        if (_draft != null && _draftNet == net && _draftGuid == guid) return _draft;
+        _draftGuid = guid;
         var (plan, version) = _missions()?.GetMissionSnapshot(net) ?? (null, 0);
         _draft = plan is null ? new MissionPlan() : OrdersPlanEdits.Copy(plan);
         _draftNet = net; _baseVersion = version; _dirty = false; _status = null;
@@ -162,6 +171,7 @@ public sealed class OrdersTab : IDetailsViewInstance
     public void Draw(DetailsContext context, string idScope)
     {
         ThenRects.Clear();   // ⭐ CE-18027 — rebuilt from the 'then' combos this frame actually draws
+        ButtonRects.Clear();   // ⭐ CE-18035 — and the plan's buttons
         // ⭐ CE-18034 — measure the open task's own fields too, so a walk can give a Move its destination.
         Hrot.Presentation.Behavior.BehaviorParamsForm.CaptureLayout = true;
         if (context.Entities.Count != 1 || _world() is not { } w) return;
@@ -169,7 +179,7 @@ public sealed class OrdersTab : IDetailsViewInstance
         if (!w.IsAlive(entity) || !w.HasComponent<NetworkIdentity>(entity)) return;
         int net = w.GetComponentRO<NetworkIdentity>(entity).Value;
         PollCommit();
-        var draft = EnsureDraft(net);
+        var draft = EnsureDraft(net, w.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.EntityGuid>() && w.HasComponent<Fdp.Toolkit.Scenario.EntityGuid>(entity) ? w.GetComponentRO<Fdp.Toolkit.Scenario.EntityGuid>(entity).Value : Guid.Empty);   // ⭐ CE-6640
         _pickFor = (entity, w);
         if (_picked is { } picked) { _picked = null; AddPicked(draft, picked); }
         MissionPlanQueue? queue = w.IsComponentTypeRegistered<MissionPlanQueue>() && w.HasComponent<MissionPlanQueue>(entity) ? w.GetComponentRO<MissionPlanQueue>(entity) : null;
@@ -280,11 +290,18 @@ public sealed class OrdersTab : IDetailsViewInstance
         ImGui.SameLine();
         ImGui.BeginDisabled(!_dirty || refusal != null || svc == null);
         if (ImGui.Button("Apply")) Apply();
+        // ⭐⭐ CE-18035 — the plan is STAGED until Apply: `CommitMissionAsync` publishes the intent and only then does
+        //   `MissionPlanQueue` gain the task. 📌 Measured: a Move authored and a destination picked left `TaskCount: 0`
+        //   and saved NO plan — because nothing had pressed this. ⇒ publish it (and Revert), with whether it is ENABLED
+        //   and any refusal, so a walk can press it or SAY WHY it cannot.
+        ButtonRects.Add(("Apply", !(!_dirty || refusal != null || svc == null), refusal,
+            ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));
         ImGui.EndDisabled();
         if (refusal != null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(refusal);
         ImGui.SameLine();
         ImGui.BeginDisabled(!_dirty);
         if (ImGui.Button("Revert")) _draft = null;
+        ButtonRects.Add(("Revert", _dirty, null, ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));
         ImGui.EndDisabled();
         if (svc != null && queue != null && !_dirty) { ImGui.SameLine(); if (ImGui.Button("Stop the plan")) _ = svc.SendControlCommandAsync(net, eMissionCommandType.CMD_ABORT_ALL, Guid.Empty); }
         if (Conflicted)
@@ -404,6 +421,12 @@ public sealed class OrdersTab : IDetailsViewInstance
     /// <para>⭐ Rebuilt every frame by <c>Draw</c>; the Details panel publishes it so an agent can set a hand-over the way a person does.</para>
     /// </summary>
     public static readonly List<(string Preset, System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> ThenRects = new();
+
+    /// <summary>
+    /// ⭐⭐ CE-18035 — the plan's own buttons as last drawn: the label, whether it is ENABLED, the refusal shown on hover,
+    /// and the rectangle. ⭐ Apply is what commits a staged plan, so a reader that cannot find it cannot author a plan at all.
+    /// </summary>
+    public static readonly List<(string Label, bool Enabled, string? Refusal, System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> ButtonRects = new();
 
     private enum ThenItem { WhenDone, After, UnderFire, StrengthBelow, PhaseBegins, UnitFinishesTask, RuleFires, Advanced, NewRule }
     private static readonly string[] ThenLabels = { "when done", "after", "when under fire", "when strength below", "when a phase begins", "when a unit finishes a task", "when a rule fires", "an advanced condition", "New rule..." };

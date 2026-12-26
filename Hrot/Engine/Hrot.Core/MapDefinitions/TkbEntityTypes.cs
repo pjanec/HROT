@@ -88,6 +88,14 @@ namespace Hrot.Map.Common
         public const long AirDefence_PatriotTrailer = 136;
         public const long AirDefence_PatriotTruck = 137;
         public const long Radar_TrmTruck = 138;
+        /// <summary>⭐ <c>CE-5100</c> (sparse terrain B9) — the COASTAL ELECTRO-OPTICAL LOOKOUT: a fixed mast with a long-range day / thermal optic (20 km), no
+        /// ears, no weapon. ⛔ A permanent wire value (157 measured free on every origin branch, 2026-12-25).</summary>
+        public const long Post_CoastalLookout = 157;
+        /// <summary>⭐ <c>CE-5121</c> (NOTE_UnrealIg_To_Backend_Ferries_And_Cutter) — unreal-ig's three ship kits (158 … 160; permanent wire values, measured free on
+        /// every origin branch 2026-12-25): the LCT car ferry (an open car deck and a bow ramp), the cruise ferry Cinderella (a garage and a stern ramp, CE-5112) and a cutter with a twin gun turret.</summary>
+        public const long Ship_CarFerryLct = 158;
+        public const long Ship_CruiseFerry = 159;
+        public const long Ship_Cutter = 160;
         /// <summary>⭐ <c>CE-13116</c> (Small_Boat_Raids SR-4) — the SMALL SHIP: a ~60 m patrol / support vessel, draught ~3 m, that carries the raid's RHIBs (its stock: CE-13109, behaviors).
         /// ⛔ A permanent wire value (132 measured free on every origin branch, 2026-12-22).</summary>
         public const long Ship_Small = 132;
@@ -96,6 +104,32 @@ namespace Hrot.Map.Common
         /// <summary>⭐ <c>CE-3856</c> (DESIGN_Vehicles_In_Water A-1) — the AAV7A1 amphibious assault vehicle: tracks ashore, swims afloat (float depth 1.1 m, 3.6 m/s).
         /// ⛔ A permanent wire value (143 measured free on every origin branch, 2026-12-24).</summary>
         public const long Amphibian_AAV7A1 = 143;
+        /// <summary>⭐ CE-13187 (NOTE_UnrealIg_To_Backend_Usvs_Drones_And_Vehicles) — unreal-ig's new surface and ground models (144 … 156; permanent wire values): three strike
+        /// USVs (uncrewed, a charge aboard), two frigates, seven ground vehicles / trucks and the S-400 launcher.</summary>
+        public const long Usv_MaguraV5 = 144;
+        public const long Usv_MaguraV3 = 145;
+        public const long Usv_SeaBaby = 146;
+        public const long Ship_FrigateFfg7 = 147;
+        public const long Ship_FrigateType054A = 148;
+        public const long IFV_Puma = 149;
+        public const long Tank_T72B3 = 150;
+        public const long Truck_Eq240 = 151;
+        public const long Truck_HemttTanker = 152;
+        public const long Car_GazTigr = 153;
+        public const long Mrap_Matv = 154;
+        public const long Mrap_Foxhound = 155;
+        public const long AirDefence_S400 = 156;
+        /// <summary>⭐ <c>CE-19027</c> (docs/designs/naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md §3) — the MAGURA V5 DRONE CARRIER: the V5's hull with a bay of FPVs under a deck hatch in
+        /// place of the charge. DIS 1.3.260.50.203. ⛔ A permanent wire value (161 measured free on every origin branch, 2026-12-25; 158–160 are the ferries' on `ship`).</summary>
+        public const long Usv_MaguraV5Carrier = 161;
+        /// <summary>⭐ <c>CE-19027</c> — the MAGURA V7: the larger hull with two missiles on a twin launcher. DIS 1.3.260.50.204. ⛔ A permanent wire value (162 measured free, 2026-12-25).</summary>
+        public const long Usv_MaguraV7 = 162;
+        /// <summary>⭐ <c>CE-19040</c> (NOTE_UnrealIg_To_Backend_Damen_LSV, NOTE_UnrealIg_To_Backend_Crew_Served_Weapons ④) — unreal-ig's landing / support ship and three vehicles. ⛔ Permanent
+        /// wire values (163–166 measured free on every origin branch, 2026-12-25).</summary>
+        public const long Ship_DamenLsv = 163;
+        public const long Spaag_Zsu234 = 164;
+        public const long Recon_Fennek = 165;
+        public const long Car_DefenderPolice = 166;
         /// <summary>⭐ <c>CE-13090</c> (docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §14.11 DW-31) — the DRONE LAUNCHER TRUCK: an HMMWV carrying a stock of
         /// autonomous FPVs (<c>Gen.DroneStock</c>), released beside it when it stands. DIS 1.1.225.6.1.18 extra 201. ⛔ A permanent wire value (128 measured free on every
         /// origin branch's TkbEntityTypes.cs, 2026-12-21).</summary>
@@ -158,6 +192,12 @@ namespace Hrot.Map.Common
         /// <summary>⭐ CE-3233 (B-11b, AW-12; §7.13 ST-8) — an EXPLOSIVE CHARGE: worn in a hidden station, placed, or in a car's cargo
         /// station; never fired, only set off where it stands.</summary>
         public const long WeaponSystem_ExplosiveCharge = 618;
+        /// <summary>⭐ <c>CE-19037</c> (docs/designs/naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md §3; user, 2026-12-25) — a SEA DRONE's charge, 250 kg, in its hold: a charge as 618, too heavy to carry.
+        /// ⛔ A permanent wire value (629 measured free on every origin branch, 2026-12-25).</summary>
+        public const long WeaponSystem_SeaDroneCharge = 629;
+        /// <summary>⭐ <c>CE-19040</c> — two crewed guns: the 88 mm Flak on a pedestal, the 152 mm M-10 howitzer. ⛔ Permanent (630, 631 measured free, 2026-12-25).</summary>
+        public const long WeaponSystem_Flak88 = 630;
+        public const long WeaponSystem_HowitzerM10 = 631;
         /// <summary>SD-S4 (devices sec 3.13b D-98) - the TOW tripod with a SIGHT UNIT in a device station its Gunner seat operates: the trainee variant (the AI TOW stays 607, untouched).</summary>
         public const long WeaponSystem_TowTripodSight = 619;
         /// <summary>SD-S4c (devices sec 3.13f D-155) - the REMOTE WEAPON STATION's 7.62 mm MG: uncrewed (<c>NeedsOperator = false</c>), no sensor of its own (it never fights by itself), a pintle in a vehicle's ring;
@@ -446,6 +486,15 @@ namespace Hrot.Map.Common
         public const long Plane_Cessna172 = 418;
         /// <summary>⭐ <c>CE-19003</c> (docs/designs/air-show/DESIGN_Air_Show.md; unreal-ig's note S-1) — the MB-339 PAN, the display team's jet trainer. ⛔ A permanent wire value.</summary>
         public const long Jet_MB339 = 419;
+        /// <summary>⭐ CE-13187 (NOTE_UnrealIg_To_Backend_Usvs_Drones_And_Vehicles) — unreal-ig's new air models (420 … 425; permanent wire values).</summary>
+        public const long Drone_OrionE = 420;
+        public const long Drone_Chaklun = 421;
+        public const long Drone_P1Sun = 422;
+        public const long Jet_Su75 = 423;
+        /// <summary>⭐ <c>CE-19040</c> — the F/A-18C Hornet. ⛔ Permanent (426 measured free, 2026-12-25).</summary>
+        public const long Jet_FA18C = 426;
+        public const long Heli_UH1Y = 424;
+        public const long Tiltrotor_V22 = 425;
 
         // Composite Units
         public const long Unit_TankPlatoon = 301;
@@ -570,6 +619,10 @@ namespace Hrot.Map.Common
         /// <summary>⭐ <c>CE-3233</c> (civilians B-11b, AW-12; §7.13 ST-8) — an EXPLOSIVE CHARGE (a suicide vest, an IED, a car bomb's load): 8 kg
         /// and its shrapnel; its warhead is the reference library's entry of the same name (one formula for blast and fragments).</summary>
         public const long Munition_ExplosiveCharge = 6043;
+        /// <summary>⭐ <c>CE-19037</c> — the sea drone charge's burst (the library's <c>"250 kg sea drone charge"</c>). ⛔ Permanent (6076 measured free on every origin branch, 2026-12-25).</summary>
+        public const long Munition_SeaDroneCharge = 6076;
+        /// <summary>⭐ <c>CE-19040</c> — the rounds of the Flak 88, the M-10 and the Fennek's grenade launcher. ⛔ Permanent (6077–6080 measured free, 2026-12-25).</summary>
+        public const long Munition_88mmHe = 6077, Munition_88mmAp = 6078, Munition_152mmHowitzerHe = 6079, Munition_40mmHedp = 6080;
         /// <summary>⭐⭐ <c>CE-3247</c> (civilians B-17, TC-1…TC-5, R-3016; docs/DESIGN_Civilians_And_Crowd_Control.md §7.17) — a THROWING HATCHET: a
         /// <c>Kinetic</c> round on the throw's arc (the stone's path), struck by the first body on its line; it lies where it lands and is
         /// picked up again. ⛔ No throwing knife: a knife is melee (R-3016).</summary>

@@ -240,19 +240,22 @@ cells has no cut cell: by VW-14 it is ground to the mesh and to the step alike (
 
 | id | area | top (m) | | id | minefield composite |
 |---|---|---|---|---|---|
-| 16–21 | `Ford1` … `Ford6` | 0.3 · 0.5 · 0.75 · 1.0 · 1.2 · 1.5 | | 26–31 | `MinefieldFord1…6` |
-| 22 | `DeepWater` | > 1.5 — floaters only | | 32 | `MinefieldDeepWater` |
-| 23–25 | `Brook1` … `Brook3` | 0.3 · 0.5 · 0.75 | | 33–35 | `MinefieldBrook1…3` |
+| 16–21 | `Ford1` … `Ford6` | 0.3 · 0.7 · 0.76 · 1.0 · 1.2 · 1.4 *(CE-3865; was 0.3 · 0.5 · 0.75 · 1.0 · 1.2 · 1.5)* | | 26–31 | `MinefieldFord1…6` |
+| 22 | `DeepWater` | > 1.4 — floaters only | | 32 | `MinefieldDeepWater` |
+| 23–25 | `Brook1` … `Brook3` | 0.3 · 0.7 · 0.76 *(a brook is ≤ 0.75)* | | 33–35 | `MinefieldBrook1…3` |
 
 A Rim cell (bed at or above the level — the dry rim, a road ford's kept posts) is band 1 of its kind. `IsMinefield` and `IsVehicleWater` both
 answer for 26–35 (a mined ford is priced as a minefield AND opened as a ford).
+
+⭐ **CE-3865 — the band tops are the fleet's own depths**, so a type crosses any water no deeper than its figure (only 1.07 m is rounded down, to 1.0). ⛔ With the old
+tops (0.5, 0.75) a 0.7 m pickup was refused 0.6 m water.
 
 **③ The types we ship** (unprepared fording, public figures, rounded down to a band top by `BandOf`; ⏳ values to confirm — VW-4 in DECISIONS)
 
 | type | FordingDepthM | band | | type | FordingDepthM | band |
 |---|---|---|---|---|---|---|
 | motorcycle, SUMO car, UGVs | 0.3 | 1 | | M1, Leopard 2, T-72, M67 | 1.2 | 5 |
-| Toyota pickup, technicals | 0.7 | 2 | | T-62A | 1.4 | 5 |
+| Toyota pickup, technicals | 0.7 | 2 | | T-62A | 1.4 | 6 |
 | HMMWV (all six) | 0.76 | 3 | | Bradley, M109 | 1.07 | 4 |
 | Jaguar AFV, Patriot truck | 1.2 | 5 | | bulldozer, bridge layers | 1.0 / 1.2 | 4 / 5 |
 | **AAV7A1 (new, A-1)** | float 1.1, water 3.6 m/s, `Tracks` | 7 | | Patriot trailer | towed — its truck's | — |
@@ -341,7 +344,7 @@ flat) · water drawn on flat, uncarved ground — cut, impassable to every vehic
 | **V-3** ⚠ PART BUILT CE-3842 (§9b) | backend | `NavLayerSelection.For` band bits from `Locomotion` · `IsVehicleWater` closed in the base `PassFilter`, `WithFording` (Opens + CostOf) · `FilterFor` on the composed key · solver `planMask` + `InBand` by layer · `PathRequests` ④ for a vehicle · `MaySwimOf` ③ people and floaters | unordered truck: no path across the ford river, a path across a brook; ordered: through the ford; the band bits present on a node with no `VehicleParams`; a tracked + woods + band + order mask keeps all four in its filter; EQS / placement / cover / the default filter never open 16–35; a truck's goal in water does not open a ford; 0 B per warm query |
 | **V-6** ✅ CE-3845 (§9d) | backend | VW-13: measure the road graph at a road ford; judge its water edges by `WaterCrossing` (per the user's answer) — ⭐ BEFORE V-4 | an unordered car on a road-ford river: routed round; a tank: per the answer |
 | **V-4** | backend | the hull step (VW-9 ① entry, ② every step, VW-14 the cell predicate), speed caps | a truck steps in on a Water leg, never past a 1.4 m cell; a truck placed at 1.6 m drives shallower, never deeper; speed ≤ 2 m/s at 0.9 m; a car crosses a brook too narrow for a cell; 0 B per steady frame; read-check clean |
-| **V-5** ✅ BUILT CE-5105 `2026-12-24` (as built: §3c.1 / §3c.2 there — 7 m reaches, wet to ~7 %, CE-5106) — [DESIGN_Water_And_Boats §3c](DESIGN_Water_And_Boats.md) (brooks as ~20 m reaches, one still level each; banks 1 : 3; a brook never crosses an on-ground road) | terrain | VW-7a: streams as water (`stream`, 3 m, 1 : 3, 0.5 m) + a brook on coast (5 m wide, 0.4 m, crossing the west tertiary road under a small bridge) | (terrain's rails) the brook imports, `IsBrook` true, the river false |
+| **V-5** ✅ BUILT CE-5105 `2026-12-24` (as built: §3c.1 / §3c.2 / §3c.3 there — 7 m reaches, wet to ~7 %, CE-5106; banks 1 : 5 so vehicles cross, CE-5108) — [DESIGN_Water_And_Boats §3c](DESIGN_Water_And_Boats.md) (brooks as ~20 m reaches, one still level each; banks 1 : 3; a brook never crosses an on-ground road) | terrain | VW-7a: streams as water (`stream`, 3 m, 1 : 3, 0.5 m) + a brook on coast (5 m wide, 0.4 m, crossing the west tertiary road under a small bridge) | (terrain's rails) the brook imports, `IsBrook` true, the river false |
 | **V-7** | terrain | B5 ⑥ / Z-D8 call `WaterCrossing` (NOTE_Backend_To_Terrain_Ford_Rule) | (terrain's) the outer mesh fords the same reach the fine one does |
 | **A-1** | backend | the first amphibious type, **AAV7A1** (`Amphibious`, `Tracks`, float 1.1 m, 3.6 m/s, beam 3.3 m); `TerrainMobility` gains `Amphibious` (`SimVehicleDef.cs:3`, mapped in `NedTkbBuilder.cs:190-195`); `MotionModelTable` row → null; `Locomotions.HasTracks`; VW-11a's sites: `PossessionStation.cs:1783`, `FollowCameraDriver.cs:204`, `SoundSources.cs:626`, `SoundEmissionSystem.cs:195`, `CarKinematicsSystem.cs:326`, `NavLayerSelection.cs:140`, `FrameContacts.cs:186`, `ContactBreach.cs:223`, `StochasticUnitFill.cs:137`, `DirectorDrafts.cs:40`, `PlayableBirth.cs:26` (each: running gear ⇒ `HasTracks`, ground vehicle ⇒ + Amphibious) | it spawns, is possessable with the tracked scheme, sounds and breaches as tracked; its path crosses the deep reach in ONE query, entering and leaving at gentle banks |
 | **A-2** | backend | the afloat regime (VW-10, §5) | with sea state 0 its z = level − 1.1 ± 0.05; no z jump > 0.1 m at the switch; 0 B per frame |
@@ -535,6 +538,11 @@ Rails `PathfindingSolverSystemTests.CE3848_*` (2, red-proved ×5).
 | `vf-tank-brook-car-round` (CE-3852) | ⚠ red on its timing rows at terrain's 1 : 3 stream banks: the banks rasterise at 19.8–21° (over the layer's 20°) and erode the 5 m brook; at 1 : 5 every row passes. ⏳ CE-3854 — terrain's / the user's decision (lean: 1 : 5 + CE-5106's shorter reaches). The motorcycle (0.3 m) may legitimately cross: each reach shoals to < 0.3 m at its upstream end |
 | `vf-road-ford` | coast has no road ford (its only road over water is the brook's culvert) ⇒ the authored cases are the rails `RoadFordTests.CE3845_*` (fine) and `CrossingLinksTests.CE3853_*` (outer) |
 | ⭐ outer Ford links (CE-3853, R-3134) | a Ford link's area = `WaterCrossing.AreaOf(RoadWater.DeepestAlong(path))`; `PassFilter` opens a Ford poly only by `OpensRoadFordArea` (VW-13: band, no order); the composed filter of a banded vehicle adds `WithFords`. The outer gate equals the fine road ford at every depth (rail) |
+| ⭐ a PERSON at an outer Ford link (CE-3861; zones' D3 handoff) | the Ford link opens to a person's filter whose move MAY SWIM, at every depth band — the fine mesh's own answer at that place (Swimmers R3: no water without `MaySwim`, shallow included); `DoorAwareQueryFilter.OpenLinkFlags` + the Ford gate in `PassFilter`; a vehicle with no water band stays refused. Rail `CrossingLinksTests.CE3861_*` (outer = fine at 0.6 m and 1.6 m) |
+| ⭐ the water mark of a ford road (CE-3864, found by `sp-outer-ford`) | `WaterLegs` marks a leg that runs ON the ground (both ends on it, no deck) into a water polygon whatever its height: an imported ford road is kept above the level (land-mini: 60.4 … 61.6 m over a level of 60), and its entering leg was unmarked ⇒ the walker refused the step onto it (a HMMWV and an ordered man stuck at the polygon's edge) |
+| coast's brook at 1 : 5 (terrain CE-5108, `d5eb38378d`; coast re-imported) | `vf-tank-brook-car-round`: tank over in 8.5 s, pickup 11 s (F1–F4, R1, R2 pass). the motorcycle stood in the brook (CE-3867, fixed below) |
+| ⭐ a shallow forder keeps its path in water (CE-3867) | fording ≤ 0.5 m, on a leg marked Water: the path's own step at 1 m/s (ahead, else back along it); any refused water step tries it too. The solver does not round a band-1 mover's corners on a path through water (`PathfindingSolverSystem`). ⛔ Before, the corner cut left a cell-wide corridor and the step rule held the vehicle in the water for good |
+| ⭐ A-3, at sea (CE-3870) | `PathfindingSolverSystem.GoesToSea`: a floater (band `Floats`) out of the band takes S-5's legs, water legs on `NavalClasses.AmphibianDraughtM` / `ClearanceM`; `CarKinematicsSystem`'s afloat step calls `OpenWaterSteer` (pad 1.5 m, corner set out 2 m) — which also covers the finding of §12 (an amphibian planned under a moored hull is steered round it) |
 
 ### 13e. CE-3850 as built — a truck's turn onto a bridge (`2026-12-24`)
 
@@ -562,7 +570,18 @@ Rails `NedTkbBuilderCombatTests.CE3856_*`, `AmphibianTests` (a 2.5 m reach cross
 `CarKinematicsSystem`: an `Amphibious` hull in a water body, where the water line (`HullFloat.Place` over its length and beam — the waves too) less its float depth lies above the bed,
 rides there at no more than its water speed (`Locomotions.WaterSpeedOf`); shallower it drives the bed. Continuous at the float depth by construction. Allocation-free (`AfloatZ`).
 Rails `VehicleFordingStepTests.CE3857_*` (z −1.1 ± 0.05 on a 2.5 m reach, ≤ 3.6 m/s, no z jump > 0.1 m, out on the far bank; 0 B) — red-proved ×3.
-⚠ **`am-river-swim` (`scenarios/demos/vehicles-in-water/`) is RED — CE-3858**: in the editor the AAV7 never starts its move (`NavState.Mode` None, no trajectory) — measured the
-same on dry land (a 40 m move on the west bank), so it is the type's spawn / brain / move wiring, not the water. ⏳ ⛔ Not yet: the hull's pitch and roll afloat (the ground pose
+✅ **`am-river-swim` passes (CE-3858)** — ⛔ SUPERSEDED "red": two causes — the type had no brain (no Gen.Behavior; the ingress now REFUSES an order to a brainless body,
+loudly), and an amphibian put in on the bed read its first rise to the float line as a wall (an afloat step is now exempt from the rise test). ⏳ ⛔ Not yet: the hull's pitch and roll afloat (the ground pose
 still reads the bed under its corners); an idle amphibian is not placed afloat until it moves.
+
+### 13h. A-4 as built (`CE-3874`, `2026-12-25`) — ship to beach
+
+| item | as built | ⛔ design said |
+|---|---|---|
+| the ship | ⭐ two landing craft (LCM), one AAV7 each in its well — one AAV7 fits the 12.1 × 4.6 m well; no larger well-deck ship exists. ≈ 430 m off coast's beach (the map's sea ends ≈ 650 m out) | *"two AAV7s off a ship's ramp 1 km out"* |
+| the ramp | lowered by a seated man's dismount (the one thing that lowers it); he swims ashore or stays in the water; order the amphibians while it is down | — |
+| the plan | `PathfindingSolverSystem.TryDeckExit`: an amphibian on a frame's floor over the water goes out straight past the BOW (frame max x + 5 m), then S-5's legs. ⚠ bow only, and the ramp's state is not asked (the solver's snapshot carries none) — a raised ramp holds the hull at the step | — |
+| the step | afloat only where the surface under the hull lies below its float position (on a deck or ramp it drives the deck); the hull's barrier trace stays level out over water (it dived from the ramp's lip to the bed and crossed the lip) | — |
+
+Rails `FrameReaderTests.CE3874_*`, `PathfindingSolverSystemTests.CE3874_*` (red-proved). Scenario `am-ship-to-beach`.
 

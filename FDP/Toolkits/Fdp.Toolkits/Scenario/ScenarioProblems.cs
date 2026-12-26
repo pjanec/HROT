@@ -24,6 +24,8 @@ namespace Fdp.Toolkit.Scenario
         Runway = 6,
         /// <summary>⭐ CE-13144 — a placed runway the terrain did not build (shorter than 300 m, narrower than 10 m).</summary>
         RunwayNotBuilt = 7,
+        /// <summary>⭐ CE-5115 (OS-R4) — a ship's authored route has a leg too shallow for it (<see cref="Fdp.Toolkit.Motion.NavalRouteCheck"/>; <c>Other</c> = the route's network id).</summary>
+        ShallowRoute = 8,
     }
 
     /// <summary>⭐ <c>CE-4318</c> — one problem: its kind, the entity a click selects, and one number the text names (a network id, a side).</summary>
@@ -37,8 +39,9 @@ namespace Fdp.Toolkit.Scenario
     /// </summary>
     public static class ScenarioProblems
     {
-        /// <summary>Fills <paramref name="into"/> (cleared first) with every problem of <paramref name="world"/>; returns how many.</summary>
-        public static int Collect(EntityRepository world, List<ScenarioProblem> into)
+        /// <summary>Fills <paramref name="into"/> (cleared first) with every problem of <paramref name="world"/>; returns how many.
+        /// <paramref name="routes"/> reads the route entities (the host's; null = no route is judged).</summary>
+        public static int Collect(EntityRepository world, List<ScenarioProblem> into, Fdp.Toolkit.Navigation.IRouteSource? routes)
         {
             if (world is null) throw new ArgumentNullException(nameof(world));
             if (into is null) throw new ArgumentNullException(nameof(into));
@@ -47,11 +50,12 @@ namespace Fdp.Toolkit.Scenario
             Groups(world, into);
             Objectives(world, into);
             Runways(world, into);
+            ShallowRoutes(world, into, routes);
             return into.Count;
         }
 
         /// <summary>The one line a problem says (allocates — call it for a row that is drawn).</summary>
-        public static string Text(EntityRepository world, in ScenarioProblem p)
+        public static string Text(EntityRepository world, in ScenarioProblem p, Fdp.Toolkit.Navigation.IRouteSource? routes)
         {
             string who = NameOf(world, p.Culprit);
             return p.Kind switch
@@ -62,6 +66,7 @@ namespace Fdp.Toolkit.Scenario
                 ScenarioProblemKind.MixedSides => $"{who} is on another side than its group ({(ForceId)p.Other})",
                 ScenarioProblemKind.ObjectiveSideEmpty => $"{who} is shown only to {(ForceId)p.Other}, which has no units",
                 ScenarioProblemKind.Runway => $"{who}: {RunwayText(world, p)}",
+                ScenarioProblemKind.ShallowRoute => $"{who}: {ShallowText(world, p, routes)}",
                 ScenarioProblemKind.RunwayNotBuilt => $"{who}: not built - a runway is at least 300 m long and 10 m wide",
                 _ => who,
             };
@@ -95,6 +100,53 @@ namespace Fdp.Toolkit.Scenario
             Fdp.Toolkit.Motion.RunwayChecks.Check(world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()!, r, planes, findings);
             return (uint)p.Other < (uint)findings.Count ? Fdp.Toolkit.Motion.RunwayChecks.Text(r, findings[p.Other]) : "";
         }
+
+        // ── ⭐ CE-5115 — a ship's authored route through water too shallow for it: NavalRouteCheck is the owner; here it is only listed ──
+
+        /// <summary>A boat's route: the FollowRoute it is running (its intent), else the one the scenario gave it and has not applied yet (its genesis intent).</summary>
+        private static int RouteOf(EntityRepository world, Entity e)
+        {
+            if (world.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.NavigationIntent>() && world.HasComponent<Fdp.Toolkit.Navigation.NavigationIntent>(e))
+            {
+                ref readonly var i = ref world.GetComponentRO<Fdp.Toolkit.Navigation.NavigationIntent>(e);
+                if (i.Mode == Fdp.Toolkit.Navigation.NavigationMode.FollowRoute && i.RouteEntityId != 0) return i.RouteEntityId;
+            }
+            if (!world.TryGetTable(typeof(Fdp.Toolkit.Behavior.Components.UnitIntent), out _) || !world.HasManagedComponent<Fdp.Toolkit.Behavior.Components.UnitIntent>(e)) return 0;
+            var slot = ((Fdp.ModuleHost.Abstractions.ISimulationView)world).GetManagedComponentRO<Fdp.Toolkit.Behavior.Components.UnitIntent>(e).Behavior;
+            if (slot is not { Name: "FollowRoute" }) return 0;
+            using var json = System.Text.Json.JsonDocument.Parse(string.IsNullOrWhiteSpace(slot.Params) ? "{}" : slot.Params);
+            return json.RootElement.TryGetProperty("routeEntityId", out var id) && id.ValueKind == System.Text.Json.JsonValueKind.Number && id.TryGetInt32(out int n) ? n : 0;
+        }
+
+        private static bool Shallow(EntityRepository world, Entity ship, int route, Fdp.Toolkit.Navigation.IRouteSource routes,
+                                    out Fdp.Toolkit.Motion.ShallowLeg leg, out float draught)
+        {
+            leg = default; draught = 0f;
+            if (!world.IsAlive(ship) || !world.HasComponent<SimTransform>(ship) || !Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, ship, out var t)
+                || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.HullParamsDto>() is not { } hull) return false;
+            var waypoints = new List<Fdp.Toolkit.Navigation.NavRouteWaypoint>();
+            if (!routes.TryGetRoute(world, route, waypoints, out bool loop, out _)) return false;
+            draught = hull.DraughtM;
+            var body = t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.BodyGeometryDto>();
+            float beam = body is { Width: > 0f } ? body.Width : Fdp.Toolkit.Motion.NavalMotionModel.DefaultBeamM;
+            float sternTo = Fdp.Toolkit.Motion.SternRamp.Has(t) ? body is { Length: > 0f } ? body.Length : Fdp.Toolkit.Motion.NavalMotionModel.DefaultLengthM : 0f;   // ⭐ CE-5132
+            return Fdp.Toolkit.Motion.NavalRouteCheck.TryFindShallow(world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()!,
+                world.GetComponentRO<SimTransform>(ship).Position.AsVector3, waypoints, loop, draught, beam, hull.TurnRateDeg, out leg, sternTo);
+        }
+
+        private static void ShallowRoutes(EntityRepository world, List<ScenarioProblem> into, Fdp.Toolkit.Navigation.IRouteSource? routes)
+        {
+            if (routes is null || !world.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>() || !world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()) return;
+            foreach (var e in world.Query().With<Fdp.Toolkit.Motion.Locomotion>().With<SimTransform>().Build())
+            {
+                if (Fdp.Toolkit.Motion.Locomotions.DomainOf(world.GetComponentRO<Fdp.Toolkit.Motion.Locomotion>(e).Class) != Fdp.Toolkit.Motion.MotionDomain.Naval) continue;
+                int route = RouteOf(world, e);
+                if (route != 0 && Shallow(world, e, route, routes, out _, out _)) into.Add(new(ScenarioProblemKind.ShallowRoute, e, route));
+            }
+        }
+
+        private static string ShallowText(EntityRepository world, in ScenarioProblem p, Fdp.Toolkit.Navigation.IRouteSource? routes)
+            => routes is not null && Shallow(world, p.Culprit, p.Other, routes, out var leg, out float draught) ? Fdp.Toolkit.Motion.NavalRouteCheck.Text(leg, draught) : "";
 
         private static string NameOf(EntityRepository world, Entity e)
         {

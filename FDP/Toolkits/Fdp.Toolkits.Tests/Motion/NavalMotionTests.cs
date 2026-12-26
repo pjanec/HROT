@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using System;
 using System.Numerics;
@@ -133,6 +134,147 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.True(worstOff < 6f, $"the follower left the lead's track by {worstOff:0.0} m, {worstAt}");
             float gap = Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(lend.X, lend.Y));
             Assert.InRange(gap, 8f, 40f);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5102</c> (sparse terrain B7 ②) — the WATER PORTAL: a boat in an inset ordered out to sea gets ONE path — the boats' layer to a portal in the
+        /// inset's ring, the open-water route past it — and back; a boat already on the outer sea never asks the navmesh; the choice allocates nothing when warm.
+        /// 🔴 Red-proofs: no join (the path is the open-water route from the basin); the portal not the cheapest; the at-sea case asking the navmesh.
+        /// </summary>
+        [Fact]
+        public void CE5102_ABoatLeavesAnInsetAndReturns_ThroughAWaterPortal()
+        {
+            var world = Fdp.Toolkits.Tests.Terrain.WaterSurfaceTests.SparseSea(
+                "{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"water\":\"sea\",\"level\":0},"
+              + "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[-100,-100],[100,-100],[100,0],[-100,0],[-100,-100]]]}}");
+            var mesh = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { TileCache = null, Layers = NavLayerMask.Naval }.Build(world);
+            var counting = new CountingNavmesh(mesh);
+            var counter = counting;
+            _w.SetSingletonManaged(world);
+            _w.SetSingletonManaged<INavmeshProvider>(counting);
+
+            var basin = new Vector3(0f, -50f, 0f);
+            var far = new Vector3(400f, -450f, 0f);
+            uint layer = (uint)NavLayerMask.Naval;
+            var set = NavalPortals.Of(world, counting, layer, 0.8f, 1.5f);
+            Assert.NotEmpty(set.OnLayer);
+            Assert.All(set.OnLayer, p =>
+            {
+                Assert.False(MathF.Abs(p.X) <= 100f && MathF.Abs(p.Y) <= 100f, $"a portal inside the inset at {p}");
+                Assert.True(MathF.Abs(p.X) <= 150f && MathF.Abs(p.Y) <= 150f, $"a portal outside the ring at {p}");
+            });
+            var scratch = new WaterRouteScratch();
+            int best = NavalPlanner.ChoosePortal(world, counting, set, basin, new Vector2(far.X, far.Y), layer, scratch);
+            Assert.True(best >= 0);
+            var portal = set.OnLayer[best];
+            Assert.True(portal.X > 0f, $"the portal towards the goal (south-east), not {portal}");
+
+            foreach (var (from, to) in new[] { (basin, far), (far, basin) })
+            {
+                var boat = Boat(from);
+                Order(boat, to);
+                Tick();
+                var path = ((ISimulationView)_w).GetManagedComponentRO<AirPath>(boat);
+                Assert.True(path.Points.Length > 2, "a path");
+                Assert.True(Vector2.Distance(new Vector2(path.Points[^1].X, path.Points[^1].Y), new Vector2(to.X, to.Y)) < 3f, $"… to its end: {path.Points[^1]}");
+                float near = float.MaxValue;
+                for (int i = 0; i < path.Points.Length; i++)
+                {
+                    near = MathF.Min(near, Vector2.Distance(new Vector2(path.Points[i].X, path.Points[i].Y), new Vector2(portal.X, portal.Y)));
+                    if (i > 0) Assert.True(Vector3.Distance(path.Points[i - 1], path.Points[i]) < 20f, "one unbroken path");
+                }
+                Assert.True(near < 6f, $"through the portal in the ring ({near:0.0} m off it)");
+                _w.DestroyEntity(boat);
+            }
+
+            // already out on the sea: the open-water route alone
+            int before = counter.Calls;
+            var out1 = Boat(new Vector3(-400f, -400f, 0f));
+            Order(out1, far);
+            Tick();
+            Assert.True(((ISimulationView)_w).GetManagedComponentRO<AirPath>(out1).Points.Length > 2);
+            Assert.Equal(before, counter.Calls);
+
+            NavalPlanner.ChoosePortal(world, mesh, set, basin, new Vector2(far.X, far.Y), layer, scratch);
+            long bytes = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 20; i++) NavalPlanner.ChoosePortal(world, mesh, set, basin, new Vector2(far.X, far.Y), layer, scratch);
+            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - bytes);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5130</c> follow-up — the LARGE-SEA concept, built in memory (no import, no files; ≤ 5 s with its bake): a 10 km sea on 50 m outer posts, a
+        /// 300 m harbour inset on the coast and one island. A boat's plan leaves the basin by a water portal, crosses the open sea round the island and ends at
+        /// its goal. The production planner (an order, one naval step). 🔴 Red-proof: the open-water grid calling every cell wet ⇒ the plan crosses the island.
+        /// </summary>
+        [Fact]
+        public void CE5130_Concept_ALargeSea_ABoatLeavesTheHarbour_RoundsTheIsland_ToItsGoal()
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var island = new Vector2(0f, -3000f);
+            const float islandR = 500f;
+            float Ground(float x, float y) => Vector2.Distance(new Vector2(x, y), island) <= islandR ? 30f : y < 0f ? -10f : 5f;
+            TerrainHeightGrid Grid(float x0, float cell, int posts)
+            {
+                var z = new float[posts * posts];
+                for (int r = 0; r < posts; r++) for (int c = 0; c < posts; c++) z[r * posts + c] = Ground(x0 + c * cell, x0 + r * cell);
+                return new TerrainHeightGrid(new Vector2(x0), cell, posts, posts, z);
+            }
+            var surfaces = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"water\":\"sea\",\"level\":0},"
+              + "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[-150,-150],[150,-150],[150,0],[-150,0],[-150,-150]]]}}]}", "harbour").Surfaces;
+            var world = new TerrainWorld
+            {
+                Name = "concept-sea", BoundsMin = new Vector2(-5000f, -8000f), BoundsMax = new Vector2(5000f, 2000f), Surfaces = surfaces,
+                Insets = new[] { new TerrainInset { Name = "harbour", Min = new Vector2(-150f), Max = new Vector2(150f), Height = Grid(-170f, 2f, 171) } },
+            };
+            var outer = new OuterGround(new TerrainHeightGrid(new Vector2(-5000f, -8000f), 50f, 201, 201,
+                Enumerable.Range(0, 201 * 201).Select(i => Ground(-5000f + i % 201 * 50f, -8000f + i / 201 * 50f)).ToArray()));
+            outer.AttachSea(0f);
+            world.AttachOuter(outer);
+            var mesh = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { TileCache = null, Layers = NavLayerMask.Naval }.Build(world);
+            _w.SetSingletonManaged(world);
+            _w.SetSingletonManaged<INavmeshProvider>(mesh);
+
+            var from = new Vector3(0f, -60f, 0f);
+            var goal = new Vector3(0f, -4600f, 0f);   // behind the island
+            var boat = Boat(from);
+            Order(boat, goal);
+            Tick();
+            var path = ((ISimulationView)_w).GetManagedComponentRO<AirPath>(boat);
+            clock.Stop();
+
+            Assert.True(path.Points.Length > 2, "a plan");
+            var last = path.Points[^1];
+            Assert.True(Vector2.Distance(new Vector2(last.X, last.Y), new Vector2(goal.X, goal.Y)) < 5f, $"… to its goal, not {last}");
+            float nearIsland = float.MaxValue, nearPortal = float.MaxValue;
+            var portals = NavalPortals.Of(world, mesh, (uint)NavLayerMask.Naval, 0.8f, 1.5f).OnLayer;
+            for (int i = 0; i < path.Points.Length; i++)
+            {
+                var p = new Vector2(path.Points[i].X, path.Points[i].Y);
+                nearIsland = MathF.Min(nearIsland, Vector2.Distance(p, island));
+                foreach (var q in portals) nearPortal = MathF.Min(nearPortal, Vector2.Distance(p, new Vector2(q.X, q.Y)));
+                if (i > 0) Assert.True(Vector3.Distance(path.Points[i - 1], path.Points[i]) < 100f, "one unbroken path");
+            }
+            Assert.True(nearPortal < 6f, $"out of the harbour by a water portal ({nearPortal:0.0} m off the nearest)");
+            Assert.True(nearIsland > islandR, $"round the island, not over it ({nearIsland:0} m from its centre)");
+            Assert.True(path.Length < 1.5f * Vector3.Distance(from, goal), $"no long way round: {path.Length:0} m");
+            Assert.True(clock.Elapsed.TotalSeconds < 5.0, $"the concept fixture takes {clock.Elapsed.TotalSeconds:0.0} s (budget 5 s)");
+        }
+
+        /// <summary>Counts the queries on a navmesh provider, forwarding each.</summary>
+        private sealed class CountingNavmesh : INavmeshProvider
+        {
+            private readonly INavmeshProvider _real;
+            public int Calls;
+            public CountingNavmesh(INavmeshProvider real) => _real = real;
+            public bool IsWalkable(Vector3 p, uint mask = 0xFFFFFFFF) { Calls++; return _real.IsWalkable(p, mask); }
+            public bool ProjectToNavmesh(Vector3 p, out Vector3 at, uint mask = 0xFFFFFFFF) { Calls++; return _real.ProjectToNavmesh(p, out at, mask); }
+            public bool ProjectNear(Vector3 p, float radius, out Vector3 at, uint mask = 0xFFFFFFFF) { Calls++; return _real.ProjectNear(p, radius, out at, mask); }
+            public int SampleNavmeshPoints(Vector3 c, float radius, Span<Vector3> results, uint mask = 0xFFFFFFFF) { Calls++; return _real.SampleNavmeshPoints(c, radius, results, mask); }
+            public bool PathExists(Vector3 a, Vector3 b, uint mask = 0xFFFFFFFF) { Calls++; return _real.PathExists(a, b, mask); }
+            public float PathCost(Vector3 a, Vector3 b, uint mask = 0xFFFFFFFF) { Calls++; return _real.PathCost(a, b, mask); }
+            public uint QueryVersion() => _real.QueryVersion();
+            public int PlanPath(Vector3 a, Vector3 b, Span<NavWaypoint> w, uint mask = 0xFFFFFFFF) { Calls++; return _real.PlanPath(a, b, w, mask); }
+            public int PathCosts(Vector3 from, ReadOnlySpan<Vector3> to, Span<float> costs, float reach, uint mask, DoorStates? doors) { Calls++; return _real.PathCosts(from, to, costs, reach, mask, doors); }
         }
 
         /// <summary>The Surface row is the boat's model. ⭐ CE-3856 (DESIGN_Vehicles_In_Water VW-10) — ⛔ SUPERSEDED "Amphibious still fails loudly": an amphibian is a GROUND body now
@@ -443,6 +585,238 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
         }
     
+        private sealed class OneRoute : IRouteSource
+        {
+            public readonly List<NavRouteWaypoint> Points = new();
+            public bool TryGetTrajectory(EntityRepository repo, int routeNetworkId, out int trajectoryId) { trajectoryId = 0; return false; }
+            public bool TryGetRoute(EntityRepository repo, int routeNetworkId, List<NavRouteWaypoint> into, out bool loop, out int version)
+            {
+                into.Clear(); into.AddRange(Points); loop = false; version = 1; return true;
+            }
+        }
+
+        /// <summary>A boat ordered along: (100, 100) → a Moor at (200, 100) with <paramref name="hold"/> → (100, 300).</summary>
+        private (Entity Boat, NavalMotionSystem System) Berthing(RouteHold hold, float seconds)
+        {
+            var routes = new OneRoute();
+            routes.Points.Add(new NavRouteWaypoint(new Vector3(100f, 100f, 2f), 4f, RouteWaypointKind.Pass, 0f, RouteHold.None, 0f, 0));
+            routes.Points.Add(new NavRouteWaypoint(new Vector3(200f, 100f, 2f), 1.5f, RouteWaypointKind.Moor, 0f, hold, seconds, 0));
+            routes.Points.Add(new NavRouteWaypoint(new Vector3(100f, 300f, 2f), 4f, RouteWaypointKind.Pass, 0f, RouteHold.None, 0f, 0));
+            var boat = Boat(new Vector3(50f, 100f, 2f));
+            _w.SetComponent(boat, new NavigationIntent { Mode = NavigationMode.FollowRoute, RouteEntityId = 5, IntentId = 9 });
+            return (boat, new NavalMotionSystem { RouteSource = routes });
+        }
+
+        private void Tick(NavalMotionSystem system)
+        {
+            _t += Dt;
+            _w.SetSingleton(new GlobalTime { TotalTime = _t });
+            system.Execute(_w, Dt);
+        }
+
+        private bool IsMoored(Entity e) => _w.IsComponentTypeRegistered<Moored>() && _w.HasComponent<Moored>(e);
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5087</c> (Open-Sea Navigation OS-R5…R7) — a route with a Moor waypoint: the boat stands there within 0.5 m and 2° of the leg's heading, still,
+        /// for its hold; then it backs straight out to the approach point (heading kept) and sails on. 🔴 Red-proofs: the berth approach not run (the Moor flown
+        /// through) ⇒ never moored; the back-out skipped ⇒ it turns at the berth and never returns to the approach point bow-east.
+        /// </summary>
+        [Fact]
+        public void CE5087_AMoorWaypoint_BerthsOnTheLegsHeading_HoldsItsTime_BacksOut_AndSailsOn()
+        {
+            var (boat, system) = Berthing(RouteHold.Seconds, 5f);
+            for (int i = 0; i < 30 * 200 && !IsMoored(boat); i++) Tick(system);
+            Assert.True(IsMoored(boat), "never moored");
+            var at = _w.GetComponentRO<SimTransform>(boat).Position;
+            Assert.InRange(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(200f, 100f)), 0f, NavalMotionModel.BerthToleranceM);
+            Assert.InRange(MathF.Abs(RotorcraftModel.YawOf(_w.GetComponentRO<SimTransform>(boat).Rotation)) * 180f / MathF.PI, 0f, NavalMotionModel.BerthHeadingDeg);
+            for (int i = 0; i < 30 * 4; i++) Tick(system);
+            var held = _w.GetComponentRO<SimTransform>(boat).Position;
+            Assert.Equal((at.X, at.Y), (held.X, held.Y));
+            Assert.Equal(0f, _w.GetComponentRO<SimVelocity>(boat).Linear.Length());
+
+            float backHeading = 0f, nearApproach = float.MaxValue;
+            for (int i = 0; i < 30 * 200 && IsMoored(boat); i++)
+            {
+                Tick(system);
+                backHeading = MathF.Max(backHeading, MathF.Abs(RotorcraftModel.YawOf(_w.GetComponentRO<SimTransform>(boat).Rotation)));
+                var p = _w.GetComponentRO<SimTransform>(boat).Position;
+                nearApproach = MathF.Min(nearApproach, Vector2.Distance(new Vector2(p.X, p.Y), new Vector2(100f, 100f)));
+            }
+            Assert.False(IsMoored(boat));
+            Assert.InRange(nearApproach, 0f, 1f);
+            Assert.InRange(backHeading * 180f / MathF.PI, 0f, 2f);
+            var result = NavigationResult.InProgress;
+            for (int i = 0; i < 30 * 300 && result != NavigationResult.Arrived; i++) { Tick(system); result = _w.GetComponentRO<NavigationStatus>(boat).Result; }
+            Assert.Equal(NavigationResult.Arrived, result);
+            var end = _w.GetComponentRO<SimTransform>(boat).Position;
+            Assert.InRange(Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(100f, 300f)), 0f, NavalMotionModel.DefaultArrivalRadiusM + 1f);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-5087</c> — a Pickup hold is the BRAIN's to end (as a helicopter's): Loading is reported, the boat holds until the release rises; a moored and a
+        /// backing-out steady frame allocate nothing. 🔴 Red-proof: the release ignored ⇒ still moored.
+        /// </summary>
+        [Fact]
+        public void CE5087_APickupHold_IsReleasedByTheBrain_AndABerthAllocatesNothing()
+        {
+            var (boat, system) = Berthing(RouteHold.Pickup, 0f);
+            for (int i = 0; i < 30 * 200 && !IsMoored(boat); i++) Tick(system);
+            for (int i = 0; i < 30 * 30; i++) Tick(system);
+            Assert.Equal(MooredState.Moored, _w.GetComponentRO<Moored>(boat).State);
+            Assert.Equal(NavigationPhase.Loading, _w.GetComponentRO<NavigationStatus>(boat).Phase);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            Tick(system);
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+
+            var intent = _w.GetComponentRO<NavigationIntent>(boat);
+            intent.ReleaseHold = true;
+            _w.SetComponent(boat, intent);
+            for (int i = 0; i < 30 * 5; i++) Tick(system);
+            Assert.Equal(MooredState.BackingOut, _w.GetComponentRO<Moored>(boat).State);
+            before = GC.GetAllocatedBytesForCurrentThread();
+            Tick(system);
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5132</c> (Open-Sea Navigation OS-R5a) — a ship whose ramp is at the STERN berths stern-first: at the approach point she stops and swings on the spot, then goes astern down the leg; moored
+        /// within 0.5 m with her heading the leg's REVERSE (2°); released, she leaves AHEAD to the approach point, the heading kept, and the route goes on. A steady frame of the swing, the way in and the way
+        /// out allocates nothing. 🔴 Red-proofs: the stern ramp not read ⇒ she lies bow-to; the way out not reversed ⇒ she backs over the quay.
+        /// </summary>
+        [Fact]
+        public void CE5132_AShipWithASternRamp_SwingsAndBerthsSternFirst_AndLeavesAhead()
+        {
+            const long type = BoatType + 5132;
+            var db = (Fdp.Toolkit.Tkb.TkbDatabase)_w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>()!;
+            var t = new Fdp.Interfaces.TkbTemplate("stern ferry", type);
+            t.AddDescriptor(new BodyGeometryDto { ReferencePoint = ReferencePointKind.GroundCentre, Length = 24f, Width = 6f, Height = 4f });
+            t.AddDescriptor(new HullParamsDto { MaxSpeedMps = 8f, TurnRateDeg = 6f, AccelMps2 = 0.5f, DraughtM = 0.8f });
+            t.AddDescriptor(new VehicleOpeningsDto { Openings = new List<OpeningDto> { new() { Id = 0, Kind = OpeningKind.Ramp, FacingDegrees = 180f, HingeX = -12f, LengthM = 4f, WidthM = 4f, OpenSeconds = 5f } } });
+            db.Register(t);
+            var (boat, system) = Berthing(RouteHold.Seconds, 5f);
+            _w.SetComponent(boat, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)type });
+            float Yaw() => RotorcraftModel.YawOf(_w.GetComponentRO<SimTransform>(boat).Rotation) * 180f / MathF.PI;
+            Vector2 At() { var q = _w.GetComponentRO<SimTransform>(boat).Position; return new Vector2(q.X, q.Y); }
+            float farthest = 0f, turnedPast = 200f;
+            long allocated = 0;
+            for (int i = 0; i < 30 * 700 && !IsMoored(boat); i++)
+            {
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                Tick(system);
+                if (i > 30 * 60 && !IsMoored(boat)) allocated += GC.GetAllocatedBytesForCurrentThread() - before;
+                farthest = MathF.Max(farthest, At().X);
+                if (MathF.Abs(Yaw()) > 30f && MathF.Abs(Yaw()) < 150f) turnedPast = MathF.Min(turnedPast, 200f - At().X);
+            }
+            Assert.True(IsMoored(boat), $"never moored: at {At()}, heading {Yaw():0.0}, {_w.GetComponentRO<NavigationStatus>(boat).Result}");
+            Assert.Equal(0L, allocated);
+            Assert.InRange(Vector2.Distance(At(), new Vector2(200f, 100f)), 0f, NavalMotionModel.BerthToleranceM);
+            Assert.InRange(180f - MathF.Abs(Yaw()), 0f, NavalMotionModel.BerthHeadingDeg);
+            Assert.True(turnedPast > 85f, $"she swung at the approach point, not {turnedPast:0} m off the quay");
+            Assert.True(farthest < 200.6f, $"she ran past the berth: {farthest:0.0}");
+
+            // her ramp was used and is going up (5 s): released, she waits for it, and no longer. 🔴 Red-proof: the state asked for Closed (it stays Closing) ⇒ she never leaves
+            _w.RegisterComponent<Fdp.Toolkit.Behavior.Components.VehicleOpenings>();
+            var ramp = new Fdp.Toolkit.Behavior.Components.VehicleOpenings { Count = 1 };
+            ramp.Slots[0] = new Fdp.Toolkit.Behavior.Components.OpeningSlot { State = Fdp.Toolkit.Behavior.Components.OpeningState.Closing, Since = _t + 4d };
+            _w.AddComponent(boat, ramp);
+            for (int i = 0; i < 30 * 8; i++) Tick(system);
+            Assert.Equal(MooredState.Releasing, _w.GetComponentRO<Moored>(boat).State);
+
+            float nearApproach = float.MaxValue;
+            for (int i = 0; i < 30 * 300 && IsMoored(boat); i++)
+            {
+                Tick(system);
+                farthest = MathF.Max(farthest, At().X);
+                Assert.InRange(180f - MathF.Abs(Yaw()), 0f, 2.1f);
+                nearApproach = MathF.Min(nearApproach, Vector2.Distance(At(), new Vector2(100f, 100f)));
+            }
+            Assert.False(IsMoored(boat));
+            Assert.InRange(nearApproach, 0f, 1f);
+            Assert.True(farthest < 200.6f, $"she went into the quay on leaving: {farthest:0.0}");
+            var result = NavigationResult.InProgress;
+            for (int i = 0; i < 30 * 300 && result != NavigationResult.Arrived; i++) { Tick(system); result = _w.GetComponentRO<NavigationStatus>(boat).Result; }
+            Assert.Equal(NavigationResult.Arrived, result);
+
+            // the route check: the swing needs the whole hull's circle; a bow-to ship does not
+            var world = _w.GetSingletonManaged<TerrainWorld>()!;
+            var route = new[] { new NavRouteWaypoint(new Vector3(30f, 100f, 2f), 4f, RouteWaypointKind.Pass, 0f, RouteHold.None, 0f, 0), new NavRouteWaypoint(new Vector3(200f, 100f, 2f), 1.5f, RouteWaypointKind.Moor, 0f, RouteHold.None, 0f, 0) };
+            var from = new Vector3(25f, 100f, 2f);
+            bool bow = NavalRouteCheck.TryFindShallow(world, from, route, false, 0.8f, 6f, 6f, out _);
+            Assert.False(bow);
+            Assert.True(NavalRouteCheck.TryFindShallow(world, from, route, false, 0.8f, 6f, 6f, out var leg, sternToLengthM: 120f) && leg.Turn && leg.Waypoint == 0, "her stern would swing over the bank");
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-5115</c> (Open-Sea Navigation OS-R4) — a ship's authored route with a leg too shallow for it is a SCENARIO PROBLEM: judged from the intent the
+        /// scenario gave it (not yet applied) and from the one it is running; the leg judged after a Moor starts at the approach point; a route in deep water says
+        /// nothing. 🔴 Red-proof: the check never finds a leg ⇒ no problem listed.
+        /// </summary>
+        [Fact]
+        public void CE5115_AnAuthoredLegThroughShallowWater_IsAScenarioProblem()
+        {
+            var routes = new OneRoute();
+            void Route(params (float X, float Y, RouteWaypointKind Kind)[] points)
+            {
+                routes.Points.Clear();
+                foreach (var p in points) routes.Points.Add(new NavRouteWaypoint(new Vector3(p.X, p.Y, 2f), 4f, p.Kind, 0f, RouteHold.None, 0f, 0));
+            }
+            var boat = Boat(new Vector3(50f, 100f, 2f));
+            _w.RegisterManagedComponent<Fdp.Toolkit.Behavior.Components.UnitIntent>();
+            _w.SetManagedComponent(boat, new Fdp.Toolkit.Behavior.Components.UnitIntent
+            {
+                Behavior = new Fdp.Toolkit.Behavior.Components.IntentSlot { Name = "FollowRoute", Params = "{\"routeEntityId\":5}" },
+            });
+            var problems = new List<Fdp.Toolkit.Scenario.ScenarioProblem>();
+
+            Route((200f, 100f, RouteWaypointKind.Pass), (200f, 300f, RouteWaypointKind.Pass));
+            Assert.Equal(0, Fdp.Toolkit.Scenario.ScenarioProblems.Collect(_w, problems, routes));
+
+            Route((200f, 100f, RouteWaypointKind.Pass), (460f, 100f, RouteWaypointKind.Pass));   // east of x 400 is dry land
+            Assert.Equal(1, Fdp.Toolkit.Scenario.ScenarioProblems.Collect(_w, problems, routes));
+            Assert.Equal((Fdp.Toolkit.Scenario.ScenarioProblemKind.ShallowRoute, boat), (problems[0].Kind, problems[0].Culprit));
+            Assert.Contains("waypoint 2 is over dry land at (40", Fdp.Toolkit.Scenario.ScenarioProblems.Text(_w, problems[0], routes));
+
+            // after a Moor the ship backs to the approach point: the next leg is judged from THERE, not from the berth
+            var from = new Vector3(50f, 100f, 2f);
+            Route((100f, 100f, RouteWaypointKind.Pass), (390f, 100f, RouteWaypointKind.Moor), (100f, 300f, RouteWaypointKind.Pass));
+            Assert.False(NavalRouteCheck.TryFindShallow(_w.GetSingletonManaged<TerrainWorld>(), from, routes.Points, false, 0.8f, 0.5f, 90f, out _));
+            Assert.True(NavalRouteCheck.TryFindShallow(_w.GetSingletonManaged<TerrainWorld>(), from, routes.Points, false, 1.8f, 0.5f, 90f, out var leg), "2 m of water, a 1.8 m draught");
+            Assert.Equal((0, 2f), (leg.Waypoint, MathF.Round(leg.DepthM)));
+
+            // running, the same route is judged from its intent
+            _w.SetManagedComponent(boat, new Fdp.Toolkit.Behavior.Components.UnitIntent());
+            Route((460f, 100f, RouteWaypointKind.Pass));
+            _w.SetComponent(boat, new NavigationIntent { Mode = NavigationMode.FollowRoute, RouteEntityId = 5, IntentId = 9 });
+            Assert.Equal(1, Fdp.Toolkit.Scenario.ScenarioProblems.Collect(_w, problems, routes));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-5116</c> — the TURNS are swept too: on <c>sparse-sea-mini</c> a carrier backed out to an approach point near the shore (y 17750) turns right
+        /// about out of the dredged channel ⇒ warned at that turn, though every straight leg is deep; with the approach point at 17400, and on the committed
+        /// docks route, nothing is. 🔴 Red-proof: the turn not swept ⇒ no warning at 17750.
+        /// </summary>
+        [Fact]
+        public void CE5116_TheTurnAfterBackingOutOfABerth_IsSwept()
+        {
+            var folder = System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "sparse-sea-mini");
+            var world = TerrainWorldParser.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(folder, "sparse-sea-mini.world.geojson")), "sparse-sea-mini", TerrainAssets.ForFolder(folder));
+            var from = new Vector3(10000f, 16500f, 0f);
+            NavRouteWaypoint[] Berth(float approach, float? on) => new[]
+            {
+                new NavRouteWaypoint(new Vector3(10000f, approach, 0f), 6f, RouteWaypointKind.Pass, 0f, RouteHold.None, 0f, 0),
+                new NavRouteWaypoint(new Vector3(10000f, 18070f, 0f), 1.5f, RouteWaypointKind.Moor, 0f, RouteHold.Seconds, 60f, 0),
+            }.Concat(on is { } y ? new[] { new NavRouteWaypoint(new Vector3(10000f, y, 0f), 6f, RouteWaypointKind.Pass, 0f, RouteHold.None, 0f, 0) } : Array.Empty<NavRouteWaypoint>()).ToArray();
+            bool Shallow(NavRouteWaypoint[] route, out ShallowLeg leg) => NavalRouteCheck.TryFindShallow(world, from, route, false, 11f, 43.3f, 1.2f, out leg);
+
+            Assert.True(Shallow(Berth(17750f, 16800f), out var found), "the right-about turn from 17750 leaves the channel");
+            Assert.True(found.Turn);
+            Assert.Equal(0, found.Waypoint);
+            Assert.InRange(MathF.Abs(found.At.X - 10000f), 200f, 320f);
+            Assert.False(Shallow(Berth(17400f, 16800f), out var deep), $"{deep}");   // os-carrier-backs-out
+            Assert.False(Shallow(Berth(17750f, null), out var docks), $"{docks}");   // os-carrier-docks
+        }
+
         /// <summary>
         /// ⭐ <c>CE-13129</c> (§9g.1) — a route LONGER than the navmesh's corridor (256 polygons) is planned whole: one query comes back partial (📐 a 2.7 km zigzag
         /// river: 1031 m short) and the planner chains its legs to the end. 📐 Štěchovice's river → the reservoir is such a route.
@@ -538,6 +912,83 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.Equal(NavigationResult.Arrived, result);
             Assert.False(overShoal, "an 11 m hull never crosses the 3 m shoal");
             Assert.True(Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(0f, 1400f)) <= NavalMotionModel.DefaultArrivalRadiusM + 1f);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5088</c> (Open-Sea Navigation OS-R8) — two deep hulls ordered through each other: each rounds the other by the ONE open-water detour (the
+        /// swimmers', with the vessel table filled once per tick as the kinematics pre-pass does), their centres never closer than a beam, both arrive; and a steady
+        /// frame with a detour on allocates nothing. 🔴 Red-proofs: ships left out of <c>VesselBoxes.Fill</c>, or the detour not asked ⇒ they sail through each other.
+        /// </summary>
+        [Fact]
+        public void CE5088_TwoShipsOrderedThroughEachOther_GiveWay_AndBothArrive()
+        {
+            OpenSeaWorld();
+            _w.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            var vessels = new VesselBoxes();
+            var system = new NavalMotionSystem { Vessels = vessels };
+            var water = TerrainWater.Of(_w.GetSingletonManaged<TerrainWorld>());
+            Entity Ship(float x, float toX, float yaw)
+            {
+                var e = Boat(new Vector3(x, -1500f, 0f));
+                _w.SetComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)DeepType });
+                _w.GetComponentRW<SimTransform>(e).Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw);
+                _w.AddComponent(e, new Fdp.Toolkit.Physics.Components.PhysicsCollider());
+                _w.SetComponent(e, new NavigationIntent { Mode = NavigationMode.PathToPoint, FinalDestination = new Vector3(toX, -1500f, 0f), IntentId = 21 });
+                return e;
+            }
+            var a = Ship(-1200f, 1200f, 0f);
+            var b = Ship(1200f, -1200f, MathF.PI);
+            bool Arrived(Entity e) => _w.GetComponentRO<NavigationStatus>(e).Result == NavigationResult.Arrived;
+            void Step() { vessels.Fill(_w, water); Tick(system); }
+            float closest = float.MaxValue; long allocated = -1;
+            for (int i = 0; i < 30 * 600 && !(Arrived(a) && Arrived(b)); i++)
+            {
+                Step();
+                var pa = _w.GetComponentRO<SimTransform>(a).Position; var pb = _w.GetComponentRO<SimTransform>(b).Position;
+                float d = Vector2.Distance(new Vector2(pa.X, pa.Y), new Vector2(pb.X, pb.Y));
+                closest = MathF.Min(closest, d);
+                if (allocated < 0 && d < 500f)
+                {
+                    long before = GC.GetAllocatedBytesForCurrentThread();
+                    system.Execute(_w, Dt);
+                    allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+                }
+            }
+            Assert.Equal(2, vessels.Count);
+            Assert.True(closest >= 20f, $"they came within {closest:0.0} m (beam 20)");
+            Assert.True(Arrived(a) && Arrived(b), "both reach their points");
+            Assert.Equal(0L, allocated);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-5107</c> (aero's CE-14031) — a deep hull ordered OUTSIDE the open-water grid gets no route (it holds, as before) and a WARNING says so: the goal,
+        /// that it is outside, and the grid's extent — ONCE for the order, not every tick. 🔴 Red-proof: <c>Refused</c> returning the empty path without the warning.
+        /// </summary>
+        [Fact]
+        public void CE5107_ARefusedOpenWaterRoute_IsLoggedOnce_WithTheGoalAndTheGridsExtent()
+        {
+            OpenSeaWorld();
+            var ship = Boat(new Vector3(0f, -1800f, 0f));
+            _w.SetComponent(ship, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)DeepType });
+            var target = new NLog.Targets.MemoryTarget("ce5107") { Layout = "${message}" };
+            var old = NLog.LogManager.Configuration;
+            var cfg = new NLog.Config.LoggingConfiguration();
+            cfg.AddRule(NLog.LogLevel.Warn, NLog.LogLevel.Fatal, target, "*");
+            NLog.LogManager.Configuration = cfg;
+            try
+            {
+                _w.SetComponent(ship, new NavigationIntent { Mode = NavigationMode.PathToPoint, FinalDestination = new Vector3(2600f, 0f, 0f), IntentId = 22 });
+                for (int i = 0; i < 30; i++) Tick();
+                NLog.LogManager.Flush();
+                var lines = target.Logs.Where(l => l.Contains("[NAVAL] no route")).ToList();
+                Assert.Single(lines);
+                Assert.Contains("to (2600, 0)", lines[0]);
+                Assert.Contains("OUTSIDE the grid", lines[0]);
+                Assert.Matches(@"the open-water grid is \(-?\d+, -?\d+\)\.\.\(\d+, \d+\)", lines[0]);
+                var at = _w.GetComponentRO<SimTransform>(ship).Position;
+                Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(0f, -1800f)) < 5f, $"the hull holds: {at}");
+            }
+            finally { NLog.LogManager.Configuration = old; }
         }
 
         /// <summary>

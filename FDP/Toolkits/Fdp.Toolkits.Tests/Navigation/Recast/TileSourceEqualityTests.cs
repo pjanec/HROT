@@ -135,6 +135,54 @@ public class TileSourceEqualityTests
         Assert.Equal(0, between);
     }
 
+    /// <summary>
+    /// ⭐⭐ <c>CE-5130</c> follow-up — the LARGE-LAND concept, built in memory (≤ 5 s with its bake): a 10 km outer on 50 m posts, two 240 m town insets 8 km
+    /// apart and a ridge too steep to drive between them. A vehicle's plan leaves one town, goes round the ridge on the coarse outer mesh and ends in the other,
+    /// whole and no more than 1.5 × the straight line. The production planner (the navmesh provider a unit's solver asks).
+    /// 🔴 Red-proof: the ridge flattened ⇒ the plan crosses x = 4000 inside it.
+    /// </summary>
+    [Fact]
+    public void CE5130_Concept_ALargeLand_AVehicleDrivesFromTownToTown_OverTheCoarseMesh_RoundTheRidge()
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var w = new TerrainWorld { Name = "concept-land", BoundsMin = new System.Numerics.Vector2(-1000f, -5000f), BoundsMax = new System.Numerics.Vector2(9000f, 5000f),
+                                   Insets = new[] { FlatInset("east town", -120f), FlatInset("west town", 7880f) } };
+        const int n = 201;
+        var z = new float[n * n];
+        for (int r = 0; r < n; r++)
+            for (int c = 0; c < n; c++)
+            {
+                float x = -1000f + c * 50f, y = -5000f + r * 50f;
+                // the ridge: x 3900 … 4100, |y| ≤ 2000, 300 m high (slopes well past a vehicle's limit)
+                z[r * n + c] = MathF.Abs(x - 4000f) <= 100f && MathF.Abs(y) <= 2000f ? 305f : 5f;
+            }
+        w.AttachOuter(new OuterGround(new TerrainHeightGrid(new System.Numerics.Vector2(-1000f, -5000f), 50f, n, n, z)));
+        var nav = new RecastNavmeshFactory { TileCache = null, Layers = NavLayerMask.Vehicle, NavalDraughtM = 0f, ShipDraughtM = 0f, BandWater = false }.Build(w)!;
+
+        var from = new System.Numerics.Vector3(0f, 120f, 5f);
+        var to = new System.Numerics.Vector3(8000f, 120f, 5f);
+        var buf = new NavWaypoint[512];
+        int count = nav.PlanPath(from, to, buf, (uint)NavLayerMask.Vehicle);
+        clock.Stop();
+
+        Assert.True(count > 2, "a plan");
+        var end = buf[count - 1].Position;
+        Assert.True(System.Numerics.Vector2.Distance(new(end.X, end.Y), new(to.X, to.Y)) <= 5f, $"… whole, into the other town, not {end}");
+        float length = 0f;
+        for (int i = 1; i < count; i++)
+        {
+            length += System.Numerics.Vector3.Distance(buf[i - 1].Position, buf[i].Position);
+            var a = buf[i - 1].Position; var b = buf[i].Position;
+            if ((a.X - 4000f) * (b.X - 4000f) <= 0f && a.X != b.X)
+            {
+                float y = a.Y + (b.Y - a.Y) * (4000f - a.X) / (b.X - a.X);
+                Assert.True(MathF.Abs(y) > 2000f, $"over the ridge at y {y:0}");
+            }
+        }
+        Assert.InRange(length, 8000f, 1.5f * 8000f);
+        Assert.True(clock.Elapsed.TotalSeconds < 5.0, $"the concept fixture takes {clock.Elapsed.TotalSeconds:0.0} s (budget 5 s)");
+    }
+
     // ── ⭐⭐ CE-5096 (sparse terrain B5 ①) — the bake recipe is one record, NavmeshBakeSettings ──────────────────────────────
 
     private static (RecastNavmeshFactory Factory, INavmeshProvider? Provider) Bake(TerrainWorld w, NavmeshBakeSettings settings)
@@ -155,7 +203,7 @@ public class TileSourceEqualityTests
     /// 🔴 Red-proof: the default's bytes folded into the key too.
     /// </summary>
     [Theory]
-    [InlineData("test-town", 610, "36DE0F00D8F9E4645AB87FFBCC06CB5FEFE3D69068991EF1079D66C49908CEEF")]   // ⭐ re-keyed twice `2026-12-24` (CE-5096): water cuts a cell by POLYGON overlap, and a footprint triangle that misses a piece is skipped — the same navmesh both times (0 of 574 tiles differ), new keys
+    [InlineData("test-town", 610, "57FBAF3E0CCDE09D3403CD30E20795131EBEAB4F63141F22E91FDB090CAB446E")]   // ⭐ re-keyed by the acro merge `2026-12-25` (acro's CE-3851 shoreline-edge water cut: acro's own head gives this digest) · ⭐ re-keyed twice `2026-12-24` (CE-5096): water cuts a cell by POLYGON overlap, and a footprint triangle that misses a piece is skipped — the same navmesh both times (0 of 574 tiles differ), new keys
     [InlineData("bt-range", 162, "151790B8C35795218986F596DC39AF0CAC857EDC8DD22C2007C008BBC552C6B2")]
     [InlineData("cqb-village", 280, "D5EE4C0E4D6DA74D3C68957BCA1F7909797B555F55AF46791D38533EA4A9B976")]
     public void CE5096_TheDefaultRecipe_KeepsEveryTileKey(string terrain, int tiles, string digest)
@@ -230,5 +278,51 @@ public class TileSourceEqualityTests
         var bad = Assert.Throws<ArgumentException>(() => new RecastNavmeshBaker { Settings = NavmeshBakeSettings.Default with { CoarseCellSize = 0.35f } }
             .Bake(new TerrainTileTriangles(w), NavLayerMask.Infantry));
         Assert.Contains("0.35", bad.Message);
+    }
+}
+
+/// <summary>
+/// ⭐ the warm-load gather (DESIGN_Sparse_Terrain_Build §20, step 2; CLAUDE.md "HOT PATH — NO ALLOCATION") — gathering a terrain's tiles a SECOND time allocates
+/// nothing: the region lists and the water / volume clip's lists are the thread's own, reused (📐 sparse-land-mini: 1 663 MB → 1 MB for the gather alone).
+/// 🔴 Red-proof: the clip's pool handing out a NEW list each time ⇒ bytes on the second pass.
+/// </summary>
+public class TileGatherAllocationTests
+{
+    [Fact]
+    public void TheSecondGatherOfEveryTile_AllocatesNothing_ClippedWaterCellsIncluded()
+    {
+        var folder = Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "test-town");
+        var w = TerrainWorldParser.Parse(File.ReadAllText(Directory.GetFiles(folder, "*.world.geojson").Single()), "test-town", TerrainAssets.ForFolder(folder));
+        var src = new TerrainTileTriangles(w);
+        Assert.True(src.TryGetBounds(out var mn, out var mx));
+        var v = new List<float>(); var i = new List<int>();
+        int tris = 0;
+        long Pass()
+        {
+            long a0 = GC.GetAllocatedBytesForCurrentThread();
+            for (float x = mn.X; x < mx.X; x += 24f)
+                for (float z = mn.Z; z < mx.Z; z += 24f)
+                { v.Clear(); i.Clear(); src.Gather(x - 3f, z - 3f, x + 27f, z + 27f, v, i); tris += i.Count / 3; }
+            return GC.GetAllocatedBytesForCurrentThread() - a0;
+        }
+        Pass();
+        tris = 0;
+        long bytes = Pass();
+        if (bytes != 0)   // name the tiles that still allocate (the diagnosis a red needs)
+        {
+            var hits = new System.Text.StringBuilder(); int calls = 0;
+            for (float x = mn.X; x < mx.X; x += 24f)
+                for (float z = mn.Z; z < mx.Z; z += 24f)
+                {
+                    calls++;
+                    long b0 = GC.GetAllocatedBytesForCurrentThread();
+                    v.Clear(); i.Clear(); src.Gather(x - 3f, z - 3f, x + 27f, z + 27f, v, i);
+                    long d = GC.GetAllocatedBytesForCurrentThread() - b0;
+                    if (d != 0 && hits.Length < 600) hits.Append(FormattableString.Invariant($"({x:0},{z:0}) {d} B; "));
+                }
+            Assert.Fail($"{bytes} B over {calls} gathers: {hits}");
+        }
+        Assert.True(tris > 10000, $"{tris} triangles");
+        Assert.Equal(0, bytes);
     }
 }

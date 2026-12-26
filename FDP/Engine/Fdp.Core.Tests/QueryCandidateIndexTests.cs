@@ -5,9 +5,9 @@ using Xunit;
 using System.Numerics;
 using A = Fdp.Core.SimTransform;      // ⭐ CE-16024 — production, not a fixture
 using B = Fdp.Core.SimVelocity;
-using C = Fdp.Tests.DeterministicSimulationTests.Position;
-using D = Fdp.Tests.DeterministicSimulationTests.Velocity;
-using E = Fdp.Tests.DeterministicSimulationTests.Acceleration;
+using C = Fdp.Toolkit.Combat.Components.Health;             // ⭐ CE-16024 — this test needs FIVE
+using D = Fdp.Toolkit.Combat.Components.WeaponState;       //   DISTINCT component types, so A..E are
+using E = Fdp.Toolkit.Motion.AirArena;                     //   five different production components
 
 namespace Fdp.Tests
 {
@@ -30,9 +30,9 @@ namespace Fdp.Tests
                 var e = w.CreateEntity();
                 if (rng.Next(2) == 0) w.AddComponent(e, new A { Position = new WorldPoint(i, 0f, 0f) });
                 if (rng.Next(4) == 0) w.AddComponent(e, new B { Linear = new Vector3(i, 0f, 0f) });
-                if (rng.Next(10) == 0) w.AddComponent(e, new C { X = i });
-                if (rng.Next(50) == 0) w.AddComponent(e, new D { VX = i });
-                if (rng.Next(200) == 0) w.AddComponent(e, new E { AX = i });
+                if (rng.Next(10) == 0) w.AddComponent(e, new C { Current = i });
+                if (rng.Next(50) == 0) w.AddComponent(e, new D { Ammo = i });
+                if (rng.Next(200) == 0) w.AddComponent(e, new E { Centre = new Vector3(i, 0f, 0f) });
             }
             for (int i = 0; i < 300; i++)
             {
@@ -77,7 +77,7 @@ namespace Fdp.Tests
             {
                 var before = Walk(w.Query().With<E>().Build());
                 var late = w.CreateEntity();                       // a structural change INSIDE the scope
-                w.AddComponent(late, new E { AX = 1 });
+                w.AddComponent(late, new E { Centre = new Vector3(1, 0f, 0f) });
                 var after = Walk(w.Query().With<E>().Build());
                 Assert.Equal(before.Count + 1, after.Count);
                 Assert.Contains(late.Index, after);
@@ -115,7 +115,7 @@ namespace Fdp.Tests
                 {
                     var e = w.CreateEntity();
                     w.AddComponent(e, new B { Linear = new Vector3(i, 0f, 0f) });
-                    if (rng.Next(3) == 0) w.AddComponent(e, new D { VX = i });
+                    if (rng.Next(3) == 0) w.AddComponent(e, new D { Ammo = i });
                 }
                 w.Tick();
                 SameInsideAndOut(w, $"round {round}");
@@ -154,7 +154,7 @@ namespace Fdp.Tests
                     using (w.QueryIndexScope())
                     {
                         var e = toggled[passes++ % toggled.Count];
-                        w.AddComponent(e, new E { AX = 1 });   // ⭐ the structure moves ⇒ the index is stale ⇒ the owner rebuilds it
+                        w.AddComponent(e, new E { Centre = new Vector3(1, 0f, 0f) });   // ⭐ the structure moves ⇒ the index is stale ⇒ the owner rebuilds it
                         Assert.Equal(expected, Walk(w.Query().With<A>().With<B>().Build()));
                         foreach (var q in Queries(w)) foreach (var _ in q) { }
                         w.RemoveComponent<E>(e);

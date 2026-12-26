@@ -1,12 +1,13 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-21
-build-state: DESIGN — measured (§2); D-1…D-5 APPROVED (user 2026-12-21, §6); ⭐ two independent reviews folded in (§7 — they CORRECT H-2, H-3, H-7, H-11 and add items CE-3762…CE-3768); nothing built
-current-answer: ⭐ §7 FIRST (the review's corrections override §3 where they differ) · §1 the concept · §2 the measured seams · §3 the rules · §5 the items
+updated: 2026-12-25
+build-state: BUILT slice by slice — the AS BUILT sections §5a…§5n (§5n: a vehicle drives onto a deck, CE-5123); D-1…D-5 APPROVED (user 2026-12-21, §6); ⭐ two independent reviews folded in (§7 — they CORRECT H-2, H-3, H-7, H-11 and add items CE-3762…CE-3768)
+current-answer: ⭐ §5a…§5n for what is built · §7 FIRST (the review's corrections override §3 where they differ) · §1 the concept · §2 the measured seams · §3 the rules · §5 the items
 stale-below: nothing
 known-rot: none
 known-conflict: ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.5 makes a frame's ramp a DOOR (C5) and DESIGN_Water_And_Boats.md NV-11 / R-4426 a "door + a ramp link"; this design makes the ramp a piece driven by the vehicle's OPENING (§3 H-7) — resolved here once the user approves, then both are marked
 related-designs:
+  - DESIGN_Gangway.md — OWNS the narrow ramp at a ship's side: men from a quay onto a deck, to a place, a seat or a gun aboard (DESIGN, 2026-12-25)
   - ../undersea/DESIGN_Undersea_Warfare.md — OWNS a watertight layout (a submarine), hatches that open only above the water, flooding by room (DESIGN, 2026-12-24)
   - DESIGN_Shipboard_Aviation.md — OWNS the AIR half of a deck: how an aircraft lands on a moving deck, rides it (CE-3819) and takes off again, and the framed runway a carrier is
   - DESIGN_Open_Sea_Navigation.md — brings an open-sea ship to a berth and holds it MOORED (a standing frame) so its ramp meets the quay
@@ -514,11 +515,109 @@ outside this repo draws from the wire and must skip value 2 itself — not verif
 carried (it lies in the world; the cloud leaves it with the vessel). A fire volume (`burns`) inside a frame: not measured.
 ✅ Rails `FrameReaderTests.CE3768_…` (three); scenario `nv-ship-smoke`.
 
+### 5m AS BUILT — CE-5121, the LCT car ferry's deck and bow ramp *(zones `2026-12-25`; [NOTE unreal-ig](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Ferries_And_Cutter.md) — the note lives on the unreal-ig branch)*
+
+| item | built | rail |
+|---|---|---|
+| the deck | `assets/buildings/lct-cardeck.building.json` — floor z +0.85, x −30 … +23.62, ±3.8 lane, stern wall and two side walls (hull, merged), roof aft of x +3.4 (3.3 m headroom) | `FrameReaderTests.CE11133_…` |
+| the ramp | `Gen.Openings` hinge (23.62, 0, 0.84), 9.75 × 7.6, **`DownDegrees` 105** (from vertical = the note's 15° below level); C-5 stops the lip on the sand | `NedTkbBuilderCombatTests.CE5121_TheCarFerrysDeckAndRamp` |
+| drive-off | the same machinery as the LCM (CE-3753), no new code | `nv-ferry-jeep-drives-off` ✅ |
+| not built | the closed ramp's rake (CE-5122) · ~~driving ON~~ ⇒ **built, §5n (CE-5123)** · the side walkways at z +4.55 | — |
+
+**Cinderella's stern ramp and garage — CE-5112 (zones `2026-12-25`, the note's §②, HrotUnreal `c5bbc5e`):**
+
+| item | built | rail |
+|---|---|---|
+| the garage | `assets/buildings/cinderella-garage.building.json` — floor z +2.13, x −90.70 … +40, ±13, 8.86 m high; side walls and forward bulkhead (hull, merged); stern open; 10 passenger seats aft (x −80 … −72, y ±6.9) | `FrameReaderTests.CE11133_…` |
+| the ramp | hinge (−90.70, 0, 2.13), 9.12 × 19.3, `FacingDegrees` 180, **`DownDegrees` 91** (from vertical: 0.8° below level) ⇒ the lip at (−99.82, 0, +1.97), on the 2 m quay. The IG's 95° would put it under that quay; the door cuts the stern lip past 97.7° | `NedTkbBuilderCombatTests.CE5112_…` |
+| on foot | a man walks from the quay up onto the garage floor, and off it down to the quay | `FrameReaderTests.CE5112_AManWalksThroughCinderellasSternRamp` (red-proved) |
+| in use | she berths stern-first, men and a jeep board over the ramp (ship, CE-5132): [Open_Sea_Navigation §7 OS-R5a](DESIGN_Open_Sea_Navigation.md); `os-carrier-loads` ✅. Not built: closed it is drawn vertical (CE-5122) | — |
+
+**The Damen LSV's main deck — CE-19040 (acro `2026-12-25`, [their note](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Damen_LSV.md)):** type 163, `assets/buildings/damen-lsv-deck.building.json`, z +3.7, x −4 … +18, ±5.1, a 1.0 m rail, men walk on it. The cranes, the davit boats, the deck block and the davit post stand on it as [unreal-ig measured them](../../blueprints/batches/NOTE_UnrealIg_To_Acro_Lsv_Deck_And_Gangway.md). ⚠ Not in it: the forecastle, the low aft deck.
+
 ### ⛔ HISTORY — the first slice plan (superseded by the items above)
 
 | slice | was |
 |---|---|
 | A | CE-3746 · B1 → CE-3747 · B2 → CE-3748 · B3 → CE-3749 · B4 → CE-3750 · B4′ → CE-3751 · B5 → CE-3753 · B6 → CE-3754 + CE-3755 |
+
+### 5n AS BUILT — CE-5123, a vehicle DRIVES ONTO a deck *(ship `2026-12-25`; the reverse of §5g; [HANDOFF](../../blueprints/batches/HANDOFF_Zones_To_Ship_Vehicle_Drive_On.md))*
+
+**INVENTORY** *(graph on the merge `2d71e1b830`: `search_graph` name `.*(Ramp|DeckNodes|WalkAboard|DriveOn|MoveAboard).*` total 176, first 60 read; `.*(Deck|Aboard|Embark).*` Class total 60, all read; plus grep; index coverage cannot be checked through the CLI)* — what already goes aboard over a ramp: `DeckNodes` (CE-3738, men: to the ramp's foot, ask it down, wait, walk up in the craft's frame, ask it up) ·
+`LocomotionMoveTo.WalkAboard` + `MoveAboardExecutor` + `PathfindingSolverSystem.SolveInFrame` (CE-16000, a goal in a vehicle's frame) · `VehicleOpeningsSystem` (the ramp's one arbiter) · `MarkAboard` / `CarrySystem` (hulls too). Outbound only: `RampLeg` (men), the bank splice (CE-3753).
+
+```mermaid
+classDiagram
+  class MoveToLocation { <<existing>> target, on : the ship - its frame }
+  class DeckNodes { <<existing, men>> Stand, +DriveOn - a vehicle }
+  class LocomotionMoveTo { <<existing>> Issue - to the approach, WalkAboard - in the frame }
+  class PathfindingSolverSystem { <<existing>> SolveInFrame - straight for a vehicle, +BoardingWater - the leg over the wash }
+  class VehicleOpeningsSystem { <<existing, the ramp's arbiter>> +reach - the ramp's length and the wash }
+  class MarkAboard { <<existing>> a hull on a frame's floor }
+  class CarrySystem { <<existing>> }
+  MoveToLocation --> DeckNodes : on a ship with a ramp, the mover a vehicle not aboard
+  DeckNodes --> LocomotionMoveTo
+  DeckNodes --> VehicleOpeningsSystem : Lower, Raise (OpeningRequestEvent)
+  LocomotionMoveTo --> PathfindingSolverSystem
+  PathfindingSolverSystem --> MarkAboard : up the ramp
+  MarkAboard --> CarrySystem : a body that did not move itself keeps its place
+```
+*What it shows that prose hid: no new class, no new wire field and no second planner — drive-on is a second method beside the men's, over the same four pieces.*
+
+```mermaid
+sequenceDiagram
+  participant B as the jeep's brain - MoveToLocation on the ferry
+  participant G as the ground planner
+  participant O as the ramp's arbiter
+  participant K as the jeep's hull on the frame
+  B->>G: to the far point, on the ramp's axis (skipped when already in line)
+  B->>G: to the near point, clear of the ramp's swing
+  B->>O: lower the ramp
+  Note over B: stands until it is down
+  B->>K: to the deck place, in the ferry's frame (straight up the ramp)
+  K->>K: MarkAboard on the ramp, carried from there
+  B->>O: raise the ramp (refused while anything is on it)
+```
+
+```mermaid
+graph TD
+  subgraph CGF["brain node, each brain tick"]
+    ML["MoveToLocation"] --> DN["DeckNodes.DriveOn"]
+  end
+  subgraph SIM["SimHost, each tick"]
+    BR["NavigationIntentBridge"] --> PS["PathfindingSolver"]
+    VO["VehicleOpeningsSystem"]
+    CK["CarKinematics - the climb, MarkAboard"] --> CS["CarrySystem"]
+  end
+  DN --> BR
+  DN --> VO
+  PS --> CK
+```
+*Caption: no new system is scheduled; every box already runs each tick.*
+
+| decision | why | rejected |
+|---|---|---|
+| **the order is `MoveToLocation` with `on` = the ship**, the target in the ship's frame | the place stays right while the ship swings or sails; a height is part of it | a plain world point on the deck: `MoveToLocation` drops its height (it lands on the sea bed under the ship), and it goes stale when the ship moves |
+| **the brain stages it** (approach → ramp → up), as the men's `DeckNodes` does | the ramp must be ASKED down and waited for, which only a behaviour does; the ground leg is an ordinary plan to a point on the beach | an END half in the planner, mirroring CE-3753's splice: the planner's snapshot has no TKB, so it cannot see the ramp (CE-3620), and it could not wait |
+| **on the ramp's axis first**, then straight up | a hull cannot sidestep onto a 7.6 m ramp; a car needs its turn radius to come into line | steering for the ramp from anywhere (it meets the side of the slab) |
+| **the near point is clear of the ramp's swing** by half the vehicle + 1.5 m, **and on dry ground** (3 m of it behind) | a ramp must not come down on the vehicle that waits for it; a vehicle's plan never ends in water, and a beached craft's ramp comes down in the wash | the men's 0.35 m |
+| **the line-up is 3.5 turn radii long** (≥ 14 m) | 📐 with 14 m the HMMWV stood 3.5 m beside the line, and could not turn away from the water | a fixed length |
+| **the leg aboard is marked Water** where it crosses a water polygon | 📐 without it the jeep stood at the water's edge before the lowered ramp (the CE-3848 entry rule). The fording depth still limits it: a car ferry beached too far out is refused | dropping the entry rule for a boarding vehicle |
+| **a place off the ramp's line is reached in two moves**: in through the middle of the bow, then to it | a straight line to it crosses a corner of the side wall | — |
+
+**Measured** (`nv-ferry-jeep-drives-on`, HMMWV, 4 m/s): on the ramp's line at 20 s, ramp down at 30 s, `Aboard` on the ramp at 33.5 s, at its place at 41 s, 0.5 m short of the point; the hull reads the ramp as its floor going UP (z −0.15 → 0.44 → 0.85) — the handoff's open question, no change needed. While the ferry backs off, turns and sails 300 m, its place on the deck does not change at all. 📐 Before, it crept 7 cm aft in one voyage: `AboardMarking` read a parked body's place back from its rounded world position every tick; a body that did not move itself now keeps its place (men and aircraft too — the one marker).
+
+| rail | red-proved by |
+|---|---|
+| `EmbarkNodesTests.CE5123_AJeep_LinesUp_WaitsForTheRamp_AndDrivesAboard` | the drive-on branch off · the wait for the ramp dropped · the turn-in through the bow dropped |
+| `VehicleOpeningsTests.CE5123_ARamp_IsAskedDown_FromClearOfItsSwing_NotFromAfar` | the wash out of the reach |
+| `PathfindingSolverSystemTests.CE5123_AVehiclesLegAboard_OverTheWash_IsMarkedWater` · `CE16000_…` (a vehicle goes straight on a deck) | the mark dropped · the person test dropped |
+| `FrameReaderTests.CE5123_AParkedJeep_KeepsItsSpot_OnATurningShip` | the marker always re-reads the place (2.7 mm in the rail) |
+| scenarios `nv-ferry-jeep-drives-on` · `nv-ferry-jeep-round-trip` | — |
+
+⭐ **The terrain is `beach-yard`** (`scripts/gen-naval-yards.py`, 400 × 560 m, one sloping beach): its navmesh loads in 1–4 s where `coast` takes 24–62 s. Use it for boat and ferry work that needs only a beach. The times above were measured on `coast`; on `beach-yard` the jeep is at its place at 39 s.
+
+⚠ **Not covered:** a vehicle drives straight on a deck (the template's mesh is a man's), so it does not go round a vehicle already parked there; and a plain world point on a deck is still not a drive-on order — `on` names the ship.
 
 ## 7. Independent review — findings and corrections *(`2026-12-21`, user: "run independent review to find gaps and flaws")*
 

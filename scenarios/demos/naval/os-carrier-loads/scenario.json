@@ -1,0 +1,202 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "harbour-yard",
+    "description": "What: The Cinderella berths stern-first at the quay, where four marines and a jeep wait. At 65 s the marines are ordered to embark, at 125 s, when they are in, the jeep to a place in her garage: the stern ramp comes down and they go aboard over it. Judge: (F5) all four marines aboard, in their seats, and (F6) the jeep parked in the garage before 250 s. (R4) nobody in the water; (R5, R6) the jeep never goes through her side or off the quay's edge; (R7) she lies still. Fail: anyone in the sea, or the jeep stuck on the quay. CE-5084, CE-5112, CE-5123."
+  },
+  "entities": {
+    "c5084003-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          250,
+          861,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 159
+      },
+      "EntityInfo": {
+        "Name": "Cinderella",
+        "ForceId": "Friend"
+      }
+    },
+    "c5084003-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          250,
+          862,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Berth route",
+        "ForceId": "Friend"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": 250,
+            "Y": 862,
+            "Z": 0,
+            "TargetSpeed": 6
+          },
+          {
+            "X": 250,
+            "Y": 902.5,
+            "Z": 0,
+            "TargetSpeed": 1.5,
+            "Kind": "Moor"
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "c5084003-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          252,
+          1012,
+          2
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Marine 1",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "c5084003-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          254,
+          1012,
+          2
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Marine 2",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "c5084003-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          256,
+          1012,
+          2
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Marine 3",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "c5084003-0000-4000-8000-000000000006": {
+      "SimTransform": {
+        "Position": [
+          258,
+          1012,
+          2
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Marine 4",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "c5084003-0000-4000-8000-000000000007": {
+      "SimTransform": {
+        "Position": [
+          270,
+          1050,
+          2
+        ],
+        "Rotation": [
+          0,
+          0,
+          -1.0,
+          0.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "EntityInfo": {
+        "Name": "Blue Jeep",
+        "ForceId": "Friend"
+      }
+    }
+  }
+}

@@ -6,11 +6,15 @@ metres -> cm, written as it is: Unreal's OBJ import flips y itself), the ground 
 
 --forward   which glTF axis the nose points along (+z, -z, +x, -x); glTF is y-up
 --yaw       then turn it about the vertical (degrees, + = nose left) - for a model turned in its own file
+--up        which glTF axis is UP (default +y; b16 2026-12-25: the minigun's file lies on its side, up = -x) - turned onto +y before --forward
+--scale     model units -> metres directly, instead of --length (a weapon whose footprint is not its real length: a mortar's tube leans)
 spec "measureBelow": f - length and middle measured on what lies below f of the height (a helicopter's fuselage, not its blades)
 --length    the real overall length (m) - the model is scaled to it
---spec      {"parts": {"Hull": ".*", "Turret": "Turret.*"},        node-name regexes, first match wins (a node matching none goes to the first part)
+--spec      {"parts": {"Hull": ".*", "Turret": "Turret.*"},        node-name regexes (or "#14" = node index 14), first match wins (a node matching none goes to the first part)
              "cuts": [{"from": "Turret", "to": "Gun", "box": [[x0, y0, z0], [x1, y1, z1]]}],   triangles whose centroid lies in the box (OUTPUT frame, m) move; "outside": [cx, cy, r] = and farther than r from that vertical axis
              "hull": "Hull"}                                       the part whose footprint centres the origin ("*" = the whole model)
+            a part named "_..." is LEFT OUT (not written, not measured: the M120's ammunition boxes); a cut may give "seg": [[x0,y0,z0],[x1,y1,z1]], "r": r
+            instead of / as well as "box": triangles whose centroid lies within r of that segment (a slanted barrel's cradle, b16)
 Prints and writes each part's bounds; the turret ring and the gun's trunnion are read off them by the caller (the kit job).
 """
 import argparse, json, os, re, shutil
@@ -44,7 +48,9 @@ def load(path):
 def main():
     ap = argparse.ArgumentParser()
     for k in ("gltf", "out", "name", "forward", "spec"): ap.add_argument("--" + k, required=True)
-    ap.add_argument("--length", type=float, required=True)
+    ap.add_argument("--length", type=float, default=0.0)
+    ap.add_argument("--scale", type=float, default=0.0)   # b16: model units -> metres, instead of --length
+    ap.add_argument("--up", default="+y")                 # b16: the glTF axis that is up (the minigun: -x)
     ap.add_argument("--yaw", type=float, default=0.0)   # a model turned about the vertical in its own file (the MH-6: 45 deg) - degrees, + turns the nose left
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True); spec = json.loads(a.spec)
     g, acc, base = load(a.gltf)
@@ -59,11 +65,15 @@ def main():
     # glTF (x, y up, z) -> HROT (x fwd, y left, z up) by the nose axis
     fwd = {"+z": lambda P: np.c_[P[:, 2], P[:, 0], P[:, 1]], "-z": lambda P: np.c_[-P[:, 2], -P[:, 0], P[:, 1]],
            "+x": lambda P: np.c_[P[:, 0], -P[:, 2], P[:, 1]], "-x": lambda P: np.c_[-P[:, 0], P[:, 2], P[:, 1]]}[a.forward]
+    UPM = {"+y": np.eye(3), "-x": np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1]]), "+x": np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1]]),
+           "+z": np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]]), "-z": np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]])}[a.up]   # rows: the new x, y, z
+    fwd0 = fwd; fwd = lambda P: fwd0(P @ UPM.T)
     yr = np.radians(a.yaw); YAW = np.array([[np.cos(yr), -np.sin(yr), 0], [np.sin(yr), np.cos(yr), 0], [0, 0, 1]])
     names = list(spec["parts"]); tris = {p: [] for p in names}
     for i, n in enumerate(g["nodes"]):
         if "mesh" not in n: continue
-        part = next((p for p in names if re.fullmatch(spec["parts"][p], n.get("name", ""))), names[0])
+        # a regex matches the node's name OR "#<node index>" (the LCT ferry: every node is "Material2" - its bow ramp is node #14)
+        part = next((p for p in names if re.fullmatch(spec["parts"][p], n.get("name", "")) or re.fullmatch(spec["parts"][p], f"#{i}")), names[0])
         W = M(i)
         sk = g["skins"][n["skin"]] if "skin" in n else None   # a SKINNED mesh (the Pelican): its vertices follow its joints (bind pose), the node's own transform is ignored (glTF spec)
         if sk: JM = [M(j) @ ib for j, ib in zip(sk["joints"], acc(sk["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1))]
@@ -78,21 +88,26 @@ def main():
             else:
                 H = fwd((W @ np.c_[P, np.ones(len(P))].T).T[:, :3]) @ YAW.T
             I = (acc(pr["indices"]).ravel().astype(int) if "indices" in pr else np.arange(len(P))).reshape(-1, 3)
+            if not sk and np.linalg.det(W[:3, :3]) < 0: I = I[:, ::-1]   # b16: a MIRRORED node (negative scale) turns its faces inside out - wind them back (the pickup)
             tris[part].append([pr.get("material", 0), H, U, I])
-    allp = np.vstack([H[np.unique(I)] for L in tris.values() for _, H, _, I in L if len(I)])   # only vertices a triangle uses: a stray unreferenced one (the Sea Trident's 10 m spike) must not set the size
+    allp = np.vstack([H[np.unique(I)] for p_, L in tris.items() if not p_.startswith("_") for _, H, _, I in L if len(I)])   # only vertices a triangle uses: a stray unreferenced one (the Sea Trident's 10 m spike) must not set the size
     hull = allp if spec.get("hull") == "*" else np.vstack([H[np.unique(I)] for _, H, _, I in tris[spec.get("hull", names[0])] if len(I)])   # "*": the whole vehicle
     if "measureBelow" in spec:   # a helicopter: its length (and middle) from the FUSELAGE - what lies below this fraction of the height, not the blades
         z0 = allp[:, 2].min(); hull = hull[hull[:, 2] < z0 + spec["measureBelow"] * (allp[:, 2].max() - z0)]
     L = hull if "measureBelow" in spec else allp
-    k = a.length / (L[:, 0].max() - L[:, 0].min())
+    k = a.scale if a.scale > 0 else a.length / (L[:, 0].max() - L[:, 0].min())
     c = np.array([(hull[:, 0].min() + hull[:, 0].max()) / 2, (hull[:, 1].min() + hull[:, 1].max()) / 2, allp[:, 2].min()])
     for L in tris.values():
         for t in L: t[1] = (t[1] - c) * k
     for cut in spec.get("cuts", []):   # move triangles by centroid
-        lo, hi = np.array(cut["box"][0]), np.array(cut["box"][1]); moved = 0
+        lo, hi = (np.array(cut["box"][0]), np.array(cut["box"][1])) if "box" in cut else (np.full(3, -1e9), np.full(3, 1e9)); moved = 0
+        sg = (np.array(cut["seg"][0]), np.array(cut["seg"][1]), float(cut["r"])) if "seg" in cut else None   # b16: within r of a segment
         ox = cut.get("outside")   # [cx, cy, r]: and farther than r from that vertical axis - a rotor's blades, not the spine under them (the Comanche)
         def sel(C):
             m = np.all((C >= lo) & (C <= hi), 1)
+            if sg:
+                d_ = sg[1] - sg[0]; t_ = np.clip((C - sg[0]) @ d_ / (d_ @ d_), 0, 1)
+                m &= np.linalg.norm(C - (sg[0] + t_[:, None] * d_), axis=1) <= sg[2]
             return m & (np.hypot(C[:, 0] - ox[0], C[:, 1] - ox[1]) > ox[2]) if ox else m
         for mat, H, U, I in tris[cut["from"]]:
             inb = sel(H[I].mean(1))
@@ -103,7 +118,7 @@ def main():
         print(f"cut {cut['from']} -> {cut['to']}: {moved} triangles")
     out = {"name": a.name, "scale": k, "parts": {}, "materials": {}}
     for part, L in tris.items():
-        if not L: continue
+        if not L or part.startswith("_"): continue   # b16: a left-out part
         fn = f"SM_{a.name}_{part}.obj"; vb = 0; groups = {}
         P_all = []
         with open(os.path.join(a.out, fn), "w", encoding="ascii") as o:
@@ -122,6 +137,8 @@ def main():
         print(f"{part}: {n_tris} triangles, x {P[:, 0].min():.2f}..{P[:, 0].max():.2f} y {P[:, 1].min():.2f}..{P[:, 1].max():.2f} z {P[:, 2].min():.2f}..{P[:, 2].max():.2f}")
     for mi, m in enumerate(g.get("materials", [])):
         t = m.get("pbrMetallicRoughness", {}).get("baseColorTexture"); f = m.get("pbrMetallicRoughness", {}).get("baseColorFactor")
+        sg = m.get("extensions", {}).get("KHR_materials_pbrSpecularGlossiness", {})   # the older spec-gloss model (the cutter): its diffuse IS the base colour
+        t = t or sg.get("diffuseTexture"); f = f or sg.get("diffuseFactor")
         look = {"twoSided": bool(m.get("doubleSided")), "alpha": m.get("alphaMode", "OPAQUE")}   # the glTF's own: a one-plane wall is TWO-sided
         if look["alpha"] == "BLEND" and (f or [1, 1, 1, 1])[3] < 0.5:   # see-through GLASS (the MH-6's canopy: 10 % opaque) - ⛔ the cut-out material drew it SOLID
             out["materials"][mi] = {"color": [0.03, 0.045, 0.05, 1], **look, "alpha": "OPAQUE", "glass": True}; continue   # a dark tinted pane, like the other kits' glass

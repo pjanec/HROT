@@ -72,6 +72,35 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Infantry_Hunter] = D(3, 1, 225, 130, 25, 38, 0),   // Hunter (12-gauge) — SISO Civilian · shotgun · Mossberg 500 12 ga (hunter)
             [TkbEntityTypes.Infantry_ThermalObserver] = D(3, 1, 225, 11, 151, 0, 0),   // Observer (thermal sight) — SISO Army · sensors (thermal sight)
             [TkbEntityTypes.Infantry_Grenadier] = D(3, 1, 225, 11, 1, 20, 0),   // Rifleman (grenadier) — SISO Army · weapon non-specific · hand grenade (CE-4987: the rifleman's body + M67 grenades; the 2004 row's pattern, US Army) — added by coordinator at the ui (CE-6557) × backend (CE-4987) merge
+            // ⭐ CE-13187 (NOTE_UnrealIg_To_Backend_Usvs_Drones_And_Vehicles) — unreal-ig's new models. The category is SISO's; a subcategory ≥ 200 is HROT-local
+            //   (no SISO row looked up in-repo). ⚠ country code unverified: CountryTable.Ukraine; China 45 is the note's figure (first use in this table).
+            [TkbEntityTypes.Usv_MaguraV5] = D(1, 3, CountryTable.Ukraine, 50, 200, 0, 0),   // Magura V5 — HROT surface Unmanned · 200
+            [TkbEntityTypes.Usv_MaguraV3] = D(1, 3, CountryTable.Ukraine, 50, 201, 0, 0),   // Magura V3 — HROT surface Unmanned · 201
+            [TkbEntityTypes.Usv_SeaBaby] = D(1, 3, CountryTable.Ukraine, 50, 202, 0, 0),    // Sea Baby — HROT surface Unmanned · 202
+            [TkbEntityTypes.Usv_MaguraV5Carrier] = D(1, 3, CountryTable.Ukraine, 50, 203, 0, 0),   // Magura V5 drone carrier — HROT surface Unmanned · 203 (CE-19027)
+            [TkbEntityTypes.Usv_MaguraV7] = D(1, 3, CountryTable.Ukraine, 50, 204, 0, 0),   // Magura V7 — HROT surface Unmanned · 204 (CE-19027)
+            // ⭐ CE-19040 — unreal-ig's LSV and vehicles (⚠ HROT-picked subcategories, 200 and up, where no SISO row was looked up)
+            [TkbEntityTypes.Ship_DamenLsv] = D(1, 3, 153, 16, 200, 0, 0),        // Damen LSV — Netherlands Auxiliary · HROT 200 (class SmallShip)
+            [TkbEntityTypes.Spaag_Zsu234] = D(1, 1, 222, 2, 202, 0, 0),          // ZSU-23-4 Shilka — Russia AFV · HROT 202. ⚠ AFV on purpose: category 28 is a wheeled missile truck to the 3-D family, the hit shape and the firing smoke
+            [TkbEntityTypes.Recon_Fennek] = D(1, 1, 78, 2, 201, 0, 0),           // Fennek — Germany AFV · HROT 201
+            [TkbEntityTypes.Car_DefenderPolice] = D(1, 1, 0, 81, 210, 0, 0),     // Land Rover Defender, police — Car · HROT 210
+            [TkbEntityTypes.Jet_FA18C] = D(1, 2, 225, 1, 9, 3, 0),               // F/A-18C Hornet — US Fighter
+            [TkbEntityTypes.Ship_FrigateFfg7] = D(1, 3, 225, 6, 200, 0, 0),                 // FFG-7 — US Guided Missile Frigate · HROT 200
+            [TkbEntityTypes.Ship_FrigateType054A] = D(1, 3, CountryTable.China, 6, 200, 0, 0),   // Type 054A — China Guided Missile Frigate · HROT 200
+            [TkbEntityTypes.IFV_Puma] = D(1, 1, 78, 2, 200, 0, 0),                          // SPz Puma — Germany AFV · HROT 200
+            [TkbEntityTypes.Tank_T72B3] = D(1, 1, 222, 1, 200, 0, 0),                       // T-72B3 — Russia tank · HROT 200 (its own, apart from the T-72's 1.2.1)
+            [TkbEntityTypes.Truck_Eq240] = D(1, 1, CountryTable.China, 7, 201, 0, 0),       // Dongfeng EQ240 — China large wheeled · HROT 201
+            [TkbEntityTypes.Truck_HemttTanker] = D(1, 1, 225, 7, 202, 0, 0),                // M978 HEMTT — US large wheeled · HROT 202
+            [TkbEntityTypes.Car_GazTigr] = D(1, 1, 222, 6, 200, 0, 0),                      // GAZ Tigr — Russia small wheeled · HROT 200
+            [TkbEntityTypes.Mrap_Matv] = D(1, 1, 225, 6, 200, 0, 0),                        // M-ATV — US small wheeled · HROT 200
+            [TkbEntityTypes.Mrap_Foxhound] = D(1, 1, 224, 6, 200, 0, 0),                    // Foxhound — UK small wheeled · HROT 200
+            [TkbEntityTypes.AirDefence_S400] = D(1, 1, 222, 28, 201, 0, 0),                 // S-400 launcher — Russia air defence · HROT 201
+            [TkbEntityTypes.Drone_OrionE] = D(1, 2, 222, 50, 200, 0, 0),                    // Orion-E — Russia UAV · HROT 200
+            [TkbEntityTypes.Drone_Chaklun] = D(1, 2, CountryTable.Ukraine, 50, 203, 0, 0),  // Chaklun — Ukraine UAV · HROT 203
+            [TkbEntityTypes.Drone_P1Sun] = D(1, 2, CountryTable.Ukraine, 50, 204, 0, 0),    // P1-SUN interceptor — Ukraine UAV · HROT 204
+            [TkbEntityTypes.Jet_Su75] = D(1, 2, 222, 1, 200, 0, 0),                         // Su-75 — Russia fighter · HROT 200
+            [TkbEntityTypes.Heli_UH1Y] = D(1, 2, 225, 21, 200, 0, 0),                       // UH-1Y — US utility helicopter · HROT 200
+            [TkbEntityTypes.Tiltrotor_V22] = D(1, 2, 225, 23, 200, 0, 0),                   // V-22 (helicopter mode) — US cargo helicopter · HROT 200
             // ⭐ CE-3816 — unreal-ig's ten new models, SISO-REF-010 v37 rows wherever SISO has the thing
             [TkbEntityTypes.Tank_Leopard2] = D(1, 1, 78, 1, 2, 0, 0),   // Leopard 2 — SISO Germany · Leopard 2 MBT
             [TkbEntityTypes.Tank_T62A] = D(1, 1, 222, 1, 4, 1, 0),   // T-62A — SISO T-62 (no T-62A row)
@@ -79,6 +108,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.AirDefence_PatriotTrailer] = D(1, 1, 225, 28, 2, 2, 2),   // Patriot launcher on trailer — SISO MIM-104 · Battery · LS (Launcher Station)
             [TkbEntityTypes.AirDefence_PatriotTruck] = D(1, 1, 78, 28, 4, 2, 2),   // Patriot launcher on a MAN truck — SISO Germany · Patriot · Battery · LS GE
             [TkbEntityTypes.Radar_TrmTruck] = D(1, 1, 71, 28, 200, 0, 0),   // Renault TRM radar truck — HROT France · Air defence equipment · 200 = radar truck (SISO has no TRM radar)
+            [TkbEntityTypes.Post_CoastalLookout] = D(1, 1, 71, 28, 201, 0, 0),   // coastal EO lookout mast — HROT France · Air defence equipment · 201 = optical post (SISO has no row)
             [TkbEntityTypes.Heli_CH47] = D(1, 2, 225, 23, 1, 1, 0),   // CH-47 Chinook — SISO Boeing 114/414 · CH-47
             [TkbEntityTypes.Heli_MH6] = D(1, 2, 225, 25, 4, 1, 0),   // MH-6 Little Bird — SISO Special operations · MD 500/530 · MH-6
             [TkbEntityTypes.Heli_RAH66] = D(1, 2, 225, 20, 4, 0, 0),   // RAH-66 Comanche — SISO Attack helicopter · RAH-66
@@ -118,6 +148,9 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.WeaponSystem_PickUpRifle] = D(1, 1, 0, 42, 6, 0, 0),   // Rifle (pick-up) — HROT Fixed gun · 6 pick-up rifle
             [TkbEntityTypes.WeaponSystem_PickUpPistol] = D(1, 1, 0, 42, 7, 0, 0),   // Pistol (pick-up) — HROT Fixed gun · 7 pick-up pistol
             [TkbEntityTypes.WeaponSystem_ExplosiveCharge] = D(1, 1, 0, 43, 4, 0, 0),   // Explosive charge — HROT Fixed launcher · 4 explosive charge
+            [TkbEntityTypes.WeaponSystem_SeaDroneCharge] = D(1, 1, 0, 43, 4, 1, 0),   // Sea drone charge — HROT … explosive charge · specific 1 (CE-19037)
+            [TkbEntityTypes.WeaponSystem_Flak88] = D(1, 1, 78, 42, 200, 0, 0),   // 88 mm Flak 18/36 — Germany Fixed gun · HROT 200 (CE-19040)
+            [TkbEntityTypes.WeaponSystem_HowitzerM10] = D(1, 1, 222, 5, 200, 0, 0),   // 152 mm M-10 — Russia towed artillery · HROT 200 (CE-19040)
             [TkbEntityTypes.WeaponSystem_TowTripodSight] = D(1, 1, 0, 43, 1, 3, 1),   // TOW (tripod, sight unit) — HROT … TOW (sight unit)
             [TkbEntityTypes.WeaponSystem_PintleMg] = D(1, 1, 0, 42, 8, 0, 0),   // ⭐ CE-13118 pintle 7.62 mm MG — HROT Fixed gun · 8 crewed GPMG
             [TkbEntityTypes.WeaponSystem_UgvMg] = D(1, 1, 0, 42, 3, 1, 0),   // Gun robot's 7.62 mm MG — HROT Fixed gun · 3 RWS 7.62 MG · specific 1 (CE-13067)
@@ -240,6 +273,11 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Munition_SmokeGrenade] = D(2, 9, 225, 2, 85, 11, 0),   // smoke grenade — SISO Smoke AN-M8HC
             [TkbEntityTypes.Munition_Pistol9mm] = D(2, 8, 225, 2, 3, 0, 0),   // 9x19 ball — SISO 9.0 mm (was 2.0 = ballistic generic)
             [TkbEntityTypes.Munition_ExplosiveCharge] = D(2, 9, 225, 3, 3, 1, 0),   // 8 kg demolition charge — SISO COMP C-4 M112 (8 kg demolition charge)
+            [TkbEntityTypes.Munition_SeaDroneCharge] = D(2, 9, 0, 3, 200, 0, 0),   // 250 kg sea drone charge — HROT battlefield support, fixed · 200 (CE-19037; SISO has none)
+            [TkbEntityTypes.Munition_88mmHe] = D(2, 9, 78, 2, 200, 0, 0),   // 88mm HE — HROT (CE-19040)
+            [TkbEntityTypes.Munition_88mmAp] = D(2, 2, 78, 2, 200, 0, 0),   // 88mm AP — HROT (CE-19040)
+            [TkbEntityTypes.Munition_152mmHowitzerHe] = D(2, 9, 222, 2, 200, 0, 0),   // 152mm howitzer HE — HROT (CE-19040)
+            [TkbEntityTypes.Munition_40mmHedp] = D(2, 9, 225, 2, 4, 200, 0),   // 40mm HEDP — 40 mm · HROT specific 200 (CE-19040)
             [TkbEntityTypes.Munition_ThrowingHatchet] = D(2, 8, 0, 2, 202, 0, 0),   // throwing hatchet — HROT … 202 = throwing hatchet
             [TkbEntityTypes.Munition_ThrowingSpear] = D(2, 8, 0, 2, 203, 0, 0),   // throwing spear — HROT … 203 = throwing spear
             [TkbEntityTypes.Munition_ThrowingStar] = D(2, 8, 0, 2, 204, 0, 0),   // throwing star — HROT … 204 = throwing star
@@ -293,6 +331,11 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Boat_RescueInflatable] = D(1, 3, 0, 101, 3, 0, 0),   // Rescue inflatable — SISO Life-Saving Equipment · Generic MOB (man overboard) Boat
             [TkbEntityTypes.Boat_Crrc] = D(1, 3, 225, 65, 2, 0, 0),             // CRRC — SISO US Inflatable Boat · Zodiac F470
             [TkbEntityTypes.Boat_FastRib] = D(1, 3, 225, 65, 200, 0, 0),        // Fast RIB (4.7 m) — HROT US Inflatable Boat · 200 = small fast RIB (SISO has only the 9 m / 11 m NSW RIBs)
+            // ⭐ CE-5121 — the ferries and the cutter. SISO-REF-010 v37 (read 2026-12-25): surface category 80 = Passenger Vessel, subcategory 2 Cruise Ferry / 4 Ferry;
+            //   country 120 = Republic of Korea, 70 = Finland (⚠ unreal-ig's note suggested 178 and 67: 178 is Qatar). The cutter: US Light/Patrol Craft, subcategory 200 = HROT's.
+            [TkbEntityTypes.Ship_CarFerryLct] = D(1, 3, CountryTable.SouthKorea, 80, 4, 0, 0),   // LCT car ferry — SISO Passenger Vessel · Ferry (⚠ the country is HROT's pick: the model is a Korean type)
+            [TkbEntityTypes.Ship_CruiseFerry] = D(1, 3, CountryTable.Finland, 80, 2, 0, 0),     // Cinderella (Viking Line) — SISO Passenger Vessel · Cruise Ferry
+            [TkbEntityTypes.Ship_Cutter] = D(1, 3, 225, 7, 200, 0, 0),       // Cutter with a twin gun turret — HROT US Light/Patrol Craft · 200 (⚠ no class is modelled; SISO's subcategories are named classes)
             [TkbEntityTypes.Ship_Carrier] = D(1, 3, 225, 1, 2, 1, 0),        // ⭐ CE-3818 CVN-65 — SISO US Carrier · Enterprise class · CVN 65 Enterprise
             [TkbEntityTypes.Ship_Small] = D(1, 3, 225, 16, 0, 0, 0),         // ⭐ CE-13116 Small ship — SISO US Auxiliary (⚠ backend's pick: a ~60 m support vessel)
             [TkbEntityTypes.Facility_DroneTeamPost] = D(5, 1, 0, 30, 201, 0, 0),   // Drone team post — HROT Temporary building structure · 201 = a drone team post, a bunker with antennas (CE-13027; SISO has none)

@@ -178,6 +178,11 @@ namespace Hrot.Core.Tkb
             yield return C("AircraftCarrier", "Carrier", "1.3.*.1");           // ⭐ CE-3818 — CVN-65
             yield return C("InflatableBoat", "Inflatable Boat", "1.3.*.65");   // ⭐ CE-13178 — the CRRC and the fast RIB
             yield return C("LifeSavingCraft", "Life-Saving Equipment", "1.3.*.101");   // ⭐ CE-13178 — the rescue inflatable
+            yield return C("Frigate", "Guided Missile Frigate", "1.3.*.6");           // ⭐ CE-13187 — FFG-7, Type 054A
+            yield return C("Usv", "Unmanned Surface Vehicle (HROT)", "1.3.*.50");     // ⭐ CE-13187 — the strike USVs
+            yield return C("PassengerVessel", "Passenger Vessel", "1.3.*.80");        // ⭐ CE-5121 — the ferries (SISO Group 1 Merchant)
+            yield return C("Ferry", "Ferry", "1.3.*.80.4");                            // ⭐ CE-5121 — the LCT car ferry
+            yield return C("CruiseFerry", "Cruise Ferry", "1.3.*.80.2");               // ⭐ CE-5121 — Cinderella
 
             // Land platforms: groups, then categories
             yield return C("Armor", "Armor", "1.1.*.1,2");
@@ -205,6 +210,7 @@ namespace Hrot.Core.Tkb
             //   launch play reaches these two types only — never every vehicle (ResolutionRoutingTable: Defend ⇒ DroneLaunchSwarm)
             yield return C("DroneLauncherTruck", "Drone Launcher Truck (HROT)", "1.1.*.6.1.18.201");
             yield return C("DroneCarrierHelicopter", "Drone Carrier Helicopter (HROT)", "1.2.*.21.2.1.201");
+            yield return C("DroneCarrierBoat", "Drone Carrier Boat (HROT)", "1.3.*.50.203");   // ⭐ CE-19027 — the Magura V5 drone carrier
             yield return C("Mortar", "Mortar", "1.1.*.10");
             yield return C("Car", "Car", "1.1.*.81");
             // ⭐ CE-11042 (R-11020) — the civilian bus and the single-unit cargo truck (delivery van, box truck): SISO-REF-010 categories 82 / 83
@@ -329,18 +335,23 @@ namespace Hrot.Core.Tkb
     public static class CountryTable
     {
         public const ushort France = 71;
+        public const ushort Netherlands = 153;   // ⭐ CE-19040
         public const ushort Italy = 106;   // ⭐ CE-19003
         public const ushort Germany = 78;
         public const ushort Russia = 222;
         public const ushort UnitedKingdom = 224;
         public const ushort UnitedStates = 225;
+        public const ushort China = 45;   // ⭐ CE-13187
+        public const ushort Finland = 70, SouthKorea = 120;   // ⭐ CE-5121 — SISO-REF-010 v37 (read 2026-12-25)
+        /// <summary>⭐ CE-13187 — ⚠ country code unverified: the value the unreal-ig note suggested; no SISO table in the repo and none found. Change it here only.</summary>
+        public const ushort Ukraine = 260;
         // ⭐ R-1067 (CE-6557) — the countries the SISO codes of the built-in types use (DisCodes.Country)
         public const ushort Afghanistan = DisCodes.Country.Afghanistan, Iraq = DisCodes.Country.Iraq, Israel = DisCodes.Country.Israel, Sweden = DisCodes.Country.Sweden;
 
         private static readonly Dictionary<ushort, string> s_names = new()
         {
-            [France] = "France", [Germany] = "Germany", [Italy] = "Italy", [Russia] = "Russia",
-            [UnitedKingdom] = "United Kingdom", [UnitedStates] = "United States",
+            [France] = "France", [Germany] = "Germany", [Italy] = "Italy", [Netherlands] = "Netherlands", [Russia] = "Russia",
+            [UnitedKingdom] = "United Kingdom", [UnitedStates] = "United States", [China] = "China", [Ukraine] = "Ukraine", [Finland] = "Finland", [SouthKorea] = "South Korea",
             [Afghanistan] = "Afghanistan", [Iraq] = "Iraq", [Israel] = "Israel", [Sweden] = "Sweden",
         };
 

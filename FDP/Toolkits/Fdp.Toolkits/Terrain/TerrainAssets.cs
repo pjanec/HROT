@@ -74,8 +74,9 @@ namespace Fdp.Toolkit.Terrain
                 {
                     if (dir is null) continue;   // ⭐ CE-14022 — no source tree (production): the NAS root as before
                     var path = Path.Combine(dir, name + TemplateSuffix);
-                    if (File.Exists(path)) return path;
+                    if (File.Exists(path)) { TerrainReadLog.Record(name + TemplateSuffix, path); return path; }   // ⭐ CE-5120
                 }
+                TerrainReadLog.Record(name + TemplateSuffix, null);
                 return null;
             }
             string materialsPath = Path.Combine(terrainFolder, MaterialsFileName);

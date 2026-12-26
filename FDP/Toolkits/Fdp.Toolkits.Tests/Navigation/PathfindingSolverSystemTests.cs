@@ -163,7 +163,43 @@ namespace Fdp.Toolkit.Navigation.Tests
             _world.Bus.Publish(step);
             var o = RunSolverPipeline(solver, step.RequestId);
             Assert.True(o.IsReachable && pool.TryGetTrajectory(o.RouteHandle, out var leg) && leg.Waypoints.Length == 2, "one straight leg out");
+
+            // ⭐ CE-5123 — a VEHICLE goes straight: the template's mesh is a man's (its stairs, its door widths). 🔴 Red-proof: the person test dropped ⇒ the way round
+            var jeep = req; jeep.RequestId = req.RequestId + 2; jeep.NavLayerMask = (int)NavLayerMask.Vehicle;
+            _world.Bus.Publish(jeep);
+            var j = RunSolverPipeline(solver, jeep.RequestId);
+            Assert.True(j.IsReachable && pool.TryGetTrajectory(j.RouteHandle, out var straight) && straight.Waypoints.Length == 2, "a vehicle on a deck: one straight leg");
             pool.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5123</c> (📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md §5n) — A VEHICLE BOARDING ACROSS THE WASH: its straight leg from the beach into the craft's frame crosses a strip of sea, and is
+        /// marked Water (the ground mover then lets it in, to its fording depth); a leg wholly aboard is not, nor a man's. 🔴 Red-proof: the mark dropped ⇒ the first row (the jeep stood at the water's edge).
+        /// </summary>
+        [Fact]
+        public void CE5123_AVehiclesLegAboard_OverTheWash_IsMarkedWater()
+        {
+            var assets = Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(System.IO.Path.Combine(
+                Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range"));
+            var t = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(
+                "{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-500,-500,500,500],\"groundZ\":0},\"features\":[{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"water\":\"sea\",\"level\":0.2},"
+                + "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[150,85],[250,85],[250,95],[150,95],[150,85]]]}}]}", "wash", assets);
+            var frame = FrameOn(t, new Vector3(200f, 100f, 0f), 0f);
+            if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>()) _world.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            _world.AddComponent(frame, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 5123 });
+            using var pool = new TrajectoryPoolManager();
+            var solver = new PathfindingSolverSystem(default, pool);
+            byte First(long id, uint mask, Vector3 from)
+            {
+                _world.Bus.Publish(new PathfindingRequestEvent { RequestId = id, FrameId = 5123, Start = from, End = new Vector3(2f, 4f, 0.3f), NavLayerMask = (int)mask });
+                var r = RunSolverPipeline(solver, id);
+                Assert.True(r.IsReachable && pool.TryGetTrajectory(r.RouteHandle, out _));
+                pool.TryGetTrajectory(r.RouteHandle, out var path);
+                return path.Waypoints[0].Surface;
+            }
+            Assert.Equal((byte)SurfaceType.Water, First(1, (uint)NavLayerMask.Vehicle, new Vector3(2f, -20f, 0f)));
+            Assert.NotEqual((byte)SurfaceType.Water, First(2, (uint)NavLayerMask.Vehicle, new Vector3(2f, 1f, 0.3f)));
+            Assert.NotEqual((byte)SurfaceType.Water, First(3, (uint)NavLayerMask.Infantry | NavLayerSelection.LadderModifier, new Vector3(2f, -20f, 0f)));
         }
 
         /// <summary>
@@ -710,6 +746,171 @@ namespace Fdp.Toolkit.Navigation.Tests
             // ⭐ CE-3850 — a bed leg whose chord rides 0.6 m over the level (the navmesh's height between two bank-toe vertices) is still in the water: near the bed
             var chord = PathfindingSolverSystem.WaterLegs(river, new[] { new Vector3(0f, 0f, 0f), new Vector3(0f, 14f, 0.45f), new Vector3(0f, 38f, 0.45f), new Vector3(0f, 50f, 0f) });
             Assert.True(chord != null && chord[1] == (byte)SurfaceType.Water, "a bed leg riding the navmesh's chord is");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3864</c> — A FORD ROAD'S LEGS ARE WET FROM THE POLYGON'S EDGE: the imported land-mini's ford road is kept over its river (ground 61.3 at the edge, 60.4 in the
+        /// middle, level 60), sampled every 5 m — the leg that enters the polygon (z 61.6 → 61.3) is over level + 1, unmarked the walker refused the step onto the dry road
+        /// (sp-outer-ford: the man FailedBlocked at x 2784). A leg that runs ON the ground into the polygon is marked; one over it on a deck stays unmarked (CE3848_*).
+        /// 🔴 Red-proof: the on-the-ground exception removed ⇒ the entering leg is unmarked.
+        /// </summary>
+        [Fact]
+        public void CE3864_AFordRoadsEnteringLeg_IsMarkedWater_ThoughItRunsHigh()
+        {
+            const int n = 41; var o = new Vector2(-20f);
+            var z = new float[n * n];
+            for (int r = 0; r < n; r++)
+                for (int c = 0; c < n; c++) z[r * n + c] = 60.4f + 1.2f * MathF.Min(1f, MathF.Abs(o.X + c) / 20f);
+            var surfaces = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"river","level":60,"label":"river 0"},"geometry":{"type":"Polygon","coordinates":[[[-15,-20],[15,-20],[15,20],[-15,20],[-15,-20]]]}}]}""", "river").Surfaces;
+            var ford = new Fdp.Toolkit.Terrain.TerrainWorld { Name = "ford-road", BoundsMin = o, BoundsMax = -o, Height = new Fdp.Toolkit.Terrain.TerrainHeightGrid(o, 1f, n, n, z), Surfaces = surfaces };
+            var path = new[] { -20f, -15.4f, -10.4f, -5.4f }.Select(x => new Vector3(x, 0f, 60.4f + 1.2f * MathF.Abs(x) / 20f)).ToArray();
+            var marks = PathfindingSolverSystem.WaterLegs(ford, path);
+            Assert.True(marks != null && marks[1] == (byte)SurfaceType.Water, "the entering leg (-15.4 → -10.4) is wet");
+        }
+
+        /// <summary>A shore: land west of x 100 (ground 1 m), the sea east of it to x 900 (level 0, bed −5) — the shore band ends at x 400; past it is open sea.</summary>
+        private static (Fdp.Toolkit.Terrain.TerrainWorld, INavmeshProvider) OpenSeaShore(int eastLandFrom = int.MaxValue, bool beach = false)
+        {
+            const int nx = 901, ny = 101;
+            var z = new float[nx * ny];
+            for (int r = 0; r < ny; r++)
+                for (int c = 0; c < nx; c++) z[r * nx + c] = c <= 100 || c >= eastLandFrom ? 1f : beach && c < 140 ? 1f - 6f * (c - 100) / 40f : -5f;   // land to the water's edge (a 1 m bank)
+            int e = Math.Min(900, eastLandFrom);
+            var surfaces = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"water\":\"sea\",\"level\":0,\"label\":\"sea 0\"},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[100,0],["
+                + FormattableString.Invariant($"{e},0],[{e},100],[100,100],[100,0]]]}}}}]}}"), "sea").Surfaces;
+            var world = new Fdp.Toolkit.Terrain.TerrainWorld { Name = "open-sea", BoundsMin = Vector2.Zero, BoundsMax = new Vector2(nx - 1, ny - 1),
+                Height = new Fdp.Toolkit.Terrain.TerrainHeightGrid(Vector2.Zero, 1f, nx, ny, z), Surfaces = surfaces };
+            var nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { TileCache = null, Layers = beach ? NavLayerMask.Vehicle : NavLayerMask.Infantry, NavalDraughtM = 0f, ShipDraughtM = 0f }.Build(world)!;
+            return (world, nav);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3866</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §8.2 ① ② ③, §8.4 rails ① ②) — THE OPEN SEA: a man 700 m out gets a water leg to the band's entry and the
+        /// band's plan ashore; a swim whose goal is out there goes by the band out, then over the water; both ends out is one leg. Every leg over water is marked. A move that may not swim
+        /// is not sent out. 🔴 Red-proofs: the open-sea branch dropped ⇒ unreachable from 700 m (no bank within 150 m); the march dropped ⇒ no band plan (no landing on the mesh).
+        /// </summary>
+        [Fact]
+        public void CE3866_AManInTheOpenSea_SwimsToTheBandAndLands_AndOut()
+        {
+            var (terrain, nav) = OpenSeaShore();
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            _world.SetSingletonManaged(terrain);
+            var pool = new TrajectoryPoolManager();
+            var solver = new PathfindingSolverSystem(default, pool, nav);
+            const int Person = (int)NavLayerMask.Infantry | (int)NavLayerSelection.LadderModifier;
+            (PathResult R, CustomTrajectory T) Ask(int id, Vector3 from, Vector3 to, byte maySwim)
+            {
+                var req = new PathfindingRequestEvent { RequestId = ((long)id << 32) | 1, Start = from, End = to, NavLayerMask = Person, MaySwim = maySwim };
+                _world.Bus.Publish(req);
+                var r = RunSolverPipeline(solver, req.RequestId);
+                pool.TryGetTrajectory(r.RouteHandle, out var t);
+                return (r, t);
+            }
+            var sea = new Vector3(800f, 50f, 0f); var ashore = new Vector3(50f, 50f, 1f);
+
+            var (home, t1) = Ask(81, sea, ashore, 1);
+            Assert.True(home.IsReachable, "from 700 m out");
+            Assert.InRange(home.TotalDistanceMeters, 720f, 800f);
+            Assert.True(Vector2.Distance(new Vector2(t1.Waypoints[^1].Position.X, t1.Waypoints[^1].Position.Y), new Vector2(50f, 50f)) < 2f, "ashore");
+            Assert.Equal((byte)SurfaceType.Water, t1.Waypoints[0].Surface);
+            bool onMesh = false;   // a landing by the band's mesh: waypoints between the entry and the shore
+            for (int i = 0; i < t1.Waypoints.Length; i++) onMesh |= t1.Waypoints[i].Position.X is > 150f and < 400f;
+            Assert.True(onMesh, "through the band's entry: " + string.Join(" ", Enumerable.Range(0, t1.Waypoints.Length).Select(i => System.FormattableString.Invariant($"({t1.Waypoints[i].Position.X:0},{t1.Waypoints[i].Position.Y:0},{t1.Waypoints[i].Position.Z:0.0})"))));
+
+            var (out1, t2) = Ask(82, ashore, sea, 1);
+            Assert.True(out1.IsReachable, "out to the sea");
+            Assert.True(Vector2.Distance(new Vector2(t2.Waypoints[^1].Position.X, t2.Waypoints[^1].Position.Y), new Vector2(800f, 50f)) < 1f, "to the goal");
+
+            var (across, t3) = Ask(83, new Vector3(700f, 20f, 0f), sea, 1);
+            Assert.True(across.IsReachable && t3.Waypoints.Length >= 2);
+            Assert.InRange(across.TotalDistanceMeters, 100f, 120f);
+
+            var (no, _) = Ask(84, ashore, sea, 0);
+            Assert.False(no.IsReachable, "a move that may not swim does not go to sea");
+            pool.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3866</c> (§8.2 ③, R8) — A CHANNEL WIDER THAN TWO BANDS: land both sides, 750 m of water, 150 m of open sea between the bands — a swim goes out through one band,
+        /// over the open water and in through the other. 🔴 Red-proof: the between-bands fallback dropped ⇒ unreachable.
+        /// </summary>
+        [Fact]
+        public void CE3866_ASwimBetweenTwoBands_GoesOverTheOpenSea()
+        {
+            var (terrain, nav) = OpenSeaShore(eastLandFrom: 850);
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            _world.SetSingletonManaged(terrain);
+            var pool = new TrajectoryPoolManager();
+            var solver = new PathfindingSolverSystem(default, pool, nav);
+            const int Person = (int)NavLayerMask.Infantry | (int)NavLayerSelection.LadderModifier;
+            var req = new PathfindingRequestEvent { RequestId = (85L << 32) | 1, Start = new Vector3(50f, 50f, 1f), End = new Vector3(880f, 50f, 1f), NavLayerMask = Person, MaySwim = 1 };
+            _world.Bus.Publish(req);
+            var r = RunSolverPipeline(solver, req.RequestId);
+            Assert.True(r.IsReachable);
+            Assert.True(pool.TryGetTrajectory(r.RouteHandle, out var t));
+            Assert.InRange(r.TotalDistanceMeters, 820f, 900f);
+            Assert.True(Vector2.Distance(new Vector2(t.Waypoints[^1].Position.X, t.Waypoints[^1].Position.Y), new Vector2(880f, 50f)) < 2f, "ashore on the far side");
+            pool.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3870</c> (📄 docs/designs/naval/DESIGN_Vehicles_In_Water.md VW-12, A-3) — AN AMPHIBIAN AT SEA: 700 m out it gets a water leg to the band's entry and the vehicle
+        /// mesh ashore, without an order; a tank there gets nothing. 🔴 Red-proof: the floater left out of the open-sea branch ⇒ unreachable.
+        /// </summary>
+        [Fact]
+        public void CE3870_AnAmphibianInTheOpenSea_SwimsToTheBandAndDrivesAshore()
+        {
+            var (terrain, nav) = OpenSeaShore(beach: true);
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            _world.SetSingletonManaged(terrain);
+            var pool = new TrajectoryPoolManager();
+            var solver = new PathfindingSolverSystem(default, pool, nav);
+            (PathResult R, CustomTrajectory T) Ask(int id, int band)
+            {
+                var req = new PathfindingRequestEvent { RequestId = ((long)id << 32) | 1, Start = new Vector3(800f, 50f, -1.1f), End = new Vector3(40f, 50f, 1f),
+                                                        NavLayerMask = (int)((uint)NavLayerMask.Vehicle | NavLayerSelection.BandBits(band)) };
+                _world.Bus.Publish(req);
+                var r = RunSolverPipeline(solver, req.RequestId);
+                pool.TryGetTrajectory(r.RouteHandle, out var t);
+                return (r, t);
+            }
+            var (amphibian, t1) = Ask(91, WaterCrossing.Floats);
+            Assert.True(amphibian.IsReachable, "from 700 m out");
+            Assert.True(Vector2.Distance(new Vector2(t1.Waypoints[^1].Position.X, t1.Waypoints[^1].Position.Y), new Vector2(40f, 50f)) < 3f, "ashore");
+            Assert.Equal((byte)SurfaceType.Water, t1.Waypoints[0].Surface);
+            var (tank, _) = Ask(92, 5);
+            Assert.False(tank.IsReachable, "a tank does not swim in from the sea");
+            pool.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3874</c> (A-4) — AN AMPHIBIAN ON A CRAFT'S DECK AT SEA IS PLANNED OFF IT BY THE BOW: in the landing craft's well 700 m out, its route runs straight out past the bow
+        /// (frame x ≈ 12.5), over the open water and ashore. 🔴 Red-proof: the deck exit dropped ⇒ unreachable.
+        /// </summary>
+        [Fact]
+        public void CE3874_AnAmphibianOnADeckAtSea_LeavesByTheBow()
+        {
+            var (terrain, nav) = OpenSeaShore(beach: true);
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            _world.SetSingletonManaged(terrain);
+            _world.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
+            _world.RegisterComponent<SimTransform>();
+            _world.RegisterComponent<Fdp.Toolkit.Terrain.DoorState>();
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>();
+            var craft = _world.CreateEntity();
+            _world.AddComponent(craft, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("lcm-well") });
+            _world.AddComponent(craft, new SimTransform { Position = new Vector3(800f, 50f, 0f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI) });   // bow west, to the shore
+            var pool = new TrajectoryPoolManager();
+            var solver = new PathfindingSolverSystem(default, pool, nav);
+            var req = new PathfindingRequestEvent { RequestId = (95L << 32) | 1, Start = new Vector3(799f, 50f, 0.27f), End = new Vector3(40f, 50f, 1f),
+                                                    NavLayerMask = (int)((uint)NavLayerMask.Vehicle | NavLayerSelection.BandBits(WaterCrossing.Floats)) };
+            _world.Bus.Publish(req);
+            var r = RunSolverPipeline(solver, req.RequestId);
+            Assert.True(r.IsReachable, "off the deck and ashore");
+            Assert.True(pool.TryGetTrajectory(r.RouteHandle, out var t));
+            Assert.InRange(t.Waypoints[1].Position.X, 780f, 789f);   // out past the bow, on the water
+            Assert.InRange(t.Waypoints[1].Position.Y, 49.5f, 50.5f);
+            pool.Dispose();
         }
 
         /// <summary>

@@ -208,8 +208,8 @@ namespace Hrot.Map.Common.Tests
                 Assert.Equal(elevMax, System.MathF.Min(turret.ElevationMaxDeg, station.ElevationMaxDeg ?? float.MaxValue));
                 Assert.Equal(traverse, System.MathF.Min(turret.TraverseMaxDeg, station.TraverseMaxDeg ?? float.MaxValue));
                 Assert.Equal(-traverse, System.MathF.Max(turret.TraverseMinDeg, station.TraverseMinDeg ?? float.MinValue));
-                Assert.Equal(-1.3f, station.X);                                         // the M9 pintle's pivot
-                Assert.Equal(1.9f, station.Z + turret.PivotZ, 4);
+                Assert.Equal(-1.03f, station.X);                                        // ⭐ CE-19040 — the drawn post (was −1.3)
+                Assert.Equal(1.88f, station.Z + turret.PivotZ, 4);
 
                 var weapon = System.Linq.Enumerable.Single(gun.GetDescriptor<WeaponSuiteDto>()!.Mounts);
                 Assert.Equal((category, onTheMove, ammo, 0), (weapon.Category, weapon.FireOnMove!.Value, weapon.AmmoGuid, weapon.TurretIndex));
@@ -393,7 +393,7 @@ namespace Hrot.Map.Common.Tests
                      {
                          (TkbEntityTypes.WeaponSystem_M2Hmg, MountKinds.Ground | MountKinds.Pintle, WeaponPortability.TwoMan, 2, true, (42, 1)),
                          (TkbEntityTypes.WeaponSystem_DshkHmg, MountKinds.Ground | MountKinds.Pintle, WeaponPortability.TwoMan, 2, true, (42, 1)),
-                         (TkbEntityTypes.WeaponSystem_M134Minigun, MountKinds.Door | MountKinds.Pintle, WeaponPortability.Static, 1, true, (42, 2)),
+                         (TkbEntityTypes.WeaponSystem_M134Minigun, MountKinds.Door | MountKinds.Pintle | MountKinds.Ground, WeaponPortability.Static, 1, true, (42, 2)),
                          (TkbEntityTypes.WeaponSystem_Javelin, MountKinds.Ground | MountKinds.Carried, WeaponPortability.OneMan, 1, false, (43, 1)),
                          (TkbEntityTypes.WeaponSystem_Nlaw, MountKinds.Ground | MountKinds.Carried, WeaponPortability.OneMan, 1, false, (43, 2)),
                          (TkbEntityTypes.WeaponSystem_Law, MountKinds.Carried, WeaponPortability.OneMan, 1, false, (43, 2)),
@@ -596,7 +596,26 @@ namespace Hrot.Map.Common.Tests
             }
             Assert.Equal(0.76f, db.GetByType(TkbEntityTypes.Truck_HMMWV)!.GetDescriptor<LocomotionDto>()!.FordingDepthM, 3);
             Assert.Equal(1.4f, db.GetByType(TkbEntityTypes.Tank_T62A)!.GetDescriptor<LocomotionDto>()!.FordingDepthM, 3);
-            Assert.Equal(0f, db.GetByType(TkbEntityTypes.Radar_TrmTruck)!.GetDescriptor<LocomotionDto>()!.FordingDepthM);   // not listed ⇒ the class default
+            // not listed ⇒ the class default: some wheeled type the table does not list (the TRM truck was the example until CE-3878 listed it)
+            var unlisted = typeof(TkbEntityTypes).GetFields().Where(f => f.IsLiteral && f.FieldType == typeof(long)).Select(f => (long)f.GetRawConstantValue()!)
+                .Where(t => !VehicleFordingDepths.All.ContainsKey(t)).Select(t => db.GetByType(t)?.GetDescriptor<LocomotionDto>())
+                .First(l => l is { Class: LocomotionClass.Wheeled });
+            Assert.Equal(0f, unlisted!.FordingDepthM);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3878</c> (DESIGN_Unreal_Ig_Models_To_Types §2 row 1) — every DRIVEN ground type made for unreal-ig's models (CE-3816, CE-13187) has its own fording depth: a 10 t HEMTT
+        /// or a radar truck fording only the 0.3 m wheeled default was a data gap. The static launchers (Patriot trailer, S-400) are not driven. 🔴 Red-proof: the HEMTT row removed ⇒ 0.
+        /// </summary>
+        [Fact]
+        public void CE3878_EveryDrivenGroundTypeFromTheIgModels_HasItsOwnFordingDepth()
+        {
+            var db = BuildDatabase();
+            foreach (var type in new[] { TkbEntityTypes.Tank_Leopard2, TkbEntityTypes.Tank_T62A, TkbEntityTypes.Afv_Jaguar, TkbEntityTypes.AirDefence_PatriotTruck, TkbEntityTypes.Radar_TrmTruck,
+                                         TkbEntityTypes.IFV_Puma, TkbEntityTypes.Tank_T72B3, TkbEntityTypes.Truck_Eq240, TkbEntityTypes.Truck_HemttTanker, TkbEntityTypes.Car_GazTigr,
+                                         TkbEntityTypes.Mrap_Matv, TkbEntityTypes.Mrap_Foxhound })
+                Assert.True(db.GetByType(type)!.GetDescriptor<LocomotionDto>()!.FordingDepthM > 0.3f, $"type {type} fords only the class default");
+            Assert.Equal(1.22f, db.GetByType(TkbEntityTypes.Truck_HemttTanker)!.GetDescriptor<LocomotionDto>()!.FordingDepthM, 3);
         }
 
         /// <summary>
@@ -617,6 +636,7 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal(12, t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.CarrierDefDto>()!.Seats.Count);   // the passenger list's maximum (a spawn refuses more)
             Assert.Equal(CarKinem.Core.VehicleClass.Tank, NedTkbBuilder.MapMobility(TerrainMobility.Amphibious));
             Assert.Null(Fdp.Toolkit.Motion.MotionModelTable.Model(LocomotionClass.Amphibious));   // ⭐ VW-10 — CarKinematics moves it
+            Assert.NotNull(t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.BehaviorProfileDto>());   // ⭐ CE-3858 — a brain: its orders run
         }
 
         /// <summary>
@@ -806,7 +826,7 @@ namespace Hrot.Map.Common.Tests
                          (TkbEntityTypes.WeaponSystem_Mortar60, 10, 2, WeaponPortability.OneMan, 1, WeaponCategory.Mortar, IndirectArc.HighOnly, 45f, 85f, TkbEntityTypes.Munition_60mmMortarHe),
                          (TkbEntityTypes.WeaponSystem_Mortar81, 10, 8, WeaponPortability.TwoMan, 2, WeaponCategory.Mortar, IndirectArc.HighOnly, 45f, 85f, TkbEntityTypes.Munition_81mmMortarHe),
                          (TkbEntityTypes.WeaponSystem_Mortar120, 10, 9, WeaponPortability.TwoMan, 2, WeaponCategory.Mortar, IndirectArc.HighOnly, 45f, 85f, TkbEntityTypes.Munition_120mmMortarHe),
-                         (TkbEntityTypes.WeaponSystem_Howitzer105, 5, 4, WeaponPortability.Static, 1, WeaponCategory.Howitzer, IndirectArc.Both, -5f, 70f, TkbEntityTypes.Munition_105mmHowitzerHe),
+                         (TkbEntityTypes.WeaponSystem_Howitzer105, 5, 4, WeaponPortability.Static, 2,   /* ⭐ CE-19040 — + the loader */ WeaponCategory.Howitzer, IndirectArc.Both, -5f, 70f, TkbEntityTypes.Munition_105mmHowitzerHe),
                      })
             {
                 var t = db.GetByType(type)!;
@@ -844,6 +864,7 @@ namespace Hrot.Map.Common.Tests
             // no existing type moved: every mount outside the new guns declares no arc (ThrowArc keeps flying it)
             var fresh = new System.Collections.Generic.HashSet<long> { TkbEntityTypes.WeaponSystem_Mortar60, TkbEntityTypes.WeaponSystem_Mortar81,
                 TkbEntityTypes.WeaponSystem_Mortar120, TkbEntityTypes.WeaponSystem_Howitzer105, TkbEntityTypes.Sph_M109,
+                TkbEntityTypes.WeaponSystem_HowitzerM10,   // ⭐ CE-19040
                 TkbEntityTypes.Boat_Cb90 };   // ⭐ CE-13094 — the CB90's turret mortar (AMOS-like) is an indirect gun too
             foreach (var t in db.GetAll())
                 if (!fresh.Contains(t.TkbType) && t.GetDescriptor<WeaponSuiteDto>() is { } suite)
@@ -1052,6 +1073,264 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal(12, rhib.Count);
             Assert.Equal((1.60f, 1.00f, 1.60f, -1.00f), (rhib[3].X, rhib[3].Y, rhib[4].X, rhib[4].Y));
             Assert.Equal((2.70f, 1.05f, -2.35f), (rhib[2].X, rhib[2].Z, rhib[11].X));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13187</c> (NOTE_UnrealIg_To_Backend_Usvs_Drones_And_Vehicles) — the three strike USVs: a surface platform with its own DIS, the note's box and water line, moving as the
+        /// fast RIB, NO crew seat — one concealed cargo station with the explosive charge. ⚠ A boat carries no mass (<c>Gen.Hull</c> has none). 🔴 Red-proof: the charge station dropped ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(TkbEntityTypes.Usv_MaguraV5, "1.3.260.50.200.0.0", 5.73f, 1.50f, 0.28f, 0.71f)]
+        [InlineData(TkbEntityTypes.Usv_MaguraV3, "1.3.260.50.201.0.0", 5.51f, 1.52f, 0.26f, 0.79f)]
+        [InlineData(TkbEntityTypes.Usv_SeaBaby, "1.3.260.50.202.0.0", 6.00f, 2.02f, 0.47f, 0.99f)]
+        public void CE13187_TheStrikeUsvs_UncrewedBoats_WithACharge(long type, string dis, float length, float beam, float draft, float top)
+        {
+            var t = BuildDatabase().GetByType(type)!;
+            Assert.Equal(dis, t.DisType.ToString());
+            Assert.Equal(LocomotionClass.Surface, t.GetDescriptor<LocomotionDto>()!.Class);
+            var g = t.GetDescriptor<BodyGeometryDto>()!;
+            Assert.Equal((length, beam), (g.Length, g.Width));
+            Assert.Equal(draft, g.Height * 0.5f - g.BodyCentreZ, 3);
+            Assert.Equal(top, g.Height * 0.5f + g.BodyCentreZ, 3);
+            var h = t.GetDescriptor<HullParamsDto>()!;
+            Assert.Equal((draft, 20f), (h.DraughtM, h.MaxSpeedMps));
+            var seat = Assert.Single(t.GetDescriptor<CarrierDefDto>()!.Seats);
+            Assert.Equal((Fdp.Toolkit.Behavior.Components.SeatRole.Station, MountKinds.Cargo, TkbEntityTypes.WeaponSystem_SeaDroneCharge), (seat.Role, seat.Accepts, seat.StartWith));
+            // ⭐ CE-19037 — 250 kg, a charge nobody lifts. 🔴 Red-proof: the library entry renamed ⇒ no warhead ⇒ red
+            var full = new TkbDatabase();
+            Hrot.Map.Common.HrotEnvironment.RegisterBuiltInTkb(full);
+            var charge = full.GetByType(TkbEntityTypes.WeaponSystem_SeaDroneCharge)!;
+            Assert.Equal((true, WeaponPortability.Static), (charge.GetDescriptor<WeaponSystemDto>()!.Charge, charge.GetDescriptor<WeaponSystemDto>()!.Portable));
+            var round = unchecked((long)charge.GetDescriptor<WeaponSuiteDto>()!.Mounts[0].AmmoGuid);
+            Assert.Equal(TkbEntityTypes.Munition_SeaDroneCharge, round);
+            Assert.Equal(250f, Fdp.Toolkit.Tkb.Parameters.ParameterResolver.Warhead(full, round).Warhead!.ExplosiveKg);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-19027</c> (DESIGN_Demo_Sea_Drones_Attack_A_Harbour §3) — the Magura V5 drone carrier: the V5's hull and motion, NO seat (so it may work its own hatch), one hatch at the
+        /// note's place, four FPVs flying on their own. 🔴 Red-proof: the hatch's or the stock's line dropped ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE19027_TheMaguraV5Carrier_AHatchAndFourFpvs_NoSeats()
+        {
+            Assert.Equal(161L, TkbEntityTypes.Usv_MaguraV5Carrier);   // a permanent wire value
+            var db = BuildDatabase();
+            var t = db.GetByType(TkbEntityTypes.Usv_MaguraV5Carrier)!;
+            var v5 = db.GetByType(TkbEntityTypes.Usv_MaguraV5)!;
+            Assert.Equal("1.3.260.50.203.0.0", t.DisType.ToString());
+            Assert.Equal(v5.GetDescriptor<HullParamsDto>(), t.GetDescriptor<HullParamsDto>());
+            var g = t.GetDescriptor<BodyGeometryDto>()!;
+            Assert.Equal((5.73f, 1.50f), (g.Length, g.Width));
+            Assert.Empty(t.GetDescriptor<CarrierDefDto>()?.Seats ?? new());   // no seat; an EMPTY carrier is allowed (CE-19028: its own hatch needs one)
+            var hatch = Assert.Single(t.GetDescriptor<VehicleOpeningsDto>()!.Openings);
+            Assert.Equal(((byte)1, OpeningKind.Hatch, 3f), (hatch.Id, hatch.Kind, hatch.OpenSeconds));
+            Assert.Equal((1.25f, 0f, 0.42f), (hatch.HingeX, hatch.HingeY, hatch.HingeZ));
+            Assert.NotNull(t.GetDescriptor<DroneHqDto>());
+            Assert.Equal((DroneControlMode.Autonomous, 0), (t.GetDescriptor<DroneControlDto>()!.Mode, t.GetDescriptor<DroneControlDto>()!.Seats));
+            var stock = Assert.Single(t.GetDescriptor<DroneStockDto>()!.Entries);
+            Assert.Equal((TkbEntityTypes.Drone_Fpv, 4), (stock.Type, stock.Count));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-19027</c> — the Magura V7: the note's hull and water line, two surface missiles on its rails and no reload, no charge, no seats. 🔴 Red-proof: the mount dropped ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE19027_TheMaguraV7_TwoSurfaceMissilesOnItsRails()
+        {
+            Assert.Equal(162L, TkbEntityTypes.Usv_MaguraV7);   // a permanent wire value
+            var t = BuildDatabase().GetByType(TkbEntityTypes.Usv_MaguraV7)!;
+            Assert.Equal("1.3.260.50.204.0.0", t.DisType.ToString());
+            Assert.Equal(LocomotionClass.Surface, t.GetDescriptor<LocomotionDto>()!.Class);
+            var g = t.GetDescriptor<BodyGeometryDto>()!;
+            Assert.Equal((7.20f, 2.10f), (g.Length, g.Width));
+            Assert.Equal(0.48f, g.Height * 0.5f - g.BodyCentreZ, 3);
+            Assert.Equal(0.48f, t.GetDescriptor<HullParamsDto>()!.DraughtM);
+            Assert.Null(t.GetDescriptor<CarrierDefDto>());
+            var w = Assert.Single(t.GetDescriptor<WeaponSuiteDto>()!.Mounts);
+            Assert.Equal((2, 0, TkbEntityTypes.Munition_JavelinMissile), (w.InitialAmmunition, w.MagazineSize, (long)w.AmmoGuid));
+            Assert.Single(t.GetDescriptor<TurretSuiteDto>()!.Turrets);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-19040</c> (NOTE_UnrealIg_To_Backend_Crew_Served_Weapons ③ ④, NOTE_UnrealIg_To_Backend_Damen_LSV) — the crews' places at their guns, and the new types: DIS, box, what
+        /// turns. 🔴 Red-proof: a gunner's place dropped (he sits at 0, 0, 0) ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE19040_TheCrewsPlaces_AndTheNewModels()
+        {
+            var db = BuildDatabase();
+            (float, float, SeatPose, float) Seat(long type, int i) { var s = db.GetByType(type)!.GetDescriptor<CarrierDefDto>()!.Seats[i]; return (s.X, s.Y, s.Pose, s.FacingDegrees); }
+            Assert.Equal((-0.55f, 0.35f, SeatPose.Kneel, 0f), Seat(TkbEntityTypes.WeaponSystem_Mortar60, 0));
+            Assert.Equal((0.30f, -0.50f, SeatPose.Kneel, 90f), Seat(TkbEntityTypes.WeaponSystem_Mortar81, 1));
+            Assert.Equal((0.35f, -0.65f, SeatPose.Stand, 90f), Seat(TkbEntityTypes.WeaponSystem_Mortar120, 1));
+            Assert.Equal((-0.35f, 0.75f, SeatPose.Stand, 0f), Seat(TkbEntityTypes.WeaponSystem_Howitzer105, 0));
+            Assert.Equal((0.31f, 1.00f, SeatPose.Kneel, -90f), Seat(TkbEntityTypes.WeaponSystem_Flak88, 0));
+            Assert.Equal((-0.90f, -0.80f, SeatPose.Stand, 90f), Seat(TkbEntityTypes.WeaponSystem_Flak88, 1));
+            Assert.Equal((-1.75f, 0f, SeatPose.Stand, 0f), Seat(TkbEntityTypes.Technical_Hmg, 1));
+            Assert.Equal(-1.03f, db.GetByType(TkbEntityTypes.Technical_Hmg)!.GetDescriptor<CarrierDefDto>()!.Seats[2].X);
+
+            foreach (var (type, id, dis, length, turrets) in new[]
+                     {
+                         (TkbEntityTypes.Ship_DamenLsv, 163L, "1.3.153.16.200.0.0", 68.7f, 0),
+                         (TkbEntityTypes.Spaag_Zsu234, 164L, "1.1.222.2.202.0.0", 6.54f, 1),
+                         (TkbEntityTypes.Recon_Fennek, 165L, "1.1.78.2.201.0.0", 5.59f, 1),
+                         (TkbEntityTypes.Car_DefenderPolice, 166L, "1.1.0.81.210.0.0", 4.60f, 0),
+                         (TkbEntityTypes.Jet_FA18C, 426L, "1.2.225.1.9.3.0", 17.07f, 0),
+                     })
+            {
+                var t = db.GetByType(type)!;
+                Assert.Equal((id, dis), (type, t.DisType.ToString()));
+                Assert.Equal(length, t.GetDescriptor<BodyGeometryDto>()!.Length);
+                Assert.Equal(turrets, t.GetDescriptor<TurretSuiteDto>()?.Turrets.Count ?? 0);
+            }
+            Assert.Equal(3.0f, db.GetByType(TkbEntityTypes.Ship_DamenLsv)!.GetDescriptor<HullParamsDto>()!.DraughtM);
+            // ⭐ CE-19038 — her gangway, where unreal-ig measured it: port side, 1.7 m down reaches a 2 m quay
+            var gangway = Assert.Single(db.GetByType(TkbEntityTypes.Ship_DamenLsv)!.GetDescriptor<VehicleOpeningsDto>()!.Openings);
+            Assert.Equal((true, 90f, 0f, 5.06f, 3.7f, 5.0f, 1.5f), (gangway.Gangway, gangway.FacingDegrees, gangway.HingeX, gangway.HingeY, gangway.HingeZ, gangway.LengthM, gangway.WidthM));
+            Assert.True(-gangway.LengthM * System.MathF.Cos(gangway.DownDegrees * System.MathF.PI / 180f) >= 1.7f, "its lip reaches the quay");
+            Assert.Equal((630L, 631L), (TkbEntityTypes.WeaponSystem_Flak88, TkbEntityTypes.WeaponSystem_HowitzerM10));
+            // an un-laid tube stands at its lowest lay, a gun that can lie level lies level
+            Assert.Equal(System.MathF.PI / 4f, Fdp.Toolkit.Combat.TurretSlew.RestElevation(db.GetByType(TkbEntityTypes.WeaponSystem_Mortar60)!.GetDescriptor<TurretSuiteDto>()!.Turrets[0]), 4);
+            Assert.Equal(0f, Fdp.Toolkit.Combat.TurretSlew.RestElevation(db.GetByType(TkbEntityTypes.WeaponSystem_Flak88)!.GetDescriptor<TurretSuiteDto>()!.Turrets[0]));
+        }
+
+        /// <summary>⭐ <c>CE-13187</c> — the two frigates: the published beam, the note's draught and mast top, a bridge crew of two, on the water, each its own DIS.</summary>
+        [Theory]
+        [InlineData(TkbEntityTypes.Ship_FrigateFfg7, "1.3.225.6.200.0.0", 135.6f, 13.7f, 4.7f, 29.8f)]
+        [InlineData(TkbEntityTypes.Ship_FrigateType054A, "1.3.45.6.200.0.0", 135.5f, 16.0f, 5.2f, 29.0f)]
+        public void CE13187_TheFrigates_TheirHulls(long type, string dis, float length, float beam, float draft, float top)
+        {
+            var t = BuildDatabase().GetByType(type)!;
+            Assert.Equal(dis, t.DisType.ToString());
+            Assert.Equal(LocomotionClass.Surface, t.GetDescriptor<LocomotionDto>()!.Class);
+            var g = t.GetDescriptor<BodyGeometryDto>()!;
+            Assert.Equal((length, beam), (g.Length, g.Width));
+            Assert.Equal(top, g.Height * 0.5f + g.BodyCentreZ, 3);
+            Assert.Equal(draft, t.GetDescriptor<HullParamsDto>()!.DraughtM);
+            Assert.Equal(2, t.GetDescriptor<CarrierDefDto>()!.Seats.Count);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5121</c> (NOTE_UnrealIg_To_Backend_Ferries_And_Cutter) — unreal-ig's two ferries and the cutter: each a surface ship with its own DIS, its class, the
+        /// note's box and water line; the LCT under the open-sea draught (it beaches, its ramp opens anywhere), Cinderella over it. 🔴 Red-proof: a DIS row removed ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(TkbEntityTypes.Ship_CarFerryLct, "1.3.120.80.4.0.0", 65.6f, 11.4f, 1.65f, 10.55f, "Ferry")]
+        [InlineData(TkbEntityTypes.Ship_CruiseFerry, "1.3.70.80.2.0.0", 191f, 29f, 6.6f, 44.8f, "CruiseFerry")]
+        [InlineData(TkbEntityTypes.Ship_Cutter, "1.3.225.7.200.0.0", 26f, 7.5f, 0.9f, 10.8f, "PatrolCraft")]
+        public void CE5121_TheFerriesAndTheCutter(long type, string dis, float length, float beam, float draft, float top, string className)
+        {
+            var t = BuildDatabase().GetByType(type)!;
+            Assert.Equal(dis, t.DisType.ToString());
+            Assert.Equal(className, Hrot.Core.Tkb.EntityClassTable.Default.MostSpecific(t.DisType)!.Name);
+            Assert.Equal(LocomotionClass.Surface, t.GetDescriptor<LocomotionDto>()!.Class);
+            var g = t.GetDescriptor<BodyGeometryDto>()!;
+            Assert.Equal((length, beam), (g.Length, g.Width));
+            Assert.Equal(top, g.Height * 0.5f + g.BodyCentreZ, 3);
+            var h = t.GetDescriptor<HullParamsDto>()!;
+            Assert.Equal(draft, h.DraughtM);
+            Assert.True(h.MaxSpeedMps > 0f && h.TurnRateDeg > 0f && h.AccelMps2 > 0f);
+            Assert.Equal(draft > Fdp.Toolkit.Navigation.NavalClasses.ShipDraughtM, type == TkbEntityTypes.Ship_CruiseFerry);
+            Assert.True(t.GetDescriptor<CarrierDefDto>()!.Seats.Count <= Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5121</c> — the LCT's car deck and bow ramp (Cinderella's: <see cref="CE5112_CinderellasGarageAndSternRamp"/>): the ramp at the note's hinge, its lip at (33.0, 0, −1.7) when down
+        /// (105° from vertical = the note's 15° below level). 🔴 Red-proof: the ramp or the deck descriptor not added ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE5121_TheCarFerrysDeckAndRamp()
+        {
+            var db = BuildDatabase();
+            var lct = db.GetByType(TkbEntityTypes.Ship_CarFerryLct)!;
+            Assert.Equal("lct-cardeck", lct.GetDescriptor<Fdp.Toolkit.Terrain.DeckLayoutDto>()!.Template);
+            var ramp = Assert.Single(Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(lct));
+            Assert.Equal((OpeningKind.Ramp, 23.62f, 0f, 0.84f, 9.75f, 7.6f), (ramp.Kind, ramp.HingeX, ramp.HingeY, ramp.HingeZ, ramp.LengthM, ramp.WidthM));
+            float a = ramp.DownDegrees * MathF.PI / 180f;
+            Assert.Equal(33.0f, ramp.HingeX + ramp.LengthM * MathF.Sin(a), 1);
+            Assert.Equal(-1.68f, ramp.HingeZ + ramp.LengthM * MathF.Cos(a), 1);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5112</c> — Cinderella's garage and STERN ramp: the note's hinge and size, facing aft, the lip on a 2 m quay (91° from vertical), and passenger
+        /// seats on the garage floor. 🔴 Red-proof: the ramp's <c>FacingDegrees</c> left 0 ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE5112_CinderellasGarageAndSternRamp()
+        {
+            var cruise = BuildDatabase().GetByType(TkbEntityTypes.Ship_CruiseFerry)!;
+            Assert.Equal("cinderella-garage", cruise.GetDescriptor<Fdp.Toolkit.Terrain.DeckLayoutDto>()!.Template);
+            var ramp = Assert.Single(Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(cruise));
+            Assert.Equal((OpeningKind.Ramp, 180f, -90.70f, 0f, 2.13f, 9.12f, 19.3f), (ramp.Kind, ramp.FacingDegrees, ramp.HingeX, ramp.HingeY, ramp.HingeZ, ramp.LengthM, ramp.WidthM));
+            float a = ramp.DownDegrees * MathF.PI / 180f;
+            Assert.InRange(ramp.HingeZ + ramp.LengthM * MathF.Cos(a), 1.9f, 2.05f);            // the lip on the quay
+            Assert.True(ramp.DownDegrees <= 97.7f);                                            // past it the door cuts the stern lip
+            var passengers = cruise.GetDescriptor<CarrierDefDto>()!.Seats.Where(s => s.Role == Fdp.Toolkit.Behavior.Components.SeatRole.Passenger).ToList();
+            Assert.Equal(10, passengers.Count);
+            Assert.All(passengers, s => Assert.Equal(2.13f, s.Z));
+        }
+
+        /// <summary>⭐ <c>CE-5121</c> — the cutter's twin gun turret aft: the note's ring, ±150° about astern (never forward), at rest facing aft, −5 … +60°.</summary>
+        [Fact]
+        public void CE5121_TheCuttersTurretFacesAft()
+        {
+            var t = BuildDatabase().GetByType(TkbEntityTypes.Ship_Cutter)!;
+            var turret = Assert.Single(t.GetDescriptor<TurretSuiteDto>()!.Turrets);
+            Assert.Equal((-8.55f, 0f, 2.65f), (turret.PivotX, turret.PivotY, turret.PivotZ));
+            Assert.Equal(MathF.PI, MathF.Abs(Fdp.Toolkit.Combat.TurretSlew.RestAzimuth(turret)), 3);
+            Assert.False(Fdp.Toolkit.Combat.TurretSlew.InArc(turret, 0f, 0f));
+            Assert.True(Fdp.Toolkit.Combat.TurretSlew.InArc(turret, -170f * MathF.PI / 180f, 0f));
+            Assert.Equal((-5f, 60f), (turret.ElevationMinDeg, turret.ElevationMaxDeg));
+            var mount = Assert.Single(t.GetDescriptor<WeaponSuiteDto>()!.Mounts);
+            Assert.Equal((WeaponCategory.Autocannon, 0), (mount.Category, mount.TurretIndex));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13187</c> — the new ground and air models: DIS, the box and its reference point, the seats copied from the source type, the weapons (existing catalog rounds only).
+        /// 🔴 Red-proof: the M-ATV's / Tigr's body geometry left as the HMMWV's ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(TkbEntityTypes.IFV_Puma, "1.1.78.2.200.0.0", ReferencePointKind.GroundCentre, 7.60f, 4.06f, 3.60f, 6, "25mm_M242,TOW_ATGM,smoke_discharger")]
+        [InlineData(TkbEntityTypes.Tank_T72B3, "1.1.222.1.200.0.0", ReferencePointKind.GroundCentre, 6.90f, 3.59f, 2.23f, 0, "125mm_2A46,7.62mm_coax,smoke_discharger")]
+        [InlineData(TkbEntityTypes.Truck_Eq240, "1.1.45.7.201.0.0", ReferencePointKind.GroundCentre, 6.67f, 2.40f, 2.88f, 0, "")]
+        [InlineData(TkbEntityTypes.Truck_HemttTanker, "1.1.225.7.202.0.0", ReferencePointKind.GroundCentre, 10.17f, 2.44f, 2.91f, 0, "")]
+        [InlineData(TkbEntityTypes.Car_GazTigr, "1.1.222.6.200.0.0", ReferencePointKind.GroundCentre, 5.70f, 2.40f, 2.90f, 6, "")]
+        [InlineData(TkbEntityTypes.Mrap_Matv, "1.1.225.6.200.0.0", ReferencePointKind.GroundCentre, 6.27f, 2.70f, 2.70f, 7, "")]
+        [InlineData(TkbEntityTypes.Mrap_Foxhound, "1.1.224.6.200.0.0", ReferencePointKind.GroundCentre, 5.42f, 2.62f, 2.53f, 6, "")]
+        [InlineData(TkbEntityTypes.AirDefence_S400, "1.1.222.28.201.0.0", ReferencePointKind.GroundCentre, 18.18f, 4.22f, 8.78f, 0, "RadarSam_Launcher")]
+        [InlineData(TkbEntityTypes.Drone_OrionE, "1.2.222.50.200.0.0", ReferencePointKind.GroundCentre, 8.10f, 13.84f, 2.93f, 0, "")]
+        [InlineData(TkbEntityTypes.Drone_Chaklun, "1.2.260.50.203.0.0", ReferencePointKind.GroundCentre, 1.40f, 2.50f, 0.30f, 0, "")]
+        [InlineData(TkbEntityTypes.Drone_P1Sun, "1.2.260.50.204.0.0", ReferencePointKind.CentreOfGravity, 0.40f, 0.36f, 0.37f, 0, "FPV_warhead")]
+        [InlineData(TkbEntityTypes.Jet_Su75, "1.2.222.1.200.0.0", ReferencePointKind.CentreOfGravity, 17.50f, 11.86f, 4.65f, 0, "GSh-30-1 30mm,R-73 rails,R-77 rails,Flare / chaff dispenser")]
+        [InlineData(TkbEntityTypes.Heli_UH1Y, "1.2.225.21.200.0.0", ReferencePointKind.GroundCentre, 16.0f, 14.26f, 5.13f, 12, "Flare / chaff dispenser")]
+        [InlineData(TkbEntityTypes.Tiltrotor_V22, "1.2.225.23.200.0.0", ReferencePointKind.GroundCentre, 20.65f, 25.78f, 7.61f, 12, "Flare / chaff dispenser")]
+        public void CE13187_TheNewVehiclesAndAircraft_DisBoxSeatsAndWeapons(long type, string dis, ReferencePointKind reference, float length, float width, float height, int seats, string weapons)
+        {
+            var db = BuildDatabase();
+            var t = db.GetByType(type)!;
+            Assert.Equal(dis, t.DisType.ToString());
+            var g = t.GetDescriptor<BodyGeometryDto>()!;
+            Assert.Equal(reference, g.ReferencePoint);
+            Assert.Equal((length, width, height), (g.Length, g.Width, g.Height));
+            Assert.Equal(seats, t.GetDescriptor<CarrierDefDto>()?.Seats.Count ?? 0);
+            Assert.Equal(weapons, string.Join(",", (t.GetDescriptor<WeaponSuiteDto>()?.Mounts ?? new()).Select(m => m.WeaponType)));
+        }
+
+        /// <summary>⭐ <c>CE-13187</c> — the moving parts and flight: the Puma's turret left of the centre line, the M-ATV's ring at the note's pivot, the flyers fly; no DIS shared.</summary>
+        [Fact]
+        public void CE13187_TurretsRingsAndFlight()
+        {
+            var db = BuildDatabase();
+            var puma = db.GetByType(TkbEntityTypes.IFV_Puma)!.GetDescriptor<TurretSuiteDto>()!.Turrets[0];
+            Assert.Equal((-1.32f, 0.43f, 1.95f), (puma.PivotX, puma.PivotY, puma.PivotZ));
+            var ring = Assert.Single(db.GetByType(TkbEntityTypes.Mrap_Matv)!.GetDescriptor<CarrierDefDto>()!.Seats,
+                x => x.Role == Fdp.Toolkit.Behavior.Components.SeatRole.Station && x.Accepts == MountKinds.Pintle);
+            Assert.Equal((-0.60f, 2.30f, TkbEntityTypes.WeaponSystem_RwsMg), (ring.X, MathF.Round(ring.Z, 2), ring.StartWith));
+            foreach (long flyer in new[] { TkbEntityTypes.Drone_OrionE, TkbEntityTypes.Drone_Chaklun, TkbEntityTypes.Drone_P1Sun,
+                                           TkbEntityTypes.Jet_Su75, TkbEntityTypes.Heli_UH1Y, TkbEntityTypes.Tiltrotor_V22 })
+                Assert.NotNull(db.GetByType(flyer)!.GetDescriptor<FlightParamsDto>());
+            var all = db.GetAll().Where(t => t.DisType.Value != 0).ToList();
+            Assert.Equal(all.Count, all.Select(t => t.DisType.Value).Distinct().Count());
         }
 
         /// <summary>
@@ -1408,6 +1687,18 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal(0f, A(TkbEntityTypes.WeaponSystem_M2Hmg)!.DetonationAudibleRange);
         }
 
+        /// <summary>⭐ <c>CE-5100</c> — the coastal lookout sees to 20 km from 4 m and has no ears (a sound would betray a boat past the horizon).
+        /// 🔴 Red-proof: <c>OpticsOnly</c> dropped from its definition ⇒ a 30 km hearing range.</summary>
+        [Fact]
+        public void CE5100_TheCoastalLookout_SeesFar_AndHearsNothing()
+        {
+            var t = HrotEnvironment.CreateTkb().GetByType(TkbEntityTypes.Post_CoastalLookout)!;
+            var sensing = t.GetDescriptor<SensorCapabilitiesDto>()!;
+            Assert.Equal((20000f, 0f, 4f), (sensing.VisionRange, sensing.HearingRange, sensing.EyeHeightStanding));
+            Assert.Equal(new[] { Fdp.Toolkit.Perception.Components.SensorModality.Visual, Fdp.Toolkit.Perception.Components.SensorModality.Thermal },
+                         sensing.Sensors!.Select(s => s.Kind).ToArray());
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-3281</c> (user-approved `2026-10-20`; DESIGN_Thermal_And_Acoustic_Sensing §8.6) — NO BUILT-IN TYPE MOVES OR FIRES UNHEARD:
         /// every platform or person in the catalogue every host builds (a weapon system has BR-14's rail; a composite unit has no body) is heard
@@ -1425,7 +1716,7 @@ namespace Hrot.Map.Common.Tests
                 if (t.DisType.Kind is not (1 or 3) || t.GetDescriptor<WeaponSystemDto>() != null || t.GetDescriptor<TkbCompositionDef>() != null) continue;
                 // ⏳ SUMO background traffic: whether hundreds of cars are sound sources is the traffic programme's call (§8.6, asked) · a static
                 //   obstacle never moves
-                if ((long)t.TkbType is TkbEntityTypes.TrafficCar or TkbEntityTypes.Obstacle_Car) continue;
+                if ((long)t.TkbType is TkbEntityTypes.TrafficCar or TkbEntityTypes.Obstacle_Car or TkbEntityTypes.Post_CoastalLookout) continue;   // ⭐ CE-5100 — a fixed mast never moves and has no weapon
                 bodies++;
                 var a = t.GetDescriptor<SignaturesDto>()?.Acoustic;
                 if (a is not { MovingAudibleRange: > 0f } || a.MovingClass == SoundSourceClass.Unknown) silent.Add($"{t.Name} ({t.TkbType}) moves unheard");

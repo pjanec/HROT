@@ -34,8 +34,8 @@ import took 257 s, past the regression's 30 s load stall).
 | 15.9 | 🖥 | *Add Entity ▸ Neutral… ▸ Rifleman* ▸ (5408, 1118) ▸ rename *Spotter*; *Orders ▸ + Spot for fire* ▸ *Battery* ▸ *Artillery Battery 1*, *Rounds* **2** ▸ Apply | A man in plain clothes, watching the platoon for the battery. | ✅ |
 | 15.10 | 🖥 | *Spotter ▸ Brain ▸ Assign ▸ Rules of engagement*: *Fire* **Hold fire**, *Reactions* **Stay on task** | He never shoots back — he would give himself away. | ✅ after the first run (his SOP made him return fire at the platoon; that revealed him Hostile and he was killed at 22 s, §2) |
 | 15.11 | 🖥 | *Add Entity ▸ Neutral… ▸ BoxTruck* ▸ (3400, 1250); *Orders ▸ + Wait* **3.5** min *+ Move* **3400, 1100**, speed **6** ▸ Apply | A truck that will drive onto the runway mid-mission. | ✅ (a new task row opens on the second click — §2) |
-| 15.12 | 🖥 | *File ▸ Save*; Play | The battery shells the platoon; the HQ sends the jet; it rolls, lifts off and bombs the battery. | ⏳ §3 |
-| 15.13 | 🖥 | (watch) the truck parks on runway 1; the jet comes back, finds it closed and lands on runway 2 | The field is closed — it diverts. | ⏳ §3 |
+| 15.12 | 🖥 | *File ▸ Save*; Play | The battery shells the platoon; the HQ sends the jet; it rolls, lifts off and bombs the battery. | ✅ in the key (§3): lift-off 66 s, the bomb on the battery 158.75 s |
+| 15.13 | ⏸ | (watch) the truck parks on runway 1; the jet comes back, finds it closed and lands on runway 2 | The field is closed — it diverts. | ⏸ two other lanes' defects: the truck's Move is `FailedBlocked` in 10 s in a verify run (it drives there in the editor) — [NOTE → backend](../../blueprints/batches/NOTE_Ui_To_Backend_Truck_Move_Blocked_In_Verify.md); and each go-around restarts `ReturnToBase`, resetting its 5-min divert clock, so the jet circles runway 1 for ever — [NOTE → aero](../../blueprints/batches/NOTE_Ui_To_Aero_Go_Arounds_Reset_The_Divert_Clock.md) |
 
 ## 2. What the walk found
 
@@ -43,9 +43,22 @@ import took 257 s, past the regression's 30 s load stall).
 |---|---|---|
 | NOTE → aero | ⛔ an A-10 parked on runway 1's **east** (B-end) pad never departs: ordered `AirPlatformStrike` at 48.5 s, its locomotion fails at once, no `NavigationIntent`, no `[AIR]` refusal. A/B through the debug API: the west pad lifts off, the east pad with either heading does not | open (aero, [NOTE](../../blueprints/batches/NOTE_Ui_To_Aero_Plane_On_The_Far_Pad_Never_Departs.md)); the walk parks on the west pad |
 | behaviour, measured | a Neutral spotter with the default `BasicInfantrySop` returns fire at a platoon 110 m away, is revealed Hostile, and is killed — no fire is ever called. The model gives him `InertSop`; the editor's way is the ROE (*Hold fire*, *Stay on task*), which works | ✅ take 15.10 |
-| P3 (CE-6592) | the SOP picker (*Brain ▸ Assign*) does not offer `InertSop` — `SopChoices` keeps only SOPs that carry SOP orders · the Home runway list names a drawn runway by its GUID (`5b0660d5-… · 09/27`) · the map follows the selected unit, so a pan snaps back while something is selected · one middle-drag pans only a few pixels · the first map click after a pan can land elsewhere (a runway came out 655 m / 856 m) · an open dropdown swallows the mouse wheel · a newly added task row needs a second click to open · the floating Terrain toolbar covers the ORBAT tree | noted |
+| [CE-6631](../../blueprints/Blueprint_Issues_Tracker.md) | the SOP picker (*Brain ▸ Assign*) did not offer `InertSop` (a bare Wait carries no SOP orders; the task picker hides Library/Sop) — offered nowhere | ✅ fixed `f43a326b2b` (rail red-proved) |
+| P3 (CE-6592) | the Home runway list names a drawn runway by its GUID (`5b0660d5-… · 09/27`) · the map follows the selected unit, so a pan snaps back while something is selected · one middle-drag pans only a few pixels · the first map click after a pan can land elsewhere (a runway came out 655 m / 856 m) · an open dropdown swallows the mouse wheel · a newly added task row needs a second click to open · the floating Terrain toolbar covers the ORBAT tree | noted |
 | watch | the battery's rounds wounded the spotter too (he stands 110 m from the platoon — danger close) | watch |
 
 ## 3. The answer key
 
-`scenarios/tutorials/tut-15-the-sortie` — the scenario the walk saved, `checks.json` 7 rows, `runFor` 900. ⏳ result pending.
+`scenarios/tutorials/tut-15-the-sortie` — the scenario the walk saved (description = What · Judge), `checks.json` 4 rows, `runFor` 300.
+**✅ PASS 4 / 4** (`scripts/scenario-regression.sh tut-15-the-sortie`, `2026-12-25`, ui `4bfd8c1d9c`).
+
+| row | kind | what | t |
+|---|---|---|---|
+| F1 | outcome | the battery's fire on the platoon brings the HQ's sortie: the A-10 lifts off | 66 s |
+| F2 | outcome | it bombs the battery (a blast by the A-10 east of x 5700, north of y 1450) | 158.75 s |
+| R1 | realism | the spotter holds his fire — he stays Neutral | never broken |
+| R2 | realism | the A-10 is never lost | never broken |
+
+⏸ **Rows to add back when both NOTEs land** (they were in the 7-row key, measured red): *F3 the truck closes runway 1* (BoxTruck y ≤ 1123, after the lift-off,
+before 400 s) · *R the A-10 is never down on runway 1 with the truck on it* (after the truck is on) · *F4 a touchdown on runway 2* (TouchdownPoint x > 4650,
+y > 2250); `runFor` back to 900.

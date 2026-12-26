@@ -7,24 +7,41 @@ namespace Fdp.Toolkit.Terrain
 {
     /// <summary>
     /// ⭐⭐ <c>CE-4695</c> (backend, cross-lane — user "fix yourself") — THE ONE "is this point under authored water?" answer: the terrain's
-    /// <see cref="TerrainSurfaceType.Water"/> polygons filed in 32 m bins (a point's bin holds every polygon that can contain it). Read by the ground mesh (a cell
+    /// <see cref="TerrainSurfaceType.Water"/> polygons (and, ⭐ CE-5098, the outer sea) — the polygons filed in 32 m bins (a point's bin holds every polygon that can contain it). Read by the ground mesh (a cell
     /// under water is cut — it held its own copy of these bins until now), the bridge plan (<see cref="BridgeLaying"/>), and a walker's step (a man never wades
     /// into a river from dry ground — <c>CarKinematicsSystem.FinishMove</c>). Built once per surface LIST (a derived world shares its parent's surfaces, so it
     /// shares the index too); a query allocates nothing.
     /// </summary>
     [Fdp.Core.WorldDerived("a pure function of the terrain's water polygons, rebuilt on demand (TerrainWater.Of); holds no entity and no run state")]
-    public sealed class TerrainWater
+    public sealed partial class TerrainWater
     {
         private const float Bin = 32f;
         private static readonly ConditionalWeakTable<IReadOnlyList<TerrainSurface>, TerrainWater> Cache = new();
 
+        // ⭐ CE-5098 — a sparse terrain with a sea round its insets: keyed on its outer ground AND its surface list
+        private static readonly ConditionalWeakTable<OuterGround, ConditionalWeakTable<IReadOnlyList<TerrainSurface>, TerrainWater>> SeaCache = new();
+
+        private readonly OuterSea? _sea;
         private readonly Vector2 _min;
         private readonly int _nx, _ny;
         private readonly int[]?[] _bins;
         private readonly TerrainSurface[] _water;
 
-        /// <summary>The index of <paramref name="world"/>'s water (built on first ask, then shared by every world with the same surface list).</summary>
-        public static TerrainWater Of(TerrainWorld world) => Cache.GetValue(world.Surfaces, static s => new TerrainWater(s));
+        /// <summary>The index of <paramref name="world"/>'s water (built on first ask, then shared by every world with the same surface list — and, ⭐ CE-5098, the
+        /// same outer ground when that carries a sea).</summary>
+        public static TerrainWater Of(TerrainWorld world)
+        {
+            var outer = world.Outer;
+            if (outer == null || !float.IsFinite(outer.SeaLevel)) return Cache.GetValue(world.Surfaces, static s => new TerrainWater(s, null));
+            var bySurfaces = SeaCache.GetValue(outer, static _ => new ConditionalWeakTable<IReadOnlyList<TerrainSurface>, TerrainWater>());
+            return bySurfaces.TryGetValue(world.Surfaces, out var water) ? water : Build(bySurfaces, world, outer);
+        }
+
+        private static TerrainWater Build(ConditionalWeakTable<IReadOnlyList<TerrainSurface>, TerrainWater> bySurfaces, TerrainWorld world, OuterGround outer)
+        {
+            var insets = world.Insets;
+            return bySurfaces.GetValue(world.Surfaces, s => new TerrainWater(s, new OuterSea(outer, insets)));
+        }
 
         /// <summary>⭐ CE-11074 (gateway DD-036 P-3, R-157) — how far below the lowest bank a water surface lies (m).</summary>
         public const float BelowBank = 0.15f;
@@ -45,8 +62,13 @@ namespace Fdp.Toolkit.Terrain
             return level - BelowBank;
         }
 
-        private TerrainWater(IReadOnlyList<TerrainSurface> surfaces)
+        private TerrainWater(IReadOnlyList<TerrainSurface> surfaces, OuterSea? sea)
         {
+            _sea = sea is { Any: true } ? sea : null;
+            SeaCeiling = _sea?.Level ?? float.NegativeInfinity;
+            for (int i = 0; i < surfaces.Count; i++)
+                if (surfaces[i] is { Type: TerrainSurfaceType.Water, WaterKind: WaterBed.Sea } s)
+                    SeaCeiling = MathF.Max(SeaCeiling, float.IsFinite(s.WaterLevel) ? s.WaterLevel : float.PositiveInfinity);
             var water = new List<TerrainSurface>();
             for (int i = 0; i < surfaces.Count; i++) if (surfaces[i].Type == TerrainSurfaceType.Water) water.Add(surfaces[i]);
             _water = water.ToArray();
@@ -56,20 +78,31 @@ namespace Fdp.Toolkit.Terrain
             _min = lo;
             _nx = Math.Max(1, (int)MathF.Ceiling((hi.X - lo.X) / Bin) + 1);
             _ny = Math.Max(1, (int)MathF.Ceiling((hi.Y - lo.Y) / Bin) + 1);
-            var bins = new List<int>?[_nx * _ny];
+            // ⭐ CE-5119 — no list per bin: a bin holding ONE body shares that body's one array (a sea covers every bin of the map: ~1.5 M lists and arrays on 40 km)
+            _bins = new int[]?[_nx * _ny];
             for (int i = 0; i < _water.Length; i++)
             {
                 int x0 = Col(_water[i].Min.X), x1 = Col(_water[i].Max.X), y0 = Row(_water[i].Min.Y), y1 = Row(_water[i].Max.Y);
+                int[] alone = { i };
                 for (int y = y0; y <= y1; y++)
                     for (int x = x0; x <= x1; x++)
-                        (bins[y * _nx + x] ??= new List<int>()).Add(i);
+                    {
+                        ref var bin = ref _bins[y * _nx + x];
+                        if (bin == null) { bin = alone; continue; }
+                        var more = new int[bin.Length + 1];
+                        bin.CopyTo(more, 0);
+                        more[^1] = i;
+                        bin = more;   // the shared arrays are never written
+                    }
             }
-            _bins = new int[]?[bins.Length];
-            for (int i = 0; i < bins.Length; i++) _bins[i] = bins[i]?.ToArray();
         }
 
+        /// <summary>⭐ <c>CE-5100</c> — the highest sea level (the outer sea's, the sea polygons' stored levels); −∞ without a sea, +∞ when a sea polygon stores none
+        /// (its level is read from the ground). A sight line wholly above it cannot meet the sea.</summary>
+        public float SeaCeiling { get; }
+
         /// <summary>Whether the terrain has any water at all (a dry terrain answers every query at once).</summary>
-        public bool Any => _water.Length > 0;
+        public bool Any => _water.Length > 0 || _sea != null;
 
         /// <summary>Whether <paramref name="p"/> lies under authored water.</summary>
         public bool Contains(Vector2 p) => At(p) != null;
@@ -79,7 +112,9 @@ namespace Fdp.Toolkit.Terrain
         /// a polygon vertex inside the rectangle, or an edge crossing it)? The coarse outer soup cuts such a cell: a cell cut only when its CENTRE is wet lets a 15 m brook
         /// leak through 20 m posts. No allocation.
         /// </summary>
-        public bool Overlaps(Vector2 min, Vector2 max)
+        public bool Overlaps(Vector2 min, Vector2 max) => PolygonsOverlap(min, max) || (_sea != null && _sea.Overlaps(min, max));
+
+        private bool PolygonsOverlap(Vector2 min, Vector2 max)
         {
             if (_water.Length == 0) return false;
             int x0 = Col(min.X), x1 = Col(max.X), y0 = Row(min.Y), y1 = Row(max.Y);
@@ -96,6 +131,14 @@ namespace Fdp.Toolkit.Terrain
                     }
                 }
             return false;
+        }
+
+        /// <summary>⭐ <c>CE-5098</c> — does the outer sea reach into the rectangle, and at what level? (The fine soup cuts its ground below that level: the sea has
+        /// no polygon.)</summary>
+        public bool SeaOverlaps(Vector2 min, Vector2 max, out float level)
+        {
+            level = _sea?.Level ?? float.NaN;
+            return _sea != null && _sea.Overlaps(min, max);
         }
 
         private static bool RectOverlapsPolygon(Vector2 min, Vector2 max, Vector2[] poly)
@@ -129,7 +172,12 @@ namespace Fdp.Toolkit.Terrain
         }
 
         /// <summary>⭐ <c>CE-13092</c> — the water body <paramref name="p"/> lies in (the first that contains it), or null on dry land. Allocation-free.</summary>
-        public TerrainSurface? At(Vector2 p)
+        public TerrainSurface? At(Vector2 p) => PolygonAt(p) ?? (_sea != null && _sea.Contains(p) ? _sea.Body : null);
+
+        /// <summary>Is <paramref name="p"/> inside a water POLYGON (the outer sea not counted)?</summary>
+        public bool InPolygon(Vector2 p) => PolygonAt(p) != null;
+
+        private TerrainSurface? PolygonAt(Vector2 p)
         {
             if (_water.Length == 0) return null;
             if (p.X < _min.X || p.Y < _min.Y) return null;
