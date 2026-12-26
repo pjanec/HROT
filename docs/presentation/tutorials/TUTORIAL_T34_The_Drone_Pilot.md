@@ -79,7 +79,7 @@ habit of saying which of their commits the tree holds is what makes that stateme
 | CE-18038 (a Kit row did not open its device) | only the ORBAT led to a carried device's form | ✅ fixed |
 | CE-18039 (a carried device took its carrier's clicks) | on the 2-D map a right-click on the soldier selected his station | ✅ fixed |
 | ⭐ not a gap: a drone placed by a plain click starts at 120 m | the design (Map Interaction Q3): an aircraft is placed in the air, Shift parks it. ⚠ In the air the station's sequence never starts: *LINKED ▸ ARM ▸ TAKEOFF* is for a drone on the ground | taught in 34.3 |
-| ⏸ the battery take | its model `dv-drone-battery-out` has a red row (NOTE to drone, `2026-12-25`) | not walked |
+| ▶️ the battery take | its model `dv-drone-battery-out` passes again (drone, `2026-12-26`), but it flies a BOMBER ⇒ ⛔ R-4445 (user: no FPV, bomber or swarm work). The take uses this tutorial's own **recon drone** with a low *Battery (%)* (CE-18051) | being walked |
 
 ⭐ **How a person pairs a station (the question this file opened with):** 34.4–34.6.
 
