@@ -83,6 +83,7 @@ namespace Fdp.Toolkit.Perception.Signatures
                 // ⭐ M7 (DESIGN_FPV_Drone §2) — a flyer is loud while airborne at ANY speed: a hovering drone is not silent
                 if (flight && repo.HasComponent<Fdp.Toolkit.Motion.FlightState>(e) && repo.GetComponentRO<Fdp.Toolkit.Motion.FlightState>(e).Airborne != 0)
                     a.CurrentMovingRange = a.MovingAudibleRange;
+                if (Fdp.Toolkit.Motion.Dives.DepthOf(repo, e) > 1f) a.CurrentMovingRange = 0f;   // ⭐ CE-19010 (US-6) — a dived hull: the surface stops its sound, nobody in the air hears it
                 a.ShotTimeLeft       = MathF.Max(0f, a.ShotTimeLeft - deltaTime);
                 a.DetonationTimeLeft = MathF.Max(0f, a.DetonationTimeLeft - deltaTime);
                 a.RoarTimeLeft       = MathF.Max(0f, a.RoarTimeLeft - deltaTime);

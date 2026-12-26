@@ -2832,6 +2832,8 @@ sequenceDiagram
 ⚠ Dropped from two scenarios: the probes asking whether the helicopter holds a RUNWAY claim. It never does (CE-13150: it claims a spot).
 ⚠ Not covered: a ship that sinks while it is on its way (it chooses again and finds none); a planes' landing already works in her frame (§28).
 
+🔒 **User, `2026-12-26`: "Yes delete them"** ⇒ the search's five experiment scenarios are gone (`nv-carrier-heli-return-she-` … `sails-2ms`, `crawls`, `moved-4m`, `moved-back`, `moved-and-came-BACK`); where §57 to §76 name them, read git history.
+
 ### 77.4 The lesson
 
 🔒 Two days of hypotheses rested on scenario rows that could only say yes or no. **One trace of positions over time answered it in three minutes.** When a thing "does not happen", first look at what it does instead.
