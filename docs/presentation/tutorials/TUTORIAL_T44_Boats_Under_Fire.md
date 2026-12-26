@@ -32,4 +32,4 @@ related-designs:
 
 ## 3 · The answer key
 
-`scenarios/tutorials/tut-44-boats-under-fire` — KEY44
+`scenarios/tutorials/tut-44-boats-under-fire` — ⭐ **PASS 17 / 17**, golden recorded (`2026-12-26`): the craft is hit at 9 s and floats; the wreck goes down at 63 s and all four swim; the man at the rail is hit at 4.5 s, in the water at 6.75 s, and left behind.

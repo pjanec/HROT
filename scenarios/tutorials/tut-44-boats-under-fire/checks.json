@@ -154,10 +154,10 @@
     },
     {
       "name": "R7 the man amidships stays aboard",
-      "on": "near",
+      "on": "aboard",
       "who": "Rifleman 2",
-      "from": "Swift boat (PCF) 1",
-      "within": 15,
+      "of": "Swift boat (PCF) 1",
+      "how": "standing",
       "atEnd": true
     }
   ]

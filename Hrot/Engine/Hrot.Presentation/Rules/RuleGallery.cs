@@ -54,6 +54,11 @@ public static class RuleGallery
         new("Messages", "Tell everyone when ...", Trigger, c => Rule("Tell everyone", c, ("do", Steps(("Message", new JsonObject { ["ToKind"] = "All", ["Text"] = "" }))))),
         new("Scoring", "Hit ratio", BehaviorNames.HitRatio, c => Rule("Hit ratio", c)),
         new("Scoring", "Report latency", BehaviorNames.ReportLatency, c => Rule("Report latency", c)),
+        // ⭐ CE-18055 (found walking tutorial T45) — a contest could not be authored: the scores of shots on a target, and the two that turn scores into a contest. The last two are about other RULES, so a unit never pre-fills them
+        new("Scoring", "Archery score", BehaviorNames.ArcheryScore, c => Rule("Archery score", c)),
+        new("Scoring", "Target score", BehaviorNames.TargetScore, c => Rule("Target score", c)),
+        new("Scoring", "Add scores up", BehaviorNames.Points, _ => Rule("Points", Context.Empty)),
+        new("Scoring", "Name the best", BehaviorNames.Best, _ => Rule("Best", Context.Empty)),
     };
 
     /// <summary>⭐ The area's own entry (<i>When someone enters this area…</i>): a trigger whose <i>when</i> is the condition editor's row <i>any of Blue side is
