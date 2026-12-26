@@ -21,6 +21,7 @@ namespace Fdp.Toolkit.Motion
     /// <c>NavigationIntent</c>: a new move would reset the depth.
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
+    [DataPolicy(DataPolicy.Default)]   // world state: recorded and saved — a standing order kept apart from NavigationIntent so a move does not reset it (its design, CE-19010) — K-11
     [ComponentId(GlobalComponentIds.DiveOrder)]
     public struct DiveOrder
     {

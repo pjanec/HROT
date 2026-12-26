@@ -13,6 +13,7 @@ namespace Fdp.Toolkit.Motion
     /// §14.10): the station its radio links to when no device flies it. Authored in a scenario today; set by the strike group's creation later (CE-13088). Unmanaged, recorded.
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
+    [DataPolicy(DataPolicy.Default)]   // world state: recorded, saved (authored in a scenario — its design, CE-13027) — K-11
     [ComponentId(GlobalComponentIds.DroneHqLink)]
     public struct DroneHqLink
     {
