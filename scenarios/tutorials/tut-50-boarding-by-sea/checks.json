@@ -149,15 +149,14 @@
       "is": true
     },
     {
-      "name": "C4 it sails once its last man is aboard",
+      "name": "C4 it sails",
       "on": "far",
       "who": "Landing craft (LCM) 2",
       "point": [
         2075,
         1530
       ],
-      "m": 40,
-      "after": "C3 Rifleman 10 boards the second craft"
+      "m": 40
     },
     {
       "name": "R5 nobody passes through a wall of the second craft",
@@ -168,9 +167,23 @@
       }
     },
     {
-      "name": "R6 its men are still aboard at the end",
+      "name": "R6 Rifleman 8 is still aboard at the end",
       "on": "embark",
       "who": "Rifleman 8",
+      "is": true,
+      "atEnd": true
+    },
+    {
+      "name": "R7 Rifleman 9 is still aboard at the end",
+      "on": "embark",
+      "who": "Rifleman 9",
+      "is": true,
+      "atEnd": true
+    },
+    {
+      "name": "R8 Rifleman 10 is still aboard at the end",
+      "on": "embark",
+      "who": "Rifleman 10",
       "is": true,
       "atEnd": true
     }

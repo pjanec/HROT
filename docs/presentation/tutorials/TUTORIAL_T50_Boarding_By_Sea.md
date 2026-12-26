@@ -24,7 +24,7 @@ related-designs:
 | 50.4 | 🖥 | **Landing craft (LCM)** at (2000, 1504), dragged north, bow to the beach · on its deck: **HMMWV (M2, crewed)**, then three **Riflemen** behind it | Click on the deck, and things stand on the deck. | ✅ TKB 126 · 102 ⚠ too far aft is the wheelhouse roof |
 | 50.5 | 🖥 | *Crew & cargo ▸ From the ORBAT…* ▸ one of the men | One of them sits. He is the key to the ramp. | ✅ |
 | 50.6 | 🖥 | he: **Disembark**, then **Move to location** · the jeep and the others: **Wait** ▸ *when a unit finishes a task* ▸ him, task 1 ▸ then **Move to location**, each a place of his own · the jeep's *Speed* 4 | He gets out, and the ramp goes down. The rest wait for him. | ✅ ⚠ men standing on the jeep's mark block it |
-| 50.7 | 🖥 | a second **Landing craft**, bow on the sand at (2075, 1530) · three **Riflemen** ashore ▸ **Embark** · the craft: **Wait** ▸ *when a unit finishes a task* ▸ the last man ▸ **Move to location** | It does not leave without him. | ✅ |
+| 50.7 | 🖥 | a second **Landing craft**, bow on the sand at (2075, 1530) · three **Riflemen** ashore ▸ **Embark** · the craft: **Wait** ▸ *when a unit finishes a task*, once for EACH man ▸ **Move to location** | It does not leave without them. | ✅ ⚠ waiting for one man only left another in the water: the first key showed it |
 | 50.8 | 🖥 | *Ctrl+S* | Save. | ✅ |
 | 50.9 | 🎬 | Preview: the swim | In to the neck, then swimming, then over the side. | rows A |
 | 50.10 | 🎬 | the ramp | Down it comes. The jeep first, feet dry. | rows B |
@@ -34,4 +34,4 @@ related-designs:
 
 ## 3 · The answer key
 
-`scenarios/tutorials/tut-50-boarding-by-sea` — KEY50
+`scenarios/tutorials/tut-50-boarding-by-sea` — ⭐ **PASS 22 / 22**, golden recorded (`2026-12-26`): swimming at 14 s, over the side at 80 s; the jeep up the beach at 33 s, every man ashore dry; the second craft sails with all three.
