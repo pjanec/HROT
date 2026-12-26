@@ -1616,6 +1616,22 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("reportReplica.replica is a replica id", StringComparison.Ordinal));
     }
 
+    /// <summary>⭐ CE-6654 (tutorial T39) — <c>create</c> and <c>assign</c> parse (the web app's New plan and Plans card), and say what they miss.
+    /// 🔴 Red-proof: the calls not in <c>InstructorCalls</c> ⇒ "instructor.call is one of" ⇒ red.</summary>
+    [Fact]
+    public void CE6654_InstructorCreateAndAssign_Parse()
+    {
+        var c = Parse("""
+            { "runFor": 5, "live": true,
+              "do": [{"name": "new", "at": 1, "training": {"instructor": {"as": "dev-admin", "call": "create", "plan": "rr", "name": "Rifle range"}}},
+                     {"name": "give", "at": 2, "training": {"instructor": {"as": "dev-admin", "call": "assign", "plan": "rr", "trainee": "dev-trainee-1"}}}],
+              "expect": [{"name": "r", "on": "training", "path": "instructor(give).result", "value": "ok"}] }
+            """, out var problems);
+        Assert.Empty(problems);
+        Assert.Equal(("create", "Rifle range"), (c.Do[0].Training!.Instructor!.Call, c.Do[0].Training!.Instructor!.Name));
+        Assert.Equal(("assign", "dev-trainee-1"), (c.Do[1].Training!.Instructor!.Call, c.Do[1].Training!.Instructor!.Trainee));
+    }
+
     /// <summary>⭐ CE-3567 (training §50) — the <c>instructor</c> do-row (saveDraft · publish · discard · retire · releaseStep) and its three cue paths parse; a missing name, an unknown key or call, a missing draft / trainee is named.</summary>
     [Fact]
     public void InstructorRow_Parses()

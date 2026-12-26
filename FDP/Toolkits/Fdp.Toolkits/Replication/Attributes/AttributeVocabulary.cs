@@ -94,6 +94,7 @@ public static class AttributeVocabulary
         new("Playable.SlotName",     AttributeIds.PlayableSlotName,    AttributeValueKind.CsString,  typeof(Hrot.Common.Playable), BrainLocal: true),
         new("SpawnArea.Side",        AttributeIds.SpawnAreaSide,       AttributeValueKind.CsString,  typeof(Hrot.Common.SpawnArea), BrainLocal: true),
         new("SpawnArea.FacingDeg",   AttributeIds.SpawnAreaFacingDeg,  AttributeValueKind.CsFloat64, typeof(Hrot.Common.SpawnArea), BrainLocal: true, Unit: "°"),
+        new("SpawnArea.Site",        AttributeIds.SpawnAreaSite,       AttributeValueKind.CsInt64,   typeof(Hrot.Common.SpawnArea), BrainLocal: true),
         // ⭐ ONE attribute for the four mounts: the mount index is the sub-index (JSON {"Ammo":{"2":5}}); the numeric segment normalises to '*'.
         new("Ammo.*",                AttributeIds.Ammo,                AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Combat.Components.WeaponState), BrainLocal: true, Unit: "rounds"),
         new("Stance",                AttributeIds.Stance,              AttributeValueKind.CsInt32,   typeof(Hrot.MuscleCharacter.Animation.Components.StanceIntent)),

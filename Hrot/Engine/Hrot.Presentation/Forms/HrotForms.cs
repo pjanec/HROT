@@ -970,8 +970,47 @@ public static class HrotForms
                 ChoiceValue = SideChoiceValue,
             },
             new FormField { Label = "Facing", Attribute = "SpawnArea.FacingDeg", Min = 0, Max = 360 },
+            // ⭐ CE-6657 (ui; tutorial T40) — the lane this spawn point belongs to: a trainee spawned here is associated with it (stations E-20 / E-23); episodes and
+            //   fire-control figures are the site's. ⛔ Without this row no editor surface could set it (the Components tab only reads).
+            new FormField
+            {
+                Label = "Training site", Kind = FieldKind.EntityChoice, Attribute = "SpawnArea.Site", NoneWord = "— none —",
+                ReadText = SiteName, EntityChoices = SiteCandidates, EntityChoiceApply = SetSite,
+            },
         },
     };
+
+    /// <summary>A lane is a named place: an Area or a Point map graphic.</summary>
+    private static int SiteCandidates(EntityRepository w, Entity e, Span<Entity> into)
+    {
+        if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>() || !w.IsComponentTypeRegistered<TkbIdentity>()) return 0;
+        int n = 0;
+        foreach (var candidate in w.Query().With<TkbIdentity>().With<Fdp.Toolkit.Replication.Components.NetworkIdentity>().Build())
+        {
+            long type = (long)w.GetComponentRO<TkbIdentity>(candidate).TkbType;
+            if (type != 8803 && type != 8816) continue;   // TacGraphic area / point (CommandGazetteer's two)
+            if (n < into.Length) into[n++] = candidate;
+        }
+        return n;
+    }
+
+    /// <summary>The chosen site's name, or empty (none). 0 B.</summary>
+    private static FixedString64 SiteName(EntityRepository w, Entity e)
+    {
+        int net = w.GetComponentRO<Hrot.Common.SpawnArea>(e).Site.Ref.NetworkId;
+        var t = net == 0 ? Entity.Null : Fdp.Toolkit.Replication.Services.NetworkIdResolver.FindEntityByNetworkId(w, net);
+        if (t.IsNull) return default;
+        return w.IsComponentTypeRegistered<EntityInfo>() && w.HasComponent<EntityInfo>(t) ? w.GetComponentRO<EntityInfo>(t).Name : AUnitName;
+    }
+
+    private static string? SetSite(EntityRepository w, Entity area, Entity site)
+    {
+        int net = site.IsNull ? 0 : Fdp.Toolkit.Replication.EntityRef.Of(w, site).NetworkId;
+        if (!site.IsNull && net == 0) return "that has no network identity";
+        Fdp.Toolkit.Replication.Edits.Edits.Submit(w, Fdp.Toolkit.Replication.Edits.EditOp.Write(area,
+            new EntityAttributeChange { AttributeId = AttributeIds.SpawnAreaSite, Value = AttributeValue.FromLong(net) }, "Set training site"));
+        return null;
+    }
 
     /// <summary>
     /// ⭐ CE-6602 (ui; found walking tutorial T12; Weather &amp; Time §7 E-3) — the <b>Weather</b> form: a weather region's authored <c>WeatherConditions</c> —

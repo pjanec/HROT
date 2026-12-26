@@ -28,6 +28,20 @@ public sealed class FormAttributeInstaller : IBinaryAttributeInstaller<EntityAtt
             ctx.PatchContext.GetUnmanagedComponent<SpawnArea>().Side = FormAttributes.Force(r.Value));
         builder.RegisterHandler<SpawnArea>(AttributeIds.SpawnAreaFacingDeg, (ctx, r) =>
             ctx.PatchContext.GetUnmanagedComponent<SpawnArea>().FacingDeg = (float)FormAttributes.AsDouble(r.Value));
+        // ⭐ CE-6657 — the lane a spawn point belongs to; the site is a network id (0 clears)
+        builder.RegisterHandler<SpawnArea>(AttributeIds.SpawnAreaSite, (ctx, r) =>
+        {
+            long id = (long)FormAttributes.AsDouble(r.Value);
+            var link = FormAttributes.LinkOf(id);
+            var repo = ctx.Repo;
+            if (repo != null && !link.IsNone)
+            {
+                var site = Fdp.Toolkit.Replication.Services.NetworkIdResolver.FindEntityByNetworkId(repo, (int)id);
+                if (site.IsNull) { ctx.Refusal = $"network id {id} names nothing alive on this node"; return; }
+                link = FormAttributes.AuthoredLink(repo, site, (int)id);   // saved by GUID, resolved on load
+            }
+            ctx.PatchContext.GetUnmanagedComponent<SpawnArea>().Site = link;
+        });
 
         builder.RegisterHandler<WeaponState>(AttributeIds.Ammo, HandleAmmo);
         builder.RegisterHandler<StanceIntent>(AttributeIds.Stance, HandleStance);
