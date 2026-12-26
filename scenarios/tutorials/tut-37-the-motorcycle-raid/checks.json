@@ -1,0 +1,53 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T37_The_Motorcycle_Raid.md - the answer key of tutorial T37 (CE-13205), built in the editor UI only on test-town. What: two hostile riflemen are put aboard an empty motorcycle (a pillion, then the rider) and it is ordered to Drive by a two-man post: it slows as it passes, the pillion fires, and it rides off east. Judge: the pass, the fire and the escape (D); both men still aboard (C). Rows from the model ua-moto-drive-by. R-3130: 'a sentry is hit' (D2) is an OUTCOME row, the rest are what the ride must look like.",
+  "runFor": 80,
+  "golden": {
+    "every": 20
+  },
+  "expect": [
+    {
+      "name": "D1 the pillion fires while passing",
+      "on": "shot",
+      "by": "Rifleman 1"
+    },
+    {
+      "name": "D2 a sentry is hit",
+      "on": "shot",
+      "by": "Rifleman 1",
+      "hit": "Rifleman 3"
+    },
+    {
+      "name": "D3 the bike passes the post",
+      "on": "near",
+      "who": "Motorcycle 1",
+      "point": [
+        200,
+        200
+      ],
+      "within": 20
+    },
+    {
+      "name": "D4 it escapes past x = 340 once it has passed",
+      "on": "field",
+      "who": "Motorcycle 1",
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 340,
+      "after": "D3 the bike passes the post"
+    },
+    {
+      "name": "C1 the rider put aboard in the editor is still aboard at the end",
+      "on": "embark",
+      "who": "Rifleman 2",
+      "is": true,
+      "atEnd": true
+    },
+    {
+      "name": "C2 so is the pillion",
+      "on": "embark",
+      "who": "Rifleman 1",
+      "is": true,
+      "atEnd": true
+    }
+  ]
+}

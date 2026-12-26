@@ -190,14 +190,30 @@ class Walk:
         """The kit's inner clickables of this kind that are on screen NOW."""
         return [s for s in self.get("/ui/probe")["slots"] if s["name"] == name and s["ageFrames"] < 5]
 
+    def frames(self, n=6):
+        """Wait n drawn frames - on a heavy terrain a fixed sleep is not a frame."""
+        start = self.get("/ui/input")["frame"]
+        self.until(f"{n} frames", lambda: self.get("/ui/input")["frame"] >= start + n, 20, 0.1)
+
+    def pick_location(self, x, y):
+        """The open task's 'Pick Map', then the point. A press that did not arm makes the map click DESELECT the unit: that is checked."""
+        unit = self.get("/selection")["primary"]
+        self.press(self.slots("row.pickMap")[0])
+        self.frames()
+        self.map_click(x, y)
+        self.frames()
+        if self.get("/selection")["primary"] != unit:
+            raise WalkError("the pick was not armed: the map click deselected the unit")
+
     def open_task(self):
         """Unfold the plan's (last) task. The list remembers its open rows from unit to unit, so a blind click may CLOSE it."""
         row = self.slots("list.body")
         if not row:
             raise WalkError("the plan shows no task")
-        if not (self.slots("entityField.chip") or self.slots("row.pickMap")):
+        is_open = lambda: any(f["label"].startswith(("task:", "then:")) for f in self.panel("scenario_details")["fields"])
+        if not is_open():
             self.press(row[0])
-            time.sleep(0.4)
+            self.until("the task to unfold", is_open, 10)
 
     def apply_orders(self):
         self.press(self.field("button: Apply"))

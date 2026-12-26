@@ -53,4 +53,4 @@ related-designs:
 
 ## 5 · The answer key
 
-`scenarios/tutorials/tut-35-traffic-and-the-convoy` — its first run is in progress.
+`scenarios/tutorials/tut-35-traffic-and-the-convoy` — ⭐ **PASS 12 / 12** (`2026-12-26`): the lead crosses the light on red at 56 s, the last vehicle at 61 s, the lead arrives at 66 s; cars come within 12 m from 62 s on and none cuts in until 92 s (the first run stopped those rows at 61 s, before any car was near — they are longer now).

@@ -12,7 +12,7 @@ related-designs:
 
 ## 1 · The models *(`basic-desert`)*
 
-`ua-air-strike` · `ua-air-defence` · `ua-air-attack` · `ah-flame-attack` — checked at the start, results in §4. The tutorial takes one scene from each of the first two: a bomb on a technical, and an attack the ground answers.
+`ua-air-strike` · `ua-air-defence` · `ua-air-attack` · `ah-flame-attack` — all four pass (`2026-12-26`). The tutorial takes one scene from each of the first two: a bomb on a technical, and an attack the ground answers.
 
 ## 2 · Takes — walked `2026-12-26`, UI only
 
