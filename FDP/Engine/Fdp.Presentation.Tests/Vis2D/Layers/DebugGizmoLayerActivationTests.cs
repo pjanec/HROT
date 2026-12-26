@@ -132,5 +132,50 @@ namespace Fdp.Toolkit.Vis2D.Tests.Layers
             Assert.False(layer.HandleDrag(Vector2.Zero, Vector2.One));
             Assert.False(layer.HandleKeyInput(MapKeyboardKey.Escape));
         }
+
+        private sealed class Mouse : Fdp.Presentation.Raylib.IWindowHardware
+        {
+            public bool Left; public Vector2 Moved;
+            public bool KeyDown(int key) => false;
+            public bool KeyPressed(int key) => false;
+            public bool KeyReleased(int key) => false;
+            public int NextKeyPressed() => 0;
+            public int NextCharPressed() => 0;
+            public bool ButtonDown(int button) => Left && button == 0;
+            public bool ButtonPressed(int button) => false;
+            public bool ButtonReleased(int button) => false;
+            public Vector2 MousePosition => new(50, 50);
+            public Vector2 MouseDelta => Moved;
+            public Vector2 Wheel => Vector2.Zero;
+            public void SetMousePosition(Vector2 position) { }
+        }
+
+        /// <summary>⭐⭐ CE-18029 / CE-18019 (tutorial) — an armed map tool (Edit Route) gets a drag only while the left button is HELD. 🔴 A pointer that merely moved sent one too, so crossing the map to
+        /// reach the Waypoint Editor dragged the waypoint with it. Red-proof (compiles): the <c>IsMouseButtonDown</c> term dropped ⇒ the first half is red.</summary>
+        [Fact]
+        public void CE18029_AnArmedTool_IsDraggedOnlyWhileTheButtonIsHeld()
+        {
+            using var imgui = new Fdp.Presentation.Tests.ImGui.ImGuiTestFixture();
+            var mouse = new Mouse { Moved = new Vector2(5, 0) };
+            var before = Fdp.Presentation.Raylib.WindowInput.Current;
+            Fdp.Presentation.Raylib.WindowInput.Current = new Fdp.Presentation.Raylib.InputFrame(mouse);
+            try
+            {
+                var terminal = new GizmoMap.Presentation.Layers.DebugGizmoLayer(null!);
+                var tool = new[] { DebugPrimitive.MakeInputCaptureBinding(7, 0, exclusive: true, wantsRawInput: true) };
+                int Drags()
+                {
+                    int n = 0;
+                    Fdp.Presentation.Raylib.WindowInput.BeginFrame();
+                    terminal.HandleInput(tool, new StringInternMap(), default,
+                        (_, kind, _, _, _) => { if (kind == GizmoInteractionEventKind.DragUpdate) n++; }, screenToWorld: (p, _) => new Vector3(p, 0f));
+                    return n;
+                }
+                Assert.Equal(0, Drags());      // the pointer moves, nothing is held
+                mouse.Left = true;
+                Assert.Equal(1, Drags());      // the same move with the button held
+            }
+            finally { Fdp.Presentation.Raylib.WindowInput.Current = before; }
+        }
     }
 }

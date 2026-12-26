@@ -505,5 +505,27 @@ namespace Hrot.Presentation.Tests.Behavior
             var (_, hVehicle) = DrawAt(vehicle, picks, 600f, new Fdp.Core.DISEntityType { Kind = 1, Domain = 1, Category = 1 });
             Assert.True(hMan < hVehicle, $"man {hMan} should be shorter than vehicle {hVehicle}");
         }
+
+        /// <summary>⭐ CE-18034 (tutorial) — a task's own fields say where they are, by the label a person reads, ONLY while a host asked for the layout; clearing forgets them, so no other form inherits a stale
+        /// rectangle. 🔴 Red-proof (compiles): <c>ClearLastFieldRects</c> doing nothing ⇒ the second half is red.</summary>
+        [Fact]
+        public void CE18034_ATasksFields_PublishTheirRectangles_OnlyWhenAsked_AndAreForgottenWhenCleared()
+        {
+            var session = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), typeof(SquadDefendParamsJsonDto), "{}");
+            bool was = BehaviorParamsForm.CaptureLayout;
+            try
+            {
+                BehaviorParamsForm.CaptureLayout = true;
+                DrawOneFrame(session, null);
+                Assert.Contains(BehaviorParamsForm.LastFieldRects, r => r.Label == "Position");
+                Assert.All(BehaviorParamsForm.LastFieldRects, r => Assert.True(r.Label.Length > 0 && r.Max.X > r.Min.X && r.Max.Y > r.Min.Y, $"{r}"));
+                BehaviorParamsForm.ClearLastFieldRects();
+                Assert.Empty(BehaviorParamsForm.LastFieldRects);
+                BehaviorParamsForm.CaptureLayout = false;
+                DrawOneFrame(session, null);
+                Assert.Empty(BehaviorParamsForm.LastFieldRects);
+            }
+            finally { BehaviorParamsForm.CaptureLayout = was; BehaviorParamsForm.ClearLastFieldRects(); }
+        }
     }
 }

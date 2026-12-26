@@ -194,4 +194,36 @@ public sealed class FormViewTests : IDisposable
         using (var i2 = new ImGuiTestFixture()) { i2.NewFrame(); ImGuiNET.ImGui.Begin("D2"); plain.Draw(Form, _world, sel, true); ImGuiNET.ImGui.End(); i2.Render(); }
         Assert.Empty(plain.TrailerRects);
     }
+
+    private sealed class ListPicks : Fdp.Presentation.Editing.IMapPickContext
+    {
+        public bool IsPickPendingFor(string p) => false;
+        public void RequestEntityPick(string p, string[]? f) { }
+        public void RequestLocationPick(string p) { }
+        public bool TryConsumeEntityPick(string p, out EntityRef picked) { picked = default; return false; }
+        public bool TryConsumeLocationPick(string p, out Fdp.Toolkit.Replication.PointLink l) { l = default; return false; }
+        public bool CanListEntities => true;
+    }
+
+    /// <summary>⭐ CE-18032 (tutorial) — with several lists on one form, each list's <i>pick from a list</i> button is published by the words it SHOWS, each at its own place. 🔴 The probe keeps one slot per KIND, so
+    /// only the last list's button could be found. Red-proof (compiles): the <c>_listButtonRects.Add</c> dropped ⇒ empty ⇒ red.</summary>
+    [Fact]
+    public void CE18032_EveryListsButton_IsPublishedByTheWordsItShows()
+    {
+        FormList L(string label, string? words) => new() { Label = label, Fill = (_, _, _) => { }, AddLabel = "Add", ListLabel = words, Add = (_, _, _) => null };
+        var form = new FormDecl { Id = "rail-lists", Title = "Lists", Requires = new[] { typeof(EntityInfo) }, Fields = Array.Empty<FormField>(), Lists = new[] { L("Seats", "From the ORBAT..."), L("Cargo", null) } };
+        var view = new FormView { Pick = new ListPicks(), CaptureLayout = true };
+        var unit = Unit("Alpha 1-1", 50);
+        using var imgui = new ImGuiTestFixture();
+        for (int f = 0; f < 3; f++)
+        {
+            imgui.NewFrame();
+            ImGuiNET.ImGui.SetNextWindowSize(new System.Numerics.Vector2(500, 500)); ImGuiNET.ImGui.Begin("CE18032"); view.Draw(form, _world, new[] { unit }, true); ImGuiNET.ImGui.End();
+            imgui.Render();
+        }
+        var b = view.ListButtonRects;
+        Assert.Equal(new[] { "From the ORBAT...", "List..." }, b.Select(x => x.Label));      // this frame's only: nothing piles up
+        Assert.All(b, x => Assert.True(x.Max.X > x.Min.X && x.Max.Y > x.Min.Y));
+        Assert.True(b[0].Max.Y <= b[1].Min.Y, "each list's button is at its own place");
+    }
 }

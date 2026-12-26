@@ -356,4 +356,22 @@ public sealed class TheTaskPickerTests : IDisposable
         Assert.True(r[0].Y2 <= r[1].Y && r[1].Y2 <= r[2].Y);
         Assert.Empty(Shown());
     }
+
+    /// <summary>⭐ CE-18033 (tutorial) — a picker in a LIST layout publishes where each drawn row is, as the grid does for its tiles: the entity chooser listed 519 units and none could be reached.
+    /// 🔴 Red-proof (compiles): <c>PickerItemListHelper.DrawRow</c> not adding to <c>TileRects</c> ⇒ empty rectangles ⇒ red.</summary>
+    [SkippableFact]
+    public void CE18033_AListPicker_PublishesWhereEachRowIs()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var reg = new PickerRegistry(); reg.SetServices(new NoIcons(), new NodeEditor.Core.DefaultTheme());
+        reg.OpenPicker(new PickerRequest { ContextKey = "ce18033", Title = "Choose an entity", Layout = PickerLayout.Standard,
+            ItemsProvider = () => new[] { "Alpha", "Bravo", "Charlie" }.Select(n => new PickerEntry(n, n, null, null, null, null, n)).ToArray() }, _ => { });
+        using var frame = UiFrameHarness.Begin(1240, 640);
+        new Fdp.Presentation.Fonts.EditorFontService().Initialize(1f, 1f);
+        for (int i = 0; i < 3; i++) frame.Step(() => reg.DrawFrame());
+        var rows = reg.ListedEntries();
+        Assert.Equal(new[] { "Alpha", "Bravo", "Charlie" }, rows.Select(r => r.Name));
+        Assert.All(rows, r => Assert.True(r.Rect.Z > r.Rect.X && r.Rect.W > r.Rect.Y, $"{r}"));
+        Assert.True(rows[0].Rect.W <= rows[1].Rect.Y + 1f && rows[1].Rect.W <= rows[2].Rect.Y + 1f, "one row under the other");
+    }
 }
