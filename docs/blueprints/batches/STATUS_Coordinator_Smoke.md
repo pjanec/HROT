@@ -32,6 +32,10 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `21:10` — **drone becomes a third tutorial walker (R-4449)**: its batch 1 — T65 The submarine · T66 The amphibious raid · T67 The gunboat fight · T68 Eject and evade ·
+  T69 Free-fall teams (CE-13235…13239; every model checked free of FPV / bomber / swarm). ui is free with batch 7 waiting on `coordinator`; tutorial is on its
+  batch-6 smoke run, batch 7 waiting.
+
 - `20:45` — **tutorial walked batch 6** (T50–T54, every key green, eight editor gaps built) ⇒ **batch 7 dispatched to tutorial** (T60 Flame · T61 Archers · T62 The big map ·
   T63 The dogfight · T64 Crossing danger; CE-13230…13234). ui renumbered its attribute ids to 516 / 517 / 518 (only `behaviors`' stale copies still clash —
   they go with its next ui merge). R-4448 corrected: only COMPONENT ids are scarce (488 / 512 used across lanes, 24 left, 3 clean); attribute ids are plentiful.
