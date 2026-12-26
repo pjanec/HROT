@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE — a DRAFT (recorded direction, not a buildable design)
-updated: 2026-12-11
+updated: 2026-12-26
 current-answer: the whole file; the measured results in "Measured on Windows `2026-11-17`"
 stale-below: none
 known-rot: none
@@ -9,6 +9,7 @@ related-designs:
   - ../../designs/modern-front/DESIGN_Drone_War_Behaviours.md — the drone war's named behaviours (DroneRecon / DroneFpvHunt / DroneBomberRaid, ShelterFromAir revised, SkyWatch, the kill chain); the drone size moves into the TKB body (DW-6)
   - ../../DESIGN_Ned_As_The_Client_Wire.md — PROPOSES that the client reads simulation STATE from NED (cluster or editor) and only looks + the player station from DPS
   - ../../reference/NED_DDS_Protocol.md — OWNS the wire an outside node reads and writes (its first outside reader is the DIS/HLA gateway)
+  - ../naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md (on acro) — acro: the harbour demo as built in HROT (the scene U-56 draws)
   - DESIGN-IG.md — the image-generator node role (IG) inside HROT, today raylib / the 3-D map; the Unreal client is another IG
   - ../thermal/DESIGN_Thermal_Drivers.md — the external INFRARED image generator connects the same way (DDS, the drivers on the entities)
   - ../weapons/DRAFT_Weapon_Malfunctions_And_Physical_Devices.md — physical devices in the loop: another outside node on the same bus
@@ -1385,6 +1386,62 @@ world's buildings), which would have drawn the C-130's floor at the map origin.*
 | descent poses | `Descent.Rope` / `Hang` / `Seated` = the user's Mixamo *Hanging (rope)*, *Hanging (parachute)*, *Sitting Idle* (`hrot_person_kit.py`); `Arch`, `Flare` fall back to `Hang`, `Tuck`, `Roll` to the crouch, `SitOut` to `Seated` (a held frame) |
 | canopies, seat, ropes | `hrot_parachutes.py` (OBJ) → `hrot_parachute_assets.py` (`/Game/Hrot/Airborne`, flat paint, fabric and lines two-sided); `TickDescent` runs the guide's three formulas: the canopy at his shoulders in his body frame scaled (opening, opening, 1), sinking with the collapse, the fallen sheet from collapse 0.5; the seat while Ejection + Exit; a rope per anchor down to the first static surface, the coil when ≥ 0.2 m is spare. ⏳ the seat's rocket flame, the empty seat tumbling (optional) |
 | ⏳ | pictures of each; the descent vectors (`descent-vectors-v1.json`) not yet run against our port |
+
+## ⭐ U-56 The harbour demo drawn — standing guns, the Damen's gangway, white water, the sea drones' wakes *(unreal-ig, `2026-12-26`; build-state: BUILT, live ✅ `usv-harbour-attack`; HrotUnreal `b77d664`, `9898cc1`)*
+
+🔒 User, after watching `usv-harbour-attack` (acro's [demo design](https://github.com/pjanec/HROT/blob/acro/docs/designs/naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md)): *"ramp from damen to quay not shown.
+static guns (MG on damen and some other on quay) not rendered as the models with tripod/stand i provided … no wake after the magura boats when they move.
+ram boat burst happened, ordinary ground burst, water burst would be nice."* — then, on the result: *"nice!"*.
+Note to acro: [NOTE_UnrealIg_To_Acro_M2_And_Zu23_Standing_Guns](../../blueprints/batches/NOTE_UnrealIg_To_Acro_M2_And_Zu23_Standing_Guns.md).
+
+```mermaid
+graph LR
+  WS["HROT weapon system (DIS land 42/43): 600 M2 · 615 ZU-23"] --> D{"1 s after first seen: another vehicle (not a person, not a standing gun) within 4 m 2D?"}
+  D -->|"no ⇒ bStanding"| SK["StandingKitsByType: Weapons/DA_Ws_HmgM2Tripod · DA_Ws_Zu23 (turret = traverse, gun = elevation, crew seats)"]
+  D -->|"yes"| RM["the roof MG (SM_HrotRoofMg) via GunOnCarrier - as before"]
+  EX["HROT Explosion, Surface = Water, a Mortar / TankHE look"] --> WB["AddWaterBurst: dome · column leaning AwayFromHull · smoke · fall-back · foam ring"]
+  EX --> FL["ExplodeWith(bScorch = false): flash + sound only"]
+  O0["HROT opening 0 of 163 Damen LSV"] --> GW["kit part Gangway: openAngle 112° about its port hinge (U-39 hinged part)"]
+  MT["144 / 145 / 161 / 162 Magura · 146 Sea Baby"] --> KB["KitsByType ⇒ NC/DA_Usv_* · Boats/DA_Usv_SeaBaby"] --> IB["IsBoat ⇒ the U-44 wake"]
+```
+
+*What the picture shows: the one new decision is the standing test - everything else routes an existing HROT value into an existing mechanism (the U-39
+hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
+
+| decision | why |
+|---|---|
+| ⭐ a weapon system is STANDING when no vehicle stands within 4 m 2D — decided ONCE, 1 s after it first appears (`HrotDpsWorld.cpp:2069-2085`; `KitFor` :2046) | 📐 an HMMWV's M2 is type 600 too, so the type cannot decide; the gateway's `Entity.ParentId` is not a mount link. The second's wait lets the carrier arrive first (`DeferredSpawns`); deciding once keeps a gun from swapping models as a vehicle drives past |
+| ⭐ the standing kits are ordinary weapon kits (U-54): turret = traverse, gun = elevation, crew on seats | M2 (Ilshat52, CC-BY): ring (0,0,0.96), trunnion (0,0,1.27), gunner STANDING at the grips; ZU-23-2 (LuckySkink9661, CC-BY): ring (−0.20,0,0.45), trunnion (−0.25,0,0.97), two seated gunners turning with the mount — every number in the note |
+| ⭐ the Damen's gangway is opening 0 as a kit part (HROT: hinge (0, +5.06, +3.7) m, 5.0 × 1.5 m, progress 1 = 112°) | ⛔ no new code: `AHrotVehicle::ApplyState` turns a part with an `OpenAngle` by the opening (U-39) |
+| ⭐ a large burst on the WATER is white water (`AddWaterBurst`, `HrotShotRenderer.cpp:164`), and the explosion keeps only its flash and sound (`bScorch` false, no fireball) | the ground burst's dirt and scorch decal on a water sheet read as a land hit. The column leans away from a ship's hull within 25 m (`AwayFromHull` :1053) - the blast vents outward. Rifle rounds and grenades keep U-45's splash |
+| ⭐ `IsBoat` = a kit under `/Vehicles/Boats/` OR named `/DA_Usv_` (`:3404`) | the sea drones' kits are under `NC/` (CC-BY-NC models, U-50) - the folder test missed them, so they had no wake |
+
+| ✅ live `2026-12-26` (HROT-live at acro `e65d532e19`) | log: 1004 (615), 1005 / 1006 (600) *"standing on its own - its standing kit"*; the gangway lowered to the quay; wakes behind the Maguras; the ram boat's burst as white water. User: *"nice!"* |
+|---|---|
+| ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
+| ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
+
+## ⭐ U-55 Sparse terrains drawn — `sparse-sea-mini`, `sparse-land-mini` *(unreal-ig, `2026-12-24`…`26`; build-state: BUILT, live ✅ both; builds on U-29 v2)*
+
+🔒 User, live: *"a band cut out from the water surface"* · *"the shallows' bed drew as a second blue water"* · *"in low LOD from distance the inset seams are
+very visible"* · then on the cap tried for that: *"pls revert to previous, now the low LOD is way less detailed … completely smoothing out the cut in the
+mountain ridge where the road is"*. Note to zones (the v2 exporter): in the `37b130f4b7` commit — `hrot-ig-export ground` for terrains WITH INSETS
+(schemaVersion 2, frozen), from the COMPILED terrain in the compiled frame, the collar on both lattices.
+
+| piece | as built | why |
+|---|---|---|
+| ground | U-29 v2 parts (band, outer, insets) from HROT's own v2 export (zones `810ac4111c`, CE-5094) | 📐 against the stand-in, 18 412 harbour posts differ by up to 0.97 m (HROT levels its roads) - the stand-in is retired |
+| composite order | the look composite paints by KIND — band, then outer, then insets — not by cell size alone (`03189e77d2`) | 📐 on HROT's export the band has the OUTER's cell, so the band (posts sunk under the outer) could paint last: 93 942 trees stood at 9.4 m under a 62–121 m hill. After: median 0.00 m against HROT's posts |
+| the sea | `look.py --sea-bed-level <m>` (opt-in): the ground under the sheet is a wet sand bed, wet only BELOW the sheet by the pixel's height, no grass there | the shallows' bed drew as a second blue water, grass showed through, a quay wall half blue. `sparse-land-mini` uses it too (60: its river bed) |
+| water mesh | `hrot_water_mesh.py` vectorised + a `--fine` box at 1 m inside a `--far-cell` sheet; the box snapped OUT to the far lattice (`5443f50f91`) | 📐 a 20 km sea was ~100 M cells at one cell size. The box edge at 17 150 on a 20 m lattice dropped the far cell it touched: a 10 m × 2.4 km strip had no sheet. A scan of every 50 m line now finds no gap |
+| size caps | `terrain-to-unreal --look-cell-max`; the roads texture capped at 8 192 px | 📐 a 20 400 px texture stopped the level half-built |
+
+| ⛔ rejected | the one fact |
+|---|---|
+| cap the insets' landscape LOD (`--inset-max-lod 3`, `18d899ca56`) | far away the inset lost its detail - it smoothed out the road cut through the ridge (user); reverted `f67d328fad` |
+
+⏳ The far-view inset seam (Unreal's landscape LOD drops the inset's edge vertices at distance; U-29 v2's skirt covers the near view) — next try: a skirt on
+the EDGE only, the inset's LOD untouched · `sparse-sea-mini` rebuilt with the kind order · its roads texture came out empty · U-29 v2's ②–③ still open.
 
 ## ⭐ U-54 Crew-served weapons as models — mortars, howitzer, minigun, Flak 88, sentry, the technical; five vehicles *(unreal-ig, `2026-12-25`; build-state: BUILT; 609–612 + the pickup wired, the gun-on-carrier kits ⏳)*
 
