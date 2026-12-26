@@ -171,6 +171,7 @@ public sealed class NavmeshPrefillTests : IDisposable
             foreach (var v in list) { foreach (var f in v.Verts) w.Write(f); w.Write(v.MinY); w.Write(v.MaxY); w.Write(v.Area); w.Write((int)v.Layers); w.Write(v.Door); }
         }
         TerrainWaterGrid.Of(world).Write(w);
+        foreach (bool cut in TerrainWorldMesh.OuterCutMask(world)) w.Write(cut);
         w.Flush();
         return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(ms.ToArray()));
     }

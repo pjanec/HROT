@@ -131,6 +131,8 @@ public class TheFourRoutingTablesAgreeTests
         ("Device.Controls.*",              AttributeIds.DeviceControls,                "{\"Device\":{\"Controls\":{\"0\":1}}}"),
         // ⭐ CE-6624 (moving rooms §7.13) — a train car's coupling: the car in front's network id
         ("Track.CoupleTo",                 AttributeIds.TrackCoupleTo,                 "{\"Track\":{\"CoupleTo\":1}}"),
+        // ⭐ CE-6641 (Building Interiors §3j 5f) — the author sets a door's state
+        ("Door.State",                     AttributeIds.DoorState,                     "{\"Door\":{\"State\":2}}"),
     };
 
     public static IEnumerable<object[]> VocabularyCases()
@@ -176,7 +178,8 @@ public class TheFourRoutingTablesAgreeTests
                            "\"Weather\":{\"GroundTemperatureC\":21.5,\"LapseRateKPerKm\":6.0,\"SeaLevelPressureHpa\":1008.0,\"RelativeHumidity\":0.4,\"VisibilityM\":9000.0,\"FogTopM\":300.0,\"FogVisibilityM\":150.0,\"Precipitation\":2,\"PrecipitationMmPerHour\":4.0,\"FeatherM\":500.0},\"Aggregate\":{\"Resolution\":3,\"Pin\":1,\"Echelon\":1,\"Formation\":2,\"Posture\":1,\"Prepared\":2,\"Width\":200.0,\"Depth\":80.0,\"Heading\":45.0}," +
                            "\"World\":{\"FibreOpticShare\":0.4}," +   // ⭐ CE-13022 (FS-5)
                            "\"Device\":{\"Link\":{\"0\":1},\"Controls\":{\"0\":1}}," +
-                           "\"Track\":{\"CoupleTo\":1}}";   // ⭐ CE-6624
+                           "\"Track\":{\"CoupleTo\":1}," +   // ⭐ CE-6624
+                           "\"Door\":{\"State\":2}}";   // ⭐ CE-6641
 
         var emitter = Emit(AttributeCompilerFactory.BuildEdgeCompiler(), all);
 
@@ -587,6 +590,7 @@ public class TheFourRoutingTablesAgreeTests
         ("Device.Link.*", 0, "{\"Device\":{\"Link\":{\"0\":1}}}", Want.Long, 0, ""),
         ("Device.Controls.*", 0, "{\"Device\":{\"Controls\":{\"0\":1}}}", Want.Long, 0, ""),
         ("Track.CoupleTo", 0, "{\"Track\":{\"CoupleTo\":1}}", Want.Long, 0, ""),   // ⭐ CE-6624 — a live reference: the JSON route consumes it; an uncoupled car reads 0
+        ("Door.State", 0, "{\"Door\":{\"State\":2}}", Want.Number, 2, ""),   // ⭐ CE-6641 — Locked
     };
 
     public static IEnumerable<object[]> ReadBackCases() => ReadBack.Select(r => new object[] { r.Path });
@@ -722,6 +726,7 @@ public class TheFourRoutingTablesAgreeTests
             "Aggregate.Resolution", "Aggregate.Pin", "Aggregate.Echelon", "Aggregate.Formation", "Aggregate.Posture", "Aggregate.Prepared",   // ⭐ CE-8015 — codes
             "Device.Link.*", "Device.Controls.*",   // ⭐ SD-S5e — references (network ids)
             "Track.CoupleTo",                       // ⭐ CE-6624 — a reference (the car in front's network id)
+            "Door.State",                           // ⭐ CE-6641 — a code (TerrainDoorState)
             "Malfunction.Op", "Malfunction.Kind", "Malfunction.RowId", "Malfunction.Severity", "Malfunction.Expected", "Malfunction.Source", "Malfunction.Seq",   // ⭐ CE-2503 — codes; a severity is in its kind's own unit
         };
         foreach (var d in AttributeVocabulary.All)
@@ -815,6 +820,7 @@ public class TheFourRoutingTablesAgreeTests
         repo.AddComponent(aimedAt, new Fdp.Toolkit.Terrain.Track { Kind = Fdp.Toolkit.Terrain.TrackKind.Path, Speed = 8f });
         repo.AddComponent(aimedAt, new SimTransform { Position = new Fdp.Core.WorldPoint(10f, 0f, 0f) });
         if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.TrackCoupling>()) repo.RegisterComponent<Fdp.Toolkit.Terrain.TrackCoupling>();
+        AddOwned(repo, e, default(Fdp.Toolkit.Terrain.DoorState));   // ⭐ CE-6641 — the entity is a DOOR too (Door.State)
         repo.SetManagedComponent(e, new Fdp.Toolkit.ScenarioRules.RuleEdit());   // ⭐ rules ② — a live edit's three attributes (managed, replaced whole)
         repo.SetAuthority(e, ManagedComponentType<Fdp.Toolkit.ScenarioRules.RuleEdit>.ID, true);
         return (repo, e);

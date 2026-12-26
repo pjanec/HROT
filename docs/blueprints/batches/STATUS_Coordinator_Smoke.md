@@ -1,0 +1,142 @@
+<!--STATUS
+state: LIVE
+doc-type: overnight work log — the coordinator's smoke-suite run (user, 2026-12-25: "set up the hourly wakeup and go ahead, take the smoke tests as far as you can")
+updated: 2026-12-25
+current-answer: §1 the steps and where each stands · §2 the log, newest first
+related-designs:
+  - ../../DESIGN_Scenario_Regression.md — §23 / §23.5a, the design this executes
+  - ../../CAPABILITY_CATALOGUE.md — the features smoke covers (docs/capabilities.json)
+-->
+# Overnight — the smoke suite (coordinator)
+
+Limits (user-agreed): no product-code changes (defects → NOTE to the owning lane) · new scenarios only under `scenarios/`, each proven by its
+own run · one heavy run on the machine at a time, JOBS=1 · a decision (retire a scenario, change the grammar, adopt boards) waits for the user ·
+merge `origin/coordinator` before every commit (the tutorial session shares the branch).
+
+## 1. Steps
+
+| # | step | state |
+|---|---|---|
+| 1 | smoke v0 baseline — the smallest scenario per feature (76 canaries), coordinator `5eb60eb8e7` (zones merged) | ✅ ran 23:40–00:35 UTC (55 min wall, 3 274 s): **66 PASS · 10 FAIL · 0 VOID** — list and reds in §2 `00:50` |
+| 2 | triage v0 | ✅ `01:45` — 9 of the 10 reds fail identically at `517d14d769` (12-24 17:19, the clone's oldest commit) ⇒ older, not bisectable here; `af-takeoff` did not start there (age unknown). 10 canaries pinned to their feature's smallest PASSING scenario (`docs/smoke.json`); notes to behaviors / air / aero / backend; CE-13206 (trench realism, ours) |
+| 3 | place the 7 new zones scenarios in the catalogue (`capability-catalogue.py --check` green) | ✅ 784/784, 617 capabilities (6 new: ferry drive-on, riding a sailing ferry, stern-first berthing, tank over a laid span, two 40 km sparse loads) |
+| 4 | tools — `scripts/regression-select.py`, `scripts/scenario-bisect.sh` | ✅ written; select checked against v0 (5 tie differences — v0's picks get pinned in `docs/smoke.json` after triage); bisect not yet proven on a real red |
+| 5 | the 7 gap features — small scenarios (shorter distances, smaller casts), design note in §23 first | ✅ `02:32` — the only long canary was TRENCH-FIGHTING's; `front-line-terrain-short` replaces it. The other six gap features' canaries all run ≤ 154 s wall |
+| 6 | test boards — design + one pilot board, measured against separate runs | ✅ answered from measurements, no pilot built: §23.5b — lean NO (≤ ~10 min saved, isolation lost); ⏳ the user decides |
+| 7 | smoke v1 — the list, one full run, its total time | ✅ `02:28` — **76 / 76 PASS in 3 107 s (52 min)** at `5eb60eb8e7`, the pinned list |
+| 8 | morning report to the user; stop the hourly wake-up | ✅ report `03:25`; ⏳ the wake-up `trig_01HKZGctjyzVMUPjouk2TD6a` is the user's to disable (a firing never changes scheduled tasks) |
+
+Machine notes: the run is a detached, RESUMABLE chain in `/home/user/wt-suite`: `setsid nohup $SP/smoke-run.sh &` (log `$SP/smoke-v0.log`, one line per
+canary: name, wall seconds, PASS/FAIL/VOID; results `artifacts/smoke-v0/each/<s>/`), SP = /tmp/claude-0/s/245927832342/scratchpad. ⚠ The container
+restarts every ~15–20 min and kills it — re-launch the same command; it skips finished canaries and loses only the one in flight.
+
+## 2. Log
+
+- `13:01` — **smoke on the MERGED `coordinator` (`9e547dfb5e`: drone + backend + behaviors): 76 / 76 PASS, 0 VOID, 2 795 s (47 min)** — the three lanes'
+  work holds together. (R-4445 narrowed the same hour: sea drones allowed; FPV / bomber / swarm items paused.)
+
+- `12:10` — user: *"Yes"* (merge both · B-5's hysteresis). **`backend` and `behaviors` merged into `coordinator`** (reviewed: their merge origins + a
+  hot-path hazard scan of every added production line — two hits, both pre-existing or build-time; each lane's smoke row 76 / 76). Tracker conflicts only
+  (CE-13207 closed by backend · CE-13206 behaviors' text); the atlas page 3 + index are behaviors' (byte-equal). Catalogue 796 / 796 (nine new scenarios
+  placed: gangways, the gunner running aboard, carrier recovery under way, the USV orders / plans / harbour show, T33's key). **B-5 dispatched:**
+  [hysteresis on the cover search](HANDOFF_Coordinator_To_Behaviors_Cover_Search_Hysteresis.md) (R-4444).
+
+- `11:45` — **behaviors and backend reported** ([behaviors](https://github.com/pjanec/HROT/blob/behaviors/docs/blueprints/batches/REPORT_Behaviors_Smoke_Reds.md) ·
+  [backend](https://github.com/pjanec/HROT/blob/backend/docs/blueprints/batches/NOTE_Backend_To_Coordinator_Smoke_Reds_Done.md)); each lane's smoke row 76 / 76.
+  B-1…B-4 green (2 not reproduced at their HEAD, 1 fixed — idle life stepped an `InertSop` man; 2 rows reworded for realism; B-4 the squad is 9 since
+  CE-4953 + CE-2610 fixed). K-1…K-3 green: two sight reds bisected to **CE-168** (a `PerceptionReceptor` block in a scenario is ignored on load since 12-22 —
+  fixed with a TKB type `Infantry_Observer` 217 and an ROE setting), one a timing row (CE-13025 still-man dwell), K-2 a renamed field, **CE-13207 was no
+  defect** (the miss was fired after the man collapsed). ⛔ **B-5 / CE-13206 still red — a user decision**: a trench defender's cover search re-runs
+  every 3–6 s and moves him 1–2 m, exposed each time; behaviors' lean: hysteresis on the search. ⚠ Backend's finding: 16 scenarios still carry a sight
+  block beyond 500 m that CE-168 ignores — any red among them ⇒ suspect this first (with drone's `NavigationIntent` finding: two components CE-168
+  drops silently; CE-15005 asks the loader to NAME what it drops). Neither branch merged into `coordinator` yet.
+
+- `11:05` — **`drone` merged into `coordinator`** (user: *"yes merge drone into coordinator"*), reviewed by its diff (rule 8): the flight fixes, CE-19027
+  Magura sea drones, CE-19028 FPVs out of a hatch (managed `HatchRelease` replaced whole; the hull exception only for a drone's own carrier, after the
+  broad phase; the release serial on the carrier's node — no static state, no LINQ). Its gate: smoke 76 / 76 on `3c7cc4e8aa` + this work; `coordinator`
+  had only documents since. The catalogue places its two new scenarios (787 / 787: `SEA-USV-CREWLESS-SAIL`, `SEA-FPV-OUT-OF-HATCH`). Pins unchanged:
+  `ac-gcas-steep-ridge` and `af-ground` prove FLIGHT / AIRFIELD-OPS as cheaply as the fixed scenarios.
+
+- `10:45` — **drone's [REPORT](https://github.com/pjanec/HROT/blob/drone/docs/blueprints/batches/REPORT_Drone_Smoke_Flight_Reds.md): D-1 and D-2 GREEN on `drone`, no product code.** D-1: since CE-168 (12-21)
+  a `NavigationIntent` in a `scenario.json` is dropped on load, silently — the jets had no order; fixed as an opening `do` action. D-2: the
+  *150 m up* anchor was reworded to the end of the climb-out (R-3130). Their smoke row: 76 / 76, 50 min. ⭐ Audited here: of 54 scenarios that
+  author a `NavigationIntent`, **only 7 lose a real order** (the six air scenarios drone fixed + `tt-nav-los`'s Observer, `DirectPoint` — in backend's
+  K-1, drone noted it); every other one is an empty intent (`Mode: None`) on an entity ordered otherwise ⇒ no further scenario is affected.
+  Not merged into `coordinator`: `drone` also carries its own product work (impacts, vehicle openings, the TKB catalogue). The two features keep
+  their pinned canaries until the fix reaches `coordinator` by an ordinary merge; then `ac-gcas-inverted` (~23 s) can go back into smoke.
+  behaviors (B-4, B-5) and backend (K-1…K-3) are working; no report yet.
+
+- `03:25` — **smoke v2 (the final pinned list, 76 canaries, `front-line-terrain-short` in): 76 / 76 PASS, 0 VOID, 2 846 s wall (47 min)**, `5eb60eb8e7`.
+  ⭐ The overnight plan is done (steps 1–7); step 8 = the report to the user. No lane wrote to the coordinator since.
+
+- `02:45` — `af-takeoff` cannot be judged at `517d14d769`: the airfield import outlasts the 30 s no-progress window, and the head's import is refused
+  there as stale (importer revision 15 vs 11) ⇒ its age stays unknown; said in the aero note. ⚠ Trap for any old-commit check on a terrain whose
+  importer changed. Now: smoke v2 (the final pinned list, trench-short included), one full run to measure the real total.
+
+- `02:40` — `mk-engage-record` (ours): a probe copy with `runFor` 20 (not 9.5) fails the same two rows ⇒ a real defect, not the run length —
+  filed **CE-13207** (a missed round at a figure carries no record). `af-takeoff` at `517d14d769`: twice "load made no progress for 30 s" (the first-use
+  airfield import never finishes there); now re-run with the head's imported airfield copied in.
+
+- `02:32` — `front-line-terrain-short` **13 / 13 PASS, 192 s** (the full walk: 444 s) ⇒ pinned as TRENCH-FIGHTING's canary; smoke ≈ **2 855 s (48 min)**.
+  Its distance row settles at 108.75 s of a 194 s run. Now: `af-takeoff` alone at `517d14d769`, to see whether it can be bisected.
+
+- `02:28` — **smoke v1 (the pinned list, `docs/smoke.json`): 76 / 76 PASS, 0 VOID, 3 107 s wall (52 min)**, one at a time, `5eb60eb8e7`.
+  Slowest: `front-line-terrain` 444 s (15 % of the run) — `front-line-terrain-short` (same rows, 194 s of sim) is being proven to replace it.
+  Step 5 answered from the measurements instead of a pilot: DESIGN_Scenario_Regression §23.5b (lean: no test boards yet — ~9 s saved per merged
+  scenario; the user decides).
+
+- `01:45` — **triage done.** Two candidate runs (`smoke-v0-alt`, `-alt2`, 24 scenarios) found a PASSING canary for every red feature:
+
+  | feature | v0 canary (red) | pinned | the feature's other reds (→ note) |
+  |---|---|---|---|
+  | FLIGHT | `ac-gcas-inverted` | `ac-gcas-steep-ridge` 23 s | `ac-gcas-ridge` (GCAS) → air |
+  | AGG-SPLIT-MERGE | `agg-split-keeps-order` | `agg-recorded` 19 s | `agg-squad-holds-house` (same roster table) → behaviors |
+  | SIGHT-CONCEALMENT | `front-log-cover` | `gw-fire-out` 26 s | `front-still-vs-recon`, `tt-nav-los` → backend (acquisition slower? `sp-hull-down`, `sp-radar-horizon` pass) |
+  | SHOT-SCORING | `mk-engage-record` | `mk-shot-record` 15 s | — (ours, CE-4809's records) |
+  | HEARING-CONTACTS | `pe-steps-round-corner` | `ld-sentry-surprise` 26 s | → behaviors |
+  | CIVILIAN-LIFE-FEAR | `ua-civ-routine-alarm` | `df-civilian-ordered` 25 s | → behaviors |
+  | ORDERS / MARCH-DANGER-CROSSING | `ua-universal-soldier` | `test-move` / `ua-danger-crossing` 59 s | → backend |
+  | REACT-TO-CONTACT | `uf-alone-under-fire` | `front-open-fire` 136 s | `df-lone-soldier-reflex`, `rf-pinned-in-open` → behaviors |
+  | AIRFIELD-OPS | `af-takeoff` | `af-ground` 65 s | → aero |
+  | TRENCH-FIGHTING | `front-trench-occupy` | `front-line-terrain` ⚠ 444 s | `front-trench-exit`, `-assault-under-drone` — CE-13206 (ours) |
+
+  Also pinned: v0's own picks for AIR-TO-GROUND-ATTACK, MINEFIELDS, TERRAIN-SCALE (the selector's tie-break would have swapped in
+  `sp-big-land-town-to-town`). Notes: [behaviors](NOTE_Coordinator_To_Behaviors_Smoke_Reds.md) · [air](NOTE_Coordinator_To_Air_Smoke_Gcas.md) ·
+  [aero](NOTE_Coordinator_To_Aero_Smoke_Takeoff.md) · [backend](NOTE_Coordinator_To_Backend_Smoke_Reds.md). ⚠ Pinning hides those reds from smoke:
+  they are now watched only by the notes and CAPABILITIES (still marked ✅ there — the owning lanes correct it).
+
+- `00:50` — **smoke v0 done at `5eb60eb8e7`: 66 / 76 PASS, 10 FAIL, 0 VOID, 55 min wall** (one at a time). ⚠ `smoke-run.sh` logged every canary NORESULT —
+  its parser read `pass`/`total`, the summary has `passed`/`failed`/`void`, and a `windowed` scenario reports into `windowed/` — fixed; results
+  reclassified from the `summary.json` files. Slowest by WALL: `front-trench-occupy` 662 s · `af-takeoff` 213 · `ad-radar-hit` 154 · `front-team-post`
+  130 · `gb-man-overboard` 104; everything else ≤ 86 s (most 11–50 s).
+  The reds (failing row):
+
+  | canary | score | the failing row | kind (R-3130) |
+  |---|---|---|---|
+  | `ac-gcas-inverted` | 1/2 | GCAS takes the stick (`GcasCount ≥ 1` never) | mechanism |
+  | `af-takeoff` | 11/12 | the heading holds the runway's until 150 m (broken at t 83.5) | realism |
+  | `agg-split-keeps-order` | 5/6 | X2-B: its 10 men are in its roster | mechanism |
+  | `front-log-cover` | 1/2 | the CONTROL: standing, Blue Log is seen by Red North in the first second | sensing control |
+  | `front-trench-occupy` | 3/4 | once the enemy fires, no defender upright in enemy sight for 5 s | realism — ⚠ already known red (CAPABILITIES ⏳ 1/4; now 3/4) |
+  | `mk-engage-record` | 10/12 | a miss that names the man · all three rounds carry a figureRange | record |
+  | `pe-steps-round-corner` | 2/3 | no listener ever holds a SPOT for him (`Blue Squad Ear 1` at t 10.25) | realism (hearing) |
+  | `ua-civ-routine-alarm` | 7/8 | once the firing stops both near civilians calm | behaviour |
+  | `ua-universal-soldier` | 0/4 | unseen approach · second leg · rounds reach · a hostile hurt | everything — likely broken |
+  | `uf-alone-under-fire` | 6/7 | pinned by steady fire he stays down (`Runner` moves at t 6) | ⛔ realism |
+
+  All but `front-trench-occupy` are marked ✅ in CAPABILITIES. Several logs warn of entities outside the perception grid (seen by nobody;
+  CE-2194 — by design an authoring error, the grid follows the terrain) — not yet shown to be the cause.
+
+- `23:40` — NEW SESSION (user: *"start smoke v0, set the hourly wakeup … run autonomously overnight"*). Fresh worktree `/home/user/wt-smoke` at `5eb60eb8e7`; v0 restarted from zero (the old artefacts died with the old machine). New hourly wake-up `trig_01HKZGctjyzVMUPjouk2TD6a` (:39 each hour) into this session; the old `trig_01H5vuJ5…` stays disabled. Each wake copies `run.log` here and pushes, so results survive a container reclaim.
+
+- `23:35` — the session ran out of disk/memory/time; STOPPED. v0: 4/76 run (2 PASS, `ac-gcas-inverted` FAIL 1/2, 2 killed). Hourly wake-up DISABLED. `scripts/smoke-run.sh` + `docs/smoke.json` committed; resume from [RESUME_Coordinator_Smoke_Suite.md](../RESUME_Coordinator_Smoke_Suite.md).
+
+- `23:28` — ⚠ the container is reclaimed whenever the session goes idle (each wake finds `up 0 min`), so a DETACHED run dies at turn end. Now run as a harness-TRACKED background task (≤ 2 h), re-armed at each wake-up: `$SP/smoke-run.sh` with run_in_background. `af-takeoff` killed mid-run (258 s, no result) — re-runs.
+
+- `23:12` — the container restarted twice (16:09, 23:11); v0 had 3 canaries done. The run is now resumable (above) and re-launched.
+
+- `23:20` — step 5 finding: most gap capabilities are 'big' by SIM time with tiny casts (airfield 3–5 entities, 240–900 s; sparse 1–3 entities). A small cast steps faster than real time headless (§7: 12 s of sim in 7 s), so judge 'big' by v0's measured WALL time per canary, not runFor — step 5 builds small versions only where the wall time is really long.
+
+- `23:15` — steps 3 and 4 done (above); v0 running, first canary `ac-gcas-inverted`.
+
+- `22:55` — v0 launched (76 canaries over 77 features; `PARACHUTING`/`AIRFIELD-OPS` etc. use their smallest even if big). Zones merged into coordinator (`5c8e844b10`); the zones-only scenario check dropped (user).

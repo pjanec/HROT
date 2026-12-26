@@ -4744,6 +4744,7 @@ namespace Hrot.Editor
                     }
                     _editorLogic?.SaveScenarioAs(fullName);
                     _saveAllStatus = $"[OK] Saved scenario as '{fullName}'.";
+                    Hrot.Editor.AiShared.Browser.AssetRecents.RememberScenario(fullName);   // ⭐ CE-6592 — into Recent
                     onNamed?.Invoke(fullName);
                 });
             };

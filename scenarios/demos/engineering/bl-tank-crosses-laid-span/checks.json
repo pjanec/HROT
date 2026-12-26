@@ -1,0 +1,67 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 - CE-3879 bl-tank-crosses-laid-span (see scenario.json's header). State and objectives, never a time: the bake is wall-clock paced (R-244).",
+ "runFor": 520,
+ "golden": false,
+ "anchors": {},
+ "expect": [
+  {
+   "name": "the objective 'Bridge laid' is Achieved (an assault bridge Open)",
+   "on": "field",
+   "who": "Bridge laid",
+   "path": "ObjectiveStatus.State",
+   "op": "==",
+   "value": "Achieved",
+   "atEnd": true
+  },
+  {
+   "name": "(F) the tank reaches the far bank",
+   "on": "near",
+   "who": "Tank",
+   "point": [
+    80,
+    110
+   ],
+   "within": 6
+  },
+  {
+   "name": "(R) the tank drove over the deck, up off the river bed",
+   "on": "field",
+   "who": "Tank",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 0.8
+  },
+  {
+   "name": "(R) the tank never stands in the river beside the deck",
+   "never": {
+    "on": "field",
+    "who": "Tank",
+    "path": "SimTransform.Position.1",
+    "op": ">",
+    "value": 61.0,
+    "also": [
+     {
+      "path": "SimTransform.Position.1",
+      "op": "<",
+      "value": 71.0
+     },
+     {
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "name": "(R) the tank's move never fails blocked",
+   "never": {
+    "on": "field",
+    "who": "Tank",
+    "path": "NavigationStatus.Result",
+    "op": "==",
+    "value": "FailedBlocked"
+   }
+  }
+ ]
+}

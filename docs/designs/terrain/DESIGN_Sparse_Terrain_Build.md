@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-24
+updated: 2026-12-25
 build-state: READY-TO-BUILD (all decisions made 2026-12-24: R-5076, R-5077; D3 open with backend, blocks B5 ⑥ only · pass 5: the whole design made consistent — review 4's 19 contradictions, diagram gaps, buildability holes and grammar errors folded, §10; decisions still open for the user: §9 → §18)
 current-answer: ⭐ §19 the SPIKES on branch `zones` — all eight done, §19.9 the summary · §17 build plan · §18 the decisions still the user's · §1 stages · §2 model (UML) · §2.1 composed ground + reader inventory · §3 sequences · §4 module map · §5 tracked items · §6 test terrains · §7 scenarios · §8 rails · §9 decisions · §10 review log · §11 navigation core · §12 import schema · §13 drawing + export · §14 load · §15 trace, bulge, grids · §16 outer bake
 stale-below: nothing — pass 0 is superseded IN PLACE (git history holds it)
@@ -255,6 +255,7 @@ and the outer bake are built only where the navmesh is built (§4.1a of the load
 | **`sparse-land-mini`** | 8 × 8 km outer (20 m): hills, a 30° ridge with ONE pass, a river with ONE road bridge and ONE ford (0.6 m), a woods band; inset `village` 1 × 1 km (1 m) east of the ridge; inset `farm` 0.5 × 0.5 km ACROSS the river (⛔ SUPERSEDED `--part farm`: one set with a layout, §20 B4 ①) · ⭐ pass 4: a 12 m cliff (y −3500), a 16 m narrow pass with a road (y 2600), an outer hamlet of 10 houses, 8 village houses + one straddling the village's west edge (`Buildings()`); every part writes the river · measured: the farm part imports in **8.8 s, 259 MB, 882 navmesh tiles**, its 3 river reaches read (6 bed posts carved — the generator already sets the bed) | inset part: imports in **8.6 s, 411 MB peak**, 3 528 navmesh tiles · ⭐ the whole 8 km through TODAY's importer (1 m posts over the bounds): **480 s, 4.0 GB peak, 223 112 navmesh tiles, 329 MB written** — the baseline sparse terrain must beat · ⭐ **the same import WITHOUT the navmesh: 8.6 s, 2.5 GB** ⇒ ⭐⭐ **98 % of today's cost is the dense FINE BAKE over the whole bounds, not the 1 m posts** — B3's tile-list bake is the item that pays, B4's coarse posts the one that bounds memory · the bridge: the synth's road network now writes `bridge=yes` + `layer=1` on the crossing edge (`RoadEdge.Bridge`, `SumoWriter`, rail `Plain_BridgeSegment_CarriesTheBridgeParams`) ⇒ the importer decks it (1 bridge, 1 pier) |
 | **`sparse-sea-mini`** | 20 × 20 km sea (50 m), a 3 km coast with a 65 m BLUFF at (1200, 8150) (sentry B, `sp-hull-down`); inset `harbour` 1.5 × 1 km (1 m: basin 15 m, quay, beach); an island and a 3 m shoal on the line from the south | ⭐ ONE set with a layout, committed (`assets/terrain-input/sparse-sea-mini/`, 8.8 MB; ⛔ `--part` and `insets.json` are gone) |
 | **`sparse-sea-tiny`** | 4 × 4 km, ONE authored sea polygon, a coast at the north, an island (r 250 m) + a 3 m shoal on the line from the south (`SparseSeaTinySynth`) | generated, 16 MB (2 m posts); for B1 before B2–B4 exist |
+| ⭐ **`bigland`** (CE-5500, terrain `2026-12-25`; HANDOFF_Zones_To_Terrain_Big_Land_Preset) | 40 × 40 km outer (20 m): rolling hills, ONE river (x ≈ −3000) with ONE road bridge at y 0, two woods; three TOWN insets 2 × 2 km (1 m), each a 250 m street grid (7 × 7) with 416 houses and an OPEN SQUARE at its centre — **squares (input frame): `westford` (−6000, 0) · `midtown` (0, 0) · `eastvale` (5000, 3500)** (6.0 and 6.1 km apart); a secondary road west edge → westford → the bridge → midtown → eastvale → east edge, each town's main street on it. `BigLandSynth` (`--preset bigland`; always sparse) reuses `SparseLandMiniSynth.RiverReach` / `House` and `SparseSeaMiniSynth.WriteHeights` (land-mini's own byte-identical copy of the heights writer retired, its output byte-identical) | generated (72 MB, 1.6 s, deterministic — the same bytes every run), not committed. 📐 Import (`BigLandTests`, `HROT_BIGLAND_MEASURE=1`, 4 cores, SUMO 1.20.0 installed): **190 s** (navmesh 183.8 s, everything else 6 s), **peak working set 1 078 MB**, **44 394 navmesh tiles** (17.2 MB in 92 packs), output 91 MB; the SUMO net with **264 road corridors, 158 junctions levelled, 1 bridge laid on the outer** (1 pier) — not gated (R-5079). (Without `netconvert`: 202 s, 889 MB, no net, no bridge.) |
 | `opensea` (CE-5090) | 40 km — the SCALE re-check after B4; `--preset opensea --sparse`: 20 m outer, three 2 × 2 km insets at 1 m (generated, 71 MB, not committed) | ⚠ measured `2026-12-25` (§20): imports, peak 6 GB; does not load |
 
 ⭐ Roads need SUMO's `netconvert`: `scripts/install-sumo.sh` (installed on this VM `2026-12-24`); a bridge reaches the importer as a road edge flagged `bridge` in the net.
@@ -288,8 +289,8 @@ and the outer bake are built only where the navmesh is built (§4.1a of the load
 | `sp-river-ring` | land-mini | B6 | ⭐ inset `farm` moves to x [−1500, −1000] so the river crosses its edges and both ring sides (B0): a man from the farm to the far bank | F arrives by the bridge · R never `land is water` `while far` bridge 40 m (portal coverage when the ring is water) |
 | `sp-two-insets-stand` | land-mini | B3 (+B4) | men spawned in `village`, in `farm` and out on the outer | F each stands at `near [x, y, z]` `dz 0.5`, z a literal from `SparseLandMiniSynth.Height` |
 | Open-Sea `os-*` | sea-mini | B10 (+B4, B7) | as in Open-Sea §5, on `sparse-sea-mini` | as there |
-| ⭐ `sp-big-sea-loads-and-sails` ⏳ (CE-5120) | `opensea --sparse` (40 km sea, insets `harbour` / `inland` / `island`; generated by the suite when missing) | scale | 🔒 user `2026-12-25`: *"I need minimalistic scenario, nothing that runs a ship over 30 kilometers. I just need to know that it can be loaded and that the coarse navigation on the OpenSea is working. And then the navigation around the land is working."* — a patrol boat on the `island` inset's shore: ① out to a point ≈ 3 km off in open sea (the water portal, then the coarse water route), ② to a point on the island's FAR shore inside the inset (round the island, then the inset's boats' layer) — ordered, NOT sailed | F the load row (R-5079: ≤ 30 s, ≤ 4 GB — ⏳ the row is new grammar) · F the order to the FAR-shore point is planned within 5 s: `field NavigationStatus.Phase == Following` + `RouteHandle != 0` (the boat planner refuses a partial path, `NavalMotion.cs:1035-1038`, so a plan means a whole one) · F never `Result == FailedNoRoute` · ⭐ 🔒 user, next message: *"I do not want to wait for a vehicle to travel the big distance. I just need to check that the navigation is working, that the pathfinding works."* ⇒ the run ENDS ≈ 10 s after the order; nobody sails it. A rail asserts the path itself: its corners leave the inset by a portal, cross the open-water grid and re-enter the inset round the island |
-| ⭐ `sp-big-land-town-to-town` ⏳ (CE-5120 + a 40 km LAND preset) | a 40 km sparse LAND set (20 m outer, 2–3 town insets at 1 m with buildings and roads, ≈ 6 km apart; ⏳ the preset is new, the synth reuses land-mini's town and road writers) | scale | 🔒 user, same message: *"a large terrain which is not a sea but a large low res land with few high res insets (cities) and that the navigation from the city to another city across the low-res terrain is working as well, meaning that we can use the coarse navigation mesh"* — one jeep, `RoadUse` avoid, ordered from town A's square to town B's square; it is NOT driven there | F the load row · F the order is planned within 5 s (`Phase == Following`, `RouteHandle != 0`) · F never `FailedNoRoute` · the run ENDS ≈ 10 s after the order (user, as above) · ⏳ to verify before building: that a ground plan cannot be PARTIAL and still read `Following` (else a row on `EstimatedTimeRemaining` ≥ the straight-line distance at top speed) · a rail asserts the path: on the coarse outer mesh between the two rings, ending at town B's square |
+| ⭐ `sp-big-sea-loads-and-sails` ✅ (CE-5120) | `opensea --sparse` (40 km sea, insets `harbour` / `inland` / `island`; generated by the suite when missing) | scale | 🔒 user `2026-12-25`: *"I need minimalistic scenario, nothing that runs a ship over 30 kilometers. I just need to know that it can be loaded and that the coarse navigation on the OpenSea is working. And then the navigation around the land is working."* — a patrol boat on the `island` inset's shore: ① out to a point ≈ 3 km off in open sea (the water portal, then the coarse water route), ② to a point on the island's FAR shore inside the inset (round the island, then the inset's boats' layer) — ordered, NOT sailed | F the load row (R-5079: ≤ 30 s, ≤ 4 GB — ⏳ the row is new grammar) · F the order to the FAR-shore point is planned within 5 s: `field NavigationStatus.Phase == Following` + `RouteHandle != 0` (the boat planner refuses a partial path, `NavalMotion.cs:1035-1038`, so a plan means a whole one) · F never `Result == FailedNoRoute` · ⭐ 🔒 user, next message: *"I do not want to wait for a vehicle to travel the big distance. I just need to check that the navigation is working, that the pathfinding works."* ⇒ the run ENDS ≈ 10 s after the order; nobody sails it. A rail asserts the path itself: its corners leave the inset by a portal, cross the open-water grid and re-enter the inset round the island |
+| ⭐ `sp-big-land-town-to-town` ✅ (CE-5120 + a 40 km LAND preset) | a 40 km sparse LAND set (20 m outer, 2–3 town insets at 1 m with buildings and roads, ≈ 6 km apart; ⏳ the preset is new, the synth reuses land-mini's town and road writers) | scale | 🔒 user, same message: *"a large terrain which is not a sea but a large low res land with few high res insets (cities) and that the navigation from the city to another city across the low-res terrain is working as well, meaning that we can use the coarse navigation mesh"* — one jeep, `RoadUse` avoid, ordered from town A's square to town B's square; it is NOT driven there | F the load row · F the order is planned within 5 s (`Phase == Following`, `RouteHandle != 0`) · F never `FailedNoRoute` · the run ENDS ≈ 10 s after the order (user, as above) · ⚠ MEASURED (backend `2026-12-25`, [NOTE_Backend_To_Zones_Partial_Ground_Plan](../../blueprints/batches/NOTE_Backend_To_Zones_Partial_Ground_Plan.md)): a VEHICLE's plan CAN be partial and read `Following` + `RouteHandle != 0` — only when it ends 1–25 m from the goal (`RoutePlanner.cs:166-190`, CE-13007), or via the forced-road route; no field marks it ⇒ judge arrival, or ask backend for a `whole` bit · a rail asserts the path: on the coarse outer mesh between the two rings, ending at town B's square |
 
 ### 7a. The `route` cue — the PATH checked without travel *(user `2026-12-25`, CE-5130)*
 
@@ -482,12 +483,168 @@ New `InputSetChecks`:
 
 | consumer | today | after | lane |
 |---|---|---|---|
-| Map3D | `TerrainChunkLayout` / `TerrainChunks3D` = ONE dense grid (`TerrainChunks3D.cs:71-80`) | `ITerrainChunkedGeometry` exposes a LIST of chunk sets: one per inset at its cell, one for the outer at its cell (20 m ⇒ `CellsPerChunk` 13). Outer chunks skip cells under rect ⊕ collar. Each inset's collar is the apron collar (`ApronLatticeOf(…, c: outer cell)`), and `BuildOutside` moves beyond the outer | `TerrainWorldMesh(.Chunks)`, `TerrainWorldQuery`: terrain · `TerrainChunks3D`, `TerrainLayer3D`: ui |
+| Map3D ✅ built `2026-12-25` (§13.1, §20) | `TerrainChunkLayout` / `TerrainChunks3D` = ONE dense grid (`TerrainChunks3D.cs:71-80`) | `ITerrainChunkedGeometry` exposes a LIST of chunk sets: one per inset at its cell, one for the outer at its cell (20 m ⇒ `CellsPerChunk` 13). Outer chunks skip cells under rect ⊕ collar. Each inset's collar is the apron collar (`ApronLatticeOf(…, c: outer cell)`), and `BuildOutside` moves beyond the outer | `TerrainWorldMesh(.Chunks)`, `TerrainWorldQuery`: terrain · `TerrainChunks3D`, `TerrainLayer3D`: ui |
 | 2-D relief | `ReliefSource.From(terrain.Height)`, one texture | a list (rect, source): the outer first, each inset over it, contours traced per source. The ring is in the outer store, so contours do not jump | ui |
-| IG export | `GroundExport` dense over the bounds | one core per inset, plus `outer.heights` at its cell with posts inside any collar skipped (generalise `IsSkipped`), and the band beyond the outer · `ground.json` schemaVersion 2: `parts: [{name, kind: inset/outer/band, file, origin, cell, cols, rows, over, collar}]` — ⭐ FROZEN `2026-12-24` with unreal-ig's two fields (NOTE_UnrealIg_To_Terrain_Ground_Json_V2_Answer, branch `unreal-ig-zones`): `over` = the part it is drawn over, `collar` = `[minX, minY, maxX, maxY]` on the `over` part's lattice (`ApronLatticeOf`'s rule: the rect + 20 m, out to that lattice) — the skipped-post ranges become optional; the input set guarantees an inset's corner on its own lattice and the outer's cell a whole multiple of the inset's (`InputSetChecks`) | `GroundExport`: terrain · the `ground.json` reader: unreal-ig (a NOTE) |
+| IG export (✅ as built below) | `GroundExport` dense over the bounds | one core per inset, plus `outer.heights` at its cell with posts inside any collar skipped (generalise `IsSkipped`), and the band beyond the outer · `ground.json` schemaVersion 2: `parts: [{name, kind: inset/outer/band, file, origin, cell, cols, rows, over, collar}]` — ⭐ FROZEN `2026-12-24` with unreal-ig's two fields (NOTE_UnrealIg_To_Terrain_Ground_Json_V2_Answer, branch `unreal-ig-zones`): `over` = the part it is drawn over, `collar` = `[minX, minY, maxX, maxY]` on the `over` part's lattice (`ApronLatticeOf`'s rule: the rect + 20 m, out to that lattice) — the skipped-post ranges become optional; the input set guarantees an inset's corner on its own lattice and the outer's cell a whole multiple of the inset's (`InputSetChecks`) | `GroundExport`: terrain · the `ground.json` reader: unreal-ig (a NOTE) |
 | editor ground tools | `ctx.Base.Height` | `GroundEffect.CoarseGridWarning(InsetAt(p)?.Cell ?? outer.Cell)` (exists, G-37): D2's refusal shows AT THE CURSOR while drawing | ui |
 
+### 13.1 Map3D — the CHUNK SETS *(CE-5103, ui; the classes and one frame; as built in §20 "CE-5103 Map3D")*
+
+**INVENTORY** (`scripts/cbm.sh`, `2026-12-25`; coverage not checkable through the CLI): `search_graph name_pattern=".*Chunk.*" label=Class` → 27, the terrain ones
+`TerrainWorldMesh.Chunks`, `TerrainChunks3D`, `ChunkPickGrids`, `TerrainChunkLayout` (+ test classes); `label=Interface` `.*(Chunk|Inset|OuterGround|Apron).*` → 1 terrain
+interface, `ITerrainChunkedGeometry`; `.*(ChunkSet|SetChunks|InsetChunk|OuterChunk).*` → 0. ⇒ nothing to reuse but these four; the set is a new INDEX on them, not a new class family.
+
+```mermaid
+classDiagram
+  class ITerrainChunkedGeometry {
+    <<existing · World/ITerrainRenderGeometry.cs>>
+    +Chunks TerrainChunkLayout
+    +BuildChunk(cx, cy, level, part, damage)
+    +BuildOutside()
+    +Damage object
+    +ChunksTouchedBy(before, after, into)
+    +ChunkSetCount int = 1  «new, default»
+    +ChunkSet(i) ITerrainChunkedGeometry = this  «new, default»
+  }
+  class TerrainWorldQuery {
+    <<existing · Terrain/TerrainWorldQuery.cs>>
+    set 0 = itself
+  }
+  class SetView {
+    <<new, nested in TerrainWorldQuery>>
+    one set of a sparse world
+  }
+  class ChunkSets {
+    <<new, nested in TerrainWorldMesh.Chunks.cs>>
+    +Sets Chunks[]
+    +OwnerOf(point) int
+  }
+  class Chunks {
+    <<existing, now per set>>
+    +Layout TerrainChunkLayout
+    +Ground layout
+    +Skipped(c, r) bool  «outer only»
+    +Prisms, Walkables, Water lists
+  }
+  class TerrainChunks3D {
+    <<existing · Vis3D/TerrainChunks3D.cs, one per set>>
+  }
+  class TerrainChunkSets3D {
+    <<new · Vis3D/TerrainChunks3D.cs>>
+    +Sets TerrainChunks3D[]
+    +Budget ChunkBuildBudget
+  }
+  class ChunkBuildBudget {
+    <<new>>
+    in flight · upload bytes · fine bytes
+  }
+  class TerrainLayer3D { <<existing>> }
+  class TerrainPicker { <<existing · Vis3D/Picking.cs>> }
+  class ChunkPickGrids { <<existing, one per set>> }
+  ITerrainChunkedGeometry <|.. TerrainWorldQuery
+  ITerrainChunkedGeometry <|.. SetView
+  TerrainWorldQuery "1" *-- "0..n" SetView
+  ChunkSets "1" *-- "1..n" Chunks
+  TerrainLayer3D --> TerrainChunkSets3D
+  TerrainChunkSets3D "1" *-- "1..n" TerrainChunks3D
+  TerrainChunkSets3D --> ChunkBuildBudget
+  TerrainChunks3D --> ChunkBuildBudget
+  TerrainPicker "1" *-- "1..n" ChunkPickGrids
+```
+*What the picture shows that prose hid:* the interface grows by two DEFAULT members only, so every implementation and test double keeps compiling and a one-grid
+terrain has exactly one set, the query itself (`ChunkSet(0) == this`) — bit-identical by construction. The per-set objects (`SetView`, `Chunks`, `TerrainChunks3D`,
+`ChunkPickGrids`) are the EXISTING single-set types, multiplied; only the composite and the shared budget are new.
+
+```mermaid
+sequenceDiagram
+  participant F as frame (Map3D)
+  participant L as TerrainLayer3D
+  participant S as TerrainChunkSets3D
+  participant B as ChunkBuildBudget
+  participant C as TerrainChunks3D (set i)
+  participant W as worker
+  F->>L: Draw3D
+  L->>S: For(geometry) — same identity: SetDamage per set
+  L->>S: Pump
+  S->>B: BeginFrame (upload bytes = 0)
+  loop every set i, starting at frame mod sets
+    S->>C: PumpCore — land builds while B has upload bytes
+    C->>B: Start only while B.InFlight below the cap
+    C-->>W: BuildChunk(set i) / BuildOutside(set i)
+  end
+  S->>C: Draw per set — cull, LOD, draw finest built
+  S->>F: TerrainDrawStats (sums)
+```
+*What the picture shows that prose hid:* the cap on builds and on uploads is ONE budget across the sets, so three sets do not triple the worker load or the
+frame's upload — and no set starves, because the walk starts at a rotating set.
+
+| piece | rule |
+|---|---|
+| the sets | insets `0..n-1` (layout = `GroundLayouts[i]`, its own cell, `CellsPerChunk = round(256 / cell)`, its levels), then the OUTER (layout = the outer grid's cells; 20 m ⇒ 13, one level) |
+| the outer's skip | outer cells under each inset's COLLAR rectangle: `ApronLatticeOf(inset layout − outer origin, 0, outer cell)` — the layout + 20 m out to the outer's lattice |
+| the collar | inset `i`'s `BuildOutside`: the apron's zip (one code path with `BuildApron`) from its fine edge to that lattice rectangle — no coarse grid; ⇒ no crack, no overlap. Drawn as plain ground (§20: not tagged `apron`) |
+| beyond | the OUTER's `BuildOutside`: the apron round the outer grid (the SUMO field as before) |
+| skirts | an inset hangs its skirt on its OUTER edges too (its coarse levels meet the fine collar); the outer hangs none along skipped cells |
+| objects | ONE owner set per box centre: the first inset whose layout holds it, else the outer — prisms, walkables, water, trees, craters, damage pieces; `ChunksTouchedBy` / `ChunksOfBuilding` per set |
+| water ⭐ CE-6646 | a water polygon belongs to ONE set (its centre's), but is filed in EVERY chunk of that set its box meets; each chunk draws the polygon's triangles clipped to its own rectangle (`AppendWaterClipped`; a border chunk's outward side is infinite). The OUTER sea (no polygon, CE-5098) is drawn by the outer set per 8 × 8-cell block (`AppendOuterSea`). ⛔ Was: filed whole under the chunk of its box centre ⇒ a sea polygon kilometres wide was drawn only while that ONE chunk was in view (📐 `sparse-sea-mini`: two 10 × 20 km halves, their chunks 8 km south of the harbour — the harbour showed its seabed) |
+| picking | one `ChunkPickGrids` per set; a pick walks them all and keeps the nearest |
+| 0 B | the set walk is index loops over arrays sized when the terrain changes |
+
+⛔ **SUPERSEDED `2026-12-25` — zones' first build of the drawing half** (`2eaf040fc`, merged on `zones` at `8c4350ddd8`). CE-5103's Map3D half was built twice in parallel;
+at `ui`'s merge of `zones` (`1e9606bb1`, [NOTE zones → ui](../../blueprints/batches/NOTE_Zones_To_Ui_Two_CE5103_Drawings.md)) ui's build (§13.1 above) was kept for every
+drawing file and zones' was dropped (ruling 9: one implementation). From zones' build the OUTER-SEA drawing per block was ported into ui's (`AppendOuterSea`); its 64
+builds in flight during a sparse terrain's first coarse build were measured against ui's shared budget on `bigland` (§20 "CE-5103 Map3D"). Its rail
+`TheTerrainChunksTests.CE5103_ASparseTerrain…` was dropped, its one assertion ui's lacked (straight down from 3 500 m across an inset's edge) ported into
+`SparseTerrainMap3DFrameRail`. Its as-built table, for the record:
+
+> **As built — the DRAWING half (`2026-12-25`, CE-5103, zones; cross-lane: `Vis3D` is ui's):**
+>
+> | consumer | built | ⚠ deviation from the table above |
+> |---|---|---|
+> | Map3D | `ITerrainChunkedGeometry.ChunkSets` (null = one set): a sparse terrain is the OUTER set, then one per inset on `GroundLayouts` (inset ⊕ ring). `TerrainLayer3D` draws one `TerrainChunks3D` per set; the picker one index per set. A one-grid terrain has exactly today's one set | outer chunks are 64 cells (1.28 km), not 13 (20 m × 13 would be ~24 000 chunks on 40 km); its levels go to 160 m cells. A coarse block the collar cuts is drawn at full cells and skirted; the collar skirts its outer line |
+> | collar / apron | an inset set's "outside" is its collar (`BuildSetOutside`, the apron's `Zip` to the outer lattice); the apron goes round the OUTER, lattice 8 outer cells | — |
+> | outer sea (CE-5098, no polygon) | flat water at its level per 8 × 8 outer-cell block it reaches (the soup already cuts the ground under it) | not designed |
+> | whole drawn mesh | `BuildDrawn` on a sparse terrain = outer only, one WARN (nothing in the map asks) | — |
+> | load | while a sparse terrain's coarse picture builds, up to 64 builds are in flight (`SparseCoarseInFlight`): 📐 40 km land, the load's "3-D map built" 74 s → 10 s (the builds themselves ~0.6 s of CPU) | not designed |
+> | 2-D relief | already built by ui (`ReliefParts`: the outer, then each inset) before this task | — |
+> | not built | IG export v2 · editor ground tools · the whole-soup `GroundExport` for a sparse terrain | — |
+>
+> Rail `TheTerrainChunksTests.CE5103_ASparseTerrain_IsThreeChunkSets_WithNoGapAcrossAnInsetsEdge` (Xvfb; red-proved: no collar ⇒ sky along the edge).
+> 📐 Cluster tier (`--mode all`, 4 cores): `sp-two-insets-stand` passes; `sp-big-land-town-to-town` loads in 22.5 s with the 3-D map and no crash; its peak is 4.4 GB for ALL nodes of the one process (R-5079's 4 GB is per node).
+
+**As built — the IG EXPORT (`2026-12-25`, CE-5094 / CE-5103, zones).** `GroundExport.Parts` (Fdp.Toolkits) + `PartsManifest`; the verb writes them when the terrain has insets; a terrain without keeps v1 byte for byte.
+
+```mermaid
+classDiagram
+    class GroundExport { <<existing>> Core() · Band() v1 · Parts(world, bandCell, extent) · PartsManifest(world, parts, commit) }
+    class SparsePart { <<new>> Name · Kind · File · Origin · Cell · Cols · Rows · Over · Collar · Write(stream) }
+    class TerrainHeightGrid { <<existing>> WriteStore(stream) }
+    GroundExport --> SparsePart : inset(s), outer, band
+    SparsePart --> TerrainHeightGrid : inset.Height, outer.Grid (the compiled posts, no resampling)
+```
+
+| rule | as built |
+|---|---|
+| parts | one per inset (its rect's posts), `outer` (the outer store's posts, none skipped — the reader sinks them), `band`; `over` + `collar` on inset and outer |
+| frame | the compiled terrain's (south-west corner): the grids' own origins |
+| band cell | default = the outer's cell (20 m land-mini, 50 m sea-mini); `--band-cell` must divide the outer's |
+| lattice check | refused unless: each inset's origin on its own lattice · the outer's cell a multiple of every inset's · the outer's origin on its lattice · the band's cell divides the outer's |
+| ⚠ the seam | between an inset's edge and the outer cell beyond it HROT's ground is its blend; the parts meet there on the outer's posts only, so a drawn collar can differ from HROT's ground between posts |
+
+Rails: `SparseGroundExportTests` (`sparse-land-mini`, `sparse-sea-mini`; judged from the written files; red-proved with an inset origin one cell off).
+
 ## 14. Load and the cluster *(B3)*
+
+**📐 Measured `2026-12-25` (zones, CE-5103 proof; 4 cores, `--mode all`):**
+
+| load | `opensea-sparse` | `bigland` |
+|---|---|---|
+| warm bake stamp (CE-5120) | navmesh 2.7 s · load 16.6 s | navmesh 1.8 s · load 20.3 s |
+| stale stamp = the FIRST load after `Fdp.Core` / `Fdp.Toolkits` / the Recast toolkit changed (their MVIDs are in the key) | ⛔ 458 s in the editor tier (all 43 936 tiles gathered from the tile cache, 0 baked) · ⛔ cluster tier fails: the load request has a fixed 30 s cap (`DebugApiHost.ScenarioReadyTimeoutSeconds`) | 62.8 s |
+| peak memory, the whole cluster in one process | 4.45 GB | 4.5 GB |
+
+The gather that finishes writes a new stamp (machine cache), so the next load is warm. ⚠ A cluster run killed at the cap writes none.
+
 
 - Insets and the outer load WHOLE in `TerrainLoadStep` through `TerrainResidency.Prepare`, on every ECS node: the world is universal (load design §4.1a).
   - 40 km: an outer at 20 m ≈ 16 MB; each 2 × 2 km inset at 1 m ≈ 16 MB. ⛔ Today's dense grid is 6.4 GB.
@@ -924,6 +1081,12 @@ Every file is already named in §2.1's inventory, or in review 2b's list folded 
 | **B2 ①** CE-5093 | `OuterGround` attached once; `GroundHeightAt`: the fine grid inside, ONE outer cell of seam blending the edge, the outer beyond, `BeyondGround` past it; forwarded by merge, removal and obstacle derive | ✅ §2.1 / §15.1. ⏳ the parser's `hrot.outer` and the B0 fixture store (B2 ③) are next |
 | **B2 ②** CE-5093 | `GroundCrossesOuter`: the split at the rectangle, the seam band and the outer's edge; per-piece grids; the joint rule; the seam marched at 1 m; untraced past the outer; 0 B | ✅ §15.1, as Z4 prototyped. ⏳ **not yet composed**: the CRATER trace's plain pieces and the BURIED splitter still call the one grid (`GroundDamage.cs:412`; `GroundCrossesBuried` calls `GroundCrossesCore`, so it IS composed through it) ⇒ craters on the outer are B2 ②b |
 
+**The two scale scenarios (`2026-12-25`, zones):** `scenarios/demos/sparse/sp-big-sea-loads-and-sails` (load row, a whole plan out to open sea and one round the island) and
+`sp-big-land-town-to-town` (load row, a whole plan westford → midtown, `roadUse: Never`, by the one bridge). Terrains from `assets/terrain-input/<t>.synth.json` (CE-3881).
+Differences from the §7 rows: route rows (§7a) instead of `Phase == Following`; no separate rail. Found on the way: ① CE-3881 read `terrainName` at the file's top level, so nothing was ever
+generated; ② **`bigland` without `netconvert` writes no road net — no bridge, the jeep's move fails**; ③ the first-use import of a 40 km terrain inside a scenario run is ended by the 30 s
+no-progress stall (pre-import it, or see CE-5060); ④ the outer cut mask (15 s at 4 M cells) is now saved with the bake inputs.
+
 **CE-5120 (`2026-12-25`), the 40 km set:** the editor now loads it in 14–16 s at 1.1 GB and the preview starts (it was ejected after 425 s). As built: Terrain_Import_UTM §14.5.
 
 **Later deviations (folded `2026-12-24`, each found by a scenario):**
@@ -961,7 +1124,25 @@ Every file is already named in §2.1's inventory, or in review 2b's list folded 
 | the tile list | `ITileTriangles.Regions` (default null) — `TerrainTileTriangles` names each inset ⊕ ring plus every prism / walkable box; the baker visits only the tiles meeting one (row-major, the window's own order); `BakeStats.Visited` | ⚠ §19.5 proposed the baker TAKE a region list; the SOURCE names its regions instead, so every bake of a world gets it by construction (no caller to forget it) |
 | rail | `TileSourceEqualityTests.CE5094_TwoInsets4kmApart_TheFineBakeVisitsOnlyTheirTiles` — two 240 m insets 4 km apart: ≤ 2 × 14² tiles visited (the window: ≈ 11 900), a mesh in each inset, none between; bake < 1 s (red-proved: the baker ignoring the regions) | ⏳ the §17 gate "the 8 km bake 480 s → ≈ 10 s" is measured on `sparse-land-mini` once B4 writes its outer store |
 | unchanged | one-grid terrains: `TileSourceEqualityTests` (byte-for-byte on 5 shipped terrains) + navmesh / mesh / merge suites 275/275 | — |
-| ⏳ still one-layout | the 3-D chunks (`RegionIndex.Layout` throws for a terrain with insets) and the whole-soup `Build` / apron — B3 step 5 (CE-5103) | loud |
+| ⏳ still one-layout | ~~the 3-D chunks (`RegionIndex.Layout` throws for a terrain with insets)~~ ✅ CE-5103 below · the whole-soup `Build` / `BuildApron` / `ApronLatticeOf(world)` — still one-layout (the IG export's and the plain whole-mesh path's, not the map's) | loud |
+
+**CE-5103 Map3D — the chunk sets, as built `2026-12-25` (ui; cross-lane FDP edits)** — the design is §13.1; what the build added or changed:
+
+| what | as built | ⚠ deviation from §13.1, and why |
+|---|---|---|
+| the interface | `ITerrainChunkedGeometry.ChunkSetCount` (default 1) + `ChunkSet(i)` (default `this`) — every implementation and test double unchanged; `Chunks` / `BuildChunk` / `BuildOutside` are set 0's | — |
+| the query | `TerrainWorldQuery`: set 0 is itself, sets 1… are `ChunkSetView`s made ONCE per query; one `BuildChunkIn(set, …)` / `BuildOutsideIn(set, …)` behind both | — |
+| the mesh | `TerrainWorldMesh.ChunkSets` (per world, memoised) holds the `Chunks` per set and `OwnerOf(point)`; set-indexed `ChunkLayout`, `BuildChunkGround`, `BuildChunkObjects`, `BuildChunkTrees`, `ChunksOfBuilding`, `BuildChunkOutside`; public `ChunkSetCount`, `OuterChunkSet`, `InsetCollars`, `OuterChunkCellSkipped`, `ChunkSetOf`. The old one-set signatures forward to set 0 | the RegionIndex `Layout` guard (the CE-5103 throw) is gone — nothing reads a single layout of a sparse world any more |
+| the collar | `BuildApron` became `ApronAround(ground, extent, C, origin, collarOnly)`: the apron = origin 0, 40 m (bit-identical: `0 + i·C`); an inset's collar = the outer's origin and cell, zip only; the outer's outside = the apron round the outer grid. A collar's material is plain ground (null), not `apron` | ⚠ §13.1 drew the collar as the apron's; its triangles were TAGGED apron too, which draws a darker band round every inset — plain ground instead |
+| the 3-D map | `TerrainChunkSets3D` (one `TerrainChunks3D` per set) under one `ChunkBuildBudget` (builds in flight, upload bytes per frame, resident fine bytes); a one-set terrain is the single `TerrainChunks3D` with its own budget, exactly as before. `TerrainLayer3D.Chunks` = set 0, `ChunkSets` = all | — |
+| picking | `TerrainPicker`: one `ChunkPickGrids` per set, the nearest hit of all | ⚠ the pick grids' in-flight cap (2) is per SET, not shared — picks are a ray's few chunks, not the frame's wall |
+| ported from zones' build at the unification (`2026-12-25`) | the OUTER set's chunks are 64 cells (1.28 km at 20 m) with 4 levels (to 160 m), not `round(256 / cell)` (13 at 20 m — ≈ 24 000 chunks on 40 km, 6 400 on `sparse-sea-mini`'s 20 km); the shared budget runs 64 builds in flight until every set's coarse picture is built (`SparseCoarseInFlight`), then `MaxInFlight`; an inset's collar hangs a skirt down its lattice line (the outer's coarse levels beside it); an empty outside counts as built | ⚠ supersedes "outer 31 × 31 of 260 m (20 m, 1 level)" in the measured row below and §13.1's "20 m ⇒ 13, one level" |
+| the outer sea (ported from zones' build at the unification, `2026-12-25`) | the OUTER set's chunks draw the outer sea (CE-5098, no polygon) as flat water per 8 × 8-cell block it reaches (`AppendOuterSea`) | ⚠ ui's first build drew no outer sea at all |
+| ⭐ water per chunk — CE-6646 (`2026-12-25`) | a water polygon is filed in EVERY chunk of its owner set that its box meets, and each chunk draws its triangles clipped to the chunk's rectangle (`AppendWaterClipped`, Sutherland–Hodgman; a border chunk's outward side infinite, so water past the grid is still drawn once). 📐 Cause, measured on `sparse-sea-mini`: its sea is two 10 × 20 km polygons (centres 8 km south of the harbour), each filed whole under the ONE outer chunk of its centre ⇒ culled with that chunk, and the outer sea stops at the inset ⇒ the harbour showed its seabed (far oblique: 672 of 11 230 open-sea points not water; close: nearly all). ⭐ Older than CE-5103 — every chunked terrain filed water by centre since CE-3423 L-5 | ⚠ §6ah L-5 said "each drawn once, in its centre's chunk" — still once, now in pieces |
+| an inset with no outer | its outside is empty (nothing is drawn between insets) | no terrain does this today (the importer always writes an outer) |
+| measured on `sparse-land-mini` | 3 sets: village 5 × 5 chunks of 256 m (1 m, 4 levels), farm 3 × 3, outer 31 × 31 of 260 m (20 m, 1 level); 0.88 M / 0.32 M triangles at the two edge cameras; a steady frame 0 B | — |
+| rails | `SparseTerrainChunkSetsTests` (Fdp.Toolkits.Tests, ×3: the sets tile the outer with no overlap, the skipped cells = the collar rule from first principles, collar vertices meet outer and inset vertices, area sums to the outer's; every object in exactly one set; one-grid = one set) · `SparseTerrainMap3DFrameRail` (Xvfb: 3 sets, no sky on 45 rows across each inset's west edge, 0 B; a pick hits the ground in each set) — red-proved: the outer skipping one lattice cell too wide | the rail's terrain is the committed input set imported once per machine (by manifest hash) under the temp folder, no navmesh prefill |
+| ~~⏳ still one-layout (zones' row)~~ | ⛔ SUPERSEDED `2026-12-25` by the rows above (ui's build kept at the unification): the whole-soup navmesh `Build` (by design). ✅ The 3-D chunks and apron: built by CE-5103 (§13 as built) | — |
 
 **B4 — the world file names its insets (CE-5095 runtime half), as built `2026-12-24`:** `hrot.insets: [{name, heightGrid}]` (binary stores; an inset's rectangle IS its
 store's extent) + `hrot.outer.heightGrid`; both need `schemaVersion` 2 (`TerrainWorldParser.CurrentSchemaVersion` = 2 — a build that understands 1 refuses a sparse terrain

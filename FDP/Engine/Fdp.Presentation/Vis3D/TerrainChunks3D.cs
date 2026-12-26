@@ -15,6 +15,10 @@ namespace Fdp.Toolkit.Vis3D
     {
         /// <summary>L-7 — builds running at once.</summary>
         public static int MaxInFlight { get; set; } = Math.Clamp(Environment.ProcessorCount - 1, 2, 6);
+        /// <summary>⭐ <c>CE-5103</c> (ported from zones' build at the unification) — the shared budget's builds in flight while a SPARSE terrain's coarse picture is not yet
+        /// complete: thousands of chunks of a few hundred vertices, where the usual few slots a frame made the load's "3-D map built" take the frame rate's time, not the
+        /// CPU's (📐 zones, 40 km land: 74 s at 3 slots → 10 s).</summary>
+        public const int SparseCoarseInFlight = 64;
         /// <summary>L-7 — vertex bytes uploaded per frame (at least one mesh a frame).</summary>
         public const long UploadBytesPerFrame = 24L << 20;
         /// <summary>L-9 — the resident vertex bytes of the FINER levels before the least recently drawn are unloaded.</summary>
@@ -62,9 +66,14 @@ namespace Fdp.Toolkit.Vis3D
         private bool _hasEye;
         private readonly Vector4[] _planes = new Vector4[6];   // raylib space
         private bool _hasPlanes;
+        /// <summary>⭐ CE-5103 — the build / upload / fine-bytes budget: this set's own, or shared by every set of a sparse terrain (<see cref="TerrainChunkSets3D"/>).</summary>
+        private readonly ChunkBuildBudget _budget;
+        private readonly bool _ownsBudget;
 
-        public TerrainChunks3D(ITerrainChunkedGeometry geometry)
+        public TerrainChunks3D(ITerrainChunkedGeometry geometry, ChunkBuildBudget? budget = null)
         {
+            _budget = budget ?? new ChunkBuildBudget();
+            _ownsBudget = budget == null;
             _geometry = geometry;
             _identity = geometry.Identity;
             _layout = geometry.Chunks;
@@ -76,7 +85,7 @@ namespace Fdp.Toolkit.Vis3D
             for (int i = 0; i < _n; i++) _objects[i] = new Slot();
             _canopy = new Slot[_n]; _trees = new Slot[_n];
             for (int i = 0; i < _n; i++) { _canopy[i] = new Slot(); _trees[i] = new Slot { Fine = true }; }
-            _flight = new int[Math.Max(1, MaxInFlight)];
+            _flight = new int[Math.Max(1, budget != null ? SparseCoarseInFlight : MaxInFlight)];   // ⭐ CE-5103 — a shared budget may run the coarse burst through one set
             _drawnLevel = new int[_n];
             Array.Fill(_drawnLevel, -1);
         }
@@ -173,7 +182,7 @@ namespace Fdp.Toolkit.Vis3D
         {
             get
             {
-                if (!_outside.Has && _outside.Build.State != MeshBuildState.Failed) return false;
+                if (!Done(_outside)) return false;   // ⭐ CE-5103 (from zones' build) — an EMPTY outside (an inset with no outer) is built too
                 int coarse = _levels - 1;
                 for (int k = 0; k < _n; k++)
                 {
@@ -202,17 +211,23 @@ namespace Fdp.Toolkit.Vis3D
         /// <summary>Called every frame (2-D too, by the map's build): lands finished builds, then starts the next ones.</summary>
         public void Pump()
         {
+            if (_ownsBudget) _budget.BeginFrame();
+            PumpCore();
+        }
+
+        /// <summary>⭐ CE-5103 — <see cref="Pump"/> under the frame the budget's owner began (the sets of a sparse terrain share one).</summary>
+        internal void PumpCore()
+        {
             _frame++;
-            long uploaded = 0;
             for (int f = 0; f < _inFlight; f++)
             {
                 var slot = SlotOf(_flight[f]);
-                if (uploaded >= UploadBytesPerFrame && uploaded > 0) break;
+                if (_budget.Uploaded >= UploadBytesPerFrame && _budget.Uploaded > 0) break;
                 _uploading = slot; _uploadedBytes = 0;
                 bool done = slot.Build.Pump(_upload);   // ⭐ a cached delegate: no closure a frame
-                uploaded += _uploadedBytes;
+                _budget.Uploaded += _uploadedBytes;
                 if (slot.Build.State == MeshBuildState.Failed) { Failure ??= slot.Build.Failure; done = true; }
-                if (done) { _flight[f] = _flight[--_inFlight]; f--; }
+                if (done) { _flight[f] = _flight[--_inFlight]; _budget.InFlight--; f--; }
             }
             RescheduleStale(_objects);   // ⭐ CE-4392 — a stale slot whose build is finished goes back to the schedule
             if (AdoptedSlots > 0) { RescheduleStale(_ground); RescheduleStale(_canopy); RescheduleStale(_trees); }   // ⭐ U-6 — the same for what a live bake changed
@@ -251,7 +266,7 @@ namespace Fdp.Toolkit.Vis3D
         /// <summary>Fills the free build slots: the outside, then every chunk's coarsest ground + objects (nearest first), then the wanted finer levels (nearest first).</summary>
         private void Schedule()
         {
-            while (_inFlight < _flight.Length)
+            while (_inFlight < _flight.Length && _budget.InFlight < _budget.MaxInFlight)
             {
                 int pick = int.MinValue;
                 if (Idle(_outside)) pick = -1;
@@ -302,7 +317,7 @@ namespace Fdp.Toolkit.Vis3D
             int level = id >= 0 && id < _ground.Length ? id % _levels : 0;
             var part = id < _ground.Length ? TerrainChunkPart.ChunkGround : r < _n ? TerrainChunkPart.ChunkObjects : r < 2 * _n ? TerrainChunkPart.ChunkCanopy : TerrainChunkPart.ChunkTrees;
             int cx = k < 0 ? 0 : k % _layout.Nx, cy = k < 0 ? 0 : k / _layout.Nx;
-            _flight[_inFlight++] = id;
+            _flight[_inFlight++] = id; _budget.InFlight++;
             var damage = part == TerrainChunkPart.ChunkObjects ? _damage : null;   // ⭐ CE-4392 — the objects as this frame's damage leaves them
             slot.Build.Request(_identity, () =>
             {
@@ -320,7 +335,7 @@ namespace Fdp.Toolkit.Vis3D
         private long Upload(Slot slot, Streams st)
         {
             ResidentBytes -= slot.Bytes;
-            if (IsFine(slot)) _fineBytes -= slot.Bytes;
+            if (IsFine(slot)) { _fineBytes -= slot.Bytes; _budget.FineBytes -= slot.Bytes; }
             slot.Release();
             int verts = st.Positions.Length;
             slot.MinZ = st.MinZ; slot.MaxZ = st.MaxZ;
@@ -329,7 +344,7 @@ namespace Fdp.Toolkit.Vis3D
             slot.Bytes = (long)verts * BytesPerVertex;
             slot.LastDrawn = _frame;
             ResidentBytes += slot.Bytes;
-            if (IsFine(slot)) _fineBytes += slot.Bytes;
+            if (IsFine(slot)) { _fineBytes += slot.Bytes; _budget.FineBytes += slot.Bytes; }
             return slot.Bytes;
         }
 
@@ -338,7 +353,7 @@ namespace Fdp.Toolkit.Vis3D
         /// <summary>L-9 — over the budget: unload the least recently drawn finer level (one a frame is enough to converge).</summary>
         private void Evict()
         {
-            if (_fineBytes <= FineBudgetBytes) return;
+            if (_budget.FineBytes <= FineBudgetBytes) return;   // ⭐ CE-5103 — the budget is every set's together
             int oldest = -1; long when = long.MaxValue;
             for (int i = 0; i < _ground.Length; i++)
             {
@@ -353,7 +368,7 @@ namespace Fdp.Toolkit.Vis3D
                 if (s.Has && s.LastDrawn < when && s.LastDrawn < _frame) { when = s.LastDrawn; slot = s; }
             }
             if (slot == null) return;
-            ResidentBytes -= slot.Bytes; _fineBytes -= slot.Bytes;
+            ResidentBytes -= slot.Bytes; _fineBytes -= slot.Bytes; _budget.FineBytes -= slot.Bytes;
             slot.Release();
             slot.Build.Reset();
         }
@@ -385,7 +400,7 @@ namespace Fdp.Toolkit.Vis3D
                 if (veg != null) { veg.LastDrawn = _frame; Raylib.DrawMesh(veg.Mesh, material, Matrix4x4.Identity); tris += veg.Triangles; meshes++; }
             }
             TrianglesDrawn = tris; MeshesDrawn = meshes;
-            TerrainDrawStats.Record(tris, meshes, ResidentBytes);   // ⭐ CE-4385 — the process' last drawn chunked terrain, for GET /diagnostics/render
+            if (_ownsBudget) TerrainDrawStats.Record(tris, meshes, ResidentBytes);   // ⭐ CE-4385 — the process' last drawn chunked terrain, for GET /diagnostics/render (⭐ CE-5103: the sets' sum, by their owner)
         }
 
         /// <summary>The eye (HROT space) and the six frustum planes (raylib space) from rlgl's current matrices — the camera of THIS pass, on screen or in a film.</summary>
@@ -418,8 +433,92 @@ namespace Fdp.Toolkit.Vis3D
             foreach (var s in _objects) s.Release();
             foreach (var s in _canopy) s.Release();
             foreach (var s in _trees) s.Release();
+            _budget.FineBytes -= _fineBytes; _budget.InFlight -= _inFlight;
             ResidentBytes = 0; _fineBytes = 0;
         }
+    }
+
+    /// <summary>⭐ <c>CE-5103</c> (DESIGN_Sparse_Terrain_Build §13.1) — the limits every chunk set of one terrain shares: builds in flight, vertex bytes uploaded this frame, resident fine bytes.</summary>
+    internal sealed class ChunkBuildBudget
+    {
+        /// <summary>The cap on builds in flight — <see cref="TerrainChunks3D.MaxInFlight"/>, or the coarse burst its owner sets (<see cref="TerrainChunks3D.SparseCoarseInFlight"/>).</summary>
+        public int MaxInFlight = Math.Max(1, TerrainChunks3D.MaxInFlight);
+        public int InFlight;
+        public long Uploaded;
+        public long FineBytes;
+
+        /// <summary>A new frame: nothing uploaded yet.</summary>
+        public void BeginFrame() => Uploaded = 0;
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-5103</c> (docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §13.1) — a terrain's CHUNK SETS in 3-D: one <see cref="TerrainChunks3D"/> per
+    /// <see cref="ITerrainChunkedGeometry.ChunkSet"/> (a sparse terrain: each inset, then the outer), each with its own grid, levels, culling and damage, under ONE
+    /// <see cref="ChunkBuildBudget"/>. A one-set terrain is exactly the one <see cref="TerrainChunks3D"/> it always was (its own budget). ⛔ 0 B a frame: index loops over an array
+    /// sized when the terrain changes; the walk starts at a rotating set so none starves.
+    /// </summary>
+    internal sealed class TerrainChunkSets3D : IDisposable
+    {
+        private readonly TerrainChunks3D[] _sets;
+        private readonly ChunkBuildBudget? _budget;   // null for one set: it owns its own
+        private int _start;
+        private bool _coarseDone;
+
+        public TerrainChunkSets3D(ITerrainChunkedGeometry geometry)
+        {
+            int n = Math.Max(1, geometry.ChunkSetCount);
+            _sets = new TerrainChunks3D[n];
+            if (n == 1) { _sets[0] = new TerrainChunks3D(geometry); return; }
+            _budget = new ChunkBuildBudget { MaxInFlight = TerrainChunks3D.SparseCoarseInFlight };   // ⭐ the coarse burst until every set's coarse picture is built
+            for (int i = 0; i < n; i++) _sets[i] = new TerrainChunks3D(geometry.ChunkSet(i), _budget);
+        }
+
+        public object Identity => _sets[0].Identity;
+        /// <summary>Set 0 — the whole terrain unless it is sparse.</summary>
+        public TerrainChunks3D First => _sets[0];
+        public System.Collections.Generic.IReadOnlyList<TerrainChunks3D> Sets => _sets;
+
+        public void SetDamage(ITerrainChunkedGeometry geometry)
+        {
+            if (_sets.Length == 1) { _sets[0].SetDamage(geometry); return; }
+            for (int i = 0; i < _sets.Length; i++) _sets[i].SetDamage(geometry.ChunkSet(i));
+        }
+
+        /// <summary>⭐ U-6 — every set adopts the new world (the same set count and grids), or nothing changes.</summary>
+        public bool Adopt(ITerrainChunkedGeometry geometry, System.Collections.Generic.IReadOnlyList<(Vector2 Min, Vector2 Max)> dirty)
+        {
+            if (_sets.Length == 1) return _sets[0].Adopt(geometry, dirty);
+            if (geometry.ChunkSetCount != _sets.Length) return false;
+            for (int i = 0; i < _sets.Length; i++) if (!_sets[i].CanAdopt(geometry.ChunkSet(i))) return false;
+            for (int i = 0; i < _sets.Length; i++) _sets[i].Adopt(geometry.ChunkSet(i), dirty);
+            return true;
+        }
+
+        public void Pump()
+        {
+            if (_budget == null) { _sets[0].Pump(); return; }
+            _budget.BeginFrame();
+            if (!_coarseDone && (_coarseDone = CoarseBuilt)) _budget.MaxInFlight = Math.Max(1, TerrainChunks3D.MaxInFlight);   // ⭐ CE-5103 — the burst ends once
+            int n = _sets.Length, first = _start++ % n;
+            if (_start >= n) _start = 0;
+            for (int k = 0; k < n; k++) _sets[(first + k) % n].PumpCore();
+        }
+
+        public void Draw()
+        {
+            if (_budget == null) { _sets[0].Draw(); return; }
+            int tris = 0, meshes = 0; long bytes = 0;
+            for (int i = 0; i < _sets.Length; i++) { _sets[i].Draw(); tris += _sets[i].TrianglesDrawn; meshes += _sets[i].MeshesDrawn; bytes += _sets[i].ResidentBytes; }
+            TerrainDrawStats.Record(tris, meshes, bytes);
+        }
+
+        public bool CoarseBuilt { get { for (int i = 0; i < _sets.Length; i++) if (!_sets[i].CoarseBuilt) return false; return true; } }
+        public bool Settled { get { for (int i = 0; i < _sets.Length; i++) if (!_sets[i].Settled) return false; return true; } }
+        public string? Failure { get { for (int i = 0; i < _sets.Length; i++) if (_sets[i].Failure is { } f) return f; return null; } }
+        public int Pending { get { int p = 0; for (int i = 0; i < _sets.Length; i++) p += _sets[i].Pending; return p; } }
+        public int TrianglesDrawn { get { int t = 0; for (int i = 0; i < _sets.Length; i++) t += _sets[i].TrianglesDrawn; return t; } }
+
+        public void Dispose() { for (int i = 0; i < _sets.Length; i++) _sets[i].Dispose(); }
     }
 
     /// <summary>

@@ -25,7 +25,7 @@ internal sealed class ClusterVerifyWorld : IVerifyWorld, IShotWorld, IDisposable
     public ClusterVerifyWorld(int port)
     {
         // ⚠ the HOSTNAME: 127.0.0.1 404s every route (RUNBOOK_Cluster_Debugging_Over_Http §2)
-        _http = new HttpClient { BaseAddress = new Uri($"http://localhost:{port}"), Timeout = TimeSpan.FromSeconds(60) };
+        _http = new HttpClient { BaseAddress = new Uri($"http://localhost:{port}"), Timeout = System.Threading.Timeout.InfiniteTimeSpan };   // ⭐ CE-5135 — bounded per call: a load's wait is the route's (LoadWait)
     }
 
     public EntityRepository? World => null;
@@ -34,18 +34,27 @@ internal sealed class ClusterVerifyWorld : IVerifyWorld, IShotWorld, IDisposable
     /// <summary>The <c>data</c> of a debug-API answer, or null (nothing listening yet, or <c>ok:false</c>).</summary>
     public JsonNode? Get(string path)
     {
-        try { return Data(_http.GetStringAsync(path).GetAwaiter().GetResult()); }
+        try
+        {
+            using var limit = new System.Threading.CancellationTokenSource(RequestTimeout);
+            return Data(_http.GetStringAsync(path, limit.Token).GetAwaiter().GetResult());
+        }
         catch (HttpRequestException) { return null; }
         catch (TaskCanceledException) { return null; }
         catch (System.Text.Json.JsonException) { return null; }   // ⭐ CE-3524 — an EMPTY or half-written answer (a node busy at that instant) is "nothing yet", never a throw: Post already read it so; Get threw JsonReaderException and, run inside a node's frame, killed the node
     }
 
-    public (JsonNode? Data, string? Error) Post(string path, JsonNode? body)
+    private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(60);
+
+    public (JsonNode? Data, string? Error) Post(string path, JsonNode? body) => Post(path, body, RequestTimeout);
+
+    public (JsonNode? Data, string? Error) Post(string path, JsonNode? body, TimeSpan timeout)
     {
         try
         {
             using var content = new StringContent(body?.ToJsonString() ?? "{}", Encoding.UTF8, "application/json");
-            using var r = _http.PostAsync(path, content).GetAwaiter().GetResult();
+            using var limit = new System.Threading.CancellationTokenSource(timeout);
+            using var r = _http.PostAsync(path, content, limit.Token).GetAwaiter().GetResult();
             var text = r.Content.ReadAsStringAsync().GetAwaiter().GetResult();
             var json = string.IsNullOrWhiteSpace(text) ? null : JsonNode.Parse(text);
             if (json?["ok"]?.GetValue<bool>() == true) return (json["data"], null);

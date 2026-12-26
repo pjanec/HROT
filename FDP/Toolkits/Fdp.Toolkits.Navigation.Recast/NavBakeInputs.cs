@@ -10,13 +10,13 @@ namespace Fdp.Toolkit.Navigation.Recast;
 
 /// <summary>
 /// ⭐⭐ <c>CE-5120</c> (docs/DESIGN_Terrain_Import_UTM.md §14) — the EXPENSIVE products of a bake, saved beside its stamp: the shore band, the band's and the
-/// vehicle layer's water volumes and the open-water grid (📐 40 km sparse: ~20 s, 115 s, 115 s, 58 s to compute). A stamped load primes their caches, so the
+/// vehicle layer's water volumes, the open-water grid and the outer cells' cut mask (📐 40 km sparse: ~20 s, 115 s, 115 s, 58 s to compute). A stamped load primes their caches, so the
 /// first hull carve, obstacle rebake and vehicle step compute none of them. Keyed by the stamp's key: anything else is ignored.
 /// </summary>
 public static class NavBakeInputs
 {
     public const string FileName = "bake.inputs";
-    private const int Magic = 0x504E4948, Version = 1;   // "HINP"
+    private const int Magic = 0x504E4948, Version = 2;   // "HINP"
 
     public static string MachinePath(string cacheFolder, string key) => Path.Combine(cacheFolder, "stamps", key + ".inputs");
 
@@ -40,6 +40,13 @@ public static class NavBakeInputs
                 }
                 w.Write(water);
                 if (water) TerrainWaterGrid.Of(world).Write(w);
+                w.Write(world.Outer != null);
+                if (world.Outer != null)
+                {
+                    var cut = TerrainWorldMesh.OuterCutMask(world);
+                    w.Write(cut.Length);
+                    foreach (bool b in cut) w.Write(b);
+                }
             }
             File.Move(temp, path, overwrite: true);
         }
@@ -71,6 +78,12 @@ public static class NavBakeInputs
             }
             Fdp.Core.LoadProgress.Report();
             if (r.ReadBoolean()) TerrainWaterGrid.Prime(world, WaterGrid.Read(r));
+            if (r.ReadBoolean())
+            {
+                var cut = new bool[r.ReadInt32()];
+                for (int i = 0; i < cut.Length; i++) cut[i] = r.ReadBoolean();
+                TerrainWorldMesh.PrimeOuterCuts(world, cut);
+            }
             Fdp.Core.LoadProgress.Report();
             return true;
         }

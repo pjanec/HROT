@@ -89,6 +89,10 @@ namespace Hrot.AI.Behaviors.Brains
             }
             if (world.IsComponentTypeRegistered<UnderFireMove>() && world.HasComponent<UnderFireMove>(self)
                 && world.GetComponentRO<UnderFireMove>(self).ActionInstanceId != 0) return RestlessHold.Moving;
+            // ⑤ still on purpose: ⭐ smoke B-1 (`2026-12-26`) — an InertSop man is the explicit "no response" (AQ97 A/C: "Inert never gets a task and never
+            //   moves, whatever comes near him"; the tutorials' static targets and observers) — the one check the stress model already uses (CE-4652).
+            //   📐 df-lone-soldier-reflex: idle life stepped him 1–2 m west at 8 s
+            if (StressModel.IsInertSop(world, self)) return RestlessHold.HiddenOnPurpose;
             if (!world.HasComponent<BehaviorState>(self)) return RestlessHold.None;
             var task = world.GetComponentRO<BehaviorState>(self);
             // ⑥ possessed

@@ -198,13 +198,15 @@ namespace Hrot.Editor.Director
     /// "it never happened", and the report must tell them apart.</remarks>
     /// <remarks>⭐ <c>CE-2458</c> <see cref="By"/>: a broken <c>never</c> over units (<c>cover</c>, <c>still</c>, <c>exposed</c>, <c>field</c>) names the unit that
     /// broke it — a layer-1 realism row is only actionable when it says WHO (📐 uf-car-shootout: "someone stood in sight 15 s").</remarks>
-    public sealed record Verdict(string Name, bool Ok, double? Time, string Kind, double? Outside = null, string? By = null)
+    public sealed record Verdict(string Name, bool Ok, double? Time, string Kind, double? Outside = null, string? By = null, double? Value = null, string? Note = null)
     {
         public JsonObject ToJson() => new()
         {
             ["name"] = Name, ["ok"] = Ok, ["t"] = Time is { } t ? Math.Round(t, 4) : null, ["kind"] = Kind,
             ["heldOutsideItsWindowAt"] = Outside is { } o ? Math.Round(o, 4) : null,
             ["by"] = By,
+            ["value"] = Value,   // ⭐ CE-3880 — what a load row measured (s or MB)
+            ["note"] = Note,
         };
     }
 
@@ -369,7 +371,9 @@ namespace Hrot.Editor.Director
         }
 
         public IReadOnlyList<Verdict> Verdicts() => _checks.Expect.Select(e =>
-            (e.If != null && !_times.ContainsKey(e.If)) || (e.Unless != null && _times.ContainsKey(e.Unless)) ? new Verdict(e.Name, true, null, "skipped")
+            // ⭐ CE-5103 — a route cue reads the mover's path in the world (editor tier); a host with none says so rather than failing it
+            e.Cue.On == "route" && _w.World is null && _w.SimWorld is null ? new Verdict(e.Name, true, null, "skipped", Note: "the route cue is judged in the editor tier only")
+            : (e.If != null && !_times.ContainsKey(e.If)) || (e.Unless != null && _times.ContainsKey(e.Unless)) ? new Verdict(e.Name, true, null, "skipped")
             : e.AtPausedFrame is { } apf ? new Verdict(e.Name, _times.ContainsKey(e.Name), _times.TryGetValue(e.Name, out var pt) ? pt : null, $"pausedFrame:{apf}")
             : e.Never ? new Verdict(e.Name, !_broken.ContainsKey(e.Name), _broken.TryGetValue(e.Name, out var b) ? b : null, "never",
                                     By: _brokenBy.TryGetValue(e.Name, out var by) ? by : null)
@@ -2415,6 +2419,13 @@ namespace Hrot.Editor.Director
         public ScenarioChecks Checks => _checks;
         public ConditionBook Book => _book;
 
+        /// <summary>⭐ <c>CE-3880</c> — what the load cost, set by the host when the scenario starts running (<see cref="RunLoad"/>); judged at <see cref="Finish"/> against
+        /// the checks' <c>load</c>. Null with a <c>load</c> entry ⇒ its rows are red ("not measured").</summary>
+        public LoadMeasure? Load { get; set; }
+
+        /// <summary>⭐ <c>CE-5136</c> — the measured process holds every node of the cluster (--mode all): the per-node memory bound is not judged.</summary>
+        public bool OneProcessHoldsEveryNode { get; set; }
+
         /// <summary>⭐ CE-4045 H5 — the run's own snapshots so far (null when the checks snapshot nothing).</summary>
         public ScenarioGolden? Run => _run;
 
@@ -2885,11 +2896,12 @@ namespace Hrot.Editor.Director
             r.Verdicts.AddRange(_book.Verdicts());
             r.Problems.AddRange(ActionProblems);
             foreach (var a in _checks.Do.Where(a => !_done.Contains(a))) r.Problems.Add($"an action never ran (its time '{a.At}' was not reached)");
-            if (_run == null) return r;
+            if (_run == null) { r.Verdicts.AddRange(RunLoad.Judge(_checks.Load, Load, OneProcessHoldsEveryNode)); return r; }
             if (_run.LastTime < rel - 1e-6) _run.Snapshot(rel);   // the end state is always in the golden
             var json = _run.ToJson(_checks.Scenario, steps, _book);
             json["verdicts"] = new JsonObject(r.Verdicts.Select(v => KeyValuePair.Create(v.Name, (JsonNode?)(v.Time is { } t ? Math.Round(t, 4) : null))));
             r.GoldenJson = json;
+            r.Verdicts.AddRange(RunLoad.Judge(_checks.Load, Load, OneProcessHoldsEveryNode));   // ⭐ CE-3880 — after the golden's verdicts: what a load costs is the machine's, never part of the world's golden
             if (_capture)
             {
                 bool ok = r.Problems.Count == 0 && r.Verdicts.All(v => v.Ok);

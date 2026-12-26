@@ -301,6 +301,10 @@ namespace Hrot.Map.Common
         /// mount 1 — so a squad is one body. Was the urban-combat Grenadier (2004: health 100, vision 150 m, DIS 3.1.0.1) in the US squad roster (CE-4953).
         /// ⛔ PERMANENT WIRE VALUE. 216 free on every lane 2026-12-16 (origin/backend, behaviors, ui, coordinator, unreal-ig).</summary>
         public const long Infantry_Grenadier = 216;
+        /// <summary>⭐ <c>CE-3884</c> (smoke K-1) — an OBSERVER WITH BINOCULARS: the rifleman's body with an 800 m eye and NO thermal sight (a camouflaged man still takes his
+        /// dwell to pick out). Was authored in scenarios as an urban soldier (150 m) with a hand-written <c>PerceptionReceptor</c> of 700 m — a block CE-168 now ignores on load
+        /// (DESIGN_Entity_State_Sourcing §3: a per-type value lives only in the TKB). ⛔ PERMANENT WIRE VALUE. 217 free on every lane 2026-12-26.</summary>
+        public const long Infantry_Observer = 217;
 
         // Tactical Graphics
         public const long TacGraphic_FireLine = 8801;

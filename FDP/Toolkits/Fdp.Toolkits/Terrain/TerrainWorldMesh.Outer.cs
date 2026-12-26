@@ -55,12 +55,21 @@ namespace Fdp.Toolkit.Terrain
             return OuterCuts.For(world).Cut[r * (g.Cols - 1) + c];
         }
 
+        /// <summary>⭐ CE-5120 — every outer cell's cut bit, row by row (built on first ask): saved beside a navmesh stamp and primed by <see cref="PrimeOuterCuts"/>.</summary>
+        public static bool[] OuterCutMask(TerrainWorld world) => OuterCuts.For(world).Cut;
+
+        /// <summary>⭐ CE-5120 — the mask a stamped load read: nothing computes it again (📐 40 km land at 20 m, 4 M cells: ~15 s).</summary>
+        public static void PrimeOuterCuts(TerrainWorld world, bool[] cut) => OuterCuts.Prime(world, cut);
+
         /// <summary>The outer cells' cut mask, built once per world (a ConditionalWeakTable, as every per-world soup index).</summary>
         private sealed class OuterCuts
         {
             private static readonly ConditionalWeakTable<TerrainWorld, OuterCuts> Memo = new();
             public static OuterCuts For(TerrainWorld world) => Memo.GetValue(world, w => new OuterCuts(w));
             public readonly bool[] Cut;
+
+            public static void Prime(TerrainWorld world, bool[] cut) => Memo.AddOrUpdate(world, new OuterCuts(cut));
+            private OuterCuts(bool[] cut) => Cut = cut;
 
             private OuterCuts(TerrainWorld world)
             {
@@ -88,6 +97,7 @@ namespace Fdp.Toolkit.Terrain
                         if (!cut && water.Any && water.Overlaps(mn, mx)) cut = true;
                         if (!cut && steep != null && steep[c, r] > TerrainSteepGrid.InfantryCutDegrees) cut = true;   // ⭐ CE-5095 — a cliff the posts hide
                         cuts[r * cols + c] = cut;
+                        if ((c & 255) == 255) Fdp.Core.LoadProgress.Report();   // ⭐ CE-5135 — inside a row too: a row against much water on busy cores is not instant
                     }
                     Fdp.Core.LoadProgress.ReportDetail("outer cells", System.Threading.Interlocked.Increment(ref done), rows);   // ⭐ CE-2417 — one per row of the outer
                 });

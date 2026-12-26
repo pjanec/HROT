@@ -2293,3 +2293,18 @@ node's last beat forward by the gap (a master that did not tick could not hear);
 ≤ 3 s, yet thread-POOL work waited up to **63 s** — the navmesh bake's unbounded `Parallel.For` filled the pool for the whole prefill, so whatever carries a load's
 progress through the pool fell silent past the 30 s stall check. ⭐ **The rule:** a CPU-bound parallel loop inside a load is capped at `ProcessorCount` workers
 (`RecastNavmeshBaker`: pool silence 63 s → 7.6 s, the import 409 → 347 s). Probe: `ImportSilenceAsALoadProbeTests` (two watchers — a dedicated thread and the pool). ⚠ **Half of it:** a large terrain (Stechovice) was also silent **77 s** in the navmesh INPUT stages before its first tile — zones' CE-5098 (`ef735987ef`) makes those stages report; with both: longest detail silence 2.1 s, pool 10.5 s (`HROT_IMPORT_PROBE_SET=Stechovice`).
+
+### 12.y ⭐ `CE-5135` (zones, `2026-12-25`) — a READY WAIT follows the load's progress, never a fixed time
+
+Every wait for a load to finish uses one class, `LoadWait` (`Hrot.Presentation/Map3D/Director/LoadStall.cs`): it gives up when nothing the load reports has changed for
+30 s — `LoadStall`, the CE-11023 rule the director already used, now one implementation for both — or after a 30 min ceiling (a first-use 40 km import runs 10 min).
+The progress source is the run gate's `Progress` (the cluster's `LoadProgress` text, else this node's step) plus the entity count.
+
+| waiter | before |
+|---|---|
+| debug API: scenario load ready · run-mode live · scenario new · unload before a load · `PublishAndAwait` | 30 s fixed (`ScenarioReadyTimeoutSeconds`, removed) |
+| cluster verify: the load POST · OperatingLive · run gate | 60 s HTTP client · 120 s · 300 s |
+| cluster verify: the run's own limit | counted from the boot; now from the run |
+
+A host that reports nothing still gives up after 30 s. ⚠ The text must CHANGE: a stage that only advances `LoadProgress`' count (`Report`) for over 30 s, with no `ReportDetail`, reads as a stall.
+

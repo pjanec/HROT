@@ -4722,6 +4722,19 @@ public sealed class Map3DTests
         Assert.Equal(0f, swing.Angle(door, 0f, 12.0));                                     // shut
     }
 
+    /// <summary>⭐ CE-6641 — the author OPENS a door in a paused Edit session: the clock stands, so the leaf stands open at once (it never swung — no time
+    /// passes); a pause in the middle of a swing still holds it. 🔴 Red-proof (compiles): drop the stood-clock test in <c>DoorSwing.Angle</c> ⇒ the leaf stays shut ⇒ red.</summary>
+    [Fact]
+    public void CE6641_AStateSetWhileTheClockStands_IsDrawnAtOnce()
+    {
+        var swing = new DoorSwing();
+        var door = new Entity(6, 1);
+        Assert.Equal(0f, swing.Angle(door, 0f, 3.0));                                      // shut, paused at t = 3
+        Assert.Equal(DoorLeaf3D.OpenAngle, swing.Angle(door, DoorLeaf3D.OpenAngle, 3.0));  // set Open with the clock standing: open now
+        Assert.Equal(DoorLeaf3D.OpenAngle, swing.Angle(door, DoorLeaf3D.OpenAngle, 3.0));
+        Assert.Equal(DoorLeaf3D.OpenAngle, swing.Angle(door, 0f, 3.0 + 0.0001) , 1);       // a change that arrives WITH time swings (barely moved yet)
+    }
+
     /// <summary>⭐ CE-1068 — a DOOR entity has no shape kit (it used to be an unknown box) and is picked and selected by its LEAF:
     /// open it and its box turns with it, destroy it and there is nothing to pick.</summary>
     [Fact]

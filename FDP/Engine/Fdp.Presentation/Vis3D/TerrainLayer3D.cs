@@ -43,8 +43,11 @@ namespace Fdp.Toolkit.Vis3D
         private int _triangles;
 
         /// <summary>⭐ CE-3423 (DESIGN_Map_3D_Mode §6ah) — the chunked terrain's meshes, when the source is chunked (null otherwise: the whole-mesh path, L-11).</summary>
-        private TerrainChunks3D? _chunks;
-        internal TerrainChunks3D? Chunks => _chunks;
+        private TerrainChunkSets3D? _chunks;
+        /// <summary>Set 0's chunks — the whole terrain unless it is sparse (⭐ CE-5103: <see cref="ChunkSets"/> holds every set).</summary>
+        internal TerrainChunks3D? Chunks => _chunks?.First;
+        /// <summary>⭐ CE-5103 (DESIGN_Sparse_Terrain_Build §13.1) — every chunk set (one, or a sparse terrain's insets then its outer); null for a plain source.</summary>
+        internal System.Collections.Generic.IReadOnlyList<TerrainChunks3D>? ChunkSets => _chunks?.Sets;
 
         /// <summary>
         /// ⭐ U-6 — asked ONLY when the chunked source's identity changed: given the identity of the world the chunks were built for, the rectangles (world metres) the new world differs in, or null when that is unknown (everything is rebuilt, as
@@ -56,7 +59,7 @@ namespace Fdp.Toolkit.Vis3D
         public int Adoptions { get; private set; }
 
         /// <summary>The chunk set for a chunked source, rebuilt when its identity changes; null for a plain source.</summary>
-        private TerrainChunks3D? ChunksFor(ITerrainRenderGeometry? geometry)
+        private TerrainChunkSets3D? ChunksFor(ITerrainRenderGeometry? geometry)
         {
             if (geometry is not ITerrainChunkedGeometry chunked) { if (_chunks != null) { _chunks.Dispose(); _chunks = null; } return null; }
             if (_chunks != null && Equals(_chunks.Identity, chunked.Identity)) { _chunks.SetDamage(chunked); return _chunks; }   // ⭐ CE-4392 — the damage of this frame's view
@@ -64,7 +67,7 @@ namespace Fdp.Toolkit.Vis3D
             if (_chunks != null && ChangedAreas?.Invoke(_chunks.Identity) is { } areas && _chunks.Adopt(chunked, areas)) { Adoptions++; _chunks.SetDamage(chunked); return _chunks; }
             _chunks?.Dispose();
             Release(); _build.Reset();
-            _chunks = new TerrainChunks3D(chunked);
+            _chunks = new TerrainChunkSets3D(chunked);   // ⭐ CE-5103 — one set per inset and the outer (one for every other terrain)
             _chunks.SetDamage(chunked);
             return _chunks;
         }
