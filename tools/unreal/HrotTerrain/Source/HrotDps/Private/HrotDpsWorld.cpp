@@ -476,6 +476,7 @@ void UHrotDpsWorld::OnEntity(const FHrotDpsSample& S)
 {
 	const FEntity& D = *static_cast<const FEntity*>(S.Data);
 	if (!S.bAlive || !S.bValid) { if (!S.bAlive) Forget(D.EntityId); return; }
+	if (FirstEntityReal < 0.0) FirstEntityReal = RealNow();
 	FEnt& E = Ents.FindOrAdd(D.EntityId);
 	const bool bChanged = E.bHasEntity && (E.TypeId != D.TypeId || E.Domain != uint8(D.Domain));
 	E.bHasEntity = true;
@@ -2066,6 +2067,7 @@ UHrotVehicleKit* UHrotDpsWorld::KitFor(int32 Id, const FEnt& E) const
 void UHrotDpsWorld::SpawnIfReady(int32 Id, FEnt& E)
 {
 	if (E.Actor.IsValid() || !E.bHasEntity || !E.bHasState || E.bIsUnit) return;   // a body-less commander gets no stand-in body (DD-024)
+	if (E.TypeId == MapCameraType) return;   // U-57: the scenario's saved camera is a view, never a body (HROT draws it as none either)
 	if (StandingKitsByType.Contains(E.TypeId) && !E.bStandingDecided)
 	{
 		// user, usv-harbour-attack: the M2 and the ZU-23 standing on a quay and a deck drew as the roof gun. A weapon system with a standing kit
@@ -5009,6 +5011,18 @@ bool UHrotDpsWorld::PoseNow(int32 EntityId, FVector& PositionM, FQuat& Rotation,
 	const FHrotDpsPose P = PoseAt(*E, PlacedReal >= 0.0 ? PlacedReal : RealNow());
 	PositionM = FVector(P.P); Rotation = FQuat(P.Q); Domain = E->Domain;
 	return true;
+}
+
+bool UHrotDpsWorld::MapCameraNow(FVector& PositionM, FQuat& Rotation) const
+{
+	for (const TPair<int32, FEnt>& It : Ents)
+	{
+		if (It.Value.TypeId != MapCameraType || !It.Value.bHasState) continue;
+		const FHrotDpsPose P = PoseAt(It.Value, RealNow());
+		PositionM = FVector(P.P); Rotation = FQuat(P.Q);
+		return true;
+	}
+	return false;
 }
 
 int32 UHrotDpsWorld::EntityOfActor(const AActor* Actor) const

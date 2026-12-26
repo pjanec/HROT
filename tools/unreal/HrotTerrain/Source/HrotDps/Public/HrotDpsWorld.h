@@ -189,6 +189,12 @@ public:
 	/** U-18l — for a camera: the entity's pose for THIS frame (the same rule its actor is placed by — HROT's BeforeDraw, CE-1352), in
 	 *  the contract's frame (metres, ENU), and its domain; false when there is none */
 	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") bool PoseNow(int32 EntityId, FVector& PositionM, FQuat& Rotation, int32& Domain) const;
+	/** U-57 — the scenario's saved camera (HROT's Map Camera entity, TKB 7201: "the view the scenario opens in", R-260; NOTE_Ui_To_UnrealIg_Scenario_Initial_Camera):
+	 *  its eye (metres, ENU) and view (body +X looks, +Z up), false while none has arrived */
+	bool MapCameraNow(FVector& PositionM, FQuat& Rotation) const;
+	/** seconds since the first entity arrived (-1 = none yet) - how long a camera waits for the scenario's saved camera */
+	double SecondsSinceFirstEntity() const { return FirstEntityReal < 0.0 ? -1.0 : FPlatformTime::Seconds() - FirstEntityReal; }
+	static constexpr int64 MapCameraType = 7201;   // HROT TkbEntityTypes.MapCamera
 	/** the entity an actor draws (0 = none) — a pick under the cursor */
 	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") int32 EntityOfActor(const AActor* Actor) const;
 	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") FVector EnuMToUnreal(FVector PositionM) const { return FVector(PositionM.X, -PositionM.Y, PositionM.Z) * 100.0 + OriginCm; }
@@ -654,6 +660,7 @@ private:
 	void SpawnIfReady(int32 Id, FEnt& E);
 	UHrotVehicleKit* KitFor(int32 Id, const FEnt& E) const;
 	void Place(FEnt& E, double Real);
+	double FirstEntityReal = -1.0;   // U-57: when the first entity arrived
 	FHrotDpsPose PoseAt(const FEnt& E, double Real) const;
 	void GunOnCarrier(FEnt& E, FTransform& T);
 	void OnBuildingDamage(const FHrotDpsSample& S);
