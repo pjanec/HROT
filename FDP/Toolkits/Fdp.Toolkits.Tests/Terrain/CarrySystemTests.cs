@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -631,6 +632,112 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(sea.Y > 2.5f && MathF.Abs(sea.Z - 2f) < 0.05f, $"into the water beside the hull, not under it: {sea}");
             Assert.True(repo.HasComponent<Aboard>(aft) && repo.HasComponent<Aboard>(lying), "③");
             Assert.Equal(1, carry.Overboard);
+        }
+
+        // ── ⭐ CE-3763 (Vehicles_With_Decks §5o) — the carry meets the world ─────────────────────────────────────────────
+
+        private static (EntityRepository repo, Entity frame, Func<Fdp.Toolkit.Tkb.Domain.StanceId, Vector3, Entity> man) JoltWorld(TerrainWorld world)
+        {
+            var repo = Repo();
+            repo.RegisterComponent<VehicleState>();
+            repo.RegisterComponent<Fdp.Toolkit.Combat.EffectState>();
+            repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+            repo.RegisterEvent<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>();
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f, TotalTime = 10.0 });
+            repo.SetSingletonManaged(world);
+            var frame = Frame(repo, 3763, new Vector3(0f, 0f, 0.6f), Quaternion.Identity);
+            repo.AddComponent(frame, new VehicleState());
+            Entity Man(Fdp.Toolkit.Tkb.Domain.StanceId stance, Vector3 local)
+            {
+                var m = repo.CreateEntity();
+                repo.AddComponent(m, new SimTransform { Position = Posed(repo, frame, local), Rotation = Quaternion.Identity });
+                repo.SetAuthority<SimTransform>(m, true);
+                repo.AddComponent(m, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+                repo.AddComponent(m, new Hrot.MuscleCharacter.Animation.Components.StanceStatus { CurrentStance = stance });
+                repo.AddComponent(m, new Fdp.Toolkit.Combat.EffectState());
+                repo.AddComponent(m, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+                repo.AddComponent(m, new Aboard { Frame = Fdp.Toolkit.Replication.EntityRef.Of(repo, frame), Local = local });
+                return m;
+            }
+            return (repo, frame, Man);
+        }
+
+        private static List<Fdp.Toolkit.Combat.Events.DamageAssessedEvent> Jolted(EntityRepository repo)
+        {
+            repo.Bus.SwapBuffers();
+            var list = new List<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>();
+            foreach (var e in repo.Bus.Read<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>()) list.Add(e);
+            return list;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3763</c> ③ — a HARD STOP (the frame's <c>VehicleState.Accel</c> ≤ −4 m/s²) knocks a STANDING rider down through the ordinary knock-down event
+        /// (<c>Push</c>, no damage); ordinary braking (−2) does not; a crouched man holds to −8; a lying man and a seated man never; and a jolt is published once.
+        /// 🔴 Red-proof: the carry's <c>Jolts.Check</c> call removed ⇒ no event.
+        /// </summary>
+        [Fact]
+        public void CE3763_AHardStop_KnocksAStandingRiderDown_NotOnOrdinaryBraking_ACrouchedOneOnlyHarder()
+        {
+            var (repo, frame, man) = JoltWorld(Flat());
+            using var _ = repo;
+            var standing = man(Fdp.Toolkit.Tkb.Domain.StanceId.Standing, new Vector3(1f, 0f, 0f));
+            var crouched = man(Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, new Vector3(-1f, 0f, 0f));
+            man(Fdp.Toolkit.Tkb.Domain.StanceId.Prone, new Vector3(0f, 1f, 0f));
+            var carry = new CarrySystem();
+            void Brake(float accel) { repo.GetComponentRW<VehicleState>(frame).Accel = accel; carry.Execute(repo, 1f / 60f); }
+
+            Brake(-2f);
+            Assert.Empty(Jolted(repo));
+            Brake(-6f);
+            var hits = Jolted(repo);
+            var hit = Assert.Single(hits);
+            Assert.Equal(standing, hit.HitEntity);
+            Assert.Equal(Fdp.Toolkit.Combat.HitEffect.Push, hit.Effect);
+            Assert.Equal(0f, hit.TotalDamage);
+            Assert.Equal(frame, hit.Source);
+            Brake(-6f);
+            Assert.Empty(Jolted(repo));   // once: the event lands a frame later, he is not jolted again meanwhile
+            Brake(-9f);
+            Assert.Equal(crouched, Assert.Single(Jolted(repo)).HitEntity);
+            Assert.Equal(2, carry.Jolts.Stopped);   // the standing and the crouched man — never the lying one
+            Assert.Equal(0, carry.Jolts.Struck);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3763</c> ① — a LOW BRIDGE: a rider STANDING on a frame that carries him under a world solid (a slab 2.2 m over the ground, his head at 2.4) is struck — the
+        /// ordinary knock-down (<c>Impact</c>, 5 % of his Health), once — and never carried through it standing; a crouched man (head 1.85) and a lying man pass under.
+        /// 🔴 Red-proof: the bridge test removed from <c>RiderJolts</c> ⇒ no event.
+        /// </summary>
+        [Fact]
+        public void CE3763_ALowBridge_StrikesAStandingRider_ACrouchedOrLyingOnePassesUnder()
+        {
+            var world = TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-200,-200,200,200],"groundZ":0},"features":[""" +
+                """{"type":"Feature","properties":{"kind":"building","height":1.0,"baseZ":2.2,"label":"bridge"},"geometry":{"type":"Polygon","coordinates":[[[10,-20],[14,-20],[14,20],[10,20],[10,-20]]]}}]}""", "c4",
+                TerrainAssets.ForFolder(Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "bt-range")));
+            var (repo, frame, man) = JoltWorld(world);
+            using var _ = repo;
+            var standing = man(Fdp.Toolkit.Tkb.Domain.StanceId.Standing, new Vector3(0f, 1f, 0f));
+            var crouched = man(Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, new Vector3(0f, -1f, 0f));
+            man(Fdp.Toolkit.Tkb.Domain.StanceId.Prone, new Vector3(0f, 0f, 0f));
+            var carry = new CarrySystem();
+            var all = new List<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>();
+            int firstAt = -1;
+            for (int i = 0; i < 240; i++)   // 4 s at 5 m/s: x 0 → 20, under the bridge from x 10 to 14
+            {
+                repo.Tick();
+                var t = repo.GetComponent<SimTransform>(frame); t.Position = t.Position.AsVector3 + new Vector3(5f / 60f, 0f, 0f); repo.SetComponent(frame, t);
+                carry.Execute(repo, 1f / 60f);
+                var got = Jolted(repo);
+                if (got.Count > 0 && firstAt < 0) firstAt = i;
+                all.AddRange(got);
+            }
+            var hit = Assert.Single(all);   // once (the knock-down window covers his time under it)
+            Assert.Equal(standing, hit.HitEntity);
+            Assert.Equal(Fdp.Toolkit.Combat.HitEffect.Impact, hit.Effect);
+            Assert.Equal(5f, hit.TotalDamage, 3);
+            Assert.True(firstAt >= 0 && firstAt * 5f / 60f >= 9f && firstAt * 5f / 60f <= 10.5f, $"struck as he meets its edge, not before or deep under it: frame {firstAt}");
+            Assert.Equal(1, carry.Jolts.Struck);
+            Assert.NotEqual(crouched, hit.HitEntity);
         }
 
         /// <summary>⭐ <c>CE-3747</c> (H-1, S1) — a type naming a deck layout gets its <see cref="FramedBuilding"/> from the translator (every node runs it: a ghost too);
