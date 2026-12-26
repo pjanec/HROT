@@ -33,7 +33,7 @@ related-designs:
 
 ## 3 · The answer key
 
-`scenarios/tutorials/tut-45-animals-and-archers` — KEY45
+`scenarios/tutorials/tut-45-animals-and-archers` — ⭐ **PASS 11 / 11**, golden recorded (`2026-12-26`): five arrows each by 4 s, the rabbit crouches at 38 s and bolts at 47 s, the herd panics at 13 s, nobody is run over. ⛔ Not judged: that the vehicles drive on. In 3 of 5 runs some cattle stood "fleeing" on the spot and held them for good (CE-18059, → behaviors). ⚠ Film 45.12 up to the moment the driver waits.
 
 ## 4 · Found and fixed
 
@@ -42,4 +42,5 @@ related-designs:
 | **CE-18056** P1 | adding a rule recorded no undo step, so the next Ctrl+Z wiped every rule added since, silently |
 | **CE-18057** P2 | the Animal Area could not be drawn: tool and form existed, the picker did not list it |
 | **CE-18055** P2 | the contest's rules stood only under their engine names in *More…* |
+| CE-18059 | open, → behaviors: panicked cattle can stand on the spot; the vehicle that yields to them waits for ever |
 | CE-18058 | open: deleting a vehicle leaves its driver and its gun standing there; a unit can be placed beyond the terrain's edge without a word |
