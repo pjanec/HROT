@@ -37,11 +37,14 @@ public sealed class ClusterErrorStatusBarSection
     public RunModeChoice Choice => _choice;
 
     /// <summary>The red text now, or <see langword="null"/> when the cluster is not in error.</summary>
-    public string? TextNow() => _choice.Gate is { InError: true } g ? $"Cluster error — {g.ErrorReason}" : null;
+    public string? TextNow() => _choice.Gate is { InError: true } g ? $"Cluster error — {g.ErrorReason}"
+        : _choice.LastLoadFailureLine is { Length: > 0 } failed ? failed : null;   // ⭐ CE-6636 — a failed load returns to Idle, which clears the error
 
     /// <summary>Called each frame inside an active ImGui frame and the status-bar window.</summary>
     public void Render()
     {
-        if (TextNow() is { } text) ImGui.TextColored(Red, text);
+        if (TextNow() is not { } text) return;
+        ImGui.TextColored(Red, text);
+        if (_choice.LastLoadError is { Length: > 0 } full && ImGui.IsItemHovered()) ImGui.SetTooltip(full);
     }
 }

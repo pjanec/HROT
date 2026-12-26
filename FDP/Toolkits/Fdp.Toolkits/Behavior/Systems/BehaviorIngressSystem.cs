@@ -249,25 +249,32 @@ namespace Fdp.Toolkit.Behavior.Systems
             {
                 var entity = _intentDone[i];
                 var intent = ((ISimulationView)repo).GetManagedComponentRO<UnitIntent>(entity);
+                // ⭐ CE-6636 — a slot a recovery load disabled stays pending (never applied); the rest of the intent applies as usual
+                IntentSlot? offTask = intent?.Behavior is { DisabledBy: not null } t ? t : null;
+                IntentSlot? offSop  = intent?.Sop is { DisabledBy: not null } s ? s : null;
+                if (offTask != null || offSop != null)
+                {
+                    if (intent!.Roe is null && (intent.Behavior is null || offTask != null) && (intent.Sop is null || offSop != null)) continue;   // nothing else: untouched
+                }
                 if (intent != null)
                 {
                     if (intent.Roe is { } roe)
                         RoeSystem.Apply(repo, new SetRoeEvent { Entity = entity, Fire = roe.Fire, Reactions = roe.Reactions, Origin = roe.SetBy,
                                                                  ReturnFireWindowSeconds = roe.ReturnFireWindowSeconds, ForceLevel = roe.ForceLevel,
                                                                  Incendiary = roe.Incendiary });
-                    if (intent.Sop is { } sop && repo.HasComponent<BehaviorState>(entity))
+                    if (intent.Sop is { DisabledBy: null } sop && repo.HasComponent<BehaviorState>(entity))
                     {
                         if (sop.Clear) ClearSopNow(repo, entity, sop.Origin);   // ⭐ §10 — a person's SOP clear
                         else AssignSopNow(repo, entity, sop.Name, sop.Params, sop.Origin);
                     }
-                    if (intent.Behavior is { } task && repo.HasComponent<BehaviorState>(entity))
+                    if (intent.Behavior is { DisabledBy: null } task && repo.HasComponent<BehaviorState>(entity))
                     {
                         // ⭐⭐ CE-3494 §10 P5 (R-3119) — a PERSON's live task (origin Operator) keeps the order path's timing and rules: the tactical
                         //   system takes it from the intent in its own step (Simulation phase, after this one) — leave it there. Only the task slot
                         //   stays; ROE and SOP are applied above.
                         if (person(task) && TasksTakenByOrders)
                         {
-                            repo.SetManagedComponent(entity, new UnitIntent { Behavior = task });
+                            repo.SetManagedComponent(entity, new UnitIntent { Behavior = task, Sop = offSop });
                             IntentsApplied++;
                             continue;
                         }
@@ -283,7 +290,8 @@ namespace Fdp.Toolkit.Behavior.Systems
                         }
                     }
                 }
-                repo.RemoveComponent<UnitIntent>(entity);
+                if (offTask != null || offSop != null) repo.SetManagedComponent(entity, new UnitIntent { Behavior = offTask, Sop = offSop });
+                else repo.RemoveComponent<UnitIntent>(entity);
                 IntentsApplied++;
             }
         }

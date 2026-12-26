@@ -85,6 +85,29 @@ namespace Fdp.Toolkit.Behavior.Tests
         private static IntentSlot Slot(string name, BehaviorOrigin origin, string json = "{}")
             => new() { Name = name, Params = json, Origin = origin };
 
+        /// <summary>⭐ CE-6636 — a slot a recovery load disabled stays pending and is never applied, the rest of the intent applies; authoring the slot
+        /// anew applies it. 🔴 Red-proof: the <c>DisabledBy: null</c> pattern removed from the task apply ⇒ the disabled task starts ⇒ red.</summary>
+        [Fact]
+        public void CE6636_ADisabledSlot_StaysPending_AndIsNeverApplied_UntilAuthoredAnew()
+        {
+            var f = new Fixture();
+            if (!f.World.TryGetTable(typeof(UnitIntent), out _)) f.World.RegisterManagedComponent<UnitIntent>();
+            var disabled = Slot("HoT_Order", BehaviorOrigin.Superior) with { DisabledBy = "'HoT_Order': when is required" };
+            f.World.SetManagedComponent(f.Unit, new UnitIntent { Behavior = disabled, Sop = Slot("HoT_Sop", BehaviorOrigin.Superior) });
+
+            for (int i = 0; i < 3; i++) f.Ingress.Execute(f.World, 0.016f);
+
+            Assert.Equal(BehaviorIds.None, f.Task.ActiveBehaviorHash);
+            var pending = UnitIntents.Pending(f.World, f.Unit);
+            Assert.Equal(disabled, pending!.Behavior);
+            Assert.Null(pending.Sop);   // the good slot applied
+
+            UnitIntents.Replace(f.World, f.Unit, new UnitIntent { Behavior = Slot("HoT_Order", BehaviorOrigin.Superior) });
+            f.Ingress.Execute(f.World, 0.016f);
+            Assert.NotEqual(BehaviorIds.None, f.Task.ActiveBehaviorHash);
+            Assert.Null(UnitIntents.Pending(f.World, f.Unit));
+        }
+
         [Fact]
         public void CE3048_AGain_ReplacesAStaleHigherOrder_WithWhatWasPublished_TaskSopAndRoe()
         {

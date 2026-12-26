@@ -59,6 +59,8 @@ internal struct PrefetchStagingCompletedEvent
     public Guid   RequestId;
     public string ScenarioId;
     public bool   IsSuccess;
+    /// <summary>⭐ CE-6636 — why it failed (null = not said).</summary>
+    public string? Error;
     /// <summary>Active node IDs to fan out PrefetchFiles to on success.</summary>
     public List<int> ActiveNodeIds;
 }
@@ -83,6 +85,8 @@ internal struct PrefetchDistributionCompletedEvent
     public string ScenarioId;
     /// <summary><c>false</c> when the copy failed or any node acknowledged a failure.</summary>
     public bool   IsSuccess;
+    /// <summary>⭐ CE-6636 — why it failed (null = not said).</summary>
+    public string? Error;
 }
 
 /// <summary>

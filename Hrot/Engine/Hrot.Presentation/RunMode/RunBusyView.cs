@@ -9,6 +9,8 @@ namespace Hrot.UI.Common.RunMode;
 /// </summary>
 public static class RunBusyView
 {
+    private const float FailureWrap = 640f;
+
     /// <summary>What is shown while the unsaved-changes round runs.</summary>
     public const string CheckingUnsavedText = "Checking every node for unsaved edits…";
 
@@ -32,6 +34,18 @@ public static class RunBusyView
             ImGui.SameLine();
             if (ImGui.SmallButton("Cancel##mt_check_cancel")) choice.CancelCheck();
             CheckingCancelRect = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        }
+        // ⭐ CE-6636 — the Start surface says why the load it came back from was refused (the toolbar's hosts have the status bar's section)
+        if (!inline && choice.LastLoadFailureLine is { Length: > 0 } failed)
+        {
+            // over the wallpaper: wrapped, on the panel's own dark backing
+            var at = ImGui.GetCursorScreenPos();
+            var size = ImGui.CalcTextSize(failed, false, FailureWrap);
+            ImGui.GetWindowDrawList().AddRectFilled(at - new System.Numerics.Vector2(8f, 4f), at + size + new System.Numerics.Vector2(8f, 4f), 0xE6000000u, 4f);
+            ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + FailureWrap);
+            ImGui.TextColored(new System.Numerics.Vector4(1f, 0.45f, 0.4f, 1f), failed);
+            ImGui.PopTextWrapPos();
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip(choice.LastLoadError);
         }
         ConfirmationModal.Draw(choice.Pending);
     }

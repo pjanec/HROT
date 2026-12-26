@@ -231,7 +231,7 @@ namespace Hrot.ScenarioEditor.Gizmos
             if (lift > 0f) DrawAircraftShadow(draw, ghostColor, ghostAt, lift);
             if (_macroPreview?.Invoke() is { } preview) MacroGhostDraw.Draw(draw, preview, ghostAt);   // ⭐ CE-4244 MP-2 (a) — what the click would create
             PlacementDirectionLine.Draw(draw, _session, _cursorWorld);
-            if (in3D && _session.HasChoice && !float.IsNaN(_session.LevelZ)) DrawFloorMarker(draw, ghostAt);   // ⭐ CE-4961 — where he will stand, even behind a wall
+            if (in3D && _session.HasChoice && !float.IsNaN(_session.LevelZ)) Fdp.Toolkit.Vis2D.Gizmos.FloorMarker.Draw(draw, ghostAt);   // ⭐ CE-4961 — where he will stand, even behind a wall
             // ⭐ CE-1017 S2: the type's NAME (it used to be the bare TKB number), and while the tool stays armed
             //   the hint that says how to finish.
             draw.DrawTextLong(
@@ -251,39 +251,6 @@ namespace Hrot.ScenarioEditor.Gizmos
             }
         }
 
-        private static readonly Rgba32 FloorMarkerGreen = new(74, 222, 128, 255);
-
-        /// <summary>⭐ CE-4961 (LC-34, docs/UX/floor-3d-visual.svg) — the on-top marker: a green ring at his chest height over the chosen floor, a dashed drop line and a dot at the floor — so a man the walls hide
-        /// still shows WHERE he will stand. The 3-D view only (the 2-D map has no height to show). The building's own look is untouched (R-4392).
-        /// ⭐ CE-6551 — drawn as LINES flagged <see cref="LineFlags.OnTop"/> (a sphere has no such flag): through walls too.</summary>
-        private static void DrawFloorMarker(IDebugDrawBuilder draw, Vector3 floor)
-        {
-            var chest = new Vector3(floor.X, floor.Y, floor.Z + 1.3f);
-            Ring(draw, chest, 0.7f, 24, 2.2f);
-            OnTopLine(draw, chest, floor, 2f, LineStyle.Dashed);
-            Ring(draw, floor, 0.3f, 12, 2f);   // the dot: a small ring crossed out
-            OnTopLine(draw, floor - new Vector3(0.3f, 0f, 0f), floor + new Vector3(0.3f, 0f, 0f), 2f, LineStyle.Solid);
-            OnTopLine(draw, floor - new Vector3(0f, 0.3f, 0f), floor + new Vector3(0f, 0.3f, 0f), 2f, LineStyle.Solid);
-        }
-
-        private static void Ring(IDebugDrawBuilder draw, Vector3 centre, float radius, int segments, float thickness)
-        {
-            var previous = centre + new Vector3(radius, 0f, 0f);
-            for (int i = 1; i <= segments; i++)
-            {
-                float a = i * MathF.Tau / segments;
-                var next = centre + new Vector3(MathF.Cos(a) * radius, MathF.Sin(a) * radius, 0f);
-                OnTopLine(draw, previous, next, thickness, LineStyle.Solid);
-                previous = next;
-            }
-        }
-
-        private static void OnTopLine(IDebugDrawBuilder draw, Vector3 from, Vector3 to, float thickness, LineStyle style)
-        {
-            var p = DebugPrimitive.MakeLine(from, to, FloorMarkerGreen, thickness, SizeMode.ScreenPixels, PipelineTarget.Viewport3D, 0, style);
-            p.LineFlags = LineFlags.OnTop;
-            draw.EmitRaw(in p);
-        }
 
         /// <summary>⭐ CE-4309 — once: does this type fly? Its TKB flight descriptor's height (the A-10C 300 m, a helicopter 30 m), else a ground type.</summary>
         private void EnsureType(ISimulationView view)

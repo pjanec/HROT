@@ -185,7 +185,16 @@ public sealed class ScenarioLoadStep : ILoadPartProvider
         {
             // ⭐ CE-2511 (DESIGN_Scenario_Macros §17.2; behaviors, cross-lane) — a {"$between": [a, b]} range is judged as the number it will be (its lower bound): the variant step that resolves it runs below
             var behaviourProblems = Fdp.Toolkit.Behavior.ScenarioBehaviorSlots.Problems(_behaviors, Fdp.Toolkit.Scenario.ScenarioVariants.WithLowerBounds(System.Text.Json.Nodes.JsonNode.Parse(json)));
-            if (behaviourProblems.Count > 0)
+            // ⭐ CE-6636 — a RECOVERY load (the autosave of an author mid-edit) admits them DISABLED, listed in Problems; a normal load stays strict
+            if (behaviourProblems.Count > 0 && context.IsRecovery)
+            {
+                var recovered = System.Text.Json.Nodes.JsonNode.Parse(json)!;
+                Fdp.Toolkit.Behavior.ScenarioBehaviorSlots.Disable(_behaviors, Fdp.Toolkit.Scenario.ScenarioVariants.WithLowerBounds(System.Text.Json.Nodes.JsonNode.Parse(json)), recovered);
+                json = recovered.ToJsonString();
+                FdpLog<ScenarioLoadStep>.Warn("[LoadPhase/Scenario] '{0}' recovered with {1} behaviour problem(s) - admitted disabled:\n - {2}",
+                    context.ScenarioId, behaviourProblems.Count, string.Join("\n - ", behaviourProblems));
+            }
+            else if (behaviourProblems.Count > 0)
                 throw new InvalidOperationException(
                     $"[LoadPhase/Scenario] '{context.ScenarioId}' has {behaviourProblems.Count} behaviour problem(s) — the load is refused:\n - "
                   + string.Join("\n - ", behaviourProblems));

@@ -12,6 +12,7 @@ public sealed class RenameFollowTests
 {
     private static EntityRepository World()
     {
+        ComponentTypeRegistry.Clear();   // a test double reuses the Playable component id (PredicateCompilerLevelTests.LvlTag)
         var repo = new EntityRepository();
         repo.RegisterComponent<EntityInfo>();
         repo.RegisterComponent<UnitRoster>();
