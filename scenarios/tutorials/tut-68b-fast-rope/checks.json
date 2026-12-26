@@ -1,0 +1,89 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - tutorial T68 Eject and evade, second stage (CE-13238; PLAN_Tutorials 2e R58), built in the editor UI only (docs/presentation/tutorials/TUTORIAL_T68_Eject_And_Evade.md). Rows from its model ua-fast-rope-roof.",
+ "runFor": 90,
+ "golden": false,
+ "anchors": {
+  "away": {
+   "on": "field",
+   "who": "Black Hawk",
+   "path": "SimTransform.Position.0",
+   "op": ">",
+   "value": 100
+  }
+ },
+ "expect": [
+  {
+   "name": "(F1) all eight leave the helicopter",
+   "on": "embark",
+   "who": "*Infantry Squad 1 ",
+   "is": false,
+   "quantifier": "atLeast:8"
+  },
+  {
+   "name": "(R1) it does not fly off before the last man is down",
+   "on": "embark",
+   "who": "*Infantry Squad 1 ",
+   "is": false,
+   "quantifier": "atLeast:8",
+   "before": "away"
+  },
+  {
+   "name": "(F2) then it flies on",
+   "on": "field",
+   "who": "Black Hawk",
+   "path": "SimTransform.Position.0",
+   "op": ">",
+   "value": 200
+  },
+  {
+   "name": "(F3) all end on the roof: x from 40",
+   "on": "field",
+   "who": "*Infantry Squad 1 ",
+   "path": "SimTransform.Position.0",
+   "op": ">=",
+   "value": 40,
+   "quantifier": "all",
+   "atEnd": true
+  },
+  {
+   "name": "(F4) x to 90",
+   "on": "field",
+   "who": "*Infantry Squad 1 ",
+   "path": "SimTransform.Position.0",
+   "op": "<=",
+   "value": 90,
+   "quantifier": "all",
+   "atEnd": true
+  },
+  {
+   "name": "(F5) y from 230",
+   "on": "field",
+   "who": "*Infantry Squad 1 ",
+   "path": "SimTransform.Position.1",
+   "op": ">=",
+   "value": 230,
+   "quantifier": "all",
+   "atEnd": true
+  },
+  {
+   "name": "(F6) y to 280",
+   "on": "field",
+   "who": "*Infantry Squad 1 ",
+   "path": "SimTransform.Position.1",
+   "op": "<=",
+   "value": 280,
+   "quantifier": "all",
+   "atEnd": true
+  },
+  {
+   "name": "(R2) none on the ground: all above 10 m",
+   "on": "field",
+   "who": "*Infantry Squad 1 ",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 10,
+   "quantifier": "all",
+   "atEnd": true
+  }
+ ]
+}

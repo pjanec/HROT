@@ -228,7 +228,16 @@ public sealed class MapPickBroker : IMapPickContext
     {
         if (_pickService() is not { } svc) return new PointLink(at);
         int net = svc.NamedPointAt(new System.Numerics.Vector2(at.X, at.Y));
-        return net > 0 && PointOf(net) is { } link ? link : new PointLink(at);
+        return net > 0 && PointOf(net) is { } link ? link : new PointLink(NotUnderTheGround(at));
+    }
+
+    /// <summary>⭐ CE-15019 (found walking tutorial T67) — a picked place is never UNDER the ground: the 2-D map's click has no height (Z 0), and on land 3 m up that is a point inside the hill —
+    /// a gunboat told to fire on a man there found no water that sees him and stayed. ⚠ Only raised: over the sea the bed lies lower and the point stays on the surface; a 3-D hit (a roof) is above.</summary>
+    private Fdp.Core.WorldPoint NotUnderTheGround(Fdp.Core.WorldPoint at)
+    {
+        if (References?.World is not { } world || Fdp.Toolkit.World.WorldQuery.Of(world) is not { } terrain) return at;
+        float ground = terrain.GroundHeightAt(at.X, at.Y);
+        return ground > at.Z ? new Fdp.Core.WorldPoint(at.X, at.Y, ground) : at;
     }
 
     /// <summary>The named Point <paramref name="networkId"/> as a <see cref="PointLink"/> — its position and (when it has one) its GUID, the chip's exact form (resolved once, SR-130); null when it is not in the world. ONE

@@ -63,9 +63,33 @@
     }
    ]
   },
-  "under fire": {
-   "on": "shot",
-   "by": "*Red "
+  "rider 1 under fire": {
+   "on": "field",
+   "who": "Rider 1",
+   "path": "Stress.LastFireAt",
+   "op": ">",
+   "value": 0
+  },
+  "rider 2 under fire": {
+   "on": "field",
+   "who": "Rider 2",
+   "path": "Stress.LastFireAt",
+   "op": ">",
+   "value": 0
+  },
+  "rider 3 under fire": {
+   "on": "field",
+   "who": "Rider 3",
+   "path": "Stress.LastFireAt",
+   "op": ">",
+   "value": 0
+  },
+  "rider 4 under fire": {
+   "on": "field",
+   "who": "Rider 4",
+   "path": "Stress.LastFireAt",
+   "op": ">",
+   "value": 0
   }
  },
  "expect": [
@@ -225,17 +249,60 @@
    }
   },
   {
-   "name": "(R6) under fire no rider stands upright on the open deck for 10 s",
+   "name": "(R6.1) fired at, rider 1 never stands upright on the open deck for 10 s of the fight",
    "never": {
     "on": "field",
-    "who": "*Rider",
+    "who": "Rider 1",
     "path": "StanceStatus.CurrentStance",
     "op": "==",
     "value": "Standing",
     "for": 10,
     "fighting": true
    },
-   "after": "under fire"
+   "after": "rider 1 under fire",
+   "if": "rider 1 under fire"
+  },
+  {
+   "name": "(R6.2) fired at, rider 2 never stands upright on the open deck for 10 s of the fight",
+   "never": {
+    "on": "field",
+    "who": "Rider 2",
+    "path": "StanceStatus.CurrentStance",
+    "op": "==",
+    "value": "Standing",
+    "for": 10,
+    "fighting": true
+   },
+   "after": "rider 2 under fire",
+   "if": "rider 2 under fire"
+  },
+  {
+   "name": "(R6.3) fired at, rider 3 never stands upright on the open deck for 10 s of the fight",
+   "never": {
+    "on": "field",
+    "who": "Rider 3",
+    "path": "StanceStatus.CurrentStance",
+    "op": "==",
+    "value": "Standing",
+    "for": 10,
+    "fighting": true
+   },
+   "after": "rider 3 under fire",
+   "if": "rider 3 under fire"
+  },
+  {
+   "name": "(R6.4) fired at, rider 4 never stands upright on the open deck for 10 s of the fight",
+   "never": {
+    "on": "field",
+    "who": "Rider 4",
+    "path": "StanceStatus.CurrentStance",
+    "op": "==",
+    "value": "Standing",
+    "for": 10,
+    "fighting": true
+   },
+   "after": "rider 4 under fire",
+   "if": "rider 4 under fire"
   },
   {
    "name": "(R7) nobody of them is ever in the water",

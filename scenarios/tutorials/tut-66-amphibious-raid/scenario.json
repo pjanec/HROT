@@ -1351,7 +1351,22 @@
                 ],
                 "GiveUpSeconds": 0
               },
-              "triggers": []
+              "triggers": [
+                {
+                  "type": "GiveUp",
+                  "params": {
+                    "$type": "PropertyMatch",
+                    "ComponentType": "MissionPlanQueue",
+                    "PropertyPath": "TaskElapsedSeconds.Seconds",
+                    "Operator": "Equals",
+                    "Predicate": {
+                      "$type": "Numeric",
+                      "MinValue": 180,
+                      "MaxValue": 1.7976931348623157e+308
+                    }
+                  }
+                }
+              ]
             },
             {
               "taskId": "de5822f7-699e-4115-8ddb-8773c5fcc0df",
@@ -2267,6 +2282,7 @@
   },
   "Header": {
     "TerrainName": "beach-deep",
+    "Description": "What: tutorial T66, built in the editor UI only. A small ship off an enemy beach carries a raid platoon of two squads, not on the map; a gunboat is under the ship. A sentry stands on the beach, two riflemen deeper inland. The platoon is ordered to land, for three minutes at most, and then to attack inland: the ship launches one assault boat per squad, sends the gunboat to cover the landing, and the gunboat's fire leaves the beach once the boats are near. The squads step out onto dry ground. When they are ashore an empty landing craft runs its bow up the beach, waits half a minute and backs off again. Judge: two boats, beached; the raiders land dry, nobody swims; the gunboat covers, shifts its fire before the landing, never hits a raider, never goes ashore; the landing craft beaches, never runs aground and gets off. NOT judged: who wins inland. Takes: docs/presentation/tutorials/TUTORIAL_T66_The_Amphibious_Raid.md. CE-13236.",
     "World": {
       "ScenarioClock": {
         "Start": "2025-06-21T06:00:00+00:00"
@@ -2353,7 +2369,6 @@
           0
         ]
       }
-    },
-    "Description": "What: tutorial T66, built in the editor UI only. A small ship off an enemy beach carries a raid platoon of two squads, not on the map; a gunboat is under the ship. A sentry stands on the beach, two riflemen deeper inland. The platoon is ordered to land and then to attack inland: the ship launches one assault boat per squad, sends the gunboat to cover the landing, and the gunboat's fire leaves the beach once the boats are near. The squads step out onto dry ground. When they are ashore an empty landing craft runs its bow up the beach, waits half a minute and backs off again. Judge: two boats, beached; all eighteen men land dry, nobody swims; the gunboat covers, shifts its fire before the landing, never hits a raider, never goes ashore; the landing craft beaches, never runs aground and gets off. NOT judged: who wins inland. Takes: docs/presentation/tutorials/TUTORIAL_T66_The_Amphibious_Raid.md. CE-13236."
+    }
   }
 }

@@ -308,6 +308,39 @@
           "activeTaskId": "00000000-0000-0000-0000-000000000000",
           "tasks": [
             {
+              "taskId": "74bd2696-f4fe-49f5-9352-e66c3919eb20",
+              "executingEngine": "",
+              "behaviorName": "Idle",
+              "behaviorParams": "",
+              "triggers": [
+                {
+                  "type": "Then",
+                  "params": {
+                    "$type": "TaskFinished",
+                    "Unit": {
+                      "NetworkId": 1005,
+                      "Ref": "51cedaf5-2383-4610-a867-81fdbc9b5f36"
+                    },
+                    "Task": 3
+                  }
+                },
+                {
+                  "type": "GiveUp",
+                  "params": {
+                    "$type": "PropertyMatch",
+                    "ComponentType": "MissionPlanQueue",
+                    "PropertyPath": "TaskElapsedSeconds.Seconds",
+                    "Operator": "Equals",
+                    "Predicate": {
+                      "$type": "Numeric",
+                      "MinValue": 180,
+                      "MaxValue": 1.7976931348623157e+308
+                    }
+                  }
+                }
+              ]
+            },
+            {
               "taskId": "daaa3cd8-e410-42bb-a5bb-31eac99ae30c",
               "executingEngine": "",
               "behaviorName": "AmphibiousAssault",
@@ -529,7 +562,7 @@
                       "NetworkId": 1003,
                       "Ref": "94e199b9-d69a-4037-98c0-5490163d13df"
                     },
-                    "Task": 1
+                    "Task": 2
                   }
                 },
                 {

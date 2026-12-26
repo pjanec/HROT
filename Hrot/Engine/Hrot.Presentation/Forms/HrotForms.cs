@@ -255,6 +255,14 @@ public static class HrotForms
             },
             new FormField
             {
+                // ⭐ CE-15017 (found walking tutorial T69) — an aircraft's height above the ground: where a flight, or a jump, starts
+                Label = "Height", Unit = "m", Min = 0, InfoTip = "above the ground under it",
+                Has = FlightHeight.Has,
+                ReadNumber = FlightHeight.Read,
+                Apply = (w, e, v, _) => FlightHeight.Set(w, e, v),
+            },
+            new FormField
+            {
                 // ⭐ CE-15015 (found walking tutorial T68) — a drawn route could not be CLOSED: a plane's racetrack, a patrol's round
                 Label = "Closed loop", Kind = FieldKind.Toggle, InfoTip = "a line from the last waypoint back to the first, round and round",
                 Has = (w, e) => w.HasManagedComponent<Hrot.Map.Common.Components.RoutePlan>(e),

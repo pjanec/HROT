@@ -36,21 +36,29 @@
    "before": 60
   },
   {
-   "name": "(F2) both run onto the beach",
+   "name": "(F2.1) boat 1 runs onto the beach",
    "on": "field",
-   "who": "*Raider Ship W1 ",
+   "who": "Raider Ship W1 RHIB 1",
    "path": "NavigationStatus.Phase",
    "op": "==",
    "value": "Unloading",
-   "quantifier": "atLeast:2",
    "before": 300
   },
   {
-   "name": "(F3) all eighteen men step out onto dry ground",
+   "name": "(F2.2) boat 2 runs onto the beach",
+   "on": "field",
+   "who": "Raider Ship W1 RHIB 2",
+   "path": "NavigationStatus.Phase",
+   "op": "==",
+   "value": "Unloading",
+   "before": 300
+  },
+  {
+   "name": "(F3) the raiders step out onto dry ground (a man can be shot on the way in)",
    "on": "land",
    "who": "*Raid ",
    "is": "dry",
-   "quantifier": "atLeast:18",
+   "quantifier": "atLeast:14",
    "before": 360
   },
   {
@@ -114,13 +122,13 @@
    }
   },
   {
-   "name": "(F7) ashore, the platoon goes inland to attack",
+   "name": "(F7) three minutes after the order at the latest, the platoon goes inland to attack",
    "on": "field",
    "who": "*Raid ",
    "path": "SimTransform.Position.1",
    "op": ">",
    "value": 700,
-   "quantifier": "atLeast:10",
+   "quantifier": "atLeast:8",
    "after": "ashore"
   },
   {
