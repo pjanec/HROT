@@ -52,7 +52,7 @@ cols = [("Objectives", FA.TARGET, C.GREEN, ["Take and hold an area", "Reach an a
         ("Phases and timing", FA.CLOCK, C.BLUE, ["Begin a phase when …", "End the exercise when …"]),
         ("Reinforcements", FA.USERS, C.ORANGE, ["Bring in … when …"]),
         ("Messages", FA.BULLHORN, C.VIOLET, ["Brief Blue when …", "Tell everyone when …"]),
-        ("Scoring", FA.FLAG_CHECKERED, C.AMBER, ["Hit ratio", "Report latency", "… (exercise designers)"])]
+        ("Scoring", FA.FLAG_CHECKERED, C.AMBER, ["Hit ratio", "Report latency", "Archery score", "Target score", "Add scores up", "Name the best"])]
 cx = GX + 12
 for title, g, gc, items in cols:
     s.glyph(g, cx, GY + 62, gc, 14); s.text(cx + 22, GY + 75, title, C.TXT, 13.5)
