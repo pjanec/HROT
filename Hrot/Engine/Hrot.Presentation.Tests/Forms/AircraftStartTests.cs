@@ -24,6 +24,7 @@ public sealed class AircraftStartTests : IDisposable
     public AircraftStartTests()
     {
         Hrot.Map.Common.HrotSharedComponentRegistry.RegisterAll(_w);
+        if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.WeaponState>()) _w.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponState>();
         _w.SetSingletonManaged(TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-500,-500,500,500],\"groundZ\":7},\"features\":[]}"));
         _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(Map3D.Map3DTests.BuiltIn());
     }
@@ -57,6 +58,22 @@ public sealed class AircraftStartTests : IDisposable
         Assert.Equal((100.0, 50.0, 2007.0), (Math.Round(after.Position.X, 1), Math.Round(after.Position.Y, 1), Math.Round(after.Position.Z, 1)));
         Assert.Equal(before.Rotation, after.Rotation);
         Assert.True(row.TryReadNumber(_w, jet, out h)); Assert.Equal(2000.0, h, 1);
+    }
+
+    /// <summary>The first weapon's rounds are set as a number up to what it holds; an unarmed thing has no such row. 🔴 Red-proof: the row's attribute without its mount ⇒ nothing changes.</summary>
+    [Fact]
+    public void CE18068_TheRoundsRow_SetsTheFirstWeaponsRounds()
+    {
+        var row = Row("Rounds");
+        var f16 = Unit(401, LocomotionClass.FixedWing); var herc = Unit(402, LocomotionClass.FixedWing);
+        _w.AddComponent(f16, new Fdp.Toolkit.Combat.Components.WeaponState { Ammo = 500, MaxAmmo = 500 });
+        _w.SetAuthority<Fdp.Toolkit.Combat.Components.WeaponState>(f16, true);   // the owner applies the edit
+        Assert.True(row.Has!(_w, f16)); Assert.False(row.Has!(_w, herc));
+        Assert.Equal(500.0, row.MaxOf!(_w, f16));
+        Assert.True(row.TryReadNumber(_w, f16, out double n)); Assert.Equal(500.0, n);
+        Fdp.Toolkit.Replication.Edits.Edits.Submit(_w, Fdp.Toolkit.Replication.Edits.EditOp.Write(f16, new[] { row.ChangeFor(0, null)!.Value }, "rounds"));
+        Assert.Equal(0, _w.GetComponentRO<Fdp.Toolkit.Combat.Components.WeaponState>(f16).Ammo);
+        Assert.True(row.TryReadNumber(_w, f16, out n)); Assert.Equal(0.0, n);
     }
 
     /// <summary>Only a fighter has a pilot row; it reads Rookie before the first fight and writes the skill the air-combat brain reads. 🔴 Red-proof: the state not added first ⇒ nothing is written.</summary>

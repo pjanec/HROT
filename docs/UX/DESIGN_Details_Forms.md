@@ -294,7 +294,7 @@ attribute's `FORCE_*` words) · *Posture* (`Stance`, when the unit has `StanceIn
 `FormCatalogue` (`FormDetailsView`, `Hrot.Editor.AiShared/Shell`), so EVERY host that composes the bundle has it — the Replay Browser included —
 and `FormDetailsView.Editable(mode, world)` is the ONE §2.4 rule (Replay ⇒ read-only). Rail `TheUnitFormDrawsTests` (a real frame; red-proven).
 ⚠ **Deviations / still open:** *Summary* and *Playable* tabs stay for now (the Unit form REPLACES them per §3 — a removal is its own step, ⛔ not
-folded into this one); not yet on the Unit form: the type's name, rounds per mount (`Ammo.*` with a sub-index), owner node, loaded round. ⏳ Crew & cargo,
+folded into this one); not yet on the Unit form: the type's name, rounds of mounts 1–3 (`Ammo.*`; ⭐ the first weapon's **Rounds** row is built, CE-18068, `2026-12-26` — the others live on mount child parts a scenario does not save, CE-18069), owner node, loaded round. ⏳ Crew & cargo,
 Scenario next.
 **Part 2 — Shape** *(same day)*: `HrotForms.Shape`, offered for a spawn area OR a weather region (`FormDecl.Offers`, an any-of beside `Requires`): *Spawn
 side* (`SpawnArea.Side`), *Facing* (`SpawnArea.FacingDeg`, 0–360 °), and the region's authored weather scalars (temperature, pressure, humidity 0–1,

@@ -134,6 +134,10 @@ public static class HrotForms
         return false;
     }
 
+    /// <summary>⭐ CE-18068 — it carries a weapon that holds rounds, and it is no unit (a unit shows its men's ammunition as a gauge).</summary>
+    private static bool HasRounds(EntityRepository w, Entity e)
+        => w.IsComponentTypeRegistered<WeaponState>() && w.HasComponent<WeaponState>(e) && w.GetComponentRO<WeaponState>(e).MaxAmmo > 0 && !UnitFacts.IsUnit(w, e);
+
     private static readonly FormField[] DamageFields = BuildDamageFields();
     private static FormField[] BuildDamageFields()
     {
@@ -153,8 +157,8 @@ public static class HrotForms
 
     /// <summary>
     /// ⭐ D3 — the <b>Unit</b> form (§3): name · side · posture · strength · playable side / slot; ⚙ the entity's network id and TKB template.
-    /// ⏳ Not yet (each needs a field kind or an attribute this commit does not add): the type's name (a derived, cached text), rounds per mount (<c>Ammo.*</c>
-    /// with a sub-index), the owner node, the loaded round.
+    /// ⏳ Not yet (each needs a field kind or an attribute this commit does not add): the type's name (a derived, cached text), rounds of mounts 1–3 (<c>Ammo.*</c>
+    /// with a sub-index; not saved with a scenario yet, CE-18069), the owner node, the loaded round.
     /// </summary>
     public static readonly FormDecl Unit = new()
     {
@@ -228,6 +232,9 @@ public static class HrotForms
                 MaxOf = (w, e) => w.GetComponentRO<Health>(e).Max,   // derived: the max — no attribute reads it   // reads "80 / 100"; the write stays Health.Current
                 Action = Revive,   // ⭐ CE-11061 (Injury States §9) — the trailing Revive; the number above sets ONLY the number (R-11021)
             },
+            // ⭐ CE-18068 (tutorial T52; DESIGN_Details_Forms §3 "rounds per mount") — the FIRST weapon's rounds. Mounts 1–3 live on child parts a scenario does not save, so they are not offered.
+            new FormField { Label = "Rounds", Attribute = "Ammo.*", SubIndex = 0, Min = 0, Has = HasRounds, MaxOf = static (w, e) => w.GetComponentRO<WeaponState>(e).MaxAmmo,
+                            InfoTip = "For its first weapon: a man's rifle, a tank's main gun, a jet's cannon. Missiles and other mounts start full." },
             // ⭐ CE-18051 (tutorial T34; mockup blueprints/img/drone-battery-row.svg) — what a drone or a plane has left to fly on: ONE state (DroneBattery), named by what it is on this type
             new FormField { Label = "Battery (%)", Attribute = "Energy.Left", Min = 0, Max = 1, Slider = true, Percent = true, Has = static (w, e) => HasEnergy(w, e) && Fdp.Toolkit.Motion.DroneBatteries.IsUnmannedAir(w.GetDisType(e)),
                             InfoTip = "What the drone starts with. It drains in the air; empty, it comes down where it is." },
