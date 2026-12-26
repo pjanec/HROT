@@ -316,3 +316,4 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - 🔧 **P-1** ui's `NOTE_Ui_To_Backend_Preview_Stop_Marks_Dirty.md` (CE-6592): Play then Stop leaves the scenario "unsaved" with no edit — the preview restore's half. Ids from CE-3885.
 - ✅ **P-1 / CE-3885** Play then Stop leaves an unedited scenario unchanged (the dry run re-baselines a world clean at Play; edited worlds keep D20) — rail red-proved both ways; NOTEs to ui and drone. ✅ **CE-3886** `CE1446B2`: a stale pin (four new systems, insert-only) + a port race with the world-change rails (that class now runs alone) — 18/18.
 - `2026-12-26 13:xx` idle — waiting for a handoff (second backend session; the hourly self-wake-up stays on).
+- `2026-12-26 12:2x` ✅ behaviors' 217-photo note: picture + golden row + atlas count (CE-3884). Idle — waiting for a handoff.
