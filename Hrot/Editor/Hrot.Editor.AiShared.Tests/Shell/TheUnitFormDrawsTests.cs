@@ -192,7 +192,7 @@ public sealed class TheUnitFormDrawsTests
         using var world = new EntityRepository();
         world.RegisterComponent<EntityInfo>(); world.RegisterComponent<Hrot.Common.SpawnArea>(); world.RegisterComponent<NetworkIdentity>();
         world.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
-        world.RegisterComponent<Fdp.Toolkit.Scenario.EntityGuid>();
+        world.RegisterComponent<Fdp.Toolkit.Scenario.EntityGuid>(); world.RegisterComponent<Fdp.Toolkit.Scenario.RefKey>();
         var laneGuid = System.Guid.NewGuid();
         var lane = world.CreateEntity();
         world.AddComponent(lane, new Fdp.Toolkit.Scenario.EntityGuid(laneGuid));
@@ -218,6 +218,7 @@ public sealed class TheUnitFormDrawsTests
         Assert.Equal(21, world.GetComponentRO<Hrot.Common.SpawnArea>(spawn).Site.Ref.NetworkId);
         Assert.Contains(laneGuid.ToString(), world.GetComponentRO<Hrot.Common.SpawnArea>(spawn).Site.Spec.ToString());   // saved by GUID, not by network id
         Assert.Equal("Lane1", row.ReadText!(world, spawn).ToString());
+        Assert.Equal("Lane1", world.GetComponentRO<Fdp.Toolkit.Scenario.RefKey>(lane).Value.ToString());   // an episode names the place by key
 
         Assert.Null(row.EntityChoiceApply!(world, spawn, Entity.Null));
         Assert.Equal(0, world.GetComponentRO<Hrot.Common.SpawnArea>(spawn).Site.Ref.NetworkId);
