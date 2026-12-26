@@ -231,6 +231,18 @@ class Walk:
         if self.get("/selection")["primary"] != unit:
             raise WalkError("the pick was not armed: the map click deselected the unit")
 
+    def pick_location_of(self, label, x, y):
+        """As pick_location, for a task with SEVERAL places (Defend: Position, Fall back to, Threat): the probe keeps only the last 'Pick Map', so its column is taken at the named row's height."""
+        unit = self.get("/selection")["primary"]
+        f = self.field("task: " + label)
+        s = self.until("a 'Pick Map' on the form", lambda: self.slots("row.pickMap"), 6)[0]
+        self.click(s["centreX"], (f["y"] + f["y2"]) / 2 - 24)   # the button stands one row above the coordinates' 'show on map'
+        self.frames(10)
+        self.map_click(x, y)
+        self.frames()
+        if self.get("/selection")["primary"] != unit:
+            raise WalkError("the pick was not armed: the map click deselected the unit")
+
     def then_choice(self, index):
         """The open task's 'then' combo: its index-th choice (when done, after, under fire, strength below, a phase begins, a unit finishes a task ...)."""
         f = [f for f in self.panel("scenario_details")["fields"] if f["label"].startswith("then:")][-1]

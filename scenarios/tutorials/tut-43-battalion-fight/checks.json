@@ -1,0 +1,176 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T43_A_Battalion_Fight.md - the answer key of tutorial T43 (CE-13213), built in the editor UI only on basic-desert. What: two battalions of three companies, each company placed as ONE unit standing for its men; Blue is ordered to attack, Red to defend. Judge: one order each reaches the companies (H, C), the fire tells on both sides (F), the company held back stays out of it (R). Rows from the model agg-battalion-fight. REALISM rows (R-3130): who wins is not judged.",
+  "runFor": 240,
+  "golden": {
+    "every": 30
+  },
+  "expect": [
+    {
+      "name": "H1 the Blue battalion runs the company-level attack from one 'Attack' order",
+      "on": "task",
+      "who": "Infantry Company 4",
+      "is": "CompanyAttack",
+      "before": 10
+    },
+    {
+      "name": "H2 the Red battalion runs the company-level defence",
+      "on": "task",
+      "who": "Infantry Company 8",
+      "is": "CompanyDefend",
+      "before": 10
+    },
+    {
+      "name": "C1 a Blue company is told to attack by its battalion",
+      "on": "task",
+      "who": "Infantry Company 2",
+      "is": "StochasticUnitAttack",
+      "before": 60
+    },
+    {
+      "name": "C2 Red company 5 is told to defend by its battalion",
+      "on": "task",
+      "who": "Infantry Company 5",
+      "is": "StochasticUnitDefend",
+      "before": 60
+    },
+    {
+      "name": "C3 Red company 6 is told to defend by its battalion",
+      "on": "task",
+      "who": "Infantry Company 6",
+      "is": "StochasticUnitDefend",
+      "before": 60
+    },
+    {
+      "name": "C4 Red company 7 is told to defend by its battalion",
+      "on": "task",
+      "who": "Infantry Company 7",
+      "is": "StochasticUnitDefend",
+      "before": 60
+    },
+    {
+      "name": "F1 Red's fire tells on the attackers (at least 5 men down)",
+      "on": "field",
+      "who": "Infantry Company 2",
+      "path": "UnitSlotTable.Slots.*.Health",
+      "op": "<",
+      "value": 0.5,
+      "atEnd": true,
+      "where": {
+        "CompositeSlot": [
+          ">",
+          0
+        ]
+      },
+      "elements": 5
+    },
+    {
+      "name": "F2 Blue's fire tells on the defenders (at least 5 men down)",
+      "on": "field",
+      "who": "Infantry Company 5",
+      "path": "UnitSlotTable.Slots.*.Health",
+      "op": "<",
+      "value": 0.5,
+      "atEnd": true,
+      "where": {
+        "CompositeSlot": [
+          ">",
+          0
+        ]
+      },
+      "elements": 5
+    },
+    {
+      "name": "R1 the Blue company held back stays where it was put",
+      "on": "near",
+      "who": "Infantry Company 1",
+      "point": [
+        60,
+        -400
+      ],
+      "within": 20,
+      "atEnd": true
+    },
+    {
+      "name": "R2 ... and loses nobody",
+      "never": {
+        "on": "field",
+        "who": "Infantry Company 1",
+        "path": "UnitSlotTable.Slots.*.Health",
+        "op": "<",
+        "value": 0.5,
+        "where": {
+          "CompositeSlot": [
+            ">",
+            0
+          ]
+        }
+      }
+    },
+    {
+      "name": "R3 no company-level play on Infantry Company 1: that is the battalion's work",
+      "never": {
+        "on": "task",
+        "who": "Infantry Company 1",
+        "is": [
+          "CompanyAttack",
+          "CompanyDefend"
+        ]
+      }
+    },
+    {
+      "name": "R4 no company-level play on Infantry Company 2: that is the battalion's work",
+      "never": {
+        "on": "task",
+        "who": "Infantry Company 2",
+        "is": [
+          "CompanyAttack",
+          "CompanyDefend"
+        ]
+      }
+    },
+    {
+      "name": "R5 no company-level play on Infantry Company 3: that is the battalion's work",
+      "never": {
+        "on": "task",
+        "who": "Infantry Company 3",
+        "is": [
+          "CompanyAttack",
+          "CompanyDefend"
+        ]
+      }
+    },
+    {
+      "name": "R6 no company-level play on Infantry Company 5: that is the battalion's work",
+      "never": {
+        "on": "task",
+        "who": "Infantry Company 5",
+        "is": [
+          "CompanyAttack",
+          "CompanyDefend"
+        ]
+      }
+    },
+    {
+      "name": "R7 no company-level play on Infantry Company 6: that is the battalion's work",
+      "never": {
+        "on": "task",
+        "who": "Infantry Company 6",
+        "is": [
+          "CompanyAttack",
+          "CompanyDefend"
+        ]
+      }
+    },
+    {
+      "name": "R8 no company-level play on Infantry Company 7: that is the battalion's work",
+      "never": {
+        "on": "task",
+        "who": "Infantry Company 7",
+        "is": [
+          "CompanyAttack",
+          "CompanyDefend"
+        ]
+      }
+    }
+  ]
+}
