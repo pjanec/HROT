@@ -2861,6 +2861,7 @@ namespace Hrot.SimHost.Tests
         [InlineData("on a move", RestlessHold.Moving)]
         [InlineData("on an upright move", RestlessHold.Moving)]
         [InlineData("sentry", RestlessHold.OrderedToStay)]
+        [InlineData("inert sop", RestlessHold.HiddenOnPurpose)]   // ⭐ smoke B-1 — InertSop, the explicit "no response" (df-lone-soldier-reflex: stepped 1–2 m west at 8 s)
         public void CE2368_TheStayStillRule_EachHoldKeepsHimStill_TheDefaultDoesNot(string why, RestlessHold expected)
         {
             var w = new World();
@@ -2873,6 +2874,12 @@ namespace Hrot.SimHost.Tests
                 default: Idler(w); break;
             }
             if (why == "dead") { w.Arm(); w.Repo.GetComponentRW<Fdp.Toolkit.Combat.Components.Health>(w.Unit).Current = 0f; }
+            if (why == "inert sop")
+            {
+                if (!w.Repo.IsComponentTypeRegistered<SopState>()) w.Repo.RegisterComponent<SopState>();
+                var sop = new SopState { SopHash = BehaviorHash.FromName(BehaviorNames.InertSop) };
+                if (w.Repo.HasComponent<SopState>(w.Unit)) w.Repo.SetComponent(w.Unit, sop); else w.Repo.AddComponent(w.Unit, sop);
+            }
             if (why == "aiming")
             {
                 if (!w.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.WeaponPosture>()) w.Repo.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponPosture>();
