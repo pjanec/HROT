@@ -1,0 +1,141 @@
+{
+ "$doc": "docs/designs/undersea/DESIGN_Undersea_Warfare.md section 10 (CE-19009, CE-19010). R-3130: (R) realism rows strict, (F) feature rows.",
+ "runFor": 330,
+ "golden": false,
+ "do": [
+  {
+   "name": "it sails east",
+   "at": 1,
+   "order": {
+    "who": "Submarine",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      3500,
+      600,
+      0
+     ],
+     "speed": 8
+    }
+   }
+  },
+  {
+   "name": "the helicopter comes over",
+   "at": 5,
+   "order": {
+    "who": "Helo",
+    "kind": "behavior",
+    "behavior": "AirPlatformMove",
+    "params": {
+     "Location": [
+      1100,
+      700,
+      90
+     ],
+     "Speed": 35,
+     "ArrivalRadius": 40
+    }
+   }
+  },
+  {
+   "name": "and flies away",
+   "at": 130,
+   "order": {
+    "who": "Helo",
+    "kind": "behavior",
+    "behavior": "AirPlatformMove",
+    "params": {
+     "Location": [
+      1100,
+      3800,
+      250
+     ],
+     "Speed": 70,
+     "ArrivalRadius": 40
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) it is on the surface at first",
+   "on": "field",
+   "who": "Submarine",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": -3.5,
+   "before": 10
+  },
+  {
+   "name": "(F2) the helicopter sees it there",
+   "on": "exposed",
+   "who": "Submarine",
+   "by": "Helo",
+   "before": 90
+  },
+  {
+   "name": "(F3) it dives and goes deep",
+   "on": "field",
+   "who": "Submarine",
+   "path": "SimTransform.Position.2",
+   "op": "<",
+   "value": -24,
+   "after": 10,
+   "before": 130
+  },
+  {
+   "name": "(R1) deep, the helicopter does not see it",
+   "never": {
+    "on": "exposed",
+    "who": "Submarine",
+    "by": "Helo"
+   },
+   "while": {
+    "on": "field",
+    "who": "Submarine",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -20
+   }
+  },
+  {
+   "name": "(R2) it never comes nearer the bed than its clearance",
+   "never": {
+    "on": "field",
+    "who": "Submarine",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -32.1
+   }
+  },
+  {
+   "name": "(F4) it comes up to look round",
+   "on": "field",
+   "who": "Submarine",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": -14,
+   "after": 150,
+   "before": 300
+  },
+  {
+   "name": "(F5) and is on the surface at the end",
+   "on": "field",
+   "who": "Submarine",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": -3.5,
+   "atEnd": true
+  },
+  {
+   "name": "(F6) it held its course all along",
+   "on": "field",
+   "who": "Submarine",
+   "path": "SimTransform.Position.0",
+   "op": ">",
+   "value": 2300,
+   "atEnd": true
+  }
+ ]
+}

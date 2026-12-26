@@ -257,6 +257,23 @@ namespace Hrot.SimHost.Tests
             Assert.True(SameBytes(in mc, EntityMineClearingIngressTranslator.FromSample(in cs)));
         }
 
+        /// <summary>⭐ <c>CE-19010</c> — a submarine's ordered depth (brain → muscle, 282) and the depth the muscle measured (→ its brain, 283) cross the wire byte for byte; a depth change under a quarter of a metre is
+        /// not sent again. 🔴 Red-proof: a field dropped from either sample.</summary>
+        [Fact]
+        public void CE19010_ASubmarinesOrderedDepth_AndItsMeasuredDepth_CrossTheWire()
+        {
+            Assert.Equal((282L, 283L), ((long)Hrot.NED.Descriptors.EDescriptorType.dtDiveOrder, (long)Hrot.NED.Descriptors.EDescriptorType.dtHullState));
+            var o = new Fdp.Toolkit.Motion.DiveOrder { DepthM = 25f, Standing = Fdp.Toolkit.Motion.DiveStanding.Deep, Quick = 1 };
+            var so = EntityDiveOrderEgressTranslator.ToSample(7, in o);
+            Assert.True(EntityDiveOrderEgressTranslator.Same(in so, in o));
+            Assert.True(SameBytes(in o, EntityDiveOrderIngressTranslator.FromSample(in so)));
+            var h = new Fdp.Toolkit.Motion.HullFlooding { Flooding = 0.5f, Settled = 0.3f, DepthM = 12f, SinkingMps = 1.5f };
+            var sh = EntityHullStateEgressTranslator.ToSample(7, in h);
+            Assert.True(SameBytes(in h, EntityHullStateIngressTranslator.FromSample(in sh)));
+            h.DepthM = 12.1f; Assert.True(EntityHullStateEgressTranslator.Same(in sh, in h));
+            h.DepthM = 12.5f; Assert.False(EntityHullStateEgressTranslator.Same(in sh, in h));
+        }
+
         /// <summary>
         /// ⭐ <c>CE-4622</c> K-2 (Checkpoint RM-2, §5a) — a hull's <c>RamOrder</c> (on, the target's network id, the crowd flag) crosses the wire byte for byte on <c>dtRamOrder</c>
         /// = 196 (fixed by the coordinator); an unchanged order matches its last sample (no resend); switched off, it differs (the off is sent).

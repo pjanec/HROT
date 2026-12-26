@@ -322,6 +322,8 @@ namespace Hrot.NED.Descriptors
         dtCargoRig                    = 279,   // ⭐ CE-13161 — a vehicle rigged for an airdrop, the node that moves it → every node
         dtDisplaySmoke                = 280,   // ⭐ CE-19001 (docs/designs/air-show/DESIGN_Air_Show.md) — an entity's coloured display smoke, the node that moves it → every node
         dtDisplaySlot                 = 281,   // ⭐ CE-19004 — an aircraft's place in a display formation, its brain → every node
+        dtDiveOrder                   = 282,   // ⭐ CE-19010 (docs/designs/undersea/DESIGN_Undersea_Warfare.md §10) — a submarine's ordered depth, its brain → every node (the mover reads it)
+        dtHullState                   = 283,   // ⭐ CE-19010 — a hull's water and a submarine's depth (HullFlooding), the node that moves it → every node (its brain reads the depth, R-2037)
         // etc., all known descriptor types here
     }
 

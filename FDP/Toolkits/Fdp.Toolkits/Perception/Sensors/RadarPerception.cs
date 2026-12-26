@@ -197,6 +197,8 @@ namespace Fdp.Toolkit.Perception.Sensors
                 var target = new Entity((ulong)c.EntityId);
                 if (!ok || !view.IsAlive(target) || !view.HasComponent<SimTransform>(target)) { c.EntityId = -1; continue; }
                 var p = view.GetComponentRO<SimTransform>(target).Position;
+                if (view is EntityRepository sea && Fdp.Toolkit.Motion.Dives.ParamsOf(sea, target) != null && Fdp.Toolkit.Terrain.WaterHaze.IsUnder(world, p + new Vector3(0f, 0f, Fdp.Toolkit.Physics.Components.PhysicsColliderReaders.HullHeight(sea, target) * 0.5f)))
+                { c.EntityId = -1; continue; }   // ⭐ CE-19010 — a dived hull gives no echo
                 if (!RadarPerception.AboveClutter(world, p)) { c.EntityId = -1; continue; }   // ⭐ CE-3774 — the one rule
                 float rcs = signatures && view.HasComponent<RadarSignature>(target) ? view.GetComponentRO<RadarSignature>(target).RcsM2 : RadarPerception.ReferenceRcsM2;
                 float reach = RadarPerception.DetectionRange(range, rcs);

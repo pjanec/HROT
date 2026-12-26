@@ -1,0 +1,73 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "sparse-sea-tiny",
+  "description": "What: A submarine sails on the surface. An enemy helicopter comes over: the submarine dives where it is, goes on along its course under water, and the helicopter loses it. The helicopter flies away. The submarine comes up to periscope depth, looks round, sees nobody and surfaces. Judge: it goes under within a minute of seeing the helicopter, the helicopter does not see it while it is deep, it never stops on its course, and it is on the surface again at the end. Fail: it stays on top, it is seen through 25 m of water, or it comes up under the helicopter."
+ },
+ "entities": {
+  "c1901000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     600,
+     600,
+     -2.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EntityInfo": {
+    "Name": "Submarine",
+    "ForceId": "Hostile"
+   },
+   "TkbIdentity": {
+    "TkbType": 167
+   },
+   "Health": {
+    "Current": 5000,
+    "Max": 5000
+   }
+  },
+  "c1901000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     2600,
+     1500,
+     80
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EntityInfo": {
+    "Name": "Helo",
+    "ForceId": "Friend"
+   },
+   "TkbIdentity": {
+    "TkbType": 404
+   },
+   "Health": {
+    "Current": 2000,
+    "Max": 2000
+   },
+   "SimVelocity": {
+    "Linear": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ }
+}

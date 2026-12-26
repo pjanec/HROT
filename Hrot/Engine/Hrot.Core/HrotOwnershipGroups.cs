@@ -59,6 +59,7 @@ public static class HrotOwnershipGroups
                                                          //   split cluster the brain's write never reached the Muscle that clears)
         brain.SetBit(GlobalComponentIds.BridgeCarried);   // ⭐ CE-4693 (BL-S3, BL-17) — the bridge engineer's span and order (dtBridgeCarried), written by its brain's LayBridge / RecoverBridge; the mover reads it
         brain.SetBit(GlobalComponentIds.RamOrder);   // ⭐ CE-4622 K-2 — the hull's ram order (dtRamOrder), written by its brain's RamTarget; the mover reads it
+        brain.SetBit(GlobalComponentIds.DiveOrder);   // ⭐ CE-19010 — a submarine's ordered depth (dtDiveOrder), written by its crew's rule; the mover reads it
         brain.SetBit(GlobalComponentIds.AirWatch);   // ⭐ CE-13030 (Drone_War §6.2a) — the sky-watcher's mark (dtAirWatch), written by his brain on himself; the perception node reads it
         brain.SetBit(GlobalComponentIds.StowedAboard);   // ⭐ CE-13110 (naval §10.10) — a stowed squad's ship (dtStowedAboard): the commander's feed and the strength colour read it on other nodes
         brain.SetBit(GlobalComponentIds.PlaceRequest);   // ⭐ CE-6512 (training §48 LR-1) — a brain's ask to put a body at a point (dtPlaceRequest, the ManualDrive precedent); the muscle that owns SimTransform applies it once per Seq
@@ -212,6 +213,7 @@ public static class HrotOwnershipGroups
         muscle.SetBit(GlobalComponentIds.Aboard);   // ⭐ CE-3611 (C7) — a body in a moving building, written by the node that moves it (dtAboard)
         muscle.SetBit(GlobalComponentIds.LinkTraversal);   // ⭐ CE-3725 (LT-8) — a body's crossing, written by the node that moves it (dtLinkTraversal)
         muscle.SetBit(GlobalComponentIds.HeatSource);   // ⭐ CE-4657 (TD-3) — the engine / body state, written by the node that moves the entity (dtHeatSource)
+        muscle.SetBit(GlobalComponentIds.HullFlooding);   // ⭐ CE-19010 — a hull's water and a submarine's depth, written by the node that moves it (dtHullState): the submarine's brain reads its depth (R-2037)
 
         // ── Perception (§1.2b, R-171) — perception EXECUTION ─────────────────────────────────────────
         var perception = default(BitMask512);

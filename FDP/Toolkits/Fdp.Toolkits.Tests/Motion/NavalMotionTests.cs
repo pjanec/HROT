@@ -89,6 +89,71 @@ namespace Fdp.Toolkit.Tests.Motion
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-19010</c> (📄 docs/designs/undersea/DESIGN_Undersea_Warfare.md §10 F-1) — A SUBMARINE: with no order it lies surfaced, its axis 2.5 m under the water line; ordered to 25 m it goes there under way,
+        /// bow down, without losing its course; ordered deeper than the sea it stops its keel clearance above the bed; ordered up it surfaces; a steady frame allocates nothing.
+        /// 🔴 Red-proofs: the depth step dropped ⇒ it stays on top; the bed limit dropped ⇒ it lies in the bed.
+        /// </summary>
+        [Fact]
+        public void CE19010_ASubmarine_DivesUnderWay_KeepsOffTheBed_AndSurfaces()
+        {
+            const long Sub = 9128;
+            _w.RegisterComponent<HullFlooding>(); _w.RegisterComponent<DiveOrder>();
+            _w.SetSingletonManaged(TerrainWorldParser.Parse(Sea.Replace("\"level\":2", "\"level\":60").Replace("400", "4000")));   // 60 m of water over the ground at 0
+            var t = new Fdp.Interfaces.TkbTemplate("sub", Sub);
+            t.AddDescriptor(new BodyGeometryDto { ReferencePoint = ReferencePointKind.GroundCentre, Length = 56f, Width = 6f, Height = 11.5f });
+            t.AddDescriptor(new HullParamsDto { MaxSpeedMps = 10f, TurnRateDeg = 3f, AccelMps2 = 0.25f, DraughtM = 5.5f });
+            t.AddDescriptor(new DiveParamsDto { AxisBelowWaterM = 2.5f, KeelClearanceM = 5f });
+            _w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>().Register(t);
+            var e = Boat(new Vector3(500f, 2000f, 57.5f));
+            _w.SetComponent(e, new Locomotion { Class = LocomotionClass.Subsurface });
+            _w.SetComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)Sub });
+            float Z() => (float)_w.GetComponentRO<SimTransform>(e).Position.Z;
+            void Run(float seconds) { for (int i = 0; i < seconds / Dt; i++) Tick(); }
+
+            Order(e, new Vector3(3500f, 2000f, 60f));
+            Run(40f);
+            Assert.Equal(57.5f, Z(), 2);
+            _w.AddComponent(e, new DiveOrder { DepthM = 25f, Quick = 1 });
+            Run(8f);
+            Assert.True(Vector3.Transform(Vector3.UnitX, _w.GetComponentRO<SimTransform>(e).Rotation).Z < -0.05f, "its bow points down");
+            Run(32f);
+            Assert.Equal(32.5f, Z(), 1);
+            _w.SetComponent(e, new DiveOrder { DepthM = 200f });
+            Run(60f);
+            Assert.Equal(57.5f - (60f - 5.5f - 5f), Z(), 1);   // its keel 5 m above the bed
+            _w.SetComponent(e, new DiveOrder { DepthM = 0f });
+            Run(90f);
+            Assert.Equal(57.5f, Z(), 1);
+            Assert.True(_w.GetComponentRO<SimTransform>(e).Position.X > 2000d && Math.Abs(_w.GetComponentRO<SimTransform>(e).Position.Y - 2000d) < 5d, "still on its course");
+
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 20; i++) Tick();
+            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+
+        /// <summary>⭐⭐ <c>CE-19009</c> (§10 F-8) — WATER DIMS SIGHT: from an aircraft and from a ship, a hull awash is seen and one 25 m down is not; both sight arms say the same; over dry land nothing changes.
+        /// 🔴 Red-proof: the haze out of <c>SightBlocked</c> ⇒ the dived one is seen.</summary>
+        [Fact]
+        public void CE19009_WaterHidesADivedHull_FromTheAirAndFromAShip()
+        {
+            var world = TerrainWorldParser.Parse(Sea.Replace("\"level\":2", "\"level\":60"));
+            var q = new TerrainWorldQuery(world);
+            var crossed = new List<Fdp.Toolkit.World.TraceCrossing>();
+            float Left(Vector3 a, Vector3 b) { q.Trace(a, b, Fdp.Toolkit.World.TracePurpose.Sight, crossed); float k = 1f; foreach (var c in crossed) k *= c.Loss; return k; }
+            foreach (var eye in new[] { new Vector3(100f, 100f, 260f), new Vector3(350f, 200f, 78f) })
+            {
+                Vector3 awash = new(200f, 200f, 60.5f), swimmer = new(200f, 200f, 59.7f), deep = new(200f, 200f, 35f);
+                Assert.False(q.SightBlocked(eye, awash));
+                Assert.Equal(1f, Left(eye, awash));
+                Assert.False(q.SightBlocked(eye, swimmer) && eye.Z > 200f, "a swimmer's shoulders, from the air");
+                Assert.True(q.SightBlocked(eye, deep));
+                Assert.True(q.SightBlocked(deep, eye), "nor does it see out");
+                Assert.True(Left(eye, deep) < TerrainWorld.SightThreshold);
+            }
+            Assert.False(q.SightBlocked(new Vector3(500f, 500f, 30f), new Vector3(600f, 500f, 1f)));
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-13124</c> (Raids SR-12; the user approved the road convoy's follow for boats, `2026-12-23`) — a boat in a COLUMN follows its lead on the lead's
         /// own trail: the road convoy's systems (<c>ConvoyLeadSystem</c> records the trail, <c>ConvoyFollowSystem</c> places the follower on it), the boat's own
         /// motion steering to that point. The lead sails east, then turns north under way; the follower takes the same water (within 6 m of the lead's track), never passes it,

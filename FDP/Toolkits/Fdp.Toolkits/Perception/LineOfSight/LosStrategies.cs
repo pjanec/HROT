@@ -232,6 +232,7 @@ namespace Fdp.Toolkit.Perception.LineOfSight
         {
             var eye = view.GetComponentRO<SimTransform>(e).Position;
             float h = EyeHeightFor(view, e, stance);
+            if (view is EntityRepository sea && Fdp.Toolkit.Motion.Dives.ParamsOf(sea, e) is { } dive && Fdp.Toolkit.Motion.Dives.DepthOf(sea, e) > 1f) h = dive.MastM;   // ⭐ CE-19010 (US-10) — dived, it looks through its mast
             eye.Z += h;
             return eye + Fdp.Toolkit.Combat.Leans.Offset(view, e, stance, h, h);
         }
