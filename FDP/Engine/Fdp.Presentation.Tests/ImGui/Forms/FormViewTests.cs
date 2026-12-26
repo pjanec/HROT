@@ -200,7 +200,7 @@ public sealed class FormViewTests : IDisposable
         public bool IsPickPendingFor(string p) => false;
         public void RequestEntityPick(string p, string[]? f) { }
         public void RequestLocationPick(string p) { }
-        public bool TryConsumeEntityPick(string p, out EntityRef picked) { picked = default; return false; }
+        public bool TryConsumeEntityPick(string p, out Fdp.Toolkit.Replication.EntityRef picked) { picked = default; return false; }
         public bool TryConsumeLocationPick(string p, out Fdp.Toolkit.Replication.PointLink l) { l = default; return false; }
         public bool CanListEntities => true;
     }
