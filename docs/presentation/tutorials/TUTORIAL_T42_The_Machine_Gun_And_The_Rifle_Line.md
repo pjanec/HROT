@@ -10,7 +10,7 @@ related-designs:
 
 ## 1 · The models
 
-`ua-weapon-systems` (a man sets up an M2) · `c8-open-200` (two rifle lines, a measurement) — MODELS42. ⚠ `m2-engage` stands on Štěchovice, which is not in this checkout: not run here. The tutorial stands on `basic-desert`.
+`ua-weapon-systems` (a man sets up an M2) · `c8-open-200` (two rifle lines, a measurement) — the first passes; the second is a count over many runs, not a verdict (one run says nothing). ⚠ `m2-engage` stands on Štěchovice, which is not in this checkout: not run here. The tutorial stands on `basic-desert`.
 
 ## 2 · Takes — walked `2026-12-26`, UI only
 
@@ -30,4 +30,4 @@ related-designs:
 
 ## 3 · The answer key
 
-`scenarios/tutorials/tut-42-mg-and-rifle-line` — KEY42
+`scenarios/tutorials/tut-42-mg-and-rifle-line` — ⭐ **PASS 14 / 14**, golden recorded (`2026-12-26`): the gun is manned at 2 s, the enemy is within 150 m at 34 s, the gun fires at 50 s, the line from 59 s; not a round before.
