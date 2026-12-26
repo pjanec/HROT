@@ -83,7 +83,10 @@ namespace Fdp.Toolkit.Motion
 
         private static readonly HullParamsDto Defaults = new();
 
-        public LocomotionClass Class => LocomotionClass.Surface;
+        public LocomotionClass Class { get; }
+
+        /// <summary>⭐ <c>CE-19010</c> (US-1, F-1) — a boat, or a submarine: the same model, whose <see cref="Move"/> then also holds the ordered depth.</summary>
+        public NavalMotionModel(LocomotionClass cls = LocomotionClass.Surface) => Class = cls;
 
         public void Autonomous(ref MotionFrame f, in NavigationIntent intent, float dt)
         {
@@ -461,12 +464,54 @@ namespace Fdp.Toolkit.Motion
                     z = wz - settled;
                     roll += flooding * p.ListDegrees * (MathF.PI / 180f);
                 }
+                if (Dives.ParamsOf(f.World, f.Self) is { } dive) Dive(ref f, dive, in p, nx, ny, c, s, speed, length, flooding, wz, dt, ref z, ref pitch, ref roll);
             }
             float vz = dt > 0f ? (z - at.Z) / dt : 0f;
             f.Velocity.Linear = new Vector3(c * speed, s * speed, vz);
             f.Transform.Position = new WorldPoint(nx, ny, z);
             f.Transform.Rotation = BodyGeometry.Rotation(yaw, new RestingPose(0f, new Angle(pitch), new Angle(roll)));
             return clear;
+        }
+
+        /// <summary>⭐ CE-19010 — the waves are felt less with depth: 1/e every this many metres · how fast the vertical speed changes (m/s²) · how far ahead it looks at the bed, in its own lengths.</summary>
+        public const float WaveFadeM = 10f, DiveAccelMps2 = 0.15f, BedLookLengths = 3f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-19010</c> (📄 docs/designs/undersea/DESIGN_Undersea_Warfare.md US-3, §10 F-1) — a submarine's depth this tick: toward its ordered depth (<see cref="DiveOrder"/>, none ⇒ the surface), at its way
+        /// × sin(the dive angle) plus what its tanks do, eased in and out; never nearer the bed (here or ahead) than its keel clearance, so it rises over a shoal by itself. A wreck goes down as any hull does.
+        /// Its place and its trim come from it: the bow points the way it goes, the waves fade.
+        /// </summary>
+        private static void Dive(ref MotionFrame f, Fdp.Toolkit.Tkb.Domain.DiveParamsDto dive, in HullParamsDto p, float x, float y, float c, float s, float speed, float length, float flooding, float wz, float dt,
+                                 ref float z, ref float pitch, ref float roll)
+        {
+            var w = f.World;
+            float level = TerrainWater.Of(f.Water!).LevelAt(f.Water!, new Vector2(x, y));
+            if (!w.IsComponentTypeRegistered<HullFlooding>()) { z -= dive.AxisBelowWaterM; return; }
+            if (!w.HasComponent<HullFlooding>(f.Self))   // the first tick: born where it was placed, a height under the water line = a depth
+                w.AddComponent(f.Self, new HullFlooding { DepthM = MathF.Max(0f, level - dive.AxisBelowWaterM - (float)f.Transform.Position.Z) });
+            ref var h = ref w.GetComponentRW<HullFlooding>(f.Self);
+            var order = w.IsComponentTypeRegistered<DiveOrder>() && w.HasComponent<DiveOrder>(f.Self) ? w.GetComponentRO<DiveOrder>(f.Self) : default;
+
+            float keel = MathF.Max(0f, p.DraughtM);
+            float room = MathF.Min(Depth(f.Water!, x, y), Depth(f.Water!, x + c * 0.5f * length, y + s * 0.5f * length));
+            for (int k = 1; k <= 3; k++) room = MathF.Min(room, Depth(f.Water!, x + c * length * (BedLookLengths * k / 3f), y + s * length * (BedLookLengths * k / 3f)) is var d && d >= keel ? d : room);   // the shore itself is the route's business
+            float most = MathF.Max(0f, MathF.Min(dive.MaxDepthM, room - keel - dive.KeelClearanceM));
+            float want = flooding >= 1f ? MathF.Max(0f, Depth(f.Water!, x, y) - keel) : Math.Clamp(order.DepthM, 0f, most);
+
+            float angle = (order.Quick != 0 && want > h.DepthM ? dive.QuickAngleDeg : dive.DiveAngleDeg) * (MathF.PI / 180f);
+            float top = flooding >= 1f ? p.SinkRateMps : MathF.Abs(speed) * MathF.Sin(angle) + dive.BallastMps;
+            float off = want - h.DepthM;
+            float rate = MathF.Sign(off) * MathF.Min(top, MathF.Sqrt(2f * DiveAccelMps2 * MathF.Abs(off)));
+            h.SinkingMps += Math.Clamp(rate - h.SinkingMps, -DiveAccelMps2 * 2f * dt, DiveAccelMps2 * 2f * dt);
+            float next = h.DepthM + h.SinkingMps * dt;
+            if ((off >= 0f && next > want) || (off <= 0f && next < want) || MathF.Abs(off) < 0.01f) { next = MathF.Abs(off) < 0.5f ? want : next; if (next == want) h.SinkingMps = 0f; }
+            h.DepthM = MathF.Max(0f, next);
+
+            float feel = MathF.Exp(-h.DepthM / WaveFadeM);
+            float settled = wz - z;   // a flooding hull rides lower while it still floats
+            z = level + (wz - level) * feel - dive.AxisBelowWaterM - h.DepthM - (flooding < 1f ? settled : 0f);
+            roll *= feel;
+            pitch = pitch * feel - (MathF.Abs(speed) > 0.5f ? MathF.Asin(Math.Clamp(h.SinkingMps / MathF.Abs(speed), -0.45f, 0.45f)) * MathF.Sign(speed) : 0f);
         }
 
         /// <summary>Whether a hull drawing <paramref name="draught"/> floats at (x, y): water at least that deep.</summary>

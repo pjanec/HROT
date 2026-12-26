@@ -54,6 +54,7 @@ public sealed class RoleGroupOwnershipStrategyTests
         D(EDescriptorType.dtFormationController),   // ⭐ CE-9007 — a road column's lead (the convoy behaviour, its brain)
         D(EDescriptorType.dtFormationFollower),   // ⭐ CE-9007 — a road column's explicit-leader slot (its brain)
         D(EDescriptorType.dtRamOrder),          // ⭐ CE-4622 K-2 — a hull's ram order (its brain) — added by agg-backend at the R-4286 merge: bound, never listed
+        D(EDescriptorType.dtDiveOrder),         // ⭐ CE-19010 — a submarine's ordered depth (its brain)
         D(EDescriptorType.dtMineClearing),      // ⭐ CE-4624 MS-T4 — a clearer's tool marker (its brain) — the same
         D(EDescriptorType.dtAggregateUnit),     // ⭐ CE-8001 — a stochastic unit's state (its brain)
         D(EDescriptorType.dtUnitSlotTable),     // ⭐ CE-8001 — its slot table
@@ -83,6 +84,7 @@ public sealed class RoleGroupOwnershipStrategyTests
         D(EDescriptorType.dtSpawnLevel),   // ⭐ CE-3271 (Q94 D) — the birth level travels with the position
         D(EDescriptorType.dtUnderFire),    // ⭐ CE-1223 — when a man was last under fire, stamped on the Muscle
         D(EDescriptorType.dtFighterPilotState),
+        D(EDescriptorType.dtHullState),         // ⭐ CE-19010 — a hull's water and depth (the mover)
         // ⭐ pinned by behaviors at CE-2505 (cross-lane, the rail was stale — production grants these to the muscle, measured 2026-12-04):
         D(EDescriptorType.dtHeatSource), D(EDescriptorType.dtGuidedFlight), D(EDescriptorType.dtTargetMechanism),
         D(EDescriptorType.dtDroneBattery),      // ⭐ CE-13077 (258, R-4) — the battery is the muscle's now

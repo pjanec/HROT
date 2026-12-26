@@ -129,7 +129,7 @@ namespace Fdp.Toolkit.Terrain
         public bool SightBlocked(Vector3 from, Vector3 to)
         {
             // ⭐ CE-3219 part 3 — a cloud the line crosses multiplies in; with none crossed this is the terrain's own fast answer
-            float cloud = Clouds?.Transmittance(from, to) ?? 1f;
+            float cloud = (Clouds?.Transmittance(from, to) ?? 1f) * WaterHaze.Transmittance(World, from, to);   // ⭐ CE-19009 — and the water on the line
             if (cloud >= 1f) return World.SegmentBlocked(from, to, Doors);
             if (cloud < TerrainWorld.SightThreshold) return true;
             // ⭐ CE-3745 (Vehicles_With_Decks H-10, S9) — a moving building's walls block in smoke too: QuerySight has no frames, so with a cloud on the line
@@ -192,6 +192,8 @@ namespace Fdp.Toolkit.Terrain
                     foreach (var c in r.Crossed)
                         into.Add(new TraceCrossing(length > 0f ? c.Along / length : 0f, 0f, c.Transmittance, 0f, IsClosedBarrier(c.Kind, c.Building),
                             c.Kind, c.Label, c.Material, c.Building, c.Storey));
+                    float haze = WaterHaze.Transmittance(World, from, to);   // ⭐ CE-19009 — the water on the line, as SightBlocked reads it
+                    if (haze < 1f) into.Add(new TraceCrossing(from.Z <= to.Z ? 0f : 1f, 0f, haze, 0f, false, "water", null, "water", null, 0) { Obscurant = true });
                     if (Clouds is { } clouds)   // ⭐ CE-3219 part 3 — each cloud crossed, where the line enters it
                     {
                         for (int i = 0; i < clouds.Count; i++)

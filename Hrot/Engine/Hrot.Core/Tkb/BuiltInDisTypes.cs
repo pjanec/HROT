@@ -82,6 +82,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Usv_MaguraV7] = D(1, 3, CountryTable.Ukraine, 50, 204, 0, 0),   // Magura V7 — HROT surface Unmanned · 204 (CE-19027)
             // ⭐ CE-19040 — unreal-ig's LSV and vehicles (⚠ HROT-picked subcategories, 200 and up, where no SISO row was looked up)
             [TkbEntityTypes.Ship_DamenLsv] = D(1, 3, 153, 16, 200, 0, 0),        // Damen LSV — Netherlands Auxiliary · HROT 200 (class SmallShip)
+            [TkbEntityTypes.Sub_Type209] = D(1, 4, 120, 5, 200, 0, 0),          // Type 209 (Jang Bogo) — Korea, conventional attack submarine · HROT 200 (CE-19010)
             [TkbEntityTypes.Spaag_Zsu234] = D(1, 1, 222, 2, 202, 0, 0),          // ZSU-23-4 Shilka — Russia AFV · HROT 202. ⚠ AFV on purpose: category 28 is a wheeled missile truck to the 3-D family, the hit shape and the firing smoke
             [TkbEntityTypes.Recon_Fennek] = D(1, 1, 78, 2, 201, 0, 0),           // Fennek — Germany AFV · HROT 201
             [TkbEntityTypes.Car_DefenderPolice] = D(1, 1, 0, 81, 210, 0, 0),     // Land Rover Defender, police — Car · HROT 210
