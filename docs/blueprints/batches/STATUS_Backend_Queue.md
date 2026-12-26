@@ -310,3 +310,7 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 ### `2026-12-26 08:5x` STARTED (second backend session) — coordinator `HANDOFF_Coordinator_To_Backend_Smoke_Reds.md` (scope frozen at `3c7cc4e8aa`)
 - 🔧 merged `coordinator` (`676b39c81d`) — **K-1** acquisition (front-log-cover, front-still-vs-recon, tt-nav-los) · **K-2** ua-universal-soldier · **K-3** CE-13207 mk-engage-record's missing miss record. Hourly self-wake-up re-enabled (user). Ids from CE-3883.
 - ✅ **K-1 / CE-3884** front-still-vs-recon + tt-nav-los (CE-168 drops authored sensors: `Infantry_Observer` 217; the Bradley stays on task) · front-log-cover (CE-13025's still ×1.25 by design: the control window 1 → 2 s) · ✅ **K-2 / K-3 / CE-3883**. ✅ row 9: smoke 76/76 PASS, 0 VOID, 54 min. Hand-back: `NOTE_Backend_To_Coordinator_Smoke_Reds_Done.md`.
+
+### `2026-12-26 11:1x` self-wake-up (second backend session) — new notes to backend
+- ✅ already done elsewhere: crew-served weapons + Damen LSV (acro took both, `NOTE_Acro_To_Backend_Crew_Served_Weapons_Taken.md`), the three Maguras + the FPV bay (acro, CE-19027). drone's `NOTE_Drone_To_Backend_Authored_Navigation_Intent_Dropped.md` (tt-nav-los) — answered by CE-3884 (its red was the Bradley's hearing; the Observer's dropped intent is judged by no row).
+- 🔧 **P-1** ui's `NOTE_Ui_To_Backend_Preview_Stop_Marks_Dirty.md` (CE-6592): Play then Stop leaves the scenario "unsaved" with no edit — the preview restore's half. Ids from CE-3885.
