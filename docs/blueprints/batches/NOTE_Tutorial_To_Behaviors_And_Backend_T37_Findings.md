@@ -15,5 +15,6 @@ related-designs:
 | **behaviors** | CE-18049 | *(added from T8a)* a ground vehicle on *Follow route* ignores the route's *Hold: Unload* and says nothing. CE-4993's taxi counts on it | any carrier, a route with an *Unload* waypoint |
 | **backend** | CE-18053 | *(added from T43)* `agg-defend-fires` and `agg-battalion-fight` are red: the stochastic squad opens fire at ~500 m (rows: 300 m) and the 270-man census is never met. Lean: the squad's new roster (CE-4953); the rows are old | `scripts/scenario-regression.sh agg-defend-fires agg-battalion-fight` |
 | **behaviors** | CE-18054 | *(added from T44)* *Hold fire* on a boat does not reach the gunners in her seats: each fires under his own unset rule. Lean: a crewman with no order of his own takes the vehicle's | load `tut-44-boats-under-fire`, clear the gunners' own rule, set it on the Swift only |
+| **behaviors** (with backend) | CE-18059 | *(added from T45)* panicked cattle near a vehicle stand "fleeing" on the spot (same move re-issued every 2 s, speed 0); the vehicle that yields to them waits for ever | T45's scenario at the commit "T45 walked: archers, rabbit, herd", its key: rows C2, C3 |
 
 ⚠ Nothing of mine waits on either. The full detail is in the tracker rows.

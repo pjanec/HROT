@@ -85,7 +85,7 @@
     {
       "name": "C1 the convoy panics the herd",
       "on": "field",
-      "who": "AnimalArea 2 *",
+      "who": "*AnimalArea 1 ",
       "path": "AnimalState.FearBand",
       "op": ">=",
       "value": 3,
@@ -115,11 +115,25 @@
       "name": "R3 no animal is run over",
       "never": {
         "on": "field",
-        "who": "AnimalArea 2 *",
+        "who": "*AnimalArea 1 ",
         "path": "Health.Current",
         "op": "<=",
         "value": 0
       }
     }
+  ],
+  "later": [
+    "AnimalArea 1 1",
+    "AnimalArea 1 2",
+    "AnimalArea 1 3",
+    "AnimalArea 1 4",
+    "AnimalArea 1 5",
+    "AnimalArea 1 6",
+    "AnimalArea 1 7",
+    "AnimalArea 1 8",
+    "AnimalArea 1 9",
+    "AnimalArea 1 10",
+    "AnimalArea 1 11",
+    "AnimalArea 1 12"
   ]
 }

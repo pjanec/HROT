@@ -25,7 +25,7 @@ related-designs:
 | 45.5 | 🖥 | that rule selected: right-click each archer ▸ **Add rule about this unit…** ▸ **Archery score** | One for each man. It already knows who. | ✅ |
 | 45.6 | 🖥 | the contest selected ▸ **+ Add ▸ Name the best** ▸ *Among* the contest, *Measure* **Archery score** ▸ **Apply** | And the best of them. | ✅ |
 | 45.7 | 🖥 | *Neutral* **Rabbit** at (300, 100) · **Rifleman** 80 m off ▸ **Move to location** beside it, *Speed* 1.4 | He walks. It listens. | ✅ TKB 715 |
-| 45.8 | 🖥 | *Add Entity ▸ Map Graphics… ▸* **Animal Area** ▸ four corners ▸ Enter | Draw a pasture, and there are twelve cattle in it. | ✅ after CE-18057 |
+| 45.8 | 🖥 | *Add Entity ▸ Map Graphics… ▸* **Animal Area** ▸ four corners, 70 × 52 m ▸ Enter | Draw a pasture, and there are twelve cattle in it. | ✅ after CE-18057 |
 | 45.9 | 🖥 | two **MilitaryAPCs** west of it ▸ **Move to location** on the far side, *Speed* 6 · *Ctrl+S* | Straight through the herd. | ✅ TKB 2001 |
 | 45.10 | 🎬 | Preview: the arrows; the score | Five. Five. And a winner. | rows A |
 | 45.11 | 🎬 | the rabbit | It freezes. And then it doesn't. | rows B |
