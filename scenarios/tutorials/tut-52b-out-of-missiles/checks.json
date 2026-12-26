@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/presentation/tutorials/TUTORIAL_T52_Air_To_Air.md - the answer key of tutorial T52's second scenario (CE-13222), built in the editor UI only on air-range. What: an F-16 with an empty gun and its four missiles is ordered onto two MiGs that only fly on, then home. Judge: it fires from inside 6 km, turns to the second MiG, breaks off once the last missile is gone, and goes home. How many MiGs fall is not judged (R-3130). Rows from the models ac-winchester, ac-head-on-shot.",
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T52_Air_To_Air.md - the answer key of tutorial T52's second scenario (CE-13222), built in the editor UI only on air-range. What: an F-16 with an empty gun and its four missiles is ordered onto three MiGs that only fly on, then home. Judge: it fires from inside 6 km, turns to the second MiG, breaks off from the third once the last missile is gone, and goes home. How many MiGs fall is not judged (R-3130). Rows from the models ac-winchester, ac-head-on-shot.",
   "runFor": 200,
   "golden": {
     "every": 20

@@ -24,8 +24,8 @@ related-designs:
 | 52.5 | 🖥 | each MiG ▸ **Attack** ▸ *Target* an F-16 of its own ▸ **Apply** · *Ctrl+S* | The MiGs know exactly what they want. | ✅ |
 | 52.6 | 🎬 | Preview | Radar. Missile. Break. Then guns. | rows of the first key |
 | 52.7 | 🖥 | a second scenario · one F-16 in the west ▸ *Unit* ▸ *Rounds* **0** | An empty gun. Four missiles. That is all. | ✅ ⭐ after CE-18068: rounds could not be set |
-| 52.8 | 🖥 | two MiGs ahead of it, **Move** far to the east | Two that only want to get away. | ✅ |
-| 52.9 | 🖥 | the F-16 ▸ **Attack** the first ▸ **Attack** the second ▸ **Move** back in the west ▸ **Apply** | First one, then the other, then home. | ✅ ⚠ without the last order he circles up for ever (CE-18070, aero) |
+| 52.8 | 🖥 | three MiGs ahead of it, **Move** far to the east | Three that only want to get away. | ✅ |
+| 52.9 | 🖥 | the F-16 ▸ **Attack** the first, the second, the third ▸ **Move** back in the west ▸ **Apply** | Three targets. Four missiles. Then home. | ✅ ⚠ without the last order he circles up for ever (CE-18070, aero) |
 | 52.10 | 🎬 | Preview | Nothing left to shoot. A good pilot leaves. | rows of the second key |
 
 ⚠ Use **Move**, never *Move to location*, for a plane: the second takes it down to the ground (CE-18071, behaviors).
