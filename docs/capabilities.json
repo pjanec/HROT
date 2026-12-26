@@ -5894,14 +5894,7 @@
       "scenarios/demos/vehicles/hv-squad-boards-one"
      ]
     },
-    {
-     "id": "GROUND-GUNNER-OBEYS-VEHICLE-RULE",
-     "capability": "A crewman follows the fire rule set on the vehicle he mans; his own order wins over it",
-     "mechanism": "fire",
-     "scenarios": [
-      "scenarios/demos/vehicles/hv-gunner-holds-fire"
-     ]
-    },
+
     {
      "id": "GROUND-CONVOY-DISMOUNT",
      "capability": "Troops in a halted carrier dismount through its ramp and fight",
@@ -5928,6 +5921,13 @@
    "mechanism": "water-boats",
    "capabilities": [
     {
+     "id": "BOAT-GUNNER-OBEYS-VEHICLE-RULE",
+     "capability": "A crewman follows the fire rule set on the vehicle he mans; his own order wins over it",
+     "mechanism": "fire",
+     "scenarios": [
+      "scenarios/demos/naval/gb-gunner-holds-fire"
+     ]
+    },    {
      "id": "SEA-BOAT-DUEL",
      "capability": "A gunboat manoeuvres in a fight to keep its guns bearing and stay out of the enemy's arc, never stopping",
      "mechanism": "water-boats",

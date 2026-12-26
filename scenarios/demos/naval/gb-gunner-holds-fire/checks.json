@@ -7,7 +7,7 @@
    "name": "released",
    "at": 25,
    "set": {
-    "who": "Held HMMWV",
+    "who": "Held Swift",
     "component": "Roe",
     "patch": {
      "Fire": "FireAtWill"
@@ -17,23 +17,30 @@
  ],
  "expect": [
   {
-   "name": "(F1) the gunner whose own order is to fire at will fires, though his vehicle holds",
+   "name": "(F1) the gunner whose own order is to fire at will fires, though his boat holds",
    "on": "shot",
-   "by": "Own Gun",
+   "by": "Own Tub Gun",
    "before": 20
   },
   {
-   "name": "(R1) the gunner of the vehicle told to hold fire does not fire",
+   "name": "(R1) no gun of the boat told to hold fire fires",
    "never": {
     "on": "shot",
-    "by": "Held Gun"
+    "by": "*Held"
    },
    "before": "released"
   },
   {
-   "name": "(F2) told to fire at will, the same vehicle's gunner opens fire",
+   "name": "(R2) nor does the other gunner of the second boat, who has no order of his own",
+   "never": {
+    "on": "shot",
+    "by": "Own Aft Gun"
+   }
+  },
+  {
+   "name": "(F2) told to fire at will, the first boat's gunner opens fire",
    "on": "shot",
-   "by": "Held Gun",
+   "by": "Held Tub Gun",
    "after": "released",
    "before": 45
   }

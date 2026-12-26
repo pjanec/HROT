@@ -472,23 +472,21 @@ def hv_squad_boards_one(sid):
 
 
 @scenario
-def hv_gunner_holds_fire(sid):
-    """CE-18054 (R-4447) - Hold fire set on a vehicle holds its seated gunner; his own order still wins."""
-    s = S(sid, "fb180541", RANGE, "vehicles")
+def gb_gunner_holds_fire(sid):
+    """CE-18054 (R-4447) - Hold fire set on a boat holds her gunners; a gunner's own order still wins. A boat, not a truck: an HMMWV's own brain fires its roof gun."""
+    s = S(sid, "fb180541", "beach-yard", "naval")
     hold = {"Fire": "HoldFire", "Reactions": "React", "SetBy": "Superior", "ForceLevel": "Lethal"}
-    for name, y in (("Held", 0), ("Own", 120)):
-        v = s.vehicle(f"{name} HMMWV", "Friend", 102, [0, y, 0], 90, SeatPresetsFilled={"Filled": 1}, Roe=dict(hold))   # its crew is named here
-        men = {3: s.aboard(v, f"{name} Gunner", "Friend", [-0.4, 0, 0.7]), 4: s.aboard(v, f"{name} Gun", "Friend", [0.05, 0, 2.0], tkb=M2)}
-        s.ents[men[4]].pop("Health")
-        if name == "Own": s.ents[men[3]]["Roe"] = dict(hold, Fire="FireAtWill")
-        s.seat(v, men)
-        s.man(f"{name} Target", "Hostile", [150, y, 0], 270, tkb=RED, health=100000)
-        s.ents[list(s.ents)[-1]]["Roe"] = dict(hold, Reactions="StayOnTask")
-    s.do.append({"name": "released", "at": 25, "set": {"who": "Held HMMWV", "component": "Roe", "patch": {"Fire": "FireAtWill"}}})
-    s.row("(F1) the gunner whose own order is to fire at will fires, though his vehicle holds", {"on": "shot", "by": "Own Gun"}, before=20)
-    s.row("(R1) the gunner of the vehicle told to hold fire does not fire", {"on": "shot", "by": "Held Gun"}, never=True, before="released")
-    s.row("(F2) told to fire at will, the same vehicle's gunner opens fire", {"on": "shot", "by": "Held Gun"}, after="released", before=45)
-    s.save("What: Two HMMWVs, a gunner at the roof gun of each, an enemy standing 150 m in front of each. Both vehicles are set to Hold fire; the second one's gunner has an order of his own to fire at will. At 25 s the first vehicle is set to Fire at will. Judge: (F1) the second gunner fires - his own order wins; (R1) the first does not fire while his vehicle holds, and (F2) opens fire once it is released.", 50)
+    for name, x in (("Held", 80), ("Own", 320)):
+        s.ents[swift(s, f"{name} Swift", "Friend", [x, 250, 0], 0)]["Roe"] = dict(hold)
+        g = s.man(f"{name} Target", "Hostile", [x, 500, 3], 180, tkb=RED, health=100000)
+        s.ents[g]["Roe"] = dict(hold, Reactions="StayOnTask")
+    next(e for e in s.ents.values() if e["EntityInfo"]["Name"] == "Own Tub Gunner")["Roe"] = dict(hold, Fire="FireAtWill")
+    s.do.append({"name": "released", "at": 25, "set": {"who": "Held Swift", "component": "Roe", "patch": {"Fire": "FireAtWill"}}})
+    s.row("(F1) the gunner whose own order is to fire at will fires, though his boat holds", {"on": "shot", "by": "Own Tub Gun"}, before=20)
+    s.row("(R1) no gun of the boat told to hold fire fires", {"on": "shot", "by": "*Held"}, never=True, before="released")
+    s.row("(R2) nor does the other gunner of the second boat, who has no order of his own", {"on": "shot", "by": "Own Aft Gun"}, never=True)
+    s.row("(F2) told to fire at will, the first boat's gunner opens fire", {"on": "shot", "by": "Held Tub Gun"}, after="released", before=45)
+    s.save("What: Two Swift boats lie 200 m off a beach, their gunners at their guns, an enemy standing on the sand ahead of each. Both boats are set to Hold fire; the second one's tub gunner has an order of his own to fire at will. At 25 s the first boat is set to Fire at will. Judge: (F1) that tub gunner fires - his own order wins; (R1) nobody on the first boat fires while she holds, (R2) nor does the second boat's aft gunner; (F2) the first boat's tub gunner opens fire once she is released.", 50)
 
 
 if __name__ == "__main__":
