@@ -318,5 +318,42 @@ public sealed class TheTaskPickerTests : IDisposable
         Assert.Equal(fromOrders.Count, fromBrain.Count);
         for (int i = 0; i < fromOrders.Count; i++) Assert.Equal(fromOrders[i], fromBrain[i]);
     }
-}
 
+    /// <summary>⭐ CE-18043 (tutorial T37) — the Brain tab publishes its three rules-of-engagement drop-downs by the label a person reads, each with a real rectangle, one below the other; a selection of no unit
+    /// publishes none (nothing stale). 🔴 Red-proof (compiles): <c>RecordRoe</c> returning at once ⇒ no rectangles ⇒ red.</summary>
+    [SkippableFact]
+    public void CE18043_TheBrainTab_PublishesWhereItsRulesOfEngagementAre()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var u = Unit(TkbEntityTypes.Infantry_Rifleman);
+        _repo.RegisterComponent<BehaviorState>(); _repo.AddComponent(u.Entity, new BehaviorState());   // a unit with a brain
+        var embeds = new DetailsViewRegistry();
+        embeds.Add(Hrot.Editor.Scenario.EntityAiDetailsViewDescriptor.For(() => _repo, () => _registry, () => null));
+        var brain = new EntityBrainView(() => _repo, _ => null, embeds: () => embeds);
+        using var frame = UiFrameHarness.Begin(1240, 640);
+        new Fdp.Presentation.Fonts.EditorFontService().Initialize(1f, 1f);
+        Vector2 mouse = new(-1, -1); bool? button = null;
+        List<Hrot.Editor.AiShared.Windows.DetailsFieldRect> Shown(params Entity[] sel)
+        {
+            var ctx = new DetailsContext(SelectionOrigin.Unknown, Array.Empty<IAssetSubSelection>(), sel, null, "Scenario", VariableRunState.Planning);
+            for (int i = 0; i < 2; i++)
+                frame.Step(() =>
+                {
+                    ImGuiNET.ImGui.SetNextWindowPos(new Vector2(10, 10), ImGuiNET.ImGuiCond.Always);
+                    ImGuiNET.ImGui.SetNextWindowSize(new Vector2(620, 600), ImGuiNET.ImGuiCond.Always);
+                    var io = ImGuiNET.ImGui.GetIO(); io.AddMousePosEvent(mouse.X, mouse.Y); if (button is { } on) { io.AddMouseButtonEvent(0, on); button = null; }
+                    ImGuiNET.ImGui.Begin("Brain"); brain.Draw(ctx, "t"); ImGuiNET.ImGui.End();
+                });
+            var into = new List<Hrot.Editor.AiShared.Windows.DetailsFieldRect>(); brain.AddFieldRects(into); return into;
+        }
+        var heading = Assert.Single(Shown(u.Entity));                                                    // folded, as an author finds it: its heading only
+        Assert.StartsWith("section: ", heading.Label);
+        mouse = new((heading.X + heading.X2) / 2, (heading.Y + heading.Y2) / 2); Shown(u.Entity);
+        button = true; Shown(u.Entity); button = false; Shown(u.Entity);
+        var r = Shown(u.Entity).Where(x => x.Label != heading.Label).ToList();
+        Assert.Equal(new[] { "Fire", "Reactions", "Force" }, r.Select(x => x.Label));
+        Assert.All(r, x => Assert.True(x.X2 > x.X && x.Y2 > x.Y));
+        Assert.True(r[0].Y2 <= r[1].Y && r[1].Y2 <= r[2].Y);
+        Assert.Empty(Shown());
+    }
+}

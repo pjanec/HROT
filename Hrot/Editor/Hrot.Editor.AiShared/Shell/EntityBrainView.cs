@@ -385,7 +385,7 @@ public static class RunningBehaviourLocator
 }
 
 /// <summary>⭐ <c>CE-1248</c> — the Brain tab (read-only; editing stays in the AI tab, BV-1).</summary>
-public sealed class EntityBrainView : IDetailsViewInstance
+public sealed class EntityBrainView : IDetailsViewInstance, Hrot.Editor.AiShared.Windows.IPublishesFieldRects
 {
     private readonly Func<EntityRepository?> _world;
     private Fdp.Toolkit.Behavior.Components.UnitIntent? _nextFor;
@@ -455,13 +455,32 @@ public sealed class EntityBrainView : IDetailsViewInstance
         return _embedInstances[id] = d.Create();
     }
 
+    private readonly List<Hrot.Editor.AiShared.Windows.IPublishesFieldRects> _drawnPublishers = new();
+    private readonly List<Hrot.Editor.AiShared.Windows.DetailsFieldRect> _sectionRects = new();   // ⭐ CE-18043 — only the sections drawn this frame: a folded one publishes nothing
+
+    /// <inheritdoc/>
+    public void AddFieldRects(List<Hrot.Editor.AiShared.Windows.DetailsFieldRect> into)
+    {
+        into.AddRange(_sectionRects);
+        for (int i = 0; i < _drawnPublishers.Count; i++) _drawnPublishers[i].AddFieldRects(into);
+    }
+
+    private readonly Dictionary<string, string> _sectionLabels = new(StringComparer.Ordinal);
+    private string SectionLabel(DetailsViewDescriptor d) => _sectionLabels.TryGetValue(d.Id, out var l) ? l : _sectionLabels[d.Id] = "section: " + d.Title;
+
     private void DrawEmbeds(DetailsContext context, string idScope, bool replay)
     {
         foreach (var d in Embeds)
         {
-            if (!d.AppliesTo(context) || !Section(d.Title, "embed." + d.Id)) continue;
+            if (!d.AppliesTo(context)) continue;
+            bool open = Section(d.Title, "embed." + d.Id);
+            var a = ImGui.GetItemRectMin(); var z = ImGui.GetItemRectMax();   // ⭐ CE-18043 — the heading: it starts folded, so a walk clicks it first
+            _sectionRects.Add(new(SectionLabel(d), a.X, a.Y, z.X, z.Y));
+            if (!open) continue;
             if (replay) ImGui.BeginDisabled();   // BV-46: managing and assigning is disabled in the replay browser
-            EmbedInstance(d.Id).Draw(context, idScope + "/" + d.Id);
+            var section = EmbedInstance(d.Id);
+            section.Draw(context, idScope + "/" + d.Id);
+            if (section is Hrot.Editor.AiShared.Windows.IPublishesFieldRects p) _drawnPublishers.Add(p);
             if (replay) ImGui.EndDisabled();
         }
     }
@@ -496,6 +515,8 @@ public sealed class EntityBrainView : IDetailsViewInstance
 
     public void Draw(DetailsContext context, string idScope)
     {
+        _drawnPublishers.Clear();
+        _sectionRects.Clear();
         var (_, b) = BuildAndPublish(context, idScope);
         if (b is null)
         {

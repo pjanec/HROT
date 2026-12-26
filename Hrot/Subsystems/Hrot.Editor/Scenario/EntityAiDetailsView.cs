@@ -22,8 +22,25 @@ namespace Hrot.Editor.Scenario;
 /// ⭐ <c>CE-3043</c> — the AI section of the Scenario Details panel: the unit's TASK, SOP and ROE, each with one params form
 /// (<see cref="BehaviorParamsForm"/>), applied through <see cref="EntityAiEditModel"/>. 📄 §7.6.
 /// </summary>
-public sealed class EntityAiDetailsView : IDetailsViewInstance
+public sealed class EntityAiDetailsView : IDetailsViewInstance, Hrot.Editor.AiShared.Windows.IPublishesFieldRects
 {
+    // ⭐ CE-18043 (tutorial T37) — where the three rules-of-engagement drop-downs are, by the label a person reads: nothing published them, so a walk could not set Return fire
+    private readonly Hrot.Editor.AiShared.Windows.DetailsFieldRect[] _roeRects = new Hrot.Editor.AiShared.Windows.DetailsFieldRect[3];
+    private int _roeCount;
+
+    /// <inheritdoc/>
+    public void AddFieldRects(List<Hrot.Editor.AiShared.Windows.DetailsFieldRect> into)
+    {
+        for (int i = 0; i < _roeCount; i++) into.Add(_roeRects[i]);
+    }
+
+    private void RecordRoe(int row)
+    {
+        var a = ImGui.GetItemRectMin(); var b = ImGui.GetItemRectMax();
+        _roeRects[row] = new(RoeLabels[row], a.X, a.Y, b.X, b.Y);
+        _roeCount = row + 1;
+    }
+
     private readonly EntityAiEditModel _model;
     private readonly Func<IComponentEditService?> _editService;
     private readonly Func<Fdp.Presentation.Editing.IMapPickContext?> _picks;   // ⭐ CE-1023 — the editor's broker
@@ -71,6 +88,7 @@ public sealed class EntityAiDetailsView : IDetailsViewInstance
 
     public void Draw(DetailsContext context, string idScope)
     {
+        _roeCount = 0;
         if (context.Entities is not { Count: 1 }) { ImGui.TextDisabled("Select one unit."); return; }
         var entity = context.Entities[0];
         if (entity != _entity) { _entity = entity; _taskPick = _sopPick = ""; _taskForm = _sopForm = null; _instanceForms.Clear(); _status = ""; }
@@ -116,12 +134,12 @@ public sealed class EntityAiDetailsView : IDetailsViewInstance
         if (FormGrid.Begin("ai.roe", RoeLabels))
         {
             FormGrid.Row("Fire");
-            changed = ImGui.Combo("##fire", ref fire, "(unset)\0Hold fire\0Return fire\0Fire at will\0");
+            changed = ImGui.Combo("##fire", ref fire, "(unset)\0Hold fire\0Return fire\0Fire at will\0"); RecordRoe(0);
             FormGrid.Row("Reactions");
-            changed |= ImGui.Combo("##reactions", ref reactions, "(unset)\0Stay on task\0React\0");
+            changed |= ImGui.Combo("##reactions", ref reactions, "(unset)\0Stay on task\0React\0"); RecordRoe(1);
             // ⭐ CE-6633 — the force level: what weapons he may use at all (a checkpoint's ladder is capped by it)
             FormGrid.Row("Force");
-            forceChanged = ImGui.Combo("##force", ref force, "(unset)\0Warn only\0Non-lethal\0Lethal\0");
+            forceChanged = ImGui.Combo("##force", ref force, "(unset)\0Warn only\0Non-lethal\0Lethal\0"); RecordRoe(2);
             FormGrid.End();
         }
         if (forceChanged)
