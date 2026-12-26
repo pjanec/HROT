@@ -425,6 +425,8 @@ of it.
 - **People and water:** a man out of his depth swims (slowly, no weapon), wades where he can stand; a landing craft carries a squad standing in its well,
   beaches and lets it out over the ramp; the squad fights from the well; a squad under fire stays in a boat that is still afloat. ▶ `nv-deck-ride` ✅ ·
   `nv-landing-craft-beach-standing` ✅ · `nv-well-firefight` ✅ · `nv-landing-craft-jeep` ✅
+- **A helicopter and a ship under way** (aero, CE-14032 / CE-14037; [DESIGN_Shipboard_Aviation §77](designs/naval/DESIGN_Shipboard_Aviation.md)): it climbs off her moving deck, comes home to wherever she
+  has sailed, lands on a free spot while she makes way or turns, and rides along. ▶ `nv-carrier-heli-lands-fast` · `nv-carrier-heli-plan-authored-return`.
 - **A ship's gangway** (acro, CE-19038 / CE-19039; [DESIGN_Gangway §1b](designs/naval/DESIGN_Gangway.md)): the Damen LSV lowers it by herself when she lies still at a quay and raises it before she
   sails; men on foot go aboard over it (to the deck, to a seat, to a gun standing on her deck) and ashore again. `gw-gangway-boards` · `gw-gunner-runs-aboard` · `gw-ashore-again` (on `harbour-yard`).
 - **Vehicles on a ferry's deck** (ship, CE-5123; [DESIGN_Vehicles_With_Decks §5n](designs/naval/DESIGN_Vehicles_With_Decks.md)): a car ordered to a place on a beached car

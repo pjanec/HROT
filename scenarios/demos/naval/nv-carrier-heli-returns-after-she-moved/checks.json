@@ -30,6 +30,15 @@
      "ArrivalRadius": 40
     }
    }
+  },
+  {
+   "name": "and is told to go home, while she is still under way",
+   "at": 60,
+   "order": {
+    "who": "Helo",
+    "kind": "behavior",
+    "behavior": "ReturnToBase"
+   }
   }
  ],
  "expect": [

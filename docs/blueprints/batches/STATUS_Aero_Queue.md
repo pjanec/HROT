@@ -636,3 +636,8 @@ it should have.
 🔒 **So §76.5's account (a 1.5 m radius against a moving deck) stays READ, not measured** — unchanged.
 ⚠⚠ **Two consecutive measurements invalidated by my own probe design is the signal to stop**, the same pattern as the four failed probes earlier. ⭐ Next
 session: write the probe with `atEnd`, verify its geometry against a moment whose answer is known, and only then trust it.
+
+## `2026-12-26` — ✅✅ CE-14032 SOLVED: a helicopter comes home to a carrier under way
+
+📐 A live trace showed it never chased the deck at all: it had **lost its home**, which stayed where she had lain. Behind that, three more: a spot fixed in the world, braking that
+trails a moving point, and (CE-14037) a helicopter destroyed as it lifted off a deck under way. All four are fixed. 📄 [§77](../../designs/naval/DESIGN_Shipboard_Aviation.md)
