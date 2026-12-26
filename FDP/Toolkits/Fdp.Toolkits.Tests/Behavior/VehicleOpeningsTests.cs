@@ -150,6 +150,49 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.Equal(OpeningState.Closing, Slot(v, 0).State);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-19038</c> (docs/designs/naval/DESIGN_Gangway.md G-4, G-5) — a ship's GANGWAY: down by itself after she has lain still for 3 s, never idles shut, no man raises it behind him, up when she
+        /// is ordered to sail; none lowers it while she sails. 🔴 Red-proofs: the gangway left to the idle close ⇒ Closing at 60 s; <c>Sails</c> false ⇒ it stays down under way.
+        /// </summary>
+        [Fact]
+        public void CE19038_AGangway_GoesDownByItself_StaysDown_AndComesUpBeforeSheSails()
+        {
+            const long Ship = 392;
+            var db = _w.GetSingletonManaged<ITkbDatabase>()!;
+            var t = new TkbTemplate("Ship", Ship) { DisType = new DISEntityType { Kind = 1, Domain = 3, Category = 16 } };
+            t.AddDescriptor(new HullParamsDto { DraughtM = 3f });
+            t.AddDescriptor(new VehicleOpeningsDto
+            {
+                Openings = new List<OpeningDto> { new() { Id = 0, Kind = OpeningKind.Ramp, Roles = new() { SeatRole.Passenger }, OpenSeconds = 2f, FacingDegrees = 90f, HingeY = 5f, LengthM = 5f, WidthM = 1.5f, Gangway = true } },
+            });
+            ((TkbDatabase)db).Register(t);
+            _w.RegisterComponent<SimTransform>(); _w.RegisterComponent<SimVelocity>();
+            _w.RegisterComponent<Fdp.Toolkit.Navigation.NavigationIntent>(); _w.RegisterComponent<Fdp.Toolkit.Navigation.NavigationStatus>();
+            var v = Vehicle(Ship, SeatRole.Driver, SeatRole.Commander);
+            _w.AddComponent(v, new SimTransform { Rotation = System.Numerics.Quaternion.Identity });
+            _w.AddComponent(v, new SimVelocity());
+            _w.AddComponent(v, new Fdp.Toolkit.Navigation.NavigationIntent());
+            _w.AddComponent(v, new Fdp.Toolkit.Navigation.NavigationStatus());
+            void At(double time) { _t = time; _w.SetSingletonUnmanaged(new GlobalTime { TotalTime = time }); _sys.Execute(_w, 0.1f); }
+            void Say(OpeningVerb verb) { _w.Bus.Publish(new OpeningRequestEvent { Vehicle = v, Man = _w.GetComponentRO<PassengerBuffer>(v).Passengers[0], Verb = verb, DoorPlus1 = 1 }); _w.Bus.SwapBuffers(); }
+            At(0); At(1);
+            Assert.Equal(OpeningState.Closed, Slot(v, 0).State);
+            At(4.5);
+            Assert.Equal(OpeningState.Opening, Slot(v, 0).State);
+            At(60);                                         // long idle: it stays
+            Assert.True(_w.GetComponentRO<VehicleOpenings>(v).IsOpenOrOpening(0));
+            var mate = _w.CreateEntity(); Seat(v, 0, mate); Say(OpeningVerb.Raise); At(61);
+            Assert.True(_w.GetComponentRO<VehicleOpenings>(v).IsOpenOrOpening(0), "no man shuts it behind him");
+
+            _w.SetComponent(v, new Fdp.Toolkit.Navigation.NavigationIntent { Mode = Fdp.Toolkit.Navigation.NavigationMode.PathToPoint, IntentId = 7 });
+            At(62);
+            Assert.Equal(OpeningState.Closing, Slot(v, 0).State);
+            Assert.True(Fdp.Toolkit.Motion.Gangways.IsOut(_w, v), "she waits for it");
+            _w.Bus.SwapBuffers(); Say(OpeningVerb.Lower); At(65);
+            Assert.False(_w.GetComponentRO<VehicleOpenings>(v).IsOpenOrOpening(0));
+            Assert.False(Fdp.Toolkit.Motion.Gangways.IsOut(_w, v), "it is up: she may go");
+        }
+
         /// <summary>⭐ <c>CE-5123</c> (Vehicles_With_Decks §5n) — who waits CLEAR of a ramp's swing may ask it down: the ramp's own length (and half the asking vehicle's) counts into the reach, and the wash before the dry sand; farther off is refused.
         /// 🔴 Red-proof: the wash out of the reach ⇒ the first ask is refused.</summary>
         [Fact]

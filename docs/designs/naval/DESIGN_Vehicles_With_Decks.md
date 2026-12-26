@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.5 makes a frame's ramp a DOOR (C5) and DESIGN_Water_And_Boats.md NV-11 / R-4426 a "door + a ramp link"; this design makes the ramp a piece driven by the vehicle's OPENING (§3 H-7) — resolved here once the user approves, then both are marked
 related-designs:
+  - DESIGN_Gangway.md — OWNS the narrow ramp at a ship's side: men from a quay onto a deck, to a place, a seat or a gun aboard (DESIGN, 2026-12-25)
   - ../undersea/DESIGN_Undersea_Warfare.md — OWNS a watertight layout (a submarine), hatches that open only above the water, flooding by room (DESIGN, 2026-12-24)
   - DESIGN_Shipboard_Aviation.md — OWNS the AIR half of a deck: how an aircraft lands on a moving deck, rides it (CE-3819) and takes off again, and the framed runway a carrier is
   - DESIGN_Open_Sea_Navigation.md — brings an open-sea ship to a berth and holds it MOORED (a standing frame) so its ramp meets the quay
@@ -531,6 +532,8 @@ carried (it lies in the world; the cloud leaves it with the vessel). A fire volu
 | the ramp | hinge (−90.70, 0, 2.13), 9.12 × 19.3, `FacingDegrees` 180, **`DownDegrees` 91** (from vertical: 0.8° below level) ⇒ the lip at (−99.82, 0, +1.97), on the 2 m quay. The IG's 95° would put it under that quay; the door cuts the stern lip past 97.7° | `NedTkbBuilderCombatTests.CE5112_…` |
 | on foot | a man walks from the quay up onto the garage floor, and off it down to the quay | `FrameReaderTests.CE5112_AManWalksThroughCinderellasSternRamp` (red-proved) |
 | in use | she berths stern-first, men and a jeep board over the ramp (ship, CE-5132): [Open_Sea_Navigation §7 OS-R5a](DESIGN_Open_Sea_Navigation.md); `os-carrier-loads` ✅. Not built: closed it is drawn vertical (CE-5122) | — |
+
+**The Damen LSV's main deck — CE-19040 (acro `2026-12-25`, [their note](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Damen_LSV.md)):** type 163, `assets/buildings/damen-lsv-deck.building.json`, z +3.7, x −4 … +18, ±5.1, a 1.0 m rail, men walk on it. The cranes, the davit boats, the deck block and the davit post stand on it as [unreal-ig measured them](../../blueprints/batches/NOTE_UnrealIg_To_Acro_Lsv_Deck_And_Gangway.md). ⚠ Not in it: the forecastle, the low aft deck.
 
 ### ⛔ HISTORY — the first slice plan (superseded by the items above)
 

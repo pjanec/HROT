@@ -79,16 +79,15 @@
    "before": "wounded+3"
   },
   {
-   "name": "(3) once the firing stops, both near civilians calm \u2014 Routine, or gathering at the man who fell",
+   "name": "(3) once the firing stops, the unhurt near civilian calms \u2014 Routine, or gathering at the man who fell",
    "on": "field",
-   "who": "*Near Civilian",
+   "who": "Near Civilian 2",
    "path": "CivilianState.Mode",
    "op": "in",
    "value": [
     "Routine",
     "Gather"
    ],
-   "quantifier": "all",
    "after": "firing stops"
   },
   {

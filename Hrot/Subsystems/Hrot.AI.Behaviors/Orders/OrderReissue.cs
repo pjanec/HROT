@@ -125,6 +125,11 @@ namespace Hrot.AI.Behaviors.Orders
             catch (JsonException) { obj = new JsonObject(); }
             obj.Remove("Posts");
             obj["Posts"] = JsonSerializer.SerializeToNode(posts, FdpJsonOptionsRegistry.DefaultRelaxed);
+            // ⭐⭐ smoke B-4 / CE-2610 (`2026-12-26`) — the men are created ON these posts (DP3-D: "the men START on their planned posts — no walk"), so the
+            //   order is an IN-PLACE one (CE-8327): SquadDefend takes its posts where they stand instead of marching the squad to a wedge round its centre.
+            //   📐 agg-squad-holds-house: no InPlace ⇒ 13 s in the march phase — men 7 and 9 walked out of the house north, toward the enemy, man 8 south —
+            //   then back to the same posts. The play still checks every man is inside the area (AlreadyInTheArea) before it skips the march.
+            obj["InPlace"] = true;
             return obj.ToJsonString();
         }
     }

@@ -235,15 +235,19 @@ namespace Fdp.Toolkit.Combat
         }
 
         /// <summary>⭐ <c>CE-13148</c> — the gun of the station <paramref name="man"/> operates for himself (<see cref="OperatesAStation"/>), working and loaded: its index in his mount list and the weapon
-        /// itself; −1 when he operates none (or it is broken, dry).</summary>
+        /// itself; −1 when he operates none (or it is broken, dry).
+        /// ⭐⭐ <c>CE-19043</c> — or the CREWED gun he sits at (<see cref="GunnerOf"/>: a machine gun on its tripod, a cannon on its mount). 📐 gw-gunner-runs-aboard: at his M2, deployed and loaded, he fired 199
+        /// rounds of his rifle at a boat 290 m off. ⛔ Not a mortar or a howitzer (laid on a point) nor a missile (kept for armour): there the choice stays the scoring's.</summary>
         public static int StationGunOf(EntityRepository world, Entity man, out Entity gun)
         {
             gun = man;
-            if (!OperatesAStation(world, man)) return -1;
+            bool station = OperatesAStation(world, man);
+            if (!station && !Has<IsEmbarkedTag>(world, man)) return -1;
             Span<Entity> guns = stackalloc Entity[MaxControlled];
             int n = Controlled(world, man, guns);
             for (int k = 0; k < n; k++)
-                if (CanFire(world, guns[k]) && Has<Components.WeaponState>(world, guns[k]) && world.GetComponentRO<Components.WeaponState>(guns[k]).Ammo > 0)
+                if ((station || (GunnerOf(world, guns[k]) == man && CombatTkb.MountOf(world, guns[k], 0) is { Category: WeaponCategory.MachineGun or WeaponCategory.Autocannon or WeaponCategory.TankGun }))
+                    && CanFire(world, guns[k]) && Has<Components.WeaponState>(world, guns[k]) && world.GetComponentRO<Components.WeaponState>(guns[k]).Ammo > 0)
                 {
                     gun = guns[k];
                     return ControlledMountBase + k;

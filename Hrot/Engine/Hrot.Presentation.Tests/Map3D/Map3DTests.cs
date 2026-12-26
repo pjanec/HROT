@@ -3547,16 +3547,16 @@ public sealed class Map3DTests
     }
 
     /// <summary>
-    /// ⭐ CE-1108 — the gunner of every armed preset has a PLACE at his gun: the technicals' (104 / 105 / 108 / 109) kneels in the bed
+    /// ⭐ CE-1108 — the gunner of every armed preset has a PLACE at his gun: the technicals' (104 / 105 / 108 / 109) stands (⭐ CE-19040; knelt before) in the bed
     /// behind the pintle (without a place he was drawn at the pickup's reference point, inside the body); the HMMWV's (102) stands in the
     /// roof hatch (seated at 1.2 m only his head cleared the roof). The place is his feet; the gun's pivot is at his chest height.
     /// </summary>
     [Theory]
     [InlineData(TkbEntityTypes.Truck_HMMWV, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand)]
-    [InlineData(TkbEntityTypes.Technical_Hmg, Fdp.Toolkit.Tkb.Domain.SeatPose.Kneel)]
-    [InlineData(TkbEntityTypes.Technical_Atgm, Fdp.Toolkit.Tkb.Domain.SeatPose.Kneel)]
-    [InlineData(TkbEntityTypes.Technical_Dshk, Fdp.Toolkit.Tkb.Domain.SeatPose.Kneel)]
-    [InlineData(TkbEntityTypes.Technical_Minigun, Fdp.Toolkit.Tkb.Domain.SeatPose.Kneel)]
+    [InlineData(TkbEntityTypes.Technical_Hmg, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand)]
+    [InlineData(TkbEntityTypes.Technical_Atgm, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand)]
+    [InlineData(TkbEntityTypes.Technical_Dshk, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand)]
+    [InlineData(TkbEntityTypes.Technical_Minigun, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand)]
     public void CE1108_AnArmedPresetsGunner_StandsOrKneelsAtHisGun(long type, Fdp.Toolkit.Tkb.Domain.SeatPose pose)
     {
         var db = BuiltIn();

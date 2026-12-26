@@ -292,6 +292,8 @@ U4 `ua-attack-approach` (Direct / Flank / FiringPosition behind a wall), `ua-dan
 
 ---
 
+⭐ **What the run shows (backend `2026-12-26`, CE-3883; measured):** leg 1 reached at 28 s, leg 2 started at 31 s, first seen at 37 s, hit at 38 s by three rifles under 50 m (the hostiles advance toward him), he fires back at 38.2 s and dies at 38.3 s. The scenario's rows judge what that proves — *unseen through his first leg*, *the mission reaches its second leg* (`MissionPlanQueue.CurrentTask`), *engaged, he returns fire within 2 s* — and never whether he wins.
+
 ## 8. What it cannot do yet — read before you rely on it
 
 | you might expect | today | tracked |
