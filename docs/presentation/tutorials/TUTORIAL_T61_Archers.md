@@ -30,5 +30,5 @@ related-designs:
 
 ## 3 · The answer keys
 
-`scenarios/tutorials/tut-61-archers` — KEY61
-`scenarios/tutorials/tut-61b-the-silent-ambush` — KEYB61
+`scenarios/tutorials/tut-61-archers` — ⭐ **PASS 7 / 7**, golden recorded (`2026-12-26`): the arrow in at 1.4 s over 80 m, the second bolt at 6.8 s, no reaction beyond.
+`scenarios/tutorials/tut-61b-the-silent-ambush` — ⭐ **PASS 5 / 5**, golden recorded (`2026-12-26`): the rear man down at 6 s, the front man still walking, not one shot fired back.
