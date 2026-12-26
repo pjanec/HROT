@@ -427,6 +427,33 @@ namespace Hrot.NED.Descriptors
         public int ShipNetworkId;   // the ship's network id, 0 = none
     }
 
+    // ⭐ CE-19010 — a hull's water and depth (HullFlooding), the Muscle group's, applied on every other node: the brain of a submarine knows its depth from it (R-2037: it reads no world geometry).
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityHullState
+    {
+        [DdsKey]
+        public int EntityId;
+        public float Flooding;
+        public float SettledM;
+        public float DepthM;
+        public float SinkingMps;
+    }
+
+    // ⭐ CE-19010 — a submarine's ordered depth (DiveOrder), the Brain group's, applied on every other node (the node that moves it reads it): the RamOrder shape.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityDiveOrder
+    {
+        [DdsKey]
+        public int EntityId;
+        public float DepthM;
+        public byte Standing;
+        public byte Quick;
+    }
+
     // ⭐ CE-4622 K-2 — a hull's ram order (RamOrder), the Brain group's, applied on every other node (the node that moves the hull reads it): the MineClearing shape.
     [DdsTopic]
     [DdsIdlFile("hrot-sim-desc")]

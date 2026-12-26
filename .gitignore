@@ -95,6 +95,7 @@ assets/terrain/*
 !assets/terrain/solid-yard/
 # CE-5123, CE-5132 — the two generated smallest naval terrains (scripts/gen-naval-yards.py), for boat and ship scenarios — committed on purpose
 !assets/terrain/beach-yard/
+!assets/terrain/beach-deep/
 !assets/terrain/harbour-yard/
 # CE-13104 (R-4426, DESIGN_Water_And_Boats §3b) — the COAST imports from its committed input set (assets/terrain-input/coast) on first use; only its PREVIEW is git's (R-4135)
 !assets/terrain/coast/

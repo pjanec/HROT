@@ -9,7 +9,7 @@ related-designs:
 -->
 # REPORT tutorial → coordinator: tutorial batch 6
 
-Branch `tutorial`. Ids used: CE-18063 … CE-18073, attribute 515; next free CE-18074.
+Branch `tutorial`. Ids used: CE-18063 … CE-18074, attribute 515; next free CE-18075.
 
 ## 1. The rows
 
@@ -33,6 +33,7 @@ Branch `tutorial`. Ids used: CE-18063 … CE-18073, attribute 515; next free CE-
 | CE-18067 | set a fighter pilot's skill | ui, aero | rail; `TheFourRoutingTablesAgree` 417 / 417 |
 | CE-18068 | set the rounds of any unit's first weapon | ui | rail |
 | CE-18073 | say how a man leaves his vehicle by name, not by number | behaviors | rail: the old number still reads |
+| CE-18074 | *(found on the merge)* find the new submarine under Boats, or see it on the map; four rails were red on `coordinator` | aero, ui | `Hrot.Presentation.Tests` forms, maps, picker 438 / 438 |
 | CE-18061 | *(batch 5's own miss)* `Cargo.DeRigSeconds` had no JSON path; the routing-table suite was red | — | the same suite |
 
 ## 3. Open, with their owners

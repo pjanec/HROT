@@ -167,6 +167,7 @@ namespace Hrot.Core.Tkb
             yield return C("AirPlatform", "Air", "1.2");
             yield return C("SurfacePlatform", "Surface", "1.3");
             yield return C("SubsurfacePlatform", "Subsurface", "1.4");
+            yield return C("Submarine", "Attack Submarine (conventional)", "1.4.*.5");   // ⭐ CE-19010 — SISO subsurface category 5 (SS): the Type 209
             yield return C("SpacePlatform", "Space", "1.5");
 
             // ⭐ CE-3780 (CE-13094's boats, SISO-REF-010 surface categories) — the boats' categories NAMED, so their picker path and their class resolve

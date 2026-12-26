@@ -1709,6 +1709,10 @@ namespace Fdp.Core
         /// ⚠ 501 measured free on coordinator, behaviors, ui, terrain, backend, unreal-ig and aero 2026-12-23. ⛔ After it only 504, 509 and 510 are left below MAX_COMPONENT_TYPES (512).</summary>
         public const int CargoRig = 501;
 
+        /// <summary><c>DiveOrder</c> — ⭐ CE-19010 (docs/designs/undersea/DESIGN_Undersea_Warfare.md §10): a submarine's ordered depth. Unmanaged, recorded; Brain group, replicated (<c>dtDiveOrder</c>, 282).
+        /// 504 measured free on every origin branch 2026-12-26. ⛔ After it only 509 and 510 are left.</summary>
+        public const int DiveOrder = 504;
+
         /// <summary><c>DisplaySmoke</c> — ⭐ CE-19001 (docs/designs/air-show/DESIGN_Air_Show.md): an entity's coloured display smoke, recorded, saved, replicated (<c>dtDisplaySmoke</c> 280). ⚠ 253 measured free (no constant, no [ComponentId], no test) on acro with coordinator merged, 2026-12-24.</summary>
         public const int DisplaySmoke = 253;
 

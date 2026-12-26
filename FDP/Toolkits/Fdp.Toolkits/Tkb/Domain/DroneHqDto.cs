@@ -14,6 +14,10 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// <summary>Where its drones launch and land: this far (m) ahead of it, on the ground.</summary>
         public float LaunchForwardM { get; init; } = 6f;
 
+        /// <summary>⭐ <c>CE-19048</c> (📄 docs/designs/undersea/DESIGN_Undersea_Warfare.md §10 F-7) — and this far (m) to its LEFT (negative: right): a hull's boats appear BESIDE it, one behind the other along it,
+        /// never ahead of a bow under way. 0 = straight ahead, side by side, as before.</summary>
+        public float LaunchSideM { get; init; }
+
         /// <summary>Damaged (below its health's full value): no launch until this long (s) has passed since the last damage.</summary>
         public float RepairSeconds { get; init; } = 120f;
 
