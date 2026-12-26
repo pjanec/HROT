@@ -45,6 +45,8 @@ scenario so that way it is almost impossible to miss something"* · *"set up the
 | ship | the heli landing on the carrier, a bus red — no smoke red is ship's |
 | ui · tutorial | building tutorials |
 | air | no branch any more — its GCAS red went to drone |
+| ⛔ drone | its flight reds done and merged; **no new work** — R-4445 (user `2026-12-26`): nothing about drone attacks; the open drone-attack items are PAUSED |
+| backend | `2026-12-26` idle ⇒ [K-4…K-8](batches/HANDOFF_Coordinator_To_Backend_Silent_Drops_And_Notes.md): the loader names what it drops (CE-15005), the dropped-component audit, CE3094's cluster rail, two unreal-ig notes |
 
 ## 3. Next, in order
 
