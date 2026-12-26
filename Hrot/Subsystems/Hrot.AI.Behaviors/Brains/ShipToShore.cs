@@ -317,7 +317,7 @@ namespace Hrot.AI.Behaviors.Brains
                 byte bit = (byte)(1 << i);
                 if ((s.Out & bit) == 0)
                 {
-                    CommandOrders.Assign(world, self, boat, BehaviorNames.MoveToLocation, MoveJson(p.Lane), newOrder: true);
+                    CommandOrders.Assign(world, self, boat, BehaviorNames.MoveToLocation, MoveJson(LaneSpot(p.Lane, p.Home, i)), newOrder: true);   // ⭐ CE-19048 — its own strip of the beach
                     s.Out |= bit;
                     continue;
                 }
@@ -327,6 +327,10 @@ namespace Hrot.AI.Behaviors.Brains
             }
             return any || roster.Count == 0 ? NodeStatus.Running : NodeStatus.Success;
         }
+
+        /// <summary>⭐ <c>CE-19048</c> — roster slot <paramref name="slot"/>'s own strip of the beach, abreast of the others as at the holding point. ⛔ Before, every boat ran at ONE point: 📐 the second stopped behind
+        /// the first, 4 m farther out, and its men stepped off into deeper water.</summary>
+        public static Vector3 LaneSpot(Vector3 lane, Vector3 home, int slot) => lane + (HoldingSpot(lane, home, slot) - home);
 
         /// <summary>⭐ <c>CE-13124</c> — roster slot <paramref name="slot"/>'s own spot at the holding point: side by side across the run-in,
         /// <see cref="DroneStrikeGroups.BoatSpacingM"/> apart (slot 0 on the point, then left, right, …) — ⛔ two hulls never park on one point.</summary>
@@ -435,7 +439,11 @@ namespace Hrot.AI.Behaviors.Brains
                     allAtExit = false;
                     if (!world.HasComponent<StowedAboard>(squad) && Out(world, squad))
                     {
-                        SquadManeuverRunner.Move(world, self, squad, exit, 0f, ExitArrivalMetres);
+                        // ⭐ CE-19048 — off the beach IN LINE: a file or a wedge puts its rear men behind the leader, which here is out at sea (📐 a team waded back to 1.2 m and swam)
+                        CommandOrders.Assign(world, self, squad, BehaviorNames.SquadMarch, JsonSerializer.Serialize(new SquadMarchParamsJsonDto
+                        {
+                            Objective = exit, Shape = 2, Spacing = ExitLineSpacingMetres, ArrivalRadius = ExitArrivalMetres,
+                        }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed), newOrder: true);
                         st.Inland |= bit;
                     }
                     continue;
@@ -447,7 +455,7 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>How far past the lane's beach point (m) the beach exit lies, how far apart the squads' exits are, and how near counts as there.</summary>
-        public const float ExitMetres = 40f, ExitSpacingMetres = 15f, ExitArrivalMetres = 8f;
+        public const float ExitMetres = 40f, ExitSpacingMetres = 30f, ExitArrivalMetres = 8f, ExitLineSpacingMetres = 3f;   // ⭐ CE-19048 — a squad in line is 24 m wide
 
         /// <summary>The run-in direction (flat): from the ship (the landing force's superior, D-1) to the lane; +Y when there is no ship.</summary>
         public static Vector3 RunIn(EntityRepository world, Entity self, Vector3 lane)

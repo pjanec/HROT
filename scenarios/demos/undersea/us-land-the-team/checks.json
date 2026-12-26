@@ -71,7 +71,7 @@
   {
    "name": "(F4) all nine men stand on dry ground",
    "on": "land",
-   "who": "*Raid 1 ",
+   "who": "*Raid ",
    "is": "dry",
    "quantifier": "atLeast:9",
    "after": 60,
@@ -81,7 +81,7 @@
    "name": "(R2) nobody ever swims",
    "never": {
     "on": "field",
-    "who": "*Raid 1 ",
+    "who": "*Raid ",
     "path": "StanceStatus.Swimming",
     "op": "==",
     "value": 1
