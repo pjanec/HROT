@@ -43,3 +43,11 @@ Started at `5b6ab6d95` (merged `coordinator@3c7cc4e8aa`); scope frozen there. Ha
 | ⛔ scenario | `front-trench-occupy` row 3 still red at the SAME 34.75 s, the A Rifleman (two runs, `20261226-115721`, `20261226-123128`) |
 | 📐 why (live probe) | the 617 → 620 move still runs (no fighting position, no cover point at his spot ⇒ neither branch fires); the 5 s upright is a STANCE PEEK — standing at 620 from 21.6 to 25.9 s live — rise + `ExposeFor` + drop |
 | open | ⏳ the two other trench scenarios not run; world-guard run, the map box and `--smoke` not done — waiting on the user's call (CE-13206 row) |
+
+## B-5 evening `2026-12-26`
+
+| scenario | result | what fixed it / what is open |
+|---|---|---|
+| `front-trench-occupy` | ✅ 4/4 | `d93b24116` bay hand-out posts the ninth man · `0d935ec15` the exposed cue passes over a man in a fighting position (user ruling) · `da1565a3b` a bound drops its blend early |
+| `front-trench-assault-under-drone` | ✅ 6/6 | `cc2ad4b55` no kept spot off his post · `6e6d6a787` casualty care leaves a posted coverer on his post |
+| `front-trench-exit` | ⛔ 2/4 | row 4 red as at dispatch; ⭐ row 3 newly red (6 out by 198.5 s, not 135 s). A/B: not the casualty-care Stay, not the bay hand-out alone — open, CE-13206 row |
