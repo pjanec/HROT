@@ -1663,6 +1663,25 @@ sequenceDiagram
 
 ⭐ [`docs/capabilities.json`](capabilities.json) → [`CAPABILITY_CATALOGUE.md`](CAPABILITY_CATALOGUE.md): **77 features · 611 capabilities · 777 / 777 scenarios**, derived from every scenario's description and check rows. ⭐ **Smoke is DESIGNED from it** — small purpose-built scenarios (≤ 30 entities, ≤ 180 s, a small or sparse terrain), each one mechanism group with independent stations, every row tagged with a capability id; a feature with no smoke row fails the check. ⛔ Showcases and big scenarios are never regression tests. ⚠ 7 features have small proof for under half their capabilities (airfield ops 0/10, parachuting 1/13, platoon attack, terrain scale, bridging, house clearing, defend area) — mostly long because of TIME, so the smoke version needs shorter distances. ⚠ The mapping SC-2 / §23.4 sketched by code path is SUPERSEDED by the catalogue's feature ids.
 
+### 23.5b Smoke v0 measured — and what SC-10's boards would buy *(`2026-12-26`, the coordinator)*
+
+📐 v0 (the smallest scenario per feature, 76, one at a time, `5eb60eb8e7`): **66 PASS · 10 FAIL · 0 VOID in 3 274 s (55 min)**. 9 of the 10 fail
+identically at `517d14d769` (12-24, the oldest commit a cloud clone holds) — older reds, never in a smoke run before. Each red canary is replaced
+by its feature's smallest PASSING scenario (`docs/smoke.json` pins) and its red goes to the owning lane; the pinned list measures **3 022 s**.
+Log and table: [`STATUS_Coordinator_Smoke.md`](blueprints/batches/STATUS_Coordinator_Smoke.md) §2.
+
+| where the wall time goes *(100 measured runs)* | |
+|---|---|
+| ⭐ a small scenario runs FASTER than real time headless — wall − runFor is negative on 14 of 18 terrains | ⛔ "big" is not `runFor`: judge by measured wall time |
+| the fixed cost of one process (boot, load, verify) ≈ **9 s** (the floor: 11 s wall for 5 s of sim) | 76 × 9 s ≈ 11 min of a 50 min run |
+| ⚠ the real cost is a few LONG runs at about real time: `front-line-terrain` 444 s (one man walking 930 m of trench), the three red trench scenarios 662–789 s, `city-battle` (~56 s over its `runFor`), `front-line` | ⭐ ⇒ SC-10 ① (a shorter run of the same rows) pays far more than ② |
+
+⭐ **Lean on SC-10 ② (test boards): do NOT build them yet.** A board saves at most the ~9 s fixed cost per merged scenario (a 5-scenario board
+≈ 36 s; all of smoke ≈ 10 min if every canary went onto a board), and it costs isolation — one board red hides which mechanism, and stations on
+one map can interact (sound, sight, the traffic node). ⚠ This is an ESTIMATE from the per-run floor, not a measured pilot; ⛔ the decision is the
+user's. ⭐ SC-10 ① instead, case by case: `front-line-terrain-short` (`scripts/gen-front-line-terrain-scenario.py --short`) keeps every row and
+walks 30 % of the trench — 194 s of sim instead of 480.
+
 ### 23.6 Tasks *(to file when the user names the lane)*
 
 | # | task | done when |
