@@ -123,6 +123,7 @@ namespace Hrot.Core.Tkb
             //   classes only (no LandPlatformDefend / AirPlatformDefend on every vehicle — menu noise and a refusal for every vehicle with no stock)
             yield return new Row("DroneLauncherTruck", p, "Defend", "DroneLaunchSwarm");
             yield return new Row("DroneCarrierHelicopter", p, "Defend", "DroneLaunchSwarm");
+            yield return new Row("DroneCarrierBoat", p, "Defend", "DroneLaunchSwarm");   // ⭐ CE-19027
             foreach (var cls in new[] { "InfantryPlatoon", "InfantryCompany" })
             {
                 yield return new Row(cls, p, "Move", "UnitRelayMove");

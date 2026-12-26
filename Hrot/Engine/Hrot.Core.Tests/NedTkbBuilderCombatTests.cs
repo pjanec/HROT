@@ -1097,6 +1097,51 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal((Fdp.Toolkit.Behavior.Components.SeatRole.Station, MountKinds.Cargo, TkbEntityTypes.WeaponSystem_ExplosiveCharge), (seat.Role, seat.Accepts, seat.StartWith));
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-19027</c> (DESIGN_Demo_Sea_Drones_Attack_A_Harbour §3) — the Magura V5 drone carrier: the V5's hull and motion, NO seat (so it may work its own hatch), one hatch at the
+        /// note's place, four FPVs flying on their own. 🔴 Red-proof: the hatch's or the stock's line dropped ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE19027_TheMaguraV5Carrier_AHatchAndFourFpvs_NoSeats()
+        {
+            Assert.Equal(161L, TkbEntityTypes.Usv_MaguraV5Carrier);   // a permanent wire value
+            var db = BuildDatabase();
+            var t = db.GetByType(TkbEntityTypes.Usv_MaguraV5Carrier)!;
+            var v5 = db.GetByType(TkbEntityTypes.Usv_MaguraV5)!;
+            Assert.Equal("1.3.260.50.203.0.0", t.DisType.ToString());
+            Assert.Equal(v5.GetDescriptor<HullParamsDto>(), t.GetDescriptor<HullParamsDto>());
+            var g = t.GetDescriptor<BodyGeometryDto>()!;
+            Assert.Equal((5.73f, 1.50f), (g.Length, g.Width));
+            Assert.Empty(t.GetDescriptor<CarrierDefDto>()?.Seats ?? new());   // no seat; an EMPTY carrier is allowed (CE-19028: its own hatch needs one)
+            var hatch = Assert.Single(t.GetDescriptor<VehicleOpeningsDto>()!.Openings);
+            Assert.Equal(((byte)1, OpeningKind.Hatch, 3f), (hatch.Id, hatch.Kind, hatch.OpenSeconds));
+            Assert.Equal((1.25f, 0f, 0.42f), (hatch.HingeX, hatch.HingeY, hatch.HingeZ));
+            Assert.NotNull(t.GetDescriptor<DroneHqDto>());
+            Assert.Equal((DroneControlMode.Autonomous, 0), (t.GetDescriptor<DroneControlDto>()!.Mode, t.GetDescriptor<DroneControlDto>()!.Seats));
+            var stock = Assert.Single(t.GetDescriptor<DroneStockDto>()!.Entries);
+            Assert.Equal((TkbEntityTypes.Drone_Fpv, 4), (stock.Type, stock.Count));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-19027</c> — the Magura V7: the note's hull and water line, two surface missiles on its rails and no reload, no charge, no seats. 🔴 Red-proof: the mount dropped ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE19027_TheMaguraV7_TwoSurfaceMissilesOnItsRails()
+        {
+            Assert.Equal(162L, TkbEntityTypes.Usv_MaguraV7);   // a permanent wire value
+            var t = BuildDatabase().GetByType(TkbEntityTypes.Usv_MaguraV7)!;
+            Assert.Equal("1.3.260.50.204.0.0", t.DisType.ToString());
+            Assert.Equal(LocomotionClass.Surface, t.GetDescriptor<LocomotionDto>()!.Class);
+            var g = t.GetDescriptor<BodyGeometryDto>()!;
+            Assert.Equal((7.20f, 2.10f), (g.Length, g.Width));
+            Assert.Equal(0.48f, g.Height * 0.5f - g.BodyCentreZ, 3);
+            Assert.Equal(0.48f, t.GetDescriptor<HullParamsDto>()!.DraughtM);
+            Assert.Null(t.GetDescriptor<CarrierDefDto>());
+            var w = Assert.Single(t.GetDescriptor<WeaponSuiteDto>()!.Mounts);
+            Assert.Equal((2, 0, TkbEntityTypes.Munition_JavelinMissile), (w.InitialAmmunition, w.MagazineSize, (long)w.AmmoGuid));
+            Assert.Single(t.GetDescriptor<TurretSuiteDto>()!.Turrets);
+        }
+
         /// <summary>⭐ <c>CE-13187</c> — the two frigates: the published beam, the note's draught and mast top, a bridge crew of two, on the water, each its own DIS.</summary>
         [Theory]
         [InlineData(TkbEntityTypes.Ship_FrigateFfg7, "1.3.225.6.200.0.0", 135.6f, 13.7f, 4.7f, 29.8f)]
