@@ -96,6 +96,27 @@ public sealed class PutASquadAboardTests : IDisposable
         return n;
     }
 
+    private void Settle() { _world.Bus.SwapBuffers(); _system.Execute(_world, 0f); }
+
+    /// <summary>⭐ CE-18042 (found walking tutorial T37) — a motorcycle (rider's seat, pillion's seat, cargo station): <i>Put aboard…</i> seats two men, the first behind and the second as the RIDER
+    /// (a crew seat is asked for by its role), counts the men's seats only, and refuses the third in words. 🔴 Red-proof: the crew pass left out of <c>FreeSeatRoles</c> ⇒ red (as shipped).</summary>
+    [Fact]
+    public void CE18042_PutAboard_FillsTheCrewSeatToo_AndSaysWhenThereIsNoSeat()
+    {
+        var bike = Carrier(3);
+        ref var seats = ref _world.GetComponentRW<CarrierSeats>(bike);
+        seats.Roles[0] = SeatRole.Driver; seats.Roles[1] = SeatRole.Passenger; seats.Roles[2] = SeatRole.Station;
+        Entity a = Man(), b = Man(), c = Man();
+        var list = HrotForms.CrewAndCargo.Lists[0];
+        Assert.Equal("2 seats free", list.Footer!(_world, bike));
+        Assert.Null(PutAboard(_world, bike, a)); Settle();
+        Assert.Equal(a, _world.GetComponentRO<PassengerBuffer>(bike).Passengers[1]);
+        Assert.Null(PutAboard(_world, bike, b)); Settle();
+        Assert.Equal(b, _world.GetComponentRO<PassengerBuffer>(bike).Passengers[0]);
+        Assert.Equal("no seat free", PutAboard(_world, bike, c));
+        Assert.Equal(2, AboardCount(bike));
+    }
+
     [Fact]
     public void CE18022_PutAboardOnASquad_PutsItsMENAboard_NeverTheSquadEntity()
     {

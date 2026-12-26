@@ -216,6 +216,10 @@ namespace Hrot.ScenarioEditor.Gizmos
                     length = shape.Length;
                     width = shape.Width;
                 }
+                // ⭐ CE-18063 — a boat or ship has no vehicle params either: its TKB hull (a 191 m ferry drew at the 5 m default). Drawing only; the click area stays the small one, or a ship would swallow the clicks on the men aboard.
+                else if (view is EntityRepository repo
+                         && Fdp.Toolkit.Motion.Locomotions.DomainOf(Fdp.Toolkit.Motion.Locomotions.Of(repo, entity)) == Fdp.Toolkit.Motion.MotionDomain.Naval)
+                    Fdp.Toolkit.Diagnostics.Gizmos.EntityFootprint.HullDimensions(repo, entity, out length, out width);
                 return;
             }
 

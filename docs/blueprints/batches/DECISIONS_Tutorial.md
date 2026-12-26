@@ -61,6 +61,8 @@ this flow.** That is now a question to drone, not an assumption.
 
 ## D-2 (`2026-12-24`, from T8a / CE-18033) — **a Bradley holds 6, the squad is 9, and a fire TEAM is not a thing you can name**
 
+✅ **DECIDED: A** — user, `2026-12-26`: *"Ok"*, to *"build the fire-team rows in the From the ORBAT… list now, and do the Fire team field on the soldier's form as a second step"*. Asked first: *"How do we know from the squad who belongs to fire team A and B"* (each man's `UnitSubordinate.FireTeam`, stamped by the squad's composition) and *"I guess it only touches ui, or do we need to extent the orders/commanda"* (UI only: boarding is already one order per man). ⛔ Out of scope: orders addressed to a team. **Built by tutorial.**
+
 📐 **Measured** (mine, then drone's, agreeing): *Crew & cargo ▸ **From the ORBAT…*** now lists the squad and its nine men, every row
 clickable. ⛔ Naming **`Infantry Squad 1`** is refused — *9 men, 6 free seats* — which is the ruled behaviour (D-1, option A) and correct.
 ⛔⛔ **And `Infantry Squad 1 A Team` cannot be offered:** every man's `UnitSubordinate.CommanderGuid` points **straight at the squad**;

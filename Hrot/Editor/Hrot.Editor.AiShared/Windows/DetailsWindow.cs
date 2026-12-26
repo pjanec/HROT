@@ -49,6 +49,12 @@ public readonly record struct DetailsTabRect(string ViewId, string Title, bool S
 /// <param name="Label">The field's label as a person reads it, e.g. <c>Fibre-optic drones (%)</c>.</param>
 public readonly record struct DetailsFieldRect(string Label, float X, float Y, float X2, float Y2);
 
+/// <summary>⭐ CE-18043 — a shown view that is no <c>FormView</c> but draws labelled controls adds their rectangles here, as last drawn (the Brain tab and its sections).</summary>
+public interface IPublishesFieldRects
+{
+    void AddFieldRects(List<DetailsFieldRect> into);
+}
+
 public sealed record DetailsWindowPanelViewModel(
     string PanelId,
     string PanelKind,
@@ -742,6 +748,8 @@ public sealed class DetailsWindow
             for (int i = 0; i < lb.Count; i++)
                 _fieldRects.Add(new DetailsFieldRect("button: " + lb[i].Label, lb[i].Min.X, lb[i].Min.Y, lb[i].Max.X, lb[i].Max.Y));
         }
+        else if (choice.View != null && _instances.TryGetValue(choice.View.Id, out var shown) && shown is IPublishesFieldRects pub)
+            pub.AddFieldRects(_fieldRects);   // ⭐ CE-18043
         // ⛔⛔ CE-18034 — the Orders tab's rects live in STATICS, and a static outlives the tab that filled it: measured, the
         //   SCENARIO form published its own 13 fields PLUS a stale `task: Location` and `then: when done`. ⚠ That is the same
         //   shadowing CE-18032 fixed, re-made with new statics. ⇒ publish them ONLY while the Orders view is the chosen one,

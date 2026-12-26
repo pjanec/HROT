@@ -1,0 +1,110 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T28_Sea_Drones.md - the answer key of tutorial T28 (CE-13196), built in the editor UI only on sparse-sea-tiny. What: three crewless sea drones (Magura V5, Magura V3, Sea Baby) lie beside a friendly frigate and are each sent 800 m out to a station. Judge: each arrives and says so (S), none runs aground, the ship stays (R). Rows from the model usv-boats-sail. ⛔ Nothing attacks, nothing is released (R-4445).",
+  "runFor": 120,
+  "golden": {
+    "every": 20
+  },
+  "expect": [
+    {
+      "name": "S1 Magura V5 USV 1 reaches its station within 30 m",
+      "on": "near",
+      "who": "Magura V5 USV 1",
+      "point": [
+        900,
+        1100
+      ],
+      "within": 30,
+      "before": 110
+    },
+    {
+      "name": "S2 Magura V3 USV 1 reaches its station within 30 m",
+      "on": "near",
+      "who": "Magura V3 USV 1",
+      "point": [
+        1000,
+        1100
+      ],
+      "within": 30,
+      "before": 110
+    },
+    {
+      "name": "S3 Sea Baby USV 1 reaches its station within 30 m",
+      "on": "near",
+      "who": "Sea Baby USV 1",
+      "point": [
+        1100,
+        1100
+      ],
+      "within": 30,
+      "before": 110
+    },
+    {
+      "name": "S4 Magura V5 USV 1 reports it has arrived",
+      "on": "field",
+      "who": "Magura V5 USV 1",
+      "path": "NavigationStatus.Result",
+      "op": "==",
+      "value": "Arrived",
+      "before": 115
+    },
+    {
+      "name": "S5 Magura V3 USV 1 reports it has arrived",
+      "on": "field",
+      "who": "Magura V3 USV 1",
+      "path": "NavigationStatus.Result",
+      "op": "==",
+      "value": "Arrived",
+      "before": 115
+    },
+    {
+      "name": "S6 Sea Baby USV 1 reports it has arrived",
+      "on": "field",
+      "who": "Sea Baby USV 1",
+      "path": "NavigationStatus.Result",
+      "op": "==",
+      "value": "Arrived",
+      "before": 115
+    },
+    {
+      "name": "R1 Magura V5 USV 1 never runs aground",
+      "never": {
+        "on": "field",
+        "who": "Magura V5 USV 1",
+        "path": "NavigationStatus.Phase",
+        "op": "==",
+        "value": "Aground"
+      }
+    },
+    {
+      "name": "R2 Magura V3 USV 1 never runs aground",
+      "never": {
+        "on": "field",
+        "who": "Magura V3 USV 1",
+        "path": "NavigationStatus.Phase",
+        "op": "==",
+        "value": "Aground"
+      }
+    },
+    {
+      "name": "R3 Sea Baby USV 1 never runs aground",
+      "never": {
+        "on": "field",
+        "who": "Sea Baby USV 1",
+        "path": "NavigationStatus.Phase",
+        "op": "==",
+        "value": "Aground"
+      }
+    },
+    {
+      "name": "R4 the frigate stays where it lies",
+      "on": "near",
+      "who": "Frigate (FFG-7 Oliver Hazard Perry) 1",
+      "point": [
+        1000,
+        150
+      ],
+      "within": 20,
+      "atEnd": true
+    }
+  ]
+}

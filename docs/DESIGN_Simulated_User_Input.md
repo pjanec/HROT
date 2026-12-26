@@ -601,7 +601,13 @@ a session of B + a click + text written and replayed at the same frame offsets (
 
 ⭐ It closes what the tutorial walk could not do (Lifecycle Review §2.9: the ORBAT drop, a plan marker, a gizmo handle). Rail: `WindowInputTests.CE4960_ADrag_*`.
 
-## ⛔⛔ A PICKER GIZMO cannot be completed by injected input *(measured `2026-12-25`, CE-18036)*
+## ✅ A PICKER GIZMO IS completed by an injected `mapClick` *(measured `2026-12-26` at `8e1f9fb891`, CE-18036 closed)*
+
+⭐ A unit pick (Device form ▸ *Controls 1* ▸ *Pick on the map*) and a location pick (*Move ▸ Pick Map*) both complete and are saved. The steps marked ⏸ for this in T10b / T26 / T27 can be walked.
+⭐⭐ **The walker is in the repo now: `scripts/ui_walk.py`** (pose, map menu, picker in both layouts, ORBAT, tabs, fields, tasks, picks, save). ⛔ Extend it; do not write another in a scratchpad — the last one died with its container.
+⭐ **`pose` checks the ZOOM too**: a scenario load re-frames the map after the pose, and at 1 px per metre a right-click finds nothing. ⭐ **An aircraft is placed in the AIR by a plain click; Shift+click parks it** (Map Interaction Q3).
+
+### ⛔ HISTORY — the section as written `2026-12-25`, superseded by the above
 
 📐 **The measurement.** A form's *Pick Map* calls `CanvasMapPickAdapter.PickLocalAsync` → `_pickers.RunPickAsync(ScenarioToolIds.PickLocation,
 FdpLocationPickerGizmo.WithHeight(onPicked …))`. With a log on both callbacks: pressing the button prints **`location pick ARMED`**, and then
@@ -666,4 +672,31 @@ the model's HMMWV is **tkb 102** — the walk would have built a different vehic
 ⇒ ⭐⭐⭐ **A `label:"Class"` query answers "which CLASSES exist", never "what governs this".** ⛔ Two of the three became claims in a design before
 another lane caught them. ⭐ **Run `scripts/find.sh <topic>` as well** — it runs graph AND grep and prints what each missed — and for anything that
 reads like a RULE, look for the owning `DESIGN_*.md` before writing "there is nothing to author".
+
+## ⛔⛔⛔ `rect2D` IS `[minX, minY, maxX, maxY]` — **NOT `[x, y, w, h]`** *(measured `2026-12-25`; it had been read wrong all along)*
+
+📌 **Source of truth:** `Hrot.Editor/DebugApi/DebugApiService.View.cs:40` —
+`camera["rect2D"] = new JsonArray(lo.X, lo.Y, hi.X, hi.Y)` where `lo = Rect2DMin`, `hi = Rect2DMax`. ⭐ **Two corners.**
+
+| ⚠ what the wrong reading did | |
+|---|---|
+| ⛔ **a "covers" test built as `r[0] <= x <= r[0]+r[2]`** silently answers for a DIFFERENT rectangle | 📐 measured: `rect2D [-1334, -860.9, 944.2, 381.7]` contains `(-300, -295)` — ⛔ the w/h reading makes it `x -1334 … -390`, which does not. **The right-click opened the menu anyway**, which is what exposed the error |
+| ⛔ **it made every pose loop give up silently** after its tries and carry on with a view it had judged wrong | ⇒ the walk then reports *"no row matched in the picker"* — ⚠ **which looks exactly like a catalogue problem and is not** |
+| ⚠ **it mis-attributed real failures** | 📌 T34's three unplaceable entities were read as *"the picker may not offer devices"*; ⭐ the picker was never the problem |
+
+| ⭐ the rule | |
+|---|---|
+| ⭐⭐⭐ **`covers(x,y)` is `r[0] <= x <= r[2] and r[1] <= y <= r[3]`** | ⛔ never `+ r[2]` / `+ r[3]` |
+| ⭐⭐ **print it as `x r[0] … r[2] · y r[1] … r[3]`** | ⛔ a printed range built the other way is wrong by the width |
+| ⭐⭐ **an EMPTY map menu after a right-click is the real "the click landed nowhere" signal** | ⭐ it is direct and needs no arithmetic — ⇒ **assert the menu has items**, and only then blame the picker |
+
+### ⭐⭐ The type rule gains a step — **a TKB type's NAME is not always the picker's LABEL** *(measured `2026-12-25`)*
+
+📐 `GET /tkb/types/2002` answers **`InfantrySoldier`** — ⛔ **no such row exists in the picker**, which offers `Rifleman`, `Officer`, `Pilot`,
+`Paratrooper`… ⭐ (642 → `Drone station` and 407 → `Recon drone` DO appear verbatim, so this is per-type, not a rule.)
+
+⇒ ⭐⭐⭐ **four steps now:** ① read the model's `TkbType` → ② `GET /tkb/types/{t}` for its name → ③ **confirm that name is in the picker's `listed`**
+*(and search by a word that is)* → ④ verify the placed entity's type against the model.
+⭐ **`listed` is the thing to read** — measured: `search "drone"` ⇒ `listedCount 54`, **54 of 54 with rectangles**, `rows 0` *(a Grid picker
+publishes no `rows`)*.
 
