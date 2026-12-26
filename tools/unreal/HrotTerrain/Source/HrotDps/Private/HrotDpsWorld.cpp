@@ -4002,6 +4002,9 @@ void UHrotDpsWorld::DefaultLife()
 	if (!KitsByType.Contains(158)) KitsByType.Add(158, Boat(TEXT("DA_Ship_FerryLCT")));
 	if (!KitsByType.Contains(159)) KitsByType.Add(159, Boat(TEXT("DA_Ship_FerryCinderella")));
 	if (!KitsByType.Contains(160)) KitsByType.Add(160, Boat(TEXT("DA_Ship_Cutter")));
+	// CE-19010 (aero, TkbEntityTypes.Sub_Type209 = 167, DESIGN_Undersea_Warfare §10): the Type 209 submarine - HROT's frame is the kit's, the origin on the hull AXIS
+	// (2.54 m under the water line surfaced; dived, z is the axis' depth) - so no offset. Live 2026-12-26 (user: "Aero lane already registered submarine type 209")
+	if (!KitsByType.Contains(167)) KitsByType.Add(167, Boat(TEXT("DA_Sub_Type209")));
 	// U-50 (CE-3816, NOTE_Backend_To_UnrealIg_New_Vehicle_Types): the ten new models by TKB id, so a DIS change on HROT's side never re-routes one
 	// (by DIS they fell to the F-16D, the AH-64 and the T-72). Kits keep the model's own size (HROT's body box is for hits only)
 	{
