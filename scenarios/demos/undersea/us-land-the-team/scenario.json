@@ -1,0 +1,120 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "sparse-sea-tiny",
+  "description": "What: A submarine lies at periscope depth off a coast with a squad aboard that is not in the world yet. The squad asks to be put ashore; nothing can leave a dived boat. At 40 s the submarine is ordered to the surface. Two rubber boats appear beside it with the nine soldiers sitting in them, run to the beach and the soldiers get out and go inland. The submarine dives again. Judge: no boat before it has surfaced, the boats start beside the hull, all nine men stand on dry ground, nobody swims, and the submarine is down again at the end. Fail: a boat comes out of a dived submarine, a man is missing, or men land in the water."
+ },
+ "entities": {
+  "c1904800-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     1000,
+     3250,
+     -12.84
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "EntityInfo": {
+    "Name": "Submarine",
+    "ForceId": "Hostile"
+   },
+   "TkbIdentity": {
+    "TkbType": 167
+   },
+   "Health": {
+    "Current": 5000,
+    "Max": 5000
+   },
+   "DiveOrder": {
+    "DepthM": 10.3,
+    "Standing": "Periscope",
+    "Quick": 0
+   }
+  },
+  "c1904800-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     1000,
+     3250,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EntityInfo": {
+    "Name": "Raid Platoon",
+    "ForceId": "Hostile"
+   },
+   "TkbIdentity": {
+    "TkbType": 305
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "c1904800-0000-4000-8000-000000000161",
+       "executingEngine": "",
+       "behaviorName": "AmphibiousAssault",
+       "behaviorParams": {
+        "Lane": [
+         1000,
+         3703,
+         0
+        ]
+       },
+       "triggers": []
+      }
+     ]
+    }
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "c1904800-0000-4000-8000-000000000001",
+    "Designation": "SquadLeader"
+   }
+  },
+  "c1904800-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     1000,
+     3250,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EntityInfo": {
+    "Name": "Raid 1",
+    "ForceId": "Hostile"
+   },
+   "TkbIdentity": {
+    "TkbType": 302
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "c1904800-0000-4000-8000-000000000002",
+    "Designation": "SquadLeader"
+   },
+   "StowedAboard": {
+    "Ship": "c1904800-0000-4000-8000-000000000001"
+   }
+  }
+ }
+}

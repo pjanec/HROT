@@ -1,0 +1,100 @@
+{
+ "$doc": "docs/designs/undersea/DESIGN_Undersea_Warfare.md section 10 F-7 (CE-19048). R-3130: (R) realism rows strict, (F) feature rows.",
+ "runFor": 330,
+ "golden": false,
+ "later": [
+  "Submarine W1 Boat 1",
+  "Submarine W1 Boat 2"
+ ],
+ "do": [
+  {
+   "name": "it is ordered up",
+   "at": 40,
+   "order": {
+    "who": "Submarine",
+    "kind": "behavior",
+    "behavior": "SetDepth",
+    "params": {
+     "Depth": "Surface"
+    }
+   }
+  },
+  {
+   "name": "and down again",
+   "at": 180,
+   "order": {
+    "who": "Submarine",
+    "kind": "behavior",
+    "behavior": "SetDepth",
+    "params": {
+     "Depth": "Deep"
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) it lies at periscope depth first",
+   "on": "field",
+   "who": "Submarine",
+   "path": "SimTransform.Position.2",
+   "op": "<",
+   "value": -11,
+   "before": 30
+  },
+  {
+   "name": "(R1) no boat leaves a dived submarine",
+   "never": {
+    "on": "exists",
+    "who": "*Submarine W1 ",
+    "quantifier": "any"
+   },
+   "before": 45
+  },
+  {
+   "name": "(F2) two boats are launched once it is up",
+   "on": "exists",
+   "who": "*Submarine W1 Boat",
+   "quantifier": "atLeast:2",
+   "after": 45,
+   "before": 160
+  },
+  {
+   "name": "(F3) beside it",
+   "on": "close",
+   "who": "*Submarine W1 Boat",
+   "from": "Submarine",
+   "m": 25,
+   "after": 45,
+   "before": 160
+  },
+  {
+   "name": "(F4) all nine men stand on dry ground",
+   "on": "land",
+   "who": "*Raid 1 ",
+   "is": "dry",
+   "quantifier": "atLeast:9",
+   "after": 60,
+   "before": 320
+  },
+  {
+   "name": "(R2) nobody ever swims",
+   "never": {
+    "on": "field",
+    "who": "*Raid 1 ",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "(F5) and it is down again at the end",
+   "on": "field",
+   "who": "Submarine",
+   "path": "SimTransform.Position.2",
+   "op": "<",
+   "value": -11,
+   "atEnd": true
+  }
+ ]
+}

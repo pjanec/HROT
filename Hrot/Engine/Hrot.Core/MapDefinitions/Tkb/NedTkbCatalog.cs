@@ -2931,12 +2931,12 @@ namespace Hrot.Map.Definitions.Tkb
             //    turn, acceleration, health, sensor range, faction (the rescue boat neutral) ──
             const Fdp.Toolkit.Behavior.Components.SeatRole Helm = Fdp.Toolkit.Behavior.Components.SeatRole.Driver;
             void SmallBoat(long type, string name, string color, byte faction, Fdp.Toolkit.Tkb.Domain.HullParamsDto hull,
-                float length, float beam, float draft, float top, float eye, (float X, float Y, float Z)[] seats, int standingHelm = -1)
+                float length, float beam, float draft, float top, float eye, (float X, float Y, float Z)[] seats, int standingHelm = -1, long helmsman = 0)
             {
                 var carrier = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Open };
                 for (int i = 0; i < seats.Length; i++)
                     carrier.Seats.Add(AtPort(i == 0 ? Helm : Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, seats[i].X, seats[i].Y, seats[i].Z,
-                        i == standingHelm ? Fdp.Toolkit.Tkb.Domain.SeatPose.Stand : Fdp.Toolkit.Tkb.Domain.SeatPose.Sit));
+                        i == standingHelm ? Fdp.Toolkit.Tkb.Domain.SeatPose.Stand : Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, startWith: i == 0 ? helmsman : 0));
                 builder.DefineVehicle(type, name)
                     .WithVisual(type, v => { v.SymbolCode = "SFSPCU---------"; v.ColorHex = color; v.ShowLabel = true; })
                     .WithHull(type, hull)
@@ -2970,7 +2970,7 @@ namespace Hrot.Map.Definitions.Tkb
                     (-0.40f, 0.68f, 0.41f), (-0.40f, -0.68f, 0.41f),
                     (0.45f, 0.68f, 0.41f), (0.45f, -0.68f, 0.41f),
                     (1.25f, 0.62f, 0.45f), (1.25f, -0.62f, 0.45f),       // forward, where the tubes close in
-                });
+                }, helmsman: TkbEntityTypes.Infantry_Rifleman);   // ⭐ CE-19048 — with its coxswain, as the RHIB: he brings it back once the others are ashore
             SmallBoat(TkbEntityTypes.Boat_FastRib, "Fast RIB", "#4A4F55", 1,
                 new() { MaxSpeedMps = 20f, TurnRateDeg = 35f, AccelMps2 = 3.5f, DraughtM = 0.20f },
                 4.66f, 1.68f, 0.20f, 1.18f, 1.6f, new[]
@@ -3549,6 +3549,10 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithFaction(TkbEntityTypes.Sub_Type209, 2)
                 .WithBehavior(TkbEntityTypes.Sub_Type209, Hrot.Map.Definitions.Behavior.BehaviorNames.SubmarineSop)
                 .WithDisType(TkbEntityTypes.Sub_Type209, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Sub_Type209));
+
+            // ⭐ CE-19048 (§10 F-7) — its RAIDING CRAFT: the small ship's stock and launch path (CE-13111), created beside the hull while it lies surfaced (DroneHqs.CanLaunch)
+            tkbDb.GetByType(TkbEntityTypes.Sub_Type209)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto { LaunchForwardM = 0f, LaunchSideM = 8f });
+            tkbDb.GetByType(TkbEntityTypes.Sub_Type209)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneStockDto { Entries = new() { new() { Type = TkbEntityTypes.Boat_Crrc, Count = 4 } } });
 
             // ── the SPz PUMA — the Bradley's armour, weapons (the 25 mm stands for the MK30, the TOW for Spike) and six dismounts; the note's size, turret and trunnion ──
             builder

@@ -89,8 +89,9 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐ CE-13090 (Drone_War §14.11 DW-31) — a FLYING platform (a helicopter) releases its drones in the air: under it, at its velocity; a standing one beside it
             bool flying = InFlight(world, hq, out var platformVelocity);
             Vector3 at = flying ? (Vector3)world.GetComponentRO<SimTransform>(hq).Position - new Vector3(0f, 0f, DropBelowM)
-                            : (Vector3)DroneHqs.LaunchPointOf(world, hq, hqType?.LaunchForwardM ?? 6f);
-            var side = Vector3.Transform(Vector3.UnitY, rot); side.Z = 0f;
+                            : (Vector3)DroneHqs.LaunchPointOf(world, hq, hqType?.LaunchForwardM ?? 6f, hqType?.LaunchSideM ?? 0f);
+            bool beside = !flying && hqType is { LaunchSideM: not 0f };   // ⭐ CE-19048 — beside a hull: one behind the other along it
+            var side = Vector3.Transform(beside ? Vector3.UnitX : Vector3.UnitY, rot); side.Z = 0f;
             side = side.LengthSquared() < 1e-6f ? Vector3.UnitY : Vector3.Normalize(side);
             float spacing = extras != null ? BoatSpacingM : SpacingM;
 
