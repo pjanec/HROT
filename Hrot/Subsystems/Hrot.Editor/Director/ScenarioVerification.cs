@@ -20,6 +20,10 @@ namespace Hrot.Editor.Director
     {
         EntityRepository? World { get; }
 
+        /// <summary>⭐ CE-5130 — the points (x, y) and length of the ground trajectory <paramref name="trajectoryId"/> the host's mover follows; false = this host holds no pool (the recorded
+        /// <c>PathTrace</c> is read instead).</summary>
+        bool TryGetPath(int trajectoryId, List<System.Numerics.Vector2> into, out float length) { length = 0f; return false; }
+
         /// <summary>⭐ CE-4778 (TI-1, docs/DESIGN_Simulated_User_Input.md §8; R-4305) — the world TEST input enters: where a person's does. On a composed / threaded node that is the PRESENTATION world A (the scripted
         /// stations and the fake replicas publish on its bus; the A→S hop carries the events to S, as for a user's station — ⛔ never straight into S, which is how CE-1993 hid); on a single-world host the one world.</summary>
         EntityRepository? InputWorld => World;
@@ -194,13 +198,15 @@ namespace Hrot.Editor.Director
     /// "it never happened", and the report must tell them apart.</remarks>
     /// <remarks>⭐ <c>CE-2458</c> <see cref="By"/>: a broken <c>never</c> over units (<c>cover</c>, <c>still</c>, <c>exposed</c>, <c>field</c>) names the unit that
     /// broke it — a layer-1 realism row is only actionable when it says WHO (📐 uf-car-shootout: "someone stood in sight 15 s").</remarks>
-    public sealed record Verdict(string Name, bool Ok, double? Time, string Kind, double? Outside = null, string? By = null)
+    public sealed record Verdict(string Name, bool Ok, double? Time, string Kind, double? Outside = null, string? By = null, double? Value = null, string? Note = null)
     {
         public JsonObject ToJson() => new()
         {
             ["name"] = Name, ["ok"] = Ok, ["t"] = Time is { } t ? Math.Round(t, 4) : null, ["kind"] = Kind,
             ["heldOutsideItsWindowAt"] = Outside is { } o ? Math.Round(o, 4) : null,
             ["by"] = By,
+            ["value"] = Value,   // ⭐ CE-3880 — what a load row measured (s or MB)
+            ["note"] = Note,
         };
     }
 
@@ -365,7 +371,9 @@ namespace Hrot.Editor.Director
         }
 
         public IReadOnlyList<Verdict> Verdicts() => _checks.Expect.Select(e =>
-            (e.If != null && !_times.ContainsKey(e.If)) || (e.Unless != null && _times.ContainsKey(e.Unless)) ? new Verdict(e.Name, true, null, "skipped")
+            // ⭐ CE-5103 — a route cue reads the mover's path in the world (editor tier); a host with none says so rather than failing it
+            e.Cue.On == "route" && _w.World is null && _w.SimWorld is null ? new Verdict(e.Name, true, null, "skipped", Note: "the route cue is judged in the editor tier only")
+            : (e.If != null && !_times.ContainsKey(e.If)) || (e.Unless != null && _times.ContainsKey(e.Unless)) ? new Verdict(e.Name, true, null, "skipped")
             : e.AtPausedFrame is { } apf ? new Verdict(e.Name, _times.ContainsKey(e.Name), _times.TryGetValue(e.Name, out var pt) ? pt : null, $"pausedFrame:{apf}")
             : e.Never ? new Verdict(e.Name, !_broken.ContainsKey(e.Name), _broken.TryGetValue(e.Name, out var b) ? b : null, "never",
                                     By: _brokenBy.TryGetValue(e.Name, out var by) ? by : null)
@@ -475,6 +483,8 @@ namespace Hrot.Editor.Director
                     return BearingHolds(c) ? _rel : null;      // ⭐ CE-13146 — per unit
                 case "share":
                     return null;                               // ⭐ CE-13146 — judged at the end (ShareHolds)
+                case "route":
+                    return RouteHolds(c) ? _rel : null;        // ⭐ CE-5130 — per unit
                 case "near" when c.In != null:
                     return NearInHolds(c) ? _rel : null;       // ⭐ CE-13146 — per unit, in the vehicle's frame
                 case "solid":   // ⭐ CE-11116 — a solid building (garage, shed) standing / collapsed, as the record says
@@ -1459,6 +1469,100 @@ namespace Hrot.Editor.Director
             return true;
         }
 
+        // ── ⭐⭐ CE-5130 — the route cue (DESIGN_Sparse_Terrain_Build §7a): the path the mover HOLDS, never a second plan ──────
+
+        /// <summary>A GROUND plan "ends at the order's point" within this (m), or the order's arrival radius when larger: a vehicle's plan may be partial and read the same
+        /// (NOTE_Backend_To_Zones_Partial_Ground_Plan).</summary>
+        public const float GroundRouteEndM = 5f;
+
+        /// <summary>The same for a boat's or an aircraft's path: an open-water route ends within a cell of its point, its end pulled back half a ship.</summary>
+        public const float AirPathEndM = 250f;
+
+        private readonly List<System.Numerics.Vector2> _route = new();
+
+        private bool RouteHolds(CheckCue c)
+        {
+            if (c.Spec.Who is not { } who || (_w.SimWorld ?? _w.World) is not { } world) return false;
+            int units = 0, held = 0;
+            foreach (var id in UnitsNamed(who))
+            {
+                var e = new Fdp.Toolkit.Replication.EntityRef(id).Resolve(world);
+                if (e.IsNull || !world.IsAlive(e)) continue;
+                units++;
+                if (Lasted(c, id, RouteOf(world, e, out float length, out bool planned) && RouteMatches(c, length, planned))) held++;
+            }
+            return Quantified(c.Quantifier, units, held);
+        }
+
+        private bool RouteMatches(CheckCue c, float length, bool planned)
+        {
+            if (c.Planned is { } wanted && wanted != planned) return false;
+            if (c.RouteLength is { } l && !Compare(JsonValue.Create((double)length), l.Op, l.Value)) return false;
+            float within = c.Spec.Within;
+            if (c.Ends is { } end && System.Numerics.Vector2.Distance(_route[^1], end) > within) return false;
+            if (c.Passes is { } pass && DistanceToRoute(pass) > within) return false;
+            if (c.Avoids is { } avoid && DistanceToRoute(avoid) <= within) return false;
+            return true;
+        }
+
+        private float DistanceToRoute(System.Numerics.Vector2 p)
+        {
+            float best = System.Numerics.Vector2.Distance(_route[0], p);
+            for (int i = 1; i < _route.Count; i++)
+            {
+                var a = _route[i - 1];
+                var d = _route[i] - a;
+                float len = d.LengthSquared();
+                float t = len > 1e-9f ? Math.Clamp(System.Numerics.Vector2.Dot(p - a, d) / len, 0f, 1f) : 0f;
+                best = MathF.Min(best, System.Numerics.Vector2.Distance(p, a + d * t));
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// Fills <c>_route</c> with the path the mover of <paramref name="e"/> holds for its CURRENT order: a boat's / aircraft's <c>AirPath</c>, else the ground mover's
+        /// trajectory (<c>NavState.TrajectoryId</c>: the host's pool, or the recorded <c>PathTrace</c> — thinned to 32 points — where the host has none).
+        /// <paramref name="planned"/> = it is a whole one: its end is at the order's point.
+        /// </summary>
+        private bool RouteOf(EntityRepository world, Entity e, out float length, out bool planned)
+        {
+            _route.Clear();
+            length = 0f;
+            planned = false;
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.NavigationIntent>() || !world.HasComponent<Fdp.Toolkit.Navigation.NavigationIntent>(e)) return false;
+            var intent = world.GetComponent<Fdp.Toolkit.Navigation.NavigationIntent>(e);
+            if (intent.Mode == Fdp.Toolkit.Navigation.NavigationMode.None) return false;
+            bool toPoint = intent.Mode is Fdp.Toolkit.Navigation.NavigationMode.PathToPoint or Fdp.Toolkit.Navigation.NavigationMode.DirectPoint;
+
+            if (world.TryGetTable(typeof(Fdp.Toolkit.Motion.AirPath), out _) && world.HasManagedComponent<Fdp.Toolkit.Motion.AirPath>(e))
+            {
+                var path = ((Fdp.ModuleHost.Abstractions.ISimulationView)world).GetManagedComponentRO<Fdp.Toolkit.Motion.AirPath>(e);
+                if (path.IntentId != intent.IntentId || path.Points.Length < 2) return false;
+                foreach (var p in path.Points) _route.Add(new System.Numerics.Vector2(p.X, p.Y));
+                length = path.Length;
+                var goal = (System.Numerics.Vector3)intent.FinalDestination;
+                planned = !toPoint || System.Numerics.Vector2.Distance(_route[^1], new(goal.X, goal.Y)) <= MathF.Max(intent.ArrivalRadius, AirPathEndM);
+                return true;
+            }
+
+            if (!world.IsComponentTypeRegistered<CarKinem.Core.NavState>() || !world.HasComponent<CarKinem.Core.NavState>(e)) return false;
+            var nav = world.GetComponentRO<CarKinem.Core.NavState>(e);
+            if (nav.Mode != CarKinem.Core.KinematicsMode.CustomTrajectory || nav.TrajectoryId == 0) return false;
+            if (!world.HasComponent<Fdp.Toolkit.Navigation.NavigationStatus>(e) || world.GetComponentRO<Fdp.Toolkit.Navigation.NavigationStatus>(e).IntentId != intent.IntentId) return false;
+            if (!_w.TryGetPath(nav.TrajectoryId, _route, out length))
+            {
+                if (!world.IsComponentTypeRegistered<CarKinem.Core.PathTrace>() || !world.HasComponent<CarKinem.Core.PathTrace>(e)) return false;
+                var trace = world.GetComponent<CarKinem.Core.PathTrace>(e);
+                if (trace.TrajectoryId != nav.TrajectoryId) return false;
+                foreach (var p in trace.PointsRO()) _route.Add(new System.Numerics.Vector2(p.Position.X, p.Position.Y));
+                length = trace.TotalLength;
+            }
+            if (_route.Count < 2) return false;
+            var to = Fdp.Toolkit.Navigation.NavigationDestination.Of(world, e, intent);
+            planned = !toPoint || System.Numerics.Vector2.Distance(_route[^1], new(to.X, to.Y)) <= MathF.Max(intent.ArrivalRadius, GroundRouteEndM);
+            return true;
+        }
+
         private static bool Quantified(string quantifier, int units, int held) => quantifier switch
         {
             "any" => held > 0,
@@ -2315,6 +2419,13 @@ namespace Hrot.Editor.Director
         public ScenarioChecks Checks => _checks;
         public ConditionBook Book => _book;
 
+        /// <summary>⭐ <c>CE-3880</c> — what the load cost, set by the host when the scenario starts running (<see cref="RunLoad"/>); judged at <see cref="Finish"/> against
+        /// the checks' <c>load</c>. Null with a <c>load</c> entry ⇒ its rows are red ("not measured").</summary>
+        public LoadMeasure? Load { get; set; }
+
+        /// <summary>⭐ <c>CE-5136</c> — the measured process holds every node of the cluster (--mode all): the per-node memory bound is not judged.</summary>
+        public bool OneProcessHoldsEveryNode { get; set; }
+
         /// <summary>⭐ CE-4045 H5 — the run's own snapshots so far (null when the checks snapshot nothing).</summary>
         public ScenarioGolden? Run => _run;
 
@@ -2785,11 +2896,12 @@ namespace Hrot.Editor.Director
             r.Verdicts.AddRange(_book.Verdicts());
             r.Problems.AddRange(ActionProblems);
             foreach (var a in _checks.Do.Where(a => !_done.Contains(a))) r.Problems.Add($"an action never ran (its time '{a.At}' was not reached)");
-            if (_run == null) return r;
+            if (_run == null) { r.Verdicts.AddRange(RunLoad.Judge(_checks.Load, Load, OneProcessHoldsEveryNode)); return r; }
             if (_run.LastTime < rel - 1e-6) _run.Snapshot(rel);   // the end state is always in the golden
             var json = _run.ToJson(_checks.Scenario, steps, _book);
             json["verdicts"] = new JsonObject(r.Verdicts.Select(v => KeyValuePair.Create(v.Name, (JsonNode?)(v.Time is { } t ? Math.Round(t, 4) : null))));
             r.GoldenJson = json;
+            r.Verdicts.AddRange(RunLoad.Judge(_checks.Load, Load, OneProcessHoldsEveryNode));   // ⭐ CE-3880 — after the golden's verdicts: what a load costs is the machine's, never part of the world's golden
             if (_capture)
             {
                 bool ok = r.Problems.Count == 0 && r.Verdicts.All(v => v.Ok);

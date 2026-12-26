@@ -104,11 +104,11 @@ and one needing a **collection AND a number** *(`string[] Items` + `int Gold`)*.
 
 | | |
 |---|---|
-| **converted and green** | **140 fixtures**, 53 commits |
+| **converted and green** | **141 fixtures**, 54 commits |
 | **ids returned to production** | **34** — the 32 before, plus `220, 221`. ⛔⛔ **But see the correction below: returning one usually frees NOTHING** |
 | 🔴 **the id space** | **FULL.** Measured `2026-12-24` (multi-declarator-aware scan): **484** production constants, **ONE** free id in `0..511` — `280`, and `CE-16025` has spent it. ⚠ The header's *"~38 free, ~5/week ⇒ ~8 weeks"* is VOID |
 | 🔴 **what a fixture usually is** | **squatting on a LIVE production id** — **188 sites across 135 ids** — dormant only because that assembly never loads the one declaring the production type. 📌 `220`/`221` were `AnimationChannel`/`LookAtChannel`. ⇒ the payoff is **removing a latent collision**, not headroom (design §6a) |
-| **declarations left** | **148** in 69 files |
+| **declarations left** | **147** in 69 files |
 | **projects at ZERO** | `Hrot.SimHost.Tests`, `Hrot.ClusterRunner.Tests`, `Hrot.SimHost.Integration.Tests` *(already — its only grep hit is a COMMENT)*, ⭐ **`Fdp.ModuleHost.Tests`** *(25 fixtures, 270/270)*, ⭐ **`Fdp.Network.Cyclone.Tests`** *(112/112)* |
 | **the rail** | ⭐ `scripts/test-component-ids-check.py` — **red-proved**, ratchets against a per-file baseline; re-baseline after each conversion |
 | **the magic number** | ⭐ gone: `mask.SetBit(297)` → `ComponentTypeRegistry.GetId(typeof(HarnessVelocity))` (R-16000) |
@@ -228,9 +228,12 @@ serializer picks components with `GetSaveableMask()` (`!NoScenario`) but EXTRACT
 (`clone || !NoPreview`). ⇒ a `[DataPolicy(NoPreview)]` component passes the mask, finds no entry, and is
 **SILENTLY skipped** (`ScenarioSerializer.cs:267`, `if (fieldObj == null) continue;`). `PositionGeodetic` is
 exactly that, which is why `"-Infinity"` never reached the JSON.
-⇒ ⭐ **For this fixture the practical consequence is simple: the replacement must be `DataPolicy.Default`
-(or at least snapshotable) AND carry a double.** That component may not exist; `497` stays an exception until
-someone looks.
+⇒ ⭐⭐⭐ **AND THAT UNBLOCKED IT — `497` IS NOW CONVERTED, not an exception.** Knowing the rule *(the component
+must be snapshotable **and** saveable, i.e. `DataPolicy.Default`)* turned the search into one query: exactly
+**two** production components are `Default` and carry a `double` field — `ConvoyProgress` and `VehicleLights`.
+⭐ `ConvoyProgress { double ArcS }` takes the `-Infinity`; `WeaponState`'s two floats take the `NaN` and the
+ordinary `1.5`. ✅ Green first try. 📌 **Two blind attempts failed; the measured one succeeded immediately** —
+that is the whole argument for pinning a mechanism instead of retrying.
 ⚠⚠ **It does NOT explain §4b** (`ScenarioSaveLoadTests`): `SimTransform` / `SimVelocity` are both
 `DataPolicy.Default`, so they are snapshotable and saveable. ⛔ **§4b remains unpinned — do not let `CE-16029`
 close it.**

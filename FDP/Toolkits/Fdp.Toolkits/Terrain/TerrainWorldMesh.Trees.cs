@@ -22,9 +22,9 @@ namespace Fdp.Toolkit.Terrain
         /// <c>density × cell area</c> of each wood cell whose centre lies in the chunk, placed by a hash of the cell. Far: the lone crowns + the wood as a CANOPY sheet
         /// (corners at the ground + the cell's canopy) with walls down to the crown base where the neighbour cell is not wood. Deterministic.
         /// </summary>
-        public static void BuildChunkTrees(TerrainWorld world, int cx, int cy, bool near, List<Vector3> v, List<int> t, List<TerrainTriangleTag> g)
+        public static void BuildChunkTrees(TerrainWorld world, int cx, int cy, bool near, List<Vector3> v, List<int> t, List<TerrainTriangleTag> g, int set = 0)
         {
-            var ch = Chunks.For(world);
+            var ch = Chunks.For(world, set);
             int k = (cy * ch.Layout.Nx) + cx;
             if ((uint)k >= (uint)ch.Prisms.Length) return;
             foreach (int p in ch.Prisms[k])
@@ -37,19 +37,20 @@ namespace Fdp.Toolkit.Terrain
             }
             if (world.Woods is not { } woods) return;
 
-            var min = ch.Layout.ChunkMin(cx, cy); var max = ch.Layout.ChunkMax(cx, cy);
+            var min = ch.Layout.ChunkMin(cx, cy); var max = Vector2.Min(ch.Layout.ChunkMax(cx, cy), ch.Max);
             float cell = TerrainWoods.Cell;
             var o = woods.Origin;
             int c0 = Math.Max(0, (int)MathF.Ceiling(((min.X - o.X) / cell) - 0.5f)), c1 = Math.Min(woods.Columns - 1, (int)MathF.Ceiling(((max.X - o.X) / cell) - 0.5f) - 1);
             int r0 = Math.Max(0, (int)MathF.Ceiling(((min.Y - o.Y) / cell) - 0.5f)), r1 = Math.Min(woods.Rows - 1, (int)MathF.Ceiling(((max.Y - o.Y) / cell) - 0.5f) - 1);
-            if (near) { AddPolygonTrees(world, o, cell, min, max, burntOnly: false, v, t, g); return; }
-            AddPolygonTrees(world, o, cell, min, max, burntOnly: true, v, t, g);   // ⭐ CE-6577 — a burnt wood has no canopy to stand for it far off: its bare trunks are drawn
+            if (near) { AddPolygonTrees(world, ch, o, cell, min, max, burntOnly: false, v, t, g); return; }
+            AddPolygonTrees(world, ch, o, cell, min, max, burntOnly: true, v, t, g);   // ⭐ CE-6577 — a burnt wood has no canopy to stand for it far off: its bare trunks are drawn
             for (int r = r0; r <= r1; r++)
                 for (int c = c0; c <= c1; c++)
                 {
                     var (density, canopy) = woods.CellAt(c, r);
                     if (density <= 0f || canopy <= 0f || woods.BurntAt(c, r)) continue;
                     float x0 = o.X + (c * cell), y0 = o.Y + (r * cell);
+                    if (!ch.Owns(new Vector2(x0 + cell * 0.5f, y0 + cell * 0.5f))) continue;   // ⭐ CE-5103 — another set's ground
                     AddCanopyCell(world, woods, c, r, x0, y0, cell, canopy, v, t, g);
                 }
         }
@@ -61,7 +62,7 @@ namespace Fdp.Toolkit.Terrain
         /// ⛔ Was: a whole 25 m cell planted wherever the cell's CENTRE fell inside the polygon ⇒ trees up to ~12.5 m beyond the edge and bare strips inside it. The SIMULATION's
         /// woods stay per cell (sight, fire, the navmesh — R-4190 T-2), and so does the far canopy sheet; only the drawn trees follow the drawn polygon.
         /// </summary>
-        private static void AddPolygonTrees(TerrainWorld world, Vector2 o, float cell, Vector2 min, Vector2 max, bool burntOnly, List<Vector3> v, List<int> t, List<TerrainTriangleTag> g)
+        private static void AddPolygonTrees(TerrainWorld world, Chunks ch, Vector2 o, float cell, Vector2 min, Vector2 max, bool burntOnly, List<Vector3> v, List<int> t, List<TerrainTriangleTag> g)
         {
             var surfaces = world.Surfaces;
             for (int si = 0; si < surfaces.Count; si++)
@@ -76,7 +77,7 @@ namespace Fdp.Toolkit.Terrain
                     {
                         float x0 = o.X + (c * cell), y0 = o.Y + (r * cell);
                         float mx = x0 + (cell * 0.5f), my = y0 + (cell * 0.5f);
-                        if (mx < min.X || mx >= max.X || my < min.Y || my >= max.Y) continue;   // the chunk that holds the cell's centre owns it
+                        if (mx < min.X || mx >= max.X || my < min.Y || my >= max.Y || !ch.Owns(new Vector2(mx, my))) continue;   // the chunk that holds the cell's centre owns it
                         int n = (int)MathF.Round(s.Density * cell * cell / 10000f);
                         for (int i = 0; i < n; i++)
                         {

@@ -135,6 +135,54 @@ public class TileSourceEqualityTests
         Assert.Equal(0, between);
     }
 
+    /// <summary>
+    /// ⭐⭐ <c>CE-5130</c> follow-up — the LARGE-LAND concept, built in memory (≤ 5 s with its bake): a 10 km outer on 50 m posts, two 240 m town insets 8 km
+    /// apart and a ridge too steep to drive between them. A vehicle's plan leaves one town, goes round the ridge on the coarse outer mesh and ends in the other,
+    /// whole and no more than 1.5 × the straight line. The production planner (the navmesh provider a unit's solver asks).
+    /// 🔴 Red-proof: the ridge flattened ⇒ the plan crosses x = 4000 inside it.
+    /// </summary>
+    [Fact]
+    public void CE5130_Concept_ALargeLand_AVehicleDrivesFromTownToTown_OverTheCoarseMesh_RoundTheRidge()
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var w = new TerrainWorld { Name = "concept-land", BoundsMin = new System.Numerics.Vector2(-1000f, -5000f), BoundsMax = new System.Numerics.Vector2(9000f, 5000f),
+                                   Insets = new[] { FlatInset("east town", -120f), FlatInset("west town", 7880f) } };
+        const int n = 201;
+        var z = new float[n * n];
+        for (int r = 0; r < n; r++)
+            for (int c = 0; c < n; c++)
+            {
+                float x = -1000f + c * 50f, y = -5000f + r * 50f;
+                // the ridge: x 3900 … 4100, |y| ≤ 2000, 300 m high (slopes well past a vehicle's limit)
+                z[r * n + c] = MathF.Abs(x - 4000f) <= 100f && MathF.Abs(y) <= 2000f ? 305f : 5f;
+            }
+        w.AttachOuter(new OuterGround(new TerrainHeightGrid(new System.Numerics.Vector2(-1000f, -5000f), 50f, n, n, z)));
+        var nav = new RecastNavmeshFactory { TileCache = null, Layers = NavLayerMask.Vehicle, NavalDraughtM = 0f, ShipDraughtM = 0f, BandWater = false }.Build(w)!;
+
+        var from = new System.Numerics.Vector3(0f, 120f, 5f);
+        var to = new System.Numerics.Vector3(8000f, 120f, 5f);
+        var buf = new NavWaypoint[512];
+        int count = nav.PlanPath(from, to, buf, (uint)NavLayerMask.Vehicle);
+        clock.Stop();
+
+        Assert.True(count > 2, "a plan");
+        var end = buf[count - 1].Position;
+        Assert.True(System.Numerics.Vector2.Distance(new(end.X, end.Y), new(to.X, to.Y)) <= 5f, $"… whole, into the other town, not {end}");
+        float length = 0f;
+        for (int i = 1; i < count; i++)
+        {
+            length += System.Numerics.Vector3.Distance(buf[i - 1].Position, buf[i].Position);
+            var a = buf[i - 1].Position; var b = buf[i].Position;
+            if ((a.X - 4000f) * (b.X - 4000f) <= 0f && a.X != b.X)
+            {
+                float y = a.Y + (b.Y - a.Y) * (4000f - a.X) / (b.X - a.X);
+                Assert.True(MathF.Abs(y) > 2000f, $"over the ridge at y {y:0}");
+            }
+        }
+        Assert.InRange(length, 8000f, 1.5f * 8000f);
+        Assert.True(clock.Elapsed.TotalSeconds < 5.0, $"the concept fixture takes {clock.Elapsed.TotalSeconds:0.0} s (budget 5 s)");
+    }
+
     // ── ⭐⭐ CE-5096 (sparse terrain B5 ①) — the bake recipe is one record, NavmeshBakeSettings ──────────────────────────────
 
     private static (RecastNavmeshFactory Factory, INavmeshProvider? Provider) Bake(TerrainWorld w, NavmeshBakeSettings settings)

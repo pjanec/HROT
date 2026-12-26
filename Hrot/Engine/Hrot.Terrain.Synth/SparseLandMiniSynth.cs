@@ -53,15 +53,28 @@ public static class SparseLandMiniSynth
         return (float)h;
     }
 
+    /// <summary>⭐ CE-5500 — a north–south river's reach from <paramref name="y0"/> to <paramref name="y1"/>: its banks <paramref name="half"/> m either side of
+    /// <paramref name="riverX"/>, a vertex every 25 m, counter-clockwise (shared with <see cref="BigLandSynth"/>).</summary>
+    internal static List<(double, double)> RiverReach(Func<double, double> riverX, double half, double y0, double y1)
+    {
+        var l = new List<(double, double)>(); var r = new List<(double, double)>();
+        for (double y = y0; y <= y1 + 1e-9; y += 25) { l.Add((riverX(y) - half, y)); r.Add((riverX(y) + half, y)); }
+        r.Reverse(); l.AddRange(r); l.Reverse(); l.Add(l[0]); return l;   // counter-clockwise
+    }
+
+    /// <summary>⭐ CE-5500 — a flat one-storey house, 10 × 8 m centred on (<paramref name="cx"/>, <paramref name="cy"/>), its base the lowest ground under its corners,
+    /// not enterable (the sparse tests need footprints, not rooms) — shared with <see cref="BigLandSynth"/>.</summary>
+    internal static Building House(string id, double cx, double cy, Func<double, double, float> height)
+    {
+        var ring = new List<(double X, double Y)> { (cx - 5, cy - 4), (cx + 5, cy - 4), (cx + 5, cy + 4), (cx - 5, cy + 4), (cx - 5, cy - 4) };
+        double z = double.MaxValue;
+        foreach (var (x, y) in ring) z = Math.Min(z, height(x, y));
+        return new Building(id, ring, Math.Round(z, 2), 4, "flat", null, new[] { Math.Round(z, 2) }, Array.Empty<Opening>(), Enterable: false);
+    }
+
     public static List<AreaFeature> Water()
     {
-        var deepS = new List<(double, double)>(); var ford = new List<(double, double)>(); var deepN = new List<(double, double)>();
-        List<(double, double)> Reach(double y0, double y1)
-        {
-            var l = new List<(double, double)>(); var r = new List<(double, double)>();
-            for (double y = y0; y <= y1 + 1e-9; y += 25) { l.Add((RiverX(y) - RiverHalf, y)); r.Add((RiverX(y) + RiverHalf, y)); }
-            r.Reverse(); l.AddRange(r); l.Reverse(); l.Add(l[0]); return l;   // counter-clockwise
-        }
+        List<(double, double)> Reach(double y0, double y1) => RiverReach(RiverX, RiverHalf, y0, y1);
         return new List<AreaFeature>
         {
             new(Reach(-Half, FordY - FordHalf), "river") { Level = RiverLevel },
@@ -90,13 +103,7 @@ public static class SparseLandMiniSynth
     public static List<Building> Buildings()
     {
         var list = new List<Building>();
-        void House(string id, double cx, double cy)
-        {
-            var ring = new List<(double X, double Y)> { (cx - 5, cy - 4), (cx + 5, cy - 4), (cx + 5, cy + 4), (cx - 5, cy + 4), (cx - 5, cy - 4) };
-            double z = double.MaxValue;
-            foreach (var (x, y) in ring) z = Math.Min(z, Height(x, y));
-            list.Add(new Building(id, ring, Math.Round(z, 2), 4, "flat", null, new[] { Math.Round(z, 2) }, Array.Empty<Opening>(), Enterable: false));
-        }
+        void House(string id, double cx, double cy) => list.Add(SparseLandMiniSynth.House(id, cx, cy, Height));
         for (int i = 0; i < 10; i++) House($"hamlet-{i}", HamletX + (i % 2 == 0 ? -15 : 15), HamletY + (i / 2) * 25 - 50);   // ⭐ two rows either side of the hamlet's street
         double vx = (InsetMinX + InsetMaxX) / 2;
         for (int i = 0; i < 8; i++) House($"village-{i}", vx + (i % 4) * 25 - 37.5 + (i % 4 >= 2 ? 30 : -30), (i / 4) * 40 - 20 + (i / 4 == 0 ? -10 : 10));
@@ -113,21 +120,6 @@ public static class SparseLandMiniSynth
             new LayoutInset("farm", FarmMinX, FarmMinY, FarmMaxX, FarmMaxY, InsetCell, InputSetLayout.InsetHeights("farm")),
         });
 
-    // one grid of the ground, north row first: the part's bounds widened by ring
-    private static void WriteHeights(string dir, LayoutPart p, double ring, UtmFrame frame)
-    {
-        double minX = p.MinX - ring, minY = p.MinY - ring, cell = p.CellM;
-        int cols = (int)Math.Round((p.MaxX + ring - minX) / cell) + 1, rows = (int)Math.Round((p.MaxY + ring - minY) / cell) + 1;
-        using var hw = new HeightsWriter(Path.Combine(dir, p.Heights), new HeightsInfo(minX, minY, cell, cols, rows, frame));
-        var row = new float[cols];
-        for (int r = 0; r < rows; r++)
-        {
-            double y = minY + (rows - 1 - r) * cell;
-            for (int c = 0; c < cols; c++) row[c] = Height(minX + c * cell, y);
-            hw.WriteRow(row);
-        }
-    }
-
     /// <summary>Writes the whole sparse set to <paramref name="dir"/> and returns the format checks' findings.</summary>
     /// <param name="outerSourceCellM">The outer HEIGHT SOURCE's cell (the outer posts stay <see cref="OuterCell"/>). ⭐ CE-5095 — finer than the posts lets the
     /// importer's steep store see the 12 m cliff (at 20 m the source is a 31° step, at 10 m 50°).</param>
@@ -136,8 +128,9 @@ public static class SparseLandMiniSynth
         Directory.CreateDirectory(dir);
         var frame = new UtmFrame(33, false, 500000, 5550000);
         var layout = Layout();
-        WriteHeights(dir, layout.Outer with { CellM = outerSourceCellM }, 0, frame);
-        foreach (var inset in layout.Insets) WriteHeights(dir, inset, layout.RingM, frame);
+        // ⭐ CE-5500 — the one sparse heights writer (this file kept a byte-identical copy of it until then)
+        SparseSeaMiniSynth.WriteHeights(dir, layout.Outer with { CellM = outerSourceCellM }, 0, frame, Height);
+        foreach (var inset in layout.Insets) SparseSeaMiniSynth.WriteHeights(dir, inset, layout.RingM, frame, Height);
         GeoJsonWriter.WriteBuildings(Path.Combine(dir, InputSetLayout.Buildings), Buildings());
         GeoJsonWriter.WriteUnassigned(Path.Combine(dir, InputSetLayout.Unassigned), new List<Opening>());
         TreesCsv.Write(Path.Combine(dir, InputSetLayout.Trees), new List<(double, double, double)>());

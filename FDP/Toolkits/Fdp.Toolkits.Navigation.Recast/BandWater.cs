@@ -68,6 +68,14 @@ public static class BandWater
     private static readonly ConditionalWeakTable<IReadOnlyList<TerrainSurface>, ConditionalWeakTable<object, Dictionary<long, IReadOnlyList<NavDoorways.Volume>>>> VolumeCache = new();
 
     /// <summary>The identity of the world's terrain solids (its prisms that are not dynamic obstacles), order-sensitive.</summary>
+    /// <summary>⭐ CE-5120 — the volumes of <paramref name="world"/> as a stamped load saved them: the cache <see cref="Volumes"/> answers from.</summary>
+    internal static void Prime(TerrainWorld world, IReadOnlyList<NavDoorways.Volume> volumes)
+    {
+        var bySurfaces = VolumeCache.GetValue(world.Surfaces, _ => new ConditionalWeakTable<object, Dictionary<long, IReadOnlyList<NavDoorways.Volume>>>());
+        var byHeight = bySurfaces.GetValue(world.GroundKey ?? FlatKey, _ => new Dictionary<long, IReadOnlyList<NavDoorways.Volume>>());
+        lock (byHeight) byHeight[SolidsSignature(world)] = volumes;
+    }
+
     private static long SolidsSignature(TerrainWorld world)
     {
         unchecked

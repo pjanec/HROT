@@ -1018,6 +1018,14 @@ ROOT-CAUSED something and touched no design is.**
 chat, and would still have been lost.** ⇒ ⭐ the rule is about the DESTINATION of a finding, not the effort
 of making it.
 
+## ⭐⭐⭐ DEVELOP ON MINIMAL DATA — **no big terrain unless the feature needs one** *(user, `2026-12-25`)*
+
+> 🔒 **User, verbatim:** *"feature development should use minimalistic data to avoid unnecessarily long loading times"* · *"we do not use any big
+> terrains for development of features unless the feature requires a big terrain."*
+
+⭐ A scenario, rail or test run uses the SMALLEST data that shows the feature — terrain first, then units and run time. 📌 Measured: `coast` (2 × 2 km)
+loads in 24–62 s on every run, `indirect-fire-range` in 0.6 s. ⭐ No small terrain has what the feature needs ⇒ make a small one, before the first run.
+
 ## ⭐⭐⭐ THE THREE TEST TIERS — **run what the change earns** *(user, `2026-08-20`)*
 
 > ⭐⭐ **User:** *"the amount of tests run for every small fix is rendering the iteration time

@@ -299,6 +299,7 @@ namespace Hrot.Editor.Director
             if (Options.BranchAt is { } bt) _branchT = Math.Ceiling(bt / _every - 1e-4) * _every;
             _verification = new ScenarioVerification(checks, golden, Options.Capture, _verifyWorld!, _t0, startAt: at, snapshotEvery: every);
             if (restored) _verification.MarkDone(ReadSidecar(r1!).Done);
+            if (checks.Load != null) _verification.Load = RunLoad.Now();   // ⭐ CE-3880 — the scenario is running now: its load's time and memory (a fresh child per scenario, VerifyCommand)
             return new RunStart(take, _t0);
         }
 

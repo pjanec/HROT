@@ -122,6 +122,25 @@ namespace Hrot.AI.Behaviors.Brains
             if (p.Role == SeatRole.Passenger && DeckNodes.Applies(world, vehicle, out int rampSlot, out var deckRamp))
                 return DeckNodes.Stand(ref p, self, world, vehicle, rampSlot, deckRamp);
 
+            // ⭐⭐ CE-5132 (Open_Sea_Navigation §7 OS-R5a) — a deep ship at its berth: over the ramp onto its deck, then to his seat; not at a quay ⇒ refused, he holds
+            if (p.Role == SeatRole.Passenger && DeckNodes.OverTheRamp(world, vehicle, out int berthSlot, out var berthRamp))
+            {
+                if (VehicleCabins.StandsIn(world, self) != vehicle && !DeckNodes.FootAshore(world, vehicle, berthRamp))
+                {
+                    Fdp.Core.Logging.FdpLog<EmbarkNodesLog>.Warn($"Embark: {vehicle} is not at a quay (its ramp's foot is over water) - refused, he holds. (entity {self.Index})");
+                    EndWalk(ref p, self, world);
+                    return NodeStatus.Failure;
+                }
+                var walked = DeckNodes.Stand(ref p, self, world, vehicle, berthSlot, berthRamp);
+                if (walked != NodeStatus.Success) return walked;
+                ref var seat = ref world.GetComponentRW<InteractionChannel>(self);
+                Start(world, self, ref seat, BehaviorConstants.ActionIdEmbark);
+                float across = Vector3.Distance(world.GetComponentRO<SimTransform>(self).Position, world.GetComponentRO<SimTransform>(vehicle).Position);
+                Unsafe.As<byte, EmbarkParams>(ref seat.Params[0]) = new EmbarkParams { VehicleEntity = vehicle, MaxBoardingRange = MathF.Max(Embarkation.BoardingRange(world, vehicle), across + 1f), Role = p.Role };
+                p.Started = seat.ActionInstanceId;
+                return NodeStatus.Running;
+            }
+
             // ⭐⭐ CE-3875 (CE-5114; DESIGN_Swimmers_On_The_Navmesh §8.5 ⑫) — a vessel IN THE WATER that has no seat for him (and no deck, above) cannot take him: the
             //   embark is REFUSED at the order, before a step, and he holds where he stands. ⛔ Never a swim to a hull he cannot board (📌 os-carrier-loads: a marine on
             //   the quay swam to the abeam point of a seatless carrier, the boarding failed, and he was left in the sea). Decided once, before the first walk.

@@ -353,6 +353,52 @@ public sealed class ClusterMasterFanOutTests
         Mandatory = Array.Empty<string>(), HeartbeatTimeoutSeconds = 60f, TransactionHistoryCapacity = 10, NasBasePath = nas,
     };
 
+    /// <summary>
+    /// ⭐⭐ <c>CE-3876</c> (aero's NOTE_Aero_To_All_Terrain_Reimport_Blocks_The_Harness ①) — a load PARKED for its staging (L8) publishes a load text that carries the staging's
+    /// detail (a first-use terrain import reports "import navmesh 412/1000"), and the text MOVES as the import advances — the one progress every watcher reads (the verify
+    /// director's 30 s stall clock). And the cluster is not play-ready while it stages. 📐 Before: the text stayed empty for the whole ~200 s import and every verify run on
+    /// that terrain was voided. 🔴 Red-proof: Readiness without the parked branch ⇒ the text is empty.
+    /// </summary>
+    [Fact(Timeout = 10_000)]
+    public void CE3876_AParkedLoad_SaysItIsStaging_AndItsTextMovesWithTheImport()
+    {
+        var nas = MakeNasWithTerrain("s1", "alps", TerrainWithOrigin(47.25, 11.4, 612.5));
+        try
+        {
+            var bus = new FdpEventBus();
+            using var master = new ClusterMaster(bus, ConfigOn(nas));
+            RegisterNode(bus, master);
+            bus.PublishManaged(new TransitionStateIntent
+            {
+                TransactionId = Guid.NewGuid(), TargetState = Fdp.Toolkit.Orchestration.ClusterState.OperatingLive, ScenarioId = "s1",
+                ExerciseId = (Fdp.Core.ExerciseId)(Guid.NewGuid()),
+            });
+            bus.SwapBuffers(); master.Tick(); bus.SwapBuffers();
+            Assert.NotNull(master.ParkedRequestId);
+
+            string Text()
+            {
+                bus.SwapBuffers(); master.Tick(); bus.SwapBuffers();
+                var all = bus.ReadManaged<ClusterStateTransitionedEvent>().ToList();
+                Assert.NotEmpty(all);
+                Assert.False(all[^1].ClusterPlayReady);
+                return all[^1].LoadProgress;
+            }
+            void Import(long done)
+            {
+                var outer = LoadProgress.Current;
+                LoadProgress.Current = Hrot.Orchestrator.StagingProgress.Of(bus);
+                try { LoadProgress.ReportDetail("import navmesh", done, done); }   // done == total: never throttled
+                finally { LoadProgress.Current = outer; }
+            }
+            Import(412);
+            Assert.Equal("staging the scenario: import navmesh 412/412", Text());
+            Import(1000);
+            Assert.Equal("staging the scenario: import navmesh 1000/1000", Text());
+        }
+        finally { System.IO.Directory.Delete(nas, recursive: true); }
+    }
+
     /// <summary>⭐ AQ107 C (a) — a load whose terrain declares an origin publishes EXACTLY that origin: the terrain name, frame 0 (ENU), generation 1.</summary>
     [Fact(Timeout = 10_000)]
     public void AQ107C_ALoad_PublishesTheTerrainsDeclaredOrigin()
