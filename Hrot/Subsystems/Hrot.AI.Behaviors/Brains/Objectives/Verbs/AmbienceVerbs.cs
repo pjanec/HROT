@@ -24,7 +24,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
     /// </summary>
     public struct SetAmbienceParams : IActionArgsCheck
     {
-        public FixedString32 Kind;
+        [Fdp.Toolkit.Behavior.Attributes.AmbienceKindPicker] public FixedString32 Kind;   // ⭐ CE-15009 — drawn as a pick over AmbienceKinds.All
         public float Intensity;
         public PointLink Place;
         public float Radius;
