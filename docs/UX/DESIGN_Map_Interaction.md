@@ -839,6 +839,43 @@ Built as specified except where marked ⚠. Classes and sequence: the diagram-fi
 | the Level row | new generic `FieldKind.ListChoice` (`FormField.ListChoices` / `ListChoiceApply`; items read only while the combo is open); `LevelFacts` (Unit form, State section, after Posture): shown only where `SurfacesAt` stacks > 1 level at his feet, text *"1st floor above ground  3.2 m"*, top first, a pick = `FloorOps.MoveTo` = the same command; 0 B steady (cached per man / 5 cm) |
 | rails | `EntityPlacementGizmoTests.CE4961_*` (3-D choice, wording) · `TheFloorMoveTests` (move + undo + refusal, multi-selection one step, the Level row facts) · `EditOutcomeOwnerTests.CE4961_*` (non-owner asks the owner, bystander silent) · `MenuOrdersTests.CE4961_*` (the keys) · `PlacementFloorFrameRail` (real 3-D frame: the hint text, the green marker) · `TheUnitFormDrawsTests.CE4961_*` (the Level row in a frame) |
 
+### ⭐ D16 in a location pick — design + as built *(ui, `2026-12-26`, CE-6592, user-approved lean)*
+
+```mermaid
+classDiagram
+    class LevelChoice { +Level +LevelCount +Below +Chosen +LevelZ +Hover(world,cursor) +Key(k) bool +Hint() }
+    class PlacementSession { «existing: now composes LevelChoice» }
+    class FdpLocationPickerGizmo { «existing: WithHeight composes LevelChoice» }
+    class FloorMarker { «moved from EntityPlacementGizmo» +Draw(draw, floor) }
+    class EntityPlacementGizmo
+    PlacementSession *-- LevelChoice
+    FdpLocationPickerGizmo *-- LevelChoice
+    EntityPlacementGizmo ..> FloorMarker
+    FdpLocationPickerGizmo ..> FloorMarker
+```
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant G as FdpLocationPickerGizmo
+    participant L as LevelChoice
+    U->>G: move (worldPos)
+    G->>L: Hover(world, worldPos)
+    U->>G: PgUp / PgDn
+    G->>L: Key(code)
+    G-->>U: hint "1st floor above ground (1 of 3)   PgUp / PgDn"
+    U->>G: click
+    G->>G: Chosen ? (x, y, LevelZ) : the clicked point as before
+```
+
+*What the picture shows that prose hid:* one level model and one marker, two tools. The pick returns a height, so no caller changes: the muscle already honours a goal's height (CE-3731).
+
+| | |
+|---|---|
+| scope | the point pick that returns a height (`PickLocalAsync`: a Move point, a parameter's map point). ⚠ segment / sector / area picks and the geodetic pick are unchanged (no height in their results) |
+| 3-D | the clicked hit's own height until a key chooses a level; the chosen level wins, the click still gives x, y |
+| nothing under the cursor | no hint, no key effect — as placement |
+
 ### ⭐ AS BUILT — walk 5: a squad drags and deletes WITH its men; the band takes units *(ui, `2026-12-15`, CE-4977 · CE-4976 · CE-4978)*
 
 INVENTORY *(⚠ graph index unavailable this session — `index_repository` aborted; grep-only, coverage not checked)*: grep `SubordinateEntities\[` (22 readers, none a shared recursive walk) ·
