@@ -1,0 +1,88 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T54_Steering_A_Canopy.md - the answer key of tutorial T54's second scenario (CE-13224), built in the editor UI only on airfield, wind 12 m/s from the east. What: a jumper's route has a leg back into a wind faster than his canopy. Judge: he gives the route up (C1, C2) and still lands within 50 m of his point (C3), softly (R). Rows from the model ab-route-headwind.",
+  "runFor": 440,
+  "golden": {
+    "every": 40
+  },
+  "expect": [
+    {
+      "name": "C1 he gives the route up",
+      "on": "field",
+      "who": "SF operator 1",
+      "path": "NavigationStatus.Phase",
+      "op": "==",
+      "value": "RouteCut",
+      "before": 200
+    },
+    {
+      "name": "C2 he never flies the leg into the wind",
+      "never": {
+        "on": "near",
+        "who": "SF operator 1",
+        "point": [
+          4900,
+          700
+        ],
+        "within": 100
+      },
+      "after": "C1 he gives the route up"
+    },
+    {
+      "name": "C3 he still lands within 50 m of his point",
+      "on": "field",
+      "who": "SF operator 1",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2550
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2650
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 650
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 750
+        }
+      ]
+    },
+    {
+      "name": "R1 he lands softly",
+      "never": {
+        "on": "field",
+        "who": "SF operator 1",
+        "path": "SimVelocity.Linear.2",
+        "op": "<",
+        "value": -8,
+        "also": [
+          {
+            "path": "SimTransform.Position.2",
+            "op": "<",
+            "value": 150
+          }
+        ]
+      }
+    },
+    {
+      "name": "R2 he is never lost",
+      "never": {
+        "on": "field",
+        "who": "SF operator 1",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    }
+  ]
+}
