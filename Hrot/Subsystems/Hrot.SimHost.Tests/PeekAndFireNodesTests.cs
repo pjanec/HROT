@@ -900,6 +900,24 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(coverAtHisFeet ? new Vector3(2f, 3f, 0f) : new Vector3(3.5f, 3f, 0f), d.Moves[^1]);
         }
 
+        /// <summary>⭐ CE-13206 — a POSTED man still short of his post (a trench bay 4 m on) keeps no spot of his own: he stands in cover on the bank,
+        /// the pick answers his bay, he goes to the bay. 📐 front-trench-assault-under-drone: the A Automatic Rifleman kept the bank above his bay,
+        /// seen for 5 s. 🔴 Red-proof: the on-post check dropped ⇒ he holds the bank.</summary>
+        [Fact]
+        public void CE13206_APostedManShortOfHisPost_KeepsNoSpotOffIt_HeGoesOnToHisPost()
+        {
+            var p = Window();
+            p.Anchor = new Vector3(2f, 7f, 0f);   // his bay
+            p.AnchorRadius = 0.6f;
+            var d = new Duel(p);
+            d.Repo.AddComponent(d.Self, new SimTransform { Position = new Vector3(2f, 3f, 0f), Rotation = Quaternion.Identity });   // on the bank, 4 m short
+            d.Repo.SetSingletonManaged<Fdp.Toolkit.Spatial.Eqs.ICoverProvider>(new CoverAtFeet());
+            d.Step();
+            d.Answer(PeekAndFireNodes.CoverSite, 5, (2f, 6.8f, StanceId.Crouched));   // the bay's point
+            Assert.Equal(PeekPhase.Hidden, d.RunUntil(PeekPhase.Hidden));
+            Assert.Equal(new Vector3(2f, 6.8f, 0f), d.Moves[^1]);
+        }
+
         private sealed class CoverAtFeet : Fdp.Toolkit.Spatial.Eqs.ICoverProvider
         {
             public int GetCoverPointsInRadius(Vector2 center, float radius, Span<Fdp.Toolkit.Spatial.Eqs.CoverPoint> results)

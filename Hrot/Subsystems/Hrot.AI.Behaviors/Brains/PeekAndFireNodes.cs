@@ -454,6 +454,9 @@ namespace Hrot.AI.Behaviors.Brains
             if (mem.HidePoint != default && Flat(here - mem.HidePoint) <= HeldHideMetres) kept = mem.HidePoint;
             else if (Flat(point - here) < p.MinRelocateMetres && StressModel.InCover(world, self, here)) kept = here;
             else return false;
+            // ⭐ CE-13206 — never a spot OFF his post: a man still on his way to it (📐 front-trench-assault-under-drone: the A Automatic Rifleman,
+            //   4 m short of his trench bay, kept the bank above it — in an enemy's sight for 5 s — instead of getting down into the bay) goes on
+            if (!OnPost(in p, kept)) return false;
             return Flat(point - kept) < p.MinRelocateMetres;
         }
 
