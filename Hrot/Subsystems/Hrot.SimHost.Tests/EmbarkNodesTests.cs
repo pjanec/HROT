@@ -530,6 +530,16 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(0, _w.GetComponentRO<InteractionChannel>(soldier).ActiveAction);
         }
 
+        /// <summary>⭐ <c>CE-15023</c> (tutorial T69) — <i>Disembark</i>'s way out is a NAMED value (the order form lists an enum by name), and an order saved with the old bare number still means the same.</summary>
+        [Fact]
+        public void CE15023_TheWayOut_IsNamed_AndAStoredNumberStillReads()
+        {
+            var o = Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed;
+            Assert.True(typeof(Hrot.Map.Definitions.Behavior.DisembarkParamsJsonDto).GetField("Exit")!.FieldType.IsEnum);
+            Assert.Equal(Fdp.Toolkit.Motion.ExitKind.JumpOut, System.Text.Json.JsonSerializer.Deserialize<Hrot.Map.Definitions.Behavior.DisembarkParamsJsonDto>("{\"exit\":2}", o).Exit);
+            Assert.Equal(Fdp.Toolkit.Motion.ExitKind.JumpOut, System.Text.Json.JsonSerializer.Deserialize<Hrot.Map.Definitions.Behavior.DisembarkParamsJsonDto>("{\"exit\":\"JumpOut\"}", o).Exit);
+        }
+
         /// <summary>⭐ CE-1118 H-1 (docs/designs/airborne/DESIGN_Airborne_Insertion.md §6.5 D-18) — the node carries HOW he leaves: a jump
         /// from door 1 with a landing point ends, through the executor's command and the owner, as his Descent with that point as its Target.
         /// ✅ Red-proof: the executor not copying the channel's params ⇒ a step-out beside the hull, no Descent ⇒ red.</summary>

@@ -8531,7 +8531,7 @@ namespace Hrot.SimHost.Tests
                     if (o.IntentId == BehaviorNames.Disembark)
                     {
                         var exit = ExitOf(o);
-                        Assert.Equal((byte)Fdp.Toolkit.Motion.ExitKind.RopeDown, exit.Exit);
+                        Assert.Equal(Fdp.Toolkit.Motion.ExitKind.RopeDown, exit.Exit);
                         if (!pending.ContainsKey(o.Entity) && Embarkation.IsAboard(s.Repo, o.Entity, heli)) pending[o.Entity] = (t + 1.2, exit.AnchorIndex);
                     }
                     else if (o.IntentId == BehaviorNames.CombatPosture) s.Teleport(o.Entity, ObjectiveOf(o));   // he walks to his spot
@@ -8606,7 +8606,7 @@ namespace Hrot.SimHost.Tests
                     {
                         if (!Embarkation.IsAboard(s.Repo, o.Entity, heli)) continue;
                         var exit = ExitOf(o);
-                        Assert.Equal((byte)Fdp.Toolkit.Motion.ExitKind.JumpOut, exit.Exit);
+                        Assert.Equal(Fdp.Toolkit.Motion.ExitKind.JumpOut, exit.Exit);
                         Assert.True(Embarkation.Disembark(s.Repo, o.Entity, heli, Fdp.Toolkit.Motion.ExitKind.JumpOut, exit.AnchorIndex, exit.Landing));
                         Assert.Equal<Vector3>(exit.Landing, s.Repo.GetComponentRO<Fdp.Toolkit.Motion.Descent>(o.Entity).Target);   // D-18
                         jumps.Add((t, exit.AnchorIndex, exit.Landing, s.At(heli).X));

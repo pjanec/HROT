@@ -45,3 +45,24 @@ Three stages, all on `basic-desert`: **A** the low opening, **B** the high openi
 | 69.13 | 🖥 | *File ▸ Save*; Play | — | ✅ |
 | 69.14 | 🎬 | watch: behind the last canopy · at the foot of the ramp | A stack: each man behind and above the one in front. / Up the ramp, and in. | §3 |
 
+### C. Under his canopy, shot at — `tut-69c-under-fire`
+
+| # | type | on screen — the gesture | subtitles | walked |
+|---|---|---|---|---|
+| 69.15 | 🖥 | *New Scenario… ▸* **basic-desert** ▸ `tut-69c-under-fire` ▸ Create; the helicopter at *Height* **700** with its `Flight Route`; `Canopy Route` (300, 440) · (540, 400) · (540, 220), the last point **Ground** | One man this time. | ✅ |
+| 69.16 | 🖥 | one **SF operator**, `Jumper`, aboard; *Orders ▸* **Disembark** ▸ *Exit* **Jump Out** ▸ **Follow route** ▸ `Canopy Route` ▸ **Apply** | Two orders: jump. Then follow the line. | ✅ **CE-15023** |
+| 69.17 | 🖥 | *Hostile… ▸* **Rifleman** at (330, 150), `Enemy Rifleman`; *File ▸ Save*; Play | An enemy, under his way down. | ✅ |
+| 69.18 | 🎬 | watch: from beside the rifleman, looking up | He shoots. Hit or not — a man under a canopy comes down as one. | §3 |
+
+## 2. What the walk found
+
+| id | what happened | resolution |
+|---|---|---|
+| 🔴 **CE-15022** | *New Scenario* while another scenario was open: the next *Save* went into the terrain's TEMPLATE, and the new scenario stayed empty | ✅ fixed: the new name stands, the template is never written |
+| 🟠 **CE-15017** | an aircraft's starting height could not be set anywhere | ✅ fixed: *Height* on its Unit page; 0 = parked on its wheels |
+| 🟠 **CE-15021** | a new scenario's autosave was filed in the template's folder: the next *New Scenario* offered to recover it | ✅ fixed: it goes beside the scenario |
+| 🟠 **CE-15023** | *Disembark* asked for its way out as a number: 0, 1 or 2 | ✅ fixed: *Step Out · Rope Down · Jump Out …* by name |
+| P3 | the *Waypoint Editor* window opens over the ORBAT · a place inside a vehicle's hold is three typed numbers (nothing to click in the hold) · how long a canopy route must be for its height is said nowhere: too short, and the team circles over the landing point | noted |
+
+## 3. The answer keys
+
