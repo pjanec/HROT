@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-24
+updated: 2026-12-26
 build-state: DESIGN (decisions US-1…US-16 await the user; nothing built)
-current-answer: §3 the decisions · §4 the pictures · §5 the parts · §7 scenarios · §8 the build order
+current-answer: §3 the decisions · §4 the pictures · §5 the parts · §7 scenarios · §8 the build order · §9 re-checked against the code 2026-12-26, with the first step proposed
 stale-below: nothing
 known-rot: none
 known-conflict: DESIGN_Water_And_Boats NV-10 / §9f ("a man whose floor is under the surface swims", CE-3762, CE-16005) is right for a sinking boat and wrong for a watertight hull: US-4 adds the exception there
@@ -294,3 +294,19 @@ A breach in a room lets water in, faster the deeper; it spreads through open hat
 Slices 1 and 2 do not depend on each other. Every slice is judged in the editor, on a cluster, and at 1, 4 and 8 threads.
 
 ⏳ **To measure before the slice that needs it:** the cost of a sonar pass with 30 listeners and 200 sources (it reads every source, no grid) · how far the water haze changes existing `coast` scenarios (swimmers, sinking boats) · what Unreal needs to show a hull going under (a note to unreal-ig with slice 2).
+
+## 9. Re-checked against the code *(`2026-12-26`, aero; the user asked "How could we support submarines?")*
+
+Code graph, label Class: `.*(Submarine|Sonar|Torpedo|Underwater|Submerge|Ballast|Hydrophone|Periscope|Subsurface|WaterMedium).*` ⇒ **0**. Grep agrees; index coverage could not be checked.
+
+| what §1 to §3 rest on | today |
+|---|---|
+| no class of motion below the surface | ✅ still so: `LocomotionClass` ends at `Quadruped = 10` |
+| the height comes from `HullFloat` alone, the route takes a draught | ✅ still so: `NavalMotion.cs:450`, `:796` |
+| sight dims in ONE place | ✅ still so: `TerrainWorldQuery.SightBlocked` multiplies the clouds in |
+| a ladder crossing holds world points | ✅ still so: `LinkTraversal.From / To`; only a climb over a boat's side is retargeted (`CarrySystem.cs:149`) |
+| US-10 / §5b the submarine | ⭐ NEW: Unreal has a **Type 209** (56 m, hull 5.9 m wide, `Boats/DA_Sub_Type209`), its water line measured. 5.9 m holds two decks. The generic one (22 m, hull 3.0 m) holds none a man can stand on two levels of |
+| US-15 first step: surface drones | ⭐ CHANGED: the sea-drone attack is built as a demo (`usv-harbour-attack`, CE-19030), so the value it was to show first is shown |
+| the test sea | ⚠ `sparse-sea-tiny` is 40 m deep at most (Sparse_Terrain_Build), so §7's "not at 60 m" cannot be asked there. At a clear depth of 8 m, 25 m asks the same and needs no larger terrain |
+
+⭐ **Proposed first step (awaits the user):** the ladder proof of slice 0, then slice 2 whole: diving, water that hides, a crew inside that stays dry. Then slice 3 (a team landed at night). The harbour raid's remaining parts, mines, sonar and torpedoes follow as §8 has them.
