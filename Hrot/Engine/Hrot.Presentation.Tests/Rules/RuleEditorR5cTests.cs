@@ -260,7 +260,7 @@ public sealed class RuleEditorR5cTests : IDisposable
     {
         var all = RuleGallery.For(RuleGallery.Context.Empty);
         Assert.Equal(new[] { "Take and hold an area", "Reach an area", "Avoid an area", "Destroy", "Protect", "Survive", "Begin a phase when ...", "End the exercise when ...",
-            "Bring in ... when ...", "Brief Blue when ...", "Tell everyone when ...", "Hit ratio", "Report latency" }, all.Select(t => t.Label));
+            "Bring in ... when ...", "Brief Blue when ...", "Tell everyone when ...", "Hit ratio", "Report latency", "Archery score", "Target score", "Add scores up", "Name the best" }, all.Select(t => t.Label));
         Assert.Equal(RuleGallery.Groups, all.Select(t => t.Group).Distinct());
         Assert.All(all, t => Assert.Contains(t.Kind, RuleAdd.Kinds()));                                      // every starting point is a real kind
         Assert.Equal(new[] { "Brief Blue when ...", "Tell everyone when ..." }, RuleGallery.For(RuleGallery.Context.Empty, "messag").Select(t => t.Label));
@@ -273,6 +273,13 @@ public sealed class RuleEditorR5cTests : IDisposable
         var protect = JsonNode.Parse(RuleGallery.ParamsJson(all.Single(t => t.Label == "Protect"), c, null))!;
         Assert.Equal(777, IdOf(protect["common"]!["subject"]));                                  // the unit is the subject …
         Assert.Equal(777, IdOf(protect["targets"]![0]));                                          // … and what is protected
+        // ⭐ CE-18055 — an archer's score is about HIM; the sum and the best are about other rules, never about the unit the author came from
+        foreach (var (label, kind, subject) in new[] { ("Archery score", "ArcheryScore", 777), ("Target score", "TargetScore", 777), ("Add scores up", "Points", 0), ("Name the best", "Best", 0) })
+        {
+            var t = all.Single(x => x.Label == label);
+            var made = JsonNode.Parse(RuleGallery.ParamsJson(t, c, null))!["common"]!["subject"];
+            Assert.Equal((kind, subject), (t.Kind, made is null ? 0 : IdOf(made)));
+        }
         var phase = JsonNode.Parse(RuleGallery.ParamsJson(all.Single(t => t.Label == "Begin a phase when ..."), c, new JsonObject { ["NetworkId"] = 5 }))!;
         Assert.Equal((3, "Phase 3", 5), ((int)phase["common"]!["phase"]!, (string)phase["common"]!["title"]!, (int)phase["common"]!["parent"]!["NetworkId"]!));
         var enters = JsonNode.Parse(RuleGallery.ParamsJson(shown[0], c, null))!;

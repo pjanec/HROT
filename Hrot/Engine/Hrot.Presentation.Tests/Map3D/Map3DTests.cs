@@ -808,6 +808,38 @@ public sealed class Map3DTests
     }
 
     /// <summary>
+    /// ⭐ CE-18063 — every boat and ship of the catalogue is drawn on the 2-D map at its TKB hull (they have no <c>VehicleParams</c>; a 191 m ferry drew 5 m long), and the placement
+    /// ghost shows the same size. The click area is NOT the hull: a ship's would swallow the clicks on the men aboard. 🔴 Red-proof: either branch out ⇒ 0 or 5 m.
+    /// </summary>
+    [Fact]
+    public void CE18063_EveryBoatIsDrawnAtItsHull_AndItsGhostToo()
+    {
+        var db = BuiltIn();
+        using var world = new EntityRepository();
+        world.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+        world.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+        world.SetSingletonManaged<ITkbDatabase>(db);
+        var shapes = new Hrot.Presentation.Map.EntityClassShapeLibrary();
+        int hulls = 0;
+        foreach (var t in db.GetAll().Where(t => t.GetDescriptor<HullParamsDto>() is not null))
+        {
+            var body = t.GetDescriptor<BodyGeometryDto>()!;
+            var e = world.CreateEntity();
+            world.AddComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = t.TkbType });
+            world.AddComponent(e, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Surface });
+            Hrot.ScenarioEditor.Gizmos.EntityPresentationGizmoShared.TryGetVehicleDimensions(world, e, out float length, out float width);
+            Fdp.Toolkit.Diagnostics.Gizmos.EntityFootprint.Dimensions(t, out float ghostLength, out float ghostWidth);
+            Assert.Equal((t.Name, body.Length, body.Width), (t.Name, length, width));
+            Assert.Equal((t.Name, body.Length, body.Width), (t.Name, ghostLength, ghostWidth));
+            var outline = shapes.GetShape(null, t.DisType.Value);
+            Assert.True(outline.Name == Hrot.Presentation.Map.EntityClassShapeLibrary.Vessel && outline.Elements.Count == 1, $"{t.Name}: drawn as '{outline.Name}'");
+            Assert.True(Fdp.Toolkit.Diagnostics.Gizmos.EntityFootprint.InteractionRadiusMetres(world, e) < 4f, $"{t.Name}: the click area stays small");
+            hulls++;
+        }
+        Assert.True(hulls >= 5, $"{hulls} hull types");
+    }
+
+    /// <summary>
     /// ⭐ terrain's note (NOTE_Terrain_To_Ui_Obstacle_Drawing, CE-4656) — a baked CULTURAL-FEATURE obstacle (DIS kind 5: sandbags, block, crate,
     /// barrel, jersey barrier, guard booth, wreck) has ONE drawer, the terrain mesh's material box: the 3-D body layer draws nothing for it (the
     /// no-body look). The parked car (kind 1) stays a car the body layer draws (CE-4656 took it off the terrain side).
@@ -844,6 +876,7 @@ public sealed class Map3DTests
                 {
                     var d = new DISEntityType { Kind = kind, Domain = (byte)domain, Category = (byte)category, Country = 225 };
                     if (VisualFamilies.IsAnimal(VisualFamilies.Of(d))) continue;   // ⭐ CE-4623 — an animal has its own outline now (AnimalModelRail), not the man's line the DIS switch gives Kind 3
+                    if (kind == 1 && domain == 3) { Assert.Equal(Hrot.Presentation.Map.EntityClassShapeLibrary.Vessel, byClass.GetShape(null, d.Value).Name); continue; }   // ⭐ CE-18063 — a boat has its own outline; the DIS switch has none
                     string a = byClass.GetShape(null, d.Value).Name, b = bySwitch.GetShape(null, d.Value).Name;
                     // ⭐ SR-178 — the ONE deliberate difference: the class table's ScenarioMacro (5.0.*.90) has its own marker profile; GizmoMap's
                     //   DIS switch (the non-HROT hosts' fallback) cannot know an HROT class and keeps the cultural-feature footprint.

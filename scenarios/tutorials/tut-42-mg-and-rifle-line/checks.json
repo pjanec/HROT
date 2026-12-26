@@ -1,0 +1,108 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T42_The_Machine_Gun_And_The_Rifle_Line.md - the answer key of tutorial T42 (CE-13212), built in the editor UI only on basic-desert. What: a rifleman is ordered to an M2 heavy machine gun that stands ready on the ground beside a line of four; a hostile squad walks at them from 340 m. Judge: the gun is crewed and ready in time (C); once the enemy is in sight the gun and the whole line open fire (E); nobody fires before that (R). Models: ua-weapon-systems (the crewed gun), c8-open-200 (the rifle line; m2-engage needs a terrain not in this checkout). REALISM rows (R-3130): who is hit is not judged.",
+  "runFor": 120,
+  "golden": {
+    "every": 20
+  },
+  "expect": [
+    {
+      "name": "C1 the gunner takes the gun he was told to set up",
+      "on": "embark",
+      "who": "Rifleman 5",
+      "is": true
+    },
+    {
+      "name": "C2 the gun stands ready before the enemy is near",
+      "on": "field",
+      "who": "M2 HMG 1",
+      "path": "WeaponSystemState.Deploy",
+      "op": "==",
+      "value": "Deployed",
+      "before": "E0 the enemy comes within 150 m of the gun"
+    },
+    {
+      "name": "E0 the enemy comes within 150 m of the gun",
+      "on": "close",
+      "who": "Rifleman 9",
+      "from": "M2 HMG 1",
+      "m": 150
+    },
+    {
+      "name": "E1 the machine gun fires on them",
+      "on": "shot",
+      "by": "M2 HMG 1",
+      "after": "E0 the enemy comes within 150 m of the gun"
+    },
+    {
+      "name": "E2 it goes on firing: a 5th round",
+      "on": "shot",
+      "by": "M2 HMG 1",
+      "n": 5,
+      "after": "E0 the enemy comes within 150 m of the gun"
+    },
+    {
+      "name": "E3 Rifleman 1 of the line fires too",
+      "on": "shot",
+      "by": "Rifleman 1",
+      "after": "E0 the enemy comes within 150 m of the gun"
+    },
+    {
+      "name": "E4 Rifleman 2 of the line fires too",
+      "on": "shot",
+      "by": "Rifleman 2",
+      "after": "E0 the enemy comes within 150 m of the gun"
+    },
+    {
+      "name": "E5 Rifleman 3 of the line fires too",
+      "on": "shot",
+      "by": "Rifleman 3",
+      "after": "E0 the enemy comes within 150 m of the gun"
+    },
+    {
+      "name": "E6 Rifleman 4 of the line fires too",
+      "on": "shot",
+      "by": "Rifleman 4",
+      "after": "E0 the enemy comes within 150 m of the gun"
+    },
+    {
+      "name": "R1 the gun wastes no round beyond what its gunner can see (150 m)",
+      "never": {
+        "on": "shot",
+        "by": "M2 HMG 1"
+      },
+      "before": "E0 the enemy comes within 150 m of the gun"
+    },
+    {
+      "name": "R2 nor does Rifleman 1",
+      "never": {
+        "on": "shot",
+        "by": "Rifleman 1"
+      },
+      "before": "E0 the enemy comes within 150 m of the gun"
+    },
+    {
+      "name": "R3 nor does Rifleman 2",
+      "never": {
+        "on": "shot",
+        "by": "Rifleman 2"
+      },
+      "before": "E0 the enemy comes within 150 m of the gun"
+    },
+    {
+      "name": "R4 nor does Rifleman 3",
+      "never": {
+        "on": "shot",
+        "by": "Rifleman 3"
+      },
+      "before": "E0 the enemy comes within 150 m of the gun"
+    },
+    {
+      "name": "R5 nor does Rifleman 4",
+      "never": {
+        "on": "shot",
+        "by": "Rifleman 4"
+      },
+      "before": "E0 the enemy comes within 150 m of the gun"
+    }
+  ]
+}

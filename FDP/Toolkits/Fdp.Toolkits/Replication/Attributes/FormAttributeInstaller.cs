@@ -1,3 +1,4 @@
+using System;
 using Fdp.Core;
 using Fdp.Toolkit.Combat.Components;
 using Fdp.Toolkit.Replication.Patching;
@@ -19,6 +20,10 @@ public sealed class FormAttributeInstaller : IBinaryAttributeInstaller<EntityAtt
         builder.RegisterHandler<Health>(AttributeIds.HealthCurrent, (ctx, r) =>
             FormAttributes.SetHealth(ref ctx.PatchContext.GetUnmanagedComponent<Health>(), FormAttributes.AsDouble(r.Value)));
 
+        builder.RegisterHandler<Fdp.Toolkit.Motion.DroneBattery>(AttributeIds.EnergyLeft, (ctx, r) =>   // ⭐ CE-18051
+            ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Motion.DroneBattery>().Remaining01 = (float)Math.Clamp(FormAttributes.AsDouble(r.Value), 0.0, 1.0));
+        builder.RegisterHandler<Fdp.Toolkit.Motion.CargoRig>(AttributeIds.CargoDeRigSeconds, (ctx, r) =>   // ⭐ CE-18061
+            ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Motion.CargoRig>().DeRigSeconds = (float)Math.Clamp(FormAttributes.AsDouble(r.Value), 0.0, 3600.0));
         builder.RegisterHandler<Playable>(AttributeIds.PlayableSide, (ctx, r) =>
             ctx.PatchContext.GetUnmanagedComponent<Playable>().Side = FormAttributes.Force(r.Value));
         builder.RegisterHandler<Playable>(AttributeIds.PlayableSlotName, (ctx, r) =>
@@ -88,6 +93,13 @@ public sealed class FormAttributeInstaller : IBinaryAttributeInstaller<EntityAtt
                 FormAttributes.SetAggregate(ref ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Aggregate.AggregateUnit>(), attribute, FormAttributes.AsDouble(r.Value)));
         }
 
+        foreach (ushort id in TrafficIds)   // ⭐ CE-18040 — the traffic settings: only an entity that HAS them (they are created whole, never by one value)
+        {
+            ushort attribute = id;
+            builder.RegisterHandler<Fdp.Toolkit.Traffic.TrafficDemand>(attribute, (ctx, r) =>
+                FormAttributes.SetTraffic(ref ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Traffic.TrafficDemand>(), attribute, FormAttributes.AsDouble(r.Value)));
+        }
+
         // ⭐ CE-13022 (FS-5) — the fibre share: the handler ADDS the component on the World Environment when absent (Ensure), then writes Share clamped 0..1
         builder.RegisterHandler(AttributeIds.WorldFibreOpticShare, (ctx, r) => FormAttributes.WriteFibreShare(ctx, FormAttributes.AsDouble(r.Value)));
         // ⭐ CE-6624 (moving rooms §7.13 TE-4) — couple a train car behind the car in front: the handler ADDS TrackCoupling (Ensure), Behind measured here
@@ -106,6 +118,12 @@ public sealed class FormAttributeInstaller : IBinaryAttributeInstaller<EntityAtt
                 FormAttributes.SetWeather(ref ctx.PatchContext.GetUnmanagedComponent<WeatherConditions>(), attribute, FormAttributes.AsDouble(r.Value)));
         }
     }
+
+    /// <summary>⭐ CE-18040 — the traffic settings' attribute ids (TrafficDemand).</summary>
+    public static readonly ushort[] TrafficIds =
+    {
+        AttributeIds.TrafficCars, AttributeIds.TrafficPedestrians, AttributeIds.TrafficSeed, AttributeIds.TrafficStepSeconds, AttributeIds.TrafficShotPanicRadius, AttributeIds.TrafficBlastPanicRadius, AttributeIds.TrafficMaxConverted, AttributeIds.TrafficCarsPerStep,
+    };
 
     /// <summary>⭐ CE-8015 — the stochastic unit's attribute ids (AggregateUnit).</summary>
     public static readonly ushort[] AggregateIds =

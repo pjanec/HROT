@@ -51,7 +51,20 @@ public sealed class MapPickBroker : IMapPickContext
     /// chosen entity's network id (<see cref="Hrot.Presentation.Orders.EntityListSource.Opener"/>); answers <c>false</c> when it
     /// cannot open now. Null ⇒ no <c>List…</c> button. 📄 <c>docs/DESIGN_Orders_Params_Entity_Classes.md</c> §13.12 O3.
     /// </summary>
-    public Func<string[]?, Action<int>, bool>? EntityList { get; set; }
+    /// ⭐ CE-18047 — the call back carries the network ids the chosen row stands for: one, or a part's several (<see cref="IMapPickContext.PartsPreset"/>).
+    public Func<string[]?, Action<IReadOnlyList<int>>, bool>? EntityList { get; set; }
+
+    private string? _groupPath;
+    private IReadOnlyList<int> _group = Array.Empty<int>();
+
+    /// <inheritdoc/>
+    public bool TryConsumeEntityGroupPick(string jsonPath, out IReadOnlyList<int> networkIds)
+    {
+        networkIds = _group;
+        if (_groupPath == null || _groupPath != jsonPath) return false;
+        _groupPath = null;
+        return true;
+    }
 
     /// <inheritdoc/>
     public bool CanListEntities => EntityList != null;
@@ -63,10 +76,12 @@ public sealed class MapPickBroker : IMapPickContext
     {
         var open = EntityList;
         if (open == null) return;
-        open(filterPresets, networkId =>
+        open(filterPresets, chosen =>
         {
+            if (chosen.Count == 0) return;
+            if (chosen.Count > 1) { _groupPath = jsonPath; _group = chosen; return; }   // ⭐ CE-18047 — a part: several entities, consumed as a group
             _pendingPath      = jsonPath;
-            _entityPickTask   = Task.FromResult(networkId);
+            _entityPickTask   = Task.FromResult(chosen[0]);
             _locationPickTask = null;
         });
     }

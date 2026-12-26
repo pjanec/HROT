@@ -264,6 +264,26 @@ public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper 
         Assert.False(tab.Conflicted);
     }
 
+    /// <summary>⭐ CE-18041 (found walking tutorial T35) — an unedited draft follows the unit's plan (a Paste plan on the unit the tab already shows appears at once); an edited one is kept for its
+    /// conflict; an unchanged version re-reads nothing. 🔴 Red-proof: <c>FollowPlan</c> not dropping the draft ⇒ the tab still says "No plan" ⇒ red.</summary>
+    [Fact]
+    public void CE18041_AnUneditedDraft_FollowsAPlanChangedElsewhere_AnEditedOneIsKept()
+    {
+        var svc = new FakeMissions { Plan = null, Version = 0 };
+        var tab = new OrdersTab(() => svc, () => null);
+        tab.FollowPlan(42, 0);
+        Assert.Empty(tab.EnsureDraft(42).Tasks);                                             // shown while the unit has no plan
+        svc.Plan = new MissionPlan { Tasks = { new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = "Order.Convoy" } } }; svc.Version = 1;   // pasted
+        tab.FollowPlan(42, 1);
+        Assert.Single(tab.EnsureDraft(42).Tasks);
+        int asked = svc.AskedAbout.Count;
+        tab.FollowPlan(42, 1); tab.EnsureDraft(42);
+        Assert.Equal(asked, svc.AskedAbout.Count);                                           // steady: no re-read
+        var mine = tab.EnsureDraft(42); mine.Tasks.Add(OrdersPlanEdits.NewWait()); tab.Touch();
+        svc.Version = 2; tab.FollowPlan(42, 2);
+        Assert.Same(mine, tab.EnsureDraft(42));                                              // the user's edit is never thrown away
+    }
+
     /// <summary>⭐ CE-6640 (found walking tutorial T24) — a draft belongs to one ENTITY, not one network id: ids restart in every scenario, so the next
     /// scenario's unit with the same id must not inherit the last one's unsent edit. 🔴 Red-proof (compiles): the GUID left out of the key ⇒ the same draft ⇒ red.</summary>
     [Fact]
@@ -526,7 +546,7 @@ public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper 
     public void P7d_EachTasksPickIsScopedToThatTask_TheEntityListReachesIt_TheScopeIsCached()
     {
         string[]? asked = null;
-        var broker = new Hrot.Presentation.Facades.MapPickBroker(() => null) { EntityList = (presets, chosen) => { asked = presets; chosen(42); return true; } };
+        var broker = new Hrot.Presentation.Facades.MapPickBroker(() => null) { EntityList = (presets, chosen) => { asked = presets; chosen(new[] { 42 }); return true; } };
         var tab = new OrdersTab(() => null, () => null, pick: () => broker);
         Guid a = Guid.NewGuid(), b = Guid.NewGuid();
 
@@ -879,5 +899,36 @@ public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper 
         Assert.True(OrdersTab.JumpOffered(Hrot.Editor.AiShared.Variables.VariableRunState.Paused));
         Assert.False(OrdersTab.JumpOffered(Hrot.Editor.AiShared.Variables.VariableRunState.Planning));
         Assert.False(OrdersTab.JumpOffered(Hrot.Editor.AiShared.Variables.VariableRunState.Replay));
+    }
+
+    /// <summary>⭐ CE-18035 (tutorial) — a plan is staged until <i>Apply</i>, so the tab says where <i>Apply</i> and <i>Revert</i> are, whether each can be pressed, and why not. 🔴 Red-proof (compiles): <c>Enabled</c>
+    /// published as always true ⇒ the untouched plan's buttons read pressable ⇒ red.</summary>
+    [SkippableFact]
+    public void CE18035_ApplyAndRevert_ArePublished_WithWhetherTheyCanBePressed_AndWhyNot()
+    {
+        Skip.IfNot(Hrot.Editor.UiFrameRail.UiFrameHarness.IsAvailable(), Hrot.Editor.UiFrameRail.UiFrameHarness.UnavailableReason);
+        using var world = new Fdp.Core.EntityRepository();
+        world.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+        world.RegisterComponent<MissionPlanQueue>();
+        var unit = world.CreateEntity(); world.AddComponent(unit, new Fdp.Toolkit.Replication.Components.NetworkIdentity(5));
+        var svc = new FakeMissions { Plan = new MissionPlan { Tasks = { new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = "Order.Move" } } } };
+        var tab = new OrdersTab(() => svc, () => world);
+        var ctx = new DetailsContext(Hrot.Editor.AiShared.Selection.SelectionOrigin.Unknown, Array.Empty<Hrot.Editor.AiShared.Selection.IAssetSubSelection>(), new[] { unit }, null, "Scenario", Hrot.Editor.AiShared.Variables.VariableRunState.Planning);
+        using var frame = Hrot.Editor.UiFrameRail.UiFrameHarness.Begin(900, 600);
+        new Fdp.Presentation.Fonts.EditorFontService().Initialize(1f, 1f);
+        (bool Apply, bool Revert, string? Why) Shown()
+        {
+            for (int i = 0; i < 2; i++) frame.Step(() => { ImGuiNET.ImGui.Begin("##ce18035"); tab.Draw(ctx, "o"); ImGuiNET.ImGui.End(); });
+            var b = OrdersTab.ButtonRects;
+            Assert.Equal(new[] { "Apply", "Revert" }, b.Select(x => x.Label));
+            Assert.All(b, x => Assert.True(x.Max.X > x.Min.X && x.Max.Y > x.Min.Y));
+            return (b[0].Enabled, b[1].Enabled, b[0].Refusal);
+        }
+        Assert.Equal((false, false, (string?)null), Shown());                  // nothing changed: nothing to press
+        tab.Draft!.Tasks.Add(OrdersPlanEdits.NewWait()); tab.Touch();
+        Assert.Equal((true, true, (string?)null), Shown());
+        tab.Draft!.Tasks.Clear(); tab.Draft.Tasks.Add(new MissionTask { TaskId = Guid.NewGuid() }); tab.Touch();   // a Wait with no condition: refused, and it says why
+        var (apply, revert, why) = Shown();
+        Assert.False(apply); Assert.True(revert); Assert.False(string.IsNullOrEmpty(why));
     }
 }

@@ -380,7 +380,7 @@ namespace Hrot.Map.Common.Systems
                     FdpLog<UpdateEntityAttributeRequestSystem>.Debug(
                         "[UpdAttrReq] Not authoritative for the hierarchy of entity {0}; bystander, ignoring CommanderId.",
                         entityNetId);
-                    return RebuildJsonWithout(root, "CommanderId", RoleKey);
+                    return RebuildJsonWithout(root, "CommanderId", RoleKey, TeamKey);
                 }
 
                 intercepted = true;
@@ -397,6 +397,8 @@ namespace Hrot.Map.Common.Systems
                             Subordinate = entity,
                             Commander   = commander,
                             Designation = role,
+                            FireTeam    = Fdp.Toolkit.Replication.Edits.Edits.TeamFor(repo, entity, commander,   // ⭐ CE-18048 — absent (an older sender) ⇒ he keeps his team under the same commander
+                                root.TryGetProperty(TeamKey, out var teamProp) && teamProp.TryGetInt32(out int tm) && tm >= 0 && tm <= (int)FireTeam.D ? (FireTeam)tm : null),
                         });
                     }
                     else
@@ -414,7 +416,7 @@ namespace Hrot.Map.Common.Systems
                 }
 
                 // Rebuild JSON without "CommanderId" (and its role).
-                return RebuildJsonWithout(root, "CommanderId", RoleKey);
+                return RebuildJsonWithout(root, "CommanderId", RoleKey, TeamKey);
             }
             catch (JsonException ex)
             {
@@ -425,8 +427,9 @@ namespace Hrot.Map.Common.Systems
         }
 
         private const string RoleKey = Fdp.Toolkit.Replication.Edits.Edits.CommanderRoleKey;
+        private const string TeamKey = Fdp.Toolkit.Replication.Edits.Edits.CommanderTeamKey;   // ⭐ CE-18048
 
-        private static string RebuildJsonWithout(JsonElement root, string excludeProperty, string? alsoExclude = null)
+        private static string RebuildJsonWithout(JsonElement root, string excludeProperty, string? alsoExclude = null, string? andExclude = null)
         {
             using var ms = new MemoryStream();
             using (var writer = new Utf8JsonWriter(ms))
@@ -434,7 +437,7 @@ namespace Hrot.Map.Common.Systems
                 writer.WriteStartObject();
                 foreach (var prop in root.EnumerateObject())
                 {
-                    if (prop.Name == excludeProperty || prop.Name == alsoExclude) continue;
+                    if (prop.Name == excludeProperty || prop.Name == alsoExclude || prop.Name == andExclude) continue;
                     prop.WriteTo(writer);
                 }
                 writer.WriteEndObject();

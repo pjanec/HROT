@@ -1,0 +1,57 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1290' height='330' viewBox='0 0 1290 330'>
+<rect x='0' y='0' width='1290' height='330' fill='#1B1B1F' rx='0' opacity='1'/>
+<text x='20' y='26' fill='#E8E8EE' font-size='14' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Civilian traffic in the Scenario form (CE-18040, AQ93 section 16)</text>
+<text x='20' y='44' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Full colour = SPECIFIED: the Traffic section. Grey = unchanged: the form's other sections. Every control is the forms' own row.</text>
+<text x='20' y='70' fill='#E8E8EE' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>1. This terrain has a traffic net, no traffic yet</text>
+<rect x='20' y='80' width='400' height='200' fill='#0F0F0F' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='20' y='80' width='400' height='20' fill='#294A7A' rx='0' opacity='1'/>
+<text x='28' y='94' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Details</text>
+<path d='M26 127 L26 110 Q26 106 30 106 L98.0 106 Q102.0 106 102.0 110 L102.0 127 Z' fill='#3A3A48'/>
+<rect x='28' y='106' width='72.0' height='2' fill='#3369AD' rx='0' opacity='1'/>
+<text x='34' y='121' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Scenario</text>
+<rect x='26' y='127' width='388' height='1.5' fill='#3369AD' rx='0' opacity='1'/>
+<text x='34' y='148' fill='#808080' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Scenario time, Terrain, Drones ...</text>
+<text x='30' y='168' fill='#9FB7D8' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Traffic</text>
+<line x1='85.1' y1='164' x2='410' y2='164' stroke='#4A4A55' stroke-width='1'/>
+<text x='20' y='300' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>The tick adds the traffic: 200 cars, no pedestrians, seed 1.</text>
+<text x='34' y='192' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Civilian traffic</text>
+<rect x='184' y='178' width='19' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='440' y='70' fill='#E8E8EE' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>2. With traffic</text>
+<rect x='440' y='80' width='400' height='200' fill='#0F0F0F' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='440' y='80' width='400' height='20' fill='#294A7A' rx='0' opacity='1'/>
+<text x='448' y='94' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Details</text>
+<path d='M446 127 L446 110 Q446 106 450 106 L518.0 106 Q522.0 106 522.0 110 L522.0 127 Z' fill='#3A3A48'/>
+<rect x='448' y='106' width='72.0' height='2' fill='#3369AD' rx='0' opacity='1'/>
+<text x='454' y='121' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Scenario</text>
+<rect x='446' y='127' width='388' height='1.5' fill='#3369AD' rx='0' opacity='1'/>
+<text x='454' y='148' fill='#808080' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Scenario time, Terrain, Drones ...</text>
+<text x='450' y='168' fill='#9FB7D8' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Traffic</text>
+<line x1='505.1' y1='164' x2='830' y2='164' stroke='#4A4A55' stroke-width='1'/>
+<text x='440' y='300' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Clearing the tick takes the traffic out. One undo step each.</text>
+<text x='454' y='192' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Civilian traffic</text>
+<rect x='604' y='178' width='19' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<path d='M608 188 l4 4 l7 -9' stroke='#4296FA' stroke-width='2.2' fill='none'/>
+<text x='454' y='216' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Cars</text>
+<rect x='604' y='202' width='222' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='609' y='216' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>200</text>
+<text x='454' y='240' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Pedestrians</text>
+<rect x='604' y='226' width='222' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='609' y='240' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>160</text>
+<text x='454' y='264' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Seed</text>
+<rect x='604' y='250' width='222' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='609' y='264' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>1</text>
+<text x='860' y='70' fill='#E8E8EE' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>3. A terrain with no traffic net</text>
+<rect x='860' y='80' width='400' height='200' fill='#0F0F0F' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='860' y='80' width='400' height='20' fill='#294A7A' rx='0' opacity='1'/>
+<text x='868' y='94' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Details</text>
+<path d='M866 127 L866 110 Q866 106 870 106 L938.0 106 Q942.0 106 942.0 110 L942.0 127 Z' fill='#3A3A48'/>
+<rect x='868' y='106' width='72.0' height='2' fill='#3369AD' rx='0' opacity='1'/>
+<text x='874' y='121' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Scenario</text>
+<rect x='866' y='127' width='388' height='1.5' fill='#3369AD' rx='0' opacity='1'/>
+<text x='874' y='148' fill='#808080' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Scenario time, Terrain, Drones ...</text>
+<text x='870' y='168' fill='#9FB7D8' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Traffic</text>
+<line x1='925.1' y1='164' x2='1250' y2='164' stroke='#4A4A55' stroke-width='1'/>
+<text x='860' y='300' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>It says why instead of offering a tick that would do nothing.</text>
+<text x='874' y='192' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Civilian traffic</text>
+<text x='1024' y='192' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>(this terrain has no traffic net)</text>
+</svg>
