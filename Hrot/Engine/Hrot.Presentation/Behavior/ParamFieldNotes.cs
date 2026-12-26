@@ -29,7 +29,7 @@ public sealed class ParamFieldNotes : IFieldNotes
         _ => true,
     };
 
-    private sealed record Note(string? Unit, string? Help, string? Label, bool ZeroDefault);
+    private sealed record Note(string? Unit, string? Help, string? Label, bool ZeroDefault, bool GunsOnly);
     private static readonly ConcurrentDictionary<(Type, string), Note> Cache = new();
     private static readonly ConcurrentDictionary<Assembly, XDocument?> Docs = new();
 
@@ -37,7 +37,10 @@ public sealed class ParamFieldNotes : IFieldNotes
     public string? Help(Type owner, string field) => Of(owner, field).Help;
     public string? Label(Type owner, string field) => Of(owner, field).Label;
     public bool ZeroReadsDefault(Type owner, string field) => Of(owner, field).ZeroDefault;
-    public bool Hidden(Type owner, string field) => HasUnit && !Applies(field, Dis);
+    public bool Hidden(Type owner, string field) => HasUnit && (!Applies(field, Dis) || (IsAircraft(Dis) && Of(owner, field).GunsOnly));
+
+    /// <summary>⭐ CE-18044 — a platform (DIS kind 1) of the air domain, drones included: what the artillery's <c>[GunsOnly]</c> fields of an order are not offered to.</summary>
+    private static bool IsAircraft(DISEntityType dis) => dis.Kind == Fdp.Core.DisCodes.Kind.Platform && dis.Domain == Fdp.Core.DisCodes.Domain.Air;
 
     private static Note Of(Type owner, string field)
         => Cache.TryGetValue((owner, field), out var n) ? n : Cache.GetOrAdd((owner, field), Build(owner, field));
@@ -54,7 +57,8 @@ public sealed class ParamFieldNotes : IFieldNotes
             foreach (var other in owner.GetFields(BindingFlags.Public | BindingFlags.Instance))
                 if (other.Name != field && other.GetCustomAttribute<Hrot.Map.Definitions.Behavior.Orders.RequiredAnyOfAttribute>()?.Group == g.Group)
                 { label = DisplayNames.Humanize(field) + " (or " + DisplayNames.Humanize(other.Name).ToLowerInvariant() + ")"; break; }
-        return new Note(numeric ? UnitOfName(field, summary) : null, help, label, numeric && summary != null && ZeroWords.IsMatch(summary));
+        return new Note(numeric ? UnitOfName(field, summary) : null, help, label, numeric && summary != null && ZeroWords.IsMatch(summary),
+                        m?.GetCustomAttribute<Hrot.Map.Definitions.Behavior.Orders.GunsOnlyAttribute>() != null);
     }
 
     private static readonly Regex ZeroWords = new(@"\b0\s*(=|keeps|means)|\bzero\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);

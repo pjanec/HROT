@@ -169,4 +169,20 @@ public sealed class ParamAuthoringRailsTests
         Assert.Equal("Target (or position)", n.Label(attack, "Target"));
         Assert.Equal("Position (or target)", n.Label(attack, "Position"));
     }
+
+    /// <summary>⭐ CE-18044 (tutorial T36) — <i>Strike</i> offers an aircraft what <c>AirPlatformStrike.Resolve</c> reads and nothing else; a gun, and a form with no unit, are offered every field.
+    /// 🔴 Red-proof (compiles): <c>IsAircraft</c> returning false ⇒ the A-10 is offered <i>Sheaf</i> ⇒ red.</summary>
+    [Fact]
+    public void CE18044_Strike_OffersAnAircraftOnlyWhatAnAircraftReads()
+    {
+        var strike = typeof(Hrot.AI.Behaviors.Orders.StrikeOrder);
+        var all = strike.GetFields().Select(f => f.Name).ToArray();
+        string[] Offered(Hrot.Presentation.Behavior.ParamFieldNotes n) => all.Where(f => !n.Hidden(strike, f)).ToArray();
+        var tkb = Hrot.CGF.Configuration.HrotEnvironment.CreateTkb();
+        DISEntityType Dis(long type) { Assert.True(tkb.TryGetByType((Fdp.Core.TkbTypeId)type, out var t)); return t.DisType; }
+
+        Assert.Equal(new[] { "Location", "Target", "DangerClose", "TargetKind" }, Offered(new() { HasUnit = true, Dis = Dis(405) }));   // the A-10
+        Assert.Equal(all, Offered(new() { HasUnit = true, Dis = new DISEntityType { Kind = 1, Domain = DisCodes.Domain.Land } }));
+        Assert.Equal(all, Offered(new()));
+    }
 }

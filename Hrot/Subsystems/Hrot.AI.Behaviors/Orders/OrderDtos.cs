@@ -207,34 +207,42 @@ namespace Hrot.AI.Behaviors.Orders
         public Fdp.Toolkit.Replication.EntityLink Target;
 
         // ⭐⭐ CE-2176 IF-2 (IF-D, R-2018; 📄 docs/designs/indirect-fire/DESIGN_Indirect_Fire.md §4) — the FIRE MISSION fields: a battery
-        //   or a self-propelled gun reads them; an aircraft reads only Location / Target. A zero field keeps the RTS default
+        //   or a self-propelled gun reads them; an aircraft reads only Location / Target / TargetKind / DangerClose
+        //   (AirPlatformStrike.Resolve), so the form hides the [GunsOnly] rest from it (CE-18044). A zero field keeps the RTS default
         //   (fire for effect, when ready, converged, 3 rounds).
 
         /// <summary>Fire for effect, or adjust first with one gun (IF-3; until then an Adjust fires for effect).</summary>
+        [Hrot.Map.Definitions.Behavior.Orders.GunsOnly]
         [JsonPropertyName("Method")]
         public FireMissionMethod Method;
 
         /// <summary>Rounds per gun; 0 = 3.</summary>
+        [Hrot.Map.Definitions.Behavior.Orders.GunsOnly]
         [JsonPropertyName("Rounds")]
         public int Rounds;
 
         /// <summary>Where each gun aims: all on the point, each at its own place in the battery, or spread over the width.</summary>
+        [Hrot.Map.Definitions.Behavior.Orders.GunsOnly]
         [JsonPropertyName("Sheaf")]
         public FireMissionSheaf Sheaf;
 
         /// <summary>An open sheaf's width (m); 0 = guns × twice the burst's injury radius.</summary>
+        [Hrot.Map.Definitions.Behavior.Orders.GunsOnly]
         [JsonPropertyName("SheafWidthM")]
         public float SheafWidthM;
 
         /// <summary>When the guns fire: as each is ready, or so every first round lands together.</summary>
+        [Hrot.Map.Definitions.Behavior.Orders.GunsOnly]
         [JsonPropertyName("Control")]
         public FireMissionControl Control;
 
         /// <summary>Time on target: the impact this many seconds from now at the earliest; 0 = as soon as the slowest round can.</summary>
+        [Hrot.Map.Definitions.Behavior.Orders.GunsOnly]
         [JsonPropertyName("ImpactInS")]
         public float ImpactInS;
 
         /// <summary>The observer who called it (IF-3).</summary>
+        [Hrot.Map.Definitions.Behavior.Orders.GunsOnly]
         [JsonPropertyName("Observer")]
         public Fdp.Toolkit.Replication.EntityLink Observer;
 
@@ -248,6 +256,7 @@ namespace Hrot.AI.Behaviors.Orders
         public StrikeTargetKind TargetKind;
 
         /// <summary>⭐ <c>CE-7025</c> (City Battle §5, IF-5) — fire SMOKE (each gun loads its smoke round): a screen, no blast.</summary>
+        [Hrot.Map.Definitions.Behavior.Orders.GunsOnly]
         [JsonPropertyName("Smoke")]
         public bool Smoke;
     }
