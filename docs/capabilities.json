@@ -5892,6 +5892,14 @@
      ]
     },
     {
+     "id": "GROUND-SQUAD-BOARDS-ONE",
+     "capability": "A squad boards one vehicle: an empty one's driver and gunner seats are taken by its men, a crewed one keeps its crew",
+     "mechanism": "vehicles-riding",
+     "scenarios": [
+      "scenarios/demos/vehicles/hv-squad-boards-one"
+     ]
+    },
+    {
      "id": "GROUND-CONVOY-DISMOUNT",
      "capability": "Troops in a halted carrier dismount through its ramp and fight",
      "mechanism": "vehicles-riding",

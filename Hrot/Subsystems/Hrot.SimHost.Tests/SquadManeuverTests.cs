@@ -8828,6 +8828,38 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-18062</c> — ONE empty vehicle of five seats (a driver's, a gunner's, three passengers') takes a squad of five: the first man who is not the leader is
+        /// asked to drive, the next to man the gun, and all five find a seat. One that has a crew of its own takes passengers only.
+        /// 🔴 Red-proofs: ① every man asked a passenger seat ⇒ two find none ⇒ red; ② the crew seats handed out without looking who sits there ⇒ the crewed vehicle's
+        /// boarders are asked to drive ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CE18062_SquadEmbark_OneVehicle_ItsFreeCrewSeatsAreTaken_ACrewedOnesAreNot(bool crewed)
+        {
+            var s = new Squad(members: 5);
+            s.Repo.GetComponentRW<UnitRoster>(s.Commander).TacticalDesignations[0] = (ushort)TacticalDesignation.SquadLeader;
+            var v = CrewedVehicle(s, new Vector3(20f, 0f, 0f), 18062);
+            if (crewed)
+            {
+                var gunner = s.Repo.CreateEntity();
+                s.Repo.AddComponent(gunner, new SimTransform { Position = new Vector3(20f, 0f, 0f), Rotation = Quaternion.Identity });
+                Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(s.Repo, gunner, v, SeatRole.Gunner));
+            }
+            s.Order("{\"vehicle\":18062,\"timeoutSeconds\":180}", BehaviorNames.SquadEmbark);
+            Ticks(s, 4);
+            var last = s.Orders.Where(o => o.IntentId == BehaviorNames.Embark).GroupBy(o => o.Entity).ToDictionary(g => g.Key, g => g.Last());
+            Assert.Equal(5, last.Count);
+            string RoleOf(int i) => last[s.Members[i]].JsonParams is var json && json.Contains("\"role\":\"Driver\"") ? "Driver" : json.Contains("\"role\":\"Gunner\"") ? "Gunner" : "Passenger";
+            if (crewed) { for (int i = 0; i < 5; i++) Assert.Equal("Passenger", RoleOf(i)); return; }
+            Assert.Equal(new[] { "Passenger", "Driver", "Gunner", "Passenger", "Passenger" }, Enumerable.Range(0, 5).Select(RoleOf));
+            // ★ all five sit, each in the seat he was asked for — the passengers first, as nearer men may be
+            foreach (int i in new[] { 0, 3, 4, 2, 1 }) Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(s.Repo, s.Members[i], v, Enum.Parse<SeatRole>(RoleOf(i))));
+            Assert.Equal(Fbt.NodeStatus.Success, RunUntilFinished(s, 5));
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13165</c> (Airborne §11.14) — a squad play given to a unit over UNITS (a platoon HQ carrying the plan, §11.8 R-1) is PASSED DOWN: the same play, by
         /// name, with the same params, to every squad (the one relay, CE-8307). 🔴 Red-proof: <c>TickOrPassDown</c> → <c>Tick</c> ⇒ the HQ boards its squads as men ⇒ red.
         /// </summary>

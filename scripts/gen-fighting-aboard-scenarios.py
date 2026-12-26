@@ -450,5 +450,25 @@ def bus_firefight_moving(sid):
     s.save("What: Eight Blue soldiers wait at a stop. A city bus pulls in, they board through its doors, and it drives off at 10 m/s; after 260 m a Red fire team 35 m from the road opens fire on it. Judge: (F1) all eight are aboard before it leaves; (F2) men in the bus fire out of it while it moves; (F3) Red rounds hit the moving bus, (F4) break its windows and (F5) one comes through a window and hits a man inside. (R1) nobody passes a wall; (R2) nobody is left outside while it moves. (O) whether it gets through is an outcome. Fail: men who sit through the ambush without firing, rounds that never reach anybody, windows that never break. FA-1 / B5: CE-3754 ... CE-3761.", 150)
 
 
+@scenario
+def hv_squad_boards_one(sid):
+    """CE-18062 - one empty HMMWV seats five: its driver's and its gunner's seats are taken by the squad; a crewed one keeps its gunner."""
+    s = S(sid, "fb180621", RANGE, "vehicles")
+    for name, tkb, y, men in (("Empty", 111, 0, 5), ("Crewed", 102, 60, 3)):
+        v = s.vehicle(f"{name} HMMWV", "Friend", tkb, [0, y, 0], 90)
+        squad = s.squad(f"{name} Section", "Friend", [-14, y - 6, 0], 0)
+        for i in range(men):
+            s.man(f"{name} Soldier {i + 1}", "Friend", [-14 - 1.5 * i, y - 6, 0], 90, tkb=MAN, commander=squad, designation="SquadLeader" if i == 0 else "Wingman")
+        s.order(f"{name.lower()}: board", 2, f"{name} Section", "SquadEmbark", vehicle=f"unit:{name} HMMWV", timeoutSeconds=60)
+        s.row(f"(F{1 + 2 * (men == 3)}) every man of the {name.lower()} one's squad is seated in it", {"on": "aboard", "who": f"*{name} Soldier", "of": f"{name} HMMWV", "how": "seated", "quantifier": "all"}, before=45)
+        s.order(f"{name.lower()}: drive off", 50, f"{name} HMMWV", "MoveToLocation", target=[150, y, 0], speed=8, arrivalRadius=8)
+        s.row(f"(F{2 + 2 * (men == 3)}) the {name.lower()} one drives off with all of them", at_end({"on": "aboard", "who": f"*{name} Soldier", "of": f"{name} HMMWV", "how": "seated", "quantifier": "all"}))
+        s.row(f"... and is 150 m on ({name.lower()})", at_end({"on": "near", "who": f"{name} HMMWV", "point": [150, y], "within": 15}))
+    s.row("(F5) a man of the squad drives the empty one", at_end({"on": "field", "who": "Empty Soldier 2", "path": "IsEmbarkedTag.Seat", "op": "==", "value": 5}))
+    s.row("(F6) the next stands at its roof gun", at_end({"on": "field", "who": "Empty Soldier 3", "path": "IsEmbarkedTag.Seat", "op": "==", "value": 3}))
+    s.row("(R1) nobody of the crewed one's squad takes its gun or its wheel", {"on": "field", "who": "*Crewed Soldier", "path": "IsEmbarkedTag.Seat", "op": ">=", "value": 3}, never=True)
+    s.save("What: Two parked HMMWVs. A section of five boards the one that has no crew, a section of three boards the one that has its gunner; then both drive 150 m east. Judge: (F1) all five sit in the empty one within 45 s and (F2) ride off in it, (F5) one of them at the wheel and (F6) one at the roof gun; (F3, F4) the three ride in the crewed one, and (R1) none of them takes its crew's seats.", 80)
+
+
 if __name__ == "__main__":
     for name in (sys.argv[1:] or SCENARIOS): SCENARIOS[name](name)

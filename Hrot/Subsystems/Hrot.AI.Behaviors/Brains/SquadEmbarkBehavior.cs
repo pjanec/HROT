@@ -111,17 +111,44 @@ namespace Hrot.AI.Behaviors.Brains
         public static int GroupOf(int member, int count, int vehicles) => vehicles <= 1 || count <= 0 ? 0 : Math.Min(vehicles - 1, member * vehicles / count);
 
         /// <summary>⭐ <c>CE-13165</c> — the seat roster slot <paramref name="member"/> takes in its group: the first man of the group who is not the leader drives,
-        /// the next mans the gun, the rest ride. Only when several vehicles are named — one vehicle keeps a plain boarding.</summary>
-        public static Fdp.Toolkit.Behavior.Components.SeatRole SeatOf(in SquadPlayContext ctx, int member, int vehicles)
+        /// the next mans the gun, the rest ride. ⭐ <c>CE-18062</c> — ONE rule for one vehicle and for several: the crew seats are handed out where the vehicle has them
+        /// and nobody else's crew holds one (<see cref="NeedsCrew"/>); a crewed vehicle takes passengers.
+        /// 📐 Before, one empty HMMWV was asked for five passenger seats and has three: two men stood beside it and the drill failed for ever.</summary>
+        public static SeatRole SeatOf(in SquadPlayContext ctx, int member, in SquadEmbarkParams p)
         {
-            if (vehicles <= 1) return Fdp.Toolkit.Behavior.Components.SeatRole.Passenger;
-            int count = ctx.Roster.Count, group = GroupOf(member, count, vehicles), rank = 0;
+            int vehicles = p.Count, count = ctx.Roster.Count, group = GroupOf(member, count, vehicles), rank = 0;
+            if (IsLeader(ctx, member) || !NeedsCrew(in ctx, p.VehicleAt(group), out bool driver, out bool gunner)) return SeatRole.Passenger;
             for (int i = 0; i < member; i++)
                 if (GroupOf(i, count, vehicles) == group && !IsLeader(ctx, i)) rank++;
-            if (IsLeader(ctx, member)) return Fdp.Toolkit.Behavior.Components.SeatRole.Passenger;
-            return rank == 0 ? Fdp.Toolkit.Behavior.Components.SeatRole.Driver
-                 : rank == 1 ? Fdp.Toolkit.Behavior.Components.SeatRole.Gunner
-                 : Fdp.Toolkit.Behavior.Components.SeatRole.Passenger;
+            if (driver && rank-- == 0) return SeatRole.Driver;
+            return gunner && rank == 0 ? SeatRole.Gunner : SeatRole.Passenger;
+        }
+
+        /// <summary>⭐ <c>CE-18062</c> — is <paramref name="vehicle"/> without a crew of its own: it declares crew seats, and each is empty or holds a man of THIS squad.
+        /// ⛔ Not a craft with a ramp: its men walk onto its deck as passengers, and a ship's helm is not a rifle squad's.</summary>
+        private static bool NeedsCrew(in SquadPlayContext ctx, Entity vehicle, out bool driver, out bool gunner)
+        {
+            driver = gunner = false;
+            var world = ctx.World;
+            if (!world.IsAlive(vehicle) || !world.IsComponentTypeRegistered<CarrierSeats>() || !world.HasComponent<CarrierSeats>(vehicle) || !world.HasComponent<PassengerBuffer>(vehicle)) return false;
+            if (Embarkation.IsBoat(world, vehicle) && VehicleOpeningsCatalog.RampServing(world, vehicle, -1, out _, out _)) return false;
+            ref readonly var seats = ref world.GetComponentRO<CarrierSeats>(vehicle);
+            ref readonly var buffer = ref world.GetComponentRO<PassengerBuffer>(vehicle);
+            int n = Math.Min((int)seats.SeatCount, PassengerBuffer.Capacity);
+            for (int i = 0; i < n; i++)
+            {
+                var role = seats.Roles[i];
+                if (role != SeatRole.Driver && role != SeatRole.Gunner) continue;
+                if (!buffer.Passengers[i].IsNull && !InRoster(in ctx, buffer.Passengers[i])) return false;   // somebody else's crew
+                if (role == SeatRole.Driver) driver = true; else gunner = true;
+            }
+            return driver || gunner;
+        }
+
+        private static bool InRoster(in SquadPlayContext ctx, Entity man)
+        {
+            for (int i = 0; i < ctx.Roster.Count; i++) if (ctx.Roster.SubordinateEntities[i] == man) return true;
+            return false;
         }
 
         private static bool IsLeader(in SquadPlayContext ctx, int member)
@@ -192,7 +219,7 @@ namespace Hrot.AI.Behaviors.Brains
             return new MemberOrder
             {
                 Kind = MemberOrderKind.Embark, Target = p.VehicleAt(SquadEmbarkBehavior.GroupOf(member, ctx.Roster.Count, p.Count)), Speed = p.Speed,
-                Seat = SquadEmbarkBehavior.SeatOf(in ctx, member, p.Count),   // ⭐ CE-13165 — a driver and a gunner in each
+                Seat = SquadEmbarkBehavior.SeatOf(in ctx, member, in p),   // ⭐ CE-13165 / CE-18062 — a driver and a gunner in each uncrewed vehicle
                 RoleId = loading ? SquadEmbarkManeuver.RoleLoading : SquadEmbarkManeuver.RoleBoarding,
             };
         }
