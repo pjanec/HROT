@@ -89,10 +89,10 @@
     "MARCH-DANGER-CROSSING": "ua-danger-crossing",
     "REACT-TO-CONTACT": "front-open-fire",
     "AIRFIELD-OPS": "af-ground",
-    "TRENCH-FIGHTING": "front-line-terrain",
+    "TRENCH-FIGHTING": "front-line-terrain-short",
     "AIR-TO-GROUND-ATTACK": "dv-ltd-no-lase",
     "MINEFIELDS": "mf-way-round",
     "TERRAIN-SCALE": "sp-two-insets-stand"
   },
-  "$pins": "2026-12-26 triage of v0 (STATUS_Coordinator_Smoke §2 01:40): each pin replaces a red v0 canary with its feature's smallest PASSING scenario; the reds go to the owning lanes (NOTE_Coordinator_To_*_Smoke*.md). TRENCH-FIGHTING's pin is slow (444 s) — no small trench scenario passes. AIR-TO-GROUND-ATTACK, MINEFIELDS and TERRAIN-SCALE pin v0's own (passing) pick — the selector's tie-break chose differently."
+  "$pins": "2026-12-26 triage of v0 (STATUS_Coordinator_Smoke §2 01:40): each pin replaces a red v0 canary with its feature's smallest PASSING scenario; the reds go to the owning lanes (NOTE_Coordinator_To_*_Smoke*.md). TRENCH-FIGHTING: front-line-terrain-short (13/13, 192 s; the full walk front-line-terrain took 444 s). AIR-TO-GROUND-ATTACK, MINEFIELDS and TERRAIN-SCALE pin v0's own (passing) pick — the selector's tie-break chose differently."
 }

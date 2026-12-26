@@ -21,8 +21,8 @@ merge `origin/coordinator` before every commit (the tutorial session shares the 
 | 2 | triage v0 | ✅ `01:45` — 9 of the 10 reds fail identically at `517d14d769` (12-24 17:19, the clone's oldest commit) ⇒ older, not bisectable here; `af-takeoff` did not start there (age unknown). 10 canaries pinned to their feature's smallest PASSING scenario (`docs/smoke.json`); notes to behaviors / air / aero / backend; CE-13206 (trench realism, ours) |
 | 3 | place the 7 new zones scenarios in the catalogue (`capability-catalogue.py --check` green) | ✅ 784/784, 617 capabilities (6 new: ferry drive-on, riding a sailing ferry, stern-first berthing, tank over a laid span, two 40 km sparse loads) |
 | 4 | tools — `scripts/regression-select.py`, `scripts/scenario-bisect.sh` | ✅ written; select checked against v0 (5 tie differences — v0's picks get pinned in `docs/smoke.json` after triage); bisect not yet proven on a real red |
-| 5 | the 7 gap features — small scenarios (shorter distances, smaller casts), design note in §23 first | ⏳ |
-| 6 | test boards — design + one pilot board, measured against separate runs | ⏳ |
+| 5 | the 7 gap features — small scenarios (shorter distances, smaller casts), design note in §23 first | ✅ `02:32` — the only long canary was TRENCH-FIGHTING's; `front-line-terrain-short` replaces it. The other six gap features' canaries all run ≤ 154 s wall |
+| 6 | test boards — design + one pilot board, measured against separate runs | ✅ answered from measurements, no pilot built: §23.5b — lean NO (≤ ~10 min saved, isolation lost); ⏳ the user decides |
 | 7 | smoke v1 — the list, one full run, its total time | ✅ `02:28` — **76 / 76 PASS in 3 107 s (52 min)** at `5eb60eb8e7`, the pinned list |
 | 8 | morning report to the user; stop the hourly wake-up | ⏳ |
 
@@ -31,6 +31,9 @@ canary: name, wall seconds, PASS/FAIL/VOID; results `artifacts/smoke-v0/each/<s>
 restarts every ~15–20 min and kills it — re-launch the same command; it skips finished canaries and loses only the one in flight.
 
 ## 2. Log
+
+- `02:32` — `front-line-terrain-short` **13 / 13 PASS, 192 s** (the full walk: 444 s) ⇒ pinned as TRENCH-FIGHTING's canary; smoke ≈ **2 855 s (48 min)**.
+  Its distance row settles at 108.75 s of a 194 s run. Now: `af-takeoff` alone at `517d14d769`, to see whether it can be bisected.
 
 - `02:28` — **smoke v1 (the pinned list, `docs/smoke.json`): 76 / 76 PASS, 0 VOID, 3 107 s wall (52 min)**, one at a time, `5eb60eb8e7`.
   Slowest: `front-line-terrain` 444 s (15 % of the run) — `front-line-terrain-short` (same rows, 194 s of sim) is being proven to replace it.
