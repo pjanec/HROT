@@ -14,5 +14,6 @@ related-designs:
 | **backend** | CE-18045 | a sentry in cover at a solid building's wall slides 0.1 m into its footprint and stands on the roof, 20 m up. Not traced further | `tut-37-the-motorcycle-raid`, *Rifleman 3*, 57–60 s |
 | **behaviors** | CE-18049 | *(added from T8a)* a ground vehicle on *Follow route* ignores the route's *Hold: Unload* and says nothing. CE-4993's taxi counts on it | any carrier, a route with an *Unload* waypoint |
 | **backend** | CE-18053 | *(added from T43)* `agg-defend-fires` and `agg-battalion-fight` are red: the stochastic squad opens fire at ~500 m (rows: 300 m) and the 270-man census is never met. Lean: the squad's new roster (CE-4953); the rows are old | `scripts/scenario-regression.sh agg-defend-fires agg-battalion-fight` |
+| **behaviors** | CE-18054 | *(added from T44)* *Hold fire* on a boat does not reach the gunners in her seats: each fires under his own unset rule. Lean: a crewman with no order of his own takes the vehicle's | load `tut-44-boats-under-fire`, clear the gunners' own rule, set it on the Swift only |
 
 ⚠ Nothing of mine waits on either. The full detail is in the tracker rows.

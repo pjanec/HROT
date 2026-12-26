@@ -1,0 +1,164 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T44_Boats_Under_Fire.md - the answer key of tutorial T44 (CE-13214), built in the editor UI only on sparse-sea-tiny. What: off a quay, (1) a machine gunner fires at a moored landing craft; (2) a landing craft with no strength left, four men aboard, floods and sinks; (3) a second gunner shoots the man at the rail of a passing Swift. Judge: the craft takes damage and floats (F1-F2, R1); the wreck goes down and her men swim (F3-F7, R2-R5); the man goes over the side, floats, and is left behind (F8-F10, R6-R7). Rows from the models nv-boat-under-fire, nv-boat-sinks, gb-man-overboard.",
+  "runFor": 160,
+  "golden": {
+    "every": 20
+  },
+  "expect": [
+    {
+      "name": "F1 the gunner on the quay fires at the moored craft",
+      "on": "shot",
+      "by": "Machine gunner (PKM) 1",
+      "before": 30
+    },
+    {
+      "name": "F2 the craft takes damage",
+      "on": "field",
+      "who": "Landing craft (LCM) 1",
+      "path": "Health.Current",
+      "op": "<",
+      "value": 1000,
+      "before": 120
+    },
+    {
+      "name": "F3 the wreck goes down: more than 2 m under the water line",
+      "on": "field",
+      "who": "Landing craft (LCM) 2",
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": -2,
+      "before": 120
+    },
+    {
+      "name": "F4 Rifleman 3 swims when her deck goes under",
+      "on": "field",
+      "who": "Rifleman 3",
+      "path": "StanceStatus.Swimming",
+      "op": "==",
+      "value": 1,
+      "before": 120
+    },
+    {
+      "name": "F5 Rifleman 4 swims when her deck goes under",
+      "on": "field",
+      "who": "Rifleman 4",
+      "path": "StanceStatus.Swimming",
+      "op": "==",
+      "value": 1,
+      "before": 120
+    },
+    {
+      "name": "F6 Rifleman 5 swims when her deck goes under",
+      "on": "field",
+      "who": "Rifleman 5",
+      "path": "StanceStatus.Swimming",
+      "op": "==",
+      "value": 1,
+      "before": 120
+    },
+    {
+      "name": "F7 Rifleman 6 swims when her deck goes under",
+      "on": "field",
+      "who": "Rifleman 6",
+      "path": "StanceStatus.Swimming",
+      "op": "==",
+      "value": 1,
+      "before": 120
+    },
+    {
+      "name": "F8 the man at the Swift's rail is hit",
+      "on": "field",
+      "who": "Rifleman 1",
+      "path": "Health.Current",
+      "op": "<",
+      "value": 25,
+      "before": 150
+    },
+    {
+      "name": "F9 he goes over the side and is in the water",
+      "on": "field",
+      "who": "Rifleman 1",
+      "path": "StanceStatus.Swimming",
+      "op": "==",
+      "value": 1,
+      "after": "F8 the man at the Swift's rail is hit",
+      "before": 155
+    },
+    {
+      "name": "F10 the boat sails on without him",
+      "on": "far",
+      "who": "Rifleman 1",
+      "from": "Swift boat (PCF) 1",
+      "m": 15,
+      "atEnd": true
+    },
+    {
+      "name": "R1 the moored craft still floats: rifle fire does not sink steel",
+      "never": {
+        "on": "field",
+        "who": "Landing craft (LCM) 1",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "R2 Rifleman 3 is never dragged under",
+      "never": {
+        "on": "field",
+        "who": "Rifleman 3",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": -1.6
+      }
+    },
+    {
+      "name": "R3 Rifleman 4 is never dragged under",
+      "never": {
+        "on": "field",
+        "who": "Rifleman 4",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": -1.6
+      }
+    },
+    {
+      "name": "R4 Rifleman 5 is never dragged under",
+      "never": {
+        "on": "field",
+        "who": "Rifleman 5",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": -1.6
+      }
+    },
+    {
+      "name": "R5 Rifleman 6 is never dragged under",
+      "never": {
+        "on": "field",
+        "who": "Rifleman 6",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": -1.6
+      }
+    },
+    {
+      "name": "R6 nor is the man overboard",
+      "never": {
+        "on": "field",
+        "who": "Rifleman 1",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": -1.6
+      }
+    },
+    {
+      "name": "R7 the man amidships stays aboard",
+      "on": "near",
+      "who": "Rifleman 2",
+      "from": "Swift boat (PCF) 1",
+      "within": 15,
+      "atEnd": true
+    }
+  ]
+}
