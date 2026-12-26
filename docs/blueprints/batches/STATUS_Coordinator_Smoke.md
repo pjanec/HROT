@@ -32,6 +32,9 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `15:55` — user: *"Yes merge"* — **`backend` merged into `coordinator`** (12 commits from backend + coordinator only; 371 lines; one scan hit, the once-per-run
+  verify report). No conflicts; tracker / catalogue (796 / 796) / ledger checks green. Backend's smoke row covers it (76 / 76 at `37cde84c0f`).
+
 - `15:45` — **backend's K-4…K-8 done** ([NOTE](https://github.com/pjanec/HROT/blob/backend/docs/blueprints/batches/NOTE_Backend_To_Coordinator_Silent_Drops_Done.md); smoke 76 / 76):
   **CE-3887 — every load now NAMES what CE-168 drops** (one warning per type, in the log and the verify report); CE-3890 the audit (12 scenarios differed,
   stale blocks removed from 13 files; the 200° sentry is TKB type 2029); ⚠ **CE-3891 → behaviors: the hill-attack family is red BECAUSE of CE-168** — with
