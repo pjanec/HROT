@@ -24,13 +24,16 @@ merge `origin/coordinator` before every commit (the tutorial session shares the 
 | 5 | the 7 gap features — small scenarios (shorter distances, smaller casts), design note in §23 first | ✅ `02:32` — the only long canary was TRENCH-FIGHTING's; `front-line-terrain-short` replaces it. The other six gap features' canaries all run ≤ 154 s wall |
 | 6 | test boards — design + one pilot board, measured against separate runs | ✅ answered from measurements, no pilot built: §23.5b — lean NO (≤ ~10 min saved, isolation lost); ⏳ the user decides |
 | 7 | smoke v1 — the list, one full run, its total time | ✅ `02:28` — **76 / 76 PASS in 3 107 s (52 min)** at `5eb60eb8e7`, the pinned list |
-| 8 | morning report to the user; stop the hourly wake-up | ⏳ |
+| 8 | morning report to the user; stop the hourly wake-up | ✅ report `03:25`; ⏳ the wake-up `trig_01HKZGctjyzVMUPjouk2TD6a` is the user's to disable (a firing never changes scheduled tasks) |
 
 Machine notes: the run is a detached, RESUMABLE chain in `/home/user/wt-suite`: `setsid nohup $SP/smoke-run.sh &` (log `$SP/smoke-v0.log`, one line per
 canary: name, wall seconds, PASS/FAIL/VOID; results `artifacts/smoke-v0/each/<s>/`), SP = /tmp/claude-0/s/245927832342/scratchpad. ⚠ The container
 restarts every ~15–20 min and kills it — re-launch the same command; it skips finished canaries and loses only the one in flight.
 
 ## 2. Log
+
+- `03:25` — **smoke v2 (the final pinned list, 76 canaries, `front-line-terrain-short` in): 76 / 76 PASS, 0 VOID, 2 846 s wall (47 min)**, `5eb60eb8e7`.
+  ⭐ The overnight plan is done (steps 1–7); step 8 = the report to the user. No lane wrote to the coordinator since.
 
 - `02:45` — `af-takeoff` cannot be judged at `517d14d769`: the airfield import outlasts the 30 s no-progress window, and the head's import is refused
   there as stale (importer revision 15 vs 11) ⇒ its age stays unknown; said in the aero note. ⚠ Trap for any old-commit check on a terrain whose
