@@ -330,3 +330,4 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 
 ### `2026-12-26 18:1x` STARTED (second backend session) — coordinator `HANDOFF_Coordinator_To_Backend_Tutorial_Findings.md` (scope frozen at `c0379a6172`), merged `coordinator` + `tutorial`
 - 🔧 **K-9 CE-18053** agg-defend-fires / agg-battalion-fight (what a unit is made of) — first: is it CE-168? · then **K-10 CE-18059** (the motion / yielding half of the panicked cattle; behaviors owns the flee).
+- ✅ **CE-3763 ② DECIDED (user, R-4446): all four leans** — queued after K-9: build it, then K-10. K-9 status: not CE-168; the squad's roster (CE-4953: 2 of 9 automatic riflemen, 800 m) — rows being reworded; one real disagreement under probe (the Blue HQ reads its uncommitted assault company Black).

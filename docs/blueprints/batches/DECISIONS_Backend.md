@@ -5,7 +5,7 @@ related-designs:
 -->
 # DECISIONS — backend (newest at the top)
 
-## CE-3763 ② — a man leaving a moving frame keeps its speed: where it goes and how it is fenced · `2026-12-26` · ⛔ **OPEN — not built until answered** (Vehicles_With_Decks §5o)
+## CE-3763 ② — a man leaving a moving frame keeps its speed: where it goes and how it is fenced · `2026-12-26` · ✅ **DECIDED `2026-12-26` (user, R-4446): all four leans** ([NOTE](NOTE_Coordinator_To_Backend_CE3763_Part2_Approved.md)) (Vehicles_With_Decks §5o)
 
 📐 Measured: a man is unmarked `Aboard` inside the walker's OWN step (`CarKinematicsSystem.MarkAboard` → `AboardMarking.Mark`, `CarKinematicsSystem.cs:2039`), a per-entity
 PARALLEL phase; ⛔ reading the frame's `SimVelocity` there is an undeclared cross-entity read. The frame snapshot the step already uses (`FramePoses`, filled before the phase from
