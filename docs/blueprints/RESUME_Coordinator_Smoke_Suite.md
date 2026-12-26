@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 doc-type: coordinator resumption — a STATE snapshot for the next coordinator session. ⛔ Verify every "in flight" line against git before acting.
-updated: 2026-12-25 (23:35 UTC)
+updated: 2026-12-26 (02:35 UTC)
 current-answer: §1 (what you are) → §2 (where it stands) → §3 (the next steps, in order) → §4 (machine traps)
 stale-below: nothing yet
 related-designs:
@@ -24,25 +24,23 @@ branch** — `git fetch origin coordinator && git merge --no-edit origin/coordin
 scenario so that way it is almost impossible to miss something"* · *"set up the hourly wakeup and go ahead, take the smoke tests as far as you can"*.
 ⛔ No lane is assigned to build this — the coordinator does it (user: *"assigning a lane is too early"*, then *"go ahead"*).
 
-## 2. Where it stands (`2026-12-25` 23:35 UTC, coordinator `67093f7cae`+ — verify with git)
+## 2. Where it stands (`2026-12-26` 02:35 UTC — verify with git)
 
 | | state |
 |---|---|
-| the design | ✅ [§23 / §23.5a](../DESIGN_Scenario_Regression.md): three tiers (SMOKE canaries · feature GROUP · FULL rarely, split across sessions), automatic bisection, history-decided tiers, goldens out of routine lanes, big scenarios / showcases never regression tests; R-4441, R-4442 |
-| the catalogue | ✅ `docs/capabilities.json` → `docs/CAPABILITY_CATALOGUE.md`; `python3 scripts/capability-catalogue.py --check` = 784/784. ⭐ Re-run `--check` after every merge: a new scenario with no capability FAILS it — place it in a feature |
-| the tools | ✅ `scripts/regression-select.py` (`--smoke`, `--group <FEATURE>…`, `--features-of <scenario>`, `--red <summary.json>`) · ✅ `scripts/scenario-bisect.sh <scenario> <good> [bad]` (⏳ not yet proven on a real red) · ✅ `scripts/smoke-run.sh` (RESUMABLE, one at a time) · `docs/smoke.json` (`v0` = the list run; `canaries` = pins, empty) |
-| zones | ✅ merged into coordinator (`5c8e844b10`); the zones-only 150-scenario check was DROPPED (user: *"forget about the zones scenario check … we will test it as part of the smoke canaries"*) |
-| smoke v0 | 🔨 **4 of 76 run** — `ac-ir-hits-late` PASS 2/2 · `ad-radar-hit` PASS 4/4 · `ac-gcas-inverted` ⚠ FAIL 1/2 (not yet triaged) · `af-takeoff` / `agg-platoon-duel` killed mid-run (no result). The artefacts were on the dead machine — ⛔ gone; re-run from scratch |
-| the hourly wake-up | ⏸ `trig_01H5vuJ5JXDuEgEy5GEgFct3` DISABLED (it fires into the old session). ⛔ Never delete it. A new session that wants an overnight wake-up asks the user for a new one into ITS session |
+| the design | ✅ [§23 / §23.5a / §23.5b](../DESIGN_Scenario_Regression.md) — §23.5b is the measured v0 + the lean on test boards (NO for now; the user decides) |
+| the catalogue | ✅ 785 / 785 (`python3 scripts/capability-catalogue.py --check`; re-run after every merge) |
+| the tools | ✅ `regression-select.py` · ✅ `smoke-run.sh` (parser FIXED `2026-12-26`: it reads `passed`/`failed`/`void` and `windowed/`) · ⏳ `scenario-bisect.sh` still unproven on a real red |
+| **smoke** | ✅ **v1 = the pinned list (`docs/smoke.json`, 14 pins): 76 / 76 PASS in 3 107 s at `5eb60eb8e7`**; with `front-line-terrain-short` (13/13, 192 s) pinned since ⇒ ≈ 48 min |
+| the reds v0 found | 10 canaries, every one replaced by its feature's smallest PASSING scenario; 9 fail identically at `517d14d769` (the clone's oldest commit) ⇒ older, not bisectable from a clone. Notes: `NOTE_Coordinator_To_{Behaviors,Air,Aero,Backend}_Smoke*.md`; ours: CE-13206 (trench defenders upright in enemy sight) + `mk-engage-record` (CE-4809's records, 10/12) |
+| the hourly wake-up | `trig_01HKZGctjyzVMUPjouk2TD6a` (:39) into session `017kP9xr…`; the old `trig_01H5…` disabled. ⛔ Never delete either |
 
-## 3. Next, in order (the step table is `batches/STATUS_Coordinator_Smoke.md` §1)
+## 3. Next, in order
 
-1. **Smoke v0** — a worktree at `origin/coordinator`, build the runner once, then **`scripts/smoke-run.sh`** in the background (tracked, `run_in_background`); re-run the same command after any interruption. `LIST="$(python3 -c "import json;print(','.join(json.load(open('docs/smoke.json'))['v0']))")"` keeps v0's exact list.
-2. **Triage** — `steps: 0` / NORESULT ⇒ re-run alone; a real red ⇒ look at what the soldiers did (R-3130: realism strict, outcome / timing never blocks) ⇒ swap the canary for the feature's next-smallest passing scenario (a pin in `docs/smoke.json`) and NOTE the owning lane; a slow canary (by WALL time) ⇒ swap too.
-3. ⭐ **Judge "big" by measured WALL time, not runFor** — most of the 7 gap features (airfield ops 0/10 small, parachuting 1/13, platoon attack, terrain scale, bridging, house clearing, defend area) are long in SIM time with 1–5 entities, which steps faster than real time headless.
-4. **Gap features** — small scenarios only where the wall time is really long: a short note in §23 first, then author from the big one with shorter distances, on a small terrain (CLAUDE.md "DEVELOP ON MINIMAL DATA"), each run until it passes with its realism rows.
-5. **Test boards** — a design note, then ONE pilot board (3–5 canaries of one mechanism, independent stations on one small map), measured against running them apart.
-6. **Smoke v1** — the list (v0 + pins + gap canaries + the board if it pays), one full run, its total wall time ⇒ report to the user.
+1. `af-takeoff` (aero's red, 11/12): its age is unknown — if it PASSES at `517d14d769`, bisect it (`scripts/scenario-bisect.sh af-takeoff 517d14d769`, ~1 h) — that also proves the bisect tool.
+2. `mk-engage-record` is OURS (CE-4809): look at the two record rows (*a miss that names the man*, *figureRange never null*) — file a row or fix the scenario if the rows are stale.
+3. Report to the user: v1 green in ~48 min, the reds and their lanes, the board lean (their decision), and that CAPABILITIES still marks the noted reds ✅.
+4. Later (user decision): run smoke on every merge to `coordinator`; the GROUP tier for a feature whose canary goes red.
 
 ## 4. ⛔ Machine traps (measured this session)
 
@@ -54,4 +52,4 @@ scenario so that way it is almost impossible to miss something"* · *"set up the
 | the session ran out of disk / memory / time at 23:35 | build ONE worktree; delete `artifacts/` and the worktree when done |
 | the Mermaid checker is not installed on a fresh VM | `npm install mermaid@11.4.1 jsdom@25.0.1` into a scratch dir, then `MERMAID_PREFIX=<dir> node scripts/mermaid-check.mjs <file>` |
 
-**Ids:** coordinator CE block next free per the tracker header; rulings next free **`R-4443`** (R-4000–4999).
+**Ids:** coordinator CE block next free per the tracker header (`CE-13207` after CE-13206); rulings next free **`R-4443`** (R-4000–4999).
