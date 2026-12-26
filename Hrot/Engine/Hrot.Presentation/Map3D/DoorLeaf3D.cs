@@ -87,11 +87,12 @@ public static class DoorLeaf3D
 /// ⭐ CE-1068 — the picture's own timing of a door's swing, on SIMULATION time (a pause freezes it, every host shows the same): the
 /// leaf turns toward its state's angle at a constant speed (<see cref="DoorLeaf3D.SwingSeconds"/> for a full quarter turn). The state
 /// is the door's replicated <see cref="DoorState"/>; nothing here is sent — like <c>PostureBlend</c>, a door first seen (a load, a
-/// late host, a replay jump) simply stands in its state, and a clock that goes back snaps.
+/// late host, a replay jump) simply stands in its state, and a clock that goes back snaps. ⭐ CE-6641 — a state set while the clock stands still (the
+/// author's Open in a paused Edit session) stands in it at once; a pause in the MIDDLE of a swing still holds the leaf where it was.
 /// </summary>
 public sealed class DoorSwing
 {
-    private struct State { public float Angle; public double At; }
+    private struct State { public float Angle; public double At; public float Target; }
 
     private readonly Dictionary<(Entity Owner, int Door), State> _states = new();
     private readonly List<(Entity Owner, int Door)> _gone = new();
@@ -100,14 +101,16 @@ public sealed class DoorSwing
     /// one owner (⭐ CE-6571 — a vehicle's own doors; a door entity is its own leaf, 0).</summary>
     public float Angle(Entity e, float target, double simTime, int door = 0)
     {
-        if (!_states.TryGetValue((e, door), out var st) || simTime < st.At || simTime - st.At > 5.0)
-            st = new State { Angle = target, At = simTime };   // first seen, a clock jump or a long gap: no swing
+        if (!_states.TryGetValue((e, door), out var st) || simTime < st.At || simTime - st.At > 5.0
+            || (target != st.Target && simTime == st.At))   // ⭐ CE-6641 — a state set while the clock STANDS (the author's edit, paused): no time moved it, it just is
+            st = new State { Angle = target, At = simTime, Target = target };   // first seen, a clock jump or a long gap: no swing
         else
         {
             float step = (float)(simTime - st.At) * DoorLeaf3D.OpenAngle / DoorLeaf3D.SwingSeconds;
             float d = target - st.Angle;
             st.Angle = MathF.Abs(d) <= step ? target : st.Angle + MathF.Sign(d) * step;
             st.At = simTime;
+            st.Target = target;
         }
         _states[(e, door)] = st;
         return st.Angle;

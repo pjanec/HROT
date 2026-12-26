@@ -667,7 +667,7 @@ namespace Hrot.UI.Common.Adapters
                     NameNew(ref cmd);
                     Request(cmd);
                 },
-                onRemove: () => { _globalGizmoManager!.Unregister(routeId); _activeSequenceId = null; },
+                onRemove: () => { _globalGizmoManager!.Unregister(routeId); _activeSequenceId = null; _tools?.NotifyToolEnded(Hrot.ScenarioEditor.Tools.ScenarioToolIds.PlaceRoute); },   // ⭐ CE-6592 — the tool ends with its gizmo
                 minPoints: 2, closed: false, noun: "a route");
 
             Hrot.ScenarioEditor.Tools.DrawingMenu.Attach(gizmo.Session, _tools);   // ⭐ B-17 P2 — right-click = the drawing menu

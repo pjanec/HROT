@@ -52,10 +52,22 @@ namespace GizmoMap.Presentation
         /// </summary>
         public void Schedule(long anchorId, string menuJson)
         {
+            // ⭐ CE-6592 — a menu with no items opens nothing (a placed ladder with terrain authoring closed gave an empty box; its menu is "[]", R-5036)
+            if (IsEmpty(menuJson)) return;
             _requestOpen    = true;
             _pendingAnchorId = anchorId;
             _pendingMenuJson = menuJson;
         }
+
+        private static bool IsEmpty(string? menuJson)
+        {
+            if (menuJson is null) return true;
+            var t = menuJson.AsSpan().Trim();
+            return t.Length == 0 || (t.Length >= 2 && t[0] == '[' && t[^1] == ']' && t[1..^1].Trim().Length == 0);
+        }
+
+        /// <summary>A menu is waiting to open (for tests).</summary>
+        public bool IsScheduled => _requestOpen;
 
         /// <summary>
         /// Must be called inside an rlImGui Begin/End block each frame.

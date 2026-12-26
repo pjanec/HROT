@@ -155,6 +155,11 @@ namespace Hrot.ScenarioEditor.Tools
                     ActiveGizmoId = null;
                     ActiveGizmo   = null;
 
+                    // ⭐ CE-6592 — the TOOL ends with its gizmo (§4.7h), or the controller keeps it armed: the status bar and the cursor hint said
+                    //   "Draw Area — click: add point" after the minefield was committed, and Esc did nothing (no gizmo left to hear it).
+                    if (_tools?.ActiveModal?.Id is { } armed && (armed == ScenarioToolIds.PlaceArea || armed == ScenarioToolIds.PlaceZone))
+                        _tools.NotifyToolEnded(armed);
+
                     // 🔴 REQUIRED, and it is the regression the move first shipped without: a host that
                     //   MIRRORS the armed gizmo in its own field (IG does — `_activeSequenceGizmo` is shared
                     //   by its placement, area and route tools) has no other way to learn the tool tore

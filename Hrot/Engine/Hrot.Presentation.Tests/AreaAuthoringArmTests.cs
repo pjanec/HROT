@@ -574,6 +574,23 @@ public sealed class AreaAuthoringArmTests
         Assert.Null(arm.ActiveGizmo);
     }
 
+    /// <summary>⭐ CE-6592 — a finished, non-repeating area also ends the TOOL: the controller no longer holds Draw Area (its hint stayed on the status bar, Esc did nothing).
+    /// 🔴 Red-proof: drop the NotifyToolEnded in the arm's onRemove ⇒ Draw Area is still the armed tool.</summary>
+    [Fact]
+    public void CE6592_FinishingAnArea_EndsTheArmedTool()
+    {
+        var manager = MakeManager();
+        var tools = new ToolController(() => manager, () => null);
+        var arm = new AreaAuthoringArm(manager, tools: tools);
+        tools.Register(new ToolDescriptor(ScenarioToolIds.PlaceArea, "Draw Area", ToolModality.Modal, ToolArbiter.Global),
+            _ => arm.Arm(new AreaAuthoringRequest((Fdp.Core.TkbTypeId)(TkbEntityTypes.TacGraphic_Area), string.Empty, _ => { })));
+        Assert.True(tools.Activate(ScenarioToolIds.PlaceArea));
+
+        Commit(arm, ThreePoints);
+
+        Assert.NotEqual(ScenarioToolIds.PlaceArea, tools.ActiveModal?.Id);
+    }
+
     /// <summary>⭐ CE-5009 TE-6 — the snap hook moves a click to what it snapped to; held Ctrl places the next point free; held Shift steps the segment to 15°.
     /// 🔴 Red-proof (compiles): <c>OnMouseEvent</c> appending the raw click ⇒ the first assert red.</summary>
     [Fact]
