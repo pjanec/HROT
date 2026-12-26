@@ -42,8 +42,9 @@ translated only (no rotation, no scaling), into one 20 × 20 km sea.** What no d
 
 ⭐ **Reuse, not a second pipeline:** each island is fetched and built by the EXISTING `hrot-terrain-osm` (DESIGN_Terrain_From_OSM; `--osm-file` from the OSM API
 `/map` — the Overpass mirror timed out here — and `--dem-dir`) into a DENSE input set of its own box; ONE new step, the **composer**, translates each into an inset of
-one sparse set (outer 50 m sea + the designed bed) and keeps what the OSM pipeline made (buildings, roads, runway via `RunwayRules`, water, woods). The sand surface
-(§2 E, CE-5503) comes from OSM `natural=beach` / `natural=sand`. Licence: ODbL (OSM) and Copernicus — credited in the manifest.
+one sparse set (outer 50 m sea + the designed bed) and keeps what the OSM pipeline made (buildings, roads, runway via `RunwayRules`, water, woods). ⭐ **Houses, roads and vegetation are real too** (user: *"Real including vegetation, hauses, roads"*): OSM buildings and highways;
+vegetation from OSM woods / scrub / trees, its gaps (thinly mapped islands: 5–11 wood ways each) filled from **ESA WorldCover 10 m** (tree cover → forest, shrubland → scrub,
+bare on a shore → sand; OSM wins where both exist). The sand surface (§2 E, CE-5503) comes from OSM `natural=beach` / `natural=sand` first. Licence: ODbL (OSM), Copernicus, ESA WorldCover (CC-BY 4.0) — credited in the manifest.
 
 ## 1. The map
 
