@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""ui_walk.py - the tutorial walker: drives the REAL editor as a person does (docs/DESIGN_Simulated_User_Input.md), never by authoring routes.
+
+  python3 scripts/ui_walk.py launch            # the editor under Xvfb, on $HROT_DEBUG_API_PORT (default 8121)
+  python3 -i scripts/ui_walk.py                # then: w = Walk(); w.menu_at(...)
+
+Every coordinate comes from a published panel, never from a pixel written here. Every step raises WalkError naming what WAS offered, so a
+miss in this harness is not read as a defect of the editor (RESUME_Tutorial_Lane.md section 4).
+"""
+import json, os, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RUNNER = "Hrot/Runner/Hrot.ClusterRunner/bin/Debug/net8.0/Hrot.ClusterRunner.dll"
+
+
+class WalkError(Exception):
+    pass
+
+
+class Walk:
+    def __init__(self, port=None):
+        self.base = f"http://localhost:{port or os.environ.get('HROT_DEBUG_API_PORT', 8121)}"
+
+    # -- transport --------------------------------------------------------------------------------------------------
+    def call(self, method, path, body=None, ok=True):
+        data = None if method == "GET" else json.dumps(body or {}).encode()
+        req = urllib.request.Request(self.base + path, data=data, method=method, headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=180) as r:
+                answer = json.loads(r.read() or b"{}")
+        except urllib.error.HTTPError as e:
+            text = e.read().decode(errors="replace")
+            if ok:
+                raise WalkError(f"{method} {path} -> {e.code}: {text[:600]}") from None
+            return {"ok": False, "status": e.code, "error": text}
+        return answer.get("data", answer) if isinstance(answer, dict) else answer
+
+    def get(self, path, ok=True):
+        return self.call("GET", path, ok=ok)
+
+    def post(self, path, body=None, ok=True):
+        return self.call("POST", path, body, ok)
+
+    def until(self, what, probe, seconds=20, every=0.4):
+        end, last = time.time() + seconds, None
+        while time.time() < end:
+            last = probe()
+            if last:
+                return last
+            time.sleep(every)
+        raise WalkError(f"waited {seconds} s for {what}; last answer {last!r}")
+
+    # -- hands ------------------------------------------------------------------------------------------------------
+    def click(self, x, y, button=0):
+        self.post("/ui/input", {"click": {"x": x, "y": y, "button": button}})
+        time.sleep(0.6)
+
+    def key(self, name):
+        self.post("/ui/input", {"key": name})
+        time.sleep(0.4)
+
+    def centre(self, r):
+        x2 = r["x2"] if "x2" in r else r["x"] + r["w"]
+        y2 = r["y2"] if "y2" in r else r["y"] + r["h"]
+        if x2 <= r["x"] or y2 <= r["y"]:
+            raise WalkError(f"no rectangle published for {r}")
+        return (r["x"] + x2) / 2, (r["y"] + y2) / 2
+
+    def press(self, r, button=0):
+        self.click(*self.centre(r), button)
+
+    def type_number(self, text):
+        """Into the focused field: select all first - a number field INSERTS."""
+        self.post("/ui/input", {"events": [{"keyDown": "Ctrl"}, {"key": "A"}, {"keyUp": "Ctrl"}, {"text": str(text)}, {"key": "Enter"}]})
+        time.sleep(0.8)
+
+    # -- the map ----------------------------------------------------------------------------------------------------
+    def pose(self, x, y, distance=300):
+        """The 2-D view inherits the 3-D pose. Asserts the point is in rect2D = [minX, minY, maxX, maxY]."""
+        for _ in range(4):
+            self.post("/ui/input", {"mapView": "3d"})
+            time.sleep(8)
+            self.post("/ui/input", {"mapView": {"lookAt": [x, y], "distance": distance}}, ok=False)
+            time.sleep(2)
+            self.post("/ui/input", {"mapView": "2d"})
+            time.sleep(2)
+            r = (self.get("/view").get("camera") or {}).get("rect2D")
+            if r and r[0] <= x <= r[2] and r[1] <= y <= r[3]:
+                return r
+        raise WalkError(f"the camera never covered ({x}, {y}); rect2D = {r}")
+
+    def map_click(self, x, y, button="left"):
+        self.post("/ui/input", {"mapClick": {"at": [x, y], "button": button}})
+        time.sleep(1)
+
+    def menu_items(self):
+        m = self.get("/ui/map/menu", ok=False)
+        return m.get("items", []) if m.get("open") else []
+
+    def choose(self, label):
+        items = self.until(f"the map menu to hold {label!r}", lambda: [i for i in self.menu_items()] or None, 8)
+        names = [i["label"] for i in items]
+        if label not in names:
+            raise WalkError(f"the map menu has no {label!r}; it offers {names}")
+        self.post("/ui/map/menu/choose", {"item": label})
+        time.sleep(0.8)
+
+    def menu_at(self, x, y, *labels):
+        """Right-click the ground; an EMPTY menu means the click landed nowhere."""
+        self.map_click(x, y, "right")
+        for label in labels:
+            self.choose(label)
+
+    def menu_on(self, unit, *labels):
+        self.post("/ui/map/menu", {"unit": unit})
+        time.sleep(0.8)
+        for label in labels:
+            self.choose(label)
+
+    # -- the picker -------------------------------------------------------------------------------------------------
+    def picker(self):
+        p = self.get("/panels/asset_picker", ok=False)
+        p = p.get("model", p.get("viewModel", p))
+        return p if p.get("isOpen") else None
+
+    def pick(self, search, name, action):
+        """Search, click the row whose name IS `name`, verify the choice, press the footer button `action`."""
+        p = self.until("a picker to open", self.picker)
+        box = p["windowName"] + "/##picker_search"
+        self.post("/ui/imgui/type", {"path": box, "text": search, "replace": True})
+        p = self.until(f"the search box to hold {search!r}", lambda: (q := self.picker()) and q["searchText"] == search and q, 8)
+        time.sleep(0.6)
+        p = self.picker()
+        hits = [e for e in p["listed"] if e["name"] == name]
+        if not hits:
+            raise WalkError(f"the picker does not list {name!r}; it lists {[e['name'] for e in p['listed']][:40]}")
+        self.press(hits[0])
+        p = self.picker()
+        if p["chosenName"] != name:
+            raise WalkError(f"clicked {name!r} but the picker chose {p['chosenName']!r}")
+        self.footer(action)
+
+    def footer(self, action):
+        p = self.picker()
+        b = [b for b in p["buttons"] if b["label"] == action and b["enabled"]]
+        if not b:
+            raise WalkError(f"no enabled button {action!r}: {[(b['label'], b['enabled']) for b in p['buttons']]}")
+        self.press(b[0])
+
+    def entities(self):
+        e = self.get("/entities")
+        return e if isinstance(e, list) else e.get("entities", [])
+
+    def add_entity(self, x, y, side, search, name, tkb):
+        """Right-click ground, Add Entity, <side>, the type, Place on map, click. Returns the new unit; checks its TKB type."""
+        before = {e["networkId"] for e in self.entities()}
+        self.menu_at(x, y, "Add Entity", side + "...")
+        self.pick(search, name, "Place on map")
+        self.map_click(x, y)
+        new = self.until(f"{name} to appear", lambda: [e for e in self.entities() if e["networkId"] not in before], 20)
+        self.key("Escape")
+        got = [e for e in new if e.get("tkbType") == tkb]
+        if not got:
+            raise WalkError(f"placed {name!r} but no new entity has TKB type {tkb}: {new}")
+        return got[0]
+
+
+def launch(port):
+    env = dict(os.environ, HROT_DEBUG_API_PORT=str(port), HROT_HIDDEN_WINDOW="1")
+    log = open(os.environ.get("HROT_WALK_LOG", "/tmp/hrot-walk.log"), "w")
+    p = subprocess.Popen(["xvfb-run", "-a", "--server-args=-screen 0 2200x1200x24", "dotnet", RUNNER, "--mode", "editor", "--no-wait"],
+                         cwd=ROOT, env=env, stdout=log, stderr=log, start_new_session=True)
+    print(p.pid)
+
+
+if __name__ == "__main__" and sys.argv[1:] == ["launch"]:
+    launch(os.environ.get("HROT_DEBUG_API_PORT", 8121))
