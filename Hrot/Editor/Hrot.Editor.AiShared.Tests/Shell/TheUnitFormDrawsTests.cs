@@ -1466,6 +1466,27 @@ public sealed class TheUnitFormDrawsTests
         Assert.Equal((man, squad, Fdp.Core.CommandHierarchy.TacticalDesignation.MachineGunner), (sent.Subordinate, sent.Commander, sent.Designation));
     }
 
+    /// <summary>⭐ CE-18051 (tutorial T34) — what an aircraft has left to fly on is on its form, by its own name: <i>Battery (%)</i> on a drone, <i>Fuel (%)</i> on a plane, neither on a man; one state, one attribute.
+    /// 🔴 Red-proof (compiles): the Battery row's unmanned test dropped ⇒ the plane shows both ⇒ red.</summary>
+    [Fact]
+    public void CE18051_ADroneShowsItsBattery_APlaneItsFuel_AManNeither()
+    {
+        using var world = RoleWorld();
+        world.RegisterComponent<Fdp.Toolkit.Motion.DroneBattery>();
+        HrotForms.EnsureRegistered();
+        var battery = HrotForms.Unit.Fields[FieldIdx("Battery (%)")]; var fuel = HrotForms.Unit.Fields[FieldIdx("Fuel (%)")];
+        Entity Air(byte category)
+        {
+            var e = Named(world, "Aircraft"); world.AddComponent(e, new Fdp.Toolkit.Motion.DroneBattery { Remaining01 = 0.03f });
+            world.SetDisType(e, new DISEntityType { Kind = DisCodes.Kind.Platform, Domain = DisCodes.Domain.Air, Category = category }); return e;
+        }
+        Entity drone = Air(DisCodes.AirCategory.Unmanned), plane = Air(2), man = Named(world, "Rifleman 3");
+        Assert.Equal((true, false), (battery.Has!(world, drone), fuel.Has!(world, drone)));
+        Assert.Equal((false, true), (battery.Has!(world, plane), fuel.Has!(world, plane)));
+        Assert.Equal((false, false), (battery.Has!(world, man), fuel.Has!(world, man)));
+        Assert.Equal(("Energy.Left", "Energy.Left"), (battery.Attribute, fuel.Attribute));
+    }
+
     /// <summary>⭐ CE-18048 — the Fire team row under the Role: absent for a man with no commander and for a squad in a platoon; reads his team's word; a change re-sends the same commander and ROLE with the new team.
     /// 🔴 Red-proof (compiles): <c>MemberRoles.SetTeam</c> passing no role ⇒ his role is lost ⇒ red.</summary>
     [Fact]

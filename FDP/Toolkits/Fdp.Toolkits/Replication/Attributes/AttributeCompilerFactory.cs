@@ -191,6 +191,10 @@ public static class AttributeCompilerFactory
                 "Health.Current",
                 (ref Fdp.Toolkit.Combat.Components.Health c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => FormAttributes.SetHealth(ref c, r.GetDouble()),
                 kind: KindOf("Health.Current"))
+            .RegisterValuePath<Fdp.Toolkit.Motion.DroneBattery>(   // ⭐ CE-18051
+                "Energy.Left",
+                (ref Fdp.Toolkit.Motion.DroneBattery c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.Remaining01 = (float)Math.Clamp(r.GetDouble(), 0.0, 1.0),
+                kind: KindOf("Energy.Left"))
             .RegisterValuePath<Hrot.Common.Playable>(
                 "Playable.Side",
                 (ref Hrot.Common.Playable c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.Side = FormAttributes.Force(ref r),

@@ -226,6 +226,11 @@ public static class HrotForms
                 MaxOf = (w, e) => w.GetComponentRO<Health>(e).Max,   // derived: the max — no attribute reads it   // reads "80 / 100"; the write stays Health.Current
                 Action = Revive,   // ⭐ CE-11061 (Injury States §9) — the trailing Revive; the number above sets ONLY the number (R-11021)
             },
+            // ⭐ CE-18051 (tutorial T34; mockup blueprints/img/drone-battery-row.svg) — what a drone or a plane has left to fly on: ONE state (DroneBattery), named by what it is on this type
+            new FormField { Label = "Battery (%)", Attribute = "Energy.Left", Min = 0, Max = 1, Slider = true, Has = static (w, e) => HasEnergy(w, e) && Fdp.Toolkit.Motion.DroneBatteries.IsUnmannedAir(w.GetDisType(e)),
+                            InfoTip = "What the drone starts with. It drains in the air; empty, it comes down where it is." },
+            new FormField { Label = "Fuel (%)", Attribute = "Energy.Left", Min = 0, Max = 1, Slider = true, Has = static (w, e) => HasEnergy(w, e) && !Fdp.Toolkit.Motion.DroneBatteries.IsUnmannedAir(w.GetDisType(e)),
+                            InfoTip = "What the plane starts with. It drains in the air; a turnaround fills it." },
             // ⭐ CE-6501 (DESIGN_Bridge_Laying §13, mockup ③) — a bridge engineer: what it does with its span, and the last refusal in its own words (read-only)
             new FormField { Label = "Bridge", Kind = FieldKind.Text, Has = BridgeFacts.IsBridgeLayer, ReadText = BridgeFacts.StateText },
             new FormField { Label = "Refused", Kind = FieldKind.Text, Has = BridgeFacts.IsRefused, ReadText = BridgeFacts.RefusalText },
@@ -859,6 +864,8 @@ public static class HrotForms
             },
         },
     };
+
+    private static bool HasEnergy(EntityRepository w, Entity e) => w.IsComponentTypeRegistered<Fdp.Toolkit.Motion.DroneBattery>() && w.HasComponent<Fdp.Toolkit.Motion.DroneBattery>(e);   // ⭐ CE-18051
 
     private static readonly string[] FreeWords = BuildFreeWords();
     private static string[] BuildFreeWords()

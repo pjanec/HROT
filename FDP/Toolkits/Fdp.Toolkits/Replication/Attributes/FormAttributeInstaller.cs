@@ -1,3 +1,4 @@
+using System;
 using Fdp.Core;
 using Fdp.Toolkit.Combat.Components;
 using Fdp.Toolkit.Replication.Patching;
@@ -19,6 +20,8 @@ public sealed class FormAttributeInstaller : IBinaryAttributeInstaller<EntityAtt
         builder.RegisterHandler<Health>(AttributeIds.HealthCurrent, (ctx, r) =>
             FormAttributes.SetHealth(ref ctx.PatchContext.GetUnmanagedComponent<Health>(), FormAttributes.AsDouble(r.Value)));
 
+        builder.RegisterHandler<Fdp.Toolkit.Motion.DroneBattery>(AttributeIds.EnergyLeft, (ctx, r) =>   // ⭐ CE-18051
+            ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Motion.DroneBattery>().Remaining01 = (float)Math.Clamp(FormAttributes.AsDouble(r.Value), 0.0, 1.0));
         builder.RegisterHandler<Playable>(AttributeIds.PlayableSide, (ctx, r) =>
             ctx.PatchContext.GetUnmanagedComponent<Playable>().Side = FormAttributes.Force(r.Value));
         builder.RegisterHandler<Playable>(AttributeIds.PlayableSlotName, (ctx, r) =>

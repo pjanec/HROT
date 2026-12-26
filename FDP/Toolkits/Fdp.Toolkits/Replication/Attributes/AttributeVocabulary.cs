@@ -115,6 +115,7 @@ public static class AttributeVocabulary
         // the authored scalars of the GLOBAL weather and of a weather region (one component, DESIGN_Weather_And_Time §2); the wind levels and cloud layers are lists, not scalars — not attributes (yet)
         new("World.FibreOpticShare",          AttributeIds.WorldFibreOpticShare,          AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Motion.FibreOpticShare), Unit: "0-1"),   // ⭐ CE-13022 (FS-5)
         // ⭐ CE-18040 (AQ93 §16) — the traffic settings entity's values
+        new("Energy.Left", AttributeIds.EnergyLeft, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Motion.DroneBattery), Unit: "0-1"),   // ⭐ CE-18051
         new("Traffic.Cars", AttributeIds.TrafficCars, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Traffic.TrafficDemand)),
         new("Traffic.Pedestrians", AttributeIds.TrafficPedestrians, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Traffic.TrafficDemand)),
         new("Traffic.Seed", AttributeIds.TrafficSeed, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Traffic.TrafficDemand)),

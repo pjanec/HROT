@@ -251,6 +251,9 @@ public static class AttributeIds
     /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.CarSpawnPerStep</c> on the traffic settings entity: cars added per step while below the target (0 = the default). <c>Float64</c>.</summary>
     public const ushort TrafficCarsPerStep = 511;
 
+    /// <summary>⭐ CE-18051 — <c>DroneBattery.Remaining01</c>: a drone's battery, a plane's fuel — the fraction it has left (0 … 1). <c>Float64</c>.</summary>
+    public const ushort EnergyLeft = 512;
+
     /// <summary>⭐ <c>WeatherConditions.VisibilityM</c>. <c>Float64</c>.</summary>
     public const ushort WeatherVisibilityM = 61;
 
