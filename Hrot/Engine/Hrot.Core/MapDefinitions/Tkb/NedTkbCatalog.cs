@@ -3530,8 +3530,8 @@ namespace Hrot.Map.Definitions.Tkb
             Frigate(TkbEntityTypes.Ship_FrigateType054A, "Frigate (Type 054A)", 2, 135.5f, 16.0f, 5.2f, 29.0f);
 
             // ── ⭐ CE-19010 (DESIGN_Undersea_Warfare §10; NOTE_UnrealIg_To_Backend_Usvs_Drones_And_Vehicles ②b) — the TYPE 209 SUBMARINE. Its frame is the note's: the origin on the hull's
-            //   AXIS, 3.33 m above its foot, 2.54 m under the water line surfaced; the sail's top 8.17 m and the raised masts 14.33 m above it. No seats, no crew men (§10.1). No engine a
-            //   sentry could hear. ⚠ Speed, armour, health and depths are design values ──
+            //   AXIS, 3.33 m above its foot, 2.54 m under the water line surfaced; the sail's top 8.17 m and the raised masts 14.33 m above it. No seats, no crew men (§10.1). Heard on the
+            //   surface only. ⚠ Speed, armour, health and depths are design values ──
             builder.DefineVehicle(TkbEntityTypes.Sub_Type209, "Submarine (Type 209)")
                 .WithVisual(TkbEntityTypes.Sub_Type209, v => { v.SymbolCode = "SFUPSCP--------"; v.ColorHex = "#2F3A40"; v.ShowLabel = true; })
                 .WithHull(TkbEntityTypes.Sub_Type209, new Fdp.Toolkit.Tkb.Domain.HullParamsDto { MaxSpeedMps = 10f, TurnRateDeg = 3f, AccelMps2 = 0.25f, DraughtM = 5.5f, SinkRateMps = 1f })
@@ -3545,6 +3545,7 @@ namespace Hrot.Map.Definitions.Tkb
                     c.ArmorFront = 25; c.ArmorSide = 25; c.ArmorRear = 25; c.ArmorTop = 25;
                     c.MaxHealth = 5000; c.BlastSusceptibility = 0.3f; c.EyeHeight = 9f; c.SensorRange = 8000;
                 })
+                .WithSignatures(TkbEntityTypes.Sub_Type209, Heard(BoatEngineRange, SoundSourceClass.WheeledEngine))   // on the surface; dived, nobody in the air hears it (SoundEmissionSystem)
                 .WithFaction(TkbEntityTypes.Sub_Type209, 2)
                 .WithBehavior(TkbEntityTypes.Sub_Type209, Hrot.Map.Definitions.Behavior.BehaviorNames.SubmarineSop)
                 .WithDisType(TkbEntityTypes.Sub_Type209, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Sub_Type209));

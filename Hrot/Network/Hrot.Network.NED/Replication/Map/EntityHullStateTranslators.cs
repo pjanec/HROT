@@ -61,7 +61,7 @@ namespace Hrot.Map.Common.Replication.Egress
         };
 
         internal static bool Same(in EntityHullState s, in HullFlooding c)
-            => System.MathF.Abs(s.DepthM - c.DepthM) < 0.25f && System.MathF.Abs(s.Flooding - c.Flooding) < 0.02f && (s.DepthM == 0f) == (c.DepthM == 0f) && (s.Flooding >= 1f) == (c.Flooding >= 1f)   // a quarter of a metre is news, less is not;
+            => System.MathF.Abs(s.DepthM - c.DepthM) < 0.25f && System.MathF.Abs(s.Flooding - c.Flooding) < 0.02f && (s.DepthM == 0f) == (c.DepthM == 0f) && (s.Flooding >= 1f) == (c.Flooding >= 1f);   // a quarter of a metre is news, less is not
 
         public void Dispose(int networkEntityId) => _instances.Dispose(networkEntityId);
         public void ReleaseInstance(int networkEntityId, long instanceId) => _instances.Release(networkEntityId);
