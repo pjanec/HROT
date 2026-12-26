@@ -184,10 +184,12 @@ related-designs:
 
 
 
-## ⭐⭐⭐ SESSION 2026-12-25 — TUTORIAL WALKS, PAUSED *(state at `ui` `be4a8c34f0` + this doc commit, pushed, tree clean)*
+## ⭐⭐⭐ SESSION 2026-12-25 — TUTORIAL WALKS, PAUSED *(tutorial strand at `ui` `be4a8c34f0`; branch at `988ba8fe9a` with the other ui session's CE-5103 work — pushed, tree clean)*
 
 ⏸ **The user said "pause when you finish current tutorial", then "pause hourly wakeup".** The hourly self-wake-up `trig_01UfbD9GVsN7d8mvXAZcfVJt`
 (cron `53 * * * *`) is **DISABLED, not deleted** (R-4292). ⇒ ⭐ On resume: re-enable it (`update_trigger enabled=true`) only when the user says resume.
+
+⚠ **TWO ui sessions share this branch.** The other one (`session_01LUo7ZUvjqJtXwv1B39x11y`, its own hourly wake-up `trig_01GvCYzQ23HCAw1cumGaHcRB` at :15 — NOT paused by this session) ran the zones handoff while this one walked tutorials: ✅ CE-5103's Map3D half `b4bfee802` (one chunk set per inset + the outer, picking across them — [HANDOFF](batches/HANDOFF_Zones_To_Ui_Sparse_Terrain_3D_Map.md), [NOTE → zones](batches/NOTE_Ui_To_Zones_Sparse_Terrain_3D_Map_Done.md)); the IG export stays open. State at `ui` `988ba8fe9a`. ⭐ Before resuming, `git fetch origin ui` and read STATUS §1 — both sessions write it.
 
 **Where the work is** — ⭐ the live queue is [`batches/STATUS_Ui_Queue.md`](batches/STATUS_Ui_Queue.md) §1; the tutorial queue is
 [`../presentation/PLAN_Tutorials.md`](../presentation/PLAN_Tutorials.md) §2e.
