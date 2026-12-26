@@ -752,6 +752,28 @@ public sealed class DirectorRunnerTests : IDisposable
         Assert.True(broken.Wall < 10d, $"the error failed the load only at {broken.Wall:0.0} s");
     }
 
+    /// <summary>
+    /// ⭐ CE-5135 — a ready wait follows the load: one that keeps reporting is waited for far past 30 s (to the ceiling), one silent for 30 s fails with the stall's
+    /// words. 🔴 Mutations: the stall clock never reset ⇒ the reporting load fails at 30 s; the stall ignored ⇒ the silent one is waited for.
+    /// </summary>
+    [Fact]
+    public void CE5135_AReadyWait_FollowsTheLoadsProgress_NotAFixedTime()
+    {
+        var reporting = new LoadWait();
+        for (double t = 0; t < LoadWait.CeilingSeconds; t += 5) Assert.Null(reporting.GiveUp(t, $"navmesh {t:0}/99999", 4));
+        Assert.Contains("still not done after 30 min", reporting.GiveUp(LoadWait.CeilingSeconds + 1, "navmesh x", 4));
+
+        var silent = new LoadWait();
+        Assert.Null(silent.GiveUp(0, "terrain: valley", 4));
+        Assert.Null(silent.GiveUp(29, "terrain: valley", 4));
+        var why = silent.GiveUp(31, "terrain: valley", 4);
+        Assert.Contains("made no progress for 30 s", why);
+        Assert.Contains("terrain: valley", why);
+
+        var counting = new LoadWait();   // entities arriving count as progress
+        for (int i = 0; i < 20; i++) Assert.Null(counting.GiveUp(i * 20, null, i));
+    }
+
     private static void Run(DirectorRunner runner, FakeEditor host, int maxFrames = 20000)
     {
         for (int f = 0; f < maxFrames && runner.Busy; f++) { runner.Tick(); host.EndFrame(); }

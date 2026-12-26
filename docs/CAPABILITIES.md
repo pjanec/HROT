@@ -21,6 +21,8 @@ related-designs:
 
 # What HROT can do
 
+> ⭐ **The complete set is [CAPABILITY_CATALOGUE.md](CAPABILITY_CATALOGUE.md)** — 77 features, 611 capabilities and every one of the 777 scenarios that prove them, derived from the scenarios themselves (`2026-12-25`, R-4442; `scripts/capability-catalogue.py --check`). This file is the readable selection and may lag it.
+
 A short tour of the simulation's capabilities, one chapter per area. Each bullet is one capability; **▶** names the scenario that shows
 it best (`scenarios/<category>/<name>/scenario.json` — showcases, demos by area, tests; a plain name finds it, R-4185). Every scenario carries a `description` saying what happens and how to judge it, and most have
 a live check: `python3 scripts/utility-demo-check.py --launch <name>`.
@@ -426,7 +428,14 @@ of it.
   the men standing aboard swim off as the deck goes under. ▶ `nv-boat-under-fire` ✅ · `nv-lcm-engine-hit` ✅ · `nv-boat-sinks` ✅
 - **People and water:** a man out of his depth swims (slowly, no weapon), wades where he can stand; a landing craft carries a squad standing in its well,
   beaches and lets it out over the ramp; the squad fights from the well; a squad under fire stays in a boat that is still afloat. ▶ `nv-deck-ride` ✅ ·
-  `nv-landing-craft-beach-standing` ✅ · `nv-well-firefight` ✅ · ⚠ `nv-landing-craft-jeep` (a jeep driving off the ramp stalls at its foot)
+  `nv-landing-craft-beach-standing` ✅ · `nv-well-firefight` ✅ · `nv-landing-craft-jeep` ✅
+- **Vehicles on a ferry's deck** (ship, CE-5123; [DESIGN_Vehicles_With_Decks §5n](designs/naval/DESIGN_Vehicles_With_Decks.md)): a car ordered to a place on a beached car
+  ferry's deck (`MoveToLocation`, `on` = the ferry) drives into line with the bow ramp, waits clear of it on dry sand while it comes down, drives up through the wash and parks at its
+  place; the ramp goes up behind it and it rides along. It also drives off. ▶ `nv-ferry-jeep-drives-on` ✅ · `nv-ferry-jeep-round-trip` ✅ · `nv-ferry-jeep-drives-off` ✅ ·
+  ⚠ it does not steer round a vehicle already parked on the deck
+- **A big ship loads at a quay** (ship, CE-5132; [DESIGN_Open_Sea_Navigation §7](designs/naval/DESIGN_Open_Sea_Navigation.md)): the Cinderella swings round off the quay, berths stern-first,
+  lowers her stern ramp; soldiers walk aboard to their seats and a jeep drives into the garage; with the squad aboard she shuts the ramp and sails.
+  ▶ `os-cinderella-berths-astern` ✅ · `os-carrier-docks` ✅ · `os-carrier-loads` ✅ · `os-carrier-sails` ✅
 - **Swimmers on the navmesh — the shore band** (backend, CE-3824, S-1 of [DESIGN_Swimmers_On_The_Navmesh](designs/naval/DESIGN_Swimmers_On_The_Navmesh.md)): the water within 300 m of a
   shore is in the infantry mesh, by depth (shallow / wade / swim, priced by the gait), and a path may cross it only when the move MAY SWIM — a ford order, a boarding in the water, a
   goal in the water, a man already in it; a mission-plan move takes the bridge. ▶ `nv-unordered-no-swim` ✅ · `nv-archipelago` ✅ (coast's closest case: the river's deep reach at the

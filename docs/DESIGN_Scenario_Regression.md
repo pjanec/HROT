@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: BUILT (slice 1, 2026-10-22, §8) — the ENGINE verifier (§2, §8): a Verify mode of the film director's runner, /director/verify routes, and --verify on the command line. ⛔ The Python proof of concept is SUPERSEDED (user, 2026-10-22: "not as a Python … supported by the engine")
-updated: 2026-12-25 (a terrain import inside a run is progress; a void run is reported VOID — CE-3876) · 2026-12-23 (a flaky row is judged on the CLUSTER tier — repeating the bit-deterministic editor tier is ONE sample; drone, CE-2341) · 2026-12-05 (§3 the scripted aim looks from the weapon sight head for a WeaponSight console, CE-8333) · 2026-12-03 (§10-3b an episode run under H5 — RuleEdit recorded, the trainee's identity derived, every verify child staged privately; CE-4792, CE-4819) · 2026-11-29 (§13 the training grammar part 1 — check-in, clock, the training cue; CE-4723) · 2026-11-29 (§12 stations 2…N in the editor tier — FS-G5, CE-4724) · 2026-10-27 (§10-3a / §10-4 re-run after backend's fixes — H5 and H1b green on ua-civ-melee) · 2026-10-27 (§7 the run after the 10-25/26 merges — a layout change at t = 0 hides later drift) · 2026-10-26 (§10-3a H5 built and measured live — the review shows the live run; CE-4056, CE-4057 found) · 2026-10-26 (§4 a per-run request id by meaning — CE-3334, R-4090) · 2026-10-26 (§10-2 the harness after DAR — RH-3 superseded, H1b on the sim axis after P1, H5 the review phase, H2 the wire — R-4086) · 2026-10-26 (§10-1 H1 split: H1a the recording's data now, H1b the control after CE-4051…4053 — R-4085) · 2026-10-26 (§10-0 step 0 measured: RH-3's premise false — CE-4051…CE-4054; H1 stopped pending the user) · 2026-10-26 (§10 approved, R-4084) · 2026-10-26 (§10 — the replay harness H1–H4, CE-4045: the product's replay through the master, a stepped LIVE run as the reference, leans RH-1…RH-10) · 2026-10-25 (§9 approved, R-4077: the gaps land in the shared predicate model) · 2026-10-22 (second pass — the engine owns it: Verify mode, HTTP, command line; R-4066) · 2026-10-22 (first version, coordinator, CE-4042, R-4065)
-current-answer: ⭐ §7a is a verdict repeatable (CE-4853, measured) · ⭐ §19 the gunner's handles in a scripted station (CE-4777, READY-TO-BUILD) · ⭐ §18 the episode do-row and cue (CE-4767, READY-TO-BUILD) · ⭐ §17 the heading cue + the after-the-end refusal (CE-4774/4775, READY-TO-BUILD) · ⭐ §16 a body-less station operates its own station's devices (cabins, READY-TO-BUILD) · ⭐ §15 `"live": true` (CE-4759, READY-TO-BUILD) · ⭐ §14 the fake-replica do-row (FS-G6, BUILT — see its AS BUILT) · ⭐ §13 the training grammar part 1 (CE-4723, BUILT — see its AS BUILT) · ⭐ §12 stations 2…N (FS-G5, CE-4724, BUILT — see its AS BUILT) · ⭐ §11 the two-tier suite (BUILT §11.5; RT-7 partial → CE-3466) · §0 the user's rulings · §1 the picture · §2 classes · §2a one run · §3 the checks grammar · §4 the golden · §5 which scenarios get what · §6 inventory · §7 measured · §8 the build · §9 the grammar's gaps (approved) · §10 the replay harness H1–H4 (APPROVED R-4084, building) · ⭐ §10-2 the re-cut after DAR (R-4086) — read it before §10's RH rows
+updated: 2026-12-25 (§23 regression at scale — smoke canaries, mechanism groups, bisection, history; R-4441) · 2026-12-25 (a terrain import inside a run is progress; a void run is reported VOID — CE-3876) · 2026-12-23 (a flaky row is judged on the CLUSTER tier — repeating the bit-deterministic editor tier is ONE sample; drone, CE-2341) · 2026-12-05 (§3 the scripted aim looks from the weapon sight head for a WeaponSight console, CE-8333) · 2026-12-03 (§10-3b an episode run under H5 — RuleEdit recorded, the trainee's identity derived, every verify child staged privately; CE-4792, CE-4819) · 2026-11-29 (§13 the training grammar part 1 — check-in, clock, the training cue; CE-4723) · 2026-11-29 (§12 stations 2…N in the editor tier — FS-G5, CE-4724) · 2026-10-27 (§10-3a / §10-4 re-run after backend's fixes — H5 and H1b green on ua-civ-melee) · 2026-10-27 (§7 the run after the 10-25/26 merges — a layout change at t = 0 hides later drift) · 2026-10-26 (§10-3a H5 built and measured live — the review shows the live run; CE-4056, CE-4057 found) · 2026-10-26 (§4 a per-run request id by meaning — CE-3334, R-4090) · 2026-10-26 (§10-2 the harness after DAR — RH-3 superseded, H1b on the sim axis after P1, H5 the review phase, H2 the wire — R-4086) · 2026-10-26 (§10-1 H1 split: H1a the recording's data now, H1b the control after CE-4051…4053 — R-4085) · 2026-10-26 (§10-0 step 0 measured: RH-3's premise false — CE-4051…CE-4054; H1 stopped pending the user) · 2026-10-26 (§10 approved, R-4084) · 2026-10-26 (§10 — the replay harness H1–H4, CE-4045: the product's replay through the master, a stepped LIVE run as the reference, leans RH-1…RH-10) · 2026-10-25 (§9 approved, R-4077: the gaps land in the shared predicate model) · 2026-10-22 (second pass — the engine owns it: Verify mode, HTTP, command line; R-4066) · 2026-10-22 (first version, coordinator, CE-4042, R-4065)
+current-answer: ⭐ §23 regression at scale (R-4441, DESIGN) · ⭐ §7a is a verdict repeatable (CE-4853, measured) · ⭐ §19 the gunner's handles in a scripted station (CE-4777, READY-TO-BUILD) · ⭐ §18 the episode do-row and cue (CE-4767, READY-TO-BUILD) · ⭐ §17 the heading cue + the after-the-end refusal (CE-4774/4775, READY-TO-BUILD) · ⭐ §16 a body-less station operates its own station's devices (cabins, READY-TO-BUILD) · ⭐ §15 `"live": true` (CE-4759, READY-TO-BUILD) · ⭐ §14 the fake-replica do-row (FS-G6, BUILT — see its AS BUILT) · ⭐ §13 the training grammar part 1 (CE-4723, BUILT — see its AS BUILT) · ⭐ §12 stations 2…N (FS-G5, CE-4724, BUILT — see its AS BUILT) · ⭐ §11 the two-tier suite (BUILT §11.5; RT-7 partial → CE-3466) · §0 the user's rulings · §1 the picture · §2 classes · §2a one run · §3 the checks grammar · §4 the golden · §5 which scenarios get what · §6 inventory · §7 measured · §8 the build · §9 the grammar's gaps (approved) · §10 the replay harness H1–H4 (APPROVED R-4084, building) · ⭐ §10-2 the re-cut after DAR (R-4086) — read it before §10's RH rows
 stale-below: none
 known-rot: §10 RH-3 (replay seconds = sim seconds) — SUPERSEDED by R-3056 / R-4086 (the replay clock stays wall; a sim seek is atSimSeconds) · §10-1 "H1b after CE-4051…4053" — those are fixed / ruled; H1b now waits for DAR P1 (§10-2) · §10 RH-1's "EnterReplay through Idle" is no longer the only product path — a REVIEW replays the run in place (H5, §10-2)
 known-conflict: blueprints/DESIGN_Smoke_Suite.md says "do not build a DSL" — written for a different shape (one entity, one behaviour, panel checks; the JSON TestScript kept for cluster/DDS/replay). checks.json EXTENDS the film takes' anchor grammar, which is already built and read by the engine (AnchorBook); it is not a new language. Not reconciled with the Smoke Suite's author — named here so a reader sees both.
@@ -258,6 +258,8 @@ the verdict leaves the process **by its exit code** — the command line and a C
 | `listener` | ⭐ R-4277: `[x, y, z]` — where an `audio` cue listens from (required by one; with `"windowed": true`) |
 | `variant` | ⭐ CE-2511 (`2026-12-04`, [DESIGN_Scenario_Macros](DESIGN_Scenario_Macros.md) §17.2): with `"live": true`, the RUN VARIANT the live load uses (`$variant`; a whole number ≥ 0) — a scenario that proves a variant's draw names the variant it proves, so the run is the same every time. Absent = 0 (as authored, AQ108 D24); a preview run is always as authored (refused without `live`). ⭐ Both tiers load it: the editor's live load and the cluster tier (`ClusterVerifyRunner` now sends `variant` too — before, the cluster tier's live load DREW one, so the two tiers judged different runs). 📌 `dt-variant-pick`, `dt-variant-only-faults` |
 | `later` | ⭐ `[names]` (backend, `255920b93`) — units a trigger inserts DURING the run (a QRF macro, a respawned bot). The start-of-run cast check does not refuse them (nor a `*part` one of them carries); a cue that names one resolves it when it appears (`WorldUnits` re-indexes on a miss). Rail `Later_UnitsInsertedDuringTheRun_PassTheStartCastCheck` |
+| ⭐ `load` | ⭐ CE-3880 (backend, `2026-12-25`; zones handoff ①, R-5079): `{"maxSeconds": s, "maxMb": mb}` (either, or both) — the LOAD's bounds, judged ONCE (`RunLoad.Judge`) at the moment the scenario starts running, one verdict per bound, kind `load`, its measure in `value`: **seconds** = the time from the LOAD's start (`Fdp.Core.LoadClock`, the world-boundary load; ⚠ zones CE-5103, 2026-12-25, cross-lane) to running, LESS the terrain import inside it; **MB** (⚠ CE-5136: not judged in the cluster tier, whose one process holds every node — a `skipped` row; the editor tier judges it) = the process's PEAK working set — and NOT judged (a `skipped` row with the reason) when an import ran in the process (user: a first import may need far more). The editor tier measures in its own fresh child; the cluster tier reads the node's `/diagnostics/architecture` `process` block once the run gate opens (`--mode all` = all nodes in one process). ⛔ No measure ⇒ red (`not measured`); ⛔ never in the golden (a load is the machine's); a scenario without the key is judged as before. Rails: `ScenarioChecksTests.CE3880_*` |
+| ⭐ generate-if-missing (no key — a RECIPE beside the input sets) | ⭐ CE-3881 (backend, `2026-12-25`; zones handoff ②): before any tier runs, a scenario whose `terrainName` has NO input set (`assets/terrain-input/<t>/manifest.json`) but a committed recipe `assets/terrain-input/<t>.synth.json` — `{"preset": "<designed preset>", "args": ["--sparse"]}` — gets it generated through the ONE preset list (`SynthPresets`, also the `hrot-terrain-synth --preset` tool's), into a temporary folder moved into place under a lock; the run then imports it on first use (R-5079: not limited; CE-3876: it is progress). ⛔ The set is never committed (`.gitignore`: `assets/terrain-input/*` but the recipes). Rails: `ScenarioTerrainsTests` |
 | `elements` / `where` (on a `field` cue whose `path` has ONE `*` part — `UnitSlotTable.Slots.*.Health`) | ⭐ (agg-behaviors, R-8320, `2026-11-16`) — the cue holds for a unit when at least `elements` (default 1) elements of that array satisfy the comparison; `where` (`{"CompositeSlot": [">", 0]}`, the `shot` cue's row filter) keeps only the elements it passes first — a fixed array's unused slots are all zeros. Rail `ScenarioChecksTests.R8320_AFieldPathWithAStar_CountsTheElementsThatHold` |
 | `who` = a network id (`"who": "1007"`) on a `field` cue | ⭐ (agg-behaviors, R-8335, `2026-11-16`) — as the `near` / `task` cues already read one (`WorldUnits.Resolve`): an UNNAMED entity — a stochastic unit's split children carry no name — is judged by its number. ⚠ A number follows creation order: deterministic in a fresh run (the goldens repeat), but an entity added before it renumbers it — say which ids the scenario measured. Rail `ScenarioChecksTests.R8335_AFieldCueNamesAnUnnamedEntityByItsNetworkId` (red-proved: the id branch dropped) |
 | `if` (on an `expect` row) | ⭐ `"<anchor / action / expectation name>"` (backend, `2026-11-03`) — the row is judged ONLY when that name happened in the run; else its verdict is **`skipped`** (ok, no time, printed `SKIP`). For a line about an event the run need not produce: 📌 Bridgehead's *"a civilian harmed fails the whole tree"* relied on an ACCIDENTAL harm that behaviors' fire-discipline fix (CE-2379) removed. ⛔ Not a way to silence a row the run SHOULD produce — that row keeps no `if`. Rail `If_ARowAboutAnEventThatDidNotHappen_IsSkipped_AndJudgedWhenItDid` |
@@ -305,6 +307,7 @@ the verdict leaves the process **by its exit code** — the command line and a C
 | `throughwall` | ⭐ CE-13146 (ship, `2026-12-22`): `{"on": "throughwall", "who", "of": "<vehicle>"}` — the straight segment from his place the frame before to his place now, both in the vehicle's frame and 0.4 m above his feet, meets a wall or a shut door of its layout, or its raised ramp (floors, open doors and gaps do not count). Tracked every FRAME; seated at either end skipped; a unit's first frame never holds. 📌 `{"never": {"on": "throughwall", "who": "*Rider", "of": "Bus"}}` | `ConditionBook.TrackFrame` / `CrossesWall` (the terrain's `QueryFire` + `IsClosedBarrier`) — editor tier only |
 | `window` … `of` | ⭐ CE-13146 (ship, `2026-12-22`): `window` with `"of": "<vehicle>"` instead of `building` (exactly one) — a pane of the vehicle's layout, `point` in its frame. ⚠ The frame has no window table yet (CE-3754): every pane reads `intact` | `ConditionBook.FrameWindowHolds` (the one pane test `AnyPane`) over `FramePose.Doors.Windows` — editor tier only |
 | `bearing` | ⭐ CE-13146 (ship, `2026-12-22`): `{"on": "bearing", "who": "<boat>", "of": "<enemy>", "min", "max", "within"?, "beyond"?}` — the absolute angle (0..180°) between its heading and the horizontal direction to the nearest live unit `of` names is in [min, max] | `ConditionBook.BearingHolds` — editor tier only |
+| `route` | ⭐ zones CE-5130 (cross-lane row; 📄 [Sparse Terrain §7a](designs/terrain/DESIGN_Sparse_Terrain_Build.md)): the SHAPE of the path the unit's mover holds for its CURRENT order, without travel. `{"on": "route", "who", "planned"?: true, "length"?: [op, m], "ends"?: [x, y], "passes"?: [x, y], "avoids"?: [x, y], "within"?: m, "quantifier"?}` — every key given must hold; `ends` / `passes` / `avoids` need `within`. `planned` = the path's end is at the order's point: within max(arrival radius, 5 m) for a ground mover (a vehicle's plan may be partial and read the same), max(arrival radius, 250 m) for a boat's or aircraft's `AirPath`. Never a second plan | `ScenarioVerification.RouteHolds` — editor tier only; a host with no world (the cluster tier) reports the row `skipped` (CE-5103) |
 | `share` | ⭐ CE-13146 (ship, `2026-12-22`): `{"on": "share", "cue": {state cue}, "while"?: {state cue}, "op": ">=", "value": 0.5, "atLeast"?: s, "atEnd": true}` — the share of the row's `after`/`before` window (weighted by the sim time between samples) in which `cue` held, among the time `while` held; with less than `atLeast` s of it (default 5) it reads false. `atEnd` only | `ConditionBook.SampleShares` / `ShareHolds` |
 | `while` (any row) | ⭐ CE-13146 (ship, `2026-12-22`): `"while": {state cue}` beside a cue (or a `never`) — a state cue holds only at a sample where the inner one holds too (its `for` starts again when it does not); an event (`shot` `hit` `blast` `report`) counts only when its time falls in a sample interval in which the inner one held, and `n` counts only those. The inner cue is a state cue with no `while` of its own | `ConditionBook.When` / `RecordSpan` / `InWhile` |
 | `shot` … `through` / `notThrough` | ⭐ CE-13146 (ship, `2026-12-22`): a PASSED crossing of the round's row has (has not) this text in its `kind` or `material` — `"through": "glass"`. ⚠ a host whose rows carry no `crossings` reads `through` false. The golden's shot rows are unchanged | `ConditionBook.ThroughOk` over the `/combat/shots` rows' `crossings` |
@@ -1557,6 +1560,144 @@ Scenarios: `tr-checkin-authored-role` · `tr-checkin-unauthenticated` · `tr-che
 **The proof:** `tr-mk-engage-watch` green (its three Seek rows); `tr-mk-watch-replay`, `tr-mk-debrief`, `tr-watch-replay`, `mk-gizmo-visibility` unchanged; a rail on `ScenarioVerification` with a fake world whose clock goes back while `InReview`.
 
 **✅ AS BUILT `2026-12-03` (`fa1c20e800`):** `ScenarioVerification.Observe`: `if (rel < _liveRel) rel = _liveRel; else _liveRel = rel;` · rails `ScenarioChecksTests.CE6513_*` (the measured shape: back to 56.5 for 3 frames with the flag still false, then the review) — red against task 35's flag-keyed hold · `tr-mk-engage-watch` every row; `tr-mk-engage-debrief`, `tr-mk-watch-replay`, `tr-mk-debrief`, `tr-watch-replay`, `mk-gizmo-visibility`, `tr-episode-seek` (H5), `mk-shot-record-review` (H5) unchanged. ⚠ NOT exercised: a checkpoint restore INSIDE one verify run (no scenario does one; R1's restored half is its own run starting at `At`) — the rule would hold such a run's axis at the live point; a future in-run restore must re-anchor `_liveRel`.
+
+## 23. ⭐ Regression at scale — smoke canaries, mechanism groups, automatic bisection *(coordinator, `2026-12-25`; R-4441; build-state: DESIGN, approved direction — tasks not yet filed)*
+
+🔒 **User, `2026-12-25`:** *"we certainly cannot run more than 700 test scenarios quickly enough, not even overnight"* · *"Every scenario exercises
+almost every system, so it's almost impossible to just measure it … I would rather combine the features that are likely to use similar mechanisms"* ·
+*"checking versus the goldens means that we need to run a stepped deterministic run, which is itself very long"* · *"How do really big projects like
+game engines … handle this?"* · *"yes, write it into the regression design"*.
+
+### 23.1 Measured *(`2026-12-25`, the coordinator, from the 777 `checks.json` + this design's §7)*
+
+| | |
+|---|---|
+| scenarios | **777** — naval 65 · air 59 · devices 51 · modern-front 37 · weapons-and-fires 34 · drone training 31 · infantry 28 · platoons-and-vehicles 26 · aggregates 26 · civilians 25 · … |
+| simulated time | **112 742 s ≈ 31 h** (mean 145 s, max 2 800 s) ⇒ **~20 h+ serial** at the measured 0.6–0.7 × wall per sim second plus ~12 s load |
+| short ones | **376 (48 %) run ≤ 60 s** |
+| where the cost is (sim time × entity count, a proxy) | **the top 50 carry ~66 %**, the top 100 **78 %** — the showcases, the platoon battles, `city-battle` (320 entities), `bl-river-crossing`, `ab-c130-heavy-drop-raid` …; a big cast steps up to ~9 × slower than real time (§7) |
+| ⛔ in parallel on one VM | two scenario processes at once VOID a run (`steps: 0`, the note at the top of this file) — one at a time per machine |
+| goldens | recorded IN the verdict run (no extra run, §7) — ⛔ but noisy: after one merge round **61 of 68 changed with every check passing** (§7) |
+
+### 23.2 The proven solution *(large engines and monorepos, from public material — approximate)*
+
+Unreal (functional-test levels driven by Gauntlet on a Horde build farm: a per-change smoke set incl. a **boot test**, the heavy passes
+continuous / nightly, **many machines**) · Unity (tests by **category**, quick per change, heavy on a schedule) · Google (selection by the **build
+dependency graph**, never runtime coverage; the heavy set on a **batch** of changes, an automatic **culprit finder that bisects**) · Mozilla SETA
+(**history decides frequency**: never-failing tests run every Nth push; a red is **back-filled** to its culprit) · Chromium / Meta (sharding, automatic
+**flake quarantine**). ⭐ **Adopted:** tiers · coarse selection by category · rare full runs + automatic bisection · history-based demotion · a boot smoke ·
+flake quarantine (`FlakyFact`, exists). ⛔ **Not adopted:** a measured coverage map (every scenario touches nearly every system — the user) · goldens in
+the routine lanes (§23.1) · a farm (we have a handful of cloud sessions — so the smoke tier stays small and bisection does the heavy lifting) · a learned
+predictor.
+
+### 23.3 Decisions *(R-4441)*
+
+| # | decision | why | rejected |
+|---|---|---|---|
+| **SC-1** | ⭐ **three tiers**: **SMOKE** on every merge into a shared branch (~30–40 short canaries, ~20–30 min) · **GROUP** when a canary or a change points at a mechanism (that group only) · **FULL** weekly, split across several cloud sessions run at the same time, each one scenario at a time | the industry's shape, fitted to a handful of machines | the full set nightly (it does not fit) · one long multi-feature cascade (slow, unattributable) |
+| **SC-2** | ⭐ **MECHANISM GROUPS — a hand-written table** (`scenarios/mechanism-groups.json`): each group names its scenarios and the code paths that belong to it; ~12–15 groups (§23.4) | coarse categories are what works at scale; the user: *"combine the features that are likely to use similar mechanisms"* | a measured coverage map |
+| **SC-3** | ⭐ **every check row carries its mechanism** (`"mechanism": "perception"`; the scenario's `checks.json` may set a default) — a red names the mechanism that broke, and only that group runs | the user: *"change in any of those will break the scenario, and we don't know why"* — the failing ROW says which | guessing from the scenario's name |
+| **SC-4** | **canaries**: 2–3 per group, chosen by hand from the 376 short ones — ≤ 60 s sim, a small cast, a small terrain, rows tagged with that group | fast and attributable | the showcases as smoke |
+| **SC-5** | **a change's lane runs SMOKE + the groups its changed paths map to** (the table's path rules, e.g. `Perception/**` → `perception`) — R-2141 made automatic | R-2141's intent | running everything "to be sure" |
+| **SC-6** | ⭐ **AUTOMATIC BISECTION**: a red in GROUP or FULL ⇒ `scripts/scenario-bisect.sh <scenario>` runs `git bisect` between the scenario's last green commit and now with that one scenario as the test, and names the culprit commit and its lane in a NOTE — *when* replaces *why* | Google's culprit finder, Mozilla's back-fill | attributing a red by reading code first |
+| **SC-7** | ⭐ **history decides the tier** (`scenarios/regression-history.json`, written by the weekly run): per scenario its last pass, last red, and the reds that were REAL regressions; a scenario that has caught nothing for N weeks drops to FULL only; one that catches often is promoted to SMOKE | Mozilla SETA; this repo's own tally — new rails find bugs, old ones rarely (CLAUDE.md, batches 94–101) | a fixed list forever |
+| **SC-8** | **a BOOT SMOKE**: a scenario loads and runs ~5 s with no error — for the scenarios whose files or terrain a change touched (all 777 would still take hours) | catches broken files and setups cheaply (Unreal's boot test) | booting all of them per change |
+| **SC-9** | **goldens leave the routine lanes**; they stay for the determinism and replay checks (§10, `stepped-hash.py`) | noisy (§23.1) | a golden diff as the smoke warning |
+| **SC-10** | **cheaper scenarios over time**: ① trim `runFor` to the last decided row + a margin (measure per scenario first) · ② **test boards** — scenarios sharing a terrain and a setup become ONE scenario with several independent mini-tests placed beyond each other's sensor and hearing range, each with its own tagged rows · ③ duplicates found by the history move to FULL | one load, one run, still attributable | chaining features into one storyline |
+
+### 23.4 The first mechanism groups *(a starting table; each lane extends it for its own area)*
+
+| group | e.g. paths | e.g. scenario families |
+|---|---|---|
+| perception and memory | `Fdp.Toolkits/Perception/**`, `*Sensor*`, `TargetMemory` | `pe-*`, `front-still-vs-recon` |
+| fire and ballistics | `Combat/**`, `Ballistics*`, `WeaponSystems/**` | `bt-*`, `ua-tank-ammo`, `weapons-and-fires/*` |
+| movement and navigation | `Navigation/**`, `CarKinem/**`, `Motion/**` (ground) | `navigation-and-terrain/*`, `traversal/*` |
+| vehicles and riding | `Behavior/Embarkation*`, `CarrySystem`, frames | `vehicles/*`, `bus-*`, `nv-deck-ride` |
+| buildings, doors, breaching | `Terrain/*Door*`, `BuildingDamage*`, the expander | `buildings-and-doors/*`, `bc-*` |
+| terrain change | `Terrain/**` (dynamic), craters, bridges | `bl-*`, `br-*`, `engineering/*` |
+| water and boats | `NavalMotion*`, `WaterSurface*`, swimming | `nv-*`, `nav-*`, `gb-*`, `sr-*` |
+| air | `AirMotion*`, `FixedWing*`, `Rotorcraft*`, airfields, descent | `ua-air-*`, `af-*`, `ab-*`, `ac-*` |
+| drones | `Drone*`, `RadioLink*`, jammers | `front-drone-*`, `front-fpv-*`, `dv-drone-*` |
+| infantry tactics and squads | `Brains/Squad*`, `PeekAndFire*`, `FightFromCover*` | `infantry-and-squads/*`, `open-field/*` |
+| command and orders | `Command*`, `Orders/**`, `MissionDirector*`, `SupportCommand*` | `platoons-and-vehicles/*`, `cc-*` |
+| civilians and crowds | `Civilian*`, `Crowd*` | `civilians-and-crowd/*` |
+| devices and training | `Devices/**`, `Training/**` | `devices/*`, `training/*`, `rehearsal/*` |
+| aggregates | `Aggregate/**` | `aggregates/*` |
+
+### 23.5 The picture
+
+```mermaid
+graph TD
+  CH["a change merged into a shared branch"] --> PT["path rules - mechanism-groups.json"]
+  CH --> SM["SMOKE - 30 to 40 canaries"]
+  PT --> GR["GROUP - the mapped groups"]
+  SM -->|a red row names its mechanism| GR
+  GR -->|red| BI["scenario-bisect.sh - the culprit commit"]
+  WK["FULL - weekly, split across cloud sessions"] -->|red| BI
+  WK --> HI["regression-history.json"]
+  HI -->|never red for N weeks| DEM["demote to FULL only"]
+  HI -->|catches often| PRO["promote to SMOKE"]
+  BI --> NO["NOTE to the culprit's lane"]
+```
+
+*Caption:* nothing runs everything on one machine; a red is attributed twice — by its row's mechanism (which group) and by bisection (which commit).
+
+```mermaid
+sequenceDiagram
+  participant L as a lane
+  participant S as SMOKE
+  participant G as GROUP
+  participant B as scenario-bisect
+  L->>S: merge, run the canaries
+  S-->>L: a red row tagged perception
+  L->>G: run the perception group
+  G-->>L: three reds
+  L->>B: bisect each red scenario, last green to now
+  B-->>L: culprit commit and lane
+  L->>L: fix if theirs, else a NOTE to the culprit's lane
+```
+
+### 23.5a The capability catalogue — what smoke must cover *(`2026-12-25`, R-4442)*
+
+🔒 User: *"what about re-designing the smoke test scenarios from a known set of capabilities?"* · *"every feature was developed with a testing scenario so that way it is almost impossible to miss something"* · *"we won't use the big showcase scenarios for regressions; for the tests anything that is big is the wrong one"*.
+
+⭐ [`docs/capabilities.json`](capabilities.json) → [`CAPABILITY_CATALOGUE.md`](CAPABILITY_CATALOGUE.md): **77 features · 611 capabilities · 777 / 777 scenarios**, derived from every scenario's description and check rows. ⭐ **Smoke is DESIGNED from it** — small purpose-built scenarios (≤ 30 entities, ≤ 180 s, a small or sparse terrain), each one mechanism group with independent stations, every row tagged with a capability id; a feature with no smoke row fails the check. ⛔ Showcases and big scenarios are never regression tests. ⚠ 7 features have small proof for under half their capabilities (airfield ops 0/10, parachuting 1/13, platoon attack, terrain scale, bridging, house clearing, defend area) — mostly long because of TIME, so the smoke version needs shorter distances. ⚠ The mapping SC-2 / §23.4 sketched by code path is SUPERSEDED by the catalogue's feature ids.
+
+### 23.5b Smoke v0 measured — and what SC-10's boards would buy *(`2026-12-26`, the coordinator)*
+
+📐 v0 (the smallest scenario per feature, 76, one at a time, `5eb60eb8e7`): **66 PASS · 10 FAIL · 0 VOID in 3 274 s (55 min)**. 9 of the 10 fail
+identically at `517d14d769` (12-24, the oldest commit a cloud clone holds) — older reds, never in a smoke run before. Each red canary is replaced
+by its feature's smallest PASSING scenario (`docs/smoke.json` pins) and its red goes to the owning lane; the pinned list measures **3 022 s**.
+Log and table: [`STATUS_Coordinator_Smoke.md`](blueprints/batches/STATUS_Coordinator_Smoke.md) §2.
+
+| where the wall time goes *(100 measured runs)* | |
+|---|---|
+| ⭐ a small scenario runs FASTER than real time headless — wall − runFor is negative on 14 of 18 terrains | ⛔ "big" is not `runFor`: judge by measured wall time |
+| the fixed cost of one process (boot, load, verify) ≈ **9 s** (the floor: 11 s wall for 5 s of sim) | 76 × 9 s ≈ 11 min of a 50 min run |
+| ⚠ the real cost is a few LONG runs at about real time: `front-line-terrain` 444 s (one man walking 930 m of trench), the three red trench scenarios 662–789 s, `city-battle` (~56 s over its `runFor`), `front-line` | ⭐ ⇒ SC-10 ① (a shorter run of the same rows) pays far more than ② |
+
+⭐ **Lean on SC-10 ② (test boards): do NOT build them yet.** A board saves at most the ~9 s fixed cost per merged scenario (a 5-scenario board
+≈ 36 s; all of smoke ≈ 10 min if every canary went onto a board), and it costs isolation — one board red hides which mechanism, and stations on
+one map can interact (sound, sight, the traffic node). ⚠ This is an ESTIMATE from the per-run floor, not a measured pilot; ⛔ the decision is the
+user's. ⭐ SC-10 ① instead, case by case: `front-line-terrain-short` (`scripts/gen-front-line-terrain-scenario.py --short`) keeps every row and
+walks 30 % of the trench — 194 s of sim instead of 480.
+
+⭐ **R-4443 (`2026-12-26`) — what a LANE runs:** the scenarios it added or changed while building; `scripts/scenario-regression.sh --smoke`
+once before handing back or merging; `--group <FEATURE>` for a red canary; the full set only with `ALL=1` (no names now prints these tiers and
+stops). The report's gate table carries a SMOKE row (CLAUDE.md gate contract row 9).
+
+### 23.6 Tasks *(to file when the user names the lane)*
+
+| # | task | done when |
+|---|---|---|
+| S1 | the `mechanism` field on a check row (+ a scenario default) in the grammar and the verify report; every red lists its mechanism | a rail; the report shows it |
+| S2 | `scenarios/mechanism-groups.json` (§23.4 to start) + `scripts/regression-select.py <changed files>` → smoke + groups | a dry run on three real recent merges names sensible groups |
+| S3 | the canaries: 2–3 per group from the short ones, rows tagged | SMOKE runs ≤ 40 min on the cloud VM, all green on `coordinator` |
+| S4 | `scripts/scenario-bisect.sh <scenario> [good] [bad]` — `git bisect run` with one verify, the culprit's lane from its commit | proven on a known historical regression |
+| S5 | `regression-history.json` written by the FULL run; the demote / promote rule | the first weekly run fills it |
+| S6 | the boot smoke (load + 5 s, no error) for changed scenarios / terrains | a broken scenario file is caught |
+| S7 | the weekly FULL split across N cloud sessions (each one at a time), results merged | one weekly run completes in ≤ 4 h |
+| S8 | later: `runFor` trims and the first test boards (SC-10) | measured savings per board |
 
 ## ⛔ HISTORY
 

@@ -39,12 +39,24 @@ namespace Fdp.Toolkit.Vis3D
         public bool Has3D => true;
 
         /// <summary>Triangles in the uploaded mesh (0 before the first 3-D frame with a world) — for a chunked terrain, the triangles DRAWN last frame.</summary>
-        public int TriangleCount { get => _chunks?.TrianglesDrawn ?? _triangles; private set => _triangles = value; }
+        public int TriangleCount
+        {
+            get
+            {
+                if (_sets == null) return _triangles;
+                int n = 0;
+                for (int i = 0; i < _sets.Length; i++) n += _sets[i].TrianglesDrawn;
+                return n;
+            }
+            private set => _triangles = value;
+        }
         private int _triangles;
 
         /// <summary>⭐ CE-3423 (DESIGN_Map_3D_Mode §6ah) — the chunked terrain's meshes, when the source is chunked (null otherwise: the whole-mesh path, L-11).</summary>
-        private TerrainChunks3D? _chunks;
-        internal TerrainChunks3D? Chunks => _chunks;
+        private TerrainChunks3D[]? _sets;   // ⭐ CE-5103 — one per chunk set (a one-grid terrain: one; a terrain with insets: the outer and each inset)
+        internal TerrainChunks3D? Chunks => _sets?[0];
+        /// <summary>⭐ CE-5103 — the chunk sets drawn (null for a plain source) — a rail's read.</summary>
+        internal TerrainChunks3D[]? ChunkSets => _sets;
 
         /// <summary>
         /// ⭐ U-6 — asked ONLY when the chunked source's identity changed: given the identity of the world the chunks were built for, the rectangles (world metres) the new world differs in, or null when that is unknown (everything is rebuilt, as
@@ -55,19 +67,48 @@ namespace Fdp.Toolkit.Vis3D
         /// <summary>How many times the chunk set was ADOPTED by a new world (kept, only the changed chunks rebuilt) instead of rebuilt whole (a rail).</summary>
         public int Adoptions { get; private set; }
 
-        /// <summary>The chunk set for a chunked source, rebuilt when its identity changes; null for a plain source.</summary>
-        private TerrainChunks3D? ChunksFor(ITerrainRenderGeometry? geometry)
+        /// <summary>The chunk sets for a chunked source, rebuilt when its identity changes; null for a plain source.</summary>
+        private TerrainChunks3D[]? ChunksFor(ITerrainRenderGeometry? geometry)
         {
-            if (geometry is not ITerrainChunkedGeometry chunked) { if (_chunks != null) { _chunks.Dispose(); _chunks = null; } return null; }
-            if (_chunks != null && Equals(_chunks.Identity, chunked.Identity)) { _chunks.SetDamage(chunked); return _chunks; }   // ⭐ CE-4392 — the damage of this frame's view
-            // ⭐ U-6 — a NEW world over the same chunk grid whose change is known (the live bake's dirty rectangles): keep the meshes, rebuild only the chunks under them
-            if (_chunks != null && ChangedAreas?.Invoke(_chunks.Identity) is { } areas && _chunks.Adopt(chunked, areas)) { Adoptions++; _chunks.SetDamage(chunked); return _chunks; }
-            _chunks?.Dispose();
+            if (geometry is not ITerrainChunkedGeometry chunked) { DisposeSets(); return null; }
+            var views = chunked.ChunkSets;   // ⭐ CE-5103 — cached by the geometry: null = this one
+            int n = views?.Count ?? 1;
+            if (_sets != null && _sets.Length == n && Equals(_sets[0].Identity, chunked.Identity))
+            {
+                for (int i = 0; i < n; i++) _sets[i].SetDamage(views?[i] ?? chunked);   // ⭐ CE-4392 — the damage of this frame's view
+                return _sets;
+            }
+            // ⭐ U-6 — a NEW world over the same chunk grids whose change is known (the live bake's dirty rectangles): keep the meshes, rebuild only the chunks under them
+            if (_sets != null && _sets.Length == n && ChangedAreas?.Invoke(_sets[0].Identity) is { } areas && CanAdopt(views, chunked))
+            {
+                for (int i = 0; i < n; i++) { var view = views?[i] ?? chunked; _sets[i].Adopt(view, areas); _sets[i].SetDamage(view); }
+                Adoptions++;
+                return _sets;
+            }
+            DisposeSets();
             Release(); _build.Reset();
-            _chunks = new TerrainChunks3D(chunked);
-            _chunks.SetDamage(chunked);
-            return _chunks;
+            _sets = new TerrainChunks3D[n];
+            for (int i = 0; i < n; i++) { var view = views?[i] ?? chunked; _sets[i] = new TerrainChunks3D(view, sparse: n > 1); _sets[i].SetDamage(view); }
+            return _sets;
         }
+
+        private bool CanAdopt(System.Collections.Generic.IReadOnlyList<ITerrainChunkedGeometry>? views, ITerrainChunkedGeometry chunked)
+        {
+            for (int i = 0; i < _sets!.Length; i++) if (!_sets[i].CanAdopt(views?[i] ?? chunked)) return false;
+            return true;
+        }
+
+        private void DisposeSets()
+        {
+            if (_sets == null) return;
+            foreach (var s in _sets) s.Dispose();
+            _sets = null;
+        }
+
+        private static bool AllCoarseBuilt(TerrainChunks3D[] sets) { for (int i = 0; i < sets.Length; i++) if (!sets[i].CoarseBuilt) return false; return true; }
+        private static bool AllSettled(TerrainChunks3D[] sets) { for (int i = 0; i < sets.Length; i++) if (!sets[i].Settled) return false; return true; }
+        private static string? FailureOf(TerrainChunks3D[]? sets) { if (sets != null) for (int i = 0; i < sets.Length; i++) if (sets[i].Failure is { } f) return f; return null; }
+        private static void PumpSets(TerrainChunks3D[] sets) { for (int i = 0; i < sets.Length; i++) sets[i].Pump(); }
 
         // ⭐ R-1046 — the upload is pumped by the map's Map3DBuild (every frame, 2-D too), not here
         public void Update(float dt) { }
@@ -75,13 +116,13 @@ namespace Fdp.Toolkit.Vis3D
 
         string IMeshLayer3D.BuildName => "terrain";
         bool IMeshLayer3D.HasSource => _source() != null;
-        bool IMeshLayer3D.IsBuilt => _source() is { } g && (ChunksFor(g) is { } c ? c.CoarseBuilt : _build.IsBuiltFor(g.Identity));
+        bool IMeshLayer3D.IsBuilt => _source() is { } g && (ChunksFor(g) is { } c ? AllCoarseBuilt(c) : _build.IsBuiltFor(g.Identity));
         /// <summary>⭐ CE-4863 — built for the CURRENT geometry (a new bake adopted) and no chunk rebuild waiting.</summary>
-        bool IMeshLayer3D.IsSettled => _source() is { } g && (ChunksFor(g) is { } c ? c.CoarseBuilt && c.Settled : _build.IsBuiltFor(g.Identity));
-        string? IMeshLayer3D.BuildFailure => _chunks?.Failure ?? _build.Failure;
+        bool IMeshLayer3D.IsSettled => _source() is { } g && (ChunksFor(g) is { } c ? AllCoarseBuilt(c) && AllSettled(c) : _build.IsBuiltFor(g.Identity));
+        string? IMeshLayer3D.BuildFailure => FailureOf(_sets) ?? _build.Failure;
 
         /// <summary>The build state of the mesh (for the rails).</summary>
-        public MeshBuildState BuildState => _chunks is { } c ? (c.Failure != null ? MeshBuildState.Failed : c.CoarseBuilt ? MeshBuildState.Built : MeshBuildState.Building) : _build.State;
+        public MeshBuildState BuildState => _sets is { } c ? (FailureOf(c) != null ? MeshBuildState.Failed : AllCoarseBuilt(c) ? MeshBuildState.Built : MeshBuildState.Building) : _build.State;
 
         void IMeshLayer3D.RequestBuild()
         {
@@ -91,13 +132,13 @@ namespace Fdp.Toolkit.Vis3D
                 ChunksFor(null);
                 return;
             }
-            if (ChunksFor(geometry) is { } chunks) { chunks.Pump(); return; }   // ⭐ CE-3423 — the chunks schedule their own builds
+            if (ChunksFor(geometry) is { } chunks) { PumpSets(chunks); return; }   // ⭐ CE-3423 — the chunks schedule their own builds
             RequestBuild(geometry);
         }
 
         void IMeshLayer3D.PumpBuild()
         {
-            if (_chunks != null) { _chunks.Pump(); return; }
+            if (_sets != null) { PumpSets(_sets); return; }
             _build.Pump(Upload);
         }
         public bool HandleInput(Vector2 worldPos, MapMouseButton button, bool isPressed) => false;
@@ -115,11 +156,11 @@ namespace Fdp.Toolkit.Vis3D
                 _build.Pump(Upload);
                 if (!_hasMesh) return;
             }
-            else chunks.Pump();
+            else PumpSets(chunks);
             Rlgl.DisableBackfaceCulling();
             var lit = LitShader.Shared;
             lit.SetGroundDetail(1f);   // ⭐ CE-1328 / CE-1333 — the materials' patterns (grass, brick, concrete, sandbags, roof tiles …)
-            if (chunks != null) chunks.Draw();   // ⭐ CE-3423 — per chunk, by level of detail, culled
+            if (chunks != null) DrawSets(chunks);   // ⭐ CE-3423 — per chunk, by level of detail, culled
             else Raylib.DrawMesh(_mesh, lit.Tinted(Color.White), Matrix4x4.Identity);
             lit.SetGroundDetail(0f);
             Rlgl.EnableBackfaceCulling();
@@ -367,6 +408,14 @@ namespace Fdp.Toolkit.Vis3D
             TriangleCount = 0;
         }
 
-        public void Dispose() { Release(); _chunks?.Dispose(); _chunks = null; }
+        /// <summary>Draws every set; the render telemetry records the SUM (<see cref="TerrainDrawStats"/>).</summary>
+        private static void DrawSets(TerrainChunks3D[] sets)
+        {
+            int tris = 0, meshes = 0; long bytes = 0;
+            for (int i = 0; i < sets.Length; i++) { sets[i].Draw(); tris += sets[i].TrianglesDrawn; meshes += sets[i].MeshesDrawn; bytes += sets[i].ResidentBytes; }
+            if (sets.Length > 1) TerrainDrawStats.Record(tris, meshes, bytes);
+        }
+
+        public void Dispose() { Release(); DisposeSets(); }
     }
 }

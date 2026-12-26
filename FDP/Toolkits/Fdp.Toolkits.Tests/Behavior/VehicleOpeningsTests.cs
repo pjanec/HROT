@@ -150,6 +150,49 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.Equal(OpeningState.Closing, Slot(v, 0).State);
         }
 
+        /// <summary>⭐ <c>CE-5123</c> (Vehicles_With_Decks §5n) — who waits CLEAR of a ramp's swing may ask it down: the ramp's own length (and half the asking vehicle's) counts into the reach, and the wash before the dry sand; farther off is refused.
+        /// 🔴 Red-proof: the wash out of the reach ⇒ the first ask is refused.</summary>
+        [Fact]
+        public void CE5123_ARamp_IsAskedDown_FromClearOfItsSwing_NotFromAfar()
+        {
+            _w.RegisterComponent<SimTransform>();
+            _w.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+            var db = _w.GetSingletonManaged<ITkbDatabase>()!;
+            Assert.True(db.TryGetByType(Lcm, out var type));
+            type!.AddDescriptor(new VehicleParametersDto { Length = 15f, Width = 4.4f });   // the bow at 7.5
+            OpeningState Ask(float x)
+            {
+                var v = Vehicle(Lcm, SeatRole.Driver, SeatRole.Passenger);
+                _w.AddComponent(v, new SimTransform { Rotation = System.Numerics.Quaternion.Identity });
+                var jeep = _w.CreateEntity();
+                _w.AddComponent(jeep, new SimTransform { Position = new System.Numerics.Vector3(x, 0f, 0f), Rotation = System.Numerics.Quaternion.Identity });
+                _w.AddComponent(jeep, new global::CarKinem.Core.VehicleParams { Length = 4.8f, Width = 2f });
+                Step();
+                _w.Bus.Publish(new OpeningRequestEvent { Vehicle = v, Man = jeep, Verb = OpeningVerb.Lower, DoorPlus1 = 1 });
+                _w.Bus.SwapBuffers();
+                Step();
+                return Slot(v, 0).State;
+            }
+            Assert.Equal(OpeningState.Opening, Ask(7.5f + 2.6f + 1.5f + 2.4f + 10f));   // ramp + clearance + half the jeep + the wash it comes down in
+            Assert.Equal(OpeningState.Closed, Ask(40f));
+
+            // ⭐ CE-5132 — a MAN at the ramp's foot reaches it however long the ramp; beyond the foot he does not. 🔴 Red-proof: the ramp's length out of a man's reach ⇒ refused at 5.5 m
+            OpeningState Man(float x)
+            {
+                var v = Vehicle(Lcm, SeatRole.Driver, SeatRole.Passenger);
+                _w.AddComponent(v, new SimTransform { Rotation = System.Numerics.Quaternion.Identity });
+                var man = _w.CreateEntity();
+                _w.AddComponent(man, new SimTransform { Position = new System.Numerics.Vector3(x, 0f, 0f), Rotation = System.Numerics.Quaternion.Identity });
+                Step();
+                _w.Bus.Publish(new OpeningRequestEvent { Vehicle = v, Man = man, Verb = OpeningVerb.Lower, DoorPlus1 = 1 });
+                _w.Bus.SwapBuffers();
+                Step();
+                return Slot(v, 0).State;
+            }
+            Assert.Equal(OpeningState.Opening, Man(7.5f + 5.5f));
+            Assert.Equal(OpeningState.Closed, Man(7.5f + 9f));
+        }
+
         /// <summary>⭐ The IFV class (DIS 1.1.*.2) has a rear ramp for the squad and three crew hatches; a type's override replaces one and drops another; a person has none.</summary>
         [Fact]
         public void CE4670_TheClassTemplate_AndATypesSparseOverride()

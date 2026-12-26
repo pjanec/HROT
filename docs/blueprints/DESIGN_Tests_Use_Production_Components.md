@@ -469,3 +469,26 @@ tests ⇒ production's headroom grows."* Both measured wrong; corrected here.
 
 ⭐ **Every component id is allocated in ONE file, `GlobalComponentIds.cs`** (user, `2026-12-24`; measured: already true — the per-toolkit `*ComponentIds` classes only alias). ⭐ This design STRENGTHENS it: tests add nothing to that file at all, bar the declared exceptions.
 ⭐ `R-16000` is unchanged: a production id is always its symbolic constant, never a literal.
+
+### ⛔⛔⛔ §4b IS A MISATTRIBUTION — **the rail was ALREADY RED; the conversion did not break it** *(measured `2026-12-25`)*
+
+📌 **§4b recorded `ScenarioSaveLoadTests` as a conversion EXCEPTION** on the evidence that converting its fixture
+to `SimTransform` made `RoundTrip_SimHost_EntitiesMatchAfterLoad` fail at LOAD (`Expected 3, Actual 0`). ⚠ An
+earlier amendment already noted its *stated mechanism* was wrong. ⛔⛔ **The premise itself is wrong:**
+
+| what was measured `2026-12-25` | result |
+|---|---|
+| convert the fixture → run | ⛔ `Expected: 3, Actual: 0` — reproduced |
+| **revert** the fixture, `touch`, rebuild, run | ⛔ **still `Expected: 3, Actual: 0`** |
+| **clean worktree at `1e4afbfa09~1`** (before this session), ORIGINAL fixture, full build | ⛔ **STILL RED**, 4 of 5 passing |
+| dump `dom.ToJsonString()` at save time | ✅ **the SAVE is perfect** — all three entities, `SimTransform` complete |
+
+⇒ ⭐⭐⭐ **the rail is a PRE-EXISTING product defect in the LOAD path, filed as `CE-16030`** — it has nothing to do
+with using production components. ⛔ **§4b must not be cited as a reason a fixture cannot convert.**
+
+⚠⚠ **The lesson is about ATTRIBUTION, and it is the second time this programme paid for it.** A red that appears
+*while* you are converting is not thereby *caused* by converting. ⇒ ⭐⭐ **the cheap control is the one that
+settled it: revert, `touch`, rebuild, re-run — and if it is still red, test the ORIGINAL at a pre-session commit
+in a clean worktree.** 📌 Note the `touch`: the first revert *looked* like it still failed because `cp` restored
+an old mtime and the incremental build kept the mutant (the fourth stale-binary trap) — ⛔ without the `touch`
+this would have been recorded as yet another wrong conclusion.

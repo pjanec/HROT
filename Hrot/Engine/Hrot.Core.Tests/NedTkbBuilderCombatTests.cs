@@ -1159,6 +1159,81 @@ namespace Hrot.Map.Common.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-5121</c> (NOTE_UnrealIg_To_Backend_Ferries_And_Cutter) — unreal-ig's two ferries and the cutter: each a surface ship with its own DIS, its class, the
+        /// note's box and water line; the LCT under the open-sea draught (it beaches, its ramp opens anywhere), Cinderella over it. 🔴 Red-proof: a DIS row removed ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(TkbEntityTypes.Ship_CarFerryLct, "1.3.120.80.4.0.0", 65.6f, 11.4f, 1.65f, 10.55f, "Ferry")]
+        [InlineData(TkbEntityTypes.Ship_CruiseFerry, "1.3.70.80.2.0.0", 191f, 29f, 6.6f, 44.8f, "CruiseFerry")]
+        [InlineData(TkbEntityTypes.Ship_Cutter, "1.3.225.7.200.0.0", 26f, 7.5f, 0.9f, 10.8f, "PatrolCraft")]
+        public void CE5121_TheFerriesAndTheCutter(long type, string dis, float length, float beam, float draft, float top, string className)
+        {
+            var t = BuildDatabase().GetByType(type)!;
+            Assert.Equal(dis, t.DisType.ToString());
+            Assert.Equal(className, Hrot.Core.Tkb.EntityClassTable.Default.MostSpecific(t.DisType)!.Name);
+            Assert.Equal(LocomotionClass.Surface, t.GetDescriptor<LocomotionDto>()!.Class);
+            var g = t.GetDescriptor<BodyGeometryDto>()!;
+            Assert.Equal((length, beam), (g.Length, g.Width));
+            Assert.Equal(top, g.Height * 0.5f + g.BodyCentreZ, 3);
+            var h = t.GetDescriptor<HullParamsDto>()!;
+            Assert.Equal(draft, h.DraughtM);
+            Assert.True(h.MaxSpeedMps > 0f && h.TurnRateDeg > 0f && h.AccelMps2 > 0f);
+            Assert.Equal(draft > Fdp.Toolkit.Navigation.NavalClasses.ShipDraughtM, type == TkbEntityTypes.Ship_CruiseFerry);
+            Assert.True(t.GetDescriptor<CarrierDefDto>()!.Seats.Count <= Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5121</c> — the LCT's car deck and bow ramp (Cinderella's: <see cref="CE5112_CinderellasGarageAndSternRamp"/>): the ramp at the note's hinge, its lip at (33.0, 0, −1.7) when down
+        /// (105° from vertical = the note's 15° below level). 🔴 Red-proof: the ramp or the deck descriptor not added ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE5121_TheCarFerrysDeckAndRamp()
+        {
+            var db = BuildDatabase();
+            var lct = db.GetByType(TkbEntityTypes.Ship_CarFerryLct)!;
+            Assert.Equal("lct-cardeck", lct.GetDescriptor<Fdp.Toolkit.Terrain.DeckLayoutDto>()!.Template);
+            var ramp = Assert.Single(Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(lct));
+            Assert.Equal((OpeningKind.Ramp, 23.62f, 0f, 0.84f, 9.75f, 7.6f), (ramp.Kind, ramp.HingeX, ramp.HingeY, ramp.HingeZ, ramp.LengthM, ramp.WidthM));
+            float a = ramp.DownDegrees * MathF.PI / 180f;
+            Assert.Equal(33.0f, ramp.HingeX + ramp.LengthM * MathF.Sin(a), 1);
+            Assert.Equal(-1.68f, ramp.HingeZ + ramp.LengthM * MathF.Cos(a), 1);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5112</c> — Cinderella's garage and STERN ramp: the note's hinge and size, facing aft, the lip on a 2 m quay (91° from vertical), and passenger
+        /// seats on the garage floor. 🔴 Red-proof: the ramp's <c>FacingDegrees</c> left 0 ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE5112_CinderellasGarageAndSternRamp()
+        {
+            var cruise = BuildDatabase().GetByType(TkbEntityTypes.Ship_CruiseFerry)!;
+            Assert.Equal("cinderella-garage", cruise.GetDescriptor<Fdp.Toolkit.Terrain.DeckLayoutDto>()!.Template);
+            var ramp = Assert.Single(Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(cruise));
+            Assert.Equal((OpeningKind.Ramp, 180f, -90.70f, 0f, 2.13f, 9.12f, 19.3f), (ramp.Kind, ramp.FacingDegrees, ramp.HingeX, ramp.HingeY, ramp.HingeZ, ramp.LengthM, ramp.WidthM));
+            float a = ramp.DownDegrees * MathF.PI / 180f;
+            Assert.InRange(ramp.HingeZ + ramp.LengthM * MathF.Cos(a), 1.9f, 2.05f);            // the lip on the quay
+            Assert.True(ramp.DownDegrees <= 97.7f);                                            // past it the door cuts the stern lip
+            var passengers = cruise.GetDescriptor<CarrierDefDto>()!.Seats.Where(s => s.Role == Fdp.Toolkit.Behavior.Components.SeatRole.Passenger).ToList();
+            Assert.Equal(10, passengers.Count);
+            Assert.All(passengers, s => Assert.Equal(2.13f, s.Z));
+        }
+
+        /// <summary>⭐ <c>CE-5121</c> — the cutter's twin gun turret aft: the note's ring, ±150° about astern (never forward), at rest facing aft, −5 … +60°.</summary>
+        [Fact]
+        public void CE5121_TheCuttersTurretFacesAft()
+        {
+            var t = BuildDatabase().GetByType(TkbEntityTypes.Ship_Cutter)!;
+            var turret = Assert.Single(t.GetDescriptor<TurretSuiteDto>()!.Turrets);
+            Assert.Equal((-8.55f, 0f, 2.65f), (turret.PivotX, turret.PivotY, turret.PivotZ));
+            Assert.Equal(MathF.PI, MathF.Abs(Fdp.Toolkit.Combat.TurretSlew.RestAzimuth(turret)), 3);
+            Assert.False(Fdp.Toolkit.Combat.TurretSlew.InArc(turret, 0f, 0f));
+            Assert.True(Fdp.Toolkit.Combat.TurretSlew.InArc(turret, -170f * MathF.PI / 180f, 0f));
+            Assert.Equal((-5f, 60f), (turret.ElevationMinDeg, turret.ElevationMaxDeg));
+            var mount = Assert.Single(t.GetDescriptor<WeaponSuiteDto>()!.Mounts);
+            Assert.Equal((WeaponCategory.Autocannon, 0), (mount.Category, mount.TurretIndex));
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-13187</c> — the new ground and air models: DIS, the box and its reference point, the seats copied from the source type, the weapons (existing catalog rounds only).
         /// 🔴 Red-proof: the M-ATV's / Tigr's body geometry left as the HMMWV's ⇒ red.
         /// </summary>

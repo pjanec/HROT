@@ -64,7 +64,7 @@ namespace Fdp.Toolkit.Terrain
         /// </summary>
         public static void BuildDrawn(TerrainWorld world, out Vector3[] verts, out int[] indices, out TerrainTriangleTag[] tags)
         {
-            bool any = false;
+            bool any = IsSparse(world);   // ⭐ CE-5103 — never the navmesh's soup for a terrain with insets (it has no whole one)
             foreach (var prism in world.Prisms) if (prism.DrawnByEntity) { any = true; break; }
             if (!any) { Build(world, out verts, out indices, out tags); return; }   // nothing self-drawn: the very same (memoised) soup
             var m = DrawnMemo.GetValue(world, w => new Lazy<Result>(() => BuildCore(w, DefaultCellSize(w), drawnOnly: true), LazyThreadSafetyMode.ExecutionAndPublication)).Value;
@@ -87,7 +87,8 @@ namespace Fdp.Toolkit.Terrain
             var t = new List<int>();
             var g = new List<TerrainTriangleTag>();
 
-            AddGround(world, cellSize, v, t, g);
+            if (drawnOnly && IsSparse(world)) AddOuterGroundOnly(world, v, t, g);
+            else AddGround(world, cellSize, v, t, g);
             int built = 0;
             foreach (var prism in world.Prisms)
             {
@@ -182,9 +183,9 @@ namespace Fdp.Toolkit.Terrain
             private readonly bool _oneLayout;
             private readonly string? _name;
 
-            /// <summary>The ONE layout of a terrain with no insets (the 3-D chunks lay theirs on it). ⏳ A terrain with insets: its chunks are laid per inset — B3 step 5 (CE-5103).</summary>
+            /// <summary>The ONE layout of a terrain with no insets (its one chunk set lies on it); a terrain with insets has one per inset (<see cref="Layouts"/>).</summary>
             public (Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny) Layout
-                => _oneLayout ? Layouts[0] : throw new NotSupportedException($"Terrain '{_name}': the 3-D chunks of a terrain with insets are laid per inset — sparse terrain B3 step 5 (CE-5103), not built yet.");
+                => _oneLayout ? Layouts[0] : throw new InvalidOperationException($"Terrain '{_name}' has insets: it has no ONE ground layout.");
             public readonly GroundBins Bins;
             public readonly Dictionary<(int, int), List<int>> Prisms = new(), Walkables = new();
 
@@ -347,11 +348,21 @@ namespace Fdp.Toolkit.Terrain
         public static void BuildApron(TerrainWorld world, out Vector3[] verts, out int[] indices, float cellSize = 0f, float extent = ApronDefaultExtent)
         {
             if (cellSize <= 0f) cellSize = DefaultCellSize(world);
-            var (min, max, cell, nx, ny) = GroundLayout(world, cellSize);
+            float coarse = ApronCoarseCell;
+            (Vector2 Min, Vector2 Max, float Cell, int Nx, int Ny) layout;
+            if (IsSparse(world) && world.Outer is { } outerGround)
+            {
+                // ⭐ CE-5103 — a sparse terrain's apron goes round its OUTER, on a coarser lattice (the outer is kilometres wide)
+                var og = outerGround.Grid;
+                layout = (og.Origin, og.Origin + new Vector2((og.Cols - 1) * og.CellSize, (og.Rows - 1) * og.CellSize), og.CellSize, og.Cols - 1, og.Rows - 1);
+                coarse = MathF.Max(coarse, og.CellSize * 8f);
+            }
+            else layout = GroundLayout(world, cellSize);
+            var (min, max, cell, nx, ny) = layout;
             // the edge's coordinates, exactly AddGround's: min + i·cell, the last one clipped to max
             float X(int i) => MathF.Min(min.X + i * cell, max.X);
             float Y(int j) => MathF.Min(min.Y + j * cell, max.Y);
-            const float C = ApronCoarseCell;
+            float C = coarse;
             float x0 = min.X, x1 = max.X, y0 = min.Y, y1 = max.Y;
             var lat = ApronLatticeOf(min, max, extent, C);   // ⭐ CE-11121 — the ONE lattice rule, shared with GroundExport.Band
             int ci0 = lat.Ci0, ci1 = lat.Ci1, cj0 = lat.Cj0, cj1 = lat.Cj1, gi0 = lat.Gi0, gi1 = lat.Gi1, gj0 = lat.Gj0, gj1 = lat.Gj1;
@@ -401,27 +412,101 @@ namespace Fdp.Toolkit.Terrain
                 }
 
             // ── the collar: four trapezoids, each zipping the terrain's fine edge vertices to the coarse line opposite
-            void Zip(List<int> inner, List<int> outer, bool alongX)
-            {
-                float T(int vi, int first, int last) => alongX ? (v[vi].X - v[first].X) / (v[last].X - v[first].X) : (v[vi].Y - v[first].Y) / (v[last].Y - v[first].Y);
-                int n = inner.Count, m = outer.Count, p = 0, q = 0;
-                while (p < n - 1 || q < m - 1)
-                {
-                    bool advanceInner = q >= m - 1 || (p < n - 1 && T(inner[p + 1], inner[0], inner[n - 1]) <= T(outer[q + 1], outer[0], outer[m - 1]));
-                    if (advanceInner) { Tri(inner[p], inner[p + 1], outer[q]); p++; }
-                    else { Tri(inner[p], outer[q + 1], outer[q]); q++; }
-                }
-            }
             var inS = new List<int>(); var inN = new List<int>(); var inW = new List<int>(); var inE = new List<int>();
             for (int i = 0; i <= nx; i++) { inS.Add(Fine(X(i), y0)); inN.Add(Fine(X(i), y1)); }
             for (int j = 0; j <= ny; j++) { inW.Add(Fine(x0, Y(j))); inE.Add(Fine(x1, Y(j))); }
             var outS = new List<int>(); var outN = new List<int>(); var outW = new List<int>(); var outE = new List<int>();
             for (int i = ci0; i <= ci1; i++) { outS.Add(Lat(i, cj0)); outN.Add(Lat(i, cj1)); }
             for (int j = cj0; j <= cj1; j++) { outW.Add(Lat(ci0, j)); outE.Add(Lat(ci1, j)); }
-            Zip(inS, outS, true); Zip(inN, outN, true); Zip(inW, outW, false); Zip(inE, outE, false);
+            Zip(v, t, inS, outS, true); Zip(v, t, inN, outN, true); Zip(v, t, inW, outW, false); Zip(v, t, inE, outE, false);
 
             verts = v.ToArray();
             indices = t.ToArray();
+        }
+
+        /// <summary>A terrain with insets of its own (the sparse layout: insets in an outer).</summary>
+        public static bool IsSparse(TerrainWorld world) => world.Insets.Count > 1 || (world.Insets.Count == 1 && !world.Insets[0].Whole);
+
+        private static readonly ConditionalWeakTable<TerrainWorld, object> OuterOnlyWarned = new();
+
+        /// <summary>⭐ <c>CE-5103</c> — a WHOLE drawn mesh of a terrain with insets (nothing in the map asks for one: it is drawn by chunk sets) draws the outer only, said once.</summary>
+        private static void AddOuterGroundOnly(TerrainWorld world, List<Vector3> v, List<int> t, List<TerrainTriangleTag> g)
+        {
+            if (!OuterOnlyWarned.TryGetValue(world, out _))
+            {
+                OuterOnlyWarned.AddOrUpdate(world, world);
+                Fdp.Core.Logging.FdpLog<TerrainWorld>.Warn($"[Terrain] '{world.Name}': a whole drawn mesh of a terrain with insets draws the outer only (CE-5103).");
+            }
+            if (world.Outer is not { } outer) return;
+            var grid = outer.Grid; float cell = grid.CellSize; int nx = grid.Cols - 1, ny = grid.Rows - 1;
+            var min = grid.Origin; var max = min + new Vector2(nx * cell, ny * cell);
+            var excl = new GroundBins(world);
+            for (int iy = 0; iy < ny; iy++)
+                for (int ix = 0; ix < nx; ix++) AddGroundCell(world, min, max, cell, ix, iy, excl, v, t, g);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-5103</c> (DESIGN_Sparse_Terrain_Build §13) — what is drawn OUTSIDE chunk set <paramref name="set"/>'s chunks: for the outer (or the only) set, the apron round it;
+        /// for an inset's set, its COLLAR — the inset's fine edge vertices zipped to the outer lattice line the outer set stops at (the apron's own rule), with a skirt
+        /// down that line. Ground only; drawn, never baked.
+        /// </summary>
+        public static void BuildSetOutside(TerrainWorld world, int set, out Vector3[] verts, out int[] indices)
+        {
+            var ch = Chunks.For(world, set);
+            if (ch.Collar is not { } col)
+            {
+                if (!IsSparse(world) || ch.Holes != null) { BuildApron(world, out verts, out indices); return; }
+                verts = Array.Empty<Vector3>(); indices = Array.Empty<int>();   // insets with no outer: nothing round them
+                return;
+            }
+            var (min, max, cell, nx, ny) = (ch.Min, ch.Max, ch.Cell, ch.Nx, ch.Ny);
+            var v = new List<Vector3>(); var t = new List<int>(); var g = new List<TerrainTriangleTag>();
+            float X(int i) => MathF.Min(min.X + i * cell, max.X);
+            float Y(int j) => MathF.Min(min.Y + j * cell, max.Y);
+            float Lx(int i) => col.Origin.X + i * col.Cell;
+            float Ly(int j) => col.Origin.Y + j * col.Cell;
+            int Add(float x, float y) { v.Add(new Vector3(x, y, world.GroundHeightAt(x, y))); return v.Count - 1; }
+            var inS = new List<int>(); var inN = new List<int>(); var inW = new List<int>(); var inE = new List<int>();
+            for (int i = 0; i <= nx; i++) { inS.Add(Add(X(i), min.Y)); inN.Add(Add(X(i), max.Y)); }
+            for (int j = 0; j <= ny; j++) { inW.Add(Add(min.X, Y(j))); inE.Add(Add(max.X, Y(j))); }
+            var outS = new List<int>(); var outN = new List<int>(); var outW = new List<int>(); var outE = new List<int>();
+            for (int i = col.I0; i <= col.I1; i++) { outS.Add(Add(Lx(i), Ly(col.J0))); outN.Add(Add(Lx(i), Ly(col.J1))); }
+            for (int j = col.J0; j <= col.J1; j++) { outW.Add(Add(Lx(col.I0), Ly(j))); outE.Add(Add(Lx(col.I1), Ly(j))); }
+            Zip(v, t, inS, outS, true); Zip(v, t, inN, outN, true); Zip(v, t, inW, outW, false); Zip(v, t, inE, outE, false);
+            float depth = 16f * col.Cell + 1f;   // the outer's coarsest level beside it
+            for (int i = col.I0; i < col.I1; i++)
+            {
+                Skirt(world, new Vector2(Lx(i), Ly(col.J0)), new Vector2(Lx(i + 1), Ly(col.J0)), depth, v, t, g);
+                Skirt(world, new Vector2(Lx(i), Ly(col.J1)), new Vector2(Lx(i + 1), Ly(col.J1)), depth, v, t, g);
+            }
+            for (int j = col.J0; j < col.J1; j++)
+            {
+                Skirt(world, new Vector2(Lx(col.I0), Ly(j)), new Vector2(Lx(col.I0), Ly(j + 1)), depth, v, t, g);
+                Skirt(world, new Vector2(Lx(col.I1), Ly(j)), new Vector2(Lx(col.I1), Ly(j + 1)), depth, v, t, g);
+            }
+            verts = v.ToArray();
+            indices = t.ToArray();
+        }
+
+        /// <summary>A triangle wound counter-clockwise seen from above (a degenerate one dropped).</summary>
+        private static void UpTriangle(List<Vector3> v, List<int> t, int a, int b, int c)
+        {
+            float area = (v[b].X - v[a].X) * (v[c].Y - v[a].Y) - (v[c].X - v[a].X) * (v[b].Y - v[a].Y);
+            if (MathF.Abs(area) < 1e-6f) return;
+            if (area > 0f) { t.Add(a); t.Add(b); t.Add(c); } else { t.Add(a); t.Add(c); t.Add(b); }
+        }
+
+        /// <summary>Zips two lines of vertices running the same way (along x, or along y) into triangles — the apron's collar and an inset's (CE-5103).</summary>
+        private static void Zip(List<Vector3> v, List<int> t, List<int> inner, List<int> outer, bool alongX)
+        {
+            float T(int vi, int first, int last) => alongX ? (v[vi].X - v[first].X) / (v[last].X - v[first].X) : (v[vi].Y - v[first].Y) / (v[last].Y - v[first].Y);
+            int n = inner.Count, m = outer.Count, p = 0, q = 0;
+            while (p < n - 1 || q < m - 1)
+            {
+                bool advanceInner = q >= m - 1 || (p < n - 1 && T(inner[p + 1], inner[0], inner[n - 1]) <= T(outer[q + 1], outer[0], outer[m - 1]));
+                if (advanceInner) { UpTriangle(v, t, inner[p], inner[p + 1], outer[q]); p++; }
+                else { UpTriangle(v, t, inner[p], outer[q + 1], outer[q]); q++; }
+            }
         }
 
         private static void AddGround(TerrainWorld world, float cell, List<Vector3> v, List<int> t, List<TerrainTriangleTag> g)
@@ -513,6 +598,8 @@ namespace Fdp.Toolkit.Terrain
             private readonly List<(Vector2 Min, Vector2 Max, IReadOnlyList<Vector2> Poly)> _waterPolys = new();   // ⭐ CE-6614
             private Vector2[][] _waterTris = Array.Empty<Vector2[]>();                                             // ⭐ CE-3840 — each water triangle, CCW
             private Vector2[] _waterTriMin = Array.Empty<Vector2>(), _waterTriMax = Array.Empty<Vector2>();
+            // ⭐⭐ CE-5119 — a bin's triangle list is made ON ITS FIRST ASK (only a cell the clip reaches asks: shores, buried volumes). ⛔ Filed up front, a sea's
+            //   triangles filled a list in EVERY bin of the map: on a 40 km sea 1.57 M lists a world, four worlds, ~400 MB live.
             private List<int>?[]? _waterBins;
             // ⭐⭐ CE-3851 — the water polygons' EDGES, binned. 📌 Binning the fan TRIANGLES (CE-3840) was not enough: PolygonMath.Triangulate ear-clips a big
             //   ring into long slivers whose boxes overlap hugely — measured on coast, the sea's 200 triangles' boxes sum to ×40.5 the polygon's own box (one
@@ -618,13 +705,21 @@ namespace Fdp.Toolkit.Terrain
                             (_edgeBins[y * _nx + x] ??= new List<int>()).Add(i);
                 }
                 _waterBins = new List<int>?[_nx * _ny];
+            }
+
+            private static readonly List<int> s_noTriangles = new();
+
+            /// <summary>The water triangles whose box touches bin (<paramref name="x"/>, <paramref name="y"/>), in triangle order; made once, published atomically
+            /// (the parallel gather shares this index: two threads make the same list, one wins).</summary>
+            private List<int> WaterBin(int x, int y)
+            {
+                ref var slot = ref _waterBins![y * _nx + x];
+                if (System.Threading.Volatile.Read(ref slot) is { } made) return made;
+                List<int>? list = null;
                 for (int i = 0; i < _waterTris.Length; i++)
-                {
-                    int cx0 = Col(_waterTriMin[i].X), cx1 = Col(_waterTriMax[i].X), ry0 = Row(_waterTriMin[i].Y), ry1 = Row(_waterTriMax[i].Y);
-                    for (int y = ry0; y <= ry1; y++)
-                        for (int x = cx0; x <= cx1; x++)
-                            (_waterBins[y * _nx + x] ??= new List<int>()).Add(i);
-                }
+                    if (x >= Col(_waterTriMin[i].X) && x <= Col(_waterTriMax[i].X) && y >= Row(_waterTriMin[i].Y) && y <= Row(_waterTriMax[i].Y))
+                        (list ??= new List<int>()).Add(i);
+                return System.Threading.Interlocked.CompareExchange(ref slot, list ?? s_noTriangles, null) ?? list ?? s_noTriangles;
             }
 
             /// <summary>⭐⭐ CE-3851 — does a water polygon's EDGE meet the box (x0,y0)-(x1,y1)? Only then can the box be part wet and part dry.</summary>
@@ -665,9 +760,7 @@ namespace Fdp.Toolkit.Terrain
                 for (int y = ry0; y <= ry1; y++)
                     for (int x = cx0; x <= cx1; x++)
                     {
-                        var bin = _waterBins[y * _nx + x];
-                        if (bin == null) continue;
-                        foreach (int i in bin)
+                        foreach (int i in WaterBin(x, y))
                         {
                             if (_waterStamp[i] == _waterGen) continue;
                             _waterStamp[i] = _waterGen;

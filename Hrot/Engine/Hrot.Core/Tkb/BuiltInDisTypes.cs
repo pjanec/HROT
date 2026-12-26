@@ -317,6 +317,11 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Boat_RescueInflatable] = D(1, 3, 0, 101, 3, 0, 0),   // Rescue inflatable — SISO Life-Saving Equipment · Generic MOB (man overboard) Boat
             [TkbEntityTypes.Boat_Crrc] = D(1, 3, 225, 65, 2, 0, 0),             // CRRC — SISO US Inflatable Boat · Zodiac F470
             [TkbEntityTypes.Boat_FastRib] = D(1, 3, 225, 65, 200, 0, 0),        // Fast RIB (4.7 m) — HROT US Inflatable Boat · 200 = small fast RIB (SISO has only the 9 m / 11 m NSW RIBs)
+            // ⭐ CE-5121 — the ferries and the cutter. SISO-REF-010 v37 (read 2026-12-25): surface category 80 = Passenger Vessel, subcategory 2 Cruise Ferry / 4 Ferry;
+            //   country 120 = Republic of Korea, 70 = Finland (⚠ unreal-ig's note suggested 178 and 67: 178 is Qatar). The cutter: US Light/Patrol Craft, subcategory 200 = HROT's.
+            [TkbEntityTypes.Ship_CarFerryLct] = D(1, 3, CountryTable.SouthKorea, 80, 4, 0, 0),   // LCT car ferry — SISO Passenger Vessel · Ferry (⚠ the country is HROT's pick: the model is a Korean type)
+            [TkbEntityTypes.Ship_CruiseFerry] = D(1, 3, CountryTable.Finland, 80, 2, 0, 0),     // Cinderella (Viking Line) — SISO Passenger Vessel · Cruise Ferry
+            [TkbEntityTypes.Ship_Cutter] = D(1, 3, 225, 7, 200, 0, 0),       // Cutter with a twin gun turret — HROT US Light/Patrol Craft · 200 (⚠ no class is modelled; SISO's subcategories are named classes)
             [TkbEntityTypes.Ship_Carrier] = D(1, 3, 225, 1, 2, 1, 0),        // ⭐ CE-3818 CVN-65 — SISO US Carrier · Enterprise class · CVN 65 Enterprise
             [TkbEntityTypes.Ship_Small] = D(1, 3, 225, 16, 0, 0, 0),         // ⭐ CE-13116 Small ship — SISO US Auxiliary (⚠ backend's pick: a ~60 m support vessel)
             [TkbEntityTypes.Facility_DroneTeamPost] = D(5, 1, 0, 30, 201, 0, 0),   // Drone team post — HROT Temporary building structure · 201 = a drone team post, a bunker with antennas (CE-13027; SISO has none)

@@ -1,0 +1,93 @@
+{
+ "$comment": "CE-5121 (NOTE_UnrealIg_To_Backend_Ferries_And_Cutter) - the LCT CAR FERRY's (type 158) open car deck, carried by the ship (Gen.DeckLayout -> FramedBuilding): a steel deck x -30 ... +23.62, a clear lane 7.6 m wide (y +-3.8) between the side structures, the bow open (the ramp is the type's opening, hinge 23.62 / z 0.84). Under-deck aft of x +3.4 (roof at 3.3 m headroom); open to the sky forward. Local metres in the ship's frame (x forward, origin mid-length on the water line); frameZ lifts the deck 0.85 m above it. The side structures and the stern are the HULL (hull-side / hull-rear: they resist by the type's armour for that face). Every piece merged (the ship's model draws it). The side walkways at z +4.55 are not walkable here.",
+ "name": "lct-cardeck",
+ "material": "steel-plate",
+ "roof": [
+  [
+   [
+    -30,
+    -3.95
+   ],
+   [
+    3.4,
+    -3.95
+   ],
+   [
+    3.4,
+    3.95
+   ],
+   [
+    -30,
+    3.95
+   ]
+  ]
+ ],
+ "frameZ": 0.85,
+ "footprint": [
+  [
+   -30,
+   -3.95
+  ],
+  [
+   23.62,
+   -3.95
+  ],
+  [
+   23.62,
+   3.95
+  ],
+  [
+   -30,
+   3.95
+  ]
+ ],
+ "storeys": [
+  {
+   "height": 3.3,
+   "floorMerged": true,
+   "walls": [
+    {
+     "from": [
+      -30,
+      -3.875
+     ],
+     "to": [
+      23.62,
+      -3.875
+     ],
+     "thickness": 0.15,
+     "material": "hull-side",
+     "merged": true
+    },
+    {
+     "from": [
+      23.62,
+      3.875
+     ],
+     "to": [
+      -30,
+      3.875
+     ],
+     "thickness": 0.15,
+     "material": "hull-side",
+     "merged": true
+    },
+    {
+     "from": [
+      -30,
+      3.875
+     ],
+     "to": [
+      -30,
+      -3.875
+     ],
+     "thickness": 0.15,
+     "material": "hull-rear",
+     "merged": true
+    }
+   ]
+  }
+ ],
+ "roofMerged": true,
+ "pathsAboard": true
+}

@@ -80,6 +80,10 @@ namespace Fdp.Toolkit.World
         void BuildChunk(int cx, int cy, int level, TerrainChunkPart part, object? damage, out Vector3[] vertices, out int[] indices, out TerrainSurfaceKind[] kinds, out string?[] materials)
             => BuildChunk(cx, cy, level, part, out vertices, out indices, out kinds, out materials);
 
+        /// <summary>⭐ <c>CE-5103</c> (DESIGN_Sparse_Terrain_Build §13) — the chunk sets this terrain is drawn as, each a chunked geometry with its own grid, outside and damage
+        /// chunks (the same <see cref="ITerrainRenderGeometry.Identity"/>); null = this geometry is the one set. A terrain with insets has the outer and one per inset.</summary>
+        IReadOnlyList<ITerrainChunkedGeometry>? ChunkSets => null;
+
         /// <summary>⭐ CE-4392 X-3 — the chunks (<c>cy · Nx + cx</c>) whose objects differ between two <see cref="Damage"/> values (a superset is fine). Allocates — on a change only.</summary>
         void ChunksTouchedBy(object? before, object? after, List<int> into) { }
     }
