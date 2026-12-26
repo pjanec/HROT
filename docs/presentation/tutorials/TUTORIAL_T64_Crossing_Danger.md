@@ -4,7 +4,7 @@ updated: 2026-12-27
 current-answer: §1 the models · §2 the takes · §3 the answer keys
 related-designs:
   - ../PLAN_Tutorials.md — §1 what done means · R54 (this row, CE-13234)
-  - TUTORIAL_T30_Over_The_Road_And_Away.md — a squad crosses with nobody in the way
+  - TUTORIAL_T30_Shaping_The_Ground.md — a squad crosses with nobody in the way
   - ../../OVERVIEW_Rules_And_Demos.md — what a squad does when, and which demo shows it
 -->
 # T64 — Crossing danger *(batch 7 row 5, CE-13234)*
@@ -23,7 +23,7 @@ related-designs:
 | 64.4 | 🎬 | Preview | Over the first. At the second he waits, and waits. | rows of the first key |
 | 64.5 | 🖥 | a second scenario · *Friendly* **Infantry Squad** with its men at (140, 64) ▸ **Squad march** ▸ *Objective* (300, 100) ▸ *Danger areas* ✓ ▸ **Apply** | Nine men, and one road. | ✅ TKB 302 |
 | 64.6 | 🖥 | *Hostile* **InfantrySoldier** at (395, 230), out of sight ▸ **Move** (345, 128), *Speed* 1.5 | He is not waiting for them. He is just walking. | ✅ ⚠ at his default pace he arrives before anyone is on the road |
-| 64.7 | 🎬 | Preview | One over, eight still here. That is when he turns the corner. | rows of the second key |
+| 64.7 | 🎬 | Preview | The leader is over. The others are not. That is when he turns the corner. | rows of the second key |
 
 ⚠ The squad's men have 25 health, a single *InfantrySoldier* 100 (CE-18081, a decision): the leader falls to one or two hits.
 
