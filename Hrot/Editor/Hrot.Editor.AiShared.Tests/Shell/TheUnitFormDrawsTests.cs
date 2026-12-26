@@ -602,6 +602,25 @@ public sealed class TheUnitFormDrawsTests
         Assert.Equal(other, sent[0].Passenger); Assert.Equal(soldier, sent[0].Vehicle);
     }
 
+    /// <summary>⭐ CE-6667 — boarding a crew-served weapon asks for the GUNNER's seat (else the man sits as loader and cannot operate the sight); a vehicle
+    /// still asks for a passenger seat. 🔴 Red-proof: <c>Embark</c> not setting the role ⇒ red.</summary>
+    [Fact]
+    public void CE6667_BoardingACrewedWeapon_AsksForTheGunnersSeat_AVehicleDoesNot()
+    {
+        using var world = new EntityRepository();
+        Hrot.Map.Common.HrotSharedComponentRegistry.RegisterAll(world);
+        world.RegisterEvent<Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand>();
+        world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(Hrot.Map.Common.HrotEnvironment.CreateTkb());
+        Entity Of(long type) { var e = world.CreateEntity(); world.AddComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)type }); return e; }
+        var man = Of(Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman);
+        Assert.True(Hrot.Common.Orders.EmbarkOrders.Embark(world, man, Of(Hrot.Map.Common.TkbEntityTypes.WeaponSystem_LockLauncher)));
+        Assert.True(Hrot.Common.Orders.EmbarkOrders.Embark(world, man, Of(Hrot.Map.Common.TkbEntityTypes.Truck_HMMWV_Observer)));
+        world.Bus.SwapBuffers();
+        var sent = world.Bus.Read<Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand>();
+        Assert.Equal(Fdp.Toolkit.Behavior.Components.SeatRole.Gunner, sent[0].Role);
+        Assert.Equal(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, sent[1].Role);
+    }
+
     /// <summary>⭐ U-24 / S5 (DESIGN_Initial_State §3) — the Unit form's <b>Carries</b> list in a real frame: a man with a rifle in his hands reads <c>["Hands", "Rifle"]</c>, a stowed one <i>Back</i>; <i>Add…</i> of something that is no weapon is refused with the reason
     /// (the pick on <c>form.unit.list4</c>); a weapon with a free station is sent through the ONE embark (<c>EmbarkEntityCommand</c> on the bus). ⏳ Which station (Hands vs Back) is the owner's first-free choice, not the form's.
     /// 🔴 Red-proof (compiles): <c>FillCarries</c> naming every station <i>Hands</i> ⇒ the stowed rifle reads "Hands" ⇒ red.</summary>

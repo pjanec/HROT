@@ -88,7 +88,16 @@ public static class DeviceForm
         if (HasControlled(w, d)) return true;
         if (!w.HasSingletonManaged<ITkbDatabase>() || !w.IsComponentTypeRegistered<TkbIdentity>() || !w.HasComponent<TkbIdentity>(d)) return false;
         var def = w.GetSingletonManaged<ITkbDatabase>()!.GetByType((long)w.GetComponentRO<TkbIdentity>(d).TkbType)?.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DeviceDefDto>();
-        return def is { ControlUnit: true } or { RemoteStation: true };
+        if (def is { ControlUnit: true } or { RemoteStation: true }) return true;
+        // a fire-control box NOT mounted on a weapon (the 9S415 in a man's kit) commands one; a sight mounted ON its launcher does not need the picks
+        return def is { FireControl: true } && !OnAWeapon(w, d);
+    }
+
+    private static bool OnAWeapon(EntityRepository w, Entity d)
+    {
+        var carrier = DeviceEquip.CarrierOf(w, d);
+        return !carrier.IsNull && w.HasComponent<TkbIdentity>(carrier)
+               && w.GetSingletonManaged<ITkbDatabase>()!.GetByType((long)w.GetComponentRO<TkbIdentity>(carrier).TkbType)?.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSystemDto>() != null;
     }
 
     // ── names (fixed strings: 0 B) ──────────────────────────────────────────────────────────────────────────────────────────

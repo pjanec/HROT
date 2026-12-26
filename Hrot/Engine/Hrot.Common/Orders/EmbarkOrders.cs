@@ -20,8 +20,11 @@ namespace Hrot.Common.Orders
         {
             if (passenger == vehicle || !world.IsAlive(passenger) || !world.IsAlive(vehicle)) return false;
             // ⭐ edit framework F4 — a journalled interaction: the vehicle's owner answers accepted or refused + why
+            // ⭐ CE-6667 — boarding a crew-served WEAPON mans it: the gunner's seat (his sight / lock unit is operated from it), else the next free one. A vehicle
+            //   keeps CE-2151's rule (a plain boarding takes a passenger seat only).
+            var role = mode == CarryMode.Seated && IsCrewedWeapon(world, vehicle) ? SeatRole.Gunner : SeatRole.Passenger;
             Fdp.Toolkit.Replication.Edits.Edits.Submit(world, Fdp.Toolkit.Replication.Edits.EditOp.Interact(vehicle,
-                id => world.Bus.Publish(new EmbarkEntityCommand { Passenger = passenger, Vehicle = vehicle, Mode = mode, Assistant = assistant, RequestId = id }), "Embark"));
+                id => world.Bus.Publish(new EmbarkEntityCommand { Passenger = passenger, Vehicle = vehicle, Mode = mode, Assistant = assistant, Role = role, RequestId = id }), "Embark"));
             return true;
         }
 
@@ -52,6 +55,13 @@ namespace Hrot.Common.Orders
             if (carrier && !person) return false;
             return !Fdp.Toolkit.Combat.Items.IsMountable(world, entity);
         }
+
+        /// <summary>Is <paramref name="e"/> a weapon a man crews (its type is a weapon system that needs an operator)?</summary>
+        private static bool IsCrewedWeapon(EntityRepository world, Entity e)
+            => world.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>() && world.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.TkbIdentity>()
+               && world.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(e)
+               && world.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>()!.GetByType((long)world.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(e).TkbType)
+                       ?.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSystemDto>() is { NeedsOperator: true };
 
         private static Entity VehicleOf(EntityRepository world, Entity passenger)
             => IsAboard(world, passenger) ? world.GetComponentRO<IsEmbarkedTag>(passenger).VehicleEntity : Entity.Null;
