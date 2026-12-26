@@ -1682,6 +1682,10 @@ one map can interact (sound, sight, the traffic node). ⚠ This is an ESTIMATE f
 user's. ⭐ SC-10 ① instead, case by case: `front-line-terrain-short` (`scripts/gen-front-line-terrain-scenario.py --short`) keeps every row and
 walks 30 % of the trench — 194 s of sim instead of 480.
 
+⭐ **R-4443 (`2026-12-26`) — what a LANE runs:** the scenarios it added or changed while building; `scripts/scenario-regression.sh --smoke`
+once before handing back or merging; `--group <FEATURE>` for a red canary; the full set only with `ALL=1` (no names now prints these tiers and
+stops). The report's gate table carries a SMOKE row (CLAUDE.md gate contract row 9).
+
 ### 23.6 Tasks *(to file when the user names the lane)*
 
 | # | task | done when |
