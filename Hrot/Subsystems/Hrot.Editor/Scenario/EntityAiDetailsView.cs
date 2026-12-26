@@ -38,6 +38,8 @@ public sealed class EntityAiDetailsView : IDetailsViewInstance
     private readonly Func<Hrot.UI.Common.Facades.IMissionEditorService?> _missions;
     private readonly Func<NodeEditor.UI.Picker.PickerRegistry?> _pickers;
     private volatile Hrot.Presentation.Orders.TaskPick? _taskPicked;
+    /// <summary>⭐ CE-6645 — the unit the open task picker was opened FOR: a pick lands only on that unit's draft (it once landed on whichever unit was shown next).</summary>
+    private Entity _taskPickedFor = Entity.Null;
 
     /// <param name="picks">⭐ CE-1023 — the map picks a param field of type <c>EntityRef</c> / <c>PickableGeoPoint</c> asks;
     /// ⛔ a host that holds a pick service must pass it (the silent-default rule); null ⇒ no Pick buttons.</param>
@@ -69,11 +71,14 @@ public sealed class EntityAiDetailsView : IDetailsViewInstance
 
     public EntityAiEditModel Model => _model;
 
+    /// <summary>⭐ CE-6645 — the task the <i>What he does</i> row currently holds for the shown unit (its draft, before Apply); a rail reads it.</summary>
+    public string TaskDraft => _taskPick;
+
     public void Draw(DetailsContext context, string idScope)
     {
         if (context.Entities is not { Count: 1 }) { ImGui.TextDisabled("Select one unit."); return; }
         var entity = context.Entities[0];
-        if (entity != _entity) { _entity = entity; _taskPick = _sopPick = ""; _taskForm = _sopForm = null; _instanceForms.Clear(); _status = ""; }
+        if (entity != _entity) { _entity = entity; _taskPick = _sopPick = ""; _taskPicked = null; _taskForm = _sopForm = null; _instanceForms.Clear(); _status = ""; }
         if (_model.Read(entity) is not { } now) { ImGui.TextDisabled("This entity has no brain."); return; }
         // ⭐ CE-3494 (R-3114) — LIVE (running or paused mid-run): the edit is an order that waits for time to advance; edit mode: the authored intent
         bool running = context.Mode is VariableRunState.Running or VariableRunState.Paused;
@@ -148,7 +153,7 @@ public sealed class EntityAiDetailsView : IDetailsViewInstance
     /// <summary>⭐ CE-4954 (LC-26) — opens THE task picker for <paramref name="entity"/> (what the <i>Choose…</i> button does; a rail calls it too); false when the host has no picker or mission service.</summary>
     public bool ChooseTask(Entity entity)
         => _pickers() is { } registry && _missions() is { } svc && _world() is { } w && !entity.IsNull
-           && Hrot.Presentation.Orders.TaskPicker.OpenFor(registry, w, entity, svc, p => _taskPicked = p);
+           && Hrot.Presentation.Orders.TaskPicker.OpenFor(registry, w, entity, svc, p => { _taskPickedFor = entity; _taskPicked = p; });
 
     /// <summary>⭐ CE-4954 — who gave the order, in words an author reads; an unmarked origin says nothing (it is not information).</summary>
     private static string OriginWord(BehaviorOrigin o) => o switch
@@ -179,7 +184,9 @@ public sealed class EntityAiDetailsView : IDetailsViewInstance
         // ⭐ CE-4954 (LC-26) — the TASK row asks the ONE task picker (fit-filtered, words, description, params — the Orders tab's); the SOP row stays the folder tree (an SOP is not a task)
         if (id == "task" && _pickers() is { } registry && _missions() is { } missionSvc && _world() is { } w && !_entity.IsNull)
         {
-            if (_taskPicked is { } tp)
+            // ⭐ CE-6645 — a pick confirmed for ANOTHER unit is dropped, never applied to this one's draft
+            if (_taskPicked != null && _taskPickedFor != _entity) _taskPicked = null;
+            else if (_taskPicked is { } tp)
             {
                 _taskPicked = null;
                 string? name = tp.Kind switch

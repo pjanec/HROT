@@ -14,5 +14,7 @@ namespace Hrot.Common.Actions
         Drawing = 512, ShapeEdit = 1024,
         /// <summary>⭐ Terrain authoring U-3 — a placed terrain BLOCK (<c>TerrainBlock</c>): Re-roll · Rotate · Unpack · Change recipe · Delete.</summary>
         TerrainBlock = 2048,   // ⭐ B-17 P2 — the armed drawing tool (Finish · Remove last point · Cancel) / the editor of a drawn shape or route (Finish · Cancel)
+        /// <summary>⭐ CE-6641 (DESIGN_Building_Interiors.md §3j 5f) — a terrain DOOR (<c>DoorState</c> + <c>TerrainObjectKey</c>): Open · Close · Lock · Unlock · Break — the author's state.</summary>
+        Door = 4096,
     }
 }
