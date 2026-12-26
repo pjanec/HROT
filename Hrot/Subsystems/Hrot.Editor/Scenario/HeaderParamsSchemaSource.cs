@@ -27,12 +27,17 @@ public sealed class HeaderParamsSchemaSource : IVariablesSchemaSource, IRevision
     private readonly Func<EntityRepository?> _world;
     private readonly Hrot.Presentation.Edits.EditHistory _history;
     private readonly Action<string>? _refuse;
+    private readonly Action<string, Action<EntityRepository>> _write;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private IReadOnlyDictionary<string, int>? _counts;
     private long _countsAt = long.MinValue;
 
-    public HeaderParamsSchemaSource(Func<EntityRepository?> world, Hrot.Presentation.Edits.EditHistory history, Action<string>? refuse = null)
+    /// <param name="write">⭐ CE-6649 — applies an edit to the world the scenario is saved from. The threaded editor's UI world is a copy the next tick overwrites,
+    /// so the editor posts the edit to the sim thread; null = the read world (tests, a single-world host).</param>
+    public HeaderParamsSchemaSource(Func<EntityRepository?> world, Hrot.Presentation.Edits.EditHistory history, Action<string>? refuse = null,
+                                    Action<string, Action<EntityRepository>>? write = null)
     {
+        _write = write ?? ((_, edit) => { if (_world!() is { } w) edit(w); });
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _history = history ?? throw new ArgumentNullException(nameof(history));
         _refuse = refuse;
@@ -73,12 +78,16 @@ public sealed class HeaderParamsSchemaSource : IVariablesSchemaSource, IRevision
     /// <summary>The ONE writer of the resident header's params and presets: a NEW header, ONE <see cref="ScenarioDescription.Stamp"/> (never a field mutated in place).</summary>
     private void SetState(IReadOnlyList<ScenarioParamDecl> decls, IReadOnlyList<ScenarioPreset> presets)
     {
-        if (_world() is not { } w) return;
+        _write("Edit the scenario's parameters", w => StampState(w, decls, presets));
+        _counts = null;
+    }
+
+    private static void StampState(EntityRepository w, IReadOnlyList<ScenarioParamDecl> decls, IReadOnlyList<ScenarioPreset> presets)
+    {
         var header = ScenarioDescription.HeaderOf(w) ?? new ScenarioHeader("");
         var next = header with { Params = decls.Count == 0 ? null : decls.ToArray(), Presets = presets.Count == 0 ? null : presets.ToArray() };
         var held = w.HasSingletonManaged<ScenarioDescriptionResident>() ? w.GetSingletonManaged<ScenarioDescriptionResident>() : null;
         ScenarioDescription.Stamp(w, held?.Text, held?.Name, held?.Hash, held?.Args, ScenarioDescription.HeaderJsonOf(next));
-        _counts = null;
     }
 
     private IInspectableSession? Session => _world() is { } w ? new RepositoryAdapter(w) : null;
@@ -193,8 +202,8 @@ public sealed class HeaderParamsSchemaSource : IVariablesSchemaSource, IRevision
             foreach (var kv in rebuilt.ToList()) { rebuilt.Remove(kv.Key); a[kv.Key] = kv.Value; }
         });
         _history.Do($"Rename Parameter '{oldName}' to '{to}'",
-            () => { SetState(after, afterP); if (Session is { } s) ParamUsage.Rename(s, oldName, to); },
-            () => { SetState(before, beforeP); if (Session is { } s) ParamUsage.Rename(s, to, oldName); });
+            () => { SetState(after, afterP); _write("Rebind the parameter", w => ParamUsage.Rename(new RepositoryAdapter(w), oldName, to)); },
+            () => { SetState(before, beforeP); _write("Rebind the parameter", w => ParamUsage.Rename(new RepositoryAdapter(w), to, oldName)); });
     }
 
     public void MoveVariable(int sourceIndex, int destIndex)
@@ -401,6 +410,6 @@ public sealed class HeaderParamsSchemaSource : IVariablesSchemaSource, IRevision
         string? json = null;
         try { if (currentValue is not null) json = JsonSerializer.Serialize(currentValue, fieldType, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed); } catch (Exception) { json = null; }
         AddVariable(new BlackboardVariableEntry(name, fieldType, null, DefaultValueJson: json));
-        return Decls().Any(d => d.Name == name) ? new ParamInScope(name, typeId) : null;
+        return LastRefusal is null ? new ParamInScope(name, typeId) : null;   // ⭐ CE-6649 — the read world shows it only after the next tick
     }
 }

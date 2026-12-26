@@ -31,4 +31,14 @@ public sealed class LoginPageRails : PageRailBase
         Assert.Equal("Sgt. Petr Novák", State.Session!.Name);
         Assert.EndsWith("/units/2nd%20Company", Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri);
     }
+
+    /// <summary>⭐ CE-6651 — the ROOT url (what File › Training management… opens) reaches the sign-in, through the real router. 🔴 Red-proof: no <c>@page "/"</c> ⇒ "There is no such page.".</summary>
+    [Fact]
+    public void CE6651_TheRootUrl_ShowsTheSignIn()
+    {
+        var cut = Page<Hrot.Training.Web.App>();
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo("/");
+        cut.WaitForAssertion(() => Assert.Contains("Instructor sign-in", cut.Markup));
+        Assert.DoesNotContain("There is no such page.", cut.Markup);
+    }
 }

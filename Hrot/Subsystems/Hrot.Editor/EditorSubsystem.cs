@@ -279,6 +279,8 @@ namespace Hrot.Editor
         private StructEdit.Core.IComponentEditService? _runSetupEditService;   // ⭐ AQ108 D24 — built on first use by the scenario picker's Run setup
         private readonly Hrot.Editor.Scenario.HeaderParamsSchemaSource _headerParams;   // ⭐ CE-4210 P2 (MA-5)
         private Hrot.Editor.Scenario.ParametersDrawer? _parametersDrawer;
+        private Hrot.Editor.Scenario.TrainingCourseSection? _trainingCourse;   // ⭐ CE-6647 — the Scenario tab's Training course section
+        internal Hrot.Editor.Scenario.TrainingCourseSection? TrainingCourseSectionForTest => _trainingCourse;
         private Hrot.Editor.Scenario.SaveSelectionAsMacroWindow? _saveSelectionWindow;   // ⭐ CE-4210 MA-9
         private Hrot.Presentation.Windows.ProblemsWindow? _problemsWindow;   // ⭐ CE-4318 (L-6)
         /// <summary>⭐ CE-4318 — the Problems count sits right after the time control group (0) and its separator (10).</summary>
@@ -1597,7 +1599,7 @@ namespace Hrot.Editor
         // ctor for unit tests
         public EditorSubsystem()
         {
-            _headerParams = new Hrot.Editor.Scenario.HeaderParamsSchemaSource(() => _world, EditHistory);   // ⭐ CE-4218 — the ONE undo history, the rule editor pushes to it too
+            _headerParams = new Hrot.Editor.Scenario.HeaderParamsSchemaSource(() => _world, EditHistory, write: WriteScenarioWorld);   // ⭐ CE-4218 — the ONE undo history, the rule editor pushes to it too
             // ⭐⭐⭐ Batch 95 (95b) — EVERY selection store this editor holds reads ONE entity cell.
             // 🔴🔴 The bridge connects exactly one store (_aiEditorSelectionStore), and the three
             //    PERSPECTIVE stores were connected to nothing ⇒ their SelectedEntity was null for
@@ -3016,6 +3018,13 @@ namespace Hrot.Editor
 
         /// <summary>⭐ The threaded editor without the world lock: mode 3.</summary>
         private static bool Staged => Fdp.ModuleHost.ThreadedKernelGate.ComposedWorlds;
+        /// <summary>⭐ CE-6649 — applies a scenario-document edit (the resident header, an authored component) to the world a save reads: in mode 3 a job on the sim
+        /// thread over S — a write to the presentation's A is overwritten by the next sync, so it was silently lost.</summary>
+        private void WriteScenarioWorld(string label, Action<EntityRepository> edit)
+        {
+            if (Staged) { var s = _nodeWorld!; PostToSim(label, () => edit(s)); }
+            else if (_world is { } w) edit(w);
+        }
         /// <summary>Posts a named action to the sim thread (the decorators' entry).</summary>
         private void PostToSim(string label, Action a) => _simJobs!.Post(_ => a(), label);
 
@@ -4095,7 +4104,7 @@ namespace Hrot.Editor
                 EventFocus:     _eventFocus,           // ⭐ CE-4263 — Details ▸ Event for a clicked timeline event
                 SelectNetworkEntity: n => SelectNetworkEntity(n),
                 Rules:          () => _rulesWindow,     // ⭐ U-18 / RX2 — the rule's detail in Details, through the one window
-                ScenarioFooter: () => _parametersDrawer?.DrawHeader(),   // ⭐ CE-4346 — the Parameters header under the ONE Scenario tab (the form)
+                ScenarioFooter: () => { _trainingCourse?.DrawHeader(); _parametersDrawer?.DrawHeader(); },   // ⭐ CE-4346 — the Parameters header under the ONE Scenario tab (the form); ⭐ CE-6647 the Training course above it
                 Pick:           () => FormsPick,   // ⭐ P-7 7d — + the CE-1059 entity list the retired Mission panel had   // ⭐ U-23 / D4 — Put aboard… picks on the map
                 Missions:       () => _missionService,   // ⭐ P-7 / 7a — the Orders tab over the one mission facade
                 ParamsTypeOf:   name => Hrot.Presentation.Behavior.BehaviorParamsForm.ParamsTypeOf(name, _behaviorRegistry),   // ⭐ P-7 7b — a task's fields
@@ -4136,6 +4145,7 @@ namespace Hrot.Editor
             // ⭐⭐ CE-4346 — the MAP-BACKGROUND views: the ONE Scenario tab is the Scenario FORM (EntityDetailsBundle, every host) with this editor's Parameters
             //   header under it (ScenarioFooter); ⛔ SUPERSEDED (CE-1161): a second raw "Scenario" view (ScenarioEnvironmentView) beside it — retired. The Zones view stays.
             _parametersDrawer ??= WireParametersDrawer(new Hrot.Editor.Scenario.ParametersDrawer(_headerParams, () => macroArgsEditService));   // ⭐ CE-4253 — the parameter editor
+            _trainingCourse ??= new Hrot.Editor.Scenario.TrainingCourseSection(new Hrot.Editor.Scenario.TrainingCourseAuthoring(() => _world, EditHistory, () => _tkbDatabase, WriteScenarioWorld));   // ⭐ CE-6647 (training §51)
             _scenarioWorkspace.DetailsViews.Add(
                 Hrot.Editor.AiShared.Shell.ZonesDetailsViewDescriptor.For(
                     rows:     () => Hrot.Presentation.Zones.ZoneStatusReader.Read(_world!),

@@ -78,7 +78,7 @@
                     <MudIcon Icon="@(st.Passed ? Icons.Material.Filled.CheckCircle : st.Open ? Icons.Material.Filled.FiberManualRecord : Icons.Material.Filled.Lock)" Size="Size.Small"
                              Color="@(st.Passed ? Color.Success : st.Open ? Color.Primary : st.Gated ? Color.Warning : Color.Default)" Class="pstep-icon" />
                     <div class="pstep-text">
-                        <div class="pstep-title">@st.Title</div>
+                        <div class="pstep-title">@StepTitle(st)</div>
                         <div class="pstep-state">@StateText(st)</div>
                     </div>
                     @if (!st.Open && !st.Passed)
@@ -128,6 +128,10 @@
 
     private string NameOf(string id) => _allPlans.FirstOrDefault(x => x.Id == id)?.Name ?? id;
     private IEnumerable<PlanSummary> AddOptions(TraineePage p) => _allPlans.Where(x => x.Version > 0 && !x.Retired && !(p.Assigned ?? Array.Empty<string>()).Contains(x.Id));
+
+    /// <summary>⭐ CE-6652 (mockup W9: "N-2 qualification") — a step is read by its ID: the reasons ("Pass RR-1 first.") and the recommendation name ids.</summary>
+    private static string StepTitle(TraineePlanStep st) =>
+        st.Title.StartsWith(st.Step, StringComparison.Ordinal) ? st.Title : st.Step + " · " + st.Title;
 
     private static string StateText(TraineePlanStep st) =>
         st.Passed ? "passed" + (st.Best is null ? "" : " · best " + st.Best)

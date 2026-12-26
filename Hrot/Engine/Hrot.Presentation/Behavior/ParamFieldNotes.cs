@@ -79,7 +79,7 @@ public sealed class ParamFieldNotes : IFieldNotes
     /// <summary>The doc summary's first sentence as plain text (tags and the ⭐ / CE-id decoration removed), at most ~140 characters.</summary>
     public static string? FirstSentence(string summary)
     {
-        string t = Regex.Replace(summary, @"[⭐⛔⚠📌📐🔒]", "");
+        string t = Regex.Replace(summary, "\u2B50|\u26D4|\u26A0\uFE0F?|\U0001F4CC|\U0001F4D0|\U0001F512", "");   // ⭐ escapes, as an alternation: a char class split the emoji into lone surrogates (and the font rail reads literals)
         t = Regex.Replace(t, @"\b(CE|R|AQ|DA|SR)-?\d+[a-z]?\b\s*(\([^)]*\))?\s*[—-]?", "");
         t = Regex.Replace(t, @"\s+", " ").Trim(' ', '—', '-', ':');
         int cut = t.IndexOf(". ", StringComparison.Ordinal);

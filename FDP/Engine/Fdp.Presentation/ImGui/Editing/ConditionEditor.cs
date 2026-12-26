@@ -503,6 +503,7 @@ public sealed class ConditionEditor
         "objective-state" => new FactValues(State: (int)ObjectiveState.Achieved),
         "fired" => new FactValues(Number: 1),
         "side" => new FactValues(Side: ForceId.Hostile),
+        "time" => new FactValues(Number: 60, Number2: double.MaxValue),   // ⭐ CE-6650 — "it is after ..." adds AFTER 1:00 (open end); zeros read "before 0:00", never true
         _ => default,
     };
 }

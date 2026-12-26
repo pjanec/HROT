@@ -68,8 +68,14 @@ public sealed class DemoInstructorService : IInstructorService
             return new TraineePage(new TraineeInfo(key, "CZ-104-88213", key == Adam ? "Pvt. Adam Král" : "Pvt. Tomáš Šimek", "2nd Coy"),
                 new ProgressSnapshot(new[] { new AreaProgress(Area, 1, new Dictionary<string, double> { ["marksmanship.hits"] = 0.68 }, 0.68, Readiness.Nearly, now.AddHours(5), 1) }),
                 new Dictionary<string, string?> { [Area] = "M-6 Qualification: NO-GO 27 Nov — opens after: cool-down 5 h · 1 more training run (T-56)" },
-                attempts, new Dictionary<string, AreaLabel> { [Area] = Label }, TraineePlans(), new[] { NavPlan, "mk-basic" });
+                attempts, new Dictionary<string, AreaLabel> { [Area] = Label }, BareStepTitles ? Bare(TraineePlans()) : TraineePlans(), new[] { NavPlan, "mk-basic" });
         });
+
+    /// <summary>CE-6652 — titles as a real catalogue gives them (a scenario's description, no step id in it).</summary>
+    public bool BareStepTitles { get; set; }
+
+    private static TraineePlan[] Bare(TraineePlan[] plans)
+        => Array.ConvertAll(plans, p => p with { Steps = Array.ConvertAll(p.Steps, st => st with { Title = st.Title.Substring(st.Step.Length + 1) }) });
 
     /// <summary>W9 — Adam's navigation plan as his station shows it: two passed, one open, two shut with the evaluator's reasons.</summary>
     private static TraineePlan[] TraineePlans() => new[]
