@@ -1,0 +1,106 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - tutorial T65 The submarine (CE-13235; PLAN_Tutorials 2e R55), built in the editor UI only (docs/presentation/tutorials/TUTORIAL_T65_The_Submarine.md). Rows from its models us-land-the-team and us-raid-ashore. The dive from an enemy is the second key, tut-65b-dive-and-hide.",
+ "runFor": 420,
+ "golden": false,
+ "later": [
+  "Submarine W1 Boat 1",
+  "Submarine W1 Boat 2"
+ ],
+ "anchors": {
+  "dived": {
+   "on": "field",
+   "who": "Submarine",
+   "path": "SimTransform.Position.2",
+   "op": "<",
+   "value": -11
+  },
+  "up": {
+   "on": "field",
+   "who": "Submarine",
+   "path": "MissionPlanQueue.CurrentTask",
+   "op": ">=",
+   "value": 3
+  }
+ },
+ "expect": [
+  {
+   "name": "(F1) it goes to periscope depth",
+   "on": "field",
+   "who": "Submarine",
+   "path": "SimTransform.Position.2",
+   "op": "<",
+   "value": -11,
+   "before": 60
+  },
+  {
+   "name": "(R1) no boat leaves it before it has surfaced",
+   "never": {
+    "on": "exists",
+    "who": "*Submarine W1 ",
+    "quantifier": "any"
+   },
+   "before": "up"
+  },
+  {
+   "name": "(F2) two boats are launched once it is up",
+   "on": "exists",
+   "who": "*Submarine W1 Boat",
+   "quantifier": "atLeast:2",
+   "after": "up",
+   "before": 200
+  },
+  {
+   "name": "(F3) beside it",
+   "on": "close",
+   "who": "*Submarine W1 Boat",
+   "from": "Submarine",
+   "m": 25,
+   "after": "up",
+   "before": 200
+  },
+  {
+   "name": "(F4) all nine men land on dry ground",
+   "on": "land",
+   "who": "*Raid 1 ",
+   "is": "dry",
+   "quantifier": "atLeast:9",
+   "after": "up",
+   "before": 360
+  },
+  {
+   "name": "(R2) nobody ever swims",
+   "never": {
+    "on": "field",
+    "who": "*Raid 1 ",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "(F5) they go inland to attack",
+   "on": "field",
+   "who": "*Raid 1 ",
+   "path": "SimTransform.Position.1",
+   "op": ">",
+   "value": 660,
+   "quantifier": "atLeast:7"
+  },
+  {
+   "name": "(F6) ashore, they fire on the guard post",
+   "on": "shot",
+   "by": "*Raid 1 ",
+   "at": "*Post Guard",
+   "after": "up"
+  },
+  {
+   "name": "(F7) the submarine is down again at the end",
+   "on": "field",
+   "who": "Submarine",
+   "path": "SimTransform.Position.2",
+   "op": "<",
+   "value": -11,
+   "atEnd": true
+  }
+ ]
+}

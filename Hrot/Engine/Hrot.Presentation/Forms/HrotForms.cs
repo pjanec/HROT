@@ -413,6 +413,18 @@ public static class HrotForms
                 AddLabel = "Commander...",
                 Add = AssignCommander,
             },
+            // ⭐ CE-13114 (Water & Boats §10.12) — STOWED ABOARD: the ship a squad's men wait in until it launches them in its boats. Only for a squad.
+            new FormList
+            {
+                Label = "Stowed aboard",
+                Has = LandingForce.IsSquad,
+                Fill = LandingForce.Fill,
+                Footer = (w, e) => LandingForce.ShipOf(w, e).IsNull ? "not aboard a ship" : "its men appear when the ship launches its boats",
+                RemoveLabel = "Take off",
+                Remove = (w, it) => LandingForce.TakeOff(w, it.Item),
+                AddLabel = "Stow aboard...",
+                Add = LandingForce.Stow,
+            },
             // ⭐ U-24 / S5 — carried by: a soldier carries him (Carried · Dragged · Stretcher + the second man of a stretcher). Put down → the ONE disembark; Carried by… → the ONE embark with a carry mode.
             //   how he is carried is the Carried as field; the second man of a stretcher is the Second man list
             new FormList
@@ -494,7 +506,7 @@ public static class HrotForms
     }
 
     /// <summary>⭐ CE-4973 (LC-47) — a soldier's rows (his weapon, what is in hand, aboard, carried, carries, second man) are not a UNIT's (a squad, a platoon: <see cref="UnitFacts.IsUnit"/>).</summary>
-    private static bool IsMan(EntityRepository w, Entity e) => !UnitFacts.IsUnit(w, e) && IsActor(w, e);   // ⭐ CE-4973 / CE-6592 — a man's rows: not a unit, and an actor
+    private static bool IsMan(EntityRepository w, Entity e) => !UnitFacts.IsUnit(w, e) && !UnitFacts.IsUnitType(w, e) && IsActor(w, e);   // ⭐ CE-4973 / CE-6592 — a man's rows: not a unit, and an actor
 
     /// <summary>⭐ CE-6592 ⑨ (ui; found walking tutorial T12) — a MAP GRAPHIC (a route, an area, a minefield, a weather region — <see cref="Fdp.Toolkit.Perception.MapGraphic"/>,
     /// the ONE marker <see cref="Fdp.Toolkit.Perception.PhysicalPresence.IsHidden"/> reads) is not an actor: it boards nothing, knows nothing, answers to no commander, is not
@@ -584,7 +596,7 @@ public static class HrotForms
         if (!a.IsNull) into.Add(new FormListItem(CarryWords[4], NameOf(w, a, "(a soldier)"), e));
     }
 
-    private static FixedString64 NameOf(EntityRepository w, Entity e, string fallback)
+    internal static FixedString64 NameOf(EntityRepository w, Entity e, string fallback)
         => w.IsComponentTypeRegistered<EntityInfo>() && w.HasComponent<EntityInfo>(e) ? w.GetComponentRO<EntityInfo>(e).Name : new FixedString64(fallback);
 
     /// <summary>⭐ L-13 — his commander (<c>UnitSubordinate.Commander</c>, alive and not himself), or <see cref="Entity.Null"/>.</summary>
