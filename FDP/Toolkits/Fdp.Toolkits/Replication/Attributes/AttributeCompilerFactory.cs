@@ -268,6 +268,14 @@ public static class AttributeCompilerFactory
                 "Track.CoupleTo",
                 (ref Fdp.Toolkit.Terrain.TrackCoupling c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => { r.Skip(); },
                 kind: KindOf("Track.CoupleTo"))
+            // ⭐ CE-6641 (Building Interiors §3j 5f) — a door's state, by number or name; an undefined value is ignored (nothing applied)
+            .RegisterValuePath<Fdp.Toolkit.Terrain.DoorState>(
+                "Door.State",
+                (ref Fdp.Toolkit.Terrain.DoorState c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) =>
+                {
+                    if (FormAttributes.TryEnum<Fdp.Toolkit.Terrain.TerrainDoorState>(ref r, out var state)) c.State = state;
+                },
+                kind: KindOf("Door.State"))
             // ⭐ Initial state S5 — the damage per part on a creation request (the live write, with its body / capability judgement, is the binary handler's)
             .RegisterValuePath<Fdp.Toolkit.Physics.BodyParts.PartDamage>(
                 "Damage.Part.*",

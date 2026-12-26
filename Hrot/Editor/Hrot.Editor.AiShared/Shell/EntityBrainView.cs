@@ -1105,7 +1105,8 @@ public static class EntityBrainViewDescriptor
         var withBrain = DetailsViewPredicates.OneEntityWithBrain(e => world() is { } w && BrainSnapshot.Has<BehaviorState>(w, e));
         return new(ViewId, "Brain", Rank,
                context => withBrain(context)
-                          || (DetailsViewPredicates.ExactlyOneEntity(context) && embeds?.Invoke() is { } r && r.All.Any(d => d.AppliesTo(context))),
+                          || (DetailsViewPredicates.ExactlyOneEntity(context) && embeds?.Invoke() is { } r && r.All.Any(d => d.AppliesTo(context))
+                              && !(world() is { } dw && Hrot.Presentation.Forms.DoorEdits.IsDoor(dw, context.Entities[0]))),   // ⭐ CE-6641 — a terrain door has no brain and no blueprints
                () => new EntityBrainView(world, behaviorName, definition, registry, blueprints, embeds, stagedPending));
     }
 }
