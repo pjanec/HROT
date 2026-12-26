@@ -85,9 +85,14 @@ class Walk:
             self.until("the 3-D map to take a pose", lambda: self.post("/ui/input", aim, ok=False).get("ok") is not False, 40)
             time.sleep(0.5)
             self.post("/ui/input", {"mapView": "2d"})
-            time.sleep(1)
-            r = (self.get("/view").get("camera") or {}).get("rect2D")
-            if r and r[0] <= x <= r[2] and r[1] <= y <= r[3]:
+            time.sleep(0.5)
+            for _ in range(12):   # rect2D is absent until the 2-D map is back
+                r = (self.get("/view").get("camera") or {}).get("rect2D")
+                if r:
+                    break
+                time.sleep(0.4)
+            # in view AND at the asked zoom: a scenario load re-frames the map after the pose, and a unit is then a pixel wide
+            if r and r[0] <= x <= r[2] and r[1] <= y <= r[3] and r[2] - r[0] <= 3 * distance:
                 return r
         raise WalkError(f"the camera never covered ({x}, {y}); rect2D = {r}")
 
@@ -147,6 +152,30 @@ class Walk:
             raise WalkError(f"the form has no field {label!r}: {[f['label'] for f in fs]}")
         return f[0]
 
+    def pick_field(self, label, x, y):
+        """An entity field: its chip > Pick on the map > the unit."""
+        self.press(self.field(label))
+        slot = lambda: [s for s in self.get("/ui/probe")["slots"] if s["name"] == "entityField.pickOnMap" and s["ageFrames"] < 5]
+        s = self.until("the field's 'Pick on the map'", slot, 6)[0]
+        self.click(s["centreX"], s["centreY"])
+        self.map_click(x, y)
+
+    def save(self):
+        self.post("/ui/input", {"events": [{"keyDown": "Ctrl"}, {"key": "S"}, {"keyUp": "Ctrl"}]})
+        time.sleep(2)
+
+    def add_task(self, search, name):
+        """Orders > + Add task > the task > Add. The plan is STAGED until apply_orders()."""
+        self.tab("Orders")
+        b = [s for s in self.get("/ui/probe")["slots"] if s["name"] == "list.add" and s["ageFrames"] < 5]
+        if not b:
+            raise WalkError("no '+ Add task' on screen")
+        self.click(b[0]["centreX"], b[0]["centreY"])
+        self.pick(search, name, "Add")
+
+    def apply_orders(self):
+        self.press(self.field("button: Apply"))
+
     # -- the picker -------------------------------------------------------------------------------------------------
     def picker(self):
         p = self.get("/panels/asset_picker", ok=False)
@@ -164,6 +193,10 @@ class Walk:
         hits = [e for e in p["listed"] if e["name"] == name]
         if not hits:
             raise WalkError(f"the picker does not list {name!r}; it lists {[e['name'] for e in p['listed']][:40]}")
+        if hits[0]["x2"] <= hits[0]["x"]:   # the Tree layout publishes its rows, not its entries' tiles
+            hits = [r for r in p["rows"] if not r["isFolder"] and r["label"] == name]
+            if not hits:
+                raise WalkError(f"{name!r} is listed but no tree row shows it: {[r['label'] for r in p['rows']]}")
         self.press(hits[0])
         p = self.picker()
         if p["chosenName"] != name:
@@ -189,12 +222,18 @@ class Walk:
         t = self.component(unit, "TkbIdentity")
         return t and (t.get("TkbType") or t.get("tkbType"))
 
-    def add_entity(self, x, y, side, search, name, tkb):
-        """Right-click ground, Add Entity, <side>, the type, Place on map, click. Returns the new unit; checks its TKB type."""
+    def add_entity(self, x, y, side, search, name, tkb, parked=False):
+        """parked: Shift is held at the click - an aircraft is otherwise placed in the AIR at its cruise height.
+        Right-click ground, Add Entity, <side>, the type, Place on map, click. Returns the new unit; checks its TKB type."""
         before = {e["networkId"] for e in self.entities()}
         self.menu_at(x, y, "Add Entity", side + "...")
         self.pick(search, name, "Place on map")
+        if parked:
+            self.post("/ui/input", {"keyDown": "Shift"})
+            time.sleep(0.2)
         self.map_click(x, y)
+        if parked:
+            self.post("/ui/input", {"keyUp": "Shift"})
         new = self.until(f"{name} to appear", lambda: [e for e in self.entities() if e["networkId"] not in before], 20)
         self.key("Escape")
         got = [e for e in new if e["networkId"] and self.tkb_type(e["networkId"]) == tkb]

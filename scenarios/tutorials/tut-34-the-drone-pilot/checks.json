@@ -1,0 +1,273 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T34_The_Drone_Pilot.md - the answer key of tutorial T34 (CE-13202), built in the editor UI only on berlin. What: a rifleman carries a drone station paired with a recon drone; he powers it, tilts the camera, arms, takes off and flies north toward a drone jammer 700 m away. Its link is jammed at the edge of the 400 m bubble; the drone ignores the stick, hovers, returns home and lands. Judge: the pairing and the link (P), the camera steps (C), the flight (F), the jam and the failsafe (J). Rows copied from the models dv-drone-camera and dv-drone-jammed; REALISM rows (R-3130).",
+  "runFor": 85,
+  "golden": {
+    "every": 15
+  },
+  "do": [
+    {
+      "name": "possessed",
+      "at": 0.5,
+      "possess": {
+        "who": "Rifleman 1"
+      }
+    },
+    {
+      "name": "viewed",
+      "at": "is operated+0.25",
+      "view": {
+        "source": "Drone station"
+      }
+    },
+    {
+      "name": "powered",
+      "at": "viewed+0.5",
+      "control": {
+        "station": 1,
+        "press": "POWER"
+      }
+    },
+    {
+      "name": "down 1",
+      "at": "is linked+0.5",
+      "control": {
+        "station": 1,
+        "press": "CAM DOWN"
+      }
+    },
+    {
+      "name": "down 2",
+      "at": "down 1+0.5",
+      "control": {
+        "station": 1,
+        "press": "CAM DOWN"
+      }
+    },
+    {
+      "name": "up 1",
+      "at": "down 2+1",
+      "control": {
+        "station": 1,
+        "press": "CAM UP"
+      }
+    },
+    {
+      "name": "armed",
+      "at": "up 1+0.75",
+      "control": {
+        "station": 1,
+        "press": "ARM"
+      }
+    },
+    {
+      "name": "takeoff",
+      "at": "is armed+0.25",
+      "control": {
+        "station": 1,
+        "press": "TAKEOFF"
+      }
+    },
+    {
+      "name": "fly",
+      "at": "is hovering+0.5",
+      "control": {
+        "axis": {
+          "3": 0.6
+        },
+        "for": 45
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "P1 the pairing made in the form: the drone's brain finds its station",
+      "on": "field",
+      "who": "Recon drone 1",
+      "memory": "RemotePilotState",
+      "field": "Station",
+      "op": "==",
+      "value": "Drone station"
+    },
+    {
+      "name": "P2 POWER: the drone answers - LINKED",
+      "on": "field",
+      "who": "Drone station",
+      "memory": "DroneStationState",
+      "field": "Mode",
+      "op": "==",
+      "value": "Linked",
+      "after": "powered+0.3",
+      "before": "armed"
+    },
+    {
+      "name": "C1 CAM DOWN twice: -30 degrees",
+      "on": "field",
+      "who": "Drone station",
+      "path": "DeviceView.Pitch",
+      "op": "<=",
+      "value": -0.52,
+      "after": "down 2+0.3",
+      "before": "up 1",
+      "also": [
+        {
+          "path": "DeviceView.Pitch",
+          "op": ">=",
+          "value": -0.53
+        }
+      ]
+    },
+    {
+      "name": "C2 CAM UP: -15 degrees",
+      "on": "field",
+      "who": "Drone station",
+      "path": "DeviceView.Pitch",
+      "op": "<=",
+      "value": -0.26,
+      "after": "up 1+0.3",
+      "also": [
+        {
+          "path": "DeviceView.Pitch",
+          "op": ">=",
+          "value": -0.27
+        }
+      ],
+      "before": "armed"
+    },
+    {
+      "name": "F1 the sticks fly it: above 8 m on its way out",
+      "on": "field",
+      "who": "Recon drone 1",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 8,
+      "after": "fly"
+    },
+    {
+      "name": "J1 the link is JAMMED in the bubble",
+      "on": "field",
+      "who": "Recon drone 1",
+      "path": "RadioLink.Jammed",
+      "op": "==",
+      "value": 1,
+      "after": "fly",
+      "also": [
+        {
+          "path": "RadioLink.Lost",
+          "op": "==",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "name": "J2 the failsafe hovers",
+      "on": "field",
+      "who": "Recon drone 1",
+      "path": "DroneLink.Phase",
+      "op": "==",
+      "value": "FailsafeHover",
+      "after": "fly"
+    },
+    {
+      "name": "J3 then returns home",
+      "on": "field",
+      "who": "Recon drone 1",
+      "path": "DroneLink.Phase",
+      "op": "==",
+      "value": "FailsafeReturn",
+      "after": "fly"
+    },
+    {
+      "name": "J4 the station shows FAILSAFE",
+      "on": "field",
+      "who": "Drone station",
+      "memory": "DroneStationState",
+      "field": "Mode",
+      "op": "==",
+      "value": "Failsafe",
+      "after": "fly"
+    },
+    {
+      "name": "J5 it never flies deeper into the bubble (the stick ignored)",
+      "never": {
+        "on": "field",
+        "who": "Recon drone 1",
+        "path": "SimTransform.Position.1",
+        "op": ">",
+        "value": -55
+      }
+    },
+    {
+      "name": "J6 it is down at the end",
+      "on": "field",
+      "who": "Recon drone 1",
+      "path": "FlightState.Airborne",
+      "op": "==",
+      "value": 0,
+      "atEnd": true
+    },
+    {
+      "name": "J7 within 30 m of its launch point",
+      "on": "close",
+      "who": "Recon drone 1",
+      "point": [
+        -280,
+        -400
+      ],
+      "m": 30,
+      "atEnd": true
+    },
+    {
+      "name": "J8 the OSD shows LINK LOST",
+      "on": "hud",
+      "source": "station:1",
+      "text": [
+        "==",
+        "LINK LOST"
+      ],
+      "after": "fly"
+    },
+    {
+      "name": "J9 … and the reason: JAMMED",
+      "on": "hud",
+      "source": "station:1",
+      "text": [
+        "==",
+        "JAMMED"
+      ],
+      "after": "fly"
+    }
+  ],
+  "anchors": {
+    "is operated": {
+      "on": "field",
+      "who": "Drone station",
+      "path": "PossessedBy.Mode",
+      "op": "==",
+      "value": "Operated"
+    },
+    "is linked": {
+      "on": "field",
+      "who": "Drone station",
+      "memory": "DroneStationState",
+      "field": "Mode",
+      "op": "==",
+      "value": "Linked"
+    },
+    "is armed": {
+      "on": "field",
+      "who": "Drone station",
+      "memory": "DroneStationState",
+      "field": "Mode",
+      "op": "==",
+      "value": "Armed"
+    },
+    "is hovering": {
+      "on": "field",
+      "who": "Drone station",
+      "memory": "DroneStationState",
+      "field": "Mode",
+      "op": "==",
+      "value": "Hover"
+    }
+  }
+}

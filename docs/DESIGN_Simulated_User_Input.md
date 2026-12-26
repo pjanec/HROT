@@ -601,7 +601,13 @@ a session of B + a click + text written and replayed at the same frame offsets (
 
 ⭐ It closes what the tutorial walk could not do (Lifecycle Review §2.9: the ORBAT drop, a plan marker, a gizmo handle). Rail: `WindowInputTests.CE4960_ADrag_*`.
 
-## ⛔⛔ A PICKER GIZMO cannot be completed by injected input *(measured `2026-12-25`, CE-18036)*
+## ✅ A PICKER GIZMO IS completed by an injected `mapClick` *(measured `2026-12-26` at `8e1f9fb891`, CE-18036 closed)*
+
+⭐ A unit pick (Device form ▸ *Controls 1* ▸ *Pick on the map*) and a location pick (*Move ▸ Pick Map*) both complete and are saved. The steps marked ⏸ for this in T10b / T26 / T27 can be walked.
+⭐⭐ **The walker is in the repo now: `scripts/ui_walk.py`** (pose, map menu, picker in both layouts, ORBAT, tabs, fields, tasks, picks, save). ⛔ Extend it; do not write another in a scratchpad — the last one died with its container.
+⭐ **`pose` checks the ZOOM too**: a scenario load re-frames the map after the pose, and at 1 px per metre a right-click finds nothing. ⭐ **An aircraft is placed in the AIR by a plain click; Shift+click parks it** (Map Interaction Q3).
+
+### ⛔ HISTORY — the section as written `2026-12-25`, superseded by the above
 
 📐 **The measurement.** A form's *Pick Map* calls `CanvasMapPickAdapter.PickLocalAsync` → `_pickers.RunPickAsync(ScenarioToolIds.PickLocation,
 FdpLocationPickerGizmo.WithHeight(onPicked …))`. With a log on both callbacks: pressing the button prints **`location pick ARMED`**, and then

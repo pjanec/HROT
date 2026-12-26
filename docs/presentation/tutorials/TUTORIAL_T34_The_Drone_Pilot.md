@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-25
-current-answer: §1 what it teaches · §2 the INVENTORY · §3 takes (to be walked)
+updated: 2026-12-26
+current-answer: §1 what it teaches · §2 the INVENTORY · §3 the takes · §4 what the walk found · §5 the answer key
 related-designs:
   - docs/presentation/PLAN_Tutorials.md — §1 what done means · §2e R24 (this row, CE-13202)
   - docs/designs/devices/DESIGN_Simulated_Devices.md — ⭐ the owning design: a device, its channels, who may drive it
@@ -54,55 +54,35 @@ habit of saying which of their commits the tree holds is what makes that stateme
 
 ⭐ **The tutorial goes on against the three green models** — the battery take is written from `dv-drone-battery-out`'s six passing rows.
 
-## 3 · Takes — 🔨 **walk STARTED `2026-12-25`; the cast is not placeable yet**
+## 3 · Takes — walked `2026-12-26`, UI only
 
-| # | ✓ | what the person does | measured |
-|---|---|---|---|
-| 34.1 | ✅ | **New scenario** on **`berlin`**, camera on the cast | ⭐ `lookAt [-300,-295]` ⇒ `rect2D` **x −1100…0 · y −600…0** (try 1). ⚠ The default view was **x 1366…5010** — the cast sits at **−300,−300**, so an unposed walk clicks nowhere (the camera trap, third time) |
-| 34.2 | ✅ | **resolve the cast from the models' TKB types** | ⭐⭐ **642 = `Drone station` · 2002 = `InfantrySoldier` · 407 = `Recon drone`** — all three named by `GET /tkb/types/{tkbType}` |
-| 34.3 | ⛔ | **place them** | ⛔⛔ **all three: *"no row matched in the picker"*** searching `Drone` / `InfantrySoldier` / `Recon` |
+| # | type | on screen — the gesture | subtitle (≈ 3 s) | walked |
+|---|---|---|---|---|
+| 34.1 | 🖥 | a blank scenario on `berlin`, the 2-D map framed on (−290, −395) | An open field: one soldier, one drone. | ✅ ⚠ the blank came from `POST /scenario/new`, as in T17 |
+| 34.2 | 🖥 | right-click the ground ▸ *Add Entity ▸ Friendly…* ▸ `rifleman` ▸ **Rifleman** ▸ *Place on map* ▸ click | The pilot is an ordinary soldier. | ✅ TKB 200 |
+| 34.3 | 🖥 | the same ▸ `recon` ▸ **Recon drone** ▸ *Place on map* ▸ **Shift+click** 20 m away | Hold Shift: the drone starts on the ground. | ✅ TKB 407, z 0. ⚠ a plain click puts it in the air at 120 m (§4) |
+| 34.4 | 🖥 | right-click the soldier ▸ *Equip ▸* **Drone station** | Give him the station. It goes into his kit. | ✅ TKB 642, kit seat 4 |
+| 34.5 | 🖥 | select him ▸ *Unit ▸ Kit* ▸ click the **Drone station** row | Click it to open its own form. | ✅ since CE-18038 |
+| 34.6 | 🖥 | *Device ▸ Controls 1* ▸ *Pick on the map* ▸ click the drone | This station flies that drone. | ✅ since CE-18037 — `ControlledEntities` slot 0 |
+| 34.7 | 🖥 | select the drone ▸ *Orders ▸ + Add task* ▸ **Remote pilot** ▸ *Add* ▸ **Apply** | The drone waits for its pilot, not for a plan of its own. | ✅ |
+| 34.8 | 🖥 | 700 m north ▸ *Add Entity ▸ Neutral…* ▸ `jammer` ▸ **HMMWV (drone jammer)** ▸ place | A jammer: its bubble is 400 m wide each way. | ✅ TKB 113 |
+| 34.9 | 🖥 | *Ctrl+S* | Save. | ✅ |
+| 34.10 | 🎬 | Preview: possess the soldier, view the station, POWER, CAM DOWN ×2, CAM UP | Power on. The camera tilts in steps. | the key's rows P, C |
+| 34.11 | 🎬 | ARM, TAKEOFF, the stick forward | Up, and north. | the key's row F |
+| 34.12 | 🎬 | LINK LOST, JAMMED on the station's screen; the drone hovers, turns back, lands | The link is gone. The drone knows what to do. | the key's rows J |
 
-### ✅ ANSWERED `2026-12-25` — **the product is FINE; both faults were mine**
+## 4 · What the walk found
 
-📐 **Measured with the editor up and the camera right** (`search "drone"`): **`isOpen true · listedCount 54 · layout Grid · 54 of 54 entries carry
-rectangles`**, and the list contains **`Drone station`**, **`Recon drone`**, `Drone team post`. ⭐ `search "soldier"` ⇒ 39, incl. `Rifleman`,
-`Officer`, `Pilot`, `Paratrooper`.
-⇒ ⛔⛔ **"the picker cannot place a device" was NEVER true** — ⭐ I declined to file it, and that was right: it would have been a false gap against
-another lane's work. **Four for four tonight: every "the editor cannot…" I was tempted by turned out to be my own harness.**
+| id | what | state |
+|---|---|---|
+| CE-18037 (a new station could not be paired) | the Device form said *"controls nothing"* until the station was paired already — no way to pair the first time | ✅ fixed |
+| CE-18038 (a Kit row did not open its device) | only the ORBAT led to a carried device's form | ✅ fixed |
+| CE-18039 (a carried device took its carrier's clicks) | on the 2-D map a right-click on the soldier selected his station | ✅ fixed |
+| ⭐ not a gap: a drone placed by a plain click starts at 120 m | the design (Map Interaction Q3): an aircraft is placed in the air, Shift parks it. ⚠ In the air the station's sequence never starts: *LINKED ▸ ARM ▸ TAKEOFF* is for a drone on the ground | taught in 34.3 |
+| ⏸ the battery take | its model `dv-drone-battery-out` has a red row (NOTE to drone, `2026-12-25`) | not walked |
 
-⚠ **One real catalogue fact did come out of it:** ⛔ **TKB 2002's internal name `InfantrySoldier` is NOT a picker label** — the picker offers
-`Rifleman`, `Officer`, `Pilot`… ⇒ ⭐ **`GET /tkb/types/{t}` gives the TYPE's name, which is not always the CATALOGUE's label.** The type rule gains a
-step: resolve, then **confirm the name appears in the picker's `listed`**, and search by a word that does.
+⭐ **How a person pairs a station (the question this file opened with):** 34.4–34.6.
 
-⛔ **What is still unfinished is harness work, not product work:** with the picker proven healthy my `add_entity` still reports *"no row matched"*
-for `Drone station`. ⇒ the next session fixes the matcher (and the `Recon` → Scenario-Macro trap), then places the cast.
+## 5 · The answer key
 
-### ⛔ The other fault — **how I read `rect2D`**
-
-⭐⭐ **The picker is fine.** 📐 With the camera genuinely on the cast the menu opens: `['Add Entity', 'Measurement Tool']` → `['Friendly...',
-'Hostile...', 'Neutral...', 'Map Graphics...']`. ⇒ ⛔ **"the picker does not offer devices" was never true** — I did not file it, and this is why.
-
-⛔⛔ **The real defect: `rect2D` is `[minX, minY, maxX, maxY]`, and my "covers" test read it as `[x, y, w, h]`**
-*(`DebugApiService.View.cs:40` — `new JsonArray(lo.X, lo.Y, hi.X, hi.Y)`)*. ⇒ the pose loop judged a correct view wrong, gave up silently, and the
-walk then reported *"no row matched in the picker"* — ⚠ **which reads exactly like a catalogue problem.** ⭐ Written up in
-`DESIGN_Simulated_User_Input.md`, with the cheap check that needs no arithmetic: **an empty map menu is the real "the click landed nowhere" signal.**
-
-### ⛔ HISTORY — the open question, before it was answered
-
-📐 **What is known:** the three names are exact (from the TKB itself), the camera covered the spot, and the walk's own guard reported no row whose
-name equals the one asked for. ⛔ **What is NOT known:** whether the picker listed *other* rows (a different label, e.g. a category suffix) or
-*nothing at all* — ⚠ **my harness cannot tell those apart**, and the probe that would have answered it ran after the editor had exited.
-
-⇒ ⭐ **The next step is one probe, not a conclusion:** with the editor up, open *Add Entity*, type `drone`, and dump the rows.
-⛔ **I am deliberately NOT yet filing "the picker cannot place a device"** — that is exactly the shape of claim this lane has been wrong about
-before *(CE-18030 "the editor publishes no panels", CE-18035 twice, CE-18036 as P1)*, and each time the cause was my own harness.
-
-⚠ **If the probe shows the picker genuinely does not offer devices and bare soldiers**, that is a real editor gap and mine to design and build
-(R-18001 / R-4436) — a tutorial about a drone station cannot be walked if its cast cannot be placed.
-
-## 4 · Notes
-
-⭐ The usual opening (`DESIGN_Simulated_User_Input.md`): pose the camera and assert `rect2D`; resolve **642 / 2002 / 407** through
-`GET /tkb/types/{tkbType}` rather than guessing names; verify each placed entity's type against the model.
-⚠ **The interesting UI question this tutorial must answer:** *how does a person author `ControlledEntities` slot 0?* — if there is no friendly way
-to pair a station with its drone, that is a gap for me to design and build (R-18001 / R-4436), filed before the take is written.
+`scenarios/tutorials/tut-34-the-drone-pilot` — its first run on this scene is in progress; the verdict is written here when it ends.
