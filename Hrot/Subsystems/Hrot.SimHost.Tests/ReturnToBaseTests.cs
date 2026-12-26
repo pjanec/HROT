@@ -148,6 +148,38 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(2, sb.Stage);
         }
 
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-14032</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §77) — a HELICOPTER away on a sortie keeps its home on the ship that sails on: 120 m later its home still names her runway, and a
+        /// spot of it is a place in HER frame. 🔴 Red-proof: <c>TrackHome</c> not run (as it was: planes only) ⇒ the home stays where she lay ⇒ red. 📐 It then found no spot and hovered for good.
+        /// </summary>
+        [Fact]
+        public void CE14032_AHelicoptersHome_FollowsItsShip_WhileItIsAway()
+        {
+            string folder = System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range");
+            _w.RegisterComponent<Fdp.Toolkit.Terrain.DoorState>(); _w.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>(); _w.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
+            _w.SetSingletonManaged(new Fdp.Toolkit.Terrain.TerrainWorld { BoundsMin = new(-500, -500), BoundsMax = new(6000, 6000), Prisms = Array.Empty<Fdp.Toolkit.Terrain.TerrainPrism>(), SourceFolder = folder });
+            var ship = _w.CreateEntity();
+            _w.AddComponent(ship, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("cvn65-flight-deck") });
+            _w.AddComponent(ship, new SimTransform { Position = new Vector3(5000f, 5000f, 0f), Rotation = Quaternion.Identity });
+            var heli = Plane(new Vector3(9000, 0, 600));
+            _w.SetComponent(heli, new Locomotion { Class = LocomotionClass.Rotorcraft });
+            _w.AddComponent(heli, new HomeRunway { RunwayA = new Vector3(4840f, 5000f, 19.54f), RunwayB = new Vector3(5150f, 5000f, 19.54f) });
+            var use = new AirfieldUseSystem();
+            for (int i = 1; i <= 240; i++)
+            {
+                _w.GetComponentRW<SimTransform>(ship).Position = new Vector3(5000f + 0.5f * i, 5000f, 0f);   // 30 kn at 30 Hz
+                use.Execute(_w, 1f / 30f);
+            }
+            var home = _w.GetComponent<HomeRunway>(heli);
+            Assert.Equal(4960f, home.RunwayA.X, 1);
+            Assert.Equal(5270f, home.RunwayB.X, 1);
+            Assert.True(Airfields.SpotOnDeck(_w, home.RunwayA, home.RunwayB, new Vector3(5120f, 5000f, 19.54f), out var hers, out var local));
+            Assert.Equal(ship, hers);
+            _w.GetComponentRW<SimTransform>(ship).Position = new Vector3(5400f, 5000f, 0f);
+            Assert.True(Airfields.PoseOf(_w, ship, out var pose));
+            Assert.Equal(400f, pose.ToWorld(local).X - 5000f - local.X, 1);   // the same place on her, wherever she is
+        }
+
         /// <summary>⭐ <c>CE-13143</c> — a plane PARKED at the start (no phase yet, its reference point 1.75 m up on its gear) is on the ground: its standing orders do not send it home. 🔴 Red-proof: the helicopters' 1.5 m for it ⇒ it "goes home".</summary>
         [Theory, InlineData(1.75f, false), InlineData(4f, false), InlineData(60f, true)]
         public void AParkedPlane_IsNotSentHome(float height, bool flying)

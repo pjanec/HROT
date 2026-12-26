@@ -42,10 +42,6 @@
         "Current": 400,
         "Max": 400
       },
-      "NavigationIntent": {
-        "Mode": "AirCombat",
-        "IntentId": 1
-      },
       "AirCombatSteer": {
         "Manoeuvre": "PurePursuit",
         "Point": [

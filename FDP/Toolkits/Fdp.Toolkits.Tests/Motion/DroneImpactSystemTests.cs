@@ -86,6 +86,48 @@ namespace Fdp.Toolkit.Tests.Motion
         }
 
         /// <summary>
+        /// ⭐ <c>CE-19028</c> (DESIGN_Demo_Sea_Drones_Attack_A_Harbour §3a-1) — a drone born INSIDE the hull of the carrier whose hatch it leaves flies out of it; the same drone in another
+        /// boat's hull is wrecked, and so is one inside its own HQ when that has no hatch (a post's drone starts beside it: nothing changes there).
+        /// 🔴 Red-proof: <c>FromItsHatch</c> always false ⇒ the first bursts; the hatch not asked for ⇒ the third does not.
+        /// </summary>
+        [Fact]
+        public void CE19028_ADroneLeavingItsCarriersHatch_IsNotStoppedByThatHull()
+        {
+            const long HatchBoat = 9501, PlainBoat = 9502;
+            _w.RegisterComponent<DroneHqLink>();
+            _w.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            var hatch = new TkbTemplate("Hatch boat", HatchBoat);
+            hatch.AddDescriptor(new DroneHqDto { ReleaseOpening = 1 });
+            var plain = new TkbTemplate("Plain boat", PlainBoat);
+            plain.AddDescriptor(new DroneHqDto());
+            _w.GetSingletonManaged<ITkbDatabase>().Register(hatch);
+            _w.GetSingletonManaged<ITkbDatabase>().Register(plain);
+            Entity Boat(long type, float x)
+            {
+                var b = Tank(new Vector3(x, 0f, 0f));
+                _w.AddComponent(b, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)type });
+                _w.AddComponent(b, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 7000 + (int)x });
+                return b;
+            }
+            Entity Out(float x, Entity hq)
+            {
+                var d = Drone(new Vector3(x + 1f, 0f, 0.5f), new Vector3(0f, 0f, 3f));
+                _w.AddComponent(d, new DroneHqLink { Hq = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef((int)_w.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(hq).Value)) });
+                return d;
+            }
+            var own = Boat(HatchBoat, 0f);
+            var fine = Out(0f, own);
+            Boat(HatchBoat, 100f);
+            var wrong = Out(100f, own);
+            var post = Boat(PlainBoat, 200f);
+            var beside = Out(200f, post);
+            var burst = Step().Detonations.Select(x => x.Shooter).ToArray();
+            Assert.DoesNotContain(fine, burst);
+            Assert.Contains(wrong, burst);
+            Assert.Contains(beside, burst);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13082</c> (Drone_War §14.3 DW-19) — the SYSTEM path: an FPV flown LOW into a tank's SIDE publishes its burst ON A PART — the running gear (the part its
         /// flight line met, <see cref="DroneImpactSystem.PartMet"/>) — so the Health owner adds it to that part. 📐 Before: no part (HasBodyPart 0). 🔴 Red-proof: the burst
         /// published without the part ⇒ red.

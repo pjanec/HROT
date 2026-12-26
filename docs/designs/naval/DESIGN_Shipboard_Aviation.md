@@ -1,9 +1,9 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-23
+updated: 2026-12-26
 build-state: SLICE A BUILT (CE-14004…CE-14007, §11/§12/§14/§15 — CE-3819 closed); B, C, D are DESIGN. Measured (§2); ✅ all three decisions ANSWERED by the user 2026-12-23 (§6, R-14001): both kinds, a simplified short deck (§9 the length rule), aero owns it
-current-answer: §3 the rules · §4 the diagrams · §5 the slices · §6 the answered decisions · §9 the length rule · §7 the scenarios
-stale-below: nothing
+current-answer: ⭐⭐⭐ §77 a helicopter and a deck under way (CE-14032, CE-14037, BUILT) · §3 the rules · §4 the diagrams · §5 the slices · §6 the answered decisions · §9 the length rule · §7 the scenarios
+stale-below: §57 to §76 are the SEARCH for CE-14032 and are HISTORY: their causes (no brain, the act of her moving, a hover that lags) are wrong; the answer is §77
 known-rot: none
 known-conflict: none — this design ADDS the air half to DESIGN_Vehicles_With_Decks §8 (which records the gap as measured) and does not change it
 related-designs:
@@ -2691,3 +2691,148 @@ is **not in the rotorcraft's motion model**.
 ⇒ **the failure is the FOLLOW → DESCEND transition**, not the descent itself.
 ⛔ **I did not find it, and I am not guessing further** — ⭐ the next search should start at that transition (what decides the aircraft is over its spot and may
 come down), with the knowledge that it is **not** speed-dependent (§72) and **not** the handle (§75).
+
+> ⛔ **HISTORY (`2026-12-26`): §76's threshold is real, its cause is not. It never reached the hover: see §77.**
+
+## 76. ⭐⭐⭐ THERE **IS** A THRESHOLD — **§72 was wrong, and the lead came from the follow→descend gate** *(`2026-12-25`, aero)*
+
+### 76.1 The measurement
+
+```
+she CRAWLS at 0.1 m/s   F1 back ABOARD ✅   F2 its model put it down ✅   DX12 she really moved ✅
+she sails at 1 m/s      F1 ⛔  F2 ⛔
+          at 2 m/s      F1 ⛔  F2 ⛔
+          at 4 m/s      F1 ⛔  F2 ⛔
+```
+
+🔒 **The helicopter lands on a deck moving at 0.1 m/s and on none moving at 1 m/s.** ⇒ ⭐⭐⭐ **there is a threshold between 0.1 and 1 m/s.**
+
+### 76.2 ⛔ This OVERTURNS §72, which I had written up as established
+
+⚠⚠ **§72 concluded *"no threshold ⇒ the fault is BINARY"* and used that to RULE OUT the whole *"the deck slides out from under the descent"* family.**
+⛔ **It was wrong**, and the reason is plain: **I sampled 1, 2 and 4 m/s — all three above the threshold** — and read three identical failures as "no threshold
+anywhere". 🔒 **Three points on one side of a boundary say nothing about where the boundary is.** ⇒ §72's exclusion is **withdrawn**, and the chase family is
+back.
+
+### 76.3 ⭐ And the lead that produced it was a code read, not a guess
+
+🔒 §75.4 narrowed the failure to the **follow → descend transition**. ⭐ Reading that gate in `Land`:
+
+```csharp
+if (status == NodeStatus.Success && ws.Down == 0 && !AirfieldUse.IsPlane(world, self)) { ws.Down = 1; … }
+```
+
+⇒ **the descent needs the move to the hover point to report `Success`** — i.e. the helicopter must ARRIVE. ⭐ A helicopter holding on a **moving** point lags it;
+**above some speed the lag exceeds the arrival radius, it never arrives, and it follows for ever.** 📐 **0.1 m/s lands and 1 m/s does not is exactly that
+shape.**
+
+### 76.4 ⭐ The fix direction, and what still must be measured
+
+| ⭐ | |
+|---|---|
+| **the shape of the fix** | the arrival test for a landing on a MOVING deck should be **frame-relative** — *"am I over the spot IN HER FRAME?"* — not a world-absolute point the aircraft can never catch |
+| ⛔ **not yet measured** | **where** the arrival test lives and what radius it uses; and whether the lag really exceeds it (a trace of the gap between the helicopter and its hover point while she sails) |
+| ⚠ **and I am not building on this yet** | 🔒 **§72 looked this solid too.** ⭐ The next step is the trace, not the patch |
+
+### 76.5 ⭐⭐ The number: **a 1.5 m arrival radius against a deck moving 1 m/s**
+
+```csharp
+public const float SpotRadiusM = 1.5f;   // ReturnToBaseBehavior.cs:53
+public const float OverSpotM  = 30f;     //   …the hover point is 30 m above the spot
+```
+
+🔒 **`Choose` issues the move to the hover point with `SpotRadiusM` — 1.5 m — and `Land` will not start the descent until that move reports `Success`.**
+⇒ ⭐ the helicopter must hold within **1.5 m** of a point that is **sliding away at the deck's speed**.
+
+| 📐 and the numbers fit the threshold | |
+|---|---|
+| at **1 m/s** a position hold's steady-state lag is of the order of a metre or more | ⇒ it sits **outside 1.5 m**, never reports `Success`, never descends — **it follows for ever** |
+| at **0.1 m/s** that lag is ~10× smaller | ⇒ **inside 1.5 m** ⇒ it arrives, `ws.Down = 1`, and it lands — ⭐ **which is exactly what was measured** |
+
+⚠ **Still not the lag itself** — ⛔ I have read the radius, not measured the gap. ⭐ But the account is now quantitative and the threshold sits where it
+predicts.
+
+### 76.6 ⭐ The fix, in this design's own words
+
+🔒 §27.3 already names the cure for this whole family: **hold it frame-relative, as `Aboard` does.** ⇒ ⭐ **the arrival test should ask *"am I within 1.5 m of
+the spot IN HER FRAME?"***, where the deck's motion cancels and the lag is against her, not against the world. ⛔ Widening the radius would be the wrong fix: it
+would trade one magic number for another and still fail at a higher speed.
+
+### 76.7 ⛔ The lag is STILL unmeasured — **both probe sets were mis-designed, and that is the signal to stop**
+
+📐 Two attempts, both worthless:
+
+```
+LAG  within 2 / 5 / 10 / 25 / 60 m of ONE declared spot, in her frame   → all FAIL
+OVER within 50 m of her CENTRE, in her frame                           → FAIL
+OVER within 100 / 175 / 400 m                                          → PASS … at t 0 s
+```
+
+⛔ **`t 0 s` gives it away: the passes fired at SPAWN**, when the helicopter was parked on her deck — I omitted `atEnd`, so they are "ever" probes and were
+satisfied before the sortie began. ⚠ **They measure the spawn, not the hover.** ⛔ And the `LAG` set is suspect for the same reason in reverse: it never passed
+even at spawn, where the geometry says it should have, so its point or `dz` is wrong too.
+
+🔒 **So the lag is still unmeasured**, and §76.5's account — a 1.5 m radius against a moving deck — remains **read, not measured**, exactly as it was.
+
+⚠⚠ **And this is the moment to stop.** 📌 Two consecutive measurements invalidated by my own probe design is the same pattern that cost hours earlier
+(§60.5's four failed probes). ⭐ **The reliable signal is not the failure, it is the REPEAT** — ⇒ the next session should write the probe with `atEnd`, check its
+geometry against a known-good moment first, and only then trust it.
+
+## 77. ⭐⭐⭐ CE-14032 SOLVED — **it never came near the hover: it had lost its home** *(`2026-12-26`, aero; BUILT)*
+
+### 77.1 The measurement that ended the search
+
+📐 The helicopter's and the ship's places, read live through the debug API every few seconds while the scenario ran, at 1 m/s:
+
+| t | helicopter | its saved home | her runway is at |
+|---|---|---|---|
+| 75 s | at its outbound point, 137 m up, order done | y 60 … 370 | y 108 … 418 |
+| 110 s | the same place, not moving | y 60 … 370 | y 137 … 447 |
+| 420 s | the same place, not moving | y 60 … 370 | y 400 … 710 |
+
+⇒ ⛔ **It followed nothing and hovered over nothing.** No landing move was ever given. §76.5's lag was never reached.
+
+### 77.2 Four faults, one behind another
+
+| # | fault | why it hid | fix |
+|---|---|---|---|
+| 1 | **its home was not tracked while it was away.** The home is two world points matched within 5 m; only a plane's claim step and a running return re-anchored it | the threshold of §76: by 75 s she had moved 4 m at 0.1 m/s and 40 m at 1 m/s | `AirfieldUse.TrackHome`: every aircraft with a home, every tick |
+| 2 | **the spot was a world point**, chosen once: over it, then down to it, while she sails on | fault 1 came first | the spot is a place in HER frame (`Airfields.SpotOnDeck`, `ReturnToBaseState.SpotShip`), flown by the order a man walks a moving deck by (`LocomotionMoveTo.WalkAboard`) |
+| 3 | **a point move brakes for its point**, so it trails a moving one by v²/2a: 0.2 m at 1 m/s, 10 m at 8 m/s | faults 1 and 2 | within 200 m of its place on her it flies in her frame (`AirMotionSystem.DeckVelocity`: her way and her turn) |
+| 4 | **CE-14037: a helicopter PLACED on a deck under way was destroyed as it lifted off** (📐 at 3.6 m/s), or, once that was mended, dragged 220 m along the deck at full climb | every earlier scenario launched her slower, or from an aircraft that had already landed once | standing `Aboard` is on its wheels (`RotorcraftModel.OnGear`), so the take-off is reported and the deck is no crash; climbing lets go of her (`Parked`); it climbs in her frame |
+
+```mermaid
+sequenceDiagram
+  participant U as AirfieldUseSystem
+  participant B as ReturnToBase
+  participant A as AirMotionSystem
+  participant R as RotorcraftModel
+  participant C as CarrySystem
+  loop every tick, wherever it is
+    U->>U: TrackHome - the home follows her
+  end
+  B->>B: a free spot (EQS) becomes ship + place on her
+  B->>A: move to that place + 30 m, in her frame
+  A->>R: the place where it is NOW, her motion taken off
+  R-->>B: arrived
+  B->>A: move to the place itself
+  A->>R: landing, 2.5 m/s down, over the moving spot
+  R-->>A: down
+  A->>C: Aboard - she carries it from here
+```
+*What it shows: who turns her frame into the world: only the motion node, every tick. The brain names a place on the ship once.*
+
+### 77.3 What proves it
+
+| | |
+|---|---|
+| rails | `CE14032_AHelicoptersHome_FollowsItsShip_WhileItIsAway` · `CE14032_AHelicopter_LandsOnItsSpotOfADeck_ThatSailsAndTurns` (12 m/s and turning: 1.1 m from its spot) · `CE14037_AHelicopterPlacedOnADeckUnderWay_TakesOff_StraightUpFromItsSpot`. All red-proved |
+| scenarios | ▶ `nv-carrier-heli-lands-fast` (new: off her and back at 4 to 8 m/s) · `nv-carrier-heli-plan-authored-return` (4 m/s, ui's case) · `nv-carrier-heli-return-she-sails-1ms` · `nv-carrier-heli-returns-after-she-moved` (it had never been ordered home; now it is) |
+
+⚠ Dropped from two scenarios: the probes asking whether the helicopter holds a RUNWAY claim. It never does (CE-13150: it claims a spot).
+⚠ Not covered: a ship that sinks while it is on its way (it chooses again and finds none); a planes' landing already works in her frame (§28).
+
+### 77.4 The lesson
+
+🔒 Two days of hypotheses rested on scenario rows that could only say yes or no. **One trace of positions over time answered it in three minutes.** When a thing "does not happen", first look at what it does instead.
+

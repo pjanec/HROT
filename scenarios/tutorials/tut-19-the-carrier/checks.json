@@ -1,94 +1,103 @@
 {
-  "$doc": "T19 The carrier (CE-13183). Realism rows (R): never below her deck, never in the water. The helo's recovery onto her and the men stepping off are \u23f8 on aero (NOTE_Ui_To_Aero_Helo_Recovery_Underway_Never_Lands); the jet's recovery on CE-14029.",
-  "runFor": 150,
-  "golden": {
-    "every": 15
+ "$doc": "T19 The carrier (CE-13183). Realism rows (R): never below her deck, never in the water. ✅ The helo's recovery onto her: CE-14032, 2026-12-26 (H4). The men stepping off are not judged; the jet's recovery on CE-14029.",
+ "runFor": 150,
+ "golden": {
+  "every": 15
+ },
+ "expect": [
+  {
+   "name": "C1 the carrier sails north more than 250 m",
+   "on": "field",
+   "who": "Carrier",
+   "path": "SimTransform.Position.1",
+   "op": ">",
+   "value": 470.0,
+   "atEnd": true
   },
-  "expect": [
-    {
-      "name": "C1 the carrier sails north more than 250 m",
-      "on": "field",
-      "who": "Carrier",
-      "path": "SimTransform.Position.1",
-      "op": ">",
-      "value": 470.0,
-      "atEnd": true
-    },
-    {
-      "name": "H1 the helo rides her while parked, before it lifts off (aboard, standing)",
-      "on": "aboard",
-      "who": "Helo",
-      "of": "Carrier",
-      "how": "standing",
-      "before": 55
-    },
-    {
-      "name": "H2 it takes off from the moving deck and climbs past 100 m",
-      "on": "field",
-      "who": "Helo",
-      "path": "SimTransform.Position.2",
-      "op": ">",
-      "value": 100.0,
-      "after": 50,
-      "before": 110
-    },
-    {
-      "name": "H3 ... and has left her (no longer aboard)",
-      "never": {
-        "on": "aboard",
-        "who": "Helo",
-        "of": "Carrier",
-        "how": "standing"
-      },
-      "after": 80
-    },
-    {
-      "name": "R1 the helo is never below her deck",
-      "never": {
-        "on": "field",
-        "who": "Helo",
-        "path": "SimTransform.Position.2",
-        "op": "<",
-        "value": 19.0
-      }
-    },
-    {
-      "name": "P1 the riflemen ride inside it: Rifleman 1 is up with the helo",
-      "on": "field",
-      "who": "Rifleman 1",
-      "path": "SimTransform.Position.2",
-      "op": ">",
-      "value": 100.0,
-      "after": 50,
-      "before": 110
-    },
-    {
-      "name": "J1 the jet is airborne off her (she was stopped) and stays up",
-      "on": "field",
-      "who": "Jet",
-      "path": "FlightState.Airborne",
-      "op": "==",
-      "value": 1,
-      "atEnd": true
-    },
-    {
-      "name": "J2 it climbed well above her deck",
-      "on": "field",
-      "who": "Jet",
-      "path": "SimTransform.Position.2",
-      "op": ">",
-      "value": 120.0,
-      "atEnd": true
-    },
-    {
-      "name": "R2 the jet NEVER touches the water",
-      "never": {
-        "on": "field",
-        "who": "Jet",
-        "path": "SimTransform.Position.2",
-        "op": "<",
-        "value": 1.0
-      }
-    }
-  ]
+  {
+   "name": "H1 the helo rides her while parked, before it lifts off (aboard, standing)",
+   "on": "aboard",
+   "who": "Helo",
+   "of": "Carrier",
+   "how": "standing",
+   "before": 55
+  },
+  {
+   "name": "H2 it takes off from the moving deck and climbs past 100 m",
+   "on": "field",
+   "who": "Helo",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 100.0,
+   "after": 50,
+   "before": 110
+  },
+  {
+   "name": "H3 ... and has left her (no longer aboard)",
+   "never": {
+    "on": "aboard",
+    "who": "Helo",
+    "of": "Carrier",
+    "how": "standing"
+   },
+   "after": 80,
+   "before": 105
+  },
+  {
+   "name": "H4 it comes home and lands on her, wherever she has sailed",
+   "on": "aboard",
+   "who": "Helo",
+   "of": "Carrier",
+   "how": "standing",
+   "atEnd": true
+  },
+  {
+   "name": "R1 the helo is never below her deck",
+   "never": {
+    "on": "field",
+    "who": "Helo",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 19.0
+   }
+  },
+  {
+   "name": "P1 the riflemen ride inside it: Rifleman 1 is up with the helo",
+   "on": "field",
+   "who": "Rifleman 1",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 100.0,
+   "after": 50,
+   "before": 110
+  },
+  {
+   "name": "J1 the jet is airborne off her (she was stopped) and stays up",
+   "on": "field",
+   "who": "Jet",
+   "path": "FlightState.Airborne",
+   "op": "==",
+   "value": 1,
+   "atEnd": true
+  },
+  {
+   "name": "J2 it climbed well above her deck",
+   "on": "field",
+   "who": "Jet",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 120.0,
+   "atEnd": true
+  },
+  {
+   "name": "R2 the jet NEVER touches the water",
+   "never": {
+    "on": "field",
+    "who": "Jet",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 1.0
+   }
+  }
+ ]
 }
