@@ -1,0 +1,137 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T60_Flame.md - the answer key of tutorial T60 (CE-13230), built in the editor UI only on basic-desert. What: (A) a flamethrower fires at a man with a car behind him, another man behind the car and a bystander to the side; (B) a second one has a civilian behind his target; (C) two flame tanks get the same order, one with the rule 'Incendiary: Forbidden'. Judge: the jet burns what it reaches and nothing else (A, R1, R2); no flame while the civilian is in it (B, R3, R4); the forbidden tank never fires (C, R5, R6). Rows from the models fl-flamethrower-cone, fl-roe-holds.",
+  "runFor": 40,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 he spends fuel: a jet, no round",
+      "on": "field",
+      "who": "FlamethrowerSoldier 1",
+      "path": "WeaponAmmo.Ammo0",
+      "op": "<",
+      "value": 90
+    },
+    {
+      "name": "A2 the man in the jet is set alight",
+      "on": "field",
+      "who": "UnarmedFighter 1",
+      "path": "EffectState.BurningUntil",
+      "op": ">",
+      "value": 0
+    },
+    {
+      "name": "A3 he dies in the fire",
+      "on": "field",
+      "who": "UnarmedFighter 1",
+      "path": "Health.Current",
+      "op": "<=",
+      "value": 0
+    },
+    {
+      "name": "A4 the car behind him catches fire",
+      "on": "field",
+      "who": "CivilianCar 1",
+      "path": "FireState.Count",
+      "op": ">=",
+      "value": 1
+    },
+    {
+      "name": "R1 the man hidden by the car never burns",
+      "never": {
+        "on": "field",
+        "who": "UnarmedFighter 2",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 100
+      }
+    },
+    {
+      "name": "R2 the bystander off the line never burns",
+      "never": {
+        "on": "field",
+        "who": "UnarmedFighter 3",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 100
+      }
+    },
+    {
+      "name": "B1 the civilian runs out of the line of the flame",
+      "on": "far",
+      "who": "CivilianAdultMale 1",
+      "point": [
+        330,
+        400
+      ],
+      "m": 6
+    },
+    {
+      "name": "R3 no flame while the civilian stands in it",
+      "never": {
+        "on": "field",
+        "who": "FlamethrowerSoldier 2",
+        "path": "WeaponAmmo.Ammo0",
+        "op": "<",
+        "value": 90
+      },
+      "before": "B1 the civilian runs out of the line of the flame"
+    },
+    {
+      "name": "B2 then he fires",
+      "on": "field",
+      "who": "FlamethrowerSoldier 2",
+      "path": "WeaponAmmo.Ammo0",
+      "op": "<",
+      "value": 90,
+      "after": "B1 the civilian runs out of the line of the flame"
+    },
+    {
+      "name": "R4 the civilian is never hurt",
+      "never": {
+        "on": "field",
+        "who": "CivilianAdultMale 1",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 100
+      }
+    },
+    {
+      "name": "C1 the tank that may use fire does",
+      "on": "field",
+      "who": "M67 flame tank 2",
+      "path": "WeaponAmmo.Ammo0",
+      "op": "<",
+      "value": 600
+    },
+    {
+      "name": "C2 its target is set alight",
+      "on": "field",
+      "who": "UnarmedFighter 6",
+      "path": "EffectState.BurningUntil",
+      "op": ">",
+      "value": 0
+    },
+    {
+      "name": "R5 the tank forbidden to use fire never does",
+      "never": {
+        "on": "field",
+        "who": "M67 flame tank 1",
+        "path": "WeaponAmmo.Ammo0",
+        "op": "<",
+        "value": 600
+      }
+    },
+    {
+      "name": "R6 its target is never hurt",
+      "never": {
+        "on": "field",
+        "who": "UnarmedFighter 5",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 100
+      }
+    }
+  ]
+}
