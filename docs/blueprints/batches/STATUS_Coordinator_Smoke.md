@@ -32,6 +32,27 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `23:20` — **registry rails, first run on `coordinator`** (R-4450): SimHost routing tables 362 / 362 · Fdp.Core component ids 2 / 2 · Toolkits registry audit 4 / 4 ·
+  ClusterRunner ⛔ 2 / 3 — the data-policy and immutable-records reds backend has as K-11. **Submarines:** the Type 209 exists (TKB 167, aero) — unreal-ig told NOT to lower
+  its mesh (HROT's origin is the hull axis, as the kit's); the generic small submarine → aero with its numbers worked out; the archipelago terrain → terrain.
+
+- `22:45` — **backend done** (K-9 not CE-168 — the new roster; K-10 split, CE-3763 ② BUILT, 1/4/8 threads equal; smoke 76 / 76). ⚠ It found two WHOLE-REGISTRY rails red on the
+  shared line for days — six components with no `[DataPolicy]` (five lanes, 12-17…12-25) and `CourseDefinition.Rows` mutable — because no lane's own gates include them
+  ⇒ [K-11 to backend](NOTE_Coordinator_To_Backend_Registry_Rails_And_CE18059.md); CE-18059 decided here (nudge at a walk after 8 s, no harm — animals only).
+  ui started batch 7; ship filed three older reds from its group run (CE-16033 `sr-gun-run` …); drone on T68.
+
+- `21:45` — wire ids clean across all lanes (behaviors merged ui's renumbering). backend building CE-3763 ② (R-4446); drone started T65; tutorial merged batch 7;
+  ship's group run found `sr-gun-run` red (the Swift grounds turning out at the cove's east end → NOTE to behaviors) — ⚠ also a model of drone's T67.
+  ⚠ ui: no commit since 20:08 and batch 7 not merged — its wake-up may have stopped.
+
+- `21:10` — **drone becomes a third tutorial walker (R-4449)**: its batch 1 — T65 The submarine · T66 The amphibious raid · T67 The gunboat fight · T68 Eject and evade ·
+  T69 Free-fall teams (CE-13235…13239; every model checked free of FPV / bomber / swarm). ui is free with batch 7 waiting on `coordinator`; tutorial is on its
+  batch-6 smoke run, batch 7 waiting.
+
+- `20:45` — **tutorial walked batch 6** (T50–T54, every key green, eight editor gaps built) ⇒ **batch 7 dispatched to tutorial** (T60 Flame · T61 Archers · T62 The big map ·
+  T63 The dogfight · T64 Crossing danger; CE-13230…13234). ui renumbered its attribute ids to 516 / 517 / 518 (only `behaviors`' stale copies still clash —
+  they go with its next ui merge). R-4448 corrected: only COMPONENT ids are scarce (488 / 512 used across lanes, 24 left, 3 clean); attribute ids are plentiful.
+
 - `19:10` — user: *"merge aero … update capabilities and readme to include the submarines and push the coordinator to main"*. **`aero` merged** (the submarine:
   CE-19009 / 19010 dive and hide, CE-19048 a squad ashore by boat; one new unmanaged component `DiveOrder` 504; hazard scan clean) — its catalogue already held
   the SUBMARINES feature (78 features, 627 capabilities, 794 / 794) and a 77th canary (smoke list 77). README gains a ✅ **Submarines** row; CAPABILITIES already
