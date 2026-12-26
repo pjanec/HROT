@@ -3901,10 +3901,13 @@ void UHrotDpsWorld::DefaultLife()
 		for (const TPair<int64, const TCHAR*>& T : Ground) if (!KitsByType.Contains(T.Key)) KitsByType.Add(T.Key, Weapon(T.Value));
 	}
 	// acro CE-19040: 163 the Damen LSV (a boat kit: its frame on the water line), 164 ZSU-23-4, 165 Fennek, 166 the police Defender, 426 F/A-18C
+	if (!KitsByType.Contains(146)) KitsByType.Add(146, TSoftObjectPtr<UHrotVehicleKit>(FSoftObjectPath(TEXT("/Game/Hrot/Vehicles/Boats/DA_Usv_SeaBaby.DA_Usv_SeaBaby"))));   // 146 the Sea Baby
 	if (!KitsByType.Contains(163)) KitsByType.Add(163, TSoftObjectPtr<UHrotVehicleKit>(FSoftObjectPath(TEXT("/Game/Hrot/Vehicles/Boats/DA_Ship_DamenLSV.DA_Ship_DamenLSV"))));
 	{
 		const TPair<int64, const TCHAR*> Nc[] = { { 164, TEXT("NC/DA_Spaag_ZSU234") }, { 165, TEXT("NC/DA_Recon_Fennek") }, { 166, TEXT("NC/DA_Car_DefenderPolice") },
-			{ 426, TEXT("NC/DA_Air_FA18C") } };
+			{ 426, TEXT("NC/DA_Air_FA18C") },
+			// the crewless boats (CE-13187 / acro CE-19027): 144 Magura V5 (explosive), 145 V3, 161 the V5 drone carrier (the same kit: its bay hatch is opening 1), 162 V7
+			{ 144, TEXT("NC/DA_Usv_MaguraV5") }, { 145, TEXT("NC/DA_Usv_MaguraV3") }, { 161, TEXT("NC/DA_Usv_MaguraV5") }, { 162, TEXT("NC/DA_Usv_MaguraV7") } };
 		for (const TPair<int64, const TCHAR*>& T : Nc)
 			if (!KitsByType.Contains(T.Key))
 			{
