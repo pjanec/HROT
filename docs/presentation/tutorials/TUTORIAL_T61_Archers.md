@@ -11,7 +11,7 @@ related-designs:
 
 ## 1 · The models
 
-`bw-arrow-arc` · `bw-crossbow` · `bw-unheard` pass (`2026-12-26`). `archer-ambush` is red, long known (CE-2451, a decision waits in the drone lane): its archers stand in plain view and the patrol shoots back. The tutorial's archers lie behind the patrol. Terrain `basic-desert`, not the model's farm.
+`bw-arrow-arc` · `bw-crossbow` · `bw-unheard` pass (`2026-12-26`). `archer-ambush` is red, long known (CE-2451): most of its arrows that hit do no damage, so too few men fall; decided `2026-12-23` (measure first), measured by the drone lane, not tuned. The tutorial's second key therefore does not judge how many fall. Its archers stand behind the patrol, which has human eyes. Terrain `basic-desert`, not the model's farm.
 
 ## 2 · Takes — walked `2026-12-26`, UI only
 
