@@ -1,0 +1,404 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 3
+  },
+  "Entities": {
+    "01bbdb0f-2718-4236-8b24-a981ed7b605d": {
+      "SimTransform": {
+        "Position": [
+          1755.44299,
+          1358.25452,
+          3587.6626
+        ],
+        "Rotation": [
+          -0.49955073,
+          0.4995507,
+          0.500448883,
+          0.500448883
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 7201
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 4294967295
+      }
+    },
+    "8ee1d9fd-623c-449e-98a5-1e7f01b3128d": {
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "6f955451-284a-4644-97e3-bf380eecdd37",
+              "executingEngine": "",
+              "behaviorName": "MoveToLocation",
+              "behaviorParams": {
+                "target": [
+                  3500,
+                  600,
+                  0
+                ],
+                "speed": 8,
+                "arrivalRadius": 0
+              },
+              "triggers": []
+            }
+          ]
+        }
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "SimTransform": {
+        "Position": [
+          600,
+          600.000061,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanMove, CanShoot, CanInteract"
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "Health": {
+        "Current": 5000,
+        "Max": 5000,
+        "StateSince": 0,
+        "Destruction": "None"
+      },
+      "TkbIdentity": {
+        "TkbType": 167
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 4294967295
+      },
+      "EntityInfo": {
+        "Name": "Submarine",
+        "ForceId": "Hostile"
+      },
+      "DroneStock": {
+        "Type0": 141,
+        "Type1": 0,
+        "Type2": 0,
+        "Type3": 0,
+        "Count0": 4,
+        "Count1": 0,
+        "Count2": 0,
+        "Count3": 0,
+        "Launched": 0,
+        "Recovered": 0,
+        "Type4": 0,
+        "Type5": 0,
+        "Type6": 0,
+        "Type7": 0,
+        "Count4": 0,
+        "Count5": 0,
+        "Count6": 0,
+        "Count7": 0
+      },
+      "SensorMount": {
+        "Standing": 9,
+        "Crouched": 9,
+        "Prone": 9
+      },
+      "EntityAppearance": {
+        "ColorRgba": 792346879
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      }
+    },
+    "acd00af7-fcca-4b91-9243-97af65cf7abd": {
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "8ca33d27-b476-4fa2-a59e-80a84631aa8b",
+              "executingEngine": "",
+              "behaviorName": "PlatformMove",
+              "behaviorParams": {
+                "Location": [
+                  1100,
+                  700,
+                  90
+                ],
+                "Speed": 35,
+                "ArrivalRadius": 0,
+                "RoadUse": "Unspecified",
+                "Lights": "Unset"
+              },
+              "triggers": []
+            },
+            {
+              "taskId": "8c7f0cb2-d5d7-4c9c-803b-5871c0ef32dc",
+              "executingEngine": "",
+              "behaviorName": "",
+              "behaviorParams": "",
+              "triggers": [
+                {
+                  "type": "Then",
+                  "params": {
+                    "$type": "PropertyMatch",
+                    "ComponentType": "MissionPlanQueue",
+                    "PropertyPath": "TaskElapsedSeconds.Seconds",
+                    "Operator": "Equals",
+                    "Predicate": {
+                      "$type": "Numeric",
+                      "MinValue": 60,
+                      "MaxValue": 1.7976931348623157e+308
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "taskId": "e694a627-dbab-4fa2-ad12-babcbe1205e1",
+              "executingEngine": "",
+              "behaviorName": "PlatformMove",
+              "behaviorParams": {
+                "Location": [
+                  1100,
+                  3800,
+                  250
+                ],
+                "Speed": 70,
+                "ArrivalRadius": 0,
+                "RoadUse": "Unspecified",
+                "Lights": "Unset"
+              },
+              "triggers": []
+            }
+          ]
+        }
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "SimTransform": {
+        "Position": [
+          2600.00024,
+          1500,
+          30
+        ],
+        "Rotation": [
+          0,
+          0,
+          1,
+          -4.37113883e-08
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanMove, CanShoot, CanInteract"
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "WeaponState": {
+        "Ammo": 4000,
+        "CooldownSecondsRemaining": 0,
+        "MuzzleVelocity": 500,
+        "MaxAmmo": 4000,
+        "MagazineRounds": 4000,
+        "MagazineSize": 4000,
+        "ReloadSeconds": 10,
+        "ReloadSecondsRemaining": 0,
+        "LastRequestId": 0,
+        "LastAnsweredId": 0,
+        "PendingSeconds": 0,
+        "RefusalHoldSeconds": 0,
+        "Refusal": "None",
+        "Overheated": 0,
+        "Heat": 0,
+        "HeatPerRound": 0.005,
+        "HeatCoolPerSecond": 0.083333336
+      },
+      "Health": {
+        "Current": 800,
+        "Max": 800,
+        "StateSince": 0,
+        "Destruction": "None"
+      },
+      "TkbIdentity": {
+        "TkbType": 406
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 6
+      },
+      "EntityInfo": {
+        "Name": "Helicopter",
+        "ForceId": "Friend"
+      },
+      "SensorMount": {
+        "Standing": 1,
+        "Crouched": 1,
+        "Prone": 1
+      },
+      "EntityAppearance": {
+        "ColorRgba": 1449152511
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      },
+      "Playable": {
+        "Side": "Friend",
+        "SlotName": "AH-64 Apache (attack helicopter"
+      }
+    }
+  },
+  "Header": {
+    "TerrainName": "sparse-sea-tiny",
+    "World": {
+      "ScenarioClock": {
+        "Start": "2025-06-21T06:00:00+00:00"
+      },
+      "WeatherConditions": {
+        "GroundTemperatureC": 15,
+        "LapseRateKPerKm": 6.5,
+        "SeaLevelPressureHpa": 1013.25,
+        "RelativeHumidity": 0.6,
+        "WindCount": 0,
+        "CloudCount": 1,
+        "VisibilityM": 20000,
+        "FogTopM": 0,
+        "FogVisibilityM": 200,
+        "Precipitation": 0,
+        "PrecipitationMmPerHour": 0,
+        "FeatherM": 0,
+        "Since": 0,
+        "WaveHeightM": 0,
+        "WavePeriodS": 0,
+        "WaveFromDeg": 0,
+        "WindAltitudeM": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindFromDeg": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindSpeedMps": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindGustMps": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "CloudBaseM": [
+          1500,
+          0,
+          0,
+          0
+        ],
+        "CloudThicknessM": [
+          600,
+          0,
+          0,
+          0
+        ],
+        "CloudOctas": [
+          2,
+          0,
+          0,
+          0
+        ],
+        "CloudKind": [
+          1,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "Description": "What: tutorial T65, second stage, built in the editor UI only. A Type 209 submarine sails east on the surface. A Blue attack helicopter flies up from the east, hovers near it for a minute and flies away. Nobody orders the submarine to hide: seeing the helicopter it dives and goes deep on its own, keeps its course, comes up to look round and surfaces once the sky is clear. Judge: on the surface at first and seen there; down below 24 m; once deep the helicopter does not see it; never closer to the bed than its clearance; it looks round, then surfaces; it held its course. Takes: docs/presentation/tutorials/TUTORIAL_T65_The_Submarine.md. CE-13235."
+  }
+}

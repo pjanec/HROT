@@ -34,10 +34,17 @@ public static class AssetSaveAsRequests
         catch (ArgumentOutOfRangeException) { return null; }
     }
 
-    /// <summary>The directory part of an asset's relative path for the given kind; <c>""</c> at the root.</summary>
+    /// <summary>The folder an asset is filed in: its own category when it has one (a scenario), else the directory part of its relative path; <c>""</c> at the root.
+    /// ⭐ CE-15012 — THE one rule, also the folder TREE's (<see cref="AssetFolderDerivation.KnownSubfolders"/>): the tree read the category and the contents did not, so the
+    /// dialog said "(empty)" for a folder full of scenarios and never warned that a name was taken.</summary>
     public static string FolderOf(IEditableAsset asset, AssetKind kind, Func<AssetKind, string?> baseFolderFor)
+        => FolderOf(asset, baseFolderFor(kind));
+
+    /// <summary><see cref="FolderOf(IEditableAsset, AssetKind, Func{AssetKind, string?})"/> with the base folder already known.</summary>
+    internal static string FolderOf(IEditableAsset asset, string? baseFolder)
     {
-        var rel = AssetRelPath.RelPath(asset, baseFolderFor(kind));
+        if (asset is ICategorizedAsset { Category: { Length: > 0 } own }) return own;
+        var rel = AssetRelPath.RelPath(asset, baseFolder);
         int lastSlash = rel.LastIndexOf('/');
         return lastSlash >= 0 ? rel.Substring(0, lastSlash) : "";
     }
@@ -75,18 +82,21 @@ public static class AssetSaveAsRequests
             GetFolderTree = () => AssetFolderDerivation.ToCategoryNode(folderPicker.FolderPaths.ToList()),
             GetFolderContents = folder => catalog.All
                 .Where(a => a.Kind == kind && FolderOf(a, kind, baseFolder) == folder)
-                .Select(a => new SaveAsContentItem(a.Name, AssetKindIcons.GetIconKey(kind)))
+                .Select(a => new SaveAsContentItem(LeafOf(a.Name), AssetKindIcons.GetIconKey(kind)))
                 .ToList(),
             OnCreateFolder = (parent, newName) => folderPicker.AddFolder(parent, newName),
             NameExists = (name, dest) => catalog.All.Any(a =>
                 a.Kind == kind &&
                 FolderOf(a, kind, baseFolder) == dest &&
-                a.Name == name),
+                LeafOf(a.Name) == name),
             ValidateName = name => string.IsNullOrWhiteSpace(name)
                 ? "Name must not be empty."
                 : null,
         };
     }
+
+    /// <summary>A name without the folder it may carry: what the dialog's name field holds.</summary>
+    private static string LeafOf(string name) => name[(name.LastIndexOf('/') + 1)..];
 
     /// <summary>
     /// ⭐ CE-6592 ② (ui; found walking tutorials T9 / T12) — THE <i>Save Scenario As</i> request, for both hosts (the editor and a CGF node built it apart, each with an empty

@@ -445,7 +445,10 @@
         "LayerMask": 1
       },
       "StowedAboard": {
-        "Ship": 1005
+        "Ship": {
+          "NetworkId": 1005,
+          "Ref": "51cedaf5-2383-4610-a867-81fdbc9b5f36"
+        }
       },
       "EntityInfo": {
         "Name": "Raid 1",
@@ -647,10 +650,44 @@
         "ActiveMount": 0,
         "HeldItem": "None"
       }
+    },
+    "e321184b-b7cc-4dd9-a4c1-d7199a40fd59": {
+      "SimTransform": {
+        "Position": [
+          227.261536,
+          586.819763,
+          386.148529
+        ],
+        "Rotation": [
+          -0.49955073,
+          0.4995507,
+          0.500448883,
+          0.500448883
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 7201
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 4294967295
+      }
     }
   },
   "Header": {
     "TerrainName": "beach-deep",
+    "Description": "What: tutorial T65, built in the editor UI only. Night. A Type 209 submarine off an enemy coast dives to periscope depth, waits half a minute and surfaces. A raid squad waits aboard, not on the map; its platoon is under the submarine and is ordered ashore. Two rubber boats appear beside the hull with the nine soldiers in them, run to the beach, the soldiers get out and go inland to attack a guard post of two men 200 m from the water. Once the platoon is ashore the submarine goes deep. Judge: it dives; no boat before it is up again; the boats start beside the hull; all nine men land dry and nobody swims; they go inland and fire on the guards; the submarine is down again at the end. NOT judged: who wins the fight. Takes: docs/presentation/tutorials/TUTORIAL_T65_The_Submarine.md. CE-13235.",
     "World": {
       "ScenarioClock": {
         "Start": "2025-06-21T22:30:00+00:00"
@@ -737,7 +774,6 @@
           0
         ]
       }
-    },
-    "Description": "What: tutorial T65, built in the editor UI only. Night. A Type 209 submarine off an enemy coast dives to periscope depth, waits half a minute and surfaces. A raid squad waits aboard, not on the map; its platoon is under the submarine and is ordered ashore. Two rubber boats appear beside the hull with the nine soldiers in them, run to the beach, the soldiers get out and go inland to attack a guard post of two men 200 m from the water. Once the platoon is ashore the submarine goes deep. Judge: it dives; no boat before it is up again; the boats start beside the hull; all nine men land dry and nobody swims; they go inland and fire on the guards; the submarine is down again at the end. NOT judged: who wins the fight. Takes: docs/presentation/tutorials/TUTORIAL_T65_The_Submarine.md. CE-13235."
+    }
   }
 }

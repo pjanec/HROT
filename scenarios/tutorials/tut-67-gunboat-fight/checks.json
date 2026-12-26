@@ -1,0 +1,251 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - tutorial T67 The gunboat fight (CE-13237; PLAN_Tutorials 2e R57), built in the editor UI only (docs/presentation/tutorials/TUTORIAL_T67_The_Gunboat_Fight.md). Rows from its models gb-duel and gb-deck-rifles, on sparse-sea-tiny; the firing run into a cove is the second key, tut-67b-gun-run.",
+ "runFor": 240,
+ "golden": false,
+ "anchors": {
+  "the fight": {
+   "on": "shot",
+   "by": "*Gun"
+  },
+  "Blue Swift badly hurt": {
+   "on": "field",
+   "who": "Blue Swift",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 280
+  },
+  "Blue Swift's engine is out": {
+   "on": "field",
+   "who": "Blue Swift",
+   "path": "ActorCapabilityState.Capabilities",
+   "op": "==",
+   "value": "CanShoot, CanInteract"
+  },
+  "Red Swift badly hurt": {
+   "on": "field",
+   "who": "Red Swift",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 280
+  },
+  "Red Swift's engine is out": {
+   "on": "field",
+   "who": "Red Swift",
+   "path": "ActorCapabilityState.Capabilities",
+   "op": "==",
+   "value": "CanShoot, CanInteract"
+  },
+  "Blue Swift badly hurt, still under way": {
+   "on": "field",
+   "who": "Blue Swift",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 280,
+   "also": [
+    {
+     "path": "ActorCapabilityState.Capabilities",
+     "op": "contains",
+     "value": "CanMove"
+    }
+   ]
+  },
+  "Red Swift badly hurt, still under way": {
+   "on": "field",
+   "who": "Red Swift",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 280,
+   "also": [
+    {
+     "path": "ActorCapabilityState.Capabilities",
+     "op": "contains",
+     "value": "CanMove"
+    }
+   ]
+  },
+  "under fire": {
+   "on": "shot",
+   "by": "*Red "
+  }
+ },
+ "expect": [
+  {
+   "name": "(F1) the Blue boat's bow gun is in the fight within a minute",
+   "on": "shot",
+   "by": "Blue Bow Gun",
+   "n": 5,
+   "before": 60
+  },
+  {
+   "name": "(R1) the Blue boat never lies stopped in the fight",
+   "never": {
+    "on": "still",
+    "who": "Blue Swift",
+    "m": 5,
+    "for": 10
+   },
+   "after": "the fight",
+   "before": "Blue Swift's engine is out",
+   "while": {
+    "on": "task",
+    "who": "Blue Swift",
+    "is": "BoatDuel"
+   }
+  },
+  {
+   "name": "(R2) it never closes to 150 m of a boat still fighting",
+   "never": {
+    "on": "close",
+    "who": "Blue Swift",
+    "from": "Red Swift",
+    "m": 150
+   },
+   "while": {
+    "on": "field",
+    "who": "Red Swift",
+    "path": "Health.Current",
+    "op": ">",
+    "value": 280
+   }
+  },
+  {
+   "name": "(F2) the Red boat's bow gun is in the fight within a minute",
+   "on": "shot",
+   "by": "Red Bow Gun",
+   "n": 5,
+   "before": 60
+  },
+  {
+   "name": "(R3) the Red boat never lies stopped in the fight",
+   "never": {
+    "on": "still",
+    "who": "Red Swift",
+    "m": 5,
+    "for": 10
+   },
+   "after": "the fight",
+   "before": "Red Swift badly hurt",
+   "while": {
+    "on": "task",
+    "who": "Red Swift",
+    "is": "BoatDuel"
+   }
+  },
+  {
+   "name": "(R4) it never closes to 150 m of a boat still fighting (Red)",
+   "never": {
+    "on": "close",
+    "who": "Red Swift",
+    "from": "Blue Swift",
+    "m": 150
+   },
+   "while": {
+    "on": "field",
+    "who": "Blue Swift",
+    "path": "Health.Current",
+    "op": ">",
+    "value": 280
+   }
+  },
+  {
+   "name": "(F3) Blue keeps the enemy where both its guns bear for half the time",
+   "on": "share",
+   "cue": {
+    "on": "bearing",
+    "who": "Blue Swift",
+    "of": "Red Swift",
+    "min": 30,
+    "max": 150
+   },
+   "while": {
+    "on": "close",
+    "who": "Blue Swift",
+    "from": "Red Swift",
+    "m": 900
+   },
+   "op": ">=",
+   "value": 0.5,
+   "atEnd": true,
+   "before": "Blue Swift badly hurt"
+  },
+  {
+   "name": "(F4) Blue, badly hurt, turns away",
+   "on": "bearing",
+   "who": "Blue Swift",
+   "of": "Red Swift",
+   "min": 100,
+   "max": 180,
+   "for": 5,
+   "after": "Blue Swift badly hurt, still under way",
+   "if": "Blue Swift badly hurt, still under way"
+  },
+  {
+   "name": "(F5) Red keeps the enemy where both its guns bear for half the time",
+   "on": "share",
+   "cue": {
+    "on": "bearing",
+    "who": "Red Swift",
+    "of": "Blue Swift",
+    "min": 30,
+    "max": 150
+   },
+   "while": {
+    "on": "close",
+    "who": "Red Swift",
+    "from": "Blue Swift",
+    "m": 900
+   },
+   "op": ">=",
+   "value": 0.5,
+   "atEnd": true,
+   "before": "Red Swift badly hurt"
+  },
+  {
+   "name": "(F6) Red, badly hurt, turns away",
+   "on": "bearing",
+   "who": "Red Swift",
+   "of": "Blue Swift",
+   "min": 100,
+   "max": 180,
+   "for": 5,
+   "after": "Red Swift badly hurt, still under way",
+   "if": "Red Swift badly hurt, still under way"
+  },
+  {
+   "name": "(F7) the riflemen on deck fire from the moving boat",
+   "on": "shot",
+   "by": "*Rider"
+  },
+  {
+   "name": "(R5) no rider's round strikes his own boat",
+   "never": {
+    "on": "shot",
+    "by": "*Rider",
+    "hit": "Blue Swift"
+   }
+  },
+  {
+   "name": "(R6) under fire no rider stands upright on the open deck for 10 s",
+   "never": {
+    "on": "field",
+    "who": "*Rider",
+    "path": "StanceStatus.CurrentStance",
+    "op": "==",
+    "value": "Standing",
+    "for": 10,
+    "fighting": true
+   },
+   "after": "under fire"
+  },
+  {
+   "name": "(R7) nobody of them is ever in the water",
+   "never": {
+    "on": "field",
+    "who": "*Rider",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   }
+  }
+ ]
+}

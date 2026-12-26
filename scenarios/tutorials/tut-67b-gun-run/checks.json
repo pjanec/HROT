@@ -1,0 +1,100 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - tutorial T67 The gunboat fight, second stage (CE-13237; PLAN_Tutorials 2e R57), built in the editor UI only (docs/presentation/tutorials/TUTORIAL_T67_The_Gunboat_Fight.md). Rows from its models sr-gun-run and nv-well-firefight. On coast: the cove exists nowhere else.",
+ "runFor": 300,
+ "golden": false,
+ "anchors": {
+  "in the cove": {
+   "on": "near",
+   "who": "Blue Swift",
+   "point": [
+    1800,
+    780
+   ],
+   "within": 70
+  }
+ },
+ "expect": [
+  {
+   "name": "(F1) the gunboat goes into the cove, the only water that sees the gunner",
+   "on": "near",
+   "who": "Blue Swift",
+   "point": [
+    1800,
+    780
+   ],
+   "within": 70,
+   "before": 150
+  },
+  {
+   "name": "(F2) its guns fire on him",
+   "on": "shot",
+   "by": "*Blue ",
+   "at": "Cove Gunner",
+   "before": 200
+  },
+  {
+   "name": "(F3) it makes a second run",
+   "on": "near",
+   "who": "Blue Swift",
+   "point": [
+    1700,
+    775
+   ],
+   "within": 40,
+   "after": "in the cove+40",
+   "before": 290
+  },
+  {
+   "name": "(R1) it never runs aground",
+   "never": {
+    "on": "field",
+    "who": "Blue Swift",
+    "path": "NavigationStatus.Phase",
+    "op": "==",
+    "value": "Aground"
+   }
+  },
+  {
+   "name": "(R2) it never lies still inside the cove",
+   "never": {
+    "on": "still",
+    "who": "Blue Swift",
+    "m": 2,
+    "for": 20
+   },
+   "after": "in the cove"
+  },
+  {
+   "name": "(F4) the soldiers in the landing craft's well fire",
+   "on": "shot",
+   "by": "*Trooper",
+   "before": 60
+  },
+  {
+   "name": "(F5) the riflemen on the shore fire back",
+   "on": "shot",
+   "by": "*Shore Rifleman",
+   "before": 60
+  },
+  {
+   "name": "(R3) no soldier of the well ever swims",
+   "never": {
+    "on": "field",
+    "who": "*Trooper",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "(R4) none falls into the sea",
+   "never": {
+    "on": "field",
+    "who": "*Trooper",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.2
+   }
+  }
+ ]
+}

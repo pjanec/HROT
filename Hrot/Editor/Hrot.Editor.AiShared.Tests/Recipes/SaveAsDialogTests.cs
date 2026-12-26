@@ -852,6 +852,29 @@ public sealed class SaveAsDialogTests
         Assert.Equal(("", ""), AssetSaveAsRequests.SplitScenarioName(null));
     }
 
+    /// <summary>⭐ CE-15012 (found walking tutorial T65) — the scenarios filed in a folder are LISTED there and their names are TAKEN there. 📌 Before: "(empty)" for <c>tutorials</c> with 40
+    /// scenarios in it, and no warning before a new one replaced one of them. 🔴 Red-proof (compiles): <c>FolderOf</c> without the category ⇒ red.</summary>
+    [Fact]
+    public void CE15012_AFoldersScenariosAreListedInIt_AndTheirNamesAreTaken()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "ce15012-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            foreach (var n in new[] { "tutorials/tut-1", "city" })
+            {
+                Directory.CreateDirectory(Path.Combine(root, n));
+                File.WriteAllText(Path.Combine(root, n, "scenario.json"), "{}");
+            }
+            var assets = new Hrot.Editor.AiShared.Catalog.ScenarioCatalogContributor(() => new[] { "tut-1", "city" }, () => root).Enumerate();
+            var r = AssetSaveAsRequests.ForScenario(new StubCatalog(assets.ToArray()), "city");
+            Assert.Equal(new[] { "tut-1" }, r.GetFolderContents!("tutorials").Select(i => i.Name));
+            Assert.Equal(new[] { "city" }, r.GetFolderContents!("").Select(i => i.Name));
+            Assert.True(r.NameExists!("tut-1", "tutorials"));
+            Assert.False(r.NameExists!("tut-1", ""));
+        }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }
+    }
+
     private sealed class StubCatalog : Hrot.Editor.AiShared.Catalog.IAssetCatalog
     {
         private readonly IReadOnlyList<IEditableAsset> _all;
