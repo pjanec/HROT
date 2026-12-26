@@ -70,7 +70,7 @@
   {
    "name": "(F3) they go inland to attack",
    "on": "field",
-   "who": "*Raid 1 ",
+   "who": "*Raid ",
    "path": "SimTransform.Position.1",
    "op": ">",
    "value": 660,
@@ -79,7 +79,7 @@
   {
    "name": "(F4) they fire on the guard post",
    "on": "shot",
-   "by": "*Raid 1 ",
+   "by": "*Raid ",
    "at": "*Post Guard"
   },
   {

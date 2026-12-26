@@ -317,7 +317,7 @@ namespace Hrot.AI.Behaviors.Brains
                 byte bit = (byte)(1 << i);
                 if ((s.Out & bit) == 0)
                 {
-                    CommandOrders.Assign(world, self, boat, BehaviorNames.MoveToLocation, MoveJson(LaneSpot(p.Lane, p.Home, i)), newOrder: true);   // ⭐ CE-19048 — its own strip of the beach
+                    CommandOrders.Assign(world, self, boat, BehaviorNames.MoveToLocation, MoveJson(p.Lane), newOrder: true);
                     s.Out |= bit;
                     continue;
                 }
@@ -327,10 +327,6 @@ namespace Hrot.AI.Behaviors.Brains
             }
             return any || roster.Count == 0 ? NodeStatus.Running : NodeStatus.Success;
         }
-
-        /// <summary>⭐ <c>CE-19048</c> — roster slot <paramref name="slot"/>'s own strip of the beach, abreast of the others as at the holding point. ⛔ Before, every boat ran at ONE point: 📐 the second stopped behind
-        /// the first, 4 m farther out, and its men stepped off into deeper water.</summary>
-        public static Vector3 LaneSpot(Vector3 lane, Vector3 home, int slot) => lane + (HoldingSpot(lane, home, slot) - home);
 
         /// <summary>⭐ <c>CE-13124</c> — roster slot <paramref name="slot"/>'s own spot at the holding point: side by side across the run-in,
         /// <see cref="DroneStrikeGroups.BoatSpacingM"/> apart (slot 0 on the point, then left, right, …) — ⛔ two hulls never park on one point.</summary>
