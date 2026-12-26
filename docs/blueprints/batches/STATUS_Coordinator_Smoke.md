@@ -32,6 +32,13 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `15:45` — **backend's K-4…K-8 done** ([NOTE](https://github.com/pjanec/HROT/blob/backend/docs/blueprints/batches/NOTE_Backend_To_Coordinator_Silent_Drops_Done.md); smoke 76 / 76):
+  **CE-3887 — every load now NAMES what CE-168 drops** (one warning per type, in the log and the verify report); CE-3890 the audit (12 scenarios differed,
+  stale blocks removed from 13 files; the 200° sentry is TKB type 2029); ⚠ **CE-3891 → behaviors: the hill-attack family is red BECAUSE of CE-168** — with
+  real eyes the platoon re-dispatches its attack ~1758 times and never fires (a realism red; no block restored). K-6 green; K-8 swimming already on the wire,
+  the slide filed (CE-3888). CE-3889's two questions answered here, not by the user: ① measure first (approved) · ② already built (CE-3726, Space at a link)
+  — [NOTE](NOTE_Coordinator_To_Backend_CE3889_Answered.md). behaviors still on B-5 (a bound's drop issued its blend early). Not yet merged into `coordinator`.
+
 - `13:01` — **smoke on the MERGED `coordinator` (`9e547dfb5e`: drone + backend + behaviors): 76 / 76 PASS, 0 VOID, 2 795 s (47 min)** — the three lanes'
   work holds together. (R-4445 narrowed the same hour: sea drones allowed; FPV / bomber / swarm items paused.)
 
