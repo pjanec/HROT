@@ -474,7 +474,7 @@ sequenceDiagram
 | nobody lost | a squad bigger than a boat's passenger seats takes as many boats as it needs, all of it or none. ⛔ Before, men past the last seat were never created, with no word |
 | the CRRC | has a coxswain, who brings it back |
 | off the beach in line | `SquadMarch`, line, 3 m apart. 📐 The formation before put a team behind its leader, back in 1.2 m of water, and a man swam |
-| ⛔ tried and dropped | a strip of beach per boat: 📐 the boats backed into each other and one sank (`sr-ship-raid-quiet`) |
+| ⛔ tried and dropped | a strip of beach per boat: 📐 not needed once the squad leaves in line. The boats' collision on the way back is older than this and stays with it or without (CE-19052) |
 | rail | `CE19048_ASubmarine_LaunchesOnlySurfaced_BesideItsHull_AndNoManIsLeftBehind` |
 | scenarios | ▶ `us-land-the-team` 7 of 7 · `us-raid-ashore`: at night, against two guards. 📐 By day the same guards killed everyone in both boats, 59 and 24 m off the beach |
 | terrain | `beach-deep` (400 × 1000 m, `gen-naval-yards.py`): the smallest beach a submarine can lie dived off |
