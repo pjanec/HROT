@@ -65,10 +65,12 @@ also pass if the observer had simply wandered off. ⭐ Another instance of T96's
 | 97.1 | ✅ | **New scenario** on **`city-battle`** — the models' own ground | |
 | 97.2 | ✅ | **Place the walker** (`Rifleman`, TKB **200**) | at the post's mouth |
 | 97.3 | ✅ | **Orders ▸ `+ Add task` ▸ `Move`** | fields: **`Location` · `Speed` · `Arrival radius` · `Road use`** |
-| 97.4 | ⛔ | **Pick the lower storey on the map** | ⛔⛔ **the pick returns the SURFACE**: `Location: [628, 60, **2**]` where the model authors **`[628, 60, −3.8]`** |
+| 97.4 | ⚠ | **Pick the mouth on the map** | the pick returns the **SURFACE**: `Location: [628, 60, **2**]` — ⭐ and the 3-D view does not help *(same answer; the camera will not go below ground, eye z 1.13)* |
+| 97.5 | ✅ | **…then TYPE the depth** in the Location row's **`z` box** | ⭐⭐⭐ **this is the step that was missing from my first reading**: the Coordinates form draws **x, y AND z** (`ReferenceLeafDrawers.cs:523-535`), so `−3.8` is typed, and the model authors exactly that |
 
-⇒ ⭐⭐⭐ **A person cannot order a man into the underground post by clicking** — while the simulation walks it perfectly (`ug-underground-post` is
-**4/4**, the man below −2.5 m with his realism row green). **Filed as CE-18103, mine to design and build.**
+⇒ ⭐⭐ **A person CAN order a man into the post — by picking the spot and then typing the depth.** ⛔ What they cannot do is get there by clicking
+alone. ⚠ **I first wrote this up as *"cannot be authored"* and that was WRONG** — the z box has been there all along ⇒ **CE-18103 downgraded to a UX
+row** *(the pick clobbers a typed depth; nothing says what z means here)*, and the tutorial teaches the two-step instead of reporting a dead end.
 
 ### ⭐⭐ This is the AUTHORING twin of the check-writing lesson in §2
 
