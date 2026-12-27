@@ -375,6 +375,28 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.True(frames < 30 * 60, $"took {frames} frames");
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3905</c> (aero's NOTE_Aero_To_Backend_The_Jet_Ski_Will_Not_Run_At_Its_Top_Speed) — ON A LONG STRAIGHT LEG A BOAT REACHES ITS OWN TOP SPEED: ordered with no speed, or
+        /// faster than it can go, it runs at its <c>MaxSpeedMps</c> (12 here) and never above; ordered slower (8), it holds that. 📐 The jet ski's "never above 10 m/s" was a misread
+        /// scenario row (a once-row `SimVelocity.y > -10`, true at t 0), not the motion: live it ran 29.98 m/s. 🔴 Red-proof: the direct move's top capped at 10 ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(0f, 12f)]     // no speed asked: its own top
+        [InlineData(30f, 12f)]    // asked faster than it can go: its own top, never above
+        [InlineData(8f, 8f)]      // asked slower: what was asked
+        public void CE3905_OnALongStraightLeg_ABoatReachesItsTopSpeed_OrWhatItWasAsked(float asked, float expected)
+        {
+            var boat = Boat(new Vector3(20f, 200f, 2f));   // bow east, 370 m of open water ahead
+            _w.SetComponent(boat, new NavigationIntent { Mode = NavigationMode.DirectPoint, FinalDestination = new Vector3(390f, 200f, 2f), TargetSpeed = asked, IntentId = 7 });
+            float most = 0f;
+            for (int f = 0; f < 30 * 20; f++)   // 20 s: 12 m/s at 2 m/s² takes 6 s
+            {
+                Tick();
+                most = MathF.Max(most, ((Vector3)_w.GetComponentRO<SimVelocity>(boat).Linear).Length());
+            }
+            Assert.InRange(most, expected - 0.3f, expected + 0.01f);
+        }
+
         /// <summary>⭐ Ordered onto land (x 450 is dry), it stops AGROUND at the shore — the bow never past x 400 — and the order fails blocked.</summary>
         [Fact]
         public void CE13094_ABoatOrderedOntoLand_StopsAground_AtTheShore()

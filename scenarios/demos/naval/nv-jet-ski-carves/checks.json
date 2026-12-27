@@ -1,5 +1,5 @@
 {
- "$doc": "aero measurement for backend's CE-3899: the jet ski's carve radius at top speed. The W rows bracket the swing; none of them is a defect if it fails - read which passes. SPEED 30 ASKED EXPLICITLY: MoveToLocation defaults to DefaultMoveToSpeed=15 (CgfNodes.cs:169), so the first run never asked for the craft top speed.",
+ "$doc": "aero measurement for backend's CE-3899: the jet ski's carve radius at top speed. The W rows bracket the swing; none of them is a defect if it fails - read which passes. SPEED 30 ASKED EXPLICITLY: MoveToLocation defaults to DefaultMoveToSpeed=15 (CgfNodes.cs:169), so the first run never asked for the craft top speed. CE-3905 (backend, 2026-12-27): the four S rows were once-rows ('SimVelocity.y > -10') that hold at t 0, so they passed whatever the speed - the ski was never held to 10 m/s (it runs 29.98 m/s). Replaced by F2 (exceeds 25 m/s) and R1/R2 (never above its top). The W rows have the same shape (x < 10000 + W holds at the start) and measure nothing as written.",
  "runFor": 90,
  "golden": false,
  "do": [
@@ -102,36 +102,33 @@
    "value": 10200
   },
   {
-   "name": "S10 it NEVER exceeds 10 m/s",
+   "name": "(F2) on the run south it exceeds 25 m/s (its top is 30, CE-3905)",
    "on": "field",
    "who": "Blue Jet Ski",
    "path": "SimVelocity.Linear.1",
-   "op": ">",
-   "value": -10.0
+   "op": "<",
+   "value": -25.0,
+   "before": 30
   },
   {
-   "name": "S18 it NEVER exceeds 18 m/s",
-   "on": "field",
-   "who": "Blue Jet Ski",
-   "path": "SimVelocity.Linear.1",
-   "op": ">",
-   "value": -18.0
+   "name": "(R1) it never runs faster than its top (30 m/s) southward",
+   "never": {
+    "on": "field",
+    "who": "Blue Jet Ski",
+    "path": "SimVelocity.Linear.1",
+    "op": "<",
+    "value": -30.5
+   }
   },
   {
-   "name": "S25 it NEVER exceeds 25 m/s",
-   "on": "field",
-   "who": "Blue Jet Ski",
-   "path": "SimVelocity.Linear.1",
-   "op": ">",
-   "value": -25.0
-  },
-  {
-   "name": "S29 it NEVER exceeds 29 m/s",
-   "on": "field",
-   "who": "Blue Jet Ski",
-   "path": "SimVelocity.Linear.1",
-   "op": ">",
-   "value": -29.0
+   "name": "(R2) it never runs faster than its top (30 m/s) northward",
+   "never": {
+    "on": "field",
+    "who": "Blue Jet Ski",
+    "path": "SimVelocity.Linear.1",
+    "op": ">",
+    "value": 30.5
+   }
   }
  ]
 }
