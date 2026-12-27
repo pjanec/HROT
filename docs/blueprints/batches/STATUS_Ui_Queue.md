@@ -10,6 +10,8 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
+🔨 **IN PROGRESS `2026-12-27`** — the coordinator's [batch 9 handoff](HANDOFF_Coordinator_To_Ui_Tutorials_Batch_9.md) (dispatched `7451ceaf9c`; merged `coordinator` `e99b0f7229`), in its order: ① batch 8 ([HANDOFF](HANDOFF_Coordinator_To_Ui_Tutorials_Batch_8.md)) T75 · T76 · T77 · T78 (CE-13245…13248) — walking (a standing worker, row by row) · ② ✅ CE-13273 the two *Pick on map* rows made one (`4533bf558e` + `6814618e43`) · ③ batch 9 T98…T102 (CE-13268…13272) next. Wake-ups stay off (user).
+
 ✅ **BATCH 7 `2026-12-27`** ([HANDOFF](HANDOFF_Coordinator_To_Ui_Tutorials_Batch_7.md)): T56 (CE-13226, 23/23 `61cfb08c3`) · T57 (CE-13227, 22/22 `eb8c5844b`) · T58 (CE-13228, 12/12 `1a2674301`) · T59 (CE-13229, 18/18 `82edf2f6d`). Fixed on the way CE-6665 (device chooser), CE-6666 (Controls picks), CE-6667 (boarding a crew weapon mans it). Open: CE-6668 (a saved half-built rule cannot be reopened — needs a decision). mk-qualification / mk-positions red before the batch ([NOTE → backend](NOTE_Ui_To_Backend_Mk_Qualification_And_Positions_Red.md)).
 
 ✅ **THE SIX DECIDED UI LEANS `2026-12-26`** ([DECISIONS_Ui](DECISIONS_Ui.md)): CE-6592 rename follow `3d3ca5de8` · stochastic task name `ea1a037ea` · CE-6639 lights `1300fb4a2` · CE-6636 recovery load + why a load failed `1feb3daa7` ([NOTE → backend](NOTE_Ui_To_Backend_Recovery_Load_And_Load_Failed.md)) · level in a location pick `055867de5` · houses in the Terrain strip `0d48c0a33`. Attribute ids renumbered to 516 / 517 / 518 `c708a3e21` (coordinator note on `coordinator` @17cb509dd). Idle after the smoke — waiting for a handoff.
