@@ -56,4 +56,4 @@ Branch `tutorial`. Scope frozen at `898ae790f2`. Ids used: CE-18082 … CE-18089
 |---|---|
 | the keys of §1, one run each on their final state | all pass |
 | registry rails and wire ids, after merging coordinator and backend | 3 / 3 · 417 / 417 · 2 / 2 · 4 / 4 · ids OK |
-| smoke, on tree `be2594cb4f` | ⏳ running |
+| smoke | **77 / 77**, 0 void, about 55 min, on tree `f149e6fb11`; run in two parts (the container restarted after 20) |

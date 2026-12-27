@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Fdp.Core;
 using Fdp.Presentation.Editing;
 using Fdp.Toolkit.Replication;
 using Hrot.Map.Definitions.Behavior;
@@ -195,6 +196,23 @@ namespace Hrot.Presentation.Tests.Behavior
             dto = (FireAtPointParamsJsonDto)session.Commit();
             Assert.Equal((10f, 20f, 6f), (dto.X, dto.Y, dto.Z));
             Assert.Null(PointPickRow.For(typeof(SquadDefendParamsJsonDto)));   // its place is a PointLink, with its own pick
+
+            session = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), typeof(CarryCasualtyParamsJsonDto), "{}");   // no height field: the row follows y
+            picks.Picked = new PointLink(new Fdp.Core.WorldPoint(7f, 8f, 3f));
+            DrawOneFrame(session, picks);
+            var carry = (CarryCasualtyParamsJsonDto)session.Commit();
+            Assert.Equal((7f, 8f), (carry.X, carry.Y));
+        }
+
+        /// <summary>⭐ <c>CE-18090</c> (tutorial T84) — every params DTO that keeps a place as bare X / Y offers the map pick, so a new one cannot forget it.
+        /// ⚠ <c>StopAtSignal</c> is a reaction a checkpoint sends; nobody authors it.</summary>
+        [Fact]
+        public void CE18090_EveryPlaceKeptAsNumbers_OffersTheMapPick()
+        {
+            var bare = typeof(FireAtPointParamsJsonDto).Assembly.GetTypes().Where(t => t.IsDefined(typeof(ParamsDtoAttribute), false)
+                && t.GetField("X")?.FieldType == typeof(float) && t.GetField("Y")?.FieldType == typeof(float)).ToArray();
+            Assert.Contains(typeof(BatonChargeParamsJsonDto), bare);
+            Assert.Equal(new[] { nameof(StopAtSignalParamsJsonDto) }, bare.Where(t => PointPickRow.For(t) is null).Select(t => t.Name).ToArray());
         }
 
         /// <summary>⭐ <c>CE-4979</c> (the squad half, walk 6 S-1) — a squad's Defend form writes the picked arc and its range (behaviors reads <c>MaxRange</c>, 0 = no limit).

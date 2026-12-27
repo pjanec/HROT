@@ -10,7 +10,7 @@ namespace Hrot.Presentation.Behavior;
 
 /// <summary>
 /// ⭐ <c>CE-18077</c> (found walking tutorial T60; docs/DESIGN_Orders_Params_Entity_Classes.md §"Pick point on map") — the pick row of a params form whose DTO carries
-/// <see cref="PointFieldsAttribute"/>: drawn right after the point's third number, as <see cref="SectorPickRow"/> is after its last field. The picked x and y go into the form's
+/// <see cref="PointFieldsAttribute"/>: drawn right after the point's last number, as <see cref="SectorPickRow"/> is after its last field. The picked x and y go into the form's
 /// fields (one edit of its buffer, committed on Apply); the height only when the pick has one (a 2-D click's 0 is "not picked", CE-3713). Steady frame: no allocation.
 /// </summary>
 public sealed class PointPickRow
@@ -49,13 +49,13 @@ public sealed class PointPickRow
 
     private void OnField(EditNode node)
     {
-        if (Picks is not { } picks || _x == null || _y == null || !ReferenceEquals(node, _z)) return;
+        if (Picks is not { } picks || _x == null || _y == null || !ReferenceEquals(node, _z ?? _y)) return;
         if (picks.TryConsumeLocationPick(PickPath, out var picked))
         {
             var at = picked.Local;
             _x.Binding?.SetBoxed(at.X);
             _y.Binding?.SetBoxed(at.Y);
-            if (at.HasHeight && at.Z != 0f) _z!.Binding?.SetBoxed(at.Z);
+            if (at.HasHeight && at.Z != 0f) _z?.Binding?.SetBoxed(at.Z);
             Drawer?.ValuesWrittenOutside();   // the cells re-read the values (CE-4986)
         }
 
@@ -65,6 +65,6 @@ public sealed class PointPickRow
         ImGui.TableSetColumnIndex(1);
         if (picks.IsPickPendingFor(PickPath)) ImGui.TextColored(new Vector4(1f, 1f, 0f, 1f), "[Picking...]");
         else if (ImGui.Button("Pick point on map##point")) picks.RequestLocationPick(PickPath);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Sets x and y. A click on the flat map leaves the height (z) as it is.");
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(_z == null ? "Sets x and y." : "Sets x and y. A click on the flat map leaves the height (z) as it is.");
     }
 }
