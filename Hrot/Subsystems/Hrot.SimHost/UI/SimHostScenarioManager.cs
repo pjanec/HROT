@@ -87,7 +87,7 @@ namespace Hrot.SimHost.UI
         /// <summary>
         /// ⭐ CE-259ax — asks the creation pack (<see cref="EntityCreation.RequestEntityCreation"/>) for one entity; then
         /// <c>NetworkSpawningSystem</c> creates a fully-networked entity with
-        /// <c>NetworkIdentity</c>, <c>NetworkAuthority</c>, and <c>NetworkSpawnRequest</c>.
+        /// <c>NetworkIdentity</c>, <c>NetworkAuthority</c>, and <c>TkbIdentity</c>.
         /// </summary>
         /// <param name="position">Initial world-space XY position in metres.</param>
         /// <param name="heading">Heading unit vector; yaw is derived from its angle from east.</param>

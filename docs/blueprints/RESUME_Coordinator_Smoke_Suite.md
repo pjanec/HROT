@@ -20,7 +20,7 @@ RELEARN
 | | state |
 |---|---|
 | ⭐ **the last act** | **every lane merged into `coordinator`** (user: *"Merge lanes"*) and pushed at **`24ec65db70`**: terrain, drone, ui, ship, backend, behaviors, tutorial (aero had nothing new). Conflicts resolved in the merge commits; the join and the duplicates are in the [NOTE](batches/NOTE_Coordinator_To_All_Lanes_Duplicate_Fixes_At_Merge.md) |
-| ⏳ **smoke on the merged tree** | was RUNNING at handoff (background in the old session, `JOBS=1 scripts/scenario-regression.sh --smoke`, log in that session's scratchpad) — ⛔ it dies with the old container. ⇒ **re-run it first**: `JOBS=1 scripts/scenario-regression.sh --smoke` in the background (~50 min, 77 canaries); a red canary ⇒ `--group <FEATURE>` and NOTE the owning lane |
+| ✅ **smoke on the merged tree** | **77 / 77 PASS** at `24ec65db70` (75 headless + 2 windowed, VOID 0, started 10:39, ~50 min) — the all-lanes merge is green on the canaries |
 | the merged tree's gates | builds green (Presentation, SimHost, Editor, AiShared tests); touched classes green (354 · 26 · 17 · 432); registry rails 4 / 5 — `TheFourRoutingTablesAgreeTests.ReadingARowAllocatesNothing("Device.Controls.*")` red twice in a larger run, green alone (treat as noise unless it repeats); catalogue **906 / 906**; rulings 892 / 892; wire ids clean |
 | ⚠ **one duplicate left on purpose** | *Pick on map* for bare X / Y / Z: drone `PlacePickRow` (CE-15024) and tutorial `PointPickRow` (CE-18077) — Point first, Place as fallback; `CE15024_…` rail relaxed (either path, 5 cm). → **ui to unify** (the NOTE); not yet dispatched as a handoff |
 | ⏸ **the hourly wake-up** | **PAUSED by the user** (`2026-12-27` 08:53): `trig_01HKZGctjyzVMUPjouk2TD6a`, enabled = false. ⛔ Do not re-enable or delete it unasked |
@@ -41,7 +41,7 @@ RELEARN
 
 ### 0b. Next, in order
 
-1. ⭐ **Re-run smoke on `coordinator`** (above) and report it; then `scripts/registry-rails.sh` in the background once more (the one noisy row).
+1. `scripts/registry-rails.sh` in the background once more (the one noisy row); smoke again only after the next merge.
 2. Write ui's handoff to **unify the two pick rows** (keep both lanes' rails' intent; one rounding rule) — ui is the editor's owner.
 3. When a walker finishes: re-count the uncovered capabilities across `origin/{ui,tutorial,drone}` (the script pattern in the tutorial handoffs: names of every PLAN / tutorial doc / checks.json vs `docs/capabilities.json`) and dispatch the next batch of 4–5. ⚠ The water / air side is nearly covered; ~110 remain on tutorial's side, ~20 on ui's training side.
 4. After every merge: the §2 "after EVERY merge" checks **plus** placing new scenarios in `docs/capabilities.json` (a tutorial key beside its PLAN row's models; keep the file's ONE-space indent — `json.dumps(…, indent=1, ensure_ascii=False)`).
@@ -50,9 +50,9 @@ RELEARN
 
 | question | lean given |
 |---|---|
-| where design docs belong (`docs/blueprints` holds most of them) | a placement rule, then move misfiled docs lazily with stubs (a bulk move = 497 files, 1 960 links) |
-| training management next steps | close CE-3567 (stale) · a test-health batch to backend · start the guided-missile training programme (CE-4830…4839) |
-| reclaim ~30 component ids (18 dead, 7 `Fake*` doubles, 5 `Bp*Demo`) — ids are 488 / 512 used | yes, with a recordings check first; and measure a 1 024-bit mask as a row |
+| where design docs belong | ✅ **DECIDED `2026-12-27`** (user: *"We leave design doc as they are for now"*) — no move |
+| training management next steps | ✅ **DECIDED** (user: *"No training management work, just close the stale item"*) — CE-3567 closed (its pages are built, T39 walked them) |
+| reclaim ~30 component ids | ✅ **DECIDED** (user: *"Reclaim unused component ids if really unused"*) — re-audit running (the earlier list was never written down); reclaim only what the evidence shows unused, recordings checked |
 
 **Ids now:** coordinator `CE-13268` next (tracker header); rulings next free **`R-4451`**. ⭐ Wire ids (attribute / component) have no lane blocks: collisions are resolved on merge (R-4448) — `python3 scripts/wire-id-check.py --ref origin/<lanes>` before every merge.
 
