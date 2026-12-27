@@ -1,0 +1,48 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T86_First_Contact.md - the answer key of tutorial T86 (CE-13256), built in the editor UI only on test-town. What: two soldiers without orders; an enemy fires at them from 150 m. One has his type's standing procedure, the other InertSop. Judge: the first goes for cover by himself (A), the second does nothing (R). Whether he fires back is not judged: 150 m is the edge of his sight. Rows from the model df-lone-soldier-reflex.",
+  "runFor": 40,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 the shot comes from 150 m away",
+      "on": "shot",
+      "by": "InfantrySoldier 3"
+    },
+    {
+      "name": "A2 the first soldier reacts by himself: he fights from cover",
+      "on": "task",
+      "who": "InfantrySoldier 1",
+      "is": "FightFromCover"
+    },
+    {
+      "name": "A3 he leaves the spot",
+      "on": "far",
+      "who": "InfantrySoldier 1",
+      "point": [
+        225,
+        180
+      ],
+      "m": 3
+    },
+    {
+      "name": "R1 the inert one stays where he is",
+      "on": "near",
+      "who": "InfantrySoldier 2",
+      "point": [
+        210,
+        185
+      ],
+      "within": 1,
+      "atEnd": true
+    },
+    {
+      "name": "R2 and never fires",
+      "never": {
+        "on": "shot",
+        "by": "InfantrySoldier 2"
+      }
+    }
+  ]
+}
