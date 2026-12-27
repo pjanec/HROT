@@ -37,7 +37,7 @@ Three stages, all on `basic-desert`: **A** the low opening, **B** the high openi
 
 | # | type | on screen — the gesture | subtitles | walked |
 |---|---|---|---|---|
-| 69.8 | 🖥 | *New Scenario… ▸* **basic-desert** ▸ `tut-69b-high-opening` ▸ Create; the helicopter as before, *Height* **3000**; `Flight Route` at 3000 m | The same helicopter, three thousand metres up. | ✅ |
+| 69.8 | 🖥 | *New Scenario… ▸* **basic-desert** ▸ `tut-69b-high-opening` ▸ Create; the helicopter as before, *Height* **3000**; `Flight Route` (300, 450) · (2500, 450) at 3000 m, well past the point where the team jumps | The same helicopter, three thousand metres up. It flies on past the jump. | ✅ |
 | 69.9 | 🖥 | `Canopy Route`: zoom out; (700, 480) · (1900, 240) · (3000, 480) · (3500, 480), out over the open plain, the last point *Kind* **Ground**; four operators `HAHO 1…4` under `HAHO team`, aboard | Three and a half kilometres, gently bent. That is why they must open high. | ✅ |
 | 69.10 | 🖥 | `HAHO team` ▸ *Orders ▸* **Canopy team flight** ▸ `Canopy Route` ▸ **Apply** | The same order. The long route makes them open high — and glide it. | ✅ |
 | 69.11 | 🖥 | *Friendly… ▸* **C-130H Hercules** at (330, 400); name `C-130`; *Height* **0**; a **Rifleman** `Loadmaster` ▸ *Crew & cargo* of the C-130 | A transport on the ground, its ramp up. One man inside. | ✅ **CE-15017** |
