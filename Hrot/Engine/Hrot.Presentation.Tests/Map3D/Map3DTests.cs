@@ -808,6 +808,36 @@ public sealed class Map3DTests
     }
 
     /// <summary>
+    /// ⭐ <c>CE-15025</c> (tutorial T80) — a ship, a boat and a transport plane are drawn on the 2-D map at their type's own hull, not at the 5 × 2.5 m default, and the placement ghost is the same
+    /// size; a soldier and a rifleman's gun keep the default symbol, and the area that picks the ship stays small (men are placed on her deck).
+    /// 🔴 Red-proof: drop the <c>HullDimensions</c> branch in <c>TryGetVehicleDimensions</c> ⇒ 0 (the renderer's default) ⇒ red.
+    /// </summary>
+    [Theory]
+    [InlineData(TkbEntityTypes.Ship_Small, true)]
+    [InlineData(TkbEntityTypes.Boat_Swift, true)]
+    [InlineData(TkbEntityTypes.Cargo_C130, true)]
+    [InlineData(TkbEntityTypes.Infantry_Grenadier, false)]
+    public void CE15025_AShipIsDrawnAtHerHullsSize(long type, bool hull)
+    {
+        var db = BuiltIn();
+        using var world = new EntityRepository();
+        world.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+        world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+        var e = world.CreateEntity();
+        world.AddComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)type });
+        Hrot.ScenarioEditor.Gizmos.EntityPresentationGizmoShared.TryGetVehicleDimensions(world, e, out float length, out float width);
+        var body = db.GetByType(type)!.GetDescriptor<Fdp.Toolkit.Tkb.Domain.BodyGeometryDto>();
+        Assert.Equal(hull ? (body!.Length, body.Width) : (0f, 0f), (length, width));
+        if (!hull) return;
+        if (type != TkbEntityTypes.Cargo_C130)   // … and as a vessel, not as the unknown type's magenta box
+            Assert.Equal(Hrot.Presentation.Map.EntityClassShapeLibrary.Vessel, new Hrot.Presentation.Map.EntityClassShapeLibrary().GetShape(null, db.GetByType(type)!.DisType.Value).Name);
+        Assert.True(length > 10f);
+        Fdp.Toolkit.Diagnostics.Gizmos.EntityFootprint.Dimensions(db.GetByType(type)!, out float ghostL, out float ghostW);
+        Assert.Equal((length, width), (ghostL, ghostW));
+        Assert.True(Fdp.Toolkit.Diagnostics.Gizmos.EntityFootprint.InteractionRadiusMetres(world, e) < 4f);
+    }
+
+    /// <summary>
     /// ⭐ terrain's note (NOTE_Terrain_To_Ui_Obstacle_Drawing, CE-4656) — a baked CULTURAL-FEATURE obstacle (DIS kind 5: sandbags, block, crate,
     /// barrel, jersey barrier, guard booth, wreck) has ONE drawer, the terrain mesh's material box: the 3-D body layer draws nothing for it (the
     /// no-body look). The parked car (kind 1) stays a car the body layer draws (CE-4656 took it off the terrain side).
@@ -847,6 +877,8 @@ public sealed class Map3DTests
                     string a = byClass.GetShape(null, d.Value).Name, b = bySwitch.GetShape(null, d.Value).Name;
                     // ⭐ SR-178 — the ONE deliberate difference: the class table's ScenarioMacro (5.0.*.90) has its own marker profile; GizmoMap's
                     //   DIS switch (the non-HROT hosts' fallback) cannot know an HROT class and keeps the cultural-feature footprint.
+                    // ⭐ CE-15025 — a vessel (1.3, 1.4) has her own hull outline; the switch knows none and answers its fallback box.
+                    if (kind == 1 && domain is (3 or 4) && a == Hrot.Presentation.Map.EntityClassShapeLibrary.Vessel && b == GizmoMap.Presentation.Shapes.DefaultEntityShapeLibrary.Fallback) continue;
                     if (a != b && !(kind == 5 && category == 90 && a == GizmoMap.Presentation.Shapes.DefaultEntityShapeLibrary.ScenarioMacro))
                         moved.Add($"{d}: {b} -> {a}");
                 }

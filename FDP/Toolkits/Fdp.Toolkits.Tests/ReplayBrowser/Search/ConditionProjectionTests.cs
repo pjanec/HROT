@@ -27,7 +27,7 @@ namespace Fdp.Toolkits.Tests.ReplayBrowser.Search
             "under-fire" => new[] { new FactValues(Number: 0.5f) },
             "side" => new[] { new FactValues(Side: ForceId.Hostile) },
             "objective-state" => new[] { new FactValues(State: (int)ObjectiveState.Achieved) },
-            "fired" => new[] { new FactValues(Number: 3) },
+            "fired" or "task-done" => new[] { new FactValues(Number: 3) },
             "task-time" => new[] { new FactValues(Number: 300) },   // ⭐ P-7 — "the task has run for 5 min" (Mission context)
             "time" => new[] { new FactValues(Number: 60, Number2: double.MaxValue), new FactValues(Number: 0, Number2: 150), new FactValues(Number: 60, Number2: 150) },
             _ => new[] { default(FactValues) },
@@ -67,6 +67,38 @@ namespace Fdp.Toolkits.Tests.ReplayBrowser.Search
             Assert.False(fn(w, With(0, 0, 0)));                                                   // no plan at all
             Assert.False(fn(w, w.CreateEntity()));                                                // no queue
             Assert.Equal("has finished its orders", FactCatalogue.Find("orders-done")!.Words(default, false));
+        }
+
+        /// <summary>
+        /// ⭐ CE-15007 (drone; tutorial T55) — <i>"has finished task 3"</i> on a named unit is true once THAT task ended and not before; a plan's own leaf, which
+        /// names its unit itself, is left alone (Custom, its unit not lost). 🔴 Red-proof (compiles): <c>Build</c> dropping the task number ⇒ it reads the unit's
+        /// current task ⇒ red; <c>Read</c> not asking for an empty unit ⇒ the plan's leaf is claimed ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE15007_HasFinishedTaskN_ReadsThatTaskOfThatUnit_AndLeavesAPlansOwnLeafAlone()
+        {
+            using var w = new EntityRepository();
+            w.RegisterComponent<Fdp.Toolkit.Behavior.Components.MissionPlanQueue>();
+            var fact = FactCatalogue.Find("task-done")!;
+            Assert.Equal("has finished task 3", fact.Words(new FactValues(Number: 3), false));
+            var fn = new PredicateCompiler(new StructEdit.Reflection.ComponentEditServiceBuilder().Build()).CompileComponentPredicate(fact.Build(new FactValues(Number: 3)));
+            var boat = w.CreateEntity();
+            w.AddComponent(boat, new Fdp.Toolkit.Behavior.Components.MissionPlanQueue { TaskCount = 6, CurrentTask = 1 });
+            void End(int task)
+            {
+                Span<Fdp.Toolkit.Behavior.Components.MissionPhaseOutcome> o = w.GetComponentRW<Fdp.Toolkit.Behavior.Components.MissionPlanQueue>(boat).Outcomes;
+                o[task - 1] = Fdp.Toolkit.Behavior.Components.MissionPhaseOutcome.Done;
+            }
+            End(2);
+            Assert.False(fn(w, boat));   // it has ended task 2, its current one: not task 3
+            End(3);
+            Assert.True(fn(w, boat));
+            Assert.False(fn(w, w.CreateEntity()));   // no plan
+
+            var plans = new TaskFinishedPredicateDto { Unit = new EntityLink(new EntityRef(812)), Task = 3 };
+            Assert.True(RowProjection.RowOf(plans).IsCustom);
+            Assert.Same(plans, RowProjection.ToDto(RowProjection.RowOf(plans)));
+            Assert.Null(FactCatalogue.Recognise(plans, out _));
         }
 
         [Fact]

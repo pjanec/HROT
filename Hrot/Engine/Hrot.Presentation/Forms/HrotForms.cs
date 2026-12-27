@@ -255,6 +255,29 @@ public static class HrotForms
             },
             new FormField
             {
+                // ⭐ CE-15017 (found walking tutorial T69) — an aircraft's height above the ground: where a flight, or a jump, starts
+                Label = "Height", Unit = "m", Min = 0, InfoTip = "above the ground under it; 0 = parked, on its wheels",
+                Has = FlightHeight.Has,
+                ReadNumber = FlightHeight.Read,
+                Apply = (w, e, v, _) => FlightHeight.Set(w, e, v),
+            },
+            new FormField
+            {
+                // ⭐ CE-15015 (found walking tutorial T68) — a drawn route could not be CLOSED: a plane's racetrack, a patrol's round
+                Label = "Closed loop", Kind = FieldKind.Toggle, InfoTip = "a line from the last waypoint back to the first, round and round",
+                Has = (w, e) => w.HasManagedComponent<Hrot.Map.Common.Components.RoutePlan>(e),
+                ReadNumber = (w, e) => ((Fdp.ModuleHost.Abstractions.ISimulationView)w).GetManagedComponentRO<Hrot.Map.Common.Components.RoutePlan>(e) is { IsLoop: true } ? 1 : 0,
+                Apply = (w, e, v, _) =>
+                {
+                    Fdp.Toolkit.Replication.Edits.EditSteps.Run(w, e, "Route loop", (sim, x) =>
+                    {
+                        if (((Fdp.ModuleHost.Abstractions.ISimulationView)sim).GetManagedComponentRO<Hrot.Map.Common.Components.RoutePlan>(x) is { } plan) sim.SetManagedComponent(x, plan with { IsLoop = v != 0, Version = plan.Version + 1 });
+                    });
+                    return null;
+                },
+            },
+            new FormField
+            {
                 // ⭐ U-23 part 5 — the make-playable toggle (was the Playable tab's): an owner-side add / remove, the ONE op (PlayableOps)
                 Label = "Playable", Kind = FieldKind.Toggle,
                 Has = (w, e) => w.IsComponentTypeRegistered<Hrot.Common.Playable>() && IsActor(w, e),   // ⭐ CE-6592 ⑨ — not a map graphic
@@ -413,6 +436,18 @@ public static class HrotForms
                 AddLabel = "Commander...",
                 Add = AssignCommander,
             },
+            // ⭐ CE-13114 (Water & Boats §10.12) — STOWED ABOARD: the ship a squad's men wait in until it launches them in its boats. Only for a squad.
+            new FormList
+            {
+                Label = "Stowed aboard",
+                Has = LandingForce.IsSquad,
+                Fill = LandingForce.Fill,
+                Footer = (w, e) => LandingForce.ShipOf(w, e).IsNull ? "not aboard a ship" : "its men appear when the ship launches its boats",
+                RemoveLabel = "Take off",
+                Remove = (w, it) => LandingForce.TakeOff(w, it.Item),
+                AddLabel = "Stow aboard...",
+                Add = LandingForce.Stow,
+            },
             // ⭐ U-24 / S5 — carried by: a soldier carries him (Carried · Dragged · Stretcher + the second man of a stretcher). Put down → the ONE disembark; Carried by… → the ONE embark with a carry mode.
             //   how he is carried is the Carried as field; the second man of a stretcher is the Second man list
             new FormList
@@ -494,7 +529,7 @@ public static class HrotForms
     }
 
     /// <summary>⭐ CE-4973 (LC-47) — a soldier's rows (his weapon, what is in hand, aboard, carried, carries, second man) are not a UNIT's (a squad, a platoon: <see cref="UnitFacts.IsUnit"/>).</summary>
-    private static bool IsMan(EntityRepository w, Entity e) => !UnitFacts.IsUnit(w, e) && IsActor(w, e);   // ⭐ CE-4973 / CE-6592 — a man's rows: not a unit, and an actor
+    private static bool IsMan(EntityRepository w, Entity e) => !UnitFacts.IsUnit(w, e) && !UnitFacts.IsUnitType(w, e) && IsActor(w, e);   // ⭐ CE-4973 / CE-6592 — a man's rows: not a unit, and an actor
 
     /// <summary>⭐ CE-6592 ⑨ (ui; found walking tutorial T12) — a MAP GRAPHIC (a route, an area, a minefield, a weather region — <see cref="Fdp.Toolkit.Perception.MapGraphic"/>,
     /// the ONE marker <see cref="Fdp.Toolkit.Perception.PhysicalPresence.IsHidden"/> reads) is not an actor: it boards nothing, knows nothing, answers to no commander, is not
@@ -584,7 +619,7 @@ public static class HrotForms
         if (!a.IsNull) into.Add(new FormListItem(CarryWords[4], NameOf(w, a, "(a soldier)"), e));
     }
 
-    private static FixedString64 NameOf(EntityRepository w, Entity e, string fallback)
+    internal static FixedString64 NameOf(EntityRepository w, Entity e, string fallback)
         => w.IsComponentTypeRegistered<EntityInfo>() && w.HasComponent<EntityInfo>(e) ? w.GetComponentRO<EntityInfo>(e).Name : new FixedString64(fallback);
 
     /// <summary>⭐ L-13 — his commander (<c>UnitSubordinate.Commander</c>, alive and not himself), or <see cref="Entity.Null"/>.</summary>
@@ -823,6 +858,11 @@ public static class HrotForms
                 ListLabel = "From the ORBAT...",   // ⭐ CE-18022 — a UNIT has no body to click, so naming it from the list is the ONLY way to put a whole squad aboard
                 Add = PutAboard,
             },
+            // ⭐ CE-15032 (found walking tutorial T83) — an EMPTY crew seat its type declares, one line each: 📐 "Put aboard..." always asks for a passenger's seat, so nothing in the editor could
+            //   put a man at the wheel of a bus. Once taken, the line goes and the Seats list says who sits there.
+            CrewSeat("Driver's seat", "Put at the wheel...", Fdp.Toolkit.Behavior.Components.SeatRole.Driver),
+            CrewSeat("Gunner's seat", "Put at the gun...", Fdp.Toolkit.Behavior.Components.SeatRole.Gunner),
+            CrewSeat("Commander's seat", "Put in command...", Fdp.Toolkit.Behavior.Components.SeatRole.Commander),
             // ⭐ SD-S5e (D-173 ②) — the vehicle's DEVICE STATIONS: what is mounted on them (DeviceEquip.KitOf), Take away; Mount device… opens the ONE type picker on Devices
             //   and the chosen type goes to the ONE DeviceEquip.Equip (its first free station that takes it). Shown only for a host with a device station.
             new FormList
@@ -838,6 +878,33 @@ public static class HrotForms
             },
         },
     };
+
+    private static FormList CrewSeat(string label, string add, Fdp.Toolkit.Behavior.Components.SeatRole role) => new()
+    {
+        Label = label, RowLabels = RoleWords,
+        Has = (w, e) => HasFreeSeat(w, e, role),
+        Fill = static (_, _, _) => { },
+        Footer = static (_, _) => "empty",
+        AddLabel = add, ListLabel = "From the ORBAT...",
+        Add = (w, vehicle, man) => PutInCrew(w, vehicle, man, role),
+    };
+
+    private static bool HasFreeSeat(EntityRepository w, Entity e, Fdp.Toolkit.Behavior.Components.SeatRole role)
+    {
+        if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.CarrierSeats>() || !w.HasComponent<Fdp.Toolkit.Behavior.Components.CarrierSeats>(e)) return false;
+        ref readonly var seats = ref w.GetComponentRO<Fdp.Toolkit.Behavior.Components.CarrierSeats>(e);
+        ref readonly var buf = ref w.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(e);
+        for (int i = 0; i < SeatCountOf(w, e); i++) if (seats.Roles[i] == role && buf.Passengers[i].IsNull) return true;
+        return false;
+    }
+
+    private static string? PutInCrew(EntityRepository w, Entity vehicle, Entity man, Fdp.Toolkit.Behavior.Components.SeatRole role)
+    {
+        if (man == vehicle) return "a vehicle cannot board itself";
+        if (IsUnitEntity(w, man)) return "one man sits there: pick him, not his unit";
+        if (!Hrot.Common.Orders.EmbarkOrders.CanOffer(w, man)) return "this cannot be put aboard (already aboard, a vehicle or a weapon)";
+        return Hrot.Common.Orders.EmbarkOrders.Embark(w, man, vehicle, role) ? null : "not sent";
+    }
 
     private static readonly string[] FreeWords = BuildFreeWords();
     private static string[] BuildFreeWords()

@@ -103,7 +103,25 @@ public sealed partial class ClusterMaster
     }
 
     /// <summary>A scenario save began its node round (<c>SerializeLocal</c>) under <paramref name="txId"/>.</summary>
-    private void NoteSaveRoundStarted(Guid txId) => _saveRounds.Add(txId);
+    private void NoteSaveRoundStarted(Guid txId, string scenarioName)
+    {
+        _saveRounds.Add(txId);
+        _saveNames[txId] = scenarioName;
+    }
+
+    /// <summary>The name each save round in flight writes.</summary>
+    private readonly Dictionary<Guid, string> _saveNames = new();
+
+    /// <summary>
+    /// ⭐ CE-15021 (found walking tutorial T69) — a save under ANOTHER name (<i>New Scenario</i>'s first save of its template, <i>Save As</i>) makes that name the scenario being edited, once the file is on disk.
+    /// 📌 Before, the master kept the name it had LOADED: a new scenario was autosaved into its template's folder — it had no recovery of its own after a crash, and every later new scenario on that terrain
+    /// was offered this one's work (<i>"Recover unsaved changes?"</i>). ⛔ A save AS A RECIPE is a copy: what is open keeps its name.
+    /// </summary>
+    private void NoteSavedUnder(Guid txId, bool succeeded)
+    {
+        if (!_saveNames.Remove(txId, out var name) || !succeeded || _currentDsmState != ClusterState.OperatingEdit) return;
+        if (!Fdp.Toolkit.Orchestration.ContentLayout.IsScenarioRecipeName(name)) _currentScenarioId = name;
+    }
 
     /// <summary>
     /// ⭐ CE-4093 — a node round completed: a scenario save's failed ⇒ the scenario is unsaved; one that succeeded waits for the NAS pull + merge
@@ -113,9 +131,9 @@ public sealed partial class ClusterMaster
     {
         NoteAutosaveRoundDone(txId, failed);   // ⭐ CE-4099 — the autosave's node round (not a save round: it never touches the facts below)
         if (!_saveRounds.Remove(txId)) return;
-        if (failed) { _saveFailedSinceLoad = true; return; }
+        if (failed) { _saveFailedSinceLoad = true; NoteSavedUnder(txId, false); return; }
         if (aggregated is List<Hrot.Network.Orchestration.FileManifestEntry> { Count: > 0 }) _saveMerges.Add(txId);
-        else { _saveFailedSinceLoad = false; RecoveredAutosaveSinceLoad = false; }   // nothing to pull: the save is complete
+        else { _saveFailedSinceLoad = false; RecoveredAutosaveSinceLoad = false; NoteSavedUnder(txId, true); }   // nothing to pull: the save is complete
     }
 
     /// <summary>⭐ CE-4093 — the pull + merge of a scenario save reported: complete ⇒ the file on disk is current; failed ⇒ it is not.</summary>
@@ -123,6 +141,7 @@ public sealed partial class ClusterMaster
     {
         if (!_saveMerges.Remove(txId)) return;
         _saveFailedSinceLoad = !succeeded;
+        NoteSavedUnder(txId, succeeded);
         if (succeeded) RecoveredAutosaveSinceLoad = false;   // ⭐ CE-4099 A7 — the recovered world is on disk now
     }
 
@@ -136,6 +155,7 @@ public sealed partial class ClusterMaster
         RecoveredAutosaveSinceLoad = loadsIntoEditing && recoversAutosave;   // ⭐ CE-4099 A7 — what is open is the autosave, not the saved file
         _saveRounds.Clear();
         _saveMerges.Clear();
+        _saveNames.Clear();
         LastUnsavedCheck = null;
     }
 }

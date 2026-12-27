@@ -209,6 +209,25 @@ namespace Hrot.Presentation.Tests.Behavior
             }
         }
 
+        /// <summary>⭐ <c>CE-15024</c> (tutorial T80) — an order whose place is bare X / Y (/ Z) numbers takes it from the map: every such DTO there is, and only those.
+        /// 🔴 Red-proof: <c>drawer.AfterField = place.AfterField</c> not set ⇒ the pick is never consumed ⇒ 0 stays ⇒ red.</summary>
+        [Fact]
+        public void CE15024_BareXYNumbers_ArePickedOnTheMap_InOneEdit()
+        {
+            var bare = new[] { typeof(FireAtPointParamsJsonDto), typeof(SuppressParamsJsonDto), typeof(BatonChargeParamsJsonDto), typeof(CarryCasualtyParamsJsonDto), typeof(DoorLocksmithParamsJsonDto) };
+            foreach (var type in bare)
+            {
+                var session = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), type, "{}");
+                var picks = new PickingContext { Location = new PointLink(new Fdp.Core.WorldPoint(299.04f, 252f, 0.4f)) };
+                DrawOneFrame(session, picks);
+                Assert.Contains(PlacePickRow.PickPath, picks.AskedPaths);
+                var dto = session.Commit();
+                Assert.Equal((299f, 252f), ((float)type.GetField("X")!.GetValue(dto)!, (float)type.GetField("Y")!.GetValue(dto)!));
+                if (type.GetField("Z") is { } z) Assert.Equal(0.4f, (float)z.GetValue(dto)!);
+            }
+            Assert.Null(PlacePickRow.For(typeof(FireAtTargetParamsJsonDto)));
+        }
+
         /// <summary>⭐ P-7 7d — the pick scope of a task's form (what the retired <c>Task0</c> answered): a field <c>X</c> picks at <c>$.tasks[0].X</c>.</summary>
         private const string Task0 = "$.tasks[0]";
 

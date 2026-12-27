@@ -70,7 +70,30 @@ public sealed class TheTaskPickerTests : IDisposable
         return TaskPicker.Entries(u.Dis, u.Svc.GetAvailableBehaviorChoices(u.Net), ParamsDtoRegistry.Default, developer: true);   // ⭐ CE-6558 — these rails count the tests behind the tick
     }
 
-    private static Dictionary<string, List<string>> Folders(IEnumerable<PickerEntry> entries, bool hidden)
+/// <summary>⭐ CE-15013 (found walking tutorial T65) — a unit's list holds ITS way of an order only: a helicopter is offered <i>Move</i> and <i>Attack</i>, never the ground vehicle's
+    /// <i>Platform move</i> / <i>Platform attack</i> beside them (picked, the helicopter stayed where it was); the vehicle's own list is unchanged by it. 🔴 Red-proof (compiles):
+    /// <c>IsAnotherClassesOrder</c> returning false ⇒ red.</summary>
+    [Fact]
+    public void CE15013_AHelicopterIsNotOfferedTheGroundVehiclesWayOfItsOwnOrders()
+    {
+        var names = EntriesOf(TkbEntityTypes.Heli_AH64).Select(e => e.Name).ToList();
+        Assert.Contains("Move", names);
+        Assert.Contains("Attack", names);
+        Assert.DoesNotContain("Platform move", names);
+        Assert.DoesNotContain("Platform attack", names);
+        Assert.Contains("Move", EntriesOf(TkbEntityTypes.Boat_Swift).Select(e => e.Name));
+    }
+
+    /// <summary>⭐ CE-15014 (found walking tutorial T68) — an aircraft and a boat are offered <i>Follow route</i>: every flight and every passage in the scenarios is one, and the author could not
+    /// give it. 🔴 Red-proof (compiles): <c>FollowRoute</c>'s classes without <c>AirPlatform</c> ⇒ red.</summary>
+    [Theory]
+    [InlineData(TkbEntityTypes.Jet_AttackA10)]
+    [InlineData(TkbEntityTypes.Heli_AH64)]
+    [InlineData(TkbEntityTypes.Boat_Swift)]
+    public void CE15014_AnAircraftAndABoatAreOfferedFollowRoute(long type)
+        => Assert.Contains("Follow route", EntriesOf(type).Select(e => e.Name));
+
+        private static Dictionary<string, List<string>> Folders(IEnumerable<PickerEntry> entries, bool hidden)
     {
         var d = new Dictionary<string, List<string>>();
         foreach (var e in entries)

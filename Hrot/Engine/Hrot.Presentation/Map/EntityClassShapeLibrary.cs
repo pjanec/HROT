@@ -23,6 +23,8 @@ public sealed class EntityClassShapeLibrary : IEntityShapeLibrary
         ["Helicopter"] = DefaultEntityShapeLibrary.RotaryWing,
         ["AirPlatform"] = DefaultEntityShapeLibrary.FixedWing,
         ["LandPlatform"] = DefaultEntityShapeLibrary.GroundVehicle,
+        ["SurfacePlatform"] = Vessel,      // ⭐ CE-15025 — a boat, a ship: her hull, the bow pointed (it was the unknown type's magenta box)
+        ["SubsurfacePlatform"] = Vessel,
         ["Person"] = DefaultEntityShapeLibrary.Humanoid,
         ["CulturalFeature"] = DefaultEntityShapeLibrary.CulturalFeature,   // ⭐ CE-3148 — a static obstacle's footprint
         ["ScenarioMacro"] = DefaultEntityShapeLibrary.ScenarioMacro,       // ⭐ SR-178 — the instance's OWN marker (a square frame with an M); its colour is Hrot.Common MacroMarker, set in EntityPresentationGizmo
@@ -61,6 +63,15 @@ public sealed class EntityClassShapeLibrary : IEntityShapeLibrary
     };
 
     /// <summary>⭐ CE-3723 (NOTE_Backend_To_Ui_Placed_Ladders ②) — the PLACED LADDER's map icon: two rails and four rungs, long axis = the way the climber faces (toward the wall), so the icon also shows which side he starts from.</summary>
+    /// <summary>⭐ CE-15025 (found walking tutorial T80) — a vessel from above: a transom stern, straight sides, a pointed bow (x forward). Drawn at her hull's size
+    /// (<c>EntityPresentationGizmoShared.TryGetVehicleDimensions</c>).</summary>
+    public const string Vessel = "vessel";
+
+    private static readonly EntityShapeProfile VesselOutline = new()
+    {
+        Name = Vessel, Elements = new[] { Closed((-0.50f, -0.42f), (-0.40f, -0.50f), (0.22f, -0.50f), (0.40f, -0.28f), (0.50f, 0f), (0.40f, 0.28f), (0.22f, 0.50f), (-0.40f, 0.50f), (-0.50f, 0.42f)) },
+    };
+
     public const string PlacedLadder = "placed_ladder";
 
     private static readonly EntityShapeProfile LadderOutline = new()
@@ -87,6 +98,7 @@ public sealed class EntityClassShapeLibrary : IEntityShapeLibrary
         if (Hrot.UI.Common.Map3D.VisualFamilies.Of(new DISEntityType { Value = fallbackDisType }) == Hrot.UI.Common.Map3D.VisualFamily.PlacedLadder) return LadderOutline;   // ⭐ CE-3723 — a ladder, not the obstacle's bare footprint
         if (AnimalProfileNameOf(new DISEntityType { Value = fallbackDisType }) is { } animal) return AnimalOutlines[animal];   // ⭐ CE-4623 — before the class walk: Kind 3 would be the man's line
         var name = ProfileNameOf(new DISEntityType { Value = fallbackDisType });
+        if (name == Vessel) return VesselOutline;
         return name != null && _outlines.TryGetProfile(name, out var profile)
             ? profile
             : new EntityShapeProfile { Name = DefaultEntityShapeLibrary.Fallback };

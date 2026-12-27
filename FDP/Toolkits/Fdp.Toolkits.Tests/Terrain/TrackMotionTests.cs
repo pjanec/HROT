@@ -187,6 +187,45 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-15027</c> (tutorial T80) — a man who steps into the doorway while the door is CLOSING on a departure (the call already taken off the queue) opens it again; once he steps away the car still
+        /// goes where it was called. 🔴 Red-proof: the open car looks at the queue only ⇒ it never leaves ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE15027_AManWhoStepsInWhileItCloses_DoesNotMakeItForgetItsCall()
+        {
+            var car = Car();
+            Tick();
+            Call(car, 2);
+            Assert.True(Run(() => State(car).Phase == TrackPhase.Closing, 10f));
+            var man = Body(new Vector3(8.0f, 3f, Stops()[0].Z));
+            Assert.True(Run(() => State(car).Phase == TrackPhase.Open, 10f), "it opens again for him");
+            Assert.False(Run(() => State(car).Phase == TrackPhase.Moving, 15f), "and waits while he stands there");
+            _w.SetComponent(man, new SimTransform { Position = new Vector3(5f, 3f, Stops()[0].Z), Rotation = Quaternion.Identity });
+            Assert.True(Run(() => State(car).At == 2, 30f), "then it goes to the floor it was called to");
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-15027</c> (tutorial T80) — a landing door that did not shut (a man was still in its leaf's way) is told to close AGAIN, not once. 📐 live: the car stood in Closing for good.
+        /// 🔴 Red-proof: drop the second <c>CloseDoors</c> ⇒ one Close command ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE15027_ALandingDoorThatDidNotShut_IsToldAgain()
+        {
+            if (!_w.Bus.IsRegistered<DoorCommandEvent>()) _w.Bus.Register<DoorCommandEvent>();
+            int idx = -1;
+            for (int i = 0; i < _world.Doors.Count; i++) if (_world.Doors[i].Key.EndsWith("/lift-0", StringComparison.Ordinal)) idx = i;
+            var door = _w.CreateEntity();
+            _w.AddComponent(door, new DoorState { State = TerrainDoorState.Open });
+            _w.SetManagedComponent(door, new TerrainObjectKey { Key = _world.Doors[idx].Key });
+            var car = Car();
+            Tick();
+            Call(car, 2);
+            int asked = 0;
+            Run(() => { foreach (ref readonly var c in _w.ReadEvents<DoorCommandEvent>()) if (c.Door == door && c.Verb == DoorVerb.Close) asked++; return false; }, 12f);
+            Assert.InRange(asked, 2, 8);   // again and again, not every tick
+        }
+
+        /// <summary>
         /// ⭐ D2 ② — the car does not leave while a landing door is OPEN (both shut, TR-5): the ground floor's landing door entity held open ⇒ the car stays; shut ⇒ it leaves.
         /// 🔴 Red-proof: leave without reading the doors (DoorsShut always true) ⇒ it leaves with the landing door open.
         /// </summary>

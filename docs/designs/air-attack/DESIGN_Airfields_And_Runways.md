@@ -744,6 +744,10 @@ graph TD
 
 Scenario: `af-heli-park` — two UH-60s go home at the same moment, an A-10 on the first spot: each on its own free spot, never standing on the strip.
 
+⭐ **Found walking tutorial T82** *(drone, `2026-12-27`)*: **CE-15031** — `Airfields.Ahead` looked 2 s ahead at a crossing body's own movement while the plane needs 4 s to stop from taxi speed, so a jet stopped with its nose
+on a crossing jeep's track (7.6 m between centres); it now looks as far ahead in time as its reach at that speed (2–5 s). **CE-15029** — a plane put on a parking spot (any aircraft born *on the ground* or on a deck) stands on
+its gear: `SpawnLevels.Apply` adds `FlightGround.RestHeightOf`. Keys: `tut-82-busy-airfield`, `tut-82b-shot-down`, `tut-82c-ground-traffic`.
+
 ## ⭐ CE-14033 — **ui's geometry is NOT the cause: it is the AUTHORED runway** *(aero, `2026-12-25`)*
 
 ### 1. The reproduction attempt, and what it rules out

@@ -566,6 +566,9 @@ wall / concrete block / crate 5 ⇒ a new **`cultural_feature`** profile, the fo
 `ObstacleShape` (per instance). The emergency box stays what it was meant to be: an UNKNOWN type. Rail
 `Map3DTests.CE3148_EveryObstacle_HasADisType_TheCarDrawsAsACar_TheRestAsTheirFootprint_AtTheirSize`.
 
+⭐ **CE-15025** *(drone, `2026-12-27`, tutorial T80)* — a ship, a boat and a large aircraft are drawn at their type's own HULL, not at the 5 × 2.5 m default: `SurfacePlatform` has its own outline (`Vessel`, the bow pointed)
+and `TryGetVehicleDimensions` ends at `EntityFootprint.HullDimensions` (never smaller than the default; for the drawing only — the pick area stays small, men are placed on her deck).
+
 #### 3.8.5 ⭐⭐⭐ THE HEALTH BAR — it existed, it was deleted, it is being restored
 
 | | |

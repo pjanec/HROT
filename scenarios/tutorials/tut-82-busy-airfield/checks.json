@@ -1,0 +1,78 @@
+{
+ "$doc": "docs/presentation/tutorials/TUTORIAL_T82_The_Busy_Airfield.md - (F) what happens, (R) realism (R-3130); rows from its model af-two-planes",
+ "runFor": 420,
+ "golden": false,
+ "expect": [
+  {
+   "name": "R1 never two aircraft on the strip at once",
+   "never": {
+    "on": "field",
+    "who": "*er",
+    "path": "FlightState.Airborne",
+    "op": "==",
+    "value": 0,
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": ">=",
+      "value": 2395
+     },
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<=",
+      "value": 4405
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": ">=",
+      "value": 1077
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": "<=",
+      "value": 1123
+     }
+    ],
+    "quantifier": "atLeast:2"
+   }
+  },
+  {
+   "name": "F1a the lander touches down",
+   "on": "field",
+   "who": "Lander",
+   "path": "RunwayLog.Touchdowns",
+   "op": ">=",
+   "value": 1,
+   "before": 400
+  },
+  {
+   "name": "F1b the departer lifts off",
+   "on": "field",
+   "who": "Departer",
+   "path": "RunwayLog.LiftOffs",
+   "op": ">=",
+   "value": 1,
+   "before": 400
+  },
+  {
+   "name": "R Lander is never lost",
+   "never": {
+    "on": "field",
+    "who": "Lander",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  },
+  {
+   "name": "R Departer is never lost",
+   "never": {
+    "on": "field",
+    "who": "Departer",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  }
+ ]
+}

@@ -1,0 +1,443 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - tutorial T69 Free-fall teams (CE-13239; PLAN_Tutorials 2e R59), built in the editor UI only (docs/presentation/tutorials/TUTORIAL_T69_Free_Fall_Teams.md). Rows from its model ab-halo-team, on basic-desert (ground at 0). The high opening, the jumper under fire and the boarding are the second key, tut-69b-high-opening.",
+ "runFor": 480,
+ "golden": false,
+ "anchors": {
+  "apart": {
+   "on": "far",
+   "who": "HALO 4",
+   "from": "HALO 3",
+   "m": 20
+  },
+  "firstDown": {
+   "on": "field",
+   "who": "*HALO ",
+   "path": "Descent.Phase",
+   "op": "==",
+   "value": "Landed"
+  }
+ },
+ "expect": [
+  {
+   "name": "(F1.1) operator 1 has an open canopy at 900 m or above",
+   "on": "field",
+   "who": "HALO 1",
+   "path": "Descent.Phase",
+   "op": "==",
+   "value": "Canopy",
+   "also": [
+    {
+     "path": "SimTransform.Position.2",
+     "op": ">=",
+     "value": 900
+    }
+   ]
+  },
+  {
+   "name": "(F2.1) he passes the route's first point",
+   "on": "near",
+   "who": "HALO 1",
+   "point": [
+    380,
+    450
+   ],
+   "within": 100
+  },
+  {
+   "name": "(F3.1) he lands by the landing point",
+   "on": "field",
+   "who": "HALO 1",
+   "path": "Descent.Phase",
+   "op": "==",
+   "value": "Landed",
+   "also": [
+    {
+     "path": "SimTransform.Position.0",
+     "op": ">",
+     "value": 500
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 620
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": ">",
+     "value": 390
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": "<",
+     "value": 510
+    }
+   ]
+  },
+  {
+   "name": "(R1.1) he never comes down faster than 8 m/s near the ground",
+   "never": {
+    "on": "field",
+    "who": "HALO 1",
+    "path": "SimVelocity.Linear.2",
+    "op": "<",
+    "value": -8,
+    "also": [
+     {
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 50
+     },
+     {
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "(R2.1) he is not lost",
+   "never": {
+    "on": "field",
+    "who": "HALO 1",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  },
+  {
+   "name": "(F1.2) operator 2 has an open canopy at 900 m or above",
+   "on": "field",
+   "who": "HALO 2",
+   "path": "Descent.Phase",
+   "op": "==",
+   "value": "Canopy",
+   "also": [
+    {
+     "path": "SimTransform.Position.2",
+     "op": ">=",
+     "value": 900
+    }
+   ]
+  },
+  {
+   "name": "(F2.2) he passes the route's first point",
+   "on": "near",
+   "who": "HALO 2",
+   "point": [
+    380,
+    450
+   ],
+   "within": 100
+  },
+  {
+   "name": "(F3.2) he lands by the landing point",
+   "on": "field",
+   "who": "HALO 2",
+   "path": "Descent.Phase",
+   "op": "==",
+   "value": "Landed",
+   "also": [
+    {
+     "path": "SimTransform.Position.0",
+     "op": ">",
+     "value": 500
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 620
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": ">",
+     "value": 390
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": "<",
+     "value": 510
+    }
+   ]
+  },
+  {
+   "name": "(R1.2) he never comes down faster than 8 m/s near the ground",
+   "never": {
+    "on": "field",
+    "who": "HALO 2",
+    "path": "SimVelocity.Linear.2",
+    "op": "<",
+    "value": -8,
+    "also": [
+     {
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 50
+     },
+     {
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "(R2.2) he is not lost",
+   "never": {
+    "on": "field",
+    "who": "HALO 2",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  },
+  {
+   "name": "(F1.3) operator 3 has an open canopy at 900 m or above",
+   "on": "field",
+   "who": "HALO 3",
+   "path": "Descent.Phase",
+   "op": "==",
+   "value": "Canopy",
+   "also": [
+    {
+     "path": "SimTransform.Position.2",
+     "op": ">=",
+     "value": 900
+    }
+   ]
+  },
+  {
+   "name": "(F2.3) he passes the route's first point",
+   "on": "near",
+   "who": "HALO 3",
+   "point": [
+    380,
+    450
+   ],
+   "within": 100
+  },
+  {
+   "name": "(F3.3) he lands by the landing point",
+   "on": "field",
+   "who": "HALO 3",
+   "path": "Descent.Phase",
+   "op": "==",
+   "value": "Landed",
+   "also": [
+    {
+     "path": "SimTransform.Position.0",
+     "op": ">",
+     "value": 500
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 620
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": ">",
+     "value": 390
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": "<",
+     "value": 510
+    }
+   ]
+  },
+  {
+   "name": "(R1.3) he never comes down faster than 8 m/s near the ground",
+   "never": {
+    "on": "field",
+    "who": "HALO 3",
+    "path": "SimVelocity.Linear.2",
+    "op": "<",
+    "value": -8,
+    "also": [
+     {
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 50
+     },
+     {
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "(R2.3) he is not lost",
+   "never": {
+    "on": "field",
+    "who": "HALO 3",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  },
+  {
+   "name": "(F1.4) operator 4 has an open canopy at 900 m or above",
+   "on": "field",
+   "who": "HALO 4",
+   "path": "Descent.Phase",
+   "op": "==",
+   "value": "Canopy",
+   "also": [
+    {
+     "path": "SimTransform.Position.2",
+     "op": ">=",
+     "value": 900
+    }
+   ]
+  },
+  {
+   "name": "(F2.4) he passes the route's first point",
+   "on": "near",
+   "who": "HALO 4",
+   "point": [
+    380,
+    450
+   ],
+   "within": 100
+  },
+  {
+   "name": "(F3.4) he lands by the landing point",
+   "on": "field",
+   "who": "HALO 4",
+   "path": "Descent.Phase",
+   "op": "==",
+   "value": "Landed",
+   "also": [
+    {
+     "path": "SimTransform.Position.0",
+     "op": ">",
+     "value": 500
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 620
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": ">",
+     "value": 390
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": "<",
+     "value": 510
+    }
+   ]
+  },
+  {
+   "name": "(R1.4) he never comes down faster than 8 m/s near the ground",
+   "never": {
+    "on": "field",
+    "who": "HALO 4",
+    "path": "SimVelocity.Linear.2",
+    "op": "<",
+    "value": -8,
+    "also": [
+     {
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 50
+     },
+     {
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "(R2.4) he is not lost",
+   "never": {
+    "on": "field",
+    "who": "HALO 4",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  },
+  {
+   "name": "(R3) operators 1 and 2 are never within 15 m of each other in the air",
+   "never": {
+    "on": "close",
+    "who": "HALO 1",
+    "from": "HALO 2",
+    "m": 15
+   },
+   "after": "apart",
+   "before": "firstDown"
+  },
+  {
+   "name": "(R3) operators 1 and 3 are never within 15 m of each other in the air",
+   "never": {
+    "on": "close",
+    "who": "HALO 1",
+    "from": "HALO 3",
+    "m": 15
+   },
+   "after": "apart",
+   "before": "firstDown"
+  },
+  {
+   "name": "(R3) operators 1 and 4 are never within 15 m of each other in the air",
+   "never": {
+    "on": "close",
+    "who": "HALO 1",
+    "from": "HALO 4",
+    "m": 15
+   },
+   "after": "apart",
+   "before": "firstDown"
+  },
+  {
+   "name": "(R3) operators 2 and 3 are never within 15 m of each other in the air",
+   "never": {
+    "on": "close",
+    "who": "HALO 2",
+    "from": "HALO 3",
+    "m": 15
+   },
+   "after": "apart",
+   "before": "firstDown"
+  },
+  {
+   "name": "(R3) operators 2 and 4 are never within 15 m of each other in the air",
+   "never": {
+    "on": "close",
+    "who": "HALO 2",
+    "from": "HALO 4",
+    "m": 15
+   },
+   "after": "apart",
+   "before": "firstDown"
+  },
+  {
+   "name": "(R3) operators 3 and 4 are never within 15 m of each other in the air",
+   "never": {
+    "on": "close",
+    "who": "HALO 3",
+    "from": "HALO 4",
+    "m": 15
+   },
+   "after": "apart",
+   "before": "firstDown"
+  },
+  {
+   "name": "(F4) down, the team gathers",
+   "on": "bunched",
+   "who": "*HALO ",
+   "m": 20,
+   "after": "(F3.4) he lands by the landing point"
+  }
+ ]
+}

@@ -1,0 +1,73 @@
+{
+ "$doc": "docs/presentation/tutorials/TUTORIAL_T69_Free_Fall_Teams.md - (F) what happens, (R) realism (R-3130); rows from its model ab-route-shot-at",
+ "runFor": 240,
+ "golden": false,
+ "anchors": {
+  "canopy": {
+   "on": "field",
+   "who": "Jumper",
+   "path": "Descent.Phase",
+   "op": "==",
+   "value": "Canopy"
+  }
+ },
+ "expect": [
+  {
+   "name": "(F1) he is under his canopy",
+   "on": "field",
+   "who": "Jumper",
+   "path": "Descent.Phase",
+   "op": "==",
+   "value": "Canopy"
+  },
+  {
+   "name": "(F2) the rifleman fires at him while he is in the air",
+   "on": "shot",
+   "by": "Enemy Rifleman",
+   "after": "canopy"
+  },
+  {
+   "name": "(F3) he reaches the ground",
+   "on": "field",
+   "who": "Jumper",
+   "path": "SimTransform.Position.2",
+   "op": "<",
+   "value": 1.5,
+   "after": "canopy"
+  },
+  {
+   "name": "(R1) under the canopy he never stops in the air",
+   "never": {
+    "on": "field",
+    "who": "Jumper",
+    "path": "SimVelocity.Linear.2",
+    "op": ">",
+    "value": -0.5,
+    "also": [
+     {
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 10
+     },
+     {
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Canopy"
+     }
+    ]
+   },
+   "after": "canopy"
+  },
+  {
+   "name": "(R2) he never drops like a stone",
+   "never": {
+    "on": "field",
+    "who": "Jumper",
+    "path": "SimVelocity.Linear.2",
+    "op": "<",
+    "value": -15
+   },
+   "after": "canopy"
+  }
+ ]
+}

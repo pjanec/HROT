@@ -1,0 +1,88 @@
+{
+ "$doc": "docs/presentation/tutorials/TUTORIAL_T83_The_Bus.md - (F) what happens, (R) realism (R-3130); rows from its model bus-firefight-moving",
+ "runFor": 180,
+ "golden": false,
+ "expect": [
+  {
+   "name": "F all eight ride while it drives",
+   "on": "aboard",
+   "who": "*Trooper",
+   "of": "City Bus",
+   "quantifier": "atLeast:8",
+   "while": {
+    "on": "field",
+    "who": "City Bus",
+    "path": "SimTransform.Position.0",
+    "op": ">",
+    "value": 430,
+    "also": [
+     {
+      "path": "SimVelocity.Linear.0",
+      "op": ">",
+      "value": 5
+     }
+    ]
+   }
+  },
+  {
+   "name": "F the enemy opens fire on it",
+   "on": "shot",
+   "by": "*Red ",
+   "before": 150
+  },
+  {
+   "name": "F a man in the bus fires while it moves",
+   "on": "shot",
+   "by": "*Trooper",
+   "while": {
+    "on": "field",
+    "who": "City Bus",
+    "path": "SimVelocity.Linear.0",
+    "op": ">",
+    "value": 5
+   }
+  },
+  {
+   "name": "F the bus drives on to the second stop",
+   "on": "near",
+   "who": "City Bus",
+   "point": [
+    960,
+    110
+   ],
+   "within": 8,
+   "before": 160
+  },
+  {
+   "name": "R nobody passes a wall of the bus - only its doors",
+   "never": {
+    "on": "throughwall",
+    "who": "*Trooper",
+    "of": "City Bus"
+   }
+  },
+  {
+   "name": "R nobody is outside the bus while it drives",
+   "never": {
+    "on": "far",
+    "who": "*Trooper",
+    "from": "City Bus",
+    "m": 8
+   },
+   "while": {
+    "on": "field",
+    "who": "City Bus",
+    "path": "SimTransform.Position.0",
+    "op": ">",
+    "value": 430,
+    "also": [
+     {
+      "path": "SimVelocity.Linear.0",
+      "op": ">",
+      "value": 5
+     }
+    ]
+   }
+  }
+ ]
+}

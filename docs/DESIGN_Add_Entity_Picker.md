@@ -697,6 +697,9 @@ sequenceDiagram
 | K-5 the carrier | `MembersBirth` in the pending JSON (as `MacroBirth`) → `SpawnEntityCommand.WithMembers` → `EntityCreationRequest.WithMembers` → wire `Flags` bit 2 | the existing per-placement carrier and the field the wire keeps for per-request booleans; ⛔ a marker component (would be created on the entity) |
 | K-6 save / reload | nothing new: the men are ordinary entities with `UnitSubordinate` (the save keeps it); a reload is a scenario load ⇒ no second set of men | — |
 
+⭐ **CE-15029** *(drone, `2026-12-27`, tutorial T82)* — *on the ground* / *on a deck* for an AIRCRAFT means on its gear (`SpawnLevels.Apply` + `FlightGround.RestHeightOf`): it was born with its reference point on the
+surface, a jet 1.75 m too low. ⭐ **CE-15026** — `AssetPickerLauncher.Open` refreshes the scenarios first (`IAssetCatalog.Refresh`): one saved since the start is in *Load Scenario* at once.
+
 ### 2k.1 AS BUILT *(backend, `2026-12-13`, CE-4953 — the diagrams above are TRUE as built, with the deviations below)*
 
 | ⭐ | as built |

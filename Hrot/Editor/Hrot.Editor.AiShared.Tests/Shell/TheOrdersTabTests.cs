@@ -347,6 +347,25 @@ public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper 
         Assert.Equal(1, ((TaskFinishedPredicateDto)OrdersPlanEdits.ThenUnitFinishes(unit, 0)).Task);   // a task number is 1-based
     }
 
+    /// <summary>⭐ CE-15010 (found walking tutorial T55) — a task that waits for another unit says WHOSE task and WHICH: by the unit's name with a scope, by its number without. ⛔ Before,
+    /// every such row read <i>"then A task finished"</i>. 🔴 Red-proof (compiles): <c>NamedTask</c> returning null ⇒ the old words ⇒ red.</summary>
+    [Fact]
+    public void CE15010_ATaskThatWaitsForAnotherUnit_SaysWhoseTaskAndWhich()
+    {
+        using var w = new Fdp.Core.EntityRepository();
+        w.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+        w.RegisterComponent<Fdp.Core.EntityInfo>();
+        var boat = w.CreateEntity();
+        w.AddComponent(boat, new Fdp.Toolkit.Replication.Components.NetworkIdentity(42));
+        w.AddComponent(boat, new Fdp.Core.EntityInfo { Name = new Fdp.Core.FixedString64("Drone Boat") });
+        var t = new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = "Order.Hold" };
+        OrdersPlanEdits.WithThen(t, OrdersPlanEdits.ThenUnitFinishes(new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(42)), 3));
+        Assert.Equal("Hold, then #42 has finished task 3", OrdersPlanModel.SentenceOf(t));
+        string named = OrdersPlanModel.SentenceOf(t, Fdp.Toolkit.Scenario.LiveRefScope.Of(w));
+        Assert.Contains("Drone Boat", named);
+        Assert.EndsWith("has finished task 3", named);
+    }
+
     /// <summary>⭐ CE-6644 (DESIGN_Mission_Plan_Editor §5.2) — <i>when a unit finishes a task</i> waits for that task to END, so the row warns while it has no give-up (a sapper
     /// killed by the charge he lays never finishes it); a give-up silences it, and another <i>then</i> never warns. 🔴 Red-proof (compiles): the give-up test dropped ⇒ red.</summary>
     [Fact]

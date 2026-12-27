@@ -37,12 +37,16 @@ public static class UnitFacts
     public static bool IsUnit(EntityRepository w, Entity e)
         => w.IsComponentTypeRegistered<UnitRoster>() && w.HasComponent<UnitRoster>(e);
 
+    /// <summary>Stamped a unit by its type — also while it is EMPTY and has no roster yet (a squad added without its men showed a man's rows: Carried by, Second man).</summary>
+    public static bool IsUnitType(EntityRepository w, Entity e) => w.IsComponentTypeRegistered<UnitEntity>() && w.HasComponent<UnitEntity>(e);
+
     /// <summary>⭐ CE-4950 (LC-22) — THE rule for "this entity is a unit that can take members", the one both the Unit form's <i>Commander…</i> row and the ORBAT's drop target ask:
     /// a unit TYPE — it has a <see cref="UnitRoster"/> (it already commands) <b>or</b> it is stamped <see cref="UnitEntity"/> (a TKB composite: a squad placed from Add Entity comes with no roster
     /// until its first man — <c>CmdAssignSubordinate</c> creates it). Keying on the roster alone refused an empty squad its first man.</summary>
     public static bool TakesMembers(EntityRepository w, Entity e)
         => (w.IsComponentTypeRegistered<UnitRoster>() && w.HasComponent<UnitRoster>(e))
-        || (w.IsComponentTypeRegistered<UnitEntity>() && w.HasComponent<UnitEntity>(e));
+        || (w.IsComponentTypeRegistered<UnitEntity>() && w.HasComponent<UnitEntity>(e))
+        || LandingForce.CarriesBoats(w, e);   // ⭐ CE-13114 — a ship with landing boats commands its landing force (Water & Boats D-1); it has no roster until its first unit
 
     /// <summary>
     /// ⭐ CE-4964 (V-3, LC-37) — THE side rule of the chain of command, the one the ORBAT's drop (<c>CommandHierarchyAdapter.ReparentRefusal</c>) and the Unit form's <i>Commander…</i> (which asks that) share: a man is never put

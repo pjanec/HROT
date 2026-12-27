@@ -1,0 +1,98 @@
+{
+ "$doc": "docs/presentation/tutorials/TUTORIAL_T80_Life_Aboard.md - (F) what happens, (R) realism (R-3130); rows from its model mb-lift-safety",
+ "runFor": 120,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) the second man stands in the lift's doorway",
+   "on": "near",
+   "who": "Stander",
+   "point": [
+    313,
+    396,
+    0
+   ],
+   "within": 0.7,
+   "dz": 0.6,
+   "before": 30
+  },
+  {
+   "name": "(R1) the lift never moves while he stands there",
+   "never": {
+    "on": "field",
+    "who": "Lift Car",
+    "path": "TrackState.Phase",
+    "op": "==",
+    "value": "Moving"
+   },
+   "while": {
+    "on": "near",
+    "who": "Stander",
+    "point": [
+     313,
+     396,
+     0
+    ],
+    "within": 0.7,
+    "dz": 0.6
+   }
+  },
+  {
+   "name": "(R2) it is still at the ground floor when he steps away",
+   "never": {
+    "on": "field",
+    "who": "Lift Car",
+    "path": "SimTransform.Position.2",
+    "op": ">",
+    "value": 0.5
+   },
+   "before": "(F2) he steps away"
+  },
+  {
+   "name": "(F2) he steps away",
+   "on": "near",
+   "who": "Stander",
+   "point": [
+    308,
+    394,
+    0
+   ],
+   "within": 0.8,
+   "dz": 0.6,
+   "after": "(F1) the second man stands in the lift's doorway"
+  },
+  {
+   "name": "(F3) then the lift takes the first man to the top floor",
+   "on": "near",
+   "who": "Rider",
+   "point": [
+    307.5,
+    396,
+    6
+   ],
+   "within": 1.0,
+   "dz": 0.6,
+   "after": "(F2) he steps away"
+  },
+  {
+   "name": "(R3) nobody falls down the shaft",
+   "never": {
+    "on": "field",
+    "who": "Stander",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.3
+   }
+  },
+  {
+   "name": "(R4) nor the rider",
+   "never": {
+    "on": "field",
+    "who": "Rider",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.3
+   }
+  }
+ ]
+}

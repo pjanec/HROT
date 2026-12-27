@@ -251,6 +251,24 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.Contains(crash, d => d.HitEntity == rammer);
         }
 
+        /// <summary>⭐ <c>CE-15020</c> (found walking tutorial T68: a shot-down A-10 hung at 145 m on the pilot it had just ejected) — a DEAD jet falls through a man who is himself coming down
+        /// (its pilot under his seat); on a man who has LANDED it does come to rest. 🔴 Red-proof (compiles): the <c>Descent</c> skip removed ⇒ the wreck stops in mid-air ⇒ red.</summary>
+        [Theory, InlineData(DescentPhase.FreeFalling, 1), InlineData(DescentPhase.Canopy, 1), InlineData(DescentPhase.Landed, 0)]
+        public void CE15020_AWreckFallsThroughItsOwnPilotInTheAir(DescentPhase phase, int airborne)
+        {
+            _w.RegisterComponent<Descent>();
+            var fall = new Vector3(0f, 0f, -120f);
+            var pilot = Tank(new Vector3(0f, 0f, 148f));
+            _w.GetComponentRW<PhysicsCollider>(pilot) = new PhysicsCollider { Radius = 0.4f, Height = 1.8f };
+            _w.AddComponent(pilot, new Descent { Phase = phase });
+            var wreck = Drone(new Vector3(0f, 0f, 150f), fall, munition: false);
+            _w.GetComponentRW<Health>(wreck) = new Health { Current = 0f, Max = 1500 };
+
+            Step();
+            Assert.Equal(airborne, _w.GetComponentRO<FlightState>(wreck).Airborne);
+            Assert.Equal(airborne == 1 ? fall : Vector3.Zero, _w.GetComponentRO<SimVelocity>(wreck).Linear);
+        }
+
         /// <summary>⭐ M7 — a drone flying past beside a hull, or over it above its roof, meets nothing.</summary>
         /// <summary>⭐ <c>CE-13162</c> — an aircraft never meets what it has just let go of: a vehicle on its rollers down the hold (<c>Descent.Anchor</c> = the aircraft); nor what that carries (the gun on its roof); one let go by ANOTHER aircraft is met. 🔴 Red-proofs: the row
         /// dropped ⇒ the C-130 is destroyed by the HMMWV it drops · only the load itself looked at ⇒ by the HMMWV's gun (both measured: the heavy drop's second and third flights).</summary>

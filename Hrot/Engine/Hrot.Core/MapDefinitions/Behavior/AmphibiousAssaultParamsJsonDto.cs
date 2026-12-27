@@ -14,7 +14,7 @@ namespace Hrot.Map.Definitions.Behavior
         public const string BehaviorId = BehaviorNames.AmphibiousAssault;
 
         [JsonPropertyName("Lane")]
-        public Vector3 Lane;
+        public WorldPoint Lane;   // ⭐ CE-15011 — a map POINT: the form offers Pick Map (was three bare numbers)
 
         [JsonPropertyName("GiveUpSeconds")]
         public float GiveUpSeconds;

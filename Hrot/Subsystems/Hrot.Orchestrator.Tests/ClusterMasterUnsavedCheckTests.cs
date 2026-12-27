@@ -392,6 +392,29 @@ public sealed class ClusterMasterUnsavedCheckTests
     }
 
     /// <summary>
+    /// ⭐ CE-15021 (found walking tutorial T69) — a completed save under another name (<i>New Scenario</i>, <i>Save As</i>) is what is being edited from then on: the next autosave goes beside THAT file. A failed save,
+    /// or a save as a recipe (a copy), changes nothing. 📌 Before: every scenario made from a template was autosaved into the template's folder. 🔴 Red-proof (compiles): <c>NoteSavedUnder</c> not setting the name ⇒ red.
+    /// </summary>
+    [Theory(Timeout = 10_000), InlineData("tutorials/mine", true, "tutorials/mine"), InlineData("tutorials/mine", false, "scn"), InlineData("recipes/scenarios/desert", true, "scn")]
+    public void CE15021_AfterASaveUnderAnotherName_TheAutosaveGoesBesideThatOne(string savedAs, bool succeeds, string autosavedAs)
+    {
+        var (rig, advance) = EditingWithAutosave();
+        rig.SaveRoundStatus = succeeds ? OrchestrationStatusCode.Success : OrchestrationStatusCode.Failure;
+        rig.Save(savedAs);
+        rig.Settle(6);
+        rig.SaveRoundStatus = OrchestrationStatusCode.Success;
+        rig.Intents.Clear();
+
+        rig.CheckAnswer[A] = "changed";
+        advance();
+        rig.Settle(6);
+
+        var fanned = AutosaveFanOuts(rig).Where(p => p.Autosave).ToArray();
+        Assert.Equal(2, fanned.Length);
+        Assert.All(fanned, p => Assert.Equal(autosavedAs, p.ScenarioName));
+    }
+
+    /// <summary>
     /// ⭐ CE-4099 phase 2 (A1's <c>autosaveMinutes</c>) — the setting arrives as a <c>SetRunSettingsIntent</c>: 3 ⇒ <c>AutosaveEvery</c> = 3 min and the broadcast says 3; 0 ⇒ OFF (no check round in editing, however long it passes) and the broadcast says 0.
     /// 🔴 Red-proof (compiles): <c>ProcessSetRunSettingsIntent</c> not applying <c>AutosaveMinutes</c> ⇒ the first assertion fails.
     /// </summary>

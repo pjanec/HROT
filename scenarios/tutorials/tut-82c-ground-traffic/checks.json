@@ -1,0 +1,345 @@
+{
+ "$doc": "docs/presentation/tutorials/TUTORIAL_T82_The_Busy_Airfield.md - (F) what happens, (R) realism (R-3130); rows from its models af-ground and af-heli-park",
+ "runFor": 240,
+ "golden": false,
+ "expect": [
+  {
+   "name": "F the jeep crosses the taxi line and the strip",
+   "on": "near",
+   "who": "Jeep",
+   "point": [
+    2470,
+    1200
+   ],
+   "within": 8,
+   "before": 120
+  },
+  {
+   "name": "R never within 9 m of the jeep",
+   "never": {
+    "on": "close",
+    "who": "Taxiing Jet",
+    "from": "Jeep",
+    "m": 9
+   }
+  },
+  {
+   "name": "R the jeep is never hurt",
+   "never": {
+    "on": "field",
+    "who": "Jeep",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  },
+  {
+   "name": "F LIFT-OFF before the far threshold",
+   "on": "field",
+   "who": "Taxiing Jet",
+   "path": "RunwayLog.LiftOffs",
+   "op": ">=",
+   "value": 1,
+   "also": [
+    {
+     "path": "RunwayLog.LiftOffPoint.0",
+     "op": "<",
+     "value": 4400
+    },
+    {
+     "path": "RunwayLog.LiftOffPoint.0",
+     "op": ">",
+     "value": 2400
+    }
+   ],
+   "before": 200
+  },
+  {
+   "name": "R the lift-off speed is at least Vr",
+   "never": {
+    "on": "field",
+    "who": "Taxiing Jet",
+    "path": "RunwayLog.LiftOffs",
+    "op": ">=",
+    "value": 1,
+    "also": [
+     {
+      "path": "RunwayLog.LiftOffSpeed",
+      "op": "<",
+      "value": 69
+     }
+    ]
+   }
+  },
+  {
+   "name": "R the Taxiing Jet is never lost",
+   "never": {
+    "on": "field",
+    "who": "Taxiing Jet",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  },
+  {
+   "name": "R never fast on the ground north of the strip (eastbound)",
+   "never": {
+    "on": "field",
+    "who": "Taxiing Jet",
+    "path": "SimVelocity.Linear.0",
+    "op": ">",
+    "value": 12.0,
+    "also": [
+     {
+      "path": "FlightState.Airborne",
+      "op": "==",
+      "value": 0
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": ">",
+      "value": 1122.5
+     }
+    ]
+   }
+  },
+  {
+   "name": "R never fast on the ground north of the strip (westbound)",
+   "never": {
+    "on": "field",
+    "who": "Taxiing Jet",
+    "path": "SimVelocity.Linear.0",
+    "op": "<",
+    "value": -12.0,
+    "also": [
+     {
+      "path": "FlightState.Airborne",
+      "op": "==",
+      "value": 0
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": ">",
+      "value": 1122.5
+     }
+    ]
+   }
+  },
+  {
+   "name": "R never fast on the ground south of the strip (eastbound)",
+   "never": {
+    "on": "field",
+    "who": "Taxiing Jet",
+    "path": "SimVelocity.Linear.0",
+    "op": ">",
+    "value": 12.0,
+    "also": [
+     {
+      "path": "FlightState.Airborne",
+      "op": "==",
+      "value": 0
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": "<",
+      "value": 1077.5
+     }
+    ]
+   }
+  },
+  {
+   "name": "R never fast on the ground south of the strip (westbound)",
+   "never": {
+    "on": "field",
+    "who": "Taxiing Jet",
+    "path": "SimVelocity.Linear.0",
+    "op": "<",
+    "value": -12.0,
+    "also": [
+     {
+      "path": "FlightState.Airborne",
+      "op": "==",
+      "value": 0
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": "<",
+      "value": 1077.5
+     }
+    ]
+   }
+  },
+  {
+   "name": "R never on the ground past the east threshold",
+   "never": {
+    "on": "field",
+    "who": "Taxiing Jet",
+    "path": "FlightState.Airborne",
+    "op": "==",
+    "value": 0,
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 4400
+     }
+    ]
+   }
+  },
+  {
+   "name": "R never on the ground past the west threshold",
+   "never": {
+    "on": "field",
+    "who": "Taxiing Jet",
+    "path": "FlightState.Airborne",
+    "op": "==",
+    "value": 0,
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 2395
+     }
+    ]
+   }
+  },
+  {
+   "name": "F Dustoff 1 lands on the first free spot",
+   "on": "field",
+   "who": "Dustoff 1",
+   "path": "FlightState.Airborne",
+   "op": "==",
+   "value": 0,
+   "also": [
+    {
+     "path": "SimTransform.Position.0",
+     "op": ">",
+     "value": 2434.5
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 2440.5
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": ">",
+     "value": 1029.5
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": "<",
+     "value": 1035.5
+    }
+   ],
+   "for": 5,
+   "before": 200
+  },
+  {
+   "name": "F Dustoff 2 lands on the next one",
+   "on": "field",
+   "who": "Dustoff 2",
+   "path": "FlightState.Airborne",
+   "op": "==",
+   "value": 0,
+   "also": [
+    {
+     "path": "SimTransform.Position.0",
+     "op": ">",
+     "value": 2459.5
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 2465.5
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": ">",
+     "value": 1029.5
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": "<",
+     "value": 1035.5
+    }
+   ],
+   "for": 5,
+   "before": 200
+  },
+  {
+   "name": "R the parked jet is not touched",
+   "never": {
+    "on": "field",
+    "who": "Parked Jet",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 600
+   }
+  },
+  {
+   "name": "R Dustoff 1 never stands on the strip",
+   "never": {
+    "on": "field",
+    "who": "Dustoff 1",
+    "path": "FlightState.Airborne",
+    "op": "==",
+    "value": 0,
+    "also": [
+     {
+      "path": "SimTransform.Position.1",
+      "op": ">",
+      "value": 1069.5
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": "<",
+      "value": 1130.5
+     }
+    ]
+   }
+  },
+  {
+   "name": "R Dustoff 1 is never lost",
+   "never": {
+    "on": "field",
+    "who": "Dustoff 1",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  },
+  {
+   "name": "R Dustoff 2 never stands on the strip",
+   "never": {
+    "on": "field",
+    "who": "Dustoff 2",
+    "path": "FlightState.Airborne",
+    "op": "==",
+    "value": 0,
+    "also": [
+     {
+      "path": "SimTransform.Position.1",
+      "op": ">",
+      "value": 1069.5
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": "<",
+      "value": 1130.5
+     }
+    ]
+   }
+  },
+  {
+   "name": "R Dustoff 2 is never lost",
+   "never": {
+    "on": "field",
+    "who": "Dustoff 2",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  }
+ ]
+}

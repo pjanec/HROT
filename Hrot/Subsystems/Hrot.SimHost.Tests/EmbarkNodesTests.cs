@@ -70,6 +70,31 @@ namespace Hrot.SimHost.Tests
             Assert.False(In(0.2f, -1.9f), "along the outside of the wall");
         }
 
+        /// <summary>
+        /// ⭐ CE-15033 (found walking tutorial T83) — out of a bus a man walks clear of its door: eight men's places are all 2.4 m or more from it, no two the same, and the leaving is done only when he is
+        /// there. 🔴 Red-proof: Disembark answers Success once he is outside ⇒ no walk ⇒ red.
+        /// </summary>
+        [Fact]
+        public unsafe void CE15033_OutOfABus_HeWalksClearOfTheDoor()
+        {
+            var door = new CabinDoor(1, new Vector3(-1.97f, -0.45f, 0.37f), new Vector3(-1.97f, -2.25f, 0f));
+            var spots = new System.Collections.Generic.List<Vector3>();
+            for (int i = 0; i < 8; i++)
+            {
+                double f = (30 + i) * 0.6180339887498949; var spot = CabinNodes.ClearSpot(in door, (float)(f - Math.Floor(f)));
+                Assert.True(Vector3.Distance(spot, door.Outside + new Vector3(0f, 1f, 0f)) > 2.4f, $"{spot} is in the doorway's way");
+                foreach (var other in spots) Assert.True(Vector3.Distance(spot, other) > 0.8f, $"{spot} on {other}");
+                spots.Add(spot);
+            }
+            var man = Soldier(new Vector3(0f, -3f, 0f));   // just out
+            var p = new DisembarkNodeParams { Clear = 1, ClearTo = spots[0] };
+            Assert.Equal(NodeStatus.Running, EmbarkNodes.Disembark(ref p, man, _w));
+            Assert.Equal(NavigationConstants.ActionIdMoveTo, _w.GetComponent<LocomotionChannel>(man).ActiveAction);
+            Assert.Equal(NodeStatus.Running, EmbarkNodes.Disembark(ref p, man, _w));
+            _w.GetComponentRW<LocomotionChannel>(man).Status = NodeStatus.Success;
+            Assert.Equal(NodeStatus.Success, EmbarkNodes.Disembark(ref p, man, _w));
+        }
+
         /// <summary>⭐ <c>CE-3759</c> — a man who reached his place aboard and was shoved off it walks to it again; one who stands at it (as near as the crowd let him) does not. 📌 bus-under-fire: three men
         /// stood 1.5 m from the door they had once reached, "arrived". 🔴 Red-proof: the shove test dropped ⇒ the last row.</summary>
         [Fact]
@@ -528,6 +553,16 @@ namespace Hrot.SimHost.Tests
             var p2 = new DisembarkNodeParams();
             Assert.Equal(NodeStatus.Success, EmbarkNodes.Disembark(ref p2, soldier, _w));                   // not aboard: nothing to do
             Assert.Equal(0, _w.GetComponentRO<InteractionChannel>(soldier).ActiveAction);
+        }
+
+        /// <summary>⭐ <c>CE-15023</c> (tutorial T69) — <i>Disembark</i>'s way out is a NAMED value (the order form lists an enum by name), and an order saved with the old bare number still means the same.</summary>
+        [Fact]
+        public void CE15023_TheWayOut_IsNamed_AndAStoredNumberStillReads()
+        {
+            var o = Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed;
+            Assert.True(typeof(Hrot.Map.Definitions.Behavior.DisembarkParamsJsonDto).GetField("Exit")!.FieldType.IsEnum);
+            Assert.Equal(Fdp.Toolkit.Motion.ExitKind.JumpOut, System.Text.Json.JsonSerializer.Deserialize<Hrot.Map.Definitions.Behavior.DisembarkParamsJsonDto>("{\"exit\":2}", o).Exit);
+            Assert.Equal(Fdp.Toolkit.Motion.ExitKind.JumpOut, System.Text.Json.JsonSerializer.Deserialize<Hrot.Map.Definitions.Behavior.DisembarkParamsJsonDto>("{\"exit\":\"JumpOut\"}", o).Exit);
         }
 
         /// <summary>⭐ CE-1118 H-1 (docs/designs/airborne/DESIGN_Airborne_Insertion.md §6.5 D-18) — the node carries HOW he leaves: a jump

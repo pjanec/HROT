@@ -688,6 +688,41 @@ public sealed class EditorScenarioSessionLoadTests
     }
 
     /// <summary>
+    /// ⭐⭐ <c>CE-15022</c> (found walking tutorial T69) — New from a recipe while ANOTHER scenario is open for editing: the load waits for the unload, and so does the save-as — nothing is written from the world still open,
+    /// the session keeps the new name when the load goes out and when its broadcast arrives, and the save follows the loaded seed. The seed is even the scenario that was open (the same name must not read as "done").
+    /// 🔴 Red-proof (compiles): the waiting load not looked at in <c>SaveAs</c> ⇒ a save before the load, and the name goes back to the recipe.
+    /// </summary>
+    [Theory]
+    [InlineData("tutorials/open-one")]
+    [InlineData("recipes/scenarios/basic-desert")]
+    public void CE15022_NewFromARecipe_OverAnOpenScenario_KeepsTheNewName_AndSavesOnlyTheSeed(string open)
+    {
+        const string seed = "recipes/scenarios/basic-desert";
+        var bus = new FdpEventBus();
+        var session = NewSession(bus);
+        void Broadcast(ClusterState state, Guid id, string? scenario)
+        {
+            bus.PublishManaged(new ClusterStateUpdateEvent { CurrentState = state, LastLoadRequestId = id, LastLoadScenario = scenario });
+            bus.SwapBuffers(); ViewOf(bus).Update(); session.Update();
+        }
+        var first = Guid.NewGuid();
+        Broadcast(ClusterState.OperatingEdit, first, open);
+        ((IRunScenarioControl)session).OpenForEdit(seed);
+        session.SaveAs("tutorials/new-one");
+        session.Update();
+        bus.SwapBuffers();
+        Assert.Empty(bus.ReadManaged<ExecuteStorageOpIntent>());              // the open scenario's world is not written under the new name
+        Broadcast(ClusterState.Idle, first, open);                            // unloaded ⇒ the seed's load goes out
+        Assert.Equal("tutorials/new-one", session.LoadedScenarioName);
+        bus.SwapBuffers();
+        Assert.Empty(bus.ReadManaged<ExecuteStorageOpIntent>());
+        Broadcast(ClusterState.OperatingEdit, Guid.NewGuid(), seed);          // the seed is in the world
+        Assert.Equal("tutorials/new-one", session.LoadedScenarioName);
+        bus.SwapBuffers();
+        Assert.Equal("tutorials/new-one", Assert.Single(bus.ReadManaged<ExecuteStorageOpIntent>()).ScenarioName);
+    }
+
+    /// <summary>
     /// ⭐ <c>CE-6607</c> (ui; tutorial T13) — New from a recipe: the session opens the SEED, saves AS the new name at once (the open's <c>then</c>), and only THEN hears the
     /// master's broadcast of the seed's load — the rename stands (📐 live: the session was named back to the recipe, so Save would have overwritten it). A later NEW
     /// load still names the session. 🔴 Red-proof (compiles): the rename not remembered ⇒ the broadcast names it back to the seed ⇒ red.

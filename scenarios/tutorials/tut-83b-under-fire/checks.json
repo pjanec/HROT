@@ -1,0 +1,69 @@
+{
+ "$doc": "docs/presentation/tutorials/TUTORIAL_T83_The_Bus.md - (F) what happens, (R) realism (R-3130); rows from its model bus-under-fire",
+ "runFor": 65,
+ "golden": false,
+ "anchors": {
+  "under fire": {
+   "on": "shot",
+   "by": "Red Gunner"
+  }
+ },
+ "expect": [
+  {
+   "name": "(F1) nobody still able sits in his seat 6 s after the first round",
+   "never": {
+    "on": "aboard",
+    "who": "*Trooper",
+    "of": "City Bus",
+    "how": "seated",
+    "fighting": true
+   },
+   "after": "under fire+6"
+  },
+  {
+   "name": "(F2) somebody drops to the floor of the bus",
+   "on": "field",
+   "who": "*Trooper",
+   "path": "StanceStatus.CurrentStance",
+   "op": "==",
+   "value": "Prone",
+   "after": "under fire",
+   "before": "under fire+8",
+   "while": {
+    "on": "aboard",
+    "who": "*Trooper",
+    "of": "City Bus",
+    "how": "standing"
+   }
+  },
+  {
+   "name": "(F3) four or more get out on the side away from the fire",
+   "on": "field",
+   "who": "*Trooper",
+   "path": "SimTransform.Position.1",
+   "op": "<",
+   "value": 108.72,
+   "quantifier": "atLeast:4",
+   "after": "under fire",
+   "before": 60
+  },
+  {
+   "name": "(R1) nobody passes a wall",
+   "never": {
+    "on": "throughwall",
+    "who": "*Trooper",
+    "of": "City Bus"
+   }
+  },
+  {
+   "name": "(R2) nobody runs out toward the gun",
+   "never": {
+    "on": "field",
+    "who": "*Trooper",
+    "path": "SimTransform.Position.1",
+    "op": ">",
+    "value": 112
+   }
+  }
+ ]
+}

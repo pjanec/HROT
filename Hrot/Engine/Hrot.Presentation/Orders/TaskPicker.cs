@@ -126,7 +126,7 @@ public static class TaskPicker
 
         foreach (var b in behaviours)
         {
-            if (skip.Contains(b.Name) || IsNotATask(b.Group)) continue;
+            if (skip.Contains(b.Name) || IsNotATask(b.Group) || IsAnotherClassesOrder(b.Name, orders)) continue;
             registry.TryGetBehavior(b.Name, out var decl);
             string folder = FolderOf(b.Group);
             bool hidden = IsHiddenGroup(b.Group);
@@ -141,6 +141,15 @@ public static class TaskPicker
         list.Add(new PickerEntry("wait", "Wait", "Pauses the plan until its condition holds.", null, new[] { "pause", "delay" }, null,
             new TaskInfo(new TaskPick(TaskPickKind.Wait, ""), "Wait", "Wait", "Pauses the plan until its condition holds.", Array.Empty<(string, string)>(), "any unit", Hidden: false)));
         return list;
+    }
+
+    /// <summary>⭐ CE-15013 (found walking tutorial T65) — another class's way of an order this unit has its own way of: a helicopter's <i>Move</i> is <c>AirPlatformMove</c>, and the ground
+    /// vehicle's <c>PlatformMove</c> stood beside it as <i>Platform move</i> — picked, it left the helicopter where it was.</summary>
+    private static bool IsAnotherClassesOrder(string behaviour, List<OrderInfo> orders)
+    {
+        foreach (var o in orders)
+            if (OrderResolver.ClassOfBehaviour(EntityClassTable.Default, behaviour, o.Name) != null) return true;
+        return false;
     }
 
     /// <summary>The picker request for <i>+ Add task</i> on <paramref name="unitTitle"/>.</summary>

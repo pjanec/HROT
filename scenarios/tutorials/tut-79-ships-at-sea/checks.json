@@ -1,0 +1,108 @@
+{
+ "$doc": "docs/presentation/tutorials/TUTORIAL_T79_Ships_At_Sea.md - (F) what happens, (R) realism (R-3130); rows from its models os-carrier-round-the-shoal and os-ships-cross",
+ "runFor": 1000,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) the big ship reaches her point beyond the shoal",
+   "on": "near",
+   "who": "Carrier",
+   "point": [
+    10000,
+    16000
+   ],
+   "within": 150
+  },
+  {
+   "name": "(R1) her keel is never over the shoal's shallow water",
+   "never": {
+    "on": "close",
+    "who": "Carrier",
+    "point": [
+     10000,
+     14000
+    ],
+    "m": 283
+   }
+  },
+  {
+   "name": "(R2) she is never aground or blocked",
+   "never": {
+    "on": "field",
+    "who": "Carrier",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  },
+  {
+   "name": "(R3) she never stops on the way",
+   "never": {
+    "on": "still",
+    "who": "Carrier",
+    "m": 2,
+    "for": 10
+   },
+   "after": 20,
+   "before": 250
+  },
+  {
+   "name": "(F2) ship A arrives",
+   "on": "near",
+   "who": "Ship A",
+   "point": [
+    16500,
+    12000
+   ],
+   "within": 200
+  },
+  {
+   "name": "(F3) ship B arrives",
+   "on": "near",
+   "who": "Ship B",
+   "point": [
+    12500,
+    12000
+   ],
+   "within": 200
+  },
+  {
+   "name": "(R4) their hulls never overlap",
+   "never": {
+    "on": "close",
+    "who": "Ship A",
+    "from": "Ship B",
+    "m": 43.3
+   }
+  },
+  {
+   "name": "(R5) ship A is never aground or blocked",
+   "never": {
+    "on": "field",
+    "who": "Ship A",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  },
+  {
+   "name": "(R6) ship B is never aground or blocked",
+   "never": {
+    "on": "field",
+    "who": "Ship B",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  }
+ ]
+}

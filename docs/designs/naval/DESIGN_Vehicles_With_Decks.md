@@ -763,6 +763,9 @@ Proof: scenario `demos/naval/nv-carrier-deck`; rails `FrameReaderTests.CE3818_*`
 
 ### 8a. Born on what it rests on — a ship on the water, an aircraft on her deck *(ui, `2026-12-24`; CE-6629, found walking tutorial T19 CE-13183, R-4436; build-state: BUILT)*
 
+⭐ **CE-15006** *(drone, `2026-12-26`, tutorial T55)*: "the highest deck under (x, y)" is only right when an OPEN deck says so — a deck template with no `roof` gets the expander's default, a flat slab over the top storey that
+nobody sees, and a gun clicked onto the Damen LSV was born on it (z 8.3, not 3.7). ⇒ **every carried deck's template names its `roof`** (`"none"` for an open one).
+
 📐 **The gap, measured live (`coast`, editor):** *Add Entity ▸ Aircraft carrier* clicked on the sea was born at **z −25 — the sea bed** (the sim floated
 her to 0 on the first step, but in Edit she lay submerged); a UH-60 then clicked onto her flight deck was born at −25 too — under the sea, never
 `Aboard`, left behind when she sailed. ⭐ The models author the heli at the deck's height (19.54) and pass (`nv-carrier-heli-ride`), so the sim side
