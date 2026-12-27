@@ -386,6 +386,9 @@ not yet (§3 gaps above). Rails render `unit-form.png` / `unit-form-s5.png` / `c
 | **Height** *(m; `CE-15017`)* | an aircraft (`FlightHeight`) | the existing `Position.Z` attribute: the ground under it + how high its body stands on its own gear (`FlightGround.RestHeightOf`) + the number ⇒ **0 = parked on its wheels** | *Position* is read-only and a drag on the map keeps Z ⇒ no high jump could be authored. Its crew and guns come along (the carrier's own follow) |
 | **Closed loop** *(`CE-15015`)* | a route | `RoutePlan.IsLoop` | nothing in the editor could close a drawn route |
 | **Stowed aboard** *(`CE-13114`)* | a unit | the squad and its men on a ship's list | [Water_And_Boats §10.12](../designs/naval/DESIGN_Water_And_Boats.md) |
+| **Driver's / Gunner's / Commander's seat** *(`CE-15032`, Crew & cargo, `2026-12-27`, T83)* | a carrier whose type has that seat EMPTY | the one embark order with the seat's role (`EmbarkOrders.Embark(…, SeatRole)`) | *Put aboard…* always asks for a passenger's seat ⇒ nobody could be put at the wheel. Filled ⇒ the line goes; *Seats* names him |
+
+⭐ **Place row** *(`CE-15024`, `2026-12-27`, T80)*: an order whose place is bare X / Y (/ Z) numbers (*Fire at point*, *Moor* …) shows **Place ▸ Pick on map** under them (`PlacePickRow`), one edit.
 
 ### 4.1 AS-BUILT — D2 *(B-4, `2026-11-06`)*
 

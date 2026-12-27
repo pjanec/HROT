@@ -370,6 +370,7 @@ graph TD
 | `gb-duel` | past 500 m the gunners took the enemy from the boat's memory, aimed, and held "not seen" for the whole fight; the scenario passed | a gunner fires at what his boat's lookout sees now (`FireControlSight`); the duels demand the guns' fire within 60 s |
 | `gb-man-overboard` | nobody led a man on a passing boat | CE-16002: his velocity through the world includes the vehicle's |
 | `bus-stand-and-sit` | the second man in the queue waited for ever 0.7 m short of an open door | he steps through from wherever the line to the door is clear (`CabinNodes.ClearThrough`) |
+| `bus-stand-and-sit`, `tut-83-the-bus`, `tut-83b-under-fire` *(drone `2026-12-27`, CE-15033)* | the first men out stopped 0.5–1 m from the door (a walk aboard ends the moment a man is outside) and jammed it: of eight, three got out, under fire too | once out he walks on to his own place clear of the door, 2.5–5 m out and up to 4 m aside (`CabinNodes.ClearSpot` / `StepClear`), before `Disembark` or `PassengerUnderFire` is done |
 | `bus-under-fire` | men who had "arrived" at the door and were shoved off it never walked back | `WalkAboard` walks again when he is no longer there |
 | `bus-firefight-moving` | eight men standing up opened both doors at 10 m/s | the doors of a cabin open only for who asks for them |
 | `gb-duel` | 1 % of water in the hull took nearly all of a boat's speed: the flooding factor multiplied a speed that is fed back every tick | CE-16004: it caps the top speed ([Water_And_Boats §9f](DESIGN_Water_And_Boats.md), its rule as written) |

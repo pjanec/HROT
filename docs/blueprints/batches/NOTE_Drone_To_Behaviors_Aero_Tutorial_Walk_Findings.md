@@ -25,6 +25,6 @@ related-designs:
 | # | for | what | evidence |
 |---|---|---|---|
 | 6 | aero | the **Submarine (Type 209)**, type 167, has no 3-D family (drawn as the unknown box) and no picture in the *Add* window: two rails are red on it | `Map3DTests.S1_EveryPlaceableBuiltInType_HasAFamily_UnitsExcepted` · `EntityTypeCatalogTests.CE4967_EveryTypeThePickerOffers_…` |
-| 7 | behaviors | `bus-stand-and-sit` is red: (F1) *all four are out, 10 m from the bus* | drone's model check at `4f118f4dc7` |
+| 7 | — | `bus-stand-and-sit` was red: ✅ fixed here as **CE-15033** (the men out stood in front of the door; now each walks to a place clear of it) | drone, runner `7` |
 | 8 | ship | **CE-15028** — a beached ferry's ramp does not come down for a vehicle ordered to drive OFF (it does for one driving on) | `tut-80b-car-ferry`, first form: the jeep *FailedBlocked* at t 405 s, the ramp up |
 | 9 | aero | the plain **UH-60A Black Hawk** (type 400) is a static body — no motion, by design (`NedTkbCatalog.cs`, *"The plain UH-60 (400) stays a static body"*) — but *Add Entity* offers it first among the three and nothing says it never flies; an author gives it orders it cannot follow. Suggest: give it the doors-off one's `WithFlight`, or say *parked, does not fly* in its name | walking T82, stage C |
