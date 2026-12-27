@@ -93,6 +93,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Tank_T72B3] = D(1, 1, 222, 1, 200, 0, 0),                       // T-72B3 — Russia tank · HROT 200 (its own, apart from the T-72's 1.2.1)
             [TkbEntityTypes.Truck_Eq240] = D(1, 1, CountryTable.China, 7, 201, 0, 0),       // Dongfeng EQ240 — China large wheeled · HROT 201
             [TkbEntityTypes.Truck_HemttTanker] = D(1, 1, 225, 7, 202, 0, 0),                // M978 HEMTT — US large wheeled · HROT 202
+            [TkbEntityTypes.Truck_FireEngine] = D(1, 1, 0, 7, 210, 0, 0),                   // ⭐ CE-3902 Fire engine — large wheeled · HROT 210 = a fire engine (no SISO civilian fire-truck row pinned)
             [TkbEntityTypes.Car_GazTigr] = D(1, 1, 222, 6, 200, 0, 0),                      // GAZ Tigr — Russia small wheeled · HROT 200
             [TkbEntityTypes.Mrap_Matv] = D(1, 1, 225, 6, 200, 0, 0),                        // M-ATV — US small wheeled · HROT 200
             [TkbEntityTypes.Mrap_Foxhound] = D(1, 1, 224, 6, 200, 0, 0),                    // Foxhound — UK small wheeled · HROT 200
@@ -187,6 +188,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Urban_TrafficSedan] = D(1, 1, 0, 81, 43, 0, 0),   // Sedan — SISO Car · sedan
             [TkbEntityTypes.Urban_TrafficEstate] = D(1, 1, 0, 81, 63, 0, 0),   // Estate — SISO Car · estate
             [TkbEntityTypes.Urban_TrafficSuv] = D(1, 1, 0, 81, 113, 0, 0),   // Suv — SISO Car · SUV
+            [TkbEntityTypes.Civilian_Firefighter] = D(3, 1, 0, 130, 200, 0, 70),   // ⭐ CE-3902 Firefighter — SISO Civilian · HROT 200 = a firefighter (adult male)
             [TkbEntityTypes.Civilian_AdultMale] = D(3, 1, 0, 130, 0, 0, 70),   // CivilianAdultMale — SISO Civilian · adult male
             [TkbEntityTypes.Civilian_AdultFemale] = D(3, 1, 0, 130, 0, 0, 170),   // CivilianAdultFemale — SISO Civilian · adult female
             [TkbEntityTypes.Civilian_Child] = D(3, 1, 0, 130, 0, 0, 30),   // CivilianMinor — SISO Civilian · child (male) — 'minor'
@@ -303,6 +305,8 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Munition_FlameFuel] = D(2, 9, 0, 2, 200, 0, 0),   // flamethrower fuel — HROT Battlefield support ballistic · 200 = flamethrower fuel
             [TkbEntityTypes.Munition_TankFlameFuel] = D(2, 9, 0, 2, 201, 0, 0),   // flame tank fuel — HROT … 201 = flame tank fuel
             [TkbEntityTypes.Munition_Mk77Firebomb] = D(2, 9, 225, 2, 78, 1, 0),   // Mk-77 firebomb — SISO MK-77
+            [TkbEntityTypes.Munition_HoseWater] = D(2, 9, 0, 2, 210, 0, 0),   // ⭐ CE-3901 fire hose water — HROT Battlefield support ballistic · 210 = a hand line's water (no SISO water munition)
+            [TkbEntityTypes.Munition_MonitorWater] = D(2, 9, 0, 2, 211, 0, 0),   // ⭐ CE-3901 roof monitor water — HROT … 211 = a monitor's water
             [TkbEntityTypes.Munition_DragonFire] = D(2, 9, 0, 2, 202, 0, 0),   // dragon fire — HROT … 202 = dragon fire
             [TkbEntityTypes.Munition_MalyutkaMissile] = D(2, 2, 222, 1, 5, 0, 0),   // 9M14 Malyutka — SISO AT-3 Sagger (9M14 Malyutka)
             [TkbEntityTypes.Munition_Gbu12Bomb] = D(2, 9, 225, 1, 14, 1, 0),   // GBU-12 Paveway II — SISO GBU-12 Mk 82 500-lb (was 1.1 = AGM-86)

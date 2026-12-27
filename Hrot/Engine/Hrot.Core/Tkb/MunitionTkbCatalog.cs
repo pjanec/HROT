@@ -64,6 +64,12 @@ namespace Hrot.Core.Tkb
         public const string FlameFuelName = "flamethrower fuel";
         /// <summary>The man-portable jet's reach (m) — LPO-50 / M2 class (20–70 m).</summary>
         public const float FlameReachM = 40f;
+        /// <summary>⭐ CE-3901 (flame §9 W-7) — a fire hose's water: a hand line ~20 m/s at the nozzle (reach ≤ v²/g ≈ 41 m), ~8 L/s (≈ 500 L/min), wets 1.5 m.</summary>
+        public const string HoseWaterName = "fire hose water";
+        public const float HoseStreamMps = 20f, HoseFlowLps = 8f, HoseSplashM = 1.5f;
+        /// <summary>⭐ CE-3901 — a fire engine's roof monitor: ~32 m/s (reach ≈ 104 m on level ground, ~60 m aimed low), ~30 L/s (≈ 1 800 L/min), wets 2.5 m.</summary>
+        public const string MonitorWaterName = "monitor water";
+        public const float MonitorStreamMps = 32f, MonitorFlowLps = 30f, MonitorSplashM = 2.5f;
         public const string TankFlameFuelName = "flame tank fuel";
         /// <summary>⭐ CE-3486 — how far a flame tank's jet reaches (m).</summary>
         public const float TankFlameReachM = 60f;
@@ -327,6 +333,11 @@ namespace Hrot.Core.Tkb
             // ⭐ CE-4635 FL-1 — the flamethrower's fuel: no round flies (FireProcessingSystem); FlameJets reads this jet off the burst record
             Register(tkb, FlameFuelName, TkbEntityTypes.Munition_FlameFuel, BuiltInDisTypes.Of(TkbEntityTypes.Munition_FlameFuel),
                      new WarheadDto { Kind = WarheadKind.Incendiary, FlameRangeM = FlameReachM, FlameHalfAngleDeg = 6f, FlameIntensity = 1f, BurnSeconds = 60f });
+            // ⭐⭐ CE-3901 (flame §9 W-7) — WATER: no round flies (a stream, FireProcessingSystem); WaterJetSystem reads the stream off the burst record and lands it on its arc
+            Register(tkb, HoseWaterName, TkbEntityTypes.Munition_HoseWater, BuiltInDisTypes.Of(TkbEntityTypes.Munition_HoseWater),
+                     new WarheadDto { Kind = WarheadKind.Water, StreamSpeedMps = HoseStreamMps, StreamFlowLps = HoseFlowLps, SplashRadiusM = HoseSplashM, Silent = true });   // no report: a hose is no gunshot (no muzzle flash, no barrel heat, nothing for the AI's ears)
+            Register(tkb, MonitorWaterName, TkbEntityTypes.Munition_MonitorWater, BuiltInDisTypes.Of(TkbEntityTypes.Munition_MonitorWater),
+                     new WarheadDto { Kind = WarheadKind.Water, StreamSpeedMps = MonitorStreamMps, StreamFlowLps = MonitorFlowLps, SplashRadiusM = MonitorSplashM, Silent = true });
             // ⭐ CE-3486 FL-2 — the flame tank's fuel
             Register(tkb, TankFlameFuelName, TkbEntityTypes.Munition_TankFlameFuel, BuiltInDisTypes.Of(TkbEntityTypes.Munition_TankFlameFuel),
                      new WarheadDto { Kind = WarheadKind.Incendiary, FlameRangeM = TankFlameReachM, FlameHalfAngleDeg = 5f, FlameIntensity = 1f, BurnSeconds = 60f });
@@ -455,6 +466,8 @@ namespace Hrot.Core.Tkb
                 [TkbEntityTypes.Munition_TearGasGrenade] = 5, [TkbEntityTypes.Munition_TearGasCanister] = 4, [TkbEntityTypes.Munition_SmokeGrenade] = 4,        // ⭐ CE-3219 part 3 — the cloud rounds
                 [TkbEntityTypes.Munition_VehicleSmokeGrenade] = 6,                                                    // ⭐ CE-4670 — the discharger's
                 [TkbEntityTypes.Munition_FlameFuel] = 1,
+                [TkbEntityTypes.Munition_HoseWater] = 1,                                                              // ⭐ CE-3901 — one water shot (a tenth of a second of a hose)
+                [TkbEntityTypes.Munition_MonitorWater] = 1,                                                           // ⭐ CE-3901 — one water shot of a monitor
                 [TkbEntityTypes.Munition_DragonFire] = 1,                                                             // ⭐ CE-4634 — one breath shot of a dragon
                 [TkbEntityTypes.Munition_TankFlameFuel] = 1,                                                          // ⭐ CE-3486 — one fuel shot of the flame tank                                                              // ⭐ CE-4635 — one fuel shot (a tenth of a second of flame)
                 [TkbEntityTypes.Munition_60mmMortarSmoke] = 25, [TkbEntityTypes.Munition_81mmMortarSmoke] = 40, [TkbEntityTypes.Munition_120mmMortarSmoke] = 60, // ⭐ CE-7025 — the smoke bombs

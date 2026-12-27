@@ -64,6 +64,9 @@ namespace Fdp.Toolkit.Combat.Systems
                 var toAim = (Vector3)jet.AimPoint - origin;
                 if (toAim.LengthSquared() < 1e-6f) continue;
                 var dir = Vector3.Normalize(toAim);
+                // ⭐ CE-3901 (§9 W-4) — a flame munition with a stream speed falls on the arc (StreamArc), the cone otherwise (every flame built before §9)
+                Vector3 arcVelocity = default; float arcTime = 0f;
+                if (jet.Arcs) StreamArc.Launch(origin, (Vector3)jet.AimPoint, jet.StreamSpeedMps, out arcVelocity, out arcTime);
                 foreach (var target in _targets!)
                 {
                     if (target == thrower || repo.GetComponentRO<Health>(target).Current <= 0f) continue;
@@ -72,7 +75,7 @@ namespace Fdp.Toolkit.Combat.Systems
                     if (kind == Ignition.Kind.None) continue;
                     var at = repo.GetComponentRO<SimTransform>(target).Position;
                     var point = at + new Vector3(0f, 0f, 1f);   // the body's middle; a hull's flank
-                    if (!FlameCone.Contains(origin, dir, jet.RangeM, jet.HalfAngleRad, point)) continue;
+                    if (jet.Arcs ? !StreamArc.InTube(origin, arcVelocity, arcTime, jet.HalfAngleRad, point) : !FlameCone.Contains(origin, dir, jet.RangeM, jet.HalfAngleRad, point)) continue;
                     if (!sightAsked) { sight = Fdp.Toolkit.Spatial.Eqs.EqsTerrainSight.Sight(repo, null); sightAsked = true; }
                     if (sight != null && !sight.HasLineOfSight(origin, SightEnd(repo, origin, point, kind, target))) continue;
                     if (!HealthOwnership.AppliesHere(repo, target)) continue;

@@ -64,6 +64,37 @@ namespace Hrot.Core.Tkb
             Security(tkb, "SecurityShield",   TkbEntityTypes.Security_Shield,   StunGrenades());
             Security(tkb, "SecurityBaton",    TkbEntityTypes.Security_Baton,    StunGrenades());
             Security(tkb, "SecurityLauncher", TkbEntityTypes.Security_Launcher, BatonLauncher(), StunGrenades(), TearGasGrenades());   // ⭐ CE-3219 part 3 — and gas
+
+            Firefighter(tkb);   // ⭐ CE-3902 (flame §9 W-7)
+        }
+
+        /// <summary>Water shots a second (a stream spends its water as "rounds", as the flamethrower spends fuel): 10.</summary>
+        public const float HoseShotsPerMinute = 600f;
+        /// <summary>A hand line's water, in shots: 10 minutes of flow (a hydrant / the engine's tank — never the limit in a fire scene).</summary>
+        public const int HoseShots = 6000;
+
+        /// <summary>
+        /// ⭐ <c>CE-3902</c> (📄 docs/designs/weapons/DESIGN_Flame_Weapons.md §9 W-7) — a FIREFIGHTER (1117): a civilian adult man (helmet and coat: the class template's)
+        /// with ONE mount, a hand line — a <see cref="WeaponCategory.WaterCannon"/> on <see cref="TkbEntityTypes.Munition_HoseWater"/> — fired by the ordinary
+        /// <c>FireAtPoint</c> order at a fire (mount 0). A tactical brain (BTree), as the police, so he takes that order; no ROE force (water harms nobody).
+        /// </summary>
+        private static void Firefighter(ITkbDatabase tkb)
+        {
+            var t = new TkbTemplate("Firefighter", TkbEntityTypes.Civilian_Firefighter);
+            UrbanCombatTkbCatalog.Master(t, "Firefighter");
+            Person(t, height: 1.80f, radius: 0.30f, runSpeed: 5.0f);
+            t.AddDescriptor(new PersonDto { Age = AgeBand.Adult, Sex = PersonSex.Male });
+            t.AddDescriptor(new BehaviorProfileDto { SimTier = BehaviorConstants.SimTierTactical, BrainTier = BehaviorConstants.BrainTierBTree,
+                                                    CanMove = true, CanShoot = true, CanInteract = true });
+            t.AddDescriptor(new SensorCapabilitiesDto { VisionRange = UrbanCombatTkbCatalog.CivilianVisionRange,
+                                                        HearingRange = UrbanCombatTkbCatalog.CivilianHearingRange, FieldOfViewDegrees = 360f });
+            t.AddDescriptor(new WeaponSuiteDto { Mounts =
+            {
+                new WeaponMountDto { Category = WeaponCategory.WaterCannon, AmmoGuid = TkbEntityTypes.Munition_HoseWater, InitialAmmunition = HoseShots,
+                                     RateOfFire = HoseShotsPerMinute, Range = MunitionTkbCatalog.HoseStreamMps * MunitionTkbCatalog.HoseStreamMps / 9.81f,
+                                     MuzzleVelocity = MunitionTkbCatalog.HoseStreamMps },
+            } });
+            tkb.Register(t);
         }
 
         private static void Civilian(ITkbDatabase tkb, string name, long type, float height, float radius, float runSpeed, AgeBand age, PersonSex sex,

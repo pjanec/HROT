@@ -2592,6 +2592,15 @@
      "scenarios": [
       "scenarios/demos/weapons-and-fires/fl-timber-house"
      ]
+    },
+    {
+     "id": "FIRES-HOSE-DOUSES",
+     "capability": "A fire hose or a fire engine's roof monitor puts out a burning house; the unhosed house beside it burns on",
+     "mechanism": "fire",
+     "scenarios": [
+      "scenarios/demos/weapons-and-fires/fw-hose-douses-house",
+      "scenarios/demos/weapons-and-fires/fw-fire-engine-monitor"
+     ]
     }
    ]
   },

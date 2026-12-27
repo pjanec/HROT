@@ -1,9 +1,11 @@
 <!--STATUS
 state: LIVE — ✅ APPROVED 2026-11-19 (R-3111); FL-0…FL-4 BUILT (§6, §7, §7a, §7b, §7c); FL-5 drills are the behaviors lane's
-build-state: BUILT — FL-0…FL-4 (§7, §7a, §7b, §7c)
-updated: 2026-12-11 (§7c CE-4870 no EQS place inside a fire, behaviors) · 2026-11-25 (§7b CE-11057 a napalm bomb bursts on the ground, backend) · 2026-11-19
-current-answer: §0 the picture · §3 decisions (F-1…F-12, approved) · §5 slices · §7 / §7a / §7b / §7c as built (FL-1, FL-2, FL-3, FL-4)
+build-state: BUILT — FL-0…FL-4 (§7, §7a, §7b, §7c) · BUILDING — §9 v2 water + spread (CE-3900…CE-3904)
+updated: 2026-12-27 (§9 v2: the water stream, dousing, fire spread — aero's handoff, backend) · 2026-12-11 (§7c CE-4870 no EQS place inside a fire, behaviors) · 2026-11-25 (§7b CE-11057 a napalm bomb bursts on the ground, backend) · 2026-11-19
+current-answer: §0 the picture · §3 decisions (F-1…F-12, approved) · §5 slices · §7 / §7a / §7b / §7c as built (FL-1, FL-2, FL-3, FL-4) · §9 v2 (water, dousing, spread)
 related-designs:
+  - ../../blueprints/batches/HANDOFF_Aero_To_Backend_Water_Jets_And_Fire.md — aero's proposal §9 answers (W4, the push, is NOT here: DESIGN_Piracy_And_Ship_Defence)
+  - ../weather/DESIGN_Weather_And_Time.md — OWNS the wind at a point (WeatherField.WindAt) §9's spread leans on
   - ../sensor-view/DESIGN_Sensor_View.md — the sensor views show the same fires, jets and burning men (bloom in night vision, saturated in thermal)
   - ../audio/DESIGN_FPS_Audio.md — §10 how the mover loops (the flail, the flame roar) are held; §8 here owns the roar (CE-4635)
   - ../air-attack/DESIGN_Breath_Attack.md — how a FLYER delivers the flame on its own (a strafing pass, a hover for a wall); moves NeutralInFlame to the jet's origin (BA-6)
@@ -491,3 +493,175 @@ sequenceDiagram
 
 Acceptance (the handoff's): A-1 frame rails per picture (`Map3DFrameRail` family, `xvfb-run -a`), each drawn where §6 says and gone when out; A-2 0 B per
 steady frame; A-3 `th-burning-wreck` passes; A-4 the FL scenarios when backend's FL-1…FL-3 land.
+
+## 9. v2 — WATER and SPREAD: a stream that arcs, water that cools, fire that spreads *(backend, `2026-12-27`, CE-3900…CE-3904; aero's [HANDOFF](../../blueprints/batches/HANDOFF_Aero_To_Backend_Water_Jets_And_Fire.md); `build-state: BUILDING`)*
+
+🔒 User, `2026-12-27`: *"You can also put handoff to backend for hose 'weapon' and water stream and reducing the fire"* · *"burning houses simulation with flames
+spreading and extinguishing seems very interesting"*. ⛔ Aero's W4 (a stream that PUSHES a man) is not here: a general push mechanic, `DESIGN_Piracy_And_Ship_Defence`.
+
+### 9.0 INVENTORY — what exists *(`2026-12-27`)*
+
+📐 `search_graph name_pattern=".*(Flame|Napalm|Burn|GroundFire|FireState|FireSpot|FireZone).*" label=Class` ⇒ `BurnSystem · FireSpot · FireState · FireZones ·
+FlameCone · FlameJets · FlameSystem · GroundFireEvent · GroundFireRules · GroundFireSystem · GroundFireTkb · NapalmSystem · StructureFlameSystem · TerrainBurn`
+(+ the wire translators and the IG's Unreal classes) · `.*(Douse|Hose|Extingu|WaterJet|WaterCannon|FireSpread|Spread).*` ⇒ **0** · grep `douse|extinguish|hose`
+over `FDP Hrot` ⇒ 0 real hits. ⚠ Index coverage could not be checked (CLI). ⇒ ⭐ nothing cools or spreads a fire today; everything that HOLDS fire exists.
+
+| aero's two unmeasured questions | ⭐ answer, measured |
+|---|---|
+| does a BUILDING fire live in the same structure as a ground fire? | ⭐ **the same component, three writers.** `FireState` is ONE component on three holders (`HeatSource.cs` FireState summary, thermal §3c): a ground cell's record (`GroundFireSystem`), a building's damage record (`BuildingDamageSystem.ApplyFire`, `BuildingDamageSystem.cs:193`), a wreck (`BurnSystem` / `FlameSystem` on the Health owner). ⇒ W2 is ONE law applied by ONE consumer to every holder — ⛔ not three writes |
+| what does a douse reduce — Seconds, Intensity, or both? | ⭐ **Intensity, by the litres per m²; out below 5 %.** A spot's remaining Seconds are its FUEL — water does not burn fuel, so it is untouched while the spot burns; the spot's life ends at once when it goes out. A cooler spot burns a man less (`BurnSystem` × intensity, `BurnSystem.cs:106`) and spreads slower (9.4) ⇒ ⭐ a thin jet slows a big fire, a full hose kills a small one — aero's goal, by one number |
+
+### 9.1 The proven solution, and what we take
+
+| problem class | how it is solved | ⭐ we take / adapt / reject — because |
+|---|---|---|
+| a fire hose stream | real: a hand line ~20 m/s at the nozzle, 5–10 L/s, reach 20–30 m; a vehicle's roof monitor ~30 m/s, 30–60 L/s, 50–70 m; the stream falls on a gravity arc. Sims/games: a particle stream, or a ballistic trace with a splash | ⭐ **adopt the ballistic trace**: ONE arc from the nozzle (gravity, no drag), stopped by the first wall; the water lands in a splash disc. ⛔ reject particles (thousands of droplets for a volume — the same reason the flame is a cone, §2) |
+| extinguishing | real: cooling below ignition; fire-ground rule of thumb 2–6 L/min per m² over ~1 min. Sims: a fire "health" reduced by water | ⭐ **adopt "health" = the spot's intensity**: litres per m² over a demand (2 L/m² kills intensity 1) — deterministic, no dice (R-212) |
+| fire spread | the literature: cellular automata on a fuel grid (each cell unburnt → burning → burnt), rate by fuel, wind, slope (Rothermel-based CA, FARSITE's raster cousins) | ⭐ **adapt the CA without its grid**: our cells are SPOTS (the holders exist); a burning spot lights the burnable ground ~8 m away in 8 directions when `age × intensity × wind ≥ delay` — stateless, deterministic at any thread count. ⭐ The burnt state is the spot left in its record (a ground record never reuses a slot). ⛔ reject an ignition CHANCE (R-212); ⛔ reject a new fuel grid (a second store of fire beside `FireState`); slope ⇒ later |
+
+### 9.2 Decisions — engineering leans (the user approved the direction; numbers are starters)
+
+| # | decision | ⭐ lean | why / what would change it |
+|---|---|---|---|
+| **W-1** | the weapon | `WeaponCategory.WaterCannon` (17, appended) + `WarheadKind.Water` (9, appended); ⭐ ONE "throws a stream, no round" predicate `WeaponCategories.IsStream` (flamethrower or water cannon) read by every place that tested `Flamethrower` for that reason (`FireProcessingSystem`, `BarrelHeat`, `SoundEmissionSystem`, `EffectRules.IsFuelShot`) | ⛔ a water mount as category `Flamethrower` — the flame's ROE (`NeutralInFlame`, `IncendiaryPermits`) would then hold a fire hose near a civilian |
+| **W-2** | the reader | `FlameJets.TryGetStream` — the ONE jet reader, flame OR water (`Jet.Kind`); `TryGet` = flame only, so every flame reader is unchanged | ⛔ a second `WaterJets` reader (ruling 9) |
+| **W-3** | the arc | `StreamArc`: the low solution of the ballistic equation that reaches the aim point at the munition's `StreamSpeedMps`; beyond reach the 45° arc falls short; sampled in 12 segments, a wall (the sight service) stops it there | a stream that must go over a roof (the high solution) — later |
+| **W-4** | the flame on the arc (F-1's v2) | a flame munition with `StreamSpeedMps > 0` burns along the SAME arc: `FlameSystem` tests a man / hull against the arc's tube (radius = the cone's half-angle × distance) instead of the straight cone. ⭐ Every built flame munition keeps 0 ⇒ the cone, unchanged | — |
+| **W-5** | where the water lands, and who cools | `WaterJetSystem` in SimHost's `DamageAssessmentModule` (beside the record writers) publishes `FireDouseEvent` (5117) at the landing — litres = flow × tick; ⭐ `FireDouseSystem` (ONE consumer) cools every holder this node writes (`FireDousing.WritesHere` = the `dtFireState` owner: the record writer, or a wreck's Health owner), the litres of one landing shared among the spots they reach | ⛔ the jet writing the records (the owner-local rule) |
+| **W-6** | a burning MAN in the water | the splash puts out a burning man (`EffectState.BurningUntil` = now) on his Health owner (`HealthOwnership.AppliesHere`) | — |
+| **W-7** | the carriers | a FIREMAN (TKB 1117, a civilian man with a hand line, munition 6081: 20 m/s, 8 L/s, splash 1.5 m) and a FIRE ENGINE (TKB 170, a civilian truck with a roof monitor, munition 6082: 32 m/s, 30 L/s, splash 2.5 m) — fired by the existing `FireAtPoint` order; water counts as rounds (10 a second) | a crew that lays a hose from the engine — later |
+| **W-8** | what burns when it spreads | the GROUND under a point burns by its surface's thermal class (`materials.json surfaceThermalClasses` → `TerrainBurn.SecondsOf`: grass / dense vegetation 120 s, wood 600 s); ⭐ no surface polygon = bare ground (`ground` → soil, does not burn) — ⛔ never `SurfaceTypeAt`'s "Open by default", which would set every desert alight | — |
+| **W-9** | the spread rule | every whole second, each burning spot this node writes lights ⭐ the burnable ground 8 m away in each of 8 directions (a 5 m spot, the ground's burn time, the parent's intensity) and a burnable building whose footprint it reaches, when `age × intensity × wind ≥ 20 s` and no spot — burning or burnt — already lies there; wind factor `clamp(1 + 0.15 · speed · cos θ, 0.25, 4)` (θ from the direction the wind blows TO) | ⭐ ~0.4 m/s in still grass, ~1 m/s with 10 m/s behind it (real grass fires: 0.1–1+ m/s) |
+| **W-10** | the burnt memory | a GROUND record never reuses a slot (`ICellRecord.TryAdd` appends; full ⇒ the writer's second entity, as today) ⇒ a burnt spot stays in its record (Seconds 0, its place kept) and nothing relights it | ⛔ a separate "burnt" store |
+
+### 9.3 UML
+
+```mermaid
+classDiagram
+  direction LR
+  class WeaponCategories { <<exists>> +IsSelfProtection +IsStream (new) }
+  class WarheadDto { <<exists>> +Water kind (new) +StreamSpeedMps +StreamFlowLps +SplashRadiusM (new) }
+  class FlameJets { <<exists>> +TryGet flame +TryGetStream flame or water (new) }
+  class StreamArc { <<new, pure law>> +Launch +Landing +Tube contains }
+  class FlameSystem { <<exists, Health owner>> +arc tube when the munition has a stream speed }
+  class WaterJetSystem { <<new, DamageAssessmentModule>> +landing then douse event +a burning man put out }
+  class FireDouseEvent { <<new local event 5117>> +X Y Z Radius Litres }
+  class FireDousing { <<new, pure law>> +Douse +Reaches +WritesHere }
+  class FireDouseSystem { <<new, DamageAssessmentModule>> +every holder written here }
+  class GroundBurn { <<new, pure rule>> +SecondsAt surface thermal class }
+  class FireSpreadSystem { <<new, DamageAssessmentModule>> +every whole second }
+  class GroundFireEvent { <<exists>> }
+  class BuildingFireEvent { <<exists>> }
+  class GroundFireSystem { <<exists, cell-record writer>> +append-only slots (W-10) }
+  class BuildingDamageSystem { <<exists>> }
+  class FireState { <<exists, 3 holders>> }
+  class FireZones { <<exists>> +Centre the one formula }
+  FlameJets --> WarheadDto
+  FlameJets --> WeaponCategories
+  FlameSystem --> StreamArc
+  WaterJetSystem --> FlameJets
+  WaterJetSystem --> StreamArc
+  WaterJetSystem --> FireDouseEvent
+  FireDouseEvent --> FireDouseSystem
+  FireDouseSystem --> FireDousing
+  FireDouseSystem --> FireState : set whole
+  FireDousing --> FireZones
+  FireSpreadSystem --> FireState : reads
+  FireSpreadSystem --> GroundBurn
+  FireSpreadSystem --> GroundFireEvent : a new spot
+  FireSpreadSystem --> BuildingFireEvent : a building reached
+  GroundFireEvent --> GroundFireSystem
+  BuildingFireEvent --> BuildingDamageSystem
+  GroundFireSystem --> FireState
+  BuildingDamageSystem --> FireState
+```
+*What the picture shows that prose hid:* water and spread add no store — every new box is a law or a system that READS `FireState` and WRITES it only
+through the existing writers' events (spread) or as the `dtFireState` owner (douse); the jet reader stays one (`FlameJets`), and the flame's own v2 arc
+is the same `StreamArc` the water uses.
+
+```mermaid
+sequenceDiagram
+  participant B as Brain (CGF) FireAtPoint
+  participant FP as FireProcessingSystem
+  participant WJ as WaterJetSystem
+  participant FD as FireDouseSystem
+  participant SP as FireSpreadSystem
+  participant GF as GroundFireSystem
+  participant BD as BuildingDamageSystem
+  B->>FP: fire request (water cannon mount)
+  FP->>FP: IsStream: no round, the shot recorded (WeaponAmmo)
+  Note over WJ: each tick, SimHost DamageAssessmentModule
+  WJ->>WJ: TryGetStream lit, StreamArc landing (a wall stops it)
+  WJ->>FD: FireDouseEvent landing, litres = flow x dt
+  WJ->>WJ: a burning man in the splash put out (Health owner)
+  FD->>FD: each holder this node writes, spots reached share the litres
+  FD->>FD: Douse, intensity down, out below 5 percent
+  Note over SP: every whole second
+  SP->>SP: burning spots written here, 8 directions
+  SP->>GF: GroundFireEvent where the ground burns and nothing lies
+  SP->>BD: BuildingFireEvent where a burnable building is reached
+  GF->>GF: appended to the cell record (never a reused slot)
+```
+
+```mermaid
+graph TD
+  subgraph CGF["CGF node"]
+    BR["brain: FireAtPoint (exists)"]
+  end
+  subgraph SIM["SimHost: CombatModule then DamageAssessmentModule (in this order, each frame)"]
+    FP["FireProcessingSystem (exists, IsStream arm)"]
+    SF["StructureFlameSystem (exists)"]
+    WJ["WaterJetSystem (new)"]
+    SP["FireSpreadSystem (new)"]
+    BD["BuildingDamageSystem (exists)"]
+    GF["GroundFireSystem (exists)"]
+    FD["FireDouseSystem (new, after the writers)"]
+  end
+  subgraph HO["each entity's Health owner (HealthApplication)"]
+    FS["FlameSystem (exists, arc option)"]
+    BS["BurnSystem (exists)"]
+  end
+  BR --> FP
+  FP -->|"WeaponAmmo, WeaponPosture (replicated)"| WJ
+  FP -->|"replicated"| FS
+  SF --> WJ --> SP --> BD --> GF --> FD
+  GF -->|"dtFireState (replicated)"| BS
+```
+*What the picture shows that prose hid:* all four new systems run in ONE module on ONE node — the node that owns the fire records — so the douse and
+spread events never cross a node (the napalm precedent, N-3); the douse runs AFTER the writers, so a record born this tick is cooled from the next one.
+⚠ A wreck whose `dtFireState` another node owns is cooled only there — the douse event does not cross (a known limit in a split cluster; the editor and
+`--mode all` are one node).
+
+### 9.4 Claim table — the leans rest on
+
+| claim | code — how it IS | design — how it was MEANT to be |
+|---|---|---|
+| one component holds every fire | ✅ `HeatSource.cs` `FireState` summary: "ONE component on three holders" | ✅ thermal §3c (TD-6) |
+| a record is written only by its owner, via a local event | ✅ `GroundFire.cs:77` `ReadItems` ← `GroundFireEvent`; `NapalmSystem.cs:74` publishes | ✅ §7b N-1, N-3 |
+| `dtFireState`'s owner is each holder's writer | ✅ `EntityThermalDriverTranslators.cs:71` ("the Health owner") · `BuildingDamageSystem.cs:418` `HasAuthority(DescriptorKey)` | ✅ thermal §3c |
+| the flame reader is one and replicated | ✅ `FlameJets.cs:68` `TryGet` (posture + ammo + warhead) | ✅ F-1 |
+| `BurnSystem` burns × intensity | ✅ `BurnSystem.cs:106` `Burn(repo, body, spot.Intensity)` | ✅ thermal §4g |
+| `SurfaceTypeAt` says Open where no surface is | ✅ `TerrainWorld.cs:2111` (Open by default) | ✅ `materials.json` keeps `ground` and `open` apart ⇒ W-8 reads the polygon itself |
+| wind exists at a point | ✅ `WeatherField.WindAt(world, point)` (`WeatherField.cs:317`) | ✅ DESIGN_Weather_And_Time W-3 |
+| spread was fenced to "later" | ✅ nothing spreads (§9.0) | ✅ §2 "spread = a later slice once v1 is seen" — this is that slice |
+| the proven solution for spread is a fuel-grid CA | — | ⭐ adapted without the grid (9.1): our cells are spots |
+
+### 9.5 Slices and scenarios (R-4277)
+
+| slice | id | scenarios |
+|---|---|---|
+| W2 douse | CE-3900 | rails (`FireDouseTests`) — water needs a stream to land, so its scenario is W1's |
+| W1 stream + the fireman | CE-3901 (+ the fireman of CE-3902) | `fw-hose-douses-house` — a fireman's hose puts out a timber house a flamer lit; the house beside it, unhosed, burns on |
+| W3 the fire engine | CE-3902 | `fw-fire-engine-monitor` — a fire engine's roof monitor puts out a burning house from 40 m |
+| W5 spread | CE-3903 | `fw-fire-spreads-wood` — a fire at a wood's edge spreads into the wood, never over the bare street; `fw-fire-held-at-a-line` — a fireman at the line keeps it from the house behind |
+| the cue | CE-3904 | `fire` (DESIGN_Scenario_Regression §3): a burning spot within `within` of `point` |
+
+### 9.6 As built *(backend, `2026-12-27`; where it differs from 9.2–9.5, THIS wins)*
+
+| item | as built |
+|---|---|
+| W2 douse — CE-3900 | ✅ as drawn: `Combat/FireDousing.cs` (`FireDouseEvent` 5117 · `FireDousing.Douse / Reaches / WritesHere` · `FireDouseSystem`, registered in `DamageAssessmentModule` right after `GroundFireSystem`). Rails `FireDouseTests` (the law; one landing shared, every holder kind; a replica never cooled; 0 B) — red-proved: Seconds scaled by the cooling · the full litres to every spot · `WritesHere` true |
+| W1 stream — CE-3901 | ✅ as drawn: `WeaponCategory.WaterCannon` 17 · `WarheadKind.Water` 9 · `WarheadDto.StreamSpeedMps / StreamFlowLps / SplashRadiusM` · `WeaponCategories.IsStream` (FireProcessingSystem, BarrelHeat, SoundEmissionSystem, ui's `EffectRules.IsFuelShot` — cross-lane, one line) · `FlameJets.TryGetStream` (+ `Jet.Kind / StreamSpeedMps / FlowLps / SplashRadiusM / Arcs`; `TryGet` = flame only) · `Combat/StreamArc.cs` · `WaterJetSystem` (after `StructureFlameSystem`). ⭐ **Deviation:** the water munitions are `Silent` (no report, no muzzle flash, no barrel heat, nothing for the AI's ears — a hose is no gunshot; the "every type that fires is heard" rail exempts a silent munition, BW-9's rule) — so the hiss is not a sound source yet (⏳ a `SoundSourceClass` for it is ui/audio's). Rails `WaterStreamTests` — red-proved: `TryGet` not narrowed · the high root · the litres not × the tick · `InTube` never |
+| W3 carriers — CE-3902 | ✅ `Civilian_Firefighter` 1117 (`CivilianTkbCatalog.Firefighter`: a tactical BTree civilian, ONE WaterCannon mount on 6081 — `HoseShots` 6000 at 600 a minute; DIS `3.1.0.130.200.0.70`) · `Truck_FireEngine` 170 (`NedTkbCatalog`, after the police Defender: 9.5 × 2.5 × 3.3 m, 18 t, 25 m/s, a roof monitor on a turret — pivot 3.4 m up, −15…75°, 60°/s — on 6082; driver + 4; DIS `1.1.0.7.210.0.0`) · munitions 6081 / 6082 (DIS `2.9.0.2.210 / .211`, cost 1 per shot). Picker photos packed (`thumbnails.py --types 170 1117 --pack`) |
+| the cue — CE-3904 | ✅ `fire` (`ScenarioVerification.FireHolds`, `ScenarioChecks` kinds + the `point` check); the cluster tier reports it `skipped` |
+| scenarios | ✅ `fw-hose-douses-house` (6/6: both houses alight at 2.25 s, the hosed one out by 35 s, the unhosed one burning at 90 s) · ✅ `fw-fire-engine-monitor` (6/6: the monitor's arc lands 40 m out, the house out by 20 s) |
