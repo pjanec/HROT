@@ -4760,7 +4760,7 @@ namespace Hrot.SimHost.Tests
             p.Ticks(4);
             Assert.Equal(1, p.OrdersTo(p.Bravo, BehaviorNames.SupportByFire));
             var at = SupportOrderTo(p, p.Bravo).Position;
-            Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(stands.X, stands.Y)) < 0.5f, $"support at {at}, the squad stands at {stands}");
+            Assert.True(Vector2.Distance(new Vector2(at.Local.X, at.Local.Y), new Vector2(stands.X, stands.Y)) < 0.5f, $"support at {at}, the squad stands at {stands}");
         }
 
         [Fact]
@@ -5029,7 +5029,7 @@ namespace Hrot.SimHost.Tests
             // ⭐ CE-8323 — the house is 150 m off, inside SupportFromHereMetres: the base of fire supports from where it stands
             var bravoStands = Fdp.Toolkit.Squad.Command.StaffComposerSystem.CentreOf(p.S.Repo, p.Bravo);
             var firstAt = SupportOrderTo(p, p.Bravo).Position;
-            Assert.True(Vector2.Distance(new Vector2(firstAt.X, firstAt.Y), new Vector2(bravoStands.X, bravoStands.Y)) < 0.5f, "the base of fire on the house first, from where it stands");
+            Assert.True(Vector2.Distance(new Vector2(firstAt.Local.X, firstAt.Local.Y), new Vector2(bravoStands.X, bravoStands.Y)) < 0.5f, "the base of fire on the house first, from where it stands");
             p.ReportSet(p.Bravo); p.Ticks(4);
             p.ReportSet(p.Alpha); p.Ticks(4);
             Assert.Equal<Vector3>(new Vector3(house.X, house.Y, 0f), OrderTo<ClearBuildingParamsJsonDto>(p, p.Alpha, BehaviorNames.ClearBuilding).Building);

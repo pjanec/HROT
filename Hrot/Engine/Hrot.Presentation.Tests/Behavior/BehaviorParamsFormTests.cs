@@ -204,6 +204,18 @@ namespace Hrot.Presentation.Tests.Behavior
             Assert.Equal((7f, 8f), (carry.X, carry.Y));
         }
 
+        /// <summary>⭐ <c>CE-18094</c> (tutorial T87) — an order's place is a point field (Pick Map), never a bare <c>Vector3</c> typed as three numbers; the saved array reads as before.
+        /// ⚠ Named here: the landing's lanes (a flotilla's play sends them to its boats) and the drone team's (left alone, R-4445).</summary>
+        [Fact]
+        public void CE18094_AnOrdersPlace_IsAPointField()
+        {
+            var bare = typeof(SupportByFireParamsJsonDto).Assembly.GetTypes().Where(t => t.IsDefined(typeof(ParamsDtoAttribute), false))
+                .SelectMany(t => t.GetFields().Where(f => f.FieldType == typeof(System.Numerics.Vector3)).Select(f => t.Name + "." + f.Name)).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+            Assert.Equal(new[] { "AmphibiousAssaultParamsJsonDto.Lane", "BoatSupportByFireParamsJsonDto.Lane", "BoatWaveParamsJsonDto.Home", "BoatWaveParamsJsonDto.Lane", "DroneTeamParamsJsonDto.Strike", "DroneTeamParamsJsonDto.Watch" }, bare);
+            var dto = System.Text.Json.JsonSerializer.Deserialize<SupportByFireParamsJsonDto>("{\"Position\":[1,2,3],\"Post1\":[4,5,6]}", Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+            Assert.Equal((new System.Numerics.Vector3(1, 2, 3), new System.Numerics.Vector3(4, 5, 6)), ((System.Numerics.Vector3)dto.Position, (System.Numerics.Vector3)dto.Post1));
+        }
+
         /// <summary>⭐ <c>CE-18093</c> (tutorial T85) — Fire at target names its target "Target"; the saved key stays. 🔴 Red-proof: the suffix rule dropped ⇒ no label.</summary>
         [Fact]
         public void CE18093_ALinkField_IsNamedForTheUnit_NotForItsNetworkId()

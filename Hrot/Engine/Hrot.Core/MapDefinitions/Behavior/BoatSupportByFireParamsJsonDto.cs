@@ -13,7 +13,7 @@ namespace Hrot.Map.Definitions.Behavior
 
         /// <summary>The point to support with fire (world m).</summary>
         [JsonPropertyName("Target")]
-        public Vector3 Target;
+        public Fdp.Toolkit.Replication.PointLink Target;   // ⭐ CE-18094: Pick Map; [x, y, z] as before
 
         /// <summary>How long it supports (s); 0 ⇒ 120.</summary>
         [JsonPropertyName("Seconds")]

@@ -275,7 +275,7 @@ namespace Hrot.SimHost.Tests
             var sbf = orders.Find(o => o.What == BehaviorNames.SupportByFire);
             Assert.Equal(units[1], sbf.To);
             var dto = System.Text.Json.JsonSerializer.Deserialize<SupportByFireParamsJsonDto>(sbf.Json, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
-            Assert.Equal(new Vector3(140f, 0f, 0f), dto.Post1);                                   // the far side
+            Assert.Equal(new Vector3(140f, 0f, 0f), (Vector3)dto.Post1);                                   // the far side
             var clear = orders.Find(o => o.What == BehaviorNames.ClearLane);
             Assert.Equal(units[0], clear.To);
             var cross = orders.Find(o => o.What == BehaviorNames.CrossLane);
