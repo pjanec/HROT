@@ -30,7 +30,11 @@ corrected me there with `Gen.Locomotion.FordingDepthM` and friends)*, so ⛔ **t
 | model | |
 |---|---|
 | ✅ **`front-slope-vehicles`** | **13 / 13** — the ditch, the berm, both vehicle types, and the flat control |
-| ⏳ `front-vehicle-unreachable` · `front-slope-walk` · `lt-ladder-removed` | running |
+| ✅ **`front-vehicle-unreachable`** | **5 / 5** — the nearest-reachable-point rows, and the pickup that never arrives |
+| ✅ **`front-slope-walk`** | **6 / 6** |
+| ✅ **`lt-ladder-removed`** | **4 / 4** |
+
+⭐ **4 of 4 · 28 rows · 0 failures** *(`20261227-172406`)*.
 
 ## 3 · Takes — ⏳ to be walked
 
