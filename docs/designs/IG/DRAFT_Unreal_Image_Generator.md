@@ -1459,7 +1459,7 @@ the sea bed (`band.seaLevel`), CE-5506 `hrot-ig-export surfaces` (a runway's str
 ⏳ HROT's side ([NOTE](../../blueprints/batches/NOTE_UnrealIg_To_Terrain_Band_Past_A_Dry_Edge.md)): past a DRY core edge the band holds the land 4 km out —
 `arch-peleliu` 37 km² of invented land (a ribbon off the south tip, a plain to the north).
 
-## ⭐ U-58 The archipelago drawn — `arch-karst`, `arch-peleliu`, `arch-lipe`, `archipelago` *(unreal-ig, `2026-12-27`; build-state: BUILT, levels only — no live run yet)*
+## ⭐ U-58 The archipelago drawn — `arch-phawt` (was `arch-karst`), `arch-peleliu`, `arch-lipe`, `archipelago` *(unreal-ig, `2026-12-27`; build-state: BUILT, levels only — no live run yet)*
 
 🔒 User: *"Archipelago ready, pls import"* (terrain's [landed note](../../blueprints/batches/NOTE_Terrain_To_UnrealIg_Archipelago_Landed.md), on `terrain`). Real islands
 (Phang Nga karst, Peleliu, Ko Lipe) from OSM + Copernicus + ESA WorldCover; built in HROT-live at `terrain` `9f10d54676` (`hrot-terrain-synth --preset`,
@@ -1470,7 +1470,8 @@ the sea bed (`band.seaLevel`), CE-5506 `hrot-ig-export surfaces` (a runway's str
 | ⭐ `sand` | `terrain-to-unreal`: cover **B = 51** (0.2) under HROT's `surface: sand` (below the meadow's 128..255); `hrot_look`: `sand_mask` (1 at 0.2, 0 by ±0.08) mixes the **soil surface paled** (×2.5 / 2.3 / 1.8) over the ground; no landscape grass and no near-view grass on it | CE-5503 (HROT's new kind); no sand surface among the installed Megascans |
 | ⭐ objects on the FINEST ground | `terrain-to-unreal` `refine`: forest trees, lone trees, shrubs, clutter, near grass, building bases and views take their height from the 1 m inset under them; the composite only places the masks | the 20 km outer forces a **5 m** look composite (`--look-cell-max 5`, as `sparse-sea-mini`) — 1 000 houses and the karst-top woods would sit on 5 m heights. Ko Lipe draws the same in `archipelago` as in `arch-lipe` |
 | ⭐ several fine water boxes | `hrot_water_mesh.py --fine "box;box;box"` (each snapped out to the far lattice; the far grid skips every box) | one box round three insets 15 km apart was ~14 × 13 km of fine cells; built: 6.4 M cells, 1 718 tiles, 92 s |
-| levels | `arch_karst_look` (632 s), `arch_peleliu_look` (399 s), `arch_lipe_look` (461 s), `archipelago_look` (1 714 s) | HrotUnreal — the water pass exits 0xC0000005 after "saved" on two of them (as beach-yard) |
+| levels | ~~`arch_karst_look`~~ (SUPERSEDED, next row) (632 s), `arch_peleliu_look` (399 s), `arch_lipe_look` (461 s), `archipelago_look` (1 714 s) | HrotUnreal — the water pass exits 0xC0000005 after "saved" on two of them (as beach-yard) |
+| ⭐ `arch-phawt` replaces `arch-karst` (`2026-12-27`) | terrain CE-5510 ([NOTE](../../blueprints/batches/NOTE_Terrain_To_UnrealIg_Arch_Karst_Replaced_By_Arch_Phawt.md)): Ko Phawt, Mergui Archipelago, 5 393 × 6 580 m; built at `terrain` `5f36f1f0a9`: `arch_phawt_look` (765 s, 862 water tiles) and `archipelago_look` again (1 390 s; the phawt inset's collar 1250..6150 × 6950..13050 → its fine water box). `arch_karst_look` and every `arch_karst` asset deleted, with 25 `archipelago` tiles of the old inset no level references | User: *"Terrain lane updated the terrain please reimport"* · *"make sure there are no green bands instead of water"* — stills: plain sea round both |
 
 ⏳ HROT's side ([NOTE](../../blueprints/batches/NOTE_UnrealIg_To_Terrain_Archipelago_Band_And_Runway.md)): the band around a sea terrain is LAND (median +12..+19 m:
 a meadow beyond a straight shore) · Peleliu's runway reaches us as a centreline only (expanded on load). ⏳ Ours: a tropical tree set + palms · a cliff material
