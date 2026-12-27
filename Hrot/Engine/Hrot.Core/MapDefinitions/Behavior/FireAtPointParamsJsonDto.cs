@@ -10,6 +10,7 @@ namespace Hrot.Map.Definitions.Behavior
     /// — a thrown grenade, a mortar. A STRUCT of unmanaged fields, so a host can also bind it by bytes.
     /// </summary>
     [ParamsDto]   // CE-3185 (R-2000): a params DTO, listed by the one registry with its origin
+    [PointFields]   // ⭐ CE-18077: the form offers Pick point on map
     public struct FireAtPointParamsJsonDto
     {
         public const string BehaviorId = BehaviorNames.FireAtPoint;

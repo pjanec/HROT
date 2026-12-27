@@ -97,6 +97,11 @@ namespace Hrot.ScenarioEditor.Gizmos
         internal Vector3 GhostAt { get; private set; }
         internal float? SnappedYaw { get; private set; }
 
+        /// <summary>⭐ CE-18058 ② — the last drawn ghost stood off the terrain (rails), and what it says then.</summary>
+        internal bool OffTerrain { get; private set; }
+        private static readonly Rgba32 OffTerrainText = new(252, 165, 165, 255);
+        internal const string OffTerrainHint = "outside the terrain: it cannot move or be hit here";
+
         /// <summary>The placement's choices (rails).</summary>
         internal PlacementSession Session => _session;
 
@@ -213,6 +218,11 @@ namespace Hrot.ScenarioEditor.Gizmos
                 parked = true;
             }
             GhostAt = ghostAt;
+            // ⭐ CE-18058 ② (found walking tutorial T43) — a ground unit off the terrain can neither move nor be hit (SpatialHashSystem drops it; its move is FailedUnreachable): the ghost turns red and says so.
+            //   An aircraft may start out there (R-10029). A word, never a refusal.
+            OffTerrain = _session.AirborneHeight is null && _repo is not null && _repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()
+                         && _repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is { } ground && !ground.OnTerrain(ghostAt.X, ghostAt.Y);
+            if (OffTerrain) ghostColor = new Rgba32(239, 68, 68, GhostAlpha);
             // ⭐ B-17 P7 ① — NO ball any more (the 3 px sphere). The ghost is the entity's FOOTPRINT, as the 2-D map will draw it (EntityFootprint's one rule, read from the TKB template),
             //   turned to the pending heading with a notch at the front; an aircraft stands at its altitude over a drop line and a ground ring (its shadow).
             float lift = parked ? 0f : _session.AirborneHeight ?? 0f;
@@ -243,10 +253,10 @@ namespace Hrot.ScenarioEditor.Gizmos
                 draw.DrawTextLong(_cursorWorld.X, _cursorWorld.Y - 4 * GhostLabelOffsetY, parked ? Hrot.UI.Common.AddEntity.RunwayParking.Hint : Hrot.UI.Common.AddEntity.TerrainSnap.Hint(Fdp.Toolkit.Vis2D.Gizmos.SnapKind.Wall), Rgba32.White, style: GizmoTextStyle.Cursor);
             var key = (_session.AirborneHeight, _session.Level, _session.LevelCount, _session.Below);
             if (key != _hintKey) { _hintKey = key; _hint = _session.Hint(_autoPopOnPlace ? "click: place" : MultiPlacementHint); }   // ⭐ CE-4309 — rebuilt only when a choice moves (0 B steady)
-            if (!_autoPopOnPlace || _hint.Second != null)
+            if (!_autoPopOnPlace || _hint.Second != null || OffTerrain)
             {
                 Hrot.ScenarioEditor.Map.MapUiStates.ToolsOf(view as EntityRepository)?.ClaimCursorHint();   // ⭐ B-17 P1 — ONE hint at the cursor: this one
-                draw.DrawTextLong(_cursorWorld.X, _cursorWorld.Y - 2 * GhostLabelOffsetY, _hint.First, Rgba32.White, style: GizmoTextStyle.Cursor);   // ⭐ CE-4961 — the cursor style: the 3-D map never hides it behind a wall
+                draw.DrawTextLong(_cursorWorld.X, _cursorWorld.Y - 2 * GhostLabelOffsetY, OffTerrain ? OffTerrainHint : _hint.First, OffTerrain ? OffTerrainText : Rgba32.White, style: GizmoTextStyle.Cursor);   // ⭐ CE-4961 — the cursor style: the 3-D map never hides it behind a wall
                 if (_hint.Second != null) draw.DrawTextLong(_cursorWorld.X, _cursorWorld.Y - 3 * GhostLabelOffsetY, _hint.Second, Rgba32.White, style: GizmoTextStyle.Cursor);
             }
         }

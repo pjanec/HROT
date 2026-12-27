@@ -164,6 +164,39 @@ namespace Hrot.Presentation.Tests.Behavior
             Assert.Equal("300°→30°", SectorPickRow.FormatReadout(-60f, 390f, 0f));   // normalised, no range when none
         }
 
+        private sealed class PointContext : IMapPickContext
+        {
+            public PointLink? Picked;
+            public bool IsPickPendingFor(string path) => false;
+            public bool TryConsumeEntityPick(string path, out EntityRef picked) { picked = default; return false; }
+            public bool TryConsumeLocationPick(string path, out PointLink location)
+            {
+                location = Picked ?? default;
+                if (path != PointPickRow.PickPath || Picked is null) return false;
+                Picked = null; return true;
+            }
+            public void RequestEntityPick(string path, string[]? filterPresets) { }
+            public void RequestLocationPick(string path) { }
+        }
+
+        /// <summary>⭐ <c>CE-18077</c> (tutorial T60) — Fire at point keeps its place as three numbers: a pick writes x and y, and the height only when the pick has one.
+        /// 🔴 Red-proof: drop <c>[PointFields]</c> from <c>FireAtPointParamsJsonDto</c> ⇒ the pick is never consumed ⇒ red.</summary>
+        [Fact]
+        public void CE18077_FireAtPoint_TakesItsPlaceFromTheMap()
+        {
+            var session = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), typeof(FireAtPointParamsJsonDto), "{\"z\":2.5}");
+            var picks = new PointContext { Picked = new PointLink(new Fdp.Core.WorldPoint(340f, 300f, 0f)) };
+            DrawOneFrame(session, picks);
+            var dto = (FireAtPointParamsJsonDto)session.Commit();
+            Assert.Equal((340f, 300f, 2.5f), (dto.X, dto.Y, dto.Z));   // a 2-D click: the typed height stays
+            session = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), typeof(FireAtPointParamsJsonDto), "{}");
+            picks.Picked = new PointLink(new Fdp.Core.WorldPoint(10f, 20f, 6f));
+            DrawOneFrame(session, picks);
+            dto = (FireAtPointParamsJsonDto)session.Commit();
+            Assert.Equal((10f, 20f, 6f), (dto.X, dto.Y, dto.Z));
+            Assert.Null(PointPickRow.For(typeof(SquadDefendParamsJsonDto)));   // its place is a PointLink, with its own pick
+        }
+
         /// <summary>⭐ <c>CE-4979</c> (the squad half, walk 6 S-1) — a squad's Defend form writes the picked arc and its range (behaviors reads <c>MaxRange</c>, 0 = no limit).
         /// 🔴 Red-proof: drop <c>[SectorFields]</c> from <c>SquadDefendParamsJsonDto</c> ⇒ no row ⇒ red.</summary>
         [Fact]

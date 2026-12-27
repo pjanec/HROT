@@ -447,6 +447,13 @@ namespace Fdp.Toolkit.Terrain
         /// bounds, their minimum snapped down to the height grid's cells. Valid is false for degenerate bounds.</summary>
         public (Vector2 Min, Vector2 Max, bool Valid) GroundRect => (new Vector2(Rect.MinX, Rect.MinY), new Vector2(Rect.MaxX, Rect.MaxY), Rect.Valid);
 
+        /// <summary>⭐ CE-18058 ② — whether (x, y) is on this terrain: its own rectangle, or the outer ground round it. A terrain with no rectangle has no edge ⇒ true.</summary>
+        public bool OnTerrain(float x, float y)
+        {
+            var r = Rect;
+            return !r.Valid || (x >= r.MinX && x <= r.MaxX && y >= r.MinY && y <= r.MaxY) || (_outer?.Covers(x, y) ?? false);
+        }
+
         private GroundRectInfo Rect => _rect ??= ComputeRect();
         private GroundRectInfo? _rect;
 
