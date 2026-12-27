@@ -13,6 +13,7 @@ related-designs:
   - ../undersea/DESIGN_Undersea_Warfare.md — OWNS the submarine; this terrain gives the deep channel and the reef it must avoid
   - ../naval/DESIGN_Vehicles_With_Decks.md — OWNS the ferries' ramps and decks; this terrain gives the ferry route and quays
   - ../../blueprints/batches/HANDOFF_Coordinator_To_Terrain_Archipelago_Showcase.md — the frame this designs (user, 2026-12-26)
+  - PROPOSAL_Archipelago_Scenario_Showcase.md — the 26-scenario SHOWCASE set that rides on this terrain, and the five builds it needs; this design owns the terrain, that one owns what runs on it
 -->
 # DESIGN — the ARCHIPELAGO showcase terrain (20 × 20 km sparse sea, Phang Nga-style karst)
 
@@ -237,6 +238,11 @@ graph TD
 *Who calls it: nothing at runtime — the generator runs when a scenario names a missing terrain (CE-3881) or by hand.*
 
 ## 5. Scenarios — on the CUTS (minimal data), never on the 20 km terrain
+
+⭐ **The wider SHOWCASE set that rides on this terrain — 26 scenarios, of which most are authoring-only — is proposed in
+[PROPOSAL_Archipelago_Scenario_Showcase.md](PROPOSAL_Archipelago_Scenario_Showcase.md)** *(aero, `2026-12-27`, at the user's ask)*. ⭐ The four rows below stay this
+design's own; the proposal adds the air show, the drops, the ferry, the chase and the rest, and names the five that need building.
+
 
 | scenario | cut | expect rows |
 |---|---|---|
