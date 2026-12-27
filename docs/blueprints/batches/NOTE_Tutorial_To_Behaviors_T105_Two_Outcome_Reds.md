@@ -42,3 +42,24 @@ killed a T-72 and shot the technical. ⚠ **Is that a defect?** 🔒 R-3130 says
 *"flat Berlin never had a hill — the old 100 m sensor blocks hid the platoon"*). ⇒ the only copy left with `checks.json` is
 **`scenarios/showcases/stechovice/hill-attack`**, which is what I judged. ⭐ That is the RIGHT scenario *(a real hill)* — ⚠ but if the handoff meant
 the retired one, the row needs a different model. **Say which and I will re-judge.**
+
+---
+
+# ADDENDUM `2026-12-27` — **T106 `uc-reinforce-dry`: the reserve is never sent**
+
+⭐ Batch 11 row 4: **3 of 4 pass** · ⭐⭐ tree **level with `behaviors` (0 behind)**.
+✅ **`sr-call-for-fire` 10/10** — including the causal row **`nothing is sent before the mortar's first launch`** ⇒ the request chain itself is sound.
+✅ `uc-request-chain` 5/5 *(spotter → HQ → mortars → the Apache on armed search)* · ✅ `uc-a10-zu23-dry` 2/2.
+
+| ⛔ `uc-reinforce-dry` — 2 of 4 | |
+|---|---|
+| ✅ the HQ runs `SupportCommand` · ✅ the platoon defends | 0.25 s |
+| ⛔ **the HQ sends the reserve to defend** (`SquadDefend` / `PlatoonDefend`) | never |
+| ⛔ **the reserve goes to the platoon** (within 26 m, from 36 m) | never |
+
+⇒ ⭐⭐ **The contrast is the useful part:** the SAME `SupportCommand` HQ, in the same batch, **does** send the Apache (`uc-request-chain` ✅) and
+**does** send the Swift (`sr-call-for-fire` ✅) — ⛔ but never sends the free reserve SQUAD. ⇒ ⭐ the difference is not *"the HQ is not deciding"*;
+it is this one asset class.
+⭐ **A lead, not a diagnosis** *(behaviour unopened)*: an aircraft and a gunboat are both dispatched to a PLACE; the reserve must *join a unit*
+(within 26 m of it) — ⚠ so the failing pair may be one missing link between *"grant the reserve"* and *"give it a destination that is a friend"*.
+⛔ Both rows are OUTCOME-shaped, so not filed as a regression. ⭐ T106's §1 fourth lesson is ⏳ until it goes green; the other three carry.

@@ -30,6 +30,18 @@ assert the order of events: two parties, two behaviours, one causal row between 
 ⛔ **No `CallForFire` class** — the scenario's name is the ACT, not a type.
 ⚠ `label:"Class"` hides structs, fields and rules; the HQ's choice of *which* asset to send is almost certainly data + a rule, ⛔ not established here.
 
+### ⚠ Models — **3 of 4** *(tree level with behaviors)*
+
+| | |
+|---|---|
+| ✅ **`sr-call-for-fire` 10/10** | ⭐⭐ including **`nothing is sent before the mortar's first launch`** — the causal row holds |
+| ✅ `uc-request-chain` **5/5** | spotter → HQ → mortars → the Apache on armed search |
+| ✅ `uc-a10-zu23-dry` **2/2** | |
+| ⛔ `uc-reinforce-dry` **2/4** | the HQ runs `SupportCommand` and the platoon defends — ⛔ but **the reserve is never sent** and never joins |
+
+⇒ ⭐⭐ **The same HQ sends the Apache and the Swift but never the reserve squad** ⇒ the gap is one asset class, not the deciding.
+⭐ §1's first three lessons are fully carried; the *free reserve* lesson is ⏳ (noted to behaviors).
+
 ## 3 · Takes — ⏳ to be walked
 
 ⭐ 20 entities per model — ⚠ **the largest cast of batch 11**, so the walk authors the CHAIN, not the men: a spotter with `SpotForFire`, an HQ with
