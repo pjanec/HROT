@@ -43,6 +43,21 @@ pass"* — and each pairs its position row with a HEIGHT row:
 ⇒ ⭐⭐ **Any scenario row about a place that exists at two heights needs a Z row beside it** — ⛔ otherwise the roof passes the cellar's test.
 ⭐ This belongs in the tutorial, because a reader writing their own underground scenario will hit it first.
 
+### ✅ Models — **4 of 4** *(`20261227-132038`)*
+
+| | |
+|---|---|
+| ✅ `ug-underground-post` | the west room at **8.5 s** · **below −2.5 m at the end** · the observer genuinely on the hill (the validity row) · **never exposed inside the post** |
+| ✅ `front-side-dugout` | the dugout's room from the trench in **12 s** · **never leaves for the ground above** |
+| ✅ `ug-dugout-doorway-fire` | **sight through the doorway at 0.25 s** · **a round into the mouth at 1.35 s** |
+| ✅ `lt-trench-climb-out` | up at **6.5 s** · **above 1.5 m at the end** · **never upright on the edge** (0.8–1.8 m) · never under the boards |
+
+⭐⭐⭐ **`ug-dugout-doorway-fire` is the fastest-settling model in the batch — 0.25 s to sight, 1.35 s to a hit.** ⇒ ⭐ the doorway is not a
+marginal risk the tutorial has to argue for; **it is immediate**, and the numbers say so better than prose could.
+
+⭐ **And `ug-underground-post` carries a VALIDITY row** *(F3: the observer stays on the hilltop)* — ⇒ ⛔ without it, R1's *"never exposed"* would
+also pass if the observer had simply wandered off. ⭐ Another instance of T96's lesson: **the row that makes the other row mean something.**
+
 ## 3 · Takes — ⏳ to be walked
 
 ⭐ All four on **`city-battle`**, 2–4 entities — small. ⭐ Models checked green at the start (PLAN §1), then the walk with `scripts/ui_walk.py`.

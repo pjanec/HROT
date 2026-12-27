@@ -16,9 +16,9 @@ related-designs:
 |---|---|
 | **T93 Orders and commanders** (CE-13263) | ✅ **WALKED** — models 4/4; `Order.Attack` authored through the UI with `Target: {NetworkId}` picked from the map. ⭐ Found: the Attack task takes a TARGET **or** a POSITION in one task, with `Hold back` and `Search radius` |
 | **T94 The platoon attack** (CE-13264) | 🔨 design + inventory written; models **1 green / 2 red / 1 VOID**. ✅ `cc-platoon-bound` 10/10 is the spine. ⛔ Two reds noted to behaviors (`NOTE_Tutorial_To_Behaviors_T94_Two_Reds.md`) — a strict REALISM red in `village-street-mg-flank`, a timing row in `of-platoon-flank-contact`; **my tree level with behaviors, so neither is a stale tree**. ⚠ `platoon-attack` (50 entities, Stechovice) was VOID; terrain now WARM (import finished) and being re-judged |
-| **T95 Houses held and cleared** (CE-13265) | 🔨 design + inventory written — *a house is fought from both sides*; all four models small. ⏳ models to run |
-| **T96 Units on the march** (CE-13266) | 🔨 design + inventory written — *a unit is one entity until it cannot be*; `AggregateUnit` in_degree 220. ⏳ models to run |
-| **T97 Into the earth** (CE-13267) | 🔨 design + inventory written — *depth is cover, every entrance a weakness*; carries the CE-3712 lesson that `near` is 2-D. ⏳ models to run |
+| **T95 Houses held and cleared** (CE-13265) | 🔨 design + inventory; models **2 / 4** — ⛔ the two reds ARE the defender half (`bd-sixth-sense-clear`, `rf-wall-hugger`), noted to behaviors after merging their 3 newest commits and re-running identical |
+| **T96 Units on the march** (CE-13266) | 🔨 design + inventory; models ✅ **4 / 4**. ⭐ Two of them assert the NEGATIVE and the CONTROL (no fourth re-request; at 450 m it DOES plan) — the check-writing lesson |
+| **T97 Into the earth** (CE-13267) | 🔨 design + inventory; models ✅ **4 / 4**. ⭐ The doorway settles in 0.25 s / 1.35 s, and `ug-underground-post` carries a VALIDITY row that makes its realism row mean something |
 
 ⭐ **Housekeeping `2026-12-27`:** cleared **849 MB** of abandoned `assets/terrain/*.import-*` litter (a Stechovice attempt from a killed run, an `airfield` one two days stale) — aero's note warns to check for it.
 
