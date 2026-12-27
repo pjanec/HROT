@@ -32,6 +32,14 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `02:45` — ship finished CE-19052 ⇒ [CE-16034 to ship](NOTE_Coordinator_To_Ship_CE16034_Yours.md) (`uc-convoy-hit`: the carrier unloads 62 m short). Drone started its batch 2; tutorial
+  on batch 8 (T73 4 / 4); behaviors measuring CE-3891 (the hill attack: the platoon is destroyed on its baseline). ⚠ ui: no commit since 00:11 — batch 8 not merged.
+  The nightly CI has not fired yet (it ran 08:46–09:10 the last nights) — its first smoke-only run on `coordinator` is due.
+
+- `00:45` — **ui walked batch 7** (T56–T59 green; CE-6668 a decision of ui's) and **drone walked its batch 1** (T65–T69, R-4445 held; six gaps fixed incl. CE-15022 *New Scenario*
+  overwrote a terrain template) ⇒ **ui batch 8** (T75 Episodes and attempts · T76 Scoring the shot · T77 Check-in, refused and retried · T78 Sights and HUDs) and **drone batch 2**
+  (T79 Ships at sea · T80 Life aboard · T81 Swimmers · T82 The busy airfield · T83 The bus). Terrain started the archipelago design (the user steering it directly).
+
 - `23:50` — **ship done** (S-1 CE-18062, S-2 CE-18054 built; group run 58 / 63, five older reds filed — CE-16033 / 16034 / 16035 new; smoke 77 / 77) ⇒ CE-19052 to ship.
   Ship caught my R-4447 scan missing `tutorial`'s `tut-44` (it sets *Hold fire* on a crewed boat) — corrected. **tutorial walked batch 7** (T60–T64, every key green) ⇒
   **batch 8** (T70 Animals in the field · T71 Seeing and hiding · T72 What they hear · T73 Units that fight as one · T74 Panic in the street). ui on batch 7 (T56 23 / 23).
