@@ -1,0 +1,24 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T102_Sentries_And_The_Senses.md - front-line-terrain-short's two tree-line rows, on bt-range's hedge (the front-line map is 4 x 4 km). No golden.",
+  "runFor": 30,
+  "golden": false,
+  "expect": [
+    {
+      "name": "the hedge hides: Blue Hedge is never seen by Red Watcher",
+      "never": {
+        "on": "exposed",
+        "who": "Blue Hedge",
+        "by": "Red Watcher",
+        "for": 2
+      }
+    },
+    {
+      "name": "the man crouched in the open IS seen by Red Watcher",
+      "on": "exposed",
+      "who": "Blue Open",
+      "by": "Red Watcher",
+      "for": 2,
+      "before": 20
+    }
+  ]
+}

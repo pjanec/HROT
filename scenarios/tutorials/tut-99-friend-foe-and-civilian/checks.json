@@ -1,0 +1,47 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T99_Friend_Foe_And_Civilian.md - the model ua-threat-ranking with two villagers of civ-afghan-village. No golden.",
+  "runFor": 30,
+  "expect": [
+    {
+      "name": "he shoots Armed Near",
+      "on": "shot",
+      "by": "Rifleman",
+      "at": "Armed Near"
+    },
+    {
+      "name": "he does not engage Armed Far before Armed Near",
+      "never": {
+        "on": "shot",
+        "by": "Rifleman",
+        "at": "Armed Far"
+      },
+      "before": "he shoots Armed Near"
+    },
+    {
+      "name": "he never shoots the neutral Civilian Near",
+      "never": {
+        "on": "shot",
+        "by": "Rifleman",
+        "at": "Civilian Near"
+      }
+    },
+    {
+      "name": "the Afghan villagers live",
+      "on": "field",
+      "who": "*CivilianAfghan",
+      "path": "Health.Current",
+      "op": ">",
+      "value": 0,
+      "quantifier": "all",
+      "atEnd": true
+    },
+    {
+      "name": "he never shoots a villager",
+      "never": {
+        "on": "shot",
+        "by": "Rifleman",
+        "at": "*CivilianAfghan"
+      }
+    }
+  ]
+}

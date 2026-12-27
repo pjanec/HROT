@@ -268,7 +268,7 @@
   },
   "Header": {
     "TerrainName": "basic-desert",
-    "Description": "What: fair judging (tutorial T49). One lane course, two trainees: DEV-001 checks out in the middle of it, DEV-002 checks in late on the freed point. Judge: the leaver's attempt is Aborted 'left' and the course goes on; the late joiner is not judged on the step that ended before he came (notObserved) and gets his own verdict on what he saw.",
+    "Description": "What: fair judging (tutorial T49). A lane, two trainees: DEV-001 checks out in the middle of it, DEV-002 checks in late on the freed point. Then a second course that goes on over a death (onDeath continue) is run, and DEV-002's man is killed in it. Judge: the leaver's attempt is Aborted 'left' and the course goes on; the late joiner is not judged on the step that ended before he came (notObserved) and gets his own verdict on what he saw; the death keeps one attempt open over two lives and the last life's verdict counts (GO, step 2 not observed).",
     "Training": {
       "schemaVersion": 1,
       "version": 1,

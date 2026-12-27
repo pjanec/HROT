@@ -293,6 +293,17 @@ public sealed class FormList
     public Func<EntityRepository, Entity, bool>? Has { get; init; }
 }
 
+/// <summary>⭐ CE-6672 (docs/designs/devices/DESIGN_Simulated_Devices.md §3.10c P-5) — what a form's own block (<see cref="FormDecl.After"/>) may do.</summary>
+public enum FormAccess
+{
+    /// <summary>A recording, or a seat that may not write: draw, never write.</summary>
+    ReadOnly,
+    /// <summary>Editable, the simulation not running.</summary>
+    Edit,
+    /// <summary>Editable, but a live run is going (<see cref="FormView.Running"/>): a block whose value is taken at a behaviour's START shows it read-only.</summary>
+    Running,
+}
+
 /// <summary>⭐ U-12 / D1 — one form: a title, what an entity must carry to be offered it, and its fields (common first, experts last). A declaration, like an ActionDecl.</summary>
 public sealed class FormDecl
 {
@@ -309,8 +320,9 @@ public sealed class FormDecl
     /// <summary>A WORLD form (the Scenario form): drawn when NOTHING is selected, for the entity this returns (<see cref="Entity.Null"/> = not offered).</summary>
     public Func<EntityRepository, Entity>? WorldTarget { get; init; }
     /// <summary>⭐ CE-4346 — the form's own block, drawn after its rows and lists for a single target (the Scenario form's wind levels and cloud layers:
-    /// list values that travel WHOLE, Details forms Q8, so they are not attribute rows). Gets the world, the entity and whether it may be edited.</summary>
-    public Action<EntityRepository, Entity, bool>? After { get; init; }
+    /// list values that travel WHOLE, Details forms Q8, so they are not attribute rows). Gets the world, the entity and its <see cref="FormAccess"/> (read-only,
+    /// editable, or the simulation is running — CE-6672).</summary>
+    public Action<EntityRepository, Entity, FormAccess>? After { get; init; }
 
     /// <summary>The labels of the common rows, then the expert rows (built once — the label column's widest).</summary>
     public string[] Labels => _labels ??= BuildLabels();

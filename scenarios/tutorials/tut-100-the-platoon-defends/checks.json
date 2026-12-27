@@ -1,0 +1,67 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T100_The_Platoon_Defends.md - adapted from pc-defend-dry, pc-defend-house and pd-area-wide-sector. No golden.",
+  "runFor": 60,
+  "golden": false,
+  "expect": [
+    {
+      "name": "the platoon runs PlatoonDefend",
+      "on": "task",
+      "who": "Infantry Platoon 1",
+      "is": "PlatoonDefend",
+      "before": 15
+    },
+    {
+      "name": "squad 1 is ordered to SquadDefend",
+      "on": "task",
+      "who": "Infantry Platoon 1 Squad 1",
+      "is": "SquadDefend",
+      "before": 20
+    },
+    {
+      "name": "squad 2 is ordered to SquadDefend",
+      "on": "task",
+      "who": "Infantry Platoon 1 Squad 2",
+      "is": "SquadDefend",
+      "before": 20
+    },
+    {
+      "name": "the reserve squad is ordered to SquadDefend",
+      "on": "task",
+      "who": "Infantry Platoon 1 Squad 3",
+      "is": "SquadDefend",
+      "before": 20
+    },
+    {
+      "name": "the attacker enters the engagement area (within 95 m of the objective)",
+      "on": "near",
+      "who": "Attacker",
+      "point": [
+        121,
+        157
+      ],
+      "within": 95
+    },
+    {
+      "name": "the platoon holds fire until the attacker is in its engagement area",
+      "never": {
+        "on": "shot",
+        "by": "*Infantry Platoon 1 Squad "
+      },
+      "before": "the attacker enters the engagement area (within 95 m of the objective)"
+    },
+    {
+      "name": "the line then fires at him",
+      "on": "shot",
+      "by": "*Infantry Platoon 1 Squad ",
+      "at": "Attacker"
+    },
+    {
+      "name": "no platoon round hits a platoon man",
+      "never": {
+        "on": "shot",
+        "by": "*Infantry Platoon 1 Squad ",
+        "hit": "*Infantry Platoon 1 Squad "
+      }
+    }
+  ]
+}

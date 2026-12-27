@@ -36,6 +36,21 @@ namespace Fdp.Toolkit.Combat.Systems
             public bool Clear(Vector3 a, Vector3 b) => Sight == null || Sight.HasLineOfSight(a, b);
         }
 
+        /// <summary>⭐ §9.7 V-1 — one stream's flight: from <see cref="Origin"/> at <see cref="Velocity"/>, down at <see cref="Landing"/> after <see cref="FlightSeconds"/>.</summary>
+        public readonly record struct StreamTrace(Vector3 Origin, Vector3 Velocity, float FlightSeconds, Vector3 Landing);
+
+        /// <summary>
+        /// ⭐ W-3 / §9.7 V-1 — where a stream from <paramref name="origin"/> at <paramref name="aim"/> comes down: the low arc, stopped by the first wall or the ground
+        /// (<paramref name="sight"/>, null ⇒ nothing stops it). THE one trace — the sim's landing and the renderers' arc both call it.
+        /// </summary>
+        public static StreamTrace Trace(Vector3 origin, Vector3 aim, float speed, Fdp.Toolkit.Spatial.Eqs.ILosService? sight)
+        {
+            StreamArc.Launch(origin, aim, speed, out var velocity, out float time);
+            var line = new SightLine { Sight = sight };
+            var at = StreamArc.Landing(origin, velocity, time, ref line, out _, out int pieces);
+            return new StreamTrace(origin, velocity, time * pieces / StreamArc.Segments, at);
+        }
+
         public void Execute(ISimulationView view, float deltaTime)
         {
             if (view is not EntityRepository repo || Fdp.Toolkit.Replay.ReplayState.IsActive(view) || deltaTime <= 0f) return;
@@ -48,26 +63,18 @@ namespace Fdp.Toolkit.Combat.Systems
             }
             bool douses = repo.Bus.IsRegistered<Fdp.Toolkit.Terrain.FireDouseEvent>();
             double now = HitModel.Now(repo);
-            var line = new SightLine();
+            Fdp.Toolkit.Spatial.Eqs.ILosService? sight = null;
             bool sightAsked = false;
             foreach (var thrower in _throwers!)
             {
                 if (!FlameJets.TryGetStream(repo, thrower, now, out var jet) || jet.Kind != FlameJets.StreamKind.Water) continue;
-                if (!sightAsked) { line.Sight = Fdp.Toolkit.Spatial.Eqs.EqsTerrainSight.Sight(repo, null); sightAsked = true; }
-                var at = Landing(repo, thrower, in jet, ref line);
+                if (!sightAsked) { sight = Fdp.Toolkit.Spatial.Eqs.EqsTerrainSight.Sight(repo, null); sightAsked = true; }
+                var at = Trace(FlameJets.Origin(repo, thrower, in jet), (Vector3)jet.AimPoint, jet.StreamSpeedMps, sight).Landing;
                 if (douses)
                     repo.Bus.Publish(new Fdp.Toolkit.Terrain.FireDouseEvent { X = at.X, Y = at.Y, Z = at.Z, Radius = jet.SplashRadiusM, Litres = jet.FlowLps * deltaTime });
                 Landings++;
                 if (_bodies != null) PutOutMen(repo, at, MathF.Max(jet.SplashRadiusM, 0.5f), now);
             }
-        }
-
-        /// <summary>⭐ W-3 — where <paramref name="thrower"/>'s stream comes down: the low arc to its aim, stopped by the first wall or the ground.</summary>
-        private static Vector3 Landing(EntityRepository repo, Entity thrower, in FlameJets.Jet jet, ref SightLine line)
-        {
-            var origin = FlameJets.Origin(repo, thrower, in jet);
-            StreamArc.Launch(origin, (Vector3)jet.AimPoint, jet.StreamSpeedMps, out var velocity, out float time);
-            return StreamArc.Landing(origin, velocity, time, ref line, out _);
         }
 
         /// <summary>⭐ W-6 — a man burning in the splash is put out (his burning ends now), on his Health owner.</summary>

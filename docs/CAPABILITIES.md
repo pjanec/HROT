@@ -913,6 +913,7 @@ started, a released step) and `DEMO-002` (old, faded navigation and a NO-GO an h
   ✅ `tr-checkin-replica-inactive` · ✅ `tr-checkin-no-kit` · ✅ `tr-checkin-after-end`
 - **Device parameters in layers** (the replica's own, then the check-in's), checked strictly against the device's behaviour before he spawns.
   ▶ ✅ `tr-device-equip-at-spawn` · ✅ `tr-device-params-layers` · ✅ `tr-device-params-typo` · ✅ `tr-device-params-range`
+- **A placed device's own parameters are edited on its Device tab** (Apply restarts it with the new values; read-only while running). ▶ ✅ `tr-device-params-edit`
 - **The hardware's input reaches his device and is recorded** (which replica, when it went quiet: *NO SIGNAL*). ▶ ✅ `tr-device-replica-input` ·
   ✅ `tr-device-replica-drop`
 - **Check-out and a lost station** remove his man and devices and close his attempt; a game player's leave is unchanged. ▶ ✅ `tr-checkout-despawn` ·

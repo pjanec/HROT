@@ -3,7 +3,7 @@ state: LIVE — backend → every lane, and a question for the USER (component-i
 updated: 2026-10-19
 current-answer: the whole note.
 stale-below: nothing.
-known-rot: none.
+known-rot: 2026-12-27 (CE-13274, R-4451) — 33 ids were reclaimed and no id is reserved for old recordings; the counts and "nearly full" below are dated. Run the rail for the free ids.
 known-conflict: none.
 related-designs:
   - docs/blueprints/Blueprint_Issues_Tracker.md — its header's "ID blocks" table is the precedent (CE- / R- ids per lane, user 2026-10-02 / 2026-10-12)

@@ -1,6 +1,6 @@
 {
-  "$doc": "docs/presentation/tutorials/TUTORIAL_T49_Fair_Judging.md - rows from tr-episode-checkout-mid / late-join (training design 43-44); death/respawn left out (CE-3552 red model). Live; no golden.",
-  "runFor": 30,
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T49_Fair_Judging.md - rows from tr-episode-checkout-mid / late-join / death-continue (training design 43-45). Live; no golden.",
+  "runFor": 56,
   "live": true,
   "sampleEvery": 0.01,
   "do": [
@@ -50,6 +50,19 @@
                     "run": {
                       "scenario": null,
                       "episode": "test/tr-episode-late-course",
+                      "host": "tutorials/tut-49-fair-judging",
+                      "args": null
+                    },
+                    "unlock": {
+                      "always": true
+                    }
+                  },
+                  {
+                    "id": "FJ-2",
+                    "scenario": null,
+                    "run": {
+                      "scenario": null,
+                      "episode": "test/tr-episode-continue-course",
                       "host": "tutorials/tut-49-fair-judging",
                       "args": null
                     },
@@ -162,6 +175,37 @@
           "name": "c1"
         }
       }
+    },
+    {
+      "name": "c2 begin",
+      "at": 28,
+      "episode": {
+        "start": {
+          "name": "c2",
+          "course": "test/tr-episode-continue-course",
+          "at": "@Lane1"
+        }
+      }
+    },
+    {
+      "name": "kill",
+      "at": 35,
+      "set": {
+        "who": "Trainee 2",
+        "component": "Health",
+        "patch": {
+          "Current": 0
+        }
+      }
+    },
+    {
+      "name": "c2 halt",
+      "at": 52,
+      "episode": {
+        "stop": {
+          "name": "c2"
+        }
+      }
     }
   ],
   "expect": [
@@ -245,7 +289,8 @@
       "path": "trainee(dev-trainee-2).attempts",
       "op": "==",
       "value": 1,
-      "after": "c1 halt"
+      "after": "c1 halt",
+      "before": "c2 begin"
     },
     {
       "name": "step 1 ended before he joined: not observed",
@@ -286,6 +331,65 @@
       "op": "==",
       "value": "Ended",
       "after": "c1 halt"
+    },
+    {
+      "name": "he dies in the second course: his attempt stays open",
+      "on": "training",
+      "path": "flow(1).episode(2).phase",
+      "op": "==",
+      "value": "running",
+      "after": "kill+1",
+      "before": "c2 halt"
+    },
+    {
+      "name": "nothing is recorded at the death",
+      "on": "training",
+      "path": "trainee(dev-trainee-2).attempts",
+      "op": "==",
+      "value": 1,
+      "after": "kill+1",
+      "before": "c2 halt"
+    },
+    {
+      "name": "his man is back after the respawn, still the same trainee",
+      "on": "field",
+      "who": "*",
+      "fighting": true,
+      "path": "TraineeOf.TraineeKey",
+      "op": "==",
+      "value": "dev-trainee-2",
+      "after": "kill+14",
+      "before": "c2 halt"
+    },
+    {
+      "name": "one attempt over two lives",
+      "on": "training",
+      "path": "trainee(dev-trainee-2).attempts",
+      "op": "==",
+      "value": 2,
+      "after": "c2 halt",
+      "atEnd": true
+    },
+    {
+      "name": "the verdict is the last life's: GO",
+      "on": "training",
+      "path": "trainee(dev-trainee-2).attempt(2).outcome",
+      "op": "==",
+      "value": "go",
+      "after": "c2 halt",
+      "atEnd": true
+    },
+    {
+      "name": "step 2 ended before he came back: not observed",
+      "on": "training",
+      "path": "trainee(dev-trainee-2).attempt(2).indicator(step-2).state",
+      "op": "==",
+      "value": "notObserved",
+      "after": "c2 halt",
+      "atEnd": true
     }
+  ],
+  "later": [
+    "Trainee 2"
   ]
 }

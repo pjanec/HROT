@@ -1,0 +1,61 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T99_Friend_Foe_And_Civilian.md - the model ua-armed-draw-aim. No golden.",
+  "runFor": 40,
+  "expect": [
+    {
+      "name": "the pistol starts hidden",
+      "on": "field",
+      "who": "Pistol",
+      "path": "IsEmbarkedTag.Seat",
+      "op": "==",
+      "value": 3
+    },
+    {
+      "name": "he draws the pistol",
+      "on": "field",
+      "who": "Pistol",
+      "path": "IsEmbarkedTag.Seat",
+      "op": "==",
+      "value": 1
+    },
+    {
+      "name": "drawn, he is still Neutral",
+      "on": "side",
+      "who": "Covert insurgent",
+      "is": "Neutral",
+      "after": "he draws the pistol"
+    },
+    {
+      "name": "he turns Hostile when he aims",
+      "on": "side",
+      "who": "Covert insurgent",
+      "is": "Hostile",
+      "after": "he draws the pistol"
+    },
+    {
+      "name": "he is never Hostile within 8 s of the draw",
+      "never": {
+        "on": "side",
+        "who": "Covert insurgent",
+        "is": "Hostile"
+      },
+      "after": "he draws the pistol",
+      "before": "he draws the pistol+8"
+    },
+    {
+      "name": "the rifleman spends no round before he aims",
+      "never": {
+        "on": "shot",
+        "by": "Rifleman 1"
+      },
+      "before": "he turns Hostile when he aims"
+    },
+    {
+      "name": "the rifleman engages him",
+      "on": "shot",
+      "by": "Rifleman 1",
+      "at": "Covert insurgent",
+      "after": "he turns Hostile when he aims"
+    }
+  ]
+}

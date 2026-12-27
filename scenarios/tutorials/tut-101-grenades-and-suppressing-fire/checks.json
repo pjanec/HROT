@@ -1,0 +1,56 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T101_Grenades_And_Suppressing_Fire.md - adapted from bt-grenade-posture. No golden. The placed riflemen have 25 health (the model's have 100), so 'hurt' is < 25.",
+  "runFor": 12,
+  "golden": false,
+  "anchors": {
+    "burst": {
+      "on": "blast",
+      "by": "Thrower"
+    }
+  },
+  "expect": [
+    {
+      "name": "the M67 bursts after the throw and the fuze (4-9 s)",
+      "on": "blast",
+      "by": "Thrower",
+      "where": {
+        "warheadSource": [
+          "contains",
+          "M67"
+        ]
+      },
+      "after": 4,
+      "before": 9
+    },
+    {
+      "name": "it bursts on the ground",
+      "on": "blast",
+      "by": "Thrower",
+      "where": {
+        "burst.2": [
+          "<",
+          0.5
+        ]
+      }
+    },
+    {
+      "name": "the standing man, exposed over the wall, is hurt",
+      "on": "field",
+      "who": "Standing",
+      "path": "Health.Current",
+      "op": "<",
+      "value": 25,
+      "after": "burst"
+    },
+    {
+      "name": "the prone man is never hurt",
+      "never": {
+        "on": "field",
+        "who": "Prone",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 25
+      }
+    }
+  ]
+}

@@ -252,6 +252,9 @@ public static class Outfits
                           TopKind: topKind, HeadKind: headKind, OverKind: overKind, HeadCloth: headCloth, OverColour: overColour, FacePaint: paint, ExtraKind: extraKind, ExtraColour: extraCloth);
     }
 
+    /// <summary>⭐ §9.7 V-6 — the silver band of a reflective vest.</summary>
+    public static readonly Color ReflectiveBand = new(208, 212, 214, 255);
+
     /// <summary>
     /// ⭐ CE-1099 — the colour of figure part <paramref name="index"/> (the shared part order) in outfit <paramref name="o"/>: legs, torso,
     /// head, arms; null for anything else (the rifle keeps its own). Under a skirt the thighs are bare.
@@ -358,6 +361,13 @@ public static class Outfits
             W(into, T, 0f, 0.10f, 1.40f, 0.25f, 0.05f, 0.12f, o.OverColour);        // the two shoulder straps
             W(into, T, 0f, -0.10f, 1.40f, 0.25f, 0.05f, 0.12f, o.OverColour);
             for (int k = -1; k <= 1; k++) W(into, T, 0.145f, 0.13f * k, 1.20f, 0.06f, 0.08f, 0.13f, pouch);   // three magazine pouches
+        }
+        if (o.OverKind == OutfitOver.HiVisVest)   // ⭐ CE-3902 look (flame §9.7 V-6) — a reflective vest: the panel, its two straps, a silver band; no pouches
+        {
+            W(into, T, 0f, 0f, 1.22f, 0.27f, 0.43f, 0.30f, o.OverColour);
+            W(into, T, 0f, 0.10f, 1.40f, 0.25f, 0.05f, 0.12f, o.OverColour);
+            W(into, T, 0f, -0.10f, 1.40f, 0.25f, 0.05f, 0.12f, o.OverColour);
+            W(into, T, 0f, 0f, 1.14f, 0.275f, 0.435f, 0.04f, ReflectiveBand);
         }
         // ── the head garments ──
         switch (o.HeadKind)

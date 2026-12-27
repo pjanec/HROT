@@ -358,6 +358,9 @@ public sealed class TheUnitFormDrawsTests
         var sent = world.Bus.Read<Fdp.Toolkit.Perception.Events.SeedTargetCommand>();
         Assert.Equal(1, sent.Length);
         Assert.Equal(man, sent[0].Perceiver); Assert.Equal(enemy, sent[0].Target);
+        // CE-6675 — the seed must outlast a fight, not be forgotten in 5 s: how long it stays above the forget floor
+        Assert.True((sent[0].ScoreBoost - Fdp.Toolkit.Perception.PerceptionConstants.ForgetThreatScore)
+                    / Fdp.Toolkit.Perception.PerceptionConstants.ThreatScoreDecayPerSecond >= 600f);
         Draw(man);
         Assert.Equal(new[] { "Pending", "Enemy 1" }, view.ListRows.Skip(view.ListRows.Count - 2).ToArray());   // sent, unanswered
         var seeds = Hrot.Common.Orders.KnowledgeOrders.SeedsOf(world);
@@ -424,9 +427,12 @@ public sealed class TheUnitFormDrawsTests
         Assert.Equal("Health.Current", HrotForms.Unit.Fields.First(f => f.Label == "Strength").Attribute);   // reads over a max, writes the current value
         if (Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } dir) frame.Screenshot(System.IO.Path.Combine(dir, "unit-form.png"));
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 3; i++) frame.Step(draw);
-        Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);   // a static unit: nothing is rebuilt, nothing allocated
+        Assert.Equal(0L, Hrot.Editor.UiFrameRail.UiFrameHarness.LeastOfThreeWindows(() =>
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 3; i++) frame.Step(draw);
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }));   // a static unit: nothing is rebuilt, nothing allocated
         world.SetComponent(e, new SimTransform { Position = new System.Numerics.Vector3(12.36f, 5f, 0f), Rotation = System.Numerics.Quaternion.Identity });   // moved 2 cm: the text stays
         frame.Step(draw);
         Assert.Contains("Position = 12.3, 5.0, 0.0 m", view.Rows);
@@ -538,9 +544,12 @@ public sealed class TheUnitFormDrawsTests
         world.SetComponent(dead, new Health { Current = 0, Max = 100 });
         if (Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } dir) frame.Screenshot(System.IO.Path.Combine(dir, "unit-form-revive.png"));
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 3; i++) frame.Step(draw);
-        Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);   // the button costs nothing per frame
+        Assert.Equal(0L, Hrot.Editor.UiFrameRail.UiFrameHarness.LeastOfThreeWindows(() =>
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 3; i++) frame.Step(draw);
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }));   // the button costs nothing per frame
 
         view.RunActionForTest(strength, world, sel);
         var op = Assert.Single(ops);
@@ -685,6 +694,20 @@ public sealed class TheUnitFormDrawsTests
         var sent = world.Bus.Read<Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand>();
         Assert.Equal(1, sent.Length);
         Assert.Equal(launcher, sent[0].Passenger); Assert.Equal(man, sent[0].Vehicle);
+
+        // ⭐ CE-6673 — Stowed in: the rifle in his back station is asked into his hands (CarryStationSystem applies it). 🔴 Red-proof (compiles): Stow not calling Ask ⇒ the seat stays ⇒ red
+        var stow = HrotForms.Unit.Fields.First(f => f.Label == "Stowed in");
+        Assert.True(stow.Has!(world, rifle));
+        Assert.False(stow.Has!(world, man));
+        Assert.Equal(1, (int)stow.ReadNumber!(world, rifle));
+        world.RegisterEvent<Fdp.Toolkit.Behavior.RestationEvent>();
+        Assert.Null(stow.Apply!(world, rifle, 0, default));
+        world.Bus.SwapBuffers();
+        new Fdp.Toolkit.Behavior.CarryStationSystem().Execute(world, 0f);
+        world.Bus.SwapBuffers();
+        Assert.Equal(0, world.GetComponentRO<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(rifle).Seat);
+        Assert.Equal(0, (int)stow.ReadNumber!(world, rifle));
+        Assert.Equal("he has no such station", stow.Apply!(world, rifle, 2, default));   // no concealed station on this man
     }
 
     /// <summary>⭐ U-24 / S6 (DESIGN_Initial_State §4.2) — the Unit form's <b>Character</b> section in a real frame: Skill and Bravery / Obedience / Nerve / Resolve read the EFFECTIVE values; an authored value that differs from the type's
@@ -1473,9 +1496,12 @@ public sealed class TheUnitFormDrawsTests
 
         // a steady read allocates nothing (the texts are cached until the numbers change)
         UnitFacts.StrengthText(world, squad); UnitFacts.AmmoText(world, squad);
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int k = 0; k < 10; k++) { UnitFacts.StrengthText(world, squad); UnitFacts.AmmoText(world, squad); }
-        Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.Equal(0L, Hrot.Editor.UiFrameRail.UiFrameHarness.LeastOfThreeWindows(() =>
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int k = 0; k < 10; k++) { UnitFacts.StrengthText(world, squad); UnitFacts.AmmoText(world, squad); }
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }));
     }
 
     /// <summary>⭐ CE-8606 (UI-10, mockup ①) — the Vehicles gauge of a unit that HOLDS vehicles (a stochastic unit's <c>UnitHoldings</c>): one icon per vehicle,

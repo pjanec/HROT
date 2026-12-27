@@ -366,9 +366,7 @@ public sealed class TerrainFeatureDetailsViewTests
         Click(frame, Draw, Row(0));
         Assert.False(w.GetComponentRO<Fdp.Toolkit.Motion.HomeRunway>(a10).IsSet);
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 20; i++) frame.Step(Draw);
-        Assert.True((GC.GetAllocatedBytesForCurrentThread() - before) / 20 < 256, "a steady closed frame allocates nothing of the form's own");
+        Assert.True(frame.SteadyBytesPerFrame(Draw) < 256, "a steady closed frame allocates nothing of the form's own");
     }
 
     /// <summary>

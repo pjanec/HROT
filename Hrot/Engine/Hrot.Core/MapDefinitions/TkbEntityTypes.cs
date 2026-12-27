@@ -828,6 +828,8 @@ namespace Hrot.Map.Common
         /// <summary>⭐ CE-4635 (docs/designs/weapons/DESIGN_Flame_Weapons.md §8 U-5) — a flamethrower's JET: drawn from STATE (<c>FlameJets.TryGet</c>), never spawned
         /// as an effect entity; this type only carries its look (colour, the muzzle-end size in metres).</summary>
         public const long Effect_FlameJet = 7175;
+        /// <summary>⭐ CE-3901 look (flame weapons §9.7) — a water stream, drawn from state like the flame jet. 7176 (checked free on every lane, 2026-12-27).</summary>
+        public const long Effect_WaterStream = 7176;
 
         // ── from SoundTkbCatalog ──
         public const long Sound_ShotSmall = 7301;

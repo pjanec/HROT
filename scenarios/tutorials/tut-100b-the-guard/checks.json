@@ -1,0 +1,26 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T100_The_Platoon_Defends.md - adapted from ia-area-defend. Left out: the model's '30 m' rows (red at base, NOTE_Ui_To_Behaviors_Ia_Area_Defend_Red.md) and its 'fires first' rows (an outcome: a walking attacker may shoot first, measured here at 66.1 s vs the guard 67.4 s). No golden.",
+  "runFor": 240,
+  "golden": false,
+  "expect": [
+    {
+      "name": "the guard post is ordered to SquadDefend",
+      "on": "task",
+      "who": "Guard Post",
+      "is": "SquadDefend",
+      "before": 15
+    },
+    {
+      "name": "the guard fires at Blue South",
+      "on": "shot",
+      "by": "Guard",
+      "at": "Blue South"
+    },
+    {
+      "name": "the guard fires at Blue East",
+      "on": "shot",
+      "by": "Guard",
+      "at": "Blue East"
+    }
+  ]
+}

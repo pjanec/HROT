@@ -363,6 +363,15 @@ public static class HrotForms
                 ReadNumber = (w, e) => CarriedAsIndex(w, e),   // derived: the carry mode of the carrier's seat — no attribute
                 Apply = (w, e, v, _) => CarriedAs(w, e, (int)v),
             },
+            // ⭐ CE-6673 — Stowed in: WHICH of his carrier's stations a carried WEAPON sits in (Hands · Back · Hidden — a hidden one arms nobody and nobody sees it). Not an attribute: the ONE restation
+            //   (CarryStations.Move on the node that owns the man's list, else asked of it)
+            new FormField
+            {
+                Label = "Stowed in", Kind = FieldKind.Choice, Choices = StationWords,
+                Has = IsStationWeapon,
+                ReadNumber = (w, e) => StationIndex(w, e),
+                Apply = (w, e, v, _) => Stow(w, e, (int)v),
+            },
             // ⭐ CE-4951 (LC-23, docs/UX/DESIGN_Details_Forms.md §7, mockup unit-role-visual.svg) — the ROLE row, drawn right under the Commander list and only while he HAS a commander: a combo of the TacticalDesignation
             //   words the squad's plays read (grouped Leads · Fights as · support, each glyph in its colour), the ⓘ says what they read it for. Not an attribute: it re-sends the SAME commander with the new role
             //   through the ORBAT's one write (EditOp.SetCommander) — the owner re-assigns in place.
@@ -541,7 +550,7 @@ public static class HrotForms
                 Add = CarriedBy,
             },
             // ⭐ U-24 / S5 — carries: one line per weapon in a station of HIS carrier buffer — in his Hands, on his Back, or Hidden. Drop → the ONE disembark; Add… → the ONE embark (the owner puts it in the FIRST free
-            //   station that accepts it — `Embarkation.FreeStation`). ⏳ not yet: choosing WHICH station (Hands vs Back — `CarryStations.Ask` / `RestationEvent` moves one already carried)
+            //   station that accepts it — `Embarkation.FreeStation`). WHICH station is the weapon's *Stowed in* field (CE-6673)
             new FormList
             {
                 Label = "Carries", RowLabels = StationWords,
@@ -591,6 +600,29 @@ public static class HrotForms
             if (Hrot.Common.EntityCreation.DeviceEquip.IsDevice(w, weapon)) continue;   // ⭐ SD-S5e — a device in a kit station is the Kit list's row, not a carried weapon
             into.Add(new FormListItem(stations.IsConcealed(i) ? StationWords[2] : stations.IsStowed(i) ? StationWords[1] : StationWords[0], NameOf(w, weapon, "(a weapon)"), weapon));
         }
+    }
+
+    /// <summary>⭐ CE-6673 — a weapon (not a kit device) sitting in one of its carrier's stations.</summary>
+    private static bool IsStationWeapon(EntityRepository w, Entity e)
+    {
+        if (!w.IsAlive(e) || !Fdp.Toolkit.Combat.Items.IsMountable(w, e) || Hrot.Common.EntityCreation.DeviceEquip.IsDevice(w, e)) return false;
+        int seat = Fdp.Toolkit.Behavior.CarryStations.SeatOf(w, e, out var man);
+        return seat >= 0 && HasStations(w, man) && w.GetComponentRO<Fdp.Toolkit.Behavior.Components.CarrierStations>(man).IsStation(seat);
+    }
+
+    private static int StationIndex(EntityRepository w, Entity e)
+        => Fdp.Toolkit.Behavior.CarryStations.IsConcealed(w, e) ? 2 : Fdp.Toolkit.Behavior.CarryStations.IsStowed(w, e) ? 1 : 0;
+
+    private static string? Stow(EntityRepository w, Entity weapon, int index)
+    {
+        int from = Fdp.Toolkit.Behavior.CarryStations.SeatOf(w, weapon, out var man);
+        if (from < 0) return "nobody carries it";
+        int seat = index == 0 ? Fdp.Toolkit.Behavior.CarryStations.Hands(w, man) : index == 1 ? Fdp.Toolkit.Behavior.CarryStations.Back(w, man) : Fdp.Toolkit.Behavior.CarryStations.Hidden(w, man);
+        if (seat < 0) return "he has no such station";
+        if (seat == from) return null;
+        if (w.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(man).Passengers[seat] is { IsNull: false }) return "that station is taken";
+        // asked, never written here: the man's list is applied by CarryStationSystem where it is owned (the staged editor forwards the event to the sim world)
+        return Fdp.Toolkit.Behavior.CarryStations.Ask(w, man, weapon, seat) ? null : "not sent";
     }
 
     private static string? AddWeapon(EntityRepository w, Entity man, Entity weapon)

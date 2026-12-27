@@ -282,6 +282,17 @@ public static class AttributeReaders
             v = AttributeValue.FromLong(FormAttributes.DeviceRefOf(slot == 0 ? c.Peer0 : c.Peer1));
             return true;
         };
+        // ⭐ CE-6672 — a device's params text; a device with none reads "{}" (so an undo of the first write restores "no params")
+        t[AttributeIds.DeviceParams] = (EntityRepository r, Entity e, int _, out AttributeValue v) =>
+        {
+            v = default;
+            if (!Has<Fdp.Toolkit.Behavior.Devices.DeviceInfo>(r, e)) return false;
+            var view = (Fdp.ModuleHost.Abstractions.ISimulationView)r;
+            string json = r.TryGetTable(typeof(Fdp.Toolkit.Behavior.Devices.DeviceParams), out var table) && view.HasManagedComponent<Fdp.Toolkit.Behavior.Devices.DeviceParams>(e)
+                ? view.GetManagedComponentRO<Fdp.Toolkit.Behavior.Devices.DeviceParams>(e).Json : "{}";
+            v = new AttributeValue { Kind = AttributeValueKind.CsString, StringValue = json, Text = new FixedString64(json.AsSpan(0, Math.Min(json.Length, 40))) };
+            return true;
+        };
         t[AttributeIds.DeviceControls] = (EntityRepository r, Entity e, int slot, out AttributeValue v) =>
         {
             v = default;
