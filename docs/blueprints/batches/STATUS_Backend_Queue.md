@@ -376,3 +376,4 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - 📥 aero `NOTE_Aero_To_Terrain_Backend_The_Maze_Is_Not_In_The_Routing.md` — the 50 m open-water grid (CE-5092) drops channels under ~100 m; owner check below.
 - ▶ F-1 → a background design+build session (Opus). F-2 → the worker.
 - 📥 aero maze note: `CE-5092` / `CE-14038` belong to the 5000 block (zones/terrain) — not ours, nothing taken.
+- ⭐ **F-3 = CE-3906** filed (user ruling R-3135): any house burns (its rooms' contents), fire spreads room to room through `BuildingPortal`s — next after CE-3903 spread lands.
