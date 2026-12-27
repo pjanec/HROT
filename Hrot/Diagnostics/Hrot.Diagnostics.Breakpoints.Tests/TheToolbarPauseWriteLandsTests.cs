@@ -9,7 +9,7 @@ using Hrot.Diagnostics.Breakpoints;
 namespace Hrot.Diagnostics.Breakpoints.Tests;
 
 /// <summary>A component with one field the DESIGNER edits, at a known offset (ID 264).</summary>
-// ⭐⭐ CE-16024 — PRODUCTION WeaponState, not a fixture. 264 is GlobalComponentIds.FakeCrowdAgentState,
+// ⭐⭐ CE-16024 — PRODUCTION WeaponState, not a fixture. 264 was GlobalComponentIds.FakeCrowdAgentState (freed by CE-13274),
 //   a LIVE component (production, despite the "Fake" name: it is the fake NAVIGATION backend).
 //   ⚠ The LAYOUT is this test's subject — it writes 4 raw bytes at a byte OFFSET and proves the
 //   neighbouring field is untouched. WeaponState is [StructLayout(Sequential)] with

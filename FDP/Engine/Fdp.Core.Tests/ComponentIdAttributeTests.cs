@@ -167,7 +167,6 @@ namespace Fdp.Tests
             // Kernel block (0–19)
             Assert.InRange<byte>(GlobalComponentIds.SimTransform,        0,  19);
             Assert.InRange<byte>(GlobalComponentIds.SimVelocity,         0,  19);
-            Assert.InRange<byte>(GlobalComponentIds.HealthData,          0,  19);
             Assert.InRange<byte>(GlobalComponentIds.GlobalTime,          0,  19);
             Assert.InRange<byte>(GlobalComponentIds.HierarchyNode,       0,  19);
             Assert.InRange<byte>(GlobalComponentIds.PartDescriptor,      0,  19);
@@ -177,7 +176,6 @@ namespace Fdp.Tests
             Assert.InRange<byte>(GlobalComponentIds.NetworkAuthority,    50, 79);
             Assert.InRange<byte>(GlobalComponentIds.NetworkTransform,    50, 79);
             Assert.InRange<byte>(GlobalComponentIds.NetworkVelocity,     50, 79);
-            Assert.InRange<byte>(GlobalComponentIds.NetworkSpawnRequest, 50, 79);
             Assert.InRange<byte>(GlobalComponentIds.PartMetadata,        50, 79);
 
             // Vis2D block (80–109)
