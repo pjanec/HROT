@@ -1875,7 +1875,7 @@
               "behaviorParams": {
                 "target": [
                   400,
-                  110,
+                  112,
                   0
                 ],
                 "speed": 8,
@@ -2151,6 +2151,7 @@
   },
   "Header": {
     "TerrainName": "indirect-fire-range",
+    "Description": "What: tutorial T83, built in the editor UI only. A city bus with a driver pulls in at a stop; eight soldiers get on through its doors; it drives 200 m to the next stop, and they get off. On the way one of them stands up in the aisle, and sits down again. Judge: everyone is aboard before it leaves and rides inside it; everyone leaves by a door at the second stop; nobody passes a wall and nobody is left on the road. Takes: docs/presentation/tutorials/TUTORIAL_T83_The_Bus.md. CE-13253.",
     "World": {
       "ScenarioClock": {
         "Start": "2025-06-21T06:00:00+00:00"
@@ -2237,7 +2238,6 @@
           0
         ]
       }
-    },
-    "Description": "What: tutorial T83, built in the editor UI only. A city bus with a driver pulls in at a stop; eight soldiers get on through its doors; it drives 200 m to the next stop, and they get off. On the way one of them stands up in the aisle, and sits down again. Judge: everyone is aboard before it leaves and rides inside it; everyone leaves by a door at the second stop; nobody passes a wall and nobody is left on the road. Takes: docs/presentation/tutorials/TUTORIAL_T83_The_Bus.md. CE-13253."
+    }
   }
 }

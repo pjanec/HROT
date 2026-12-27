@@ -1,6 +1,6 @@
 {
  "$doc": "docs/presentation/tutorials/TUTORIAL_T83_The_Bus.md - (F) what happens, (R) realism (R-3130); rows from its model bus-firefight-moving",
- "runFor": 160,
+ "runFor": 180,
  "golden": false,
  "expect": [
   {
@@ -28,7 +28,7 @@
    "name": "F the enemy opens fire on it",
    "on": "shot",
    "by": "*Red ",
-   "before": 110
+   "before": 150
   },
   {
    "name": "F a man in the bus fires while it moves",
@@ -47,11 +47,11 @@
    "on": "near",
    "who": "City Bus",
    "point": [
-    600,
+    960,
     110
    ],
    "within": 8,
-   "before": 130
+   "before": 160
   },
   {
    "name": "R nobody passes a wall of the bus - only its doors",

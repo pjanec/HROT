@@ -7,9 +7,9 @@
     "7b031503-b8a6-4cbb-a05f-1fc721090f73": {
       "SimTransform": {
         "Position": [
-          536.676758,
-          120.764221,
-          236.431015
+          807.903931,
+          125.58532,
+          111.990982
         ],
         "Rotation": [
           -0.49955073,
@@ -136,47 +136,10 @@
               "triggers": []
             },
             {
-              "taskId": "165048c0-da35-4705-8e16-545190d5bf44",
-              "executingEngine": "",
-              "behaviorName": "Idle",
-              "behaviorParams": "",
-              "triggers": [
-                {
-                  "type": "Then",
-                  "params": {
-                    "$type": "PropertyMatch",
-                    "ComponentType": "MissionPlanQueue",
-                    "PropertyPath": "TaskElapsedSeconds.Seconds",
-                    "Operator": "Equals",
-                    "Predicate": {
-                      "$type": "Numeric",
-                      "MinValue": 24.00000035762787,
-                      "MaxValue": 1.7976931348623157e+308
-                    }
-                  }
-                }
-              ]
-            },
-            {
               "taskId": "f90d07ff-1a6e-4b3b-9469-70f3405c06be",
               "executingEngine": "",
               "behaviorName": "Disembark",
               "behaviorParams": "",
-              "triggers": []
-            },
-            {
-              "taskId": "404151a1-8474-4701-9d78-0ed652fed7dd",
-              "executingEngine": "",
-              "behaviorName": "MoveToLocation",
-              "behaviorParams": {
-                "target": [
-                  594.5,
-                  98,
-                  0
-                ],
-                "speed": 1.4,
-                "arrivalRadius": 0.7
-              },
               "triggers": []
             }
           ]
@@ -384,21 +347,6 @@
               "behaviorName": "Disembark",
               "behaviorParams": "",
               "triggers": []
-            },
-            {
-              "taskId": "059d13cf-6bce-4b3b-aea0-16815e364ded",
-              "executingEngine": "",
-              "behaviorName": "MoveToLocation",
-              "behaviorParams": {
-                "target": [
-                  596,
-                  98,
-                  0
-                ],
-                "speed": 1.4,
-                "arrivalRadius": 0.7
-              },
-              "triggers": []
             }
           ]
         }
@@ -604,21 +552,6 @@
               "executingEngine": "",
               "behaviorName": "Disembark",
               "behaviorParams": "",
-              "triggers": []
-            },
-            {
-              "taskId": "4dd19805-b776-4696-99d3-9787426253ea",
-              "executingEngine": "",
-              "behaviorName": "MoveToLocation",
-              "behaviorParams": {
-                "target": [
-                  597.5,
-                  98,
-                  0
-                ],
-                "speed": 1.4,
-                "arrivalRadius": 0.7
-              },
               "triggers": []
             }
           ]
@@ -826,21 +759,6 @@
               "behaviorName": "Disembark",
               "behaviorParams": "",
               "triggers": []
-            },
-            {
-              "taskId": "77893656-4f43-40d4-a6ae-479a32009c55",
-              "executingEngine": "",
-              "behaviorName": "MoveToLocation",
-              "behaviorParams": {
-                "target": [
-                  599,
-                  98,
-                  0
-                ],
-                "speed": 1.4,
-                "arrivalRadius": 0.7
-              },
-              "triggers": []
             }
           ]
         }
@@ -1046,21 +964,6 @@
               "executingEngine": "",
               "behaviorName": "Disembark",
               "behaviorParams": "",
-              "triggers": []
-            },
-            {
-              "taskId": "037db0b2-e2ba-4c96-81c8-1153ce69e706",
-              "executingEngine": "",
-              "behaviorName": "MoveToLocation",
-              "behaviorParams": {
-                "target": [
-                  600.5,
-                  98,
-                  0
-                ],
-                "speed": 1.4,
-                "arrivalRadius": 0.7
-              },
               "triggers": []
             }
           ]
@@ -1268,21 +1171,6 @@
               "behaviorName": "Disembark",
               "behaviorParams": "",
               "triggers": []
-            },
-            {
-              "taskId": "2daf7d7a-428e-4d35-8266-c08419bbf0bd",
-              "executingEngine": "",
-              "behaviorName": "MoveToLocation",
-              "behaviorParams": {
-                "target": [
-                  602,
-                  98,
-                  0
-                ],
-                "speed": 1.4,
-                "arrivalRadius": 0.7
-              },
-              "triggers": []
             }
           ]
         }
@@ -1488,21 +1376,6 @@
               "executingEngine": "",
               "behaviorName": "Disembark",
               "behaviorParams": "",
-              "triggers": []
-            },
-            {
-              "taskId": "dedff5a0-f997-43d7-b1fa-4b82f647b3e1",
-              "executingEngine": "",
-              "behaviorName": "MoveToLocation",
-              "behaviorParams": {
-                "target": [
-                  603.5,
-                  98,
-                  0
-                ],
-                "speed": 1.4,
-                "arrivalRadius": 0.7
-              },
               "triggers": []
             }
           ]
@@ -1710,21 +1583,6 @@
               "behaviorName": "Disembark",
               "behaviorParams": "",
               "triggers": []
-            },
-            {
-              "taskId": "ddfd3046-b9c0-4cd7-b049-39b054678b41",
-              "executingEngine": "",
-              "behaviorName": "MoveToLocation",
-              "behaviorParams": {
-                "target": [
-                  605,
-                  98,
-                  0
-                ],
-                "speed": 1.4,
-                "arrivalRadius": 0.7
-              },
-              "triggers": []
             }
           ]
         }
@@ -1875,7 +1733,7 @@
               "behaviorParams": {
                 "target": [
                   400,
-                  110,
+                  112,
                   0
                 ],
                 "speed": 8,
@@ -1911,11 +1769,11 @@
               "behaviorName": "MoveToLocation",
               "behaviorParams": {
                 "target": [
-                  600,
+                  960,
                   110,
                   0
                 ],
-                "speed": 8,
+                "speed": 14,
                 "arrivalRadius": 2
               },
               "triggers": []
@@ -2148,7 +2006,7 @@
         "SlotName": "Rifleman 1"
       }
     },
-    "da7d5931-d3df-419c-b395-d9548d5694a6": {
+    "03e11fb4-9706-493a-bb54-c25070dcf142": {
       "TargetMemory": {
         "Entries": []
       },
@@ -2160,8 +2018,8 @@
       },
       "SimTransform": {
         "Position": [
-          510,
-          152,
+          811,
+          154,
           0
         ],
         "Rotation": [
@@ -2280,10 +2138,10 @@
       },
       "Playable": {
         "Side": "Hostile",
-        "SlotName": "Rifleman 1"
+        "SlotName": "Rifleman 4"
       }
     },
-    "288ff766-dc27-4b72-9b4d-578cf97e7364": {
+    "2b6170f4-65e7-402a-8661-ee2c04de20c9": {
       "TargetMemory": {
         "Entries": []
       },
@@ -2295,8 +2153,8 @@
       },
       "SimTransform": {
         "Position": [
-          517,
-          154,
+          814,
+          150,
           0
         ],
         "Rotation": [
@@ -2415,283 +2273,46 @@
       },
       "Playable": {
         "Side": "Hostile",
-        "SlotName": "Rifleman 2"
-      }
-    },
-    "af6a8c32-77f2-4e15-b916-9344a529f044": {
-      "TargetMemory": {
-        "Entries": []
-      },
-      "PassengerBuffer": {
-        "Count": 0,
-        "Passengers": [],
-        "Seats": [],
-        "Modes": []
-      },
-      "SimTransform": {
-        "Position": [
-          524,
-          152,
-          0
-        ],
-        "Rotation": [
-          0,
-          0,
-          -0.707106769,
-          0.707106769
-        ]
-      },
-      "SimVelocity": {
-        "Linear": [
-          0,
-          0,
-          0
-        ],
-        "Angular": [
-          0,
-          0,
-          0
-        ]
-      },
-      "ActorCapabilityState": {
-        "Capabilities": "CanMove, CanShoot, CanInteract, CanChangeStance, CanAim"
-      },
-      "FormationController": {
-        "TemplateId": 0,
-        "Type": "Column",
-        "Params": {
-          "Spacing": 0,
-          "WedgeAngleRad": 0,
-          "MaxCatchUpFactor": 0,
-          "BreakDistance": 0,
-          "ArrivalThreshold": 0,
-          "SpeedFilterTau": 0
-        }
-      },
-      "SimTier": {
-        "Value": 2
-      },
-      "WeaponState": {
-        "Ammo": 210,
-        "CooldownSecondsRemaining": 0,
-        "MuzzleVelocity": 150,
-        "MaxAmmo": 210,
-        "MagazineRounds": 0,
-        "MagazineSize": 0,
-        "ReloadSeconds": 0,
-        "ReloadSecondsRemaining": 0,
-        "LastRequestId": 0,
-        "LastAnsweredId": 0,
-        "PendingSeconds": 0,
-        "RefusalHoldSeconds": 0,
-        "Refusal": "None",
-        "Overheated": 0,
-        "Heat": 0,
-        "HeatPerRound": 0.006666667,
-        "HeatCoolPerSecond": 0.016666668
-      },
-      "Health": {
-        "Current": 25,
-        "Max": 25,
-        "StateSince": 0,
-        "Destruction": "None"
-      },
-      "TkbIdentity": {
-        "TkbType": 200
-      },
-      "MapDisplayComponent": {
-        "LayerMask": 1
-      },
-      "EntityInfo": {
-        "Name": "Red 3",
-        "ForceId": "Hostile"
-      },
-      "StanceIntent": {
-        "TargetStance": "Standing",
-        "BlendTime": 0.3,
-        "Version": 0
-      },
-      "EntityAppearance": {
-        "ColorRgba": 1433087999
-      },
-      "WeaponPosture": {
-        "Kind": "AtEase",
-        "Target": "00000000-0000-0000-0000-000000000000",
-        "Point": [
-          0,
-          0,
-          0
-        ],
-        "IdleSeconds": 0,
-        "ActiveMount": 0,
-        "HeldItem": "None"
-      },
-      "OpenPassengerCabin": {
-        "Reserved": 0
-      },
-      "CarrierSeats": {
-        "SeatCount": 8,
-        "ExposedMask": 247,
-        "PassengersSurvive": 1
-      },
-      "InjuryThresholds": {
-        "WoundedBelow": 0.6,
-        "IncapacitatedBelow": 0.3,
-        "BleedPerSecond": 0.0025000002,
-        "WoundedSpeedFactor": 0.6
-      },
-      "PersonCarrier": {
-        "CarrySpeedFactor": 0.5,
-        "DragSpeedFactor": 0.3,
-        "CarryBehindMetres": 0,
-        "DragBehindMetres": 1,
-        "StretcherSpeedFactor": 0.6,
-        "AssistantBehindMetres": 2
-      },
-      "Playable": {
-        "Side": "Hostile",
         "SlotName": "Rifleman 3"
       }
     },
-    "4446b208-277e-4753-9d90-796db7841ca2": {
-      "TargetMemory": {
-        "Entries": []
-      },
-      "PassengerBuffer": {
-        "Count": 0,
-        "Passengers": [],
-        "Seats": [],
-        "Modes": []
-      },
+    "282321d5-4da7-46e5-86b4-1f8ce9b4194a": {
       "SimTransform": {
         "Position": [
-          531,
-          154,
+          794,
+          148,
           0
         ],
         "Rotation": [
           0,
           0,
-          -0.707106769,
+          0.707106769,
           0.707106769
         ]
       },
-      "SimVelocity": {
-        "Linear": [
-          0,
-          0,
-          0
-        ],
-        "Angular": [
-          0,
-          0,
-          0
-        ]
-      },
-      "ActorCapabilityState": {
-        "Capabilities": "CanMove, CanShoot, CanInteract, CanChangeStance, CanAim"
-      },
-      "FormationController": {
-        "TemplateId": 0,
-        "Type": "Column",
-        "Params": {
-          "Spacing": 0,
-          "WedgeAngleRad": 0,
-          "MaxCatchUpFactor": 0,
-          "BreakDistance": 0,
-          "ArrivalThreshold": 0,
-          "SpeedFilterTau": 0
-        }
-      },
-      "SimTier": {
-        "Value": 2
-      },
-      "WeaponState": {
-        "Ammo": 210,
-        "CooldownSecondsRemaining": 0,
-        "MuzzleVelocity": 150,
-        "MaxAmmo": 210,
-        "MagazineRounds": 0,
-        "MagazineSize": 0,
-        "ReloadSeconds": 0,
-        "ReloadSecondsRemaining": 0,
-        "LastRequestId": 0,
-        "LastAnsweredId": 0,
-        "PendingSeconds": 0,
-        "RefusalHoldSeconds": 0,
-        "Refusal": "None",
-        "Overheated": 0,
-        "Heat": 0,
-        "HeatPerRound": 0.006666667,
-        "HeatCoolPerSecond": 0.016666668
-      },
-      "Health": {
-        "Current": 25,
-        "Max": 25,
-        "StateSince": 0,
-        "Destruction": "None"
-      },
       "TkbIdentity": {
-        "TkbType": 200
+        "TkbType": 8818
       },
       "MapDisplayComponent": {
-        "LayerMask": 1
+        "LayerMask": 4294967295
       },
       "EntityInfo": {
-        "Name": "Red 4",
-        "ForceId": "Hostile"
+        "Name": "Barn",
+        "ForceId": "Neutral"
       },
-      "StanceIntent": {
-        "TargetStance": "Standing",
-        "BlendTime": 0.3,
-        "Version": 0
-      },
-      "EntityAppearance": {
-        "ColorRgba": 1433087999
-      },
-      "WeaponPosture": {
-        "Kind": "AtEase",
-        "Target": "00000000-0000-0000-0000-000000000000",
-        "Point": [
-          0,
-          0,
-          0
-        ],
-        "IdleSeconds": 0,
-        "ActiveMount": 0,
-        "HeldItem": "None"
-      },
-      "OpenPassengerCabin": {
-        "Reserved": 0
-      },
-      "CarrierSeats": {
-        "SeatCount": 8,
-        "ExposedMask": 247,
-        "PassengersSurvive": 1
-      },
-      "InjuryThresholds": {
-        "WoundedBelow": 0.6,
-        "IncapacitatedBelow": 0.3,
-        "BleedPerSecond": 0.0025000002,
-        "WoundedSpeedFactor": 0.6
-      },
-      "PersonCarrier": {
-        "CarrySpeedFactor": 0.5,
-        "DragSpeedFactor": 0.3,
-        "CarryBehindMetres": 0,
-        "DragBehindMetres": 1,
-        "StretcherSpeedFactor": 0.6,
-        "AssistantBehindMetres": 2
-      },
-      "Playable": {
-        "Side": "Hostile",
-        "SlotName": "Rifleman 4"
+      "TerrainFeature": {
+        "Kind": 1,
+        "Template": "barn",
+        "HeadingDeg": 0,
+        "Pad": 0,
+        "Seed": 0,
+        "Target": ""
       }
     }
   },
   "Header": {
     "TerrainName": "indirect-fire-range",
-    "Description": "What: tutorial T83, third stage, built in the editor UI only. The same bus and the same ride, but halfway four hostile riflemen stand 40 m from the road. Judge: the bus drives on; the men in it shoot back out of its windows while it moves; nobody passes a wall, nobody falls out on the road. Takes: docs/presentation/tutorials/TUTORIAL_T83_The_Bus.md. CE-13253.",
+    "Description": "What: tutorial T83, third stage, built in the editor UI only. The same bus and the same kind of ride, but two hostile riflemen wait behind a barn beside the road. Judge: the bus drives on; a man in it shoots back out of a window while it moves; nobody passes a wall, nobody falls out on the road. Takes: docs/presentation/tutorials/TUTORIAL_T83_The_Bus.md. CE-13253.",
     "World": {
       "ScenarioClock": {
         "Start": "2025-06-21T06:00:00+00:00"

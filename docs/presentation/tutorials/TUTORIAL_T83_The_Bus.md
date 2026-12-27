@@ -26,7 +26,7 @@ an order.
 | 83.1 | 🖥 | *New scenario… ▸* **indirect-fire-range** ▸ `tutorials` ▸ `tut-83-the-bus` ▸ Create; *Friendly… ▸* **CityBus** ▸ drag at (360, 110) facing east; `City Bus` | A city bus. | ✅ |
 | 83.2 | 🖥 | a **Rifleman** beside it, `Driver`; `City Bus` ▸ *Crew & cargo ▸ Driver's seat ▸* **Put at the wheel…** ▸ click him | It needs a driver. | ✅ (the line is new: CE-15032) |
 | 83.3 | 🖥 | eight **Rifleman** at (400…404, 105), `Trooper 1…8` | Eight men at the stop. | ✅ |
-| 83.4 | 🖥 | `City Bus` ▸ *Orders*: **Move to location** (400, 110), 8 m/s · **Idle** 0.7 min · **Move to location** (600, 110), 8 m/s ▸ **Apply** | It pulls in, waits, and drives on to the next stop. | ✅ |
+| 83.4 | 🖥 | `City Bus` ▸ *Orders*: **Move to location** (400, 112), 8 m/s · **Idle** 0.7 min · **Move to location** (600, 110), 8 m/s ▸ **Apply** | It pulls in, waits, and drives on to the next stop. | ✅ |
 | 83.5 | 🖥 | `Trooper 2` ▸ **Idle** 0.3 min · **Embark** `City Bus`, 2 m/s · **Idle** 1.1 min · **Disembark** ▸ **Apply** | Get on. Ride. Get off. | ✅ |
 | 83.6 | 🖥 | ORBAT ▸ right-click `Trooper 2` ▸ **Copy plan**; right-click each of the others ▸ **Paste plan** | The same for the others. | ✅ |
 | 83.7 | 🖥 | `Trooper 1` instead: … **Idle** 0.5 · **Stand up** · **Idle** 0.25 · **Sit down** · **Idle** 0.4 · **Disembark** | This one will not sit still. | ✅ |
@@ -45,7 +45,7 @@ an order.
 
 | # | type | on screen — the gesture | subtitles | walked |
 |---|---|---|---|---|
-| 83.13 | 🖥 | `tut-83-the-bus` ▸ *Save As…* `tut-83c-on-the-move`; four hostile **Rifleman** halfway, (510…531, 153), `Red 1…4`; Save; Play | The same ride. But there is somebody beside the road. | ✅ |
+| 83.13 | 🖥 | `tut-83-the-bus` ▸ *Save As…* `tut-83c-on-the-move`; the bus' second stop moved on to (960, 110); the troopers' last *Move* deleted; *Neutral… ▸* **Barn** at (794, 148) beside the road, and two hostile **Rifleman** behind it, (811, 154) and (814, 150), `Red 1`, `Red 2`; its speed 14; Save; Play | The same ride. But somebody waits behind the barn. | ✅ |
 | 83.14 | 🎬 | watch: the enemy · inside, along the windows · the second stop | They shoot. / It cannot stop here. So they shoot back, out of the windows. / And through. | §3 |
 
 ## 2. What the walk found
