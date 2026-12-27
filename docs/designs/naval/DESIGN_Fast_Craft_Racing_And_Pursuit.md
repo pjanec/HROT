@@ -39,12 +39,26 @@ related-designs:
 | **R3** | a **race** — a course, laps, positions, a finish | small | ⚠ **no lap notion exists**; ⭐ a first cut is **time-to-waypoints**, which the scenario grammar already judges. ⛔ Do not build laps before a race is wanted |
 | **R4** | ⭐ the **helicopter** needs none of R1 — ⭐ it already has the corner model. ⛔ What it lacks is **terrain obstacle avoidance** | — | 📄 `DESIGN_Fast_Craft_And_Low_Flying_Motion` §2 G2; ⚠ unchanged by this design |
 
-## 3. ⭐⭐ What R1 probably ALSO fixes — **an unexplained measurement**
+## 3. ⛔⛔ RETRACTED — **there was no speed cap; my measurement was vacuous** *(backend `CE-3905`, `2026-12-27`)*
 
-📌 `2026-12-27`: a jet ski ordered 600 m, with the order asking for its full **30 m/s**, **never exceeded 10 m/s**, and I could not explain it
-(`NOTE_Aero_To_Backend_The_Jet_Ski_Will_Not_Run_At_Its_Top_Speed`).
+⚠⚠ **This section claimed R1 was "the leading candidate" for a jet ski that would not exceed 10 m/s. There was no such cap.**
 
-⇒ ⭐⭐ **A craft that does not anticipate corners, and is clamped to 3 m/s once 60° off course, behaves exactly like that.** 🔒 **R1 is now the leading candidate
-for that cap**, and it would be tested by the same probe — ⚠ **a candidate, not a conclusion**: I have not measured the boat's course error during that run.
+🔒 **Backend measured it live**: ordered 600 m at `speed: 30`, the ski's `NavigationIntent.TargetSpeed` was 30 and its `SimVelocity` **29.98 m/s after 10 s**;
+in the verify run it passes 25 m/s at 8.5 s. ⇒ ⛔ **the craft was never stuck — my ROWS were.**
 
-⇒ ⭐ **If R1 does explain it**, then one port fixes the racing physics AND the reason the fastest hull in the game cannot use its speed.
+| 🔒 the defect, exactly as they put it | |
+|---|---|
+| ⛔ **my `S10` was a ONCE row** — `SimVelocity.Linear.1 > -10` | ⭐ **true at t 0 while the ski stands still**, so it passed whatever the ski did afterwards. ⚠ *"A 'never exceeds' check has to be a `never` cue."* |
+| ⛔⛔ **and my `W` (turn-width) rows have the SAME shape** | ⇒ 🔒 **the 1.07 g turn reading is unmeasured too**, and ⭐ **the 3.2 g question is OPEN AGAIN** — and now sharper, because the ski really does reach 30 m/s |
+
+### 3.1 ⭐ What survives, and what does not
+
+| | |
+|---|---|
+| ✅ **§1 stands** — a boat has no corner-speed model, and slows only past 60° to a flat 3 m/s | ⭐ that is a **CODE READ** (`NavalMotion.cs:292`, `:62`), not a measurement ⇒ untouched by this |
+| ✅ **R1 is still worth building** | ⭐ on its own merits — a racing line needs carried speed through a bend. ⛔ But **not** on the story that it fixes a cap |
+| ⛔ **R1 explains the cap** | **DEAD.** There was no cap |
+| ⭐⭐ **and a real question comes BACK** | 🔒 **does the jet ski pull 3.2 g in a full-speed turn?** ⚠ Unknown — my attempt to answer it measured nothing. ⭐ It needs a `never` cue, and it matters more now that 30 m/s is reachable |
+
+🔒 **The lesson, recorded because it is the THIRD time today:** ⛔ a row that is true at t 0 passes for ever. ⭐ **A "never exceeds" is a `never` cue; an "it reached"
+is a once row — and I wrote the second where I meant the first**, in the LAG/OVER probes, in the ferry's stale gate, and here. ⚠ **Backend caught this one, not me.**
