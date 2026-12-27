@@ -27,7 +27,8 @@ namespace Hrot.Common.Orders
             // ⭐ edit framework F4 — a journalled interaction: the vehicle's owner answers accepted or refused + why
             // ⭐ CE-6667 — boarding a crew-served WEAPON mans it: the gunner's seat (his sight / lock unit is operated from it), else the next free one. A vehicle
             //   keeps CE-2151's rule (a plain boarding takes a passenger seat only).
-            var role = mode == CarryMode.Seated && IsCrewedWeapon(world, vehicle) ? SeatRole.Gunner : SeatRole.Passenger;
+            //   ⭐ CE-18042 (ship) — a seat role asked for by name wins; only a plain boarding is turned into manning the gun.
+            if (role == SeatRole.Passenger && mode == CarryMode.Seated && IsCrewedWeapon(world, vehicle)) role = SeatRole.Gunner;
             Fdp.Toolkit.Replication.Edits.Edits.Submit(world, Fdp.Toolkit.Replication.Edits.EditOp.Interact(vehicle,
                 id => world.Bus.Publish(new EmbarkEntityCommand { Passenger = passenger, Vehicle = vehicle, Mode = mode, Assistant = assistant, Role = role, RequestId = id }), "Embark"));
             return true;

@@ -109,15 +109,15 @@ public static class BehaviorParamsForm
                 sector.Picks = picks; sector.Drawer = drawer; sector.Bind(sectorOwner);
                 drawer.AfterField = sector.AfterField;
             }
-            else if (holder.Place is { } place && ComponentEditDrawer.FieldsOwner(session.Document.Root) is { } placeOwner)   // ⭐ CE-15024 — bare X / Y / Z get "Pick on map"
-            {
-                place.Picks = picks; place.Drawer = drawer; place.Bind(placeOwner);
-                drawer.AfterField = place.AfterField;
-            }
             else if (holder.Point is { } point && ComponentEditDrawer.FieldsOwner(session.Document.Root) is { } pointOwner)   // ⭐ CE-18077 — a point kept as three numbers ([PointFields])
             {
                 point.Picks = picks; point.Drawer = drawer; point.Bind(pointOwner);
                 drawer.AfterField = point.AfterField;
+            }
+            else if (holder.Place is { } place && ComponentEditDrawer.FieldsOwner(session.Document.Root) is { } placeOwner)   // ⭐ CE-15024 — bare X / Y / Z get "Pick on map"
+            {
+                place.Picks = picks; place.Drawer = drawer; place.Bind(placeOwner);
+                drawer.AfterField = place.AfterField;
             }
             else drawer.AfterField = null;
             drawer.DrawRoot(session.Document.Root);
@@ -131,8 +131,8 @@ public static class BehaviorParamsForm
         if (holder.SectorChecked) return true;
         var owner = ComponentEditDrawer.FieldsOwner(session.Document.Root)?.ClrType;
         holder.Sector = SectorPickRow.For(owner);
-        holder.Place = holder.Sector is null ? PlacePickRow.For(owner) : null;
-        if (holder.Sector is null && holder.Place is null) holder.Point = PointPickRow.For(owner);   // ⭐ CE-18077 (tutorial) — ⚠ duplicate of PlacePickRow (CE-15024, drone): to unify
+        holder.Point = holder.Sector is null ? PointPickRow.For(owner) : null;   // ⭐ CE-18077 (tutorial) — a type MARKED [PointFields] first
+        if (holder.Sector is null && holder.Point is null) holder.Place = PlacePickRow.For(owner);   // ⭐ CE-15024 (drone) — bare X / Y / Z; ⚠ the same concept twice: to unify (NOTE_Coordinator_To_All_Lanes_Duplicate_Fixes_At_Merge)
         return true;
     }
 

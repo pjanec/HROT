@@ -12,7 +12,8 @@
      "capability": "A battalion of stochastic companies fights another to an end with base-of-fire support and the HQ hearing of losses",
      "mechanism": "aggregates",
      "scenarios": [
-      "scenarios/demos/aggregates/agg-battalion-fight"
+      "scenarios/demos/aggregates/agg-battalion-fight",
+      "scenarios/tutorials/tut-43-battalion-fight"
      ]
     },
     {
@@ -20,7 +21,8 @@
      "capability": "A stochastic unit with no order that is fired on breaks contact by its SOP and withdraws away from the enemy",
      "mechanism": "aggregates",
      "scenarios": [
-      "scenarios/demos/aggregates/agg-break-contact"
+      "scenarios/demos/aggregates/agg-break-contact",
+      "scenarios/tutorials/tut-43-battalion-fight"
      ]
     },
     {
@@ -28,7 +30,8 @@
      "capability": "A defending stochastic unit holds its ground and fires only once the attacker is inside weapon reach",
      "mechanism": "aggregates",
      "scenarios": [
-      "scenarios/demos/aggregates/agg-defend-fires"
+      "scenarios/demos/aggregates/agg-defend-fires",
+      "scenarios/tutorials/tut-43-battalion-fight"
      ]
     },
     {
@@ -37,7 +40,11 @@
      "mechanism": "aggregates",
      "scenarios": [
       "scenarios/demos/aggregates/agg-platoon-duel",
-      "scenarios/demos/aggregates/agg-hold-fire"
+      "scenarios/demos/aggregates/agg-hold-fire",
+      "scenarios/tutorials/tut-73-units-that-fight-as-one",
+      "scenarios/tutorials/tut-73b-out-of-ammunition",
+      "scenarios/tutorials/tut-73c-dug-in",
+      "scenarios/tutorials/tut-73d-shelled"
      ]
     },
     {
@@ -45,7 +52,11 @@
      "capability": "A stochastic unit expends its ammunition, stops firing when empty and reports ammunition Black",
      "mechanism": "aggregates",
      "scenarios": [
-      "scenarios/demos/aggregates/agg-out-of-ammo"
+      "scenarios/demos/aggregates/agg-out-of-ammo",
+      "scenarios/tutorials/tut-73-units-that-fight-as-one",
+      "scenarios/tutorials/tut-73b-out-of-ammunition",
+      "scenarios/tutorials/tut-73c-dug-in",
+      "scenarios/tutorials/tut-73d-shelled"
      ]
     },
     {
@@ -53,7 +64,11 @@
      "capability": "A prepared or fortified stochastic defender takes losses more slowly than a less prepared one",
      "mechanism": "aggregates",
      "scenarios": [
-      "scenarios/demos/aggregates/agg-prepared-defence"
+      "scenarios/demos/aggregates/agg-prepared-defence",
+      "scenarios/tutorials/tut-73-units-that-fight-as-one",
+      "scenarios/tutorials/tut-73b-out-of-ammunition",
+      "scenarios/tutorials/tut-73c-dug-in",
+      "scenarios/tutorials/tut-73d-shelled"
      ]
     },
     {
@@ -61,7 +76,11 @@
      "capability": "Indirect fire on a stochastic unit causes losses and suppression only where the rounds land",
      "mechanism": "aggregates",
      "scenarios": [
-      "scenarios/demos/aggregates/agg-shelled-unit"
+      "scenarios/demos/aggregates/agg-shelled-unit",
+      "scenarios/tutorials/tut-73-units-that-fight-as-one",
+      "scenarios/tutorials/tut-73b-out-of-ammunition",
+      "scenarios/tutorials/tut-73c-dug-in",
+      "scenarios/tutorials/tut-73d-shelled"
      ]
     },
     {
@@ -91,7 +110,8 @@
       "scenarios/demos/aggregates/agg-defend-fires",
       "scenarios/demos/aggregates/agg-mixed-company-attack",
       "scenarios/demos/aggregates/agg-platoon-under-company",
-      "scenarios/demos/aggregates/llm-company-aggregated"
+      "scenarios/demos/aggregates/llm-company-aggregated",
+      "scenarios/tutorials/tut-43-battalion-fight"
      ]
     },
     {
@@ -102,7 +122,12 @@
       "scenarios/demos/aggregates/agg-battalion-fight",
       "scenarios/demos/aggregates/agg-mixed-company-attack",
       "scenarios/demos/aggregates/agg-out-of-ammo",
-      "scenarios/demos/aggregates/agg-platoon-under-company"
+      "scenarios/demos/aggregates/agg-platoon-under-company",
+      "scenarios/tutorials/tut-43-battalion-fight",
+      "scenarios/tutorials/tut-73-units-that-fight-as-one",
+      "scenarios/tutorials/tut-73b-out-of-ammunition",
+      "scenarios/tutorials/tut-73c-dug-in",
+      "scenarios/tutorials/tut-73d-shelled"
      ]
     },
     {
@@ -222,7 +247,9 @@
      "capability": "Fighters on air patrol find bandits by radar and split targets between wingmen.",
      "mechanism": "air",
      "scenarios": [
-      "scenarios/demos/air/ac-cap"
+      "scenarios/demos/air/ac-cap",
+      "scenarios/tutorials/tut-52-air-to-air",
+      "scenarios/tutorials/tut-52b-out-of-missiles"
      ]
     },
     {
@@ -231,7 +258,9 @@
      "mechanism": "air",
      "scenarios": [
       "scenarios/demos/air/ac-dogfight-2v2",
-      "scenarios/demos/air/ac-head-on-shot"
+      "scenarios/demos/air/ac-head-on-shot",
+      "scenarios/tutorials/tut-52-air-to-air",
+      "scenarios/tutorials/tut-52b-out-of-missiles"
      ]
     },
     {
@@ -241,7 +270,9 @@
      "scenarios": [
       "scenarios/demos/air/ac-attack-evades",
       "scenarios/demos/air/ac-guns-drone",
-      "scenarios/demos/air/ac-guns-turning"
+      "scenarios/demos/air/ac-guns-turning",
+      "scenarios/tutorials/tut-52-air-to-air",
+      "scenarios/tutorials/tut-52b-out-of-missiles"
      ]
     },
     {
@@ -249,7 +280,9 @@
      "capability": "A fighter with no weapons left disengages and leaves the fight.",
      "mechanism": "air",
      "scenarios": [
-      "scenarios/demos/air/ac-winchester"
+      "scenarios/demos/air/ac-winchester",
+      "scenarios/tutorials/tut-52-air-to-air",
+      "scenarios/tutorials/tut-52b-out-of-missiles"
      ]
     },
     {
@@ -266,7 +299,10 @@
      "capability": "Pilot skill level decides air combat, with aces beating rookies.",
      "mechanism": "air",
      "scenarios": [
-      "scenarios/demos/air/ac-skill-decides"
+      "scenarios/demos/air/ac-skill-decides",
+      "scenarios/tutorials/tut-63-the-dogfight",
+      "scenarios/tutorials/tut-63b-low-and-hunted",
+      "scenarios/tutorials/tut-63c-past-the-sams"
      ]
     },
     {
@@ -276,7 +312,10 @@
      "scenarios": [
       "scenarios/demos/air/ac-attack-evades",
       "scenarios/demos/air/ac-ir-defeated",
-      "scenarios/demos/air/ac-two-missiles"
+      "scenarios/demos/air/ac-two-missiles",
+      "scenarios/tutorials/tut-63-the-dogfight",
+      "scenarios/tutorials/tut-63b-low-and-hunted",
+      "scenarios/tutorials/tut-63c-past-the-sams"
      ]
     },
     {
@@ -284,7 +323,10 @@
      "capability": "A low fighter beats a radar missile by beaming into the radar notch and dropping chaff.",
      "mechanism": "air",
      "scenarios": [
-      "scenarios/demos/air/ac-radar-chaff-beam"
+      "scenarios/demos/air/ac-radar-chaff-beam",
+      "scenarios/tutorials/tut-63-the-dogfight",
+      "scenarios/tutorials/tut-63b-low-and-hunted",
+      "scenarios/tutorials/tut-63c-past-the-sams"
      ]
     },
     {
@@ -292,7 +334,10 @@
      "capability": "A fighter tracks two inbound missiles at once and defends until none is inbound.",
      "mechanism": "air",
      "scenarios": [
-      "scenarios/demos/air/ac-two-missiles"
+      "scenarios/demos/air/ac-two-missiles",
+      "scenarios/tutorials/tut-63-the-dogfight",
+      "scenarios/tutorials/tut-63b-low-and-hunted",
+      "scenarios/tutorials/tut-63c-past-the-sams"
      ]
     },
     {
@@ -301,7 +346,10 @@
      "mechanism": "air",
      "scenarios": [
       "scenarios/demos/air/ac-sam-dodge",
-      "scenarios/demos/air/ac-sam-dodge-route"
+      "scenarios/demos/air/ac-sam-dodge-route",
+      "scenarios/tutorials/tut-63-the-dogfight",
+      "scenarios/tutorials/tut-63b-low-and-hunted",
+      "scenarios/tutorials/tut-63c-past-the-sams"
      ]
     },
     {
@@ -327,7 +375,13 @@
      "scenarios": [
       "scenarios/demos/air/af-ground",
       "scenarios/demos/air/af-sortie",
-      "scenarios/demos/air/af-takeoff"
+      "scenarios/demos/air/af-takeoff",
+      "scenarios/demos/archipelago/ar-peleliu-takeoff",
+      "scenarios/tutorials/tut-53-airfield-circuit",
+      "scenarios/tutorials/tut-53b-runway-blocked",
+      "scenarios/tutorials/tut-82-busy-airfield",
+      "scenarios/tutorials/tut-82b-shot-down",
+      "scenarios/tutorials/tut-82c-ground-traffic"
      ]
     },
     {
@@ -338,7 +392,9 @@
       "scenarios/demos/air/af-go-around",
       "scenarios/demos/air/af-landing",
       "scenarios/demos/air/af-wind-east",
-      "scenarios/demos/air/af-wind-west"
+      "scenarios/demos/air/af-wind-west",
+      "scenarios/tutorials/tut-53-airfield-circuit",
+      "scenarios/tutorials/tut-53b-runway-blocked"
      ]
     },
     {
@@ -347,7 +403,9 @@
      "mechanism": "air",
      "scenarios": [
       "scenarios/demos/air/af-wind-east",
-      "scenarios/demos/air/af-wind-west"
+      "scenarios/demos/air/af-wind-west",
+      "scenarios/tutorials/tut-53-airfield-circuit",
+      "scenarios/tutorials/tut-53b-runway-blocked"
      ]
     },
     {
@@ -355,7 +413,9 @@
      "capability": "A plane on approach goes around when the runway becomes obstructed and lands on a later approach.",
      "mechanism": "air",
      "scenarios": [
-      "scenarios/demos/air/af-go-around"
+      "scenarios/demos/air/af-go-around",
+      "scenarios/tutorials/tut-53-airfield-circuit",
+      "scenarios/tutorials/tut-53b-runway-blocked"
      ]
     },
     {
@@ -371,7 +431,10 @@
      "capability": "A taxiing plane does not collide with a vehicle crossing its taxi line.",
      "mechanism": "air",
      "scenarios": [
-      "scenarios/demos/air/af-ground"
+      "scenarios/demos/air/af-ground",
+      "scenarios/tutorials/tut-82-busy-airfield",
+      "scenarios/tutorials/tut-82b-shot-down",
+      "scenarios/tutorials/tut-82c-ground-traffic"
      ]
     },
     {
@@ -380,7 +443,10 @@
      "mechanism": "air",
      "scenarios": [
       "scenarios/demos/air/af-shot-down",
-      "scenarios/demos/air/af-two-planes"
+      "scenarios/demos/air/af-two-planes",
+      "scenarios/tutorials/tut-82-busy-airfield",
+      "scenarios/tutorials/tut-82b-shot-down",
+      "scenarios/tutorials/tut-82c-ground-traffic"
      ]
     },
     {
@@ -388,7 +454,10 @@
      "capability": "The runway claim of a plane shot down on final lapses so a waiting plane can take off.",
      "mechanism": "air",
      "scenarios": [
-      "scenarios/demos/air/af-shot-down"
+      "scenarios/demos/air/af-shot-down",
+      "scenarios/tutorials/tut-82-busy-airfield",
+      "scenarios/tutorials/tut-82b-shot-down",
+      "scenarios/tutorials/tut-82c-ground-traffic"
      ]
     },
     {
@@ -396,7 +465,10 @@
      "capability": "Helicopters returning to an airfield take separate free parking spots and keep off the strip and parked aircraft.",
      "mechanism": "air",
      "scenarios": [
-      "scenarios/demos/air/af-heli-park"
+      "scenarios/demos/air/af-heli-park",
+      "scenarios/tutorials/tut-82-busy-airfield",
+      "scenarios/tutorials/tut-82b-shot-down",
+      "scenarios/tutorials/tut-82c-ground-traffic"
      ]
     },
     {
@@ -598,7 +670,13 @@
       "scenarios/demos/air/ac-attack-evades",
       "scenarios/demos/air/ac-sam-dodge",
       "scenarios/demos/air/ua-air-defence",
-      "scenarios/demos/air/ua-shootdown-eject"
+      "scenarios/demos/air/ua-shootdown-eject",
+      "scenarios/tutorials/tut-36-attack-from-the-air",
+      "scenarios/tutorials/tut-63-the-dogfight",
+      "scenarios/tutorials/tut-63b-low-and-hunted",
+      "scenarios/tutorials/tut-63c-past-the-sams",
+      "scenarios/tutorials/tut-68-eject-and-evade",
+      "scenarios/tutorials/tut-68b-fast-rope"
      ]
     }
    ]
@@ -614,7 +692,9 @@
      "capability": "A squad fast-ropes from a hovering helicopter onto a roof.",
      "mechanism": "air",
      "scenarios": [
-      "scenarios/demos/air/ua-fast-rope-roof"
+      "scenarios/demos/air/ua-fast-rope-roof",
+      "scenarios/tutorials/tut-68-eject-and-evade",
+      "scenarios/tutorials/tut-68b-fast-rope"
      ]
     },
     {
@@ -640,7 +720,9 @@
      "mechanism": "air",
      "scenarios": [
       "scenarios/demos/air/ua-eject",
-      "scenarios/demos/air/ua-shootdown-eject"
+      "scenarios/demos/air/ua-shootdown-eject",
+      "scenarios/tutorials/tut-68-eject-and-evade",
+      "scenarios/tutorials/tut-68b-fast-rope"
      ]
     },
     {
@@ -656,7 +738,9 @@
      "capability": "A downed pilot moves away from the enemy after landing and stays hidden.",
      "mechanism": "infantry-tactics",
      "scenarios": [
-      "scenarios/demos/air/ua-eject"
+      "scenarios/demos/air/ua-eject",
+      "scenarios/tutorials/tut-68-eject-and-evade",
+      "scenarios/tutorials/tut-68b-fast-rope"
      ]
     },
     {
@@ -698,7 +782,8 @@
      "capability": "A C-130 air-drops vehicles under cargo parachutes ahead of the men and they land intact.",
      "mechanism": "air",
      "scenarios": [
-      "scenarios/demos/air/ab-c130-heavy-drop-raid"
+      "scenarios/demos/air/ab-c130-heavy-drop-raid",
+      "scenarios/tutorials/tut-10b-heavy-drop-raid"
      ]
     },
     {
@@ -708,7 +793,12 @@
      "scenarios": [
       "scenarios/demos/air/ab-canopy-route",
       "scenarios/demos/air/ab-haho-team",
-      "scenarios/demos/air/ab-too-high"
+      "scenarios/demos/air/ab-too-high",
+      "scenarios/tutorials/tut-54-steering-a-canopy",
+      "scenarios/tutorials/tut-54b-against-the-wind",
+      "scenarios/tutorials/tut-69-free-fall-teams",
+      "scenarios/tutorials/tut-69b-high-opening",
+      "scenarios/tutorials/tut-69c-under-fire"
      ]
     },
     {
@@ -717,7 +807,9 @@
      "mechanism": "air",
      "scenarios": [
       "scenarios/demos/air/ab-canopy-route",
-      "scenarios/demos/air/ab-too-high"
+      "scenarios/demos/air/ab-too-high",
+      "scenarios/tutorials/tut-54-steering-a-canopy",
+      "scenarios/tutorials/tut-54b-against-the-wind"
      ]
     },
     {
@@ -725,7 +817,9 @@
      "capability": "A jumper released far too high spirals to lose height before landing.",
      "mechanism": "air",
      "scenarios": [
-      "scenarios/demos/air/ab-too-high"
+      "scenarios/demos/air/ab-too-high",
+      "scenarios/tutorials/tut-54-steering-a-canopy",
+      "scenarios/tutorials/tut-54b-against-the-wind"
      ]
     },
     {
@@ -733,7 +827,9 @@
      "capability": "A jumper cuts a route leg he cannot fly against the wind and goes straight to the landing point.",
      "mechanism": "air",
      "scenarios": [
-      "scenarios/demos/air/ab-route-headwind"
+      "scenarios/demos/air/ab-route-headwind",
+      "scenarios/tutorials/tut-54-steering-a-canopy",
+      "scenarios/tutorials/tut-54b-against-the-wind"
      ]
     },
     {
@@ -741,7 +837,10 @@
      "capability": "A jumper shot under canopy keeps steering if wounded or drifts down if killed, never freezing in the air.",
      "mechanism": "air",
      "scenarios": [
-      "scenarios/demos/air/ab-route-shot-at"
+      "scenarios/demos/air/ab-route-shot-at",
+      "scenarios/tutorials/tut-69-free-fall-teams",
+      "scenarios/tutorials/tut-69b-high-opening",
+      "scenarios/tutorials/tut-69c-under-fire"
      ]
     },
     {
@@ -749,7 +848,10 @@
      "capability": "A team opens high and glides as a separated stack behind its leader to one landing point.",
      "mechanism": "air",
      "scenarios": [
-      "scenarios/demos/air/ab-haho-team"
+      "scenarios/demos/air/ab-haho-team",
+      "scenarios/tutorials/tut-69-free-fall-teams",
+      "scenarios/tutorials/tut-69b-high-opening",
+      "scenarios/tutorials/tut-69c-under-fire"
      ]
     },
     {
@@ -757,7 +859,10 @@
      "capability": "A team free-falls, opens low but safe, keeps separation and lands together.",
      "mechanism": "air",
      "scenarios": [
-      "scenarios/demos/air/ab-halo-team"
+      "scenarios/demos/air/ab-halo-team",
+      "scenarios/tutorials/tut-69-free-fall-teams",
+      "scenarios/tutorials/tut-69b-high-opening",
+      "scenarios/tutorials/tut-69c-under-fire"
      ]
     },
     {
@@ -775,7 +880,10 @@
      "scenarios": [
       "scenarios/demos/air/ab-haho-team",
       "scenarios/demos/air/ab-halo-team",
-      "scenarios/demos/air/ua-airborne-drop"
+      "scenarios/demos/air/ua-airborne-drop",
+      "scenarios/tutorials/tut-69-free-fall-teams",
+      "scenarios/tutorials/tut-69b-high-opening",
+      "scenarios/tutorials/tut-69c-under-fire"
      ]
     },
     {
@@ -783,7 +891,8 @@
      "capability": "Dropped troops free their vehicles, mount, drive to the objective, dismount and clear a house.",
      "mechanism": "infantry-tactics",
      "scenarios": [
-      "scenarios/demos/air/ab-c130-heavy-drop-raid"
+      "scenarios/demos/air/ab-c130-heavy-drop-raid",
+      "scenarios/tutorials/tut-10b-heavy-drop-raid"
      ]
     },
     {
@@ -791,7 +900,10 @@
      "capability": "Soldiers walk up a parked C-130's lowered ramp into its hold without passing through the hull.",
      "mechanism": "vehicles-riding",
      "scenarios": [
-      "scenarios/demos/air/mb-c130-board"
+      "scenarios/demos/air/mb-c130-board",
+      "scenarios/tutorials/tut-69-free-fall-teams",
+      "scenarios/tutorials/tut-69b-high-opening",
+      "scenarios/tutorials/tut-69c-under-fire"
      ]
     }
    ]
@@ -807,7 +919,11 @@
      "capability": "A hunter with a shotgun shoots a hovering duck or flock: the duck falls dead, the flock's count drops and it flees",
      "mechanism": "animals",
      "scenarios": [
-      "scenarios/demos/animals/an-duck-hunt"
+      "scenarios/demos/animals/an-duck-hunt",
+      "scenarios/tutorials/tut-70-animals-in-the-field",
+      "scenarios/tutorials/tut-70b-the-birds-give-them-away",
+      "scenarios/tutorials/tut-70c-the-farm-dog",
+      "scenarios/tutorials/tut-70d-shooting-over-the-cattle"
      ]
     },
     {
@@ -816,7 +932,8 @@
      "mechanism": "animals",
      "scenarios": [
       "scenarios/demos/animals/an-rabbit-bolts",
-      "scenarios/fun/hunting/rabbit-hunt"
+      "scenarios/fun/hunting/rabbit-hunt",
+      "scenarios/tutorials/tut-45-animals-and-archers"
      ]
     },
     {
@@ -827,7 +944,12 @@
       "scenarios/demos/animals/farm-under-fire",
       "scenarios/demos/animals/ua-animal-herd-road",
       "scenarios/demos/animals/ua-animal-village-fight",
-      "scenarios/tests/audio-herd-road"
+      "scenarios/tests/audio-herd-road",
+      "scenarios/tutorials/tut-45-animals-and-archers",
+      "scenarios/tutorials/tut-70-animals-in-the-field",
+      "scenarios/tutorials/tut-70b-the-birds-give-them-away",
+      "scenarios/tutorials/tut-70c-the-farm-dog",
+      "scenarios/tutorials/tut-70d-shooting-over-the-cattle"
      ]
     },
     {
@@ -836,7 +958,11 @@
      "mechanism": "animals",
      "scenarios": [
       "scenarios/demos/animals/farm-under-fire",
-      "scenarios/demos/animals/ua-animal-flock-flush"
+      "scenarios/demos/animals/ua-animal-flock-flush",
+      "scenarios/tutorials/tut-70-animals-in-the-field",
+      "scenarios/tutorials/tut-70b-the-birds-give-them-away",
+      "scenarios/tutorials/tut-70c-the-farm-dog",
+      "scenarios/tutorials/tut-70d-shooting-over-the-cattle"
      ]
     },
     {
@@ -845,7 +971,11 @@
      "mechanism": "animals",
      "scenarios": [
       "scenarios/demos/animals/ua-animal-guard-dog",
-      "scenarios/tests/audio-guard-dog"
+      "scenarios/tests/audio-guard-dog",
+      "scenarios/tutorials/tut-70-animals-in-the-field",
+      "scenarios/tutorials/tut-70b-the-birds-give-them-away",
+      "scenarios/tutorials/tut-70c-the-farm-dog",
+      "scenarios/tutorials/tut-70d-shooting-over-the-cattle"
      ]
     },
     {
@@ -854,7 +984,11 @@
      "mechanism": "animals",
      "scenarios": [
       "scenarios/demos/animals/ua-animal-village-fight",
-      "scenarios/fun/hunting/rabbit-hunt"
+      "scenarios/fun/hunting/rabbit-hunt",
+      "scenarios/tutorials/tut-70-animals-in-the-field",
+      "scenarios/tutorials/tut-70b-the-birds-give-them-away",
+      "scenarios/tutorials/tut-70c-the-farm-dog",
+      "scenarios/tutorials/tut-70d-shooting-over-the-cattle"
      ]
     },
     {
@@ -1005,7 +1139,11 @@
      "capability": "A frightened civilian reacts on top of an order (unless inert)",
      "mechanism": "civilians-crowds",
      "scenarios": [
-      "scenarios/demos/civilians-and-crowd/df-civilian-ordered"
+      "scenarios/demos/civilians-and-crowd/df-civilian-ordered",
+      "scenarios/tutorials/tut-74-panic-in-the-street",
+      "scenarios/tutorials/tut-74b-the-hurt-man",
+      "scenarios/tutorials/tut-74c-indoors",
+      "scenarios/tutorials/tut-74d-told-to-stay"
      ]
     },
     {
@@ -1014,7 +1152,11 @@
      "mechanism": "civilians-crowds",
      "scenarios": [
       "scenarios/demos/civilians-and-crowd/df-civilian-ordered",
-      "scenarios/demos/civilians-and-crowd/ua-civ-routine-alarm"
+      "scenarios/demos/civilians-and-crowd/ua-civ-routine-alarm",
+      "scenarios/tutorials/tut-74-panic-in-the-street",
+      "scenarios/tutorials/tut-74b-the-hurt-man",
+      "scenarios/tutorials/tut-74c-indoors",
+      "scenarios/tutorials/tut-74d-told-to-stay"
      ]
     },
     {
@@ -1022,7 +1164,11 @@
      "capability": "Fear spreads through a crowd to people who never heard the shots",
      "mechanism": "civilians-crowds",
      "scenarios": [
-      "scenarios/demos/civilians-and-crowd/ua-civ-contagion"
+      "scenarios/demos/civilians-and-crowd/ua-civ-contagion",
+      "scenarios/tutorials/tut-74-panic-in-the-street",
+      "scenarios/tutorials/tut-74b-the-hurt-man",
+      "scenarios/tutorials/tut-74c-indoors",
+      "scenarios/tutorials/tut-74d-told-to-stay"
      ]
     },
     {
@@ -1039,7 +1185,11 @@
      "capability": "Onlookers walk to a hurt person and stand as a crowd in a ring round them",
      "mechanism": "civilians-crowds",
      "scenarios": [
-      "scenarios/demos/civilians-and-crowd/ua-civ-gathering"
+      "scenarios/demos/civilians-and-crowd/ua-civ-gathering",
+      "scenarios/tutorials/tut-74-panic-in-the-street",
+      "scenarios/tutorials/tut-74b-the-hurt-man",
+      "scenarios/tutorials/tut-74c-indoors",
+      "scenarios/tutorials/tut-74d-told-to-stay"
      ]
     },
     {
@@ -1047,7 +1197,11 @@
      "capability": "A panicking civilian runs into an unlocked house through its door, never a locked one, and later despawns",
      "mechanism": "buildings-doors",
      "scenarios": [
-      "scenarios/demos/civilians-and-crowd/ua-civ-shelter"
+      "scenarios/demos/civilians-and-crowd/ua-civ-shelter",
+      "scenarios/tutorials/tut-74-panic-in-the-street",
+      "scenarios/tutorials/tut-74b-the-hurt-man",
+      "scenarios/tutorials/tut-74c-indoors",
+      "scenarios/tutorials/tut-74d-told-to-stay"
      ]
     },
     {
@@ -1079,7 +1233,10 @@
      "capability": "A police baton charge tips part of a peaceful crowd into riot, never the calm-attitude members",
      "mechanism": "civilians-crowds",
      "scenarios": [
-      "scenarios/demos/civilians-and-crowd/ua-civ-provocation"
+      "scenarios/demos/civilians-and-crowd/ua-civ-provocation",
+      "scenarios/tutorials/tut-84-the-riot",
+      "scenarios/tutorials/tut-84b-the-first-stone",
+      "scenarios/tutorials/tut-84c-the-gas-comes-back"
      ]
     },
     {
@@ -1087,7 +1244,10 @@
      "capability": "A rioter picks up stones and throws them, turning hostile only by their own act",
      "mechanism": "civilians-crowds",
      "scenarios": [
-      "scenarios/demos/civilians-and-crowd/ua-civ-riot-stone"
+      "scenarios/demos/civilians-and-crowd/ua-civ-riot-stone",
+      "scenarios/tutorials/tut-84-the-riot",
+      "scenarios/tutorials/tut-84b-the-first-stone",
+      "scenarios/tutorials/tut-84c-the-gas-comes-back"
      ]
     },
     {
@@ -1096,7 +1256,10 @@
      "mechanism": "fire",
      "scenarios": [
       "scenarios/demos/civilians-and-crowd/ua-civ-melee",
-      "scenarios/demos/civilians-and-crowd/ua-civ-surrender"
+      "scenarios/demos/civilians-and-crowd/ua-civ-surrender",
+      "scenarios/tutorials/tut-84-the-riot",
+      "scenarios/tutorials/tut-84b-the-first-stone",
+      "scenarios/tutorials/tut-84c-the-gas-comes-back"
      ]
     },
     {
@@ -1104,7 +1267,10 @@
      "capability": "Tear gas makes a drifting cloud; a hardened rioter picks the canister up and throws it back",
      "mechanism": "fire",
      "scenarios": [
-      "scenarios/demos/civilians-and-crowd/ua-armed-gas-throwback"
+      "scenarios/demos/civilians-and-crowd/ua-armed-gas-throwback",
+      "scenarios/tutorials/tut-84-the-riot",
+      "scenarios/tutorials/tut-84b-the-first-stone",
+      "scenarios/tutorials/tut-84c-the-gas-comes-back"
      ]
     },
     {
@@ -1280,7 +1446,9 @@
      "mechanism": "editor-tools",
      "scenarios": [
       "scenarios/tests/test-macro-insert",
-      "scenarios/tests/test-macro-two-teams"
+      "scenarios/tests/test-macro-two-teams",
+      "scenarios/tutorials/tut-88-macros-and-the-director",
+      "scenarios/tutorials/tut-88b-reinforcements"
      ]
     },
     {
@@ -1288,7 +1456,9 @@
      "capability": "A macro-inserted chain of command accepts and executes an order",
      "mechanism": "editor-tools",
      "scenarios": [
-      "scenarios/tests/test-macro-insert-order"
+      "scenarios/tests/test-macro-insert-order",
+      "scenarios/tutorials/tut-88-macros-and-the-director",
+      "scenarios/tutorials/tut-88b-reinforcements"
      ]
     },
     {
@@ -1297,7 +1467,9 @@
      "mechanism": "training",
      "scenarios": [
       "scenarios/tests/test-director-early",
-      "scenarios/tests/test-director-late"
+      "scenarios/tests/test-director-late",
+      "scenarios/tutorials/tut-88-macros-and-the-director",
+      "scenarios/tutorials/tut-88b-reinforcements"
      ]
     },
     {
@@ -1305,7 +1477,9 @@
      "capability": "A state-machine behaviour with blueprint guards and actions drives or fires a vehicle according to a flag",
      "mechanism": "other",
      "scenarios": [
-      "scenarios/tests/hsm-channel-e2e"
+      "scenarios/tests/hsm-channel-e2e",
+      "scenarios/tutorials/tut-88-macros-and-the-director",
+      "scenarios/tutorials/tut-88b-reinforcements"
      ]
     },
     {
@@ -1314,7 +1488,9 @@
      "mechanism": "other",
      "scenarios": [
       "scenarios/demos/navigation-and-terrain/ua-danger-crossing",
-      "scenarios/demos/navigation-and-terrain/ua-danger-crossing-bp"
+      "scenarios/demos/navigation-and-terrain/ua-danger-crossing-bp",
+      "scenarios/tutorials/tut-64-crossing-danger",
+      "scenarios/tutorials/tut-64b-contact-in-the-street"
      ]
     },
     {
@@ -1415,7 +1591,8 @@
      "scenarios": [
       "scenarios/showcases/stechovice/m2-engage",
       "scenarios/showcases/stechovice/weapon-systems",
-      "scenarios/tests/audio-auto-fire"
+      "scenarios/tests/audio-auto-fire",
+      "scenarios/tutorials/tut-42-mg-and-rifle-line"
      ]
     },
     {
@@ -1424,7 +1601,8 @@
      "mechanism": "devices",
      "scenarios": [
       "scenarios/demos/weapons-and-fires/ua-m2-engage",
-      "scenarios/demos/weapons-and-fires/ua-weapon-systems"
+      "scenarios/demos/weapons-and-fires/ua-weapon-systems",
+      "scenarios/tutorials/tut-42-mg-and-rifle-line"
      ]
     },
     {
@@ -1432,7 +1610,8 @@
      "capability": "An automatic sentry gun detects and fires on an intruder by itself.",
      "mechanism": "devices",
      "scenarios": [
-      "scenarios/demos/weapons-and-fires/ua-weapon-systems"
+      "scenarios/demos/weapons-and-fires/ua-weapon-systems",
+      "scenarios/tutorials/tut-42-mg-and-rifle-line"
      ]
     },
     {
@@ -1440,7 +1619,8 @@
      "capability": "A man picks up a stowed portable launcher and carries it.",
      "mechanism": "devices",
      "scenarios": [
-      "scenarios/demos/weapons-and-fires/ua-weapon-systems"
+      "scenarios/demos/weapons-and-fires/ua-weapon-systems",
+      "scenarios/tutorials/tut-42-mg-and-rifle-line"
      ]
     },
     {
@@ -1448,7 +1628,8 @@
      "capability": "A gunner runs aboard a ship over her gangway to an unmanned deck gun, mans it and engages a boat",
      "mechanism": "infantry-tactics",
      "scenarios": [
-      "scenarios/demos/naval/gw-gunner-runs-aboard"
+      "scenarios/demos/naval/gw-gunner-runs-aboard",
+      "scenarios/tutorials/tut-55-harbour-attack"
      ]
     }
    ]
@@ -1464,7 +1645,8 @@
      "capability": "A man walks to a loose device on the ground, takes it into his kit and views through it.",
      "mechanism": "devices",
      "scenarios": [
-      "scenarios/demos/devices/dv-device-pickup"
+      "scenarios/demos/devices/dv-device-pickup",
+      "scenarios/tutorials/tut-47-devices-in-the-hand"
      ]
     },
     {
@@ -1473,7 +1655,8 @@
      "mechanism": "devices",
      "scenarios": [
       "scenarios/demos/devices/dv-menu-and-modes",
-      "scenarios/demos/devices/dv-menu-and-modes-click"
+      "scenarios/demos/devices/dv-menu-and-modes-click",
+      "scenarios/tutorials/tut-47-devices-in-the-hand"
      ]
     },
     {
@@ -1483,7 +1666,8 @@
      "scenarios": [
       "scenarios/demos/devices/dv-menu-and-modes",
       "scenarios/demos/devices/dv-menu-and-modes-click",
-      "scenarios/demos/devices/dv-switch-devices"
+      "scenarios/demos/devices/dv-switch-devices",
+      "scenarios/tutorials/tut-47-devices-in-the-hand"
      ]
     },
     {
@@ -1491,7 +1675,8 @@
      "capability": "A device switches its sensor channel between day, thermal and night vision, per device.",
      "mechanism": "devices",
      "scenarios": [
-      "scenarios/demos/devices/dv-sensor-switch"
+      "scenarios/demos/devices/dv-sensor-switch",
+      "scenarios/tutorials/tut-47-devices-in-the-hand"
      ]
     },
     {
@@ -1513,7 +1698,8 @@
      "capability": "A device stacked on another is operated by the same man and points where the root device points, ignoring its own look.",
      "mechanism": "devices",
      "scenarios": [
-      "scenarios/demos/devices/dv-stacked-devices"
+      "scenarios/demos/devices/dv-stacked-devices",
+      "scenarios/tutorials/tut-47-devices-in-the-hand"
      ]
     },
     {
@@ -1577,7 +1763,8 @@
      "scenarios": [
       "scenarios/demos/devices/dv-linked-target",
       "scenarios/demos/devices/dv-ltd-linked",
-      "scenarios/demos/devices/dv-stacked-devices"
+      "scenarios/demos/devices/dv-stacked-devices",
+      "scenarios/tutorials/tut-47-devices-in-the-hand"
      ]
     },
     {
@@ -1637,7 +1824,8 @@
      "scenarios": [
       "scenarios/tests/mf-instructor-repair",
       "scenarios/tests/mf-instructor-start",
-      "scenarios/tests/mf-passes"
+      "scenarios/tests/mf-passes",
+      "scenarios/tutorials/tut-41-faults-and-the-instructor"
      ]
     },
     {
@@ -1656,7 +1844,8 @@
      "scenarios": [
       "scenarios/tests/mf-device-video-loss",
       "scenarios/tests/mf-input-fault",
-      "scenarios/tests/mf-power-cycle"
+      "scenarios/tests/mf-power-cycle",
+      "scenarios/tutorials/tut-41-faults-and-the-instructor"
      ]
     },
     {
@@ -1666,7 +1855,8 @@
      "scenarios": [
       "scenarios/rehearsal/marksmanship/mk-combat-check",
       "scenarios/tests/dv-heartrate-fake",
-      "scenarios/training/marksmanship/mk-stress"
+      "scenarios/training/marksmanship/mk-stress",
+      "scenarios/tutorials/tut-58-running-a-course"
      ]
     }
    ]
@@ -1781,7 +1971,8 @@
      "capability": "A crewless drone carrier stops, opens its hatch and releases its FPV drones one by one, then the group flies its ordered area",
      "mechanism": "drones",
      "scenarios": [
-      "scenarios/demos/naval/usv-hatch-release"
+      "scenarios/demos/naval/usv-hatch-release",
+      "scenarios/tutorials/tut-55-harbour-attack"
      ]
     },
     {
@@ -1790,7 +1981,8 @@
      "mechanism": "drones",
      "scenarios": [
       "scenarios/demos/naval/usv-orders",
-      "scenarios/demos/naval/usv-harbour-attack"
+      "scenarios/demos/naval/usv-harbour-attack",
+      "scenarios/tutorials/tut-55-harbour-attack"
      ]
     }
    ]
@@ -1864,7 +2056,9 @@
      "capability": "A trainee flies a quadcopter through a carried ground station: power, arm, take off, stick flight and land.",
      "mechanism": "drones",
      "scenarios": [
-      "scenarios/demos/devices/dv-drone-fly"
+      "scenarios/demos/devices/dv-drone-fly",
+      "scenarios/tutorials/tut-34-the-drone-pilot",
+      "scenarios/tutorials/tut-34b-the-battery"
      ]
     },
     {
@@ -1873,7 +2067,9 @@
      "mechanism": "drones",
      "scenarios": [
       "scenarios/demos/devices/dv-drone-camera",
-      "scenarios/demos/devices/dv-drone-paused"
+      "scenarios/demos/devices/dv-drone-paused",
+      "scenarios/tutorials/tut-34-the-drone-pilot",
+      "scenarios/tutorials/tut-34b-the-battery"
      ]
     },
     {
@@ -1881,7 +2077,9 @@
      "capability": "A drone whose battery runs out warns on the OSD and lands where it is.",
      "mechanism": "drones",
      "scenarios": [
-      "scenarios/demos/devices/dv-drone-battery-out"
+      "scenarios/demos/devices/dv-drone-battery-out",
+      "scenarios/tutorials/tut-34-the-drone-pilot",
+      "scenarios/tutorials/tut-34b-the-battery"
      ]
     },
     {
@@ -1889,7 +2087,9 @@
      "capability": "A jammer breaks a drone's radio link and the drone's failsafe hovers, returns home and lands.",
      "mechanism": "drones",
      "scenarios": [
-      "scenarios/demos/devices/dv-drone-jammed"
+      "scenarios/demos/devices/dv-drone-jammed",
+      "scenarios/tutorials/tut-34-the-drone-pilot",
+      "scenarios/tutorials/tut-34b-the-battery"
      ]
     },
     {
@@ -1971,7 +2171,8 @@
      "scenarios": [
       "scenarios/demos/air/af-sortie",
       "scenarios/demos/air/ua-air-attack",
-      "scenarios/demos/air/ua-air-strike"
+      "scenarios/demos/air/ua-air-strike",
+      "scenarios/tutorials/tut-36-attack-from-the-air"
      ]
     },
     {
@@ -1981,7 +2182,8 @@
      "scenarios": [
       "scenarios/demos/air/ac-attack-evades",
       "scenarios/demos/air/ah-flame-attack",
-      "scenarios/demos/air/ua-air-attack"
+      "scenarios/demos/air/ua-air-attack",
+      "scenarios/tutorials/tut-36-attack-from-the-air"
      ]
     },
     {
@@ -1989,7 +2191,8 @@
      "capability": "A helicopter orbits a target firing door guns and reverses the orbit when a gunner falls.",
      "mechanism": "fire",
      "scenarios": [
-      "scenarios/demos/air/ua-air-attack"
+      "scenarios/demos/air/ua-air-attack",
+      "scenarios/tutorials/tut-36-attack-from-the-air"
      ]
     },
     {
@@ -2050,7 +2253,11 @@
      "capability": "A destroyed vehicle records its kill kind and destroyed parts",
      "mechanism": "fire",
      "scenarios": [
-      "scenarios/demos/platoons-and-vehicles/va-tank-kill-kinds"
+      "scenarios/demos/platoons-and-vehicles/va-tank-kill-kinds",
+      "scenarios/tutorials/tut-85-killing-armour",
+      "scenarios/tutorials/tut-85b-four-seconds",
+      "scenarios/tutorials/tut-85c-how-a-tank-dies",
+      "scenarios/tutorials/tut-85d-the-tripod"
      ]
     },
     {
@@ -2075,7 +2282,11 @@
      "capability": "An IFV uses its autocannon in bursts on infantry and its missile on a tank.",
      "mechanism": "fire",
      "scenarios": [
-      "scenarios/demos/weapons-and-fires/ua-weapon-choice"
+      "scenarios/demos/weapons-and-fires/ua-weapon-choice",
+      "scenarios/tutorials/tut-85-killing-armour",
+      "scenarios/tutorials/tut-85b-four-seconds",
+      "scenarios/tutorials/tut-85c-how-a-tank-dies",
+      "scenarios/tutorials/tut-85d-the-tripod"
      ]
     },
     {
@@ -2083,7 +2294,11 @@
      "capability": "A guided AT missile needs seconds of continuous sight to lock, so short exposures deny it.",
      "mechanism": "fire",
      "scenarios": [
-      "scenarios/demos/weapons-and-fires/ua-javelin-lock"
+      "scenarios/demos/weapons-and-fires/ua-javelin-lock",
+      "scenarios/tutorials/tut-85-killing-armour",
+      "scenarios/tutorials/tut-85b-four-seconds",
+      "scenarios/tutorials/tut-85c-how-a-tank-dies",
+      "scenarios/tutorials/tut-85d-the-tripod"
      ]
     },
     {
@@ -2091,7 +2306,11 @@
      "capability": "An AI gunner acquires and fires an anti-tank guided missile without a fire-control device.",
      "mechanism": "fire",
      "scenarios": [
-      "scenarios/demos/devices/dv-ai-tow-unchanged"
+      "scenarios/demos/devices/dv-ai-tow-unchanged",
+      "scenarios/tutorials/tut-85-killing-armour",
+      "scenarios/tutorials/tut-85b-four-seconds",
+      "scenarios/tutorials/tut-85c-how-a-tank-dies",
+      "scenarios/tutorials/tut-85d-the-tripod"
      ]
     },
     {
@@ -2115,7 +2334,9 @@
      "capability": "Silent arrows kill from ambush: with no gunshot and unseen archers the patrol never fires back",
      "mechanism": "fire",
      "scenarios": [
-      "scenarios/fun/western/archer-ambush"
+      "scenarios/fun/western/archer-ambush",
+      "scenarios/tutorials/tut-61-archers",
+      "scenarios/tutorials/tut-61b-the-silent-ambush"
      ]
     },
     {
@@ -2124,7 +2345,9 @@
      "mechanism": "fire",
      "scenarios": [
       "scenarios/demos/weapons-and-fires/bw-arrow-arc",
-      "scenarios/demos/weapons-and-fires/bw-stuck-body"
+      "scenarios/demos/weapons-and-fires/bw-stuck-body",
+      "scenarios/tutorials/tut-61-archers",
+      "scenarios/tutorials/tut-61b-the-silent-ambush"
      ]
     },
     {
@@ -2132,7 +2355,9 @@
      "capability": "A crossbow shoots bolts no faster than its long re-span time.",
      "mechanism": "fire",
      "scenarios": [
-      "scenarios/demos/weapons-and-fires/bw-crossbow"
+      "scenarios/demos/weapons-and-fires/bw-crossbow",
+      "scenarios/tutorials/tut-61-archers",
+      "scenarios/tutorials/tut-61b-the-silent-ambush"
      ]
     },
     {
@@ -2149,7 +2374,9 @@
      "capability": "Bow shots are not heard by enemy AI outside sight range.",
      "mechanism": "perception",
      "scenarios": [
-      "scenarios/demos/weapons-and-fires/bw-unheard"
+      "scenarios/demos/weapons-and-fires/bw-unheard",
+      "scenarios/tutorials/tut-61-archers",
+      "scenarios/tutorials/tut-61b-the-silent-ambush"
      ]
     },
     {
@@ -2157,7 +2384,8 @@
      "capability": "Target hits are scored by ring, summed per archer and in a contest total with a named best archer.",
      "mechanism": "rules-objectives",
      "scenarios": [
-      "scenarios/demos/weapons-and-fires/bw-archery-contest"
+      "scenarios/demos/weapons-and-fires/bw-archery-contest",
+      "scenarios/tutorials/tut-45-animals-and-archers"
      ]
     },
     {
@@ -2199,7 +2427,8 @@
      "mechanism": "fire",
      "scenarios": [
       "scenarios/demos/naval/nv-boat-under-fire",
-      "scenarios/demos/naval/nv-lcm-engine-hit"
+      "scenarios/demos/naval/nv-lcm-engine-hit",
+      "scenarios/tutorials/tut-44-boats-under-fire"
      ]
     },
     {
@@ -2224,7 +2453,8 @@
      "capability": "A wrecked boat floods and goes down while its men swim clear",
      "mechanism": "water-boats",
      "scenarios": [
-      "scenarios/demos/naval/nv-boat-sinks"
+      "scenarios/demos/naval/nv-boat-sinks",
+      "scenarios/tutorials/tut-44-boats-under-fire"
      ]
     },
     {
@@ -2232,7 +2462,8 @@
      "capability": "A man hit at the rail of a moving boat falls into the sea, floats and is left behind",
      "mechanism": "water-boats",
      "scenarios": [
-      "scenarios/demos/naval/gb-man-overboard"
+      "scenarios/demos/naval/gb-man-overboard",
+      "scenarios/tutorials/tut-44-boats-under-fire"
      ]
     }
    ]
@@ -2274,7 +2505,9 @@
      "capability": "A flamethrower burns the men and vehicles its fuel jet reaches, and solid bodies block it.",
      "mechanism": "fire",
      "scenarios": [
-      "scenarios/demos/weapons-and-fires/fl-flamethrower-cone"
+      "scenarios/demos/weapons-and-fires/fl-flamethrower-cone",
+      "scenarios/tutorials/tut-60-flame",
+      "scenarios/tutorials/tut-60b-bunker-and-napalm"
      ]
     },
     {
@@ -2282,7 +2515,9 @@
      "capability": "Flame put through a window burns men inside the room but not those behind the wall.",
      "mechanism": "buildings-doors",
      "scenarios": [
-      "scenarios/demos/weapons-and-fires/fl-clear-the-bunker"
+      "scenarios/demos/weapons-and-fires/fl-clear-the-bunker",
+      "scenarios/tutorials/tut-60-flame",
+      "scenarios/tutorials/tut-60b-bunker-and-napalm"
      ]
     },
     {
@@ -2291,7 +2526,9 @@
      "mechanism": "rules-objectives",
      "scenarios": [
       "scenarios/demos/weapons-and-fires/fl-flamethrower-cone",
-      "scenarios/demos/weapons-and-fires/fl-roe-holds"
+      "scenarios/demos/weapons-and-fires/fl-roe-holds",
+      "scenarios/tutorials/tut-60-flame",
+      "scenarios/tutorials/tut-60b-bunker-and-napalm"
      ]
     },
     {
@@ -2299,7 +2536,9 @@
      "capability": "Ground set on fire keeps burning and hurts people who walk into it later.",
      "mechanism": "terrain-change",
      "scenarios": [
-      "scenarios/demos/weapons-and-fires/fl-napalm-strike"
+      "scenarios/demos/weapons-and-fires/fl-napalm-strike",
+      "scenarios/tutorials/tut-60-flame",
+      "scenarios/tutorials/tut-60b-bunker-and-napalm"
      ]
     },
     {
@@ -2315,7 +2554,8 @@
      "capability": "A flame helicopter strafes low and burns infantry but uses rockets instead on armour.",
      "mechanism": "fire",
      "scenarios": [
-      "scenarios/demos/air/ah-flame-attack"
+      "scenarios/demos/air/ah-flame-attack",
+      "scenarios/tutorials/tut-36-attack-from-the-air"
      ]
     },
     {
@@ -2323,7 +2563,9 @@
      "capability": "An aircraft drops a napalm firebomb that sets everyone in an ellipse alight.",
      "mechanism": "air",
      "scenarios": [
-      "scenarios/demos/weapons-and-fires/fl-napalm-strike"
+      "scenarios/demos/weapons-and-fires/fl-napalm-strike",
+      "scenarios/tutorials/tut-60-flame",
+      "scenarios/tutorials/tut-60b-bunker-and-napalm"
      ]
     },
     {
@@ -2512,7 +2754,8 @@
       "scenarios/demos/devices/dv-sight-empty",
       "scenarios/demos/devices/dv-sight-procedure",
       "scenarios/demos/devices/dv-steer-in-flight",
-      "scenarios/demos/devices/dv-steer-unsteered"
+      "scenarios/demos/devices/dv-steer-unsteered",
+      "scenarios/tutorials/tut-57-guided-missiles"
      ]
     },
     {
@@ -2521,7 +2764,8 @@
      "mechanism": "fire",
      "scenarios": [
       "scenarios/demos/devices/dv-steer-manual",
-      "scenarios/demos/devices/dv-steer-paused"
+      "scenarios/demos/devices/dv-steer-paused",
+      "scenarios/tutorials/tut-57-guided-missiles"
      ]
     },
     {
@@ -2530,7 +2774,8 @@
      "mechanism": "fire",
      "scenarios": [
       "scenarios/demos/devices/dv-lock-fire",
-      "scenarios/demos/devices/dv-view-cycle"
+      "scenarios/demos/devices/dv-view-cycle",
+      "scenarios/tutorials/tut-57-guided-missiles"
      ]
     },
     {
@@ -2539,7 +2784,8 @@
      "mechanism": "fire",
      "scenarios": [
       "scenarios/demos/devices/dv-nolink-fixed",
-      "scenarios/demos/devices/dv-retarget-in-flight"
+      "scenarios/demos/devices/dv-retarget-in-flight",
+      "scenarios/tutorials/tut-57-guided-missiles"
      ]
     },
     {
@@ -2549,7 +2795,8 @@
      "scenarios": [
       "scenarios/demos/devices/dv-lock-lost",
       "scenarios/demos/devices/dv-steer-view-toggle",
-      "scenarios/demos/devices/dv-view-cycle"
+      "scenarios/demos/devices/dv-view-cycle",
+      "scenarios/tutorials/tut-57-guided-missiles"
      ]
     },
     {
@@ -2557,7 +2804,8 @@
      "capability": "A seeker missile loses lock when its target moves behind cover, shows NO LOCK and does not hit the hidden target.",
      "mechanism": "perception",
      "scenarios": [
-      "scenarios/demos/devices/dv-lock-lost"
+      "scenarios/demos/devices/dv-lock-lost",
+      "scenarios/tutorials/tut-57-guided-missiles"
      ]
     },
     {
@@ -2571,7 +2819,9 @@
       "scenarios/demos/devices/dv-rws-remote",
       "scenarios/demos/devices/dv-sight-empty",
       "scenarios/demos/devices/dv-sight-procedure",
-      "scenarios/demos/devices/dv-steer-manual"
+      "scenarios/demos/devices/dv-steer-manual",
+      "scenarios/tutorials/tut-56-remote-weapon-station",
+      "scenarios/tutorials/tut-57-guided-missiles"
      ]
     }
    ]
@@ -2587,7 +2837,11 @@
      "capability": "A battery lands a time-on-target strike on an aim point",
      "mechanism": "fire",
      "scenarios": [
-      "scenarios/demos/aggregates/agg-shelled-unit"
+      "scenarios/demos/aggregates/agg-shelled-unit",
+      "scenarios/tutorials/tut-73-units-that-fight-as-one",
+      "scenarios/tutorials/tut-73b-out-of-ammunition",
+      "scenarios/tutorials/tut-73c-dug-in",
+      "scenarios/tutorials/tut-73d-shelled"
      ]
     },
     {
@@ -2655,7 +2909,8 @@
      "capability": "Riders park a bomb on a motorcycle, walk clear and it detonates on a timer",
      "mechanism": "devices",
      "scenarios": [
-      "scenarios/demos/motorcycles/ua-moto-parked-bomb"
+      "scenarios/demos/motorcycles/ua-moto-parked-bomb",
+      "scenarios/tutorials/tut-37-the-motorcycle-raid"
      ]
     },
     {
@@ -2664,7 +2919,8 @@
      "mechanism": "vehicles-riding",
      "scenarios": [
       "scenarios/demos/motorcycles/ua-moto-drive-by",
-      "scenarios/demos/motorcycles/ua-moto-drive-by-grenade"
+      "scenarios/demos/motorcycles/ua-moto-drive-by-grenade",
+      "scenarios/tutorials/tut-37-the-motorcycle-raid"
      ]
     },
     {
@@ -2672,7 +2928,8 @@
      "capability": "A group of motorcycles converges from several bearings, fights and disperses to a rally point",
      "mechanism": "vehicles-riding",
      "scenarios": [
-      "scenarios/demos/motorcycles/ua-moto-swarm-raid"
+      "scenarios/demos/motorcycles/ua-moto-swarm-raid",
+      "scenarios/tutorials/tut-37-the-motorcycle-raid"
      ]
     }
    ]
@@ -2689,7 +2946,8 @@
      "mechanism": "fire",
      "scenarios": [
       "scenarios/demos/devices/dv-rws-mg",
-      "scenarios/demos/devices/dv-rws-point"
+      "scenarios/demos/devices/dv-rws-point",
+      "scenarios/tutorials/tut-56-remote-weapon-station"
      ]
     },
     {
@@ -2705,7 +2963,8 @@
      "capability": "A remote weapon fires single, burst or automatic according to its mode switch.",
      "mechanism": "fire",
      "scenarios": [
-      "scenarios/demos/devices/dv-rws-modes"
+      "scenarios/demos/devices/dv-rws-modes",
+      "scenarios/tutorials/tut-56-remote-weapon-station"
      ]
     },
     {
@@ -2714,7 +2973,8 @@
      "mechanism": "fire",
      "scenarios": [
       "scenarios/demos/devices/dv-rws-lock",
-      "scenarios/demos/devices/dv-rws-unlocked"
+      "scenarios/demos/devices/dv-rws-unlocked",
+      "scenarios/tutorials/tut-56-remote-weapon-station"
      ]
     },
     {
@@ -2722,7 +2982,8 @@
      "capability": "A remote weapon station ranges a distant parked target under the cross, converges and hits it without a lock.",
      "mechanism": "fire",
      "scenarios": [
-      "scenarios/demos/devices/dv-rws-point"
+      "scenarios/demos/devices/dv-rws-point",
+      "scenarios/tutorials/tut-56-remote-weapon-station"
      ]
     },
     {
@@ -2738,7 +2999,8 @@
      "capability": "One console commands two remote guns; only the selected one fires and the other holds.",
      "mechanism": "fire",
      "scenarios": [
-      "scenarios/demos/devices/dv-rws-two-guns"
+      "scenarios/demos/devices/dv-rws-two-guns",
+      "scenarios/tutorials/tut-56-remote-weapon-station"
      ]
     },
     {
@@ -2798,7 +3060,9 @@
      "scenarios": [
       "scenarios/demos/infantry-and-squads/ua-three-hosts",
       "scenarios/tests/hsm-channel-e2e",
-      "scenarios/tests/test-fire"
+      "scenarios/tests/test-fire",
+      "scenarios/tutorials/tut-88-macros-and-the-director",
+      "scenarios/tutorials/tut-88b-reinforcements"
      ]
     },
     {
@@ -2816,7 +3080,8 @@
      "scenarios": [
       "scenarios/tests/c8-ladder/c8-open-100",
       "scenarios/tests/c8-ladder/c8-open-200",
-      "scenarios/tests/c8-ladder/c8-open-275"
+      "scenarios/tests/c8-ladder/c8-open-275",
+      "scenarios/tutorials/tut-42-mg-and-rifle-line"
      ]
     },
     {
@@ -2841,7 +3106,8 @@
      "mechanism": "fire",
      "scenarios": [
       "scenarios/demos/devices/dv-rifle-crosshair",
-      "scenarios/demos/devices/dv-rifle-window"
+      "scenarios/demos/devices/dv-rifle-window",
+      "scenarios/tutorials/tut-38-rifle-range"
      ]
     },
     {
@@ -2849,7 +3115,8 @@
      "capability": "A rifle zeroed at 100 m drops below its aim point at 300 m under true ballistics.",
      "mechanism": "fire",
      "scenarios": [
-      "scenarios/demos/devices/dv-rifle-crosshair"
+      "scenarios/demos/devices/dv-rifle-crosshair",
+      "scenarios/tutorials/tut-38-rifle-range"
      ]
     },
     {
@@ -2858,7 +3125,8 @@
      "mechanism": "fire",
      "scenarios": [
       "scenarios/tests/mk-wind",
-      "scenarios/tests/mk-wind-calm"
+      "scenarios/tests/mk-wind-calm",
+      "scenarios/tutorials/tut-59-the-trainees-rifle"
      ]
     },
     {
@@ -2876,7 +3144,8 @@
      "scenarios": [
       "scenarios/tests/wm-instructor-stoppage",
       "scenarios/tests/wm-replica-no-banner",
-      "scenarios/tests/wm-split"
+      "scenarios/tests/wm-split",
+      "scenarios/tutorials/tut-59-the-trainees-rifle"
      ]
     },
     {
@@ -2885,7 +3154,8 @@
      "mechanism": "fire",
      "scenarios": [
       "scenarios/tests/wm-natural-off",
-      "scenarios/tests/wm-natural-seeded"
+      "scenarios/tests/wm-natural-seeded",
+      "scenarios/tutorials/tut-59-the-trainees-rifle"
      ]
     },
     {
@@ -2903,7 +3173,8 @@
      "capability": "A rifle replica's trigger, fire selector and magazine drive the man's weapon, including reload.",
      "mechanism": "devices",
      "scenarios": [
-      "scenarios/tests/tr-device-magazine"
+      "scenarios/tests/tr-device-magazine",
+      "scenarios/tutorials/tut-59-the-trainees-rifle"
      ]
     }
    ]
@@ -3067,7 +3338,9 @@
      "mechanism": "movement",
      "scenarios": [
       "scenarios/demos/infantry-and-squads/ua-squad-march-loose",
-      "scenarios/demos/platoons-and-vehicles/pc-urban-move"
+      "scenarios/demos/platoons-and-vehicles/pc-urban-move",
+      "scenarios/tutorials/tut-64-crossing-danger",
+      "scenarios/tutorials/tut-64b-contact-in-the-street"
      ]
     },
     {
@@ -3092,7 +3365,9 @@
      "mechanism": "infantry-tactics",
      "scenarios": [
       "scenarios/demos/navigation-and-terrain/ua-danger-crossing",
-      "scenarios/demos/navigation-and-terrain/ua-danger-crossing-bp"
+      "scenarios/demos/navigation-and-terrain/ua-danger-crossing-bp",
+      "scenarios/tutorials/tut-64-crossing-danger",
+      "scenarios/tutorials/tut-64b-contact-in-the-street"
      ]
     },
     {
@@ -3108,7 +3383,9 @@
      "capability": "A squad that meets contact mid-crossing drops the drill and fights while split across the road.",
      "mechanism": "infantry-tactics",
      "scenarios": [
-      "scenarios/demos/navigation-and-terrain/ua-squad-danger-crossing-contact"
+      "scenarios/demos/navigation-and-terrain/ua-squad-danger-crossing-contact",
+      "scenarios/tutorials/tut-64-crossing-danger",
+      "scenarios/tutorials/tut-64b-contact-in-the-street"
      ]
     },
     {
@@ -3116,7 +3393,9 @@
      "capability": "A squad low on ammunition holds at a threatened crossing instead of crossing.",
      "mechanism": "infantry-tactics",
      "scenarios": [
-      "scenarios/demos/navigation-and-terrain/ua-squad-danger-crossing-hold"
+      "scenarios/demos/navigation-and-terrain/ua-squad-danger-crossing-hold",
+      "scenarios/tutorials/tut-64-crossing-danger",
+      "scenarios/tutorials/tut-64b-contact-in-the-street"
      ]
     },
     {
@@ -3225,7 +3504,12 @@
       "scenarios/demos/open-field/of-squad-bounds-to-contact",
       "scenarios/demos/open-field/of-squad-meets-fire-team",
       "scenarios/demos/urban-fight/uf-car-shootout",
-      "scenarios/demos/urban-fight/uf-corner-fight"
+      "scenarios/demos/urban-fight/uf-corner-fight",
+      "scenarios/tutorials/tut-86-first-contact",
+      "scenarios/tutorials/tut-86b-the-squad-under-fire",
+      "scenarios/tutorials/tut-86c-caught-in-the-open",
+      "scenarios/tutorials/tut-87-bounds-and-rushes",
+      "scenarios/tutorials/tut-87b-the-base-of-fire"
      ]
     },
     {
@@ -3233,7 +3517,10 @@
      "capability": "An outmatched squad returns fire then withdraws cover to cover out of the enemy's sight instead of assaulting",
      "mechanism": "infantry-tactics",
      "scenarios": [
-      "scenarios/demos/open-field/of-squad-outmatched"
+      "scenarios/demos/open-field/of-squad-outmatched",
+      "scenarios/tutorials/tut-86-first-contact",
+      "scenarios/tutorials/tut-86b-the-squad-under-fire",
+      "scenarios/tutorials/tut-86c-caught-in-the-open"
      ]
     },
     {
@@ -3241,7 +3528,10 @@
      "capability": "An unordered soldier reacts to hostile fire by his SOP, while an inert one does not",
      "mechanism": "infantry-tactics",
      "scenarios": [
-      "scenarios/demos/infantry-and-squads/df-lone-soldier-reflex"
+      "scenarios/demos/infantry-and-squads/df-lone-soldier-reflex",
+      "scenarios/tutorials/tut-86-first-contact",
+      "scenarios/tutorials/tut-86b-the-squad-under-fire",
+      "scenarios/tutorials/tut-86c-caught-in-the-open"
      ]
     },
     {
@@ -3258,7 +3548,10 @@
      "capability": "A man caught alone under fire drops prone, returns fire and crawls to cover.",
      "mechanism": "infantry-tactics",
      "scenarios": [
-      "scenarios/demos/weapons-and-fires/rf-pinned-in-open"
+      "scenarios/demos/weapons-and-fires/rf-pinned-in-open",
+      "scenarios/tutorials/tut-86-first-contact",
+      "scenarios/tutorials/tut-86b-the-squad-under-fire",
+      "scenarios/tutorials/tut-86c-caught-in-the-open"
      ]
     },
     {
@@ -3498,7 +3791,12 @@
      "mechanism": "infantry-tactics",
      "scenarios": [
       "scenarios/demos/open-field/of-squad-bounds-to-contact",
-      "scenarios/demos/open-field/of-squad-meets-fire-team"
+      "scenarios/demos/open-field/of-squad-meets-fire-team",
+      "scenarios/tutorials/tut-86-first-contact",
+      "scenarios/tutorials/tut-86b-the-squad-under-fire",
+      "scenarios/tutorials/tut-86c-caught-in-the-open",
+      "scenarios/tutorials/tut-87-bounds-and-rushes",
+      "scenarios/tutorials/tut-87b-the-base-of-fire"
      ]
     },
     {
@@ -3543,7 +3841,9 @@
      "capability": "Within the moving half, buddy pairs rush and cover each other in turn",
      "mechanism": "infantry-tactics",
      "scenarios": [
-      "scenarios/demos/infantry-and-squads/ua-fire-and-movement-pairs"
+      "scenarios/demos/infantry-and-squads/ua-fire-and-movement-pairs",
+      "scenarios/tutorials/tut-87-bounds-and-rushes",
+      "scenarios/tutorials/tut-87b-the-base-of-fire"
      ]
     },
     {
@@ -3551,7 +3851,9 @@
      "capability": "A squad keeps a base of fire while another man or element moves to a flank.",
      "mechanism": "infantry-tactics",
      "scenarios": [
-      "scenarios/demos/weapons-and-fires/rf-car-squads"
+      "scenarios/demos/weapons-and-fires/rf-car-squads",
+      "scenarios/tutorials/tut-87-bounds-and-rushes",
+      "scenarios/tutorials/tut-87b-the-base-of-fire"
      ]
     },
     {
@@ -3561,7 +3863,9 @@
      "scenarios": [
       "scenarios/demos/weapons-and-fires/rf-car-duel",
       "scenarios/demos/weapons-and-fires/rf-car-squads",
-      "scenarios/demos/weapons-and-fires/rf-house-obstacle"
+      "scenarios/demos/weapons-and-fires/rf-house-obstacle",
+      "scenarios/tutorials/tut-87-bounds-and-rushes",
+      "scenarios/tutorials/tut-87b-the-base-of-fire"
      ]
     },
     {
@@ -3714,7 +4018,9 @@
      "mechanism": "movement",
      "scenarios": [
       "scenarios/demos/naval/nv-archipelago",
-      "scenarios/demos/naval/nv-man-overboard"
+      "scenarios/demos/naval/nv-man-overboard",
+      "scenarios/tutorials/tut-81-swimmers",
+      "scenarios/tutorials/tut-81b-the-ford"
      ]
     },
     {
@@ -3724,7 +4030,9 @@
      "scenarios": [
       "scenarios/demos/naval/nv-archipelago",
       "scenarios/demos/naval/nv-unordered-no-swim",
-      "scenarios/demos/sparse/sp-outer-ford"
+      "scenarios/demos/sparse/sp-outer-ford",
+      "scenarios/tutorials/tut-81-swimmers",
+      "scenarios/tutorials/tut-81b-the-ford"
      ]
     },
     {
@@ -3732,7 +4040,9 @@
      "capability": "A swimmer hauls himself out onto a quay wall",
      "mechanism": "movement",
      "scenarios": [
-      "scenarios/demos/naval/nv-quay-climb"
+      "scenarios/demos/naval/nv-quay-climb",
+      "scenarios/tutorials/tut-81-swimmers",
+      "scenarios/tutorials/tut-81b-the-ford"
      ]
     },
     {
@@ -3740,7 +4050,9 @@
      "capability": "On the coarse outer terrain, ordered men and vehicles wade a road ford",
      "mechanism": "movement",
      "scenarios": [
-      "scenarios/demos/sparse/sp-outer-ford"
+      "scenarios/demos/sparse/sp-outer-ford",
+      "scenarios/tutorials/tut-81-swimmers",
+      "scenarios/tutorials/tut-81b-the-ford"
      ]
     },
     {
@@ -3749,7 +4061,10 @@
      "mechanism": "vehicles-riding",
      "scenarios": [
       "scenarios/demos/sparse/sp-outer-ford",
-      "scenarios/demos/vehicles-in-water/vf-truck-ford-ordered"
+      "scenarios/demos/vehicles-in-water/vf-truck-ford-ordered",
+      "scenarios/tutorials/tut-26-water-crossing",
+      "scenarios/tutorials/tut-81-swimmers",
+      "scenarios/tutorials/tut-81b-the-ford"
      ]
     },
     {
@@ -3758,7 +4073,8 @@
      "mechanism": "vehicles-riding",
      "scenarios": [
       "scenarios/demos/vehicles-in-water/vf-hmmwv-too-deep",
-      "scenarios/demos/vehicles-in-water/vf-tank-brook-car-round"
+      "scenarios/demos/vehicles-in-water/vf-tank-brook-car-round",
+      "scenarios/tutorials/tut-26-water-crossing"
      ]
     },
     {
@@ -3767,7 +4083,8 @@
      "mechanism": "vehicles-riding",
      "scenarios": [
       "scenarios/demos/vehicles-in-water/vf-convoy-takes-bridge",
-      "scenarios/demos/vehicles-in-water/vf-tank-brook-car-round"
+      "scenarios/demos/vehicles-in-water/vf-tank-brook-car-round",
+      "scenarios/tutorials/tut-26-water-crossing"
      ]
     },
     {
@@ -3776,7 +4093,8 @@
      "mechanism": "vehicles-riding",
      "scenarios": [
       "scenarios/demos/vehicles-in-water/am-river-swim",
-      "scenarios/demos/vehicles-in-water/am-ship-to-beach"
+      "scenarios/demos/vehicles-in-water/am-ship-to-beach",
+      "scenarios/tutorials/tut-26-water-crossing"
      ]
     }
    ]
@@ -3877,7 +4195,10 @@
      "capability": "A vehicle drives around a building on the vehicle route to reach its point.",
      "mechanism": "movement",
      "scenarios": [
-      "scenarios/demos/navigation-and-terrain/tt-nav-los"
+      "scenarios/demos/navigation-and-terrain/tt-nav-los",
+      "scenarios/tutorials/tut-71-seeing-and-hiding",
+      "scenarios/tutorials/tut-71b-the-still-man",
+      "scenarios/tutorials/tut-71c-earth-and-timber"
      ]
     },
     {
@@ -3986,7 +4307,8 @@
       "scenarios/tests/audio-footsteps",
       "scenarios/tests/audio-glass",
       "scenarios/tests/audio-guard-dog",
-      "scenarios/tests/audio-herd-road"
+      "scenarios/tests/audio-herd-road",
+      "scenarios/tutorials/tut-45-animals-and-archers"
      ]
     },
     {
@@ -4012,7 +4334,11 @@
      "scenarios": [
       "scenarios/demos/sensing-and-weather/pe-house-shot",
       "scenarios/demos/sensing-and-weather/pe-one-shot-four-ears",
-      "scenarios/demos/sensing-and-weather/pe-wall-and-door"
+      "scenarios/demos/sensing-and-weather/pe-wall-and-door",
+      "scenarios/tutorials/tut-72-what-they-hear",
+      "scenarios/tutorials/tut-72b-a-shot-in-the-house",
+      "scenarios/tutorials/tut-72c-steps-round-the-corner",
+      "scenarios/tutorials/tut-72d-shells-are-not-enemies"
      ]
     },
     {
@@ -4020,7 +4346,11 @@
      "capability": "Two separate shooters heard stay two contacts",
      "mechanism": "perception",
      "scenarios": [
-      "scenarios/demos/sensing-and-weather/pe-two-shooters"
+      "scenarios/demos/sensing-and-weather/pe-two-shooters",
+      "scenarios/tutorials/tut-72-what-they-hear",
+      "scenarios/tutorials/tut-72b-a-shot-in-the-house",
+      "scenarios/tutorials/tut-72c-steps-round-the-corner",
+      "scenarios/tutorials/tut-72d-shells-are-not-enemies"
      ]
     },
     {
@@ -4036,7 +4366,11 @@
      "capability": "Footsteps behind a building are heard only as a place to look, not a position",
      "mechanism": "perception",
      "scenarios": [
-      "scenarios/demos/sensing-and-weather/pe-steps-round-corner"
+      "scenarios/demos/sensing-and-weather/pe-steps-round-corner",
+      "scenarios/tutorials/tut-72-what-they-hear",
+      "scenarios/tutorials/tut-72b-a-shot-in-the-house",
+      "scenarios/tutorials/tut-72c-steps-round-the-corner",
+      "scenarios/tutorials/tut-72d-shells-are-not-enemies"
      ]
     },
     {
@@ -4044,7 +4378,11 @@
      "capability": "Shell bursts never create phantom enemy contacts",
      "mechanism": "perception",
      "scenarios": [
-      "scenarios/demos/sensing-and-weather/pe-shelled"
+      "scenarios/demos/sensing-and-weather/pe-shelled",
+      "scenarios/tutorials/tut-72-what-they-hear",
+      "scenarios/tutorials/tut-72b-a-shot-in-the-house",
+      "scenarios/tutorials/tut-72c-steps-round-the-corner",
+      "scenarios/tutorials/tut-72d-shells-are-not-enemies"
      ]
     },
     {
@@ -4086,7 +4424,10 @@
      "capability": "A high wall blocks sight while a target in the open is seen.",
      "mechanism": "perception",
      "scenarios": [
-      "scenarios/demos/navigation-and-terrain/tt-nav-los"
+      "scenarios/demos/navigation-and-terrain/tt-nav-los",
+      "scenarios/tutorials/tut-71-seeing-and-hiding",
+      "scenarios/tutorials/tut-71b-the-still-man",
+      "scenarios/tutorials/tut-71c-earth-and-timber"
      ]
     },
     {
@@ -4095,7 +4436,10 @@
      "mechanism": "perception",
      "scenarios": [
       "scenarios/demos/underground/ug-dugout-hidden",
-      "scenarios/demos/underground/ug-earth-rules"
+      "scenarios/demos/underground/ug-earth-rules",
+      "scenarios/tutorials/tut-71-seeing-and-hiding",
+      "scenarios/tutorials/tut-71b-the-still-man",
+      "scenarios/tutorials/tut-71c-earth-and-timber"
      ]
     },
     {
@@ -4103,7 +4447,10 @@
      "capability": "A fallen trunk is recorded as cover a man can use",
      "mechanism": "perception",
      "scenarios": [
-      "scenarios/demos/modern-front/front-log-cover"
+      "scenarios/demos/modern-front/front-log-cover",
+      "scenarios/tutorials/tut-71-seeing-and-hiding",
+      "scenarios/tutorials/tut-71b-the-still-man",
+      "scenarios/tutorials/tut-71c-earth-and-timber"
      ]
     },
     {
@@ -4120,7 +4467,10 @@
      "capability": "A still, camouflaged man takes longer to be seen than a moving one but is still seen",
      "mechanism": "perception",
      "scenarios": [
-      "scenarios/demos/modern-front/front-still-vs-recon"
+      "scenarios/demos/modern-front/front-still-vs-recon",
+      "scenarios/tutorials/tut-71-seeing-and-hiding",
+      "scenarios/tutorials/tut-71b-the-still-man",
+      "scenarios/tutorials/tut-71c-earth-and-timber"
      ]
     },
     {
@@ -4662,7 +5012,10 @@
      "mechanism": "terrain-change",
      "scenarios": [
       "scenarios/demos/sparse/sp-boat-leaves-the-inset",
-      "scenarios/demos/sparse/sp-carrier-off-the-inset"
+      "scenarios/demos/sparse/sp-carrier-off-the-inset",
+      "scenarios/demos/archipelago/ar-loads",
+      "scenarios/tutorials/tut-62-the-big-map",
+      "scenarios/tutorials/tut-62b-out-of-the-harbour"
      ]
     },
     {
@@ -4678,7 +5031,10 @@
      "capability": "Infantry walk from a fine inset out onto the coarse outer and back on one route",
      "mechanism": "movement",
      "scenarios": [
-      "scenarios/demos/sparse/sp-walk-out-of-the-village"
+      "scenarios/demos/sparse/sp-walk-out-of-the-village",
+      "scenarios/demos/archipelago/ar-lipe-village",
+      "scenarios/tutorials/tut-62-the-big-map",
+      "scenarios/tutorials/tut-62b-out-of-the-harbour"
      ]
     },
     {
@@ -4686,7 +5042,9 @@
      "capability": "A vehicle plans across the coarse outer terrain and crosses a river by its bridge",
      "mechanism": "movement",
      "scenarios": [
-      "scenarios/demos/sparse/sp-cross-country-bridge"
+      "scenarios/demos/sparse/sp-cross-country-bridge",
+      "scenarios/tutorials/tut-62-the-big-map",
+      "scenarios/tutorials/tut-62b-out-of-the-harbour"
      ]
     },
     {
@@ -4694,7 +5052,9 @@
      "capability": "A man takes cover behind terrain on the coarse outer ground",
      "mechanism": "infantry-tactics",
      "scenarios": [
-      "scenarios/demos/sparse/sp-cover-out-there"
+      "scenarios/demos/sparse/sp-cover-out-there",
+      "scenarios/tutorials/tut-62-the-big-map",
+      "scenarios/tutorials/tut-62b-out-of-the-harbour"
      ]
     },
     {
@@ -4736,7 +5096,8 @@
      "capability": "A 40 km sparse sea with insets loads in budget and a boat plans to open sea and round an island in seconds",
      "mechanism": "water-boats",
      "scenarios": [
-      "scenarios/demos/sparse/sp-big-sea-loads-and-sails"
+      "scenarios/demos/sparse/sp-big-sea-loads-and-sails",
+      "scenarios/demos/archipelago/ar-loads"
      ]
     }
    ]
@@ -4859,7 +5220,8 @@
      "mechanism": "training",
      "scenarios": [
       "scenarios/tests/tr-episode-scoped",
-      "scenarios/tests/tr-episode-verdict-per-trainee"
+      "scenarios/tests/tr-episode-verdict-per-trainee",
+      "scenarios/tutorials/tut-49-fair-judging"
      ]
     },
     {
@@ -4870,7 +5232,8 @@
       "scenarios/tests/tr-episode-checkout-mid",
       "scenarios/tests/tr-episode-late-join",
       "scenarios/tests/tr-episode-recheckin",
-      "scenarios/tests/tr-episode-stop-at-join"
+      "scenarios/tests/tr-episode-stop-at-join",
+      "scenarios/tutorials/tut-49-fair-judging"
      ]
     },
     {
@@ -4887,7 +5250,8 @@
      "mechanism": "training",
      "scenarios": [
       "scenarios/tests/tr-episode-death-continue",
-      "scenarios/tests/tr-episode-death-fail"
+      "scenarios/tests/tr-episode-death-fail",
+      "scenarios/tutorials/tut-49-fair-judging"
      ]
     },
     {
@@ -4949,7 +5313,8 @@
      "scenarios": [
       "scenarios/tests/fc-course-smoke-l1",
       "scenarios/tests/fc-course-smoke-l2",
-      "scenarios/tests/fc-course-smoke-l3"
+      "scenarios/tests/fc-course-smoke-l3",
+      "scenarios/tutorials/tut-40-fire-control-course"
      ]
     },
     {
@@ -4977,7 +5342,8 @@
      "mechanism": "training",
      "scenarios": [
       "scenarios/tests/fc-procedure",
-      "scenarios/tests/fc-procedure-record"
+      "scenarios/tests/fc-procedure-record",
+      "scenarios/tutorials/tut-40-fire-control-course"
      ]
     },
     {
@@ -5004,7 +5370,8 @@
      "scenarios": [
       "scenarios/rehearsal/marksmanship/mk-qualification",
       "scenarios/rehearsal/marksmanship/mk-qualification-nogo",
-      "scenarios/training/marksmanship/mk-field-fire"
+      "scenarios/training/marksmanship/mk-field-fire",
+      "scenarios/tutorials/tut-58-running-a-course"
      ]
     },
     {
@@ -5013,7 +5380,8 @@
      "mechanism": "training",
      "scenarios": [
       "scenarios/rehearsal/marksmanship/mk-basic-check",
-      "scenarios/rehearsal/marksmanship/mk-basic-check-nogo"
+      "scenarios/rehearsal/marksmanship/mk-basic-check-nogo",
+      "scenarios/tutorials/tut-38-rifle-range"
      ]
     },
     {
@@ -5025,7 +5393,8 @@
       "scenarios/rehearsal/marksmanship/mk-advanced-check-nogo",
       "scenarios/training/marksmanship/mk-engage-civilian-hit",
       "scenarios/training/marksmanship/mk-engage-patrol",
-      "scenarios/training/marksmanship/mk-shoot-noshoot"
+      "scenarios/training/marksmanship/mk-shoot-noshoot",
+      "scenarios/tutorials/tut-58-running-a-course"
      ]
     },
     {
@@ -5035,7 +5404,8 @@
      "scenarios": [
       "scenarios/rehearsal/marksmanship/mk-combat-check",
       "scenarios/rehearsal/marksmanship/mk-combat-check-nogo",
-      "scenarios/training/marksmanship/mk-stress"
+      "scenarios/training/marksmanship/mk-stress",
+      "scenarios/tutorials/tut-58-running-a-course"
      ]
     },
     {
@@ -5052,7 +5422,8 @@
      "capability": "A trainee fires prone, kneeling and standing on cue and each shot records the stance.",
      "mechanism": "infantry-tactics",
      "scenarios": [
-      "scenarios/training/marksmanship/mk-positions"
+      "scenarios/training/marksmanship/mk-positions",
+      "scenarios/tutorials/tut-58-running-a-course"
      ]
     },
     {
@@ -5061,7 +5432,8 @@
      "mechanism": "fire",
      "scenarios": [
       "scenarios/rehearsal/marksmanship/mk-advanced-check",
-      "scenarios/training/marksmanship/mk-movers"
+      "scenarios/training/marksmanship/mk-movers",
+      "scenarios/tutorials/tut-58-running-a-course"
      ]
     },
     {
@@ -5087,7 +5459,8 @@
      "scenarios": [
       "scenarios/tests/mk-shot-record",
       "scenarios/tests/mk-shot-record-review",
-      "scenarios/tests/mk-sway"
+      "scenarios/tests/mk-sway",
+      "scenarios/tutorials/tut-38-rifle-range"
      ]
     },
     {
@@ -5132,7 +5505,8 @@
       "scenarios/rehearsal/marksmanship/mk-basic-check",
       "scenarios/tests/mk-measures",
       "scenarios/training/marksmanship/mk-grouping-25",
-      "scenarios/training/marksmanship/mk-kd-100"
+      "scenarios/training/marksmanship/mk-kd-100",
+      "scenarios/tutorials/tut-38-rifle-range"
      ]
     },
     {
@@ -5241,7 +5615,8 @@
      "mechanism": "training",
      "scenarios": [
       "scenarios/tests/tr-checkin-point-taken",
-      "scenarios/tests/tr-checkin-two-sites"
+      "scenarios/tests/tr-checkin-two-sites",
+      "scenarios/tutorials/tut-46-trainee-check-in"
      ]
     },
     {
@@ -5251,7 +5626,8 @@
      "scenarios": [
       "scenarios/tests/tr-checkin-replica-busy",
       "scenarios/tests/tr-checkin-replica-inactive",
-      "scenarios/tests/tr-checkin-unseen-replica"
+      "scenarios/tests/tr-checkin-unseen-replica",
+      "scenarios/tutorials/tut-46-trainee-check-in"
      ]
     },
     {
@@ -5260,7 +5636,8 @@
      "mechanism": "training",
      "scenarios": [
       "scenarios/tests/tr-checkin-authored-role",
-      "scenarios/tests/tr-checkin-no-kit"
+      "scenarios/tests/tr-checkin-no-kit",
+      "scenarios/tutorials/tut-46-trainee-check-in"
      ]
     },
     {
@@ -5278,7 +5655,8 @@
      "scenarios": [
       "scenarios/tests/tr-cabin-last-out",
       "scenarios/tests/tr-checkout-despawn",
-      "scenarios/tests/tr-station-lost"
+      "scenarios/tests/tr-station-lost",
+      "scenarios/tutorials/tut-46-trainee-check-in"
      ]
     },
     {
@@ -5334,7 +5712,8 @@
      "capability": "An admin drafts, validates and publishes training plans and an instructor releases steps.",
      "mechanism": "editor-tools",
      "scenarios": [
-      "scenarios/tests/tr-plan-publish"
+      "scenarios/tests/tr-plan-publish",
+      "scenarios/tutorials/tut-39-training-plan-operations"
      ]
     },
     {
@@ -5344,7 +5723,8 @@
      "scenarios": [
       "scenarios/tests/tr-mk-plan-unlock",
       "scenarios/tests/tr-nav-level-unlock",
-      "scenarios/tests/tr-nav-level2-go"
+      "scenarios/tests/tr-nav-level2-go",
+      "scenarios/tutorials/tut-39-training-plan-operations"
      ]
     },
     {
@@ -5355,7 +5735,8 @@
       "scenarios/tests/tr-mk-plan-nogo-cooldown",
       "scenarios/tests/tr-mk-plan-retraining",
       "scenarios/tests/tr-nav-nogo-cooldown",
-      "scenarios/tests/tr-nav-retraining-gate"
+      "scenarios/tests/tr-nav-retraining-gate",
+      "scenarios/tutorials/tut-39-training-plan-operations"
      ]
     },
     {
@@ -5417,7 +5798,8 @@
      "capability": "Soldiers wade and swim out to a boat and climb over its side",
      "mechanism": "vehicles-riding",
      "scenarios": [
-      "scenarios/demos/naval/nv-board-speedboat"
+      "scenarios/demos/naval/nv-board-speedboat",
+      "scenarios/tutorials/tut-50-boarding-by-sea"
      ]
     },
     {
@@ -5425,7 +5807,8 @@
      "capability": "Soldiers walk up a landing craft's ramp, taking seats or standing on the deck when seats are full",
      "mechanism": "vehicles-riding",
      "scenarios": [
-      "scenarios/demos/naval/nv-board-and-stand"
+      "scenarios/demos/naval/nv-board-and-stand",
+      "scenarios/tutorials/tut-50-boarding-by-sea"
      ]
     },
     {
@@ -5443,7 +5826,9 @@
      "mechanism": "vehicles-riding",
      "scenarios": [
       "scenarios/demos/naval/nv-landing-craft-beach-standing",
-      "scenarios/demos/naval/nv-landing-craft-seated"
+      "scenarios/demos/naval/nv-landing-craft-seated",
+      "scenarios/demos/archipelago/ar-beach-landing",
+      "scenarios/tutorials/tut-50-boarding-by-sea"
      ]
     },
     {
@@ -5453,7 +5838,8 @@
      "scenarios": [
       "scenarios/demos/naval/nv-landing-craft-jeep",
       "scenarios/demos/vehicles-in-water/am-ship-to-beach",
-      "scenarios/demos/naval/nv-ferry-jeep-drives-off"
+      "scenarios/demos/naval/nv-ferry-jeep-drives-off",
+      "scenarios/tutorials/tut-50-boarding-by-sea"
      ]
     },
     {
@@ -5463,7 +5849,9 @@
      "scenarios": [
       "scenarios/demos/naval/nv-board-from-deep-water",
       "scenarios/demos/naval/nv-man-overboard",
-      "scenarios/demos/naval/nv-swim-round-the-hull"
+      "scenarios/demos/naval/nv-swim-round-the-hull",
+      "scenarios/tutorials/tut-81-swimmers",
+      "scenarios/tutorials/tut-81b-the-ford"
      ]
     },
     {
@@ -5474,7 +5862,8 @@
       "scenarios/demos/naval/nav-beach",
       "scenarios/demos/naval/sr-raid-opposed",
       "scenarios/demos/naval/sr-ship-raid-quiet",
-      "scenarios/demos/sparse/sp-carrier-off-the-inset"
+      "scenarios/demos/sparse/sp-carrier-off-the-inset",
+      "scenarios/tutorials/tut-66-amphibious-raid"
      ]
     },
     {
@@ -5483,7 +5872,8 @@
      "mechanism": "command-orders",
      "scenarios": [
       "scenarios/demos/naval/sr-raid-opposed",
-      "scenarios/demos/naval/sr-ship-raid-quiet"
+      "scenarios/demos/naval/sr-ship-raid-quiet",
+      "scenarios/tutorials/tut-66-amphibious-raid"
      ]
     },
     {
@@ -5491,7 +5881,8 @@
      "capability": "A gunboat covers a landing and shifts its fire off the beach as the boats close",
      "mechanism": "command-orders",
      "scenarios": [
-      "scenarios/demos/naval/sr-raid-opposed"
+      "scenarios/demos/naval/sr-raid-opposed",
+      "scenarios/tutorials/tut-66-amphibious-raid"
      ]
     },
     {
@@ -5500,7 +5891,10 @@
      "mechanism": "vehicles-riding",
      "scenarios": [
       "scenarios/demos/naval/nv-ferry-jeep-drives-on",
-      "scenarios/demos/naval/nv-ferry-jeep-round-trip"
+      "scenarios/demos/naval/nv-ferry-jeep-round-trip",
+      "scenarios/tutorials/tut-80-life-aboard",
+      "scenarios/tutorials/tut-80b-car-ferry",
+      "scenarios/tutorials/tut-80c-the-lift"
      ]
     },
     {
@@ -5509,7 +5903,8 @@
      "mechanism": "vehicles-riding",
      "scenarios": [
       "scenarios/demos/naval/gw-gangway-boards",
-      "scenarios/demos/naval/gw-ashore-again"
+      "scenarios/demos/naval/gw-ashore-again",
+      "scenarios/tutorials/tut-55-harbour-attack"
      ]
     }
    ]
@@ -5527,7 +5922,8 @@
      "scenarios": [
       "scenarios/demos/convoy/cv-ambush",
       "scenarios/demos/convoy/cv-mode-1-to-2",
-      "scenarios/demos/convoy/cv-offroad-join-leave"
+      "scenarios/demos/convoy/cv-offroad-join-leave",
+      "scenarios/tutorials/tut-35-traffic-and-the-convoy"
      ]
     },
     {
@@ -5538,7 +5934,8 @@
       "scenarios/demos/convoy/cv-blocked-road",
       "scenarios/demos/convoy/cv-mode-1-to-2",
       "scenarios/demos/convoy/cv-no-cut-in",
-      "scenarios/demos/convoy/cv-red-lights"
+      "scenarios/demos/convoy/cv-red-lights",
+      "scenarios/tutorials/tut-35-traffic-and-the-convoy"
      ]
     },
     {
@@ -5546,7 +5943,8 @@
      "capability": "Traffic cannot cut into a convoy's gaps",
      "mechanism": "vehicles-riding",
      "scenarios": [
-      "scenarios/demos/convoy/cv-no-cut-in"
+      "scenarios/demos/convoy/cv-no-cut-in",
+      "scenarios/tutorials/tut-35-traffic-and-the-convoy"
      ]
     },
     {
@@ -5554,7 +5952,8 @@
      "capability": "A convoy stops behind a breakdown, waits as one and moves on once it is cleared",
      "mechanism": "vehicles-riding",
      "scenarios": [
-      "scenarios/demos/convoy/cv-blocked-road"
+      "scenarios/demos/convoy/cv-blocked-road",
+      "scenarios/tutorials/tut-35-traffic-and-the-convoy"
      ]
     },
     {
@@ -5562,7 +5961,8 @@
      "capability": "A priority convoy passes a red light together",
      "mechanism": "vehicles-riding",
      "scenarios": [
-      "scenarios/demos/convoy/cv-red-lights"
+      "scenarios/demos/convoy/cv-red-lights",
+      "scenarios/tutorials/tut-35-traffic-and-the-convoy"
      ]
     },
     {
@@ -5607,7 +6007,8 @@
      "scenarios": [
       "scenarios/tests/tr-cabin-driver-alone",
       "scenarios/tests/tr-cabin-only-driver-drives",
-      "scenarios/tests/tr-cabin-only-gunner-lases"
+      "scenarios/tests/tr-cabin-only-gunner-lases",
+      "scenarios/tutorials/tut-48-the-crew-cabin"
      ]
     },
     {
@@ -5616,7 +6017,8 @@
      "mechanism": "devices",
      "scenarios": [
       "scenarios/tests/tr-cabin-ltd-marks",
-      "scenarios/tests/tr-cabin-only-gunner-lases"
+      "scenarios/tests/tr-cabin-only-gunner-lases",
+      "scenarios/tutorials/tut-48-the-crew-cabin"
      ]
     },
     {
@@ -5634,7 +6036,8 @@
      "scenarios": [
       "scenarios/tests/tr-cabin-own-monitor",
       "scenarios/tests/tr-cabin-replay",
-      "scenarios/tests/tr-cabin-shared-view"
+      "scenarios/tests/tr-cabin-shared-view",
+      "scenarios/tutorials/tut-48-the-crew-cabin"
      ]
     },
     {
@@ -5643,7 +6046,8 @@
      "mechanism": "vehicles-riding",
      "scenarios": [
       "scenarios/tests/tr-cabin-checkin",
-      "scenarios/tests/tr-cabin-second-finds-vehicle"
+      "scenarios/tests/tr-cabin-second-finds-vehicle",
+      "scenarios/tutorials/tut-48-the-crew-cabin"
      ]
     },
     {
@@ -5662,7 +6066,8 @@
      "scenarios": [
       "scenarios/tests/tr-cabin-drive",
       "scenarios/tests/tr-cabin-driver-alone",
-      "scenarios/tests/tr-cabin-reverse"
+      "scenarios/tests/tr-cabin-reverse",
+      "scenarios/tutorials/tut-48-the-crew-cabin"
      ]
     },
     {
@@ -5704,7 +6109,8 @@
      "scenarios": [
       "scenarios/demos/naval/nv-board-and-stand",
       "scenarios/demos/naval/nv-carrier-deck",
-      "scenarios/demos/naval/nv-deck-ride"
+      "scenarios/demos/naval/nv-deck-ride",
+      "scenarios/tutorials/tut-50-boarding-by-sea"
      ]
     },
     {
@@ -5721,7 +6127,10 @@
      "capability": "Men go through a door and down a stair into a ship's cabin while it sails",
      "mechanism": "buildings-doors",
      "scenarios": [
-      "scenarios/demos/naval/nv-ship-decks"
+      "scenarios/demos/naval/nv-ship-decks",
+      "scenarios/tutorials/tut-80-life-aboard",
+      "scenarios/tutorials/tut-80b-car-ferry",
+      "scenarios/tutorials/tut-80c-the-lift"
      ]
     },
     {
@@ -5729,7 +6138,10 @@
      "capability": "A smoke cloud thrown inside a ship moves with the ship",
      "mechanism": "devices",
      "scenarios": [
-      "scenarios/demos/naval/nv-ship-smoke"
+      "scenarios/demos/naval/nv-ship-smoke",
+      "scenarios/tutorials/tut-80-life-aboard",
+      "scenarios/tutorials/tut-80b-car-ferry",
+      "scenarios/tutorials/tut-80c-the-lift"
      ]
     },
     {
@@ -5753,7 +6165,10 @@
      "capability": "A lift does not move while someone stands in its landing doorway.",
      "mechanism": "vehicles-riding",
      "scenarios": [
-      "scenarios/demos/underground/mb-lift-safety"
+      "scenarios/demos/underground/mb-lift-safety",
+      "scenarios/tutorials/tut-80-life-aboard",
+      "scenarios/tutorials/tut-80b-car-ferry",
+      "scenarios/tutorials/tut-80c-the-lift"
      ]
     },
     {
@@ -5769,7 +6184,10 @@
      "capability": "A vehicle parked on a ferry's car deck rides with it as it backs off the beach and sails, never sliding",
      "mechanism": "vehicles-riding",
      "scenarios": [
-      "scenarios/demos/naval/nv-ferry-jeep-round-trip"
+      "scenarios/demos/naval/nv-ferry-jeep-round-trip",
+      "scenarios/tutorials/tut-80-life-aboard",
+      "scenarios/tutorials/tut-80b-car-ferry",
+      "scenarios/tutorials/tut-80c-the-lift"
      ]
     }
    ]
@@ -5852,7 +6270,10 @@
      "mechanism": "vehicles-riding",
      "scenarios": [
       "scenarios/demos/vehicles/bus-firefight-moving",
-      "scenarios/demos/vehicles/bus-ride"
+      "scenarios/demos/vehicles/bus-ride",
+      "scenarios/tutorials/tut-83-the-bus",
+      "scenarios/tutorials/tut-83b-under-fire",
+      "scenarios/tutorials/tut-83c-on-the-move"
      ]
     },
     {
@@ -5860,7 +6281,10 @@
      "capability": "Passengers stand up, walk the aisle, leave through doors or sit down again",
      "mechanism": "vehicles-riding",
      "scenarios": [
-      "scenarios/demos/vehicles/bus-stand-and-sit"
+      "scenarios/demos/vehicles/bus-stand-and-sit",
+      "scenarios/tutorials/tut-83-the-bus",
+      "scenarios/tutorials/tut-83b-under-fire",
+      "scenarios/tutorials/tut-83c-on-the-move"
      ]
     },
     {
@@ -5868,7 +6292,10 @@
      "capability": "Passengers under fire drop to the floor and leave on the side away from the gun",
      "mechanism": "vehicles-riding",
      "scenarios": [
-      "scenarios/demos/vehicles/bus-under-fire"
+      "scenarios/demos/vehicles/bus-under-fire",
+      "scenarios/tutorials/tut-83-the-bus",
+      "scenarios/tutorials/tut-83b-under-fire",
+      "scenarios/tutorials/tut-83c-on-the-move"
      ]
     },
     {
@@ -5876,7 +6303,10 @@
      "capability": "Men fire out of a moving bus and incoming rounds damage its hull and reach occupants",
      "mechanism": "vehicles-riding",
      "scenarios": [
-      "scenarios/demos/vehicles/bus-firefight-moving"
+      "scenarios/demos/vehicles/bus-firefight-moving",
+      "scenarios/tutorials/tut-83-the-bus",
+      "scenarios/tutorials/tut-83b-under-fire",
+      "scenarios/tutorials/tut-83c-on-the-move"
      ]
     },
     {
@@ -5895,7 +6325,6 @@
       "scenarios/demos/vehicles/hv-squad-boards-one"
      ]
     },
-
     {
      "id": "GROUND-CONVOY-DISMOUNT",
      "capability": "Troops in a halted carrier dismount through its ramp and fight",
@@ -5928,13 +6357,17 @@
      "scenarios": [
       "scenarios/demos/naval/gb-gunner-holds-fire"
      ]
-    },    {
+    },
+    {
      "id": "SEA-BOAT-DUEL",
      "capability": "A gunboat manoeuvres in a fight to keep its guns bearing and stay out of the enemy's arc, never stopping",
      "mechanism": "water-boats",
      "scenarios": [
       "scenarios/demos/naval/gb-duel",
-      "scenarios/demos/naval/gb-duel-vs-rhib"
+      "scenarios/demos/naval/gb-duel-vs-rhib",
+      "scenarios/tutorials/tut-67-gunboat-fight",
+      "scenarios/tutorials/tut-67b-gun-run",
+      "scenarios/tutorials/tut-67c-deck-rifles"
      ]
     },
     {
@@ -5942,7 +6375,10 @@
      "capability": "A badly damaged boat turns away from the fight",
      "mechanism": "water-boats",
      "scenarios": [
-      "scenarios/demos/naval/gb-duel"
+      "scenarios/demos/naval/gb-duel",
+      "scenarios/tutorials/tut-67-gunboat-fight",
+      "scenarios/tutorials/tut-67b-gun-run",
+      "scenarios/tutorials/tut-67c-deck-rifles"
      ]
     },
     {
@@ -5950,7 +6386,10 @@
      "capability": "A gunboat with no stand-off line of sight makes repeated firing passes past a hidden target",
      "mechanism": "water-boats",
      "scenarios": [
-      "scenarios/demos/naval/sr-gun-run"
+      "scenarios/demos/naval/sr-gun-run",
+      "scenarios/tutorials/tut-67-gunboat-fight",
+      "scenarios/tutorials/tut-67b-gun-run",
+      "scenarios/tutorials/tut-67c-deck-rifles"
      ]
     },
     {
@@ -5969,7 +6408,10 @@
       "scenarios/demos/naval/gb-deck-rifles",
       "scenarios/demos/naval/gb-duel",
       "scenarios/demos/naval/gb-duel-vs-rhib",
-      "scenarios/demos/naval/gb-two-guns-two-targets"
+      "scenarios/demos/naval/gb-two-guns-two-targets",
+      "scenarios/tutorials/tut-67-gunboat-fight",
+      "scenarios/tutorials/tut-67b-gun-run",
+      "scenarios/tutorials/tut-67c-deck-rifles"
      ]
     },
     {
@@ -5977,7 +6419,10 @@
      "capability": "Riflemen on a fast moving deck engage an enemy without hitting their own boat",
      "mechanism": "fire",
      "scenarios": [
-      "scenarios/demos/naval/gb-deck-rifles"
+      "scenarios/demos/naval/gb-deck-rifles",
+      "scenarios/tutorials/tut-67-gunboat-fight",
+      "scenarios/tutorials/tut-67b-gun-run",
+      "scenarios/tutorials/tut-67c-deck-rifles"
      ]
     },
     {
@@ -5986,7 +6431,10 @@
      "mechanism": "fire",
      "scenarios": [
       "scenarios/demos/naval/nv-lcm-he-hole",
-      "scenarios/demos/naval/nv-well-firefight"
+      "scenarios/demos/naval/nv-well-firefight",
+      "scenarios/tutorials/tut-67-gunboat-fight",
+      "scenarios/tutorials/tut-67b-gun-run",
+      "scenarios/tutorials/tut-67c-deck-rifles"
      ]
     },
     {
@@ -6010,7 +6458,10 @@
      "capability": "A submarine dives when it sees an enemy, is hidden by the water, looks round at periscope depth and surfaces when the enemy has gone",
      "mechanism": "water-boats",
      "scenarios": [
-      "scenarios/demos/undersea/us-dive-and-hide"
+      "scenarios/demos/undersea/us-dive-and-hide",
+      "scenarios/demos/archipelago/ar-sub-refuses-the-reef",
+      "scenarios/tutorials/tut-65-the-submarine",
+      "scenarios/tutorials/tut-65b-dive-and-hide"
      ]
     },
     {
@@ -6019,7 +6470,9 @@
      "mechanism": "water-boats",
      "scenarios": [
       "scenarios/demos/undersea/us-land-the-team",
-      "scenarios/demos/undersea/us-raid-ashore"
+      "scenarios/demos/undersea/us-raid-ashore",
+      "scenarios/tutorials/tut-65-the-submarine",
+      "scenarios/tutorials/tut-65b-dive-and-hide"
      ]
     },
     {
@@ -6027,7 +6480,9 @@
      "capability": "A squad landed from a submarine at night goes inland and attacks a guard post",
      "mechanism": "water-boats",
      "scenarios": [
-      "scenarios/demos/undersea/us-raid-ashore"
+      "scenarios/demos/undersea/us-raid-ashore",
+      "scenarios/tutorials/tut-65-the-submarine",
+      "scenarios/tutorials/tut-65b-dive-and-hide"
      ]
     }
    ]
@@ -6047,7 +6502,13 @@
       "scenarios/demos/naval/nav-sea-to-lake",
       "scenarios/demos/naval/nav-ship-too-deep",
       "scenarios/demos/naval/os-carrier-round-the-shoal",
-      "scenarios/demos/sparse/sp-deep-hull-round-the-island"
+      "scenarios/demos/sparse/sp-deep-hull-round-the-island",
+      "scenarios/demos/archipelago/ar-speedboat-between-towers",
+      "scenarios/tutorials/tut-51-boats-find-their-way",
+      "scenarios/tutorials/tut-51b-under-the-bridge",
+      "scenarios/tutorials/tut-79-ships-at-sea",
+      "scenarios/tutorials/tut-79b-stern-to-the-quay",
+      "scenarios/tutorials/tut-79c-out-of-the-berth"
      ]
     },
     {
@@ -6059,7 +6520,9 @@
       "scenarios/demos/naval/nav-river-to-reservoir",
       "scenarios/demos/naval/nav-sea-to-lake",
       "scenarios/demos/naval/sr-river-ambush",
-      "scenarios/demos/naval/sr-river-transit"
+      "scenarios/demos/naval/sr-river-transit",
+      "scenarios/tutorials/tut-51-boats-find-their-way",
+      "scenarios/tutorials/tut-51b-under-the-bridge"
      ]
     },
     {
@@ -6067,7 +6530,9 @@
      "capability": "A boat passes under a bridge and steers round its mid-river pier",
      "mechanism": "water-boats",
      "scenarios": [
-      "scenarios/demos/naval/br-boat-under-bridge"
+      "scenarios/demos/naval/br-boat-under-bridge",
+      "scenarios/tutorials/tut-51-boats-find-their-way",
+      "scenarios/tutorials/tut-51b-under-the-bridge"
      ]
     },
     {
@@ -6083,7 +6548,9 @@
      "capability": "Boats sail a river in column, the leader first, without ramming or grounding",
      "mechanism": "command-orders",
      "scenarios": [
-      "scenarios/demos/naval/sr-river-transit"
+      "scenarios/demos/naval/sr-river-transit",
+      "scenarios/tutorials/tut-51-boats-find-their-way",
+      "scenarios/tutorials/tut-51b-under-the-bridge"
      ]
     },
     {
@@ -6092,7 +6559,11 @@
      "mechanism": "water-boats",
      "scenarios": [
       "scenarios/demos/naval/os-carrier-round-the-shoal",
-      "scenarios/demos/sparse/sp-deep-hull-round-the-island"
+      "scenarios/demos/sparse/sp-deep-hull-round-the-island",
+      "scenarios/demos/archipelago/ar-sub-refuses-the-reef",
+      "scenarios/tutorials/tut-79-ships-at-sea",
+      "scenarios/tutorials/tut-79b-stern-to-the-quay",
+      "scenarios/tutorials/tut-79c-out-of-the-berth"
      ]
     },
     {
@@ -6103,7 +6574,12 @@
       "scenarios/demos/naval/os-carrier-backs-out",
       "scenarios/demos/naval/os-carrier-docks",
       "scenarios/demos/naval/os-carrier-loads",
-      "scenarios/demos/naval/os-carrier-sails"
+      "scenarios/demos/naval/os-carrier-sails",
+      "scenarios/tutorials/tut-51-boats-find-their-way",
+      "scenarios/tutorials/tut-51b-under-the-bridge",
+      "scenarios/tutorials/tut-79-ships-at-sea",
+      "scenarios/tutorials/tut-79b-stern-to-the-quay",
+      "scenarios/tutorials/tut-79c-out-of-the-berth"
      ]
     },
     {
@@ -6112,7 +6588,10 @@
      "mechanism": "water-boats",
      "scenarios": [
       "scenarios/demos/naval/os-carrier-backs-out",
-      "scenarios/demos/naval/os-carrier-sails"
+      "scenarios/demos/naval/os-carrier-sails",
+      "scenarios/tutorials/tut-79-ships-at-sea",
+      "scenarios/tutorials/tut-79b-stern-to-the-quay",
+      "scenarios/tutorials/tut-79c-out-of-the-berth"
      ]
     },
     {
@@ -6120,7 +6599,10 @@
      "capability": "Two ships on crossing courses give way so their hulls never overlap",
      "mechanism": "water-boats",
      "scenarios": [
-      "scenarios/demos/naval/os-ships-cross"
+      "scenarios/demos/naval/os-ships-cross",
+      "scenarios/tutorials/tut-79-ships-at-sea",
+      "scenarios/tutorials/tut-79b-stern-to-the-quay",
+      "scenarios/tutorials/tut-79c-out-of-the-berth"
      ]
     },
     {
@@ -6128,7 +6610,10 @@
      "capability": "A large ship swings on the spot and berths stern-first at a quay, then leaves ahead",
      "mechanism": "water-boats",
      "scenarios": [
-      "scenarios/demos/naval/os-cinderella-berths-astern"
+      "scenarios/demos/naval/os-cinderella-berths-astern",
+      "scenarios/tutorials/tut-79-ships-at-sea",
+      "scenarios/tutorials/tut-79b-stern-to-the-quay",
+      "scenarios/tutorials/tut-79c-out-of-the-berth"
      ]
     },
     {
@@ -6136,7 +6621,8 @@
      "capability": "A sea drone with nobody aboard (Magura V5 / V5 carrier / V7) sails an ordered point and stops there without grounding",
      "mechanism": "water-boats",
      "scenarios": [
-      "scenarios/demos/naval/usv-boats-sail"
+      "scenarios/demos/naval/usv-boats-sail",
+      "scenarios/tutorials/tut-28-sea-drones"
      ]
     },
     {
@@ -6144,7 +6630,8 @@
      "capability": "Crewless boats coordinate by mission plans that wait for each other's legs",
      "mechanism": "command-orders",
      "scenarios": [
-      "scenarios/demos/naval/usv-plans-wait"
+      "scenarios/demos/naval/usv-plans-wait",
+      "scenarios/tutorials/tut-55-harbour-attack"
      ]
     }
    ]

@@ -62,7 +62,7 @@ public sealed class EntityClassShapeLibrary : IEntityShapeLibrary
         } },
     };
 
-    /// <summary>⭐ CE-18063 — a BOAT or SHIP from above: a square stern, straight sides, a pointed bow (the heading reads at a glance).</summary>
+    /// <summary>⭐ CE-18063 (ship) / CE-15025 (drone, the same shape) — a BOAT or SHIP from above: a square stern, straight sides, a pointed bow (the heading reads at a glance).</summary>
     public const string Vessel = "vessel";
 
     private static readonly EntityShapeProfile VesselOutline = new()
@@ -71,15 +71,6 @@ public sealed class EntityClassShapeLibrary : IEntityShapeLibrary
     };
 
     /// <summary>⭐ CE-3723 (NOTE_Backend_To_Ui_Placed_Ladders ②) — the PLACED LADDER's map icon: two rails and four rungs, long axis = the way the climber faces (toward the wall), so the icon also shows which side he starts from.</summary>
-    /// <summary>⭐ CE-15025 (found walking tutorial T80) — a vessel from above: a transom stern, straight sides, a pointed bow (x forward). Drawn at her hull's size
-    /// (<c>EntityPresentationGizmoShared.TryGetVehicleDimensions</c>).</summary>
-    public const string Vessel = "vessel";
-
-    private static readonly EntityShapeProfile VesselOutline = new()
-    {
-        Name = Vessel, Elements = new[] { Closed((-0.50f, -0.42f), (-0.40f, -0.50f), (0.22f, -0.50f), (0.40f, -0.28f), (0.50f, 0f), (0.40f, 0.28f), (0.22f, 0.50f), (-0.40f, 0.50f), (-0.50f, 0.42f)) },
-    };
-
     public const string PlacedLadder = "placed_ladder";
 
     private static readonly EntityShapeProfile LadderOutline = new()

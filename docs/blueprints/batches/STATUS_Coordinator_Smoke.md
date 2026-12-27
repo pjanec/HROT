@@ -32,6 +32,12 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `10:30` — **ALL LANES MERGED into `coordinator`** (user: *"Merge lanes"*): terrain, drone, ui, ship, backend, behaviors, tutorial (aero had nothing new). ⚠ **Seven fixes were built
+  twice** by different walkers — resolved in the merge, ONE still two implementations (*Pick on map* `PlacePickRow` / `PointPickRow` → ui to unify) —
+  [NOTE](NOTE_Coordinator_To_All_Lanes_Duplicate_Fixes_At_Merge.md). One real join (a named seat role wins over "boarding a crewed weapon mans it"). Builds: Presentation, SimHost,
+  Editor, AiShared green; touched classes 354 / 26 / 17 / 432 green; registry rails 4 / 5 (one routing-row allocation red, green on re-run); catalogue 906 / 906 (110 new
+  scenarios placed); rulings 892 / 892; wire ids clean. Smoke on the merged tree: running.
+
 - `08:45` — **tutorial walked batch 9** (T84–T88, 13 keys green; CE-18099 found: an order nobody can fulfil is now still sent, so its refusal is reported) ⇒ **batch 10**
   (T93 Orders and commanders · T94 The platoon attack · T95 Houses held and cleared · T96 Units on the march · T97 Into the earth). Terrain: all four archipelago terrains landed.
 
