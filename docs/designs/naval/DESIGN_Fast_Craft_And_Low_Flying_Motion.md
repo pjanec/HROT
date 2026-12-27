@@ -1,10 +1,10 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-27
+updated: 2026-12-27 (§5.0 CE-3905: the jet ski runs its 30 m/s; §5's rows were vacuous)
+known-rot: §5 / §5.1–5.3 ("never above 10 m/s", "1.07 g at 9.5 m") — SUPERSEDED by §5.0: the rows held at t 0 and measured nothing
 build-state: DESIGN
 current-answer: §1 the stack as it IS (what exists, measured) · §2 the four gaps · §3 the jet ski's numbers · §4 what to build, in order
-stale-below: none
-known-rot: none
+stale-below: §5 / §5.1–5.3 (aero's first readings — see §5.0)
 known-conflict: none
 related-designs:
   - ../terrain/PROPOSAL_Archipelago_Scenario_Showcase.md — the scenarios this motion work serves; its §8 holds the routing measurement
@@ -86,6 +86,17 @@ flies into rock. ⇒ **the capability is "author it correctly", not "it avoids t
 | **2** | ⭐ **G2, the helicopter's obstacle sense** — the smallest useful form is a **look-ahead along the flown route** that refuses or climbs over a drawn line that enters rock | ⭐ it makes a low run SAFE to author; ⛔ full air routing is not needed for any scene we have |
 | **3** | **G3, an intercept/board pursuit** | only when a non-shooting chase is actually wanted |
 | ⛔ | **G1 is not ours** and gates nothing else | ⭐ the open-water scenes do not need it |
+
+## 5.0 ⛔⛔ CE-3905 (backend, `2026-12-27`) — **§5 below is SUPERSEDED: the jet ski is NOT held to 10 m/s, and §5's rows measured nothing**
+
+| measured | |
+|---|---|
+| ⭐ **live** (headless editor over HTTP, `nv-jet-ski-carves`, ordered 600 m at `speed: 30`) | `NavigationIntent.TargetSpeed` **30**, `SimVelocity` **29.98 m/s** after 10 s. `NavalMotionModel`'s direct move takes `min(TargetSpeed, MaxSpeedMps)` and nothing else binds on a straight leg |
+| ⭐ **the verify run**, with a correct row | `SimVelocity.y < −25` holds at **8.5 s**, `< −29` at **9.5 s** (4 m/s² ⇒ 30 m/s in 7.5 s, as the hull says) |
+| ⛔⛔ **why §5 read "never above 10 m/s"** | its S rows were ONCE rows `SimVelocity.y > −10`, which are TRUE at t 0 (standing still), so they passed whatever the speed. ⛔ **The W rows have the same shape** (`x < 10000 + W` holds at the start, `t 0 s` in the report), so ⛔ **the swing / 1.07 g reading in §5.1 is unmeasured too**, and the 3.2 g question of §3 is OPEN again |
+| ⭐ the `DefaultMoveToSpeed = 15` default (`CgfNodes.cs:169`) | real: a `MoveToLocation` with no `speed` asks 15 m/s whatever the hull can do. It is the order's own default (a craft ordered with no speed cruises at 15), not a cap on an asked speed, so it is left as it is |
+
+⭐ Fixed in the scenario: the four S rows are replaced by **F2** (it exceeds 25 m/s on the run south) and **R1 / R2** (never above its top). The W rows stay aero's, flagged in its `$doc`. ⛔ No motion code changed: there was no cap. Rail `NavalMotionTests.CE3905_OnALongStraightLeg_ABoatReachesItsTopSpeed_OrWhatItWasAsked` (red-proved by capping the direct move at 10). ⚠ The lesson for any measuring row: a "never exceeds" row is a `never` cue, ⛔ never a once row of the opposite sense.
 
 ## 5. ⭐⭐ THE JET SKI MEASURED — **its carve is RIGHT at the speed it actually travels; the worst case is still untested** *(aero, `2026-12-27`)*
 
