@@ -16,16 +16,21 @@ related-designs:
 ▶️ **RESUMED by the user `2026-12-26`** (*"continue with the tutorials"*). History: paused `2026-12-25` (*"Pause when you finish current tutorial"*, then *"pause hourly wakeup"*).
 ⭐ **The hourly self-wake-up is `trig_01BFBRLMbd41HuXapVebfwyr`** (`tutorial self-wake-up`, :23, into this session; user `2026-12-26`: *"please create hourly wakeup as other lanes have"*). The old one no longer exists.
 
-## 1 · ⭐⭐⭐ START HERE — nothing waits on the user
+## 1 · ⭐⭐⭐ START HERE — batch 10 is WALKED; three gaps of mine are next
 
-| # | what | who |
+⭐ **This session took the lane over `2026-12-27`** (user: *"the other session is on hold, you now take the job"*). Batches 4–9 were walked by
+that session; **I walked batch 10** — report: `batches/REPORT_Tutorial_Batch_10.md`. ⭐ Hourly wake-up ON (`trig_01TqUFTuQnjwZ26s1o8du1hp`, :23).
+
+| # | what | state |
 |---|---|---|
-| **①** | ✅ **The five owed rails are built and proven** (`2026-12-26`, `STATUS_Tutorial_Queue.md`) | — |
-| **②** | ✅ **D-2 decided: A** (user `2026-12-26`) — CE-18047 (fire-team rows) built, CE-18048 (the *Fire team* field) next; then **T8a A1** can be walked | **me** |
-| **③** | ⭐ ~~T34's walk~~ ✅ **DONE `2026-12-26`**, key 14 / 14. **BATCH 4 IS WALKED** (T34–T37, keys 14 · 12 · 11 · 8) and **T26** too (7 / 7). ✅ also done `2026-12-26`: **T8a** (8 / 8), **T34's battery scene** (6 / 6), **T28 Sea drones** (10 / 10). ✅ **Batch 5** `2026-12-26`: T42 (14 / 14), T43 (16 / 16), T44 (17 / 17), T45 (11 / 11). **NOW:** T10b's key (`tut-10b-heavy-drop-raid`, authored whole), then the smoke set ONCE (R-4443) and the batch 5 report, then **batch 6** — T50 (CE-13220) … T54 (CE-13224), [handoff](batches/HANDOFF_Coordinator_To_Tutorial_Tutorials_Batch_6.md). ⛔ R-4445: no FPV, bomber or swarm work. ⚠ Keep the walk's editor CLOSED while building or running a key. ⚠ `HROT_HIDDEN_WINDOW=0 python3 scripts/ui_walk.py launch` gives a window `import` can picture. ⚠ Check a place lies ON the terrain (`GET /terrain/levels`; `basic-desert` 0 … 600). ⚠ Never commit while a red-proof runs. | **me** |
-| **④** | ⭐ **BATCH 6 IS WALKED** `2026-12-26`: T50 (22 / 22) · T51 (12 / 12, 5 / 5) · T52 (8 / 8, 8 / 8) · T53 (8 / 8, 9 / 9) · T54 (14 / 14, 5 / 5). Report: `batches/REPORT_Tutorial_Batch_6.md`; smoke 77 / 77. ⭐ **BATCH 7 IS WALKED** `2026-12-27`: T60–T64, 11 keys; report `batches/REPORT_Tutorial_Batch_7.md`; smoke 77 / 77. ⭐ **BATCH 8 IS WALKED** `2026-12-27`: T70–T74, 19 keys; report `batches/REPORT_Tutorial_Batch_8.md`; smoke 77 / 77. ⭐ **BATCH 9 IS WALKED** `2026-12-27`: T84–T88, 14 keys; report `batches/REPORT_Tutorial_Batch_9.md`; smoke 76 / 77, the red corrected and re-run green; report closed. ⏸ The hourly wake-up is PAUSED at the user's word (`2026-12-27`): do not switch it back on unasked. **NOW:** the next handoff, when the user says so; else CE-18092 |
+| **①** | **T93 · T94 · T95 (attacker half) · T97** walked; models **4/4 · 4/4** for T96 and T97; **SMOKE 75/75** | ✅ |
+| **②** | ⛔ **CE-18102** — the editor cannot place an **aggregate unit** (374 picker entries, none; no toggle on the form). **T96's walk is blocked by it.** ⭐ **First step: publish the Details' `Components` view** — it publishes nothing today, so *"not reachable there"* is NOT established | **mine** |
+| **③** | ⛔ **CE-18103** — a **map pick returns the surface** (`z 2`) where the model authors the storey (`z −3.8`) ⇒ a man cannot be ordered underground by clicking. ⚠ Check a 3-D pick from INSIDE the post before designing; it would flip the lean | **mine** |
+| **④** | ⛔ **CE-18101** — the **static-obstacle bake reports no progress**: 30401 ms against a 30 s stall guard ⇒ `platoon-attack` VOID by 0.4 s even warm. ⭐ `CE-11038` is the precedent | **mine** |
+| **⑤** | ⏸ T95's **defender half** and T94's two reds — with **behaviors**, both reported after verifying my tree is level with theirs | theirs |
+| **⑥** | then: **CE-18048** (*Fire team* field) → **T8a A1** · **T28** Sea drones *(first models, with ship lane)* · **CE-18092** | **mine** |
 
-⭐ **The CE-18034 rail's content is fully specified** in `STATUS_Tutorial_Queue.md` §1b — it can be written without re-deriving it.
+⚠ **A second tutorial session exists and is ON HOLD** — check `origin/tutorial` before starting a row.
 
 ## 2 · Where the queue stands
 

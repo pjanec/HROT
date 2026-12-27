@@ -48,9 +48,24 @@ simply not offered to a man.
 | models, T96 | ✅ **4 / 4** |
 | models, T97 | ✅ **4 / 4** |
 | `tracker-counts.py --check` | ✅ 5251 rows, open 1281 / done 3943 |
-| **SMOKE** (R-4443, gate row 9) | ⏳ running at the time of writing — result appended below |
+| **SMOKE** (R-4443, gate row 9) | ✅ **75 / 75 pass · 0 failed · 0 VOID** *(`20261227-152344`, ~48 min)* — plus the windowed subset **2 / 2**. ⇒ ⛔ nothing this batch touched broke another feature's canary |
 | ids allocated | **CE-18101 · CE-18102 · CE-18103** (tutorial block) |
 
 ⭐ **Reds reported to behaviors, each with the tree check done FIRST** — `NOTE_Tutorial_To_Behaviors_T94_Two_Reds.md` (level with their tip) and
 `NOTE_Tutorial_To_Behaviors_T95_Defender_Rows.md` (merged their 3 newest commits and re-ran: identical). ⛔ None filed as a regression; all are
 OUTCOME or TIMING rows but one, and R-3130 governs.
+
+## 4 · ⭐ Closing
+
+⭐⭐ **Batch 10 is walked**: four rows through the UI, one (**T96**) blocked by the very gap its subject names.
+⭐ **Nothing is handed back half-measured** — every red is either with its owning lane (behaviors, both with the tree check done first) or filed
+against me (CE-18101 / 18102 / 18103), and each filing states what it could NOT establish.
+
+| ⏭ next, in order | |
+|---|---|
+| ⭐ **CE-18102** | publish the Details' `Components` view first *(it may answer its own question)*, then design the aggregate placement |
+| ⭐ **CE-18103** | a height beside the Location pick — ⚠ check a 3-D pick from inside the post first; that would flip the lean |
+| ⭐ **CE-18101** | teach `StaticObstacleBake` to report progress, exactly as `CE-11038` did for the navmesh; then re-judge `platoon-attack` |
+| ⭐ T95's defender half · T94's `platoon-attack` | ⏸ behind behaviors' reds and CE-18101 |
+| ⭐ then | CE-18048 (the *Fire team* field) → **T8a A1**; **T28** Sea drones *(its first models, with ship lane)*; CE-18092 |
+
