@@ -25,7 +25,7 @@ related-designs:
 | 64.6 | 🖥 | *Hostile* **InfantrySoldier** at (395, 230), out of sight ▸ **Move** (345, 128), *Speed* 1.5 | He is not waiting for them. He is just walking. | ✅ ⚠ at his default pace he arrives before anyone is on the road |
 | 64.7 | 🎬 | Preview | The leader is over. The others are not. That is when he turns the corner. | rows of the second key |
 
-⚠ The squad's men have 25 health, a single *InfantrySoldier* 100 (CE-18081, a decision): the leader falls to one or two hits.
+⚠ A squad's man has 25 health by design (the standard rifleman: about one rifle hit puts him out), a single *InfantrySoldier* 100: the leader falls to one or two hits.
 
 ## 3 · The answer keys
 

@@ -160,6 +160,13 @@ namespace Hrot.SimHost.Tests
                 Assert.Equal(StatusColour.Green, StaffComposerSystem.AmmoOf(w, platoon));
                 Assert.Equal(StaffComposerSystem.StochasticAmmoWeight, StaffComposerSystem.RoundsOf(w, company, out max));
                 Assert.Equal(StaffComposerSystem.StochasticAmmoWeight, max);
+                // ⭐ CE-18087 — the share is SET as it is read (the Unit form's Ammunition row): a quarter ⇒ 5 of 20 rounds for every man in the fight, none for the fallen; and back
+                Assert.True(Fdp.Toolkit.Aggregate.UnitAmmunition.SetShare(w, platoon, 0.25f));
+                Assert.True(Fdp.Toolkit.Aggregate.UnitAmmunition.TryShare(w, platoon, out float quarter)); Assert.Equal(0.25f, quarter, 3);
+                Assert.Equal(StatusColour.Amber, StaffComposerSystem.AmmoOf(w, platoon));
+                var slots = w.GetComponentRO<Fdp.Toolkit.Aggregate.UnitSlotTable>(platoon);
+                Assert.Equal((5, 40), ((int)slots.Slots[0].Ammo, slots.Present()));
+                Assert.True(Fdp.Toolkit.Aggregate.UnitAmmunition.SetShare(w, platoon, 0f)); Assert.Equal(StatusColour.Black, StaffComposerSystem.AmmoOf(w, platoon));
                 AggregateTestUnits.Make(w, platoon, slots: 48, up: 0);                                       // wiped out: nothing to measure ⇒ unknown, not green
                 Assert.Equal(StatusColour.ColourUnknown, StaffComposerSystem.AmmoOf(w, platoon));
             }

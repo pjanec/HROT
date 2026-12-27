@@ -5,7 +5,7 @@ current-answer: whole file
 related-designs:
   - HANDOFF_Coordinator_To_Tutorial_Tutorials_Batch_7.md — the dispatch
   - NOTE_Tutorial_To_Backend_Man_Stops_At_A_Car.md · NOTE_Tutorial_To_Backend_Slow_At_Eight_Times.md — what went to another lane
-  - DECISIONS_Tutorial.md — D-3, the squad's 25 health
+  - DECISIONS_Tutorial.md — D-3, withdrawn
   - ../../presentation/PLAN_Tutorials.md — §1 what done means
 -->
 # REPORT tutorial → coordinator: tutorial batch 7
@@ -39,7 +39,7 @@ Branch `tutorial`. Scope frozen at `45723fc924`. Ids used: CE-18075 … CE-18081
 |---|---|---|
 | **CE-18078 P1** | a man on foot stops at a parked car on his line and gives up; `fl-napalm-strike` is red by it. Fixed once in November for live play (CE-11057). Backend bisected it to the 1 m remake of `basic-desert` (`1a4a190e90`); cause next | backend |
 | CE-18079 | at 8× speed-up ground units weave and make about half speed | backend |
-| CE-18081 | a squad's man has 25 health, a single soldier 100 | ⏳ the user: D-3 |
+| ~~CE-18081~~ | ⛔ withdrawn `2026-12-27`: the squad man's 25 health is by design | — |
 | CE-18077 | *Fire at point* takes typed numbers, no *Pick Map* | this lane, behaviors |
 | CE-18058 | part 2 (placing beyond the terrain's edge says nothing) | this lane |
 
