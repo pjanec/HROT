@@ -1,18 +1,60 @@
 <!--STATUS
 state: LIVE
 doc-type: coordinator resumption — a STATE snapshot for the next coordinator session. ⛔ Verify every "in flight" line against git before acting.
-updated: 2026-12-26 (02:35 UTC)
-current-answer: §1 (what you are) → §2 (where it stands) → §3 (the next steps, in order) → §4 (machine traps)
-stale-below: nothing yet
+updated: 2026-12-27 (10:45 UTC)
+current-answer: §0 (RESUME HERE, 2026-12-27) → §1 (what you are) → §4 (machine traps)
+stale-below: §2 / §2a / §3 are the 2026-12-26 snapshot — §0 supersedes them where they differ
 related-designs:
   - ../DESIGN_Scenario_Regression.md — §23 (regression at scale, R-4441) and §23.5a (smoke designed from the catalogue, R-4442): the design this executes
-  - ../CAPABILITY_CATALOGUE.md — 77 features · 617 capabilities · 784 / 784 scenarios (source: ../capabilities.json)
+  - ../CAPABILITY_CATALOGUE.md — 78 features · 629 capabilities · 906 / 906 scenarios (source: ../capabilities.json)
   - batches/STATUS_Coordinator_Smoke.md — the overnight log and the step table (§1 / §2)
-  - RESUME_Coordinator_Tutorial_Watch.md — the OTHER coordinator session's thread (tutorials); it shares the `coordinator` branch
+  - RESUME_Coordinator_Tutorial_Watch.md — the tutorial-dispatch thread (this session ran it too since 2026-12-26); it shares the `coordinator` branch
+  - batches/NOTE_Coordinator_To_All_Lanes_Duplicate_Fixes_At_Merge.md — what the all-lanes merge of 2026-12-27 found (seven fixes built twice)
 -->
 # RESUME — coordinator, the smoke suite (`2026-12-25`)
 
 RELEARN
+
+## 0. ⭐ RESUME HERE (`2026-12-27` 10:45 UTC — verify every line with git)
+
+| | state |
+|---|---|
+| ⭐ **the last act** | **every lane merged into `coordinator`** (user: *"Merge lanes"*) and pushed at **`24ec65db70`**: terrain, drone, ui, ship, backend, behaviors, tutorial (aero had nothing new). Conflicts resolved in the merge commits; the join and the duplicates are in the [NOTE](batches/NOTE_Coordinator_To_All_Lanes_Duplicate_Fixes_At_Merge.md) |
+| ⏳ **smoke on the merged tree** | was RUNNING at handoff (background in the old session, `JOBS=1 scripts/scenario-regression.sh --smoke`, log in that session's scratchpad) — ⛔ it dies with the old container. ⇒ **re-run it first**: `JOBS=1 scripts/scenario-regression.sh --smoke` in the background (~50 min, 77 canaries); a red canary ⇒ `--group <FEATURE>` and NOTE the owning lane |
+| the merged tree's gates | builds green (Presentation, SimHost, Editor, AiShared tests); touched classes green (354 · 26 · 17 · 432); registry rails 4 / 5 — `TheFourRoutingTablesAgreeTests.ReadingARowAllocatesNothing("Device.Controls.*")` red twice in a larger run, green alone (treat as noise unless it repeats); catalogue **906 / 906**; rulings 892 / 892; wire ids clean |
+| ⚠ **one duplicate left on purpose** | *Pick on map* for bare X / Y / Z: drone `PlacePickRow` (CE-15024) and tutorial `PointPickRow` (CE-18077) — Point first, Place as fallback; `CE15024_…` rail relaxed (either path, 5 cm). → **ui to unify** (the NOTE); not yet dispatched as a handoff |
+| ⏸ **the hourly wake-up** | **PAUSED by the user** (`2026-12-27` 08:53): `trig_01HKZGctjyzVMUPjouk2TD6a`, enabled = false. ⛔ Do not re-enable or delete it unasked |
+| CI | the nightly (`scenario-regression.yml`, smoke on `coordinator`) had NOT fired for `2026-12-27` by 10:45 (past nights it ran ~08:45–09:10 UTC; the 12-24…12-26 runs were on `main`'s old full set and failed) — check `gh api "repos/pjanec/HROT/actions/runs?per_page=3"` |
+
+### 0a. Lanes at handoff
+
+| lane | doing | dispatched by coordinator |
+|---|---|---|
+| **tutorial** | batch 10 (T93 Orders and commanders · T94 The platoon attack · T95 Houses held and cleared · T96 Units on the march · T97 Into the earth) | [handoff](batches/HANDOFF_Coordinator_To_Tutorial_Tutorials_Batch_10.md), CE-13263…13267 |
+| **drone** | batch 3 (T89 Pilots and radars · T90 Damage at sea · T91 Loading, recovering and range · T92 Rams and crushes); batch 2's report in, its smoke was still running | [handoff](batches/HANDOFF_Coordinator_To_Drone_Tutorials_Batch_3.md), CE-13259…13262 · ⛔ R-4445: no FPV / bomber / swarm |
+| **ui** | ⚠ quiet since `2026-12-27` 00:11 — batch 8 (T75–T78) dispatched, not started; CE-6668 (a saved half-built rule cannot be reopened) waits on ui's own decision | [handoff](batches/HANDOFF_Coordinator_To_Ui_Tutorials_Batch_8.md), CE-13245…13248 |
+| **behaviors** | CE-3891 (the hill attack): two fixes — waves split by live rank, the start line behind the hill; ✅ the user has told behaviors to build both | — |
+| **backend** | CE-18078 (a walker stops at a parked car), CE-3897 (not reproduced) | — |
+| **ship** | CE-16034 (`uc-convoy-hit`: the carrier unloads 62 m short — measure, judge by realism) | [note](batches/NOTE_Coordinator_To_Ship_CE16034_Yours.md) |
+| **terrain** | the archipelago: four terrains landed (`arch-karst`, `arch-peleliu`, `arch-lipe` + the composed set), unreal-ig told; the user steers it directly | [frame](batches/HANDOFF_Coordinator_To_Terrain_Archipelago_Showcase.md) |
+| **aero** | idle since `2026-12-26` 18:41; has the generic small submarine type to register | [note](batches/NOTE_Coordinator_To_Aero_And_UnrealIg_Submarines.md) |
+
+### 0b. Next, in order
+
+1. ⭐ **Re-run smoke on `coordinator`** (above) and report it; then `scripts/registry-rails.sh` in the background once more (the one noisy row).
+2. Write ui's handoff to **unify the two pick rows** (keep both lanes' rails' intent; one rounding rule) — ui is the editor's owner.
+3. When a walker finishes: re-count the uncovered capabilities across `origin/{ui,tutorial,drone}` (the script pattern in the tutorial handoffs: names of every PLAN / tutorial doc / checks.json vs `docs/capabilities.json`) and dispatch the next batch of 4–5. ⚠ The water / air side is nearly covered; ~110 remain on tutorial's side, ~20 on ui's training side.
+4. After every merge: the §2 "after EVERY merge" checks **plus** placing new scenarios in `docs/capabilities.json` (a tutorial key beside its PLAN row's models; keep the file's ONE-space indent — `json.dumps(…, indent=1, ensure_ascii=False)`).
+
+### 0c. ⏳ Questions the user has NOT answered (each was given with a lean — re-raise, never decide)
+
+| question | lean given |
+|---|---|
+| where design docs belong (`docs/blueprints` holds most of them) | a placement rule, then move misfiled docs lazily with stubs (a bulk move = 497 files, 1 960 links) |
+| training management next steps | close CE-3567 (stale) · a test-health batch to backend · start the guided-missile training programme (CE-4830…4839) |
+| reclaim ~30 component ids (18 dead, 7 `Fake*` doubles, 5 `Bp*Demo`) — ids are 488 / 512 used | yes, with a recordings check first; and measure a 1 024-bit mask as a row |
+
+**Ids now:** coordinator `CE-13268` next (tracker header); rulings next free **`R-4451`**. ⭐ Wire ids (attribute / component) have no lane blocks: collisions are resolved on merge (R-4448) — `python3 scripts/wire-id-check.py --ref origin/<lanes>` before every merge.
 
 ## 1. What you are
 
@@ -67,4 +109,4 @@ scenario so that way it is almost impossible to miss something"* · *"set up the
 | the session ran out of disk / memory / time at 23:35 | build ONE worktree; delete `artifacts/` and the worktree when done |
 | the Mermaid checker is not installed on a fresh VM | `npm install mermaid@11.4.1 jsdom@25.0.1` into a scratch dir, then `MERMAID_PREFIX=<dir> node scripts/mermaid-check.mjs <file>` |
 
-**Ids:** coordinator CE block next free per the tracker header (`CE-13207` after CE-13206); rulings next free **`R-4443`** (R-4000–4999).
+**Ids (2026-12-26, ⛔ superseded by §0):** `CE-13207` · `R-4443`.
