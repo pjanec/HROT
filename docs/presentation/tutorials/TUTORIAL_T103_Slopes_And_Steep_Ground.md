@@ -36,7 +36,28 @@ corrected me there with `Gen.Locomotion.FordingDepthM` and friends)*, so ⛔ **t
 
 ⭐ **4 of 4 · 28 rows · 0 failures** *(`20261227-172406`)*.
 
-## 3 · Takes — ⏳ to be walked
+## 3 · Takes — ⭐ **walked `2026-12-27`**
+
+⭐ Answer key: **`scenarios/tutorials/tut-103-slopes-and-steep-ground`** on **`city-battle`** *(9.6 MB — the model's own terrain, and small)*.
+
+| # | | the take | what the editor answered |
+|---|---|---|---|
+| 103.1 | ✅ | **Place the two vehicles** — `M1 Abrams` (TKB **100**) and `Technical (HMG)` (TKB **104**) | ⭐ the pair the models contrast: one climbs the 24.7° flank, one never will |
+| 103.2 | ⭐⭐ | **Find the obstacle** — ⛔ *not* in `Map Graphics...` | ⭐ **the ditch and the berm are ENTITIES**: the `Neutral...` picker (376 entries) lists **`Anti-tank ditch`**, **`Berm`**, **`Ditch`** — TKB **8818 `Terrain Feature`** |
+| 103.3 | ⭐⭐ | **Draw it** — one click per vertex, then **`Return`** | ⛔ a single click leaves nothing: ⭐ **a terrain feature is DRAWN, exactly like a route** |
+| 103.4 | ⭐ | **Order the tank across it** — `Move to location`, pick the far side | saved as **`MoveToLocation { target: [760, 120, 2] }`** |
+| 103.5 | ⭐⭐⭐ | **Read the Move form** | `Location · Speed · Arrival radius · Road use · **Ford** · **On**` ⇒ ⭐⭐ **a VEHICLE's Move offers `Ford` and `On`, which a rifleman's does not** *(T96 measured four fields)* — the form follows the unit |
+
+### ⭐⭐ What the walk taught
+
+| | |
+|---|---|
+| ⭐⭐⭐ **the ground's obstacles are ENTITIES, not map decoration** | ⇒ a reader builds terrain the same way they build an army — the ditch has `TerrainFeature` **and** `EditablePolyline`, so it can be reshaped later |
+| ⭐⭐ **"drawn, then `Return`" is a GENERAL gesture** | 📌 learned on T107's route, re-used here unchanged ⇒ ⭐ worth teaching ONCE, early, and referring back |
+| ⭐ **the order form is context-sensitive** | ⭐ `Ford` appears for a vehicle ⇒ the tutorial can show the same task meaning different things to different units |
+
+⚠ **Not walked:** the 24.7° flank's *nearest-reachable-point* behaviour is a RUN result, not an authoring one — ⭐ the models already prove it
+*(`front-vehicle-unreachable` 5/5)*, so the walk authors the situation and points at them.
 
 ⭐ The standing opening (`DESIGN_Simulated_User_Input.md`), and ⭐⭐ **T97's z-box lesson applies here too**: a slope is a place where the
 map's flatness and the world's shape disagree, so a take that sends a vehicle *onto a berm top* must say whether the height came from the pick or
